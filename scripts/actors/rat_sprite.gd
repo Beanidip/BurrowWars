@@ -47,6 +47,7 @@ var celebrate := false
 var tag_shown := true            # the session hides enemy names you cannot see
 var tag_text := ""               # shown instead of the rat's name (a Wind-up Decoy, to its own team)
 var view := "side"               # which way we see it: side, front or back
+var _flat_t := 0.0               # Cat Attack: seconds left squished flat
 var _t := 0.0
 var _anim := "idle"
 var _cheese: Array[MeshInstance3D] = []
@@ -85,9 +86,17 @@ func _ready() -> void:
 	add_child(_tag)
 
 
+func flatten(seconds: float) -> void:
+	## Squished flat (Cat Attack) for a moment.
+	_flat_t = seconds
+
+
 func _process(delta: float) -> void:
 	if rat == null:
 		return
+	if _flat_t > 0.0:
+		_flat_t -= delta
+		scale = Vector3(1.5, 0.18, 1.5) if _flat_t > 0.0 else Vector3.ONE   # (scaled about the feet: it lies on the ground)
 	var a := "idle"
 	if celebrate:
 		a = "jump"

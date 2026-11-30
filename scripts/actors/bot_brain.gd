@@ -152,6 +152,14 @@ func _dodge_meteor() -> bool:
 			if rat.on_floor and rng.randf() < 0.05:
 				rat.jump_pressed = true
 			return true
+	for p in m.cats.list:
+		if p.slammed:
+			continue
+		var out := rat.position - p.target
+		out.y = 0.0
+		if out.length() < Config.CAT_RADIUS + 2.0 and absf(rat.position.y - p.target.y) < 3.0:
+			rat.wish = out.normalized() if out.length() > 0.1 else Vector3(0, 0, 1)   # out from under the shadow
+			return true
 	return false
 
 

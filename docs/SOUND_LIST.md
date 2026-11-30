@@ -79,6 +79,8 @@ own; send any of these (same format) and I'll switch them over.
 
 | Event | Borrows now | Suggested new file | What it should be |
 |---|---|---|---|
+| A cat paw coming down (Cat Attack) | `squeak` pitched down | `cat_meow.wav` | A big, smug cat "mrrrow" |
+| The paw slamming / a rat squished | `siege_impact` / `pop` + `squeak` | `paw_slam.wav`, `squish.wav` | A soft, heavy "whump"; a comic squish |
 | A meteor appearing (Meteor Shower) | `siege_grind` pitched up | `meteor_whistle.wav` | A falling whistle over about 3 s, heard from far away |
 | A meteor striking | `tnt_pop` + `siege_impact`, pitched down | `meteor_impact.wav` | Deep, heavy boom with rumble and debris |
 | Banking scrap / grabbing loose scrap (Scrap Race) | `discovery_chime` | `scrap_bank.wav` | A rattle of metal bits poured into a bin |

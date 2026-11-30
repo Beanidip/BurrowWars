@@ -98,6 +98,7 @@ var dynamite: DynamiteSystem
 var windup: WindupSystem
 var siege: SiegeSystem
 var meteors: MeteorSystem
+var cats: CatSystem
 var extras: ExtrasSystem
 
 var _next_uid := 1
@@ -125,6 +126,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	windup = WindupSystem.new(self)
 	siege = SiegeSystem.new(self)
 	meteors = MeteorSystem.new(self)
+	cats = CatSystem.new(self)
 	extras = ExtrasSystem.new(self)
 	lava = LiquidFlow.lava(self)
 	water = LiquidFlow.water(self)
@@ -399,6 +401,7 @@ func _tick(dt: float) -> void:
 		_bots_emote(dt)
 	if replica:
 		meteors.glide(dt)   # (the server's meteors keep falling between snapshots)
+		cats.glide(dt)
 	if replica:
 		# Only our own rat is simulated here; the server sends the rest.
 		for r in rats:
@@ -464,6 +467,7 @@ func _tick(dt: float) -> void:
 	dynamite.step(dt)
 	windup.step(dt)
 	meteors.step(dt)
+	cats.step(dt)
 	extras.step(dt)
 	_drop_crumbs()
 	siege.step(dt)
@@ -1555,6 +1559,18 @@ func respawn(rat: Rat) -> void:
 	rat.knock = 0.0
 	rat.lava_home = -1.0
 	rat.lava_strikes = 0
+	rat.unstick()
+	fx.emit("respawn", rat.position, null)
+
+
+func send_home(rat: Rat) -> void:
+	## Back to base, keeping everything (the Cat Attack: the cheese already
+	## fell where the rat was squished).
+	siege.release(rat)
+	rat.position = spawn_point(rat.team, rat.id % 16)
+	rat.vel = Vector3.ZERO
+	rat.stun = 0.0
+	rat.knock = 0.0
 	rat.unstick()
 	fx.emit("respawn", rat.position, null)
 

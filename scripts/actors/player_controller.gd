@@ -97,6 +97,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 	if kind == "boom":
 		var d := pos.distance_to(rat.position)
 		_shake = maxf(_shake, clampf(1.0 - d / (float(data) * 6.0), 0.0, 1.0) * 0.5)
+	elif kind == "cat_slam":
+		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 14.0, 0.0, 1.0) * 0.4)
 	elif kind == "impact" or kind == "thud":
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 10.0, 0.0, 1.0) * 0.15)
 

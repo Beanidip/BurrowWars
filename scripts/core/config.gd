@@ -84,6 +84,15 @@ const FUNGUS_GROW := 4.0           # seconds a mushroom takes to grow
 const FUNGUS_HEIGHT_MIN := 5       # stem height
 const FUNGUS_HEIGHT_MAX := 9
 const FUNGUS_MAX := 30             # at most this many per match
+## Cat Attack (a match option)
+const CAT_FIRST := 40.0            # seconds in: the first swipe
+const CAT_GAP_MIN := 25.0          # seconds between swipes, at random in this range
+const CAT_GAP_MAX := 50.0
+const CAT_WARN := 3.0              # seconds the paw's shadow grows before it slams
+const CAT_HEIGHT := 40.0           # how high above the target the paw starts
+const CAT_RADIUS := 2.6            # blocks from the middle of the paw that get squished
+const CAT_LINGER := 0.8            # seconds the paw stays down before lifting away
+const CAT_SQUISH := 1.5            # seconds a squished rat lies flat before going home
 ## Modifiers (match options that change the rules for the whole match)
 const SUPER_SPRING := 1.7320508    # Super Springs: spring launch speed x this (x sqrt 3 = three times as high)
 const LOW_GRAVITY := 0.4           # Low Gravity: gravity x this for rats, pickups, TNT and siege shots

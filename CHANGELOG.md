@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Cat Attack
+
+| Change | Files |
+|---|---|
+| **Cat Attack**, a new Extra: a giant cat paw swipes down at rats out in the open (first at 40 s, then every 25-50 s). Its shadow grows for 3 s while the arm reaches down; anyone under it when it slams is squished flat, drops their cheese on the spot, and pops back to base a moment later. Breaks nothing; cover and bases are safe; bots run from the shadow | `match/cat_attack.gd`, `match/match.gd`, `match/contraption_view.gd`, `match/match_view.gd`, `actors/rat_sprite.gd`, `actors/bot_brain.gd`, `net/`, `match/mutators.gd`, `core/config.gd` |
+
 ## 2.2.0 - Release builds for Windows, Linux and macOS
 
 | Change | Files |

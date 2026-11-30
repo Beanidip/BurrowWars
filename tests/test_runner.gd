@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6059,3 +6059,81 @@ func test_modifiers() -> void:
 	check(landed, "and fall to the ground")
 	for mm in [plain, lg, ss, tm, cr, sc, fw, rain]:
 		end(mm)
+
+
+func test_cat_attack() -> void:
+	## Cat Attack: a paw's shadow over a rat in the open, then a slam that
+	## squishes everyone under it - cheese dropped on the spot, home after a
+	## moment - and breaks nothing.
+	check(Mutators.EXTRAS.has("cat_attack"), "Cat Attack is one of the Extras")
+	var m := new_match({"goal": 50, "mutators": ["cat_attack"]})
+	check(m.cats.enabled(), "switched on from the settings")
+	flat_arena(m, ARENA, 6)
+	for dx in range(-6, 7):
+		for dz in range(-6, 7):
+			for y in range(ARENA.y, VoxelWorld.SY):
+				m.world.set_block(Vector3i(ARENA.x + dx, y, ARENA.z + dz), Blocks.AIR)   # open sky over the arena
+	var a := arena_rat(m, 0, "digger")
+	a.carried = 2
+	var near := arena_rat(m, 1, "scout", Vector3(1.2, 0, 0))
+	var far := arena_rat(m, 1, "builder", Vector3(5.5, 0, 0))
+	for i in 10:
+		for r in [a, near, far]:
+			r.step(DT)
+	check(m.cats.open_sky(a.position) and m.cats.pick_target() != null, "a rat in the open can be picked")
+	var blocks_before := count_blocks(m, Blocks.STONE)
+	var spot := a.position
+	m.cats.next_in = 999.0
+	var paw := m.cats.swipe(spot)
+	check(paw != null and paw.height() > 20.0, "the paw starts high above, its shadow on the ground")
+	var marked := false
+	for mk in m.markers:
+		marked = marked or String(mk["text"]) == "CAT!"
+	check(marked, "and a CAT! marker")
+	var t := 0.0
+	while not paw.slammed and t < 10.0:
+		m.cats.step(DT)
+		t += DT
+	check(absf(t - Config.CAT_WARN) < 0.1, "it slams after %.1f s" % t)
+	check(a.carried == 0 and m.cats.is_squished(a) and a.stun > 0.0, "the rat under it is squished: flattened, its cheese dropped")
+	var dropped := 0
+	for pk in m.pickups:
+		dropped += 1 if pk.kind == "cheese" and pk.pos.distance_to(spot) < 2.0 else 0
+	check(dropped == 2, "the cheese stays where it was squished (%d)" % dropped)
+	check(m.cats.is_squished(near), "so is a rat right beside it")
+	check(not m.cats.is_squished(far), "but not one out of reach")
+	check(count_blocks(m, Blocks.STONE) == blocks_before, "the paw breaks nothing")
+	for i in int((Config.CAT_SQUISH + 0.2) / DT):
+		m.cats.step(DT)
+	check(a.position.distance_to(MapGenerator.spawn_point(0, a.id % 16)) < 2.0 and not m.cats.is_squished(a), "then it's back at its base")
+	# under a roof, or at home: safe
+	var roof := arena_rat(m, 0, "scout", Vector3(-3.0, 0, -3.0))
+	m.world.set_block(Vector3i(roof.position) + Vector3i(0, 4, 0), Blocks.STONE)
+	check(not m.cats.open_sky(roof.position), "a rat under cover can't be picked")
+	var home := m.spawn_rat(1, "digger", true)
+	check(m.in_base(home) and m.cats.pick_target() != home, "nor one at its base")
+	# bots run out from under the shadow
+	var bot := m.spawn_rat(0, "scout", true)
+	var brain: BotBrain = m.bots[-1]
+	bot.position = far.position + Vector3(0, 0, -2.0)
+	var p2 := m.cats.swipe(bot.position + Vector3(0.5, 0, 0))
+	brain.think(DT)
+	check(p2 != null and bot.wish.x < -0.3, "a bot runs out from under it (%s)" % str(bot.wish))
+	# online: the paws go in the snapshot
+	var ns := NetServer.new()
+	ns.m = m
+	var snap := ns._snapshot(true)
+	ns.free()
+	check(snap.get("ca") is Array and (snap["ca"] as Array).size() == m.cats.list.size(), "players' games get the paws")
+	# on its own
+	var m2 := new_match({"goal": 50, "mutators": ["cat_attack"]})
+	var r2 := m2.spawn_rat(0, "digger", true)
+	r2.position = MapGenerator.spawn_point(0) + Vector3(25, 0, 25)
+	r2.position.y = m2.meteors.surface(floori(r2.position.x), floori(r2.position.z))
+	m2.time = 0.0
+	m2.cats.next_in = 0.1
+	for i in 30:
+		m2.cats.step(DT)
+	check(m2.cats.swipes == 1, "it swipes on its own when the time comes")
+	end(m2)
+	end(m)

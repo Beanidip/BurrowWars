@@ -522,6 +522,8 @@ func _snapshot(with_names := false) -> Dictionary:
 		"mk": m.markers, "mc": machines, "sh": shots, "st": sticks, "wd": m.windup.snapshot(), "tp": m.tele_pads(), "lt": m.lobby_left}
 	if not m.meteors.list.is_empty():
 		snap["mt"] = m.meteors.snapshot()
+	if not m.cats.list.is_empty():
+		snap["ca"] = m.cats.snapshot()
 	if send_names:
 		snap["ro"] = roster()
 		var hats := {}

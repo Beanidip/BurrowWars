@@ -96,7 +96,14 @@ the choice is remembered. Free Build and the playground ignore them.
   open ground away from the bases: a 5-9 block stem, then a broad cap (radius 2-3) to stand
   on, grown over 4 s and never into a rat. At most 30 a match. They dig like any mushroom.
 
-Numbers for all of them: `Config.METEOR_*`, `LAVA_RISE_*`, `FREEZE_*`, `FUNGUS_*`.
+- **Cat Attack:** from 40 s, every 25-50 s a giant cat swipes at a rat out in the open (sky
+  above it, not at its base; players picked a bit more often than bots). The paw's shadow
+  appears over the spot and grows for 3 s while a ginger arm reaches down, then it slams:
+  everyone within 2.6 blocks is squished flat, drops all their cheese right there, lies flat for
+  1.5 s, then pops back to base keeping everything else. It breaks no blocks. Bots run out from
+  under the shadow. Hiding under any cover keeps you safe.
+
+Numbers for all of them: `Config.METEOR_*`, `LAVA_RISE_*`, `FREEZE_*`, `FUNGUS_*`, `CAT_*`.
 
 ## Modifiers (match options)
 

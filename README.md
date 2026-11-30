@@ -39,7 +39,8 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
   home locks the vault.
 - Build siege machines (cannon, crane with a wrecking ball, bulldozer), move them on conveyors,
   throw Mobile TNT and Impulse Grenades.
-- **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak.
+- **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak,
+  Cat Attack.
 - **Modifiers** (rule changes): Super Springs, Low Gravity, TNT Madness, Class Roulette,
   Scrap Rush, Fragile World, Cheese Rain.
 - After each match, a **results screen** tallies everyone's stats (cheese banked, mined and

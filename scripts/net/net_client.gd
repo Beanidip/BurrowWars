@@ -162,6 +162,7 @@ func on_snap(s: Dictionary) -> void:
 	_apply_sticks(s.get("st", []))
 	m.windup.apply(s.get("wd", []))
 	m.meteors.apply(s.get("mt", []))
+	m.cats.apply(s.get("ca", []))
 	var pads: Variant = s.get("tp", [])
 	m.tele_net = pads if pads is Array else []
 	_apply_emotes(s.get("em", []))

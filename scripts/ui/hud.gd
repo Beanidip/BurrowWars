@@ -113,6 +113,8 @@ func _ready() -> void:
 			mods.append("%s (%s)" % [String(Mutators.NAMES[id]), String(Mutators.BLURBS[id]).trim_suffix(".").to_lower()])
 	if not mods.is_empty():
 		_push_toast("MODIFIERS: " + "; ".join(mods) + ".", Color(0.75, 0.9, 1.0))
+	if m.has_mutator("cat_attack") and not m.free_mode:
+		_push_toast("CAT ATTACK: when a paw's shadow grows over you, RUN - or get squished and sent home.", Color(1.0, 0.7, 0.4))
 	if m.has_mutator("fungal") and not m.free_mode:
 		_push_toast("FUNGAL OUTBREAK: giant mushrooms will sprout across the battlefield.", Color(0.95, 0.5, 0.5))
 	if m.infinite:

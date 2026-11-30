@@ -6,10 +6,10 @@ class_name Mutators
 ## it a name and a line of description, and check Match.has_mutator(id) where
 ## it acts.
 
-const EXTRAS := ["meteors", "lava_rise", "flash_freeze", "fungal"]
+const EXTRAS := ["meteors", "lava_rise", "flash_freeze", "fungal", "cat_attack"]
 const MODIFIERS := ["super_springs", "low_gravity", "tnt_madness", "class_roulette", "scrap_rush", "fragile_world", "cheese_rain"]
 const LIST := EXTRAS + MODIFIERS
-const NAMES := {"meteors": "Meteor Shower", "lava_rise": "Lava Rise", "flash_freeze": "Flash Freeze", "fungal": "Fungal Outbreak",
+const NAMES := {"meteors": "Meteor Shower", "lava_rise": "Lava Rise", "flash_freeze": "Flash Freeze", "fungal": "Fungal Outbreak", "cat_attack": "Cat Attack",
 	"super_springs": "Super Springs", "low_gravity": "Low Gravity", "tnt_madness": "TNT Madness", "class_roulette": "Class Roulette",
 	"scrap_rush": "Scrap Rush", "fragile_world": "Fragile World", "cheese_rain": "Cheese Rain"}
 const BLURBS := {
@@ -17,6 +17,7 @@ const BLURBS := {
 	"lava_rise": "Lava creeps up from the bottom of the map, 5 blocks a minute from 1 minute in, until it's just under the bases.",
 	"flash_freeze": "At 45 seconds a cold snap turns every drop of water on the map to ice.",
 	"fungal": "Giant mushrooms sprout across the battlefield through the match: new platforms, and new obstacles.",
+	"cat_attack": "A giant cat paw swipes down at rats out in the open: get out from under its shadow, or get squished flat, drop your cheese and go back to base.",
 	"super_springs": "Springs launch rats three times higher.",
 	"low_gravity": "Higher jumps, slower falls, and ridiculous siege physics.",
 	"tnt_madness": "TNT and Mobile TNT cost a quarter of the usual price.",

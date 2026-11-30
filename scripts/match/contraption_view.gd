@@ -17,6 +17,7 @@ var _machines: Dictionary = {}   # uid -> {root, turret, barrel, cable, ball, bl
 var _sticks: Dictionary = {}     # uid -> Node3D
 var _shots: Dictionary = {}      # uid -> MeshInstance3D
 var _meteors: Dictionary = {}    # uid -> [rock Node3D, warning ring MeshInstance3D]
+var _paws: Dictionary = {}       # uid -> [paw Node3D, shadow MeshInstance3D]
 var _dots: Array[MeshInstance3D] = []
 var _blade_cells: Array[MeshInstance3D] = []
 var _t := 0.0
@@ -176,6 +177,7 @@ func _process(delta: float) -> void:
 	_sync_shots()
 	_sync_sticks(delta)
 	_sync_meteors(delta)
+	_sync_paws()
 	_previews()
 
 
@@ -222,6 +224,58 @@ func _sync_meteors(delta: float) -> void:
 			for node: Node in _meteors[uid]:
 				node.queue_free()
 			_meteors.erase(uid)
+
+
+const FUR := Color(0.93, 0.6, 0.3)        # ginger tabby
+const FUR_DARK := Color(0.78, 0.45, 0.2)
+const BEAN := Color(1.0, 0.62, 0.7)
+
+
+func _sync_paws() -> void:
+	## Cat Attack: a giant ginger paw (pink toe beans underneath) on a long
+	## arm reaching down from the sky, and its shadow on the ground, growing
+	## and darkening until it slams.
+	var alive := {}
+	for p in m.cats.list:
+		alive[p.uid] = true
+		var pair: Array = _paws.get(p.uid, [])
+		if pair.is_empty():
+			var r := Config.CAT_RADIUS
+			var paw := _part([
+				[Vector3(-r * 0.75, 0.25, -r * 0.75), Vector3(r * 0.75, 1.4, r * 0.75), FUR],            # the pad
+				[Vector3(-r * 0.9, 0.35, -r * 0.6), Vector3(r * 0.9, 1.25, r * 0.6), FUR],
+				[Vector3(-r * 0.6, 0.35, -r * 0.9), Vector3(r * 0.6, 1.25, r * 0.9), FUR],
+				[Vector3(-r * 0.45, 1.4, -r * 0.45), Vector3(r * 0.45, 60.0, r * 0.45), FUR],          # the arm, up into the sky
+				[Vector3(-r * 0.47, 6.0, -r * 0.1), Vector3(r * 0.47, 7.0, r * 0.1), FUR_DARK],        # tabby stripes
+				[Vector3(-r * 0.47, 10.0, -r * 0.1), Vector3(r * 0.47, 11.0, r * 0.1), FUR_DARK],
+				[Vector3(-r * 0.4, 0.2, -r * 0.35), Vector3(r * 0.4, 0.3, r * 0.4), BEAN],             # the big bean
+				[Vector3(-r * 0.85, 0.2, -r * 0.85), Vector3(-r * 0.45, 0.3, -r * 0.45), BEAN],        # toe beans
+				[Vector3(-r * 0.25, 0.2, -r * 0.95), Vector3(r * 0.15, 0.3, -r * 0.55), BEAN],
+				[Vector3(r * 0.3, 0.2, -r * 0.9), Vector3(r * 0.7, 0.3, -r * 0.5), BEAN],
+				[Vector3(r * 0.55, 0.2, -r * 0.35), Vector3(r * 0.9, 0.3, r * 0.05), BEAN]])
+			add_child(paw)
+			var shadow := MeshInstance3D.new()
+			var disc := CylinderMesh.new()
+			disc.top_radius = r
+			disc.bottom_radius = r
+			disc.height = 0.04
+			shadow.mesh = disc
+			shadow.material_override = PlayerController._clear_mat(Color(0.05, 0.03, 0.08, 0.5))
+			add_child(shadow)
+			pair = [paw, shadow]
+			_paws[p.uid] = pair
+		var node: Node3D = pair[0]
+		var sh: MeshInstance3D = pair[1]
+		node.position = p.target + Vector3(0, p.height(), 0)
+		var k := clampf(p.t / maxf(p.time, 0.01), 0.0, 1.0)
+		sh.position = p.target + Vector3(0, 0.06, 0)
+		sh.scale = Vector3(0.35 + 0.65 * k, 1.0, 0.35 + 0.65 * k)
+		sh.visible = not p.slammed
+	for uid: int in _paws.keys():
+		if not alive.has(uid):
+			for node: Node in _paws[uid]:
+				node.queue_free()
+			_paws.erase(uid)
 
 
 func _sync_shots() -> void:
