@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -1526,6 +1526,56 @@ func test_bot_gear_and_dash() -> void:
 	for k in range(1, starts.size()):
 		closest = minf(closest, starts[k] - starts[k - 1])
 	check(starts.size() >= 2 and closest >= 0.6 - DT * 0.5, "bot dashes respect the player dash cooldown (%d dashes, closest %.2f s apart)" % [starts.size(), closest])
+	end(m)
+
+
+func test_sprint() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA, 9)
+	var walker := arena_rat(m, 0, "scout", Vector3(-8, 0, -3))
+	var runner := arena_rat(m, 0, "scout", Vector3(-8, 0, 3))
+	run(m, 0.3)
+	for r in [walker, runner]:
+		r.yaw = -PI / 2.0
+		r.stamina = r.max_stamina()
+	runner.sprint_held = true
+	var w0 := walker.position.x
+	var r0 := runner.position.x
+	for i in 60:
+		walker.wish = Vector3(1, 0, 0)
+		runner.wish = Vector3(1, 0, 0)
+		m.step(DT)
+	var walked := walker.position.x - w0
+	var ran := runner.position.x - r0
+	check(ran > walked * 1.3, "sprinting covers more ground (%.2f vs %.2f blocks in 1 s)" % [ran, walked])
+	check(runner.sprinting and absf((runner.max_stamina() - runner.stamina) - Config.SPRINT_STAMINA) < 1.0,
+		"and drains %.0f stamina a second (spent %.1f)" % [Config.SPRINT_STAMINA, runner.max_stamina() - runner.stamina])
+	# standing still with it held: no sprint, no drain, stamina refills
+	var before := runner.stamina
+	for i in 30:
+		runner.wish = Vector3.ZERO
+		m.step(DT)
+	check(not runner.sprinting and runner.stamina > before, "standing still it doesn't sprint, and stamina refills")
+	# run dry: winded until stamina is back to SPRINT_RESUME
+	runner.position = Vector3(ARENA) + Vector3(-8.5, 0, 3.5)
+	runner.stamina = 1.0
+	for i in 10:
+		runner.wish = Vector3(1, 0, 0)
+		m.step(DT)
+	check(runner.winded and not runner.sprinting, "running dry leaves you winded")
+	runner.stamina = Config.SPRINT_RESUME - 5.0
+	runner.wish = Vector3(1, 0, 0)
+	m.step(DT)
+	check(not runner.sprinting, "still winded below %.0f stamina" % Config.SPRINT_RESUME)
+	runner.stamina = Config.SPRINT_RESUME + 1.0
+	m.step(DT)
+	check(runner.sprinting, "and sprinting again once it's back")
+	# no sprint while flying or in water
+	runner.flying = true
+	m.step(DT)
+	check(not runner.sprinting, "no sprinting while flying")
+	runner.flying = false
+	runner.sprint_held = false
 	end(m)
 
 

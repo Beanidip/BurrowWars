@@ -9,7 +9,7 @@ const TIPS := [
 	"A full double jump landed flat thumps the block under you.",
 	"Cheese Decoys look exactly like the real thing to the other team.",
 	"Bubble Shoes catch you when you step off an edge - 2 scrap a bubble.",
-	"Raise the Rat Knight Shield (J) and bonks bounce off.",
+	"Raise the Rat Knight Shield (R) and bonks bounce off.",
 	"Two TNT blasts break a Team Gate. One blows up a Team Block.",
 	"The deep caves hold most of the cheese - and the lava.",
 	"Highways make you 60% faster, even hauling cheese.",

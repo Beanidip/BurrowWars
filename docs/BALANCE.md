@@ -57,9 +57,9 @@ In `scripts/match/class_defs.gd` (`SHOP`): **cost** is scrap for one purchase of
 | Scrap Cannon | Siege | 26 | 1 | 26.0 | 2 | T to pilot it, mouse to aim, left mouse to fire (2 scrap a shot). Blasts a 3x3x3 hole - 3 dig hits in the middle - and throws enemies near it. | 79 |
 | Wrecking Crane | Siege | 30 | 1 | 30.0 | 2 | T to pilot it, mouse to turn, left mouse to pump the swing. The ball smashes through block after block; the faster it swings, the harder it hits. | 81 |
 | Bulldozer | Siege | 28 | 1 | 28.0 | 2 | T to pilot it, A / D to turn it, left mouse to ram the blade: 3 wide, 2 high. Has no engine - feed it conveyors. | 83 |
-| Jetpack | Gear | 14 | 1 | 14.0 | - | Wear it in your gear slot and press J: a burst of thrust lifts you over trenches and up cliffs, half as high while you carry cheese. 5 s to cool down after each burst. One piece of gear at a time. | 87 |
-| Bubble Shoes | Gear | 10 | 1 | 10.0 | - | Press J to switch them on or off. While on, stepping off an edge blows a bubble under your feet instead of falling: a bridge as you walk, each bubble 2 scrap, popping after 10 s. Jump to drop off on purpose. One piece of gear at a time. | 89 |
-| Rat Knight Shield | Gear | 12 | 1 | 12.0 | - | Wear it in your gear slot and press J to raise it for 5 s: bonks and cannonballs bounce off, so nobody knocks the cheese out of your paws. Hauling cheese behind it you move a quarter slower. 8 s to ready it again. One piece of gear at a time. | 101 |
+| Jetpack | Gear | 14 | 1 | 14.0 | - | Wear it in your gear slot and press R: a burst of thrust lifts you over trenches and up cliffs, half as high while you carry cheese. 5 s to cool down after each burst. One piece of gear at a time. | 87 |
+| Bubble Shoes | Gear | 10 | 1 | 10.0 | - | Press R to switch them on or off. While on, stepping off an edge blows a bubble under your feet instead of falling: a bridge as you walk, each bubble 2 scrap, popping after 10 s. Jump to drop off on purpose. One piece of gear at a time. | 89 |
+| Rat Knight Shield | Gear | 12 | 1 | 12.0 | - | Wear it in your gear slot and press R to raise it for 5 s: bonks and cannonballs bounce off, so nobody knocks the cheese out of your paws. Hauling cheese behind it you move a quarter slower. 8 s to ready it again. One piece of gear at a time. | 101 |
 
 ## Classes
 
@@ -150,7 +150,14 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `25.0` | `DASH_COST` | 4 dashes from a full 100 stamina (6 for the Digger's 150) | Stamina a dash costs when you carry no cheese. | `scripts/core/config.gd:19` |
 | `[1.0, 0.5, 0.4, 0.3]` | `DASH_CARRY` |  | Dash strength while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:20` |
 | `40.0` | `DASH_CARRY_COST` |  | Stamina a dash costs while carrying any cheese. | `scripts/core/config.gd:21` |
-| `14.0` | `STAMINA_REGEN` | a 100-stamina rat refills in 7 s | Stamina regained per second (not while dashing). | `scripts/core/config.gd:82` |
+| `14.0` | `STAMINA_REGEN` | a 100-stamina rat refills in 7 s | Stamina regained per second (not while dashing or sprinting). | `scripts/core/config.gd:82` |
+| `1.45` | `SPRINT_SPEED` | x running speed | Sprinting (hold Ctrl; tap L3 on a controller). | `scripts/core/config.gd` |
+| `18.0` | `SPRINT_STAMINA` | about 5.5 s of sprint for 100 stamina | Stamina per second while sprinting. | `scripts/core/config.gd` |
+| `25.0` | `SPRINT_RESUME` |  | Run dry and you can't sprint again until stamina is back to this. | `scripts/core/config.gd` |
+| `0.4` | `PAD_HOLD_DROP` | s | Controller: holding L3 this long drops a cheese instead of toggling sprint. | `scripts/core/config.gd` |
+| `11.0` / `37.5` | `THROW_MIN_SPEED` / `THROW_MAX_SPEED` | a toss of about 5-8 blocks; a full charge 24-54 | Grapple Gloves throw speed, tapped to fully charged. | `scripts/core/config.gd` |
+| `6.3` | `THROW_LIFT` |  | Upward speed every Grapple Gloves throw gets on top of the aim. | `scripts/core/config.gd` |
+| `40.0` | `MAX_RUN_SPEED` | blocks/s | Cap on any rat's horizontal speed (fast throws reach it). | `scripts/core/config.gd` |
 | `15.5` | `SPRING_SPEED` | about 5.0 blocks up | How hard a Spring launches whoever lands on it. | `scripts/actors/rat.gd:16` |
 | `12.0` | `SPRING_SIDE_SPEED` | about 3.0 blocks up | Springs fling loose cheese and items lying right next to them, this hard (rats only bounce by landing on top). | `scripts/core/config.gd:27` |
 | `13.0` | `WALL_SPRING_SPEED` |  | How hard a Wall Spring shoves anyone within a block of it. | `scripts/core/config.gd:28` |
@@ -221,7 +228,7 @@ Blast power is in dig hits at the centre, falling to nothing at the radius.
 
 ## Gear
 
-One piece worn at a time; the gear button (J) uses it.
+One piece worn at a time; the gear button (R) uses it.
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|

@@ -447,7 +447,7 @@ func _run() -> void:
 	await frames(10)
 	await shot("22_siege_yard")
 	# --- v1.2: target outline, floor-laid conveyor, key swap, team blocks, water, lava ---
-	check(Inputs.KEYS["cycle_gadget"][0] == KEY_R and Inputs.KEYS["interact"][0] == KEY_T, "R changes the Q slot, T pilots siege machines")
+	check(Inputs.KEYS["cycle_gadget"][0] == KEY_J and Inputs.KEYS["gear"][0] == KEY_R and Inputs.KEYS["interact"][0] == KEY_T, "J changes the Q slot, R uses gear, T pilots siege machines")
 	s.ctl.first_person = true
 	s.player.position = Vector3(pad) + Vector3(-3.5, 0, -4.5)
 	s.player.vel = Vector3.ZERO

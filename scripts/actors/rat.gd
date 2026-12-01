@@ -68,6 +68,9 @@ var wish := Vector3.ZERO
 var jump_pressed := false
 var jump_held := false
 var down_held := false
+var sprint_held := false          # wants to sprint (Ctrl, or the gamepad's L3 toggle)
+var sprinting := false            # sprinting right now (presentation, and the stamina drain)
+var winded := false               # ran dry while sprinting: no sprint until stamina is back to SPRINT_RESUME
 var dash_pressed := false
 var gear_pressed := false
 
@@ -101,7 +104,7 @@ var gear_fired := false           # this step started a jetpack burst
 var dashed := false               # this step started a dash
 var jumped := false               # this step left the ground (jump, double jump, leap out of water)
 var landed_hard := false          # this step hit the ground after a long fall
-var bubbles_on := false            # Bubble Shoes switched on (J)
+var bubbles_on := false            # Bubble Shoes switched on (R)
 var wants_bubble := false          # this step stepped off an edge: blow a bubble at bubble_cell
 var bubble_cell := Vector3i.ZERO
 var free_build := false            # Free Build: gear costs nothing
@@ -252,6 +255,16 @@ func _step_motion(dt: float) -> void:
 	on_ladder = not flying and (body_id == Blocks.LADDER or _world.block_at(position + Vector3(0, 0.1, 0)) == Blocks.LADDER)
 	var floor_id := _world.block_at(position - Vector3(0, 0.1, 0)) if on_floor else Blocks.AIR
 	var speed := move_speed()
+	# sprinting: faster on your feet (and through the jump after), costs stamina
+	if winded and (stamina >= Config.SPRINT_RESUME or not sprint_held):
+		winded = false
+	sprinting = sprint_held and not winded and not flying and not on_ladder and not in_water \
+		and w.length() > 0.1 and stamina > 0.0
+	if sprinting:
+		speed *= Config.SPRINT_SPEED
+		stamina = maxf(0.0, stamina - Config.SPRINT_STAMINA * dt)
+		if stamina <= 0.0:
+			winded = true
 	var target := w * speed
 	ice_t = 0.45 if floor_id == Blocks.ICE else maxf(0.0, ice_t - dt)
 
@@ -364,7 +377,7 @@ func _step_motion(dt: float) -> void:
 		dash_t = 0.16
 		dash_cd = 0.6
 		dashed = true
-	elif dash_t <= 0.0:
+	elif dash_t <= 0.0 and not sprinting:
 		stamina = minf(max_stamina(), stamina + Config.STAMINA_REGEN * dt)
 
 	var flat := Vector3(vel.x, 0, vel.z)

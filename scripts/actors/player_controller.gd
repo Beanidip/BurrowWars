@@ -17,6 +17,8 @@ var pitch := -0.25
 var first_person := false
 var cam_dist := 4.0
 var selected_mat := 0            # 0..3 = stash materials, 4 = painted block
+var pad_sprint := false           # gamepad: L3 tapped, sprinting until you stop or run dry
+var _l3_down := -1.0              # gamepad: when L3 went down (a tap toggles sprint, a hold drops cheese)
 var selected_color := 0          # palette index for painted blocks / chisel dabs
 var tool := Tool.DIG
 var ui_open := false
@@ -192,9 +194,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_say("%s recharging (%.0f s)" % [ClassDefs.GEAR.get(rat.gear, rat.gear), ceilf(rat.gear_cd)])
 		else:
 			rat.gear_pressed = true
+	elif event is InputEventJoypadButton and event.is_action_released("drop_cheese"):
+		if _l3_down >= 0.0:
+			_l3_down = -1.0
+			pad_sprint = not pad_sprint   # a tap: sprint on / off
+	elif event is InputEventJoypadButton and event.is_action_pressed("drop_cheese"):
+		_l3_down = Time.get_ticks_msec() / 1000.0   # (held long enough, _process drops a cheese)
 	elif event.is_action_pressed("drop_cheese"):
-		if not m.drop_cheese(rat, aim, forward()):
-			_say("You aren't carrying any cheese")
+		_drop_one()
 	elif event.is_action_pressed("respawn"):
 		if Input.is_key_pressed(KEY_CTRL):
 			m.respawn(rat)
@@ -385,6 +392,11 @@ func _place_cell() -> Vector3i:
 	return Vector3i(aim["cell"]) + Vector3i(aim["normal"])
 
 
+func _drop_one() -> void:
+	if not m.drop_cheese(rat, aim, forward()):
+		_say("You aren't carrying any cheese")
+
+
 func _say(text: String) -> void:
 	if text != "" and text != "wait":
 		notice.emit(text)
@@ -395,6 +407,7 @@ func _physics_process(_delta: float) -> void:
 		rat.wish = Vector3.ZERO
 		rat.jump_held = false
 		rat.down_held = false
+		rat.sprint_held = false
 		return
 	_pad_triggers()
 	var firing := Input.is_action_pressed("dig") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -402,6 +415,8 @@ func _physics_process(_delta: float) -> void:
 		rat.wish = Vector3.ZERO
 		rat.jump_held = false
 		rat.down_held = false
+		rat.sprint_held = false
+		pad_sprint = false
 		m.siege.aim(rat, yaw, pitch)
 		var mc := machine()
 		if mc != null and mc.kind == Blocks.DOZER:
@@ -420,6 +435,11 @@ func _physics_process(_delta: float) -> void:
 	rat.yaw = yaw
 	rat.jump_held = Input.is_action_pressed("jump")
 	rat.down_held = Input.is_action_pressed("descend")
+	# sprint: hold the climb-down key (Ctrl) on the keyboard; on a gamepad L3
+	# toggles it, until you stop moving or run out of stamina
+	if pad_sprint and (input.length() < 0.2 or rat.winded):
+		pad_sprint = false
+	rat.sprint_held = pad_sprint or Input.is_physical_key_pressed(Inputs.key_of("descend") as Key)
 	if not firing:
 		return
 	if tool == Tool.DIG and rat.dig_cd <= 0.0:
@@ -500,8 +520,12 @@ func _process(delta: float) -> void:
 		return
 	if not ui_open and not m.over:
 		_stick_look(delta)
+	if _l3_down >= 0.0 and Time.get_ticks_msec() / 1000.0 - _l3_down >= Config.PAD_HOLD_DROP:
+		_l3_down = -1.0   # L3 held: drop a cheese (and the release won't toggle sprint)
+		if not ui_open and not m.over:
+			_drop_one()
 	if rat.grab_charge >= 0.0:
-		# a Grapple Gloves throw charging while J is held
+		# a Grapple Gloves throw charging while R (gear) is held
 		if rat.holding < 0:
 			rat.grab_charge = -1.0
 		elif not Input.is_action_pressed("gear") and not ui_open:

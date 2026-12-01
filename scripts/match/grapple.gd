@@ -1,6 +1,6 @@
 class_name GrappleSystem
-## Rat Grapple Gloves (gear). Wearing them, J picks up the nearest teammate
-## in reach (never an enemy) and carries them overhead; hold J to charge a
+## Rat Grapple Gloves (gear). Wearing them, R picks up the nearest teammate
+## in reach (never an enemy) and carries them overhead; hold R to charge a
 ## throw (an arc shows where they'll fly) and let go to throw. No cooldown.
 ## The carrier walks a little slower. The rat being carried keeps any cheese
 ## it holds, and breaks free by pressing jump GRAB_BREAK_PRESSES times within
@@ -19,7 +19,7 @@ func _init(p_match: Match) -> void:
 
 static func throw_velocity(dir: Vector3, charge: float) -> Vector3:
 	## Where a throw sends the carried rat: along the aim, harder the longer
-	## J was held, always with a little lift.
+	## R was held, always with a little lift.
 	var d := dir.normalized() if dir.length() > 0.01 else Vector3(0, 0, -1)
 	var speed := lerpf(Config.THROW_MIN_SPEED, Config.THROW_MAX_SPEED, clampf(charge, 0.0, 1.0))
 	return d * speed + Vector3(0, Config.THROW_LIFT, 0)

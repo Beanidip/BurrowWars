@@ -10,7 +10,7 @@ const KEYS := {
 	"move_left": [KEY_A, "Move left"],
 	"move_right": [KEY_D, "Move right"],
 	"jump": [KEY_SPACE, "Jump / climb up / swim up"],
-	"descend": [KEY_CTRL, "Climb down"],
+	"descend": [KEY_CTRL, "Sprint (climb down on ladders, in water, flying)"],
 	"dash": [KEY_SHIFT, "Dash"],
 	"camera_toggle": [KEY_V, "First / third person"],
 	"slot_1": [KEY_1, "Material: dirt"],
@@ -29,9 +29,9 @@ const KEYS := {
 	"gadget": [KEY_Q, "Place equipped gadget"],
 	"ability_1": [KEY_E, "Class ability 1"],
 	"ability_2": [KEY_F, "Class ability 2"],
-	"cycle_gadget": [KEY_R, "Change Q slot gadget"],
+	"cycle_gadget": [KEY_J, "Change Q slot gadget"],
 	"drop_cheese": [KEY_G, "Drop one cheese"],
-	"gear": [KEY_J, "Use gear (jetpack)"],
+	"gear": [KEY_R, "Use gear (jetpack, shield, gloves...)"],
 	"workshop": [KEY_B, "Workshop"],
 	"inventory": [KEY_I, "Inventory"],
 	"respawn": [KEY_K, "Respawn at base (with Ctrl)"],
@@ -72,7 +72,7 @@ const PAD := {
 	"prev_slot": [["b", JOY_BUTTON_DPAD_LEFT]],
 	"ability_1": [["b", JOY_BUTTON_DPAD_UP]],
 	"ability_2": [["b", JOY_BUTTON_DPAD_DOWN]],
-	"drop_cheese": [["b", JOY_BUTTON_LEFT_STICK]],
+	"drop_cheese": [["b", JOY_BUTTON_LEFT_STICK]],   # tap: sprint on / off; hold: drop one cheese
 	"camera_toggle": [["b", JOY_BUTTON_RIGHT_STICK]],
 	"pause": [["b", JOY_BUTTON_START]],
 	"workshop": [["b", JOY_BUTTON_BACK]],
@@ -82,7 +82,7 @@ const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump"
 	"interact": "Pilot a machine", "gear": "Use gear", "gadget": "Use the Q gadget (hold B as well to set it down gently)",
 	"cycle_gadget": "Next gadget", "dig": "Dig / bonk", "place": "Place", "next_slot": "Next material or tool",
 	"prev_slot": "Previous material or tool", "ability_1": "Class ability 1 (rotate a blueprint)",
-	"ability_2": "Class ability 2 (mirror a blueprint)", "drop_cheese": "Drop one cheese", "camera_toggle": "First / third person",
+	"ability_2": "Class ability 2 (mirror a blueprint)", "drop_cheese": "Tap: sprint on / off. Hold: drop one cheese", "camera_toggle": "First / third person",
 	"pause": "Menu", "workshop": "Workshop (your pack when away from base)"}
 
 signal device_changed(pad: bool)

@@ -538,7 +538,7 @@ func _process(_delta: float) -> void:
 	if Inputs.using_pad:
 		pack = "[%s] Pack (away from base)" % Inputs.key_name("workshop")
 	_hint.text = "%s\n%s   [%s] Drop cheese\n[%s] Machine   [%s] Camera   [%s] Menu" % [shop, pack,
-		Inputs.key_name("drop_cheese"), Inputs.key_name("interact"), Inputs.key_name("camera_toggle"), Inputs.key_name("pause")]
+		("Hold " + Inputs.key_name("drop_cheese")) if Inputs.using_pad else Inputs.key_name("drop_cheese"), Inputs.key_name("interact"), Inputs.key_name("camera_toggle"), Inputs.key_name("pause")]
 	_target.text = ""
 	if ctl.tool_text != "" and _dialog == null:
 		_target.text = ctl.tool_text

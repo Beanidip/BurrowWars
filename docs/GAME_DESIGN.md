@@ -245,7 +245,7 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
 - **Team Stash** (workshop, 12 scrap, up to 2): place it outside the bases. Press B beside it
   (or at base) to put scrap, dirt, stone, ice and obsidian into your team's shared pool or take
   them out. Cheese never goes in. Only TNT hurts it: 5 blasts break it, and the pool survives.
-- **Gear slot** (J): one piece of gear at a time. The Jetpack (14 scrap) lifts you for 1.1 s, then
+- **Gear slot** (R): one piece of gear at a time. The Jetpack (14 scrap) lifts you for 1.1 s, then
   needs 5 s to cool down; carrying cheese it lifts half as strongly. Bots buy one when they can
   afford it. Bots also mine scrap they pass near (when not hauling cheese) and bank half of what
   they mined into the team pool whenever they're at base or beside a stash. They don't start (or keep up) a vault raid
@@ -370,7 +370,7 @@ wall spring (flings back whatever runs into it).
 - **Ladders:** Q while aiming at a ladder extends that stack - upward from its top half, downward from its bottom half - even when the end of the stack is out of normal reach.
 - **Highways and conveyors** are laid into the floor block you aim at (dirt, grass, stone, wood, brick, ice); the block you swap out goes to your stash. Aimed at a wall they go beside it as before.
 - **Target square:** a see-through team-colour outline on the aimed face. The edge nearest the crosshair is solid, and a conveyor runs toward it.
-- **Keys:** R changes the Q slot, T pilots siege machines.
+- **Keys:** J changes the Q slot, T pilots siege machines.
 - **Digger:** Burrow Sense removed. Default dig is the same as every class; Super Dig (E) is the old big dig.
 - **Builder:** Highway ability removed (highways are still sold). Team gates are free. Team Block moved from an ability to a Q gadget (v1.8).
 - **Team block:** solid only for its own team. Enemies and loose objects pass through; enemies cannot dig it; its team removes it in one hit; explosions destroy it.
