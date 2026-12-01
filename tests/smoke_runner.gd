@@ -248,6 +248,15 @@ func _run() -> void:
 	if s.hud._dialog != null:
 		check(fits((s.hud._dialog as Control).get_child(1) as Control), "pause menu fits the viewport")
 	await shot("12_pause")
+	for page: String in Hud.PAUSE_PAGES:
+		s.hud.open_dialog(page)
+		await frames(3)
+		check(s.hud._dialog_kind == page and get_tree().paused, "the %s page opens from the pause menu" % Hud.PAUSE_PAGES[page])
+		if s.hud._dialog != null:
+			check(fits((s.hud._dialog as Control).get_child(1) as Control), "and fits the viewport")
+	await shot("12b_pause_page")
+	await press("pause")
+	check(s.hud._dialog_kind == "pause" and get_tree().paused, "Esc on a page goes back to the pause menu")
 	await press("pause")
 	check(not get_tree().paused, "Esc resumes")
 	# gadgets + a fight for the screenshot

@@ -58,6 +58,7 @@ var _style_slot: StyleBoxFlat
 var _style_slot_on: StyleBoxFlat
 var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
+var _pause_from := ""           # the pause menu page we just came back from (its button gets the focus)
 var _want_capture := false      # play is on: the mouse should be captured
 var _had_capture := false       # (browser) we had it, so losing it means Esc was pressed
 var _click_hint: Label          # (browser) "Click to play" while the page has the mouse
@@ -66,6 +67,9 @@ var _code := CheatCode.new()    # Up Up Down Down Left Right Left Right B A, in 
 ## Workshop, pack and paint pots are tabs of one dialog, so a controller can
 ## reach all three (LB / RB switch between them).
 const TABS := ["workshop", "inventory", "colors"]
+## The pause menu's own pages (Esc or B goes back to the menu from them).
+const PAUSE_PAGES := {"pause_controls": "Controls", "pause_video": "Video", "pause_sound": "Sound",
+	"pause_controller": "Controller", "pause_help": "How to Play"}
 
 
 func _ready() -> void:
@@ -671,13 +675,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if m.over:
 		return
 	if event.is_action_pressed("pause"):
-		if _dialog != null:
+		if PAUSE_PAGES.has(_dialog_kind):
+			open_dialog("pause")   # a page of the pause menu: back to the menu
+		elif _dialog != null:
 			close_dialog()
 		else:
 			open_dialog("pause")
 		get_viewport().set_input_as_handled()
 	elif _dialog != null and event.is_action_pressed("ui_cancel"):
-		close_dialog()       # B on a gamepad backs out of any dialog
+		if PAUSE_PAGES.has(_dialog_kind):
+			open_dialog("pause")
+		else:
+			close_dialog()       # B on a gamepad backs out of any dialog
 		get_viewport().set_input_as_handled()
 	elif TABS.has(_dialog_kind) and event is InputEventJoypadButton \
 			and (event.is_action_pressed("cycle_gadget") or event.is_action_pressed("gadget")):
@@ -783,9 +792,13 @@ func open_dialog(kind: String) -> void:
 			v = UiKit.center_panel(_root, 600, 450)
 			_fill_colors(v)
 		"pause":
-			v = UiKit.center_panel(_root, 720, 640)
+			v = UiKit.center_panel(_root, 560, 640)
 			_fill_pause(v)
 			get_tree().paused = not m.networked   # an online match never stops for one player
+		_ when PAUSE_PAGES.has(kind):
+			v = UiKit.center_panel(_root, 720, 640)
+			_fill_pause_page(v, kind)
+			get_tree().paused = not m.networked
 		_:
 			_show_results()
 			return
@@ -1013,77 +1026,88 @@ func _equip(g: String) -> void:
 
 
 func _fill_pause(v: VBoxContainer) -> void:
+	## The Esc menu: resume, the settings pages, the odd action, and leaving.
 	_dialog_header(v, "Paused" if not m.networked else "Menu (the online game keeps going)", Inputs.key_name("pause"))
-	# the two volumes people reach for most, at the top (the same settings as
-	# Audio below, which they keep in step)
-	var settings := SettingsPanel.new()
-	settings.changed.connect(ctl.apply_settings)
-	for row: Array in [["Music volume", "music_volume"], ["Effects volume", "sfx_volume"]]:
-		var key: String = row[1]
-		var title: String = row[0]
-		var label := UiKit.label("%s  %d%%" % [title, roundi(float(Config.get_value(key)) * 100.0)], 17, UiKit.BRASS)
-		var slider := UiKit.slider(0.0, 1.0, 0.05, float(Config.get_value(key)), func(value: float) -> void:
-			settings._store(key, value)
-			label.text = "%s  %d%%" % [title, roundi(value * 100.0)]
-			var twin: HSlider = settings.sliders.get(key)
-			if twin != null:
-				twin.set_value_no_signal(value))
-		slider.custom_minimum_size = Vector2(300, 0)
-		slider.set_meta("volume", key)
-		v.add_child(UiKit.row(label, slider))
-	var sc := UiKit.scroll(360)
-	var body: VBoxContainer = sc[1]
-	v.add_child(sc[0])
-	body.add_child(settings)
-	body.add_child(UiKit.label("How to play", 18, UiKit.BRASS))
-	var pad := UiKit.wrapped(Inputs.pad_help(), 14, UiKit.BRASS.lightened(0.3))
-	if Inputs.using_pad:
-		body.add_child(pad)
-	body.add_child(UiKit.wrapped(MainMenu.HELP, 14))
-	if not Inputs.using_pad:
-		body.add_child(pad)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 6)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(col)
+	var wide := Vector2(320, 38)
+	var resume := UiKit.button("Resume", close_dialog, wide)
+	_focus_pick = resume
+	col.add_child(_centred(resume))
+	for page: String in PAUSE_PAGES:
+		var b := UiKit.button(String(PAUSE_PAGES[page]), open_dialog.bind(page), wide)
+		if page == _pause_from:
+			_focus_pick = b   # (back from a page: the focus lands where you left)
+		col.add_child(_centred(b))
+	_pause_from = ""
 	# things a keyboard does with a key of their own, as buttons for a controller
-	var acts := HBoxContainer.new()
-	acts.alignment = BoxContainer.ALIGNMENT_CENTER
-	acts.add_theme_constant_override("separation", 10)
 	if m.lobby and not m.replica and m.lobby_left < 0.0:
-		acts.add_child(UiKit.button("Start the match", func() -> void:
+		col.add_child(_centred(UiKit.button("Start the match", func() -> void:
 			close_dialog()
-			start_requested.emit(), Vector2(170, 40)))
+			start_requested.emit(), wide)))
 	if not m.lobby:
-		var respawn := UiKit.button("Respawn at base", func() -> void: pass, Vector2(170, 40))
+		var respawn := UiKit.button("Respawn at base", func() -> void: pass, wide)
 		respawn.pressed.connect(pause_respawn.bind(respawn))
-		acts.add_child(respawn)
+		col.add_child(_centred(respawn))
 	if bool(rat.cls["fly"]):
-		acts.add_child(UiKit.button("Flight on / off", func() -> void:
+		col.add_child(_centred(UiKit.button("Flight on / off", func() -> void:
 			rat.flying = not rat.flying
 			close_dialog()
-			_push_toast("Flight ON" if rat.flying else "Flight off", UiKit.BRASS), Vector2(170, 40)))
+			_push_toast("Flight ON" if rat.flying else "Flight off", UiKit.BRASS), wide)))
 	if m.free_mode and not m.lobby:
-		acts.add_child(UiKit.button("Quick save", func() -> void:
+		col.add_child(_centred(UiKit.button("Quick save", func() -> void:
 			close_dialog()
-			quick_save(), Vector2(150, 40)))
+			quick_save(), wide)))
 		if not m.networked:
-			acts.add_child(UiKit.button("Quick load", func() -> void:
+			col.add_child(_centred(UiKit.button("Quick load", func() -> void:
 				close_dialog()
-				quick_load(), Vector2(150, 40)))
-	if acts.get_child_count() > 0:
-		v.add_child(acts)
-		(sc[0] as Control).custom_minimum_size.y = 310   # room for the extra row
+				quick_load(), wide)))
+	if not m.replica:   # offline or hosting: you hold the real map
+		col.add_child(_centred(UiKit.button("Export map", export_map, wide)))
+	col.add_child(_centred(UiKit.button("Quit to menu", _exit, wide)))
+	if not OS.has_feature("web"):   # (a browser tab has no desktop to quit to)
+		var quit := UiKit.button("Quit game", func() -> void: pass, wide)
+		quit.pressed.connect(_quit_pressed.bind(quit))
+		col.add_child(_centred(quit))
+
+
+func _centred(c: Control) -> Control:
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 12)
-	var resume := UiKit.button("Resume", close_dialog, Vector2(180, 44))
-	_focus_pick = resume
-	h.add_child(resume)
-	if not m.replica:   # offline or hosting: you hold the real map
-		h.add_child(UiKit.button("Export map", export_map, Vector2(180, 44)))
-	h.add_child(UiKit.button("Quit to menu", _exit, Vector2(180, 44)))
-	if not OS.has_feature("web"):   # (a browser tab has no desktop to quit to)
-		var quit := UiKit.button("Quit game", func() -> void: pass, Vector2(180, 44))
-		quit.pressed.connect(_quit_pressed.bind(quit))
-		h.add_child(quit)
+	h.add_child(c)
+	return h
+
+
+func _fill_pause_page(v: VBoxContainer, kind: String) -> void:
+	## One page of the pause menu: Controls, Video, Sound, Controller or How to Play.
+	_pause_from = kind
+	var h := HBoxContainer.new()
+	var t := UiKit.label(String(PAUSE_PAGES[kind]), 26, UiKit.BRASS)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(t)
+	var back := UiKit.button("Back [%s]" % (Inputs.back_name() if Inputs.using_pad else Inputs.key_name("pause")),
+		open_dialog.bind("pause"), Vector2(140, 36))
+	h.add_child(back)
 	v.add_child(h)
+	var sc := UiKit.scroll(540)
+	var body: VBoxContainer = sc[1]
+	v.add_child(sc[0])
+	if kind == "pause_help":
+		var pad := UiKit.wrapped(Inputs.pad_help(), 14, UiKit.BRASS.lightened(0.3))
+		if Inputs.using_pad:
+			body.add_child(pad)
+		body.add_child(UiKit.wrapped(MainMenu.HELP, 14))
+		if not Inputs.using_pad:
+			body.add_child(pad)
+		_focus_pick = back
+		return
+	var settings := SettingsPanel.new()
+	settings.section = kind.trim_prefix("pause_")
+	settings.changed.connect(ctl.apply_settings)
+	body.add_child(settings)
 
 
 func pause_respawn(button: Button = null) -> void:

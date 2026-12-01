@@ -4239,6 +4239,12 @@ func test_display_and_audio_settings() -> void:
 	check(texts.has("Effects volume") and texts.has("Frame rate limit") and texts.has("Display"),
 		"the settings panel has the display and audio rows")
 	panel.queue_free()
+	var sound := SettingsPanel.new()
+	sound.section = "sound"
+	add_child(sound)
+	check(sound.sliders.has("sfx_volume") and sound.sliders.has("music_volume") and not sound.sliders.has("fov")
+		and not sound.sliders.has("mouse_sensitivity"), "one section alone: the pause menu's Sound page has only sound")
+	sound.queue_free()
 	for k: String in keep:
 		Config.set_value(k, keep[k])
 	Config.apply_audio()
