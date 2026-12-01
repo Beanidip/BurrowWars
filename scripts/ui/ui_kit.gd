@@ -15,11 +15,13 @@ const INK := Color(0.18, 0.13, 0.09)
 const TEAM := [Color(0.35, 0.58, 0.98), Color(0.95, 0.38, 0.33)]
 
 static var _theme: Theme
+static var _pixel: Font
 static var _panel_style: StyleBoxTexture
 
 
 static func clear_cache() -> void:
 	_theme = null
+	_pixel = null
 	_panel_style = null
 
 const PANEL_TEX := 256       # generated texture size (the fallback when the file is missing)
@@ -142,6 +144,35 @@ static func tex(file: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
+const PIXEL_FONT := "res://assets/fonts/PixelifySans.ttf"
+
+
+static func pixel_font() -> Font:
+	## The pixel-art face for titles, tags and buttons (Pixelify Sans, OFL),
+	## bold and crisp; descriptions keep the plain, easier-to-read font.
+	if _pixel != null:
+		return _pixel
+	if not ResourceLoader.exists(PIXEL_FONT):
+		_pixel = ThemeDB.fallback_font
+		return _pixel
+	var base: FontFile = load(PIXEL_FONT)
+	base.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	base.hinting = TextServer.HINTING_NONE
+	var fv := FontVariation.new()
+	fv.base_font = base
+	fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}   # bold
+	_pixel = fv
+	return _pixel
+
+
+## The button states, the same everywhere:
+##   normal      plain wood
+##   hovered     lighter wood, brighter brass edge
+##   focused     cream corner brackets around it (keyboard / controller)
+##   selected    a gold frame with a glow (a toggled choice: a tab, a team...)
+##   pressed     the same gold frame while it's held down
+##   disabled    grey
+##   main action the gold button (UiKit.primary)
 static func theme() -> Theme:
 	if _theme != null:
 		return _theme
@@ -157,6 +188,8 @@ static func theme() -> Theme:
 	var selected := skin("btn_selected.png", BTN_EDGE, box(WOOD_DARK, BRASS, 8, 3, 8), 12, 8, GLOW)
 	var disabled := skin("btn_disabled.png", BTN_EDGE, box(WOOD_DARK.lightened(0.05), WOOD, 8, 2, 8))
 	for type: String in ["Button", "OptionButton", "MenuButton"]:
+		t.set_font("font", type, pixel_font())
+		t.set_font_size("font_size", type, 20)
 		t.set_stylebox("normal", type, normal)
 		t.set_stylebox("hover", type, hover)
 		t.set_stylebox("pressed", type, selected)
@@ -170,7 +203,7 @@ static func theme() -> Theme:
 		t.set_color("font_hover_pressed_color", type, BRASS.lightened(0.45))
 		t.set_color("font_disabled_color", type, PAPER.darkened(0.5))
 		t.set_color("font_outline_color", type, OUTLINE)
-		t.set_constant("outline_size", type, 5)
+		t.set_constant("outline_size", type, 3)   # (thin: a thick one eats into the pixel letters)
 		t.set_constant("h_separation", type, 8)
 	var arrow := tex("arrow_down.png")
 	if arrow != null:
@@ -255,15 +288,16 @@ static func primary(b: Button, font_size := 24) -> Button:
 	for c: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(c, GOLD_TEXT)
 	b.add_theme_color_override("font_outline_color", Color(0.32, 0.17, 0.04))
-	b.add_theme_constant_override("outline_size", 7)
+	b.add_theme_constant_override("outline_size", 4)
 	b.add_theme_font_size_override("font_size", font_size)
 	return b
 
 
 static func heading(text: String, size := 28, color := BRASS.lightened(0.15)) -> Label:
-	## A big title in outlined gold.
+	## A big title in outlined gold, in the pixel font.
 	var l := label(text, size, color)
-	l.add_theme_constant_override("outline_size", 8)
+	l.add_theme_font_override("font", pixel_font())
+	l.add_theme_constant_override("outline_size", 4)
 	return l
 
 
@@ -316,8 +350,9 @@ static func chip(text: String, icon := "", width := 168.0) -> PanelContainer:
 	if icon != "":
 		var r := Icons.rect(icon, 24) if not ClassDefs.CLASSES.has(icon) else _texture(Icons.class_tex(icon), Vector2(24, 24))
 		h.add_child(r)
-	var l := label(text, 18, PAPER)
-	l.add_theme_constant_override("outline_size", 4)
+	var l := label(text, 20, PAPER)
+	l.add_theme_constant_override("outline_size", 3)
+	l.add_theme_font_override("font", pixel_font())
 	h.add_child(l)
 	p.add_child(h)
 	return p
@@ -338,12 +373,18 @@ static func divider() -> Control:
 	return n
 
 
-static func focus_ring() -> StyleBoxFlat:
+static func focus_ring() -> StyleBox:
+	## Cream corner brackets just outside the control: unlike any other state.
+	var path := UI_DIR + "focus.png"
+	if ResourceLoader.exists(path):
+		var s := StyleBoxTexture.new()
+		s.texture = load(path)
+		s.set_texture_margin_all(12)
+		s.set_expand_margin_all(5)
+		s.draw_center = false
+		return s
 	var f := box(Color(0, 0, 0, 0), Color(1.0, 0.97, 0.85), 8, 3, 8)
-	f.expand_margin_left = 2
-	f.expand_margin_right = 2
-	f.expand_margin_top = 2
-	f.expand_margin_bottom = 2
+	f.set_expand_margin_all(2)
 	return f
 
 

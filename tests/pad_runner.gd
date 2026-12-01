@@ -175,7 +175,7 @@ func _run() -> void:
 	check(small_text(menu).is_empty(), "home page text is at least %d px %s" % [MIN_TEXT, str(small_text(menu))])
 	# --- every other page: lands on a button, fits, and B leaves it ------
 	var pages := {"setup": menu._show_setup, "free build": menu._show_free.bind(false), "credits": menu._show_credits,
-		"settings": menu._show_settings, "online": menu._show_online}
+		"settings": menu._show_settings.bind("controls"), "online": menu._show_online}
 	for page_name: String in pages:
 		(pages[page_name] as Callable).call()
 		await frames(3)
@@ -185,6 +185,8 @@ func _run() -> void:
 		check(small.is_empty(), "%s page text is at least %d px %s" % [page_name, MIN_TEXT, str(small)])
 		if page_name == "settings":
 			var sc: ScrollContainer = menu._page.find_children("*", "ScrollContainer", true, false)[0]
+			UiKit.focus_first(sc)   # (the focus starts on the tab; go into the list below it)
+			await frames(2)
 			var first := focus()
 			var y0 := first.get_global_rect().position.y
 			await stick(JOY_AXIS_LEFT_Y, 1.0)

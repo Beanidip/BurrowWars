@@ -22,6 +22,8 @@ licences, reproduced in the game's Credits & Licences screen:
   - Godot Engine and its bundled components (MIT and others) - godotengine.org
   - pixelfx effect animations by Patch and Hugo Duprez (MIT) -
     assets/fx/LICENSE-pixelfx.txt
+  - Pixelify Sans font by the Pixelify Sans Project Authors (SIL OFL 1.1) -
+    assets/fonts/LICENSE-PixelifySans.txt
 See docs/ASSET_LICENSES.md for where every asset comes from.
 
 For permission requests, contact the copyright holder through

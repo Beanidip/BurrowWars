@@ -25,6 +25,7 @@ pixel" = SCALE screen pixels, so edges stay chunky at any size.
     assets/ui/slot.png           in-game: a hotbar slot, and the selected one (with glow)
     assets/ui/slot_on.png
     assets/ui/keycap.png         in-game: a key, for the key hints
+    assets/ui/focus.png          the controller / keyboard focus: corner brackets around a control
     assets/ui/hud_tab.png        in-game: the raised tab the stamina bar sits on
     assets/ui/portrait_ring.png  in-game: the round frame around your class portrait
     assets/icons/<id>.png        a few extra 16x16 icons for the setup rows (dice, map...)
@@ -178,9 +179,13 @@ def panel():
             elif d == 7:
                 a.put(x, y, OUT)
             else:
-                c = planks(a, x, y)
+                # a plain dark interior behind the text and buttons (the wood
+                # stays in the frame), with a soft shadow under the border
+                c = (42, 29, 19)
                 if d == 8:
-                    c = shade(c, 0.6)      # shadow under the border
+                    c = (24, 16, 10)
+                elif d <= 11:
+                    c = shade(c, 0.78 + 0.07 * (d - 8))
                 a.put(x, y, c)
     for fx in (False, True):
         for fy in (False, True):
@@ -431,6 +436,21 @@ def slots():
     b.save("slot_on.png")
 
 
+def focus():
+    """Where a controller or keyboard's focus is: cream corner brackets
+    around the control, drawn just outside it (4 art px each side)."""
+    n = 16
+    a = Art(n, n)
+    arm = 5
+    CREAM = (255, 246, 214)
+    for i in range(arm):
+        for (x, y) in ((i, 0), (0, i), (n - 1 - i, 0), (n - 1, i), (i, n - 1), (0, n - 1 - i), (n - 1 - i, n - 1), (n - 1, n - 1 - i)):
+            a.put(x, y, CREAM)
+        for (x, y) in ((i, 1), (1, i), (n - 1 - i, 1), (n - 2, i), (i, n - 2), (1, n - 1 - i), (n - 1 - i, n - 2), (n - 2, n - 1 - i)):
+            a.put(x, y, OUT, 200)
+    a.save("focus.png")
+
+
 def keycap():
     """A key on the keyboard, for the key hints (4 art px frame)."""
     w, h = 10, 10
@@ -665,6 +685,7 @@ def main() -> int:
     hud_plate()
     slots()
     keycap()
+    focus()
     hud_tab()
     portrait_ring()
     icons()

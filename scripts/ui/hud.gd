@@ -67,10 +67,15 @@ var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
 var shop_page := "all"           # the workshop category showing: "all" or one of SHOP_CATS
 var shop_pick := ""              # the item picked in the workshop list
+var _stash_pick := "scrap"       # the resource picked on the Stash tab...
+var _stash_amount := 10          # ...and how much each Put / Take moves (9999: all)
+var _stash_rows: Dictionary = {}
+var _stash_amount_buttons: Dictionary = {}
 var _shop_tabs: Dictionary = {}  # page -> its button down the left of the workshop
 var _shop_rows: Dictionary = {}  # item id -> its row in the list
 var _shop_card: HBoxContainer    # the picked item's card under the list
-var pause_page := ""            # the pause menu page showing ("" for none yet)
+var pause_page := ""            # the pause menu page showing
+var _pause_last := "sound"       # ...and the one it opens on next time
 var _pause_tabs: Dictionary = {}  # page -> its button along the top of the pause menu
 var _pause_body: VBoxContainer   # where the chosen page's options go
 var _want_capture := false      # play is on: the mouse should be captured
@@ -485,7 +490,7 @@ func _slot(key: String, icon: String) -> PanelContainer:
 	v.add_theme_constant_override("separation", -3)
 	slot.add_child(v)
 	var head := HBoxContainer.new()
-	var k := UiKit.label(key, 12, UiKit.BRASS.lightened(0.25))
+	var k := UiKit.label(key, 13, UiKit.BRASS.lightened(0.25))
 	k.add_theme_constant_override("outline_size", 3)
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(k)
@@ -496,7 +501,7 @@ func _slot(key: String, icon: String) -> PanelContainer:
 	slot.set_meta("icon", ic)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	var count := UiKit.label("", 13)
+	var count := UiKit.label("", 14)
 	count.add_theme_constant_override("outline_size", 4)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(count)
@@ -730,7 +735,7 @@ func _process(_delta: float) -> void:
 	var bank: Dictionary = m.team_bank[rat.team]
 	for key: String in _stash_labels:
 		var have := rat.scrap if key == "scrap" else int(rat.mats.get(key, 0))
-		(_stash_labels[key] as Label).text = "%s:  you %d   |   stash %d" % [key.capitalize(), have, int(bank.get(key, 0))]
+		(_stash_labels[key] as Label).text = "%s        You: %d        Stash: %d" % [key.capitalize(), have, int(bank.get(key, 0))]
 	if _dialog_scrap != null:
 		_dialog_scrap.text = "Scrap: %d   |   Value x%.2f" % [rat.scrap, m.multiplier(rat.team)]
 		if m.scrap_race and rat.scrap_held > 0:
@@ -1047,9 +1052,9 @@ func _fill_workshop(v: VBoxContainer, kind: String) -> void:
 	purse.add_child(ph)
 	title_row.add_child(purse)
 	v.add_child(title_row)
-	_dialog_notice = UiKit.label({"stash": "Your team's shared pool: anyone on your team can put in or take out. Cheese can't go in.",
+	_dialog_notice = UiKit.label({"stash": "Your team's shared pool: pick a resource and an amount, then put it in or take it out. Cheese can't go in.",
 		"class": "Swap to another class here at your base (15 s cooldown between changes)."}.get(kind,
-		"Mine orange scrap blocks to earn scrap. Banked cheese makes it worth more."), 14, UiKit.PAPER.darkened(0.15))
+		"Mine orange scrap blocks to earn scrap. Banked cheese makes it worth more."), 15, UiKit.PAPER.darkened(0.1))
 	v.add_child(_dialog_notice)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 14)
@@ -1190,7 +1195,7 @@ func _show_item(id: String) -> void:
 	text.add_theme_constant_override("separation", 2)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_child(UiKit.heading(String(item["name"]), 22))
-	var desc := UiKit.wrapped(String(item["desc"]), 13, UiKit.PAPER.darkened(0.08))
+	var desc := UiKit.wrapped(String(item["desc"]), 15, UiKit.PAPER.darkened(0.05))
 	desc.custom_minimum_size = Vector2(380, 0)
 	text.add_child(desc)
 	_shop_card.add_child(text)
@@ -1227,26 +1232,70 @@ func _shop_page(page: String) -> void:
 
 
 func _fill_stash(right: VBoxContainer) -> void:
-	## Put in or take out of the team stash, a row per resource.
+	## Pick a resource, pick how much, then put it in or take it out.
 	var well := _inset()
 	right.add_child(well)
 	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 10)
+	list.add_theme_constant_override("separation", 6)
 	well.add_child(list)
+	_stash_rows.clear()
+	if not Config.STASH_KEYS.has(_stash_pick):
+		_stash_pick = String(Config.STASH_KEYS[0])
 	for key: String in Config.STASH_KEYS:
+		var row := Button.new()
+		row.toggle_mode = true
+		row.button_pressed = key == _stash_pick
+		row.custom_minimum_size = Vector2(0, 48)
+		row.set_meta("stash_key", key)
+		row.pressed.connect(_pick_stash.bind(key))
+		var h := HBoxContainer.new()
+		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = 12
+		h.offset_right = -12
+		h.add_theme_constant_override("separation", 14)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(Icons.rect(key, 30))
 		var lbl := UiKit.label("", 17)
 		lbl.add_theme_constant_override("outline_size", 4)
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_stash_labels[key] = lbl
-		var btns := HBoxContainer.new()
-		btns.add_theme_constant_override("separation", 6)
-		var put := UiKit.button("Put 10", _stash.bind(key, 10), Vector2(86, 38))
-		if _focus_pick == null:
-			_focus_pick = put
-		btns.add_child(put)
-		btns.add_child(UiKit.button("Put all", _stash.bind(key, 9999), Vector2(86, 38)))
-		btns.add_child(UiKit.button("Take 10", _stash.bind(key, -10), Vector2(92, 38)))
-		btns.add_child(UiKit.button("Take all", _stash.bind(key, -9999), Vector2(96, 38)))
-		list.add_child(UiKit.row(Icons.with_icon(key, lbl, 30), btns))
+		h.add_child(lbl)
+		row.add_child(h)
+		list.add_child(row)
+		_stash_rows[key] = row
+		if _focus_pick == null and key == _stash_pick:
+			_focus_pick = row
+	# the one transfer control
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.55), UiKit.BRASS.darkened(0.45), 8, 2, 12))
+	right.add_child(card)
+	var ctl_row := HBoxContainer.new()
+	ctl_row.add_theme_constant_override("separation", 10)
+	ctl_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	card.add_child(ctl_row)
+	ctl_row.add_child(UiKit.label("Amount", 17))
+	_stash_amount_buttons.clear()
+	for amt: int in [1, 10, 9999]:
+		var ab := UiKit.button("All" if amt == 9999 else str(amt), _pick_stash_amount.bind(amt), Vector2(70, 44))
+		ab.toggle_mode = true
+		ab.button_pressed = amt == _stash_amount
+		ctl_row.add_child(ab)
+		_stash_amount_buttons[amt] = ab
+	ctl_row.add_child(VSeparator.new())
+	ctl_row.add_child(UiKit.primary(UiKit.button("Put in stash", func() -> void: _stash(_stash_pick, _stash_amount), Vector2(190, 48)), 19))
+	ctl_row.add_child(UiKit.button("Take out", func() -> void: _stash(_stash_pick, -_stash_amount), Vector2(160, 48)))
+
+
+func _pick_stash(key: String) -> void:
+	_stash_pick = key
+	for k: String in _stash_rows:
+		(_stash_rows[k] as Button).set_pressed_no_signal(k == key)
+
+
+func _pick_stash_amount(amount: int) -> void:
+	_stash_amount = amount
+	for k: int in _stash_amount_buttons:
+		(_stash_amount_buttons[k] as Button).set_pressed_no_signal(k == amount)
 
 
 func _fill_classes(right: VBoxContainer) -> void:
@@ -1272,7 +1321,7 @@ func _fill_classes(right: VBoxContainer) -> void:
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var nm := UiKit.heading(String(cls["name"]) + ("   (you)" if id == rat.class_id else ""), 19)
 		text.add_child(nm)
-		var blurb := UiKit.wrapped(String(cls["blurb"]), 13, UiKit.PAPER.darkened(0.08))
+		var blurb := UiKit.wrapped(String(cls["blurb"]), 15, UiKit.PAPER.darkened(0.05))
 		text.add_child(blurb)
 		row.add_child(text)
 		var b := UiKit.button("Current" if id == rat.class_id else "Become " + String(cls["name"]), _change_class.bind(id), Vector2(190, 42))
@@ -1390,7 +1439,7 @@ func _fill_inventory(v: VBoxContainer) -> void:
 		var text := VBoxContainer.new()
 		text.add_theme_constant_override("separation", 0)
 		text.add_child(UiKit.label("%s   %s" % [ClassDefs.GADGET_NAME[g], "unlimited" if m.unlimited() else "x%d" % n], 17))
-		text.add_child(UiKit.wrapped(String(item.get("desc", "")), 13, UiKit.PAPER.darkened(0.2)))
+		text.add_child(UiKit.wrapped(String(item.get("desc", "")), 15, UiKit.PAPER.darkened(0.1)))
 		var equipped := rat.equipped == g
 		var b := UiKit.button("Equipped" if equipped else "Equip to Q", _equip.bind(g), Vector2(140, 38))
 		b.disabled = equipped
@@ -1441,7 +1490,7 @@ func _fill_pause(v: VBoxContainer) -> void:
 	(sc[0] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_pause_body = sc[1]
 	v.add_child(sc[0])
-	show_pause_page("")
+	show_pause_page(_pause_last)   # (it opens on the page you used last, so it's never blank)
 	# things a keyboard does with a key of their own, as buttons for a controller
 	var acts := HBoxContainer.new()
 	acts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1490,6 +1539,8 @@ func show_pause_page(page: String) -> void:
 	if _pause_body == null or not is_instance_valid(_pause_body):
 		return
 	pause_page = page
+	if page != "":
+		_pause_last = page
 	for p: String in _pause_tabs:
 		(_pause_tabs[p] as Button).set_pressed_no_signal(p == page)
 	for c in _pause_body.get_children():

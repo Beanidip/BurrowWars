@@ -114,9 +114,37 @@ func _check(text: String, key: String) -> void:
 
 
 func _slider_row(text: String, key: String, lo: float, hi: float, step: float) -> void:
-	var s := UiKit.slider(lo, hi, step, float(Config.get_value(key)), func(v: float) -> void: _store(key, v))
+	## A setting with a slider and its value written beside it.
+	var value := UiKit.label(shown_value(key, float(Config.get_value(key))), 16, UiKit.BRASS.lightened(0.25))
+	value.custom_minimum_size = Vector2(64, 0)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var s := UiKit.slider(lo, hi, step, float(Config.get_value(key)), func(v: float) -> void:
+		_store(key, v)
+		value.text = shown_value(key, v))
+	s.custom_minimum_size = Vector2(280, 24)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sliders[key] = s
-	add_child(UiKit.row(UiKit.label(text, 15), s))
+	var right := HBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.add_child(s)
+	right.add_child(value)
+	add_child(UiKit.row(UiKit.label(text, 16), right))
+
+
+static func shown_value(key: String, v: float) -> String:
+	## How a slider's value reads next to it.
+	match key:
+		"master_volume", "music_volume", "sfx_volume", "render_scale":
+			return "%d%%" % roundi(v * 100.0)
+		"fov":
+			return "%d deg" % roundi(v)
+		"camera_distance":
+			return "%.1f" % v
+		"mouse_sensitivity":
+			return "%.1f" % (v * 1000.0)
+		"stick_sensitivity":
+			return "%.1f" % v
+	return str(snappedf(v, 0.01))
 
 
 func _choice_row(text: String, key: String, values: Array, names: Array) -> void:

@@ -554,11 +554,31 @@ func _show_credits() -> void:
 	back.grab_focus()
 
 
-func _show_settings() -> void:
+var _settings_tab := "video"
+
+
+func _show_settings(tab := "") -> void:
+	## Settings in tabs, the same ones as the Esc menu.
+	if tab != "":
+		_settings_tab = tab
 	_clear()
 	_page.add_child(UiKit.title_plate("Settings & Controls", "", false))
-	var sc := UiKit.scroll(460)
-	(sc[1] as VBoxContainer).add_child(SettingsPanel.new())
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 8)
+	var current: Button = null
+	for t: String in SettingsPanel.SECTIONS:
+		var b := UiKit.button(t.capitalize(), _show_settings.bind(t), Vector2(170, 42))
+		b.toggle_mode = true
+		b.button_pressed = t == _settings_tab
+		tabs.add_child(b)
+		if t == _settings_tab:
+			current = b
+	_page.add_child(tabs)
+	var sc := UiKit.scroll(440)
+	var panel := SettingsPanel.new()
+	panel.section = _settings_tab
+	(sc[1] as VBoxContainer).add_child(panel)
 	_page.add_child(sc[0])
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -567,7 +587,8 @@ func _show_settings() -> void:
 	row.add_child(Icons.on_button(UiKit.button("Credits & Licences", _show_credits, Vector2(240, 44)), "book"))   # (tucked away in here)
 	_page.add_child(row)
 	_back = _show_home
-	UiKit.focus_first(sc[1])
+	if current != null:
+		current.grab_focus()
 
 
 # ---------------------------------------------------------------- customize
