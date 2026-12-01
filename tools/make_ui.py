@@ -25,6 +25,8 @@ pixel" = SCALE screen pixels, so edges stay chunky at any size.
     assets/ui/slot.png           in-game: a hotbar slot, and the selected one (with glow)
     assets/ui/slot_on.png
     assets/ui/keycap.png         in-game: a key, for the key hints
+    assets/ui/hud_tab.png        in-game: the raised tab the stamina bar sits on
+    assets/ui/portrait_ring.png  in-game: the round frame around your class portrait
     assets/icons/<id>.png        a few extra 16x16 icons for the setup rows (dice, map...)
 
 Paint over any of them to restyle the menus: keep each file's size and the
@@ -440,6 +442,44 @@ def keycap():
     a.save("keycap.png")
 
 
+def hud_tab():
+    """The raised tab the stamina bar sits on, on top of the bottom bar
+    (12 art px slanted sides; the bottom edge is open, to join the bar)."""
+    w, h = 36, 10
+    a = Art(w, h)
+    for y in range(h):
+        inset = max(0, 5 - y)          # slanted sides
+        for x in range(inset, w - inset):
+            edge = x == inset or x == w - 1 - inset or y == 0
+            trim = (x == inset + 1 or x == w - 2 - inset or y == 1) and not edge
+            if edge:
+                a.put(x, y, OUT, 240)
+            elif trim:
+                a.put(x, y, (92, 66, 34), 240)
+            else:
+                a.put(x, y, (30, 23, 19), 230)
+    a.save("hud_tab.png")
+
+
+def portrait_ring():
+    """The round brass frame around your class portrait."""
+    n = 30
+    a = Art(n, n)
+    c = (n - 1) / 2.0
+    for y in range(n):
+        for x in range(n):
+            d = ((x - c) ** 2 + (y - c) ** 2) ** 0.5
+            if d <= c - 3.5:
+                a.put(x, y, (40, 30, 24), 235)
+            elif d <= c - 2.2:
+                a.put(x, y, BRASS_D)
+            elif d <= c - 1.0:
+                a.put(x, y, BRASS if y > c else BRASS_L)
+            elif d <= c + 0.2:
+                a.put(x, y, OUT)
+    a.save("portrait_ring.png")
+
+
 # ---------------------------------------------------------------- row icons
 
 C = make_icons
@@ -559,6 +599,51 @@ def _(i):
     i.rect(11, 0, 12, 3, C.STONE)
 
 
+@extra("raid")
+def _(i):
+    # a red alarm light, flashing
+    i.rect(4, 12, 11, 14, C.STONE_D)
+    i.rect(3, 13, 12, 14, C.STONE)
+    i.disc(7.5, 10, 4.2, C.RED)
+    i.rect(3, 10, 12, 12, C.RED)
+    i.rect(5, 7, 6, 9, C.REDT)
+    i.put(5, 6, C.WHITE)
+    for x, y in ((1, 3), (2, 4), (13, 4), (14, 3), (7, 1), (8, 1), (0, 8), (15, 8)):
+        i.put(x, y, C.YEL)
+
+
+@extra("drop")
+def _(i):
+    # a cheese with an arrow down
+    for y in range(2, 9):
+        for x in range(1, 11):
+            if y >= 4 or x >= 10 - (y - 2) * 3:
+                i.put(x, y, C.YEL)
+    i.rect(1, 8, 10, 8, C.YEL_D)
+    i.pts([(3, 5), (6, 6), (8, 4)], C.YEL_D)
+    i.rect(11, 6, 13, 11, C.RED)
+    i.rect(10, 11, 14, 11, C.RED)
+    i.rect(11, 12, 13, 12, C.RED)
+    i.put(12, 13, C.RED)
+
+
+@extra("camera")
+def _(i):
+    i.rect(1, 5, 14, 13, C.STONE_D)
+    i.rect(1, 5, 14, 6, C.STONE)
+    i.rect(4, 3, 7, 4, C.STONE)
+    i.disc(8, 9.5, 3.4, C.BLACK)
+    i.disc(8, 9.5, 2.2, C.BLUE_L)
+    i.put(7, 8, C.WHITE)
+    i.rect(12, 7, 13, 7, C.YEL)
+
+
+@extra("menu")
+def _(i):
+    for y in (4, 8, 12):
+        i.rect(2, y, 13, y + 1, C.WHITE)
+
+
 def icons():
     for name, fn in EXTRA.items():
         i = make_icons.Icon()
@@ -580,6 +665,8 @@ def main() -> int:
     hud_plate()
     slots()
     keycap()
+    hud_tab()
+    portrait_ring()
     icons()
     print("wrote the menu skin to assets/ui/ and %d row icons to assets/icons/" % len(EXTRA))
     return 0

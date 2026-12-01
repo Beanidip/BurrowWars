@@ -27,8 +27,8 @@ var _stamina: ProgressBar
 var _class_icon: TextureRect
 var _team_label: Label
 var _scrap_label: Label
-var _q_key: PanelContainer
-var _gear_key: PanelContainer
+var _q_cap: Label                # the key printed on the Q gadget slot
+var _gear_cap: Label             # ...and on the gear slot
 var _hint_rows: Array = []        # [action, key cap, label, row] per key hint in the right panel
 var _slots: Array[PanelContainer] = []
 var _slot_counts: Array[Label] = []
@@ -52,7 +52,7 @@ var _target: Label
 var _toasts: VBoxContainer
 var _marker_labels: Array[HBoxContainer] = []   # an icon (or text) and the distance, per marker in view
 ## Markers drawn as a little picture (and the distance) rather than words.
-const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese"}
+const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese", "RAID!": "raid"}
 var _paint_chip: ColorRect
 var _dialog: Control
 var results: ResultsScreen      # the end-of-match screen, once it is up
@@ -249,7 +249,7 @@ func _build_top() -> void:
 		sb.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 		sb.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		sb.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		sb.offset_bottom = -132   # (just above the stamina bar and the target line, clear of the messages at the top)
+		sb.offset_bottom = -150   # (just above the stamina bar and the target line, clear of the messages at the top)
 		sb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_setup_banner = UiKit.label("", 20, UiKit.PAPER)
 		_setup_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -301,32 +301,115 @@ static func _key_text(p: PanelContainer, text: String) -> void:
 
 
 func _build_bottom() -> void:
+	## One bar along the bottom (as in the mock-up): you and your team, scrap
+	## and cheese carried, the Q gadget and gear, the hotbar, your abilities
+	## and the other keys; the stamina bar on a tab on top of it; and what the
+	## crosshair is on just above that.
 	var bottom := VBoxContainer.new()
 	_bottom = bottom
-	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bottom.position.y = -10
+	bottom.offset_left = 6
+	bottom.offset_right = -6
+	bottom.offset_bottom = -6
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_theme_constant_override("separation", 7)
+	bottom.add_theme_constant_override("separation", 0)
 	_root.add_child(bottom)
 	_target = UiKit.label("", 15, UiKit.PAPER)
 	_target.add_theme_constant_override("outline_size", 4)
 	_target.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bottom.add_child(_target)
-	# stamina: a slim gold bar
+	# the stamina tab
+	var tab := PanelContainer.new()
+	tab.add_theme_stylebox_override("panel", UiKit.skin("hud_tab.png", 12, UiKit.box(Color(0.12, 0.09, 0.07, 0.9), UiKit.BRASS.darkened(0.35), 8, 2, 4), 28, 6))
+	tab.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stamina = ProgressBar.new()
-	_stamina.custom_minimum_size = Vector2(300, 14)
-	_stamina.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_stamina.custom_minimum_size = Vector2(340, 14)
 	_stamina.show_percentage = false
-	_stamina.tooltip_text = "Stamina"
-	bottom.add_child(_stamina)
-	var bar := HBoxContainer.new()
-	_hotbar = bar
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	bar.add_theme_constant_override("separation", 6)
+	tab.add_child(_stamina)
+	bottom.add_child(tab)
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", _plate(10, 7))
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(bar)
-	# materials, paint, then the chisel and pantograph: a key, an icon, a count
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_child(row)
+	# you: portrait in a ring, class and team
+	var ring := TextureRect.new()
+	ring.texture = UiKit.tex("portrait_ring.png")
+	ring.custom_minimum_size = Vector2(58, 58)
+	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_class_icon = TextureRect.new()
+	_class_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_class_icon.offset_left = 9
+	_class_icon.offset_top = 7
+	_class_icon.offset_right = -9
+	_class_icon.offset_bottom = -9
+	_class_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_class_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_class_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ring.add_child(_class_icon)
+	row.add_child(ring)
+	var who := VBoxContainer.new()
+	who.add_theme_constant_override("separation", -2)
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	who.custom_minimum_size = Vector2(80, 0)
+	_status = UiKit.label("", 19)
+	_status.add_theme_constant_override("outline_size", 5)
+	who.add_child(_status)
+	_team_label = UiKit.label(Match.TEAM_NAMES[rat.team] + " Team", 14, UiKit.TEAM[rat.team].lightened(0.2))
+	_team_label.add_theme_constant_override("outline_size", 4)
+	who.add_child(_team_label)
+	row.add_child(who)
+	row.add_child(VSeparator.new())
+	# scrap, and the cheese you carry
+	var purse := VBoxContainer.new()
+	purse.add_theme_constant_override("separation", 0)
+	purse.alignment = BoxContainer.ALIGNMENT_CENTER
+	var coin := HBoxContainer.new()
+	coin.add_theme_constant_override("separation", 6)
+	coin.add_child(Icons.rect("scrap", 24))
+	_scrap_label = UiKit.label("", 19, UiKit.BRASS.lightened(0.25))
+	_scrap_label.add_theme_constant_override("outline_size", 5)
+	coin.add_child(_scrap_label)
+	purse.add_child(coin)
+	_cheese_row = HBoxContainer.new()
+	_cheese_row.custom_minimum_size = Vector2(0, 22)
+	_cheese_row.add_theme_constant_override("separation", 0)
+	purse.add_child(_cheese_row)
+	row.add_child(purse)
+	row.add_child(VSeparator.new())
+	# the Q gadget and the gear: a key, an icon, a count / state
+	for which: String in ["gadget", "gear"]:
+		var slot := _slot(Inputs.key_name(which), "")
+		var cap := slot.get_meta("key") as Label
+		var icon := slot.get_meta("icon") as TextureRect
+		var info := slot.get_meta("count") as Label
+		var name_l := UiKit.label("", 12)   # (the name: shown when it changes, in the target line)
+		name_l.visible = false
+		slot.add_child(name_l)
+		row.add_child(slot)
+		if which == "gadget":
+			_q_cap = cap
+			_q_icon = icon
+			_q_name = name_l
+			_q_count = info
+		else:
+			_gear_cap = cap
+			_gear_icon = icon
+			_gear_name = name_l
+			_gear_state = info
+	row.add_child(VSeparator.new())
+	# the hotbar: materials, paint, chisel, pantograph
+	var hot := HBoxContainer.new()
+	_hotbar = hot
+	hot.add_theme_constant_override("separation", 4)
+	row.add_child(hot)
 	var kinds: Array = ClassDefs.MATS.duplicate()
 	kinds.append("paint")
 	for i in kinds.size():
@@ -335,124 +418,66 @@ func _build_bottom() -> void:
 		if paint:
 			var chip := ColorRect.new()
 			chip.color = Blocks.paint_color(0)
-			chip.custom_minimum_size = Vector2(12, 12)
+			chip.custom_minimum_size = Vector2(10, 10)
 			chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_paint_chip = chip
 			(slot.get_meta("head") as HBoxContainer).add_child(chip)   # (the colour you'd paint with)
-		var count := slot.get_meta("count") as Label
 		_slots.append(slot)
-		_slot_counts.append(count)
-		bar.add_child(slot)
+		_slot_counts.append(slot.get_meta("count") as Label)
+		hot.add_child(slot)
 	for tool: String in ["chisel", "pantograph"]:
 		var ts := _slot(Inputs.key_name(tool), tool)
 		(ts.get_meta("count") as Label).text = "carve" if tool == "chisel" else "copy"
 		_tool_slots.append(ts)
-		bar.add_child(ts)
-	# left: who you are, your Q gadget and gear, scrap and cheese
-	var left := UiKit.panel()
-	left.add_theme_stylebox_override("panel", _plate(12, 10))
-	left.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	left.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	left.position = Vector2(12, -12)
-	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(left)
-	_side_panels.append(left)
-	var lv := VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 5)
-	left.add_child(lv)
-	var who := HBoxContainer.new()
-	who.add_theme_constant_override("separation", 8)
-	_class_icon = TextureRect.new()
-	_class_icon.custom_minimum_size = Vector2(30, 30)
-	_class_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_class_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_class_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	who.add_child(_class_icon)
-	_status = UiKit.label("", 20)
-	_status.add_theme_constant_override("outline_size", 5)
-	who.add_child(_status)
-	_team_label = UiKit.label(Match.TEAM_NAMES[rat.team] + " team", 15, UiKit.TEAM[rat.team].lightened(0.15))
-	_team_label.add_theme_constant_override("outline_size", 4)
-	_team_label.size_flags_vertical = Control.SIZE_SHRINK_END
-	who.add_child(_team_label)
-	lv.add_child(who)
-	for which: String in ["gadget", "gear"]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 7)
-		var cap := _key(Inputs.key_name("gadget" if which == "gadget" else "gear"))
-		row.add_child(cap)
-		var icon := Icons.rect("", 26)
-		row.add_child(icon)
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", -3)
-		var name_l := _fitted(UiKit.label("-", 15))
-		var info_l := _fitted(UiKit.label("", 12, UiKit.PAPER.darkened(0.15)))
-		col.add_child(name_l)
-		col.add_child(info_l)
-		row.add_child(col)
-		lv.add_child(row)
-		if which == "gadget":
-			_q_key = cap
-			_q_icon = icon
-			_q_name = name_l
-			_q_count = info_l
-		else:
-			_gear_key = cap
-			_gear_icon = icon
-			_gear_name = name_l
-			_gear_state = info_l
-	var purse := HBoxContainer.new()
-	purse.add_theme_constant_override("separation", 6)
-	purse.add_child(Icons.rect("scrap", 20))
-	_scrap_label = UiKit.label("", 15, UiKit.BRASS.lightened(0.2))
-	_scrap_label.add_theme_constant_override("outline_size", 4)
-	purse.add_child(_scrap_label)
-	_cheese_row = HBoxContainer.new()
-	_cheese_row.custom_minimum_size = Vector2(0, 26)
-	purse.add_child(_cheese_row)
-	lv.add_child(purse)
-	# right: abilities, then the other keys
-	var right := UiKit.panel()
-	right.add_theme_stylebox_override("panel", _plate(12, 10))
-	right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	right.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	right.position = Vector2(-12, -12)
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(right)
-	_side_panels.append(right)
-	var rv := VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 5)
-	right.add_child(rv)
+		hot.add_child(ts)
+	row.add_child(VSeparator.new())
+	# abilities, then the workshop and machine keys
 	_ability_box = VBoxContainer.new()
 	_ability_box.add_theme_constant_override("separation", 4)
-	rv.add_child(_ability_box)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 4)
-	rv.add_child(grid)
+	_ability_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_ability_box.custom_minimum_size = Vector2(0, 0)
+	row.add_child(_ability_box)
 	_hint_rows.clear()
-	for action: String in ["workshop", "drop_cheese", "interact", "camera_toggle", "pause"]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+	var keys_col := VBoxContainer.new()
+	keys_col.add_theme_constant_override("separation", 4)
+	keys_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(keys_col)
+	for action: String in ["workshop", "interact"]:
+		var hr := HBoxContainer.new()
+		hr.add_theme_constant_override("separation", 6)
 		var cap := _key("")
-		row.add_child(cap)
-		var l := UiKit.label("", 13, UiKit.PAPER.darkened(0.08))
-		l.add_theme_constant_override("outline_size", 3)
-		row.add_child(l)
-		grid.add_child(row)
-		_hint_rows.append([action, cap, l, row])
+		hr.add_child(cap)
+		hr.add_child(Icons.rect("scrap" if action == "workshop" else "cannon", 18))
+		var l := UiKit.label("", 14, UiKit.PAPER.darkened(0.05))
+		l.add_theme_constant_override("outline_size", 4)
+		hr.add_child(l)
+		keys_col.add_child(hr)
+		_hint_rows.append([action, cap, l, hr])
+	row.add_child(VSeparator.new())
+	# drop a cheese, camera, menu: a key and a picture each
+	var misc := GridContainer.new()
+	misc.columns = 2
+	misc.add_theme_constant_override("h_separation", 5)
+	misc.add_theme_constant_override("v_separation", 3)
+	for pair: Array in [["drop_cheese", "drop"], ["camera_toggle", "camera"], ["pause", "menu"]]:
+		var hr := HBoxContainer.new()
+		hr.add_theme_constant_override("separation", 4)
+		var cap := _key("")
+		hr.add_child(cap)
+		hr.add_child(Icons.rect(String(pair[1]), 18))
+		misc.add_child(hr)
+		_hint_rows.append([pair[0], cap, null, hr])
+	row.add_child(misc)
 	_hint = UiKit.label("", 12, UiKit.PAPER.darkened(0.2))   # (one line of hints, for tests and the odd extra)
 	_hint.visible = false
-	rv.add_child(_hint)
+	misc.add_child(_hint)
 
 
 func _slot(key: String, icon: String) -> PanelContainer:
 	## One hotbar slot: its key at the top left, a big icon, a count under it.
 	var slot := PanelContainer.new()
-	slot.custom_minimum_size = Vector2(66, 68)
+	slot.custom_minimum_size = Vector2(54, 60)
 	slot.add_theme_stylebox_override("panel", _style_slot)
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()
@@ -465,7 +490,9 @@ func _slot(key: String, icon: String) -> PanelContainer:
 	head.add_child(k)
 	v.add_child(head)
 	slot.set_meta("head", head)
-	var ic := Icons.rect(icon, 32)
+	slot.set_meta("key", k)
+	var ic := Icons.rect(icon, 28)
+	slot.set_meta("icon", ic)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
 	var count := UiKit.label("", 13)
@@ -573,39 +600,38 @@ func _process(_delta: float) -> void:
 		_slots[i].add_theme_stylebox_override("panel", _style_slot_on if (i == ctl.selected_mat and ctl.tool != PlayerController.Tool.PANTOGRAPH) else _style_slot)
 		if i >= ClassDefs.MATS.size():
 			_paint_chip.color = Blocks.paint_color(ctl.selected_color)
-			_slot_counts[i].text = ("%s: colour" % Inputs.key_name("workshop")) if Inputs.using_pad else ("%s: colour" % Inputs.key_name("color_picker"))
+			_slot_counts[i].text = Inputs.key_name("workshop") if Inputs.using_pad else Inputs.key_name("color_picker")   # (the colours key)
 		else:
 			_slot_counts[i].text = "inf" if m.unlimited() else "x%d" % int(rat.mats[ClassDefs.MATS[i]])
 	if rat.equipped != "":
 		_q_name.text = ClassDefs.GADGET_NAME[rat.equipped]
-		_q_count.text = "unlimited" if m.unlimited() else "x%d   %s: next" % [int(rat.gadgets.get(rat.equipped, 0)), Inputs.key_name("cycle_gadget")]
+		_q_count.text = "inf" if m.unlimited() else "x%d" % int(rat.gadgets.get(rat.equipped, 0))
 		if rat.equipped == "teleporter":
-			var nxt := m.tele_next(rat)
-			_q_count.text = "Q: %s" % nxt if nxt != "" else "set is out"
+			_q_count.text = "out" if m.tele_next(rat) == "" else _q_count.text
 	else:
 		_q_name.text = "empty"
-		_q_count.text = "buy: %s" % Inputs.key_name("workshop")
+		_q_count.text = "-"
 	_status.text = String(rat.cls["name"])
 	_class_icon.texture = Icons.class_tex(rat.class_id)
-	_team_label.text = Match.TEAM_NAMES[rat.team] + " team"
+	_team_label.text = Match.TEAM_NAMES[rat.team] + " Team"
 	_scrap_label.text = "%d" % rat.scrap
 	if m.scrap_race and rat.scrap_held > 0:
-		_scrap_label.text += "  (%d to bank!)" % rat.scrap_held
-	_key_text(_q_key, Inputs.key_name("gadget"))
-	_key_text(_gear_key, Inputs.key_name("gear"))
+		_scrap_label.text += " (+%d)" % rat.scrap_held   # (not banked yet)
+	_q_cap.text = Inputs.key_name("gadget")
+	_gear_cap.text = Inputs.key_name("gear")
 	_q_icon.texture = Icons.tex(rat.equipped)
 	_gear_icon.texture = Icons.tex(rat.gear)
 	if rat.gear == "":
 		_gear_name.text = "none"
-		_gear_state.text = "buy: %s" % Inputs.key_name("workshop")
+		_gear_state.text = "-"
 	else:
 		_gear_name.text = String(ClassDefs.GEAR.get(rat.gear, rat.gear))
 		if rat.shield_t > 0.0:
-			_gear_state.text = "raised %.0f s" % ceilf(rat.shield_t)
+			_gear_state.text = "up %.0fs" % ceilf(rat.shield_t)
 		elif rat.gear == "bubbles":
 			_gear_state.text = "on" if rat.bubbles_on else "off"
 		else:
-			_gear_state.text = ("%.0f s" % ceilf(rat.gear_cd)) if rat.gear_cd > 0.0 else "ready"
+			_gear_state.text = ("%.0fs" % ceilf(rat.gear_cd)) if rat.gear_cd > 0.0 else "ready"
 	_sync_cheese()
 	var keys := ["ability_1", "ability_2"]
 	var list: Array = rat.cls["abilities"]
@@ -620,8 +646,8 @@ func _process(_delta: float) -> void:
 			var arow := HBoxContainer.new()
 			arow.add_theme_constant_override("separation", 6)
 			arow.add_child(_key(""))
-			arow.add_child(Icons.rect(id, 22))
-			var al := UiKit.label("", 15)
+			arow.add_child(Icons.rect(id, 18))
+			var al := UiKit.label("", 14)
 			al.add_theme_constant_override("outline_size", 4)
 			arow.add_child(al)
 			_ability_box.add_child(arow)
@@ -647,11 +673,10 @@ func _process(_delta: float) -> void:
 			"camera_toggle": "Camera", "pause": "Menu"}[action]
 		var key := Inputs.key_name(action)
 		if action == "workshop" and not m.can_shop(rat):
-			words = "Stash & pack" if m.can_use_stash(rat) else "Pack"
-		elif action == "drop_cheese" and Inputs.using_pad:
-			words = "Drop cheese (hold)"
+			words = "Stash" if m.can_use_stash(rat) else "Pack"
 		_key_text(hr[1], key)
-		(hr[2] as Label).text = words
+		if hr[2] != null:
+			(hr[2] as Label).text = words
 	_target.text = ""
 	if ctl.tool_text != "" and _dialog == null:
 		_target.text = ctl.tool_text
@@ -720,7 +745,7 @@ func _sync_cheese() -> void:
 	while _cheese_row.get_child_count() < want:
 		var icon := TextureRect.new()
 		icon.texture = _cheese_tex
-		icon.custom_minimum_size = Vector2(26, 26)
+		icon.custom_minimum_size = Vector2(20, 20)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_cheese_row.add_child(icon)

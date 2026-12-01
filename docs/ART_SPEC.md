@@ -94,8 +94,10 @@ and dizzy effects.
 | `hud_plate.png` | 40×32 | In-game: the plate behind the score bar and the two corner panels (12 px frame). |
 | `slot.png` (32×32), `slot_on.png` (44×44, with 6 px glow) | | In-game: a hotbar slot, and the selected one (8 px frame). |
 | `keycap.png` | 20×20 | In-game: the key caps in the key hints (8 px frame). |
+| `hud_tab.png` | 72×20 | In-game: the raised tab the stamina bar sits on, on top of the bottom bar (12 px slanted sides). |
+| `portrait_ring.png` | 60×60 | In-game: the round brass frame around your class portrait. |
 
-All of these are drawn by `tools/make_ui.py` at 2 screen pixels per art pixel; paint over them keeping each size and frame width. The row icons on Game Setup (`dice`, `map`, `star`, `team`, `bot`, `pad`, `pickaxe`, `helmet`) are single files in `assets/icons/` from the same script.
+All of these are drawn by `tools/make_ui.py` at 2 screen pixels per art pixel; paint over them keeping each size and frame width. The row icons on Game Setup (`dice`, `map`, `star`, `team`, `bot`, `pad`, `pickaxe`, `helmet`), the marker icons (`home`, `raid`) and the HUD key icons (`drop`, `camera`, `menu`) are single files in `assets/icons/` from the same script.
 | `burrow_cheese.png` | 48×48 | The spinning loading-screen cheese |
 | `burrow_cheese_small.png` | 24×24 | The HUD cheese counter |
 | `burrow_hammer_small.png`, `burrow_gear_small.png` | 24×24 | Menu button icons (Free Build, Settings) |
