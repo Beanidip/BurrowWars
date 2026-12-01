@@ -108,10 +108,11 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel := UiKit.panel()
-	panel.custom_minimum_size = Vector2(760, 0)
+	panel.custom_minimum_size = UiKit.MENU_SIZE   # (every page the same size)
 	center.add_child(panel)
 	_page = VBoxContainer.new()
 	_page.add_theme_constant_override("separation", 10)
+	_page.alignment = BoxContainer.ALIGNMENT_CENTER   # (a short page sits in the middle of the fixed-size panel)
 	panel.add_child(_page)
 	_show_home()
 
@@ -204,7 +205,7 @@ func _show_host_setup() -> void:
 
 func _setup_page() -> void:
 	_clear()
-	_page.add_theme_constant_override("separation", 7)   # (a tall page: a little tighter)
+	_page.add_theme_constant_override("separation", 6 if _hosting else 7)   # (a tall page: a little tighter)
 	_page.add_child(UiKit.title_plate("Host a Game" if _hosting else "Game Setup"))
 	# mode
 	var modes := HBoxContainer.new()

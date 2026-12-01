@@ -27,6 +27,9 @@ const PANEL_EDGE := 40       # 9-slice margin of assets/ui/panel_frame.png (bord
 const BTN_EDGE := 12         # ...of the button pieces
 const GLOW := 6              # the glow drawn outside a selected button's frame
 const UI_DIR := "res://assets/ui/"
+## Every menu panel is this size - the main menu's pages, the in-game menu's
+## tabs and the Esc menu - so moving between them never resizes the window.
+const MENU_SIZE := Vector2(1040, 700)
 const GOLD_TEXT := Color(1.0, 0.95, 0.82)
 const OUTLINE := Color(0.12, 0.07, 0.03)
 const PANEL_RADIUS := 14.0
@@ -427,7 +430,7 @@ static func center_panel(parent: Control, width: float, height: float) -> VBoxCo
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(dim)
 	var p := panel()
-	p.custom_minimum_size = Vector2(minf(width, 1200.0), minf(height, 660.0))
+	p.custom_minimum_size = Vector2(minf(width, 1200.0), minf(height, MENU_SIZE.y))
 	holder.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
