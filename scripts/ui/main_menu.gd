@@ -146,7 +146,8 @@ func _header(subtitle: String) -> void:
 		# the logo, centred and scaled to fit, in place of the old banner and title
 		var logo := TextureRect.new()
 		logo.texture = logo_texture()
-		logo.custom_minimum_size = Vector2(0, 205)
+		logo.custom_minimum_size = Vector2(0, 170)
+		logo.size_flags_vertical = Control.SIZE_EXPAND_FILL   # (it grows into whatever height the page leaves, keeping its shape)
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

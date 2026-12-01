@@ -78,7 +78,8 @@ and dizzy effects.
 
 | File | Size | Used for |
 |---|---|---|
-| `burrow_masthead.png` | 512×104 | The title art above the menu |
+| `logo.png` | up to 1600 wide | The title-screen logo (temporary). Any size with a transparent background; it's scaled to fit the space above the menu buttons. `tools/prepare_logo.py picture.png` makes it from a picture (removes a white backdrop, trims, caps the width). |
+| `burrow_masthead.png` | 512×104 | The title art above the menu (shown only while there's no `logo.png`; still used on Free Build) |
 | `panel_frame.png` | 176×176 | Menu and dialog panels, as a 9-slice: the outer 40 px on each side are the plank border and brass corner brackets; the middle (96×96) tiles. |
 | `btn_normal.png`, `btn_hover.png`, `btn_disabled.png` | 48×36 | Buttons, as a 9-slice with a 12 px frame. |
 | `btn_selected.png` | 60×48 | A selected (pressed / toggled) button: the same 12 px frame plus 6 px of glow drawn outside it. |

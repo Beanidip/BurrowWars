@@ -19,6 +19,7 @@ Status key:
 | `assets/rats/*_front.png`, `*_back.png` | Project-made | `tools/rat_views.py` | Part of the game | No (procedural) | Placeholder until the redraw |
 | `assets/ui/burrow_*.png` (masthead, cheese, gear, hammer, pack, rat, siege, trap, inventory and workshop strips) | Legacy placeholder | v0.15.1 | Unknown | Unknown | **No: being redrawn** |
 | `assets/ui/panel_frame.png` and the menu skin (`btn_*`, `chip`, `plaque`, `pennant`, `divider`, `slider_*`, `check_*`, `arrow_down`, `field`), and `assets/icons/{dice,map,star,team,bot,pad,pickaxe,helmet}.png` | Project-made | `tools/make_ui.py` | Part of the game | No | Yes, or redraw |
+| `assets/ui/logo.png` (title-screen logo, temporary) | Project-made | Supplied by the Burrow Wars team; cleaned by `tools/prepare_logo.py` | Part of the game | No | Temporary until the final logo |
 | `assets/ui/app_icon.png`, `app_icon.ico` | Project-made | `tools/make_app_icon.py` | Part of the game | No | Placeholder until the redraw |
 | `assets/icons/icons.png` | Project-made | `tools/make_icons.py` | Part of the game | No | Yes, or redraw |
 | `assets/hats/*.png` | Project-made | `tools/make_hats.py` | Part of the game | No | Placeholder until the redraw |
