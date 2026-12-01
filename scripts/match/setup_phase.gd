@@ -61,19 +61,38 @@ func begin() -> void:
 	left = Config.SETUP_TIME
 	m.world.barrier_x = x0()
 	var w := m.world
+	# no cheese until the wall comes down: each one waits disguised as the
+	# ground around it (so nothing gives its spot away). This comes first, so
+	# cheese in the wall's columns ends up inside the wall, not as a hole in it
+	_cheese.assign(w.cheese_cells.keys())
+	for c: Vector3i in _cheese:
+		var fill := disguise(c)
+		w.set_raw(c.x, c.y, c.z, fill)
+	w.cheese_cells.clear()
 	_wall = PackedByteArray()
 	for y in range(1, VoxelWorld.SY):
 		for z in VoxelWorld.SZ:
 			for x in range(x0(), x0() + 2):
 				_wall.append(w.get_block(x, y, z))
 				w.set_raw(x, y, z, Blocks.SETUP_WALL)
-	# no cheese until the wall comes down: it waits, as plain stone, where it will be
-	_cheese.assign(w.cheese_cells.keys())
-	for c: Vector3i in _cheese:
-		w.set_raw(c.x, c.y, c.z, Blocks.STONE)
-	w.cheese_cells.clear()
 	for r in m.rats:
 		kit(r)
+
+
+func disguise(c: Vector3i) -> int:
+	## The ground a cheese hides as: the most common natural block around it.
+	var counts := {}
+	for n: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
+		var id := m.world.get_cell(c + n)
+		if id in [Blocks.DIRT, Blocks.GRASS, Blocks.STONE, Blocks.OBSIDIAN, Blocks.BRICK, Blocks.ICE]:
+			counts[id] = int(counts.get(id, 0)) + 1
+	var best := Blocks.STONE
+	var most := 0
+	for id: int in counts:
+		if int(counts[id]) > most:
+			most = int(counts[id])
+			best = id
+	return best
 
 
 func kit(r: Rat) -> void:
@@ -115,9 +134,9 @@ func finish() -> void:
 					w.set_block(Vector3i(x, y, z), _wall[i])
 				i += 1
 	_wall = PackedByteArray()
+	# every cheese comes back, whatever was dug, built or poured there meanwhile
 	for c: Vector3i in _cheese:
-		var here := w.get_cell(c)
-		if here == Blocks.STONE or here == Blocks.AIR:
+		if not MapGenerator.in_any_base(c, 0.5):
 			w.set_block(c, Blocks.CHEESE)
 	_cheese.clear()
 	for r in m.rats:
@@ -153,9 +172,10 @@ func catch_scout(rat: Rat, scout: Rat) -> void:
 	## it carries falls where it stood (gadgets too), and it goes home.
 	m.siege.release(scout)
 	m.release_grip(scout)
+	var caught_at := scout.position
 	m.drop_everything(scout, true)
 	m.send_home(scout)
-	m.fx.emit("bonk", scout.position, null)
+	m.fx.emit("bonk", caught_at, null)
 	m.tally(rat, "bonks")
 	m.tally(scout, "bonked")
 	m.toast.emit("%s caught the enemy Scout %s and sent it home!" % [rat.display_name, scout.display_name], -1)

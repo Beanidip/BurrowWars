@@ -136,6 +136,7 @@ func on_peer_left(id: int) -> void:
 		return
 	var who := rat.display_name
 	m.siege.release(rat)
+	m.release_grip(rat)   # (whoever they carried, or who carried them, lets go)
 	if m.free_mode:
 		m.remove_rat(rat)
 	else:
@@ -200,7 +201,7 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	if _lifted_out(rat, pos):
 		ac.moved_by_world(id, rat, pos, now)   # (the ground filled in under it: the same way out the server would take)
 	else:
-		var limit := MAX_SPEED * dt + 1.5
+		var limit := max_speed(rat) * dt + 1.5
 		if pos.distance_to(rat.position) > limit or pos.y < -6.0 or pos.x < -2.0 or pos.z < -2.0 \
 				or pos.x > VoxelWorld.SX + 2.0 or pos.z > VoxelWorld.SZ + 2.0 or pos.y > VoxelWorld.SY + 30.0:
 			_correct(id, rat, "moved %.1f blocks in %.2f s" % [pos.distance_to(rat.position), dt], pos)   # too far, too fast
@@ -249,6 +250,13 @@ func _send_kick(id: int, rat: Rat) -> void:
 	if Net.connected(id):
 		Net._s_kick.rpc_id(id, {"k": rat.net_kick, "p": rat.position, "v": rat.vel, "st": rat.stun, "kn": rat.knock,
 			"sl": rat.slow, "sa": rat.stamina, "fl": rat.flying})
+
+
+static func max_speed(rat: Rat) -> float:
+	## The fastest a rat can legitimately move: running flat out while a
+	## spring (Super Springs too) throws it up, or falling flat out.
+	var up := Config.SPRING_MAX_UP * rat.spring_scale
+	return maxf(MAX_SPEED, Vector2(up, Config.MAX_RUN_SPEED).length() + 4.0)
 
 
 static func _lifted_out(rat: Rat, pos: Vector3) -> bool:

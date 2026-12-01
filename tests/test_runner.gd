@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6373,3 +6373,73 @@ func test_additive_momentum() -> void:
 		r.step(DT)
 	check(r.position.x < ARENA.x + 4.0 and Vector2(r.vel.x, r.vel.z).length() <= Config.MAX_RUN_SPEED + 0.01, "a rat at any speed stops at the wall (x %.2f)" % (r.position.x - ARENA.x))
 	end(m)
+
+
+func test_review_fixes_setup_gloves() -> void:
+	## Fixes from the code review of the Setup Phase, gloves, cat and momentum.
+	var plain := new_match({"goal": 50})
+	var cheese0 := plain.world.cheese_cells.size()
+	end(plain)
+	var m := new_match({"goal": 50, "mutators": ["setup_phase"]})
+	var x0 := SetupPhase.x0()
+	var holes := 0
+	for y in range(1, VoxelWorld.SY):
+		for z in VoxelWorld.SZ:
+			for x in [x0, x0 + 1]:
+				holes += 0 if m.world.get_cell(Vector3i(x, y, z)) == Blocks.SETUP_WALL else 1
+	check(holes == 0, "the wall has no diggable holes where cheese was (%d)" % holes)
+	# a Scout crossing at 1:05 passes the server's checks
+	var scout := m.spawn_rat(1, "scout", false)
+	m.setup_phase.left = Config.SETUP_TIME - Config.SETUP_SCOUT_AT - 5.0
+	m.step(DT)
+	var ac := AntiCheat.new()
+	ac.log_violations = false
+	var y := float(MapGenerator.GROUND + 2)
+	scout.position = Vector3(x0 + 2.6, y, 40.5)
+	ac.reset(3, scout, 1000)
+	var bad := ac.check_move(3, scout, Vector3(x0 - 0.6, y, 40.5), 1200)
+	check(bad == "" or not bad.begins_with("moved through"), "a Scout walking through the wall isn't 'tunnelling' to the server (%s)" % bad)
+	# no carrying a non-Scout teammate through it
+	var builder := m.spawn_rat(1, "builder", false)
+	scout.gear = "gloves"
+	scout.position = Vector3(x0 + 3.5, y, 40.5)
+	builder.position = Vector3(x0 + 3.5, y, 41.3)
+	check(m.grapple.try_grab(scout) == "" and builder.held_by == scout.id, "a Scout can pick up a Builder on its own side")
+	scout.position = Vector3(x0 + 1.0, y, 40.5)   # walks into the wall
+	m.grapple.step(DT)
+	check(builder.held_by < 0 and SetupPhase.side(builder.position) == 1 and not builder.blocked_at(builder.position),
+		"but can't carry it into the wall: the Builder is left on its own side")
+	# a carrier who leaves lets go
+	scout.position = Vector3(x0 + 3.5, y, 40.5)
+	builder.position = Vector3(x0 + 3.5, y, 41.3)
+	m.grapple.try_grab(scout)
+	m.remove_rat(scout)
+	m.grapple.step(DT)
+	check(builder.held_by < 0, "if the carrier leaves the match, the carried rat is free")
+	# every cheese comes back, even one whose hiding place was dug out and built over
+	var spot: Vector3i = m.setup_phase._cheese[0]
+	m.world.set_block(spot, Blocks.LADDER)
+	m.setup_phase.left = 0.05
+	for i in 10:
+		m.step(DT)
+	check(not m.setup_phase.active and m.world.get_cell(spot) == Blocks.CHEESE and m.world.cheese_cells.size() == cheese0,
+		"every cheese comes back when setup ends (%d of %d)" % [m.world.cheese_cells.size(), cheese0])
+	end(m)
+	# the cat doesn't squish rats at home or under cover
+	var c := new_match({"goal": 50, "mutators": ["cat_attack"]})
+	var home := c.spawn_rat(0, "digger", false)
+	var near := MapGenerator.base_zone(0)
+	var out := Vector3(near.end.x + 1.0, 0, near.position.z + 2.0)
+	out.y = c.meteors.surface(floori(out.x), floori(out.z))
+	home.position = Vector3(near.end.x - 0.6, MapGenerator.GROUND, out.z)
+	var paw := c.cats.swipe(out)
+	paw.t = paw.time
+	paw.slammed = true
+	c.cats.slam(paw)
+	check(c.in_base(home) and not c.cats.is_squished(home), "a rat in its own base is safe from the paw")
+	end(c)
+	# the server's speed limit covers a Super Springs launch while running
+	var r := Rat.new()
+	r.spring_scale = Config.SUPER_SPRING
+	check(NetServer.max_speed(r) > Config.SPRING_MAX_UP * Config.SUPER_SPRING, "the server allows a Super Springs launch (%.0f b/s)" % NetServer.max_speed(r))
+	r.free()

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - Code review fixes (Setup Phase, gloves, Cat Attack, momentum)
+
+| Change | Files |
+|---|---|
+| Online, a Scout crossing the Setup Phase wall after 1:00 was snapped back as "tunnelling" by the anti-cheat; it now knows Scouts may pass | `net/anti_cheat.gd` |
+| A Scout could carry a non-Scout teammate through the wall with the Grapple Gloves; now the teammate is let go on its own side | `match/grapple.gd` |
+| A carried rat stayed stuck in mid-air if its carrier left the match | `match/match.gd`, `match/grapple.gd`, `net/net_server.gd` |
+| Carrying a teammate who holds cheese got cheese through a teleporter; now refused like any cheese | `match/match.gd` |
+| Cheese the map put in the wall's columns left diggable holes in the wall; hidden cheese now looks like the ground around it (a lone stone gave the spot away), and every cheese comes back when setup ends, even if its spot was dug or built on | `match/setup_phase.gd` |
+| The cat's paw could squish rats in their own base or under cover near the target; now only rats in the open, away from home | `match/cat_attack.gd` |
+| The server's speed limit was below a Super Springs launch while running, so those players got rubber-banded | `net/net_server.gd` |
+| A wall spring passed beside lost your upward speed; a caught Scout's bonk effect showed at its base instead of where it was caught | `actors/rat.gd`, `match/setup_phase.gd` |
+
 ## Unreleased - Setup Phase, Rat Grapple Gloves, additive momentum
 
 | Change | Files |

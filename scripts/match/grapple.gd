@@ -141,6 +141,12 @@ func _let_go(carrier: Rat, held: Rat) -> void:
 func step(dt: float) -> void:
 	## Authority: carried rats ride over their carriers; carriers who get
 	## knocked about drop them; bots wriggle free.
+	for r in m.rats:
+		if r.held_by >= 0:
+			var holder := m.rat_by_id(r.held_by)
+			if holder == null or holder.holding != r.id:
+				r.held_by = -1   # (the carrier left, or let go some other way)
+				r.held_t = 0.0
 	for c in m.rats:
 		if c.holding < 0:
 			continue
@@ -151,11 +157,26 @@ func step(dt: float) -> void:
 		if c.stun > 0.0 or c.knock > 0.0 or c.gear != "gloves" or c.operating != -1:
 			drop(c)
 			continue
+		if not can_pin(t, c):
+			_let_go(c, t)   # (a Scout can't carry a teammate through the Setup Phase wall: they're left on this side)
+			t.vel = Vector3.ZERO
+			continue
 		t.held_t += dt
 		if t.is_bot and t.net_peer == 0 and t.held_t > Config.BOT_BREAK_FREE:
 			break_free(t)
 			continue
 		pin(t, c)
+
+
+func can_pin(held: Rat, carrier: Rat) -> bool:
+	## During the Setup Phase a rat that can't pass the wall can't be carried
+	## into it or to the other side of it.
+	if m.world.barrier_x < 0 or held.wall_pass:
+		return true
+	var to := hold_point(carrier)
+	var bx := float(m.world.barrier_x)
+	var in_wall := to.x + Rat.RADIUS > bx and to.x - Rat.RADIUS < bx + 2.0
+	return not in_wall and SetupPhase.side(to) == SetupPhase.side(held.position)
 
 
 func pin(held: Rat, carrier: Rat) -> void:

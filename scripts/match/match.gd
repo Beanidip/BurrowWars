@@ -274,6 +274,7 @@ func make_player(rat: Rat, peer: int, player_name: String) -> void:
 
 func remove_rat(rat: Rat) -> void:
 	siege.release(rat)
+	release_grip(rat)
 	if rat.carried > 0:
 		_drop(rat, rat.carried, 0.0)
 	for i in range(bots.size() - 1, -1, -1):
@@ -1192,7 +1193,7 @@ func _tele_check(r: Rat, dt: float) -> void:
 	## and you're sent to its owner's exit. One way; cheese can't come along.
 	var cell := Vector3i(floori(r.position.x), floori(r.position.y + 0.2), floori(r.position.z))
 	var id := world.get_cell(cell)
-	if over or r.flying or not Blocks.is_tele_in(id) or Blocks.tele_team(id) != r.team or not tele_owner.has(cell):
+	if over or r.flying or r.held_by >= 0 or not Blocks.is_tele_in(id) or Blocks.tele_team(id) != r.team or not tele_owner.has(cell):
 		_tele_wait.erase(r.id)
 		return
 	var wait := float(_tele_wait.get(r.id, 0.0))
@@ -1205,7 +1206,7 @@ func _tele_check(r: Rat, dt: float) -> void:
 		why = "No exit yet"
 	elif not setup_phase.teleport_ok(cell, exit):
 		why = "Not across the wall during setup!"
-	elif r.carried > 0:
+	elif r.carried > 0 or (r.holding >= 0 and rat_by_id(r.holding) != null and rat_by_id(r.holding).carried > 0):
 		why = "No cheese through teleporters!"
 	if why != "":
 		_tele_wait[r.id] = -1.0

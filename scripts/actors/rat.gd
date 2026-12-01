@@ -477,8 +477,9 @@ func _spring_sides() -> void:
 					push = push.normalized() if push.length() > 0.05 else Vector3(-dx, 0, -dz).normalized()
 					var into := maxf(0.0, -Vector3(vel.x, 0, vel.z).dot(push))   # speed coming at the spring
 					var keep := Vector3(vel.x, 0, vel.z) + push * into           # the rest of the motion carries on
+					var rising := maxf(vel.y, 0.0)
 					vel = keep + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
-					vel.y = maxf(vel.y, 0.0) + 5.5
+					vel.y = rising + 5.5
 					knock = 0.35
 					on_floor = false
 					landed_on_spring = true

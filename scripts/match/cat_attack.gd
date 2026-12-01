@@ -125,6 +125,8 @@ func slam(p: Paw) -> void:
 		var d := Vector2(r.position.x - p.target.x, r.position.z - p.target.z).length()
 		if d > Config.CAT_RADIUS or absf(r.position.y - p.target.y) > 2.5 or _squished.has(r.id):
 			continue
+		if m.in_base(r) or not open_sky(r.position):
+			continue   # (at home, or under cover: safe)
 		squish(r)
 
 

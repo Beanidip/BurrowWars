@@ -80,7 +80,10 @@ func blocked_only_by_fresh(rat: Rat, pos: Vector3, now: int) -> bool:
 		for z in range(floori(pos.z - Rat.RADIUS), floori(pos.z + Rat.RADIUS) + 1):
 			for x in range(floori(pos.x - Rat.RADIUS), floori(pos.x + Rat.RADIUS) + 1):
 				var c := Vector3i(x, y, z)
-				if Blocks.solid_for(w.get_cell(c), rat.team) or (not w.gates.is_empty() and int(w.gates.get(c, rat.team)) != rat.team):
+				var id := w.get_cell(c)
+				if id == Blocks.SETUP_WALL and rat.wall_pass:
+					continue   # (a Scout crossing the Setup Phase wall)
+				if Blocks.solid_for(id, rat.team) or (not w.gates.is_empty() and int(w.gates.get(c, rat.team)) != rat.team):
 					if not fresh(c, now):
 						return false
 					any = true
@@ -334,7 +337,10 @@ static func _solid_point(rat: Rat, p: Vector3) -> bool:
 		return false
 	if not w.gates.is_empty() and int(w.gates.get(c, rat.team)) != rat.team:
 		return true
-	if not Blocks.solid_for(w.get_cell(c), rat.team):
+	var id := w.get_cell(c)
+	if id == Blocks.SETUP_WALL and rat.wall_pass:
+		return false   # (a Scout crossing the Setup Phase wall: not tunnelling)
+	if not Blocks.solid_for(id, rat.team):
 		return false
 	if not w.has_micro(c):
 		return true
