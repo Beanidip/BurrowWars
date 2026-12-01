@@ -174,6 +174,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		_say(m.use_ability(rat, 0, aim))
 	elif event.is_action_pressed("ability_2"):
 		_say(m.use_ability(rat, 1, aim))
+	elif event.is_action_pressed("gear") and rat.gear == "gloves":
+		# Grapple Gloves: press to grab a teammate; with one held, hold to charge
+		if rat.holding >= 0:
+			rat.grab_charge = 0.0
+		else:
+			_say(m.grapple.try_grab(rat))
+	elif event.is_action_released("gear") and rat.grab_charge >= 0.0:
+		var charge := rat.grab_charge
+		rat.grab_charge = -1.0
+		if rat.holding >= 0:
+			_say(m.grapple.throw_held(rat, forward(), charge))
 	elif event.is_action_pressed("gear"):
 		if rat.gear == "":
 			_say("No gear yet - the workshop sells a Jetpack (Gear)")
@@ -489,6 +500,16 @@ func _process(delta: float) -> void:
 		return
 	if not ui_open and not m.over:
 		_stick_look(delta)
+	if rat.grab_charge >= 0.0:
+		# a Grapple Gloves throw charging while J is held
+		if rat.holding < 0:
+			rat.grab_charge = -1.0
+		elif not Input.is_action_pressed("gear") and not ui_open:
+			var charge := rat.grab_charge   # (the release went to a menu or got lost: throw now)
+			rat.grab_charge = -1.0
+			_say(m.grapple.throw_held(rat, forward(), charge))
+		else:
+			rat.grab_charge = minf(1.0, rat.grab_charge + delta / Config.THROW_CHARGE_TIME)
 	var fwd := forward()
 	var pivot := rat.position + Vector3(0, 0.72, 0)
 	var dist := 0.0

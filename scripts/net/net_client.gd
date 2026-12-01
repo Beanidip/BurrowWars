@@ -163,6 +163,8 @@ func on_snap(s: Dictionary) -> void:
 	m.windup.apply(s.get("wd", []))
 	m.meteors.apply(s.get("mt", []))
 	m.cats.apply(s.get("ca", []))
+	if s.get("su") is float:
+		m.setup_phase.apply_remote(s["su"])
 	var pads: Variant = s.get("tp", [])
 	m.tele_net = pads if pads is Array else []
 	_apply_emotes(s.get("em", []))
@@ -333,6 +335,10 @@ func on_private(p: Dictionary) -> void:
 	r.raid_t = float(p.get("raid", r.raid_t))
 	r.gear = String(p.get("gear", r.gear))
 	r.scrap_held = int(p.get("sh", r.scrap_held))
+	r.holding = int(p.get("hd", r.holding))
+	r.held_by = int(p.get("hb", r.held_by))
+	if r.holding < 0:
+		r.grab_charge = -1.0
 	if p.get("bank") is Dictionary:
 		m.team_bank[r.team] = p["bank"]
 

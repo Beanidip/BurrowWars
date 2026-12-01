@@ -366,6 +366,21 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"freeze":
 			Sfx.play("sizzle", -2.0, 2.6, 0.0)
 			Sfx.play("pop", -4.0, 0.5, 0.0)
+		"setup_tick":
+			Sfx.play("tick", -2.0, 1.0, 0.0)
+		"setup_end":
+			Sfx.play("buzzer", 0.0, 1.0, 0.0)
+		"scout_alarm":
+			if listener != null and int(data) == listener.team:
+				Sfx.play("scout_alarm", 0.0, 1.0, 0.0)   # (only the team whose side it is)
+		"grab":
+			_sound("squeak", pos, 1.4, -2.0)
+			_sound("block_place", pos, 0.8, -4.0)
+		"throw":
+			_sound("squeak", pos, 1.8, 0.0)
+			_float_text(pos + Vector3(0, 1.0, 0), "WHEE!", Color(0.7, 0.9, 1.0))
+		"break_free":
+			_sound("pop", pos, 1.3, -2.0)
 		"cat_warn":
 			_sound("squeak", pos, 0.55, 6.0, 0.25)   # (a big cat's mrrow, until it has its own sound)
 			_float_text(pos + Vector3(0, 1.5, 0), "CAT!", Color(1.0, 0.7, 0.35), 1.2)

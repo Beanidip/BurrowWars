@@ -12,7 +12,7 @@ enum {
 	PAINT_12, PAINT_13, PAINT_14, PAINT_15, PAINT_16, PAINT_17, PAINT_18, PAINT_19, PAINT_20, PAINT_21, PAINT_22, PAINT_23,
 	PAINT_24, PAINT_25, PAINT_26, PAINT_27, PAINT_28, PAINT_29, PAINT_30, PAINT_31, PAINT_32, PAINT_33, PAINT_34, PAINT_35,
 	STASH_BLUE, STASH_RED, BUBBLE, DECOY_BLUE, DECOY_RED, SQUEAK_BLUE, SQUEAK_RED,
-	TELE_IN_BLUE, TELE_IN_RED, TELE_OUT_BLUE, TELE_OUT_RED, COUNT
+	TELE_IN_BLUE, TELE_IN_RED, TELE_OUT_BLUE, TELE_OUT_RED, SETUP_WALL, COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -120,6 +120,7 @@ const DEFS := [
 	["Teleporter Entrance", 1, Color(0.95, 0.40, 0.36), false, false, ""],
 	["Teleporter Exit", 1, Color(0.36, 0.56, 0.95), false, false, ""],
 	["Teleporter Exit", 1, Color(0.95, 0.40, 0.36), false, false, ""],
+	["Setup Wall", 0, Color(0.58, 0.59, 0.63), true, true, ""],   # the Setup Phase's dividing wall: indestructible, gone when setup ends
 ]
 
 const PALETTE_SIZE := 36

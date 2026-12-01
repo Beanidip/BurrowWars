@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6006,7 +6006,8 @@ func test_modifiers() -> void:
 		if sr.landed_on_spring:
 			launch = sr.vel.y
 			break
-	check(is_equal_approx(launch, Rat.SPRING_SPEED * Config.SUPER_SPRING), "Super Springs: launched at %.1f (three times as high)" % launch)
+	check(launch >= Rat.SPRING_SPEED * Config.SUPER_SPRING - 0.01 and launch <= Config.SPRING_MAX_UP * Config.SUPER_SPRING + 0.01,
+		"Super Springs: launched at %.1f (three times as high, plus what the fall adds)" % launch)
 	# TNT Madness
 	var tm := new_match({"mutators": ["tnt_madness"]})
 	var tr := tm.spawn_rat(0, "digger", false)
@@ -6136,4 +6137,238 @@ func test_cat_attack() -> void:
 		m2.cats.step(DT)
 	check(m2.cats.swipes == 1, "it swipes on its own when the time comes")
 	end(m2)
+	end(m)
+
+
+func test_grapple_gloves() -> void:
+	## Rat Grapple Gloves: grab a teammate (never an enemy), carry them
+	## slower, charge-throw them, and they can wriggle free.
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var a := arena_rat(m, 0, "digger")
+	var mate := arena_rat(m, 0, "scout", Vector3(0, 0, -1.0))
+	var foe := arena_rat(m, 1, "scout", Vector3(1.0, 0, 0))
+	for i in 10:
+		for r in [a, mate, foe]:
+			r.step(DT)
+	check(ClassDefs.shop_item("gloves").get("kind") == "gear" and ClassDefs.GEAR.has("gloves"), "the gloves are gear in the workshop")
+	check(m.grapple.try_grab(a) != "" and a.holding < 0, "no gloves, no grab")
+	a.gear = "gloves"
+	mate.position = Vector3(ARENA) + Vector3(0.5, 0, -6.0)
+	check(m.grapple.try_grab(a).contains("enemies") and a.holding < 0 and foe.held_by < 0, "an enemy can't be grabbed")
+	mate.position = a.position + Vector3(0, 0, -1.0)
+	mate.carried = 2
+	var walk := a.move_speed()
+	check(m.grapple.try_grab(a) == "" and a.holding == mate.id and mate.held_by == a.id, "J grabs the teammate in reach")
+	check(a.move_speed() < walk * 0.85, "the carrier walks slower (%.1f vs %.1f)" % [a.move_speed(), walk])
+	a.wish = Vector3(1, 0, 0)
+	for i in 30:
+		m.step(DT)
+	a.wish = Vector3.ZERO
+	check(mate.position.distance_to(GrappleSystem.hold_point(a)) < 0.3 and mate.carried == 2, "they ride overhead, still holding their cheese")
+	# the arc preview, then the throw
+	var arc := GrappleSystem.predict(m.world, a, Vector3(0, 0, -1), 1.0, 16)
+	check(arc.size() >= 4 and arc[-1].distance_to(a.position) > 4.0, "charging shows the arc they'll fly (%d points, landing %.1f blocks away)" % [arc.size(), arc[-1].distance_to(a.position)])
+	m.grapple.throw_held(a, Vector3(0, 0, -1), 1.0)
+	check(a.holding < 0 and mate.held_by < 0 and mate.vel.length() > Config.THROW_MAX_SPEED * 0.9, "a full charge throws them hard (%.1f)" % mate.vel.length())
+	var weak := GrappleSystem.throw_velocity(Vector3(0, 0, -1), 0.0).length()
+	check(weak < GrappleSystem.throw_velocity(Vector3(0, 0, -1), 1.0).length() * 0.6, "a tap is a gentle toss")
+	for i in 120:
+		m.step(DT)
+	# no cooldown: grab again straight away; three quick jumps break free
+	mate.position = a.position + Vector3(0, 0, -1.0)
+	mate.vel = Vector3.ZERO
+	check(m.grapple.try_grab(a) == "", "no cooldown: grab again right away")
+	for i in 3:
+		mate.jump_pressed = true
+		m.step(0.1)
+	check(mate.held_by < 0 and a.holding < 0, "three quick jumps break free")
+	# slow jumps don't
+	mate.position = a.position + Vector3(0, 0, -1.0)
+	m.grapple.try_grab(a)
+	for i in 3:
+		mate.jump_pressed = true
+		m.step(0.6)
+	check(mate.held_by == a.id, "but slow ones don't")
+	# a carrier who gets bonked drops them
+	foe.bonk_cd = 0.0
+	foe.position = a.position + Vector3(1.0, 0, 0)
+	m.try_bonk(foe, a)
+	m.step(DT)
+	check(mate.held_by < 0 and a.holding < 0, "a bonked carrier drops them")
+	# a carried bot wriggles free on its own
+	var bot := m.spawn_rat(0, "builder", true)
+	bot.position = a.position + Vector3(0, 0, -1.0)
+	m.grapple.try_grab(a)
+	var t := 0.0
+	while bot.held_by >= 0 and t < 10.0:
+		m.step(DT)
+		t += DT
+	check(bot.held_by < 0 and t <= Config.BOT_BREAK_FREE + 0.2, "a carried bot wriggles free after %.1f s" % t)
+	# online: carrying and being carried go in the player's private data
+	var ns := NetServer.new()
+	ns.m = m
+	mate.position = a.position + Vector3(0, 0, -1.0)
+	m.grapple.try_grab(a)
+	check(int(ns._private(a)["hd"]) == mate.id and int(ns._private(mate)["hb"]) == a.id, "players' games are told who carries whom")
+	ns.free()
+	end(m)
+
+
+func test_setup_phase() -> void:
+	## The Setup Phase modifier: a wall down the middle for two minutes, no
+	## cheese, Scouts through at 1:00, then a buzzer and normal rules.
+	var plain := new_match({"goal": 50})
+	var cheese0 := plain.world.cheese_cells.size()
+	end(plain)
+	var m := new_match({"goal": 50, "mutators": ["setup_phase"]})
+	var s := m.setup_phase
+	var x0 := SetupPhase.x0()
+	check(s.active and is_equal_approx(s.left, Config.SETUP_TIME), "the match opens in setup (%.0f s)" % s.left)
+	var wall_ok := true
+	for y in [1, 10, MapGenerator.GROUND, VoxelWorld.SY - 1]:
+		for z in [0, 40, VoxelWorld.SZ - 1]:
+			for x in [x0, x0 + 1]:
+				wall_ok = wall_ok and m.world.get_cell(Vector3i(x, y, z)) == Blocks.SETUP_WALL
+	check(wall_ok, "a gray wall two blocks thick from the bedrock to the sky, edge to edge")
+	check(m.world.cheese_cells.is_empty() and cheese0 > 0, "no cheese during setup (%d waiting)" % cheese0)
+	# nobody through, under or over it
+	var d := m.spawn_rat(0, "digger", false)
+	var at_wall := Vector3(x0 + 0.5, MapGenerator.GROUND + 2.0, 40.5)
+	check(d.blocked_at(at_wall) and d.blocked_at(Vector3(x0 + 0.5, VoxelWorld.SY + 6.0, 40.5)), "a rat can't stand in it, even above the top of the world")
+	d.position = Vector3(x0 - 0.5, MapGenerator.GROUND + 1.0, 40.5)
+	d.dig_cd = 0.0
+	m.try_dig(d, Vector3i(x0, MapGenerator.GROUND + 1, 40))
+	m.blast(Vector3(x0 - 0.5, MapGenerator.GROUND + 1.0, 40.5), 3.0, 20.0)
+	check(m.world.get_cell(Vector3i(x0, MapGenerator.GROUND + 1, 40)) == Blocks.SETUP_WALL, "it can't be dug or blasted")
+	# Scouts through from 1:00
+	var scout := m.spawn_rat(1, "scout", false)
+	m.step(DT)
+	check(not scout.wall_pass and scout.blocked_at(at_wall), "a Scout can't cross before 1:00")
+	s.left = Config.SETUP_TIME - Config.SETUP_SCOUT_AT - 0.1
+	m.step(DT)
+	check(scout.wall_pass and not scout.blocked_at(at_wall) and not d.wall_pass, "from 1:00 a Scout walks through (and only Scouts)")
+	# an enemy Scout on our side: the alarm (once), no attacking, its traps marked
+	var kinds: Array = []
+	m.fx.connect(func(k: String, _p: Vector3, data: Variant) -> void: kinds.append([k, data]))
+	flat_arena(m, ARENA, 6)   # (ARENA is on Blue's half)
+	check(SetupPhase.side(Vector3(ARENA)) == 0, "the test arena is on Blue's side")
+	scout.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	d.position = Vector3(ARENA) + Vector3(1.5, 0, 0.5)
+	m.step(DT)
+	m.step(DT)
+	var alarms := kinds.filter(func(e: Array) -> bool: return e[0] == "scout_alarm")
+	check(alarms.size() == 1 and int(alarms[0][1]) == 0, "the defending team's alarm goes off once")
+	scout.bonk_cd = 0.0
+	check(not m.try_bonk(scout, d), "a Scout can't attack during setup")
+	scout.gadgets["trap"] = 3
+	var trap_cell := ARENA + Vector3i(-2, 0, 0)
+	check(m.try_place_gadget(scout, trap_cell, "trap") == "", "but can lay traps on the enemy side")
+	var marked := false
+	for mk in m.markers:
+		marked = marked or (String(mk["text"]) == "Trap!" and int(mk["team"]) == 0)
+	check(marked, "and the defenders see them marked")
+	# a defender bonks the Scout: it drops everything and goes home
+	scout.mats["stone"] = 4
+	var piles := m.pickups.size()
+	d.bonk_cd = 0.0
+	check(m.try_bonk(d, scout), "a defender can bonk the enemy Scout")
+	check(scout.position.distance_to(MapGenerator.spawn_point(1, scout.id % 16)) < 2.0 and scout.gadgets.is_empty() and int(scout.mats["stone"]) == 0,
+		"it's sent home without its inventory")
+	var pile: Match.Pickup = m.pickups[-1] if m.pickups.size() > piles else null
+	check(pile != null and pile.kind == "stash" and int(pile.mats.get("g:trap", 0)) == 2 and int(pile.mats.get("stone", 0)) == 4,
+		"which falls where it was caught, gadgets and all")
+	# teleporters can't carry anyone across during setup
+	check(not s.teleport_ok(Vector3i(10, 30, 10), Vector3i(VoxelWorld.SX - 10, 30, 10)) and s.teleport_ok(Vector3i(10, 30, 10), Vector3i(20, 30, 30)),
+		"no teleporting across the wall during setup")
+	# the last ten seconds, then the buzzer, the wall goes and the cheese comes
+	kinds.clear()
+	s.left = 10.5
+	var t := 0.0
+	while s.active and t < 15.0:
+		m.step(DT)
+		t += DT
+	var ticks := kinds.filter(func(e: Array) -> bool: return e[0] == "setup_tick").size()
+	check(ticks == Config.SETUP_COUNTDOWN and kinds.any(func(e: Array) -> bool: return e[0] == "setup_end"), "a tick for each of the last %d seconds, then the buzzer (%d ticks)" % [Config.SETUP_COUNTDOWN, ticks])
+	var wall_left := 0
+	for y in [1, 10, MapGenerator.GROUND, VoxelWorld.SY - 1]:
+		for z in [0, 40, VoxelWorld.SZ - 1]:
+			wall_left += 1 if m.world.get_cell(Vector3i(x0, y, z)) == Blocks.SETUP_WALL else 0
+	check(wall_left == 0 and m.world.barrier_x == -1 and not d.blocked_at(Vector3(x0 + 0.5, VoxelWorld.SY + 6.0, 40.5)), "the wall is gone")
+	check(m.world.cheese_cells.size() == cheese0, "and the cheese is out (%d of %d)" % [m.world.cheese_cells.size(), cheese0])
+	check(is_equal_approx(m.play_time(), maxf(0.0, m.time - Config.SETUP_TIME)), "the extras' clocks start after setup")
+	end(m)
+	# bots build on their own side; online, players get the time left
+	var b := new_match({"goal": 50, "mutators": ["setup_phase"], "team_size": 2})
+	for team in 2:
+		b.spawn_rat(team, "digger", true)
+		b.spawn_rat(team, "builder", true)
+	check(int(b.rats[0].gadgets.get("highway", 0)) >= 1, "bots get a building kit")
+	var roads0 := count_blocks(b, Blocks.HIGHWAY) + count_blocks(b, Blocks.CONV_XP) + count_blocks(b, Blocks.CONV_XN) + count_blocks(b, Blocks.CONV_ZP) + count_blocks(b, Blocks.CONV_ZN)
+	for i in int(30.0 / (1.0 / 30.0)):
+		b.step(1.0 / 30.0)
+	var roads1 := count_blocks(b, Blocks.HIGHWAY) + count_blocks(b, Blocks.CONV_XP) + count_blocks(b, Blocks.CONV_XN) + count_blocks(b, Blocks.CONV_ZP) + count_blocks(b, Blocks.CONV_ZN)
+	check(roads1 >= roads0 + 8, "bots lay highways and conveyors during setup (%d -> %d)" % [roads0, roads1])
+	var crossed := false
+	for r in b.rats:
+		crossed = crossed or SetupPhase.side(r.position) != r.team
+	check(not crossed, "and stay on their own side")
+	var ns := NetServer.new()
+	ns.m = b
+	check(ns._snapshot(true).get("su") is float, "players' games get the time left")
+	ns.free()
+	end(b)
+
+
+func test_additive_momentum() -> void:
+	## Springs, conveyors, highways and dashes add to a rat's speed instead of
+	## replacing it; extra speed bleeds off gradually; nothing clips through walls.
+	var m := new_match()
+	flat_arena(m, ARENA, 7)
+	var r := arena_rat(m, 0, "scout")
+	for i in 20:
+		r.step(DT)
+	# a dash on top of a run is faster than a dash from standing
+	r.wish = Vector3(1, 0, 0)
+	for i in 30:
+		r.step(DT)
+	var run := Vector2(r.vel.x, r.vel.z).length()
+	r.dash_pressed = true
+	r.stamina = 100.0
+	r.dash_cd = 0.0
+	r.step(DT)
+	var dashed := Vector2(r.vel.x, r.vel.z).length()
+	check(dashed > Rat.DASH_SPEED + run * 0.8, "a dash adds to your running speed (%.1f, running %.1f)" % [dashed, run])
+	# springs: landing harder or faster bounces higher
+	var slow_up := Rat.spring_launch(-3.0, 0.0)
+	var fast_up := Rat.spring_launch(-14.0, 0.0)
+	var run_up := Rat.spring_launch(-3.0, 18.0)
+	check(fast_up > slow_up and run_up > slow_up and slow_up >= Rat.SPRING_SPEED, "a spring adds the speed you land with (%.1f / %.1f / %.1f)" % [slow_up, fast_up, run_up])
+	check(Rat.spring_launch(-200.0, 200.0) <= Config.SPRING_MAX_UP + 0.01, "up to a cap")
+	# extra speed glides off instead of stopping dead; normal walking still stops promptly
+	r.position = Vector3(ARENA) + Vector3(-5.5, 0, 0.5)
+	r.vel = Vector3(20.0, 0, 0)
+	r.wish = Vector3.ZERO
+	r.on_floor = true
+	r.step(DT)
+	check(Vector2(r.vel.x, r.vel.z).length() > 15.0, "a fast rat keeps most of its speed for a moment")
+	# a conveyor's speed adds to walking
+	m.world.set_block(ARENA + Vector3i(0, -1, 3), Blocks.CONV_XP)
+	m.world.set_block(ARENA + Vector3i(1, -1, 3), Blocks.CONV_XP)
+	r.position = Vector3(ARENA) + Vector3(0.5, 0, 3.5)
+	r.vel = Vector3.ZERO
+	r.wish = Vector3(1, 0, 0)
+	for i in 20:
+		r.step(DT)
+	check(r.vel.x > r.move_speed() * 0.9 + Config.CONVEYOR_SPEED * 0.8, "walking along a conveyor adds its speed (%.1f)" % r.vel.x)
+	# the fastest rat still can't pass through a wall
+	for y in range(0, 3):
+		for z in range(-3, 4):
+			m.world.set_block(ARENA + Vector3i(4, y, z), Blocks.STONE)
+	r.position = Vector3(ARENA) + Vector3(2.5, 0, 0.5)
+	r.vel = Vector3(500.0, 0, 0)
+	r.wish = Vector3(1, 0, 0)
+	for i in 10:
+		r.step(DT)
+	check(r.position.x < ARENA.x + 4.0 and Vector2(r.vel.x, r.vel.z).length() <= Config.MAX_RUN_SPEED + 0.01, "a rat at any speed stops at the wall (x %.2f)" % (r.position.x - ARENA.x))
 	end(m)

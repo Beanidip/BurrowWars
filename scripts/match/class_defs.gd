@@ -96,6 +96,8 @@ const SHOP := [
 		"desc": "A clockwork rat in your colours, wearing your name and holding a Golden Cheese high. Q sets it marching the way you face: it hops up steps, turns at walls and drops crumbs like a real carrier. An enemy who bonks it gets a TNT blast. Left alone it goes off after 20 s."},
 	{"id": "squeaker", "name": "Squeaker Pad", "kind": "gadget", "qty": 1, "cost": 15, "cat": "Traps",
 		"desc": "An alarm on the floor: when an enemy steps on it, it squeaks for everyone nearby and drops a beacon your team sees for 8 s. Three squeaks, then it's spent."},
+	{"id": "gloves", "name": "Rat Grapple Gloves", "kind": "gear", "qty": 1, "cost": Config.GLOVES_COST, "cat": "Gear",
+		"desc": "Press J beside a teammate to pick them up (enemies can't be grabbed). Hold J to charge a throw - an arc shows where they'll land - and let go to throw. No cooldown. You walk a bit slower while carrying; they keep any cheese, and can break free by pressing jump three times quickly. One piece of gear at a time."},
 	{"id": "shield", "name": "Rat Knight Shield", "kind": "gear", "qty": 1, "cost": 12, "cat": "Gear",
 		"desc": "Wear it in your gear slot and press J to raise it for 5 s: bonks and cannonballs bounce off, so nobody knocks the cheese out of your paws. Hauling cheese behind it you move a quarter slower. 8 s to ready it again. One piece of gear at a time."},
 ]
@@ -133,7 +135,7 @@ const GADGET_NAME := {
 
 
 ## Gear: one piece worn at a time in the gear slot (J uses it).
-const GEAR := {"jetpack": "Jetpack", "shield": "Rat Knight Shield", "bubbles": "Bubble Shoes"}
+const GEAR := {"jetpack": "Jetpack", "shield": "Rat Knight Shield", "bubbles": "Bubble Shoes", "gloves": "Rat Grapple Gloves"}
 
 
 static func price(cls: Dictionary, item_id: String, free_mode: bool) -> int:

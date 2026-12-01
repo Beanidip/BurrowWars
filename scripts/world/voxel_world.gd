@@ -28,6 +28,7 @@ var micro_flag := PackedByteArray()
 ## cell is the gadget (a spring, ladder, conveyor...); the gate is a layer
 ## that keeps the other team out. Removing the gadget leaves the plain gate.
 var gates: Dictionary = {}
+var barrier_x := -1               # Setup Phase: an invisible wall at x in [barrier_x, barrier_x + 2), all the way up (-1: none)
 var loaded_extra: Dictionary = {}  # non-terrain data from the last load (machines...)
 var points_of_interest: Array[Vector3] = []
 var visual := true

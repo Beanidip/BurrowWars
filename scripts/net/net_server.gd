@@ -16,7 +16,7 @@ extends Node
 
 const SNAP_EVERY := 3          # physics frames per snapshot (60 Hz / 3 = 20 Hz)
 const PRIVATE_EVERY := 15      # 4 Hz
-const MAX_SPEED := 40.0        # blocks/s a rat may legitimately cover (springs, dashes, falls)
+const MAX_SPEED := 46.0        # blocks/s a rat may legitimately cover (Config.MAX_RUN_SPEED across, MAX_FALL_SPEED down, springs up)
 const MAX_RATS := 32           # 16v16
 
 var m: Match
@@ -179,6 +179,8 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	if not ac.allow(id, "input"):
 		inputs["dropped"] += 1
 		return
+	if rat.held_by >= 0:
+		return   # carried (Grapple Gloves): the server moves this rat, whatever its game says
 	if int(pkt.get("k", -1)) != rat.net_kick:
 		inputs["stale"] += 1
 		return   # sent before the player saw our last correction: stale
@@ -394,6 +396,14 @@ func on_act(id: int, method: String, a: Array) -> void:
 		"set_equipped":
 			if _ok(a, [TYPE_STRING]):
 				m.set_equipped(rat, a[0])
+		"grab":
+			res = m.grapple.try_grab(rat)
+		"throw":
+			if _ok(a, [TYPE_VECTOR3, TYPE_FLOAT]) and (a[0] as Vector3).is_finite() and is_finite(a[1]) and rat.holding >= 0:
+				m.grapple.throw_held(rat, a[0], a[1])
+		"break_free":
+			if rat.held_by >= 0:
+				m.grapple.break_free(rat)
 		"operate":
 			if _ok(a, [TYPE_VECTOR3I]):
 				res = m.siege.try_operate(rat, a[0])
@@ -407,6 +417,9 @@ func on_act(id: int, method: String, a: Array) -> void:
 	if res is String and res != "" and res != "wait" and Net.connected(id):
 		Net._s_notice.rpc_id(id, res)
 	_dirty_private[id] = true
+	if method == "grab" or method == "throw" or method == "break_free":
+		for pid: int in seats:   # (whoever got picked up or let go hears about it at once)
+			_dirty_private[pid] = true
 
 
 # ---------------------------------------------------------------- streaming
@@ -433,6 +446,10 @@ func _send_tick() -> void:
 	# corrections first, so they are on the wire before the next snapshot
 	for id: int in seats:
 		var rat: Rat = seats[id]
+		if is_instance_valid(rat) and rat.held_by >= 0:
+			rat.net_dirty = false
+			rat.net_pre = Match.net_state(rat)   # carried: its game pins it over the carrier by itself
+			continue
 		if is_instance_valid(rat) and (rat.net_dirty or Match.net_state(rat) != rat.net_pre):
 			rat.net_dirty = false
 			_send_kick(id, rat)
@@ -524,6 +541,8 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["mt"] = m.meteors.snapshot()
 	if not m.cats.list.is_empty():
 		snap["ca"] = m.cats.snapshot()
+	if m.setup_phase.enabled():
+		snap["su"] = m.setup_phase.left   # (Setup Phase: seconds left; 0 once it's over)
 	if send_names:
 		snap["ro"] = roster()
 		var hats := {}
@@ -550,4 +569,4 @@ func _snapshot(with_names := false) -> Dictionary:
 func _private(r: Rat) -> Dictionary:
 	return {"mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
-		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held}
+		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by}

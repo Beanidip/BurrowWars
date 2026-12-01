@@ -26,6 +26,35 @@ const STASH_REACH := 3.5          # how close to a stash you must stand to use i
 const STASH_KEYS := ["scrap", "dirt", "stone", "ice", "obsidian"]
 const SPRING_SIDE_SPEED := 12.0   # springs also fling anything right next to them
 const WALL_SPRING_SPEED := 13.0   # a wall spring shoves anyone within a block of it this hard
+## Setup Phase (a modifier)
+const SETUP_TIME := 120.0          # seconds of setup before the wall comes down
+const SETUP_SCOUT_AT := 60.0       # seconds into setup when Scouts can pass through the wall
+const SETUP_COUNTDOWN := 10        # the last seconds get a big countdown and a tick each
+const SETUP_BOT_KIT := {"highway": 12, "conveyor": 6, "spring": 3}   # what bots get to build with
+const SETUP_BOT_BUILD_EVERY := 1.4 # seconds between a bot's builds
+## Rat Grapple Gloves (gear)
+const GLOVES_COST := 12            # scrap at the workshop
+const GRAB_REACH := 1.8            # blocks: how close a teammate must be to grab
+const THROW_MIN_SPEED := 7.0       # a tap of J: a toss
+const THROW_MAX_SPEED := 22.0      # fully charged
+const THROW_CHARGE_TIME := 1.0     # seconds of holding J for a full-power throw
+const THROW_LIFT := 4.0            # upward speed every throw gets on top of the aim
+const GLOVES_CARRY_SPEED := 0.8    # the carrier walks at this share of its speed
+const GRAB_BREAK_PRESSES := 3      # jump presses that break free...
+const GRAB_BREAK_WINDOW := 1.0     # ...within this many seconds
+const BOT_BREAK_FREE := 3.0        # seconds before a carried bot wriggles free
+## Additive momentum: springs, conveyors, highways and dashes add to a rat's
+## speed instead of replacing it, and speed above walking pace bleeds off
+## gradually instead of stopping dead.
+const MOMENTUM_GROUND_DRAG := 9.0  # blocks/s each second a rat over its walking speed slows, on the ground
+const MOMENTUM_AIR_DRAG := 2.5     # ...and in the air
+const SPRING_KEEP_FALL := 0.6      # share of the fall speed a spring turns back into height
+const SPRING_FROM_RUN := 0.35      # share of horizontal speed a spring turns into extra height
+const SPRING_MAX_UP := 30.0        # the most upward speed a spring can give (x Super Springs)
+const WALL_SPRING_KEEP := 0.5      # share of the speed into a wall spring it bounces back
+const CONVEYOR_SPEED := 3.0        # blocks/s a conveyor adds to whatever stands on it
+const MAX_RUN_SPEED := 28.0        # cap on a rat's horizontal speed (blocks/s)
+const MAX_FALL_SPEED := 30.0       # cap on falling speed
 const BOT_RAID_GUARDED := 20.0    # bots give up raiding a base its team has stood guard in this long
 const JETPACK_TIME := 1.1         # seconds of thrust per use
 const JETPACK_LIFT := 9.0         # upward speed while thrusting

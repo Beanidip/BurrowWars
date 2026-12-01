@@ -3,11 +3,14 @@
 splash (into or out of water), sizzle (lava), squeak (Squeaker Pad), pop
 (Bubble Shoes bubbles), toot (a Cheese Decoy going off), alarm (a vault
 raid: a soft two-tone chime), windup (a clockwork key being wound) and
-teleport (a teleporter sending someone) and impulse (an Impulse Grenade
-going off), all in assets/sfx/.
+teleport (a teleporter sending someone), impulse (an Impulse Grenade
+going off), and for the Setup Phase: tick (the last ten seconds), buzzer
+(the wall comes down) and scout_alarm (an enemy Scout crossed onto your side),
+all in assets/sfx/.
 Drop your own recordings over them (mono or stereo WAV, any rate) any time.
 
-    python3 tools/make_sfx.py
+    python3 tools/make_sfx.py                 # all of them
+    python3 tools/make_sfx.py tick buzzer     # only these (leaves the rest alone)
 """
 import math
 import os
@@ -180,6 +183,38 @@ def impulse(rng: random.Random) -> np.ndarray:
     return thump * 1.4 + rush + zap
 
 
+def tick(_rng: random.Random) -> np.ndarray:
+    """A countdown tick: a short, dry wooden click with a little pitch."""
+    n = int(0.09 * RATE)
+    t = np.arange(n) / RATE
+    click = np.sin(2 * math.pi * 1900.0 * t) * np.exp(-t / 0.012)
+    body = np.sin(2 * math.pi * 820.0 * t) * np.exp(-t / 0.03) * 0.6
+    return click + body
+
+
+def buzzer(_rng: random.Random) -> np.ndarray:
+    """The end of the setup phase: a big, buzzy game-show horn."""
+    n = int(1.1 * RATE)
+    t = np.arange(n) / RATE
+    env = np.clip(t / 0.02, 0, 1) * np.clip((1.1 - t) / 0.15, 0, 1)
+    tone = np.zeros(n)
+    for f in (146.8, 220.0, 293.7):           # a fat chord, square-ish
+        ph = 2 * math.pi * f * t
+        tone += np.sign(np.sin(ph)) * 0.35 + np.sin(ph) * 0.4
+    return lowpass(tone, 2600) * env
+
+
+def scout_alarm(_rng: random.Random) -> np.ndarray:
+    """An enemy Scout crossed onto our side: three quick, rising beeps."""
+    out = np.zeros(int(0.75 * RATE))
+    for k, f in enumerate((880.0, 1046.5, 1318.5)):
+        n = int(0.16 * RATE)
+        t = np.arange(n) / RATE
+        beep = np.sign(np.sin(2 * math.pi * f * t)) * 0.4 * np.clip(t / 0.005, 0, 1) * np.clip((0.16 - t) / 0.03, 0, 1)
+        place(out, lowpass(beep, 4000), k * 0.22, 1.0)
+    return out
+
+
 def save(name: str, x: np.ndarray) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
     fade = min(len(x), int(0.01 * RATE))
@@ -193,13 +228,12 @@ def save(name: str, x: np.ndarray) -> None:
     print("wrote", os.path.relpath(path, ROOT))
 
 
+SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), "pop": (pop, 5),
+          "toot": (toot, 9), "alarm": (alarm, 1), "windup": (windup, 13), "teleport": (teleport, 17),
+          "impulse": (impulse, 19), "tick": (tick, 23), "buzzer": (buzzer, 29), "scout_alarm": (scout_alarm, 31)}
+
 if __name__ == "__main__":
-    save("splash", splash(random.Random(7)))
-    save("sizzle", sizzle(random.Random(11)))
-    save("squeak", squeak(random.Random(3)))
-    save("pop", pop(random.Random(5)))
-    save("toot", toot(random.Random(9)))
-    save("alarm", alarm(random.Random(1)))
-    save("windup", windup(random.Random(13)))
-    save("teleport", teleport(random.Random(17)))
-    save("impulse", impulse(random.Random(19)))
+    import sys
+    for name in (sys.argv[1:] or list(SOUNDS)):
+        fn, seed = SOUNDS[name]
+        save(name, fn(random.Random(seed)))

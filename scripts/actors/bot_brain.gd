@@ -48,6 +48,9 @@ func think(dt: float) -> void:
 		return
 	if _dodge_meteor():
 		return
+	if m.setup_phase.active:
+		_setup_build(dt)
+		return
 	rat.mats["dirt"] = maxi(int(rat.mats["dirt"]), 12)  # bots always have stair dirt
 	_try_bonk()
 	_count_scrap()
@@ -140,6 +143,67 @@ func _retarget() -> void:
 		target = cheese
 	else:
 		target = Vector3(VoxelWorld.SX * 0.5, 20.0, VoxelWorld.SZ * 0.5)
+
+
+var _build_t := 0.0
+var _builds := 0
+var _waypoint := Vector3.INF
+
+
+func _setup_build(dt: float) -> void:
+	## The Setup Phase: roam our own half laying highways, with a conveyor
+	## pointing home every so often and the odd spring beside the road; and
+	## bonk any enemy Scout that gets across.
+	_try_bonk()
+	var flat := Vector2(rat.position.x - _waypoint.x, rat.position.z - _waypoint.z).length() if _waypoint != Vector3.INF else 0.0
+	if _waypoint == Vector3.INF or flat < 2.0 or stuck_t > 4.0:
+		_waypoint = _setup_waypoint()
+		stuck_t = 0.0
+	mode = "seek"
+	target = _waypoint
+	_track_stuck(dt)
+	if detour_t > 0.0:
+		detour_t -= dt
+		_step_level(detour_dir)
+	else:
+		_navigate()
+	_build_t -= dt
+	if _build_t > 0.0 or not rat.on_floor:
+		return
+	_build_t = Config.SETUP_BOT_BUILD_EVERY * rng.randf_range(0.7, 1.3)
+	_builds += 1
+	var dir := Vector3(rat.wish.x, 0, rat.wish.z)
+	if dir.length() < 0.1:
+		dir = Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
+	dir = dir.normalized()
+	var kind := "conveyor" if _builds % 4 == 0 else ("spring" if _builds % 7 == 0 else "highway")
+	if int(rat.gadgets.get(kind, 0)) <= 0:
+		kind = "highway"
+	if int(rat.gadgets.get(kind, 0)) <= 0:
+		return
+	var under := rat.feet_cell() + Vector3i(0, -1, 0)
+	match kind:
+		"highway":
+			m.try_place_gadget(rat, under, "highway", dir, -1.0, true)
+		"conveyor":
+			var zone := MapGenerator.base_zone(rat.team)
+			var home := zone.position + zone.size * 0.5 - rat.position
+			home.y = 0.0
+			m.try_place_gadget(rat, under, "conveyor", home.normalized(), -1.0, true)   # (a belt that helps carry cheese home)
+		"spring":
+			var side := Vector3(-dir.z, 0, dir.x) * (2.0 if rng.randf() < 0.5 else -2.0)
+			m.try_place_gadget(rat, rat.feet_cell() + Vector3i(roundi(side.x), 0, roundi(side.z)), "spring")
+
+
+func _setup_waypoint() -> Vector3:
+	## A spot on our own half, between our base and the wall.
+	var lo := MapGenerator.BASE_MIN + MapGenerator.BASE_SIZE + 2
+	var hi := MapGenerator.HALF - 5
+	var x := rng.randi_range(lo, hi)
+	if rat.team == 1:
+		x = VoxelWorld.SX - 1 - x
+	var z := rng.randi_range(8, VoxelWorld.SZ - 9)
+	return Vector3(x + 0.5, m.meteors.surface(x, z), z + 0.5)
 
 
 func _dodge_meteor() -> bool:

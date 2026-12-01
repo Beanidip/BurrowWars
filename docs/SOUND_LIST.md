@@ -79,6 +79,10 @@ own; send any of these (same format) and I'll switch them over.
 
 | Event | Borrows now | Suggested new file | What it should be |
 |---|---|---|---|
+| Setup Phase: each of the last 10 seconds | (its own placeholder) | `tick.wav` | A crisp countdown tick |
+| Setup Phase: the wall comes down | (its own placeholder) | `buzzer.wav` | A big game-show buzzer / horn |
+| Setup Phase: an enemy Scout crossed onto your side (your team only, once) | (its own placeholder) | `scout_alarm.wav` | An urgent but short alert, distinct from the raid alarm |
+| Rat Grapple Gloves: grab / throw / break free | `squeak` + `block_place` / `squeak` / `pop` | `grab.wav`, `throw.wav` | A grunt-and-lift; a whoosh |
 | A cat paw coming down (Cat Attack) | `squeak` pitched down | `cat_meow.wav` | A big, smug cat "mrrrow" |
 | The paw slamming / a rat squished | `siege_impact` / `pop` + `squeak` | `paw_slam.wav`, `squish.wav` | A soft, heavy "whump"; a comic squish |
 | A meteor appearing (Meteor Shower) | `siege_grind` pitched up | `meteor_whistle.wav` | A falling whistle over about 3 s, heard from far away |

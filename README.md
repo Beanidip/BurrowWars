@@ -37,11 +37,14 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
   teleporters, traps, decoys, TNT, gear (jetpack, shield, bubble shoes) and team gates.
 - **Raid** the enemy base: stand in it for 3 seconds to steal a banked cheese. A defender at
   home locks the vault.
+- Momentum stacks: springs, conveyors, highways and dashes add to your speed. **Rat Grapple Gloves**
+  let you pick up a teammate and throw them.
 - Build siege machines (cannon, crane with a wrecking ball, bulldozer), move them on conveyors,
   throw Mobile TNT and Impulse Grenades.
 - **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak,
   Cat Attack.
-- **Modifiers** (rule changes): Super Springs, Low Gravity, TNT Madness, Class Roulette,
+- **Modifiers** (rule changes): Setup Phase (two minutes of building behind a wall, with Scouts
+  sneaking across to lay traps), Super Springs, Low Gravity, TNT Madness, Class Roulette,
   Scrap Rush, Fragile World, Cheese Rain.
 - After each match, a **results screen** tallies everyone's stats (cheese banked, mined and
   stolen, bonks, blocks, TNT, traps, scrap) with an MVP; emote with the movement keys while the

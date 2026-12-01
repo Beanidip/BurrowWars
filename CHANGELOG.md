@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Setup Phase, Rat Grapple Gloves, additive momentum
+
+| Change | Files |
+|---|---|
+| **Setup Phase**, a modifier for any mode: 2 minutes of building behind an indestructible wall down the middle (through, under and over it all blocked); no cheese until it ends; Scouts pass at 1:00, can't attack, lay traps on the enemy side that the defenders see marked; the defenders' alarm on the first crossing; a defender's bonk sends an enemy Scout home and its inventory falls where it was caught; bots build highways, conveyors and springs; a 10 s countdown with ticks, then a buzzer, the wall goes and the cheese appears. Placeholder `tick`, `buzzer` and `scout_alarm` sounds | `match/setup_phase.gd`, `match/match.gd`, `actors/rat.gd`, `actors/bot_brain.gd`, `world/blocks.gd`, `world/voxel_world.gd`, `ui/hud.gd`, `match/match_view.gd`, `match/extras.gd`, `net/`, `tools/make_sfx.py`, `assets/sfx/` |
+| **Rat Grapple Gloves** (gear): J grabs a teammate, hold J to charge a throw with an arc preview, let go to throw; no cooldown; the carrier is slower; the carried rat keeps its cheese and breaks free with 3 quick jumps | `match/grapple.gd`, `match/match.gd`, `actors/player_controller.gd`, `match/contraption_view.gd`, `match/class_defs.gd`, `ui/hud.gd`, `net/`, `assets/icons/gloves.png` |
+| **Additive momentum**: springs, conveyors, highways and dashes add to your speed; extra speed bleeds off gradually; thrown or dashing rats bounce higher off springs; speeds capped and movement stepped so nothing clips through walls; the anti-cheat allows for it. Network protocol 16 | `actors/rat.gd`, `net/anti_cheat.gd`, `net/net_server.gd` |
+| All the new numbers are in `scripts/core/config.gd` (`SETUP_*`, `GRAB_*`, `THROW_*`, `GLOVES_*`, `MOMENTUM_*`, `SPRING_*`, `MAX_*`) | `core/config.gd` |
+
 ## Unreleased - Cat Attack
 
 | Change | Files |

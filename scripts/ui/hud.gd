@@ -20,6 +20,9 @@ var _score_labels: Array[Label] = []
 var _score_bars: Array[ProgressBar] = []
 var _mult: Label
 var _lobby_banner: Label
+var _setup_banner: Label          # the Setup Phase: time left and what's allowed
+var _setup_banner_box: Control
+var _countdown: Label             # ...and its last ten seconds, big
 var _stamina: ProgressBar
 var _stamina_text: Label
 var _slots: Array[PanelContainer] = []
@@ -113,6 +116,8 @@ func _ready() -> void:
 			mods.append("%s (%s)" % [String(Mutators.NAMES[id]), String(Mutators.BLURBS[id]).trim_suffix(".").to_lower()])
 	if not mods.is_empty():
 		_push_toast("MODIFIERS: " + "; ".join(mods) + ".", Color(0.75, 0.9, 1.0))
+	if m.setup_phase.enabled():
+		_push_toast("SETUP PHASE: 2 minutes to build on your side of the wall. No cheese yet. At 1:00 Scouts can slip through to lay traps - bonk any that get across!", Color(0.85, 0.87, 0.92))
 	if m.has_mutator("cat_attack") and not m.free_mode:
 		_push_toast("CAT ATTACK: when a paw's shadow grows over you, RUN - or get squished and sent home.", Color(1.0, 0.7, 0.4))
 	if m.has_mutator("fungal") and not m.free_mode:
@@ -207,6 +212,28 @@ func _build_top() -> void:
 		_lobby_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		banner.add_child(_lobby_banner)
 		_root.add_child(banner)
+	if m.setup_phase.enabled():
+		var sb := UiKit.panel()
+		sb.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.12, 0.14, 0.85), Color(0.65, 0.66, 0.7), 10, 2, 8))
+		sb.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		sb.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		sb.position.y = 96
+		sb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_setup_banner = UiKit.label("", 20, UiKit.PAPER)
+		_setup_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sb.add_child(_setup_banner)
+		_root.add_child(sb)
+		_setup_banner_box = sb
+		_countdown = UiKit.label("", 120, UiKit.BRASS)
+		_countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_countdown.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_countdown.grow_vertical = Control.GROW_DIRECTION_BOTH
+		_countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_countdown.add_theme_constant_override("outline_size", 14)
+		_countdown.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		_countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_countdown.visible = false
+		_root.add_child(_countdown)
 	_toasts = VBoxContainer.new()
 	_toasts.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -402,6 +429,15 @@ func _fit_side_panels() -> void:
 			p.offset_top = want - h
 
 
+func setup_text() -> String:
+	## The Setup Phase banner.
+	var t := ceili(m.setup_phase.left)
+	var clock := "%d:%02d" % [t / 60, t % 60]
+	var scouts := "Scouts can cross the wall now!" if m.setup_phase.scouts_cross() \
+		else "Scouts can cross the wall in %d s" % ceili(Config.SETUP_SCOUT_AT - m.setup_phase.elapsed())
+	return "SETUP  %s  -  build on your side: traps, highways, springs...  -  %s" % [clock, scouts]
+
+
 func lobby_text() -> String:
 	var here := "%d %s here" % [m.rats.size(), "rat" if m.rats.size() == 1 else "rats"]
 	if m.infinite_next:
@@ -419,6 +455,12 @@ func _process(_delta: float) -> void:
 	_web_capture()
 	if _lobby_banner != null:
 		_lobby_banner.text = lobby_text()
+	if _setup_banner != null:
+		_setup_banner_box.visible = m.setup_phase.active
+		_setup_banner.text = setup_text()
+		var secs := ceili(m.setup_phase.left)
+		_countdown.visible = m.setup_phase.active and secs <= Config.SETUP_COUNTDOWN and secs > 0
+		_countdown.text = str(secs)
 	_fit_side_panels()
 	for t in 2:
 		_score_labels[t].text = "%s  %d / %d" % [Match.TEAM_NAMES[t], m.scores[t], m.goal] if t == 0 else "%d / %d  %s" % [m.scores[t], m.goal, Match.TEAM_NAMES[t]]
@@ -525,6 +567,11 @@ func _process(_delta: float) -> void:
 		_target.text = shown + extra
 	if rat.carried > 0 and not m.free_mode:
 		_target.text += "   |   Carrying cheese: get to your base!"
+	if rat.held_by >= 0:
+		_target.text = "You're being carried!  Press %s 3 times fast to break free" % Inputs.key_name("jump")
+	elif rat.holding >= 0:
+		_target.text = ("Throw power %d%%  -  let go of %s to throw" % [int(rat.grab_charge * 100.0), Inputs.key_name("gear")]) if rat.grab_charge >= 0.0 \
+			else "Carrying a teammate  -  hold %s to charge a throw" % Inputs.key_name("gear")
 	if rat.raid_t > 0.0:
 		_target.text = "Raiding the vault...  %d%%" % int(100.0 * rat.raid_t / Config.RAID_TIME)
 	elif not m.free_mode and m.in_base(rat, 1 - rat.team) and m.cheese_in_vault(1 - rat.team) > 0 and rat.carried < rat.capacity():

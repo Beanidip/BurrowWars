@@ -57,6 +57,8 @@ func on(id: String) -> bool:
 
 
 func step(dt: float) -> void:
+	if m.setup_phase.active:
+		return   # (nothing happens until the Setup Phase is over)
 	if on("lava_rise"):
 		_lava_step(dt)
 	if on("flash_freeze"):
@@ -126,10 +128,10 @@ func lava_target(t: float) -> int:
 
 
 func _lava_step(_dt: float) -> void:
-	if not m.over and m.time >= Config.LAVA_RISE_START - 5.0 and _lava_told == 0:
+	if not m.over and m.play_time() >= Config.LAVA_RISE_START - 5.0 and _lava_told == 0:
 		_lava_told = 1
 		m.toast.emit("LAVA RISE: the lava is coming up from below - it climbs %d blocks a minute!" % Config.LAVA_RISE_STEP, -1)
-	if lava_floor < 0 and m.time >= Config.LAVA_RISE_START:
+	if lava_floor < 0 and m.play_time() >= Config.LAVA_RISE_START:
 		m.lava.cap = maxi(m.lava.cap, Config.LAVA_RISE_FLOW_CAP)   # breaches pour in all match long
 		# "the bottom of the map": the lowest level with any open air (the
 		# deepest caves); the solid rock under them stays as it is
@@ -137,7 +139,7 @@ func _lava_step(_dt: float) -> void:
 		while lava_floor < Config.LAVA_RISE_MAX and _air_at(lava_floor).is_empty():
 			lava_floor += 1
 		lava_level = lava_floor - 1
-	var target := lava_target(m.time)
+	var target := lava_target(m.play_time())
 	if _lava_queue.is_empty() and lava_level < target:
 		lava_level += 1
 		_lava_queue = _air_at(lava_level)
@@ -185,11 +187,11 @@ func _occupied(c: Vector3i) -> bool:
 func _freeze_step() -> void:
 	if frozen and _freeze_queue.is_empty():
 		return
-	if not _freeze_warned and m.time >= Config.FREEZE_AT - Config.FREEZE_WARN:
+	if not _freeze_warned and m.play_time() >= Config.FREEZE_AT - Config.FREEZE_WARN:
 		_freeze_warned = true
 		m.toast.emit("FLASH FREEZE: a cold snap is coming - all the water is about to freeze! Get out of it!", -1)
 		m.fx.emit("freeze_warn", Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND, VoxelWorld.SZ * 0.5), null)
-	if not frozen and m.time >= Config.FREEZE_AT:
+	if not frozen and m.play_time() >= Config.FREEZE_AT:
 		frozen = true
 		_freeze_queue = m._find_blocks(Blocks.WATER)
 		m.water.active.clear()

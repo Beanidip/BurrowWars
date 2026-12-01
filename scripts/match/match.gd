@@ -99,6 +99,8 @@ var windup: WindupSystem
 var siege: SiegeSystem
 var meteors: MeteorSystem
 var cats: CatSystem
+var grapple: GrappleSystem
+var setup_phase: SetupPhase
 var extras: ExtrasSystem
 
 var _next_uid := 1
@@ -127,6 +129,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	siege = SiegeSystem.new(self)
 	meteors = MeteorSystem.new(self)
 	cats = CatSystem.new(self)
+	grapple = GrappleSystem.new(self)
+	setup_phase = SetupPhase.new(self)
 	extras = ExtrasSystem.new(self)
 	lava = LiquidFlow.lava(self)
 	water = LiquidFlow.water(self)
@@ -164,6 +168,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	for id: int in [Blocks.DECOY_BLUE, Blocks.DECOY_RED]:
 		for cell: Vector3i in _find_blocks(id):
 			decoys[cell] = Blocks.trap_team(id)
+	if setup_phase.enabled() and not replica:
+		setup_phase.begin()   # (the wall goes up and the cheese waits, before anything is drawn)
 	Log.info("match setup: mode=%s seed=%d goal=%d cheese_on_map=%d" % [
 		settings.get("mode", "race"), map_seed, goal, world.cheese_cells.size()])
 
@@ -191,6 +197,8 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 		decoys[cell] = Blocks.trap_team(new_id)
 	else:
 		decoys.erase(cell)
+	if not markers.is_empty():
+		setup_phase.on_block_changed(cell)
 	if scrap_race:
 		if new_id == Blocks.SCRAP:
 			scrap_cells[cell] = true
@@ -234,6 +242,7 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 	if is_bot and not replica:
 		bots.append(BotBrain.new(self, rat, _rng.randi()))
 	rat_spawned.emit(rat)
+	setup_phase.kit(rat)
 	apply_modifiers(rat)
 	return rat
 
@@ -393,7 +402,11 @@ func step(dt: float) -> void:
 
 func _tick(dt: float) -> void:
 	time += dt
+	if not replica:
+		setup_phase.step(dt)
+	var crossing := setup_phase.scouts_cross()
 	for r in rats:
+		r.wall_pass = crossing and r.class_id == "scout"
 		r.emote_t = maxf(0.0, r.emote_t - dt)
 		if r.scrap_held > r.scrap and not replica:
 			r.scrap_held = maxi(0, r.scrap)   # spent before it was banked: that part never counts
@@ -405,6 +418,15 @@ func _tick(dt: float) -> void:
 	if replica:
 		# Only our own rat is simulated here; the server sends the rest.
 		for r in rats:
+			if r.net_local and r.held_by >= 0:
+				# carried: we ride over the carrier; jump presses work at breaking free
+				var carrier := rat_by_id(r.held_by)
+				if carrier != null:
+					grapple.pin(r, carrier)
+				if r.jump_pressed:
+					grapple.note_jump(r, time)
+				r.jump_pressed = false
+				continue
 			if r.net_local:
 				if over:
 					r.wish = Vector3.ZERO
@@ -437,7 +459,12 @@ func _tick(dt: float) -> void:
 			r.wish = Vector3.ZERO
 			r.jump_pressed = false
 			r.dash_pressed = false
-		if r.net_peer == 0:
+		if r.net_peer == 0 and r.held_by >= 0:
+			if r.jump_pressed:
+				grapple.note_jump(r, time)   # (carried: jumping is for breaking free)
+			r.jump_pressed = false
+			r.step_timers(dt)
+		elif r.net_peer == 0:
 			r.step(dt)
 			for kind: String in _motion_fx(r):
 				fx.emit(kind, r.position, null)
@@ -466,8 +493,10 @@ func _tick(dt: float) -> void:
 	_step_tnt(dt)
 	dynamite.step(dt)
 	windup.step(dt)
-	meteors.step(dt)
-	cats.step(dt)
+	if not setup_phase.active:   # (the match's events wait for the setup phase to end)
+		meteors.step(dt)
+		cats.step(dt)
+	grapple.step(dt)
 	extras.step(dt)
 	_drop_crumbs()
 	siege.step(dt)
@@ -626,7 +655,7 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 			toast.emit("SNAP! %s stepped on a mouse trap." % r.display_name, -1)
 	if r.carried > 0 and not free_mode and in_base(r):
 		_deposit(r)
-	if scrap_race and r.scrap_held > 0 and in_base(r):
+	if scrap_race and r.scrap_held > 0 and in_base(r) and not setup_phase.active:
 		_bank_scrap(r)
 
 
@@ -1050,6 +1079,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		trap_owner[cell] = rat.team
 	if TRAP_GADGETS.has(g):
 		tally(rat, "traps")
+		setup_phase.on_trap_placed(rat, cell)
 	elif Blocks.is_machine(block):
 		siege.register(cell, block, rat)
 	rat.play_action("build", 0.3)
@@ -1173,6 +1203,8 @@ func _tele_check(r: Rat, dt: float) -> void:
 	var why := ""
 	if exit == null:
 		why = "No exit yet"
+	elif not setup_phase.teleport_ok(cell, exit):
+		why = "Not across the wall during setup!"
 	elif r.carried > 0:
 		why = "No cheese through teleporters!"
 	if why != "":
@@ -1462,6 +1494,9 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		return false
 	if rat.center().distance_to(target.center()) > Config.BONK_RANGE + (0.7 if rat.net_peer != 0 else 0.0):
 		return false
+	var setup_rule := setup_phase.bonk_rule(rat, target)
+	if setup_rule == "no":
+		return false   # Setup Phase: Scouts don't attack, and only an enemy Scout on your side can be bonked
 	if remote != null:
 		rat.bonk_cd = Config.BONK_COOLDOWN
 		rat.dig_cd = 1.0 / Config.DIG_RATE
@@ -1471,6 +1506,9 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 	rat.bonk_cd = Config.BONK_COOLDOWN
 	rat.dig_cd = 1.0 / Config.DIG_RATE
 	rat.play_action("attack", 0.3)
+	if setup_rule == "setup":
+		setup_phase.catch_scout(rat, target)
+		return true
 	if target.shield_t > 0.0:
 		fx.emit("shield_block", target.position, null)   # it bounces off the Rat Knight Shield
 		return true
@@ -1551,6 +1589,7 @@ func respawn(rat: Rat) -> void:
 		remote.act("respawn", [])
 		return
 	siege.release(rat)
+	release_grip(rat)
 	drop_everything(rat)
 	var slot := rat.id % 16
 	rat.position = spawn_point(rat.team, slot)
@@ -1563,10 +1602,22 @@ func respawn(rat: Rat) -> void:
 	fx.emit("respawn", rat.position, null)
 
 
+func release_grip(rat: Rat) -> void:
+	## Whoever this rat carries, or is carried by, lets go (Grapple Gloves).
+	if rat.holding >= 0:
+		grapple.drop(rat)
+	if rat.held_by >= 0:
+		var c := rat_by_id(rat.held_by)
+		if c != null:
+			grapple.drop(c)
+		rat.held_by = -1
+
+
 func send_home(rat: Rat) -> void:
 	## Back to base, keeping everything (the Cat Attack: the cheese already
 	## fell where the rat was squished).
 	siege.release(rat)
+	release_grip(rat)
 	rat.position = spawn_point(rat.team, rat.id % 16)
 	rat.vel = Vector3.ZERO
 	rat.stun = 0.0
@@ -1726,9 +1777,15 @@ func bullseye(r: Rat) -> void:
 	toast.emit("BULLSEYE! %s" % (r.display_name if r != null else ""), r.team if r != null else -1)
 
 
-func drop_everything(rat: Rat) -> void:
+func play_time() -> float:
+	## Seconds of normal play so far (the Setup Phase doesn't count).
+	return maxf(0.0, time - Config.SETUP_TIME) if setup_phase.enabled() else time
+
+
+func drop_everything(rat: Rat, with_gadgets := false) -> void:
 	## Carried cheese and the material stash fall where the rat stands, as
-	## pickups (moved, never copied).
+	## pickups (moved, never copied). `with_gadgets`: its gadgets go in the
+	## stash too (a Scout caught during the Setup Phase).
 	if rat.carried > 0:
 		_drop(rat, rat.carried, 1.0)
 	if scrap_race and rat.scrap_held > 0:
@@ -1737,9 +1794,17 @@ func drop_everything(rat: Rat) -> void:
 	for m: String in rat.mats:
 		if int(rat.mats[m]) > 0:
 			any = true
-	if any and not free_mode:
+	var kit := {}
+	if with_gadgets:
+		for g: String in rat.gadgets:
+			if int(rat.gadgets[g]) > 0:
+				kit["g:" + g] = int(rat.gadgets[g])
+		rat.gadgets.clear()
+		rat.equipped = ""
+	if (any or not kit.is_empty()) and not free_mode:
 		var stash := spawn_pickup("stash", rat.position + Vector3(0, 0.4, 0), Vector3(0, 3.0, 0))
 		stash.mats = rat.mats.duplicate()
+		stash.mats.merge(kit)
 		stash.lock_id = rat.id
 		stash.lock_t = 1.0
 		for m: String in rat.mats:
@@ -1860,7 +1925,10 @@ func _step_pickups(dt: float) -> void:
 				fx.emit("pickup_scrap", p.pos, r.team)
 			else:
 				for m: String in p.mats:
-					r.mats[m] = mini(int(r.mats.get(m, 0)) + int(p.mats[m]), 99)
+					if m.begins_with("g:"):
+						_give_gadget(r, m.substr(2), int(p.mats[m]))   # (a caught Scout's gadgets)
+					else:
+						r.mats[m] = mini(int(r.mats.get(m, 0)) + int(p.mats[m]), 99)
 				fx.emit("pickup_stash", p.pos, r.team)
 			pickups.remove_at(i)
 			break

@@ -29,7 +29,7 @@ const TUNNEL_RUN := 0.45           # blocks of solid ground a move may cut throu
 const LAG_GRACE := 0.75            # seconds of extra air time, for reports that arrive in a bunch
 const RISE_SLACK := 0.8            # blocks
 const JUMP_RISE := 3.4             # jump + double jump + a ledge step
-const SPRING_RISE := 6.8           # a spring, then a double jump
+const SPRING_RISE := 6.8           # a plain spring, then a double jump (springs add momentum now: see spring_rise())
 const JET_RISE := 11.8             # a jetpack's thrust and what it carries you after
 const SUPPORT_PROBE := 0.15
 # token buckets: [per second, burst]
@@ -272,10 +272,18 @@ func _boost_near(rat: Rat, pos: Vector3) -> float:
 			for dx in range(-1, 2):
 				var id := w.get_cell(f + Vector3i(dx, dy, dz))
 				if id == Blocks.SPRING:
-					return SPRING_RISE * rat.spring_scale * rat.spring_scale   # (Super Springs: three times as high)
+					return spring_rise(rat)
 				if id == Blocks.WALL_SPRING:
 					best = JUMP_RISE + 1.0
 	return best
+
+
+static func spring_rise(rat: Rat) -> float:
+	## The highest a spring can send this rat: springs add the speed you land
+	## with (Config.SPRING_*), up to SPRING_MAX_UP (x Super Springs), plus a
+	## double jump at the top.
+	var up := Config.SPRING_MAX_UP * rat.spring_scale
+	return up * up / (2.0 * Rat.GRAVITY) + JUMP_RISE
 
 
 func _what_was_there(rat: Rat, from: Vector3, to: Vector3, now: int) -> String:

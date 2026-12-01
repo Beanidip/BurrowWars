@@ -70,6 +70,28 @@ The same map, teams and tools, a different race: the first team to **bank** the 
 
 Dedicated servers run it with `--mode scrap` (`--goal` is then the scrap goal).
 
+## Momentum
+
+Speed adds up. Springs, conveyors, highways and dashes add to a rat's velocity instead of replacing it,
+and speed above a rat's normal walking pace bleeds off gradually (faster on the ground, slowly in the
+air, very slowly on ice) instead of stopping dead; ordinary walking still starts and stops crisply.
+- A spring's launch adds part of the speed you land with: falling onto it, or running, dashing or being
+  thrown onto it, sends you higher (`Config.SPRING_KEEP_FALL`, `SPRING_FROM_RUN`), up to `SPRING_MAX_UP`.
+- A dash adds its burst to the speed you already have in that direction.
+- Conveyors add their speed to whatever stands on them, which you keep as you step off.
+- Wall springs bounce back part of the speed you hit them with.
+- Speeds are capped (`Config.MAX_RUN_SPEED`, `MAX_FALL_SPEED`), and movement is resolved in steps of at
+  most 0.3 of a block, so a fast rat never passes through a wall. The server's checks allow for it.
+
+## Rat Grapple Gloves (gear)
+
+Wearing them, **J** picks up the nearest teammate in reach (enemies can't be grabbed) and carries them
+overhead. Hold **J** to charge a throw, with an arc showing where they'll land; let go to throw (a tap is
+a gentle toss, a full second's charge a long throw). No cooldown. The carrier walks at 80 % speed. The
+carried rat keeps its cheese and breaks free by pressing jump 3 times within a second (a carried bot
+wriggles free after 3 s). Getting bonked, stunned or sent home makes the carrier drop them. Numbers:
+`Config.GRAB_*`, `THROW_*`, `GLOVES_*`.
+
 ## Extras (match options)
 
 The setup page's **Extras** drop-down is a checklist of twists for a Cheese Race or a Scrap
@@ -119,6 +141,23 @@ A second drop-down, **Modifiers**, changes the rules for the whole match (same p
 | Scrap Rush | `scrap_rush` | Each scrap block is worth 3x |
 | Fragile World | `fragile_world` | Every block breaks in one hit (bases and bedrock still don't) |
 | Cheese Rain | `cheese_rain` | Every 15-30 s one or two cheese fall from the sky at random spots away from the bases, with a marker where they'll land |
+
+**Setup Phase** (`setup_phase`) opens the match with 2 minutes of building:
+- A gray wall two blocks thick runs down the middle of the map (x 63-64) from the bedrock to the sky, with an
+  invisible barrier above that: nobody can dig, blast or build through, under or over it.
+- No cheese exists during setup (it waits as stone where it will appear), so there's nothing to score, raid or
+  bank; teams build traps, highways, conveyors, springs and so on on their own half. Extras wait for it to end.
+- From 1:00 **Scouts** can walk through the wall (any number of them). During setup a Scout can't bonk anyone,
+  but can lay traps on the enemy side (no limit); the defenders see them marked "Trap!". The first enemy Scout
+  across sets off that team's alarm, once.
+- A defender who bonks an enemy Scout on their side makes it drop its whole inventory (materials and gadgets,
+  as a pickup anyone can take) and sends it home. Scouts may stay behind enemy lines when setup ends.
+- Teleporters can't carry anyone across the wall during setup.
+- Bots get a kit (12 highways, 6 conveyors, 3 springs) and roam their own half laying highways, conveyors
+  pointing home, and springs beside the road.
+- The last 10 seconds count down big on screen with a tick each; at 0 a buzzer, the wall goes (the ground it
+  replaced comes back), the cheese appears and normal rules start.
+- Numbers: `Config.SETUP_*`.
 
 The server's movement checks allow for Low Gravity and Super Springs, so honest players aren't
 corrected. Numbers: `Config.SUPER_SPRING`, `LOW_GRAVITY`, `TNT_MADNESS_PRICE`, `ROULETTE_EVERY`,

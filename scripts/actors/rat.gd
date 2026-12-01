@@ -80,7 +80,14 @@ var net_dirty := false            # server: the authority moved this remote play
 var net_kick := 0                 # server: bumped whenever the authority moved this rat itself
 
 # presentation hooks (read by RatSprite)
+var holding := -1                 # Grapple Gloves: id of the teammate we carry (-1: none)
+var held_by := -1                 # ...of the rat carrying us
+var held_t := 0.0                 # seconds we've been carried
+var free_presses := 0             # jump presses towards breaking free
+var free_first := -100.0          # when the first of them was
+var grab_charge := -1.0           # (our own game) a throw charging: 0..1, -1 when not
 var gravity_scale := 1.0          # Low Gravity (Match.apply_modifiers)
+var wall_pass := false            # Setup Phase: may cross the dividing wall (Scouts, from 1:00)
 var spring_scale := 1.0           # Super Springs
 var scrap_held := 0               # Scrap Race: scrap mined (part of `scrap`) not yet banked at home
 var hat := ""                     # cosmetic (Hats.LIST); players choose theirs, bots wear none
@@ -175,6 +182,8 @@ func move_speed() -> float:
 		s *= float(cls["water"])
 	if on_floor and _world.block_at(position + Vector3(0, 0.05, 0)) == Blocks.HIGHWAY:
 		s *= 1.6
+	if holding >= 0:
+		s *= Config.GLOVES_CARRY_SPEED   # (a teammate overhead)
 	return s
 
 
@@ -265,7 +274,23 @@ func _step_motion(dt: float) -> void:
 		accel = 5.0     # on ice, and for a moment after sliding off its end
 	elif not on_floor and not on_ladder and not in_water:
 		accel = 22.0
-	var hv := Vector3(vel.x, 0, vel.z).move_toward(target * (0.6 if on_ladder else 1.0), accel * dt)
+	if Blocks.is_conveyor(floor_id):
+		target += Blocks.conveyor_dir(floor_id) * Config.CONVEYOR_SPEED   # (the belt's speed is momentum you keep stepping off)
+	var goal := target * (0.6 if on_ladder else 1.0)
+	var hv := Vector3(vel.x, 0, vel.z)
+	var pace := maxf(speed, goal.length()) + 0.5   # (walking speed and below: ordinary control)
+	if hv.length() > pace and not on_ladder and not in_water:
+		# faster than a rat can run (thrown, dashed, sprung, off a highway or a
+		# belt): only the extra speed bleeds off, gradually, instead of being
+		# cancelled; steering still bends the path a little
+		var drag := Config.MOMENTUM_GROUND_DRAG if on_floor else Config.MOMENTUM_AIR_DRAG
+		if ice_t > 0.0:
+			drag *= 0.3
+		var keep := maxf(pace, hv.length() - drag * dt)
+		var aim := goal.normalized() if goal.length() > 0.1 else hv.normalized()
+		hv = hv.normalized().slerp(aim, minf(1.0, 1.5 * dt)) * keep
+	else:
+		hv = hv.move_toward(goal, accel * dt)
 	vel.x = hv.x
 	vel.z = hv.z
 
@@ -301,7 +326,7 @@ func _step_motion(dt: float) -> void:
 				jumped = true
 				_dj_from = position.y
 				_dj_peak = position.y
-		vel.y = maxf(vel.y, -30.0)
+		vel.y = maxf(vel.y, -Config.MAX_FALL_SPEED)
 
 	# dash: a burst along the wish direction (or facing when standing still)
 	# gear: the jetpack lifts you for a moment, then needs to cool down
@@ -329,8 +354,11 @@ func _step_motion(dt: float) -> void:
 		var dir := w.normalized() if w.length() > 0.1 else Vector3(-sin(yaw), 0, -cos(yaw))
 		# hauling cheese: a weaker burst the more you carry, and it costs more
 		var burst := DASH_SPEED * float(Config.DASH_CARRY[mini(carried, Config.DASH_CARRY.size() - 1)])
-		vel.x = dir.x * burst
-		vel.z = dir.z * burst
+		# additive: the burst goes on top of the speed you already have (whatever
+		# part of it runs the other way is lost, so a dash can still turn you)
+		var along := maxf(0.0, Vector3(vel.x, 0, vel.z).dot(dir))
+		vel.x = dir.x * (along + burst)
+		vel.z = dir.z * (along + burst)
 		vel.y = maxf(vel.y, 2.5)
 		stamina -= dash_cost
 		dash_t = 0.16
@@ -339,9 +367,12 @@ func _step_motion(dt: float) -> void:
 	elif dash_t <= 0.0:
 		stamina = minf(max_stamina(), stamina + Config.STAMINA_REGEN * dt)
 
+	var flat := Vector3(vel.x, 0, vel.z)
+	if flat.length() > Config.MAX_RUN_SPEED:
+		flat = flat.normalized() * Config.MAX_RUN_SPEED   # (and _move steps at most 0.3 of a block at a time: no tunnelling)
+		vel.x = flat.x
+		vel.z = flat.z
 	var motion := vel * dt
-	if Blocks.is_conveyor(floor_id):
-		motion += Blocks.conveyor_dir(floor_id) * 3.0 * dt
 	var was_airborne := not on_floor
 	var fall_speed := vel.y
 	var y_before := position.y
@@ -444,7 +475,10 @@ func _spring_sides() -> void:
 					var push := position - (Vector3(w) + Vector3(0.5, 0.0, 0.5))
 					push.y = 0.0
 					push = push.normalized() if push.length() > 0.05 else Vector3(-dx, 0, -dz).normalized()
-					vel = push * Config.WALL_SPRING_SPEED + Vector3(0, 5.5, 0)
+					var into := maxf(0.0, -Vector3(vel.x, 0, vel.z).dot(push))   # speed coming at the spring
+					var keep := Vector3(vel.x, 0, vel.z) + push * into           # the rest of the motion carries on
+					vel = keep + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
+					vel.y = maxf(vel.y, 0.0) + 5.5
 					knock = 0.35
 					on_floor = false
 					landed_on_spring = true
@@ -462,7 +496,9 @@ func _spring_sides() -> void:
 			var away := position - (Vector3(c) + Vector3(0.5, 0.0, 0.5))
 			away.y = 0.0
 			away = away.normalized() if away.length() > 0.05 else Vector3(-dx, 0, -dz).normalized()
-			vel = away * 5.0 + Vector3(0, Config.SPRING_SIDE_SPEED * spring_scale, 0)
+			vel.x += away.x * 5.0
+			vel.z += away.z * 5.0
+			vel.y = minf(maxf(vel.y, 0.0) + Config.SPRING_SIDE_SPEED * spring_scale, Config.SPRING_MAX_UP * spring_scale)
 			knock = 0.3
 			on_floor = false
 			jumps_left = 1
@@ -493,7 +529,7 @@ func _move(motion: Vector3) -> void:
 				on_floor = true
 				grounded = true
 				if _world.block_at(position - Vector3(0, 0.1, 0)) == Blocks.SPRING:
-					vel.y = SPRING_SPEED * spring_scale
+					vel.y = spring_launch(vel.y, Vector3(vel.x, 0, vel.z).length(), spring_scale)
 					landed_on_spring = true
 					on_floor = false
 					jumps_left = 1
@@ -518,13 +554,21 @@ func _move(motion: Vector3) -> void:
 			var probe := position
 			probe[axis] += dir * (RADIUS + 0.12)
 			if _world.block_at(probe + Vector3(0, 0.25, 0)) == Blocks.WALL_SPRING or _world.block_at(probe + Vector3(0, 0.75, 0)) == Blocks.WALL_SPRING:
-				vel[axis] = -dir * Config.WALL_SPRING_SPEED
-				vel.y = 5.5
+				vel[axis] = -dir * (Config.WALL_SPRING_SPEED + absf(vel[axis]) * Config.WALL_SPRING_KEEP)
+				vel.y = maxf(vel.y, 0.0) + 5.5
 				knock = 0.35
 				landed_on_spring = true
 			else:
 				vel[axis] = 0.0
 			part[axis] = 0.0
+
+
+static func spring_launch(fall_vy: float, run_speed: float, scale := 1.0) -> float:
+	## Additive springs: the spring's own kick, plus some of the speed you
+	## came in with - falling onto it bounces you higher, and running, dashing
+	## or being thrown onto it too - up to a cap.
+	var up := SPRING_SPEED * scale + maxf(0.0, -fall_vy) * Config.SPRING_KEEP_FALL + run_speed * Config.SPRING_FROM_RUN
+	return minf(up, Config.SPRING_MAX_UP * scale)
 
 
 func _settle(axis: int, good: float, bad: float) -> float:
@@ -557,13 +601,16 @@ func blocked() -> bool:
 func blocked_at(p: Vector3) -> bool:
 	var mn := Vector3(p.x - RADIUS, p.y + 0.001, p.z - RADIUS)
 	var mx := Vector3(p.x + RADIUS, p.y + HEIGHT - 0.001, p.z + RADIUS)
+	if _world.barrier_x >= 0 and not wall_pass and mx.x > _world.barrier_x and mn.x < _world.barrier_x + 2:
+		return true   # the Setup Phase wall, at any height (even above the top of the world)
 	var layered := not _world.gates.is_empty()
 	for y in range(floori(mn.y), floori(mx.y) + 1):
 		for z in range(floori(mn.z), floori(mx.z) + 1):
 			for x in range(floori(mn.x), floori(mx.x) + 1):
 				if layered and int(_world.gates.get(Vector3i(x, y, z), team)) != team:
 					return true   # the other team's gate, with a gadget inside it
-				if not Blocks.solid_for(_world.get_block(x, y, z), team):
+				var bid := _world.get_block(x, y, z)
+				if not Blocks.solid_for(bid, team) or (bid == Blocks.SETUP_WALL and wall_pass):
 					continue
 				var c := Vector3i(x, y, z)
 				if not _world.has_micro(c) or _world.micro_box_hit(c, mn, mx):
