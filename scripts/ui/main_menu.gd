@@ -28,7 +28,7 @@ GATES  Aim at your own Team Gate and press Q to put a ladder, spring, conveyor, 
 
 CLASSES  Digger: carries 3, Super Dig (E) smashes a 3x3x3. Scout: fast, sniffs out cheese. Builder: patches walls (E), starts with Team Blocks (a Q gadget only your team can stand on; also in the workshop), free team gates, shops anywhere. Saboteur: TNT and traps. E and F are class abilities.
 
-CHISEL (9)  Every block is 7x7x7 microvoxels. Left mouse carves one, right mouse adds one from the selected material. You climb ledges up to 4 microvoxels automatically, so you can carve stairs. Carving and refilling is zero-sum: 343 microvoxels is one block.
+CHISEL (9)  Every block is 7x7x7 microvoxels. Left mouse carves one (it costs a little stamina, so don't hold it down forever), right mouse adds one from the selected material. You climb ledges up to 4 microvoxels automatically, so you can carve stairs. Carving and refilling is zero-sum: 343 microvoxels is one block.
 
 PANTOGRAPH (0)  Left-click two corners to copy a build (up to 9 blocks a side, carvings included), aim, then right-click to paste. X rotates, Z mirrors left-right, Y flips upside down, U inverts (empty spots fill with the main material, blocks become empty). Pasting costs the materials. Only building materials copy - never cheese, scrap, traps or TNT.
 

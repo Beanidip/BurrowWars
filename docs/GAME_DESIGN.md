@@ -336,7 +336,7 @@ stepping out resets it. A thief can only take what it can carry and still has to
 
 **Digger power.** Aimed block takes 2 hits per swing; the 26 blocks around it take 1.
 
-**Chisel.** Works on dirt, grass, stone, brick, wood, ice and obsidian. 9 edits per second.
+**Chisel.** Works on dirt, grass, stone, brick, wood, ice and obsidian. 4 edits per second; each microvoxel carved out costs 6 stamina (not in Free Build), so holding the button down soon tires you.
 Carving returns microvoxels to a per-material spare-change bank; adding spends them; 343
 make a block. Digging a carved block returns only what is left of it. A fully carved block disappears.
 

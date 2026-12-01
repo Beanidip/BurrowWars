@@ -249,14 +249,14 @@ func _run() -> void:
 		check(fits((s.hud._dialog as Control).get_child(1) as Control), "pause menu fits the viewport")
 	await shot("12_pause")
 	for page: String in Hud.PAUSE_PAGES:
-		s.hud.open_dialog(page)
+		s.hud.show_pause_page(page)
 		await frames(3)
-		check(s.hud._dialog_kind == page and get_tree().paused, "the %s page opens from the pause menu" % Hud.PAUSE_PAGES[page])
+		check(s.hud._dialog_kind == "pause" and s.hud.pause_page == page and get_tree().paused, "the pause menu shows its %s page" % Hud.PAUSE_PAGES[page])
 		if s.hud._dialog != null:
 			check(fits((s.hud._dialog as Control).get_child(1) as Control), "and fits the viewport")
-	await shot("12b_pause_page")
-	await press("pause")
-	check(s.hud._dialog_kind == "pause" and get_tree().paused, "Esc on a page goes back to the pause menu")
+		if page == "sound":
+			await shot("12b_pause_sound")
+	await shot("12c_pause_help")
 	await press("pause")
 	check(not get_tree().paused, "Esc resumes")
 	# gadgets + a fight for the screenshot
@@ -344,6 +344,7 @@ func _run() -> void:
 		for mz in range(2, 5):
 			for mx in range(0, 7):
 				s.player.chisel_cd = 0.0
+				s.player.stamina = 1000.0
 				s.m.try_chisel_remove(s.player, block, Vector3i(mx, my, mz))
 	check(w.has_micro(block) and w.micro_count(block) == 343 - 105, "carving removes exactly the chosen microvoxels (%d left)" % w.micro_count(block))
 	await frames(6)

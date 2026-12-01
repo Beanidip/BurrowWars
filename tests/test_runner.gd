@@ -1167,14 +1167,17 @@ func test_painted_blocks() -> void:
 		n += 1
 	check(n == 2 and int(r.mats["dirt"]) == 2 and int(r.mats["stone"]) == 2, "digging one takes 2 hits, like dirt, and gives a dirt back")
 	r.chisel_cd = 0.0
+	r.stamina = 1000.0
 	check(m.try_chisel_add(r, cell, Vector3i(0, 0, 0), "stone", Blocks.PALETTE_SOLID + 2) != "" and m.world.get_cell(cell) == Blocks.AIR, "glass is whole blocks only (no glass microvoxels)")
 	# chisel: a painted microvoxel on a block of another material
 	var stone := ARENA + Vector3i(2, 0, 2)
 	m.world.set_block(stone, Blocks.STONE)
 	r.position = Vector3(ARENA) + Vector3(1.5, 0, 1.5)
 	r.chisel_cd = 0.0
+	r.stamina = 1000.0
 	check(m.try_chisel_remove(r, stone, Vector3i(0, 6, 0)) == "", "carve a corner")
 	r.chisel_cd = 0.0
+	r.stamina = 1000.0
 	check(m.try_chisel_add(r, stone, Vector3i(0, 6, 0), "stone", 7) == "", "refill it in blue")
 	var mask: PackedByteArray = m.world.micro[stone]
 	check(mask[0 + 7 * (0 + 7 * 6)] == 2 + 7 and m.world.micro_count(stone) == 343, "the microvoxel remembers its colour; the block stays carved-with-colour")
@@ -1184,6 +1187,7 @@ func test_painted_blocks() -> void:
 	var air := ARENA + Vector3i(2, 0, -2)
 	r.position = Vector3(ARENA) + Vector3(1.5, 0, -1.5)
 	r.chisel_cd = 0.0
+	r.stamina = 1000.0
 	check(m.try_chisel_add(r, air, Vector3i(0, 0, 0), "stone", 1) == "" and m.world.get_cell(air) == Blocks.PAINT_0 + 1 and m.world.micro_count(air) == 1, "chiselling colour into thin air starts a painted block")
 	# colours survive save/load and the pantograph
 	check(m.world.save_to("user://test_maps/paint.bwmap"), "save")
@@ -1245,8 +1249,10 @@ func test_review_fixes() -> void:
 	r.mats["stone"] = 0
 	r.micro_bank.clear()
 	r.chisel_cd = 0.0
+	r.stamina = 1000.0
 	m.try_chisel_remove(r, b, Vector3i(0, 6, 0))
 	r.chisel_cd = 0.0
+	r.stamina = 1000.0
 	check(m.try_chisel_add(r, b, Vector3i(0, 6, 0), "stone", 3) == "", "dab of paint into the carved spot")
 	var before := int(r.mats["stone"]) * 343 + int(r.micro_bank.get("stone", 0)) + int(r.mats["dirt"]) * 343 + int(r.micro_bank.get("dirt", 0))   # 1 + 685
 	for i in 6:
@@ -2055,6 +2061,7 @@ func mask_layers(n: int) -> PackedByteArray:
 
 func chisel(m: Match, r: Rat, cell: Vector3i, mv: Vector3i, add := false, mat := "stone") -> String:
 	r.chisel_cd = 0.0
+	r.stamina = 1000.0
 	return m.try_chisel_add(r, cell, mv, mat) if add else m.try_chisel_remove(r, cell, mv)
 
 
@@ -2105,6 +2112,25 @@ func test_chisel_rules() -> void:
 	check(m.world.has_micro(cell) and m.world.micro_count(cell) == 342, "exactly one of 343 removed")
 	check(m.world.get_cell(cell) == Blocks.STONE, "the parent block is still stone")
 	check(m.try_chisel_remove(r, cell, Vector3i(0, 3, 4)) == "wait", "chisel has its own rate limit")
+	# carving costs stamina: holding the button down soon tires you out
+	r.chisel_cd = 0.0
+	r.stamina = 50.0
+	m.try_chisel_remove(r, cell, Vector3i(0, 3, 4))
+	check(absf(r.stamina - (50.0 - Config.CHISEL_STAMINA)) < 0.01, "each carve costs %.0f stamina" % Config.CHISEL_STAMINA)
+	r.chisel_cd = 0.0
+	r.stamina = Config.CHISEL_STAMINA - 1.0
+	var tired := m.try_chisel_remove(r, cell, Vector3i(0, 3, 5))
+	check(tired.begins_with("Too tired") and m.world.micro_at(cell, Vector3i(0, 3, 5)) and r.chisel_cd >= Config.CHISEL_TIRED_PAUSE - 0.01,
+		"too tired: nothing carved, and a pause before the next try (%s)" % tired)
+	var carved := 0
+	r.stamina = r.max_stamina()
+	r.chisel_cd = 0.0
+	for i in 30 * 10:   # ten seconds holding the button
+		if r.chisel_cd <= 0.0 and m.try_chisel_remove(r, cell, Vector3i(i % 7, 0, (i / 7) % 7)) == "":
+			carved += 1
+		m.step(DT)
+	check(carved > 8 and carved < 30, "ten seconds of holding it carves only a handful (%d)" % carved)
+	r.stamina = 1000.0
 	check(chisel(m, r, cell, Vector3i(0, 3, 3)) != "", "cannot carve what is already gone")
 	hit = m.world.raycast_micro(Vector3(cell) + Vector3(-0.5, 3.5 / 7.0, 3.5 / 7.0), Vector3(1, 0, 0), 5.0)
 	check(not hit.is_empty() and Vector3i(hit["micro"]) == Vector3i(1, 3, 3), "ray passes through the carved hole to the next microvoxel")

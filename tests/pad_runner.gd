@@ -226,21 +226,22 @@ func _run() -> void:
 	check(small_text(hud._dialog).is_empty(), "pause menu text is at least %d px %s" % [MIN_TEXT, str(small_text(hud._dialog))])
 	check(button(hud._dialog, "Close [B]") != null, "the close button names B")
 	for page: String in ["Controls", "Video", "Sound", "Controller", "How to Play"]:
-		check(button(hud._dialog, page) != null, "the pause menu has a %s page" % page)
+		check(button(hud._dialog, page) != null, "the pause menu has a %s page button" % page)
 	await shot("pad_02_pause")
-	# the Sound page: its own sub-menu, with the effects volume
+	# the Sound page shows under the page buttons, which stay where they are
 	var sound := button(hud._dialog, "Sound")
 	if sound != null:
+		var spot := sound.global_position
 		sound.grab_focus()
 		await pad(JOY_BUTTON_A)
-		await frames(2)
-		check(hud._dialog_kind == "pause_sound" and get_tree().paused, "A opens the Sound page (still paused)")
-		check(fits((hud._dialog as Control).get_child(1) as Control), "the Sound page fits 1280x800")
-		check(button(hud._dialog, "Back [B]") != null, "its back button names B")
+		await frames(3)
+		check(hud._dialog_kind == "pause" and hud.pause_page == "sound" and get_tree().paused, "A on Sound shows the sound settings (still paused)")
+		check(sound.button_pressed and focus_text() == "Sound", "Sound is lit and keeps the focus")
+		check(fits((hud._dialog as Control).get_child(1) as Control), "the pause menu with a page fits 1280x800")
 		var fx_slider: HSlider = null
 		for c in hud._dialog.find_children("*", "SettingsPanel", true, false):
 			fx_slider = (c as SettingsPanel).sliders.get("sfx_volume")
-			check(not (c as SettingsPanel).sliders.has("fov"), "the Sound page shows only sound settings")
+			check(not (c as SettingsPanel).sliders.has("fov"), "only the sound settings show")
 		check(fx_slider != null, "the Sound page has the effects volume")
 		if fx_slider != null:
 			var was := float(Config.get_value("sfx_volume"))
@@ -249,10 +250,14 @@ func _run() -> void:
 			check(absf(float(Config.get_value("sfx_volume")) - 0.25) < 0.01 and absf(db_to_linear(AudioServer.get_bus_volume_db(bus)) - 0.25) < 0.02,
 				"moving it turns the effects down (bus at %.2f)" % db_to_linear(AudioServer.get_bus_volume_db(bus)))
 			fx_slider.value = was
-		await pad(JOY_BUTTON_B)
-		await frames(2)
-		check(hud._dialog_kind == "pause" and get_tree().paused, "B goes back to the pause menu, not to the game")
-		check(focus_text() == "Sound", "with the focus back on Sound (%s)" % focus_text())
+		await pad(JOY_BUTTON_LEFT_SHOULDER)
+		await frames(3)
+		check(hud.pause_page == "video" and focus_text() == "Video", "LB goes to the page before (%s)" % hud.pause_page)
+		var fov := false
+		for c in hud._dialog.find_children("*", "SettingsPanel", true, false):
+			fov = (c as SettingsPanel).sliders.has("fov") and not (c as SettingsPanel).sliders.has("sfx_volume")
+		check(fov, "and the video settings replace the sound ones")
+		check(sound.global_position.is_equal_approx(spot), "the page buttons didn't move")
 	await pad(JOY_BUTTON_B)
 	check(hud._dialog == null and not get_tree().paused and focus() == null, "B resumes and lets go of the focus")
 	# respawn from the pause menu (Ctrl+K has no button)

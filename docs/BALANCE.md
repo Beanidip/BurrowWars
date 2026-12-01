@@ -164,7 +164,9 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `3.0` | `DIG_RATE` | dirt in 0.67 s, stone in 1.33 s | Dig hits per second while holding dig. | `scripts/core/config.gd:8` |
 | `4.5` | `DIG_REACH` |  | How far (blocks) you can dig, build and bonk from your eyes. | `scripts/core/config.gd:9` |
 | `12` | `OBSIDIAN_HITS` |  | Dig hits to break obsidian (other blocks are in the block table below). | `scripts/world/blocks.gd:18` |
-| `9.0` | `CHISEL_RATE` |  | Chisel edits (one microvoxel each) per second. | `scripts/core/config.gd:136` |
+| `4.0` | `CHISEL_RATE` |  | Chisel edits (one microvoxel each) per second, at most. | `scripts/core/config.gd:136` |
+| `6.0` | `CHISEL_STAMINA` |  | Stamina per microvoxel carved out (not in Free Build). Holding the button empties the bar in about 10 s. | `scripts/core/config.gd:137` |
+| `1.0` | `CHISEL_TIRED_PAUSE` | s | Wait before the chisel tries again when you're too tired to carve. | `scripts/core/config.gd:138` |
 | `9` | `PANTOGRAPH_MAX` |  | Biggest blueprint the pantograph copies, in blocks per side. | `scripts/core/config.gd:162` |
 
 ## Cheese, bonks and raids

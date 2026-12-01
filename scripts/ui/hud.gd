@@ -58,7 +58,9 @@ var _style_slot: StyleBoxFlat
 var _style_slot_on: StyleBoxFlat
 var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
-var _pause_from := ""           # the pause menu page we just came back from (its button gets the focus)
+var pause_page := ""            # the pause menu page showing ("" for none yet)
+var _pause_tabs: Dictionary = {}  # page -> its button along the top of the pause menu
+var _pause_body: VBoxContainer   # where the chosen page's options go
 var _want_capture := false      # play is on: the mouse should be captured
 var _had_capture := false       # (browser) we had it, so losing it means Esc was pressed
 var _click_hint: Label          # (browser) "Click to play" while the page has the mouse
@@ -67,9 +69,9 @@ var _code := CheatCode.new()    # Up Up Down Down Left Right Left Right B A, in 
 ## Workshop, pack and paint pots are tabs of one dialog, so a controller can
 ## reach all three (LB / RB switch between them).
 const TABS := ["workshop", "inventory", "colors"]
-## The pause menu's own pages (Esc or B goes back to the menu from them).
-const PAUSE_PAGES := {"pause_controls": "Controls", "pause_video": "Video", "pause_sound": "Sound",
-	"pause_controller": "Controller", "pause_help": "How to Play"}
+## The pause menu's pages: buttons along its top, the chosen one's options below.
+const PAUSE_PAGES := {"controls": "Controls", "video": "Video", "sound": "Sound",
+	"controller": "Controller", "help": "How to Play"}
 
 
 func _ready() -> void:
@@ -675,19 +677,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if m.over:
 		return
 	if event.is_action_pressed("pause"):
-		if PAUSE_PAGES.has(_dialog_kind):
-			open_dialog("pause")   # a page of the pause menu: back to the menu
-		elif _dialog != null:
+		if _dialog != null:
 			close_dialog()
 		else:
 			open_dialog("pause")
 		get_viewport().set_input_as_handled()
 	elif _dialog != null and event.is_action_pressed("ui_cancel"):
-		if PAUSE_PAGES.has(_dialog_kind):
-			open_dialog("pause")
-		else:
-			close_dialog()       # B on a gamepad backs out of any dialog
+		close_dialog()       # B on a gamepad backs out of any dialog
 		get_viewport().set_input_as_handled()
+	elif _dialog_kind == "pause" and event is InputEventJoypadButton \
+			and (event.is_action_pressed("cycle_gadget") or event.is_action_pressed("gadget")):
+		get_viewport().set_input_as_handled()
+		cycle_pause_page(-1 if event.is_action_pressed("cycle_gadget") else 1)
 	elif TABS.has(_dialog_kind) and event is InputEventJoypadButton \
 			and (event.is_action_pressed("cycle_gadget") or event.is_action_pressed("gadget")):
 		get_viewport().set_input_as_handled()
@@ -766,6 +767,8 @@ func close_dialog() -> void:
 	_dialog_notice = null
 	_dialog_scrap = null
 	_focus_pick = null
+	_pause_body = null
+	_pause_tabs.clear()
 	_owned_labels.clear()
 	_stash_labels.clear()
 	ctl.ui_open = false
@@ -792,13 +795,9 @@ func open_dialog(kind: String) -> void:
 			v = UiKit.center_panel(_root, 600, 450)
 			_fill_colors(v)
 		"pause":
-			v = UiKit.center_panel(_root, 560, 640)
+			v = UiKit.center_panel(_root, 860, 640)
 			_fill_pause(v)
 			get_tree().paused = not m.networked   # an online match never stops for one player
-		_ when PAUSE_PAGES.has(kind):
-			v = UiKit.center_panel(_root, 720, 640)
-			_fill_pause_page(v, kind)
-			get_tree().paused = not m.networked
 		_:
 			_show_results()
 			return
@@ -1026,88 +1025,112 @@ func _equip(g: String) -> void:
 
 
 func _fill_pause(v: VBoxContainer) -> void:
-	## The Esc menu: resume, the settings pages, the odd action, and leaving.
+	## The Esc menu: page buttons along the top (Controls, Video, Sound,
+	## Controller, How to Play), the chosen page's options below them, the
+	## odd action, then resume and leave along the bottom.
 	_dialog_header(v, "Paused" if not m.networked else "Menu (the online game keeps going)", Inputs.key_name("pause"))
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 6)
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(col)
-	var wide := Vector2(320, 38)
-	var resume := UiKit.button("Resume", close_dialog, wide)
-	_focus_pick = resume
-	col.add_child(_centred(resume))
+	pause_page = ""
+	_pause_tabs.clear()
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 6)
 	for page: String in PAUSE_PAGES:
-		var b := UiKit.button(String(PAUSE_PAGES[page]), open_dialog.bind(page), wide)
-		if page == _pause_from:
-			_focus_pick = b   # (back from a page: the focus lands where you left)
-		col.add_child(_centred(b))
-	_pause_from = ""
+		var b := UiKit.button(String(PAUSE_PAGES[page]), show_pause_page.bind(page), Vector2(150, 36))
+		b.toggle_mode = true
+		b.set_meta("pause_tab", page)
+		_pause_tabs[page] = b
+		tabs.add_child(b)
+	v.add_child(tabs)
+	if Inputs.using_pad:
+		var hint := UiKit.label("%s / %s switch pages" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)], 14, UiKit.PAPER.darkened(0.2))
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(hint)
+	var sc := UiKit.scroll(360)
+	(sc[0] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pause_body = sc[1]
+	v.add_child(sc[0])
+	show_pause_page("")
 	# things a keyboard does with a key of their own, as buttons for a controller
+	var acts := HBoxContainer.new()
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
+	acts.add_theme_constant_override("separation", 10)
 	if m.lobby and not m.replica and m.lobby_left < 0.0:
-		col.add_child(_centred(UiKit.button("Start the match", func() -> void:
+		acts.add_child(UiKit.button("Start the match", func() -> void:
 			close_dialog()
-			start_requested.emit(), wide)))
+			start_requested.emit(), Vector2(170, 40)))
 	if not m.lobby:
-		var respawn := UiKit.button("Respawn at base", func() -> void: pass, wide)
+		var respawn := UiKit.button("Respawn at base", func() -> void: pass, Vector2(170, 40))
 		respawn.pressed.connect(pause_respawn.bind(respawn))
-		col.add_child(_centred(respawn))
+		acts.add_child(respawn)
 	if bool(rat.cls["fly"]):
-		col.add_child(_centred(UiKit.button("Flight on / off", func() -> void:
+		acts.add_child(UiKit.button("Flight on / off", func() -> void:
 			rat.flying = not rat.flying
 			close_dialog()
-			_push_toast("Flight ON" if rat.flying else "Flight off", UiKit.BRASS), wide)))
+			_push_toast("Flight ON" if rat.flying else "Flight off", UiKit.BRASS), Vector2(170, 40)))
 	if m.free_mode and not m.lobby:
-		col.add_child(_centred(UiKit.button("Quick save", func() -> void:
+		acts.add_child(UiKit.button("Quick save", func() -> void:
 			close_dialog()
-			quick_save(), wide)))
+			quick_save(), Vector2(150, 40)))
 		if not m.networked:
-			col.add_child(_centred(UiKit.button("Quick load", func() -> void:
+			acts.add_child(UiKit.button("Quick load", func() -> void:
 				close_dialog()
-				quick_load(), wide)))
-	if not m.replica:   # offline or hosting: you hold the real map
-		col.add_child(_centred(UiKit.button("Export map", export_map, wide)))
-	col.add_child(_centred(UiKit.button("Quit to menu", _exit, wide)))
-	if not OS.has_feature("web"):   # (a browser tab has no desktop to quit to)
-		var quit := UiKit.button("Quit game", func() -> void: pass, wide)
-		quit.pressed.connect(_quit_pressed.bind(quit))
-		col.add_child(_centred(quit))
-
-
-func _centred(c: Control) -> Control:
+				quick_load(), Vector2(150, 40)))
+	if acts.get_child_count() > 0:
+		v.add_child(acts)
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_child(c)
-	return h
-
-
-func _fill_pause_page(v: VBoxContainer, kind: String) -> void:
-	## One page of the pause menu: Controls, Video, Sound, Controller or How to Play.
-	_pause_from = kind
-	var h := HBoxContainer.new()
-	var t := UiKit.label(String(PAUSE_PAGES[kind]), 26, UiKit.BRASS)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(t)
-	var back := UiKit.button("Back [%s]" % (Inputs.back_name() if Inputs.using_pad else Inputs.key_name("pause")),
-		open_dialog.bind("pause"), Vector2(140, 36))
-	h.add_child(back)
+	h.add_theme_constant_override("separation", 12)
+	var resume := UiKit.button("Resume", close_dialog, Vector2(180, 44))
+	_focus_pick = resume
+	h.add_child(resume)
+	if not m.replica:   # offline or hosting: you hold the real map
+		h.add_child(UiKit.button("Export map", export_map, Vector2(180, 44)))
+	h.add_child(UiKit.button("Quit to menu", _exit, Vector2(180, 44)))
+	if not OS.has_feature("web"):   # (a browser tab has no desktop to quit to)
+		var quit := UiKit.button("Quit game", func() -> void: pass, Vector2(180, 44))
+		quit.pressed.connect(_quit_pressed.bind(quit))
+		h.add_child(quit)
 	v.add_child(h)
-	var sc := UiKit.scroll(540)
-	var body: VBoxContainer = sc[1]
-	v.add_child(sc[0])
-	if kind == "pause_help":
-		var pad := UiKit.wrapped(Inputs.pad_help(), 14, UiKit.BRASS.lightened(0.3))
-		if Inputs.using_pad:
-			body.add_child(pad)
-		body.add_child(UiKit.wrapped(MainMenu.HELP, 14))
-		if not Inputs.using_pad:
-			body.add_child(pad)
-		_focus_pick = back
+
+
+func show_pause_page(page: String) -> void:
+	## Swaps what's under the page buttons; the buttons themselves stay put.
+	if _pause_body == null or not is_instance_valid(_pause_body):
 		return
-	var settings := SettingsPanel.new()
-	settings.section = kind.trim_prefix("pause_")
-	settings.changed.connect(ctl.apply_settings)
-	body.add_child(settings)
+	pause_page = page
+	for p: String in _pause_tabs:
+		(_pause_tabs[p] as Button).set_pressed_no_signal(p == page)
+	for c in _pause_body.get_children():
+		_pause_body.remove_child(c)
+		c.queue_free()
+	match page:
+		"":
+			var l := UiKit.label("Pick a page above for the settings and help.", 16, UiKit.PAPER.darkened(0.15))
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_pause_body.add_child(l)
+		"help":
+			var pad := UiKit.wrapped(Inputs.pad_help(), 14, UiKit.BRASS.lightened(0.3))
+			if Inputs.using_pad:
+				_pause_body.add_child(pad)
+			_pause_body.add_child(UiKit.wrapped(MainMenu.HELP, 14))
+			if not Inputs.using_pad:
+				_pause_body.add_child(pad)
+		_:
+			var settings := SettingsPanel.new()
+			settings.section = page
+			settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			settings.changed.connect(ctl.apply_settings)
+			_pause_body.add_child(settings)
+
+
+func cycle_pause_page(step: int) -> void:
+	## LB / RB in the pause menu: the next page along.
+	var pages: Array = PAUSE_PAGES.keys()
+	var i := pages.find(pause_page)
+	var next: String = (pages[0] if step > 0 else pages[-1]) if i < 0 else pages[(i + step + pages.size()) % pages.size()]
+	show_pause_page(next)
+	(_pause_tabs[next] as Button).grab_focus()
 
 
 func pause_respawn(button: Button = null) -> void:

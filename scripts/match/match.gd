@@ -1288,12 +1288,24 @@ func _chisel_gate(rat: Rat, cell: Vector3i, mv: Vector3i) -> String:
 	return ""
 
 
+func chisel_stamina() -> float:
+	## What carving one microvoxel costs (nothing in Free Build and the like).
+	return 0.0 if unlimited() else Config.CHISEL_STAMINA
+
+
 func try_chisel_remove(rat: Rat, cell: Vector3i, mv: Vector3i) -> String:
 	var why := _chisel_gate(rat, cell, mv)
 	if why != "":
 		return why
+	# carving tires you out: a remote player's stamina on the server can lag a
+	# carve or two behind its own game, hence the slack
+	var slack := Config.CHISEL_STAMINA * 2.0 if rat.net_peer != 0 else 0.0
+	if rat.stamina + slack < chisel_stamina():
+		rat.chisel_cd = Config.CHISEL_TIRED_PAUSE
+		return "Too tired to chisel - let your stamina refill"
 	if remote != null:
 		rat.chisel_cd = 1.0 / Config.CHISEL_RATE
+		rat.stamina = maxf(0.0, rat.stamina - chisel_stamina())
 		return remote.act("try_chisel_remove", [cell, mv])
 	var id := world.get_cell(cell)
 	if not Blocks.CHISELABLE.has(id):
@@ -1301,6 +1313,7 @@ func try_chisel_remove(rat: Rat, cell: Vector3i, mv: Vector3i) -> String:
 	if not world.micro_at(cell, mv):
 		return "Nothing there to carve"
 	rat.chisel_cd = 1.0 / Config.CHISEL_RATE
+	rat.stamina = maxf(0.0, rat.stamina - chisel_stamina())
 	# a dab of paint was paid in dirt, so it comes back as dirt
 	var dab := world.has_micro(cell) and int((world.micro[cell] as PackedByteArray)[mv.x + Blocks.MICRO * (mv.z + Blocks.MICRO * mv.y)]) > 1
 	world.set_micro(cell, mv, false)
