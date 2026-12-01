@@ -63,6 +63,11 @@ var _style_slot: StyleBox
 var _style_slot_on: StyleBox
 var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
+var shop_page := "all"           # the workshop page: "all", a SHOP_CATS category, "stash" or "class"
+var shop_pick := ""              # the item picked in the workshop list
+var _shop_tabs: Dictionary = {}  # page -> its button down the left of the workshop
+var _shop_rows: Dictionary = {}  # item id -> its row in the list
+var _shop_card: HBoxContainer    # the picked item's card under the list
 var pause_page := ""            # the pause menu page showing ("" for none yet)
 var _pause_tabs: Dictionary = {}  # page -> its button along the top of the pause menu
 var _pause_body: VBoxContainer   # where the chosen page's options go
@@ -692,15 +697,15 @@ func _process(_delta: float) -> void:
 	_update_markers()
 	for ol in _owned_labels:
 		var it: Dictionary = ol.get_meta("item")
-		ol.text = "%s      owned: %s" % [it["name"], "unlimited" if m.unlimited() else str(_owned(it))]
+		ol.text = "Owned: %s" % ("unlimited" if m.unlimited() else str(_owned(it)))
 	var bank: Dictionary = m.team_bank[rat.team]
 	for key: String in _stash_labels:
 		var have := rat.scrap if key == "scrap" else int(rat.mats.get(key, 0))
 		(_stash_labels[key] as Label).text = "%s:  you %d   |   stash %d" % [key.capitalize(), have, int(bank.get(key, 0))]
 	if _dialog_scrap != null:
-		_dialog_scrap.text = "Your scrap: %d      Scrap value x%.2f" % [rat.scrap, m.multiplier(rat.team)]
+		_dialog_scrap.text = "Scrap: %d   |   Value x%.2f" % [rat.scrap, m.multiplier(rat.team)]
 		if m.scrap_race and rat.scrap_held > 0:
-			_dialog_scrap.text += "      (%d not banked yet: spending it means it never counts)" % rat.scrap_held
+			_dialog_scrap.text += "   (%d unbanked)" % rat.scrap_held
 
 
 func _sync_cheese() -> void:
@@ -891,7 +896,7 @@ func open_dialog(kind: String) -> void:
 	var v: VBoxContainer
 	match kind:
 		"workshop":
-			v = UiKit.center_panel(_root, 820, 620)
+			v = UiKit.center_panel(_root, 1020, 640)
 			_fill_workshop(v)
 		"inventory":
 			v = UiKit.center_panel(_root, 560, 480)
@@ -922,7 +927,7 @@ func _dialog_header(v: VBoxContainer, title: String, close_key: String) -> void:
 	v.add_child(h)
 
 
-func _dialog_tabs(v: VBoxContainer) -> void:
+func _dialog_tabs(v: BoxContainer) -> void:
 	var names := {"workshop": "Workshop" if m.can_shop(rat) else "Team Stash", "inventory": "Pack", "colors": "Colours"}
 	var keys := {"workshop": "workshop", "inventory": "inventory", "colors": "color_picker"}
 	var h := HBoxContainer.new()
@@ -931,9 +936,9 @@ func _dialog_tabs(v: VBoxContainer) -> void:
 		var label := String(names[kind])
 		if not Inputs.using_pad:
 			label += "  [%s]" % Inputs.key_name(keys[kind])
-		var b := UiKit.button(label, func() -> void:
+		var b := Icons.on_button(UiKit.button(label, func() -> void:
 			if _dialog_kind != kind:
-				open_dialog(kind), Vector2(150, 34))
+				open_dialog(kind), Vector2(172, 38)), {"workshop": "hammer" if m.can_shop(rat) else "stash", "inventory": "pack", "colors": "paint"}[kind])
 		b.toggle_mode = true
 		b.button_pressed = kind == _dialog_kind
 		b.set_meta("tab", kind)
@@ -943,61 +948,289 @@ func _dialog_tabs(v: VBoxContainer) -> void:
 	v.add_child(h)
 
 
+const SHOP_ICONS := {"all": "pack", "Mobility": "ladder", "Construction": "teamblock", "Traps": "trap",
+	"Siege": "cannon", "Gear": "jetpack", "stash": "stash", "class": "helmet"}
+
+
 func _fill_workshop(v: VBoxContainer) -> void:
+	## The workshop: categories down the left (and the Team Stash and Change
+	## Class pages), the chosen page's list on the right, and under a shop
+	## list the picked item with a big gold Buy button.
 	var shopping := m.can_shop(rat)
-	_dialog_header(v, "The Scrapyard Workshop" if shopping else "Team Stash", Inputs.key_name("workshop"))
-	_dialog_scrap = UiKit.label("", 17)
-	v.add_child(_dialog_scrap)
-	_dialog_notice = UiKit.label("Mine orange scrap blocks to earn scrap. Banked cheese makes it worth more." if shopping \
-		else "Your team's shared pool. Anyone on your team can take from it here or at base.", 14, UiKit.PAPER.darkened(0.15))
+	var classes_ok := shopping and not m.free_mode
+	if not shopping:
+		shop_page = "stash"
+	elif (shop_page == "stash" and not m.can_use_stash(rat)) or (shop_page == "class" and not classes_ok):
+		shop_page = "all"
+	# tabs and Close on one row
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
+	_dialog_tabs(top)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
+	top.add_child(UiKit.button("Close [%s]" % (Inputs.back_name() if Inputs.using_pad else Inputs.key_name("workshop")), close_dialog, Vector2(140, 36)))
+	v.add_child(top)
+	# title and your scrap
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 12)
+	title_row.add_child(Icons.rect("stash" if shop_page == "stash" else ("helmet" if shop_page == "class" else "scrap"), 34))
+	var title := UiKit.heading({"stash": "Team Stash", "class": "Change Class"}.get(shop_page, "The Scrapyard Workshop"), 28)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(title)
+	var purse := PanelContainer.new()
+	purse.add_theme_stylebox_override("panel", UiKit.skin("chip.png", UiKit.BTN_EDGE, UiKit.box(UiKit.WOOD_DARK, UiKit.BRASS, 6, 2, 6), 14, 6))
+	var ph := HBoxContainer.new()
+	ph.add_theme_constant_override("separation", 8)
+	ph.add_child(Icons.rect("scrap", 24))
+	_dialog_scrap = UiKit.label("", 18)
+	_dialog_scrap.add_theme_constant_override("outline_size", 4)
+	ph.add_child(_dialog_scrap)
+	purse.add_child(ph)
+	title_row.add_child(purse)
+	v.add_child(title_row)
+	_dialog_notice = UiKit.label({"stash": "Your team's shared pool: anyone on your team can put in or take out. Cheese can't go in.",
+		"class": "Swap to another class here at your base (15 s cooldown between changes)."}.get(shop_page,
+		"Mine orange scrap blocks to earn scrap. Banked cheese makes it worth more."), 14, UiKit.PAPER.darkened(0.15))
 	v.add_child(_dialog_notice)
-	var sc := UiKit.scroll(330)
-	var list: VBoxContainer = sc[1]
-	v.add_child(sc[0])
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(body)
+	# the pages down the left
+	_shop_tabs.clear()
+	if shopping:
+		var nav := VBoxContainer.new()
+		nav.add_theme_constant_override("separation", 6)
+		nav.custom_minimum_size = Vector2(196, 0)
+		var pages: Array = ["all"]
+		pages.append_array(ClassDefs.SHOP_CATS)
+		if m.can_use_stash(rat):
+			pages.append("stash")
+		if classes_ok:
+			pages.append("class")
+		for page: String in pages:
+			if page == "stash" or (page == "class" and not pages.has("stash")):
+				var line := HSeparator.new()
+				nav.add_child(line)
+			var label: String = {"all": "All", "stash": "Team Stash", "class": "Change Class"}.get(page, page)
+			var b := Icons.on_button(UiKit.button(label, _shop_page.bind(page), Vector2(196, 40)), String(SHOP_ICONS.get(page, "")))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.toggle_mode = true
+			b.button_pressed = page == shop_page
+			b.set_meta("shop_page", page)
+			_shop_tabs[page] = b
+			nav.add_child(b)
+		body.add_child(nav)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(right)
 	_stash_labels.clear()
-	if m.can_use_stash(rat):
-		list.add_child(UiKit.label("Team stash  (shared with your team; cheese can't go in)", 18, UiKit.BRASS))
-		for key: String in Config.STASH_KEYS:
-			var lbl := UiKit.label("", 16)
-			_stash_labels[key] = lbl
-			var btns := HBoxContainer.new()
-			btns.add_theme_constant_override("separation", 4)
-			var put := UiKit.button("Put 10", _stash.bind(key, 10), Vector2(80, 34))
-			if _focus_pick == null:
-				_focus_pick = put
-			btns.add_child(put)
-			btns.add_child(UiKit.button("Put all", _stash.bind(key, 9999), Vector2(80, 34)))
-			btns.add_child(UiKit.button("Take 10", _stash.bind(key, -10), Vector2(84, 34)))
-			btns.add_child(UiKit.button("Take all", _stash.bind(key, -9999), Vector2(88, 34)))
-			list.add_child(UiKit.row(Icons.with_icon(key, lbl, 24), btns))
+	match shop_page:
+		"stash":
+			_fill_stash(right)
+		"class":
+			_fill_classes(right)
+		_:
+			_fill_shop_list(right)
+
+
+func _inset() -> PanelContainer:
+	## A darker well that a list sits in.
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.55), UiKit.BRASS.darkened(0.45), 8, 2, 8))
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return p
+
+
+func _fill_shop_list(right: VBoxContainer) -> void:
+	var well := _inset()
+	right.add_child(well)
+	var sc := UiKit.scroll(230)
+	var list: VBoxContainer = sc[1]
+	list.add_theme_constant_override("separation", 4)
+	well.add_child(sc[0])
+	var items: Array = ClassDefs.shop_in_order()
+	if shop_page != "all":
+		items = items.filter(func(it: Dictionary) -> bool: return it["cat"] == shop_page)
+	var ids: Array = items.map(func(it: Dictionary) -> String: return String(it["id"]))
+	if not ids.has(shop_pick):
+		shop_pick = String(ids[0]) if not ids.is_empty() else ""
+	_shop_rows.clear()
 	var last_cat := ""
-	for item: Dictionary in (ClassDefs.shop_in_order() if shopping else []):
-		if item["cat"] != last_cat:
+	for item: Dictionary in items:
+		if shop_page == "all" and item["cat"] != last_cat:
 			last_cat = item["cat"]
-			list.add_child(UiKit.label(last_cat, 18, UiKit.BRASS))
+			var head := UiKit.label(last_cat, 16, UiKit.BRASS.lightened(0.15))
+			head.add_theme_constant_override("outline_size", 4)
+			list.add_child(head)
+		var id := String(item["id"])
+		var row := Button.new()
+		row.toggle_mode = true
+		row.custom_minimum_size = Vector2(0, 50)
+		row.button_pressed = id == shop_pick
+		row.set_meta("shop_item", id)
+		row.tooltip_text = String(item["desc"])
+		row.pressed.connect(_shop_row.bind(id))
+		var h := HBoxContainer.new()
+		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = 10
+		h.offset_right = -10
+		h.add_theme_constant_override("separation", 14)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(Icons.rect(id, 32))
+		var name_l := UiKit.label(String(item["name"]), 17)
+		name_l.add_theme_constant_override("outline_size", 4)
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(name_l)
+		var own := UiKit.label("", 15, UiKit.PAPER.darkened(0.12))
+		own.custom_minimum_size = Vector2(110, 0)
+		own.set_meta("item", item)
+		_owned_labels.append(own)
+		h.add_child(own)
+		var price := PanelContainer.new()
+		price.add_theme_stylebox_override("panel", UiKit.skin("chip.png", UiKit.BTN_EDGE, UiKit.box(UiKit.WOOD_DARK, UiKit.BRASS, 6, 2, 4), 10, 2))
+		price.custom_minimum_size = Vector2(86, 0)
+		price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pr := HBoxContainer.new()
+		pr.alignment = BoxContainer.ALIGNMENT_CENTER
+		pr.add_theme_constant_override("separation", 6)
+		pr.add_child(Icons.rect("scrap", 18))
+		var cost := m.price(rat, id)
+		var cl := UiKit.label("free" if cost == 0 else str(cost), 17, UiKit.BRASS.lightened(0.3))
+		cl.add_theme_constant_override("outline_size", 4)
+		pr.add_child(cl)
+		price.add_child(pr)
+		h.add_child(price)
+		row.add_child(h)
+		list.add_child(row)
+		_shop_rows[id] = row
+		if id == shop_pick and _focus_pick == null:
+			_focus_pick = row
+	# the picked item, and the Buy button
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.55), UiKit.BRASS.darkened(0.45), 8, 2, 12))
+	card.custom_minimum_size = Vector2(0, 128)
+	right.add_child(card)
+	_shop_card = HBoxContainer.new()
+	_shop_card.add_theme_constant_override("separation", 16)
+	card.add_child(_shop_card)
+	_show_item(shop_pick)
+
+
+func _show_item(id: String) -> void:
+	## Fills the card under the list: a big icon, the name, what it does, Buy.
+	if _shop_card == null or not is_instance_valid(_shop_card):
+		return
+	for c in _shop_card.get_children():
+		_shop_card.remove_child(c)
+		c.queue_free()
+	if id == "":
+		return
+	var item: Dictionary = ClassDefs.shop_item(id)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiKit.skin("slot.png", 8, UiKit.box(UiKit.WOOD_DARK, UiKit.BRASS, 6, 2, 6), 10, 10))
+	frame.add_child(Icons.rect(id, 72))
+	_shop_card.add_child(frame)
+	_shop_card.add_child(VSeparator.new())
+	var text := VBoxContainer.new()
+	text.add_theme_constant_override("separation", 2)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_child(UiKit.heading(String(item["name"]), 22))
+	var desc := UiKit.wrapped(String(item["desc"]), 13, UiKit.PAPER.darkened(0.08))
+	desc.custom_minimum_size = Vector2(380, 0)
+	text.add_child(desc)
+	_shop_card.add_child(text)
+	var cost := m.price(rat, id)
+	var buy := UiKit.primary(UiKit.button("Buy  -  %s" % ("free" if cost == 0 else "%d scrap" % cost), _buy.bind(id), Vector2(210, 52)), 19)
+	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	buy.icon = Icons.tex("scrap")
+	buy.expand_icon = true
+	buy.add_theme_constant_override("icon_max_width", 24)
+	buy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_shop_card.add_child(buy)
+
+
+func _shop_row(id: String) -> void:
+	## A row picked: it shows in the card below (picking it again buys it, so
+	## a controller can shop without leaving the list).
+	if shop_pick == id:
+		_buy(id)
+	shop_pick = id
+	for k: String in _shop_rows:
+		(_shop_rows[k] as Button).set_pressed_no_signal(k == id)
+	_show_item(id)
+
+
+func _shop_page(page: String) -> void:
+	if page == shop_page and _dialog_kind == "workshop":
+		(_shop_tabs[page] as Button).set_pressed_no_signal(true)
+		return
+	shop_page = page
+	open_dialog("workshop")
+	if _shop_tabs.has(page):
+		(_shop_tabs[page] as Button).grab_focus()
+
+
+func _fill_stash(right: VBoxContainer) -> void:
+	## Put in or take out of the team stash, a row per resource.
+	var well := _inset()
+	right.add_child(well)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 10)
+	well.add_child(list)
+	for key: String in Config.STASH_KEYS:
+		var lbl := UiKit.label("", 17)
+		lbl.add_theme_constant_override("outline_size", 4)
+		_stash_labels[key] = lbl
+		var btns := HBoxContainer.new()
+		btns.add_theme_constant_override("separation", 6)
+		var put := UiKit.button("Put 10", _stash.bind(key, 10), Vector2(86, 38))
+		if _focus_pick == null:
+			_focus_pick = put
+		btns.add_child(put)
+		btns.add_child(UiKit.button("Put all", _stash.bind(key, 9999), Vector2(86, 38)))
+		btns.add_child(UiKit.button("Take 10", _stash.bind(key, -10), Vector2(92, 38)))
+		btns.add_child(UiKit.button("Take all", _stash.bind(key, -9999), Vector2(96, 38)))
+		list.add_child(UiKit.row(Icons.with_icon(key, lbl, 30), btns))
+
+
+func _fill_classes(right: VBoxContainer) -> void:
+	## A card per class: who it is, what it's good at, and a button to become it.
+	var well := _inset()
+	right.add_child(well)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	well.add_child(list)
+	for id: String in ClassDefs.ORDER:
+		var cls: Dictionary = ClassDefs.CLASSES[id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		var face := TextureRect.new()
+		face.texture = Icons.class_tex(id)
+		face.custom_minimum_size = Vector2(48, 48)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(face)
 		var text := VBoxContainer.new()
 		text.add_theme_constant_override("separation", 0)
-		var own := _owned(item)
-		var own_label := UiKit.label("%s      owned: %d" % [item["name"], own], 17)
-		own_label.set_meta("item", item)
-		_owned_labels.append(own_label)
-		text.add_child(own_label)
-		text.add_child(UiKit.wrapped(item["desc"], 13, UiKit.PAPER.darkened(0.2)))
-		var cost := m.price(rat, String(item["id"]))
-		var price := "free" if cost == 0 else "%d scrap" % cost
-		var buy := UiKit.button("Buy  -  " + price, _buy.bind(String(item["id"])), Vector2(170, 40))
-		if _focus_pick == null:
-			_focus_pick = buy
-		list.add_child(UiKit.row(Icons.with_icon(String(item["id"]), text, 32), buy))
-	if not m.free_mode and shopping:
-		v.add_child(UiKit.label("Change class (at base, 15 s cooldown)", 15, UiKit.BRASS))
-		var classes := HBoxContainer.new()
-		classes.add_theme_constant_override("separation", 6)
-		for id: String in ClassDefs.ORDER:
-			var b := Icons.on_button(UiKit.button(ClassDefs.CLASSES[id]["name"], _change_class.bind(id), Vector2(140, 36)), id, true)
-			b.tooltip_text = ClassDefs.CLASSES[id]["blurb"]
-			classes.add_child(b)
-		v.add_child(classes)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var nm := UiKit.heading(String(cls["name"]) + ("   (you)" if id == rat.class_id else ""), 19)
+		text.add_child(nm)
+		var blurb := UiKit.wrapped(String(cls["blurb"]), 13, UiKit.PAPER.darkened(0.08))
+		text.add_child(blurb)
+		row.add_child(text)
+		var b := UiKit.button("Current" if id == rat.class_id else "Become " + String(cls["name"]), _change_class.bind(id), Vector2(190, 42))
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.toggle_mode = true
+		b.button_pressed = id == rat.class_id
+		row.add_child(b)
+		list.add_child(row)
+		if _focus_pick == null and id != rat.class_id:
+			_focus_pick = b
 
 
 func _owned(item: Dictionary) -> int:
@@ -1020,6 +1253,8 @@ func _buy(item_id: String) -> void:
 
 func _change_class(id: String) -> void:
 	var err := m.try_change_class(rat, id)
+	if err == "" and _dialog_kind == "workshop" and shop_page == "class" and m.remote == null:
+		open_dialog("workshop")   # (show the new "(you)")
 	_say(err if err != "" else "You are now a %s. %s" % [ClassDefs.CLASSES[id]["name"], ClassDefs.CLASSES[id]["blurb"]], err != "")
 
 

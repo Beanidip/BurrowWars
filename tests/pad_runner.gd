@@ -278,8 +278,12 @@ func _run() -> void:
 	await frames(5)
 	await pad(JOY_BUTTON_BACK)
 	check(hud._dialog_kind == "workshop", "View opens the workshop at base")
-	check(inside(hud._dialog) and (focus_text().begins_with("Buy") or focus_text().begins_with("Put")),
-		"the focus starts on the first thing to buy (%s)" % focus_text())
+	check(inside(hud._dialog) and focus() != null and (focus().has_meta("shop_item") or focus_text().begins_with("Put")),
+		"the focus starts on the first thing to buy (%s)" % (str(focus().get_meta("shop_item", focus_text())) if focus() != null else "nothing"))
+	var navs := 0
+	for c in hud._dialog.find_children("*", "Button", true, false):
+		navs += 1 if c.has_meta("shop_page") else 0
+	check(navs == ClassDefs.SHOP_CATS.size() + 3, "pages down the left: All, each category, Team Stash, Change Class (%d)" % navs)
 	var tabs := 0
 	for c in hud._dialog.find_children("*", "Button", true, false):
 		tabs += 1 if c.has_meta("tab") else 0
