@@ -21,6 +21,10 @@ pixel" = SCALE screen pixels, so edges stay chunky at any size.
     assets/ui/check_off.png
     assets/ui/arrow_down.png     the little arrow on drop-down lists
     assets/ui/field.png          text boxes (9-slice)
+    assets/ui/hud_plate.png      in-game: the plate behind the score bar and corner panels
+    assets/ui/slot.png           in-game: a hotbar slot, and the selected one (with glow)
+    assets/ui/slot_on.png
+    assets/ui/keycap.png         in-game: a key, for the key hints
     assets/icons/<id>.png        a few extra 16x16 icons for the setup rows (dice, map...)
 
 Paint over any of them to restyle the menus: keep each file's size and the
@@ -385,6 +389,57 @@ def field():
     a.save("field.png")
 
 
+# ---------------------------------------------------------------- in-game HUD
+
+def rounded(a, x0, y0, x1, y1, c, alpha=255):
+    a.rect(x0, y0, x1, y1, c, alpha)
+    for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+        a.put(cx, cy, (0, 0, 0), 0)
+
+
+def hud_plate():
+    """The dark plate behind the score bar and the corner panels (6 art px frame)."""
+    w, h = 20, 16
+    a = Art(w, h)
+    rounded(a, 0, 0, w - 1, h - 1, OUT, 235)
+    rounded(a, 1, 1, w - 2, h - 2, (92, 66, 34), 235)
+    a.rect(2, 2, w - 3, h - 3, (30, 23, 19), 225)
+    a.rect(2, 2, w - 3, 2, (48, 37, 30), 225)
+    a.save("hud_plate.png")
+
+
+def slots():
+    """Hotbar slots: a dark box, and a gold-framed glowing one for the selected slot."""
+    w, h = 16, 16
+    a = Art(w, h)
+    rounded(a, 0, 0, w - 1, h - 1, OUT, 235)
+    rounded(a, 1, 1, w - 2, h - 2, (78, 58, 36), 235)
+    a.rect(2, 2, w - 3, h - 3, (36, 28, 23), 225)
+    a.rect(2, 2, w - 3, 3, (54, 42, 34), 225)
+    a.save("slot.png")
+    g = GLOW
+    b = Art(w + 2 * g, h + 2 * g)
+    for i in range(g):
+        b.frame(i, i, w + 2 * g - 1 - i, h + 2 * g - 1 - i, GOLD_L, int(110 * (i + 1) / g))
+    rounded(b, g, g, g + w - 1, g + h - 1, OUT)
+    rounded(b, g + 1, g + 1, g + w - 2, g + h - 2, GOLD_L)
+    b.frame(g + 2, g + 2, g + w - 3, g + h - 3, GOLD)
+    b.rect(g + 3, g + 3, g + w - 4, g + h - 4, (58, 42, 26), 235)
+    b.rect(g + 3, g + 3, g + w - 4, g + 4, (84, 62, 36), 235)
+    b.save("slot_on.png")
+
+
+def keycap():
+    """A key on the keyboard, for the key hints (4 art px frame)."""
+    w, h = 10, 10
+    a = Art(w, h)
+    rounded(a, 0, 0, w - 1, h - 1, OUT)
+    a.rect(1, 1, w - 2, h - 2, (214, 206, 190))
+    a.rect(1, h - 3, w - 2, h - 2, (150, 140, 124))
+    a.rect(1, 1, w - 2, 1, (244, 240, 230))
+    a.save("keycap.png")
+
+
 # ---------------------------------------------------------------- row icons
 
 C = make_icons
@@ -510,6 +565,9 @@ def main() -> int:
     checks()
     arrow()
     field()
+    hud_plate()
+    slots()
+    keycap()
     icons()
     print("wrote the menu skin to assets/ui/ and %d row icons to assets/icons/" % len(EXTRA))
     return 0

@@ -14,7 +14,7 @@ var rat: Rat
 var cam: Camera3D
 var yaw := 0.0
 var pitch := -0.25
-var first_person := false
+var first_person := true          # the default view; V switches to third person and back
 var cam_dist := 4.0
 var selected_mat := 0            # 0..3 = stash materials, 4 = painted block
 var pad_sprint := false           # gamepad: L3 tapped, sprinting until you stop or run dry

@@ -174,11 +174,13 @@ func _run() -> void:
 	await wait(0.5)
 	Input.action_release("move_forward")
 	check(s.player.position.x > x0 + 0.8, "W walks the rat forward (%.2f)" % (s.player.position.x - x0))
-	await press("camera_toggle")
-	check(s.ctl.first_person, "V toggles first person")
+	check(s.ctl.first_person, "the view starts in first person")
 	await frames(5)
 	await shot("05_first_person")
 	await press("camera_toggle")
+	check(not s.ctl.first_person, "V switches to third person")
+	await press("camera_toggle")
+	check(s.ctl.first_person, "and V again goes back to first person")
 	# walk out and look at the world
 	s.player.position = Vector3(24.5, s.m.world.surface_y(24, 26), 26.5)
 	s.ctl.yaw = -PI / 2.0

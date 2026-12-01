@@ -91,6 +91,9 @@ and dizzy effects.
 | `check_on.png`, `check_off.png` | 20×20 | Tick boxes. |
 | `arrow_down.png` | 16×12 | The arrow on drop-down lists. |
 | `field.png` | 24×20 | Text boxes (6 px frame). |
+| `hud_plate.png` | 40×32 | In-game: the plate behind the score bar and the two corner panels (12 px frame). |
+| `slot.png` (32×32), `slot_on.png` (44×44, with 6 px glow) | | In-game: a hotbar slot, and the selected one (8 px frame). |
+| `keycap.png` | 20×20 | In-game: the key caps in the key hints (8 px frame). |
 
 All of these are drawn by `tools/make_ui.py` at 2 screen pixels per art pixel; paint over them keeping each size and frame width. The row icons on Game Setup (`dice`, `map`, `star`, `team`, `bot`, `pad`, `pickaxe`, `helmet`) are single files in `assets/icons/` from the same script.
 | `burrow_cheese.png` | 48×48 | The spinning loading-screen cheese |
