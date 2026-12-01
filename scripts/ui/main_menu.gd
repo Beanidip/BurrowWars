@@ -311,12 +311,20 @@ func _setup_page() -> void:
 		_port_edit = LineEdit.new()
 		_port_edit.text = str(Net.DEFAULT_PORT)
 		_port_edit.custom_minimum_size = Vector2(120, 34)
-		_setting("online", UiKit.label("Port (UDP; forward it on your router for internet play)"), _port_edit)
+		# port and lobby share one row, so the hosting page fits a 720p screen
 		_lobby_check = CheckBox.new()
-		_lobby_check.text = "Wait in the playground lobby: friends join there, and the match starts when you press %s" % Inputs.key_name("start_match")
+		_lobby_check.text = "Playground lobby first (%s starts the match)" % Inputs.key_name("start_match")
+		_lobby_check.tooltip_text = "Friends join in the playground lobby, and the match starts when you press %s" % Inputs.key_name("start_match")
 		_lobby_check.button_pressed = bool(Config.get_value("host_lobby"))
 		_lobby_check.toggled.connect(func(on: bool) -> void: go.text = "Open lobby" if on else "Open server & play")
-		_section("Lobby", "teleporter", _lobby_check, false)
+		var host_row := HBoxContainer.new()
+		host_row.add_theme_constant_override("separation", 14)
+		host_row.add_child(_lobby_check)
+		host_row.add_child(UiKit.label("Port (UDP)"))
+		host_row.add_child(_port_edit)
+		var port_l := UiKit.label("")
+		port_l.tooltip_text = "Forward this UDP port on your router for internet play"
+		_setting("online", port_l, host_row)
 		go.text = "Open lobby" if _lobby_check.button_pressed else "Open server & play"
 	_page.add_child(UiKit.divider())
 	buttons.add_child(go)
