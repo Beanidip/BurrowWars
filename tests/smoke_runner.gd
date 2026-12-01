@@ -157,6 +157,22 @@ func _run() -> void:
 	for p: Control in s.hud._side_panels:
 		clear = clear and not p.get_global_rect().intersects(s.hud._hotbar.get_global_rect())
 	check(clear, "HUD corner panels don't overlap the hotbar")
+	# the bottom bar never shifts: cooldowns, counts and class changes only change text
+	var bar0 := s.hud._hotbar.get_global_rect()
+	s.player.ability_cd[0] = 12.0
+	s.player.scrap = 98765
+	s.player.gadgets["teleporter"] = 3
+	s.player.equipped = "teleporter"
+	await frames(4)
+	var bar1 := s.hud._hotbar.get_global_rect()
+	var greyed := (s.hud._ability_box.get_child(0) as Control).modulate.v < 0.6
+	s.player.ability_cd[0] = 0.0
+	s.player.scrap = 7
+	await frames(4)
+	var bar2 := s.hud._hotbar.get_global_rect()
+	check(greyed and (s.hud._ability_box.get_child(0) as Control).modulate == Color.WHITE, "a recharging ability greys out, and lights up again when ready")
+	check(bar0.is_equal_approx(bar1) and bar0.is_equal_approx(bar2), "the hotbar stays put while ability cooldowns, scrap and gadgets change (%s / %s / %s)" % [bar0, bar1, bar2])
+	s.player.scrap = 0
 	await shot("04_base_third_person")
 	await press("jump")
 	check(not s.player.on_floor, "Space makes the rat jump")

@@ -370,8 +370,8 @@ func _build_bottom() -> void:
 	var who := VBoxContainer.new()
 	who.add_theme_constant_override("separation", -2)
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.custom_minimum_size = Vector2(80, 0)
-	_status = UiKit.label("", 19)
+	who.custom_minimum_size = Vector2(88, 0)
+	_status = _fixed(UiKit.label("", 19), 88)
 	_status.add_theme_constant_override("outline_size", 5)
 	who.add_child(_status)
 	_team_label = UiKit.label(Match.TEAM_NAMES[rat.team] + " Team", 14, UiKit.TEAM[rat.team].lightened(0.2))
@@ -386,7 +386,7 @@ func _build_bottom() -> void:
 	var coin := HBoxContainer.new()
 	coin.add_theme_constant_override("separation", 6)
 	coin.add_child(Icons.rect("scrap", 24))
-	_scrap_label = UiKit.label("", 19, UiKit.BRASS.lightened(0.25))
+	_scrap_label = _fixed(UiKit.label("", 19, UiKit.BRASS.lightened(0.25)), 52)
 	_scrap_label.add_theme_constant_override("outline_size", 5)
 	coin.add_child(_scrap_label)
 	purse.add_child(coin)
@@ -448,7 +448,7 @@ func _build_bottom() -> void:
 	_ability_box = VBoxContainer.new()
 	_ability_box.add_theme_constant_override("separation", 4)
 	_ability_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_ability_box.custom_minimum_size = Vector2(0, 0)
+	_ability_box.custom_minimum_size = Vector2(ABILITY_W, 0)
 	row.add_child(_ability_box)
 	_hint_rows.clear()
 	var keys_col := VBoxContainer.new()
@@ -461,7 +461,7 @@ func _build_bottom() -> void:
 		var cap := _key("")
 		hr.add_child(cap)
 		hr.add_child(Icons.rect("scrap" if action == "workshop" else "cannon", 18))
-		var l := UiKit.label("", 14, UiKit.PAPER.darkened(0.05))
+		var l := _fixed(UiKit.label("", 14, UiKit.PAPER.darkened(0.05)), 70)
 		l.add_theme_constant_override("outline_size", 4)
 		hr.add_child(l)
 		keys_col.add_child(hr)
@@ -507,7 +507,7 @@ func _slot(key: String, icon: String) -> PanelContainer:
 	slot.set_meta("icon", ic)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	var count := UiKit.label("", 14)
+	var count := _fixed(UiKit.label("", 14), 44)
 	count.add_theme_constant_override("outline_size", 4)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(count)
@@ -516,6 +516,18 @@ func _slot(key: String, icon: String) -> PanelContainer:
 
 
 const SLOT_WIDE := 116.0         # the Q gadget and gear names: a fixed width, so the corner panel never grows
+
+
+const ABILITY_W := 140.0         # the abilities column: a fixed width, so a cooldown appearing never moves the bar
+
+
+static func _fixed(l: Label, width: float) -> Label:
+	## A label that always takes the same width: its text can change (a
+	## cooldown, a count) without shifting anything else in the bottom bar.
+	l.custom_minimum_size = Vector2(width, 0)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return l
 
 
 static func _fitted(l: Label) -> Label:
@@ -659,7 +671,7 @@ func _process(_delta: float) -> void:
 			arow.add_theme_constant_override("separation", 6)
 			arow.add_child(_key(""))
 			arow.add_child(Icons.rect(id, 18))
-			var al := UiKit.label("", 14)
+			var al := _fixed(UiKit.label("", 14), ABILITY_W - 60.0)
 			al.add_theme_constant_override("outline_size", 4)
 			arow.add_child(al)
 			_ability_box.add_child(arow)
@@ -669,8 +681,9 @@ func _process(_delta: float) -> void:
 		if row != null and not row.is_queued_for_deletion():
 			_key_text(row.get_child(0) as PanelContainer, Inputs.key_name(keys[i]))
 			var al := row.get_child(2) as Label
-			al.text = "%s%s" % [list[i][1], "  %.0fs" % ceilf(cd) if cd > 0.0 else ""]
-			al.modulate = Color(1, 1, 1, 0.55) if cd > 0.0 else Color.WHITE
+			al.text = String(list[i][1])
+			# recharging: the whole row greys out (no text changes, nothing moves)
+			row.modulate = Color(0.45, 0.45, 0.45, 0.8) if cd > 0.0 else Color.WHITE
 	var shop := "[%s] Workshop" % Inputs.key_name("workshop")
 	if not m.can_shop(rat):
 		shop = "[%s] Team stash" % Inputs.key_name("workshop") if m.can_use_stash(rat) else shop + " (at base)"
