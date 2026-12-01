@@ -152,7 +152,7 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `40.0` | `DASH_CARRY_COST` |  | Stamina a dash costs while carrying any cheese. | `scripts/core/config.gd:21` |
 | `14.0` | `STAMINA_REGEN` | a 100-stamina rat refills in 7 s | Stamina regained per second (not while dashing). | `scripts/core/config.gd:82` |
 | `15.5` | `SPRING_SPEED` | about 5.0 blocks up | How hard a Spring launches whoever lands on it. | `scripts/actors/rat.gd:16` |
-| `12.0` | `SPRING_SIDE_SPEED` | about 3.0 blocks up | Springs also fling anything standing right next to them, this hard. | `scripts/core/config.gd:27` |
+| `12.0` | `SPRING_SIDE_SPEED` | about 3.0 blocks up | Springs fling loose cheese and items lying right next to them, this hard (rats only bounce by landing on top). | `scripts/core/config.gd:27` |
 | `13.0` | `WALL_SPRING_SPEED` |  | How hard a Wall Spring shoves anyone within a block of it. | `scripts/core/config.gd:28` |
 | `0.85` | `POUND_HEIGHT` |  | Ground pound: a double jump landed flat thumps the block below if you got at least this share of its full height. | `scripts/core/config.gd:79` |
 | `0.6` | `POUND_COOLDOWN` |  | Seconds between ground pounds. | `scripts/core/config.gd:80` |

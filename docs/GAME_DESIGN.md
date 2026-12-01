@@ -231,7 +231,7 @@ jetpack. Teammates can bonk and shoot each other, and bonks and cannonballs flin
 itself can be burrowed into, and the coloured tower is meant to be knocked down. Fixtures:
 
 - the plaza in the middle (spawns, respawns), with a clockwise conveyor loop round it;
-- a trampoline park: a checkerboard of springs (they also fling anyone standing beside them);
+- a trampoline park: a checkerboard of springs;
 - a launch lane of conveyors into a row of springs, aimed at a bullseye wall. Flying into the
   gold centre, or hitting it with a cannonball, scores a "BULLSEYE!";
 - a battery of three cannons anyone can man (T), facing the bullseye across the plaza;
@@ -299,7 +299,7 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   Gate's strength, with cracks showing; two blasts break a gate.
 - **Placed traps** (mouse trap, sticky, pitfall, wall spring) take 5 digs for the team that
   placed them and 15 for anyone else (blasts count as anyone else).
-- **Springs** fling anything within a block of their sides, as well as what lands on them.
+- **Springs** bounce rats that land on top of them (never from the side); loose cheese lying right beside one is flung too.
 - **Wall springs** shove any rat within a block of them (sides or diagonals, at foot or head
   height, either team) straight away, as well as flinging back what runs into them.
 - **Team gates** cost 7 scrap; Builders pay 3.

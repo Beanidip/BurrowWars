@@ -24,7 +24,7 @@ const TRAP_HITS_ENEMY := 15       # ... and for the other team (or a blast)
 const STASH_BLASTS := 5           # TNT blasts that break a team stash
 const STASH_REACH := 3.5          # how close to a stash you must stand to use it
 const STASH_KEYS := ["scrap", "dirt", "stone", "ice", "obsidian"]
-const SPRING_SIDE_SPEED := 12.0   # springs also fling anything right next to them
+const SPRING_SIDE_SPEED := 12.0   # springs fling loose cheese lying right next to them (rats only bounce off the top)
 const WALL_SPRING_SPEED := 13.0   # a wall spring shoves anyone within a block of it this hard
 ## Setup Phase (a modifier)
 const SETUP_TIME := 120.0          # seconds of setup before the wall comes down
@@ -278,14 +278,32 @@ static func _set_bus(bus: String, v: float) -> void:
 	AudioServer.set_bus_mute(i, v <= 0.001)
 
 
+func _fps_cap() -> int:
+	var cap := maxi(0, int(get_value("max_fps")))
+	if display_supported() and not DisplayServer.window_is_focused():
+		cap = BACKGROUND_FPS if cap == 0 else mini(cap, BACKGROUND_FPS)
+	return cap
+
+
+func _notification(what: int) -> void:
+	# tabbed or clicked away: the window may be hidden, and some graphics
+	# drivers then stop pacing frames, so the game would spin flat out (an
+	# online host keeps running its match at this rate)
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		Engine.max_fps = _fps_cap()
+
+
 static func display_supported() -> bool:
 	## Window mode and v-sync are the platform's business on the web and
 	## meaningless headless.
 	return DisplayServer.get_name() != "headless" and not OS.has_feature("web")
 
 
+const BACKGROUND_FPS := 30   # frame cap while the window is in the background
+
+
 func apply_display() -> void:
-	Engine.max_fps = maxi(0, int(get_value("max_fps")))
+	Engine.max_fps = _fps_cap()
 	if is_inside_tree():
 		get_tree().root.scaling_3d_scale = clampf(float(get_value("render_scale")), 0.5, 1.0)
 	if not display_supported():

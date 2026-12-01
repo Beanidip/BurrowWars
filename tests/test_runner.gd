@@ -1297,24 +1297,26 @@ func test_spring_sides_and_cheese() -> void:
 	run(m, 0.3)
 	var spring := ARENA + Vector3i(0, 0, 0)
 	m.world.set_block(spring, Blocks.SPRING)
-	# a rat standing right beside the spring is flung up and away
+	# a rat standing right beside the spring is left alone: only landing on top bounces
 	r.position = Vector3(spring) + Vector3(1.5, 0, 0.5)
 	r.vel = Vector3.ZERO
 	r.on_floor = true
 	m.step(DT)
-	check(r.vel.y > 8.0 and r.vel.x > 2.0, "a rat next to a spring's side is bounced up and away (vel %s)" % str(r.vel))
+	check(r.vel.y < 1.0 and absf(r.vel.x) < 1.0, "a rat beside a spring isn't flung (vel %s)" % str(r.vel))
 	var diag := arena_rat(m, 0, "digger", Vector3(-6, 0, 6))
 	run(m, 0.3)
 	diag.position = Vector3(spring) + Vector3(-0.5, 0, -0.5)    # the diagonal neighbour cell
 	diag.vel = Vector3.ZERO
 	m.step(DT)
-	check(diag.vel.y > 8.0, "any team, any side (diagonal too)")
-	var far := arena_rat(m, 0, "scout", Vector3(-6, 0, 2))
-	run(m, 0.3)
-	far.position = Vector3(spring) + Vector3(2.6, 0, 0.5)     # two cells away
-	far.vel = Vector3.ZERO
-	m.step(DT)
-	check(far.vel.y < 1.0, "two blocks away is safe")
+	check(diag.vel.y < 1.0, "nor one at its corner")
+	r.position = Vector3(spring) + Vector3(0.5, 2.0, 0.5)       # dropped onto the top
+	r.vel = Vector3.ZERO
+	r.on_floor = false
+	var peak := 0.0
+	for i in 20:
+		m.step(DT)
+		peak = maxf(peak, r.vel.y)
+	check(peak > 8.0, "landing on top still bounces (up %.1f)" % peak)
 	# loose cheese next to a spring is flung too
 	var pk := m.spawn_pickup("cheese", Vector3(spring) + Vector3(0.5, 0.15, 1.5), Vector3.ZERO)
 	var top := 0.0

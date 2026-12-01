@@ -456,10 +456,9 @@ func _splash_check(fall_speed: float, dt: float) -> void:
 
 
 func _spring_sides() -> void:
-	## A spring flings anything standing right next to it (within a block of
-	## its sides), not only what lands on top: up, and away from the spring.
-	## A wall spring does the same to anyone within a block of it, standing
-	## or not: a hard shove straight away from it.
+	## A wall spring shoves anyone within a block of it, standing or not,
+	## hard and straight away from it. (A plain spring only bounces rats that
+	## land on top of it: see _move.)
 	if flying:
 		return
 	var f := feet_cell()
@@ -485,26 +484,6 @@ func _spring_sides() -> void:
 					landed_on_spring = true
 					_wall_cd = 0.5
 					return
-	if not on_floor:
-		return
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			if dx == 0 and dz == 0:
-				continue
-			var c := f + Vector3i(dx, 0, dz)
-			if _world.get_cell(c) != Blocks.SPRING:
-				continue
-			var away := position - (Vector3(c) + Vector3(0.5, 0.0, 0.5))
-			away.y = 0.0
-			away = away.normalized() if away.length() > 0.05 else Vector3(-dx, 0, -dz).normalized()
-			vel.x += away.x * 5.0
-			vel.z += away.z * 5.0
-			vel.y = minf(maxf(vel.y, 0.0) + Config.SPRING_SIDE_SPEED * spring_scale, Config.SPRING_MAX_UP * spring_scale)
-			knock = 0.3
-			on_floor = false
-			jumps_left = 1
-			landed_on_spring = true
-			return
 
 
 func _clear_edges() -> void:
