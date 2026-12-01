@@ -162,7 +162,7 @@ func _run() -> void:
 		await pad(JOY_BUTTON_DPAD_DOWN)
 	check(focus_text().contains("Settings"), "further down: Settings & Controls (%s)" % focus_text())
 	await pad(JOY_BUTTON_A)
-	check(page_has(menu, "Settings & Controls") and button(menu._page, "Credits & Licences") != null, "A opens Settings, where the Credits now live")
+	check(page_has(menu, "Settings & Controls") and button(menu._page, "Credits") != null, "A opens Settings, where the Credits now live (a tab)")
 	menu._show_credits()
 	await frames(3)
 	await pad(JOY_BUTTON_B)

@@ -579,15 +579,18 @@ func _start_tutorial() -> void:
 
 
 func _show_credits() -> void:
-	_clear()
-	_page.add_child(UiKit.title_plate("Credits & Licences", "", false))
+	_show_settings("credits")
+
+
+func _credits_view() -> Control:
+	## The credits and licence notices in a calm, darker reading area.
 	var well := PanelContainer.new()
 	well.add_theme_stylebox_override("panel", UiKit.box(Color(0.06, 0.04, 0.03, 0.75), UiKit.BRASS.darkened(0.45), 8, 2, 16))
-	_page.add_child(well)
+	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var text := RichTextLabel.new()
 	text.bbcode_enabled = true
 	text.text = Credits.bbcode()
-	text.custom_minimum_size = Vector2(900, 480)
+	text.custom_minimum_size = Vector2(0, 420)
 	text.scroll_active = true
 	text.selection_enabled = true
 	text.add_theme_font_size_override("normal_font_size", 14)
@@ -595,45 +598,48 @@ func _show_credits() -> void:
 	text.add_theme_font_override("bold_font", UiKit.pixel_font())
 	text.focus_mode = Control.FOCUS_ALL
 	well.add_child(text)
-	var back := UiKit.button("Back", _show_settings, Vector2(160, 44))
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_page.add_child(back)
-	_back = _show_settings
-	back.grab_focus()
+	return well
 
 
-var _settings_tab := "video"
+var _settings_tab := "controls"
+
+## The Settings page's tabs: the Esc menu's pages, plus the credits.
+const SETTINGS_TABS := {"controls": "Controls", "video": "Video", "sound": "Sound", "controller": "Controller",
+	"help": "How to Play", "credits": "Credits"}
 
 
 func _show_settings(tab := "") -> void:
-	## Settings in tabs, the same ones as the Esc menu.
+	## Settings in tabs, the same pages as the Esc menu (and the credits).
 	if tab != "":
 		_settings_tab = tab
 	_clear()
 	_page.add_child(UiKit.title_plate("Settings & Controls", "", false))
 	var tabs := HBoxContainer.new()
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	tabs.add_theme_constant_override("separation", 8)
+	tabs.add_theme_constant_override("separation", 6)
 	var current: Button = null
-	for t: String in SettingsPanel.SECTIONS:
-		var b := UiKit.button(t.capitalize(), _show_settings.bind(t), Vector2(170, 42))
+	for t: String in SETTINGS_TABS:
+		var b := UiKit.button(String(SETTINGS_TABS[t]), _show_settings.bind(t), Vector2(150, 42))
 		b.toggle_mode = true
 		b.button_pressed = t == _settings_tab
 		tabs.add_child(b)
 		if t == _settings_tab:
 			current = b
 	_page.add_child(tabs)
-	var sc := UiKit.scroll(440)
-	var panel := SettingsPanel.new()
-	panel.section = _settings_tab
-	(sc[1] as VBoxContainer).add_child(panel)
-	_page.add_child(sc[0])
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	row.add_child(UiKit.button("Back", _show_home, Vector2(160, 44)))
-	row.add_child(Icons.on_button(UiKit.button("Credits & Licences", _show_credits, Vector2(240, 44)), "book"))   # (tucked away in here)
-	_page.add_child(row)
+	match _settings_tab:
+		"help":
+			_page.add_child(HelpView.build(450.0))
+		"credits":
+			_page.add_child(_credits_view())
+		_:
+			var sc := UiKit.scroll(450)
+			var panel := SettingsPanel.new()
+			panel.section = _settings_tab
+			(sc[1] as VBoxContainer).add_child(panel)
+			_page.add_child(sc[0])
+	var back := UiKit.button("Back", _show_home, Vector2(180, 46))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_page.add_child(back)
 	_back = _show_home
 	if current != null:
 		current.grab_focus()
