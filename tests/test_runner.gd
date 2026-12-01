@@ -5965,7 +5965,8 @@ func jump_height(m: Match) -> float:
 
 func test_modifiers() -> void:
 	## The Modifiers drop-down: rule changes for the whole match.
-	check(Mutators.MODIFIERS.size() == 7 and Mutators.LIST.size() == Mutators.EXTRAS.size() + 7, "seven modifiers, in their own list")
+	check(Mutators.MODIFIERS.size() == 8 and Mutators.LIST.size() == Mutators.EXTRAS.size() + 8 and Mutators.MODIFIERS.has("setup_phase"),
+		"eight modifiers (Setup Phase included), in their own list")
 	var plain := new_match()
 	flat_arena(plain, ARENA, 6)
 	var base_jump := jump_height(plain)

@@ -112,10 +112,10 @@ func _ready() -> void:
 		_push_toast("FLASH FREEZE: at 45 seconds every drop of water turns to ice.", Color(0.6, 0.85, 1.0))
 	var mods: Array[String] = []
 	for id: String in Mutators.MODIFIERS:
-		if m.has_mutator(id) and not m.free_mode:
-			mods.append("%s (%s)" % [String(Mutators.NAMES[id]), String(Mutators.BLURBS[id]).trim_suffix(".").to_lower()])
+		if m.has_mutator(id) and not m.free_mode and id != "setup_phase":   # (setup has its own note)
+			mods.append(String(Mutators.NAMES[id]))
 	if not mods.is_empty():
-		_push_toast("MODIFIERS: " + "; ".join(mods) + ".", Color(0.75, 0.9, 1.0))
+		_push_toast("MODIFIERS: " + ", ".join(mods), Color(0.75, 0.9, 1.0))
 	if m.setup_phase.enabled():
 		_push_toast("SETUP PHASE: 2 minutes to build on your side of the wall. No cheese yet. At 1:00 Scouts can slip through to lay traps - bonk any that get across!", Color(0.85, 0.87, 0.92))
 	if m.has_mutator("cat_attack") and not m.free_mode:
@@ -215,9 +215,10 @@ func _build_top() -> void:
 	if m.setup_phase.enabled():
 		var sb := UiKit.panel()
 		sb.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.12, 0.14, 0.85), Color(0.65, 0.66, 0.7), 10, 2, 8))
-		sb.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		sb.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 		sb.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		sb.position.y = 96
+		sb.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		sb.offset_bottom = -112   # (just above the stamina bar, clear of the messages at the top)
 		sb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_setup_banner = UiKit.label("", 20, UiKit.PAPER)
 		_setup_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -433,9 +434,9 @@ func setup_text() -> String:
 	## The Setup Phase banner.
 	var t := ceili(m.setup_phase.left)
 	var clock := "%d:%02d" % [t / 60, t % 60]
-	var scouts := "Scouts can cross the wall now!" if m.setup_phase.scouts_cross() \
-		else "Scouts can cross the wall in %d s" % ceili(Config.SETUP_SCOUT_AT - m.setup_phase.elapsed())
-	return "SETUP  %s  -  build on your side: traps, highways, springs...  -  %s" % [clock, scouts]
+	var scouts := "Scouts can cross now!" if m.setup_phase.scouts_cross() \
+		else "Scouts cross in %d s" % ceili(Config.SETUP_SCOUT_AT - m.setup_phase.elapsed())
+	return "SETUP  %s  -  build on your side  -  %s" % [clock, scouts]
 
 
 func lobby_text() -> String:

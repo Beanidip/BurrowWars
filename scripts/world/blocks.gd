@@ -120,7 +120,7 @@ const DEFS := [
 	["Teleporter Entrance", 1, Color(0.95, 0.40, 0.36), false, false, ""],
 	["Teleporter Exit", 1, Color(0.36, 0.56, 0.95), false, false, ""],
 	["Teleporter Exit", 1, Color(0.95, 0.40, 0.36), false, false, ""],
-	["Setup Wall", 0, Color(0.58, 0.59, 0.63), true, true, ""],   # the Setup Phase's dividing wall: indestructible, gone when setup ends
+	["Setup Wall", 0, Color(0.74, 0.77, 0.84), true, true, ""],   # the Setup Phase's dividing wall: indestructible, gone when setup ends
 ]
 
 const PALETTE_SIZE := 36
