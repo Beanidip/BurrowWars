@@ -56,7 +56,7 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 ## Controls
 
 Every key can be rebound (Esc > Settings & Controls). A controller works everywhere, menus
-included; its layout is under How to Play. On the results screen, W A S D and Space emote.
+included; its layout is in the pause menu (Esc / Start) during a match. On the results screen, W A S D and Space emote.
 
 | Input | Action | Input | Action |
 |---|---|---|---|

@@ -155,20 +155,17 @@ func _run() -> void:
 	check(page_has(menu, "Learn to Play"), "B goes back home")
 	Config.set_value("hat", hat_was)
 	Config.save()
+	check(button(menu._page, "How to Play") == null and button(menu._page, "Credits") == null,
+		"the home page has no How to Play or Credits buttons")
 	for i in 5:
 		await pad(JOY_BUTTON_DPAD_DOWN)
-	check(focus_text().contains("How to Play"), "further down: How to Play (%s)" % focus_text())
+	check(focus_text().contains("Settings"), "further down: Settings & Controls (%s)" % focus_text())
 	await pad(JOY_BUTTON_A)
-	check(page_has(menu, "How to Play"), "A opens the focused page")
-	var help_scroll: ScrollContainer = menu._page.find_children("*", "ScrollContainer", true, false)[0]
-	await stick(JOY_AXIS_RIGHT_Y, 1.0)
-	await wait(0.3)
-	await stick(JOY_AXIS_RIGHT_Y, 0.0)
-	check(help_scroll.scroll_vertical > 50, "the right stick scrolls the help text (%d)" % help_scroll.scroll_vertical)
-	var pad_text := false
-	for c in help_scroll.find_children("*", "Label", true, false):
-		pad_text = pad_text or (c as Label).text.begins_with("CONTROLLER")
-	check(pad_text, "How to Play explains the controller")
+	check(page_has(menu, "Settings & Controls") and button(menu._page, "Credits & Licences") != null, "A opens Settings, where the Credits now live")
+	menu._show_credits()
+	await frames(3)
+	await pad(JOY_BUTTON_B)
+	check(page_has(menu, "Settings & Controls"), "B from the Credits goes back to Settings")
 	await pad(JOY_BUTTON_B)
 	check(page_has(menu, "Learn to Play"), "B goes back to the home page")
 	check(inside(menu._page), "with the focus on a button again (%s)" % focus_text())
@@ -198,7 +195,9 @@ func _run() -> void:
 		if page_name == "online":
 			check(menu._name_edit.text != "", "a ready-made name, so nobody has to type one (%s)" % menu._name_edit.text)
 		await pad(JOY_BUTTON_B)
-		check(page_has(menu, "Learn to Play"), "B leaves the %s page" % page_name)
+		check(page_has(menu, "Settings & Controls" if page_name == "credits" else "Learn to Play"), "B leaves the %s page" % page_name)
+		if page_name == "credits":
+			await pad(JOY_BUTTON_B)   # (Settings, then home)
 	menu._show_online()
 	await frames(2)
 	menu._show_host_setup()

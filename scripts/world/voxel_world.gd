@@ -225,7 +225,7 @@ func set_micro(c: Vector3i, mv: Vector3i, on: bool, new_block := Blocks.AIR, val
 	var i := c.x + SX * (c.z + SZ * c.y)
 	var mask: PackedByteArray
 	if micro_flag[i] == 1:
-		mask = micro[c]
+		mask = (micro[c] as PackedByteArray).duplicate()   # (a new mask: a remesh may be reading the old one)
 	elif data[i] == Blocks.AIR:
 		if not on or new_block == Blocks.AIR:
 			return
@@ -467,9 +467,11 @@ func _frozen_copy() -> VoxelWorld:
 	## A detached, read-only copy for worker threads to mesh from.
 	var snap := VoxelWorld.new(false)
 	snap.visual = false
-	snap.data = data
-	snap.micro_flag = micro_flag
-	snap.micro = micro.duplicate()      # the masks are copy-on-write: later carving makes new ones
+	# real copies: Godot passes packed arrays by reference, so sharing them let
+	# carving during a remesh show the worker a carved flag with no mask yet
+	snap.data = data.duplicate()
+	snap.micro_flag = micro_flag.duplicate()
+	snap.micro = micro.duplicate()      # (the masks themselves are replaced, never edited, when carving)
 	snap.gates = gates.duplicate()
 	return snap
 

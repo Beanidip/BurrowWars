@@ -431,7 +431,11 @@ static func _face_uv(uv: PackedVector2Array, f: int, variant := 0) -> void:
 static func _micro_block(world: VoxelWorld, v: PackedVector3Array, c: PackedColorArray, cell: Vector3i, id: int, shade: float) -> void:
 	## A carved block: one small quad per exposed microvoxel face. Interior
 	## faces are culled; faces against an uncarved opaque neighbour are too.
-	var mask: PackedByteArray = world.micro[cell]
+	var mask: PackedByteArray = world.micro.get(cell, PackedByteArray())
+	if mask.size() != Blocks.MICRO_COUNT:
+		mask = PackedByteArray()   # (no carving found: draw it as the whole block)
+		mask.resize(Blocks.MICRO_COUNT)
+		mask.fill(1)
 	var m := Blocks.MICRO
 	var s := 1.0 / float(m)
 	var base := Vector3(cell)

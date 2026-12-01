@@ -159,9 +159,7 @@ func _show_home() -> void:
 	dress.add_theme_constant_override("icon_max_width", 26)
 	dress.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	col.add_child(dress)
-	col.add_child(Icons.on_button(UiKit.button("How to Play", _show_help, Vector2(320, 44)), "book"))
 	col.add_child(Icons.on_button(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 44)), "gear"))
-	col.add_child(Icons.on_button(UiKit.button("Credits & Licences", _show_credits, Vector2(320, 44)), "book"))
 	if not OS.has_feature("web"):
 		col.add_child(Icons.on_button(UiKit.button("Quit", func() -> void: get_tree().quit(), Vector2(320, 44)), "door"))
 	if _message != "":
@@ -464,23 +462,6 @@ func _start_free() -> void:
 	start_requested.emit(s)
 
 
-func _show_help() -> void:
-	_clear()
-	_page.add_child(UiKit.label("How to Play", 28, UiKit.BRASS))
-	var sc := UiKit.scroll(440)
-	var pad := UiKit.wrapped(Inputs.pad_help(), 16, UiKit.BRASS.lightened(0.3))
-	(sc[1] as VBoxContainer).add_child(UiKit.wrapped(HELP, 16))
-	(sc[1] as VBoxContainer).add_child(pad)
-	if Inputs.using_pad:
-		(sc[1] as VBoxContainer).move_child(pad, 0)
-	_page.add_child(sc[0])
-	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_page.add_child(back)
-	_back = _show_home
-	back.grab_focus()
-
-
 func _start_tutorial() -> void:
 	start_requested.emit({"mode": "race", "seed": 4242, "goal": 1, "team": 0, "class": "digger", "team_size": 1,
 		"tutorial": true, "bot_rest": 0.0})
@@ -499,10 +480,10 @@ func _show_credits() -> void:
 	text.add_theme_color_override("default_color", UiKit.PAPER)
 	text.focus_mode = Control.FOCUS_ALL
 	_page.add_child(text)
-	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
+	var back := UiKit.button("Back", _show_settings, Vector2(160, 44))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_page.add_child(back)
-	_back = _show_home
+	_back = _show_settings
 	back.grab_focus()
 
 
@@ -512,9 +493,12 @@ func _show_settings() -> void:
 	var sc := UiKit.scroll(460)
 	(sc[1] as VBoxContainer).add_child(SettingsPanel.new())
 	_page.add_child(sc[0])
-	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_page.add_child(back)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(UiKit.button("Back", _show_home, Vector2(160, 44)))
+	row.add_child(Icons.on_button(UiKit.button("Credits & Licences", _show_credits, Vector2(240, 44)), "book"))   # (tucked away in here)
+	_page.add_child(row)
 	_back = _show_home
 	UiKit.focus_first(sc[1])
 

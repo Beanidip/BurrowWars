@@ -106,7 +106,7 @@ and it wins over the sheet. `docs/icon_sheet_layout.png` shows the grid.
 | 17 | dynamite | Mobile TNT | 38 | detonate | Saboteur's Detonate |
 | 18 | impulse | Impulse Grenade | 39 | plant | Saboteur's Plant TNT |
 | 19 | sticky | Sticky Trap | 40 | online | Play Online button |
-| 20 | pitfall | Pitfall | 41 | book | Learn / How to Play / Credits buttons |
+| 20 | pitfall | Pitfall | 41 | book | Learn to Play and Credits buttons |
 | 21 | wallspring | Wall Spring | 42 | door | Quit button |
 
 The class portraits on the class buttons come from the rat sheets, not from icons.

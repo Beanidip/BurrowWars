@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Menu tidy-up; chisel crash fixed
+
+| Change | Files |
+|---|---|
+| The main menu loses How to Play (the same help is in the pause menu during a match) and Credits & Licences, which moves to the bottom of the Settings & Controls page | `ui/main_menu.gd`, `README.md` |
+| Fixed: chiselling could fail with "Invalid access to ... on a base object of type Dictionary". The background terrain redraw worked from a copy of the world that shared the live "carved" flags (Godot passes packed arrays by reference), so a block carved during a redraw looked carved without its shape. The copy is now real, carving makes a new shape rather than editing the old one, and a missing shape draws as a whole block | `world/voxel_world.gd`, `world/chunk_mesher.gd` |
+
 ## Unreleased - Code review fixes (Setup Phase, gloves, Cat Attack, momentum)
 
 | Change | Files |

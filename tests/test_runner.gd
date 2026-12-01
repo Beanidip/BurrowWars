@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6443,3 +6443,29 @@ func test_review_fixes_setup_gloves() -> void:
 	r.spring_scale = Config.SUPER_SPRING
 	check(NetServer.max_speed(r) > Config.SPRING_MAX_UP * Config.SUPER_SPRING, "the server allows a Super Springs launch (%.0f b/s)" % NetServer.max_speed(r))
 	r.free()
+
+
+func test_chisel_during_remesh() -> void:
+	## Carving a fresh block while the terrain is being remeshed in the
+	## background: the remesh works from its own copy and never finds a
+	## carved block without its shape (it used to error out).
+	var m := new_match()
+	var w := m.world
+	var snap := w._frozen_copy()
+	var cell := Vector3i(92, 26, 50)
+	w.set_block(cell, Blocks.STONE)
+	w.set_micro(cell, Vector3i(3, 3, 3), false)   # carved after the copy was made
+	check(w.has_micro(cell) and not snap.has_micro(cell), "the remesh's copy doesn't see carving done after it")
+	var arrays := ChunkMesher.build_arrays(snap, Vector3i(cell.x / 16, cell.y / 16, cell.z / 16))
+	check(arrays is Array, "meshing that chunk from the copy works")
+	var mask_before: PackedByteArray = w.micro[cell]
+	var snap2 := w._frozen_copy()
+	w.set_micro(cell, Vector3i(2, 3, 3), false)
+	check((snap2.micro[cell] as PackedByteArray)[2 + 7 * (3 + 7 * 3)] == 1 and mask_before[2 + 7 * (3 + 7 * 3)] == 1,
+		"carving more of a block gives it a new mask; a copy made before keeps the old shape")
+	# a missing mask draws as a whole block instead of failing
+	snap2.micro.erase(cell)
+	check(ChunkMesher.build_arrays(snap2, Vector3i(cell.x / 16, cell.y / 16, cell.z / 16)) is Array, "even a missing mask can't break meshing")
+	snap.free()
+	snap2.free()
+	end(m)
