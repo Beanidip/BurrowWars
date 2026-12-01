@@ -113,7 +113,7 @@ func _ready() -> void:
 	_page = VBoxContainer.new()
 	_page.add_theme_constant_override("separation", 10)
 	_page.alignment = BoxContainer.ALIGNMENT_CENTER   # (a short page sits in the middle of the fixed-size panel)
-	panel.add_child(_page)
+	panel.add_child(UiKit.fixed_box(_page))   # (nothing on a page can make the panel bigger)
 	_show_home()
 
 

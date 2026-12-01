@@ -475,10 +475,22 @@ static func center_panel(parent: Control, width: float, height: float) -> VBoxCo
 	holder.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	p.add_child(v)
+	p.add_child(fixed_box(v))
 	parent.add_child(holder)
 	v.set_meta("root", holder)
 	return v
+
+
+static func fixed_box(content: Control) -> Control:
+	## Holds a panel's content so the panel keeps exactly its set size: the
+	## content fills the box, and anything too big is clipped (or scrolls)
+	## inside it instead of stretching the panel.
+	var box := Control.new()
+	box.clip_contents = true
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.add_child(content)
+	return box
 
 
 static func scroll(min_height: float) -> Array:
