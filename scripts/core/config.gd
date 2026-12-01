@@ -49,6 +49,8 @@ const BOT_BREAK_FREE := 3.0        # seconds before a carried bot wriggles free
 ## gradually instead of stopping dead.
 const MOMENTUM_GROUND_DRAG := 9.0  # blocks/s each second a rat over its walking speed slows, on the ground
 const MOMENTUM_AIR_DRAG := 2.5     # ...and in the air
+const DASH_DRAG := 20.0            # a dash's extra speed bleeds off this fast (blocks/s each second), on the ground or in the hop
+const DASH_KEEP := 0.5             # share of the speed you already had that a dash keeps on top of its burst
 const SPRING_KEEP_FALL := 0.6      # share of the fall speed a spring turns back into height
 const SPRING_FROM_RUN := 0.35      # share of horizontal speed a spring turns into extra height
 const SPRING_MAX_UP := 30.0        # the most upward speed a spring can give (x Super Springs)

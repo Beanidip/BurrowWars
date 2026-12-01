@@ -6435,7 +6435,13 @@ func test_additive_momentum() -> void:
 	r.dash_cd = 0.0
 	r.step(DT)
 	var dashed := Vector2(r.vel.x, r.vel.z).length()
-	check(dashed > Rat.DASH_SPEED + run * 0.8, "a dash adds to your running speed (%.1f, running %.1f)" % [dashed, run])
+	check(dashed > Rat.DASH_SPEED + run * Config.DASH_KEEP * 0.9, "a dash adds to your running speed (%.1f, running %.1f)" % [dashed, run])
+	# ...but it's a burst, not a glide: back to running pace in about half a second
+	var back := 0.0
+	while Vector2(r.vel.x, r.vel.z).length() > run + 0.6 and back < 3.0:
+		r.step(DT)
+		back += DT
+	check(back < 0.8, "a dash's extra speed is gone in %.2f s" % back)
 	# springs: landing harder or faster bounces higher
 	var slow_up := Rat.spring_launch(-3.0, 0.0)
 	var fast_up := Rat.spring_launch(-14.0, 0.0)

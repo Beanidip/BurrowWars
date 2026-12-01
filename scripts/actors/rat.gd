@@ -60,6 +60,7 @@ var stun := 0.0
 var slow := 0.0
 var knock := 0.0
 var dash_t := 0.0
+var dash_glide := false          # a dash's extra speed still bleeding off (fast: Config.DASH_DRAG)
 var dash_cd := 0.0
 var ability_cd := [0.0, 0.0]
 
@@ -292,11 +293,15 @@ func _step_motion(dt: float) -> void:
 	var goal := target * (0.6 if on_ladder else 1.0)
 	var hv := Vector3(vel.x, 0, vel.z)
 	var pace := maxf(speed, goal.length()) + 0.5   # (walking speed and below: ordinary control)
+	if knock > 0.0 or hv.length() <= pace or on_ladder or in_water:
+		dash_glide = false   # (back to pace, or launched by something else since: that keeps its own glide)
 	if hv.length() > pace and not on_ladder and not in_water:
 		# faster than a rat can run (thrown, dashed, sprung, off a highway or a
 		# belt): only the extra speed bleeds off, gradually, instead of being
 		# cancelled; steering still bends the path a little
 		var drag := Config.MOMENTUM_GROUND_DRAG if on_floor else Config.MOMENTUM_AIR_DRAG
+		if dash_glide and dash_t <= 0.0:
+			drag = maxf(drag, Config.DASH_DRAG)   # a dash is a burst, not a glide
 		if ice_t > 0.0:
 			drag *= 0.3
 		var keep := maxf(pace, hv.length() - drag * dt)
@@ -369,13 +374,14 @@ func _step_motion(dt: float) -> void:
 		var burst := DASH_SPEED * float(Config.DASH_CARRY[mini(carried, Config.DASH_CARRY.size() - 1)])
 		# additive: the burst goes on top of the speed you already have (whatever
 		# part of it runs the other way is lost, so a dash can still turn you)
-		var along := maxf(0.0, Vector3(vel.x, 0, vel.z).dot(dir))
+		var along := maxf(0.0, Vector3(vel.x, 0, vel.z).dot(dir)) * Config.DASH_KEEP
 		vel.x = dir.x * (along + burst)
 		vel.z = dir.z * (along + burst)
 		vel.y = maxf(vel.y, 2.5)
 		stamina -= dash_cost
 		dash_t = 0.16
 		dash_cd = 0.6
+		dash_glide = true
 		dashed = true
 	elif dash_t <= 0.0 and not sprinting:
 		stamina = minf(max_stamina(), stamina + Config.STAMINA_REGEN * dt)

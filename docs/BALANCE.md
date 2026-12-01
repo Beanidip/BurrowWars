@@ -146,6 +146,8 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `8.3` | `JUMP_SPEED` | jumps 1.4 blocks high | Upward speed of a jump. | `scripts/actors/rat.gd:13` |
 | `7.6` | `DOUBLE_JUMP_SPEED` | +1.2 blocks from the top of a jump | Upward speed of the double jump (costs stamina, see below). | `scripts/actors/rat.gd:14` |
 | `10.0` | `DOUBLE_JUMP_COST` |  | Stamina a double jump costs. | `scripts/core/config.gd:81` |
+| `20.0` | `DASH_DRAG` | back to running pace in about 0.5 s | How fast a dash's extra speed bleeds off (blocks/s each second). | `scripts/core/config.gd` |
+| `0.5` | `DASH_KEEP` |  | Share of your current speed a dash keeps on top of its burst. | `scripts/core/config.gd` |
 | `11.25` | `DASH_SPEED` |  | Speed of a dash burst. | `scripts/actors/rat.gd:15` |
 | `25.0` | `DASH_COST` | 4 dashes from a full 100 stamina (6 for the Digger's 150) | Stamina a dash costs when you carry no cheese. | `scripts/core/config.gd:19` |
 | `[1.0, 0.5, 0.4, 0.3]` | `DASH_CARRY` |  | Dash strength while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:20` |
