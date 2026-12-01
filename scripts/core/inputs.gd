@@ -87,12 +87,13 @@ const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump"
 
 signal device_changed(pad: bool)
 
-var using_pad := false          # the last thing the player touched was a gamepad
+var using_pad := false          # prompts show controller buttons (the Controller setting), not keys
 var pad_device := 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	using_pad = bool(Config.get_value("controller"))
 	for action: String in KEYS:
 		_bind_key(action, Config.get_key(action, KEYS[action][0]))
 	for action: String in MOUSE:
@@ -133,21 +134,19 @@ static func _pad_event(spec: Array) -> InputEvent:
 
 
 func _input(event: InputEvent) -> void:
-	# Prompts follow whatever the player last touched.
-	var pad := using_pad
+	# (which controller to rumble: the one last used)
 	if event is InputEventJoypadButton and event.is_pressed():
-		pad = true
 		pad_device = event.device
 	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
-		pad = true
 		pad_device = event.device
-	elif event is InputEventKey or event is InputEventMouseButton:
-		pad = false
-	elif event is InputEventMouseMotion and (event as InputEventMouseMotion).relative.length() > 6.0:
-		pad = false
-	if pad != using_pad:
-		using_pad = pad
-		device_changed.emit(pad)
+
+
+func set_controller_prompts(on: bool) -> void:
+	## The Controller setting: every prompt shows controller buttons (on) or
+	## keyboard keys (off). Both work either way; this is only what's shown.
+	if on != using_pad:
+		using_pad = on
+		device_changed.emit(on)
 
 
 const NAV_DELAY := 0.4          # hold up / down this long in a menu and the focus starts to repeat

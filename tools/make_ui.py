@@ -547,6 +547,18 @@ def _(i):
     i.rect(7, 5, 8, 6, (255, 246, 190))
 
 
+@extra("home")
+def _(i):
+    for y in range(1, 7):
+        i.rect(7 - y, y, 8 + y, y, C.RED if y < 6 else C.RED_D)
+    i.rect(2, 7, 13, 14, (222, 196, 140))
+    i.rect(2, 13, 13, 14, (180, 150, 100))
+    i.rect(6, 9, 9, 14, C.WOOD)
+    i.put(8, 12, C.YEL)
+    i.rect(10, 8, 12, 10, C.BLUE_L)
+    i.rect(11, 0, 12, 3, C.STONE)
+
+
 def icons():
     for name, fn in EXTRA.items():
         i = make_icons.Icon()

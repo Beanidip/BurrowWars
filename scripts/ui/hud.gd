@@ -50,7 +50,9 @@ var _side_panels: Array[Control] = []   # the corner panels; lifted above the ho
 var _hint: Label
 var _target: Label
 var _toasts: VBoxContainer
-var _marker_labels: Array[Label] = []
+var _marker_labels: Array[HBoxContainer] = []   # an icon (or text) and the distance, per marker in view
+## Markers drawn as a little picture (and the distance) rather than words.
+const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese"}
 var _paint_chip: ColorRect
 var _dialog: Control
 var results: ResultsScreen      # the end-of-match screen, once it is up
@@ -63,7 +65,7 @@ var _style_slot: StyleBox
 var _style_slot_on: StyleBox
 var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
-var shop_page := "all"           # the workshop page: "all", a SHOP_CATS category, "stash" or "class"
+var shop_page := "all"           # the workshop category showing: "all" or one of SHOP_CATS
 var shop_pick := ""              # the item picked in the workshop list
 var _shop_tabs: Dictionary = {}  # page -> its button down the left of the workshop
 var _shop_rows: Dictionary = {}  # item id -> its row in the list
@@ -78,7 +80,10 @@ var _code := CheatCode.new()    # Up Up Down Down Left Right Left Right B A, in 
 
 ## Workshop, pack and paint pots are tabs of one dialog, so a controller can
 ## reach all three (LB / RB switch between them).
-const TABS := ["workshop", "inventory", "colors"]
+const TABS := ["workshop", "stash", "class", "inventory", "colors"]   # the in-game menu's tabs (B opens it)
+const TAB_NAMES := {"workshop": "Workshop", "stash": "Stash", "class": "Class", "inventory": "Pack", "colors": "Colours"}
+const TAB_ICONS := {"workshop": "pickaxe", "stash": "stash", "class": "helmet", "inventory": "pack", "colors": "paint"}
+const TAB_KEYS := {"workshop": "workshop", "inventory": "inventory", "colors": "color_picker"}
 ## The pause menu's pages: buttons along its top, the chosen one's options below.
 const PAUSE_PAGES := {"controls": "Controls", "video": "Video", "sound": "Sound",
 	"controller": "Controller", "help": "How to Play"}
@@ -429,7 +434,7 @@ func _build_bottom() -> void:
 	grid.add_theme_constant_override("v_separation", 4)
 	rv.add_child(grid)
 	_hint_rows.clear()
-	for action: String in ["workshop", "inventory", "drop_cheese", "interact", "camera_toggle", "pause"]:
+	for action: String in ["workshop", "drop_cheese", "interact", "camera_toggle", "pause"]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		var cap := _key("")
@@ -561,6 +566,7 @@ func _process(_delta: float) -> void:
 		_mult.text = "Scrap value x%.2f" % m.multiplier()
 	_stamina.max_value = rat.max_stamina()
 	_stamina.value = rat.stamina
+	_stamina.modulate = Color(1.0, 0.7, 0.85) if rat.shroom_t > 0.0 else Color.WHITE   # (mushroom-boosted)
 	for i in _tool_slots.size():
 		_tool_slots[i].add_theme_stylebox_override("panel", _style_slot_on if int(ctl.tool) == i + 1 else _style_slot)
 	for i in _slots.size():
@@ -637,14 +643,11 @@ func _process(_delta: float) -> void:
 		("Hold " + Inputs.key_name("drop_cheese")) if Inputs.using_pad else Inputs.key_name("drop_cheese"), Inputs.key_name("interact"), Inputs.key_name("camera_toggle"), Inputs.key_name("pause")]
 	for hr: Array in _hint_rows:
 		var action: String = hr[0]
-		var words: String = {"workshop": "Workshop", "inventory": "Pack", "drop_cheese": "Drop cheese", "interact": "Machine",
+		var words: String = {"workshop": "Workshop", "drop_cheese": "Drop cheese", "interact": "Machine",
 			"camera_toggle": "Camera", "pause": "Menu"}[action]
 		var key := Inputs.key_name(action)
 		if action == "workshop" and not m.can_shop(rat):
-			words = "Team stash" if m.can_use_stash(rat) else "Workshop (base)"
-		elif action == "inventory" and Inputs.using_pad:
-			key = Inputs.key_name("workshop")
-			words = "Pack (away)"
+			words = "Stash & pack" if m.can_use_stash(rat) else "Pack"
 		elif action == "drop_cheese" and Inputs.using_pad:
 			words = "Drop cheese (hold)"
 		_key_text(hr[1], key)
@@ -740,19 +743,36 @@ func _update_markers() -> void:
 		if cam.is_position_behind(pos):
 			continue
 		if shown >= _marker_labels.size():
-			var l := UiKit.label("", 14, UiKit.TEAM[rat.team].lightened(0.4))
+			var box := HBoxContainer.new()
+			box.add_theme_constant_override("separation", 3)
+			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var ic := Icons.rect("", 26)
+			box.add_child(ic)
+			var l := UiKit.label("", 13, UiKit.TEAM[rat.team].lightened(0.45))
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			l.add_theme_constant_override("outline_size", 6)
 			l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-			_root.add_child(l)
-			_root.move_child(l, 0)
-			_marker_labels.append(l)
-		var label := _marker_labels[shown]
-		label.visible = _dialog == null
-		label.text = "v %s %dm" % [mk["text"], int(pos.distance_to(rat.position))]
+			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			box.add_child(l)
+			_root.add_child(box)
+			_root.move_child(box, 0)
+			_marker_labels.append(box)
+		var box := _marker_labels[shown]
+		box.visible = _dialog == null
+		var text := String(mk["text"])
+		var icon := String(MARKER_ICONS.get(text, ""))
+		var ic := box.get_child(0) as TextureRect
+		var label := box.get_child(1) as Label
+		var dist := int(pos.distance_to(rat.position))
+		ic.visible = icon != ""
+		if icon != "":
+			ic.texture = Icons.tex(icon)
+			label.text = str(dist)     # just the distance, in blocks, beside the icon
+		else:
+			label.text = "v %s %dm" % [text, dist]
 		var screen := cam.unproject_position(pos)
 		var vp := _root.size
-		label.position = Vector2(clampf(screen.x - 40.0, 8.0, vp.x - 130.0), clampf(screen.y - 20.0, 60.0, vp.y - 140.0))
+		box.position = Vector2(clampf(screen.x - 13.0, 8.0, vp.x - 130.0), clampf(screen.y - 20.0, 60.0, vp.y - 140.0))
 		shown += 1
 	for i in range(shown, _marker_labels.size()):
 		_marker_labels[i].visible = false
@@ -808,11 +828,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		UiKit.focus_first(_dialog, _focus_pick)
 	elif event.is_action_pressed("workshop"):
 		# on a gamepad the one View button opens your pack wherever there's no workshop
-		var pad := event is InputEventJoypadButton
-		if pad and _dialog_kind == "" and not m.can_shop(rat) and not m.can_use_stash(rat):
-			_toggle("inventory")
-		else:
-			_toggle("workshop")
+		_toggle("workshop")   # (away from base it opens on your pack)
 	elif event.is_action_pressed("inventory"):
 		_toggle("inventory")
 	elif event.is_action_pressed("color_picker"):
@@ -854,22 +870,40 @@ func cycle_tab(step: int) -> void:
 
 
 func _tab_kinds() -> Array:
-	## The workshop tab only shows where you can shop or reach a stash.
-	if m.can_shop(rat) or m.can_use_stash(rat):
-		return TABS
-	return TABS.slice(1)
+	## The tabs open here: the workshop and class change at base (Builders shop
+	## anywhere), the stash at base or beside one you placed; pack and colours always.
+	var out: Array = []
+	for kind: String in TABS:
+		match kind:
+			"workshop":
+				if m.can_shop(rat):
+					out.append(kind)
+			"stash":
+				if m.can_use_stash(rat):
+					out.append(kind)
+			"class":
+				if m.can_shop(rat) and not m.free_mode and m.in_base(rat):
+					out.append(kind)
+			_:
+				out.append(kind)
+	return out
 
 
 func _toggle(kind: String) -> void:
-	if _dialog_kind == kind:
+	## B opens the in-game menu (on its workshop tab, or the first tab open
+	## here); pressed again, or while any of its tabs is up, it closes it.
+	if _dialog_kind == kind or (kind == "workshop" and TABS.has(_dialog_kind)):
 		close_dialog()
-	elif kind == "workshop" and not m.can_shop(rat) and not m.can_use_stash(rat):
-		_push_toast("The workshop is at your base (Builders can shop anywhere); your team stash works beside any stash you placed.", UiKit.PAPER)
+	elif kind == "workshop":
+		open_dialog(_tab_kinds()[0])
 	else:
 		open_dialog(kind)
 
 
-func close_dialog() -> void:
+func close_dialog(recapture := true) -> void:
+	## `recapture` false: another dialog opens straight after (switching tabs),
+	## so the mouse stays where it is instead of being captured and let go,
+	## which would drop the cursor in the middle of the screen.
 	if _dialog != null:
 		_dialog.queue_free()
 	_dialog = null
@@ -884,25 +918,25 @@ func close_dialog() -> void:
 	ctl.ui_open = false
 	get_viewport().gui_release_focus()   # so the gamepad's A jumps again instead of pressing a button
 	get_tree().paused = false
-	if not m.over:
+	if not m.over and recapture:
 		_capture(true)
 
 
 func open_dialog(kind: String) -> void:
-	close_dialog()
+	close_dialog(false)
 	_dialog_kind = kind
 	ctl.ui_open = true
 	_capture(false)
 	var v: VBoxContainer
 	match kind:
-		"workshop":
+		"workshop", "stash", "class":
 			v = UiKit.center_panel(_root, 1020, 640)
-			_fill_workshop(v)
+			_fill_workshop(v, kind)
 		"inventory":
-			v = UiKit.center_panel(_root, 560, 480)
+			v = UiKit.center_panel(_root, 1020, 520)
 			_fill_inventory(v)
 		"colors":
-			v = UiKit.center_panel(_root, 600, 450)
+			v = UiKit.center_panel(_root, 1020, 480)
 			_fill_colors(v)
 		"pause":
 			v = UiKit.center_panel(_root, 860, 640)
@@ -918,7 +952,10 @@ func open_dialog(kind: String) -> void:
 
 func _dialog_header(v: VBoxContainer, title: String, close_key: String) -> void:
 	if TABS.has(_dialog_kind):
-		_dialog_tabs(v)
+		_menu_top(v)
+		var head := UiKit.heading(title, 26)
+		v.add_child(head)
+		return
 	var h := HBoxContainer.new()
 	var t := UiKit.heading(title, 26)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -927,55 +964,50 @@ func _dialog_header(v: VBoxContainer, title: String, close_key: String) -> void:
 	v.add_child(h)
 
 
-func _dialog_tabs(v: BoxContainer) -> void:
-	var names := {"workshop": "Workshop" if m.can_shop(rat) else "Team Stash", "inventory": "Pack", "colors": "Colours"}
-	var keys := {"workshop": "workshop", "inventory": "inventory", "colors": "color_picker"}
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	for kind: String in _tab_kinds():
-		var label := String(names[kind])
-		if not Inputs.using_pad:
-			label += "  [%s]" % Inputs.key_name(keys[kind])
-		var b := Icons.on_button(UiKit.button(label, func() -> void:
-			if _dialog_kind != kind:
-				open_dialog(kind), Vector2(172, 38)), {"workshop": "hammer" if m.can_shop(rat) else "stash", "inventory": "pack", "colors": "paint"}[kind])
-		b.toggle_mode = true
-		b.button_pressed = kind == _dialog_kind
-		b.set_meta("tab", kind)
-		h.add_child(b)
-	if Inputs.using_pad:
-		h.add_child(UiKit.label("  %s / %s switch" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)], 14, UiKit.PAPER.darkened(0.2)))
-	v.add_child(h)
-
-
-const SHOP_ICONS := {"all": "pack", "Mobility": "ladder", "Construction": "teamblock", "Traps": "trap",
-	"Siege": "cannon", "Gear": "jetpack", "stash": "stash", "class": "helmet"}
-
-
-func _fill_workshop(v: VBoxContainer) -> void:
-	## The workshop: categories down the left (and the Team Stash and Change
-	## Class pages), the chosen page's list on the right, and under a shop
-	## list the picked item with a big gold Buy button.
-	var shopping := m.can_shop(rat)
-	var classes_ok := shopping and not m.free_mode
-	if not shopping:
-		shop_page = "stash"
-	elif (shop_page == "stash" and not m.can_use_stash(rat)) or (shop_page == "class" and not classes_ok):
-		shop_page = "all"
-	# tabs and Close on one row
+func _menu_top(v: VBoxContainer) -> void:
+	## The in-game menu's tabs, and Close, along the top.
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
 	_dialog_tabs(top)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(gap)
-	top.add_child(UiKit.button("Close [%s]" % (Inputs.back_name() if Inputs.using_pad else Inputs.key_name("workshop")), close_dialog, Vector2(140, 36)))
+	top.add_child(UiKit.button("Close [%s]" % (Inputs.back_name() if Inputs.using_pad else Inputs.key_name("workshop")), close_dialog, Vector2(130, 38)))
 	v.add_child(top)
+
+
+func _dialog_tabs(v: BoxContainer) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	for kind: String in _tab_kinds():
+		var label := String(TAB_NAMES[kind])
+		if not Inputs.using_pad and TAB_KEYS.has(kind):
+			label += "  [%s]" % Inputs.key_name(TAB_KEYS[kind])
+		var b := Icons.on_button(UiKit.button(label, func() -> void:
+			if _dialog_kind != kind:
+				open_dialog(kind), Vector2(156 if TAB_KEYS.has(kind) and not Inputs.using_pad else 124, 38)), String(TAB_ICONS[kind]))
+		b.toggle_mode = true
+		b.button_pressed = kind == _dialog_kind
+		b.set_meta("tab", kind)
+		h.add_child(b)
+	if Inputs.using_pad:
+		h.add_child(UiKit.label(" %s/%s" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)], 14, UiKit.PAPER.darkened(0.2)))
+	v.add_child(h)
+
+
+const SHOP_ICONS := {"all": "pack", "Mobility": "ladder", "Construction": "teamblock", "Traps": "trap",
+	"Siege": "cannon", "Gear": "jetpack"}
+
+
+func _fill_workshop(v: VBoxContainer, kind: String) -> void:
+	## The menu's Workshop, Stash and Class tabs. The workshop has categories
+	## down the left and, under its list, the picked item with a gold Buy button.
+	_menu_top(v)
 	# title and your scrap
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 12)
-	title_row.add_child(Icons.rect("stash" if shop_page == "stash" else ("helmet" if shop_page == "class" else "scrap"), 34))
-	var title := UiKit.heading({"stash": "Team Stash", "class": "Change Class"}.get(shop_page, "The Scrapyard Workshop"), 28)
+	title_row.add_child(Icons.rect({"stash": "stash", "class": "helmet"}.get(kind, "scrap"), 34))
+	var title := UiKit.heading({"stash": "Team Stash", "class": "Change Class"}.get(kind, "The Scrapyard Workshop"), 28)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(title)
 	var purse := PanelContainer.new()
@@ -990,31 +1022,25 @@ func _fill_workshop(v: VBoxContainer) -> void:
 	title_row.add_child(purse)
 	v.add_child(title_row)
 	_dialog_notice = UiKit.label({"stash": "Your team's shared pool: anyone on your team can put in or take out. Cheese can't go in.",
-		"class": "Swap to another class here at your base (15 s cooldown between changes)."}.get(shop_page,
+		"class": "Swap to another class here at your base (15 s cooldown between changes)."}.get(kind,
 		"Mine orange scrap blocks to earn scrap. Banked cheese makes it worth more."), 14, UiKit.PAPER.darkened(0.15))
 	v.add_child(_dialog_notice)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 14)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(body)
-	# the pages down the left
+	_stash_labels.clear()
 	_shop_tabs.clear()
-	if shopping:
+	if kind == "workshop":
 		var nav := VBoxContainer.new()
 		nav.add_theme_constant_override("separation", 6)
 		nav.custom_minimum_size = Vector2(196, 0)
 		var pages: Array = ["all"]
 		pages.append_array(ClassDefs.SHOP_CATS)
-		if m.can_use_stash(rat):
-			pages.append("stash")
-		if classes_ok:
-			pages.append("class")
+		if not pages.has(shop_page):
+			shop_page = "all"
 		for page: String in pages:
-			if page == "stash" or (page == "class" and not pages.has("stash")):
-				var line := HSeparator.new()
-				nav.add_child(line)
-			var label: String = {"all": "All", "stash": "Team Stash", "class": "Change Class"}.get(page, page)
-			var b := Icons.on_button(UiKit.button(label, _shop_page.bind(page), Vector2(196, 40)), String(SHOP_ICONS.get(page, "")))
+			var b := Icons.on_button(UiKit.button("All" if page == "all" else page, _shop_page.bind(page), Vector2(196, 42)), String(SHOP_ICONS.get(page, "")))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.toggle_mode = true
 			b.button_pressed = page == shop_page
@@ -1026,8 +1052,7 @@ func _fill_workshop(v: VBoxContainer) -> void:
 	right.add_theme_constant_override("separation", 10)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(right)
-	_stash_labels.clear()
-	match shop_page:
+	match kind:
 		"stash":
 			_fill_stash(right)
 		"class":
@@ -1165,6 +1190,7 @@ func _shop_row(id: String) -> void:
 
 
 func _shop_page(page: String) -> void:
+	## A workshop category picked down the left.
 	if page == shop_page and _dialog_kind == "workshop":
 		(_shop_tabs[page] as Button).set_pressed_no_signal(true)
 		return
@@ -1253,8 +1279,8 @@ func _buy(item_id: String) -> void:
 
 func _change_class(id: String) -> void:
 	var err := m.try_change_class(rat, id)
-	if err == "" and _dialog_kind == "workshop" and shop_page == "class" and m.remote == null:
-		open_dialog("workshop")   # (show the new "(you)")
+	if err == "" and _dialog_kind == "class" and m.remote == null:
+		open_dialog("class")   # (show the new "(you)")
 	_say(err if err != "" else "You are now a %s. %s" % [ClassDefs.CLASSES[id]["name"], ClassDefs.CLASSES[id]["blurb"]], err != "")
 
 

@@ -366,6 +366,9 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"freeze":
 			Sfx.play("sizzle", -2.0, 2.6, 0.0)
 			Sfx.play("pop", -4.0, 0.5, 0.0)
+		"shroom":
+			_sound("pop", pos, 1.6, -2.0)
+			_float_text(pos + Vector3(0, 1.4, 0), "SHROOM BOOST!", Color(1.0, 0.55, 0.6), 1.2)
 		"setup_tick":
 			Sfx.play("tick", -2.0, 1.0, 0.0)
 		"setup_end":

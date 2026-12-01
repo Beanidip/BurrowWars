@@ -12,7 +12,7 @@ DIG  Hold left mouse. Dirt takes 2 hits, stone 4, scrap 5. Mined dirt, stone, ic
 
 CHEESE  Each golden block is one cheese. Walk over it to pick it up. Carrying cheese slows you down, more for every extra piece (45% / 34% / 25% speed), and your dash (Shift) is weaker (half with one cheese, less with more) and costs 40 stamina instead of 25 - build highways or get an escort. Walk into your base to bank it. G drops one.
 
-SPRINT  Hold Ctrl to run faster (on a controller, tap the left stick; hold it to drop a cheese). It drains stamina and none refills while you sprint - run dry and you must catch your breath before sprinting again. On ladders, in water or flying, Ctrl climbs down instead.
+SPRINT  Hold Ctrl to run faster (on a controller, tap the left stick; hold it to drop a cheese). It drains stamina and none refills while you sprint - run dry and you must catch your breath before sprinting again. On ladders, in water or flying, Ctrl climbs down instead. Break a mushroom (cap or stem) for 6 s of faster running and quick stamina.
 
 BONK  Left-click an enemy rat to bonk it: nobody gets hurt, but they drop a cheese and can't grab it back for 2 seconds. A Rat Knight Shield (gear, R) raised for 5 s makes you bonk-proof.
 

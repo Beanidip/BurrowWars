@@ -83,6 +83,9 @@ const POUND_HEIGHT := 0.85        # a double jump this close to its full height,
 const POUND_COOLDOWN := 0.6
 const DOUBLE_JUMP_COST := 10.0
 const STAMINA_REGEN := 14.0
+const SHROOM_BOOST_TIME := 6.0     # breaking a mushroom block: this many seconds of...
+const SHROOM_SPEED := 1.3          # ...running speed x this...
+const SHROOM_REGEN := 2.5          # ...and stamina refilling x this (breaking more refreshes it, no stacking)
 const SPRINT_SPEED := 1.45        # sprinting (Ctrl, or tap L3): running speed x this
 const SPRINT_STAMINA := 18.0      # stamina per second while sprinting (none refills meanwhile)
 const SPRINT_RESUME := 25.0       # run dry and you can't sprint again until stamina is back to this
@@ -174,6 +177,7 @@ const DEFAULTS := {
 	"mouse_sensitivity": 0.0025,
 	"stick_sensitivity": 2.8,        # radians a second at full right-stick tilt
 	"vibration": true,
+	"controller": false,             # show controller buttons (A, B, LB, Start...) in every prompt instead of keys
 	"invert_y": false,
 	"fov": 80.0,
 	"master_volume": 0.8,

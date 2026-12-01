@@ -85,6 +85,7 @@ func _controls(headed: bool) -> void:
 
 func _controller(headed: bool) -> void:
 	_heading("Controller", headed)
+	_check("Controller: show controller buttons (A, B, LB, Start...) in every prompt instead of keyboard keys", "controller")
 	_slider_row("Stick look speed", "stick_sensitivity", 0.8, 6.0, 0.1)
 	_check("Vibration", "vibration")
 	if not headed:
@@ -135,6 +136,8 @@ func _store(key: String, value: Variant) -> void:
 		preview_sound()
 	if key in ["window_mode", "vsync", "max_fps", "render_scale"]:
 		Config.apply_display()
+	if key == "controller":
+		Inputs.set_controller_prompts(bool(value))
 	changed.emit()
 
 

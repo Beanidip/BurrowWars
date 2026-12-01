@@ -59,6 +59,7 @@ var bonk_cd := 0.0
 var stun := 0.0
 var slow := 0.0
 var knock := 0.0
+var shroom_t := 0.0               # a mushroom boost: seconds left of faster running and stamina refill
 var dash_t := 0.0
 var dash_glide := false          # a dash's extra speed still bleeding off (fast: Config.DASH_DRAG)
 var dash_cd := 0.0
@@ -188,6 +189,8 @@ func move_speed() -> float:
 		s *= 1.6
 	if holding >= 0:
 		s *= Config.GLOVES_CARRY_SPEED   # (a teammate overhead)
+	if shroom_t > 0.0:
+		s *= Config.SHROOM_SPEED          # (a mushroom boost)
 	return s
 
 
@@ -202,6 +205,7 @@ func step_timers(dt: float) -> void:
 	## Cooldowns and status timers. A networked server runs only this part
 	## for a remote player's rat: that player's own game moves the body.
 	dig_cd = maxf(0.0, dig_cd - dt)
+	shroom_t = maxf(0.0, shroom_t - dt)
 	bonk_cd = maxf(0.0, bonk_cd - dt)
 	stun = maxf(0.0, stun - dt)
 	slow = maxf(0.0, slow - dt)
@@ -384,7 +388,7 @@ func _step_motion(dt: float) -> void:
 		dash_glide = true
 		dashed = true
 	elif dash_t <= 0.0 and not sprinting:
-		stamina = minf(max_stamina(), stamina + Config.STAMINA_REGEN * dt)
+		stamina = minf(max_stamina(), stamina + Config.STAMINA_REGEN * dt * (Config.SHROOM_REGEN if shroom_t > 0.0 else 1.0))
 
 	var flat := Vector3(vel.x, 0, vel.z)
 	if flat.length() > Config.MAX_RUN_SPEED:

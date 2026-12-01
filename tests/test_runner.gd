@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -1526,6 +1526,32 @@ func test_bot_gear_and_dash() -> void:
 	for k in range(1, starts.size()):
 		closest = minf(closest, starts[k] - starts[k - 1])
 	check(starts.size() >= 2 and closest >= 0.6 - DT * 0.5, "bot dashes respect the player dash cooldown (%d dashes, closest %.2f s apart)" % [starts.size(), closest])
+	end(m)
+
+
+func test_mushroom_boost() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var r := arena_rat(m, 0, "scout")
+	run(m, 0.3)
+	var base_speed := r.move_speed()
+	var cell := ARENA + Vector3i(1, 0, 0)
+	m.world.set_block(cell, Blocks.SHROOM_CAP)
+	m._break(r, cell, Blocks.SHROOM_CAP)
+	check(absf(r.shroom_t - Config.SHROOM_BOOST_TIME) < 0.01, "breaking a mushroom starts a boost")
+	check(absf(r.move_speed() - base_speed * Config.SHROOM_SPEED) < 0.01, "you run faster (%.2f vs %.2f)" % [r.move_speed(), base_speed])
+	r.stamina = 10.0
+	r.step(1.0)
+	check(r.stamina > 10.0 + Config.STAMINA_REGEN * Config.SHROOM_REGEN * 0.9, "and stamina refills faster (%.1f in 1 s)" % (r.stamina - 10.0))
+	m.world.set_block(cell, Blocks.SHROOM_STEM)
+	m._break(r, cell, Blocks.SHROOM_STEM)
+	check(absf(r.shroom_t - Config.SHROOM_BOOST_TIME) < 0.01, "another mushroom refreshes it (no stacking)")
+	var ns := NetServer.new()
+	ns.m = m
+	check(absf(float(ns._private(r)["sb"]) - r.shroom_t) < 0.01, "players' games are told about the boost")
+	ns.free()
+	run(m, Config.SHROOM_BOOST_TIME + 0.2)
+	check(r.shroom_t == 0.0 and absf(r.move_speed() - base_speed) < 0.01, "it wears off")
 	end(m)
 
 
@@ -5348,14 +5374,16 @@ func test_gamepad_input() -> void:
 	for e in InputMap.action_get_events("ui_cancel"):
 		ok_b = ok_b or (e is InputEventJoypadButton and (e as InputEventJoypadButton).button_index == JOY_BUTTON_B)
 	check(ok_a and ok_b, "menus: A confirms, B goes back")
-	# prompts follow the device
+	# prompts follow the Controller setting, not whatever was touched last
+	var was_pad := Inputs.using_pad
+	Inputs.set_controller_prompts(false)
 	Inputs._input(_pad_button(JOY_BUTTON_A))
-	check(Inputs.using_pad and Inputs.key_name("jump") == "A" and Inputs.key_name("dig") == "RT", "after touching the pad, prompts show its buttons")
-	var key := InputEventKey.new()
-	key.physical_keycode = KEY_W
-	key.pressed = true
-	Inputs._input(key)
-	check(not Inputs.using_pad and Inputs.key_name("jump") == OS.get_keycode_string(KEY_SPACE), "after touching the keyboard, keys again")
+	check(not Inputs.using_pad, "touching the pad alone doesn't change the prompts")
+	Inputs.set_controller_prompts(true)
+	check(Inputs.using_pad and Inputs.key_name("jump") == "A" and Inputs.key_name("dig") == "RT", "with Controller ticked, prompts show its buttons")
+	Inputs.set_controller_prompts(false)
+	check(not Inputs.using_pad and Inputs.key_name("jump") == OS.get_keycode_string(KEY_SPACE), "unticked, keys again")
+	Inputs.set_controller_prompts(was_pad)
 	# the sticks drive a real rat
 	var m := new_match()
 	flat_arena(m, ARENA, 6)

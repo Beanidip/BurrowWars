@@ -213,7 +213,7 @@ func on_input(id: int, pkt: Dictionary) -> void:
 			inputs["bad"] += 1
 			return
 	inputs["ok"] += 1
-	var regen := Config.STAMINA_REGEN * dt + 2.0   # stamina refills no faster than it does
+	var regen := Config.STAMINA_REGEN * dt * (Config.SHROOM_REGEN if rat.shroom_t > 0.0 else 1.0) + 2.0   # stamina refills no faster than it does
 	rat.stamina = clampf(float(pkt.get("s", rat.stamina)), 0.0, minf(rat.max_stamina(), rat.stamina + regen)) \
 		if pkt.get("s") is float else rat.stamina
 	rat.position = pos
@@ -578,4 +578,4 @@ func _private(r: Rat) -> Dictionary:
 	return {"mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by,
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0}
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t}

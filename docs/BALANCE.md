@@ -153,6 +153,9 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `[1.0, 0.5, 0.4, 0.3]` | `DASH_CARRY` |  | Dash strength while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:20` |
 | `40.0` | `DASH_CARRY_COST` |  | Stamina a dash costs while carrying any cheese. | `scripts/core/config.gd:21` |
 | `14.0` | `STAMINA_REGEN` | a 100-stamina rat refills in 7 s | Stamina regained per second (not while dashing or sprinting). | `scripts/core/config.gd:82` |
+| `6.0` | `SHROOM_BOOST_TIME` | s | Breaking a mushroom block (cap or stem) gives a boost this long; breaking another refreshes it. | `scripts/core/config.gd` |
+| `1.3` | `SHROOM_SPEED` | x running speed | Mushroom boost: running speed. | `scripts/core/config.gd` |
+| `2.5` | `SHROOM_REGEN` | x stamina refill | Mushroom boost: how much faster stamina refills. | `scripts/core/config.gd` |
 | `1.45` | `SPRINT_SPEED` | x running speed | Sprinting (hold Ctrl; tap L3 on a controller). | `scripts/core/config.gd` |
 | `18.0` | `SPRINT_STAMINA` | about 5.5 s of sprint for 100 stamina | Stamina per second while sprinting. | `scripts/core/config.gd` |
 | `25.0` | `SPRINT_RESUME` |  | Run dry and you can't sprint again until stamina is back to this. | `scripts/core/config.gd` |

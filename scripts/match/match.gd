@@ -873,7 +873,12 @@ func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
 		tally(rat, "mined")
 	elif rat == null:
 		return
-	elif drop == "scrap":
+	if id == Blocks.SHROOM_CAP or id == Blocks.SHROOM_STEM:
+		# mushrooms: a burst of speed and quick stamina for a few seconds
+		if rat.shroom_t <= 0.0:
+			fx.emit("shroom", rat.position, rat.id)
+		rat.shroom_t = Config.SHROOM_BOOST_TIME
+	if drop == "scrap":
 		var gain := roundi(Config.BASE_SCRAP_PER_BLOCK * multiplier(rat.team))
 		if has_mutator("scrap_rush") and not free_mode:
 			gain *= Config.SCRAP_RUSH

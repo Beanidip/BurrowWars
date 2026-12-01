@@ -133,8 +133,9 @@ func _run() -> void:
 	var menu: MainMenu = main.menu
 	var panel := menu.get_child(2).get_child(0) as Control
 	# --- home page: the focus starts on Play and the D-pad moves it ------
+	Inputs.set_controller_prompts(true)   # (the Controller setting, ticked)
 	await pad(JOY_BUTTON_DPAD_UP)
-	check(Inputs.using_pad, "touching the pad switches prompts to the controller")
+	check(Inputs.using_pad, "with the Controller setting on, prompts show the controller")
 	check(focus_text().contains("Cheese Race"), "home page: the focus starts on the first button (%s)" % focus_text())
 	await pad(JOY_BUTTON_DPAD_DOWN)
 	check(focus_text().contains("Learn to Play"), "D-pad Down moves to the next button (%s)" % focus_text())
@@ -283,11 +284,11 @@ func _run() -> void:
 	var navs := 0
 	for c in hud._dialog.find_children("*", "Button", true, false):
 		navs += 1 if c.has_meta("shop_page") else 0
-	check(navs == ClassDefs.SHOP_CATS.size() + 3, "pages down the left: All, each category, Team Stash, Change Class (%d)" % navs)
+	check(navs == ClassDefs.SHOP_CATS.size() + 1, "categories down the left: All and each category (%d)" % navs)
 	var tabs := 0
 	for c in hud._dialog.find_children("*", "Button", true, false):
 		tabs += 1 if c.has_meta("tab") else 0
-	check(tabs == 3, "Workshop | Pack | Colours tabs (%d)" % tabs)
+	check(tabs == 5, "Workshop | Stash | Class | Pack | Colours tabs (%d)" % tabs)
 	check(fits((hud._dialog as Control).get_child(1) as Control), "workshop fits 1280x800")
 	var headings: Array[String] = []
 	for c in hud._dialog.find_children("*", "Label", true, false):
@@ -300,6 +301,12 @@ func _run() -> void:
 	var list: ScrollContainer = hud._dialog.find_children("*", "ScrollContainer", true, false)[0]
 	check(inside(list) and list.scroll_vertical > 0, "moving down the shop scrolls it (%d)" % list.scroll_vertical)
 	await shot("pad_03_workshop")
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(hud._dialog_kind == "stash", "RB: the team stash")
+	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "stash fits, text big enough")
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(hud._dialog_kind == "class", "RB: change class")
+	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "class change fits, text big enough")
 	await pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(hud._dialog_kind == "inventory", "RB: the pack")
 	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "pack fits, text big enough")
