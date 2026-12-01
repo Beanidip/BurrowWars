@@ -130,11 +130,11 @@ func host_role() -> String:
 func _buttons(h: HBoxContainer) -> void:
 	match host_role():
 		"offline":
-			_first = UiKit.button("Play again (new map)", func() -> void: next_game.emit(), Vector2(240, 46))
+			_first = UiKit.primary(UiKit.button("Play again (new map)", func() -> void: next_game.emit(), Vector2(260, 48)), 20)
 			h.add_child(_first)
 			h.add_child(UiKit.button("Main menu", func() -> void: leave.emit(), Vector2(180, 46)))
 		"host":
-			_first = UiKit.button("Next game (new map)", func() -> void: next_game.emit(), Vector2(240, 46))
+			_first = UiKit.primary(UiKit.button("Next game (new map)", func() -> void: next_game.emit(), Vector2(260, 48)), 20)
 			h.add_child(_first)
 			h.add_child(UiKit.button("Back to the lobby", func() -> void: to_lobby.emit(), Vector2(220, 46)))
 			h.add_child(UiKit.button("Main menu (ends the game)", func() -> void: leave.emit(), Vector2(260, 46)))

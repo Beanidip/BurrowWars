@@ -1,9 +1,10 @@
 class_name UiKit
-## Shared look for every menu: grained wood panels framed half in Blue and
-## half in Red (split on the diagonal, like the map: Blue's corner top-left,
-## Red's bottom-right), brass buttons, parchment text. The panel texture is
-## generated once in code and drawn as a 9-slice, so it scales cleanly at any
-## resolution (the project uses canvas_items stretch with an expanding aspect).
+## Shared look for every menu: plank-wood panels with brass corner brackets,
+## chunky beveled buttons (a gold glow on the selected one), a big gold button
+## for the main action, cheese-knob sliders, brass dividers and title plates.
+## The pieces are pixel art in assets/ui/ (drawn by tools/make_ui.py, paint
+## over them to restyle), used as 9-slices so they fit any size; anything
+## missing falls back to plain drawn boxes.
 
 const WOOD_DARK := Color(0.16, 0.11, 0.07)
 const WOOD := Color(0.33, 0.22, 0.13)
@@ -21,8 +22,13 @@ static func clear_cache() -> void:
 	_theme = null
 	_panel_style = null
 
-const PANEL_TEX := 256       # generated texture size
-const PANEL_EDGE := 22       # 9-slice margin (border + rounded corner)
+const PANEL_TEX := 256       # generated texture size (the fallback when the file is missing)
+const PANEL_EDGE := 40       # 9-slice margin of assets/ui/panel_frame.png (border + corner brackets)
+const BTN_EDGE := 12         # ...of the button pieces
+const GLOW := 6              # the glow drawn outside a selected button's frame
+const UI_DIR := "res://assets/ui/"
+const GOLD_TEXT := Color(1.0, 0.95, 0.82)
+const OUTLINE := Color(0.12, 0.07, 0.03)
 const PANEL_RADIUS := 14.0
 const PANEL_BORDER := 6.0
 
@@ -44,7 +50,9 @@ static func team_panel() -> StyleBoxTexture:
 		file_style.texture_margin_right = PANEL_EDGE
 		file_style.texture_margin_top = PANEL_EDGE
 		file_style.texture_margin_bottom = PANEL_EDGE
-		file_style.set_content_margin_all(18)
+		file_style.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE   # (planks repeat, not stretch)
+		file_style.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		file_style.set_content_margin_all(26)
 		_panel_style = file_style
 		return file_style
 	var n := PANEL_TEX
@@ -109,28 +117,75 @@ static func box(bg: Color, border: Color, radius := 8, width := 2, pad := 10) ->
 	return s
 
 
+static func skin(file: String, edge: int, fallback: StyleBox, pad_h := 12, pad_v := 8, glow := 0) -> StyleBox:
+	## A 9-slice piece from assets/ui/ (`edge` px of frame each side, plus
+	## `glow` px drawn outside the control's rect), or `fallback` without it.
+	var path := UI_DIR + file
+	if not ResourceLoader.exists(path):
+		return fallback
+	var s := StyleBoxTexture.new()
+	s.texture = load(path)
+	s.set_texture_margin_all(edge + glow)
+	s.set_expand_margin_all(glow)
+	s.content_margin_left = pad_h
+	s.content_margin_right = pad_h
+	s.content_margin_top = pad_v
+	s.content_margin_bottom = pad_v
+	return s
+
+
+static func tex(file: String) -> Texture2D:
+	var path := UI_DIR + file
+	return load(path) if ResourceLoader.exists(path) else null
+
+
 static func theme() -> Theme:
 	if _theme != null:
 		return _theme
 	var t := Theme.new()
 	t.default_font_size = 17
-	for type: String in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", type, box(WOOD, BRASS.darkened(0.35), 8, 2, 8))
-		t.set_stylebox("hover", type, box(WOOD_LIGHT, BRASS, 8, 2, 8))
-		t.set_stylebox("pressed", type, box(WOOD_DARK, BRASS, 8, 3, 8))
-		t.set_stylebox("disabled", type, box(WOOD_DARK.lightened(0.05), WOOD, 8, 2, 8))
+	# a bolder cut of the default font: chunky, like the pixel art around it
+	var bold := FontVariation.new()
+	bold.base_font = ThemeDB.fallback_font
+	bold.variation_embolden = 0.45
+	t.default_font = bold
+	var normal := skin("btn_normal.png", BTN_EDGE, box(WOOD, BRASS.darkened(0.35), 8, 2, 8))
+	var hover := skin("btn_hover.png", BTN_EDGE, box(WOOD_LIGHT, BRASS, 8, 2, 8))
+	var selected := skin("btn_selected.png", BTN_EDGE, box(WOOD_DARK, BRASS, 8, 3, 8), 12, 8, GLOW)
+	var disabled := skin("btn_disabled.png", BTN_EDGE, box(WOOD_DARK.lightened(0.05), WOOD, 8, 2, 8))
+	for type: String in ["Button", "OptionButton", "MenuButton"]:
+		t.set_stylebox("normal", type, normal)
+		t.set_stylebox("hover", type, hover)
+		t.set_stylebox("pressed", type, selected)
+		t.set_stylebox("hover_pressed", type, selected)
+		t.set_stylebox("disabled", type, disabled)
 		t.set_stylebox("focus", type, focus_ring())
 		t.set_color("font_color", type, PAPER)
 		t.set_color("font_hover_color", type, Color.WHITE)
-		t.set_color("font_pressed_color", type, BRASS)
+		t.set_color("font_focus_color", type, Color.WHITE)
+		t.set_color("font_pressed_color", type, BRASS.lightened(0.3))
+		t.set_color("font_hover_pressed_color", type, BRASS.lightened(0.45))
 		t.set_color("font_disabled_color", type, PAPER.darkened(0.5))
+		t.set_color("font_outline_color", type, OUTLINE)
+		t.set_constant("outline_size", type, 5)
+		t.set_constant("h_separation", type, 8)
+	var arrow := tex("arrow_down.png")
+	if arrow != null:
+		t.set_icon("arrow", "OptionButton", arrow)
 	t.set_stylebox("panel", "PanelContainer", team_panel())
-	t.set_stylebox("background", "ProgressBar", box(WOOD_DARK, WOOD, 6, 2, 0))
-	t.set_stylebox("fill", "ProgressBar", box(BRASS, BRASS.lightened(0.2), 6, 1, 0))
+	t.set_stylebox("background", "ProgressBar", skin("slider_track.png", 6, box(WOOD_DARK, WOOD, 6, 2, 0), 0, 0))
+	t.set_stylebox("fill", "ProgressBar", skin("slider_fill.png", 6, box(BRASS, BRASS.lightened(0.2), 6, 1, 0), 0, 0))
 	t.set_color("font_color", "Label", PAPER)
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.55))
+	t.set_constant("shadow_offset_x", "Label", 0)
+	t.set_constant("shadow_offset_y", "Label", 2)
+	t.set_color("font_outline_color", "Label", OUTLINE)
 	t.set_color("font_color", "CheckBox", PAPER)
-	t.set_stylebox("normal", "LineEdit", box(WOOD_DARK, WOOD_LIGHT, 6, 2, 6))
+	var field := skin("field.png", 6, box(WOOD_DARK, WOOD_LIGHT, 6, 2, 6), 10, 6)
+	t.set_stylebox("normal", "LineEdit", field)
+	t.set_stylebox("read_only", "LineEdit", field)
 	t.set_color("font_color", "LineEdit", PAPER)
+	t.set_color("font_placeholder_color", "LineEdit", PAPER.darkened(0.35))
 	# a ticked CheckBox would otherwise borrow the Button's "pressed" frame and look selected
 	for state: String in ["normal", "pressed", "disabled", "hover_pressed"]:
 		t.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
@@ -139,6 +194,48 @@ static func theme() -> Theme:
 	t.set_color("font_hover_color", "CheckBox", Color.WHITE)
 	t.set_color("font_pressed_color", "CheckBox", PAPER)
 	t.set_color("font_hover_pressed_color", "CheckBox", Color.WHITE)
+	t.set_constant("outline_size", "CheckBox", 0)
+	var on := tex("check_on.png")
+	var off := tex("check_off.png")
+	if on != null and off != null:
+		for type: String in ["CheckBox", "PopupMenu"]:
+			t.set_icon("checked", type, on)
+			t.set_icon("unchecked", type, off)
+		t.set_icon("checked_disabled", "CheckBox", on)
+		t.set_icon("unchecked_disabled", "CheckBox", off)
+	# sliders: a dark groove, gold up to a cheese-wedge knob
+	t.set_stylebox("slider", "HSlider", skin("slider_track.png", 6, box(WOOD_DARK, WOOD, 6, 2, 0), 0, 6))
+	var fill := skin("slider_fill.png", 6, box(BRASS, BRASS.lightened(0.2), 6, 1, 0), 0, 6)
+	t.set_stylebox("grabber_area", "HSlider", fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
+	var knob := tex("slider_knob.png")
+	if knob != null:
+		for icon: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+			t.set_icon(icon, "HSlider", knob)
+	# drop-down lists and tooltips
+	var chip := skin("chip.png", BTN_EDGE, box(WOOD_DARK, BRASS.darkened(0.3), 6, 2, 6), 10, 8)
+	t.set_stylebox("panel", "PopupMenu", chip)
+	t.set_stylebox("hover", "PopupMenu", skin("btn_hover.png", BTN_EDGE, box(WOOD_LIGHT, BRASS, 6, 1, 4), 6, 4))
+	t.set_color("font_color", "PopupMenu", PAPER)
+	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
+	t.set_constant("v_separation", "PopupMenu", 8)
+	t.set_stylebox("panel", "TooltipPanel", chip)
+	t.set_color("font_color", "TooltipLabel", PAPER)
+	# scroll bars in brass
+	for bar: String in ["VScrollBar", "HScrollBar"]:
+		t.set_stylebox("scroll", bar, box(Color(0, 0, 0, 0.35), Color(0, 0, 0, 0), 4, 0, 4))
+		t.set_stylebox("grabber", bar, box(BRASS.darkened(0.3), BRASS.darkened(0.5), 4, 1, 4))
+		t.set_stylebox("grabber_highlight", bar, box(BRASS, BRASS.darkened(0.3), 4, 1, 4))
+		t.set_stylebox("grabber_pressed", bar, box(BRASS.lightened(0.2), BRASS, 4, 1, 4))
+	var line := StyleBoxLine.new()
+	line.color = Color(BRASS.r, BRASS.g, BRASS.b, 0.28)
+	line.thickness = 2
+	t.set_stylebox("separator", "HSeparator", line)
+	var vline := StyleBoxLine.new()
+	vline.color = Color(BRASS.r, BRASS.g, BRASS.b, 0.45)
+	vline.thickness = 2
+	vline.vertical = true
+	t.set_stylebox("separator", "VSeparator", vline)
 	# a bright ring shows where a controller's focus is
 	for type: String in ["CheckBox", "HSlider", "LineEdit", "RichTextLabel"]:
 		t.set_stylebox("focus", type, focus_ring())
@@ -146,8 +243,100 @@ static func theme() -> Theme:
 	return t
 
 
+static func primary(b: Button, font_size := 24) -> Button:
+	## The page's main action: the big gold button.
+	b.add_theme_stylebox_override("normal", skin("btn_gold.png", BTN_EDGE, box(BRASS, BRASS.lightened(0.3), 8, 3, 8)))
+	b.add_theme_stylebox_override("hover", skin("btn_gold_hover.png", BTN_EDGE, box(BRASS.lightened(0.15), Color.WHITE, 8, 3, 8), 12, 8, GLOW))
+	b.add_theme_stylebox_override("pressed", skin("btn_gold_pressed.png", BTN_EDGE, box(BRASS.darkened(0.2), BRASS, 8, 3, 8)))
+	b.add_theme_stylebox_override("hover_pressed", skin("btn_gold_pressed.png", BTN_EDGE, box(BRASS.darkened(0.2), BRASS, 8, 3, 8)))
+	for c: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, GOLD_TEXT)
+	b.add_theme_color_override("font_outline_color", Color(0.32, 0.17, 0.04))
+	b.add_theme_constant_override("outline_size", 7)
+	b.add_theme_font_size_override("font_size", font_size)
+	return b
+
+
+static func heading(text: String, size := 28, color := BRASS.lightened(0.15)) -> Label:
+	## A big title in outlined gold.
+	var l := label(text, size, color)
+	l.add_theme_constant_override("outline_size", 8)
+	return l
+
+
+static func title_plate(text: String, icon := "pickaxe", banners := true) -> Control:
+	## The page title on a brass-framed plate, a pickaxe each side, and a red
+	## cheese pennant hanging at either end.
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 18)
+	var pennant := tex("pennant.png")
+	if banners and pennant != null:
+		row.add_child(_texture(pennant, Vector2(30, 44)))
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", skin("plaque.png", 16, box(WOOD_DARK, BRASS, 6, 3, 8), 26, 3))
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 14)
+	if icon != "":
+		h.add_child(Icons.rect(icon, 30))
+	h.add_child(heading(text, 30))
+	if icon != "":
+		var right := Icons.rect(icon, 30)
+		right.flip_h = true
+		h.add_child(right)
+	plate.add_child(h)
+	row.add_child(plate)
+	if banners and pennant != null:
+		row.add_child(_texture(pennant, Vector2(30, 44)))
+	return row
+
+
+static func _texture(t: Texture2D, size: Vector2) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = t
+	r.custom_minimum_size = size
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return r
+
+
+static func chip(text: String, icon := "", width := 168.0) -> PanelContainer:
+	## The dark tag a settings row is labelled with: an icon and a word.
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", skin("chip.png", BTN_EDGE, box(WOOD_DARK, BRASS.darkened(0.3), 6, 2, 6), 12, 5))
+	p.custom_minimum_size = Vector2(width, 0)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	if icon != "":
+		var r := Icons.rect(icon, 24) if not ClassDefs.CLASSES.has(icon) else _texture(Icons.class_tex(icon), Vector2(24, 24))
+		h.add_child(r)
+	var l := label(text, 18, PAPER)
+	l.add_theme_constant_override("outline_size", 4)
+	h.add_child(l)
+	p.add_child(h)
+	return p
+
+
+static func divider() -> Control:
+	## A brass rule with a diamond at each end, between groups of settings.
+	var t := tex("divider.png")
+	if t == null:
+		return HSeparator.new()
+	var n := NinePatchRect.new()
+	n.texture = t
+	n.patch_margin_left = 14
+	n.patch_margin_right = 14
+	n.custom_minimum_size = Vector2(0, 14)
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return n
+
+
 static func focus_ring() -> StyleBoxFlat:
-	var f := box(Color(0, 0, 0, 0), Color.WHITE, 8, 3, 8)
+	var f := box(Color(0, 0, 0, 0), Color(1.0, 0.97, 0.85), 8, 3, 8)
 	f.expand_margin_left = 2
 	f.expand_margin_right = 2
 	f.expand_margin_top = 2

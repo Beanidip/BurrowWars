@@ -60,7 +60,8 @@ the head itself, no code change.
 | File | Size | What | Status |
 |---|---|---|---|
 | `burrow_masthead.png` | 512 × 104 | The banner above the main menu (rat, cheese, title strip) | Replace |
-| `panel_frame.png` | 256 × 256 | Frame of every menu and dialog, stretched as a 9-slice (outer 22 px = frame and corners; left half blue, right half red, wood inside) | Generated |
+| `panel_frame.png` | 176 × 176 | Frame of every menu and dialog, a 9-slice (outer 40 px = plank border and brass corner brackets; the middle tiles) | Generated |
+| Menu skin: `btn_*.png`, `chip.png`, `plaque.png`, `pennant.png`, `divider.png`, `slider_*.png`, `check_*.png`, `arrow_down.png`, `field.png` | see ART_SPEC.md | Buttons, row tags, title plate, banners, dividers, sliders, tick boxes, text boxes | Generated (`tools/make_ui.py`) |
 | `burrow_cheese.png` | 48 × 48 | The spinning cheese on the loading screen | Replace |
 | `burrow_cheese_small.png` | 24 × 24 | Cheese counter in the HUD | Replace |
 | `burrow_hammer_small.png`, `burrow_gear_small.png` | 24 × 24 | Icons on the Free Build and Settings menu buttons | Replace |

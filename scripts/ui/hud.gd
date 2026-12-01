@@ -810,7 +810,7 @@ func _dialog_header(v: VBoxContainer, title: String, close_key: String) -> void:
 	if TABS.has(_dialog_kind):
 		_dialog_tabs(v)
 	var h := HBoxContainer.new()
-	var t := UiKit.label(title, 26, UiKit.BRASS)
+	var t := UiKit.heading(title, 26)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
 	h.add_child(UiKit.button("Close [%s]" % (Inputs.back_name() if Inputs.using_pad else close_key), close_dialog, Vector2(140, 36)))
@@ -1080,7 +1080,7 @@ func _fill_pause(v: VBoxContainer) -> void:
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 12)
-	var resume := UiKit.button("Resume", close_dialog, Vector2(180, 44))
+	var resume := UiKit.primary(UiKit.button("Resume", close_dialog, Vector2(180, 44)), 20)
 	_focus_pick = resume
 	h.add_child(resume)
 	if not m.replica:   # offline or hosting: you hold the real map

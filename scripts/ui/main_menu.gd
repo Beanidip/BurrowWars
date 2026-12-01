@@ -93,7 +93,7 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	# strata stripes: a quick "cross-section of earth" backdrop
-	var strata := [Color(0.36, 0.56, 0.26), Color(0.42, 0.28, 0.18), Color(0.34, 0.23, 0.15), Color(0.27, 0.25, 0.26), Color(0.2, 0.18, 0.2)]
+	var strata := [Color(0.2, 0.31, 0.16), Color(0.22, 0.15, 0.1), Color(0.17, 0.12, 0.09), Color(0.13, 0.12, 0.14), Color(0.09, 0.08, 0.11)]
 	var stack := VBoxContainer.new()
 	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stack.add_theme_constant_override("separation", 0)
@@ -118,6 +118,7 @@ func _ready() -> void:
 
 func _clear() -> void:
 	_back = Callable()
+	_page.add_theme_constant_override("separation", 10)
 	for c in _page.get_children():
 		_page.remove_child(c)
 		c.queue_free()
@@ -131,7 +132,7 @@ func _header(subtitle: String) -> void:
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.custom_minimum_size = Vector2(0, 104)
 		_page.add_child(art)
-	var title := UiKit.label("BURROW WARS", 44, UiKit.BRASS)
+	var title := UiKit.heading("BURROW WARS", 46)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_page.add_child(title)
 	var sub := UiKit.label(subtitle, 19, UiKit.PAPER)
@@ -146,7 +147,7 @@ func _show_home() -> void:
 	col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_theme_constant_override("separation", 8)
 	_page.add_child(col)
-	var play := Icons.on_button(UiKit.button("Cheese Race / Scrap Race (Bots)", _show_setup, Vector2(320, 52)), "cheese")
+	var play := UiKit.primary(Icons.on_button(UiKit.button("Cheese Race / Scrap Race (Bots)", _show_setup, Vector2(340, 54)), "cheese"), 20)
 	if not bool(Config.get_value("tutorial_done")):
 		var hint := UiKit.label("New here? Try Learn to Play first - about five minutes.", 15, UiKit.BRASS)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -203,53 +204,55 @@ func _show_host_setup() -> void:
 
 func _setup_page() -> void:
 	_clear()
-	_page.add_child(UiKit.label("Host an online game" if _hosting else "Game setup", 28, UiKit.BRASS))
+	_page.add_theme_constant_override("separation", 7)   # (a tall page: a little tighter)
+	_page.add_child(UiKit.title_plate("Host a Game" if _hosting else "Game Setup"))
 	# mode
 	var modes := HBoxContainer.new()
-	modes.add_theme_constant_override("separation", 8)
-	var first_mode: Button = null
+	modes.add_theme_constant_override("separation", 10)
 	for mode: String in ["race", "scrap"]:
 		var mb := Icons.on_button(UiKit.button("Cheese Race" if mode == "race" else "Scrap Race", func() -> void:
 			if _mode != mode:
 				_mode = mode
 				_setup_page()
-				_focus_mode(), Vector2(200, 40)), "cheese" if mode == "race" else "scrap")
+				_focus_mode(), Vector2(200, 42)), "cheese" if mode == "race" else "scrap")
 		mb.toggle_mode = true
 		mb.button_pressed = mode == _mode
 		mb.set_meta("mode", mode)
 		modes.add_child(mb)
-		if first_mode == null:
-			first_mode = mb
-	var mode_blurb := UiKit.label("Bank the most golden cheese." if _mode == "race" else "Bank scrap; cheese makes yours worth more.", 15, UiKit.PAPER.darkened(0.1))
-	modes.add_child(mode_blurb)
-	_page.add_child(UiKit.row(UiKit.label("Mode"), modes))
-	_page.add_child(UiKit.row(UiKit.label("Extras"), _option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any.")))
-	_page.add_child(UiKit.row(UiKit.label("Modifiers"), _option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any.")))
+	modes.add_child(VSeparator.new())
+	modes.add_child(UiKit.wrapped("Bank the most golden cheese." if _mode == "race" else "Bank scrap; cheese makes yours worth more.", 15, UiKit.PAPER.darkened(0.05)))
+	_section("Mode", "pad", modes)
+	_section("Extras", "star", _option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any."))
+	_section("Modifiers", "gear", _option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any."))
 	# team
 	var teams := HBoxContainer.new()
-	teams.add_theme_constant_override("separation", 8)
+	teams.add_theme_constant_override("separation", 10)
 	_team_buttons.clear()
 	for t in 2:
-		var b := UiKit.button(Match.TEAM_NAMES[t] + " team", _pick_team.bind(t), Vector2(160, 40))
+		var b := UiKit.button(Match.TEAM_NAMES[t] + " team", _pick_team.bind(t), Vector2(190, 42))
 		b.toggle_mode = true
-		b.add_theme_color_override("font_color", UiKit.TEAM[t])
-		b.add_theme_color_override("font_pressed_color", UiKit.TEAM[t].lightened(0.3))
+		b.add_theme_color_override("font_color", UiKit.TEAM[t].lightened(0.15))
+		b.add_theme_color_override("font_hover_color", UiKit.TEAM[t].lightened(0.35))
+		b.add_theme_color_override("font_pressed_color", UiKit.TEAM[t].lightened(0.35))
+		b.add_theme_color_override("font_hover_pressed_color", UiKit.TEAM[t].lightened(0.5))
 		teams.add_child(b)
 		_team_buttons.append(b)
-	_page.add_child(UiKit.row(UiKit.label("Team"), teams))
+	_section("Team", "team", teams)
 	# class
 	var classes := HBoxContainer.new()
-	classes.add_theme_constant_override("separation", 8)
+	classes.add_theme_constant_override("separation", 10)
 	_class_buttons.clear()
 	for id: String in ClassDefs.ORDER:
-		var cb := Icons.on_button(UiKit.button(ClassDefs.CLASSES[id]["name"], _pick_class.bind(id), Vector2(130, 40)), id, true)
+		var cb := Icons.on_button(UiKit.button(ClassDefs.CLASSES[id]["name"], _pick_class.bind(id), Vector2(150, 42)), id, true)
 		cb.toggle_mode = true
 		classes.add_child(cb)
 		_class_buttons[id] = cb
-	_page.add_child(UiKit.row(UiKit.label("Class"), classes))
+	_section("Class", "helmet", classes, false)
 	_blurb = UiKit.wrapped("", 15, UiKit.PAPER.darkened(0.1))
-	_blurb.custom_minimum_size = Vector2(0, 44)
+	_blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_blurb.custom_minimum_size = Vector2(0, 22)
 	_page.add_child(_blurb)
+	_page.add_child(UiKit.divider())
 	# goal
 	var goal_label := UiKit.label("", 17)
 	var goal_slider: HSlider
@@ -264,48 +267,88 @@ func _setup_page() -> void:
 			goal_label.text = _goal_text()
 		)
 	goal_label.text = _goal_text()
-	_page.add_child(UiKit.row(goal_label, goal_slider))
+	_setting("scrap" if _mode == "scrap" else "cheese", goal_label, goal_slider)
 	var size_label := UiKit.label("", 17)
 	var size_slider := UiKit.slider(1, 8, 1, _team_size, func(v: float) -> void:
 		_team_size = int(v)
 		size_label.text = _size_text()
 	)
 	size_label.text = _size_text()
-	_page.add_child(UiKit.row(size_label, size_slider))
+	_setting("team", size_label, size_slider)
 	var skill_names := ["Relaxed", "Normal", "Fierce"]
 	var skill_label := UiKit.label("Bot skill: " + skill_names[_skill], 17)
 	var skill_slider := UiKit.slider(0, 2, 1, _skill, func(v: float) -> void:
 		_skill = int(v)
 		skill_label.text = "Bot skill: " + skill_names[_skill]
 	)
-	_page.add_child(UiKit.row(skill_label, skill_slider))
+	_setting("bot", skill_label, skill_slider)
 	_seed_edit = LineEdit.new()
 	_seed_edit.placeholder_text = "random"
-	_seed_edit.custom_minimum_size = Vector2(220, 34)
-	_page.add_child(UiKit.row(UiKit.label("Map seed (same seed = same map)"), _seed_edit))
-	_page.add_child(_map_row())
+	_seed_edit.custom_minimum_size = Vector2(300, 36)
+	var seed_box := HBoxContainer.new()
+	seed_box.add_theme_constant_override("separation", 8)
+	seed_box.add_child(_seed_edit)
+	var roll := UiKit.button("", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(44, 36))
+	roll.icon = Icons.tex("dice")
+	roll.expand_icon = true
+	roll.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	roll.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	roll.tooltip_text = "Roll a random seed"
+	seed_box.add_child(roll)
+	_setting("dice", UiKit.label("Map seed (same seed = same map)"), seed_box)
+	var map_row := _map_row()
+	_page.add_child(map_row)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 12)
-	buttons.add_child(UiKit.button("Back", _show_online if _hosting else _show_home, Vector2(160, 46)))
-	var go := UiKit.button("Open server & play" if _hosting else "Start digging!", _start_race, Vector2(260, 46))
+	buttons.add_theme_constant_override("separation", 24)
+	buttons.add_child(UiKit.button("Back", _show_online if _hosting else _show_home, Vector2(200, 52)))
+	var go := UiKit.primary(UiKit.button("Open server & play" if _hosting else "Start digging!", _start_race, Vector2(340, 56)), 26)
+	go.icon = Icons.tex("pickaxe")
+	go.expand_icon = true
+	go.add_theme_constant_override("icon_max_width", 30)
+	go.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if _hosting:
 		_port_edit = LineEdit.new()
 		_port_edit.text = str(Net.DEFAULT_PORT)
 		_port_edit.custom_minimum_size = Vector2(120, 34)
-		_page.add_child(UiKit.row(UiKit.label("Port (UDP; forward it on your router for internet play)"), _port_edit))
+		_setting("online", UiKit.label("Port (UDP; forward it on your router for internet play)"), _port_edit)
 		_lobby_check = CheckBox.new()
 		_lobby_check.text = "Wait in the playground lobby: friends join there, and the match starts when you press %s" % Inputs.key_name("start_match")
 		_lobby_check.button_pressed = bool(Config.get_value("host_lobby"))
 		_lobby_check.toggled.connect(func(on: bool) -> void: go.text = "Open lobby" if on else "Open server & play")
-		_page.add_child(UiKit.row(UiKit.label("Lobby"), _lobby_check))
+		_section("Lobby", "teleporter", _lobby_check, false)
 		go.text = "Open lobby" if _lobby_check.button_pressed else "Open server & play"
+	_page.add_child(UiKit.divider())
 	buttons.add_child(go)
 	_page.add_child(buttons)
 	_pick_team(_team)
 	_pick_class(_class)
 	_back = _show_online if _hosting else _show_home
 	go.grab_focus()
+
+
+func _section(title: String, icon: String, content: Control, _line := true) -> void:
+	## A settings row: its tag (icon and word) on the left, the choices after it.
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	h.add_child(UiKit.chip(title, icon))
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(content)
+	_page.add_child(h)
+
+
+func _setting(icon: String, left: Control, right: Control) -> void:
+	## A slider-style row: an icon, what it is, and the control on the right.
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	h.add_child(Icons.rect(icon, 26))
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(left)
+	if right is HSlider:
+		right.custom_minimum_size = Vector2(380, 24)
+		right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(right)
+	_page.add_child(h)
 
 
 func _size_text() -> String:
@@ -339,7 +382,12 @@ func _option_picker(ids: Array, hint: String) -> Control:
 	box.add_theme_constant_override("separation", 10)
 	var pick := MenuButton.new()
 	pick.flat = false
-	pick.custom_minimum_size = Vector2(260, 38)
+	pick.custom_minimum_size = Vector2(300, 40)
+	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	pick.icon = UiKit.tex("arrow_down.png")
+	pick.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	pick.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pick.clip_text = true
 	pick.focus_mode = Control.FOCUS_ALL
 	var popup := pick.get_popup()
 	popup.hide_on_checkable_item_selection = false   # (tick several in one go)
@@ -348,14 +396,14 @@ func _option_picker(ids: Array, hint: String) -> Control:
 		popup.add_check_item(String(Mutators.NAMES[id]), i)
 		popup.set_item_checked(i, _mutators.has(id))
 		popup.set_item_tooltip(i, String(Mutators.BLURBS[id]))
-	var about := UiKit.wrapped("", 13, UiKit.PAPER.darkened(0.15))
-	about.custom_minimum_size = Vector2(460, 0)
+	var about := UiKit.wrapped("", 14, UiKit.PAPER.darkened(0.1))
+	about.custom_minimum_size = Vector2(420, 0)
 	var refresh := func() -> void:
 		var mine: Array = _mutators.filter(func(id: String) -> bool: return ids.has(id))
 		var names := Mutators.describe(mine)
-		pick.text = "%s  v" % (names if names != "" else "None")
+		pick.text = names if names != "" else "None"
 		if mine.size() > 2:
-			pick.text = "%d ticked  v" % mine.size()
+			pick.text = "%d ticked" % mine.size()
 		# (one line: the latest one ticked; each option's tooltip has the rest)
 		about.text = String(Mutators.BLURBS[mine[-1]]) if not mine.is_empty() else hint
 	popup.id_pressed.connect(func(i: int) -> void:
@@ -369,6 +417,7 @@ func _option_picker(ids: Array, hint: String) -> Control:
 		refresh.call())
 	refresh.call()
 	box.add_child(pick)
+	box.add_child(VSeparator.new())
 	box.add_child(about)
 	return box
 
@@ -383,7 +432,7 @@ func _focus_mode() -> void:
 func _map_row() -> Control:
 	## "New map" or a saved / exported map from the maps folder.
 	_map_pick = OptionButton.new()
-	_map_pick.custom_minimum_size = Vector2(300, 34)
+	_map_pick.custom_minimum_size = Vector2(320, 38)
 	_map_pick.add_item("New map from the seed")
 	_map_paths = VoxelWorld.list_maps()
 	for path in _map_paths:
@@ -396,7 +445,14 @@ func _map_row() -> Control:
 			DirAccess.make_dir_recursive_absolute(VoxelWorld.MAPS_DIR)
 			OS.shell_open(ProjectSettings.globalize_path(VoxelWorld.MAPS_DIR)), Vector2(140, 34)))
 	box.tooltip_text = "Maps saved with F5 in Free Build or with Export map in the Esc menu. Put .bwmap files from friends in the maps folder to import them."
-	return UiKit.row(UiKit.label("Map"), box)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	h.add_child(Icons.rect("map", 26))
+	var l := UiKit.label("Map")
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	h.add_child(box)
+	return h
 
 
 func _selected_map() -> String:
@@ -440,7 +496,7 @@ func _start_race() -> void:
 func _show_free(hosting := false) -> void:
 	_free_hosting = hosting
 	_clear()
-	_page.add_child(UiKit.label("Host Free Build" if hosting else "Free Build", 28, UiKit.BRASS))
+	_page.add_child(UiKit.title_plate("Host Free Build" if hosting else "Free Build", "pickaxe", false))
 	_page.add_child(UiKit.wrapped("A creative sandbox: fly with N, everything is free. Start on a fresh map, or import one you saved (F5) or exported (Esc > Export map). Imported maps keep their carvings and machines.", 15, UiKit.PAPER.darkened(0.1)))
 	_page.add_child(_map_row())
 	var buttons := HBoxContainer.new()
@@ -471,7 +527,7 @@ func _start_tutorial() -> void:
 
 func _show_credits() -> void:
 	_clear()
-	_page.add_child(UiKit.label("Credits & Licences", 28, UiKit.BRASS))
+	_page.add_child(UiKit.title_plate("Credits & Licences", "", false))
 	var text := RichTextLabel.new()
 	text.bbcode_enabled = false
 	text.text = Credits.text()
@@ -491,7 +547,7 @@ func _show_credits() -> void:
 
 func _show_settings() -> void:
 	_clear()
-	_page.add_child(UiKit.label("Settings & Controls", 28, UiKit.BRASS))
+	_page.add_child(UiKit.title_plate("Settings & Controls", "", false))
 	var sc := UiKit.scroll(460)
 	(sc[1] as VBoxContainer).add_child(SettingsPanel.new())
 	_page.add_child(sc[0])
@@ -511,7 +567,7 @@ func _show_customize() -> void:
 	## Customize Rat: pick the hat your rat wears in every match. The preview
 	## can show any class and team, and turn around.
 	_clear()
-	_page.add_child(UiKit.label("Customize Rat", 28, UiKit.BRASS))
+	_page.add_child(UiKit.title_plate("Customize Rat", "", false))
 	_preview_as = {"class": _class, "team": _team, "view": "front", "t": 0.0}
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 28)
@@ -614,7 +670,7 @@ func _animate_preview(delta: float) -> void:
 func _show_online() -> void:
 	_clear()
 	_hosting = false
-	_page.add_child(UiKit.label("Play Online", 28, UiKit.BRASS))
+	_page.add_child(UiKit.title_plate("Play Online", "", false))
 	_name_edit = LineEdit.new()
 	_name_edit.max_length = Net.NAME_MAX
 	_name_edit.placeholder_text = "your rat's name"

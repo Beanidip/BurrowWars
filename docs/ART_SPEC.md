@@ -79,7 +79,20 @@ and dizzy effects.
 | File | Size | Used for |
 |---|---|---|
 | `burrow_masthead.png` | 512×104 | The title art above the menu |
-| `panel_frame.png` | 256×256 | Menu and dialog panels, as a 9-slice. The outer 22 px on each side are the frame and corners; the middle stretches. Left half blue, right half red, wood inside. |
+| `panel_frame.png` | 176×176 | Menu and dialog panels, as a 9-slice: the outer 40 px on each side are the plank border and brass corner brackets; the middle (96×96) tiles. |
+| `btn_normal.png`, `btn_hover.png`, `btn_disabled.png` | 48×36 | Buttons, as a 9-slice with a 12 px frame. |
+| `btn_selected.png` | 60×48 | A selected (pressed / toggled) button: the same 12 px frame plus 6 px of glow drawn outside it. |
+| `btn_gold.png`, `btn_gold_pressed.png` (48×36), `btn_gold_hover.png` (60×48, with glow) | | The big gold button for a page's main action (Start digging!, Resume, Play again). |
+| `chip.png` | 48×36 | The dark tag that labels each row on Game Setup (12 px frame). |
+| `plaque.png` | 80×44 | The title plate at the top of a page (16 px frame). |
+| `pennant.png` | 36×52 | The red cheese banner either side of the Game Setup title. |
+| `divider.png` | 48×14 | The brass rule between groups of settings (14 px ends, the middle stretches). |
+| `slider_track.png`, `slider_fill.png` (24×14, 6 px frame), `slider_knob.png` (24×24) | | Sliders: the groove, the gold part up to the knob, and the cheese knob. |
+| `check_on.png`, `check_off.png` | 20×20 | Tick boxes. |
+| `arrow_down.png` | 16×12 | The arrow on drop-down lists. |
+| `field.png` | 24×20 | Text boxes (6 px frame). |
+
+All of these are drawn by `tools/make_ui.py` at 2 screen pixels per art pixel; paint over them keeping each size and frame width. The row icons on Game Setup (`dice`, `map`, `star`, `team`, `bot`, `pad`, `pickaxe`, `helmet`) are single files in `assets/icons/` from the same script.
 | `burrow_cheese.png` | 48×48 | The spinning loading-screen cheese |
 | `burrow_cheese_small.png` | 24×24 | The HUD cheese counter |
 | `burrow_hammer_small.png`, `burrow_gear_small.png` | 24×24 | Menu button icons (Free Build, Settings) |
