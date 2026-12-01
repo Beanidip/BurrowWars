@@ -67,6 +67,12 @@ var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
 var shop_page := "all"           # the workshop category showing: "all" or one of SHOP_CATS
 var shop_pick := ""              # the item picked in the workshop list
+var _swatch: Panel               # the Colours tab's preview block...
+var _swatch_name: Label
+var _swatch_kind: Label
+var _pack_pick := ""             # the gadget picked in the pack
+var _pack_rows: Dictionary = {}
+var _pack_card: HBoxContainer
 var _stash_pick := "scrap"       # the resource picked on the Stash tab...
 var _stash_amount := 10          # ...and how much each Put / Take moves (9999: all)
 var _stash_rows: Dictionary = {}
@@ -1299,38 +1305,56 @@ func _pick_stash_amount(amount: int) -> void:
 
 
 func _fill_classes(right: VBoxContainer) -> void:
-	## A card per class: who it is, what it's good at, and a button to become it.
-	var well := _inset()
-	right.add_child(well)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 8)
-	well.add_child(list)
+	## Four class cards side by side: portrait, name, what it's built for, its
+	## abilities, and a button to become it.
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 10)
+	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(cards)
 	for id: String in ClassDefs.ORDER:
 		var cls: Dictionary = ClassDefs.CLASSES[id]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
+		var mine := id == rat.class_id
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.6), UiKit.BRASS if mine else UiKit.BRASS.darkened(0.45), 10, 3 if mine else 2, 12))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cards.add_child(card)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 6)
+		card.add_child(col)
 		var face := TextureRect.new()
 		face.texture = Icons.class_tex(id)
-		face.custom_minimum_size = Vector2(48, 48)
+		face.custom_minimum_size = Vector2(0, 110)
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		row.add_child(face)
-		var text := VBoxContainer.new()
-		text.add_theme_constant_override("separation", 0)
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var nm := UiKit.heading(String(cls["name"]) + ("   (you)" if id == rat.class_id else ""), 19)
-		text.add_child(nm)
-		var blurb := UiKit.wrapped(String(cls["blurb"]), 15, UiKit.PAPER.darkened(0.05))
-		text.add_child(blurb)
-		row.add_child(text)
-		var b := UiKit.button("Current" if id == rat.class_id else "Become " + String(cls["name"]), _change_class.bind(id), Vector2(190, 42))
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.toggle_mode = true
-		b.button_pressed = id == rat.class_id
-		row.add_child(b)
-		list.add_child(row)
-		if _focus_pick == null and id != rat.class_id:
+		col.add_child(face)
+		var nm := UiKit.heading(String(cls["name"]), 24)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(nm)
+		if mine:
+			var you := UiKit.label("your class", 14, UiKit.BRASS.lightened(0.2))
+			you.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			col.add_child(you)
+		col.add_child(HSeparator.new())
+		for stat: Array in [["Speed", "x%.2f" % float(cls["speed"])], ["Stamina", "%d" % int(cls["stamina"])], ["Carries", "%d cheese" % int(cls["carry"])]]:
+			var sr := HBoxContainer.new()
+			var k := UiKit.label(String(stat[0]), 15, UiKit.PAPER.darkened(0.15))
+			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sr.add_child(k)
+			sr.add_child(UiKit.label(String(stat[1]), 15, UiKit.BRASS.lightened(0.25)))
+			col.add_child(sr)
+		col.add_child(HSeparator.new())
+		for ab: Array in cls["abilities"]:
+			col.add_child(Icons.with_icon(String(ab[0]), UiKit.label(String(ab[1]), 15), 22))
+		var blurb := UiKit.wrapped(String(cls["blurb"]), 14, UiKit.PAPER.darkened(0.05))
+		blurb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		col.add_child(blurb)
+		var b := UiKit.button("Current" if mine else "Become", _change_class.bind(id), Vector2(0, 44))
+		if not mine:
+			UiKit.primary(b, 20)
+		b.disabled = mine
+		col.add_child(b)
+		if _focus_pick == null and not mine:
 			_focus_pick = b
 
 
@@ -1366,52 +1390,78 @@ func _say(text: String, is_error: bool) -> void:
 
 
 func _fill_colors(v: VBoxContainer) -> void:
+	## Solid colours and see-through glass in their own groups, and a preview
+	## of the block you'd place.
 	_dialog_header(v, "Paint Pots", Inputs.key_name("color_picker"))
-	var paint_text := "Pick a colour, then slot %s places painted blocks with right mouse (one dirt each, or stone when you have no dirt). With the chisel (%s) right mouse adds painted microvoxels. The bottom row is see-through glass (whole blocks only)." % [
-		Inputs.key_name("slot_%d" % (ClassDefs.MATS.size() + 1)), Inputs.key_name("chisel")]
-	if Inputs.using_pad:
-		paint_text = "Pick a colour, then %s places painted blocks (one dirt each, or stone when you have no dirt). With the chisel (%s / %s past the paint slot) %s adds painted microvoxels. The bottom row is see-through glass (whole blocks only)." % [
-			Inputs.key_name("place"), Inputs.key_name("prev_slot"), Inputs.key_name("next_slot"), Inputs.key_name("place")]
-	v.add_child(UiKit.wrapped(paint_text, 14, UiKit.PAPER.darkened(0.15)))
-	var grid := GridContainer.new()
-	grid.columns = 10
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var order: Array[int] = []
-	for k in Blocks.PALETTE_SOLID:
-		order.append(k)
-	while order.size() % 10 != 0:
-		order.append(-1)   # glass starts on its own row
-	for k in range(Blocks.PALETTE_SOLID, Blocks.PALETTE_SIZE):
-		order.append(k)
-	for k in order:
-		if k < 0:
-			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(46, 46)
-			grid.add_child(gap)
-			continue
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(46, 46)
-		b.tooltip_text = Blocks.PALETTE_NAMES[k]
-		var col := Blocks.paint_color(k)
-		if k >= Blocks.PALETTE_SOLID:
-			b.text = "glass"
-			b.add_theme_font_size_override("font_size", 12)
-			b.add_theme_color_override("font_color", UiKit.INK)
-			col = Color(col.r, col.g, col.b, 0.55)
-		var chosen := k == ctl.selected_color
-		if chosen:
-			_focus_pick = b
-		b.add_theme_stylebox_override("normal", UiKit.box(col, UiKit.PAPER if chosen else UiKit.WOOD_DARK, 10, 5 if chosen else 2, 4))
-		b.add_theme_stylebox_override("hover", UiKit.box(col.lightened(0.15), UiKit.BRASS, 10, 4, 4))
-		b.add_theme_stylebox_override("pressed", UiKit.box(col.darkened(0.15), UiKit.BRASS, 10, 5, 4))
-		b.pressed.connect(pick_color.bind(k))
-		grid.add_child(b)
-	v.add_child(grid)
-	var name_label := UiKit.label("Current: %s" % Blocks.PALETTE_NAMES[ctl.selected_color], 16, UiKit.BRASS)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(name_label)
+	var how := "Pick a colour, then slot %s places painted blocks with %s (one dirt each, or stone when you have no dirt). With the chisel (%s) it adds painted microvoxels." % [
+		Inputs.key_name("slot_%d" % (ClassDefs.MATS.size() + 1)), Inputs.key_name("place"), Inputs.key_name("chisel")]
+	v.add_child(UiKit.wrapped(how, 15, UiKit.PAPER.darkened(0.1)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(row)
+	var well := _inset()
+	well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(well)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 10)
+	well.add_child(left)
+	for group: Array in [["Solid colours", range(0, Blocks.PALETTE_SOLID)], ["Glass  (see-through, whole blocks only)", range(Blocks.PALETTE_SOLID, Blocks.PALETTE_SIZE)]]:
+		var gl := UiKit.heading(String(group[0]), 20)
+		left.add_child(gl)
+		var grid := GridContainer.new()
+		grid.columns = 10
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+		left.add_child(grid)
+		for k: int in group[1]:
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(50, 50)
+			b.tooltip_text = Blocks.PALETTE_NAMES[k]
+			var col := Blocks.paint_color(k)
+			if k >= Blocks.PALETTE_SOLID:
+				col = Color(col.r, col.g, col.b, 0.55)
+			var chosen := k == ctl.selected_color
+			if chosen:
+				_focus_pick = b
+			b.add_theme_stylebox_override("normal", UiKit.box(col, UiKit.GOLD_TEXT if chosen else UiKit.WOOD_DARK, 8, 5 if chosen else 2, 4))
+			b.add_theme_stylebox_override("hover", UiKit.box(col.lightened(0.15), UiKit.BRASS, 8, 4, 4))
+			b.add_theme_stylebox_override("pressed", UiKit.box(col.darkened(0.15), UiKit.BRASS, 8, 5, 4))
+			b.pressed.connect(pick_color.bind(k))
+			b.mouse_entered.connect(_preview_color.bind(k))   # (the preview follows the pointer / focus)
+			b.focus_entered.connect(_preview_color.bind(k))
+			grid.add_child(b)
+	# the preview
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.6), UiKit.BRASS.darkened(0.45), 8, 2, 16))
+	card.custom_minimum_size = Vector2(250, 0)
+	row.add_child(card)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 12)
+	pv.alignment = BoxContainer.ALIGNMENT_CENTER
+	card.add_child(pv)
+	pv.add_child(UiKit.heading("Selected", 22))
+	_swatch = Panel.new()
+	_swatch.custom_minimum_size = Vector2(150, 150)
+	_swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pv.add_child(_swatch)
+	_swatch_name = UiKit.label("", 20, UiKit.PAPER)
+	_swatch_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(_swatch_name)
+	_swatch_kind = UiKit.label("", 15, UiKit.BRASS.lightened(0.2))
+	_swatch_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(_swatch_kind)
+	_preview_color(ctl.selected_color)
+
+
+func _preview_color(k: int) -> void:
+	if _swatch == null or not is_instance_valid(_swatch):
+		return
+	var glass := k >= Blocks.PALETTE_SOLID
+	var c := Blocks.paint_color(k)
+	_swatch.add_theme_stylebox_override("panel", UiKit.box(Color(c.r, c.g, c.b, 0.55 if glass else 1.0), c.darkened(0.45), 6, 6, 0))
+	_swatch_name.text = Blocks.PALETTE_NAMES[k]
+	_swatch_kind.text = ("Glass block" if glass else "Painted block") + ("  (current)" if k == ctl.selected_color else "")
 
 
 func pick_color(k: int) -> void:
@@ -1424,40 +1474,118 @@ func pick_color(k: int) -> void:
 
 
 func _fill_inventory(v: VBoxContainer) -> void:
+	## Your pack, laid out like the workshop: gadgets in a list, the picked
+	## one in a card with a gold Equip button, and everything else you carry
+	## along the bottom.
 	_dialog_header(v, "The Ratpack", Inputs.key_name("inventory"))
-	v.add_child(UiKit.label("Pick a gadget for your %s slot." % Inputs.key_name("gadget"), 14, UiKit.PAPER.darkened(0.15)))
-	var sc := UiKit.scroll(240)
-	var list: VBoxContainer = sc[1]
-	v.add_child(sc[0])
-	var any := false
+	var owned: Array[String] = []
 	for g: String in ClassDefs.GADGETS:
+		if int(rat.gadgets.get(g, 0)) > 0 or m.unlimited():
+			owned.append(g)
+	if not owned.has(_pack_pick):
+		_pack_pick = rat.equipped if owned.has(rat.equipped) else (owned[0] if not owned.is_empty() else "")
+	var well := _inset()
+	v.add_child(well)
+	var sc := UiKit.scroll(250)
+	var list: VBoxContainer = sc[1]
+	list.add_theme_constant_override("separation", 4)
+	well.add_child(sc[0])
+	_pack_rows.clear()
+	for g in owned:
 		var n := int(rat.gadgets.get(g, 0))
-		if n <= 0 and not m.unlimited():
-			continue
-		any = true
-		var item := ClassDefs.shop_item(g)
-		var text := VBoxContainer.new()
-		text.add_theme_constant_override("separation", 0)
-		text.add_child(UiKit.label("%s   %s" % [ClassDefs.GADGET_NAME[g], "unlimited" if m.unlimited() else "x%d" % n], 17))
-		text.add_child(UiKit.wrapped(String(item.get("desc", "")), 15, UiKit.PAPER.darkened(0.1)))
-		var equipped := rat.equipped == g
-		var b := UiKit.button("Equipped" if equipped else "Equip to Q", _equip.bind(g), Vector2(140, 38))
-		b.disabled = equipped
-		if _focus_pick == null and not equipped:
-			_focus_pick = b
-		list.add_child(UiKit.row(Icons.with_icon(g, text, 32), b))
-	if not any:
-		list.add_child(UiKit.wrapped("Your pack is empty. Mine scrap, then visit the workshop (%s) at your base." % Inputs.key_name("workshop"), 15))
+		var row := Button.new()
+		row.toggle_mode = true
+		row.button_pressed = g == _pack_pick
+		row.custom_minimum_size = Vector2(0, 48)
+		row.pressed.connect(_pack_row.bind(g))
+		var h := HBoxContainer.new()
+		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = 10
+		h.offset_right = -10
+		h.add_theme_constant_override("separation", 14)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(Icons.rect(g, 32))
+		var nl := UiKit.label(String(ClassDefs.GADGET_NAME[g]), 17)
+		nl.add_theme_constant_override("outline_size", 4)
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(nl)
+		if rat.equipped == g:
+			h.add_child(UiKit.label("in your %s slot" % Inputs.key_name("gadget"), 15, UiKit.BRASS.lightened(0.2)))
+		var cl := UiKit.label("unlimited" if m.unlimited() else "x%d" % n, 17, UiKit.BRASS.lightened(0.3))
+		cl.custom_minimum_size = Vector2(90, 0)
+		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(cl)
+		row.add_child(h)
+		list.add_child(row)
+		_pack_rows[g] = row
+		if _focus_pick == null and g == _pack_pick:
+			_focus_pick = row
+	if owned.is_empty():
+		list.add_child(UiKit.wrapped("Your pack is empty. Mine scrap, then visit the workshop (%s) at your base." % Inputs.key_name("workshop"), 16))
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.55), UiKit.BRASS.darkened(0.45), 8, 2, 12))
+	card.custom_minimum_size = Vector2(0, 120)
+	v.add_child(card)
+	_pack_card = HBoxContainer.new()
+	_pack_card.add_theme_constant_override("separation", 16)
+	card.add_child(_pack_card)
+	_show_pack_item(_pack_pick)
+	# everything else you carry, on one line
+	var strip := PanelContainer.new()
+	strip.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.4), Color(0, 0, 0, 0), 8, 0, 8))
+	v.add_child(strip)
 	var mats := HBoxContainer.new()
-	mats.add_theme_constant_override("separation", 14)
-	mats.add_child(UiKit.label("Materials:", 15))
+	mats.add_theme_constant_override("separation", 16)
+	strip.add_child(mats)
 	for mat: String in ClassDefs.MATS:
-		mats.add_child(Icons.with_icon(mat, UiKit.label("x%d" % int(rat.mats[mat]), 15), 20))
-	mats.add_child(Icons.with_icon("scrap", UiKit.label("x%d" % rat.scrap, 15), 20))
-	v.add_child(mats)
-	if rat.gear != "":
-		v.add_child(Icons.with_icon(rat.gear, UiKit.label("Gear: %s  (%s to use)" % [ClassDefs.GEAR.get(rat.gear, rat.gear), Inputs.key_name("gear")], 15), 22))
-	v.add_child(UiKit.label("Cheese carried: %d / %d      Scrap: %d" % [rat.carried, rat.capacity(), rat.scrap], 15))
+		mats.add_child(Icons.with_icon(mat, UiKit.label("x%d" % int(rat.mats[mat]), 16), 22))
+	mats.add_child(Icons.with_icon("scrap", UiKit.label("%d scrap" % rat.scrap, 16, UiKit.BRASS.lightened(0.25)), 22))
+	mats.add_child(VSeparator.new())
+	mats.add_child(Icons.with_icon(rat.gear if rat.gear != "" else "jetpack", UiKit.label(("%s (%s)" % [ClassDefs.GEAR.get(rat.gear, rat.gear), Inputs.key_name("gear")]) if rat.gear != "" else "No gear", 16), 22))
+	mats.add_child(VSeparator.new())
+	mats.add_child(Icons.with_icon("cheese", UiKit.label("%d / %d cheese" % [rat.carried, rat.capacity()], 16), 22))
+
+
+func _show_pack_item(g: String) -> void:
+	if _pack_card == null or not is_instance_valid(_pack_card):
+		return
+	for c in _pack_card.get_children():
+		_pack_card.remove_child(c)
+		c.queue_free()
+	if g == "":
+		return
+	var item := ClassDefs.shop_item(g)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiKit.skin("slot.png", 8, UiKit.box(UiKit.WOOD_DARK, UiKit.BRASS, 6, 2, 6), 10, 10))
+	frame.add_child(Icons.rect(g, 64))
+	_pack_card.add_child(frame)
+	_pack_card.add_child(VSeparator.new())
+	var text := VBoxContainer.new()
+	text.add_theme_constant_override("separation", 2)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_child(UiKit.heading(String(ClassDefs.GADGET_NAME[g]), 22))
+	var desc := UiKit.wrapped(String(item.get("desc", "")), 15, UiKit.PAPER.darkened(0.05))
+	desc.custom_minimum_size = Vector2(420, 0)
+	text.add_child(desc)
+	_pack_card.add_child(text)
+	var equipped := rat.equipped == g
+	var b := UiKit.button("Equipped" if equipped else "Equip to %s" % Inputs.key_name("gadget"), _equip.bind(g), Vector2(200, 50))
+	if not equipped:
+		UiKit.primary(b, 19)
+	b.disabled = equipped
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_pack_card.add_child(b)
+
+
+func _pack_row(g: String) -> void:
+	## A gadget picked (picking it again equips it, for a controller).
+	if _pack_pick == g and rat.equipped != g:
+		_equip(g)
+		return
+	_pack_pick = g
+	for k: String in _pack_rows:
+		(_pack_rows[k] as Button).set_pressed_no_signal(k == g)
+	_show_pack_item(g)
 
 
 func _equip(g: String) -> void:
@@ -1553,12 +1681,7 @@ func show_pause_page(page: String) -> void:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_pause_body.add_child(l)
 		"help":
-			var pad := UiKit.wrapped(Inputs.pad_help(), 14, UiKit.BRASS.lightened(0.3))
-			if Inputs.using_pad:
-				_pause_body.add_child(pad)
-			_pause_body.add_child(UiKit.wrapped(MainMenu.HELP, 14))
-			if not Inputs.using_pad:
-				_pause_body.add_child(pad)
+			_pause_body.add_child(HelpView.build(430.0))
 		_:
 			var settings := SettingsPanel.new()
 			settings.section = page

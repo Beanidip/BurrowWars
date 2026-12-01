@@ -102,6 +102,17 @@ func _on_music_finished() -> void:
 	_start(String(_playlist[_track]))
 
 
+func next_track() -> void:
+	## Skip to the next song in the in-game playlist (the Sound settings' button).
+	if not _playlist.is_empty():
+		_on_music_finished()
+
+
+static func track_name(path: String) -> String:
+	## "res://assets/music/ratcano_run.ogg" -> "Ratcano Run"
+	return path.get_file().get_basename().replace("_", " ").capitalize() if path != "" else "Nothing"
+
+
 func set_music_volume(v: float) -> void:
 	## (The Music bus carries the volume; Config holds the value.)
 	Config.apply_audio()

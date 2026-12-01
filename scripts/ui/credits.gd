@@ -68,6 +68,25 @@ static func text() -> String:
 	return "\n".join(out)
 
 
+static func bbcode() -> String:
+	## text() for the Credits page: section names as gold headings in the pixel
+	## font, the credit lines a touch larger than the long licence texts.
+	var out := PackedStringArray()
+	var in_licences := false
+	for line: String in text().split("\n"):
+		var t := line.strip_edges()
+		var esc := line.replace("[", "[lb]")
+		if t.length() > 2 and t.length() < 48 and t == t.to_upper() and t.to_lower() != t:
+			if t.begins_with("THIRD-PARTY") or t.begins_with("LICENSE TEXTS"):
+				in_licences = true
+			out.append("\n[b][color=#f0c060][font_size=22]%s[/font_size][/color][/b]" % esc)
+		elif not in_licences and t != "":
+			out.append("[font_size=16]%s[/font_size]" % esc)
+		else:
+			out.append(esc)
+	return "\n".join(out)
+
+
 static func _read(path: String) -> String:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:

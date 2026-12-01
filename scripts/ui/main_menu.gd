@@ -125,7 +125,37 @@ func _clear() -> void:
 		c.queue_free()
 
 
+const LOGO := "res://assets/ui/logo.png"
+
+
+static func logo_texture() -> Texture2D:
+	## The title-screen logo with mipmaps, so it scales down smoothly at any
+	## window size (a big picture shown small would shimmer without them).
+	var tex: Texture2D = load(LOGO)
+	var img := tex.get_image()
+	if img == null:
+		return tex
+	if img.is_compressed():
+		img.decompress()
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 func _header(subtitle: String) -> void:
+	if ResourceLoader.exists(LOGO):
+		# the logo, centred and scaled to fit, in place of the old banner and title
+		var logo := TextureRect.new()
+		logo.texture = logo_texture()
+		logo.custom_minimum_size = Vector2(0, 205)
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_page.add_child(logo)
+		var tag := UiKit.label(subtitle, 19, UiKit.PAPER)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_page.add_child(tag)
+		return
 	var path := "res://assets/ui/burrow_masthead.png"
 	if ResourceLoader.exists(path):
 		var art := TextureRect.new()
@@ -146,26 +176,26 @@ func _show_home() -> void:
 	_header("Bunker, Build, Bonk! Bring Home The Golden Cheese!")
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_theme_constant_override("separation", 8)
+	col.add_theme_constant_override("separation", 6)
 	_page.add_child(col)
-	var play := UiKit.primary(Icons.on_button(UiKit.button("Cheese Race / Scrap Race (Bots)", _show_setup, Vector2(340, 54)), "cheese"), 20)
+	var play := UiKit.primary(Icons.on_button(UiKit.button("Cheese Race / Scrap Race (Bots)", _show_setup, Vector2(340, 50)), "cheese"), 20)
 	if not bool(Config.get_value("tutorial_done")):
 		var hint := UiKit.label("New here? Try Learn to Play first - about five minutes.", 15, UiKit.BRASS)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(hint)
 	col.add_child(play)
-	col.add_child(Icons.on_button(UiKit.button("Learn to Play", _start_tutorial, Vector2(320, 44)), "book"))
-	col.add_child(Icons.on_button(UiKit.button("Play Online", _show_online, Vector2(320, 44)), "online"))
-	col.add_child(Icons.on_button(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 44)), "hammer"))
-	var dress := UiKit.button("Customize Rat", _show_customize, Vector2(320, 44))
+	col.add_child(Icons.on_button(UiKit.button("Learn to Play", _start_tutorial, Vector2(320, 40)), "book"))
+	col.add_child(Icons.on_button(UiKit.button("Play Online", _show_online, Vector2(320, 40)), "online"))
+	col.add_child(Icons.on_button(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 40)), "hammer"))
+	var dress := UiKit.button("Customize Rat", _show_customize, Vector2(320, 40))
 	dress.icon = Hats.icon("party", int(Config.get_value("last_team")))
 	dress.expand_icon = true
 	dress.add_theme_constant_override("icon_max_width", 26)
 	dress.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	col.add_child(dress)
-	col.add_child(Icons.on_button(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 44)), "gear"))
+	col.add_child(Icons.on_button(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 40)), "gear"))
 	if not OS.has_feature("web"):
-		col.add_child(Icons.on_button(UiKit.button("Quit", func() -> void: get_tree().quit(), Vector2(320, 44)), "door"))
+		col.add_child(Icons.on_button(UiKit.button("Quit", func() -> void: get_tree().quit(), Vector2(320, 40)), "door"))
 	if _message != "":
 		var msg := UiKit.wrapped(_message, 15, UiKit.TEAM[1].lightened(0.3))
 		msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -506,13 +536,26 @@ func _show_free(hosting := false) -> void:
 	_free_hosting = hosting
 	_clear()
 	_page.add_child(UiKit.title_plate("Host Free Build" if hosting else "Free Build", "pickaxe", false))
-	_page.add_child(UiKit.wrapped("A creative sandbox: fly with N, everything is free. Start on a fresh map, or import one you saved (F5) or exported (Esc > Export map). Imported maps keep their carvings and machines.", 15, UiKit.PAPER.darkened(0.1)))
+	var art := TextureRect.new()
+	art.texture = load("res://assets/ui/burrow_masthead.png") if ResourceLoader.exists("res://assets/ui/burrow_masthead.png") else null
+	art.custom_minimum_size = Vector2(0, 150)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_page.add_child(art)
+	var facts := HBoxContainer.new()
+	facts.alignment = BoxContainer.ALIGNMENT_CENTER
+	facts.add_theme_constant_override("separation", 30)
+	for f: Array in [["pickaxe", "Everything is free"], ["jetpack", "N: fly"], ["map", "F5 save  /  F9 load"]]:
+		facts.add_child(Icons.with_icon(String(f[0]), UiKit.label(String(f[1]), 17), 28))
+	_page.add_child(facts)
+	_page.add_child(UiKit.divider())
 	_page.add_child(_map_row())
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
 	buttons.add_child(UiKit.button("Back", _show_online if hosting else _show_home, Vector2(160, 46)))
-	var go := UiKit.button("Open server & build" if hosting else "Start building", _start_free, Vector2(260, 46))
+	var go := UiKit.primary(UiKit.button("Open server & build" if hosting else "Start building", _start_free, Vector2(300, 54)), 24)
 	buttons.add_child(go)
 	_page.add_child(buttons)
 	_back = _show_online if hosting else _show_home
@@ -537,16 +580,20 @@ func _start_tutorial() -> void:
 func _show_credits() -> void:
 	_clear()
 	_page.add_child(UiKit.title_plate("Credits & Licences", "", false))
+	var well := PanelContainer.new()
+	well.add_theme_stylebox_override("panel", UiKit.box(Color(0.06, 0.04, 0.03, 0.75), UiKit.BRASS.darkened(0.45), 8, 2, 16))
+	_page.add_child(well)
 	var text := RichTextLabel.new()
-	text.bbcode_enabled = false
-	text.text = Credits.text()
-	text.custom_minimum_size = Vector2(700, 440)
+	text.bbcode_enabled = true
+	text.text = Credits.bbcode()
+	text.custom_minimum_size = Vector2(900, 480)
 	text.scroll_active = true
 	text.selection_enabled = true
 	text.add_theme_font_size_override("normal_font_size", 14)
 	text.add_theme_color_override("default_color", UiKit.PAPER)
+	text.add_theme_font_override("bold_font", UiKit.pixel_font())
 	text.focus_mode = Control.FOCUS_ALL
-	_page.add_child(text)
+	well.add_child(text)
 	var back := UiKit.button("Back", _show_settings, Vector2(160, 44))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_page.add_child(back)
@@ -735,14 +782,31 @@ func _show_online() -> void:
 	_pick_class(_class)
 
 	var head := HBoxContainer.new()
-	var title := UiKit.label("Public servers", 20, UiKit.BRASS)
+	var title := UiKit.heading("Public servers", 22)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiKit.button("Refresh", _refresh_servers, Vector2(110, 32)))
+	head.add_child(UiKit.button("Refresh", _refresh_servers, Vector2(130, 38)))
 	_page.add_child(head)
+	var well := PanelContainer.new()
+	well.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.55), UiKit.BRASS.darkened(0.45), 8, 2, 10))
+	_page.add_child(well)
+	var wv := VBoxContainer.new()
+	wv.add_theme_constant_override("separation", 6)
+	well.add_child(wv)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 10)
+	for c: Array in [["Server", 0, true], ["Status", 240, false], ["Ping", 80, false], ["", 140, false]]:
+		var l := UiKit.label(String(c[0]), 15, UiKit.BRASS.lightened(0.15))
+		l.add_theme_font_override("font", UiKit.pixel_font())
+		l.custom_minimum_size = Vector2(float(c[1]), 0)
+		if bool(c[2]):
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(l)
+	wv.add_child(cols)
+	wv.add_child(HSeparator.new())
 	var sc := UiKit.scroll(130)
 	_server_list = sc[1]
-	_page.add_child(sc[0])
+	wv.add_child(sc[0])
 	_server_list.add_child(UiKit.label("Looking for servers...", 15, UiKit.PAPER.darkened(0.2)))
 	_fetch_servers()
 
@@ -753,7 +817,7 @@ func _show_online() -> void:
 	var join_row := HBoxContainer.new()
 	join_row.add_theme_constant_override("separation", 8)
 	join_row.add_child(_address_edit)
-	join_row.add_child(UiKit.button("Join", func() -> void: _join(_address_edit.text), Vector2(110, 36)))
+	join_row.add_child(UiKit.primary(UiKit.button("Join", func() -> void: _join(_address_edit.text), Vector2(140, 40)), 20))
 	_page.add_child(UiKit.row(UiKit.label("Join by address"), join_row))
 	_status = UiKit.wrapped("", 15, UiKit.PAPER)
 	_page.add_child(_status)
@@ -762,7 +826,7 @@ func _show_online() -> void:
 	buttons.add_theme_constant_override("separation", 12)
 	buttons.add_child(UiKit.button("Back", _show_home, Vector2(160, 46)))
 	if Net.enet_available():   # a browser can't open a server, only join WebSocket ones
-		buttons.add_child(Icons.on_button(UiKit.button("Host a Race...", _show_host_setup, Vector2(230, 46)), "cheese"))
+		buttons.add_child(UiKit.primary(Icons.on_button(UiKit.button("Host a Race...", _show_host_setup, Vector2(230, 46)), "cheese"), 20))
 		buttons.add_child(Icons.on_button(UiKit.button("Host Free Build", _host_free, Vector2(210, 46)), "hammer"))
 	_page.add_child(buttons)
 	_back = _show_home
@@ -881,18 +945,19 @@ func _show_servers(json_text: String) -> void:
 	for entry: Dictionary in ServerList.parse(json_text):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override("separation", 0)
 		var title := String(entry["name"]) + ("   (%s)" % entry["region"] if String(entry["region"]) != "" else "")
-		info.add_child(UiKit.label(title, 16))
-		var state := UiKit.label("checking...", 13, UiKit.PAPER.darkened(0.25))
-		info.add_child(state)
-		row.add_child(info)
-		var ping := UiKit.label("", 14, UiKit.PAPER.darkened(0.1))
-		ping.custom_minimum_size = Vector2(70, 0)
+		var name_l := UiKit.label(title, 16)
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_l.clip_text = true
+		row.add_child(name_l)
+		var state := UiKit.label("checking...", 15, UiKit.PAPER.darkened(0.2))
+		state.custom_minimum_size = Vector2(240, 0)
+		state.clip_text = true
+		row.add_child(state)
+		var ping := UiKit.label("", 15, UiKit.PAPER.darkened(0.1))
+		ping.custom_minimum_size = Vector2(80, 0)
 		row.add_child(ping)
-		var join := UiKit.button("Join", _join.bind(String(entry["join"])), Vector2(110, 34))
+		var join := UiKit.button("Join", _join.bind(String(entry["join"])), Vector2(140, 36))
 		var why := ServerList.why_not(entry, null)
 		if why != "":
 			join.text = why
@@ -902,7 +967,20 @@ func _show_servers(json_text: String) -> void:
 		_server_rows.append([entry, state, ping, join])
 		_fetch_status(entry, state, ping, join)
 	if _server_rows.is_empty():
-		_server_list.add_child(UiKit.wrapped("No public servers listed right now. Join a friend by address, or host a game.", 14, UiKit.PAPER.darkened(0.2)))
+		# the empty state: say so plainly, and what to do instead
+		var empty := VBoxContainer.new()
+		empty.alignment = BoxContainer.ALIGNMENT_CENTER
+		empty.custom_minimum_size = Vector2(0, 110)
+		var e1 := Icons.rect("online", 36)
+		e1.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		empty.add_child(e1)
+		var e2 := UiKit.heading("No public servers right now", 19, UiKit.PAPER)
+		e2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.add_child(e2)
+		var e3 := UiKit.label("Join a friend by address below, or host your own game.", 15, UiKit.PAPER.darkened(0.15))
+		e3.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.add_child(e3)
+		_server_list.add_child(empty)
 
 
 func _fetch_status(entry: Dictionary, state: Label, ping: Label, join: Button) -> void:
