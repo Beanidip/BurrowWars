@@ -80,6 +80,7 @@ var _code := CheatCode.new()    # Up Up Down Down Left Right Left Right B A, in 
 
 ## Workshop, pack and paint pots are tabs of one dialog, so a controller can
 ## reach all three (LB / RB switch between them).
+const MENU_SIZE := Vector2(1020, 640)   # every tab of the in-game menu is this size, so switching tabs never resizes it
 const TABS := ["workshop", "stash", "class", "inventory", "colors"]   # the in-game menu's tabs (B opens it)
 const TAB_NAMES := {"workshop": "Workshop", "stash": "Stash", "class": "Class", "inventory": "Pack", "colors": "Colours"}
 const TAB_ICONS := {"workshop": "pickaxe", "stash": "stash", "class": "helmet", "inventory": "pack", "colors": "paint"}
@@ -955,13 +956,13 @@ func open_dialog(kind: String) -> void:
 	var v: VBoxContainer
 	match kind:
 		"workshop", "stash", "class":
-			v = UiKit.center_panel(_root, 1020, 640)
+			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			_fill_workshop(v, kind)
 		"inventory":
-			v = UiKit.center_panel(_root, 1020, 520)
+			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			_fill_inventory(v)
 		"colors":
-			v = UiKit.center_panel(_root, 1020, 480)
+			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			_fill_colors(v)
 		"pause":
 			v = UiKit.center_panel(_root, 860, 640)

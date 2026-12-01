@@ -85,7 +85,7 @@ func _controls(headed: bool) -> void:
 
 func _controller(headed: bool) -> void:
 	_heading("Controller", headed)
-	_check("Controller: show controller buttons (A, B, LB, Start...) in every prompt instead of keyboard keys", "controller")
+	_check("Controller: show controller buttons (A, B, LB, Start...) in prompts instead of keys", "controller")
 	_slider_row("Stick look speed", "stick_sensitivity", 0.8, 6.0, 0.1)
 	_check("Vibration", "vibration")
 	if not headed:
@@ -95,8 +95,8 @@ func _controller(headed: bool) -> void:
 	pads.columns = 2
 	pads.add_theme_constant_override("h_separation", 16)
 	for action: String in Inputs.PAD_LABELS:
-		var l := UiKit.label(Inputs.PAD_LABELS[action], 15)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var l := UiKit.wrapped(Inputs.PAD_LABELS[action], 15)
+		l.custom_minimum_size = Vector2(200, 0)
 		pads.add_child(l)
 		pads.add_child(UiKit.label(Inputs.pad_name(action), 15, UiKit.BRASS))
 	add_child(pads)
@@ -105,6 +105,9 @@ func _controller(headed: bool) -> void:
 func _check(text: String, key: String) -> void:
 	var c := CheckBox.new()
 	c.text = text
+	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (long ones wrap rather than widen the page)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.custom_minimum_size = Vector2(200, 0)
 	c.button_pressed = bool(Config.get_value(key))
 	c.toggled.connect(func(on: bool) -> void: _store(key, on))
 	add_child(c)
