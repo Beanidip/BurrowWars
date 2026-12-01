@@ -1,7 +1,8 @@
 class_name GrappleSystem
 ## Rat Grapple Gloves (gear). Wearing them, R picks up the nearest teammate
 ## in reach (never an enemy) and carries them overhead; hold R to charge a
-## throw (an arc shows where they'll fly) and let go to throw. No cooldown.
+## throw (an arc shows where they'll fly) and let go to throw. Letting go (a throw,
+## a drop, a break-free) starts a GRAB_COOLDOWN before the next pickup.
 ## The carrier walks a little slower. The rat being carried keeps any cheese
 ## it holds, and breaks free by pressing jump GRAB_BREAK_PRESSES times within
 ## GRAB_BREAK_WINDOW seconds (bots wriggle free after a few seconds).
@@ -57,6 +58,8 @@ func try_grab(rat: Rat) -> String:
 		return "You need the Rat Grapple Gloves"
 	if rat.holding >= 0 or rat.held_by >= 0 or rat.stun > 0.0:
 		return ""
+	if rat.gear_cd > m.cd_slack(rat):
+		return "Grapple Gloves recharging (%.0f s)" % ceilf(rat.gear_cd)
 	var best: Rat = null
 	var best_d := Config.GRAB_REACH
 	var face := Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
@@ -86,6 +89,7 @@ func try_grab(rat: Rat) -> String:
 
 func throw_held(rat: Rat, dir: Vector3, charge: float) -> String:
 	if m.remote != null:
+		rat.gear_cd = Config.GRAB_COOLDOWN   # (the server starts the same cooldown)
 		return m.remote.act("throw", [dir, clampf(charge, 0.0, 1.0)])
 	var t := m.rat_by_id(rat.holding)
 	if t == null:
@@ -133,6 +137,7 @@ func drop(carrier: Rat) -> void:
 
 func _let_go(carrier: Rat, held: Rat) -> void:
 	carrier.holding = -1
+	carrier.gear_cd = Config.GRAB_COOLDOWN   # no picking up again for a moment
 	held.held_by = -1
 	held.held_t = 0.0
 	held.free_presses = 0

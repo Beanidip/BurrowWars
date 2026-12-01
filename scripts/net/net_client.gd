@@ -336,6 +336,8 @@ func on_private(p: Dictionary) -> void:
 	r.gear = String(p.get("gear", r.gear))
 	r.scrap_held = int(p.get("sh", r.scrap_held))
 	r.holding = int(p.get("hd", r.holding))
+	if r.gear == "gloves" and float(p.get("gc", -1.0)) >= 0.0:
+		r.gear_cd = float(p["gc"])   # (the gloves' cooldown is the server's: a drop or break-free starts it there)
 	r.held_by = int(p.get("hb", r.held_by))
 	if r.holding < 0:
 		r.grab_charge = -1.0

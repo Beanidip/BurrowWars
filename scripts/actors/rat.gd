@@ -12,7 +12,7 @@ const HEIGHT := 0.9
 const GRAVITY := 24.0
 const JUMP_SPEED := 8.3
 const DOUBLE_JUMP_SPEED := 7.6
-const DASH_SPEED := 12.5
+const DASH_SPEED := 11.25
 const SPRING_SPEED := 15.5
 
 # identity

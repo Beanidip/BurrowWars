@@ -6260,15 +6260,25 @@ func test_grapple_gloves() -> void:
 	check(weak < GrappleSystem.throw_velocity(Vector3(0, 0, -1), 1.0).length() * 0.6, "a tap is a gentle toss")
 	for i in 120:
 		m.step(DT)
-	# no cooldown: grab again straight away; three quick jumps break free
+	# a cooldown after letting go, then grab again; three quick jumps break free
 	mate.position = a.position + Vector3(0, 0, -1.0)
 	mate.vel = Vector3.ZERO
-	check(m.grapple.try_grab(a) == "", "no cooldown: grab again right away")
+	var said := m.grapple.try_grab(a)
+	check(said.contains("recharging") and a.holding < 0, "after a throw the gloves need a moment (%s)" % said)
+	var ns0 := NetServer.new()
+	ns0.m = m
+	check(absf(float(ns0._private(a)["gc"]) - a.gear_cd) < 0.01 and a.gear_cd > 0.0, "players' games are told the gloves' cooldown")
+	ns0.free()
+	run(m, Config.GRAB_COOLDOWN)
+	mate.position = a.position + Vector3(0, 0, -1.0)
+	mate.vel = Vector3.ZERO
+	check(m.grapple.try_grab(a) == "", "%.0f s later: grab again" % Config.GRAB_COOLDOWN)
 	for i in 3:
 		mate.jump_pressed = true
 		m.step(0.1)
 	check(mate.held_by < 0 and a.holding < 0, "three quick jumps break free")
 	# slow jumps don't
+	a.gear_cd = 0.0
 	mate.position = a.position + Vector3(0, 0, -1.0)
 	m.grapple.try_grab(a)
 	for i in 3:
@@ -6284,6 +6294,7 @@ func test_grapple_gloves() -> void:
 	# a carried bot wriggles free on its own
 	var bot := m.spawn_rat(0, "builder", true)
 	bot.position = a.position + Vector3(0, 0, -1.0)
+	a.gear_cd = 0.0
 	m.grapple.try_grab(a)
 	var t := 0.0
 	while bot.held_by >= 0 and t < 10.0:
@@ -6294,6 +6305,7 @@ func test_grapple_gloves() -> void:
 	var ns := NetServer.new()
 	ns.m = m
 	mate.position = a.position + Vector3(0, 0, -1.0)
+	a.gear_cd = 0.0
 	m.grapple.try_grab(a)
 	check(int(ns._private(a)["hd"]) == mate.id and int(ns._private(mate)["hb"]) == a.id, "players' games are told who carries whom")
 	ns.free()

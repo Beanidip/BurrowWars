@@ -87,7 +87,7 @@ air, very slowly on ice) instead of stopping dead; ordinary walking still starts
 
 Wearing them, **J** picks up the nearest teammate in reach (enemies can't be grabbed) and carries them
 overhead. Hold **J** to charge a throw, with an arc showing where they'll land; let go to throw (a tap is
-a gentle toss, a full second's charge a long throw). No cooldown. The carrier walks at 80 % speed. The
+a gentle toss, a full second's charge a long throw). After letting go (throw, drop or break-free) the gloves need 5 s before they can pick anyone up again. The carrier walks at 80 % speed. The
 carried rat keeps its cheese and breaks free by pressing jump 3 times within a second (a carried bot
 wriggles free after 3 s). Getting bonked, stunned or sent home makes the carrier drop them. Numbers:
 `Config.GRAB_*`, `THROW_*`, `GLOVES_*`.

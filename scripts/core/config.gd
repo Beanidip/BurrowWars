@@ -34,6 +34,7 @@ const SETUP_BOT_KIT := {"highway": 12, "conveyor": 6, "spring": 3}   # what bots
 const SETUP_BOT_BUILD_EVERY := 1.4 # seconds between a bot's builds
 ## Rat Grapple Gloves (gear)
 const GLOVES_COST := 12            # scrap at the workshop
+const GRAB_COOLDOWN := 5.0          # seconds after letting go (throw, drop, break free) before the gloves can pick up again
 const GRAB_REACH := 1.8            # blocks: how close a teammate must be to grab
 const THROW_MIN_SPEED := 11.0      # a tap of R: a toss
 const THROW_MAX_SPEED := 37.5    # fully charged

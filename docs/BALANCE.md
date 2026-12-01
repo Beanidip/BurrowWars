@@ -146,7 +146,7 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `8.3` | `JUMP_SPEED` | jumps 1.4 blocks high | Upward speed of a jump. | `scripts/actors/rat.gd:13` |
 | `7.6` | `DOUBLE_JUMP_SPEED` | +1.2 blocks from the top of a jump | Upward speed of the double jump (costs stamina, see below). | `scripts/actors/rat.gd:14` |
 | `10.0` | `DOUBLE_JUMP_COST` |  | Stamina a double jump costs. | `scripts/core/config.gd:81` |
-| `12.5` | `DASH_SPEED` |  | Speed of a dash burst. | `scripts/actors/rat.gd:15` |
+| `11.25` | `DASH_SPEED` |  | Speed of a dash burst. | `scripts/actors/rat.gd:15` |
 | `25.0` | `DASH_COST` | 4 dashes from a full 100 stamina (6 for the Digger's 150) | Stamina a dash costs when you carry no cheese. | `scripts/core/config.gd:19` |
 | `[1.0, 0.5, 0.4, 0.3]` | `DASH_CARRY` |  | Dash strength while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:20` |
 | `40.0` | `DASH_CARRY_COST` |  | Stamina a dash costs while carrying any cheese. | `scripts/core/config.gd:21` |
@@ -156,6 +156,7 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `25.0` | `SPRINT_RESUME` |  | Run dry and you can't sprint again until stamina is back to this. | `scripts/core/config.gd` |
 | `0.4` | `PAD_HOLD_DROP` | s | Controller: holding L3 this long drops a cheese instead of toggling sprint. | `scripts/core/config.gd` |
 | `11.0` / `37.5` | `THROW_MIN_SPEED` / `THROW_MAX_SPEED` | a toss of about 5-8 blocks; a full charge 24-54 | Grapple Gloves throw speed, tapped to fully charged. | `scripts/core/config.gd` |
+| `5.0` | `GRAB_COOLDOWN` | s | Grapple Gloves: after letting go (throw, drop, break-free), no pickup for this long. | `scripts/core/config.gd` |
 | `6.3` | `THROW_LIFT` |  | Upward speed every Grapple Gloves throw gets on top of the aim. | `scripts/core/config.gd` |
 | `40.0` | `MAX_RUN_SPEED` | blocks/s | Cap on any rat's horizontal speed (fast throws reach it). | `scripts/core/config.gd` |
 | `15.5` | `SPRING_SPEED` | about 5.0 blocks up | How hard a Spring launches whoever lands on it. | `scripts/actors/rat.gd:16` |

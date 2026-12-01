@@ -180,6 +180,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Grapple Gloves: press to grab a teammate; with one held, hold to charge
 		if rat.holding >= 0:
 			rat.grab_charge = 0.0
+		elif rat.gear_cd > 0.0:
+			_say("Grapple Gloves recharging (%.0f s)" % ceilf(rat.gear_cd))
 		else:
 			_say(m.grapple.try_grab(rat))
 	elif event.is_action_released("gear") and rat.grab_charge >= 0.0:
