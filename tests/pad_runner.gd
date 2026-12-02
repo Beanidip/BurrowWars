@@ -296,7 +296,11 @@ func _run() -> void:
 	for c in hud._dialog.find_children("*", "Label", true, false):
 		if (c as Label).text in ClassDefs.SHOP_CATS:
 			headings.append((c as Label).text)
-	check(headings == ClassDefs.SHOP_CATS, "the workshop shows each category once (%s)" % str(headings))
+	var sold: Array[String] = []
+	for cat: String in ClassDefs.SHOP_CATS:
+		if ClassDefs.shop_in_order().any(func(it: Dictionary) -> bool: return it["cat"] == cat):
+			sold.append(cat)   # (Defense only has items in the Mechanical Menagerie)
+	check(headings == sold, "the workshop shows each category once (%s)" % str(headings))
 	check(small_text(hud._dialog).is_empty(), "workshop text is at least %d px %s" % [MIN_TEXT, str(small_text(hud._dialog))])
 	for i in 6:
 		await pad(JOY_BUTTON_DPAD_DOWN)
