@@ -207,6 +207,7 @@ var downed: Dictionary = {}          # rat id -> seconds before it is back at th
 var since_hit: Dictionary = {}       # rat id -> seconds since an automaton last hurt it
 var tool_cd: Dictionary = {}         # rat id -> seconds before its wrench / pump works again
 var wave_left := 0                   # automatons still to come out tonight
+var _gap := Config.MM_SPAWN_GAP       # tonight's seconds between spawns from one nest (spread over the night)
 var boss_tonight := false
 var killed := 0
 var perf := [0, 0, 0]               # usec: whole step, the flow field, the minds (dev measurements)
@@ -327,6 +328,8 @@ func _dusk() -> void:
 	night = true
 	phase_t = float(m.settings.get("mm_night_len", Config.MM_NIGHT))
 	wave_left = roundi((Config.MM_WAVE_BASE + Config.MM_WAVE_PER_DAY * (day - 1)) * difficulty)
+	# trickle them out over the first two thirds of the night, not all at once
+	_gap = maxf(Config.MM_SPAWN_GAP, phase_t * 0.66 / maxf(1.0, float(wave_left) / maxf(1.0, nests.size())))
 	boss_tonight = day % 3 == 0 or (days_goal > 0 and day == days_goal and day >= 3)
 	for c: Vector3i in nests:
 		nests[c] = _rng.randf_range(0.5, 4.0)
@@ -435,7 +438,7 @@ func _step_nests(dt: float) -> void:
 		nests[c] = float(nests[c]) - dt
 		if float(nests[c]) > 0.0 or wave_left <= 0:
 			continue
-		nests[c] = Config.MM_SPAWN_GAP / maxf(difficulty, 0.5) * _rng.randf_range(0.8, 1.3)
+		nests[c] = _gap * _rng.randf_range(0.8, 1.2)
 		var kind := pick_kind()
 		var n := int(ROSTER[kind].get("group", 1))
 		for i in n:

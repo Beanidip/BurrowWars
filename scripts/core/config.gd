@@ -129,8 +129,8 @@ const FUNGUS_HEIGHT_MAX := 9
 const FUNGUS_MAX := 30             # at most this many per match
 ## Cat Attack (a match option)
 # Mechanical Menagerie (co-op PvE mode; MenagerieSystem). Balance knobs.
-const MM_DAY := 150.0               # seconds of daylight (gather, build, hunt spawners)
-const MM_NIGHT := 100.0             # seconds of night (the raid)
+const MM_DAY := 120.0               # seconds of daylight (gather, build, hunt spawners)
+const MM_NIGHT := 180.0             # seconds of night (the raid) - longer than the day
 const MM_DAYS := 5                  # nights to survive to win (0 in settings = endless)
 const MM_START_CHEESE := 8          # cheese in the colony vault at the start
 const MM_GRACE_DAYS := 1            # the vault can't be emptied before this many nights have passed (starting protection)
@@ -143,10 +143,10 @@ const MM_SPAWNERS := 3              # spawner nests at the start; one more every
 const MM_SPAWNERS_MAX := 10
 const MM_SPAWNER_HITS := 14         # dig hits to wreck a nest
 const MM_SPAWNER_SCRAP := 14        # scrap it bursts into
-const MM_WAVE_BASE := 5             # automatons a night: base + per day, times difficulty
-const MM_WAVE_PER_DAY := 5
-const MM_SPAWN_GAP := 3.0           # seconds between spawns from one nest at night
-const MM_MAX_ALIVE := 48            # hard cap on automatons at once (performance)
+const MM_WAVE_BASE := 14            # automatons a night: base + per day, times difficulty
+const MM_WAVE_PER_DAY := 10
+const MM_SPAWN_GAP := 1.6           # seconds between spawns from one nest at night
+const MM_MAX_ALIVE := 64            # hard cap on automatons at once (performance)
 const MM_WRENCH_DAMAGE := 22.0
 const MM_WRENCH_CD := 0.45
 const MM_WRENCH_REACH := 2.4

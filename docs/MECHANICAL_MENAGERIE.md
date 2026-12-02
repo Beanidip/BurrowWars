@@ -9,12 +9,13 @@ joins one **magenta colony** against clockwork automatons.
 - **The vault.** The colony vault (team 0's base) starts with
   `MM_START_CHEESE` (8) cheese. Cheese you dig up and bring home goes in, as
   usual.
-- **Day** lasts `MM_DAY` (150 s). Gather scrap and cheese, build defences,
+- **Day** lasts `MM_DAY` (120 s). Gather scrap and cheese, build defences,
   buy and upgrade sentries, and go out and wreck **automaton nests** (dark red
   kennels with a glowing slit). Each nest takes 14 dig hits and bursts into
   14 scrap.
-- **Night** lasts `MM_NIGHT` (100 s). Every nest sends machines:
-  `(5 + 5 × (day − 1)) × difficulty` a night, tougher each night. **Iron Tom**
+- **Night** lasts `MM_NIGHT` (180 s), longer than the day. Every nest sends
+  machines, trickled out over the first two thirds of the night:
+  `(14 + 10 × (day − 1)) × difficulty` a night, tougher each night. **Iron Tom**
   turns up on every third night and on the final one.
 - **Stealing.** A machine that reaches the vault grabs a couple of cheese and
   hauls it back to a nest:
