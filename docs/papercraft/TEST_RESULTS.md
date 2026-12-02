@@ -12,9 +12,9 @@ not as the frame rate players will see.
 
 | Suite | Result |
 |---|---|
-| Unit tests (, headless) | **1445 checks, all pass** (4 checks of the old presentation were updated: scrap picture texture, per-block shading tags, hat pixel position at 2x, rat card flip) |
-| Controller tests () | **PASS, 0 failed** |
-| Play-through smoke test (, Xvfb) | 4 failed; **the same 4 fail on the pre-overhaul commit 69c17cf** (mouse microvoxel add, pantograph paste x2, dozer mouse aim: input timing under Xvfb). No new failures. |
+| Unit tests (`tests/test_runner.tscn`, headless) | **1445 checks, all pass** (4 checks of the old presentation were updated: scrap picture texture, per-block shading tags, hat pixel position at 2x, rat card flip) |
+| Controller tests (`tests/pad_runner.tscn`) | **PASS, 0 failed** |
+| Play-through smoke test (`tests/smoke_runner.tscn`, Xvfb) | 4 failed; **the same 4 fail on the pre-overhaul commit 69c17cf** (mouse microvoxel add, pantograph paste x2, dozer mouse aim: input timing under Xvfb). No new failures. |
 | Rat views, hats, results screen (targeted) | pass |
 
 Gameplay code is unchanged:
@@ -22,12 +22,12 @@ Gameplay code is unchanged:
 - classes, abilities, gear and modes
 - the network protocol
 
-The only hook added to  marks a texture layer dirty when
+The only hook added to `VoxelWorld.set_block` marks a texture layer dirty when
 the world is visual. It never runs on a headless server.
 
 ## Performance (showcase rig, llvmpipe)
 
-, the same seed and cameras for every run.
+`tests/dev/paper_showcase.tscn`, the same seed and cameras for every run.
 
 | Shot | Before (69c17cf) | After | After, sun shadows off |
 |---|---|---|---|
@@ -57,6 +57,11 @@ What costs what:
   re-uploaded at most every 0.12 s.
 
 ## Screenshots
-Under :
+
+Under `docs/papercraft/screens/`:
 - every showcase shot after the overhaul
--  side by side with the same camera before it
+- `compare_*.jpg` side by side with the same camera before it
+
+Regenerate them with:
+
+    OUT=some/dir xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . res://tests/dev/paper_showcase.tscn
