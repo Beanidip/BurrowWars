@@ -48,7 +48,7 @@ func _ready() -> void:
 	process_physics_priority = -10   # write intent before Match steps the rats
 	cam = Camera3D.new()
 	cam.near = 0.08
-	cam.far = 220.0
+	cam.far = 340.0   # (the papercraft backdrop rings stand up to 178 from the middle)
 	add_child(cam)
 	cam.make_current()
 	var vm := ViewModel.new()   # first-person paws and tools

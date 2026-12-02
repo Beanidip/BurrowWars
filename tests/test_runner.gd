@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -2978,19 +2978,15 @@ func test_effect_sheets() -> void:
 		and MatchView.break_sheet(Blocks.STONE) == "break_stone", "a broken block bursts in its own colours")
 	for kind: String in ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out"]:
 		check(NetServer.CLIENT_FX.has(kind), "online, a player's game may report '%s'" % kind)
-	# textured blocks: scrap is drawn with its picture, other blocks keep their flat colours
-	check(BlockTextures.flags()[Blocks.SCRAP] == 1 and BlockTextures.flags()[Blocks.DIRT] == 0, "scrap has a texture (assets/blocks/scrap.png)")
+	# papercraft: scrap is drawn by the terrain shader as foil, no picture texture
+	check(BlockTextures.flags()[Blocks.SCRAP] == 0 and ChunkMesher.paper_code(Blocks.SCRAP) == ChunkMesher.PAPER_FOIL,
+		"scrap is crumpled foil, drawn by the terrain shader")
 	var w := VoxelWorld.new()
 	w.set_raw(3, 3, 3, Blocks.SCRAP)
 	w.set_raw(5, 3, 3, Blocks.DIRT)
 	var plain := StandardMaterial3D.new()
 	var mesh := ChunkMesher.build(w, Vector3i.ZERO, plain, plain)
-	var textured := -1
-	for i in mesh.get_surface_count():
-		if mesh.surface_get_material(i) == BlockTextures.material(Blocks.SCRAP):
-			textured = i
-	check(textured >= 0 and (mesh.surface_get_arrays(textured)[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size() == 36, "a lone scrap block is six textured faces")
-	check(mesh.get_surface_count() == 2, "and the dirt beside it stays a plain coloured surface")
+	check(mesh.get_surface_count() == 1, "scrap and dirt share the one terrain surface (their paper material is in each vertex)")
 	w.free()
 
 
@@ -4053,9 +4049,12 @@ func test_rat_views() -> void:
 	sprite._process(0.02)
 	var left := Vector3(-1, 0, 0).dot(cam.global_transform.basis.x) < 0.0
 	check(sprite.view == "side" and sprite.flip_h == left, "side on it shows its side, mirrored to the way it faces")
+	sprite._process(0.3)                   # (let any card flip finish)
 	r.yaw = -PI / 2.0
-	sprite._process(0.02)
-	check(sprite.view == "side" and sprite.flip_h != left, "and the other way round")
+	sprite._process(0.06)
+	check(sprite.scale.x < 0.8, "turning round, the cut-out flips over like a card (edge-on part way)")
+	sprite._process(0.3)
+	check(sprite.view == "side" and sprite.flip_h != left and is_equal_approx(sprite.scale.x, 1.0), "and the other way round")
 	r.yaw = 0.0
 	r.play_action("dig", 0.3)
 	sprite._process(0.02)
@@ -4485,8 +4484,9 @@ func test_merged_terrain_faces() -> void:
 			modes[int(uv[i].x)] = true
 	check(absf(area - float(faces)) < 0.01, "merged quads cover exactly the exposed faces (%.0f vs %d)" % [area, faces])
 	check(tris * 4 < faces * 2, "with far fewer triangles (%d instead of %d)" % [tris, faces * 2])
-	check(modes.has(1) and modes.has(2) and modes.has(3) and modes.has(4),
-		"dirt and grass, cheese, stone and obsidian each get their own shading (%s)" % str(modes.keys()))
+	check(modes.has(ChunkMesher.PAPER_CARDBOARD) and modes.has(ChunkMesher.PAPER_GRASS) and modes.has(ChunkMesher.PAPER_CHEESE)
+		and modes.has(ChunkMesher.PAPER_STONE) and modes.has(ChunkMesher.PAPER_CARDSTOCK),
+		"dirt, grass, cheese, stone and obsidian each get their own paper material (%s)" % str(modes.keys()))
 	remove_child(w)
 	w.free()
 
@@ -5671,7 +5671,7 @@ func test_hats() -> void:
 	# team colours: the party hat's magenta stripes go blue or red
 	var blue := (Hats.icon("party", 0) as Texture2D).get_image()
 	var red := (Hats.icon("party", 1) as Texture2D).get_image()
-	var stripe := Vector2i(5, 6)
+	var stripe := Vector2i(5, 6) * Hats.SCALE
 	check(blue.get_pixelv(stripe).b > blue.get_pixelv(stripe).r and red.get_pixelv(stripe).r > red.get_pixelv(stripe).b,
 		"a hat's magenta takes the team colour")
 	# a match: you wear yours; bots none; online the server takes it from your hello
@@ -7091,4 +7091,29 @@ func test_menagerie_rules_v2() -> void:
 		var want := "RATS WIN!" if w == 0 else "THE BURROW HAS FALLEN - RATS LOSE"
 		check(want in texts and not texts.any(func(t: String) -> bool: return t.contains("TEAM WINS")), "results: %s" % want)
 		rs.free()
+	end(m)
+
+
+func test_paper_props_dig() -> void:
+	## Paper flowers sit on grass and vanish when it is dug or built over;
+	## digging the block under one and then its own cell must not touch the
+	## freed card (it was a crash: "invalid previously freed instance").
+	var m := new_match()
+	var props := PaperProps.new()
+	props.world = m.world
+	add_child(props)
+	props._scatter()
+	var cells: Array = props._decor.keys()
+	check(cells.size() > 0, "flowers and tufts are scattered on the grass (%d cells)" % cells.size())
+	var under: Vector3i = Vector3i.ZERO
+	for c: Vector3i in cells:
+		if m.world.get_cell(c) == Blocks.GRASS:
+			under = c
+			break
+	for card: Node in props._decor[under]:
+		card.free()                          # (as if a frame passed after an earlier dig freed it)
+	m.world.set_block(under + Vector3i.UP, Blocks.DIRT)
+	m.world.set_block(under, Blocks.AIR)
+	check(not props._decor.has(under) and not props._decor.has(under + Vector3i.UP), "dug out from under, the flower goes, and its other cell is cleared safely")
+	props.queue_free()
 	end(m)

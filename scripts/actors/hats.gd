@@ -13,8 +13,9 @@ class_name Hats
 ## turn of the animation, front, side and back. The side view is mirrored
 ## with the rat when it faces left.
 
-const ROOM := 16      # pixels of space added above every frame for a hat
-const SINK := 3       # how far a hat sits down onto the head
+const SCALE := 2      # hats are drawn for 72-pixel rat frames; the rats are now 144
+const ROOM := 16 * SCALE   # pixels of space added above every frame for a hat
+const SINK := 3 * SCALE      # how far a hat sits down onto the head
 ## In the order the menu lists them. "" is no hat.
 const LIST := ["", "party", "tophat", "crown", "cheese", "beanie", "viking", "chef", "propeller", "wizard", "flower", "cowboy", "pirate"]
 const NAMES := {"": "No hat", "party": "Party Hat", "tophat": "Top Hat", "crown": "Crown", "cheese": "Cheese Wedge",
@@ -66,6 +67,7 @@ static func image(id: String) -> Image:
 		if img.is_compressed():
 			img.decompress()
 		img.convert(Image.FORMAT_RGBA8)
+		img.resize(img.get_width() * SCALE, img.get_height() * SCALE, Image.INTERPOLATE_NEAREST)
 	_images[id] = img
 	return img
 
@@ -128,14 +130,14 @@ static func anchor(data: PackedByteArray, width: int, ox: int, oy: int, cell: in
 		return Vector2i(-1, -1)
 	var sum := 0
 	var n := 0
-	for y in range(top, mini(cell, top + 12)):
+	for y in range(top, mini(cell, top + 12 * SCALE)):
 		for x in cell:
 			if data[((oy + y) * width + ox + x) * 4 + 3] > 0:
 				sum += x
 				n += 1
 	var cx := roundi(float(sum) / float(maxi(n, 1)))
 	for y in cell:
-		for x in range(maxi(0, cx - 3), mini(cell, cx + 4)):
+		for x in range(maxi(0, cx - 3 * SCALE), mini(cell, cx + 4 * SCALE)):
 			if data[((oy + y) * width + ox + x) * 4 + 3] > 0:
 				return Vector2i(cx, y)
 	return Vector2i(cx, top)

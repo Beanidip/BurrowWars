@@ -11,6 +11,7 @@ var ctl: PlayerController     # where our crosshair is (dig sparks fly from ther
 
 var _pickups: Dictionary = {}       # uid -> MeshInstance3D
 var _particle_mat: StandardMaterial3D
+var _chip_mats: Array[StandardMaterial3D] = []   # papercraft: torn card and paper chips for bursts
 var _crack: MeshInstance3D
 var _crack_t := 0.0
 var _t := 0.0
@@ -28,6 +29,15 @@ func _ready() -> void:
 	teleporters.m = m
 	add_child(teleporters)
 	m.won.connect(func(_team: int) -> void: Sfx.play("team_victory_fanfare", 0.0, 1.0, 0.0))
+	for i in 6:
+		var cm := StandardMaterial3D.new()
+		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cm.vertex_color_use_as_albedo = true
+		cm.albedo_texture = load("res://assets/props/chip_%d.png" % i)
+		cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		cm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_chip_mats.append(cm)
 	_particle_mat = StandardMaterial3D.new()
 	_particle_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_particle_mat.vertex_color_use_as_albedo = true
@@ -255,7 +265,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_dig_sound("mine_" + _material_sound(id), c)
 			# sparks and chips fly from around the crosshair, in the block's colour
 			var spot := _spark_spot(c)
-			_burst(spot, Blocks.COLOR[id], 5, 2.5)
+			_burst(spot, paper_color(id), 5, 2.5)
 			_sprite("hit", spot, 0.3, null, -1.0, Blocks.COLOR[id], false, false, 0.85)
 			_crack.visible = true
 			_crack.position = c
@@ -264,7 +274,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"break":
 			var bid := int(data)
 			_dig_sound("break_" + _material_sound(bid), c)
-			_burst(c, Blocks.COLOR[bid], 6, 4.0)
+			_burst(c, paper_color(bid), 9, 4.0)
+			_burst(c, Color(0.96, 0.93, 0.86), 4, 2.0)     # a puff of paper scraps
 			# the shards take the block's own colour: the material's sheet, hue-shifted to the block
 			_shards(bid, c - Vector3(0, 0.45, 0), 0.7)
 			if _crack.position.distance_to(c) < 0.1:
@@ -406,6 +417,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("tnt_pop", pos, 0.7, 9.0, 0.3)
 			_sound("siege_impact", pos, 0.6, 8.0, 0.3)
 			_sprite("explosion", pos + Vector3(0, 1.0, 0), 1.6)
+			comic_burst(pos + Vector3(0, 1.2, 0), 3.2)
 			_burst(pos, Color(0.95, 0.45, 0.12), 30, 10.0)
 			_burst(pos, Color(0.3, 0.24, 0.2), 24, 7.0)
 		"deposit_scrap":
@@ -426,9 +438,10 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("siege_impact", pos, 1.0, 3.0)
 			_burst(pos, Color(0.3, 0.28, 0.28), 16, 6.0)
 			_sprite("explosion", pos - Vector3(0, 0.5, 0), clampf(size / 3.0, 0.5, 1.4))
+			comic_burst(pos + Vector3(0, 0.4, 0), clampf(size, 1.5, 4.0))
 		"chip":
 			_dig_sound("mine_" + _material_sound(int(data)), pos, 1.7, -8.0)
-			_burst(pos + Vector3.ONE * 0.07, Blocks.COLOR[int(data)], 2, 1.5)
+			_burst(pos + Vector3.ONE * 0.07, paper_color(int(data)), 3, 1.5, 0.45)
 		"throw":
 			_sound("block_place", pos, 1.5)
 		"impulse_stick":
@@ -562,30 +575,74 @@ func _smoke(pos: Vector3, size: float) -> void:
 	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
 
 
-func _burst(pos: Vector3, color: Color, amount: int, speed: float) -> void:
+func comic_burst(pos: Vector3, size: float) -> void:
+	## A cut-out comic-book starburst that pops up and folds away.
+	if listener != null and listener.position.distance_to(pos) > 60.0:
+		return
+	var b := Sprite3D.new()
+	b.texture = preload("res://assets/props/burst.png")
+	b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	b.shaded = false
+	b.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	b.pixel_size = size / 256.0
+	b.position = pos
+	b.rotation.z = randf() * TAU
+	b.scale = Vector3.ONE * 0.3
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(b)
+	var tw := create_tween()
+	tw.tween_property(b, "scale", Vector3.ONE * 1.1, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "scale", Vector3.ONE, 0.08)
+	tw.tween_interval(0.12)
+	tw.tween_property(b, "scale", Vector3(1.0, 0.02, 1.0), 0.12).set_ease(Tween.EASE_IN)   # folds flat, like card
+	tw.tween_callback(b.queue_free)
+
+
+static func paper_color(id: int) -> Color:
+	## What a block's chips look like in the papercraft world: ground is kraft cardboard.
+	if id == Blocks.DIRT or id == Blocks.GRASS:
+		return Color(0.80, 0.60, 0.40)
+	return Blocks.COLOR[id]
+
+
+func _burst(pos: Vector3, color: Color, amount: int, speed: float, size := 1.0) -> void:
+	## Torn scraps of card and paper: they spin, catch the air and flutter
+	## down; with a bigger burst, a few curled scraps and torn fibres too.
 	if listener != null and listener.position.distance_to(pos) > 45.0:
 		return
+	if amount >= 6:
+		_burst_one(pos, color.lightened(0.15), maxi(2, amount / 3), speed * 0.7, size * 0.9, 4 + randi() % 2)
+	_burst_one(pos, color, amount, speed, size, randi() % 4)
+
+
+func _burst_one(pos: Vector3, color: Color, amount: int, speed: float, size: float, kind: int) -> void:
 	var p := CPUParticles3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3.ONE * 0.13
-	mesh.material = _particle_mat
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * 0.22 * size
+	mesh.material = _chip_mats[kind]
 	p.mesh = mesh
 	p.amount = amount
 	p.one_shot = true
 	p.explosiveness = 1.0
-	p.lifetime = 0.7
+	p.lifetime = 1.1
 	p.direction = Vector3.UP
 	p.spread = 180.0
 	p.initial_velocity_min = speed * 0.4
 	p.initial_velocity_max = speed
-	p.gravity = Vector3(0, -16, 0)
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.4
+	p.gravity = Vector3(0, -11, 0)
+	p.damping_min = 1.5
+	p.damping_max = 3.5
+	p.angle_min = 0.0
+	p.angle_max = 360.0
+	p.angular_velocity_min = -540.0
+	p.angular_velocity_max = 540.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.3
 	p.color = Color(color.r, color.g, color.b, 1.0)
 	p.position = pos
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
 
 func _float_text(pos: Vector3, text: String, color: Color, life := 0.9) -> void:

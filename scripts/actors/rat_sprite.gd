@@ -1,10 +1,15 @@
 class_name RatSprite
 extends Sprite3D
-## Presentation only: a billboarded storybook sprite that reads its Rat's
-## state and picks an animation. Never writes gameplay state.
+## Presentation only: a paper cut-out that reads its Rat's state and picks an
+## animation. Never writes gameplay state.
+##
+## Papercraft: the cut-out stands upright (it turns round its own vertical
+## axis to face you, never tips back), flips over like a card when the rat
+## turns round, squashes on landing and stretches on take-off, and has a soft
+## contact shadow on the ground under its feet.
 
 ## Rat art: one sprite sheet per class, e.g. res://assets/rats/digger.png:
-## 72x72 cells, one row per animation in ANIMS order, frames left to right
+## 144x144 cells, one row per animation in ANIMS order, frames left to right
 ## (see tools/rat_sheets.py and docs/rat_sheet_layout.png). Change a frame
 ## count here and in that tool.
 ##
@@ -19,7 +24,7 @@ extends Sprite3D
 ## shade) is team colour. When a sheet is first needed the game makes a Blue
 ## and a Red copy by swapping that hue for the team's (UiKit.TEAM), keeping
 ## every pixel's shading. Keep other parts of the rat out of that hue range.
-const CELL := 72
+const CELL := 144
 const CELL_H := CELL + Hats.ROOM   # frames as the game uses them: room for a hat above (see Hats)
 const ANIMS := ["idle", "run", "jump", "dig", "attack", "hurt", "build", "use", "down"]
 const KEY_HUE_MIN := 0.76
@@ -52,16 +57,25 @@ var _t := 0.0
 var _anim := "idle"
 var _cheese: Array[MeshInstance3D] = []
 var _tag: Label3D
+var _shadow: MeshInstance3D
+var _flip_t := 0.0               # seconds into a card flip (FLIP_TIME long); the art swaps sides halfway
+var _shown_flip := false         # which way the art is drawn right now
+var _squash := 0.0               # >0 squashed (landing), <0 stretched (take-off); springs back to 0
+var _was_floor := true
+var _ground_y := 0.0             # where the contact shadow sits (the last floor under the rat)
+const FLIP_TIME := 0.16
+const SQUASH_BACK := 9.0         # how fast squash and stretch spring back
+static var _shadow_mat: StandardMaterial3D
 
 
 func _ready() -> void:
-	billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	shaded = false
-	pixel_size = 1.25 / 72.0
+	pixel_size = 1.25 / float(CELL)
 	centered = true
-	offset = Vector2(0, 30 + Hats.ROOM / 2)   # (the frames have room for a hat on top)
+	offset = Vector2(0, 30.0 * CELL / 72.0 + Hats.ROOM / 2)   # (the frames have room for a hat on top)
 	for i in 6:
 		var m := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -84,6 +98,33 @@ func _ready() -> void:
 	_tag.outline_size = 8
 	_tag.position = Vector3(0, 1.05, 0)
 	add_child(_tag)
+	_shadow = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.8, 0.62)
+	q.orientation = PlaneMesh.FACE_Y
+	_shadow.mesh = q
+	_shadow.material_override = shadow_material()
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shadow.top_level = true
+	add_child(_shadow)
+
+
+static func shadow_material() -> StandardMaterial3D:
+	## A soft round grey blot: the cut-out's contact shadow.
+	if _shadow_mat != null:
+		return _shadow_mat
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			var k := clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(0.16, 0.10, 0.08, (k * k * (3.0 - 2.0 * k)) * 0.7))   # a soft, warm-dark blot, densest under the feet
+	_shadow_mat = StandardMaterial3D.new()
+	_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shadow_mat.albedo_texture = ImageTexture.create_from_image(img)
+	_shadow_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	return _shadow_mat
 
 
 var _held: Node3D               # Mechanical Menagerie: the Pump Gun or Tinker Wrench in hand (third person)
@@ -136,7 +177,6 @@ func _process(delta: float) -> void:
 		return
 	if _flat_t > 0.0:
 		_flat_t -= delta
-		scale = Vector3(1.5, 0.18, 1.5) if _flat_t > 0.0 else Vector3.ONE   # (scaled about the feet: it lies on the ground)
 	var a := "idle"
 	if celebrate:
 		a = "jump"
@@ -164,7 +204,7 @@ func _process(delta: float) -> void:
 	if side:
 		tex = _frame(rat.class_id, rat.team, a, frame, "side", rat.hat)
 	texture = tex
-	flip_h = _flip and side
+	_paper(delta, side)
 	for i in _cheese.size():
 		_cheese[i].visible = i < rat.carried
 	_tag.text = tag_text if tag_text != "" else rat.display_name
@@ -174,6 +214,45 @@ func _process(delta: float) -> void:
 
 
 var _flip := false
+
+
+func _paper(delta: float, side: bool) -> void:
+	## Card flip, squash and stretch, the contact shadow.
+	var want := _flip and side
+	if want != _shown_flip and _flip_t <= 0.0:
+		_flip_t = FLIP_TIME
+	var turn := 1.0
+	if _flip_t > 0.0:
+		_flip_t -= delta
+		var k := clampf(1.0 - _flip_t / FLIP_TIME, 0.0, 1.0)   # 0 -> 1 over the flip
+		if k >= 0.5:
+			_shown_flip = want
+		turn = maxf(absf(cos(k * PI)), 0.08)                   # edge-on halfway through
+	else:
+		_shown_flip = want
+	flip_h = _shown_flip
+	# squash on landing, stretch on take-off
+	var floor_now := rat.on_floor or rat.on_ladder or rat.in_water
+	if floor_now and not _was_floor:
+		_squash = clampf(0.12 + absf(rat.vel.y) * 0.012, 0.12, 0.28)
+	elif not floor_now and _was_floor and rat.vel.y > 1.0:
+		_squash = -0.16
+	_was_floor = floor_now
+	_squash = move_toward(_squash, 0.0, delta * SQUASH_BACK * maxf(absf(_squash), 0.05))
+	var sx := (1.0 + _squash * 0.8) * turn
+	var sy := 1.0 - _squash
+	if _flat_t > 0.0:
+		sx = 1.5
+		sy = 0.18   # (squished flat by the cat; scaled about the feet, it lies on the ground)
+	scale = Vector3(sx, sy, sx)
+	# contact shadow: stays on the floor, fades and shrinks with height
+	if rat.on_floor:
+		_ground_y = rat.position.y
+	var h := maxf(global_position.y - _ground_y, 0.0)
+	_shadow.visible = visible and h < 6.0
+	var g := clampf(1.0 - h / 6.0, 0.25, 1.0)
+	_shadow.global_position = Vector3(global_position.x, _ground_y + 0.03, global_position.z)
+	_shadow.scale = Vector3(g, 1.0, g)
 
 
 func _face_camera() -> void:
@@ -237,7 +316,9 @@ static func sheet_texture(class_id: String, team: int, v := "side", hat := "") -
 						cells[Vector2i(col, row)] = true
 			_filled[path] = cells
 		img = Hats.dress(img, hat, CELL, path)   # (before tinting, so a hat's magenta takes the team colour too)
-		tex = ImageTexture.create_from_image(tint(img, team_hue(team)))
+		var dyed := tint(img, team_hue(team))   # (the colony's magenta in the Menagerie)
+		dyed.generate_mipmaps()   # (the cut-outs are drawn smooth and filtered, so they stay clean far away)
+		tex = ImageTexture.create_from_image(dyed)
 	elif v == "side":
 		Log.warn("missing rat sprite sheet: " + path)
 	_sheets[key] = tex

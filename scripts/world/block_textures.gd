@@ -7,7 +7,7 @@ class_name BlockTextures
 ## tools/make_block_textures.py draws the ones the game ships with.
 
 const DIR := "res://assets/blocks/"
-const FILES := {Blocks.SCRAP: "scrap"}
+const FILES := {}   # (experimental papercraft: scrap is crumpled foil, drawn by terrain.gdshader)
 
 static var _flags := PackedByteArray()
 static var _mats: Dictionary = {}       # block id -> StandardMaterial3D

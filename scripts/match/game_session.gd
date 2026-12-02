@@ -27,13 +27,37 @@ func _ready() -> void:
 		RatSprite.clear_caches()
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.56, 0.78, 0.93)
+	# a painted paper sky, warm ambient light, and a soft haze into the distance
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = load("res://assets/shaders/paper_sky.gdshader")
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	e.background_mode = Environment.BG_SKY
+	e.sky = sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.68, 0.68, 0.86)   # (shade leans cool lavender, like an ink wash)
+	e.ambient_light_energy = 0.46   # (the terrain adds its own warm-bounce / sky-fill ambient)
 	e.fog_enabled = true
-	e.fog_light_color = Color(0.56, 0.78, 0.93)
-	e.fog_density = 0.006
+	e.fog_light_color = Color(0.74, 0.84, 0.95)
+	e.fog_density = 0.0055
+	e.fog_sky_affect = 0.0
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment = e
 	add_child(env)
+	# the sun: warm, low enough for long soft shadows across the craft table
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.light_color = Color(1.0, 0.88, 0.66)   # golden late-afternoon light
+	sun.light_energy = 0.72
+	sun.rotation_degrees = Vector3(-52, -35, 0)
+	sun.shadow_enabled = true
+	sun.shadow_blur = 2.4
+	sun.shadow_opacity = 0.86
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 70.0
+	sun.shadow_bias = 0.3
+	sun.shadow_normal_bias = 1.2
+	add_child(sun)
 
 	# a calm sea around the island so the world edge never shows a void
 	# (a frame around the island, not a sheet through it: underground you
@@ -55,19 +79,24 @@ func _ready() -> void:
 	var plane := ArrayMesh.new()
 	plane.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	sea.mesh = plane
-	var sea_mat := StandardMaterial3D.new()
-	sea_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sea_mat.albedo_color = Color(0.22, 0.47, 0.72)
-	sea_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var sea_mat := ShaderMaterial.new()      # strips of wave-cut blue paper
+	sea_mat.shader = load("res://assets/shaders/paper_sea.gdshader")
 	sea.material_override = sea_mat
 	sea.position = Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND - 3.4, VoxelWorld.SZ * 0.5)
 	add_child(sea)
+	var backdrop := PaperBackdrop.new()  # rings of card hills, forest and mountains round the set
+	backdrop.name = "PaperBackdrop"
+	add_child(backdrop)
 
 	m = Match.new()
 	m.name = "Match"
 	add_child(m)
 	var online_client := String(settings.get("net", "")) == "client"
 	m.setup(settings, true, online_client)
+	var props := PaperProps.new()       # clouds on strings, team banners, paper flowers
+	props.name = "PaperProps"
+	props.world = m.world
+	add_child(props)
 	m.rat_spawned.connect(_attach_sprite)
 	m.windup_spawned.connect(_attach_windup)
 	if online_client:
