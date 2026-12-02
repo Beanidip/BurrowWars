@@ -255,11 +255,12 @@ func _setup_page() -> void:
 				_focus_mode(), Vector2(260 if mode == "menagerie" else 170, 42)), mode_icons[mode])
 		mb.toggle_mode = true
 		mb.button_pressed = mode == _mode
+		mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mb.set_meta("mode", mode)
 		modes.add_child(mb)
 	modes.add_child(VSeparator.new())
 	modes.add_child(UiKit.wrapped({"race": "Bank the most golden cheese.", "scrap": "Bank scrap; cheese makes yours worth more.",
-		"menagerie": "Co-op: build by day, defend the vault from machines by night."}[_mode], 15, UiKit.PAPER.darkened(0.05)))
+		"menagerie": "Co-op vs machines: build by day, defend by night."}[_mode], 15, UiKit.PAPER.darkened(0.05)))
 	_section("Mode", "pad", modes)
 	_section("Extras", "star", _option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any."))
 	_section("Modifiers", "gear", _option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any."))
@@ -322,16 +323,17 @@ func _setup_page() -> void:
 		)
 		_setting("nest", diff_label, diff_slider)
 		var maps := HBoxContainer.new()
-		maps.add_theme_constant_override("separation", 10)
+		maps.add_theme_constant_override("separation", 8)
+		maps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		for id: String in ["cavern", "island"]:
-			var mb := UiKit.button("The Cavern Fields" if id == "cavern" else "The Island", func() -> void:
+			var mb := UiKit.button("Cavern Fields" if id == "cavern" else "Island", func() -> void:
 				_mm_map = id
-				_setup_page(), Vector2(200, 38))
+				_setup_page(), Vector2(186, 34))
 			mb.toggle_mode = true
 			mb.button_pressed = _mm_map == id
+			mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			maps.add_child(mb)
-		maps.add_child(UiKit.wrapped("Open fields; the nests hide in caves round the edge." if _mm_map == "cavern" else "The Cheese Race island; nests out in the open.", 14, UiKit.PAPER.darkened(0.05)))
-		_setting("map", UiKit.label("Map", 17), maps)
+		_setting("map", UiKit.label("Map: nests hide in caves round the edge" if _mm_map == "cavern" else "Map: the Cheese Race island, nests in the open", 17), maps)
 	var size_label := UiKit.label("", 17)
 	var size_slider := UiKit.slider(1, 8, 1, _team_size, func(v: float) -> void:
 		_team_size = int(v)
@@ -362,6 +364,7 @@ func _setup_page() -> void:
 	_setting("dice", UiKit.label("Map seed (same seed = same map)"), seed_box)
 	var map_row := _map_row()
 	_page.add_child(map_row)
+	map_row.visible = not (_mode == "menagerie" and _mm_map == "cavern")   # (the Cavern Fields is generated, never a file)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 24)
@@ -558,7 +561,7 @@ func _start_race() -> void:
 		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map}
 	if _mode == "menagerie":
 		s["team"] = 0
-	if _selected_map() != "":
+	if _selected_map() != "" and not (_mode == "menagerie" and _mm_map == "cavern"):
 		s["map_file"] = _selected_map()
 	if _hosting:
 		s["net"] = "host"
