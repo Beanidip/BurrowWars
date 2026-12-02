@@ -39,7 +39,7 @@ var _roster_sig := ""              # rats' names as last sent
 var _roster_left := 0              # snapshots that still carry the names after a change
 var _snaps := 0
 var next_in := -1.0                # a dedicated server: seconds until its next round, shown on the results screen
-const CLIENT_FX := ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out", "shield"]
+const CLIENT_FX := ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out", "shield", "double_jump"]
 
 
 func _ready() -> void:
@@ -234,6 +234,7 @@ func on_input(id: int, pkt: Dictionary) -> void:
 				if kind == "shield" and not m.raise_shield(rat):
 					continue          # no shield, or not ready: nothing to show
 				m.fx.emit(String(kind), rat.position, null)
+				m.menagerie.on_motion(rat, String(kind))
 	rat.net_pre = Match.net_state(rat)
 
 
@@ -551,6 +552,8 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["mt"] = m.meteors.snapshot()
 	if not m.cats.list.is_empty():
 		snap["ca"] = m.cats.snapshot()
+	if m.menagerie.on:
+		snap["mm"] = m.menagerie.snapshot()
 	if m.setup_phase.enabled():
 		snap["su"] = m.setup_phase.left   # (Setup Phase: seconds left; 0 once it's over)
 	if send_names:
@@ -580,4 +583,4 @@ func _private(r: Rat) -> Dictionary:
 	return {"mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by,
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "bag": r.shrooms}
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "bag": r.shrooms, "hp": r.hp}

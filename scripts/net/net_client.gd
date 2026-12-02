@@ -163,6 +163,8 @@ func on_snap(s: Dictionary) -> void:
 	m.windup.apply(s.get("wd", []))
 	m.meteors.apply(s.get("mt", []))
 	m.cats.apply(s.get("ca", []))
+	if s.has("mm"):
+		m.menagerie.apply(s["mm"])
 	if s.get("su") is float:
 		m.setup_phase.apply_remote(s["su"])
 	var pads: Variant = s.get("tp", [])
@@ -338,6 +340,7 @@ func on_private(p: Dictionary) -> void:
 	r.holding = int(p.get("hd", r.holding))
 	r.shroom_t = float(p.get("sb", r.shroom_t))   # (a mushroom boost, from the server)
 	r.shrooms = int(p.get("bag", r.shrooms))
+	r.hp = float(p.get("hp", r.hp))
 	if r.gear == "gloves" and float(p.get("gc", -1.0)) >= 0.0:
 		r.gear_cd = float(p["gc"])   # (the gloves' cooldown is the server's: a drop or break-free starts it there)
 	r.held_by = int(p.get("hb", r.held_by))

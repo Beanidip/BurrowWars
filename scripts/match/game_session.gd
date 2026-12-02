@@ -21,6 +21,10 @@ var hud: Hud
 
 func _ready() -> void:
 	_built_at = Time.get_ticks_msec()
+	var magenta := String(settings.get("mode", "")) == "menagerie"
+	if magenta != RatSprite.colony_magenta:   # (team colours are baked into cached sheets)
+		RatSprite.colony_magenta = magenta
+		RatSprite.clear_caches()
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
@@ -83,7 +87,7 @@ func _ready() -> void:
 			for i in size - 1:
 				m.spawn_rat(team, ClassDefs.ORDER[pick % 4], true)
 				pick += 1
-			for i in size:
+			for i in (0 if m.menagerie.on else size):   # (the Menagerie has no enemy team: the machines are the enemy)
 				m.spawn_rat(1 - team, ClassDefs.ORDER[(pick + i) % 4], true)
 		if String(settings.get("net", "")) == "host":
 			if Net.player_name != "":
@@ -98,6 +102,12 @@ func _ready() -> void:
 	ctl.m = m
 	ctl.rat = player
 	add_child(ctl)
+
+	if m.menagerie.on:
+		var mv := MenagerieView.new()   # the automatons, sentries, nests and night
+		mv.m = m
+		mv.env = e
+		add_child(mv)
 
 	var view := MatchView.new()
 	view.m = m

@@ -102,6 +102,7 @@ var cats: CatSystem
 var grapple: GrappleSystem
 var setup_phase: SetupPhase
 var extras: ExtrasSystem
+var menagerie: MenagerieSystem      # Mechanical Menagerie (co-op PvE mode)
 
 var _next_uid := 1
 var _rng := RandomNumberGenerator.new()
@@ -132,6 +133,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	grapple = GrappleSystem.new(self)
 	setup_phase = SetupPhase.new(self)
 	extras = ExtrasSystem.new(self)
+	menagerie = MenagerieSystem.new(self)
 	lava = LiquidFlow.lava(self)
 	water = LiquidFlow.water(self)
 	if not replica:   # a replica only mirrors the server's terrain changes
@@ -139,6 +141,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		world.block_changed.connect(water.on_block_changed)
 		world.block_changed.connect(_on_block_changed)
 		world.block_changed.connect(siege.on_block_changed)
+		world.block_changed.connect(menagerie.on_block_changed)
 	var need := cheese_needed(settings)
 	var map_file := String(settings.get("map_file", ""))
 	var imported := false
@@ -169,7 +172,9 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		for cell: Vector3i in _find_blocks(id):
 			decoys[cell] = Blocks.trap_team(id)
 	if setup_phase.enabled() and not replica:
-		setup_phase.begin()   # (the wall goes up and the cheese waits, before anything is drawn)
+		setup_phase.begin()
+	if menagerie.on and not replica:
+		menagerie.begin()   # (the wall goes up and the cheese waits, before anything is drawn)
 	Log.info("match setup: mode=%s seed=%d goal=%d cheese_on_map=%d" % [
 		settings.get("mode", "race"), map_seed, goal, world.cheese_cells.size()])
 
@@ -216,6 +221,8 @@ func _find_blocks(id: int) -> Array[Vector3i]:
 
 
 func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat:
+	if menagerie.on:
+		team = 0   # Mechanical Menagerie: one colony, everyone together
 	var rat := Rat.new()
 	var new_id := fixed_id
 	if new_id < 0:
@@ -243,6 +250,7 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 		bots.append(BotBrain.new(self, rat, _rng.randi()))
 	rat_spawned.emit(rat)
 	setup_phase.kit(rat)
+	menagerie.kit(rat)
 	apply_modifiers(rat)
 	return rat
 
@@ -416,6 +424,7 @@ func _tick(dt: float) -> void:
 	if replica:
 		meteors.glide(dt)   # (the server's meteors keep falling between snapshots)
 		cats.glide(dt)
+		menagerie.glide(dt)
 	if replica:
 		# Only our own rat is simulated here; the server sends the rest.
 		for r in rats:
@@ -469,6 +478,7 @@ func _tick(dt: float) -> void:
 			r.step(dt)
 			for kind: String in _motion_fx(r):
 				fx.emit(kind, r.position, null)
+				menagerie.on_motion(r, kind)
 			if r.pounded:
 				ground_pound(r, r.pound_cell)
 			if r.wants_bubble:
@@ -501,6 +511,7 @@ func _tick(dt: float) -> void:
 	extras.step(dt)
 	_drop_crumbs()
 	siege.step(dt)
+	menagerie.step(dt)
 	lava.step(dt)
 	water.step(dt)
 	for i in range(markers.size() - 1, -1, -1):
@@ -521,6 +532,8 @@ static func _motion_fx(r: Rat) -> Array[String]:
 		out.append("dash")
 	if r.jumped:
 		out.append("jump")
+	if r.double_jumped:
+		out.append("double_jump")
 	if r.landed_hard:
 		out.append("land")
 	if r.splashed_in:
@@ -742,6 +755,8 @@ func _bank_scrap(r: Rat) -> void:
 
 
 func _check_win(team: int) -> void:
+	if menagerie.on:
+		return   # (the Menagerie is won by surviving the nights: MenagerieSystem)
 	if scores[team] >= goal and not over:
 		over = true
 		winner = team
@@ -1076,6 +1091,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		return "A Wind-up Decoy is set down with Q"
 	if g == "teleporter":
 		return _place_teleporter(rat, cell, reach)
+	if g == "wrench" or g == "pumpgun":
+		return "The %s is a tool: Q uses it" % ClassDefs.GADGET_NAME[g]
 	if not unlimited() and int(rat.gadgets.get(g, 0)) <= 0:
 		return "Out of %s" % ClassDefs.GADGET_NAME[g]
 	var facing := Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
@@ -1121,6 +1138,10 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	## The Q key: throw Mobile TNT, or place the equipped gadget at the aim.
 	if remote != null:
 		return remote.act("try_use_equipped", [wire_aim(aim), look, gentle, dir])
+	if rat.equipped == "wrench" and menagerie.on:
+		return menagerie.use_wrench(rat, look)
+	if rat.equipped == "pumpgun" and menagerie.on:
+		return menagerie.use_pump(rat, look)
 	if rat.equipped == "dynamite" or rat.equipped == "impulse":
 		return dynamite.try_throw(rat, look, gentle, rat.equipped)
 	if rat.equipped == "windup":
@@ -2012,6 +2033,7 @@ func blast(origin: Vector3, radius: float, power: float) -> void:
 	## and is applied through the normal durability table: dirt vanishes,
 	## stone cracks at the edges, obsidian only chips. Never hurts a rat.
 	fx.emit("boom", origin, radius)
+	menagerie.on_blast(origin, radius, power)
 	var c0 := Vector3i(floori(origin.x), floori(origin.y), floori(origin.z))
 	var ir := ceili(radius)
 	for dx in range(-ir, ir + 1):
@@ -2322,6 +2344,8 @@ func try_buy(rat: Rat, item_id: String) -> String:
 		return "Match is over"
 	if not can_shop(rat):
 		return "Return to your base to use the workshop"
+	if bool(item.get("menagerie", false)) != menagerie.on and item.has("menagerie"):
+		return "That's only sold in the Mechanical Menagerie"
 	var cost := price(rat, item_id)
 	if item_id == "teleporter" and not free_mode:
 		# one set per rat: buying tops you up to a full set, at the price per missing pad
@@ -2331,19 +2355,19 @@ func try_buy(rat: Rat, item_id: String) -> String:
 		cost = cost * missing / int(item["qty"])
 		if rat.scrap < cost:
 			return "Need %d scrap (you have %d)" % [cost, rat.scrap]
-		rat.scrap -= cost
+		_pay(rat, cost)
 		_give_gadget(rat, "teleporter", missing)
 		if rat.equipped == "":
 			rat.equipped = item_id
 		fx.emit("buy", rat.position, item_id)
 		return ""
-	if rat.scrap < cost:
-		return "Need %d scrap (you have %d)" % [cost, rat.scrap]
+	if menagerie.available(rat) < cost:
+		return "Need %d scrap (you have %d)" % [cost, menagerie.available(rat)]
 	var qty := int(item["qty"])
 	if item["kind"] == "gear":
 		if rat.gear == item_id:
 			return "You are already wearing the %s" % item["name"]
-		rat.scrap -= cost
+		_pay(rat, cost)
 		rat.gear = item_id     # one gear slot: a new piece replaces the old one
 		rat.gear_cd = 0.0
 		rat.shield_t = 0.0
@@ -2357,17 +2381,26 @@ func try_buy(rat: Rat, item_id: String) -> String:
 		var cap := int(item.get("max", Config.STACK_MAX))
 		if have >= cap:
 			return "Pack is full of %s (max %d)" % [ClassDefs.GADGET_NAME[item_id], cap]
-		rat.scrap -= cost
+		_pay(rat, cost)
 		rat.gadgets[item_id] = mini(have + qty, cap)
 		if rat.equipped == "":
 			rat.equipped = item_id
 	else:
 		if int(rat.mats.get(item_id, 0)) >= 99:
 			return "Can't carry more %s" % item_id
-		rat.scrap -= cost
+		_pay(rat, cost)
 		rat.mats[item_id] = mini(int(rat.mats.get(item_id, 0)) + qty, 99)
 	fx.emit("buy", rat.position, item_id)
 	return ""
+
+
+func _pay(rat: Rat, cost: int) -> void:
+	## Pay for something already checked affordable (the Menagerie's colony
+	## shares its scrap: the pool tops up what you carry).
+	if menagerie.on:
+		menagerie.spend(rat, cost)
+	else:
+		rat.scrap -= cost
 
 
 func try_change_class(rat: Rat, class_id: String) -> String:

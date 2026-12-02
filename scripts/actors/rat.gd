@@ -106,6 +106,10 @@ var landed_on_spring := false
 var gear_fired := false           # this step started a jetpack burst
 var dashed := false               # this step started a dash
 var jumped := false               # this step left the ground (jump, double jump, leap out of water)
+var double_jumped := false        # this step was a double jump (Mechanical Menagerie: shakes off Red Mites)
+# Mechanical Menagerie (MenagerieSystem): health against automatons, and Red Mites clinging on
+var hp := Config.MM_RAT_HP
+var mites := 0
 var landed_hard := false          # this step hit the ground after a long fall
 var bubbles_on := false            # Bubble Shoes switched on (R)
 var wants_bubble := false          # this step stepped off an edge: blow a bubble at bubble_cell
@@ -192,6 +196,8 @@ func move_speed() -> float:
 		s *= Config.GLOVES_CARRY_SPEED   # (a teammate overhead)
 	if shroom_t > 0.0:
 		s *= Config.SHROOM_SPEED          # (a mushroom boost)
+	if mites > 0:
+		s *= 1.0 - 0.1 * mini(mites, 5)  # Red Mites clinging on: up to half speed
 	return s
 
 
@@ -236,6 +242,7 @@ func _step_motion(dt: float) -> void:
 	gear_fired = false
 	dashed = false
 	jumped = false
+	double_jumped = false
 	landed_hard = false
 	pounded = false
 	shield_raised = false
@@ -345,6 +352,7 @@ func _step_motion(dt: float) -> void:
 			elif jumps_left > 0 and stamina >= Config.DOUBLE_JUMP_COST:
 				vel.y = DOUBLE_JUMP_SPEED
 				jumps_left -= 1
+				double_jumped = true
 				stamina -= Config.DOUBLE_JUMP_COST
 				jumped = true
 				_dj_from = position.y

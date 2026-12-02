@@ -113,6 +113,15 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 							_box(ov, oc, mn + Vector3(0.2, 0.2, 0.2) + o * 6.0, mn + Vector3(0.8, 0.8, 0.8) + o * 6.0, Color(0.8, 0.8, 0.85))
 					if Blocks.is_conveyor(id):
 						_conveyor_arrow(ov, oc, mn, Blocks.conveyor_dir(id))
+					elif id == Blocks.SPAWNER:
+						# an automaton nest: a cardboard kennel with a glowing red slit and a gear on top
+						for gf in [0, 1, 4, 5]:
+							var o: Vector3 = Vector3(NX[gf], 0, NZ[gf]) * 0.51
+							var w: Vector3 = Vector3(0.36, 0.1, 0.02) if NZ[gf] != 0 else Vector3(0.02, 0.1, 0.36)
+							_box(ov, oc, mn + Vector3(0.5, 0.62, 0.5) + o - w * 0.5, mn + Vector3(0.5, 0.62, 0.5) + o + w * 0.5, Color(1.0, 0.16, 0.08))
+						_box(ov, oc, mn + Vector3(0.28, 1.0, 0.28), mn + Vector3(0.72, 1.12, 0.72), Color(0.62, 0.62, 0.66))
+						_box(ov, oc, mn + Vector3(0.44, 1.12, 0.2), mn + Vector3(0.56, 1.2, 0.8), Color(0.62, 0.62, 0.66))
+						_box(ov, oc, mn + Vector3(0.2, 1.12, 0.44), mn + Vector3(0.8, 1.2, 0.56), Color(0.62, 0.62, 0.66))
 					elif id == Blocks.TNT:
 						_box(ov, oc, mn + Vector3(0.42, 1.0, 0.42), mn + Vector3(0.58, 1.22, 0.58), Color(0.95, 0.9, 0.7))
 						_box(ov, oc, mn + Vector3(-0.01, 0.4, -0.01), mn + Vector3(1.01, 0.6, 1.01), Color(0.95, 0.9, 0.8))

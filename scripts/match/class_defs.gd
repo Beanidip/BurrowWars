@@ -82,6 +82,10 @@ const SHOP := [
 		"desc": "T to pilot it, mouse to turn, left mouse to pump the swing. The ball smashes through block after block; the faster it swings, the harder it hits."},
 	{"id": "dozer", "name": "Bulldozer", "kind": "gadget", "qty": 1, "cost": 28, "max": 2, "cat": "Siege",
 		"desc": "T to pilot it, A / D to turn it, left mouse to ram the blade: 3 wide, 2 high. Has no engine - feed it conveyors."},
+	{"id": "scrap_sentry", "name": "Scrap Sentry", "kind": "gadget", "qty": 1, "cost": 22, "max": 3, "cat": "Defense", "menagerie": true,
+		"desc": "An automatic turret that shoots scrap at automatons. Whack it with the Tinker Wrench to repair it (1 scrap) or, in full repair, upgrade it: twin barrels (16 scrap), then a rotary cannon (28 scrap)."},
+	{"id": "glue_sentry", "name": "Glue Sentry", "kind": "gadget", "qty": 1, "cost": 18, "max": 3, "cat": "Defense", "menagerie": true,
+		"desc": "Sprays glue that slows automatons down. Upgrade with the Tinker Wrench: a wide spray (16 scrap), then glue that pools on the ground and keeps slowing everything that walks through (28 scrap)."},
 	{"id": "ice", "name": "Ice x4", "kind": "mat", "qty": 4, "cost": 3, "cat": "Construction",
 		"desc": "Slippery block. Slot 3, place with right mouse."},
 	{"id": "jetpack", "name": "Jetpack", "kind": "gear", "qty": 1, "cost": 14, "cat": "Gear",
@@ -109,30 +113,33 @@ const MAT_BLOCK := {"dirt": Blocks.DIRT, "stone": Blocks.STONE, "ice": Blocks.IC
 ## Gadgets that can go inside your own team gate (see Blocks.GATE_GADGETS).
 const GATE_GADGETS := ["ladder", "spring", "highway", "conveyor", "wallspring"]
 ## The workshop shows each category once, in this order.
-const SHOP_CATS := ["Mobility", "Construction", "Traps", "Siege", "Gear"]
+const SHOP_CATS := ["Defense", "Mobility", "Construction", "Traps", "Siege", "Gear"]
 
 
-static func shop_in_order() -> Array:
+static func shop_in_order(menagerie := false) -> Array:
 	## SHOP grouped by category (SHOP_CATS order), items keeping their order
 	## within a category; anything in an unlisted category comes last.
+	## Mechanical Menagerie items only show in that mode.
 	var out: Array = []
+	var sold := SHOP.filter(func(it: Dictionary) -> bool: return not it.has("menagerie") or bool(it["menagerie"]) == menagerie)
 	for cat: String in SHOP_CATS:
-		for item: Dictionary in SHOP:
+		for item: Dictionary in sold:
 			if item["cat"] == cat:
 				out.append(item)
-	for item: Dictionary in SHOP:
+	for item: Dictionary in sold:
 		if not SHOP_CATS.has(item["cat"]):
 			out.append(item)
 	return out
 
 
-const GADGETS := ["ladder", "spring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "cannon", "crane", "dozer"]
+const GADGETS := ["ladder", "spring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun"]
 const GADGET_NAME := {
 	"ladder": "Ladder", "spring": "Spring", "highway": "Highway", "conveyor": "Conveyor",
 	"trap": "Mouse Trap", "tnt": "TNT", "gate": "Team Gate",
 	"dynamite": "Mobile TNT", "impulse": "Impulse Grenade", "sticky": "Sticky Trap", "pitfall": "Pitfall", "wallspring": "Wall Spring",
 	"cannon": "Scrap Cannon", "crane": "Wrecking Crane", "dozer": "Bulldozer", "teamblock": "Team Block", "stash": "Team Stash",
 	"decoy": "Cheese Decoy", "squeaker": "Squeaker Pad", "windup": "Wind-up Decoy", "teleporter": "Teleporter",
+	"scrap_sentry": "Scrap Sentry", "glue_sentry": "Glue Sentry", "wrench": "Tinker Wrench", "pumpgun": "Pump Gun",
 }
 
 
@@ -175,6 +182,8 @@ static func gadget_block(id: String, team: int, facing: Vector3) -> int:
 		"cannon": return Blocks.CANNON
 		"crane": return Blocks.CRANE
 		"dozer": return Blocks.DOZER
+		"scrap_sentry": return Blocks.SENTRY_SCRAP
+		"glue_sentry": return Blocks.SENTRY_GLUE
 		"conveyor":
 			if absf(facing.x) >= absf(facing.z):
 				return Blocks.CONV_XP if facing.x >= 0.0 else Blocks.CONV_XN

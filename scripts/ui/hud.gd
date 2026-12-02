@@ -613,11 +613,23 @@ func _process(_delta: float) -> void:
 		_countdown.visible = m.setup_phase.active and secs <= Config.SETUP_COUNTDOWN and secs > 0
 		_countdown.text = str(secs)
 	_fit_side_panels()
-	for t in 2:
-		_score_labels[t].text = "%s  %d / %d" % [Match.TEAM_NAMES[t], m.scores[t], m.goal] if t == 0 else "%d / %d  %s" % [m.scores[t], m.goal, Match.TEAM_NAMES[t]]
-		_score_bars[t].max_value = m.goal
-		_score_bars[t].value = m.scores[t]
-	if m.scrap_race:
+	if m.menagerie.on:
+		# Mechanical Menagerie: the colony's vault on the left, the machines on the right
+		var mm := m.menagerie
+		_score_labels[0].text = "Vault  %d cheese" % m.scores[0]
+		_score_bars[0].max_value = maxi(Config.MM_START_CHEESE, m.scores[0])
+		_score_bars[0].value = m.scores[0]
+		_score_labels[1].text = "%d  machines" % mm.autos.size()
+		_score_bars[1].max_value = maxi(10, mm.autos.size())
+		_score_bars[1].value = mm.autos.size()
+	else:
+		for t in 2:
+			_score_labels[t].text = "%s  %d / %d" % [Match.TEAM_NAMES[t], m.scores[t], m.goal] if t == 0 else "%d / %d  %s" % [m.scores[t], m.goal, Match.TEAM_NAMES[t]]
+			_score_bars[t].max_value = m.goal
+			_score_bars[t].value = m.scores[t]
+	if m.menagerie.on:
+		_mult.text = m.menagerie.status_text()
+	elif m.scrap_race:
 		_mult.text = "SCRAP RACE  -  your scrap value x%.2f  (theirs x%.2f)" % [m.multiplier(rat.team), m.multiplier(1 - rat.team)]
 	else:
 		_mult.text = "Scrap value x%.2f" % m.multiplier()
@@ -642,9 +654,13 @@ func _process(_delta: float) -> void:
 		_q_name.text = "empty"
 		_q_count.text = "-"
 	_status.text = String(rat.cls["name"])
+	if m.menagerie.on:
+		_status.text += "   %d hp" % ceili(rat.hp) + ("   MITES x%d - dash or double jump!" % rat.mites if rat.mites > 0 else "")
 	_class_icon.texture = Icons.class_tex(rat.class_id)
-	_team_label.text = Match.TEAM_NAMES[rat.team] + " Team"
+	_team_label.text = ("Magenta Colony" if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
 	_scrap_label.text = "%d" % rat.scrap
+	if m.menagerie.on and int(m.team_bank[0].get("scrap", 0)) > 0:
+		_scrap_label.text += " (+%d colony)" % int(m.team_bank[0]["scrap"])
 	if m.scrap_race and rat.scrap_held > 0:
 		_scrap_label.text += " (+%d)" % rat.scrap_held   # (not banked yet)
 	_q_cap.text = Inputs.key_name("gadget")
@@ -1136,7 +1152,7 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 	var list: VBoxContainer = sc[1]
 	list.add_theme_constant_override("separation", 4)
 	well.add_child(sc[0])
-	var items: Array = ClassDefs.shop_in_order()
+	var items: Array = ClassDefs.shop_in_order(m.menagerie.on)
 	if shop_page != "all":
 		items = items.filter(func(it: Dictionary) -> bool: return it["cat"] == shop_page)
 	var ids: Array = items.map(func(it: Dictionary) -> String: return String(it["id"]))

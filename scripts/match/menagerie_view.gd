@@ -1,0 +1,595 @@
+class_name MenagerieView
+extends Node3D
+## Mechanical Menagerie, presentation only (every game: host and players).
+## Draws the automatons as clockwork animal toys - cardboard armour plates,
+## salvaged metal, springs and gears, glowing red eyes - each kind with its
+## own silhouette; the colony's sentries in their three tiers; Pump Gun
+## nozzle lines; glue pools; Red Mites clinging to rats; and the night.
+## Reads MenagerieSystem's state, never writes it.
+
+var m: Match
+var env: Environment
+var _models: Dictionary = {}       # automaton uid -> Node3D
+var _seen_hp: Dictionary = {}      # uid -> hp last frame (to flash on a hit)
+var _flash: Dictionary = {}        # uid -> seconds of hit flash left
+var _sentries: Dictionary = {}     # cell -> Node3D
+var _sentry_sig: Dictionary = {}   # cell -> "kind:tier:broken" (rebuild when it changes)
+var _pools: Array[MeshInstance3D] = []
+var _mites: Array[MeshInstance3D] = []
+var _lines: MeshInstance3D
+var _night: ColorRect
+var _mats: Dictionary = {}
+var _day_bg := Color(0.56, 0.78, 0.93)
+var _t := 0.0
+
+const NIGHT_TINT := Color(0.34, 0.38, 0.62)
+const NIGHT_SKY := Color(0.07, 0.08, 0.18)
+const EYE := Color(1.0, 0.12, 0.08)
+
+
+func _ready() -> void:
+	m.fx.connect(_on_fx)
+	_lines = MeshInstance3D.new()
+	_lines.mesh = ImmediateMesh.new()
+	_lines.material_override = _mat(Color(0.9, 0.9, 0.95))
+	add_child(_lines)
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	add_child(layer)
+	_night = ColorRect.new()
+	_night.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cm := CanvasItemMaterial.new()
+	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+	_night.material = cm
+	_night.color = Color.WHITE
+	layer.add_child(_night)
+	if env != null:
+		_day_bg = env.background_color
+
+
+func _mat(c: Color, glow := false) -> StandardMaterial3D:
+	var key := c.to_html() + ("g" if glow else "")
+	if _mats.has(key):
+		return _mats[key]
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.albedo_color = c
+	if c.a < 1.0:
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mats[key] = mt
+	return mt
+
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, c: Color, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = size
+	mi.mesh = b
+	mi.material_override = _mat(c)
+	mi.position = pos
+	mi.rotation = rot
+	parent.add_child(mi)
+	return mi
+
+
+func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, c: Color, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = r
+	cy.bottom_radius = r
+	cy.height = h
+	cy.radial_segments = 10
+	mi.mesh = cy
+	mi.material_override = _mat(c)
+	mi.position = pos
+	mi.rotation = rot
+	parent.add_child(mi)
+	return mi
+
+
+# ---------------------------------------------------------------- models
+
+const LOOK := {
+	# body colour, plate colour, metal, scale, kind of body
+	"hound": [Color(0.50, 0.42, 0.36), Color(0.36, 0.30, 0.27), Color(0.62, 0.62, 0.66), 1.0, "dog"],
+	"pouncer": [Color(0.86, 0.48, 0.20), Color(0.60, 0.30, 0.14), Color(0.66, 0.64, 0.62), 0.95, "cat"],
+	"scrapclaw": [Color(0.70, 0.36, 0.18), Color(0.42, 0.40, 0.42), Color(0.72, 0.70, 0.70), 1.15, "cat"],
+	"iron_tom": [Color(0.62, 0.34, 0.18), Color(0.40, 0.38, 0.40), Color(0.80, 0.70, 0.30), 2.1, "cat"],
+	"bulldog": [Color(0.46, 0.44, 0.44), Color(0.34, 0.32, 0.32), Color(0.70, 0.66, 0.60), 1.3, "dog"],
+	"sneakfox": [Color(0.88, 0.46, 0.18), Color(0.96, 0.90, 0.80), Color(0.60, 0.60, 0.62), 1.0, "fox"],
+	"cheese_fox": [Color(0.90, 0.50, 0.20), Color(0.96, 0.90, 0.80), Color(0.60, 0.60, 0.62), 1.0, "fox"],
+	"tricktail": [Color(0.82, 0.38, 0.16), Color(0.30, 0.30, 0.34), Color(1.0, 0.86, 0.20), 1.0, "fox"],
+	"webspinner": [Color(0.42, 0.30, 0.26), Color(0.86, 0.80, 0.70), Color(0.62, 0.60, 0.60), 1.0, "spider"],
+	"wallcrawler": [Color(0.56, 0.34, 0.24), Color(0.36, 0.26, 0.22), Color(0.62, 0.60, 0.60), 1.0, "spider"],
+	"tinker_spider": [Color(0.58, 0.36, 0.26), Color(0.70, 0.66, 0.60), Color(0.86, 0.76, 0.30), 1.05, "spider"],
+	"tunnel_snake": [Color(0.72, 0.42, 0.22), Color(0.46, 0.30, 0.20), Color(0.62, 0.60, 0.60), 1.0, "snake"],
+	"coil_viper": [Color(0.80, 0.46, 0.20), Color(0.30, 0.28, 0.30), Color(0.62, 0.60, 0.60), 1.0, "snake"],
+	"drill_serpent": [Color(0.74, 0.44, 0.20), Color(0.42, 0.40, 0.42), Color(0.80, 0.80, 0.84), 1.4, "drill"],
+	"red_mites": [Color(0.70, 0.16, 0.12), Color(0.40, 0.10, 0.08), Color(0.62, 0.60, 0.60), 1.0, "mite"],
+}
+
+
+func _build(a: Automaton) -> Node3D:
+	var look: Array = LOOK.get(a.kind, LOOK["hound"])
+	var body: Color = look[0]
+	var plate: Color = look[1]
+	var metal: Color = look[2]
+	var sc: float = look[3]
+	var root := Node3D.new()
+	var rig := Node3D.new()
+	rig.name = "Rig"
+	rig.scale = Vector3.ONE * sc
+	root.add_child(rig)
+	var legs: Array[Node3D] = []
+	match String(look[4]):
+		"cat", "dog", "fox":
+			var long := 0.62 if look[4] == "dog" else 0.56
+			_box(rig, Vector3(0.34, 0.26, long), Vector3(0, 0.38, 0), body)
+			_box(rig, Vector3(0.36, 0.08, long * 0.7), Vector3(0, 0.53, 0), plate)          # armour plate
+			_cyl(rig, 0.07, 0.04, Vector3(0.19, 0.4, 0.05), metal, Vector3(0, 0, PI / 2))  # a gear on the flank
+			var head := Node3D.new()
+			head.name = "Head"
+			head.position = Vector3(0, 0.56, -long * 0.55)
+			rig.add_child(head)
+			_box(head, Vector3(0.3, 0.24, 0.26), Vector3.ZERO, body)
+			var snout := 0.16 if look[4] == "fox" else (0.12 if look[4] == "dog" else 0.08)
+			_box(head, Vector3(0.16, 0.12, snout), Vector3(0, -0.04, -0.13 - snout * 0.5), plate if look[4] == "fox" else body.darkened(0.15))
+			for sx in [-1.0, 1.0]:
+				_box(head, Vector3(0.05, 0.05, 0.02), Vector3(sx * 0.07, 0.03, -0.135), EYE)   # glowing eyes
+				if look[4] == "dog":
+					_box(head, Vector3(0.06, 0.14, 0.08), Vector3(sx * 0.15, 0.02, 0.0), plate, Vector3(0, 0, sx * 0.4))   # floppy ears
+				else:
+					_box(head, Vector3(0.08, 0.14, 0.04), Vector3(sx * 0.09, 0.17, 0.02), plate, Vector3(0, 0, -sx * 0.2))   # pointed ears
+			if a.kind == "iron_tom":
+				for i in 3:
+					_box(head, Vector3(0.05, 0.1, 0.05), Vector3(-0.08 + i * 0.08, 0.2, 0), Color(0.96, 0.78, 0.2))   # a crown
+			if a.kind == "bulldog":
+				_box(head, Vector3(0.34, 0.08, 0.05), Vector3(0, -0.06, -0.18), metal)   # a ram plate
+			if a.kind == "scrapclaw" or a.kind == "iron_tom":
+				for sx in [-1.0, 1.0]:
+					_box(rig, Vector3(0.04, 0.04, 0.12), Vector3(sx * 0.12, 0.08, -long * 0.5 - 0.06), metal)   # claws
+			# tail: a coiled spring
+			var tail := Node3D.new()
+			tail.name = "Tail"
+			tail.position = Vector3(0, 0.46, long * 0.5)
+			rig.add_child(tail)
+			var tlen := 0.34 if look[4] != "dog" else 0.18
+			_cyl(tail, 0.03 if look[4] != "fox" else 0.06, tlen, Vector3(0, 0.08, tlen * 0.45), metal if look[4] == "cat" else body, Vector3(0.9, 0, 0))
+			if a.kind == "tricktail":
+				_box(tail, Vector3(0.1, 0.1, 0.1), Vector3(0, 0.2, tlen * 0.9), Color(1.0, 0.86, 0.2))   # the jammer box
+			for lx in [-0.12, 0.12]:
+				for lz in [-long * 0.32, long * 0.32]:
+					var leg := Node3D.new()
+					leg.position = Vector3(lx, 0.3, lz)
+					rig.add_child(leg)
+					_box(leg, Vector3(0.08, 0.3, 0.08), Vector3(0, -0.15, 0), body.darkened(0.12))
+					_box(leg, Vector3(0.1, 0.05, 0.12), Vector3(0, -0.3, -0.02), metal)
+					legs.append(leg)
+		"spider":
+			_box(rig, Vector3(0.36, 0.2, 0.4), Vector3(0, 0.32, 0.06), body)
+			_box(rig, Vector3(0.24, 0.16, 0.2), Vector3(0, 0.3, -0.22), plate)
+			if a.kind == "webspinner":
+				_cyl(rig, 0.12, 0.22, Vector3(0, 0.5, 0.12), Color(0.92, 0.86, 0.74), Vector3(0, 0, PI / 2))   # a spool of thread
+			if a.kind == "tinker_spider":
+				_box(rig, Vector3(0.04, 0.3, 0.04), Vector3(0.1, 0.5, 0.0), metal, Vector3(0.6, 0, 0.3))   # a wrench arm
+			for sx in [-1.0, 1.0]:
+				_box(rig, Vector3(0.05, 0.05, 0.02), Vector3(sx * 0.06, 0.34, -0.33), EYE)
+				for k in 4:
+					var leg := Node3D.new()
+					leg.position = Vector3(sx * 0.18, 0.34, -0.12 + k * 0.1)
+					leg.rotation = Vector3(0, 0, sx * 0.9)
+					rig.add_child(leg)
+					_box(leg, Vector3(0.04, 0.42, 0.04), Vector3(0, -0.21, 0), body.darkened(0.25))
+					legs.append(leg)
+		"snake", "drill":
+			var n := 6 if look[4] == "snake" else 5
+			for i in n:
+				var seg := Node3D.new()
+				seg.name = "Seg%d" % i
+				seg.position = Vector3(0, 0.15, -0.2 + i * 0.18)
+				rig.add_child(seg)
+				var s := 0.22 - i * 0.015
+				_box(seg, Vector3(s, s * 0.8, 0.17), Vector3.ZERO, body if i % 2 == 0 else plate)
+			var head := Node3D.new()
+			head.name = "Head"
+			head.position = Vector3(0, 0.17, -0.36)
+			rig.add_child(head)
+			if look[4] == "drill":
+				var cone := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.0
+				cm.bottom_radius = 0.16
+				cm.height = 0.36
+				cm.radial_segments = 8
+				cone.mesh = cm
+				cone.material_override = _mat(metal)
+				cone.rotation = Vector3(-PI / 2, 0, 0)
+				cone.position = Vector3(0, 0, -0.12)
+				cone.name = "Drill"
+				head.add_child(cone)
+			else:
+				_box(head, Vector3(0.22, 0.16, 0.22), Vector3.ZERO, body)
+			for sx in [-1.0, 1.0]:
+				_box(head, Vector3(0.04, 0.04, 0.02), Vector3(sx * 0.06, 0.06, -0.1), EYE)
+		"mite":
+			_box(rig, Vector3(0.22, 0.12, 0.22), Vector3(0, 0.1, 0), body)
+			_box(rig, Vector3(0.16, 0.05, 0.16), Vector3(0, 0.18, 0), plate)
+			_box(rig, Vector3(0.1, 0.04, 0.02), Vector3(0, 0.12, -0.11), EYE)
+			for sx in [-1.0, 1.0]:
+				for k in 3:
+					var leg := Node3D.new()
+					leg.position = Vector3(sx * 0.11, 0.1, -0.06 + k * 0.06)
+					leg.rotation = Vector3(0, 0, sx * 1.0)
+					rig.add_child(leg)
+					_box(leg, Vector3(0.025, 0.12, 0.025), Vector3(0, -0.06, 0), plate)
+					legs.append(leg)
+	root.set_meta("legs", legs)
+	# carried cheese, and a health bar
+	var cheese := _box(root, Vector3(0.24, 0.16, 0.24), Vector3(0, 0.9 * sc, 0), Color(1.0, 0.82, 0.2))
+	cheese.name = "Cheese"
+	cheese.visible = false
+	var bar := Node3D.new()
+	bar.name = "Bar"
+	bar.position = Vector3(0, 1.0 * sc + 0.2, 0)
+	root.add_child(bar)
+	_box(bar, Vector3(0.6, 0.06, 0.02), Vector3.ZERO, Color(0.1, 0.1, 0.1))
+	var fill := _box(bar, Vector3(0.58, 0.05, 0.03), Vector3.ZERO, Color(0.9, 0.2, 0.15))
+	fill.name = "Fill"
+	add_child(root)
+	return root
+
+
+func _animate(a: Automaton, root: Node3D, dt: float) -> void:
+	root.position = root.position.lerp(a.position, minf(1.0, dt * 14.0)) if root.position.distance_to(a.position) < 3.0 else a.position
+	root.rotation.y = lerp_angle(root.rotation.y, a.yaw, minf(1.0, dt * 10.0))
+	var rig := root.get_node("Rig") as Node3D
+	var speed := Vector2(a.vel.x, a.vel.z).length()
+	var phase := _t * (6.0 + speed * 2.0) + float(a.uid)
+	var legs: Array = root.get_meta("legs", [])
+	for i in legs.size():
+		var leg := legs[i] as Node3D
+		leg.rotation.x = sin(phase + (PI if i % 2 == 0 else 0.0)) * minf(speed * 0.18, 0.7)
+	for i in 8:
+		var seg := rig.get_node_or_null("Seg%d" % i) as Node3D
+		if seg != null:
+			seg.position.x = sin(phase * 0.8 - i * 0.9) * 0.08 * minf(speed, 3.0)
+	var tail := rig.get_node_or_null("Tail") as Node3D
+	if tail != null:
+		tail.rotation.y = sin(_t * 5.0 + a.uid) * 0.4
+	var drill := rig.get_node_or_null("Head/Drill") as Node3D
+	if drill != null:
+		drill.rotation.y += dt * 18.0
+	# inflated by the Pump Gun: puffs up and wobbles
+	var puff := a.pumps / maxf(a.pumps_needed(), 1.0)
+	var s := 1.0 + puff * 0.9
+	var wob := sin(_t * 25.0) * 0.04 * puff
+	rig.scale = Vector3.ONE * float(LOOK.get(a.kind, LOOK["hound"])[3]) * Vector3(s + wob, s - wob, s + wob)
+	rig.rotation.x = -0.25 if a.state == "charge" else (0.3 if a.state == "leap" else 0.0)
+	rig.position.y = -0.15 if a.state == "slam" else 0.0
+	rig.visible = not (a.state == "sneak" and int(_t * 8.0) % 3 != 0)   # (camouflaged: a shimmer)
+	(root.get_node("Cheese") as Node3D).visible = a.carrying
+	var bar := root.get_node("Bar") as Node3D
+	var frac := clampf(a.hp / maxf(a.max_hp, 1.0), 0.0, 1.0)
+	bar.visible = frac < 0.999
+	var fill := bar.get_node("Fill") as Node3D
+	fill.scale.x = maxf(frac, 0.01)
+	fill.position.x = -0.29 * (1.0 - frac)
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		bar.global_rotation = Vector3(0, cam.global_rotation.y, 0)
+	# hit flash
+	var last: float = _seen_hp.get(a.uid, a.hp)
+	if a.hp < last - 0.5:
+		_flash[a.uid] = 0.12
+	_seen_hp[a.uid] = a.hp
+	var f := float(_flash.get(a.uid, 0.0))
+	if f > 0.0:
+		_flash[a.uid] = f - dt
+	rig.scale *= 1.0 + (0.12 if f > 0.0 else 0.0)
+
+
+func _sentry_model(s: MenagerieSystem.Sentry) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(s.cell) + Vector3(0.5, 0, 0.5)
+	var broken := s.hp <= 0.0
+	var wood := Color(0.52, 0.38, 0.24) if not broken else Color(0.3, 0.28, 0.26)
+	var metal := Color(0.66, 0.66, 0.7) if not broken else Color(0.36, 0.36, 0.38)
+	_box(root, Vector3(0.86, 0.3, 0.86), Vector3(0, 0.15, 0), wood)                    # crate base
+	_box(root, Vector3(0.9, 0.06, 0.06), Vector3(0, 0.15, 0.42), wood.darkened(0.3))
+	_box(root, Vector3(0.9, 0.06, 0.06), Vector3(0, 0.15, -0.42), wood.darkened(0.3))
+	_cyl(root, 0.12, 0.3, Vector3(0, 0.42, 0), metal)                                 # the post
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0, 0.66, 0)
+	root.add_child(head)
+	if s.kind == "scrap":
+		var red := Color(0.72, 0.2, 0.16) if not broken else Color(0.34, 0.2, 0.18)
+		_box(head, Vector3(0.36, 0.26, 0.4), Vector3.ZERO, red)
+		match s.tier:
+			1:
+				_cyl(head, 0.06, 0.5, Vector3(0, 0, -0.42), metal, Vector3(PI / 2, 0, 0))
+			2:
+				for sx in [-0.09, 0.09]:
+					_cyl(head, 0.055, 0.54, Vector3(sx, 0, -0.44), metal, Vector3(PI / 2, 0, 0))
+				_box(head, Vector3(0.4, 0.06, 0.3), Vector3(0, 0.16, 0), metal)       # armour
+			3:
+				var drum := Node3D.new()
+				drum.name = "Drum"
+				drum.position = Vector3(0, 0, -0.3)
+				head.add_child(drum)
+				for i in 6:
+					var ang := TAU * i / 6.0
+					_cyl(drum, 0.035, 0.6, Vector3(cos(ang) * 0.09, sin(ang) * 0.09, -0.2), metal, Vector3(PI / 2, 0, 0))
+				_box(head, Vector3(0.48, 0.1, 0.46), Vector3(0, 0.18, 0), Color(0.94, 0.76, 0.2))   # industrial yellow
+	else:
+		var tank := Color(0.92, 0.76, 0.24) if not broken else Color(0.4, 0.36, 0.26)
+		_cyl(head, 0.16, 0.34, Vector3(0, 0.05, 0.05), tank)
+		_cyl(head, 0.05, 0.36, Vector3(0, 0, -0.26), metal, Vector3(PI / 2, 0, 0))
+		if s.tier >= 2:
+			var cone := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.05
+			cm.bottom_radius = 0.16
+			cm.height = 0.16
+			cone.mesh = cm
+			cone.material_override = _mat(metal)
+			cone.rotation = Vector3(-PI / 2, 0, 0)
+			cone.position = Vector3(0, 0, -0.5)
+			head.add_child(cone)
+		if s.tier >= 3:
+			_cyl(head, 0.13, 0.3, Vector3(0.24, 0.02, 0.1), tank.darkened(0.1))
+			_cyl(head, 0.13, 0.3, Vector3(-0.24, 0.02, 0.1), tank.darkened(0.1))
+	for i in s.tier:
+		_box(root, Vector3(0.08, 0.08, 0.02), Vector3(-0.2 + i * 0.12, 0.2, -0.44), Color(1.0, 0.86, 0.3))   # tier pips
+	if broken:
+		root.rotation.z = 0.25
+	add_child(root)
+	return root
+
+
+# ---------------------------------------------------------------- per frame
+
+func _process(dt: float) -> void:
+	if m == null or not m.menagerie.on:
+		return
+	_t += dt
+	var mm := m.menagerie
+	# night
+	var n := mm.night_amount()
+	_night.color = Color.WHITE.lerp(NIGHT_TINT, n * 0.85)
+	if env != null:
+		env.background_color = _day_bg.lerp(NIGHT_SKY, n)
+		env.fog_light_color = env.background_color
+	# automatons
+	var alive := {}
+	for a in mm.autos:
+		alive[a.uid] = true
+		var root: Node3D = _models.get(a.uid)
+		if root == null or not is_instance_valid(root):
+			root = _build(a)
+			root.position = a.position
+			_models[a.uid] = root
+		_animate(a, root, dt)
+	for uid: int in _models.keys():
+		if not alive.has(uid):
+			(_models[uid] as Node3D).queue_free()
+			_models.erase(uid)
+			_seen_hp.erase(uid)
+			_flash.erase(uid)
+	# sentries
+	var cells := {}
+	for s: MenagerieSystem.Sentry in mm.sentries.values():
+		cells[s.cell] = true
+		var sig := "%s:%d:%d" % [s.kind, s.tier, int(s.hp <= 0.0)]
+		if _sentry_sig.get(s.cell, "") != sig:
+			if _sentries.has(s.cell):
+				(_sentries[s.cell] as Node3D).queue_free()
+			_sentries[s.cell] = _sentry_model(s)
+			_sentry_sig[s.cell] = sig
+		var root := _sentries[s.cell] as Node3D
+		var head := root.get_node("Head") as Node3D
+		head.rotation.y = lerp_angle(head.rotation.y, s.yaw, minf(1.0, dt * 12.0))
+		head.position.z = 0.06 if s.fired < 0.08 else 0.0       # recoil
+		var drum := head.get_node_or_null("Drum") as Node3D
+		if drum != null and s.fired < 0.5:
+			drum.rotation.z += dt * 30.0
+		head.visible = not (s.jammed > 0.0 and int(_t * 10.0) % 2 == 0)   # (jammed: flickering)
+	for c: Vector3i in _sentries.keys():
+		if not cells.has(c):
+			(_sentries[c] as Node3D).queue_free()
+			_sentries.erase(c)
+			_sentry_sig.erase(c)
+	_draw_pools(mm)
+	_draw_mites(mm)
+	_draw_tethers(mm)
+
+
+func _draw_pools(mm: MenagerieSystem) -> void:
+	while _pools.size() < mm.glue_pools.size():
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 1.0
+		cm.bottom_radius = 1.0
+		cm.height = 0.04
+		cm.radial_segments = 16
+		mi.mesh = cm
+		mi.material_override = _mat(Color(0.98, 0.84, 0.24, 0.7))
+		add_child(mi)
+		_pools.append(mi)
+	for i in _pools.size():
+		var on := i < mm.glue_pools.size()
+		_pools[i].visible = on
+		if on:
+			var g: Array = mm.glue_pools[i]
+			_pools[i].position = (g[0] as Vector3) + Vector3(0, 0.03, 0)
+			_pools[i].scale = Vector3(float(g[1]), 1, float(g[1]))
+
+
+func _draw_mites(mm: MenagerieSystem) -> void:
+	var want := 0
+	for r in m.rats:
+		want += r.mites
+	while _mites.size() < want:
+		_mites.append(_box(self, Vector3(0.12, 0.07, 0.12), Vector3.ZERO, Color(0.8, 0.16, 0.12)))
+	var k := 0
+	for r in m.rats:
+		for i in r.mites:
+			var ang := _t * 3.0 + TAU * i / maxf(r.mites, 1)
+			_mites[k].visible = true
+			_mites[k].position = r.position + Vector3(cos(ang) * 0.28, 0.3 + 0.12 * sin(_t * 9.0 + i), sin(ang) * 0.28)
+			k += 1
+	for i in range(k, _mites.size()):
+		_mites[i].visible = false
+
+
+func _draw_tethers(mm: MenagerieSystem) -> void:
+	var im := _lines.mesh as ImmediateMesh
+	im.clear_surfaces()
+	if mm.tethers.is_empty():
+		return
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	for rid: int in mm.tethers:
+		var r := m.rat_by_id(rid)
+		var a := mm.by_uid(int(mm.tethers[rid]))
+		if r == null or a == null:
+			continue
+		var from := r.position + Vector3(0, 0.55, 0)
+		var to := a.center()
+		var steps := 8
+		for i in steps:
+			var t0 := float(i) / steps
+			var t1 := float(i + 1) / steps
+			var sag := Vector3(0, -0.35, 0)
+			im.surface_add_vertex(from.lerp(to, t0) + sag * sin(t0 * PI))
+			im.surface_add_vertex(from.lerp(to, t1) + sag * sin(t1 * PI))
+	im.surface_end()
+
+
+# ---------------------------------------------------------------- effects and sounds
+
+func _hear(sound: String, pos: Vector3, pitch := 1.0, gain := 0.0) -> void:
+	var me := m.rat_by_id(_me_id())
+	var d := me.position.distance_to(pos) if me != null else 0.0
+	if d > 32.0:
+		return
+	Sfx.play(sound, gain - d * 0.6, pitch)
+
+
+func _me_id() -> int:
+	for r in m.rats:
+		if r.net_local or (not r.is_bot and r.net_peer == 0):
+			return r.id
+	return -1
+
+
+func _puff(pos: Vector3, c: Color, amount := 10, speed := 3.0, size := 0.12) -> void:
+	var p := CPUParticles3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3.ONE * size
+	b.material = _mat(c)
+	p.mesh = b
+	p.amount = amount
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.lifetime = 0.7
+	p.spread = 180.0
+	p.direction = Vector3.UP
+	p.initial_velocity_min = speed * 0.4
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0, -14, 0)
+	p.position = pos
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+
+
+func _tracer(a: Vector3, b: Vector3, c: Color) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	var len := a.distance_to(b)
+	bm.size = Vector3(0.05, 0.05, len)
+	mi.mesh = bm
+	mi.material_override = _mat(c)
+	add_child(mi)
+	mi.look_at_from_position((a + b) * 0.5, b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
+	get_tree().create_timer(0.07).timeout.connect(mi.queue_free)
+
+
+func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
+	if not kind.begins_with("mm_"):
+		return
+	match kind:
+		"mm_dusk":
+			Sfx.play("alarm", -4.0, 0.7)
+		"mm_dawn":
+			Sfx.play("discovery_chime", -2.0)
+		"mm_spawn":
+			_hear("windup", pos, 0.7, -4.0)
+			_puff(pos + Vector3(0, 0.5, 0), Color(0.5, 0.2, 0.15), 8, 2.5)
+		"mm_shot":
+			var arr: Array = data
+			_tracer(pos, arr[0], Color(1.0, 0.85, 0.4))
+			_hear("siege_cannon", pos, 2.2 if int(arr[1]) == 3 else 1.6, -12.0)
+		"mm_glue":
+			var arr: Array = data
+			_tracer(pos, arr[0], Color(0.98, 0.84, 0.24))
+			_puff(arr[0], Color(0.98, 0.84, 0.24), 8, 2.0)
+			_hear("splash", pos, 1.6, -8.0)
+		"mm_whack":
+			_puff(pos, Color(0.8, 0.8, 0.85), 8, 3.0, 0.08)
+			_hear("bonk", pos, 0.8, -2.0)
+		"mm_swing":
+			_hear("block_place", pos, 0.6, -10.0)
+		"mm_tether":
+			_hear("impulse", pos, 1.8, -8.0)
+		"mm_pump":
+			_hear("pop", pos, 0.6 + float(data) * 0.8, -6.0)
+		"mm_pop":
+			_puff(pos, Color(0.7, 0.45, 0.25), 24, 6.0, 0.14)
+			_puff(pos, Color(0.66, 0.66, 0.7), 14, 5.0, 0.1)
+			_hear("tnt_pop", pos, 1.3, -2.0)
+		"mm_scrapped":
+			_puff(pos, Color(0.6, 0.4, 0.25), 16, 4.5, 0.12)
+			_puff(pos, Color(0.7, 0.7, 0.74), 10, 4.0, 0.08)
+			_hear("break_scrap", pos, 1.0, -2.0)
+		"mm_hurt":
+			_puff(pos, Color(1.0, 0.95, 0.9), 6, 2.5, 0.06)
+			_hear("bonk", pos, 1.3, -6.0)
+		"mm_down":
+			_hear("buzzer", pos, 0.8, -4.0)
+		"mm_slam":
+			_puff(pos, Color(0.6, 0.5, 0.4), 30, 7.0, 0.16)
+			_hear("siege_impact", pos, 0.6, 2.0)
+		"mm_summon":
+			_hear("windup", pos, 1.2, -2.0)
+		"mm_steal":
+			_hear("squeak", pos, 1.4, 0.0)
+		"mm_gnaw":
+			_hear("cheese_munch", pos, 0.8, 0.0)
+		"mm_web":
+			_tracer(data, pos, Color(0.95, 0.95, 0.92))
+			_puff(pos, Color(0.95, 0.95, 0.92), 10, 1.5, 0.06)
+			_hear("sizzle", pos, 1.8, -8.0)
+		"mm_jam":
+			_puff(pos, Color(0.4, 0.7, 1.0), 16, 5.0, 0.06)
+			_hear("buzzer", pos, 1.6, -6.0)
+		"mm_mite":
+			_hear("squeak", pos, 2.0, -6.0)
+		"mm_shake":
+			_puff(pos, Color(0.8, 0.16, 0.12), 8, 4.0, 0.08)
+			_hear("pop", pos, 1.6, -4.0)
+		"mm_repair":
+			_puff(pos, Color(0.9, 0.9, 0.5), 6, 2.0, 0.06)
+			_hear("block_place", pos, 1.3, -4.0)
+		"mm_upgrade":
+			_puff(pos, Color(1.0, 0.85, 0.3), 18, 4.0, 0.08)
+			_hear("discovery_chime", pos, 1.2, -2.0)
+		"mm_claw":
+			_puff(pos, Color(0.7, 0.7, 0.74), 6, 3.0, 0.06)
+			_hear("mine_scrap", pos, 0.8, -4.0)
+		"mm_nest_down":
+			_puff(pos + Vector3(0.5, 0.5, 0.5), Color(0.46, 0.2, 0.16), 26, 6.0, 0.16)
+			_hear("tnt_pop", pos, 0.8, 0.0)
+		"mm_pump_miss":
+			_hear("impulse", pos, 2.4, -14.0)

@@ -196,11 +196,20 @@ static func sheet_texture(class_id: String, team: int, v := "side", hat := "") -
 						cells[Vector2i(col, row)] = true
 			_filled[path] = cells
 		img = Hats.dress(img, hat, CELL, path)   # (before tinting, so a hat's magenta takes the team colour too)
-		tex = ImageTexture.create_from_image(tint(img, (UiKit.TEAM[clampi(team, 0, 1)] as Color).h))
+		tex = ImageTexture.create_from_image(tint(img, team_hue(team)))
 	elif v == "side":
 		Log.warn("missing rat sprite sheet: " + path)
 	_sheets[key] = tex
 	return tex
+
+
+static var colony_magenta := false   # Mechanical Menagerie: the one colony team wears magenta
+
+
+static func team_hue(team: int) -> float:
+	if colony_magenta:
+		return 0.86
+	return (UiKit.TEAM[clampi(team, 0, 1)] as Color).h
 
 
 static func tint(img: Image, hue: float) -> Image:

@@ -52,7 +52,7 @@ static func icon(id: String, team := 0) -> Texture2D:
 	if not _icons.has(key):
 		var img := image(id)
 		_icons[key] = null if img == null else ImageTexture.create_from_image(
-			RatSprite.tint(img, (UiKit.TEAM[clampi(team, 0, 1)] as Color).h))
+			RatSprite.tint(img, RatSprite.team_hue(team)))
 	return _icons[key]
 
 

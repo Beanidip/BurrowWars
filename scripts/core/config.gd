@@ -128,6 +128,37 @@ const FUNGUS_HEIGHT_MIN := 5       # stem height
 const FUNGUS_HEIGHT_MAX := 9
 const FUNGUS_MAX := 30             # at most this many per match
 ## Cat Attack (a match option)
+# Mechanical Menagerie (co-op PvE mode; MenagerieSystem). Balance knobs.
+const MM_DAY := 150.0               # seconds of daylight (gather, build, hunt spawners)
+const MM_NIGHT := 100.0             # seconds of night (the raid)
+const MM_DAYS := 5                  # nights to survive to win (0 in settings = endless)
+const MM_START_CHEESE := 8          # cheese in the colony vault at the start
+const MM_GRACE_DAYS := 1            # the vault can't be emptied before this many nights have passed (starting protection)
+const MM_RAT_HP := 100.0
+const MM_RAT_REGEN := 6.0           # hp a second, after MM_REGEN_WAIT without being hit
+const MM_REGEN_WAIT := 4.0
+const MM_RESPAWN := 4.0             # seconds knocked out before a downed rat is back at the colony
+const MM_START_SCRAP := 20
+const MM_SPAWNERS := 3              # spawner nests at the start; one more every dawn (up to MM_SPAWNERS_MAX)
+const MM_SPAWNERS_MAX := 10
+const MM_SPAWNER_HITS := 14         # dig hits to wreck a nest
+const MM_SPAWNER_SCRAP := 14        # scrap it bursts into
+const MM_WAVE_BASE := 5             # automatons a night: base + per day, times difficulty
+const MM_WAVE_PER_DAY := 5
+const MM_SPAWN_GAP := 3.0           # seconds between spawns from one nest at night
+const MM_MAX_ALIVE := 48            # hard cap on automatons at once (performance)
+const MM_WRENCH_DAMAGE := 22.0
+const MM_WRENCH_CD := 0.45
+const MM_WRENCH_REACH := 2.4
+const MM_REPAIR := 25.0             # hp a wrench whack repairs on a sentry (1 scrap)
+const MM_PUMP_RANGE := 11.0
+const MM_PUMP_CD := 0.16
+const MM_PUMP_DECAY := 0.9          # seconds per pump lost when nobody is pumping
+const MM_PUMP_HOLD := 1.6           # seconds since the last pump the nozzle stays attached
+const MM_SENTRY_HP := 120.0
+const MM_UPGRADE := [0, 16, 28]     # scrap to reach tier 2 and tier 3
+const MM_LOOT_BASE := 2             # scrap a destroyed automaton drops (plus its own bonus)
+
 const CAT_FIRST := 40.0            # seconds in: the first swipe
 const CAT_GAP_MIN := 25.0          # seconds between swipes, at random in this range
 const CAT_GAP_MAX := 50.0

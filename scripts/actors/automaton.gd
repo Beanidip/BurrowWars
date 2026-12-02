@@ -1,0 +1,130 @@
+class_name Automaton
+extends Rat
+## A Mechanical Menagerie automaton: a clockwork animal toy. It is a Rat
+## body underneath, so it moves by exactly the same voxel physics: gravity,
+## step-ups, springs, conveyors, ladders, water, sticky pads, pitfalls. What
+## differs is its size, its speed and who drives it (MenagerieSystem's AI,
+## never a controller). Automatons are not in Match.rats; MenagerieSystem
+## owns them, and players' games get them in snapshots.
+##
+## Team 2: the colony's gates and Team Blocks stop them; pitfalls drop them.
+
+const TEAM := 2
+
+var uid := 0
+var kind := "hound"
+var def: Dictionary = {}
+var max_hp := 40.0
+var body_r := 0.3
+var body_h := 0.9
+var nest := Vector3i(-1, -1, -1)    # the nest it came from (a Cheese Fox runs back there)
+var attack_cd := 0.0
+var skill_cd := 0.0                 # its special ability (leap, web, slam, jam pulse...)
+var state := ""                     # what it is doing, for the view: "", "charge", "leap", "slam", "sneak", "carry", "jam", "dig"
+var state_t := 0.0
+var target_rat := -1
+var pumps := 0.0                    # Pump Gun: how inflated it is (bursts at pumps_needed())
+var pumped_by := -1                 # rat id holding the nozzle on it
+var pump_idle := 0.0                # seconds since the last pump
+var glued := 0.0                    # seconds of glue left (slower)
+var stuck_t := 0.0                  # seconds it has wanted to move and not got anywhere
+var _last_pos := Vector3.ZERO
+var carrying := false               # a Cheese Fox with a stolen cheese
+var gnaw_t := 0.0                   # seconds spent gnawing at the vault
+var rage := false                   # Iron Tom below half health
+var pack := 0                       # Hounds: pack-mates nearby (speed bonus)
+var last_hit := 0.0                 # seconds since it was last hurt (for the view's flash)
+var mites_on := -1                  # Red Mites: the rat (id) it clings to, -1 none
+
+
+func setup_auto(world: VoxelWorld, p_uid: int, p_kind: String) -> void:
+	setup(world, 100000 + p_uid, TEAM, "scout", true)
+	uid = p_uid
+	kind = p_kind
+	def = MenagerieSystem.ROSTER[p_kind]
+	max_hp = float(def["hp"])
+	hp = max_hp
+	body_r = float(def.get("r", 0.3))
+	body_h = float(def.get("h", 0.9))
+	display_name = String(def["name"])
+	_last_pos = position
+
+
+func is_boss() -> bool:
+	return bool(def.get("boss", false))
+
+
+func pumps_needed() -> float:
+	return 40.0 if is_boss() else 3.0 + ceilf(max_hp / 25.0)
+
+
+func immobile() -> bool:
+	## Held by a Pump Gun nozzle (bosses shrug it off).
+	return pumps > 0.0 and not is_boss()
+
+
+func center() -> Vector3:
+	return position + Vector3(0, body_h * 0.5, 0)
+
+
+func eye() -> Vector3:
+	return position + Vector3(0, body_h * 0.8, 0)
+
+
+func move_speed() -> float:
+	var s := Config.BASE_SPEED * float(def["speed"])
+	if glued > 0.0:
+		s *= 0.45
+	if slow > 0.0:
+		s *= 0.5
+	if in_water:
+		s *= 0.6
+	if pack > 0:
+		s *= 1.0 + 0.12 * minf(pack, 3)
+	if rage:
+		s *= 1.4
+	if state == "charge":
+		s *= 2.3
+	elif state == "flee":
+		s *= 1.6
+	return s
+
+
+func blocked_at(p: Vector3) -> bool:
+	## The Rat test with this body's own size. Team Blocks and the colony's
+	## gates are walls to an automaton; pitfalls are thin air.
+	var mn := Vector3(p.x - body_r, p.y + 0.001, p.z - body_r)
+	var mx := Vector3(p.x + body_r, p.y + body_h - 0.001, p.z + body_r)
+	for y in range(floori(mn.y), floori(mx.y) + 1):
+		for z in range(floori(mn.z), floori(mx.z) + 1):
+			for x in range(floori(mn.x), floori(mx.x) + 1):
+				var bid := _world.get_block(x, y, z)
+				if not MenagerieSystem.solid_to_autos(bid):
+					continue
+				var c := Vector3i(x, y, z)
+				if not _world.has_micro(c) or _world.micro_box_hit(c, mn, mx):
+					return true
+	return false
+
+
+func overlaps_cell(c: Vector3i) -> bool:
+	return c.x + 1 > position.x - body_r and c.x < position.x + body_r \
+		and c.z + 1 > position.z - body_r and c.z < position.z + body_r \
+		and c.y + 1 > position.y + 0.001 and c.y < position.y + body_h
+
+
+func tick_status(dt: float) -> void:
+	attack_cd = maxf(0.0, attack_cd - dt)
+	skill_cd = maxf(0.0, skill_cd - dt)
+	glued = maxf(0.0, glued - dt)
+	last_hit += dt
+	if state_t > 0.0:
+		state_t -= dt
+		if state_t <= 0.0 and state != "carry":
+			state = ""
+	var moved := Vector2(position.x - _last_pos.x, position.z - _last_pos.z).length()
+	if Vector2(wish.x, wish.z).length() > 0.2 and moved < 0.6 * dt * move_speed() * 0.25:
+		stuck_t += dt
+	else:
+		stuck_t = maxf(0.0, stuck_t - dt * 2.0)
+	_last_pos = position
