@@ -38,12 +38,12 @@ void fragment() {
 	float from_top = top - y;
 	// soft folds: the flat is a sheet scored into panels, alternately facing the light
 	float panel = step(0.5, fract(x / 9.0 + 0.13 * sin(x * 0.05)));
-	vec3 col = mix(shade_color, paper_color, 0.55 + 0.45 * panel);
+	vec3 col = mix(shade_color, paper_color, 0.8 + 0.2 * panel);
 	col *= 0.94 + 0.08 * vnoise(vec2(x * 0.08, y * 0.2));             // brushed poster paint
 	if (stripes > 0.5) col *= 0.95 + 0.06 * step(0.5, fract(y * 0.25 + 0.3 * sin(x * 0.07)));
 	if (snow > 0.5 && peak > 30.0) {
 		float cap = 0.24 * peak + 1.6 * sin(x * 1.3) + 1.0 * sin(x * 2.9);   // a hand-cut zigzag snow line
-		if (from_top < cap) col = vec3(0.96, 0.96, 0.98) * (0.9 + 0.1 * panel);
+		if (from_top < cap) col = vec3(0.96, 0.96, 0.98) * (0.96 + 0.04 * panel);
 	}
 	// darker toward the sea (the flat's foot is in shadow), a cut kraft edge on top
 	col *= 0.78 + 0.22 * smoothstep(0.0, 12.0, y);

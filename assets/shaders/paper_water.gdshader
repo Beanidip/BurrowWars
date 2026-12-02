@@ -77,8 +77,8 @@ void fragment() {
 		float glint = hash12(ci + floor(TIME * 0.6));
 		vec2 cf = fract(cq) - 0.5;
 		float facet = step(cf.x, cf.y) * 0.5 + step(-cf.x, cf.y) * 0.5;
-		col *= 0.97 + 0.07 * facet;
-		col = mix(col, vec3(0.92, 0.97, 1.0), 0.35 * step(0.93, glint) * facet);
+		col *= 0.985 + 0.035 * facet;
+		col = mix(col, vec3(0.92, 0.97, 1.0), 0.25 * step(0.95, glint) * facet);
 		// drawn ripples: little white arcs, like an illustration's wave marks
 		vec2 wq = g * vec2(0.9, 1.4) + vec2(TIME * 0.12, 0.0);
 		vec2 wi = floor(wq);

@@ -49,7 +49,7 @@ uniform float bounce_strength = 0.34;           // warm light bounced off the ta
 uniform vec3 bounce_color = vec3(0.95, 0.72, 0.50);
 uniform vec3 sky_fill = vec3(0.62, 0.74, 0.98);
 const float NEAR_GRID = 70.0;
-uniform float saturation = 1.22;
+uniform float saturation = 1.15;
 uniform sampler3D vox_now : filter_nearest;
 uniform sampler3D vox_orig : filter_nearest;
 uniform float opaque_lut[128];
@@ -205,13 +205,14 @@ vec3 card_face(vec3 col, vec2 g, vec2 p, bool side, float dug, float corner_d, f
 		// the board's outer skin: kraft liner with soft fibres and the odd
 		// crease (warmer on the cliff sides, sun-bleached on top); each box a
 		// touch different in tone, as no two pieces of card match
-		if (side) col *= vec3(1.0, 0.86, 0.74);
+		if (side) col *= vec3(0.94, 0.84, 0.76);
 		col *= 0.93 + 0.12 * bh;
 		col *= 0.93 + 0.1 * fbm(g * 2.2);
 		float fib = fbm(vec2(g.x * 3.0 + g.y * 9.0, g.y * 40.0));
-		height += (fib - 0.5) * 0.006;
+		height += (fib - 0.5) * 0.008;
+		col *= 0.97 + 0.06 * fib;                   // fibrous, not smooth plastic
 		float crease = line_mask(abs(fbm(g * 0.6 + bh * 7.0) - 0.5), 0.015);
-		height -= crease * 0.01;
+		height -= crease * 0.003;
 		return col;
 	}
 	if (side) {

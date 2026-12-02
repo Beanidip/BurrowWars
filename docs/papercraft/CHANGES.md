@@ -138,3 +138,64 @@ bursts) drove these changes:
 All of it is presentation only: no collision, no gameplay or network change.
 New art comes from `tools/paper_props.py`: `banner_*`, `flower_*`, `tuft_*`
 and `burst` in `assets/props/`.
+
+## Pass 4: physical cardboard and a real backdrop
+
+Reference: the Yoshi's-Story-like diorama mock-up (felt ledges with
+scalloped edges, faceted folded-card trees, layered paper mountains, wave
+marks on the water). Original art throughout; nothing copied.
+
+What changed, and how:
+- **Parallax backdrop** (`scripts/match/paper_backdrop.gd`,
+  `assets/shaders/paper_flat.gdshader`):
+  - three rings of painted card flats stand in the sea at 104, 136 and
+    178 m: near striped hills, forest hills and snow-capped mountains
+  - 140 folded-card tree cutouts stand on the forest ring
+  - this is real geometry, so the layers slide past each other from any
+    camera angle
+  - each ring has its own haze rather than the global fog
+  - the painted sky keeps only a faint far range
+  - the camera far plane is raised to 340
+- **Bump mapping**:
+  - every material writes a relief height: kraft fibres, creases, felt
+    thickness, seams, tape, cracks, mortar, corrugation
+  - the shader turns this into normals by surface-gradient bump mapping,
+    computed from screen-space derivatives with no tangents, and faded with
+    distance
+  - lighting therefore picks out real thickness
+- **Parallax occlusion mapping** on cut faces: corrugation is traced in 10
+  steps, so the hollows between flutes sink into the board and darken with
+  depth. It runs only on dug faces near the camera.
+- **Felt blankets**:
+  - grass ledges are capped with felt cut into round scallops that hang
+    over the edge
+  - the scallops cast a soft shadow on the card and are bumped for
+    thickness
+  - grass tops are felt squares, each a shade apart, so the grid reads
+    without lines
+- **Stacked-box cliffs**:
+  - fine seams between boxes
+  - the fluted edge shows at every vertical convex corner, with the lip
+    along open tops
+  - fixed per-box tone variation
+  - fibrous rather than smooth kraft
+- **Folded cardstock trees**:
+  - each leaf block face is a shallow four-facet pyramid with its own facet
+    normals, so the sun lights the folds
+  - creases run along the diagonals
+  - each block's green is picked from a small fixed palette
+- **Light**:
+  - warm table bounce from below and cool sky fill from above, applied as
+    an ambient term weighted by occlusion
+  - softer, lighter sun shadows
+- **Water**:
+  - drawn white ripple arcs
+  - crinkled cellophane facets that glint
+  - waterfalls as pleated, fan-folded paper sliding down, with foam strokes
+- **Destruction**:
+  - bursts mix curled paper scraps and torn fibres in with the card chips
+  - chiselling now throws small paper chips in the material's paper colour
+- **Rats**: a denser, warmer contact-shadow blot sized to their feet.
+
+The unit tests (1444 checks) and controller tests pass. Gameplay and
+networking are untouched.
