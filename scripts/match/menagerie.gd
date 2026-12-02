@@ -275,12 +275,18 @@ func kit(rat: Rat) -> void:
 		rat.scrap = Config.MM_START_SCRAP
 
 
+func night_length(n: int) -> float:
+	## Every night is longer than the one before (up to MM_NIGHT_MAX).
+	var first := float(m.settings.get("mm_night_len", Config.MM_NIGHT))
+	return minf(first + Config.MM_NIGHT_GROWTH * (n - 1), maxf(first, Config.MM_NIGHT_MAX))
+
+
 func night_amount() -> float:
 	## 0 in full daylight, 1 in the dead of night, easing in and out at dusk and dawn.
 	if not on:
 		return 0.0
 	var day_len := float(m.settings.get("mm_day_len", Config.MM_DAY))
-	var night_len := float(m.settings.get("mm_night_len", Config.MM_NIGHT))
+	var night_len := night_length(day)
 	if night:
 		return clampf(minf(night_len - phase_t, phase_t) / 6.0, 0.0, 1.0)
 	return clampf(1.0 - phase_t / 6.0, 0.0, 1.0) if day_len > 0.0 else 0.0   # (dusk falls over the day's last seconds)
@@ -326,7 +332,7 @@ func step(dt: float) -> void:
 
 func _dusk() -> void:
 	night = true
-	phase_t = float(m.settings.get("mm_night_len", Config.MM_NIGHT))
+	phase_t = night_length(day)
 	wave_left = roundi((Config.MM_WAVE_BASE + Config.MM_WAVE_PER_DAY * (day - 1)) * difficulty)
 	# trickle them out over the first two thirds of the night, not all at once
 	_gap = maxf(Config.MM_SPAWN_GAP, phase_t * 0.66 / maxf(1.0, float(wave_left) / maxf(1.0, nests.size())))

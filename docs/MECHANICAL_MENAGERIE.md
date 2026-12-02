@@ -13,7 +13,8 @@ joins one **magenta colony** against clockwork automatons.
   buy and upgrade sentries, and go out and wreck **automaton nests** (dark red
   kennels with a glowing slit). Each nest takes 14 dig hits and bursts into
   14 scrap.
-- **Night** lasts `MM_NIGHT` (180 s), longer than the day. Every nest sends
+- **Night** lasts `MM_NIGHT` (180 s) the first time, longer than the day, and
+  every night after that is `MM_NIGHT_GROWTH` (30 s) longer, up to 7 minutes. Every nest sends
   machines, trickled out over the first two thirds of the night:
   `(14 + 10 × (day − 1)) × difficulty` a night, tougher each night. **Iron Tom**
   turns up on every third night and on the final one.

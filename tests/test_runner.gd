@@ -6664,6 +6664,8 @@ func test_menagerie_mode() -> void:
 	check(m.menagerie.autos.size() > 0, "the nests send automatons at night (%d)" % m.menagerie.autos.size())
 	run(m, 4.0)
 	check(not m.menagerie.night and m.menagerie.day == 2 and m.menagerie.autos.is_empty(), "at sunrise the machines wind down: day 2")
+	check(m.menagerie.night_length(2) > m.menagerie.night_length(1) and m.menagerie.night_length(3) > m.menagerie.night_length(2),
+		"every night lasts longer than the one before")
 	check(m.menagerie.nests.size() == Config.MM_SPAWNERS + 1, "and a new nest appears")
 	var before := m.scores[0]
 	a.carried = 3

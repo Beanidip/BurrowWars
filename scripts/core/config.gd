@@ -130,7 +130,9 @@ const FUNGUS_MAX := 30             # at most this many per match
 ## Cat Attack (a match option)
 # Mechanical Menagerie (co-op PvE mode; MenagerieSystem). Balance knobs.
 const MM_DAY := 120.0               # seconds of daylight (gather, build, hunt spawners)
-const MM_NIGHT := 180.0             # seconds of night (the raid) - longer than the day
+const MM_NIGHT := 180.0             # seconds of the first night (the raid) - longer than the day
+const MM_NIGHT_GROWTH := 30.0       # each night after that lasts this much longer
+const MM_NIGHT_MAX := 420.0         # ...up to this
 const MM_DAYS := 5                  # nights to survive to win (0 in settings = endless)
 const MM_START_CHEESE := 8          # cheese in the colony vault at the start
 const MM_GRACE_DAYS := 1            # the vault can't be emptied before this many nights have passed (starting protection)
