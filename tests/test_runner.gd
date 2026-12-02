@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6871,4 +6871,20 @@ func test_menagerie_mites_and_endings() -> void:
 	e.menagerie.step(DT)
 	check(not e.over and e.menagerie.day == 2, "endless mode just keeps going")
 	end(e)
+	end(m)
+
+
+func test_menagerie_tinker_rebuilds() -> void:
+	## A Tinker Spider left alone at a wrecked nest builds it back up.
+	var m := mm_match()
+	var mm := m.menagerie
+	var nest: Vector3i = mm.nests.keys()[0]
+	m.world.set_block(nest, Blocks.AIR)
+	check(not mm.nests.has(nest) and mm.wrecked.has(nest), "a wrecked nest is remembered")
+	var t := mm.spawn("tinker_spider", nest + Vector3i.DOWN)
+	t.position = Vector3(nest) + Vector3(1.5, 0.05, 0.5)
+	for i in int(10.0 / DT):
+		t.position = Vector3(nest) + Vector3(1.5, 0.05, 0.5)
+		mm.step(DT)
+	check(m.world.get_cell(nest) == Blocks.SPAWNER and mm.nests.has(nest), "left alone, a Tinker Spider rebuilds it")
 	end(m)

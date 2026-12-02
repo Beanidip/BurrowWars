@@ -245,7 +245,7 @@ func _setup_page() -> void:
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 10)
 	var mode_names := {"race": "Cheese Race", "scrap": "Scrap Race", "menagerie": "Mechanical Menagerie"}
-	var mode_icons := {"race": "cheese", "scrap": "scrap", "menagerie": "cannon"}
+	var mode_icons := {"race": "cheese", "scrap": "scrap", "menagerie": "nest"}
 	for mode: String in ["race", "scrap", "menagerie"]:
 		var mb := Icons.on_button(UiKit.button(mode_names[mode], func() -> void:
 			if _mode != mode:
@@ -319,7 +319,7 @@ func _setup_page() -> void:
 			_mm_diff = int(v)
 			diff_label.text = "Machines: " + diff_names[_mm_diff]
 		)
-		_setting("cannon", diff_label, diff_slider)
+		_setting("nest", diff_label, diff_slider)
 	var size_label := UiKit.label("", 17)
 	var size_slider := UiKit.slider(1, 8, 1, _team_size, func(v: float) -> void:
 		_team_size = int(v)

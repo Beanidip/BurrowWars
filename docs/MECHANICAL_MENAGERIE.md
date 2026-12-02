@@ -1,0 +1,199 @@
+# Mechanical Menagerie
+
+A co-op PvE mode on branch `mechanical-menagerie` (from `base2`). Every rat
+joins one **magenta colony** against clockwork automatons.
+
+*Build by day, defend by night, outsmart the machines.*
+
+## How a game goes
+- **The vault.** The colony vault (team 0's base) starts with
+  `MM_START_CHEESE` (8) cheese. Cheese you dig up and bring home goes in, as
+  usual.
+- **Day** lasts `MM_DAY` (150 s). Gather scrap and cheese, build defences,
+  buy and upgrade sentries, and go out and wreck **automaton nests** (dark red
+  kennels with a glowing slit). Each nest takes 14 dig hits and bursts into
+  14 scrap.
+- **Night** lasts `MM_NIGHT` (100 s). Every nest sends machines:
+  `(5 + 5 × (day − 1)) × difficulty` a night, tougher each night. **Iron Tom**
+  turns up on every third night and on the final one.
+- **Stealing.** A machine that reaches the vault grabs a couple of cheese and
+  hauls it back to a nest:
+  - Cheese Fox: 3, and grabs twice as fast
+  - Iron Tom: 4
+  - Tunnel Snake: 1
+  - Red Mites: none
+
+  A load slows a machine down. **Only cheese delivered to a nest is lost**;
+  scrap a carrier and its cheese drops for you to take back.
+- **Sunrise.** Machines still out wind down and seize up (carriers drop
+  their cheese), and a new nest appears, up to `MM_SPAWNERS_MAX` (10).
+- **Winning and losing.** Survive the chosen number of nights to win (3 to
+  10, or endless). You lose when the vault is empty and no stolen cheese is
+  still in transit. Starting protection: until the first night is over, the
+  last cheese can't be taken.
+- **Health and respawning.** Rats have `MM_RAT_HP` (100) hp and regenerate
+  after 4 s without being hit. At 0 a rat is knocked out: it drops any
+  cheese and is back at the colony 4 s later.
+- **No harm between rats.** Bonks between rats work exactly as in the other
+  modes.
+
+## Tools (Q; J switches)
+- **Pump Gun.**
+  - The first press fires a tethered nozzle into the machine you aim at, up
+    to 11 blocks away, and holds it still.
+  - Each further press inflates it, and at `3 + hp/25` pumps it **bursts**
+    into 1.5× scrap.
+  - Stop pumping and after 1.6 s it deflates and breaks free.
+  - **Iron Tom** can be pumped, but needs 40 pumps and can't be held still.
+- **Tinker Wrench.**
+  - 22 damage plus knockback on machines. The Drill Serpent's armoured head
+    takes half damage from the front.
+  - At a damaged sentry it repairs 25 hp for 1 scrap.
+  - At a sentry in full repair it **upgrades** it, for 16 then 28 scrap.
+
+Upgrades and workshop purchases draw on **shared colony scrap**: what you
+carry first, then the colony pool (deposit scrap into the pool with B at
+base).
+
+## Defences (workshop, Defense tab, Menagerie only)
+
+| Sentry | Tier 1 | Tier 2 | Tier 3 |
+|---|---|---|---|
+| **Scrap Sentry** (22 scrap) | single barrel, 9 dmg, range 10, 1.1/s | twin barrel, 2×9 dmg, range 12, 1.7/s | rotary cannon, 6 dmg, range 14, 6/s |
+| **Glue Sentry** (18 scrap) | single target, slows 2.5 s | wide spray (2.2 radius), 3 s | spray plus glue pools that linger 6 s |
+
+Sentries have 120 hp. Breakers claw them, a Tricktail Fox jams them for 5 s,
+and Red Mites cling to them and slow their fire. At 0 hp a sentry is wrecked
+until someone repairs it.
+
+Everything else in the game works on machines too:
+- springs, conveyors, ladders, water and ice move them like any rat
+- sticky pads slow them
+- pitfalls drop them
+- mouse traps snap them (stun plus 20 dmg)
+- lava burns them
+- TNT, Mobile TNT and Scrap Cannon blasts hurt and throw them
+- Team Blocks and Team Gates are walls to them (breakers chew through)
+
+## The roster
+
+| Machine | From night | Role | What it does |
+|---|---|---|---|
+| Hound | 1 | hunter | Runs rats down; +12% speed per pack-mate nearby (up to 3) |
+| Pouncer Cat | 1 | hunter | Leaps over obstacles at rats within 7 blocks |
+| Red Mites | 1 | swarm | Come in fours; cling to rats (−10% speed each, max −50%) and to sentries; **dash or double jump** shakes them off |
+| Scrapclaw Cat | 2 | breaker | Hunts sentries (2.5× damage to them) and claws through walls |
+| Tunnel Snake | 2 | hunter | Small and fast; slips through narrow passages; bite stuns briefly |
+| Webspinner | 2 | hunter | Shoots webs that slow rats; climbs walls |
+| Cheese Fox | 2 | thief | Goes for the vault, grabs 3, runs |
+| Bulldog Rammer | 3 | breaker | Charges in a line: smashes weak blocks, bowls rats over, rams sentries |
+| Coil Viper | 3 | hunter | Constricts: the rat can't move for a moment, then is slowed |
+| Sneakfox | 3 | hunter | Camouflage: sentries can't see it for 4 s at a time; ambush bonus damage |
+| Wallcrawler | 3 | hunter | Climbs walls; drops on rats from above |
+| Tinker Spider | 4 | support | Repairs damaged machines nearby (14 hp/s); left alone 8 s at a wrecked nest, rebuilds it |
+| Tricktail Fox | 4 | breaker | Jam pulse switches sentries within 7 off for 5 s |
+| Drill Serpent | 4 | excavator | Bores straight through diggable terrain; armoured head |
+| **Iron Tom** | 3, 6, 9... | boss | 900+ hp. Ground slam (4.5 radius, knockback, cracks ground); summons Pouncers; enrages below 40% (faster) |
+
+Every machine drops scrap (2 plus its own bonus) when destroyed; Iron Tom
+drops 32.
+
+## Settings
+- Set up on the setup page: **Mechanical Menagerie**.
+- **Nights to survive:** a slider, 0 = endless.
+- **Machines:** Easy 0.7×, Normal 1×, Hard 1.45×. This scales wave size and
+  nightly toughness.
+- **Colony rats:** you plus bot helpers. Online, players take their seats.
+- Hidden settings keys for tests and servers: `mm_day_len`, `mm_night_len`.
+- All other balance knobs are `MM_*` constants in `scripts/core/config.gd`.
+
+## Architecture
+- **`scripts/match/menagerie.gd` (`MenagerieSystem`)** is the whole mode.
+  `Match` holds one instance (`m.menagerie`), and it is inert unless
+  `mode == "menagerie"`. It covers:
+  - the clock
+  - nests and waves
+  - the AI and abilities
+  - the tools and sentries
+  - snapshot, apply and glide for online play
+- **`scripts/actors/automaton.gd` (`Automaton extends Rat`)**:
+  - It is a Rat body with its own size and speed rules.
+  - It reuses the rat's deterministic voxel movement, so every gadget and
+    terrain rule applies.
+  - Automatons are **not** in `Match.rats`. That keeps every rat system
+    (scores, HUD, networking codec, bots) untouched.
+- **Navigation is one flow field (`NavField`).** It is a breadth-first
+  search from the vault over every cell a machine can stand in. Moves are to
+  a neighbouring column one block up, level, or up to three down.
+  - It is rebuilt incrementally, 900 cells a tick, and swapped in when done,
+    so it follows the terrain as rats dig and build.
+  - It only rebuilds while machines are about or night is coming.
+  - Machines walk downhill on it.
+  - Hunters steer straight at rats within 16 blocks.
+  - Anything stuck hops, climbs (climbers) or chews through the block in
+    front (breakers in 0.6 s, others in 2 s).
+- **Authority.** The server, or a hosted game, runs everything. Players'
+  games get `snap["mm"]` (machines, sentries, tethers, glue pools, mites,
+  knocked-out rats, the clock) and their own `hp` in their private data,
+  and slide machines along between snapshots.
+  - Player actions are the existing `try_use_equipped` request, checked by
+    the server.
+  - Dash and double-jump effects reported by players' games shake off mites
+    on the server (`CLIENT_FX` gained `double_jump`).
+- **Blocks.** Three new blocks are appended before `COUNT`: Automaton Nest,
+  Scrap Sentry and Glue Sentry. Sentries are non-opaque like the siege
+  machines and are drawn by the view.
+- **`scripts/match/menagerie_view.gd`** is presentation:
+  - **machines:** clockwork-animal toy models built from boxes per body type
+    (cat, dog, fox, spider, snake, drill, mite). They have rusty cardboard
+    armour plates, metal legs and gears, spring tails and glowing red eyes;
+    Iron Tom has a crown.
+  - **animation:** leg swing, snake wiggle, spinning drill, inflation and
+    wobble while pumped, hit flash, health bars, and a cheese stack on
+    carriers.
+  - **sentries:** the three tiers, each looking different.
+  - **other:** tethers, glue pools, mites orbiting rats, the night tint and
+    sky, and effects and sounds built from the existing sound set.
+
+## Performance
+Measured with `tests/dev/menagerie_soak.tscn` (headless, 4 colony bots, three
+full days and nights):
+- **0.67 ms per tick** for the whole Menagerie step, of which **0.38 ms** is
+  the flow field.
+- About **1.4 ms per tick** for the whole match, against about 1.0 ms for a
+  Cheese Race with the same bots.
+- Worst tick **12 ms**.
+- Up to 26 machines alive at once.
+
+Machines are capped at `MM_MAX_ALIVE` (48).
+
+## Tests
+- **Unit tests** (`tests/test_runner.tscn`):
+  - `menagerie_mode`
+  - `menagerie_nav_and_hound`
+  - `menagerie_wrench_and_pump`
+  - `menagerie_vault_raids`
+  - `menagerie_sentries`
+  - `menagerie_mites_and_endings`
+
+  The full suite passes.
+- **Network test** (`tests/dev/mm_net_host.tscn` + `mm_net_client.tscn`):
+  - a client joins a hosted Menagerie, is seated in the colony, gets the kit
+  - it sees night fall and the machines move
+  - it latches its Pump Gun on through the server
+
+  All checks pass.
+- **Rendered rig:** `tests/dev/menagerie_showcase.tscn`.
+- **Soak:** `tests/dev/menagerie_soak.tscn`, with environment variables
+  `DAYS`, `DIFF`, `SIZE`, `MODE` and `STEPS`.
+
+## Not done yet, or simplified
+- Collision sizes: big machines (Iron Tom, Bulldog) look bigger than they
+  collide. Bodies are at most about 1.6 tall, and big ones break through
+  rather than path around.
+- (Tinker Spiders heal machines and, left alone at a wrecked nest for 8 s, rebuild it.)
+- The Pump Gun's tether is server-side state drawn as a sagging line. There
+  is no first-person gun model.
+- Models are code-built boxes: placeholders for the artists, like the rest
+  of base2's art.
+- Bots defend at night, but don't buy or upgrade sentries.

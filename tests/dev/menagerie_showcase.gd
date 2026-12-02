@@ -48,18 +48,25 @@ func _run() -> void:
 	s = main.session
 	var mm := s.m.menagerie
 	var home := MapGenerator.spawn_point(0)
-	# a line-up of every automaton, frozen in place, out in front of the colony
-	var row := Vector3(home.x + 12, 0, home.z - 6)
+	# every automaton, four to a shot, frozen in place in front of the colony
 	var kinds := MenagerieSystem.ROSTER.keys()
-	for i in kinds.size():
-		var p := Vector3(row.x + (i % 8) * 2.2, 0, row.z + (i / 8) * 3.0)
-		p.y = s.m.world.surface_y(int(p.x), int(p.z))
-		var a := mm.spawn(String(kinds[i]), Vector3i(p.floor()) + Vector3i.DOWN)
-		a.position = p + Vector3(0.5, 0.1, 0.5)
-		a.yaw = PI * 0.5
-		a.stun = 999.0
-	look(row + Vector3(7.5, 3.5, 9.0) + Vector3(0, s.m.world.surface_y(int(row.x + 7), int(row.z + 3)), 0), row + Vector3(7.5, s.m.world.surface_y(int(row.x + 7), int(row.z + 3)) + 0.5, 1.5))
-	await snap("01_roster", 20)
+	for g in 4:
+		var row := Vector3(home.x + 12, 0, home.z - 6 + g * 7)
+		var spawned: Array = []
+		for i in range(g * 4, mini(g * 4 + 4, kinds.size())):
+			var p := Vector3(row.x + (i % 4) * 1.9, 0, row.z)
+			p.y = s.m.world.surface_y(int(p.x), int(p.z))
+			var a := mm.spawn(String(kinds[i]), Vector3i(p.floor()) + Vector3i.DOWN)
+			a.position = p + Vector3(0.5, 0.1, 0.5)
+			a.yaw = -0.6
+			a.stun = 999.0
+			spawned.append(a)
+		var gy := float(s.m.world.surface_y(int(row.x + 3), int(row.z)))
+		look(Vector3(row.x + 3.4, gy + 0.6, row.z + 4.2), Vector3(row.x + 3.4, gy + 0.3, row.z + 0.5))
+		await snap("01_roster_%d" % g, 20)
+		for a: Variant in spawned:
+			if is_instance_valid(a):
+				mm._remove(a, false)
 	# sentries in all three tiers, by the colony
 	var sc := Vector3i(int(home.x) + 8, 0, int(home.z) + 6)
 	for k in 2:

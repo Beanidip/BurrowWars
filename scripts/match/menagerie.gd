@@ -199,6 +199,7 @@ var difficulty := 1.0
 var nights_done := 0
 var autos: Array[Automaton] = []
 var nests: Dictionary = {}           # Vector3i -> seconds before it can send the next automaton
+var wrecked: Dictionary = {}         # Vector3i -> seconds a Tinker Spider has spent rebuilding that wrecked nest
 var sentries: Dictionary = {}        # Vector3i -> Sentry
 var glue_pools: Array = []           # [pos: Vector3, radius: float, seconds left]
 var tethers: Dictionary = {}         # rat id -> automaton uid on the end of its Pump Gun
@@ -402,6 +403,7 @@ func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 		return
 	if old_id == Blocks.SPAWNER and new_id != Blocks.SPAWNER:
 		nests.erase(cell)
+		wrecked[cell] = 0.0
 		# the nest bursts into scrap for the colony
 		for i in 5:
 			var p := m.spawn_pickup("scrap", Vector3(cell) + Vector3(0.5, 0.6, 0.5),
@@ -411,6 +413,7 @@ func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 		m.toast.emit("An automaton nest is wrecked! (%d left)" % nests.size(), -1)
 	elif new_id == Blocks.SPAWNER:
 		nests[cell] = 0.0
+		wrecked.erase(cell)
 	if Blocks.SENTRY_SCRAP == new_id or Blocks.SENTRY_GLUE == new_id:
 		var s := Sentry.new()
 		s.cell = cell
@@ -486,8 +489,8 @@ func _think(a: Automaton, dt: float) -> void:
 	a.wish = Vector3.ZERO
 	a.jump_pressed = false
 	a.jump_held = false
-	if a.hp <= 0.0:
-		return
+	if a.hp <= 0.0 or a.stun > 0.0:
+		return   # (dazed: a mouse trap, a shake-off)
 	if a.immobile():
 		a.vel = Vector3(0, minf(a.vel.y, 0.0), 0)
 		a.state = "pumped"
@@ -513,6 +516,25 @@ func _think(a: Automaton, dt: float) -> void:
 				hurt.hp = minf(hurt.max_hp, hurt.hp + 14.0 * dt)
 				a.state = "fix"
 				a.state_t = 0.3
+		else:
+			# nothing to mend: rebuild a wrecked nest, if it gets left alone long enough
+			var best: Variant = null
+			var bd := 30.0
+			for c: Vector3i in wrecked:
+				var d := Vector3(c).distance_to(a.position)
+				if d < bd:
+					bd = d
+					best = c
+			if best != null:
+				goal = Vector3(best as Vector3i) + Vector3(0.5, 1, 0.5)
+				if bd < 2.8:
+					wrecked[best] = float(wrecked[best]) + dt
+					a.state = "fix"
+					a.state_t = 0.3
+					if float(wrecked[best]) >= 8.0 and m.world.get_cell(best) == Blocks.AIR:
+						m.world.set_block(best, Blocks.SPAWNER)
+						m.toast.emit("A Tinker Spider rebuilt a nest!", -1)
+						m.fx.emit("mm_upgrade", Vector3(best as Vector3i) + Vector3(0.5, 1, 0.5), 1)
 	if role == "breaker":
 		var s := _nearest_sentry(a.position, 14.0)
 		if s != null:
