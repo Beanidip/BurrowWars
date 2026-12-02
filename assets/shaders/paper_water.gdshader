@@ -39,7 +39,21 @@ void fragment() {
 	int code = int(UV.x + 0.5);
 	vec3 col = COLOR.rgb;
 	float a = COLOR.a;
-	if (code == 19) {
+	// which way this face points: the surface (up) or a falling sheet (sideways)
+	vec3 dn = normalize(cross(dFdx(world_pos), dFdy(world_pos)));
+	bool falling = abs(dn.y) < 0.5;
+	if (code == 19 && falling) {
+		// a waterfall: a sheet of blue paper folded like a fan (vertical
+		// pleats, alternately lit and shaded), sliding down, foam strokes on it
+		float across = abs(dn.x) > 0.5 ? world_pos.z : world_pos.x;
+		float pleat = fract(across * 4.0);
+		float lit = pleat < 0.5 ? 1.0 : 0.78;
+		col = mix(vec3(0.24, 0.52, 0.90), vec3(0.40, 0.68, 0.98), step(0.5, fract(world_pos.y * 1.5 + TIME * 1.2 + floor(across * 4.0) * 0.37))) * lit;
+		col *= 1.0 - 0.25 * line_mask(min(pleat, abs(pleat - 0.5)), 0.03);                   // the creases
+		float foam = line_mask(abs(fract(world_pos.y * 0.8 + TIME * 1.6 + hash12(vec2(floor(across * 4.0), 1.0))) - 0.5), 0.05);
+		col = mix(col, vec3(0.97, 0.98, 1.0), foam * step(0.55, hash12(vec2(floor(across * 4.0), floor(world_pos.y * 0.8 + TIME * 1.6)))));
+		a = 0.9;
+	} else if (code == 19) {
 		vec2 g = world_pos.xz;
 		// three cut-paper wave layers, darkest at the bottom
 		vec3 deep = vec3(0.13, 0.34, 0.72);
@@ -57,6 +71,21 @@ void fragment() {
 		col *= 1.0 - 0.22 * (1.0 - on2) * on1 * (1.0 - smoothstep(0.0, 0.07, 0.72 - b2));
 		col = mix(col, light, on2);
 		col *= 1.0 + 0.12 * line_mask(min(abs(b1 - 0.45), abs(b2 - 0.72)), 0.012);    // the cut edges catch the light
+		// crinkled cellophane laid over the paper: little facets that glint
+		vec2 cq = g * 2.3;
+		vec2 ci = floor(cq);
+		float glint = hash12(ci + floor(TIME * 0.6));
+		vec2 cf = fract(cq) - 0.5;
+		float facet = step(cf.x, cf.y) * 0.5 + step(-cf.x, cf.y) * 0.5;
+		col *= 0.97 + 0.07 * facet;
+		col = mix(col, vec3(0.92, 0.97, 1.0), 0.35 * step(0.93, glint) * facet);
+		// drawn ripples: little white arcs, like an illustration's wave marks
+		vec2 wq = g * vec2(0.9, 1.4) + vec2(TIME * 0.12, 0.0);
+		vec2 wi = floor(wq);
+		vec2 wf = fract(wq) - vec2(0.5, 0.55);
+		float mark = step(0.62, hash12(wi + 7.0));
+		float arc = abs(length(wf * vec2(1.0, 1.6)) - 0.22);
+		col = mix(col, vec3(0.97, 0.98, 1.0), mark * line_mask(arc, 0.035) * step(0.0, wf.y));
 		// white paper foam along the bank (only on the surface, facing up)
 		ivec3 c = ivec3(floor(world_pos - vec3(0.0, 0.05, 0.0)));
 		vec3 f = fract(world_pos);

@@ -32,7 +32,7 @@ func _ready() -> void:
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.68, 0.68, 0.86)   # (shade leans cool lavender, like an ink wash)
-	e.ambient_light_energy = 0.72
+	e.ambient_light_energy = 0.46   # (the terrain adds its own warm-bounce / sky-fill ambient)
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.74, 0.84, 0.95)
 	e.fog_density = 0.0055
@@ -47,8 +47,8 @@ func _ready() -> void:
 	sun.light_energy = 0.72
 	sun.rotation_degrees = Vector3(-52, -35, 0)
 	sun.shadow_enabled = true
-	sun.shadow_blur = 1.8
-	sun.shadow_opacity = 1.0
+	sun.shadow_blur = 2.4
+	sun.shadow_opacity = 0.86
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 70.0
 	sun.shadow_bias = 0.3
@@ -80,6 +80,9 @@ func _ready() -> void:
 	sea.material_override = sea_mat
 	sea.position = Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND - 3.4, VoxelWorld.SZ * 0.5)
 	add_child(sea)
+	var backdrop := PaperBackdrop.new()  # rings of card hills, forest and mountains round the set
+	backdrop.name = "PaperBackdrop"
+	add_child(backdrop)
 
 	m = Match.new()
 	m.name = "Match"

@@ -45,24 +45,10 @@ void sky() {
 		col = mix(col, sun_color, 1.0 - smoothstep(0.075, 0.08, d));
 		col = mix(col, sun_color * 0.72, (1.0 - smoothstep(0.004, 0.008, abs(d - 0.08))) * 0.8);
 	}
-	// three rows of cardboard hill flats, far (pale, hazy) to near (deeper)
+	// the faintest far range, painted on the backdrop (the near hills are real flats: PaperBackdrop)
 	vec3 far_c = mix(horizon_color, vec3(0.55, 0.68, 0.72), 0.55);
-	vec3 mid_c = vec3(0.50, 0.64, 0.50);
-	vec3 near_c = vec3(0.42, 0.58, 0.36);
-	float e1 = hills(az, 1.3, 0.16, 3.0);
-	float e2 = hills(az, 4.1, 0.11, 5.0);
-	float e3 = hills(az, 2.2, 0.065, 7.0);
+	float e1 = hills(az, 1.3, 0.05, 3.0);   // a far hazy range behind the backdrop flats
 	if (h < e1) col = far_c * (0.97 + 0.05 * noise(vec3(az * 20.0, h * 30.0, 1.0)));
-	if (h < e2) col = mid_c * (0.97 + 0.05 * noise(vec3(az * 24.0, h * 30.0, 2.0)));
-	else if (h < e2 + 0.012 && h < e1) col *= 0.85;                  // shadow of the middle flat on the far one
-	// a row of cut-paper pine trees along the middle hills
-	float ta = az * 40.0;
-	float tx = fract(ta) - 0.5;
-	float tk = hash(vec3(floor(ta), 1.0, 2.0));
-	float th = e2 + (0.03 + 0.03 * tk) * (1.0 - 2.0 * abs(tx) / 0.42);
-	if (tk > 0.35 && abs(tx) < 0.42 && h < th && h > e2 - 0.01) col = vec3(0.26, 0.47, 0.30) * (tx > 0.0 ? 0.85 : 1.0);
-	if (h < e3) col = near_c * (0.97 + 0.05 * noise(vec3(az * 28.0, h * 30.0, 3.0)));
-	else if (h < e3 + 0.012 && h < e2) col *= 0.85;
-	if (h < 0.0) col = mix(near_c, ground_color, 0.5);
+	if (h < 0.0) col = mix(far_c, ground_color, 0.5);
 	COLOR = col;
 }

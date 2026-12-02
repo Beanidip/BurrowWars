@@ -29,7 +29,7 @@ func _ready() -> void:
 	teleporters.m = m
 	add_child(teleporters)
 	m.won.connect(func(_team: int) -> void: Sfx.play("team_victory_fanfare", 0.0, 1.0, 0.0))
-	for i in 4:
+	for i in 6:
 		var cm := StandardMaterial3D.new()
 		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		cm.vertex_color_use_as_albedo = true
@@ -439,7 +439,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			comic_burst(pos + Vector3(0, 0.4, 0), clampf(size, 1.5, 4.0))
 		"chip":
 			_dig_sound("mine_" + _material_sound(int(data)), pos, 1.7, -8.0)
-			_burst(pos + Vector3.ONE * 0.07, Blocks.COLOR[int(data)], 2, 1.5)
+			_burst(pos + Vector3.ONE * 0.07, paper_color(int(data)), 3, 1.5, 0.45)
 		"throw":
 			_sound("block_place", pos, 1.5)
 		"impulse_stick":
@@ -603,14 +603,21 @@ static func paper_color(id: int) -> Color:
 	return Blocks.COLOR[id]
 
 
-func _burst(pos: Vector3, color: Color, amount: int, speed: float) -> void:
-	## Torn scraps of card and paper: they spin, catch the air and flutter down.
+func _burst(pos: Vector3, color: Color, amount: int, speed: float, size := 1.0) -> void:
+	## Torn scraps of card and paper: they spin, catch the air and flutter
+	## down; with a bigger burst, a few curled scraps and torn fibres too.
 	if listener != null and listener.position.distance_to(pos) > 45.0:
 		return
+	if amount >= 6:
+		_burst_one(pos, color.lightened(0.15), maxi(2, amount / 3), speed * 0.7, size * 0.9, 4 + randi() % 2)
+	_burst_one(pos, color, amount, speed, size, randi() % 4)
+
+
+func _burst_one(pos: Vector3, color: Color, amount: int, speed: float, size: float, kind: int) -> void:
 	var p := CPUParticles3D.new()
 	var mesh := QuadMesh.new()
-	mesh.size = Vector2.ONE * 0.22
-	mesh.material = _chip_mats[randi() % _chip_mats.size()]
+	mesh.size = Vector2.ONE * 0.22 * size
+	mesh.material = _chip_mats[kind]
 	p.mesh = mesh
 	p.amount = amount
 	p.one_shot = true

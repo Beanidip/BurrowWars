@@ -41,9 +41,13 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 #define TNT 18
 #define WALL 20
 
-uniform float grain_strength = 0.05;
+uniform float grain_strength = 0.03;
 uniform float outline_strength = 0.32;
 uniform float ao_strength = 0.55;
+uniform float bump_strength = 1.0;
+uniform float bounce_strength = 0.34;           // warm light bounced off the table, cool fill from the sky
+uniform vec3 bounce_color = vec3(0.95, 0.72, 0.50);
+uniform vec3 sky_fill = vec3(0.62, 0.74, 0.98);
 const float NEAR_GRID = 70.0;
 uniform float saturation = 1.22;
 uniform sampler3D vox_now : filter_nearest;
@@ -145,39 +149,74 @@ vec3 sheets(vec2 g, float size) {
 	return vec3(id, (second - best) * size * 0.5, 0.0);
 }
 
-// the top lip of a cliff face: the cardboard's edge seen side-on, a light
-// zigzag of fluting between two liner strips, dark gaps behind
-vec3 lip(vec3 col, vec2 g, vec2 p, float detail) {
-	const float H = 0.16;
-	float v = (p.y - (1.0 - H)) / H;                 // 0 at the lip's bottom, 1 at the top edge
-	if (v < 0.0) return col;
+// a band of cardboard edge seen side-on: a light zigzag of fluting between
+// two liner strips, dark hollow gaps behind. `along` runs along the edge,
+// v goes 0..1 across the band. Also returns its height for the bump.
+vec3 flute_band(vec3 col, float along, float v, float detail, inout float height) {
+	if (v < 0.0 || v > 1.0) return col;
 	vec3 kraft = vec3(0.86, 0.68, 0.44);
-	float tri = abs(fract(g.x * 7.0) - 0.5) * 2.0;
+	float tri = abs(fract(along * 7.0) - 0.5) * 2.0;
 	float zig = 0.2 + 0.6 * tri;
-	float medium = line_mask(abs(v - zig), 0.11);
-	float liner = max(step(0.86, v), step(v, 0.12));
-	vec3 c = mix(kraft * 0.42, kraft, max(medium, liner));
-	c *= 1.0 - 0.25 * line_mask(abs(v - 0.12), 0.02) - 0.25 * line_mask(abs(v - 0.86), 0.02);
-	c = mix(c, col, 1.0 - detail * 0.85);
-	// a soft shadow the lip's overhang throws on the face just under it
-	return v > 0.0 ? c : col;
+	float medium = 1.0 - smoothstep(0.07, 0.13, abs(v - zig));
+	float liner = max(smoothstep(0.82, 0.88, v), 1.0 - smoothstep(0.1, 0.16, v));
+	float solid_part = max(medium, liner);
+	vec3 c = mix(kraft * 0.38, kraft, solid_part);
+	height += (solid_part - 1.0) * 0.03 * detail;
+	return mix(col, c, detail * 0.9);
+}
+
+// the top lip of a cliff face: the cardboard's edge, side-on
+vec3 lip(vec3 col, vec2 g, vec2 p, float detail, inout float height) {
+	const float H = 0.16;
+	return flute_band(col, g.x, (p.y - (1.0 - H)) / H, detail, height);
+}
+
+// a cliff of stacked card boxes: a fine seam where boxes meet side by side,
+// the lip along the top when it's open above, and the fluted edge showing
+// at a vertical corner
+vec3 box_edges(vec3 col, vec2 g, vec2 p, float open_up, float open_l, float open_r, float detail, inout float height) {
+	float seam = (1.0 - smoothstep(0.0, 0.02, min(p.x, 1.0 - p.x))) * (1.0 - max(open_l, open_r) * 0.0);
+	float seam_y = 1.0 - smoothstep(0.0, 0.02, min(p.y, 1.0 - p.y));
+	float s = max(seam * (1.0 - step(0.5, p.x) * open_r - (1.0 - step(0.5, p.x)) * open_l), seam_y * (1.0 - open_up));
+	col *= 1.0 - 0.16 * s * detail;
+	height -= 0.008 * s;
+	if (open_up > 0.5) col = lip(col, g, p, detail, height);
+	const float W = 0.07;
+	if (open_l > 0.5) col = flute_band(col, g.y, 1.0 - p.x / W, detail, height);
+	if (open_r > 0.5) col = flute_band(col, g.y, 1.0 - (1.0 - p.x) / W, detail, height);
+	return col;
+}
+
+// the height of a cut corrugated face: liners and the fluted medium stand
+// proud (1), the hollows between them sink in (0)
+float corr_h(vec2 g, float layers) {
+	float row = floor(g.y * layers);
+	float ly = fract(g.y * layers);
+	float wave = 0.5 + 0.36 * sin((g.x + 0.37 * row) * 6.2831 * 6.0);
+	float liner = 1.0 - smoothstep(0.06, 0.12, min(ly, 1.0 - ly));
+	float medium = 1.0 - smoothstep(0.04, 0.09, abs(ly - wave));
+	return max(liner, medium);
 }
 
 // a face of corrugated card: as made, the smooth kraft liner (soft long
 // wrinkles); cut open, the fluted inside - and round a cut, the torn liner
-vec3 card_face(vec3 col, vec2 g, vec2 p, bool side, float dug, float corner_d, float layers, float detail) {
+vec3 card_face(vec3 col, vec2 g, vec2 p, bool side, float dug, float corner_d, float layers, float detail, float bh, inout float height) {
 	if (dug < 0.5) {
-		// the board's outer skin: mottled and speckled like real chipboard
-		// (warmer and darker on the cliff sides, sun-bleached tan on top)
-		if (side) col *= vec3(1.0, 0.84, 0.72);
-		col *= 0.86 + 0.22 * fbm(g * 3.1) + 0.06 * fbm(vec2(g.x * 0.6, g.y * 9.0));
-		float sp = hash12(floor(g * 38.0));
-		col *= mix(1.0, sp > 0.94 ? 0.72 : (sp < 0.03 ? 1.18 : 1.0), detail);
-		col *= 1.0 - 0.06 * line_mask(abs(fbm(g * 0.7) - 0.5), 0.02) * detail;   // a crease or two
+		// the board's outer skin: kraft liner with soft fibres and the odd
+		// crease (warmer on the cliff sides, sun-bleached on top); each box a
+		// touch different in tone, as no two pieces of card match
+		if (side) col *= vec3(1.0, 0.86, 0.74);
+		col *= 0.93 + 0.12 * bh;
+		col *= 0.93 + 0.1 * fbm(g * 2.2);
+		float fib = fbm(vec2(g.x * 3.0 + g.y * 9.0, g.y * 40.0));
+		height += (fib - 0.5) * 0.006;
+		float crease = line_mask(abs(fbm(g * 0.6 + bh * 7.0) - 0.5), 0.015);
+		height -= crease * 0.01;
 		return col;
 	}
 	if (side) {
 		col = corrugated(col, g, layers, detail);
+		height += (corr_h(g, layers) - 1.0) * 0.05 * detail;
 	} else {
 		// looking down on the flutes where the liner has been peeled away
 		float r = 0.5 + 0.5 * sin(g.x * 6.2831 * 6.0);
@@ -189,11 +228,12 @@ vec3 card_face(vec3 col, vec2 g, vec2 p, bool side, float dug, float corner_d, f
 	float rag = 0.07 + 0.04 * vnoise(g * 23.0);
 	float torn = 1.0 - smoothstep(rag - 0.012, rag, corner_d);
 	col = mix(col, col * 1.16 + vec3(0.04, 0.03, 0.02), torn * detail);
+	height += torn * 0.012;
 	return col;
 }
 
 // now and then a block is patched with an X of masking tape
-vec3 tape_patch(vec3 col, vec2 p, float bh, float detail) {
+vec3 tape_patch(vec3 col, vec2 p, float bh, float detail, inout float tape_h) {
 	if (bh < 0.965 || detail < 0.05) return col;
 	float k = fract(bh * 37.0);
 	vec2 c = vec2(0.35 + 0.3 * k, 0.4 + 0.25 * fract(bh * 91.0));
@@ -205,6 +245,7 @@ vec3 tape_patch(vec3 col, vec2 p, float bh, float detail) {
 	float t = min(t1, t2);
 	float on = line_mask(t, 0.055);
 	vec3 tape = vec3(0.93, 0.86, 0.66) * (0.96 + 0.06 * vnoise(p * 40.0));
+	tape_h += on * 0.012;
 	col = mix(col, tape, on * 0.9 * detail);
 	col *= 1.0 - 0.18 * line_mask(abs(t - 0.055), 0.008);   // its edges
 	return col;
@@ -242,6 +283,7 @@ void fragment() {
 	float ao = 1.0;
 	float corner_d = 9.0;
 	float lip_open = 0.0;                           // the block above this side face is open: the lip shows
+	float open_l = 0.0, open_r = 0.0;               // side faces: the blocks left / right are open (a vertical corner)
 	if (length(to_cam) < NEAR_GRID) {
 		// soft occlusion where this face meets other blocks (per corner, blended)
 		float sl = solid_in(vox_now, ai - t1), sr = solid_in(vox_now, ai + t1);
@@ -260,10 +302,36 @@ void fragment() {
 		float ed = 1.0 - solid_in(vox_now, ci - t2), eu = 1.0 - solid_in(vox_now, ci + t2);
 		corner_d = min(min(mix(9.0, p.x, el), mix(9.0, 1.0 - p.x, er)), min(mix(9.0, p.y, ed), mix(9.0, 1.0 - p.y, eu)));
 		lip_open = side ? eu : 0.0;
+		open_l = side ? el : 0.0;
+		open_r = side ? er : 0.0;
 	}
 	// fine detail (fluting, fibres) fades out with distance, so far terrain
 	// stays calm instead of shimmering
 	float detail = 1.0 - smoothstep(18.0, 55.0, length(to_cam));
+	float height = 0.0;                             // paper relief, in world units: shaded by the bump step
+	vec3 facet_n = vec3(0.0);                       // a folded facet's own normal (leaves), if set
+	// a cut face: parallax-trace the corrugation so its hollows sink into the board
+	float pom_depth = 0.0;
+	if (dug > 0.5 && side && detail > 0.2 && flags != 0 && (code == CARDBOARD || code == GRASS || code == STONE)) {
+		float layers = code == STONE ? 2.0 : 3.0;
+		vec3 V = normalize(to_cam);
+		vec3 vt = vec3(dot(V, vec3(t1)), dot(V, vec3(t2)), dot(V, n));
+		const int STEPS = 10;
+		vec2 delta = -vt.xy / max(vt.z, 0.3) * 0.07 / float(STEPS);
+		float level = 1.0;
+		vec2 off = vec2(0.0);
+		float hcur = corr_h(g, layers);
+		for (int i = 0; i < STEPS; i++) {
+			if (hcur >= level) break;
+			level -= 1.0 / float(STEPS);
+			off += delta;
+			hcur = corr_h(g + off, layers);
+		}
+		off *= detail;
+		g += off;
+		p += off;
+		pom_depth = (1.0 - level) * detail;
+	}
 	vec3 col = base;
 	if (flags > 0) {
 		// slow colour drift across the ground (never per block, so no checkerboard)
@@ -279,9 +347,9 @@ void fragment() {
 
 	if (code == CARDBOARD || code == BEDROCK || code == WALL) {
 		if (code == CARDBOARD) col *= KRAFT;
-		col = card_face(col, g, p, side, dug, corner_d, code == BEDROCK ? 2.0 : 3.0, detail);
-		if (code == CARDBOARD && dug < 0.5) col = tape_patch(col, p, bh, detail);
-		if (side && lip_open > 0.5 && code != BEDROCK) col = lip(col, g, p, detail);
+		col = card_face(col, g, p, side, dug, corner_d, code == BEDROCK ? 2.0 : 3.0, detail, bh, height);
+		if (code == CARDBOARD && dug < 0.5) col = tape_patch(col, p, bh, detail, height);
+		if (side && dug < 0.5 && code != BEDROCK) col = box_edges(col, g, p, lip_open, open_l, open_r, detail, height);
 		if (code == WALL) {
 			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.15, 0.85)), 0.045);   // split-pin fasteners
 			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.85, 0.15)), 0.045);
@@ -291,41 +359,39 @@ void fragment() {
 		col *= vec3(1.06, 0.94, 0.66);                 // mossy, warm felt green rather than neon
 		vec3 green = col;
 		if (side) {
-			// a felt moss blanket over the top, dripping down the cardboard in
-			// rounded runs of different lengths
-			float u = g.x * 3.0;
-			float fu = fract(u);
-			float r = hash12(vec2(floor(u), cell.y * 3.1 + (abs(n.x) > 0.5 ? cell.x : cell.z) * 7.7));
-			float run = r > 0.55 ? 0.08 + 0.3 * (r - 0.55) * 2.0 : 0.0;   // only some columns drip
-			float round_ = sqrt(max(0.0, 1.0 - pow(2.0 * fu - 1.0, 2.0)));
-			float cut = 0.95 - run * round_ + 0.02 * vnoise(g * 13.0);
-			if (lip_open < 0.5) cut = 0.76 - (0.05 + 0.3 * r * r) * round_;   // under an overhang: the old drape
-			vec3 dirt = card_face(vec3(0.47, 0.31, 0.20) * KRAFT * (dot(base, vec3(0.333)) / 0.423), g, p, true, dug, corner_d, 3.0, detail);
-			if (dug > 0.5) cut = mix(0.86, cut, 0.4);     // a cut through grass leaves just a thin green skin
+			// a felt blanket laid over the ledge, its edge cut into round
+			// scallops that hang over the side, thick enough to throw a shadow
+			float fu = fract(g.x * 3.0);
+			float sc = sqrt(max(0.0, 1.0 - pow(2.0 * fu - 1.0, 2.0)));
+			float cut = (lip_open > 0.5 ? 0.80 : 0.84) - 0.12 * sc;
+			if (dug > 0.5) cut = 0.9 - 0.05 * sc;     // a cut through grass leaves just a thin green skin
+			vec3 dirt = card_face(vec3(0.47, 0.31, 0.20) * KRAFT * (dot(base, vec3(0.333)) / 0.423), g, p, true, dug, corner_d, 3.0, detail, bh, height);
 			if (flags == 1) dirt *= clamp(0.62 + 0.38 * cell.y / 28.0, 0.62, 1.0);
-			if (lip_open > 0.5 && dug < 0.5) dirt = lip(dirt, g, p - vec2(0.0, 0.035), detail);   // the ledge's corrugated edge, just under the felt
-			float on_grass = step(cut, p.y);
-			vec3 felt = green * (0.92 + 0.12 * fbm(g * 6.0) + 0.06 * (hash12(floor(g * 96.0)) - 0.5) * detail);
-			col = mix(dirt, felt, on_grass);
-			col *= 1.0 - 0.3 * on_grass * line_mask(p.y - cut, 0.018);   // the felt's darker cut edge
-			// the felt throws a little shadow on the card under it
-			col *= 1.0 - 0.3 * (1.0 - on_grass) * (1.0 - smoothstep(0.0, 0.08, cut - p.y));
+			if (dug < 0.5) dirt = box_edges(dirt, g, p, 0.0, open_l, open_r, detail, height);
+			float on_felt = smoothstep(cut - 0.004, cut + 0.004, p.y);
+			vec3 felt = green * (0.96 + 0.05 * fbm(g * 4.0) + 0.03 * (hash12(floor(g * 70.0)) - 0.5) * detail);
+			felt *= 0.86 + 0.14 * smoothstep(0.0, 0.05, p.y - cut);            // the felt's edge rolls under, darker
+			col = mix(dirt, felt, on_felt);
+			// the felt's thickness: a soft shadow on the card just below it
+			col *= 1.0 - 0.38 * (1.0 - on_felt) * (1.0 - smoothstep(0.0, 0.07, cut - p.y));
+			height += 0.03 * smoothstep(cut - 0.005, cut + 0.035, p.y);
 		} else {
-			// big overlapping sheets of construction paper, each a slightly
-			// different green, every cut edge throwing a thin shadow
-			vec3 sh = sheets(g, 5.5);
-			col *= 0.9 + 0.2 * sh.x;
-			col *= 0.95 + 0.07 * fbm(g * 3.0);
-			col *= 1.0 - 0.28 * (1.0 - smoothstep(0.0, 0.09, sh.y));
-			col *= 1.0 + 0.1 * line_mask(abs(sh.y - 0.1), 0.012);
-			col *= 0.92 + 0.16 * smoothstep(0.35, 0.75, fbm(g * 0.8 + 11.0));                 // sunny and mossy patches
-			col *= 1.0 + 0.08 * (hash12(floor(g * 60.0)) - 0.5) * detail;                   // felt fuzz
+			// felt laid in squares: each block's piece a shade apart, so the
+			// grid reads without any lines, plus sunny and mossy patches
+			float chk = mod(cell.x + cell.z, 2.0);
+			col *= 0.965 + 0.07 * chk;
+			col *= 0.94 + 0.1 * smoothstep(0.35, 0.75, fbm(g * 0.6 + 11.0));
+			col *= 1.0 + 0.04 * (hash12(floor(g * 60.0)) - 0.5) * detail;            // felt fuzz
+			height += 0.004 * fbm(g * 9.0);
+			// the felt pieces meet in a soft seam
+			float seam = 1.0 - smoothstep(0.0, 0.03, edge);
+			height -= seam * 0.006;
 		}
 	} else if (code == STONE) {
 		// grey painted card: dry-brush strokes and pencilled cracks; cut open,
 		// it is grey board with the same fluted inside
 		if (dug > 0.5) {
-			col = card_face(col * 0.95, g, p, side, 1.0, corner_d, 2.0, detail);
+			col = card_face(col * 0.95, g, p, side, 1.0, corner_d, 2.0, detail, bh, height);
 		}
 		col *= 0.9 + 0.16 * fbm(vec2(g.x * 3.0 + g.y * 5.0, g.y * 1.5));
 		if (bh > 0.35) {
@@ -335,6 +401,7 @@ void fragment() {
 			float crack = min(seg(p, a, b), seg(p, b, c));
 			crack = min(crack, seg(p, b, b + vec2(0.25, 0.08)));
 			col *= 1.0 - 0.45 * line_mask(crack, 0.012);
+			height -= 0.012 * line_mask(crack, 0.02);
 		}
 	} else if (code == FOIL) {
 		// crumpled foil: sharp facets that catch the light
@@ -400,6 +467,7 @@ void fragment() {
 		col *= 0.9 + 0.16 * stroke;
 		col *= 0.97 + 0.03 * sin(g.x * 6.2831 * 6.0) * detail;
 		float wear = smoothstep(0.08, 0.0, corner_d + 0.05 * (vnoise(g * 9.0) - 0.5));
+		height += 0.004 * stroke;
 		col = mix(col, vec3(0.74, 0.56, 0.36), 0.75 * wear);
 		grain = 0.04;
 	} else if (code == BRICK) {
@@ -411,24 +479,19 @@ void fragment() {
 		mortar = max(mortar, side ? line_mask(min(fract(bx), 1.0 - fract(bx)), 0.03) : 0.0);
 		col *= 0.92 + 0.16 * hash12(vec2(floor(bx), row));
 		col = mix(col, vec3(0.92, 0.88, 0.80), 0.75 * mortar);
+		height -= 0.015 * mortar;
 	} else if (code == LEAVES) {
-		// layered cardstock leaves: rows of scalloped strips, each row's
-		// edge overlapping the one below and dropping a shadow on it
-		vec2 q = g * vec2(2.5, 2.5);
-		float row = floor(q.y);
-		float fy = fract(q.y);
-		float sx = q.x + 0.5 * mod(row, 2.0);
-		float scal = 0.32 - 0.24 * sqrt(max(0.0, 1.0 - pow(2.0 * fract(sx) - 1.0, 2.0)));   // the strip's scalloped bottom edge
-		bool own = fy >= scal;
-		float piece = own ? row : row - 1.0;
-		col *= 0.84 + 0.3 * hash12(vec2(floor(q.x * 0.5 + 0.5 * mod(piece, 2.0)), piece + cell.x * 0.13));
-		if (own) {
-			col *= 1.06 - 0.12 * (fy - scal);                             // the strip catches light at its curled edge
-			col *= 1.0 - 0.35 * line_mask(fy - scal, 0.02);               // its cut rim
-		} else {
-			col *= 0.62 + 0.38 * smoothstep(0.0, 0.22, scal - fy);        // the shadow under the strip above
-		}
-		outline = 0.2;
+		// folded cardstock crowns: each block face is a shallow four-sided
+		// pyramid, every facet catching the light differently, creased along
+		// the folds; blocks are picked from a small palette of leaf greens
+		vec2 d = p - 0.5;
+		bool across = abs(d.x) > abs(d.y);
+		vec3 tdir = across ? vec3(t1) * sign(d.x) : vec3(t2) * sign(d.y);
+		facet_n = normalize(n + tdir * (0.32 + 0.2 * bh));
+		vec3 pal = bh < 0.34 ? vec3(0.38, 0.60, 0.26) : (bh < 0.67 ? vec3(0.56, 0.66, 0.24) : vec3(0.24, 0.50, 0.32));
+		col = mix(col, pal * (dot(base, vec3(0.333)) / 0.32), 0.75);
+		col *= 1.0 - 0.28 * line_mask(abs(abs(d.x) - abs(d.y)), 0.01) * detail;   // the folds
+		outline = 0.3;
 	} else if (code == SHROOM_CAP) {
 		// painted cap with white dots
 		for (int i = 0; i < 2; i++) {
@@ -468,12 +531,27 @@ void fragment() {
 		col *= 1.0 - outline * line_mask(corner_d, 0.018);
 	}
 	col *= ao;
+	col *= 1.0 - 0.4 * pom_depth;                   // deep in the flutes it is dark
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
+	// bump: the paper's relief shades it (surface-gradient bump mapping, no tangents needed)
+	vec3 nb = n;
+	if (detail > 0.01 && flags != 0) {
+		vec3 dpdx = dFdx(world_pos);
+		vec3 dpdy = dFdy(world_pos);
+		vec3 r1 = cross(dpdy, n);
+		vec3 r2 = cross(n, dpdx);
+		float det = dot(dpdx, r1);
+		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+		nb = normalize(abs(det) * n - grad * bump_strength * detail);
+	}
+	if (facet_n != vec3(0.0)) nb = facet_n;
+	// the light bounced off a warm table from below and the cool sky above
+	emit += col * mix(bounce_color, sky_fill, nb.y * 0.5 + 0.5) * bounce_strength * ao;
 
 	ALBEDO = col;
 	EMISSION = emit;
 	ROUGHNESS = 1.0;
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * vec4(nb, 0.0)).xyz);
 }
 
 void light() {

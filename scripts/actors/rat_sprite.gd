@@ -100,7 +100,7 @@ func _ready() -> void:
 	add_child(_tag)
 	_shadow = MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(0.9, 0.9)
+	q.size = Vector2(0.8, 0.62)
 	q.orientation = PlaneMesh.FACE_Y
 	_shadow.mesh = q
 	_shadow.material_override = shadow_material()
@@ -117,7 +117,8 @@ static func shadow_material() -> StandardMaterial3D:
 	for y in 32:
 		for x in 32:
 			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
-			img.set_pixel(x, y, Color(0.12, 0.08, 0.1, clampf(1.0 - d, 0.0, 1.0) * 0.55))
+			var k := clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(0.16, 0.10, 0.08, (k * k * (3.0 - 2.0 * k)) * 0.7))   # a soft, warm-dark blot, densest under the feet
 	_shadow_mat = StandardMaterial3D.new()
 	_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

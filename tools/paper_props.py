@@ -11,7 +11,11 @@
   assets/props/flower_<n>.png  felt flowers on a paper stem, white cut edge.
   assets/props/tuft_<n>.png    a tuft of layered cut-paper grass blades.
   assets/props/burst.png       a comic-book explosion starburst.
-  assets/props/chip_<n>.png    cardboard fragments and paper chips for the
+  assets/props/tree_<n>.png    backdrop trees: faceted folded-card crowns
+                               (low-poly, each facet its own shade) on a
+                               cardboard trunk, and a layered paper pine.
+  assets/props/chip_<n>.png    cardboard fragments and paper chips (0-3),
+                               a curled scrap (4) and torn fibres (5) for the
                                mining and breaking bursts (white: tinted in
                                the game to the block's colour).
 
@@ -189,12 +193,85 @@ def burst(size=256):
     return outline(img, 3)
 
 
+def faceted_crown(d, cx, cy, r, base, rnd):
+    """A folded-card ball: a ring of triangular facets round a centre, each its own shade."""
+    n = 9
+    rim = []
+    for i in range(n):
+        a = 2 * math.pi * i / n + rnd.uniform(-0.12, 0.12)
+        rr = r * rnd.uniform(0.9, 1.05)
+        rim.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+    centre = (cx - r * 0.18, cy - r * 0.2)
+    for i in range(n):
+        a = rim[i]
+        b = rim[(i + 1) % n]
+        mid_ang = math.atan2((a[1] + b[1]) / 2 - cy, (a[0] + b[0]) / 2 - cx)
+        light = 0.82 + 0.3 * max(0.0, math.cos(mid_ang + 2.3))       # lit from the upper left
+        col = tuple(min(255, int(c * light)) for c in base[:3]) + (255,)
+        d.polygon([centre, a, b], fill=col)
+        d.line([centre, a], fill=tuple(int(c * 0.7) for c in base[:3]) + (255,), width=2)
+
+
+def tree(kind, size=256):
+    rnd = random.Random(kind * 13 + 5)
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    if kind < 3:
+        base = [(92, 168, 70, 255), (176, 196, 60, 255), (60, 138, 84, 255)][kind]
+        d.rectangle((size * 0.45, size * 0.55, size * 0.55, size), fill=(160, 112, 66, 255))       # cardboard trunk
+        d.line([(size * 0.5, size * 0.6), (size * 0.5, size)], fill=(124, 84, 48, 255), width=3)
+        faceted_crown(d, size * 0.5, size * 0.38, size * 0.34, base, rnd)
+    else:
+        greens = [(54, 120, 70, 255), (70, 142, 78, 255), (90, 162, 86, 255)]
+        d.rectangle((size * 0.46, size * 0.8, size * 0.54, size), fill=(150, 104, 60, 255))
+        for k in range(4):
+            w = size * (0.42 - k * 0.08)
+            y0 = size * (0.82 - k * 0.19)
+            d.polygon([(size / 2 - w, y0), (size / 2 + w, y0), (size / 2, y0 - size * 0.32)], fill=greens[k % 3])
+            d.polygon([(size / 2, y0), (size / 2 + w, y0), (size / 2, y0 - size * 0.32)], fill=tuple(int(c * 0.82) for c in greens[k % 3][:3]) + (255,))
+    return img
+
+
+def curl(seed, size=64):
+    """A curled paper scrap: a crescent strip, lighter on its rolled lip."""
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    r_out = size * 0.42
+    r_in = r_out * rnd.uniform(0.55, 0.7)
+    a0 = rnd.uniform(0, 360)
+    for k in range(18):
+        a = math.radians(a0 + k * 12)
+        shade = int(170 + 85 * (k / 17))
+        d.pieslice((size / 2 - r_out, size / 2 - r_out, size / 2 + r_out, size / 2 + r_out), math.degrees(a), math.degrees(a) + 13, fill=(shade, shade, shade, 255))
+    d.ellipse((size / 2 - r_in, size / 2 - r_in + 3, size / 2 + r_in, size / 2 + r_in + 3), fill=(0, 0, 0, 0))
+    return img
+
+
+def fibres(seed, size=64):
+    """Torn fibres: a few thin wisps."""
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i in range(6):
+        x, y = rnd.uniform(8, 56), rnd.uniform(8, 56)
+        pts = [(x, y)]
+        for k in range(5):
+            x += rnd.uniform(-8, 8)
+            y += rnd.uniform(-8, 8)
+            pts.append((x, y))
+        d.line(pts, fill=(235, 235, 235, 255), width=2)
+    return img
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for i in range(3):
         cloud(11 + i * 7).save(os.path.join(OUT, "cloud_%d.png" % i))
     for i in range(4):
         chip(3 + i).save(os.path.join(OUT, "chip_%d.png" % i))
+    curl(41).save(os.path.join(OUT, "chip_4.png"))
+    fibres(42).save(os.path.join(OUT, "chip_5.png"))
     for t in range(2):
         banner(t).save(os.path.join(OUT, "banner_%d.png" % t))
     for i in range(4):
@@ -202,6 +279,8 @@ def main():
     for i in range(3):
         tuft(20 + i).save(os.path.join(OUT, "tuft_%d.png" % i))
     burst().save(os.path.join(OUT, "burst.png"))
+    for i in range(4):
+        tree(i).save(os.path.join(OUT, "tree_%d.png" % i))
     print("wrote", OUT)
 
 
