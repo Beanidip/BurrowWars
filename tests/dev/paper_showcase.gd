@@ -140,4 +140,12 @@ func _run() -> void:
 			k += 1
 	look(a + Vector3(1.5, 0, 4.5), a + Vector3(1.5, 0.6, 0), false)
 	await snap("10_rats", 20)
+	# 11 mining: paper chips flying off a broken block, near the rats
+	var dig := Vector3i(int(a.x) + 1, int(a.y), int(a.z) + 1)
+	for i in 3:
+		s.m.fx.emit("break", Vector3(dig) + Vector3(i - 1, 0, 0), Blocks.DIRT if i != 1 else Blocks.STONE)
+	await snap("11_mining_chips", 1)
+	# 12 the sky: the backdrop, hill flats and hanging clouds
+	look(home + Vector3(0, 2, 0), home + Vector3(-30, 14, -30), true)
+	await snap("12_sky", 10)
 	get_tree().quit()

@@ -54,6 +54,9 @@ func _ready() -> void:
 	sun.shadow_bias = 0.3
 	sun.shadow_normal_bias = 1.2
 	add_child(sun)
+	var props := PaperProps.new()       # paper cut-out clouds hung over the diorama
+	props.name = "PaperProps"
+	add_child(props)
 
 	# a calm sea around the island so the world edge never shows a void
 	# (a frame around the island, not a sheet through it: underground you

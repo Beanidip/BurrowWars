@@ -2978,19 +2978,15 @@ func test_effect_sheets() -> void:
 		and MatchView.break_sheet(Blocks.STONE) == "break_stone", "a broken block bursts in its own colours")
 	for kind: String in ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out"]:
 		check(NetServer.CLIENT_FX.has(kind), "online, a player's game may report '%s'" % kind)
-	# textured blocks: scrap is drawn with its picture, other blocks keep their flat colours
-	check(BlockTextures.flags()[Blocks.SCRAP] == 1 and BlockTextures.flags()[Blocks.DIRT] == 0, "scrap has a texture (assets/blocks/scrap.png)")
+	# papercraft: scrap is drawn by the terrain shader as foil, no picture texture
+	check(BlockTextures.flags()[Blocks.SCRAP] == 0 and ChunkMesher.paper_code(Blocks.SCRAP) == ChunkMesher.PAPER_FOIL,
+		"scrap is crumpled foil, drawn by the terrain shader")
 	var w := VoxelWorld.new()
 	w.set_raw(3, 3, 3, Blocks.SCRAP)
 	w.set_raw(5, 3, 3, Blocks.DIRT)
 	var plain := StandardMaterial3D.new()
 	var mesh := ChunkMesher.build(w, Vector3i.ZERO, plain, plain)
-	var textured := -1
-	for i in mesh.get_surface_count():
-		if mesh.surface_get_material(i) == BlockTextures.material(Blocks.SCRAP):
-			textured = i
-	check(textured >= 0 and (mesh.surface_get_arrays(textured)[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size() == 36, "a lone scrap block is six textured faces")
-	check(mesh.get_surface_count() == 2, "and the dirt beside it stays a plain coloured surface")
+	check(mesh.get_surface_count() == 1, "scrap and dirt share the one terrain surface (their paper material is in each vertex)")
 	w.free()
 
 
@@ -4488,8 +4484,9 @@ func test_merged_terrain_faces() -> void:
 			modes[int(uv[i].x)] = true
 	check(absf(area - float(faces)) < 0.01, "merged quads cover exactly the exposed faces (%.0f vs %d)" % [area, faces])
 	check(tris * 4 < faces * 2, "with far fewer triangles (%d instead of %d)" % [tris, faces * 2])
-	check(modes.has(1) and modes.has(2) and modes.has(3) and modes.has(4),
-		"dirt and grass, cheese, stone and obsidian each get their own shading (%s)" % str(modes.keys()))
+	check(modes.has(ChunkMesher.PAPER_CARDBOARD) and modes.has(ChunkMesher.PAPER_GRASS) and modes.has(ChunkMesher.PAPER_CHEESE)
+		and modes.has(ChunkMesher.PAPER_STONE) and modes.has(ChunkMesher.PAPER_CARDSTOCK),
+		"dirt, grass, cheese, stone and obsidian each get their own paper material (%s)" % str(modes.keys()))
 	remove_child(w)
 	w.free()
 

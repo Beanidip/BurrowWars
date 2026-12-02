@@ -11,6 +11,7 @@ var ctl: PlayerController     # where our crosshair is (dig sparks fly from ther
 
 var _pickups: Dictionary = {}       # uid -> MeshInstance3D
 var _particle_mat: StandardMaterial3D
+var _chip_mats: Array[StandardMaterial3D] = []   # papercraft: torn card and paper chips for bursts
 var _crack: MeshInstance3D
 var _crack_t := 0.0
 var _t := 0.0
@@ -28,6 +29,15 @@ func _ready() -> void:
 	teleporters.m = m
 	add_child(teleporters)
 	m.won.connect(func(_team: int) -> void: Sfx.play("team_victory_fanfare", 0.0, 1.0, 0.0))
+	for i in 4:
+		var cm := StandardMaterial3D.new()
+		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cm.vertex_color_use_as_albedo = true
+		cm.albedo_texture = load("res://assets/props/chip_%d.png" % i)
+		cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		cm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_chip_mats.append(cm)
 	_particle_mat = StandardMaterial3D.new()
 	_particle_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_particle_mat.vertex_color_use_as_albedo = true
@@ -255,7 +265,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_dig_sound("mine_" + _material_sound(id), c)
 			# sparks and chips fly from around the crosshair, in the block's colour
 			var spot := _spark_spot(c)
-			_burst(spot, Blocks.COLOR[id], 5, 2.5)
+			_burst(spot, paper_color(id), 5, 2.5)
 			_sprite("hit", spot, 0.3, null, -1.0, Blocks.COLOR[id], false, false, 0.85)
 			_crack.visible = true
 			_crack.position = c
@@ -264,7 +274,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"break":
 			var bid := int(data)
 			_dig_sound("break_" + _material_sound(bid), c)
-			_burst(c, Blocks.COLOR[bid], 6, 4.0)
+			_burst(c, paper_color(bid), 9, 4.0)
+			_burst(c, Color(0.96, 0.93, 0.86), 4, 2.0)     # a puff of paper scraps
 			# the shards take the block's own colour: the material's sheet, hue-shifted to the block
 			_shards(bid, c - Vector3(0, 0.45, 0), 0.7)
 			if _crack.position.distance_to(c) < 0.1:
@@ -560,30 +571,44 @@ func _smoke(pos: Vector3, size: float) -> void:
 	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
 
 
+static func paper_color(id: int) -> Color:
+	## What a block's chips look like in the papercraft world: ground is kraft cardboard.
+	if id == Blocks.DIRT or id == Blocks.GRASS:
+		return Color(0.80, 0.60, 0.40)
+	return Blocks.COLOR[id]
+
+
 func _burst(pos: Vector3, color: Color, amount: int, speed: float) -> void:
+	## Torn scraps of card and paper: they spin, catch the air and flutter down.
 	if listener != null and listener.position.distance_to(pos) > 45.0:
 		return
 	var p := CPUParticles3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3.ONE * 0.13
-	mesh.material = _particle_mat
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * 0.22
+	mesh.material = _chip_mats[randi() % _chip_mats.size()]
 	p.mesh = mesh
 	p.amount = amount
 	p.one_shot = true
 	p.explosiveness = 1.0
-	p.lifetime = 0.7
+	p.lifetime = 1.1
 	p.direction = Vector3.UP
 	p.spread = 180.0
 	p.initial_velocity_min = speed * 0.4
 	p.initial_velocity_max = speed
-	p.gravity = Vector3(0, -16, 0)
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.4
+	p.gravity = Vector3(0, -11, 0)
+	p.damping_min = 1.5
+	p.damping_max = 3.5
+	p.angle_min = 0.0
+	p.angle_max = 360.0
+	p.angular_velocity_min = -540.0
+	p.angular_velocity_max = 540.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.3
 	p.color = Color(color.r, color.g, color.b, 1.0)
 	p.position = pos
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
 
 func _float_text(pos: Vector3, text: String, color: Color, life := 0.9) -> void:

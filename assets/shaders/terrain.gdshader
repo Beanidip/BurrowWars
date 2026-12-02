@@ -359,6 +359,7 @@ void fragment() {
 	} else if (code == FELT) {
 		// team-painted cardboard: poster paint in brush strokes, the flutes
 		// faintly showing through, worn back to kraft on the corners
+		col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 0.72) * 1.05;   // matte poster paint, not neon
 		float stroke = fbm(vec2(g.x * 1.2 + g.y * 0.3, g.y * 14.0));
 		col *= 0.9 + 0.16 * stroke;
 		col *= 0.97 + 0.03 * sin(g.x * 6.2831 * 6.0) * detail;
