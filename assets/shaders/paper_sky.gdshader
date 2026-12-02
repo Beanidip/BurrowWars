@@ -6,8 +6,8 @@ shader_type sky;
 // own shade, dropping a soft shadow on the row behind) and a cut-paper sun.
 // Paper-cutout clouds hang in front of it on strings (PaperProps).
 
-uniform vec3 top_color = vec3(0.47, 0.70, 0.90);
-uniform vec3 horizon_color = vec3(0.95, 0.90, 0.78);
+uniform vec3 top_color = vec3(0.20, 0.45, 0.86);
+uniform vec3 horizon_color = vec3(0.62, 0.80, 0.96);
 uniform vec3 ground_color = vec3(0.86, 0.80, 0.68);
 uniform vec3 sun_color = vec3(1.0, 0.86, 0.46);
 
@@ -55,6 +55,12 @@ void sky() {
 	if (h < e1) col = far_c * (0.97 + 0.05 * noise(vec3(az * 20.0, h * 30.0, 1.0)));
 	if (h < e2) col = mid_c * (0.97 + 0.05 * noise(vec3(az * 24.0, h * 30.0, 2.0)));
 	else if (h < e2 + 0.012 && h < e1) col *= 0.85;                  // shadow of the middle flat on the far one
+	// a row of cut-paper pine trees along the middle hills
+	float ta = az * 40.0;
+	float tx = fract(ta) - 0.5;
+	float tk = hash(vec3(floor(ta), 1.0, 2.0));
+	float th = e2 + (0.03 + 0.03 * tk) * (1.0 - 2.0 * abs(tx) / 0.42);
+	if (tk > 0.35 && abs(tx) < 0.42 && h < th && h > e2 - 0.01) col = vec3(0.26, 0.47, 0.30) * (tx > 0.0 ? 0.85 : 1.0);
 	if (h < e3) col = near_c * (0.97 + 0.05 * noise(vec3(az * 28.0, h * 30.0, 3.0)));
 	else if (h < e3 + 0.012 && h < e2) col *= 0.85;
 	if (h < 0.0) col = mix(near_c, ground_color, 0.5);

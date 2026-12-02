@@ -34,7 +34,7 @@ func _ready() -> void:
 	e.ambient_light_color = Color(0.68, 0.68, 0.86)   # (shade leans cool lavender, like an ink wash)
 	e.ambient_light_energy = 0.72
 	e.fog_enabled = true
-	e.fog_light_color = Color(0.90, 0.88, 0.82)
+	e.fog_light_color = Color(0.74, 0.84, 0.95)
 	e.fog_density = 0.0055
 	e.fog_sky_affect = 0.0
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
@@ -43,8 +43,8 @@ func _ready() -> void:
 	# the sun: warm, low enough for long soft shadows across the craft table
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.light_color = Color(1.0, 0.95, 0.84)
-	sun.light_energy = 0.62
+	sun.light_color = Color(1.0, 0.88, 0.66)   # golden late-afternoon light
+	sun.light_energy = 0.72
 	sun.rotation_degrees = Vector3(-52, -35, 0)
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.8
@@ -54,9 +54,6 @@ func _ready() -> void:
 	sun.shadow_bias = 0.3
 	sun.shadow_normal_bias = 1.2
 	add_child(sun)
-	var props := PaperProps.new()       # paper cut-out clouds hung over the diorama
-	props.name = "PaperProps"
-	add_child(props)
 
 	# a calm sea around the island so the world edge never shows a void
 	# (a frame around the island, not a sheet through it: underground you
@@ -89,6 +86,10 @@ func _ready() -> void:
 	add_child(m)
 	var online_client := String(settings.get("net", "")) == "client"
 	m.setup(settings, true, online_client)
+	var props := PaperProps.new()       # clouds on strings, team banners, paper flowers
+	props.name = "PaperProps"
+	props.world = m.world
+	add_child(props)
 	m.rat_spawned.connect(_attach_sprite)
 	m.windup_spawned.connect(_attach_windup)
 	if online_client:

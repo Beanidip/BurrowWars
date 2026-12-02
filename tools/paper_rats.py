@@ -446,12 +446,15 @@ def finish(big):
         return img
     solid = a.point(lambda v: 255 if v > 90 else 0)                  # crisp cut: no soft fringe
     img.putalpha(solid)
-    edge = solid.filter(ImageFilter.MaxFilter(3))
+    white = solid.filter(ImageFilter.MaxFilter(5))                   # a thin white sticker edge (2 px)
+    rim = white.filter(ImageFilter.MaxFilter(3))                     # and a faint grey cut line round it
     out = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
     thick = Image.new("L", (CELL, CELL), 0)
-    thick.paste(edge, (1, 2))
-    out.paste(Image.new("RGBA", (CELL, CELL), (92, 70, 56, 255)), (0, 0), thick)     # the card's edge below
-    out.paste(Image.new("RGBA", (CELL, CELL), (62, 44, 38, 255)), (0, 0), edge)      # the thin cut line
+    thick.paste(rim, (1, 2))
+    out.paste(Image.new("RGBA", (CELL, CELL), (110, 92, 80, 255)), (0, 0), thick)    # the card's edge below
+    out.paste(Image.new("RGBA", (CELL, CELL), (150, 138, 130, 255)), (0, 0), rim)
+    out.paste(Image.new("RGBA", (CELL, CELL), (252, 250, 245, 255)), (0, 0), white)
+    out.paste(Image.new("RGBA", (CELL, CELL), (70, 52, 46, 255)), (0, 0), solid.filter(ImageFilter.MaxFilter(3)).point(lambda v: v // 2))
     out.alpha_composite(img)
     return out
 

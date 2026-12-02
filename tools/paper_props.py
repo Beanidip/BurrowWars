@@ -5,6 +5,12 @@
                                lobed cut-outs stacked, the back ones a shade
                                bluer, each dropping a soft shadow on the one
                                behind; a punched hole at the top for the string.
+  assets/props/banner_<team>.png  team banners: a felt swallowtail flag in the
+                               team colour with a gold border and a cheese
+                               emblem, hung from a wooden rod.
+  assets/props/flower_<n>.png  felt flowers on a paper stem, white cut edge.
+  assets/props/tuft_<n>.png    a tuft of layered cut-paper grass blades.
+  assets/props/burst.png       a comic-book explosion starburst.
   assets/props/chip_<n>.png    cardboard fragments and paper chips for the
                                mining and breaking bursts (white: tinted in
                                the game to the block's colour).
@@ -14,7 +20,7 @@
 import math
 import os
 import random
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUT = os.path.join(ROOT, "assets", "props")
@@ -96,12 +102,106 @@ def chip(seed, size=64):
     return img
 
 
+def outline(img, px=4, color=(252, 250, 244, 255), edge=(120, 104, 96, 255)):
+    """A thin white sticker edge round a cut-out, with a faint grey cut line."""
+    a = img.getchannel("A").point(lambda v: 255 if v > 60 else 0)
+    big = a.filter(ImageFilter.MaxFilter(px * 2 + 1))
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(edge, (0, 0), big.filter(ImageFilter.MaxFilter(3)))
+    out.paste(color, (0, 0), big)
+    out.alpha_composite(img)
+    return out
+
+
+def felt_grain(img, amount=14):
+    noise = Image.effect_noise(img.size, amount).convert("L")
+    r, g, b, a = img.split()
+    k = noise.point(lambda v: 225 + (v - 128) // 4)
+    r, g, b = (ImageChops.multiply(c, k) for c in (r, g, b))
+    out = Image.merge("RGBA", (r, g, b, a))
+    return out
+
+
+def banner(team, w=200, h=420):
+    col = [(44, 78, 178, 255), (196, 44, 40, 255)][team]
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    body = [(18, 30), (w - 18, 30), (w - 18, h - 20), (w // 2, h - 86), (18, h - 20)]
+    d.polygon(body, fill=(232, 178, 52, 255))                 # gold border
+    inner = [(32, 40), (w - 32, 40), (w - 32, h - 52), (w // 2, h - 108), (32, h - 52)]
+    d.polygon(inner, fill=col)
+    # the cheese emblem: a wedge with holes
+    cx, cy = w // 2, 170
+    wedge = [(cx - 52, cy + 34), (cx + 54, cy + 34), (cx + 54, cy - 18), (cx - 20, cy - 40)]
+    d.polygon(wedge, fill=(250, 206, 60, 255))
+    d.polygon([(cx - 20, cy - 40), (cx + 54, cy - 18), (cx + 40, cy - 30), (cx - 14, cy - 46)], fill=(255, 226, 120, 255))
+    for hx, hy, r in ((cx - 20, cy + 12, 9), (cx + 22, cy + 2, 12), (cx + 34, cy + 24, 6)):
+        d.ellipse((hx - r, hy - r, hx + r, hy + r), fill=(214, 160, 40, 255))
+    img = felt_grain(img)
+    d = ImageDraw.Draw(img)
+    # the wooden rod it hangs from, and its cord
+    d.rounded_rectangle((4, 18, w - 4, 38), radius=8, fill=(150, 98, 54, 255), outline=(98, 62, 32, 255), width=3)
+    d.line([(20, 20), (w // 2, 0), (w - 20, 20)], fill=(80, 60, 44, 255), width=4)
+    return img
+
+
+def flower(seed, size=128):
+    rnd = random.Random(seed)
+    petal = [(232, 72, 92, 255), (150, 92, 214, 255), (250, 160, 196, 255), (80, 130, 230, 255)][seed % 4]
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx, cy = size // 2, size * 0.36
+    d.line([(cx, cy), (cx + rnd.randint(-6, 6), size - 6)], fill=(64, 132, 56, 255), width=7)
+    d.ellipse((cx - 2, size * 0.62, cx + 28, size * 0.74), fill=(84, 160, 70, 255))     # a leaf
+    n = rnd.choice([5, 6])
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        px, py = cx + math.cos(a) * 20, cy + math.sin(a) * 20
+        d.ellipse((px - 16, py - 16, px + 16, py + 16), fill=petal)
+    d.ellipse((cx - 11, cy - 11, cx + 11, cy + 11), fill=(250, 206, 60, 255))
+    return outline(felt_grain(img), 3)
+
+
+def tuft(seed, size=128):
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for k, shade in enumerate([(70, 128, 52, 255), (98, 162, 62, 255), (128, 188, 76, 255)]):
+        for i in range(4):
+            bx = size * (0.15 + 0.7 * rnd.random())
+            tip = (bx + rnd.uniform(-22, 22), size * rnd.uniform(0.08, 0.4) + k * 8)
+            d.polygon([(bx - 9, size - 4), (bx + 9, size - 4), tip], fill=shade)
+    return outline(img, 2)
+
+
+def burst(size=256):
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = size / 2
+    for r_out, r_in, col in ((124, 76, (210, 40, 30, 255)), (100, 60, (250, 190, 40, 255)), (64, 36, (255, 250, 232, 255))):
+        pts = []
+        for i in range(24):
+            a = math.pi * i / 12
+            r = r_out if i % 2 == 0 else r_in
+            r *= 0.85 + 0.3 * ((i * 37) % 7) / 7
+            pts.append((c + math.cos(a) * r, c + math.sin(a) * r))
+        d.polygon(pts, fill=col)
+    return outline(img, 3)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for i in range(3):
         cloud(11 + i * 7).save(os.path.join(OUT, "cloud_%d.png" % i))
     for i in range(4):
         chip(3 + i).save(os.path.join(OUT, "chip_%d.png" % i))
+    for t in range(2):
+        banner(t).save(os.path.join(OUT, "banner_%d.png" % t))
+    for i in range(4):
+        flower(i).save(os.path.join(OUT, "flower_%d.png" % i))
+    for i in range(3):
+        tuft(20 + i).save(os.path.join(OUT, "tuft_%d.png" % i))
+    burst().save(os.path.join(OUT, "burst.png"))
     print("wrote", OUT)
 
 

@@ -109,3 +109,32 @@ None by design. Every change is presentation:
 One read-only hook was added to `VoxelWorld.set_block`: it marks a texture
 layer dirty, and only when the world is visual. The headless server and the
 tests skip it. The network protocol is unchanged.
+
+## Pass 3: the diorama key art
+
+The key-art picture you supplied (cardboard cliffs, felt grass, banners, comic
+bursts) drove these changes:
+- **Cliff lips**: every side face with open air above shows the cardboard's
+  edge side-on along its top: a light zigzag of fluting between liner strips,
+  just under the felt on grass ledges.
+- **Natural cardboard** is mottled and speckled like chipboard: warmer
+  orange-brown on cliff sides, sun-bleached tan on top. Moss drips hang only
+  from some columns.
+- **Grass**: warm mossy felt green, with sunny and mossy patches and fuzz over
+  the paper sheets.
+- **Light and sky**: a deep blue painted sky, a row of cut-paper pine trees
+  along the hill flats, a golden sun (energy 0.72), cooler blue haze, and
+  saturation 1.22.
+- **Team banners**: felt swallowtail flags in team colours with a gold border
+  and a cheese emblem, hung from wooden rods on every base corner pillar.
+- **Felt flowers and paper grass tufts**: 260 scattered on open grass, with
+  no collision. Each disappears the moment the block under it is dug or the
+  cell is built over.
+- **Comic-book starbursts**: pop up on TNT explosions and meteors and fold
+  away like card.
+- **Rats**: a thin white sticker edge with a faint grey cut line (2 px at
+  144 px, much thinner than the old margin).
+
+All of it is presentation only: no collision, no gameplay or network change.
+New art comes from `tools/paper_props.py`: `banner_*`, `flower_*`, `tuft_*`
+and `burst` in `assets/props/`.

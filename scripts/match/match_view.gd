@@ -415,6 +415,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("tnt_pop", pos, 0.7, 9.0, 0.3)
 			_sound("siege_impact", pos, 0.6, 8.0, 0.3)
 			_sprite("explosion", pos + Vector3(0, 1.0, 0), 1.6)
+			comic_burst(pos + Vector3(0, 1.2, 0), 3.2)
 			_burst(pos, Color(0.95, 0.45, 0.12), 30, 10.0)
 			_burst(pos, Color(0.3, 0.24, 0.2), 24, 7.0)
 		"deposit_scrap":
@@ -435,6 +436,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("siege_impact", pos, 1.0, 3.0)
 			_burst(pos, Color(0.3, 0.28, 0.28), 16, 6.0)
 			_sprite("explosion", pos - Vector3(0, 0.5, 0), clampf(size / 3.0, 0.5, 1.4))
+			comic_burst(pos + Vector3(0, 0.4, 0), clampf(size, 1.5, 4.0))
 		"chip":
 			_dig_sound("mine_" + _material_sound(int(data)), pos, 1.7, -8.0)
 			_burst(pos + Vector3.ONE * 0.07, Blocks.COLOR[int(data)], 2, 1.5)
@@ -569,6 +571,29 @@ func _smoke(pos: Vector3, size: float) -> void:
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+
+
+func comic_burst(pos: Vector3, size: float) -> void:
+	## A cut-out comic-book starburst that pops up and folds away.
+	if listener != null and listener.position.distance_to(pos) > 60.0:
+		return
+	var b := Sprite3D.new()
+	b.texture = preload("res://assets/props/burst.png")
+	b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	b.shaded = false
+	b.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	b.pixel_size = size / 256.0
+	b.position = pos
+	b.rotation.z = randf() * TAU
+	b.scale = Vector3.ONE * 0.3
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(b)
+	var tw := create_tween()
+	tw.tween_property(b, "scale", Vector3.ONE * 1.1, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "scale", Vector3.ONE, 0.08)
+	tw.tween_interval(0.12)
+	tw.tween_property(b, "scale", Vector3(1.0, 0.02, 1.0), 0.12).set_ease(Tween.EASE_IN)   # folds flat, like card
+	tw.tween_callback(b.queue_free)
 
 
 static func paper_color(id: int) -> Color:
