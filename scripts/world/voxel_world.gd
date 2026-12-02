@@ -55,7 +55,8 @@ var _job_lock := Mutex.new()
 var _job_snap: VoxelWorld
 const TERRAIN_SHADER := preload("res://assets/shaders/terrain.gdshader")
 var _mat_opaque: ShaderMaterial
-var _mat_trans: StandardMaterial3D
+var _mat_trans: ShaderMaterial
+const WATER_SHADER := preload("res://assets/shaders/paper_water.gdshader")
 
 
 func _init(allocate := true) -> void:
@@ -67,11 +68,8 @@ func _init(allocate := true) -> void:
 func _ready() -> void:
 	_mat_opaque = ShaderMaterial.new()      # merged faces get their per-block shading here
 	_mat_opaque.shader = TERRAIN_SHADER
-	_mat_trans = StandardMaterial3D.new()
-	_mat_trans.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat_trans.vertex_color_use_as_albedo = true
-	_mat_trans.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mat_trans.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mat_trans = ShaderMaterial.new()       # water as tissue paper, glass as cellophane
+	_mat_trans.shader = WATER_SHADER
 
 
 static func in_bounds(c: Vector3i) -> bool:
@@ -484,7 +482,7 @@ func _place_chunk(k: Vector3i, surfaces: Array) -> void:
 	var mi: MeshInstance3D = _chunks.get(k)
 	if mi == null:
 		mi = MeshInstance3D.new()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # (the paper sun casts soft shadows)
 		add_child(mi)
 		_chunks[k] = mi
 	mi.mesh = ChunkMesher.make_mesh(surfaces, _mat_opaque, _mat_trans)

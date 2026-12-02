@@ -3,7 +3,7 @@ class_name ChunkMesher
 ## unshaded. Gadget blocks (ladders, traps, springs...) are drawn as small
 ## boxes so they read at a glance without any textures.
 
-const SHADE := [0.84, 0.84, 1.0, 0.55, 0.70, 0.70]  # +X -X +Y -Y +Z -Z
+const SHADE := [0.93, 0.93, 1.0, 0.78, 0.88, 0.88]  # +X -X +Y -Y +Z -Z (gentle: the sun does the rest)
 const NX := [1, -1, 0, 0, 0, 0]
 const NY := [0, 0, 1, -1, 0, 0]
 const NZ := [0, 0, 0, 0, 1, -1]
@@ -52,6 +52,8 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 	var gm := PackedInt32Array()
 	gm.resize(6 * 4096)
 	var layered := not world.gates.is_empty()
+	var o_tags: Array[Vector3i] = []   # [first vertex, end, paper code] for unmerged opaque faces
+	var t_tags: Array[Vector3i] = []   # ...and for see-through ones (water, cellophane)
 	for y in range(y0, y0 + VoxelWorld.CHUNK):
 		var depth := clampf(0.58 + 0.42 * float(y) / 28.0, 0.58, 1.0)
 		for z in range(z0, z0 + VoxelWorld.CHUNK):
@@ -68,6 +70,7 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 					_box(tv, tc, mn - Vector3(0.012, 0.012, 0.012), mn + Vector3(1.012, 1.012, 1.012), gcol)
 				if Blocks.is_glass(id) or id == Blocks.BUBBLE:
 					# glass (and bubbles): one see-through face wherever it meets something it can be seen through
+					var g0 := tv.size()
 					for f in 6:
 						var gx: int = x + NX[f]
 						var gy: int = y + NY[f]
@@ -79,9 +82,12 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 							if gn == id or (opaque[gn] == 1 and mf[gx + sx * (gz + sz * gy)] == 0):
 								continue
 						_face(tv, tc, mn, mn + Vector3.ONE, f, _shade(col, 0.85 + 0.15 * SHADE[f]))
+					t_tags.append(Vector3i(g0, tv.size(), PAPER_CELLOPHANE))   # (cellophane)
 					continue
 				if opaque[id] == 1 and mf[x + sx * (z + sz * y)] == 1:
+					var m0 := ov.size()
 					_micro_block(world, ov, oc, Vector3i(x, y, z), id, tint * depth)
+					o_tags.append(Vector3i(m0, ov.size(), paper_code(id)))   # (carved blocks keep their paper)
 					continue
 				if opaque[id] == 1:
 					for f in 6:
@@ -105,7 +111,7 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 							_face_uv(tex[id][2], f, ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791) ^ (f * 2654435761)) >> 4 & 7)
 						else:
 							# grass sides are dirt, so they merge with dirt
-							var key_id: int = Blocks.DIRT if id == Blocks.GRASS and f != 2 else id
+							var key_id: int = id   # (grass sides stay grass: they get the cut-paper fringe)
 							gm[_gidx(f, x - x0, y - y0, z - z0)] = key_id + 1
 					if id == Blocks.WALL_SPRING:
 						for wf in [0, 1, 4, 5]:
@@ -120,12 +126,18 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 				match id:
 					Blocks.WATER, Blocks.LAVA:
 						var is_lava := id == Blocks.LAVA
+						var l0 := (ov if is_lava else tv).size()
 						_liquid_cell(d, x, y, z, id, ov if is_lava else tv, oc if is_lava else tc,
 							col * tint if is_lava else col, is_lava)
+						if is_lava:
+							o_tags.append(Vector3i(l0, ov.size(), PAPER_LAVA))
+						else:
+							t_tags.append(Vector3i(l0, tv.size(), PAPER_WATER))
 					Blocks.GATE_BLUE, Blocks.GATE_RED:
 						_box(tv, tc, mn + Vector3(0.01, 0.01, 0.01), mn + Vector3(0.99, 0.99, 0.99), col)
 					Blocks.LADDER:
 						var wood := col * depth
+						o_tags.append(Vector3i(ov.size(), ov.size() + 36 * 4 + 36 * 6, PAPER_STICKS))   # (craft sticks)
 						_box(ov, oc, mn + Vector3(0.12, 0, 0.44), mn + Vector3(0.22, 1, 0.56), wood)
 						_box(ov, oc, mn + Vector3(0.78, 0, 0.44), mn + Vector3(0.88, 1, 0.56), wood)
 						_box(ov, oc, mn + Vector3(0.44, 0, 0.12), mn + Vector3(0.56, 1, 0.22), wood)
@@ -174,15 +186,23 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 						_box(ov, oc, mn + Vector3(0.2, 0.08, 0.42), mn + Vector3(0.8, 0.16, 0.58), col)
 						_box(ov, oc, mn + Vector3(0.42, 0.08, 0.6), mn + Vector3(0.58, 0.2, 0.76), Color(1.0, 0.85, 0.2))
 	var ou := PackedVector2Array()
-	ou.resize(ov.size())          # everything so far is shaded as given (mode 0)
+	ou.resize(ov.size())          # everything so far is shaded as given (plain paper)
+	for t in o_tags:
+		for i in range(t.x, mini(t.y, ov.size())):
+			ou[i] = Vector2(t.z, 0)
 	_emit_merged(gm, ov, oc, ou, x0, y0, z0, colors)
+	var tu := PackedVector2Array()
+	tu.resize(tv.size())
+	for t in t_tags:
+		for i in range(t.x, mini(t.y, tv.size())):
+			tu[i] = Vector2(t.z, 0)
 	var out: Array = []
 	if not ov.is_empty():
 		out.append([ov, oc, ou, -1])
 	for tid: int in tex:
 		out.append([tex[tid][0], tex[tid][1], tex[tid][2], tid])
 	if not tv.is_empty():
-		out.append([tv, tc, PackedVector2Array(), -2])
+		out.append([tv, tc, tu, -2])
 	return out
 
 
@@ -290,6 +310,60 @@ static func _gidx(f: int, lx: int, ly: int, lz: int) -> int:
 	return f * 4096 + lz * 256 + ly * 16 + lx
 
 
+## Paper materials (terrain.gdshader draws each one).
+const PAPER_PLAIN := 0
+const PAPER_CARDBOARD := 1
+const PAPER_GRASS := 2
+const PAPER_STONE := 3
+const PAPER_FOIL := 4
+const PAPER_CARDSTOCK := 5
+const PAPER_STICKS := 6
+const PAPER_CELLOPHANE := 7
+const PAPER_LAVA := 8
+const PAPER_CHEESE := 9
+const PAPER_BEDROCK := 10
+const PAPER_FELT := 11
+const PAPER_BRICK := 12
+const PAPER_LEAVES := 13
+const PAPER_CAP := 14
+const PAPER_STEM := 15
+const PAPER_CRYSTAL := 16
+const PAPER_PAPER := 17
+const PAPER_TNT := 18
+const PAPER_WATER := 19
+const PAPER_WALL := 20
+
+
+static func paper_code(id: int) -> int:
+	## Which craft material a block is made of.
+	match id:
+		Blocks.DIRT: return PAPER_CARDBOARD
+		Blocks.GRASS: return PAPER_GRASS
+		Blocks.STONE: return PAPER_STONE
+		Blocks.SCRAP: return PAPER_FOIL
+		Blocks.OBSIDIAN: return PAPER_CARDSTOCK
+		Blocks.WOOD: return PAPER_STICKS
+		Blocks.ICE: return PAPER_CELLOPHANE
+		Blocks.LAVA: return PAPER_LAVA
+		Blocks.CHEESE: return PAPER_CHEESE
+		Blocks.BEDROCK: return PAPER_BEDROCK
+		Blocks.BASE_BLUE, Blocks.BASE_RED: return PAPER_FELT
+		Blocks.BRICK: return PAPER_BRICK
+		Blocks.LEAVES: return PAPER_LEAVES
+		Blocks.SHROOM_CAP: return PAPER_CAP
+		Blocks.SHROOM_STEM: return PAPER_STEM
+		Blocks.GLOW: return PAPER_CRYSTAL
+		Blocks.TNT: return PAPER_TNT
+		Blocks.SETUP_WALL: return PAPER_WALL
+	if Blocks.is_decoy(id):
+		return PAPER_CHEESE
+	if Blocks.is_team_block(id):
+		return PAPER_FELT
+	if Blocks.is_paint(id):
+		return PAPER_PAPER
+	return PAPER_PAPER
+
+
 static func shade_mode(id: int) -> int:
 	## How terrain.gdshader finishes a merged face of this block (see there).
 	if id == Blocks.STONE or id == Blocks.BRICK:
@@ -343,7 +417,8 @@ static func _emit_merged(gm: PackedInt32Array, v: PackedVector3Array, c: PackedC
 						mx = Vector3(x0 + a + w, y0 + b + h, z0 + slice + 1)
 					var id := key - 1
 					_face(v, c, mn, mx, f, _shade(colors[id], SHADE[f]))
-					var tag := Vector2(shade_mode(id), f)
+					var mode := shade_mode(id)
+					var tag := Vector2(paper_code(id), 2 if mode == 2 else 1)
 					for i in 6:
 						uv.append(tag)
 					a += w

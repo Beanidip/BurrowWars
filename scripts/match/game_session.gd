@@ -23,13 +23,37 @@ func _ready() -> void:
 	_built_at = Time.get_ticks_msec()
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.56, 0.78, 0.93)
+	# a painted paper sky, warm ambient light, and a soft haze into the distance
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = load("res://assets/shaders/paper_sky.gdshader")
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	e.background_mode = Environment.BG_SKY
+	e.sky = sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.68, 0.68, 0.86)   # (shade leans cool lavender, like an ink wash)
+	e.ambient_light_energy = 0.55
 	e.fog_enabled = true
-	e.fog_light_color = Color(0.56, 0.78, 0.93)
-	e.fog_density = 0.006
+	e.fog_light_color = Color(0.90, 0.88, 0.82)
+	e.fog_density = 0.0055
+	e.fog_sky_affect = 0.0
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment = e
 	add_child(env)
+	# the sun: warm, low enough for long soft shadows across the craft table
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.light_color = Color(1.0, 0.95, 0.84)
+	sun.light_energy = 0.62
+	sun.rotation_degrees = Vector3(-52, -35, 0)
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.8
+	sun.shadow_opacity = 1.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 70.0
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	add_child(sun)
 
 	# a calm sea around the island so the world edge never shows a void
 	# (a frame around the island, not a sheet through it: underground you
@@ -51,10 +75,8 @@ func _ready() -> void:
 	var plane := ArrayMesh.new()
 	plane.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	sea.mesh = plane
-	var sea_mat := StandardMaterial3D.new()
-	sea_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sea_mat.albedo_color = Color(0.22, 0.47, 0.72)
-	sea_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var sea_mat := ShaderMaterial.new()      # strips of wave-cut blue paper
+	sea_mat.shader = load("res://assets/shaders/paper_sea.gdshader")
 	sea.material_override = sea_mat
 	sea.position = Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND - 3.4, VoxelWorld.SZ * 0.5)
 	add_child(sea)
