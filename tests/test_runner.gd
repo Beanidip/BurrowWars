@@ -5671,7 +5671,7 @@ func test_hats() -> void:
 	# team colours: the party hat's magenta stripes go blue or red
 	var blue := (Hats.icon("party", 0) as Texture2D).get_image()
 	var red := (Hats.icon("party", 1) as Texture2D).get_image()
-	var stripe := Vector2i(5, 6)
+	var stripe := Vector2i(5, 6) * Hats.SCALE
 	check(blue.get_pixelv(stripe).b > blue.get_pixelv(stripe).r and red.get_pixelv(stripe).r > red.get_pixelv(stripe).b,
 		"a hat's magenta takes the team colour")
 	# a match: you wear yours; bots none; online the server takes it from your hello

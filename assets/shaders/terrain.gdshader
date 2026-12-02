@@ -84,6 +84,42 @@ float line_mask(float d, float w) {
 	return 1.0 - smoothstep(w, w + aa, d);
 }
 
+// warm orange kraft cardboard
+const vec3 KRAFT = vec3(1.26, 1.02, 0.7);
+
+// a cut edge of corrugated card: flat liner sheets with the wavy fluted
+// medium running between them, layers rows to a block
+vec3 corrugated(vec3 col, vec2 g, float layers, float detail) {
+	float row = floor(g.y * layers);
+	float ly = fract(g.y * layers);
+	float liner = line_mask(min(ly, 1.0 - ly), 0.07);
+	float wave = 0.5 + 0.36 * sin((g.x + 0.37 * row) * 6.2831 * 6.0);
+	float medium = line_mask(abs(ly - wave), 0.05);
+	float hollow = 0.8 + 0.14 * smoothstep(0.0, 0.5, abs(ly - wave));   // the shadowy flutes either side
+	col *= mix(0.93, hollow, detail);
+	col = mix(col, col * 1.22, medium * detail);
+	col = mix(col, col * 1.1, liner);
+	return col;
+}
+
+// now and then a block is patched with an X of masking tape
+vec3 tape_patch(vec3 col, vec2 p, float bh, float detail) {
+	if (bh < 0.9) return col;
+	float k = fract(bh * 37.0);
+	vec2 c = vec2(0.35 + 0.3 * k, 0.4 + 0.25 * fract(bh * 91.0));
+	float a = 0.6 + 0.4 * k;
+	vec2 d1 = vec2(cos(a), sin(a)) * 0.26;
+	vec2 d2 = vec2(cos(a + 1.7), sin(a + 1.7)) * 0.24;
+	float t1 = seg(p, c - d1, c + d1);
+	float t2 = seg(p, c - d2, c + d2);
+	float t = min(t1, t2);
+	float on = line_mask(t, 0.055);
+	vec3 tape = vec3(0.93, 0.86, 0.66) * (0.96 + 0.06 * vnoise(p * 40.0));
+	col = mix(col, tape, on * 0.9);
+	col *= 1.0 - 0.18 * line_mask(abs(t - 0.055), 0.008);   // its edges
+	return col;
+}
+
 void fragment() {
 	int code = int(UV.x + 0.5);
 	int flags = int(UV.y + 0.5);
@@ -113,7 +149,7 @@ void fragment() {
 	if (flags > 0) {
 		col *= 0.95 + 0.10 * bh;                    // no two cubes cut quite alike
 		if (flags == 1) {
-			col *= clamp(0.62 + 0.38 * cell.y / 28.0, 0.62, 1.0);   // darker deeper down
+			col *= clamp(0.72 + 0.28 * cell.y / 28.0, 0.72, 1.0);   // darker deeper down
 		}
 	}
 	float edge = min(min(p.x, 1.0 - p.x), min(p.y, 1.0 - p.y));
@@ -122,19 +158,15 @@ void fragment() {
 	vec3 emit = vec3(0.0);
 
 	if (code == CARDBOARD || code == BEDROCK || code == WALL) {
+		if (code == CARDBOARD) col *= KRAFT;
 		if (side) {
-			// cut cardboard: liner sheets between layers of fluting
-			float layers = code == BEDROCK ? 2.0 : 3.0;
-			float ly = fract(g.y * layers);
-			float liner = line_mask(min(ly, 1.0 - ly), 0.06);
-			float flute = 0.5 + 0.5 * sin((g.x + 0.37 * floor(g.y * layers)) * 6.2831 * 7.0);
-			col *= mix(mix(0.94, 0.86 + 0.16 * flute, detail), 1.08, liner);
-			col *= 1.0 - 0.12 * line_mask(abs(ly - 0.5), 0.035);   // the middle of each flute row
+			col = corrugated(col, g, code == BEDROCK ? 2.0 : 3.0, detail);
 		} else {
 			// the kraft liner on top: long fibres and the odd pencil mark
 			col *= 0.94 + 0.12 * fbm(vec2(g.x * 9.0, g.y * 2.0));
 			if (bh > 0.86) col *= 1.0 - 0.25 * line_mask(seg(p, vec2(0.2, 0.3 + bh * 0.3), vec2(0.7, 0.35 + bh * 0.2)), 0.012);
 		}
+		if (code == CARDBOARD) col = tape_patch(col, p, bh, detail);
 		if (code == WALL) {
 			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.15, 0.85)), 0.045);   // split-pin fasteners
 			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.85, 0.15)), 0.045);
@@ -143,22 +175,25 @@ void fragment() {
 	} else if (code == GRASS) {
 		vec3 green = col;
 		if (side) {
-			// hand-cut paper fringe over the cardboard below
-			float teeth = abs(fract(g.x * 4.0 + bh) - 0.5) * 2.0;           // a zigzag, 4 teeth a block
-			float cut = 0.68 + 0.16 * teeth + 0.05 * vnoise(g * 11.0);
-			vec3 dirt = vec3(0.47, 0.31, 0.20) * (dot(base, vec3(0.333)) / 0.423);
-			float ly = fract(g.y * 3.0);
-			float liner = line_mask(min(ly, 1.0 - ly), 0.06);
-			float flute = 0.5 + 0.5 * sin((g.x + 0.37 * floor(g.y * 3.0)) * 6.2831 * 7.0);
-			dirt *= mix(mix(0.94, 0.86 + 0.16 * flute, detail), 1.08, liner);
+			// a felt moss blanket over the top, dripping down the cardboard in
+			// rounded runs of different lengths
+			float u = g.x * 3.0;
+			float fu = fract(u);
+			float r = hash12(vec2(floor(u), cell.y * 3.1 + (abs(n.x) > 0.5 ? cell.x : cell.z) * 7.7));
+			float run = 0.05 + 0.34 * r * r;
+			float round_ = sqrt(max(0.0, 1.0 - pow(2.0 * fu - 1.0, 2.0)));
+			float cut = 0.76 - run * round_ + 0.03 * vnoise(g * 13.0);
+			vec3 dirt = corrugated(vec3(0.47, 0.31, 0.20) * KRAFT * (dot(base, vec3(0.333)) / 0.423), g, 3.0, detail);
 			if (flags == 1) dirt *= clamp(0.62 + 0.38 * cell.y / 28.0, 0.62, 1.0);
 			float on_grass = step(cut, p.y);
-			col = mix(dirt, green * (0.95 + 0.1 * fbm(g * 6.0)), on_grass);
-			// the fringe throws a little shadow on the card under it
-			col *= 1.0 - 0.28 * (1.0 - on_grass) * (1.0 - smoothstep(0.0, 0.07, cut - p.y));
+			vec3 felt = green * (0.92 + 0.12 * fbm(g * 6.0) + 0.06 * (hash12(floor(g * 96.0)) - 0.5) * detail);
+			col = mix(dirt, felt, on_grass);
+			col *= 1.0 - 0.3 * on_grass * line_mask(p.y - cut, 0.018);   // the felt's darker cut edge
+			// the felt throws a little shadow on the card under it
+			col *= 1.0 - 0.3 * (1.0 - on_grass) * (1.0 - smoothstep(0.0, 0.08, cut - p.y));
 		} else {
 			col *= 0.92 + 0.14 * fbm(g * 7.0);
-			col *= 1.0 - 0.08 * line_mask(abs(fract(g.x * 2.0 + g.y * 0.7 + bh) - 0.5), 0.02);   // a few drawn blades
+			col *= 1.0 + 0.07 * (hash12(floor(g * 96.0)) - 0.5) * detail;   // felt fuzz
 		}
 	} else if (code == STONE) {
 		// grey painted card: dry-brush strokes and pencilled cracks

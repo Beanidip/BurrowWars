@@ -9,7 +9,7 @@ extends Sprite3D
 ## contact shadow on the ground under its feet.
 
 ## Rat art: one sprite sheet per class, e.g. res://assets/rats/digger.png:
-## 72x72 cells, one row per animation in ANIMS order, frames left to right
+## 144x144 cells, one row per animation in ANIMS order, frames left to right
 ## (see tools/rat_sheets.py and docs/rat_sheet_layout.png). Change a frame
 ## count here and in that tool.
 ##
@@ -24,7 +24,7 @@ extends Sprite3D
 ## shade) is team colour. When a sheet is first needed the game makes a Blue
 ## and a Red copy by swapping that hue for the team's (UiKit.TEAM), keeping
 ## every pixel's shading. Keep other parts of the rat out of that hue range.
-const CELL := 72
+const CELL := 144
 const CELL_H := CELL + Hats.ROOM   # frames as the game uses them: room for a hat above (see Hats)
 const ANIMS := ["idle", "run", "jump", "dig", "attack", "hurt", "build", "use", "down"]
 const KEY_HUE_MIN := 0.76
@@ -73,9 +73,9 @@ func _ready() -> void:
 	texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	shaded = false
-	pixel_size = 1.25 / 72.0
+	pixel_size = 1.25 / float(CELL)
 	centered = true
-	offset = Vector2(0, 30 + Hats.ROOM / 2)   # (the frames have room for a hat on top)
+	offset = Vector2(0, 30.0 * CELL / 72.0 + Hats.ROOM / 2)   # (the frames have room for a hat on top)
 	for i in 6:
 		var m := MeshInstance3D.new()
 		var box := BoxMesh.new()

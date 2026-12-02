@@ -2,16 +2,16 @@
 """Paper-puppet rat sheets (experimental papercraft branch).
 
 Draws every class as an articulated paper cut-out - tail, legs, arms, body,
-a big round head with round pink ears, class gear - posed per animation
-frame, then finishes each frame like a sticker cut from a sheet: a dark ink
-line round the figure, a cream paper border, and a dashed stitch running
-round the border. Output is the layout RatSprite reads (tools/rat_sheets.py):
-72x72 cells, one row per animation, side / front / back sheets per class.
+a big round head with round pink ears, overalls and a bandana, class gear - posed per animation
+frame, then finishes each frame as layered paper: every piece drops a soft shadow on
+the one beneath and has a darker cut rim of its own colour; the figure
+gets a crisp thin edge and a sliver of card thickness. Output is the layout RatSprite reads (tools/rat_sheets.py):
+144x144 cells, one row per animation, side / front / back sheets per class.
 
 Team colour: clothing is painted MAGENTA; the game swaps that hue for the
 team's (Blue or Red), so one drawing serves both teams.
 
-Everything is drawn at 4x and scaled down, so lines come out smooth.
+Everything is drawn at 2x and scaled down, so lines come out smooth.
 
     python3 tools/paper_rats.py              # all classes
     python3 tools/paper_rats.py digger       # one class
@@ -19,12 +19,12 @@ Everything is drawn at 4x and scaled down, so lines come out smooth.
 import math
 import os
 import sys
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 RATS = os.path.join(ROOT, "assets", "rats")
-CELL = 72
-S = 4                     # supersampling
+CELL = 144
+S = 2                     # supersampling
 C = CELL * S
 COLS = 4
 ANIMS = ["idle", "run", "jump", "dig", "attack", "hurt", "build", "use", "down"]
@@ -32,15 +32,19 @@ FRAMES = {"idle": 2, "run": 4, "jump": 3, "dig": 3, "attack": 2, "hurt": 2, "bui
 SIDE_ONLY = {"dig", "attack", "build", "use"}   # front / back sheets leave these empty (the side view shows)
 
 INK = (52, 36, 34, 255)
-FUR = (142, 138, 146, 255)
-FUR_D = (112, 106, 118, 255)
-FUR_L = (178, 174, 182, 255)
-BELLY = (214, 206, 200, 255)
+FUR = (158, 134, 116, 255)       # warm taupe felt
+FUR_D = (124, 102, 88, 255)
+FUR_L = (236, 224, 206, 255)     # the cream muzzle
+BELLY = (226, 212, 192, 255)
+BOOT = (112, 74, 46, 255)
+BOOT_D = (80, 52, 32, 255)
+BRASS = (222, 170, 64, 255)
 PINK = (238, 150, 160, 255)
 PINK_D = (206, 112, 128, 255)
 NOSE = (214, 72, 92, 255)
 TEAM = (196, 58, 186, 255)        # magenta: swapped for Blue / Red in the game
 TEAM_D = (150, 40, 142, 255)
+TEAM_L = (236, 104, 222, 255)    # the bandana: a lighter shade of the team colour
 WOOD = (176, 120, 66, 255)
 WOOD_D = (128, 84, 44, 255)
 STEEL = (170, 176, 186, 255)
@@ -57,11 +61,11 @@ RED = (214, 52, 44, 255)
 RED_D = (156, 32, 28, 255)
 KHAKI = (176, 160, 104, 255)
 KHAKI_D = (132, 118, 72, 255)
-CREAM = (250, 244, 228, 255)
-STITCH = (176, 150, 120, 255)
+CREAM = (252, 250, 244, 255)
+STITCH = (222, 210, 190, 255)
 WHITE = (255, 255, 255, 255)
 BLACK = (24, 20, 22, 255)
-LW = 5                     # ink line width at 4x
+LW = 4                     # edge line width at 2x
 
 
 def ellipse_pts(cx, cy, rx, ry, ang=0.0, n=40):
@@ -85,9 +89,16 @@ class Pen:
         self.d = ImageDraw.Draw(self.img)
 
     def shape(self, pts, fill, line=True):
+        # layered paper: every piece drops a soft shadow on what's under it,
+        # and its cut edge reads as a darker rim of its own colour (no black ink)
+        if line:
+            sh = Image.new("RGBA", (C, C), (0, 0, 0, 0))
+            ImageDraw.Draw(sh).polygon([(x + 3, y + 4) for x, y in pts], fill=(40, 24, 20, 70))
+            self.img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(2.2)))
         self.d.polygon(pts, fill=fill)
         if line:
-            self.d.line(pts + [pts[0]], fill=INK, width=LW, joint="curve")
+            rim = tuple(int(c * 0.62) for c in fill[:3]) + (255,)
+            self.d.line(pts + [pts[0]], fill=rim, width=LW, joint="curve")
 
     def blob(self, cx, cy, rx, ry, fill, ang=0.0, line=True):
         self.shape(ellipse_pts(cx, cy, rx, ry, ang), fill, line)
@@ -142,7 +153,7 @@ def pose(anim, f):
 # ---------------------------------------------------------------- gear
 
 def tool_for(cls):
-    return {"digger": "pickaxe", "scout": "spyglass", "builder": "hammer", "saboteur": "dynamite"}[cls]
+    return {"digger": "pickaxe", "scout": "spyglass", "builder": "wrench", "saboteur": "dynamite"}[cls]
 
 
 def draw_tool(pen, kind, x, y, ang):
@@ -158,6 +169,11 @@ def draw_tool(pen, kind, x, y, ang):
         pen.limb(x + math.sin(ang) * 14, y - math.cos(ang) * 14, 66, 10, ang, WOOD)
         head = [(hx - 26, hy - 14), (hx + 22, hy - 14), (hx + 22, hy + 6), (hx - 26, hy + 6)]
         pen.shape(rot(head, hx, hy, ang + math.pi), STEEL)
+    elif kind == "wrench":
+        hx, hy = x - math.sin(ang) * 50, y + math.cos(ang) * 50
+        pen.limb(x + math.sin(ang) * 10, y - math.cos(ang) * 10, 56, 12, ang, STEEL)
+        jaw = [(hx - 18, hy - 4), (hx - 18, hy + 18), (hx - 6, hy + 22), (hx - 4, hy + 8), (hx + 4, hy + 8), (hx + 6, hy + 22), (hx + 18, hy + 18), (hx + 18, hy - 4), (hx, hy - 12)]
+        pen.shape(rot(jaw, hx, hy, ang), STEEL)
     elif kind == "spyglass":
         pen.limb(x, y, 50, 16, ang + 1.4, LEATHER, end=STEEL, end_r=10)
         pen.limb(x, y, 26, 20, ang + 1.4, STEEL)
@@ -170,211 +186,231 @@ def draw_tool(pen, kind, x, y, ang):
         pen.dot(fx + 15, fy - 22, 5, YELLOW)
 
 
+
+def dome(hx, hy, rx, ry, base_y):
+    return [(hx - rx, base_y)] + [(hx + math.cos(a) * rx, base_y - math.sin(a) * ry) for a in [i * math.pi / 20 for i in range(21)]][::-1] + [(hx + rx, base_y)]
+
+
+def goggles(pen, pts, r, glass=GLASS):
+    for gx, gy in pts:
+        pen.blob(gx, gy, r, r * 0.92, STEEL)
+        pen.blob(gx, gy, r * 0.64, r * 0.6, glass)
+        pen.dot(gx + r * 0.2, gy - r * 0.25, max(2, r * 0.16), WHITE)
+
+
 def draw_hat(pen, cls, hx, hy, r, facing):
     """Class headwear on a head centred (hx, hy) of radius r. facing: 1 side-right, 0 front, -1 back."""
-    if cls == "digger":
-        dome = [(hx - r * 0.95, hy - r * 0.25)] + [(hx + math.cos(a) * r * 0.98, hy - r * 0.25 - math.sin(a) * r * 0.85)
-                                                   for a in [i * math.pi / 16 for i in range(17)]][::-1] + [(hx + r * 0.95, hy - r * 0.25)]
-        pen.shape(dome, YELLOW)
-        pen.shape([(hx - r * 1.1, hy - r * 0.32), (hx + r * 1.1, hy - r * 0.32), (hx + r * 1.1, hy - r * 0.16), (hx - r * 1.1, hy - r * 0.16)], YELLOW_D)
-        pen.line([(hx - r * 0.2, hy - r * 1.05), (hx - r * 0.2, hy - r * 0.35)], YELLOW_D, 4)
-        if facing != -1:   # the headlamp
-            lx = hx + (r * 0.55 if facing == 1 else 0)
-            pen.blob(lx, hy - r * 0.62, r * 0.26, r * 0.24, STEEL)
-            pen.blob(lx + (r * 0.06 if facing == 1 else 0), hy - r * 0.62, r * 0.15, r * 0.14, (255, 244, 170, 255))
-    elif cls == "builder":
-        pen.shape([(hx - r * 1.35, hy - r * 0.3), (hx + r * 1.35, hy - r * 0.3), (hx + r * 1.2, hy - r * 0.14), (hx - r * 1.2, hy - r * 0.14)], ORANGE_D)
-        dome = [(hx - r * 0.9, hy - r * 0.3)] + [(hx + math.cos(a) * r * 0.9, hy - r * 0.3 - math.sin(a) * r * 0.82)
-                                                 for a in [i * math.pi / 16 for i in range(17)]][::-1] + [(hx + r * 0.9, hy - r * 0.3)]
-        pen.shape(dome, ORANGE)
-        pen.line([(hx, hy - r * 1.1), (hx, hy - r * 0.32)], ORANGE_D, 6)
-    elif cls == "scout":
-        # goggles pushed up on the forehead
-        pen.line([(hx - r * 0.95, hy - r * 0.5), (hx + r * 0.95, hy - r * 0.5)], LEATHER, 9)
+    fx = r * 0.18 if facing == 1 else 0.0          # side view: the hat sits a little forward
+    if cls == "digger":      # a dusty orange miner's helmet with a big headlamp
+        pen.shape(dome(hx + fx, hy, r * 1.0, r * 0.95, hy - r * 0.2), ORANGE)
+        pen.shape([(hx + fx - r * 1.08, hy - r * 0.28), (hx + fx + r * 1.12, hy - r * 0.28), (hx + fx + r * 1.12, hy - r * 0.1), (hx + fx - r * 1.08, hy - r * 0.1)], ORANGE_D)
+        pen.line([(hx + fx - r * 0.15, hy - r * 1.12), (hx + fx - r * 0.15, hy - r * 0.32)], ORANGE_D, 5)
         if facing != -1:
-            for gx in ([hx + r * 0.35] if facing == 1 else [hx - r * 0.38, hx + r * 0.38]):
-                pen.blob(gx, hy - r * 0.55, r * 0.27, r * 0.25, STEEL)
-                pen.blob(gx, hy - r * 0.55, r * 0.17, r * 0.16, GLASS)
-    elif cls == "saboteur":
-        # a knotted bandana and dark protective goggles over the eyes
-        cap = [(hx - r * 0.95, hy - r * 0.35)] + [(hx + math.cos(a) * r * 0.97, hy - r * 0.35 - math.sin(a) * r * 0.7)
-                                                  for a in [i * math.pi / 16 for i in range(17)]][::-1] + [(hx + r * 0.95, hy - r * 0.35)]
-        pen.shape(cap, TEAM)
-        if facing != 0:
-            kx = hx - r * 0.95 if facing == 1 else hx
-            pen.shape([(kx, hy - r * 0.45), (kx - r * 0.45, hy - r * 0.2), (kx - r * 0.35, hy - r * 0.6)], TEAM_D)
+            lx = hx + fx + (r * 0.72 if facing == 1 else 0)
+            pen.blob(lx, hy - r * 0.6, r * 0.3, r * 0.28, STEEL)
+            pen.blob(lx + (r * 0.06 if facing == 1 else 0), hy - r * 0.6, r * 0.19, r * 0.18, (255, 246, 176, 255))
+    elif cls == "builder":   # a yellow hard hat with goggles strapped round it
+        pen.shape([(hx + fx - r * 1.3, hy - r * 0.26), (hx + fx + r * 1.3, hy - r * 0.26), (hx + fx + r * 1.16, hy - r * 0.08), (hx + fx - r * 1.16, hy - r * 0.08)], YELLOW_D)
+        pen.shape(dome(hx + fx, hy, r * 0.96, r * 0.92, hy - r * 0.26), YELLOW)
+        pen.line([(hx + fx, hy - r * 1.16), (hx + fx, hy - r * 0.3)], YELLOW_D, 6)
+        pen.line([(hx + fx - r * 0.95, hy - r * 0.55), (hx + fx + r * 0.95, hy - r * 0.55)], LEATHER, 9)
+        if facing == 1:
+            goggles(pen, [(hx + fx + r * 0.62, hy - r * 0.62)], r * 0.26)
+        elif facing == 0:
+            goggles(pen, [(hx - r * 0.34, hy - r * 0.62), (hx + r * 0.34, hy - r * 0.62)], r * 0.26)
+    elif cls == "scout":     # a leather flying cap, goggles up on the forehead
+        pen.shape(dome(hx + fx * 0.5, hy, r * 0.98, r * 0.9, hy - r * 0.2), LEATHER)
+        pen.line([(hx - r * 0.2, hy - r * 1.05), (hx - r * 0.2, hy - r * 0.3)], LEATHER_D, 4)
+        if facing == 1:
+            pen.shape([(hx - r * 0.55, hy - r * 0.25), (hx - r * 0.2, hy - r * 0.25), (hx - r * 0.3, hy + r * 0.35), (hx - r * 0.55, hy + r * 0.3)], LEATHER)   # ear flap
+            goggles(pen, [(hx + r * 0.55, hy - r * 0.5)], r * 0.28)
+        elif facing == 0:
+            goggles(pen, [(hx - r * 0.36, hy - r * 0.5), (hx + r * 0.36, hy - r * 0.5)], r * 0.28)
+    elif cls == "saboteur":  # a dark knitted beanie
+        pen.shape(dome(hx + fx * 0.5, hy, r * 0.98, r * 0.86, hy - r * 0.3), (70, 66, 76, 255))
+        pen.shape([(hx - r * 1.02, hy - r * 0.38), (hx + r * 1.02, hy - r * 0.38), (hx + r * 1.02, hy - r * 0.18), (hx - r * 1.02, hy - r * 0.18)], (54, 50, 60, 255))
+        for i in range(-3, 4):
+            pen.line([(hx + i * r * 0.26, hy - r * 0.38), (hx + i * r * 0.26, hy - r * 0.2)], (40, 36, 46, 255), 3)
+        pen.blob(hx, hy - r * 1.16, r * 0.2, r * 0.18, TEAM)    # bobble
 
 
-# ---------------------------------------------------------------- the rat
+def body_parts(pen, cls, cx, hip_y, rx, ry, tilt, front, back=False):
+    """Body, overalls (team colour), tool belt. Returns the shoulder height."""
+    cy = hip_y - ry * 0.9
+    pen.blob(cx, cy, rx, ry, FUR, tilt)
+    # overalls: everything below the bib line, plus the bib
+    clo = [pt for pt in ellipse_pts(cx, cy, rx, ry, tilt) if pt[1] > cy - ry * 0.05]
+    pen.shape(clo, TEAM)
+    if not back:
+        bib_w = rx * (0.55 if front else 0.4)
+        bx = cx + (0 if front else rx * 0.25)
+        pen.shape(rot([(bx - bib_w, cy + 2), (bx + bib_w, cy + 2), (bx + bib_w * 0.9, cy - ry * 0.55), (bx - bib_w * 0.9, cy - ry * 0.55)], cx, hip_y, tilt), TEAM)
+        if front:
+            for sx in (-1, 1):
+                pen.dot(*rot([(bx + sx * bib_w * 0.65, cy - ry * 0.42)], cx, hip_y, tilt)[0], 4, BRASS)
+    else:
+        pen.line(rot([(cx - rx * 0.5, cy - ry * 0.55), (cx + rx * 0.5, cy + 2)], cx, hip_y, tilt), TEAM_D, 7)
+        pen.line(rot([(cx + rx * 0.5, cy - ry * 0.55), (cx - rx * 0.5, cy + 2)], cx, hip_y, tilt), TEAM_D, 7)
+    # a seam and a patch pocket
+    pen.line(rot([(cx - rx * 0.85, cy + ry * 0.55), (cx + rx * 0.85, cy + ry * 0.55)], cx, hip_y, tilt), TEAM_D, 3)
+    # the belt
+    belt_y = cy + ry * 0.22
+    pen.shape(rot([(cx - rx * 0.98, belt_y - 7), (cx + rx * 0.98, belt_y - 7), (cx + rx * 0.98, belt_y + 7), (cx - rx * 0.98, belt_y + 7)], cx, hip_y, tilt), LEATHER)
+    if cls == "builder":     # a tool belt: pouches and a brass buckle
+        for px in ((-0.55, 0.5) if front else (0.1,)):
+            pen.shape(rot([(cx + rx * px - 13, belt_y - 4), (cx + rx * px + 13, belt_y - 4), (cx + rx * px + 11, belt_y + 22), (cx + rx * px - 11, belt_y + 22)], cx, hip_y, tilt), LEATHER_D)
+        if front and not back:
+            pen.shape([(cx - 10, belt_y - 9), (cx + 10, belt_y - 9), (cx + 10, belt_y + 9), (cx - 10, belt_y + 9)], BRASS)
+        elif not front:
+            pen.shape(rot([(cx + rx * 0.62, belt_y - 6), (cx + rx * 0.62 + 14, belt_y - 6), (cx + rx * 0.62 + 12, belt_y + 14), (cx + rx * 0.62 + 2, belt_y + 14)], cx, hip_y, tilt), YELLOW)   # tape measure
+    elif cls == "saboteur":  # dynamite tucked in the belt
+        if not back:
+            for i in range(2):
+                ox = (-rx * 0.5 + i * 14) if front else (rx * 0.1 + i * 14)
+                pen.shape(rot([(cx + ox, belt_y - 18), (cx + ox + 11, belt_y - 18), (cx + ox + 11, belt_y + 14), (cx + ox, belt_y + 14)], cx, hip_y, tilt), RED)
+    elif front and not back:
+        pen.shape([(cx - 9, belt_y - 8), (cx + 9, belt_y - 8), (cx + 9, belt_y + 8), (cx - 9, belt_y + 8)], BRASS)
+    return cy - ry * 0.62
+
+
+def bandana(pen, hx, hy, r, ht, facing, anim, f):
+    """A neckerchief in a lighter team colour, its point hanging forward / down."""
+    y = hy + r * 0.82
+    if facing == 0:
+        pen.shape([(hx - r * 0.72, y - 8), (hx + r * 0.72, y - 8), (hx + r * 0.6, y + 8), (hx, y + r * 0.5), (hx - r * 0.6, y + 8)], TEAM_L)
+        pen.line([(hx - r * 0.3, y + 4), (hx, y + r * 0.36)], TEAM, 3)
+    elif facing == -1:
+        pen.shape([(hx - r * 0.72, y - 8), (hx + r * 0.72, y - 8), (hx + r * 0.66, y + 8), (hx - r * 0.66, y + 8)], TEAM_L)
+        pen.shape([(hx - 6, y), (hx + 8, y), (hx + 14, y + 24), (hx - 12, y + 22)], TEAM)    # the knot's ends
+    else:
+        pen.shape(rot([(hx - r * 0.6, y - 8), (hx + r * 0.62, y - 8), (hx + r * 0.58, y + 10), (hx - r * 0.6, y + 10)], hx, hy, ht), TEAM_L)
+        pen.shape(rot([(hx + r * 0.2, y + 4), (hx + r * 0.62, y + 4), (hx + r * 0.44, y + r * 0.42)], hx, hy, ht), TEAM_L)
+        wave = (8 if f % 2 else -6) if anim == "run" else 0
+        pen.shape(rot([(hx - r * 0.55, y - 4), (hx - r * 1.05, y + 2 + wave), (hx - r * 1.0, y + 16 + wave), (hx - r * 0.55, y + 10)], hx, hy, ht), TEAM)
+
 
 def draw_side(cls, anim, f):
     p = pose(anim, f)
     pen = Pen()
-    gy = C - 26                                   # ground line
-    hip_y = gy - 70 + p["bob"]
-    cx = C * 0.46
-    body_h = 78 * p["squash"]
+    gy = C - 22                                   # ground line
+    leg = 26
+    hip_y = gy - leg - 8 + p["bob"] * 0.7
+    cx = C * 0.44
     tilt = p["tilt"]
-    # tail: a curling paper strip behind
-    tx, ty = cx - 34, hip_y - 4
-    tail = [(tx, ty)]
-    for i in range(1, 9):
-        a = 3.6 + i * 0.22 + p["tail"]
-        tail.append((tx - i * 9, ty - math.sin(i * 0.55 + p["tail"] * 2) * 14 - i * 2))
-    pen.line(tail, INK, 13)
-    pen.line(tail, PINK_D, 7)
-    # back leg and back arm
-    pen.limb(cx - 10, hip_y, 52, 20, p["lb"], FUR_D, end=PINK_D, end_r=13)
-    sh_x, sh_y = cx + 6, hip_y - body_h * 0.62
-    if cls == "scout":   # a backpack on the back
-        pen.shape(rot([(cx - 52, hip_y - 66), (cx - 18, hip_y - 66), (cx - 18, hip_y - 14), (cx - 52, hip_y - 14)], cx, hip_y, tilt), KHAKI)
-        pen.line(rot([(cx - 52, hip_y - 46), (cx - 18, hip_y - 46)], cx, hip_y, tilt), KHAKI_D, 4)
-    pen.limb(sh_x - 8, sh_y, 44, 16, p["ab"], FUR_D, end=(LEATHER_D if cls == "saboteur" else PINK_D), end_r=(14 if cls == "saboteur" else 9))
-    # body: a tall rounded paper oval, clothing over it
-    body = ellipse_pts(cx, hip_y - body_h * 0.42, 40, body_h * 0.56, tilt)
-    pen.shape(body, FUR)
-    if cls == "digger":      # overalls with a strap
-        clo = [pt for pt in ellipse_pts(cx, hip_y - body_h * 0.42, 40, body_h * 0.56, tilt) if pt[1] > hip_y - body_h * 0.48]
-        pen.shape(clo, TEAM)
-        pen.line(rot([(cx - 12, hip_y - body_h * 0.5), (cx + 14, hip_y - body_h * 0.9)], cx, hip_y, tilt), TEAM_D, 8)
-    elif cls == "builder":   # hi-vis vest with stripes, tool belt
-        clo = [pt for pt in ellipse_pts(cx, hip_y - body_h * 0.42, 40, body_h * 0.56, tilt) if pt[1] > hip_y - body_h * 0.8]
-        pen.shape(clo, TEAM)
-        pen.line(rot([(cx - 34, hip_y - body_h * 0.45), (cx + 34, hip_y - body_h * 0.45)], cx, hip_y, tilt), CREAM, 7)
-        pen.line(rot([(cx - 36, hip_y - 16), (cx + 36, hip_y - 16)], cx, hip_y, tilt), LEATHER, 12)
-        pen.shape(rot([(cx + 10, hip_y - 16), (cx + 22, hip_y - 16), (cx + 20, hip_y + 8), (cx + 12, hip_y + 8)], cx, hip_y, tilt), YELLOW)   # tape measure
-    elif cls == "scout":     # vest; the scarf comes with the head
-        clo = [pt for pt in ellipse_pts(cx, hip_y - body_h * 0.42, 40, body_h * 0.56, tilt) if pt[1] > hip_y - body_h * 0.75]
-        pen.shape(clo, TEAM)
-    elif cls == "saboteur":  # a padded jacket
-        clo = [pt for pt in ellipse_pts(cx, hip_y - body_h * 0.42, 40, body_h * 0.56, tilt) if pt[1] > hip_y - body_h * 0.85]
-        pen.shape(clo, TEAM)
-        pen.line(rot([(cx - 20, hip_y - body_h * 0.6), (cx - 20, hip_y - 6)], cx, hip_y, tilt), TEAM_D, 5)
-    pen.blob(*rot([(cx + 18, hip_y - body_h * 0.35)], cx, hip_y, tilt)[0], 14, body_h * 0.22, BELLY, tilt, line=False)
-    # head: big and round, snout to the right
-    hx, hy = rot([(cx + 14, hip_y - body_h * 0.98 - 22)], cx, hip_y, tilt)[0]
-    hr = 40
+    rx, ry = 40, 40 * p["squash"]
+    glove = BOOT_D if cls == "saboteur" else BOOT
+    glove_r = 15 if cls == "saboteur" else 12
+    # tail: a thin pink strip curling behind
+    tx, ty = cx - 30, hip_y - 10
+    tail = [(tx, ty)] + [(tx - i * 8, ty + 8 - math.sin(i * 0.6 + p["tail"] * 2) * 12 - i * 3) for i in range(1, 9)]
+    pen.line(tail, INK, 11)
+    pen.line(tail, PINK_D, 6)
+    # back leg, back arm
+    pen.limb(cx - 12, hip_y - 4, leg, 20, p["lb"] * 0.8, TEAM_D, end=BOOT_D, end_r=14)
+    sh_y = hip_y - ry * 1.5
+    if cls == "scout":   # a backpack
+        pen.shape(rot([(cx - 58, hip_y - 74), (cx - 26, hip_y - 74), (cx - 26, hip_y - 14), (cx - 58, hip_y - 14)], cx, hip_y, tilt), KHAKI)
+        pen.line(rot([(cx - 58, hip_y - 50), (cx - 26, hip_y - 50)], cx, hip_y, tilt), KHAKI_D, 4)
+    pen.limb(cx - 4, sh_y, 30, 17, p["ab"], FUR_D, end=glove, end_r=glove_r - 1)
+    body_parts(pen, cls, cx, hip_y, rx, ry, tilt, False)
+    # head: big and round (chibi), a short snout to the right
+    hx, hy = rot([(cx + 8, hip_y - ry * 1.8 - 44)], cx, hip_y, tilt)[0]
+    hr = 56
     ht = tilt + p["head"]
-    ex0, ey0 = rot([(hx - 24, hy - 42)], hx, hy, ht)[0]
-    pen.blob(ex0, ey0, 28, 30, FUR, ht)                    # ear (round, big, poking out behind the hat)
-    pen.blob(ex0 + 2, ey0, 19, 21, PINK, ht, line=False)
-    if cls == "scout":   # scarf round the neck, its end flowing back
-        sc = rot([(hx - 30, hy + 30), (hx + 20, hy + 30), (hx + 18, hy + 44), (hx - 30, hy + 44)], hx, hy, ht)
-        pen.shape(sc, TEAM)
-        wave = 6 if anim == "run" and f % 2 else -4
-        pen.shape(rot([(hx - 28, hy + 32), (hx - 70, hy + 30 + wave), (hx - 76, hy + 44 + wave), (hx - 30, hy + 44)], hx, hy, ht), TEAM_D)
-    head = ellipse_pts(hx, hy, hr, hr * 0.92, ht)
-    snout = rot([(hx + 20, hy - 16), (hx + 58, hy + 6), (hx + 52, hy + 18), (hx + 18, hy + 24)], hx, hy, ht)
-    pen.shape(head, FUR)
-    pen.shape(snout, FUR)
-    pen.blob(hx, hy + 2, hr - 4, hr * 0.88 - 4, FUR, ht, line=False)   # (hides the seam between head and snout)
-    nx, ny = rot([(hx + 56, hy + 10)], hx, hy, ht)[0]
-    pen.blob(nx, ny, 8, 7, NOSE)
-    # eye, cheek, mouth, whiskers
-    ex, ey = rot([(hx + 16, hy - 4)], hx, hy, ht)[0]
+    ex0, ey0 = rot([(hx - 20, hy - 46)], hx, hy, ht)[0]
+    pen.blob(ex0, ey0, 34, 36, FUR, ht)                    # ear (round, big)
+    pen.blob(ex0 + 3, ey0 + 1, 24, 26, PINK, ht, line=False)
+    bandana(pen, hx, hy, hr, ht, 1, anim, f)
+    pen.shape(ellipse_pts(hx, hy, hr, hr * 0.9, ht), FUR)
+    snout = ellipse_pts(*rot([(hx + 44, hy + 14)], hx, hy, ht)[0], 26, 22, ht)
+    pen.shape(snout, FUR_L)
+    pen.blob(*rot([(hx + 4, hy + 4)], hx, hy, ht)[0], hr - 6, hr * 0.9 - 6, FUR, ht, line=False)
+    pen.blob(*rot([(hx + 40, hy + 16)], hx, hy, ht)[0], 24, 19, FUR_L, ht, line=False)
+    nx, ny = rot([(hx + 66, hy + 8)], hx, hy, ht)[0]
+    pen.blob(nx, ny, 9, 8, NOSE)
+    ex, ey = rot([(hx + 26, hy - 6)], hx, hy, ht)[0]
     if p["eyes"] == "shut":
-        pen.line([(ex - 9, ey), (ex, ey + 5), (ex + 9, ey)], INK, 5)
+        pen.line([(ex - 10, ey), (ex, ey + 6), (ex + 10, ey)], INK, 5)
     else:
-        pen.blob(ex, ey, 8, 11, BLACK, line=False)
-        pen.dot(ex + 3, ey - 4, 3, WHITE)
-    if cls == "saboteur":   # dark goggles over the eye
-        pen.blob(ex, ey, 15, 14, STEEL)
-        pen.blob(ex, ey, 10, 10, DARK_GLASS)
-        pen.dot(ex + 4, ey - 4, 3, (140, 160, 200, 255))
-        pen.line(rot([(hx - 30, hy - 10), (ex - 12, ey - 2)], hx, hy, 0), LEATHER_D, 6)
-    cx2, cy2 = rot([(hx + 4, hy + 16)], hx, hy, ht)[0]
-    pen.blob(cx2, cy2, 9, 6, (240, 168, 170, 255), line=False)
-    mx, my = rot([(hx + 34, hy + 22)], hx, hy, ht)[0]
+        pen.blob(ex, ey, 9, 13, BLACK, line=False)
+        pen.dot(ex + 3, ey - 5, 4, WHITE)
+    if cls == "saboteur":   # dark goggles over the eyes
+        pen.line(rot([(hx - hr * 0.9, hy - 14), (ex - 14, ey - 4)], hx, hy, 0), LEATHER_D, 7)
+        goggles(pen, [(ex, ey)], 17, DARK_GLASS)
+    cx2, cy2 = rot([(hx + 12, hy + 18)], hx, hy, ht)[0]
+    pen.blob(cx2, cy2, 11, 7, (240, 160, 160, 255), line=False)
+    mx, my = rot([(hx + 46, hy + 28)], hx, hy, ht)[0]
     if p["mouth"] in ("open", "o"):
-        pen.blob(mx, my, 6, 6, (120, 40, 50, 255))
+        pen.blob(mx, my, 7, 7, (120, 40, 50, 255))
     else:
-        pen.line([(mx - 10, my - 3), (mx - 2, my + 3), (mx + 6, my - 2)], INK, 4)
-    for dy in (-4, 4):
-        pen.line(rot([(hx + 44, hy + 14 + dy), (hx + 74, hy + 8 + dy * 2.5)], hx, hy, ht), INK, 2)
+        pen.line([(mx - 9, my - 2), (mx - 2, my + 4), (mx + 5, my - 1)], INK, 4)
+    for dy in (-5, 5):
+        pen.line(rot([(hx + 52, hy + 16 + dy), (hx + 84, hy + 10 + dy * 2.4)], hx, hy, ht), INK, 2)
     draw_hat(pen, cls, hx, hy, hr, 1)
-    # front leg
-    pen.limb(cx + 8, hip_y, 52, 20, p["lf"], FUR, end=PINK_D, end_r=13)
-    # front arm and the tool
-    ax, ay = pen.limb(sh_x + 8, sh_y, 44, 16, p["af"], FUR, end=(LEATHER if cls == "saboteur" else PINK), end_r=(15 if cls == "saboteur" else 9))
+    # front leg, front arm and the tool
+    pen.limb(cx + 10, hip_y - 4, leg, 20, p["lf"] * 0.8, TEAM, end=BOOT, end_r=15)
+    ax, ay = pen.limb(cx + 10, sh_y, 30, 17, p["af"], FUR, end=glove, end_r=glove_r)
     if anim in ("dig", "attack", "build") or cls in ("digger", "builder", "saboteur") and anim in ("idle", "run", "hurt", "use", "jump"):
-        kind = tool_for(cls)
         ang = p["af"] + p["tool"] * 0.4 + (0.0 if anim in ("dig", "attack", "build") else -0.3)
-        draw_tool(pen, kind, ax, ay, ang)
+        draw_tool(pen, tool_for(cls), ax, ay, ang)
     return finish(rolled(pen.img, p["roll"]))
 
 
 def draw_front(cls, anim, f, back=False):
     p = pose(anim, f)
     pen = Pen()
-    gy = C - 26
+    gy = C - 22
+    leg = 26
     cx = C * 0.5
-    hip_y = gy - 70 + p["bob"]
-    body_h = 78 * p["squash"]
-    sway = p["tilt"] * 0.6
+    hip_y = gy - leg - 8 + p["bob"] * 0.7
+    rx, ry = 44, 40 * p["squash"]
+    sway = p["tilt"] * 0.5
+    glove = BOOT_D if cls == "saboteur" else BOOT
+    glove_r = 15 if cls == "saboteur" else 12
     if back:
-        tail = [(cx + 6, hip_y - 6)] + [(cx + 10 + math.sin(i * 0.7 + p["tail"] * 2) * 16, hip_y - 6 - i * 10) for i in range(1, 8)]
-        pen.line(tail, INK, 13)
-        pen.line(tail, PINK_D, 7)
-    # legs
-    step = p["lf"] * 10
-    pen.limb(cx - 18, hip_y, 50, 20, 0.1, FUR_D if back else FUR, end=PINK_D, end_r=13)
-    pen.limb(cx + 18, hip_y, 50, 20, -0.1, FUR_D if back else FUR, end=PINK_D, end_r=13)
-    # body + clothing
-    pen.blob(cx, hip_y - body_h * 0.42, 44, body_h * 0.56, FUR, sway)
-    clo_top = {"digger": 0.48, "builder": 0.8, "scout": 0.75, "saboteur": 0.85}[cls]
-    clo = [pt for pt in ellipse_pts(cx, hip_y - body_h * 0.42, 44, body_h * 0.56, sway) if pt[1] > hip_y - body_h * clo_top]
-    pen.shape(clo, TEAM)
-    if cls == "builder":
-        pen.line([(cx - 38, hip_y - body_h * 0.45), (cx + 38, hip_y - body_h * 0.45)], CREAM, 7)
-        pen.line([(cx - 40, hip_y - 16), (cx + 40, hip_y - 16)], LEATHER, 12)
-    if cls == "digger" and not back:
-        pen.line([(cx - 16, hip_y - body_h * 0.5), (cx - 16, hip_y - body_h * 0.92)], TEAM_D, 8)
-        pen.line([(cx + 16, hip_y - body_h * 0.5), (cx + 16, hip_y - body_h * 0.92)], TEAM_D, 8)
-    if not back:
-        pen.blob(cx, hip_y - body_h * 0.32, 20, body_h * 0.22, BELLY, line=False)
-    if cls == "scout" and back:
-        pen.shape([(cx - 30, hip_y - 70), (cx + 30, hip_y - 70), (cx + 30, hip_y - 14), (cx - 30, hip_y - 14)], KHAKI)
-        pen.line([(cx - 30, hip_y - 48), (cx + 30, hip_y - 48)], KHAKI_D, 4)
-    # arms swing a little
-    glove = cls == "saboteur"
-    for side, a in ((-1, p["ab"]), (1, p["af"])):
-        pen.limb(cx + side * 40, hip_y - body_h * 0.7, 42, 16, side * 0.35 + a * 0.25 * side, FUR,
-                 end=(LEATHER if glove else PINK), end_r=(15 if glove else 9))
-    # head
-    hx, hy = cx, hip_y - body_h * 0.98 - 22
-    hr = 42
+        tail = [(cx + 4, hip_y - 14)] + [(cx + 8 + math.sin(i * 0.7 + p["tail"] * 2) * 14, hip_y - 14 + i * 3 - (i * i) * 1.6) for i in range(1, 8)]
+        pen.line(tail, INK, 11)
+        pen.line(tail, PINK_D, 6)
     for side in (-1, 1):
-        pen.blob(hx + side * 36, hy - 30, 24, 26, FUR)
+        pen.limb(cx + side * 18, hip_y - 4, leg, 22, side * 0.08, TEAM_D if back else TEAM, end=BOOT, end_r=15)
+    if cls == "scout" and back:
+        pass
+    sh_y = body_parts(pen, cls, cx, hip_y, rx, ry, sway, True, back)
+    if cls == "scout" and back:
+        pen.shape([(cx - 32, hip_y - 80), (cx + 32, hip_y - 80), (cx + 32, hip_y - 18), (cx - 32, hip_y - 18)], KHAKI)
+        pen.line([(cx - 32, hip_y - 56), (cx + 32, hip_y - 56)], KHAKI_D, 4)
+    for side, a in ((-1, p["ab"]), (1, p["af"])):
+        pen.limb(cx + side * (rx - 4), sh_y + 6, 30, 17, side * 0.4 + a * 0.2 * side, FUR, end=glove, end_r=glove_r)
+    hx, hy = cx, hip_y - ry * 1.8 - 44
+    hr = 58
+    for side in (-1, 1):
+        pen.blob(hx + side * 50, hy - 36, 34, 36, FUR)
         if not back:
-            pen.blob(hx + side * 36, hy - 30, 15, 17, PINK, line=False)
-    if cls == "scout" and not back:
-        pen.shape([(hx - 34, hy + 30), (hx + 34, hy + 30), (hx + 30, hy + 46), (hx - 30, hy + 46)], TEAM)
-        pen.shape([(hx + 6, hy + 40), (hx + 24, hy + 40), (hx + 26, hy + 72), (hx + 10, hy + 70)], TEAM_D)
-    pen.blob(hx, hy, hr, hr * 0.9, FUR)
+            pen.blob(hx + side * 50, hy - 35, 24, 26, PINK, line=False)
+    bandana(pen, hx, hy, hr, 0.0, -1 if back else 0, anim, f)
+    pen.blob(hx, hy, hr, hr * 0.88, FUR)
     if not back:
-        pen.blob(hx, hy + 18, 20, 15, FUR_L)
-        pen.blob(hx, hy + 10, 8, 7, NOSE)
+        pen.blob(hx, hy + 22, 28, 20, FUR_L, line=False)
+        pen.blob(hx, hy + 12, 9, 8, NOSE)
         if p["eyes"] == "shut":
-            for ex in (hx - 16, hx + 16):
-                pen.line([(ex - 8, hy - 4), (ex, hy + 1), (ex + 8, hy - 4)], INK, 5)
+            for ex in (hx - 22, hx + 22):
+                pen.line([(ex - 9, hy - 4), (ex, hy + 2), (ex + 9, hy - 4)], INK, 5)
         else:
-            for ex in (hx - 16, hx + 16):
-                pen.blob(ex, hy - 4, 7, 10, BLACK, line=False)
-                pen.dot(ex + 2, hy - 8, 3, WHITE)
+            for ex in (hx - 22, hx + 22):
+                pen.blob(ex, hy - 4, 8, 12, BLACK, line=False)
+                pen.dot(ex + 3, hy - 9, 4, WHITE)
         if cls == "saboteur":
-            for ex in (hx - 16, hx + 16):
-                pen.blob(ex, hy - 4, 14, 13, STEEL)
-                pen.blob(ex, hy - 4, 9, 9, DARK_GLASS)
-            pen.line([(hx - 2, hy - 4), (hx + 2, hy - 4)], STEEL_D, 5)
-        for ex in (hx - 24, hx + 24):
-            pen.blob(ex, hy + 16, 8, 5, (240, 168, 170, 255), line=False)
+            goggles(pen, [(hx - 22, hy - 4), (hx + 22, hy - 4)], 16, DARK_GLASS)
+            pen.line([(hx - 6, hy - 4), (hx + 6, hy - 4)], STEEL_D, 5)
+        for ex in (hx - 34, hx + 34):
+            pen.blob(ex, hy + 18, 10, 6, (240, 160, 160, 255), line=False)
         if p["mouth"] in ("open", "o"):
-            pen.blob(hx, hy + 26, 5, 5, (120, 40, 50, 255))
+            pen.blob(hx, hy + 30, 6, 6, (120, 40, 50, 255))
         else:
-            pen.line([(hx - 7, hy + 24), (hx, hy + 28), (hx + 7, hy + 24)], INK, 4)
+            pen.line([(hx - 8, hy + 27), (hx, hy + 32), (hx + 8, hy + 27)], INK, 4)
         for side in (-1, 1):
-            for dy in (-3, 4):
-                pen.line([(hx + side * 14, hy + 16 + dy), (hx + side * 42, hy + 12 + dy * 2)], INK, 2)
+            for dy in (-4, 5):
+                pen.line([(hx + side * 22, hy + 20 + dy), (hx + side * 56, hy + 15 + dy * 2)], INK, 2)
     draw_hat(pen, cls, hx, hy, hr, -1 if back else 0)
     return finish(rolled(pen.img, p["roll"] * (1 if back else -1)))
 
@@ -391,31 +427,31 @@ def rolled(big, ang):
     return out
 
 
+
+def grain(big):
+    """A fine paper tooth: faint light and shade fibres."""
+    rnd = Image.frombytes("L", big.size, os.urandom(big.width * big.height)).filter(ImageFilter.GaussianBlur(0.7))
+    rnd = rnd.point(lambda v: int(max(0, min(255, 250 + (v - 128) * 0.22))))
+    rgb = ImageChops.multiply(big.convert("RGB"), Image.merge("RGB", (rnd, rnd, rnd)))
+    out = rgb.convert("RGBA")
+    out.putalpha(big.getchannel("A"))
+    return out
+
+
 def finish(big):
-    """Scale down and make it a sticker: ink line, cream border, a stitch."""
-    img = big.resize((CELL, CELL), Image.LANCZOS)
+    """Scale down; a crisp thin edge round the cut-out and a sliver of card thickness under it."""
+    img = grain(big).resize((CELL, CELL), Image.LANCZOS)
     a = img.getchannel("A")
     if a.getbbox() is None:
         return img
-    ink = a.point(lambda v: 255 if v > 30 else 0).filter(ImageFilter.MaxFilter(3))
-    border = ink.filter(ImageFilter.MaxFilter(5))
+    solid = a.point(lambda v: 255 if v > 90 else 0)                  # crisp cut: no soft fringe
+    img.putalpha(solid)
+    edge = solid.filter(ImageFilter.MaxFilter(3))
     out = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-    # the card's thickness: its edge peeking out below and to one side
     thick = Image.new("L", (CELL, CELL), 0)
-    thick.paste(border, (1, 2))
-    out.paste(Image.new("RGBA", (CELL, CELL), (128, 106, 84, 255)), (0, 0), thick)
-    edge = Image.new("RGBA", (CELL, CELL), (200, 186, 160, 255))
-    out.paste(edge, (0, 0), border.filter(ImageFilter.MaxFilter(3)))      # the cut edge of the paper
-    out.paste(Image.new("RGBA", (CELL, CELL), CREAM), (0, 0), border)     # the paper margin
-    op = out.load()
-    # (the stitch: pixels in the margin's middle, every other few)
-    mid = border.filter(ImageFilter.MinFilter(3))
-    mid_px = mid.load()
-    for y in range(CELL):
-        for x in range(CELL):
-            if mid_px[x, y] and not ink.getpixel((x, y)) and ((x + y) // 2) % 2 == 0:
-                op[x, y] = STITCH
-    out.paste(Image.new("RGBA", (CELL, CELL), INK), (0, 0), ink.point(lambda v: v * 0.85))
+    thick.paste(edge, (1, 2))
+    out.paste(Image.new("RGBA", (CELL, CELL), (92, 70, 56, 255)), (0, 0), thick)     # the card's edge below
+    out.paste(Image.new("RGBA", (CELL, CELL), (62, 44, 38, 255)), (0, 0), edge)      # the thin cut line
     out.alpha_composite(img)
     return out
 
