@@ -4053,9 +4053,12 @@ func test_rat_views() -> void:
 	sprite._process(0.02)
 	var left := Vector3(-1, 0, 0).dot(cam.global_transform.basis.x) < 0.0
 	check(sprite.view == "side" and sprite.flip_h == left, "side on it shows its side, mirrored to the way it faces")
+	sprite._process(0.3)                   # (let any card flip finish)
 	r.yaw = -PI / 2.0
-	sprite._process(0.02)
-	check(sprite.view == "side" and sprite.flip_h != left, "and the other way round")
+	sprite._process(0.06)
+	check(sprite.scale.x < 0.8, "turning round, the cut-out flips over like a card (edge-on part way)")
+	sprite._process(0.3)
+	check(sprite.view == "side" and sprite.flip_h != left and is_equal_approx(sprite.scale.x, 1.0), "and the other way round")
 	r.yaw = 0.0
 	r.play_action("dig", 0.3)
 	sprite._process(0.02)
