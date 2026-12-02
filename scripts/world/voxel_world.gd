@@ -57,6 +57,17 @@ const TERRAIN_SHADER := preload("res://assets/shaders/terrain.gdshader")
 var _mat_opaque: ShaderMaterial
 var _mat_trans: ShaderMaterial
 const WATER_SHADER := preload("res://assets/shaders/paper_water.gdshader")
+# Papercraft: the block grid as two 3D textures the terrain shaders read, so a
+# face knows its neighbours (soft ambient occlusion in corners, edge lines only
+# on real corners) and whether it was dug out (the air in front of it was solid
+# when the map was made: cut cardboard shows its corrugated inside). One layer
+# per y, SX x SZ texels of raw block ids.
+var _vox_now: ImageTexture3D
+var _vox_orig: ImageTexture3D
+var _vox_layers: Array[Image] = []
+var _vox_dirty: Dictionary = {}    # y -> true: layers to upload
+var _vox_wait := 0.0
+const VOX_UPLOAD_GAP := 0.12       # seconds between uploads while blocks are changing
 
 
 func _init(allocate := true) -> void:
@@ -70,6 +81,46 @@ func _ready() -> void:
 	_mat_opaque.shader = TERRAIN_SHADER
 	_mat_trans = ShaderMaterial.new()       # water as tissue paper, glass as cellophane
 	_mat_trans.shader = WATER_SHADER
+	var lut := PackedFloat32Array()
+	lut.resize(128)
+	for id in Blocks.COUNT:
+		lut[id] = float(Blocks.OPAQUE[id])
+	for mat: ShaderMaterial in [_mat_opaque, _mat_trans]:
+		mat.set_shader_parameter("opaque_lut", lut)
+		mat.set_shader_parameter("world_size", Vector3(SX, SY, SZ))
+
+
+func _vox_layer(y: int) -> Image:
+	return Image.create_from_data(SX, SZ, false, Image.FORMAT_R8, data.slice(SX * SZ * y, SX * SZ * (y + 1)))
+
+
+func build_vox_textures() -> void:
+	## The block grid for the shaders, as it is now; also kept as "the map as
+	## made", which tells dug-out faces from natural ones.
+	if not visual:
+		return
+	_vox_layers.clear()
+	for y in SY:
+		_vox_layers.append(_vox_layer(y))
+	_vox_now = ImageTexture3D.new()
+	_vox_now.create(Image.FORMAT_R8, SX, SZ, SY, false, _vox_layers)
+	_vox_orig = ImageTexture3D.new()
+	_vox_orig.create(Image.FORMAT_R8, SX, SZ, SY, false, _vox_layers)
+	_vox_dirty.clear()
+	for mat: ShaderMaterial in [_mat_opaque, _mat_trans]:
+		mat.set_shader_parameter("vox_now", _vox_now)
+		mat.set_shader_parameter("vox_orig", _vox_orig)
+
+
+func _vox_upload(delta: float) -> void:
+	_vox_wait -= delta
+	if _vox_dirty.is_empty() or _vox_now == null or _vox_wait > 0.0:
+		return
+	for y: int in _vox_dirty:
+		_vox_layers[y] = _vox_layer(y)
+	_vox_dirty.clear()
+	_vox_now.update(_vox_layers)
+	_vox_wait = VOX_UPLOAD_GAP
 
 
 static func in_bounds(c: Vector3i) -> bool:
@@ -124,6 +175,8 @@ func set_block(c: Vector3i, id: int) -> void:
 	if id == Blocks.CHEESE:
 		cheese_cells[c] = true
 	_mark_dirty(c)
+	if visual:
+		_vox_dirty[c.y] = true
 	block_changed.emit(c, old, id)
 
 
@@ -394,6 +447,7 @@ func _process(_delta: float) -> void:
 		return
 	if not visual:
 		return
+	_vox_upload(_delta)
 	if _job >= 0:
 		if not WorkerThreadPool.is_group_task_completed(_job):
 			return
@@ -496,6 +550,7 @@ func start_prebuild(centre: Vector3) -> void:
 	## (edits meanwhile are safe: they mark chunks dirty again for later);
 	## finished meshes go in a few at a time each frame; then `prebuilt`.
 	BlockTextures.flags()            # its lazy set-up must not race on the workers
+	build_vox_textures()
 	_finish_job()
 	_pre_keys.clear()
 	for k: Vector3i in _dirty.keys():

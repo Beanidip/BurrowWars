@@ -1,9 +1,16 @@
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_disabled;
 
-// Papercraft terrain (experimental branch). The world is a craft project:
-// every voxel is a little cube of cardboard, paper, felt or foil, with a
-// pencilled edge so the block grid stays part of the look.
+// Papercraft terrain (experimental branch). The world is a diorama built
+// from craft supplies: the ground is stacked sheets of corrugated cardboard
+// dressed in construction paper. Where the map is as it was made, you see the
+// paper skin (kraft liner, green paper sheets, painted card); wherever a rat
+// has dug, the cut exposes the cardboard's corrugated inside and torn liner.
+//
+// The block grid itself never shows as lines: VoxelWorld hands the shader the
+// grid as 3D textures (vox_now / vox_orig, raw block ids), so a face knows its
+// neighbours. Edge lines appear only on real convex corners, inside corners
+// get soft ambient occlusion, and coplanar blocks read as one surface.
 //
 // ChunkMesher tags each vertex: UV.x = paper material (PAPER_* below),
 // UV.y = how much of the old per-block shading to add (0 none: the colour is
@@ -34,8 +41,14 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 #define TNT 18
 #define WALL 20
 
-uniform float grain_strength = 0.07;
-uniform float outline_strength = 0.22;
+uniform float grain_strength = 0.05;
+uniform float outline_strength = 0.32;
+uniform float ao_strength = 0.55;
+uniform float saturation = 1.18;
+uniform sampler3D vox_now : filter_nearest;
+uniform sampler3D vox_orig : filter_nearest;
+uniform float opaque_lut[128];
+uniform vec3 world_size = vec3(128.0, 64.0, 128.0);
 
 varying vec3 world_pos;
 
@@ -85,26 +98,79 @@ float line_mask(float d, float w) {
 }
 
 // warm orange kraft cardboard
-const vec3 KRAFT = vec3(1.26, 1.02, 0.7);
+const vec3 KRAFT = vec3(1.62, 1.74, 1.66);   // dirt colour -> a tan kraft board
 
 // a cut edge of corrugated card: flat liner sheets with the wavy fluted
 // medium running between them, layers rows to a block
 vec3 corrugated(vec3 col, vec2 g, float layers, float detail) {
 	float row = floor(g.y * layers);
 	float ly = fract(g.y * layers);
-	float liner = line_mask(min(ly, 1.0 - ly), 0.07);
+	float liner = line_mask(min(ly, 1.0 - ly), 0.09);
 	float wave = 0.5 + 0.36 * sin((g.x + 0.37 * row) * 6.2831 * 6.0);
 	float medium = line_mask(abs(ly - wave), 0.05);
-	float hollow = 0.8 + 0.14 * smoothstep(0.0, 0.5, abs(ly - wave));   // the shadowy flutes either side
+	float hollow = 0.66 + 0.26 * smoothstep(0.0, 0.5, abs(ly - wave));   // the shadowy flutes either side
 	col *= mix(0.93, hollow, detail);
-	col = mix(col, col * 1.22, medium * detail);
+	col = mix(col, col * 1.3, medium * detail);
 	col = mix(col, col * 1.1, liner);
+	return col;
+}
+
+// 1 if the cell holds an opaque cube (in the map now, or as it was made)
+float solid_in(sampler3D t, ivec3 c) {
+	if (c.y >= int(world_size.y)) return 0.0;
+	if (c.x < 0 || c.z < 0 || c.y < 0 || c.x >= int(world_size.x) || c.z >= int(world_size.z)) return 1.0;
+	int id = int(texelFetch(t, ivec3(c.x, c.z, c.y), 0).r * 255.0 + 0.5);
+	return opaque_lut[clamp(id, 0, 127)];
+}
+
+// overlapping sheets of construction paper laid over the ground: which sheet
+// a point is on (x), how far it is from the sheet's cut edge (y), and which
+// side of that edge lies on top (z: 1 near the overlapping edge)
+vec3 sheets(vec2 g, float size) {
+	vec2 q = g / size;
+	vec2 i = floor(q);
+	float best = 9.0;
+	float second = 9.0;
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = i + vec2(float(x), float(y));
+			vec2 o = c + 0.2 + 0.6 * vec2(hash12(c), hash12(c + 17.3));
+			float d = length(q - o);
+			if (d < best) { second = best; best = d; id = hash12(c + 3.7); }
+			else if (d < second) { second = d; }
+		}
+	}
+	return vec3(id, (second - best) * size * 0.5, 0.0);
+}
+
+// a face of corrugated card: as made, the smooth kraft liner (soft long
+// wrinkles); cut open, the fluted inside - and round a cut, the torn liner
+vec3 card_face(vec3 col, vec2 g, vec2 p, bool side, float dug, float corner_d, float layers, float detail) {
+	if (dug < 0.5) {
+		col *= 0.95 + 0.08 * fbm(vec2(g.x * 0.8 + g.y * 0.3, g.y * 2.2));
+		col *= 1.0 - 0.06 * line_mask(abs(fbm(g * 0.7) - 0.5), 0.02) * detail;   // a crease or two
+		return col;
+	}
+	if (side) {
+		col = corrugated(col, g, layers, detail);
+	} else {
+		// looking down on the flutes where the liner has been peeled away
+		float r = 0.5 + 0.5 * sin(g.x * 6.2831 * 6.0);
+		col *= mix(0.95, 0.84 + 0.2 * r, detail);
+		float keep = smoothstep(0.55, 0.6, fbm(g * 1.7));                 // patches of liner still stuck on
+		col = mix(col, col * 1.04, keep);
+	}
+	// the torn paper skin round a cut edge: lighter, fibrous, ragged
+	float rag = 0.07 + 0.04 * vnoise(g * 23.0);
+	float torn = 1.0 - smoothstep(rag - 0.012, rag, corner_d);
+	col = mix(col, col * 1.16 + vec3(0.04, 0.03, 0.02), torn * detail);
 	return col;
 }
 
 // now and then a block is patched with an X of masking tape
 vec3 tape_patch(vec3 col, vec2 p, float bh, float detail) {
-	if (bh < 0.9) return col;
+	if (bh < 0.965 || detail < 0.05) return col;
 	float k = fract(bh * 37.0);
 	vec2 c = vec2(0.35 + 0.3 * k, 0.4 + 0.25 * fract(bh * 91.0));
 	float a = 0.6 + 0.4 * k;
@@ -115,7 +181,7 @@ vec3 tape_patch(vec3 col, vec2 p, float bh, float detail) {
 	float t = min(t1, t2);
 	float on = line_mask(t, 0.055);
 	vec3 tape = vec3(0.93, 0.86, 0.66) * (0.96 + 0.06 * vnoise(p * 40.0));
-	col = mix(col, tape, on * 0.9);
+	col = mix(col, tape, on * 0.9 * detail);
 	col *= 1.0 - 0.18 * line_mask(abs(t - 0.055), 0.008);   // its edges
 	return col;
 }
@@ -142,14 +208,38 @@ void fragment() {
 	vec2 p = side ? vec2(abs(n.x) > 0.5 ? loc.z : loc.x, loc.y) : loc.xz;
 	float bh = hash13(cell);                        // one random number per block
 
+	// the neighbourhood, from the block grid
+	ivec3 ci = ivec3(cell);
+	ivec3 ai = ci + ivec3(n);                       // the open cell this face looks into
+	ivec3 t1 = side ? (abs(n.x) > 0.5 ? ivec3(0, 0, 1) : ivec3(1, 0, 0)) : ivec3(1, 0, 0);
+	ivec3 t2 = side ? ivec3(0, 1, 0) : ivec3(0, 0, 1);
+	float dug = solid_in(vox_orig, ai);             // it was solid when the map was made: a cut face
+	// soft occlusion where this face meets other blocks (per corner, blended)
+	float sl = solid_in(vox_now, ai - t1), sr = solid_in(vox_now, ai + t1);
+	float sd = solid_in(vox_now, ai - t2), su = solid_in(vox_now, ai + t2);
+	float cld = solid_in(vox_now, ai - t1 - t2), crd = solid_in(vox_now, ai + t1 - t2);
+	float clu = solid_in(vox_now, ai - t1 + t2), cru = solid_in(vox_now, ai + t1 + t2);
+	float o_ld = sl * sd > 0.5 ? 3.0 : sl + sd + cld;
+	float o_rd = sr * sd > 0.5 ? 3.0 : sr + sd + crd;
+	float o_lu = sl * su > 0.5 ? 3.0 : sl + su + clu;
+	float o_ru = sr * su > 0.5 ? 3.0 : sr + su + cru;
+	vec2 sp = smoothstep(0.0, 1.0, p);
+	float occ = mix(mix(o_ld, o_rd, sp.x), mix(o_lu, o_ru, sp.x), sp.y) / 3.0;
+	float ao = 1.0 - ao_strength * occ * occ * (2.0 - occ);
+	// convex corners: the face ends where the block beside it is open
+	float el = 1.0 - solid_in(vox_now, ci - t1), er = 1.0 - solid_in(vox_now, ci + t1);
+	float ed = 1.0 - solid_in(vox_now, ci - t2), eu = 1.0 - solid_in(vox_now, ci + t2);
+	float corner_d = min(min(mix(9.0, p.x, el), mix(9.0, 1.0 - p.x, er)), min(mix(9.0, p.y, ed), mix(9.0, 1.0 - p.y, eu)));
+
 	// fine detail (fluting, fibres) fades out with distance, so far terrain
 	// stays calm instead of shimmering
 	float detail = 1.0 - smoothstep(18.0, 55.0, length(to_cam));
 	vec3 col = base;
 	if (flags > 0) {
-		col *= 0.95 + 0.10 * bh;                    // no two cubes cut quite alike
+		// slow colour drift across the ground (never per block, so no checkerboard)
+		col *= 0.93 + 0.14 * vnoise(world_pos.xz * 0.09 + world_pos.y * 0.05);
 		if (flags == 1) {
-			col *= clamp(0.72 + 0.28 * cell.y / 28.0, 0.72, 1.0);   // darker deeper down
+			col *= clamp(0.78 + 0.22 * cell.y / 28.0, 0.78, 1.0);   // a little darker deeper down
 		}
 	}
 	float edge = min(min(p.x, 1.0 - p.x), min(p.y, 1.0 - p.y));
@@ -159,14 +249,8 @@ void fragment() {
 
 	if (code == CARDBOARD || code == BEDROCK || code == WALL) {
 		if (code == CARDBOARD) col *= KRAFT;
-		if (side) {
-			col = corrugated(col, g, code == BEDROCK ? 2.0 : 3.0, detail);
-		} else {
-			// the kraft liner on top: long fibres and the odd pencil mark
-			col *= 0.94 + 0.12 * fbm(vec2(g.x * 9.0, g.y * 2.0));
-			if (bh > 0.86) col *= 1.0 - 0.25 * line_mask(seg(p, vec2(0.2, 0.3 + bh * 0.3), vec2(0.7, 0.35 + bh * 0.2)), 0.012);
-		}
-		if (code == CARDBOARD) col = tape_patch(col, p, bh, detail);
+		col = card_face(col, g, p, side, dug, corner_d, code == BEDROCK ? 2.0 : 3.0, detail);
+		if (code == CARDBOARD && dug < 0.5) col = tape_patch(col, p, bh, detail);
 		if (code == WALL) {
 			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.15, 0.85)), 0.045);   // split-pin fasteners
 			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.85, 0.15)), 0.045);
@@ -183,7 +267,8 @@ void fragment() {
 			float run = 0.05 + 0.34 * r * r;
 			float round_ = sqrt(max(0.0, 1.0 - pow(2.0 * fu - 1.0, 2.0)));
 			float cut = 0.76 - run * round_ + 0.03 * vnoise(g * 13.0);
-			vec3 dirt = corrugated(vec3(0.47, 0.31, 0.20) * KRAFT * (dot(base, vec3(0.333)) / 0.423), g, 3.0, detail);
+			vec3 dirt = card_face(vec3(0.47, 0.31, 0.20) * KRAFT * (dot(base, vec3(0.333)) / 0.423), g, p, true, dug, corner_d, 3.0, detail);
+			if (dug > 0.5) cut = mix(0.86, cut, 0.4);     // a cut through grass leaves just a thin green skin
 			if (flags == 1) dirt *= clamp(0.62 + 0.38 * cell.y / 28.0, 0.62, 1.0);
 			float on_grass = step(cut, p.y);
 			vec3 felt = green * (0.92 + 0.12 * fbm(g * 6.0) + 0.06 * (hash12(floor(g * 96.0)) - 0.5) * detail);
@@ -192,11 +277,20 @@ void fragment() {
 			// the felt throws a little shadow on the card under it
 			col *= 1.0 - 0.3 * (1.0 - on_grass) * (1.0 - smoothstep(0.0, 0.08, cut - p.y));
 		} else {
-			col *= 0.92 + 0.14 * fbm(g * 7.0);
-			col *= 1.0 + 0.07 * (hash12(floor(g * 96.0)) - 0.5) * detail;   // felt fuzz
+			// big overlapping sheets of construction paper, each a slightly
+			// different green, every cut edge throwing a thin shadow
+			vec3 sh = sheets(g, 5.5);
+			col *= 0.9 + 0.2 * sh.x;
+			col *= 0.95 + 0.07 * fbm(g * 3.0);
+			col *= 1.0 - 0.28 * (1.0 - smoothstep(0.0, 0.09, sh.y));
+			col *= 1.0 + 0.1 * line_mask(abs(sh.y - 0.1), 0.012);
 		}
 	} else if (code == STONE) {
-		// grey painted card: dry-brush strokes and pencilled cracks
+		// grey painted card: dry-brush strokes and pencilled cracks; cut open,
+		// it is grey board with the same fluted inside
+		if (dug > 0.5) {
+			col = card_face(col * 0.95, g, p, side, 1.0, corner_d, 2.0, detail);
+		}
 		col *= 0.9 + 0.16 * fbm(vec2(g.x * 3.0 + g.y * 5.0, g.y * 1.5));
 		if (bh > 0.35) {
 			vec2 a = vec2(0.1 + 0.3 * bh, 0.95);
@@ -263,12 +357,14 @@ void fragment() {
 		emit = col * 0.18;
 		outline = 0.3;
 	} else if (code == FELT) {
-		// felt with a stitched border
-		col *= 0.9 + 0.2 * vnoise(g * 26.0);
-		float dash = step(0.5, fract((p.x + p.y) * 8.0));
-		float stitch = line_mask(abs(edge - 0.1), 0.012) * dash;
-		col = mix(col, vec3(0.97, 0.94, 0.86), 0.7 * stitch);
-		grain = 0.12;
+		// team-painted cardboard: poster paint in brush strokes, the flutes
+		// faintly showing through, worn back to kraft on the corners
+		float stroke = fbm(vec2(g.x * 1.2 + g.y * 0.3, g.y * 14.0));
+		col *= 0.9 + 0.16 * stroke;
+		col *= 0.97 + 0.03 * sin(g.x * 6.2831 * 6.0) * detail;
+		float wear = smoothstep(0.08, 0.0, corner_d + 0.05 * (vnoise(g * 9.0) - 0.5));
+		col = mix(col, vec3(0.74, 0.56, 0.36), 0.75 * wear);
+		grain = 0.04;
 	} else if (code == BRICK) {
 		// paper bricks, chalk mortar
 		float row = floor(g.y * 4.0);
@@ -279,14 +375,23 @@ void fragment() {
 		col *= 0.92 + 0.16 * hash12(vec2(floor(bx), row));
 		col = mix(col, vec3(0.92, 0.88, 0.80), 0.75 * mortar);
 	} else if (code == LEAVES) {
-		// overlapping paper scallops, darker at each rim
-		vec2 q = g * 3.0;
-		q.x += 0.5 * mod(floor(q.y), 2.0);
-		vec2 f = fract(q) - vec2(0.5, 0.75);
-		float d = length(f);
-		col *= 0.88 + 0.22 * smoothstep(0.55, 0.0, d);
-		col *= 1.0 - 0.3 * line_mask(abs(d - 0.55), 0.03);
-		outline = 0.12;
+		// layered cardstock leaves: rows of scalloped strips, each row's
+		// edge overlapping the one below and dropping a shadow on it
+		vec2 q = g * vec2(2.5, 2.5);
+		float row = floor(q.y);
+		float fy = fract(q.y);
+		float sx = q.x + 0.5 * mod(row, 2.0);
+		float scal = 0.32 - 0.24 * sqrt(max(0.0, 1.0 - pow(2.0 * fract(sx) - 1.0, 2.0)));   // the strip's scalloped bottom edge
+		bool own = fy >= scal;
+		float piece = own ? row : row - 1.0;
+		col *= 0.84 + 0.3 * hash12(vec2(floor(q.x * 0.5 + 0.5 * mod(piece, 2.0)), piece + cell.x * 0.13));
+		if (own) {
+			col *= 1.06 - 0.12 * (fy - scal);                             // the strip catches light at its curled edge
+			col *= 1.0 - 0.35 * line_mask(fy - scal, 0.02);               // its cut rim
+		} else {
+			col *= 0.62 + 0.38 * smoothstep(0.0, 0.22, scal - fy);        // the shadow under the strip above
+		}
+		outline = 0.2;
 	} else if (code == SHROOM_CAP) {
 		// painted cap with white dots
 		for (int i = 0; i < 2; i++) {
@@ -320,12 +425,13 @@ void fragment() {
 	// every surface is paper: a fine grain
 	grain *= detail;
 	col *= 1.0 - grain + 2.0 * grain * vnoise(world_pos.xz * 31.0 + world_pos.y * 17.0);
-	// a pencilled edge round every cube (the voxel is part of the look)
+	// real corners only: a crisp cut line with a lighter worn band inside it
 	if (code != PLAIN && flags != 0) {
-		col *= 1.0 - outline * line_mask(edge, 0.025);
-	} else if (code != PLAIN) {
-		col *= 1.0 - outline * 0.6 * line_mask(edge, 0.02);
+		col *= 1.0 + 0.1 * line_mask(abs(corner_d - 0.04), 0.025) * detail;
+		col *= 1.0 - outline * line_mask(corner_d, 0.018);
 	}
+	col *= ao;
+	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 
 	ALBEDO = col;
 	EMISSION = emit;

@@ -32,7 +32,7 @@ func _ready() -> void:
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.68, 0.68, 0.86)   # (shade leans cool lavender, like an ink wash)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.72
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.90, 0.88, 0.82)
 	e.fog_density = 0.0055
@@ -51,7 +51,7 @@ func _ready() -> void:
 	sun.shadow_opacity = 1.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 70.0
-	sun.shadow_bias = 0.04
+	sun.shadow_bias = 0.3
 	sun.shadow_normal_bias = 1.2
 	add_child(sun)
 

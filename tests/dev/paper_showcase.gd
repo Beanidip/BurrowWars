@@ -25,6 +25,8 @@ func snap(n: String, frames := 10) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
 	print("shot %s  (%d fps)" % [n, Engine.get_frames_per_second()])
+	if OS.get_environment("STOP") != "" and n.begins_with(OS.get_environment("STOP")):
+		get_tree().quit()
 
 
 func look(from: Vector3, at: Vector3, first := true) -> void:
@@ -83,14 +85,13 @@ func _run() -> void:
 	var p: Vector3 = ground.call(home.x + 14.0, home.z + 10.0)
 	look(p + Vector3(0, 1.0, 0), mid + Vector3(0, 2, 0))
 	await snap("02_surface_first")
-	# 3 a dug-out cliff face: dirt layers, grass fringe, stone
-	var cliff: Vector3 = ground.call(mid.x - 10.0, mid.z - 6.0)
-	for dx in range(-3, 4):
-		for dz in range(0, 3):
-			for dy in range(-6, 1):
-				var c := Vector3i(int(cliff.x) + dx, int(cliff.y) + dy, int(cliff.z) + dz)
-				s.m.world.set_block(c, Blocks.AIR)
-	look(cliff + Vector3(0.5, -6, 6), cliff + Vector3(0.5, -3, 0))
+	# 3 a pit dug into open ground: the cut shows the cardboard's corrugated inside
+	var pit: Vector3 = ground.call(home.x + 13.0, home.z + 1.0)
+	for dx in range(-2, 3):
+		for dz in range(2, 6):
+			for dy in range(-4, 0):
+				s.m.world.set_block(Vector3i(int(pit.x) + dx, int(pit.y) + dy, int(pit.z) + dz), Blocks.AIR)
+	look(pit + Vector3(0.5, -4.0, 2.6), pit + Vector3(0.5, -2.6, 6.0))
 	await snap("03_cut_cliff", 30)
 	# 4 cheese, scrap, obsidian, ice, chiselled stone set out in a row
 	var row: Vector3 = ground.call(home.x + 6.0, home.z + 18.0)
