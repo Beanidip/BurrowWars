@@ -67,7 +67,9 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 				if layered and world.gates.has(Vector3i(x, y, z)):
 					# a gate holding a gadget: the see-through gate box wraps the gadget
 					var gcol: Color = Blocks.COLOR[Blocks.GATE_BLUE if int(world.gates[Vector3i(x, y, z)]) == 0 else Blocks.GATE_RED]
+					var w0 := tv.size()
 					_box(tv, tc, mn - Vector3(0.012, 0.012, 0.012), mn + Vector3(1.012, 1.012, 1.012), gcol)
+					t_tags.append(Vector3i(w0, tv.size(), PAPER_CELLOPHANE))   # (plastic wrap)
 				if Blocks.is_glass(id) or id == Blocks.BUBBLE:
 					# glass (and bubbles): one see-through face wherever it meets something it can be seen through
 					var g0 := tv.size()
@@ -134,7 +136,9 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 						else:
 							t_tags.append(Vector3i(l0, tv.size(), PAPER_WATER))
 					Blocks.GATE_BLUE, Blocks.GATE_RED:
+						var w1 := tv.size()
 						_box(tv, tc, mn + Vector3(0.01, 0.01, 0.01), mn + Vector3(0.99, 0.99, 0.99), col)
+						t_tags.append(Vector3i(w1, tv.size(), PAPER_CELLOPHANE))   # (plastic wrap)
 					Blocks.LADDER:
 						var wood := col * depth
 						o_tags.append(Vector3i(ov.size(), ov.size() + 36 * 4 + 36 * 6, PAPER_STICKS))   # (craft sticks)

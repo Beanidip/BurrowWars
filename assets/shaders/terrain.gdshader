@@ -50,6 +50,7 @@ uniform vec3 bounce_color = vec3(0.95, 0.72, 0.50);
 uniform vec3 sky_fill = vec3(0.62, 0.74, 0.98);
 const float NEAR_GRID = 70.0;
 uniform float saturation = 1.15;
+uniform sampler2D scrap_tex : source_color, filter_linear_mipmap;
 uniform sampler3D vox_now : filter_nearest;
 uniform sampler3D vox_orig : filter_nearest;
 uniform float opaque_lut[128];
@@ -405,17 +406,22 @@ void fragment() {
 			height -= 0.012 * line_mask(crack, 0.02);
 		}
 	} else if (code == FOIL) {
-		// crumpled foil: sharp facets that catch the light
-		float k = vnoise(g * 5.0) * 0.6 + vnoise(g * 13.0) * 0.4;
-		float facet = abs(fract(k * 4.0) - 0.5) * 2.0;
-		col *= 0.72 + 0.55 * facet;
-		col = mix(col, vec3(1.0), 0.18 * pow(facet, 6.0));
-		// and now and then a bottle cap pressed into it
-		if (bh > 0.55) {
-			float r = length(p - vec2(0.5));
-			col *= 1.0 - 0.3 * line_mask(abs(r - 0.28), 0.03);
-			col *= 1.0 - 0.2 * step(r, 0.25) * step(0.5, fract(atan(p.y - 0.5, p.x - 0.5) * 3.18));
-		}
+		// scrap: the original scrap picture remade as cut paper and foil pieces
+		// (tools/paper_props.py -> scrap_paper.png): nuts, bolts, gears, a
+		// clamp on a dark kraft box floor. The pieces stand proud, the grey
+		// metal ones are foil and glint as the view moves
+		vec2 sq = vec2(p.x, 1.0 - p.y);
+		vec3 tx = texture(scrap_tex, sq).rgb;
+		float lum = dot(tx, vec3(0.299, 0.587, 0.114));
+		float piece = smoothstep(0.24, 0.3, lum);
+		col = tx * 1.08;
+		height += piece * 0.02 + lum * 0.006;
+		float grey = 1.0 - smoothstep(0.05, 0.16, max(max(tx.r, tx.g), tx.b) - min(min(tx.r, tx.g), tx.b));
+		vec3 V = normalize(to_cam);
+		float glint = pow(max(0.0, sin(dot(V, vec3(7.0, 5.0, 3.0)) + dot(g, vec2(9.0, 6.0)))), 8.0);
+		col = mix(col, vec3(1.0), grey * piece * glint * 0.45 * detail);
+		grain = 0.02;
+		outline = 0.35;
 	} else if (code == CARDSTOCK) {
 		// dark folded cardstock: one crease across each face
 		float diag = bh > 0.5 ? p.x - p.y : p.x + p.y - 1.0;
@@ -437,17 +443,40 @@ void fragment() {
 		col *= 1.0 + 0.25 * (1.0 - smoothstep(0.0, 0.12, edge));
 		outline = 0.08;
 	} else if (code == LAVA) {
-		// layered orange and red paper, its ripples drifting
-		float w = sin(g.x * 2.1 + TIME * 1.2) + sin(g.y * 2.7 - TIME * 0.9) + sin((g.x + g.y) * 1.3 + TIME * 0.7);
-		float band = fract(w * 0.35 + 0.5);
-		vec3 c1 = vec3(1.0, 0.36, 0.06);
-		vec3 c2 = vec3(1.0, 0.62, 0.12);
-		vec3 c3 = vec3(0.86, 0.16, 0.08);
-		col = band < 0.33 ? c3 : (band < 0.7 ? c1 : c2);
-		col *= 1.0 - 0.25 * line_mask(min(abs(band - 0.33), abs(band - 0.7)), 0.03);
+		// lava like the water: stacked layers of wave-cut paper - deep red,
+		// orange, gold - drifting over each other, each throwing a thin shadow;
+		// scattered with glitter that twinkles and confetti that tumbles past
+		vec2 lg = side ? vec2(g.x, g.y * 0.5) : g;
+		float w1 = lg.y * 0.9 + 0.22 * sin(lg.x * 1.6 + TIME * 0.6) + 0.1 * sin(lg.x * 4.1 - TIME * 0.4);
+		float w2 = lg.y * 0.9 + 0.22 * sin(lg.x * 1.6 + 2.1 - TIME * 0.5) + 0.1 * sin(lg.x * 3.3 + TIME * 0.45) + 0.45;
+		float b1 = fract(w1 + TIME * 0.07);
+		float b2 = fract(w2 + TIME * 0.05);
+		float on1 = step(0.45, b1);
+		float on2 = step(0.72, b2);
+		col = mix(vec3(0.80, 0.12, 0.06), vec3(1.0, 0.40, 0.06), on1);
+		col *= 1.0 - 0.25 * (1.0 - on1) * (1.0 - smoothstep(0.0, 0.08, 0.45 - b1));
+		col *= 1.0 - 0.2 * (1.0 - on2) * on1 * (1.0 - smoothstep(0.0, 0.07, 0.72 - b2));
+		col = mix(col, vec3(1.0, 0.72, 0.16), on2);
+		// glitter: tiny flecks that wink on and off
+		vec2 gc = floor(g * 28.0);
+		float gk = hash12(gc);
+		float tw = 0.5 + 0.5 * sin(TIME * (3.0 + 5.0 * gk) + gk * 40.0);
+		float fleck = step(0.86, gk) * step(0.75, tw);
+		col = mix(col, mix(vec3(1.0, 0.92, 0.55), vec3(1.0), step(0.95, gk)), fleck);
+		// confetti: little paper rectangles in party colours, drifting and turning
+		vec2 cq = g * 3.0 + vec2(TIME * 0.25, TIME * 0.12);
+		vec2 cc = floor(cq);
+		float ck = hash12(cc + 3.3);
+		vec2 cf = fract(cq) - vec2(0.3 + 0.4 * hash12(cc + 9.1), 0.3 + 0.4 * hash12(cc + 1.7));
+		float ang = ck * 6.28 + TIME * (ck - 0.5) * 2.0;
+		vec2 rf = vec2(cos(ang) * cf.x - sin(ang) * cf.y, sin(ang) * cf.x + cos(ang) * cf.y);
+		float conf = step(0.55, ck) * step(abs(rf.x), 0.11) * step(abs(rf.y), 0.05);
+		vec3 cp = ck < 0.66 ? vec3(1.0, 0.45, 0.7) : (ck < 0.77 ? vec3(1.0, 0.9, 0.3) : (ck < 0.88 ? vec3(0.45, 0.85, 1.0) : vec3(1.0, 1.0, 0.95)));
+		col = mix(col, cp, conf);
+		height += conf * 0.006;
 		emit = col * 0.85;
 		outline = 0.0;
-		grain = 0.03;
+		grain = 0.02;
 	} else if (code == CHEESE) {
 		// a sculpted paper cheese: holes with drawn shadows
 		col *= 1.05;

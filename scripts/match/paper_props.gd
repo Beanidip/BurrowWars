@@ -128,9 +128,9 @@ func _on_block(cell: Vector3i, _old: int, _new: int) -> void:
 	## Dug out from under, or built over: the paper flower goes.
 	if not _decor.has(cell):
 		return
-	for card: Sprite3D in _decor[cell]:
+	for card: Variant in _decor[cell]:      # (untyped: a card may already be freed by its other cell)
 		if is_instance_valid(card):
-			card.queue_free()
+			(card as Node).queue_free()
 	_decor.erase(cell)
 
 

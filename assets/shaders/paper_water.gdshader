@@ -30,6 +30,13 @@ float hash12(vec2 p) {
 	return fract((p3.x + p3.y) * p3.z);
 }
 
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 float line_mask(float d, float w) {
 	float aa = fwidth(d) + 0.002;
 	return 1.0 - smoothstep(w, w + aa, d);
@@ -100,10 +107,22 @@ void fragment() {
 		col *= 1.0 - 0.3 * (1.0 - foam) * (1.0 - smoothstep(0.0, 0.06, near - edge)) * step(near, 2.0);
 		a = mix(0.8, 0.96, foam);
 	} else if (code == 7) {
-		// cellophane: clear, with bright streaks
-		float s = fract((world_pos.x + world_pos.y + world_pos.z) * 0.9);
-		col = mix(col, vec3(1.0), 0.45 * line_mask(abs(s - 0.5), 0.05));
-		a = max(a, 0.35);
+		// plastic wrap (glass, team gates): clear film stretched over the block,
+		// tinted by what it is; long crinkles where it was pulled taut, a
+		// bright sheen along them, and milkier where it folds over an edge or
+		// is seen at a glance (fresnel)
+		vec3 fn = abs(dn.x) > 0.5 ? vec3(sign(dn.x), 0, 0) : (abs(dn.y) > 0.5 ? vec3(0, sign(dn.y), 0) : vec3(0, 0, sign(dn.z)));
+		vec2 q = abs(fn.y) > 0.5 ? world_pos.xz : (abs(fn.x) > 0.5 ? world_pos.zy : world_pos.xy);
+		vec3 V = normalize(CAMERA_POSITION_WORLD - world_pos);
+		float fres = pow(1.0 - abs(dot(V, fn)), 3.0);
+		vec2 lq = vec2(q.x * 0.8 + q.y * 1.9, q.y * 0.35 - q.x * 0.2);   // stretched diagonally
+		float crinkle = vnoise(lq * 3.0) * 0.65 + vnoise(lq * 7.3 + 4.1) * 0.35;
+		float crease = line_mask(abs(crinkle - 0.5), 0.025);
+		float sheen = pow(max(0.0, 1.0 - abs(crinkle - 0.62) * 6.0), 4.0);
+		vec2 f = fract(q);
+		float rim = 1.0 - smoothstep(0.0, 0.06, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+		col = mix(col * 1.1, vec3(1.0), 0.55 * sheen + 0.3 * crease + 0.12 * rim);
+		a = clamp(0.1 + 0.22 * fres + 0.42 * sheen + 0.22 * crease + 0.18 * rim, 0.0, 0.85);
 	}
 	ALBEDO = col;
 	ALPHA = a;

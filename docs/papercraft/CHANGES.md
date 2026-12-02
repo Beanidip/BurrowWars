@@ -199,3 +199,25 @@ What changed, and how:
 
 The unit tests (1444 checks) and controller tests pass. Gameplay and
 networking are untouched.
+
+## Pass 5: fixes and materials
+
+- **Crash fix** ("Trying to assign invalid previously freed instance" in
+  `paper_props.gd`): each paper flower is listed under two cells, the grass
+  block under it and the cell it stands in. Digging one freed the card, and
+  the next change to the other cell then looped over the freed card with a
+  typed `Sprite3D` loop variable. The loop is now untyped and checks
+  `is_instance_valid` first. Regression test: `paper_props_dig`.
+- **Plastic wrap** on glass and team gates (including the gate box that
+  wraps a gadget): clear film tinted by the block, with crinkles stretched
+  diagonally, a bright sheen along them, and milkier at the folded edges
+  and at grazing angles.
+- **Scrap**: the original scrap picture is remade at 256 px as cut paper and
+  foil by `tools/paper_props.py` (`assets/blocks/scrap_paper.png`): the
+  same nuts, bolts, gears and clamp, with rounded cut shapes, a drop shadow
+  under every piece and darker cut rims, on a dark kraft floor. In the
+  terrain shader the pieces stand proud (bump) and the grey metal ones
+  glint as the view moves.
+- **Lava**: built like the water, from stacked wave-cut paper layers in deep
+  red, orange and gold drifting over each other, scattered with twinkling
+  glitter and tumbling party-coloured confetti. It still glows.

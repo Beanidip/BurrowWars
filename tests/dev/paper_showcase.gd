@@ -94,15 +94,19 @@ func _run() -> void:
 	look(pit + Vector3(0.5, -4.0, 2.6), pit + Vector3(0.5, -2.6, 6.0))
 	await snap("03_cut_cliff", 30)
 	# 4 cheese, scrap, obsidian, ice, chiselled stone set out in a row
-	var row: Vector3 = ground.call(home.x + 6.0, home.z + 18.0)
-	var ids := [Blocks.CHEESE, Blocks.SCRAP, Blocks.OBSIDIAN, Blocks.ICE, Blocks.STONE, Blocks.BRICK, Blocks.TNT, Blocks.GLOW]
+	var row: Vector3 = ground.call(home.x + 6.0, home.z + 18.0) + Vector3(0, 6, 0)
+	for sx in range(-2, 26):              # a raised stone stage to set them out on
+		for sz in range(-2, 12):
+			s.m.world.set_block(Vector3i(int(row.x) + sx, int(row.y) - 1, int(row.z) + sz), Blocks.STONE)
+	var ids := [Blocks.CHEESE, Blocks.SCRAP, Blocks.OBSIDIAN, Blocks.ICE, Blocks.STONE, Blocks.BRICK, Blocks.TNT, Blocks.GLOW,
+		Blocks.PAINT_0 + Blocks.PALETTE_SOLID, Blocks.GATE_BLUE, Blocks.LAVA, Blocks.SCRAP]
 	for i in ids.size():
-		s.m.world.set_block(Vector3i(int(row.x) + i * 2, int(row.y) + 1, int(row.z)), ids[i])
-	var carved := Vector3i(int(row.x) + 8, int(row.y) + 1, int(row.z))
+		s.m.world.set_block(Vector3i(int(row.x) + i * 2, int(row.y), int(row.z)), ids[i])
+	var carved := Vector3i(int(row.x) + 8, int(row.y), int(row.z))
 	for mx in 4:
 		for my in range(3, 7):
 			s.m.world.set_micro(carved, Vector3i(mx, my, 0), false)
-	look(row + Vector3(7.5, 1.5, 6.5), row + Vector3(7.5, 1.0, 0))
+	look(row + Vector3(15.5, 0.2, 4.5), row + Vector3(15.5, 0.3, 0))
 	await snap("04_materials", 30)
 	# 5 trees and mushrooms
 	var leaf := find(Blocks.LEAVES, mid)

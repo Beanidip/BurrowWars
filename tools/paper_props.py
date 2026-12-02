@@ -10,6 +10,8 @@
                                emblem, hung from a wooden rod.
   assets/props/flower_<n>.png  felt flowers on a paper stem, white cut edge.
   assets/props/tuft_<n>.png    a tuft of layered cut-paper grass blades.
+  assets/blocks/scrap_paper.png  the scrap block's original picture remade as
+                               cut paper and foil (read by the terrain shader).
   assets/props/burst.png       a comic-book explosion starburst.
   assets/props/tree_<n>.png    backdrop trees: faceted folded-card crowns
                                (low-poly, each facet its own shade) on a
@@ -264,6 +266,39 @@ def fibres(seed, size=64):
     return img
 
 
+def scrap_paper(size=256):
+    """The original scrap block picture (assets/blocks/scrap.png), remade as a
+    pile of cut paper and foil pieces: each part's pixel shape rounded off as
+    if cut with scissors, a soft shadow under every piece, a darker cut rim,
+    and the dark background turned into the shadowy kraft box they sit in."""
+    src = Image.open(os.path.join(ROOT, "assets", "blocks", "scrap.png")).convert("RGB")
+    k = size // src.width
+    big = src.resize((size, size), Image.NEAREST).filter(ImageFilter.ModeFilter(k + 3))
+    px = big.load()
+    bg = Image.new("L", (size, size), 0)
+    bpx = bg.load()
+    for y in range(size):
+        for x in range(size):
+            r, g, b = px[x, y]
+            # the original background is a dark olive: everything else is a piece
+            if r < 110 and g < 110 and b < 70 and abs(r - g) < 40:
+                bpx[x, y] = 255
+    pieces = bg.point(lambda v: 255 - v).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    kraft = Image.new("RGB", (size, size), (92, 70, 44))
+    noise = Image.effect_noise((size, size), 18).convert("L").point(lambda v: 228 + (v - 128) // 6)
+    kraft = ImageChops.multiply(kraft, Image.merge("RGB", (noise, noise, noise)))
+    out = kraft.copy()
+    shadow = Image.new("L", (size, size), 0)
+    shadow.paste(pieces, (4, 6))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(4)).point(lambda v: v * 0.6)
+    out.paste((40, 28, 18), (0, 0), shadow)
+    out.paste(big, (0, 0), pieces)
+    rim = pieces.filter(ImageFilter.FIND_EDGES).point(lambda v: 170 if v > 40 else 0)
+    dark = ImageChops.multiply(big, Image.new("RGB", (size, size), (150, 150, 150)))
+    out.paste(dark, (0, 0), rim)
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for i in range(3):
@@ -279,6 +314,7 @@ def main():
     for i in range(3):
         tuft(20 + i).save(os.path.join(OUT, "tuft_%d.png" % i))
     burst().save(os.path.join(OUT, "burst.png"))
+    scrap_paper().save(os.path.join(ROOT, "assets", "blocks", "scrap_paper.png"))
     for i in range(4):
         tree(i).save(os.path.join(OUT, "tree_%d.png" % i))
     print("wrote", OUT)

@@ -85,6 +85,7 @@ func _ready() -> void:
 	lut.resize(128)
 	for id in Blocks.COUNT:
 		lut[id] = float(Blocks.OPAQUE[id])
+	_mat_opaque.set_shader_parameter("scrap_tex", load("res://assets/blocks/scrap_paper.png"))
 	for mat: ShaderMaterial in [_mat_opaque, _mat_trans]:
 		mat.set_shader_parameter("opaque_lut", lut)
 		mat.set_shader_parameter("world_size", Vector3(SX, SY, SZ))
