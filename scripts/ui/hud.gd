@@ -278,12 +278,17 @@ func _build_top() -> void:
 		_countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_countdown.visible = false
 		_root.add_child(_countdown)
+	# alerts and messages: top right, out of the way of the crosshair, see-through
 	_toasts = VBoxContainer.new()
-	_toasts.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_toasts.position.y = 70
+	_toasts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_toasts.offset_right = -14
+	_toasts.offset_left = -14 - TOAST_W
+	_toasts.offset_top = 74
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toasts.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_toasts.add_theme_constant_override("separation", 4)
+	_toasts.modulate = Color(1, 1, 1, 0.78)
 	_root.add_child(_toasts)
 
 
@@ -518,6 +523,7 @@ func _slot(key: String, icon: String) -> PanelContainer:
 const SLOT_WIDE := 116.0         # the Q gadget and gear names: a fixed width, so the corner panel never grows
 
 
+const TOAST_W := 400.0           # the alerts column, top right
 const ABILITY_W := 140.0         # the abilities column: a fixed width, so a cooldown appearing never moves the bar
 
 
@@ -654,6 +660,8 @@ func _process(_delta: float) -> void:
 			_gear_state.text = "up %.0fs" % ceilf(rat.shield_t)
 		elif rat.gear == "bubbles":
 			_gear_state.text = "on" if rat.bubbles_on else "off"
+		elif rat.gear == "shroombag":
+			_gear_state.text = "x%d" % rat.shrooms   # (mushrooms in the bag)
 		else:
 			_gear_state.text = ("%.0fs" % ceilf(rat.gear_cd)) if rat.gear_cd > 0.0 else "ready"
 	_sync_cheese()
@@ -840,9 +848,11 @@ func _push_toast(text: String, color: Color) -> void:
 		var old := _toasts.get_child(0)
 		_toasts.remove_child(old)
 		old.queue_free()
-	var l := UiKit.label(text, 16, color)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_constant_override("outline_size", 6)
+	var l := UiKit.label(text, 15, color)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(TOAST_W, 0)
+	l.add_theme_constant_override("outline_size", 5)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_toasts.add_child(l)
 	var tw := l.create_tween()

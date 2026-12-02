@@ -561,6 +561,24 @@ func _crumb(key: int, body: Rat, carrying: bool) -> void:
 	fx.emit("crumb", body.position, null)
 
 
+func eat_shroom(rat: Rat) -> String:
+	## The Mushroom Bag (R): eat one for the mushroom boost.
+	if remote != null:
+		return remote.act("eat_shroom", [])
+	if rat.gear != "shroombag":
+		return "You need the Mushroom Bag"
+	if rat.shrooms <= 0 and not unlimited():
+		return "Your Mushroom Bag is empty - break mushroom blocks to fill it"
+	if rat.gear_cd > cd_slack(rat):
+		return "wait"
+	if not unlimited():
+		rat.shrooms -= 1
+	rat.shroom_t = Config.SHROOM_BOOST_TIME
+	rat.gear_cd = Config.SHROOM_EAT_CD
+	fx.emit("shroom", rat.position, rat.id)
+	return ""
+
+
 func raise_shield(rat: Rat) -> bool:
 	## Online, a player's game says it raised its shield: the authority checks
 	## the gear and cooldown, then raises it here too (bonks are judged here).
@@ -874,10 +892,16 @@ func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
 	elif rat == null:
 		return
 	if id == Blocks.SHROOM_CAP or id == Blocks.SHROOM_STEM:
-		# mushrooms: a burst of speed and quick stamina for a few seconds
-		if rat.shroom_t <= 0.0:
-			fx.emit("shroom", rat.position, rat.id)
-		rat.shroom_t = Config.SHROOM_BOOST_TIME
+		if rat.gear == "shroombag":
+			# wearing the Mushroom Bag: it goes in the bag, to eat later
+			if rat.shrooms < Config.SHROOM_BAG_MAX:
+				rat.shrooms += 1
+				fx.emit("pickup", rat.position, "shroom")
+		else:
+			# mushrooms: a burst of speed and quick stamina for a few seconds
+			if rat.shroom_t <= 0.0:
+				fx.emit("shroom", rat.position, rat.id)
+			rat.shroom_t = Config.SHROOM_BOOST_TIME
 	if drop == "scrap":
 		var gain := roundi(Config.BASE_SCRAP_PER_BLOCK * multiplier(rat.team))
 		if has_mutator("scrap_rush") and not free_mode:
@@ -2324,6 +2348,8 @@ func try_buy(rat: Rat, item_id: String) -> String:
 		rat.gear_cd = 0.0
 		rat.shield_t = 0.0
 		rat.bubbles_on = false
+		if item_id == "shroombag":
+			rat.shrooms = Config.SHROOM_BAG_START
 		fx.emit("buy", rat.position, item_id)
 		return ""
 	if item["kind"] == "gadget":

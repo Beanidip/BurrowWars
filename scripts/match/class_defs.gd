@@ -96,6 +96,8 @@ const SHOP := [
 		"desc": "A clockwork rat in your colours, wearing your name and holding a Golden Cheese high. Q sets it marching the way you face: it hops up steps, turns at walls and drops crumbs like a real carrier. An enemy who bonks it gets a TNT blast. Left alone it goes off after 20 s."},
 	{"id": "squeaker", "name": "Squeaker Pad", "kind": "gadget", "qty": 1, "cost": 15, "cat": "Traps",
 		"desc": "An alarm on the floor: when an enemy steps on it, it squeaks for everyone nearby and drops a beacon your team sees for 8 s. Three squeaks, then it's spent."},
+	{"id": "shroombag", "name": "Mushroom Bag", "kind": "gear", "qty": 1, "cost": Config.SHROOM_BAG_COST, "cat": "Gear",
+		"desc": "Comes with 5 mushrooms and holds up to 10. Breaking mushroom blocks fills it (instead of the boost there and then). Press R to eat one: 6 s of faster running and quick stamina. One piece of gear at a time."},
 	{"id": "gloves", "name": "Rat Grapple Gloves", "kind": "gear", "qty": 1, "cost": Config.GLOVES_COST, "cat": "Gear",
 		"desc": "Press R beside a teammate to pick them up (enemies can't be grabbed). Hold R to charge a throw - an arc shows where they'll land - and let go to throw. After letting go, 5 s before you can pick anyone up again. You walk a bit slower while carrying; they keep any cheese, and can break free by pressing jump three times quickly. One piece of gear at a time."},
 	{"id": "shield", "name": "Rat Knight Shield", "kind": "gear", "qty": 1, "cost": 12, "cat": "Gear",
@@ -135,7 +137,7 @@ const GADGET_NAME := {
 
 
 ## Gear: one piece worn at a time in the gear slot (R uses it).
-const GEAR := {"jetpack": "Jetpack", "shield": "Rat Knight Shield", "bubbles": "Bubble Shoes", "gloves": "Rat Grapple Gloves"}
+const GEAR := {"jetpack": "Jetpack", "shield": "Rat Knight Shield", "bubbles": "Bubble Shoes", "gloves": "Rat Grapple Gloves", "shroombag": "Mushroom Bag"}
 
 
 static func price(cls: Dictionary, item_id: String, free_mode: bool) -> int:

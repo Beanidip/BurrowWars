@@ -337,6 +337,7 @@ func on_private(p: Dictionary) -> void:
 	r.scrap_held = int(p.get("sh", r.scrap_held))
 	r.holding = int(p.get("hd", r.holding))
 	r.shroom_t = float(p.get("sb", r.shroom_t))   # (a mushroom boost, from the server)
+	r.shrooms = int(p.get("bag", r.shrooms))
 	if r.gear == "gloves" and float(p.get("gc", -1.0)) >= 0.0:
 		r.gear_cd = float(p["gc"])   # (the gloves' cooldown is the server's: a drop or break-free starts it there)
 	r.held_by = int(p.get("hb", r.held_by))

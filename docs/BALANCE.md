@@ -156,6 +156,8 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `6.0` | `SHROOM_BOOST_TIME` | s | Breaking a mushroom block (cap or stem) gives a boost this long; breaking another refreshes it. | `scripts/core/config.gd` |
 | `1.3` | `SHROOM_SPEED` | x running speed | Mushroom boost: running speed. | `scripts/core/config.gd` |
 | `2.5` | `SHROOM_REGEN` | x stamina refill | Mushroom boost: how much faster stamina refills. | `scripts/core/config.gd` |
+| `25` / `10` / `5` | `SHROOM_BAG_COST` / `SHROOM_BAG_MAX` / `SHROOM_BAG_START` | scrap / mushrooms | Mushroom Bag (gear): its price, how many it holds, how many it comes with. Breaking mushrooms fills it; R eats one for the boost. | `scripts/core/config.gd` |
+| `0.6` | `SHROOM_EAT_CD` | s | Mushroom Bag: time between eating two mushrooms. | `scripts/core/config.gd` |
 | `1.45` | `SPRINT_SPEED` | x running speed | Sprinting (hold Ctrl; tap L3 on a controller). | `scripts/core/config.gd` |
 | `18.0` | `SPRINT_STAMINA` | about 5.5 s of sprint for 100 stamina | Stamina per second while sprinting. | `scripts/core/config.gd` |
 | `25.0` | `SPRINT_RESUME` |  | Run dry and you can't sprint again until stamina is back to this. | `scripts/core/config.gd` |

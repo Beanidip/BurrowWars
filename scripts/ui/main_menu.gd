@@ -12,7 +12,7 @@ DIG  Hold left mouse. Dirt takes 2 hits, stone 4, scrap 5. Mined dirt, stone, ic
 
 CHEESE  Each golden block is one cheese. Walk over it to pick it up. Carrying cheese slows you down, more for every extra piece (45% / 34% / 25% speed), and your dash (Shift) is weaker (half with one cheese, less with more) and costs 40 stamina instead of 25 - build highways or get an escort. Walk into your base to bank it. G drops one.
 
-SPRINT  Hold Ctrl to run faster (on a controller, tap the left stick; hold it to drop a cheese). It drains stamina and none refills while you sprint - run dry and you must catch your breath before sprinting again. On ladders, in water or flying, Ctrl climbs down instead. Break a mushroom (cap or stem) for 6 s of faster running and quick stamina.
+SPRINT  Hold Ctrl to run faster (on a controller, tap the left stick; hold it to drop a cheese). It drains stamina and none refills while you sprint - run dry and you must catch your breath before sprinting again. On ladders, in water or flying, Ctrl climbs down instead. Break a mushroom (cap or stem) for 6 s of faster running and quick stamina - or, wearing the Mushroom Bag (gear), keep it in the bag and eat it later with R.
 
 BONK  Left-click an enemy rat to bonk it: nobody gets hurt, but they drop a cheese and can't grab it back for 2 seconds. A Rat Knight Shield (gear, R) raised for 5 s makes you bonk-proof.
 
@@ -22,7 +22,7 @@ SNEAKY STUFF  Bubble Shoes (gear): R switches them on, and stepping off an edge 
 
 SCRAP  Mine orange scrap for currency. Every cheese either team banks makes new scrap worth more. Spend it in the workshop (B, at your base): ladders, springs, conveyors, traps, TNT, gates. Conveyors and highways are laid into the floor you aim at; a conveyor runs toward the bright edge of your target square. Aim at a ladder and press Q to extend it up or down. Q places the equipped gadget, J changes it, I opens your pack.
 
-COLOUR  Press C to pick one of 36 colours, including greys and see-through glass. With slot 8, left click dyes a dirt or painted block (anything else is dug as usual) and right mouse places painted blocks (each costs one dirt, or stone when you have no dirt; digging one gives a dirt back); with the chisel (9) right mouse adds painted microvoxels (glass is full blocks only).
+COLOUR  Press C to pick one of 36 colours, including greys and see-through glass. With slot 5, left click dyes a dirt or painted block (anything else is dug as usual) and right mouse places painted blocks (each costs one dirt, or stone when you have no dirt; digging one gives a dirt back); with the chisel (6) right mouse adds painted microvoxels (glass is full blocks only).
 
 RAIDS  Stand inside the ENEMY base for 3 seconds to steal a cheese they already banked. Everyone hears the alarm, and any defender standing in their own base locks the vault - so guard it, gate it, trap it.
 
@@ -30,9 +30,9 @@ GATES  Aim at your own Team Gate and press Q to put a ladder, spring, conveyor, 
 
 CLASSES  Digger: carries 3, Super Dig (E) smashes a 3x3x3. Scout: fast, sniffs out cheese. Builder: patches walls (E), starts with Team Blocks (a Q gadget only your team can stand on; also in the workshop), free team gates, shops anywhere. Saboteur: TNT and traps. E and F are class abilities.
 
-CHISEL (9)  Every block is 7x7x7 microvoxels. Left mouse carves one (it costs a little stamina, so don't hold it down forever), right mouse adds one from the selected material. You climb ledges up to 4 microvoxels automatically, so you can carve stairs. Carving and refilling is zero-sum: 343 microvoxels is one block.
+CHISEL (6)  Every block is 7x7x7 microvoxels. Left mouse carves one (it costs a little stamina, so don't hold it down forever), right mouse adds one from the selected material. You climb ledges up to 4 microvoxels automatically, so you can carve stairs. Carving and refilling is zero-sum: 343 microvoxels is one block.
 
-PANTOGRAPH (0)  Left-click two corners to copy a build (up to 9 blocks a side, carvings included), aim, then right-click to paste. X rotates, Z mirrors left-right, Y flips upside down, U inverts (empty spots fill with the main material, blocks become empty). Pasting costs the materials. Only building materials copy - never cheese, scrap, traps or TNT.
+PANTOGRAPH (8)  Left-click two corners to copy a build (up to 9 blocks a side, carvings included), aim, then right-click to paste. X rotates, Z mirrors left-right, Y flips upside down, U inverts (empty spots fill with the main material, blocks become empty). Pasting costs the materials. Only building materials copy - never cheese, scrap, traps or TNT.
 
 MOBILE TNT  Q throws a bouncing dynamite stick (Ctrl+Q sets it down). Springs launch it, conveyors carry it, ice lets it slide, wall springs bat it back, glue stops it, pitfalls swallow it.
 

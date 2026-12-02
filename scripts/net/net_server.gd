@@ -412,6 +412,8 @@ func on_act(id: int, method: String, a: Array) -> void:
 		"break_free":
 			if rat.held_by >= 0:
 				m.grapple.break_free(rat)
+		"eat_shroom":
+			res = m.eat_shroom(rat)
 		"operate":
 			if _ok(a, [TYPE_VECTOR3I]):
 				res = m.siege.try_operate(rat, a[0])
@@ -578,4 +580,4 @@ func _private(r: Rat) -> Dictionary:
 	return {"mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by,
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t}
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "bag": r.shrooms}

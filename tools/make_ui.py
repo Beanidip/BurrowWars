@@ -619,6 +619,19 @@ def _(i):
     i.rect(11, 0, 12, 3, C.STONE)
 
 
+@extra("shroombag")
+def _(i):
+    # a cloth sack, tied at the top, with a red mushroom cap peeking out
+    i.rect(3, 7, 12, 14, (176, 140, 92))
+    i.rect(2, 9, 13, 13, (176, 140, 92))
+    i.rect(3, 13, 12, 14, (140, 108, 68))
+    i.rect(5, 6, 10, 6, C.WOOD_D)
+    i.disc(8, 4.2, 3.4, C.RED)
+    i.rect(4, 4, 12, 5, C.RED)
+    i.pts([(6, 3), (9, 2), (10, 4)], C.WHITE)
+    i.pts([(5, 10), (9, 11)], (200, 166, 116))
+
+
 @extra("raid")
 def _(i):
     # a red alarm light, flashing

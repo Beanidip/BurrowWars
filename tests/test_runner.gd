@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -1552,6 +1552,37 @@ func test_mushroom_boost() -> void:
 	ns.free()
 	run(m, Config.SHROOM_BOOST_TIME + 0.2)
 	check(r.shroom_t == 0.0 and absf(r.move_speed() - base_speed) < 0.01, "it wears off")
+	end(m)
+
+
+func test_mushroom_bag() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var r := arena_rat(m, 0, "builder")   # (Builders shop anywhere)
+	run(m, 0.3)
+	r.scrap = Config.SHROOM_BAG_COST
+	check(m.try_buy(r, "shroombag") == "" and r.gear == "shroombag" and r.shrooms == Config.SHROOM_BAG_START and r.scrap == 0,
+		"the Mushroom Bag costs %d scrap and comes with %d mushrooms" % [Config.SHROOM_BAG_COST, Config.SHROOM_BAG_START])
+	var cell := ARENA + Vector3i(1, 0, 0)
+	m.world.set_block(cell, Blocks.SHROOM_CAP)
+	m._break(r, cell, Blocks.SHROOM_CAP)
+	check(r.shrooms == Config.SHROOM_BAG_START + 1 and r.shroom_t == 0.0, "breaking a mushroom fills the bag instead of boosting there and then")
+	for i in 20:
+		m.world.set_block(cell, Blocks.SHROOM_STEM)
+		m._break(r, cell, Blocks.SHROOM_STEM)
+	check(r.shrooms == Config.SHROOM_BAG_MAX, "it holds at most %d" % Config.SHROOM_BAG_MAX)
+	var base := r.move_speed()
+	check(m.eat_shroom(r) == "" and r.shrooms == Config.SHROOM_BAG_MAX - 1 and r.shroom_t > 0.0, "R eats one for the boost")
+	check(m.eat_shroom(r) == "wait", "not two at once")
+	r.gear_cd = 0.0
+	r.shrooms = 0
+	check(m.eat_shroom(r).contains("empty"), "an empty bag says so")
+	var ns := NetServer.new()
+	ns.m = m
+	r.shrooms = 7
+	check(int(ns._private(r)["bag"]) == 7, "players' games are told how many are in the bag")
+	ns.free()
+	check(base > 0.0, "(speed %.2f)" % base)
 	end(m)
 
 
@@ -3318,7 +3349,7 @@ func test_moves_and_blasts() -> void:
 	var lift := [light.position.y - float(y0[0]), heavy.position.y - float(y0[1])]
 	check(lift[1] > 1.0 and lift[1] < lift[0] * 0.65, "carrying cheese, the jetpack lifts about half as far (%.1f vs %.1f)" % [lift[1], lift[0]])
 	# keys: paint, chisel and pantograph sit on 8, 9 and 0
-	check(Inputs.KEYS["slot_5"][0] == KEY_8 and Inputs.KEYS["chisel"][0] == KEY_9 and Inputs.KEYS["pantograph"][0] == KEY_0, "paint 8, chisel 9, pantograph 0")
+	check(Inputs.KEYS["slot_5"][0] == KEY_5 and Inputs.KEYS["chisel"][0] == KEY_6 and Inputs.KEYS["pantograph"][0] == KEY_8, "paint 5, chisel 6, pantograph 8")
 	# TNT and team gadgets
 	var o := ARENA + Vector3i(0, 0, 5)
 	m.world.set_block(o + Vector3i(1, 0, 0), Blocks.TEAM_RED)

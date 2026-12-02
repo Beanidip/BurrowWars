@@ -59,6 +59,7 @@ var bonk_cd := 0.0
 var stun := 0.0
 var slow := 0.0
 var knock := 0.0
+var shrooms := 0                  # mushrooms in the Mushroom Bag (gear)
 var shroom_t := 0.0               # a mushroom boost: seconds left of faster running and stamina refill
 var dash_t := 0.0
 var dash_glide := false          # a dash's extra speed still bleeding off (fast: Config.DASH_DRAG)

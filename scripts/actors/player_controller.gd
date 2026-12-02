@@ -176,6 +176,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_say(m.use_ability(rat, 0, aim))
 	elif event.is_action_pressed("ability_2"):
 		_say(m.use_ability(rat, 1, aim))
+	elif event.is_action_pressed("gear") and rat.gear == "shroombag":
+		_say(m.eat_shroom(rat))   # Mushroom Bag: eat one
 	elif event.is_action_pressed("gear") and rat.gear == "gloves":
 		# Grapple Gloves: press to grab a teammate; with one held, hold to charge
 		if rat.holding >= 0:
