@@ -154,6 +154,7 @@ const MM_WRENCH_CD := 0.45
 const MM_WRENCH_REACH := 2.4
 const MM_REPAIR := 25.0             # hp a wrench whack repairs on a sentry (1 scrap)
 const MM_PUMP_RANGE := 11.0
+const MM_MISS_CD := 1.0             # a wrench swing or Pump Gun shot that hits nothing: this long before the next
 const MM_PUMP_CD := 0.16
 const MM_PUMP_DECAY := 0.9          # seconds per pump lost when nobody is pumping
 const MM_PUMP_HOLD := 1.6           # seconds since the last pump the nozzle stays attached

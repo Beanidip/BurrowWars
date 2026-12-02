@@ -94,7 +94,7 @@ func move_speed() -> float:
 	elif state == "flee":
 		s *= 1.6
 	if cheese > 0:
-		s *= 0.85                       # (a load slows it down: catch it!)
+		s *= 1.1                        # (off and running with the loot)
 	return s
 
 

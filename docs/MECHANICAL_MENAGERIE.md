@@ -25,8 +25,10 @@ joins one **magenta colony** against clockwork automatons.
   - Tunnel Snake: 1
   - Red Mites: none
 
-  A load slows a machine down. **Only cheese delivered to a nest is lost**;
-  scrap a carrier and its cheese drops for you to take back.
+  Carriers run home a little *faster* than usual, following a second flow
+  field that leads to the nests. **Only cheese delivered to a nest is lost**;
+  scrap a carrier and its cheese drops for you to take back. A machine that
+  delivers turns straight round and heads back for more.
 - **Sunrise.** Machines still out wind down and seize up (carriers drop
   their cheese), and a new nest appears, up to `MM_SPAWNERS_MAX` (10).
 - **Winning and losing.** Survive the chosen number of nights to win (3 to
@@ -52,6 +54,15 @@ joins one **magenta colony** against clockwork automatons.
     takes half damage from the front.
   - At a damaged sentry it repairs 25 hp for 1 scrap.
   - At a sentry in full repair it **upgrades** it, for 16 then 28 scrap.
+
+A miss (wrench at nothing, Pump Gun with nothing in range) costs a
+`MM_MISS_CD` (1 s) cooldown.
+
+Both tools are drawn held: in first person (two paws on the Pump Gun, whose
+pump strokes with each press; the wrench chops across the view) and in third
+person beside the rat. In first person, digging shows the rat's claws raking
+at the ground. Placeholder box models: `scripts/actors/tool_models.gd`,
+`scripts/actors/view_model.gd`.
 
 Upgrades and workshop purchases draw on **shared colony scrap**: what you
 carry first, then the colony pool (deposit scrap into the pool with B at

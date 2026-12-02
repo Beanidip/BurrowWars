@@ -214,6 +214,7 @@ var killed := 0
 var perf := [0, 0, 0]               # usec: whole step, the flow field, the minds (dev measurements)
 var _dead: Array[Automaton] = []     # removed this tick: freed at its end (nothing may touch a freed one mid-tick)
 var nav: NavField
+var nest_nav: NavField                # a second field leading to the nests: how carriers get the cheese home
 var _uid := 1
 var _rng := RandomNumberGenerator.new()
 
@@ -259,6 +260,7 @@ func begin() -> void:
 	for x in range(int(z.position.x), int(z.end.x)):
 		for zz in range(int(z.position.z), int(z.end.z)):
 			nav.goals.append(Vector3i(x, MapGenerator.GROUND, zz))
+	nest_nav = NavField.new(m.world)
 	for i in Config.MM_SPAWNERS:
 		_new_nest()
 	m.toast.emit("MECHANICAL MENAGERIE: the machines raid at night. Gather and build by day, hunt their nests, guard the vault!", -1)
@@ -317,6 +319,9 @@ func step(dt: float) -> void:
 			_dusk()
 	var t0 := Time.get_ticks_usec()
 	nav.step(dt, night or not autos.is_empty() or phase_t < 20.0 or not nav.ready)
+	if in_transit() > 0 or (night and not nest_nav.ready):
+		_nest_goals()
+		nest_nav.step(dt)
 	perf[1] += Time.get_ticks_usec() - t0
 	_step_nests(dt)
 	_step_rats(dt)
@@ -581,13 +586,19 @@ func _think(a: Automaton, dt: float) -> void:
 		else:
 			goal = Vector3(home as Vector3i) + Vector3(0.5, 1, 0.5)
 			a.state = "carry"
-			if a.position.distance_to(goal) < 1.8:
+			var at_nest := false
+			for c: Vector3i in nests:
+				if (Vector3(c) + Vector3(0.5, 1, 0.5)).distance_to(a.position) < 2.2:
+					at_nest = true
+					break
+			if at_nest:
+				# delivered: the cheese is gone for good - and it heads back for more
 				m.fx.emit("mm_stolen", a.position, a.cheese)
-				m.toast.emit("A %s got %d cheese back to its nest - stolen for good!" % [String(a.def["name"]), a.cheese], -1)
+				m.toast.emit("A %s got %d cheese back to its nest - stolen for good! It's coming back for more." % [String(a.def["name"]), a.cheese], -1)
 				a.cheese = 0
 				a.carrying = false
-				_remove(a, false)
-				return
+				a.state = ""
+				goal = null
 	_abilities(a, target, dt)
 	if a.hp <= 0.0 or not autos.has(a):
 		return
@@ -623,15 +634,30 @@ func _think(a: Automaton, dt: float) -> void:
 	_steer(a, goal, dt)
 
 
+func _nest_goals() -> void:
+	## The open cells around every nest: where the nest field starts from.
+	var g: Array[Vector3i] = []
+	for c: Vector3i in nests:
+		for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0)]:
+			g.append(c + d)
+	nest_nav.goals = g
+
+
 func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 	var dir := Vector3.ZERO
 	var feet := Vector3i(floori(a.position.x), floori(a.position.y + 0.05), floori(a.position.z))
-	if goal != null and (goal as Vector3).distance_to(a.position) < 18.0:
+	var field := nest_nav if a.cheese > 0 and nest_nav != null and nest_nav.ready else nav
+	if a.cheese > 0 and field == nest_nav and field.at(feet) > 1:
+		# carrying cheese: follow the nest field all the way home (no shortcuts through walls)
+		var home: Variant = field.downhill(feet)
+		if home != null:
+			goal = null
+	if goal != null and ((goal as Vector3).distance_to(a.position) < 18.0 or field == nav and a.cheese > 0):
 		dir = (goal as Vector3) - a.position
 		if (goal as Vector3).y > a.position.y + 0.6 and a.on_floor:
 			a.jump_pressed = true
-	elif nav != null and nav.ready:
-		var nxt: Variant = nav.downhill(feet)
+	elif field != null and field.ready:
+		var nxt: Variant = field.downhill(feet)
 		if nxt != null:
 			var c := Vector3(nxt) + Vector3(0.5, 0, 0.5)
 			dir = c - a.position
@@ -1072,6 +1098,7 @@ func use_wrench(rat: Rat, look: Vector3) -> String:
 	var s := _sentry_in_front(rat, look)
 	if s == null:
 		m.fx.emit("mm_swing", rat.eye() + look, null)
+		tool_cd[rat.id] = Config.MM_MISS_CD   # a miss: a second to recover
 		return ""
 	if s.hp < Config.MM_SENTRY_HP:
 		if not spend(rat, 1):
@@ -1102,6 +1129,7 @@ func use_pump(rat: Rat, look: Vector3) -> String:
 		a = _aimed_auto(rat, look)
 		if a == null:
 			m.fx.emit("mm_pump_miss", rat.eye() + look * 4.0, null)
+			tool_cd[rat.id] = Config.MM_MISS_CD   # a miss: a second to recover
 			return "No machine in range"
 		if a.pumped_by >= 0 and a.pumped_by != rat.id:
 			tethers.erase(a.pumped_by)

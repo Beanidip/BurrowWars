@@ -51,6 +51,9 @@ func _ready() -> void:
 	cam.far = 220.0
 	add_child(cam)
 	cam.make_current()
+	var vm := ViewModel.new()   # first-person paws and tools
+	vm.ctl = self
+	cam.add_child(vm)
 	apply_settings()
 	yaw = rat.yaw
 	var tc: Color = UiKit.TEAM[rat.team]
@@ -169,6 +172,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("place"):
 		_secondary()
 	elif event.is_action_pressed("gadget"):
+		if m.menagerie.on and rat.equipped == "wrench":
+			rat.play_action("attack", 0.3)    # (the swing shows at once, online too)
+		elif m.menagerie.on and rat.equipped == "pumpgun":
+			rat.play_action("use", 0.25)
 		_say(m.try_use_equipped(rat, aim, forward(), Input.is_action_pressed("descend"), edge_dir))
 	elif event.is_action_pressed("cycle_gadget"):
 		cycle_gadget()

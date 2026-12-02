@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6786,7 +6786,7 @@ func test_menagerie_vault_raids() -> void:
 	var before := m.scores[0]
 	fox.position = Vector3(nest) + Vector3(0.5, 1.05, 0.5)
 	m.step(DT)
-	check(not mm.autos.has(fox) and m.scores[0] == before and mm.in_transit() == 0, "back at its nest, the cheese is gone for good")
+	check(fox.cheese == 0 and m.scores[0] == before and mm.in_transit() == 0, "back at its nest, the cheese is gone for good (and the fox goes back for more)")
 	m.scores[0] = 1
 	var t := mm.spawn("hound", nest)
 	t.position = MapGenerator.spawn_point(0)
@@ -6942,4 +6942,44 @@ func test_menagerie_cavern_fields() -> void:
 	var isle := mm_match({"mm_map": "island"})
 	check(not isle.menagerie.cavern() and isle.menagerie.cave_slots.is_empty(), "the island is still there to pick")
 	end(isle)
+	end(m)
+
+
+func test_menagerie_carriers_go_home() -> void:
+	## A machine that grabbed cheese runs it all the way back to a nest at a
+	## good clip, drops it there, then comes back for more. A missed wrench
+	## swing or pump costs a second.
+	var m := mm_match({"mm_days": 5, "mm_day_len": 900.0})
+	var mm := m.menagerie
+	var nest: Vector3i = mm.nests.keys()[0]
+	var h := mm.spawn("hound", nest)
+	h.position = MapGenerator.spawn_point(0)
+	run(m, MenagerieSystem.GRAB_TIME + 0.2)
+	check(h.cheese == 2, "it grabs cheese at the vault")
+	var start := h.position
+	var to_nest0 := Vector2(h.position.x - nest.x, h.position.z - nest.z).length()
+	var delivered := false
+	for i in int(90.0 / DT):
+		m.step(DT)
+		if not mm.autos.has(h):
+			break
+		if h.cheese == 0:
+			delivered = true
+			break
+	check(start.distance_to(h.position) > 10.0, "it doesn't stand still with the cheese (moved %.0f blocks)" % start.distance_to(h.position))
+	check(delivered, "it carries it all the way to a nest (%.0f blocks away) and drops it off" % to_nest0)
+	check(mm.autos.has(h) and m.scores[0] == Config.MM_START_CHEESE - 2, "and is still about: the cheese is gone, the machine isn't")
+	var far := h.position
+	for i in int(6.0 / DT):
+		m.step(DT)
+	var home := MapGenerator.base_center(0)
+	check(Vector2(h.position.x - home.x, h.position.z - home.z).length() < Vector2(far.x - home.x, far.z - home.z).length(),
+		"then it heads back toward the vault for more")
+	var r := m.spawn_rat(0, "digger", false)
+	mm.tool_cd[r.id] = 0.0
+	mm.use_wrench(r, Vector3(0, 1, 0))
+	check(float(mm.tool_cd[r.id]) >= Config.MM_MISS_CD - 0.01, "a wrench swing at nothing: a second before the next")
+	mm.tool_cd[r.id] = 0.0
+	mm.use_pump(r, Vector3(0, 1, 0))
+	check(float(mm.tool_cd[r.id]) >= Config.MM_MISS_CD - 0.01, "and a Pump Gun shot at nothing too")
 	end(m)

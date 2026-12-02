@@ -86,6 +86,46 @@ func _ready() -> void:
 	add_child(_tag)
 
 
+var _held: Node3D               # Mechanical Menagerie: the Pump Gun or Tinker Wrench in hand (third person)
+var _held_kind := ""
+
+
+func _update_held(delta: float) -> void:
+	## The tool held beside the cut-out, on the camera's side of the rat,
+	## pointing the way the rat faces; it pumps or swings with the action.
+	var kind := ""
+	var mm_on := RatSprite.colony_magenta
+	if mm_on and (rat.equipped == "pumpgun" or rat.equipped == "wrench"):
+		kind = rat.equipped
+	if kind != _held_kind:
+		if _held != null:
+			_held.queue_free()
+			_held = null
+		_held_kind = kind
+		if kind != "":
+			_held = ToolModels.pump_gun(1.7) if kind == "pumpgun" else ToolModels.wrench(1.6)
+			_held.top_level = true
+			add_child(_held)
+	if _held == null:
+		return
+	_held.visible = visible
+	var cam := get_viewport().get_camera_3d()
+	var right := cam.global_transform.basis.x if cam != null else Vector3.RIGHT
+	right.y = 0.0
+	right = right.normalized() if right.length() > 0.01 else Vector3.RIGHT
+	var face := Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
+	var acting := rat.anim_action_t > 0.0 and (rat.anim_action == "attack" or rat.anim_action == "use")
+	var k := clampf(1.0 - rat.anim_action_t / 0.3, 0.0, 1.0) if acting else 0.0
+	var arc := sin(k * PI)
+	_held.global_position = rat.position + Vector3(0, 0.5, 0) + right * 0.34 + face * 0.2
+	_held.global_rotation = Vector3(0, rat.yaw, 0)
+	if kind == "wrench":
+		_held.global_rotation.x = 0.4 - arc * 1.8
+	else:
+		var pump := _held.get_child(0).get_node("Pump") as Node3D
+		pump.position.z = -0.26 + arc * 0.08
+
+
 func flatten(seconds: float) -> void:
 	## Squished flat (Cat Attack) for a moment.
 	_flat_t = seconds
@@ -116,6 +156,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var frame := int(_t * float(FPS[a])) % int(FRAMES[a])
 	_face_camera()
+	_update_held(delta)
 	var tex: Texture2D = null
 	if view != "side":
 		tex = _frame(rat.class_id, rat.team, a, frame, view, rat.hat)
