@@ -159,6 +159,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		if not free_mode:
 			MapGenerator.prepare_imported(world, map_seed, need)
 		siege.from_save(world.loaded_extra.get("machines", []))
+	elif menagerie.on and menagerie.cavern():
+		menagerie.cave_slots = CavernFields.generate(world, map_seed)
 	else:
 		MapGenerator.generate(world, map_seed, need)
 	for cell: Vector3i in _find_blocks(Blocks.TNT):

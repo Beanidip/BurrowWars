@@ -51,6 +51,7 @@ var _team_size := 2
 var _skill := 1
 var _mm_days := Config.MM_DAYS      # Mechanical Menagerie: nights to survive (0 = endless)
 var _mm_diff := 1                   # 0 easy, 1 normal, 2 hard
+var _mm_map := "cavern"            # the Menagerie's map: "cavern" (The Cavern Fields) or "island"
 var _seed_edit: LineEdit
 var _blurb: Label
 var _class_buttons: Dictionary = {}
@@ -320,6 +321,17 @@ func _setup_page() -> void:
 			diff_label.text = "Machines: " + diff_names[_mm_diff]
 		)
 		_setting("nest", diff_label, diff_slider)
+		var maps := HBoxContainer.new()
+		maps.add_theme_constant_override("separation", 10)
+		for id: String in ["cavern", "island"]:
+			var mb := UiKit.button("The Cavern Fields" if id == "cavern" else "The Island", func() -> void:
+				_mm_map = id
+				_setup_page(), Vector2(200, 38))
+			mb.toggle_mode = true
+			mb.button_pressed = _mm_map == id
+			maps.add_child(mb)
+		maps.add_child(UiKit.wrapped("Open fields; the nests hide in caves round the edge." if _mm_map == "cavern" else "The Cheese Race island; nests out in the open.", 14, UiKit.PAPER.darkened(0.05)))
+		_setting("map", UiKit.label("Map", 17), maps)
 	var size_label := UiKit.label("", 17)
 	var size_slider := UiKit.slider(1, 8, 1, _team_size, func(v: float) -> void:
 		_team_size = int(v)
@@ -543,7 +555,7 @@ func _start_race() -> void:
 	Config.set_value("bot_skill", _skill)
 	Config.save()
 	var s := {"mode": _mode, "mutators": _mutators.duplicate(), "seed": _seed(), "goal": _scrap_goal if _mode == "scrap" else _goal, "team": _team, "class": _class, "team_size": _team_size,
-		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff]}
+		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map}
 	if _mode == "menagerie":
 		s["team"] = 0
 	if _selected_map() != "":

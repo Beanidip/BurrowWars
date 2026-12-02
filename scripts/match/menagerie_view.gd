@@ -359,9 +359,10 @@ func _process(dt: float) -> void:
 	var mm := m.menagerie
 	# night
 	var n := mm.night_amount()
-	_night.color = Color.WHITE.lerp(NIGHT_TINT, n * 0.85)
+	var red := mm.cavern()   # (the Cavern Fields: a blood-red night over the caves)
+	_night.color = Color.WHITE.lerp(Color(0.66, 0.36, 0.38) if red else NIGHT_TINT, n * 0.85)
 	if env != null:
-		env.background_color = _day_bg.lerp(NIGHT_SKY, n)
+		env.background_color = _day_bg.lerp(Color(0.32, 0.07, 0.08) if red else NIGHT_SKY, n)
 		env.fog_light_color = env.background_color
 	# automatons
 	var alive := {}

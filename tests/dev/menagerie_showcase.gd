@@ -48,6 +48,15 @@ func _run() -> void:
 	s = main.session
 	var mm := s.m.menagerie
 	var home := MapGenerator.spawn_point(0)
+	# the map: overview from above the colony, then inside a cave
+	look(home + Vector3(-2, 26, -2), Vector3(84, MapGenerator.GROUND, 84))
+	await snap("00_overview", 3)
+	look(home + Vector3(-2, 26, -2), Vector3(84, MapGenerator.GROUND, 84))
+	if not mm.nests.is_empty():
+		var nest: Vector3i = mm.nests.keys()[0]
+		var toward := (home - Vector3(nest)).normalized()
+		look(Vector3(nest) + toward * 7.0 + Vector3(0.5, 0.2, 0.5), Vector3(nest) + Vector3(0.5, 0.5, 0.5))
+		await snap("00_cave", 4)
 	# every automaton, four to a shot, frozen in place in front of the colony
 	var kinds := MenagerieSystem.ROSTER.keys()
 	for g in 4:

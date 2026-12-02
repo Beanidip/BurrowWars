@@ -100,6 +100,8 @@ func _warm_map(settings: Dictionary, cover: LoadingScreen) -> void:
 	var mode := String(settings.get("mode", "race"))
 	if mode == "lobby" or String(settings.get("net", "")) == "client" or String(settings.get("map_file", "")) != "":
 		return
+	if mode == "menagerie" and String(settings.get("mm_map", "cavern")) == "cavern":
+		return   # (the Cavern Fields is quick to build in the match itself)
 	var need := Match.cheese_needed(settings)
 	var task := WorkerThreadPool.add_task(MapGenerator.warm.bind(int(settings.get("seed", 1)), need), true)
 	var t := 0.0

@@ -199,6 +199,7 @@ var difficulty := 1.0
 var nights_done := 0
 var autos: Array[Automaton] = []
 var nests: Dictionary = {}           # Vector3i -> seconds before it can send the next automaton
+var cave_slots: Array[Vector3i] = []  # The Cavern Fields: nest spots deep in the caves (filled first)
 var wrecked: Dictionary = {}         # Vector3i -> seconds a Tinker Spider has spent rebuilding that wrecked nest
 var sentries: Dictionary = {}        # Vector3i -> Sentry
 var glue_pools: Array = []           # [pos: Vector3, radius: float, seconds left]
@@ -387,7 +388,18 @@ func take_cheese(n: int) -> int:
 
 # ---------------------------------------------------------------- nests and raids
 
+func cavern() -> bool:
+	## The Cavern Fields map (the mode's default) rather than the island.
+	return String(m.settings.get("mm_map", "cavern")) == "cavern" and String(m.settings.get("map_file", "")) == ""
+
+
 func _new_nest() -> void:
+	# The Cavern Fields: nests hide in the caves, one slot after another
+	for c in cave_slots:
+		if not nests.has(c) and not wrecked.has(c) and m.world.get_cell(c) == Blocks.AIR:
+			m.world.set_block(c, Blocks.SPAWNER)
+			nests[c] = 0.0
+			return
 	## An automaton nest on open ground well away from the colony.
 	var home := MapGenerator.base_center(0)
 	for attempt in 80:

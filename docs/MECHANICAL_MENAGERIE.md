@@ -100,6 +100,33 @@ Everything else in the game works on machines too:
 Every machine drops scrap (2 plus its own bonus) when destroyed; Iron Tom
 drops 32.
 
+## Maps
+**The Cavern Fields** (`mm_map: "cavern"`) is the mode's default map
+(`scripts/world/cavern_fields.gd`). It uses the same 128 × 128 world as
+every other map: making the world bigger would mean reworking the voxel
+arrays, meshing, saves, online transfer and shader textures, and would make
+online joins slower. The layout fits fine at this size:
+- **The battlefield.** A wide, gently rolling field round the colony in the
+  near corner, levelled near the base.
+- **The ridge.** Cliffs about 13 blocks high arc round the far sides, with
+  **six great cave mouths** in them.
+- **The caves.** An arched passage leads back to a chamber lit by a lava
+  pool. The **nests hide here**, three slots per chamber, and the first
+  nests and each night's new one fill them.
+- **Tunnels.** A tunnel dives from each chamber under the field and breaks
+  out in a sinkhole partway to the colony.
+- **Paths.** Dirt paths lead from the colony to every cave.
+- **Ruins.** Broken brick ruins hold scrap and cheese.
+- **Landmarks.** Wooden watchtowers have ladders and a lamp on top, and
+  there are a few trees.
+- **Underground.** Scrap seams, buried cheese and obsidian.
+- **Night.** It turns blood-red over this map.
+
+**The Island** (`mm_map: "island"`) is the Cheese Race island, with nests
+out in the open.
+
+The setup page offers both maps under the Menagerie settings.
+
 ## Settings
 - Set up on the setup page: **Mechanical Menagerie**.
 - **Nights to survive:** a slider, 0 = endless.

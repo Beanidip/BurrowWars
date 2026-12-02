@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6889,4 +6889,44 @@ func test_menagerie_tinker_rebuilds() -> void:
 		t.position = Vector3(nest) + Vector3(1.5, 0.05, 0.5)
 		mm.step(DT)
 	check(m.world.get_cell(nest) == Blocks.SPAWNER and mm.nests.has(nest), "left alone, a Tinker Spider rebuilds it")
+	end(m)
+
+
+func test_menagerie_cavern_fields() -> void:
+	## The Cavern Fields: an open field round the colony, nests deep in caves
+	## under the ridge, and every nest's machines can walk out to the vault.
+	var m := mm_match()
+	var mm := m.menagerie
+	check(mm.cavern() and mm.cave_slots.size() >= 6 * 3, "the Menagerie builds The Cavern Fields with nest slots in the caves (%d)" % mm.cave_slots.size())
+	var home := MapGenerator.base_center(0)
+	check(m.world.get_cell(Vector3i(home.x, MapGenerator.GROUND - 1, home.z)) == Blocks.BASE_BLUE, "the colony's base is there")
+	var flat := 0
+	for i in 40:
+		var x := int(home.x) + 20 + i
+		var z := int(home.z) + 20 + i / 2
+		if absi(m.world.surface_y(x, z) - MapGenerator.GROUND) <= 3:
+			flat += 1
+	check(flat >= 30, "the field between is open and gently rolling (%d of 40 spots near ground level)" % flat)
+	var covered := 0
+	for c: Vector3i in mm.nests:
+		check(mm.cave_slots.has(c), "the starting nests are in the caves")
+		for y in range(c.y + 1, VoxelWorld.SY):
+			if Blocks.SOLID[m.world.get_cell(Vector3i(c.x, y, c.z))] == 1:
+				covered += 1
+				break
+	check(covered == mm.nests.size(), "under the rock: every nest has cave roof over it")
+	for i in 600:
+		mm.nav.step(0.1)
+		if mm.nav.ready:
+			break
+	var reach := 0
+	for c: Vector3i in mm.nests:
+		for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+			if mm.nav.at(c + d) >= 0:
+				reach += 1
+				break
+	check(reach == mm.nests.size(), "machines from every nest can walk out to the vault (%d of %d)" % [reach, mm.nests.size()])
+	var isle := mm_match({"mm_map": "island"})
+	check(not isle.menagerie.cavern() and isle.menagerie.cave_slots.is_empty(), "the island is still there to pick")
+	end(isle)
 	end(m)
