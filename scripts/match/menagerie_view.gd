@@ -31,7 +31,7 @@ func _ready() -> void:
 	m.fx.connect(_on_fx)
 	_lines = MeshInstance3D.new()
 	_lines.mesh = ImmediateMesh.new()
-	_lines.material_override = _mat(Color(0.9, 0.9, 0.95))
+	_lines.material_override = _mat(Color(0.9, 0.9, 0.95), true)
 	add_child(_lines)
 	var layer := CanvasLayer.new()
 	layer.layer = 0
@@ -48,7 +48,11 @@ func _ready() -> void:
 		_day_bg = env.background_color
 
 
-func _mat(c: Color, glow := false) -> StandardMaterial3D:
+func _mat(c: Color, glow := false) -> Material:
+	## Paper and card (PaperKit) for the machines; glow: a flat, unlit colour
+	## (eyes, shot streaks, tether lines).
+	if not glow:
+		return PaperKit.mat(c, PaperKit.AUTO, false, 2.5)
 	var key := c.to_html() + ("g" if glow else "")
 	if _mats.has(key):
 		return _mats[key]
@@ -66,7 +70,7 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, c: Color, rot := Vector3.
 	var b := BoxMesh.new()
 	b.size = size
 	mi.mesh = b
-	mi.material_override = _mat(c)
+	mi.material_override = PaperKit.mat(c, PaperKit.AUTO, true, 2.5)   # (cut card edges)
 	mi.position = pos
 	mi.rotation = rot
 	parent.add_child(mi)
@@ -513,7 +517,7 @@ func _tracer(a: Vector3, b: Vector3, c: Color) -> void:
 	var len := a.distance_to(b)
 	bm.size = Vector3(0.05, 0.05, len)
 	mi.mesh = bm
-	mi.material_override = _mat(c)
+	mi.material_override = _mat(c, true)
 	add_child(mi)
 	mi.look_at_from_position((a + b) * 0.5, b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
 	get_tree().create_timer(0.07).timeout.connect(mi.queue_free)

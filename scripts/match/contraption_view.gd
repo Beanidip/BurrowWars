@@ -12,7 +12,7 @@ const HAZARD := Color(0.95, 0.75, 0.15)
 var m: Match
 var ctl: PlayerController
 
-var _mat: StandardMaterial3D
+var _mat: Material
 var _machines: Dictionary = {}   # uid -> {root, turret, barrel, cable, ball, blade}
 var _sticks: Dictionary = {}     # uid -> Node3D
 var _shots: Dictionary = {}      # uid -> MeshInstance3D
@@ -24,9 +24,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
-	_mat = StandardMaterial3D.new()
-	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat.vertex_color_use_as_albedo = true
+	_mat = PaperKit.vertex_mat(PaperKit.AUTO, 2.0)   # (card and foil, like the rest of the set)
 	var dot_mat := PlayerController._clear_mat(Color(1, 1, 1, 0.75))
 	for i in 16:
 		var d := MeshInstance3D.new()
@@ -106,10 +104,7 @@ func _build(mc: SiegeSystem.Machine) -> Dictionary:
 			sphere.radius = SiegeSystem.BALL_RADIUS
 			sphere.height = SiegeSystem.BALL_RADIUS * 2.0
 			ball.mesh = sphere
-			var bm := StandardMaterial3D.new()
-			bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			bm.albedo_color = IRON.lerp(team, 0.25)
-			ball.material_override = bm
+			ball.material_override = PaperKit.mat(IRON.lerp(team, 0.25), PaperKit.FOIL, false, 1.5)   # (a foil ball)
 			add_child(ball)
 			parts["ball"] = ball
 		_:
@@ -289,10 +284,7 @@ func _sync_shots() -> void:
 			sphere.radius = 0.22
 			sphere.height = 0.44
 			node.mesh = sphere
-			var sm := StandardMaterial3D.new()
-			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			sm.albedo_color = Color(0.2, 0.18, 0.18)
-			node.material_override = sm
+			node.material_override = PaperKit.mat(Color(0.3, 0.27, 0.27), PaperKit.CARD, false, 3.0)   # (a balled-up card shot)
 			add_child(node)
 			_shots[s.uid] = node
 		node.position = s.pos

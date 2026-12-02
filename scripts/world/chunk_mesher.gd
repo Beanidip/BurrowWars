@@ -370,6 +370,19 @@ static func paper_code(id: int) -> int:
 		Blocks.SETUP_WALL: return PAPER_WALL
 	if Blocks.is_decoy(id):
 		return PAPER_CHEESE
+	# gadgets and traps: craft sticks for anything wooden, poster-painted card
+	# for the rest, cellophane for the bubble (see docs/papercraft/STYLE_GUIDE.md)
+	match id:
+		Blocks.LADDER, Blocks.STASH_BLUE, Blocks.STASH_RED, Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE:
+			return PAPER_STICKS
+		Blocks.BUBBLE:
+			return PAPER_CELLOPHANE
+		Blocks.HIGHWAY, Blocks.SPRING, Blocks.WALL_SPRING, Blocks.TRAP_BLUE, Blocks.TRAP_RED, \
+				Blocks.CONV_XP, Blocks.CONV_XN, Blocks.CONV_ZP, Blocks.CONV_ZN, Blocks.GATE_BLUE, Blocks.GATE_RED, \
+				Blocks.STICKY_BLUE, Blocks.STICKY_RED, Blocks.PIT_BLUE, Blocks.PIT_RED, Blocks.SQUEAK_BLUE, Blocks.SQUEAK_RED, \
+				Blocks.TELE_IN_BLUE, Blocks.TELE_IN_RED, Blocks.TELE_OUT_BLUE, Blocks.TELE_OUT_RED, Blocks.SPAWNER, \
+				Blocks.CANNON, Blocks.CRANE, Blocks.DOZER:
+			return PAPER_FELT
 	if Blocks.is_team_block(id):
 		return PAPER_FELT
 	if Blocks.is_paint(id):

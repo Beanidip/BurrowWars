@@ -77,25 +77,24 @@ func _process(delta: float) -> void:
 
 func _make_pickup(kind: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mat: Material
 	if kind == "cheese":
 		var wedge := PrismMesh.new()
 		wedge.size = Vector3(0.5, 0.34, 0.4)
 		wedge.left_to_right = 0.0
 		node.mesh = wedge
-		mat.albedo_color = Color(1.0, 0.82, 0.18)
+		mat = PaperKit.mat(Color(1.0, 0.82, 0.18), PaperKit.CARD, false, 3.0)   # (a folded yellow card wedge)
 	elif kind == "scrap":
 		# knocked-loose scrap (Scrap Race): a little orange heap of bits
 		var bits := BoxMesh.new()
 		bits.size = Vector3(0.34, 0.22, 0.34)
 		node.mesh = bits
-		mat.albedo_color = Color(0.93, 0.5, 0.16)
+		mat = PaperKit.mat(Color(0.93, 0.5, 0.16), PaperKit.FOIL, true, 3.0)   # (a twist of coloured foil)
 	else:
 		var sack := BoxMesh.new()
 		sack.size = Vector3(0.4, 0.4, 0.4)
 		node.mesh = sack
-		mat.albedo_color = Color(0.55, 0.4, 0.25)
+		mat = PaperKit.mat(Color(0.62, 0.45, 0.28), PaperKit.KRAFT, true, 3.0)   # (a kraft-paper parcel)
 	node.material_override = mat
 	add_child(node)
 	return node

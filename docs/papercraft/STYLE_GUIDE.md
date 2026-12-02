@@ -115,6 +115,24 @@ cut-outs**:
   flutter down slower than gravity. Dirt and grass give kraft scraps, and a
   puff of cream paper bits goes with every break.
 
+## 7b. Gadgets, machines and tools
+
+- **Gadget blocks** use the terrain shader like any block: ladders, stashes
+  and sentry bases are **craft sticks**; gates, traps, pads, springs,
+  conveyors, highways, teleporters and the automaton nest are
+  **poster-painted card** (brush strokes, worn kraft corners); the bubble is
+  **cellophane** (`ChunkMesher.paper_code`).
+- **Models built in code** (the Menagerie's clockwork animals and sentry
+  heads, the Pump Gun and Tinker Wrench, the first-person paws, siege
+  machines, pickups) use `PaperKit` (`scripts/world/paper_kit.gd`) and
+  `assets/shaders/paper_card.gdshader`: lit by the set's sun, flat faces
+  (round parts fold into facets like scored card), paper fibres, cut-card
+  rims on boxes. Light greys automatically become **crumpled foil**
+  (steel, tin), so a machine's metal reads as foil over card. Glass parts
+  are the see-through variant.
+- Only things that should glow stay flat and unlit: eyes, shot streaks,
+  tether lines.
+
 ## 8. Rules of thumb
 
 1. If it would not exist on a real craft table, don't add it.
@@ -141,4 +159,5 @@ cut-outs**:
 | Rat presentation (flip, squash, shadow) | `scripts/actors/rat_sprite.gd` |
 | Paper chip bursts | `scripts/match/match_view.gd` (`_burst`, `paper_color`) |
 | Lighting, environment | `scripts/match/game_session.gd` (`_ready`) |
-| Screenshot rig | `tests/dev/paper_showcase.tscn` |
+| Screenshot rig | `tests/dev/paper_showcase.tscn`, `tests/dev/gadget_shot.tscn` (every gadget and machine) |
+| Paper for code-built models | `scripts/world/paper_kit.gd`, `assets/shaders/paper_card.gdshader` |

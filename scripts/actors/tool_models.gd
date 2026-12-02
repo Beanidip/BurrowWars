@@ -25,7 +25,7 @@ static func box(parent: Node3D, size: Vector3, pos: Vector3, c: Color, rot := Ve
 	var b := BoxMesh.new()
 	b.size = size
 	mi.mesh = b
-	mi.material_override = mat(c)
+	mi.material_override = PaperKit.mat(c, PaperKit.AUTO, true, 4.0)
 	mi.position = pos
 	mi.rotation = rot
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -41,7 +41,7 @@ static func cyl(parent: Node3D, r: float, h: float, pos: Vector3, c: Color, rot 
 	cm.height = h
 	cm.radial_segments = 10
 	mi.mesh = cm
-	mi.material_override = mat(c)
+	mi.material_override = PaperKit.mat(c, PaperKit.AUTO, false, 4.0)
 	mi.position = pos
 	mi.rotation = rot
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
