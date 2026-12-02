@@ -1,0 +1,82 @@
+file,size,what it is,notes
+blocks/bedrock_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/brick_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/cheese_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/dirt_cut.png,"512x512 (any square, 256-1024)","the inside of the material, exposed where a rat digs sideways (e.g. corrugated cardboard edge)",
+blocks/dirt_cut_top.png,"512x512 (any square, 256-1024)",the floor of a dug hole: the inside seen from above,
+blocks/dirt_edge.png,"512x512 (any square, 256-1024)",the top block of a cliff: its side face with open air above (the lip / felt overhang shows here),
+blocks/dirt_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/dirt_top.png,"512x512 (any square, 256-1024)",seen from straight above; should tile seamlessly,
+blocks/glass_wrap_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),PNG with transparency (plastic wrap / see-through)
+blocks/glow_crystal_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/grass_edge.png,"512x512 (any square, 256-1024)",the top block of a cliff: its side face with open air above (the lip / felt overhang shows here),
+blocks/grass_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/grass_top.png,"512x512 (any square, 256-1024)",seen from straight above; should tile seamlessly,
+blocks/ice_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/lava_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),"the game scrolls and layers it, keep it tileable"
+blocks/lava_top.png,"512x512 (any square, 256-1024)",seen from straight above; should tile seamlessly,"the game scrolls and layers it, keep it tileable"
+blocks/leaves_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/mushroom_cap_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/mushroom_stem_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/obsidian_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/paint_paper_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),photograph WHITE paper: the game tints it to any of the paint colours
+blocks/scrap_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/setup_wall_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/stone_cut.png,"512x512 (any square, 256-1024)","the inside of the material, exposed where a rat digs sideways (e.g. corrugated cardboard edge)",
+blocks/stone_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/stone_top.png,"512x512 (any square, 256-1024)",seen from straight above; should tile seamlessly,
+blocks/team_base_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),photograph in WHITE/light grey: the game paints it blue or red per team
+blocks/team_gate_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),PNG with transparency (plastic wrap / see-through)
+blocks/team_paint_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),photograph in WHITE/light grey: the game paints it blue or red per team
+blocks/tnt_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/tnt_top.png,"512x512 (any square, 256-1024)",seen from straight above; should tile seamlessly,
+blocks/water_top.png,"512x512 (any square, 256-1024)",seen from straight above; should tile seamlessly,"the game scrolls and layers it, keep it tileable"
+blocks/wood_side.png,"512x512 (any square, 256-1024)",seen straight on; should tile seamlessly (side by side and stacked),
+blocks/wood_top.png,"512x512 (any square, 256-1024)",seen from straight above; should tile seamlessly,
+rats/digger/side.png,576x1296 sheet (4 x 9 frames of 144x144),"digger rat, side view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/digger/front.png,576x1296 sheet (4 x 9 frames of 144x144),"digger rat, front view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/digger/back.png,576x1296 sheet (4 x 9 frames of 144x144),"digger rat, back view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/scout/side.png,576x1296 sheet (4 x 9 frames of 144x144),"scout rat, side view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/scout/front.png,576x1296 sheet (4 x 9 frames of 144x144),"scout rat, front view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/scout/back.png,576x1296 sheet (4 x 9 frames of 144x144),"scout rat, back view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/builder/side.png,576x1296 sheet (4 x 9 frames of 144x144),"builder rat, side view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/builder/front.png,576x1296 sheet (4 x 9 frames of 144x144),"builder rat, front view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/builder/back.png,576x1296 sheet (4 x 9 frames of 144x144),"builder rat, back view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/saboteur/side.png,576x1296 sheet (4 x 9 frames of 144x144),"saboteur rat, side view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/saboteur/front.png,576x1296 sheet (4 x 9 frames of 144x144),"saboteur rat, front view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+rats/saboteur/back.png,576x1296 sheet (4 x 9 frames of 144x144),"saboteur rat, back view: one row per animation (see rats/_layout_guide.png)",clothing in MAGENTA = team colour; transparent background
+props/banner_0.png,200x420,cut-out prop (see README),transparent background
+props/banner_1.png,200x420,cut-out prop (see README),transparent background
+props/burst.png,256x256,cut-out prop (see README),transparent background
+props/chip_0.png,64x64,cut-out prop (see README),transparent background; white = tinted in game
+props/chip_1.png,64x64,cut-out prop (see README),transparent background; white = tinted in game
+props/chip_2.png,64x64,cut-out prop (see README),transparent background; white = tinted in game
+props/chip_3.png,64x64,cut-out prop (see README),transparent background; white = tinted in game
+props/chip_4.png,64x64,cut-out prop (see README),transparent background; white = tinted in game
+props/chip_5.png,64x64,cut-out prop (see README),transparent background; white = tinted in game
+props/cloud_0.png,512x288,cut-out prop (see README),transparent background
+props/cloud_1.png,512x288,cut-out prop (see README),transparent background
+props/cloud_2.png,512x288,cut-out prop (see README),transparent background
+props/flower_0.png,128x128,cut-out prop (see README),transparent background
+props/flower_1.png,128x128,cut-out prop (see README),transparent background
+props/flower_2.png,128x128,cut-out prop (see README),transparent background
+props/flower_3.png,128x128,cut-out prop (see README),transparent background
+props/tree_0.png,256x256,cut-out prop (see README),transparent background
+props/tree_1.png,256x256,cut-out prop (see README),transparent background
+props/tree_2.png,256x256,cut-out prop (see README),transparent background
+props/tree_3.png,256x256,cut-out prop (see README),transparent background
+props/tuft_0.png,128x128,cut-out prop (see README),transparent background
+props/tuft_1.png,128x128,cut-out prop (see README),transparent background
+props/tuft_2.png,128x128,cut-out prop (see README),transparent background
+hats/beanie.png,14x10 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/cheese.png,16x10 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/chef.png,14x10 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/cowboy.png,22x9 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/crown.png,16x8 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/flower.png,12x9 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/party.png,12x12 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/pirate.png,20x9 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/propeller.png,14x10 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/tophat.png,16x10 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/viking.png,20x10 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
+hats/wizard.png,14x13 (shown at 2x),"cosmetic hat, drawn facing you; bottom edge sits on the head",MAGENTA = team colour; transparent background
