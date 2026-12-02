@@ -212,7 +212,7 @@ func _build_top() -> void:
 	for t in 2:
 		var l := UiKit.label("0", 28, UiKit.TEAM[t].lightened(0.1))
 		l.add_theme_constant_override("outline_size", 5)
-		l.custom_minimum_size = Vector2(120, 0)
+		_fixed(l, 270)   # (a fixed width: a score changing never moves the bars)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if t == 0 else HORIZONTAL_ALIGNMENT_LEFT
 		var bar := ProgressBar.new()
 		bar.custom_minimum_size = Vector2(270, 20)
@@ -236,7 +236,7 @@ func _build_top() -> void:
 		var coin := Icons.rect("nest" if m.menagerie.on else ("scrap" if m.scrap_race else "cheese"), 24)
 		coin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(coin)
-		var l := UiKit.label("", 15, UiKit.BRASS.lightened(0.2))
+		var l := _fixed(UiKit.label("", 15, UiKit.BRASS.lightened(0.2)), 300)
 		l.add_theme_constant_override("outline_size", 4)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
@@ -326,11 +326,7 @@ func _build_bottom() -> void:
 	## crosshair is on just above that.
 	var bottom := VBoxContainer.new()
 	_bottom = bottom
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bottom.offset_left = 6
-	bottom.offset_right = -6
-	bottom.offset_bottom = -6
+	# (placed and scaled every frame by _fit_bottom, so it always fits the screen)
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_theme_constant_override("separation", 0)
 	_root.add_child(bottom)
@@ -343,6 +339,8 @@ func _build_bottom() -> void:
 	_target.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_target.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_target.clip_text = true   # (a long name never widens the bar)
+	_target.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_target.size_flags_vertical = Control.SIZE_SHRINK_END
 	over.add_child(_target)
 	over.add_child(_corner_boxes[1])
@@ -398,11 +396,11 @@ func _build_bottom() -> void:
 	var who := VBoxContainer.new()
 	who.add_theme_constant_override("separation", -2)
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.custom_minimum_size = Vector2(88, 0)
-	_status = _fixed(UiKit.label("", 19), 88)
+	who.custom_minimum_size = Vector2(120, 0)
+	_status = _fixed(UiKit.label("", 19), 120)
 	_status.add_theme_constant_override("outline_size", 5)
 	who.add_child(_status)
-	_team_label = UiKit.label(Match.TEAM_NAMES[rat.team] + " Team", 14, UiKit.TEAM[rat.team].lightened(0.2))
+	_team_label = _fixed(UiKit.label(Match.TEAM_NAMES[rat.team] + " Team", 14, UiKit.TEAM[rat.team].lightened(0.2)), 120)
 	_team_label.add_theme_constant_override("outline_size", 4)
 	who.add_child(_team_label)
 	row.add_child(who)
@@ -414,7 +412,7 @@ func _build_bottom() -> void:
 	var coin := HBoxContainer.new()
 	coin.add_theme_constant_override("separation", 6)
 	coin.add_child(Icons.rect("scrap", 24))
-	_scrap_label = _fixed(UiKit.label("", 19, UiKit.BRASS.lightened(0.25)), 52)
+	_scrap_label = _fixed(UiKit.label("", 19, UiKit.BRASS.lightened(0.25)), 84)
 	_scrap_label.add_theme_constant_override("outline_size", 5)
 	coin.add_child(_scrap_label)
 	purse.add_child(coin)
@@ -586,6 +584,21 @@ func _build_crosshair() -> void:
 
 # ---------------------------------------------------------------- per frame
 
+func _fit_bottom() -> void:
+	## The bottom bar keeps its shape: on a screen too narrow for it, the
+	## whole bar is shrunk evenly (never cut off at the sides, never
+	## rearranged); with room to spare it is drawn at full size, full width.
+	if _bottom == null:
+		return
+	var vp := _root.size
+	var need := _bottom.get_combined_minimum_size()
+	var avail := maxf(vp.x - 12.0, 100.0)
+	var s := minf(1.0, avail / maxf(need.x, 1.0))
+	_bottom.scale = Vector2(s, s)
+	_bottom.size = Vector2(avail / s, need.y)
+	_bottom.position = Vector2(6.0, vp.y - 6.0 - need.y * s)
+
+
 func _fit_side_panels() -> void:
 	## The hotbar grows with long gadget and gear names; on a narrow window it
 	## would run under the corner panels. Any panel it would overlap sits just
@@ -596,7 +609,7 @@ func _fit_side_panels() -> void:
 	for p in _side_panels:
 		var r := p.get_global_rect()
 		var clash := r.position.x < bar.end.x + 8.0 and r.end.x > bar.position.x - 8.0
-		var want := -12.0 - (_bottom.size.y + 6.0 if clash else 0.0)
+		var want := -12.0 - (_bottom.size.y * _bottom.scale.y + 6.0 if clash else 0.0)
 		if not is_equal_approx(p.offset_bottom, want):
 			var h := p.size.y
 			p.offset_bottom = want
@@ -635,6 +648,7 @@ func _process(_delta: float) -> void:
 		var secs := ceili(m.setup_phase.left)
 		_countdown.visible = m.setup_phase.active and secs <= Config.SETUP_COUNTDOWN and secs > 0
 		_countdown.text = str(secs)
+	_fit_bottom()
 	_fit_side_panels()
 	if m.menagerie.on:
 		# Mechanical Menagerie: the colony's vault on the left, the machines on the right
@@ -652,9 +666,12 @@ func _process(_delta: float) -> void:
 			_score_bars[t].value = m.scores[t]
 	_mult2.text = ""
 	if m.menagerie.on:
-		var st := m.menagerie.status_text().split("  -  ")
-		_mult.text = "  ".join(st.slice(0, 2))
-		_mult2.text = "  ".join(st.slice(2))
+		# left: the clock; right: the goal, and any cheese on its way out
+		# (the vault and the machines are already on the score strip)
+		var mm2 := m.menagerie
+		_mult.text = "%s %d   %d:%02d" % ["NIGHT" if mm2.night else "DAY", mm2.day, int(mm2.phase_t) / 60, int(mm2.phase_t) % 60]
+		var gone := mm2.in_transit()
+		_mult2.text = ("%d cheese being carried off!" % gone) if gone > 0 else ("Endless" if mm2.days_goal <= 0 else "Survive %d nights" % mm2.days_goal)
 	elif m.scrap_race:
 		_mult.text = "Your scrap value x%.2f" % m.multiplier(rat.team)
 		_mult2.text = "Theirs x%.2f" % m.multiplier(1 - rat.team)
@@ -684,10 +701,10 @@ func _process(_delta: float) -> void:
 		_q_count.text = "-"
 	_status.text = String(rat.cls["name"])
 	_class_icon.texture = Icons.class_tex(rat.class_id)
-	_team_label.text = ("Colony  %d hp%s" % [ceili(rat.hp), "  MITES x%d!" % rat.mites if rat.mites > 0 else ""] if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
+	_team_label.text = (("MITES x%d!  %d hp" % [rat.mites, ceili(rat.hp)] if rat.mites > 0 else "Colony  %d hp" % ceili(rat.hp)) if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
 	_scrap_label.text = "%d" % rat.scrap
 	if m.menagerie.on and int(m.team_bank[0].get("scrap", 0)) > 0:
-		_scrap_label.text += " (+%d colony)" % int(m.team_bank[0]["scrap"])
+		_scrap_label.text += " +%d" % int(m.team_bank[0]["scrap"])   # (the colony pool)
 	if m.scrap_race and rat.scrap_held > 0:
 		_scrap_label.text += " (+%d)" % rat.scrap_held   # (not banked yet)
 	_q_cap.text = Inputs.key_name("gadget")

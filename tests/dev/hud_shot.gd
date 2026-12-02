@@ -14,9 +14,20 @@ func _ready() -> void:
 			break
 		await get_tree().process_frame
 	main.session.ctl.first_person = false
+	if OS.get_environment("STRESS") != "":
+		# the widest the bar's text gets
+		var r: Rat = main.session.player
+		r.scrap = 99999
+		r.mites = 5
+		r.equipped = "scrap_sentry" if mode == "menagerie" else "teleporter"
+		main.session.m.scores[0] = 9999
+		main.session.m.team_bank[0]["scrap"] = 99999
+	if OS.get_environment("WIDTH") != "":
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = Vector2i(int(OS.get_environment("WIDTH")), 720)
 	for i in 90:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/hud_%s.png" % [out, mode])
+	get_viewport().get_texture().get_image().save_png("%s/hud_%s%s.png" % [out, mode, OS.get_environment("TAG")])
 	print("shot ", mode)
 	get_tree().quit()
