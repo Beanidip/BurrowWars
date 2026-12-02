@@ -83,6 +83,21 @@ func think(dt: float) -> void:
 
 func _retarget() -> void:
 	target_cell = Vector3i(-1, -1, -1)
+	if m.menagerie.on and m.menagerie.night and rat.carried == 0:
+		# Mechanical Menagerie, at night: chase down machines hauling cheese
+		# off, else the nearest machine near the colony, else stand guard
+		var mm := m.menagerie
+		var home := MapGenerator.base_center(0)
+		var best: Variant = null
+		var bd := 1e9
+		for a in mm.autos:
+			var d := a.position.distance_to(rat.position) - (40.0 if a.cheese > 0 else 0.0)
+			if (a.cheese > 0 or a.position.distance_to(home) < 26.0) and d < bd:
+				bd = d
+				best = a.position
+		mode = "defend"
+		target = best if best != null else home + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+		return
 	var enemy := 1 - rat.team
 	if not m.free_mode and rat.carried == 0:
 		# defend: someone is in our vault and we are close enough to matter

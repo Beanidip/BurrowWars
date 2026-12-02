@@ -733,7 +733,10 @@ func _deposit(r: Rat) -> void:
 		scores[r.team] += n
 	score_changed.emit()
 	fx.emit("deposit", r.position, r.team)
-	toast.emit("%s banked %d cheese for %s!  (scrap x%.2f)" % [r.display_name, n, TEAM_NAMES[r.team], multiplier(r.team)], -1)
+	if menagerie.on:
+		toast.emit("%s brought %d cheese home to the vault (%d)." % [r.display_name, n, scores[0]], -1)
+	else:
+		toast.emit("%s banked %d cheese for %s!  (scrap x%.2f)" % [r.display_name, n, TEAM_NAMES[r.team], multiplier(r.team)], -1)
 	_check_win(r.team)
 
 

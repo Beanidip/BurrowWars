@@ -6750,27 +6750,43 @@ func test_menagerie_wrench_and_pump() -> void:
 
 
 func test_menagerie_vault_raids() -> void:
-	## A Cheese Fox in the colony snatches a cheese and runs for its nest;
-	## scrapping it drops the cheese. Others gnaw the vault. The first night's
-	## protection keeps the last cheese.
+	## A machine that reaches the vault grabs a couple of cheese and runs for
+	## a nest; scrapped on the way it drops them; only cheese delivered to a
+	## nest is stolen for good. The first night's protection keeps the last
+	## cheese, and the game is lost when the vault is empty with nothing left
+	## to win back.
 	var m := mm_match()
 	var mm := m.menagerie
 	var nest: Vector3i = mm.nests.keys()[0]
+	var h := mm.spawn("hound", nest)
+	h.position = MapGenerator.spawn_point(0)
+	run(m, MenagerieSystem.GRAB_TIME + 0.2)
+	check(h.cheese == 2 and m.scores[0] == Config.MM_START_CHEESE - 2, "a Hound at the vault grabs a couple of cheese")
+	check(mm.in_transit() == 2, "and they count as being carried off")
+	mm.damage_auto(h, 999.0, null)
+	var loose := m.pickups.filter(func(p: Match.Pickup) -> bool: return p.kind == "cheese").size()
+	check(loose == 2, "scrapped on the way home, it drops both")
 	var fox := mm.spawn("cheese_fox", nest)
 	fox.position = MapGenerator.spawn_point(0)
+	run(m, MenagerieSystem.GRAB_TIME)
+	check(fox.cheese == 3, "a Cheese Fox grabs more, and faster")
+	var before := m.scores[0]
+	fox.position = Vector3(nest) + Vector3(0.5, 1.05, 0.5)
 	m.step(DT)
-	check(fox.carrying and m.scores[0] == Config.MM_START_CHEESE - 1, "a Cheese Fox in the colony steals a cheese")
-	mm.damage_auto(fox, 999.0, null)
-	check(m.pickups.any(func(p: Match.Pickup) -> bool: return p.kind == "cheese"), "scrapped on the way, it drops the cheese")
+	check(not mm.autos.has(fox) and m.scores[0] == before and mm.in_transit() == 0, "back at its nest, the cheese is gone for good")
 	m.scores[0] = 1
-	var hound := mm.spawn("hound", nest)
-	hound.position = MapGenerator.spawn_point(0)
-	run(m, MenagerieSystem.GNAW_EVERY + 1.0)
-	check(m.scores[0] == 1 and not m.over, "the first night's protection keeps the last cheese")
+	var t := mm.spawn("hound", nest)
+	t.position = MapGenerator.spawn_point(0)
+	run(m, MenagerieSystem.GRAB_TIME + 0.2)
+	check(m.scores[0] == 1 and t.cheese == 0 and not m.over, "the first night's protection keeps the last cheese")
 	mm.nights_done = Config.MM_GRACE_DAYS
-	hound.position = MapGenerator.spawn_point(0)
-	run(m, MenagerieSystem.GNAW_EVERY + 1.0)
-	check(m.scores[0] == 0 and m.over and m.winner == 1, "after that, an empty vault loses the game")
+	t.position = MapGenerator.spawn_point(0)
+	run(m, MenagerieSystem.GRAB_TIME + 0.2)
+	check(m.scores[0] == 0 and t.cheese == 1 and not m.over, "after that the vault can be emptied - but while it's carried off it can be won back")
+	t.position = Vector3(nest) + Vector3(0.5, 1.05, 0.5)
+	m.step(DT)
+	m.step(DT)
+	check(m.over and m.winner == 1, "once the last cheese reaches a nest, the colony has lost")
 	end(m)
 
 

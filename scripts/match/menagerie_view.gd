@@ -268,7 +268,9 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 	rig.rotation.x = -0.25 if a.state == "charge" else (0.3 if a.state == "leap" else 0.0)
 	rig.position.y = -0.15 if a.state == "slam" else 0.0
 	rig.visible = not (a.state == "sneak" and int(_t * 8.0) % 3 != 0)   # (camouflaged: a shimmer)
-	(root.get_node("Cheese") as Node3D).visible = a.carrying
+	var ch := root.get_node("Cheese") as Node3D
+	ch.visible = a.cheese > 0
+	ch.scale = Vector3(1, 0.6 + 0.4 * a.cheese, 1)   # (a taller stack, the more it grabbed)
 	var bar := root.get_node("Bar") as Node3D
 	var frac := clampf(a.hp / maxf(a.max_hp, 1.0), 0.0, 1.0)
 	bar.visible = frac < 0.999
@@ -565,8 +567,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_hear("windup", pos, 1.2, -2.0)
 		"mm_steal":
 			_hear("squeak", pos, 1.4, 0.0)
-		"mm_gnaw":
-			_hear("cheese_munch", pos, 0.8, 0.0)
+		"mm_stolen":
+			_hear("buzzer", pos, 0.6, -2.0)
 		"mm_web":
 			_tracer(data, pos, Color(0.95, 0.95, 0.92))
 			_puff(pos, Color(0.95, 0.95, 0.92), 10, 1.5, 0.06)

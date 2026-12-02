@@ -29,8 +29,9 @@ var pump_idle := 0.0                # seconds since the last pump
 var glued := 0.0                    # seconds of glue left (slower)
 var stuck_t := 0.0                  # seconds it has wanted to move and not got anywhere
 var _last_pos := Vector3.ZERO
-var carrying := false               # a Cheese Fox with a stolen cheese
-var gnaw_t := 0.0                   # seconds spent gnawing at the vault
+var carrying := false               # hauling stolen cheese back to a nest (cheese > 0)
+var cheese := 0                     # how many cheese it has grabbed from the vault
+var grab_t := 0.0                   # seconds spent prising cheese out of the vault
 var rage := false                   # Iron Tom below half health
 var pack := 0                       # Hounds: pack-mates nearby (speed bonus)
 var last_hit := 0.0                 # seconds since it was last hurt (for the view's flash)
@@ -52,6 +53,11 @@ func setup_auto(world: VoxelWorld, p_uid: int, p_kind: String) -> void:
 
 func is_boss() -> bool:
 	return bool(def.get("boss", false))
+
+
+func carry_cap() -> int:
+	## How much cheese it grabs: a couple, foxes more, Iron Tom an armful, mites none.
+	return int(def.get("carry", 2))
 
 
 func pumps_needed() -> float:
@@ -87,6 +93,8 @@ func move_speed() -> float:
 		s *= 2.3
 	elif state == "flee":
 		s *= 1.6
+	if cheese > 0:
+		s *= 0.85                       # (a load slows it down: catch it!)
 	return s
 
 

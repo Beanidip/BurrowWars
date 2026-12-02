@@ -25,15 +25,15 @@ const ROSTER := {
 	"pouncer": {"name": "Pouncer Cat", "hp": 34, "speed": 1.15, "dmg": 9, "reach": 1.2, "cd": 1.0, "r": 0.3, "h": 0.7, "role": "hunter",
 		"loot": 1, "day": 1, "weight": 7},
 	"red_mites": {"name": "Red Mites", "hp": 6, "speed": 1.25, "dmg": 0, "reach": 0.8, "cd": 0.5, "r": 0.14, "h": 0.25, "role": "hunter",
-		"loot": 0, "day": 1, "weight": 5, "group": 4},
+		"loot": 0, "day": 1, "weight": 5, "group": 4, "carry": 0},
 	"scrapclaw": {"name": "Scrapclaw Cat", "hp": 80, "speed": 0.85, "dmg": 13, "reach": 1.4, "cd": 1.1, "r": 0.36, "h": 0.85, "role": "breaker",
 		"loot": 3, "day": 2, "weight": 6},
 	"tunnel_snake": {"name": "Tunnel Snake", "hp": 30, "speed": 1.3, "dmg": 8, "reach": 1.1, "cd": 0.8, "r": 0.2, "h": 0.4, "role": "hunter",
-		"loot": 1, "day": 2, "weight": 5},
+		"loot": 1, "day": 2, "weight": 5, "carry": 1},
 	"webspinner": {"name": "Webspinner", "hp": 45, "speed": 0.9, "dmg": 6, "reach": 1.2, "cd": 1.2, "r": 0.34, "h": 0.6, "role": "hunter",
 		"loot": 2, "day": 2, "weight": 4, "climb": true},
 	"cheese_fox": {"name": "Cheese Fox", "hp": 45, "speed": 1.2, "dmg": 6, "reach": 1.2, "cd": 1.0, "r": 0.3, "h": 0.75, "role": "thief",
-		"loot": 2, "day": 2, "weight": 5},
+		"loot": 2, "day": 2, "weight": 5, "carry": 3},
 	"bulldog": {"name": "Bulldog Rammer", "hp": 140, "speed": 0.85, "dmg": 16, "reach": 1.4, "cd": 1.3, "r": 0.42, "h": 0.95, "role": "breaker",
 		"loot": 4, "day": 3, "weight": 4},
 	"coil_viper": {"name": "Coil Viper", "hp": 50, "speed": 1.0, "dmg": 7, "reach": 1.3, "cd": 1.4, "r": 0.24, "h": 0.45, "role": "hunter",
@@ -49,7 +49,7 @@ const ROSTER := {
 	"drill_serpent": {"name": "Drill Serpent", "hp": 160, "speed": 0.7, "dmg": 14, "reach": 1.4, "cd": 1.2, "r": 0.4, "h": 0.6, "role": "excavator",
 		"loot": 5, "day": 4, "weight": 2},
 	"iron_tom": {"name": "Iron Tom", "hp": 900, "speed": 0.75, "dmg": 24, "reach": 2.2, "cd": 1.4, "r": 0.48, "h": 1.6, "role": "breaker",
-		"loot": 30, "day": 3, "weight": 0, "boss": true},
+		"loot": 30, "day": 3, "weight": 0, "boss": true, "carry": 4},
 }
 ## The sentries' upgrade tiers (Scrap Sentry: single -> twin -> rotary;
 ## Glue Sentry: single target -> wide spray -> lasting glue pools).
@@ -65,7 +65,7 @@ const GLUE_TIERS := [
 ]
 const DIFFICULTY := {"easy": 0.7, "normal": 1.0, "hard": 1.45}
 const HUNT_RANGE := 16.0             # hunters go for a rat this close (else the vault)
-const GNAW_EVERY := 6.0              # seconds an automaton at the vault takes to chew out one cheese
+const GRAB_TIME := 1.5               # seconds a machine at the vault takes to prise its cheese loose
 
 
 class Sentry:
@@ -94,7 +94,7 @@ class NavField:
 	var ready := false
 	var rest := 0.0
 	var goals: Array[Vector3i] = []
-	const STEPS_PER_TICK := 2500
+	const STEPS_PER_TICK := 900
 
 	func _init(p_world: VoxelWorld) -> void:
 		w = p_world
@@ -115,10 +115,10 @@ class NavField:
 			return -1
 		return dist[idx(c.x, c.y, c.z)]
 
-	func step(dt: float) -> void:
+	func step(dt: float, wanted := true) -> void:
 		if not building:
 			rest -= dt
-			if rest > 0.0 or goals.is_empty():
+			if rest > 0.0 or goals.is_empty() or not wanted:
 				return
 			_next.fill(-1)
 			_queue.clear()
@@ -128,9 +128,16 @@ class NavField:
 					_next[idx(g.x, g.y, g.z)] = 0
 					_queue.append(idx(g.x, g.y, g.z))
 			building = true
-		var n := 0
+		# (hot loop: straight into the voxel array through a solidity table)
+		var data := w.data
+		var lut := MenagerieSystem.solid_lut()
 		var sx := VoxelWorld.SX
-		var plane := VoxelWorld.SX * VoxelWorld.SZ
+		var sz := VoxelWorld.SZ
+		var top := VoxelWorld.SY - 1
+		var plane := sx * sz
+		var n := 0
+		var col := PackedByteArray()
+		col.resize(7)
 		while _head < _queue.size() and n < STEPS_PER_TICK:
 			var i := _queue[_head]
 			_head += 1
@@ -143,10 +150,18 @@ class NavField:
 			for k in 4:
 				var nx := x + (1 if k == 0 else (-1 if k == 1 else 0))
 				var nz := z + (1 if k == 2 else (-1 if k == 3 else 0))
-				for ny in range(y - 1, y + 4):
-					if not standable(nx, ny, nz):
+				if nx < 0 or nz < 0 or nx >= sx or nz >= sz:
+					continue
+				var base := nx + sx * nz
+				# solidity of this column from y-2 to y+4
+				for c in 7:
+					var cy := y - 2 + c
+					col[c] = 1 if cy < 0 else (0 if cy >= VoxelWorld.SY else lut[data[base + plane * cy]])
+				for c in range(1, 6):          # ny = y-1 .. y+3: open here, solid below
+					var ny := y - 2 + c
+					if ny < 1 or ny >= top or col[c] == 1 or col[c - 1] == 0:
 						continue
-					var j := idx(nx, ny, nz)
+					var j := base + plane * ny
 					if _next[j] < 0:
 						_next[j] = d
 						_queue.append(j)
@@ -156,7 +171,7 @@ class NavField:
 			_next = t
 			building = false
 			ready = true
-			rest = 2.0
+			rest = 3.0
 
 	func downhill(from: Vector3i) -> Variant:
 		## The neighbouring standing cell closest to the vault, or null.
@@ -193,6 +208,7 @@ var tool_cd: Dictionary = {}         # rat id -> seconds before its wrench / pum
 var wave_left := 0                   # automatons still to come out tonight
 var boss_tonight := false
 var killed := 0
+var perf := [0, 0, 0]               # usec: whole step, the flow field, the minds (dev measurements)
 var _dead: Array[Automaton] = []     # removed this tick: freed at its end (nothing may touch a freed one mid-tick)
 var nav: NavField
 var _uid := 1
@@ -206,6 +222,18 @@ func _init(p_match: Match) -> void:
 	days_goal = int(m.settings.get("mm_days", Config.MM_DAYS))
 	difficulty = float(DIFFICULTY.get(String(m.settings.get("mm_difficulty", "normal")), 1.0))
 	phase_t = float(m.settings.get("mm_day_len", Config.MM_DAY))
+
+
+static var _lut := PackedByteArray()
+
+
+static func solid_lut() -> PackedByteArray:
+	## solid_to_autos for every block id, as a table (the flow field's hot loop).
+	if _lut.is_empty():
+		_lut.resize(256)
+		for id in Blocks.COUNT:
+			_lut[id] = 1 if solid_to_autos(id) else 0
+	return _lut
 
 
 static func solid_to_autos(id: int) -> bool:
@@ -258,8 +286,10 @@ func night_amount() -> float:
 
 func status_text() -> String:
 	var goal := "endless" if days_goal <= 0 else "survive %d" % days_goal
-	return "%s %d  -  %d:%02d  -  vault %d cheese  -  %d machines  (%s)" % [
-		"NIGHT" if night else "DAY", day, int(phase_t) / 60, int(phase_t) % 60, m.scores[0], autos.size(), goal]
+	var gone := in_transit()
+	return "%s %d  -  %d:%02d  -  vault %d cheese%s  -  %d machines  (%s)" % [
+		"NIGHT" if night else "DAY", day, int(phase_t) / 60, int(phase_t) % 60, m.scores[0],
+		("  (%d being carried off!)" % gone) if gone > 0 else "", autos.size(), goal]
 
 
 # ---------------------------------------------------------------- the clock
@@ -276,7 +306,9 @@ func step(dt: float) -> void:
 			_dawn()
 		else:
 			_dusk()
-	nav.step(dt)
+	var t0 := Time.get_ticks_usec()
+	nav.step(dt, night or not autos.is_empty() or phase_t < 20.0 or not nav.ready)
+	perf[1] += Time.get_ticks_usec() - t0
 	_step_nests(dt)
 	_step_rats(dt)
 	for a: Automaton in autos.duplicate():
@@ -287,6 +319,7 @@ func step(dt: float) -> void:
 	_step_pools(dt)
 	_check_end()
 	_bury()
+	perf[0] += Time.get_ticks_usec() - t0
 
 
 func _dusk() -> void:
@@ -311,8 +344,7 @@ func _dawn() -> void:
 	phase_t = float(m.settings.get("mm_day_len", Config.MM_DAY))
 	# what is still out at sunrise winds down and seizes up
 	for a: Automaton in autos.duplicate():
-		if a.carrying:
-			m.spawn_pickup("cheese", a.position + Vector3(0, 0.4, 0), Vector3(0, 3.0, 0))
+		_drop_cheese(a)
 		_remove(a, false)
 	if nests.size() < Config.MM_SPAWNERS_MAX:
 		_new_nest()
@@ -320,8 +352,8 @@ func _dawn() -> void:
 
 
 func _check_end() -> void:
-	if m.scores[0] <= 0 and nights_done >= Config.MM_GRACE_DAYS:
-		_finish(1, "The machines emptied the cheese vault. The colony has fallen.")
+	if m.scores[0] <= 0 and in_transit() == 0 and nights_done >= Config.MM_GRACE_DAYS:
+		_finish(1, "The machines carried off the last of the cheese. The colony has fallen.")
 
 
 func _finish(team: int, text: String) -> void:
@@ -333,7 +365,7 @@ func _finish(team: int, text: String) -> void:
 
 
 func take_cheese(n: int) -> int:
-	## Cheese leaving the vault (gnawed or stolen); the starting protection
+	## Cheese grabbed out of the vault; the starting protection
 	## keeps the last one until the first night has passed.
 	var floor_ := 1 if nights_done < Config.MM_GRACE_DAYS else 0
 	var took := clampi(m.scores[0] - floor_, 0, n)
@@ -489,13 +521,23 @@ func _think(a: Automaton, dt: float) -> void:
 				_hit_sentry(a, s)
 		else:
 			target = _nearest_rat(a.position, 8.0)
-	if role == "thief" and a.carrying:
-		goal = Vector3(a.nest) + Vector3(0.5, 1, 0.5)
-		a.state = "carry"
-		if a.position.distance_to(goal) < 1.6:
-			_remove(a, false)    # back in its nest with our cheese: gone for good
-			m.toast.emit("A Cheese Fox got away with a cheese!", -1)
-			return
+	# hauling stolen cheese: straight home to a nest, ignoring rats; only
+	# cheese delivered to a nest is lost for good
+	if a.cheese > 0:
+		var home: Variant = _home_nest(a)
+		target = null
+		if home == null:
+			goal = Vector3(VoxelWorld.SX - 8, 0, VoxelWorld.SZ - 8)   # (no nests left: off into the wilds)
+		else:
+			goal = Vector3(home as Vector3i) + Vector3(0.5, 1, 0.5)
+			a.state = "carry"
+			if a.position.distance_to(goal) < 1.8:
+				m.fx.emit("mm_stolen", a.position, a.cheese)
+				m.toast.emit("A %s got %d cheese back to its nest - stolen for good!" % [String(a.def["name"]), a.cheese], -1)
+				a.cheese = 0
+				a.carrying = false
+				_remove(a, false)
+				return
 	_abilities(a, target, dt)
 	if a.hp <= 0.0 or not autos.has(a):
 		return
@@ -503,23 +545,20 @@ func _think(a: Automaton, dt: float) -> void:
 		goal = target.position
 		if a.position.distance_to(target.position) <= float(a.def["reach"]) and a.attack_cd <= 0.0:
 			_attack_rat(a, target)
-	# in the colony: gnaw at the vault (the fox steals instead)
-	if goal == null and MapGenerator.base_zone(0).grow(0.5).has_point(a.position + Vector3(0, 0.3, 0)):
-		if role == "thief":
-			if not a.carrying and take_cheese(1) > 0:
+	# in the colony: prise a couple of cheese out of the vault, then run for home
+	if goal == null and MapGenerator.base_zone(0).grow(0.5).has_point(a.position + Vector3(0, 0.3, 0)) and a.carry_cap() > 0:
+		a.grab_t += dt * (2.0 if role == "thief" else 1.0)
+		a.state = "grab"
+		a.state_t = 0.3
+		if a.grab_t >= GRAB_TIME:
+			a.grab_t = 0.0
+			var took := take_cheese(a.carry_cap())
+			if took > 0:
+				a.cheese = took
 				a.carrying = true
-				m.fx.emit("mm_steal", a.position, null)
-				m.toast.emit("A Cheese Fox snatched a cheese from the vault! Catch it!", -1)
+				m.fx.emit("mm_steal", a.position, took)
+				m.toast.emit("A %s grabbed %d cheese from the vault! Stop it before it reaches a nest!" % [String(a.def["name"]), took], -1)
 				m.add_marker(a.position + Vector3(0, 2, 0), "THIEF!", 0, 6.0)
-		else:
-			a.gnaw_t += dt * (3.0 if a.is_boss() else 1.0)
-			a.state = "gnaw"
-			a.state_t = 0.3
-			if a.gnaw_t >= GNAW_EVERY:
-				a.gnaw_t = 0.0
-				if take_cheese(1) > 0:
-					m.fx.emit("mm_gnaw", a.position, null)
-					m.toast.emit("The machines are chewing through the vault! (%d left)" % m.scores[0], -1)
 		return
 	_steer(a, goal, dt)
 
@@ -764,6 +803,8 @@ func _step_rats(dt: float) -> void:
 		if float(since_hit[r.id]) > Config.MM_REGEN_WAIT:
 			r.hp = minf(Config.MM_RAT_HP, r.hp + Config.MM_RAT_REGEN * dt)
 		tool_cd[r.id] = maxf(0.0, float(tool_cd.get(r.id, 0.0)) - dt)
+		if r.is_bot and float(tool_cd[r.id]) <= 0.0:
+			_bot_fight(r)
 		# a dash or a double jump shakes the Red Mites off
 		if r.mites > 0 and (r.dash_t > 0.0 or r.double_jumped):
 			shake_mites(r)
@@ -783,6 +824,28 @@ func _step_rats(dt: float) -> void:
 				if a.pumps <= 0.0 and a.pumped_by >= 0:
 					tethers.erase(a.pumped_by)
 					a.pumped_by = -1
+
+
+func _bot_fight(r: Rat) -> void:
+	## Colony bots defend themselves: a wrench for machines in reach, the Pump
+	## Gun for ones a little further off; mites get shaken off with a dash.
+	if r.mites >= 2 and r.dash_cd <= 0.0:
+		r.dash_pressed = true
+	var near: Automaton = null
+	var bd := 9.0
+	for a in autos:
+		var d := a.center().distance_to(r.eye())
+		if d < bd:
+			bd = d
+			near = a
+	if near == null:
+		return
+	var look := (near.center() - r.eye()).normalized()
+	r.yaw = atan2(-look.x, -look.z)
+	if bd < Config.MM_WRENCH_REACH and not (tethers.has(r.id) and by_uid(int(tethers[r.id])) != null):
+		use_wrench(r, look)
+	elif m.world.line_of_sight(r.eye(), near.center()):
+		use_pump(r, look)
 
 
 func shake_mites(r: Rat) -> void:
@@ -846,15 +909,45 @@ func _kill(a: Automaton, by: Rat, loot_mult: float) -> void:
 	if loot > 0:
 		var p := m.spawn_pickup("scrap", a.center(), Vector3(_rng.randf_range(-2, 2), 4.0, _rng.randf_range(-2, 2)))
 		p.mats = {"scrap": loot}
-	if a.carrying:
-		m.spawn_pickup("cheese", a.center(), Vector3(0, 3.5, 0))
-		m.toast.emit("The stolen cheese is loose - take it home!", -1)
+	if a.cheese > 0:
+		_drop_cheese(a)
+		m.toast.emit("The stolen cheese is loose - take it back to the vault!", -1)
 	if by != null:
 		m.tally(by, "bonks")
 	m.fx.emit("mm_scrapped", a.center(), a.kind)
 	if a.is_boss():
 		m.toast.emit("IRON TOM is scrap!", -1)
 	_remove(a, true)
+
+
+func _drop_cheese(a: Automaton) -> void:
+	## A carrier scrapped (or seized up at sunrise): its cheese falls where it is.
+	for i in a.cheese:
+		m.spawn_pickup("cheese", a.center() + Vector3(0, 0.2, 0), Vector3(_rng.randf_range(-1.5, 1.5), 3.5, _rng.randf_range(-1.5, 1.5)))
+	a.cheese = 0
+	a.carrying = false
+
+
+func in_transit() -> int:
+	## Cheese the machines are carrying off right now (still winnable back).
+	var n := 0
+	for a in autos:
+		n += a.cheese
+	return n
+
+
+func _home_nest(a: Automaton) -> Variant:
+	## Its own nest, or the nearest one left if that was wrecked.
+	if nests.has(a.nest):
+		return a.nest
+	var best: Variant = null
+	var bd := 1e9
+	for c: Vector3i in nests:
+		var d := Vector3(c).distance_to(a.position)
+		if d < bd:
+			bd = d
+			best = c
+	return best
 
 
 func _remove(a: Automaton, _scrapped: bool) -> void:
@@ -1124,7 +1217,7 @@ func _nearest_hurt_auto(a: Automaton) -> Automaton:
 func snapshot() -> Dictionary:
 	var al: Array = []
 	for a in autos:
-		al.append([a.uid, a.kind, a.position, a.yaw, a.hp / a.max_hp, a.state, a.pumps / a.pumps_needed(), a.vel, int(a.carrying)])
+		al.append([a.uid, a.kind, a.position, a.yaw, a.hp / a.max_hp, a.state, a.pumps / a.pumps_needed(), a.vel, a.cheese])
 	var sl: Array = []
 	for s: Sentry in sentries.values():
 		sl.append([s.cell, s.kind, s.tier, s.hp, s.jammed, s.yaw, s.mites, s.fired])
@@ -1165,7 +1258,8 @@ func apply(raw: Variant) -> void:
 		a.state = String(e[5])
 		a.pumps = float(e[6]) * a.pumps_needed()
 		a.vel = e[7]
-		a.carrying = int(e[8]) == 1
+		a.cheese = int(e[8])
+		a.carrying = a.cheese > 0
 		keep.append(a)
 	for a: Automaton in by.values():
 		a.free()

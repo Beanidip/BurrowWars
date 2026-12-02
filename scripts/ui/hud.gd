@@ -133,6 +133,8 @@ func _ready() -> void:
 			Inputs.key_name("gear"), Inputs.key_name("interact")], UiKit.BRASS)
 	elif m.free_mode:
 		_push_toast("Free Build: N toggles flight, F5 saves the map, F9 loads it. Everything is free.", UiKit.BRASS)
+	elif m.menagerie.on:
+		_push_toast("MECHANICAL MENAGERIE: everyone is one colony. By day gather scrap, build sentries (B) and wreck the machines' nests; by night guard the vault. Q: Pump Gun (pump a machine till it bursts) / Tinker Wrench (whack, repair, upgrade) - J switches.", UiKit.BRASS)
 	elif m.scrap_race:
 		_push_toast("SCRAP RACE: mine orange scrap and carry it home to bank it. First to %d scrap wins! Cheese you bank makes your team's scrap worth more." % m.goal, UiKit.BRASS)
 	else:
@@ -654,10 +656,8 @@ func _process(_delta: float) -> void:
 		_q_name.text = "empty"
 		_q_count.text = "-"
 	_status.text = String(rat.cls["name"])
-	if m.menagerie.on:
-		_status.text += "   %d hp" % ceili(rat.hp) + ("   MITES x%d - dash or double jump!" % rat.mites if rat.mites > 0 else "")
 	_class_icon.texture = Icons.class_tex(rat.class_id)
-	_team_label.text = ("Magenta Colony" if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
+	_team_label.text = ("Colony  %d hp%s" % [ceili(rat.hp), "  MITES x%d!" % rat.mites if rat.mites > 0 else ""] if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
 	_scrap_label.text = "%d" % rat.scrap
 	if m.menagerie.on and int(m.team_bank[0].get("scrap", 0)) > 0:
 		_scrap_label.text += " (+%d colony)" % int(m.team_bank[0]["scrap"])
