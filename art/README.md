@@ -19,7 +19,7 @@ game keeps its current look for it.
 |---|---|---|
 | `blocks/` | 34 | One square photo per block face (see below) |
 | `rats/<class>/` | 12 | Side, front and back sheets for the digger, scout, builder and saboteur |
-| `props/` | 30 | Clouds, banners, flowers, grass tufts, backdrop trees, burst, paper chips |
+| `props/` | 23 | Clouds, banners, flowers, grass tufts, backdrop trees, burst, paper chips |
 | `hats/` | 12 | Cosmetic hats |
 
 ### Blocks
