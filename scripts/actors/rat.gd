@@ -110,6 +110,7 @@ var double_jumped := false        # this step was a double jump (Mechanical Mena
 # Mechanical Menagerie (MenagerieSystem): health against automatons, and Red Mites clinging on
 var hp := Config.MM_RAT_HP
 var mites := 0
+var mm_grace := 0.0                 # Mechanical Menagerie: seconds of respawn protection left
 var landed_hard := false          # this step hit the ground after a long fall
 var bubbles_on := false            # Bubble Shoes switched on (R)
 var wants_bubble := false          # this step stepped off an edge: blow a bubble at bubble_cell

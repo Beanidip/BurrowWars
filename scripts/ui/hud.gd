@@ -47,6 +47,8 @@ var _stash_labels: Dictionary = {}   # resource -> Label in the stash section
 var _q_count: Label
 var _status: Label
 var _cheese_row: HBoxContainer
+var _mm_banner: Label            # Menagerie: knocked out / protected countdowns, mid-screen
+var _mm_down_t := -1.0           # seconds left knocked out (counted here: players' games get only the flag)
 var _bottom: VBoxContainer      # target line, stamina and the hotbar, centred at the bottom
 var _hotbar: HBoxContainer
 var _side_panels: Array[Control] = []   # the corner panels; lifted above the hotbar when it would run under them
@@ -280,6 +282,16 @@ func _build_top() -> void:
 		_countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_countdown.visible = false
 		_root.add_child(_countdown)
+	if m.menagerie.on:
+		_mm_banner = UiKit.label("", 30, Color(1.0, 0.75, 0.9))
+		_mm_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_mm_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_mm_banner.offset_top = 60
+		_mm_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_mm_banner.add_theme_constant_override("outline_size", 8)
+		_mm_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		_mm_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(_mm_banner)
 	# alerts and messages: top right, out of the way of the crosshair, see-through
 	_toasts = VBoxContainer.new()
 	_toasts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -650,6 +662,13 @@ func _process(_delta: float) -> void:
 		_countdown.text = str(secs)
 	_fit_bottom()
 	_fit_side_panels()
+	if _mm_banner != null:
+		if m.menagerie.downed.has(rat.id):
+			_mm_down_t = Config.MM_RESPAWN if _mm_down_t < 0.0 else maxf(0.0, _mm_down_t - _delta)
+			_mm_banner.text = "KNOCKED OUT - back at the colony in %d s" % ceili(_mm_down_t)
+		else:
+			_mm_down_t = -1.0
+			_mm_banner.text = ("Protected for %d s - no fighting" % ceili(rat.mm_grace)) if rat.mm_grace > 0.0 else ""
 	if m.menagerie.on:
 		# Mechanical Menagerie: the colony's vault on the left, the machines on the right
 		var mm := m.menagerie

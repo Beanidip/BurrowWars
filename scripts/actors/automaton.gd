@@ -27,6 +27,8 @@ var pumps := 0.0                    # Pump Gun: how inflated it is (bursts at pu
 var pumped_by := -1                 # rat id holding the nozzle on it
 var pump_idle := 0.0                # seconds since the last pump
 var glued := 0.0                    # seconds of glue left (slower)
+var detour := Vector3.ZERO          # a sidestep it is trying after being stuck a while
+var detour_t := 0.0
 var stuck_t := 0.0                  # seconds it has wanted to move and not got anywhere
 var _last_pos := Vector3.ZERO
 var carrying := false               # hauling stolen cheese back to a nest (cheese > 0)
@@ -64,8 +66,8 @@ func pumps_needed() -> float:
 	return 40.0 if is_boss() else 3.0 + ceilf(max_hp / 25.0)
 
 
-func immobile() -> bool:
-	## Held by a Pump Gun nozzle (bosses shrug it off).
+func pumped() -> bool:
+	## On a Pump Gun nozzle: slowed right down (bosses shrug it off).
 	return pumps > 0.0 and not is_boss()
 
 
@@ -81,6 +83,8 @@ func move_speed() -> float:
 	var s := Config.BASE_SPEED * float(def["speed"])
 	if glued > 0.0:
 		s *= 0.45
+	if pumped():
+		s *= Config.MM_PUMP_SLOW
 	if slow > 0.0:
 		s *= 0.5
 	if in_water:

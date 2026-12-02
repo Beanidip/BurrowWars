@@ -16,9 +16,13 @@ joins one **magenta colony** against clockwork automatons.
 - **Night** lasts `MM_NIGHT` (180 s) the first time, longer than the day, and
   every night after that is `MM_NIGHT_GROWTH` (30 s) longer, up to 7 minutes. Every nest sends
   machines, trickled out over the first two thirds of the night:
-  `(14 + 10 × (day − 1)) × difficulty` a night, tougher each night. **Iron Tom**
+  `(36 + 24 × (day − 1)) × difficulty` a night (up to 110 alive at once). Machines
+  have double the roster hp, plus 5% more each night, up to +75%. The screen
+  stays dark from dusk until dawn. **Iron Tom**
   turns up on every third night and on the final one.
-- **Stealing.** A machine that reaches the vault grabs a couple of cheese and
+- **Stealing.** A machine that reaches the vault grabs a couple of cheese (in
+  half a second; a rat standing on the vault doesn't stop it, it swipes at
+  them as it works) and
   hauls it back to a nest:
   - Cheese Fox: 3, and grabs twice as fast
   - Iron Tom: 4
@@ -37,14 +41,19 @@ joins one **magenta colony** against clockwork automatons.
   last cheese can't be taken.
 - **Health and respawning.** Rats have `MM_RAT_HP` (100) hp and regenerate
   after 4 s without being hit. At 0 a rat is knocked out: it drops any
-  cheese and is back at the colony 4 s later.
+  cheese and is back at the colony 10 s later (a countdown shows mid-screen).
+  After respawning a rat is **protected for 3 s**: the machines can't hurt it,
+  and it can't use the wrench or Pump Gun on them.
+- **Three strikes.** A rat hit by machines 3 times inside 30 s is sent
+  straight back to the colony (dropping any cheese), with the same 3 s of
+  protection.
 - **No harm between rats.** Bonks between rats work exactly as in the other
   modes.
 
 ## Tools (Q; J switches)
 - **Pump Gun.**
   - The first press fires a tethered nozzle into the machine you aim at, up
-    to 11 blocks away, and holds it still.
+    to 11 blocks away, and slows it to 40% speed (it keeps moving).
   - Each further press inflates it, and at `3 + hp/25` pumps it **bursts**
     into 1.5× scrap.
   - Stop pumping and after 1.6 s it deflates and breaks free.
@@ -53,7 +62,7 @@ joins one **magenta colony** against clockwork automatons.
   - 22 damage plus knockback on machines. The Drill Serpent's armoured head
     takes half damage from the front.
   - At a damaged sentry it repairs 25 hp for 1 scrap.
-  - At a sentry in full repair it **upgrades** it, for 16 then 28 scrap.
+  - At a sentry in full repair it **upgrades** it, for 75 then 150 scrap.
 
 A miss (wrench at nothing, Pump Gun with nothing in range) costs a
 `MM_MISS_CD` (1 s) cooldown.
@@ -68,12 +77,24 @@ Upgrades and workshop purchases draw on **shared colony scrap**: what you
 carry first, then the colony pool (deposit scrap into the pool with B at
 base).
 
+## Getting unstuck
+
+Machines follow the flow field to the vault (or, carrying cheese, to a nest).
+When they stop making progress they hop, then chew through what is in the way
+(after 0.9 s; breakers, excavators and Iron Tom after 0.5 s). When the way on
+is upward they dig a stair rather than a tunnel: headroom above, then the
+space on top of the block ahead. Off the field entirely (walled in, down a
+hole) they head straight for the vault, digging. Stuck for 3.5 s against
+something they can't break, they try a sidestep.
+
 ## Defences (workshop, Defense tab, Menagerie only)
 
 | Sentry | Tier 1 | Tier 2 | Tier 3 |
 |---|---|---|---|
-| **Scrap Sentry** (22 scrap) | single barrel, 9 dmg, range 10, 1.1/s | twin barrel, 2×9 dmg, range 12, 1.7/s | rotary cannon, 6 dmg, range 14, 6/s |
-| **Glue Sentry** (18 scrap) | single target, slows 2.5 s | wide spray (2.2 radius), 3 s | spray plus glue pools that linger 6 s |
+| **Scrap Sentry** (50 scrap) | single barrel, 9 dmg, range 10, 0.55/s | twin barrel, 2×9 dmg, range 12, 0.85/s | rotary cannon, 6 dmg, range 14, 3/s |
+| **Glue Sentry** (50 scrap) | single target, slows 2.5 s, 0.35/s | wide spray (2.2 radius), 3 s, 0.4/s | spray plus glue pools that linger 6 s, 0.4/s |
+
+Upgrades: tier 2 costs 75 scrap, tier 3 costs 150.
 
 Sentries have 120 hp. Breakers claw them, a Tricktail Fox jams them for 5 s,
 and Red Mites cling to them and slow their fire. At 0 hp a sentry is wrecked

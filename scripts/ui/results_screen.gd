@@ -60,19 +60,29 @@ func _ready() -> void:
 	margin.add_child(v)
 
 	var team := maxi(m.winner, 0)
-	var title := UiKit.label("%s TEAM WINS!" % Match.TEAM_NAMES[team].to_upper(), 42, UiKit.TEAM[team])
+	var mm := m.menagerie.on
+	var heading := "%s TEAM WINS!" % Match.TEAM_NAMES[team].to_upper()
+	if mm:
+		heading = "RATS WIN!" if m.winner == 0 else "THE BURROW HAS FALLEN - RATS LOSE"
+	var title := UiKit.label(heading, 42, (Color(0.95, 0.45, 0.85) if m.winner == 0 else Color(0.85, 0.3, 0.25)) if mm else UiKit.TEAM[team])
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_constant_override("outline_size", 8)
 	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	v.add_child(title)
 	var mine := me != null and me.team == m.winner
 	var cheer := "The scrap heap is yours. Squeak with pride!" if m.scrap_race else "The golden cheese is yours. Squeak with pride!"
-	var sub := UiKit.label(cheer if mine else "Out-burrowed this time. Dig faster, bonk harder!", 17)
+	if mm:
+		mine = m.winner == 0
+		cheer = "The colony held out against the machines. Squeak with pride!"
+	var sub := UiKit.label(cheer if mine else ("The machines carried off the last of the cheese." if mm else "Out-burrowed this time. Dig faster, bonk harder!"), 17)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var line := "Blue %d  -  %d Red        Match time %d:%02d        Final scrap value x%.2f" % [
 		m.scores[0], m.scores[1], int(m.time) / 60, int(m.time) % 60, m.multiplier()]
-	if m.scrap_race:
+	if mm:
+		line = "Nights survived %d        Machines scrapped %d        Cheese left %d        Match time %d:%02d" % [
+			m.menagerie.nights_done, m.menagerie.killed, m.scores[0], int(m.time) / 60, int(m.time) % 60]
+	elif m.scrap_race:
 		line = "SCRAP RACE   Blue %d  -  %d Red scrap        Cheese banked %d - %d (scrap value x%.2f / x%.2f)        Match time %d:%02d" % [
 			m.scores[0], m.scores[1], m.vault[0], m.vault[1], m.multiplier(0), m.multiplier(1), int(m.time) / 60, int(m.time) % 60]
 	var score := UiKit.label(line, 15, UiKit.BRASS)
@@ -91,12 +101,12 @@ func _ready() -> void:
 	teams.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	teams.add_theme_constant_override("separation", 24 if teams is HBoxContainer else 10)
 	sc.add_child(teams)
-	for t: int in [team, 1 - team]:
+	for t: int in ([0] if mm else [team, 1 - team]):
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_theme_constant_override("separation", 6)
 		teams.add_child(col)
-		_team_row(col, t, t == team)
+		_team_row(col, t, m.winner == 0 if mm else t == team)
 
 	_hint = UiKit.label("", 15, UiKit.PAPER.darkened(0.1))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -198,7 +208,7 @@ static func leaders(rats: Array[Rat]) -> Dictionary:
 
 
 func _team_row(parent: VBoxContainer, team: int, winners: bool) -> void:
-	var head := UiKit.label("%s  -  %s" % [Match.TEAM_NAMES[team].to_upper(), "WINNERS" if winners else "Better luck next time"],
+	var head := UiKit.label("%s  -  %s" % ["THE COLONY" if m.menagerie.on else Match.TEAM_NAMES[team].to_upper(), "WINNERS" if winners else "Better luck next time"],
 		20 if winners else 17, UiKit.TEAM[team].lightened(0.25))
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(head)

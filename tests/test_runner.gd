@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6708,6 +6708,7 @@ func test_menagerie_nav_and_hound() -> void:
 		r.wish = Vector3.ZERO
 		r.vel = Vector3.ZERO
 		r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+		m.menagerie.recent_hits.clear()   # (held in place: not sent home by the three-strikes rule)
 		m.step(DT)
 	var gap := Vector2(h.position.x - r.position.x, h.position.z - r.position.z).length()
 	check(gap < 2.0, "a rat carrying cheese gets run down")
@@ -6739,7 +6740,7 @@ func test_menagerie_wrench_and_pump() -> void:
 	f.position = r.position + Vector3(0, 0, -5)
 	mm.tool_cd[r.id] = 0.0
 	check(mm.use_pump(r, (f.center() - r.eye()).normalized()) == "" and mm.tethers.get(r.id) == f.uid, "the Pump Gun's nozzle latches on")
-	check(f.immobile(), "and holds it still")
+	check(f.pumped() and f.move_speed() < Config.BASE_SPEED * float(f.def["speed"]) * 0.5, "and slows it right down (not a dead stop)")
 	var presses := 1
 	while mm.autos.has(f) and presses < 20:
 		mm.tool_cd[r.id] = 0.0
@@ -6752,13 +6753,13 @@ func test_menagerie_wrench_and_pump() -> void:
 	mm.use_pump(r, (t.center() - r.eye()).normalized())
 	mm.use_pump(r, (t.center() - r.eye()).normalized())
 	run(m, Config.MM_PUMP_HOLD + Config.MM_PUMP_DECAY * 3.0)
-	check(t.pumps <= 0.0 and not t.immobile() and not mm.tethers.has(r.id), "stop pumping and it deflates and breaks free")
+	check(t.pumps <= 0.0 and not t.pumped() and not mm.tethers.has(r.id), "stop pumping and it deflates and breaks free")
 	var boss := mm.spawn("iron_tom", ARENA)
 	boss.position = r.position + Vector3(0, 0, -5)
 	mm.tool_cd[r.id] = 0.0
 	mm.tethers.erase(r.id)
 	mm.use_pump(r, (boss.center() - r.eye()).normalized())
-	check(boss.pumps > 0.0 and not boss.immobile(), "Iron Tom can be pumped but not held")
+	check(boss.pumps > 0.0 and not boss.pumped(), "Iron Tom can be pumped but not slowed")
 	end(m)
 
 
@@ -6826,11 +6827,11 @@ func test_menagerie_sentries() -> void:
 		mm._remove(h, false)
 	r.position = Vector3(cell) + Vector3(0.5, 0, 2.2)
 	r.scrap = 0
-	m.team_bank[0]["scrap"] = 50
+	m.team_bank[0]["scrap"] = 200
 	mm.tool_cd[r.id] = 0.0
 	check(mm.use_wrench(r, (Vector3(cell) + Vector3(0.5, 0.5, 0.5) - r.eye()).normalized()) == "" and s.tier == 2,
 		"the wrench upgrades it to twin barrels, paid from the colony pool")
-	check(int(m.team_bank[0]["scrap"]) == 50 - int(Config.MM_UPGRADE[1]), "(the colony pool paid %d)" % Config.MM_UPGRADE[1])
+	check(int(m.team_bank[0]["scrap"]) == 200 - int(Config.MM_UPGRADE[1]), "(the colony pool paid %d)" % Config.MM_UPGRADE[1])
 	var claw := mm.spawn("scrapclaw", ARENA)
 	claw.position = Vector3(cell) + Vector3(1.6, 0, 0.5)
 	for i in 6:
@@ -6982,4 +6983,112 @@ func test_menagerie_carriers_go_home() -> void:
 	mm.tool_cd[r.id] = 0.0
 	mm.use_pump(r, Vector3(0, 1, 0))
 	check(float(mm.tool_cd[r.id]) >= Config.MM_MISS_CD - 0.01, "and a Pump Gun shot at nothing too")
+	end(m)
+
+
+func test_menagerie_rules_v2() -> void:
+	## Dark from dusk to dawn; tougher machines every night; dearer, slower
+	## sentries; theft goes on with a rat standing on the vault; a knocked-out
+	## rat is out for 10 s and then protected for 3; three hits in 30 s send a
+	## rat home; a machine in a pit digs its way out.
+	var m := mm_match({"mm_days": 5, "mm_day_len": 900.0, "mm_night_len": 900.0})
+	var mm := m.menagerie
+	# night stays dark once it falls
+	mm.phase_t = 0.01
+	mm.step(DT)
+	check(mm.night and mm.night_amount() > 0.99, "dusk turns straight into a dark night (%.2f)" % mm.night_amount())
+	mm.phase_t = 300.0
+	check(mm.night_amount() > 0.99, "and it stays dark mid-night")
+	mm.phase_t = 3.0
+	check(mm.night_amount() < 0.6, "lightening only at dawn")
+	# toughness
+	mm.day = 1
+	check(is_equal_approx(mm.hp_mult(), 2.0), "machines start at double hp")
+	mm.day = 3
+	check(is_equal_approx(mm.hp_mult(), 2.0 * 1.10), "5% tougher every night")
+	mm.day = 40
+	check(is_equal_approx(mm.hp_mult(), 2.0 * 1.75), "up to +75%")
+	mm.day = 1
+	# prices and fire rate
+	var price := 0
+	for it: Dictionary in ClassDefs.SHOP:
+		if it["id"] == "scrap_sentry":
+			price = int(it["cost"])
+	check(price == 50 and Config.MM_UPGRADE[1] == 75 and Config.MM_UPGRADE[2] == 150, "sentries: 50, then 75 and 150 to upgrade")
+	check(is_equal_approx(float(MenagerieSystem.SCRAP_TIERS[0]["rate"]), 0.55), "and fire at half the old rate")
+	# a rat standing on the vault doesn't stop a theft
+	for a in mm.autos.duplicate():
+		mm._remove(a, false)
+	mm._bury()
+	var r := m.spawn_rat(0, "digger", false)
+	var h := mm.spawn("hound", mm.nests.keys()[0])
+	h.position = MapGenerator.spawn_point(0)
+	h.unstick()
+	r.position = h.position + Vector3(0.8, 0, 0)
+	r.unstick()
+	var before := m.scores[0]
+	for i in int(1.5 / DT):
+		r.wish = Vector3.ZERO
+		m.step(DT)
+		if h.cheese > 0:
+			break
+	check(h.cheese > 0 and m.scores[0] < before, "a machine steals from the vault with a rat standing right there")
+	mm._remove(h, false)
+	mm._bury()
+	# knocked out: 10 s, then 3 s protected
+	r.mm_grace = 0.0
+	mm.hurt_rat(r, 999.0, r.position + Vector3(1, 0, 0), 1.0)
+	check(mm.downed.has(r.id) and is_equal_approx(float(mm.downed[r.id]), 10.0), "knocked out for 10 s")
+	run(m, 9.5)
+	check(mm.downed.has(r.id), "still out at 9.5 s")
+	run(m, 0.7)
+	check(not mm.downed.has(r.id) and r.mm_grace > 2.0, "back at the colony, protected")
+	var hp0 := r.hp
+	mm.hurt_rat(r, 30.0, r.position + Vector3(1, 0, 0), 1.0)
+	check(r.hp == hp0, "the machines can't hurt it while protected")
+	mm.tool_cd[r.id] = 0.0
+	check(mm.use_wrench(r, Vector3.FORWARD) != "", "and it can't fight either")
+	run(m, 3.2)
+	check(r.mm_grace <= 0.0, "protection wears off after 3 s")
+	# three hits in 30 s: sent home
+	r.position = MapGenerator.base_center(0) + Vector3(30, 0, 0)
+	r.position.y = m.world.surface_y(int(r.position.x), int(r.position.z))
+	r.unstick()
+	r.carried = 1
+	for k in 3:
+		mm.hurt_rat(r, 5.0, r.position + Vector3(1, 0, 0), 0.0)
+	var home := MapGenerator.base_center(0)
+	check(Vector2(r.position.x - home.x, r.position.z - home.z).length() < 8.0 and r.carried == 0 and r.mm_grace > 0.0,
+		"three hits inside 30 s send a rat home (dropping its cheese)")
+	# dug in: a machine at the bottom of a sealed stone pit digs its way out toward the vault
+	var p := Vector3i(home.x + 26, 0, home.z)
+	var top := m.world.surface_y(p.x, p.z)
+	for y in range(top - 5, top + 1):
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				var hole := absi(dx) <= 0 and absi(dz) <= 0 and y > top - 5
+				m.world.set_block(Vector3i(p.x + dx, y, p.z + dz), Blocks.AIR if hole else Blocks.STONE)
+	var d := mm.spawn("hound", mm.nests.keys()[0])
+	d.position = Vector3(p.x + 0.5, top - 4, p.z + 0.5)
+	d.unstick()
+	var d0 := Vector2(d.position.x - home.x, d.position.z - home.z).length()
+	for i in int(40.0 / DT):
+		m.step(DT)
+		if not mm.autos.has(d) or d.position.y >= top + 0.9:
+			break
+	check(mm.autos.has(d) and (d.position.y >= top + 0.9 or Vector2(d.position.x - home.x, d.position.z - home.z).length() < d0 - 4.0),
+		"a machine stuck in a pit digs its way out (y %.1f of %d)" % [d.position.y, top + 1])
+	# the results screen speaks of rats, not teams
+	for w: int in [0, 1]:
+		m.winner = w
+		var rs := ResultsScreen.new()
+		rs.m = m
+		rs.me = r
+		add_child(rs)
+		var texts := []
+		for l in rs.find_children("*", "Label", true, false):
+			texts.append((l as Label).text)
+		var want := "RATS WIN!" if w == 0 else "THE BURROW HAS FALLEN - RATS LOSE"
+		check(want in texts and not texts.any(func(t: String) -> bool: return t.contains("TEAM WINS")), "results: %s" % want)
+		rs.free()
 	end(m)
