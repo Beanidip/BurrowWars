@@ -44,6 +44,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 uniform float grain_strength = 0.05;
 uniform float outline_strength = 0.32;
 uniform float ao_strength = 0.55;
+const float NEAR_GRID = 70.0;
 uniform float saturation = 1.18;
 uniform sampler3D vox_now : filter_nearest;
 uniform sampler3D vox_orig : filter_nearest;
@@ -214,23 +215,27 @@ void fragment() {
 	ivec3 t1 = side ? (abs(n.x) > 0.5 ? ivec3(0, 0, 1) : ivec3(1, 0, 0)) : ivec3(1, 0, 0);
 	ivec3 t2 = side ? ivec3(0, 1, 0) : ivec3(0, 0, 1);
 	float dug = solid_in(vox_orig, ai);             // it was solid when the map was made: a cut face
-	// soft occlusion where this face meets other blocks (per corner, blended)
-	float sl = solid_in(vox_now, ai - t1), sr = solid_in(vox_now, ai + t1);
-	float sd = solid_in(vox_now, ai - t2), su = solid_in(vox_now, ai + t2);
-	float cld = solid_in(vox_now, ai - t1 - t2), crd = solid_in(vox_now, ai + t1 - t2);
-	float clu = solid_in(vox_now, ai - t1 + t2), cru = solid_in(vox_now, ai + t1 + t2);
-	float o_ld = sl * sd > 0.5 ? 3.0 : sl + sd + cld;
-	float o_rd = sr * sd > 0.5 ? 3.0 : sr + sd + crd;
-	float o_lu = sl * su > 0.5 ? 3.0 : sl + su + clu;
-	float o_ru = sr * su > 0.5 ? 3.0 : sr + su + cru;
-	vec2 sp = smoothstep(0.0, 1.0, p);
-	float occ = mix(mix(o_ld, o_rd, sp.x), mix(o_lu, o_ru, sp.x), sp.y) / 3.0;
-	float ao = 1.0 - ao_strength * occ * occ * (2.0 - occ);
-	// convex corners: the face ends where the block beside it is open
-	float el = 1.0 - solid_in(vox_now, ci - t1), er = 1.0 - solid_in(vox_now, ci + t1);
-	float ed = 1.0 - solid_in(vox_now, ci - t2), eu = 1.0 - solid_in(vox_now, ci + t2);
-	float corner_d = min(min(mix(9.0, p.x, el), mix(9.0, 1.0 - p.x, er)), min(mix(9.0, p.y, ed), mix(9.0, 1.0 - p.y, eu)));
-
+	// (beyond NEAR_GRID the lookups are skipped: corners are too small to see there)
+	float ao = 1.0;
+	float corner_d = 9.0;
+	if (length(to_cam) < NEAR_GRID) {
+		// soft occlusion where this face meets other blocks (per corner, blended)
+		float sl = solid_in(vox_now, ai - t1), sr = solid_in(vox_now, ai + t1);
+		float sd = solid_in(vox_now, ai - t2), su = solid_in(vox_now, ai + t2);
+		float cld = solid_in(vox_now, ai - t1 - t2), crd = solid_in(vox_now, ai + t1 - t2);
+		float clu = solid_in(vox_now, ai - t1 + t2), cru = solid_in(vox_now, ai + t1 + t2);
+		float o_ld = sl * sd > 0.5 ? 3.0 : sl + sd + cld;
+		float o_rd = sr * sd > 0.5 ? 3.0 : sr + sd + crd;
+		float o_lu = sl * su > 0.5 ? 3.0 : sl + su + clu;
+		float o_ru = sr * su > 0.5 ? 3.0 : sr + su + cru;
+		vec2 sp = smoothstep(0.0, 1.0, p);
+		float occ = mix(mix(o_ld, o_rd, sp.x), mix(o_lu, o_ru, sp.x), sp.y) / 3.0;
+		ao = 1.0 - ao_strength * occ * occ * (2.0 - occ);
+		// convex corners: the face ends where the block beside it is open
+		float el = 1.0 - solid_in(vox_now, ci - t1), er = 1.0 - solid_in(vox_now, ci + t1);
+		float ed = 1.0 - solid_in(vox_now, ci - t2), eu = 1.0 - solid_in(vox_now, ci + t2);
+		corner_d = min(min(mix(9.0, p.x, el), mix(9.0, 1.0 - p.x, er)), min(mix(9.0, p.y, ed), mix(9.0, 1.0 - p.y, eu)));
+	}
 	// fine detail (fluting, fibres) fades out with distance, so far terrain
 	// stays calm instead of shimmering
 	float detail = 1.0 - smoothstep(18.0, 55.0, length(to_cam));
