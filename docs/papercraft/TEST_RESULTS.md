@@ -29,7 +29,7 @@ the world is visual. It never runs on a headless server.
 
 `tests/dev/paper_showcase.tscn`, the same seed and cameras for every run.
 
-| Shot | Before (69c17cf) | After | After, sun shadows off |
+| Shot | Before (69c17cf) | After | After, sun shadows off* |
 |---|---|---|---|
 | 01_base_third | 6 | 6 | 6 |
 | 02_surface_first | 13 | 4 | 6 |
@@ -42,6 +42,11 @@ the world is visual. It never runs on a headless server.
 | 10_rats | 23 | 12 | 8 |
 | 11_mining_chips | 23 | 12 | 8 |
 | 12_sky | 23 | 6 | 1 |
+
+\* The shadows-off column was measured before the far-lookup skip went in, so
+compare it with the near shots (02 to 09). Wide shots (10 to 12) gained from the skip
+instead. Single-frame readings on llvmpipe are noisy (about ±2 fps), and shot 12
+follows a big camera jump.
 
 What costs what:
 - **Sun shadows** are roughly 40% of frame time on llvmpipe. They are cheap on
