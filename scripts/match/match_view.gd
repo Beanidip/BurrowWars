@@ -386,7 +386,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("pop", pos, 1.3, -2.0)
 		"cat_warn":
 			_sound("squeak", pos, 0.55, 6.0, 0.25)   # (a big cat's mrrow, until it has its own sound)
-			_float_text(pos + Vector3(0, 1.5, 0), "CAT!", Color(1.0, 0.7, 0.35), 1.2)
+			if bool(Config.get_value("event_alerts")):
+				_float_text(pos + Vector3(0, 1.5, 0), "CAT!", Color(1.0, 0.7, 0.35), 1.2)
 		"cat_slam":
 			_sound("siege_impact", pos, 0.5, 6.0, 0.3)
 			_burst(pos + Vector3(0, 0.3, 0), Color(0.75, 0.68, 0.55), 26, 7.0)
@@ -399,7 +400,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 				(who.get_node("Sprite") as RatSprite).flatten(Config.CAT_SQUISH)
 		"meteor_warn":
 			_sound("siege_grind", pos, 2.2, 4.0, 0.25)   # a rising whistle, heard from far off
-			_float_text(pos + Vector3(0, 1.5, 0), "METEOR!", Color(1.0, 0.35, 0.2), 1.2)
+			if bool(Config.get_value("event_alerts")):
+				_float_text(pos + Vector3(0, 1.5, 0), "METEOR!", Color(1.0, 0.35, 0.2), 1.2)
 		"meteor":
 			_sound("tnt_pop", pos, 0.7, 9.0, 0.3)
 			_sound("siege_impact", pos, 0.6, 8.0, 0.3)

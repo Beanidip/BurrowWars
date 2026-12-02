@@ -6693,14 +6693,25 @@ func test_menagerie_nav_and_hound() -> void:
 	check(nxt != null and mm.nav.at(nxt) < d, "and walking downhill on the field gets closer")
 	flat_arena(m, ARENA, 8)
 	var r := arena_rat(m, 0, "digger")
+	r.scrap = 0
 	var h := mm.spawn("hound", ARENA)
-	h.position = Vector3(ARENA) + Vector3(5.5, 0, 0.5)
-	r.vel = Vector3.ZERO
+	h.position = Vector3(ARENA) + Vector3(5.5, 0, 0.5) * Vector3(-1, 1, 1)
+	for i in int(1.0 / DT):
+		r.wish = Vector3.ZERO
+		r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+		m.step(DT)
+	check(h.position.distance_to(r.position) > 3.0, "a rat with nothing worth stealing is left alone (the vault comes first)")
+	r.carried = 1
+	h.position = Vector3(ARENA) + Vector3(5.5, 0, 0.5) * Vector3(-1, 1, 1)
 	var hp0 := r.hp
 	for i in int(4.0 / DT):
 		r.wish = Vector3.ZERO
+		r.vel = Vector3.ZERO
+		r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
 		m.step(DT)
-	check(h.position.distance_to(r.position) < 2.0, "the Hound runs the rat down")
+	var gap := Vector2(h.position.x - r.position.x, h.position.z - r.position.z).length()
+	check(gap < 2.0, "a rat carrying cheese gets run down")
+	check(gap > Rat.RADIUS + h.body_r, "but the Hound stops at arm's length, not inside the rat (%.2f)" % gap)
 	check(r.hp < hp0, "and bites (%d hp left)" % int(r.hp))
 	end(m)
 
@@ -6811,6 +6822,8 @@ func test_menagerie_sentries() -> void:
 		mm.step(DT)
 	check(h.hp < hp0 or not mm.autos.has(h), "it shoots machines in range")
 	var s: MenagerieSystem.Sentry = mm.sentries[cell]
+	if is_instance_valid(h) and mm.autos.has(h):
+		mm._remove(h, false)
 	r.position = Vector3(cell) + Vector3(0.5, 0, 2.2)
 	r.scrap = 0
 	m.team_bank[0]["scrap"] = 50

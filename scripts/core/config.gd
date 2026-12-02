@@ -159,6 +159,8 @@ const MM_PUMP_DECAY := 0.9          # seconds per pump lost when nobody is pumpi
 const MM_PUMP_HOLD := 1.6           # seconds since the last pump the nozzle stays attached
 const MM_SENTRY_HP := 120.0
 const MM_UPGRADE := [0, 16, 28]     # scrap to reach tier 2 and tier 3
+const MM_PREY_SCRAP := 30           # a rat carrying this much scrap (or any cheese) is worth a detour to the machines
+const MM_PREY_RANGE := 12.0         # ...if it is this close to them on their way to the vault
 const MM_LOOT_BASE := 2             # scrap a destroyed automaton drops (plus its own bonus)
 
 const CAT_FIRST := 40.0            # seconds in: the first swipe
@@ -222,6 +224,7 @@ const DEFAULTS := {
 	"sfx_volume": 0.9,
 	"window_mode": "fullscreen",     # windowed | fullscreen (borderless) | exclusive
 	"vsync": true,
+	"event_alerts": true,            # "CAT!" / "METEOR!" warning markers and text on screen
 	"max_fps": 0,                    # 0 = no cap
 	"render_scale": 1.0,             # 3D resolution, 0.5..1.0 (the HUD stays sharp)
 	"camera_distance": 4.0,

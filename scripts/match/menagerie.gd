@@ -527,8 +527,15 @@ func _think(a: Automaton, dt: float) -> void:
 		for o in autos:
 			if o != a and o.kind == "hound" and o.position.distance_to(a.position) < 6.0:
 				a.pack += 1
+	# The vault comes first. A rat is only worth a detour on the way if it is
+	# close by and carrying loot (cheese, or a good haul of scrap).
 	if role == "hunter" or a.is_boss():
-		target = _nearest_rat(a.position, HUNT_RANGE * (1.6 if a.kind == "hound" else 1.0))
+		target = _prey(a.position, Config.MM_PREY_RANGE * (1.4 if a.kind == "hound" else 1.0))
+	# anyone right next to it gets a swipe in passing (but no chase)
+	if target == null and a.cheese == 0 and role != "support":
+		var near := _nearest_rat(a.position, float(a.def["reach"]) + 0.6)
+		if near != null:
+			target = near
 	if role == "support":
 		var hurt := _nearest_hurt_auto(a)
 		if hurt != null:
@@ -557,13 +564,13 @@ func _think(a: Automaton, dt: float) -> void:
 						m.toast.emit("A Tinker Spider rebuilt a nest!", -1)
 						m.fx.emit("mm_upgrade", Vector3(best as Vector3i) + Vector3(0.5, 1, 0.5), 1)
 	if role == "breaker":
-		var s := _nearest_sentry(a.position, 14.0)
+		var s := _nearest_sentry(a.position, 6.0)    # (a sentry in the way; they don't go hunting for them)
 		if s != null:
 			goal = Vector3(s.cell) + Vector3(0.5, 0, 0.5)
 			if a.position.distance_to(goal) < float(a.def["reach"]) + 0.8:
 				_hit_sentry(a, s)
 		else:
-			target = _nearest_rat(a.position, 8.0)
+			target = _prey(a.position, 8.0)
 	# hauling stolen cheese: straight home to a nest, ignoring rats; only
 	# cheese delivered to a nest is lost for good
 	if a.cheese > 0:
@@ -585,9 +592,19 @@ func _think(a: Automaton, dt: float) -> void:
 	if a.hp <= 0.0 or not autos.has(a):
 		return
 	if target != null and goal == null:
-		goal = target.position
-		if a.position.distance_to(target.position) <= float(a.def["reach"]) and a.attack_cd <= 0.0:
+		var dist := a.position.distance_to(target.position)
+		if dist <= float(a.def["reach"]) and a.attack_cd <= 0.0:
 			_attack_rat(a, target)
+			if not autos.has(a):
+				return   # (a mite that clung on)
+		# close in to arm's length and stop there - only Red Mites climb right on
+		var stop := 0.0 if a.kind == "red_mites" else a.body_r + Rat.RADIUS + 0.45
+		if dist <= stop:
+			var to := target.position - a.position
+			a.yaw = atan2(-to.x, -to.z)
+			a.wish = Vector3.ZERO
+			return
+		goal = target.position
 	# in the colony: prise a couple of cheese out of the vault, then run for home
 	if goal == null and MapGenerator.base_zone(0).grow(0.5).has_point(a.position + Vector3(0, 0.3, 0)) and a.carry_cap() > 0:
 		a.grab_t += dt * (2.0 if role == "thief" else 1.0)
@@ -700,7 +717,7 @@ func _abilities(a: Automaton, target: Rat, dt: float) -> void:
 				if sentries.has(ahead):
 					_hit_sentry(a, sentries[ahead], 2.0)
 			elif a.skill_cd <= 0.0:
-				var aim := target if target != null else _nearest_rat(a.position, 12.0)
+				var aim := target if target != null else _prey(a.position, 12.0)
 				if aim != null and aim.position.distance_to(a.position) < 11.0:
 					a.state = "charge"
 					a.state_t = 1.6
@@ -1221,6 +1238,20 @@ func _nearest_rat(p: Vector3, radius: float) -> Rat:
 	var bd := radius
 	for r in m.rats:
 		if downed.has(r.id) or r.flying:
+			continue
+		var d := r.position.distance_to(p)
+		if d < bd:
+			bd = d
+			best = r
+	return best
+
+
+func _prey(p: Vector3, radius: float) -> Rat:
+	## The nearest rat carrying loot (any cheese, or MM_PREY_SCRAP scrap) within radius.
+	var best: Rat = null
+	var bd := radius
+	for r in m.rats:
+		if downed.has(r.id) or r.flying or (r.carried <= 0 and r.scrap < Config.MM_PREY_SCRAP):
 			continue
 		var d := r.position.distance_to(p)
 		if d < bd:

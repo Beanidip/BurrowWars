@@ -19,6 +19,9 @@ var _root: Control
 var _score_labels: Array[Label] = []
 var _score_bars: Array[ProgressBar] = []
 var _mult: Label
+var _mult2: Label                   # (the right-hand corner box)
+var _score_strip: Control           # scores either side of the stamina bar, just above the hotbar
+var _corner_boxes: Array[Control] = []
 var _lobby_banner: Label
 var _setup_banner: Label          # the Setup Phase: time left and what's allowed
 var _setup_banner_box: Control
@@ -204,23 +207,15 @@ func _input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- layout
 
 func _build_top() -> void:
-	var top := UiKit.panel()
-	top.add_theme_stylebox_override("panel", _plate(18, 6))
-	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	top.position.y = 8
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(top)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
-	top.add_child(h)
+	## The scores (shown in a strip above the hotbar: _build_bottom), the
+	## scrap value (in a box in each bottom corner), the banners and messages.
 	for t in 2:
-		var l := UiKit.label("0", 24, UiKit.TEAM[t].lightened(0.1))
+		var l := UiKit.label("0", 28, UiKit.TEAM[t].lightened(0.1))
 		l.add_theme_constant_override("outline_size", 5)
 		l.custom_minimum_size = Vector2(120, 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if t == 0 else HORIZONTAL_ALIGNMENT_LEFT
 		var bar := ProgressBar.new()
-		bar.custom_minimum_size = Vector2(170, 18)
+		bar.custom_minimum_size = Vector2(270, 20)
 		bar.show_percentage = false
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.add_theme_stylebox_override("background", UiKit.box(Color(0.06, 0.05, 0.05, 0.9), UiKit.TEAM[t].darkened(0.1), 9, 2, 0))
@@ -229,23 +224,28 @@ func _build_top() -> void:
 			bar.fill_mode = ProgressBar.FILL_END_TO_BEGIN
 		_score_labels.append(l)
 		_score_bars.append(bar)
-	# the middle: the cheese (or scrap) and what it's worth right now
-	var mid := VBoxContainer.new()
-	mid.add_theme_constant_override("separation", -2)
-	mid.custom_minimum_size = Vector2(150, 0)
-	var coin := Icons.rect("scrap" if m.scrap_race else "cheese", 26)
-	coin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	mid.add_child(coin)
-	_mult = UiKit.label("", 14, UiKit.BRASS.lightened(0.2))
-	_mult.add_theme_constant_override("outline_size", 4)
-	_mult.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mid.add_child(_mult)
-	h.add_child(_score_labels[0])
-	h.add_child(_score_bars[0])
-	h.add_child(mid)
-	h.add_child(_score_bars[1])
-	h.add_child(_score_labels[1])
-	top.visible = not m.free_mode
+	# a box in each bottom corner: the cheese (or scrap) and what it's worth right now
+	for side in 2:
+		var box := PanelContainer.new()
+		box.add_theme_stylebox_override("panel", _plate(14, 6))
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.size_flags_vertical = Control.SIZE_SHRINK_END
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 0)
+		box.add_child(v)
+		var coin := Icons.rect("nest" if m.menagerie.on else ("scrap" if m.scrap_race else "cheese"), 24)
+		coin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(coin)
+		var l := UiKit.label("", 15, UiKit.BRASS.lightened(0.2))
+		l.add_theme_constant_override("outline_size", 4)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		if side == 0:
+			_mult = l
+		else:
+			_mult2 = l
+		box.visible = not m.free_mode
+		_corner_boxes.append(box)
 	if m.lobby:
 		var banner := UiKit.panel()
 		banner.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.08, 0.05, 0.85), UiKit.BRASS, 10, 2, 8))
@@ -286,7 +286,7 @@ func _build_top() -> void:
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_toasts.offset_right = -14
 	_toasts.offset_left = -14 - TOAST_W
-	_toasts.offset_top = 74
+	_toasts.offset_top = 14   # (the scores moved down to the strip above the hotbar)
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toasts.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_toasts.add_theme_constant_override("separation", 4)
@@ -334,20 +334,41 @@ func _build_bottom() -> void:
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_theme_constant_override("separation", 0)
 	_root.add_child(bottom)
+	# the corner boxes, with what the crosshair is on between them
+	var over := HBoxContainer.new()
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	over.add_child(_corner_boxes[0])
 	_target = UiKit.label("", 15, UiKit.PAPER)
 	_target.add_theme_constant_override("outline_size", 4)
 	_target.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bottom.add_child(_target)
-	# the stamina tab
-	var tab := PanelContainer.new()
-	tab.add_theme_stylebox_override("panel", UiKit.skin("hud_tab.png", 12, UiKit.box(Color(0.12, 0.09, 0.07, 0.9), UiKit.BRASS.darkened(0.35), 8, 2, 4), 28, 6))
-	tab.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_target.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_target.size_flags_vertical = Control.SIZE_SHRINK_END
+	over.add_child(_target)
+	over.add_child(_corner_boxes[1])
+	bottom.add_child(over)
+	# the score strip: our score and bar, the stamina bar, theirs
+	var strip := PanelContainer.new()
+	strip.add_theme_stylebox_override("panel", UiKit.box(Color(0.10, 0.08, 0.07, 0.86), UiKit.BRASS.darkened(0.45), 4, 1, 4))
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_score_strip = strip
+	var sh := HBoxContainer.new()
+	sh.add_theme_constant_override("separation", 14)
+	strip.add_child(sh)
+	sh.add_child(_score_labels[0])
+	sh.add_child(_score_bars[0])
 	_stamina = ProgressBar.new()
-	_stamina.custom_minimum_size = Vector2(340, 14)
+	_stamina.custom_minimum_size = Vector2(300, 14)
 	_stamina.show_percentage = false
-	tab.add_child(_stamina)
-	bottom.add_child(tab)
+	_stamina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stamina.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sh.add_child(_stamina)
+	sh.add_child(_score_bars[1])
+	sh.add_child(_score_labels[1])
+	for t in 2:
+		_score_labels[t].visible = not m.free_mode
+		_score_bars[t].visible = not m.free_mode
+	bottom.add_child(strip)
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", _plate(10, 7))
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -629,12 +650,18 @@ func _process(_delta: float) -> void:
 			_score_labels[t].text = "%s  %d / %d" % [Match.TEAM_NAMES[t], m.scores[t], m.goal] if t == 0 else "%d / %d  %s" % [m.scores[t], m.goal, Match.TEAM_NAMES[t]]
 			_score_bars[t].max_value = m.goal
 			_score_bars[t].value = m.scores[t]
+	_mult2.text = ""
 	if m.menagerie.on:
-		_mult.text = m.menagerie.status_text()
+		var st := m.menagerie.status_text().split("  -  ")
+		_mult.text = "  ".join(st.slice(0, 2))
+		_mult2.text = "  ".join(st.slice(2))
 	elif m.scrap_race:
-		_mult.text = "SCRAP RACE  -  your scrap value x%.2f  (theirs x%.2f)" % [m.multiplier(rat.team), m.multiplier(1 - rat.team)]
+		_mult.text = "Your scrap value x%.2f" % m.multiplier(rat.team)
+		_mult2.text = "Theirs x%.2f" % m.multiplier(1 - rat.team)
 	else:
 		_mult.text = "Scrap value x%.2f" % m.multiplier()
+	if _mult2.text == "":
+		_mult2.text = _mult.text
 	_stamina.max_value = rat.max_stamina()
 	_stamina.value = rat.stamina
 	_stamina.modulate = Color(1.0, 0.7, 0.85) if rat.shroom_t > 0.0 else Color.WHITE   # (mushroom-boosted)
@@ -806,8 +833,9 @@ func _update_markers() -> void:
 	var cam := ctl.cam
 	var shown := 0
 	var list: Array[Dictionary] = []
+	var alerts := bool(Config.get_value("event_alerts"))
 	for mk in m.markers:
-		if int(mk["team"]) == rat.team:
+		if int(mk["team"]) == rat.team and (alerts or not String(mk["text"]) in ["CAT!", "METEOR!"]):
 			list.append(mk)
 	if not m.free_mode:
 		var zone := MapGenerator.base_zone(rat.team)
