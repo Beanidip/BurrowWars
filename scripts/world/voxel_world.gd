@@ -70,6 +70,10 @@ var _vox_wait := 0.0
 const VOX_UPLOAD_GAP := 0.12       # seconds between uploads while blocks are changing
 
 
+func terrain_material() -> ShaderMaterial:
+	return _mat_opaque
+
+
 func _init(allocate := true) -> void:
 	if allocate:   # (a frozen copy for the meshing workers shares the live arrays instead)
 		data.resize(SX * SY * SZ)

@@ -17,11 +17,13 @@ var _day_amb_e := 1.0
 var _day_fog := Color.WHITE
 var _glow_mat: StandardMaterial3D
 var _music_night := -1             # which playlist is on (-1: not yet chosen)
+var _cam_pos := Vector3.ZERO      # this frame's camera (looked up once, not per machine)
+var _cam_yaw := 0.0
 var _builds_left := 0              # machine models still allowed to be built this frame (spread a big spawn out)
 var _fx_budget := 0.0              # spawn puffs / sounds allowed right now (refills over time)
 var _blob_mat: StandardMaterial3D
 const BUILDS_PER_FRAME := 4
-const MODEL_RANGE := 70.0          # machines further than this aren't drawn (they fade out)
+static var model_range := 70.0     # machines further than this aren't drawn (the Graphics setting)
 var _models: Dictionary = {}       # automaton uid -> Node3D
 var _seen_hp: Dictionary = {}      # uid -> hp last frame (to flash on a hit)
 var _flash: Dictionary = {}        # uid -> seconds of hit flash left
@@ -116,6 +118,7 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, c: Color, rot := Vector3.
 		halo.mesh = sm
 		halo.material_override = _glow_mat
 		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		halo.visibility_range_end = 25.0   # (see-through spheres cost the most: only close up)
 		mi.add_child(halo)
 	mi.position = pos
 	mi.rotation = rot
@@ -168,6 +171,7 @@ func _build(a: Automaton) -> Node3D:
 	var metal: Color = look[2]
 	var sc: float = look[3]
 	var root := Node3D.new()
+	root.set_meta("kind", a.kind)
 	var rig := Node3D.new()
 	rig.name = "Rig"
 	rig.scale = Vector3.ONE * sc
@@ -295,12 +299,23 @@ func _build(a: Automaton) -> Node3D:
 	_box(bar, Vector3(0.6, 0.06, 0.02), Vector3.ZERO, Color(0.1, 0.1, 0.1))
 	var fill := _box(bar, Vector3(0.58, 0.05, 0.03), Vector3.ZERO, Color(0.9, 0.2, 0.15))
 	fill.name = "Fill"
-	# lighter on the GPU: machines cast no real shadows (a soft blob under
-	# each instead) and fade out beyond MODEL_RANGE
+	# lighter on the GPU: the box parts of each moving piece merged into one
+	# mesh (about 30 draw calls a machine down to about 10), no real shadows
+	# (a soft blob under each instead), and not drawn beyond model_range
+	var rig_node := root.get_node_or_null("Rig") as Node3D
+	if rig_node != null:
+		var pieces: Array[Node3D] = [rig_node]
+		for piece in rig_node.find_children("*", "Node3D", true, false):
+			if not (piece is GeometryInstance3D):
+				pieces.append(piece as Node3D)
+		for piece in pieces:
+			if is_instance_valid(piece):
+				_merge_boxes(piece)
 	for mi in root.find_children("*", "GeometryInstance3D", true, false):
 		var g := mi as GeometryInstance3D
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		g.visibility_range_end = MODEL_RANGE
+		if g.visibility_range_end <= 0.0 or g.visibility_range_end > model_range:
+			g.visibility_range_end = model_range
 		g.visibility_range_end_margin = 6.0
 		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	var blob := MeshInstance3D.new()
@@ -321,6 +336,45 @@ func _build(a: Automaton) -> Node3D:
 	return root
 
 
+func _merge_boxes(parent: Node3D) -> void:
+	## The plain paper boxes directly under parent become one mesh (vertex
+	## colours, the same paper material): far fewer draw calls. Eyes (they
+	## glow), see-through parts and named parts the animation moves stay apart.
+	var parts: Array[MeshInstance3D] = []
+	for c in parent.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or not (mi.mesh is BoxMesh) or mi.get_child_count() > 0 or mi.is_in_group("mm_eye") \
+				or not (mi.material_override is ShaderMaterial) or not String(mi.name).begins_with("@"):
+			continue
+		var tint: Color = (mi.material_override as ShaderMaterial).get_shader_parameter("tint")
+		if tint.a < 0.999:
+			continue
+		parts.append(mi)
+	if parts.size() < 2:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for mi in parts:
+		var tint: Color = (mi.material_override as ShaderMaterial).get_shader_parameter("tint")
+		var arr := mi.mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var xf := mi.transform
+		for k in idx:
+			st.set_color(tint)
+			st.set_uv(uvs[k])
+			st.add_vertex(xf * verts[k])
+		parent.remove_child(mi)
+		mi.free()
+	var merged := MeshInstance3D.new()
+	merged.name = "Merged"
+	merged.mesh = st.commit()
+	merged.material_override = PaperKit.mat(Color.WHITE, PaperKit.AUTO, true, 2.5)
+	merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(merged)
+
+
 func _blob() -> StandardMaterial3D:
 	if _blob_mat == null:
 		_blob_mat = StandardMaterial3D.new()
@@ -330,31 +384,51 @@ func _blob() -> StandardMaterial3D:
 	return _blob_mat
 
 
+func _parts(root: Node3D) -> Dictionary:
+	## The model's moving parts, looked up once (not by name every frame).
+	if root.has_meta("parts"):
+		return root.get_meta("parts")
+	var rig := root.get_node("Rig") as Node3D
+	var segs: Array = []
+	for i in 8:
+		var seg := rig.get_node_or_null("Seg%d" % i)
+		if seg != null:
+			segs.append(seg)
+	var bar := root.get_node("Bar") as Node3D
+	var parts := {"rig": rig, "segs": segs, "tail": rig.get_node_or_null("Tail"), "drill": rig.get_node_or_null("Head/Drill"),
+		"cheese": root.get_node("Cheese"), "bar": bar, "fill": bar.get_node("Fill"), "legs": root.get_meta("legs", []),
+		"scale": float(LOOK.get(String(root.get_meta("kind", "hound")), LOOK["hound"])[3])}
+	root.set_meta("parts", parts)
+	return parts
+
+
 func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 	root.position = root.position.lerp(a.position, minf(1.0, dt * 14.0)) if root.position.distance_to(a.position) < 3.0 else a.position
 	root.rotation.y = lerp_angle(root.rotation.y, a.yaw, minf(1.0, dt * 10.0))
-	var rig := root.get_node("Rig") as Node3D
+	var parts := _parts(root)
+	var rig: Node3D = parts["rig"]
+	var near := _cam_pos.distance_squared_to(a.position) < 40.0 * 40.0   # (far off: no fine animation)
 	var speed := Vector2(a.vel.x, a.vel.z).length()
 	var phase := _t * (6.0 + speed * 2.0) + float(a.uid)
-	var legs: Array = root.get_meta("legs", [])
-	for i in legs.size():
-		var leg := legs[i] as Node3D
-		leg.rotation.x = sin(phase + (PI if i % 2 == 0 else 0.0)) * minf(speed * 0.18, 0.7)
-	for i in 8:
-		var seg := rig.get_node_or_null("Seg%d" % i) as Node3D
-		if seg != null:
-			seg.position.x = sin(phase * 0.8 - i * 0.9) * 0.08 * minf(speed, 3.0)
-	var tail := rig.get_node_or_null("Tail") as Node3D
-	if tail != null:
-		tail.rotation.y = sin(_t * 5.0 + a.uid) * 0.4
-	var drill := rig.get_node_or_null("Head/Drill") as Node3D
-	if drill != null:
-		drill.rotation.y += dt * 18.0
+	if near:
+		var legs: Array = parts["legs"]
+		for i in legs.size():
+			var leg := legs[i] as Node3D
+			leg.rotation.x = sin(phase + (PI if i % 2 == 0 else 0.0)) * minf(speed * 0.18, 0.7)
+		var segs: Array = parts["segs"]
+		for i in segs.size():
+			(segs[i] as Node3D).position.x = sin(phase * 0.8 - i * 0.9) * 0.08 * minf(speed, 3.0)
+		var tail: Node3D = parts["tail"]
+		if tail != null:
+			tail.rotation.y = sin(_t * 5.0 + a.uid) * 0.4
+		var drill: Node3D = parts["drill"]
+		if drill != null:
+			drill.rotation.y += dt * 18.0
 	# inflated by the Pump Gun: puffs up and wobbles
 	var puff := a.pumps / maxf(a.pumps_needed(), 1.0)
 	var s := 1.0 + puff * 0.9
 	var wob := sin(_t * 25.0) * 0.04 * puff
-	rig.scale = Vector3.ONE * float(LOOK.get(a.kind, LOOK["hound"])[3]) * Vector3(s + wob, s - wob, s + wob)
+	rig.scale = Vector3.ONE * float(parts["scale"]) * Vector3(s + wob, s - wob, s + wob)
 	rig.rotation.x = -0.25 if a.state == "charge" else (0.3 if a.state == "leap" else (0.35 if a.state == "winddown" else 0.0))
 	rig.rotation.z = sin(_t * 42.0) * 0.14 if a.state == "windup" else 0.0   # (Clockwork Rat winding up: a rattle)
 	if a.state == "winddown" or a.state == "windup" or root.has_meta("eyes_off"):
@@ -368,18 +442,18 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 			root.remove_meta("eyes_off")
 	rig.position.y = -0.15 if a.state == "slam" else 0.0
 	rig.visible = not (a.state == "sneak" and int(_t * 8.0) % 3 != 0)   # (camouflaged: a shimmer)
-	var ch := root.get_node("Cheese") as Node3D
+	var ch: Node3D = parts["cheese"]
 	ch.visible = a.cheese > 0
-	ch.scale = Vector3(1, 0.6 + 0.4 * a.cheese, 1)   # (a taller stack, the more it grabbed)
-	var bar := root.get_node("Bar") as Node3D
+	if a.cheese > 0:
+		ch.scale = Vector3(1, 0.6 + 0.4 * a.cheese, 1)   # (a taller stack, the more it grabbed)
+	var bar: Node3D = parts["bar"]
 	var frac := clampf(a.hp / maxf(a.max_hp, 1.0), 0.0, 1.0)
-	bar.visible = frac < 0.999
-	var fill := bar.get_node("Fill") as Node3D
-	fill.scale.x = maxf(frac, 0.01)
-	fill.position.x = -0.29 * (1.0 - frac)
-	var cam := get_viewport().get_camera_3d()
-	if cam != null:
-		bar.global_rotation = Vector3(0, cam.global_rotation.y, 0)
+	bar.visible = frac < 0.999 and near
+	if bar.visible:
+		var fill: Node3D = parts["fill"]
+		fill.scale.x = maxf(frac, 0.01)
+		fill.position.x = -0.29 * (1.0 - frac)
+		bar.global_rotation = Vector3(0, _cam_yaw, 0)
 	# hit flash
 	var last: float = _seen_hp.get(a.uid, a.hp)
 	if a.hp < last - 0.5:
@@ -472,6 +546,10 @@ func _process(dt: float) -> void:
 		else:
 			Sfx.day_music()
 	_builds_left = BUILDS_PER_FRAME
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		_cam_pos = cam.global_position
+		_cam_yaw = cam.global_rotation.y
 	_fx_budget = minf(6.0, _fx_budget + dt * 8.0)
 	if sun != null:
 		sun.light_color = _day_sun.lerp(MOON, n)

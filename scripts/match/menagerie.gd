@@ -261,7 +261,7 @@ const HEAT_CELL := 4
 var ready_votes: Dictionary = {}     # rat id -> true: voted to start the night early (T)
 var boss_tonight := false
 var killed := 0
-var perf := [0, 0, 0]               # usec: whole step, the flow field, the minds (dev measurements)
+var perf := [0, 0, 0, 0]            # usec: whole step, the flow fields, the minds, the bodies (dev measurements)
 var _dead: Array[Automaton] = []     # removed this tick: freed at its end (nothing may touch a freed one mid-tick)
 var nav: NavField
 var nest_nav: NavField                # a second field leading to the nests: how carriers get the cheese home
@@ -379,10 +379,14 @@ func step(dt: float) -> void:
 	perf[1] += Time.get_ticks_usec() - t0
 	_step_nests(dt)
 	_step_rats(dt)
+	var t1 := Time.get_ticks_usec()
 	for a: Automaton in autos.duplicate():
-		if autos.has(a):
+		if a.hp > 0.0:   # (still about: _remove zeroes hp - cheaper than searching the list)
 			_think(a, dt)
+	var t2 := Time.get_ticks_usec()
+	perf[2] += t2 - t1
 	_step_autos(dt)
+	perf[3] += Time.get_ticks_usec() - t2
 	_step_heat(dt)
 	for a: Automaton in autos.duplicate():
 		if a.winding > 0.0:

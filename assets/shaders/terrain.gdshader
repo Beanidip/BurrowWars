@@ -48,7 +48,8 @@ uniform float bump_strength = 1.0;
 uniform float bounce_strength = 0.34;           // warm light bounced off the table, cool fill from the sky
 uniform vec3 bounce_color = vec3(0.95, 0.72, 0.50);
 uniform vec3 sky_fill = vec3(0.62, 0.74, 0.98);
-const float NEAR_GRID = 70.0;
+uniform float near_grid = 70.0;                // (Graphics setting) corner occlusion and cut lines only this close
+uniform float detail_scale = 1.0;               // (Graphics setting) 0 = no fluting / fibres / relief at all
 uniform float saturation = 1.15;
 uniform sampler2D scrap_tex : source_color, filter_linear_mipmap;
 uniform sampler3D vox_now : filter_nearest;
@@ -286,7 +287,7 @@ void fragment() {
 	float corner_d = 9.0;
 	float lip_open = 0.0;                           // the block above this side face is open: the lip shows
 	float open_l = 0.0, open_r = 0.0;               // side faces: the blocks left / right are open (a vertical corner)
-	if (length(to_cam) < NEAR_GRID) {
+	if (length(to_cam) < near_grid) {
 		// soft occlusion where this face meets other blocks (per corner, blended)
 		float sl = solid_in(vox_now, ai - t1), sr = solid_in(vox_now, ai + t1);
 		float sd = solid_in(vox_now, ai - t2), su = solid_in(vox_now, ai + t2);
@@ -309,7 +310,7 @@ void fragment() {
 	}
 	// fine detail (fluting, fibres) fades out with distance, so far terrain
 	// stays calm instead of shimmering
-	float detail = 1.0 - smoothstep(18.0, 55.0, length(to_cam));
+	float detail = (1.0 - smoothstep(18.0, 55.0, length(to_cam))) * detail_scale;
 	float height = 0.0;                             // paper relief, in world units: shaded by the bump step
 	vec3 facet_n = vec3(0.0);                       // a folded facet's own normal (leaves), if set
 	// a cut face: parallax-trace the corrugation so its hollows sink into the board

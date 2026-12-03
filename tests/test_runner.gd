@@ -7206,9 +7206,10 @@ func test_menagerie_pump_and_clock_rat() -> void:
 	mm.tool_cd[r.id] = 0.0
 	mm.use_pump(r, look)
 	mm._bury()
-	check(not mm.autos.has(t), "pumped full, a Bulldog (140 hp) bursts whatever its hp")
-	check(not mm.autos.has(near) or near.hp < near_hp, "and the burst hits the machine packed next to it")
-	if mm.autos.has(near):
+	check(not is_instance_valid(t) or not mm.autos.has(t), "pumped full, a Bulldog (140 hp) bursts whatever its hp")
+	var near_gone := not is_instance_valid(near) or not mm.autos.has(near)
+	check(near_gone or near.hp < near_hp, "and the burst hits the machine packed next to it")
+	if not near_gone:
 		mm._remove(near, false)
 	mm._bury()
 	var boss := mm.spawn("iron_tom", mm.nests.keys()[0])

@@ -254,6 +254,7 @@ const DEFAULTS := {
 	"vsync": true,
 	"event_alerts": true,            # "CAT!" / "METEOR!" warning markers and text on screen
 	"max_fps": 0,                    # 0 = no cap
+	"graphics": "high",              # "low" | "medium" | "high": shadows and the paper detail (see Graphics)
 	"render_scale": 1.0,             # 3D resolution, 0.5..1.0 (the HUD stays sharp)
 	"camera_distance": 4.0,
 	"goal": 8,
@@ -272,6 +273,7 @@ const DEFAULTS := {
 }
 
 const WINDOW_MODES := ["windowed", "fullscreen", "exclusive"]
+const GRAPHICS := ["low", "medium", "high"]
 const FPS_CAPS := [0, 30, 60, 90, 120, 144, 165, 240]
 const AUDIO_BUSES := ["Music", "SFX"]
 
@@ -303,8 +305,12 @@ func get_value(key: String) -> Variant:
 	return _cfg.get_value("settings", key, DEFAULTS.get(key))
 
 
+signal setting_changed(key: String)
+
+
 func set_value(key: String, value: Variant) -> void:
 	_cfg.set_value("settings", key, value)
+	setting_changed.emit(key)
 
 
 func get_key(action: String, fallback: int) -> int:

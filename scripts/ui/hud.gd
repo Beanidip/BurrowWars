@@ -538,11 +538,22 @@ func _item_count(it: String) -> String:
 
 
 func _fill_slot(slot: PanelContainer, key: String, it: String, on: bool) -> void:
-	(slot.get_meta("key") as Label).text = key
-	(slot.get_meta("icon") as TextureRect).texture = _item_icon(it)
-	(slot.get_meta("count") as Label).text = _item_count(it)
-	slot.add_theme_stylebox_override("panel", _style_slot_on if on else _style_slot)
-	var chip: ColorRect = slot.get_meta("chip", null)
+	## (only what changed is touched: a style or texture set every frame makes
+	## Godot redo the theme / layout work every frame)
+	var k := slot.get_meta("key") as Label
+	if k.text != key:
+		k.text = key
+	if String(slot.get_meta("item", "~")) != it:
+		slot.set_meta("item", it)
+		(slot.get_meta("icon") as TextureRect).texture = _item_icon(it)
+	var cnt := slot.get_meta("count") as Label
+	var c := _item_count(it)
+	if cnt.text != c:
+		cnt.text = c
+	if bool(slot.get_meta("on", not on)) != on:
+		slot.set_meta("on", on)
+		slot.add_theme_stylebox_override("panel", _style_slot_on if on else _style_slot)
+	var chip: ColorRect = slot.get_meta("chip") if slot.has_meta("chip") else null
 	var paint := it == "paint" or it == "paintbrush"
 	if paint and chip == null:
 		chip = ColorRect.new()

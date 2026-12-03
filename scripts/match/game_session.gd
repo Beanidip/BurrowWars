@@ -19,6 +19,21 @@ var ctl: PlayerController
 var hud: Hud
 
 
+var _sun: DirectionalLight3D
+var _props: Node3D
+
+
+func apply_graphics() -> void:
+	## The Graphics setting, live: shadows, terrain detail, paper flowers, machine range.
+	if _sun != null:
+		Graphics.apply_sun(_sun)
+	if m != null and m.world != null and m.world.terrain_material() != null:
+		Graphics.apply_terrain(m.world.terrain_material())
+	if _props != null:
+		_props.visible = bool(Graphics.profile()["props"])
+	MenagerieView.model_range = float(Graphics.profile()["model_range"])
+
+
 func _ready() -> void:
 	_built_at = Time.get_ticks_msec()
 	var magenta := String(settings.get("mode", "")) == "menagerie"
@@ -58,6 +73,7 @@ func _ready() -> void:
 	sun.shadow_bias = 0.3
 	sun.shadow_normal_bias = 1.2
 	add_child(sun)
+	_sun = sun
 
 	# a calm sea around the island so the world edge never shows a void
 	# (a frame around the island, not a sheet through it: underground you
@@ -97,6 +113,11 @@ func _ready() -> void:
 	props.name = "PaperProps"
 	props.world = m.world
 	add_child(props)
+	_props = props
+	apply_graphics()
+	Config.setting_changed.connect(func(key: String) -> void:
+		if key == "graphics":
+			apply_graphics())
 	m.rat_spawned.connect(_attach_sprite)
 	m.windup_spawned.connect(_attach_windup)
 	if online_client:
