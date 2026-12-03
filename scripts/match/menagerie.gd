@@ -65,6 +65,30 @@ const GLUE_TIERS := [
 	{"range": 10.0, "rate": 0.4, "glue": 3.0, "spray": 2.2, "pool": 0.0},
 	{"range": 11.0, "rate": 0.4, "glue": 3.5, "spray": 2.6, "pool": 6.0},
 ]
+## The three kinds of machine a raid is made of. Followers keep to the
+## routes (so mazes, trenches and kill zones work on them); specialists
+## steal, disrupt and support; breachers tear through or get round walls.
+const CATEGORY := {
+	"hound": "follower", "pouncer": "follower", "tunnel_snake": "follower", "sneakfox": "follower",
+	"cheese_fox": "specialist", "red_mites": "specialist", "tinker_spider": "specialist", "webspinner": "specialist",
+	"tricktail": "specialist", "coil_viper": "specialist",
+	"bulldog": "breacher", "drill_serpent": "breacher", "scrapclaw": "breacher", "clock_rat": "breacher",
+	"wallcrawler": "breacher", "iron_tom": "breacher",
+}
+## The mix by night (follower / specialist / breacher share), in between interpolated.
+const MIX := [[1, 0.85, 0.15, 0.0], [3, 0.70, 0.20, 0.10], [5, 0.60, 0.25, 0.15], [10, 0.50, 0.30, 0.20]]
+## The night's three waves: [start, end] as a share of the night, and the share of its machines.
+const WAVES := [["opening", 0.02, 0.25, 0.45], ["siege", 0.35, 0.62, 0.30], ["frenzy", 0.72, 0.9, 0.25]]
+## Themed nights (from night 3, now and then): a name, and the machines half the raid comes from.
+const THEMES := {
+	"great_hunt": ["THE GREAT HUNT", ["hound", "pouncer"]],
+	"mites": ["MITE INFESTATION", ["red_mites"]],
+	"fox_raid": ["FOX RAID", ["cheese_fox", "sneakfox", "tricktail"]],
+	"iron_march": ["THE IRON MARCH", ["bulldog", "scrapclaw", "drill_serpent"]],
+}
+## Blocks the followers and specialists can chew through (everything else
+## stops them: only breachers get through stone, scrap, obsidian and team walls).
+const SOFT := [Blocks.DIRT, Blocks.GRASS, Blocks.LEAVES, Blocks.SHROOM_CAP, Blocks.SHROOM_STEM]
 const DIFFICULTY := {"easy": 0.7, "normal": 1.0, "hard": 1.45}
 const HUNT_RANGE := 16.0             # hunters go for a rat this close (else the vault)
 const GRAB_TIME := 0.5               # seconds a machine at the vault takes to prise its cheese loose
@@ -211,7 +235,11 @@ var downed: Dictionary = {}          # rat id -> seconds before it is back at th
 var since_hit: Dictionary = {}       # rat id -> seconds since an automaton last hurt it
 var tool_cd: Dictionary = {}         # rat id -> seconds before its wrench / pump works again
 var wave_left := 0                   # automatons still to come out tonight
-var _gap := Config.MM_SPAWN_GAP       # tonight's seconds between spawns from one nest (spread over the night)
+var queue: Dictionary = {}           # nest cell -> seconds into the night of each of its spawns still to come
+var night_len_now := 0.0             # how long tonight is
+var raid_phase := ""                 # "opening", "siege", "frenzy" (for the toasts and the view)
+var theme := ""                      # tonight's theme (THEMES key), or ""
+var ready_votes: Dictionary = {}     # rat id -> true: voted to start the night early (T)
 var boss_tonight := false
 var killed := 0
 var perf := [0, 0, 0]               # usec: whole step, the flow field, the minds (dev measurements)
@@ -225,6 +253,7 @@ var _rng := RandomNumberGenerator.new()
 func _init(p_match: Match) -> void:
 	m = p_match
 	on = String(m.settings.get("mode", "")) == "menagerie"
+	Rat.carry_ease = Config.MM_CARRY_EASE if on else 1.0   # (host and players alike, so movement agrees)
 	_rng.seed = int(m.settings.get("seed", 1)) * 131 + 7
 	days_goal = int(m.settings.get("mm_days", Config.MM_DAYS))
 	difficulty = float(DIFFICULTY.get(String(m.settings.get("mm_difficulty", "normal")), 1.0))
@@ -331,6 +360,11 @@ func step(dt: float) -> void:
 		if autos.has(a):
 			_think(a, dt)
 	_step_autos(dt)
+	for a: Automaton in autos.duplicate():
+		if a.winding > 0.0:
+			a.winding -= dt
+			if a.winding <= 0.0:
+				_remove(a, false)
 	_step_sentries(dt)
 	_step_pools(dt)
 	_check_end()
@@ -341,14 +375,72 @@ func step(dt: float) -> void:
 func _dusk() -> void:
 	night = true
 	phase_t = night_length(day)
-	wave_left = roundi((Config.MM_WAVE_BASE + Config.MM_WAVE_PER_DAY * (day - 1)) * difficulty)
-	# trickle them out over the first two thirds of the night, not all at once
-	_gap = maxf(Config.MM_SPAWN_GAP, phase_t * 0.66 / maxf(1.0, float(wave_left) / maxf(1.0, nests.size())))
-	boss_tonight = day % 3 == 0 or (days_goal > 0 and day == days_goal and day >= 3)
-	for c: Vector3i in nests:
-		nests[c] = _rng.randf_range(0.5, 4.0)
+	night_len_now = phase_t
+	ready_votes.clear()
+	raid_phase = ""
+	queue.clear()
+	wave_left = 0
 	m.fx.emit("mm_dusk", Vector3.ZERO, day)
-	m.toast.emit("NIGHT %d: the machines are coming!%s" % [day, "  Something BIG is stirring..." if boss_tonight else ""], -1)
+	if nests.is_empty():
+		# every nest wrecked: a peaceful night (new ones turn up in the morning)
+		boss_tonight = false
+		theme = ""
+		m.toast.emit("NIGHT %d: not a single nest left - a peaceful night!" % day, -1)
+		return
+	boss_tonight = day % 3 == 0 or (days_goal > 0 and day == days_goal and day >= 3)
+	theme = ""
+	if day >= 3 and not boss_tonight and _rng.randf() < 0.3:
+		theme = String(THEMES.keys()[_rng.randi() % THEMES.size()])
+	# each nest sends its own share, in three waves through the night
+	var share := maxi(1, roundi(raid_size() / float(Config.MM_SPAWNERS)))
+	for c: Vector3i in nests:
+		var times: Array = []
+		for i in share:
+			var roll := _rng.randf()
+			var w: Array = WAVES[2]
+			if roll < float(WAVES[0][3]):
+				w = WAVES[0]
+			elif roll < float(WAVES[0][3]) + float(WAVES[1][3]):
+				w = WAVES[1]
+			times.append(_rng.randf_range(float(w[1]), float(w[2])) * night_len_now)
+		times.sort()
+		queue[c] = times
+		wave_left += share
+	var what := ("  %s!" % THEMES[theme][0]) if theme != "" else ""
+	m.toast.emit("NIGHT %d: the machines are coming!%s%s" % [day, what, "  Something BIG is stirring..." if boss_tonight else ""], -1)
+
+
+func raid_size() -> float:
+	## Machines a night would send from 3 nests: more every night, and more
+	## for a bigger colony and on harder settings.
+	var crowd := 0.7 + Config.MM_PLAYER_SCALE * maxi(1, m.rats.size())
+	return (Config.MM_WAVE_BASE + Config.MM_WAVE_PER_DAY * (day - 1)) * difficulty * crowd
+
+
+func vote_ready(rat: Rat) -> String:
+	## T in daylight: ready for nightfall. When the whole colony (its players;
+	## bots always agree) is ready, dusk falls straight away.
+	if m.replica:
+		return m.remote.act("mm_ready", [])
+	if not on or night or m.over:
+		return "You can only call the night in early during the day"
+	if ready_votes.has(rat.id):
+		ready_votes.erase(rat.id)
+	else:
+		ready_votes[rat.id] = true
+	var need := 0
+	var have := 0
+	for r in m.rats:
+		if not r.is_bot:
+			need += 1
+			if ready_votes.has(r.id):
+				have += 1
+	if need > 0 and have >= need:
+		phase_t = minf(phase_t, Config.MM_READY_DUSK)
+		m.toast.emit("The whole colony is ready - night falls!", -1)
+	elif ready_votes.has(rat.id):
+		m.toast.emit("%s is ready for nightfall (%d/%d) - press %s to vote" % [rat.display_name, have, need, Inputs.key_name("interact")], -1)
+	return ""
 
 
 func _dawn() -> void:
@@ -360,10 +452,16 @@ func _dawn() -> void:
 		return
 	day += 1
 	phase_t = float(m.settings.get("mm_day_len", Config.MM_DAY))
-	# what is still out at sunrise winds down and seizes up
-	for a: Automaton in autos.duplicate():
+	# what is still out at sunrise winds down and seizes up (eyes flickering out)
+	for a: Automaton in autos:
 		_drop_cheese(a)
-		_remove(a, false)
+		a.winding = Config.MM_WINDDOWN
+		a.state = "winddown"
+		a.state_t = 99.0
+		a.wish = Vector3.ZERO
+	queue.clear()
+	wave_left = 0
+	raid_phase = ""
 	if nests.size() < Config.MM_SPAWNERS_MAX:
 		_new_nest()
 	m.toast.emit("DAY %d: the machines wind down at sunrise. A new nest has appeared." % day, -1)
@@ -451,38 +549,85 @@ func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 		sentries.erase(cell)
 
 
-func _step_nests(dt: float) -> void:
+func _step_nests(_dt: float) -> void:
 	if not night or nests.is_empty():
 		return
 	if boss_tonight:
 		boss_tonight = false
 		spawn("iron_tom", nests.keys()[_rng.randi() % nests.size()])
-	if wave_left <= 0 or autos.size() >= Config.MM_MAX_ALIVE:
-		return
-	for c: Vector3i in nests.keys():
-		nests[c] = float(nests[c]) - dt
-		if float(nests[c]) > 0.0 or wave_left <= 0:
+	var elapsed := night_len_now - phase_t
+	var wave := "opening"
+	for w: Array in WAVES:
+		if elapsed >= float(w[1]) * night_len_now:
+			wave = String(w[0])
+	if wave != raid_phase:
+		raid_phase = wave
+		m.fx.emit("mm_phase", Vector3.ZERO, wave)
+		match wave:
+			"siege": m.toast.emit("MIDNIGHT SIEGE: the specialists and breakers are coming for the walls!", -1)
+			"frenzy": m.toast.emit("FINAL FRENZY: one last rush before sunrise!", -1)
+	for c: Vector3i in queue.keys():
+		if not nests.has(c):
+			# wrecked: the rest of its share never comes
+			wave_left -= (queue[c] as Array).size()
+			queue.erase(c)
 			continue
-		nests[c] = _gap * _rng.randf_range(0.8, 1.2)
-		var kind := pick_kind()
-		var n := int(ROSTER[kind].get("group", 1))
-		for i in n:
-			spawn(kind, c)
-		wave_left -= 1
+		var q: Array = queue[c]
+		while not q.is_empty() and float(q[0]) <= elapsed and autos.size() < Config.MM_MAX_ALIVE:
+			q.pop_front()
+			wave_left -= 1
+			var kind := pick_kind()
+			for n in int(ROSTER[kind].get("group", 1)):
+				spawn(kind, c)
+
+
+func category_mix(n: int) -> Vector3:
+	## Follower / specialist / breacher shares on night n.
+	var lo: Array = MIX[0]
+	var hi: Array = MIX[MIX.size() - 1]
+	for row: Array in MIX:
+		if int(row[0]) <= n:
+			lo = row
+		if int(row[0]) >= n:
+			hi = row
+			break
+	var t := 0.0 if int(hi[0]) == int(lo[0]) else float(n - int(lo[0])) / float(int(hi[0]) - int(lo[0]))
+	return Vector3(lerpf(lo[1], hi[1], t), lerpf(lo[2], hi[2], t), lerpf(lo[3], hi[3], t))
 
 
 func pick_kind() -> String:
+	## A machine for tonight's raid: its category by the night's mix (the
+	## opening wave leans on followers, the midnight siege on specialists and
+	## breachers), then one of that category's machines that is out by now.
+	if theme != "" and _rng.randf() < 0.5:
+		var pool: Array = THEMES[theme][1]
+		return String(pool[_rng.randi() % pool.size()])
+	var mix := category_mix(day)
+	if raid_phase == "opening" or raid_phase == "":
+		mix.x += 0.15
+	elif raid_phase == "siege":
+		mix.y *= 1.4
+		mix.z *= 1.6
+	var roll := _rng.randf() * (mix.x + mix.y + mix.z)
+	var cat := "follower" if roll < mix.x else ("specialist" if roll < mix.x + mix.y else "breacher")
+	var pick := _pick_in(cat)
+	return pick if pick != "" else _pick_in("follower")
+
+
+func _pick_in(cat: String) -> String:
 	var total := 0
 	for k: String in ROSTER:
-		if int(ROSTER[k]["day"]) <= day:
+		if CATEGORY.get(k, "") == cat and int(ROSTER[k]["day"]) <= day and int(ROSTER[k]["weight"]) > 0:
 			total += int(ROSTER[k]["weight"])
-	var roll := _rng.randi_range(1, maxi(total, 1))
+	if total <= 0:
+		return ""
+	var roll := _rng.randi_range(1, total)
 	for k: String in ROSTER:
-		if int(ROSTER[k]["day"]) <= day:
+		if CATEGORY.get(k, "") == cat and int(ROSTER[k]["day"]) <= day and int(ROSTER[k]["weight"]) > 0:
 			roll -= int(ROSTER[k]["weight"])
 			if roll <= 0:
 				return k
-	return "hound"
+	return ""
 
 
 func spawn(kind: String, at_nest: Vector3i) -> Automaton:
@@ -521,8 +666,8 @@ func _think(a: Automaton, dt: float) -> void:
 	a.wish = Vector3.ZERO
 	a.jump_pressed = false
 	a.jump_held = false
-	if a.hp <= 0.0 or a.stun > 0.0:
-		return   # (dazed: a mouse trap, a shake-off)
+	if a.hp <= 0.0 or a.stun > 0.0 or a.winding > 0.0:
+		return   # (dazed: a mouse trap, a shake-off; or winding down at sunrise)
 	if a.mites_on >= 0:
 		return   # (clinging to a rat: moves with it)
 	var role := String(a.def["role"])
@@ -704,10 +849,13 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 			a.vel.y = 4.0
 		elif a.on_floor:
 			a.jump_pressed = true
-	if bool(a.def.get("builder", false)):
-		_build_dirt(a, dir, climb, dt)
+	if bool(a.def.get("builder", false)) and _build_dirt(a, dir, climb, dt):
+		a.wish = Vector3.ZERO   # (winding up to build: stands still, rattling)
+		return
 	var digger := bool(a.def.get("builder", false))   # (the Clockwork Rat digs fastest of all)
-	var chew_after := 0.25 if digger else (0.5 if String(a.def["role"]) in ["breaker", "excavator"] or a.is_boss() else 0.9)
+	# breachers tear in quickly; everyone else keeps to the routes, and only
+	# gnaws soft dirt after a long while stuck
+	var chew_after := 0.25 if digger else (0.5 if breacher(a) else 2.5)
 	if a.stuck_t > chew_after and a.attack_cd <= 0.0:
 		_chew(a, dir, climb)
 		if digger:
@@ -719,40 +867,75 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 			_chew(a, dir)
 
 
-func _build_dirt(a: Automaton, dir: Vector3, climb: bool, dt: float) -> void:
+func _build_dirt(a: Automaton, dir: Vector3, climb: bool, dt: float) -> bool:
 	## The Clockwork Rat builds its way: a dirt step to hop up when the way
 	## on is up (a pillar under itself when it is boxed in), and a dirt
-	## bridge over a gap in front of it. Never in the colony's base.
+	## bridge over a gap in front of it. Never in the colony's base. Each
+	## build is telegraphed: it stops and winds itself up for MM_RAT_WINDUP s
+	## first (rattling, key spinning), and a hit in that time stops it.
+	## Returns true while it is busy winding up (it stands still).
 	a.build_cd = maxf(0.0, a.build_cd - dt)
-	if a.build_cd > 0.0 or not autos.has(a):
-		return
-	var feet := Vector3i(a.position.floor())
-	var ahead := Vector3i((a.position + dir * (a.body_r + 0.5)).floor())
-	var cell := Vector3i(-1, -1, -1)
-	if climb and a.stuck_t > 0.3:
-		# a step in front, if there's room on top of it; else jump and fill in under itself
-		if _buildable(ahead) and _buildable(ahead + Vector3i.UP) and _buildable(ahead + Vector3i(0, 2, 0)) \
-				and Blocks.SOLID[m.world.get_cell(ahead + Vector3i.DOWN)] == 1:
-			cell = ahead
-		elif a.on_floor:
-			a.vel.y = 6.5
-			a.on_floor = false
-			a.pillar = feet
-			return
+	if not autos.has(a):
+		return false
+	if a.build_t > 0.0:
+		a.build_t -= dt
+		a.state = "windup"
+		a.state_t = 0.2
+		if a.build_t > 0.0:
+			return true
+		# wound up: build it
+		if a.build_kind == "pillar":
+			if a.on_floor:
+				a.vel.y = 6.5
+				a.on_floor = false
+				a.pillar = Vector3i(a.position.floor())
+		elif _buildable(a.build_cell) and not a.overlaps_cell(a.build_cell):
+			_place_dirt(a, a.build_cell)
+		a.build_kind = ""
+		return false
 	if a.pillar.y >= 0 and a.position.y > a.pillar.y + 1.05:
 		if _buildable(a.pillar) and not a.overlaps_cell(a.pillar):
-			cell = a.pillar
+			_place_dirt(a, a.pillar)
 		a.pillar = Vector3i(-1, -1, -1)
+		return false
+	if a.build_cd > 0.0:
+		return false
+	var ahead := Vector3i((a.position + dir * (a.body_r + 0.5)).floor())
+	var kind := ""
+	var cell := Vector3i(-1, -1, -1)
+	if climb and a.stuck_t > 0.3:
+		# a step in front, if there's room on top of it; else a pillar under itself
+		if _buildable(ahead) and _buildable(ahead + Vector3i.UP) and _buildable(ahead + Vector3i(0, 2, 0)) \
+				and Blocks.SOLID[m.world.get_cell(ahead + Vector3i.DOWN)] == 1:
+			kind = "step"
+			cell = ahead
+		elif a.on_floor:
+			kind = "pillar"
 	elif a.on_floor and not climb and Blocks.SOLID[m.world.get_cell(ahead + Vector3i.DOWN)] != 1 \
 			and _buildable(ahead + Vector3i.DOWN) and Blocks.SOLID[m.world.get_cell(ahead + Vector3i(0, -2, 0))] != 1:
-		cell = ahead + Vector3i.DOWN      # a gap: bridge it
-	if cell.y < 0:
-		return
+		kind = "bridge"      # a gap: bridge it
+		cell = ahead + Vector3i.DOWN
+	if kind == "":
+		return false
+	a.build_kind = kind
+	a.build_cell = cell
+	a.build_t = Config.MM_RAT_WINDUP
+	a.build_cd = Config.MM_RAT_BUILD_CD + Config.MM_RAT_WINDUP
+	a.state = "windup"
+	a.state_t = 0.2
+	m.fx.emit("mm_windup", a.center(), a.uid)
+	return true
+
+
+func _place_dirt(a: Automaton, cell: Vector3i) -> void:
 	m.world.set_block(cell, Blocks.DIRT)
-	a.build_cd = Config.MM_RAT_BUILD_CD
 	a.state = "build"
 	a.state_t = 0.3
 	m.fx.emit("mm_build", Vector3(cell) + Vector3(0.5, 0.5, 0.5), null)
+
+
+func breacher(a: Automaton) -> bool:
+	return CATEGORY.get(a.kind, "") == "breacher" or a.is_boss() or String(a.def["role"]) == "excavator"
 
 
 func _buildable(c: Vector3i) -> bool:
@@ -795,6 +978,8 @@ func _chew(a: Automaton, dir: Vector3, climb := false) -> void:
 		var id := m.world.get_cell(c)
 		if Blocks.SOLID[id] == 1 and int(Blocks.HITS[id]) <= 0 and not Blocks.is_team_block(id) and not Blocks.is_gate(id):
 			continue   # (unbreakable: try the next spot; a long stick sends it on a sidestep)
+		if not breacher(a) and (Blocks.SOLID[id] == 1 or Blocks.is_team_block(id) or Blocks.is_gate(id)) and not SOFT.has(id):
+			continue   # (stone, scrap, obsidian, ice, team walls: only breachers get through)
 		if Blocks.SOLID[id] == 1 or Blocks.is_team_block(id) or Blocks.is_gate(id):
 			if Blocks.is_gate(id):
 				m.hit_gate(c, power)
@@ -930,6 +1115,15 @@ func hurt_rat(r: Rat, dmg: float, from: Vector3, knock: float) -> void:
 		return
 	if r.shield_t > 0.0:
 		dmg *= 0.35
+	# hits in quick succession stack: more knockback each, and a slightly
+	# longer stagger (never a lock: the cap keeps you in control)
+	var hits: Array = recent_hits.get(r.id, [])
+	hits = hits.filter(func(t: float) -> bool: return m.time - t < Config.MM_STAGGER_WINDOW)
+	hits.append(m.time)
+	recent_hits[r.id] = hits
+	var streak := hits.size()
+	knock *= 1.0 + 0.25 * mini(streak - 1, 4)
+	r.stun = maxf(r.stun, minf(0.08 * streak, 0.35))
 	r.hp -= dmg
 	since_hit[r.id] = 0.0
 	var away := r.position - from
@@ -940,14 +1134,6 @@ func hurt_rat(r: Rat, dmg: float, from: Vector3, knock: float) -> void:
 	r.on_floor = false
 	r.net_kick += 1
 	m.fx.emit("mm_hurt", r.center(), r.id)
-	# three hits inside MM_STRIKE_WINDOW and it is sent back to the colony
-	var hits: Array = recent_hits.get(r.id, [])
-	hits = hits.filter(func(t: float) -> bool: return m.time - t < Config.MM_STRIKE_WINDOW)
-	hits.append(m.time)
-	recent_hits[r.id] = hits
-	if r.hp > 0.0 and hits.size() >= Config.MM_STRIKES:
-		send_back(r)
-		return
 	if r.hp <= 0.0:
 		r.hp = 0.0
 		downed[r.id] = Config.MM_RESPAWN
@@ -961,22 +1147,6 @@ func hurt_rat(r: Rat, dmg: float, from: Vector3, knock: float) -> void:
 		m.tally(r, "bonked")
 		m.fx.emit("mm_down", r.position, r.id)
 		m.toast.emit("%s was knocked out by a %s!" % [r.display_name, a_name_near(from)], -1)
-
-
-func send_back(r: Rat) -> void:
-	## Battered (MM_STRIKES hits in MM_STRIKE_WINDOW s): it drops its cheese and
-	## is sent straight back to the colony, with a moment's protection.
-	recent_hits.erase(r.id)
-	m.siege.release(r)
-	m.release_grip(r)
-	if r.carried > 0:
-		m._drop(r, r.carried, 1.0)
-	r.mites = 0
-	tethers.erase(r.id)
-	m.fx.emit("mm_down", r.position, r.id)
-	m.send_home(r)
-	r.mm_grace = Config.MM_GRACE
-	m.toast.emit("%s took one hit too many and was sent back to the colony!" % r.display_name, -1)
 
 
 func a_name_near(p: Vector3) -> String:
@@ -1105,6 +1275,11 @@ func damage_auto(a: Automaton, dmg: float, by: Rat) -> void:
 		return
 	a.hp -= dmg
 	a.last_hit = 0.0
+	if a.build_t > 0.0:
+		# knocked out of its wind-up: no building this time
+		a.build_t = 0.0
+		a.build_kind = ""
+		a.build_cd = 1.5
 	if a.hp <= 0.0:
 		_kill(a, by, 1.0)
 
@@ -1264,26 +1439,42 @@ func use_pump(rat: Rat, look: Vector3) -> String:
 		m.fx.emit("mm_tether", a.center(), rat.id)
 	rat.play_action("use", 0.2)
 	a.pump_idle = 0.0
-	var dmg := Config.MM_PUMP_DMG
-	if a.deflate_t <= 0.0:
-		a.pumps += 1.0
-		if a.pumps >= a.pumps_needed():
-			# blown up full: the last pump hurts three times as much; if it
-			# survives that it lets go and slowly shrinks back
-			dmg *= Config.MM_PUMP_LAST
-			a.pumps = a.pumps_needed()
-			a.deflate_t = Config.MM_PUMP_DEFLATE
-			tethers.erase(rat.id)
-			a.pumped_by = -1
+	if a.deflate_t > 0.0:
+		return ""   # (Iron Tom shrinking back: the nozzle can't get a grip yet)
+	a.pumps += 1.0
 	m.fx.emit("mm_pump", a.center(), a.pumps / a.pumps_needed())
-	if a.hp - dmg <= 0.0:
-		tethers.erase(rat.id)
+	if a.pumps < a.pumps_needed():
+		return ""
+	tethers.erase(rat.id)
+	a.pumped_by = -1
+	if a.is_boss():
+		# Iron Tom blown up full: a big chunk of his hp, then he shrinks back
+		a.pumps = a.pumps_needed()
+		a.deflate_t = Config.MM_PUMP_DEFLATE
 		m.fx.emit("mm_pop", a.center(), a.kind)
-		a.hp = 0.0
-		_kill(a, rat, 1.5)
+		damage_auto(a, a.max_hp * Config.MM_PUMP_BOSS, rat)
 	else:
-		damage_auto(a, dmg, rat)
+		burst(a, rat)
 	return ""
+
+
+func burst(a: Automaton, by: Rat) -> void:
+	## Pumped till it bursts, whatever its hp: it pops for 1.5x scrap and the
+	## blast hits the machines packed round it (so pump the one in the crowd).
+	m.fx.emit("mm_pop", a.center(), a.kind)
+	var at := a.center()
+	a.hp = 0.0
+	_kill(a, by, 1.5)
+	for o: Automaton in autos.duplicate():
+		if o == a or not autos.has(o):
+			continue
+		var d := o.center().distance_to(at)
+		if d < Config.MM_BURST_RADIUS:
+			var push := (o.center() - at)
+			push.y = 0.0
+			o.vel = push.normalized() * (1.5 if o.is_boss() else 6.0) + Vector3(0, 3.5, 0)
+			o.knock = 0.3
+			damage_auto(o, Config.MM_BURST_DMG * (1.0 - 0.5 * d / Config.MM_BURST_RADIUS), by)
 
 
 func _aimed_auto(rat: Rat, look: Vector3) -> Automaton:
@@ -1469,7 +1660,7 @@ func snapshot() -> Dictionary:
 	for r in m.rats:
 		if r.mites > 0 or downed.has(r.id):
 			rm[r.id] = [r.mites, 1 if downed.has(r.id) else 0]
-	return {"d": day, "n": night, "t": phase_t, "g": days_goal, "nd": nights_done, "k": killed, "a": al, "s": sl, "te": te, "gp": glue_pools, "rm": rm}
+	return {"d": day, "n": night, "t": phase_t, "g": days_goal, "nd": nights_done, "k": killed, "rv": ready_votes.keys(), "rp": raid_phase, "th": theme, "a": al, "s": sl, "te": te, "gp": glue_pools, "rm": rm}
 
 
 func apply(raw: Variant) -> void:
@@ -1482,6 +1673,11 @@ func apply(raw: Variant) -> void:
 	days_goal = int(s.get("g", days_goal))
 	nights_done = int(s.get("nd", nights_done))
 	killed = int(s.get("k", killed))
+	ready_votes.clear()
+	for id: Variant in s.get("rv", []):
+		ready_votes[int(id)] = true
+	raid_phase = String(s.get("rp", raid_phase))
+	theme = String(s.get("th", theme))
 	var by := {}
 	for a in autos:
 		by[a.uid] = a

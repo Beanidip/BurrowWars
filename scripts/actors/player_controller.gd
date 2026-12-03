@@ -322,6 +322,11 @@ func _interact() -> void:
 			_say("At the controls: mouse aims, left mouse works it, %s leaves" % Inputs.key_name("interact"))
 		else:
 			_say(why)
+	elif m.menagerie.on and not m.menagerie.night:
+		# Mechanical Menagerie, by day: vote to bring the night on early
+		var why := m.menagerie.vote_ready(rat)
+		if why != "":
+			_say(why)
 	else:
 		_say("Look at one of your siege machines and press %s to operate it" % Inputs.key_name("interact"))
 

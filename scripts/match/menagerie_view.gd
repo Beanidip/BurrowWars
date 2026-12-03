@@ -99,6 +99,7 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, c: Color, rot := Vector3.
 	if c == EYE:
 		# glowing eyes: a flat bright colour the light doesn't touch, and a halo
 		mi.material_override = _mat(EYE, true)
+		mi.add_to_group("mm_eye")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var halo := MeshInstance3D.new()
 		var sm := SphereMesh.new()
@@ -317,7 +318,17 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 	var s := 1.0 + puff * 0.9
 	var wob := sin(_t * 25.0) * 0.04 * puff
 	rig.scale = Vector3.ONE * float(LOOK.get(a.kind, LOOK["hound"])[3]) * Vector3(s + wob, s - wob, s + wob)
-	rig.rotation.x = -0.25 if a.state == "charge" else (0.3 if a.state == "leap" else 0.0)
+	rig.rotation.x = -0.25 if a.state == "charge" else (0.3 if a.state == "leap" else (0.35 if a.state == "winddown" else 0.0))
+	rig.rotation.z = sin(_t * 42.0) * 0.14 if a.state == "windup" else 0.0   # (Clockwork Rat winding up: a rattle)
+	if a.state == "winddown" or a.state == "windup" or root.has_meta("eyes_off"):
+		# sunrise: the eyes flicker out
+		var lit := a.state != "winddown" or randf() > 0.55
+		for e: Node in root.get_meta("eyes", []):
+			(e as Node3D).visible = lit
+		if a.state == "winddown":
+			root.set_meta("eyes_off", true)
+		elif root.has_meta("eyes_off"):
+			root.remove_meta("eyes_off")
 	rig.position.y = -0.15 if a.state == "slam" else 0.0
 	rig.visible = not (a.state == "sneak" and int(_t * 8.0) % 3 != 0)   # (camouflaged: a shimmer)
 	var ch := root.get_node("Cheese") as Node3D
@@ -430,6 +441,11 @@ func _process(dt: float) -> void:
 		var root: Node3D = _models.get(a.uid)
 		if root == null or not is_instance_valid(root):
 			root = _build(a)
+			var eyes: Array = []
+			for e in root.find_children("*", "MeshInstance3D", true, false):
+				if e.is_in_group("mm_eye"):
+					eyes.append(e)
+			root.set_meta("eyes", eyes)
 			root.position = a.position
 			_models[a.uid] = root
 		_animate(a, root, dt)
@@ -649,6 +665,11 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"mm_whack":
 			_puff(pos, Color(0.8, 0.8, 0.85), 8, 3.0, 0.08)
 			_hear("bonk", pos, 0.8, -2.0)
+		"mm_windup":
+			_hear("windup", pos, 1.2, -4.0)
+			_puff(pos + Vector3(0, 0.3, 0), Color(0.74, 0.62, 0.32), 5, 1.5, 0.06)
+		"mm_phase":
+			Sfx.play("alarm", -8.0, 0.55 if String(data) == "siege" else 0.85)
 		"mm_build":
 			_puff(pos, Color(0.6, 0.42, 0.26), 8, 2.0, 0.1)
 			_hear("block_place", pos, 0.8, -6.0)

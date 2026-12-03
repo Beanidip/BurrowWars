@@ -338,6 +338,8 @@ func on_act(id: int, method: String, a: Array) -> void:
 		"emote":
 			if _ok(a, [TYPE_STRING]):
 				m.emote(rat, a[0])
+		"mm_ready":
+			res = m.menagerie.vote_ready(rat)
 		"try_bonk":
 			if _ok(a, [TYPE_INT]):
 				var target := m.rat_by_id(a[0])

@@ -110,6 +110,7 @@ var double_jumped := false        # this step was a double jump (Mechanical Mena
 # Mechanical Menagerie (MenagerieSystem): health against automatons, and Red Mites clinging on
 var hp := Config.MM_RAT_HP
 var mites := 0
+static var carry_ease := 1.0         # Mechanical Menagerie: the carrying slowdown is milder (Config.MM_CARRY_EASE)
 var mm_grace := 0.0                 # Mechanical Menagerie: seconds of respawn protection left
 var landed_hard := false          # this step hit the ground after a long fall
 var bubbles_on := false            # Bubble Shoes switched on (R)
@@ -184,7 +185,7 @@ func play_action(action: String, time := 0.3) -> void:
 func move_speed() -> float:
 	var s := Config.BASE_SPEED * float(cls["speed"])
 	if carried > 0:
-		s *= float(Config.CARRY_SPEED[mini(carried, Config.CARRY_SPEED.size() - 1)])
+		s *= minf(1.0, float(Config.CARRY_SPEED[mini(carried, Config.CARRY_SPEED.size() - 1)]) * carry_ease)
 		if shield_t > 0.0:
 			s *= Config.SHIELD_CARRY_SPEED     # hauling cheese behind a raised shield
 	if slow > 0.0:

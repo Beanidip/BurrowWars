@@ -27,6 +27,10 @@ var pumps := 0.0                    # Pump Gun: how inflated it is (bursts at pu
 var pumped_by := -1                 # rat id holding the nozzle on it
 var pump_idle := 0.0                # seconds since the last pump
 var glued := 0.0                    # seconds of glue left (slower)
+var winding := 0.0                  # sunrise: seconds left winding down (then it is gone)
+var build_t := 0.0                  # Clockwork Rat: seconds of winding up left before it builds
+var build_kind := ""                # "step", "bridge" or "pillar"
+var build_cell := Vector3i(-1, -1, -1)
 var deflate_t := 0.0                # blown up by the Pump Gun and survived: seconds left shrinking back
 var build_cd := 0.0                 # Clockwork Rat: seconds before it can build another dirt block
 var pillar := Vector3i(-1, -1, -1)  # Clockwork Rat: the cell it jumped out of, to fill with dirt under itself
@@ -66,7 +70,9 @@ func carry_cap() -> int:
 
 
 func pumps_needed() -> float:
-	return 40.0 if is_boss() else 3.0 + ceilf(max_hp / 25.0)
+	## Heavier machines take more pumps to blow up (by their roster hp, not
+	## tonight's toughness); Iron Tom takes 20 for each quarter of his hp.
+	return 20.0 if is_boss() else 3.0 + ceilf(float(def["hp"]) / 25.0)
 
 
 func pumped() -> bool:

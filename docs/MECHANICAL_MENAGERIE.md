@@ -7,19 +7,36 @@ joins one **magenta colony** against clockwork automatons.
 
 ## How a game goes
 - **The vault.** The colony vault (team 0's base) starts with
-  `MM_START_CHEESE` (8) cheese. Cheese you dig up and bring home goes in, as
+  `MM_START_CHEESE` (12) cheese, and every rat starts with 50 scrap. Cheese you dig up and bring home goes in, as
   usual.
-- **Day** lasts `MM_DAY` (120 s). Gather scrap and cheese, build defences,
+- **Day** lasts `MM_DAY` (180 s). Ready early? Press **T** (when you're
+  not looking at a siege machine) to vote; once every player has voted
+  (bots always agree) dusk falls in 3 s. The right-hand corner box shows
+  the count. Gather scrap and cheese, build defences,
   buy and upgrade sentries, and go out and wreck **automaton nests** (dark red
   kennels with a glowing slit). Each nest takes 14 dig hits and bursts into
   14 scrap.
-- **Night** lasts `MM_NIGHT` (180 s) the first time, longer than the day, and
-  every night after that is `MM_NIGHT_GROWTH` (30 s) longer, up to 7 minutes. Every nest sends
-  machines, trickled out over the first two thirds of the night:
-  `(36 + 24 × (day − 1)) × difficulty` a night (up to 110 alive at once). Machines
-  have double the roster hp, plus 5% more each night, up to +75%. The screen
-  stays dark from dusk until dawn. **Iron Tom**
-  turns up on every third night and on the final one.
+- **Night** lasts `MM_NIGHT` (120 s) the first time and 30 s longer each
+  night after, up to 7 minutes. The screen stays dark from dusk until dawn.
+  - **Each nest sends its own share** of the raid:
+    `(30 + 14 × (day − 1)) × difficulty × colony size ÷ 3`, where colony
+    size is `0.7 + 0.3 × rats` (1 rat 1×, 4 rats 1.9×). Wreck a nest by day
+    and the next raid is smaller; wreck one at night and the rest of its
+    share never comes; **wreck them all and the night is peaceful** (new
+    nests still turn up at sunrise).
+  - **Three waves:** the *opening assault* (45% of the machines, early, mostly
+    followers), the *midnight siege* (30%, heavy on specialists and
+    breachers, with a siren) and the *final frenzy* (25%, a last rush before
+    sunrise).
+  - **The mix** (followers / specialists / breachers): night 1 85/15/0,
+    night 3 70/20/10, night 5 60/25/15, night 10 50/30/20, blended in between.
+  - **Themed nights** (night 3 on, now and then, never a boss night): half
+    the raid comes from the theme: *The Great Hunt* (Hounds, Pouncers),
+    *Mite Infestation*, *Fox Raid* (Cheese Foxes, Sneakfoxes, Tricktails) or
+    *The Iron March* (Bulldogs, Scrapclaws, Drill Serpents).
+  - Up to 110 machines alive at once. Machines have their roster hp plus 4%
+    a night (up to +40%): later nights get harder by their mix, not by hp.
+  - **Iron Tom** turns up on every third night and on the final one.
 - **Stealing.** A machine that reaches the vault grabs a couple of cheese (in
   half a second; a rat standing on the vault doesn't stop it, it swipes at
   them as it works) and
@@ -33,8 +50,9 @@ joins one **magenta colony** against clockwork automatons.
   field that leads to the nests. **Only cheese delivered to a nest is lost**;
   scrap a carrier and its cheese drops for you to take back. A machine that
   delivers turns straight round and heads back for more.
-- **Sunrise.** Machines still out wind down and seize up (carriers drop
-  their cheese), and a new nest appears, up to `MM_SPAWNERS_MAX` (10).
+- **Sunrise.** Machines still out drop their cheese, slump and wind down
+  over 2.5 s, their eyes flickering out, then they're gone. A new nest
+  appears, up to `MM_SPAWNERS_MAX` (10).
 - **Winning and losing.** Survive the chosen number of nights to win (3 to
   10, or endless). You lose when the vault is empty and no stolen cheese is
   still in transit. Starting protection: until the first night is over, the
@@ -44,9 +62,12 @@ joins one **magenta colony** against clockwork automatons.
   cheese and is back at the colony 10 s later (a countdown shows mid-screen).
   After respawning a rat is **protected for 3 s**: the machines can't hurt it,
   and it can't use the wrench or Pump Gun on them.
-- **Three strikes.** A rat hit by machines 3 times inside 30 s is sent
-  straight back to the colony (dropping any cheese), with the same 3 s of
-  protection.
+- **Stagger.** Hits that land within 4 s of each other stack: each knocks
+  you 25% further (up to double) and staggers you a little longer (0.08 s
+  per hit, never more than 0.35 s). There is no three-strikes trip home.
+- **Carrying cheese** is milder here than in the other modes (the slowdown
+  is eased 1.4×: 1 cheese 73% speed, 2 cheese 56%, 3+ 42%), so a rescue run
+  for stolen cheese is a dash, not a crawl.
 - **No harm between rats.** Bonks between rats work exactly as in the other
   modes.
 
@@ -54,13 +75,14 @@ joins one **magenta colony** against clockwork automatons.
 - **Pump Gun.**
   - The first press fires a tethered nozzle into the machine you aim at, up
     to 11 blocks away, and slows it to 40% speed (it keeps moving).
-  - Every pump does `MM_PUMP_DMG` (4) damage and inflates it. At
-    `3 + hp/25` pumps it is blown up full: that last pump does **3×** damage
-    and lets go of the nozzle. If that finishes it, it pops into 1.5× scrap;
-    if not, it slowly shrinks back to its own size over 3 s (still slowed)
-    and can be pumped again after.
+  - Every pump inflates it; pumping does no damage of its own. At
+    `3 + roster hp / 25` pumps (Hound 5, Bulldog 9) it **bursts, whatever
+    its hp**: it pops into 1.5× scrap and the blast hits every machine within
+    2.6 blocks for up to 30 (and throws them), so pump the one in the crowd.
   - Stop pumping and after 1.6 s it deflates and breaks free.
-  - **Iron Tom** can be pumped, but needs 40 pumps and isn't slowed.
+  - **Iron Tom** isn't slowed. 20 pumps blow him up full: he loses a
+    quarter of his hp and shrinks back over 3 s before he can be pumped
+    again (so 80 pumps alone, fewer with help).
 - **Tinker Wrench.**
   - 22 damage plus knockback on machines. The Drill Serpent's armoured head
     takes half damage from the front.
@@ -95,15 +117,21 @@ base).
 Every machine waits at least `MM_ATTACK_CD` (1 s) between attacks, on rats
 and on sentries alike.
 
-## Getting unstuck
+## Walls, routes and breachers
 
-Machines follow the flow field to the vault (or, carrying cheese, to a nest).
-When they stop making progress they hop, then chew through what is in the way
-(after 0.9 s; breakers, excavators and Iron Tom after 0.5 s). When the way on
-is upward they dig a stair rather than a tunnel: headroom above, then the
-space on top of the block ahead. Off the field entirely (walled in, down a
-hole) they head straight for the vault, digging. Stuck for 3.5 s against
-something they can't break, they try a sidestep.
+Machines follow the flow field to the vault (or, carrying cheese, to a
+nest), so walls, mazes, trenches and kill zones shape their path.
+- **Followers and specialists** keep to the routes. Stuck for 2.5 s they
+  gnaw only **soft** blocks (dirt, grass, leaves, mushroom); stone, scrap,
+  obsidian, ice, Team Blocks and Gates stop them, and they sidestep.
+- **Breachers** (Bulldog, Drill Serpent, Scrapclaw, Clockwork Rat,
+  Wallcrawler, Iron Tom) chew through anything breakable after 0.5 s (the
+  Clockwork Rat after 0.25 s); harder blocks take them longer.
+- Either kind digs a stair rather than a tunnel when the way on is up.
+
+So: dirt is a cheap, disposable barrier; stone a reliable wall; scrap and
+obsidian hold out longest against breachers; ice makes slippery funnels;
+Team Blocks and Gates are walls you control.
 
 ## Defences (workshop, Defense tab, Menagerie only)
 
@@ -129,6 +157,11 @@ Everything else in the game works on machines too:
 
 ## The roster
 
+Followers: Hound, Pouncer Cat, Tunnel Snake, Sneakfox. Specialists: Cheese
+Fox, Red Mites, Tinker Spider, Webspinner, Tricktail Fox, Coil Viper.
+Breachers: Bulldog Rammer, Drill Serpent, Scrapclaw Cat, Clockwork Rat,
+Wallcrawler, Iron Tom.
+
 | Machine | From night | Role | What it does |
 |---|---|---|---|
 | Hound | 1 | hunter | Runs rats down; +12% speed per pack-mate nearby (up to 3) |
@@ -145,8 +178,8 @@ Everything else in the game works on machines too:
 | Tinker Spider | 4 | support | Repairs damaged machines nearby (14 hp/s); left alone 8 s at a wrecked nest, rebuilds it |
 | Tricktail Fox | 4 | breaker | Jam pulse switches sentries within 7 off for 5 s |
 | Drill Serpent | 4 | excavator | Bores straight through diggable terrain; armoured head |
-| Clockwork Rat | 2 | thief | Raids the vault like the rest (carries 2). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base) |
-| **Iron Tom** | 3, 6, 9... | boss | 1800+ hp (900 × 2, growing nightly). Ground slam (4.5 radius, knockback, cracks ground); summons Pouncers; enrages below 40% (faster) |
+| Clockwork Rat | 2 | breacher | Raids the vault like the rest (carries 2). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base). Every build is telegraphed: it stops, rattles and winds its key for 0.9 s first; hit it then and the build is off |
+| **Iron Tom** | 3, 6, 9... | boss | 900+ hp (growing a little nightly). Ground slam (4.5 radius, knockback, cracks ground); summons Pouncers; enrages below 40% (faster) |
 
 Every machine drops scrap (2 plus its own bonus) when destroyed; Iron Tom
 drops 32.

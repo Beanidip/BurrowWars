@@ -691,6 +691,17 @@ func _process(_delta: float) -> void:
 		_mult.text = "%s %d   %d:%02d" % ["NIGHT" if mm2.night else "DAY", mm2.day, int(mm2.phase_t) / 60, int(mm2.phase_t) % 60]
 		var gone := mm2.in_transit()
 		_mult2.text = ("%d cheese being carried off!" % gone) if gone > 0 else ("Endless" if mm2.days_goal <= 0 else "Survive %d nights" % mm2.days_goal)
+		if not mm2.night:
+			var need := 0
+			var have := 0
+			for r2 in m.rats:
+				if not r2.is_bot:
+					need += 1
+					if mm2.ready_votes.has(r2.id):
+						have += 1
+			_mult2.text = "Ready %d/%d (%s)  -  %s" % [have, need, Inputs.key_name("interact"), _mult2.text]
+		elif mm2.theme != "":
+			_mult2.text = String(MenagerieSystem.THEMES[mm2.theme][0])
 	elif m.scrap_race:
 		_mult.text = "Your scrap value x%.2f" % m.multiplier(rat.team)
 		_mult2.text = "Theirs x%.2f" % m.multiplier(1 - rat.team)
