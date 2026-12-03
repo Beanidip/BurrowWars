@@ -75,6 +75,20 @@ func _process(delta: float) -> void:
 			_pickups.erase(uid)
 
 
+func warmup_models() -> Array[Node3D]:
+	## Pickups, for the shader warm-up (GameSession).
+	var out: Array[Node3D] = []
+	for kind: String in ["cheese", "scrap", "stash"]:
+		out.append(_make_pickup(kind))
+	return out
+
+
+func warmup_effects(at: Vector3) -> void:
+	_burst(at, Color(0.7, 0.5, 0.3), 4, 1.0)
+	_smoke(at, 1.0)
+	_shockwave(at, 1.0, Color(1, 0.8, 0.4))
+
+
 func _make_pickup(kind: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var mat: Material

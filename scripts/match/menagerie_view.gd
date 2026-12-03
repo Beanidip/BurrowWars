@@ -378,6 +378,33 @@ func _merge_boxes(parent: Node3D) -> void:
 	parent.add_child(merged)
 
 
+func warmup_models() -> Array[Node3D]:
+	## One of every machine and sentry, for the shader warm-up (GameSession).
+	var out: Array[Node3D] = []
+	for kind: String in MenagerieSystem.ROSTER:
+		var a := Automaton.new()
+		a.kind = kind
+		a.body_r = float(MenagerieSystem.ROSTER[kind].get("r", 0.3))
+		out.append(_build(a))
+		a.free()
+	for kind: String in ["scrap", "glue"]:
+		for tier in [1, 2, 3]:
+			var st := MenagerieSystem.Sentry.new()
+			st.kind = kind
+			st.tier = tier
+			out.append(_sentry_model(st))
+	var glass := MeshInstance3D.new()
+	glass.mesh = BoxMesh.new()
+	glass.material_override = PaperKit.mat(Color(0.6, 0.8, 1.0, 0.5))   # (the see-through paper variant)
+	out.append(glass)
+	return out
+
+
+func warmup_effects(at: Vector3) -> void:
+	_confetti(at)
+	_puff(at, Color(0.6, 0.42, 0.26), 4, 1.0, 0.1)
+
+
 func _blob() -> StandardMaterial3D:
 	if _blob_mat == null:
 		_blob_mat = StandardMaterial3D.new()

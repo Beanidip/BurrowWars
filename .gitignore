@@ -2,5 +2,4 @@
 *.translation
 export/
 build/
-*.import
 __pycache__/

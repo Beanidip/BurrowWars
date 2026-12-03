@@ -71,6 +71,27 @@ slower machines. (`scripts/core/graphics.gd`, new `detail_scale` and
 - Screenshots: terrain with dug faces renders as before with the new grid
   texture; machines, HUD and toolbelt as before.
 
+## Godot best-practices audit (4.7 docs)
+
+Checked against the 4.7 manual's *Best practices* section (all 12 pages)
+and its *Performance* pages.
+
+| Topic | Where we stand |
+|---|---|
+| Shader compilation stutter | **Fixed.** We use the Compatibility renderer, which has no ubershaders or pipeline precompilation: a material compiles the first time it is drawn. That's why the first wave of machines or the first explosion could hitch. Behind the loading screen, `GameSession._warm_shaders()` now draws one of every machine, sentry, pickup and tool, plus the confetti, puff, burst, smoke and shockwave effects, in front of the camera for a few frames. It removes them before the loading screen lifts. This is the docs' recommended approach for Compatibility. |
+| Version control | **Fixed.** `.gitignore` excluded `*.import` files, which the docs say must be committed. Without them a fresh clone re-imports with default settings, and the pixel-art filtering and compression could change. They are tracked now (136 files). A `.gitattributes` keeps text files LF, and the three CRLF files were normalised. `.godot/` stays ignored. |
+| Autoloads | Fine. The five autoloads (Log, Config, Inputs, Sfx, Net) are true global systems. Match state lives in the scene tree, not in singletons. |
+| Scene and script organisation | Fine. Systems are plain classes with `class_name`, and views are separate nodes that observe the match through signals. Nodes are set up before `add_child`. File names are snake_case. |
+| Loading | Fine. Runtime `load()` calls are one-off setup or cached (icons, props, sky). Nothing loads per frame. |
+| Many objects | Partly done. Effects share meshes and materials, and machine parts are merged. MultiMesh per machine kind is still the next step for 100+ machines (see below). |
+| Transparency | Fine. See-through eye halos are limited to 25 blocks, and the paper glass is used only on small parts. |
+| Threads | Fine. Chunk meshing is already threaded, and the scene tree is only touched from the main thread. |
+
+**Godot 4.7.3** is not out yet: the `4.7` branch is at `4.7.3-rc` with no
+tag published. The game is pinned to 4.7.2-stable. When 4.7.3-stable ships,
+it's a maintenance release (bug fixes only), so updating should mean
+swapping the editor and export templates and running the suites.
+
 ## Known issues / next steps
 
 1. **Profile on real GPUs.** Only software rendering was available here;

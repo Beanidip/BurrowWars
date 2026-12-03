@@ -20,7 +20,59 @@ var hud: Hud
 
 
 var _sun: DirectionalLight3D
+var _mview: MenagerieView
+var _view: MatchView
+var _warm: Node3D
+var _warm_frame := 0
 var _props: Node3D
+
+
+func _warm_shaders() -> void:
+	## The Compatibility renderer can't precompile shader pipelines: each
+	## material is compiled the first time it is drawn, which hitches mid-game
+	## (a wave of new machines, a first explosion). So, behind the loading
+	## screen, one of everything is drawn in front of the camera for a few
+	## frames, then removed (Godot docs, "Reducing stutter from shader
+	## compilations": the Compatibility renderer's approach).
+	await get_tree().process_frame
+	await get_tree().process_frame   # (the camera has found the player by now)
+	var cam := ctl.cam if ctl != null else null
+	if cam == null or not is_instance_valid(cam) or _warm_frame < 0:   # (-1: loading already finished)
+		return
+	_warm = Node3D.new()
+	_warm.name = "ShaderWarmup"
+	cam.add_child(_warm)
+	_warm.position = Vector3(0, 0, -4.0)
+	var models: Array[Node3D] = []
+	if _mview != null:
+		models.append_array(_mview.warmup_models())
+	if _view != null:
+		models.append_array(_view.warmup_models())
+	models.append(ToolModels.pump_gun())
+	models.append(ToolModels.wrench())
+	for k in models.size():
+		var n := models[k]
+		if n.get_parent() != null:
+			n.get_parent().remove_child(n)
+		_warm.add_child(n)
+		n.position = Vector3((k % 8) * 0.5 - 1.75, (k / 8) * 0.5 - 0.75, 0)
+	var at := _warm.global_position
+	if _mview != null:
+		_mview.warmup_effects(at)
+	if _view != null:
+		_view.warmup_effects(at)
+	_warm_frame = Engine.get_process_frames()
+	if loading == null:
+		_drop_warm()
+
+
+func _drop_warm() -> void:
+	## Remove the warm-up once it has drawn (a few frames).
+	while Engine.get_process_frames() < _warm_frame + 3:
+		await get_tree().process_frame
+	if is_instance_valid(_warm):
+		_warm.free()
+	_warm = null
 
 
 func apply_graphics() -> void:
@@ -155,12 +207,14 @@ func _ready() -> void:
 
 	if m.menagerie.on:
 		var mv := MenagerieView.new()   # the automatons, sentries, nests and night
+		_mview = mv
 		mv.m = m
 		mv.env = e
 		mv.sun = sun
 		add_child(mv)
 
 	var view := MatchView.new()
+	_view = view
 	view.m = m
 	view.listener = player
 	view.ctl = ctl
@@ -190,6 +244,7 @@ func _ready() -> void:
 		add_child(guide)
 		guide.setup()
 		m.fx.connect(guide.on_fx)
+	_warm_shaders()
 	if loading != null:
 		# behind the loading screen: the match waits while every core meshes the world
 		m.auto_step = false
@@ -203,6 +258,10 @@ func _ready() -> void:
 func _on_prebuilt() -> void:
 	m.auto_step = true
 	loaded = true
+	if _warm != null:
+		await _drop_warm()   # (before the loading screen lifts)
+	else:
+		_warm_frame = -1
 	Log.info("match ready: %s, %d rats, map built in %d ms" % [String(settings.get("mode", "race")), m.rats.size(), Time.get_ticks_msec() - _built_at])
 	if loading != null and is_instance_valid(loading):
 		loading.finish()
