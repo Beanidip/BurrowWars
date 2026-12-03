@@ -54,8 +54,11 @@ joins one **magenta colony** against clockwork automatons.
 - **Pump Gun.**
   - The first press fires a tethered nozzle into the machine you aim at, up
     to 11 blocks away, and slows it to 40% speed (it keeps moving).
-  - Each further press inflates it, and at `3 + hp/25` pumps it **bursts**
-    into 1.5× scrap.
+  - Every pump does `MM_PUMP_DMG` (4) damage and inflates it. At
+    `3 + hp/25` pumps it is blown up full: that last pump does **3×** damage
+    and lets go of the nozzle. If that finishes it, it pops into 1.5× scrap;
+    if not, it slowly shrinks back to its own size over 3 s (still slowed)
+    and can be pumped again after.
   - Stop pumping and after 1.6 s it deflates and breaks free.
   - **Iron Tom** can be pumped, but needs 40 pumps and can't be held still.
 - **Tinker Wrench.**
@@ -76,6 +79,11 @@ at the ground. Placeholder box models: `scripts/actors/tool_models.gd`,
 Upgrades and workshop purchases draw on **shared colony scrap**: what you
 carry first, then the colony pool (deposit scrap into the pool with B at
 base).
+
+## Attacks
+
+Every machine waits at least `MM_ATTACK_CD` (1 s) between attacks, on rats
+and on sentries alike.
 
 ## Getting unstuck
 
@@ -127,6 +135,7 @@ Everything else in the game works on machines too:
 | Tinker Spider | 4 | support | Repairs damaged machines nearby (14 hp/s); left alone 8 s at a wrecked nest, rebuilds it |
 | Tricktail Fox | 4 | breaker | Jam pulse switches sentries within 7 off for 5 s |
 | Drill Serpent | 4 | excavator | Bores straight through diggable terrain; armoured head |
+| Clockwork Rat | 2 | thief | Raids the vault like the rest (carries 2). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base) |
 | **Iron Tom** | 3, 6, 9... | boss | 900+ hp. Ground slam (4.5 radius, knockback, cracks ground); summons Pouncers; enrages below 40% (faster) |
 
 Every machine drops scrap (2 plus its own bonus) when destroyed; Iron Tom

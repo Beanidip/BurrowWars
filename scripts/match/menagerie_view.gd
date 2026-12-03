@@ -110,6 +110,7 @@ const LOOK := {
 	"tunnel_snake": [Color(0.72, 0.42, 0.22), Color(0.46, 0.30, 0.20), Color(0.62, 0.60, 0.60), 1.0, "snake"],
 	"coil_viper": [Color(0.80, 0.46, 0.20), Color(0.30, 0.28, 0.30), Color(0.62, 0.60, 0.60), 1.0, "snake"],
 	"drill_serpent": [Color(0.74, 0.44, 0.20), Color(0.42, 0.40, 0.42), Color(0.80, 0.80, 0.84), 1.4, "drill"],
+	"clock_rat": [Color(0.56, 0.52, 0.54), Color(0.86, 0.56, 0.6), Color(0.74, 0.62, 0.32), 0.95, "rat"],
 	"red_mites": [Color(0.70, 0.16, 0.12), Color(0.40, 0.10, 0.08), Color(0.62, 0.60, 0.60), 1.0, "mite"],
 }
 
@@ -127,8 +128,8 @@ func _build(a: Automaton) -> Node3D:
 	root.add_child(rig)
 	var legs: Array[Node3D] = []
 	match String(look[4]):
-		"cat", "dog", "fox":
-			var long := 0.62 if look[4] == "dog" else 0.56
+		"cat", "dog", "fox", "rat":
+			var long := 0.62 if look[4] == "dog" else (0.5 if look[4] == "rat" else 0.56)
 			_box(rig, Vector3(0.34, 0.26, long), Vector3(0, 0.38, 0), body)
 			_box(rig, Vector3(0.36, 0.08, long * 0.7), Vector3(0, 0.53, 0), plate)          # armour plate
 			_cyl(rig, 0.07, 0.04, Vector3(0.19, 0.4, 0.05), metal, Vector3(0, 0, PI / 2))  # a gear on the flank
@@ -137,17 +138,25 @@ func _build(a: Automaton) -> Node3D:
 			head.position = Vector3(0, 0.56, -long * 0.55)
 			rig.add_child(head)
 			_box(head, Vector3(0.3, 0.24, 0.26), Vector3.ZERO, body)
-			var snout := 0.16 if look[4] == "fox" else (0.12 if look[4] == "dog" else 0.08)
+			var snout := 0.16 if look[4] == "fox" or look[4] == "rat" else (0.12 if look[4] == "dog" else 0.08)
 			_box(head, Vector3(0.16, 0.12, snout), Vector3(0, -0.04, -0.13 - snout * 0.5), plate if look[4] == "fox" else body.darkened(0.15))
 			for sx in [-1.0, 1.0]:
 				_box(head, Vector3(0.05, 0.05, 0.02), Vector3(sx * 0.07, 0.03, -0.135), EYE)   # glowing eyes
-				if look[4] == "dog":
+				if look[4] == "rat":
+					_box(head, Vector3(0.13, 0.13, 0.03), Vector3(sx * 0.13, 0.15, 0.04), plate, Vector3(0, 0, -sx * 0.3))   # big round tin ears
+				elif look[4] == "dog":
 					_box(head, Vector3(0.06, 0.14, 0.08), Vector3(sx * 0.15, 0.02, 0.0), plate, Vector3(0, 0, sx * 0.4))   # floppy ears
 				else:
 					_box(head, Vector3(0.08, 0.14, 0.04), Vector3(sx * 0.09, 0.17, 0.02), plate, Vector3(0, 0, -sx * 0.2))   # pointed ears
 			if a.kind == "iron_tom":
 				for i in 3:
 					_box(head, Vector3(0.05, 0.1, 0.05), Vector3(-0.08 + i * 0.08, 0.2, 0), Color(0.96, 0.78, 0.2))   # a crown
+			if a.kind == "clock_rat":
+				_box(head, Vector3(0.06, 0.06, 0.04), Vector3(0, -0.04, -0.29), plate)   # pink nose
+				_box(rig, Vector3(0.26, 0.2, 0.2), Vector3(0, 0.6, 0.12), Color(0.55, 0.38, 0.22))   # a hod of dirt on its back
+				_box(rig, Vector3(0.22, 0.06, 0.16), Vector3(0, 0.73, 0.12), Color(0.42, 0.29, 0.17))
+				for sx in [-1.0, 1.0]:
+					_box(rig, Vector3(0.03, 0.03, 0.1), Vector3(sx * 0.1, 0.06, -long * 0.5 - 0.05), metal)   # digging claws
 			if a.kind == "bulldog":
 				_box(head, Vector3(0.34, 0.08, 0.05), Vector3(0, -0.06, -0.18), metal)   # a ram plate
 			if a.kind == "scrapclaw" or a.kind == "iron_tom":
@@ -158,7 +167,7 @@ func _build(a: Automaton) -> Node3D:
 			tail.name = "Tail"
 			tail.position = Vector3(0, 0.46, long * 0.5)
 			rig.add_child(tail)
-			var tlen := 0.34 if look[4] != "dog" else 0.18
+			var tlen := 0.5 if look[4] == "rat" else (0.34 if look[4] != "dog" else 0.18)
 			_cyl(tail, 0.03 if look[4] != "fox" else 0.06, tlen, Vector3(0, 0.08, tlen * 0.45), metal if look[4] == "cat" else body, Vector3(0.9, 0, 0))
 			if a.kind == "tricktail":
 				_box(tail, Vector3(0.1, 0.1, 0.1), Vector3(0, 0.2, tlen * 0.9), Color(1.0, 0.86, 0.2))   # the jammer box
@@ -546,6 +555,9 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"mm_whack":
 			_puff(pos, Color(0.8, 0.8, 0.85), 8, 3.0, 0.08)
 			_hear("bonk", pos, 0.8, -2.0)
+		"mm_build":
+			_puff(pos, Color(0.6, 0.42, 0.26), 8, 2.0, 0.1)
+			_hear("block_place", pos, 0.8, -6.0)
 		"mm_swing":
 			_hear("block_place", pos, 0.6, -10.0)
 		"mm_tether":

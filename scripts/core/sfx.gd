@@ -7,7 +7,7 @@ extends Node
 const POOL := 10
 const DIR := "res://assets/sfx/"
 const TITLE_THEME := "res://assets/music/sneak_rat.ogg"
-const GAME_PLAYLIST := ["res://assets/music/mr_bones.mp3", "res://assets/music/ratcano_run.ogg", "res://assets/music/rat_grass_valley.mp3"]
+const GAME_PLAYLIST := ["res://assets/music/mr_bones.ogg", "res://assets/music/ratcano_run.ogg", "res://assets/music/rat_grass_valley.ogg", "res://assets/music/sprinkle_ring.ogg"]
 
 var _players: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}

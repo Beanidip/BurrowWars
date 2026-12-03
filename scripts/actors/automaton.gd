@@ -27,6 +27,9 @@ var pumps := 0.0                    # Pump Gun: how inflated it is (bursts at pu
 var pumped_by := -1                 # rat id holding the nozzle on it
 var pump_idle := 0.0                # seconds since the last pump
 var glued := 0.0                    # seconds of glue left (slower)
+var deflate_t := 0.0                # blown up by the Pump Gun and survived: seconds left shrinking back
+var build_cd := 0.0                 # Clockwork Rat: seconds before it can build another dirt block
+var pillar := Vector3i(-1, -1, -1)  # Clockwork Rat: the cell it jumped out of, to fill with dirt under itself
 var detour := Vector3.ZERO          # a sidestep it is trying after being stuck a while
 var detour_t := 0.0
 var stuck_t := 0.0                  # seconds it has wanted to move and not got anywhere
@@ -67,7 +70,8 @@ func pumps_needed() -> float:
 
 
 func pumped() -> bool:
-	## On a Pump Gun nozzle: slowed right down (bosses shrug it off).
+	## On a Pump Gun nozzle, or blown up and shrinking back: slowed right
+	## down (bosses shrug it off).
 	return pumps > 0.0 and not is_boss()
 
 

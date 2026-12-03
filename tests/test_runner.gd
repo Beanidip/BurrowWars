@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -7132,3 +7132,85 @@ func test_paper_gadgets() -> void:
 	var mi := w.get_child(0).get_child(0) as MeshInstance3D
 	check(mi.material_override is ShaderMaterial, "the tools are paper and foil, not flat colour")
 	w.free()
+
+
+func test_menagerie_pump_and_clock_rat() -> void:
+	## The Pump Gun hurts a little every pump and three times as much on the
+	## last; a machine that survives shrinks back slowly. Machines wait a
+	## second between attacks. The Clockwork Rat builds dirt steps and
+	## bridges, digs fastest, and raids the vault like the rest.
+	var m := mm_match({"mm_days": 5, "mm_day_len": 900.0})
+	var mm := m.menagerie
+	var r := m.spawn_rat(0, "digger", false)
+	var home := MapGenerator.base_center(0)
+	var at := Vector3(home.x + 20, 0, home.z)
+	at.y = m.world.surface_y(int(at.x), int(at.z))
+	r.position = at
+	r.unstick()
+	var t := mm.spawn("bulldog", mm.nests.keys()[0])
+	t.position = at + Vector3(0, 0, -4)
+	t.unstick()
+	t.stun = 999.0
+	t.max_hp = 500.0
+	t.hp = 500.0
+	var look := (t.center() - r.eye()).normalized()
+	mm.tool_cd[r.id] = 0.0
+	mm.use_pump(r, look)
+	check(is_equal_approx(t.hp, 500.0 - Config.MM_PUMP_DMG), "every pump does a little damage (%.0f)" % (500.0 - t.hp))
+	var need := int(t.pumps_needed())
+	for i in need - 2:
+		mm.tool_cd[r.id] = 0.0
+		mm.use_pump(r, look)
+	var before := t.hp
+	mm.tool_cd[r.id] = 0.0
+	mm.use_pump(r, look)
+	check(is_equal_approx(before - t.hp, Config.MM_PUMP_DMG * Config.MM_PUMP_LAST), "the last pump does three times as much (%.0f)" % (before - t.hp))
+	check(mm.autos.has(t) and t.deflate_t > 0.0 and not mm.tethers.has(r.id), "it survives, lets go of the nozzle and starts shrinking back")
+	run(m, Config.MM_PUMP_DEFLATE * 0.5)
+	check(t.pumps > 0.0 and t.pumps < t.pumps_needed(), "slowly (%.1f of %d)" % [t.pumps, need])
+	run(m, Config.MM_PUMP_DEFLATE * 0.6)
+	check(t.pumps <= 0.0 and t.deflate_t <= 0.0, "back to its own size")
+	t.hp = Config.MM_PUMP_DMG * 0.5
+	mm.tool_cd[r.id] = 0.0
+	mm.use_pump(r, look)
+	mm._bury()
+	check(not mm.autos.has(t), "a pump that finishes it off pops it")
+	# a second between attacks
+	var h := mm.spawn("hound", mm.nests.keys()[0])
+	h.position = r.position + Vector3(0.9, 0, 0)
+	mm._attack_rat(h, r)
+	check(h.attack_cd >= 1.0, "machines wait a second between attacks (%.2f)" % h.attack_cd)
+	mm._remove(h, false)
+	mm._bury()
+	# the Clockwork Rat
+	check(MenagerieSystem.ROSTER.has("clock_rat") and MenagerieSystem.ROSTER["clock_rat"]["role"] == "thief"
+		and int(MenagerieSystem.ROSTER["clock_rat"].get("carry", 2)) > 0, "the Clockwork Rat is a cheese thief")
+	r.position = home + Vector3(0, 40, 0)
+	var cr := mm.spawn("clock_rat", mm.nests.keys()[0])
+	var p := Vector3i(int(home.x) + 24, 0, int(home.z) + 6)
+	var gy := m.world.surface_y(p.x, p.z)
+	for dx in range(-1, 4):
+		for dz in range(-2, 3):
+			for y in range(gy - 3, gy + 4):
+				m.world.set_block(Vector3i(p.x + dx, y, p.z + dz), Blocks.AIR if y >= gy else Blocks.STONE)
+	cr.position = Vector3(p.x + 0.5, gy, p.z + 0.5)
+	cr.unstick()
+	cr.on_floor = true
+	# a gap in front: it bridges it
+	for y in range(gy - 3, gy):
+		m.world.set_block(Vector3i(p.x + 1, y, p.z), Blocks.AIR)
+	mm._build_dirt(cr, Vector3.RIGHT, false, 1.0)
+	check(m.world.get_cell(Vector3i(p.x + 1, gy - 1, p.z)) == Blocks.DIRT, "it bridges a gap with dirt")
+	# a wall too tall to hop: it jumps and fills in under itself
+	cr.build_cd = 0.0
+	cr.stuck_t = 1.0
+	for y in range(gy, gy + 3):
+		m.world.set_block(Vector3i(p.x + 1, y, p.z), Blocks.STONE)
+	mm._build_dirt(cr, Vector3.RIGHT, true, 1.0)
+	check(cr.vel.y > 0.0 and cr.pillar == Vector3i(p.x, gy, p.z), "boxed in, it jumps to build up")
+	cr.position.y = gy + 1.2
+	cr.build_cd = 0.0
+	mm._build_dirt(cr, Vector3.RIGHT, true, 1.0)
+	check(m.world.get_cell(Vector3i(p.x, gy, p.z)) == Blocks.DIRT, "and fills in under itself with dirt")
+	check(ChunkMesher.paper_code(Blocks.DIRT) >= 0 and mm._buildable(MapGenerator.spawn_point(0).floor() as Vector3i) == false, "never builds in the colony")
+	end(m)

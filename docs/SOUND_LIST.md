@@ -121,12 +121,13 @@ own; send any of these (same format) and I'll switch them over.
 
 | File | Plays when | Now | Status |
 |---|---|---:|---|
-| `sneak_rat.ogg` | Title theme: the main menu and its pages, looping | 16 s loop | Yours (new) |
-| `mr_bones.mp3` | In-game playlist, track 1: lobby, matches and results | ~1 min | Yours (new) |
-| `ratcano_run.ogg` | In-game playlist, track 2 | 46 s | Yours (new) |
-| `rat_grass_valley.mp3` | In-game playlist, track 3 | ~44 s | Yours (new) |
+| `sneak_rat.ogg` | Title theme: the main menu and its pages, looping | 24 s loop | Yours (new) |
+| `mr_bones.ogg` | In-game playlist, track 1: lobby, matches and results | ~1 min | Yours (new) |
+| `ratcano_run.ogg` | In-game playlist, track 2 (the version without sound effects) | 42 s | Yours (new) |
+| `rat_grass_valley.ogg` | In-game playlist, track 3 | ~44 s | Yours (new) |
+| `sprinkle_ring.ogg` | In-game playlist, track 4 | ~30 s | Yours (new) |
 
-In a match the three play in turn, round and round, and carry on where they were from one match
+In a match the four play in turn, round and round, and carry on where they were from one match
 to the next. The lists are `TITLE_THEME` and `GAME_PLAYLIST` in `scripts/core/sfx.gd`: add a
 file to `assets/music/` and its path to the list.
 

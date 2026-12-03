@@ -48,6 +48,8 @@ const ROSTER := {
 		"loot": 3, "day": 4, "weight": 3},
 	"drill_serpent": {"name": "Drill Serpent", "hp": 160, "speed": 0.7, "dmg": 14, "reach": 1.4, "cd": 1.2, "r": 0.4, "h": 0.6, "role": "excavator",
 		"loot": 5, "day": 4, "weight": 2},
+	"clock_rat": {"name": "Clockwork Rat", "hp": 40, "speed": 1.1, "dmg": 7, "reach": 1.2, "cd": 1.0, "r": 0.26, "h": 0.6, "role": "thief",
+		"loot": 2, "day": 2, "weight": 5, "builder": true},
 	"iron_tom": {"name": "Iron Tom", "hp": 900, "speed": 0.75, "dmg": 24, "reach": 2.2, "cd": 1.4, "r": 0.48, "h": 1.6, "role": "breaker",
 		"loot": 30, "day": 3, "weight": 0, "boss": true, "carry": 4},
 }
@@ -702,14 +704,66 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 			a.vel.y = 4.0
 		elif a.on_floor:
 			a.jump_pressed = true
-	var chew_after := 0.5 if String(a.def["role"]) in ["breaker", "excavator"] or a.is_boss() else 0.9
+	if bool(a.def.get("builder", false)):
+		_build_dirt(a, dir, climb, dt)
+	var digger := bool(a.def.get("builder", false))   # (the Clockwork Rat digs fastest of all)
+	var chew_after := 0.25 if digger else (0.5 if String(a.def["role"]) in ["breaker", "excavator"] or a.is_boss() else 0.9)
 	if a.stuck_t > chew_after and a.attack_cd <= 0.0:
 		_chew(a, dir, climb)
+		if digger:
+			a.attack_cd = 0.15
 	if String(a.def["role"]) == "excavator" and a.attack_cd <= 0.0:
 		# the Drill Serpent bores straight on, through anything diggable
 		var ahead := Vector3i((a.center() + dir * (a.body_r + 0.55)).floor())
 		if Blocks.SOLID[m.world.get_cell(ahead)] == 1 and int(Blocks.HITS[m.world.get_cell(ahead)]) > 0:
 			_chew(a, dir)
+
+
+func _build_dirt(a: Automaton, dir: Vector3, climb: bool, dt: float) -> void:
+	## The Clockwork Rat builds its way: a dirt step to hop up when the way
+	## on is up (a pillar under itself when it is boxed in), and a dirt
+	## bridge over a gap in front of it. Never in the colony's base.
+	a.build_cd = maxf(0.0, a.build_cd - dt)
+	if a.build_cd > 0.0 or not autos.has(a):
+		return
+	var feet := Vector3i(a.position.floor())
+	var ahead := Vector3i((a.position + dir * (a.body_r + 0.5)).floor())
+	var cell := Vector3i(-1, -1, -1)
+	if climb and a.stuck_t > 0.3:
+		# a step in front, if there's room on top of it; else jump and fill in under itself
+		if _buildable(ahead) and _buildable(ahead + Vector3i.UP) and _buildable(ahead + Vector3i(0, 2, 0)) \
+				and Blocks.SOLID[m.world.get_cell(ahead + Vector3i.DOWN)] == 1:
+			cell = ahead
+		elif a.on_floor:
+			a.vel.y = 6.5
+			a.on_floor = false
+			a.pillar = feet
+			return
+	if a.pillar.y >= 0 and a.position.y > a.pillar.y + 1.05:
+		if _buildable(a.pillar) and not a.overlaps_cell(a.pillar):
+			cell = a.pillar
+		a.pillar = Vector3i(-1, -1, -1)
+	elif a.on_floor and not climb and Blocks.SOLID[m.world.get_cell(ahead + Vector3i.DOWN)] != 1 \
+			and _buildable(ahead + Vector3i.DOWN) and Blocks.SOLID[m.world.get_cell(ahead + Vector3i(0, -2, 0))] != 1:
+		cell = ahead + Vector3i.DOWN      # a gap: bridge it
+	if cell.y < 0:
+		return
+	m.world.set_block(cell, Blocks.DIRT)
+	a.build_cd = Config.MM_RAT_BUILD_CD
+	a.state = "build"
+	a.state_t = 0.3
+	m.fx.emit("mm_build", Vector3(cell) + Vector3(0.5, 0.5, 0.5), null)
+
+
+func _buildable(c: Vector3i) -> bool:
+	if c.y < 1 or c.y >= VoxelWorld.SY - 1 or c.x < 0 or c.z < 0 or c.x >= VoxelWorld.SX or c.z >= VoxelWorld.SZ:
+		return false
+	if m.world.get_cell(c) != Blocks.AIR or MapGenerator.in_any_base(c, 1.0):
+		return false
+	for r in m.rats:
+		if Vector3(c) .distance_to(r.position) < 1.2:
+			return false
+	return true
 
 
 func _chew(a: Automaton, dir: Vector3, climb := false) -> void:
@@ -720,6 +774,8 @@ func _chew(a: Automaton, dir: Vector3, climb := false) -> void:
 	var power := 1
 	if String(a.def["role"]) in ["breaker", "excavator"]:
 		power = 2
+	if bool(a.def.get("builder", false)):
+		power = 3
 	if a.is_boss():
 		power = 5
 	var spots: Array[Vector3] = []
@@ -846,7 +902,7 @@ func _slam(a: Automaton) -> void:
 
 
 func _attack_rat(a: Automaton, r: Rat) -> void:
-	a.attack_cd = float(a.def["cd"]) * (0.7 if a.rage else 1.0)
+	a.attack_cd = maxf(Config.MM_ATTACK_CD, float(a.def["cd"]) * (0.7 if a.rage else 1.0))
 	a.play_action("attack", 0.3)
 	if a.kind == "red_mites":
 		# they don't bite: they cling on and weigh you down
@@ -964,6 +1020,11 @@ func _step_rats(dt: float) -> void:
 				a.pumped_by = -1
 			tethers.erase(rid)
 	for a in autos:
+		if a.deflate_t > 0.0:
+			# blown up and survived: shrinking back to its own size
+			a.deflate_t -= dt
+			a.pumps = a.pumps_needed() * maxf(0.0, a.deflate_t / Config.MM_PUMP_DEFLATE)
+			continue
 		if a.pumps > 0.0:
 			a.pump_idle += dt
 			if a.pump_idle > Config.MM_PUMP_HOLD or a.pumped_by < 0:
@@ -1201,14 +1262,27 @@ func use_pump(rat: Rat, look: Vector3) -> String:
 		tethers[rat.id] = a.uid
 		a.pumped_by = rat.id
 		m.fx.emit("mm_tether", a.center(), rat.id)
-	a.pumps += 1.0
-	a.pump_idle = 0.0
 	rat.play_action("use", 0.2)
+	a.pump_idle = 0.0
+	var dmg := Config.MM_PUMP_DMG
+	if a.deflate_t <= 0.0:
+		a.pumps += 1.0
+		if a.pumps >= a.pumps_needed():
+			# blown up full: the last pump hurts three times as much; if it
+			# survives that it lets go and slowly shrinks back
+			dmg *= Config.MM_PUMP_LAST
+			a.pumps = a.pumps_needed()
+			a.deflate_t = Config.MM_PUMP_DEFLATE
+			tethers.erase(rat.id)
+			a.pumped_by = -1
 	m.fx.emit("mm_pump", a.center(), a.pumps / a.pumps_needed())
-	if a.pumps >= a.pumps_needed():
+	if a.hp - dmg <= 0.0:
 		tethers.erase(rat.id)
 		m.fx.emit("mm_pop", a.center(), a.kind)
+		a.hp = 0.0
 		_kill(a, rat, 1.5)
+	else:
+		damage_auto(a, dmg, rat)
 	return ""
 
 
@@ -1309,7 +1383,7 @@ func _step_sentries(dt: float) -> void:
 func _hit_sentry(a: Automaton, s: Sentry, mult := 1.0) -> void:
 	if a.attack_cd > 0.0:
 		return
-	a.attack_cd = float(a.def["cd"])
+	a.attack_cd = maxf(Config.MM_ATTACK_CD, float(a.def["cd"]))
 	var dmg := float(a.def["dmg"]) * mult * (2.5 if a.kind == "scrapclaw" else 1.0)
 	s.hp = maxf(0.0, s.hp - dmg)
 	m.fx.emit("mm_claw", Vector3(s.cell) + Vector3(0.5, 0.6, 0.5), s.hp)

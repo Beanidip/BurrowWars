@@ -59,7 +59,7 @@ func _ready() -> void:
 			p.mats = {"dirt": 3}
 	var mm := s.m.menagerie
 	for i in 4:
-		var a := mm.spawn(["hound", "scrapclaw", "cheese_fox", "drill_serpent"][i], Vector3i(x0 + 10 + i * 2, gy - 1, z0 + 7))
+		var a := mm.spawn(["clock_rat", "scrapclaw", "cheese_fox", "clock_rat"][i], Vector3i(x0 + 10 + i * 2, gy - 1, z0 + 7))
 		a.position = Vector3(x0 + 10.5 + i * 2.2, gy, z0 + 7.5)
 		a.yaw = 0.4
 		a.stun = 999.0

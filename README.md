@@ -125,7 +125,7 @@ Other blocks, gadgets and siege machines are still drawn in code from flat colou
 
 The full list of every asset, its source and licence is in [docs/ASSET_LICENSES.md](docs/ASSET_LICENSES.md); the sizes and layouts new art and sound must follow are in [docs/ART_SPEC.md](docs/ART_SPEC.md). The game's own Credits & Licences page (main menu) shows the notices it ships with.
 
-Music (Sneak Rat, Mr Bones, Ratcano Run, Rat Grass Valley) is made for Burrow Wars by the team.
+Music (Sneak Rat, Mr Bones, Ratcano Run, Rat Grass Valley, Sprinkle Ring) is made for Burrow Wars by the team.
 Rat sprites, UI icons and most sound effects are placeholders carried over from Burrow Wars
 v0.15.1 and are being redone (see docs/ART_TO_MAKE.md and docs/SOUND_LIST.md). All code in
 this repository is new.
