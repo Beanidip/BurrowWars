@@ -7748,6 +7748,15 @@ func test_toolbelt() -> void:
 	ctl.select("blocks", "dirt")
 	ctl.cycle_item(1)
 	check(ctl.current() == "ice", "the wheel skips what has run out (dirt -> ice)")
+	# numbered: 1-9 pick an item of the open category
+	var k3 := InputEventKey.new()
+	k3.physical_keycode = KEY_3
+	k3.pressed = true
+	ctl._unhandled_input(k3)
+	check(ctl.current() == ctl.items("blocks")[2] and ctl.current() == "paint", "3 picks the third item of the open category (dirt, ice, paint)")
+	ctl.select("equipment", "chisel")
+	ctl.pick_number(2)
+	check(ctl.tool == PlayerController.Tool.PANTOGRAPH, "and in the Equipment, 2 is the pantograph")
 	remove_child(ctl)
 	ctl.free()
 	end(m)

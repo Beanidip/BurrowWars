@@ -194,7 +194,8 @@ func _controller(headed: bool) -> void:
 ## The keyboard keys, grouped on the Controls page ([] = everything else).
 const KEY_GROUPS := [
 	["Movement", ["move_forward", "move_back", "move_left", "move_right", "jump", "descend", "dash"]],
-	["Toolbelt", ["cat_blocks", "cat_gadgets", "cat_equipment", "cat_abilities", "tool_config", "quick_ability_1", "quick_ability_2"]],
+	["Toolbelt", ["cat_blocks", "cat_gadgets", "cat_equipment", "cat_abilities", "tool_config", "quick_ability_1", "quick_ability_2",
+		"item_1", "item_2", "item_3", "item_4", "item_5", "item_6", "item_7", "item_8", "item_9"]],
 	["Actions", ["interact", "drop_cheese"]],
 	["Interface", []],
 ]

@@ -189,6 +189,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				_tap_category(c)
 			_cat_down.erase(c)
 			return
+	# 1-9: that item of the open category (they're numbered on the toolbelt)
+	for n in 9:
+		if event.is_action_pressed("item_%d" % (n + 1)):
+			pick_number(n + 1)
+			return
 	if event.is_action_pressed("jump"):
 		rat.jump_pressed = true
 	elif event.is_action_pressed("dash"):
@@ -305,6 +310,17 @@ func cycle_item(step: int) -> void:
 		return
 	var i := list.find(current())
 	picks[cat] = list[posmod(i + step, list.size())] if i >= 0 else list[0]
+	_apply()
+	_say(item_name(current()))
+
+
+func pick_number(n: int) -> void:
+	## The nth item (1-based) of the open category, as numbered on the toolbelt.
+	var list := items(cat)
+	if n < 1 or n > list.size():
+		_say("%s has %d item%s" % [CAT_NAME[cat], list.size(), "" if list.size() == 1 else "s"])
+		return
+	picks[cat] = list[n - 1]
 	_apply()
 	_say(item_name(current()))
 

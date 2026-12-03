@@ -60,7 +60,7 @@ included; its layout is in the pause menu (Esc / Start) during a match. On the r
 
 **The toolbelt.** Four categories, each remembering what you last used. Tap a key to open it
 (tap again for its next item), scroll the mouse wheel to step through it, or hold the key for a
-wheel to pick from. Only what you have shows up.
+wheel to pick from. The items of the open category are numbered: 1-9 pick one directly (rebindable). Only what you have shows up.
 
 | Key | Category | Holds |
 |---|---|---|

@@ -569,8 +569,15 @@ func _sync_belt() -> void:
 		var slot := _belt_items[i]
 		slot.visible = k < list.size()
 		if slot.visible:
-			_fill_slot(slot, "", String(list[k]), k == at)
+			_fill_slot(slot, _num_key(k), String(list[k]), k == at)   # (numbered: 1-9 pick it)
 	_sync_wheel()
+
+
+func _num_key(k: int) -> String:
+	## The key that picks the item at index k of the open category (1-9, as bound).
+	if k >= 9 or Inputs.using_pad:
+		return str(k + 1) if k < 9 else ""
+	return Inputs.key_name("item_%d" % (k + 1))
 
 
 func _sync_wheel() -> void:
@@ -619,7 +626,7 @@ func _sync_wheel() -> void:
 	for i in list.size():
 		var slot := _wheel.get_node_or_null("Item%d" % i) as PanelContainer
 		if slot != null:
-			_fill_slot(slot, "", String(list[i]), i == ctl.wheel_index)
+			_fill_slot(slot, _num_key(i), String(list[i]), i == ctl.wheel_index)
 	var nl := _wheel.get_node_or_null("ItemName") as Label
 	if nl != null:
 		nl.text = ctl.item_name(String(list[ctl.wheel_index])) if ctl.wheel_index < list.size() else "(nothing yet)"
