@@ -60,7 +60,7 @@ joins one **magenta colony** against clockwork automatons.
     if not, it slowly shrinks back to its own size over 3 s (still slowed)
     and can be pumped again after.
   - Stop pumping and after 1.6 s it deflates and breaks free.
-  - **Iron Tom** can be pumped, but needs 40 pumps and can't be held still.
+  - **Iron Tom** can be pumped, but needs 40 pumps and isn't slowed.
 - **Tinker Wrench.**
   - 22 damage plus knockback on machines. The Drill Serpent's armoured head
     takes half damage from the front.
@@ -73,7 +73,7 @@ A miss (wrench at nothing, Pump Gun with nothing in range) costs a
 Both tools are drawn held: in first person (two paws on the Pump Gun, whose
 pump strokes with each press; the wrench chops across the view) and in third
 person beside the rat. In first person, digging shows the rat's claws raking
-at the ground. Placeholder box models: `scripts/actors/tool_models.gd`,
+at the ground. Paper-and-foil models: `scripts/actors/tool_models.gd`,
 `scripts/actors/view_model.gd`.
 
 Upgrades and workshop purchases draw on **shared colony scrap**: what you
@@ -146,7 +146,7 @@ Everything else in the game works on machines too:
 | Tricktail Fox | 4 | breaker | Jam pulse switches sentries within 7 off for 5 s |
 | Drill Serpent | 4 | excavator | Bores straight through diggable terrain; armoured head |
 | Clockwork Rat | 2 | thief | Raids the vault like the rest (carries 2). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base) |
-| **Iron Tom** | 3, 6, 9... | boss | 900+ hp. Ground slam (4.5 radius, knockback, cracks ground); summons Pouncers; enrages below 40% (faster) |
+| **Iron Tom** | 3, 6, 9... | boss | 1800+ hp (900 × 2, growing nightly). Ground slam (4.5 radius, knockback, cracks ground); summons Pouncers; enrages below 40% (faster) |
 
 Every machine drops scrap (2 plus its own bonus) when destroyed; Iron Tom
 drops 32.
@@ -171,7 +171,7 @@ online joins slower. The layout fits fine at this size:
 - **Landmarks.** Wooden watchtowers have ladders and a lamp on top, and
   there are a few trees.
 - **Underground.** Scrap seams, buried cheese and obsidian.
-- **Night.** It turns blood-red over this map.
+- **Night.** Moonlit blue-white, like every map.
 
 **The Island** (`mm_map: "island"`) is the Cheese Race island, with nests
 out in the open.
@@ -181,8 +181,8 @@ The setup page offers both maps under the Menagerie settings.
 ## Settings
 - Set up on the setup page: **Mechanical Menagerie**.
 - **Nights to survive:** a slider, 0 = endless.
-- **Machines:** Easy 0.7×, Normal 1×, Hard 1.45×. This scales wave size and
-  nightly toughness.
+- **Machines:** Easy 0.7×, Normal 1×, Hard 1.45×. This scales wave size
+  (machine toughness is the same on every difficulty).
 - **Colony rats:** you plus bot helpers. Online, players take their seats.
 - Hidden settings keys for tests and servers: `mm_day_len`, `mm_night_len`.
 - All other balance knobs are `MM_*` constants in `scripts/core/config.gd`.
