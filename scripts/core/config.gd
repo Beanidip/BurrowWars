@@ -145,6 +145,8 @@ const MM_GRACE := 3.0              # seconds after respawning: machines can't hu
 const MM_START_SCRAP := 50
 const MM_START_DIRT := 50          # Menagerie: dirt and stone in every rat's pack at the start
 const MM_START_STONE := 20
+const MM_CANNON_DMG := 45.0        # a Scrap Cannon ball hitting a machine square on (plus its blast)
+const MM_BALL_DMG := 35.0          # the Wrecking Crane ball through a machine at full swing
 const MM_AUTO_SPEED := 0.8         # every machine moves at this share of its roster speed
 const MM_LOOSE_RANGE := 10.0       # an empty-handed machine goes for loose cheese on the ground this close
 const MM_HEAT_TAU := 20.0          # death heat map: seconds for a spot's heat to fade to about a third
@@ -309,6 +311,25 @@ func get_key(action: String, fallback: int) -> int:
 
 func set_key(action: String, keycode: int) -> void:
 	_cfg.set_value("keys", action, keycode)
+
+
+func get_pad(action: String) -> Array:
+	## A remapped controller binding ([] = the default): ["b", button] or ["a", axis, direction].
+	return _cfg.get_value("pad", action, []) as Array
+
+
+func set_pad(action: String, spec: Array) -> void:
+	_cfg.set_value("pad", action, spec)
+
+
+func clear_pads() -> void:
+	if _cfg.has_section("pad"):
+		_cfg.erase_section("pad")
+
+
+func clear_keys() -> void:
+	if _cfg.has_section("keys"):
+		_cfg.erase_section("keys")
 
 
 const SETTINGS_VERSION := 1

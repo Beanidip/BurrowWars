@@ -122,6 +122,24 @@ base).
 Every machine waits at least `MM_ATTACK_CD` (1 s) between attacks, on rats
 and on sentries alike.
 
+## Credit and the results screen
+
+Every machine scrapped counts for the colony (the results header) and for
+the rat responsible, shown on each rat's results card as **Machines
+scrapped**:
+- the rat's own wrench, Pump Gun bursts (and the burst's blast)
+- its sentries (`Sentry.owner`), mouse traps (`Match.trap_placer`)
+- its TNT, Mobile TNT and Wind-up Decoy blasts (`Match.blast(..., by)`)
+- its Scrap Cannon (a direct hit does 45, plus the impact blast) and
+  Wrecking Crane ball (up to about 50 at full swing)
+- lava or a fall finishing off a machine a rat hurt in the last 8 s
+
+## Bots and player-built blocks
+
+Colony bots never dig or chew through a block one of their team's players
+built (`Match.placed_team`, `built_by_team()`): they go round instead. The
+map's own ground, and blocks bots or machines placed, are dug as before.
+
 ## Walls, routes and breachers
 
 All machines move at 80% of their roster speed (`MM_AUTO_SPEED`).

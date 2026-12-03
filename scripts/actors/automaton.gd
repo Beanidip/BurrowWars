@@ -46,6 +46,7 @@ var cheese := 0                     # how many cheese it has grabbed from the va
 var grab_t := 0.0                   # seconds spent prising cheese out of the vault
 var rage := false                   # Iron Tom below half health
 var pack := 0                       # Hounds: pack-mates nearby (speed bonus)
+var last_by := -1                   # the last rat (or rat's sentry, trap, TNT...) to hurt it: who gets the kill
 var last_hit := 0.0                 # seconds since it was last hurt (for the view's flash)
 var mites_on := -1                  # Red Mites: the rat (id) it clings to, -1 none
 

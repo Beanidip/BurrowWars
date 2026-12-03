@@ -426,6 +426,13 @@ func _swing(mc: Machine, dt: float) -> void:
 			m.fx.emit("thud", ball, speed)
 			mc.omega *= BALL_KEEP_BROKE if broke else BALL_KEEP_HELD
 			speed = absf(mc.omega) * CRANE_CABLE
+		if speed > 2.5 and m.menagerie.on:
+			# the wrecking ball through a pack of machines
+			for a: Automaton in m.menagerie.autos.duplicate():
+				if a.knock <= 0.0 and a.center().distance_to(ball) < BALL_RADIUS + a.body_r + 0.2:
+					a.vel = tangent * minf(speed, 9.0) + Vector3(0, 4.0, 0)
+					a.knock = 0.5
+					m.menagerie.damage_auto(a, Config.MM_BALL_DMG * minf(speed / 6.0, 1.5), m.rat_by_id(mc.operator if mc.operator >= 0 else mc.owner))
 		if speed > 2.5:
 			for r in m.rats:
 				var foe := r.team != mc.team or (m.lobby and r.id != mc.operator)
@@ -463,6 +470,15 @@ func _fly(s: Shot, dt: float) -> bool:
 					m._drop(r, 1, Config.BONK_PICKUP_LOCK)
 				m.fx.emit("bonk", r.position, null)
 				return true
+		if m.menagerie.on:
+			# Mechanical Menagerie: a cannonball that hits a machine hurts it
+			for a: Automaton in m.menagerie.autos:
+				if a.center().distance_to(s.pos) < a.body_r + 0.45:
+					a.vel = s.vel.normalized() * 7.0 + Vector3(0, 3.0, 0)
+					a.knock = 0.4
+					m.menagerie.damage_auto(a, Config.MM_CANNON_DMG, m.rat_by_id(s.owner))
+					_impact(s)
+					return true
 		if m.world.solid_point(s.pos):
 			_impact(s)
 			return true
@@ -486,6 +502,7 @@ func _impact(s: Shot) -> void:
 					m._damage(shooter, cell + Vector3i(dx, dy, dz), 2 if n == 1 else 1, true)
 	# and it shoves the other team's rats near it away
 	var centre := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
+	m.menagerie.on_blast(centre, Config.CANNON_SPLASH, 0.8, s.owner)   # (machines nearby: hurt and thrown)
 	for r in m.rats:
 		var foe := r.team != s.team or (m.lobby and r.id != s.owner)
 		var d := r.center().distance_to(centre)

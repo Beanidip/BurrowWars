@@ -184,7 +184,7 @@ static func sorted_team(rats: Array[Rat], team: int) -> Array[Rat]:
 static func mvp_score(r: Rat) -> int:
 	var s := r.stats
 	return int(s.get("scrapbank", 0)) / 5 + int(s.get("banked", 0)) * 10 + int(s.get("stolen", 0)) * 6 + int(s.get("mined", 0)) * 4 \
-		+ int(s.get("bonks", 0)) * 2 + int(s.get("tnt", 0)) + int(s.get("traps", 0)) + int(s.get("blocks", 0)) / 20
+		+ int(s.get("machines", 0)) * 3 + int(s.get("bonks", 0)) * 2 + int(s.get("tnt", 0)) + int(s.get("traps", 0)) + int(s.get("blocks", 0)) / 20
 
 
 static func mvp(rats: Array[Rat], team: int) -> Rat:
@@ -267,6 +267,8 @@ func _card(r: Rat, winners: bool) -> Control:
 	var values := {}
 	for k: String in Match.STATS:
 		if Match.SCRAP_RACE_ONLY.has(k) and not m.scrap_race:
+			continue
+		if Match.MENAGERIE_ONLY.has(k) and not m.menagerie.on:
 			continue
 		var n := UiKit.label(String(Match.STAT_NAMES[k]), 12, UiKit.PAPER.darkened(0.15))
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL

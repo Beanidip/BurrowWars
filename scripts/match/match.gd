@@ -15,9 +15,10 @@ signal windup_spawned(body: Rat)   # a Wind-up Decoy's body, for a sprite
 
 const TEAM_NAMES := ["Blue", "Red"]
 ## What the results screen tallies for every rat, in the order it lists them.
-const STATS := ["scrapbank", "banked", "mined", "stolen", "bonks", "bonked", "blocks", "tnt", "traps", "scrap"]
+const STATS := ["scrapbank", "machines", "banked", "mined", "stolen", "bonks", "bonked", "blocks", "tnt", "traps", "scrap"]
 const SCRAP_RACE_ONLY := ["scrapbank"]   # tallies the results screen shows only in a Scrap Race
-const STAT_NAMES := {"scrapbank": "Scrap banked", "banked": "Cheese banked", "mined": "Cheese mined", "stolen": "Cheese stolen", "bonks": "Bonks landed",
+const MENAGERIE_ONLY := ["machines"]     # ...and only in the Mechanical Menagerie
+const STAT_NAMES := {"scrapbank": "Scrap banked", "machines": "Machines scrapped", "banked": "Cheese banked", "mined": "Cheese mined", "stolen": "Cheese stolen", "bonks": "Bonks landed",
 	"bonked": "Times bonked", "blocks": "Blocks broken", "tnt": "TNT set off", "traps": "Traps placed", "scrap": "Scrap earned"}
 const TRAP_GADGETS := ["trap", "sticky", "pitfall", "decoy", "squeaker"]   # (and the Wind-up Decoy)
 ## Emotes on the results screen: one per movement key, plus jump.
@@ -61,6 +62,8 @@ var markers: Array[Dictionary] = []
 var tnt: Dictionary = {}        # Vector3i -> {"owner": rat id, "fuse": seconds or -1}
 var gate_damage: Dictionary = {}
 var trap_owner: Dictionary = {}      # Vector3i -> team that placed the trap there
+var placed_team: Dictionary = {}     # Vector3i -> team of the player (not bot) who built the block there
+var trap_placer: Dictionary = {}     # Vector3i -> rat id that placed the trap there (who gets the credit)
 var stash_hits: Dictionary = {}      # Vector3i -> TNT blasts a team stash has taken
 var bubbles: Dictionary = {}         # Vector3i -> seconds before that Bubble Shoes bubble pops
 var squeaks: Dictionary = {}         # Vector3i -> squeaks a Squeaker Pad has left
@@ -188,6 +191,8 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 		world.set_block(above, Blocks.AIR)
 	gate_damage.erase(cell)
 	trap_owner.erase(cell)
+	trap_placer.erase(cell)
+	placed_team.erase(cell)   # (re-marked straight after when a player built it)
 	if tele_owner.has(cell):   # a teleporter pad dug up, blown up or built over
 		var owner := int(tele_owner[cell])
 		tele_owner.erase(cell)
@@ -771,6 +776,17 @@ func _check_win(team: int) -> void:
 
 # ---------------------------------------------------------------- digging
 
+func _mark_placed(rat: Rat, cell: Vector3i) -> void:
+	## A player built here: their team's bots leave it alone.
+	if rat != null and not rat.is_bot:
+		placed_team[cell] = rat.team
+
+
+func built_by_team(cell: Vector3i) -> int:
+	## The team whose player built the block here, or -1 (the map's own, or a bot's).
+	return int(placed_team.get(cell, -1))
+
+
 func try_dig(rat: Rat, cell: Vector3i) -> bool:
 	if over or rat.stun > 0.0 or rat.dig_cd > cd_slack(rat):
 		return false
@@ -786,6 +802,8 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 	var id := world.get_cell(cell)
 	if Blocks.TARGETABLE[id] == 0:
 		return false
+	if rat.is_bot and built_by_team(cell) == rat.team:
+		return false   # (bots never break what their own team's players built)
 	rat.dig_cd = 1.0 / Config.DIG_RATE
 	rat.play_action("dig", 0.28)
 	if lobby and lobby_props.has(cell):
@@ -987,6 +1005,7 @@ func try_place_mat(rat: Rat, cell: Vector3i, mat: String) -> String:
 	if not unlimited():
 		rat.mats[mat] = int(rat.mats[mat]) - 1
 	world.set_block(cell, block)
+	_mark_placed(rat, cell)
 	rat.play_action("build", 0.3)
 	fx.emit("place", Vector3(cell), block)
 	return ""
@@ -1010,6 +1029,7 @@ func try_place_paint(rat: Rat, cell: Vector3i, color: int) -> String:
 	if not unlimited():
 		rat.mats[pay] = int(rat.mats[pay]) - 1
 	world.set_block(cell, block)
+	_mark_placed(rat, cell)
 	rat.play_action("build", 0.3)
 	fx.emit("place", Vector3(cell), block)
 	return ""
@@ -1043,6 +1063,7 @@ func try_paint_block(rat: Rat, cell: Vector3i, color: int) -> String:
 	if block == id:
 		return ""
 	world.set_block(cell, block)
+	_mark_placed(rat, cell)
 	rat.play_action("build", 0.25)
 	fx.emit("place", Vector3(cell), block)
 	return ""
@@ -1125,10 +1146,14 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	if into_gate:
 		world.set_gate_layer(cell, rat.team)
 	world.set_block(cell, block)
+	_mark_placed(rat, cell)
 	if block == Blocks.TNT:
 		tnt[cell] = {"owner": rat.id, "fuse": -1.0}
 	elif Blocks.is_placed_trap(block):
 		trap_owner[cell] = rat.team
+		trap_placer[cell] = rat.id
+	if menagerie.sentries.has(cell):
+		menagerie.sentries[cell].owner = rat.id   # (its kills are this rat's)
 	if TRAP_GADGETS.has(g):
 		tally(rat, "traps")
 		setup_phase.on_trap_placed(rat, cell)
@@ -1205,6 +1230,7 @@ func _place_teleporter(rat: Rat, cell: Vector3i, reach := -1.0) -> String:
 	if not unlimited():
 		rat.gadgets["teleporter"] = int(rat.gadgets["teleporter"]) - 1
 	world.set_block(cell, block)
+	_mark_placed(rat, cell)
 	tele_owner[cell] = rat.id
 	if exit:
 		tele_out[rat.id] = cell
@@ -2026,19 +2052,20 @@ func _step_tnt(dt: float) -> void:
 
 
 func _explode(cell: Vector3i) -> void:
-	tally(rat_by_id(int((tnt.get(cell, {}) as Dictionary).get("owner", -1))), "tnt")
+	var owner := int((tnt.get(cell, {}) as Dictionary).get("owner", -1))
+	tally(rat_by_id(owner), "tnt")
 	tnt.erase(cell)
 	world.set_block(cell, Blocks.AIR)
-	blast(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS, Config.TNT_POWER)
+	blast(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS, Config.TNT_POWER, owner)
 
 
-func blast(origin: Vector3, radius: float, power: float) -> void:
+func blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
 	## The one explosion rule, shared by stationary TNT and Mobile TNT.
 	## Damage is `power` dig hits at the centre, fading to zero at `radius`,
 	## and is applied through the normal durability table: dirt vanishes,
 	## stone cracks at the edges, obsidian only chips. Never hurts a rat.
 	fx.emit("boom", origin, radius)
-	menagerie.on_blast(origin, radius, power)
+	menagerie.on_blast(origin, radius, power, by)
 	var c0 := Vector3i(floori(origin.x), floori(origin.y), floori(origin.z))
 	var ir := ceili(radius)
 	for dx in range(-ir, ir + 1):

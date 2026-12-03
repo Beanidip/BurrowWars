@@ -20,13 +20,13 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match",
 	]:
-		if only != "" and only != t:
+		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
 			continue
 		_current = t
 		var before := _fails
@@ -7406,3 +7406,185 @@ func test_menagerie_loose_cheese_and_heat() -> void:
 		mm._step_heat(0.5)
 	check(mm.heat_at(spot) < 0.3 and mm.heat_at(ahead) < 0.4 and cool >= 0, "the heat fades away over time")
 	end(m)
+
+
+func test_menagerie_kill_credit_and_bots() -> void:
+	## Every machine scrapped counts, for the colony and for whoever did it:
+	## their wrench or pump, their sentries, traps, TNT and siege machines.
+	## The results card shows it. Bots never break what players built.
+	var m := mm_match({"mm_days": 5, "mm_day_len": 900.0})
+	var mm := m.menagerie
+	var r := m.spawn_rat(0, "builder", false)
+	var home := MapGenerator.base_center(0)
+	var at := Vector3(home.x + 24, 0, home.z)
+	at.y = m.world.surface_y(int(at.x), int(at.z))
+	r.position = at
+	r.unstick()
+	var nest: Vector3i = mm.nests.keys()[0]
+	var k0 := mm.killed
+	# the wrench
+	var a := mm.spawn("hound", nest)
+	a.position = at + Vector3(0, 0, -1.2)
+	a.stun = 999.0
+	a.hp = 1.0
+	mm.tool_cd[r.id] = 0.0
+	r.stun = 0.0
+	mm.use_wrench(r, (a.center() - r.eye()).normalized())
+	check(int(r.stats.get("machines", 0)) == 1 and mm.killed == k0 + 1, "a wrench kill is the rat's (and the colony's)")
+	# its sentry
+	var cell := Vector3i(at.floor()) + Vector3i(3, 0, 3)
+	m.world.set_block(cell, Blocks.AIR)
+	m.world.set_block(cell + Vector3i.DOWN, Blocks.STONE)
+	r.gadgets["scrap_sentry"] = 1
+	r.position = Vector3(cell) + Vector3(0.5, 0, 2.5)
+	check(m.try_place_gadget(r, cell, "scrap_sentry") == "" and mm.sentries.has(cell) and mm.sentries[cell].owner == r.id, "a sentry knows who built it")
+	var b := mm.spawn("hound", nest)
+	b.position = Vector3(cell) + Vector3(0.5, 0, -3.0)
+	b.stun = 999.0
+	b.hp = 1.0
+	mm.sentries[cell].cd = 0.0
+	for i in 20:
+		mm._step_sentries(DT)
+		if not mm.autos.has(b):
+			break
+	mm._bury()
+	check(int(r.stats.get("machines", 0)) == 2, "its sentry's kill is the builder's")
+	# TNT
+	var c := mm.spawn("hound", nest)
+	c.position = at + Vector3(6, 0, 6)
+	c.hp = 1.0
+	m.blast(c.center(), 2.0, 2.0, r.id)
+	mm._bury()
+	check(int(r.stats.get("machines", 0)) == 3, "a blast's kills are its owner's")
+	# lava or a fall finishing off one the rat hurt
+	var d := mm.spawn("hound", nest)
+	d.position = at + Vector3(-6, 0, 6)
+	d.stun = 999.0
+	mm.damage_auto(d, 1.0, r)
+	mm.damage_auto(d, 999.0, null)
+	mm._bury()
+	check(int(r.stats.get("machines", 0)) == 4, "finished off by lava after the rat hurt it: still the rat's")
+	# a Scrap Cannon ball
+	var e := mm.spawn("hound", nest)
+	e.position = at + Vector3(-6, 3, -6)
+	e.stun = 999.0
+	e.hp = 1.0
+	var shot := SiegeSystem.Shot.new()
+	shot.owner = r.id
+	shot.team = 0
+	shot.pos = e.center() + Vector3(0, 0, 1.0)
+	shot.vel = Vector3(0, 0, -20.0)
+	m.siege._fly(shot, 0.1)
+	mm._bury()
+	check(int(r.stats.get("machines", 0)) == 5, "a cannonball's kill is the gunner's")
+	# the results card
+	var rs := ResultsScreen.new()
+	rs.m = m
+	rs.me = r
+	m.winner = 0
+	add_child(rs)
+	var texts: Array = []
+	for l in rs.find_children("*", "Label", true, false):
+		texts.append((l as Label).text)
+	check("Machines scrapped" in texts, "the results card shows each rat's machines scrapped")
+	rs.free()
+	# bots leave player-built blocks alone
+	var bot := m.spawn_rat(0, "digger", true)
+	var wall := Vector3i(at.floor()) + Vector3i(-3, 0, -3)
+	m.world.set_block(wall, Blocks.AIR)
+	r.position = Vector3(wall) + Vector3(0.5, 0, 2.5)
+	check(m.try_place_mat(r, wall, "dirt") == "" and m.built_by_team(wall) == 0, "a player's block is marked as theirs")
+	bot.position = Vector3(wall) + Vector3(0.5, 0, 1.6)
+	bot.dig_cd = 0.0
+	bot.stun = 0.0
+	check(not m.try_dig(bot, wall) and m.world.get_cell(wall) == Blocks.DIRT, "a bot won't dig a block a teammate built")
+	var natural := wall + Vector3i.DOWN + Vector3i(0, 0, 1)
+	bot.dig_cd = 0.0
+	check(m.built_by_team(natural) == -1 and m.try_dig(bot, natural), "but digs the map's own ground as before")
+	r.dig_cd = 0.0
+	check(m.try_dig(r, wall), "(players can still dig their own blocks)")
+	end(m)
+	var race := new_match()
+	var rr := race.spawn_rat(0, "digger", false)
+	var rs2 := ResultsScreen.new()
+	rs2.m = race
+	rs2.me = rr
+	add_child(rs2)
+	var t2: Array = []
+	for l in rs2.find_children("*", "Label", true, false):
+		t2.append((l as Label).text)
+	check(not ("Machines scrapped" in t2), "(no machines row outside the Menagerie)")
+	rs2.free()
+	end(race)
+
+
+func test_remap_all() -> void:
+	## Settings -> Controls / Controller: "Remap all" walks through every key
+	## (or controller button) in turn, showing which one and what it's on now;
+	## a key another action had is swapped over; Skip, Exit and Reset to default.
+	Inputs.reset_keys()
+	Inputs.reset_pad()
+	var jump_key := Inputs.key_of("jump")
+	check(Inputs.rebind_swap("move_forward", jump_key) == String(Inputs.KEYS["jump"][1]) and Inputs.key_of("jump") == KEY_W,
+		"a taken key swaps: the other action gets the old one")
+	Inputs.reset_keys()
+	check(Inputs.key_of("move_forward") == KEY_W and Inputs.key_of("jump") == KEY_SPACE, "Reset to default puts every key back")
+	var pad_kept := false
+	for ev in InputMap.action_get_events("jump"):
+		pad_kept = pad_kept or ev is InputEventJoypadButton
+	check(pad_kept, "changing a key leaves that action's controller button alone")
+	var sw := Inputs.rebind_pad("jump", ["b", JOY_BUTTON_X])
+	check(Inputs.pad_spec("jump") == ["b", JOY_BUTTON_X] and Inputs.pad_spec("interact") == ["b", JOY_BUTTON_A] and sw != "",
+		"controller buttons can be remapped too, swapping as well")
+	Inputs.rebind_pad("dash", ["b", JOY_BUTTON_Y])
+	check(Inputs.pad_spec("descend") == ["b", JOY_BUTTON_Y], "(climb down follows dash)")
+	var ev_ok := false
+	for ev in InputMap.action_get_events("jump"):
+		if ev is InputEventJoypadButton and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_X:
+			ev_ok = true
+	check(ev_ok, "and the game's input map follows")
+	Inputs.reset_pad()
+	check(Inputs.pad_spec("jump") == ["b", JOY_BUTTON_A], "Reset buttons to default")
+	# the walkthrough
+	var sp := SettingsPanel.new()
+	sp.section = "controls"
+	add_child(sp)
+	sp.start_remap_all(false)
+	check(sp.waiting_for_key() and sp._seq[0] == "move_forward" and sp._seq_text.text.contains("Move forward") and sp._seq_text.text.contains("W"),
+		"it starts at the first key, saying which and what it's on now")
+	check(sp._key_buttons["move_forward"].modulate != Color.WHITE, "and that key lights up in the list")
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_UP
+	k.pressed = true
+	sp._seq_input(k)
+	check(Inputs.key_of("move_forward") == KEY_UP and sp._seq_i == 1, "press a key: mapped, on to the next")
+	sp._seq_skip()
+	check(sp._seq_i == 2 and Inputs.key_of("move_back") == KEY_S, "Skip keeps the current one")
+	sp._seq_reset()
+	check(Inputs.key_of("move_forward") == KEY_W and sp._seq_i == 0, "Reset to default (from the walkthrough) puts them all back")
+	sp._seq_exit()
+	check(not sp.waiting_for_key() and not sp._seq_layer.visible, "Exit stops")
+	sp.free()
+	var pp := SettingsPanel.new()
+	pp.section = "controller"
+	add_child(pp)
+	pp.start_remap_all(true)
+	check(pp._seq[0] == "jump" and pp._seq_text.text.contains("now on"), "the controller walkthrough starts at Jump")
+	var bp := InputEventJoypadButton.new()
+	bp.button_index = JOY_BUTTON_Y
+	bp.pressed = true
+	pp._seq_input(bp)
+	var br := InputEventJoypadButton.new()
+	br.button_index = JOY_BUTTON_Y
+	br.pressed = false
+	pp._seq_input(br)
+	check(Inputs.pad_spec("jump") == ["b", JOY_BUTTON_Y] and pp._seq_i == 1, "press a button: mapped, on to the next")
+	var tr := InputEventJoypadMotion.new()
+	tr.axis = JOY_AXIS_TRIGGER_LEFT
+	tr.axis_value = 1.0
+	pp._seq_input(tr)
+	check(Inputs.pad_spec("dash") == ["a", JOY_AXIS_TRIGGER_LEFT, 1], "a trigger works too")
+	pp._seq_exit()
+	pp.free()
+	Inputs.reset_pad()
+	Inputs.reset_keys()

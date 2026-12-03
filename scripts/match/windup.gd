@@ -126,8 +126,9 @@ func explode(w: Walker) -> void:
 	if not walkers.has(w):
 		return
 	var at := w.body.center()
+	var by := w.owner
 	remove(w)
-	m.blast(at, Config.TNT_RADIUS, Config.TNT_POWER)
+	m.blast(at, Config.TNT_RADIUS, Config.TNT_POWER, by)
 
 
 func on_blast(origin: Vector3, radius: float) -> void:

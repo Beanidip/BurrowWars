@@ -104,6 +104,7 @@ class Sentry:
 	var mites := 0               # Red Mites clinging on: slower fire
 	var yaw := 0.0
 	var fired := 0.0             # seconds since the last shot (view: recoil / muzzle)
+	var owner := -1              # rat id that placed it (its kills go to them)
 
 
 class NavField:
@@ -1389,10 +1390,12 @@ func _step_autos(dt: float) -> void:
 		if here == Blocks.LAVA:
 			damage_auto(a, 45.0 * dt, null)
 		if Blocks.is_trap(here):
-			# the colony's mouse traps snap shut on them
-			m.world.set_block(Vector3i((a.position + Vector3(0, 0.2, 0)).floor()), Blocks.AIR)
+			# the colony's mouse traps snap shut on them (the kill is the placer's)
+			var tc := Vector3i((a.position + Vector3(0, 0.2, 0)).floor())
+			var placer := m.rat_by_id(int(m.trap_placer.get(tc, -1)))
+			m.world.set_block(tc, Blocks.AIR)
 			a.stun = 2.0
-			damage_auto(a, 20.0, null)
+			damage_auto(a, 20.0, placer)
 			m.fx.emit("trap", a.position, null)
 		if a.position.y < -4.0:
 			_remove(a, false)
@@ -1408,6 +1411,8 @@ func damage_auto(a: Automaton, dmg: float, by: Rat) -> void:
 		return
 	a.hp -= dmg
 	a.last_hit = 0.0
+	if by != null:
+		a.last_by = by.id
 	if a.build_t > 0.0:
 		# knocked out of its wind-up: no building this time
 		a.build_t = 0.0
@@ -1419,6 +1424,12 @@ func damage_auto(a: Automaton, dmg: float, by: Rat) -> void:
 
 func _kill(a: Automaton, by: Rat, loot_mult: float) -> void:
 	killed += 1
+	# the kill goes to whoever (or whose sentry, trap, TNT or siege machine)
+	# dealt the blow; lava or a fall finishing off a machine a rat hurt in the
+	# last 8 s counts for that rat
+	if by == null and a.last_by >= 0 and a.last_hit < 8.0:
+		by = m.rat_by_id(a.last_by)
+	m.tally(by, "machines")
 	_add_heat(a.position)
 	var loot := roundi((Config.MM_LOOT_BASE + int(a.def["loot"])) * loot_mult)
 	if a.kind == "red_mites":
@@ -1483,7 +1494,7 @@ func _bury() -> void:
 	_dead.clear()
 
 
-func on_blast(origin: Vector3, radius: float, power: float) -> void:
+func on_blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
 	## TNT, Mobile TNT, cannonballs: blasts hurt automatons (never rats) and throw them.
 	if not on:
 		return
@@ -1496,7 +1507,7 @@ func on_blast(origin: Vector3, radius: float, power: float) -> void:
 		away = away.normalized() if away.length() > 0.05 else Vector3.UP
 		a.vel = away * 9.0 * k + Vector3(0, 6.0 * k, 0)
 		a.knock = 0.5
-		damage_auto(a, 30.0 * power * k, null)
+		damage_auto(a, 30.0 * power * k, m.rat_by_id(by))
 
 
 # ---------------------------------------------------------------- the colony's tools
@@ -1694,7 +1705,7 @@ func _step_sentries(dt: float) -> void:
 		s.yaw = atan2(-to.x, -to.z)
 		if s.kind == "scrap":
 			m.fx.emit("mm_shot", muzzle, [target.center(), s.tier])
-			damage_auto(target, float(st["dmg"]) * float(st["barrels"] if s.tier == 2 else 1), null)
+			damage_auto(target, float(st["dmg"]) * float(st["barrels"] if s.tier == 2 else 1), m.rat_by_id(s.owner))
 		else:
 			m.fx.emit("mm_glue", muzzle, [target.center(), s.tier])
 			var spray := float(st["spray"])

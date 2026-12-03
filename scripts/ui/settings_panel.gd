@@ -9,6 +9,20 @@ var _waiting_button: Button
 var _notice: Label
 var sliders: Dictionary = {}     # Config key -> its HSlider (so other controls can keep them in step)
 var _preview_t := 0
+var _key_buttons: Dictionary = {}   # action -> its key Button
+var _pad_buttons: Dictionary = {}   # action -> its controller Button
+# "Remap all": one action after another
+var _seq: Array = []                # the actions to go through
+var _seq_i := -1                    # which one now (-1: not remapping)
+var _seq_pad := false               # controller buttons (else keys)
+var _seq_layer: CanvasLayer
+var _seq_title: Label
+var _seq_text: Label
+var _seq_note: Label
+var _pad_down := -1                 # controller button held right now (remapping), and since when
+var _pad_down_t := 0.0
+var _axis_armed := true             # a trigger must come back to rest before it can be picked again
+const HOLD_TO_EXIT := 1.0
 
 
 ## Which part to show: "" for everything (the main menu's Settings page), or
@@ -102,6 +116,13 @@ func _controls(headed: bool) -> void:
 	_slider_row("Third-person camera distance", "camera_distance", 2.0, 7.0, 0.1)
 	_check("Invert look up/down (mouse and stick)", "invert_y")
 	_heading("Keys  (click a key, then press the new one)", true)
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 10)
+	add_child(tools)
+	var all_keys := UiKit.button("Remap all keys", start_remap_all.bind(false), Vector2(200, 36))
+	tools.add_child(all_keys)
+	var reset_keys := UiKit.button("Reset keys to default", _reset.bind(false), Vector2(220, 36))
+	tools.add_child(reset_keys)
 	_notice = UiKit.label("", 15, UiKit.TEAM[1])
 	add_child(_notice)
 	var done: Dictionary = {}
@@ -124,9 +145,10 @@ func _controls(headed: bool) -> void:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.custom_minimum_size = Vector2(150, 0)
 			grid.add_child(l)
-			var b := _key_button(Inputs.key_name(action))
+			var b := _key_button(OS.get_keycode_string(Inputs.key_of(action)))
 			b.pressed.connect(_begin_rebind.bind(action, b))
 			grid.add_child(b)
+			_key_buttons[action] = b
 		if group[0] == "Movement":
 			for mouse: Array in [["Dig / bonk", "Left mouse"], ["Place block", "Right mouse"]]:
 				var l := UiKit.label(String(mouse[0]), 15)
@@ -145,6 +167,13 @@ func _controller(headed: bool) -> void:
 	if not headed:
 		_check("Invert look up/down (mouse and stick)", "invert_y")   # (on its own page too)
 	var card := _card("Buttons")
+	var ptools := HBoxContainer.new()
+	ptools.add_theme_constant_override("separation", 10)
+	card.add_child(ptools)
+	var all_pad := UiKit.button("Remap all buttons", start_remap_all.bind(true), Vector2(200, 36))
+	ptools.add_child(all_pad)
+	var reset_pad := UiKit.button("Reset buttons to default", _reset.bind(true), Vector2(240, 36))
+	ptools.add_child(reset_pad)
 	var pads := GridContainer.new()
 	pads.columns = 4
 	pads.add_theme_constant_override("h_separation", 14)
@@ -156,8 +185,9 @@ func _controller(headed: bool) -> void:
 		pads.add_child(l)
 		var b := _key_button(Inputs.pad_name(action))
 		b.focus_mode = Control.FOCUS_NONE
-		b.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (shown like the keyboard's keys; the layout is fixed)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (changed with "Remap all buttons")
 		pads.add_child(b)
+		_pad_buttons[action] = b
 
 
 ## The keyboard keys, grouped on the Controls page ([] = everything else).
@@ -279,10 +309,199 @@ func _begin_rebind(action: String, button: Button) -> void:
 
 
 func waiting_for_key() -> bool:
-	return _waiting_action != ""
+	return _waiting_action != "" or _seq_i >= 0
+
+
+# ---------------------------------------------------------------- remap all
+
+func start_remap_all(pad: bool) -> void:
+	## Every key (or controller button) in turn: the overlay says which action
+	## is being mapped and what it is on now, its button in the list lights
+	## up; press the new key / button. Skip keeps it, Exit stops (already
+	## mapped ones stay), Reset to default puts the whole set back.
+	_seq_pad = pad
+	_seq.clear()
+	if pad:
+		for a: String in Inputs.PAD_REMAP:
+			_seq.append(a)
+	else:
+		for group: Array in KEY_GROUPS:
+			for a: String in (group[1] as Array):
+				if Inputs.KEYS.has(a) and not _seq.has(a):
+					_seq.append(a)
+		for a: String in Inputs.KEYS:
+			if not _seq.has(a):
+				_seq.append(a)
+	_waiting_action = ""
+	_pad_down = -1
+	_axis_armed = true
+	_build_seq_overlay()
+	_seq_i = 0
+	_seq_show("")
+
+
+func _build_seq_overlay() -> void:
+	if _seq_layer != null:
+		_seq_layer.visible = true
+		return
+	_seq_layer = CanvasLayer.new()
+	_seq_layer.layer = 90
+	add_child(_seq_layer)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiKit.box(Color(0.1, 0.07, 0.05, 0.96), UiKit.BRASS, 10, 3, 18))
+	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.offset_top = 24
+	p.custom_minimum_size = Vector2(620, 0)
+	_seq_layer.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	_seq_title = UiKit.label("", 17, UiKit.BRASS)
+	_seq_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_seq_title)
+	_seq_text = UiKit.label("", 24, UiKit.PAPER)
+	_seq_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_seq_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_seq_text)
+	_seq_note = UiKit.label("", 15, UiKit.PAPER.darkened(0.15))
+	_seq_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_seq_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_seq_note)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 12)
+	v.add_child(h)
+	for pair: Array in [["Skip", _seq_skip], ["Reset to default", _seq_reset], ["Exit", _seq_exit]]:
+		var b := UiKit.button(String(pair[0]), pair[1], Vector2(160, 40))
+		b.focus_mode = Control.FOCUS_NONE   # (a controller's buttons are being listened to, not pressing these)
+		h.add_child(b)
+
+
+func _seq_show(note: String) -> void:
+	_refresh_bindings()
+	if _seq_i < 0 or _seq_i >= _seq.size():
+		return
+	var action: String = _seq[_seq_i]
+	var label := String(Inputs.PAD_LABELS.get(action, Inputs.KEYS.get(action, [0, action])[1])) if _seq_pad else String(Inputs.KEYS[action][1])
+	var now := Inputs.pad_name(action) if _seq_pad else OS.get_keycode_string(Inputs.key_of(action))
+	_seq_title.text = "REMAP ALL %s   -   %d of %d" % ["CONTROLLER BUTTONS" if _seq_pad else "KEYS", _seq_i + 1, _seq.size()]
+	_seq_text.text = "%s\nnow on:  %s" % [label, now]
+	var how := "Press the new button or trigger.  Hold any button %d s to exit." % int(HOLD_TO_EXIT) if _seq_pad \
+		else "Press the new key.  Skip keeps this one; Exit stops here (what you've mapped stays)."
+	_seq_note.text = (note + "\n" if note != "" else "") + how
+	var b: Button = (_pad_buttons if _seq_pad else _key_buttons).get(action)
+	if b != null:
+		b.modulate = Color(1.0, 0.82, 0.25)
+		b.text = "> %s <" % now
+		var sc := Inputs.scroll_near(b)
+		if sc is ScrollContainer:
+			(sc as ScrollContainer).ensure_control_visible(b)
+
+
+func _refresh_bindings() -> void:
+	for a: String in _key_buttons:
+		var b: Button = _key_buttons[a]
+		b.modulate = Color.WHITE
+		b.text = OS.get_keycode_string(Inputs.key_of(a))
+	for a: String in _pad_buttons:
+		var b: Button = _pad_buttons[a]
+		b.modulate = Color.WHITE
+		b.text = Inputs.pad_name(a)
+
+
+func _seq_assigned(swapped: String, what: String) -> void:
+	_seq_i += 1
+	changed.emit()
+	if _seq_i >= _seq.size():
+		_seq_end("All done: every %s is set." % ("button" if _seq_pad else "key"))
+		return
+	_seq_show(("%s - swapped with \"%s\"" % [what, swapped]) if swapped != "" else "")
+
+
+func _seq_skip() -> void:
+	if _seq_i < 0:
+		return
+	_seq_assigned("", "")
+
+
+func _seq_reset() -> void:
+	_reset(_seq_pad)
+	_seq_i = 0
+	_seq_show("Everything is back to the defaults; carry on from the start, or Exit.")
+
+
+func _seq_exit() -> void:
+	_seq_end("Stopped: what you mapped is kept.")
+
+
+func _seq_end(msg: String) -> void:
+	_seq_i = -1
+	_pad_down = -1
+	if _seq_layer != null:
+		_seq_layer.visible = false
+	_refresh_bindings()
+	if _notice != null:
+		_notice.text = msg
+	changed.emit()
+
+
+func _reset(pad: bool) -> void:
+	if pad:
+		Inputs.reset_pad()
+	else:
+		Inputs.reset_keys()
+	_refresh_bindings()
+	if _notice != null and _seq_i < 0:
+		_notice.text = "Controller buttons back to the defaults." if pad else "Keys back to the defaults."
+	changed.emit()
+
+
+func _process(_delta: float) -> void:
+	# (remapping a controller: a button held long enough means "exit")
+	if _seq_i >= 0 and _seq_pad and _pad_down >= 0 and Time.get_ticks_msec() / 1000.0 - _pad_down_t >= HOLD_TO_EXIT:
+		_pad_down = -1
+		_seq_exit()
+
+
+func _seq_input(event: InputEvent) -> void:
+	if _seq_pad:
+		if event is InputEventJoypadButton:
+			get_viewport().set_input_as_handled()
+			var jb := event as InputEventJoypadButton
+			if jb.pressed:
+				_pad_down = jb.button_index
+				_pad_down_t = Time.get_ticks_msec() / 1000.0
+			elif _pad_down == jb.button_index:
+				_pad_down = -1
+				var swapped := Inputs.rebind_pad(_seq[_seq_i], ["b", jb.button_index])
+				_seq_assigned(swapped, Inputs.button_name(jb.button_index))
+		elif event is InputEventJoypadMotion:
+			var jm := event as InputEventJoypadMotion
+			if jm.axis != JOY_AXIS_TRIGGER_LEFT and jm.axis != JOY_AXIS_TRIGGER_RIGHT:
+				return   # (sticks stay as they are)
+			get_viewport().set_input_as_handled()
+			if jm.axis_value < 0.2:
+				_axis_armed = true
+			elif jm.axis_value > 0.6 and _axis_armed:
+				_axis_armed = false
+				var spec := ["a", jm.axis, 1]
+				var swapped := Inputs.rebind_pad(_seq[_seq_i], spec)
+				_seq_assigned(swapped, Inputs.pad_name(_seq[_seq_i]))
+		elif event is InputEventKey:
+			get_viewport().set_input_as_handled()   # (keys don't map controller buttons)
+		return
+	if event is InputEventKey and event.is_pressed() and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		var key := (event as InputEventKey).physical_keycode
+		var swapped := Inputs.rebind_swap(_seq[_seq_i], key)
+		_seq_assigned(swapped, OS.get_keycode_string(key))
 
 
 func _input(event: InputEvent) -> void:
+	if _seq_i >= 0:
+		_seq_input(event)
+		return
 	if _waiting_action != "" and event is InputEventJoypadButton and event.is_pressed():
 		# a gamepad can't type a key: any button cancels the rebind
 		get_viewport().set_input_as_handled()

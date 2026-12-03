@@ -115,7 +115,7 @@ func step(dt: float) -> void:
 			m.impulse_blast(s.pos)
 		else:
 			m.tally(m.rat_by_id(s.owner), "tnt")
-			m.blast(s.pos, Config.DYNAMITE_RADIUS, Config.DYNAMITE_POWER)
+			m.blast(s.pos, Config.DYNAMITE_RADIUS, Config.DYNAMITE_POWER, s.owner)
 
 
 func _simulate_impulse(s: Stick, dt: float) -> void:

@@ -78,6 +78,12 @@ const PAD := {
 	"workshop": [["b", JOY_BUTTON_BACK]],
 }
 const PAD_DEADZONE := 0.2
+## Controller actions the "Remap all" walk goes through, in order (the sticks
+## stay as they are; "descend" always shares "dash"'s button: PAD_LINKED).
+const PAD_REMAP := ["jump", "dash", "interact", "gear", "gadget", "cycle_gadget", "dig", "place", "next_slot", "prev_slot",
+	"ability_1", "ability_2", "drop_cheese", "camera_toggle", "workshop", "pause"]
+const PAD_LINKED := {"dash": "descend"}
+var pad_map: Dictionary = {}    # action -> [spec, ...]: PAD with the player's remaps on top
 const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump", "dash": "Dash (climb down on ladders, in water or flying)",
 	"interact": "Pilot a machine", "gear": "Use gear", "gadget": "Use the Q gadget (hold B as well to set it down gently)",
 	"cycle_gadget": "Next gadget", "dig": "Dig / bonk", "place": "Place", "next_slot": "Next material or tool",
@@ -106,18 +112,94 @@ func _ready() -> void:
 
 
 func _bind_pad() -> void:
+	pad_map = PAD.duplicate(true)
 	for action: String in PAD:
+		var saved := Config.get_pad(action)
+		if saved.size() >= 2:
+			pad_map[action] = [saved]
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 		InputMap.action_set_deadzone(action, PAD_DEADZONE)
-		for spec: Array in PAD[action]:
-			InputMap.action_add_event(action, _pad_event(spec))
+		_apply_pad(action)
 	# menus: A confirms, B goes back (directions already include the D-pad and stick)
 	for pair: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
 		var ev := InputEventJoypadButton.new()
 		ev.device = -1
 		ev.button_index = pair[1]
 		InputMap.action_add_event(pair[0], ev)
+
+
+func _apply_pad(action: String) -> void:
+	## Swap an action's controller events for its pad_map entry (keys and mouse stay).
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+			InputMap.action_erase_event(action, ev)
+	for spec: Array in pad_map.get(action, []):
+		InputMap.action_add_event(action, _pad_event(spec))
+
+
+func pad_spec(action: String) -> Array:
+	var specs: Array = pad_map.get(action, [])
+	return specs[0] if not specs.is_empty() else []
+
+
+func rebind_pad(action: String, spec: Array) -> String:
+	## Puts a controller button (or trigger) on an action. If another action
+	## had it, the two swap. Returns the label of the action it swapped with, or "".
+	var old := pad_spec(action)
+	var swapped := ""
+	for other: String in PAD_REMAP:
+		if other != action and pad_spec(other) == spec:
+			_set_pad(other, old)
+			swapped = String(PAD_LABELS.get(other, KEYS.get(other, [0, other])[1]))
+	_set_pad(action, spec)
+	Config.save()
+	return swapped
+
+
+func _set_pad(action: String, spec: Array) -> void:
+	pad_map[action] = [spec]
+	_apply_pad(action)
+	Config.set_pad(action, spec)
+	if PAD_LINKED.has(action):
+		var linked: String = PAD_LINKED[action]
+		pad_map[linked] = [spec]
+		_apply_pad(linked)
+		Config.set_pad(linked, spec)
+
+
+func reset_pad() -> void:
+	## Every controller button back to the default layout.
+	Config.clear_pads()
+	pad_map = PAD.duplicate(true)
+	for action: String in PAD:
+		_apply_pad(action)
+	Config.save()
+
+
+func reset_keys() -> void:
+	## Every key back to its default.
+	Config.clear_keys()
+	for action: String in KEYS:
+		_bind_key(action, KEYS[action][0])
+	Config.save()
+
+
+func rebind_swap(action: String, keycode: int) -> String:
+	## Like rebind(), but a key another action had moves over to this action's
+	## old key instead of refusing (for "Remap all", where clashes are
+	## temporary). Returns the label of the action it swapped with, or "".
+	var old := key_of(action)
+	var swapped := ""
+	for other: String in KEYS:
+		if other != action and key_of(other) == keycode:
+			_bind_key(other, old)
+			Config.set_key(other, old)
+			swapped = String(KEYS[other][1])
+	_bind_key(action, keycode)
+	Config.set_key(action, keycode)
+	Config.save()
+	return swapped
 
 
 static func _pad_event(spec: Array) -> InputEvent:
@@ -213,9 +295,11 @@ func rumble(weak: float, strong: float, seconds: float) -> void:
 
 func pad_name(action: String) -> String:
 	## The controller button for an action, by the controller's own labels.
-	if not PAD.has(action):
+	if not pad_map.has(action) and not PAD.has(action):
 		return ""
-	var spec: Array = PAD[action][0]
+	var spec: Array = pad_spec(action) if pad_map.has(action) else PAD[action][0]
+	if spec.size() < 2:
+		return ""
 	var sony := _is_sony()
 	if spec[0] == "a":
 		match int(spec[1]):
@@ -276,7 +360,9 @@ func _is_sony() -> bool:
 func _bind_key(action: String, keycode: int) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
-	InputMap.action_erase_events(action)
+	for old in InputMap.action_get_events(action):
+		if old is InputEventKey:
+			InputMap.action_erase_event(action, old)   # (keys only: the controller's button stays)
 	var ev := InputEventKey.new()
 	ev.physical_keycode = keycode as Key
 	InputMap.action_add_event(action, ev)
