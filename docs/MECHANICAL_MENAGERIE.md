@@ -62,17 +62,39 @@ joins one **magenta colony** against clockwork automatons.
   10, or endless). You lose when the vault is empty and no stolen cheese is
   still in transit. Starting protection: until the first night is over, the
   last cheese can't be taken.
-- **Health and respawning.** Rats have `MM_RAT_HP` (100) hp and regenerate
-  after 4 s without being hit. At 0 a rat is knocked out: it drops any
-  cheese and is back at the colony 10 s later (a countdown shows mid-screen).
-  After respawning a rat is **protected for 3 s**: the machines can't hurt it,
-  and it can't use the wrench or Pump Gun on them.
-- **Stagger.** Hits that land within 4 s of each other stack: each knocks
-  you 25% further (up to double) and staggers you a little longer (0.08 s
-  per hit, never more than 0.35 s). There is no three-strikes trip home.
-- **Carrying cheese** is milder here than in the other modes (the slowdown
-  is eased 1.4×: 1 cheese 73% speed, 2 cheese 56%, 3+ 42%), so a rescue run
-  for stolen cheese is a dash, not a crawl.
+- **Knockback, not health.** Rats have no hp in this mode. A machine's
+  attack knocks the rat away, staggers it and **knocks one carried cheese
+  loose**. **Four knocks inside a rolling 10 s** sends it back to base: it
+  drops all the cheese it still carries, is out for 10 s (a countdown shows
+  mid-screen), then has 3 s of protection (it can't be hit, and can't use
+  the wrench or Pump Gun). The bottom bar shows "Knocks N/4"; knocks older
+  than 10 s drop off.
+- **No stun-locks.** After a knock lands, no other can for 0.7 s.
+- **Dodging.** A dash or a double jump makes a rat untouchable for a moment
+  (and shakes Red Mites off).
+- **Each machine disrupts in its own way** (no damage numbers):
+
+  | Machine | What its hit does |
+  |---|---|
+  | Hound | moderate knockback |
+  | Pouncer Cat | powerful knockback along its pounce |
+  | Bulldog Rammer | launches you into the air |
+  | Coil Viper | holds you in place 1.2 s, then slows you |
+  | Webspinner | sticky: a short knock and a 3 s slow |
+  | Tunnel Snake | a short daze |
+  | Iron Tom | massive knockback all round his slam |
+  | anyone else | ordinary knockback |
+
+  Red Mites cling on and slow you (10% each) but never count as knocks;
+  neither do webs shot from range or any other passive slow.
+- **Who the machines go after.** The vault comes first. On the way:
+  - a rat **carrying cheese** is a target for every machine nearby;
+  - a rat that **hits a machine** (wrench or Pump Gun) gets hit back for 6 s;
+  - a rat **digging at a nest** draws the machines round it for 8 s;
+  - a rat **standing in a machine's way** gets knocked aside (not chased);
+  - a rat building or **repairing a sentry**, or otherwise minding its own
+    business, is left alone;
+  - except by **Hounds, Pouncer Cats and Iron Tom**, which hunt any rat.
 - **No harm between rats.** Bonks between rats work exactly as in the other
   modes.
 

@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6697,26 +6697,33 @@ func test_menagerie_nav_and_hound() -> void:
 	flat_arena(m, ARENA, 8)
 	var r := arena_rat(m, 0, "digger")
 	r.scrap = 0
-	var h := mm.spawn("hound", ARENA)
-	h.position = Vector3(ARENA) + Vector3(5.5, 0, 0.5) * Vector3(-1, 1, 1)
+	var fox := mm.spawn("cheese_fox", ARENA)
+	fox.position = Vector3(ARENA) + Vector3(5.5, 0, 0.5) * Vector3(-1, 1, 1)
 	for i in int(1.0 / DT):
 		r.wish = Vector3.ZERO
 		r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
 		m.step(DT)
-	check(h.position.distance_to(r.position) > 3.0, "a rat with nothing worth stealing is left alone (the vault comes first)")
+	check(fox.position.distance_to(r.position) > 3.0, "a rat with nothing worth stealing is left alone (the vault comes first)")
+	mm._remove(fox, false)
+	mm._bury()
+	var h := mm.spawn("hound", ARENA)
 	r.carried = 1
 	h.position = Vector3(ARENA) + Vector3(5.5, 0, 0.5) * Vector3(-1, 1, 1)
-	var hp0 := r.hp
+	var knocked := false
 	for i in int(4.0 / DT):
 		r.wish = Vector3.ZERO
 		r.vel = Vector3.ZERO
 		r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
-		m.menagerie.recent_hits.clear()   # (held in place: not sent home by the three-strikes rule)
+		m.menagerie.recent_hits.clear()   # (held in place: never sent home)
+		knocked = knocked or r.carried == 0
+		for pk in m.pickups.duplicate():
+			if pk.kind == "cheese":
+				m.pickups.erase(pk)   # (the knocked-loose cheese: out of the way, so the Hound stays on the rat)
 		m.step(DT)
 	var gap := Vector2(h.position.x - r.position.x, h.position.z - r.position.z).length()
 	check(gap < 2.0, "a rat carrying cheese gets run down")
 	check(gap > Rat.RADIUS + h.body_r, "but the Hound stops at arm's length, not inside the rat (%.2f)" % gap)
-	check(r.hp < hp0, "and bites (%d hp left)" % int(r.hp))
+	check(knocked, "and knocks its cheese loose")
 	end(m)
 
 
@@ -7046,36 +7053,25 @@ func test_menagerie_rules_v2() -> void:
 	check(h.cheese > 0 and m.scores[0] < before, "a machine steals from the vault with a rat standing right there")
 	mm._remove(h, false)
 	mm._bury()
-	# knocked out: 10 s, then 3 s protected
+	# four knocks in 10 s: back to base for 10 s, then 3 s protected
 	r.mm_grace = 0.0
-	mm.hurt_rat(r, 999.0, r.position + Vector3(1, 0, 0), 1.0)
-	check(mm.downed.has(r.id) and is_equal_approx(float(mm.downed[r.id]), 10.0), "knocked out for 10 s")
+	mm.recent_hits.clear()
+	for k in Config.MM_HITS_HOME:
+		r.mm_immune = 0.0
+		r.mm_evade = 0.0
+		mm.hit_rat(r, r.position + Vector3(1, 0, 0), "hound")
+	check(mm.downed.has(r.id) and is_equal_approx(float(mm.downed[r.id]), 10.0), "four knocks: back to base, out for 10 s")
 	run(m, 9.5)
 	check(mm.downed.has(r.id), "still out at 9.5 s")
 	run(m, 0.7)
 	check(not mm.downed.has(r.id) and r.mm_grace > 2.0, "back at the colony, protected")
-	var hp0 := r.hp
-	mm.hurt_rat(r, 30.0, r.position + Vector3(1, 0, 0), 1.0)
-	check(r.hp == hp0, "the machines can't hurt it while protected")
+	r.mm_immune = 0.0
+	check(not mm.hit_rat(r, r.position + Vector3(1, 0, 0), "hound") and r.mm_hits == 0, "the machines can't touch it while protected")
 	mm.tool_cd[r.id] = 0.0
 	check(mm.use_wrench(r, Vector3.FORWARD) != "", "and it can't fight either")
 	run(m, 3.2)
 	check(r.mm_grace <= 0.0, "protection wears off after 3 s")
-	# hits in quick succession: more knockback and a short stagger, never a trip home
-	r.position = MapGenerator.base_center(0) + Vector3(30, 0, 0)
-	r.position.y = m.world.surface_y(int(r.position.x), int(r.position.z))
-	r.unstick()
-	mm.recent_hits.clear()
-	var kicks: Array = []
-	for k in 4:
-		r.vel = Vector3.ZERO
-		r.stun = 0.0
-		mm.hurt_rat(r, 2.0, r.position + Vector3(1, 0, 0), 3.0)
-		kicks.append(Vector2(r.vel.x, r.vel.z).length())
-	check(float(kicks[3]) > float(kicks[0]) * 1.5 and r.stun <= 0.35 and r.stun > 0.0,
-		"hits in a row knock harder (%.1f -> %.1f) and stagger briefly (%.2f s)" % [kicks[0], kicks[3], r.stun])
 	var home := MapGenerator.base_center(0)
-	check(Vector2(r.position.x - home.x, r.position.z - home.z).length() > 20.0, "no three-strikes trip home any more")
 	r.position = MapGenerator.base_center(0) + Vector3(0, 40, 0)   # (out of the way: a breaker would come for it)
 	# dug in: a machine at the bottom of a sealed stone pit digs its way out toward the vault
 	var p := Vector3i(home.x + 26, 0, home.z)
@@ -7588,3 +7584,99 @@ func test_remap_all() -> void:
 	pp.free()
 	Inputs.reset_pad()
 	Inputs.reset_keys()
+
+
+func test_menagerie_knockback_combat() -> void:
+	## Rats have no hp here. A machine's hit knocks them about (each machine its
+	## own way), staggers them and knocks one cheese loose; four knocks in a
+	## rolling 10 s sends a rat back to base, dropping the rest. A moment's
+	## immunity after each hit, and a dash or double jump dodges. Mites don't
+	## count. Machines go after rats with cheese, rats that hit them, rats
+	## wrecking a nest, rats in their way; Hounds and Pouncers hunt anyone.
+	var m := mm_match({"mm_days": 5, "mm_day_len": 900.0})
+	var mm := m.menagerie
+	var r := m.spawn_rat(0, "digger", false)
+	check(r.get("hp") == null, "rats have no hp in this mode")
+	var home := MapGenerator.base_center(0)
+	var at := Vector3(home.x + 26, 0, home.z + 10)
+	at.y = m.world.surface_y(int(at.x), int(at.z))
+	var place := func() -> void:
+		r.position = at
+		r.vel = Vector3.ZERO
+		r.stun = 0.0
+		r.slow = 0.0
+		r.mm_immune = 0.0
+		r.mm_evade = 0.0
+		r.unstick()
+	place.call()
+	r.carried = 3
+	var loose0 := m.pickups.size()
+	check(mm.hit_rat(r, at + Vector3(1, 0, 0), "hound") and r.carried == 2 and m.pickups.size() == loose0 + 1 and r.mm_hits == 1,
+		"a hit knocks one cheese loose")
+	check(not mm.hit_rat(r, at + Vector3(1, 0, 0), "hound") and r.mm_hits == 1, "and for a moment no other hit lands (no stun-locks)")
+	r.mm_immune = 0.0
+	mm.on_motion(r, "dash")
+	check(r.mm_evade > 0.0 and not mm.hit_rat(r, at + Vector3(1, 0, 0), "hound"), "a dash (or double jump) dodges")
+	# each machine knocks you about its own way
+	var kicks := {}
+	for kind: String in ["hound", "pouncer", "bulldog", "coil_viper", "webspinner", "iron_tom"]:
+		place.call()
+		mm.recent_hits.clear()
+		mm.hit_rat(r, at + Vector3(1, 0, 0), kind)
+		kicks[kind] = [Vector2(r.vel.x, r.vel.z).length(), r.vel.y, r.stun, r.slow]
+	check(kicks["pouncer"][0] > kicks["hound"][0] * 1.5, "a Pouncer knocks you much further than a Hound")
+	check(kicks["bulldog"][1] > kicks["hound"][1] * 2.5, "a Bulldog launches you into the air")
+	check(kicks["coil_viper"][2] >= 1.0 and kicks["coil_viper"][0] < 2.0, "a Coil Viper holds you in place")
+	check(kicks["webspinner"][3] > 0.0, "a Webspinner's bite leaves you stuck and slow")
+	check(kicks["iron_tom"][0] > kicks["pouncer"][0], "and Iron Tom's slam is the biggest of all")
+	# mites slow you but don't count
+	place.call()
+	mm.recent_hits.clear()
+	r.mm_hits = 0
+	var mite := mm.spawn("red_mites", mm.nests.keys()[0])
+	mm._attack_rat(mite, r)
+	check(r.mites == 1 and r.mm_hits == 0, "Red Mites cling on, but don't count as knocks")
+	r.mites = 0
+	# four in 10 s: back to base, dropping the rest
+	place.call()
+	mm.recent_hits.clear()
+	r.carried = 3
+	for k in Config.MM_HITS_HOME:
+		r.mm_immune = 0.0
+		mm.hit_rat(r, at + Vector3(1, 0, 0), "hound")
+	check(mm.downed.has(r.id) and r.carried == 0, "the fourth knock in 10 s sends it back to base, dropping the rest of its cheese")
+	run(m, Config.MM_RESPAWN + 0.2)
+	check(not mm.downed.has(r.id) and r.mm_hits == 0, "back again with a clean slate")
+	run(m, Config.MM_GRACE + 0.1)
+	place.call()
+	mm.recent_hits.clear()
+	for k in 3:
+		r.mm_immune = 0.0
+		mm.hit_rat(r, at + Vector3(1, 0, 0), "hound")
+	m.time += Config.MM_HIT_WINDOW + 0.5
+	mm._step_rats(DT)
+	check(r.mm_hits == 0, "knocks drop off after 10 s (the window rolls)")
+	# who they go after
+	place.call()
+	r.carried = 0
+	var claw := mm.spawn("scrapclaw", mm.nests.keys()[0])
+	claw.position = at + Vector3(3, 0, 0)
+	var hound := mm.spawn("hound", mm.nests.keys()[0])
+	hound.position = at + Vector3(-3, 0, 0)
+	check(mm._pick_target(claw) == null, "most machines leave a rat minding its own business alone")
+	check(mm._pick_target(hound) == r, "Hounds hunt any rat")
+	r.carried = 1
+	check(mm._pick_target(claw) == r, "a rat carrying cheese is a target for everyone")
+	r.carried = 0
+	claw.provoked_by = r.id
+	claw.provoked_t = m.time
+	check(mm._pick_target(claw) == r, "hit a machine and it hits back")
+	claw.provoked_by = -1
+	var nest: Vector3i = mm.nests.keys()[0]
+	var guard := mm.spawn("bulldog", nest)
+	guard.position = Vector3(nest) + Vector3(4.5, 0, 0.5)
+	r.position = Vector3(nest) + Vector3(1.5, 0, 0.5)
+	r.dig_cd = 0.0
+	m.try_dig(r, nest)
+	check(mm._pick_target(guard) == r, "dig at a nest and the machines round it defend it")
+	end(m)

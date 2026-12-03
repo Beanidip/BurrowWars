@@ -136,11 +136,13 @@ const MM_NIGHT_MAX := 420.0         # ...up to this
 const MM_DAYS := 5                  # nights to survive to win (0 in settings = endless)
 const MM_START_CHEESE := 12          # cheese in the colony vault at the start
 const MM_GRACE_DAYS := 1            # the vault can't be emptied before this many nights have passed (starting protection)
-const MM_RAT_HP := 100.0
-const MM_RAT_REGEN := 6.0           # hp a second, after MM_REGEN_WAIT without being hit
-const MM_REGEN_WAIT := 4.0
 const MM_RESPAWN := 10.0            # seconds knocked out before a downed rat is back at the colony
-const MM_STAGGER_WINDOW := 4.0      # machine hits this close together stack: more knockback, a slightly longer stagger
+const MM_HITS_HOME := 4            # machine hits inside MM_HIT_WINDOW that send a rat back to base
+const MM_HIT_WINDOW := 10.0         # (a rolling window, seconds)
+const MM_HIT_IMMUNE := 0.7          # seconds after a hit when another can't land (no stun-locks)
+const MM_EVADE := 0.45              # seconds a dash or double jump makes a rat untouchable
+const MM_RETALIATE := 6.0           # seconds a machine goes after the rat that just hit it
+const MM_NEST_DEFEND := 8.0         # seconds machines near a nest go after the rat that hit it
 const MM_GRACE := 3.0              # seconds after respawning: machines can't hurt you, you can't hurt them
 const MM_START_SCRAP := 50
 const MM_START_DIRT := 50          # Menagerie: dirt and stone in every rat's pack at the start

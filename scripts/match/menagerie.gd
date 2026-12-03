@@ -89,6 +89,20 @@ const THEMES := {
 ## Blocks the followers and specialists can chew through (everything else
 ## stops them: only breachers get through stone, scrap, obsidian and team walls).
 const SOFT := [Blocks.DIRT, Blocks.GRASS, Blocks.LEAVES, Blocks.SHROOM_CAP, Blocks.SHROOM_STEM]
+## What a machine's attack does to a rat: no damage, only disruption. Every
+## hit knocks the rat away (knock sideways, lift up), staggers it (stun; a
+## long one is a restraint) and may slow it; it drops one carried cheese.
+const ATTACKS := {
+	"default": {"knock": 4.5, "lift": 3.5, "stun": 0.15},
+	"hound": {"knock": 5.5, "lift": 3.5, "stun": 0.15},                      # moderate knockback
+	"pouncer": {"knock": 10.0, "lift": 4.5, "stun": 0.2},                    # powerful, along its pounce
+	"bulldog": {"knock": 3.0, "lift": 12.0, "stun": 0.3},                    # launched into the air
+	"coil_viper": {"knock": 0.8, "lift": 0.5, "stun": 1.2, "slow": 2.0},     # restrained, then slowed
+	"webspinner": {"knock": 2.0, "lift": 1.5, "stun": 0.1, "slow": 3.0},     # stuck in sticky thread
+	"tunnel_snake": {"knock": 3.0, "lift": 2.0, "stun": 0.4},
+	"iron_tom": {"knock": 15.0, "lift": 8.0, "stun": 0.35},                  # massive, all round him
+	"shove": {"knock": 4.0, "lift": 2.0, "stun": 0.1},                       # a rat in the way, knocked aside
+}
 const DIFFICULTY := {"easy": 0.7, "normal": 1.0, "hard": 1.45}
 const HUNT_RANGE := 16.0             # hunters go for a rat this close (else the vault)
 const GRAB_TIME := 0.5               # seconds a machine at the vault takes to prise its cheese loose
@@ -233,7 +247,7 @@ var glue_pools: Array = []           # [pos: Vector3, radius: float, seconds lef
 var tethers: Dictionary = {}         # rat id -> automaton uid on the end of its Pump Gun
 var recent_hits: Dictionary = {}     # rat id -> match times of the machines' recent hits on it
 var downed: Dictionary = {}          # rat id -> seconds before it is back at the colony
-var since_hit: Dictionary = {}       # rat id -> seconds since an automaton last hurt it
+var nest_threat: Dictionary = {}     # rat id -> [nest cell, match time]: a rat hitting a nest
 var tool_cd: Dictionary = {}         # rat id -> seconds before its wrench / pump works again
 var wave_left := 0                   # automatons still to come out tonight
 var queue: Dictionary = {}           # nest cell -> seconds into the night of each of its spawns still to come
@@ -312,7 +326,7 @@ func kit(rat: Rat) -> void:
 	rat.gadgets["pumpgun"] = 1
 	rat.gadgets["wrench"] = 1
 	rat.equipped = "pumpgun"
-	rat.hp = Config.MM_RAT_HP
+	rat.mm_hits = 0
 	if rat.scrap < Config.MM_START_SCRAP:
 		rat.scrap = Config.MM_START_SCRAP
 	rat.mats["dirt"] = maxi(int(rat.mats.get("dirt", 0)), Config.MM_START_DIRT)
@@ -787,15 +801,10 @@ func _think(a: Automaton, dt: float) -> void:
 		for o in autos:
 			if o != a and o.kind == "hound" and o.position.distance_to(a.position) < 6.0:
 				a.pack += 1
-	# The vault comes first. A rat is only worth a detour on the way if it is
-	# close by and carrying loot (cheese, or a good haul of scrap).
-	if role == "hunter" or a.is_boss():
-		target = _prey(a.position, Config.MM_PREY_RANGE * (1.4 if a.kind == "hound" else 1.0))
-	# anyone right next to it gets a swipe in passing (but no chase)
-	if target == null and a.cheese == 0 and role != "support":
-		var near := _nearest_rat(a.position, float(a.def["reach"]) + 0.6)
-		if near != null:
-			target = near
+	# The vault comes first; a rat is only worth going after for a reason
+	# (see _pick_target): it carries cheese, it hit this machine, it is
+	# wrecking a nest - or the machine is a Hound or Pouncer, which hunt anyone.
+	target = _pick_target(a)
 	if role == "support":
 		var hurt := _nearest_hurt_auto(a)
 		if hurt != null:
@@ -829,8 +838,6 @@ func _think(a: Automaton, dt: float) -> void:
 			goal = Vector3(s.cell) + Vector3(0.5, 0, 0.5)
 			if a.position.distance_to(goal) < float(a.def["reach"]) + 0.8:
 				_hit_sentry(a, s)
-		else:
-			target = _prey(a.position, 8.0)
 	# loose cheese on the ground: an empty-handed machine goes for it (and any
 	# machine with room grabs what it runs over); off it goes to a nest
 	if a.cheese < a.carry_cap() and role != "support":
@@ -966,6 +973,20 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 	if dir.length() < 0.05:
 		return
 	dir = dir.normalized()
+	# a rat standing in its way: knocked aside (that's all - it isn't chased)
+	if a.stuck_t > 0.4 and a.attack_cd <= 0.0 and a.kind != "red_mites":
+		for r in m.rats:
+			var to := r.position - a.position
+			to.y = 0.0
+			if _targetable(r) and to.length() < a.body_r + Rat.RADIUS + 0.7 and absf(r.position.y - a.position.y) < 1.2 \
+					and to.normalized().dot(dir) > 0.3:
+				var side := Vector3(-dir.z, 0, dir.x)
+				if side.dot(to) < 0.0:
+					side = -side
+				a.attack_cd = Config.MM_ATTACK_CD
+				a.play_action("attack", 0.3)
+				hit_rat(r, a.position, "shove", (side + dir * 0.3).normalized())
+				break
 	# stuck a long while (something it can't chew, or a corner): try a sidestep
 	if a.stuck_t > 3.5 and a.detour_t <= 0.0:
 		var side := Vector3(-dir.z, 0, dir.x) * (1.0 if _rng.randf() < 0.5 else -1.0)
@@ -1143,8 +1164,7 @@ func _abilities(a: Automaton, target: Rat, dt: float) -> void:
 			if a.state == "charge":
 				for r in m.rats:
 					if r.position.distance_to(a.position) < 1.2 and r.stun <= 0.0:
-						hurt_rat(r, float(a.def["dmg"]) * 1.3, a.position, 9.0)
-						r.stun = 0.5
+						hit_rat(r, a.position, "bulldog")
 				var ahead := Vector3i((a.center() + a.wish * (a.body_r + 0.5)).floor())
 				if int(Blocks.HITS[m.world.get_cell(ahead)]) in [1, 2] or Blocks.is_team_block(m.world.get_cell(ahead)):
 					m._damage(null, ahead, 3)
@@ -1212,7 +1232,7 @@ func _slam(a: Automaton) -> void:
 	for r in m.rats:
 		var d := r.position.distance_to(a.position)
 		if d < 4.5:
-			hurt_rat(r, float(a.def["dmg"]) * (1.0 - d / 6.0), a.position, 10.0)
+			hit_rat(r, a.position, "iron_tom")
 	var c0 := Vector3i(a.position.floor()) + Vector3i.DOWN
 	for dx in range(-2, 3):
 		for dz in range(-2, 3):
@@ -1230,57 +1250,118 @@ func _attack_rat(a: Automaton, r: Rat) -> void:
 			m.fx.emit("mm_mite", r.center(), r.id)
 			_remove(a, false)
 		return
-	var dmg := float(a.def["dmg"]) * (1.5 if a.state == "sneak" else 1.0)
-	hurt_rat(r, dmg, a.position, 6.0 if a.is_boss() else 3.5)
-	if a.kind == "coil_viper":
-		r.stun = maxf(r.stun, 1.1)
-		r.slow = maxf(r.slow, 2.0)
-	if a.kind == "tunnel_snake":
-		r.stun = maxf(r.stun, 0.4)
+	var dir := Vector3.ZERO
+	if a.kind == "pouncer":
+		dir = Vector3(-sin(a.yaw), 0, -cos(a.yaw))   # (along its pounce)
+	hit_rat(r, a.position, a.kind, dir)
 	if a.state == "sneak":
 		a.state = ""
 		a.state_t = 0.0
 
 
-func hurt_rat(r: Rat, dmg: float, from: Vector3, knock: float) -> void:
-	## An automaton hurts a colony rat. At zero hp it is knocked out: it drops
-	## its cheese and is back at the colony a few seconds later.
-	if downed.has(r.id) or m.over or r.mm_grace > 0.0:
-		return
-	if r.shield_t > 0.0:
-		dmg *= 0.35
-	# hits in quick succession stack: more knockback each, and a slightly
-	# longer stagger (never a lock: the cap keeps you in control)
-	var hits: Array = recent_hits.get(r.id, [])
-	hits = hits.filter(func(t: float) -> bool: return m.time - t < Config.MM_STAGGER_WINDOW)
-	hits.append(m.time)
-	recent_hits[r.id] = hits
-	var streak := hits.size()
-	knock *= 1.0 + 0.25 * mini(streak - 1, 4)
-	r.stun = maxf(r.stun, minf(0.08 * streak, 0.35))
-	r.hp -= dmg
-	since_hit[r.id] = 0.0
-	var away := r.position - from
-	away.y = 0.0
+func hit_rat(r: Rat, from: Vector3, kind: String, dir := Vector3.ZERO) -> bool:
+	## A machine's attack lands on a rat: rats have no hp in this mode. The
+	## hit knocks it away (each machine its own way: ATTACKS), staggers it and
+	## knocks one carried cheese loose. MM_HITS_HOME hits inside MM_HIT_WINDOW
+	## sends it back to base. Right after a hit it can't be hit again for a
+	## moment, and a dash or double jump dodges. Returns true if it landed.
+	if downed.has(r.id) or m.over or r.mm_grace > 0.0 or r.mm_immune > 0.0 or r.mm_evade > 0.0:
+		return false
+	var fx: Dictionary = ATTACKS.get(kind, ATTACKS["default"])
+	var away := dir
+	if away.length() < 0.05:
+		away = r.position - from
+		away.y = 0.0
 	away = away.normalized() if away.length() > 0.05 else Vector3.FORWARD
-	r.vel = away * knock + Vector3(0, 3.5, 0)
-	r.knock = 0.25
+	var shield := 0.5 if r.shield_t > 0.0 else 1.0
+	r.vel = away * float(fx["knock"]) * shield + Vector3(0, float(fx["lift"]) * shield, 0)
+	r.knock = 0.3
 	r.on_floor = false
 	r.net_kick += 1
+	r.stun = maxf(r.stun, float(fx["stun"]))
+	if fx.has("slow"):
+		r.slow = maxf(r.slow, float(fx["slow"]))
+	r.mm_immune = Config.MM_HIT_IMMUNE
+	if r.carried > 0:
+		m._drop(r, 1, Config.BONK_PICKUP_LOCK)   # (one cheese knocked loose)
+	var hits: Array = recent_hits.get(r.id, [])
+	hits = hits.filter(func(t: float) -> bool: return m.time - t < Config.MM_HIT_WINDOW)
+	hits.append(m.time)
+	recent_hits[r.id] = hits
+	r.mm_hits = hits.size()
 	m.fx.emit("mm_hurt", r.center(), r.id)
-	if r.hp <= 0.0:
-		r.hp = 0.0
-		downed[r.id] = Config.MM_RESPAWN
-		m.siege.release(r)
-		m.release_grip(r)
-		if r.carried > 0:
-			m._drop(r, r.carried, 1.0)
-		r.stun = Config.MM_RESPAWN + 0.2
-		r.mites = 0
-		tethers.erase(r.id)
-		m.tally(r, "bonked")
-		m.fx.emit("mm_down", r.position, r.id)
-		m.toast.emit("%s was knocked out by a %s!" % [r.display_name, a_name_near(from)], -1)
+	if hits.size() >= Config.MM_HITS_HOME:
+		_send_home(r, from)
+	return true
+
+
+func hurt_rat(r: Rat, _dmg: float, from: Vector3, _knock: float) -> void:
+	## (older callers: a plain hit)
+	hit_rat(r, from, "default")
+
+
+func _send_home(r: Rat, from: Vector3) -> void:
+	## One knock too many: back to base after MM_RESPAWN s, dropping every
+	## cheese it still carried; then a moment's protection.
+	recent_hits.erase(r.id)
+	r.mm_hits = 0
+	downed[r.id] = Config.MM_RESPAWN
+	m.siege.release(r)
+	m.release_grip(r)
+	if r.carried > 0:
+		m._drop(r, r.carried, 1.0)
+	r.stun = Config.MM_RESPAWN + 0.2
+	r.mites = 0
+	tethers.erase(r.id)
+	m.tally(r, "bonked")
+	m.fx.emit("mm_down", r.position, r.id)
+	m.toast.emit("%s took one knock too many from a %s - back to base!" % [r.display_name, a_name_near(from)], -1)
+
+
+func nest_hit(r: Rat, cell: Vector3i) -> void:
+	## A rat is hitting a nest: the machines near it come to defend it.
+	if on and not m.replica:
+		nest_threat[r.id] = [cell, m.time]
+
+
+func _targetable(r: Rat) -> bool:
+	return not downed.has(r.id) and r.mm_grace <= 0.0 and not r.flying
+
+
+func _pick_target(a: Automaton) -> Rat:
+	## Who a machine goes after, in order: a rat carrying cheese; the rat that
+	## just hit it (retaliation); a rat wrecking a nest nearby; and - only for
+	## Hounds, Pouncer Cats and Iron Tom - any rat at all. Otherwise rats
+	## minding their own business (building, repairing) are left alone.
+	if a.cheese > 0 or String(a.def["role"]) == "support":
+		return null
+	var reach := Config.MM_PREY_RANGE * (1.4 if a.kind == "hound" else 1.0)
+	var best: Rat = null
+	var bd := reach
+	for r in m.rats:
+		if r.carried > 0 and _targetable(r):
+			var d := r.position.distance_to(a.position)
+			if d < bd:
+				bd = d
+				best = r
+	if best != null:
+		return best
+	if a.provoked_by >= 0 and m.time - a.provoked_t < Config.MM_RETALIATE:
+		var foe := m.rat_by_id(a.provoked_by)
+		if foe != null and _targetable(foe) and foe.position.distance_to(a.position) < 14.0:
+			return foe
+	for rid: int in nest_threat.keys():
+		var e: Array = nest_threat[rid]
+		if m.time - float(e[1]) > Config.MM_NEST_DEFEND:
+			nest_threat.erase(rid)
+			continue
+		var nc := Vector3(e[0] as Vector3i)
+		var foe := m.rat_by_id(rid)
+		if foe != null and _targetable(foe) and a.position.distance_to(nc) < 16.0 and foe.position.distance_to(nc) < 12.0:
+			return foe
+	if a.kind == "hound" or a.kind == "pouncer" or a.is_boss():
+		return _nearest_rat(a.position, HUNT_RANGE)
+	return null
 
 
 func a_name_near(p: Vector3) -> String:
@@ -1301,14 +1382,19 @@ func _step_rats(dt: float) -> void:
 			if float(downed[r.id]) <= 0.0:
 				downed.erase(r.id)
 				recent_hits.erase(r.id)
-				r.hp = Config.MM_RAT_HP
+				r.mm_hits = 0
 				r.mm_grace = Config.MM_GRACE   # (a moment's safety: no hurting, no being hurt)
 				m.send_home(r)
 			continue
 		r.mm_grace = maxf(0.0, r.mm_grace - dt)
-		since_hit[r.id] = float(since_hit.get(r.id, 99.0)) + dt
-		if float(since_hit[r.id]) > Config.MM_REGEN_WAIT:
-			r.hp = minf(Config.MM_RAT_HP, r.hp + Config.MM_RAT_REGEN * dt)
+		r.mm_immune = maxf(0.0, r.mm_immune - dt)
+		r.mm_evade = maxf(0.0, r.mm_evade - dt)
+		if r.dash_t > 0.0 or r.double_jumped:
+			r.mm_evade = maxf(r.mm_evade, Config.MM_EVADE * 0.5)   # (dashing / double-jumping: untouchable)
+		if r.mm_hits > 0 and recent_hits.has(r.id):
+			var hs: Array = (recent_hits[r.id] as Array).filter(func(t: float) -> bool: return m.time - t < Config.MM_HIT_WINDOW)
+			recent_hits[r.id] = hs
+			r.mm_hits = hs.size()
 		tool_cd[r.id] = maxf(0.0, float(tool_cd.get(r.id, 0.0)) - dt)
 		if r.is_bot and float(tool_cd[r.id]) <= 0.0:
 			_bot_fight(r)
@@ -1377,8 +1463,10 @@ func shake_mites(r: Rat) -> void:
 
 func on_motion(r: Rat, kind: String) -> void:
 	## A player's game reported a dash or a double jump (the server doesn't move their rat itself).
-	if on and (kind == "dash" or kind == "double_jump") and r.mites > 0:
-		shake_mites(r)
+	if on and (kind == "dash" or kind == "double_jump"):
+		r.mm_evade = Config.MM_EVADE
+		if r.mites > 0:
+			shake_mites(r)
 
 
 func _step_autos(dt: float) -> void:
@@ -1537,6 +1625,8 @@ func use_wrench(rat: Rat, look: Vector3) -> String:
 		best.vel = push * (2.0 if best.is_boss() else 6.5) + Vector3(0, 3.0, 0)
 		best.knock = 0.3
 		m.fx.emit("mm_whack", best.center(), best.kind)
+		best.provoked_by = rat.id
+		best.provoked_t = m.time
 		damage_auto(best, dmg, rat)
 		return ""
 	var s := _sentry_in_front(rat, look)
@@ -1584,6 +1674,8 @@ func use_pump(rat: Rat, look: Vector3) -> String:
 		m.fx.emit("mm_tether", a.center(), rat.id)
 	rat.play_action("use", 0.2)
 	a.pump_idle = 0.0
+	a.provoked_by = rat.id
+	a.provoked_t = m.time
 	if a.deflate_t > 0.0:
 		return ""   # (Iron Tom shrinking back: the nozzle can't get a grip yet)
 	a.pumps += 1.0

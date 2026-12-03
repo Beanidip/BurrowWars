@@ -665,7 +665,7 @@ func _process(_delta: float) -> void:
 	if _mm_banner != null:
 		if m.menagerie.downed.has(rat.id):
 			_mm_down_t = Config.MM_RESPAWN if _mm_down_t < 0.0 else maxf(0.0, _mm_down_t - _delta)
-			_mm_banner.text = "KNOCKED OUT - back at the colony in %d s" % ceili(_mm_down_t)
+			_mm_banner.text = "KNOCKED BACK TO BASE - back in %d s" % ceili(_mm_down_t)
 		else:
 			_mm_down_t = -1.0
 			_mm_banner.text = ("Protected for %d s - no fighting" % ceili(rat.mm_grace)) if rat.mm_grace > 0.0 else ""
@@ -731,7 +731,7 @@ func _process(_delta: float) -> void:
 		_q_count.text = "-"
 	_status.text = String(rat.cls["name"])
 	_class_icon.texture = Icons.class_tex(rat.class_id)
-	_team_label.text = (("MITES x%d!  %d hp" % [rat.mites, ceili(rat.hp)] if rat.mites > 0 else "Colony  %d hp" % ceili(rat.hp)) if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
+	_team_label.text = (("Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  MITES x%d!" % rat.mites if rat.mites > 0 else ""]) if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
 	_scrap_label.text = "%d" % rat.scrap
 	if m.menagerie.on and int(m.team_bank[0].get("scrap", 0)) > 0:
 		_scrap_label.text += " +%d" % int(m.team_bank[0]["scrap"])   # (the colony pool)

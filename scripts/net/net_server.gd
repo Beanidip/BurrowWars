@@ -585,4 +585,4 @@ func _private(r: Rat) -> Dictionary:
 	return {"mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by,
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "bag": r.shrooms, "hp": r.hp, "mg": r.mm_grace}
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace}

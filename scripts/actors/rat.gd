@@ -108,7 +108,9 @@ var dashed := false               # this step started a dash
 var jumped := false               # this step left the ground (jump, double jump, leap out of water)
 var double_jumped := false        # this step was a double jump (Mechanical Menagerie: shakes off Red Mites)
 # Mechanical Menagerie (MenagerieSystem): health against automatons, and Red Mites clinging on
-var hp := Config.MM_RAT_HP
+var mm_hits := 0                   # Mechanical Menagerie: machine hits in the last MM_HIT_WINDOW s (4 = back to base)
+var mm_immune := 0.0                # ...seconds before another hit can land
+var mm_evade := 0.0                 # ...seconds of a dash / double jump: untouchable
 var mites := 0
 static var carry_ease := 1.0         # Mechanical Menagerie: the carrying slowdown is milder (Config.MM_CARRY_EASE)
 var mm_grace := 0.0                 # Mechanical Menagerie: seconds of respawn protection left

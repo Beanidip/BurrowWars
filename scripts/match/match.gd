@@ -875,6 +875,8 @@ func _damage(rat: Rat, cell: Vector3i, power: int, quiet := false) -> bool:
 	var hits := hits_for(rat, cell, id)
 	if hits <= 0 or power <= 0 or not VoxelWorld.in_bounds(cell):
 		return false
+	if id == Blocks.SPAWNER and rat != null:
+		menagerie.nest_hit(rat, cell)   # (the machines round it come to defend it)
 	if lobby and lobby_props.has(cell):
 		return false   # the playground's fixtures stay put
 	var layer := world.layered_gate(cell)
