@@ -62,8 +62,8 @@ const WATER_SHADER := preload("res://assets/shaders/paper_water.gdshader")
 # on real corners) and whether it was dug out (the air in front of it was solid
 # when the map was made: cut cardboard shows its corrugated inside). One layer
 # per y, SX x SZ texels of raw block ids.
-var _vox_now: ImageTexture3D
-var _vox_orig: ImageTexture3D
+var _vox_now: Texture2DArray
+var _vox_orig: Texture2DArray
 var _vox_layers: Array[Image] = []
 var _vox_dirty: Dictionary = {}    # y -> true: layers to upload
 var _vox_wait := 0.0
@@ -107,10 +107,12 @@ func build_vox_textures() -> void:
 	_vox_layers.clear()
 	for y in SY:
 		_vox_layers.append(_vox_layer(y))
-	_vox_now = ImageTexture3D.new()
-	_vox_now.create(Image.FORMAT_R8, SX, SZ, SY, false, _vox_layers)
-	_vox_orig = ImageTexture3D.new()
-	_vox_orig.create(Image.FORMAT_R8, SX, SZ, SY, false, _vox_layers)
+	# (layered textures, one layer per block height: a change re-uploads
+	# only its own 16 KB layer, not the whole 1 MB grid)
+	_vox_now = Texture2DArray.new()
+	_vox_now.create_from_images(_vox_layers)
+	_vox_orig = Texture2DArray.new()
+	_vox_orig.create_from_images(_vox_layers)
 	_vox_dirty.clear()
 	for mat: ShaderMaterial in [_mat_opaque, _mat_trans]:
 		mat.set_shader_parameter("vox_now", _vox_now)
@@ -123,8 +125,8 @@ func _vox_upload(delta: float) -> void:
 		return
 	for y: int in _vox_dirty:
 		_vox_layers[y] = _vox_layer(y)
+		_vox_now.update_layer(_vox_layers[y], y)
 	_vox_dirty.clear()
-	_vox_now.update(_vox_layers)
 	_vox_wait = VOX_UPLOAD_GAP
 
 

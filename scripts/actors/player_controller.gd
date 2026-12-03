@@ -497,15 +497,6 @@ func blueprint_turn(how: String) -> void:
 			_say("Blueprint inverted: now needs %s" % blueprint.cost_text())
 
 
-func slot_index() -> int:
-	## (older callers) where we are among the materials, paint, chisel and pantograph.
-	if tool == Tool.CHISEL:
-		return ClassDefs.MATS.size() + 1
-	if tool == Tool.PANTOGRAPH:
-		return ClassDefs.MATS.size() + 2
-	return selected_mat
-
-
 func painting() -> bool:
 	return selected_mat >= ClassDefs.MATS.size()
 
@@ -613,14 +604,6 @@ func _micro_neighbor() -> Array:
 	var g := Vector3i(aim["cell"]) * Blocks.MICRO + Vector3i(aim["micro"]) + Vector3i(aim["normal"])
 	var c := Vector3i(floori(g.x / float(Blocks.MICRO)), floori(g.y / float(Blocks.MICRO)), floori(g.z / float(Blocks.MICRO)))
 	return [c, g - c * Blocks.MICRO]
-
-
-func cycle_gadget(step := 1) -> void:
-	## The next gadget (the Gadgets category opened if it wasn't).
-	if cat != "gadgets":
-		select("gadgets")
-	else:
-		cycle_item(step)
 
 
 func _place_cell() -> Vector3i:

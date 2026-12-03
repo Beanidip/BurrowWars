@@ -135,7 +135,8 @@ class NavField:
 	var ready := false
 	var rest := 0.0
 	var goals: Array[Vector3i] = []
-	const STEPS_PER_TICK := 900
+	var dirty := true             # the terrain (or the goals) changed since the last build
+	const STEPS_PER_TICK := 260   # (a full rebuild spreads over ~2 s: no frame spikes)
 
 	func _init(p_world: VoxelWorld) -> void:
 		w = p_world
@@ -159,8 +160,9 @@ class NavField:
 	func step(dt: float, wanted := true) -> void:
 		if not building:
 			rest -= dt
-			if rest > 0.0 or goals.is_empty() or not wanted:
-				return
+			if rest > 0.0 or goals.is_empty() or not wanted or not dirty:
+				return   # (nothing changed: the field still holds - no rebuild)
+			dirty = false
 			_next.fill(-1)
 			_queue.clear()
 			_head = 0
@@ -261,6 +263,7 @@ const HEAT_CELL := 4
 var ready_votes: Dictionary = {}     # rat id -> true: voted to start the night early (T)
 var boss_tonight := false
 var killed := 0
+var _nav_turn := false
 var perf := [0, 0, 0, 0]            # usec: whole step, the flow fields, the minds, the bodies (dev measurements)
 var _dead: Array[Automaton] = []     # removed this tick: freed at its end (nothing may touch a freed one mid-tick)
 var nav: NavField
@@ -372,9 +375,14 @@ func step(dt: float) -> void:
 		else:
 			_dusk()
 	var t0 := Time.get_ticks_usec()
-	nav.step(dt, night or not autos.is_empty() or phase_t < 20.0 or not nav.ready)
-	if in_transit() > 0 or (night and not nest_nav.ready):
-		_nest_goals()
+	# the two flow fields never rebuild in the same tick (each is a few ms of work)
+	_nav_turn = not _nav_turn
+	var want_nest := in_transit() > 0 or (night and not nest_nav.ready)
+	if not (want_nest and nest_nav.building and nav.building and _nav_turn):
+		nav.step(dt, night or not autos.is_empty() or phase_t < 20.0 or not nav.ready)
+	if want_nest and not (nav.building and nest_nav.building and not _nav_turn):
+		if not nest_nav.building:
+			_nest_goals()   # (goals only change between builds)
 		nest_nav.step(dt)
 	perf[1] += Time.get_ticks_usec() - t0
 	_step_nests(dt)
@@ -653,6 +661,9 @@ func _new_nest() -> void:
 func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 	if not on:
 		return
+	if nav != null and MenagerieSystem.solid_to_autos(old_id) != MenagerieSystem.solid_to_autos(new_id):
+		nav.dirty = true            # (the way round has changed: rebuild the fields when next due)
+		nest_nav.dirty = true
 	if old_id == Blocks.SPAWNER and new_id != Blocks.SPAWNER:
 		nests.erase(cell)
 		wrecked[cell] = 0.0
@@ -1299,11 +1310,6 @@ func hit_rat(r: Rat, from: Vector3, kind: String, dir := Vector3.ZERO) -> bool:
 	return true
 
 
-func hurt_rat(r: Rat, _dmg: float, from: Vector3, _knock: float) -> void:
-	## (older callers: a plain hit)
-	hit_rat(r, from, "default")
-
-
 func _send_home(r: Rat, from: Vector3) -> void:
 	## One knock too many: back to base after MM_RESPAWN s, dropping every
 	## cheese it still carried; then a moment's protection.
@@ -1858,11 +1864,11 @@ func _nearest_rat(p: Vector3, radius: float) -> Rat:
 
 
 func _prey(p: Vector3, radius: float) -> Rat:
-	## The nearest rat carrying loot (any cheese, or MM_PREY_SCRAP scrap) within radius.
+	## The nearest rat carrying cheese within radius (the threat rules: cheese makes you a target).
 	var best: Rat = null
 	var bd := radius
 	for r in m.rats:
-		if downed.has(r.id) or r.mm_grace > 0.0 or r.flying or (r.carried <= 0 and r.scrap < Config.MM_PREY_SCRAP):
+		if downed.has(r.id) or r.mm_grace > 0.0 or r.flying or r.carried <= 0:
 			continue
 		var d := r.position.distance_to(p)
 		if d < bd:

@@ -52,8 +52,8 @@ uniform float near_grid = 70.0;                // (Graphics setting) corner occl
 uniform float detail_scale = 1.0;               // (Graphics setting) 0 = no fluting / fibres / relief at all
 uniform float saturation = 1.15;
 uniform sampler2D scrap_tex : source_color, filter_linear_mipmap;
-uniform sampler3D vox_now : filter_nearest;
-uniform sampler3D vox_orig : filter_nearest;
+uniform sampler2DArray vox_now : filter_nearest;
+uniform sampler2DArray vox_orig : filter_nearest;
 uniform float opaque_lut[128];
 uniform vec3 world_size = vec3(128.0, 64.0, 128.0);
 
@@ -123,7 +123,7 @@ vec3 corrugated(vec3 col, vec2 g, float layers, float detail) {
 }
 
 // 1 if the cell holds an opaque cube (in the map now, or as it was made)
-float solid_in(sampler3D t, ivec3 c) {
+float solid_in(sampler2DArray t, ivec3 c) {
 	if (c.y >= int(world_size.y)) return 0.0;
 	if (c.x < 0 || c.z < 0 || c.y < 0 || c.x >= int(world_size.x) || c.z >= int(world_size.z)) return 1.0;
 	int id = int(texelFetch(t, ivec3(c.x, c.z, c.y), 0).r * 255.0 + 0.5);

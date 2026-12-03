@@ -161,7 +161,6 @@ const MM_WAVE_BASE := 30            # automatons a night at 3 nests: base + per 
 const MM_WAVE_PER_DAY := 14         # (each nest sends its own share: wrecking nests shrinks the raid)
 const MM_PLAYER_SCALE := 0.3       # raid size x (0.7 + this x colony rats): 1 rat 1x, 4 rats 1.9x
 const MM_READY_DUSK := 3.0         # seconds of dusk left once the whole colony votes ready
-const MM_SPAWN_GAP := 0.8           # seconds between spawns from one nest at night
 const MM_MAX_ALIVE := 110           # hard cap on automatons at once (performance)
 const MM_WRENCH_DAMAGE := 22.0
 const MM_WRENCH_CD := 0.45
@@ -187,7 +186,6 @@ const MM_PUMP_DEFLATE := 3.0       # seconds a blown-up machine that survived ta
 const MM_ATTACK_CD := 1.0          # every machine waits at least this long between attacks
 const MM_RAT_BUILD_CD := 0.6       # Clockwork Rat: seconds between dirt blocks it builds
 const MM_PUMP_SLOW := 0.4          # a machine on a Pump Gun nozzle moves at this fraction of its speed
-const MM_PREY_SCRAP := 30           # a rat carrying this much scrap (or any cheese) is worth a detour to the machines
 const MM_PREY_RANGE := 12.0         # ...if it is this close to them on their way to the vault
 const MM_LOOT_BASE := 2             # scrap a destroyed automaton drops (plus its own bonus)
 

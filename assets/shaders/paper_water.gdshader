@@ -7,7 +7,7 @@ render_mode blend_mix, cull_disabled, unshaded, depth_draw_opaque;
 // white paper foam with a cut wavy edge. Glass is cellophane.
 // UV.x is ChunkMesher's paper code (19 water, 7 cellophane, 0 as given).
 
-uniform sampler3D vox_now : filter_nearest;
+uniform sampler2DArray vox_now : filter_nearest;
 uniform float opaque_lut[128];
 uniform vec3 world_size = vec3(128.0, 64.0, 128.0);
 

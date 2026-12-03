@@ -91,7 +91,8 @@ func _shot(slot_name: String, id: int, face: String) -> void:
 		w.set_raw(c.x, c.y, c.z, Blocks.AIR)
 	for y in VoxelWorld.SY:
 		w._vox_layers[y] = w._vox_layer(y)
-	w._vox_now.update(w._vox_layers)
+	for y in w._vox_layers.size():
+		w._vox_now.update_layer(w._vox_layers[y], y)
 	mi.mesh = ChunkMesher.build(w, Vector3i.ZERO, w._mat_opaque, w._mat_trans)
 	var light := DirectionalLight3D.new()
 	light.light_energy = 0.55

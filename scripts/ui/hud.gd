@@ -35,21 +35,10 @@ var _belt_items: Array[PanelContainer] = []   # the open category's items
 const BELT_SHOWN := 8
 var _wheel: Control                # the hold-to-pick wheel
 var _wheel_key := ""
-var _q_cap: Label                # the key printed on the Q gadget slot
-var _gear_cap: Label             # ...and on the gear slot
 var _hint_rows: Array = []        # [action, key cap, label, row] per key hint in the right panel
-var _slots: Array[PanelContainer] = []
-var _slot_counts: Array[Label] = []
-var _tool_slots: Array[PanelContainer] = []
-var _q_name: Label
-var _gear_name: Label
-var _q_icon: TextureRect
-var _gear_icon: TextureRect
 var _ability_box: VBoxContainer
 var _ability_ids: Array = []
-var _gear_state: Label
 var _stash_labels: Dictionary = {}   # resource -> Label in the stash section
-var _q_count: Label
 var _status: Label
 var _cheese_row: HBoxContainer
 var _mm_banner: Label            # Menagerie: knocked out / protected countdowns, mid-screen
@@ -63,7 +52,6 @@ var _toasts: VBoxContainer
 var _marker_labels: Array[HBoxContainer] = []   # an icon (or text) and the distance, per marker in view
 ## Markers drawn as a little picture (and the distance) rather than words.
 const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese", "RAID!": "raid"}
-var _paint_chip: ColorRect
 var _dialog: Control
 var results: ResultsScreen      # the end-of-match screen, once it is up
 var _dialog_kind := ""

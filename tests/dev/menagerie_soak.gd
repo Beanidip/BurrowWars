@@ -24,8 +24,13 @@ func _ready() -> void:
 	var limit := int(OS.get_environment("STEPS")) if OS.get_environment("STEPS") != "" else 60 * 60 * 40
 	while not m.over and steps < limit:
 		var a := Time.get_ticks_usec()
+		var p0: Array = mm.perf.duplicate()
 		m.step(dt)
 		var us := Time.get_ticks_usec() - a
+		if us > 8000:
+			# a slow tick: where did it go?
+			print("SLOW tick %.1f ms at t=%.0f: menagerie %.1f (flow %.1f, minds %.1f, bodies %.1f)  machines %d" % [us / 1000.0, m.time,
+				(mm.perf[0] - p0[0]) / 1000.0, (mm.perf[1] - p0[1]) / 1000.0, (mm.perf[2] - p0[2]) / 1000.0, (mm.perf[3] - p0[3]) / 1000.0, mm.autos.size()])
 		total += us
 		worst = maxi(worst, us)
 		steps += 1

@@ -22,6 +22,9 @@ var _cam_yaw := 0.0
 var _builds_left := 0              # machine models still allowed to be built this frame (spread a big spawn out)
 var _fx_budget := 0.0              # spawn puffs / sounds allowed right now (refills over time)
 var _blob_mat: StandardMaterial3D
+var _puff_meshes: Dictionary = {}
+var _confetti_mesh: QuadMesh
+var _confetti_ramp: Gradient
 const BUILDS_PER_FRAME := 4
 static var model_range := 70.0     # machines further than this aren't drawn (the Graphics setting)
 var _models: Dictionary = {}       # automaton uid -> Node3D
@@ -693,10 +696,13 @@ func _puff(pos: Vector3, c: Color, amount := 10, speed := 3.0, size := 0.12) -> 
 	if listener_far(pos):
 		return
 	var p := CPUParticles3D.new()
-	var b := BoxMesh.new()
-	b.size = Vector3.ONE * size
-	b.material = _mat(c)
-	p.mesh = b
+	var key := "%s|%.2f" % [c.to_html(), size]
+	if not _puff_meshes.has(key):   # (one mesh per colour and size, shared by every puff)
+		var b := BoxMesh.new()
+		b.size = Vector3.ONE * size
+		b.material = _mat(c)
+		_puff_meshes[key] = b
+	p.mesh = _puff_meshes[key]
 	p.amount = amount
 	p.one_shot = true
 	p.explosiveness = 1.0
@@ -717,14 +723,21 @@ func _confetti(pos: Vector3) -> void:
 	if listener_far(pos):
 		return
 	var p := CPUParticles3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(0.09, 0.06)
-	var qm := StandardMaterial3D.new()
-	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.vertex_color_use_as_albedo = true
-	qm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	q.material = qm
-	p.mesh = q
+	if _confetti_mesh == null:   # (built once, shared by every burst)
+		_confetti_mesh = QuadMesh.new()
+		_confetti_mesh.size = Vector2(0.09, 0.06)
+		var qm := StandardMaterial3D.new()
+		qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		qm.vertex_color_use_as_albedo = true
+		qm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_confetti_mesh.material = qm
+		_confetti_ramp = Gradient.new()
+		_confetti_ramp.offsets = PackedFloat32Array()
+		_confetti_ramp.colors = PackedColorArray()
+		for i in CONFETTI.size():
+			_confetti_ramp.add_point(float(i) / float(CONFETTI.size() - 1), CONFETTI[i])
+		_confetti_ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	p.mesh = _confetti_mesh
 	p.amount = 46
 	p.one_shot = true
 	p.explosiveness = 0.95
@@ -742,13 +755,7 @@ func _confetti(pos: Vector3) -> void:
 	p.angle_max = 360.0
 	p.particle_flag_rotate_y = false
 	p.particle_flag_align_y = false
-	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array()
-	grad.colors = PackedColorArray()
-	for i in CONFETTI.size():
-		grad.add_point(float(i) / float(CONFETTI.size() - 1), CONFETTI[i])
-	grad.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
-	p.color_initial_ramp = grad
+	p.color_initial_ramp = _confetti_ramp
 	p.position = pos
 	add_child(p)
 	p.emitting = true
@@ -756,8 +763,7 @@ func _confetti(pos: Vector3) -> void:
 
 
 func listener_far(pos: Vector3) -> bool:
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	return cam != null and cam.global_position.distance_to(pos) > 60.0
+	return _cam_pos != Vector3.ZERO and _cam_pos.distance_to(pos) > 60.0
 
 
 func _tracer(a: Vector3, b: Vector3, c: Color) -> void:
