@@ -332,7 +332,7 @@ cheese: your score drops by one and they carry it. An alarm toast and a RAID mar
 when it starts. While any defender stands in the base the timer is frozen. A bonk, stun or
 stepping out resets it. A thief can only take what it can carry and still has to walk home.
 
-**Carry speed by load.** 1 cheese 45%, 2 cheese 34%, 3 cheese 25% (`Config.CARRY_SPEED`).
+**Carry speed by load.** 1 cheese 52%, 2 cheese 40%, 3 cheese 30% (`Config.CARRY_SPEED`).
 
 **Digger power.** Aimed block takes 2 hits per swing; the 26 blocks around it take 1.
 

@@ -61,13 +61,18 @@ func _ready() -> void:
 	for i in 4:
 		var a := mm.spawn(["clock_rat", "scrapclaw", "cheese_fox", "clock_rat"][i], Vector3i(x0 + 10 + i * 2, gy - 1, z0 + 7))
 		a.position = Vector3(x0 + 10.5 + i * 2.2, gy, z0 + 7.5)
-		a.yaw = 0.4
+		a.yaw = PI + 0.4 * (i - 1.5)
 		a.stun = 999.0
 	w.set_block(Vector3i(x0 + 21, gy, z0 + 1), Blocks.CANNON)
 	s.m.siege.register(Vector3i(x0 + 21, gy, z0 + 1), Blocks.CANNON, s.player)
 	w.set_block(Vector3i(x0 + 21, gy, z0 + 5), Blocks.CRANE)
 	s.m.siege.register(Vector3i(x0 + 21, gy, z0 + 5), Blocks.CRANE, s.player)
 	s.player.equipped = "wrench"
+	if OS.get_environment("NIGHT") != "":
+		mm.night = true
+		mm.phase_t = 300.0
+		for a in mm.autos:
+			a.stun = 999.0
 	look(Vector3(x0 + 9.5, gy + 6.5, z0 + 12.5), Vector3(x0 + 9.5, gy, z0 + 3.0))
 	await snap("gadgets_wide", out, 40)
 	look(Vector3(x0 + 4.5, gy + 3.2, z0 + 6.5), Vector3(x0 + 4.5, gy, z0 + 1.5))

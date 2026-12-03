@@ -9,6 +9,13 @@ extends Node3D
 
 var m: Match
 var env: Environment
+var sun: DirectionalLight3D
+var _day_sun := Color.WHITE
+var _day_sun_e := 1.0
+var _day_amb := Color.WHITE
+var _day_amb_e := 1.0
+var _day_fog := Color.WHITE
+var _glow_mat: StandardMaterial3D
 var _models: Dictionary = {}       # automaton uid -> Node3D
 var _seen_hp: Dictionary = {}      # uid -> hp last frame (to flash on a hit)
 var _flash: Dictionary = {}        # uid -> seconds of hit flash left
@@ -24,7 +31,11 @@ var _t := 0.0
 
 const NIGHT_TINT := Color(0.34, 0.38, 0.62)
 const NIGHT_SKY := Color(0.07, 0.08, 0.18)
-const EYE := Color(1.0, 0.12, 0.08)
+const EYE := Color(1.0, 0.32, 0.16)
+const MOON := Color(0.72, 0.82, 1.0)          # night: blue-white moonlight
+const NIGHT_AMBIENT := Color(0.5, 0.58, 0.9)
+const CONFETTI := [Color(0.95, 0.3, 0.45), Color(1.0, 0.82, 0.2), Color(0.3, 0.75, 0.95), Color(0.45, 0.85, 0.4),
+	Color(0.75, 0.45, 0.95), Color(1.0, 0.55, 0.2), Color(1.0, 1.0, 1.0)]
 
 
 func _ready() -> void:
@@ -46,6 +57,20 @@ func _ready() -> void:
 	layer.add_child(_night)
 	if env != null:
 		_day_bg = env.background_color
+		_day_amb = env.ambient_light_color
+		_day_amb_e = env.ambient_light_energy
+		_day_fog = env.fog_light_color
+	if sun != null:
+		_day_sun = sun.light_color
+		_day_sun_e = sun.light_energy
+	# the soft halo round a machine's glowing eyes (added light)
+	_glow_mat = StandardMaterial3D.new()
+	_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow_mat.albedo_color = Color(1.0, 0.4, 0.2, 0.3)
+	_glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_glow_mat.no_depth_test = false
 
 
 func _mat(c: Color, glow := false) -> Material:
@@ -68,9 +93,23 @@ func _mat(c: Color, glow := false) -> Material:
 func _box(parent: Node3D, size: Vector3, pos: Vector3, c: Color, rot := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var b := BoxMesh.new()
-	b.size = size
+	b.size = size * (1.5 if c == EYE else 1.0)   # (eyes: a little bigger, so the glow reads)
 	mi.mesh = b
 	mi.material_override = PaperKit.mat(c, PaperKit.AUTO, true, 2.5)   # (cut card edges)
+	if c == EYE:
+		# glowing eyes: a flat bright colour the light doesn't touch, and a halo
+		mi.material_override = _mat(EYE, true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var halo := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = maxf(size.x, size.y) * 1.25
+		sm.height = sm.radius * 2.0
+		sm.radial_segments = 8
+		sm.rings = 4
+		halo.mesh = sm
+		halo.material_override = _glow_mat
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(halo)
 	mi.position = pos
 	mi.rotation = rot
 	parent.add_child(mi)
@@ -372,11 +411,18 @@ func _process(dt: float) -> void:
 	var mm := m.menagerie
 	# night
 	var n := mm.night_amount()
-	var red := mm.cavern()   # (the Cavern Fields: a blood-red night over the caves)
-	_night.color = Color.WHITE.lerp(Color(0.66, 0.36, 0.38) if red else NIGHT_TINT, n * 0.85)
+	# moonlight: the sun turns blue-white and dim, the shade goes cool blue, and
+	# a light blue wash darkens the painted sky; unlit things (the machines'
+	# glowing eyes) stay bright against it
+	_night.color = Color.WHITE.lerp(NIGHT_TINT, n * 0.55)
+	if sun != null:
+		sun.light_color = _day_sun.lerp(MOON, n)
+		sun.light_energy = lerpf(_day_sun_e, _day_sun_e * 0.45, n)
 	if env != null:
-		env.background_color = _day_bg.lerp(Color(0.32, 0.07, 0.08) if red else NIGHT_SKY, n)
-		env.fog_light_color = env.background_color
+		env.background_color = _day_bg.lerp(NIGHT_SKY, n)
+		env.ambient_light_color = _day_amb.lerp(NIGHT_AMBIENT, n)
+		env.ambient_light_energy = lerpf(_day_amb_e, _day_amb_e * 0.7, n)
+		env.fog_light_color = _day_fog.lerp(Color(0.32, 0.4, 0.62), n)
 	# automatons
 	var alive := {}
 	for a in mm.autos:
@@ -520,6 +566,54 @@ func _puff(pos: Vector3, c: Color, amount := 10, speed := 3.0, size := 0.12) -> 
 	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 
+func _confetti(pos: Vector3) -> void:
+	## A machine scrapped: a small pop of paper confetti that flutters down.
+	if listener_far(pos):
+		return
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.06)
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.vertex_color_use_as_albedo = true
+	qm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.material = qm
+	p.mesh = q
+	p.amount = 46
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.lifetime = 1.8
+	p.spread = 180.0
+	p.direction = Vector3.UP
+	p.initial_velocity_min = 2.5
+	p.initial_velocity_max = 6.0
+	p.gravity = Vector3(0, -4.0, 0)          # (paper: falls slowly)
+	p.damping_min = 2.0
+	p.damping_max = 3.5
+	p.angular_velocity_min = -540.0
+	p.angular_velocity_max = 540.0
+	p.angle_min = 0.0
+	p.angle_max = 360.0
+	p.particle_flag_rotate_y = false
+	p.particle_flag_align_y = false
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array()
+	grad.colors = PackedColorArray()
+	for i in CONFETTI.size():
+		grad.add_point(float(i) / float(CONFETTI.size() - 1), CONFETTI[i])
+	grad.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	p.color_initial_ramp = grad
+	p.position = pos
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(2.2).timeout.connect(p.queue_free)
+
+
+func listener_far(pos: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam != null and cam.global_position.distance_to(pos) > 60.0
+
+
 func _tracer(a: Vector3, b: Vector3, c: Color) -> void:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -569,6 +663,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_puff(pos, Color(0.66, 0.66, 0.7), 14, 5.0, 0.1)
 			_hear("tnt_pop", pos, 1.3, -2.0)
 		"mm_scrapped":
+			_confetti(pos)
 			_puff(pos, Color(0.6, 0.4, 0.25), 16, 4.5, 0.12)
 			_puff(pos, Color(0.7, 0.7, 0.74), 10, 4.0, 0.08)
 			_hear("break_scrap", pos, 1.0, -2.0)

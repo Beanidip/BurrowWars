@@ -136,6 +136,7 @@ func _ready() -> void:
 		var mv := MenagerieView.new()   # the automatons, sentries, nests and night
 		mv.m = m
 		mv.env = e
+		mv.sun = sun
 		add_child(mv)
 
 	var view := MatchView.new()

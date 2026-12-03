@@ -80,6 +80,16 @@ Upgrades and workshop purchases draw on **shared colony scrap**: what you
 carry first, then the colony pool (deposit scrap into the pool with B at
 base).
 
+## Look and night
+
+- Machines have **glowing eyes**: an unlit bright orange with a soft halo,
+  so they stand out in the dark.
+- A scrapped machine bursts into a small pop of **paper confetti** that
+  flutters down.
+- **Night is moonlit**: the sun turns a dim blue-white, the shade goes cool
+  blue and a light blue wash darkens the painted sky (on every map; the
+  old red night on the Cavern Fields is gone).
+
 ## Attacks
 
 Every machine waits at least `MM_ATTACK_CD` (1 s) between attacks, on rats

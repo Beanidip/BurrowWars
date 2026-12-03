@@ -241,7 +241,7 @@ func test_carry_slowdown() -> void:
 		var ratio := speeds[load] / speeds[0]
 		check(absf(ratio - float(Config.CARRY_SPEED[load])) < 0.04, "carrying %d cheese = %d%% speed (%.2f)" % [load, int(float(Config.CARRY_SPEED[load]) * 100.0), ratio])
 	check(speeds[1] > speeds[2] and speeds[2] > speeds[3], "every extra cheese slows the carrier further")
-	check(is_equal_approx(float(Config.CARRY_SPEED[3]), 0.25), "a full Digger load is the classic 25% crawl")
+	check(is_equal_approx(float(Config.CARRY_SPEED[3]), 0.3), "a full Digger load is a 30% crawl")
 	end(m)
 
 
