@@ -16,6 +16,12 @@ var _day_amb := Color.WHITE
 var _day_amb_e := 1.0
 var _day_fog := Color.WHITE
 var _glow_mat: StandardMaterial3D
+var _music_night := -1             # which playlist is on (-1: not yet chosen)
+var _builds_left := 0              # machine models still allowed to be built this frame (spread a big spawn out)
+var _fx_budget := 0.0              # spawn puffs / sounds allowed right now (refills over time)
+var _blob_mat: StandardMaterial3D
+const BUILDS_PER_FRAME := 4
+const MODEL_RANGE := 70.0          # machines further than this aren't drawn (they fade out)
 var _models: Dictionary = {}       # automaton uid -> Node3D
 var _seen_hp: Dictionary = {}      # uid -> hp last frame (to flash on a hit)
 var _flash: Dictionary = {}        # uid -> seconds of hit flash left
@@ -289,8 +295,39 @@ func _build(a: Automaton) -> Node3D:
 	_box(bar, Vector3(0.6, 0.06, 0.02), Vector3.ZERO, Color(0.1, 0.1, 0.1))
 	var fill := _box(bar, Vector3(0.58, 0.05, 0.03), Vector3.ZERO, Color(0.9, 0.2, 0.15))
 	fill.name = "Fill"
+	# lighter on the GPU: machines cast no real shadows (a soft blob under
+	# each instead) and fade out beyond MODEL_RANGE
+	for mi in root.find_children("*", "GeometryInstance3D", true, false):
+		var g := mi as GeometryInstance3D
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.visibility_range_end = MODEL_RANGE
+		g.visibility_range_end_margin = 6.0
+		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	var blob := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = maxf(0.2, a.body_r * 1.5)
+	disc.bottom_radius = disc.top_radius
+	disc.height = 0.01
+	disc.radial_segments = 10
+	disc.rings = 1
+	blob.mesh = disc
+	blob.material_override = _blob()
+	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blob.position = Vector3(0, 0.03, 0)
+	blob.visibility_range_end = 40.0
+	blob.name = "Blob"
+	root.add_child(blob)
 	add_child(root)
 	return root
+
+
+func _blob() -> StandardMaterial3D:
+	if _blob_mat == null:
+		_blob_mat = StandardMaterial3D.new()
+		_blob_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_blob_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_blob_mat.albedo_color = Color(0.0, 0.0, 0.0, 0.28)
+	return _blob_mat
 
 
 func _animate(a: Automaton, root: Node3D, dt: float) -> void:
@@ -426,6 +463,16 @@ func _process(dt: float) -> void:
 	# a light blue wash darkens the painted sky; unlit things (the machines'
 	# glowing eyes) stay bright against it
 	_night.color = Color.WHITE.lerp(NIGHT_TINT, n * 0.55)
+	# music: Rat Grass Valley and Sprinkle Ring by day, Ratcano Run and Mr Bones for the raids
+	var want := 1 if mm.night else 0
+	if want != _music_night and not m.over:
+		_music_night = want
+		if mm.night:
+			Sfx.night_music()
+		else:
+			Sfx.day_music()
+	_builds_left = BUILDS_PER_FRAME
+	_fx_budget = minf(6.0, _fx_budget + dt * 8.0)
 	if sun != null:
 		sun.light_color = _day_sun.lerp(MOON, n)
 		sun.light_energy = lerpf(_day_sun_e, _day_sun_e * 0.45, n)
@@ -440,6 +487,9 @@ func _process(dt: float) -> void:
 		alive[a.uid] = true
 		var root: Node3D = _models.get(a.uid)
 		if root == null or not is_instance_valid(root):
+			if _builds_left <= 0:
+				continue   # (a big spawn: the rest are built over the next frames)
+			_builds_left -= 1
 			root = _build(a)
 			var eyes: Array = []
 			for e in root.find_children("*", "MeshInstance3D", true, false):
@@ -562,6 +612,8 @@ func _me_id() -> int:
 
 
 func _puff(pos: Vector3, c: Color, amount := 10, speed := 3.0, size := 0.12) -> void:
+	if listener_far(pos):
+		return
 	var p := CPUParticles3D.new()
 	var b := BoxMesh.new()
 	b.size = Vector3.ONE * size
@@ -651,8 +703,11 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"mm_dawn":
 			Sfx.play("discovery_chime", -2.0)
 		"mm_spawn":
-			_hear("windup", pos, 0.7, -4.0)
-			_puff(pos + Vector3(0, 0.5, 0), Color(0.5, 0.2, 0.15), 8, 2.5)
+			# (a big wave: only a few puffs and sounds at once)
+			if _fx_budget >= 1.0:
+				_fx_budget -= 1.0
+				_hear("windup", pos, 0.7, -4.0)
+				_puff(pos + Vector3(0, 0.5, 0), Color(0.5, 0.2, 0.15), 8, 2.5)
 		"mm_shot":
 			var arr: Array = data
 			_tracer(pos, arr[0], Color(1.0, 0.85, 0.4))

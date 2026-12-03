@@ -24,6 +24,7 @@ var use_x := true
 var stuck_t := 0.0
 var stuck_pos := Vector3.ZERO
 var stuck_count := 0
+var climb_t := 0.0             # seconds left pillaring up (stuck: going over the top)
 var jitter := 0.0
 var final_run := false
 var rest_t := 0.0
@@ -72,6 +73,11 @@ func think(dt: float) -> void:
 		if carrier != null:
 			target = carrier
 	_track_stuck(dt)
+	if climb_t > 0.0:
+		# stuck: build straight up (a dirt pillar), then carry on from the top
+		climb_t -= dt
+		_vertical(rat.feet_cell(), 1.0)
+		return
 	if detour_t > 0.0:
 		detour_t -= dt
 		_step_level(detour_dir)
@@ -456,12 +462,52 @@ func _vertical(c: Vector3i, dy: float) -> void:
 			_dig(below)
 
 
+func _diggable(c: Vector3i) -> bool:
+	## Whether this bot may dig its way through c (not a teammate's build, not unbreakable).
+	var id := m.world.get_cell(c)
+	if not VoxelWorld.in_bounds(c) or m.built_by_team(c) == rat.team:
+		return false
+	var own_gate := Blocks.is_gate(id) and Blocks.gate_team(id) == rat.team
+	return Blocks.HITS[id] > 0 or own_gate or id == Blocks.TNT
+
+
+func _climb(c: Vector3i, dir: Vector3i) -> bool:
+	## A wall ahead it can't or mustn't dig through: hop onto it if it's one
+	## block high, otherwise pillar up with dirt beside it until it can step
+	## across. Returns false when there's no way up (then it goes round).
+	var ahead := c + dir
+	if _solid(c + UP) and not _diggable(c + UP):
+		return false   # (no headroom either)
+	if _solid(c + UP):
+		_dig(c + UP)
+		return true
+	if not _solid(ahead + UP):
+		# one block high: jump onto it
+		if rat.on_floor:
+			rat.jump_pressed = true
+		_walk(dir)
+		return true
+	# taller: build up under itself (jump, then dirt into the cell it left)
+	if rat.on_floor:
+		rat.jump_pressed = true
+	elif rat.vel.y < 2.0 and not _solid(c + DOWN) and absf(rat.position.y - floorf(rat.position.y)) > 0.05:
+		if m.try_place_mat(rat, c + DOWN, "dirt") != "":
+			return false   # (out of dirt, or not allowed here)
+	rat.wish = Vector3.ZERO
+	_face(Vector3(dir))
+	return true
+
+
 func _step_up(c: Vector3i, dir: Vector3i) -> void:
 	var ahead := c + dir
 	if _solid(c + UP):
 		_dig(c + UP)
 		return
 	if _solid(ahead + UP):
+		if not _diggable(ahead + UP):
+			if not _climb(c, dir):
+				_start_detour()
+			return
 		_dig(ahead + UP)
 		return
 	if not _solid(ahead) and rat.on_floor:
@@ -492,6 +538,11 @@ func _step_level(dir: Vector3i) -> void:
 	var c := rat.feet_cell()
 	var ahead := c + dir
 	if _solid(ahead):
+		if not _diggable(ahead):
+			# a wall it mustn't break: over it
+			if not _climb(c, dir):
+				_start_detour()
+			return
 		_dig(ahead)
 		return
 	var below := ahead + DOWN
@@ -566,7 +617,10 @@ func _track_stuck(dt: float) -> void:
 		stuck_count = 0
 	else:
 		stuck_count += 1
-		_start_detour()
+		if stuck_count == 1:
+			climb_t = 2.5   # (first try: build up and over whatever is in the way)
+		else:
+			_start_detour()
 		if rat.on_floor:
 			rat.jump_pressed = true
 		if stuck_count >= 4:

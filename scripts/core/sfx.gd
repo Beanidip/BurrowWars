@@ -7,6 +7,9 @@ extends Node
 const POOL := 10
 const DIR := "res://assets/sfx/"
 const TITLE_THEME := "res://assets/music/sneak_rat.ogg"
+## Mechanical Menagerie: calm by day, driving during the night raids.
+const DAY_PLAYLIST := ["res://assets/music/rat_grass_valley.ogg", "res://assets/music/sprinkle_ring.ogg"]
+const NIGHT_PLAYLIST := ["res://assets/music/ratcano_run.ogg", "res://assets/music/mr_bones.ogg"]
 const GAME_PLAYLIST := ["res://assets/music/mr_bones.ogg", "res://assets/music/ratcano_run.ogg", "res://assets/music/rat_grass_valley.ogg", "res://assets/music/sprinkle_ring.ogg"]
 
 var _players: Array[AudioStreamPlayer] = []
@@ -79,6 +82,14 @@ func title_theme() -> void:
 
 func game_music() -> void:
 	play_playlist(GAME_PLAYLIST)
+
+
+func day_music() -> void:
+	play_playlist(DAY_PLAYLIST)
+
+
+func night_music() -> void:
+	play_playlist(NIGHT_PLAYLIST)
 
 
 func _start(path: String) -> void:
