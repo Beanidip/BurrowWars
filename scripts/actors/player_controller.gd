@@ -59,8 +59,6 @@ var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_for: Blueprint
 var _shake := 0.0
-var _preview: MeshInstance3D      # see-through block / gadget where a right click would put it
-var _preview_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -105,16 +103,6 @@ func _ready() -> void:
 	_ghost.material_override = _ghost_mat
 	_ghost.visible = false
 	add_child(_ghost)
-	_preview = MeshInstance3D.new()
-	var pb := BoxMesh.new()
-	pb.size = Vector3.ONE * 0.98
-	_preview.mesh = pb
-	_preview_mat = _clear_mat(Color(1, 1, 1, 0.3))
-	_preview_mat.no_depth_test = false
-	_preview.material_override = _preview_mat
-	_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_preview.visible = false
-	add_child(_preview)
 	select("blocks")   # (start with blocks in hand)
 	m.fx.connect(_on_fx)
 
@@ -833,7 +821,6 @@ func _update_tool_visuals() -> void:
 	_highlight.visible = false
 	_select_box.visible = false
 	_ghost.visible = false
-	_preview.visible = false
 	var mc := machine()
 	if mc != null:
 		var names := {Blocks.CANNON: "Scrap Cannon", Blocks.CRANE: "Wrecking Crane", Blocks.DOZER: "Bulldozer"}
@@ -859,9 +846,7 @@ func _update_tool_visuals() -> void:
 			var mat := String(ClassDefs.MATS[selected_mat])
 			tool_text = "Chisel  -  LMB carve, RMB add %s  (%.2f blocks of it spare)" % [mat, float(m._micro_available(rat, mat)) / 343.0]
 	if aim.is_empty():
-		_preview.visible = false
 		return
-	_update_preview()
 	# thin team-coloured square on the targeted face (microvoxel-sized for the chisel)
 	var n := Vector3(Vector3i(aim["normal"]))
 	var s := 1.0
@@ -921,27 +906,6 @@ func _update_pantograph() -> void:
 	_ghost_mat.albedo_color = Color(0.45, 1.0, 0.5, 0.35) if paste_error == "" else Color(1.0, 0.3, 0.25, 0.4)
 	if paste_error != "":
 		tool_text = "Can't build here: " + paste_error
-
-
-func _update_preview() -> void:
-	## Blocks and gadgets: a see-through copy where a right click would put it.
-	_preview.visible = false
-	if tool != Tool.DIG or (cat != "blocks" and cat != "gadgets") or current() == "":
-		return
-	var cell := _place_cell()
-	if m.world.get_cell(cell) != Blocks.AIR:
-		return
-	var col := Color.WHITE
-	if cat == "blocks":
-		col = Blocks.paint_color(selected_color) if painting() else Blocks.COLOR[ClassDefs.MAT_BLOCK.get(current(), Blocks.DIRT)]
-	else:
-		var id := ClassDefs.gadget_block(current(), rat.team, forward())
-		if id <= 0:
-			return   # (thrown and walking gadgets: no block to show)
-		col = Blocks.COLOR[id]
-	_preview_mat.albedo_color = Color(col.r, col.g, col.b, 0.35)
-	_preview.position = Vector3(cell) + Vector3(0.5, 0.5, 0.5)
-	_preview.visible = true
 
 
 static func _ghost_mesh(bp: Blueprint) -> ArrayMesh:

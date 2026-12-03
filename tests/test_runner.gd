@@ -7737,12 +7737,9 @@ func test_toolbelt() -> void:
 	ctl.selected_color = 0
 	ctl._secondary()
 	check(ctl.selected_color == 3, "right click picks its colour up")
-	# blocks and gadgets: left still digs; a see-through preview where right would build
+	# blocks and gadgets: left still digs
 	ctl.select("blocks", "dirt")
 	check(ctl._lmb_digs(), "with blocks in hand left click digs")
-	ctl.aim = {"cell": ARENA + Vector3i(-2, -1, 0), "normal": Vector3i(0, 1, 0), "point": Vector3(ARENA) + Vector3(-1.5, 0, 0.5)}
-	ctl._update_preview()
-	check(ctl._preview.visible and ctl._preview.position.is_equal_approx(Vector3(ARENA + Vector3i(-2, 0, 0)) + Vector3(0.5, 0.5, 0.5)), "a see-through preview shows where it would go")
 	# abilities on the mouse; wheel steps; quick keys
 	ctl.select("abilities")
 	check(ctl.items("abilities").size() == (r.cls["abilities"] as Array).size() and ctl.current() == "ability_1", "Abilities holds the class's abilities")

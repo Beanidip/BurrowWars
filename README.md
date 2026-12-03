@@ -73,7 +73,7 @@ wheel to pick from. Only what you have shows up.
 
 | In hand | Left mouse | Right mouse |
 |---|---|---|
-| A block | Dig / bonk | Place (a see-through preview shows where) |
+| A block | Dig / bonk | Place |
 | A gadget (trap, machine, TNT...) | Dig / bonk | Place / throw (Ctrl: set down gently) |
 | Chisel | Carve a microvoxel | Add one (in your selected block) |
 | Pantograph | Mark two corners to copy | Paste |
