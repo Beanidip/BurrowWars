@@ -4,12 +4,12 @@ extends Control
 
 signal start_requested(settings: Dictionary)
 
-const HELP := """CONTROLS  The toolbelt: Q Blocks, E Gadgets, R Equipment (chisel, pantograph, paintbrush, gear, wrench, pump gun), F Abilities. Each remembers what you last used; the mouse wheel steps through the open one, and holding the key opens a wheel to pick from. Left mouse digs and bonks (or does the tool's main job), right mouse places, deploys or does its second job. C sets the tool up (paint colours, turning a blueprint). T uses machines, G drops a cheese, B the workshop, V the camera.
+const HELP := """CONTROLS  The toolbelt: Q Abilities, E Gadgets, R Equipment (gear, and the wrench and pump gun in the Menagerie), F Build (blocks, painted blocks, paintbrush, chisel, pantograph). Each remembers what you last used; the mouse wheel steps through the open one, and holding the key opens a wheel to pick from. Left mouse digs and bonks (or does the tool's main job), right mouse places, deploys or does its second job. C sets the tool up (paint colours, turning a blueprint). T uses machines, G drops a cheese, B the workshop, V the camera.
 GOAL  Dig up golden cheese and carry it home. First team to the cheese goal wins. Goals go up to 250; the map always holds at least 2.5 cheese per point of goal.
 
 MAPS  Esc > Export map saves the current map. Pick it under Map when you set up a Cheese Race, a hosted game or Free Build. The Maps folder button opens the folder, so you can share .bwmap files.
 
-DIG  Hold left mouse. Dirt takes 2 hits, stone 4, scrap 5. Mined dirt, stone, ice and obsidian go into your stash; place them with right mouse (Q opens your Blocks; the mouse wheel picks the material). Wood is scenery: it breaks but gives nothing.
+DIG  Hold left mouse. Dirt takes 2 hits, stone 4, scrap 5. Mined dirt, stone, ice and obsidian go into your stash; place them with right mouse (F opens your Build menu; the mouse wheel or 1-9 picks the material). Wood is scenery: it breaks but gives nothing.
 
 CHEESE  Each golden block is one cheese. Walk over it to pick it up. Carrying cheese slows you down, more for every extra piece (45% / 34% / 25% speed), and your dash (Shift) is weaker (half with one cheese, less with more) and costs 40 stamina instead of 25 - build highways or get an escort. Walk into your base to bank it. G drops one.
 
@@ -29,7 +29,7 @@ RAIDS  Stand inside the ENEMY base for 3 seconds to steal a cheese they already 
 
 GATES  Aim at your own Team Gate and right-click a gadget to put a ladder, spring, conveyor, wall spring or highway INSIDE it: your team uses the gadget, enemies still bump into the gate. (A highway aimed at the top of a gate lies on top instead.)
 
-CLASSES  Digger: carries 3, Super Dig smashes a 3x3x3. Scout: fast, sniffs out cheese. Builder: patches walls (E), starts with Team Blocks (a gadget only your team can stand on; also in the workshop), free team gates, shops anywhere. Saboteur: TNT and traps. F opens your class abilities (left / right mouse uses them); Z and X use them without switching.
+CLASSES  Digger: carries 3, Super Dig smashes a 3x3x3. Scout: fast, sniffs out cheese. Builder: patches walls (E), starts with Team Blocks (a gadget only your team can stand on; also in the workshop), free team gates, shops anywhere. Saboteur: TNT and traps. Q opens your class abilities (left / right mouse uses them); Z and X use them without switching.
 
 CHISEL (6)  Every block is 7x7x7 microvoxels. Left mouse carves one (it costs a little stamina, so don't hold it down forever), right mouse adds one from the selected material. You climb ledges up to 4 microvoxels automatically, so you can carve stairs. Carving and refilling is zero-sum: 343 microvoxels is one block.
 

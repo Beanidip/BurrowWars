@@ -15,10 +15,10 @@ const KEYS := {
 	"camera_toggle": [KEY_V, "First / third person"],
 	# the toolbelt: four categories, each remembering its last item; the
 	# wheel cycles the open one, holding the key opens a picker wheel
-	"cat_blocks": [KEY_Q, "Toolbelt: Blocks (hold: pick from a wheel)"],
+	"cat_abilities": [KEY_Q, "Toolbelt: Abilities - class powers (hold: pick from a wheel)"],
 	"cat_gadgets": [KEY_E, "Toolbelt: Gadgets - traps and machines"],
-	"cat_equipment": [KEY_R, "Toolbelt: Equipment - tools and gear"],
-	"cat_abilities": [KEY_F, "Toolbelt: Abilities - class powers"],
+	"cat_equipment": [KEY_R, "Toolbelt: Equipment - gear and tools"],
+	"cat_blocks": [KEY_F, "Toolbelt: Build - blocks, paint, chisel, pantograph"],
 	"item_1": [KEY_1, "Item 1 of the open category"],
 	"item_2": [KEY_2, "Item 2 of the open category"],
 	"item_3": [KEY_3, "Item 3 of the open category"],

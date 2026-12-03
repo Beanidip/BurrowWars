@@ -13,13 +13,13 @@ enum Tool { DIG, CHISEL, PANTOGRAPH, BRUSH }
 ## The toolbelt: four categories (Q E R F), each remembering its last item;
 ## the mouse wheel cycles the open one; holding a category key opens a wheel
 ## to pick from directly. Only what you have shows up.
-const CATS := ["blocks", "gadgets", "equipment", "abilities"]
+const CATS := ["abilities", "gadgets", "equipment", "blocks"]   # (in key order: Q E R F)
 const CAT_ACTION := {"blocks": "cat_blocks", "gadgets": "cat_gadgets", "equipment": "cat_equipment", "abilities": "cat_abilities"}
-const CAT_NAME := {"blocks": "Blocks", "gadgets": "Gadgets", "equipment": "Equipment", "abilities": "Abilities"}
+const CAT_NAME := {"blocks": "Build", "gadgets": "Gadgets", "equipment": "Equipment", "abilities": "Abilities"}
 const HOLD_WHEEL := 0.28           # seconds a category key is held before its picker wheel opens
 const BRUSH_REACH := 6.0
 var cat := "blocks"
-var picks: Dictionary = {"blocks": "dirt", "gadgets": "", "equipment": "chisel", "abilities": "ability_1"}
+var picks: Dictionary = {"blocks": "dirt", "gadgets": "", "equipment": "", "abilities": "ability_1"}
 var wheel_open := false            # the picker wheel is up (the HUD draws it)
 var wheel_cat := ""
 var wheel_index := 0
@@ -243,16 +243,16 @@ func items(c: String) -> Array:
 	var out: Array = []
 	match c:
 		"blocks":
+			# Build: the blocks, painted blocks, then the building tools
 			for mat: String in ClassDefs.MATS:
 				if m.unlimited() or int(rat.mats.get(mat, 0)) > 0:
 					out.append(mat)
-			out.append("paint")
+			out.append_array(["paint", "paintbrush", "chisel", "pantograph"])
 		"gadgets":
 			for g: String in ClassDefs.GADGETS:
 				if g != "wrench" and g != "pumpgun" and (m.unlimited() or int(rat.gadgets.get(g, 0)) > 0):
 					out.append(g)
 		"equipment":
-			out.append_array(["chisel", "pantograph", "paintbrush"])
 			for g: String in ["wrench", "pumpgun"]:
 				if int(rat.gadgets.get(g, 0)) > 0:
 					out.append(g)
@@ -294,6 +294,7 @@ func select(c: String, it := "") -> void:
 	if list.is_empty():
 		picks[c] = ""
 		_say({"gadgets": "No gadgets yet - buy some at the workshop (%s)" % Inputs.key_name("workshop"),
+			"equipment": "No gear yet - the workshop sells a Jetpack, a shield and more",
 			"abilities": "Your class has no abilities"}.get(c, "Nothing here yet"))
 	elif list.has(it):
 		picks[c] = it
@@ -342,18 +343,18 @@ func _apply() -> void:
 	tool = Tool.DIG
 	match cat:
 		"blocks":
-			selected_mat = ClassDefs.MATS.find(it) if ClassDefs.MATS.has(it) else ClassDefs.MATS.size()
-		"gadgets":
-			if it != "" and rat.equipped != it:
-				m.set_equipped(rat, it)
-		"equipment":
 			match it:
 				"chisel": tool = Tool.CHISEL
 				"pantograph": tool = Tool.PANTOGRAPH
 				"paintbrush": tool = Tool.BRUSH
-				"wrench", "pumpgun":
-					if rat.equipped != it:
-						m.set_equipped(rat, it)
+				_:
+					selected_mat = ClassDefs.MATS.find(it) if ClassDefs.MATS.has(it) else ClassDefs.MATS.size()
+		"gadgets":
+			if it != "" and rat.equipped != it:
+				m.set_equipped(rat, it)
+		"equipment":
+			if (it == "wrench" or it == "pumpgun") and rat.equipped != it:
+				m.set_equipped(rat, it)
 	if cat != "equipment" and (rat.equipped == "wrench" or rat.equipped == "pumpgun"):
 		var g := String(picks.get("gadgets", ""))   # (put the Menagerie tools away)
 		m.set_equipped(rat, g if int(rat.gadgets.get(g, 0)) > 0 else "")

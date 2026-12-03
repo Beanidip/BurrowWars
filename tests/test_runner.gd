@@ -3345,9 +3345,9 @@ func test_moves_and_blasts() -> void:
 	var lift := [light.position.y - float(y0[0]), heavy.position.y - float(y0[1])]
 	check(lift[1] > 1.0 and lift[1] < lift[0] * 0.65, "carrying cheese, the jetpack lifts about half as far (%.1f vs %.1f)" % [lift[1], lift[0]])
 	# keys: the toolbelt is Q E R F, C sets the tool up, Z / X quick abilities
-	check(Inputs.KEYS["cat_blocks"][0] == KEY_Q and Inputs.KEYS["cat_gadgets"][0] == KEY_E and Inputs.KEYS["cat_equipment"][0] == KEY_R
-		and Inputs.KEYS["cat_abilities"][0] == KEY_F and Inputs.KEYS["tool_config"][0] == KEY_C and not Inputs.KEYS.has("slot_1"),
-		"the toolbelt: Q E R F, C for tool settings, no number keys")
+	check(Inputs.KEYS["cat_abilities"][0] == KEY_Q and Inputs.KEYS["cat_gadgets"][0] == KEY_E and Inputs.KEYS["cat_equipment"][0] == KEY_R
+		and Inputs.KEYS["cat_blocks"][0] == KEY_F and Inputs.KEYS["tool_config"][0] == KEY_C and not Inputs.KEYS.has("slot_1"),
+		"the toolbelt: Q abilities, E gadgets, R equipment, F build; C for tool settings")
 	# TNT and team gadgets
 	var o := ARENA + Vector3i(0, 0, 5)
 	m.world.set_block(o + Vector3i(1, 0, 0), Blocks.TEAM_RED)
@@ -5460,21 +5460,25 @@ func test_gamepad_input() -> void:
 	check(ctl.cat == "blocks" and ctl.current() == "stone" and ctl.selected_mat == 1, "RB picks the next block")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_LEFT_SHOULDER))
 	check(ctl.current() == "dirt", "LB goes back")
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN))
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN, false))
-	check(ctl.cat == "equipment" and ctl.tool == PlayerController.Tool.CHISEL, "D-pad Down opens the Equipment, on the chisel")
+	ctl.select("blocks", "paint")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
-	check(ctl.tool == PlayerController.Tool.PANTOGRAPH, "then the pantograph")
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
+	check(ctl.cat == "blocks" and ctl.tool == PlayerController.Tool.CHISEL, "past the blocks and paint come the chisel...")
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
+	check(ctl.tool == PlayerController.Tool.PANTOGRAPH, "...and the pantograph")
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_LEFT))
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_LEFT, false))
+	check(ctl.cat == "abilities" and ctl.tool == PlayerController.Tool.DIG, "D-pad Left opens the abilities")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_UP))
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_UP, false))
-	check(ctl.cat == "blocks" and ctl.current() == "dirt" and ctl.tool == PlayerController.Tool.DIG, "D-pad Up: back to the blocks, still on dirt (it remembers)")
+	check(ctl.cat == "blocks" and ctl.tool == PlayerController.Tool.PANTOGRAPH, "D-pad Up: back to building, still on the pantograph (it remembers)")
 	# held: the picker wheel
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN))
-	ctl._cat_down["equipment"] = Time.get_ticks_msec() / 1000.0 - 1.0
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_UP))
+	ctl._cat_down["blocks"] = Time.get_ticks_msec() / 1000.0 - 1.0
 	ctl._process(0.01)
-	check(ctl.wheel_open and ctl.wheel_cat == "equipment", "held, it opens the category's wheel")
-	ctl.wheel_index = ctl.items("equipment").find("paintbrush")
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN, false))
+	check(ctl.wheel_open and ctl.wheel_cat == "blocks", "held, it opens the category's wheel")
+	ctl.wheel_index = ctl.items("blocks").find("paintbrush")
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_UP, false))
 	check(not ctl.wheel_open and ctl.tool == PlayerController.Tool.BRUSH, "let go: the item pointed at is in hand (the paintbrush)")
 	# a blueprint is turned from the C menu
 	var bp := Blueprint.new()
@@ -7710,7 +7714,7 @@ func test_toolbelt() -> void:
 	var blocks := ctl.items("blocks")
 	check(blocks.has("dirt") and not blocks.has("stone") and blocks.has("ice") and blocks.has("paint"), "Blocks shows only what you have (no stone left)")
 	ctl.select("blocks", "ice")
-	ctl.select("equipment", "pantograph")
+	ctl.select("abilities")
 	ctl.select("blocks")
 	check(ctl.current() == "ice", "each category remembers its item")
 	r.gadgets.clear()
@@ -7725,7 +7729,7 @@ func test_toolbelt() -> void:
 	ctl._secondary()
 	check(m.world.get_cell(ARENA + Vector3i(2, 0, 0)) != Blocks.AIR and int(r.gadgets["trap"]) == 1, "right mouse places the trap")
 	# the paintbrush: left paints, right picks up a colour
-	ctl.select("equipment", "paintbrush")
+	ctl.select("blocks", "paintbrush")
 	check(ctl.tool == PlayerController.Tool.BRUSH and not ctl._lmb_digs(), "the paintbrush's left click paints instead of digging")
 	var wall := ARENA + Vector3i(0, 0, 2)
 	m.world.set_block(wall, Blocks.DIRT)
@@ -7754,9 +7758,8 @@ func test_toolbelt() -> void:
 	k3.pressed = true
 	ctl._unhandled_input(k3)
 	check(ctl.current() == ctl.items("blocks")[2] and ctl.current() == "paint", "3 picks the third item of the open category (dirt, ice, paint)")
-	ctl.select("equipment", "chisel")
-	ctl.pick_number(2)
-	check(ctl.tool == PlayerController.Tool.PANTOGRAPH, "and in the Equipment, 2 is the pantograph")
+	ctl.pick_number(ctl.items("blocks").find("pantograph") + 1)
+	check(ctl.tool == PlayerController.Tool.PANTOGRAPH, "the pantograph has its number in the Build menu too")
 	remove_child(ctl)
 	ctl.free()
 	end(m)

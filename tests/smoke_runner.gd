@@ -362,9 +362,9 @@ func _run() -> void:
 	s.ctl.first_person = true
 	look_at(s, Vector3(block) + Vector3(0.0, 0.6, 0.5))
 	await frames(8)
-	s.ctl.select("equipment", "chisel")
+	s.ctl.select("blocks", "chisel")
 	await frames(2)
-	check(s.ctl.tool == PlayerController.Tool.CHISEL, "the chisel is in the Equipment (R)")
+	check(s.ctl.tool == PlayerController.Tool.CHISEL, "the chisel is in the Build menu (F)")
 	check(s.ctl.aim.has("micro") and Vector3i(s.ctl.aim["cell"]) == block, "chisel targets a single microvoxel of the aimed block")
 	for my in range(2, 7):
 		for mz in range(2, 5):
@@ -384,9 +384,9 @@ func _run() -> void:
 	await frames(6)
 	await shot("16_chisel")
 	# pantograph: copy the carved block and the ice on top of it, rotate, preview, paste
-	s.ctl.select("equipment", "pantograph")
+	s.ctl.select("blocks", "pantograph")
 	await frames(2)
-	check(s.ctl.tool == PlayerController.Tool.PANTOGRAPH, "the pantograph is in the Equipment (R)")
+	check(s.ctl.tool == PlayerController.Tool.PANTOGRAPH, "the pantograph is in the Build menu (F)")
 	s.ctl.corner = block
 	s.ctl.corner_set = true
 	look_at(s, Vector3(block) + Vector3(0.0, 1.5, 0.5))   # second corner: the ice block on top
@@ -404,7 +404,8 @@ func _run() -> void:
 	check(w.has_micro(origin) and w.get_cell(origin + Vector3i(0, 1, 0)) == Blocks.ICE, "paste rebuilds the carved block and the block above it")
 	check(w.micro_count(origin) == w.micro_count(block), "pasted copy has the same microvoxel count")
 	await press("cat_blocks")
-	check(s.ctl.tool == PlayerController.Tool.DIG and s.ctl.cat == "blocks", "Q goes back to blocks")
+	s.ctl.select("blocks", "dirt")
+	check(s.ctl.tool == PlayerController.Tool.DIG and s.ctl.cat == "blocks", "back to placing blocks")
 	# Mobile TNT thrown with Q
 	s.ctl.first_person = false
 	look_at(s, Vector3(pad) + Vector3(8.5, 3.0, -3.5))
@@ -473,8 +474,8 @@ func _run() -> void:
 	await frames(10)
 	await shot("22_siege_yard")
 	# --- v1.2: target outline, floor-laid conveyor, key swap, team blocks, water, lava ---
-	check(Inputs.KEYS["cat_blocks"][0] == KEY_Q and Inputs.KEYS["cat_gadgets"][0] == KEY_E and Inputs.KEYS["cat_equipment"][0] == KEY_R
-		and Inputs.KEYS["cat_abilities"][0] == KEY_F and Inputs.KEYS["interact"][0] == KEY_T, "Q E R F open the toolbelt categories, T pilots siege machines")
+	check(Inputs.KEYS["cat_abilities"][0] == KEY_Q and Inputs.KEYS["cat_gadgets"][0] == KEY_E and Inputs.KEYS["cat_equipment"][0] == KEY_R
+		and Inputs.KEYS["cat_blocks"][0] == KEY_F and Inputs.KEYS["interact"][0] == KEY_T, "Q E R F open the toolbelt categories, T pilots siege machines")
 	s.ctl.first_person = true
 	s.player.position = Vector3(pad) + Vector3(-3.5, 0, -4.5)
 	s.player.vel = Vector3.ZERO
@@ -558,7 +559,7 @@ func _run() -> void:
 	# chisel a dab of colour onto plain stone
 	var plain := pad + Vector3i(-3, 0, 0)
 	w.set_block(plain, Blocks.STONE)
-	s.ctl.select("equipment", "chisel")
+	s.ctl.select("blocks", "chisel")
 	s.ctl.selected_color = 0
 	look_at(s, Vector3(plain) + Vector3(0.0, 0.5, 0.5))
 	await frames(6)

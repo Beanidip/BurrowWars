@@ -64,10 +64,10 @@ wheel to pick from. The items of the open category are numbered: 1-9 pick one di
 
 | Key | Category | Holds |
 |---|---|---|
-| Q | Blocks | dirt, stone, ice, obsidian, painted blocks / glass |
+| Q | Abilities | your class's two abilities |
 | E | Gadgets | traps, springs, ladders, TNT, conveyors, gates, siege machines, sentries... |
-| R | Equipment | chisel, pantograph, paintbrush, your gear; Tinker Wrench and Pump Gun in the Menagerie |
-| F | Abilities | your class's two abilities |
+| R | Equipment | your gear; Tinker Wrench and Pump Gun in the Menagerie |
+| F | Build | dirt, stone, ice, obsidian, painted blocks / glass, paintbrush, chisel, pantograph |
 
 **The mouse does what the item in hand does.** Left digs and bonks unless the item has its own job:
 
@@ -94,7 +94,7 @@ wheel to pick from. The items of the open category are numbered: 1-9 pick one di
 | V | First / third person | Ctrl+K | Respawn at base |
 | Esc | Pause, settings, key rebinding | N, F5, F9 | Free Build: fly, save map, load map |
 
-**Controller:** D-pad Up / Right / Down / Left opens Blocks / Gadgets / Equipment / Abilities (hold for
+**Controller:** D-pad Up / Right / Down / Left opens Build / Gadgets / Equipment / Abilities (hold for
 the wheel, the right stick picks), LB / RB step through it, RT and LT are left and right mouse, Y is
 the tool settings, X uses a machine.
 
