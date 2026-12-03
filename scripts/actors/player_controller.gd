@@ -6,8 +6,25 @@ extends Node3D
 ## team-coloured highlight on whatever the crosshair targets.
 
 signal notice(text: String)
+signal config_requested          # C: the tool's settings (paint colour, blueprint turns)
 
-enum Tool { DIG, CHISEL, PANTOGRAPH }
+enum Tool { DIG, CHISEL, PANTOGRAPH, BRUSH }
+
+## The toolbelt: four categories (Q E R F), each remembering its last item;
+## the mouse wheel cycles the open one; holding a category key opens a wheel
+## to pick from directly. Only what you have shows up.
+const CATS := ["blocks", "gadgets", "equipment", "abilities"]
+const CAT_ACTION := {"blocks": "cat_blocks", "gadgets": "cat_gadgets", "equipment": "cat_equipment", "abilities": "cat_abilities"}
+const CAT_NAME := {"blocks": "Blocks", "gadgets": "Gadgets", "equipment": "Equipment", "abilities": "Abilities"}
+const HOLD_WHEEL := 0.28           # seconds a category key is held before its picker wheel opens
+const BRUSH_REACH := 6.0
+var cat := "blocks"
+var picks: Dictionary = {"blocks": "dirt", "gadgets": "", "equipment": "chisel", "abilities": "ability_1"}
+var wheel_open := false            # the picker wheel is up (the HUD draws it)
+var wheel_cat := ""
+var wheel_index := 0
+var _wheel_vec := Vector2.ZERO
+var _cat_down: Dictionary = {}     # category -> when its key went down
 
 var m: Match
 var rat: Rat
@@ -42,6 +59,8 @@ var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_for: Blueprint
 var _shake := 0.0
+var _preview: MeshInstance3D      # see-through block / gadget where a right click would put it
+var _preview_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -86,6 +105,17 @@ func _ready() -> void:
 	_ghost.material_override = _ghost_mat
 	_ghost.visible = false
 	add_child(_ghost)
+	_preview = MeshInstance3D.new()
+	var pb := BoxMesh.new()
+	pb.size = Vector3.ONE * 0.98
+	_preview.mesh = pb
+	_preview_mat = _clear_mat(Color(1, 1, 1, 0.3))
+	_preview_mat.no_depth_test = false
+	_preview.material_override = _preview_mat
+	_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_preview.visible = false
+	add_child(_preview)
+	select("blocks")   # (start with blocks in hand)
 	m.fx.connect(_on_fx)
 
 
@@ -126,6 +156,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventJoypadMotion:
 		return   # sticks are read every frame, triggers by their press (see _pad_triggers)
+	if event is InputEventMouseMotion and wheel_open:
+		_wheel_vec = (_wheel_vec + (event as InputEventMouseMotion).relative).limit_length(120.0)
+		_wheel_aim(_wheel_vec / 120.0)
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm := event as InputEventMouseMotion
 		var sens := float(Config.get_value("mouse_sensitivity"))
@@ -141,10 +175,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			wheel = 1
 		if wheel != 0:
-			if mb.alt_pressed or Input.is_key_pressed(KEY_ALT):
+			if wheel_open:
+				var n := maxi(1, items(wheel_cat).size())
+				wheel_index = posmod(wheel_index + wheel, n)
+			elif mb.alt_pressed or Input.is_key_pressed(KEY_ALT):
 				cam_dist = clampf(cam_dist + 0.4 * wheel, 1.5, 8.0)   # Alt + wheel: camera distance
 			elif rat.operating == -1:
-				cycle_gadget(wheel)                                  # wheel: scroll the Q slot
+				cycle_item(wheel)                                    # wheel: through the open category
 			return
 	if event.is_action_pressed("interact"):
 		_interact()
@@ -152,59 +189,42 @@ func _unhandled_input(event: InputEvent) -> void:
 	if rat.operating != -1:
 		return   # at the controls: only aim, fire (polled) and leave
 	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
-	if pad and tool == Tool.PANTOGRAPH and blueprint != null and _pad_blueprint(event):
-		return
+	# the toolbelt keys: a tap picks the category (again: its next item), a hold opens its wheel
+	for c: String in CATS:
+		if event.is_action_pressed(CAT_ACTION[c]):
+			_cat_down[c] = Time.get_ticks_msec() / 1000.0
+			return
+		if event.is_action_released(CAT_ACTION[c]):
+			if wheel_open and wheel_cat == c:
+				_close_wheel(true)
+			elif _cat_down.has(c):
+				_tap_category(c)
+			_cat_down.erase(c)
+			return
 	if event.is_action_pressed("jump"):
 		rat.jump_pressed = true
 	elif event.is_action_pressed("dash"):
 		# on a gamepad B also climbs down: on a ladder, in water or flying it doesn't dash
 		if not (pad and (rat.on_ladder or rat.in_water or rat.flying)):
 			rat.dash_pressed = true
-	elif event.is_action_pressed("next_slot"):
-		cycle_slot(1)
-	elif event.is_action_pressed("prev_slot"):
-		cycle_slot(-1)
+	elif event.is_action_pressed("next_item"):
+		cycle_item(1)
+	elif event.is_action_pressed("prev_item"):
+		cycle_item(-1)
 	elif event.is_action_pressed("camera_toggle"):
 		first_person = not first_person
 	elif event.is_action_pressed("dig"):
-		if tool == Tool.PANTOGRAPH:
-			_pantograph_click()
+		_primary_press()
 	elif event.is_action_pressed("place"):
 		_secondary()
-	elif event.is_action_pressed("gadget"):
-		if m.menagerie.on and rat.equipped == "wrench":
-			rat.play_action("attack", 0.3)    # (the swing shows at once, online too)
-		elif m.menagerie.on and rat.equipped == "pumpgun":
-			rat.play_action("use", 0.25)
-		_say(m.try_use_equipped(rat, aim, forward(), Input.is_action_pressed("descend"), edge_dir))
-	elif event.is_action_pressed("cycle_gadget"):
-		cycle_gadget()
-	elif event.is_action_pressed("ability_1"):
+	elif event.is_action_released("place"):
+		_secondary_release()
+	elif event.is_action_pressed("tool_config"):
+		config_requested.emit()
+	elif event.is_action_pressed("quick_ability_1"):
 		_say(m.use_ability(rat, 0, aim))
-	elif event.is_action_pressed("ability_2"):
+	elif event.is_action_pressed("quick_ability_2"):
 		_say(m.use_ability(rat, 1, aim))
-	elif event.is_action_pressed("gear") and rat.gear == "shroombag":
-		_say(m.eat_shroom(rat))   # Mushroom Bag: eat one
-	elif event.is_action_pressed("gear") and rat.gear == "gloves":
-		# Grapple Gloves: press to grab a teammate; with one held, hold to charge
-		if rat.holding >= 0:
-			rat.grab_charge = 0.0
-		elif rat.gear_cd > 0.0:
-			_say("Grapple Gloves recharging (%.0f s)" % ceilf(rat.gear_cd))
-		else:
-			_say(m.grapple.try_grab(rat))
-	elif event.is_action_released("gear") and rat.grab_charge >= 0.0:
-		var charge := rat.grab_charge
-		rat.grab_charge = -1.0
-		if rat.holding >= 0:
-			_say(m.grapple.throw_held(rat, forward(), charge))
-	elif event.is_action_pressed("gear"):
-		if rat.gear == "":
-			_say("No gear yet - the workshop sells a Jetpack (Gear)")
-		elif rat.gear_cd > 0.0:
-			_say("%s recharging (%.0f s)" % [ClassDefs.GEAR.get(rat.gear, rat.gear), ceilf(rat.gear_cd)])
-		else:
-			rat.gear_pressed = true
 	elif event is InputEventJoypadButton and event.is_action_released("drop_cheese"):
 		if _l3_down >= 0.0:
 			_l3_down = -1.0
@@ -221,87 +241,264 @@ func _unhandled_input(event: InputEvent) -> void:
 		if bool(rat.cls["fly"]):
 			rat.flying = not rat.flying
 			_say("Flight ON - Space up, Ctrl down" if rat.flying else "Flight off")
-	elif event.is_action_pressed("chisel"):
-		tool = Tool.DIG if tool == Tool.CHISEL else Tool.CHISEL
-		if tool == Tool.CHISEL:
-			_say("Chisel: left mouse carves one microvoxel, right mouse adds one (uses the selected material)")
-	elif event.is_action_pressed("pantograph"):
-		if tool == Tool.PANTOGRAPH:
-			tool = Tool.DIG
-			corner_set = false
-		else:
-			tool = Tool.PANTOGRAPH
-			_say("Pantograph: left-click two corners to copy, right-click to paste. %s rotates, %s mirrors, %s flips, %s inverts" % [
-				Inputs.key_name("rotate_blueprint"), Inputs.key_name("mirror_blueprint"), Inputs.key_name("flip_blueprint"), Inputs.key_name("invert_blueprint")])
-	elif tool == Tool.PANTOGRAPH and blueprint != null and event.is_action_pressed("rotate_blueprint"):
-		blueprint = blueprint.rotated()
-	elif tool == Tool.PANTOGRAPH and blueprint != null and event.is_action_pressed("mirror_blueprint"):
-		blueprint = blueprint.mirrored()
-		_say("Blueprint mirrored")
-	elif tool == Tool.PANTOGRAPH and blueprint != null and event.is_action_pressed("flip_blueprint"):
-		blueprint = blueprint.flipped()
-		_say("Blueprint flipped upside down")
-	elif tool == Tool.PANTOGRAPH and blueprint != null and event.is_action_pressed("invert_blueprint"):
-		var inv := blueprint.inverted()
-		if inv.cells.is_empty():
-			_say("Inverting that would leave nothing to build")
-		else:
-			blueprint = inv
-			_say("Blueprint inverted: now needs %s" % blueprint.cost_text())
-	else:
-		for i in ClassDefs.MATS.size() + 1:
-			if event.is_action_pressed("slot_%d" % (i + 1)):
-				selected_mat = i
-				if tool == Tool.PANTOGRAPH:
-					tool = Tool.DIG
 
 
-func _pad_blueprint(event: InputEvent) -> bool:
-	## Holding a blueprint on a gamepad: D-pad Up rotates, D-pad Down mirrors,
-	## LB flips it upside down and Y inverts it.
-	if event.is_action_pressed("ability_1"):
-		blueprint = blueprint.rotated()
-	elif event.is_action_pressed("ability_2"):
-		blueprint = blueprint.mirrored()
-		_say("Blueprint mirrored")
-	elif event.is_action_pressed("cycle_gadget"):
-		blueprint = blueprint.flipped()
-		_say("Blueprint flipped upside down")
-	elif event.is_action_pressed("gear"):
-		var inv := blueprint.inverted()
-		if inv.cells.is_empty():
-			_say("Inverting that would leave nothing to build")
-		else:
-			blueprint = inv
-			_say("Blueprint inverted: now needs %s" % blueprint.cost_text())
+# ---------------------------------------------------------------- the toolbelt
+
+func items(c: String) -> Array:
+	## What category c holds right now: only what this rat has (and can use).
+	var out: Array = []
+	match c:
+		"blocks":
+			for mat: String in ClassDefs.MATS:
+				if m.unlimited() or int(rat.mats.get(mat, 0)) > 0:
+					out.append(mat)
+			out.append("paint")
+		"gadgets":
+			for g: String in ClassDefs.GADGETS:
+				if g != "wrench" and g != "pumpgun" and (m.unlimited() or int(rat.gadgets.get(g, 0)) > 0):
+					out.append(g)
+		"equipment":
+			out.append_array(["chisel", "pantograph", "paintbrush"])
+			for g: String in ["wrench", "pumpgun"]:
+				if int(rat.gadgets.get(g, 0)) > 0:
+					out.append(g)
+			if rat.gear != "":
+				out.append(rat.gear)
+		"abilities":
+			var list: Array = rat.cls["abilities"]
+			for k in list.size():
+				out.append("ability_%d" % (k + 1))
+	return out
+
+
+func current() -> String:
+	## The item in hand: the open category's pick.
+	return String(picks.get(cat, ""))
+
+
+func item_name(it: String) -> String:
+	if ClassDefs.MATS.has(it):
+		return it.capitalize()
+	match it:
+		"paint": return "Painted block (%s)" % Blocks.PALETTE_NAMES[selected_color]
+		"chisel": return "Chisel"
+		"pantograph": return "Pantograph"
+		"paintbrush": return "Paintbrush (%s)" % Blocks.PALETTE_NAMES[selected_color]
+		"ability_1", "ability_2":
+			var list: Array = rat.cls["abilities"]
+			var k := int(it.substr(8)) - 1
+			return String(list[k][1]) if k < list.size() else it
+	if ClassDefs.GEAR.has(it):
+		return String(ClassDefs.GEAR[it])
+	return String(ClassDefs.GADGET_NAME.get(it, it))
+
+
+func select(c: String, it := "") -> void:
+	## Open category c, with item it (or what it last had, or its first item).
+	var list := items(c)
+	cat = c
+	if list.is_empty():
+		picks[c] = ""
+		_say({"gadgets": "No gadgets yet - buy some at the workshop (%s)" % Inputs.key_name("workshop"),
+			"abilities": "Your class has no abilities"}.get(c, "Nothing here yet"))
+	elif list.has(it):
+		picks[c] = it
+	elif not list.has(String(picks.get(c, ""))):
+		picks[c] = list[0]
+	_apply()
+
+
+func cycle_item(step: int) -> void:
+	## The wheel (or LB / RB): the next item in the open category, skipping what's run out.
+	var list := items(cat)
+	if list.is_empty():
+		select(cat)
+		return
+	var i := list.find(current())
+	picks[cat] = list[posmod(i + step, list.size())] if i >= 0 else list[0]
+	_apply()
+	_say(item_name(current()))
+
+
+func _tap_category(c: String) -> void:
+	if cat == c:
+		cycle_item(1)
 	else:
+		select(c)
+		if current() != "":
+			_say("%s: %s" % [CAT_NAME[c], item_name(current())])
+
+
+func _apply() -> void:
+	## Puts the pick into effect: the dig / chisel / pantograph / brush mode,
+	## the material, and the rat's equipped gadget (what the server uses).
+	var it := current()
+	var was := tool
+	tool = Tool.DIG
+	match cat:
+		"blocks":
+			selected_mat = ClassDefs.MATS.find(it) if ClassDefs.MATS.has(it) else ClassDefs.MATS.size()
+		"gadgets":
+			if it != "" and rat.equipped != it:
+				m.set_equipped(rat, it)
+		"equipment":
+			match it:
+				"chisel": tool = Tool.CHISEL
+				"pantograph": tool = Tool.PANTOGRAPH
+				"paintbrush": tool = Tool.BRUSH
+				"wrench", "pumpgun":
+					if rat.equipped != it:
+						m.set_equipped(rat, it)
+	if cat != "equipment" and (rat.equipped == "wrench" or rat.equipped == "pumpgun"):
+		var g := String(picks.get("gadgets", ""))   # (put the Menagerie tools away)
+		m.set_equipped(rat, g if int(rat.gadgets.get(g, 0)) > 0 else "")
+	if was == Tool.PANTOGRAPH and tool != Tool.PANTOGRAPH:
+		corner_set = false
+
+
+func _open_wheel(c: String) -> void:
+	select(c)
+	wheel_open = true
+	wheel_cat = c
+	wheel_index = maxi(0, items(c).find(current()))
+	_wheel_vec = Vector2.ZERO
+
+
+func _close_wheel(confirm: bool) -> void:
+	if confirm:
+		var list := items(wheel_cat)
+		if not list.is_empty():
+			select(wheel_cat, String(list[clampi(wheel_index, 0, list.size() - 1)]))
+			_say(item_name(current()))
+	wheel_open = false
+	wheel_cat = ""
+
+
+func _wheel_aim(v: Vector2) -> void:
+	## Point the mouse (or right stick) at an item on the wheel.
+	var n := items(wheel_cat).size()
+	if n == 0 or v.length() < 0.35:
+		return
+	var ang := fposmod(atan2(v.x, -v.y), TAU)   # 0 at the top, clockwise
+	wheel_index = int(round(ang / TAU * n)) % n
+
+
+func _machine_ahead(reach: float) -> bool:
+	## A machine close in front (the wrench whacks it rather than digging).
+	if not m.menagerie.on:
 		return false
+	var fwd := forward()
+	for a in m.menagerie.autos:
+		var to := a.center() - rat.eye()
+		if to.length() - a.body_r < reach and to.normalized().dot(fwd) > 0.45:
+			return true
+	return false
+
+
+func _lmb_digs() -> bool:
+	## Whether a held left button digs / bonks with this item (it does,
+	## unless the item has its own left-hand action).
+	var it := current()
+	if tool != Tool.DIG:
+		return false
+	if cat == "abilities" or it == "pumpgun":
+		return false
+	if it == "wrench":
+		return not _machine_ahead(Config.MM_WRENCH_REACH + 0.4)
 	return true
 
 
+func _primary_press() -> void:
+	## Left click (RT): the item's own left-hand action, if it has one (digging is held, below).
+	var it := current()
+	if tool == Tool.PANTOGRAPH:
+		_pantograph_click()
+	elif tool == Tool.BRUSH:
+		_brush_paint()
+	elif cat == "abilities" and it != "":
+		_say(m.use_ability(rat, int(it.substr(8)) - 1, aim))
+	elif it == "wrench" and m.menagerie.on and _machine_ahead(Config.MM_WRENCH_REACH + 0.4):
+		rat.play_action("attack", 0.3)    # (the swing shows at once, online too)
+		_say(m.try_use_equipped(rat, aim, forward(), false, edge_dir))
+	elif it == "pumpgun" and m.menagerie.on:
+		rat.play_action("use", 0.25)
+		_say(m.try_use_equipped(rat, aim, forward(), false, edge_dir))
+
+
+func _brush_paint() -> void:
+	if aim.is_empty():
+		_say("Aim at a block to paint it")
+	elif not m.paintable(aim["cell"]):
+		_say("That can't be painted")
+	else:
+		_say(m.try_paint_block(rat, aim["cell"], selected_color))
+
+
+func _brush_sample() -> void:
+	## Right click with the paintbrush: pick up the colour of a painted block.
+	if aim.is_empty():
+		return
+	var id := m.world.get_cell(aim["cell"])
+	if Blocks.is_paint(id):
+		selected_color = id - Blocks.PAINT_0
+		_say("Colour: %s" % Blocks.PALETTE_NAMES[selected_color])
+	else:
+		_say("Not a painted block - %s opens the colours" % Inputs.key_name("tool_config"))
+
+
+func _gear_press() -> void:
+	if rat.gear == "shroombag":
+		_say(m.eat_shroom(rat))   # Mushroom Bag: eat one
+	elif rat.gear == "gloves":
+		# Grapple Gloves: press to grab a teammate; with one held, hold to charge
+		if rat.holding >= 0:
+			rat.grab_charge = 0.0
+		elif rat.gear_cd > 0.0:
+			_say("Grapple Gloves recharging (%.0f s)" % ceilf(rat.gear_cd))
+		else:
+			_say(m.grapple.try_grab(rat))
+	elif rat.gear == "":
+		_say("No gear yet - the workshop sells a Jetpack (Gear)")
+	elif rat.gear_cd > 0.0:
+		_say("%s recharging (%.0f s)" % [ClassDefs.GEAR.get(rat.gear, rat.gear), ceilf(rat.gear_cd)])
+	else:
+		rat.gear_pressed = true
+
+
+func _secondary_release() -> void:
+	if rat.grab_charge >= 0.0:
+		var charge := rat.grab_charge
+		rat.grab_charge = -1.0
+		if rat.holding >= 0:
+			_say(m.grapple.throw_held(rat, forward(), charge))
+
+
+func blueprint_turn(how: String) -> void:
+	## The pantograph's blueprint, from the C menu: "rotate", "mirror", "flip", "invert".
+	if blueprint == null:
+		_say("Copy something first")
+		return
+	match how:
+		"rotate": blueprint = blueprint.rotated()
+		"mirror": blueprint = blueprint.mirrored()
+		"flip": blueprint = blueprint.flipped()
+		"invert":
+			var inv := blueprint.inverted()
+			if inv.cells.is_empty():
+				_say("Inverting that would leave nothing to build")
+				return
+			blueprint = inv
+			_say("Blueprint inverted: now needs %s" % blueprint.cost_text())
+
+
 func slot_index() -> int:
-	## Where we are in the build slots: materials, paint, then chisel and pantograph.
+	## (older callers) where we are among the materials, paint, chisel and pantograph.
 	if tool == Tool.CHISEL:
 		return ClassDefs.MATS.size() + 1
 	if tool == Tool.PANTOGRAPH:
 		return ClassDefs.MATS.size() + 2
 	return selected_mat
-
-
-func cycle_slot(step: int) -> void:
-	## D-pad Left/Right on a gamepad: dirt, stone, ice, obsidian, paint, chisel, pantograph.
-	var n := ClassDefs.MATS.size() + 3
-	var i := posmod(slot_index() + step, n)
-	if i <= ClassDefs.MATS.size():
-		selected_mat = i
-		tool = Tool.DIG
-	elif i == ClassDefs.MATS.size() + 1:
-		tool = Tool.CHISEL
-		_say("Chisel: %s carves a microvoxel, %s adds one" % [Inputs.key_name("dig"), Inputs.key_name("place")])
-	else:
-		tool = Tool.PANTOGRAPH
-		corner_set = false
-		_say("Pantograph: %s marks two corners to copy, %s pastes" % [Inputs.key_name("dig"), Inputs.key_name("place")])
 
 
 func painting() -> bool:
@@ -332,13 +529,34 @@ func _interact() -> void:
 
 
 func _secondary() -> void:
+	## Right click (LT): place, deploy, or the item's second action.
+	var it := current()
 	match tool:
 		Tool.DIG:
-			if not aim.is_empty():
-				if painting():
-					_say(m.try_place_paint(rat, _place_cell(), selected_color))
-				else:
-					_say(m.try_place_mat(rat, _place_cell(), ClassDefs.MATS[selected_mat]))
+			match cat:
+				"blocks":
+					if not aim.is_empty():
+						if painting():
+							_say(m.try_place_paint(rat, _place_cell(), selected_color))
+						else:
+							_say(m.try_place_mat(rat, _place_cell(), ClassDefs.MATS[selected_mat]))
+				"gadgets":
+					if it == "":
+						select("gadgets")
+					else:
+						_say(m.try_use_equipped(rat, aim, forward(), Input.is_action_pressed("descend"), edge_dir))
+				"abilities":
+					if it != "":
+						_say(m.use_ability(rat, 1 if int(it.substr(8)) == 1 else 0, aim))   # (the other one)
+				"equipment":
+					if it == "wrench" or it == "pumpgun":
+						if it == "wrench":
+							rat.play_action("attack", 0.3)
+						_say(m.try_use_equipped(rat, aim, forward(), true, edge_dir))   # (repair / upgrade; attach / detach)
+					else:
+						_gear_press()
+		Tool.BRUSH:
+			_brush_sample()
 		Tool.CHISEL:
 			if not aim.is_empty():
 				var t := _micro_neighbor()
@@ -393,15 +611,11 @@ func _micro_neighbor() -> Array:
 
 
 func cycle_gadget(step := 1) -> void:
-	var owned: Array[String] = []
-	for g: String in ClassDefs.GADGETS:
-		if m.unlimited() or int(rat.gadgets.get(g, 0)) > 0:
-			owned.append(g)
-	if owned.is_empty():
-		_say("No gadgets yet - buy some at the workshop (B)")
-		return
-	var i := owned.find(rat.equipped)
-	m.set_equipped(rat, owned[posmod(i + step, owned.size())] if i >= 0 else owned[0])
+	## The next gadget (the Gadgets category opened if it wasn't).
+	if cat != "gadgets":
+		select("gadgets")
+	else:
+		cycle_item(step)
 
 
 func _place_cell() -> Vector3i:
@@ -458,7 +672,7 @@ func _physics_process(_delta: float) -> void:
 	rat.sprint_held = pad_sprint or Input.is_physical_key_pressed(Inputs.key_of("descend") as Key)
 	if not firing:
 		return
-	if tool == Tool.DIG and rat.dig_cd <= 0.0:
+	if _lmb_digs() and rat.dig_cd <= 0.0:
 		_swing()
 	elif tool == Tool.CHISEL and rat.chisel_cd <= 0.0 and not aim.is_empty():
 		_say(m.try_chisel_remove(rat, aim["cell"], aim["micro"]))
@@ -475,8 +689,10 @@ func _pad_triggers() -> void:
 	var rt := Input.get_joy_axis(Inputs.pad_device, JOY_AXIS_TRIGGER_RIGHT) > 0.5
 	if lt and not _lt_down and rat.operating == -1:
 		_secondary()
-	if rt and not _rt_down and rat.operating == -1 and tool == Tool.PANTOGRAPH:
-		_pantograph_click()
+	if not lt and _lt_down and rat.operating == -1:
+		_secondary_release()
+	if rt and not _rt_down and rat.operating == -1:
+		_primary_press()
 	_lt_down = lt
 	_rt_down = rt
 
@@ -522,9 +738,7 @@ func _swing() -> void:
 	if best != null and rat.bonk_cd <= 0.0:
 		if m.try_bonk(rat, best):
 			return
-	if not aim.is_empty() and painting() and m.paintable(aim["cell"]):
-		_say(m.try_paint_block(rat, aim["cell"], selected_color))   # Paint slot: left click dyes the block
-	elif not aim.is_empty():
+	if not aim.is_empty():
 		m.try_dig(rat, aim["cell"])
 	else:
 		rat.dig_cd = 1.0 / Config.DIG_RATE
@@ -534,8 +748,19 @@ func _swing() -> void:
 func _process(delta: float) -> void:
 	if rat == null:
 		return
-	if not ui_open and not m.over:
+	if not ui_open and not m.over and not wheel_open:
 		_stick_look(delta)
+	# a toolbelt key held: its picker wheel (mouse or right stick points at an item)
+	var now := Time.get_ticks_msec() / 1000.0
+	for c: String in _cat_down:
+		if not wheel_open and now - float(_cat_down[c]) >= HOLD_WHEEL and not ui_open:
+			_open_wheel(c)
+	if wheel_open:
+		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+		if stick.length() > 0.5:
+			_wheel_aim(stick)
+		if not _cat_down.has(wheel_cat) or ui_open:
+			_close_wheel(not ui_open)
 	if _l3_down >= 0.0 and Time.get_ticks_msec() / 1000.0 - _l3_down >= Config.PAD_HOLD_DROP:
 		_l3_down = -1.0   # L3 held: drop a cheese (and the release won't toggle sprint)
 		if not ui_open and not m.over:
@@ -544,7 +769,7 @@ func _process(delta: float) -> void:
 		# a Grapple Gloves throw charging while R (gear) is held
 		if rat.holding < 0:
 			rat.grab_charge = -1.0
-		elif not Input.is_action_pressed("gear") and not ui_open:
+		elif not Input.is_action_pressed("place") and not ui_open:
 			var charge := rat.grab_charge   # (the release went to a menu or got lost: throw now)
 			rat.grab_charge = -1.0
 			_say(m.grapple.throw_held(rat, forward(), charge))
@@ -608,6 +833,7 @@ func _update_tool_visuals() -> void:
 	_highlight.visible = false
 	_select_box.visible = false
 	_ghost.visible = false
+	_preview.visible = false
 	var mc := machine()
 	if mc != null:
 		var names := {Blocks.CANNON: "Scrap Cannon", Blocks.CRANE: "Wrecking Crane", Blocks.DOZER: "Bulldozer"}
@@ -623,6 +849,9 @@ func _update_tool_visuals() -> void:
 		return
 	if tool == Tool.PANTOGRAPH:
 		_update_pantograph()
+	elif tool == Tool.BRUSH:
+		tool_text = "Paintbrush (%s)  -  %s paint, %s pick up a colour, %s colours" % [Blocks.PALETTE_NAMES[selected_color],
+			Inputs.key_name("dig"), Inputs.key_name("place"), Inputs.key_name("tool_config")]
 	elif tool == Tool.CHISEL:
 		if painting():
 			tool_text = "Chisel  -  LMB carve, RMB add %s paint  (made from dirt, else stone)" % Blocks.PALETTE_NAMES[selected_color]
@@ -630,7 +859,9 @@ func _update_tool_visuals() -> void:
 			var mat := String(ClassDefs.MATS[selected_mat])
 			tool_text = "Chisel  -  LMB carve, RMB add %s  (%.2f blocks of it spare)" % [mat, float(m._micro_available(rat, mat)) / 343.0]
 	if aim.is_empty():
+		_preview.visible = false
 		return
+	_update_preview()
 	# thin team-coloured square on the targeted face (microvoxel-sized for the chisel)
 	var n := Vector3(Vector3i(aim["normal"]))
 	var s := 1.0
@@ -659,7 +890,7 @@ func _update_tool_visuals() -> void:
 	var world_dir: Vector3 = _highlight.transform.basis * [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN][strong]
 	edge_dir = world_dir.normalized() if absf(world_dir.normalized().y) < 0.5 else Vector3.ZERO
 	if tool == Tool.DIG and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
-		tool_text = "Conveyor will run toward the bright edge   [%s]" % Inputs.key_name("gadget")
+		tool_text = "Conveyor will run toward the bright edge   [%s]" % Inputs.key_name("place")
 
 
 func _update_pantograph() -> void:
@@ -675,9 +906,9 @@ func _update_pantograph() -> void:
 	if blueprint == null:
 		tool_text = "Pantograph  -  left-click the first corner of what you want to copy"
 		return
-	tool_text = "Blueprint %dx%dx%d  needs %s  -  RMB paste, %s rotate, %s mirror, %s flip, %s invert, LMB new copy" % [
-		blueprint.size.x, blueprint.size.y, blueprint.size.z, blueprint.cost_text(), Inputs.key_name("rotate_blueprint"),
-		Inputs.key_name("mirror_blueprint"), Inputs.key_name("flip_blueprint"), Inputs.key_name("invert_blueprint")]
+	tool_text = "Blueprint %dx%dx%d  needs %s  -  %s paste, %s turn / mirror / flip / invert, %s new copy" % [
+		blueprint.size.x, blueprint.size.y, blueprint.size.z, blueprint.cost_text(), Inputs.key_name("place"),
+		Inputs.key_name("tool_config"), Inputs.key_name("dig")]
 	if aim.is_empty():
 		return
 	if _ghost_for != blueprint:
@@ -690,6 +921,27 @@ func _update_pantograph() -> void:
 	_ghost_mat.albedo_color = Color(0.45, 1.0, 0.5, 0.35) if paste_error == "" else Color(1.0, 0.3, 0.25, 0.4)
 	if paste_error != "":
 		tool_text = "Can't build here: " + paste_error
+
+
+func _update_preview() -> void:
+	## Blocks and gadgets: a see-through copy where a right click would put it.
+	_preview.visible = false
+	if tool != Tool.DIG or (cat != "blocks" and cat != "gadgets") or current() == "":
+		return
+	var cell := _place_cell()
+	if m.world.get_cell(cell) != Blocks.AIR:
+		return
+	var col := Color.WHITE
+	if cat == "blocks":
+		col = Blocks.paint_color(selected_color) if painting() else Blocks.COLOR[ClassDefs.MAT_BLOCK.get(current(), Blocks.DIRT)]
+	else:
+		var id := ClassDefs.gadget_block(current(), rat.team, forward())
+		if id <= 0:
+			return   # (thrown and walking gadgets: no block to show)
+		col = Blocks.COLOR[id]
+	_preview_mat.albedo_color = Color(col.r, col.g, col.b, 0.35)
+	_preview.position = Vector3(cell) + Vector3(0.5, 0.5, 0.5)
+	_preview.visible = true
 
 
 static func _ghost_mesh(bp: Blueprint) -> ArrayMesh:

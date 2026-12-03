@@ -30,6 +30,11 @@ var _stamina: ProgressBar
 var _class_icon: TextureRect
 var _team_label: Label
 var _scrap_label: Label
+var _belt_slots: Dictionary = {}   # toolbelt category -> its slot (Q E R F)
+var _belt_items: Array[PanelContainer] = []   # the open category's items
+const BELT_SHOWN := 8
+var _wheel: Control                # the hold-to-pick wheel
+var _wheel_key := ""
 var _q_cap: Label                # the key printed on the Q gadget slot
 var _gear_cap: Label             # ...and on the gear slot
 var _hint_rows: Array = []        # [action, key cap, label, row] per key hint in the right panel
@@ -100,7 +105,7 @@ const MENU_SIZE := UiKit.MENU_SIZE   # every in-game menu tab and the Esc menu: 
 const TABS := ["workshop", "stash", "class", "inventory", "colors"]   # the in-game menu's tabs (B opens it)
 const TAB_NAMES := {"workshop": "Workshop", "stash": "Stash", "class": "Class", "inventory": "Pack", "colors": "Colours"}
 const TAB_ICONS := {"workshop": "pickaxe", "stash": "stash", "class": "helmet", "inventory": "pack", "colors": "paint"}
-const TAB_KEYS := {"workshop": "workshop", "inventory": "inventory", "colors": "color_picker"}
+const TAB_KEYS := {"workshop": "workshop", "inventory": "inventory", "colors": "tool_config"}
 ## The pause menu's pages: buttons along its top, the chosen one's options below.
 const PAUSE_PAGES := {"controls": "Controls", "video": "Video", "sound": "Sound",
 	"controller": "Controller", "help": "How to Play"}
@@ -132,14 +137,15 @@ func _ready() -> void:
 	m.toast.connect(_on_toast)
 	m.won.connect(_on_won)
 	ctl.notice.connect(func(text: String) -> void: _push_toast(text, UiKit.PAPER))
+	ctl.config_requested.connect(_on_tool_config)
 	_capture(true)
 	if m.lobby:
 		_push_toast("The playground! Everything is free and you wear a jetpack (%s). Man a cannon (%s) and fling your friends at the bullseye." % [
-			Inputs.key_name("gear"), Inputs.key_name("interact")], UiKit.BRASS)
+			Inputs.key_name("cat_equipment") + " then " + Inputs.key_name("place"), Inputs.key_name("interact")], UiKit.BRASS)
 	elif m.free_mode:
 		_push_toast("Free Build: N toggles flight, F5 saves the map, F9 loads it. Everything is free.", UiKit.BRASS)
 	elif m.menagerie.on:
-		_push_toast("MECHANICAL MENAGERIE: everyone is one colony. By day gather scrap, build sentries (B) and wreck the machines' nests; by night guard the vault. Q: Pump Gun (pump a machine till it bursts) / Tinker Wrench (whack, repair, upgrade) - J switches.", UiKit.BRASS)
+		_push_toast("MECHANICAL MENAGERIE: everyone is one colony. By day gather scrap, build sentries (B) and wreck the machines' nests; by night guard the vault. R: your Equipment - the Pump Gun (left mouse pumps a machine till it bursts) and the Tinker Wrench (left whacks, right repairs / upgrades).", UiKit.BRASS)
 	elif m.scrap_race:
 		_push_toast("SCRAP RACE: mine orange scrap and carry it home to bank it. First to %d scrap wins! Cheese you bank makes your team's scrap worth more." % m.goal, UiKit.BRASS)
 	else:
@@ -434,53 +440,23 @@ func _build_bottom() -> void:
 	purse.add_child(_cheese_row)
 	row.add_child(purse)
 	row.add_child(VSeparator.new())
-	# the Q gadget and the gear: a key, an icon, a count / state
-	for which: String in ["gadget", "gear"]:
-		var slot := _slot(Inputs.key_name(which), "")
-		var cap := slot.get_meta("key") as Label
-		var icon := slot.get_meta("icon") as TextureRect
-		var info := slot.get_meta("count") as Label
-		var name_l := UiKit.label("", 12)   # (the name: shown when it changes, in the target line)
-		name_l.visible = false
-		slot.add_child(name_l)
+	# the toolbelt: Q E R F, each category showing the item it holds
+	for c: String in PlayerController.CATS:
+		var slot := _slot(Inputs.key_name(PlayerController.CAT_ACTION[c]), "")
 		row.add_child(slot)
-		if which == "gadget":
-			_q_cap = cap
-			_q_icon = icon
-			_q_name = name_l
-			_q_count = info
-		else:
-			_gear_cap = cap
-			_gear_icon = icon
-			_gear_name = name_l
-			_gear_state = info
+		_belt_slots[c] = slot
 	row.add_child(VSeparator.new())
-	# the hotbar: materials, paint, chisel, pantograph
+	# the open category's items (the wheel / LB RB step through them)
 	var hot := HBoxContainer.new()
 	_hotbar = hot
 	hot.add_theme_constant_override("separation", 4)
+	hot.custom_minimum_size = Vector2(BELT_SHOWN * 58.0, 0)   # (a fixed width: switching categories never moves the bar)
 	row.add_child(hot)
-	var kinds: Array = ClassDefs.MATS.duplicate()
-	kinds.append("paint")
-	for i in kinds.size():
-		var paint := i == ClassDefs.MATS.size()
-		var slot := _slot(Inputs.key_name("slot_%d" % (i + 1)), String(kinds[i]))
-		if paint:
-			var chip := ColorRect.new()
-			chip.color = Blocks.paint_color(0)
-			chip.custom_minimum_size = Vector2(10, 10)
-			chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_paint_chip = chip
-			(slot.get_meta("head") as HBoxContainer).add_child(chip)   # (the colour you'd paint with)
-		_slots.append(slot)
-		_slot_counts.append(slot.get_meta("count") as Label)
-		hot.add_child(slot)
-	for tool: String in ["chisel", "pantograph"]:
-		var ts := _slot(Inputs.key_name(tool), tool)
-		(ts.get_meta("count") as Label).text = "carve" if tool == "chisel" else "copy"
-		_tool_slots.append(ts)
-		hot.add_child(ts)
+	for i in BELT_SHOWN:
+		var it := _slot("", "")
+		it.custom_minimum_size = Vector2(54, 60)
+		hot.add_child(it)
+		_belt_items.append(it)
 	row.add_child(VSeparator.new())
 	# abilities, then the workshop and machine keys
 	_ability_box = VBoxContainer.new()
@@ -522,6 +498,156 @@ func _build_bottom() -> void:
 	_hint = UiKit.label("", 12, UiKit.PAPER.darkened(0.2))   # (one line of hints, for tests and the odd extra)
 	_hint.visible = false
 	misc.add_child(_hint)
+
+
+func _item_icon(it: String) -> Texture2D:
+	if it == "paintbrush":
+		return Icons.tex("paint")
+	if it.begins_with("ability_"):
+		var list: Array = rat.cls["abilities"]
+		var k := int(it.substr(8)) - 1
+		return Icons.tex(String(list[k][0])) if k < list.size() else null
+	return Icons.tex(it)
+
+
+func _item_count(it: String) -> String:
+	## The little line under an item: how many, or its state.
+	if it == "":
+		return "-"
+	if ClassDefs.MATS.has(it):
+		return "inf" if m.unlimited() else "x%d" % int(rat.mats.get(it, 0))
+	match it:
+		"paint", "paintbrush": return Inputs.key_name("tool_config")   # (the colours)
+		"chisel": return "carve"
+		"pantograph": return "copy"
+		"wrench", "pumpgun": return ""
+		"ability_1", "ability_2":
+			var cd := float(rat.ability_cd[int(it.substr(8)) - 1])
+			return "%.0fs" % ceilf(cd) if cd > 0.0 else "ready"
+	if ClassDefs.GEAR.has(it):
+		if rat.shield_t > 0.0:
+			return "up %.0fs" % ceilf(rat.shield_t)
+		if it == "bubbles":
+			return "on" if rat.bubbles_on else "off"
+		if it == "shroombag":
+			return "x%d" % rat.shrooms
+		return ("%.0fs" % ceilf(rat.gear_cd)) if rat.gear_cd > 0.0 else "ready"
+	if it == "teleporter" and m.tele_next(rat) == "":
+		return "out"
+	return "inf" if m.unlimited() else "x%d" % int(rat.gadgets.get(it, 0))
+
+
+func _fill_slot(slot: PanelContainer, key: String, it: String, on: bool) -> void:
+	(slot.get_meta("key") as Label).text = key
+	(slot.get_meta("icon") as TextureRect).texture = _item_icon(it)
+	(slot.get_meta("count") as Label).text = _item_count(it)
+	slot.add_theme_stylebox_override("panel", _style_slot_on if on else _style_slot)
+	var chip: ColorRect = slot.get_meta("chip", null)
+	var paint := it == "paint" or it == "paintbrush"
+	if paint and chip == null:
+		chip = ColorRect.new()
+		chip.custom_minimum_size = Vector2(10, 10)
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		(slot.get_meta("head") as HBoxContainer).add_child(chip)
+		slot.set_meta("chip", chip)
+	if chip != null:
+		chip.visible = paint
+		chip.color = Blocks.paint_color(ctl.selected_color)
+
+
+func _sync_belt() -> void:
+	## The toolbelt: Q E R F with what each holds (the open one lit), and the
+	## open category's items alongside, the one in hand lit.
+	for c: String in PlayerController.CATS:
+		_fill_slot(_belt_slots[c], Inputs.key_name(PlayerController.CAT_ACTION[c]), String(ctl.picks.get(c, "")), c == ctl.cat)
+	var list := ctl.items(ctl.cat)
+	var at := list.find(ctl.current())
+	var start := clampi(at - BELT_SHOWN / 2, 0, maxi(0, list.size() - BELT_SHOWN))
+	for i in BELT_SHOWN:
+		var k := start + i
+		var slot := _belt_items[i]
+		slot.visible = k < list.size()
+		if slot.visible:
+			_fill_slot(slot, "", String(list[k]), k == at)
+	_sync_wheel()
+
+
+func _sync_wheel() -> void:
+	## Holding Q / E / R / F: the category's items on a wheel round the
+	## crosshair; point the mouse (or right stick) and let go.
+	if _wheel == null:
+		_wheel = Control.new()
+		_wheel.set_anchors_preset(Control.PRESET_CENTER)
+		_wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(_wheel)
+	_wheel.visible = ctl.wheel_open
+	if not ctl.wheel_open:
+		_wheel_key = ""
+		return
+	var list := ctl.items(ctl.wheel_cat)
+	var key := "%s|%s" % [ctl.wheel_cat, ",".join(list)]
+	if key != _wheel_key:
+		_wheel_key = key
+		for ch in _wheel.get_children():
+			ch.queue_free()
+		var disc := PanelContainer.new()
+		disc.add_theme_stylebox_override("panel", UiKit.box(Color(0.08, 0.06, 0.05, 0.72), UiKit.BRASS.darkened(0.3), 160, 3, 0))
+		disc.size = Vector2(320, 320)
+		disc.position = Vector2(-160, -160)
+		disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_wheel.add_child(disc)
+		var title := UiKit.label(PlayerController.CAT_NAME[ctl.wheel_cat], 18, UiKit.BRASS)
+		title.name = "Title"
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.size = Vector2(240, 24)
+		title.position = Vector2(-120, -30)
+		_wheel.add_child(title)
+		var name_l := UiKit.label("", 16, UiKit.PAPER)
+		name_l.name = "ItemName"
+		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_l.size = Vector2(180, 48)
+		name_l.position = Vector2(-90, -2)
+		_wheel.add_child(name_l)
+		for i in list.size():
+			var ang := TAU * float(i) / float(maxi(1, list.size()))
+			var slot := _slot("", "")
+			slot.name = "Item%d" % i
+			slot.position = Vector2(sin(ang), -cos(ang)) * 118.0 - Vector2(27, 30)
+			_wheel.add_child(slot)
+	for i in list.size():
+		var slot := _wheel.get_node_or_null("Item%d" % i) as PanelContainer
+		if slot != null:
+			_fill_slot(slot, "", String(list[i]), i == ctl.wheel_index)
+	var nl := _wheel.get_node_or_null("ItemName") as Label
+	if nl != null:
+		nl.text = ctl.item_name(String(list[ctl.wheel_index])) if ctl.wheel_index < list.size() else "(nothing yet)"
+
+
+func _on_tool_config() -> void:
+	## C: the open tool's settings - the blueprint's turns for the
+	## pantograph, otherwise the paint colours.
+	if ctl.tool == PlayerController.Tool.PANTOGRAPH:
+		open_dialog("blueprint")
+	else:
+		_toggle("colors")
+
+
+func _fill_blueprint(v: VBoxContainer) -> void:
+	_dialog_header(v, "Blueprint", Inputs.key_name("tool_config"))
+	if ctl.blueprint == null:
+		v.add_child(UiKit.label("Copy something first: with the pantograph, %s two opposite corners." % Inputs.key_name("dig"), 17))
+		return
+	var bp := ctl.blueprint
+	v.add_child(UiKit.label("%dx%dx%d, needs %s" % [bp.size.x, bp.size.y, bp.size.z, bp.cost_text()], 18, UiKit.BRASS))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	v.add_child(h)
+	for pair: Array in [["Turn", "rotate"], ["Mirror", "mirror"], ["Flip upside down", "flip"], ["Invert", "invert"]]:
+		h.add_child(UiKit.button(String(pair[0]), func() -> void:
+			ctl.blueprint_turn(String(pair[1]))
+			close_dialog(), Vector2(170, 46)))
 
 
 func _slot(key: String, icon: String) -> PanelContainer:
@@ -712,23 +838,7 @@ func _process(_delta: float) -> void:
 	_stamina.max_value = rat.max_stamina()
 	_stamina.value = rat.stamina
 	_stamina.modulate = Color(1.0, 0.7, 0.85) if rat.shroom_t > 0.0 else Color.WHITE   # (mushroom-boosted)
-	for i in _tool_slots.size():
-		_tool_slots[i].add_theme_stylebox_override("panel", _style_slot_on if int(ctl.tool) == i + 1 else _style_slot)
-	for i in _slots.size():
-		_slots[i].add_theme_stylebox_override("panel", _style_slot_on if (i == ctl.selected_mat and ctl.tool != PlayerController.Tool.PANTOGRAPH) else _style_slot)
-		if i >= ClassDefs.MATS.size():
-			_paint_chip.color = Blocks.paint_color(ctl.selected_color)
-			_slot_counts[i].text = Inputs.key_name("workshop") if Inputs.using_pad else Inputs.key_name("color_picker")   # (the colours key)
-		else:
-			_slot_counts[i].text = "inf" if m.unlimited() else "x%d" % int(rat.mats[ClassDefs.MATS[i]])
-	if rat.equipped != "":
-		_q_name.text = ClassDefs.GADGET_NAME[rat.equipped]
-		_q_count.text = "inf" if m.unlimited() else "x%d" % int(rat.gadgets.get(rat.equipped, 0))
-		if rat.equipped == "teleporter":
-			_q_count.text = "out" if m.tele_next(rat) == "" else _q_count.text
-	else:
-		_q_name.text = "empty"
-		_q_count.text = "-"
+	_sync_belt()
 	_status.text = String(rat.cls["name"])
 	_class_icon.texture = Icons.class_tex(rat.class_id)
 	_team_label.text = (("Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  MITES x%d!" % rat.mites if rat.mites > 0 else ""]) if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
@@ -737,25 +847,8 @@ func _process(_delta: float) -> void:
 		_scrap_label.text += " +%d" % int(m.team_bank[0]["scrap"])   # (the colony pool)
 	if m.scrap_race and rat.scrap_held > 0:
 		_scrap_label.text += " (+%d)" % rat.scrap_held   # (not banked yet)
-	_q_cap.text = Inputs.key_name("gadget")
-	_gear_cap.text = Inputs.key_name("gear")
-	_q_icon.texture = Icons.tex(rat.equipped)
-	_gear_icon.texture = Icons.tex(rat.gear)
-	if rat.gear == "":
-		_gear_name.text = "none"
-		_gear_state.text = "-"
-	else:
-		_gear_name.text = String(ClassDefs.GEAR.get(rat.gear, rat.gear))
-		if rat.shield_t > 0.0:
-			_gear_state.text = "up %.0fs" % ceilf(rat.shield_t)
-		elif rat.gear == "bubbles":
-			_gear_state.text = "on" if rat.bubbles_on else "off"
-		elif rat.gear == "shroombag":
-			_gear_state.text = "x%d" % rat.shrooms   # (mushrooms in the bag)
-		else:
-			_gear_state.text = ("%.0fs" % ceilf(rat.gear_cd)) if rat.gear_cd > 0.0 else "ready"
 	_sync_cheese()
-	var keys := ["ability_1", "ability_2"]
+	var keys := ["quick_ability_1", "quick_ability_2"]
 	var list: Array = rat.cls["abilities"]
 	var ids: Array = []
 	for ab: Array in list:
@@ -838,8 +931,8 @@ func _process(_delta: float) -> void:
 	if rat.held_by >= 0:
 		_target.text = "You're being carried!  Press %s 3 times fast to break free" % Inputs.key_name("jump")
 	elif rat.holding >= 0:
-		_target.text = ("Throw power %d%%  -  let go of %s to throw" % [int(rat.grab_charge * 100.0), Inputs.key_name("gear")]) if rat.grab_charge >= 0.0 \
-			else "Carrying a teammate  -  hold %s to charge a throw" % Inputs.key_name("gear")
+		_target.text = ("Throw power %d%%  -  let go of %s to throw" % [int(rat.grab_charge * 100.0), Inputs.key_name("place")]) if rat.grab_charge >= 0.0 \
+			else "Carrying a teammate  -  hold %s to charge a throw" % Inputs.key_name("place")
 	if rat.raid_t > 0.0:
 		_target.text = "Raiding the vault...  %d%%" % int(100.0 * rat.raid_t / Config.RAID_TIME)
 	elif not m.free_mode and m.in_base(rat, 1 - rat.team) and m.cheese_in_vault(1 - rat.team) > 0 and rat.carried < rat.capacity():
@@ -967,13 +1060,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_dialog()       # B on a gamepad backs out of any dialog
 		get_viewport().set_input_as_handled()
 	elif _dialog_kind == "pause" and event is InputEventJoypadButton \
-			and (event.is_action_pressed("cycle_gadget") or event.is_action_pressed("gadget")):
+			and (event.is_action_pressed("prev_item") or event.is_action_pressed("next_item")):
 		get_viewport().set_input_as_handled()
-		cycle_pause_page(-1 if event.is_action_pressed("cycle_gadget") else 1)
+		cycle_pause_page(-1 if event.is_action_pressed("prev_item") else 1)
 	elif TABS.has(_dialog_kind) and event is InputEventJoypadButton \
-			and (event.is_action_pressed("cycle_gadget") or event.is_action_pressed("gadget")):
+			and (event.is_action_pressed("prev_item") or event.is_action_pressed("next_item")):
 		get_viewport().set_input_as_handled()
-		cycle_tab(-1 if event.is_action_pressed("cycle_gadget") else 1)
+		cycle_tab(-1 if event.is_action_pressed("prev_item") else 1)
 	elif _dialog != null and UiKit.is_pad_nav(event) and get_viewport().gui_get_focus_owner() == null:
 		get_viewport().set_input_as_handled()   # a controller picked up mid-dialog: land on a button
 		UiKit.focus_first(_dialog, _focus_pick)
@@ -982,8 +1075,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle("workshop")   # (away from base it opens on your pack)
 	elif event.is_action_pressed("inventory"):
 		_toggle("inventory")
-	elif event.is_action_pressed("color_picker"):
-		_toggle("colors")
 	elif m.lobby and not m.replica and m.lobby_left < 0.0 and _dialog == null and event.is_action_pressed("start_match"):
 		get_viewport().set_input_as_handled()
 		start_requested.emit()
@@ -1089,6 +1180,9 @@ func open_dialog(kind: String) -> void:
 		"colors":
 			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			_fill_colors(v)
+		"blueprint":
+			v = UiKit.center_panel(_root, 760, 260)
+			_fill_blueprint(v)
 		"pause":
 			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			_fill_pause(v)
@@ -1506,7 +1600,7 @@ func _say(text: String, is_error: bool) -> void:
 func _fill_colors(v: VBoxContainer) -> void:
 	## Solid colours and see-through glass in their own groups, and a preview
 	## of the block you'd place.
-	_dialog_header(v, "Paint Pots", Inputs.key_name("color_picker"))
+	_dialog_header(v, "Paint Pots", Inputs.key_name("tool_config"))
 	var how := "Pick a colour, then slot %s places painted blocks with %s (one dirt each, or stone when you have no dirt). With the chisel (%s) it adds painted microvoxels." % [
 		Inputs.key_name("slot_%d" % (ClassDefs.MATS.size() + 1)), Inputs.key_name("place"), Inputs.key_name("chisel")]
 	v.add_child(UiKit.wrapped(how, 15, UiKit.PAPER.darkened(0.1)))
@@ -1580,9 +1674,8 @@ func _preview_color(k: int) -> void:
 
 func pick_color(k: int) -> void:
 	ctl.selected_color = clampi(k, 0, Blocks.PALETTE_SIZE - 1)
-	ctl.selected_mat = ClassDefs.MATS.size()      # switch the build slot to Paint
-	if ctl.tool == PlayerController.Tool.PANTOGRAPH:
-		ctl.tool = PlayerController.Tool.DIG
+	if ctl.tool != PlayerController.Tool.BRUSH and ctl.tool != PlayerController.Tool.CHISEL:
+		ctl.select("blocks", "paint")      # (blocks: switch to painted blocks; brush and chisel keep going)
 	close_dialog()
 	_push_toast("Painting in %s: right mouse places a block; with the chisel it adds a microvoxel" % Blocks.PALETTE_NAMES[k], Blocks.paint_color(k).lightened(0.2))
 
@@ -1624,7 +1717,7 @@ func _fill_inventory(v: VBoxContainer) -> void:
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(nl)
 		if rat.equipped == g:
-			h.add_child(UiKit.label("in your %s slot" % Inputs.key_name("gadget"), 15, UiKit.BRASS.lightened(0.2)))
+			h.add_child(UiKit.label("in your Gadgets (%s)" % Inputs.key_name("cat_gadgets"), 15, UiKit.BRASS.lightened(0.2)))
 		var cl := UiKit.label("unlimited" if m.unlimited() else "x%d" % n, 17, UiKit.BRASS.lightened(0.3))
 		cl.custom_minimum_size = Vector2(90, 0)
 		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1655,7 +1748,7 @@ func _fill_inventory(v: VBoxContainer) -> void:
 		mats.add_child(Icons.with_icon(mat, UiKit.label("x%d" % int(rat.mats[mat]), 16), 22))
 	mats.add_child(Icons.with_icon("scrap", UiKit.label("%d scrap" % rat.scrap, 16, UiKit.BRASS.lightened(0.25)), 22))
 	mats.add_child(VSeparator.new())
-	mats.add_child(Icons.with_icon(rat.gear if rat.gear != "" else "jetpack", UiKit.label(("%s (%s)" % [ClassDefs.GEAR.get(rat.gear, rat.gear), Inputs.key_name("gear")]) if rat.gear != "" else "No gear", 16), 22))
+	mats.add_child(Icons.with_icon(rat.gear if rat.gear != "" else "jetpack", UiKit.label(("%s (%s)" % [ClassDefs.GEAR.get(rat.gear, rat.gear), Inputs.key_name("place")]) if rat.gear != "" else "No gear", 16), 22))
 	mats.add_child(VSeparator.new())
 	mats.add_child(Icons.with_icon("cheese", UiKit.label("%d / %d cheese" % [rat.carried, rat.capacity()], 16), 22))
 
@@ -1683,7 +1776,7 @@ func _show_pack_item(g: String) -> void:
 	text.add_child(desc)
 	_pack_card.add_child(text)
 	var equipped := rat.equipped == g
-	var b := UiKit.button("Equipped" if equipped else "Equip to %s" % Inputs.key_name("gadget"), _equip.bind(g), Vector2(200, 50))
+	var b := UiKit.button("Equipped" if equipped else "Equip (%s)" % Inputs.key_name("cat_gadgets"), _equip.bind(g), Vector2(200, 50))
 	if not equipped:
 		UiKit.primary(b, 19)
 	b.disabled = equipped

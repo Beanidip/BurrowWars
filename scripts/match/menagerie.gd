@@ -1600,9 +1600,10 @@ func on_blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
 
 # ---------------------------------------------------------------- the colony's tools
 
-func use_wrench(rat: Rat, look: Vector3) -> String:
+func use_wrench(rat: Rat, look: Vector3, fix := false) -> String:
 	## The Tinker Wrench: a solid whack at an automaton; at a sentry it repairs
 	## it (1 scrap a whack), and at a sentry in full repair it upgrades it.
+	## fix (right click): only the sentry part - repair / upgrade, never a whack.
 	if float(tool_cd.get(rat.id, 0.0)) > 0.0 or rat.stun > 0.0:
 		return "wait"
 	if rat.mm_grace > 0.0:
@@ -1611,7 +1612,7 @@ func use_wrench(rat: Rat, look: Vector3) -> String:
 	rat.play_action("attack", 0.3)
 	var best: Automaton = null
 	var bd := Config.MM_WRENCH_REACH + 0.4
-	for a in autos:
+	for a in (autos if not fix else []):
 		var to := a.center() - rat.eye()
 		var d := to.length() - a.body_r
 		if d < bd and to.normalized().dot(look) > 0.45:
@@ -1630,6 +1631,9 @@ func use_wrench(rat: Rat, look: Vector3) -> String:
 		damage_auto(best, dmg, rat)
 		return ""
 	var s := _sentry_in_front(rat, look)
+	if s == null and fix:
+		tool_cd[rat.id] = 0.2
+		return "Aim at a sentry to repair or upgrade it"
 	if s == null:
 		m.fx.emit("mm_swing", rat.eye() + look, null)
 		tool_cd[rat.id] = Config.MM_MISS_CD   # a miss: a second to recover
@@ -1651,7 +1655,7 @@ func use_wrench(rat: Rat, look: Vector3) -> String:
 	return ""
 
 
-func use_pump(rat: Rat, look: Vector3) -> String:
+func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 	## The Pump Gun: the first press fires the tethered nozzle into an
 	## automaton and holds it still; every press after inflates it, until it
 	## bursts into scrap. Stop pumping and it slowly deflates and breaks free.
@@ -1661,6 +1665,12 @@ func use_pump(rat: Rat, look: Vector3) -> String:
 		return "Just back at the colony: you can't fight for %.0f s" % ceilf(rat.mm_grace)
 	tool_cd[rat.id] = Config.MM_PUMP_CD
 	var a := by_uid(int(tethers.get(rat.id, -1)))
+	if toggle and a != null:
+		# right click with the nozzle on: let go
+		tethers.erase(rat.id)
+		a.pumped_by = -1
+		m.fx.emit("mm_tether", a.center(), -1)
+		return ""
 	if a == null:
 		a = _aimed_auto(rat, look)
 		if a == null:
@@ -1672,6 +1682,8 @@ func use_pump(rat: Rat, look: Vector3) -> String:
 		tethers[rat.id] = a.uid
 		a.pumped_by = rat.id
 		m.fx.emit("mm_tether", a.center(), rat.id)
+		if toggle:
+			return ""   # (right click: hooked on, no pump yet)
 	rat.play_action("use", 0.2)
 	a.pump_idle = 0.0
 	a.provoked_by = rat.id

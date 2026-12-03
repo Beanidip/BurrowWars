@@ -150,7 +150,8 @@ func _controls(headed: bool) -> void:
 			grid.add_child(b)
 			_key_buttons[action] = b
 		if group[0] == "Movement":
-			for mouse: Array in [["Dig / bonk", "Left mouse"], ["Place block", "Right mouse"]]:
+			for mouse: Array in [["Use (dig / bonk, or the tool's main action)", "Left mouse"], ["Use (place / deploy, or the tool's second action)", "Right mouse"],
+					["Cycle the open toolbelt category", "Mouse wheel"], ["Camera distance", "Alt + wheel"]]:
 				var l := UiKit.label(String(mouse[0]), 15)
 				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				grid.add_child(l)
@@ -193,9 +194,8 @@ func _controller(headed: bool) -> void:
 ## The keyboard keys, grouped on the Controls page ([] = everything else).
 const KEY_GROUPS := [
 	["Movement", ["move_forward", "move_back", "move_left", "move_right", "jump", "descend", "dash"]],
-	["Abilities & gear", ["ability_1", "ability_2", "gear", "gadget", "cycle_gadget", "drop_cheese", "interact"]],
-	["Building", ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "color_picker", "chisel", "pantograph",
-		"rotate_blueprint", "mirror_blueprint", "flip_blueprint", "invert_blueprint"]],
+	["Toolbelt", ["cat_blocks", "cat_gadgets", "cat_equipment", "cat_abilities", "tool_config", "quick_ability_1", "quick_ability_2"]],
+	["Actions", ["interact", "drop_cheese"]],
 	["Interface", []],
 ]
 

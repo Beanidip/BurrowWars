@@ -58,21 +58,45 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 Every key can be rebound (Esc > Settings & Controls). A controller works everywhere, menus
 included; its layout is in the pause menu (Esc / Start) during a match. On the results screen, W A S D and Space emote.
 
-| Input | Action | Input | Action |
+**The toolbelt.** Four categories, each remembering what you last used. Tap a key to open it
+(tap again for its next item), scroll the mouse wheel to step through it, or hold the key for a
+wheel to pick from. Only what you have shows up.
+
+| Key | Category | Holds |
+|---|---|---|
+| Q | Blocks | dirt, stone, ice, obsidian, painted blocks / glass |
+| E | Gadgets | traps, springs, ladders, TNT, conveyors, gates, siege machines, sentries... |
+| R | Equipment | chisel, pantograph, paintbrush, your gear; Tinker Wrench and Pump Gun in the Menagerie |
+| F | Abilities | your class's two abilities |
+
+**The mouse does what the item in hand does.** Left digs and bonks unless the item has its own job:
+
+| In hand | Left mouse | Right mouse |
+|---|---|---|
+| A block | Dig / bonk | Place (a see-through preview shows where) |
+| A gadget (trap, machine, TNT...) | Dig / bonk | Place / throw (Ctrl: set down gently) |
+| Chisel | Carve a microvoxel | Add one (in your selected block) |
+| Pantograph | Mark two corners to copy | Paste |
+| Paintbrush | Paint the block | Pick up its colour |
+| Gear (jetpack, shield, gloves...) | Dig / bonk | Use it (gloves: hold to charge a throw) |
+| Tinker Wrench | Whack a machine (else dig) | Repair / upgrade a sentry |
+| Pump Gun | Pump (hooks on first) | Hook on / let go |
+| Abilities | First ability | Second ability |
+
+| Key | Action | Key | Action |
 |---|---|---|---|
-| WASD / mouse | Move / look | Q | Place equipped gadget |
-| Space | Jump, double jump, climb, swim up | R / wheel | Change the Q slot gadget |
-| J | Use gear (Jetpack / Rat Knight Shield / Bubble Shoes on-off) | B | Workshop / Team stash |
-| Shift | Dash | E / F | Class abilities |
-| Left mouse | Dig / bonk | B | Workshop (at base; Builder anywhere) |
-| Right mouse | Place selected material | I | Inventory |
-| 1-4 | Dirt / stone / ice / obsidian | G | Drop one cheese where you look |
+| WASD / mouse | Move / look | Space | Jump, double jump, climb, swim up |
+| Shift | Dash | Ctrl | Sprint; climb / fly down |
+| Mouse wheel | Step through the open category | Alt + wheel | Camera distance |
+| C | Tool settings: paint colours, or turn / mirror / flip / invert a blueprint | Z / X | Quick ability 1 / 2 (no switching) |
+| T | Use / pilot a siege machine (Menagerie by day: vote for night) | G | Drop one cheese |
+| B | Workshop (at base; Builder anywhere) / team stash | I | Inventory |
 | V | First / third person | Ctrl+K | Respawn at base |
-| Ctrl | Climb down / fly down | Esc | Pause, settings, key rebinding |
-| N, F5, F9 | Free Build: fly, save map, load map | Mouse wheel | Scroll the Q gadget (Alt + wheel: camera distance) |
-| 9 | Chisel: LMB carve, RMB add a microvoxel | 0 | Pantograph: click 2 corners, RMB paste; X rotate, Z mirror, Y flip, U invert |
-| T | Pilot / leave a siege machine | Ctrl+Q | Set Mobile TNT down gently |
-| 8 / C | Painted block or glass / colour picker (36 colours) | | |
+| Esc | Pause, settings, key rebinding | N, F5, F9 | Free Build: fly, save map, load map |
+
+**Controller:** D-pad Up / Right / Down / Left opens Blocks / Gadgets / Equipment / Abilities (hold for
+the wheel, the right stick picks), LB / RB step through it, RT and LT are left and right mouse, Y is
+the tool settings, X uses a machine.
 
 ## Verify
 

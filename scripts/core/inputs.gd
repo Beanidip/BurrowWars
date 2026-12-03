@@ -9,29 +9,21 @@ const KEYS := {
 	"move_back": [KEY_S, "Move back"],
 	"move_left": [KEY_A, "Move left"],
 	"move_right": [KEY_D, "Move right"],
-	"jump": [KEY_SPACE, "Jump / climb up / swim up"],
+	"jump": [KEY_SPACE, "Jump / double jump / climb up / swim up"],
 	"descend": [KEY_CTRL, "Sprint (climb down on ladders, in water, flying)"],
 	"dash": [KEY_SHIFT, "Dash"],
 	"camera_toggle": [KEY_V, "First / third person"],
-	"slot_1": [KEY_1, "Material: dirt"],
-	"slot_2": [KEY_2, "Material: stone"],
-	"slot_3": [KEY_3, "Material: ice"],
-	"slot_4": [KEY_4, "Material: obsidian"],
-	"slot_5": [KEY_5, "Painted block / glass (colour)"],
-	"color_picker": [KEY_C, "Colour picker"],
-	"chisel": [KEY_6, "Chisel (microvoxel carving)"],
-	"pantograph": [KEY_8, "Pantograph (copy / paste)"],
-	"rotate_blueprint": [KEY_X, "Pantograph: rotate blueprint"],
-	"mirror_blueprint": [KEY_Z, "Pantograph: mirror blueprint (left-right)"],
-	"flip_blueprint": [KEY_Y, "Pantograph: flip blueprint (upside down)"],
-	"invert_blueprint": [KEY_U, "Pantograph: invert blueprint (filled <-> empty)"],
-	"interact": [KEY_T, "Pilot / leave siege machine"],
-	"gadget": [KEY_Q, "Place equipped gadget"],
-	"ability_1": [KEY_E, "Class ability 1"],
-	"ability_2": [KEY_F, "Class ability 2"],
-	"cycle_gadget": [KEY_J, "Change Q slot gadget"],
+	# the toolbelt: four categories, each remembering its last item; the
+	# wheel cycles the open one, holding the key opens a picker wheel
+	"cat_blocks": [KEY_Q, "Toolbelt: Blocks (hold: pick from a wheel)"],
+	"cat_gadgets": [KEY_E, "Toolbelt: Gadgets - traps and machines"],
+	"cat_equipment": [KEY_R, "Toolbelt: Equipment - tools and gear"],
+	"cat_abilities": [KEY_F, "Toolbelt: Abilities - class powers"],
+	"tool_config": [KEY_C, "Tool settings (paint colour, turn / mirror / flip a blueprint)"],
+	"quick_ability_1": [KEY_Z, "Quick ability 1 (without switching)"],
+	"quick_ability_2": [KEY_X, "Quick ability 2 (without switching)"],
+	"interact": [KEY_T, "Use / pilot a machine (Menagerie by day: ready for night)"],
 	"drop_cheese": [KEY_G, "Drop one cheese"],
-	"gear": [KEY_R, "Use gear (jetpack, shield, gloves...)"],
 	"workshop": [KEY_B, "Workshop"],
 	"inventory": [KEY_I, "Inventory"],
 	"respawn": [KEY_K, "Respawn at base (with Ctrl)"],
@@ -63,15 +55,15 @@ const PAD := {
 	"dash": [["b", JOY_BUTTON_B]],
 	"descend": [["b", JOY_BUTTON_B]],          # held: climb down / swim down / fly down
 	"interact": [["b", JOY_BUTTON_X]],
-	"gear": [["b", JOY_BUTTON_Y]],
-	"gadget": [["b", JOY_BUTTON_RIGHT_SHOULDER]],
-	"cycle_gadget": [["b", JOY_BUTTON_LEFT_SHOULDER]],
+	"tool_config": [["b", JOY_BUTTON_Y]],
 	"dig": [["a", JOY_AXIS_TRIGGER_RIGHT, 1]],
 	"place": [["a", JOY_AXIS_TRIGGER_LEFT, 1]],
-	"next_slot": [["b", JOY_BUTTON_DPAD_RIGHT]],
-	"prev_slot": [["b", JOY_BUTTON_DPAD_LEFT]],
-	"ability_1": [["b", JOY_BUTTON_DPAD_UP]],
-	"ability_2": [["b", JOY_BUTTON_DPAD_DOWN]],
+	"next_item": [["b", JOY_BUTTON_RIGHT_SHOULDER]],
+	"prev_item": [["b", JOY_BUTTON_LEFT_SHOULDER]],
+	"cat_blocks": [["b", JOY_BUTTON_DPAD_UP]],
+	"cat_gadgets": [["b", JOY_BUTTON_DPAD_RIGHT]],
+	"cat_equipment": [["b", JOY_BUTTON_DPAD_DOWN]],
+	"cat_abilities": [["b", JOY_BUTTON_DPAD_LEFT]],
 	"drop_cheese": [["b", JOY_BUTTON_LEFT_STICK]],   # tap: sprint on / off; hold: drop one cheese
 	"camera_toggle": [["b", JOY_BUTTON_RIGHT_STICK]],
 	"pause": [["b", JOY_BUTTON_START]],
@@ -80,15 +72,15 @@ const PAD := {
 const PAD_DEADZONE := 0.2
 ## Controller actions the "Remap all" walk goes through, in order (the sticks
 ## stay as they are; "descend" always shares "dash"'s button: PAD_LINKED).
-const PAD_REMAP := ["jump", "dash", "interact", "gear", "gadget", "cycle_gadget", "dig", "place", "next_slot", "prev_slot",
-	"ability_1", "ability_2", "drop_cheese", "camera_toggle", "workshop", "pause"]
+const PAD_REMAP := ["jump", "dash", "interact", "tool_config", "dig", "place", "next_item", "prev_item",
+	"cat_blocks", "cat_gadgets", "cat_equipment", "cat_abilities", "drop_cheese", "camera_toggle", "workshop", "pause"]
 const PAD_LINKED := {"dash": "descend"}
 var pad_map: Dictionary = {}    # action -> [spec, ...]: PAD with the player's remaps on top
-const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump", "dash": "Dash (climb down on ladders, in water or flying)",
-	"interact": "Pilot a machine", "gear": "Use gear", "gadget": "Use the Q gadget (hold B as well to set it down gently)",
-	"cycle_gadget": "Next gadget", "dig": "Dig / bonk", "place": "Place", "next_slot": "Next material or tool",
-	"prev_slot": "Previous material or tool", "ability_1": "Class ability 1 (rotate a blueprint)",
-	"ability_2": "Class ability 2 (mirror a blueprint)", "drop_cheese": "Tap: sprint on / off. Hold: drop one cheese", "camera_toggle": "First / third person",
+const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump / double jump", "dash": "Dash (climb down on ladders, in water or flying)",
+	"interact": "Use / pilot a machine", "tool_config": "Tool settings (paint colour, blueprint)", "dig": "Left-hand use: dig / bonk / the tool's main action",
+	"place": "Right-hand use: place / deploy / the tool's second action", "next_item": "Next item in the category", "prev_item": "Previous item in the category",
+	"cat_blocks": "Blocks (hold: wheel)", "cat_gadgets": "Gadgets (hold: wheel)", "cat_equipment": "Equipment (hold: wheel)",
+	"cat_abilities": "Abilities (hold: wheel)", "drop_cheese": "Tap: sprint on / off. Hold: drop one cheese", "camera_toggle": "First / third person",
 	"pause": "Menu", "workshop": "Workshop (your pack when away from base)"}
 
 signal device_changed(pad: bool)

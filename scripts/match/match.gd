@@ -1171,9 +1171,9 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	if remote != null:
 		return remote.act("try_use_equipped", [wire_aim(aim), look, gentle, dir])
 	if rat.equipped == "wrench" and menagerie.on:
-		return menagerie.use_wrench(rat, look)
+		return menagerie.use_wrench(rat, look, gentle)   # (gentle: right click - repair / upgrade only)
 	if rat.equipped == "pumpgun" and menagerie.on:
-		return menagerie.use_pump(rat, look)
+		return menagerie.use_pump(rat, look, gentle)     # (gentle: right click - hook on / let go)
 	if rat.equipped == "dynamite" or rat.equipped == "impulse":
 		return dynamite.try_throw(rat, look, gentle, rat.equipped)
 	if rat.equipped == "windup":

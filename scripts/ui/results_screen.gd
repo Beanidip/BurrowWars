@@ -24,7 +24,7 @@ const CARD_W := 142
 const PIC := 120
 const SIDE_BY_SIDE := 4      # teams this small stand side by side; bigger ones one above the other
 const EMOTE_KEYS := {"move_forward": "cheer", "move_left": "dance", "move_right": "taunt", "move_back": "flop", "jump": "flip"}
-const PAD_FLIP := "gear"   # Y on a gamepad (A presses the buttons)
+const PAD_FLIP := "tool_config"   # Y on a gamepad (A presses the buttons)
 const EMOTE_NAMES := {"cheer": "cheer", "dance": "dance", "taunt": "taunt", "flop": "flop", "flip": "flip"}
 
 var m: Match

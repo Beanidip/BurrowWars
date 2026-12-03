@@ -22,6 +22,11 @@ func _ready() -> void:
 		r.equipped = "scrap_sentry" if mode == "menagerie" else "teleporter"
 		main.session.m.scores[0] = 9999
 		main.session.m.team_bank[0]["scrap"] = 99999
+	if OS.get_environment("WHEEL") != "":
+		# the hold-to-pick wheel, open on the Equipment
+		var c: PlayerController = main.session.ctl
+		c._cat_down["equipment"] = Time.get_ticks_msec() / 1000.0 - 1.0
+		c._process(0.01)
 	if OS.get_environment("WIDTH") != "":
 		get_window().mode = Window.MODE_WINDOWED
 		get_window().size = Vector2i(int(OS.get_environment("WIDTH")), 720)

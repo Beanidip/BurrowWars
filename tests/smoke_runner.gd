@@ -97,6 +97,13 @@ func fits(c: Control) -> bool:
 	return vp.grow(1.0).encloses(r)
 
 
+func use_gadget(s: GameSession, name: String) -> void:
+	## The toolbelt: open Gadgets on this one, then right-click (place / throw / deploy).
+	s.player.gadgets[name] = maxi(int(s.player.gadgets.get(name, 0)), 5)
+	s.ctl.select("gadgets", name)
+	await press("place")
+
+
 func press(action: String) -> void:
 	var ev := InputEventAction.new()
 	ev.action = action
@@ -355,8 +362,9 @@ func _run() -> void:
 	s.ctl.first_person = true
 	look_at(s, Vector3(block) + Vector3(0.0, 0.6, 0.5))
 	await frames(8)
-	await press("chisel")
-	check(s.ctl.tool == PlayerController.Tool.CHISEL, "9 equips the chisel")
+	s.ctl.select("equipment", "chisel")
+	await frames(2)
+	check(s.ctl.tool == PlayerController.Tool.CHISEL, "the chisel is in the Equipment (R)")
 	check(s.ctl.aim.has("micro") and Vector3i(s.ctl.aim["cell"]) == block, "chisel targets a single microvoxel of the aimed block")
 	for my in range(2, 7):
 		for mz in range(2, 5):
@@ -376,8 +384,9 @@ func _run() -> void:
 	await frames(6)
 	await shot("16_chisel")
 	# pantograph: copy the carved block and the ice on top of it, rotate, preview, paste
-	await press("pantograph")
-	check(s.ctl.tool == PlayerController.Tool.PANTOGRAPH, "0 equips the pantograph")
+	s.ctl.select("equipment", "pantograph")
+	await frames(2)
+	check(s.ctl.tool == PlayerController.Tool.PANTOGRAPH, "the pantograph is in the Equipment (R)")
 	s.ctl.corner = block
 	s.ctl.corner_set = true
 	look_at(s, Vector3(block) + Vector3(0.0, 1.5, 0.5))   # second corner: the ice block on top
@@ -385,8 +394,8 @@ func _run() -> void:
 	s.ctl._pantograph_click()
 	check(s.ctl.blueprint != null and s.ctl.blueprint.size == Vector3i(1, 2, 1), "two corners copy the region")
 	var bp_before: Blueprint = s.ctl.blueprint
-	await press("rotate_blueprint")
-	check(s.ctl.blueprint != bp_before, "X rotates the blueprint")
+	s.ctl.blueprint_turn("rotate")
+	check(s.ctl.blueprint != bp_before, "the C menu turns the blueprint")
 	look_at(s, Vector3(pad) + Vector3(2.5, -0.01, 2.5))
 	await frames(8)
 	await shot("17_pantograph_preview")
@@ -394,15 +403,14 @@ func _run() -> void:
 	await press("place")
 	check(w.has_micro(origin) and w.get_cell(origin + Vector3i(0, 1, 0)) == Blocks.ICE, "paste rebuilds the carved block and the block above it")
 	check(w.micro_count(origin) == w.micro_count(block), "pasted copy has the same microvoxel count")
-	await press("slot_1")
-	check(s.ctl.tool == PlayerController.Tool.DIG, "1 goes back to the dig tool")
+	await press("cat_blocks")
+	check(s.ctl.tool == PlayerController.Tool.DIG and s.ctl.cat == "blocks", "Q goes back to blocks")
 	# Mobile TNT thrown with Q
 	s.ctl.first_person = false
-	s.player.equipped = "dynamite"
 	look_at(s, Vector3(pad) + Vector3(8.5, 3.0, -3.5))
 	await frames(4)
-	await press("gadget")
-	check(s.m.dynamite.sticks.size() == 1, "Q throws a stick of Mobile TNT")
+	await use_gadget(s, "dynamite")
+	check(s.m.dynamite.sticks.size() == 1, "right mouse throws a stick of Mobile TNT")
 	await wait(0.5)
 	await shot("18_dynamite_in_flight")
 	await wait(Config.DYNAMITE_FUSE)
@@ -465,33 +473,35 @@ func _run() -> void:
 	await frames(10)
 	await shot("22_siege_yard")
 	# --- v1.2: target outline, floor-laid conveyor, key swap, team blocks, water, lava ---
-	check(Inputs.KEYS["cycle_gadget"][0] == KEY_J and Inputs.KEYS["gear"][0] == KEY_R and Inputs.KEYS["interact"][0] == KEY_T, "J changes the Q slot, R uses gear, T pilots siege machines")
+	check(Inputs.KEYS["cat_blocks"][0] == KEY_Q and Inputs.KEYS["cat_gadgets"][0] == KEY_E and Inputs.KEYS["cat_equipment"][0] == KEY_R
+		and Inputs.KEYS["cat_abilities"][0] == KEY_F and Inputs.KEYS["interact"][0] == KEY_T, "Q E R F open the toolbelt categories, T pilots siege machines")
 	s.ctl.first_person = true
 	s.player.position = Vector3(pad) + Vector3(-3.5, 0, -4.5)
 	s.player.vel = Vector3.ZERO
-	s.player.equipped = "ladder"
-	await press("cycle_gadget")
-	check(s.player.equipped != "ladder", "pressing R cycles the Q slot (now %s)" % s.player.equipped)
-	s.player.equipped = "conveyor"
+	s.player.gadgets["ladder"] = 5
+	s.player.gadgets["conveyor"] = 5
+	s.ctl.select("gadgets", "ladder")
+	s.ctl.cycle_item(1)
+	check(s.player.equipped != "ladder", "the wheel steps through the gadgets (now %s)" % s.player.equipped)
+	s.ctl.select("gadgets", "conveyor")
 	var floor_cell := pad + Vector3i(-2, -1, -5)
 	look_at(s, Vector3(floor_cell) + Vector3(0.85, 1.0, 0.5))      # near the +X edge of the top face
 	await frames(6)
 	check(not s.ctl.aim.is_empty() and Vector3i(s.ctl.aim["cell"]) == floor_cell, "crosshair is on the floor block")
 	check(s.ctl._highlight.visible and s.ctl.edge_dir.is_equal_approx(Vector3(1, 0, 0)), "the bright edge of the target square is the one nearest the crosshair (%s)" % str(s.ctl.edge_dir))
 	await shot("23_target_outline")
-	await press("gadget")
+	await press("place")
 	check(w.get_cell(floor_cell) == Blocks.CONV_XP and w.get_cell(floor_cell + Vector3i(0, 1, 0)) == Blocks.AIR, "Q lays the conveyor into the floor, running toward the bright edge")
 	look_at(s, Vector3(floor_cell) + Vector3(1.5, 1.0, 0.15))      # next block, near its -Z edge
 	await frames(6)
-	await press("gadget")
+	await press("place")
 	check(w.get_cell(floor_cell + Vector3i(1, 0, 0)) == Blocks.CONV_ZN, "a different edge gives a different direction")
 	# ladder stack via the real aim point
-	s.player.equipped = "ladder"
 	var lad := pad + Vector3i(-2, 0, -3)
 	w.set_block(lad, Blocks.LADDER)
 	look_at(s, Vector3(lad) + Vector3(0.2, 0.8, 0.5))
 	await frames(6)
-	await press("gadget")
+	await use_gadget(s, "ladder")
 	check(w.get_cell(lad + Vector3i(0, 1, 0)) == Blocks.LADDER, "Q on the top half of a ladder stacks one above")
 	# team blocks, clear gates, water and lava for the camera
 	for i in 3:
@@ -520,10 +530,10 @@ func _run() -> void:
 	await shot("24c_gates_closeup")
 	# --- v1.3: colour picker, painted blocks, painted microvoxels, highway layer ---
 	s.ctl.first_person = true
-	s.ctl.tool = PlayerController.Tool.DIG
+	s.ctl.select("blocks", "dirt")
 	s.player.position = Vector3(pad) + Vector3(-4.5, 0, -1.5)
 	s.player.vel = Vector3.ZERO
-	await press("color_picker")
+	await press("tool_config")
 	check(s.hud._dialog_kind == "colors", "C opens the colour picker")
 	await frames(4)
 	if s.hud._dialog != null:
@@ -543,12 +553,12 @@ func _run() -> void:
 		if w.get_cell(paint_floor + Vector3i(0, 1, k)) == Blocks.PAINT_0 + k * 2:
 			stacked += 1
 	check(stacked == 3, "right mouse places painted blocks in whichever colour is picked (%d of 3)" % stacked)
-	await press("slot_5")
-	check(s.ctl.painting(), "5 selects the Paint slot")
+	s.ctl.select("blocks", "paint")
+	check(s.ctl.painting(), "painted blocks are in the Blocks (Q)")
 	# chisel a dab of colour onto plain stone
 	var plain := pad + Vector3i(-3, 0, 0)
 	w.set_block(plain, Blocks.STONE)
-	await press("chisel")
+	s.ctl.select("equipment", "chisel")
 	s.ctl.selected_color = 0
 	look_at(s, Vector3(plain) + Vector3(0.0, 0.5, 0.5))
 	await frames(6)
@@ -562,12 +572,11 @@ func _run() -> void:
 				if b >= 2 or (b == 1 and Blocks.is_paint(w.get_cell(cc))):
 					dabs += 1
 	check(dabs >= 1, "with the chisel, right mouse adds painted microvoxels (%d)" % dabs)
-	await press("chisel")
-	s.player.equipped = "highway"
+	s.ctl.select("blocks")
 	var road_floor := pad + Vector3i(-5, -1, -3)
 	look_at(s, Vector3(road_floor) + Vector3(0.5, 1.0, 0.5))
 	await frames(6)
-	await press("gadget")
+	await use_gadget(s, "highway")
 	check(w.get_cell(road_floor + Vector3i(0, 1, 0)) == Blocks.HIGHWAY and w.get_cell(road_floor) == Blocks.STONE, "Q lays a highway on top of the floor block, which stays")
 	w.set_block(road_floor + Vector3i(1, 1, 0), Blocks.HIGHWAY)
 	w.set_block(road_floor + Vector3i(2, 1, 0), Blocks.HIGHWAY)
