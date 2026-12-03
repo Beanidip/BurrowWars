@@ -239,6 +239,10 @@ var queue: Dictionary = {}           # nest cell -> seconds into the night of ea
 var night_len_now := 0.0             # how long tonight is
 var raid_phase := ""                 # "opening", "siege", "frenzy" (for the toasts and the view)
 var theme := ""                      # tonight's theme (THEMES key), or ""
+var heat := PackedFloat32Array()    # death heat map: machine deaths per HEAT_CELL x HEAT_CELL column, fading
+var _heat_t := 0.0
+var _heat_any := false
+const HEAT_CELL := 4
 var ready_votes: Dictionary = {}     # rat id -> true: voted to start the night early (T)
 var boss_tonight := false
 var killed := 0
@@ -293,6 +297,8 @@ func begin() -> void:
 		for zz in range(int(z.position.z), int(z.end.z)):
 			nav.goals.append(Vector3i(x, MapGenerator.GROUND, zz))
 	nest_nav = NavField.new(m.world)
+	heat.resize((VoxelWorld.SX / HEAT_CELL) * (VoxelWorld.SZ / HEAT_CELL))
+	heat.fill(0.0)
 	for i in Config.MM_SPAWNERS:
 		_new_nest()
 	m.toast.emit("MECHANICAL MENAGERIE: the machines raid at night. Gather and build by day, hunt their nests, guard the vault!", -1)
@@ -308,6 +314,8 @@ func kit(rat: Rat) -> void:
 	rat.hp = Config.MM_RAT_HP
 	if rat.scrap < Config.MM_START_SCRAP:
 		rat.scrap = Config.MM_START_SCRAP
+	rat.mats["dirt"] = maxi(int(rat.mats.get("dirt", 0)), Config.MM_START_DIRT)
+	rat.mats["stone"] = maxi(int(rat.mats.get("stone", 0)), Config.MM_START_STONE)
 
 
 func night_length(n: int) -> float:
@@ -360,6 +368,7 @@ func step(dt: float) -> void:
 		if autos.has(a):
 			_think(a, dt)
 	_step_autos(dt)
+	_step_heat(dt)
 	for a: Automaton in autos.duplicate():
 		if a.winding > 0.0:
 			a.winding -= dt
@@ -408,6 +417,104 @@ func _dusk() -> void:
 		wave_left += share
 	var what := ("  %s!" % THEMES[theme][0]) if theme != "" else ""
 	m.toast.emit("NIGHT %d: the machines are coming!%s%s" % [day, what, "  Something BIG is stirring..." if boss_tonight else ""], -1)
+
+
+func heat_at(p: Vector3) -> float:
+	## How many machines died round here lately (fading over MM_HEAT_TAU).
+	if heat.is_empty():
+		return 0.0
+	var x := floori(p.x / HEAT_CELL)
+	var z := floori(p.z / HEAT_CELL)
+	var n := VoxelWorld.SX / HEAT_CELL
+	if x < 0 or z < 0 or x >= n or z >= VoxelWorld.SZ / HEAT_CELL:
+		return 0.0
+	return heat[x + z * n]
+
+
+func _add_heat(p: Vector3) -> void:
+	## A machine died here: this spot (and a little round it) gets hotter.
+	if heat.is_empty():
+		return
+	var n := VoxelWorld.SX / HEAT_CELL
+	var cx := floori(p.x / HEAT_CELL)
+	var cz := floori(p.z / HEAT_CELL)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var x := cx + dx
+			var z := cz + dz
+			if x >= 0 and z >= 0 and x < n and z < VoxelWorld.SZ / HEAT_CELL:
+				heat[x + z * n] += 1.0 if dx == 0 and dz == 0 else 0.35
+	_heat_any = true
+
+
+func _step_heat(dt: float) -> void:
+	_heat_t += dt
+	if _heat_t < 0.5 or not _heat_any:
+		return
+	var f := exp(-_heat_t / Config.MM_HEAT_TAU)
+	_heat_t = 0.0
+	var left := false
+	for i in heat.size():
+		if heat[i] > 0.0:
+			heat[i] = heat[i] * f if heat[i] > 0.05 else 0.0
+			left = left or heat[i] > 0.0
+	_heat_any = left
+
+
+func _reroute(a: Automaton, feet: Vector3i, dt: float) -> void:
+	## On its way to the vault, a machine looks down the route ahead now and
+	## then; where a lot of machines died lately it picks a way round: a point
+	## off to the cooler side of the hot spot, then the route on from there.
+	a.reroute_t -= dt
+	if a.reroute_t > 0.0 or nav == null or not nav.ready:
+		return
+	a.reroute_t = 1.0
+	var c: Variant = feet
+	var hot := 0.0
+	var hot_at := Vector3.ZERO
+	for i in 12:
+		c = nav.downhill(c as Vector3i)
+		if c == null:
+			break
+		var p := Vector3(c as Vector3i) + Vector3(0.5, 0, 0.5)
+		var h := heat_at(p)
+		if h > hot:
+			hot = h
+			hot_at = p
+	if hot < Config.MM_HEAT_AVOID:
+		return
+	var away := hot_at - a.position
+	away.y = 0.0
+	if away.length() < 0.5:
+		return
+	var side := Vector3(-away.z, 0, away.x).normalized()
+	var best := Vector3.ZERO
+	var best_h := 1e9
+	for s: float in [1.0, -1.0]:
+		var q := hot_at + side * s * 9.0 - away.normalized() * 2.0
+		q.x = clampf(q.x, 2.0, VoxelWorld.SX - 3.0)
+		q.z = clampf(q.z, 2.0, VoxelWorld.SZ - 3.0)
+		var h := heat_at(q) + _rng.randf() * 0.2
+		if h < best_h:
+			best_h = h
+			best = q
+	if best_h >= hot:
+		return
+	best.y = m.world.surface_y(int(best.x), int(best.z))
+	a.detour_goal = best
+	a.detour_goal_t = 7.0
+
+
+func _loose_cheese(p: Vector3, radius: float) -> Match.Pickup:
+	var best: Match.Pickup = null
+	var bd := radius
+	for pk in m.pickups:
+		if pk.kind == "cheese":
+			var d := pk.pos.distance_to(p)
+			if d < bd:
+				bd = d
+				best = pk
+	return best
 
 
 func raid_size() -> float:
@@ -723,6 +830,21 @@ func _think(a: Automaton, dt: float) -> void:
 				_hit_sentry(a, s)
 		else:
 			target = _prey(a.position, 8.0)
+	# loose cheese on the ground: an empty-handed machine goes for it (and any
+	# machine with room grabs what it runs over); off it goes to a nest
+	if a.cheese < a.carry_cap() and role != "support":
+		var loose := _loose_cheese(a.center(), Config.MM_LOOSE_RANGE if a.cheese == 0 else 1.4 + a.body_r)
+		if loose != null:
+			if loose.pos.distance_to(a.center()) < 1.0 + a.body_r:
+				m.pickups.erase(loose)
+				a.cheese += 1
+				a.carrying = true
+				m.fx.emit("mm_steal", a.position, 1)
+				if a.cheese == 1:
+					m.toast.emit("A %s snatched up loose cheese! Stop it before it reaches a nest!" % String(a.def["name"]), -1)
+			elif a.cheese == 0:
+				goal = loose.pos
+				target = null
 	# hauling stolen cheese: straight home to a nest, ignoring rats; only
 	# cheese delivered to a nest is lost for good
 	if a.cheese > 0:
@@ -802,6 +924,17 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 	var dir := Vector3.ZERO
 	var feet := Vector3i(floori(a.position.x), floori(a.position.y + 0.05), floori(a.position.z))
 	var field := nest_nav if a.cheese > 0 and nest_nav != null and nest_nav.ready else nav
+	if a.cheese == 0 and goal == null:
+		# heading for the vault: round any spot where lots of machines died lately
+		_reroute(a, feet, dt)
+		if a.detour_goal_t > 0.0:
+			a.detour_goal_t -= dt
+			var dg := a.detour_goal - a.position
+			dg.y = 0.0
+			if dg.length() < 2.5:
+				a.detour_goal_t = 0.0
+			else:
+				goal = a.detour_goal
 	if a.cheese > 0 and field == nest_nav and field.at(feet) > 1:
 		# carrying cheese: follow the nest field all the way home (no shortcuts through walls)
 		var home: Variant = field.downhill(feet)
@@ -1286,6 +1419,7 @@ func damage_auto(a: Automaton, dmg: float, by: Rat) -> void:
 
 func _kill(a: Automaton, by: Rat, loot_mult: float) -> void:
 	killed += 1
+	_add_heat(a.position)
 	var loot := roundi((Config.MM_LOOT_BASE + int(a.def["loot"])) * loot_mult)
 	if a.kind == "red_mites":
 		loot = 1 if _rng.randf() < 0.5 else 0

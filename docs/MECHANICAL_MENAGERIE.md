@@ -7,7 +7,8 @@ joins one **magenta colony** against clockwork automatons.
 
 ## How a game goes
 - **The vault.** The colony vault (team 0's base) starts with
-  `MM_START_CHEESE` (12) cheese, and every rat starts with 50 scrap. Cheese you dig up and bring home goes in, as
+  `MM_START_CHEESE` (12) cheese, and every rat starts with 50 scrap,
+  50 dirt and 20 stone. Cheese you dig up and bring home goes in, as
   usual.
 - **Day** lasts `MM_DAY` (180 s). Ready early? Press **T** (when you're
   not looking at a siege machine) to vote; once every player has voted
@@ -45,6 +46,10 @@ joins one **magenta colony** against clockwork automatons.
   - Iron Tom: 4
   - Tunnel Snake: 1
   - Red Mites: none
+
+  **Loose cheese** on the ground is fair game too: an empty-handed machine
+  goes for any within 10 blocks, and one with room in its arms grabs what it
+  runs over; it carries it to a nest like vault cheese.
 
   Carriers run home a little *faster* than usual, following a second flow
   field that leads to the nests. **Only cheese delivered to a nest is lost**;
@@ -118,6 +123,17 @@ Every machine waits at least `MM_ATTACK_CD` (1 s) between attacks, on rats
 and on sentries alike.
 
 ## Walls, routes and breachers
+
+All machines move at 80% of their roster speed (`MM_AUTO_SPEED`).
+
+**Death heat map.** Every machine that dies heats up its 4×4-block patch of
+ground (and a little the patches round it); the heat fades with a 20 s time
+constant. A machine on its way to the vault looks 12 steps down its route
+once a second; if a patch on it is hotter than `MM_HEAT_AVOID` (2.5, about
+three recent deaths), it heads for a point 9 blocks off to the cooler side
+of the hot spot, then takes the route on from there. So a kill zone that
+works too well gets walked round: keep moving your defences, or wall the
+way round.
 
 Machines follow the flow field to the vault (or, carrying cheese, to a
 nest), so walls, mazes, trenches and kill zones shape their path.

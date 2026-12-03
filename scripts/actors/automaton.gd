@@ -27,6 +27,9 @@ var pumps := 0.0                    # Pump Gun: how inflated it is (bursts at pu
 var pumped_by := -1                 # rat id holding the nozzle on it
 var pump_idle := 0.0                # seconds since the last pump
 var glued := 0.0                    # seconds of glue left (slower)
+var detour_goal := Vector3.ZERO     # a way round a death hot spot (see MenagerieSystem._reroute)
+var detour_goal_t := 0.0
+var reroute_t := 0.0
 var winding := 0.0                  # sunrise: seconds left winding down (then it is gone)
 var build_t := 0.0                  # Clockwork Rat: seconds of winding up left before it builds
 var build_kind := ""                # "step", "bridge" or "pillar"
@@ -90,7 +93,7 @@ func eye() -> Vector3:
 
 
 func move_speed() -> float:
-	var s := Config.BASE_SPEED * float(def["speed"])
+	var s := Config.BASE_SPEED * float(def["speed"]) * Config.MM_AUTO_SPEED
 	if glued > 0.0:
 		s *= 0.45
 	if pumped():

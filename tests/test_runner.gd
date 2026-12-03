@@ -20,7 +20,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -6757,6 +6757,8 @@ func test_menagerie_wrench_and_pump() -> void:
 	mm.use_pump(r, (t.center() - r.eye()).normalized())
 	run(m, Config.MM_PUMP_HOLD + Config.MM_PUMP_DECAY * 3.0)
 	check(t.pumps <= 0.0 and not t.pumped() and not mm.tethers.has(r.id), "stop pumping and it deflates and breaks free")
+	mm._remove(t, false)
+	mm._bury()
 	var boss := mm.spawn("iron_tom", ARENA)
 	boss.position = r.position + Vector3(0, 0, -5)
 	mm.tool_cd[r.id] = 0.0
@@ -6793,6 +6795,9 @@ func test_menagerie_vault_raids() -> void:
 	m.step(DT)
 	check(fox.cheese == 0 and m.scores[0] == before and mm.in_transit() == 0, "back at its nest, the cheese is gone for good (and the fox goes back for more)")
 	m.scores[0] = 1
+	for pk in m.pickups.duplicate():
+		if pk.kind == "cheese":
+			m.pickups.erase(pk)   # (the dropped cheese is picked up by passing machines now: clear it away)
 	var t := mm.spawn("hound", nest)
 	t.position = MapGenerator.spawn_point(0)
 	run(m, MenagerieSystem.GRAB_TIME + 0.2)
@@ -7334,3 +7339,70 @@ func test_menagerie_raids_v3() -> void:
 	var race := new_match()
 	check(is_equal_approx(Rat.carry_ease, 1.0), "(but not in the other modes)")
 	end(race)
+
+
+func test_menagerie_loose_cheese_and_heat() -> void:
+	## Machines grab loose cheese off the ground and run it to a nest; they go
+	## round spots where lots of them died lately (a fading death heat map);
+	## they're a fifth slower; rats start with dirt and stone to build with.
+	var m := mm_match({"mm_days": 5, "mm_day_len": 900.0})
+	var mm := m.menagerie
+	var r := m.spawn_rat(0, "scout", false)
+	check(int(r.mats["dirt"]) >= Config.MM_START_DIRT and int(r.mats["stone"]) >= Config.MM_START_STONE, "rats start with 50 dirt and 20 stone")
+	r.position = MapGenerator.base_center(0) + Vector3(0, 40, 0)
+	var h := mm.spawn("hound", mm.nests.keys()[0])
+	check(is_equal_approx(h.move_speed(), Config.BASE_SPEED * 1.05 * 0.8), "machines are a fifth slower (%.2f)" % h.move_speed())
+	# loose cheese
+	var home := MapGenerator.base_center(0)
+	var at := Vector3(home.x + 30, 0, home.z + 4)
+	at.y = m.world.surface_y(int(at.x), int(at.z))
+	h.position = at
+	h.unstick()
+	var pk := m.spawn_pickup("cheese", at + Vector3(4.0, 0.4, 0), Vector3.ZERO)
+	for i in int(6.0 / DT):
+		m.step(DT)
+		if h.cheese > 0:
+			break
+	check(h.cheese == 1 and not m.pickups.has(pk), "a machine picks up loose cheese off the ground")
+	var nest: Vector3i = mm._home_nest(h)
+	var d0 := Vector2(h.position.x - nest.x, h.position.z - nest.z).length()
+	for i in int(5.0 / DT):
+		m.step(DT)
+	check(Vector2(h.position.x - nest.x, h.position.z - nest.z).length() < d0 - 2.0, "and runs it off to a nest")
+	mm._remove(h, false)
+	mm._bury()
+	# the heat map
+	var spot := Vector3(home.x + 20, 0, home.z + 20)
+	for k in 3:
+		mm._add_heat(spot)
+	check(mm.heat_at(spot) >= Config.MM_HEAT_AVOID, "deaths heat up the spot (%.1f)" % mm.heat_at(spot))
+	# a machine on its way to the vault with the spot ahead of it goes round
+	for i in int(30.0 / DT):
+		m.step(DT)
+		if mm.nav.ready:
+			break
+	var w := mm.spawn("hound", mm.nests.keys()[0])
+	var start := Vector3(home.x + 40, 0, home.z + 40)
+	start.y = m.world.surface_y(int(start.x), int(start.z))
+	w.position = start
+	w.unstick()
+	var c: Variant = Vector3i(w.position.floor())
+	var ahead := Vector3.ZERO
+	for i in 6:
+		var nx: Variant = mm.nav.downhill(c as Vector3i)
+		if nx == null:
+			break
+		c = nx
+		ahead = Vector3(c as Vector3i) + Vector3(0.5, 0, 0.5)
+	for k in 4:
+		mm._add_heat(ahead)
+	w.reroute_t = 0.0
+	mm._reroute(w, Vector3i(w.position.floor()), DT)
+	check(w.detour_goal_t > 0.0 and mm.heat_at(w.detour_goal) < mm.heat_at(ahead)
+		and Vector2(w.detour_goal.x - ahead.x, w.detour_goal.z - ahead.z).length() > 5.0,
+		"its route runs through a hot spot: it picks a way round (%.0f blocks off to the side)" % Vector2(w.detour_goal.x - ahead.x, w.detour_goal.z - ahead.z).length())
+	var cool := m.world.surface_y(0, 0)
+	for k in int(60.0 / 0.5):
+		mm._step_heat(0.5)
+	check(mm.heat_at(spot) < 0.3 and mm.heat_at(ahead) < 0.4 and cool >= 0, "the heat fades away over time")
+	end(m)
