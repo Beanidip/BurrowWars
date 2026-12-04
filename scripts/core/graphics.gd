@@ -2,23 +2,30 @@ class_name Graphics
 ## The Graphics setting (Settings > Display). Applied live (GameSession
 ## listens for the setting).
 ##
-##   High    "Papercraft": the full look - corrugated cardboard, paper grain,
-##           folded edges, corner shading (terrain.gdshader, paper_card).
-##   Medium  "Smooth" (the default): smooth flat colours and plain lighting
-##           (terrain_smooth / water_smooth / card_smooth): a few instructions
-##           a pixel, and the block grid is no longer sent to the GPU.
-##   Low     "Potato": the smooth look with no shadows, no eye lights, no
+##   high    "Papercraft": the full look worked out every pixel - corrugated
+##           cardboard, paper grain, folded edges, corner shading
+##           (terrain.gdshader, paper_card, paper_water).
+##   lite    "Papercraft Lite": the same paper look baked into pictures
+##           (tools/make_paper_lite.py -> one texture read a pixel) with the
+##           corner shading baked into the mesh (terrain_lite / card_lite /
+##           water_lite).
+##   medium  "Smooth": smooth flat colours and plain lighting (terrain_smooth /
+##           water_smooth / card_smooth).
+##   low     "Potato": the smooth look with no shadows, no eye lights, no
 ##           paper flowers and a shorter draw distance for machines.
+## Only "high" sends the block grid to the GPU.
 ##
 ##            look     shadows                 shadow map   flowers   machines drawn to   eye lights
 ##   high     paper    2 splits, 70 blocks     4096         yes       70 blocks           12
+##   lite     lite     1 split, 40 blocks      2048         yes       55 blocks           4
 ##   medium   smooth   1 split, 40 blocks      2048         yes       55 blocks           4
 ##   low      smooth   off                     -            no        40 blocks           0
 
 const PROFILES := {
-	"high": {"smooth": false, "shadows": 2, "shadow_dist": 70.0, "shadow_map": 4096, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0, "eye_lights": 12},
-	"medium": {"smooth": true, "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4},
-	"low": {"smooth": true, "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0},
+	"high": {"look": "paper", "shadows": 2, "shadow_dist": 70.0, "shadow_map": 4096, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0, "eye_lights": 12},
+	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4},
+	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4},
+	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0},
 }
 
 
@@ -26,8 +33,13 @@ static func profile() -> Dictionary:
 	return PROFILES.get(String(Config.get_value("graphics")), PROFILES["medium"])
 
 
+static func look() -> String:
+	return String(profile()["look"])
+
+
 static func smooth() -> bool:
-	return bool(profile()["smooth"])
+	## Any look but the full Papercraft (no block grid on the GPU).
+	return look() != "paper"
 
 
 static func apply_sun(sun: DirectionalLight3D) -> void:

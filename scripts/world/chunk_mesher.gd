@@ -22,7 +22,8 @@ static func make_mesh(surfaces: Array, mat_opaque: Material, mat_trans: Material
 	for surf: Array in surfaces:
 		var key: int = surf[3]
 		var mat: Material = mat_opaque if key == -1 else (mat_trans if key == -2 else BlockTextures.material(key))
-		_commit(mesh, surf[0], surf[1], mat, surf[2], surf[4] if surf.size() > 4 else PackedVector3Array())
+		_commit(mesh, surf[0], surf[1], mat, surf[2], surf[4] if surf.size() > 4 else PackedVector3Array(),
+			surf[5] if surf.size() > 5 else PackedVector2Array())
 	return mesh
 
 
@@ -66,6 +67,10 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 	# the end (terrain.gdshader adds back each block's own shading).
 	var gm := PackedInt32Array()
 	gm.resize(6 * 4096)
+	# (the merge key also holds each face's corner shading and whether it was
+	# dug open, so a merged quad only spans faces that look the same - see
+	# _face_key; Papercraft Lite and Smooth draw them from UV2)
+	var orig := world.orig_data
 	var layered := not world.gates.is_empty()
 	var o_tags: Array[Vector3i] = []   # [first vertex, end, paper code] for unmerged opaque faces
 	var t_tags: Array[Vector3i] = []   # ...and for see-through ones (water, cellophane)
@@ -129,7 +134,7 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 						else:
 							# grass sides are dirt, so they merge with dirt
 							var key_id: int = id   # (grass sides stay grass: they get the cut-paper fringe)
-							gm[_gidx(f, x - x0, y - y0, z - z0)] = key_id + 1
+							gm[_gidx(f, x - x0, y - y0, z - z0)] = _face_key(d, opaque, orig, key_id, f, ax, ay, az)
 					if id == Blocks.WALL_SPRING:
 						for wf in [0, 1, 4, 5]:
 							var o: Vector3 = Vector3(NX[wf], 0, NZ[wf]) * 0.045
@@ -218,7 +223,10 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 	for t in o_tags:
 		for i in range(t.x, mini(t.y, ov.size())):
 			ou[i] = Vector2(t.z, 0)
-	_emit_merged(gm, ov, oc, ou, x0, y0, z0, colors)
+	var o2 := PackedVector2Array()
+	o2.resize(ov.size())
+	o2.fill(Vector2(1.0, 0.0))     # (no corner shading, not dug: boxes, carvings, liquids)
+	_emit_merged(gm, ov, oc, ou, x0, y0, z0, colors, o2)
 	var tu := PackedVector2Array()
 	tu.resize(tv.size())
 	for t in t_tags:
@@ -226,7 +234,7 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 			tu[i] = Vector2(t.z, 0)
 	var out: Array = []
 	if not ov.is_empty():
-		out.append([ov, oc, ou, -1, face_normals(ov)])
+		out.append([ov, oc, ou, -1, face_normals(ov), o2])
 	for tid: int in tex:
 		out.append([tex[tid][0], tex[tid][1], tex[tid][2], tid, face_normals(tex[tid][0])])
 	if not tv.is_empty():
@@ -417,8 +425,43 @@ static func shade_mode(id: int) -> int:
 	return 1
 
 
+const AO_CURVE := [1.0, 0.8, 0.66, 0.54]   # corner shading by how many of the three cells round a corner are solid
+
+
+static func _solid(d: PackedByteArray, opaque: PackedByteArray, x: int, y: int, z: int) -> bool:
+	if y < 0 or y >= VoxelWorld.SY or x < 0 or z < 0 or x >= VoxelWorld.SX or z >= VoxelWorld.SZ:
+		return false
+	return opaque[d[x + VoxelWorld.SX * (z + VoxelWorld.SZ * y)]] == 1
+
+
+static func _face_key(d: PackedByteArray, opaque: PackedByteArray, orig: PackedByteArray, id: int, f: int,
+		ax: int, ay: int, az: int) -> int:
+	## A merged face's key: the block id (bits 0-7), dug open (bit 8: the open
+	## cell in front of it was solid when the map was made) and the corner
+	## shading at its four corners (bits 9-16, two bits each: how many of the
+	## three cells round that corner, in front of the face, are solid).
+	## Corners run (-a,-b), (+a,-b), (-a,+b), (+a,+b) in _emit_merged's a/b axes.
+	var t1 := Vector3i(0, 0, 1) if f < 2 else Vector3i(1, 0, 0)
+	var t2 := Vector3i(0, 0, 1) if f == 2 or f == 3 else Vector3i(0, 1, 0)
+	var key := id + 1
+	if not orig.is_empty() and ay < VoxelWorld.SY and ax >= 0 and az >= 0 and ax < VoxelWorld.SX and az < VoxelWorld.SZ:
+		if opaque[orig[ax + VoxelWorld.SX * (az + VoxelWorld.SZ * ay)]] == 1:
+			key |= 256
+	var i := 0
+	for sb in [-1, 1]:
+		for sa in [-1, 1]:
+			var s1 := _solid(d, opaque, ax + t1.x * sa, ay + t1.y * sa, az + t1.z * sa)
+			var s2 := _solid(d, opaque, ax + t2.x * sb, ay + t2.y * sb, az + t2.z * sb)
+			var lvl := 3
+			if not (s1 and s2):
+				lvl = int(s1) + int(s2) + int(_solid(d, opaque, ax + t1.x * sa + t2.x * sb, ay + t1.y * sa + t2.y * sb, az + t1.z * sa + t2.z * sb))
+			key |= lvl << (9 + 2 * i)
+			i += 1
+	return key
+
+
 static func _emit_merged(gm: PackedInt32Array, v: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array,
-		x0: int, y0: int, z0: int, colors: Array[Color]) -> void:
+		x0: int, y0: int, z0: int, colors: Array[Color], uv2: PackedVector2Array) -> void:
 	## Greedy meshing: each run of identical faces in a slice becomes one quad.
 	for f in 6:
 		for slice in 16:
@@ -456,8 +499,17 @@ static func _emit_merged(gm: PackedInt32Array, v: PackedVector3Array, c: PackedC
 					else:          # slice z; a = x, b = y
 						mn = Vector3(x0 + a, y0 + b, z0 + slice)
 						mx = Vector3(x0 + a + w, y0 + b + h, z0 + slice + 1)
-					var id := key - 1
+					var id := (key & 255) - 1
+					var first := v.size()
 					_face(v, c, mn, mx, f, _shade(colors[id], SHADE[f]))
+					# corner shading and the dug flag per vertex (UV2), from the key
+					var dug := float((key >> 8) & 1)
+					var ia := 2 if f < 2 else 0      # the a axis: z for x faces, else x
+					var ib := 2 if f == 2 or f == 3 else 1
+					for vi in range(first, v.size()):
+						var p := v[vi]
+						var corner := (1 if p[ia] > mn[ia] + 0.5 else 0) + (2 if p[ib] > mn[ib] + 0.5 else 0)
+						uv2.append(Vector2(AO_CURVE[(key >> (9 + 2 * corner)) & 3], dug))
 					var mode := shade_mode(id)
 					var tag := Vector2(paper_code(id), 2 if mode == 2 else 1)
 					for i in 6:
@@ -470,7 +522,7 @@ static func _shade(c: Color, s: float) -> Color:
 
 
 static func _commit(mesh: ArrayMesh, v: PackedVector3Array, c: PackedColorArray, mat: Material,
-		uv := PackedVector2Array(), normals := PackedVector3Array()) -> void:
+		uv := PackedVector2Array(), normals := PackedVector3Array(), uv2 := PackedVector2Array()) -> void:
 	if v.is_empty():
 		return
 	var arrays := []
@@ -478,6 +530,8 @@ static func _commit(mesh: ArrayMesh, v: PackedVector3Array, c: PackedColorArray,
 	arrays[Mesh.ARRAY_VERTEX] = v
 	if normals.size() == v.size():
 		arrays[Mesh.ARRAY_NORMAL] = normals
+	if uv2.size() == v.size():
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	arrays[Mesh.ARRAY_COLOR] = c
 	if not uv.is_empty():
 		arrays[Mesh.ARRAY_TEX_UV] = uv

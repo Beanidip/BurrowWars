@@ -10,15 +10,16 @@ const KRAFT := 1
 const FOIL := 2
 const PAINT := 3
 
-static var _shaders: Dictionary = {}   # "paper" / "smooth" -> [solid, clear]
+static var _shaders: Dictionary = {}   # look -> [solid, clear]
 static var _cache: Dictionary = {}
-static var smooth := false             # the smooth look (Graphics Medium / Low): card_smooth.gdshader
+static var look := "paper"             # "paper" (paper_card), "lite" (card_lite, the baked atlas) or "smooth" (card_smooth)
+const SHADER_PATHS := {"paper": "res://assets/shaders/paper_card.gdshader",
+	"lite": "res://assets/shaders/card_lite.gdshader", "smooth": "res://assets/shaders/card_smooth.gdshader"}
 
 
 static func _shader(clear: bool) -> Shader:
-	var look := "smooth" if smooth else "paper"
 	if not _shaders.has(look):
-		var path := "res://assets/shaders/card_smooth.gdshader" if smooth else "res://assets/shaders/paper_card.gdshader"
+		var path: String = SHADER_PATHS.get(look, SHADER_PATHS["smooth"])
 		var code: String = (load(path) as Shader).code
 		var solid := Shader.new()
 		solid.code = code
@@ -29,15 +30,20 @@ static func _shader(clear: bool) -> Shader:
 	return _shaders[look][1] if clear else _shaders[look][0]
 
 
-static func set_smooth(on: bool) -> void:
-	## Swap every material made so far to the other look, live (the two
-	## shaders take the same parameters).
-	if on == smooth and not _cache.is_empty():
+static func set_look(which: String) -> void:
+	## Swap every material made so far to another look, live (the three
+	## shaders take the same parameters; Lite also needs the atlas).
+	if which == look and not _cache.is_empty():
 		return
-	smooth = on
+	look = which
 	for key: String in _cache:
-		var m: ShaderMaterial = _cache[key]
-		m.shader = _shader((m.get_shader_parameter("tint") as Color).a < 0.999)
+		_dress(_cache[key])
+
+
+static func _dress(m: ShaderMaterial) -> void:
+	m.shader = _shader((m.get_shader_parameter("tint") as Color).a < 0.999)
+	if look == "lite":
+		m.set_shader_parameter("atlas", PaperLite.atlas())
 
 
 static func mat(c: Color, kind := AUTO, rim := true, grain := 1.0) -> ShaderMaterial:
@@ -46,11 +52,11 @@ static func mat(c: Color, kind := AUTO, rim := true, grain := 1.0) -> ShaderMate
 	var key := "%s|%d|%d|%.2f" % [c.to_html(), kind, int(rim), grain]
 	if not _cache.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = _shader(c.a < 0.999)
 		m.set_shader_parameter("tint", c)
 		m.set_shader_parameter("kind", kind)
 		m.set_shader_parameter("rim", 1.0 if rim else 0.0)
 		m.set_shader_parameter("grain", grain)
+		_dress(m)
 		_cache[key] = m
 	return _cache[key]
 

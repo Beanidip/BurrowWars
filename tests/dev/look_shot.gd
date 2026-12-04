@@ -21,7 +21,7 @@ func _ready() -> void:
 	var s: GameSession = main.session
 	s.ctl.first_person = false
 	var was: Variant = Config.get_value("graphics")
-	var levels := OS.get_environment("LEVELS").split(",") if OS.get_environment("LEVELS") != "" else PackedStringArray(["high", "medium", "low"])
+	var levels := OS.get_environment("LEVELS").split(",") if OS.get_environment("LEVELS") != "" else PackedStringArray(["high", "lite", "medium", "low"])
 	for level: String in levels:
 		Config.set_value("graphics", level)
 		for i in 30:

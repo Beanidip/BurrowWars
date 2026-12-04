@@ -72,6 +72,7 @@ void fragment() {
 		col *= 1.05;
 		emit = col * 0.18;
 	}
+	col *= UV2.x > 0.0 ? UV2.x : 1.0;   // the corner shading baked into the mesh (ChunkMesher._face_key)
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 	emit += col * mix(bounce_color, sky_fill, normalize(world_n).y * 0.5 + 0.5) * fill;
 	ALBEDO = col;

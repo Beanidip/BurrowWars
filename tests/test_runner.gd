@@ -5681,23 +5681,37 @@ func test_smooth_graphics() -> void:
 	ChunkMesher._face(top, cols, Vector3.ZERO, Vector3.ONE, 2, Color.WHITE)
 	check(ChunkMesher.face_normals(top)[0].is_equal_approx(Vector3.UP), "a top face's normal points up (outward)")
 	var was: Variant = Config.get_value("graphics")
+	check(String(Config.DEFAULTS["graphics"]) == "lite", "Papercraft Lite is the default Graphics level")
 	Config.set_value("graphics", "medium")
-	check(String(Config.DEFAULTS["graphics"]) == "medium", "Smooth is the default Graphics level")
-	check(Graphics.smooth() and Graphics.profile()["eye_lights"] == 4, "Smooth: the cheap shaders")
-	m.world.set_smooth(true)
-	PaperKit.set_smooth(true)
+	check(Graphics.look() == "smooth" and Graphics.profile()["eye_lights"] == 4, "Smooth: the cheap shaders")
+	m.world.set_look("smooth")
+	PaperKit.set_look("smooth")
 	var card := PaperKit.mat(Color(0.3, 0.5, 0.7))
 	check(m.world.terrain_material().shader == VoxelWorld.SMOOTH_SHADER and card.shader.code.contains("Smooth craft material"),
 		"the terrain and the models use the smooth shaders")
-	m.world.set_smooth(false)
-	PaperKit.set_smooth(false)
+	m.world.set_look("lite")
+	PaperKit.set_look("lite")
+	check(m.world.terrain_material().shader == VoxelWorld.LITE_SHADER and card.shader.code.contains("Papercraft Lite craft material")
+		and m.world.terrain_material().get_shader_parameter("atlas") is Texture2DArray
+		and (card.get_shader_parameter("atlas") as Texture2DArray).get_layers() == 28,
+		"Papercraft Lite: the baked paper atlas (28 layers) on the terrain and the models")
+	m.world.set_look("paper")
+	PaperKit.set_look("paper")
 	check(m.world.terrain_material().shader == VoxelWorld.TERRAIN_SHADER and card.shader.code.contains("Craft-table material"),
 		"and switch back to the papercraft ones live (Papercraft)")
 	Config.set_value("graphics", "low")
 	check(Graphics.smooth() and int(Graphics.profile()["eye_lights"]) == 0 and not bool(Graphics.profile()["props"]),
 		"Potato: smooth, no eye lights, no paper flowers")
+	# corner shading and dug faces are baked into the mesh (UV2)
+	var shaded := 0
+	for surf: Array in ChunkMesher.build_arrays(m.world, k):
+		if surf.size() > 5:
+			for t: Vector2 in surf[5]:
+				if t.x < 0.99:
+					shaded += 1
+	check(shaded > 0, "inside corners get baked corner shading (%d vertices)" % shaded)
 	Config.set_value("graphics", was)
-	PaperKit.set_smooth(Graphics.smooth())
+	PaperKit.set_look(Graphics.look())
 
 
 func test_career_and_hat_unlocks() -> void:

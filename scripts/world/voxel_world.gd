@@ -76,17 +76,26 @@ func terrain_material() -> ShaderMaterial:
 
 const SMOOTH_SHADER := preload("res://assets/shaders/terrain_smooth.gdshader")
 const SMOOTH_WATER := preload("res://assets/shaders/water_smooth.gdshader")
-var smooth := false               # the smooth look (Graphics Medium / Low): simple shaders, no block grid needed
+const LITE_SHADER := preload("res://assets/shaders/terrain_lite.gdshader")
+const LITE_WATER := preload("res://assets/shaders/water_lite.gdshader")
+var look := "paper"                # "paper" (Papercraft), "lite" (Papercraft Lite) or "smooth" (Smooth, Potato)
+var smooth := false               # any look but "paper": no block grid needed on the GPU
+var orig_data := PackedByteArray()   # the map as it was made (meshing marks dug-open faces from it)
 
 
-func set_smooth(on: bool) -> void:
-	## Swap the terrain between the papercraft shaders and the smooth, cheap
-	## ones, live. The smooth ones don't read the block grid, so it stops
-	## being uploaded (changed layers queue up for when the paper look is back).
-	smooth = on
+func set_look(which: String) -> void:
+	## Swap the terrain's shaders live: the full papercraft ones, the baked
+	## paper atlas (Lite) or the smooth ones. Only the full look reads the
+	## block grid, so otherwise it stops being uploaded (changed layers queue
+	## up for when it's back).
+	look = which
+	smooth = which != "paper"
 	if _mat_opaque != null:
-		_mat_opaque.shader = SMOOTH_SHADER if on else TERRAIN_SHADER
-		_mat_trans.shader = SMOOTH_WATER if on else WATER_SHADER
+		_mat_opaque.shader = {"paper": TERRAIN_SHADER, "lite": LITE_SHADER}.get(which, SMOOTH_SHADER)
+		_mat_trans.shader = {"paper": WATER_SHADER, "lite": LITE_WATER}.get(which, SMOOTH_WATER)
+		if which == "lite":
+			for mat: ShaderMaterial in [_mat_opaque, _mat_trans]:
+				mat.set_shader_parameter("atlas", PaperLite.atlas())
 
 
 func _init(allocate := true) -> void:
@@ -119,6 +128,7 @@ func build_vox_textures() -> void:
 	## made", which tells dug-out faces from natural ones.
 	if not visual:
 		return
+	orig_data = data.duplicate()
 	_vox_layers.clear()
 	for y in SY:
 		_vox_layers.append(_vox_layer(y))
@@ -549,6 +559,7 @@ func _frozen_copy() -> VoxelWorld:
 	snap.micro_flag = micro_flag.duplicate()
 	snap.micro = micro.duplicate()      # (the masks themselves are replaced, never edited, when carving)
 	snap.gates = gates.duplicate()
+	snap.orig_data = orig_data   # (never edited after the start: shared)
 	return snap
 
 

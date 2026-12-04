@@ -60,7 +60,7 @@ func _video(headed: bool) -> void:
 	for cap: int in Config.FPS_CAPS:
 		fps_names.append("No limit" if cap == 0 else "%d fps" % cap)
 	_choice_row("Frame rate limit", "max_fps", Config.FPS_CAPS, fps_names)
-	_choice_row("Graphics (lower is faster)", "graphics", Config.GRAPHICS, ["Potato", "Smooth", "Papercraft"])
+	_choice_row("Graphics (lower is faster)", "graphics", Config.GRAPHICS, ["Potato", "Smooth", "Paper Lite", "Papercraft"])
 	_slider_row("3D resolution (lower is faster; the HUD stays sharp)", "render_scale", 0.5, 1.0, 0.05)
 	_slider_row("Field of view", "fov", 60.0, 110.0, 1.0)
 	if headed:
