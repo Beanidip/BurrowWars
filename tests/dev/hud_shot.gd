@@ -32,6 +32,10 @@ func _ready() -> void:
 		get_window().size = Vector2i(int(OS.get_environment("WIDTH")), 720)
 	for i in 90:
 		await get_tree().process_frame
+	if OS.get_environment("PAUSE") != "":
+		main.session.hud.open_dialog("pause")
+		for i in 10:
+			await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/hud_%s%s.png" % [out, mode, OS.get_environment("TAG")])
 	print("shot ", mode)

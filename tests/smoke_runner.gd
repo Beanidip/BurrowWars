@@ -168,6 +168,8 @@ func _run() -> void:
 	for p: Control in s.hud._side_panels:
 		clear = clear and not p.get_global_rect().intersects(s.hud._hotbar.get_global_rect())
 	check(clear, "HUD corner panels don't overlap the hotbar")
+	check(not s.hud._corner_boxes[0].visible and not s.hud._corner_boxes[1].visible and s.hud.match_info().contains("Scrap value"),
+		"no info boxes in the corners: the scrap value is in the Esc menu (%s)" % s.hud.match_info())
 	# the bottom bar never shifts: cooldowns, counts and class changes only change text
 	var bar0 := s.hud._hotbar.get_global_rect()
 	s.player.ability_cd[0] = 12.0

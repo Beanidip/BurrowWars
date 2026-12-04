@@ -220,7 +220,8 @@ func _build_top() -> void:
 			bar.fill_mode = ProgressBar.FILL_END_TO_BEGIN
 		_score_labels.append(l)
 		_score_bars.append(bar)
-	# a box in each bottom corner: the cheese (or scrap) and what it's worth right now
+	# the match info (what scrap is worth; in the Menagerie the clock and the
+	# goal): kept up to date here but shown in the Esc menu, not on screen
 	for side in 2:
 		var box := PanelContainer.new()
 		box.add_theme_stylebox_override("panel", _plate(14, 6))
@@ -240,7 +241,7 @@ func _build_top() -> void:
 			_mult = l
 		else:
 			_mult2 = l
-		box.visible = not m.free_mode
+		box.visible = false   # (the corner boxes are gone from the screen: see match_info())
 		_corner_boxes.append(box)
 	if m.lobby:
 		var banner := UiKit.panel()
@@ -1806,11 +1807,36 @@ func _equip(g: String) -> void:
 	open_dialog("inventory")
 
 
+func match_info() -> String:
+	## The match info the HUD no longer shows on screen (the Esc menu does):
+	## what scrap is worth (both teams' in a Scrap Race), or in the Menagerie
+	## the day or night and its clock, the ready vote and the goal.
+	if m.free_mode or m.lobby or _mult == null:
+		return ""
+	var parts: Array[String] = [_mult.text]
+	if _mult2.text != "" and _mult2.text != _mult.text:
+		parts.append(_mult2.text)
+	return "   |   ".join(parts)
+
+
 func _fill_pause(v: VBoxContainer) -> void:
-	## The Esc menu: page buttons along the top (Controls, Video, Sound,
-	## Controller, How to Play), the chosen page's options below them, the
-	## odd action, then resume and leave along the bottom.
+	## The Esc menu: the match info, page buttons along the top (Controls,
+	## Video, Sound, Controller, How to Play), the chosen page's options below
+	## them, the odd action, then resume and leave along the bottom.
 	_dialog_header(v, "Paused" if not m.networked else "Menu (the online game keeps going)", Inputs.key_name("pause"))
+	var info := match_info()
+	if info != "":
+		var plate := PanelContainer.new()
+		plate.add_theme_stylebox_override("panel", _plate(14, 4))
+		plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		plate.add_child(row)
+		row.add_child(Icons.rect("nest" if m.menagerie.on else ("scrap" if m.scrap_race else "cheese"), 22))
+		var il := UiKit.label(info, 16, UiKit.BRASS.lightened(0.2))
+		il.name = "MatchInfo"
+		row.add_child(il)
+		v.add_child(plate)
 	pause_page = ""
 	_pause_tabs.clear()
 	var tabs := HBoxContainer.new()
