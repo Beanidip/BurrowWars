@@ -720,6 +720,20 @@ func _swing() -> void:
 		if d < best_d and to.normalized().dot(fwd) > 0.55:
 			best_d = d
 			decoy = w
+	# ...or a machine (Mechanical Menagerie): shoved back
+	var machine: Automaton = null
+	if m.menagerie.on:
+		for a in m.menagerie.autos:
+			var to := a.center() - rat.eye()
+			var d := to.length() - a.body_r
+			if d < best_d and to.normalized().dot(fwd) > 0.55:
+				best_d = d
+				machine = a
+				best = null
+				decoy = null
+	if machine != null and rat.bonk_cd <= 0.0:
+		if m.menagerie.bonk_auto(rat, machine):
+			return
 	if decoy != null and rat.bonk_cd <= 0.0:
 		if m.windup.try_bonk(rat, decoy):
 			return

@@ -1,0 +1,65 @@
+class_name Career
+## Lifetime totals over every finished match on this computer
+## (user://career.cfg): cheese banked, scrap earned, games, wins, machines
+## scrapped, bonks. The Achievements page shows them, and hats unlock as the
+## cheese and scrap add up (Hats.UNLOCK). Lobby and tutorial games don't count.
+
+const PATH := "user://career.cfg"
+const KEYS := ["games", "wins", "cheese", "scrap", "machines", "bonks"]
+const NAMES := {"games": "Games finished", "wins": "Wins", "cheese": "Cheese banked", "scrap": "Scrap earned",
+	"machines": "Machines scrapped", "bonks": "Bonks landed"}
+## Milestones: [name, what, total key, amount].
+const ACHIEVEMENTS := [
+	["First Nibble", "Bank your first cheese", "cheese", 1],
+	["Cheese Hoarder", "Bank 100 cheese", "cheese", 100],
+	["The Big Cheese", "Bank 1,000 cheese", "cheese", 1000],
+	["Tinkerer", "Earn 100 scrap", "scrap", 100],
+	["Junk Baron", "Earn 1,000 scrap", "scrap", 1000],
+	["First Victory", "Win a match", "wins", 1],
+	["Champion", "Win 25 matches", "wins", 25],
+	["Regular", "Finish 10 matches", "games", 10],
+	["Veteran", "Finish 50 matches", "games", 50],
+	["Spanner in the Works", "Scrap 50 machines", "machines", 50],
+	["Scrap-Heap Hero", "Scrap 500 machines", "machines", 500],
+	["Bonk Master", "Land 100 bonks", "bonks", 100],
+]
+
+static var _cfg: ConfigFile
+static var path := PATH          # (tests point this elsewhere)
+
+
+static func _file() -> ConfigFile:
+	if _cfg == null:
+		_cfg = ConfigFile.new()
+		_cfg.load(path)   # (no file yet: all zero)
+	return _cfg
+
+
+static func total(key: String) -> int:
+	return int(_file().get_value("totals", key, 0))
+
+
+static func record(rat: Rat, won: bool) -> Array[String]:
+	## A match finished: add this rat's haul. Returns the hats it unlocked.
+	var before: Array[String] = Hats.unlocked_list()
+	var add := {"games": 1, "wins": 1 if won else 0, "cheese": int(rat.stats.get("banked", 0)),
+		"scrap": int(rat.stats.get("scrap", 0)), "machines": int(rat.stats.get("machines", 0)),
+		"bonks": int(rat.stats.get("bonks", 0))}
+	var f := _file()
+	for k: String in add:
+		f.set_value("totals", k, total(k) + int(add[k]))
+	var err := Config.write_atomic(path, func(tmp: String) -> int: return f.save(tmp))
+	if err != OK:
+		Log.warn("could not save the career totals (error %d)" % err)
+	var fresh: Array[String] = []
+	for id in Hats.unlocked_list():
+		if not before.has(id):
+			fresh.append(id)
+	return fresh
+
+
+static func reset_for_tests(p: String) -> void:
+	path = p
+	_cfg = null
+	if FileAccess.file_exists(p):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))

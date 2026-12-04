@@ -71,6 +71,29 @@ slower machines. (`scripts/core/graphics.gd`, new `detail_scale` and
 - Screenshots: terrain with dug faces renders as before with the new grid
   texture; machines, HUD and toolbelt as before.
 
+## Hitches after loading and on TNT (`tests/dev/load_lag.tscn`, `tests/dev/tnt_bench.tscn`)
+
+| | Before | After |
+|---|---|---|
+| Worst frame in the first seconds of a match (CPU) | 100-320 ms, several times | ~11 ms |
+| A TNT blast (CPU, one frame) | ~20 ms | ~2 ms |
+
+- **Rat sprite sheets** were built the first time each rat (and each of its
+  front, side and back views) was seen: ~750k pixels recoloured to the team
+  colour in GDScript, 50-150 ms each. Now every rat in the match has all its
+  sheets made behind the loading screen, and the recolouring remembers
+  where the team-colour pixels are (the second team's copy only touches
+  those).
+- **Effect sheets and sounds** were loaded from disk on first use (the first
+  explosion's sheet alone: ~16 ms). All of them are now loaded and drawn
+  once behind the loading screen.
+- **TNT** works out the blocks it will hit when it is placed (and adds any
+  block built near it before it goes off); the blast's shape is computed
+  once and shared by every TNT.
+- **A short buffer**: the match starts running behind the loading screen,
+  which lifts once frames have been steady for a moment (at least 1 s, at
+  most 4 s), so the first heavy frames of a new match aren't seen.
+
 ## Godot best-practices audit (4.7 docs)
 
 Checked against the 4.7 manual's *Best practices* section (all 12 pages)

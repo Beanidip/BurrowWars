@@ -49,7 +49,12 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 - After each match, a **results screen** tallies everyone's stats (cheese banked, mined and
   stolen, bonks, blocks, TNT, traps, scrap) with an MVP; emote with the movement keys while the
   host picks the next game or the lobby.
-- **Customize Rat:** pick a hat; everyone sees it online.
+- **Customize Rat:** pick a hat; everyone sees it online. The party hat is free; the rest unlock
+  as your lifetime cheese banked and scrap earned add up (25 cheese for the Top Hat ... 1,000 of each
+  for the Crown).
+- **Achievements:** your all-time totals over every finished match (games, wins, cheese, scrap,
+  machines scrapped, bonks), twelve milestones, and how close each locked hat is
+  (`user://career.cfg`, `scripts/core/career.gd`).
 - **Free Build** is a creative sandbox with flight, a chisel for microvoxels, a copy/paste
   pantograph, painted blocks and map saving.
 

@@ -113,6 +113,22 @@ func _on_music_finished() -> void:
 	_start(String(_playlist[_track]))
 
 
+func preload_sounds() -> void:
+	## Every sound effect loaded now (behind a loading screen), so the first
+	## explosion or break mid-game doesn't wait on the disk.
+	for f: String in ResourceLoader.list_directory(DIR):
+		if f.get_extension() == "wav":
+			_load(DIR + f)
+
+
+func duck_music(seconds: float) -> void:
+	## Music down low for a moment (the win or lose sting plays over it).
+	var tw := create_tween()
+	tw.tween_property(_music, "volume_db", -22.0, 0.3)
+	tw.tween_interval(seconds)
+	tw.tween_property(_music, "volume_db", 0.0, 1.5)
+
+
 func next_track() -> void:
 	## Skip to the next song in the in-game playlist (the Sound settings' button).
 	if not _playlist.is_empty():

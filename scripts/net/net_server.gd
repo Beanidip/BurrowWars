@@ -345,6 +345,9 @@ func on_act(id: int, method: String, a: Array) -> void:
 				var target := m.rat_by_id(a[0])
 				if target != null:
 					m.try_bonk(rat, target)
+		"bonk_auto":
+			if _ok(a, [TYPE_INT]):
+				m.menagerie.bonk_auto(rat, m.menagerie.by_uid(a[0]))
 		"bonk_windup":
 			if _ok(a, [TYPE_INT]):
 				var w := m.windup.by_uid(a[0])

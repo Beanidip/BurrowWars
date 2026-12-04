@@ -125,6 +125,7 @@ func _ready() -> void:
 func _clear() -> void:
 	_back = Callable()
 	_page.add_theme_constant_override("separation", 10)
+	_page.alignment = BoxContainer.ALIGNMENT_CENTER
 	for c in _page.get_children():
 		_page.remove_child(c)
 		c.queue_free()
@@ -192,14 +193,34 @@ func _show_home() -> void:
 	col.add_child(play)
 	col.add_child(Icons.on_button(UiKit.button("Learn to Play", _start_tutorial, Vector2(320, 40)), "book"))
 	col.add_child(Icons.on_button(UiKit.button("Play Online", _show_online, Vector2(320, 40)), "online"))
-	col.add_child(Icons.on_button(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 40)), "hammer"))
-	var dress := UiKit.button("Customize Rat", _show_customize, Vector2(320, 40))
+	var free_b := Icons.on_button(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 40)), "hammer")
+	col.add_child(free_b)
+	# Customize Rat and Achievements share a row (the home page has a fixed height)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 6)
+	pair.size_flags_horizontal = Control.SIZE_FILL
+	col.add_child(pair)
+	var dress := UiKit.button("Customize Rat", _show_customize, Vector2(157, 40))
 	dress.icon = Hats.icon("party", int(Config.get_value("last_team")))
 	dress.expand_icon = true
 	dress.add_theme_constant_override("icon_max_width", 26)
 	dress.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	col.add_child(dress)
-	col.add_child(Icons.on_button(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 40)), "gear"))
+	dress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pair.add_child(dress)
+	var trophies := UiKit.button("Achievements", _show_achievements, Vector2(157, 40))
+	trophies.icon = Hats.icon("crown", int(Config.get_value("last_team")))
+	trophies.expand_icon = true
+	trophies.add_theme_constant_override("icon_max_width", 26)
+	trophies.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	trophies.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pair.add_child(trophies)
+	var settings_b := Icons.on_button(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 40)), "gear")
+	col.add_child(settings_b)
+	# up and down the list pass through Customize Rat (Achievements is to its right)
+	free_b.focus_neighbor_bottom = free_b.get_path_to(dress)
+	settings_b.focus_neighbor_top = settings_b.get_path_to(dress)
+	trophies.focus_neighbor_bottom = trophies.get_path_to(settings_b)
+	trophies.focus_neighbor_top = trophies.get_path_to(free_b)
 	if not OS.has_feature("web"):
 		col.add_child(Icons.on_button(UiKit.button("Quit", func() -> void: get_tree().quit(), Vector2(320, 40)), "door"))
 	if _message != "":
@@ -242,6 +263,7 @@ func _show_host_setup() -> void:
 func _setup_page() -> void:
 	_clear()
 	_page.add_theme_constant_override("separation", 6 if _hosting else 7)   # (a tall page: a little tighter)
+	_page.alignment = BoxContainer.ALIGNMENT_BEGIN   # (from the top: the modes have different rows, and the title mustn't move)
 	_page.add_child(UiKit.title_plate("Host a Game" if _hosting else "Game Setup"))
 	# mode
 	var modes := HBoxContainer.new()
@@ -744,12 +766,19 @@ func _show_customize() -> void:
 	right.add_child(grid)
 	var group := ButtonGroup.new()
 	_hat_buttons.clear()
-	var current := Hats.clean(Config.get_value("hat"))
+	var current := Hats.worn()
 	for id: String in Hats.LIST:
-		var b := UiKit.button(String(Hats.NAMES[id]), _pick_hat.bind(id), Vector2(178, 52))
+		var open := Hats.is_unlocked(id)
+		var b := UiKit.button(String(Hats.NAMES[id]) if open else "Locked\n" + Hats.requirement(id), _pick_hat.bind(id), Vector2(178, 52))
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = id == current
+		if not open:
+			b.tooltip_text = "%s: unlocks at %s in total (Achievements shows how close you are)" % [Hats.NAMES[id], Hats.requirement(id)]
+			b.add_theme_font_size_override("font_size", 14)
+			b.modulate = Color(1, 1, 1, 0.75)
+			b.mouse_entered.connect(func() -> void: _preview_as["hat"] = id)   # (try it on in the preview)
+			b.mouse_exited.connect(func() -> void: _preview_as.erase("hat"))
 		var tex := Hats.icon(id, _team)
 		if tex != null:
 			b.icon = tex
@@ -758,7 +787,7 @@ func _show_customize() -> void:
 			b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		grid.add_child(b)
 		_hat_buttons[id] = b
-	var hint := UiKit.label("Everyone sees your hat online. Purely for looks.", 14, UiKit.PAPER.darkened(0.15))
+	var hint := UiKit.label("Bank cheese and earn scrap to unlock more. Everyone sees your hat online.", 14, UiKit.PAPER.darkened(0.15))
 	right.add_child(hint)
 
 	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
@@ -768,7 +797,94 @@ func _show_customize() -> void:
 	(_hat_buttons[current] as Button).grab_focus()
 
 
+func _show_achievements() -> void:
+	## Achievements: lifetime totals from every finished match, milestones,
+	## and how close each locked hat is.
+	_clear()
+	_page.add_child(UiKit.title_plate("Achievements", "", false))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_page.add_child(row)
+	# totals
+	var totals := VBoxContainer.new()
+	totals.add_theme_constant_override("separation", 6)
+	row.add_child(totals)
+	totals.add_child(UiKit.label("All-time totals", 22, UiKit.BRASS))
+	for k: String in Career.KEYS:
+		var line := HBoxContainer.new()
+		var name_l := UiKit.label(String(Career.NAMES[k]), 17)
+		name_l.custom_minimum_size = Vector2(165, 0)
+		line.add_child(name_l)
+		var v := UiKit.label(str(Career.total(k)), 17, UiKit.BRASS.lightened(0.2))
+		v.custom_minimum_size = Vector2(56, 0)
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		line.add_child(v)
+		totals.add_child(line)
+	var note := UiKit.label("Every finished match counts\n(not the lobby or Learn to Play).", 13, UiKit.PAPER.darkened(0.25))
+	totals.add_child(note)
+	# milestones
+	var miles := VBoxContainer.new()
+	miles.add_theme_constant_override("separation", 3)
+	row.add_child(miles)
+	var got := 0
+	for a: Array in Career.ACHIEVEMENTS:
+		if Career.total(a[2]) >= int(a[3]):
+			got += 1
+	miles.add_child(UiKit.label("Milestones  %d / %d" % [got, Career.ACHIEVEMENTS.size()], 22, UiKit.BRASS))
+	for a: Array in Career.ACHIEVEMENTS:
+		var have := Career.total(a[2])
+		var done := have >= int(a[3])
+		var l := UiKit.label(("[x]  " if done else "[  ]  ") + String(a[0]) + "  -  " + String(a[1]) +
+			("" if done else "  (%d/%d)" % [have, int(a[3])]), 14, UiKit.BRASS.lightened(0.3) if done else UiKit.PAPER.darkened(0.2))
+		miles.add_child(l)
+	# hats
+	var hats := VBoxContainer.new()
+	hats.add_theme_constant_override("separation", 3)
+	row.add_child(hats)
+	hats.add_child(UiKit.label("Hats", 22, UiKit.BRASS))
+	for id: String in Hats.UNLOCK:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 6)
+		var icon := TextureRect.new()
+		icon.texture = Hats.icon(id, int(Config.get_value("last_team")))
+		icon.custom_minimum_size = Vector2(22, 22)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		line.add_child(icon)
+		var open := Hats.is_unlocked(id)
+		var nl := UiKit.label(String(Hats.NAMES[id]), 14, UiKit.BRASS.lightened(0.3) if open else UiKit.PAPER)
+		nl.custom_minimum_size = Vector2(104, 0)
+		line.add_child(nl)
+		if open:
+			line.add_child(UiKit.label("Unlocked", 14, UiKit.BRASS.lightened(0.3)))
+		else:
+			var bar := ProgressBar.new()
+			bar.custom_minimum_size = Vector2(48, 10)
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bar.show_percentage = false
+			bar.max_value = 1.0
+			bar.value = Hats.progress(id)
+			bar.add_theme_stylebox_override("background", UiKit.box(Color(0, 0, 0, 0.35), UiKit.WOOD_LIGHT, 4, 1, 0))
+			bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.BRASS, UiKit.BRASS.lightened(0.3), 4, 1, 0))
+			line.add_child(bar)
+			line.add_child(UiKit.label(Hats.requirement(id).replace(" + ", "+"), 13, UiKit.PAPER.darkened(0.2)))
+		hats.add_child(line)
+	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_page.add_child(back)
+	_back = _show_home
+	back.grab_focus()
+
+
 func _pick_hat(id: String) -> void:
+	if not Hats.is_unlocked(id):
+		if _hat_buttons.has(Hats.worn()):
+			(_hat_buttons[Hats.worn()] as Button).button_pressed = true
+		_preview_as["hat"] = id   # (a look at it, still locked)
+		return
+	_preview_as.erase("hat")
 	Config.set_value("hat", Hats.clean(id))
 	Config.save()
 	if _hat_buttons.has(id):
@@ -781,7 +897,7 @@ func _animate_preview(delta: float) -> void:
 	var t := float(_preview_as["t"])
 	var anim: String = ["idle", "idle", "run", "jump"][int(t / 1.6) % 4]
 	var frame := int(t * float(RatSprite.FPS[anim])) % int(RatSprite.FRAMES[anim])
-	var hat := Hats.clean(Config.get_value("hat"))
+	var hat := String(_preview_as.get("hat", Hats.worn()))
 	var cls := String(_preview_as["class"])
 	var team := int(_preview_as["team"])
 	var view := String(_preview_as["view"])
@@ -940,7 +1056,7 @@ func _join(address: String) -> void:
 	Config.set_value("last_address", address.strip_edges())
 	Config.save()
 	var err := Net.join(String(hp[0]), int(hp[1]), {"name": Net.player_name, "team": _team, "class": _class,
-		"hat": Hats.clean(Config.get_value("hat"))})
+		"hat": Hats.worn()})
 	if err != "":
 		_status.text = err
 		return

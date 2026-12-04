@@ -15,6 +15,7 @@ var main: Node
 func _ready() -> void:
 	get_window().size = Vector2i(1280, 800)
 	_shots = OS.get_environment("BW_SHOTS")
+	Career.reset_for_tests("user://test_career.cfg")   # (never the player's own totals)
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()

@@ -102,14 +102,20 @@ joins one **magenta colony** against clockwork automatons.
 - **Pump Gun.**
   - The first press fires a tethered nozzle into the machine you aim at, up
     to 11 blocks away, and slows it to 40% speed (it keeps moving).
-  - Every pump inflates it; pumping does no damage of its own. At
-    `3 + roster hp / 25` pumps (Hound 5, Bulldog 9) it **bursts, whatever
+  - Every pump inflates it; pumping does no damage of its own. Pumps are
+    deliberate (one every 0.32 s, `MM_PUMP_CD`) and each one swells the
+    machine visibly: full, it is 2.6× its size and wobbling. At
+    `2 + roster hp / 25` pumps (Hound 4, Bulldog 8) it **bursts, whatever
     its hp**: it pops into 1.5× scrap and the blast hits every machine within
-    2.6 blocks for up to 30 (and throws them), so pump the one in the crowd.
+    3.6 blocks for up to 50 (and throws them), so pump the one in the crowd.
   - Stop pumping and after 1.6 s it deflates and breaks free.
-  - **Iron Tom** isn't slowed. 20 pumps blow him up full: he loses a
+  - **Iron Tom** isn't slowed. 19 pumps blow him up full: he loses a
     quarter of his hp and shrinks back over 3 s before he can be pumped
-    again (so 80 pumps alone, fewer with help).
+    again (so 76 pumps alone, fewer with help).
+- **Bonk** (left mouse with nothing else in hand, at a machine in reach):
+  shoves the machine back, no damage (`MM_BONK_PUSH`; big machines budge
+  less, Iron Tom barely). It knocks a Clockwork Rat off its building and the
+  machine notices who did it.
 - **Tinker Wrench.**
   - 22 damage plus knockback on machines. The Drill Serpent's armoured head
     takes half damage from the front.
@@ -132,12 +138,39 @@ base).
 ## Look and night
 
 - Machines have **glowing eyes**: an unlit bright orange with a soft halo,
-  so they stand out in the dark.
+  so they stand out in the dark. The eyes of the machines nearest the camera
+  also cast **real light** (red-orange, about 4.5 blocks, brighter at night)
+  on the ground and walls round them: a pool of lights moved between the
+  nearest machines (12 on High graphics, 6 on Medium, 3 on Low), since a
+  light per machine would cost too much in a big raid.
+- Machines **carrying cheese leave a crumb trail**, like rats, so you can
+  follow a thief to its nest.
 - A scrapped machine bursts into a small pop of **paper confetti** that
   flutters down.
 - **Night is moonlit**: the sun turns a dim blue-white, the shade goes cool
   blue and a light blue wash darkens the painted sky (on every map; the
   old red night on the Cavern Fields is gone).
+
+## Decoys
+
+Machines with empty paws can't resist a decoy within `MM_DECOY_RANGE`
+(16 blocks), ahead of the vault, loose cheese or rats:
+- a **Cheese Decoy** block: it goes over, bites in (the decoy is used up)
+  and is left dazed for `MM_DECOY_DAZE` (3 s);
+- a **Wind-up Decoy**: it chases it down, catches it - and the wind-up goes
+  off like TNT right among them.
+
+## Sounds
+
+The mode has its own synthesised sounds (`tools/make_sfx.py`, `mm_*.wav`):
+nightfall (a clock bell tolling over grinding gears), sunrise, a machine
+climbing out of a nest, a theft ("nyoink"), cheese lost for good (a glum
+horn), each Pump Gun pump (higher as it swells), the burst, a machine
+falling apart, sentry shots, upgrades and repairs, a rat hit or knocked
+out, a raid's next phase (war drums), Iron Tom's slam, a nest wrecked, a
+machine fooled by a decoy, and a bonk on tin. Every match (both modes) ends
+with a fanfare for the winners or a sad trombone for the rest, over the
+music, which dips for it.
 
 ## Attacks
 
@@ -167,8 +200,8 @@ map's own ground, and blocks bots or machines placed, are dug as before.
 All machines move at 80% of their roster speed (`MM_AUTO_SPEED`).
 
 **Death heat map.** Every machine that dies heats up its 4×4-block patch of
-ground (and a little the patches round it); the heat fades with a 20 s time
-constant. A machine on its way to the vault looks 12 steps down its route
+ground (and a little the patches round it); the heat fades with a 45 s time
+constant (`MM_HEAT_TAU`), so a kill zone stays avoided for a few minutes. A machine on its way to the vault looks 12 steps down its route
 once a second; if a patch on it is hotter than `MM_HEAT_AVOID` (2.5, about
 three recent deaths), it heads for a point 9 blocks off to the cooler side
 of the hot spot, then takes the route on from there. So a kill zone that

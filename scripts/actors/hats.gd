@@ -22,6 +22,22 @@ const NAMES := {"": "No hat", "party": "Party Hat", "tophat": "Top Hat", "crown"
 	"beanie": "Bobble Beanie", "viking": "Viking Helmet", "chef": "Chef's Toque", "propeller": "Propeller Cap",
 	"wizard": "Wizard Hat", "flower": "Daisy", "cowboy": "Cowboy Hat", "pirate": "Pirate Hat"}
 
+## Unlocked by lifetime cheese banked and scrap earned (Career totals).
+## Hats not listed are free.
+const UNLOCK := {
+	"tophat": {"cheese": 25},
+	"flower": {"scrap": 25},
+	"chef": {"cheese": 60},
+	"beanie": {"scrap": 80},
+	"cheese": {"cheese": 120},
+	"propeller": {"scrap": 160},
+	"cowboy": {"cheese": 250},
+	"pirate": {"scrap": 300},
+	"wizard": {"cheese": 400, "scrap": 400},
+	"viking": {"scrap": 600},
+	"crown": {"cheese": 1000, "scrap": 1000},
+}
+
 static var _images: Dictionary = {}    # id -> Image (RGBA8)
 static var _icons: Dictionary = {}     # "id:team" -> the hat in a team's colours
 static var _anchors: Dictionary = {}   # sheet path -> {Vector2i(col, row): Vector2i(x, y) in the cell}
@@ -36,6 +52,46 @@ static func clear_cache() -> void:
 static func clean(id: Variant) -> String:
 	## A hat id from a save or a player's game: a known one, else none.
 	return String(id) if id is String and LIST.has(id) else ""
+
+
+static func is_unlocked(id: String) -> bool:
+	for k: String in UNLOCK.get(id, {}):
+		if Career.total(k) < int(UNLOCK[id][k]):
+			return false
+	return true
+
+
+static func unlocked_list() -> Array[String]:
+	var out: Array[String] = []
+	for id: String in LIST:
+		if is_unlocked(id):
+			out.append(id)
+	return out
+
+
+static func progress(id: String) -> float:
+	## 0..1 toward unlocking (1: unlocked).
+	var need: Dictionary = UNLOCK.get(id, {})
+	if need.is_empty():
+		return 1.0
+	var p := 0.0
+	for k: String in need:
+		p += minf(1.0, float(Career.total(k)) / float(need[k]))
+	return p / need.size()
+
+
+static func requirement(id: String) -> String:
+	## "250 cheese", "400 cheese + 400 scrap"; "" for a free hat.
+	var parts: Array[String] = []
+	for k: String in UNLOCK.get(id, {}):
+		parts.append("%d %s" % [int(UNLOCK[id][k]), k])
+	return " + ".join(parts)
+
+
+static func worn() -> String:
+	## The hat to wear: the chosen one, if it is (still) unlocked.
+	var id := clean(Config.get_value("hat"))
+	return id if is_unlocked(id) else ""
 
 
 static func path(id: String) -> String:

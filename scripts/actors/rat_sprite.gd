@@ -39,12 +39,14 @@ const HYSTERESIS := 0.1          # (a little slack either side, so it doesn't fl
 static var _cache: Dictionary = {}
 static var _sheets: Dictionary = {}   # "path:team" -> team-coloured sheet
 static var _filled: Dictionary = {}   # path -> {Vector2i(column, row): true} for cells with something drawn
+static var _keyed: Dictionary = {}    # "path:hat" -> byte offsets of the team-colour pixels (found once per sheet)
 
 
 static func clear_caches() -> void:
 	_cache.clear()
 	_sheets.clear()
 	_filled.clear()
+	_keyed.clear()
 	Hats.clear_cache()
 
 var rat: Rat
@@ -316,7 +318,7 @@ static func sheet_texture(class_id: String, team: int, v := "side", hat := "") -
 						cells[Vector2i(col, row)] = true
 			_filled[path] = cells
 		img = Hats.dress(img, hat, CELL, path)   # (before tinting, so a hat's magenta takes the team colour too)
-		var dyed := tint(img, team_hue(team))   # (the colony's magenta in the Menagerie)
+		var dyed := tint(img, team_hue(team), "%s:%s" % [path, hat])   # (the colony's magenta in the Menagerie)
 		dyed.generate_mipmaps()   # (the cut-outs are drawn smooth and filtered, so they stay clean far away)
 		tex = ImageTexture.create_from_image(dyed)
 	elif v == "side":
@@ -334,9 +336,21 @@ static func team_hue(team: int) -> float:
 	return (UiKit.TEAM[clampi(team, 0, 1)] as Color).h
 
 
-static func tint(img: Image, hue: float) -> Image:
+static func tint(img: Image, hue: float, key := "") -> Image:
 	## Swap the magenta team-colour hue for `hue`, keeping saturation and shade.
+	## With a `key`, where the team-colour pixels are is remembered, so the
+	## next team's copy of the same sheet only visits those (a sheet is ~750k
+	## pixels, a few percent of them team colour).
 	var data := img.get_data()
+	if key != "" and _keyed.has(key):
+		for i: int in _keyed[key]:
+			var c := Color8(data[i], data[i + 1], data[i + 2])
+			var t := Color.from_hsv(hue, c.s, c.v)
+			data[i] = t.r8
+			data[i + 1] = t.g8
+			data[i + 2] = t.b8
+		return Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
+	var found := PackedInt32Array()
 	for i in range(0, data.size(), 4):
 		if data[i + 3] == 0:
 			continue
@@ -348,11 +362,28 @@ static func tint(img: Image, hue: float) -> Image:
 		var c := Color8(r, g, b)
 		if c.h < KEY_HUE_MIN or c.h > KEY_HUE_MAX or c.s < 0.2 or c.v < 0.08:
 			continue
+		found.append(i)
 		var t := Color.from_hsv(hue, c.s, c.v)
 		data[i] = t.r8
 		data[i + 1] = t.g8
 		data[i + 2] = t.b8
+	if key != "":
+		_keyed[key] = found
 	return Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
+
+
+static func sheet_jobs(rats: Array) -> Array:
+	## Every sheet these rats can show (each view), to make while loading:
+	## made on first sight instead, each costs a hitch of 50-150 ms.
+	var out := []
+	var seen := {}
+	for r: Rat in rats:
+		for v: String in VIEWS:
+			var key := "%s:%d:%s:%s" % [r.class_id, r.team, v, r.hat]
+			if not seen.has(key) and not _sheets.has("%s:%d:%s" % [sheet_path(r.class_id, v), r.team, r.hat]):
+				seen[key] = true
+				out.append([r.class_id, r.team, v, r.hat])
+	return out
 
 
 static func _frame(class_id: String, team: int, anim: String, frame: int, v := "side", hat := "") -> Texture2D:

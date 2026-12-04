@@ -12,6 +12,7 @@ var _current := ""
 
 
 func _ready() -> void:
+	Career.reset_for_tests("user://test_career.cfg")   # (never the player's own totals)
 	var only := OS.get_environment("BW_TEST")
 	for t: String in [
 		"map_is_mirrored_and_deterministic", "raycast", "spawn_and_settle", "movement_and_walls",
@@ -20,7 +21,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "toolbelt", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "toolbelt", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -5659,6 +5660,99 @@ class FakeRemote:
 		return ""
 
 
+func test_career_and_hat_unlocks() -> void:
+	## Lifetime totals add up over finished matches (in their own file), and
+	## hats unlock as the cheese and scrap add up.
+	Career.reset_for_tests("user://test_career.cfg")
+	check(Career.total("cheese") == 0 and Career.total("games") == 0, "a fresh career starts at zero")
+	check(Hats.is_unlocked("") and Hats.is_unlocked("party") and not Hats.is_unlocked("tophat") and not Hats.is_unlocked("crown"),
+		"the party hat is free; the rest are locked")
+	var before: Variant = Config.get_value("hat")
+	Config.set_value("hat", "crown")
+	check(Hats.worn() == "", "a locked hat isn't worn even if it was picked")
+	var r := Rat.new()
+	r.stats = {"banked": 30, "scrap": 30, "machines": 4, "bonks": 2}
+	var fresh := Career.record(r, true)
+	check(Career.total("cheese") == 30 and Career.total("scrap") == 30 and Career.total("games") == 1 and Career.total("wins") == 1
+		and Career.total("machines") == 4, "a finished match adds to the totals")
+	check(fresh.has("tophat") and fresh.has("flower") and not fresh.has("chef"), "and unlocks the hats it reached (%s)" % [fresh])
+	check(is_equal_approx(Hats.progress("chef"), 0.5) and Hats.requirement("wizard") == "400 cheese + 400 scrap", "progress and requirements read right")
+	r.stats = {"banked": 0, "scrap": 0}
+	Career.record(r, false)
+	Career.reset_for_tests("user://test_career.cfg")   # (reload from the file)
+	Career._cfg = null
+	check(Career.total("games") == 0, "test totals are wiped on reset")
+	r.stats = {"banked": 1000, "scrap": 1000}
+	Career.record(r, false)
+	Career._cfg = null   # (as if the game restarted)
+	check(Career.total("cheese") == 1000 and Hats.is_unlocked("crown"), "totals persist across restarts; the crown at 1000 of each")
+	Config.set_value("hat", "crown")
+	check(Hats.worn() == "crown", "an unlocked hat is worn")
+	Config.set_value("hat", before)
+	r.free()
+	Career.reset_for_tests("user://test_career.cfg")
+
+
+func test_menagerie_decoys_bonks_pump_crumbs() -> void:
+	## Decoys pull machines off course (a Cheese Decoy dazes, a Wind-up Decoy
+	## blows up on them); a bonk shoves a machine back; one pump fewer to
+	## burst; a machine carrying cheese leaves crumbs.
+	var m := mm_match({"mm_days": 5, "mm_day_len": 900.0})
+	var mm := m.menagerie
+	var r := m.spawn_rat(0, "scout", false)
+	r.position = MapGenerator.base_center(0) + Vector3(0, 40, 0)
+	var home := MapGenerator.base_center(0)
+	var at := Vector3(home.x + 30, 0, home.z + 4)
+	at.y = m.world.surface_y(int(at.x), int(at.z))
+	var h := mm.spawn("hound", mm.nests.keys()[0])
+	check(is_equal_approx(h.pumps_needed(), 2.0 + ceilf(40.0 / 25.0)), "one pump fewer to burst a Hound (%d)" % int(h.pumps_needed()))
+	h.position = at
+	h.unstick()
+	# a Cheese Decoy nearby: it goes for it, bites in and is dazed
+	var cell := Vector3i(int(at.x) + 6, int(at.y), int(at.z))
+	while m.world.get_cell(cell) != Blocks.AIR:
+		cell.y += 1
+	m.world.set_block(cell, Blocks.DECOY_BLUE)
+	check(m.decoys.has(cell), "a decoy on the map")
+	var dazed := false
+	for i in int(8.0 / DT):
+		m.step(DT)
+		if h.stun > 1.0 and not m.decoys.has(cell):
+			dazed = true
+			break
+	check(dazed and m.world.get_cell(cell) == Blocks.AIR, "a machine goes for a Cheese Decoy, bites in and is left dazed")
+	# a bonk shoves it back
+	h.stun = 0.0
+	r.position = h.position + Vector3(-1.0, 0, 0)
+	r.bonk_cd = 0.0
+	r.mm_grace = 0.0
+	check(mm.bonk_auto(r, h) and h.vel.x > 3.0 and h.knock > 0.0, "a bonk shoves a machine back (%.1f)" % h.vel.x)
+	check(not mm.bonk_auto(r, h), "with the bonk cooldown in between")
+	# a machine carrying cheese drops crumbs on its way
+	var crumbs := [0]
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		if kind == "crumb":
+			crumbs[0] += 1)
+	for i in int(1.0 / DT):
+		m.step(DT)
+	h.cheese = 1
+	h.carrying = true
+	for i in int(4.0 / DT):
+		m.step(DT)
+	check(crumbs[0] >= 2, "a machine carrying cheese leaves a crumb trail (%d crumbs)" % crumbs[0])
+	h.cheese = 0
+	h.carrying = false
+	# a Wind-up Decoy: it chases it and the decoy goes off among them
+	var w := m.windup.spawn(0, r.id, "scout", "Decoy", h.position + Vector3(3, 0.5, 0), Vector3(1, 0, 0))
+	var gone := false
+	for i in int(6.0 / DT):
+		m.step(DT)
+		if not m.windup.walkers.has(w):
+			gone = true
+			break
+	check(gone and (not is_instance_valid(h) or not mm.autos.has(h) or h.hp < h.max_hp), "a machine catches a Wind-up Decoy - and it blows up on it")
+
+
 func test_hats() -> void:
 	## Hats: every one loads, sits on the head in every frame of every view,
 	## takes the team colour, and is the player's own online.
@@ -7416,6 +7510,9 @@ func test_menagerie_loose_cheese_and_heat() -> void:
 		"its route runs through a hot spot: it picks a way round (%.0f blocks off to the side)" % Vector2(w.detour_goal.x - ahead.x, w.detour_goal.z - ahead.z).length())
 	var cool := m.world.surface_y(0, 0)
 	for k in int(60.0 / 0.5):
+		mm._step_heat(0.5)
+	check(mm.heat_at(spot) > 0.3, "a minute on, the spot is still warm (it fades over a few minutes)")
+	for k in int(120.0 / 0.5):
 		mm._step_heat(0.5)
 	check(mm.heat_at(spot) < 0.3 and mm.heat_at(ahead) < 0.4 and cool >= 0, "the heat fades away over time")
 	end(m)

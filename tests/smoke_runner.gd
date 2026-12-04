@@ -16,6 +16,7 @@ func _ready() -> void:
 	if size_env != "":
 		var parts := size_env.split("x")
 		get_window().size = Vector2i(int(parts[0]), int(parts[1]))
+	Career.reset_for_tests("user://test_career.cfg")   # (never the player's own totals)
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()

@@ -6,7 +6,9 @@ raid: a soft two-tone chime), windup (a clockwork key being wound) and
 teleport (a teleporter sending someone), impulse (an Impulse Grenade
 going off), and for the Setup Phase: tick (the last ten seconds), buzzer
 (the wall comes down) and scout_alarm (an enemy Scout crossed onto your side),
-all in assets/sfx/.
+and win_fanfare / lose_tune (the end of a match, both modes) and the
+Mechanical Menagerie's own sounds (mm_*: nightfall, sunrise, spawns, thefts,
+the Pump Gun, sentries, wrecks, knockouts, decoys...), all in assets/sfx/.
 Drop your own recordings over them (mono or stereo WAV, any rate) any time.
 
     python3 tools/make_sfx.py                 # all of them
@@ -215,6 +217,249 @@ def scout_alarm(_rng: random.Random) -> np.ndarray:
     return out
 
 
+# ---------------------------------------------------------------- Mechanical Menagerie, and the end of a match
+
+def noise(rng: random.Random, n: int) -> np.ndarray:
+    return np.array([rng.uniform(-1, 1) for _ in range(n)])
+
+
+def tone(f, length: float, wave_kind: str = "sine") -> np.ndarray:
+    """A plain note (f may be an array: a slide)."""
+    t = np.arange(int(length * RATE)) / RATE
+    ff = f if isinstance(f, np.ndarray) else np.full_like(t, f)
+    ph = 2 * math.pi * np.cumsum(ff[:len(t)]) / RATE
+    if wave_kind == "saw":
+        return 2.0 * ((ph / (2 * math.pi)) % 1.0) - 1.0
+    if wave_kind == "square":
+        return np.sign(np.sin(ph))
+    return np.sin(ph)
+
+
+def env_ad(length: float, attack: float, release: float) -> np.ndarray:
+    t = np.arange(int(length * RATE)) / RATE
+    return np.clip(t / max(attack, 1e-4), 0, 1) * np.clip((length - t) / max(release, 1e-4), 0, 1)
+
+
+def metal(f: float, length: float, decay: float) -> np.ndarray:
+    """A struck piece of tin: strongly inharmonic partials, quick to die."""
+    t = np.arange(int(length * RATE)) / RATE
+    out = np.zeros_like(t)
+    for ratio, amp in ((1.0, 1.0), (1.47, 0.7), (2.09, 0.5), (2.56, 0.4), (3.98, 0.25)):
+        out += amp * np.sin(2 * math.pi * f * ratio * t) * np.exp(-t / (decay / ratio ** 0.5))
+    return out * np.clip(t / 0.002, 0, 1)
+
+
+def brass(f: float, length: float, bright: float = 2400.0) -> np.ndarray:
+    """A brassy note: a filtered saw with a quick swell."""
+    x = tone(f * (1.0 + 0.004 * np.sin(2 * math.pi * 5.5 * np.arange(int(length * RATE)) / RATE)), length, "saw")
+    x = x + 0.5 * tone(f * 2.0, length, "saw")
+    return lowpass(x, bright) * env_ad(length, 0.03, min(0.2, length * 0.4))
+
+
+def win_fanfare(rng: random.Random) -> np.ndarray:
+    """Winning: a bright brass arpeggio up to a held major chord, with bells."""
+    out = np.zeros(int(2.6 * RATE))
+    for k, f in enumerate((523.3, 659.3, 784.0)):
+        place(out, brass(f, 0.18), k * 0.14, 0.8)
+    for f in (523.3, 659.3, 784.0, 1046.5):
+        place(out, brass(f, 1.9, 3000.0), 0.45, 0.45)
+    for k, f in enumerate((1568.0, 2093.0, 2637.0, 3136.0)):
+        place(out, bell(f, 0.6), 0.5 + k * 0.09, 0.35)
+    return out
+
+
+def lose_tune(rng: random.Random) -> np.ndarray:
+    """Losing: a sad trombone - three falling notes and a long wobbling sag."""
+    out = np.zeros(int(2.8 * RATE))
+    notes = ((233.1, 0.0, 0.36), (220.0, 0.42, 0.36), (207.7, 0.84, 0.36))
+    for f, at, ln in notes:
+        place(out, brass(f, ln, 1100.0), at, 0.9)
+    t = np.arange(int(1.5 * RATE)) / RATE
+    f = 196.0 * (1.0 - 0.06 * t) * (1.0 + 0.035 * np.sin(2 * math.pi * 6.0 * t))
+    last = lowpass(tone(f, 1.5, "saw") + 0.5 * tone(f * 2.0, 1.5, "saw"), 1000.0) * env_ad(1.5, 0.04, 0.5)
+    place(out, last, 1.28, 0.9)
+    return out
+
+
+def mm_dusk(rng: random.Random) -> np.ndarray:
+    """Nightfall in the Menagerie: a deep clock bell tolls twice over grinding gears."""
+    out = np.zeros(int(2.8 * RATE))
+    for at in (0.0, 1.1):
+        place(out, bell(110.0, 1.6), at, 1.0)
+        place(out, bell(165.0, 1.2), at, 0.5)
+    at = 0.2
+    while at < 2.5:
+        n = int(0.025 * RATE)
+        tt = np.arange(n) / RATE
+        place(out, highpass(noise(rng, n), 1800) * np.exp(-tt / 0.004), at, 0.25)
+        at += 0.11
+    return out
+
+
+def mm_dawn(rng: random.Random) -> np.ndarray:
+    """Sunrise: the machines wind down - soft rising bells and a long sigh of steam."""
+    out = np.zeros(int(2.0 * RATE))
+    for k, f in enumerate((587.3, 740.0, 880.0, 1174.7)):
+        place(out, bell(f, 0.9), k * 0.16, 0.8)
+    n = int(1.4 * RATE)
+    tt = np.arange(n) / RATE
+    place(out, highpass(noise(rng, n), 2500) * np.clip(tt / 0.2, 0, 1) * np.exp(-tt / 0.5) * 0.4, 0.3, 1.0)
+    return out
+
+
+def mm_spawn(rng: random.Random) -> np.ndarray:
+    """A machine climbs out of its nest: a clank and a sproingy spring."""
+    out = np.zeros(int(0.6 * RATE))
+    place(out, metal(380.0, 0.3, 0.12), 0.0, 1.0)
+    t = np.arange(int(0.45 * RATE)) / RATE
+    f = 220.0 + 90.0 * np.sin(2 * math.pi * 14.0 * t) * np.exp(-t / 0.15)
+    place(out, tone(f, 0.45) * np.exp(-t / 0.18) * 0.6, 0.05, 1.0)
+    return out
+
+
+def mm_steal(rng: random.Random) -> np.ndarray:
+    """A machine snatches cheese: a sneaky 'nyoink' up a slide whistle."""
+    t = np.arange(int(0.42 * RATE)) / RATE
+    f = np.interp(t, [0, 0.08, 0.3, 0.42], [500.0, 520.0, 1500.0, 1600.0])
+    whistle = tone(f, 0.42) + 0.2 * tone(f * 2.0, 0.42)
+    air = lowpass(noise(rng, len(t)), 3000) * 0.12
+    return (whistle + air) * env_ad(0.42, 0.02, 0.08)
+
+
+def mm_stolen(rng: random.Random) -> np.ndarray:
+    """Cheese gone for good into a nest: a falling minor horn, low and glum."""
+    out = np.zeros(int(1.4 * RATE))
+    for k, f in enumerate((392.0, 311.1, 261.6)):
+        place(out, brass(f, 0.5 if k == 2 else 0.3, 1400.0), k * 0.3, 0.9)
+    return out
+
+
+def mm_pump(rng: random.Random) -> np.ndarray:
+    """A pump of the Pump Gun: a breathy 'pfff' of air with a squeak of rubber."""
+    n = int(0.26 * RATE)
+    t = np.arange(n) / RATE
+    puff = lowpass(highpass(noise(rng, n), 600), 3500) * np.clip(t / 0.02, 0, 1) * np.exp(-t / 0.08)
+    sq = tone(np.interp(t, [0, 0.26], [700.0, 1000.0]), 0.26) * np.exp(-t / 0.05) * 0.3
+    return puff + sq
+
+
+def mm_pop(rng: random.Random) -> np.ndarray:
+    """A machine pumped till it bursts: a sharp crack, a boom, and bits raining down."""
+    out = np.zeros(int(1.1 * RATE))
+    n = int(0.08 * RATE)
+    tt = np.arange(n) / RATE
+    place(out, noise(rng, n) * np.exp(-tt / 0.012), 0.0, 1.3)
+    t = np.arange(int(0.6 * RATE)) / RATE
+    boom = tone(70.0 * np.exp(-t / 0.2) + 35.0, 0.6) * np.exp(-t / 0.2)
+    place(out, boom, 0.0, 1.4)
+    for _ in range(10):
+        place(out, metal(rng.uniform(900, 2200), 0.12, 0.04), rng.uniform(0.15, 0.85), rng.uniform(0.1, 0.25))
+    return out
+
+
+def mm_scrapped(rng: random.Random) -> np.ndarray:
+    """A machine wrecked: it falls apart in a clatter of bolts and springs."""
+    out = np.zeros(int(0.9 * RATE))
+    place(out, metal(260.0, 0.4, 0.15), 0.0, 0.9)
+    for _ in range(16):
+        place(out, metal(rng.uniform(1200, 3400), 0.08, 0.025), rng.uniform(0.04, 0.75), rng.uniform(0.15, 0.4))
+    return out
+
+
+def mm_hurt(rng: random.Random) -> np.ndarray:
+    """A machine's blow lands on a rat: a tinny thwack."""
+    n = int(0.3 * RATE)
+    t = np.arange(n) / RATE
+    thump = tone(160.0 * np.exp(-t / 0.05) + 90.0, 0.3) * np.exp(-t / 0.07)
+    return thump * 1.2 + metal(620.0, 0.3, 0.06) * 0.5 + lowpass(noise(rng, n), 2000) * np.exp(-t / 0.02) * 0.6
+
+
+def mm_down(rng: random.Random) -> np.ndarray:
+    """A rat knocked out: a falling slide whistle and a 'bwong'."""
+    out = np.zeros(int(1.1 * RATE))
+    t = np.arange(int(0.6 * RATE)) / RATE
+    place(out, tone(np.interp(t, [0, 0.6], [1400.0, 300.0]), 0.6) * env_ad(0.6, 0.02, 0.05) * 0.7, 0.0, 1.0)
+    t2 = np.arange(int(0.45 * RATE)) / RATE
+    place(out, tone(150.0 * (1 + 0.3 * np.exp(-t2 / 0.05)), 0.45) * np.exp(-t2 / 0.16), 0.6, 1.0)
+    return out
+
+
+def mm_shot(rng: random.Random) -> np.ndarray:
+    """A sentry fires: a clockwork 'chk' and a springy 'pew'."""
+    out = np.zeros(int(0.3 * RATE))
+    n = int(0.03 * RATE)
+    tt = np.arange(n) / RATE
+    place(out, highpass(noise(rng, n), 2000) * np.exp(-tt / 0.005), 0.0, 0.8)
+    t = np.arange(int(0.2 * RATE)) / RATE
+    place(out, tone(np.interp(t, [0, 0.2], [1800.0, 500.0]), 0.2, "square") * np.exp(-t / 0.06) * 0.35, 0.02, 1.0)
+    return out
+
+
+def mm_nest_down(rng: random.Random) -> np.ndarray:
+    """A nest wrecked: a crunch of tin and a long, falling rumble."""
+    out = np.zeros(int(1.4 * RATE))
+    n = int(1.2 * RATE)
+    t = np.arange(n) / RATE
+    place(out, lowpass(noise(rng, n), 400) * np.exp(-t / 0.4) * 2.0, 0.0, 1.0)
+    for _ in range(8):
+        place(out, metal(rng.uniform(200, 700), 0.3, 0.1), rng.uniform(0.0, 0.5), rng.uniform(0.3, 0.6))
+    return out
+
+
+def mm_upgrade(rng: random.Random) -> np.ndarray:
+    """A sentry upgraded: a ratchet tightening, then a bright ding."""
+    out = np.zeros(int(1.0 * RATE))
+    for k in range(5):
+        n = int(0.03 * RATE)
+        tt = np.arange(n) / RATE
+        place(out, highpass(noise(rng, n), 2500) * np.exp(-tt / 0.004) + tone(2600.0, 0.03) * np.exp(-tt / 0.008) * 0.5, k * 0.07, 0.8)
+    place(out, bell(1318.5, 0.7), 0.38, 1.0)
+    place(out, bell(1975.5, 0.6), 0.44, 0.6)
+    return out
+
+
+def mm_repair(rng: random.Random) -> np.ndarray:
+    """A sentry mended: two quick wrench clinks."""
+    out = np.zeros(int(0.4 * RATE))
+    place(out, metal(1500.0, 0.15, 0.05), 0.0, 1.0)
+    place(out, metal(1700.0, 0.15, 0.05), 0.12, 0.8)
+    return out
+
+
+def mm_decoyed(rng: random.Random) -> np.ndarray:
+    """A machine fooled by a decoy: a dizzy 'boi-oi-oing'."""
+    t = np.arange(int(0.8 * RATE)) / RATE
+    f = 330.0 + 160.0 * np.sin(2 * math.pi * 9.0 * t) * np.exp(-t / 0.35) - 80.0 * t
+    return (tone(f, 0.8) + 0.3 * tone(f * 2.0, 0.8)) * env_ad(0.8, 0.01, 0.3)
+
+
+def mm_bonked(rng: random.Random) -> np.ndarray:
+    """A rat bonks a machine: a hollow tin 'clonk'."""
+    n = int(0.35 * RATE)
+    t = np.arange(n) / RATE
+    return metal(240.0, 0.35, 0.12) + tone(120.0, 0.35) * np.exp(-t / 0.05) * 0.8 + lowpass(noise(rng, n), 1500) * np.exp(-t / 0.01) * 0.4
+
+
+def mm_wave(rng: random.Random) -> np.ndarray:
+    """A raid's next phase: three war-drum beats."""
+    out = np.zeros(int(1.1 * RATE))
+    for k, at in enumerate((0.0, 0.28, 0.56)):
+        n = int(0.4 * RATE)
+        t = np.arange(n) / RATE
+        drum = tone(90.0 * (1 + 0.8 * np.exp(-t / 0.02)), 0.4) * np.exp(-t / 0.14)
+        drum += lowpass(noise(rng, n), 800) * np.exp(-t / 0.03) * 0.5
+        place(out, drum, at, 1.0 if k == 2 else 0.8)
+    return out
+
+
+def mm_slam(rng: random.Random) -> np.ndarray:
+    """Iron Tom's slam: a deep thud that shakes the ground."""
+    n = int(0.9 * RATE)
+    t = np.arange(n) / RATE
+    thud = tone(55.0 * (1 + 1.2 * np.exp(-t / 0.03)), 0.9) * np.exp(-t / 0.3)
+    return thud * 1.5 + lowpass(noise(rng, n), 300) * np.exp(-t / 0.35) * 1.2 + metal(300.0, 0.9, 0.1) * 0.4
+
+
 def save(name: str, x: np.ndarray) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
     fade = min(len(x), int(0.01 * RATE))
@@ -230,7 +475,13 @@ def save(name: str, x: np.ndarray) -> None:
 
 SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), "pop": (pop, 5),
           "toot": (toot, 9), "alarm": (alarm, 1), "windup": (windup, 13), "teleport": (teleport, 17),
-          "impulse": (impulse, 19), "tick": (tick, 23), "buzzer": (buzzer, 29), "scout_alarm": (scout_alarm, 31)}
+          "impulse": (impulse, 19), "tick": (tick, 23), "buzzer": (buzzer, 29), "scout_alarm": (scout_alarm, 31),
+          "win_fanfare": (win_fanfare, 37), "lose_tune": (lose_tune, 41),
+          "mm_dusk": (mm_dusk, 43), "mm_dawn": (mm_dawn, 47), "mm_spawn": (mm_spawn, 53), "mm_steal": (mm_steal, 59),
+          "mm_stolen": (mm_stolen, 61), "mm_pump": (mm_pump, 67), "mm_pop": (mm_pop, 71), "mm_scrapped": (mm_scrapped, 73),
+          "mm_hurt": (mm_hurt, 79), "mm_down": (mm_down, 83), "mm_shot": (mm_shot, 89), "mm_nest_down": (mm_nest_down, 97),
+          "mm_upgrade": (mm_upgrade, 101), "mm_repair": (mm_repair, 103), "mm_decoyed": (mm_decoyed, 107),
+          "mm_bonked": (mm_bonked, 109), "mm_wave": (mm_wave, 113), "mm_slam": (mm_slam, 127)}
 
 if __name__ == "__main__":
     import sys

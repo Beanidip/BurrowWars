@@ -544,6 +544,69 @@ func _loose_cheese(p: Vector3, radius: float) -> Match.Pickup:
 	return best
 
 
+func bonk_auto(rat: Rat, a: Automaton) -> bool:
+	## A bonk shoves a machine back (no damage): room to breathe, or a
+	## thief knocked away from the vault. It does notice who did it.
+	if a == null or not autos.has(a) or rat.bonk_cd > m.cd_slack(rat) or rat.stun > 0.0 or rat.mm_grace > 0.0:
+		return false
+	if rat.center().distance_to(a.center()) > Config.BONK_RANGE + a.body_r + (0.7 if rat.net_peer != 0 else 0.0):
+		return false
+	rat.bonk_cd = Config.BONK_COOLDOWN
+	rat.dig_cd = 1.0 / Config.DIG_RATE
+	rat.play_action("attack", 0.3)
+	if m.replica:
+		m.remote.act("bonk_auto", [a.uid])
+		return true
+	var dir := a.position - rat.position
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
+	var heft := 0.15 if a.is_boss() else clampf(0.3 / maxf(a.body_r, 0.1), 0.45, 1.3)   # (big machines budge less)
+	a.vel = dir * Config.MM_BONK_PUSH * heft + Vector3(0, 3.0 * heft, 0)
+	a.knock = 0.35
+	a.on_floor = false
+	a.provoked_by = rat.id
+	a.provoked_t = m.time
+	if a.state == "windup" or a.state == "build":
+		a.state = ""   # (a Clockwork Rat knocked off its building)
+		a.build_t = 0.0
+	m.fx.emit("mm_bonked", a.center(), a.kind)
+	return true
+
+
+func _decoy_near(a: Automaton) -> Array:
+	## The nearest decoy a machine would chase: [where, "block", cell] or
+	## [where, "windup", walker]; [] when none is in range.
+	var best: Array = []
+	var bd := Config.MM_DECOY_RANGE
+	for cell: Vector3i in m.decoys:
+		var p := Vector3(cell) + Vector3(0.5, 0.0, 0.5)
+		var d := p.distance_to(a.position)
+		if d < bd and absf(p.y - a.position.y) < 2.5:   # (not one stuck up a wall)
+			bd = d
+			best = [p, "block", cell]
+	for w: WindupSystem.Walker in m.windup.walkers:
+		if is_instance_valid(w.body):
+			var d := w.body.position.distance_to(a.position)
+			if d < bd:
+				bd = d
+				best = [w.body.position, "windup", w]
+	return best
+
+
+func _spring_decoy(a: Automaton, lure: Array) -> void:
+	if lure[1] == "block":
+		var cell: Vector3i = lure[2]
+		m.world.set_block(cell, Blocks.AIR)
+		m.decoys.erase(cell)
+		a.stun = maxf(a.stun, Config.MM_DECOY_DAZE)
+		a.state = "dazed"
+		a.state_t = Config.MM_DECOY_DAZE
+		m.fx.emit("decoy", Vector3(cell), null)
+		m.fx.emit("mm_decoyed", a.center(), a.kind)
+	else:
+		m.windup.explode(lure[2])   # (a TNT-sized blast right in among them)
+
+
 func raid_size() -> float:
 	## Machines a night would send from 3 nests: more every night, and more
 	## for a bigger colony and on harder settings.
@@ -853,6 +916,17 @@ func _think(a: Automaton, dt: float) -> void:
 			goal = Vector3(s.cell) + Vector3(0.5, 0, 0.5)
 			if a.position.distance_to(goal) < float(a.def["reach"]) + 0.8:
 				_hit_sentry(a, s)
+	# decoys: an empty-handed machine can't resist a Cheese Decoy (it bites in
+	# and is left dazed) or a Wind-up Decoy (it catches it - and it goes off)
+	if a.cheese == 0 and role != "support":
+		var lure: Array = _decoy_near(a)
+		if not lure.is_empty():
+			goal = lure[0]
+			target = null
+			if (lure[0] as Vector3).distance_to(a.position) < 1.3 + a.body_r:
+				_spring_decoy(a, lure)
+				if a.hp <= 0.0 or not autos.has(a):
+					return
 	# loose cheese on the ground: an empty-handed machine goes for it (and any
 	# machine with room grabs what it runs over); off it goes to a nest
 	if a.cheese < a.carry_cap() and role != "support":

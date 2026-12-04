@@ -23,6 +23,8 @@ var _sun: DirectionalLight3D
 var _mview: MenagerieView
 var _view: MatchView
 var _warm: Node3D
+var _recorded := false             # this match's haul is in the career totals
+var _sheet_jobs: Array = []        # rat sprite sheets still to make behind the loading screen
 var _warm_frame := 0
 var _props: Node3D
 
@@ -57,6 +59,9 @@ func _warm_shaders() -> void:
 		_warm.add_child(n)
 		n.position = Vector3((k % 8) * 0.5 - 1.75, (k / 8) * 0.5 - 0.75, 0)
 	var at := _warm.global_position
+	var lamp := OmniLight3D.new()   # (lit-by-a-lamp variants too: the machines' eye lights)
+	lamp.omni_range = 4.0
+	_warm.add_child(lamp)
 	if _mview != null:
 		_mview.warmup_effects(at)
 	if _view != null:
@@ -84,6 +89,7 @@ func apply_graphics() -> void:
 	if _props != null:
 		_props.visible = bool(Graphics.profile()["props"])
 	MenagerieView.model_range = float(Graphics.profile()["model_range"])
+	MenagerieView.eye_lights = int(Graphics.profile()["eye_lights"])
 
 
 func _ready() -> void:
@@ -182,7 +188,7 @@ func _ready() -> void:
 	else:
 		var team := int(settings.get("team", 0))
 		player = m.spawn_rat(team, String(settings.get("class", "digger")), false)
-		player.hat = Hats.clean(Config.get_value("hat"))
+		player.hat = Hats.worn()
 		if not m.free_mode:
 			var size := int(settings.get("team_size", 2))
 			var pick := 1
@@ -245,6 +251,8 @@ func _ready() -> void:
 		guide.setup()
 		m.fx.connect(guide.on_fx)
 	_warm_shaders()
+	Sfx.preload_sounds()
+	_sheet_jobs = RatSprite.sheet_jobs(m.rats)
 	if loading != null:
 		# behind the loading screen: the match waits while every core meshes the world
 		m.auto_step = false
@@ -256,16 +264,47 @@ func _ready() -> void:
 
 
 func _on_prebuilt() -> void:
+	_make_sheets(1000000)   # (any left)
 	m.auto_step = true
 	loaded = true
 	if _warm != null:
-		await _drop_warm()   # (before the loading screen lifts)
+		await _drop_warm()
 	else:
 		_warm_frame = -1
 	Log.info("match ready: %s, %d rats, map built in %d ms" % [String(settings.get("mode", "race")), m.rats.size(), Time.get_ticks_msec() - _built_at])
+	# A short buffer: the match is already running behind the cover, which
+	# lifts once frames have been steady for a moment (the first frames of a
+	# match draw everything for the first time).
+	await _settle()
 	if loading != null and is_instance_valid(loading):
 		loading.finish()
 	loading = null
+
+
+func _settle() -> void:
+	const MIN_S := 1.0
+	const MAX_S := 4.0
+	const STEADY := 20       # frames in a row...
+	const SMOOTH_MS := 34    # ...each quicker than this
+	var t0 := Time.get_ticks_msec()
+	var last := t0
+	var calm := 0
+	while true:
+		await get_tree().process_frame
+		var now := Time.get_ticks_msec()
+		calm = calm + 1 if now - last < SMOOTH_MS else 0
+		last = now
+		if now - t0 > MAX_S * 1000.0 or (now - t0 > MIN_S * 1000.0 and calm >= STEADY):
+			return
+
+
+func _make_sheets(budget_ms: int) -> void:
+	## Rat sprite sheets for every rat in the match, a few each frame while
+	## the loading screen is up.
+	var t0 := Time.get_ticks_msec()
+	while not _sheet_jobs.is_empty() and Time.get_ticks_msec() - t0 < budget_ms:
+		var j: Array = _sheet_jobs.pop_back()
+		RatSprite.sheet_texture(j[0], j[1], j[2], j[3])
 
 
 var _tag_t := 0.0
@@ -274,6 +313,7 @@ var _tag_t := 0.0
 func _process(delta: float) -> void:
 	if loading != null and is_instance_valid(loading) and m != null:
 		loading.progress = 0.3 + 0.7 * m.world.prebuild_progress
+		_make_sheets(12)
 	_tag_t -= delta
 	if _tag_t > 0.0 or player == null or ctl == null or ctl.cam == null:
 		return
@@ -316,6 +356,15 @@ func _attach_windup(body: Rat) -> void:
 
 
 func _celebrate(team: int) -> void:
+	# the end of the match: a fanfare for the winners, a sad trombone for the rest
+	var won := player == null or player.team == team
+	Sfx.duck_music(2.6)
+	Sfx.play("win_fanfare" if won else "lose_tune", 0.0, 1.0, 0.0)
+	# lifetime totals (Achievements) and any hats they unlock
+	if player != null and not _recorded and not m.lobby and not bool(settings.get("tutorial", false)):
+		_recorded = true
+		for id in Career.record(player, won):
+			m.toast.emit("New hat unlocked: %s! (Customize Rat)" % Hats.NAMES[id], -1)
 	for r in m.rats:
 		var s := r.get_node_or_null("Sprite") as RatSprite
 		if s != null and r.team == team:

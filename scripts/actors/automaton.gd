@@ -78,8 +78,8 @@ func carry_cap() -> int:
 
 func pumps_needed() -> float:
 	## Heavier machines take more pumps to blow up (by their roster hp, not
-	## tonight's toughness); Iron Tom takes 20 for each quarter of his hp.
-	return 20.0 if is_boss() else 3.0 + ceilf(float(def["hp"]) / 25.0)
+	## tonight's toughness); Iron Tom takes 19 for each quarter of his hp.
+	return 19.0 if is_boss() else 2.0 + ceilf(float(def["hp"]) / 25.0)
 
 
 func pumped() -> bool:

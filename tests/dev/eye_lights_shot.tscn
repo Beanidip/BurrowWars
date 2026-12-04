@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/dev/eye_lights_shot.gd" id="1"]
+
+[node name="EyeLights" type="Node"]
+script = ExtResource("1")

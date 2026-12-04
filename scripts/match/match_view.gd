@@ -28,7 +28,6 @@ func _ready() -> void:
 	teleporters.name = "Teleporters"
 	teleporters.m = m
 	add_child(teleporters)
-	m.won.connect(func(_team: int) -> void: Sfx.play("team_victory_fanfare", 0.0, 1.0, 0.0))
 	for i in 6:
 		var cm := StandardMaterial3D.new()
 		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -84,6 +83,11 @@ func warmup_models() -> Array[Node3D]:
 
 
 func warmup_effects(at: Vector3) -> void:
+	# every effect sprite sheet, shown once: loaded from disk and sent to the
+	# GPU now, not mid-game (the first explosion's sheet alone took ~16 ms)
+	for fx_name: String in FxSheets.SHEETS:
+		FxSprite.play(self, fx_name, at, 0.3, null, 0.2, Color(0.8, 0.6, 0.4) if fx_name.begins_with("break") else Color(0, 0, 0, 0))
+	comic_burst(at, 1.0)
 	_burst(at, Color(0.7, 0.5, 0.3), 4, 1.0)
 	_smoke(at, 1.0)
 	_shockwave(at, 1.0, Color(1, 0.8, 0.4))

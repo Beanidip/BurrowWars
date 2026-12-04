@@ -167,7 +167,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	else:
 		MapGenerator.generate(world, map_seed, need)
 	for cell: Vector3i in _find_blocks(Blocks.TNT):
-		tnt[cell] = {"owner": -1, "fuse": -1.0}
+		tnt[cell] = _tnt_entry(cell, -1)
 	if scrap_race and not replica:
 		for cell: Vector3i in _find_blocks(Blocks.SCRAP):
 			scrap_cells[cell] = true
@@ -209,6 +209,8 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 		decoys[cell] = Blocks.trap_team(new_id)
 	else:
 		decoys.erase(cell)
+	if not tnt.is_empty() and new_id != Blocks.AIR and new_id != Blocks.WATER and new_id != Blocks.LAVA:
+		_tnt_sees(cell)
 	if not markers.is_empty():
 		setup_phase.on_block_changed(cell)
 	if scrap_race:
@@ -558,11 +560,16 @@ var _crumb_at: Dictionary = {}   # rat id (or -uid of a wind-up) -> where it las
 func _drop_crumbs() -> void:
 	## Cheese crumbs: everyone carrying cheese leaves a trail on the ground,
 	## one crumb every Config.CRUMB_EVERY blocks, that anyone can follow.
-	## Wind-up Decoys leave one too. (The view draws them; they're cosmetic.)
+	## Wind-up Decoys and Menagerie machines carrying cheese leave one too.
+	## (The view draws them; they're cosmetic.)
 	for r in rats:
 		_crumb(r.id, r, r.carried > 0 and not r.flying)
 	for w in windup.walkers:
 		_crumb(-w.uid, w.body, true)
+	if menagerie.on:
+		for a in menagerie.autos:   # (machines running off with cheese too: follow them to the nest)
+			if a.cheese > 0 or _crumb_at.has(-1000000 - a.uid):
+				_crumb(-1000000 - a.uid, a, a.cheese > 0 and a.hp > 0.0)
 
 
 func _crumb(key: int, body: Rat, carrying: bool) -> void:
@@ -1150,7 +1157,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	world.set_block(cell, block)
 	_mark_placed(rat, cell)
 	if block == Blocks.TNT:
-		tnt[cell] = {"owner": rat.id, "fuse": -1.0}
+		tnt[cell] = _tnt_entry(cell, rat.id)
 	elif Blocks.is_placed_trap(block):
 		trap_owner[cell] = rat.team
 		trap_placer[cell] = rat.id
@@ -2039,6 +2046,8 @@ func light_tnt(cell: Vector3i, fuse: float) -> void:
 	var entry: Dictionary = tnt.get(cell, {"owner": -1, "fuse": -1.0})
 	if float(entry["fuse"]) < 0.0 or float(entry["fuse"]) > fuse:
 		entry["fuse"] = fuse
+		if not entry.has("cells"):
+			entry["cells"] = blast_cells(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS)
 		tnt[cell] = entry
 		fx.emit("fuse", Vector3(cell), fuse)
 
@@ -2054,46 +2063,97 @@ func _step_tnt(dt: float) -> void:
 
 
 func _explode(cell: Vector3i) -> void:
-	var owner := int((tnt.get(cell, {}) as Dictionary).get("owner", -1))
+	var entry: Dictionary = tnt.get(cell, {})
+	var owner := int(entry.get("owner", -1))
 	tally(rat_by_id(owner), "tnt")
 	tnt.erase(cell)
 	world.set_block(cell, Blocks.AIR)
-	blast(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS, Config.TNT_POWER, owner)
+	blast(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS, Config.TNT_POWER, owner, entry.get("cells", []))
 
 
-func blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
-	## The one explosion rule, shared by stationary TNT and Mobile TNT.
-	## Damage is `power` dig hits at the centre, fading to zero at `radius`,
-	## and is applied through the normal durability table: dirt vanishes,
-	## stone cracks at the edges, obsidian only chips. Never hurts a rat.
-	fx.emit("boom", origin, radius)
-	menagerie.on_blast(origin, radius, power, by)
-	var c0 := Vector3i(floori(origin.x), floori(origin.y), floori(origin.z))
+static var _shapes: Dictionary = {}   # "radius:power:offset" -> [[Vector3i offset, falloff 0..1], ...]
+
+
+static func blast_shape(radius: float, frac: Vector3) -> Array:
+	## The cells a blast reaches and how hard, worked out once per kind of
+	## blast (TNT is always centred in its block, so every TNT shares one):
+	## [cell offset from the origin's block, 1 at the centre .. 0 at the edge].
+	var key := "%.2f:%.2f,%.2f,%.2f" % [radius, frac.x, frac.y, frac.z]
+	if _shapes.has(key):
+		return _shapes[key]
+	var out := []
 	var ir := ceili(radius)
 	for dx in range(-ir, ir + 1):
 		for dy in range(-ir, ir + 1):
 			for dz in range(-ir, ir + 1):
-				var c := c0 + Vector3i(dx, dy, dz)
-				if not VoxelWorld.in_bounds(c):
-					continue
-				var d := (Vector3(c) + Vector3(0.5, 0.5, 0.5)).distance_to(origin)
-				if d > radius:
-					continue
-				var id := world.get_cell(c)
-				if id == Blocks.AIR or id == Blocks.WATER or id == Blocks.LAVA:
-					continue
-				if id == Blocks.TNT:
-					light_tnt(c, 0.25)   # chain reaction
-				elif Blocks.is_stash(id):
-					hit_stash(c)
-				elif world.gate_at(c) >= 0:
-					hit_gate(c, (Config.GATE_HP + 1) / 2)    # team gates: two blasts
-				elif Blocks.is_team_block(id):
-					if _damage(null, c, maxi(1, int(power * (1.0 - d / radius))), true):
-						fx.emit("break", Vector3(c), id)   # team blocks: one blast, whoever's they are
-				else:
-					# breaking goes through set_block, which also discards any carving
-					_damage(null, c, int(power * (1.0 - d / radius)), true)
+				var d := (Vector3(dx, dy, dz) + Vector3(0.5, 0.5, 0.5)).distance_to(frac)
+				if d <= radius:
+					out.append([Vector3i(dx, dy, dz), 1.0 - d / radius])
+	if frac.is_equal_approx(Vector3(0.5, 0.5, 0.5)):
+		_shapes[key] = out   # (cached: off-centre blasts - dynamite - vary too much to keep)
+	return out
+
+
+func blast_cells(origin: Vector3, radius: float) -> Dictionary:
+	## What a blast at `origin` would hit right now: cell -> falloff for each
+	## solid block in reach. TNT works this out when it is placed and keeps it
+	## up to date (_tnt_sees), so the bang itself has less to do.
+	var c0 := Vector3i(floori(origin.x), floori(origin.y), floori(origin.z))
+	var out := {}
+	for e: Array in blast_shape(radius, origin - Vector3(c0)):
+		var c: Vector3i = c0 + (e[0] as Vector3i)
+		if VoxelWorld.in_bounds(c):
+			var id := world.get_cell(c)
+			if id != Blocks.AIR and id != Blocks.WATER and id != Blocks.LAVA:
+				out[c] = e[1]
+	return out
+
+
+func _tnt_sees(cell: Vector3i) -> void:
+	## A block appeared: any TNT in reach adds it to what it will hit.
+	for t: Vector3i in tnt:
+		var entry: Dictionary = tnt[t]
+		if not entry.has("cells"):
+			continue
+		var d := (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(Vector3(t) + Vector3(0.5, 0.5, 0.5))
+		if d <= Config.TNT_RADIUS:
+			(entry["cells"] as Dictionary)[cell] = 1.0 - d / Config.TNT_RADIUS
+
+
+func _tnt_entry(cell: Vector3i, owner: int) -> Dictionary:
+	## A placed TNT block: who placed it, its fuse (-1: not lit) and the
+	## blocks it would blow up, worked out now.
+	return {"owner": owner, "fuse": -1.0, "cells": blast_cells(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS)}
+
+
+func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictionary = {}) -> void:
+	## The one explosion rule, shared by stationary TNT and Mobile TNT.
+	## Damage is `power` dig hits at the centre, fading to zero at `radius`,
+	## and is applied through the normal durability table: dirt vanishes,
+	## stone cracks at the edges, obsidian only chips. Never hurts a rat.
+	## `cells`: blast_cells() worked out earlier (lit TNT); each is checked
+	## again, since blocks may have changed since.
+	fx.emit("boom", origin, radius)
+	menagerie.on_blast(origin, radius, power, by)
+	if cells.is_empty():
+		cells = blast_cells(origin, radius)
+	for c: Vector3i in cells:
+		var falloff: float = cells[c]
+		var id := world.get_cell(c)
+		if id == Blocks.AIR or id == Blocks.WATER or id == Blocks.LAVA:
+			continue   # (gone since it was worked out)
+		if id == Blocks.TNT:
+			light_tnt(c, 0.25)   # chain reaction
+		elif Blocks.is_stash(id):
+			hit_stash(c)
+		elif world.gate_at(c) >= 0:
+			hit_gate(c, (Config.GATE_HP + 1) / 2)    # team gates: two blasts
+		elif Blocks.is_team_block(id):
+			if _damage(null, c, maxi(1, int(power * falloff)), true):
+				fx.emit("break", Vector3(c), id)   # team blocks: one blast, whoever's they are
+		else:
+			# breaking goes through set_block, which also discards any carving
+			_damage(null, c, int(power * falloff), true)
 	for r in rats:
 		var rd := r.center() - origin
 		if rd.length() < radius + 1.6:

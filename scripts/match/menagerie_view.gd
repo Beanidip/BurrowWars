@@ -27,6 +27,12 @@ var _confetti_mesh: QuadMesh
 var _confetti_ramp: Gradient
 const BUILDS_PER_FRAME := 4
 static var model_range := 70.0     # machines further than this aren't drawn (the Graphics setting)
+static var eye_lights := 12        # real lights for the glowing eyes of the machines nearest the camera (the Graphics setting)
+var _lights: Array[OmniLight3D] = []
+var _light_for: Array = []         # the model each eye light follows (null: off)
+var _light_pick_t := 0.0
+const EYE_LIGHT_RANGE := 4.5
+const EYE_LIGHT_REACH := 35.0      # machines further from the camera than this don't get one
 var _models: Dictionary = {}       # automaton uid -> Node3D
 var _seen_hp: Dictionary = {}      # uid -> hp last frame (to flash on a hit)
 var _flash: Dictionary = {}        # uid -> seconds of hit flash left
@@ -378,6 +384,61 @@ func _merge_boxes(parent: Node3D) -> void:
 	parent.add_child(merged)
 
 
+func _eye_lights(dt: float, night: float) -> void:
+	## The glowing eyes cast real light: a small pool of red-orange lights
+	## follows the machines nearest the camera (a light for every machine
+	## would cost too much). Stronger at night.
+	while _lights.size() < eye_lights:
+		var l := OmniLight3D.new()
+		l.light_color = EYE
+		l.omni_range = EYE_LIGHT_RANGE
+		l.omni_attenuation = 1.6
+		l.shadow_enabled = false
+		l.light_specular = 0.2
+		l.visible = false
+		add_child(l)
+		_lights.append(l)
+		_light_for.append(null)
+	while _lights.size() > eye_lights:
+		_lights.pop_back().queue_free()
+		_light_for.pop_back()
+	_light_pick_t -= dt
+	if _light_pick_t <= 0.0:
+		_light_pick_t = 0.25
+		var near: Array = []
+		for root: Node3D in _models.values():
+			if not is_instance_valid(root) or root.has_meta("eyes_off") or (root.get_meta("eyes", []) as Array).is_empty():
+				continue
+			var d := root.global_position.distance_squared_to(_cam_pos)
+			if d < EYE_LIGHT_REACH * EYE_LIGHT_REACH:
+				near.append([d, root])
+		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for i in _lights.size():
+			_light_for[i] = near[i][1] if i < near.size() else null
+	var energy := lerpf(0.5, 2.2, night)
+	for i in _lights.size():
+		var root: Node3D = _light_for[i]
+		var l := _lights[i]
+		if root == null or not is_instance_valid(root) or root.has_meta("eyes_off"):
+			l.visible = false
+			continue
+		var eyes: Array = root.get_meta("eyes", [])
+		var at := Vector3.ZERO
+		var count := 0
+		for e: Node3D in eyes:
+			if is_instance_valid(e) and e.is_visible_in_tree():
+				at += e.global_position
+				count += 1
+		if count == 0:
+			l.visible = false
+			continue
+		at /= count
+		# a little in front of the face, so it lights what the machine is looking at
+		l.global_position = at - root.global_transform.basis.z * 0.15
+		l.light_energy = energy
+		l.visible = true
+
+
 func warmup_models() -> Array[Node3D]:
 	## One of every machine and sentry, for the shader warm-up (GameSession).
 	var out: Array[Node3D] = []
@@ -456,8 +517,8 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 			drill.rotation.y += dt * 18.0
 	# inflated by the Pump Gun: puffs up and wobbles
 	var puff := a.pumps / maxf(a.pumps_needed(), 1.0)
-	var s := 1.0 + puff * 0.9
-	var wob := sin(_t * 25.0) * 0.04 * puff
+	var s := 1.0 + puff * 1.6   # (fully pumped: well over twice its size)
+	var wob := sin(_t * 25.0) * 0.07 * puff
 	rig.scale = Vector3.ONE * float(parts["scale"]) * Vector3(s + wob, s - wob, s + wob)
 	rig.rotation.x = -0.25 if a.state == "charge" else (0.3 if a.state == "leap" else (0.35 if a.state == "winddown" else 0.0))
 	rig.rotation.z = sin(_t * 42.0) * 0.14 if a.state == "windup" else 0.0   # (Clockwork Rat winding up: a rattle)
@@ -607,6 +668,7 @@ func _process(dt: float) -> void:
 			root.position = a.position
 			_models[a.uid] = root
 		_animate(a, root, dt)
+	_eye_lights(dt, n)
 	for uid: int in _models.keys():
 		if not alive.has(uid):
 			(_models[uid] as Node3D).queue_free()
@@ -810,19 +872,19 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		return
 	match kind:
 		"mm_dusk":
-			Sfx.play("alarm", -4.0, 0.7)
+			Sfx.play("mm_dusk", -2.0, 1.0, 0.0)
 		"mm_dawn":
-			Sfx.play("discovery_chime", -2.0)
+			Sfx.play("mm_dawn", -2.0, 1.0, 0.0)
 		"mm_spawn":
 			# (a big wave: only a few puffs and sounds at once)
 			if _fx_budget >= 1.0:
 				_fx_budget -= 1.0
-				_hear("windup", pos, 0.7, -4.0)
+				_hear("mm_spawn", pos, 1.0, -4.0)
 				_puff(pos + Vector3(0, 0.5, 0), Color(0.5, 0.2, 0.15), 8, 2.5)
 		"mm_shot":
 			var arr: Array = data
 			_tracer(pos, arr[0], Color(1.0, 0.85, 0.4))
-			_hear("siege_cannon", pos, 2.2 if int(arr[1]) == 3 else 1.6, -12.0)
+			_hear("mm_shot", pos, 0.8 if int(arr[1]) == 3 else 1.0, -8.0)
 		"mm_glue":
 			var arr: Array = data
 			_tracer(pos, arr[0], Color(0.98, 0.84, 0.24))
@@ -830,12 +892,12 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_hear("splash", pos, 1.6, -8.0)
 		"mm_whack":
 			_puff(pos, Color(0.8, 0.8, 0.85), 8, 3.0, 0.08)
-			_hear("bonk", pos, 0.8, -2.0)
+			_hear("mm_bonked", pos, 1.15, -2.0)
 		"mm_windup":
 			_hear("windup", pos, 1.2, -4.0)
 			_puff(pos + Vector3(0, 0.3, 0), Color(0.74, 0.62, 0.32), 5, 1.5, 0.06)
 		"mm_phase":
-			Sfx.play("alarm", -8.0, 0.55 if String(data) == "siege" else 0.85)
+			Sfx.play("mm_wave", -4.0, 0.85 if String(data) == "siege" else 1.0, 0.0)
 		"mm_build":
 			_puff(pos, Color(0.6, 0.42, 0.26), 8, 2.0, 0.1)
 			_hear("block_place", pos, 0.8, -6.0)
@@ -844,30 +906,30 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"mm_tether":
 			_hear("impulse", pos, 1.8, -8.0)
 		"mm_pump":
-			_hear("pop", pos, 0.6 + float(data) * 0.8, -6.0)
+			_hear("mm_pump", pos, 0.8 + float(data) * 0.6, -4.0)   # (higher as it swells)
 		"mm_pop":
 			_puff(pos, Color(0.7, 0.45, 0.25), 24, 6.0, 0.14)
 			_puff(pos, Color(0.66, 0.66, 0.7), 14, 5.0, 0.1)
-			_hear("tnt_pop", pos, 1.3, -2.0)
+			_hear("mm_pop", pos, 1.0, 0.0)
 		"mm_scrapped":
 			_confetti(pos)
 			_puff(pos, Color(0.6, 0.4, 0.25), 16, 4.5, 0.12)
 			_puff(pos, Color(0.7, 0.7, 0.74), 10, 4.0, 0.08)
-			_hear("break_scrap", pos, 1.0, -2.0)
+			_hear("mm_scrapped", pos, 1.0, -2.0)
 		"mm_hurt":
 			_puff(pos, Color(1.0, 0.95, 0.9), 6, 2.5, 0.06)
-			_hear("bonk", pos, 1.3, -6.0)
+			_hear("mm_hurt", pos, 1.0, -4.0)
 		"mm_down":
-			_hear("buzzer", pos, 0.8, -4.0)
+			_hear("mm_down", pos, 1.0, -2.0)
 		"mm_slam":
 			_puff(pos, Color(0.6, 0.5, 0.4), 30, 7.0, 0.16)
-			_hear("siege_impact", pos, 0.6, 2.0)
+			_hear("mm_slam", pos, 1.0, 2.0)
 		"mm_summon":
 			_hear("windup", pos, 1.2, -2.0)
 		"mm_steal":
-			_hear("squeak", pos, 1.4, 0.0)
+			_hear("mm_steal", pos, 1.0, -2.0)
 		"mm_stolen":
-			_hear("buzzer", pos, 0.6, -2.0)
+			Sfx.play("mm_stolen", -4.0, 1.0, 0.0)   # (heard everywhere: cheese lost for good)
 		"mm_web":
 			_tracer(data, pos, Color(0.95, 0.95, 0.92))
 			_puff(pos, Color(0.95, 0.95, 0.92), 10, 1.5, 0.06)
@@ -882,15 +944,21 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_hear("pop", pos, 1.6, -4.0)
 		"mm_repair":
 			_puff(pos, Color(0.9, 0.9, 0.5), 6, 2.0, 0.06)
-			_hear("block_place", pos, 1.3, -4.0)
+			_hear("mm_repair", pos, 1.0, -4.0)
 		"mm_upgrade":
 			_puff(pos, Color(1.0, 0.85, 0.3), 18, 4.0, 0.08)
-			_hear("discovery_chime", pos, 1.2, -2.0)
+			_hear("mm_upgrade", pos, 1.0, -2.0)
 		"mm_claw":
 			_puff(pos, Color(0.7, 0.7, 0.74), 6, 3.0, 0.06)
 			_hear("mine_scrap", pos, 0.8, -4.0)
 		"mm_nest_down":
 			_puff(pos + Vector3(0.5, 0.5, 0.5), Color(0.46, 0.2, 0.16), 26, 6.0, 0.16)
-			_hear("tnt_pop", pos, 0.8, 0.0)
+			_hear("mm_nest_down", pos, 1.0, 0.0)
 		"mm_pump_miss":
 			_hear("impulse", pos, 2.4, -14.0)
+		"mm_bonked":
+			_puff(pos, Color(1.0, 0.95, 0.6), 10, 3.5, 0.07)
+			_hear("mm_bonked", pos, 0.9, 0.0)
+		"mm_decoyed":
+			_puff(pos + Vector3(0, 0.4, 0), Color(1.0, 0.9, 0.4), 10, 2.0, 0.06)
+			_hear("mm_decoyed", pos, 1.0, -2.0)

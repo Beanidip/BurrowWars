@@ -18,8 +18,30 @@ jackpot in the mushroom chapel at the centre, reached by the sewer that both tea
 **Customize Rat** (main menu) picks the hat your rat wears: Party Hat, Top Hat, Crown, Cheese
 Wedge, Bobble Beanie, Viking Helmet, Chef's Toque, Propeller Cap, Wizard Hat, Daisy, Cowboy Hat,
 Pirate Hat, or none. It is remembered, worn in every match (including the results screen and
-on your Wind-up Decoys, which pass for you), and online everyone sees it. Purely cosmetic; all
-are free. Bots wear none. The preview can show any class and team and turn around.
+on your Wind-up Decoys, which pass for you), and online everyone sees it. Purely cosmetic.
+The Party Hat is free; the others unlock as your **lifetime** cheese banked and scrap earned
+(every finished match, any mode; not the lobby or the tutorial) reach their mark
+(`Hats.UNLOCK`):
+
+| Hat | Unlocks at | Hat | Unlocks at |
+|---|---|---|---|
+| Top Hat | 25 cheese | Propeller Cap | 160 scrap |
+| Daisy | 25 scrap | Cowboy Hat | 250 cheese |
+| Chef's Toque | 60 cheese | Pirate Hat | 300 scrap |
+| Bobble Beanie | 80 scrap | Wizard Hat | 400 cheese + 400 scrap |
+| Cheese Wedge | 120 cheese | Viking Helmet | 600 scrap |
+| | | Crown | 1,000 cheese + 1,000 scrap |
+
+A locked hat shows what it needs; hovering it tries it on in the preview. A newly unlocked
+hat is announced at the end of the match. Bots wear none. The preview can show any class and
+team and turn around.
+
+**Achievements** (main menu) shows the lifetime totals (games finished, wins, cheese banked,
+scrap earned, machines scrapped, bonks landed), twelve milestones and each locked hat's
+progress. Totals live in `user://career.cfg` (`Career`); the test runners use their own file.
+
+**The end of a match** plays a fanfare for the winners and a sad trombone for everyone else,
+over the music (which dips for it), in every mode.
 
 ## The results screen
 

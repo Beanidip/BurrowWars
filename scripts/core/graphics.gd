@@ -10,9 +10,9 @@ class_name Graphics
 ##   low      off                      none             to 22 blocks     no        40 blocks
 
 const PROFILES := {
-	"high": {"shadows": 2, "shadow_dist": 70.0, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0},
-	"medium": {"shadows": 1, "shadow_dist": 45.0, "detail": 0.6, "near_grid": 40.0, "props": true, "model_range": 55.0},
-	"low": {"shadows": 0, "shadow_dist": 0.0, "detail": 0.0, "near_grid": 22.0, "props": false, "model_range": 40.0},
+	"high": {"shadows": 2, "shadow_dist": 70.0, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0, "eye_lights": 12},
+	"medium": {"shadows": 1, "shadow_dist": 45.0, "detail": 0.6, "near_grid": 40.0, "props": true, "model_range": 55.0, "eye_lights": 6},
+	"low": {"shadows": 0, "shadow_dist": 0.0, "detail": 0.0, "near_grid": 22.0, "props": false, "model_range": 40.0, "eye_lights": 3},
 }
 
 
