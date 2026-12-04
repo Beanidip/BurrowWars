@@ -65,6 +65,10 @@ func m_emote_check(s: GameSession) -> void:
 	Input.parse_input_event(ev)
 	await frames(3)
 	check(s.player.emote == "cheer" and s.player.emote_t > 0.0, "W makes your rat cheer on the results screen")
+	var up := InputEventAction.new()   # (and let go: a W left held walked the rat on through every later step)
+	up.action = "move_forward"
+	Input.parse_input_event(up)
+	await frames(2)
 
 
 func frames(n: int) -> void:
@@ -103,6 +107,11 @@ func use_gadget(s: GameSession, name: String) -> void:
 	s.player.gadgets[name] = maxi(int(s.player.gadgets.get(name, 0)), 5)
 	s.ctl.select("gadgets", name)
 	await press("place")
+
+
+func _hear(s: GameSession) -> void:
+	## Print what the game tells the player (why an action was refused).
+	s.ctl.notice.connect(func(t: String) -> void: print("      (the game says: %s)" % t))
 
 
 func press(action: String) -> void:
@@ -151,6 +160,7 @@ func _run() -> void:
 	check(main.find_children("*", "LoadingScreen", true, false).size() == 1, "a loading screen covers the start")
 	await until_loaded()
 	var s: GameSession = main.session
+	_hear(s)
 	for i in 600:   # (it stays up a moment longer while the first frames settle: at most 4 s)
 		await frames(1)
 		if main.find_children("*", "LoadingScreen", true, false).is_empty():
@@ -341,6 +351,7 @@ func _run() -> void:
 	await until_loaded()
 	await frames(30)
 	s = main.session
+	_hear(s)
 	check(s.m.free_mode and s.m.rats.size() == 1 and s.player.class_id == "maestro", "Free Build starts solo as Chisel Maestro")
 	await press("fly")
 	check(s.player.flying, "N toggles creative flight")
@@ -381,6 +392,10 @@ func _run() -> void:
 	check(w.has_micro(block) and w.micro_count(block) == 343 - 105, "carving removes exactly the chosen microvoxels (%d left)" % w.micro_count(block))
 	await frames(6)
 	check(s.ctl.aim.is_empty() or Vector3i(s.ctl.aim["cell"]) != block, "the crosshair now sees straight through the carved tunnel")
+	# (a step back first: the new microvoxel goes on the face toward you, and
+	# the game rightly refuses to build it inside your own rat)
+	s.player.position = Vector3(pad) + Vector3(0.5, 0, 0.5)
+	s.player.vel = Vector3.ZERO
 	look_at(s, Vector3(block) + Vector3(0.0, 0.15, 0.5))
 	await frames(6)
 	await wait(0.2)   # chisel cooldown
@@ -446,7 +461,15 @@ func _run() -> void:
 		s.ctl.yaw = -PI / 2.0
 		s.ctl.pitch = 0.12
 		await wait(0.3)
-		check(mc != null and absf(mc.yaw - s.ctl.yaw) < 0.01, "the mouse aims the %s" % kind)
+		if kind == "dozer":
+			# the bulldozer isn't aimed with the mouse: A / D turn it a quarter at a time
+			var y0 := mc.yaw if mc != null else 0.0
+			await press("move_right")
+			var turned := mc != null and absf(wrapf(mc.yaw - (snappedf(y0, PI / 2.0) - PI / 2.0), -PI, PI)) < 0.01
+			await press("move_left")
+			check(turned and absf(wrapf(mc.yaw - snappedf(y0, PI / 2.0), -PI, PI)) < 0.01, "D and A turn the dozer a quarter")
+		else:
+			check(mc != null and absf(mc.yaw - s.ctl.yaw) < 0.01, "the mouse aims the %s" % kind)
 		var broken_before := count_block(w, pad + Vector3i(10, 0, -5), Vector3i(1, 4, 11), Blocks.STONE)
 		for i in (1 if kind == "cannon" else 14):
 			s.m.siege.fire(s.player)

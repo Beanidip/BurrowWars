@@ -126,14 +126,15 @@ func on_hello(id: int, hello: Dictionary) -> void:
 
 
 func on_peer_left(id: int) -> void:
-	var rat: Rat = seats.get(id)
+	var seat: Variant = seats.get(id)   # (untyped: the rat may be freed already)
 	seats.erase(id)
 	_last_input.erase(id)
 	ac.forget(id)
 	for k: String in CLIENT_FX:
 		_fx_t.erase("%d:%s" % [id, k])
-	if rat == null or not is_instance_valid(rat):
+	if seat == null or not is_instance_valid(seat):
 		return
+	var rat := seat as Rat
 	var who := rat.display_name
 	m.siege.release(rat)
 	m.release_grip(rat)   # (whoever they carried, or who carried them, lets go)
@@ -321,9 +322,10 @@ static func _aim(raw: Variant) -> Variant:
 
 
 func on_act(id: int, method: String, a: Array) -> void:
-	var rat: Rat = seats.get(id)
-	if rat == null or not is_instance_valid(rat) or not ac.allow(id, "act"):
+	var seat: Variant = seats.get(id)
+	if seat == null or not is_instance_valid(seat) or not ac.allow(id, "act"):
 		return
+	var rat := seat as Rat
 	var res: Variant = null
 	match method:
 		"try_dig":
@@ -461,12 +463,15 @@ func _send_tick() -> void:
 	_frame += 1
 	# corrections first, so they are on the wire before the next snapshot
 	for id: int in seats:
-		var rat: Rat = seats[id]
-		if is_instance_valid(rat) and rat.held_by >= 0:
+		var seat: Variant = seats[id]
+		if not is_instance_valid(seat):
+			continue
+		var rat := seat as Rat
+		if rat.held_by >= 0:
 			rat.net_dirty = false
 			rat.net_pre = Match.net_state(rat)   # carried: its game pins it over the carrier by itself
 			continue
-		if is_instance_valid(rat) and (rat.net_dirty or Match.net_state(rat) != rat.net_pre):
+		if rat.net_dirty or Match.net_state(rat) != rat.net_pre:
 			rat.net_dirty = false
 			_send_kick(id, rat)
 	var peers := Net.sendable()   # once per tick: connected, and (WebSocket) not closing

@@ -294,9 +294,9 @@ func _refresh(force := false) -> void:
 	var best := mvp(m.rats, m.winner)
 	for id: int in _cards:
 		var c: Dictionary = _cards[id]
+		if not is_instance_valid(c["rat"]):
+			continue   # (a player who left: their rat is gone)
 		var r: Rat = c["rat"]
-		if not is_instance_valid(r):
-			continue
 		for k: String in Match.STATS:
 			if not (c["values"] as Dictionary).has(k):
 				continue
@@ -373,9 +373,9 @@ func emote_hint() -> String:
 
 func _animate(c: Dictionary, delta: float) -> void:
 	## The rat on its card: idle (winners bounce), or the emote it is playing.
-	var r: Rat = c["rat"]
-	if not is_instance_valid(r):
+	if not is_instance_valid(c["rat"]):
 		return
+	var r: Rat = c["rat"]
 	c["t"] = float(c["t"]) + delta
 	var t := float(c["t"])
 	var pic: TextureRect = c["pic"]

@@ -512,7 +512,11 @@ func _interact() -> void:
 			var mc := machine()
 			yaw = mc.yaw
 			pitch = mc.pitch
-			_say("At the controls: mouse aims, left mouse works it, %s leaves" % Inputs.key_name("interact"))
+			if mc != null and mc.kind == Blocks.DOZER:
+				_say("At the controls: %s / %s turn it, left mouse drives the blade, %s leaves" % [
+					Inputs.key_name("move_left"), Inputs.key_name("move_right"), Inputs.key_name("interact")])
+			else:
+				_say("At the controls: mouse aims, left mouse works it, %s leaves" % Inputs.key_name("interact"))
 		else:
 			_say(why)
 	elif m.menagerie.on and not m.menagerie.night:

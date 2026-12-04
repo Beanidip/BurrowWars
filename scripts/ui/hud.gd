@@ -1978,7 +1978,7 @@ func _exit() -> void:
 	exit_requested.emit()
 
 
-func _on_won(team: int) -> void:
+func _on_won(_team: int) -> void:
 	close_dialog()
 	open_dialog("results")
 	get_tree().paused = false

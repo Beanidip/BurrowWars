@@ -46,7 +46,7 @@ LAYERS = [
     "sticks",       # 8  craft sticks side by side (wood, ladders)
     "cellophane",   # 9  ice: glossy streaks, bright edge
     "cheese",       # 10 holes with drawn shadows
-    "felt_team",    # 11 team-painted card: poster paint, worn corners (A = kraft)
+    "felt_team",    # 11 team-painted card: poster paint, faint flutes
     "brick",        # 12 paper bricks (A = chalk mortar)
     "leaves",       # 13 a folded card pyramid per face
     "cap",          # 14 mushroom cap (A = white dots)
@@ -257,9 +257,9 @@ def cheese(rng):
 def felt_team(rng):
     strokes = 0.92 + 0.14 * noise(4, 22, rng)
     flutes = 0.97 + 0.04 * np.sin(U * 2 * math.pi * 6)
-    corner = np.minimum(np.minimum(np.hypot(U, V), np.hypot(1 - U, V)), np.minimum(np.hypot(U, 1 - V), np.hypot(1 - U, 1 - V)))
-    worn = np.clip((0.14 + 0.05 * noise(10, 10, rng) - corner) / 0.03, 0, 1)   # worn back to kraft on the corners
-    return mult(strokes * flutes, worn)
+    # (no worn corners: baked per tile they'd show at every block's corner,
+    # not just the real edges - polka dots across a whole base)
+    return mult(strokes * flutes)
 
 
 def brick(rng):

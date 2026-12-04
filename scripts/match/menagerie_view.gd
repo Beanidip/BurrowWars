@@ -406,8 +406,11 @@ func _eye_lights(dt: float, night: float) -> void:
 	if _light_pick_t <= 0.0:
 		_light_pick_t = 0.25
 		var near: Array = []
-		for root: Node3D in _models.values():
-			if not is_instance_valid(root) or root.has_meta("eyes_off") or (root.get_meta("eyes", []) as Array).is_empty():
+		for r: Variant in _models.values():   # (untyped: a model can be freed this frame - a burst, a wreck)
+			if not is_instance_valid(r):
+				continue
+			var root := r as Node3D
+			if root.has_meta("eyes_off") or (root.get_meta("eyes", []) as Array).is_empty():
 				continue
 			var d := root.global_position.distance_squared_to(_cam_pos)
 			if d < EYE_LIGHT_REACH * EYE_LIGHT_REACH:
@@ -417,17 +420,25 @@ func _eye_lights(dt: float, night: float) -> void:
 			_light_for[i] = near[i][1] if i < near.size() else null
 	var energy := lerpf(0.5, 2.2, night)
 	for i in _lights.size():
-		var root: Node3D = _light_for[i]
+		# (untyped first: the machine this light follows may have been freed
+		# since it was picked - burst, wrecked - and a freed object can't
+		# even be assigned to a typed variable)
+		var held: Variant = _light_for[i]
 		var l := _lights[i]
-		if root == null or not is_instance_valid(root) or root.has_meta("eyes_off"):
+		if held == null or not is_instance_valid(held):
+			_light_for[i] = null
+			l.visible = false
+			continue
+		var root := held as Node3D
+		if root.has_meta("eyes_off"):
 			l.visible = false
 			continue
 		var eyes: Array = root.get_meta("eyes", [])
 		var at := Vector3.ZERO
 		var count := 0
-		for e: Node3D in eyes:
-			if is_instance_valid(e) and e.is_visible_in_tree():
-				at += e.global_position
+		for ev: Variant in eyes:
+			if is_instance_valid(ev) and (ev as Node3D).is_visible_in_tree():
+				at += (ev as Node3D).global_position
 				count += 1
 		if count == 0:
 			l.visible = false
@@ -654,8 +665,9 @@ func _process(dt: float) -> void:
 	var alive := {}
 	for a in mm.autos:
 		alive[a.uid] = true
-		var root: Node3D = _models.get(a.uid)
-		if root == null or not is_instance_valid(root):
+		var held: Variant = _models.get(a.uid)
+		var root: Node3D = held as Node3D if is_instance_valid(held) else null
+		if root == null:
 			if _builds_left <= 0:
 				continue   # (a big spawn: the rest are built over the next frames)
 			_builds_left -= 1
@@ -724,7 +736,7 @@ func _draw_pools(mm: MenagerieSystem) -> void:
 			_pools[i].scale = Vector3(float(g[1]), 1, float(g[1]))
 
 
-func _draw_mites(mm: MenagerieSystem) -> void:
+func _draw_mites(_mm: MenagerieSystem) -> void:
 	var want := 0
 	for r in m.rats:
 		want += r.mites

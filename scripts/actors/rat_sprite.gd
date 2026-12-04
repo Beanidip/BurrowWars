@@ -133,7 +133,7 @@ var _held: Node3D               # Mechanical Menagerie: the Pump Gun or Tinker W
 var _held_kind := ""
 
 
-func _update_held(delta: float) -> void:
+func _update_held(_delta: float) -> void:
 	## The tool held beside the cut-out, on the camera's side of the rat,
 	## pointing the way the rat faces; it pumps or swings with the action.
 	var kind := ""

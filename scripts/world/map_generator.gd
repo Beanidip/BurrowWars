@@ -202,7 +202,6 @@ static func prepare_imported(world: VoxelWorld, map_seed: int, cheese_at_least: 
 	## platforms are stamped back in, and cheese is topped up in matching
 	## pairs (a cell and its turned-around twin) until there is enough.
 	_base(world)
-	var b1 := base_zone(1)
 	for x in range(BASE_MIN, BASE_MIN + BASE_SIZE):
 		for z in range(BASE_MIN, BASE_MIN + BASE_SIZE):
 			for y in range(GROUND - 4, GROUND + 6):
@@ -569,7 +568,7 @@ static func _water_near(world: VoxelWorld, x: int, y: int, z: int, r: int) -> bo
 	return false
 
 
-static func _deep_riches(world: VoxelWorld, map_seed: int, heights: PackedInt32Array) -> void:
+static func _deep_riches(world: VoxelWorld, map_seed: int, _heights: PackedInt32Array) -> void:
 	## The lower third pays for the trip down: in every sector, lava pockets
 	## (sometimes), extra scrap veins, a scrap vein and a cheese set into a
 	## cave wall where they show (or buried, if the sector has no cave).

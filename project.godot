@@ -21,6 +21,22 @@ Inputs="*res://scripts/core/inputs.gd"
 Sfx="*res://scripts/core/sfx.gd"
 Net="*res://scripts/net/net.gd"
 
+[debug]
+
+; Warnings this codebase triggers on purpose (voxel-grid maths is integer by
+; design, block ids are plain ints beyond the named ones, autoload statics are
+; called through the autoload, short local names like "owner" or "scale"):
+; off, so the debugger's Errors tab shows what matters.
+gdscript/warnings/integer_division=0
+gdscript/warnings/static_called_on_instance=0
+gdscript/warnings/shadowed_variable=0
+gdscript/warnings/shadowed_variable_base_class=0
+gdscript/warnings/shadowed_global_identifier=0
+gdscript/warnings/confusable_local_declaration=0
+gdscript/warnings/int_as_enum_without_cast=0
+gdscript/warnings/int_as_enum_without_match=0
+gdscript/warnings/incompatible_ternary=0
+
 [display]
 
 window/size/viewport_width=1280

@@ -11,6 +11,7 @@ signal toast(text: String, team: int)          # team -1 = everyone
 signal fx(kind: String, pos: Vector3, data: Variant)
 signal won(team: int)
 signal rat_spawned(rat: Rat)
+@warning_ignore("unused_signal")   # (WindupSystem emits it)
 signal windup_spawned(body: Rat)   # a Wind-up Decoy's body, for a sprite
 
 const TEAM_NAMES := ["Blue", "Red"]

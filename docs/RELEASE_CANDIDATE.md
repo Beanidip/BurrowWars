@@ -112,6 +112,33 @@ Together with the 3D resolution slider this is the knob for slow machines.
   which lifts once frames have been steady for a moment (at least 1 s, at
   most 4 s), so the first heavy frames of a new match aren't seen.
 
+## Bug sweep (after the Papercraft Lite build)
+
+- **Crash when a machine burst** (reported): the machines' eye lights kept a
+  reference to a model that had just been freed (burst, wrecked), and
+  assigning a freed object to a typed variable is a hard error in Godot's
+  debug build. Fixed, and every other place with the same shape hardened
+  (net seats, results-screen cards, machine models).
+- `tests/dev/play_check.tscn`: a rendered play-through that leans on the
+  newest features (machines spawned at you, pumped till they burst,
+  wrenched, bonked, decoys, wind-ups, TNT, a night raid, the Graphics level
+  switched through all four looks mid-fight, the Esc menu, the end of the
+  match). It reproduces the reported crash on the old code and runs clean
+  now, in all three modes.
+- **Warnings**: 166 at startup, now none. Real ones fixed (unused
+  parameters and variables, an unused signal); the categories this code
+  triggers on purpose (integer voxel maths, plain-int block ids, short
+  local names, autoload statics) are off in `project.godot`, so the
+  debugger's Errors tab shows what matters.
+- **Paper Lite**: the team felt's baked "worn corners" showed at every
+  block's corner (orange polka dots over a whole base). Removed.
+- **Bulldozer prompt** said "mouse aims"; it turns with A / D. Fixed.
+- **The 4 long-standing smoke failures** were test bugs: a results-screen
+  check pressed W and never let go, so the rat walked on through every
+  later step (the chisel add was then refused, rightly, with "A rat is in
+  the way", and the paste aimed at the wrong place); and the dozer check
+  expected mouse aiming. Smoke now passes in full (104 checks).
+
 ## Godot best-practices audit (4.7 docs)
 
 Checked against the 4.7 manual's *Best practices* section (all 12 pages)

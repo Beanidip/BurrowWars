@@ -114,7 +114,7 @@ static func _field_spot(rng: RandomNumberGenerator, home: Vector3, near: float, 
 	return Vector2i(int(home.x) + 30, int(home.z) + 30)
 
 
-static func _cave(world: VoxelWorld, rng: RandomNumberGenerator, home: Vector3, dir: Vector2, heights: PackedInt32Array) -> Array[Vector3i]:
+static func _cave(world: VoxelWorld, rng: RandomNumberGenerator, home: Vector3, dir: Vector2, _heights: PackedInt32Array) -> Array[Vector3i]:
 	## A cave: a tall arched mouth in the ridge, a passage running back into
 	## it, and a chamber at the end with a lava pool and the nest slots. A
 	## tunnel then dives from the chamber under the field and comes up in a
@@ -213,7 +213,7 @@ static func _air(world: VoxelWorld, x: int, y: int, z: int) -> void:
 	world.set_raw(x, y, z, Blocks.AIR)
 
 
-static func _path(world: VoxelWorld, home: Vector3, dir: Vector2, heights: PackedInt32Array) -> void:
+static func _path(world: VoxelWorld, home: Vector3, dir: Vector2, _heights: PackedInt32Array) -> void:
 	## A trodden dirt path from the colony toward a cave mouth.
 	var t := 13.0
 	while t < RIDGE_AT - 6.0:
