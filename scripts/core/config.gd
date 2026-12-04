@@ -255,7 +255,7 @@ const DEFAULTS := {
 	"vsync": true,
 	"event_alerts": true,            # "CAT!" / "METEOR!" warning markers and text on screen
 	"max_fps": 0,                    # 0 = no cap
-	"graphics": "high",              # "low" | "medium" | "high": shadows and the paper detail (see Graphics)
+	"graphics": "medium",            # "low" (potato) | "medium" (smooth) | "high" (papercraft): see Graphics
 	"render_scale": 1.0,             # 3D resolution, 0.5..1.0 (the HUD stays sharp)
 	"camera_distance": 4.0,
 	"goal": 8,

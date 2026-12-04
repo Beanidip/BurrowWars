@@ -74,6 +74,21 @@ func terrain_material() -> ShaderMaterial:
 	return _mat_opaque
 
 
+const SMOOTH_SHADER := preload("res://assets/shaders/terrain_smooth.gdshader")
+const SMOOTH_WATER := preload("res://assets/shaders/water_smooth.gdshader")
+var smooth := false               # the smooth look (Graphics Medium / Low): simple shaders, no block grid needed
+
+
+func set_smooth(on: bool) -> void:
+	## Swap the terrain between the papercraft shaders and the smooth, cheap
+	## ones, live. The smooth ones don't read the block grid, so it stops
+	## being uploaded (changed layers queue up for when the paper look is back).
+	smooth = on
+	if _mat_opaque != null:
+		_mat_opaque.shader = SMOOTH_SHADER if on else TERRAIN_SHADER
+		_mat_trans.shader = SMOOTH_WATER if on else WATER_SHADER
+
+
 func _init(allocate := true) -> void:
 	if allocate:   # (a frozen copy for the meshing workers shares the live arrays instead)
 		data.resize(SX * SY * SZ)
@@ -123,6 +138,8 @@ func _vox_upload(delta: float) -> void:
 	_vox_wait -= delta
 	if _vox_dirty.is_empty() or _vox_now == null or _vox_wait > 0.0:
 		return
+	if smooth:
+		return   # (nothing reads the grid; dirty layers wait)
 	for y: int in _vox_dirty:
 		_vox_layers[y] = _vox_layer(y)
 		_vox_now.update_layer(_vox_layers[y], y)

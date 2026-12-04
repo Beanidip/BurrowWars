@@ -52,6 +52,9 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 - **Customize Rat:** pick a hat; everyone sees it online. The party hat is free; the rest unlock
   as your lifetime cheese banked and scrap earned add up (25 cheese for the Top Hat ... 1,000 of each
   for the Crown).
+- **Graphics** (Settings > Display): **Smooth** (the default: clean flat colours, light and fast),
+  **Potato** (for very slow machines: no shadows, shorter draw distance) or **Papercraft** (the
+  full cardboard-and-paper look). Switches live.
 - **Achievements:** your all-time totals over every finished match (games, wins, cheese, scrap,
   machines scrapped, bonks), twelve milestones, and how close each locked hat is
   (`user://career.cfg`, `scripts/core/career.gd`).

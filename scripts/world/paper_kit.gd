@@ -10,20 +10,34 @@ const KRAFT := 1
 const FOIL := 2
 const PAINT := 3
 
-static var _solid: Shader
-static var _clear: Shader
+static var _shaders: Dictionary = {}   # "paper" / "smooth" -> [solid, clear]
 static var _cache: Dictionary = {}
+static var smooth := false             # the smooth look (Graphics Medium / Low): card_smooth.gdshader
 
 
 static func _shader(clear: bool) -> Shader:
-	if _solid == null:
-		var code: String = (load("res://assets/shaders/paper_card.gdshader") as Shader).code
-		_solid = Shader.new()
-		_solid.code = code
-		_clear = Shader.new()
-		# (cellophane and glass: the same paper, see-through)
-		_clear.code = code.replace("render_mode cull_back,", "#define CLEAR\nrender_mode blend_mix, depth_draw_opaque, cull_disabled,")
-	return _clear if clear else _solid
+	var look := "smooth" if smooth else "paper"
+	if not _shaders.has(look):
+		var path := "res://assets/shaders/card_smooth.gdshader" if smooth else "res://assets/shaders/paper_card.gdshader"
+		var code: String = (load(path) as Shader).code
+		var solid := Shader.new()
+		solid.code = code
+		var clear_s := Shader.new()
+		# (cellophane and glass: the same material, see-through)
+		clear_s.code = code.replace("render_mode cull_back,", "#define CLEAR\nrender_mode blend_mix, depth_draw_opaque, cull_disabled,")
+		_shaders[look] = [solid, clear_s]
+	return _shaders[look][1] if clear else _shaders[look][0]
+
+
+static func set_smooth(on: bool) -> void:
+	## Swap every material made so far to the other look, live (the two
+	## shaders take the same parameters).
+	if on == smooth and not _cache.is_empty():
+		return
+	smooth = on
+	for key: String in _cache:
+		var m: ShaderMaterial = _cache[key]
+		m.shader = _shader((m.get_shader_parameter("tint") as Color).a < 0.999)
 
 
 static func mat(c: Color, kind := AUTO, rim := true, grain := 1.0) -> ShaderMaterial:

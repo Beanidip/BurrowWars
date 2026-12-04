@@ -4,6 +4,8 @@ extends Node
 
 func _ready() -> void:
 	var out := OS.get_environment("OUT")
+	if OS.get_environment("GRAPHICS") != "":
+		Config.set_value("graphics", OS.get_environment("GRAPHICS"))
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	for i in 5:
@@ -47,5 +49,5 @@ func _ready() -> void:
 	for a in mm.autos:
 		print("  ", a.kind, " ", a.position)
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out + "/eye_lights%s.png" % OS.get_environment("LIGHTS"))
+	get_viewport().get_texture().get_image().save_png(out + "/eye_lights%s%s.png" % [OS.get_environment("LIGHTS"), OS.get_environment("GRAPHICS")])
 	get_tree().quit()

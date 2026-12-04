@@ -84,8 +84,11 @@ func apply_graphics() -> void:
 	## The Graphics setting, live: shadows, terrain detail, paper flowers, machine range.
 	if _sun != null:
 		Graphics.apply_sun(_sun)
-	if m != null and m.world != null and m.world.terrain_material() != null:
-		Graphics.apply_terrain(m.world.terrain_material())
+	if m != null and m.world != null:
+		m.world.set_smooth(Graphics.smooth())
+		if m.world.terrain_material() != null:
+			Graphics.apply_terrain(m.world.terrain_material())
+	PaperKit.set_smooth(Graphics.smooth())
 	if _props != null:
 		_props.visible = bool(Graphics.profile()["props"])
 	MenagerieView.model_range = float(Graphics.profile()["model_range"])

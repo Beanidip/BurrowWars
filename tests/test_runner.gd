@@ -21,7 +21,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "toolbelt", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "toolbelt", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -5658,6 +5658,46 @@ class FakeRemote:
 	func act(method: String, args: Array) -> String:
 		acts.append([method, args])
 		return ""
+
+
+func test_smooth_graphics() -> void:
+	## The Graphics levels: Smooth is the default; Smooth and Potato swap the
+	## terrain and model shaders for the cheap ones (live); the terrain mesh
+	## carries real, outward normals (what keeps shadows free of acne).
+	var m := new_match({"team_size": 1})
+	var k := Vector3i(0, MapGenerator.GROUND / VoxelWorld.CHUNK, 0)
+	var surfaces := ChunkMesher.build_arrays(m.world, k)
+	var ok := not surfaces.is_empty()
+	var ups := 0
+	for surf: Array in surfaces:
+		ok = ok and surf.size() > 4 and (surf[4] as PackedVector3Array).size() == (surf[0] as PackedVector3Array).size()
+		for n: Vector3 in surf[4]:
+			ok = ok and is_equal_approx(n.length(), 1.0) and (absf(n.x) == 1.0 or absf(n.y) == 1.0 or absf(n.z) == 1.0)
+			if n.y > 0.99:
+				ups += 1
+	check(ok and ups > 0, "chunk meshes carry one axis-aligned unit normal per vertex (%d facing up)" % ups)
+	var top := PackedVector3Array()
+	var cols := PackedColorArray()
+	ChunkMesher._face(top, cols, Vector3.ZERO, Vector3.ONE, 2, Color.WHITE)
+	check(ChunkMesher.face_normals(top)[0].is_equal_approx(Vector3.UP), "a top face's normal points up (outward)")
+	var was: Variant = Config.get_value("graphics")
+	Config.set_value("graphics", "medium")
+	check(String(Config.DEFAULTS["graphics"]) == "medium", "Smooth is the default Graphics level")
+	check(Graphics.smooth() and Graphics.profile()["eye_lights"] == 4, "Smooth: the cheap shaders")
+	m.world.set_smooth(true)
+	PaperKit.set_smooth(true)
+	var card := PaperKit.mat(Color(0.3, 0.5, 0.7))
+	check(m.world.terrain_material().shader == VoxelWorld.SMOOTH_SHADER and card.shader.code.contains("Smooth craft material"),
+		"the terrain and the models use the smooth shaders")
+	m.world.set_smooth(false)
+	PaperKit.set_smooth(false)
+	check(m.world.terrain_material().shader == VoxelWorld.TERRAIN_SHADER and card.shader.code.contains("Craft-table material"),
+		"and switch back to the papercraft ones live (Papercraft)")
+	Config.set_value("graphics", "low")
+	check(Graphics.smooth() and int(Graphics.profile()["eye_lights"]) == 0 and not bool(Graphics.profile()["props"]),
+		"Potato: smooth, no eye lights, no paper flowers")
+	Config.set_value("graphics", was)
+	PaperKit.set_smooth(Graphics.smooth())
 
 
 func test_career_and_hat_unlocks() -> void:

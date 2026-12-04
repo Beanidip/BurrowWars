@@ -22,8 +22,23 @@ static func make_mesh(surfaces: Array, mat_opaque: Material, mat_trans: Material
 	for surf: Array in surfaces:
 		var key: int = surf[3]
 		var mat: Material = mat_opaque if key == -1 else (mat_trans if key == -2 else BlockTextures.material(key))
-		_commit(mesh, surf[0], surf[1], mat, surf[2])
+		_commit(mesh, surf[0], surf[1], mat, surf[2], surf[4] if surf.size() > 4 else PackedVector3Array())
 	return mesh
+
+
+static func face_normals(v: PackedVector3Array) -> PackedVector3Array:
+	## One normal per vertex, each triangle's own (every face here is flat).
+	## The lighting doesn't strictly need them (the shaders work faces out
+	## for themselves), but shadows do: without them the shadow lookup can't
+	## be nudged off the surface, and faces shadow themselves in stripes.
+	var n := PackedVector3Array()
+	n.resize(v.size())
+	for i in range(0, v.size() - 2, 3):
+		var f := (v[i + 2] - v[i]).cross(v[i + 1] - v[i]).normalized()
+		n[i] = f
+		n[i + 1] = f
+		n[i + 2] = f
+	return n
 
 
 static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
@@ -211,11 +226,11 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 			tu[i] = Vector2(t.z, 0)
 	var out: Array = []
 	if not ov.is_empty():
-		out.append([ov, oc, ou, -1])
+		out.append([ov, oc, ou, -1, face_normals(ov)])
 	for tid: int in tex:
-		out.append([tex[tid][0], tex[tid][1], tex[tid][2], tid])
+		out.append([tex[tid][0], tex[tid][1], tex[tid][2], tid, face_normals(tex[tid][0])])
 	if not tv.is_empty():
-		out.append([tv, tc, tu, -2])
+		out.append([tv, tc, tu, -2, face_normals(tv)])
 	return out
 
 
@@ -455,12 +470,14 @@ static func _shade(c: Color, s: float) -> Color:
 
 
 static func _commit(mesh: ArrayMesh, v: PackedVector3Array, c: PackedColorArray, mat: Material,
-		uv := PackedVector2Array()) -> void:
+		uv := PackedVector2Array(), normals := PackedVector3Array()) -> void:
 	if v.is_empty():
 		return
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
+	if normals.size() == v.size():
+		arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = c
 	if not uv.is_empty():
 		arrays[Mesh.ARRAY_TEX_UV] = uv

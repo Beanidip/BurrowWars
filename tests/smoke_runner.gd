@@ -150,8 +150,11 @@ func _run() -> void:
 	await frames(3)
 	check(main.find_children("*", "LoadingScreen", true, false).size() == 1, "a loading screen covers the start")
 	await until_loaded()
-	await frames(30)
 	var s: GameSession = main.session
+	for i in 600:   # (it stays up a moment longer while the first frames settle: at most 4 s)
+		await frames(1)
+		if main.find_children("*", "LoadingScreen", true, false).is_empty():
+			break
 	check(main.find_children("*", "LoadingScreen", true, false).is_empty() or s.loading == null, "and lifts once the world is built")
 	check(s != null and s.m.rats.size() == 4, "race starts with 2v2 rats")
 	check(s.m.world.get_child_count() > 20, "terrain chunks were meshed (%d)" % s.m.world.get_child_count())

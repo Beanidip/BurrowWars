@@ -26,19 +26,37 @@ terrain-grid uploads, not the game logic.
 
 ## What changed
 
-**Settings > Display > Graphics: Low / Medium / High** (applied live):
+**Settings > Display > Graphics: Potato / Smooth / Papercraft** (applied
+live; Smooth is the default):
 
-| | High | Medium | Low |
+| | Papercraft (high) | Smooth (medium) | Potato (low) |
 |---|---|---|---|
-| Shadows | 2 splits, 70 blocks | 1 split, 45 blocks | off |
-| Paper relief (fluting, fibres, bump) | full | 60% | off |
-| Corner shading and cut lines | to 70 blocks | to 40 | to 22 |
+| Terrain and models | the full paper look (`terrain.gdshader`, `paper_card`, `paper_water`) | smooth flat colours, plain lighting (`terrain_smooth`, `card_smooth`, `water_smooth`) | as Smooth |
+| Shadows | 2 splits, 70 blocks, 4096 map | 1 split, 40 blocks, 2048 map | none (see below) |
+| Block grid sent to the GPU | yes | no | no |
+| Machines' eye lights | 12 | 4 | 0 (the eyes still glow) |
 | Paper flowers | yes | yes | no |
 | Machines drawn to | 70 blocks | 55 | 40 |
 
-Together with the existing 3D resolution slider this is the main knob for
-slower machines. (`scripts/core/graphics.gd`, new `detail_scale` and
-`near_grid` uniforms in `terrain.gdshader`.)
+Frame time with software rendering (`tests/dev/look_shot.tscn`, the same
+view, a stand-in for a slow GPU): Papercraft ~155 ms, Smooth ~100 ms,
+Potato ~85 ms with about 45% fewer draw calls.
+
+- The smooth shaders are a handful of instructions a pixel: the block's
+  colour (already shaded per side by the mesher), a gentle tint per block,
+  darker deeper down, plain sun-and-sky light; lava, glow crystals and
+  cheese still glow. No textures, noise, relief or block-grid lookups.
+- **Shadow acne fixed**: the terrain mesh had no normals, so the shadow
+  lookup couldn't be pushed off each face (normal bias) and faces shadowed
+  themselves in stripes. Chunk meshes now carry real normals (worked out on
+  the meshing threads) and the sun uses a small bias plus normal bias.
+- Potato keeps the sun's shadows technically on but invisible and only 2
+  blocks deep (an almost empty shadow pass): with them really off, the
+  Compatibility renderer lit distant terrain about a third dimmer and the
+  look came out murky.
+
+Together with the 3D resolution slider this is the knob for slow machines.
+(`scripts/core/graphics.gd`.)
 
 **Rendering**
 - The terrain shader's block grid is a layered texture (`Texture2DArray`):
