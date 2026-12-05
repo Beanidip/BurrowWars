@@ -40,6 +40,8 @@ func build() -> void:
 	_cabinet(92, BLUE)
 	_table()
 	_claw(18, 106)
+	bin_somewhere([Vector2i(30, 66), Vector2i(22, 88), Vector2i(44, 116), Vector2i(52, 26), Vector2i(12, 74), Vector2i(26, 28)],
+			5, paint(RED), {Blocks.SCRAP: 6, paint(GOLD): 2, Blocks.OBSIDIAN: 1}, 2)   # a bucket of tokens
 	# shuffled bits on the floor
 	for p: Vector2i in pick_n([Vector2i(24, 36), Vector2i(26, 56), Vector2i(20, 96), Vector2i(40, 112), Vector2i(50, 24), Vector2i(30, 76)], 3):
 		for k in 10:                                                          # spilled popcorn

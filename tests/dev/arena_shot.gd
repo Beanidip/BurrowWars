@@ -68,5 +68,43 @@ func _run() -> void:
 		look(v[0], v[1])
 		await snap("%s/arena_%s_%d.png" % [out, id, k])
 		k += 1
+	# extra views (SHOTS="fx,fy,fz,tx,ty,tz;..."), then a cave shaft from above and from its foot
+	for v: String in OS.get_environment("SHOTS").split(";", false):
+		var n := v.split_floats(",")
+		look(Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5]))
+		await snap("%s/arena_%s_%d.png" % [out, id, k])
+		k += 1
+	var f := MapGenerator.GROUND
+	for x in MapGenerator.HALF:
+		for z in VoxelWorld.SZ:
+			var top := f - 12
+			if s.m.world.get_block(x, top, z) != Blocks.LADDER:
+				continue
+			while s.m.world.get_block(x, top + 1, z) == Blocks.LADDER:
+				top += 1
+			if s.m.world.get_block(x + 2, top + 1, z - 1) == Blocks.OBSIDIAN:
+				look(Vector3(x - 3.5, top + 3.5, z + 1), Vector3(x + 1, top - 2, z + 1))
+				await snap("%s/arena_%s_%d_shaft.png" % [out, id, k])
+				k += 1
+				f = top + 1
+				var y := f - 1
+				while s.m.world.get_block(x, y - 1, z) == Blocks.LADDER:
+					y -= 1
+				var best := Vector3i(1, 0, 0)
+				var most := -1
+				for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+					var open := 0
+					for t in range(1, 10):
+						if s.m.world.get_block(x + d.x * t, y + 1, z + d.z * t) == Blocks.AIR:
+							open += 1
+					if open > most:
+						most = open
+						best = d
+				look(Vector3(x + 0.5, y + 0.6, z + 0.5), Vector3(x + 0.5 + best.x * 10, y, z + 0.5 + best.z * 10))
+				await snap("%s/arena_%s_%d_cave.png" % [out, id, k])
+				k += 1
+				print("arena_shot %s: %d shots" % [id, k])
+				get_tree().quit()
+				return
 	print("arena_shot %s: %d shots" % [id, k])
 	get_tree().quit()

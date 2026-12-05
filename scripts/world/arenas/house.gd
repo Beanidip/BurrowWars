@@ -55,6 +55,9 @@ func build() -> void:
 	_couch()
 	_toys()
 	_plant()
+	# the toy chest, spilling over with scrap and odds and ends (somewhere open)
+	bin_somewhere([Vector2i(30, 24), Vector2i(36, 32), Vector2i(6, 30), Vector2i(26, 68), Vector2i(38, 74), Vector2i(6, 100), Vector2i(40, 110)],
+			6, paint(RED), {Blocks.SCRAP: 5, paint(YELLOW): 1, paint(BLUE): 1, paint(LIME): 1, Blocks.STONE: 2, Blocks.OBSIDIAN: 1}, 2)
 	_dining()
 	_bookshelf()
 	# the hallway: a long runner rug and radiators (a little scrap each)

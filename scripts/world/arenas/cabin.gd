@@ -111,10 +111,11 @@ func _cabin() -> void:
 	box(61, FLOOR + 1, 62, 62, FLOOR + 1, 65, Blocks.LAVA)             # the fire
 	box(60, FLOOR + 1, 62, 60, FLOOR + 1, 65, Blocks.STONE)            # its lip
 	# bunk beds, a ladder up them
+	# (the lumpy mattresses are stuffed with scrap, stones, obsidian - and a cheese)
 	for y in [FLOOR + 4, FLOOR + 10]:
 		box(46, y, 50, 51, y, 58, Blocks.WOOD)
-		box(46, y + 1, 50, 51, y + 1, 57, paint(pick([RED, BLUE, GREEN])))
-	ladder(52, 54, FLOOR + 1, FLOOR + 11)
+		stash(46, y + 1, 50, 51, y + 2, 57, {paint(pick([RED, BLUE, GREEN])): 4, Blocks.SCRAP: 3, Blocks.STONE: 2, Blocks.OBSIDIAN: 1}, 1)
+	ladder(52, 54, FLOOR + 1, FLOOR + 12)
 	# the pantry on the end wall: shelves, cheese on them (shuffled)
 	for y in [FLOOR + 3, FLOOR + 7]:
 		box(46, y, CZ1 - 3, 56, y, CZ1 - 2, Blocks.WOOD)

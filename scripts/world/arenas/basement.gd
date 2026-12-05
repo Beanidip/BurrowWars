@@ -109,6 +109,12 @@ func _tv() -> void:
 	for i in 8:                                                          # rabbit ears
 		put(7, F + 23 + i, 63 - i, Blocks.SCRAP)
 		put(7, F + 23 + i, 64 + i, Blocks.SCRAP)
+	# inside the set: valves, wires and old parts (scrap, stone, obsidian) with
+	# cheese hidden in it; a panel off the back by the ladder to climb in at
+	box(3, F + 10, 58, 12, F + 21, 69, Blocks.AIR)
+	stash(3, F + 10, 58, 12, F + 13, 69, {Blocks.SCRAP: 4, Blocks.STONE: 3, paint(BLACK): 2, Blocks.OBSIDIAN: 1}, 3)
+	box(4, F + 14, 57, 11, F + 18, 57, Blocks.AIR)
+	put(6, F + 19, 63, Blocks.GLOW)
 	ladder(8, 55, F, F + 8)
 	ladder(8, 56, F + 9, F + 22)
 	put(int(pick([5, 9])), F + 23, int(pick([60, 66])), Blocks.CHEESE)

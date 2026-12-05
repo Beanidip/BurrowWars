@@ -52,6 +52,8 @@ func build() -> void:
 		var gy := w.surface_y(p.x, p.y)
 		for k in 3:
 			put(p.x + rng.randi_range(-1, 1), gy + k / 2, p.y + rng.randi_range(-1, 1), Blocks.GLOW)
+	bin_somewhere([Vector2i(30, 30), Vector2i(14, 44), Vector2i(44, 40), Vector2i(26, 104), Vector2i(52, 104), Vector2i(10, 94)],
+			6, Blocks.WOOD, {Blocks.SCRAP: 4, Blocks.STONE: 2, Blocks.OBSIDIAN: 1, Blocks.DIRT: 2, Blocks.SHROOM_CAP: 1}, 2)   # a hollow stump full of finds
 	var pool: Vector2i = pick([Vector2i(34, 36), Vector2i(20, 98), Vector2i(54, 22)])
 	ball(pool.x + 0.5, F - 1, pool.y + 0.5, 3.5, Blocks.WATER, 0.6, [Blocks.GRASS, Blocks.DIRT])
 

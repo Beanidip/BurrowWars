@@ -15,6 +15,14 @@ const SEA := F - 2                 # top water layer (the causeways stand one bl
 const REEF := [CORAL, PINK, ORANGE, PURPLE, MAGENTA]
 
 
+func cave_top() -> int:
+	return F - 15                  # (under the seabed: the sea stays in its bed)
+
+
+func cave_links() -> Array:
+	return [Vector3(30, F - 20, 22), Vector3(40, F - 20, 40)]   # (off the undersea tunnel)
+
+
 func build() -> void:
 	ground(F - 12, paint(PEACH), Blocks.DIRT, Blocks.STONE, 10)
 	box(0, F - 11, 0, HALF - 1, SEA, SZ - 1, Blocks.WATER)
@@ -132,7 +140,12 @@ func _wreck(x: int, z: int) -> void:
 	box(x - 4, F, z - 8, x + 4, F + 1, z + 8, Blocks.AIR)
 	box(x - 1, F, z - 9, x + 1, F + 2, z - 9, Blocks.AIR)              # the way in
 	box(x, F + 6, z - 2, x, F + 18, z - 2, Blocks.WOOD)                 # the broken mast
-	for i in 4:
-		box(x + rng.randi_range(-3, 2), F, z + rng.randi_range(-6, 5), x + rng.randi_range(-3, 2) + 1, F, z + rng.randi_range(-6, 5), Blocks.SCRAP)
+	# its cargo: two crates of salvage (the order they lie in is shuffled)
+	var crates := [Vector2i(x - 4, z - 5), Vector2i(x, z + 1)]
+	if rng.randf() < 0.5:
+		crates = [Vector2i(x, z - 5), Vector2i(x - 4, z + 1)]
+	for c: Vector2i in crates:
+		bin(c.x, c.y, 5, F, Blocks.WOOD, {Blocks.SCRAP: 5, Blocks.WOOD: 1, Blocks.OBSIDIAN: 1, Blocks.STONE: 1}, 1, false)
+	put(x - 4, F + 3, z, Blocks.GLOW)
 	put(x, F, z + 6, Blocks.CHEESE)
 	poi(x, F, z)

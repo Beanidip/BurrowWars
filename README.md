@@ -63,7 +63,9 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
   House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant Kitchen, Stoner's
   Basement, Cabin in the Woods, Mushroom Forest and Pinball Arcade. Landmarks stay put; tunnel
   openings, deposits, clutter and smaller features are shuffled every match, always identically
-  for both teams. See [docs/ARENAS.md](docs/ARENAS.md).
+  for both teams. Caves with ladder shafts run under every arena, cheese, scrap and obsidian
+  show in the cave walls all over the map, and each team has a themed stash (the CRT TV, the
+  bunk mattresses, a toy chest...). See [docs/ARENAS.md](docs/ARENAS.md).
 - **Free Build** is a creative sandbox with flight, a chisel for microvoxels, a copy/paste
   pantograph, painted blocks and map saving.
 

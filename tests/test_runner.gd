@@ -25,7 +25,7 @@ func _ready() -> void:
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
-		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home",
+		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves",
 	]:
 		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
 			continue
@@ -7963,6 +7963,56 @@ func test_arenas_fair_and_connected() -> void:
 		w.free()
 		again.free()
 		other.free()
+
+
+func test_arenas_riches_and_caves() -> void:
+	## Cheese and scrap spread through the whole half, much of it where you can
+	## see it; caves under most of the map with ladder shafts down; obsidian,
+	## small mushrooms and a themed stash on every arena.
+	var half := MapGenerator.HALF
+	for id: String in Arenas.ids():
+		var w: VoxelWorld = _arena_world(id)[0]
+		var sectors := {Blocks.CHEESE: {}, Blocks.SCRAP: {}}
+		var count := {Blocks.CHEESE: 0, Blocks.SCRAP: 0, Blocks.OBSIDIAN: 0, Blocks.SHROOM_CAP: 0}
+		var showing := 0
+		var caves := 0
+		for x in half:
+			for z in VoxelWorld.SZ:
+				for y in VoxelWorld.SY:
+					var id2 := w.get_block(x, y, z)
+					if count.has(id2):
+						count[id2] += 1
+					if sectors.has(id2):
+						sectors[id2][Vector2i(x / 16, z / 16)] = true
+					if id2 == Blocks.CHEESE:
+						for d: Vector3i in Arenas.DIRS:
+							if Blocks.SOLID[w.get_block(x + d.x, y + d.y, z + d.z)] == 0:
+								showing += 1
+								break
+		for sx in 4:
+			for sz in 8:
+				var open := 0
+				for y in range(3, MapGenerator.GROUND - 8):
+					for z in range(sz * 16, sz * 16 + 16):
+						for x in range(sx * 16, sx * 16 + 16):
+							if Blocks.SOLID[w.get_block(x, y, z)] == 0:
+								open += 1
+				if open > 60:
+					caves += 1
+		check(sectors[Blocks.CHEESE].size() >= 24, "%s: cheese in %d of 32 sectors" % [id, sectors[Blocks.CHEESE].size()])
+		check(sectors[Blocks.SCRAP].size() >= 24, "%s: scrap in %d of 32 sectors" % [id, sectors[Blocks.SCRAP].size()])
+		check(showing * 3 >= count[Blocks.CHEESE], "%s: %d of %d cheese show" % [id, showing, count[Blocks.CHEESE]])
+		check(caves >= 22, "%s: caves under %d of 32 sectors" % [id, caves])
+		var door := Arenas._settle(w, Vector3i(MapGenerator.approach_point(0).floor()))
+		var there_and_back := Arenas.routes_home(w, door)
+		var in_caves := 0
+		for i in there_and_back.size():
+			if there_and_back[i] > 0 and i / (VoxelWorld.SX * VoxelWorld.SZ) < MapGenerator.GROUND - 9:
+				in_caves += 1
+		check(in_caves >= 1000, "%s: %d spots in the caves you can walk down to from the base and back" % [id, in_caves])
+		check(count[Blocks.OBSIDIAN] >= 40, "%s: %d obsidian" % [id, count[Blocks.OBSIDIAN]])
+		check(count[Blocks.SHROOM_CAP] >= 20, "%s: small mushrooms (%d cap blocks)" % [id, count[Blocks.SHROOM_CAP]])
+		w.free()
 
 
 func test_arenas_menagerie_both_bases() -> void:

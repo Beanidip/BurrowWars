@@ -48,6 +48,8 @@ func build() -> void:
 	box(36, F - 3, 4, 41, F - 1, SZ - 5, Blocks.WATER)
 	for z: int in pick_n([26, 40, 52, 76, 90, 104, 116], 3):
 		box(36, F - 1, z, 41, F - 1, z + 2, Blocks.WOOD)
+	bin_somewhere([Vector2i(18, 96), Vector2i(20, 110), Vector2i(16, 104)], 6, paint(OLIVE),
+			{Blocks.SCRAP: 5, Blocks.STONE: 2, Blocks.BRICK: 1, Blocks.OBSIDIAN: 1}, 2, F)   # a skip of junk in the overflow chamber
 	_cistern()
 	# manholes up to the street (shuffled), each a shaft with a ladder
 	for p: Vector2i in pick_n([Vector2i(20, 20), Vector2i(33, 64), Vector2i(44, 30), Vector2i(44, 96), Vector2i(18, 108), Vector2i(56, 20)], 3):

@@ -45,6 +45,8 @@ func build() -> void:
 		ball(p.x + 0.5, F - 1, p.y + 0.5, 3.5, Blocks.WATER, 0.5, [Blocks.GRASS, Blocks.DIRT])   # puddles
 	for p: Vector2i in pick_n([Vector2i(34, 6), Vector2i(8, 40), Vector2i(42, 58), Vector2i(24, 116), Vector2i(58, 100), Vector2i(16, 124)], 3):
 		toadstool(p.x, F, p.y, rng.randi_range(4, 7), rng.randf_range(2.5, 3.5))
+	bin_somewhere([Vector2i(20, 40), Vector2i(54, 50), Vector2i(10, 116), Vector2i(26, 62), Vector2i(54, 78), Vector2i(40, 60)],
+			6, paint(ORANGE), {Blocks.DIRT: 3, Blocks.SCRAP: 4, Blocks.STONE: 2, Blocks.OBSIDIAN: 1}, 2)   # a big pot of junk and soil
 	_gnome(pick([Vector2i(44, 16), Vector2i(10, 90), Vector2i(56, 122)]))
 	var can: Vector2i = pick([Vector2i(36, 60), Vector2i(14, 112), Vector2i(58, 46)])
 	hcyl("x", can.x, can.x + 6, F + 2.5, can.y + 0.5, 2.5, Blocks.SCRAP, 1.5)   # the watering can, on its side

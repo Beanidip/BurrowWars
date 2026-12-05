@@ -254,8 +254,13 @@ one half turned 180 degrees onto the other, so resources, hazards and routes are
 both teams on every roll, and every arena has a walking route between the bases (doorways,
 pipes, ladders and stairs; no digging needed). In the Mechanical Menagerie the colony gets one
 of the two bases at random and the nests ring the other, each with a walking route to the
-vault. Bots carrying cheese follow the arena's routes home. Details, the per-arena lists and
-the checks: [ARENAS.md](ARENAS.md).
+vault. Bots carrying cheese follow the arena's routes home. Under every arena are caves like
+the generated map's, with ladder shafts down from the floor (stone rims, obsidian corners, a
+glow lamp); cheese, scrap veins and obsidian seams are set into the cave walls in every part of
+the map where you can see them, small mushrooms grow up top and below, and each team has a
+themed stash heaped with scrap, stone, obsidian and cheese (the TV's insides, the bunk
+mattresses, a toy chest, the wreck's cargo). Details, the per-arena lists and the checks:
+[ARENAS.md](ARENAS.md).
 
 ## The lobby playground
 

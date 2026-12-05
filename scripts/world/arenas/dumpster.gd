@@ -58,6 +58,8 @@ func build() -> void:
 			put(p.x + k, F + (1 if k == 0 or k == 5 else 0), p.y + absi(k - 3), paint(YELLOW))
 	for p: Vector2i in pick_n([Vector2i(56, 10), Vector2i(36, 120), Vector2i(8, 60), Vector2i(58, 90)], 2):
 		ball(p.x + 0.5, F, p.y + 0.5, rng.randf_range(4.0, 6.0), paint(BLACK), 0.6, [Blocks.AIR])
+	bin_somewhere([Vector2i(40, 22), Vector2i(14, 50), Vector2i(50, 48), Vector2i(36, 84), Vector2i(14, 96), Vector2i(50, 116), Vector2i(36, 6)],
+			6, paint(BROWN), {Blocks.SCRAP: 5, paint(GREY): 2, Blocks.STONE: 1, Blocks.OBSIDIAN: 1}, 2)   # a carton of caps and cans
 	for p: Vector2i in pick_n([Vector2i(34, 10), Vector2i(18, 40), Vector2i(50, 64), Vector2i(30, 90), Vector2i(12, 100), Vector2i(54, 120)], 4):
 		box(p.x, F, p.y, p.x + 1, F, p.y + 1, Blocks.SCRAP)               # bottle caps, crushed foil
 

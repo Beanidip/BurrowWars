@@ -118,6 +118,7 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 	world.points_of_interest.clear()
 	kit.box(0, 0, 0, ArenaKit.HALF - 1, 0, ArenaKit.SZ - 1, Blocks.BEDROCK)
 	kit.build()
+	kit.underground()   # (caves, ladder shafts, riches in the cave walls, small mushrooms)
 	MapGenerator._base(world)
 	_top_up(kit, Blocks.CHEESE, (cheese_at_least + 1) / 2)
 	_top_up(kit, Blocks.SCRAP, MIN_SCRAP_HALF)
@@ -167,13 +168,13 @@ static func _top_up(kit: ArenaKit, id: int, half_target: int) -> void:
 
 
 static func _buried(kit: ArenaKit, x: int, y: int, z: int) -> bool:
-	## Touching open air on at most one side (set into a wall or floor, so it
+	## Touching open air on exactly one side (set into a wall or floor, so it
 	## shows but doesn't float).
 	var open := 0
 	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 		if Blocks.SOLID[kit.at(x + d.x, y + d.y, z + d.z)] == 0:
 			open += 1
-	return open <= 1
+	return open == 1
 
 
 static func _turn_around(world: VoxelWorld) -> void:

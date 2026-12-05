@@ -38,6 +38,8 @@ func build() -> void:
 	stairs(34, F, 36, -1, 0, 9, 3, paint(RED), F)
 	stairs(25, F + 9, 36, -1, 0, 9, 3, paint(BLUE), F)
 	ladder(17, 86, F, F + 18)
+	bin_somewhere([Vector2i(8, 40), Vector2i(8, 48), Vector2i(8, 96), Vector2i(8, 104)], 5, paint(TEAL),
+			{Blocks.SCRAP: 6, Blocks.STONE: 1, Blocks.OBSIDIAN: 1}, 2, F + 19)   # a caddy of cutlery on the counter
 	# clutter on the floor (shuffled)
 	var bowl: Vector2i = pick([Vector2i(30, 60), Vector2i(40, 100), Vector2i(50, 30)])
 	tube(bowl.x + 0.5, bowl.y + 0.5, 3.5, 2.4, F, F + 1, paint(RED), Blocks.WATER)
