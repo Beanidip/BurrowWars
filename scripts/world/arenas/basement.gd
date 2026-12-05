@@ -27,8 +27,10 @@ func build() -> void:
 	# shuffled stuff lying about
 	var bag: Vector2i = pick([Vector2i(30, 8), Vector2i(10, 40), Vector2i(26, 100)])
 	ball(bag.x + 0.5, F + 2, bag.y + 0.5, 5.0, paint(PURPLE), 0.6)
+	_bean_bag(bag)
 	var lamp: Vector2i = pick([Vector2i(30, 42), Vector2i(18, 84)])
 	box(lamp.x - 2, F, lamp.y - 2, lamp.x + 2, F + 6, lamp.y + 2, Blocks.WOOD)     # a side table
+	_drawer(lamp)
 	cyl(lamp.x + 0.5, lamp.y + 0.5, 1.2, F + 7, F + 13, paint(29))                 # orange glass...
 	put(lamp.x, F + 9, lamp.y, Blocks.GLOW)                                          # ...with blobs glowing in it
 	put(lamp.x, F + 11, lamp.y, Blocks.GLOW)
@@ -95,6 +97,22 @@ func _couch() -> void:
 	put(spots[3].x, F + 6, spots[3].y, Blocks.SCRAP)
 	put(50, F, 30, Blocks.CHEESE)                                       # one rolled right under
 	poi(50, F, 30)
+	# inside the couch: a den in the seat between the springs (a ladder up
+	# through a hole gnawed in its underside), a shaft up the back to a hole
+	# on top, a peephole out the front
+	box(39, F + 4, 28, HALF - 2, F + 5, 35, Blocks.AIR)
+	for x in range(42, HALF - 2, 5):
+		box(x, F + 4, 28, x, F + 5, 28, Blocks.SCRAP)                   # the springs
+	gnaw_hole(52, F + 3, 32, 52, F + 3, 32)
+	ladder(52, 32, F, F + 3)
+	box(45, F + 4, 25, 46, F + 15, 25, Blocks.AIR)
+	box(45, F + 4, 26, 45, F + 5, 27, Blocks.AIR)
+	ladder(45, 25, F + 4, F + 16)
+	box(45, F + 16, 25, 45, F + 16, 25, Blocks.LADDER)
+	gnaw_hole(57, F + 4, 36, 58, F + 5, 36)
+	den(39, F + 4, 29, HALF - 2, F + 5, 35, "fabric", 1)
+	for k in 3:                                                          # coins and crumbs down the back of the cushions
+		put(rng.randi_range(40, HALF - 3), F + 4, 29, pick([Blocks.SCRAP, paint(GOLD), paint(PEACH)]))
 
 
 func _tv() -> void:
@@ -115,6 +133,10 @@ func _tv() -> void:
 	stash(3, F + 10, 58, 12, F + 13, 69, {Blocks.SCRAP: 4, Blocks.STONE: 3, paint(BLACK): 2, Blocks.OBSIDIAN: 1}, 3)
 	box(4, F + 14, 57, 11, F + 18, 57, Blocks.AIR)
 	put(6, F + 19, 63, Blocks.GLOW)
+	den(4, F + 14, 59, 11, F + 21, 68, "electronics")
+	for z: int in [59, 64, 68]:
+		wire(Vector3i(2, F + 10, z), Vector3i(2, F + 21, z), pick([RED, YELLOW, BLUE]))    # cables down the back of the set
+	gnaw_hole(10, F + 22, 66, 10, F + 22, 66)                           # a hole chewed in the top: drop in
 	ladder(8, 55, F, F + 8)
 	ladder(8, 56, F + 9, F + 22)
 	put(int(pick([5, 9])), F + 23, int(pick([60, 66])), Blocks.CHEESE)
@@ -132,3 +154,30 @@ func _poster(cx: int, cy: int) -> void:
 			var legs := y < cy and absi(absi(x - cx) - (cy - y)) == 0 and d.length() <= 8.5
 			if ring or stem or legs:
 				put(x, y, 2, paint(WHITE))
+
+
+func _bean_bag(p: Vector2i) -> void:
+	## The bean bag's been chewed open and lived in: a hollow full of beans.
+	ball(p.x + 0.5, F + 3.0, p.y + 0.5, 3.6, Blocks.AIR)
+	box(p.x - 4, F - 1, p.y - 4, p.x + 4, F - 1, p.y + 4, paint(PURPLE))   # (its bottom: the floor stays a floor)
+	for dx in range(1, 7):
+		box(p.x + dx, F, p.y, p.x + dx, F + 2, p.y, Blocks.AIR)           # the way in, chewed through the side
+	bedding(p.x - 3, F, p.y - 3, p.x + 3, p.y - 2, [WHITE, LGREY], 0.6)   # spilled beans (clear of the way in)
+	put(p.x - 1, F, p.y + 1, Blocks.CHEESE)
+	put(p.x - 2, F, p.y, paint(PINK))
+	put(p.x - 2, F, p.y + 1, paint(PINK))
+	record_den(p.x - 2, F, p.y - 2, p.x + 2, p.y + 2)
+
+
+func _drawer(p: Vector2i) -> void:
+	## The side table's drawer, pulled half out and full of junk: batteries
+	## (scrap), a lighter, a snack.
+	box(p.x - 1, F + 1, p.y - 1, p.x + 1, F + 3, p.y + 1, Blocks.AIR)
+	gnaw_hole(p.x + 2, F + 1, p.y, p.x + 2, F + 2, p.y)
+	box(p.x + 3, F, p.y - 1, p.x + 3, F, p.y + 1, Blocks.WOOD)           # the drawer front, on the floor
+	put(p.x - 1, F + 1, p.y - 1, Blocks.SCRAP)
+	put(p.x - 1, F + 1, p.y + 1, Blocks.SCRAP)
+	put(p.x - 1, F + 2, p.y - 1, paint(RED))
+	put(p.x, F + 1, p.y + 1, Blocks.CHEESE)
+	put(p.x + 1, F + 3, p.y, Blocks.GLOW)
+	secrets.append(["den", Vector3i(p.x, F + 1, p.y)])

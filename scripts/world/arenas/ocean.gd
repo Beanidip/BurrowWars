@@ -149,3 +149,9 @@ func _wreck(x: int, z: int) -> void:
 	put(x - 4, F + 3, z, Blocks.GLOW)
 	put(x, F, z + 6, Blocks.CHEESE)
 	poi(x, F, z)
+	# the bow's lived in: a sailcloth nest, the rats' pirate hoard
+	box(x - 3, F, z + 8, x + 3, F, z + 8, paint(WHITE))                 # a sailcloth bed across the bow
+	put(x - 2, F + 1, z + 8, paint(PEACH))
+	curio(x + 3, F, z + 7, "hoard")
+	chew(x - 5, F, z - 9, x + 5, F + 5, z + 9, 8, PEACH)
+	record_den(x - 3, F, z + 5, x + 3, z + 7)

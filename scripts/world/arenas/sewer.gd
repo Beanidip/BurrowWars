@@ -41,6 +41,16 @@ func build() -> void:
 	for y in [F + 4, F + 8]:
 		box(8, y, 92, 11, y, 120, Blocks.BRICK)                           # ledges up the walls
 	ladder(12, 100, F, F + 8)
+	# rats' lodgings on the ledges: nests of sodden paper, a stash, a lamp
+	for y: int in [F + 5, F + 9]:
+		var nz := rng.randi_range(102, 106)
+		for z in range(nz - 2, nz + 3):
+			if rng.randf() < 0.8:
+				put(8, y, z, paint(pick([WHITE, LGREY, OLIVE])))        # (against the wall: the ledge stays a path)
+		put(8, y, nz + 3, Blocks.SCRAP)
+		put(7, y + 1, nz, Blocks.GLOW)                                   # (a lamp in the wall)
+		secrets.append(["den", Vector3i(10, y, nz)])
+	put(9, F + 9, rng.randi_range(94, 98), Blocks.CHEESE)
 	# side tunnels (shuffled)
 	worms(6, F, F + 10, 1.3, Rect2i(6, 24, 50, 96))
 	box_if(1, F - 1, 1, HALF - 1, F - 1, SZ - 2, Blocks.BRICK, [Blocks.AIR])   # (no holes in the walking floor)

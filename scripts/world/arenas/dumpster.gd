@@ -44,6 +44,8 @@ func build() -> void:
 	hcyl("x", 4, 8, F + 3.0, 110.5, 1.6, paint(GREEN_GLASS), 0.6)      # its neck
 	ball(26.5, F, 52.5, 6.0, paint(BLACK), 0.6, [Blocks.AIR])          # bin bags
 	ball(48.5, F, 20.5, 5.0, paint(BLACK), 0.6, [Blocks.AIR])
+	_lived_in_bag(26, 52, 6)
+	_lived_in_bag(48, 20, 5)
 	_deck()
 	_tyres()
 	# shuffled bits of rubbish
@@ -78,6 +80,8 @@ func _box_room(x0: int, z0: int, x1: int, z1: int) -> void:
 	stairs(x1 + 9, F, z0 + 2, -1, 0, 9, 2, paint(BROWN), F - 1)        # a folded flap up to the rim
 	put(mx, F, mz, Blocks.CHEESE)
 	poi(mx, F, mz)
+	den(x0 + 2, F, z0 + 2, x1 - 2, F + 7, z1 - 2, "paper", 0, 0.5)    # a cardboard squat
+	chew(x0, F, z0, x1, F + 8, z1, 8, BROWN)
 
 
 func _can(x: int, z0: int, z1: int, axis: String) -> void:
@@ -119,3 +123,16 @@ func _tyres() -> void:
 	box(54, F, 63, 59, F + 2, 64, Blocks.AIR)                         # a split in the bottom tyre
 	put(63, F, 63, Blocks.CHEESE)
 	poi(c, F, c)
+
+
+func _lived_in_bag(x: int, z: int, r: int) -> void:
+	## A bin bag chewed open and lived in: a hollow of rubbish with a nest,
+	## leftovers and bottle caps.
+	ball(x + 0.5, F, z + 0.5, r - 1.8, Blocks.AIR, 0.6, [paint(BLACK)])
+	for dx in range(2, r + 2):
+		box(x + dx, F, z, x + dx, F + 1, z, Blocks.AIR)                  # the way in, through a tear
+	bedding(x - r + 2, F, z - r + 2, x + r - 2, z + r - 2, [BROWN, PEACH, GREY, WHITE], 0.5)
+	put(x - 1, F, z - 1, Blocks.CHEESE)
+	put(x, F, z + 1, Blocks.SCRAP)
+	put(x - 1, F, z + 1, Blocks.SCRAP)
+	record_den(x - 2, F, z - 2, x + 2, z + 2)

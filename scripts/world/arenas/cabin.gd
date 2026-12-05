@@ -65,6 +65,8 @@ func _creek() -> void:
 		box(x, F - 4, z - 2, x, F - 3, z + 2, Blocks.WATER)
 		box(x, F - 4, z - 3, x, F - 1, z - 3, Blocks.DIRT)
 		box(x, F - 4, z + 3, x, F - 1, z + 3, Blocks.DIRT)
+		put(x, F - 1, z - 3, Blocks.GRASS)                               # (grassy banks)
+		put(x, F - 1, z + 3, Blocks.GRASS)
 	var bx := 30
 	hcyl("z", _creek_z(bx) - 5, _creek_z(bx) + 5, F - 0.5, bx + 0.5, 1.6, Blocks.WOOD)
 	box(bx - 1, F, _creek_z(bx) - 5, bx + 1, F, _creek_z(bx) + 5, Blocks.AIR)
@@ -74,7 +76,7 @@ func _creek() -> void:
 
 func _cabin() -> void:
 	# posts, skirting with gaps (shuffled), the floor
-	box(CX0, F - 1, CZ0, HALF - 1, F - 1, CZ1, Blocks.DIRT)
+	box(CX0, F - 1, CZ0, HALF - 1, F - 1, CZ1, paint(BROWN))       # packed earth (loose dirt means something's under it)
 	box(CX0, F, CZ0, HALF - 1, FLOOR + 30, CZ1, Blocks.AIR)
 	for x in [CX0, CX0 + 8, CX0 + 16]:
 		for z in range(CZ0, CZ1, 8):
@@ -116,6 +118,10 @@ func _cabin() -> void:
 		box(46, y, 50, 51, y, 58, Blocks.WOOD)
 		stash(46, y + 1, 50, 51, y + 2, 57, {paint(pick([RED, BLUE, GREEN])): 4, Blocks.SCRAP: 3, Blocks.STONE: 2, Blocks.OBSIDIAN: 1}, 1)
 	ladder(52, 54, FLOOR + 1, FLOOR + 12)
+	nest(48, FLOOR + 1, 54, SHREDS["fabric"])                           # a nest under the bottom bunk
+	put(47, FLOOR + 1, 56, Blocks.SCRAP)
+	put(49, FLOOR + 2, 51, Blocks.GLOW)
+	secrets.append(["den", Vector3i(48, FLOOR + 1, 54)])
 	# the pantry on the end wall: shelves, cheese on them (shuffled)
 	for y in [FLOOR + 3, FLOOR + 7]:
 		box(46, y, CZ1 - 3, 56, y, CZ1 - 2, Blocks.WOOD)
@@ -127,6 +133,7 @@ func _cabin() -> void:
 		ladder(p.x, p.y, F, FLOOR)
 	put(52, F, 60, Blocks.CHEESE)
 	poi(52, F, 60)
+	den(54, F, 66, 58, F + 3, 76, "junk", 0, 0.6)                       # squatters in the crawlspace
 	poi(50, FLOOR + 1, 64)
 
 
@@ -140,3 +147,5 @@ func _shed(x0: int, z0: int) -> void:
 		box(x0 + 1 + i * 2, gy, z0 + 1, x0 + 1 + i * 2, gy + rng.randi_range(2, 5), z0 + 1, Blocks.SCRAP)
 	put(x0 + 4, gy, z0 + 6, Blocks.CHEESE)
 	poi(x0 + 4, gy, z0 + 4)
+	den(x0 + 2, gy + 1, z0 + 3, x0 + 6, gy + 6, z0 + 7, "junk", 0, 1.0)   # a nest among the tools (the shed's floor is at gy)
+	wire(Vector3i(x0, gy + 4, z0 + 1), Vector3i(x0, gy + 4, z0 + 7), ORANGE)   # an extension lead, chewed

@@ -108,7 +108,7 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 			script = a[2]
 	if script == null:
 		MapGenerator.generate(world, map_seed, cheese_at_least)
-		return {"nests": [], "flipped": false}
+		return {"nests": [], "flipped": false, "secrets": []}
 	var kit: ArenaKit = script.new()
 	kit.w = world
 	kit.rng.seed = hash("%s:%d" % [id, map_seed])
@@ -135,7 +135,14 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 	var nests: Array[Vector3i] = []
 	if menagerie:
 		nests = nest_sites(world, kit.rng)
-	return {"nests": nests, "flipped": flipped}
+	# the rats' secrets in both halves ([kind, Vector3i a rat stands at]); the
+	# copy is the 180-degree turn, and turning the map round only swaps the sets
+	var secrets: Array = []
+	for s: Array in kit.secrets:
+		var c: Vector3i = s[1]
+		secrets.append([s[0], c])
+		secrets.append([s[0], Vector3i(ArenaKit.SX - 1 - c.x, c.y, ArenaKit.SZ - 1 - c.z)])
+	return {"nests": nests, "flipped": flipped, "secrets": secrets}
 
 
 static func _count_half(world: VoxelWorld, id: int) -> int:
@@ -417,6 +424,39 @@ static func routes_home(world: VoxelWorld, start: Vector3i) -> PackedInt32Array:
 				queue.append(p)
 			e = step_next[e]
 	return dist
+
+
+static func dig_to_hollow(world: VoxelWorld, c: Vector3i, reach := 10) -> int:
+	## The fewest blocks of dirt (or the resources the rats left in it) a rat
+	## standing at c has to dig to break into a hollow at least 3 below its
+	## feet, going down from where it stands, or -1. (Loose dirt on a floor
+	## means something's under it: this measures that it is.)
+	var cost := {c: 0}
+	var front: Array[Vector3i] = [c]
+	var next: Array[Vector3i] = []
+	var spent := 0
+	while spent <= reach:
+		while not front.is_empty():
+			var p: Vector3i = front.pop_back()
+			if p.y <= c.y - 3 and (world.get_cell(p) == Blocks.AIR or world.get_cell(p) == Blocks.LADDER):
+				return spent
+			for d: Vector3i in DIRS:
+				var q := p + d
+				if cost.has(q) or q.y < maxi(1, c.y - 14) or q.y > c.y or absi(q.x - c.x) > reach or absi(q.z - c.z) > reach:
+					continue
+				if q.y == c.y and (absi(q.x - c.x) > 1 or absi(q.z - c.z) > 1):
+					continue
+				var id := world.get_cell(q)
+				if id == Blocks.AIR or id == Blocks.LADDER:
+					cost[q] = spent
+					front.append(q)
+				elif id == Blocks.DIRT or id == Blocks.CHEESE or id == Blocks.SCRAP:
+					cost[q] = spent + 1
+					next.append(q)
+		front = next
+		next = []
+		spent += 1
+	return -1
 
 
 static func _settle(world: VoxelWorld, c: Vector3i) -> Vector3i:

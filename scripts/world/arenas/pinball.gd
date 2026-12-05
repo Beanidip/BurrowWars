@@ -70,6 +70,42 @@ func _cabinet(z0: int, colour: int) -> void:
 	box(13, F + 26, z0 + 1, 13, F + 28, z1 - 1, paint(WHITE))              # the marquee
 	stairs(29, F, zc - 1, -1, 0, 12, 3, paint(RED), F)                     # a stool up to the panel
 	poi(15, PLAY, zc)
+	_cabinet_inside(z0, z1)
+
+
+func _cabinet_inside(z0: int, z1: int) -> void:
+	## The rats live in the cabinet: from the coin room a ladder climbs through
+	## a gnawed hole to the circuit board floor (a hole chewed out onto the
+	## control panel), another to the nest under the marquee, and a last one
+	## out through the roof.
+	var b1 := F + 11                        # the board's top (rats stand at PLAY)
+	var b2 := F + 20                        # the nest floor (rats stand at F + 21)
+	box(3, F + 10, z0 + 1, 12, b1, z1 - 1, paint(GREEN))                  # the circuit board
+	for k in 4:                                                           # its copper traces
+		var tz := rng.randi_range(z0 + 2, z1 - 2)
+		box(4, b1, tz, 11, b1, tz, Blocks.SCRAP if k % 2 == 0 else paint(GOLD))
+	for k in 3:                                                           # chips on it
+		var cx := rng.randi_range(5, 9)
+		var cz := rng.randi_range(z0 + 3, z1 - 4)
+		box(cx, PLAY, cz, cx + 1, PLAY, cz + 1, paint(BLACK))
+	box(3, b2, z0 + 1, 12, b2, z1 - 1, paint(BROWN))                      # the nest's floor (a cardboard shelf)
+	box(3, F + 10, z0 + 1, 3, b1, z0 + 1, Blocks.AIR)
+	ladder(3, z0 + 1, F + 1, b1)
+	box(3, b2, z1 - 1, 3, b2, z1 - 1, Blocks.AIR)
+	ladder(3, z1 - 1, PLAY, b2)
+	box(12, F + 29, z0 + 1, 12, F + 29, z0 + 1, Blocks.AIR)
+	ladder(12, z0 + 1, F + 21, F + 29)
+	gnaw_hole(13, PLAY, z0 + 3, 13, PLAY + 1, z0 + 4)                     # out onto the control panel
+	# the board floor: a workshop among the wires; the nest: shredded tickets
+	wire(Vector3i(2, PLAY + 2, z0 + 1), Vector3i(2, PLAY + 2, z1 - 1), RED)
+	wire(Vector3i(2, PLAY + 5, z0 + 1), Vector3i(2, PLAY + 5, z1 - 1), YELLOW)
+	wire(Vector3i(4, F + 9, z0), Vector3i(11, F + 9, z0), BLUE)
+	den(5, PLAY, z0 + 2, 12, PLAY + 6, z1 - 2, "electronics")
+	den(4, F + 21, z0 + 2, 11, F + 27, z1 - 2, "paper", 0, 0.6)
+	for k in 8:                                                           # prize tickets everywhere
+		var t := Vector3i(rng.randi_range(4, 11), F + 21, rng.randi_range(z0 + 2, z1 - 2))
+		if at(t.x, t.y, t.z) == Blocks.AIR and Blocks.SOLID[at(t.x, t.y - 1, t.z)] == 1 and _clear_for_heap(t.x, t.y, t.z):
+			put(t.x, t.y, t.z, paint(pick([PINK, ORANGE, YELLOW])))
 
 
 func _table() -> void:

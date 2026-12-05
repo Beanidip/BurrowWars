@@ -416,6 +416,9 @@ func _navigate() -> void:
 	var d := target - rat.position
 	if rat.in_water:
 		rat.jump_held = d.y > -0.5
+		if stuck_t > 2.0:
+			rat.jump_held = true     # (getting nowhere down there: surface and climb out onto the bank)
+			rat.jump_pressed = true
 	if rat.on_ladder:
 		rat.jump_held = d.y > 0.4
 		rat.down_held = d.y < -0.4
@@ -575,6 +578,9 @@ func _step_up(c: Vector3i, dir: Vector3i) -> void:
 		if m.try_place_mat(rat, ahead, "dirt") == "":
 			return
 	if rat.on_floor and _solid(ahead):
+		rat.jump_pressed = true
+	elif _solid(ahead) and (rat.in_water or m.world.block_at(rat.position + Vector3(0, 0.1, 0)) == Blocks.WATER):
+		rat.jump_held = true      # (swimming: rise to the surface and kick out onto the bank)
 		rat.jump_pressed = true
 	_walk(dir)
 

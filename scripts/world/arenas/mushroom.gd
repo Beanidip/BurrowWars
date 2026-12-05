@@ -44,6 +44,17 @@ func build() -> void:
 	for p: Array in pick_n([[30, 22, "x"], [8, 60, "z"], [44, 30, "z"], [22, 118, "x"], [52, 84, "x"]], 2):
 		hcyl(p[2], (p[0] if p[2] == "x" else p[1]), (p[0] if p[2] == "x" else p[1]) + 11, F + 1.6, (p[1] if p[2] == "x" else p[0]) + 0.5, 2.6, Blocks.WOOD, 1.6)
 		poi(p[0], F, p[1])
+		# someone lives in the log: moss bedding, a cheese, gnawed bark
+		var lx0: int = p[0] if p[2] == "x" else p[0] - 1
+		var lz0: int = p[1] - 1 if p[2] == "x" else p[1]
+		var lx1: int = p[0] + 11 if p[2] == "x" else p[0] + 1
+		var lz1: int = p[1] + 1 if p[2] == "x" else p[1] + 11
+		bedding(lx0 + 2, F, lz0, lx1 - 2, lz1, SHREDS["garden"], 0.4)
+		var mid := Vector3i((lx0 + lx1) / 2, F, (lz0 + lz1) / 2)
+		if at(mid.x, mid.y, mid.z) == Blocks.AIR:
+			put(mid.x, mid.y, mid.z, Blocks.CHEESE)
+		chew(lx0, F, lz0 - 2, lx1, F + 4, lz1 + 2, 5, PEACH)
+		record_den(lx0 + 1, F, lz0, lx1 - 1, lz1)
 	for p: Vector2i in pick_n([Vector2i(34, 12), Vector2i(14, 30), Vector2i(48, 48), Vector2i(26, 90), Vector2i(56, 98),
 			Vector2i(12, 108), Vector2i(30, 124), Vector2i(58, 36), Vector2i(22, 64), Vector2i(50, 122)], 6):
 		var gy := w.surface_y(p.x, p.y)
@@ -93,6 +104,16 @@ func _giant(cx: float, cz: float, h: int, r: float, cap: float, door: int) -> vo
 			var wz := floori(cz + sin(a) * (r - 0.8))
 			box(wx, y + 2, wz, wx, y + 3, wz, Blocks.AIR)
 		put(floori(cx) - 1, y + 3, floori(cz) - 2, Blocks.GLOW)
+	# the rats live in the stem: bedding round every floor, a nest at the top,
+	# something odd at the bottom
+	var inner := r - 2.0
+	for y: int in [F] + levels.map(func(l: int) -> int: return l + 1):
+		bedding(floori(cx - inner), y, floori(cz - inner), floori(cx + inner), floori(cz + inner), SHREDS["garden"], 0.3)
+	if not levels.is_empty():
+		nest(floori(cx), levels[-1] + 1, floori(cz) - 1, SHREDS["garden"])
+		record_den(floori(cx - inner), levels[-1] + 1, floori(cz - inner), floori(cx + inner), floori(cz + inner))
+	if r >= 5.0:
+		curio(floori(cx) - 1, F, floori(cz) - 2)
 	if not levels.is_empty():
 		var room: int = pick(levels)
 		put(floori(cx) + 1, room + 1, floori(cz) - 1, Blocks.CHEESE)

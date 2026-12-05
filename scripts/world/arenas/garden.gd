@@ -67,6 +67,17 @@ func _bed(x0: int, z0: int, x1: int, z1: int, sunflowers: bool) -> void:
 	box(x0 + 1, F + 3, z0 + 1, x1 - 1, F + 3, z1 - 1, Blocks.GRASS)
 	stairs(x0 - 4, F, (z0 + z1) / 2, 1, 0, 4, 2, Blocks.STONE, F)
 	stairs((x0 + x1) / 2, F, z1 + 4, 0, -1, 4, 2, Blocks.STONE, F)
+	# a rat's larder dug into the soil, under a patch of turned earth (shuffled)
+	for k in 12:
+		var px := rng.randi_range(x0 + 3, x1 - 3)
+		var pz := rng.randi_range(z0 + 3, z1 - 3)
+		if absi(px - (x0 + 5)) <= 2 and absi(pz - (z0 + 5)) <= 2 or absi(px - (x1 - 5)) <= 2 and absi(pz - (z1 - 5)) <= 2:
+			continue   # (not under a sunflower)
+		box(px - 1, F, pz - 1, px + 1, F + 1, pz + 1, Blocks.AIR)
+		jumble(px - 1, F, pz - 1, px + 1, F, pz + 1, [Blocks.AIR], {Blocks.AIR: 4, paint(OLIVE): 2, Blocks.SCRAP: 2}, 1)
+		box(px - 1, F + 3, pz - 1, px + 1, F + 3, pz + 1, Blocks.DIRT)
+		secrets.append(["cache", Vector3i(px, F + 4, pz)])
+		break
 	var top := F + 4
 	if sunflowers:
 		# two sunflowers: a stalk with leaves to climb, a head 20+ up you can stand on
@@ -97,6 +108,19 @@ func _bed(x0: int, z0: int, x1: int, z1: int, sunflowers: bool) -> void:
 func _oak(x: int, z: int) -> void:
 	cyl(x + 0.5, z + 0.5, 2.2, F, F + 22, Blocks.WOOD)
 	ladder(x + 3, z + 1, F, F + 21)
+	# the trunk is hollow: a gnawed way in at the roots, a den inside, a rope
+	# up to a knothole onto the ivy
+	box(x - 1, F, z - 1, x + 1, F + 14, z + 1, Blocks.AIR)
+	gnaw_hole(x - 2, F, z, x - 2, F + 1, z)
+	ladder(x + 1, z + 1, F, F + 14)
+	box(x + 2, F + 14, z + 1, x + 2, F + 15, z + 1, Blocks.AIR)
+	put(x - 1, F, z - 1, Blocks.CHEESE)
+	put(x, F, z - 1, paint(OLIVE))
+	put(x + 1, F, z - 1, Blocks.SCRAP)
+	put(x - 1, F, z + 1, paint(BROWN))
+	put(x - 2, F + 3, z - 1, Blocks.GLOW)
+	chew(x - 2, F, z - 2, x + 2, F + 14, z + 2, 6, PEACH)
+	secrets.append(["den", Vector3i(x, F, z)])
 	ball(x + 0.5, F + 26, z + 0.5, 9.0, Blocks.LEAVES, 0.6, [Blocks.AIR])
 	box(x - 6, F + 21, z, x + 6, F + 21, z, Blocks.WOOD)                    # a bough to walk along
 	box(x - 6, F + 22, z, x + 6, F + 23, z + 1, Blocks.AIR)                 # (room on it, through the leaves)

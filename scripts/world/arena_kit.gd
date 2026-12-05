@@ -189,8 +189,8 @@ func tunnel(a: Vector3, b: Vector3, r: float, id := Blocks.AIR) -> void:
 			for x in range(floori(lo.x), ceili(hi.x) + 1):
 				var p := Vector3(x + 0.5, y + 0.5, z + 0.5)
 				var t := clampf((p - a).dot(ab) / len2, 0.0, 1.0)
-				if p.distance_to(a + ab * t) <= r and at(x, y, z) != Blocks.BEDROCK:
-					put(x, y, z, id)
+				if p.distance_to(a + ab * t) <= r and at(x, y, z) != Blocks.BEDROCK and (at(x, y, z) != Blocks.LADDER or id != Blocks.AIR):
+					put(x, y, z, id)   # (carving leaves ladders where they are)
 
 
 func walk_tunnel(a: Vector3, b: Vector3, h := 2, half_w := 1) -> void:
@@ -198,15 +198,24 @@ func walk_tunnel(a: Vector3, b: Vector3, h := 2, half_w := 1) -> void:
 	## 2 * half_w + 1 wide, stepping at most one block at a time.
 	var steps := ceili(maxf(absf(b.x - a.x), absf(b.z - a.z)))
 	steps = maxi(steps, ceili(absf(b.y - a.y)) * 2)
+	var last := Vector3i(-999, 0, 0)
 	for i in steps + 1:
 		var p := a.lerp(b, float(i) / maxf(steps, 1))
-		var fy := floori(p.y)
-		for dz in range(-half_w, half_w + 1):
-			for dx in range(-half_w, half_w + 1):
-				for dy in h:
-					var c := Vector3i(floori(p.x) + dx, fy + dy, floori(p.z) + dz)
-					if at(c.x, c.y, c.z) != Blocks.BEDROCK:
-						put(c.x, c.y, c.z, Blocks.AIR)
+		var here := Vector3i(floori(p.x), floori(p.y), floori(p.z))
+		_carve_slot(here.x, here.y, here.z, h, half_w)
+		if last.x != -999 and last.x != here.x and last.z != here.z:
+			# (a diagonal step: carve the corner too, as a rat can't walk diagonally)
+			_carve_slot(here.x, mini(here.y, last.y), last.z, h + absi(here.y - last.y), half_w)
+		last = here
+
+
+func _carve_slot(x: int, y: int, z: int, h: int, half_w: int) -> void:
+	for dz in range(-half_w, half_w + 1):
+		for dx in range(-half_w, half_w + 1):
+			for dy in h:
+				var id := at(x + dx, y + dy, z + dz)
+				if id != Blocks.BEDROCK and id != Blocks.LADDER:   # (a tunnel crossing a ladder leaves it climbable)
+					put(x + dx, y + dy, z + dz, Blocks.AIR)
 
 
 func stairs(x: int, y: int, z: int, dx: int, dz: int, steps: int, width: int, id: int, base_y := -1) -> void:
@@ -349,6 +358,7 @@ const CAVE_DOORS := 3           # ladder shafts from the floor down into them
 const SECTOR := 16
 
 var cave_rooms: Array[Vector3] = []
+var cave_feet: Array[Vector3] = []   # the foot of each ladder shaft down from the floor
 
 
 func cave_top() -> int:
@@ -373,6 +383,7 @@ func underground() -> void:
 	_riches()
 	small_mushrooms(8, F - 2, F + 2)
 	small_mushrooms(6, 3, cave_top())
+	rat_secrets()
 
 
 func _far_from_base(x: float, z: float, r: float) -> bool:
@@ -502,6 +513,7 @@ func _cave_doors() -> void:
 		put(s.x + 1, bottom - 1, s.z + 1, Blocks.GLOW)   # (a lamp in the shaft's floor)
 		poi(s.x, s.y, s.z)
 		doors.append(s)
+		cave_feet.append(Vector3(s.x + 0.5, bottom, s.z + 0.5))
 
 
 func _door_floor(x: int, z: int) -> int:
@@ -695,3 +707,632 @@ func bin_somewhere(cands: Array, size: int, wall: int, mix: Dictionary, cheese: 
 			bin(p.x, p.y, size, fy, wall, mix, cheese)
 			return true
 	return false
+
+
+# ---------------------------------------------------------------- rat civilisation (every arena)
+# The human world is the terrain; the rats' world is the level. Helpers for
+# dens in furniture and appliances (gnawed doorways, nests, stashes, wires,
+# curiosities), and the secrets pass, which gives every arena the same
+# language: LOOSE DIRT ON A FLOOR ALWAYS MEANS SOMETHING IS UNDER IT. Dig it
+# and a stair leads down to a cache, an abandoned hideout, a shortcut to the
+# caves, emergency supplies by the base, the smugglers' run to the middle, or
+# the way down to a rat settlement.
+
+const SHREDS := {                 # nest bedding: shredded whatever the rats found
+	"paper": [WHITE, LGREY, PEACH],
+	"fabric": [WHITE, YELLOW, PEACH],
+	"electronics": [WHITE, LGREY, PINK],
+	"kitchen": [WHITE, YELLOW, PEACH],
+	"junk": [BROWN, PEACH, GREY],
+	"garden": [OLIVE, BROWN, LIME],
+}
+const STASHES := {                # what a den keeps, by where it is (block id -> weight)
+	"paper": {Blocks.SCRAP: 2, 10000: 2},                 # (10000: the theme's bedding colour)
+	"fabric": {Blocks.SCRAP: 2, 10000: 3},
+	"electronics": {Blocks.SCRAP: 6, 10001: 2},           # (10001: green circuit board)
+	"kitchen": {Blocks.SCRAP: 1, 10000: 2},
+	"junk": {Blocks.SCRAP: 5, 10000: 1},
+	"garden": {Blocks.SCRAP: 1, Blocks.DIRT: 2, 10000: 1},
+}
+const DEN_CHEESE := {"paper": 1, "fabric": 1, "electronics": 0, "kitchen": 2, "junk": 1, "garden": 1}
+const DIRS4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const SECRET_GAP := 13.0          # dirt secrets at least this far apart
+
+var secrets: Array = []           # [kind, Vector3i a rat stands at] in team 0's half (Arenas copies and turns them)
+var _taken: Array[Vector3i] = []
+
+
+func chew(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, count: int, colour: int) -> void:
+	## Gnaw marks: a few exposed faces in the box nibbled to a paler shade.
+	for k in count * 6:
+		if count <= 0:
+			return
+		var c := Vector3i(rng.randi_range(mini(x0, x1), maxi(x0, x1)), rng.randi_range(mini(y0, y1), maxi(y0, y1)), rng.randi_range(mini(z0, z1), maxi(z0, z1)))
+		var id := at(c.x, c.y, c.z)
+		if Blocks.SOLID[id] == 0 or _sacred(id) or Blocks.is_glass(id):
+			continue
+		for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0)]:
+			if at(c.x + d.x, c.y + d.y, c.z + d.z) == Blocks.AIR:
+				put(c.x, c.y, c.z, paint(colour))
+				count -= 1
+				break
+
+
+func _sacred(id: int) -> bool:
+	## Blocks the rats leave alone: resources, bases, liquids, ladders, lamps.
+	return id == Blocks.CHEESE or id == Blocks.SCRAP or id == Blocks.BASE_BLUE or id == Blocks.BASE_RED or id == Blocks.WATER \
+		or id == Blocks.LAVA or id == Blocks.LADDER or id == Blocks.GLOW or id == Blocks.BEDROCK or id == Blocks.WALL_SPRING
+
+
+func gnaw_hole(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int) -> void:
+	## A doorway chewed through a wall: the box opened, its rim nibbled ragged
+	## (never below the sill, so it doesn't trip anyone).
+	box(x0, y0, z0, x1, y1, z1, Blocks.AIR)
+	var thin_x := x0 == x1
+	for k in rng.randi_range(2, 4):
+		var c: Vector3i
+		if rng.randf() < 0.5:
+			c = Vector3i(rng.randi_range(x0, x1), y1 + 1, rng.randi_range(z0, z1))
+		elif thin_x:
+			c = Vector3i(x0, rng.randi_range(y0 + 1, y1), z0 - 1 if rng.randf() < 0.5 else z1 + 1)
+		else:
+			c = Vector3i(x0 - 1 if rng.randf() < 0.5 else x1 + 1, rng.randi_range(y0 + 1, y1), z0)
+		if Blocks.SOLID[at(c.x, c.y, c.z)] == 1 and not _sacred(at(c.x, c.y, c.z)):
+			put(c.x, c.y, c.z, Blocks.AIR)
+
+
+func bedding(x0: int, y: int, z0: int, x1: int, z1: int, colours: Array, density := 0.45, walls_only := true) -> void:
+	## Shredded nest stuff one deep on the floor (y: where a rat stands),
+	## along the walls only unless asked, so it never blocks a way through.
+	for z in range(mini(z0, z1), maxi(z0, z1) + 1):
+		for x in range(mini(x0, x1), maxi(x0, x1) + 1):
+			if at(x, y, z) != Blocks.AIR or Blocks.SOLID[at(x, y - 1, z)] == 0 or at(x, y + 1, z) != Blocks.AIR or rng.randf() > density:
+				continue
+			if walls_only:
+				var by_wall := false
+				for d: Vector2i in DIRS4:
+					by_wall = by_wall or (Blocks.SOLID[at(x + d.x, y, z + d.y)] == 1 and at(x + d.x, y, z + d.y) != Blocks.LADDER)
+				if not by_wall:
+					continue
+			put(x, y, z, paint(pick(colours)))
+
+
+func nest(cx: int, y: int, cz: int, colours: Array) -> void:
+	## A round rat's nest on the floor: a ring of bedding (one high, so you
+	## can step over it) round a soft hollow, with a way in on one side.
+	var door: Vector2i = pick(DIRS4)
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			var d := Vector2(dx, dz).length()
+			if d > 2.4 or at(cx + dx, y, cz + dz) != Blocks.AIR or Blocks.SOLID[at(cx + dx, y - 1, cz + dz)] == 0:
+				continue
+			if Vector2(dx, dz).dot(Vector2(door)) > d * 0.7:
+				continue   # (the way in)
+			if d >= 1.4 and rng.randf() < 0.8 and at(cx + dx, y + 1, cz + dz) == Blocks.AIR and at(cx + dx, y + 2, cz + dz) == Blocks.AIR:
+				put(cx + dx, y, cz + dz, paint(pick(colours)))
+
+
+func wire(a: Vector3i, b: Vector3i, colour: int) -> void:
+	## A chewed cable run along a wall: a coloured stripe set into the solid
+	## surface from a to b (one axis), the bare copper showing every few blocks
+	## (scrap: worth digging out).
+	var d := (b - a).sign()
+	var n := maxi(maxi(absi(b.x - a.x), absi(b.y - a.y)), absi(b.z - a.z))
+	for i in n + 1:
+		var c := a + d * i
+		var id := at(c.x, c.y, c.z)
+		if Blocks.SOLID[id] == 1 and not _sacred(id) and not Blocks.is_glass(id):
+			put(c.x, c.y, c.z, Blocks.SCRAP if i % 5 == 2 else paint(colour))
+
+
+func lantern(x: int, y: int, z: int) -> void:
+	## A matchstick post with a glow crystal on it (y: where it stands).
+	if at(x, y, z) == Blocks.AIR and at(x, y + 1, z) == Blocks.AIR and Blocks.SOLID[at(x, y - 1, z)] == 1:
+		put(x, y, z, Blocks.WOOD)
+		put(x, y + 1, z, Blocks.GLOW)
+
+
+func curio(x: int, y: int, z: int, kind := "") -> void:
+	## Something odd the rats left behind (y: where it stands), in a 3 x 3 spot.
+	if kind == "":
+		kind = pick(["shrine", "hoard", "library", "trap"])
+	match kind:
+		"shrine":   # a cheese on a matchbox altar between two glow-crystal candles
+			put(x, y, z, paint(RED))
+			put(x, y + 1, z, Blocks.CHEESE)
+			for dx: int in [-1, 1]:
+				if at(x + dx, y, z) == Blocks.AIR:
+					put(x + dx, y, z, Blocks.GLOW)
+		"hoard":    # shiny things: gold foil, glass beads, a scrap crown
+			for k in 5:
+				var c := Vector3i(x + rng.randi_range(-1, 1), y, z + rng.randi_range(-1, 1))
+				if at(c.x, c.y, c.z) == Blocks.AIR:
+					put(c.x, c.y, c.z, pick([paint(GOLD), paint(GOLD), paint(CYAN_GLASS), Blocks.SCRAP]))
+		"library":  # stacks of postage-stamp books
+			for k in 3:
+				var c := Vector3i(x + rng.randi_range(-1, 1), y, z + rng.randi_range(-1, 1))
+				for h in rng.randi_range(1, 2):
+					if at(c.x, c.y + h, c.z) == Blocks.AIR or h == 0:
+						put(c.x, c.y + h, c.z, paint(pick([RED, NAVY, OLIVE, MAROON, TEAL])))
+				if at(c.x, c.y, c.z) == Blocks.AIR:
+					put(c.x, c.y, c.z, paint(pick([RED, NAVY, OLIVE, MAROON, TEAL])))
+		"trap":     # a sprung mousetrap, kept as a trophy, the bait still on it
+			for dx in range(-1, 2):
+				if at(x + dx, y, z) == Blocks.AIR:
+					put(x + dx, y, z, Blocks.WOOD)
+			if at(x, y + 1, z) == Blocks.AIR:
+				put(x, y + 1, z, Blocks.SCRAP)
+			if at(x + 1, y + 1, z) == Blocks.AIR:
+				put(x + 1, y + 1, z, Blocks.CHEESE)
+
+
+func _stash_id(id: int, theme: String) -> int:
+	if id == 10000:
+		return paint(pick(SHREDS[theme]))
+	if id == 10001:
+		return paint(GREEN)
+	return id
+
+
+func _clear_for_heap(x: int, y: int, z: int) -> bool:
+	## A 2 x 2 heap at (x, y, z) wouldn't sit on or beside a ladder or in a doorway.
+	for dz in range(-1, 3):
+		for dx in range(-1, 3):
+			if at(x + dx, y, z + dz) == Blocks.LADDER or at(x + dx, y - 1, z + dz) == Blocks.LADDER:
+				return false
+			if dx >= 0 and dx <= 1 and dz >= 0 and dz <= 1 and (at(x + dx, y, z + dz) != Blocks.AIR or Blocks.SOLID[at(x + dx, y - 1, z + dz)] == 0):
+				return false
+	return true
+
+
+func den(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, theme: String, extra_cheese := 0, curio_odds := 0.35) -> void:
+	## Furnish a hollow (x0..x1, z0..z1 inside; y0 where a rat stands, y1 the
+	## top air layer) as a rat den: bedding along the walls, a nest if there's
+	## head room, a stash in a corner (what it holds depends on where it is:
+	## electronics keep scrap, kitchens cheese, furniture nesting stuff), a glow
+	## crystal, gnaw marks, sometimes a curiosity.
+	var cols: Array = SHREDS[theme]
+	var mx := (x0 + x1) / 2
+	var mz := (z0 + z1) / 2
+	bedding(x0, y0, z0, x1, z1, cols, 0.35)
+	if y1 - y0 >= 2 and x1 - x0 >= 4 and z1 - z0 >= 4:
+		nest(mx, y0, mz, cols)
+	# the stash: a corner heap, its cheese on top where it shows
+	var sx := -1
+	var sz := -1
+	for corner: Vector2i in pick_n([Vector2i(x0, z0), Vector2i(x1 - 1, z0), Vector2i(x0, z1 - 1), Vector2i(x1 - 1, z1 - 1)], 4):
+		if _clear_for_heap(corner.x, y0, corner.y):
+			sx = corner.x
+			sz = corner.y
+			break
+	var mix := {}
+	for id: int in STASHES[theme]:
+		mix[_stash_id(id, theme)] = int(mix.get(_stash_id(id, theme), 0)) + int(STASHES[theme][id])
+	var cheese := int(DEN_CHEESE[theme]) + extra_cheese
+	if sx >= 0:
+		jumble(sx, y0, sz, sx + 1, y0, sz + 1, [Blocks.AIR] + cols.map(func(c: int) -> int: return paint(c)), mix, cheese)
+	else:   # (no corner free of ladders and doorways: just the cheese, by a wall)
+		for k in 30:
+			if cheese <= 0:
+				break
+			var c := Vector3i(rng.randi_range(x0, x1), y0, rng.randi_range(z0, z1))
+			if at(c.x, c.y, c.z) == Blocks.AIR and Blocks.SOLID[at(c.x, c.y - 1, c.z)] == 1 and at(c.x, c.y - 1, c.z) != Blocks.LADDER \
+					and at(c.x + 1, c.y, c.z) != Blocks.LADDER and at(c.x - 1, c.y, c.z) != Blocks.LADDER and at(c.x, c.y, c.z + 1) != Blocks.LADDER and at(c.x, c.y, c.z - 1) != Blocks.LADDER:
+				put(c.x, c.y, c.z, Blocks.CHEESE)
+				cheese -= 1
+	if theme == "electronics":
+		for k in 2:
+			var y := rng.randi_range(y0, y1)
+			wire(Vector3i(x0 - 1, y, z0), Vector3i(x0 - 1, y, z1), pick([RED, YELLOW, BLUE]))
+			wire(Vector3i(x0, y1 + 1, rng.randi_range(z0, z1)), Vector3i(x1, y1 + 1, rng.randi_range(z0, z1)), pick([RED, YELLOW, BLUE]))
+	# a glow crystal on the wall, gnaw marks round the room
+	var lamp := Vector3i(x1 + 1, mini(y0 + 2, y1), mz)
+	if Blocks.SOLID[at(lamp.x, lamp.y, lamp.z)] == 1 and not _sacred(at(lamp.x, lamp.y, lamp.z)):
+		put(lamp.x, lamp.y, lamp.z, Blocks.GLOW)
+	chew(x0 - 1, y0, z0 - 1, x1 + 1, y1 + 1, z1 + 1, 4, PEACH)
+	if rng.randf() < curio_odds and x1 - x0 >= 4 and z1 - z0 >= 4:
+		curio(pick([x0 + 1, x1 - 1]), y0, pick([z0 + 1, z1 - 1]))
+	secrets.append(["den", _open_spot(x0, y0, z0, x1, z1)])
+
+
+func record_den(x0: int, y: int, z0: int, x1: int, z1: int) -> void:
+	## Note a hand-made den (its open spot nearest the middle) with the secrets.
+	secrets.append(["den", _open_spot(x0, y, z0, x1, z1)])
+
+
+func _open_spot(x0: int, y: int, z0: int, x1: int, z1: int) -> Vector3i:
+	## The open floor spot nearest the middle of a room (where a rat could
+	## stand), for the record.
+	var mid := Vector2((x0 + x1) * 0.5, (z0 + z1) * 0.5)
+	var best := Vector3i((x0 + x1) / 2, y, (z0 + z1) / 2)
+	var bd := 1e9
+	for z in range(z0, z1 + 1):
+		for x in range(x0, x1 + 1):
+			if at(x, y, z) == Blocks.AIR and Blocks.SOLID[at(x, y - 1, z)] == 1 and at(x, y + 1, z) == Blocks.AIR:
+				var d := Vector2(x, z).distance_to(mid)
+				if d < bd:
+					bd = d
+					best = Vector3i(x, y, z)
+	return best
+
+
+# --- the secrets pass: dirt-plugged stairs down to something
+
+
+func rat_secrets() -> void:
+	## Run by underground(): each kind where there's room for it, every one a
+	## floor spot with a dirt-plugged stair down (the escape tunnel is left
+	## open, so it can be used in a hurry).
+	var spots := _secret_spots()
+	var b := MapGenerator.base_center(0)
+	var near_base: Array = []
+	var mid: Array = []
+	var far: Array = []
+	for s: Vector3i in spots:
+		var d := Vector2(s.x - b.x, s.z - b.z).length()
+		if d >= 21.0 and d <= 30.0:
+			near_base.append(s)
+		elif d > 30.0 and d <= 52.0:
+			mid.append(s)
+		if d > 30.0:
+			far.append(s)
+	var nearest_first := spots.duplicate()
+	nearest_first.sort_custom(func(p: Vector3i, q: Vector3i) -> bool: return Vector2(p.x - b.x, p.z - b.z).length() < Vector2(q.x - b.x, q.z - b.z).length())
+	for kind: String in ["escape", "supplies"]:   # (near the base; further out if there's no room)
+		if not _place_secret(kind, near_base):
+			_place_secret(kind, nearest_first)
+	if not _place_secret("run", mid):
+		_place_secret("run", far)
+	for k in 2:
+		_place_secret("shortcut", far)
+	for k in 2:
+		_place_secret("hideout", far)
+	for k in 3:
+		_place_secret("cache", far)
+	if rng.randf() < 0.75:
+		_settlement()
+
+
+var _walk := PackedByteArray()   # where a rat can walk from its base, when the secrets pass starts
+
+
+func _secret_spots() -> Array:
+	## Floor spots a rat can walk to from its base.
+	_walk = Arenas.reach(w, [Vector3i(MapGenerator.approach_point(0).floor())] as Array[Vector3i])
+	var walk := _walk
+	var out: Array = []
+	for z in range(4, SZ - 4, 3):
+		for x in range(4, HALF - 3, 3):
+			if _far_from_base(x, z, 20.0):
+				var y := _secret_floor(x, z)
+				if y > 0 and walk[Arenas._idx(Vector3i(x, y, z))] == 1:
+					out.append(Vector3i(x, y, z))
+	return pick_n(out, out.size())
+
+
+func _secret_floor(x: int, z: int) -> int:
+	## The floor height at (x, z) if a rat could stand there with a little
+	## room round it (open 3 x 3, 3 high, on solid floor), or -1.
+	for y in range(F + 2, F - 10, -1):
+		var ok := true
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				var floor_id := at(x + dx, y - 1, z + dz)
+				if Blocks.SOLID[floor_id] == 0 or floor_id == Blocks.BASE_BLUE or floor_id == Blocks.BASE_RED or floor_id == Blocks.WALL_SPRING \
+						or floor_id == Blocks.LADDER or at(x + dx, y, z + dz) != Blocks.AIR or at(x + dx, y + 1, z + dz) != Blocks.AIR or at(x + dx, y + 2, z + dz) != Blocks.AIR:
+					ok = false
+					break
+			if not ok:
+				break
+		if ok:
+			return y
+	return -1
+
+
+func _place_secret(kind: String, spots: Array) -> bool:
+	for s: Vector3i in spots:
+		var ok := true
+		for t: Vector3i in _taken:
+			ok = ok and Vector2(s.x - t.x, s.z - t.z).length() >= SECRET_GAP
+		if not ok:
+			continue
+		for dir: Vector2i in pick_n(DIRS4, 4):
+			if _try_secret(kind, s, dir):
+				_taken.append(s)
+				return true
+	return false
+
+
+func _nearest_room(p: Vector3) -> Vector3:
+	var best := Vector3(-1, -1, -1)
+	for r: Vector3 in cave_rooms:
+		if best.x < 0 or r.distance_to(p) < best.distance_to(p):
+			best = r
+	return best
+
+
+func _try_secret(kind: String, s: Vector3i, dir: Vector2i) -> bool:
+	match kind:
+		"cache", "supplies":
+			var end := _ramp_end(s, dir, s.y - 3)
+			if end.y < 0 or not _room_ok(end, dir, 3, 3, 2):
+				return false
+			_ramp(s, dir, s.y - 3, 4)
+			var room := _room(end, dir, 3, 3, 2)
+			if kind == "supplies":   # emergency supplies by the base: scrap to build with (no cheese: too near a door)
+				jumble(room[0].x, room[0].y, room[0].z, room[1].x, room[0].y, room[1].z, [Blocks.AIR], {Blocks.SCRAP: 5, Blocks.WOOD: 1}, 0)
+			else:
+				var back := end + Vector3i(dir.x * 3, 0, dir.y * 3)
+				jumble(back.x - absi(dir.y), back.y, back.z - absi(dir.x), back.x + absi(dir.y), back.y, back.z + absi(dir.x), [Blocks.AIR], {Blocks.SCRAP: 3, paint(PEACH): 1, paint(WHITE): 1}, 1)
+			secrets.append([kind, s])
+			return true
+		"hideout":
+			var end := _ramp_end(s, dir, s.y - 4)
+			if end.y < 0 or not _room_ok(end, dir, 5, 5, 3):
+				return false
+			_ramp(s, dir, s.y - 4, 4)
+			var room := _room(end, dir, 5, 5, 3)
+			den(room[0].x, room[0].y, room[0].z, room[1].x, room[1].y, room[1].z, pick(["paper", "fabric", "junk"]), 0, 1.0)
+			secrets.pop_back()   # (recorded as the hideout instead)
+			# a little table: a matchstick leg under a bottle-cap top
+			var t := Vector3i((room[0].x + room[1].x) / 2, room[0].y, (room[0].z + room[1].z) / 2) + Vector3i(dir.x, 0, dir.y)
+			if at(t.x, t.y, t.z) == Blocks.AIR and at(t.x, t.y + 1, t.z) == Blocks.AIR:
+				put(t.x, t.y, t.z, Blocks.WOOD)
+				put(t.x, t.y + 1, t.z, Blocks.SCRAP)
+			# a back door into the caves, when there are caves near
+			var cave := _nearest_room(Vector3(t))
+			if cave.x >= 0 and cave.distance_to(Vector3(t)) < 26.0 and _dry_line(Vector3(t), Vector3(cave.x, t.y, cave.z)):
+				walk_tunnel(Vector3(t.x, t.y, t.z), Vector3(cave.x, t.y, cave.z), 2, 0)
+			secrets.append(["hideout", s])
+			return true
+		"shortcut", "escape":
+			var cave := _nearest_room(Vector3(s))
+			if cave.x < 0 or Vector2(cave.x - s.x, cave.z - s.z).length() > 40.0:
+				return false
+			var to_y := clampi(floori(cave.y) - 2, 4, s.y - 3)
+			var end := _ramp_end(s, dir, to_y)
+			if end.y < 0 or not _dry_line(Vector3(end), Vector3(cave.x, to_y, cave.z)):
+				return false
+			_ramp(s, dir, to_y, 0 if kind == "escape" else 4)
+			walk_tunnel(Vector3(end), Vector3(cave.x, to_y, cave.z), 2, 0)
+			if kind == "escape":   # marked by a lantern, so you find it in a hurry
+				var side := Vector2i(-dir.y, dir.x)
+				lantern(s.x + side.x * 2, s.y, s.z + side.y * 2)
+			secrets.append([kind, s])
+			return true
+		"run":
+			# the smugglers' run: down, then straight under everything to the
+			# middle of the map, where it meets the other team's run
+			for to_y: int in [cave_top() - 3, cave_top() - 7, 8]:
+				var end := _ramp_end(s, dir, to_y)
+				var mid := Vector3(63, to_y, 63)
+				if end.y < 0 or not _dry_line(Vector3(end), mid):
+					continue
+				_ramp(s, dir, to_y, 4)
+				walk_tunnel(Vector3(end), mid, 2, 0)
+				# a smuggler's cubby halfway: dropped goods
+				var half := (Vector3(end) + mid) * 0.5
+				var c := Vector3i(floori(half.x), to_y, floori(half.z) + 1)
+				if not _wet(c.x, c.y, c.z):
+					box(c.x, c.y, c.z, c.x + 1, c.y + 1, c.z + 1, Blocks.AIR)
+					put(c.x + 1, c.y, c.z + 1, Blocks.SCRAP)
+					put(c.x, c.y, c.z + 1, Blocks.SCRAP)
+				secrets.append(["run", s])
+				return true
+			return false
+	return false
+
+
+func _ramp_cells(s: Vector3i, dir: Vector2i, to_y: int) -> Array:
+	## The standing spots of a stair down from s (one block down every two
+	## steps, so it walks both ways) until it reaches to_y.
+	var out: Array = []
+	var n := (s.y - to_y) * 2
+	for i in range(1, n + 1):
+		out.append(Vector3i(s.x + dir.x * i, s.y - (i + 1) / 2, s.z + dir.y * i))
+	return out
+
+
+func _ramp_end(s: Vector3i, dir: Vector2i, to_y: int) -> Vector3i:
+	## Where the stair ends, or y = -1 if it can't be dug there.
+	if to_y >= s.y:
+		return Vector3i(0, -1, 0)
+	var cells := _ramp_cells(s, dir, to_y)
+	for c: Vector3i in cells:
+		if c.x < 2 or c.x > HALF - 2 or c.z < 2 or c.z > SZ - 3 or c.y < 3 or not _far_from_base(c.x, c.z, 20.0):
+			return Vector3i(0, -1, 0)
+		for y in range(c.y - 1, c.y + 3):
+			var id := at(c.x, y, c.z)
+			if id == Blocks.WATER or id == Blocks.LAVA or id == Blocks.LADDER or id == Blocks.BASE_BLUE or id == Blocks.BASE_RED or id == Blocks.BEDROCK:
+				return Vector3i(0, -1, 0)
+		if _wet(c.x, c.y, c.z) or _wet(c.x, c.y + 1, c.z):
+			return Vector3i(0, -1, 0)
+	return cells[-1]
+
+
+func _ramp(s: Vector3i, dir: Vector2i, to_y: int, plug: int) -> void:
+	## Dig the stair (2 high, 1 wide, a solid step under every spot), then plug
+	## its top with loose dirt and scuff a dirt patch round the opening: the
+	## sign that something is down there.
+	var cells := _ramp_cells(s, dir, to_y)
+	for c: Vector3i in cells:
+		put(c.x, c.y, c.z, Blocks.AIR)
+		put(c.x, c.y + 1, c.z, Blocks.AIR)
+		if Blocks.SOLID[at(c.x, c.y - 1, c.z)] == 0:
+			put(c.x, c.y - 1, c.z, Blocks.STONE)
+	for i in mini(plug, cells.size()):
+		var c: Vector3i = cells[i]
+		for y in [c.y, c.y + 1]:
+			if y <= s.y - 1:
+				put(c.x, y, c.z, Blocks.DIRT)
+	if plug > 0:
+		for i in range(0, 3):
+			var p := Vector2(s.x + dir.x * (i + 1), s.z + dir.y * (i + 1))
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					if absi(dx) + absi(dz) == 2 and rng.randf() < 0.6:
+						continue
+					var x := int(p.x) + dx
+					var z := int(p.y) + dz
+					var id := at(x, s.y - 1, z)
+					if Blocks.SOLID[id] == 1 and not _sacred(id) and at(x, s.y, z) == Blocks.AIR:
+						put(x, s.y - 1, z, Blocks.DIRT)
+
+
+func _room_box(end: Vector3i, dir: Vector2i, w: int, d: int, h: int) -> Array:
+	## The corners (inside) of a room ahead of a stair's end.
+	var side := Vector2i(absi(dir.y), absi(dir.x))
+	var a := Vector3i(end.x + dir.x, end.y, end.z + dir.y) - Vector3i(side.x, 0, side.y) * (w / 2)
+	var b := a + Vector3i(dir.x * (d - 1), 0, dir.y * (d - 1)) + Vector3i(side.x, 0, side.y) * (w - 1)
+	return [Vector3i(mini(a.x, b.x), end.y, mini(a.z, b.z)), Vector3i(maxi(a.x, b.x), end.y + h - 1, maxi(a.z, b.z))]
+
+
+func _room_ok(end: Vector3i, dir: Vector2i, w: int, d: int, h: int) -> bool:
+	## Room for a hidden room there: in bounds, dry, away from the base, and
+	## mostly solid now (so it really is hidden, not a hole in something).
+	var r := _room_box(end, dir, w, d, h)
+	var solid := 0
+	var all := 0
+	for y in range(r[0].y - 1, r[1].y + 2):
+		for z in range(r[0].z - 1, r[1].z + 2):
+			for x in range(r[0].x - 1, r[1].x + 2):
+				if x < 1 or x > HALF - 2 or z < 1 or z > SZ - 2 or y < 2 or not _far_from_base(x, z, 20.0):
+					return false
+				var id := at(x, y, z)
+				if id == Blocks.WATER or id == Blocks.LAVA or id == Blocks.LADDER or id == Blocks.BASE_BLUE or id == Blocks.BASE_RED or id == Blocks.BEDROCK and y > 0:
+					return false
+				all += 1
+				solid += Blocks.SOLID[id]
+	return solid >= all * 0.7
+
+
+func _room(end: Vector3i, dir: Vector2i, w: int, d: int, h: int) -> Array:
+	var r := _room_box(end, dir, w, d, h)
+	box(r[0].x, r[0].y, r[0].z, r[1].x, r[1].y, r[1].z, Blocks.AIR)
+	for z in range(r[0].z, r[1].z + 1):
+		for x in range(r[0].x, r[1].x + 1):
+			if Blocks.SOLID[at(x, r[0].y - 1, z)] == 0:
+				put(x, r[0].y - 1, z, Blocks.STONE)
+	return r
+
+
+func _dry_line(a: Vector3, b: Vector3) -> bool:
+	## A flat 2-high, 1-wide tunnel from a to b would stay clear of water, lava,
+	## ladders and the base.
+	var steps := ceili(maxf(absf(b.x - a.x), absf(b.z - a.z)))
+	for i in steps + 1:
+		var p := a.lerp(b, float(i) / maxf(steps, 1))
+		var x := floori(p.x)
+		var z := floori(p.z)
+		var y := floori(p.y)
+		if x < 1 or z < 1 or z > SZ - 2 or (x < HALF and not _far_from_base(x, z, 20.0)):
+			return false
+		for yy in range(y - 1, y + 3):
+			var id := at(x, yy, z)
+			if id == Blocks.WATER or id == Blocks.LAVA or id == Blocks.LADDER or id == Blocks.BASE_BLUE or id == Blocks.BASE_RED:
+				return false
+		if _wet(x, y, z) or _wet(x, y + 1, z):
+			return false
+	return true
+
+
+func _settlement() -> void:
+	## A rat settlement in a cave chamber deep under the map: matchbox huts, a
+	## storeroom, a scrap workshop, lanterns, a shrine; tunnels on to the
+	## nearest caves.
+	var b := MapGenerator.base_center(0)
+	for room: Vector3 in pick_n(cave_rooms, cave_rooms.size()):
+		if Vector2(room.x - b.x, room.z - b.z).length() < 36.0 or room.y > cave_top() - 4:
+			continue
+		var y := maxi(5, floori(room.y) - 2)
+		var x0 := floori(room.x) - 6
+		var z0 := floori(room.z) - 5
+		var x1 := x0 + 12
+		var z1 := z0 + 10
+		if x0 < 2 or x1 > HALF - 2 or z0 < 2 or z1 > SZ - 3:
+			continue
+		var dry := true
+		for yy in range(y - 1, y + 6):
+			for z in range(z0 - 1, z1 + 2):
+				for x in range(x0 - 1, x1 + 2):
+					var id := at(x, yy, z)
+					dry = dry and id != Blocks.WATER and id != Blocks.LAVA and id != Blocks.BASE_BLUE and id != Blocks.BASE_RED
+		if not dry:
+			continue
+		var chimney := _chimney_spot(x0, y, z0, x1, z1)   # (a settlement always has its way up to the floor)
+		if chimney.y < 0:
+			continue
+		box(x0, y, z0, x1, y + 4, z1, Blocks.AIR)
+		box(x0, y - 1, z0, x1, y - 1, z1, Blocks.STONE)
+		# matchbox huts in three corners, doors toward the middle
+		var corners := [[x0, z0, 1], [x1 - 3, z0, 1], [x0, z1 - 3, -1]]
+		for c: Array in corners:
+			var hx: int = c[0]
+			var hz: int = c[1]
+			var col: int = pick([RED, BLUE, YELLOW, GREEN])
+			shell(hx, y, hz, hx + 3, y + 2, hz + 3, paint(col))
+			box(hx, y + 2, hz, hx + 3, y + 2, hz + 3, paint(WHITE))          # (the striker strip roof)
+			var dz: int = hz + 3 if int(c[2]) > 0 else hz
+			box(hx + 1, y, dz, hx + 2, y + 1, dz, Blocks.AIR)               # the door
+			put(hx + 1, y, hz + 1 if int(c[2]) > 0 else hz + 2, paint(pick(SHREDS["fabric"])))   # a bed
+		# the storeroom bench (cheese) and the workshop heap (scrap)
+		box(x1 - 3, y, z1, x1, y, z1, Blocks.WOOD)
+		put(x1 - 2, y + 1, z1, Blocks.CHEESE)
+		put(x1, y + 1, z1, Blocks.CHEESE)
+		jumble(x1 - 1, y, z1 - 3, x1, y, z1 - 2, [Blocks.AIR], {Blocks.SCRAP: 4, Blocks.WOOD: 1}, 0)
+		# lanterns round the square, a shrine at its head
+		for p: Vector2i in [Vector2i(x0 + 5, z0 + 2), Vector2i(x1 - 5, z1 - 2), Vector2i(x0 + 5, z1 - 2), Vector2i(x1 - 5, z0 + 2)]:
+			lantern(p.x, y, p.y)
+		# streets out to the caves
+		var others: Array = cave_rooms.duplicate()
+		others.sort_custom(func(p: Vector3, q: Vector3) -> bool: return p.distance_to(room) < q.distance_to(room))
+		var linked := 0
+		for o: Vector3 in others:
+			if linked >= 2 or o.distance_to(room) < 1.0:
+				continue
+			if _dry_line(Vector3((x0 + x1) / 2.0, y, (z0 + z1) / 2.0), Vector3(o.x, y, o.z)):
+				walk_tunnel(Vector3((x0 + x1) / 2.0, y, (z0 + z1) / 2.0), Vector3(o.x, y, o.z), 2, 0)
+				linked += 1
+		walk_tunnel(Vector3((x0 + x1) / 2.0, y, (z0 + z1) / 2.0), Vector3(room.x, y, room.z), 2, 0)
+		# and a road to the foot of the nearest shaft down from the floor, so
+		# the settlement is always somewhere you can walk to
+		var feet: Array = cave_feet.duplicate()
+		var mid := Vector3((x0 + x1) / 2.0, y, (z0 + z1) / 2.0)
+		feet.sort_custom(func(p: Vector3, q: Vector3) -> bool: return p.distance_to(mid) < q.distance_to(mid))
+		for foot: Vector3 in feet:
+			if _dry_line(Vector3(x1 + 1, y, (z0 + z1) / 2.0), foot):
+				walk_tunnel(Vector3(x1, y, (z0 + z1) / 2.0), foot, 2, 0)
+				break
+		box(x0 + 1, y, z0 + 4, x1 - 4, y + 4, z1 - 4, Blocks.AIR)   # (the square, clear of the roads' leftovers)
+		curio((x0 + x1) / 2, y, (z0 + z1) / 2, "shrine")
+		box(chimney.x, y, chimney.z, chimney.x + 1, chimney.y - 2, chimney.z + 1, Blocks.AIR)
+		ladder(chimney.x, chimney.z, y, chimney.y - 2)
+		box(chimney.x, chimney.y - 1, chimney.z, chimney.x + 1, chimney.y - 1, chimney.z + 1, Blocks.DIRT)
+		secrets.append(["chimney", Vector3i(chimney.x + 1, chimney.y, chimney.z + 1)])
+		secrets.append(["settlement", Vector3i((x0 + x1) / 2 + 2, y, (z0 + z1) / 2)])
+		return
+
+
+func _chimney_spot(x0: int, y: int, z0: int, x1: int, z1: int) -> Vector3i:
+	## Where the settlement's way up goes: a 2 x 2 ladder shaft from its square
+	## to the floor above (x, the floor's height, z), its top to be plugged with
+	## loose dirt; y = -1 if there's nowhere dry for one.
+	var mx := (x0 + x1) / 2
+	var mz := (z0 + z1) / 2
+	for k in 40:
+		var x := rng.randi_range(x0 + 1, x1 - 5)
+		var z := rng.randi_range(z0 + 4, z1 - 5)
+		if absi(x - mx) <= 2 and absi(z - mz) <= 2:
+			continue
+		var top := _secret_floor(x, z)
+		if top < 0 or top - y < 6 or not _far_from_base(x, z, 21.0) or _walk.is_empty() or _walk[Arenas._idx(Vector3i(x + 1, top, z + 1))] == 0:
+			continue
+		var dry := true
+		for yy in range(y, top):
+			for dz in range(-1, 3):
+				for dx in range(-1, 3):
+					var id := at(x + dx, yy, z + dz)
+					dry = dry and id != Blocks.WATER and id != Blocks.LAVA and id != Blocks.LADDER and id != Blocks.BASE_BLUE and id != Blocks.BASE_RED
+		if dry and not _wet(x, top - 1, z) and not _wet(x + 1, top - 1, z + 1):
+			return Vector3i(x, top, z)
+	return Vector3i(0, -1, 0)

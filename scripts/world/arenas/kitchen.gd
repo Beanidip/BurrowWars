@@ -72,6 +72,40 @@ func _cabinets() -> void:
 			put(rng.randi_range(4, 12), F + 10, rng.randi_range(z0 + 1, z1 - 1), Blocks.CHEESE)
 			box(8, F + 10, z1 - 4, 11, F + 15, z1 - 2, paint(pick([ORANGE, YELLOW, RED])))   # a cereal box
 			poi(10, F + 2, (z0 + z1) / 2)
+	_cabinet_burrows(open)
+
+
+func _cabinet_burrows(open: Array) -> void:
+	## The rats have joined the cabinets into one burrow: a hole gnawed up
+	## from the toe kick into each, holes through the walls between them low
+	## and above the shelf, a way up through each shelf. The closed ones are
+	## lived in (a den, cheese in the larder), under the sink is the junk.
+	for i in CAB.size():
+		var z0: int = CAB[i][0]
+		var z1: int = CAB[i][1]
+		var zc := (z0 + z1) / 2
+		box(13, F, zc, 13, F + 1, zc, Blocks.AIR)                      # up from the toe kick
+		ladder(13, zc, F, F + 1)
+		if i != 3:                                                       # (not under the sink: the basin sits on that shelf)
+			put(3, F + 9, z0, Blocks.AIR)
+			ladder(3, z0, F + 2, F + 9)                                  # up through the shelf
+		if i + 1 < CAB.size():                                           # through the wall to the next cabinet
+			var wz: int = CAB[i + 1][0] - 1
+			gnaw_hole(6, F + 2, wz, 7, F + 3, wz)
+			if i != 3 and i + 1 != 3:
+				gnaw_hole(9, F + 10, wz, 10, F + 11, wz)
+		if open.has(i) and i != 3:
+			continue
+		if i == 3:   # under the sink: the pipes, a leak's mould, sponges and bottle caps
+			box(8, F + 2, zc, 8, F + 10, zc, paint(LGREY))
+			box(8, F + 4, zc, 11, F + 4, zc, paint(LGREY))
+			den(4, F + 2, z0 + 1, 12, F + 7, z1 - 1, "junk")
+		else:
+			den(4, F + 2, z0 + 1, 12, F + 8, z1 - 1, "kitchen")
+			for k in 2:                                                  # the larder shelf above: crackers, a cheese rind
+				var c := Vector3i(rng.randi_range(5, 12), F + 10, rng.randi_range(z0 + 1, z1 - 1))
+				if at(c.x, c.y, c.z) == Blocks.AIR:
+					put(c.x, c.y, c.z, paint(pick([PEACH, YELLOW, GOLD])))
 
 
 func _sink() -> void:
