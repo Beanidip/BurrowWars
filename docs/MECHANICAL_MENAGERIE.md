@@ -306,7 +306,9 @@ An imported map plays like the Island, with nests in the open.
 replaces both. The colony gets one of the arena's two bases at random, and the other base
 becomes the nest epicentre: ten nest sites 8 to 30 blocks from it, outside both bases, each
 with a walking route to the colony's vault (checked for both base assignments on all ten
-arenas in `arenas_menagerie_both_bases`).
+arenas in `arenas_menagerie_both_bases`). The rats' secrets help hold out: an open escape
+tunnel and a room of emergency scrap near each base, narrow stairs into the hideouts that
+make good chokepoints, and smugglers' runs under the middle, worth guarding once they are dug open.
 
 ## Settings
 - Set up on the setup page: **Mechanical Menagerie**.

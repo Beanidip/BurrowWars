@@ -940,6 +940,25 @@ func record_den(x0: int, y: int, z0: int, x1: int, z1: int) -> void:
 	secrets.append(["den", _open_spot(x0, y, z0, x1, z1)])
 
 
+func side_den(a: Vector3i, b: Vector3i, door: Vector3, theme: String) -> bool:
+	## A den dug out of solid ground (a..b inside, a.y where a rat stands) with
+	## a passage from its middle to `door`, if it's all dry there.
+	for y in range(a.y - 1, b.y + 3):
+		for z in range(a.z - 2, b.z + 3):
+			for x in range(a.x - 2, b.x + 3):
+				var id := at(x, y, z)
+				if id == Blocks.WATER or id == Blocks.LAVA or id == Blocks.BASE_BLUE or id == Blocks.BASE_RED or x >= HALF:
+					return false
+	var mid := Vector3((a.x + b.x) / 2.0, a.y, (a.z + b.z) / 2.0)
+	if not _dry_line(mid, door):
+		return false
+	box(a.x, a.y, a.z, b.x, b.y, b.z, Blocks.AIR)
+	box(a.x, a.y - 1, a.z, b.x, a.y - 1, b.z, Blocks.STONE)
+	walk_tunnel(mid, door, 2, 0)
+	den(a.x, a.y, a.z, b.x, b.y, b.z, theme, 0, 0.6)
+	return true
+
+
 func _open_spot(x0: int, y: int, z0: int, x1: int, z1: int) -> Vector3i:
 	## The open floor spot nearest the middle of a room (where a rat could
 	## stand), for the record.

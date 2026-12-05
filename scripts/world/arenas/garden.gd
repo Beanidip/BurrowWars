@@ -28,7 +28,7 @@ func build() -> void:
 	base_pocket(Blocks.GRASS, 10, 22)
 	# worm-hole openings down to the tunnels (shuffled)
 	for p: Vector2i in pick_n([Vector2i(30, 14), Vector2i(14, 32), Vector2i(46, 40), Vector2i(26, 70), Vector2i(52, 92),
-			Vector2i(10, 104), Vector2i(36, 118), Vector2i(58, 60)], 4):
+			Vector2i(10, 104), Vector2i(26, 110), Vector2i(58, 60)], 4):   # (clear of the compost heap's way in)
 		walk_tunnel(Vector3(p.x, F, p.y), Vector3(p.x + 6, F - 8, p.y + 4), 2, 1)
 		poi(p.x, F, p.y)
 	# stepping stones from the base toward the middle
@@ -136,6 +136,12 @@ func _compost() -> void:
 		put(rng.randi_range(40, 52), F + rng.randi_range(1, 4), rng.randi_range(112, 124), Blocks.CHEESE)
 	walk_tunnel(Vector3(36, F, 118), Vector3(46, F, 118), 2, 0)
 	poi(46, F, 118)
+	# a warm chamber in the heap's heart, where the rats sleep
+	ball(46.5, F + 1.5, 118.5, 2.6, Blocks.AIR, 0.8, [Blocks.DIRT, Blocks.CHEESE])
+	box(44, F - 1, 116, 49, F - 1, 121, Blocks.DIRT)
+	bedding(47, F, 116, 49, 121, SHREDS["garden"], 0.5)   # (past the end of the way in: the tunnel stays clear)
+	put(48, F + 2, 118, Blocks.GLOW)
+	record_den(44, F, 116, 49, 121)
 
 
 func _birdbath() -> void:
@@ -152,6 +158,14 @@ func _birdbath() -> void:
 
 func _gnome(p: Vector2i) -> void:
 	cyl(p.x + 0.5, p.y + 0.5, 2.0, F, F + 4, paint(BLUE))            # coat
+	# hollow (he's plaster): a gnawed hole in the back, a stash inside
+	box(p.x - 1, F, p.y - 1, p.x + 1, F + 2, p.y + 1, Blocks.AIR)
+	gnaw_hole(p.x - 2, F, p.y, p.x - 2, F + 1, p.y)
+	put(p.x + 1, F, p.y - 1, Blocks.CHEESE)
+	put(p.x + 1, F, p.y + 1, Blocks.SCRAP)
+	put(p.x, F, p.y + 1, paint(OLIVE))
+	put(p.x + 1, F + 2, p.y, Blocks.GLOW)
+	record_den(p.x - 1, F, p.y - 1, p.x + 1, p.y + 1)
 	ball(p.x + 0.5, F + 6, p.y + 0.5, 1.8, paint(PEACH))              # face
 	ball(p.x + 1.5, F + 5, p.y + 0.5, 1.5, paint(WHITE))              # beard
 	for y in 5:                                                         # pointy hat

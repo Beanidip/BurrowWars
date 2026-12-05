@@ -65,7 +65,11 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
   openings, deposits, clutter and smaller features are shuffled every match, always identically
   for both teams. Caves with ladder shafts run under every arena, cheese, scrap and obsidian
   show in the cave walls all over the map, and each team has a themed stash (the CRT TV, the
-  bunk mattresses, a toy chest...). See [docs/ARENAS.md](docs/ARENAS.md).
+  bunk mattresses, a toy chest...). The rats live there too: arcade cabinets, TVs, couches,
+  tables and mushrooms are hollowed into dens and nests with ladders between them, and a dirt
+  patch on the floor always hides something - a cache, a hideout, a shortcut to the caves, a
+  smugglers' run to the middle, an escape tunnel by the base, or a whole underground
+  settlement. See [docs/ARENAS.md](docs/ARENAS.md).
 - **Free Build** is a creative sandbox with flight, a chisel for microvoxels, a copy/paste
   pantograph, painted blocks and map saving.
 

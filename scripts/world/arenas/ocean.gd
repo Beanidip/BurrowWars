@@ -33,6 +33,7 @@ func build() -> void:
 	box(1, F - 11, 1, 24, F - 1, 24, paint(PEACH))
 	base_pocket(paint(PEACH), 10, 22)
 	_volcano()
+	_hermit()
 	# reef causeways (fixed routes), some stretches arched into coral tunnels (shuffled)
 	var routes := [
 		[Vector2(22, 12), Vector2(34, 22), Vector2(42, 40), Vector2(46, 50)],
@@ -54,6 +55,7 @@ func build() -> void:
 	box(20, F - 20, 4, 21, F - 1, 5, Blocks.AIR)
 	ladder(20, 4, F - 20, F - 1)
 	walk_tunnel(Vector3(20, F - 20, 5), Vector3(40, F - 20, 40), 3, 1)
+	side_den(Vector3i(32, F - 20, 18), Vector3i(36, F - 18, 23), Vector3(29.5, F - 20, 20.5), "junk")   # a smugglers' den off it
 	walk_tunnel(Vector3(40, F - 20, 40), Vector3(48, F - 8, 50), 3, 1)   # (climbing gently, under the volcano's foot)
 	walk_tunnel(Vector3(48, F - 8, 50), Vector3(53, F, 57), 3, 1)
 	# coral heads and loose cheese on the reefs (shuffled)
@@ -131,6 +133,13 @@ func _volcano() -> void:
 		put(int(c + cos(deg_to_rad(deg)) * 8.0), F + 8, int(c + sin(deg_to_rad(deg)) * 8.0), Blocks.CHEESE)
 	put(int(c - 12), F + 3, int(c), Blocks.GLOW)
 	poi(c - 12, F, c)
+
+
+func _hermit() -> void:
+	## A hermit rat's den in the volcano's wall, off the lower ring gallery.
+	for a: Vector3i in [Vector3i(44, F, 60), Vector3i(46, F, 52), Vector3i(46, F, 70)]:
+		if side_den(a, a + Vector3i(4, 2, 4), Vector3(51.5, F, a.z + 2.5), "junk"):
+			return
 
 
 func _wreck(x: int, z: int) -> void:

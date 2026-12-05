@@ -259,8 +259,13 @@ the generated map's, with ladder shafts down from the floor (stone rims, obsidia
 glow lamp); cheese, scrap veins and obsidian seams are set into the cave walls in every part of
 the map where you can see them, small mushrooms grow up top and below, and each team has a
 themed stash heaped with scrap, stone, obsidian and cheese (the TV's insides, the bunk
-mattresses, a toy chest, the wreck's cargo). Details, the per-arena lists and the checks:
-[ARENAS.md](ARENAS.md).
+mattresses, a toy chest, the wreck's cargo). The human world is the terrain and the rats'
+civilisation is the level design: big objects are hollow, with dens, nests, circuit-board
+floors and ladders inside, and a patch of dirt on a floor always marks something to dig into
+(caches, hideouts, cave shortcuts, a smugglers' run under the middle, an escape tunnel and
+emergency supplies near each base, sometimes a buried settlement). Every one is placed by the
+seed, mirrored for both teams and reachable on foot. Details, the per-arena lists and the
+checks: [ARENAS.md](ARENAS.md).
 
 ## The lobby playground
 

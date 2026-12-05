@@ -25,7 +25,7 @@ func _ready() -> void:
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
-		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "crystal_glow_tracks_crystals",
+		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "crystal_glow_tracks_crystals",
 	]:
 		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
 			continue
@@ -7963,6 +7963,55 @@ func test_arenas_fair_and_connected() -> void:
 		w.free()
 		again.free()
 		other.free()
+
+
+func test_arenas_rat_secrets() -> void:
+	## The rats' world on every arena: loose dirt on a floor always leads to
+	## something (a hollow within a few blocks' digging), in both halves; every
+	## den and secret spot can be walked to from the base and back (a
+	## settlement may be reached only down its dirt-plugged chimney); each
+	## team gets the same; and the ways to the caves and the middle are there.
+	var plugged := ["cache", "supplies", "hideout", "shortcut", "run", "chimney"]
+	for id: String in Arenas.ids():
+		var made := _arena_world(id)
+		var w: VoxelWorld = made[0]
+		var secrets: Array = made[1]["secrets"]
+		var both := Arenas.routes_home(w, Vector3i(MapGenerator.approach_point(0).floor()))
+		var kinds := {}
+		var bad_dig: Array = []
+		var bad_walk: Array = []
+		var halves := [0, 0]
+		for sec: Array in secrets:
+			var c: Vector3i = sec[1]
+			kinds[sec[0]] = int(kinds.get(sec[0], 0)) + 1
+			halves[0 if c.x < MapGenerator.HALF else 1] += 1
+			if plugged.has(sec[0]):
+				var cost := Arenas.dig_to_hollow(w, c)
+				if cost < 0 or cost > 7:
+					bad_dig.append([sec[0], c, cost])
+				var patch := false   # (and the sign is there: loose dirt on the floor, or the plug itself)
+				for dz in range(-4, 5):
+					for dx in range(-4, 5):
+						for dy in range(-2, 0):
+							patch = patch or w.get_block(c.x + dx, c.y + dy, c.z + dz) == Blocks.DIRT
+				if not patch:
+					bad_dig.append([sec[0], c, "no dirt"])
+			if c.x < MapGenerator.HALF:
+				var home := Arenas._settle(w, c)
+				var chimney := false
+				for o: Array in secrets:
+					chimney = chimney or (o[0] == "chimney" and Vector2(o[1].x - c.x, o[1].z - c.z).length() < 12.0)
+				if not ((home.y >= 0 and both[Arenas._idx(home)] > 0) or (sec[0] == "settlement" and chimney)):
+					bad_walk.append([sec[0], c])
+		check(bad_dig.is_empty(), "%s: every dirt-marked secret leads somewhere within a few blocks' digging (%s)" % [id, bad_dig])
+		check(bad_walk.is_empty(), "%s: every den and secret can be walked to and back (%s)" % [id, bad_walk])
+		check(halves[0] == halves[1] and halves[0] >= 8, "%s: both teams get the same secrets, plenty of them (%s)" % [id, halves])
+		check(int(kinds.get("den", 0)) >= 4 and int(kinds.get("hideout", 0)) >= 2 and int(kinds.get("escape", 0)) == 2 and int(kinds.get("supplies", 0)) == 2,
+				"%s: dens, hideouts, an escape tunnel and emergency supplies for each team (%s)" % [id, kinds])
+		if id != "ocean":   # (the open sea leaves little floor to dig from)
+			check(int(kinds.get("run", 0)) == 2 and int(kinds.get("shortcut", 0)) >= 2 and int(kinds.get("cache", 0)) >= 4,
+					"%s: a smugglers' run each, shortcuts to the caves, caches (%s)" % [id, kinds])
+		w.free()
 
 
 func test_arenas_riches_and_caves() -> void:
