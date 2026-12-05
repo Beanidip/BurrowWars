@@ -540,7 +540,7 @@ void fragment() {
 		float facet = step(p.x, p.y) + step(1.0 - p.x, p.y) * 0.5;
 		col *= 0.8 + 0.3 * facet;
 		col *= 1.0 - 0.3 * line_mask(min(abs(p.x - p.y), abs(1.0 - p.x - p.y)), 0.012);
-		emit = col * 0.6;
+		emit = col * (0.8 + 0.18 * sin(TIME * 2.2 + world_pos.x * 0.8 + world_pos.z * 0.6 + world_pos.y * 0.5));   // (a slow shimmer)
 	} else if (code == TNT) {
 		// red paper wrap with a cream label round the middle
 		if (side) {

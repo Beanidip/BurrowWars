@@ -1,0 +1,131 @@
+class_name CrystalGlow
+extends Node3D
+## Glow crystals cast real light. A small pool of cool cyan lights (and a
+## soft halo round each) sits on the crystals nearest the camera: a light for
+## every crystal on the map would cost too much, much as the machines' eye
+## lights (MenagerieView). The crystals are found once when the match starts
+## and kept up to date as blocks change. Presentation only.
+
+static var lights := 8            # the Graphics setting ("crystal_lights"); 0 = halos only
+
+const COLOR := Color(0.45, 1.0, 0.95)
+const RANGE := 6.0
+const ENERGY := 1.1
+const REACH := 32.0               # crystals further from the camera than this get no light
+const HALO_SIZE := 1.9
+const EVERY := 0.2                # seconds between picking the nearest crystals
+
+var m: Match
+var _cells: Dictionary = {}       # Vector3i -> true: every glow crystal on the map
+var _lights: Array[OmniLight3D] = []
+var _halos: Array[MeshInstance3D] = []
+var _wait := 0.0
+var _t := 0.0
+
+
+func _ready() -> void:
+	var w := m.world
+	var at := w.data.find(Blocks.GLOW)
+	while at >= 0:
+		_cells[Vector3i(at % VoxelWorld.SX, at / (VoxelWorld.SX * VoxelWorld.SZ), (at / VoxelWorld.SX) % VoxelWorld.SZ)] = true
+		at = w.data.find(Blocks.GLOW, at + 1)
+	w.block_changed.connect(_on_block_changed)
+	var halo_mat := StandardMaterial3D.new()
+	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	halo_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	halo_mat.no_depth_test = false
+	halo_mat.albedo_color = Color(COLOR, 0.55)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	grad.add_point(0.35, Color(1, 1, 1, 0.35))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 64
+	tex.height = 64
+	halo_mat.albedo_texture = tex
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * HALO_SIZE
+	for i in maxi(lights, 6):
+		var h := MeshInstance3D.new()
+		h.mesh = quad
+		h.material_override = halo_mat
+		h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		h.visible = false
+		add_child(h)
+		_halos.append(h)
+		if i < lights:
+			var l := OmniLight3D.new()
+			l.light_color = COLOR
+			l.omni_range = RANGE
+			l.omni_attenuation = 1.4
+			l.shadow_enabled = false
+			l.light_specular = 0.1
+			l.visible = false
+			add_child(l)
+			_lights.append(l)
+
+
+func crystal_count() -> int:
+	return _cells.size()
+
+
+func _on_block_changed(cell: Vector3i, _old: int, id: int) -> void:
+	if id == Blocks.GLOW:
+		_cells[cell] = true
+	else:
+		_cells.erase(cell)
+	_wait = 0.0
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	_wait -= delta
+	if _wait <= 0.0:
+		_wait = EVERY
+		_place()
+	var pulse := 1.0 + 0.12 * sin(_t * 2.2)
+	for l in _lights:
+		l.light_energy = ENERGY * pulse
+	for h in _halos:
+		h.scale = Vector3.ONE * (0.95 + 0.08 * sin(_t * 2.2 + h.position.x))
+
+
+func _place() -> void:
+	## Lights and halos onto the crystals nearest the camera, each on the
+	## open side of its crystal so it lights the cave rather than the rock.
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var eye := cam.global_position
+	var near: Array = []
+	for c: Vector3i in _cells:
+		var d := (Vector3(c) + Vector3(0.5, 0.5, 0.5)).distance_squared_to(eye)
+		if d < REACH * REACH:
+			near.append([d, c])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in _halos.size():
+		var on := i < near.size()
+		var pos := Vector3.ZERO
+		if on:
+			var c: Vector3i = near[i][1]
+			pos = Vector3(c) + Vector3(0.5, 0.5, 0.5) + _open_side(c) * 0.75
+		_halos[i].visible = on
+		_halos[i].position = pos
+		if i < _lights.size():
+			_lights[i].visible = on
+			_lights[i].position = pos
+
+
+func _open_side(c: Vector3i) -> Vector3:
+	## The average direction of the crystal's open neighbours.
+	var out := Vector3.ZERO
+	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		if Blocks.SOLID[m.world.get_block(c.x + d.x, c.y + d.y, c.z + d.z)] == 0:
+			out += Vector3(d)
+	return out.normalized() if out.length_squared() > 0.0 else Vector3.ZERO

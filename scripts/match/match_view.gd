@@ -17,6 +17,7 @@ var _crack_t := 0.0
 var _t := 0.0
 var crumbs: CrumbTrail
 var teleporters: TeleporterView
+var crystals: CrystalGlow          # real light from the glow crystals nearest the camera
 
 
 func _ready() -> void:
@@ -28,6 +29,10 @@ func _ready() -> void:
 	teleporters.name = "Teleporters"
 	teleporters.m = m
 	add_child(teleporters)
+	crystals = CrystalGlow.new()
+	crystals.name = "Crystals"
+	crystals.m = m
+	add_child(crystals)
 	for i in 6:
 		var cm := StandardMaterial3D.new()
 		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

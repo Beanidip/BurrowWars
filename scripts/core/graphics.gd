@@ -22,10 +22,10 @@ class_name Graphics
 ##   low      smooth   off                     -            no        40 blocks           0
 
 const PROFILES := {
-	"high": {"look": "paper", "shadows": 2, "shadow_dist": 70.0, "shadow_map": 4096, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0, "eye_lights": 12},
-	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4},
-	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4},
-	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0},
+	"high": {"look": "paper", "shadows": 2, "shadow_dist": 70.0, "shadow_map": 4096, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0, "eye_lights": 12, "crystal_lights": 8},
+	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4},
+	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4},
+	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0, "crystal_lights": 0},
 }
 
 

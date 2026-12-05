@@ -25,7 +25,7 @@ func _ready() -> void:
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
-		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves",
+		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "crystal_glow_tracks_crystals",
 	]:
 		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
 			continue
@@ -8013,6 +8013,23 @@ func test_arenas_riches_and_caves() -> void:
 		check(count[Blocks.OBSIDIAN] >= 40, "%s: %d obsidian" % [id, count[Blocks.OBSIDIAN]])
 		check(count[Blocks.SHROOM_CAP] >= 20, "%s: small mushrooms (%d cap blocks)" % [id, count[Blocks.SHROOM_CAP]])
 		w.free()
+
+
+func test_crystal_glow_tracks_crystals() -> void:
+	## The crystal lights know every glow crystal on the map, and keep up as
+	## crystals are mined or placed.
+	var m := new_match({"arena": "mushroom", "seed": 4242})
+	var glow := CrystalGlow.new()
+	glow.m = m
+	add_child(glow)
+	var on_map := m.world.data.count(Blocks.GLOW)
+	check(on_map > 20 and glow.crystal_count() == on_map, "the crystal lights find all %d glow crystals (%d)" % [on_map, glow.crystal_count()])
+	var spot := Vector3i(40, MapGenerator.GROUND + 20, 70)
+	m.world.set_block(spot, Blocks.GLOW)
+	check(glow.crystal_count() == on_map + 1, "a new crystal gets counted")
+	m.world.set_block(spot, Blocks.AIR)
+	check(glow.crystal_count() == on_map, "a mined crystal is dropped")
+	glow.queue_free()
 
 
 func test_arenas_menagerie_both_bases() -> void:

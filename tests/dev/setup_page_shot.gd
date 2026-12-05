@@ -8,12 +8,14 @@ func _ready() -> void:
 	for i in 10:
 		await get_tree().process_frame
 	var menu: MainMenu = main.menu
-	for mode: String in ["race", "menagerie"]:
+	for shot: String in ["race", "scrap", "menagerie", "host_race", "host_menagerie"]:
+		var mode := shot.trim_prefix("host_")
 		menu._mode = mode
+		menu._hosting = shot.begins_with("host_")
 		menu._setup_page()
 		for i in 12:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/setup_%s.png" % [out, mode])
-		print("shot ", mode)
+		get_viewport().get_texture().get_image().save_png("%s/setup_%s.png" % [out, shot])
+		print("shot ", shot)
 	get_tree().quit()

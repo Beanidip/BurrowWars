@@ -35,6 +35,7 @@ live; Smooth is the default):
 | Shadows | 2 splits, 70 blocks, 4096 map | 1 split, 40 blocks, 2048 map | none (see below) |
 | Block grid sent to the GPU | yes | no | no |
 | Machines' eye lights | 12 | 4 | 0 (the eyes still glow) |
+| Glow crystal lights (on the crystals nearest the camera, `CrystalGlow`) | 8 | 4 | 0 (the crystals still glow, with halos) |
 | Paper flowers | yes | yes | no |
 | Machines drawn to | 70 blocks | 55 | 40 |
 

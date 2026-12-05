@@ -93,6 +93,7 @@ func apply_graphics() -> void:
 		_props.visible = bool(Graphics.profile()["props"])
 	MenagerieView.model_range = float(Graphics.profile()["model_range"])
 	MenagerieView.eye_lights = int(Graphics.profile()["eye_lights"])
+	CrystalGlow.lights = int(Graphics.profile().get("crystal_lights", 4))
 
 
 func _ready() -> void:

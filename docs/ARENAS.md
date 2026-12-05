@@ -1,7 +1,9 @@
 # Themed arenas
 
 Ten handmade maps at rat scale, picked from **Game Setup > Map** (and the Free Build map row):
-"Arena: Inside a House" and so on, listed after "New map from the seed". They work in every
+"Arena: Inside a House" and so on, listed after "New map from the seed" (in the Menagerie,
+after "Cavern Fields (new)" and "Island (new)": one dropdown for every map, with the seed box
+beside it). They work in every
 mode: Cheese Race, Scrap Race, Mechanical Menagerie, Free Build, the tutorial-free practice
 modes, hosted online games and the playground lobby.
 
@@ -58,7 +60,10 @@ Run after the arena's own `build()`, so every map gets it:
   Ocean has too little open floor, so its caves join the undersea tunnel (`cave_links()`).
 - **Riches.** In every 16 x 16 sector away from the base: a scrap vein in a cave wall, a cheese
   in a cave wall with a glow crystal over it, and in half of them an obsidian seam. They are
-  always set where they touch the cave, so you can see them.
+  always set where they touch the cave, so you can see them. Glow crystals cast real cyan
+  light on the cave round them: a small pool of lights and soft halos follows the crystals
+  nearest the camera (`scripts/match/crystal_glow.gd`; 8 lights on Papercraft, 4 on Smooth,
+  halos only on Potato), and the crystals shimmer gently.
 - **Small mushrooms.** About eight on the floor and six in the caves: a stem one to three high
   under a 3 x 3 cap. Break the cap for a burst of speed. They only go where there is room all
   round, so they never block a way through.
@@ -117,7 +122,8 @@ on every arena in 60 to 105 seconds, picking up more cheese on the way.
   - `arenas_menagerie_both_bases`: on every arena, with the colony in each corner, there are ten nests, each round the far base with a walking route to the vault. A Menagerie match on an arena gets its nest sites.
   - `arenas_carriers_get_home`: on every arena, a rat spawns on its base floor, and a bot (the real controller) carries cheese from the enemy's door home.
   - `arenas_riches_and_caves`: on every arena, cheese and scrap are in at least 24 of the half's 32 sectors, at least a third of the cheese shows, there are caves under at least 22 sectors, at least 1000 standing spots in the caves can be walked to from the base and back, and there is obsidian and small mushrooms.
-- `tests/smoke_runner.gd`: the ten arenas are in the map dropdown, and picking one chooses it.
+- `tests/smoke_runner.gd`: the ten arenas are in the map dropdown, and picking one chooses it. In the Menagerie the same dropdown starts with the Cavern Fields and the Island. Every setup layout (each mode, playing and hosting) fits inside its panel, start button included.
+- `crystal_glow_tracks_crystals` (test_runner): the crystal lights find every glow crystal and keep up as they are mined or placed.
 - Dev rigs in `tests/dev/`:
   - `arena_check.tscn` (`ARENAS=a,b SEED=n`): build times, splits per half, routes and nests, with the Menagerie on and off.
   - `arena_shot.tscn` (`ARENA=id OUT=dir MODE=free|race|menagerie`, extra views as `SHOTS="fx,fy,fz,tx,ty,tz;..."`): screenshots, including a cave shaft from above and the cave at its foot.

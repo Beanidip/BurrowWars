@@ -67,7 +67,7 @@ void fragment() {
 		col = mix(vec3(0.85, 0.16, 0.06), vec3(1.0, 0.5, 0.08), w);
 		emit = col * 0.85;
 	} else if (code == CRYSTAL) {
-		emit = col * 0.6;
+		emit = col * (0.8 + 0.18 * sin(TIME * 2.2 + world_pos.x * 0.8 + world_pos.z * 0.6 + world_pos.y * 0.5));   // (a slow shimmer)
 	} else if (code == CHEESE) {
 		col *= 1.05;
 		emit = col * 0.18;

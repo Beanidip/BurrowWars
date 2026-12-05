@@ -298,7 +298,9 @@ online joins slower. The layout fits fine at this size:
 **The Island** (`mm_map: "island"`) is the Cheese Race island, with nests
 out in the open.
 
-The setup page offers both maps under the Menagerie settings.
+In the Menagerie the setup page's one Map dropdown starts with "Cavern Fields (new)" and
+"Island (new)", built from the seed beside it, followed by the themed arenas and imported maps.
+An imported map plays like the Island, with nests in the open.
 
 **Themed arenas.** A themed arena picked in the Map dropdown (see [ARENAS.md](ARENAS.md))
 replaces both. The colony gets one of the arena's two bases at random, and the other base

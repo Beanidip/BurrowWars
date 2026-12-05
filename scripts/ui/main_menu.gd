@@ -65,7 +65,8 @@ var _port_edit: LineEdit
 var _server_list: VBoxContainer
 var _map_pick: OptionButton
 var _map_paths: Array[String] = []
-var _map_choice := 0                # the dropdown's pick, kept while the setup page is rebuilt (mode changes)
+var _map_keys: Array[String] = []   # per dropdown item: "new", "cavern", "island", "arena:<id>" or "file:<path>"
+var _map_key := "new"               # the dropdown's pick, kept while the setup page is rebuilt (mode changes)
 var _free_hosting := false
 var _lobby_check: CheckBox
 var _status: Label
@@ -346,18 +347,6 @@ func _setup_page() -> void:
 			diff_label.text = "Machines: " + diff_names[_mm_diff]
 		)
 		_setting("nest", diff_label, diff_slider)
-		var maps := HBoxContainer.new()
-		maps.add_theme_constant_override("separation", 8)
-		maps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		for id: String in ["cavern", "island"]:
-			var mb := UiKit.button("Cavern Fields" if id == "cavern" else "Island", func() -> void:
-				_mm_map = id
-				_setup_page(), Vector2(186, 34))
-			mb.toggle_mode = true
-			mb.button_pressed = _mm_map == id
-			mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			maps.add_child(mb)
-		_setting("map", UiKit.label("Map: nests hide in caves round the edge" if _mm_map == "cavern" else "Map: the Cheese Race island, nests in the open", 17), maps)
 	var size_label := UiKit.label("", 17)
 	var size_slider := UiKit.slider(1, 8, 1, _team_size, func(v: float) -> void:
 		_team_size = int(v)
@@ -372,23 +361,7 @@ func _setup_page() -> void:
 		skill_label.text = "Bot skill: " + skill_names[_skill]
 	)
 	_setting("bot", skill_label, skill_slider)
-	_seed_edit = LineEdit.new()
-	_seed_edit.placeholder_text = "random"
-	_seed_edit.custom_minimum_size = Vector2(300, 36)
-	var seed_box := HBoxContainer.new()
-	seed_box.add_theme_constant_override("separation", 8)
-	seed_box.add_child(_seed_edit)
-	var roll := UiKit.button("", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(44, 36))
-	roll.icon = Icons.tex("dice")
-	roll.expand_icon = true
-	roll.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	roll.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	roll.tooltip_text = "Roll a random seed"
-	seed_box.add_child(roll)
-	_setting("dice", UiKit.label("Map seed (same seed = same map)"), seed_box)
-	var map_row := _map_row()
-	_page.add_child(map_row)
-	map_row.visible = true   # (in the Menagerie, "New map" means the Cavern Fields / Island picked above; an arena overrides it)
+	_page.add_child(_map_row(_mode == "menagerie", true))   # (the map and its seed share a row, so the page fits a 720p screen)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 24)
@@ -532,26 +505,52 @@ func _focus_mode() -> void:
 			(b as Button).grab_focus()
 
 
-func _map_row() -> Control:
-	## "New map", one of the themed arenas (Arenas.LIST), or a saved /
-	## exported map from the maps folder.
+func _map_row(menagerie := false, with_seed := false) -> Control:
+	## One dropdown for every map: a new one from the seed (in the Menagerie,
+	## the Cavern Fields or the Island), one of the themed arenas
+	## (Arenas.LIST), or a saved / exported map from the maps folder. With the
+	## seed box after it on the same row.
 	_map_pick = OptionButton.new()
-	_map_pick.custom_minimum_size = Vector2(320, 38)
-	_map_pick.add_item("New map from the seed")
+	_map_pick.custom_minimum_size = Vector2(330, 36)
+	_map_pick.fit_to_longest_item = false
+	_map_pick.clip_text = true
+	_map_keys.clear()
+	var add := func(key: String, text: String, tip := "") -> void:
+		_map_keys.append(key)
+		_map_pick.add_item(text)
+		_map_pick.set_item_tooltip(_map_pick.item_count - 1, tip)
+	if menagerie:
+		add.call("cavern", "Cavern Fields (new)", "A new Cavern Fields map from the seed: the nests hide in caves round the edge")
+		add.call("island", "Island (new)", "A new Cheese Race island from the seed: the nests are out in the open")
+	else:
+		add.call("new", "New map from the seed")
 	for a: Array in Arenas.LIST:
-		_map_pick.add_item("Arena: " + String(a[1]))
+		add.call("arena:" + String(a[0]), "Arena: " + String(a[1]))
 	_map_paths = VoxelWorld.list_maps()
 	for path in _map_paths:
-		_map_pick.add_item("Import: " + path.get_file().get_basename())
-	_map_pick.selected = clampi(_map_choice, 0, _map_pick.item_count - 1)
-	_map_pick.item_selected.connect(func(i: int) -> void: _map_choice = i)
+		add.call("file:" + path, "Import: " + path.get_file().get_basename())
+	# keep the pick across modes: a new map is the island outside the Menagerie
+	var want := _map_key
+	if menagerie and want == "new":
+		want = _mm_map
+	elif not menagerie and (want == "cavern" or want == "island"):
+		want = "new"
+	_map_pick.selected = maxi(0, _map_keys.find(want))
+	_map_pick.item_selected.connect(_on_map_picked)
+	_on_map_picked(_map_pick.selected)
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.add_child(_map_pick)
 	if not OS.has_feature("web"):   # (a browser has no folder to open)
-		box.add_child(UiKit.button("Maps folder", func() -> void:
+		var folder := UiKit.button("", func() -> void:
 			DirAccess.make_dir_recursive_absolute(VoxelWorld.MAPS_DIR)
-			OS.shell_open(ProjectSettings.globalize_path(VoxelWorld.MAPS_DIR)), Vector2(140, 34)))
+			OS.shell_open(ProjectSettings.globalize_path(VoxelWorld.MAPS_DIR)), Vector2(44, 36))
+		folder.icon = Icons.tex("map")
+		folder.expand_icon = true
+		folder.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		folder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		folder.tooltip_text = "Open the maps folder"
+		box.add_child(folder)
 	box.tooltip_text = "Maps saved with F5 in Free Build or with Export map in the Esc menu. Put .bwmap files from friends in the maps folder to import them."
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
@@ -560,22 +559,48 @@ func _map_row() -> Control:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
 	h.add_child(box)
+	if with_seed:
+		_seed_edit = LineEdit.new()
+		_seed_edit.placeholder_text = "random"
+		_seed_edit.custom_minimum_size = Vector2(150, 36)
+		_seed_edit.tooltip_text = "The map seed: the same seed builds the same map (and shuffles an arena the same way)"
+		var seed_l := Icons.with_icon("dice", UiKit.label("Seed"), 26)
+		seed_l.tooltip_text = _seed_edit.tooltip_text
+		var roll := UiKit.button("", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(44, 36))
+		roll.icon = Icons.tex("dice")
+		roll.expand_icon = true
+		roll.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		roll.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		roll.tooltip_text = "Roll a random seed"
+		h.add_child(VSeparator.new())
+		h.add_child(seed_l)
+		h.add_child(_seed_edit)
+		h.add_child(roll)
 	return h
+
+
+func _on_map_picked(i: int) -> void:
+	if i < 0 or i >= _map_keys.size():
+		return
+	_map_key = _map_keys[i]
+	if _map_key == "cavern" or _map_key == "island":
+		_mm_map = _map_key
 
 
 func _selected_map() -> String:
 	## An imported map file ("" for a new map or an arena).
-	if _map_pick == null or not is_instance_valid(_map_pick) or _map_pick.selected <= Arenas.LIST.size():
+	if _map_pick == null or not is_instance_valid(_map_pick) or _map_pick.selected < 0 or _map_pick.selected >= _map_keys.size():
 		return ""
-	return _map_paths[_map_pick.selected - 1 - Arenas.LIST.size()]
+	var key := _map_keys[_map_pick.selected]
+	return key.trim_prefix("file:") if key.begins_with("file:") else ""
 
 
 func _selected_arena() -> String:
 	## The themed arena picked in the dropdown ("" for none).
-	if _map_pick == null or not is_instance_valid(_map_pick):
+	if _map_pick == null or not is_instance_valid(_map_pick) or _map_pick.selected < 0 or _map_pick.selected >= _map_keys.size():
 		return ""
-	var i := _map_pick.selected - 1
-	return String(Arenas.LIST[i][0]) if i >= 0 and i < Arenas.LIST.size() else ""
+	var key := _map_keys[_map_pick.selected]
+	return key.trim_prefix("arena:") if key.begins_with("arena:") else ""
 
 
 func _seed() -> int:
@@ -601,8 +626,8 @@ func _start_race() -> void:
 		s["team"] = 0
 	if _selected_arena() != "":
 		s["arena"] = _selected_arena()   # (every mode; in the Menagerie it overrides Cavern Fields / Island)
-	elif _selected_map() != "" and not (_mode == "menagerie" and _mm_map == "cavern"):
-		s["map_file"] = _selected_map()
+	elif _selected_map() != "":
+		s["map_file"] = _selected_map()   # (in the Menagerie, an imported map plays like the Island: nests in the open)
 	if _hosting:
 		s["net"] = "host"
 		s["lobby"] = _lobby_check != null and is_instance_valid(_lobby_check) and _lobby_check.button_pressed

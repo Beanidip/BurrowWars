@@ -152,6 +152,33 @@ func _run() -> void:
 	check(menu._selected_arena() == String(Arenas.LIST[2][0]) and menu._selected_map() == "", "picking an arena in the dropdown chooses it (%s)" % menu._selected_arena())
 	menu._map_pick.select(0)
 	check(menu._selected_arena() == "", "a new map from the seed is still the default")
+	# every setup layout (each mode, playing and hosting) fits inside the panel, start button included
+	for hosting: bool in [false, true]:
+		for mode: String in ["race", "scrap", "menagerie"]:
+			menu._mode = mode
+			menu._hosting = hosting
+			menu._setup_page()
+			await frames(3)
+			var start_btn: Control = null
+			var lowest := 0.0
+			for c: Control in menu._page.find_children("*", "Control", true, false):
+				if c.is_visible_in_tree():
+					lowest = maxf(lowest, c.get_global_rect().end.y)
+				if c is Button and (c as Button).text in ["Start digging!", "Open lobby", "Open server & play"]:
+					start_btn = c
+			var inside := panel.get_global_rect().grow(-4.0)
+			check(start_btn != null and inside.encloses(start_btn.get_global_rect()) and lowest <= inside.end.y,
+				"setup page (%s%s) fits its panel, start button included (bottom %d, panel %d)" % [mode, ", hosting" if hosting else "", lowest, inside.end.y])
+	menu._mode = "menagerie"
+	menu._hosting = false
+	menu._setup_page()
+	check(menu._map_pick.get_item_text(0).begins_with("Cavern Fields") and menu._map_pick.get_item_text(1).begins_with("Island") and menu._selected_map() == "" and menu._selected_arena() == "",
+		"in the Menagerie the one map dropdown offers the Cavern Fields and the Island first")
+	menu._map_pick.select(2)
+	check(menu._selected_arena() == String(Arenas.LIST[0][0]), "and the arenas after them")
+	menu._mode = "race"
+	menu._show_setup()
+	await frames(2)
 	menu._show_credits()
 	await frames(3)
 	check(fits(panel), "credits page fits the viewport")
