@@ -31,6 +31,7 @@ var rest_t := 0.0
 var last_carried := 0
 var last_scrap := -1
 var mined := 0                    # scrap dug since the last visit to a stash or base
+var on_route := false             # carrying home along an arena's walking route (Match.home_field)
 
 
 func _init(p_match: Match, p_rat: Rat, p_seed: int) -> void:
@@ -82,6 +83,12 @@ func think(dt: float) -> void:
 		detour_t -= dt
 		_step_level(detour_dir)
 		return
+	on_route = false
+	if mode == "home" and not final_run and not m.home_field.is_empty():
+		var wp: Variant = _route_home()
+		if wp != null:
+			target = wp
+			on_route = true
 	_navigate()
 
 
@@ -428,7 +435,7 @@ func _navigate() -> void:
 	# close underneath (or on top of) the goal: go straight up or down
 	if mode == "home" or (ax < 3.0 and az < 3.0):
 		_jet_if_needed(d.y)
-	if (ax < 0.45 and az < 0.45) or (d.y > 0.6 and ax < 2.5 and az < 2.5 and mode == "home"):
+	if (ax < 0.45 and az < 0.45) or (d.y > 0.6 and ax < 2.5 and az < 2.5 and mode == "home" and not on_route):
 		_vertical(c, d.y)
 		return
 	# stay on one axis until it is used up: keeps tunnels straight
@@ -445,10 +452,63 @@ func _navigate() -> void:
 		_step_level(dir)
 
 
+func _route_field(c: Vector3i) -> int:
+	## Steps from c to our own door along the arena's walking routes (0: off
+	## them). The field is team 0's; team 1 reads it turned round, as the
+	## arena is the same both ways.
+	if not VoxelWorld.in_bounds(c):
+		return 0
+	if rat.team == 1:
+		c = Vector3i(VoxelWorld.SX - 1 - c.x, c.y, VoxelWorld.SZ - 1 - c.z)
+	return m.home_field[Arenas._idx(c)]
+
+
+func _route_home() -> Variant:
+	## The next waypoint home along the arena's routes: up to a few steps on,
+	## stopping at a turn, a step up or down, or a ladder's end - so the
+	## ordinary stepping below can walk, hop, climb or drop to it. null when
+	## off the routes (dug into new ground): then it digs straight home.
+	var c := rat.feet_cell()
+	if _route_field(c) == 0:
+		c += DOWN   # (mid-hop, or on a block edge)
+		if _route_field(c) == 0:
+			return null
+	var cur := c
+	var heading := Vector3i.ZERO
+	for k in 5:
+		var best := Vector3i(-1, -1, -1)
+		var bd := _route_field(cur)
+		for dir: Vector3i in Arenas.DIRS:
+			var n := Arenas._move(m.world, cur, dir)
+			if n.y >= 0:
+				var f := _route_field(n)
+				if f > 0 and f < bd:
+					bd = f
+					best = n
+		if best.y < 0:
+			break
+		var step := best - cur
+		var flat := Vector3i(signi(step.x), 0 if step.x != 0 or step.z != 0 else signi(step.y), signi(step.z))
+		var sideways := step.x != 0 or step.z != 0
+		if k == 0:
+			heading = flat
+		elif flat != heading or (sideways and step.y != 0):
+			break   # (a turn, or a step up or a drop further on: get there first)
+		cur = best
+		if sideways and step.y != 0:
+			break   # (the step up or the drop itself: take it, then look again)
+	if cur == c:
+		return null
+	return Vector3(cur) + Vector3(0.5, 0.0, 0.5)
+
+
 func _vertical(c: Vector3i, dy: float) -> void:
 	if dy > 0.6:
 		if _solid(c + UP):
 			_dig(c + UP)
+			return
+		if rat.on_ladder or rat.in_water:
+			rat.jump_held = true   # (climbing or swimming up: no pillar)
 			return
 		if rat.on_floor:
 			rat.jump_pressed = true

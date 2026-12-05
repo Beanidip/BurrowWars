@@ -100,10 +100,14 @@ func _warm_map(settings: Dictionary, cover: LoadingScreen) -> void:
 	var mode := String(settings.get("mode", "race"))
 	if mode == "lobby" or String(settings.get("net", "")) == "client" or String(settings.get("map_file", "")) != "":
 		return
-	if mode == "menagerie" and String(settings.get("mm_map", "cavern")) == "cavern":
-		return   # (the Cavern Fields is quick to build in the match itself)
 	var need := Match.cheese_needed(settings)
-	var task := WorkerThreadPool.add_task(MapGenerator.warm.bind(int(settings.get("seed", 1)), need), true)
+	var arena := String(settings.get("arena", ""))
+	var job := MapGenerator.warm.bind(int(settings.get("seed", 1)), need)
+	if Arenas.has(arena):   # a themed arena, its nests and the bots' routes
+		job = Arenas.warm.bind(arena, int(settings.get("seed", 1)), need, mode == "menagerie", mode != "free")
+	elif mode == "menagerie" and String(settings.get("mm_map", "cavern")) == "cavern":
+		return   # (the Cavern Fields is quick to build in the match itself)
+	var task := WorkerThreadPool.add_task(job, true)
 	var t := 0.0
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame

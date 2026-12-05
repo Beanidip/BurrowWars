@@ -52,12 +52,18 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 - **Customize Rat:** pick a hat; everyone sees it online. The party hat is free; the rest unlock
   as your lifetime cheese banked and scrap earned add up (25 cheese for the Top Hat ... 1,000 of each
   for the Crown).
-- **Graphics** (Settings > Display): **Smooth** (the default: clean flat colours, light and fast),
-  **Potato** (for very slow machines: no shadows, shorter draw distance) or **Papercraft** (the
-  full cardboard-and-paper look). Switches live.
+- **Graphics** (Settings > Display): **Papercraft Lite** (the default: the paper look baked into
+  textures, light and fast), **Smooth** (clean flat colours), **Potato** (for very slow machines:
+  no shadows, shorter draw distance) or **Papercraft** (the full cardboard-and-paper look worked
+  out live). Switches live.
 - **Achievements:** your all-time totals over every finished match (games, wins, cheese, scrap,
   machines scrapped, bonks), twelve milestones, and how close each locked hat is
   (`user://career.cfg`, `scripts/core/career.gd`).
+- **Themed arenas** (Game Setup > Map): ten handmade maps at rat scale, in every mode - Inside a
+  House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant Kitchen, Stoner's
+  Basement, Cabin in the Woods, Mushroom Forest and Pinball Arcade. Landmarks stay put; tunnel
+  openings, deposits, clutter and smaller features are shuffled every match, always identically
+  for both teams. See [docs/ARENAS.md](docs/ARENAS.md).
 - **Free Build** is a creative sandbox with flight, a chisel for microvoxels, a copy/paste
   pantograph, painted blocks and map saving.
 

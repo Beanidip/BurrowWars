@@ -25,7 +25,7 @@ func _ready() -> void:
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
-		"bots_complete_a_match",
+		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home",
 	]:
 		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
 			continue
@@ -7915,3 +7915,107 @@ func test_toolbelt() -> void:
 	remove_child(ctl)
 	ctl.free()
 	end(m)
+
+
+# ================================================================== themed arenas (map dropdown)
+
+func _arena_world(id: String, map_seed := 4242, mm := false, flip := -1) -> Array:
+	var w := VoxelWorld.new()
+	w.visual = false
+	var built := Arenas.generate(w, id, map_seed, MapGenerator.min_cheese(8), mm, flip)
+	return [w, built]
+
+
+func test_arenas_fair_and_connected() -> void:
+	var sx := VoxelWorld.SX
+	var sz := VoxelWorld.SZ
+	check(Arenas.ids().size() == 10, "ten themed arenas")
+	for id: String in Arenas.ids():
+		var made := _arena_world(id)
+		var w: VoxelWorld = made[0]
+		Arenas.clear_cache()   # (built afresh, not copied)
+		var again: VoxelWorld = _arena_world(id)[0]
+		var other: VoxelWorld = _arena_world(id, 99)[0]
+		check(w.data == again.data, "%s: the same seed builds the same arena" % id)
+		check(w.data != other.data, "%s: another seed shuffles the details" % id)
+		var mismatches := 0
+		for y in VoxelWorld.SY:
+			for z in sz:
+				for x in sx / 2:
+					if Blocks.rotate180(w.get_block(x, y, z)) != w.get_block(sx - 1 - x, y, sz - 1 - z):
+						mismatches += 1
+		check(mismatches == 0, "%s: red's half is blue's half turned round (%d mismatches)" % [id, mismatches])
+		for rid: int in [Blocks.CHEESE, Blocks.SCRAP, Blocks.DIRT, Blocks.STONE, Blocks.LAVA, Blocks.WATER]:
+			var half := Arenas._count_half(w, rid)
+			check(half * 2 == w.data.count(rid), "%s: %s split evenly (%d of %d)" % [id, Blocks.block_name(rid), half, w.data.count(rid)])
+		check(Arenas._count_half(w, Blocks.CHEESE) >= (MapGenerator.min_cheese(8) + 1) / 2, "%s: enough cheese for the match" % id)
+		check(Arenas._count_half(w, Blocks.SCRAP) >= Arenas.MIN_SCRAP_HALF, "%s: enough scrap for a Scrap Race" % id)
+		var door0 := Arenas._settle(w, Vector3i(MapGenerator.approach_point(0).floor()))
+		var door1 := Arenas._settle(w, Vector3i(MapGenerator.approach_point(1).floor()))
+		var both := Arenas.routes_home(w, door0)
+		check(door1.y > 0 and both[Arenas._idx(door1)] > 0, "%s: a rat walks from base to base and back (no digging, no double jumps)" % id)
+		var ceiling := 0
+		for x in sx:
+			for z in sz:
+				if Blocks.SOLID[w.get_block(x, VoxelWorld.SY - 1, z)] == 1:
+					ceiling += 1
+		check(ceiling < 80, "%s: nothing is cut off by the top of the world (%d blocks at the ceiling)" % [id, ceiling])
+		w.free()
+		again.free()
+		other.free()
+
+
+func test_arenas_menagerie_both_bases() -> void:
+	## Either base can be the colony's: nests round the other one, each with a
+	## walking route to the vault (out to the far base's door and on from there).
+	for id: String in Arenas.ids():
+		for flip in [0, 1]:
+			var made := _arena_world(id, 4242, true, flip)
+			var w: VoxelWorld = made[0]
+			var nests: Array = made[1]["nests"]
+			check(bool(made[1]["flipped"]) == (flip == 1), "%s: colony base %d as asked" % [id, flip])
+			check(nests.size() == Arenas.NEST_SLOTS, "%s/%d: %d nest sites" % [id, flip, nests.size()])
+			var far_door := Arenas._settle(w, Vector3i(MapGenerator.approach_point(1).floor()))
+			var vault_door := Arenas._settle(w, Vector3i(MapGenerator.approach_point(0).floor()))
+			var back := Arenas.routes_home(w, far_door)
+			check(back[Arenas._idx(vault_door)] > 0, "%s/%d: the far base and the vault are linked on foot" % [id, flip])
+			var ok := 0
+			var far := MapGenerator.base_center(1)
+			for c: Vector3i in nests:
+				var d := Vector2(c.x - far.x, c.z - far.z).length()
+				if back[Arenas._idx(c)] > 0 and d >= Arenas.NEST_MIN and d <= Arenas.NEST_MAX and not MapGenerator.in_any_base(c, 3.0):
+					ok += 1
+			check(ok == nests.size(), "%s/%d: every nest is round the far base with a route to the vault (%d/%d)" % [id, flip, ok, nests.size()])
+			w.free()
+	# the dropdown's arena reaches the Menagerie's nests
+	var m := Match.new()
+	m.auto_step = false
+	add_child(m)
+	m.setup({"mode": "menagerie", "seed": 4242, "arena": "garden"}, false)
+	check(m.menagerie.cave_slots.size() == Arenas.NEST_SLOTS, "a Menagerie match on an arena gets its nest sites (%d)" % m.menagerie.cave_slots.size())
+	end(m)
+
+
+func test_arenas_carriers_get_home() -> void:
+	## The real controller (a bot) carrying cheese from the enemy's door to its
+	## own base, on every arena; and the rats start on their bases' floors.
+	for id: String in Arenas.ids():
+		var m := new_match({"arena": id, "seed": 4242})
+		var home := m.spawn_rat(0, "scout", false)
+		run(m, 0.5)
+		check(home.on_floor and m.in_base(home), "%s: a rat spawns on its base floor (%s, floor %s, base %s)" % [id, home.position, home.on_floor, m.in_base(home)])
+		var bot := m.spawn_rat(0, "scout", true)
+		bot.position = MapGenerator.approach_point(1) + Vector3(-2, 0, -2)
+		bot.carried = 1
+		var start := m.scores[0]
+		var respawns := [0]
+		m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+			if kind == "respawn":
+				respawns[0] += 1)
+		var t := 0.0
+		while t < 120.0 and m.scores[0] == start:
+			m.step(1.0 / 30.0)
+			t += 1.0 / 30.0
+		print("    %s: carried home in %.0f s" % [id, t])
+		check(m.scores[0] > start and respawns[0] == 0, "%s: a bot carries cheese from the enemy's door home (%.0f s, %d respawns, at %s)" % [id, t, respawns[0], str(bot.position.floor())])
+		end(m)

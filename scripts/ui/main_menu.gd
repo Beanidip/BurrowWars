@@ -65,6 +65,7 @@ var _port_edit: LineEdit
 var _server_list: VBoxContainer
 var _map_pick: OptionButton
 var _map_paths: Array[String] = []
+var _map_choice := 0                # the dropdown's pick, kept while the setup page is rebuilt (mode changes)
 var _free_hosting := false
 var _lobby_check: CheckBox
 var _status: Label
@@ -387,7 +388,7 @@ func _setup_page() -> void:
 	_setting("dice", UiKit.label("Map seed (same seed = same map)"), seed_box)
 	var map_row := _map_row()
 	_page.add_child(map_row)
-	map_row.visible = not (_mode == "menagerie" and _mm_map == "cavern")   # (the Cavern Fields is generated, never a file)
+	map_row.visible = true   # (in the Menagerie, "New map" means the Cavern Fields / Island picked above; an arena overrides it)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 24)
@@ -532,13 +533,18 @@ func _focus_mode() -> void:
 
 
 func _map_row() -> Control:
-	## "New map" or a saved / exported map from the maps folder.
+	## "New map", one of the themed arenas (Arenas.LIST), or a saved /
+	## exported map from the maps folder.
 	_map_pick = OptionButton.new()
 	_map_pick.custom_minimum_size = Vector2(320, 38)
 	_map_pick.add_item("New map from the seed")
+	for a: Array in Arenas.LIST:
+		_map_pick.add_item("Arena: " + String(a[1]))
 	_map_paths = VoxelWorld.list_maps()
 	for path in _map_paths:
 		_map_pick.add_item("Import: " + path.get_file().get_basename())
+	_map_pick.selected = clampi(_map_choice, 0, _map_pick.item_count - 1)
+	_map_pick.item_selected.connect(func(i: int) -> void: _map_choice = i)
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.add_child(_map_pick)
@@ -558,9 +564,18 @@ func _map_row() -> Control:
 
 
 func _selected_map() -> String:
-	if _map_pick == null or not is_instance_valid(_map_pick) or _map_pick.selected <= 0:
+	## An imported map file ("" for a new map or an arena).
+	if _map_pick == null or not is_instance_valid(_map_pick) or _map_pick.selected <= Arenas.LIST.size():
 		return ""
-	return _map_paths[_map_pick.selected - 1]
+	return _map_paths[_map_pick.selected - 1 - Arenas.LIST.size()]
+
+
+func _selected_arena() -> String:
+	## The themed arena picked in the dropdown ("" for none).
+	if _map_pick == null or not is_instance_valid(_map_pick):
+		return ""
+	var i := _map_pick.selected - 1
+	return String(Arenas.LIST[i][0]) if i >= 0 and i < Arenas.LIST.size() else ""
 
 
 func _seed() -> int:
@@ -584,7 +599,9 @@ func _start_race() -> void:
 		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map}
 	if _mode == "menagerie":
 		s["team"] = 0
-	if _selected_map() != "" and not (_mode == "menagerie" and _mm_map == "cavern"):
+	if _selected_arena() != "":
+		s["arena"] = _selected_arena()   # (every mode; in the Menagerie it overrides Cavern Fields / Island)
+	elif _selected_map() != "" and not (_mode == "menagerie" and _mm_map == "cavern"):
 		s["map_file"] = _selected_map()
 	if _hosting:
 		s["net"] = "host"
@@ -629,7 +646,9 @@ func _show_free(hosting := false) -> void:
 
 func _start_free() -> void:
 	var s := {"mode": "free", "seed": randi_range(1, 999999), "goal": 9999, "team": 0, "class": "maestro", "team_size": 1}
-	if _selected_map() != "":
+	if _selected_arena() != "":
+		s["arena"] = _selected_arena()
+	elif _selected_map() != "":
 		s["map_file"] = _selected_map()
 	if _free_hosting:
 		s["net"] = "host"

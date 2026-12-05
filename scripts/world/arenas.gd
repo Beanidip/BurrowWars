@@ -1,0 +1,431 @@
+class_name Arenas
+## The themed arenas picked from the map dropdown (Game Setup > Map): ten
+## handmade settings at rat scale, playable in every mode. Each is built by a
+## script in scripts/world/arenas/ (an ArenaKit) and run through generate():
+##
+##   1. the arena builds team 0's half; its rng (from the match seed) picks
+##      among handpicked spots for the details that change every match
+##   2. both base platforms are stamped in (the fixed corners every mode uses)
+##   3. cheese and scrap are topped up to what the match needs
+##   4. the half is turned 180 degrees onto the other half: both teams get
+##      identical terrain, resources, hazards and routes, whatever the roll
+##   5. liquids are sealed into their banks
+##   6. Mechanical Menagerie: one of the two bases is picked at random for the
+##      colony (the map is turned round so it is team 0's corner) and nest
+##      sites are chosen around the other one, each with a walking route to
+##      the colony's vault
+##
+## The host builds the map; online players are sent the finished world
+## (NetClient), so everyone - late joiners included - gets the same layout
+## and every change made to it since.
+
+const LIST := [
+	["house", "Inside a House", preload("res://scripts/world/arenas/house.gd")],
+	["garden", "Garden", preload("res://scripts/world/arenas/garden.gd")],
+	["sewer", "Underground Sewer", preload("res://scripts/world/arenas/sewer.gd")],
+	["ocean", "Volcanic Ocean", preload("res://scripts/world/arenas/ocean.gd")],
+	["dumpster", "Giant Dumpster", preload("res://scripts/world/arenas/dumpster.gd")],
+	["kitchen", "Giant Kitchen", preload("res://scripts/world/arenas/kitchen.gd")],
+	["basement", "Stoner's Basement", preload("res://scripts/world/arenas/basement.gd")],
+	["cabin", "Cabin in the Woods", preload("res://scripts/world/arenas/cabin.gd")],
+	["mushroom", "Mushroom Forest", preload("res://scripts/world/arenas/mushroom.gd")],
+	["pinball", "Pinball Arcade", preload("res://scripts/world/arenas/pinball.gd")],
+]
+
+const MIN_SCRAP_HALF := 60          # scrap blocks per half at least (a Scrap Race needs plenty)
+const NEST_SLOTS := 10              # Menagerie: nest sites offered round the far base
+const NEST_MIN := 8.0               # ...this far from its centre at least
+const NEST_MAX := 30.0              # ...and at most
+
+static var _cache: Dictionary = {}  # generate()'s arguments -> [world data, points of interest, result] (warm())
+static var _cache_lock := Mutex.new()
+
+
+static func ids() -> Array[String]:
+	var out: Array[String] = []
+	for a: Array in LIST:
+		out.append(String(a[0]))
+	return out
+
+
+static func name_of(id: String) -> String:
+	for a: Array in LIST:
+		if a[0] == id:
+			return String(a[1])
+	return ""
+
+
+static func has(id: String) -> bool:
+	return name_of(id) != ""
+
+
+static func clear_cache() -> void:
+	_cache_lock.lock()
+	_cache.clear()
+	_cache_lock.unlock()
+
+
+static func warm(id: String, map_seed: int, cheese_at_least: int, menagerie: bool, routes: bool) -> void:
+	## Build an arena into the cache (on a worker thread behind the loading
+	## screen); the match's own generate() then just copies it.
+	var w := VoxelWorld.new()
+	w.visual = false
+	generate(w, id, map_seed, cheese_at_least, menagerie, -1, routes)
+	w.free()
+
+
+static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_least := 0, menagerie := false, flip := -1, routes := false) -> Dictionary:
+	## Build arena `id` into the world. Returns {"nests": [cells]} (Menagerie
+	## nest sites; empty otherwise), {"flipped": bool} (which base the colony
+	## got: random, or `flip` 0 / 1 to choose - the tests try both) and, with
+	## `routes`, {"routes": routes_home() from team 0's door} for the bots.
+	var key := "%s:%d:%d:%s:%d:%s" % [id, map_seed, cheese_at_least, menagerie, flip, routes]
+	_cache_lock.lock()
+	var hit: Array = _cache.get(key, [])
+	_cache_lock.unlock()
+	if not hit.is_empty():
+		world.data = (hit[0] as PackedByteArray).duplicate()
+		world.points_of_interest.assign(hit[1])
+		world.micro.clear()
+		world.gates.clear()
+		world.reindex()
+		return hit[2]
+	var built := _build(world, id, map_seed, cheese_at_least, menagerie, flip)
+	if routes:
+		built["routes"] = routes_home(world, Vector3i(MapGenerator.approach_point(0).floor()))
+	_cache_lock.lock()
+	if _cache.size() >= 2:
+		_cache.clear()
+	_cache[key] = [world.data.duplicate(), world.points_of_interest.duplicate(), built]
+	_cache_lock.unlock()
+	return built
+
+
+static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least: int, menagerie: bool, flip: int) -> Dictionary:
+	var script: GDScript = null
+	for a: Array in LIST:
+		if a[0] == id:
+			script = a[2]
+	if script == null:
+		MapGenerator.generate(world, map_seed, cheese_at_least)
+		return {"nests": [], "flipped": false}
+	var kit: ArenaKit = script.new()
+	kit.w = world
+	kit.rng.seed = hash("%s:%d" % [id, map_seed])
+	world.data.fill(Blocks.AIR)
+	world.micro.clear()
+	world.gates.clear()
+	world.points_of_interest.clear()
+	kit.box(0, 0, 0, ArenaKit.HALF - 1, 0, ArenaKit.SZ - 1, Blocks.BEDROCK)
+	kit.build()
+	MapGenerator._base(world)
+	_top_up(kit, Blocks.CHEESE, (cheese_at_least + 1) / 2)
+	_top_up(kit, Blocks.SCRAP, MIN_SCRAP_HALF)
+	MapGenerator._rotate_copy(world)
+	MapGenerator._seal_liquids(world)
+	var flipped := false
+	if menagerie:
+		flipped = kit.rng.randi() % 2 == 1
+		if flip >= 0:
+			flipped = flip == 1
+		if flipped:
+			_turn_around(world)
+	world.reindex()
+	var nests: Array[Vector3i] = []
+	if menagerie:
+		nests = nest_sites(world, kit.rng)
+	return {"nests": nests, "flipped": flipped}
+
+
+static func _count_half(world: VoxelWorld, id: int) -> int:
+	var n := 0
+	var i := world.data.find(id)
+	while i >= 0:
+		if i % VoxelWorld.SX < MapGenerator.HALF:
+			n += 1
+		i = world.data.find(id, i + 1)
+	return n
+
+
+static func _top_up(kit: ArenaKit, id: int, half_target: int) -> void:
+	## Turn buried dirt / stone (or the arena's own stash material) into `id`
+	## until the half holds enough, spread over the whole half and kept well
+	## away from the base. The copy then gives the other team the same.
+	var have := _count_half(kit.w, id)
+	var into: Array = [Blocks.DIRT, Blocks.STONE] + kit.extra_resources()
+	var guard := 0
+	while have < half_target and guard < half_target * 80 + 600:
+		guard += 1
+		var x := kit.rng.randi_range(2, ArenaKit.HALF - 2)
+		var z := kit.rng.randi_range(2, ArenaKit.SZ - 3)
+		if Vector2(x - 10, z - 10).length() < 18.0:
+			continue
+		var y := kit.rng.randi_range(2, ArenaKit.SY - 4)
+		if into.has(kit.at(x, y, z)) and _buried(kit, x, y, z):
+			kit.put(x, y, z, id)
+			have += 1
+
+
+static func _buried(kit: ArenaKit, x: int, y: int, z: int) -> bool:
+	## Touching open air on at most one side (set into a wall or floor, so it
+	## shows but doesn't float).
+	var open := 0
+	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		if Blocks.SOLID[kit.at(x + d.x, y + d.y, z + d.z)] == 0:
+			open += 1
+	return open <= 1
+
+
+static func _turn_around(world: VoxelWorld) -> void:
+	## Turn the whole map 180 degrees (the colony takes the other corner), team
+	## colours swapped so each base keeps the colours of the team standing on it.
+	var swap := {}
+	for i in Blocks.COUNT:
+		var r := Blocks.rotate180(i)
+		if r != i:
+			swap[i] = r
+			swap[r] = i
+	var src := world.data
+	var out := PackedByteArray()
+	out.resize(src.size())
+	var sx := VoxelWorld.SX
+	var sz := VoxelWorld.SZ
+	for y in VoxelWorld.SY:
+		for z in sz:
+			var row := y * sx * sz + z * sx
+			var turned := y * sx * sz + (sz - 1 - z) * sx
+			for x in sx:
+				var id := src[row + x]
+				out[turned + sx - 1 - x] = swap.get(id, id)
+	world.data = out
+	for i in world.points_of_interest.size():
+		world.points_of_interest[i] = MapGenerator.rot_point(world.points_of_interest[i])
+
+
+static func nest_sites(world: VoxelWorld, rng: RandomNumberGenerator) -> Array[Vector3i]:
+	## Menagerie nest sites round the far base (team 1's corner): open floor,
+	## outside both bases, each with a walking route to the colony's vault.
+	## (The vault's route to the far base, turned round, is the far base's
+	## route to the vault - the map is symmetric - so a nest needs only to be
+	## somewhere a walker gets to from the far base and back again.)
+	var far := MapGenerator.base_center(1)
+	var out: Array[Vector3i] = []
+	var far_door := _settle(world, Vector3i(MapGenerator.approach_point(1).floor()))
+	var vault_door := _settle(world, Vector3i(MapGenerator.approach_point(0).floor()))
+	if far_door.y < 0 or vault_door.y < 0:
+		return out
+	var near_far := routes_home(world, far_door)   # (out from the far base and back again on foot)
+	if near_far[_idx(vault_door)] == 0:
+		return out   # (no route between the bases at all: no nests)
+	var cands: Array[Vector3i] = []
+	for z in range(int(far.z - NEST_MAX), int(far.z + NEST_MAX) + 1):
+		for x in range(int(far.x - NEST_MAX), int(far.x + NEST_MAX) + 1):
+			var dist := Vector2(x - far.x, z - far.z).length()
+			if dist < NEST_MIN or dist > NEST_MAX:
+				continue
+			for y in range(2, VoxelWorld.SY - 3):
+				var c := Vector3i(x, y, z)
+				if not _standable(world, c) or not passable(world.get_cell(c + Vector3i.UP)):
+					continue
+				if MapGenerator.in_any_base(c, 3.0) or world.get_cell(c) != Blocks.AIR:
+					continue
+				if near_far[_idx(c)] > 0:
+					cands.append(c)
+	if cands.is_empty():
+		return out
+	out.append(cands[rng.randi() % cands.size()])
+	while out.size() < NEST_SLOTS:
+		# the candidate furthest from those already chosen: spread round the base
+		var best := cands[0]
+		var best_d := -1.0
+		for i in range(0, cands.size(), 3):
+			var c: Vector3i = cands[i]
+			var md := 1e9
+			for o: Vector3i in out:
+				md = minf(md, Vector3(c - o).length())
+			if md > best_d:
+				best_d = md
+				best = c
+		if best_d < 4.0:
+			break
+		cands.erase(best)
+		out.append(best)
+	return out
+
+
+static func walks_to(world: VoxelWorld, from: Vector3i, goal: Vector3, within: float, budget := 1 << 30) -> bool:
+	## A short search on foot from `from` to anywhere within `within` of goal.
+	var seen := {}
+	var queue: Array[Vector3i] = [from]
+	seen[from] = true
+	var head := 0
+	while head < queue.size() and head < budget:
+		var c := queue[head]
+		head += 1
+		if Vector3(c).distance_to(goal) <= within:
+			return true
+		for d: Vector3i in DIRS:
+			var n := _move(world, c, d)
+			if n.y >= 0 and not seen.has(n):
+				seen[n] = true
+				queue.append(n)
+	return false
+
+
+# ---------------------------------------------------------------- walking routes
+# A rat (or a machine) on foot, carrying cheese: walks, steps up one block,
+# drops any height, climbs ladders and swims; never digs, builds or double
+# jumps. Used to check every arena's routes, and to choose nest sites.
+
+static func _idx(c: Vector3i) -> int:
+	return c.x + VoxelWorld.SX * (c.z + VoxelWorld.SZ * c.y)
+
+
+static func passable(id: int) -> bool:
+	return Blocks.SOLID[id] == 0 and id != Blocks.LAVA
+
+
+static func _standable(world: VoxelWorld, c: Vector3i) -> bool:
+	var id := world.get_cell(c)
+	if not passable(id):
+		return false
+	if id == Blocks.LADDER or id == Blocks.WATER:
+		return true
+	var below := world.get_cell(c + Vector3i.DOWN)
+	return Blocks.SOLID[below] == 1 or below == Blocks.LADDER
+
+
+static func _move(world: VoxelWorld, c: Vector3i, d: Vector3i) -> Vector3i:
+	## Where a step from c in direction d (sideways, or up / down a ladder or
+	## through water) ends; Vector3i(-1, -1, -1) when it can't be taken.
+	const NONE := Vector3i(-1, -1, -1)
+	if d.y != 0:
+		var here := world.get_cell(c)
+		var n := c + d
+		if n.y >= VoxelWorld.SY:
+			return NONE
+		if d.y > 0 and (here == Blocks.LADDER or here == Blocks.WATER) and passable(world.get_cell(n)):
+			return n if _standable(world, n) or world.get_cell(n) == Blocks.AIR else NONE
+		if d.y < 0 and n.y >= 1 and passable(world.get_cell(n)):
+			# down a ladder, or diving: to the next spot to stand below
+			var y := n.y
+			while y >= 1:
+				var f := Vector3i(n.x, y, n.z)
+				if not passable(world.get_cell(f)):
+					return NONE
+				if _standable(world, f):
+					return f
+				y -= 1
+		return NONE
+	var n := c + d
+	if not VoxelWorld.in_bounds(n):
+		return NONE
+	if passable(world.get_cell(n)):
+		if _standable(world, n):
+			return n
+		var y := n.y - 1
+		while y >= 1:   # off an edge: fall to whatever is below
+			var f := Vector3i(n.x, y, n.z)
+			if not passable(world.get_cell(f)):
+				return NONE   # (lava, or nothing: never fall into lava)
+			if _standable(world, f):
+				return f
+			y -= 1
+		return NONE
+	# a step up: one block, with head room over both
+	var up := n + Vector3i.UP
+	if passable(world.get_cell(c + Vector3i.UP)) and passable(world.get_cell(up)) and _standable(world, up):
+		return up
+	return NONE
+
+
+const DIRS := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]
+
+
+static func reach(world: VoxelWorld, from: Array[Vector3i]) -> PackedByteArray:
+	## Every standing spot reachable on foot from `from`. 1 = reachable, by _idx().
+	var seen := PackedByteArray()
+	seen.resize(VoxelWorld.SX * VoxelWorld.SY * VoxelWorld.SZ)
+	var queue := PackedInt32Array()
+	for c in from:
+		var s := _settle(world, c)
+		if s.y >= 0 and seen[_idx(s)] == 0:
+			seen[_idx(s)] = 1
+			queue.append(_idx(s))
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var c := Vector3i(i % VoxelWorld.SX, i / (VoxelWorld.SX * VoxelWorld.SZ), (i / VoxelWorld.SX) % VoxelWorld.SZ)
+		for d: Vector3i in DIRS:
+			var n := _move(world, c, d)
+			if n.y >= 0 and seen[_idx(n)] == 0:
+				seen[_idx(n)] = 1
+				queue.append(_idx(n))
+	return seen
+
+
+static func routes_home(world: VoxelWorld, start: Vector3i) -> PackedInt32Array:
+	## Every standing spot you can walk to from `start` AND walk back from:
+	## 0 = no, otherwise 1 + the steps it takes to walk back to `start` (by
+	## _idx()). The walk out records each step taken, then the steps are
+	## followed backwards from `start`. The bots carrying cheese home on an
+	## arena follow this downhill (Match.home_field).
+	var n_cells := VoxelWorld.SX * VoxelWorld.SY * VoxelWorld.SZ
+	var seen := PackedByteArray()
+	seen.resize(n_cells)
+	var into := PackedInt32Array()       # the last step recorded arriving at each cell (-1 none)...
+	into.resize(n_cells)
+	into.fill(-1)
+	var step_from := PackedInt32Array()  # ...and per step: where it came from, the step before it into the same cell
+	var step_next := PackedInt32Array()
+	var dist := PackedInt32Array()
+	dist.resize(n_cells)
+	var s := _settle(world, start)
+	if s.y < 0:
+		return dist
+	var queue := PackedInt32Array([_idx(s)])
+	seen[_idx(s)] = 1
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var c := Vector3i(i % VoxelWorld.SX, i / (VoxelWorld.SX * VoxelWorld.SZ), (i / VoxelWorld.SX) % VoxelWorld.SZ)
+		for d: Vector3i in DIRS:
+			var n := _move(world, c, d)
+			if n.y < 0:
+				continue
+			var j := _idx(n)
+			step_from.append(i)
+			step_next.append(into[j])
+			into[j] = step_from.size() - 1
+			if seen[j] == 0:
+				seen[j] = 1
+				queue.append(j)
+	dist[_idx(s)] = 1
+	queue = PackedInt32Array([_idx(s)])
+	head = 0
+	while head < queue.size():
+		var here := queue[head]
+		head += 1
+		var e := into[here]
+		while e >= 0:
+			var p := step_from[e]
+			if dist[p] == 0:
+				dist[p] = dist[here] + 1
+				queue.append(p)
+			e = step_next[e]
+	return dist
+
+
+static func _settle(world: VoxelWorld, c: Vector3i) -> Vector3i:
+	## The standing spot at or below c (a start point given at head height).
+	var y := c.y
+	while y >= 1:
+		var s := Vector3i(c.x, y, c.z)
+		if _standable(world, s):
+			return s
+		if not passable(world.get_cell(s)):
+			return Vector3i(-1, -1, -1)
+		y -= 1
+	return Vector3i(-1, -1, -1)

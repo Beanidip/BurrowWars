@@ -141,6 +141,17 @@ func _run() -> void:
 	await frames(3)
 	check(fits(panel), "setup page fits the viewport")
 	await shot("02_setup")
+	var map_items: Array[String] = []
+	for i in menu._map_pick.item_count:
+		map_items.append(menu._map_pick.get_item_text(i))
+	var every_arena := true
+	for a: Array in Arenas.LIST:
+		every_arena = every_arena and map_items.has("Arena: " + String(a[1]))
+	check(every_arena, "the ten themed arenas are in the map dropdown (%s)" % ", ".join(map_items))
+	menu._map_pick.select(3)
+	check(menu._selected_arena() == String(Arenas.LIST[2][0]) and menu._selected_map() == "", "picking an arena in the dropdown chooses it (%s)" % menu._selected_arena())
+	menu._map_pick.select(0)
+	check(menu._selected_arena() == "", "a new map from the seed is still the default")
 	menu._show_credits()
 	await frames(3)
 	check(fits(panel), "credits page fits the viewport")

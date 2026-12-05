@@ -58,6 +58,7 @@ var vault: Array[int] = [0, 0]     # Scrap Race: cheese in each team's vault (a 
 var scrap_cells: Dictionary = {}   # Scrap Race, authority: every scrap block (for the bots)
 var rats: Array[Rat] = []
 var bots: Array[BotBrain] = []
+var home_field := PackedInt32Array()   # a themed arena: walking steps to team 0's door per cell (Arenas.routes_home; team 1 reads it turned round)
 var pickups: Array[Pickup] = []
 var markers: Array[Dictionary] = []
 var tnt: Dictionary = {}        # Vector3i -> {"owner": rat id, "fuse": seconds or -1}
@@ -163,6 +164,14 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		if not free_mode:
 			MapGenerator.prepare_imported(world, map_seed, need)
 		siege.from_save(world.loaded_extra.get("machines", []))
+	elif Arenas.has(String(settings.get("arena", ""))):
+		# a themed arena (the map dropdown): in the Menagerie the colony gets one
+		# of its two bases at random, and the nests are sited round the other
+		# (and, but in Free Build, the bots' way home through its rooms, pipes, ladders and stairs)
+		var built := Arenas.generate(world, String(settings["arena"]), map_seed, need, menagerie.on, -1, not free_mode)
+		if menagerie.on:
+			menagerie.cave_slots.assign(built["nests"])
+		home_field = built.get("routes", PackedInt32Array())
 	elif menagerie.on and menagerie.cavern():
 		menagerie.cave_slots = CavernFields.generate(world, map_seed)
 	else:

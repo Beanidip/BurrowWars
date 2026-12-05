@@ -300,6 +300,12 @@ out in the open.
 
 The setup page offers both maps under the Menagerie settings.
 
+**Themed arenas.** A themed arena picked in the Map dropdown (see [ARENAS.md](ARENAS.md))
+replaces both. The colony gets one of the arena's two bases at random, and the other base
+becomes the nest epicentre: ten nest sites 8 to 30 blocks from it, outside both bases, each
+with a walking route to the colony's vault (checked for both base assignments on all ten
+arenas in `arenas_menagerie_both_bases`).
+
 ## Settings
 - Set up on the setup page: **Mechanical Menagerie**.
 - **Nights to survive:** a slider, 0 = endless.

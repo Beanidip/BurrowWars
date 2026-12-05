@@ -692,7 +692,8 @@ func take_cheese(n: int) -> int:
 
 func cavern() -> bool:
 	## The Cavern Fields map (the mode's default) rather than the island.
-	return String(m.settings.get("mm_map", "cavern")) == "cavern" and String(m.settings.get("map_file", "")) == ""
+	return String(m.settings.get("mm_map", "cavern")) == "cavern" and String(m.settings.get("map_file", "")) == "" \
+		and not Arenas.has(String(m.settings.get("arena", "")))
 
 
 func _new_nest() -> void:

@@ -243,6 +243,20 @@ rich: most of the map's cheese and about twice the scrap of the rest of the unde
 much of it set into cave walls where you can see it from the tunnel. Nothing deep is
 placed within about 20 blocks of a base.
 
+## Themed arenas
+
+Instead of a generated map, the Map dropdown offers ten handmade arenas built around a
+one-block rat: Inside a House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant
+Kitchen, Stoner's Basement, Cabin in the Woods, Mushroom Forest and Pinball Arcade. Each keeps
+its bases, landmarks and main routes; tunnel openings, deposits, clutter, trees, mushrooms,
+puddles and lava pockets are shuffled by the match seed. Like the generated maps, each arena is
+one half turned 180 degrees onto the other, so resources, hazards and routes are identical for
+both teams on every roll, and every arena has a walking route between the bases (doorways,
+pipes, ladders and stairs; no digging needed). In the Mechanical Menagerie the colony gets one
+of the two bases at random and the nests ring the other, each with a walking route to the
+vault. Bots carrying cheese follow the arena's routes home. Details, the per-arena lists and
+the checks: [ARENAS.md](ARENAS.md).
+
 ## The lobby playground
 
 Hosted games (and dedicated servers between rounds) start in a playground instead of a map: a
