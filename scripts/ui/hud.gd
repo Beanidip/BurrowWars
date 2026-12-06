@@ -1095,7 +1095,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func quick_save() -> void:
 	## Free Build: F5, or the pause menu.
-	var ok := m.world.save_to(VoxelWorld.MAPS_DIR + "/free_build.bwmap", {"machines": m.siege.to_save()})
+	var ok := m.world.save_to(VoxelWorld.MAPS_DIR + "/free_build.bwmap", m.save_extra())
 	_push_toast("Map saved to %s" % ProjectSettings.globalize_path("user://maps/free_build.bwmap") if ok else "Map save failed - see log", UiKit.BRASS)
 
 
@@ -1103,9 +1103,7 @@ func quick_load() -> void:
 	## Free Build: F9, or the pause menu.
 	if m.networked:
 		_push_toast("Loading a map is only possible offline", UiKit.PAPER)
-	elif m.world.load_from("user://maps/free_build.bwmap"):
-		m.tnt.clear()
-		m.siege.from_save(m.world.loaded_extra.get("machines", []))
+	elif m.load_saved("user://maps/free_build.bwmap"):
 		rat.unstick()
 		_push_toast("Map loaded", UiKit.BRASS)
 	else:
@@ -1965,7 +1963,7 @@ func export_map() -> String:
 	## machines included) that the setup screens can load again.
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	var path := "%s/%s_%s.bwmap" % [VoxelWorld.MAPS_DIR, "freebuild" if m.free_mode else "map", stamp]
-	var ok := m.world.save_to(path, {"machines": m.siege.to_save()})
+	var ok := m.world.save_to(path, m.save_extra())
 	if ok and OS.has_feature("web"):
 		# a browser keeps its files out of sight: hand the map over as a download too
 		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(path), path.get_file(), "application/octet-stream")

@@ -9,6 +9,7 @@ extends Node3D
 static var lights := 8            # the Graphics setting ("crystal_lights"); 0 = halos only
 
 const COLOR := Color(0.45, 1.0, 0.95)
+const MAX_LIGHTS := 8
 const RANGE := 6.0
 const ENERGY := 1.1
 const REACH := 32.0               # crystals further from the camera than this get no light
@@ -25,11 +26,9 @@ var _t := 0.0
 
 func _ready() -> void:
 	var w := m.world
-	var at := w.data.find(Blocks.GLOW)
-	while at >= 0:
-		_cells[Vector3i(at % VoxelWorld.SX, at / (VoxelWorld.SX * VoxelWorld.SZ), (at / VoxelWorld.SX) % VoxelWorld.SZ)] = true
-		at = w.data.find(Blocks.GLOW, at + 1)
+	_index()
 	w.block_changed.connect(_on_block_changed)
+	m.world_replaced.connect(_index)   # (a quick-load swaps the whole grid)
 	var halo_mat := StandardMaterial3D.new()
 	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -51,7 +50,7 @@ func _ready() -> void:
 	halo_mat.albedo_texture = tex
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * HALO_SIZE
-	for i in maxi(lights, 6):
+	for i in maxi(MAX_LIGHTS, 6):
 		var h := MeshInstance3D.new()
 		h.mesh = quad
 		h.material_override = halo_mat
@@ -59,7 +58,7 @@ func _ready() -> void:
 		h.visible = false
 		add_child(h)
 		_halos.append(h)
-		if i < lights:
+		if i < MAX_LIGHTS:   # (the most any setting uses; a lower one leaves the rest dark)
 			var l := OmniLight3D.new()
 			l.light_color = COLOR
 			l.omni_range = RANGE
@@ -69,6 +68,17 @@ func _ready() -> void:
 			l.visible = false
 			add_child(l)
 			_lights.append(l)
+
+
+func _index() -> void:
+	## Every glow crystal on the map, found afresh.
+	_cells.clear()
+	var w := m.world
+	var at := w.data.find(Blocks.GLOW)
+	while at >= 0:
+		_cells[Vector3i(at % VoxelWorld.SX, at / (VoxelWorld.SX * VoxelWorld.SZ), (at / VoxelWorld.SX) % VoxelWorld.SZ)] = true
+		at = w.data.find(Blocks.GLOW, at + 1)
+	_wait = 0.0
 
 
 func crystal_count() -> int:
@@ -118,7 +128,7 @@ func _place() -> void:
 		_halos[i].visible = on
 		_halos[i].position = pos
 		if i < _lights.size():
-			_lights[i].visible = on
+			_lights[i].visible = on and i < lights   # (the Graphics setting, read live: it can change mid-match)
 			_lights[i].position = pos
 
 

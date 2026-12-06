@@ -26,7 +26,7 @@ func _ready() -> void:
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "crystal_glow_tracks_crystals",
-		"review_fixes_menagerie",
+		"review_fixes_menagerie", "review_fixes_world",
 	]:
 		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
 			continue
@@ -8299,3 +8299,141 @@ func test_review_fixes_menagerie() -> void:
 		if is_instance_id_valid(id):
 			alive += 1
 	check(alive == 0, "freeing the match frees every machine body (%d left)" % alive)
+
+
+
+func test_review_fixes_world() -> void:
+	## Fixes from the code review: a whole block sent over a carving clears
+	## it; painted microvoxels are solid; a one-microvoxel sheet blocks sight
+	## at any depth; an imported map's nests and sentries count; a quick-load
+	## brings back pads, charges, bubbles and a machine's highway; a base stamp
+	## leaves no stale carving; a built map with no ground still gets cheese;
+	## a late joiner learns what dug cells first held.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var w := m.world
+	var c := ARENA + Vector3i(2, 1, 0)
+	w.set_mask(c, Blocks.STONE, mask_layers(2))
+	w.set_shape(c, Blocks.STONE, null)
+	check(w.get_cell(c) == Blocks.STONE and not w.has_micro(c), "a whole block sent over a carving of the same stone fills it back in")
+	w.set_mask(c, Blocks.STONE, mask_layers(2))
+	var full := PackedByteArray()
+	full.resize(Blocks.MICRO_COUNT)
+	full.fill(1)
+	w.set_mask(c, Blocks.STONE, full)
+	check(not w.has_micro(c), "and so does a full mask")
+	# painted microvoxels (values 2+) are solid to points and rays
+	var painted := mask_layers(1)
+	for i in painted.size():
+		if painted[i] != 0:
+			painted[i] = 2
+	w.set_mask(c, Blocks.STONE, painted)
+	check(w.solid_point(Vector3(c) + Vector3(0.5, 0.07, 0.5)) and not w.solid_point(Vector3(c) + Vector3(0.5, 0.5, 0.5)),
+		"a painted microvoxel is solid; the carved-out space above it isn't")
+	var hit := w.raycast_micro(Vector3(c) + Vector3(0.5, 2.5, 0.5), Vector3.DOWN, 6.0)
+	check(not hit.is_empty() and hit["cell"] == c and (hit["micro"] as Vector3i).y == 0, "a ray down stops on the painted layer (%s)" % [hit])
+	w.set_block(c, Blocks.AIR)
+	# a one-microvoxel-thick stone sheet, at each of the seven depths
+	var wall := ARENA + Vector3i(0, 1, 3)
+	var blocked := 0
+	for k in 7:
+		var sheet := PackedByteArray()
+		sheet.resize(Blocks.MICRO_COUNT)
+		for y in 7:
+			for x in 7:
+				sheet[x + 7 * (k + 7 * y)] = 1
+		w.set_mask(wall, Blocks.STONE, sheet)
+		if not w.line_of_sight(Vector3(wall) + Vector3(0.5, 0.5, -2.5), Vector3(wall) + Vector3(0.53, 0.47, 3.5)):
+			blocked += 1
+	check(blocked == 7, "a thin carved sheet blocks sight wherever it sits in the block (%d of 7)" % blocked)
+	w.set_mask(wall, Blocks.STONE, mask_layers(1))
+	check(w.line_of_sight(Vector3(wall) + Vector3(0.5, 0.8, -2.5), Vector3(wall) + Vector3(0.5, 0.8, 3.5)), "but a block carved down to a floor doesn't")
+	# a late joiner learns what each changed cell held when the match began
+	var dug := ARENA + Vector3i(0, -1, -2)
+	var di := dug.x + VoxelWorld.SX * (dug.z + VoxelWorld.SZ * dug.y)
+	var fresh := Vector3i(100, 20, 100)   # (a cell the test arena never touched)
+	var was := w.get_cell(fresh)
+	w.set_block(dug, Blocks.AIR)
+	w.set_block(fresh, Blocks.GLOW if was != Blocks.GLOW else Blocks.AIR)
+	var fi := fresh.x + VoxelWorld.SX * (fresh.z + VoxelWorld.SZ * fresh.y)
+	var w2 := VoxelWorld.new()
+	check(w2.apply_snapshot(w.snapshot()) and w2.edited == w.edited and w2.edited.has(di) and int(w2.edited.get(fi, -1)) == was,
+		"the world snapshot carries what dug cells first held")
+	w2.free()
+	end(m)
+	# a Free Build save: nests, a sentry, pads, a charge, a bubble, a machine on a highway, a carving in a base
+	var fb := new_match({"mode": "free", "seed": 5})
+	var r := fb.spawn_rat(0, "maestro", false)
+	var g := MapGenerator.GROUND
+	var nest := Vector3i(60, g + 4, 50)
+	var sentry := Vector3i(66, g + 4, 50)
+	var tin := Vector3i(54, g + 4, 56)
+	var tout := Vector3i(58, g + 4, 56)
+	var charge := Vector3i(62, g + 4, 56)
+	var bubble := Vector3i(64, g + 6, 56)
+	var gun := Vector3i(70, g + 5, 56)
+	var based := Vector3i(MapGenerator.BASE_MIN + 1, g - 1, MapGenerator.BASE_MIN + 1)
+	for cell: Vector3i in [nest, sentry, tin, tout, charge, gun]:
+		fb.world.set_block(cell + Vector3i.DOWN, Blocks.STONE)
+	fb.world.set_block(nest, Blocks.SPAWNER)
+	fb.world.set_block(sentry, Blocks.SENTRY_SCRAP)
+	fb.world.set_block(tin, Blocks.TELE_IN_BLUE)
+	fb.world.set_block(tout, Blocks.TELE_OUT_BLUE)
+	fb.tele_in[r.id] = tin
+	fb.tele_out[r.id] = tout
+	fb.tele_owner[tin] = r.id
+	fb.tele_owner[tout] = r.id
+	fb.world.set_block(charge, Blocks.TNT)
+	fb.world.set_block(bubble, Blocks.BUBBLE)
+	fb.world.set_block(gun, Blocks.CANNON)
+	fb.siege.add_fixed(gun, Blocks.CANNON, 0.0).under = Blocks.HIGHWAY
+	fb.world.set_mask(based, fb.world.get_cell(based), mask_layers(2))
+	var path := VoxelWorld.MAPS_DIR + "/test_review.bwmap"
+	check(fb.world.save_to(path, fb.save_extra()), "saved with its pads and machines")
+	# wreck the live state, then quick-load
+	fb.world.set_block(tin, Blocks.AIR)
+	fb.world.set_block(charge, Blocks.AIR)
+	fb.world.set_block(gun, Blocks.AIR)
+	fb.bubbles.clear()
+	check(not fb.load_saved("user://test_maps/nope.bwmap") and not fb.tnt.has(charge) and fb.world.get_cell(tin) == Blocks.AIR,
+		"a missing save changes nothing")
+	check(fb.load_saved(path), "quick-load")
+	check(fb.tele_in.get(r.id) == tin and fb.tele_out.get(r.id) == tout and fb.tele_owner.get(tin) == r.id and fb.tele_owner.get(tout) == r.id,
+		"the teleporter pair comes back, still paired and still its owner's")
+	check(fb.tnt.has(charge) and float(fb.tnt[charge]["fuse"]) < 0.0, "the charge is known again, unlit")
+	check(fb.bubbles.has(bubble) and float(fb.bubbles[bubble]) > 0.0, "the bubble will still pop")
+	check(fb.siege.machines.has(gun) and (fb.siege.machines[gun] as SiegeSystem.Machine).under == Blocks.HIGHWAY, "the cannon still remembers the highway it is parked on")
+	end(fb)
+	# imported into the Menagerie: its nest and sentry are the colony's problem; starting nests top up
+	var mmm := mm_match({"map_file": path, "seed": 6})
+	var mm := mmm.menagerie
+	check(mm.nests.has(nest), "an imported map's nest is a live nest")
+	check(mm.sentries.has(sentry) and (mm.sentries[sentry] as MenagerieSystem.Sentry).kind == "scrap", "and its sentry a working sentry")
+	check(mm.nests.size() >= Config.MM_SPAWNERS, "the starting nests are topped up to %d (%d)" % [Config.MM_SPAWNERS, mm.nests.size()])
+	end(mmm)
+	# imported as a race: the base stamp leaves no stale carving, and the world still goes out whole
+	var race := new_match({"goal": 10, "map_file": path, "seed": 6})
+	check(not race.world.has_micro(based) and not race.world.has_micro(MapGenerator.rot_cell(based)), "a carving inside a base goes when the base is stamped back")
+	var w3 := VoxelWorld.new()
+	check(w3.apply_snapshot(race.world.snapshot()), "and the world snapshot a joiner gets is valid")
+	w3.free()
+	end(race)
+	# a built map with no natural ground at all: one timber floor
+	var bare := new_match({"mode": "free", "seed": 5})
+	bare.world.data.fill(Blocks.AIR)
+	bare.world.micro.clear()
+	bare.world.gates.clear()
+	for x in VoxelWorld.SX:
+		for z in VoxelWorld.SZ:
+			bare.world.set_raw(x, 20, z, Blocks.WOOD)
+	bare.world.reindex()
+	check(bare.world.save_to(path, {}), "a timber-floor map saves")
+	end(bare)
+	var wood := new_match({"goal": 10, "map_file": path, "seed": 6})
+	check(wood.world.cheese_cells.size() >= MapGenerator.min_cheese(10), "it still gets its cheese, set on the floor (%d)" % wood.world.cheese_cells.size())
+	var halves := [0, 0]
+	for cc: Vector3i in wood.world.cheese_cells:
+		halves[0 if cc.x < VoxelWorld.SX / 2 else 1] += 1
+	check(halves[0] == halves[1], "in matching pairs (%d / %d)" % halves)
+	end(wood)
+	DirAccess.remove_absolute(path)

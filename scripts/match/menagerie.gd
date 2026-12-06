@@ -321,9 +321,30 @@ func begin() -> void:
 	nest_nav = NavField.new(m.world)
 	heat.resize((VoxelWorld.SX / HEAT_CELL) * (VoxelWorld.SZ / HEAT_CELL))
 	heat.fill(0.0)
-	for i in Config.MM_SPAWNERS:
+	for i in maxi(0, Config.MM_SPAWNERS - nests.size()):   # (an imported map's own nests count)
 		_new_nest()
 	m.toast.emit("MECHANICAL MENAGERIE: the machines raid at night. Gather and build by day, hunt their nests, guard the vault!", -1)
+
+
+func index_world() -> void:
+	## Nests and sentries straight from the terrain (an imported map, a
+	## quick-load: a whole-world load sends no block change per cell).
+	if not on:
+		return
+	nests.clear()
+	sentries.clear()
+	for c: Vector3i in m._find_blocks(Blocks.SPAWNER):
+		nests[c] = 0.0
+		wrecked.erase(c)
+	for id: int in [Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE]:
+		for c: Vector3i in m._find_blocks(id):
+			var s := Sentry.new()
+			s.cell = c
+			s.kind = "scrap" if id == Blocks.SENTRY_SCRAP else "glue"
+			sentries[c] = s
+	if nav != null:
+		nav.dirty = true
+		nest_nav.dirty = true
 
 
 func kit(rat: Rat) -> void:

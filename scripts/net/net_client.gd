@@ -306,11 +306,7 @@ func on_events(e: Dictionary) -> void:
 	for i in range(0, b.size() - 3, 4):
 		m.world.set_block(Vector3i(b[i], b[i + 1], b[i + 2]), b[i + 3])
 	for entry: Array in e.get("mi", []):
-		var cell: Vector3i = entry[0]
-		if entry[2] is PackedByteArray:
-			m.world.set_mask(cell, int(entry[1]), entry[2])
-		else:
-			m.world.set_block(cell, int(entry[1]))
+		m.world.set_shape(entry[0], int(entry[1]), entry[2])   # (material and shape together: a refilled hole closes)
 	for g: Array in e.get("g", []):
 		m.world.set_gate_layer(g[0], int(g[1]))
 	for f: Array in e.get("fx", []):

@@ -81,6 +81,7 @@ const LITE_WATER := preload("res://assets/shaders/water_lite.gdshader")
 var look := "paper"                # "paper" (Papercraft), "lite" (Papercraft Lite) or "smooth" (Smooth, Potato)
 var smooth := false               # any look but "paper": no block grid needed on the GPU
 var orig_data := PackedByteArray()   # the map as it was made (meshing marks dug-open faces from it)
+var edited: Dictionary = {}          # cell index -> the block it held when the match began (since mark_original)
 
 
 func set_look(which: String) -> void:
@@ -129,6 +130,8 @@ func build_vox_textures() -> void:
 	if not visual:
 		return
 	orig_data = data.duplicate()
+	for i: int in edited:
+		orig_data[i] = int(edited[i])   # (cells changed since the match began: as they were made)
 	_vox_layers.clear()
 	for y in SY:
 		_vox_layers.append(_vox_layer(y))
@@ -198,6 +201,8 @@ func set_block(c: Vector3i, id: int) -> void:
 	var old := data[i]
 	if old == id:
 		return
+	if not edited.has(i):
+		edited[i] = old   # (the map as made: a player joining later is sent these)
 	data[i] = id
 	damage.erase(c)
 	if micro_flag[i] == 1:
@@ -340,12 +345,35 @@ func set_mask(c: Vector3i, block: int, mask: PackedByteArray) -> void:
 	## Writes a whole carved block at once (pantograph paste, map load).
 	set_block(c, block)
 	if mask.size() != Blocks.MICRO_COUNT or mask.count(1) == Blocks.MICRO_COUNT:
+		clear_micro(c)   # (a whole plain block: any old carving goes, even when the material stays)
 		return
 	if mask.count(0) == Blocks.MICRO_COUNT:
 		set_block(c, Blocks.AIR)
 		return
 	micro[c] = mask.duplicate()
 	micro_flag[c.x + SX * (c.z + SZ * c.y)] = 1
+	_mark_dirty(c)
+	micro_changed.emit(c)
+
+
+func set_shape(c: Vector3i, block: int, mask: Variant) -> void:
+	## The authoritative material AND shape of a cell in one go (what the
+	## server sends): a carving mask, or null for a whole plain block - which
+	## clears an old carving even when the material is the same.
+	if mask is PackedByteArray:
+		set_mask(c, block, mask)
+	else:
+		set_block(c, block)
+		clear_micro(c)
+
+
+func clear_micro(c: Vector3i) -> void:
+	## Drop a cell's carving (it becomes a whole block of its material).
+	if not has_micro(c):
+		return
+	micro.erase(c)
+	micro_flag[c.x + SX * (c.z + SZ * c.y)] = 0
+	damage.erase(c)
 	_mark_dirty(c)
 	micro_changed.emit(c)
 
@@ -361,7 +389,7 @@ func solid_point(p: Vector3) -> bool:
 	var mx := clampi(int((p.x - c.x) * M), 0, M - 1)
 	var my := clampi(int((p.y - c.y) * M), 0, M - 1)
 	var mz := clampi(int((p.z - c.z) * M), 0, M - 1)
-	return (micro[c] as PackedByteArray)[mx + M * (mz + M * my)] == 1
+	return (micro[c] as PackedByteArray)[mx + M * (mz + M * my)] != 0   # (painted microvoxels are values 2+)
 
 
 func micro_box_hit(c: Vector3i, mn: Vector3, mx: Vector3) -> bool:
@@ -411,7 +439,7 @@ func raycast_micro(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary
 			var id := get_cell(c)
 			if Blocks.TARGETABLE[id] == 1:
 				var mv := g - c * M
-				if not has_micro(c) or (micro[c] as PackedByteArray)[mv.x + M * (mv.z + M * mv.y)] == 1:
+				if not has_micro(c) or (micro[c] as PackedByteArray)[mv.x + M * (mv.z + M * mv.y)] != 0:
 					if normal != Vector3i.ZERO:
 						return {"cell": c, "micro": mv, "normal": normal, "id": id, "dist": t / float(M)}
 		var axis := 0
@@ -681,13 +709,27 @@ func save_to(path: String, extra: Dictionary = {}) -> bool:
 	return true
 
 
+func mark_original() -> void:
+	## The map as it stands is "as made" (the match begins): from now on each
+	## changed cell remembers what it held, for dug faces to look dug to a
+	## player who joins later as well.
+	edited.clear()
+
+
 func snapshot() -> Dictionary:
 	## The whole terrain (blocks + carvings) as one compact Variant, for a
-	## player joining a networked match.
+	## player joining a networked match - with what each changed cell held
+	## when the match began.
 	var masks := {}
 	for c: Vector3i in micro:
 		masks[c.x + SX * (c.z + SZ * c.y)] = micro[c]
-	return {"d": data.compress(FileAccess.COMPRESSION_ZSTD), "m": masks, "g": _gates_by_index()}
+	var orig := PackedInt32Array()   # (index, block) pairs, packed: liquids alone change a lot of cells
+	for i: int in edited:
+		orig.append(i)
+		orig.append(int(edited[i]))
+	var packed := orig.to_byte_array()
+	return {"d": data.compress(FileAccess.COMPRESSION_ZSTD), "m": masks, "g": _gates_by_index(),
+		"o": packed.compress(FileAccess.COMPRESSION_ZSTD), "on": packed.size()}
 
 
 func apply_snapshot(snap: Variant) -> bool:
@@ -712,9 +754,16 @@ func apply_snapshot(snap: Variant) -> bool:
 	var new_gates: Variant = _read_gates(snap.get("g", {}), raw)
 	if new_gates == null:
 		return false
+	var new_edited := {}
+	if snap.get("o") is PackedByteArray and snap.get("on") is int and int(snap["on"]) % 8 == 0 and int(snap["on"]) <= raw.size() * 8:
+		var pairs := (snap["o"] as PackedByteArray).decompress(int(snap["on"]), FileAccess.COMPRESSION_ZSTD).to_int32_array()
+		for k in range(0, pairs.size() - 1, 2):
+			if pairs[k] >= 0 and pairs[k] < raw.size() and pairs[k + 1] >= 0 and pairs[k + 1] < Blocks.COUNT:
+				new_edited[pairs[k]] = pairs[k + 1]
 	data = raw
 	micro = new_micro
 	gates = new_gates
+	edited = new_edited
 	reindex()
 	return true
 
@@ -776,15 +825,55 @@ func line_of_sight(a: Vector3, b: Vector3) -> bool:
 			if not has_micro(cell):
 				return false
 			# a carved block: blocked only if the line actually meets a microvoxel
-			for s in 4:
-				if solid_point(a + dir * lerpf(t, t_next, (float(s) + 0.5) / 4.0)):
-					return false
+			if _micro_segment_hits(cell, a + dir * t, a + dir * t_next):
+				return false
 		t = t_max[axis]
 		if t > length:
 			return true
 		cell[axis] += step[axis]
 		t_max[axis] += t_delta[axis]
 	return true
+
+
+func _micro_segment_hits(c: Vector3i, p0: Vector3, p1: Vector3) -> bool:
+	## Does the segment p0-p1 (inside carved block c) pass through any of its
+	## microvoxels? Steps through every microvoxel it crosses (a 7 x 7 x 7 DDA),
+	## so a thin carved sheet stops a line at any depth.
+	var mask: PackedByteArray = micro[c]
+	var o := (p0 - Vector3(c)) * float(M)
+	var e := (p1 - Vector3(c)) * float(M)
+	var d := e - o
+	var length := d.length()
+	var g := Vector3i(clampi(floori(o.x), 0, M - 1), clampi(floori(o.y), 0, M - 1), clampi(floori(o.z), 0, M - 1))
+	if length < 0.000001:
+		return mask[g.x + M * (g.z + M * g.y)] != 0
+	var dir := d / length
+	var step := Vector3i.ZERO
+	var t_max := Vector3.ZERO
+	var t_delta := Vector3.ZERO
+	for k in 3:
+		if absf(dir[k]) < 0.0000001:
+			t_max[k] = INF
+			t_delta[k] = INF
+		else:
+			step[k] = 1 if dir[k] > 0.0 else -1
+			t_max[k] = (float(g[k] + (1 if dir[k] > 0.0 else 0)) - o[k]) / dir[k]
+			t_delta[k] = absf(1.0 / dir[k])
+	for i in 3 * M + 3:
+		if mask[g.x + M * (g.z + M * g.y)] != 0:
+			return true
+		var axis := 0
+		if t_max.y < t_max.x and t_max.y <= t_max.z:
+			axis = 1
+		elif t_max.z < t_max.x and t_max.z < t_max.y:
+			axis = 2
+		if t_max[axis] > length:
+			return false
+		g[axis] += step[axis]
+		if g[axis] < 0 or g[axis] >= M:
+			return false
+		t_max[axis] += t_delta[axis]
+	return false
 
 
 func gate_at(c: Vector3i) -> int:
@@ -901,6 +990,7 @@ func load_from(path: String) -> bool:
 		if new_gates == null:
 			Log.warn("map load rejected (bad gate data): " + path)
 			return false
+	edited.clear()   # (a loaded map is a fresh start)
 	data = raw
 	micro = new_micro
 	gates = new_gates

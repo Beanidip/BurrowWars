@@ -197,15 +197,21 @@ static func _more_cheese(world: VoxelWorld, rng: RandomNumberGenerator, heights:
 			have += 1
 
 
-static func prepare_imported(world: VoxelWorld, map_seed: int, cheese_at_least: int) -> void:
+static func prepare_imported(world: VoxelWorld, map_seed: int, cheese_at_least: int) -> int:
 	## A map loaded from a file, made ready for a Cheese Race: both base
 	## platforms are stamped back in, and cheese is topped up in matching
 	## pairs (a cell and its turned-around twin) until there is enough.
+	## Returns the cheese now on the map.
 	_base(world)
 	for x in range(BASE_MIN, BASE_MIN + BASE_SIZE):
 		for z in range(BASE_MIN, BASE_MIN + BASE_SIZE):
 			for y in range(GROUND - 4, GROUND + 6):
 				world.set_raw(VoxelWorld.SX - 1 - x, y, VoxelWorld.SZ - 1 - z, Blocks.rotate180(world.get_block(x, y, z)))
+				# the stamped cells are plain blocks now: a carving or a gate
+				# layer the file had there would no longer match them
+				for c: Vector3i in [Vector3i(x, y, z), Vector3i(VoxelWorld.SX - 1 - x, y, VoxelWorld.SZ - 1 - z)]:
+					world.micro.erase(c)
+					world.gates.erase(c)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map_seed
 	world.reindex()
@@ -223,7 +229,29 @@ static func prepare_imported(world: VoxelWorld, map_seed: int, cheese_at_least: 
 			world.set_raw(c.x, c.y, c.z, Blocks.CHEESE)
 			world.set_raw(t.x, t.y, t.z, Blocks.CHEESE)
 			have += 2
+	# a built map with little natural ground (a timber floor...): cheese set
+	# down on its floors instead, in matching pairs, replacing nothing
+	guard = 0
+	while have < cheese_at_least and guard < cheese_at_least * 80 + 2000:
+		guard += 1
+		var c := Vector3i(rng.randi_range(2, VoxelWorld.SX - 3), rng.randi_range(2, VoxelWorld.SY - 4), rng.randi_range(2, VoxelWorld.SZ - 3))
+		var t := rot_cell(c)
+		if _near_base(c.x, c.z, 16.0) or _near_base(t.x, t.z, 16.0) or c == t:
+			continue
+		if _floor_spot(world, c) and _floor_spot(world, t):
+			world.set_raw(c.x, c.y, c.z, Blocks.CHEESE)
+			world.set_raw(t.x, t.y, t.z, Blocks.CHEESE)
+			have += 2
 	world.reindex()
+	return world.cheese_cells.size()
+
+
+static func _floor_spot(world: VoxelWorld, c: Vector3i) -> bool:
+	## Open air on a solid, dry floor with room above: somewhere to leave a cheese.
+	var below := world.get_cell(c + Vector3i.DOWN)
+	return world.get_cell(c) == Blocks.AIR and world.get_cell(c + Vector3i.UP) == Blocks.AIR \
+		and Blocks.SOLID[below] == 1 and below != Blocks.CHEESE and not world.has_micro(c + Vector3i.DOWN) \
+		and not world.gates.has(c) and not world.gates.has(c + Vector3i.DOWN)
 
 
 static func _noise(seed_value: int, freq: float, fractal := FastNoiseLite.FRACTAL_FBM, octaves := 3) -> FastNoiseLite:

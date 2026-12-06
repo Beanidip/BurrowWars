@@ -6,6 +6,7 @@ extends Node3D
 ## This is the seam where a network layer plugs in later: clients would send
 ## these same requests to the host and receive the resulting signals.
 
+signal world_replaced          # the whole grid was swapped (a quick-load): views re-read it
 signal score_changed
 signal toast(text: String, team: int)          # team -1 = everyone
 signal fx(kind: String, pos: Vector3, data: Variant)
@@ -169,7 +170,9 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 			siege.add_fixed(cell, Blocks.CANNON, MapGenerator.lobby_yaw())
 	elif imported:
 		if not free_mode:
-			MapGenerator.prepare_imported(world, map_seed, need)
+			var placed := MapGenerator.prepare_imported(world, map_seed, need)
+			if placed < need:
+				Log.warn("imported map: only %d of the %d cheese needed found room" % [placed, need])
 		siege.from_save(world.loaded_extra.get("machines", []))
 	elif Arenas.has(String(settings.get("arena", ""))):
 		# a themed arena (the map dropdown): in the Menagerie the colony gets one
@@ -183,22 +186,86 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		menagerie.cave_slots = CavernFields.generate(world, map_seed)
 	else:
 		MapGenerator.generate(world, map_seed, need)
-	for cell: Vector3i in _find_blocks(Blocks.TNT):
-		tnt[cell] = _tnt_entry(cell, -1)
-	if scrap_race and not replica:
-		for cell: Vector3i in _find_blocks(Blocks.SCRAP):
-			scrap_cells[cell] = true
-	for cell: Vector3i in _find_blocks(Blocks.BUBBLE):
-		bubbles[cell] = Config.BUBBLE_TIME     # bubbles in a loaded map still pop
-	for id: int in [Blocks.DECOY_BLUE, Blocks.DECOY_RED]:
-		for cell: Vector3i in _find_blocks(id):
-			decoys[cell] = Blocks.trap_team(id)
+	index_world()
 	if setup_phase.enabled() and not replica:
 		setup_phase.begin()
 	if menagerie.on and not replica:
 		menagerie.begin()   # (the wall goes up and the cheese waits, before anything is drawn)
+	if not replica:
+		world.mark_original()   # (the map as made: what dug faces are told apart from)
 	Log.info("match setup: mode=%s seed=%d goal=%d cheese_on_map=%d" % [
 		settings.get("mode", "race"), map_seed, goal, world.cheese_cells.size()])
+
+
+func index_world() -> void:
+	## Everything kept beside the terrain, rebuilt from the terrain as it now
+	## stands: at match start and after any whole-world load (an imported map,
+	## a Free Build quick-load), which replaces the grid without a block-change
+	## for each cell. Charges come back unlit, bubbles with a fresh lifetime.
+	tnt.clear()
+	for cell: Vector3i in _find_blocks(Blocks.TNT):
+		tnt[cell] = _tnt_entry(cell, -1)
+	scrap_cells.clear()
+	if scrap_race and not replica:
+		for cell: Vector3i in _find_blocks(Blocks.SCRAP):
+			scrap_cells[cell] = true
+	bubbles.clear()
+	for cell: Vector3i in _find_blocks(Blocks.BUBBLE):
+		bubbles[cell] = Config.BUBBLE_TIME     # bubbles in a loaded map still pop
+	decoys.clear()
+	for id: int in [Blocks.DECOY_BLUE, Blocks.DECOY_RED]:
+		for cell: Vector3i in _find_blocks(id):
+			decoys[cell] = Blocks.trap_team(id)
+	_load_teleporters(world.loaded_extra.get("teleporters", []))
+	menagerie.index_world()
+	world_replaced.emit()
+
+
+func save_extra() -> Dictionary:
+	## What a saved map keeps beside the grid: the machines and the
+	## teleporter pairs (who owns which entrance and exit).
+	var pairs: Array = []
+	for id: int in tele_in:
+		pairs.append({"owner": id, "in": tele_in[id], "out": tele_out.get(id, null)})
+	for id: int in tele_out:
+		if not tele_in.has(id):
+			pairs.append({"owner": id, "in": null, "out": tele_out[id]})
+	return {"machines": siege.to_save(), "teleporters": pairs}
+
+
+func load_saved(path: String) -> bool:
+	## Free Build quick-load: the world and everything beside it, or nothing
+	## at all if the file can't be read (live state is left as it was).
+	if not world.load_from(path):
+		return false
+	siege.from_save(world.loaded_extra.get("machines", []))
+	index_world()
+	return true
+
+
+func _load_teleporters(list: Variant) -> void:
+	## The pads as saved, each end checked against the grid (a pad with no
+	## record - a map saved before pairs were - stays put but sends nowhere).
+	tele_in.clear()
+	tele_out.clear()
+	tele_owner.clear()
+	tele_charge.clear()
+	_tele_wait.clear()
+	if not (list is Array):
+		return
+	for e: Variant in list:
+		if not (e is Dictionary) or not (e.get("owner") is int):
+			continue
+		var owner := int(e["owner"])
+		var a: Variant = e.get("in")
+		var b: Variant = e.get("out")
+		if a is Vector3i and VoxelWorld.in_bounds(a) and Blocks.is_tele_in(world.get_cell(a)) and not tele_owner.has(a):
+			tele_in[owner] = a
+			tele_owner[a] = owner
+			tele_charge[a] = 0.0
+		if b is Vector3i and VoxelWorld.in_bounds(b) and Blocks.is_teleporter(world.get_cell(b)) and not Blocks.is_tele_in(world.get_cell(b)) and not tele_owner.has(b):
+			tele_out[owner] = b
+			tele_owner[b] = owner
 
 
 func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:

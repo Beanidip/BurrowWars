@@ -523,7 +523,7 @@ func _impact(s: Shot) -> void:
 func to_save() -> Array:
 	var out := []
 	for mc: Machine in machines.values():
-		out.append({"kind": mc.kind, "cell": mc.cell, "team": mc.team, "owner": mc.owner, "yaw": mc.yaw, "pitch": mc.pitch})
+		out.append({"kind": mc.kind, "cell": mc.cell, "team": mc.team, "owner": mc.owner, "yaw": mc.yaw, "pitch": mc.pitch, "under": mc.under})
 	return out
 
 
@@ -549,6 +549,8 @@ func from_save(list: Variant) -> void:
 			mc.owner = int(e.get("owner", -1))
 			mc.yaw = float(e.get("yaw", 0.0))
 			mc.pitch = float(e.get("pitch", 0.35))
+			var under := int(e.get("under", Blocks.AIR))   # (a highway it was parked on; older saves: air)
+			mc.under = under if under == Blocks.HIGHWAY else Blocks.AIR
 			machines[cell] = mc
 	# a machine block without a record would be an unusable ghost: remove it
 	for id: int in [Blocks.CANNON, Blocks.CRANE, Blocks.DOZER]:
