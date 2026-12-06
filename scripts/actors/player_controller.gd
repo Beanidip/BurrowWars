@@ -373,6 +373,20 @@ func _open_wheel(c: String) -> void:
 	_wheel_vec = Vector2.ZERO
 
 
+func cancel_holds() -> void:
+	## Gameplay lost focus (a dialog opened, the window was left): a release
+	## made there never reaches us, so no category hold may outlive it - else
+	## the wheel would open on return and grab the mouse.
+	_cat_down.clear()
+	if wheel_open:
+		_close_wheel(false)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		cancel_holds()
+
+
 func _close_wheel(confirm: bool) -> void:
 	if confirm:
 		var list := items(wheel_cat)
@@ -760,6 +774,8 @@ func _process(delta: float) -> void:
 	if not ui_open and not m.over and not wheel_open:
 		_stick_look(delta)
 	# a toolbelt key held: its picker wheel (mouse or right stick points at an item)
+	if ui_open or m.over:
+		_cat_down.clear()   # (a dialog has focus: see cancel_holds)
 	var now := Time.get_ticks_msec() / 1000.0
 	for c: String in _cat_down:
 		if not wheel_open and now - float(_cat_down[c]) >= HOLD_WHEEL and not ui_open:

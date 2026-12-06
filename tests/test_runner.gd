@@ -26,7 +26,7 @@ func _ready() -> void:
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "crystal_glow_tracks_crystals",
-		"review_fixes_menagerie", "review_fixes_world",
+		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop",
 	]:
 		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
 			continue
@@ -8437,3 +8437,137 @@ func test_review_fixes_world() -> void:
 	check(halves[0] == halves[1], "in matching pairs (%d / %d)" % halves)
 	end(wood)
 	DirAccess.remove_absolute(path)
+
+
+
+func test_review_fixes_workshop() -> void:
+	## Fixes from the code review: a ground stash gives only what fits and
+	## leaves the rest for the next rat; the workshop sells only what fits, at
+	## the price it shows; teleporter pads are paid from the colony pool like
+	## anything else; a dialog cancels a held toolbelt key; merged machine
+	## bodies keep their face normals.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "scout")
+	var q := arena_rat(m, 0, "digger", Vector3(0, 0, 2))
+	var stashes: Array = []   # (an Array: a lambda gets its own copy of a plain int)
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		if kind == "pickup_stash":
+			stashes.append(1))
+	run(m, 0.3)
+	r.mats["dirt"] = 99
+	r.mats["stone"] = 0
+	r.gadgets["ladder"] = Config.STACK_MAX
+	q.mats["dirt"] = 90
+	q.gadgets.erase("ladder")
+	var bag := m.spawn_pickup("stash", r.center(), Vector3.ZERO)
+	bag.mats = {"dirt": 5, "stone": 3, "g:ladder": 2}
+	q.position = r.position + Vector3(0, 0, 0.3)   # both within reach of it, in the same tick
+	m.step(DT)
+	check(int(r.mats["stone"]) == 3 and int(r.mats["dirt"]) == 99 and int(r.gadgets["ladder"]) == Config.STACK_MAX,
+		"a full pack takes only what fits (the stone)")
+	check(int(q.mats["dirt"]) == 95 and int(q.gadgets.get("ladder", 0)) == 2 and not m.pickups.has(bag),
+		"the rest goes to the next rat that same tick, then the bag is gone")
+	check(stashes.size() == 2, "each rat that got something gets the pickup effect (%d)" % stashes.size())
+	q.position = r.position + Vector3(4, 0, 0)
+	var full := m.spawn_pickup("stash", r.center(), Vector3.ZERO)
+	full.mats = {"dirt": 4}
+	stashes.clear()
+	run(m, 0.2)
+	check(m.pickups.has(full) and int(full.mats["dirt"]) == 4 and stashes.is_empty(), "a bag nothing fits into stays where it is, untouched, with no effect")
+	m.pickups.erase(full)
+	# the workshop: only what fits, at its share of the price
+	r.position = MapGenerator.spawn_point(0)
+	run(m, 0.2)
+	check(m.can_shop(r), "at the workshop")
+	r.scrap = 100
+	r.gadgets["ladder"] = Config.STACK_MAX - 1
+	var quote := m.buy_quote(r, "ladder")
+	var share := ceili(m.price(r, "ladder") / 3.0)
+	check(int(quote["qty"]) == 1 and int(quote["cost"]) == share, "one ladder of room: the quote is 1 ladder for %d scrap (%s)" % [share, quote])
+	check(m.try_buy(r, "ladder") == "" and int(r.gadgets["ladder"]) == Config.STACK_MAX and r.scrap == 100 - share, "and that is what's charged (%d)" % r.scrap)
+	var s0 := r.scrap
+	check(m.try_buy(r, "ladder") != "" and r.scrap == s0, "no room at all: refused, nothing charged")
+	r.mats["ice"] = 95
+	check(m.try_buy(r, "ice") == "" and int(r.mats["ice"]) == 99 and r.scrap == s0 - m.price(r, "ice"), "exactly room for the bundle: the full bundle at the full price")
+	r.mats["ice"] = 98
+	s0 = r.scrap
+	var ice := m.buy_quote(r, "ice")
+	check(m.try_buy(r, "ice") == "" and int(r.mats["ice"]) == 99 and r.scrap == s0 - int(ice["cost"]) and int(ice["cost"]) < m.price(r, "ice") + 1,
+		"one ice of room: one ice, charged as quoted (%d)" % int(ice["cost"]))
+	s0 = r.scrap
+	check(m.try_buy(r, "ice") != "" and r.scrap == s0, "a full stack of ice: refused, nothing charged")
+	# a held toolbelt key doesn't survive a dialog
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	ctl._cat_down["blocks"] = Time.get_ticks_msec() / 1000.0 - 1.0
+	ctl.ui_open = true
+	ctl._process(0.01)
+	ctl.ui_open = false
+	ctl._process(0.01)
+	check(not ctl.wheel_open and ctl._cat_down.is_empty(), "a key held when a dialog opened is forgotten: no wheel on return")
+	ctl._cat_down["blocks"] = Time.get_ticks_msec() / 1000.0 - 1.0
+	ctl._process(0.01)
+	var was := ctl.current()
+	ctl.wheel_index = (ctl.wheel_index + 1) % maxi(1, ctl.items("blocks").size())
+	check(ctl.wheel_open, "(held, the wheel opens)")
+	ctl.cancel_holds()
+	check(not ctl.wheel_open and ctl.current() == was and ctl._cat_down.is_empty(), "a dialog opening over the wheel closes it without picking")
+	remove_child(ctl)
+	ctl.free()
+	end(m)
+	# the Menagerie: teleporter pads paid from the colony pool, priced as quoted
+	var mm := mm_match()
+	var b := mm.spawn_rat(0, "builder", false)
+	b.position = MapGenerator.spawn_point(0)
+	run(mm, 0.3)
+	b.scrap = 0
+	mm.team_bank[0]["scrap"] = 1000
+	var set_price := mm.price(b, "teleporter")
+	check(mm.try_buy(b, "teleporter") == "" and int(b.gadgets.get("teleporter", 0)) == 2 and int(mm.team_bank[0]["scrap"]) == 1000 - set_price,
+		"no pocket scrap, a full colony pool: the set is paid from the pool")
+	b.gadgets["teleporter"] = 1
+	var pad := mm.buy_quote(b, "teleporter")
+	check(int(pad["qty"]) == 1 and int(pad["cost"]) == set_price / 2, "one pad missing: quoted at half the set (%s)" % [pad])
+	var bank0 := int(mm.team_bank[0]["scrap"])
+	check(mm.try_buy(b, "teleporter") == "" and int(b.gadgets["teleporter"]) == 2 and int(mm.team_bank[0]["scrap"]) == bank0 - int(pad["cost"]),
+		"and charged exactly that")
+	b.gadgets["teleporter"] = 0
+	mm.team_bank[0]["scrap"] = set_price - 1
+	check(mm.try_buy(b, "teleporter").begins_with("Need") and int(b.gadgets.get("teleporter", 0)) == 0 and int(mm.team_bank[0]["scrap"]) == set_price - 1,
+		"not enough even with the pool: refused, nothing charged")
+	b.scrap = 3
+	check(mm.menagerie.available(b) == set_price + 2, "spendable is your pocket plus the colony pool")
+	end(mm)
+	# merged machine bodies keep their normals, turned with each part
+	var view := MenagerieView.new()
+	var body := Node3D.new()
+	for k in 3:
+		var part := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.4, 0.2 + 0.1 * k, 0.3)
+		part.mesh = box
+		part.material_override = PaperKit.mat(Color(0.7, 0.4, 0.2), PaperKit.AUTO, true, 2.5)
+		part.position = Vector3(0.5 * k, 0, 0)
+		if k == 2:
+			part.rotation = Vector3(0, PI / 4.0, 0)
+		body.add_child(part)
+	view._merge_boxes(body)
+	var merged := body.get_node_or_null("Merged") as MeshInstance3D
+	check(merged != null, "the boxes are merged into one mesh")
+	if merged != null:
+		var arrays := merged.mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+		check(normals is PackedVector3Array and (normals as PackedVector3Array).size() == verts.size(), "with a normal for every vertex")
+		var turned := false
+		var unit := true
+		if normals is PackedVector3Array:
+			for n: Vector3 in normals:
+				unit = unit and absf(n.length() - 1.0) < 0.01
+				turned = turned or (absf(n.y) < 0.01 and absf(absf(n.x) - absf(n.z)) < 0.01 and absf(n.x) > 0.5)
+		check(unit and turned, "unit length, and the turned part's sides face 45 degrees round")
+	body.free()
+	view.free()

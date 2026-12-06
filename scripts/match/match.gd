@@ -2128,12 +2128,29 @@ func _step_pickups(dt: float) -> void:
 					r.scrap_held += n   # someone's loose scrap: yours now, once you get it home
 				fx.emit("pickup_scrap", p.pos, r.team)
 			else:
-				for m: String in p.mats:
+				# only what fits moves; the rest stays on the ground for someone else
+				var moved := 0
+				for m: String in p.mats.keys():
+					var n := int(p.mats[m])
+					var take := 0
 					if m.begins_with("g:"):
-						_give_gadget(r, m.substr(2), int(p.mats[m]))   # (a caught Scout's gadgets)
+						var g := m.substr(2)   # (a caught Scout's gadgets)
+						take = clampi(Config.STACK_MAX - int(r.gadgets.get(g, 0)), 0, n)
+						if take > 0:
+							_give_gadget(r, g, take)
 					else:
-						r.mats[m] = mini(int(r.mats.get(m, 0)) + int(p.mats[m]), 99)
-				fx.emit("pickup_stash", p.pos, r.team)
+						take = clampi(99 - int(r.mats.get(m, 0)), 0, n)
+						if take > 0:
+							r.mats[m] = int(r.mats.get(m, 0)) + take
+					moved += take
+					if take >= n:
+						p.mats.erase(m)
+					else:
+						p.mats[m] = n - take
+				if moved > 0:
+					fx.emit("pickup_stash", p.pos, r.team)
+				if not p.mats.is_empty():
+					continue
 			pickups.remove_at(i)
 			break
 
@@ -2540,52 +2557,67 @@ func try_buy(rat: Rat, item_id: String) -> String:
 		return "Return to your base to use the workshop"
 	if bool(item.get("menagerie", false)) != menagerie.on and item.has("menagerie"):
 		return "That's only sold in the Mechanical Menagerie"
-	var cost := price(rat, item_id)
-	if item_id == "teleporter" and not free_mode:
-		# one set per rat: buying tops you up to a full set, at the price per missing pad
-		var missing := int(item["qty"]) - int(rat.gadgets.get("teleporter", 0)) - int(tele_in.has(rat.id)) - int(tele_out.has(rat.id))
-		if missing <= 0:
-			return "You already have a set of teleporters"
-		cost = cost * missing / int(item["qty"])
-		if rat.scrap < cost:
-			return "Need %d scrap (you have %d)" % [cost, rat.scrap]
-		_pay(rat, cost)
-		_give_gadget(rat, "teleporter", missing)
-		if rat.equipped == "":
-			rat.equipped = item_id
-		fx.emit("buy", rat.position, item_id)
-		return ""
-	if menagerie.available(rat) < cost:
-		return "Need %d scrap (you have %d)" % [cost, menagerie.available(rat)]
-	var qty := int(item["qty"])
+	var q := buy_quote(rat, item_id)
+	if String(q["why"]) != "":
+		return String(q["why"])
+	var cost := int(q["cost"])
+	var qty := int(q["qty"])
+	_pay(rat, cost)
 	if item["kind"] == "gear":
-		if rat.gear == item_id:
-			return "You are already wearing the %s" % item["name"]
-		_pay(rat, cost)
 		rat.gear = item_id     # one gear slot: a new piece replaces the old one
 		rat.gear_cd = 0.0
 		rat.shield_t = 0.0
 		rat.bubbles_on = false
 		if item_id == "shroombag":
 			rat.shrooms = Config.SHROOM_BAG_START
-		fx.emit("buy", rat.position, item_id)
-		return ""
-	if item["kind"] == "gadget":
-		var have := int(rat.gadgets.get(item_id, 0))
-		var cap := int(item.get("max", Config.STACK_MAX))
-		if have >= cap:
-			return "Pack is full of %s (max %d)" % [ClassDefs.GADGET_NAME[item_id], cap]
-		_pay(rat, cost)
-		rat.gadgets[item_id] = mini(have + qty, cap)
+	elif item["kind"] == "gadget":
+		rat.gadgets[item_id] = int(rat.gadgets.get(item_id, 0)) + qty   # (the quote only sells what fits)
 		if rat.equipped == "":
 			rat.equipped = item_id
 	else:
-		if int(rat.mats.get(item_id, 0)) >= 99:
-			return "Can't carry more %s" % item_id
-		_pay(rat, cost)
-		rat.mats[item_id] = mini(int(rat.mats.get(item_id, 0)) + qty, 99)
+		rat.mats[item_id] = int(rat.mats.get(item_id, 0)) + qty
 	fx.emit("buy", rat.position, item_id)
 	return ""
+
+
+func buy_quote(rat: Rat, item_id: String) -> Dictionary:
+	## The one sum the workshop shows and checkout charges: {"qty", "cost",
+	## "why"}. Only what fits is sold - a bundle with room for part of it
+	## sells that part, at its share of the price (rounded up); a Teleporter
+	## Set tops you up to a full set the same way. "why" is set when it can't
+	## be bought now (the cost is still given). Shared colony scrap counts.
+	var item := ClassDefs.shop_item(item_id)
+	if item.is_empty():
+		return {"qty": 0, "cost": 0, "why": "Unknown item"}
+	var bundle := maxi(1, int(item["qty"]))
+	var full := price(rat, item_id)
+	var fit := bundle
+	var why := ""
+	if item["kind"] == "gear":
+		if rat.gear == item_id:
+			why = "You are already wearing the %s" % item["name"]
+	elif item_id == "teleporter" and not free_mode:
+		var out := 0
+		for pad: Array in tele_pads():
+			if int(pad[4]) == rat.id:
+				out += 1
+		fit = bundle - int(rat.gadgets.get("teleporter", 0)) - out
+		if fit <= 0:
+			why = "You already have a set of teleporters"
+	elif item["kind"] == "gadget":
+		var cap := int(item.get("max", Config.STACK_MAX))
+		fit = mini(bundle, cap - int(rat.gadgets.get(item_id, 0)))
+		if fit <= 0:
+			why = "Pack is full of %s (max %d)" % [ClassDefs.GADGET_NAME[item_id], cap]
+	else:
+		fit = mini(bundle, 99 - int(rat.mats.get(item_id, 0)))
+		if fit <= 0:
+			why = "Can't carry more %s" % item_id
+	fit = maxi(fit, 0)
+	var cost := full if fit <= 0 or fit >= bundle else ceili(float(full * fit) / float(bundle))
+	if why == "" and menagerie.available(rat) < cost:
+		why = "Need %d scrap (you have %d)" % [cost, menagerie.available(rat)]
+	return {"qty": fit, "cost": cost, "why": why}
 
 
 func _pay(rat: Rat, cost: int) -> void:

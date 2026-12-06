@@ -58,6 +58,9 @@ var _dialog_kind := ""
 var _dialog_notice: Label
 var _dialog_scrap: Label
 var _owned_labels: Array[Label] = []
+var _price_labels: Dictionary = {}   # workshop item id -> its row price (kept live: the colony pool and your pack change)
+var _buy_button: Button = null
+var _buy_id := ""
 var _crosshair: Control
 var _style_slot: StyleBox
 var _style_slot_on: StyleBox
@@ -955,8 +958,15 @@ func _process(_delta: float) -> void:
 	for key: String in _stash_labels:
 		var have := rat.scrap if key == "scrap" else int(rat.mats.get(key, 0))
 		(_stash_labels[key] as Label).text = "%s        You: %d        Stash: %d" % [key.capitalize(), have, int(bank.get(key, 0))]
+	for id: String in _price_labels:
+		(_price_labels[id] as Label).text = _price_text(id)
+	if _buy_button != null and is_instance_valid(_buy_button):
+		_buy_button.text = _buy_text(_buy_id)
 	if _dialog_scrap != null:
-		_dialog_scrap.text = "Scrap: %d   |   Value x%.2f" % [rat.scrap, m.multiplier(rat.team)]
+		# what you can spend: in the Menagerie the colony pool tops up your pocket
+		var spend := m.menagerie.available(rat)
+		_dialog_scrap.text = ("Scrap: %d (you %d + colony %d)" % [spend, rat.scrap, spend - rat.scrap] if spend != rat.scrap else "Scrap: %d" % rat.scrap) \
+			+ "   |   Value x%.2f" % m.multiplier(rat.team)
 		if m.scrap_race and rat.scrap_held > 0:
 			_dialog_scrap.text += "   (%d unbanked)" % rat.scrap_held
 
@@ -1163,6 +1173,8 @@ func close_dialog(recapture := true) -> void:
 	_pause_body = null
 	_pause_tabs.clear()
 	_owned_labels.clear()
+	_price_labels.clear()
+	_buy_button = null
 	_stash_labels.clear()
 	ctl.ui_open = false
 	get_viewport().gui_release_focus()   # so the gamepad's A jumps again instead of pressing a button
@@ -1175,6 +1187,7 @@ func open_dialog(kind: String) -> void:
 	close_dialog(false)
 	_dialog_kind = kind
 	ctl.ui_open = true
+	ctl.cancel_holds()
 	_capture(false)
 	var v: VBoxContainer
 	match kind:
@@ -1375,9 +1388,9 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 		pr.alignment = BoxContainer.ALIGNMENT_CENTER
 		pr.add_theme_constant_override("separation", 6)
 		pr.add_child(Icons.rect("scrap", 18))
-		var cost := m.price(rat, id)
-		var cl := UiKit.label("free" if cost == 0 else str(cost), 17, UiKit.BRASS.lightened(0.3))
+		var cl := UiKit.label(_price_text(id), 17, UiKit.BRASS.lightened(0.3))
 		cl.add_theme_constant_override("outline_size", 4)
+		_price_labels[id] = cl
 		pr.add_child(cl)
 		price.add_child(pr)
 		h.add_child(price)
@@ -1420,8 +1433,9 @@ func _show_item(id: String) -> void:
 	desc.custom_minimum_size = Vector2(380, 0)
 	text.add_child(desc)
 	_shop_card.add_child(text)
-	var cost := m.price(rat, id)
-	var buy := UiKit.primary(UiKit.button("Buy  -  %s" % ("free" if cost == 0 else "%d scrap" % cost), _buy.bind(id), Vector2(210, 52)), 19)
+	var buy := UiKit.primary(UiKit.button(_buy_text(id), _buy.bind(id), Vector2(210, 52)), 19)
+	_buy_button = buy
+	_buy_id = id
 	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buy.icon = Icons.tex("scrap")
 	buy.expand_icon = true
@@ -1586,6 +1600,21 @@ func _stash(key: String, amount: int) -> void:
 		_say(err, true)
 
 
+func _price_text(id: String) -> String:
+	## A workshop row's price: what checkout would charge right now.
+	var cost := int(m.buy_quote(rat, id)["cost"])
+	return "free" if cost == 0 else str(cost)
+
+
+func _buy_text(id: String) -> String:
+	## "Buy - 8 scrap", or "Buy 1 - 2 scrap" when only part of a bundle fits.
+	var q := m.buy_quote(rat, id)
+	var qty := int(q["qty"])
+	var cost := int(q["cost"])
+	var head := "Buy %d" % qty if qty > 0 and qty < int(ClassDefs.shop_item(id).get("qty", 1)) else "Buy"
+	return "%s  -  %s" % [head, "free" if cost == 0 else "%d scrap" % cost]
+
+
 func _buy(item_id: String) -> void:
 	var err := m.try_buy(rat, item_id)
 	_say(err if err != "" else "Bought %s." % ClassDefs.shop_item(item_id)["name"], err != "")
@@ -1608,8 +1637,9 @@ func _fill_colors(v: VBoxContainer) -> void:
 	## Solid colours and see-through glass in their own groups, and a preview
 	## of the block you'd place.
 	_dialog_header(v, "Paint Pots", Inputs.key_name("tool_config"))
-	var how := "Pick a colour, then slot %s places painted blocks with %s (one dirt each, or stone when you have no dirt). With the chisel (%s) it adds painted microvoxels." % [
-		Inputs.key_name("slot_%d" % (ClassDefs.MATS.size() + 1)), Inputs.key_name("place"), Inputs.key_name("chisel")]
+	# (by name, not by number: the Build list only holds the blocks you have, so the numbers move)
+	var how := "Pick a colour, then take Paint from the Build toolbelt (%s: tap to step through it, hold for the wheel) and place painted blocks with %s (one dirt each, or stone when you have no dirt). The Chisel, also under Build, adds painted microvoxels." % [
+		Inputs.key_name("cat_blocks"), Inputs.key_name("place")]
 	v.add_child(UiKit.wrapped(how, 15, UiKit.PAPER.darkened(0.1)))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)

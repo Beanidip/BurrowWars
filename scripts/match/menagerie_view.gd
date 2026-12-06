@@ -368,11 +368,15 @@ func _merge_boxes(parent: Node3D) -> void:
 		var arr := mi.mesh.surface_get_arrays(0)
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		var xf := mi.transform
+		var nxf := xf.basis.inverse().transposed()   # (normals turn with the part, and stay square to a stretched face)
 		for k in idx:
 			st.set_color(tint)
 			st.set_uv(uvs[k])
+			if k < normals.size():
+				st.set_normal((nxf * normals[k]).normalized())   # (the Lite and Smooth looks light by them)
 			st.add_vertex(xf * verts[k])
 		parent.remove_child(mi)
 		mi.free()
