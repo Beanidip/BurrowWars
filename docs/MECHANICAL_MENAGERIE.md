@@ -133,7 +133,8 @@ at the ground. Paper-and-foil models: `scripts/actors/tool_models.gd`,
 
 Upgrades and workshop purchases draw on **shared colony scrap**: what you
 carry first, then the colony pool (deposit scrap into the pool with B at
-base).
+base). Teleporter pads too. The workshop's scrap line shows what you can
+spend: "Scrap: 25 (you 5 + colony 20)"; its prices are what checkout charges.
 
 ## Look and night
 

@@ -53,7 +53,7 @@ func think(dt: float) -> void:
 	if m.setup_phase.active:
 		_setup_build(dt)
 		return
-	rat.mats["dirt"] = maxi(int(rat.mats["dirt"]), 12)  # bots always have stair dirt
+	rat.mats["dirt"] = maxi(int(rat.mats["dirt"]), Config.BOT_STAIR_DIRT)  # bots always have stair dirt
 	_try_bonk()
 	_count_scrap()
 	_bank_scrap()

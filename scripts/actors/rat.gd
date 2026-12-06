@@ -243,7 +243,12 @@ func step_timers(dt: float) -> void:
 		slow = maxf(slow, 1.2)
 
 
-func _step_motion(dt: float) -> void:
+func _clear_motion_events() -> void:
+	## The one-step events a move reports. Each step starts them clear; the
+	## step sets what happened, and Match._simulate_rat reads them straight
+	## after (Match._motion_fx for the effects, pounded -> ground_pound,
+	## wants_bubble -> place_bubble; online, the same go to the server).
+	## A new event flag belongs here AND there.
 	landed_on_spring = false
 	gear_fired = false
 	dashed = false
@@ -255,6 +260,10 @@ func _step_motion(dt: float) -> void:
 	wants_bubble = false
 	splashed_in = false
 	splashed_out = false
+
+
+func _step_motion(dt: float) -> void:
+	_clear_motion_events()
 
 	var w := wish
 	w.y = 0.0

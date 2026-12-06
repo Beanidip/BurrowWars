@@ -333,11 +333,11 @@ func index_world() -> void:
 		return
 	nests.clear()
 	sentries.clear()
-	for c: Vector3i in m._find_blocks(Blocks.SPAWNER):
+	for c: Vector3i in m.find_blocks(Blocks.SPAWNER):
 		nests[c] = 0.0
 		wrecked.erase(c)
 	for id: int in [Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE]:
-		for c: Vector3i in m._find_blocks(id):
+		for c: Vector3i in m.find_blocks(id):
 			var s := Sentry.new()
 			s.cell = c
 			s.kind = "scrap" if id == Blocks.SENTRY_SCRAP else "glue"
@@ -1296,7 +1296,7 @@ func _chew(a: Automaton, dir: Vector3, climb := false) -> void:
 			if Blocks.is_gate(id):
 				m.hit_gate(c, power)
 			else:
-				m._damage(null, c, power)
+				m.damage_block(null, c, power)
 			a.state = "dig"
 			a.state_t = 0.4
 			return
@@ -1324,7 +1324,7 @@ func _abilities(a: Automaton, target: Rat, dt: float) -> void:
 						hit_rat(r, a.position, "bulldog")
 				var ahead := Vector3i((a.center() + a.wish * (a.body_r + 0.5)).floor())
 				if int(Blocks.HITS[m.world.get_cell(ahead)]) in [1, 2] or Blocks.is_team_block(m.world.get_cell(ahead)):
-					m._damage(null, ahead, 3)
+					m.damage_block(null, ahead, 3)
 					a.state_t = maxf(a.state_t - 0.2, 0.0)
 				if sentries.has(ahead):
 					_hit_sentry(a, sentries[ahead], 2.0)
@@ -1396,7 +1396,7 @@ func _slam(a: Automaton) -> void:
 	for dx in range(-2, 3):
 		for dz in range(-2, 3):
 			if dx * dx + dz * dz <= 5:
-				m._damage(null, c0 + Vector3i(dx, 0, dz), 1, true)
+				m.damage_block(null, c0 + Vector3i(dx, 0, dz), 1, true)
 
 
 func _attack_rat(a: Automaton, r: Rat) -> void:
@@ -1442,7 +1442,7 @@ func hit_rat(r: Rat, from: Vector3, kind: String, dir := Vector3.ZERO) -> bool:
 		r.slow = maxf(r.slow, float(fx["slow"]))
 	r.mm_immune = Config.MM_HIT_IMMUNE
 	if r.carried > 0:
-		m._drop(r, 1, Config.BONK_PICKUP_LOCK)   # (one cheese knocked loose)
+		m.drop_carried(r, 1, Config.BONK_PICKUP_LOCK)   # (one cheese knocked loose)
 	var hits: Array = recent_hits.get(r.id, [])
 	hits = hits.filter(func(t: float) -> bool: return m.time - t < Config.MM_HIT_WINDOW)
 	hits.append(m.time)
@@ -1463,7 +1463,7 @@ func _send_home(r: Rat, from: Vector3) -> void:
 	m.siege.release(r)
 	m.release_grip(r)
 	if r.carried > 0:
-		m._drop(r, r.carried, 1.0)
+		m.drop_carried(r, r.carried, 1.0)
 	r.stun = Config.MM_RESPAWN + 0.2
 	r.mites = 0
 	_untether(r.id)

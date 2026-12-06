@@ -23,7 +23,7 @@ SNEAKY STUFF  Bubble Shoes (gear, under R): right mouse switches them on, and st
 
 SCRAP  Mine orange scrap for currency. Every cheese either team banks makes new scrap worth more. Spend it in the workshop (B, at your base): ladders, springs, conveyors, traps, TNT, gates. Conveyors and highways are laid into the floor you aim at; a conveyor runs toward the bright edge of your target square. Aim at a ladder and right-click to extend it up or down. E opens your Gadgets (the wheel picks one), right mouse places it, I opens your pack.
 
-COLOUR  Press C to pick one of 36 colours, including greys and see-through glass. With slot 5, left click dyes a dirt or painted block (anything else is dug as usual) and right mouse places painted blocks (each costs one dirt, or stone when you have no dirt; digging one gives a dirt back); with the chisel (6) right mouse adds painted microvoxels (glass is full blocks only).
+COLOUR  Press C to pick one of 36 colours, including greys and see-through glass. In the Build toolbelt (F): Paint places painted blocks with right mouse (each costs one dirt, or stone when you have no dirt; digging one gives a dirt back); the Paintbrush dyes a dirt or painted block with left click and picks up a block's colour with right mouse; and the Chisel, used after Paint, adds painted microvoxels with right mouse (glass is full blocks only).
 
 RAIDS  Stand inside the ENEMY base for 3 seconds to steal a cheese they already banked. Everyone hears the alarm, and any defender standing in their own base locks the vault - so guard it, gate it, trap it.
 

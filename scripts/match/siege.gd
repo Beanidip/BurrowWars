@@ -242,7 +242,7 @@ func fire(rat: Rat) -> String:
 			mc.recoil = 1.0
 			var hit := 0
 			for c in dozer_cells(mc):
-				if m._damage(rat, c, Config.DOZER_HIT, true):
+				if m.damage_block(rat, c, Config.DOZER_HIT, true):
 					hit += 1
 					m.fx.emit("break", Vector3(c), Blocks.DIRT)
 				elif m.world.damage.has(c):
@@ -418,7 +418,7 @@ func _swing(mc: Machine, dt: float) -> void:
 				m.hit_gate(cell, 1)   # the gate takes the blow, not whatever is inside it
 				m.fx.emit("clang", Vector3(cell), id)
 			elif ball_power(id) > 0:
-				broke = m._damage(m.rat_by_id(mc.owner), cell, ball_power(id), true)
+				broke = m.damage_block(m.rat_by_id(mc.owner), cell, ball_power(id), true)
 				if broke:
 					m.fx.emit("break", Vector3(cell), id)
 				else:
@@ -441,7 +441,7 @@ func _swing(mc: Machine, dt: float) -> void:
 					r.knock = 0.5
 					r.on_floor = false
 					if r.carried > 0:
-						m._drop(r, 1, Config.BONK_PICKUP_LOCK)
+						m.drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
 					m.fx.emit("bonk", r.position, null)
 
 
@@ -467,7 +467,7 @@ func _fly(s: Shot, dt: float) -> bool:
 				r.knock = 0.6
 				r.on_floor = false
 				if r.carried > 0:
-					m._drop(r, 1, Config.BONK_PICKUP_LOCK)
+					m.drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
 				m.fx.emit("bonk", r.position, null)
 				return true
 		if m.menagerie.on:
@@ -493,13 +493,13 @@ func _impact(s: Shot) -> void:
 		m.bullseye(shooter)
 	# a 3x3x3 blast: the struck block takes CANNON_HIT dig hits, the six
 	# touching it two, the edges and corners one
-	m._damage(shooter, cell, Config.CANNON_HIT, true)
+	m.damage_block(shooter, cell, Config.CANNON_HIT, true)
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
 			for dz in range(-1, 2):
 				var n := absi(dx) + absi(dy) + absi(dz)
 				if n > 0:
-					m._damage(shooter, cell + Vector3i(dx, dy, dz), 2 if n == 1 else 1, true)
+					m.damage_block(shooter, cell + Vector3i(dx, dy, dz), 2 if n == 1 else 1, true)
 	# and it shoves the other team's rats near it away
 	var centre := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
 	m.menagerie.on_blast(centre, Config.CANNON_SPLASH, 0.8, s.owner)   # (machines nearby: hurt and thrown)
@@ -554,6 +554,6 @@ func from_save(list: Variant) -> void:
 			machines[cell] = mc
 	# a machine block without a record would be an unusable ghost: remove it
 	for id: int in [Blocks.CANNON, Blocks.CRANE, Blocks.DOZER]:
-		for cell2: Vector3i in m._find_blocks(id):
+		for cell2: Vector3i in m.find_blocks(id):
 			if not machines.has(cell2):
 				m.world.set_block(cell2, Blocks.AIR)

@@ -203,18 +203,18 @@ func index_world() -> void:
 	## a Free Build quick-load), which replaces the grid without a block-change
 	## for each cell. Charges come back unlit, bubbles with a fresh lifetime.
 	tnt.clear()
-	for cell: Vector3i in _find_blocks(Blocks.TNT):
+	for cell: Vector3i in find_blocks(Blocks.TNT):
 		tnt[cell] = _tnt_entry(cell, -1)
 	scrap_cells.clear()
 	if scrap_race and not replica:
-		for cell: Vector3i in _find_blocks(Blocks.SCRAP):
+		for cell: Vector3i in find_blocks(Blocks.SCRAP):
 			scrap_cells[cell] = true
 	bubbles.clear()
-	for cell: Vector3i in _find_blocks(Blocks.BUBBLE):
+	for cell: Vector3i in find_blocks(Blocks.BUBBLE):
 		bubbles[cell] = Config.BUBBLE_TIME     # bubbles in a loaded map still pop
 	decoys.clear()
 	for id: int in [Blocks.DECOY_BLUE, Blocks.DECOY_RED]:
-		for cell: Vector3i in _find_blocks(id):
+		for cell: Vector3i in find_blocks(id):
 			decoys[cell] = Blocks.trap_team(id)
 	_load_teleporters(world.loaded_extra.get("teleporters", []))
 	menagerie.index_world()
@@ -304,7 +304,7 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 			scrap_cells.erase(cell)
 
 
-func _find_blocks(id: int) -> Array[Vector3i]:
+func find_blocks(id: int) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
 	var i := world.data.find(id)
 	while i >= 0:
@@ -380,7 +380,7 @@ func remove_rat(rat: Rat) -> void:
 	siege.release(rat)
 	release_grip(rat)
 	if rat.carried > 0:
-		_drop(rat, rat.carried, 0.0)
+		drop_carried(rat, rat.carried, 0.0)
 	for i in range(bots.size() - 1, -1, -1):
 		if bots[i].rat == rat:
 			bots.remove_at(i)
@@ -505,6 +505,45 @@ func step(dt: float) -> void:
 	perf[2] += 1
 
 
+func _simulate_rat(r: Rat, dt: float) -> void:
+	## One rat's own move this tick - the same on the authority (bots, the
+	## host, offline players) and in an online player's game (their own rat).
+	## Only who plays the results differs: here, or the server for everyone.
+	if over:
+		r.wish = Vector3.ZERO
+		r.jump_pressed = false
+		r.dash_pressed = false
+	if r.held_by >= 0:
+		# carried: jumping is for breaking free; an online player rides over the carrier
+		if replica:
+			var carrier := rat_by_id(r.held_by)
+			if carrier != null:
+				grapple.pin(r, carrier)
+		if r.jump_pressed:
+			grapple.note_jump(r, time)
+		r.jump_pressed = false
+		if not replica:
+			r.step_timers(dt)   # (a replica's timers come from the server)
+		return
+	r.step(dt)
+	if replica:
+		if remote != null:   # the server plays these for everyone
+			for kind: String in _motion_fx(r):
+				remote.note_fx(kind)
+			if r.pounded:
+				remote.act("ground_pound", [r.pound_cell])
+			if r.wants_bubble:
+				remote.act("place_bubble", [r.bubble_cell])
+		return
+	for kind: String in _motion_fx(r):
+		fx.emit(kind, r.position, null)
+		menagerie.on_motion(r, kind)
+	if r.pounded:
+		ground_pound(r, r.pound_cell)
+	if r.wants_bubble:
+		place_bubble(r, r.bubble_cell)
+
+
 func _tick(dt: float) -> void:
 	time += dt
 	if not replica:
@@ -524,28 +563,8 @@ func _tick(dt: float) -> void:
 	if replica:
 		# Only our own rat is simulated here; the server sends the rest.
 		for r in rats:
-			if r.net_local and r.held_by >= 0:
-				# carried: we ride over the carrier; jump presses work at breaking free
-				var carrier := rat_by_id(r.held_by)
-				if carrier != null:
-					grapple.pin(r, carrier)
-				if r.jump_pressed:
-					grapple.note_jump(r, time)
-				r.jump_pressed = false
-				continue
 			if r.net_local:
-				if over:
-					r.wish = Vector3.ZERO
-					r.jump_pressed = false
-					r.dash_pressed = false
-				r.step(dt)
-				if remote != null:   # the server plays these for everyone
-					for kind: String in _motion_fx(r):
-						remote.note_fx(kind)
-					if r.pounded:
-						remote.act("ground_pound", [r.pound_cell])
-					if r.wants_bubble:
-						remote.act("place_bubble", [r.bubble_cell])
+				_simulate_rat(r, dt)
 		return
 	for r in rats:
 		if r.net_peer != 0:
@@ -565,20 +584,8 @@ func _tick(dt: float) -> void:
 			r.wish = Vector3.ZERO
 			r.jump_pressed = false
 			r.dash_pressed = false
-		if r.net_peer == 0 and r.held_by >= 0:
-			if r.jump_pressed:
-				grapple.note_jump(r, time)   # (carried: jumping is for breaking free)
-			r.jump_pressed = false
-			r.step_timers(dt)
-		elif r.net_peer == 0:
-			r.step(dt)
-			for kind: String in _motion_fx(r):
-				fx.emit(kind, r.position, null)
-				menagerie.on_motion(r, kind)
-			if r.pounded:
-				ground_pound(r, r.pound_cell)
-			if r.wants_bubble:
-				place_bubble(r, r.bubble_cell)
+		if r.net_peer == 0:
+			_simulate_rat(r, dt)
 		_check_rat_hazards(r, dt)
 		_tele_check(r, dt)
 		_check_raid(r, dt)
@@ -783,7 +790,7 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 			r.stun = 1.5
 			r.vel = Vector3(0, 4.0, 0)
 			if r.carried > 0:
-				_drop(r, 1, Config.BONK_PICKUP_LOCK)
+				drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
 			fx.emit("trap", r.position, null)
 			toast.emit("SNAP! %s stepped on a mouse trap." % r.display_name, -1)
 	if r.carried > 0 and not free_mode and in_base(r):
@@ -941,7 +948,7 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 		fx.emit("clang", Vector3(cell), id)
 		return false
 	var power := 99 if free_mode else 1
-	_damage(rat, cell, power)
+	damage_block(rat, cell, power)
 	_brush(rat, cell, int(rat.cls["brush"]), power)
 	return true
 
@@ -960,10 +967,10 @@ func _brush(rat: Rat, cell: Vector3i, brush: int, power: int) -> void:
 					continue
 				var nid := world.get_cell(c)
 				if nid == Blocks.DIRT or nid == Blocks.GRASS or nid == Blocks.STONE or nid == Blocks.LEAVES:
-					_damage(rat, c, power)
+					damage_block(rat, c, power)
 
 
-func _damage(rat: Rat, cell: Vector3i, power: int, quiet := false) -> bool:
+func damage_block(rat: Rat, cell: Vector3i, power: int, quiet := false) -> bool:
 	## Shared excavation rule for paws, blasts, cannonballs, cranes and blades.
 	## Returns true when the block broke.
 	var id := world.get_cell(cell)
@@ -1636,7 +1643,7 @@ func take_uid() -> int:
 	return _next_uid - 1
 
 
-func _drop(rat: Rat, count: int, lock_seconds: float) -> void:
+func drop_carried(rat: Rat, count: int, lock_seconds: float) -> void:
 	## Moves cheese from a rat into the world. Cheese is only ever *moved*,
 	## never copied: carried decreases by exactly the number of pickups made.
 	var n := mini(count, rat.carried)
@@ -1718,7 +1725,7 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 	target.knock = 0.4
 	target.on_floor = false
 	if target.carried > 0:
-		_drop(target, 1, Config.BONK_PICKUP_LOCK)
+		drop_carried(target, 1, Config.BONK_PICKUP_LOCK)
 	if scrap_race and target.scrap_held > 0:
 		var n := mini(target.scrap_held, maxi(Config.SCRAP_DROP_MIN, ceili(target.scrap_held * Config.SCRAP_BONK_SHARE)))
 		drop_scrap(target, n, Config.BONK_PICKUP_LOCK)
@@ -1848,6 +1855,18 @@ func cheat_infinite(by: Rat) -> String:
 	return ""
 
 
+func mode_name() -> String:
+	## The mode in the one vocabulary the status page, the server log and the
+	## server list share (ServerList.MODES has the display names).
+	if lobby:
+		return "lobby"
+	if free_mode:
+		return "free"
+	if menagerie.on:
+		return "menagerie"
+	return "scrap" if scrap_race else "race"
+
+
 static func lobby_settings(race: Dictionary) -> Dictionary:
 	## The playground round in front of a match: same host, team and class,
 	## and the cheat code's setting if the host had it on.
@@ -1948,7 +1967,7 @@ func ground_pound(rat: Rat, cell: Vector3i) -> void:
 		return
 	if world.layered_gate(cell) >= 0:
 		return
-	_damage(rat, cell, 1)
+	damage_block(rat, cell, 1)
 
 
 func spawn_point(team: int, slot := 0) -> Vector3:
@@ -1987,7 +2006,7 @@ func drop_everything(rat: Rat, with_gadgets := false) -> void:
 	## pickups (moved, never copied). `with_gadgets`: its gadgets go in the
 	## stash too (a Scout caught during the Setup Phase).
 	if rat.carried > 0:
-		_drop(rat, rat.carried, 1.0)
+		drop_carried(rat, rat.carried, 1.0)
 	if scrap_race and rat.scrap_held > 0:
 		drop_scrap(rat, rat.scrap_held, 1.0)
 	var any := false
@@ -2266,11 +2285,11 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 		elif world.gate_at(c) >= 0:
 			hit_gate(c, (Config.GATE_HP + 1) / 2)    # team gates: two blasts
 		elif Blocks.is_team_block(id):
-			if _damage(null, c, maxi(1, int(power * falloff)), true):
+			if damage_block(null, c, maxi(1, int(power * falloff)), true):
 				fx.emit("break", Vector3(c), id)   # team blocks: one blast, whoever's they are
 		else:
 			# breaking goes through set_block, which also discards any carving
-			_damage(null, c, int(power * falloff), true)
+			damage_block(null, c, int(power * falloff), true)
 	for r in rats:
 		var rd := r.center() - origin
 		if rd.length() < radius + 1.6:
@@ -2280,7 +2299,7 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 			r.on_floor = false
 			siege.release(r)
 			if r.carried > 0:
-				_drop(r, 1, 1.0)
+				drop_carried(r, 1, 1.0)
 	for p in pickups:
 		var pd := p.pos - origin
 		if pd.length() < radius + 1.0:
@@ -2448,7 +2467,7 @@ func _ab_superdig(rat: Rat, aim: Dictionary) -> String:
 		return "Super Dig needs something diggable"
 	rat.dig_cd = 1.0 / Config.DIG_RATE
 	rat.play_action("dig", 0.35)
-	_damage(rat, cell, 99 if free_mode else 2)
+	damage_block(rat, cell, 99 if free_mode else 2)
 	_brush(rat, cell, 1, 99 if free_mode else 1)
 	return ""
 
@@ -2647,6 +2666,6 @@ func try_change_class(rat: Rat, class_id: String) -> String:
 	rat.set_class(class_id, true)
 	rat.ability_cd = [2.0, 2.0]
 	if rat.carried > rat.capacity():
-		_drop(rat, rat.carried - rat.capacity(), 0.5)
+		drop_carried(rat, rat.carried - rat.capacity(), 0.5)
 	fx.emit("ability", rat.position, "class")
 	return ""

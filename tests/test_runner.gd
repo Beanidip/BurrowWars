@@ -14,7 +14,7 @@ var _current := ""
 func _ready() -> void:
 	Career.reset_for_tests("user://test_career.cfg")   # (never the player's own totals)
 	var only := OS.get_environment("BW_TEST")
-	for t: String in [
+	var tests: Array[String] = [
 		"map_is_mirrored_and_deterministic", "raycast", "spawn_and_settle", "movement_and_walls",
 		"carry_slowdown", "dig_durability_and_rate", "placement_rules", "cheese_loop_and_capacity",
 		"bonk_rules", "respawn_conserves_cheese", "economy_multiplier", "workshop_rules",
@@ -27,16 +27,44 @@ func _ready() -> void:
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "crystal_glow_tracks_crystals",
 		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop",
-	]:
+	]
+	if not _registry_ok(tests):
+		get_tree().quit(1)
+		return
+	for t in tests:
 		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
 			continue
 		_current = t
 		var before := _fails
 		var t0 := Time.get_ticks_msec()
+		print("RUN   %s" % t)   # (so a run cut short by a time limit shows which case it was in)
 		call("test_" + t)
 		print("%s  %s  (%d ms)" % ["PASS" if _fails == before else "FAIL", t, Time.get_ticks_msec() - t0])
 	print("---- %d checks, %d failed ----" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _registry_ok(tests: Array[String]) -> bool:
+	## The list above is the registry: every test_ function must be in it
+	## exactly once, and every name in it must be a test - a missed entry
+	## would otherwise never run, and a stale one would only fail mid-run.
+	var bad: Array[String] = []
+	var listed := {}
+	for t in tests:
+		if listed.has(t):
+			bad.append("listed twice: %s" % t)
+		listed[t] = true
+		if not has_method("test_" + t):
+			bad.append("listed but there is no func test_%s" % t)
+	for meth: Dictionary in get_method_list():
+		var n := String(meth["name"])
+		if n.begins_with("test_") and not listed.has(n.substr(5)):
+			bad.append("func %s is not in the list (it would never run)" % n)
+	for b in bad:
+		print("    REGISTRY: " + b)
+	if not bad.is_empty():
+		print("---- the test list in _ready() is out of date ----")
+	return bad.is_empty()
 
 
 func check(cond: bool, what: String) -> void:

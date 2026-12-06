@@ -39,7 +39,7 @@ inventories directly. See `docs/MULTIPLAYER.md`.
 
 ## Terrain
 
-- One `PackedByteArray` of block ids (96 x 48 x 48), plus sparse dictionaries for block
+- One `PackedByteArray` of block ids (128 x 64 x 128), plus sparse dictionaries for block
   damage, TNT fuses and gate damage. No per-voxel nodes.
 - 16^3 chunks. A block change marks its chunk (and neighbours on a border) dirty; up to 6
   chunks are remeshed per frame. Hidden faces are culled; meshes are vertex-coloured and unshaded.

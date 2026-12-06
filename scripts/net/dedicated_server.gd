@@ -35,6 +35,7 @@ var rounds := 0                  # rounds started since the server came up
 var _frames0 := 0                # physics frames at the last health line
 var _warm_task := -1             # the next round's map, being generated on a worker thread
 var _next_seed := 0
+var _warned_mode := false        # (an unsupported --mode is reported once, not every round)
 
 
 static func parse_args() -> Dictionary:
@@ -100,7 +101,7 @@ func status() -> Dictionary:
 		"uptime": (Time.get_ticks_msec() - _started) / 1000,
 	}
 	if m != null:
-		st["mode"] = "lobby" if m.lobby else ("free" if m.free_mode else ("scrap" if m.scrap_race else "race"))
+		st["mode"] = m.mode_name()
 		st["rats"] = m.rats.size()
 		st["team_size"] = int(m.settings.get("team_size", 0))
 		st["goal"] = int(m.settings.get("goal", 0))
@@ -137,9 +138,16 @@ func _server_name() -> String:
 
 
 func _mode() -> String:
+	## A dedicated server runs Cheese Races, Scrap Races or Free Build.
 	if bool(options.get("free", false)):
 		return "free"
-	return "scrap" if String(options.get("mode", "race")) == "scrap" else "race"
+	var want := String(options.get("mode", "race"))
+	if want != "race" and want != "scrap":
+		if not _warned_mode:
+			_warned_mode = true
+			Log.warn("--mode %s isn't a dedicated-server mode (race or scrap; --free for Free Build): running Cheese Races" % want)
+		return "race"
+	return want
 
 
 func _goal() -> int:
@@ -260,7 +268,7 @@ func health_line(seconds: float) -> String:
 	var sim: Array = m.perf
 	var nt: Array = net.perf if net != null else [0, 0, 0]
 	var line := "health: %d players, %d bots, round %d (%s, %d-%d, t=%ds), mem %.1f MB, objects %d, nodes %d, orphans %d, sim %.2f ms avg / %.1f max, net %.2f ms avg / %.1f max, tps %.1f" % [
-		net.player_count(), bots, rounds, "lobby" if m.lobby else ("free" if m.free_mode else ("scrap" if m.scrap_race else "race")), m.scores[0], m.scores[1],
+		net.player_count(), bots, rounds, m.mode_name(), m.scores[0], m.scores[1],
 		int(m.time), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 		int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),

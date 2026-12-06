@@ -89,7 +89,7 @@ func roulette() -> void:
 		r.set_class(others[_rng.randi() % others.size()], false)
 		r.ability_cd = [2.0, 2.0]
 		if r.carried > r.capacity():
-			m._drop(r, r.carried - r.capacity(), 0.5)
+			m.drop_carried(r, r.carried - r.capacity(), 0.5)
 		m.fx.emit("ability", r.position, "class")
 	m.toast.emit("CLASS ROULETTE! Everyone is a new class. Next spin in %d s." % int(Config.ROULETTE_EVERY), -1)
 
@@ -193,7 +193,7 @@ func _freeze_step() -> void:
 		m.fx.emit("freeze_warn", Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND, VoxelWorld.SZ * 0.5), null)
 	if not frozen and m.play_time() >= Config.FREEZE_AT:
 		frozen = true
-		_freeze_queue = m._find_blocks(Blocks.WATER)
+		_freeze_queue = m.find_blocks(Blocks.WATER)
 		m.water.active.clear()
 		m.toast.emit("FLASH FREEZE! Every drop of water is ice now. Mind your footing.", -1)
 		m.fx.emit("freeze", Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND, VoxelWorld.SZ * 0.5), _freeze_queue.size())

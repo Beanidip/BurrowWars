@@ -5,9 +5,9 @@ Authoritative source for numbers: `scripts/core/config.gd`, `scripts/world/block
 
 ## Cheese Race
 
-Two teams on a mirrored 96 x 48 x 48 map. Bases sit at the west (Blue) and east (Red) ends.
+Two teams on a mirrored 128 x 64 x 128 map. Bases sit at the west (Blue) and east (Red) ends.
 A team scores when a rat carrying cheese steps into its own base. First to the goal
-(3-16, default 8) wins. A typical map holds 36-40 cheese, split evenly.
+(up to 250, default 8) wins. The map always holds at least 2.5 cheese per point of goal, split evenly.
 
 Where the cheese is: a teaser block on a plinth in the open, ruins and a scrap laboratory
 underground, single blocks buried in stone, obsidian vaults (slow to crack), and a
@@ -334,7 +334,8 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   can't use them, but can see and break them (15 digs, like placed traps; 5 for the owner's
   team; TNT works too). One set per rat: dig your own pad to pick it up and move it; a third pad
   can't go down. If one of yours is broken, buying tops you up to a full set at the price per
-  missing pad (8 scrap). With no exit placed, or the exit blocked, the entrance says so.
+  missing pad (8 scrap; in the Menagerie the colony pool pays like it does for everything else).
+  With no exit placed, or the exit blocked, the entrance says so.
 - **Squeaker Pad** (trap, 15 scrap): a floor pad. An enemy stepping on it squeaks for everyone
   nearby and drops a beacon only its team sees (8 s). At most one squeak per 2 s; the third
   spends it. Like other placed traps: 5 digs for its team, 15 for anyone else.
@@ -362,7 +363,13 @@ cheese within 10 blocks of them, at about their height, when their own paws are 
 
 
 Lava bounces a rat out on the first touch; a second touch within 8 s bounces it again, spills everything it carries right there, and sends it back to base 0.7 s later. Water slows everyone
-but Scouts. Ctrl+K respawns: cheese and the material stash are left behind as pickups.
+but Scouts. Ctrl+K respawns: cheese and the material stash are left behind as pickups. A rat
+picking up a dropped stash takes only what fits in its pack; the rest stays on the ground for
+the next rat.
+
+The workshop only sells what fits: with room for part of a bundle (one ladder of a Ladder x3,
+one ice of an Ice x4) it sells that part, at its share of the price rounded up; the Buy button
+shows the count and the price before you buy, and a full stack is refused without charging.
 Bases cannot be dug or built in.
 
 ## Design review notes

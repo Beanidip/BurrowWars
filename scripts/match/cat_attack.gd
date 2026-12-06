@@ -135,7 +135,7 @@ func squish(r: Rat) -> void:
 	## after lying flat for a moment.
 	m.siege.release(r)
 	if r.carried > 0:
-		m._drop(r, r.carried, 1.0)
+		m.drop_carried(r, r.carried, 1.0)
 	r.vel = Vector3.ZERO
 	r.stun = Config.CAT_SQUISH + 0.2
 	r.knock = 0.0

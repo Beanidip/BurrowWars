@@ -1,4 +1,5 @@
 extends Node
+## Dev harness: a bot-only Cheese Race (two bots a team, map seed from $SEED), each bot's mode, cheese, position, target and stuck count printed every 20 s of match time - for following bot behaviour by eye.
 func _ready() -> void:
 	var m := Match.new()
 	m.auto_step = false

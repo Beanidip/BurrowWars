@@ -126,8 +126,18 @@ tools/check.sh /path/to/godot
 
 Runs editor validation, a boot test, an end-to-end smoke test of the real menu ->
 match -> results flow, the gameplay regression suite, and multiplayer tests that start
-real server and client processes on localhost. Exit code 0 means all passed.
+real server and client processes on localhost. Exit code 0 means all passed. The
+gameplay suite simulates whole matches and takes minutes (around 25 on a machine
+without a GPU); each step has its own time limit (`BW_SUITE_TIMEOUT`,
+`BW_STEP_TIMEOUT`), and a step that runs out of time names the case it was in.
 See `docs/TEST_RESULTS.md` for what was actually executed and what was not.
+
+On a fresh clone, import the project once before running a test scene on its own
+(`godot --headless --path . --editor --quit`, or open it in the editor): until then
+Godot has no class cache and reports thousands of bogus "Identifier not declared"
+errors. `tools/check.sh` does this first. One case, or a comma list, runs with
+`BW_TEST=name godot --headless --path . res://tests/test_runner.tscn`; every
+`test_` function must be in the runner's list (it refuses to start otherwise).
 
 ## Where things are
 

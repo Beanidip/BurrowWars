@@ -44,6 +44,7 @@ const GLOVES_CARRY_SPEED := 0.8    # the carrier walks at this share of its spee
 const GRAB_BREAK_PRESSES := 3      # jump presses that break free...
 const GRAB_BREAK_WINDOW := 1.0     # ...within this many seconds
 const BOT_BREAK_FREE := 3.0        # seconds before a carried bot wriggles free
+const BOT_STAIR_DIRT := 12          # dirt a bot always carries, for building stairs out of pits
 ## Additive momentum: springs, conveyors, highways and dashes add to a rat's
 ## speed instead of replacing it, and speed above walking pace bleeds off
 ## gradually instead of stopping dead.

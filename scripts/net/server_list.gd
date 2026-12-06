@@ -12,7 +12,7 @@ class_name ServerList
 
 const DEFAULT_URL := "https://raw.githubusercontent.com/Beanidip/BurrowWars/main/servers.json"
 const SETTING := "burrow_wars/server_list_url"
-const MODES := {"race": "Cheese Race", "scrap": "Scrap Race", "free": "Free Build", "lobby": "Playground"}
+const MODES := {"race": "Cheese Race", "scrap": "Scrap Race", "free": "Free Build", "lobby": "Playground", "menagerie": "Mechanical Menagerie"}
 
 
 static func list_url() -> String:
