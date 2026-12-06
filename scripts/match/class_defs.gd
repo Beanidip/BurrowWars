@@ -5,13 +5,14 @@ const ORDER := ["digger", "scout", "builder", "saboteur"]
 
 # speed: multiplier on Config.BASE_SPEED. brush: dig radius in blocks (0 = single block).
 # power: dig hits per swing on the aimed block (default 1; brush neighbours always take 1).
+# dig: multiplier on Config.DIG_RATE, swings per second (default 1).
 # abilities: [id, label, cooldown seconds, stamina cost]
 const CLASSES := {
 	"digger": {
-		"name": "Digger", "speed": 0.85, "stamina": 150.0, "carry": 3, "brush": 0, "water": 0.5,
+		"name": "Digger", "speed": 0.85, "stamina": 150.0, "carry": 3, "brush": 0, "water": 0.5, "dig": 1.35,
 		"remote_shop": false, "fly": false,
-		"blurb": "Hauls 3 cheese. Super Dig smashes the aimed block twice as hard and chews the 3x3x3 around it.",
-		"abilities": [["superdig", "Super Dig", 4.0, 12.0]],
+		"blurb": "Hauls 3 cheese and digs faster. Super Dig smashes the aimed block twice as hard and chews the 3x3x3 around it.",
+		"abilities": [["superdig", "Super Dig", 2.5, 12.0]],
 		"kit": {},
 	},
 	"scout": {

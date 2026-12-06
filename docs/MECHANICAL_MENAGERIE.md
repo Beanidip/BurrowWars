@@ -19,12 +19,16 @@ joins one **magenta colony** against clockwork automatons.
   14 scrap.
 - **Night** lasts `MM_NIGHT` (120 s) the first time and 30 s longer each
   night after, up to 7 minutes. The screen stays dark from dusk until dawn.
-  - **Each nest sends its own share** of the raid:
-    `(30 + 14 × (day − 1)) × difficulty × colony size ÷ 3`, where colony
-    size is `0.7 + 0.3 × rats` (1 rat 1×, 4 rats 1.9×). Wreck a nest by day
-    and the next raid is smaller; wreck one at night and the rest of its
-    share never comes; **wreck them all and the night is peaceful** (new
-    nests still turn up at sunrise).
+  - **The raid** is `(30 + 8 × (day − 1)) × difficulty × colony size`
+    machines from three nests, where colony size is `0.7 + 0.3 × rats`
+    (1 rat 1×, 4 rats 1.9×). Every nest past three (one turns up each dawn)
+    adds 12% to that, and **each nest sends an equal share** of the whole.
+    With one rat and no nests wrecked that is about 30, 44, 55, 72 and 91
+    machines on nights 1 to 5 (it used to be 30, 60, 95, 144 and 203, when
+    every new nest sent a whole share of its own). Wreck a nest by day and the next raid is
+    smaller; wreck one at night and the rest of its share never comes;
+    **wreck them all and the night is peaceful** (new nests still turn up
+    at sunrise).
   - **Three waves:** the *opening assault* (45% of the machines, early, mostly
     followers), the *midnight siege* (30%, heavy on specialists and
     breachers, with a siren) and the *final frenzy* (25%, a last rush before
@@ -200,14 +204,23 @@ map's own ground, and blocks bots or machines placed, are dug as before.
 
 All machines move at 80% of their roster speed (`MM_AUTO_SPEED`).
 
-**Death heat map.** Every machine that dies heats up its 4×4-block patch of
-ground (and a little the patches round it); the heat fades with a 45 s time
-constant (`MM_HEAT_TAU`), so a kill zone stays avoided for a few minutes. A machine on its way to the vault looks 12 steps down its route
-once a second; if a patch on it is hotter than `MM_HEAT_AVOID` (2.5, about
-three recent deaths), it heads for a point 9 blocks off to the cooler side
-of the hot spot, then takes the route on from there. So a kill zone that
-works too well gets walked round: keep moving your defences, or wall the
-way round.
+**Death heat map.** The machines remember where their kind died in the last
+half minute (`MM_HEAT_WINDOW`, 30 s). Each death heats its 4×4-block patch of
+ground by 1, cooling to 0.5 over the window and then dropping off; 0.35 of it
+spills onto the patches round it, so several deaths together make a bigger
+hot zone. Twice a second a machine looks 16 steps down its route (to the
+vault, or a carrier's to its nest). If a patch on it is at `MM_HEAT_AVOID`
+(0.45) or more, which means any death there in the last 30 s, it goes round:
+- it picks a point on its route field 7, 10 or 13 blocks off to the cooler
+  side of the hot spot and a little past it, and walks there;
+- then it takes the route on from there, so it still gets where it was going;
+- a hot spot within 8 steps of the end of the route (the vault itself, or the
+  nest) it walks into anyway, because that is where it is going;
+- if every way round is hot too, or it gets stuck on the detour for 1.5 s, it
+  goes back to the route.
+
+So a kill zone that works too well gets walked round: keep moving your
+defences, or wall the way round.
 
 Machines follow the flow field to the vault (or, carrying cheese, to a
 nest), so walls, mazes, trenches and kill zones shape their path.
@@ -238,9 +251,13 @@ until someone repairs it.
 
 Everything else in the game works on machines too:
 - springs, conveyors, ladders, water and ice move them like any rat
-- sticky pads slow them
-- pitfalls drop them
-- mouse traps snap them (stun plus 20 dmg)
+- the colony's traps catch them just as they catch rats on the other team:
+  - sticky pads slow them
+  - pitfalls drop them (the flow field never routes over a pitfall, so they
+    walk onto it believing it is floor)
+  - mouse traps snap them (stun plus 20 dmg)
+  - squeaker pads squeak (and so give them away)
+  - wall springs and impulse grenades shove them
 - lava burns them
 - TNT, Mobile TNT and Scrap Cannon blasts hurt and throw them
 - Team Blocks and Team Gates are walls to them (breakers chew through)
@@ -341,7 +358,15 @@ make good chokepoints, and smugglers' runs under the middle, worth guarding once
   - It is rebuilt incrementally, 900 cells a tick, and swapped in when done,
     so it follows the terrain as rats dig and build.
   - It only rebuilds while machines are about or night is coming.
-  - Machines walk downhill on it.
+  - Machines walk downhill on it. A move into the next column needs clear
+    headroom (no dropping through a solid floor into the column next door,
+    no hopping up into a ceiling).
+  - In mid-hop over a cell off the field, a machine steers on from the cell
+    it jumped from, so it never swaps targets in the air.
+  - If the floor is dug out from under it, it carries on from the cell above.
+  - While the field rebuilds, a blocked next step is still taken (it hops
+    and chews) instead of turning back.
+  - In deep water it swims up towards the bank when the way on is up.
   - Hunters steer straight at rats within 16 blocks.
   - Anything stuck hops, climbs (climbers) or chews through the block in
     front (breakers in 0.6 s, others in 2 s).

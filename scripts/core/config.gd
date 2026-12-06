@@ -45,6 +45,7 @@ const GRAB_BREAK_PRESSES := 3      # jump presses that break free...
 const GRAB_BREAK_WINDOW := 1.0     # ...within this many seconds
 const BOT_BREAK_FREE := 3.0        # seconds before a carried bot wriggles free
 const BOT_STAIR_DIRT := 12          # dirt a bot always carries, for building stairs out of pits
+const BOT_PLAN_SLICE := 240       # bots looking for a way round: cells searched per tick, shared by all of them (about 4 ms)
 ## Additive momentum: springs, conveyors, highways and dashes add to a rat's
 ## speed instead of replacing it, and speed above walking pace bleeds off
 ## gradually instead of stopping dead.
@@ -152,14 +153,15 @@ const MM_CANNON_DMG := 45.0        # a Scrap Cannon ball hitting a machine squar
 const MM_BALL_DMG := 35.0          # the Wrecking Crane ball through a machine at full swing
 const MM_AUTO_SPEED := 0.8         # every machine moves at this share of its roster speed
 const MM_LOOSE_RANGE := 10.0       # an empty-handed machine goes for loose cheese on the ground this close
-const MM_HEAT_TAU := 45.0          # death heat map: seconds for a spot's heat to fade to about a third
-const MM_HEAT_AVOID := 2.5         # heat on a machine's way ahead (about 2-3 recent deaths) that sends it round
+const MM_HEAT_WINDOW := 30.0       # death heat map: a machine death warms its spot for this many seconds (fading out)
+const MM_HEAT_AVOID := 0.45        # heat on a machine's way ahead that sends it round: any death there in the window (a death counts 1 fading to 0.5; 0.35 of that spills next door)
 const MM_SPAWNERS := 3              # spawner nests at the start; one more every dawn (up to MM_SPAWNERS_MAX)
 const MM_SPAWNERS_MAX := 10
 const MM_SPAWNER_HITS := 14         # dig hits to wreck a nest
 const MM_SPAWNER_SCRAP := 14        # scrap it bursts into
 const MM_WAVE_BASE := 30            # automatons a night at 3 nests: base + per day, times difficulty and colony size
-const MM_WAVE_PER_DAY := 14         # (each nest sends its own share: wrecking nests shrinks the raid)
+const MM_WAVE_PER_DAY := 8          # (each nest sends its own share: wrecking nests shrinks the raid)
+const MM_WAVE_PER_NEST := 0.12      # each nest past the first 3 adds this share to the night's raid (not a whole share of its own)
 const MM_PLAYER_SCALE := 0.3       # raid size x (0.7 + this x colony rats): 1 rat 1x, 4 rats 1.9x
 const MM_READY_DUSK := 3.0         # seconds of dusk left once the whole colony votes ready
 const MM_MAX_ALIVE := 110           # hard cap on automatons at once (performance)

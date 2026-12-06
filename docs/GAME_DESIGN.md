@@ -90,6 +90,23 @@ The same map, teams and tools, a different race: the first team to **bank** the 
 - Bots: two in three mine scrap and haul it home once they carry 30; the rest fetch cheese.
   A 2v2 of bots to 300 takes about nine minutes.
 
+**Bots finding their way.** A bot heads straight for where it is going, digging as it goes.
+When that gets it nowhere it looks for another route (`BotPath`, an A* search over the blocks).
+That happens when it hasn't moved for 2.5 s (digging counts as moving), when a block it mustn't
+dig is in the way (its teammates' builds, unbreakable blocks), or when one of the other team's
+traps is in the next three blocks.
+- The search uses a rat's own moves: walk, hop up a block, drop up to 4, climb ladders, swim,
+  dig through what it may, pillar up on dirt and bridge gaps.
+- It goes through its own team's gates and never through teammates' builds.
+- Stepping on an enemy mouse trap, sticky pad or squeaker costs as much as 60 steps, so it
+  only does that when there is no other way. Enemy pitfalls are thin air to it, as they are
+  to its feet.
+- Cells it got stuck at are avoided for 15-20 s, so the next try goes a different way.
+- It walks the route a cell at a time and plans again if it is knocked off it, stuck for 3 s
+  on one step, or its errand changes.
+- Searches are spread over ticks: the match shares out `BOT_PLAN_SLICE` (240) searched cells
+  a tick among the bots that are looking.
+
 Dedicated servers run it with `--mode scrap` (`--goal` is then the scrap goal).
 
 ## Momentum
@@ -204,7 +221,7 @@ To add another: a new id in `scripts/match/mutators.gd`, then `m.has_mutator(id)
 
 | Class | Speed | Stamina | Carry | Identity | E | F |
 |---|---|---|---|---|---|---|
-| Digger | 0.85 | 150 | 3 | Biggest hauler; normal dig like everyone | Super Dig: 2 hits on the aimed block + 1 on the 3x3x3 around it (1 s, 12 stamina) | - |
+| Digger | 0.85 | 150 | 3 | Biggest hauler; digs 35% faster (about 4 swings a second against everyone's 3), each swing as hard as anyone's | Super Dig: 2 hits on the aimed block + 1 on the 3x3x3 around it (2.5 s, 12 stamina) | - |
 | Scout | 1.25 | 100 | 2 | Full speed in water | Sniff: marks nearest cheese within 30 | Beacon: team marker, 120 s |
 | Builder | 1.0 | 100 | 2 | Remote workshop, team gates free, starts with 6 ladders, spring, 4 gates, 6 team blocks | Patch: fills a 3x3 (5 s) | - (Team Block is now a Q gadget anyone can buy: 4 for 4 scrap) |
 | Saboteur | 1.05 | 100 | 2 | Starts with 3 TNT + 2 traps | Detonate nearest own TNT | Plant TNT at crosshair |

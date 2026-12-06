@@ -148,6 +148,12 @@ func setup(world: VoxelWorld, rat_id: int, rat_team: int, rat_class: String, bot
 	set_class(rat_class, true)
 
 
+func dig_interval() -> float:
+	## Seconds between digging swings: the class's share of Config.DIG_RATE
+	## (Diggers swing faster). Bonks, paint and building keep the base rate.
+	return 1.0 / (Config.DIG_RATE * float(cls.get("dig", 1.0)))
+
+
 func set_class(new_class: String, give_kit: bool) -> void:
 	class_id = new_class
 	cls = ClassDefs.CLASSES[new_class]

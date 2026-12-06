@@ -21,12 +21,12 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "toolbelt", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "toolbelt", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "crystal_glow_tracks_crystals",
-		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop",
+		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_raid_curve",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -832,7 +832,21 @@ func test_digger_power() -> void:
 			d.dig_cd = 0.0
 			m.try_dig(d, cell)
 			n += 1
-		check(n == int(pair[1]), "digger's default dig matches everyone else: %s in %d swings (%d)" % [Blocks.block_name(int(pair[0])), int(pair[1]), n])
+		check(n == int(pair[1]), "digger's swing hits as hard as everyone's: %s in %d swings (%d)" % [Blocks.block_name(int(pair[0])), int(pair[1]), n])
+	# ...it just swings faster
+	var s := arena_rat(m, 0, "scout", Vector3(0, 0, 2))
+	var counts := {}
+	for r: Rat in [d, s]:
+		r.dig_cd = 0.0
+		var n := 0
+		for i in 180:
+			m.step(DT)
+			m.world.set_block(cell, Blocks.OBSIDIAN)
+			if m.try_dig(r, cell):
+				n += 1
+		counts[r.class_id] = n
+	check(int(counts["digger"]) >= 11 and int(counts["digger"]) <= 13 and int(counts["scout"]) <= 10,
+		"a Digger swings about 4 times a second, others 3 (%d vs %d in 3 s)" % [counts["digger"], counts["scout"]])
 	end(m)
 
 
@@ -1510,6 +1524,48 @@ func test_bot_crosses_trench() -> void:
 		end(m)
 
 
+func test_bots_find_a_way_home() -> void:
+	## A bot carrying cheese with a wall its teammates built in the way (it
+	## never digs through those) and the other team's traps on the straight
+	## line home finds a way round: through the gap, past the traps, home.
+	for variant in ["gap", "traps", "both"]:
+		var m := new_match({"seed": 4242})
+		var ap := Vector3i(MapGenerator.approach_point(0).floor())
+		var g := MapGenerator.GROUND
+		# flat open ground in front of the base
+		for x in range(ap.x - 2, ap.x + 18):
+			for z in range(ap.z - 14, ap.z + 15):
+				m.world.set_block(Vector3i(x, g - 1, z), Blocks.STONE)
+				for y in range(g, g + 7):
+					m.world.set_block(Vector3i(x, y, z), Blocks.AIR)
+		if variant != "traps":
+			# a teammate's wall, 6 high, right across the way, with a gap at one end
+			for z in range(ap.z - 14, ap.z + 9):
+				for y in range(g, g + 6):
+					var c := Vector3i(ap.x + 7, y, z)
+					m.world.set_block(c, Blocks.STONE)
+					m.placed_team[c] = 0
+		if variant != "gap":
+			# the other team's mouse traps and sticky pads across the straight line home
+			for z in range(ap.z - 3, ap.z + 4):
+				m.world.set_block(Vector3i(ap.x + 3, g, z), Blocks.TRAP_RED)
+				m.world.set_block(Vector3i(ap.x + 4, g, z), Blocks.STICKY_RED)
+		var bot := m.spawn_rat(0, "scout", true)
+		bot.position = Vector3(ap.x + 13.5, g, ap.z + 0.5)
+		bot.carried = 1
+		var start := m.scores[0]
+		var snaps := [0]
+		m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+			if kind == "trap":
+				snaps[0] += 1)
+		var t := 0.0
+		while t < 60.0 and m.scores[0] == start:
+			m.step(DT)
+			t += DT
+		check(m.scores[0] > start and snaps[0] == 0, "%s: the bot gets the cheese home (%.0f s, %d traps sprung, at %s)" % [variant, t, snaps[0], str(bot.position.floor())])
+		end(m)
+
+
 func test_bot_gear_and_dash() -> void:
 	var m := new_match({"seed": 4242})
 	var bot := m.spawn_rat(0, "digger", true)
@@ -1909,7 +1965,7 @@ func test_cheese_drop_and_springs() -> void:
 
 
 func test_ability_cooldowns() -> void:
-	check(float(ClassDefs.CLASSES["digger"]["abilities"][0][2]) == 4.0, "Super Dig recharges in 4 s")
+	check(float(ClassDefs.CLASSES["digger"]["abilities"][0][2]) == 2.5, "Super Dig recharges in 2.5 s")
 	check(float(ClassDefs.CLASSES["builder"]["abilities"][0][2]) == 5.0, "Patch recharges in 5 s")
 	var m := new_match()
 	flat_arena(m, ARENA)
@@ -7561,12 +7617,17 @@ func test_menagerie_loose_cheese_and_heat() -> void:
 	check(Vector2(h.position.x - nest.x, h.position.z - nest.z).length() < d0 - 2.0, "and runs it off to a nest")
 	mm._remove(h, false)
 	mm._bury()
-	# the heat map
+	# the heat map: a death warms its spot for MM_HEAT_WINDOW (30 s), then it's gone
 	var spot := Vector3(home.x + 20, 0, home.z + 20)
-	for k in 3:
-		mm._add_heat(spot)
-	check(mm.heat_at(spot) >= Config.MM_HEAT_AVOID, "deaths heat up the spot (%.1f)" % mm.heat_at(spot))
-	# a machine on its way to the vault with the spot ahead of it goes round
+	mm._add_heat(spot)
+	check(mm.heat_at(spot) >= Config.MM_HEAT_AVOID, "one death heats up the spot (%.1f)" % mm.heat_at(spot))
+	for k in int(25.0 / 0.5):
+		mm._step_heat(0.5)
+	check(mm.heat_at(spot) >= Config.MM_HEAT_AVOID, "25 s on, it is still avoided (%.2f)" % mm.heat_at(spot))
+	for k in int(6.0 / 0.5):
+		mm._step_heat(0.5)
+	check(mm.heat_at(spot) == 0.0 and mm._deaths.is_empty(), "30 s on, it's forgotten")
+	# a machine on its way to the vault with a fresh death ahead of it goes round
 	for i in int(30.0 / DT):
 		m.step(DT)
 		if mm.nav.ready:
@@ -7578,26 +7639,33 @@ func test_menagerie_loose_cheese_and_heat() -> void:
 	w.unstick()
 	var c: Variant = Vector3i(w.position.floor())
 	var ahead := Vector3.ZERO
-	for i in 6:
+	for i in 8:
 		var nx: Variant = mm.nav.downhill(c as Vector3i)
 		if nx == null:
 			break
 		c = nx
 		ahead = Vector3(c as Vector3i) + Vector3(0.5, 0, 0.5)
-	for k in 4:
-		mm._add_heat(ahead)
+	mm._add_heat(ahead)
 	w.reroute_t = 0.0
-	mm._reroute(w, Vector3i(w.position.floor()), DT)
-	check(w.detour_goal_t > 0.0 and mm.heat_at(w.detour_goal) < mm.heat_at(ahead)
-		and Vector2(w.detour_goal.x - ahead.x, w.detour_goal.z - ahead.z).length() > 5.0,
-		"its route runs through a hot spot: it picks a way round (%.0f blocks off to the side)" % Vector2(w.detour_goal.x - ahead.x, w.detour_goal.z - ahead.z).length())
-	var cool := m.world.surface_y(0, 0)
-	for k in int(60.0 / 0.5):
-		mm._step_heat(0.5)
-	check(mm.heat_at(spot) > 0.3, "a minute on, the spot is still warm (it fades over a few minutes)")
-	for k in int(120.0 / 0.5):
-		mm._step_heat(0.5)
-	check(mm.heat_at(spot) < 0.3 and mm.heat_at(ahead) < 0.4 and cool >= 0, "the heat fades away over time")
+	mm._reroute(w, mm.nav, Vector3i(w.position.floor()), DT)
+	var off := Vector2(w.detour_goal.x - ahead.x, w.detour_goal.z - ahead.z).length()
+	check(w.detour_goal_t > 0.0 and mm.heat_at(w.detour_goal) < Config.MM_HEAT_AVOID and off > 5.0
+		and mm.nav.at(Vector3i(w.detour_goal.floor())) >= 0,
+		"a death on its route: it picks a way round, on the field (%.0f blocks off to the side)" % off)
+	# ...and walks it: round the spot, and on towards the vault
+	var route0 := mm.nav.at(Vector3i(w.position.floor()))
+	var closest := 1e9
+	var route_best := route0
+	for i in int(20.0 / DT):
+		m.step(DT)
+		if not mm.autos.has(w):
+			break
+		closest = minf(closest, Vector2(w.position.x - ahead.x, w.position.z - ahead.z).length())
+		var dn := mm.nav.at(Vector3i(floori(w.position.x), floori(w.position.y + 0.05), floori(w.position.z)))
+		if dn >= 0:
+			route_best = mini(route_best, dn)
+	check(closest > 2.0, "it keeps clear of where the machine died (%.1f blocks at the closest)" % closest)
+	check(route_best < route0 - 15, "and still gets on towards the vault (route %d -> %d)" % [route0, route_best])
 	end(m)
 
 
@@ -8599,3 +8667,104 @@ func test_review_fixes_workshop() -> void:
 		check(unit and turned, "unit length, and the turned part's sides face 45 degrees round")
 	body.free()
 	view.free()
+
+
+func test_menagerie_traps_hit_machines() -> void:
+	## Every trap that catches a rat of the other team catches a machine too:
+	## mouse traps snap, sticky traps slow, pitfalls drop, Squeaker Pads
+	## squeak, wall springs bat back and Impulse Grenades shove.
+	var m := mm_match()
+	var mm := m.menagerie
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "saboteur", Vector3(-6, 0, -6))
+	var at := func(dx: int, dz: int) -> Automaton:
+		var a := mm.spawn("hound", ARENA)
+		a.position = Vector3(ARENA) + Vector3(dx + 0.5, 0.0, dz + 0.5)
+		a.vel = Vector3.ZERO
+		return a
+	# mouse trap
+	var a1: Automaton = at.call(2, 0)
+	var t1 := ARENA + Vector3i(2, 0, 0)
+	m.world.set_block(t1, Blocks.TRAP_BLUE)
+	m.trap_placer[t1] = r.id
+	var hp1 := a1.hp
+	m.step(DT)
+	check(a1.stun > 0.0 and a1.hp < hp1 and m.world.get_cell(t1) == Blocks.AIR, "a mouse trap snaps shut on a machine (hp %.0f -> %.0f)" % [hp1, a1.hp])
+	mm._remove(a1, false)
+	# sticky trap
+	var a2: Automaton = at.call(-2, 0)
+	var t2 := ARENA + Vector3i(-2, 0, 0)
+	m.world.set_block(t2, Blocks.STICKY_BLUE)
+	var free_speed := a2.move_speed()
+	m.step(DT)
+	check(a2.slow > 0.0 and a2.move_speed() < free_speed * 0.75, "a sticky trap slows a machine (%.2f -> %.2f)" % [free_speed, a2.move_speed()])
+	mm._remove(a2, false)
+	m.world.set_block(t2, Blocks.AIR)
+	# pitfall
+	var a3: Automaton = at.call(0, 3)
+	var hole := ARENA + Vector3i(0, -1, 3)
+	m.world.set_block(hole + Vector3i.DOWN, Blocks.AIR)
+	m.world.set_block(hole + Vector3i(0, -2, 0), Blocks.AIR)
+	m.world.set_block(hole + Vector3i(0, -3, 0), Blocks.STONE)
+	m.world.set_block(hole, Blocks.PIT_BLUE)
+	check(mm.nav.standable(hole.x, hole.y + 1, hole.z) and not mm.nav.standable(hole.x, hole.y, hole.z),
+		"to a machine's route a pitfall looks like floor (so it walks straight onto it)")
+	a3.stun = 1.0   # (held still over it)
+	run(m, 0.6)
+	check(a3.position.y < float(ARENA.y) - 1.5, "a pitfall drops a machine through (y %.1f)" % (a3.position.y - ARENA.y))
+	mm._remove(a3, false)
+	# squeaker pad
+	var a4: Automaton = at.call(0, -3)
+	var t4 := ARENA + Vector3i(0, 0, -3)
+	m.world.set_block(t4, Blocks.SQUEAK_BLUE)
+	var squeaked := [0]
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		if kind == "squeak":
+			squeaked[0] += 1)
+	a4.stun = 1.0
+	m.step(DT)
+	check(squeaked[0] == 1 and int(m.squeaks.get(t4, 0)) == Config.SQUEAKER_USES - 1, "a Squeaker Pad squeaks when a machine steps on it")
+	mm._remove(a4, false)
+	m.world.set_block(t4, Blocks.AIR)
+	# wall spring
+	var a5: Automaton = at.call(5, 5)
+	m.world.set_block(ARENA + Vector3i(6, 0, 5), Blocks.WALL_SPRING)
+	m.world.set_block(ARENA + Vector3i(6, 1, 5), Blocks.WALL_SPRING)
+	a5.position = Vector3(ARENA) + Vector3(5.6, 0, 5.5)
+	a5.vel = Vector3(6, 0, 0)
+	a5.stun = 1.0
+	m.step(DT)
+	m.step(DT)
+	check(a5.vel.x < 0.0, "a wall spring bats a machine back (vx %.1f)" % a5.vel.x)
+	mm._remove(a5, false)
+	# impulse grenade
+	var a6: Automaton = at.call(-5, 5)
+	var p0 := a6.position
+	m.impulse_blast(a6.center() + Vector3(1.0, 0, 0))
+	check(a6.vel.x < -2.0 and a6.vel.y > 0.0, "an Impulse Grenade shoves a machine away (vel %s)" % [a6.vel])
+	run(m, 0.3)
+	check(a6.position.x < p0.x - 0.5, "and it goes")
+	end(m)
+
+
+func test_menagerie_raid_curve() -> void:
+	## The raid grows night by night, but the nest that turns up every dawn
+	## adds a little to it rather than a whole share of its own: night 4 (six
+	## nests, one rat) is about 70 machines, not about 140.
+	var m := mm_match()
+	var mm := m.menagerie
+	m.spawn_rat(0, "digger", false)
+	var totals: Array[int] = []
+	for night in range(1, 6):
+		mm.day = night
+		var nests := Config.MM_SPAWNERS + night - 1
+		totals.append(mm.nest_share(nests) * nests)
+	check(totals[0] == 30, "night 1, three nests: 30 machines (%d)" % totals[0])
+	check(totals[3] >= 65 and totals[3] <= 80, "night 4, six nests: about 72, not 144 (%d)" % totals[3])
+	var rising := true
+	for i in range(1, totals.size()):
+		rising = rising and totals[i] > totals[i - 1]
+	check(rising, "still more every night %s" % [totals])
+	mm.day = 2
+	check(mm.nest_share(2) * 2 < mm.nest_share(3) * 3, "wrecking a nest still shrinks the raid (%d vs %d)" % [mm.nest_share(2) * 2, mm.nest_share(3) * 3])
+	end(m)

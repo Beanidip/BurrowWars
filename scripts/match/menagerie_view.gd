@@ -30,6 +30,10 @@ static var model_range := 70.0     # machines further than this aren't drawn (th
 static var eye_lights := 12        # real lights for the glowing eyes of the machines nearest the camera (the Graphics setting)
 var _lights: Array[OmniLight3D] = []
 var _light_for: Array = []         # the model each eye light follows (null: off)
+var _light_next: Array = []        # where it goes once it has faded out (null: nowhere to go)
+var _light_drop: Array = []        # true: fading out, to move on to _light_next
+var _light_fade: Array = []        # 0..1: how far up it has faded
+const EYE_LIGHT_FADE := 0.3        # seconds for an eye light to fade in or out
 var _light_pick_t := 0.0
 const EYE_LIGHT_RANGE := 4.5
 const EYE_LIGHT_REACH := 35.0      # machines further from the camera than this don't get one
@@ -391,7 +395,10 @@ func _merge_boxes(parent: Node3D) -> void:
 func _eye_lights(dt: float, night: float) -> void:
 	## The glowing eyes cast real light: a small pool of red-orange lights
 	## follows the machines nearest the camera (a light for every machine
-	## would cost too much). Stronger at night.
+	## would cost too much). Stronger at night. A light stays with its machine
+	## while that machine is still among the nearest, and when it has to move
+	## on it fades out, then fades in on the next one: in a crowd at night a
+	## light snapping between machines made them blink in and out of sight.
 	while _lights.size() < eye_lights:
 		var l := OmniLight3D.new()
 		l.light_color = EYE
@@ -403,55 +410,92 @@ func _eye_lights(dt: float, night: float) -> void:
 		add_child(l)
 		_lights.append(l)
 		_light_for.append(null)
+		_light_next.append(null)
+		_light_drop.append(false)
+		_light_fade.append(0.0)
 	while _lights.size() > eye_lights:
 		_lights.pop_back().queue_free()
 		_light_for.pop_back()
+		_light_next.pop_back()
+		_light_drop.pop_back()
+		_light_fade.pop_back()
 	_light_pick_t -= dt
 	if _light_pick_t <= 0.0:
 		_light_pick_t = 0.25
-		var near: Array = []
-		for r: Variant in _models.values():   # (untyped: a model can be freed this frame - a burst, a wreck)
-			if not is_instance_valid(r):
-				continue
-			var root := r as Node3D
-			if root.has_meta("eyes_off") or (root.get_meta("eyes", []) as Array).is_empty():
-				continue
-			var d := root.global_position.distance_squared_to(_cam_pos)
-			if d < EYE_LIGHT_REACH * EYE_LIGHT_REACH:
-				near.append([d, root])
-		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-		for i in _lights.size():
-			_light_for[i] = near[i][1] if i < near.size() else null
+		_pick_eye_lights()
 	var energy := lerpf(0.5, 2.2, night)
+	var step := dt / EYE_LIGHT_FADE
 	for i in _lights.size():
 		# (untyped first: the machine this light follows may have been freed
 		# since it was picked - burst, wrecked - and a freed object can't
 		# even be assigned to a typed variable)
 		var held: Variant = _light_for[i]
 		var l := _lights[i]
-		if held == null or not is_instance_valid(held):
-			_light_for[i] = null
-			l.visible = false
-			continue
-		var root := held as Node3D
-		if root.has_meta("eyes_off"):
-			l.visible = false
-			continue
-		var eyes: Array = root.get_meta("eyes", [])
 		var at := Vector3.ZERO
-		var count := 0
-		for ev: Variant in eyes:
-			if is_instance_valid(ev) and (ev as Node3D).is_visible_in_tree():
-				at += (ev as Node3D).global_position
-				count += 1
-		if count == 0:
-			l.visible = false
+		var lit := false
+		if held != null and is_instance_valid(held) and not (held as Node3D).has_meta("eyes_off"):
+			var root := held as Node3D
+			var count := 0
+			for ev: Variant in root.get_meta("eyes", []):
+				if is_instance_valid(ev) and (ev as Node3D).is_visible_in_tree():
+					at += (ev as Node3D).global_position
+					count += 1
+			if count > 0:
+				lit = true
+				# a little in front of the face, so it lights what the machine is looking at
+				at = at / count - root.global_transform.basis.z * 0.15
+		var leaving := not lit or bool(_light_drop[i])
+		_light_fade[i] = clampf(float(_light_fade[i]) + (-step if leaving else step), 0.0, 1.0)
+		if leaving and float(_light_fade[i]) <= 0.0:
+			# out: on to its next machine (if any), from dark
+			var nxt: Variant = _light_next[i]
+			_light_for[i] = nxt if nxt != null and is_instance_valid(nxt) else null
+			_light_next[i] = null
+			_light_drop[i] = false
+		if lit:
+			l.global_position = at
+		l.light_energy = energy * float(_light_fade[i])
+		l.visible = lit and float(_light_fade[i]) > 0.0
+
+
+func _pick_eye_lights() -> void:
+	## Which machines the eye lights should be on: the nearest ones with their
+	## eyes lit. Lights already on one of them stay; the others are sent on to
+	## the rest (they fade there in _eye_lights).
+	var near: Array = []
+	for r: Variant in _models.values():   # (untyped: a model can be freed this frame - a burst, a wreck)
+		if not is_instance_valid(r):
 			continue
-		at /= count
-		# a little in front of the face, so it lights what the machine is looking at
-		l.global_position = at - root.global_transform.basis.z * 0.15
-		l.light_energy = energy
-		l.visible = true
+		var root := r as Node3D
+		if root.has_meta("eyes_off") or (root.get_meta("eyes", []) as Array).is_empty():
+			continue
+		var d := root.global_position.distance_squared_to(_cam_pos)
+		if d < EYE_LIGHT_REACH * EYE_LIGHT_REACH:
+			near.append([d, root])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var want := {}
+	for k in mini(near.size(), _lights.size()):
+		want[near[k][1]] = true
+	var free: Array[int] = []
+	for i in _lights.size():
+		var held: Variant = _light_for[i]
+		if held != null and is_instance_valid(held) and want.has(held):
+			want.erase(held)          # (still wanted where it is)
+			_light_next[i] = null
+			_light_drop[i] = false
+		else:
+			free.append(i)
+	var rest := want.keys()
+	for i in free:
+		var held: Variant = _light_for[i]
+		var to: Variant = rest.pop_front() if not rest.is_empty() else null
+		if held == null or not is_instance_valid(held) or float(_light_fade[i]) <= 0.0:
+			_light_for[i] = to         # (dark already: straight there)
+			_light_next[i] = null
+			_light_drop[i] = false
+		else:
+			_light_next[i] = to        # (fade out first; null: then stay dark)
+			_light_drop[i] = true
 
 
 func warmup_models() -> Array[Node3D]:

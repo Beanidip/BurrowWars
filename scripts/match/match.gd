@@ -778,7 +778,7 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 		respawn(r)
 		return
 	if Blocks.is_squeaker(here) and not r.flying and Blocks.trap_team(here) != r.team:
-		_squeak(r, Vector3i(floori(r.position.x), floori(r.position.y + 0.2), floori(r.position.z)), here)
+		squeak(r, Vector3i(floori(r.position.x), floori(r.position.y + 0.2), floori(r.position.z)), here)
 	if Blocks.is_trap(here) and not r.flying:
 		var trap_team := 0 if here == Blocks.TRAP_BLUE else 1
 		if trap_team != r.team:
@@ -889,7 +889,7 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 	if over or rat.stun > 0.0 or rat.dig_cd > cd_slack(rat):
 		return false
 	if remote != null:
-		rat.dig_cd = 1.0 / Config.DIG_RATE
+		rat.dig_cd = rat.dig_interval()
 		rat.play_action("dig", 0.28)
 		remote.act("try_dig", [cell])
 		return true
@@ -902,7 +902,7 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 		return false
 	if rat.is_bot and built_by_team(cell) == rat.team:
 		return false   # (bots never break what their own team's players built)
-	rat.dig_cd = 1.0 / Config.DIG_RATE
+	rat.dig_cd = rat.dig_interval()
 	rat.play_action("dig", 0.28)
 	if lobby and lobby_props.has(cell):
 		fx.emit("clang", Vector3(cell), id)   # part of the playground
@@ -1888,9 +1888,10 @@ func _dig_decoy(rat: Rat, cell: Vector3i, id: int) -> void:
 	toast.emit("%s dug into a Cheese Decoy. Pee-yew!" % rat.display_name, -1)
 
 
-func _squeak(r: Rat, cell: Vector3i, id: int) -> void:
-	## An enemy on a Squeaker Pad: a squeak everyone nearby hears, and a
-	## beacon for the pad's team. Spent after Config.SQUEAKER_USES squeaks.
+func squeak(r: Rat, cell: Vector3i, id: int) -> void:
+	## An enemy on a Squeaker Pad (a rat, or a Menagerie machine): a squeak
+	## everyone nearby hears, and a beacon for the pad's team. Spent after
+	## Config.SQUEAKER_USES squeaks.
 	if float(squeak_rest.get(cell, 0.0)) > 0.0:
 		return
 	var owner := Blocks.trap_team(id)
@@ -2307,7 +2308,7 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 func impulse_blast(origin: Vector3) -> void:
 	## Impulse Grenade: it damages nothing at all (terrain, gadgets, TNT and
 	## cheese are left alone). It only shoves: every rat near it, thrower and
-	## teammates included, plus loose cheese, dynamite and wind-ups, is thrown
+	## teammates included, plus Menagerie machines, loose cheese, dynamite and wind-ups, is thrown
 	## away from it, hardest right beside it. Carriers keep their cheese.
 	fx.emit("impulse", origin, null)
 	var radius := Config.IMPULSE_RADIUS
@@ -2339,6 +2340,15 @@ func impulse_blast(origin: Vector3) -> void:
 			w.body.vel = _impulse_dir(w.body.center() - origin) * 12.0 * k + Vector3(0, 6.0 * k, 0)
 			w.body.knock = 0.45
 			w.body.on_floor = false
+	for a in menagerie.autos:
+		var k := _impulse_k(a.center() - origin, radius)
+		if k <= 0.0:
+			continue
+		k *= 0.25 if a.is_boss() else clampf(0.3 / maxf(a.body_r, 0.1), 0.45, 1.0)   # (big machines budge less, as with a bonk)
+		a.vel = _impulse_dir(a.center() - origin) * Config.IMPULSE_PUSH * k + Vector3(0, Config.IMPULSE_LIFT * k, 0)
+		a.vel.y = minf(a.vel.y, Config.IMPULSE_MAX_UP)
+		a.knock = 0.45
+		a.on_floor = false
 
 
 static func _impulse_k(d: Vector3, radius: float) -> float:
@@ -2461,7 +2471,7 @@ func _ab_superdig(rat: Rat, aim: Dictionary) -> String:
 	var id := world.get_cell(cell)
 	if Blocks.HITS[id] == 0 or id == Blocks.TNT or Blocks.is_gate(id) or Blocks.is_machine(id) or Blocks.is_team_block(id):
 		return "Super Dig needs something diggable"
-	rat.dig_cd = 1.0 / Config.DIG_RATE
+	rat.dig_cd = rat.dig_interval()
 	rat.play_action("dig", 0.35)
 	damage_block(rat, cell, 99 if free_mode else 2)
 	_brush(rat, cell, 1, 99 if free_mode else 1)

@@ -32,6 +32,19 @@ var last_carried := 0
 var last_scrap := -1
 var mined := 0                    # scrap dug since the last visit to a stash or base
 var on_route := false             # carrying home along an arena's walking route (Match.home_field)
+# a planned route (BotPath) round walls and traps: asked for when the simple
+# way gets nowhere, or an enemy trap lies ahead
+const PATH_MODES := ["home", "raid", "seek", "scrap"]
+var planner: BotPath
+var path: Array[Vector3i] = []
+var path_i := 0
+var path_mode := ""
+var path_stuck := 0.0             # seconds without reaching the next cell of the route
+var want_plan := false
+var plan_cd := 0.0
+var _prog_t := 0.0
+var _prog_pos := Vector3.ZERO
+var _dug := false                 # dug something since the last progress check (that's progress too)
 
 
 func _init(p_match: Match, p_rat: Rat, p_seed: int) -> void:
@@ -40,6 +53,7 @@ func _init(p_match: Match, p_rat: Rat, p_seed: int) -> void:
 	rng.seed = p_seed
 	jitter = rng.randf_range(0.0, 1000.0)
 	stuck_pos = rat.position
+	planner = BotPath.new(m, rat.team)
 
 
 func think(dt: float) -> void:
@@ -74,6 +88,21 @@ func think(dt: float) -> void:
 		if carrier != null:
 			target = carrier
 	_track_stuck(dt)
+	planner.team = rat.team
+	planner.tick(dt)
+	plan_cd -= dt
+	if mode in PATH_MODES:
+		_watch_progress(dt)
+		_look_for_traps()
+		if want_plan and plan_cd <= 0.0:
+			_plan()
+		if _follow_path(dt):
+			return
+	else:
+		path.clear()
+		want_plan = false
+		planner.searching = false
+		planner.done = true
 	if climb_t > 0.0:
 		# stuck: build straight up (a dirt pillar), then carry on from the top
 		climb_t -= dt
@@ -431,7 +460,8 @@ func _navigate() -> void:
 			var seen := m.world.raycast(rat.eye(), to_cheese, to_cheese.length() + 0.5)
 			if not seen.is_empty() and Vector3i(seen["cell"]) == target_cell:
 				_face(to_cheese)
-				m.try_dig(rat, target_cell)
+				if m.try_dig(rat, target_cell):
+					_dug = true
 				return
 	var ax := absf(d.x)
 	var az := absf(d.z)
@@ -665,10 +695,20 @@ func _dig(c: Vector3i) -> void:
 		_start_detour()
 		return
 	_face(Vector3(c) + Vector3(0.5, 0.5, 0.5) - rat.eye())
-	m.try_dig(rat, c)
+	if m.try_dig(rat, c):
+		_dug = true
 
 
 func _start_detour() -> void:
+	## Something in the way it can't (or mustn't) go through: find a route
+	## round it, if it is going somewhere; else just try a random way.
+	if mode in PATH_MODES and path.is_empty() and plan_cd <= 0.0:
+		want_plan = true
+		return
+	_random_detour()
+
+
+func _random_detour() -> void:
 	detour_t = 1.0 + rng.randf()
 	var options: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 	detour_dir = options[rng.randi() % 4]
@@ -683,7 +723,13 @@ func _track_stuck(dt: float) -> void:
 		stuck_count = 0
 	else:
 		stuck_count += 1
-		if stuck_count == 1:
+		if mode in PATH_MODES and stuck_count <= 2:
+			if not path.is_empty() and path_i < path.size():
+				planner.avoid[path[path_i]] = 20.0
+			path.clear()
+			want_plan = true
+			plan_cd = 0.0
+		elif stuck_count == 1:
 			climb_t = 2.5   # (first try: build up and over whatever is in the way)
 		else:
 			_start_detour()
@@ -693,3 +739,153 @@ func _track_stuck(dt: float) -> void:
 			stuck_count = 0
 			m.respawn(rat)
 	stuck_pos = rat.position
+
+
+# ---------------------------------------------------------------- planned routes
+
+func _goal_zone() -> AABB:
+	## Where the current errand ends, as a zone the route must get into.
+	if mode == "home":
+		return MapGenerator.base_zone(rat.team)
+	if mode == "raid":
+		return MapGenerator.base_zone(1 - rat.team)
+	var c := target_cell if target_cell.y >= 0 else Vector3i(target.floor())
+	return AABB(Vector3(c) - Vector3(1.4, 1.4, 1.4), Vector3(3.8, 3.8, 3.8))
+
+
+func _plan() -> void:
+	## Look for a route, a slice a tick: the match shares out BOT_PLAN_SLICE
+	## searched cells a tick among the bots that are looking (so a few bots
+	## replanning at once never stall a frame). It keeps going the simple way
+	## meanwhile.
+	if not planner.searching:
+		planner.begin(rat.feet_cell(), _goal_zone())
+		path_mode = mode
+	var share: Array = m.get_meta("bot_plan_share", [-1.0, 0])
+	if float(share[0]) != m.time:
+		share = [m.time, Config.BOT_PLAN_SLICE]
+	var slice := mini(int(share[1]), Config.BOT_PLAN_SLICE / 2)
+	if slice <= 0:
+		return
+	share[1] = int(share[1]) - slice
+	m.set_meta("bot_plan_share", share)
+	if not planner.advance(slice):
+		return
+	want_plan = false
+	plan_cd = 1.5
+	if path_mode != mode:
+		return   # (its errand changed while it looked: never mind)
+	path = planner.route()
+	path_i = 0
+	path_stuck = 0.0
+	if path.is_empty():
+		_random_detour()
+
+
+func _heading() -> Vector3i:
+	## The one-axis step towards the target.
+	var d := target - rat.position
+	if absf(d.x) >= absf(d.z):
+		return Vector3i(1 if d.x > 0.0 else -1, 0, 0)
+	return Vector3i(0, 0, 1 if d.z > 0.0 else -1)
+
+
+func _watch_progress(dt: float) -> void:
+	## Not getting anywhere for a couple of seconds while trying to: look for
+	## another way (and keep off the spot it was stuck at).
+	_prog_t += dt
+	if _prog_t < 2.5:
+		return
+	_prog_t = 0.0
+	var moved := rat.position.distance_to(_prog_pos)
+	_prog_pos = rat.position
+	var dug := _dug
+	_dug = false
+	var d := target - rat.position
+	if moved < 1.0 and not dug and absf(d.x) + absf(d.z) > 1.5 and plan_cd <= 0.0 and detour_t <= 0.0 and climb_t <= 0.0:
+		planner.avoid[rat.feet_cell() + _heading()] = 15.0
+		if not path.is_empty() and path_i < path.size():
+			planner.avoid[path[path_i]] = 20.0
+		path.clear()
+		want_plan = true
+
+
+func _look_for_traps() -> void:
+	## An enemy trap just ahead on the way (and no route planned round it yet):
+	## plan one - walking into a mouse trap drops the cheese.
+	if not path.is_empty() or plan_cd > 0.0:
+		return
+	var d := target - rat.position
+	if absf(d.x) + absf(d.z) < 1.0:
+		return
+	var dir := _heading()
+	var c := rat.feet_cell()
+	for k in [1, 2, 3]:
+		var a: Vector3i = c + dir * k
+		if planner.enemy_trap(a) or planner.enemy_trap(a + UP) or planner.enemy_trap(a + DOWN):
+			want_plan = true
+			return
+		var below := m.world.get_cell(a + DOWN)
+		if (Blocks.is_sticky(below) or Blocks.is_pit(below)) and Blocks.trap_team(below) != rat.team:
+			want_plan = true
+			return
+
+
+func _follow_path(dt: float) -> bool:
+	## Walk the planned route a cell at a time. false: no route (or done with it).
+	if path.is_empty():
+		return false
+	if path_mode != mode:
+		path.clear()
+		return false
+	var c := rat.feet_cell()
+	# reached the next cell (or one a little further on): on to the next
+	for k in range(mini(path.size() - 1, path_i + 4), path_i - 1, -1):
+		var w0 := path[k]
+		if c == w0 or (c.x == w0.x and c.z == w0.z and absi(c.y - w0.y) <= 1 and not rat.on_floor):
+			path_i = k + 1
+			path_stuck = 0.0
+			break
+	if path_i >= path.size():
+		path.clear()
+		return false
+	var w := path[path_i]
+	if absi(c.x - w.x) + absi(c.z - w.z) > 2 or c.y - w.y > BotPath.MAX_DROP + 1 or w.y - c.y > 2:
+		path.clear()      # knocked off it: plan again
+		want_plan = true
+		return false
+	path_stuck += dt
+	if path_stuck > 3.0:
+		planner.avoid[w] = 20.0
+		path.clear()
+		want_plan = true
+		return false
+	target = Vector3(w) + Vector3(0.5, 0.0, 0.5)
+	if rat.in_water:
+		rat.jump_held = w.y >= c.y
+	if rat.on_ladder:
+		rat.jump_held = w.y > c.y
+		rat.down_held = w.y < c.y
+	var dx := w.x - c.x
+	var dz := w.z - c.z
+	if dx == 0 and dz == 0:
+		_vertical(c, float(w.y - c.y))
+		return true
+	if absi(dx) + absi(dz) > 1:
+		var flat := Vector3(target.x - rat.position.x, 0.0, target.z - rat.position.z)
+		rat.wish = flat.normalized()
+		_face(flat)
+		if w.y > c.y and rat.on_floor:
+			rat.jump_pressed = true
+		return true
+	var dir := Vector3i(dx, 0, dz)
+	if w.y > c.y:
+		_step_up(c, dir)
+	elif w.y < c.y:
+		if _solid(c + dir):
+			_dig(c + dir)
+		else:
+			_walk(dir)   # (a drop on the route: step off, no bridging)
+	else:
+		_step_level(dir)
+	return true

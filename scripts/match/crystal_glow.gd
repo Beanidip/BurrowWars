@@ -107,8 +107,9 @@ func _process(delta: float) -> void:
 
 
 func _place() -> void:
-	## Lights and halos onto the crystals nearest the camera, each on the
-	## open side of its crystal so it lights the cave rather than the rock.
+	## Lights and halos onto the crystals nearest the camera, at the middle of
+	## each crystal (the lights cast no shadows, so the block doesn't hide
+	## them; the halo shows as a glow round the crystal's edges).
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -124,18 +125,9 @@ func _place() -> void:
 		var pos := Vector3.ZERO
 		if on:
 			var c: Vector3i = near[i][1]
-			pos = Vector3(c) + Vector3(0.5, 0.5, 0.5) + _open_side(c) * 0.75
+			pos = Vector3(c) + Vector3(0.5, 0.5, 0.5)
 		_halos[i].visible = on
 		_halos[i].position = pos
 		if i < _lights.size():
 			_lights[i].visible = on and i < lights   # (the Graphics setting, read live: it can change mid-match)
 			_lights[i].position = pos
-
-
-func _open_side(c: Vector3i) -> Vector3:
-	## The average direction of the crystal's open neighbours.
-	var out := Vector3.ZERO
-	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
-		if Blocks.SOLID[m.world.get_block(c.x + d.x, c.y + d.y, c.z + d.z)] == 0:
-			out += Vector3(d)
-	return out.normalized() if out.length_squared() > 0.0 else Vector3.ZERO

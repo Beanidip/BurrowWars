@@ -150,7 +150,8 @@ class NavField:
 	func standable(x: int, y: int, z: int) -> bool:
 		if x < 0 or z < 0 or y < 1 or x >= VoxelWorld.SX or z >= VoxelWorld.SZ or y >= VoxelWorld.SY - 1:
 			return false
-		return not MenagerieSystem.solid_to_autos(w.get_block(x, y, z)) and MenagerieSystem.solid_to_autos(w.get_block(x, y - 1, z))
+		var here := w.get_block(x, y, z)
+		return not MenagerieSystem.solid_to_autos(here) and not Blocks.is_pit(here) and MenagerieSystem.looks_like_floor(w.get_block(x, y - 1, z))
 
 	func at(c: Vector3i) -> int:
 		if c.x < 0 or c.z < 0 or c.y < 0 or c.x >= VoxelWorld.SX or c.z >= VoxelWorld.SZ or c.y >= VoxelWorld.SY:
@@ -185,6 +186,8 @@ class NavField:
 		var n := 0
 		var col := PackedByteArray()
 		col.resize(7)
+		var above := PackedByteArray()   # this column's cells 1..3 above here: 1 open (a machine can drop through them)
+		above.resize(4)
 		while _head < _queue.size() and n < STEPS_PER_TICK:
 			var i := _queue[_head]
 			_head += 1
@@ -194,6 +197,8 @@ class NavField:
 			var z := r / sx
 			var x := r - z * sx
 			var d := _next[i] + 1
+			for k in range(1, 4):
+				above[k] = 1 if y + k < VoxelWorld.SY and lut[data[i + plane * k]] != 1 else 0
 			for k in 4:
 				var nx := x + (1 if k == 0 else (-1 if k == 1 else 0))
 				var nz := z + (1 if k == 2 else (-1 if k == 3 else 0))
@@ -204,9 +209,16 @@ class NavField:
 				for c in 7:
 					var cy := y - 2 + c
 					col[c] = 1 if cy < 0 else (0 if cy >= VoxelWorld.SY else lut[data[base + plane * cy]])
-				for c in range(1, 6):          # ny = y-1 .. y+3: open here, solid below
+				for c in range(1, 6):          # ny = y-1 .. y+3: open here, floor (or a pitfall) below
 					var ny := y - 2 + c
-					if ny < 1 or ny >= top or col[c] == 1 or col[c - 1] == 0:
+					if ny < 1 or ny >= top or col[c] != 0 or col[c - 1] == 0:
+						continue
+					# ...and the move from there to here must be clear: a step up
+					# needs headroom over it to jump, a drop needs this column
+					# open all the way down (not a room under the floor)
+					if ny == y - 1 and col[2] == 1:
+						continue
+					if ny > y and (above[1] == 0 or (ny > y + 1 and above[2] == 0) or (ny > y + 2 and above[3] == 0)):
 						continue
 					var j := base + plane * ny
 					if _next[j] < 0:
@@ -221,19 +233,73 @@ class NavField:
 			rest = 3.0
 
 	func downhill(from: Vector3i) -> Variant:
-		## The neighbouring standing cell closest to the vault, or null.
-		var here := at(from)
+		## The neighbouring standing cell closest to the vault that a machine
+		## can actually get to from here, or null.
+		var o := _anchor(from)
+		var here := at(o)
 		var best: Variant = null
 		var best_d := here if here >= 0 else 1 << 30
 		for k in 4:
-			var nx := from.x + (1 if k == 0 else (-1 if k == 1 else 0))
-			var nz := from.z + (1 if k == 2 else (-1 if k == 3 else 0))
-			for ny in range(from.y - 3, from.y + 2):
+			var nx := o.x + (1 if k == 0 else (-1 if k == 1 else 0))
+			var nz := o.z + (1 if k == 2 else (-1 if k == 3 else 0))
+			for ny in range(o.y - 3, o.y + 2):
+				var to := Vector3i(nx, ny, nz)
+				var d := at(to)
+				if d >= 0 and d < best_d and standable(nx, ny, nz) and can_move(from, to):
+					best_d = d
+					best = to
+		return best
+
+	func planned_step(from: Vector3i) -> Variant:
+		## The neighbour the field was built to lead to from here (lower, no
+		## check that it is still reachable), or null. When the way on got
+		## blocked since the field was built (a machine chewed, a rat built),
+		## pushing on along it - hopping, then chewing a stair - beats
+		## wandering off the field and being sent straight back.
+		var o := _anchor(from)
+		var here := at(o)
+		if here <= 0:
+			return null
+		var best: Variant = null
+		var best_d := here
+		for k in 4:
+			var nx := o.x + (1 if k == 0 else (-1 if k == 1 else 0))
+			var nz := o.z + (1 if k == 2 else (-1 if k == 3 else 0))
+			for ny in range(o.y - 3, o.y + 2):
 				var d := at(Vector3i(nx, ny, nz))
-				if d >= 0 and d < best_d and standable(nx, ny, nz):
+				if d >= 0 and d < best_d:
 					best_d = d
 					best = Vector3i(nx, ny, nz)
 		return best
+
+	func _anchor(from: Vector3i) -> Vector3i:
+		## Where on the field a machine is. Off it, but just under a cell that
+		## is on it: the floor the field was built on has been dug out from
+		## under the machine (it chews, rats dig), so it carries on from where
+		## the floor was, rather than turning back to the last cell that still
+		## has a number (and being sent straight back again).
+		if at(from) < 0 and at(from + Vector3i.UP) >= 0:
+			return from + Vector3i.UP
+		return from
+
+	func _clear(x: int, y: int, z: int) -> bool:
+		return y >= 0 and y < VoxelWorld.SY and not MenagerieSystem.solid_to_autos(w.get_block(x, y, z))
+
+	func can_move(from: Vector3i, to: Vector3i) -> bool:
+		## A step to the next column: up one needs headroom to jump; down
+		## (up to three) needs that column open all the way from here to there
+		## - a room under the floor is no way down. The same rule the field is
+		## built with, so a machine never walks back and forth between two
+		## cells each pointing at the other.
+		var dy := to.y - from.y
+		if dy > 1:
+			return false
+		if dy == 1:
+			return _clear(from.x, from.y + 1, from.z)
+		for y in range(to.y + 1, from.y + 1):
+			if not _clear(to.x, y, to.z):
+				return false
+		return true
 
 
 var m: Match
@@ -263,6 +329,7 @@ var theme := ""                      # tonight's theme (THEMES key), or ""
 var heat := PackedFloat32Array()    # death heat map: machine deaths per HEAT_CELL x HEAT_CELL column, fading
 var _heat_t := 0.0
 var _heat_any := false
+var _deaths: Array = []              # [position, seconds left in the window] of each recent machine death
 const HEAT_CELL := 4
 var ready_votes: Dictionary = {}     # rat id -> true: voted to start the night early (T)
 var boss_tonight := false
@@ -290,12 +357,20 @@ static var _lut := PackedByteArray()
 
 
 static func solid_lut() -> PackedByteArray:
-	## solid_to_autos for every block id, as a table (the flow field's hot loop).
+	## solid_to_autos for every block id, as a table (the flow field's hot
+	## loop): 1 solid, 0 open, 2 a pitfall - open to fall through, but it
+	## looks like floor, so the field leads machines straight over it.
 	if _lut.is_empty():
 		_lut.resize(256)
 		for id in Blocks.COUNT:
-			_lut[id] = 1 if solid_to_autos(id) else 0
+			_lut[id] = 2 if Blocks.is_pit(id) else (1 if solid_to_autos(id) else 0)
 	return _lut
+
+
+static func looks_like_floor(id: int) -> bool:
+	## What a machine thinks it can stand on: real ground, and pitfalls
+	## (it can't tell one from the floor round it - that's the trap).
+	return solid_to_autos(id) or Blocks.is_pit(id)
 
 
 static func solid_to_autos(id: int) -> bool:
@@ -456,7 +531,7 @@ func _dusk() -> void:
 	if day >= 3 and not boss_tonight and _rng.randf() < 0.3:
 		theme = String(THEMES.keys()[_rng.randi() % THEMES.size()])
 	# each nest sends its own share, in three waves through the night
-	var share := maxi(1, roundi(raid_size() / float(Config.MM_SPAWNERS)))
+	var share := nest_share(nests.size())
 	for c: Vector3i in nests:
 		var times: Array = []
 		for i in share:
@@ -475,7 +550,7 @@ func _dusk() -> void:
 
 
 func heat_at(p: Vector3) -> float:
-	## How many machines died round here lately (fading over MM_HEAT_TAU).
+	## How many machines died round here lately (each fading out over MM_HEAT_WINDOW s).
 	if heat.is_empty():
 		return 0.0
 	var x := floori(p.x / HEAT_CELL)
@@ -487,9 +562,16 @@ func heat_at(p: Vector3) -> float:
 
 
 func _add_heat(p: Vector3) -> void:
-	## A machine died here: this spot (and a little round it) gets hotter.
+	## A machine died here: this spot (and, if more die, round it) is hot for
+	## the next MM_HEAT_WINDOW seconds.
 	if heat.is_empty():
 		return
+	_deaths.append([p, Config.MM_HEAT_WINDOW])
+	_paint_heat(p, 1.0)
+	_heat_any = true
+
+
+func _paint_heat(p: Vector3, w: float) -> void:
 	var n := VoxelWorld.SX / HEAT_CELL
 	var cx := floori(p.x / HEAT_CELL)
 	var cz := floori(p.z / HEAT_CELL)
@@ -498,66 +580,97 @@ func _add_heat(p: Vector3) -> void:
 			var x := cx + dx
 			var z := cz + dz
 			if x >= 0 and z >= 0 and x < n and z < VoxelWorld.SZ / HEAT_CELL:
-				heat[x + z * n] += 1.0 if dx == 0 and dz == 0 else 0.35
-	_heat_any = true
+				heat[x + z * n] += w if dx == 0 and dz == 0 else w * 0.35
 
 
 func _step_heat(dt: float) -> void:
+	## Twice a second the map is redrawn from the deaths still in the window:
+	## a fresh death counts 1, fading to a half by the end of the window
+	## (MM_HEAT_WINDOW s), when it drops off.
+	if not _heat_any:
+		_heat_t = 0.0
+		return
 	_heat_t += dt
-	if _heat_t < 0.5 or not _heat_any:
+	if _heat_t < 0.5:
 		return
-	var f := exp(-_heat_t / Config.MM_HEAT_TAU)
+	var step := _heat_t
 	_heat_t = 0.0
-	var left := false
-	for i in heat.size():
-		if heat[i] > 0.0:
-			heat[i] = heat[i] * f if heat[i] > 0.05 else 0.0
-			left = left or heat[i] > 0.0
-	_heat_any = left
+	heat.fill(0.0)
+	var keep: Array = []
+	for d: Array in _deaths:
+		d[1] = float(d[1]) - step
+		if float(d[1]) > 0.0:
+			keep.append(d)
+			_paint_heat(d[0], 0.5 + 0.5 * float(d[1]) / Config.MM_HEAT_WINDOW)
+	_deaths = keep
+	_heat_any = not keep.is_empty()
 
 
-func _reroute(a: Automaton, feet: Vector3i, dt: float) -> void:
-	## On its way to the vault, a machine looks down the route ahead now and
-	## then; where a lot of machines died lately it picks a way round: a point
-	## off to the cooler side of the hot spot, then the route on from there.
+func _reroute(a: Automaton, field: NavField, feet: Vector3i, dt: float) -> void:
+	## Now and then a machine looks down its route (to the vault, or a
+	## carrier's to its nest); where machines died in the last half minute it
+	## goes round: to a point on the field off to the cooler side of the hot
+	## spot and a little past it, then on along the route from there. A hot
+	## spot right at the end of the route (the vault, the nest) it walks into
+	## anyway - that's where it is going.
 	a.reroute_t -= dt
-	if a.reroute_t > 0.0 or nav == null or not nav.ready:
+	if a.reroute_t > 0.0 or a.detour_goal_t > 0.0 or field == null or not field.ready or not _heat_any:
 		return
-	a.reroute_t = 1.0
+	a.reroute_t = 0.5
 	var c: Variant = feet
 	var hot := 0.0
-	var hot_at := Vector3.ZERO
-	for i in 12:
-		c = nav.downhill(c as Vector3i)
+	var hot_cell := feet
+	for i in 16:
+		c = field.downhill(c as Vector3i)
 		if c == null:
 			break
-		var p := Vector3(c as Vector3i) + Vector3(0.5, 0, 0.5)
-		var h := heat_at(p)
+		var h := heat_at(Vector3(c as Vector3i))
 		if h > hot:
 			hot = h
-			hot_at = p
-	if hot < Config.MM_HEAT_AVOID:
+			hot_cell = c
+	if hot < Config.MM_HEAT_AVOID or field.at(hot_cell) < 8:
 		return
+	var hot_at := Vector3(hot_cell) + Vector3(0.5, 0, 0.5)
 	var away := hot_at - a.position
 	away.y = 0.0
 	if away.length() < 0.5:
+		away = Vector3(-sin(a.yaw), 0, -cos(a.yaw))
+	var fwd := away.normalized()
+	var side := Vector3(-fwd.z, 0, fwd.x)
+	var best: Variant = null
+	var best_score := 1e9
+	for r: float in [7.0, 10.0, 13.0]:
+		for s: float in [1.0, -1.0]:
+			var q := hot_at + side * s * r + fwd * 2.0
+			var cell: Variant = _field_cell_near(field, q, hot_cell.y)
+			if cell == null:
+				continue
+			var h := heat_at(Vector3(cell as Vector3i))
+			if h >= Config.MM_HEAT_AVOID * 0.5:
+				continue
+			# cool, and not far out of the way
+			var score := h * 10.0 + float(field.at(cell as Vector3i)) * 0.5 + r * 0.3 + _rng.randf() * 0.5
+			if score < best_score:
+				best_score = score
+				best = cell
+	if best == null:
 		return
-	var side := Vector3(-away.z, 0, away.x).normalized()
-	var best := Vector3.ZERO
-	var best_h := 1e9
-	for s: float in [1.0, -1.0]:
-		var q := hot_at + side * s * 9.0 - away.normalized() * 2.0
-		q.x = clampf(q.x, 2.0, VoxelWorld.SX - 3.0)
-		q.z = clampf(q.z, 2.0, VoxelWorld.SZ - 3.0)
-		var h := heat_at(q) + _rng.randf() * 0.2
-		if h < best_h:
-			best_h = h
-			best = q
-	if best_h >= hot:
-		return
-	best.y = m.world.surface_y(int(best.x), int(best.z))
-	a.detour_goal = best
-	a.detour_goal_t = 7.0
+	a.detour_goal = Vector3(best as Vector3i) + Vector3(0.5, 0, 0.5)
+	a.detour_goal_t = 8.0
+
+
+func _field_cell_near(field: NavField, q: Vector3, y0: int) -> Variant:
+	## A cell of the field in the column at q, near height y0 (the field is
+	## where a machine can stand and still get where it's going).
+	var x := floori(q.x)
+	var z := floori(q.z)
+	if x < 1 or z < 1 or x >= VoxelWorld.SX - 1 or z >= VoxelWorld.SZ - 1:
+		return null
+	for dy: int in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]:
+		var cell := Vector3i(x, y0 + dy, z)
+		if field.at(cell) >= 0:
+			return cell
+	return null
 
 
 func _loose_cheese(p: Vector3, radius: float) -> Match.Pickup:
@@ -641,6 +754,17 @@ func raid_size() -> float:
 	## for a bigger colony and on harder settings.
 	var crowd := 0.7 + Config.MM_PLAYER_SCALE * maxi(1, m.rats.size())
 	return (Config.MM_WAVE_BASE + Config.MM_WAVE_PER_DAY * (day - 1)) * difficulty * crowd
+
+
+func nest_share(count: int) -> int:
+	## How many machines each of `count` nests sends tonight. Up to three
+	## nests each send a third of raid_size() (wreck one, the raid shrinks);
+	## the nests that turn up every dawn beyond those add only
+	## MM_WAVE_PER_NEST each to the whole, shared out among them all - a new
+	## nest is another way in, not another whole raid on top.
+	var spawners := float(Config.MM_SPAWNERS)
+	var total := raid_size() * (minf(count, spawners) / spawners) * (1.0 + Config.MM_WAVE_PER_NEST * maxf(0.0, count - spawners))
+	return maxi(1, roundi(total / maxf(count, 1.0)))
 
 
 func vote_ready(rat: Rat) -> String:
@@ -1086,23 +1210,43 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 	var dir := Vector3.ZERO
 	var feet := Vector3i(floori(a.position.x), floori(a.position.y + 0.05), floori(a.position.z))
 	var field := nest_nav if a.cheese > 0 and nest_nav != null and nest_nav.ready else nav
-	if a.cheese == 0 and goal == null:
-		# heading for the vault: round any spot where lots of machines died lately
-		_reroute(a, feet, dt)
+	# on its route (to the vault, or a carrier's home to a nest): round any
+	# spot where machines died in the last half minute
+	var detouring := false
+	if (a.cheese == 0 and goal == null and field == nav) or (a.cheese > 0 and field == nest_nav):
+		_reroute(a, field, feet, dt)
 		if a.detour_goal_t > 0.0:
 			a.detour_goal_t -= dt
 			var dg := a.detour_goal - a.position
 			dg.y = 0.0
-			if dg.length() < 2.5:
+			if dg.length() < 1.5 or a.stuck_t > 1.5:
+				if a.stuck_t > 1.5:
+					a.reroute_t = 4.0   # (no way through over there: back on the route for a bit)
 				a.detour_goal_t = 0.0
 			else:
-				goal = a.detour_goal
-	# the field's next step from here, if it has one
-	var nxt: Variant = field.downhill(feet) if field != null and field.ready else null
+				detouring = true
+	# the field's next step from here, if it has one (if the way on is
+	# blocked since it was built: on along it anyway, hopping and chewing)
+	var nxt: Variant = null
+	if field != null and field.ready:
+		# in the air over a cell the field has: steer on from where it jumped
+		# (mid-hop onto a step its feet are in a cell off the field, and the
+		# field from there points somewhere else - it would fall back and hop
+		# again forever)
+		if not a.on_floor and field.at(feet) < 0:
+			for k in [1, 2]:
+				if field.at(feet - Vector3i(0, k, 0)) >= 0:
+					feet -= Vector3i(0, k, 0)
+					break
+		nxt = field.downhill(feet)
+		if nxt == null:
+			nxt = field.planned_step(feet)
 	if a.cheese > 0 and field == nest_nav and field.at(feet) > 1 and nxt != null:
 		goal = null   # carrying cheese: follow the nest field all the way home (no shortcuts through walls)
+	if detouring:
+		goal = a.detour_goal
 	var climb := false    # the way on is upward: dig a stair, not a tunnel
-	if goal != null and ((goal as Vector3).distance_to(a.position) < 18.0 or field == nav and a.cheese > 0):
+	if goal != null and (detouring or (goal as Vector3).distance_to(a.position) < 18.0 or field == nav and a.cheese > 0):
 		dir = (goal as Vector3) - a.position
 		climb = (goal as Vector3).y > a.position.y + 0.6
 		if climb and a.on_floor:
@@ -1118,6 +1262,10 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 		var aim: Vector3 = goal if goal != null else MapGenerator.base_center(0)
 		dir = aim - a.position
 		climb = aim.y > a.position.y + 0.6
+	# in deep water it sinks unless it swims: up when the way on is up (or
+	# it's stuck at a bank), so a route across water doesn't strand it on
+	# the bottom at the foot of the far side
+	a.jump_held = a.in_water and (climb or a.stuck_t > 0.2)
 	dir.y = 0.0
 	if dir.length() < 0.05:
 		return
@@ -1641,6 +1789,8 @@ func _step_autos(dt: float) -> void:
 			a.stun = 2.0
 			damage_auto(a, 20.0, placer)
 			m.fx.emit("trap", a.position, null)
+		elif Blocks.is_squeaker(here):
+			m.squeak(a, Vector3i((a.position + Vector3(0, 0.2, 0)).floor()), here)   # (the colony hears it coming)
 		if a.position.y < -4.0:
 			_remove(a, false)
 	# glue pools

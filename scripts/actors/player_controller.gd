@@ -764,7 +764,7 @@ func _swing() -> void:
 	if not aim.is_empty():
 		m.try_dig(rat, aim["cell"])
 	else:
-		rat.dig_cd = 1.0 / Config.DIG_RATE
+		rat.dig_cd = rat.dig_interval()
 		rat.play_action("dig", 0.25)
 
 
