@@ -42,9 +42,11 @@ static func total(key: String) -> int:
 static func record(rat: Rat, won: bool) -> Array[String]:
 	## A match finished: add this rat's haul. Returns the hats it unlocked.
 	var before: Array[String] = Hats.unlocked_list()
-	var add := {"games": 1, "wins": 1 if won else 0, "cheese": int(rat.stats.get("banked", 0)),
-		"scrap": int(rat.stats.get("scrap", 0)), "machines": int(rat.stats.get("machines", 0)),
-		"bonks": int(rat.stats.get("bonks", 0))}
+	## Only what this player did counts: a seat taken over from a bot starts
+	## from what the bot had (Rat.career_base).
+	var mine := func(key: String) -> int: return maxi(0, int(rat.stats.get(key, 0)) - int(rat.career_base.get(key, 0)))
+	var add := {"games": 1, "wins": 1 if won else 0, "cheese": mine.call("banked"),
+		"scrap": mine.call("scrap"), "machines": mine.call("machines"), "bonks": mine.call("bonks")}
 	var f := _file()
 	for k: String in add:
 		f.set_value("totals", k, total(k) + int(add[k]))

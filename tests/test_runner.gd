@@ -26,6 +26,7 @@ func _ready() -> void:
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "crystal_glow_tracks_crystals",
+		"review_fixes_menagerie",
 	]:
 		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
 			continue
@@ -7919,10 +7920,10 @@ func test_toolbelt() -> void:
 
 # ================================================================== themed arenas (map dropdown)
 
-func _arena_world(id: String, map_seed := 4242, mm := false, flip := -1) -> Array:
+func _arena_world(id: String, map_seed := 4242, mm := false, routes := false) -> Array:
 	var w := VoxelWorld.new()
 	w.visual = false
-	var built := Arenas.generate(w, id, map_seed, MapGenerator.min_cheese(8), mm, flip)
+	var built := Arenas.generate(w, id, map_seed, MapGenerator.min_cheese(8), mm, routes)
 	return [w, built]
 
 
@@ -8082,14 +8083,24 @@ func test_crystal_glow_tracks_crystals() -> void:
 
 
 func test_arenas_menagerie_both_bases() -> void:
-	## Either base can be the colony's: nests round the other one, each with a
-	## walking route to the vault (out to the far base's door and on from there).
+	## The colony takes team 0's base (the arena is the same turned round, so
+	## the other corner would play the same): nests round the far one, each
+	## with a walking route to the vault (out to the far base's door and on
+	## from there) - built from the bots' own walking field (routes on) or
+	## without it, the same nests either way.
 	for id: String in Arenas.ids():
+		var plain: VoxelWorld = _arena_world(id, 4242, false)[0]
+		var plain_data := plain.data.duplicate()
+		plain.free()
 		for flip in [0, 1]:
-			var made := _arena_world(id, 4242, true, flip)
+			var made := _arena_world(id, 4242, true, flip == 1)
 			var w: VoxelWorld = made[0]
 			var nests: Array = made[1]["nests"]
-			check(bool(made[1]["flipped"]) == (flip == 1), "%s: colony base %d as asked" % [id, flip])
+			check(w.data == plain_data, "%s/%d: the Menagerie's arena is the same map (no turning round)" % [id, flip])
+			if flip == 1:
+				var other := _arena_world(id, 4242, true, false)
+				check(other[1]["nests"] == nests, "%s: the same nests with or without the bots' walking field" % id)
+				(other[0] as VoxelWorld).free()
 			check(nests.size() == Arenas.NEST_SLOTS, "%s/%d: %d nest sites" % [id, flip, nests.size()])
 			var far_door := Arenas._settle(w, Vector3i(MapGenerator.approach_point(1).floor()))
 			var vault_door := Arenas._settle(w, Vector3i(MapGenerator.approach_point(0).floor()))
@@ -8135,3 +8146,156 @@ func test_arenas_carriers_get_home() -> void:
 		print("    %s: carried home in %.0f s" % [id, t])
 		check(m.scores[0] > start and respawns[0] == 0, "%s: a bot carries cheese from the enemy's door home (%.0f s, %d respawns, at %s)" % [id, t, respawns[0], str(bot.position.floor())])
 		end(m)
+
+
+func test_review_fixes_menagerie() -> void:
+	## Fixes from the code review: one ending per match; recovered vault cheese
+	## isn't lost; the population cap holds for groups and shaken-off mites; a
+	## wrecked nest's raid is called off; nests pay exactly; tethers only ever
+	## clear their own ends; the wrench can't reach through walls; a manual
+	## respawn can't cut a knockout short; the machines go with the match.
+	var m := mm_match()
+	var mm := m.menagerie
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "digger")
+	var wins: Array = []
+	m.won.connect(func(t: int) -> void: wins.append(t))
+	# the last sunrise and the last cheese reaching a nest in the same tick: the colony won
+	mm.nights_done = 2
+	mm.night = true
+	mm.phase_t = 0.001
+	m.scores[0] = 0
+	var nest: Vector3i = mm.nests.keys()[0]
+	var thief := mm.spawn("hound", nest)
+	thief.position = Vector3(nest) + Vector3(0.5, 1, 0.5)
+	thief.cheese = 1
+	thief.vault_cheese = 1
+	mm.step(DT)
+	check(m.over and m.winner == 0 and wins == [0], "the last sunrise wins it, once, even with the last cheese at a nest that tick (%s)" % [wins])
+	end(m)
+	# a scrapped thief drops the last vault cheese: not lost - and still not lost in a rat's arms
+	m = mm_match()
+	mm = m.menagerie
+	flat_arena(m, ARENA, 8)
+	r = arena_rat(m, 0, "digger")
+	mm.nights_done = Config.MM_GRACE_DAYS
+	m.scores[0] = 0
+	var h := mm.spawn("hound", ARENA)
+	h.position = r.position + Vector3(4, 0, 0)
+	h.cheese = 1
+	h.vault_cheese = 1
+	mm.damage_auto(h, h.hp + 1.0, r)
+	mm.step(DT)
+	check(not m.over and mm.vault_cheese_out() == 1, "the last vault cheese, dropped, can still be won back")
+	var loose: Array = m.pickups.filter(func(p: Match.Pickup) -> bool: return p.kind == "cheese")
+	check(loose.size() == 1, "it lies there as a pickup")
+	if loose.size() == 1:
+		var pk: Match.Pickup = loose[0]
+		pk.pos = r.center()
+		pk.vel = Vector3.ZERO
+		pk.lock_t = 0.0
+		m.step(DT)
+	check(r.carried == 1 and r.vault_cheese == 1 and not m.over, "picked up by a rat, it is still the colony's (no defeat)")
+	m.respawn(r)
+	m.step(DT)
+	check(not m.over and mm.vault_cheese_out() == 1, "dropped again by the rat: still out, still recoverable")
+	m._deposit(r)   # (nothing carried now: the vault stays empty)
+	for p in m.pickups:
+		if p.kind == "cheese":
+			r.carried += 1
+			r.vault_cheese += 1 if p.vault else 0
+	m.pickups = m.pickups.filter(func(p: Match.Pickup) -> bool: return p.kind != "cheese")
+	m._deposit(r)
+	check(m.scores[0] == 1 and mm.vault_cheese_out() == 0 and not m.over, "home in the vault again")
+	m.scores[0] = 0
+	m.spawn_pickup("cheese", r.position + Vector3(6, 1, 0), Vector3.ZERO)   # (an ordinary loose cheese doesn't hold off defeat)
+	mm.step(DT)
+	check(m.over and m.winner == 1, "with the vault empty and no vault cheese out, the colony falls")
+	end(m)
+	# the population cap
+	m = mm_match()
+	mm = m.menagerie
+	flat_arena(m, ARENA, 8)
+	r = arena_rat(m, 0, "digger")
+	while mm.autos.size() < Config.MM_MAX_ALIVE - 1:
+		mm.spawn("hound", ARENA)
+	mm.night = true
+	mm.night_len_now = 100.0
+	mm.phase_t = 1.0
+	var c0: Vector3i = mm.nests.keys()[0]
+	mm.queue = {c0: [0.0]}
+	mm.wave_left = 1
+	mm._step_nests(DT)
+	check(mm.autos.size() <= Config.MM_MAX_ALIVE, "a group spawning with one slot free stops at the cap (%d)" % mm.autos.size())
+	r.mites = 3
+	mm.shake_mites(r)
+	check(r.mites == 0 and mm.autos.size() <= Config.MM_MAX_ALIVE, "shaking off mites at the cap frees the rat without passing it (%d)" % mm.autos.size())
+	end(m)
+	# a wrecked nest's share of the raid is called off; the payout is exact
+	m = mm_match()
+	mm = m.menagerie
+	var n0: Vector3i = mm.nests.keys()[0]
+	mm.queue = {n0: [1.0, 2.0, 3.0]}
+	mm.wave_left = 3
+	var before := m.pickups.size()
+	m.world.set_block(n0, Blocks.AIR)
+	check(not mm.queue.has(n0) and mm.wave_left == 0, "a wrecked nest's raid is called off at once")
+	var paid := 0
+	var fresh := true
+	for i in range(before, m.pickups.size()):
+		paid += int(m.pickups[i].mats.get("scrap", 0))
+		fresh = fresh and m.pickups[i].earned
+	check(paid == Config.MM_SPAWNER_SCRAP, "a wrecked nest pays exactly %d scrap (%d)" % [Config.MM_SPAWNER_SCRAP, paid])
+	check(fresh, "nest scrap is fresh loot (it counts as scrap earned)")
+	end(m)
+	# tethers, the wrench and walls, knockouts
+	m = mm_match()
+	mm = m.menagerie
+	flat_arena(m, ARENA, 8)
+	r = arena_rat(m, 0, "digger")
+	var a1 := mm.spawn("pouncer", ARENA)
+	a1.position = r.position + Vector3(0, 0, -4)
+	mm.tool_cd[r.id] = 0.0
+	mm.use_pump(r, (a1.center() - r.eye()).normalized(), true)
+	check(mm.tethers.get(r.id) == a1.uid and a1.pumped_by == r.id, "hooked onto the first machine")
+	mm._send_home(r, r.position)
+	check(not mm.tethers.has(r.id) and a1.pumped_by < 0, "knocked out: both ends of the tether let go")
+	mm.downed.erase(r.id)
+	r.stun = 0.0
+	r.mm_grace = 0.0
+	var a2 := mm.spawn("pouncer", ARENA)
+	a2.position = r.position + Vector3(3, 0, -3)
+	mm.tool_cd[r.id] = 0.0
+	mm.use_pump(r, (a2.center() - r.eye()).normalized(), true)
+	mm._remove(a1, true)
+	mm._bury()
+	check(mm.tethers.get(r.id) == a2.uid and a2.pumped_by == r.id, "scrapping the first machine leaves the tether on the second alone")
+	mm._remove(a2, false)
+	mm._bury()
+	var walled := mm.spawn("hound", ARENA)
+	walled.position = r.position + Vector3(0, 0, -2.4)
+	for dx in range(-2, 3):
+		for dy in range(0, 3):
+			m.world.set_block(Vector3i(floori(r.position.x) + dx, ARENA.y + dy, floori(r.position.z) - 1), Blocks.STONE)
+	var hp0 := walled.hp
+	mm.tool_cd[r.id] = 0.0
+	mm.use_wrench(r, Vector3(0, 0, -1))
+	check(walled.hp == hp0, "the wrench can't hit a machine through a stone wall")
+	mm._send_home(r, r.position)
+	var downed_t := float(mm.downed[r.id])
+	m.respawn(r)
+	check(mm.downed.has(r.id) and r.stun > 0.0, "a manual respawn while knocked out does nothing (the return comes when due)")
+	check(is_equal_approx(float(mm.downed[r.id]), downed_t), "and the countdown carries on as it was")
+	var snap: Dictionary = mm.snapshot()
+	check(float((snap["rm"] as Dictionary)[r.id][1]) > 1.0, "the snapshot carries the seconds left knocked out, not just a flag")
+	# the machines go with the match
+	var ids: Array = []
+	for a in mm.autos:
+		ids.append(a.get_instance_id())
+	check(ids.size() > 0, "there are machines about (%d)" % ids.size())
+	end(m)
+	var alive := 0
+	for id: int in ids:
+		if is_instance_id_valid(id):
+			alive += 1
+	check(alive == 0, "freeing the match frees every machine body (%d left)" % alive)

@@ -38,6 +38,8 @@ class Pickup:
 	var mats: Dictionary = {}
 	var wet := false           # in water (for splashes going in and out)
 	var from_team := -1        # cheese a rat dropped: its team (the other team picking it up stole it)
+	var vault := false         # Menagerie: cheese out of the colony vault (still recoverable until it reaches a nest)
+	var earned := false        # fresh loot (a wrecked nest or machine): counts as scrap earned for whoever collects it
 
 
 var world: VoxelWorld
@@ -113,6 +115,11 @@ var _next_uid := 1
 var _rng := RandomNumberGenerator.new()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and menagerie != null:
+		menagerie.teardown()   # (the machine bodies live outside the tree)
+
+
 func setup(match_settings: Dictionary, with_visuals := true, as_replica := false) -> void:
 	settings = match_settings
 	replica = as_replica
@@ -168,7 +175,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		# a themed arena (the map dropdown): in the Menagerie the colony gets one
 		# of its two bases at random, and the nests are sited round the other
 		# (and, but in Free Build, the bots' way home through its rooms, pipes, ladders and stairs)
-		var built := Arenas.generate(world, String(settings["arena"]), map_seed, need, menagerie.on, -1, not free_mode)
+		var built := Arenas.generate(world, String(settings["arena"]), map_seed, need, menagerie.on, not free_mode)
 		if menagerie.on:
 			menagerie.cave_slots.assign(built["nests"])
 		home_field = built.get("routes", PackedInt32Array())
@@ -279,6 +286,7 @@ func make_bot(rat: Rat) -> void:
 	rat.is_bot = true
 	rat.net_peer = 0
 	rat.hat = ""
+	menagerie.seat_changed(rat)
 	rat.display_name = BOT_NAMES[(rat.id * 3 + rat.team) % BOT_NAMES.size()]
 	for b in bots:
 		if b.rat == rat:
@@ -294,6 +302,8 @@ func make_player(rat: Rat, peer: int, player_name: String) -> void:
 	rat.is_bot = false
 	rat.net_peer = peer
 	rat.display_name = player_name
+	rat.career_base = rat.stats.duplicate()
+	menagerie.seat_changed(rat)
 	rat.wish = Vector3.ZERO
 	rat.jump_held = false
 	rat.down_held = false
@@ -750,6 +760,7 @@ func _check_raid(r: Rat, dt: float) -> void:
 func _deposit(r: Rat) -> void:
 	var n := r.carried
 	r.carried = 0
+	r.vault_cheese = 0
 	tally(r, "banked", n)
 	if scrap_race:
 		vault[r.team] += n
@@ -1569,6 +1580,8 @@ func _drop(rat: Rat, count: int, lock_seconds: float) -> void:
 		p.lock_id = rat.id
 		p.lock_t = lock_seconds
 		p.from_team = rat.team
+		p.vault = rat.vault_cheese > 0
+		rat.vault_cheese = maxi(rat.vault_cheese - 1, 0)
 
 
 func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
@@ -1597,6 +1610,8 @@ func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 	pk.lock_id = rat.id
 	pk.lock_t = 1.0
 	pk.from_team = rat.team
+	pk.vault = rat.vault_cheese > 0
+	rat.vault_cheese = maxi(rat.vault_cheese - 1, 0)
 	fx.emit("place", pk.pos - Vector3(0.5, 0.3, 0.5), Blocks.CHEESE)
 	return true
 
@@ -1699,8 +1714,12 @@ func _bots_emote(dt: float) -> void:
 func respawn(rat: Rat) -> void:
 	## Ctrl+K / hazards. Carried cheese and the material stash stay behind as
 	## pickups (moved, not copied), then the rat returns to base empty-pawed.
+	## Knocked out in the Menagerie, the rat is already on its way back: its
+	## own return comes when it is due (one return, one protection).
 	if remote != null:
 		remote.act("respawn", [])
+		return
+	if menagerie.downed.has(rat.id):
 		return
 	siege.release(rat)
 	release_grip(rat)
@@ -2028,12 +2047,16 @@ func _step_pickups(dt: float) -> void:
 				if r.carried >= r.capacity():
 					continue
 				r.carried += 1
+				if p.vault:
+					r.vault_cheese += 1
 				if p.from_team >= 0 and p.from_team != r.team:
 					tally(r, "stolen")   # one the other team dropped (a bonk, a trap...)
 				fx.emit("pickup", p.pos, r.team)
 			elif p.kind == "scrap":
 				var n := int(p.mats.get("scrap", 0))
 				r.scrap += n
+				if p.earned:
+					tally(r, "scrap", n)   # (fresh loot only: scrap passed about isn't earned twice)
 				if scrap_race:
 					r.scrap_held += n   # someone's loose scrap: yours now, once you get it home
 				fx.emit("pickup_scrap", p.pos, r.team)

@@ -158,6 +158,10 @@ class NavField:
 		return dist[idx(c.x, c.y, c.z)]
 
 	func step(dt: float, wanted := true) -> void:
+		if not building and goals.is_empty():
+			ready = false   # (nowhere to go - the last nest wrecked: the old field leads nowhere now)
+			dirty = true
+			return
 		if not building:
 			rest -= dt
 			if rest > 0.0 or goals.is_empty() or not wanted or not dirty:
@@ -372,6 +376,9 @@ func step(dt: float) -> void:
 	if phase_t <= 0.0:
 		if night:
 			_dawn()
+			if m.over:   # (the last sunrise ends it: nothing else happens this tick)
+				_bury()
+				return
 		else:
 			_dusk()
 	var t0 := Time.get_ticks_usec()
@@ -566,6 +573,7 @@ func bonk_auto(rat: Rat, a: Automaton) -> bool:
 	a.on_floor = false
 	a.provoked_by = rat.id
 	a.provoked_t = m.time
+	m.tally(rat, "bonks")   # (a shove landed; scrapping a machine counts under "machines")
 	if a.state == "windup" or a.state == "build":
 		a.state = ""   # (a Clockwork Rat knocked off its building)
 		a.build_t = 0.0
@@ -625,6 +633,22 @@ func vote_ready(rat: Rat) -> String:
 		ready_votes.erase(rat.id)
 	else:
 		ready_votes[rat.id] = true
+	var count := _check_ready()
+	if count.x > 0 and ready_votes.has(rat.id) and count.y < count.x:
+		m.toast.emit("%s is ready for nightfall (%d/%d) - press %s to vote" % [rat.display_name, count.y, count.x, Inputs.key_name("interact")], -1)
+	return ""
+
+
+func seat_changed(rat: Rat) -> void:
+	## A player took a seat or left it (a bot takes over): their vote goes
+	## with them, and the rest may now be everyone.
+	ready_votes.erase(rat.id)
+	if on and not m.replica and not night and not m.over:
+		_check_ready()
+
+
+func _check_ready() -> Vector2i:
+	## (players, ready); when every player is ready, night falls.
 	var need := 0
 	var have := 0
 	for r in m.rats:
@@ -632,12 +656,10 @@ func vote_ready(rat: Rat) -> String:
 			need += 1
 			if ready_votes.has(r.id):
 				have += 1
-	if need > 0 and have >= need:
-		phase_t = minf(phase_t, Config.MM_READY_DUSK)
+	if need > 0 and have >= need and phase_t > Config.MM_READY_DUSK:
+		phase_t = Config.MM_READY_DUSK
 		m.toast.emit("The whole colony is ready - night falls!", -1)
-	elif ready_votes.has(rat.id):
-		m.toast.emit("%s is ready for nightfall (%d/%d) - press %s to vote" % [rat.display_name, have, need, Inputs.key_name("interact")], -1)
-	return ""
+	return Vector2i(need, have)
 
 
 func _dawn() -> void:
@@ -665,11 +687,13 @@ func _dawn() -> void:
 
 
 func _check_end() -> void:
-	if m.scores[0] <= 0 and in_transit() == 0 and nights_done >= Config.MM_GRACE_DAYS:
+	if m.scores[0] <= 0 and vault_cheese_out() == 0 and nights_done >= Config.MM_GRACE_DAYS:
 		_finish(1, "The machines carried off the last of the cheese. The colony has fallen.")
 
 
 func _finish(team: int, text: String) -> void:
+	if m.over:
+		return   # (one ending only)
 	m.over = true
 	m.winner = team
 	m.toast.emit(text, -1)
@@ -698,8 +722,11 @@ func cavern() -> bool:
 
 func _new_nest() -> void:
 	# The Cavern Fields: nests hide in the caves, one slot after another
+	# (each slot checked again now: the floor under it may have been dug out
+	# since the map was made, or the way in blocked)
 	for c in cave_slots:
-		if not nests.has(c) and not wrecked.has(c) and m.world.get_cell(c) == Blocks.AIR:
+		if not nests.has(c) and not wrecked.has(c) and m.world.get_cell(c) == Blocks.AIR \
+				and Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] == 1 and Arenas.passable(m.world.get_cell(c + Vector3i.UP)):
 			m.world.set_block(c, Blocks.SPAWNER)
 			nests[c] = 0.0
 			return
@@ -731,11 +758,16 @@ func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 	if old_id == Blocks.SPAWNER and new_id != Blocks.SPAWNER:
 		nests.erase(cell)
 		wrecked[cell] = 0.0
-		# the nest bursts into scrap for the colony
+		if queue.has(cell):
+			# its share of tonight's raid never comes
+			wave_left -= (queue[cell] as Array).size()
+			queue.erase(cell)
+		# the nest bursts into scrap for the colony (exactly MM_SPAWNER_SCRAP, in five)
 		for i in 5:
 			var p := m.spawn_pickup("scrap", Vector3(cell) + Vector3(0.5, 0.6, 0.5),
 				Vector3(_rng.randf_range(-3, 3), 5.0, _rng.randf_range(-3, 3)))
-			p.mats = {"scrap": ceili(Config.MM_SPAWNER_SCRAP / 5.0)}
+			p.mats = {"scrap": Config.MM_SPAWNER_SCRAP / 5 + (1 if i < Config.MM_SPAWNER_SCRAP % 5 else 0)}
+			p.earned = true
 		m.fx.emit("mm_nest_down", Vector3(cell), null)
 		m.toast.emit("An automaton nest is wrecked! (%d left)" % nests.size(), -1)
 	elif new_id == Blocks.SPAWNER:
@@ -755,7 +787,7 @@ func _step_nests(_dt: float) -> void:
 		return
 	if boss_tonight:
 		boss_tonight = false
-		spawn("iron_tom", nests.keys()[_rng.randi() % nests.size()])
+		spawn("iron_tom", nests.keys()[_rng.randi() % nests.size()], true)
 	var elapsed := night_len_now - phase_t
 	var wave := "opening"
 	for w: Array in WAVES:
@@ -779,7 +811,8 @@ func _step_nests(_dt: float) -> void:
 			wave_left -= 1
 			var kind := pick_kind()
 			for n in int(ROSTER[kind].get("group", 1)):
-				spawn(kind, c)
+				if spawn(kind, c) == null:
+					break   # (the population cap: the rest of the group never comes)
 
 
 func category_mix(n: int) -> Vector3:
@@ -831,7 +864,11 @@ func _pick_in(cat: String) -> String:
 	return ""
 
 
-func spawn(kind: String, at_nest: Vector3i) -> Automaton:
+func spawn(kind: String, at_nest: Vector3i, force := false) -> Automaton:
+	## A new machine, or null at the population cap (MM_MAX_ALIVE; only the
+	## boss is let through, so a boss night always has its boss).
+	if autos.size() >= Config.MM_MAX_ALIVE and not force:
+		return null
 	var a := Automaton.new()
 	a.setup_auto(m.world, _uid, kind)
 	_uid += 1
@@ -936,6 +973,8 @@ func _think(a: Automaton, dt: float) -> void:
 			if loose.pos.distance_to(a.center()) < 1.0 + a.body_r:
 				m.pickups.erase(loose)
 				a.cheese += 1
+				if loose.vault:
+					a.vault_cheese += 1
 				a.carrying = true
 				m.fx.emit("mm_steal", a.position, 1)
 				if a.cheese == 1:
@@ -963,6 +1002,7 @@ func _think(a: Automaton, dt: float) -> void:
 				m.fx.emit("mm_stolen", a.position, a.cheese)
 				m.toast.emit("A %s got %d cheese back to its nest - stolen for good! It's coming back for more." % [String(a.def["name"]), a.cheese], -1)
 				a.cheese = 0
+				a.vault_cheese = 0
 				a.carrying = false
 				a.state = ""
 				goal = null
@@ -987,6 +1027,7 @@ func _think(a: Automaton, dt: float) -> void:
 			var took := take_cheese(a.carry_cap())
 			if took > 0:
 				a.cheese = took
+				a.vault_cheese = took
 				a.carrying = true
 				m.fx.emit("mm_steal", a.position, took)
 				m.toast.emit("A %s grabbed %d cheese from the vault! Stop it before it reaches a nest!" % [String(a.def["name"]), took], -1)
@@ -1015,6 +1056,8 @@ func _nest_goals() -> void:
 	for c: Vector3i in nests:
 		for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0)]:
 			g.append(c + d)
+	if g != nest_nav.goals:
+		nest_nav.dirty = true
 	nest_nav.goals = g
 
 
@@ -1053,12 +1096,15 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 			if climb and a.on_floor:
 				a.jump_pressed = true
 		else:
-			# off the field (walled in, or in a hole): straight for the vault, digging
-			dir = MapGenerator.base_center(0) - a.position
-			climb = MapGenerator.base_center(0).y > a.position.y + 0.6
+			# off the field (walled in, or in a hole): straight for where it
+			# was going (a carrier its nest; otherwise the vault), digging
+			var aim: Vector3 = goal if goal != null else MapGenerator.base_center(0)
+			dir = aim - a.position
+			climb = aim.y > a.position.y + 0.6
 	else:
-		dir = MapGenerator.base_center(0) - a.position
-		climb = MapGenerator.base_center(0).y > a.position.y + 0.6
+		var aim: Vector3 = goal if goal != null else MapGenerator.base_center(0)
+		dir = aim - a.position
+		climb = aim.y > a.position.y + 0.6
 	dir.y = 0.0
 	if dir.length() < 0.05:
 		return
@@ -1310,6 +1356,8 @@ func _abilities(a: Automaton, target: Rat, dt: float) -> void:
 			if a.state_t <= 0.0 and _rng.randf() < dt / 14.0 and autos.size() < Config.MM_MAX_ALIVE:
 				for i in 2:
 					var k := spawn("pouncer", Vector3i(a.position.floor()) + Vector3i(0, -1, 0))
+					if k == null:
+						break
 					k.position = a.position + Vector3(_rng.randf_range(-1, 1), 0.5, _rng.randf_range(-1, 1))
 				m.fx.emit("mm_summon", a.position, null)
 
@@ -1397,7 +1445,7 @@ func _send_home(r: Rat, from: Vector3) -> void:
 		m._drop(r, r.carried, 1.0)
 	r.stun = Config.MM_RESPAWN + 0.2
 	r.mites = 0
-	tethers.erase(r.id)
+	_untether(r.id)
 	m.tally(r, "bonked")
 	m.fx.emit("mm_down", r.position, r.id)
 	m.toast.emit("%s took one knock too many from a %s - back to base!" % [r.display_name, a_name_near(from)], -1)
@@ -1491,9 +1539,7 @@ func _step_rats(dt: float) -> void:
 		var a := by_uid(int(tethers[rid]))
 		var r := m.rat_by_id(rid)
 		if a == null or r == null or r.position.distance_to(a.position) > Config.MM_PUMP_RANGE * 1.4:
-			if a != null:
-				a.pumped_by = -1
-			tethers.erase(rid)
+			_untether(rid)
 	for a in autos:
 		if a.deflate_t > 0.0:
 			# blown up and survived: shrinking back to its own size
@@ -1504,9 +1550,26 @@ func _step_rats(dt: float) -> void:
 			a.pump_idle += dt
 			if a.pump_idle > Config.MM_PUMP_HOLD or a.pumped_by < 0:
 				a.pumps = maxf(0.0, a.pumps - dt / Config.MM_PUMP_DECAY)
-				if a.pumps <= 0.0 and a.pumped_by >= 0:
-					tethers.erase(a.pumped_by)
-					a.pumped_by = -1
+				if a.pumps <= 0.0:
+					_untether_auto(a)
+
+
+func _untether(rid: int) -> void:
+	## A rat's Pump Gun nozzle comes off whatever it was on. Every way a tether
+	## ends goes through here (or _untether_auto), so both ends always agree.
+	if not tethers.has(rid):
+		return
+	var a := by_uid(int(tethers[rid]))
+	tethers.erase(rid)
+	if a != null and a.pumped_by == rid:
+		a.pumped_by = -1
+
+
+func _untether_auto(a: Automaton) -> void:
+	## Whoever's nozzle is on this machine lets go (only if it really is on it).
+	if a.pumped_by >= 0 and int(tethers.get(a.pumped_by, -1)) == a.uid:
+		tethers.erase(a.pumped_by)
+	a.pumped_by = -1
 
 
 func _bot_fight(r: Rat) -> void:
@@ -1540,6 +1603,8 @@ func shake_mites(r: Rat) -> void:
 	m.fx.emit("mm_shake", r.center(), n)
 	for i in n:
 		var a := spawn("red_mites", Vector3i(r.position.floor()) + Vector3i.DOWN)
+		if a == null:
+			break   # (at the population cap the rest fall to bits: the rat is free all the same)
 		a.position = r.position + Vector3(_rng.randf_range(-1.2, 1.2), 0.4, _rng.randf_range(-1.2, 1.2))
 		a.unstick()
 		a.stun = 1.5
@@ -1610,11 +1675,10 @@ func _kill(a: Automaton, by: Rat, loot_mult: float) -> void:
 	if loot > 0:
 		var p := m.spawn_pickup("scrap", a.center(), Vector3(_rng.randf_range(-2, 2), 4.0, _rng.randf_range(-2, 2)))
 		p.mats = {"scrap": loot}
+		p.earned = true
 	if a.cheese > 0:
 		_drop_cheese(a)
 		m.toast.emit("The stolen cheese is loose - take it back to the vault!", -1)
-	if by != null:
-		m.tally(by, "bonks")
 	m.fx.emit("mm_scrapped", a.center(), a.kind)
 	if a.is_boss():
 		m.toast.emit("IRON TOM is scrap!", -1)
@@ -1624,9 +1688,25 @@ func _kill(a: Automaton, by: Rat, loot_mult: float) -> void:
 func _drop_cheese(a: Automaton) -> void:
 	## A carrier scrapped (or seized up at sunrise): its cheese falls where it is.
 	for i in a.cheese:
-		m.spawn_pickup("cheese", a.center() + Vector3(0, 0.2, 0), Vector3(_rng.randf_range(-1.5, 1.5), 3.5, _rng.randf_range(-1.5, 1.5)))
+		var p := m.spawn_pickup("cheese", a.center() + Vector3(0, 0.2, 0), Vector3(_rng.randf_range(-1.5, 1.5), 3.5, _rng.randf_range(-1.5, 1.5)))
+		p.vault = i < a.vault_cheese
 	a.cheese = 0
+	a.vault_cheese = 0
 	a.carrying = false
+
+
+func vault_cheese_out() -> int:
+	## Vault cheese that is out but not yet lost: on a machine, loose on the
+	## ground, or in a rat's arms. Only cheese delivered to a nest is gone.
+	var n := 0
+	for a in autos:
+		n += mini(a.vault_cheese, a.cheese)
+	for r in m.rats:
+		n += mini(r.vault_cheese, r.carried)
+	for p in m.pickups:
+		if p.kind == "cheese" and p.vault:
+			n += 1
+	return n
 
 
 func in_transit() -> int:
@@ -1655,8 +1735,7 @@ func _remove(a: Automaton, _scrapped: bool) -> void:
 	if not autos.has(a):
 		return
 	autos.erase(a)
-	if a.pumped_by >= 0:
-		tethers.erase(a.pumped_by)
+	_untether_auto(a)
 	a.hp = 0.0
 	_dead.append(a)
 
@@ -1665,6 +1744,17 @@ func _bury() -> void:
 	for a in _dead:
 		a.free()
 	_dead.clear()
+
+
+func teardown() -> void:
+	## The match is going away: free every machine body, alive or just
+	## removed (they live outside the scene tree, so nothing else would).
+	for a in autos:
+		if is_instance_valid(a):
+			a.free()
+	autos.clear()
+	tethers.clear()
+	_bury()
 
 
 func on_blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
@@ -1700,8 +1790,8 @@ func use_wrench(rat: Rat, look: Vector3, fix := false) -> String:
 	for a in (autos if not fix else []):
 		var to := a.center() - rat.eye()
 		var d := to.length() - a.body_r
-		if d < bd and to.normalized().dot(look) > 0.45:
-			bd = d
+		if d < bd and to.normalized().dot(look) > 0.45 and m.world.line_of_sight(rat.eye(), a.center()):
+			bd = d   # (only what the wrench can actually reach: never through a wall)
 			best = a
 	if best != null:
 		var dmg := Config.MM_WRENCH_DAMAGE
@@ -1752,8 +1842,7 @@ func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 	var a := by_uid(int(tethers.get(rat.id, -1)))
 	if toggle and a != null:
 		# right click with the nozzle on: let go
-		tethers.erase(rat.id)
-		a.pumped_by = -1
+		_untether(rat.id)
 		m.fx.emit("mm_tether", a.center(), -1)
 		return ""
 	if a == null:
@@ -1762,8 +1851,9 @@ func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 			m.fx.emit("mm_pump_miss", rat.eye() + look * 4.0, null)
 			tool_cd[rat.id] = Config.MM_MISS_CD   # a miss: a second to recover
 			return "No machine in range"
-		if a.pumped_by >= 0 and a.pumped_by != rat.id:
-			tethers.erase(a.pumped_by)
+		_untether(rat.id)   # (a nozzle still on some other machine comes off first)
+		if a.pumped_by >= 0:
+			_untether(a.pumped_by)   # (someone else's nozzle on this one: theirs comes off)
 		tethers[rat.id] = a.uid
 		a.pumped_by = rat.id
 		m.fx.emit("mm_tether", a.center(), rat.id)
@@ -1779,8 +1869,7 @@ func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 	m.fx.emit("mm_pump", a.center(), a.pumps / a.pumps_needed())
 	if a.pumps < a.pumps_needed():
 		return ""
-	tethers.erase(rat.id)
-	a.pumped_by = -1
+	_untether(rat.id)
 	if a.is_boss():
 		# Iron Tom blown up full: a big chunk of his hp, then he shrinks back
 		a.pumps = a.pumps_needed()
@@ -1835,7 +1924,7 @@ func _sentry_in_front(rat: Rat, look: Vector3) -> Sentry:
 	var bd := 3.2
 	for s: Sentry in sentries.values():
 		var to := Vector3(s.cell) + Vector3(0.5, 0.5, 0.5) - rat.eye()
-		if to.length() < bd and to.normalized().dot(look) > 0.5:
+		if to.length() < bd and to.normalized().dot(look) > 0.5 and m.world.line_of_sight(rat.eye(), Vector3(s.cell) + Vector3(0.5, 0.5, 0.5)):
 			bd = to.length()
 			best = s
 	return best
@@ -1993,7 +2082,7 @@ func snapshot() -> Dictionary:
 	var rm := {}
 	for r in m.rats:
 		if r.mites > 0 or downed.has(r.id):
-			rm[r.id] = [r.mites, 1 if downed.has(r.id) else 0]
+			rm[r.id] = [r.mites, float(downed.get(r.id, 0.0))]   # (seconds left knocked out, so a joining player's countdown is right)
 	return {"d": day, "n": night, "t": phase_t, "g": days_goal, "nd": nights_done, "k": killed, "rv": ready_votes.keys(), "rp": raid_phase, "th": theme, "a": al, "s": sl, "te": te, "gp": glue_pools, "rm": rm}
 
 
@@ -2057,8 +2146,8 @@ func apply(raw: Variant) -> void:
 	for r in m.rats:
 		var v: Array = rm.get(r.id, [0, 0])
 		r.mites = int(v[0])
-		if int(v[1]) == 1:
-			downed[r.id] = 1.0
+		if float(v[1]) > 0.0:
+			downed[r.id] = float(v[1])
 
 
 func glide(dt: float) -> void:

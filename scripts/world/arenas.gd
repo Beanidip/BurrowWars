@@ -70,16 +70,17 @@ static func warm(id: String, map_seed: int, cheese_at_least: int, menagerie: boo
 	## screen); the match's own generate() then just copies it.
 	var w := VoxelWorld.new()
 	w.visual = false
-	generate(w, id, map_seed, cheese_at_least, menagerie, -1, routes)
+	generate(w, id, map_seed, cheese_at_least, menagerie, routes)
 	w.free()
 
 
-static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_least := 0, menagerie := false, flip := -1, routes := false) -> Dictionary:
+static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_least := 0, menagerie := false, routes := false) -> Dictionary:
 	## Build arena `id` into the world. Returns {"nests": [cells]} (Menagerie
-	## nest sites; empty otherwise), {"flipped": bool} (which base the colony
-	## got: random, or `flip` 0 / 1 to choose - the tests try both) and, with
-	## `routes`, {"routes": routes_home() from team 0's door} for the bots.
-	var key := "%s:%d:%d:%s:%d:%s" % [id, map_seed, cheese_at_least, menagerie, flip, routes]
+	## nest sites round team 1's base; empty otherwise), {"secrets": [...]}
+	## and, with `routes`, {"routes": routes_home() from team 0's door} for
+	## the bots. (The arena is the same turned round, so the colony always
+	## takes team 0's corner: the other would play exactly the same.)
+	var key := "%s:%d:%d:%s:%s" % [id, map_seed, cheese_at_least, menagerie, routes]
 	_cache_lock.lock()
 	var hit: Array = _cache.get(key, [])
 	_cache_lock.unlock()
@@ -90,9 +91,15 @@ static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_lea
 		world.gates.clear()
 		world.reindex()
 		return hit[2]
-	var built := _build(world, id, map_seed, cheese_at_least, menagerie, flip)
+	var built := _build(world, id, map_seed, cheese_at_least)
+	var home := PackedInt32Array()
 	if routes:
-		built["routes"] = routes_home(world, Vector3i(MapGenerator.approach_point(0).floor()))
+		home = routes_home(world, Vector3i(MapGenerator.approach_point(0).floor()))
+		built["routes"] = home
+	if menagerie:
+		# (the bots' walking field doubles as the nests' one: see nest_sites)
+		built["nests"] = nest_sites(world, (built["rng"] as RandomNumberGenerator), home)
+	built.erase("rng")
 	_cache_lock.lock()
 	if _cache.size() >= 2:
 		_cache.clear()
@@ -101,14 +108,14 @@ static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_lea
 	return built
 
 
-static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least: int, menagerie: bool, flip: int) -> Dictionary:
+static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least: int) -> Dictionary:
 	var script: GDScript = null
 	for a: Array in LIST:
 		if a[0] == id:
 			script = a[2]
 	if script == null:
 		MapGenerator.generate(world, map_seed, cheese_at_least)
-		return {"nests": [], "flipped": false, "secrets": []}
+		return {"nests": [], "secrets": [], "rng": RandomNumberGenerator.new()}
 	var kit: ArenaKit = script.new()
 	kit.w = world
 	kit.rng.seed = hash("%s:%d" % [id, map_seed])
@@ -124,17 +131,7 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 	_top_up(kit, Blocks.SCRAP, MIN_SCRAP_HALF)
 	MapGenerator._rotate_copy(world)
 	MapGenerator._seal_liquids(world)
-	var flipped := false
-	if menagerie:
-		flipped = kit.rng.randi() % 2 == 1
-		if flip >= 0:
-			flipped = flip == 1
-		if flipped:
-			_turn_around(world)
 	world.reindex()
-	var nests: Array[Vector3i] = []
-	if menagerie:
-		nests = nest_sites(world, kit.rng)
 	# the rats' secrets in both halves ([kind, Vector3i a rat stands at]); the
 	# copy is the 180-degree turn, and turning the map round only swaps the sets
 	var secrets: Array = []
@@ -142,7 +139,7 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 		var c: Vector3i = s[1]
 		secrets.append([s[0], c])
 		secrets.append([s[0], Vector3i(ArenaKit.SX - 1 - c.x, c.y, ArenaKit.SZ - 1 - c.z)])
-	return {"nests": nests, "flipped": flipped, "secrets": secrets}
+	return {"nests": [] as Array[Vector3i], "secrets": secrets, "rng": kit.rng}
 
 
 static func _count_half(world: VoxelWorld, id: int) -> int:
@@ -184,33 +181,7 @@ static func _buried(kit: ArenaKit, x: int, y: int, z: int) -> bool:
 	return open == 1
 
 
-static func _turn_around(world: VoxelWorld) -> void:
-	## Turn the whole map 180 degrees (the colony takes the other corner), team
-	## colours swapped so each base keeps the colours of the team standing on it.
-	var swap := {}
-	for i in Blocks.COUNT:
-		var r := Blocks.rotate180(i)
-		if r != i:
-			swap[i] = r
-			swap[r] = i
-	var src := world.data
-	var out := PackedByteArray()
-	out.resize(src.size())
-	var sx := VoxelWorld.SX
-	var sz := VoxelWorld.SZ
-	for y in VoxelWorld.SY:
-		for z in sz:
-			var row := y * sx * sz + z * sx
-			var turned := y * sx * sz + (sz - 1 - z) * sx
-			for x in sx:
-				var id := src[row + x]
-				out[turned + sx - 1 - x] = swap.get(id, id)
-	world.data = out
-	for i in world.points_of_interest.size():
-		world.points_of_interest[i] = MapGenerator.rot_point(world.points_of_interest[i])
-
-
-static func nest_sites(world: VoxelWorld, rng: RandomNumberGenerator) -> Array[Vector3i]:
+static func nest_sites(world: VoxelWorld, rng: RandomNumberGenerator, home := PackedInt32Array()) -> Array[Vector3i]:
 	## Menagerie nest sites round the far base (team 1's corner): open floor,
 	## outside both bases, each with a walking route to the colony's vault.
 	## (The vault's route to the far base, turned round, is the far base's
@@ -222,7 +193,10 @@ static func nest_sites(world: VoxelWorld, rng: RandomNumberGenerator) -> Array[V
 	var vault_door := _settle(world, Vector3i(MapGenerator.approach_point(0).floor()))
 	if far_door.y < 0 or vault_door.y < 0:
 		return out
-	var near_far := routes_home(world, far_door)   # (out from the far base and back again on foot)
+	# (out from the far base and back again on foot. `home`, the vault's own
+	# field, is the very same set whenever the far door is in it: places you
+	# can walk both ways between - so it is used rather than built again)
+	var near_far := home if not home.is_empty() and home[_idx(far_door)] > 0 else routes_home(world, far_door)
 	if near_far[_idx(vault_door)] == 0:
 		return out   # (no route between the bases at all: no nests)
 	var cands: Array[Vector3i] = []

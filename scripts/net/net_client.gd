@@ -33,6 +33,8 @@ func _init(p_match: Match, info: Dictionary) -> void:
 		Log.warn("net: the server sent a world snapshot we could not read")
 	on_snap(info["snap"])
 	on_private(info["private"])
+	if me() != null:
+		me().career_base = me().stats.duplicate()   # (what the seat had before we took it over)
 
 
 func _ready() -> void:
@@ -135,9 +137,6 @@ func on_snap(s: Dictionary) -> void:
 	m.next_in = float(s.get("nx", -1.0))
 	if s.get("ss") is PackedInt32Array:
 		m.apply_stats(s["ss"])
-	if bool(s.get("o", false)) and not m.over:
-		m.over = true
-		m.won.emit(m.winner)
 	var ro: Variant = s.get("ro")
 	if ro is Dictionary:
 		for id: Variant in ro:
@@ -170,6 +169,10 @@ func on_snap(s: Dictionary) -> void:
 	var pads: Variant = s.get("tp", [])
 	m.tele_net = pads if pads is Array else []
 	_apply_emotes(s.get("em", []))
+	# the ending last, once everything it shows (tallies, nights, kills) is in
+	if bool(s.get("o", false)) and not m.over:
+		m.over = true
+		m.won.emit(m.winner)
 
 
 func _apply_emotes(list: Variant) -> void:
@@ -193,6 +196,7 @@ func _apply_rats(list: Array) -> void:
 		seen[id] = true
 		var r := m.rat_by_id(id)
 		var flags := int(e[4])
+		var fresh := r == null
 		if r == null:
 			r = m.spawn_rat(int(e[1]), String(e[2]), (flags & 16) != 0, id)
 			r.position = e[5]
@@ -204,6 +208,10 @@ func _apply_rats(list: Array) -> void:
 		r.is_bot = (flags & 16) != 0
 		r.carried = int(e[10])
 		if id == my_id:
+			if fresh:
+				# (joining: our body starts as the server has it - stunned, if knocked out)
+				r.stun = float(e[11])
+				r.knock = float(e[12])
 			continue   # our own body is ours to move; corrections arrive as kicks
 		_targets[id] = [e[5], e[6], e[7]]
 		r.vel = e[6]
@@ -313,6 +321,14 @@ func on_events(e: Dictionary) -> void:
 		m.apply_stats(e["ss"])
 	var won := int(e.get("won", -1))
 	if won >= 0 and not m.over:
+		# the final results come with the ending (whichever of it and the
+		# snapshot arrives first), so the results screen opens on them
+		var sc: Variant = e.get("sc")
+		if sc is Array and (sc as Array).size() == 2:
+			m.scores[0] = int(sc[0])
+			m.scores[1] = int(sc[1])
+		if e.has("mm"):
+			m.menagerie.apply(e["mm"])
 		m.over = true
 		m.winner = won
 		m.won.emit(won)

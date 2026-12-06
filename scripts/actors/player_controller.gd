@@ -228,8 +228,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drop_one()
 	elif event.is_action_pressed("respawn"):
 		if Input.is_key_pressed(KEY_CTRL):
-			m.respawn(rat)
-			_say("Back at base. Your cheese and materials stayed behind.")
+			if m.menagerie.downed.has(rat.id):
+				_say("Knocked out: you're already on your way back to the colony.")
+			else:
+				m.respawn(rat)
+				_say("Back at base. Your cheese and materials stayed behind.")
 	elif event.is_action_pressed("fly"):
 		if bool(rat.cls["fly"]):
 			rat.flying = not rat.flying

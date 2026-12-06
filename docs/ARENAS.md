@@ -141,13 +141,15 @@ posters, cabinets, sheds) come in pairs, one per team.
 
 ### Mechanical Menagerie
 
-- The colony's base is chosen at random (`flipped` in the result). Since the arena is the same
-  both ways round, either choice plays the same, but the colony's corner, and which way the
-  sun and backdrop face, change.
+- The colony always takes team 0's base. The arena is the same turned round, so the other
+  corner would play exactly the same (turning the whole map round, as an earlier version did,
+  changed nothing and cost a full pass over the world).
 - Nests go 8 to 30 blocks from the far base's centre, outside both bases, on open floor that a
   machine can walk to from the far base and back from. Since the vault and the far base are
   linked on foot both ways, every nest has a walking route to the vault.
 - The machines' own flow-field navigation then takes them there (they dig when blocked).
+- The nests' walking check reuses the bots' walking field from the vault door: the places a
+  rat can walk to and back from are the same set from either base once the two are linked.
 
 ## Bots on arenas
 

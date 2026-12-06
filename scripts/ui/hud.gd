@@ -42,7 +42,7 @@ var _stash_labels: Dictionary = {}   # resource -> Label in the stash section
 var _status: Label
 var _cheese_row: HBoxContainer
 var _mm_banner: Label            # Menagerie: knocked out / protected countdowns, mid-screen
-var _mm_down_t := -1.0           # seconds left knocked out (counted here: players' games get only the flag)
+var _mm_down_t := -1.0           # seconds left knocked out (the colony's own count, sent to players' games)
 var _bottom: VBoxContainer      # target line, stamina and the hotbar, centred at the bottom
 var _hotbar: HBoxContainer
 var _side_panels: Array[Control] = []   # the corner panels; lifted above the hotbar when it would run under them
@@ -124,6 +124,8 @@ func _ready() -> void:
 		_root.add_child(_click_hint)
 	m.toast.connect(_on_toast)
 	m.won.connect(_on_won)
+	if m.over:
+		_on_won.call_deferred(m.winner)   # (joined during the results: the ending came before we did)
 	ctl.notice.connect(func(text: String) -> void: _push_toast(text, UiKit.PAPER))
 	ctl.config_requested.connect(_on_tool_config)
 	_capture(true)
@@ -797,7 +799,7 @@ func _process(_delta: float) -> void:
 	_fit_side_panels()
 	if _mm_banner != null:
 		if m.menagerie.downed.has(rat.id):
-			_mm_down_t = Config.MM_RESPAWN if _mm_down_t < 0.0 else maxf(0.0, _mm_down_t - _delta)
+			_mm_down_t = maxf(0.0, float(m.menagerie.downed[rat.id]))   # (the server's own count, also for a player who just joined)
 			_mm_banner.text = "KNOCKED BACK TO BASE - back in %d s" % ceili(_mm_down_t)
 		else:
 			_mm_down_t = -1.0
@@ -833,8 +835,8 @@ func _process(_delta: float) -> void:
 					if mm2.ready_votes.has(r2.id):
 						have += 1
 			_mult2.text = "Ready %d/%d (%s)  -  %s" % [have, need, Inputs.key_name("interact"), _mult2.text]
-		elif mm2.theme != "":
-			_mult2.text = String(MenagerieSystem.THEMES[mm2.theme][0])
+		elif mm2.theme != "" and gone == 0:
+			_mult2.text = String(MenagerieSystem.THEMES[mm2.theme][0])   # (cheese being carried off comes first)
 	elif m.scrap_race:
 		_mult.text = "Your scrap value x%.2f" % m.multiplier(rat.team)
 		_mult2.text = "Theirs x%.2f" % m.multiplier(1 - rat.team)

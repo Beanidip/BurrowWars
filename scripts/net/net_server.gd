@@ -510,7 +510,12 @@ func _flush_events(peers: Dictionary) -> void:
 		gl.append([c, m.world.layered_gate(c)])
 	var ev := {"b": _blocks, "mi": mi, "g": gl, "fx": _fx, "to": _toasts, "won": _won}
 	if _won >= 0:
-		ev["ss"] = m.stats_packed()   # everyone's tallies, for the results screen
+		# the final results, whole: everyone's tallies, the score and the
+		# Menagerie's nights and kills (the results screen is built from these)
+		ev["ss"] = m.stats_packed()
+		ev["sc"] = [m.scores[0], m.scores[1]]
+		if m.menagerie.on:
+			ev["mm"] = m.menagerie.snapshot()
 	var pkt := var_to_bytes(ev)
 	for id: int in seats:
 		if peers.has(id) and Net.is_open(id):   # (it may have closed during this tick)
@@ -566,6 +571,8 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["mm"] = m.menagerie.snapshot()
 	if m.setup_phase.enabled():
 		snap["su"] = m.setup_phase.left   # (Setup Phase: seconds left; 0 once it's over)
+	if with_names:
+		snap["ss"] = m.stats_packed()   # (a welcome: the seat's tallies so far, which the newcomer didn't earn)
 	if send_names:
 		snap["ro"] = roster()
 		var hats := {}
@@ -577,15 +584,15 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["ix"] = m.infinite_next   # the cheat code, so everyone's banner shows it
 	if m.over:
 		# the results screen: who is emoting, when the next round starts, and
-		# (now and then, for anyone who joined during it) everyone's tallies
+		# everyone's final tallies (in every one, so whichever reaches a
+		# player first carries them)
 		var em: Array = []
 		for r in m.rats:
 			if r.emote_t > 0.0:
 				em.append([r.id, r.emote, r.emote_t])
 		snap["em"] = em
 		snap["nx"] = next_in
-		if with_names or _snaps % 20 == 0:
-			snap["ss"] = m.stats_packed()
+		snap["ss"] = m.stats_packed()
 	return snap
 
 
