@@ -91,15 +91,7 @@ static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_lea
 		world.gates.clear()
 		world.reindex()
 		return hit[2]
-	var built := _build(world, id, map_seed, cheese_at_least)
-	var home := PackedInt32Array()
-	if routes:
-		home = routes_home(world, Vector3i(MapGenerator.approach_point(0).floor()))
-		built["routes"] = home
-	if menagerie:
-		# (the bots' walking field doubles as the nests' one: see nest_sites)
-		built["nests"] = nest_sites(world, (built["rng"] as RandomNumberGenerator), home)
-	built.erase("rng")
+	var built := _build(world, id, map_seed, cheese_at_least, menagerie, routes)
 	_cache_lock.lock()
 	if _cache.size() >= 2:
 		_cache.clear()
@@ -108,14 +100,14 @@ static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_lea
 	return built
 
 
-static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least: int) -> Dictionary:
+static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least: int, menagerie: bool, routes: bool) -> Dictionary:
 	var script: GDScript = null
 	for a: Array in LIST:
 		if a[0] == id:
 			script = a[2]
 	if script == null:
 		MapGenerator.generate(world, map_seed, cheese_at_least)
-		return {"nests": [], "secrets": [], "rng": RandomNumberGenerator.new()}
+		return _ways(world, {"nests": [] as Array[Vector3i], "secrets": []}, RandomNumberGenerator.new() if menagerie else null, routes)
 	var kit: ArenaKit = script.new()
 	kit.w = world
 	kit.rng.seed = hash("%s:%d" % [id, map_seed])
@@ -139,7 +131,20 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 		var c: Vector3i = s[1]
 		secrets.append([s[0], c])
 		secrets.append([s[0], Vector3i(ArenaKit.SX - 1 - c.x, c.y, ArenaKit.SZ - 1 - c.z)])
-	return {"nests": [] as Array[Vector3i], "secrets": secrets, "rng": kit.rng}
+	return _ways(world, {"nests": [] as Array[Vector3i], "secrets": secrets}, kit.rng if menagerie else null, routes)
+
+
+static func _ways(world: VoxelWorld, built: Dictionary, nest_rng: RandomNumberGenerator, routes: bool) -> Dictionary:
+	## The ways round a built map: with `routes`, the bots' way home from team
+	## 0's door; with `nest_rng` (a themed arena in the Menagerie), the nest
+	## sites, which reuse that same walking field (see nest_sites).
+	var home := PackedInt32Array()
+	if routes:
+		home = routes_home(world, Vector3i(MapGenerator.approach_point(0).floor()))
+		built["routes"] = home
+	if nest_rng != null:
+		built["nests"] = nest_sites(world, nest_rng, home)
+	return built
 
 
 static func _count_half(world: VoxelWorld, id: int) -> int:

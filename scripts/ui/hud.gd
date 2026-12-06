@@ -1602,15 +1602,15 @@ func _stash(key: String, amount: int) -> void:
 
 func _price_text(id: String) -> String:
 	## A workshop row's price: what checkout would charge right now.
-	var cost := int(m.buy_quote(rat, id)["cost"])
+	var cost := m.buy_quote(rat, id).cost
 	return "free" if cost == 0 else str(cost)
 
 
 func _buy_text(id: String) -> String:
 	## "Buy - 8 scrap", or "Buy 1 - 2 scrap" when only part of a bundle fits.
 	var q := m.buy_quote(rat, id)
-	var qty := int(q["qty"])
-	var cost := int(q["cost"])
+	var qty := q.qty
+	var cost := q.cost
 	var head := "Buy %d" % qty if qty > 0 and qty < int(ClassDefs.shop_item(id).get("qty", 1)) else "Buy"
 	return "%s  -  %s" % [head, "free" if cost == 0 else "%d scrap" % cost]
 

@@ -25,7 +25,6 @@ var state := ""                     # what it is doing, for the view: "", "charg
 var state_t := 0.0
 var target_rat := -1
 var pumps := 0.0                    # Pump Gun: how inflated it is (bursts at pumps_needed())
-var pumped_by := -1                 # rat id holding the nozzle on it
 var pump_idle := 0.0                # seconds since the last pump
 var glued := 0.0                    # seconds of glue left (slower)
 var detour_goal := Vector3.ZERO     # a way round a death hot spot (see MenagerieSystem._reroute)

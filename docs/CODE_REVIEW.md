@@ -65,3 +65,21 @@ in `tests/test_runner.gd`.
 | Single-character wire keys in the Menagerie snapshot | Defensible | Bandwidth-motivated and validated on decode; left as is. |
 | `chunk_mesher.build_arrays` length | Agreed it stays | The reviewer's own anti-refactor note: a benchmarked hot path. |
 | Empty shipped server list / default URL on `main` | A decision, not a defect | Left for the release plan. |
+
+## Our own review of this branch
+
+After the fixes above, the branch's own diff (`stable..code-review`) was
+reviewed again with a "thermo-nuclear" code-quality pass: does the change
+make the code simpler, or did it only bolt fixes on? Findings in priority
+order; nothing here changes how the game plays.
+
+| Priority | Finding | What changed |
+|---|---|---|
+| Structural regression | The tether lived at both ends (`tethers[rat]` and `Automaton.pumped_by`), and the CR2 fix added two detach helpers just to keep them agreeing. The "stale tether" bug existed *because* there were two records. | One record. `pumped_by`, `_untether` and `_untether_auto` are gone; `MenagerieSystem.holder(a)` derives the other end from `tethers` (a handful of entries), so the two ends can't disagree. |
+| Structural regression | `Arenas._build` passed its RNG out through the result dictionary (`"rng"`) so `generate` could fish it out for nest siting and then erase it. | `_build` finishes its own job through `_ways` (routes, then nests from the same field); the side channel is gone. |
+| Boundary | `Match.buy_quote` returned an untyped `{"qty","cost","why"}` read by string key in three files. | A typed `Match.BuyQuote`; the HUD, checkout and tests read fields. |
+| Spaghetti | CR2's carrier fallback made `_steer` a nested if/else with the vault fallback written twice. | One flat decision: cheese home on the nest field, direct to a near goal, the field's next step, else straight for the goal (or the vault). One edge also behaves better: a carrier on a nest field that is mid-rebuild now keeps heading for its nest instead of the vault. |
+| Spaghetti | After `_simulate_rat` absorbed the match-over input reset, `_tick` still did it too. | Removed from `_tick`. Remote players' inputs are never written on the server (clients send positions), so the copy there did nothing. |
+| Declined | `line_of_sight` walks microvoxels with a second DDA (`_micro_segment_hits`) beside `raycast_micro`. | Kept. `raycast_micro` uses a different opacity table (glass counts) and skips the first microvoxel, and sampling instead would miss rays that clip a corner. Merging them changes what sentries can see. |
+| Declined | The vault-cheese decrement is written twice in `Match` (`drop_carried`, `drop_cheese`). | Two lines; a helper would add more than it removes. |
+| Declined | `Rat.vault_cheese` counts against `carried` for rats and `cheese` for machines. | Documented on the field; the one reader (`vault_cheese_out`) handles both. |

@@ -8285,9 +8285,9 @@ func test_review_fixes_menagerie() -> void:
 	a1.position = r.position + Vector3(0, 0, -4)
 	mm.tool_cd[r.id] = 0.0
 	mm.use_pump(r, (a1.center() - r.eye()).normalized(), true)
-	check(mm.tethers.get(r.id) == a1.uid and a1.pumped_by == r.id, "hooked onto the first machine")
+	check(mm.tethers.get(r.id) == a1.uid and mm.holder(a1) == r.id, "hooked onto the first machine")
 	mm._send_home(r, r.position)
-	check(not mm.tethers.has(r.id) and a1.pumped_by < 0, "knocked out: both ends of the tether let go")
+	check(not mm.tethers.has(r.id) and mm.holder(a1) < 0, "knocked out: both ends of the tether let go")
 	mm.downed.erase(r.id)
 	r.stun = 0.0
 	r.mm_grace = 0.0
@@ -8297,7 +8297,7 @@ func test_review_fixes_menagerie() -> void:
 	mm.use_pump(r, (a2.center() - r.eye()).normalized(), true)
 	mm._remove(a1, true)
 	mm._bury()
-	check(mm.tethers.get(r.id) == a2.uid and a2.pumped_by == r.id, "scrapping the first machine leaves the tether on the second alone")
+	check(mm.tethers.get(r.id) == a2.uid and mm.holder(a2) == r.id, "scrapping the first machine leaves the tether on the second alone")
 	mm._remove(a2, false)
 	mm._bury()
 	var walled := mm.spawn("hound", ARENA)
@@ -8512,7 +8512,7 @@ func test_review_fixes_workshop() -> void:
 	r.gadgets["ladder"] = Config.STACK_MAX - 1
 	var quote := m.buy_quote(r, "ladder")
 	var share := ceili(m.price(r, "ladder") / 3.0)
-	check(int(quote["qty"]) == 1 and int(quote["cost"]) == share, "one ladder of room: the quote is 1 ladder for %d scrap (%s)" % [share, quote])
+	check(quote.qty == 1 and quote.cost == share, "one ladder of room: the quote is 1 ladder for %d scrap (%s)" % [share, quote])
 	check(m.try_buy(r, "ladder") == "" and int(r.gadgets["ladder"]) == Config.STACK_MAX and r.scrap == 100 - share, "and that is what's charged (%d)" % r.scrap)
 	var s0 := r.scrap
 	check(m.try_buy(r, "ladder") != "" and r.scrap == s0, "no room at all: refused, nothing charged")
@@ -8521,8 +8521,8 @@ func test_review_fixes_workshop() -> void:
 	r.mats["ice"] = 98
 	s0 = r.scrap
 	var ice := m.buy_quote(r, "ice")
-	check(m.try_buy(r, "ice") == "" and int(r.mats["ice"]) == 99 and r.scrap == s0 - int(ice["cost"]) and int(ice["cost"]) < m.price(r, "ice") + 1,
-		"one ice of room: one ice, charged as quoted (%d)" % int(ice["cost"]))
+	check(m.try_buy(r, "ice") == "" and int(r.mats["ice"]) == 99 and r.scrap == s0 - ice.cost and ice.cost < m.price(r, "ice") + 1,
+		"one ice of room: one ice, charged as quoted (%d)" % ice.cost)
 	s0 = r.scrap
 	check(m.try_buy(r, "ice") != "" and r.scrap == s0, "a full stack of ice: refused, nothing charged")
 	# a held toolbelt key doesn't survive a dialog
@@ -8558,9 +8558,9 @@ func test_review_fixes_workshop() -> void:
 		"no pocket scrap, a full colony pool: the set is paid from the pool")
 	b.gadgets["teleporter"] = 1
 	var pad := mm.buy_quote(b, "teleporter")
-	check(int(pad["qty"]) == 1 and int(pad["cost"]) == set_price / 2, "one pad missing: quoted at half the set (%s)" % [pad])
+	check(pad.qty == 1 and pad.cost == set_price / 2, "one pad missing: quoted at half the set (%s)" % [pad])
 	var bank0 := int(mm.team_bank[0]["scrap"])
-	check(mm.try_buy(b, "teleporter") == "" and int(b.gadgets["teleporter"]) == 2 and int(mm.team_bank[0]["scrap"]) == bank0 - int(pad["cost"]),
+	check(mm.try_buy(b, "teleporter") == "" and int(b.gadgets["teleporter"]) == 2 and int(mm.team_bank[0]["scrap"]) == bank0 - pad.cost,
 		"and charged exactly that")
 	b.gadgets["teleporter"] = 0
 	mm.team_bank[0]["scrap"] = set_price - 1

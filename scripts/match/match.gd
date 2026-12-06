@@ -580,12 +580,8 @@ func _tick(dt: float) -> void:
 		for b in bots:
 			b.think(dt)
 	for r in rats:
-		if over:
-			r.wish = Vector3.ZERO
-			r.jump_pressed = false
-			r.dash_pressed = false
 		if r.net_peer == 0:
-			_simulate_rat(r, dt)
+			_simulate_rat(r, dt)   # (a remote player's own game moves theirs)
 		_check_rat_hazards(r, dt)
 		_tele_check(r, dt)
 		_check_raid(r, dt)
@@ -2577,11 +2573,10 @@ func try_buy(rat: Rat, item_id: String) -> String:
 	if bool(item.get("menagerie", false)) != menagerie.on and item.has("menagerie"):
 		return "That's only sold in the Mechanical Menagerie"
 	var q := buy_quote(rat, item_id)
-	if String(q["why"]) != "":
-		return String(q["why"])
-	var cost := int(q["cost"])
-	var qty := int(q["qty"])
-	_pay(rat, cost)
+	if q.why != "":
+		return q.why
+	var qty := q.qty
+	_pay(rat, q.cost)
 	if item["kind"] == "gear":
 		rat.gear = item_id     # one gear slot: a new piece replaces the old one
 		rat.gear_cd = 0.0
@@ -2599,15 +2594,30 @@ func try_buy(rat: Rat, item_id: String) -> String:
 	return ""
 
 
-func buy_quote(rat: Rat, item_id: String) -> Dictionary:
-	## The one sum the workshop shows and checkout charges: {"qty", "cost",
-	## "why"}. Only what fits is sold - a bundle with room for part of it
+class BuyQuote:
+	## What the workshop would sell right now: `qty` units for `cost` scrap,
+	## or a reason (`why`) it can't (the cost is still given).
+	var qty := 0
+	var cost := 0
+	var why := ""
+
+	func _init(q: int, c: int, w: String) -> void:
+		qty = q
+		cost = c
+		why = w
+
+	func _to_string() -> String:
+		return "%d for %d%s" % [qty, cost, "" if why == "" else " (%s)" % why]
+
+
+func buy_quote(rat: Rat, item_id: String) -> BuyQuote:
+	## The one sum the workshop shows and checkout charges. Only what fits is sold - a bundle with room for part of it
 	## sells that part, at its share of the price (rounded up); a Teleporter
 	## Set tops you up to a full set the same way. "why" is set when it can't
 	## be bought now (the cost is still given). Shared colony scrap counts.
 	var item := ClassDefs.shop_item(item_id)
 	if item.is_empty():
-		return {"qty": 0, "cost": 0, "why": "Unknown item"}
+		return BuyQuote.new(0, 0, "Unknown item")
 	var bundle := maxi(1, int(item["qty"]))
 	var full := price(rat, item_id)
 	var fit := bundle
@@ -2636,7 +2646,7 @@ func buy_quote(rat: Rat, item_id: String) -> Dictionary:
 	var cost := full if fit <= 0 or fit >= bundle else ceili(float(full * fit) / float(bundle))
 	if why == "" and menagerie.available(rat) < cost:
 		why = "Need %d scrap (you have %d)" % [cost, menagerie.available(rat)]
-	return {"qty": fit, "cost": cost, "why": why}
+	return BuyQuote.new(fit, cost, why)
 
 
 func _pay(rat: Rat, cost: int) -> void:

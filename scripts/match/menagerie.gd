@@ -1097,32 +1097,24 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 				a.detour_goal_t = 0.0
 			else:
 				goal = a.detour_goal
-	if a.cheese > 0 and field == nest_nav and field.at(feet) > 1:
-		# carrying cheese: follow the nest field all the way home (no shortcuts through walls)
-		var home: Variant = field.downhill(feet)
-		if home != null:
-			goal = null
+	# the field's next step from here, if it has one
+	var nxt: Variant = field.downhill(feet) if field != null and field.ready else null
+	if a.cheese > 0 and field == nest_nav and field.at(feet) > 1 and nxt != null:
+		goal = null   # carrying cheese: follow the nest field all the way home (no shortcuts through walls)
 	var climb := false    # the way on is upward: dig a stair, not a tunnel
 	if goal != null and ((goal as Vector3).distance_to(a.position) < 18.0 or field == nav and a.cheese > 0):
 		dir = (goal as Vector3) - a.position
 		climb = (goal as Vector3).y > a.position.y + 0.6
 		if climb and a.on_floor:
 			a.jump_pressed = true
-	elif field != null and field.ready:
-		var nxt: Variant = field.downhill(feet)
-		if nxt != null:
-			var c := Vector3(nxt) + Vector3(0.5, 0, 0.5)
-			dir = c - a.position
-			climb = (nxt as Vector3i).y > feet.y
-			if climb and a.on_floor:
-				a.jump_pressed = true
-		else:
-			# off the field (walled in, or in a hole): straight for where it
-			# was going (a carrier its nest; otherwise the vault), digging
-			var aim: Vector3 = goal if goal != null else MapGenerator.base_center(0)
-			dir = aim - a.position
-			climb = aim.y > a.position.y + 0.6
+	elif nxt != null:
+		dir = Vector3(nxt) + Vector3(0.5, 0, 0.5) - a.position
+		climb = (nxt as Vector3i).y > feet.y
+		if climb and a.on_floor:
+			a.jump_pressed = true
 	else:
+		# off the field (walled in, in a hole, no field yet): straight for where
+		# it was going (a carrier its nest; otherwise the vault), digging
 		var aim: Vector3 = goal if goal != null else MapGenerator.base_center(0)
 		dir = aim - a.position
 		climb = aim.y > a.position.y + 0.6
@@ -1466,7 +1458,7 @@ func _send_home(r: Rat, from: Vector3) -> void:
 		m.drop_carried(r, r.carried, 1.0)
 	r.stun = Config.MM_RESPAWN + 0.2
 	r.mites = 0
-	_untether(r.id)
+	tethers.erase(r.id)
 	m.tally(r, "bonked")
 	m.fx.emit("mm_down", r.position, r.id)
 	m.toast.emit("%s took one knock too many from a %s - back to base!" % [r.display_name, a_name_near(from)], -1)
@@ -1560,7 +1552,7 @@ func _step_rats(dt: float) -> void:
 		var a := by_uid(int(tethers[rid]))
 		var r := m.rat_by_id(rid)
 		if a == null or r == null or r.position.distance_to(a.position) > Config.MM_PUMP_RANGE * 1.4:
-			_untether(rid)
+			tethers.erase(rid)
 	for a in autos:
 		if a.deflate_t > 0.0:
 			# blown up and survived: shrinking back to its own size
@@ -1569,28 +1561,21 @@ func _step_rats(dt: float) -> void:
 			continue
 		if a.pumps > 0.0:
 			a.pump_idle += dt
-			if a.pump_idle > Config.MM_PUMP_HOLD or a.pumped_by < 0:
+			var held := holder(a) >= 0
+			if a.pump_idle > Config.MM_PUMP_HOLD or not held:
 				a.pumps = maxf(0.0, a.pumps - dt / Config.MM_PUMP_DECAY)
-				if a.pumps <= 0.0:
-					_untether_auto(a)
+				if a.pumps <= 0.0 and held:
+					tethers.erase(holder(a))
 
 
-func _untether(rid: int) -> void:
-	## A rat's Pump Gun nozzle comes off whatever it was on. Every way a tether
-	## ends goes through here (or _untether_auto), so both ends always agree.
-	if not tethers.has(rid):
-		return
-	var a := by_uid(int(tethers[rid]))
-	tethers.erase(rid)
-	if a != null and a.pumped_by == rid:
-		a.pumped_by = -1
-
-
-func _untether_auto(a: Automaton) -> void:
-	## Whoever's nozzle is on this machine lets go (only if it really is on it).
-	if a.pumped_by >= 0 and int(tethers.get(a.pumped_by, -1)) == a.uid:
-		tethers.erase(a.pumped_by)
-	a.pumped_by = -1
+func holder(a: Automaton) -> int:
+	## The rat whose Pump Gun nozzle is on this machine, or -1. `tethers` is
+	## the one record of who is hooked to what (a handful of entries at most),
+	## so the two ends of a tether can never disagree.
+	for rid: int in tethers:
+		if int(tethers[rid]) == a.uid:
+			return rid
+	return -1
 
 
 func _bot_fight(r: Rat) -> void:
@@ -1756,7 +1741,7 @@ func _remove(a: Automaton, _scrapped: bool) -> void:
 	if not autos.has(a):
 		return
 	autos.erase(a)
-	_untether_auto(a)
+	tethers.erase(holder(a))
 	a.hp = 0.0
 	_dead.append(a)
 
@@ -1863,7 +1848,7 @@ func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 	var a := by_uid(int(tethers.get(rat.id, -1)))
 	if toggle and a != null:
 		# right click with the nozzle on: let go
-		_untether(rat.id)
+		tethers.erase(rat.id)
 		m.fx.emit("mm_tether", a.center(), -1)
 		return ""
 	if a == null:
@@ -1872,11 +1857,8 @@ func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 			m.fx.emit("mm_pump_miss", rat.eye() + look * 4.0, null)
 			tool_cd[rat.id] = Config.MM_MISS_CD   # a miss: a second to recover
 			return "No machine in range"
-		_untether(rat.id)   # (a nozzle still on some other machine comes off first)
-		if a.pumped_by >= 0:
-			_untether(a.pumped_by)   # (someone else's nozzle on this one: theirs comes off)
+		tethers.erase(holder(a))   # (someone else's nozzle on this one comes off; ours moves over)
 		tethers[rat.id] = a.uid
-		a.pumped_by = rat.id
 		m.fx.emit("mm_tether", a.center(), rat.id)
 		if toggle:
 			return ""   # (right click: hooked on, no pump yet)
@@ -1890,7 +1872,7 @@ func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 	m.fx.emit("mm_pump", a.center(), a.pumps / a.pumps_needed())
 	if a.pumps < a.pumps_needed():
 		return ""
-	_untether(rat.id)
+	tethers.erase(rat.id)
 	if a.is_boss():
 		# Iron Tom blown up full: a big chunk of his hp, then he shrinks back
 		a.pumps = a.pumps_needed()
