@@ -91,9 +91,9 @@ const SHOP := [
 	{"id": "ice", "name": "Ice x4", "kind": "mat", "qty": 4, "cost": 3, "cat": "Construction",
 		"desc": "Slippery block. Pick it on the hotbar, place with right mouse."},
 	{"id": "jetpack", "name": "Jetpack", "kind": "gear", "qty": 1, "cost": 14, "cat": "Gear",
-		"desc": "Wear it, then press {gear} (Use worn gear): a burst of thrust lifts you over trenches and up cliffs, half as high while you carry cheese. 5 s to cool down after each burst. One piece of gear at a time."},
+		"desc": "Wear it, then press {gear} with it in hand (slot 9): a burst of thrust lifts you over trenches and up cliffs, half as high while you carry cheese. 5 s to cool down after each burst. One piece of gear at a time."},
 	{"id": "bubbles", "name": "Bubble Shoes", "kind": "gear", "qty": 1, "cost": 10, "cat": "Gear",
-		"desc": "Press {gear} (Use worn gear) to switch them on or off. While on, stepping off an edge blows a bubble under your feet instead of falling: a bridge as you walk, each bubble 2 scrap, popping after 10 s. Jump to drop off on purpose. One piece of gear at a time."},
+		"desc": "Press {gear} with it in hand (slot 9) to switch them on or off. While on, stepping off an edge blows a bubble under your feet instead of falling: a bridge as you walk, each bubble 2 scrap, popping after 10 s. Jump to drop off on purpose. One piece of gear at a time."},
 	{"id": "decoy", "name": "Cheese Decoy", "kind": "gadget", "qty": 1, "cost": 12, "cat": "Traps",
 		"desc": "Looks exactly like Golden Cheese - even its name, to the other team. An enemy who digs it gets a face full of stink and is dazed. Single use. Dig your own to take it back."},
 	{"id": "teleporter", "name": "Teleporter Set", "kind": "gadget", "qty": 2, "cost": 16, "max": 2, "cat": "Mobility",
@@ -103,11 +103,11 @@ const SHOP := [
 	{"id": "squeaker", "name": "Squeaker Pad", "kind": "gadget", "qty": 1, "cost": 15, "cat": "Traps",
 		"desc": "An alarm on the floor: when an enemy steps on it, it squeaks for everyone nearby and drops a beacon your team sees for 8 s. Three squeaks, then it's spent."},
 	{"id": "shroombag", "name": "Mushroom Bag", "kind": "gear", "qty": 1, "cost": Config.SHROOM_BAG_COST, "cat": "Gear",
-		"desc": "Comes with 5 mushrooms and holds up to 10. Breaking mushroom blocks fills it (instead of the boost there and then). Press {gear} (Use worn gear) to eat one: 6 s of faster running and quick stamina. One piece of gear at a time."},
+		"desc": "Comes with 5 mushrooms and holds up to 10. Breaking mushroom blocks fills it (instead of the boost there and then). Press {gear} with it in hand (slot 9) to eat one: 6 s of faster running and quick stamina. One piece of gear at a time."},
 	{"id": "gloves", "name": "Rat Grapple Gloves", "kind": "gear", "qty": 1, "cost": Config.GLOVES_COST, "cat": "Gear",
-		"desc": "Press {gear} (Use worn gear) beside a teammate to pick them up (enemies can't be grabbed). Hold it to charge a throw - an arc shows where they'll land - and let go to throw. After letting go, 5 s before you can pick anyone up again. You walk a bit slower while carrying; they keep any cheese, and can break free by pressing jump three times quickly. One piece of gear at a time."},
+		"desc": "Press {gear} with it in hand (slot 9) beside a teammate to pick them up (enemies can't be grabbed). Hold it to charge a throw - an arc shows where they'll land - and let go to throw. After letting go, 5 s before you can pick anyone up again. You walk a bit slower while carrying; they keep any cheese, and can break free by pressing jump three times quickly. One piece of gear at a time."},
 	{"id": "shield", "name": "Rat Knight Shield", "kind": "gear", "qty": 1, "cost": 12, "cat": "Gear",
-		"desc": "Wear it, then press {gear} (Use worn gear) to raise it for 5 s: bonks and cannonballs bounce off, so nobody knocks the cheese out of your paws. Hauling cheese behind it you move a quarter slower. 8 s to ready it again. One piece of gear at a time."},
+		"desc": "Wear it, then press {gear} with it in hand (slot 9) to raise it for 5 s: bonks and cannonballs bounce off, so nobody knocks the cheese out of your paws. Hauling cheese behind it you move a quarter slower. 8 s to ready it again. One piece of gear at a time."},
 ]
 
 const MATS := ["dirt", "stone", "ice", "obsidian"]
@@ -164,7 +164,7 @@ static func describe(id: String) -> String:
 	## bindings (keyboard or controller), so a remap changes it too.
 	var text := String(shop_item(id).get("desc", ""))
 	var keys := {"place": "place", "dig": "dig", "jump": "jump", "descend": "descend", "interact": "interact",
-		"left": "move_left", "right": "move_right", "gear": "shortcut_left"}
+		"left": "move_left", "right": "move_right", "gear": "place"}
 	for k: String in keys:
 		text = text.replace("{%s}" % k, Inputs.key_name(String(keys[k])))
 	return text

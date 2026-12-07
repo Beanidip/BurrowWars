@@ -151,21 +151,19 @@ func tap_pad(button: int) -> void:
 
 func _pack_flow(s: GameSession) -> void:
 	## The Pack, end to end (the UI handoff): a wrong slot says why and keeps
-	## the kit; a right one places or swaps; the controller binds Bonk with
-	## the D-pad and moves a trap with "Choose slot" (A, RB, A); Left / Down
-	## are bound per category. Then the bar: R and D-pad right Bonk with the
-	## tool still in hand; the wheel and bumpers step through all nine slots.
+	## the kit; a right one places or swaps; the controller moves a trap with
+	## "Choose slot" (A, RB, A). Then the bar: R takes up Bonk, E (D-pad
+	## right) and Q swap the selected slot's item; the wheel and bumpers step
+	## through all nine slots.
 	## Last, the controller loop: View opens the Pack, LB reaches the
 	## Workshop, buy a Spring (it goes in slot 3), bumper to it, LT deploys.
 	var ctl := s.ctl
 	ctl.default_layout()
-	ctl.assign_pad("right", "chisel")       # (so binding Bonk there is a change)
 	ctl.pick_number(1)
 	await press("inventory")
 	check(s.hud._dialog_kind == "inventory" and ctl.ui_open, "I opens the Pack")
-	check(s.hud.pack_scope == "blocks", "editing Left / Down for what's in hand (blocks)")
 	await frames(4)
-	for it: String in ["ability_1", "bonk", "chisel", "pantograph", "paintbrush", "dirt", "paint", "cheese", "scrap", "@other", "@gear"]:
+	for it: String in ["ability_1", "bonk", "chisel", "pantograph", "paintbrush", "dirt", "paint", "cheese", "scrap"]:
 		check(s.hud._pack_tiles.has(it), "the Pack shows %s" % ctl.item_name(it))
 	if s.hud._dialog != null:
 		check(fits((s.hud._dialog as Control).get_child(1) as Control), "the Pack fits the viewport")
@@ -192,15 +190,14 @@ func _pack_flow(s: GameSession) -> void:
 	check(ctl.hotbar[7] == "pantograph" and ctl.hotbar[6] == "paintbrush" and ctl.sel == 0, "8 swaps the Pantograph and the Brush (and selects nothing)")
 	check(String(s.hud._belt_items[7].get_meta("item")) == "pantograph", "the hotbar shows it straight away")
 	await shot("30_pack_assign")
-	# focus Bonk with the controller, press D-pad right
+	# focus Bonk with the controller: the D-pad moves the focus, nothing is swung
 	(s.hud._pack_tiles["bonk"] as Button).grab_focus()
 	await frames(2)
 	check(s.hud._pack_hl == "bonk", "focus on Bonk points at it")
 	s.player.dig_cd = 0.0
 	await tap_pad(JOY_BUTTON_DPAD_RIGHT)
-	check(ctl.pad_binding("right") == "bonk" and s.player.dig_cd <= 0.0, "D-pad right in the Pack puts Bonk on the right shortcut, without swinging it")
-	check(get_viewport().gui_get_focus_owner() == s.hud._pack_tiles["bonk"], "and the focus stays put (the Pack took the D-pad)")
-	check(String(s.hud._pad_tiles["right"].get_meta("item")) == "bonk", "the + pad shows Bonk on the right")
+	check(s.player.dig_cd <= 0.0 and ctl.hotbar[0] == "dirt" and s.hud._dialog_kind == "inventory",
+		"D-pad right in the Pack only moves the focus (no swing, no swap)")
 	# "Choose slot": A on the trap, RB to slot 6, A places it
 	if s.hud._pack_tiles.has("trap"):
 		(s.hud._pack_tiles["trap"] as Button).grab_focus()
@@ -215,22 +212,16 @@ func _pack_flow(s: GameSession) -> void:
 		await tap_pad(JOY_BUTTON_A)
 		await tap_pad(JOY_BUTTON_B)
 		check(s.hud._pack_pick == -1 and s.hud._dialog_kind == "inventory", "B cancels Choose slot and leaves the Pack open")
-	# Left / Down for one category
-	s.hud.pack_set_scope("defense")
-	(s.hud._pack_tiles["@chisel"] as Button).grab_focus()
-	await frames(2)
-	await tap_pad(JOY_BUTTON_DPAD_LEFT)
-	check(String((ctl.pad_over.get("defense", {}) as Dictionary).get("left", "")) == "@chisel" and ctl.pad_binding("left") == "@other",
-		"D-pad left binds the Chisel to Left for traps only (a block in hand keeps its own)")
-	check(s.hud._pack_scope_label.text.contains("Traps & defense"), "the Pack names the category being edited")
-	var pp: Dictionary = s.hud._pack_pad
+	# the quick keys drawn as a + like the D-pad: T top, Q left, E right, R bottom
+	var pp: Dictionary = s.hud._pad_tiles
 	var c := {}
 	for d: String in pp:
 		c[d] = (pp[d] as Control).get_global_rect().get_center()
 	check(c["up"].y < c["left"].y and c["down"].y > c["left"].y and absf(c["left"].y - c["right"].y) < 1.0
 		and c["left"].x < c["up"].x and c["up"].x < c["right"].x and absf(c["up"].x - c["down"].x) < 1.0,
-		"the Pack shows the shortcut pad as a + (Q top, E left, R right, T bottom)")
-	check(String((pp["left"] as Control).get_meta("item")) == "chisel", "and the Chisel on its left")
+		"the quick keys sit in a + (T top, Q left, E right, R bottom)")
+	check(String((pp["down"] as Control).get_meta("item")) == "bonk" and String((pp["up"] as Control).get_meta("item")) == "ability_1",
+		"R shows Bonk, T the class ability")
 	var sq := true
 	for slot: Control in s.hud._belt_items + s.hud._pack_bar:
 		sq = sq and is_equal_approx(slot.size.x, slot.size.y)
@@ -238,7 +229,6 @@ func _pack_flow(s: GameSession) -> void:
 		sq = sq and is_equal_approx((s.hud._pad_tiles[d] as Control).size.y, Hud.PAD_PX)
 	check(sq, "every hotbar slot is square and every shortcut arm %d px tall (%s)" % [Hud.PAD_PX, str(s.hud._belt_items[0].size)])
 	await shot("30b_pack_pad")
-	ctl.assign_pad("left", "", "defense")
 	Inputs.using_pad = false
 	await press("inventory")
 	check(s.hud._dialog == null and not ctl.ui_open, "I closes the Pack")
@@ -248,13 +238,15 @@ func _pack_flow(s: GameSession) -> void:
 	await tap_key(KEY_8)
 	check(ctl.sel == 7 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "8 selects the Pantograph")
 	check(s.hud._hand_label.text == "PANTOGRAPH IN HAND" and s.hud._verb_labels[0].text == "Mark corner", "the hand label names it, and the triggers' verbs")
-	s.player.dig_cd = 0.0
 	await tap_key(KEY_R)
-	check(s.player.dig_cd > 0.0 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "R swings Bonk (the Pantograph stays in hand)")
-	await wait(0.6)
-	s.player.dig_cd = 0.0
+	check(ctl.current() == "bonk" and ctl.hand_from == "down" and s.hud._hand_label.text == "BONK IN HAND", "R takes up Bonk")
+	await frames(2)
+	check(String(s.hud._pad_tiles["down"].get_meta("style")) == "sel", "and the R arm is outlined while it's in hand")
+	await tap_key(KEY_8)
 	await tap_pad(JOY_BUTTON_DPAD_RIGHT)
-	check(s.player.dig_cd > 0.0, "D-pad right swings Bonk")
+	check(ctl.sel == 7 and ctl.hotbar[7] == "bonk" and ctl.current() == "bonk", "D-pad right (E) swaps slot 8's Pantograph for the Bonk from the Pack (%s)" % ctl.hotbar[7])
+	await tap_key(KEY_Q)
+	check(ctl.hotbar[7] == "pantograph" and ctl.tool == PlayerController.Tool.PANTOGRAPH, "Q swaps it back")
 	var seen := {}
 	for i in 9:
 		var wheel := InputEventMouseButton.new()
@@ -734,8 +726,8 @@ func _run() -> void:
 	await frames(10)
 	await shot("22_siege_yard")
 	# --- v1.2: target outline, floor-laid conveyor, key swap, team blocks, water, lava ---
-	check(Inputs.KEYS["shortcut_up"][0] == KEY_Q and Inputs.KEYS["shortcut_left"][0] == KEY_E and Inputs.KEYS["shortcut_right"][0] == KEY_R
-		and Inputs.KEYS["shortcut_down"][0] == KEY_T and Inputs.KEYS["interact"][0] == KEY_F, "Q E R T are the shortcut pad, F pilots siege machines")
+	check(Inputs.KEYS["item_prev"][0] == KEY_Q and Inputs.KEYS["item_next"][0] == KEY_E and Inputs.KEYS["weapon"][0] == KEY_R
+		and Inputs.KEYS["quick_ability_1"][0] == KEY_T and Inputs.KEYS["interact"][0] == KEY_F, "Q / E swap the slot's item, R the weapon, T the ability, F pilots siege machines")
 	s.ctl.first_person = true
 	s.player.position = Vector3(pad) + Vector3(-3.5, 0, -4.5)
 	s.player.vel = Vector3.ZERO

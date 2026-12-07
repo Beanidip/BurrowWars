@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Quick keys: Q / E swap the slot's item, R weapon, T ability
+
+| Change | Files |
+|---|---|
+| **Q / E** (D-pad Left / Right) swap what's in the selected slot for the previous / next thing of its kind from the Pack (Dirt -> Stone -> Ice...), skipping entries already on the bar; the slot keeps it and the loadout is saved. Their arms show what they'd swap in | `actors/player_controller.gd`, `ui/hud.gd` |
+| **R** (D-pad Down) takes up the last weapon held - Bonk, Wrench or Pump Gun - selecting its slot or holding it off the bar; saved with the loadout | `actors/player_controller.gd`, `core/inputs.gd` |
+| **T** (D-pad Up) fires class ability 1 (was Z; X stays ability 2) | `core/inputs.gd` |
+| The contextual Left / Down pad, its per-category bindings and the Pack's category row are gone; worn gear now goes in slot 9 and the right mouse uses it (shop texts updated); opening a menu lets go of held gear on any key | `actors/player_controller.gd`, `ui/hud.gd`, `match/class_defs.gd` |
+| Tutorial: the Chisel step uses slot 9, the Bonk step names R; help, settings groups and tests updated | `match/tutorial.gd`, `ui/main_menu.gd`, `ui/settings_panel.gd`, `tests/` |
+
 ## Unreleased - UI handoff: slot jobs, contextual shortcuts, Pack, per-mode HUD
 
 | Change | Files |

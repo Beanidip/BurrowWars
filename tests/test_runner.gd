@@ -3431,11 +3431,12 @@ func test_moves_and_blasts() -> void:
 	run(m, Config.JETPACK_TIME)
 	var lift := [light.position.y - float(y0[0]), heavy.position.y - float(y0[1])]
 	check(lift[1] > 1.0 and lift[1] < lift[0] * 0.65, "carrying cheese, the jetpack lifts about half as far (%.1f vs %.1f)" % [lift[1], lift[0]])
-	# keys: the shortcut pad is Q E R T, F uses machines, C sets the tool up
-	check(Inputs.KEYS["shortcut_up"][0] == KEY_Q and Inputs.KEYS["shortcut_left"][0] == KEY_E and Inputs.KEYS["shortcut_right"][0] == KEY_R
-		and Inputs.KEYS["shortcut_down"][0] == KEY_T and Inputs.KEYS["interact"][0] == KEY_F and Inputs.KEYS["tool_config"][0] == KEY_C
-		and Inputs.KEYS["inventory"][0] == KEY_I and not Inputs.KEYS.has("slot_1") and not Inputs.KEYS.has("cat_blocks"),
-		"the shortcut pad: Q top, E left, R right, T bottom; F to use machines; I the Pack; C for tool settings")
+	# keys: Q / E swap the slot's item, R the weapon, T / X the abilities, F uses machines, C sets the tool up
+	check(Inputs.KEYS["item_prev"][0] == KEY_Q and Inputs.KEYS["item_next"][0] == KEY_E and Inputs.KEYS["weapon"][0] == KEY_R
+		and Inputs.KEYS["quick_ability_1"][0] == KEY_T and Inputs.KEYS["quick_ability_2"][0] == KEY_X
+		and Inputs.KEYS["interact"][0] == KEY_F and Inputs.KEYS["tool_config"][0] == KEY_C
+		and Inputs.KEYS["inventory"][0] == KEY_I and not Inputs.KEYS.has("shortcut_up") and not Inputs.KEYS.has("cat_blocks"),
+		"Q / E swap the slot's item, R the weapon, T and X the abilities; F to use machines; I the Pack; C for tool settings")
 	# TNT and team gadgets
 	var o := ARENA + Vector3i(0, 0, 5)
 	m.world.set_block(o + Vector3i(1, 0, 0), Blocks.TEAM_RED)
@@ -4722,13 +4723,14 @@ func test_tutorial() -> void:
 			dug += 1
 	guide.poll()
 	check(dug >= 3 and guide.step == 5, "digging 3 blocks ticks off step 5 (%d dug)" % dug)
-	# 6 a block in hand, Down for the Chisel
+	# 6 the Chisel in slot 9
 	ctl.pick_number(1)
 	guide.poll()
-	check(guide.step == 5 and guide.text_for(5).contains(Inputs.key_name("shortcut_down")), "step 6 names the Down shortcut")
-	ctl.invoke_shortcut("down")
+	check(guide.step == 5 and guide.text_for(5).contains(Inputs.key_name("item_9")), "step 6 names slot 9")
+	ctl.pick_number(9)
 	guide.poll()
-	check(guide.step == 6, "Down with a block in hand takes the Chisel: step 6 done")
+	check(guide.step == 6, "the Chisel in hand: step 6 done")
+	check(guide.text_for(6).contains(Inputs.key_name("weapon")), "the bonk step names the weapon key")
 	check(m.markers.size() == 1 and String(m.markers[0]["text"]) == "Practice Rat", "the practice rat is marked")
 	# 5 bonk the practice rat
 	me.position = guide.dummy.position + Vector3(1.2, 0, 0)
@@ -5551,7 +5553,7 @@ func test_gamepad_input() -> void:
 	## controller's buttons once you use it, and the sticks drive the rat.
 	for action: String in ["move_forward", "move_back", "move_left", "move_right", "look_left", "look_right", "look_up", "look_down",
 			"jump", "dash", "descend", "interact", "tool_config", "dig", "place", "next_item", "prev_item",
-			"shortcut_up", "shortcut_left", "shortcut_right", "shortcut_down", "drop_cheese", "camera_toggle", "pause", "workshop"]:
+			"quick_ability_1", "item_prev", "item_next", "weapon", "drop_cheese", "camera_toggle", "pause", "workshop"]:
 		var has_pad := false
 		for e in InputMap.action_get_events(action):
 			has_pad = has_pad or e is InputEventJoypadButton or e is InputEventJoypadMotion
@@ -5605,7 +5607,7 @@ func test_gamepad_input() -> void:
 	r.on_ladder = false
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_B))
 	check(r.dash_pressed, "on the ground B dashes")
-	# the hotbar on a controller: LB / RB step through the nine slots, the D-pad is the shortcut pad
+	# the hotbar on a controller: LB / RB step through the nine slots, the D-pad holds the quick keys
 	ctl.default_layout()
 	ctl.pick_number(1)
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
@@ -5617,12 +5619,7 @@ func test_gamepad_input() -> void:
 	check(ctl.sel == 0, "RB past slot 9 wraps round to slot 1")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN))
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN, false))
-	check(ctl.tool == PlayerController.Tool.CHISEL, "D-pad Down with a block in hand: the Chisel")
-	ctl.assign_slot(8, "")
-	ctl.pick_number(1)
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN))
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN, false))
-	check(ctl.tool == PlayerController.Tool.CHISEL and ctl.hand_from == "down" and ctl.sel == 0, "off the bar: the Chisel in hand, slot 1 kept for the wheel")
+	check(ctl.current() == "bonk" and ctl.hand_from == "down" and ctl.sel == 0, "D-pad Down: Bonk in hand off the bar, slot 1 kept for the wheel")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
 	check(ctl.sel == 1 and ctl.hand == "" and ctl.current() == ctl.hotbar[1], "and RB goes on from slot 1 through the bar")
 	# a blueprint is turned from the C menu
@@ -8031,15 +8028,16 @@ func test_hotbar_and_pack() -> void:
 	## The UI handoff: nine slots with fixed jobs (1-2 blocks, 3-4 mobility,
 	## 5-6 traps and defence, 7-8 weapons and tools, 9 Flex); the wheel / LB
 	## RB step through all nine, wrapping; 1-9 pick a slot. Beside them four
-	## shortcuts in a + (Q E R T, the D-pad): Up and Right global (the class
-	## ability, Bonk), Left and Down following the item in hand.
+	## quick keys in a + (the D-pad): Q / E swap the selected slot's item for
+	## the previous / next of its kind in the Pack, R takes up the last weapon,
+	## T fires the class ability.
 	var m := new_match()
 	var r := arena_rat(m, 0, "builder")
 	flat_arena(m, ARENA, 6)
 	r.gadgets.clear()
 	r.gadgets["trap"] = 2
 	r.gadgets["spring"] = 0
-	r.gear = "jetpack"
+	r.gear = ""
 	r.mats["dirt"] = 5
 	r.mats["stone"] = 0
 	r.mats["ice"] = 2
@@ -8050,12 +8048,12 @@ func test_hotbar_and_pack() -> void:
 	check(ctl.hotbar.size() == 9 and ctl.current() == "dirt" and ctl.cat == "blocks", "a fresh bar of nine, dirt in hand (%s)" % str(ctl.hotbar))
 	check(ctl.hotbar[1] == "stone" and ctl.hotbar[2] == "" and ctl.hotbar[4] == "trap" and ctl.hotbar[6] == "pantograph"
 		and ctl.hotbar[7] == "paintbrush" and ctl.hotbar[8] == "chisel", "dirt and stone, mobility empty, the trap in 5, Pantograph and Brush in 7-8, Chisel in Flex (%s)" % str(ctl.hotbar))
-	check(ctl.pad_binding("up") == "ability_1" and ctl.pad_binding("right") == "bonk", "Up: the class ability; Right: Bonk")
-	check(ctl.pad_binding("left") == "@other" and ctl.pad_binding("down") == "@chisel", "with a block in hand Left takes the other block, Down the Chisel")
+	check(String(ctl.pad_arm("up").it) == "ability_1" and String(ctl.pad_arm("down").it) == "bonk", "T (Up): the class ability; R (Down): Bonk")
 	# the Pack lists everything, by section
 	var all := ctl.pack_entries()
-	for it: String in ["ability_1", "bonk", "jetpack", "trap", "dirt", "stone", "paint", "chisel", "pantograph", "paintbrush", "cheese", "scrap", "@other", "@gear"]:
+	for it: String in ["ability_1", "bonk", "trap", "dirt", "stone", "paint", "chisel", "pantograph", "paintbrush", "cheese", "scrap"]:
 		check(all.has(it), "the Pack lists %s" % it)
+	check(not all.any(func(it: String) -> bool: return it.begins_with("@")), "and no shortcut actions any more")
 	check(not all.has("spring"), "but not a trap you have none of")
 	check(ctl.item_name("bonk") == "Bonk" and ctl.item_name("paintbrush").begins_with("Colour Brush") and ctl.item_name("pantograph") == "Pantograph",
 		"Bonk, Colour Brush and Pantograph by name")
@@ -8091,68 +8089,66 @@ func test_hotbar_and_pack() -> void:
 	check(ctl.sel == 0, "past 9 comes 1")
 	ctl.cycle_item(-1)
 	check(ctl.sel == 8, "and before 1 comes 9")
-	# the verify flow: the Pantograph (7) in hand, R Bonks, the Pantograph stays
+	# R: the last weapon (Bonk, none held yet), taken up off the bar; 7 goes back
 	ctl._unhandled_input(_key(KEY_7))
 	check(ctl.sel == 6 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "7 selects the Pantograph")
-	check(ctl.pad_binding("left") == "@rotate" and ctl.pad_binding("down") == "@mirror" and not bool(ctl.pad_arm("left").ok),
-		"holding the Pantograph, Left rotates and Down mirrors the copy (nothing copied yet: dimmed)")
+	ctl._unhandled_input(_key(KEY_R))
+	ctl._unhandled_input(_key(KEY_R, false))
+	check(ctl.current() == "bonk" and ctl.hand == "bonk" and ctl.hand_from == "down" and ctl.cat == "bonk" and ctl.tool == PlayerController.Tool.DIG,
+		"R takes up Bonk (off the bar)")
 	var guard := arena_rat(m, 1, "builder")
 	guard.position = r.position + Vector3(1.0, 0, 0)
 	r.dig_cd = 0.0
-	ctl._unhandled_input(_key(KEY_R))
-	ctl._unhandled_input(_key(KEY_R, false))
-	check(r.dig_cd > 0.0, "R invokes Bonk: it swings (cooldown %.2f)" % r.dig_cd)
-	check(ctl.tool == PlayerController.Tool.PANTOGRAPH and ctl.sel == 6, "and the Pantograph stays in hand")
+	check(ctl._lmb_digs(), "the left mouse swings it")
+	ctl._swing()
+	check(r.dig_cd > 0.0, "and a swing bonks (cooldown %.2f)" % r.dig_cd)
 	guard.position = Vector3(ARENA) + Vector3(-5, 0, -5)
-	r.dig_cd = 0.0
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_RIGHT))
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_RIGHT, false))
-	check(r.dig_cd > 0.0, "D-pad right invokes Bonk too")
-	# an ability on a shortcut fires straight away
+	ctl._unhandled_input(_key(KEY_7))
+	check(ctl.hand == "" and ctl.tool == PlayerController.Tool.PANTOGRAPH, "7: the Pantograph back in hand")
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN))
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN, false))
+	check(ctl.current() == "bonk", "D-pad Down takes up the weapon too")
+	# T: the class ability, straight away, the hand untouched
 	ctl.aim = {"cell": ARENA + Vector3i(2, -1, 0), "normal": Vector3i(0, 1, 0), "point": Vector3(ARENA) + Vector3(2.5, 0, 0.5)}
 	r.ability_cd[0] = 0.0
-	ctl._unhandled_input(_key(KEY_Q))
-	ctl._unhandled_input(_key(KEY_Q, false))
-	check(float(r.ability_cd[0]) > 0.0 and ctl.sel == 6, "Q fires the ability on top (the bar is untouched)")
+	ctl._unhandled_input(_key(KEY_T))
+	ctl._unhandled_input(_key(KEY_T, false))
+	check(float(r.ability_cd[0]) > 0.0 and ctl.current() == "bonk", "T fires the class ability (the hand is untouched)")
 	check(String(ctl.pad_arm("up").why).ends_with(" s"), "and its arm shows the cooldown")
-	# the contextual arms, by what's in hand
+	# Q / E: the selected slot swaps to the previous / next thing of its kind in the Pack
 	ctl.pick_number(1)
+	var choices := ctl.slot_choices(0)
+	check(choices[0] == "dirt" and choices.has("ice") and choices.has("paint") and not choices.has("stone"),
+		"slot 1 can take the blocks you have, not the Stone on slot 2 (%s)" % str(choices))
+	check(String(ctl.pad_arm("right").it) == choices[1] and String(ctl.pad_arm("left").it) == choices[-1], "E shows the next block, Q the one before")
 	ctl._unhandled_input(_key(KEY_E))
-	check(ctl.sel == 1 and ctl.current() == "stone", "a block in hand: E takes the other block")
-	ctl._unhandled_input(_key(KEY_T))
-	check(ctl.current() == "chisel" and ctl.tool == PlayerController.Tool.CHISEL, "T takes the Chisel")
-	check(ctl.pad_binding("down") == "@build", "holding the Chisel, Down goes back to building")
-	ctl._unhandled_input(_key(KEY_T))
-	check(ctl.sel == 1 and ctl.current() == "stone", "T: back to the last building slot")
+	check(ctl.sel == 0 and ctl.hotbar[0] == choices[1] and ctl.current() == choices[1], "E: slot 1 now holds %s" % choices[1])
+	ctl._unhandled_input(_key(KEY_Q))
+	check(ctl.hotbar[0] == "dirt", "Q: back to dirt")
+	ctl._unhandled_input(_key(KEY_Q))
+	check(ctl.hotbar[0] == choices[-1], "Q again wraps round to %s" % choices[-1])
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_RIGHT))
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_RIGHT, false))
+	check(ctl.hotbar[0] == "dirt", "D-pad Right is E: round to dirt again")
 	ctl.pick_number(5)
-	check(ctl.held_scope() == "defense" and String(ctl.pad_arm("left").it) == "jetpack", "a trap in hand, no Wrench: Left is the worn gear")
-	check(not bool(ctl.pad_arm("down").ok) and String(ctl.pad_arm("down").why) == "Slot 6 is empty", "Down (the other trap) is dimmed: slot 6 is empty")
-	# hold-to-use gear: the jetpack burns while the shortcut is held, even across a slot change
-	ctl._unhandled_input(_key(KEY_E))
-	check(r.gear_pressed and ctl._gear_key == "shortcut_left", "E (Left: the jetpack) uses the gear")
-	ctl.pick_number(1)
-	ctl._unhandled_input(_key(KEY_E, false))
-	check(ctl._gear_key == "", "and letting go stops it, though the hand changed category meanwhile")
-	# Left / Down bound per category, or for all categories
-	ctl.assign_pad("down", "ice", "blocks")
-	check(ctl.pad_binding("down") == "ice" and ctl.pad_scope("down") == "blocks", "Down bound to ice for blocks")
-	ctl.pick_number(5)
-	check(ctl.pad_binding("down") == "@other", "but a trap in hand keeps its own Down")
-	ctl.assign_pad("left", "jetpack", "all")
+	check(not bool(ctl.pad_arm("left").ok) and not bool(ctl.pad_arm("right").ok), "a trap and no other defence owned: Q / E dimmed")
+	ctl.cycle_slot(1)
+	check(ctl.hotbar[4] == "trap", "and they change nothing")
 	ctl.pick_number(7)
-	check(ctl.pad_binding("left") == "jetpack" and ctl.pad_scope("left") == "all", "the Jetpack on Left for all categories, whatever is in hand")
-	ctl.assign_pad("left", "", "all")
-	check(ctl.pad_binding("left") == "@rotate", "cleared: Left follows the hand again")
-	ctl.pick_number(1)
-	ctl._unhandled_input(_key(KEY_T))
-	check(ctl.current() == "ice" and ctl.hand == "" and ctl.sel == ctl.hotbar.find("ice") or (ctl.hand == "ice" and ctl.hand_from == "down"),
-		"T (ice for blocks) takes the ice in hand")
-	ctl.pick_number(1)
-	ctl.assign_pad("down", "", "blocks")
-	# cheese on a shortcut drops one
-	ctl.assign_pad("up", "cheese")
-	check(String(ctl.pad_arm("up").verb) == "Drop one" and not bool(ctl.pad_arm("up").ok), "cheese on a shortcut: Drop one (none carried: dimmed)")
-	ctl.assign_pad("up", "ability_1")
+	ctl.cycle_slot(1)
+	check(ctl.hotbar[6] == "bonk" and ctl.current() == "bonk", "E on the Pantograph's slot: the Bonk from the Pack (%s)" % ctl.hotbar[6])
+	ctl.cycle_slot(1)
+	check(ctl.hotbar[6] == "pantograph", "and E again: the Pantograph back")
+	# worn gear goes in Flex, used with the right mouse
+	r.gear = "jetpack"
+	check(ctl.gear_to_flex() == 8 and ctl.hotbar[8] == "jetpack", "the jetpack put on goes in slot 9")
+	ctl.pick_number(9)
+	ctl._secondary()
+	check(r.gear_pressed and ctl._gear_key == "place", "right mouse with it in hand uses it")
+	ctl.cancel_holds()
+	check(ctl._gear_key == "", "a dialog opening over it lets go")
+	ctl.assign_slot(8, "chisel")
+	r.gear = ""
 	# something bought goes in the first empty slot of its pair, never Flex
 	r.gadgets["spring"] = 1
 	check(ctl.place_new("spring") == 2 and ctl.hotbar[2] == "spring", "a Spring bought goes in slot 3")
@@ -8170,7 +8166,6 @@ func test_hotbar_and_pack() -> void:
 	check(m.world.get_cell(ARENA + Vector3i(-2, 0, -2)) != Blocks.AIR and int(r.gadgets["trap"]) == 1, "right mouse places the trap")
 	ctl.select("blocks", "paintbrush")
 	check(ctl.tool == PlayerController.Tool.BRUSH and not ctl._lmb_digs(), "the paintbrush's left click paints instead of digging")
-	check(ctl.pad_binding("left") == "@sample" and ctl.pad_binding("down") == "@palette", "holding the Brush, Left samples and Down opens the palette")
 	var wall := ARENA + Vector3i(0, 0, 2)
 	m.world.set_block(wall, Blocks.DIRT)
 	r.dig_cd = 0.0
@@ -8187,15 +8182,25 @@ func test_hotbar_and_pack() -> void:
 	r.gadgets["trap"] = 0
 	ctl._process(0.01)
 	check(ctl.hotbar[4] == "trap", "a used-up trap stays in slot 5")
-	# the Menagerie kit: the Wrench and Pump Gun in 7-8; a trap in hand, Left takes the Wrench
+	# the Menagerie kit: the Wrench and Pump Gun in 7-8; R takes up the last one held
 	r.gadgets["wrench"] = 1
 	r.gadgets["pumpgun"] = 1
 	r.gadgets["trap"] = 1
 	ctl.default_layout()
 	check(ctl.hotbar[6] == "wrench" and ctl.hotbar[7] == "pumpgun", "owned Wrench and Pump Gun seed 7 and 8 (%s)" % str(ctl.hotbar))
+	ctl.pick_number(7)
 	ctl.pick_number(5)
-	ctl._unhandled_input(_key(KEY_E))
-	check(ctl.current() == "wrench" and ctl.sel == 6 and ctl.trigger_verbs()[1] == "Repair / upgrade", "a trap in hand, E equips the Wrench (RMB: repair / upgrade)")
+	ctl._unhandled_input(_key(KEY_R))
+	check(ctl.current() == "wrench" and ctl.sel == 6 and ctl.hand == "" and ctl.trigger_verbs()[1] == "Repair / upgrade",
+		"the Wrench held last: R selects its slot (RMB: repair / upgrade)")
+	ctl.pick_number(8)
+	ctl.pick_number(1)
+	ctl._unhandled_input(_key(KEY_R))
+	check(ctl.current() == "pumpgun" and ctl.sel == 7, "the Pump Gun held last: R picks it")
+	r.gadgets["pumpgun"] = 0
+	ctl.pick_number(1)
+	ctl._unhandled_input(_key(KEY_R))
+	check(ctl.current() == "bonk", "a weapon no longer owned: R falls back to Bonk")
 	remove_child(ctl)
 	ctl.free()
 	end(m)
@@ -8219,12 +8224,14 @@ func test_saved_loadouts() -> void:
 	add_child(ctl)
 	check(ctl.hotbar[2] == "spring", "a fresh kit: the Spring in 3")
 	ctl.assign_slot(3, "spring")
-	ctl.assign_pad("left", "trap", "blocks")
-	ctl.assign_pad("right", "ability_1")
+	ctl.pick_number(1)
+	ctl.cycle_slot(1)   # (Q / E changes are saved too)
+	var swapped := ctl.hotbar[0]
 	var cfg := ConfigFile.new()
 	check(cfg.load(path) == OK and cfg.has_section_key("loadouts", "builder_race"), "the loadout is saved for this class and mode")
+	check((cfg.get_value("loadouts", "builder_race") as Dictionary).get("weapon", "") == "bonk", "with the last weapon")
 	ctl.default_layout()
-	check(ctl.hotbar[3] == "spring" and ctl.hotbar[2] == "" and (ctl.pad_over["blocks"] as Dictionary)["left"] == "trap" and ctl.pad_binding("right") == "ability_1",
+	check(ctl.hotbar[3] == "spring" and ctl.hotbar[2] == "" and ctl.hotbar[0] == swapped and swapped != "dirt",
 		"and comes back as it was left (%s)" % str(ctl.hotbar))
 	# a bad entry in a saved slot moves to a legal one
 	var data: Dictionary = cfg.get_value("loadouts", "builder_race")
@@ -8236,7 +8243,7 @@ func test_saved_loadouts() -> void:
 	r.class_id = "scout"
 	r.cls = ClassDefs.CLASSES["scout"]
 	ctl.revalidate()
-	check(ctl.pad_binding("up") == "ability_1" and ctl.hotbar[8] == "ability_2", "a class change: the Scout's own kit, Beacon in Flex (%s)" % str(ctl.hotbar))
+	check(String(ctl.pad_arm("up").it) == "ability_1" and ctl.hotbar[8] == "ability_2", "a class change: the Scout's own kit, Beacon in Flex (%s)" % str(ctl.hotbar))
 	PlayerController.loadouts_on = false
 	PlayerController.loadout_path = "user://loadouts.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -8830,9 +8837,10 @@ func test_review_fixes_workshop() -> void:
 	ctl.rat = r
 	add_child(ctl)
 	r.gear = "jetpack"
-	ctl.assign_pad("left", "jetpack")
-	ctl.invoke_shortcut("left")
-	check(ctl._gear_key == "shortcut_left", "(the jetpack held on its shortcut)")
+	ctl.default_layout()
+	ctl.pick_number(9)
+	ctl._secondary()
+	check(ctl.hotbar[8] == "jetpack" and ctl._gear_key == "place", "(the jetpack in slot 9, held on the right mouse)")
 	ctl.cancel_holds()
 	check(ctl._gear_key == "", "a dialog opening over held gear lets go of it")
 	remove_child(ctl)

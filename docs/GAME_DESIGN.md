@@ -217,13 +217,14 @@ To add another: a new id in `scripts/match/mutators.gd`, then `m.has_mutator(id)
 | Scrap per block | 2 x multiplier |
 | Multiplier | 1 + (blue + red score) / goal x 1.5, applied to newly mined scrap only |
 
-## The hand, the bar and the shortcuts (UI handoff)
+## The hand, the bar and the quick keys (UI handoff)
 
 The player should always be able to say what is in hand and what each trigger will do.
 
 - **Nine slots with jobs.** 1-2 blocks, 3-4 mobility, 5-6 traps and defense, 7-8 weapons and tools, 9 Flex. The jobs keep familiar items in familiar places; a wrong slot is refused with its reason. Empty slots and used-up stacks (0) keep their place. The wheel / LB RB move exactly one slot, wrapping.
-- **Two global shortcuts, two contextual ones.** Up is the class ability, Right is Bonk, whatever is in hand, and neither changes the hand. Left and Down follow the hand's category (block: other block / Chisel; mobility: gear / other; defense: Wrench / other; tools: gear / other; Chisel: gear / back to building; Pantograph: rotate / mirror; Brush: sample / palette; Flex: gear / back to building). "Other" picks the pair partner, or from Flex or an off-bar tool the last slot used in that pair. "Use worn gear" falls back to the second class ability, then an empty arm.
-- **Bindings are separate from ownership.** Owned counts, slot bindings, the last numbered slot, the actual hand and each shortcut's scope are kept apart; buying gear keeps custom shortcuts; layouts save per class and mode, are checked when they load (legal slots kept, others moved to a free slot of their pair, the rest left in the Pack) and are rebuilt for a new class.
+- **Four quick keys in a + (the D-pad).** Q / E (Left / Right) swap what is *in* the selected slot for the previous / next owned entry that fits its job, in Pack order, skipping entries on other slots; the slot keeps the new entry and the old one goes back to the Pack. This lets two slots per job reach everything owned without opening the Pack. R (Down) takes up the last weapon held (Bonk, Wrench, Pump Gun; Bonk when the last is no longer owned): its slot if it's on the bar, else held off the bar. T (Up) fires the first class ability without touching the hand; X fires the second.
+- **Gear lives on the bar.** Worn gear goes in Flex (slot 9) when it's put on and is used with the place trigger while in hand, so using it is a choice of hand like any item.
+- **Bindings are separate from ownership.** Owned counts, slot contents, the last numbered slot, the actual hand and the last weapon are kept apart; layouts save per class and mode, are checked when they load (legal slots kept, others moved to a free slot of their pair, the rest left in the Pack) and are rebuilt for a new class.
 - **One objective on screen.** Top centre names what the mode asks (race scores and goal; scrap "bank now"; Menagerie day / night, vault, machines, Ready votes; Free Build colour, copy, flight). Near the portrait: carried cheese pips, scrap, Menagerie knock marks. Near the crosshair: what the place trigger will do there, or why not.
 
 ## Classes
@@ -449,7 +450,7 @@ wall spring (flings back whatever runs into it).
 - **Ladders:** Q while aiming at a ladder extends that stack - upward from its top half, downward from its bottom half - even when the end of the stack is out of normal reach.
 - **Highways and conveyors** are laid into the floor block you aim at (dirt, grass, stone, wood, brick, ice); the block you swap out goes to your stash. Aimed at a wall they go beside it as before.
 - **Target square:** a see-through team-colour outline on the aimed face. The edge nearest the crosshair is solid, and a conveyor runs toward it.
-- **Keys:** J changes the Q slot, F pilots siege machines (it was T before the shortcut pad).
+- **Keys:** J changes the Q slot, F pilots siege machines (it was T before the quick keys).
 - **Digger:** Burrow Sense removed. Default dig is the same as every class; Super Dig (E) is the old big dig.
 - **Builder:** Highway ability removed (highways are still sold). Team gates are free. Team Block moved from an ability to a Q gadget (v1.8).
 - **Team block:** solid only for its own team. Enemies and loose objects pass through; enemies cannot dig it; its team removes it in one hit; explosions destroy it.

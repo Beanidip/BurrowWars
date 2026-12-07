@@ -89,13 +89,13 @@ func text_for(i: int) -> String:
 			var pick := "%s / %s step along the bar to slot 3" % [k.call("prev_item"), k.call("next_item")] if Inputs.using_pad else "Press %s" % k.call("item_3")
 			return "Close the Pack. %s for the Spring, aim at the ground and press %s to put it down. Then jump on it!" % [pick, k.call("place")]
 		"dig":
-			return "Hold %s on the ground to dig. Dig 3 blocks: the dirt and stone go into your pack." % k.call("dig")
+			return "Hold %s on the ground to dig. Dig 3 blocks: the dirt and stone go into your Pack. (With a block slot picked, %s / %s swap it for another block you have.)" % [
+				k.call("dig"), k.call("item_prev"), k.call("item_next")]
 		"chisel":
-			var one := "%s to slot 1" % k.call("prev_item") if Inputs.using_pad else "Press %s" % k.call("item_1")
-			return "%s for dirt. With a block in hand, %s (the bottom shortcut) takes the Chisel for fine detail - press it now. %s again goes back to building." % [
-				one, k.call("shortcut_down"), k.call("shortcut_down")]
+			var nine := "%s to slot 9" % k.call("prev_item") if Inputs.using_pad else "Press %s" % k.call("item_9")
+			return "Tools live in slots 7-9. %s for the Chisel: it carves fine detail out of blocks." % nine
 		"bonk":
-			return "A Practice Rat is waiting outside your base (marked). Walk up to it and press %s (the right shortcut: Bonk, whatever you hold). A bonked rat drops a cheese if it carries one." % k.call("shortcut_right")
+			return "A Practice Rat is waiting outside your base (marked). Press %s to take up your weapon (Bonk), walk up to it and press %s. A bonked rat drops a cheese if it carries one." % [k.call("weapon"), k.call("dig")]
 		"cheese":
 			return "Golden cheese is buried just outside your base (marked). Dig down to it and walk into it to pick it up."
 		"home":

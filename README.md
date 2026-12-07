@@ -78,8 +78,8 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 Every key can be rebound (Esc > Settings & Controls). A controller works everywhere, menus
 included; its layout is in the pause menu (Esc / Start) during a match. On the results screen, W A S D and Space emote.
 
-**The hotbar and the shortcut pad.** Along the bottom: one bar of nine slots, and beside it four
-shortcuts in a + shape. Each pair of slots has a job, named above it:
+**The hotbar and the quick keys.** Along the bottom: one bar of nine slots, and beside it four
+quick keys in a + shape, like a D-pad. Each pair of slots has a job, named above it:
 
 | Slots | Job | For example |
 |---|---|---|
@@ -87,7 +87,7 @@ shortcuts in a + shape. Each pair of slots has a job, named above it:
 | 3-4 | Mobility | ladders, springs, highways, conveyors |
 | 5-6 | Traps & defense | traps, TNT, gates, sentries |
 | 7-8 | Weapons & tools | the Wrench and Pump Gun (Menagerie), Pantograph and Colour Brush |
-| 9 | Flex | anything: a spare block, a siege machine, the Chisel, a second ability |
+| 9 | Flex | anything: worn gear, a spare block, a siege machine, the Chisel, a second ability |
 
 The mouse wheel (LB / RB on a controller) steps through the whole bar a slot at a time, wrapping
 from 9 to 1; 1-9 pick a slot directly. Selecting only takes the item in hand (gold outline). An
@@ -95,42 +95,33 @@ empty slot keeps its job; a used-up stack stays where it is and reads 0. Above t
 hand and what each trigger does with it ("LMB Dig - RMB Deploy"); under the crosshair, what the
 place trigger would do there, or why it can't ("Occupied", "Need 1 stone").
 
-| Shortcut | Key | Controller | Does |
+| Quick key | Key | Controller | Does |
 |---|---|---|---|
-| Up | Q | D-pad up | your class ability (every category) |
-| Right | R | D-pad right | Bonk (every category) - the item in hand stays |
-| Left | E | D-pad left | follows the hand (teal) |
-| Down | T | D-pad down | follows the hand (teal) |
+| Left | Q | D-pad left | the selected slot takes the previous thing of its kind from your Pack |
+| Right | E | D-pad right | the selected slot takes the next thing of its kind from your Pack |
+| Down | R | D-pad down | your weapon: the last of Bonk, Wrench or Pump Gun you held (Bonk at first) |
+| Up | T | D-pad up | your class ability (X: the second one) |
 
-| In hand | Left (E) | Down (T) |
-|---|---|---|
-| A block | the other block | the Chisel |
-| Mobility | use worn gear | the other mobility item |
-| A trap or defense | the Wrench (else worn gear) | the other trap |
-| A weapon or tool | use worn gear | the other one |
-| Chisel | use worn gear | back to the last building slot |
-| Pantograph | turn the copy | mirror the copy |
-| Colour Brush | sample a colour | the palette |
-| Anything else (Flex) | use worn gear | back to the last building slot |
-
-"Use worn gear" with no gear uses the class's second ability. A shortcut that can't do anything
-right now is dimmed (the Pack says why); a contextual arm flashes when its job changes.
+Q and E change what's *in* the slot, and the slot keeps it: with Dirt in slot 1, E gives Stone,
+Ice, Obsidian, a painted block... in turn (skipping whatever is already on another slot), and the
+one it held goes back in the Pack. In a trap slot they step through your traps, in a tools slot
+through the tools. Their arms (teal) show what they'd swap in, and are dimmed when there's nothing
+else of that kind. R takes the weapon up and selects its slot, or holds it off the bar (the R arm
+outlined) until you pick a slot again. Worn gear goes in slot 9 when you put it on; with it in
+hand the right mouse (LT) uses it.
 
 **The Pack (I, or View on a controller - anywhere).** Everything you have: your class's
 abilities, Bonk and the Menagerie weapons, the gear you wear, traps and gadgets, every block, the
-Chisel, Pantograph and Colour Brush, the cheese and scrap you carry, and the shortcut actions
-(Other in pair, Chisel, Use worn gear...). Point at an entry (or focus it with a controller): its
-legal slots light up, and an inspector says what it is and where it can go. 1-9 put it in that slot
-(a slot of the wrong job says why and changes nothing; two items that both fit swap). Q / E / R / T
-(a D-pad direction) bind it to that shortcut: Up and Right for every category, Left and Down for
-the category picked in the row above the pad ("All categories" overrides every one). On a
-controller, A opens **Choose slot**: LB / RB or the stick move, A places, B cancels. While the Pack
-is open those keys only assign. Workshop, Pack, Stash, Class and Colours always sit in the same
-tab positions; a tab you can't use here opens on why.
+Chisel, Pantograph and Colour Brush, and the cheese and scrap you carry. Point at an entry (or
+focus it with a controller): its legal slots light up, and an inspector says what it is and where
+it can go. 1-9 put it in that slot (a slot of the wrong job says why and changes nothing; two items
+that both fit swap). On a controller, A opens **Choose slot**: LB / RB or the stick move, A places,
+B cancels. Workshop, Pack, Stash, Class and Colours always sit in the same tab positions; a tab you
+can't use here opens on why.
 
 Buying says where the item went: "Spring in slot 3. 6 scrap left", or "added to Pack" with an
 Assign button when its pair is full. New gadgets fill the first empty slot of their pair, never
-Flex. Your layout is saved per class and mode (`user://loadouts.cfg`); a saved one is checked as it
+Flex. Your layout (and last weapon) is saved per class and mode (`user://loadouts.cfg`); a saved one is checked as it
 loads, so an item in a slot it no longer fits moves to a free slot of its pair or waits in the Pack.
 
 **The mouse does what the item in hand does.** Left digs and bonks unless the item has its own job:

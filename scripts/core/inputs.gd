@@ -13,11 +13,11 @@ const KEYS := {
 	"descend": [KEY_CTRL, "Sprint (climb down on ladders, in water, flying)"],
 	"dash": [KEY_SHIFT, "Dash"],
 	"camera_toggle": [KEY_V, "First / third person"],
-	# the shortcut pad: four shortcuts in a +, each invoking what the Pack put on it
-	"shortcut_up": [KEY_Q, "Shortcut pad: top"],
-	"shortcut_left": [KEY_E, "Shortcut pad: left"],
-	"shortcut_right": [KEY_R, "Shortcut pad: right"],
-	"shortcut_down": [KEY_T, "Shortcut pad: bottom"],
+	# the quick keys beside the bar (the D-pad in a +)
+	"item_prev": [KEY_Q, "Selected slot: previous item of its kind from the Pack"],
+	"item_next": [KEY_E, "Selected slot: next item of its kind from the Pack"],
+	"weapon": [KEY_R, "Weapon: take up your last Bonk / Wrench / Pump Gun"],
+	"quick_ability_1": [KEY_T, "Class ability 1"],
 	# the hotbar: nine slots (the mouse wheel steps through them all)
 	"item_1": [KEY_1, "Hotbar slot 1"],
 	"item_2": [KEY_2, "Hotbar slot 2"],
@@ -29,12 +29,11 @@ const KEYS := {
 	"item_8": [KEY_8, "Hotbar slot 8"],
 	"item_9": [KEY_9, "Hotbar slot 9"],
 	"tool_config": [KEY_C, "Tool settings (paint colour, turn / mirror / flip a blueprint)"],
-	"quick_ability_1": [KEY_Z, "Quick ability 1 (without switching)"],
-	"quick_ability_2": [KEY_X, "Quick ability 2 (without switching)"],
+	"quick_ability_2": [KEY_X, "Class ability 2"],
 	"interact": [KEY_F, "Use / pilot a machine (Menagerie by day: ready for night)"],
 	"drop_cheese": [KEY_G, "Drop one cheese"],
 	"workshop": [KEY_B, "Workshop"],
-	"inventory": [KEY_I, "Pack: everything you have; assign it to the hotbar and shortcuts"],
+	"inventory": [KEY_I, "Pack: everything you have; put it on the hotbar"],
 	"respawn": [KEY_K, "Respawn at base (with Ctrl)"],
 	"fly": [KEY_N, "Free Build: toggle flight"],
 	"save_map": [KEY_F5, "Free Build: save map"],
@@ -69,10 +68,10 @@ const PAD := {
 	"place": [["a", JOY_AXIS_TRIGGER_LEFT, 1]],
 	"next_item": [["b", JOY_BUTTON_RIGHT_SHOULDER]],
 	"prev_item": [["b", JOY_BUTTON_LEFT_SHOULDER]],
-	"shortcut_up": [["b", JOY_BUTTON_DPAD_UP]],
-	"shortcut_left": [["b", JOY_BUTTON_DPAD_LEFT]],
-	"shortcut_right": [["b", JOY_BUTTON_DPAD_RIGHT]],
-	"shortcut_down": [["b", JOY_BUTTON_DPAD_DOWN]],
+	"quick_ability_1": [["b", JOY_BUTTON_DPAD_UP]],
+	"item_prev": [["b", JOY_BUTTON_DPAD_LEFT]],
+	"item_next": [["b", JOY_BUTTON_DPAD_RIGHT]],
+	"weapon": [["b", JOY_BUTTON_DPAD_DOWN]],
 	"drop_cheese": [["b", JOY_BUTTON_LEFT_STICK]],   # tap: sprint on / off; hold: drop one cheese
 	"camera_toggle": [["b", JOY_BUTTON_RIGHT_STICK]],
 	"pause": [["b", JOY_BUTTON_START]],
@@ -82,14 +81,14 @@ const PAD_DEADZONE := 0.2
 ## Controller actions the "Remap all" walk goes through, in order (the sticks
 ## stay as they are; "descend" always shares "dash"'s button: PAD_LINKED).
 const PAD_REMAP := ["jump", "dash", "interact", "tool_config", "dig", "place", "next_item", "prev_item",
-	"shortcut_up", "shortcut_left", "shortcut_right", "shortcut_down", "drop_cheese", "camera_toggle", "workshop", "pause"]
+	"quick_ability_1", "item_prev", "item_next", "weapon", "drop_cheese", "camera_toggle", "workshop", "pause"]
 const PAD_LINKED := {"dash": "descend"}
 var pad_map: Dictionary = {}    # action -> [spec, ...]: PAD with the player's remaps on top
 const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump / double jump", "dash": "Dash (climb down on ladders, in water or flying)",
 	"interact": "Use / pilot a machine", "tool_config": "Tool settings (paint colour, blueprint)", "dig": "Left-hand use: dig / bonk / the tool's main action",
 	"place": "Right-hand use: place / deploy / the tool's second action", "next_item": "Next hotbar slot", "prev_item": "Previous hotbar slot",
-	"shortcut_up": "Shortcut pad: top", "shortcut_left": "Shortcut pad: left", "shortcut_right": "Shortcut pad: right",
-	"shortcut_down": "Shortcut pad: bottom", "drop_cheese": "Tap: sprint on / off. Hold: drop one cheese", "camera_toggle": "First / third person",
+	"quick_ability_1": "Class ability 1", "item_prev": "Selected slot: previous item of its kind", "item_next": "Selected slot: next item of its kind",
+	"weapon": "Weapon: your last Bonk / Wrench / Pump Gun", "drop_cheese": "Tap: sprint on / off. Hold: drop one cheese", "camera_toggle": "First / third person",
 	"pause": "Menu", "workshop": "Workshop (your pack when away from base)"}
 
 signal device_changed(pad: bool)
@@ -101,8 +100,8 @@ var pad_device := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	using_pad = bool(Config.get_value("controller"))
-	# (older settings: T used machines, but T is the bottom shortcut now - F uses them)
-	if Config.get_key("interact", KEY_F) == KEY_T and Config.get_key("shortcut_down", -1) == -1:
+	# (older settings: T used machines, but T is the class ability now - F uses them)
+	if Config.get_key("interact", KEY_F) == KEY_T and Config.get_key("quick_ability_1", -1) == -1:
 		Config.set_key("interact", KEY_F)
 	for action: String in KEYS:
 		_bind_key(action, Config.get_key(action, KEYS[action][0]))
