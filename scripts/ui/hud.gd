@@ -42,6 +42,8 @@ var _pack_bar: Array[PanelContainer] = []     # the Pack's own copy of the hotba
 var _pack_pad: Dictionary = {}                 # ...and of the + pad
 var _style_slot_sel: StyleBox       # the selected hotbar slot: one gold outline
 const SLOT_GOLD := Color(1.0, 0.78, 0.25)
+const SLOT_PX := 58                 # a hotbar slot is a square this big
+const PAD_PX := 46                  # and a shortcut tile on the + pad this big
 var _wheel_key := ""
 var _hint_rows: Array = []        # [action, key cap, label, row] per key hint in the right panel
 var _ability_ids: Array = []
@@ -231,6 +233,8 @@ func _build_top() -> void:
 		bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.TEAM[t], UiKit.TEAM[t].lightened(0.35), 9, 2, 0))
 		if t == 1:
 			bar.fill_mode = ProgressBar.FILL_END_TO_BEGIN
+		if m.free_mode:
+			l.add_theme_color_override("font_color", UiKit.BRASS.lightened(0.2) if t == 0 else UiKit.PAPER)   # (the mode's name, not a team)
 		_score_labels.append(l)
 		_score_bars.append(bar)
 	# the match info (what scrap is worth; in the Menagerie the clock and the
@@ -398,8 +402,9 @@ func _build_bottom() -> void:
 	else:
 		sh.add_child(_score_labels[1])
 	for t in 2:
-		_score_labels[t].visible = not m.free_mode
-		_score_bars[t].visible = not m.free_mode
+		if m.free_mode:
+			_score_bars[t].modulate.a = 0.0   # (Free Build and the playground: no score - the strip names the mode; the
+			                                  # bars keep their room so the bottom bar is the same size in every mode)
 	bottom.add_child(strip)
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", _plate(10, 7))
@@ -473,7 +478,8 @@ func _build_bottom() -> void:
 	_belt_items.clear()
 	for i in PlayerController.SLOTS:
 		var it := _slot("", "")
-		it.custom_minimum_size = Vector2(54, 60)
+		it.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)   # (square, and not stretched to the bar's height)
+		it.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hot.add_child(it)
 		_belt_items.append(it)
 	_bumpers.append(_key(""))
@@ -524,7 +530,7 @@ func _make_plus(tiles: Dictionary) -> GridContainer:
 		var d := {1: "up", 3: "left", 5: "right", 7: "down"}.get(cell, "") as String
 		if d != "":
 			var tile := _slot("", "")
-			tile.custom_minimum_size = Vector2(46, 44)
+			tile.custom_minimum_size = Vector2(PAD_PX, PAD_PX)
 			(tile.get_meta("count") as Label).visible = false
 			(tile.get_meta("icon") as TextureRect).custom_minimum_size = Vector2(24, 24)
 			plus.add_child(tile)
@@ -578,7 +584,7 @@ func _item_icon(it: String) -> Texture2D:
 func _item_count(it: String) -> String:
 	## The little line under an item: how many, or its state.
 	if it == "":
-		return "-"
+		return ""
 	if ClassDefs.MATS.has(it):
 		return "inf" if m.unlimited() else "x%d" % int(rat.mats.get(it, 0))
 	match it:
@@ -690,31 +696,45 @@ func _fill_blueprint(v: VBoxContainer) -> void:
 
 
 func _slot(key: String, icon: String) -> PanelContainer:
-	## One hotbar slot: its key at the top left, a big icon, a count under it.
+	## One hotbar slot, a square: its key in the top left corner (drawn over
+	## the slot, so it takes no room), a big icon, a count under it.
 	var slot := PanelContainer.new()
-	slot.custom_minimum_size = Vector2(54, 60)
+	slot.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
 	slot.add_theme_stylebox_override("panel", _style_slot)
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := Control.new()   # (no minimum size of its own: the slot stays square)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(box)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", -3)
-	slot.add_child(v)
-	var head := HBoxContainer.new()
-	var k := UiKit.label(key, 13, UiKit.BRASS.lightened(0.25))
-	k.add_theme_constant_override("outline_size", 3)
-	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(k)
-	v.add_child(head)
-	slot.set_meta("head", head)
-	slot.set_meta("key", k)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_top = 7
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", -4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(v)
 	var ic := Icons.rect(icon, 28)
 	slot.set_meta("icon", ic)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	var count := _fixed(UiKit.label("", 14), 44)
+	var count := UiKit.label("", 14)
 	count.add_theme_constant_override("outline_size", 4)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count.clip_text = true
 	v.add_child(count)
 	slot.set_meta("count", count)
+	var head := HBoxContainer.new()   # (the key, and a paint chip on the right)
+	head.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	head.offset_top = -3
+	head.offset_left = -1
+	head.offset_right = 1
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var k := UiKit.label(key, 13, UiKit.BRASS.lightened(0.25))
+	k.add_theme_constant_override("outline_size", 3)
+	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(k)
+	box.add_child(head)
+	slot.set_meta("head", head)
+	slot.set_meta("key", k)
 	return slot
 
 
@@ -845,6 +865,9 @@ func _process(_delta: float) -> void:
 		_score_bars[1].value = mm.autos.size()
 		if _mm_clock != null:
 			_mm_clock.text = clock_text()
+	elif m.free_mode:
+		_score_labels[0].text = "Playground" if m.lobby else "Free Build"
+		_score_labels[1].text = "Everything is free"
 	else:
 		for t in 2:
 			_score_labels[t].text = "%s  %d / %d" % [Match.TEAM_NAMES[t], m.scores[t], m.goal] if t == 0 else "%d / %d  %s" % [m.scores[t], m.goal, Match.TEAM_NAMES[t]]
@@ -880,10 +903,13 @@ func _process(_delta: float) -> void:
 	_stamina.value = rat.stamina
 	_stamina.modulate = Color(1.0, 0.7, 0.85) if rat.shroom_t > 0.0 else Color.WHITE   # (mushroom-boosted)
 	_sync_belt()
-	_status.text = String(rat.cls["name"])
+	var cls_name := String(rat.cls["name"])
+	if _status.text != cls_name:
+		_status.text = cls_name
+		_status.add_theme_font_size_override("font_size", 19 if cls_name.length() <= 10 else 15)   # (Chisel Maestro fits too)
 	_class_icon.texture = Icons.class_tex(rat.class_id)
 	_team_label.text = (("Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  CLAMPED x%d!" % rat.mites if rat.mites > 0 else ""]) if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
-	_scrap_label.text = "%d" % rat.scrap
+	_scrap_label.text = "inf" if m.unlimited() else "%d" % rat.scrap   # (Free Build, the playground, the cheat code)
 	if m.menagerie.on and int(m.team_bank[0].get("scrap", 0)) > 0:
 		_scrap_label.text += " +%d" % int(m.team_bank[0]["scrap"])   # (the colony pool)
 	if m.scrap_race and rat.scrap_held > 0:
@@ -1766,6 +1792,8 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	_pack_bar.clear()
 	for i in PlayerController.SLOTS:
 		var s := _slot("", "")
+		s.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
+		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		strip.add_child(s)
 		_pack_bar.append(s)
 	_pack_refresh()

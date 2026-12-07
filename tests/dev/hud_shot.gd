@@ -1,5 +1,5 @@
 extends Node
-## Screenshot of the in-game HUD for a mode (MODE=race|menagerie, OUT=dir).
+## Screenshot of the in-game HUD for a mode (MODE=race|scrap|menagerie|lobby|free|tutorial, OUT=dir).
 
 func _ready() -> void:
 	var out := OS.get_environment("OUT")
@@ -8,7 +8,18 @@ func _ready() -> void:
 	add_child(main)
 	for i in 5:
 		await get_tree().process_frame
-	main.start_match({"mode": mode, "seed": 4242, "goal": 250, "team": 0, "class": "builder", "team_size": 2})
+	# MODE=race|scrap|menagerie|lobby|free, or tutorial (a race with the tutorial on)
+	var s := {"mode": mode, "seed": 4242, "goal": 250, "team": 0, "class": "builder", "team_size": 2}
+	if mode == "tutorial":
+		s = {"mode": "race", "seed": 4242, "goal": 1, "team": 0, "class": "digger", "team_size": 1, "tutorial": true, "bot_rest": 0.0}
+	elif mode == "lobby":
+		s = Match.lobby_settings(s)
+	elif mode == "free":
+		s["class"] = "maestro"
+		s["team_size"] = 1
+	if OS.get_environment("CLASS") != "":
+		s["class"] = OS.get_environment("CLASS")
+	main.start_match(s)
 	for i in 1800:
 		if main.session != null and main.session.loaded:
 			break
@@ -33,6 +44,14 @@ func _ready() -> void:
 		main.session.hud.open_dialog("pause")
 		for i in 10:
 			await get_tree().process_frame
+	if OS.get_environment("SIZES") != "":
+		var h: Hud = main.session.hud
+		print("slot ", h._belt_items[0].size, " pad ", (h._pad_tiles["up"] as Control).size, " bar ", h._hotbar.size)
+		h.open_dialog("inventory")
+		for i in 5:
+			await get_tree().process_frame
+		print("packslot ", h._pack_bar[0].size, " packpad ", (h._pack_pad["up"] as Control).size)
+		h.close_dialog()
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/hud_%s%s.png" % [out, mode, OS.get_environment("TAG")])
 	print("shot ", mode)

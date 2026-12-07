@@ -200,6 +200,13 @@ func _pack_flow(s: GameSession) -> void:
 		"the Pack shows the shortcut pad as a + (Q top, E left, R right, T bottom)")
 	check(String((pp["right"] as Control).get_meta("item")) == "bonk" and bool((pp["right"] as Control).get_meta("on")),
 		"and Bonk on its right, outlined")
+	var sq := true
+	for slot: Control in s.hud._belt_items + s.hud._pack_bar:
+		sq = sq and is_equal_approx(slot.size.x, slot.size.y)
+	for d: String in pp:
+		sq = sq and is_equal_approx((pp[d] as Control).size.x, (pp[d] as Control).size.y) \
+			and is_equal_approx((s.hud._pad_tiles[d] as Control).size.x, (s.hud._pad_tiles[d] as Control).size.y)
+	check(sq, "every hotbar slot and shortcut tile is square (%s)" % str(s.hud._belt_items[0].size))
 	await shot("30b_pack_pad")
 	# a trap bound in the Pack isn't placed
 	Inputs.using_pad = false
