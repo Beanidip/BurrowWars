@@ -457,35 +457,8 @@ func _build_bottom() -> void:
 	row.add_child(purse)
 	row.add_child(VSeparator.new())
 	# the shortcut pad: four tiles in a + (Q top, E left, R right, T bottom)
-	var plus := GridContainer.new()
-	plus.columns = 3
-	plus.add_theme_constant_override("h_separation", 0)
-	plus.add_theme_constant_override("v_separation", -14)
-	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for cell in 9:
-		var d := {1: "up", 3: "left", 5: "right", 7: "down"}.get(cell, "") as String
-		if d != "":
-			var tile := _slot("", "")
-			tile.custom_minimum_size = Vector2(46, 44)
-			(tile.get_meta("count") as Label).visible = false
-			(tile.get_meta("icon") as TextureRect).custom_minimum_size = Vector2(24, 24)
-			plus.add_child(tile)
-			_pad_tiles[d] = tile
-		elif cell == 4:
-			var mid := CenterContainer.new()
-			mid.custom_minimum_size = Vector2(30, 30)
-			var dot := Panel.new()
-			dot.custom_minimum_size = Vector2(12, 12)
-			dot.rotation = PI / 4.0
-			dot.pivot_offset = Vector2(6, 6)
-			dot.add_theme_stylebox_override("panel", UiKit.box(UiKit.BRASS.darkened(0.3), UiKit.BRASS.darkened(0.6), 2, 1, 0))
-			mid.add_child(dot)
-			plus.add_child(mid)
-		else:
-			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(30, 30)
-			plus.add_child(gap)
-	row.add_child(plus)
+	_pad_tiles.clear()
+	row.add_child(_make_plus(_pad_tiles))
 	row.add_child(VSeparator.new())
 	# one continuous bar of nine slots, LB / RB either side
 	var hot := HBoxContainer.new()
@@ -536,6 +509,41 @@ func _build_bottom() -> void:
 	_hint = UiKit.label("", 12, UiKit.PAPER.darkened(0.2))   # (one line of hints, for tests and the odd extra)
 	_hint.visible = false
 	keys_col.add_child(_hint)
+
+
+func _make_plus(tiles: Dictionary) -> GridContainer:
+	## The shortcut pad as a +: four tiles (Q top, E left, R right, T bottom)
+	## round a small brass diamond, put into tiles by direction. The HUD and
+	## the Pack both draw it this way.
+	var plus := GridContainer.new()
+	plus.columns = 3
+	plus.add_theme_constant_override("h_separation", 0)
+	plus.add_theme_constant_override("v_separation", -14)
+	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for cell in 9:
+		var d := {1: "up", 3: "left", 5: "right", 7: "down"}.get(cell, "") as String
+		if d != "":
+			var tile := _slot("", "")
+			tile.custom_minimum_size = Vector2(46, 44)
+			(tile.get_meta("count") as Label).visible = false
+			(tile.get_meta("icon") as TextureRect).custom_minimum_size = Vector2(24, 24)
+			plus.add_child(tile)
+			tiles[d] = tile
+		elif cell == 4:
+			var mid := CenterContainer.new()
+			mid.custom_minimum_size = Vector2(30, 30)
+			var dot := Panel.new()
+			dot.custom_minimum_size = Vector2(12, 12)
+			dot.rotation = PI / 4.0
+			dot.pivot_offset = Vector2(6, 6)
+			dot.add_theme_stylebox_override("panel", UiKit.box(UiKit.BRASS.darkened(0.3), UiKit.BRASS.darkened(0.6), 2, 1, 0))
+			mid.add_child(dot)
+			plus.add_child(mid)
+		else:
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(30, 30)
+			plus.add_child(gap)
+	return plus
 
 
 class _WheelHint:
@@ -1720,7 +1728,7 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	_pack_tiles.clear()
 	var well := _inset()
 	v.add_child(well)
-	var sc := UiKit.scroll(330)
+	var sc := UiKit.scroll(290)
 	var list: VBoxContainer = sc[1]
 	list.add_theme_constant_override("separation", 2)
 	well.add_child(sc[0])
@@ -1753,11 +1761,7 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(strip)
 	_pack_pad.clear()
-	for d: String in PlayerController.PAD_DIRS:
-		var tile := _slot("", "")
-		tile.custom_minimum_size = Vector2(46, 50)
-		strip.add_child(tile)
-		_pack_pad[d] = tile
+	strip.add_child(_make_plus(_pack_pad))   # (the shortcut pad, as a + like the HUD's)
 	strip.add_child(VSeparator.new())
 	_pack_bar.clear()
 	for i in PlayerController.SLOTS:
@@ -1856,8 +1860,10 @@ func _pack_refresh() -> void:
 	if _pack_hl == "":
 		_pack_info.text = "Point at something, then press %s to put it in that hotbar slot, or %s for a shortcut." % [keys, pad]
 	else:
-		_pack_info.text = "%s (%s)  -  press %s for a hotbar slot, or %s for a shortcut" % [ctl.item_name(_pack_hl), _item_count(_pack_hl), keys, pad] \
-			if Inputs.using_pad == false else "%s (%s)  -  the D-pad puts it on a shortcut" % [ctl.item_name(_pack_hl), _item_count(_pack_hl)]
+		var cnt := _item_count(_pack_hl)
+		var named := ctl.item_name(_pack_hl) + (" (%s)" % cnt if cnt != "" else "")
+		_pack_info.text = "%s  -  press %s for a hotbar slot, or %s for a shortcut" % [named, keys, pad] \
+			if Inputs.using_pad == false else "%s  -  the D-pad puts it on a shortcut" % named
 
 
 func _pack_input(event: InputEvent) -> bool:

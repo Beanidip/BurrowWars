@@ -191,6 +191,16 @@ func _pack_flow(s: GameSession) -> void:
 	check(ctl.pad_slots["right"] == "bonk" and s.player.dig_cd <= 0.0, "D-pad right in the Pack puts Bonk on the right shortcut, without swinging it")
 	check(get_viewport().gui_get_focus_owner() == s.hud._pack_tiles["bonk"], "and the focus stays put (the Pack took the D-pad)")
 	check(String(s.hud._pad_tiles["right"].get_meta("item")) == "bonk", "the + pad shows Bonk on the right")
+	var pp: Dictionary = s.hud._pack_pad
+	var c := {}
+	for d: String in pp:
+		c[d] = (pp[d] as Control).get_global_rect().get_center()
+	check(c["up"].y < c["left"].y and c["down"].y > c["left"].y and absf(c["left"].y - c["right"].y) < 1.0
+		and c["left"].x < c["up"].x and c["up"].x < c["right"].x and absf(c["up"].x - c["down"].x) < 1.0,
+		"the Pack shows the shortcut pad as a + (Q top, E left, R right, T bottom)")
+	check(String((pp["right"] as Control).get_meta("item")) == "bonk" and bool((pp["right"] as Control).get_meta("on")),
+		"and Bonk on its right, outlined")
+	await shot("30b_pack_pad")
 	# a trap bound in the Pack isn't placed
 	Inputs.using_pad = false
 	await press("inventory")
