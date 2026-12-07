@@ -31,13 +31,19 @@ var _stamina: ProgressBar
 var _class_icon: TextureRect
 var _team_label: Label
 var _scrap_label: Label
-var _belt_slots: Dictionary = {}   # toolbelt category -> its slot (Q E R F)
-var _belt_items: Array[PanelContainer] = []   # the open category's items
-const BELT_SHOWN := 8
-var _wheel: Control                # the hold-to-pick wheel
+var _pad_tiles: Dictionary = {}    # shortcut (up / left / right / down) -> its tile on the + pad
+var _belt_items: Array[PanelContainer] = []   # the nine hotbar slots
+var _bumpers: Array[PanelContainer] = []      # the LB / RB caps either side of the bar
+var _pack_key: Label                # "[I] Pack"
+var _pack_hl := ""                  # the Pack entry under the mouse / controller focus (what a key press assigns)
+var _pack_tiles: Dictionary = {}    # entry -> its button in the Pack
+var _pack_info: Label               # the Pack's line about the highlighted entry
+var _pack_bar: Array[PanelContainer] = []     # the Pack's own copy of the hotbar...
+var _pack_pad: Dictionary = {}                 # ...and of the + pad
+var _style_slot_sel: StyleBox       # the selected hotbar slot: one gold outline
+const SLOT_GOLD := Color(1.0, 0.78, 0.25)
 var _wheel_key := ""
 var _hint_rows: Array = []        # [action, key cap, label, row] per key hint in the right panel
-var _ability_box: VBoxContainer
 var _ability_ids: Array = []
 var _stash_labels: Dictionary = {}   # resource -> Label in the stash section
 var _status: Label
@@ -72,9 +78,6 @@ var shop_pick := ""              # the item picked in the workshop list
 var _swatch: Panel               # the Colours tab's preview block...
 var _swatch_name: Label
 var _swatch_kind: Label
-var _pack_pick := ""             # the gadget picked in the pack
-var _pack_rows: Dictionary = {}
-var _pack_card: HBoxContainer
 var _stash_pick := "scrap"       # the resource picked on the Stash tab...
 var _stash_amount := 10          # ...and how much each Put / Take moves (9999: all)
 var _stash_rows: Dictionary = {}
@@ -114,6 +117,7 @@ func _ready() -> void:
 		_cheese_tex = load("res://assets/ui/burrow_cheese_small.png")
 	_style_slot = UiKit.skin("slot.png", 8, UiKit.box(Color(0.12, 0.08, 0.05, 0.85), UiKit.WOOD_LIGHT, 8, 2, 6), 6, 4)
 	_style_slot_on = UiKit.skin("slot_on.png", 8, UiKit.box(Color(0.22, 0.15, 0.08, 0.95), UiKit.BRASS, 8, 3, 6), 6, 4, UiKit.GLOW)
+	_style_slot_sel = UiKit.box(Color(0.20, 0.14, 0.08, 0.95), SLOT_GOLD, 8, 3, 6)
 	_build_top()
 	_build_bottom()
 	_build_crosshair()
@@ -135,7 +139,7 @@ func _ready() -> void:
 	_capture(true)
 	if m.lobby:
 		_push_toast("The playground! Everything is free and you wear a jetpack (%s). Man a cannon (%s) and fling your friends at the bullseye." % [
-			Inputs.key_name("cat_equipment") + " then " + Inputs.key_name("place"), Inputs.key_name("interact")], UiKit.BRASS)
+			Inputs.key_name(PlayerController.PAD_ACTION["left"]), Inputs.key_name("interact")], UiKit.BRASS)
 	elif m.free_mode:
 		_push_toast("Free Build: N toggles flight, F5 saves the map, F9 loads it. Everything is free.", UiKit.BRASS)
 	elif m.menagerie.on:
@@ -189,6 +193,9 @@ func _web_capture() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _pack_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	# the playground's cheat code: once it's under way, its keys and buttons
 	# do nothing else (so B doesn't open the workshop, A doesn't jump)
 	if m.lobby and _dialog == null:
@@ -449,69 +456,110 @@ func _build_bottom() -> void:
 	purse.add_child(_cheese_row)
 	row.add_child(purse)
 	row.add_child(VSeparator.new())
-	# the toolbelt: Q E R F, each category showing the item it holds
-	for c: String in PlayerController.CATS:
-		var slot := _slot(Inputs.key_name(PlayerController.CAT_ACTION[c]), "")
-		row.add_child(slot)
-		_belt_slots[c] = slot
+	# the shortcut pad: four tiles in a + (Q top, E left, R right, T bottom)
+	var plus := GridContainer.new()
+	plus.columns = 3
+	plus.add_theme_constant_override("h_separation", 0)
+	plus.add_theme_constant_override("v_separation", -14)
+	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for cell in 9:
+		var d := {1: "up", 3: "left", 5: "right", 7: "down"}.get(cell, "") as String
+		if d != "":
+			var tile := _slot("", "")
+			tile.custom_minimum_size = Vector2(46, 44)
+			(tile.get_meta("count") as Label).visible = false
+			(tile.get_meta("icon") as TextureRect).custom_minimum_size = Vector2(24, 24)
+			plus.add_child(tile)
+			_pad_tiles[d] = tile
+		elif cell == 4:
+			var mid := CenterContainer.new()
+			mid.custom_minimum_size = Vector2(30, 30)
+			var dot := Panel.new()
+			dot.custom_minimum_size = Vector2(12, 12)
+			dot.rotation = PI / 4.0
+			dot.pivot_offset = Vector2(6, 6)
+			dot.add_theme_stylebox_override("panel", UiKit.box(UiKit.BRASS.darkened(0.3), UiKit.BRASS.darkened(0.6), 2, 1, 0))
+			mid.add_child(dot)
+			plus.add_child(mid)
+		else:
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(30, 30)
+			plus.add_child(gap)
+	row.add_child(plus)
 	row.add_child(VSeparator.new())
-	# the open category's items (the wheel / LB RB step through them)
+	# one continuous bar of nine slots, LB / RB either side
 	var hot := HBoxContainer.new()
 	_hotbar = hot
-	hot.add_theme_constant_override("separation", 4)
-	hot.custom_minimum_size = Vector2(BELT_SHOWN * 58.0, 0)   # (a fixed width: switching categories never moves the bar)
+	hot.add_theme_constant_override("separation", 6)
+	hot.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(hot)
-	for i in BELT_SHOWN:
+	_bumpers.clear()
+	_bumpers.append(_key(""))
+	_bumpers[0].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hot.add_child(_bumpers[0])
+	_belt_items.clear()
+	for i in PlayerController.SLOTS:
 		var it := _slot("", "")
 		it.custom_minimum_size = Vector2(54, 60)
 		hot.add_child(it)
 		_belt_items.append(it)
+	_bumpers.append(_key(""))
+	_bumpers[1].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hot.add_child(_bumpers[1])
 	row.add_child(VSeparator.new())
-	# abilities, then the workshop and machine keys
-	_ability_box = VBoxContainer.new()
-	_ability_box.add_theme_constant_override("separation", 4)
-	_ability_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_ability_box.custom_minimum_size = Vector2(ABILITY_W, 0)
-	row.add_child(_ability_box)
-	_hint_rows.clear()
+	# the mouse wheel steps through the bar
+	var wheel := _WheelHint.new()
+	wheel.custom_minimum_size = Vector2(34, 44)
+	wheel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(wheel)
+	row.add_child(VSeparator.new())
+	# the Pack
 	var keys_col := VBoxContainer.new()
-	keys_col.add_theme_constant_override("separation", 4)
+	keys_col.add_theme_constant_override("separation", 0)
 	keys_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(keys_col)
-	for action: String in ["workshop", "interact"]:
-		var hr := HBoxContainer.new()
-		hr.add_theme_constant_override("separation", 6)
-		var cap := _key("")
-		hr.add_child(cap)
-		hr.add_child(Icons.rect("scrap" if action == "workshop" else "cannon", 18))
-		var l := _fixed(UiKit.label("", 14, UiKit.PAPER.darkened(0.05)), 70)
-		l.add_theme_constant_override("outline_size", 4)
-		hr.add_child(l)
-		keys_col.add_child(hr)
-		_hint_rows.append([action, cap, l, hr])
-	row.add_child(VSeparator.new())
-	# drop a cheese, camera, menu: a key and a picture each
-	var misc := GridContainer.new()
-	misc.columns = 2
-	misc.add_theme_constant_override("h_separation", 5)
-	misc.add_theme_constant_override("v_separation", 3)
-	for pair: Array in [["drop_cheese", "drop"], ["camera_toggle", "camera"], ["pause", "menu"]]:
-		var hr := HBoxContainer.new()
-		hr.add_theme_constant_override("separation", 4)
-		var cap := _key("")
-		hr.add_child(cap)
-		hr.add_child(Icons.rect(String(pair[1]), 18))
-		misc.add_child(hr)
-		_hint_rows.append([pair[0], cap, null, hr])
-	row.add_child(misc)
+	_pack_key = _fixed(UiKit.label("", 24, UiKit.PAPER), 132)
+	_pack_key.add_theme_constant_override("outline_size", 5)
+	_pack_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	keys_col.add_child(_pack_key)
+	_hint_rows.clear()
+	var hr := HBoxContainer.new()   # (and the workshop, smaller, under it)
+	hr.add_theme_constant_override("separation", 5)
+	hr.alignment = BoxContainer.ALIGNMENT_CENTER
+	var cap := _key("")
+	hr.add_child(cap)
+	var wl := _fixed(UiKit.label("", 13, UiKit.PAPER.darkened(0.1)), 70)
+	wl.add_theme_constant_override("outline_size", 4)
+	hr.add_child(wl)
+	keys_col.add_child(hr)
+	_hint_rows.append(["workshop", cap, wl, hr])
 	_hint = UiKit.label("", 12, UiKit.PAPER.darkened(0.2))   # (one line of hints, for tests and the odd extra)
 	_hint.visible = false
-	misc.add_child(_hint)
+	keys_col.add_child(_hint)
+
+
+class _WheelHint:
+	extends Control
+	## A little mouse with arrows up and down: the wheel steps through the bar.
+	func _draw() -> void:
+		var c := UiKit.PAPER.darkened(0.15)
+		var body := Rect2(Vector2(2, 8), Vector2(18, 28))
+		draw_rect(body, Color(0.12, 0.09, 0.07, 0.9))
+		draw_rect(body, c, false, 2.0)
+		draw_line(Vector2(11, 8), Vector2(11, 18), c, 2.0)
+		draw_rect(Rect2(Vector2(9.5, 11), Vector2(3, 5)), Hud.SLOT_GOLD)
+		for s: float in [-1.0, 1.0]:
+			var y := 22.0 + s * 9.0
+			draw_line(Vector2(28, 22.0 + s * 3.0), Vector2(28, y), c, 2.0)
+			draw_line(Vector2(28, y), Vector2(25, y - s * 3.0), c, 2.0)
+			draw_line(Vector2(28, y), Vector2(31, y - s * 3.0), c, 2.0)
 
 
 func _item_icon(it: String) -> Texture2D:
 	if it == "paintbrush":
 		return Icons.tex("paint")
+	if it == "bonk":
+		return Icons.tex("hammer")
 	if it.begins_with("ability_"):
 		var list: Array = rat.cls["abilities"]
 		var k := int(it.substr(8)) - 1
@@ -529,7 +577,9 @@ func _item_count(it: String) -> String:
 		"paint", "paintbrush": return Inputs.key_name("tool_config")   # (the colours)
 		"chisel": return "carve"
 		"pantograph": return "copy"
-		"wrench", "pumpgun": return ""
+		"wrench", "pumpgun", "bonk": return ""
+		"cheese": return "x%d" % rat.carried
+		"scrap": return "%d" % rat.scrap
 		"ability_1", "ability_2":
 			var cd := float(rat.ability_cd[int(it.substr(8)) - 1])
 			return "%.0fs" % ceilf(cd) if cd > 0.0 else "ready"
@@ -538,6 +588,8 @@ func _item_count(it: String) -> String:
 			return "up %.0fs" % ceilf(rat.shield_t)
 		if it == "bubbles":
 			return "on" if rat.bubbles_on else "off"
+		if it != rat.gear:
+			return "-"
 		if it == "shroombag":
 			return "x%d" % rat.shrooms
 		return ("%.0fs" % ceilf(rat.gear_cd)) if rat.gear_cd > 0.0 else "ready"
@@ -561,7 +613,13 @@ func _fill_slot(slot: PanelContainer, key: String, it: String, on: bool) -> void
 		cnt.text = c
 	if bool(slot.get_meta("on", not on)) != on:
 		slot.set_meta("on", on)
-		slot.add_theme_stylebox_override("panel", _style_slot_on if on else _style_slot)
+		slot.add_theme_stylebox_override("panel", _style_slot_sel if on else _style_slot)
+	# an entry there's none of right now (a trap used up, no stone left), or a recharging ability: greyed
+	var dim := it != "" and (not ctl.has_entry(it) or (it.begins_with("ability_") and float(rat.ability_cd[int(it.substr(8)) - 1]) > 0.0))
+	var want := Color(0.55, 0.55, 0.55, 0.85) if dim else Color.WHITE
+	var ic := slot.get_meta("icon") as TextureRect
+	if ic.modulate != want:
+		ic.modulate = want
 	var chip: ColorRect = slot.get_meta("chip") if slot.has_meta("chip") else null
 	var paint := it == "paint" or it == "paintbrush"
 	if paint and chip == null:
@@ -577,79 +635,25 @@ func _fill_slot(slot: PanelContainer, key: String, it: String, on: bool) -> void
 
 
 func _sync_belt() -> void:
-	## The toolbelt: Q E R F with what each holds (the open one lit), and the
-	## open category's items alongside, the one in hand lit.
-	for c: String in PlayerController.CATS:
-		_fill_slot(_belt_slots[c], Inputs.key_name(PlayerController.CAT_ACTION[c]), String(ctl.picks.get(c, "")), c == ctl.cat)
-	var list := ctl.items(ctl.cat)
-	var at := list.find(ctl.current())
-	var start := clampi(at - BELT_SHOWN / 2, 0, maxi(0, list.size() - BELT_SHOWN))
-	for i in BELT_SHOWN:
-		var k := start + i
-		var slot := _belt_items[i]
-		slot.visible = k < list.size()
-		if slot.visible:
-			_fill_slot(slot, _num_key(k), String(list[k]), k == at)   # (numbered: 1-9 pick it)
-	_sync_wheel()
+	## The + pad (each shortcut with its key and entry) and the nine slots
+	## (the selected one outlined in gold; a shortcut's entry in hand
+	## outlines that shortcut instead).
+	for d: String in PlayerController.PAD_DIRS:
+		_fill_slot(_pad_tiles[d], Inputs.key_name(PlayerController.PAD_ACTION[d]), String(ctl.pad_slots[d]), ctl.hand != "" and ctl.hand_from == d)
+	for i in PlayerController.SLOTS:
+		_fill_slot(_belt_items[i], _num_key(i), ctl.hotbar[i] if i < ctl.hotbar.size() else "", ctl.hand == "" and i == ctl.sel)
+	_key_text(_bumpers[0], Inputs.pad_name("prev_item"))
+	_key_text(_bumpers[1], Inputs.pad_name("next_item"))
+	var pk := "[%s] Pack" % Inputs.key_name("inventory")
+	if _pack_key.text != pk:
+		_pack_key.text = pk
 
 
 func _num_key(k: int) -> String:
-	## The key that picks the item at index k of the open category (1-9, as bound).
-	if k >= 9 or Inputs.using_pad:
-		return str(k + 1) if k < 9 else ""
+	## The key that picks hotbar slot k (1-9, as bound).
+	if Inputs.using_pad:
+		return str(k + 1)
 	return Inputs.key_name("item_%d" % (k + 1))
-
-
-func _sync_wheel() -> void:
-	## Holding Q / E / R / F: the category's items on a wheel round the
-	## crosshair; point the mouse (or right stick) and let go.
-	if _wheel == null:
-		_wheel = Control.new()
-		_wheel.set_anchors_preset(Control.PRESET_CENTER)
-		_wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(_wheel)
-	_wheel.visible = ctl.wheel_open
-	if not ctl.wheel_open:
-		_wheel_key = ""
-		return
-	var list := ctl.items(ctl.wheel_cat)
-	var key := "%s|%s" % [ctl.wheel_cat, ",".join(list)]
-	if key != _wheel_key:
-		_wheel_key = key
-		for ch in _wheel.get_children():
-			ch.queue_free()
-		var disc := PanelContainer.new()
-		disc.add_theme_stylebox_override("panel", UiKit.box(Color(0.08, 0.06, 0.05, 0.72), UiKit.BRASS.darkened(0.3), 160, 3, 0))
-		disc.size = Vector2(320, 320)
-		disc.position = Vector2(-160, -160)
-		disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_wheel.add_child(disc)
-		var title := UiKit.label(PlayerController.CAT_NAME[ctl.wheel_cat], 18, UiKit.BRASS)
-		title.name = "Title"
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.size = Vector2(240, 24)
-		title.position = Vector2(-120, -30)
-		_wheel.add_child(title)
-		var name_l := UiKit.label("", 16, UiKit.PAPER)
-		name_l.name = "ItemName"
-		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_l.size = Vector2(180, 48)
-		name_l.position = Vector2(-90, -2)
-		_wheel.add_child(name_l)
-		for i in list.size():
-			var ang := TAU * float(i) / float(maxi(1, list.size()))
-			var slot := _slot("", "")
-			slot.name = "Item%d" % i
-			slot.position = Vector2(sin(ang), -cos(ang)) * 118.0 - Vector2(27, 30)
-			_wheel.add_child(slot)
-	for i in list.size():
-		var slot := _wheel.get_node_or_null("Item%d" % i) as PanelContainer
-		if slot != null:
-			_fill_slot(slot, _num_key(i), String(list[i]), i == ctl.wheel_index)
-	var nl := _wheel.get_node_or_null("ItemName") as Label
-	if nl != null:
-		nl.text = ctl.item_name(String(list[ctl.wheel_index])) if ctl.wheel_index < list.size() else "(nothing yet)"
 
 
 func _on_tool_config() -> void:
@@ -877,33 +881,6 @@ func _process(_delta: float) -> void:
 	if m.scrap_race and rat.scrap_held > 0:
 		_scrap_label.text += " (+%d)" % rat.scrap_held   # (not banked yet)
 	_sync_cheese()
-	var keys := ["quick_ability_1", "quick_ability_2"]
-	var list: Array = rat.cls["abilities"]
-	var ids: Array = []
-	for ab: Array in list:
-		ids.append(ab[0])
-	if ids != _ability_ids:      # class changed: one row (icon + text) per ability
-		_ability_ids = ids
-		for c in _ability_box.get_children():
-			c.queue_free()
-		for id: String in ids:
-			var arow := HBoxContainer.new()
-			arow.add_theme_constant_override("separation", 6)
-			arow.add_child(_key(""))
-			arow.add_child(Icons.rect(id, 18))
-			var al := _fixed(UiKit.label("", 14), ABILITY_W - 60.0)
-			al.add_theme_constant_override("outline_size", 4)
-			arow.add_child(al)
-			_ability_box.add_child(arow)
-	for i in list.size():
-		var cd := float(rat.ability_cd[i])
-		var row := _ability_box.get_child(i) as HBoxContainer
-		if row != null and not row.is_queued_for_deletion():
-			_key_text(row.get_child(0) as PanelContainer, Inputs.key_name(keys[i]))
-			var al := row.get_child(2) as Label
-			al.text = String(list[i][1])
-			# recharging: the whole row greys out (no text changes, nothing moves)
-			row.modulate = Color(0.45, 0.45, 0.45, 0.8) if cd > 0.0 else Color.WHITE
 	var shop := "[%s] Workshop" % Inputs.key_name("workshop")
 	if not m.can_shop(rat):
 		shop = "[%s] Team stash" % Inputs.key_name("workshop") if m.can_use_stash(rat) else shop + " (at base)"
@@ -915,7 +892,7 @@ func _process(_delta: float) -> void:
 	for hr: Array in _hint_rows:
 		var action: String = hr[0]
 		var words: String = {"workshop": "Workshop", "drop_cheese": "Drop cheese", "interact": "Machine",
-			"camera_toggle": "Camera", "pause": "Menu"}[action]
+			"camera_toggle": "Camera", "pause": "Menu"}.get(action, action)
 		var key := Inputs.key_name(action)
 		if action == "workshop" and not m.can_shop(rat):
 			words = "Stash" if m.can_use_stash(rat) else "Pack"
@@ -1654,9 +1631,8 @@ func _fill_colors(v: VBoxContainer) -> void:
 	## Solid colours and see-through glass in their own groups, and a preview
 	## of the block you'd place.
 	_dialog_header(v, "Paint Pots", Inputs.key_name("tool_config"))
-	# (by name, not by number: the Build list only holds the blocks you have, so the numbers move)
-	var how := "Pick a colour, then take Paint from the Build toolbelt (%s: tap to step through it, hold for the wheel) and place painted blocks with %s (one dirt each, or stone when you have no dirt). The Chisel, also under Build, adds painted microvoxels." % [
-		Inputs.key_name("cat_blocks"), Inputs.key_name("place")]
+	var how := "Pick a colour, then select Painted block on your hotbar (or put it there from the Pack, %s) and place painted blocks with %s (one dirt each, or stone when you have no dirt). The Chisel adds painted microvoxels; the Colour Brush repaints." % [
+		Inputs.key_name("inventory"), Inputs.key_name("place")]
 	v.add_child(UiKit.wrapped(how, 15, UiKit.PAPER.darkened(0.1)))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
@@ -1735,123 +1711,170 @@ func pick_color(k: int) -> void:
 
 
 func _fill_inventory(v: VBoxContainer) -> void:
-	## Your pack, laid out like the workshop: gadgets in a list, the picked
-	## one in a card with a gold Equip button, and everything else you carry
-	## along the bottom.
-	_dialog_header(v, "The Ratpack", Inputs.key_name("inventory"))
-	var owned: Array[String] = []
-	for g: String in ClassDefs.GADGETS:
-		if int(rat.gadgets.get(g, 0)) > 0 or m.unlimited():
-			owned.append(g)
-	if not owned.has(_pack_pick):
-		_pack_pick = rat.equipped if owned.has(rat.equipped) else (owned[0] if not owned.is_empty() else "")
+	## The Pack: everything this rat has, section by section (abilities,
+	## weapons, gear, traps and gadgets, blocks, tools, resources), with its
+	## count. Point at an entry (or focus it with a controller) and press
+	## 1-9 to put it in that hotbar slot, or Q E R T / the D-pad to put it on
+	## that shortcut. The bar and the + pad are shown along the bottom.
+	_dialog_header(v, "Pack", Inputs.key_name("inventory"))
+	_pack_tiles.clear()
 	var well := _inset()
 	v.add_child(well)
-	var sc := UiKit.scroll(250)
+	var sc := UiKit.scroll(330)
 	var list: VBoxContainer = sc[1]
-	list.add_theme_constant_override("separation", 4)
+	list.add_theme_constant_override("separation", 2)
 	well.add_child(sc[0])
-	_pack_rows.clear()
-	for g in owned:
-		var n := int(rat.gadgets.get(g, 0))
-		var row := Button.new()
-		row.toggle_mode = true
-		row.button_pressed = g == _pack_pick
-		row.custom_minimum_size = Vector2(0, 48)
-		row.pressed.connect(_pack_row.bind(g))
-		var h := HBoxContainer.new()
-		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		h.offset_left = 10
-		h.offset_right = -10
-		h.add_theme_constant_override("separation", 14)
-		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(Icons.rect(g, 32))
-		var nl := UiKit.label(String(ClassDefs.GADGET_NAME[g]), 17)
-		nl.add_theme_constant_override("outline_size", 4)
-		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(nl)
-		if rat.equipped == g:
-			h.add_child(UiKit.label("in your Gadgets (%s)" % Inputs.key_name("cat_gadgets"), 15, UiKit.BRASS.lightened(0.2)))
-		var cl := UiKit.label("unlimited" if m.unlimited() else "x%d" % n, 17, UiKit.BRASS.lightened(0.3))
-		cl.custom_minimum_size = Vector2(90, 0)
-		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		h.add_child(cl)
-		row.add_child(h)
-		list.add_child(row)
-		_pack_rows[g] = row
-		if _focus_pick == null and g == _pack_pick:
-			_focus_pick = row
-	if owned.is_empty():
-		list.add_child(UiKit.wrapped("Your pack is empty. Mine scrap, then visit the workshop (%s) at your base." % Inputs.key_name("workshop"), 16))
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.55), UiKit.BRASS.darkened(0.45), 8, 2, 12))
-	card.custom_minimum_size = Vector2(0, 120)
-	v.add_child(card)
-	_pack_card = HBoxContainer.new()
-	_pack_card.add_theme_constant_override("separation", 16)
-	card.add_child(_pack_card)
-	_show_pack_item(_pack_pick)
-	# everything else you carry, on one line
-	var strip := PanelContainer.new()
-	strip.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.4), Color(0, 0, 0, 0), 8, 0, 8))
+	var first: Control = null
+	for sec: Array in ctl.pack_sections():
+		var entries: Array = sec[1]
+		if entries.is_empty():
+			continue
+		var head := UiKit.label(String(sec[0]), 15, UiKit.BRASS.lightened(0.15))
+		head.add_theme_constant_override("outline_size", 3)
+		list.add_child(head)
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 6)
+		flow.add_theme_constant_override("v_separation", 6)
+		list.add_child(flow)
+		for it: String in entries:
+			var b := _pack_tile(it)
+			flow.add_child(b)
+			_pack_tiles[it] = b
+			if first == null or it == _pack_hl:
+				first = b
+	if _focus_pick == null:
+		_focus_pick = first
+	_pack_info = UiKit.wrapped("", 15, UiKit.PAPER)
+	_pack_info.custom_minimum_size = Vector2(0, 44)
+	v.add_child(_pack_info)
+	# the bar and the pad as they are now (they change as you assign)
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 6)
+	strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(strip)
-	var mats := HBoxContainer.new()
-	mats.add_theme_constant_override("separation", 16)
-	strip.add_child(mats)
-	for mat: String in ClassDefs.MATS:
-		mats.add_child(Icons.with_icon(mat, UiKit.label("x%d" % int(rat.mats[mat]), 16), 22))
-	mats.add_child(Icons.with_icon("scrap", UiKit.label("%d scrap" % rat.scrap, 16, UiKit.BRASS.lightened(0.25)), 22))
-	mats.add_child(VSeparator.new())
-	mats.add_child(Icons.with_icon(rat.gear if rat.gear != "" else "jetpack", UiKit.label(("%s (%s)" % [ClassDefs.GEAR.get(rat.gear, rat.gear), Inputs.key_name("place")]) if rat.gear != "" else "No gear", 16), 22))
-	mats.add_child(VSeparator.new())
-	mats.add_child(Icons.with_icon("cheese", UiKit.label("%d / %d cheese" % [rat.carried, rat.capacity()], 16), 22))
+	_pack_pad.clear()
+	for d: String in PlayerController.PAD_DIRS:
+		var tile := _slot("", "")
+		tile.custom_minimum_size = Vector2(46, 50)
+		strip.add_child(tile)
+		_pack_pad[d] = tile
+	strip.add_child(VSeparator.new())
+	_pack_bar.clear()
+	for i in PlayerController.SLOTS:
+		var s := _slot("", "")
+		strip.add_child(s)
+		_pack_bar.append(s)
+	_pack_refresh()
 
 
-func _show_pack_item(g: String) -> void:
-	if _pack_card == null or not is_instance_valid(_pack_card):
+func _pack_tile(it: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(96, 78)
+	b.focus_mode = Control.FOCUS_ALL
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	var ic := TextureRect.new()
+	ic.texture = _item_icon(it)
+	ic.custom_minimum_size = Vector2(30, 30)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(ic)
+	var nl := UiKit.label(ctl.item_name(it), 12, UiKit.PAPER)
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.clip_text = true
+	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nl.custom_minimum_size = Vector2(90, 0)
+	col.add_child(nl)
+	var cl := UiKit.label(_item_count(it), 12, UiKit.BRASS.lightened(0.3))
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(cl)
+	b.add_child(col)
+	b.set_meta("where", UiKit.label("", 12, SLOT_GOLD))   # (which slot / shortcut it's on)
+	var where := b.get_meta("where") as Label
+	where.position = Vector2(4, 1)
+	where.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(where)
+	if not ctl.has_entry(it):
+		ic.modulate = Color(0.55, 0.55, 0.55, 0.85)
+	b.mouse_entered.connect(_pack_point.bind(it))
+	b.focus_entered.connect(_pack_point.bind(it))
+	return b
+
+
+func _pack_point(it: String) -> void:
+	_pack_hl = it
+	if _pack_tiles.has(it) and Inputs.using_pad and get_viewport().gui_get_focus_owner() != _pack_tiles[it]:
+		(_pack_tiles[it] as Button).grab_focus()
+	_pack_refresh()
+
+
+func pack_assign_slot(n: int) -> void:
+	## (the Pack) the highlighted entry into hotbar slot n (0-based)
+	if _pack_hl == "":
 		return
-	for c in _pack_card.get_children():
-		_pack_card.remove_child(c)
-		c.queue_free()
-	if g == "":
+	ctl.assign_slot(n, _pack_hl)
+	_push_toast("%s -> hotbar slot %d" % [ctl.item_name(_pack_hl), n + 1], UiKit.BRASS)
+	_pack_refresh()
+	_sync_belt()
+
+
+func pack_assign_pad(d: String) -> void:
+	## (the Pack) the highlighted entry onto shortcut d
+	if _pack_hl == "":
 		return
-	var item := ClassDefs.shop_item(g)
-	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", UiKit.skin("slot.png", 8, UiKit.box(UiKit.WOOD_DARK, UiKit.BRASS, 6, 2, 6), 10, 10))
-	frame.add_child(Icons.rect(g, 64))
-	_pack_card.add_child(frame)
-	_pack_card.add_child(VSeparator.new())
-	var text := VBoxContainer.new()
-	text.add_theme_constant_override("separation", 2)
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_child(UiKit.heading(String(ClassDefs.GADGET_NAME[g]), 22))
-	var desc := UiKit.wrapped(String(item.get("desc", "")), 15, UiKit.PAPER.darkened(0.05))
-	desc.custom_minimum_size = Vector2(420, 0)
-	text.add_child(desc)
-	_pack_card.add_child(text)
-	var equipped := rat.equipped == g
-	var b := UiKit.button("Equipped" if equipped else "Equip (%s)" % Inputs.key_name("cat_gadgets"), _equip.bind(g), Vector2(200, 50))
-	if not equipped:
-		UiKit.primary(b, 19)
-	b.disabled = equipped
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_pack_card.add_child(b)
+	ctl.assign_pad(d, _pack_hl)
+	_push_toast("%s -> %s" % [ctl.item_name(_pack_hl), Inputs.key_name(PlayerController.PAD_ACTION[d])], UiKit.BRASS)
+	_pack_refresh()
+	_sync_belt()
 
 
-func _pack_row(g: String) -> void:
-	## A gadget picked (picking it again equips it, for a controller).
-	if _pack_pick == g and rat.equipped != g:
-		_equip(g)
+func _pack_refresh() -> void:
+	if _dialog_kind != "inventory" or _pack_info == null or not is_instance_valid(_pack_info):
 		return
-	_pack_pick = g
-	for k: String in _pack_rows:
-		(_pack_rows[k] as Button).set_pressed_no_signal(k == g)
-	_show_pack_item(g)
+	for d: String in PlayerController.PAD_DIRS:
+		if _pack_pad.has(d):
+			_fill_slot(_pack_pad[d], Inputs.key_name(PlayerController.PAD_ACTION[d]), String(ctl.pad_slots[d]), String(ctl.pad_slots[d]) == _pack_hl and _pack_hl != "")
+	for i in _pack_bar.size():
+		_fill_slot(_pack_bar[i], _num_key(i), ctl.hotbar[i], ctl.hotbar[i] == _pack_hl and _pack_hl != "")
+	for it: String in _pack_tiles:
+		var where := ""
+		var at := ctl.hotbar.find(it)
+		if at >= 0:
+			where = _num_key(at)
+		for d: String in PlayerController.PAD_DIRS:
+			if String(ctl.pad_slots[d]) == it:
+				where += (" " if where != "" else "") + Inputs.key_name(PlayerController.PAD_ACTION[d])
+		var wl := (_pack_tiles[it] as Button).get_meta("where") as Label
+		wl.text = where
+	var keys := "%s-%s" % [Inputs.key_name("item_1"), Inputs.key_name("item_9")] if not Inputs.using_pad else "1-9"
+	var pad := ", ".join(PlayerController.PAD_DIRS.map(func(d: String) -> String: return Inputs.key_name(PlayerController.PAD_ACTION[d])))
+	if _pack_hl == "":
+		_pack_info.text = "Point at something, then press %s to put it in that hotbar slot, or %s for a shortcut." % [keys, pad]
+	else:
+		_pack_info.text = "%s (%s)  -  press %s for a hotbar slot, or %s for a shortcut" % [ctl.item_name(_pack_hl), _item_count(_pack_hl), keys, pad] \
+			if Inputs.using_pad == false else "%s (%s)  -  the D-pad puts it on a shortcut" % [ctl.item_name(_pack_hl), _item_count(_pack_hl)]
 
 
-func _equip(g: String) -> void:
-	m.set_equipped(rat, g)
-	open_dialog("inventory")
+func _pack_input(event: InputEvent) -> bool:
+	## While the Pack is open its assignment keys are its own: 1-9 and the
+	## shortcuts (Q E R T, the D-pad) assign; nothing reaches the game (a
+	## trap bound here isn't placed, Bonk isn't swung) or the menu focus.
+	if _dialog_kind != "inventory" or _dialog == null or not event.is_pressed() or event.is_echo():
+		return false
+	for n in PlayerController.SLOTS:
+		if event.is_action_pressed("item_%d" % (n + 1)):
+			pack_assign_slot(n)
+			return true
+	for d: String in PlayerController.PAD_DIRS:
+		if event.is_action_pressed(PlayerController.PAD_ACTION[d]):
+			pack_assign_pad(d)
+			return true
+	return false
 
 
 func clock_text() -> String:

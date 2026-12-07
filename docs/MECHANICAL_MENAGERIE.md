@@ -10,7 +10,7 @@ joins one **magenta colony** against clockwork automatons.
   `MM_START_CHEESE` (12) cheese, and every rat starts with 50 scrap,
   50 dirt and 20 stone. Cheese you dig up and bring home goes in, as
   usual.
-- **Day** lasts `MM_DAY` (180 s). Ready early? Press **T** (when you're
+- **Day** lasts `MM_DAY` (180 s). Ready early? Press **F** (when you're
   not looking at a siege machine) to vote; once every player has voted
   (bots always agree) dusk falls in 3 s. The right-hand corner box shows
   the count. Gather scrap and cheese, build defences,

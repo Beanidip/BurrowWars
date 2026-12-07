@@ -10,21 +10,26 @@ signal config_requested          # C: the tool's settings (paint colour, bluepri
 
 enum Tool { DIG, CHISEL, PANTOGRAPH, BRUSH }
 
-## The toolbelt: four categories (Q E R F), each remembering its last item;
-## the mouse wheel cycles the open one; holding a category key opens a wheel
-## to pick from directly. Only what you have shows up.
-const CATS := ["abilities", "gadgets", "equipment", "blocks"]   # (in key order: Q E R F)
-const CAT_ACTION := {"blocks": "cat_blocks", "gadgets": "cat_gadgets", "equipment": "cat_equipment", "abilities": "cat_abilities"}
-const CAT_NAME := {"blocks": "Build", "gadgets": "Gadgets", "equipment": "Equipment", "abilities": "Abilities"}
-const HOLD_WHEEL := 0.28           # seconds a category key is held before its picker wheel opens
+## The hotbar and the shortcut pad. One bar of nine slots, each holding one
+## entry (a block, a trap, a tool, an ability...): the mouse wheel (or LB /
+## RB) steps through all nine, wrapping, and 1-9 pick a slot. Beside it four
+## shortcuts in a + (Q top, E left, R right, T bottom; the D-pad on a
+## controller) invoke their entry straight away: an ability fires, gear is
+## used (held, for hold-to-use gear), a tool or block is taken in hand. The
+## Pack (I) lists everything the rat has and assigns entries to both.
+const SLOTS := 9
+const PAD_DIRS := ["up", "left", "right", "down"]
+const PAD_ACTION := {"up": "shortcut_up", "left": "shortcut_left", "right": "shortcut_right", "down": "shortcut_down"}
 const BRUSH_REACH := 6.0
-var cat := "blocks"
-var picks: Dictionary = {"blocks": "dirt", "gadgets": "", "equipment": "", "abilities": "ability_1"}
-var wheel_open := false            # the picker wheel is up (the HUD draws it)
-var wheel_cat := ""
-var wheel_index := 0
-var _wheel_vec := Vector2.ZERO
-var _cat_down: Dictionary = {}     # category -> when its key went down
+var hotbar: Array[String] = []     # the nine slots ("" = empty)
+var sel := 0                       # the hotbar slot selected
+var pad_slots: Dictionary = {"up": "", "left": "", "right": "", "down": ""}
+var hand := ""                     # an entry in hand that isn't the selected slot (a shortcut took it up): "" = the slot's
+var hand_from := ""                # which shortcut put it there (the HUD outlines that one)
+var cat := ""                      # what kind of entry is in hand: blocks, gadgets, equipment, abilities, bonk, resources ("" empty)
+var _gear_key := ""                # the action holding hold-to-use gear down (a shortcut, or "place")
+var _auto_seen: Dictionary = {}    # entries already given a free slot once (see _auto_fill)
+var _auto_t := 0.0
 
 var m: Match
 var rat: Rat
@@ -104,7 +109,8 @@ func _ready() -> void:
 	_ghost.material_override = _ghost_mat
 	_ghost.visible = false
 	add_child(_ghost)
-	select("blocks")   # (start with blocks in hand)
+	default_layout()
+	_apply()
 	m.fx.connect(_on_fx)
 
 
@@ -145,10 +151,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventJoypadMotion:
 		return   # sticks are read every frame, triggers by their press (see _pad_triggers)
-	if event is InputEventMouseMotion and wheel_open:
-		_wheel_vec = (_wheel_vec + (event as InputEventMouseMotion).relative).limit_length(120.0)
-		_wheel_aim(_wheel_vec / 120.0)
-		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm := event as InputEventMouseMotion
 		var sens := float(Config.get_value("mouse_sensitivity"))
@@ -164,13 +166,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			wheel = 1
 		if wheel != 0:
-			if wheel_open:
-				var n := maxi(1, items(wheel_cat).size())
-				wheel_index = posmod(wheel_index + wheel, n)
-			elif mb.alt_pressed or Input.is_key_pressed(KEY_ALT):
+			if mb.alt_pressed or Input.is_key_pressed(KEY_ALT):
 				cam_dist = clampf(cam_dist + 0.4 * wheel, 1.5, 8.0)   # Alt + wheel: camera distance
 			elif rat.operating == -1:
-				cycle_item(wheel)                                    # wheel: through the open category
+				cycle_item(wheel)                                    # wheel: the whole bar, a slot at a time
 			return
 	if event.is_action_pressed("interact"):
 		_interact()
@@ -178,19 +177,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if rat.operating != -1:
 		return   # at the controls: only aim, fire (polled) and leave
 	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
-	# the toolbelt keys: a tap picks the category (again: its next item), a hold opens its wheel
-	for c: String in CATS:
-		if event.is_action_pressed(CAT_ACTION[c]):
-			_cat_down[c] = Time.get_ticks_msec() / 1000.0
+	# the shortcut pad: Q E R T (the D-pad) invoke what's on them
+	for d: String in PAD_DIRS:
+		if event.is_action_pressed(PAD_ACTION[d]):
+			invoke_shortcut(d)
 			return
-		if event.is_action_released(CAT_ACTION[c]):
-			if wheel_open and wheel_cat == c:
-				_close_wheel(true)
-			elif _cat_down.has(c):
-				_tap_category(c)
-			_cat_down.erase(c)
+		if event.is_action_released(PAD_ACTION[d]):
+			if _gear_key == PAD_ACTION[d]:
+				_gear_key = ""
+				_secondary_release()
 			return
-	# 1-9: that item of the open category (they're numbered on the toolbelt)
+	# 1-9: that hotbar slot
 	for n in 9:
 		if event.is_action_pressed("item_%d" % (n + 1)):
 			pick_number(n + 1)
@@ -212,6 +209,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("place"):
 		_secondary()
 	elif event.is_action_released("place"):
+		if _gear_key == "place":
+			_gear_key = ""
 		_secondary_release()
 	elif event.is_action_pressed("tool_config"):
 		config_requested.emit()
@@ -240,48 +239,97 @@ func _unhandled_input(event: InputEvent) -> void:
 			_say("Flight ON - Space up, Ctrl down" if rat.flying else "Flight off")
 
 
-# ---------------------------------------------------------------- the toolbelt
+# ---------------------------------------------------------------- the hotbar and the pack
 
-func items(c: String) -> Array:
-	## What category c holds right now: only what this rat has (and can use).
+static func kind_of(it: String) -> String:
+	## What sort of entry it is: blocks (and the building tools), gadgets,
+	## equipment (the Menagerie tools and gear), abilities, bonk, resources.
+	if it == "":
+		return ""
+	if ClassDefs.MATS.has(it) or it in ["paint", "paintbrush", "chisel", "pantograph"]:
+		return "blocks"
+	if it.begins_with("ability_"):
+		return "abilities"
+	if it == "bonk":
+		return "bonk"
+	if it == "wrench" or it == "pumpgun" or ClassDefs.GEAR.has(it):
+		return "equipment"
+	if it == "cheese" or it == "scrap":
+		return "resources"
+	return "gadgets"
+
+
+func pack_sections() -> Array:
+	## The Pack, section by section: [title, [entries]]. Everything this rat
+	## can use: its class's abilities, its weapons, the gear it wears, the
+	## traps and gadgets it owns, every block, the building tools, and what
+	## it carries.
+	var abilities: Array = []
+	var list: Array = rat.cls["abilities"]
+	for k in list.size():
+		abilities.append("ability_%d" % (k + 1))
+	var weapons: Array = ["bonk"]
+	for g: String in ["wrench", "pumpgun"]:
+		if int(rat.gadgets.get(g, 0)) > 0:
+			weapons.append(g)
+	var gear: Array = [rat.gear] if rat.gear != "" else []
+	var gadgets: Array = []
+	for g: String in ClassDefs.GADGETS:
+		if g != "wrench" and g != "pumpgun" and (m.unlimited() or int(rat.gadgets.get(g, 0)) > 0):
+			gadgets.append(g)
+	var blocks: Array = ClassDefs.MATS.duplicate()
+	blocks.append("paint")
+	return [["Abilities", abilities], ["Weapons", weapons], ["Gear", gear], ["Traps and gadgets", gadgets],
+		["Blocks", blocks], ["Tools", ["chisel", "pantograph", "paintbrush"]], ["Resources", ["cheese", "scrap"]]]
+
+
+func pack_entries() -> Array:
 	var out: Array = []
-	match c:
-		"blocks":
-			# Build: the blocks, painted blocks, then the building tools
-			for mat: String in ClassDefs.MATS:
-				if m.unlimited() or int(rat.mats.get(mat, 0)) > 0:
-					out.append(mat)
-			out.append_array(["paint", "paintbrush", "chisel", "pantograph"])
-		"gadgets":
-			for g: String in ClassDefs.GADGETS:
-				if g != "wrench" and g != "pumpgun" and (m.unlimited() or int(rat.gadgets.get(g, 0)) > 0):
-					out.append(g)
-		"equipment":
-			for g: String in ["wrench", "pumpgun"]:
-				if int(rat.gadgets.get(g, 0)) > 0:
-					out.append(g)
-			if rat.gear != "":
-				out.append(rat.gear)
-		"abilities":
-			var list: Array = rat.cls["abilities"]
-			for k in list.size():
-				out.append("ability_%d" % (k + 1))
+	for s: Array in pack_sections():
+		out.append_array(s[1])
 	return out
 
 
+func items(c: String) -> Array:
+	## The entries of one kind this rat has right now (only what it can use).
+	var out: Array = []
+	for it: String in pack_entries():
+		if kind_of(it) == c and has_entry(it):
+			out.append(it)
+	return out
+
+
+func has_entry(it: String) -> bool:
+	## Whether there's any of it to use (blocks and gadgets run out).
+	if ClassDefs.MATS.has(it):
+		return m.unlimited() or int(rat.mats.get(it, 0)) > 0
+	match kind_of(it):
+		"": return false
+		"gadgets": return m.unlimited() or int(rat.gadgets.get(it, 0)) > 0
+		"equipment": return it == rat.gear or int(rat.gadgets.get(it, 0)) > 0
+		"abilities": return int(it.substr(8)) - 1 < (rat.cls["abilities"] as Array).size()
+	return true
+
+
 func current() -> String:
-	## The item in hand: the open category's pick.
-	return String(picks.get(cat, ""))
+	## The entry in hand: one a shortcut took up, else the selected slot's.
+	if hand != "":
+		return hand
+	return hotbar[sel] if sel < hotbar.size() else ""
 
 
 func item_name(it: String) -> String:
 	if ClassDefs.MATS.has(it):
 		return it.capitalize()
 	match it:
+		"": return "Empty"
 		"paint": return "Painted block (%s)" % Blocks.PALETTE_NAMES[selected_color]
 		"chisel": return "Chisel"
 		"pantograph": return "Pantograph"
-		"paintbrush": return "Paintbrush (%s)" % Blocks.PALETTE_NAMES[selected_color]
+		"paintbrush": return "Colour Brush (%s)" % Blocks.PALETTE_NAMES[selected_color]
+		"bonk": return "Bonk"
+		"cheese": return "Cheese"
+		"scrap": return "Scrap"
 		"ability_1", "ability_2":
 			var list: Array = rat.cls["abilities"]
 			var k := int(it.substr(8)) - 1
@@ -291,60 +339,183 @@ func item_name(it: String) -> String:
 	return String(ClassDefs.GADGET_NAME.get(it, it))
 
 
+func default_layout() -> void:
+	## A fresh bar: the Menagerie tools first, the blocks and painted blocks,
+	## the building tools, then any gadgets owned; on the pad the class's
+	## abilities, Bonk and the chisel (gear, when it's bought, takes the left).
+	var bar: Array[String] = []
+	for g: String in ["wrench", "pumpgun"]:
+		if int(rat.gadgets.get(g, 0)) > 0:
+			bar.append(g)
+	bar.append_array(ClassDefs.MATS)
+	bar.append("paint")
+	if bar.size() < SLOTS:
+		bar.append("pantograph")
+	if bar.size() < SLOTS:
+		bar.append("paintbrush")
+	for g: String in ClassDefs.GADGETS:
+		if bar.size() >= SLOTS:
+			break
+		if g != "wrench" and g != "pumpgun" and int(rat.gadgets.get(g, 0)) > 0:
+			bar.append(g)
+	while bar.size() < SLOTS:
+		bar.append("")
+	hotbar = bar
+	sel = bar.find("dirt")
+	var abilities: Array = rat.cls["abilities"]
+	pad_slots = {"up": "ability_1" if abilities.size() > 0 else "",
+		"left": rat.gear if rat.gear != "" else ("ability_2" if abilities.size() > 1 else ""),
+		"right": "bonk", "down": "chisel"}
+	hand = ""
+	hand_from = ""
+	_auto_seen.clear()
+	for it: String in bar:
+		_auto_seen[it] = true
+	for d: String in pad_slots:
+		_auto_seen[String(pad_slots[d])] = true
+
+
+func assign_slot(n: int, it: String) -> void:
+	## The Pack: put entry it in hotbar slot n (0-based). If it was in another
+	## slot it moves (swapping with what was here).
+	if n < 0 or n >= SLOTS:
+		return
+	var was := hotbar.find(it) if it != "" else -1
+	if was >= 0 and was != n:
+		hotbar[was] = hotbar[n]
+	hotbar[n] = it
+	_auto_seen[it] = true
+	if hand == it:
+		hand = ""
+		hand_from = ""
+	_apply()
+
+
+func assign_pad(d: String, it: String) -> void:
+	## The Pack: put entry it on shortcut d (up / left / right / down).
+	if not pad_slots.has(d):
+		return
+	for o: String in PAD_DIRS:
+		if o != d and it != "" and pad_slots[o] == it:
+			pad_slots[o] = pad_slots[d]   # (it moves: swap)
+	pad_slots[d] = it
+	_auto_seen[it] = true
+	if hand_from == d:
+		hand = ""
+		hand_from = ""
+	_apply()
+
+
 func select(c: String, it := "") -> void:
-	## Open category c, with item it (or what it last had, or its first item).
-	var list := items(c)
-	cat = c
-	if list.is_empty():
-		picks[c] = ""
-		_say({"gadgets": "No gadgets yet - buy some at the workshop (%s)" % Inputs.key_name("workshop"),
-			"equipment": "No gear yet - the workshop sells a Jetpack, a shield and more",
-			"abilities": "Your class has no abilities"}.get(c, "Nothing here yet"))
-	elif list.has(it):
-		picks[c] = it
-	elif not list.has(String(picks.get(c, ""))):
-		picks[c] = list[0]
+	## Take an entry in hand: it (or the first of kind c this rat has). On
+	## the bar, its slot is selected; otherwise it's held without touching
+	## the bar, until a slot is picked again.
+	if it == "" or kind_of(it) != c:
+		var list := items(c)
+		if list.is_empty():
+			_say({"gadgets": "No gadgets yet - buy some at the workshop (%s)" % Inputs.key_name("workshop"),
+				"equipment": "No gear yet - the workshop sells a Jetpack, a shield and more",
+				"abilities": "Your class has no abilities"}.get(c, "Nothing here yet"))
+			return
+		it = String(list[0])
+	hold(it)
+
+
+func hold(it: String, from := "") -> void:
+	var at := hotbar.find(it)
+	if at >= 0:
+		sel = at
+		hand = ""
+		hand_from = ""
+	else:
+		hand = it
+		hand_from = from
 	_apply()
 
 
 func cycle_item(step: int) -> void:
-	## The wheel (or LB / RB): the next item in the open category, skipping what's run out.
-	var list := items(cat)
-	if list.is_empty():
-		select(cat)
-		return
-	var i := list.find(current())
-	picks[cat] = list[posmod(i + step, list.size())] if i >= 0 else list[0]
+	## The wheel (or LB / RB): the next slot of the bar, wrapping 9 <-> 1.
+	sel = posmod(sel + step, SLOTS)
+	hand = ""
+	hand_from = ""
 	_apply()
 	_say(item_name(current()))
 
 
 func pick_number(n: int) -> void:
-	## The nth item (1-based) of the open category, as numbered on the toolbelt.
-	var list := items(cat)
-	if n < 1 or n > list.size():
-		_say("%s has %d item%s" % [CAT_NAME[cat], list.size(), "" if list.size() == 1 else "s"])
+	## 1-9: that slot of the bar.
+	if n < 1 or n > SLOTS:
 		return
-	picks[cat] = list[n - 1]
+	sel = n - 1
+	hand = ""
+	hand_from = ""
 	_apply()
 	_say(item_name(current()))
 
 
-func _tap_category(c: String) -> void:
-	if cat == c:
-		cycle_item(1)
-	else:
-		select(c)
-		if current() != "":
-			_say("%s: %s" % [CAT_NAME[c], item_name(current())])
+func invoke_shortcut(d: String) -> void:
+	## Q E R T (the D-pad): what's on that shortcut, its usual way - an
+	## ability fires, gear is used (and held, for hold-to-use gear), Bonk
+	## swings, cheese drops; a block, trap or tool is taken in hand.
+	var it := String(pad_slots.get(d, ""))
+	match kind_of(it):
+		"":
+			_say("Nothing on %s - open your Pack (%s) to put something there" % [Inputs.key_name(PAD_ACTION[d]), Inputs.key_name("inventory")])
+		"abilities":
+			_say(m.use_ability(rat, int(it.substr(8)) - 1, aim))
+		"bonk":
+			if rat.dig_cd <= 0.0:
+				_swing()
+		"resources":
+			if it == "cheese":
+				_drop_one()
+			else:
+				_say("%d scrap" % rat.scrap)
+		"equipment":
+			if ClassDefs.GEAR.has(it):
+				if it != rat.gear:
+					_say("You don't have the %s on" % item_name(it))
+				else:
+					_gear_press()
+					_gear_key = PAD_ACTION[d]
+			else:
+				hold(it, d)
+				_say(item_name(it))
+		_:
+			hold(it, d)
+			_say(item_name(it))
+
+
+func _auto_fill() -> void:
+	## Something new (a gadget bought, gear put on, a Menagerie tool) goes in
+	## the first empty slot of the bar, once; gear goes on the left shortcut
+	## if that's free or still holds the second ability.
+	if rat.gear != "" and not _auto_seen.has(rat.gear):
+		_auto_seen[rat.gear] = true
+		if hotbar.find(rat.gear) < 0 and not pad_slots.values().has(rat.gear):
+			if pad_slots["left"] == "" or String(pad_slots["left"]).begins_with("ability_") or ClassDefs.GEAR.has(String(pad_slots["left"])):
+				pad_slots["left"] = rat.gear
+			elif hotbar.find("") >= 0:
+				hotbar[hotbar.find("")] = rat.gear
+	for it: String in pack_entries():
+		if _auto_seen.has(it) or kind_of(it) == "resources" or not has_entry(it):
+			continue
+		_auto_seen[it] = true
+		if hotbar.find(it) >= 0 or pad_slots.values().has(it):
+			continue
+		var free := hotbar.find("")
+		if free >= 0:
+			hotbar[free] = it
 
 
 func _apply() -> void:
-	## Puts the pick into effect: the dig / chisel / pantograph / brush mode,
-	## the material, and the rat's equipped gadget (what the server uses).
+	## Puts the entry in hand into effect: the dig / chisel / pantograph /
+	## brush mode, the material, and the rat's equipped gadget (what the
+	## server uses).
 	var it := current()
 	var was := tool
 	tool = Tool.DIG
+	cat = kind_of(it)
 	match cat:
 		"blocks":
 			match it:
@@ -354,57 +525,28 @@ func _apply() -> void:
 				_:
 					selected_mat = ClassDefs.MATS.find(it) if ClassDefs.MATS.has(it) else ClassDefs.MATS.size()
 		"gadgets":
-			if it != "" and rat.equipped != it:
+			if rat.equipped != it and (m.unlimited() or int(rat.gadgets.get(it, 0)) > 0):
 				m.set_equipped(rat, it)
 		"equipment":
 			if (it == "wrench" or it == "pumpgun") and rat.equipped != it:
 				m.set_equipped(rat, it)
 	if cat != "equipment" and (rat.equipped == "wrench" or rat.equipped == "pumpgun"):
-		var g := String(picks.get("gadgets", ""))   # (put the Menagerie tools away)
-		m.set_equipped(rat, g if int(rat.gadgets.get(g, 0)) > 0 else "")
+		m.set_equipped(rat, "")   # (put the Menagerie tools away)
 	if was == Tool.PANTOGRAPH and tool != Tool.PANTOGRAPH:
 		corner_set = false
 
 
-func _open_wheel(c: String) -> void:
-	select(c)
-	wheel_open = true
-	wheel_cat = c
-	wheel_index = maxi(0, items(c).find(current()))
-	_wheel_vec = Vector2.ZERO
-
-
 func cancel_holds() -> void:
 	## Gameplay lost focus (a dialog opened, the window was left): a release
-	## made there never reaches us, so no category hold may outlive it - else
-	## the wheel would open on return and grab the mouse.
-	_cat_down.clear()
-	if wheel_open:
-		_close_wheel(false)
+	## made there never reaches us, so no held gear may outlive it.
+	if _gear_key != "" and _gear_key != "place":
+		_gear_key = ""
+		_secondary_release()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		cancel_holds()
-
-
-func _close_wheel(confirm: bool) -> void:
-	if confirm:
-		var list := items(wheel_cat)
-		if not list.is_empty():
-			select(wheel_cat, String(list[clampi(wheel_index, 0, list.size() - 1)]))
-			_say(item_name(current()))
-	wheel_open = false
-	wheel_cat = ""
-
-
-func _wheel_aim(v: Vector2) -> void:
-	## Point the mouse (or right stick) at an item on the wheel.
-	var n := items(wheel_cat).size()
-	if n == 0 or v.length() < 0.35:
-		return
-	var ang := fposmod(atan2(v.x, -v.y), TAU)   # 0 at the top, clockwise
-	wheel_index = int(round(ang / TAU * n)) % n
 
 
 func _machine_ahead(reach: float) -> bool:
@@ -564,10 +706,12 @@ func _secondary() -> void:
 						else:
 							_say(m.try_place_mat(rat, _place_cell(), ClassDefs.MATS[selected_mat]))
 				"gadgets":
-					if it == "":
-						select("gadgets")
-					else:
-						_say(m.try_use_equipped(rat, aim, forward(), Input.is_action_pressed("descend"), edge_dir))
+					_say(m.try_use_equipped(rat, aim, forward(), Input.is_action_pressed("descend"), edge_dir))
+				"resources":
+					if it == "cheese":
+						_drop_one()
+				"":
+					_say("An empty slot - open your Pack (%s) to fill it" % Inputs.key_name("inventory"))
 				"abilities":
 					if it != "":
 						_say(m.use_ability(rat, 1 if int(it.substr(8)) == 1 else 0, aim))   # (the other one)
@@ -578,6 +722,7 @@ func _secondary() -> void:
 						_say(m.try_use_equipped(rat, aim, forward(), true, edge_dir))   # (repair / upgrade; attach / detach)
 					else:
 						_gear_press()
+						_gear_key = "place"
 		Tool.BRUSH:
 			_brush_sample()
 		Tool.CHISEL:
@@ -781,21 +926,16 @@ func _swing() -> void:
 func _process(delta: float) -> void:
 	if rat == null:
 		return
-	if not ui_open and not m.over and not wheel_open:
+	if not ui_open and not m.over:
 		_stick_look(delta)
-	# a toolbelt key held: its picker wheel (mouse or right stick points at an item)
-	if ui_open or m.over:
-		_cat_down.clear()   # (a dialog has focus: see cancel_holds)
-	var now := Time.get_ticks_msec() / 1000.0
-	for c: String in _cat_down:
-		if not wheel_open and now - float(_cat_down[c]) >= HOLD_WHEEL and not ui_open:
-			_open_wheel(c)
-	if wheel_open:
-		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
-		if stick.length() > 0.5:
-			_wheel_aim(stick)
-		if not _cat_down.has(wheel_cat) or ui_open:
-			_close_wheel(not ui_open)
+	_auto_t -= delta
+	if _auto_t <= 0.0:
+		_auto_t = 0.5
+		_auto_fill()
+		if hand != "" and not has_entry(hand) and kind_of(hand) != "blocks":
+			hand = ""      # (the last of it used up: back to the bar)
+			hand_from = ""
+			_apply()
 	if _l3_down >= 0.0 and Time.get_ticks_msec() / 1000.0 - _l3_down >= Config.PAD_HOLD_DROP:
 		_l3_down = -1.0   # L3 held: drop a cheese (and the release won't toggle sprint)
 		if not ui_open and not m.over:
@@ -804,7 +944,7 @@ func _process(delta: float) -> void:
 		# a Grapple Gloves throw charging while R (gear) is held
 		if rat.holding < 0:
 			rat.grab_charge = -1.0
-		elif not Input.is_action_pressed("place") and not ui_open:
+		elif not Input.is_action_pressed(_gear_key if _gear_key != "" else "place") and not ui_open:
 			var charge := rat.grab_charge   # (the release went to a menu or got lost: throw now)
 			rat.grab_charge = -1.0
 			_say(m.grapple.throw_held(rat, forward(), charge))

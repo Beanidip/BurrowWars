@@ -11,7 +11,7 @@ Workshop,Teleporter Set,16 scrap for 2 (max 2),8.0 scrap each,"A one-way pair of
 Workshop,Team Block x4,4 scrap for 4,1.0 scrap each,"A block in team colours: solid floor or wall for your team, thin air for enemies (and nothing they can dig). TNT blows it up. Dig it to take it back.",scripts/match/class_defs.gd:64,
 Workshop,Team Stash,12 scrap for 1 (max 2),12.0 scrap each,"Place it anywhere outside the bases. Your team deposits and takes scrap, dirt, stone, ice and obsidian here (or at base) with B. Only 5 TNT blasts break it - and the shared pool survives.",scripts/match/class_defs.gd:66,
 Workshop,Team Gate,7 scrap for 1,7.0 scrap each,See-through door. Your team walks through. Two TNT blasts (or ten wrecking-ball hits) break it; cracks show the damage.,scripts/match/class_defs.gd:68,
-Workshop,Ice x4,3 scrap for 4,0.8 scrap each,"Slippery block. Pick it from the Build toolbelt (F), place with right mouse.",scripts/match/class_defs.gd:90,
+Workshop,Ice x4,3 scrap for 4,0.8 scrap each,"Slippery block. Pick it on the hotbar, place with right mouse.",scripts/match/class_defs.gd:90,
 Workshop,Mouse Trap,5 scrap for 1,5.0 scrap each,Snaps on enemy rats: short stun and they drop a cheese.,scripts/match/class_defs.gd:60,
 Workshop,TNT,8 scrap for 1,8.0 scrap each,Hit it to light a 2 s fuse. Blows up Team Blocks and cracks Team Gates (two blasts break one). Saboteurs detonate remotely. Chains.,scripts/match/class_defs.gd:62,
 Workshop,Mobile TNT x2,7 scrap for 2,3.5 scrap each,"Bouncy dynamite stick, 3 s fuse: a TNT blast wherever it ends up, Team Blocks and Gates included. Q throws it, Ctrl+Q sets it down gently. Springs launch it, conveyors carry it, ice lets it slide.",scripts/match/class_defs.gd:70,

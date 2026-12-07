@@ -4,7 +4,7 @@ extends Control
 
 signal start_requested(settings: Dictionary)
 
-const HELP := """CONTROLS  The toolbelt: Q Abilities, E Gadgets, R Equipment (gear, and the wrench and pump gun in the Menagerie), F Build (blocks, painted blocks, paintbrush, chisel, pantograph). Each remembers what you last used; the mouse wheel steps through the open one, and holding the key opens a wheel to pick from. Left mouse digs and bonks (or does the tool's main job), right mouse places, deploys or does its second job. C sets the tool up (paint colours, turning a blueprint). T uses machines, G drops a cheese, B the workshop, V the camera.
+const HELP := """CONTROLS  Along the bottom: a hotbar of nine slots and four shortcuts in a + (Q top, E left, R right, T bottom; the D-pad on a controller). The mouse wheel (LB / RB) steps through all nine slots, 1-9 pick one. A shortcut fires an ability, uses your gear, swings Bonk, or takes a block, trap or tool in hand. I opens the Pack: point at anything you have and press 1-9 or Q E R T to put it there. Left mouse digs and bonks (or does the tool's main job), right mouse places, deploys or does its second job. C sets the tool up (paint colours, turning a blueprint). F uses machines, G drops a cheese, B the workshop, V the camera.
 GOAL  Dig up golden cheese and carry it home. First team to the cheese goal wins. Goals go up to 250; the map always holds at least 2.5 cheese per point of goal.
 
 MAPS  Esc > Export map saves the current map. Pick it under Map when you set up a Cheese Race, a hosted game or Free Build. The Maps folder button opens the folder, so you can share .bwmap files.
@@ -23,7 +23,7 @@ SNEAKY STUFF  Bubble Shoes (gear, under R): right mouse switches them on, and st
 
 SCRAP  Mine orange scrap for currency. Every cheese either team banks makes new scrap worth more. Spend it in the workshop (B, at your base): ladders, springs, conveyors, traps, TNT, gates. Conveyors and highways are laid into the floor you aim at; a conveyor runs toward the bright edge of your target square. Aim at a ladder and right-click to extend it up or down. E opens your Gadgets (the wheel picks one), right mouse places it, I opens your pack.
 
-COLOUR  Press C to pick one of 36 colours, including greys and see-through glass. In the Build toolbelt (F): Paint places painted blocks with right mouse (each costs one dirt, or stone when you have no dirt; digging one gives a dirt back); the Paintbrush dyes a dirt or painted block with left click and picks up a block's colour with right mouse; and the Chisel, used after Paint, adds painted microvoxels with right mouse (glass is full blocks only).
+COLOUR  Press C to pick one of 36 colours, including greys and see-through glass. On the hotbar: Painted block places painted blocks with right mouse (each costs one dirt, or stone when you have no dirt; digging one gives a dirt back); the Paintbrush dyes a dirt or painted block with left click and picks up a block's colour with right mouse; and the Chisel, used after Paint, adds painted microvoxels with right mouse (glass is full blocks only).
 
 RAIDS  Stand inside the ENEMY base for 3 seconds to steal a cheese they already banked. Everyone hears the alarm, and any defender standing in their own base locks the vault - so guard it, gate it, trap it.
 
@@ -37,7 +37,7 @@ PANTOGRAPH (8)  Left-click two corners to copy a build (up to 9 blocks a side, c
 
 MOBILE TNT  Right mouse throws a bouncing dynamite stick (Ctrl + right mouse sets it down). Springs launch it, conveyors carry it, ice lets it slide, wall springs bat it back, glue stops it, pitfalls swallow it.
 
-SIEGE  Buy a Scrap Cannon, Wrecking Crane or Bulldozer, place it with right mouse, look at it and press T. Mouse aims, left mouse works it, A / D turn the bulldozer, T leaves. Each cannon shot costs 2 scrap. Machines have no engines: put conveyors under or beside them. Stone shrugs off light hits; obsidian (12 hits) laughs at most things.
+SIEGE  Buy a Scrap Cannon, Wrecking Crane or Bulldozer, place it with right mouse, look at it and press F. Mouse aims, left mouse works it, A / D turn the bulldozer, F leaves. Each cannon shot costs 2 scrap. Machines have no engines: put conveyors under or beside them. Stone shrugs off light hits; obsidian (12 hits) laughs at most things.
 
 ALSO  V toggles first/third person. Enemy name tags only show while you can see that rat. Ctrl+K respawns at base (you leave your cheese and materials behind). Lava sends you home. Esc pauses."""
 

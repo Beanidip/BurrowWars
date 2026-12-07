@@ -103,7 +103,7 @@ func fits(c: Control) -> bool:
 
 
 func use_gadget(s: GameSession, name: String) -> void:
-	## The toolbelt: open Gadgets on this one, then right-click (place / throw / deploy).
+	## Take this gadget in hand, then right-click (place / throw / deploy).
 	s.player.gadgets[name] = maxi(int(s.player.gadgets.get(name, 0)), 5)
 	s.ctl.select("gadgets", name)
 	await press("place")
@@ -125,6 +125,108 @@ func press(action: String) -> void:
 	up.pressed = false
 	Input.parse_input_event(up)
 	await frames(2)
+
+
+func tap_key(code: int) -> void:
+	## A real key press and release (by physical key, as the bindings are).
+	for down: bool in [true, false]:
+		var k := InputEventKey.new()
+		k.physical_keycode = code
+		k.keycode = code
+		k.pressed = down
+		Input.parse_input_event(k)
+		await frames(2)
+
+
+func tap_pad(button: int) -> void:
+	for down: bool in [true, false]:
+		var b := InputEventJoypadButton.new()
+		b.device = Inputs.pad_device
+		b.button_index = button
+		b.pressed = down
+		Input.parse_input_event(b)
+		await frames(2)
+
+
+func _pack_flow(s: GameSession) -> void:
+	## The Pack, end to end: hover the Pantograph and press 3, focus Bonk and
+	## press D-pad right, close; then 3 selects the Pantograph, R and D-pad
+	## right swing Bonk, and the wheel and bumpers step through all nine slots.
+	var ctl := s.ctl
+	ctl.default_layout()
+	ctl.assign_pad("right", "chisel")       # (so binding Bonk there is a change)
+	ctl.pick_number(1)
+	await press("inventory")
+	check(s.hud._dialog_kind == "inventory" and ctl.ui_open, "I opens the Pack")
+	await frames(4)
+	for it: String in ["ability_1", "bonk", "chisel", "pantograph", "paintbrush", "dirt", "paint", "cheese", "scrap"]:
+		check(s.hud._pack_tiles.has(it), "the Pack shows %s" % ctl.item_name(it))
+	if s.hud._dialog != null:
+		check(fits((s.hud._dialog as Control).get_child(1) as Control), "the Pack fits the viewport")
+	# hover the Pantograph with the mouse, press 3
+	var panto: Button = s.hud._pack_tiles["pantograph"]
+	var scroller := panto.get_parent()
+	while scroller != null and not scroller is ScrollContainer:
+		scroller = scroller.get_parent()
+	if scroller != null:
+		(scroller as ScrollContainer).ensure_control_visible(panto)   # (scrolled down to the Tools)
+	await frames(3)
+	var mm := InputEventMouseMotion.new()
+	mm.position = panto.get_global_rect().get_center()
+	mm.global_position = mm.position
+	Input.parse_input_event(mm)
+	await frames(3)
+	check(s.hud._pack_hl == "pantograph", "the mouse over the Pantograph points at it")
+	await tap_key(KEY_3)
+	check(ctl.hotbar[2] == "pantograph" and ctl.sel == 0 and ctl.tool != PlayerController.Tool.PANTOGRAPH,
+		"3 in the Pack puts the Pantograph on slot 3 (and selects nothing)")
+	check(String(s.hud._belt_items[2].get_meta("item")) == "pantograph", "the hotbar shows it straight away")
+	await shot("30_pack_assign")
+	# focus Bonk with the controller, press D-pad right
+	(s.hud._pack_tiles["bonk"] as Button).grab_focus()
+	await frames(2)
+	check(s.hud._pack_hl == "bonk", "focus on Bonk points at it")
+	s.player.dig_cd = 0.0
+	await tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(ctl.pad_slots["right"] == "bonk" and s.player.dig_cd <= 0.0, "D-pad right in the Pack puts Bonk on the right shortcut, without swinging it")
+	check(get_viewport().gui_get_focus_owner() == s.hud._pack_tiles["bonk"], "and the focus stays put (the Pack took the D-pad)")
+	check(String(s.hud._pad_tiles["right"].get_meta("item")) == "bonk", "the + pad shows Bonk on the right")
+	# a trap bound in the Pack isn't placed
+	Inputs.using_pad = false
+	await press("inventory")
+	check(s.hud._dialog == null and not ctl.ui_open, "I closes the Pack")
+	# play: 3, R, D-pad right, the wheel, the bumpers (looking at the sky: a swing at the air)
+	look_at(s, s.player.position + Vector3(0.3, 40.0, 0.0))
+	await frames(4)
+	await tap_key(KEY_3)
+	check(ctl.sel == 2 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "3 selects the Pantograph")
+	s.player.dig_cd = 0.0
+	await tap_key(KEY_R)
+	check(s.player.dig_cd > 0.0 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "R swings Bonk (the Pantograph stays in hand)")
+	await wait(0.6)
+	s.player.dig_cd = 0.0
+	await tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(s.player.dig_cd > 0.0, "D-pad right swings Bonk")
+	var seen := {}
+	for i in 9:
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed = true
+		wheel.position = get_viewport().get_visible_rect().size / 2.0
+		Input.parse_input_event(wheel)
+		await frames(2)
+		seen[ctl.sel] = true
+	check(seen.size() == 9 and ctl.sel == 2, "the wheel steps through all nine slots and round again (%d seen)" % seen.size())
+	ctl.pick_number(9)
+	await tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(ctl.sel == 0, "RB past slot 9 wraps to slot 1")
+	await tap_pad(JOY_BUTTON_LEFT_SHOULDER)
+	check(ctl.sel == 8, "LB back to slot 9")
+	await frames(3)
+	await shot("31_hotbar_pad")
+	Inputs.using_pad = false
+	ctl.default_layout()
+	ctl._apply()
 
 
 func _run() -> void:
@@ -226,12 +328,13 @@ func _run() -> void:
 	s.player.equipped = "teleporter"
 	await frames(4)
 	var bar1 := s.hud._hotbar.get_global_rect()
-	var greyed := (s.hud._ability_box.get_child(0) as Control).modulate.v < 0.6
+	var up_icon := (s.hud._pad_tiles["up"] as Control).get_meta("icon") as Control
+	var greyed := up_icon.modulate.v < 0.6
 	s.player.ability_cd[0] = 0.0
 	s.player.scrap = 7
 	await frames(4)
 	var bar2 := s.hud._hotbar.get_global_rect()
-	check(greyed and (s.hud._ability_box.get_child(0) as Control).modulate == Color.WHITE, "a recharging ability greys out, and lights up again when ready")
+	check(greyed and up_icon.modulate == Color.WHITE, "a recharging ability greys out, and lights up again when ready")
 	check(bar0.is_equal_approx(bar1) and bar0.is_equal_approx(bar2), "the hotbar stays put while ability cooldowns, scrap and gadgets change (%s / %s / %s)" % [bar0, bar1, bar2])
 	s.player.scrap = 0
 	await shot("04_base_third_person")
@@ -321,6 +424,7 @@ func _run() -> void:
 	await shot("11_inventory")
 	await press("inventory")
 	check(s.hud._dialog == null and not s.ctl.ui_open, "I closes it again")
+	await _pack_flow(s)
 	await press("pause")
 	check(s.hud._dialog_kind == "pause" and get_tree().paused, "Esc pauses")
 	await frames(3)
@@ -462,7 +566,6 @@ func _run() -> void:
 	await press("place")
 	check(w.has_micro(origin) and w.get_cell(origin + Vector3i(0, 1, 0)) == Blocks.ICE, "paste rebuilds the carved block and the block above it")
 	check(w.micro_count(origin) == w.micro_count(block), "pasted copy has the same microvoxel count")
-	await press("cat_blocks")
 	s.ctl.select("blocks", "dirt")
 	check(s.ctl.tool == PlayerController.Tool.DIG and s.ctl.cat == "blocks", "back to placing blocks")
 	# Mobile TNT thrown with Q
@@ -541,16 +644,18 @@ func _run() -> void:
 	await frames(10)
 	await shot("22_siege_yard")
 	# --- v1.2: target outline, floor-laid conveyor, key swap, team blocks, water, lava ---
-	check(Inputs.KEYS["cat_abilities"][0] == KEY_Q and Inputs.KEYS["cat_gadgets"][0] == KEY_E and Inputs.KEYS["cat_equipment"][0] == KEY_R
-		and Inputs.KEYS["cat_blocks"][0] == KEY_F and Inputs.KEYS["interact"][0] == KEY_T, "Q E R F open the toolbelt categories, T pilots siege machines")
+	check(Inputs.KEYS["shortcut_up"][0] == KEY_Q and Inputs.KEYS["shortcut_left"][0] == KEY_E and Inputs.KEYS["shortcut_right"][0] == KEY_R
+		and Inputs.KEYS["shortcut_down"][0] == KEY_T and Inputs.KEYS["interact"][0] == KEY_F, "Q E R T are the shortcut pad, F pilots siege machines")
 	s.ctl.first_person = true
 	s.player.position = Vector3(pad) + Vector3(-3.5, 0, -4.5)
 	s.player.vel = Vector3.ZERO
 	s.player.gadgets["ladder"] = 5
 	s.player.gadgets["conveyor"] = 5
-	s.ctl.select("gadgets", "ladder")
+	s.ctl.assign_slot(5, "ladder")
+	s.ctl.pick_number(6)
+	check(s.player.equipped == "ladder", "6: the ladder put on slot 6")
 	s.ctl.cycle_item(1)
-	check(s.player.equipped != "ladder", "the wheel steps through the gadgets (now %s)" % s.player.equipped)
+	check(s.ctl.current() != "ladder" and s.ctl.sel == 6, "the wheel steps on from a gadget to the next slot (now %s)" % s.ctl.current())
 	s.ctl.select("gadgets", "conveyor")
 	var floor_cell := pad + Vector3i(-2, -1, -5)
 	look_at(s, Vector3(floor_cell) + Vector3(0.85, 1.0, 0.5))      # near the +X edge of the top face
@@ -622,7 +727,7 @@ func _run() -> void:
 			stacked += 1
 	check(stacked == 3, "right mouse places painted blocks in whichever colour is picked (%d of 3)" % stacked)
 	s.ctl.select("blocks", "paint")
-	check(s.ctl.painting(), "painted blocks are in the Blocks (Q)")
+	check(s.ctl.painting(), "painted blocks are on the hotbar")
 	# chisel a dab of colour onto plain stone
 	var plain := pad + Vector3i(-3, 0, 0)
 	w.set_block(plain, Blocks.STONE)

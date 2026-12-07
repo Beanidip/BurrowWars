@@ -21,7 +21,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "toolbelt", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "hotbar_and_pack", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -3430,10 +3430,11 @@ func test_moves_and_blasts() -> void:
 	run(m, Config.JETPACK_TIME)
 	var lift := [light.position.y - float(y0[0]), heavy.position.y - float(y0[1])]
 	check(lift[1] > 1.0 and lift[1] < lift[0] * 0.65, "carrying cheese, the jetpack lifts about half as far (%.1f vs %.1f)" % [lift[1], lift[0]])
-	# keys: the toolbelt is Q E R F, C sets the tool up, Z / X quick abilities
-	check(Inputs.KEYS["cat_abilities"][0] == KEY_Q and Inputs.KEYS["cat_gadgets"][0] == KEY_E and Inputs.KEYS["cat_equipment"][0] == KEY_R
-		and Inputs.KEYS["cat_blocks"][0] == KEY_F and Inputs.KEYS["tool_config"][0] == KEY_C and not Inputs.KEYS.has("slot_1"),
-		"the toolbelt: Q abilities, E gadgets, R equipment, F build; C for tool settings")
+	# keys: the shortcut pad is Q E R T, F uses machines, C sets the tool up
+	check(Inputs.KEYS["shortcut_up"][0] == KEY_Q and Inputs.KEYS["shortcut_left"][0] == KEY_E and Inputs.KEYS["shortcut_right"][0] == KEY_R
+		and Inputs.KEYS["shortcut_down"][0] == KEY_T and Inputs.KEYS["interact"][0] == KEY_F and Inputs.KEYS["tool_config"][0] == KEY_C
+		and Inputs.KEYS["inventory"][0] == KEY_I and not Inputs.KEYS.has("slot_1") and not Inputs.KEYS.has("cat_blocks"),
+		"the shortcut pad: Q top, E left, R right, T bottom; F to use machines; I the Pack; C for tool settings")
 	# TNT and team gadgets
 	var o := ARENA + Vector3i(0, 0, 5)
 	m.world.set_block(o + Vector3i(1, 0, 0), Blocks.TEAM_RED)
@@ -5526,7 +5527,7 @@ func test_gamepad_input() -> void:
 	## controller's buttons once you use it, and the sticks drive the rat.
 	for action: String in ["move_forward", "move_back", "move_left", "move_right", "look_left", "look_right", "look_up", "look_down",
 			"jump", "dash", "descend", "interact", "tool_config", "dig", "place", "next_item", "prev_item",
-			"cat_blocks", "cat_gadgets", "cat_equipment", "cat_abilities", "drop_cheese", "camera_toggle", "pause", "workshop"]:
+			"shortcut_up", "shortcut_left", "shortcut_right", "shortcut_down", "drop_cheese", "camera_toggle", "pause", "workshop"]:
 		var has_pad := false
 		for e in InputMap.action_get_events(action):
 			has_pad = has_pad or e is InputEventJoypadButton or e is InputEventJoypadMotion
@@ -5580,34 +5581,22 @@ func test_gamepad_input() -> void:
 	r.on_ladder = false
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_B))
 	check(r.dash_pressed, "on the ground B dashes")
-	# the toolbelt on a controller: D-pad picks the category, LB / RB the item
-	for mat: String in ClassDefs.MATS:
-		r.mats[mat] = 5
-	ctl.select("blocks", "dirt")
+	# the hotbar on a controller: LB / RB step through the nine slots, the D-pad is the shortcut pad
+	ctl.default_layout()
+	ctl.pick_number(1)
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
-	check(ctl.cat == "blocks" and ctl.current() == "stone" and ctl.selected_mat == 1, "RB picks the next block")
+	check(ctl.sel == 1 and ctl.current() == ctl.hotbar[1], "RB: the next slot")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_LEFT_SHOULDER))
-	check(ctl.current() == "dirt", "LB goes back")
-	ctl.select("blocks", "paint")
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_LEFT_SHOULDER))
+	check(ctl.sel == 8, "LB past slot 1 wraps round to slot 9")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
+	check(ctl.sel == 0, "RB past slot 9 wraps round to slot 1")
+	ctl.assign_pad("down", "chisel")
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN))
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN, false))
+	check(ctl.tool == PlayerController.Tool.CHISEL and ctl.hand_from == "down" and ctl.sel == 0, "D-pad Down: what's on the bottom shortcut (the chisel) in hand")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
-	check(ctl.cat == "blocks" and ctl.tool == PlayerController.Tool.CHISEL, "past the blocks and paint come the chisel...")
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
-	check(ctl.tool == PlayerController.Tool.PANTOGRAPH, "...and the pantograph")
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_LEFT))
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_LEFT, false))
-	check(ctl.cat == "abilities" and ctl.tool == PlayerController.Tool.DIG, "D-pad Left opens the abilities")
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_UP))
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_UP, false))
-	check(ctl.cat == "blocks" and ctl.tool == PlayerController.Tool.PANTOGRAPH, "D-pad Up: back to building, still on the pantograph (it remembers)")
-	# held: the picker wheel
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_UP))
-	ctl._cat_down["blocks"] = Time.get_ticks_msec() / 1000.0 - 1.0
-	ctl._process(0.01)
-	check(ctl.wheel_open and ctl.wheel_cat == "blocks", "held, it opens the category's wheel")
-	ctl.wheel_index = ctl.items("blocks").find("paintbrush")
-	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_UP, false))
-	check(not ctl.wheel_open and ctl.tool == PlayerController.Tool.BRUSH, "let go: the item pointed at is in hand (the paintbrush)")
+	check(ctl.sel == 1 and ctl.hand == "" and ctl.current() == ctl.hotbar[1], "and RB goes back to stepping through the bar")
 	# a blueprint is turned from the C menu
 	var bp := Blueprint.new()
 	bp.size = Vector3i(3, 1, 1)
@@ -8002,37 +7991,113 @@ func test_menagerie_knockback_combat() -> void:
 	end(m)
 
 
-func test_toolbelt() -> void:
-	## Q E R F: categories that remember their item, show only what you have,
-	## and give the mouse buttons the item's own actions.
+func _key(code: int, pressed := true) -> InputEventKey:
+	var k := InputEventKey.new()
+	k.physical_keycode = code
+	k.keycode = code
+	k.pressed = pressed
+	return k
+
+
+func test_hotbar_and_pack() -> void:
+	## One nine-slot hotbar (wheel / LB RB step through all of it, wrapping;
+	## 1-9 pick a slot) beside four shortcuts in a + (Q E R T, the D-pad) that
+	## invoke their entry; the Pack lists everything and assigns it to both.
 	var m := new_match()
 	var r := arena_rat(m, 0, "builder")
 	flat_arena(m, ARENA, 6)
+	r.gadgets.clear()
+	r.gadgets["trap"] = 2
+	r.gadgets["spring"] = 0
+	r.gear = "jetpack"
+	r.mats["dirt"] = 5
+	r.mats["stone"] = 0
+	r.mats["ice"] = 2
 	var ctl := PlayerController.new()
 	ctl.m = m
 	ctl.rat = r
 	add_child(ctl)
-	r.mats["dirt"] = 5
-	r.mats["stone"] = 0
-	r.mats["ice"] = 2
-	var blocks := ctl.items("blocks")
-	check(blocks.has("dirt") and not blocks.has("stone") and blocks.has("ice") and blocks.has("paint"), "Blocks shows only what you have (no stone left)")
-	ctl.select("blocks", "ice")
-	ctl.select("abilities")
-	ctl.select("blocks")
-	check(ctl.current() == "ice", "each category remembers its item")
-	r.gadgets.clear()
-	r.gadgets["trap"] = 2
-	r.gadgets["spring"] = 0
-	check(ctl.items("gadgets") == ["trap"], "Gadgets shows only what you own")
-	ctl.select("gadgets")
-	check(r.equipped == "trap", "opening Gadgets equips the gadget")
-	# right mouse deploys the gadget
+	check(ctl.hotbar.size() == 9 and ctl.current() == "dirt" and ctl.cat == "blocks", "a fresh bar of nine, dirt in hand (%s)" % str(ctl.hotbar))
+	check(ctl.pad_slots["up"] == "ability_1" and ctl.pad_slots["left"] == "jetpack" and ctl.pad_slots["right"] == "bonk"
+		and ctl.pad_slots["down"] == "chisel", "the pad: an ability on top, the gear left, Bonk right, the chisel below (%s)" % str(ctl.pad_slots))
+	# the Pack lists everything, by section
+	var all := ctl.pack_entries()
+	for it: String in ["ability_1", "bonk", "jetpack", "trap", "dirt", "stone", "paint", "chisel", "pantograph", "paintbrush", "cheese", "scrap"]:
+		check(all.has(it), "the Pack lists %s" % it)
+	check(not all.has("spring"), "but not a trap you have none of")
+	check(ctl.item_name("bonk") == "Bonk" and ctl.item_name("paintbrush").begins_with("Colour Brush") and ctl.item_name("pantograph") == "Pantograph",
+		"Bonk, Colour Brush and Pantograph by name")
+	# the wheel: the whole bar, one slot at a time, wrapping 9 <-> 1, whatever is in hand
+	ctl.assign_slot(4, "trap")
+	ctl.pick_number(5)
+	check(ctl.current() == "trap" and r.equipped == "trap", "5 picks slot 5: the trap, equipped")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	ctl._unhandled_input(wheel)
+	check(ctl.sel == 5, "the wheel steps on from a trap too (slot 6)")
+	var seen := {}
+	for i in 9:
+		seen[ctl.sel] = true
+		ctl.cycle_item(1)
+	check(seen.size() == 9 and ctl.sel == 5, "nine steps visit all nine slots and come back")
+	ctl.pick_number(9)
+	ctl.cycle_item(1)
+	check(ctl.sel == 0, "past 9 comes 1")
+	ctl.cycle_item(-1)
+	check(ctl.sel == 8, "and before 1 comes 9")
+	# the verify flow from the brief (controller side): Pantograph on 3, Bonk on the right shortcut
+	ctl.assign_slot(2, "pantograph")
+	ctl.assign_pad("right", "bonk")
+	ctl._unhandled_input(_key(KEY_3))
+	check(ctl.sel == 2 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "3 selects the Pantograph")
+	var guard := arena_rat(m, 1, "builder")
+	guard.position = r.position + Vector3(1.0, 0, 0)
+	r.dig_cd = 0.0
+	ctl._unhandled_input(_key(KEY_R))
+	ctl._unhandled_input(_key(KEY_R, false))
+	check(r.dig_cd > 0.0, "R invokes Bonk: it swings (cooldown %.2f)" % r.dig_cd)
+	check(ctl.tool == PlayerController.Tool.PANTOGRAPH and ctl.sel == 2, "and the Pantograph stays in hand")
+	guard.position = Vector3(ARENA) + Vector3(-5, 0, -5)
+	r.dig_cd = 0.0
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_RIGHT))
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_RIGHT, false))
+	check(r.dig_cd > 0.0, "D-pad right invokes Bonk too")
+	# an ability on a shortcut fires straight away
 	ctl.aim = {"cell": ARENA + Vector3i(2, -1, 0), "normal": Vector3i(0, 1, 0), "point": Vector3(ARENA) + Vector3(2.5, 0, 0.5)}
+	r.ability_cd[0] = 0.0
+	ctl._unhandled_input(_key(KEY_Q))
+	ctl._unhandled_input(_key(KEY_Q, false))
+	check(float(r.ability_cd[0]) > 0.0 and ctl.sel == 2, "Q fires the ability on top (the bar is untouched)")
+	# hold-to-use gear: the jetpack burns while the shortcut is held
+	ctl._unhandled_input(_key(KEY_E))
+	check(r.gear_pressed and ctl._gear_key == "shortcut_left", "E (the jetpack on the left) uses the gear")
+	ctl._unhandled_input(_key(KEY_E, false))
+	check(ctl._gear_key == "", "and letting go stops")
+	# a tool or block on a shortcut is taken in hand; a slot picked afterwards puts it away
+	ctl.assign_pad("down", "trap")
+	ctl.assign_slot(4, "")
+	ctl._unhandled_input(_key(KEY_T))
+	check(ctl.current() == "trap" and ctl.hand_from == "down" and r.equipped == "trap" and ctl.sel == 2, "T takes the trap (not on the bar) in hand")
+	ctl.assign_pad("down", "ice")
+	ctl._unhandled_input(_key(KEY_T))
+	check(ctl.current() == "ice" and ctl.hand == "" and ctl.sel == ctl.hotbar.find("ice") and ctl.selected_mat == ClassDefs.MATS.find("ice"),
+		"T with ice (on the bar too): its slot is selected")
+	ctl.pick_number(1)
+	check(ctl.hand == "" and ctl.sel == 0, "1 goes back to the bar")
+	# assigning swaps: an entry lives in one slot
+	var was1 := ctl.hotbar[0]
+	ctl.assign_slot(0, "pantograph")
+	check(ctl.hotbar[0] == "pantograph" and ctl.hotbar[2] == was1, "putting the Pantograph on 1 swaps it with what was there")
+	ctl.assign_pad("left", "bonk")
+	check(ctl.pad_slots["left"] == "bonk" and ctl.pad_slots["right"] == "jetpack", "the pad swaps too")
+	# right mouse deploys a trap; the paintbrush paints
+	ctl.assign_slot(4, "trap")
+	ctl.pick_number(5)
+	ctl.aim = {"cell": ARENA + Vector3i(-2, -1, -2), "normal": Vector3i(0, 1, 0), "point": Vector3(ARENA) + Vector3(-1.5, 0, -1.5)}
 	r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
 	ctl._secondary()
-	check(m.world.get_cell(ARENA + Vector3i(2, 0, 0)) != Blocks.AIR and int(r.gadgets["trap"]) == 1, "right mouse places the trap")
-	# the paintbrush: left paints, right picks up a colour
+	check(m.world.get_cell(ARENA + Vector3i(-2, 0, -2)) != Blocks.AIR and int(r.gadgets["trap"]) == 1, "right mouse places the trap")
 	ctl.select("blocks", "paintbrush")
 	check(ctl.tool == PlayerController.Tool.BRUSH and not ctl._lmb_digs(), "the paintbrush's left click paints instead of digging")
 	var wall := ARENA + Vector3i(0, 0, 2)
@@ -8045,25 +8110,14 @@ func test_toolbelt() -> void:
 	ctl.selected_color = 0
 	ctl._secondary()
 	check(ctl.selected_color == 3, "right click picks its colour up")
-	# blocks and gadgets: left still digs
 	ctl.select("blocks", "dirt")
 	check(ctl._lmb_digs(), "with blocks in hand left click digs")
-	# abilities on the mouse; wheel steps; quick keys
-	ctl.select("abilities")
-	check(ctl.items("abilities").size() == (r.cls["abilities"] as Array).size() and ctl.current() == "ability_1", "Abilities holds the class's abilities")
-	ctl._primary_press()
-	check(float(r.ability_cd[0]) > 0.0, "left click uses the first")
-	ctl.select("blocks", "dirt")
-	ctl.cycle_item(1)
-	check(ctl.current() == "ice", "the wheel skips what has run out (dirt -> ice)")
-	# numbered: 1-9 pick an item of the open category
-	var k3 := InputEventKey.new()
-	k3.physical_keycode = KEY_3
-	k3.pressed = true
-	ctl._unhandled_input(k3)
-	check(ctl.current() == ctl.items("blocks")[2] and ctl.current() == "paint", "3 picks the third item of the open category (dirt, ice, paint)")
-	ctl.pick_number(ctl.items("blocks").find("pantograph") + 1)
-	check(ctl.tool == PlayerController.Tool.PANTOGRAPH, "the pantograph has its number in the Build menu too")
+	# something new turns up in the first empty slot
+	r.gadgets["ladder"] = 3
+	var free := ctl.hotbar.find("")
+	ctl._auto_t = 0.0
+	ctl._process(0.01)
+	check(free < 0 or ctl.hotbar[free] == "ladder", "a ladder bought goes in the first empty slot")
 	remove_child(ctl)
 	ctl.free()
 	end(m)
@@ -8648,24 +8702,17 @@ func test_review_fixes_workshop() -> void:
 		"one ice of room: one ice, charged as quoted (%d)" % ice.cost)
 	s0 = r.scrap
 	check(m.try_buy(r, "ice") != "" and r.scrap == s0, "a full stack of ice: refused, nothing charged")
-	# a held toolbelt key doesn't survive a dialog
+	# held gear doesn't survive a dialog
 	var ctl := PlayerController.new()
 	ctl.m = m
 	ctl.rat = r
 	add_child(ctl)
-	ctl._cat_down["blocks"] = Time.get_ticks_msec() / 1000.0 - 1.0
-	ctl.ui_open = true
-	ctl._process(0.01)
-	ctl.ui_open = false
-	ctl._process(0.01)
-	check(not ctl.wheel_open and ctl._cat_down.is_empty(), "a key held when a dialog opened is forgotten: no wheel on return")
-	ctl._cat_down["blocks"] = Time.get_ticks_msec() / 1000.0 - 1.0
-	ctl._process(0.01)
-	var was := ctl.current()
-	ctl.wheel_index = (ctl.wheel_index + 1) % maxi(1, ctl.items("blocks").size())
-	check(ctl.wheel_open, "(held, the wheel opens)")
+	r.gear = "jetpack"
+	ctl.assign_pad("left", "jetpack")
+	ctl.invoke_shortcut("left")
+	check(ctl._gear_key == "shortcut_left", "(the jetpack held on its shortcut)")
 	ctl.cancel_holds()
-	check(not ctl.wheel_open and ctl.current() == was and ctl._cat_down.is_empty(), "a dialog opening over the wheel closes it without picking")
+	check(ctl._gear_key == "", "a dialog opening over held gear lets go of it")
 	remove_child(ctl)
 	ctl.free()
 	end(m)

@@ -78,8 +78,8 @@ func text_for(i: int) -> String:
 		"dig":
 			return "Hold %s on the ground to dig. Dig 3 blocks: the dirt and stone go into your pack." % k.call("dig")
 		"place":
-			var pick := "%s opens your blocks, %s / %s pick one" % [k.call("cat_blocks"), k.call("prev_item"), k.call("next_item")] if Inputs.using_pad \
-				else "%s opens your blocks, the mouse wheel picks one" % k.call("cat_blocks")
+			var pick := "%s / %s step along the hotbar to a block" % [k.call("prev_item"), k.call("next_item")] if Inputs.using_pad \
+				else "the mouse wheel or 1-9 pick a block on the hotbar"
 			return "%s places what you dug (%s). Place 2 blocks - handy for climbing out of holes." % [k.call("place"), pick]
 		"bonk":
 			return "A Practice Rat is waiting outside your base (marked). Walk up to it and press %s to bonk it. A bonked rat drops a cheese if it carries one." % k.call("dig")

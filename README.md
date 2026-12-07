@@ -78,16 +78,26 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 Every key can be rebound (Esc > Settings & Controls). A controller works everywhere, menus
 included; its layout is in the pause menu (Esc / Start) during a match. On the results screen, W A S D and Space emote.
 
-**The toolbelt.** Four categories, each remembering what you last used. Tap a key to open it
-(tap again for its next item), scroll the mouse wheel to step through it, or hold the key for a
-wheel to pick from. The items of the open category are numbered: 1-9 pick one directly (rebindable). Only what you have shows up.
+**The hotbar and the shortcut pad.** Along the bottom: one bar of nine slots, and beside it four
+shortcuts in a + shape. The mouse wheel (LB / RB on a controller) steps through the whole bar a
+slot at a time, wrapping from 9 to 1; 1-9 pick a slot directly. The selected slot has a gold outline.
 
-| Key | Category | Holds |
+| Shortcut | Key | Controller |
 |---|---|---|
-| Q | Abilities | your class's two abilities |
-| E | Gadgets | traps, springs, ladders, TNT, conveyors, gates, siege machines, sentries... |
-| R | Equipment | your gear; Tinker Wrench and Pump Gun in the Menagerie |
-| F | Build | dirt, stone, ice, obsidian, painted blocks / glass, paintbrush, chisel, pantograph |
+| Top | Q | D-pad up |
+| Left | E | D-pad left |
+| Right | R | D-pad right |
+| Bottom | T | D-pad down |
+
+A shortcut uses its entry the usual way: an ability fires, gear works (held, for hold-to-use gear),
+Bonk swings, cheese drops, a block, trap or tool is taken in hand.
+
+**The Pack (I).** Everything you have: your class's abilities, Bonk and the Menagerie weapons, the
+gear you wear, traps and gadgets, every block, the Chisel, Pantograph and Colour Brush, and the
+cheese and scrap you carry, with counts. Point at an entry with the mouse (or focus it with a
+controller) and press 1-9 to put it in that hotbar slot, or Q / E / R / T (a D-pad direction) to
+put it on that shortcut. While the Pack is open those keys only assign. New gadgets you buy go in
+the first empty slot. The layout starts fresh each match.
 
 **The mouse does what the item in hand does.** Left digs and bonks unless the item has its own job:
 
@@ -109,7 +119,7 @@ wheel to pick from. The items of the open category are numbered: 1-9 pick one di
 | Shift | Dash | Ctrl | Sprint; climb / fly down |
 | Mouse wheel | Step through the open category | Alt + wheel | Camera distance |
 | C | Tool settings: paint colours, or turn / mirror / flip / invert a blueprint | Z / X | Quick ability 1 / 2 (no switching) |
-| T | Use / pilot a siege machine (Menagerie by day: vote for night) | G | Drop one cheese |
+| F | Use / pilot a siege machine (Menagerie by day: vote for night) | G | Drop one cheese |
 | B | Workshop (at base; Builder anywhere) / team stash | I | Inventory |
 | V | First / third person | Ctrl+K | Respawn at base |
 | Esc | Pause, settings, key rebinding | N, F5, F9 | Free Build: fly, save map, load map |

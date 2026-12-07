@@ -297,7 +297,7 @@ itself can be burrowed into, and the coloured tower is meant to be knocked down.
 - a trampoline park: a checkerboard of springs;
 - a launch lane of conveyors into a row of springs, aimed at a bullseye wall. Flying into the
   gold centre, or hitting it with a cannonball, scores a "BULLSEYE!";
-- a battery of three cannons anyone can man (T), facing the bullseye across the plaza;
+- a battery of three cannons anyone can man (F), facing the bullseye across the plaza;
 - a lava hot tub (the usual lava rules: bounce, then back to the plaza);
 - a pier out to a diving tower with a board over deep water.
 
@@ -440,7 +440,7 @@ wall spring (flings back whatever runs into it).
 - **Ladders:** Q while aiming at a ladder extends that stack - upward from its top half, downward from its bottom half - even when the end of the stack is out of normal reach.
 - **Highways and conveyors** are laid into the floor block you aim at (dirt, grass, stone, wood, brick, ice); the block you swap out goes to your stash. Aimed at a wall they go beside it as before.
 - **Target square:** a see-through team-colour outline on the aimed face. The edge nearest the crosshair is solid, and a conveyor runs toward it.
-- **Keys:** J changes the Q slot, T pilots siege machines.
+- **Keys:** J changes the Q slot, F pilots siege machines (it was T before the shortcut pad).
 - **Digger:** Burrow Sense removed. Default dig is the same as every class; Super Dig (E) is the old big dig.
 - **Builder:** Highway ability removed (highways are still sold). Team gates are free. Team Block moved from an ability to a Q gadget (v1.8).
 - **Team block:** solid only for its own team. Enemies and loose objects pass through; enemies cannot dig it; its team removes it in one hit; explosions destroy it.

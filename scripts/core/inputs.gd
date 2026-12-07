@@ -13,28 +13,28 @@ const KEYS := {
 	"descend": [KEY_CTRL, "Sprint (climb down on ladders, in water, flying)"],
 	"dash": [KEY_SHIFT, "Dash"],
 	"camera_toggle": [KEY_V, "First / third person"],
-	# the toolbelt: four categories, each remembering its last item; the
-	# wheel cycles the open one, holding the key opens a picker wheel
-	"cat_abilities": [KEY_Q, "Toolbelt: Abilities - class powers (hold: pick from a wheel)"],
-	"cat_gadgets": [KEY_E, "Toolbelt: Gadgets - traps and machines"],
-	"cat_equipment": [KEY_R, "Toolbelt: Equipment - gear and tools"],
-	"cat_blocks": [KEY_F, "Toolbelt: Build - blocks, paint, chisel, pantograph"],
-	"item_1": [KEY_1, "Item 1 of the open category"],
-	"item_2": [KEY_2, "Item 2 of the open category"],
-	"item_3": [KEY_3, "Item 3 of the open category"],
-	"item_4": [KEY_4, "Item 4 of the open category"],
-	"item_5": [KEY_5, "Item 5 of the open category"],
-	"item_6": [KEY_6, "Item 6 of the open category"],
-	"item_7": [KEY_7, "Item 7 of the open category"],
-	"item_8": [KEY_8, "Item 8 of the open category"],
-	"item_9": [KEY_9, "Item 9 of the open category"],
+	# the shortcut pad: four shortcuts in a +, each invoking what the Pack put on it
+	"shortcut_up": [KEY_Q, "Shortcut pad: top"],
+	"shortcut_left": [KEY_E, "Shortcut pad: left"],
+	"shortcut_right": [KEY_R, "Shortcut pad: right"],
+	"shortcut_down": [KEY_T, "Shortcut pad: bottom"],
+	# the hotbar: nine slots (the mouse wheel steps through them all)
+	"item_1": [KEY_1, "Hotbar slot 1"],
+	"item_2": [KEY_2, "Hotbar slot 2"],
+	"item_3": [KEY_3, "Hotbar slot 3"],
+	"item_4": [KEY_4, "Hotbar slot 4"],
+	"item_5": [KEY_5, "Hotbar slot 5"],
+	"item_6": [KEY_6, "Hotbar slot 6"],
+	"item_7": [KEY_7, "Hotbar slot 7"],
+	"item_8": [KEY_8, "Hotbar slot 8"],
+	"item_9": [KEY_9, "Hotbar slot 9"],
 	"tool_config": [KEY_C, "Tool settings (paint colour, turn / mirror / flip a blueprint)"],
 	"quick_ability_1": [KEY_Z, "Quick ability 1 (without switching)"],
 	"quick_ability_2": [KEY_X, "Quick ability 2 (without switching)"],
-	"interact": [KEY_T, "Use / pilot a machine (Menagerie by day: ready for night)"],
+	"interact": [KEY_F, "Use / pilot a machine (Menagerie by day: ready for night)"],
 	"drop_cheese": [KEY_G, "Drop one cheese"],
 	"workshop": [KEY_B, "Workshop"],
-	"inventory": [KEY_I, "Inventory"],
+	"inventory": [KEY_I, "Pack: everything you have; assign it to the hotbar and shortcuts"],
 	"respawn": [KEY_K, "Respawn at base (with Ctrl)"],
 	"fly": [KEY_N, "Free Build: toggle flight"],
 	"save_map": [KEY_F5, "Free Build: save map"],
@@ -69,10 +69,10 @@ const PAD := {
 	"place": [["a", JOY_AXIS_TRIGGER_LEFT, 1]],
 	"next_item": [["b", JOY_BUTTON_RIGHT_SHOULDER]],
 	"prev_item": [["b", JOY_BUTTON_LEFT_SHOULDER]],
-	"cat_blocks": [["b", JOY_BUTTON_DPAD_UP]],
-	"cat_gadgets": [["b", JOY_BUTTON_DPAD_RIGHT]],
-	"cat_equipment": [["b", JOY_BUTTON_DPAD_DOWN]],
-	"cat_abilities": [["b", JOY_BUTTON_DPAD_LEFT]],
+	"shortcut_up": [["b", JOY_BUTTON_DPAD_UP]],
+	"shortcut_left": [["b", JOY_BUTTON_DPAD_LEFT]],
+	"shortcut_right": [["b", JOY_BUTTON_DPAD_RIGHT]],
+	"shortcut_down": [["b", JOY_BUTTON_DPAD_DOWN]],
 	"drop_cheese": [["b", JOY_BUTTON_LEFT_STICK]],   # tap: sprint on / off; hold: drop one cheese
 	"camera_toggle": [["b", JOY_BUTTON_RIGHT_STICK]],
 	"pause": [["b", JOY_BUTTON_START]],
@@ -82,14 +82,14 @@ const PAD_DEADZONE := 0.2
 ## Controller actions the "Remap all" walk goes through, in order (the sticks
 ## stay as they are; "descend" always shares "dash"'s button: PAD_LINKED).
 const PAD_REMAP := ["jump", "dash", "interact", "tool_config", "dig", "place", "next_item", "prev_item",
-	"cat_blocks", "cat_gadgets", "cat_equipment", "cat_abilities", "drop_cheese", "camera_toggle", "workshop", "pause"]
+	"shortcut_up", "shortcut_left", "shortcut_right", "shortcut_down", "drop_cheese", "camera_toggle", "workshop", "pause"]
 const PAD_LINKED := {"dash": "descend"}
 var pad_map: Dictionary = {}    # action -> [spec, ...]: PAD with the player's remaps on top
 const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump / double jump", "dash": "Dash (climb down on ladders, in water or flying)",
 	"interact": "Use / pilot a machine", "tool_config": "Tool settings (paint colour, blueprint)", "dig": "Left-hand use: dig / bonk / the tool's main action",
-	"place": "Right-hand use: place / deploy / the tool's second action", "next_item": "Next item in the category", "prev_item": "Previous item in the category",
-	"cat_blocks": "Blocks (hold: wheel)", "cat_gadgets": "Gadgets (hold: wheel)", "cat_equipment": "Equipment (hold: wheel)",
-	"cat_abilities": "Abilities (hold: wheel)", "drop_cheese": "Tap: sprint on / off. Hold: drop one cheese", "camera_toggle": "First / third person",
+	"place": "Right-hand use: place / deploy / the tool's second action", "next_item": "Next hotbar slot", "prev_item": "Previous hotbar slot",
+	"shortcut_up": "Shortcut pad: top", "shortcut_left": "Shortcut pad: left", "shortcut_right": "Shortcut pad: right",
+	"shortcut_down": "Shortcut pad: bottom", "drop_cheese": "Tap: sprint on / off. Hold: drop one cheese", "camera_toggle": "First / third person",
 	"pause": "Menu", "workshop": "Workshop (your pack when away from base)"}
 
 signal device_changed(pad: bool)
@@ -101,6 +101,9 @@ var pad_device := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	using_pad = bool(Config.get_value("controller"))
+	# (older settings: T used machines, but T is the bottom shortcut now - F uses them)
+	if Config.get_key("interact", KEY_F) == KEY_T and Config.get_key("shortcut_down", -1) == -1:
+		Config.set_key("interact", KEY_F)
 	for action: String in KEYS:
 		_bind_key(action, Config.get_key(action, KEYS[action][0]))
 	for action: String in MOUSE:

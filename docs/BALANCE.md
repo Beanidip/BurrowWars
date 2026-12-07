@@ -47,7 +47,7 @@ In `scripts/match/class_defs.gd` (`SHOP`): **cost** is scrap for one purchase of
 | Team Block x4 | Construction | 4 | 4 | 1.0 | - | A block in team colours: solid floor or wall for your team, thin air for enemies (and nothing they can dig). TNT blows it up. Dig it to take it back. | 64 |
 | Team Stash | Construction | 12 | 1 | 12.0 | 2 | Place it anywhere outside the bases. Your team deposits and takes scrap, dirt, stone, ice and obsidian here (or at base) with B. Only 5 TNT blasts break it - and the shared pool survives. | 66 |
 | Team Gate | Construction | 7 | 1 | 7.0 | - | See-through door. Your team walks through. Two TNT blasts (or ten wrecking-ball hits) break it; cracks show the damage. | 68 |
-| Ice x4 | Construction | 3 | 4 | 0.8 | - | Slippery block. Pick it from the Build toolbelt (F), place with right mouse. | 90 |
+| Ice x4 | Construction | 3 | 4 | 0.8 | - | Slippery block. Pick it on the hotbar, place with right mouse. | 90 |
 | Mouse Trap | Traps | 5 | 1 | 5.0 | - | Snaps on enemy rats: short stun and they drop a cheese. | 60 |
 | TNT | Traps | 8 | 1 | 8.0 | - | Hit it to light a 2 s fuse. Blows up Team Blocks and cracks Team Gates (two blasts break one). Saboteurs detonate remotely. Chains. | 62 |
 | Mobile TNT x2 | Traps | 7 | 2 | 3.5 | - | Bouncy dynamite stick, 3 s fuse: a TNT blast wherever it ends up, Team Blocks and Gates included. Q throws it, Ctrl+Q sets it down gently. Springs launch it, conveyors carry it, ice lets it slide. | 70 |
