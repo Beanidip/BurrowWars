@@ -213,6 +213,7 @@ func _ready() -> void:
 	ctl = PlayerController.new()
 	ctl.m = m
 	ctl.rat = player
+	ctl.save_loadout = not m.lobby and not bool(settings.get("tutorial", false))   # (the tutorial teaches the default kit)
 	add_child(ctl)
 
 	if m.menagerie.on:
@@ -251,6 +252,8 @@ func _ready() -> void:
 		guide.name = "Tutorial"
 		guide.m = m
 		guide.rat = player
+		guide.ctl = ctl
+		guide.hud = hud
 		add_child(guide)
 		guide.setup()
 		m.fx.connect(guide.on_fx)

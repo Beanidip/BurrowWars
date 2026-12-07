@@ -12,6 +12,7 @@ var _current := ""
 
 
 func _ready() -> void:
+	PlayerController.loadouts_on = false   # (a saved loadout from play must not change what the tests expect)
 	Career.reset_for_tests("user://test_career.cfg")   # (never the player's own totals)
 	var only := OS.get_environment("BW_TEST")
 	var tests: Array[String] = [
@@ -21,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "hotbar_and_pack", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "hotbar_and_pack", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -4664,6 +4665,11 @@ func test_tutorial() -> void:
 	var guide := TutorialGuide.new()
 	guide.m = m
 	guide.rat = me
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = me
+	add_child(ctl)
+	guide.ctl = ctl
 	add_child(guide)
 	guide.setup()
 	m.fx.connect(guide.on_fx)
@@ -4677,13 +4683,29 @@ func test_tutorial() -> void:
 	me.position += Vector3(3.5, 0, 0)
 	guide.poll()
 	check(guide.step == 1, "walking ticks off step 1")
-	# 2 workshop
+	# 2 workshop: buy a Spring
 	me.position = MapGenerator.spawn_point(0)
 	run(m, 0.2)
 	check(m.try_buy(me, "ladder") == "", "buy ladders at base")
 	guide.poll()
-	check(guide.step == 2, "buying something ticks off step 2")
-	# 3 dig: three blocks next to the base, for real
+	check(guide.step == 1, "ladders aren't the lesson")
+	check(m.try_buy(me, "spring") == "", "buy a Spring at base (the guide gave enough scrap)")
+	guide.poll()
+	check(guide.step == 2, "buying the Spring ticks off step 2")
+	# 3 slot 3 (the Pack)
+	ctl.hotbar[2] = ""
+	ctl.hotbar[3] = ""
+	ctl._auto_seen["spring"] = true
+	guide.poll()
+	check(guide.step == 2 and guide.text_for(2).contains("slot 3"), "step 3 asks for the Spring in slot 3")
+	check(ctl.assign_slot(2, "spring") == "", "(put there from the Pack)")
+	guide.poll()
+	check(guide.step == 3, "the Spring in slot 3 ticks off step 3")
+	# 4 deploy it
+	me.gadgets["spring"] = int(me.gadgets["spring"]) - 1
+	guide.poll()
+	check(guide.step == 4, "putting the Spring down ticks off step 4")
+	# 5 dig: three blocks next to the base, for real
 	var front := MapGenerator.approach_point(0)
 	me.position = Vector3(floorf(front.x) + 0.5, m.world.surface_y(floori(front.x), floori(front.z)), floorf(front.z) + 0.5)
 	me.vel = Vector3.ZERO
@@ -4699,14 +4721,14 @@ func test_tutorial() -> void:
 		if Blocks.SOLID[m.world.get_cell(cell)] == 0:
 			dug += 1
 	guide.poll()
-	check(dug >= 3 and guide.step == 3, "digging 3 blocks ticks off step 3 (%d dug)" % dug)
-	# 4 place two blocks
-	for dz in [1, -1]:
-		var cell := Vector3i(floori(me.position.x) + 1, floori(me.position.y), floori(me.position.z) + dz)
-		m.world.set_block(cell, Blocks.AIR)
-		m.try_place_mat(me, cell, "dirt" if int(me.mats["dirt"]) > 0 else "stone")
+	check(dug >= 3 and guide.step == 5, "digging 3 blocks ticks off step 5 (%d dug)" % dug)
+	# 6 a block in hand, Down for the Chisel
+	ctl.pick_number(1)
 	guide.poll()
-	check(guide.step == 4, "placing 2 blocks ticks off step 4")
+	check(guide.step == 5 and guide.text_for(5).contains(Inputs.key_name("shortcut_down")), "step 6 names the Down shortcut")
+	ctl.invoke_shortcut("down")
+	guide.poll()
+	check(guide.step == 6, "Down with a block in hand takes the Chisel: step 6 done")
 	check(m.markers.size() == 1 and String(m.markers[0]["text"]) == "Practice Rat", "the practice rat is marked")
 	# 5 bonk the practice rat
 	me.position = guide.dummy.position + Vector3(1.2, 0, 0)
@@ -4715,18 +4737,18 @@ func test_tutorial() -> void:
 	run(m, 0.05)
 	m.try_bonk(me, guide.dummy)
 	guide.poll()
-	check(guide.step == 5, "bonking it ticks off step 5")
+	check(guide.step == 7, "bonking it ticks off step 7")
 	# 6 pick up the cheese
 	check(m.markers.size() == 1 and String(m.markers[0]["text"]) == "Cheese here", "the cheese is marked")
 	m.world.set_block(guide.cheese_cell, Blocks.AIR)
 	m.spawn_pickup("cheese", me.position + Vector3(0, 0.2, 0), Vector3.ZERO)
 	run(m, 0.5)
 	guide.poll()
-	check(me.carried > 0 and guide.step == 6, "picking it up ticks off step 6")
+	check(me.carried > 0 and guide.step == 8, "picking it up ticks off step 8")
 	# dropping it sends you back for it
 	m.drop_cheese(me)
 	guide.poll()
-	check(guide.step == 5 and me.carried == 0, "drop it and the guide sends you back for it")
+	check(guide.step == 7 and me.carried == 0, "drop it and the guide sends you back for it")
 	run(m, 2.5)
 	me.vel = Vector3.ZERO
 	var picked := false
@@ -4736,7 +4758,7 @@ func test_tutorial() -> void:
 			picked = true
 	run(m, 0.5)
 	guide.poll()
-	check(picked and me.carried > 0 and guide.step == 6, "pick it up again")
+	check(picked and me.carried > 0 and guide.step == 8, "pick it up again")
 	# 7 bank it
 	var done := [false]
 	guide.finished.connect(func() -> void: done[0] = true)
@@ -4749,6 +4771,8 @@ func test_tutorial() -> void:
 	Config.set_value("tutorial_done", keep)
 	Config.save()
 	guide.queue_free()
+	remove_child(ctl)
+	ctl.free()
 	end(m)
 
 
@@ -5591,12 +5615,16 @@ func test_gamepad_input() -> void:
 	check(ctl.sel == 8, "LB past slot 1 wraps round to slot 9")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
 	check(ctl.sel == 0, "RB past slot 9 wraps round to slot 1")
-	ctl.assign_pad("down", "chisel")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN))
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN, false))
-	check(ctl.tool == PlayerController.Tool.CHISEL and ctl.hand_from == "down" and ctl.sel == 0, "D-pad Down: what's on the bottom shortcut (the chisel) in hand")
+	check(ctl.tool == PlayerController.Tool.CHISEL, "D-pad Down with a block in hand: the Chisel")
+	ctl.assign_slot(8, "")
+	ctl.pick_number(1)
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN))
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN, false))
+	check(ctl.tool == PlayerController.Tool.CHISEL and ctl.hand_from == "down" and ctl.sel == 0, "off the bar: the Chisel in hand, slot 1 kept for the wheel")
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
-	check(ctl.sel == 1 and ctl.hand == "" and ctl.current() == ctl.hotbar[1], "and RB goes back to stepping through the bar")
+	check(ctl.sel == 1 and ctl.hand == "" and ctl.current() == ctl.hotbar[1], "and RB goes on from slot 1 through the bar")
 	# a blueprint is turned from the C menu
 	var bp := Blueprint.new()
 	bp.size = Vector3i(3, 1, 1)
@@ -8000,9 +8028,11 @@ func _key(code: int, pressed := true) -> InputEventKey:
 
 
 func test_hotbar_and_pack() -> void:
-	## One nine-slot hotbar (wheel / LB RB step through all of it, wrapping;
-	## 1-9 pick a slot) beside four shortcuts in a + (Q E R T, the D-pad) that
-	## invoke their entry; the Pack lists everything and assigns it to both.
+	## The UI handoff: nine slots with fixed jobs (1-2 blocks, 3-4 mobility,
+	## 5-6 traps and defence, 7-8 weapons and tools, 9 Flex); the wheel / LB
+	## RB step through all nine, wrapping; 1-9 pick a slot. Beside them four
+	## shortcuts in a + (Q E R T, the D-pad): Up and Right global (the class
+	## ability, Bonk), Left and Down following the item in hand.
 	var m := new_match()
 	var r := arena_rat(m, 0, "builder")
 	flat_arena(m, ARENA, 6)
@@ -8018,19 +8048,34 @@ func test_hotbar_and_pack() -> void:
 	ctl.rat = r
 	add_child(ctl)
 	check(ctl.hotbar.size() == 9 and ctl.current() == "dirt" and ctl.cat == "blocks", "a fresh bar of nine, dirt in hand (%s)" % str(ctl.hotbar))
-	check(ctl.pad_slots["up"] == "ability_1" and ctl.pad_slots["left"] == "jetpack" and ctl.pad_slots["right"] == "bonk"
-		and ctl.pad_slots["down"] == "chisel", "the pad: an ability on top, the gear left, Bonk right, the chisel below (%s)" % str(ctl.pad_slots))
+	check(ctl.hotbar[1] == "stone" and ctl.hotbar[2] == "" and ctl.hotbar[4] == "trap" and ctl.hotbar[6] == "pantograph"
+		and ctl.hotbar[7] == "paintbrush" and ctl.hotbar[8] == "chisel", "dirt and stone, mobility empty, the trap in 5, Pantograph and Brush in 7-8, Chisel in Flex (%s)" % str(ctl.hotbar))
+	check(ctl.pad_binding("up") == "ability_1" and ctl.pad_binding("right") == "bonk", "Up: the class ability; Right: Bonk")
+	check(ctl.pad_binding("left") == "@other" and ctl.pad_binding("down") == "@chisel", "with a block in hand Left takes the other block, Down the Chisel")
 	# the Pack lists everything, by section
 	var all := ctl.pack_entries()
-	for it: String in ["ability_1", "bonk", "jetpack", "trap", "dirt", "stone", "paint", "chisel", "pantograph", "paintbrush", "cheese", "scrap"]:
+	for it: String in ["ability_1", "bonk", "jetpack", "trap", "dirt", "stone", "paint", "chisel", "pantograph", "paintbrush", "cheese", "scrap", "@other", "@gear"]:
 		check(all.has(it), "the Pack lists %s" % it)
 	check(not all.has("spring"), "but not a trap you have none of")
 	check(ctl.item_name("bonk") == "Bonk" and ctl.item_name("paintbrush").begins_with("Colour Brush") and ctl.item_name("pantograph") == "Pantograph",
 		"Bonk, Colour Brush and Pantograph by name")
+	# legal destinations: a Spring goes in 3, 4 or 9; a Pantograph in 7, 8 or 9
+	check(PlayerController.eligible_slots("spring") == [2, 3, 8] and PlayerController.eligible_slots("pantograph") == [6, 7, 8],
+		"a Spring may go in 3, 4 or 9; the Pantograph in 7, 8 or 9")
+	var kit := ctl.hotbar.duplicate()
+	var why := ctl.assign_slot(2, "pantograph")
+	check(why.begins_with("Slot 3 is for Mobility") and why.contains("7, 8 or 9") and ctl.hotbar == kit, "a wrong slot says why and the kit stays as it was (%s)" % why)
+	check(ctl.assign_slot(0, "scrap") != "" and ctl.hotbar == kit, "scrap never goes on the bar")
+	# swaps: both fit, they trade places; otherwise the old one is replaced (it stays owned)
+	check(ctl.assign_slot(6, "paintbrush") == "" and ctl.hotbar[6] == "paintbrush" and ctl.hotbar[7] == "pantograph", "two tools in their pair swap")
+	check(ctl.assign_slot(8, "trap") == "" and ctl.hotbar[8] == "trap" and ctl.hotbar[4] == "", "the trap into Flex: the Chisel can't go in 5, so 5 is left empty")
+	check(ctl.assign_slot(4, "trap") == "" and ctl.hotbar[4] == "trap" and ctl.hotbar[8] == "", "and back")
+	ctl.assign_slot(8, "chisel")
+	ctl.assign_slot(6, "pantograph")
 	# the wheel: the whole bar, one slot at a time, wrapping 9 <-> 1, whatever is in hand
-	ctl.assign_slot(4, "trap")
 	ctl.pick_number(5)
 	check(ctl.current() == "trap" and r.equipped == "trap", "5 picks slot 5: the trap, equipped")
+	check(ctl.trigger_verbs() == ["Dig", "Deploy"], "and the triggers read Dig / Deploy (%s)" % str(ctl.trigger_verbs()))
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	wheel.pressed = true
@@ -8046,18 +8091,18 @@ func test_hotbar_and_pack() -> void:
 	check(ctl.sel == 0, "past 9 comes 1")
 	ctl.cycle_item(-1)
 	check(ctl.sel == 8, "and before 1 comes 9")
-	# the verify flow from the brief (controller side): Pantograph on 3, Bonk on the right shortcut
-	ctl.assign_slot(2, "pantograph")
-	ctl.assign_pad("right", "bonk")
-	ctl._unhandled_input(_key(KEY_3))
-	check(ctl.sel == 2 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "3 selects the Pantograph")
+	# the verify flow: the Pantograph (7) in hand, R Bonks, the Pantograph stays
+	ctl._unhandled_input(_key(KEY_7))
+	check(ctl.sel == 6 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "7 selects the Pantograph")
+	check(ctl.pad_binding("left") == "@rotate" and ctl.pad_binding("down") == "@mirror" and not bool(ctl.pad_arm("left").ok),
+		"holding the Pantograph, Left rotates and Down mirrors the copy (nothing copied yet: dimmed)")
 	var guard := arena_rat(m, 1, "builder")
 	guard.position = r.position + Vector3(1.0, 0, 0)
 	r.dig_cd = 0.0
 	ctl._unhandled_input(_key(KEY_R))
 	ctl._unhandled_input(_key(KEY_R, false))
 	check(r.dig_cd > 0.0, "R invokes Bonk: it swings (cooldown %.2f)" % r.dig_cd)
-	check(ctl.tool == PlayerController.Tool.PANTOGRAPH and ctl.sel == 2, "and the Pantograph stays in hand")
+	check(ctl.tool == PlayerController.Tool.PANTOGRAPH and ctl.sel == 6, "and the Pantograph stays in hand")
 	guard.position = Vector3(ARENA) + Vector3(-5, 0, -5)
 	r.dig_cd = 0.0
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_RIGHT))
@@ -8068,31 +8113,56 @@ func test_hotbar_and_pack() -> void:
 	r.ability_cd[0] = 0.0
 	ctl._unhandled_input(_key(KEY_Q))
 	ctl._unhandled_input(_key(KEY_Q, false))
-	check(float(r.ability_cd[0]) > 0.0 and ctl.sel == 2, "Q fires the ability on top (the bar is untouched)")
-	# hold-to-use gear: the jetpack burns while the shortcut is held
-	ctl._unhandled_input(_key(KEY_E))
-	check(r.gear_pressed and ctl._gear_key == "shortcut_left", "E (the jetpack on the left) uses the gear")
-	ctl._unhandled_input(_key(KEY_E, false))
-	check(ctl._gear_key == "", "and letting go stops")
-	# a tool or block on a shortcut is taken in hand; a slot picked afterwards puts it away
-	ctl.assign_pad("down", "trap")
-	ctl.assign_slot(4, "")
-	ctl._unhandled_input(_key(KEY_T))
-	check(ctl.current() == "trap" and ctl.hand_from == "down" and r.equipped == "trap" and ctl.sel == 2, "T takes the trap (not on the bar) in hand")
-	ctl.assign_pad("down", "ice")
-	ctl._unhandled_input(_key(KEY_T))
-	check(ctl.current() == "ice" and ctl.hand == "" and ctl.sel == ctl.hotbar.find("ice") and ctl.selected_mat == ClassDefs.MATS.find("ice"),
-		"T with ice (on the bar too): its slot is selected")
+	check(float(r.ability_cd[0]) > 0.0 and ctl.sel == 6, "Q fires the ability on top (the bar is untouched)")
+	check(String(ctl.pad_arm("up").why).ends_with(" s"), "and its arm shows the cooldown")
+	# the contextual arms, by what's in hand
 	ctl.pick_number(1)
-	check(ctl.hand == "" and ctl.sel == 0, "1 goes back to the bar")
-	# assigning swaps: an entry lives in one slot
-	var was1 := ctl.hotbar[0]
-	ctl.assign_slot(0, "pantograph")
-	check(ctl.hotbar[0] == "pantograph" and ctl.hotbar[2] == was1, "putting the Pantograph on 1 swaps it with what was there")
-	ctl.assign_pad("left", "bonk")
-	check(ctl.pad_slots["left"] == "bonk" and ctl.pad_slots["right"] == "jetpack", "the pad swaps too")
+	ctl._unhandled_input(_key(KEY_E))
+	check(ctl.sel == 1 and ctl.current() == "stone", "a block in hand: E takes the other block")
+	ctl._unhandled_input(_key(KEY_T))
+	check(ctl.current() == "chisel" and ctl.tool == PlayerController.Tool.CHISEL, "T takes the Chisel")
+	check(ctl.pad_binding("down") == "@build", "holding the Chisel, Down goes back to building")
+	ctl._unhandled_input(_key(KEY_T))
+	check(ctl.sel == 1 and ctl.current() == "stone", "T: back to the last building slot")
+	ctl.pick_number(5)
+	check(ctl.held_scope() == "defense" and String(ctl.pad_arm("left").it) == "jetpack", "a trap in hand, no Wrench: Left is the worn gear")
+	check(not bool(ctl.pad_arm("down").ok) and String(ctl.pad_arm("down").why) == "Slot 6 is empty", "Down (the other trap) is dimmed: slot 6 is empty")
+	# hold-to-use gear: the jetpack burns while the shortcut is held, even across a slot change
+	ctl._unhandled_input(_key(KEY_E))
+	check(r.gear_pressed and ctl._gear_key == "shortcut_left", "E (Left: the jetpack) uses the gear")
+	ctl.pick_number(1)
+	ctl._unhandled_input(_key(KEY_E, false))
+	check(ctl._gear_key == "", "and letting go stops it, though the hand changed category meanwhile")
+	# Left / Down bound per category, or for all categories
+	ctl.assign_pad("down", "ice", "blocks")
+	check(ctl.pad_binding("down") == "ice" and ctl.pad_scope("down") == "blocks", "Down bound to ice for blocks")
+	ctl.pick_number(5)
+	check(ctl.pad_binding("down") == "@other", "but a trap in hand keeps its own Down")
+	ctl.assign_pad("left", "jetpack", "all")
+	ctl.pick_number(7)
+	check(ctl.pad_binding("left") == "jetpack" and ctl.pad_scope("left") == "all", "the Jetpack on Left for all categories, whatever is in hand")
+	ctl.assign_pad("left", "", "all")
+	check(ctl.pad_binding("left") == "@rotate", "cleared: Left follows the hand again")
+	ctl.pick_number(1)
+	ctl._unhandled_input(_key(KEY_T))
+	check(ctl.current() == "ice" and ctl.hand == "" and ctl.sel == ctl.hotbar.find("ice") or (ctl.hand == "ice" and ctl.hand_from == "down"),
+		"T (ice for blocks) takes the ice in hand")
+	ctl.pick_number(1)
+	ctl.assign_pad("down", "", "blocks")
+	# cheese on a shortcut drops one
+	ctl.assign_pad("up", "cheese")
+	check(String(ctl.pad_arm("up").verb) == "Drop one" and not bool(ctl.pad_arm("up").ok), "cheese on a shortcut: Drop one (none carried: dimmed)")
+	ctl.assign_pad("up", "ability_1")
+	# something bought goes in the first empty slot of its pair, never Flex
+	r.gadgets["spring"] = 1
+	check(ctl.place_new("spring") == 2 and ctl.hotbar[2] == "spring", "a Spring bought goes in slot 3")
+	r.gadgets["ladder"] = 3
+	ctl._auto_t = 0.0
+	ctl._process(0.01)
+	check(ctl.hotbar[3] == "ladder", "a ladder turns up in slot 4")
+	r.gadgets["highway"] = 4
+	check(ctl.place_new("highway") == -1 and not ctl.hotbar.has("highway"), "the mobility pair full: the Highway waits in the Pack")
 	# right mouse deploys a trap; the paintbrush paints
-	ctl.assign_slot(4, "trap")
 	ctl.pick_number(5)
 	ctl.aim = {"cell": ARENA + Vector3i(-2, -1, -2), "normal": Vector3i(0, 1, 0), "point": Vector3(ARENA) + Vector3(-1.5, 0, -1.5)}
 	r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
@@ -8100,6 +8170,7 @@ func test_hotbar_and_pack() -> void:
 	check(m.world.get_cell(ARENA + Vector3i(-2, 0, -2)) != Blocks.AIR and int(r.gadgets["trap"]) == 1, "right mouse places the trap")
 	ctl.select("blocks", "paintbrush")
 	check(ctl.tool == PlayerController.Tool.BRUSH and not ctl._lmb_digs(), "the paintbrush's left click paints instead of digging")
+	check(ctl.pad_binding("left") == "@sample" and ctl.pad_binding("down") == "@palette", "holding the Brush, Left samples and Down opens the palette")
 	var wall := ARENA + Vector3i(0, 0, 2)
 	m.world.set_block(wall, Blocks.DIRT)
 	r.dig_cd = 0.0
@@ -8112,12 +8183,63 @@ func test_hotbar_and_pack() -> void:
 	check(ctl.selected_color == 3, "right click picks its colour up")
 	ctl.select("blocks", "dirt")
 	check(ctl._lmb_digs(), "with blocks in hand left click digs")
-	# something new turns up in the first empty slot
-	r.gadgets["ladder"] = 3
-	var free := ctl.hotbar.find("")
-	ctl._auto_t = 0.0
+	# a used-up stack keeps its place
+	r.gadgets["trap"] = 0
 	ctl._process(0.01)
-	check(free < 0 or ctl.hotbar[free] == "ladder", "a ladder bought goes in the first empty slot")
+	check(ctl.hotbar[4] == "trap", "a used-up trap stays in slot 5")
+	# the Menagerie kit: the Wrench and Pump Gun in 7-8; a trap in hand, Left takes the Wrench
+	r.gadgets["wrench"] = 1
+	r.gadgets["pumpgun"] = 1
+	r.gadgets["trap"] = 1
+	ctl.default_layout()
+	check(ctl.hotbar[6] == "wrench" and ctl.hotbar[7] == "pumpgun", "owned Wrench and Pump Gun seed 7 and 8 (%s)" % str(ctl.hotbar))
+	ctl.pick_number(5)
+	ctl._unhandled_input(_key(KEY_E))
+	check(ctl.current() == "wrench" and ctl.sel == 6 and ctl.trigger_verbs()[1] == "Repair / upgrade", "a trap in hand, E equips the Wrench (RMB: repair / upgrade)")
+	remove_child(ctl)
+	ctl.free()
+	end(m)
+
+
+func test_saved_loadouts() -> void:
+	## Bindings are saved per class and mode; a saved kit comes back checked:
+	## legal slots stay, others move to a free slot of their pair or stay in
+	## the Pack; a class change gets that class's own layout.
+	var path := "user://test_loadouts.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	PlayerController.loadout_path = path
+	PlayerController.loadouts_on = true
+	var m := new_match()
+	var r := arena_rat(m, 0, "builder")
+	flat_arena(m, ARENA, 6)
+	r.gadgets = {"trap": 2, "spring": 1}
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	check(ctl.hotbar[2] == "spring", "a fresh kit: the Spring in 3")
+	ctl.assign_slot(3, "spring")
+	ctl.assign_pad("left", "trap", "blocks")
+	ctl.assign_pad("right", "ability_1")
+	var cfg := ConfigFile.new()
+	check(cfg.load(path) == OK and cfg.has_section_key("loadouts", "builder_race"), "the loadout is saved for this class and mode")
+	ctl.default_layout()
+	check(ctl.hotbar[3] == "spring" and ctl.hotbar[2] == "" and (ctl.pad_over["blocks"] as Dictionary)["left"] == "trap" and ctl.pad_binding("right") == "ability_1",
+		"and comes back as it was left (%s)" % str(ctl.hotbar))
+	# a bad entry in a saved slot moves to a legal one
+	var data: Dictionary = cfg.get_value("loadouts", "builder_race")
+	data["bar"] = ["dirt", "stone", "trap", "", "", "", "", "", ""]
+	cfg.set_value("loadouts", "builder_race", data)
+	cfg.save(path)
+	ctl.default_layout()
+	check(ctl.hotbar[2] == "" and ctl.hotbar[4] == "trap", "a trap saved in a mobility slot moves to 5 (%s)" % str(ctl.hotbar))
+	r.class_id = "scout"
+	r.cls = ClassDefs.CLASSES["scout"]
+	ctl.revalidate()
+	check(ctl.pad_binding("up") == "ability_1" and ctl.hotbar[8] == "ability_2", "a class change: the Scout's own kit, Beacon in Flex (%s)" % str(ctl.hotbar))
+	PlayerController.loadouts_on = false
+	PlayerController.loadout_path = "user://loadouts.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	remove_child(ctl)
 	ctl.free()
 	end(m)

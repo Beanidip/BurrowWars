@@ -88,6 +88,14 @@ func _ready() -> void:
 	var score := UiKit.label(line, 15, UiKit.BRASS)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(score)
+	var how := UiKit.label(objective_line(), 17, UiKit.PAPER)
+	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(how)
+	var part := my_part()
+	if part != "":
+		var pl := UiKit.label(part, 15, Color("9ee0c8"))
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(pl)
 
 	var sc := ScrollContainer.new()
 	_scroll = sc
@@ -121,6 +129,29 @@ func _ready() -> void:
 	_buttons(h)
 	_refresh(true)
 	_show_mine.call_deferred()
+
+
+func objective_line() -> String:
+	## How the match was won, in the mode's own terms.
+	var team := maxi(m.winner, 0)
+	if m.menagerie.on:
+		return "Survived %d night%s with the vault" % [m.menagerie.nights_done, "" if m.menagerie.nights_done == 1 else "s"] if m.winner == 0 \
+			else "The machines emptied the vault on night %d" % maxi(1, m.menagerie.day)
+	if m.scrap_race:
+		return "%s banked %d scrap first (goal %d)" % [Match.TEAM_NAMES[team], m.scores[team], m.goal]
+	return "%s banked %d cheese first (goal %d)" % [Match.TEAM_NAMES[team], m.scores[team], m.goal]
+
+
+func my_part() -> String:
+	## Your own contribution, in one line.
+	if me == null:
+		return ""
+	var bits: Array[String] = []
+	for k: String in (["machines", "scrap", "bonks"] if m.menagerie.on else (["scrapbank", "banked", "bonks", "blocks"] if m.scrap_race else ["banked", "mined", "bonks", "blocks"])):
+		var n := int(me.stats.get(k, 0))
+		if n > 0:
+			bits.append("%s %d" % [String(Match.STAT_NAMES[k]), n])
+	return "Your part:  " + ("   ".join(bits) if not bits.is_empty() else "warming up for the next one")
 
 
 func _show_mine() -> void:

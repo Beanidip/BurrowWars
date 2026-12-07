@@ -2,18 +2,21 @@ class_name TutorialGuide
 extends CanvasLayer
 ## Learn to Play: a short guided first match. A quiet goal-1 game with no bots
 ## playing, a practice rat standing outside your base and a cheese buried just
-## past it. A panel walks you through moving, the workshop, digging, building,
-## bonking, finding cheese and bringing it home; each step ticks off when you
-## have done it. Banking the cheese wins the match, which ends the tutorial.
+## past it. A panel walks you through moving, buying a Spring, keeping it in
+## slot 3 from the Pack, deploying it, digging, taking the Chisel with Down,
+## Bonking the practice rat, finding cheese and bringing it home; each step
+## ticks off when you have done it. Banking the cheese wins the match, which ends the tutorial.
 ## Key names come from Inputs, so they follow the player's own bindings.
 
 signal finished
 
-const STEPS := ["move", "shop", "dig", "place", "bonk", "cheese", "home"]
+const STEPS := ["move", "shop", "assign", "deploy", "dig", "chisel", "bonk", "cheese", "home"]
 const MARK_TTL := 1.0e9
 
 var m: Match
 var rat: Rat
+var ctl: PlayerController     # (the slot and Chisel steps read it; without one they tick off by themselves)
+var hud: Hud                  # (the assign step waits for the Pack to have been opened)
 var step := 0
 var dummy: Rat
 var cheese_cell := Vector3i(-1, -1, -1)
@@ -22,6 +25,8 @@ var _scrap0 := 0
 var _mats0 := 0
 var _placed := 0
 var _bonked := false
+var _springs0 := 0
+var _pack_seen := false
 var _poll_t := 0.0
 var _title: Label
 var _text: Label
@@ -43,6 +48,7 @@ func setup() -> void:
 	var c := Vector3i(floori(front.x + out.x * 7.0), 0, floori(front.z - 2.0))
 	cheese_cell = Vector3i(c.x, m.world.surface_y(c.x, c.z) - 2, c.z)   # one block of ground over it
 	m.world.set_block(cheese_cell, Blocks.CHEESE)
+	rat.scrap = maxi(rat.scrap, 12)   # (enough for the Spring)
 	_begin(0)
 
 
@@ -74,15 +80,22 @@ func text_for(i: int) -> String:
 			return "Look around with the mouse and walk with %s %s %s %s. %s jumps; press it again in the air to double jump." % [
 				k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right"), k.call("jump")]
 		"shop":
-			return "Back on your base, press %s to open the workshop and buy something - try Ladders. You start with a little scrap; mining orange scrap blocks earns more." % k.call("workshop")
+			return "Back on your base, press %s for the Workshop (%s on a controller opens your Pack; %s reaches the Workshop) and buy a Spring." % [
+				k.call("workshop"), Inputs.pad_name("workshop"), Inputs.pad_name("prev_item")]
+		"assign":
+			return "Open your Pack (%s). Slots 3 and 4 are for getting about, so the Spring went into slot 3. Point at it and press 3 to put it there yourself (controller: %s, then %s)." % [
+				k.call("inventory") if not Inputs.using_pad else Inputs.pad_name("workshop"), Inputs.button_name(JOY_BUTTON_A), Inputs.button_name(JOY_BUTTON_A)]
+		"deploy":
+			var pick := "%s / %s step along the bar to slot 3" % [k.call("prev_item"), k.call("next_item")] if Inputs.using_pad else "Press %s" % k.call("item_3")
+			return "Close the Pack. %s for the Spring, aim at the ground and press %s to put it down. Then jump on it!" % [pick, k.call("place")]
 		"dig":
 			return "Hold %s on the ground to dig. Dig 3 blocks: the dirt and stone go into your pack." % k.call("dig")
-		"place":
-			var pick := "%s / %s step along the hotbar to a block" % [k.call("prev_item"), k.call("next_item")] if Inputs.using_pad \
-				else "the mouse wheel or 1-9 pick a block on the hotbar"
-			return "%s places what you dug (%s). Place 2 blocks - handy for climbing out of holes." % [k.call("place"), pick]
+		"chisel":
+			var one := "%s to slot 1" % k.call("prev_item") if Inputs.using_pad else "Press %s" % k.call("item_1")
+			return "%s for dirt. With a block in hand, %s (the bottom shortcut) takes the Chisel for fine detail - press it now. %s again goes back to building." % [
+				one, k.call("shortcut_down"), k.call("shortcut_down")]
 		"bonk":
-			return "A Practice Rat is waiting outside your base (marked). Walk up to it and press %s to bonk it. A bonked rat drops a cheese if it carries one." % k.call("dig")
+			return "A Practice Rat is waiting outside your base (marked). Walk up to it and press %s (the right shortcut: Bonk, whatever you hold). A bonked rat drops a cheese if it carries one." % k.call("shortcut_right")
 		"cheese":
 			return "Golden cheese is buried just outside your base (marked). Dig down to it and walk into it to pick it up."
 		"home":
@@ -97,6 +110,8 @@ func _begin(i: int) -> void:
 	_mats0 = _mat_total()
 	_placed = 0
 	_bonked = false
+	_springs0 = int(rat.gadgets.get("spring", 0))
+	_pack_seen = false
 	_clear_markers()
 	match STEPS[clampi(step, 0, STEPS.size() - 1)]:
 		"bonk":
@@ -151,11 +166,17 @@ func poll() -> void:
 		"move":
 			ok = Vector2(rat.position.x - _start.x, rat.position.z - _start.z).length() > 3.0
 		"shop":
-			ok = rat.scrap < _scrap0
+			ok = int(rat.gadgets.get("spring", 0)) > _springs0
+		"assign":
+			if hud != null and hud._dialog_kind == "inventory":
+				_pack_seen = true
+			ok = (ctl == null or ctl.hotbar[2] == "spring") and (hud == null or _pack_seen)
+		"deploy":
+			ok = int(rat.gadgets.get("spring", 0)) < _springs0
 		"dig":
 			ok = _mat_total() >= _mats0 + 3
-		"place":
-			ok = _placed >= 2
+		"chisel":
+			ok = ctl == null or ctl.tool == PlayerController.Tool.CHISEL
 		"bonk":
 			ok = _bonked
 		"cheese":

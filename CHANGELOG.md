@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - UI handoff: slot jobs, contextual shortcuts, Pack, per-mode HUD
+
+| Change | Files |
+|---|---|
+| **Slot jobs**: 1-2 blocks, 3-4 mobility, 5-6 traps and defense, 7-8 weapons and tools, 9 Flex; a wrong slot is refused with the reason, two items that both fit swap, an empty slot keeps its job, a used-up stack stays and reads 0. Fresh kits: dirt and stone, the first two mobility gadgets, the first two traps, the Wrench and Pump Gun (Menagerie) or Pantograph and Brush, and the Scout Beacon / Saboteur Plant TNT or the Chisel in 9 | `actors/player_controller.gd` |
+| **Contextual shortcuts**: Up (class ability) and Right (Bonk) are global; Left and Down follow the hand (the handoff's table: other block / Chisel, worn gear / other item, Wrench / other trap, rotate / mirror, sample / palette, back to building). Bindable per category or for all categories from the Pack; held gear still ends on release | `actors/player_controller.gd` |
+| **Saved loadouts** per class and mode, validated and migrated on load; revalidated after a class change | `actors/player_controller.gd`, `match/game_session.gd` |
+| **HUD bar**: job names over the slot pairs, role outlines for empty slots, the hand label ("GLUE SENTRY IN HAND", gold for an off-bar tool) with both trigger verbs, teal contextual arms with icon and verb that flash when they change, dimmed arms, cooldown timers, the handoff palette, binding-aware "1-9 select / Wheel" hint | `ui/hud.gd` |
+| **Pack**: inspector, eligible-slot highlights, refused-slot reasons, a category row for Left / Down, the scope under the pad copy, controller Choose slot (A, LB / RB, A / B), shortcut actions as entries. **Tabs** in fixed places (Workshop, Pack, Stash, Class, Colours) with access explained in place; View opens the Pack anywhere; the press that closes a menu never reaches the game | `ui/hud.gd` |
+| **Shop**: price, bundle, owned and balance after purchase; "Spring in slot 3. 6 scrap left" or "added to Pack" with Assign; descriptions name the current bindings | `ui/hud.gd`, `match/class_defs.gd` |
+| **Per mode**: objective strip top centre (race scores and goal, scrap race "bank now" and value, Menagerie day / night, vault, machines and Ready votes, Free Build colour / copy / flight); deposit confirmations, "paws full" cue, Menagerie knock marks, sentry inspect (tier, health, repair / upgrade cost), Ready in the pause menu, crosshair action or blocked reason | `ui/hud.gd`, `actors/player_controller.gd` |
+| **Tutorial**: buy a Spring, keep it in slot 3 from the Pack, deploy it, dig, Down for the Chisel, Bonk with R, find and bank cheese | `match/tutorial.gd` |
+| Setup: the seed button reads "Reroll" and explains it varies the chosen arena. Results: how the match was won and your own part | `ui/main_menu.gd`, `ui/results_screen.gd` |
+
 ## Unreleased - Menu tidy-up; chisel crash fixed
 
 | Change | Files |

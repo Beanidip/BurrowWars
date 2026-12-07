@@ -4,7 +4,7 @@ extends Control
 
 signal start_requested(settings: Dictionary)
 
-const HELP := """CONTROLS  Along the bottom: a hotbar of nine slots and four shortcuts in a + (Q top, E left, R right, T bottom; the D-pad on a controller). The mouse wheel (LB / RB) steps through all nine slots, 1-9 pick one. A shortcut fires an ability, uses your gear, swings Bonk, or takes a block, trap or tool in hand. I opens the Pack: point at anything you have and press 1-9 or Q E R T to put it there. Left mouse digs and bonks (or does the tool's main job), right mouse places, deploys or does its second job. C sets the tool up (paint colours, turning a blueprint). F uses machines, G drops a cheese, B the workshop, V the camera.
+const HELP := """CONTROLS  Along the bottom: one bar of nine slots, each pair with a job - 1-2 blocks, 3-4 getting about (ladders, springs...), 5-6 traps and defence, 7-8 weapons and tools, 9 anything. The mouse wheel (LB / RB) steps through all nine, 1-9 pick one; selecting only takes it in hand. Above the bar: what's in hand and what each mouse button does with it. Beside it four shortcuts in a + (Q top, E left, R right, T bottom; the D-pad): Q your class ability and R Bonk, always; E and T follow what you hold (teal) - with a block, the other block and the Chisel; with a trap, the Wrench (or your gear) and the other trap; with the Pantograph, turn and mirror the copy. I opens the Pack anywhere: point at anything and press 1-9 (its legal slots light up) or Q E R T (pick which category E and T are set for, or all of them). Left mouse digs and bonks (or does the tool's main job), right mouse places, deploys or does its second job. C sets the tool up (paint colours, turning a blueprint). F uses machines, G drops a cheese, B the workshop, V the camera.
 GOAL  Dig up golden cheese and carry it home. First team to the cheese goal wins. Goals go up to 250; the map always holds at least 2.5 cheese per point of goal.
 
 MAPS  Esc > Export map saves the current map. Pick it under Map when you set up a Cheese Race, a hosted game or Free Build. The Maps folder button opens the folder, so you can share .bwmap files.
@@ -15,11 +15,11 @@ CHEESE  Each golden block is one cheese. Walk over it to pick it up. Carrying ch
 
 SPRINT  Hold Ctrl to run faster (on a controller, tap the left stick; hold it to drop a cheese). It drains stamina and none refills while you sprint - run dry and you must catch your breath before sprinting again. On ladders, in water or flying, Ctrl climbs down instead. Break a mushroom (cap or stem) for 6 s of faster running and quick stamina - or, wearing the Mushroom Bag (gear), keep it in the bag and eat it later from its shortcut (E, once worn).
 
-BONK  Left-click an enemy rat to bonk it: nobody gets hurt, but they drop a cheese and can't grab it back for 2 seconds. A Rat Knight Shield (gear, on the E shortcut once worn) raised for 5 s makes you bonk-proof.
+BONK  Left-click an enemy rat to bonk it: nobody gets hurt, but they drop a cheese and can't grab it back for 2 seconds. A Rat Knight Shield (gear: E uses it while you hold anything but a block) raised for 5 s makes you bonk-proof.
 
 GROUND POUND  A full double jump landed flat thumps the block under you like a dig.
 
-SNEAKY STUFF  Bubble Shoes (gear, on the E shortcut once worn): E switches them on, and stepping off an edge blows a bubble to stand on (2 scrap each, pops after 10 s). Cheese Decoy: looks just like cheese to the other team and dazes whoever digs it. Squeaker Pad: squeaks and marks the spot for your team when an enemy steps on it (three times). Wind-up Decoy: a clockwork you with a cheese, marching off and dropping crumbs - enemies who bonk it get a TNT blast, and it goes off by itself after 20 s. Anyone carrying cheese leaves a crumb trail. Impulse Grenade: sticks where it lands (springs bounce it, conveyors carry it) and throws everyone near it away - no damage; Ctrl + right mouse at your feet launches you. Teleporter Set: right mouse puts down an entrance, again an exit - your team stands on the entrance for a moment and pops out at the exit (one way, no cheese, one set each).
+SNEAKY STUFF  Bubble Shoes (gear: E uses it while you hold anything but a block) switch on, and stepping off an edge blows a bubble to stand on (2 scrap each, pops after 10 s). Cheese Decoy: looks just like cheese to the other team and dazes whoever digs it. Squeaker Pad: squeaks and marks the spot for your team when an enemy steps on it (three times). Wind-up Decoy: a clockwork you with a cheese, marching off and dropping crumbs - enemies who bonk it get a TNT blast, and it goes off by itself after 20 s. Anyone carrying cheese leaves a crumb trail. Impulse Grenade: sticks where it lands (springs bounce it, conveyors carry it) and throws everyone near it away - no damage; Ctrl + right mouse at your feet launches you. Teleporter Set: right mouse puts down an entrance, again an exit - your team stands on the entrance for a moment and pops out at the exit (one way, no cheese, one set each).
 
 SCRAP  Mine orange scrap for currency. Every cheese either team banks makes new scrap worth more. Spend it in the workshop (B, at your base): ladders, springs, conveyors, traps, TNT, gates. Conveyors and highways are laid into the floor you aim at; a conveyor runs toward the bright edge of your target square. Aim at a ladder and right-click to extend it up or down. New gadgets land in a free hotbar slot (or put them where you like from the Pack, I); right mouse places the one in hand.
 
@@ -29,7 +29,7 @@ RAIDS  Stand inside the ENEMY base for 3 seconds to steal a cheese they already 
 
 GATES  Aim at your own Team Gate and right-click a gadget to put a ladder, spring, conveyor, wall spring or highway INSIDE it: your team uses the gadget, enemies still bump into the gate. (A highway aimed at the top of a gate lies on top instead.)
 
-CLASSES  Digger: carries 3, Super Dig smashes a 3x3x3. Scout: fast, sniffs out cheese. Builder: patches walls, starts with Team Blocks (a gadget only your team can stand on; also in the workshop), free team gates, shops anywhere. Saboteur: TNT and traps. Q fires your first ability (it starts on the top shortcut; put the second one anywhere from the Pack); Z and X use them too.
+CLASSES  Digger: carries 3, Super Dig smashes a 3x3x3. Scout: fast, sniffs out cheese. Builder: patches walls, starts with Team Blocks (a gadget only your team can stand on; also in the workshop), free team gates, shops anywhere. Saboteur: TNT and traps. Q fires your first ability (the top shortcut); the Scout's Beacon and the Saboteur's Plant TNT start in slot 9, and with no gear worn E uses the second ability; Z and X use them too.
 
 CHISEL (6)  Every block is 7x7x7 microvoxels. Left mouse carves one (it costs a little stamina, so don't hold it down forever), right mouse adds one from the selected material. You climb ledges up to 4 microvoxels automatically, so you can carve stairs. Carving and refilling is zero-sum: 343 microvoxels is one block.
 
@@ -566,12 +566,12 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 		_seed_edit.tooltip_text = "The map seed: the same seed builds the same map (and shuffles an arena the same way)"
 		var seed_l := Icons.with_icon("dice", UiKit.label("Seed"), 26)
 		seed_l.tooltip_text = _seed_edit.tooltip_text
-		var roll := UiKit.button("", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(44, 36))
+		var roll := UiKit.button("Reroll", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(120, 36))
 		roll.icon = Icons.tex("dice")
 		roll.expand_icon = true
-		roll.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		roll.add_theme_constant_override("icon_max_width", 22)
 		roll.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		roll.tooltip_text = "Roll a random seed"
+		roll.tooltip_text = "A new seed: a different variation of the chosen arena (its landmarks and bases stay), or a whole new generated map"
 		h.add_child(VSeparator.new())
 		h.add_child(seed_l)
 		h.add_child(_seed_edit)

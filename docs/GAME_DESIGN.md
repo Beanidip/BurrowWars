@@ -217,6 +217,15 @@ To add another: a new id in `scripts/match/mutators.gd`, then `m.has_mutator(id)
 | Scrap per block | 2 x multiplier |
 | Multiplier | 1 + (blue + red score) / goal x 1.5, applied to newly mined scrap only |
 
+## The hand, the bar and the shortcuts (UI handoff)
+
+The player should always be able to say what is in hand and what each trigger will do.
+
+- **Nine slots with jobs.** 1-2 blocks, 3-4 mobility, 5-6 traps and defense, 7-8 weapons and tools, 9 Flex. The jobs keep familiar items in familiar places; a wrong slot is refused with its reason. Empty slots and used-up stacks (0) keep their place. The wheel / LB RB move exactly one slot, wrapping.
+- **Two global shortcuts, two contextual ones.** Up is the class ability, Right is Bonk, whatever is in hand, and neither changes the hand. Left and Down follow the hand's category (block: other block / Chisel; mobility: gear / other; defense: Wrench / other; tools: gear / other; Chisel: gear / back to building; Pantograph: rotate / mirror; Brush: sample / palette; Flex: gear / back to building). "Other" picks the pair partner, or from Flex or an off-bar tool the last slot used in that pair. "Use worn gear" falls back to the second class ability, then an empty arm.
+- **Bindings are separate from ownership.** Owned counts, slot bindings, the last numbered slot, the actual hand and each shortcut's scope are kept apart; buying gear keeps custom shortcuts; layouts save per class and mode, are checked when they load (legal slots kept, others moved to a free slot of their pair, the rest left in the Pack) and are rebuilt for a new class.
+- **One objective on screen.** Top centre names what the mode asks (race scores and goal; scrap "bank now"; Menagerie day / night, vault, machines, Ready votes; Free Build colour, copy, flight). Near the portrait: carried cheese pips, scrap, Menagerie knock marks. Near the crosshair: what the place trigger will do there, or why not.
+
 ## Classes
 
 | Class | Speed | Stamina | Carry | Identity | E | F |

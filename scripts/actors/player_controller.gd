@@ -10,26 +10,54 @@ signal config_requested          # C: the tool's settings (paint colour, bluepri
 
 enum Tool { DIG, CHISEL, PANTOGRAPH, BRUSH }
 
-## The hotbar and the shortcut pad. One bar of nine slots, each holding one
-## entry (a block, a trap, a tool, an ability...): the mouse wheel (or LB /
-## RB) steps through all nine, wrapping, and 1-9 pick a slot. Beside it four
-## shortcuts in a + (Q top, E left, R right, T bottom; the D-pad on a
-## controller) invoke their entry straight away: an ability fires, gear is
-## used (held, for hold-to-use gear), a tool or block is taken in hand. The
-## Pack (I) lists everything the rat has and assigns entries to both.
+## The hotbar and the shortcut pad (the UI handoff). One bar of nine slots
+## with fixed jobs: 1-2 building blocks, 3-4 mobility, 5-6 traps and
+## defence, 7-8 weapons and tools, 9 Flex (anything). The mouse wheel (or LB
+## / RB) steps one slot at a time, wrapping, and 1-9 pick a slot; selecting
+## a slot only equips it. Beside the bar four shortcuts in a + (Q top, E
+## left, R right, T bottom; the D-pad): Up and Right are global (the class's
+## main ability, Bonk), Left and Down follow the item in hand (CONTEXT) -
+## the other item of its pair, the Chisel, worn gear, the Wrench... The Pack
+## (I) lists everything the rat has and assigns entries to both, the pad per
+## category or for all categories at once.
 const SLOTS := 9
 const PAD_DIRS := ["up", "left", "right", "down"]
 const PAD_ACTION := {"up": "shortcut_up", "left": "shortcut_left", "right": "shortcut_right", "down": "shortcut_down"}
+const SLOT_ROLE := ["blocks", "blocks", "mobility", "mobility", "defense", "defense", "tools", "tools", "flex"]
+const ROLE_NAME := {"blocks": "Blocks", "mobility": "Mobility", "defense": "Traps & defense", "tools": "Weapons & tools", "flex": "Flex"}
+const ROLE_HINT := {"blocks": "dirt, stone, ice, obsidian, painted or team blocks", "mobility": "ladders, springs, highways, conveyors, wall springs, impulse grenades, teleporters",
+	"defense": "traps, TNT, decoys, squeakers, gates, stashes, sentries", "tools": "the Wrench, Pump Gun, Pantograph, Colour Brush, Chisel and Bonk", "flex": "anything"}
+const PAIRS := {"blocks": [0, 1], "mobility": [2, 3], "defense": [4, 5], "tools": [6, 7]}
+const MOBILITY := ["ladder", "spring", "highway", "conveyor", "impulse", "wallspring", "teleporter"]
+const DEFENSE := ["trap", "sticky", "pitfall", "tnt", "dynamite", "decoy", "windup", "squeaker", "gate", "stash", "scrap_sentry", "glue_sentry"]
+const TOOLS := ["wrench", "pumpgun", "pantograph", "paintbrush", "chisel", "bonk"]
+## Contextual shortcut actions (Left / Down): bound like an entry, resolved against the hand.
+const ACTIONS := {"@other": "Other in pair", "@chisel": "Chisel", "@gear": "Use worn gear", "@wrench": "Wrench",
+	"@build": "Last building slot", "@rotate": "Rotate copy", "@mirror": "Mirror copy", "@sample": "Sample colour", "@palette": "Palette"}
+## The categories Left and Down are edited for ("all" overrides every one).
+const SCOPES := ["all", "blocks", "mobility", "defense", "tools", "chisel", "pantograph", "paintbrush", "other"]
+const SCOPE_NAME := {"all": "All categories", "blocks": "Blocks", "mobility": "Mobility", "defense": "Traps & defense", "tools": "Weapons & tools",
+	"chisel": "Chisel", "pantograph": "Pantograph", "paintbrush": "Colour Brush", "other": "Other items"}
+## What Left and Down do for each category of item in hand, until the player rebinds them.
+const CONTEXT := {"blocks": ["@other", "@chisel"], "mobility": ["@gear", "@other"], "defense": ["@wrench", "@other"],
+	"tools": ["@gear", "@other"], "chisel": ["@gear", "@build"], "pantograph": ["@rotate", "@mirror"],
+	"paintbrush": ["@sample", "@palette"], "other": ["@gear", "@build"]}
+static var loadout_path := "user://loadouts.cfg"   # (tests point it elsewhere)
+static var loadouts_on := true     # (the test runners switch saved loadouts off)
 const BRUSH_REACH := 6.0
-var hotbar: Array[String] = []     # the nine slots ("" = empty)
-var sel := 0                       # the hotbar slot selected
-var pad_slots: Dictionary = {"up": "", "left": "", "right": "", "down": ""}
+var hotbar: Array[String] = []     # the nine slots ("" = empty; a used-up entry stays where it is)
+var sel := 0                       # the hotbar slot selected (the last numbered slot while an off-bar tool is in hand)
+var pad_global: Dictionary = {"up": "", "right": ""}   # Up and Right: the same in every category
+var pad_over: Dictionary = {}      # scope -> {"left" / "down": entry or @action}: the player's own Left / Down bindings
 var hand := ""                     # an entry in hand that isn't the selected slot (a shortcut took it up): "" = the slot's
 var hand_from := ""                # which shortcut put it there (the HUD outlines that one)
 var cat := ""                      # what kind of entry is in hand: blocks, gadgets, equipment, abilities, bonk, resources ("" empty)
 var _gear_key := ""                # the action holding hold-to-use gear down (a shortcut, or "place")
 var _auto_seen: Dictionary = {}    # entries already given a free slot once (see _auto_fill)
 var _auto_t := 0.0
+var _pair_last := {"blocks": 0, "mobility": 2, "defense": 4, "tools": 6}   # the last slot used in each pair
+var save_loadout := true           # (off in the tutorial and the lobby)
+var _layout_class := ""            # the class the bar was laid out for (a class change loads that class's)
 
 var m: Match
 var rat: Rat
@@ -243,9 +271,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 static func kind_of(it: String) -> String:
 	## What sort of entry it is: blocks (and the building tools), gadgets,
-	## equipment (the Menagerie tools and gear), abilities, bonk, resources.
+	## equipment (the Menagerie tools and gear), abilities, bonk, resources,
+	## or a contextual shortcut action ("action").
 	if it == "":
 		return ""
+	if it.begins_with("@"):
+		return "action"
 	if ClassDefs.MATS.has(it) or it in ["paint", "paintbrush", "chisel", "pantograph"]:
 		return "blocks"
 	if it.begins_with("ability_"):
@@ -259,11 +290,53 @@ static func kind_of(it: String) -> String:
 	return "gadgets"
 
 
+static func role_of(it: String) -> String:
+	## Which pair of hotbar slots an entry belongs in ("flex": only slot 9).
+	if it == "" or it.begins_with("@"):
+		return ""
+	if ClassDefs.MATS.has(it) or it == "paint" or it == "teamblock":
+		return "blocks"
+	if MOBILITY.has(it):
+		return "mobility"
+	if DEFENSE.has(it):
+		return "defense"
+	if TOOLS.has(it):
+		return "tools"
+	return "flex"
+
+
+static func fits(n: int, it: String) -> bool:
+	## Whether entry it may go in hotbar slot n (0-based).
+	if n < 0 or n >= SLOTS or it.begins_with("@") or it == "scrap":
+		return false
+	return it == "" or SLOT_ROLE[n] == "flex" or role_of(it) == SLOT_ROLE[n]
+
+
+static func eligible_slots(it: String) -> Array:
+	## The slots entry it may go in (0-based): its pair and Flex.
+	var out: Array = []
+	for n in SLOTS:
+		if it != "" and fits(n, it):
+			out.append(n)
+	return out
+
+
+func slot_reason(n: int, it: String) -> String:
+	## Why entry it can't go in slot n ("" = it can).
+	if fits(n, it):
+		return ""
+	if it == "scrap" or it.begins_with("@"):
+		return "%s goes on a shortcut, not the hotbar" % item_name(it)
+	var where: Array = eligible_slots(it).map(func(k: int) -> String: return str(k + 1))
+	return "Slot %d is for %s (%s). %s goes in %s." % [n + 1, ROLE_NAME[SLOT_ROLE[n]], ROLE_HINT[SLOT_ROLE[n]],
+		item_name(it), " or ".join(where) if where.size() <= 2 else ", ".join(where.slice(0, -1)) + " or " + where[-1]]
+
+
 func pack_sections() -> Array:
 	## The Pack, section by section: [title, [entries]]. Everything this rat
-	## can use: its class's abilities, its weapons, the gear it wears, the
-	## traps and gadgets it owns, every block, the building tools, and what
-	## it carries.
+	## can use: its class's abilities, its weapons (Bonk too), the gear it
+	## wears, the traps and gadgets it owns, every block, the building tools,
+	## what it carries, and the shortcut actions Left and Down can take.
 	var abilities: Array = []
 	var list: Array = rat.cls["abilities"]
 	for k in list.size():
@@ -279,8 +352,9 @@ func pack_sections() -> Array:
 			gadgets.append(g)
 	var blocks: Array = ClassDefs.MATS.duplicate()
 	blocks.append("paint")
-	return [["Abilities", abilities], ["Weapons", weapons], ["Gear", gear], ["Traps and gadgets", gadgets],
-		["Blocks", blocks], ["Tools", ["chisel", "pantograph", "paintbrush"]], ["Resources", ["cheese", "scrap"]]]
+	return [["Class abilities", abilities], ["Weapons", weapons], ["Gear", gear], ["Traps and gadgets", gadgets],
+		["Blocks", blocks], ["Tools", ["chisel", "pantograph", "paintbrush"]], ["Resources", ["cheese", "scrap"]],
+		["Shortcut actions", ACTIONS.keys()]]
 
 
 func pack_entries() -> Array:
@@ -304,7 +378,7 @@ func has_entry(it: String) -> bool:
 	if ClassDefs.MATS.has(it):
 		return m.unlimited() or int(rat.mats.get(it, 0)) > 0
 	match kind_of(it):
-		"": return false
+		"", "action": return false
 		"gadgets": return m.unlimited() or int(rat.gadgets.get(it, 0)) > 0
 		"equipment": return it == rat.gear or int(rat.gadgets.get(it, 0)) > 0
 		"abilities": return int(it.substr(8)) - 1 < (rat.cls["abilities"] as Array).size()
@@ -321,6 +395,8 @@ func current() -> String:
 func item_name(it: String) -> String:
 	if ClassDefs.MATS.has(it):
 		return it.capitalize()
+	if ACTIONS.has(it):
+		return String(ACTIONS[it])
 	match it:
 		"": return "Empty"
 		"paint": return "Painted block (%s)" % Blocks.PALETTE_NAMES[selected_color]
@@ -339,71 +415,388 @@ func item_name(it: String) -> String:
 	return String(ClassDefs.GADGET_NAME.get(it, it))
 
 
+func short_name(it: String) -> String:
+	## A name that fits a slot or a pad arm.
+	match it:
+		"paint": return "Painted"
+		"paintbrush": return "Brush"
+		"scrap_sentry": return "Scrap Sentry"
+		"glue_sentry": return "Glue Sentry"
+		"wrench": return "Wrench"
+	return item_name(it)
+
+
+# -------- the layout: defaults, saved loadouts per class and mode
+
+func mode_key() -> String:
+	if m.free_mode:
+		return "free"
+	if m.lobby:
+		return "lobby"
+	if m.menagerie.on:
+		return "menagerie"
+	return "scrap" if m.scrap_race else "race"
+
+
 func default_layout() -> void:
-	## A fresh bar: the Menagerie tools first, the blocks and painted blocks,
-	## the building tools, then any gadgets owned; on the pad the class's
-	## abilities, Bonk and the chisel (gear, when it's bought, takes the left).
-	var bar: Array[String] = []
-	for g: String in ["wrench", "pumpgun"]:
-		if int(rat.gadgets.get(g, 0)) > 0:
-			bar.append(g)
-	bar.append_array(ClassDefs.MATS)
-	bar.append("paint")
-	if bar.size() < SLOTS:
-		bar.append("pantograph")
-	if bar.size() < SLOTS:
-		bar.append("paintbrush")
-	for g: String in ClassDefs.GADGETS:
-		if bar.size() >= SLOTS:
-			break
-		if g != "wrench" and g != "pumpgun" and int(rat.gadgets.get(g, 0)) > 0:
-			bar.append(g)
-	while bar.size() < SLOTS:
-		bar.append("")
-	hotbar = bar
-	sel = bar.find("dirt")
+	## A fresh kit: dirt and stone in 1-2, the first two mobility gadgets
+	## owned in 3-4, the first two traps in 5-6, the Wrench and Pump Gun (the
+	## Menagerie) or the Pantograph and Colour Brush in 7-8, and in 9 the
+	## class's second ability (Scout Beacon, Saboteur Plant TNT) or the
+	## Chisel. Up: the class's main ability; Right: Bonk; Left and Down
+	## follow the hand. A saved loadout for this class and mode wins.
+	var bar: Array[String] = ["dirt", "stone", "", "", "", "", "", "", ""]
+	for role: String in ["mobility", "defense"]:
+		var k: int = PAIRS[role][0]
+		for g: String in (MOBILITY if role == "mobility" else DEFENSE):
+			if k <= PAIRS[role][1] and has_entry(g):
+				bar[k] = g
+				k += 1
+	if int(rat.gadgets.get("wrench", 0)) > 0 or int(rat.gadgets.get("pumpgun", 0)) > 0:
+		bar[6] = "wrench" if int(rat.gadgets.get("wrench", 0)) > 0 else ""
+		bar[7] = "pumpgun" if int(rat.gadgets.get("pumpgun", 0)) > 0 else ""
+	else:
+		bar[6] = "pantograph"
+		bar[7] = "paintbrush"
 	var abilities: Array = rat.cls["abilities"]
-	pad_slots = {"up": "ability_1" if abilities.size() > 0 else "",
-		"left": rat.gear if rat.gear != "" else ("ability_2" if abilities.size() > 1 else ""),
-		"right": "bonk", "down": "chisel"}
+	bar[8] = "ability_2" if abilities.size() > 1 and rat.class_id in ["scout", "saboteur"] else "chisel"
+	hotbar = bar
+	sel = 0
+	pad_global = {"up": "ability_1" if abilities.size() > 0 else "", "right": "bonk"}
+	pad_over = {"all": {"left": "@gear"}} if m.lobby else {}   # (the playground: the jetpack on Left, whatever is in hand)
+	_pair_last = {"blocks": 0, "mobility": 2, "defense": 4, "tools": 6}
 	hand = ""
 	hand_from = ""
 	_auto_seen.clear()
-	for it: String in bar:
-		_auto_seen[it] = true
-	for d: String in pad_slots:
-		_auto_seen[String(pad_slots[d])] = true
+	for it: String in pack_entries():
+		if has_entry(it):
+			_auto_seen[it] = true   # (what the kit holds now is placed or in the Pack; only new things fill slots)
+	_layout_class = rat.class_id
+	_load_layout()
 
 
-func assign_slot(n: int, it: String) -> void:
-	## The Pack: put entry it in hotbar slot n (0-based). If it was in another
-	## slot it moves (swapping with what was here).
-	if n < 0 or n >= SLOTS:
+func _loadout_key() -> String:
+	return "%s_%s" % [rat.class_id, mode_key()]
+
+
+func _load_layout() -> void:
+	## A saved loadout for this class and mode, checked as it comes in: legal
+	## slots stay, anything else moves to a free compatible slot or stays in
+	## the Pack; abilities the class lacks are dropped.
+	if not loadouts_on or not save_loadout:
 		return
+	var cfg := ConfigFile.new()
+	if cfg.load(loadout_path) != OK or not cfg.has_section_key("loadouts", _loadout_key()):
+		return
+	var data: Variant = cfg.get_value("loadouts", _loadout_key())
+	if not data is Dictionary:
+		return
+	var bar: Array = (data as Dictionary).get("bar", [])
+	var placed: Array[String] = ["", "", "", "", "", "", "", "", ""]
+	var spill: Array[String] = []
+	for n in mini(bar.size(), SLOTS):
+		var it := String(bar[n])
+		if it == "" or not _valid_entry(it):
+			continue
+		if fits(n, it):
+			placed[n] = it
+		else:
+			spill.append(it)
+	for it: String in spill:
+		for n: int in eligible_slots(it):
+			if placed[n] == "" and n != 8:
+				placed[n] = it
+				break
+	hotbar = placed
+	var g: Dictionary = (data as Dictionary).get("global", {})
+	for d: String in ["up", "right"]:
+		if g.has(d) and (String(g[d]) == "" or _valid_entry(String(g[d]))):
+			pad_global[d] = String(g[d])
+	pad_over = {}
+	var over: Dictionary = (data as Dictionary).get("over", {})
+	for sc: String in over:
+		if SCOPES.has(sc) and over[sc] is Dictionary:
+			for d: String in (over[sc] as Dictionary):
+				var it := String(over[sc][d])
+				if d in ["left", "down"] and _valid_entry(it):
+					if not pad_over.has(sc):
+						pad_over[sc] = {}
+					pad_over[sc][d] = it
+	sel = clampi(int((data as Dictionary).get("sel", 0)), 0, SLOTS - 1)
+	for it: String in hotbar:
+		_auto_seen[it] = true
+
+
+func _valid_entry(it: String) -> bool:
+	## An entry a loadout may name: an action, a known item, an ability this class has.
+	if ACTIONS.has(it):
+		return true
+	if it.begins_with("ability_"):
+		return int(it.substr(8)) - 1 < (rat.cls["abilities"] as Array).size()
+	return role_of(it) != "" or it == "scrap"
+
+
+func _save_layout() -> void:
+	if not loadouts_on or not save_loadout:
+		return
+	var cfg := ConfigFile.new()
+	cfg.load(loadout_path)
+	cfg.set_value("loadouts", _loadout_key(), {"bar": Array(hotbar), "global": pad_global.duplicate(), "over": pad_over.duplicate(true), "sel": sel})
+	Config.write_atomic(loadout_path, func(tmp: String) -> int: return cfg.save(tmp))
+
+
+func revalidate() -> void:
+	## After a respawn, a rejoin or a class change: a new class gets its own
+	## loadout; abilities it lacks leave the bar and the pad; a hand that's
+	## gone (gear taken off, an ability no longer there) goes back to the bar.
+	if rat.class_id != _layout_class:
+		default_layout()
+		_apply()
+		return
+	for n in SLOTS:
+		if hotbar[n].begins_with("ability_") and not has_entry(hotbar[n]):
+			hotbar[n] = ""
+	for d: String in ["up", "right"]:
+		if String(pad_global[d]).begins_with("ability_") and not has_entry(String(pad_global[d])):
+			pad_global[d] = ""
+	if hand != "" and not has_entry(hand) and kind_of(hand) != "blocks":
+		hand = ""
+		hand_from = ""
+		_apply()
+
+
+# -------- assigning (the Pack)
+
+func assign_slot(n: int, it: String) -> String:
+	## The Pack: put entry it in hotbar slot n (0-based). It must fit the
+	## slot's job ("" back = done, else why not, and nothing changes). If it
+	## was in another slot the two swap when the old entry fits there;
+	## otherwise the old one is replaced (it stays owned, in the Pack).
+	if n < 0 or n >= SLOTS:
+		return "No such slot"
+	var why := slot_reason(n, it)
+	if why != "":
+		return why
 	var was := hotbar.find(it) if it != "" else -1
+	var old := hotbar[n]
 	if was >= 0 and was != n:
-		hotbar[was] = hotbar[n]
+		hotbar[was] = old if old != "" and fits(was, old) else ""
 	hotbar[n] = it
 	_auto_seen[it] = true
 	if hand == it:
 		hand = ""
 		hand_from = ""
 	_apply()
+	_save_layout()
+	return ""
 
 
-func assign_pad(d: String, it: String) -> void:
-	## The Pack: put entry it on shortcut d (up / left / right / down).
-	if not pad_slots.has(d):
+func assign_pad(d: String, it: String, scope := "") -> void:
+	## The Pack: put entry (or action) it on shortcut d. Up and Right are
+	## global; Left and Down are bound for one category (scope, by default the
+	## one in hand) or for "all" categories. "" clears the binding (back to
+	## the default for Left / Down).
+	if not PAD_ACTION.has(d):
 		return
-	for o: String in PAD_DIRS:
-		if o != d and it != "" and pad_slots[o] == it:
-			pad_slots[o] = pad_slots[d]   # (it moves: swap)
-	pad_slots[d] = it
+	if d == "up" or d == "right":
+		pad_global[d] = it
+	else:
+		var sc := scope if scope != "" else held_scope()
+		if not pad_over.has(sc):
+			pad_over[sc] = {}
+		var dflt: String = CONTEXT[sc][0 if d == "left" else 1] if CONTEXT.has(sc) else ""
+		if it == "" or it == dflt:
+			(pad_over[sc] as Dictionary).erase(d)
+		else:
+			pad_over[sc][d] = it
+		if (pad_over[sc] as Dictionary).is_empty():
+			pad_over.erase(sc)
 	_auto_seen[it] = true
 	if hand_from == d:
 		hand = ""
 		hand_from = ""
-	_apply()
+		_apply()
+	_save_layout()
+
+
+func place_new(it: String) -> int:
+	## Something just bought or picked up: its slot if it's on the bar, else
+	## the first empty slot of its pair (never Flex). -1: it's in the Pack.
+	var at := hotbar.find(it)
+	if at >= 0:
+		return at
+	var r := role_of(it)
+	if PAIRS.has(r):
+		for n: int in PAIRS[r]:
+			if hotbar[n] == "":
+				hotbar[n] = it
+				_auto_seen[it] = true
+				_save_layout()
+				return n
+	_auto_seen[it] = true
+	return -1
+
+
+func _auto_fill() -> void:
+	## Something new (a gadget bought, a kit refilled) goes in the first
+	## empty slot of its pair, once; Flex is left for the player's own picks.
+	for it: String in pack_entries():
+		if _auto_seen.has(it) or not has_entry(it) or not PAIRS.has(role_of(it)):
+			continue
+		place_new(it)
+
+
+# -------- the pad: what each arm does with the hand as it is
+
+func held_scope() -> String:
+	## The category Left and Down follow: the tool in hand, else the job of
+	## the item (an item in Flex takes its own; an empty slot keeps the
+	## slot's job; anything without a pair is "other").
+	var it := current()
+	if it in ["chisel", "pantograph", "paintbrush"]:
+		return it
+	if it == "":
+		return SLOT_ROLE[sel] if hand == "" and SLOT_ROLE[sel] != "flex" else "other"
+	var r := role_of(it)
+	return r if PAIRS.has(r) else "other"
+
+
+func pad_binding(d: String) -> String:
+	## What's bound to arm d right now: an entry, an @action, or "".
+	if d == "up" or d == "right":
+		return String(pad_global.get(d, ""))
+	var all: Dictionary = pad_over.get("all", {})
+	if all.has(d):
+		return String(all[d])
+	var sc := held_scope()
+	var own: Dictionary = pad_over.get(sc, {})
+	if own.has(d):
+		return String(own[d])
+	return String(CONTEXT[sc][0 if d == "left" else 1])
+
+
+func scope_binding(d: String, sc: String) -> String:
+	## What arm d is bound to when editing category sc in the Pack (Up and
+	## Right: the global binding; "all" with no override: "" = follows the hand).
+	if d == "up" or d == "right":
+		return String(pad_global.get(d, ""))
+	var own: Dictionary = pad_over.get(sc, {})
+	if own.has(d):
+		return String(own[d])
+	return "" if sc == "all" or not CONTEXT.has(sc) else String(CONTEXT[sc][0 if d == "left" else 1])
+
+
+func pad_scope(d: String) -> String:
+	## Which binding arm d is using: "all" for Up / Right and all-category
+	## overrides, else the category in hand.
+	if d == "up" or d == "right" or (pad_over.get("all", {}) as Dictionary).has(d):
+		return "all"
+	return held_scope()
+
+
+func _pair_target(role: String) -> int:
+	## "The other one" of a pair: from inside the pair, the other slot; from
+	## Flex or an off-bar tool, the last usable slot used, else the first.
+	var pair: Array = PAIRS[role]
+	if hand == "" and pair.has(sel):
+		return pair[1] if sel == pair[0] else pair[0]
+	var last: int = _pair_last.get(role, pair[0])
+	if hotbar[last] != "":
+		return last
+	return pair[0] if hotbar[pair[0]] != "" else pair[1]
+
+
+func pad_arm(d: String) -> Dictionary:
+	## Arm d resolved against the hand: {do, it (the entry it acts on), slot,
+	## verb (for the tile), ok, why}. do: slot, hold, ability, bonk, gear,
+	## drop, scrap, rotate, mirror, sample, palette, none.
+	return resolve(pad_binding(d))
+
+
+func resolve(b: String) -> Dictionary:
+	var r := {"do": "none", "it": b, "slot": -1, "verb": "", "ok": false, "why": ""}
+	match b:
+		"":
+			r.why = "Nothing bound"
+		"@other":
+			var sc := held_scope()
+			var role := sc if PAIRS.has(sc) else "blocks"
+			var t := _pair_target(role)
+			r.slot = t
+			r.it = hotbar[t]
+			r.do = "slot"
+			r.ok = hotbar[t] != "" and not (hand == "" and sel == t)
+			r.verb = short_name(hotbar[t]) if hotbar[t] != "" else "Slot %d" % (t + 1)
+			r.why = "" if r.ok else ("Slot %d is empty" % (t + 1) if hotbar[t] == "" else "Already in hand")
+		"@chisel":
+			r = {"do": "hold", "it": "chisel", "slot": hotbar.find("chisel"), "verb": "Chisel", "ok": true, "why": ""}
+		"@build":
+			var t: int = _pair_last.get("blocks", 0)
+			r = {"do": "slot", "it": hotbar[t], "slot": t, "verb": short_name(hotbar[t]) if hotbar[t] != "" else "Blocks",
+				"ok": hotbar[t] != "", "why": "" if hotbar[t] != "" else "Slot %d is empty" % (t + 1)}
+		"@wrench":
+			if int(rat.gadgets.get("wrench", 0)) > 0:
+				r = {"do": "hold", "it": "wrench", "slot": hotbar.find("wrench"), "verb": "Wrench", "ok": true, "why": ""}
+			else:
+				r = resolve("@gear")   # (no Wrench outside the Menagerie: worn gear instead)
+		"@gear":
+			if rat.gear != "":
+				r = resolve(rat.gear)
+			elif (rat.cls["abilities"] as Array).size() > 1:
+				r = resolve("ability_2")   # (no gear: the second ability, then an empty arm)
+			else:
+				r.do = "gear"
+				r.it = ""
+				r.verb = "Gear"
+				r.why = "No gear yet - the workshop sells a Jetpack"
+		"@rotate", "@mirror":
+			r.do = b.substr(1)
+			r.it = "pantograph"
+			r.verb = "Rotate" if b == "@rotate" else "Mirror"
+			r.ok = blueprint != null
+			r.why = "" if r.ok else "Copy something first"
+		"@sample":
+			r = {"do": "sample", "it": "paintbrush", "slot": -1, "verb": "Sample", "ok": true, "why": ""}
+		"@palette":
+			r = {"do": "palette", "it": "paint", "slot": -1, "verb": "Palette", "ok": true, "why": ""}
+		_:
+			r.slot = hotbar.find(b)
+			match kind_of(b):
+				"abilities":
+					r.do = "ability"
+					r.verb = item_name(b)
+					r.ok = has_entry(b)
+					var k := int(b.substr(8)) - 1
+					if r.ok and k < rat.ability_cd.size() and float(rat.ability_cd[k]) > 0.0:
+						r.why = "%.0f s" % ceilf(float(rat.ability_cd[k]))
+				"bonk":
+					r.do = "bonk"
+					r.verb = "Bonk"
+					r.ok = true
+				"resources":
+					r.do = "drop" if b == "cheese" else "scrap"
+					r.verb = "Drop one" if b == "cheese" else "%d scrap" % rat.scrap
+					r.ok = b != "cheese" or rat.carried > 0
+					r.why = "" if r.ok else "No cheese carried"
+				"equipment":
+					if ClassDefs.GEAR.has(b):
+						r.do = "gear"
+						r.verb = String(ClassDefs.GEAR[b])
+						r.ok = b == rat.gear
+						r.why = "" if r.ok else "Not worn"
+						if r.ok and rat.gear_cd > 0.0:
+							r.why = "%.0f s" % ceilf(rat.gear_cd)
+					else:
+						r.do = "hold"
+						r.verb = short_name(b)
+						r.ok = has_entry(b)
+						r.why = "" if r.ok else "Not owned"
+				_:
+					r.do = "hold"
+					r.verb = short_name(b)
+					r.ok = has_entry(b) or kind_of(b) == "blocks"
+					r.why = "" if r.ok else "None left"
+	return r
 
 
 func select(c: String, it := "") -> void:
@@ -434,7 +827,8 @@ func hold(it: String, from := "") -> void:
 
 
 func cycle_item(step: int) -> void:
-	## The wheel (or LB / RB): the next slot of the bar, wrapping 9 <-> 1.
+	## The wheel (or LB / RB): the next slot of the bar, wrapping 9 <-> 1
+	## (from an off-bar tool, on from the last numbered slot).
 	sel = posmod(sel + step, SLOTS)
 	hand = ""
 	hand_from = ""
@@ -454,58 +848,52 @@ func pick_number(n: int) -> void:
 
 
 func invoke_shortcut(d: String) -> void:
-	## Q E R T (the D-pad): what's on that shortcut, its usual way - an
-	## ability fires, gear is used (and held, for hold-to-use gear), Bonk
-	## swings, cheese drops; a block, trap or tool is taken in hand.
-	var it := String(pad_slots.get(d, ""))
-	match kind_of(it):
-		"":
-			_say("Nothing on %s - open your Pack (%s) to put something there" % [Inputs.key_name(PAD_ACTION[d]), Inputs.key_name("inventory")])
-		"abilities":
-			_say(m.use_ability(rat, int(it.substr(8)) - 1, aim))
+	## Q E R T (the D-pad): what's on that arm, its usual way - an ability
+	## fires, gear is used (held, for hold-to-use gear), Bonk swings, cheese
+	## drops; a pair partner, block, trap or tool is taken in hand. Up and
+	## Right (abilities, Bonk) leave the hand as it was.
+	var a := pad_arm(d)
+	if not bool(a.ok) and String(a.do) != "ability":
+		_say(_arm_reason(d, a))
+		return
+	match String(a.do):
+		"slot":
+			sel = int(a.slot)
+			hand = ""
+			hand_from = ""
+			_apply()
+			_say(item_name(current()))
+		"hold":
+			hold(String(a.it), d)
+			_say(item_name(String(a.it)))
+		"ability":
+			_say(m.use_ability(rat, int(String(a.it).substr(8)) - 1, aim))
 		"bonk":
 			if rat.dig_cd <= 0.0:
 				_swing()
-		"resources":
-			if it == "cheese":
-				_drop_one()
-			else:
-				_say("%d scrap" % rat.scrap)
-		"equipment":
-			if ClassDefs.GEAR.has(it):
-				if it != rat.gear:
-					_say("You don't have the %s on" % item_name(it))
-				else:
-					_gear_press()
-					_gear_key = PAD_ACTION[d]
-			else:
-				hold(it, d)
-				_say(item_name(it))
-		_:
-			hold(it, d)
-			_say(item_name(it))
+		"gear":
+			_gear_press()
+			_gear_key = PAD_ACTION[d]
+		"drop":
+			_drop_one()
+		"scrap":
+			_say("%d scrap" % rat.scrap)
+		"rotate":
+			blueprint_turn("rotate")
+			_say("Copy turned")
+		"mirror":
+			blueprint_turn("mirror")
+			_say("Copy mirrored")
+		"sample":
+			_brush_sample()
+		"palette":
+			config_requested.emit()
 
 
-func _auto_fill() -> void:
-	## Something new (a gadget bought, gear put on, a Menagerie tool) goes in
-	## the first empty slot of the bar, once; gear goes on the left shortcut
-	## if that's free or still holds the second ability.
-	if rat.gear != "" and not _auto_seen.has(rat.gear):
-		_auto_seen[rat.gear] = true
-		if hotbar.find(rat.gear) < 0 and not pad_slots.values().has(rat.gear):
-			if pad_slots["left"] == "" or String(pad_slots["left"]).begins_with("ability_") or ClassDefs.GEAR.has(String(pad_slots["left"])):
-				pad_slots["left"] = rat.gear
-			elif hotbar.find("") >= 0:
-				hotbar[hotbar.find("")] = rat.gear
-	for it: String in pack_entries():
-		if _auto_seen.has(it) or kind_of(it) == "resources" or not has_entry(it):
-			continue
-		_auto_seen[it] = true
-		if hotbar.find(it) >= 0 or pad_slots.values().has(it):
-			continue
-		var free := hotbar.find("")
-		if free >= 0:
-			hotbar[free] = it
+func _arm_reason(d: String, a: Dictionary) -> String:
+	if String(a.it) == "" and String(a.do) == "none":
+		return "Nothing on %s - open your Pack (%s) to put something there" % [Inputs.key_name(PAD_ACTION[d]), Inputs.key_name("inventory")]
+	return String(a.why)
 
 
 func _apply() -> void:
@@ -516,6 +904,8 @@ func _apply() -> void:
 	var was := tool
 	tool = Tool.DIG
 	cat = kind_of(it)
+	if hand == "" and PAIRS.has(SLOT_ROLE[sel]):
+		_pair_last[SLOT_ROLE[sel]] = sel   # (for "the other one" from Flex, and "back to building")
 	match cat:
 		"blocks":
 			match it:
@@ -559,6 +949,58 @@ func _machine_ahead(reach: float) -> bool:
 		if to.length() - a.body_r < reach and to.normalized().dot(fwd) > 0.45:
 			return true
 	return false
+
+
+func place_hint() -> String:
+	## What the secondary trigger would do at the crosshair, or why it can't
+	## ("Occupied", "Need 1 stone", "None left"); "" when there's nothing to say.
+	if aim.is_empty() or ui_open or machine() != null:
+		return ""
+	var key := Inputs.key_name("place")
+	if tool != Tool.DIG:
+		return ""
+	match cat:
+		"blocks":
+			var cell := _place_cell()
+			if Blocks.SOLID[m.world.get_cell(cell)] != 0:
+				return "Occupied"
+			if painting():
+				return "%s  Place painted block" % key
+			var mat := String(ClassDefs.MATS[selected_mat])
+			if not m.unlimited() and int(rat.mats.get(mat, 0)) <= 0:
+				return "Need 1 %s" % mat
+			return "%s  Place %s" % [key, mat]
+		"gadgets":
+			var it := current()
+			if not has_entry(it):
+				return "None left - buy more (%s)" % Inputs.key_name("workshop")
+			if it == "teleporter" and m.tele_next(rat) == "":
+				return "Both pads are out"
+			return "%s  %s %s" % [key, trigger_verbs()[1], short_name(it)]
+	return ""
+
+
+func trigger_verbs() -> Array:
+	## What the two triggers do with the hand as it is: [primary, secondary]
+	## (LMB / RT, RMB / LT), shown above the bar.
+	var it := current()
+	match tool:
+		Tool.CHISEL: return ["Dig", "Carve on"]
+		Tool.PANTOGRAPH: return ["Mark corner", "Paste" if blueprint != null else "Paste (copy first)"]
+		Tool.BRUSH: return ["Paint", "Sample"]
+	match cat:
+		"blocks": return ["Dig", "Paint" if painting() else "Place"]
+		"gadgets": return ["Dig", "Throw" if it in ["impulse", "dynamite"] else "Deploy"]
+		"abilities": return ["Use", "Use other"]
+		"bonk": return ["Bonk", "-"]
+		"resources": return ["Dig", "Drop one" if it == "cheese" else "-"]
+		"equipment":
+			if it == "wrench":
+				return ["Hit", "Repair / upgrade"]
+			if it == "pumpgun":
+				return ["Pump", "Attach / detach"]
+			return ["Dig", "Use gear"]
+	return ["Dig", "-"]
 
 
 func _lmb_digs() -> bool:
@@ -932,10 +1374,7 @@ func _process(delta: float) -> void:
 	if _auto_t <= 0.0:
 		_auto_t = 0.5
 		_auto_fill()
-		if hand != "" and not has_entry(hand) and kind_of(hand) != "blocks":
-			hand = ""      # (the last of it used up: back to the bar)
-			hand_from = ""
-			_apply()
+		revalidate()   # (a class change, a respawn, a used-up off-bar entry)
 	if _l3_down >= 0.0 and Time.get_ticks_msec() / 1000.0 - _l3_down >= Config.PAD_HOLD_DROP:
 		_l3_down = -1.0   # L3 held: drop a cheese (and the release won't toggle sprint)
 		if not ui_open and not m.over:

@@ -2,6 +2,7 @@ extends Node
 ## Screenshot of the in-game HUD for a mode (MODE=race|scrap|menagerie|lobby|free|tutorial, OUT=dir).
 
 func _ready() -> void:
+	PlayerController.loadouts_on = false   # (a saved loadout from play must not change what the tests expect)
 	var out := OS.get_environment("OUT")
 	var mode := OS.get_environment("MODE") if OS.get_environment("MODE") != "" else "race"
 	var main: Node = load("res://scenes/main.tscn").instantiate()

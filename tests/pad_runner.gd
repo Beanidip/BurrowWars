@@ -13,6 +13,7 @@ var main: Node
 
 
 func _ready() -> void:
+	PlayerController.loadouts_on = false   # (a saved loadout from play must not change what the tests expect)
 	get_window().size = Vector2i(1280, 800)
 	_shots = OS.get_environment("BW_SHOTS")
 	Career.reset_for_tests("user://test_career.cfg")   # (never the player's own totals)
@@ -281,7 +282,9 @@ func _run() -> void:
 	s.player.position = MapGenerator.spawn_point(0)
 	await frames(5)
 	await pad(JOY_BUTTON_BACK)
-	check(hud._dialog_kind == "workshop", "View opens the workshop at base")
+	check(hud._dialog_kind == "inventory", "View opens the Pack")
+	await pad(JOY_BUTTON_LEFT_SHOULDER)
+	check(hud._dialog_kind == "workshop", "LB from the Pack: the workshop (first tab)")
 	check(inside(hud._dialog) and focus() != null and (focus().has_meta("shop_item") or focus_text().begins_with("Put")),
 		"the focus starts on the first thing to buy (%s)" % (str(focus().get_meta("shop_item", focus_text())) if focus() != null else "nothing"))
 	var navs := 0
@@ -309,14 +312,14 @@ func _run() -> void:
 	check(inside(list) and list.scroll_vertical > 0, "moving down the shop scrolls it (%d)" % list.scroll_vertical)
 	await shot("pad_03_workshop")
 	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(hud._dialog_kind == "inventory", "RB: the pack")
+	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "pack fits, text big enough %s" % str(small_text(hud._dialog)))
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(hud._dialog_kind == "stash", "RB: the team stash")
 	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "stash fits, text big enough")
 	await pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(hud._dialog_kind == "class", "RB: change class")
 	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "class change fits, text big enough")
-	await pad(JOY_BUTTON_RIGHT_SHOULDER)
-	check(hud._dialog_kind == "inventory", "RB: the pack")
-	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "pack fits, text big enough")
 	await pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(hud._dialog_kind == "colors", "RB: the colours (no keyboard C needed)")
 	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "colours fit, text big enough")
@@ -335,9 +338,11 @@ func _run() -> void:
 	await pad(JOY_BUTTON_BACK)
 	check(hud._dialog_kind == "inventory", "away from base View opens the pack")
 	tabs = 0
+	var dim := 0
 	for c in hud._dialog.find_children("*", "Button", true, false):
 		tabs += 1 if c.has_meta("tab") else 0
-	check(tabs == 2, "Pack | Colours tabs only (%d)" % tabs)
+		dim += 1 if c.has_meta("tab") and (c as Control).modulate.a < 1.0 else 0
+	check(tabs == 5 and dim == 3, "the tabs stay put; Workshop, Stash and Class dimmed away from base (%d, %d dim)" % [tabs, dim])
 	await pad(JOY_BUTTON_B)
 	check(hud._dialog == null, "B closes it")
 	# picked up the pad with a dialog already open from the keyboard
