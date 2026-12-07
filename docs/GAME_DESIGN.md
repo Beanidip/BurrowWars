@@ -1,7 +1,13 @@
 # Game design (as implemented)
 
 Authoritative source for numbers: `scripts/core/config.gd`, `scripts/world/blocks.gd`,
-`scripts/match/class_defs.gd`. This file explains intent.
+`scripts/match/class_defs.gd`. This file explains intent. Keys below are the defaults; every one
+can be rebound in Settings, and a controller does the same through the buttons in the table
+under "The hand, the bar and the quick keys".
+
+Modes: **Cheese Race**, **Scrap Race**, **Free Build**, the **lobby playground**, the guided
+**tutorial**, and the co-op **Mechanical Menagerie** (build by day, defend by night against
+machines), which has its own design document: [MECHANICAL_MENAGERIE.md](MECHANICAL_MENAGERIE.md).
 
 ## Cheese Race
 
@@ -124,8 +130,8 @@ air, very slowly on ice) instead of stopping dead; ordinary walking still starts
 
 ## Rat Grapple Gloves (gear)
 
-Wearing them, **J** picks up the nearest teammate in reach (enemies can't be grabbed) and carries them
-overhead. Hold **J** to charge a throw, with an arc showing where they'll land; let go to throw (a tap is
+Wearing them, with them in hand (slot 9), **right mouse** picks up the nearest teammate in reach (enemies
+can't be grabbed) and carries them overhead. Hold **right mouse** to charge a throw, with an arc showing where they'll land; let go to throw (a tap is
 a gentle toss, a full second's charge a long throw). After letting go (throw, drop or break-free) the gloves need 5 s before they can pick anyone up again. The carrier walks at 80 % speed. The
 carried rat keeps its cheese and breaks free by pressing jump 3 times within a second (a carried bot
 wriggles free after 3 s). Getting bonked, stunned or sent home makes the carrier drop them. Numbers:
@@ -221,6 +227,30 @@ To add another: a new id in `scripts/match/mutators.gd`, then `m.has_mutator(id)
 
 The player should always be able to say what is in hand and what each trigger will do.
 
+| Does | Keyboard and mouse | Controller |
+|---|---|---|
+| Move, look | WASD, mouse | Left stick, right stick |
+| Jump, double jump, climb / swim up | Space | A |
+| Dash; held: climb / swim / fly down | Shift; Ctrl | B |
+| Dig, bonk, the tool's main job | Left mouse | RT |
+| Place, deploy, throw, use worn gear, the tool's second job | Right mouse | LT |
+| Step through the nine slots | Mouse wheel | LB / RB |
+| Pick a slot | 1-9 | - |
+| Swap the selected slot's item (previous / next of its kind) | Q / E | D-pad Left / Right |
+| Take up your last weapon (Bonk, Wrench, Pump Gun) | R | D-pad Down |
+| Class ability 1 / 2 | T / X | D-pad Up / - |
+| Pack (everything you have) | I | View |
+| Workshop | B | View, then LB to its tab |
+| Tool settings (paint colour, turn / mirror a blueprint) | C | Y |
+| Use or pilot a machine; Menagerie by day: ready for night | F | X |
+| Drop a cheese | G | Hold L3 (tap: sprint on / off) |
+| First / third person | V | R3 |
+| Respawn at base | Ctrl+K | Pause menu |
+| Pause | Esc | Menu |
+
+In the Pack, drag an entry onto the bar with the mouse, or point at it and press 1-9; on a
+controller, A opens Choose slot (LB / RB or the stick, A places, B cancels).
+
 - **Nine slots with jobs.** 1-2 blocks, 3-4 mobility, 5-6 traps and defense, 7-8 weapons and tools, 9 Flex. The jobs keep familiar items in familiar places; a wrong slot is refused with its reason. Empty slots and used-up stacks (0) keep their place. The wheel / LB RB move exactly one slot, wrapping.
 - **Four quick keys in a + (the D-pad).** Q / E (Left / Right) swap what is *in* the selected slot for the previous / next owned entry that fits its job, in Pack order, skipping entries on other slots; the slot keeps the new entry and the old one goes back to the Pack. This lets two slots per job reach everything owned without opening the Pack. R (Down) takes up the last weapon held (Bonk, Wrench, Pump Gun; Bonk when the last is no longer owned): its slot if it's on the bar, else held off the bar. T (Up) fires the first class ability without touching the hand; X fires the second.
 - **Gear lives on the bar.** Worn gear goes in Flex (slot 9) when it's put on and is used with the place trigger while in hand, so using it is a choice of hand like any item.
@@ -228,13 +258,26 @@ The player should always be able to say what is in hand and what each trigger wi
 - **Bindings are separate from ownership.** Owned counts, slot contents, the last numbered slot, the actual hand and the last weapon are kept apart; layouts save per class and mode, are checked when they load (legal slots kept, others moved to a free slot of their pair, the rest left in the Pack) and are rebuilt for a new class.
 - **One objective on screen.** Top centre names what the mode asks (race scores and goal; scrap "bank now"; Menagerie day / night, vault, machines, Ready votes; Free Build colour, copy, flight). Near the portrait: carried cheese pips, scrap, Menagerie knock marks. Near the crosshair: what the place trigger will do there, or why not.
 
+## Look: the paper world, day and night
+
+Everything is papercraft: cardboard terrain with bump and corrugation, paper-puppet rats, paper
+props and confetti, parallax paper backdrops, a painted sky. Three graphics levels (High, Medium,
+Lite / potato) keep the look on slow machines.
+
+In the Mechanical Menagerie the day turns to night. At dusk a blue wash darkens the world and
+the painted sky turns navy, sparse four-point paper stars come out, and the sun fades out of the
+sky while a **cheese moon** fades in, in its place: a paper-cut disc of warm yellow cheese with a
+darker cut rim, paper grain, six shaded holes and a soft glow. All of it follows the night tint,
+so dawn reverses it (`assets/shaders/paper_sky.gdshader`, its `night` amount set by
+`MenagerieView`). The other modes stay in daylight.
+
 ## Classes
 
-| Class | Speed | Stamina | Carry | Identity | E | F |
+| Class | Speed | Stamina | Carry | Identity | Ability 1 (T) | Ability 2 (X) |
 |---|---|---|---|---|---|---|
 | Digger | 0.85 | 150 | 3 | Biggest hauler; digs 35% faster (about 4 swings a second against everyone's 3), each swing as hard as anyone's | Super Dig: 2 hits on the aimed block + 1 on the 3x3x3 around it (2.5 s, 12 stamina) | - |
 | Scout | 1.25 | 100 | 2 | Full speed in water | Sniff: marks nearest cheese within 30 | Beacon: team marker, 120 s |
-| Builder | 1.0 | 100 | 2 | Remote workshop, team gates free, starts with 6 ladders, spring, 4 gates, 6 team blocks | Patch: fills a 3x3 (5 s) | - (Team Block is now a Q gadget anyone can buy: 4 for 4 scrap) |
+| Builder | 1.0 | 100 | 2 | Remote workshop, team gates free, starts with 6 ladders, spring, 4 gates, 6 team blocks | Patch: fills a 3x3 (5 s) | - (Team Block is now a gadget anyone can buy: 4 for 4 scrap) |
 | Saboteur | 1.05 | 100 | 2 | Starts with 3 TNT + 2 traps | Detonate nearest own TNT | Plant TNT at crosshair |
 | Chisel Maestro | 1.3 | 1000 | 6 | Free Build only: flight, everything free | Detonate | Patch |
 
@@ -319,14 +362,15 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
 - **Team Stash** (workshop, 12 scrap, up to 2): place it outside the bases. Press B beside it
   (or at base) to put scrap, dirt, stone, ice and obsidian into your team's shared pool or take
   them out. Cheese never goes in. Only TNT hurts it: 5 blasts break it, and the pool survives.
-- **Gear slot** (R): one piece of gear at a time. The Jetpack (14 scrap) lifts you for 1.1 s, then
+- **Gear** (worn one at a time; it goes in slot 9, and right mouse with it in hand uses it). The
+  Jetpack (14 scrap) lifts you for 1.1 s, then
   needs 5 s to cool down; carrying cheese it lifts half as strongly. Bots buy one when they can
   afford it. Bots also mine scrap they pass near (when not hauling cheese) and bank half of what
   they mined into the team pool whenever they're at base or beside a stash. They don't start (or keep up) a vault raid
-  on a base that its team has stood guard in for 20 s. The **Rat Knight Shield** (12 scrap) is raised with J for 5 s: bonks, cannonballs
+  on a base that its team has stood guard in for 20 s. The **Rat Knight Shield** (12 scrap) is raised (right mouse, in hand) for 5 s: bonks, cannonballs
   and wrecking balls bounce off, so nobody can knock cheese out of your paws, but hauling cheese
   behind it you move a quarter slower. 8 s to ready it again.
-- **Bubble Shoes** (gear, 10 scrap): J switches them on or off. While on, stepping off an edge
+- **Bubble Shoes** (gear, 10 scrap): right mouse with them in hand switches them on or off. While on, stepping off an edge
   (not jumping) blows a bubble block under your feet instead of falling, 2 scrap each, so
   walking out over a gap builds a bridge. Bubbles pop after 10 s; anyone can stand on them or
   dig one. With less than 2 scrap the next step off an edge is a plain fall. Online the server
@@ -337,7 +381,7 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   the other team's decoys too.
 - **Wind-up Decoy** (trap, 14 scrap, single use): a clockwork rat in your team's colours, with
   your class, your name over its head and a Golden Cheese held high, so to the other team it
-  looks like you running off with the cheese. Q sets it down facing the way you look and it
+  looks like you running off with the cheese. Right mouse sets it down facing the way you look and it
   marches off at a carrier's pace: it hops up single steps, turns at walls and drops a crumb
   trail like a real carrier. An enemy who bonks it gets a TNT blast (same radius and power as
   stationary TNT, so they're thrown and drop any cheese). Left alone it goes off after 20 s,
@@ -345,16 +389,16 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   early; your own team's bonks pass through it (everyone's do in the lobby). Your team sees it
   labelled "Wind-up Decoy". Bots can't tell: they chase it like a carrier and bonk it. At most
   8 march at once. It is not a rat: it never scores, raids, picks anything up or takes a seat.
-- **Impulse Grenade** (trap, 2 for 8 scrap): thrown with Q like Mobile TNT, but it sticks to the
+- **Impulse Grenade** (trap, 2 for 8 scrap): thrown with right mouse like Mobile TNT, but it sticks to the
   first thing it touches (ground, wall, lava or a rat, whom it then rides) and goes off 0.4 s
   later (`Config.IMPULSE_FUSE`; in mid-air after 2.5 s if it hits nothing). It damages nothing
   at all: no blocks, cracks, gadgets or TNT, and nobody drops cheese. It only shoves: every rat
   within 4 blocks, thrower and teammates included, is thrown away from it (13 blocks/s plus a
   lift beside it, half that at the edge, never more than about 4 blocks of height); carriers are
-  heavier and go 60% as far. Loose cheese, dynamite and wind-ups are pushed too. Ctrl+Q sets one
+  heavier and go 60% as far. Loose cheese, dynamite and wind-ups are pushed too. Ctrl + right mouse sets one
   at your feet to launch yourself about 4 blocks up. Shares Mobile TNT's 16-in-the-air limit.
 - **Teleporter Set** (construction, 16 scrap): a one-way pair of floor pads, in the spirit of
-  TF2's. Q puts down the entrance, Q again the exit (each needs a floor; not inside bases).
+  TF2's. Right mouse puts down the entrance, again the exit (each needs a floor; not inside bases).
   Anyone on the owner's team who stands on a charged entrance for 0.5 s (`Config.TELE_WAIT`)
   pops out at the exit, which never sends anyone back. Then the entrance recharges for 6 s
   (`Config.TELE_CHARGE`) and goes dark; a charged one glows with rings rising off it. Cheese
@@ -443,17 +487,17 @@ wall spring (flings back whatever runs into it).
 
 - **Water:** hold or tap Space at the surface to leap out. Water is drawn see-through.
 - **Lava flows.** Four molten basins per side sit in their own caverns, and the deep caves hold lava lakes and pockets (see The map). Open one and lava pours down any gap and creeps up to 3 blocks sideways from where it lands, then rests. Plug it with any block. 
-- **Gates hold gadgets.** Aim at your own team gate and press Q with a ladder, spring, conveyor, wall spring or highway: it goes inside the gate. Your team uses the gadget; enemies still bump into the gate and cannot dig the gadget out. Digging it out yourself leaves the gate; breaking the gate (10 wrecking-ball hits or 2 TNT blasts) destroys both.
-- **Paint and glass.** 26 opaque colours (greys and in-between shades included) and 10 see-through glass colours. A painted block costs one dirt, or one stone when you have no dirt, takes 2 hits (it is dyed dirt) and gives a dirt back. With the Paint slot, left click recolours dirt and painted blocks; stone is never painted, so paint cannot weaken a wall. Glass is whole blocks only.
+- **Gates hold gadgets.** Aim at your own team gate and right-click with a ladder, spring, conveyor, wall spring or highway: it goes inside the gate. Your team uses the gadget; enemies still bump into the gate and cannot dig the gadget out. Digging it out yourself leaves the gate; breaking the gate (10 wrecking-ball hits or 2 TNT blasts) destroys both.
+- **Paint and glass.** 26 opaque colours (greys and in-between shades included) and 10 see-through glass colours. A painted block costs one dirt, or one stone when you have no dirt, takes 2 hits (it is dyed dirt) and gives a dirt back. With the Colour Brush, left mouse recolours dirt and painted blocks (right mouse samples a colour); stone is never painted, so paint cannot weaken a wall. Glass is whole blocks only.
 - **Wood is scenery.** It breaks but gives nothing, and is neither carved nor copied.
 - **Loose cheese** is put down where you look (G), or tossed forward. Springs launch it and wall springs bat it back.
 - **Water flows** the same way, faster and further: dig into the pond or the sewer channel and it pours into your tunnels (tick 0.25 s, reach 5, cap 2500 blocks). Lava that touches water hardens into stone, so a bucket-less player can still cap a lava basin by flooding it. Liquids never flow into a base. Constants live in `LiquidFlow` (lava: tick 0.45 s, reach 3, cap 1200).
-- **Ladders:** Q while aiming at a ladder extends that stack - upward from its top half, downward from its bottom half - even when the end of the stack is out of normal reach.
+- **Ladders:** right mouse while aiming at a ladder extends that stack - upward from its top half, downward from its bottom half - even when the end of the stack is out of normal reach.
 - **Highways and conveyors** are laid into the floor block you aim at (dirt, grass, stone, wood, brick, ice); the block you swap out goes to your stash. Aimed at a wall they go beside it as before.
 - **Target square:** a see-through team-colour outline on the aimed face. The edge nearest the crosshair is solid, and a conveyor runs toward it.
-- **Keys:** J changes the Q slot, F pilots siege machines (it was T before the quick keys).
-- **Digger:** Burrow Sense removed. Default dig is the same as every class; Super Dig (E) is the old big dig.
-- **Builder:** Highway ability removed (highways are still sold). Team gates are free. Team Block moved from an ability to a Q gadget (v1.8).
+- **Keys:** F pilots siege machines (it was T before the quick keys; T is now class ability 1).
+- **Digger:** Burrow Sense removed. Default dig is the same as every class; Super Dig (T) is the old big dig.
+- **Builder:** Highway ability removed (highways are still sold). Team gates are free. Team Block moved from an ability to a gadget (v1.8).
 - **Team block:** solid only for its own team. Enemies and loose objects pass through; enemies cannot dig it; its team removes it in one hit; explosions destroy it.
 - **Team gate** is a plain see-through coloured block (centre rod removed).
 - **Ice:** rats keep sliding for a moment after the ice ends; dropped cheese and stashes slide across and off it.
@@ -461,7 +505,7 @@ wall spring (flings back whatever runs into it).
 
 ## v1.3 changes
 
-- **Painted blocks.** Twelve colours. Press C for the picker, 6 for the Paint slot; right mouse places a full painted block. A painted block is dyed stone: it costs one stone, takes 4 hits, and gives the stone back.
+- **Painted blocks.** Twelve colours. C opens the colour picker; with Painted blocks in a block slot (1-2, from the Pack), right mouse places a full painted block. A painted block is dyed stone: it costs one stone, takes 4 hits, and gives the stone back.
 - **Painted microvoxels.** With the chisel out and Paint selected, right mouse adds a microvoxel in the picked colour, onto any chiselable block or into thin air. It is charged to the block's own material like any other chisel add.
 - **Highway** is a plank layer lying on the face of the block under it. Rats walk through it on the real floor and get the +60% speed. It needs a floor, goes when that floor is dug out, and can be picked up by digging it.
 - **Conveyors and siege.** A machine is moved by a conveyor under it, beside it at the same level, or laid into the floor beside it.
