@@ -4,7 +4,7 @@ extends Node3D
 ## Draws the automatons as clockwork animal toys - cardboard armour plates,
 ## salvaged metal, springs and gears, glowing red eyes - each kind with its
 ## own silhouette; the colony's sentries in their three tiers; Pump Gun
-## nozzle lines; glue pools; Red Mites clinging to rats; and the night.
+## nozzle lines; glue pools; Clampers clinging to rats; and the night.
 ## Reads MenagerieSystem's state, never writes it.
 
 var m: Match
@@ -43,7 +43,7 @@ var _flash: Dictionary = {}        # uid -> seconds of hit flash left
 var _sentries: Dictionary = {}     # cell -> Node3D
 var _sentry_sig: Dictionary = {}   # cell -> "kind:tier:broken" (rebuild when it changes)
 var _pools: Array[MeshInstance3D] = []
-var _mites: Array[MeshInstance3D] = []
+var _mites: Array[Node3D] = []   # (Clampers latched on to rats)
 var _lines: MeshInstance3D
 var _night: ColorRect
 var _mats: Dictionary = {}
@@ -159,22 +159,33 @@ func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, c: Color, rot := Vec
 const LOOK := {
 	# body colour, plate colour, metal, scale, kind of body
 	"hound": [Color(0.50, 0.42, 0.36), Color(0.36, 0.30, 0.27), Color(0.62, 0.62, 0.66), 1.0, "dog"],
-	"pouncer": [Color(0.86, 0.48, 0.20), Color(0.60, 0.30, 0.14), Color(0.66, 0.64, 0.62), 0.95, "cat"],
-	"scrapclaw": [Color(0.70, 0.36, 0.18), Color(0.42, 0.40, 0.42), Color(0.72, 0.70, 0.70), 1.15, "cat"],
-	"iron_tom": [Color(0.62, 0.34, 0.18), Color(0.40, 0.38, 0.40), Color(0.80, 0.70, 0.30), 2.1, "cat"],
-	"bulldog": [Color(0.46, 0.44, 0.44), Color(0.34, 0.32, 0.32), Color(0.70, 0.66, 0.60), 1.3, "dog"],
-	"sneakfox": [Color(0.88, 0.46, 0.18), Color(0.96, 0.90, 0.80), Color(0.60, 0.60, 0.62), 1.0, "fox"],
+	"pouncer": [Color(0.86, 0.48, 0.20), Color(0.60, 0.30, 0.14), Color(0.70, 0.70, 0.74), 0.95, "cat"],
 	"cheese_fox": [Color(0.90, 0.50, 0.20), Color(0.96, 0.90, 0.80), Color(0.60, 0.60, 0.62), 1.0, "fox"],
-	"tricktail": [Color(0.82, 0.38, 0.16), Color(0.30, 0.30, 0.34), Color(1.0, 0.86, 0.20), 1.0, "fox"],
-	"webspinner": [Color(0.42, 0.30, 0.26), Color(0.86, 0.80, 0.70), Color(0.62, 0.60, 0.60), 1.0, "spider"],
-	"wallcrawler": [Color(0.56, 0.34, 0.24), Color(0.36, 0.26, 0.22), Color(0.62, 0.60, 0.60), 1.0, "spider"],
-	"tinker_spider": [Color(0.58, 0.36, 0.26), Color(0.70, 0.66, 0.60), Color(0.86, 0.76, 0.30), 1.05, "spider"],
-	"tunnel_snake": [Color(0.72, 0.42, 0.22), Color(0.46, 0.30, 0.20), Color(0.62, 0.60, 0.60), 1.0, "snake"],
-	"coil_viper": [Color(0.80, 0.46, 0.20), Color(0.30, 0.28, 0.30), Color(0.62, 0.60, 0.60), 1.0, "snake"],
-	"drill_serpent": [Color(0.74, 0.44, 0.20), Color(0.42, 0.40, 0.42), Color(0.80, 0.80, 0.84), 1.4, "drill"],
+	"clamper": [Color(0.12, 0.12, 0.14), Color(0.22, 0.22, 0.26), Color(0.82, 0.82, 0.86), 1.0, "clip"],
+	"inkling": [Color(0.86, 0.82, 0.70), Color(0.30, 0.36, 0.52), Color(0.76, 0.70, 0.40), 1.0, "scorpion"],
+	"tinker_spider": [Color(0.66, 0.50, 0.32), Color(0.70, 0.66, 0.60), Color(0.86, 0.70, 0.28), 1.05, "spider"],
+	"staplejaw": [Color(0.92, 0.56, 0.18), Color(0.16, 0.14, 0.14), Color(0.80, 0.80, 0.84), 1.25, "tiger"],
+	"rhino": [Color(0.56, 0.60, 0.66), Color(0.40, 0.42, 0.48), Color(0.60, 0.40, 0.24), 1.3, "rhino"],
 	"clock_rat": [Color(0.56, 0.52, 0.54), Color(0.86, 0.56, 0.6), Color(0.74, 0.62, 0.32), 0.95, "rat"],
-	"red_mites": [Color(0.70, 0.16, 0.12), Color(0.40, 0.10, 0.08), Color(0.62, 0.60, 0.60), 1.0, "mite"],
+	"iron_tom": [Color(0.62, 0.34, 0.18), Color(0.40, 0.38, 0.40), Color(0.80, 0.70, 0.30), 2.1, "cat"],
+	"shredder": [Color(0.78, 0.76, 0.70), Color(0.34, 0.34, 0.38), Color(0.76, 0.76, 0.80), 1.6, "shredder"],
 }
+
+const PAPER := Color(0.97, 0.96, 0.92)
+const INK := Color(0.12, 0.16, 0.42)
+
+
+func _leg(rig: Node3D, pos: Vector3, size: Vector3, col: Color, foot: Vector3, foot_col: Color, legs: Array[Node3D], rot := Vector3.ZERO) -> Node3D:
+	## A swinging leg (the walk animation rocks it), with an optional foot.
+	var leg := Node3D.new()
+	leg.position = pos
+	leg.rotation = rot
+	rig.add_child(leg)
+	_box(leg, size, Vector3(0, -size.y * 0.5, 0), col)
+	if foot != Vector3.ZERO:
+		_box(leg, foot, Vector3(0, -size.y, -0.02), foot_col)
+	legs.append(leg)
+	return leg
 
 
 func _build(a: Automaton) -> Node3D:
@@ -183,6 +194,7 @@ func _build(a: Automaton) -> Node3D:
 	var plate: Color = look[1]
 	var metal: Color = look[2]
 	var sc: float = look[3]
+	var shape := String(look[4])
 	var root := Node3D.new()
 	root.set_meta("kind", a.kind)
 	var rig := Node3D.new()
@@ -190,116 +202,195 @@ func _build(a: Automaton) -> Node3D:
 	rig.scale = Vector3.ONE * sc
 	root.add_child(rig)
 	var legs: Array[Node3D] = []
-	match String(look[4]):
-		"cat", "dog", "fox", "rat":
-			var long := 0.62 if look[4] == "dog" else (0.5 if look[4] == "rat" else 0.56)
-			_box(rig, Vector3(0.34, 0.26, long), Vector3(0, 0.38, 0), body)
-			_box(rig, Vector3(0.36, 0.08, long * 0.7), Vector3(0, 0.53, 0), plate)          # armour plate
-			_cyl(rig, 0.07, 0.04, Vector3(0.19, 0.4, 0.05), metal, Vector3(0, 0, PI / 2))  # a gear on the flank
+	match shape:
+		"cat", "dog", "fox", "rat", "tiger", "rhino":
+			var long := float({"dog": 0.62, "rat": 0.5, "tiger": 0.66, "rhino": 0.72}.get(shape, 0.56))
+			var wide := 0.46 if shape == "rhino" else (0.38 if shape == "tiger" else 0.34)
+			var tall := 0.34 if shape == "rhino" else 0.26
+			_box(rig, Vector3(wide, tall, long), Vector3(0, 0.38 + (tall - 0.26) * 0.5, 0), body)
+			if shape == "tiger":
+				for i in 4:   # paper stripes
+					_box(rig, Vector3(wide + 0.02, 0.06, 0.05), Vector3(0, 0.5, -long * 0.36 + i * long * 0.24), plate, Vector3(0, 0, 0.15 * (i % 2 * 2 - 1)))
+			elif shape == "rhino":
+				_box(rig, Vector3(wide + 0.04, 0.1, long * 0.8), Vector3(0, 0.6, 0), plate)          # a folded armour hide
+				_box(rig, Vector3(wide * 0.9, 0.05, 0.05), Vector3(0, 0.66, -long * 0.2), plate.darkened(0.2))
+				_box(rig, Vector3(wide * 0.9, 0.05, 0.05), Vector3(0, 0.66, long * 0.2), plate.darkened(0.2))
+			else:
+				_box(rig, Vector3(wide + 0.02, 0.08, long * 0.7), Vector3(0, 0.53, 0), plate)       # armour plate
+			_cyl(rig, 0.07, 0.04, Vector3(wide * 0.5 + 0.02, 0.4, 0.05), metal if shape != "rhino" else body.darkened(0.3), Vector3(0, 0, PI / 2))  # a gear on the flank
 			var head := Node3D.new()
 			head.name = "Head"
-			head.position = Vector3(0, 0.56, -long * 0.55)
+			head.position = Vector3(0, 0.56 if shape != "rhino" else 0.5, -long * 0.55)
 			rig.add_child(head)
-			_box(head, Vector3(0.3, 0.24, 0.26), Vector3.ZERO, body)
-			var snout := 0.16 if look[4] == "fox" or look[4] == "rat" else (0.12 if look[4] == "dog" else 0.08)
-			_box(head, Vector3(0.16, 0.12, snout), Vector3(0, -0.04, -0.13 - snout * 0.5), plate if look[4] == "fox" else body.darkened(0.15))
+			var hw := 0.34 if shape == "tiger" or shape == "rhino" else 0.3
+			_box(head, Vector3(hw, 0.24, 0.26), Vector3.ZERO, body)
+			match shape:
+				"tiger":
+					# the jaws of a staple remover: two hinged plates, each with a pair of fangs
+					var jaw := Node3D.new()
+					jaw.name = "Jaw"
+					jaw.position = Vector3(0, 0.0, -0.1)
+					head.add_child(jaw)
+					_box(jaw, Vector3(0.26, 0.05, 0.22), Vector3(0, 0.02, -0.1), metal)
+					_box(head, Vector3(0.26, 0.05, 0.22), Vector3(0, -0.1, -0.2), metal)
+					for sx in [-0.08, 0.08]:
+						_box(jaw, Vector3(0.04, 0.09, 0.03), Vector3(sx, -0.03, -0.2), PAPER, Vector3(-0.3, 0, 0))
+						_box(head, Vector3(0.04, 0.09, 0.03), Vector3(sx, -0.05, -0.3), PAPER, Vector3(0.3, 0, 0))
+					_box(head, Vector3(0.3, 0.04, 0.04), Vector3(0, -0.12, -0.08), Color(0.8, 0.15, 0.12))   # the red grip
+				"rhino":
+					var horn := MeshInstance3D.new()
+					var cm := CylinderMesh.new()
+					cm.top_radius = 0.0
+					cm.bottom_radius = 0.08
+					cm.height = 0.3
+					cm.radial_segments = 6
+					horn.mesh = cm
+					horn.material_override = _mat(PAPER)
+					horn.rotation = Vector3(-0.5, 0, 0)
+					horn.position = Vector3(0, 0.1, -0.22)
+					head.add_child(horn)
+					_box(head, Vector3(0.22, 0.14, 0.12), Vector3(0, -0.04, -0.18), plate)
+				_:
+					var snout := 0.16 if shape == "fox" or shape == "rat" else (0.12 if shape == "dog" else 0.08)
+					_box(head, Vector3(0.16, 0.12, snout), Vector3(0, -0.04, -0.13 - snout * 0.5), plate if shape == "fox" else body.darkened(0.15))
 			for sx in [-1.0, 1.0]:
-				_box(head, Vector3(0.05, 0.05, 0.02), Vector3(sx * 0.07, 0.03, -0.135), EYE)   # glowing eyes
-				if look[4] == "rat":
+				_box(head, Vector3(0.05, 0.05, 0.02), Vector3(sx * (0.09 if hw > 0.3 else 0.07), 0.05, -0.135), EYE)   # glowing eyes
+				if shape == "rat":
 					_box(head, Vector3(0.13, 0.13, 0.03), Vector3(sx * 0.13, 0.15, 0.04), plate, Vector3(0, 0, -sx * 0.3))   # big round tin ears
-				elif look[4] == "dog":
+				elif shape == "dog":
 					_box(head, Vector3(0.06, 0.14, 0.08), Vector3(sx * 0.15, 0.02, 0.0), plate, Vector3(0, 0, sx * 0.4))   # floppy ears
+				elif shape == "rhino":
+					_box(head, Vector3(0.06, 0.1, 0.03), Vector3(sx * 0.14, 0.15, 0.06), plate, Vector3(0, 0, -sx * 0.4))   # little ears
 				else:
-					_box(head, Vector3(0.08, 0.14, 0.04), Vector3(sx * 0.09, 0.17, 0.02), plate, Vector3(0, 0, -sx * 0.2))   # pointed ears
+					_box(head, Vector3(0.08, 0.14, 0.04), Vector3(sx * 0.1, 0.17, 0.02), plate if shape != "tiger" else body, Vector3(0, 0, -sx * 0.2))   # pointed ears
 			if a.kind == "iron_tom":
 				for i in 3:
 					_box(head, Vector3(0.05, 0.1, 0.05), Vector3(-0.08 + i * 0.08, 0.2, 0), Color(0.96, 0.78, 0.2))   # a crown
-			if a.kind == "clock_rat":
-				_box(head, Vector3(0.06, 0.06, 0.04), Vector3(0, -0.04, -0.29), plate)   # pink nose
-				_box(rig, Vector3(0.26, 0.2, 0.2), Vector3(0, 0.6, 0.12), Color(0.55, 0.38, 0.22))   # a hod of dirt on its back
-				_box(rig, Vector3(0.22, 0.06, 0.16), Vector3(0, 0.73, 0.12), Color(0.42, 0.29, 0.17))
-				for sx in [-1.0, 1.0]:
-					_box(rig, Vector3(0.03, 0.03, 0.1), Vector3(sx * 0.1, 0.06, -long * 0.5 - 0.05), metal)   # digging claws
-			if a.kind == "bulldog":
-				_box(head, Vector3(0.34, 0.08, 0.05), Vector3(0, -0.06, -0.18), metal)   # a ram plate
-			if a.kind == "scrapclaw" or a.kind == "iron_tom":
 				for sx in [-1.0, 1.0]:
 					_box(rig, Vector3(0.04, 0.04, 0.12), Vector3(sx * 0.12, 0.08, -long * 0.5 - 0.06), metal)   # claws
-			# tail: a coiled spring
+			if a.kind == "clock_rat":
+				_box(head, Vector3(0.06, 0.06, 0.04), Vector3(0, -0.04, -0.29), plate)   # pink nose
+				_box(rig, Vector3(0.26, 0.2, 0.2), Vector3(0, 0.6, 0.06), Color(0.55, 0.38, 0.22))   # a hod of dirt on its back
+				_box(rig, Vector3(0.22, 0.06, 0.16), Vector3(0, 0.73, 0.06), Color(0.42, 0.29, 0.17))
+				var key := Node3D.new()   # the wind-up key in its side
+				key.name = "Key"
+				key.position = Vector3(0, 0.48, 0.2)
+				rig.add_child(key)
+				_cyl(key, 0.02, 0.2, Vector3(0.24, 0, 0), metal, Vector3(0, 0, PI / 2))
+				_box(key, Vector3(0.03, 0.16, 0.08), Vector3(0.34, 0.06, 0), metal)
+				_box(key, Vector3(0.03, 0.16, 0.08), Vector3(0.34, -0.06, 0), metal)
+				for sx in [-1.0, 1.0]:
+					_box(rig, Vector3(0.03, 0.03, 0.1), Vector3(sx * 0.1, 0.06, -long * 0.5 - 0.05), metal)   # digging claws
+			# the tail
 			var tail := Node3D.new()
 			tail.name = "Tail"
 			tail.position = Vector3(0, 0.46, long * 0.5)
 			rig.add_child(tail)
-			var tlen := 0.5 if look[4] == "rat" else (0.34 if look[4] != "dog" else 0.18)
-			_cyl(tail, 0.03 if look[4] != "fox" else 0.06, tlen, Vector3(0, 0.08, tlen * 0.45), metal if look[4] == "cat" else body, Vector3(0.9, 0, 0))
-			if a.kind == "tricktail":
-				_box(tail, Vector3(0.1, 0.1, 0.1), Vector3(0, 0.2, tlen * 0.9), Color(1.0, 0.86, 0.2))   # the jammer box
-			for lx in [-0.12, 0.12]:
+			var tlen := float({"rat": 0.5, "dog": 0.18, "rhino": 0.14, "tiger": 0.4}.get(shape, 0.34))
+			if a.kind == "pouncer":
+				for i in 6:   # a coiled spring
+					_cyl(tail, 0.055, 0.025, Vector3(0, 0.03 + i * 0.045, 0.04 + i * 0.05), metal, Vector3(0.9, 0, 0))
+				_box(tail, Vector3(0.07, 0.07, 0.07), Vector3(0, 0.32, 0.34), body)
+			else:
+				_cyl(tail, 0.06 if shape == "fox" else 0.03, tlen, Vector3(0, 0.08, tlen * 0.45), metal if shape == "cat" else body, Vector3(0.9, 0, 0))
+			var lx := wide * 0.38
+			var lsize := Vector3(0.12, 0.3, 0.12) if shape == "rhino" else Vector3(0.08, 0.3, 0.08)
+			for x in [-lx, lx]:
 				for lz in [-long * 0.32, long * 0.32]:
-					var leg := Node3D.new()
-					leg.position = Vector3(lx, 0.3, lz)
-					rig.add_child(leg)
-					_box(leg, Vector3(0.08, 0.3, 0.08), Vector3(0, -0.15, 0), body.darkened(0.12))
-					_box(leg, Vector3(0.1, 0.05, 0.12), Vector3(0, -0.3, -0.02), metal)
-					legs.append(leg)
+					if shape == "rhino":
+						# rubber-stamp legs: a wooden handle, a black base, red rubber underneath
+						var leg := _leg(rig, Vector3(x, 0.3, lz), lsize, metal, Vector3(0.2, 0.06, 0.2), Color(0.1, 0.1, 0.12), legs)
+						_box(leg, Vector3(0.18, 0.02, 0.18), Vector3(0, -0.34, -0.02), Color(0.86, 0.14, 0.12))
+					else:
+						_leg(rig, Vector3(x, 0.3, lz), lsize, body.darkened(0.12), Vector3(0.1, 0.05, 0.12), metal, legs)
+		"clip":
+			# a binder clip: two black steel jaws in an A, with silver wire handles
+			_box(rig, Vector3(0.26, 0.04, 0.24), Vector3(0, 0.08, 0), body)
+			for sx in [-1.0, 1.0]:
+				_box(rig, Vector3(0.03, 0.22, 0.24), Vector3(sx * 0.09, 0.18, 0), plate, Vector3(0, 0, sx * 0.35))
+			var head := Node3D.new()
+			head.name = "Head"
+			head.position = Vector3(0, 0.28, 0)
+			rig.add_child(head)
+			_box(head, Vector3(0.08, 0.04, 0.24), Vector3.ZERO, body)
+			for sx in [-1.0, 1.0]:
+				_box(head, Vector3(0.015, 0.2, 0.015), Vector3(sx * 0.1, 0.08, -0.08), metal, Vector3(0, 0, sx * 0.6))
+				_box(head, Vector3(0.015, 0.2, 0.015), Vector3(sx * 0.1, 0.08, 0.08), metal, Vector3(0, 0, sx * 0.6))
+				_box(head, Vector3(0.015, 0.015, 0.18), Vector3(sx * 0.16, 0.17, 0), metal)
+				_box(rig, Vector3(0.04, 0.04, 0.02), Vector3(sx * 0.05, 0.16, -0.125), EYE)
+				for k in 2:
+					_leg(rig, Vector3(sx * 0.12, 0.08, -0.06 + k * 0.12), Vector3(0.025, 0.1, 0.025), metal, Vector3.ZERO, metal, legs, Vector3(0, 0, sx * 0.8))
+		"scorpion":
+			# a paper scorpion: flat folded body, pincers, an ink sac and a pen for a sting
+			_box(rig, Vector3(0.36, 0.14, 0.46), Vector3(0, 0.22, 0), body)
+			_box(rig, Vector3(0.3, 0.04, 0.36), Vector3(0, 0.31, 0), body.darkened(0.12))
+			var head := Node3D.new()
+			head.name = "Head"
+			head.position = Vector3(0, 0.24, -0.28)
+			rig.add_child(head)
+			_box(head, Vector3(0.24, 0.12, 0.14), Vector3.ZERO, body)
+			for sx in [-1.0, 1.0]:
+				_box(head, Vector3(0.04, 0.04, 0.02), Vector3(sx * 0.06, 0.04, -0.075), EYE)
+				_box(head, Vector3(0.05, 0.05, 0.2), Vector3(sx * 0.16, -0.02, -0.12), body.darkened(0.1), Vector3(0, sx * 0.3, 0))   # arms
+				_box(head, Vector3(0.1, 0.06, 0.1), Vector3(sx * 0.22, -0.02, -0.24), body)                                       # pincers
+				_box(head, Vector3(0.03, 0.05, 0.08), Vector3(sx * 0.18, -0.02, -0.32), body.darkened(0.2))
+				for k in 3:
+					_leg(rig, Vector3(sx * 0.17, 0.22, -0.12 + k * 0.12), Vector3(0.03, 0.24, 0.03), body.darkened(0.25), Vector3.ZERO, metal, legs, Vector3(0, 0, sx * 0.9))
+			var tail := Node3D.new()
+			tail.name = "Tail"
+			tail.position = Vector3(0, 0.26, 0.22)
+			rig.add_child(tail)
+			_box(tail, Vector3(0.18, 0.16, 0.16), Vector3(0, 0.02, 0.04), plate)   # the ink sac
+			var angs := [0.6, 1.2, 1.9, 2.6]
+			var p := Vector3(0, 0.08, 0.08)
+			for i in angs.size():
+				var ang: float = angs[i]
+				var seg_len := 0.12
+				var step := Vector3(0, sin(ang) * seg_len, cos(ang) * seg_len)
+				_box(tail, Vector3(0.09 - i * 0.01, 0.09 - i * 0.01, seg_len + 0.02), p + step * 0.5, body if i % 2 == 0 else body.darkened(0.15), Vector3(-ang, 0, 0))
+				p += step
+			# the pen: a barrel and a nib, pointing forward over its back
+			_cyl(tail, 0.035, 0.14, p + Vector3(0, 0.02, -0.06), INK, Vector3(PI / 2 + 0.3, 0, 0))
+			_box(tail, Vector3(0.03, 0.03, 0.06), p + Vector3(0, -0.01, -0.15), metal, Vector3(0.3, 0, 0))
 		"spider":
+			# the Tinker Spider: a cardboard body, brass bits, a wrench and a screwdriver
 			_box(rig, Vector3(0.36, 0.2, 0.4), Vector3(0, 0.32, 0.06), body)
+			_box(rig, Vector3(0.38, 0.04, 0.3), Vector3(0, 0.43, 0.06), body.darkened(0.15))   # the box flap
 			_box(rig, Vector3(0.24, 0.16, 0.2), Vector3(0, 0.3, -0.22), plate)
-			if a.kind == "webspinner":
-				_cyl(rig, 0.12, 0.22, Vector3(0, 0.5, 0.12), Color(0.92, 0.86, 0.74), Vector3(0, 0, PI / 2))   # a spool of thread
-			if a.kind == "tinker_spider":
-				_box(rig, Vector3(0.04, 0.3, 0.04), Vector3(0.1, 0.5, 0.0), metal, Vector3(0.6, 0, 0.3))   # a wrench arm
+			_cyl(rig, 0.08, 0.06, Vector3(0, 0.48, 0.1), metal)   # a brass gear on its back
+			_box(rig, Vector3(0.04, 0.3, 0.04), Vector3(0.1, 0.5, -0.1), metal, Vector3(0.6, 0, 0.3))   # the wrench arm
+			_box(rig, Vector3(0.1, 0.04, 0.06), Vector3(0.16, 0.64, -0.2), metal)
+			_box(rig, Vector3(0.025, 0.24, 0.025), Vector3(-0.1, 0.48, -0.14), Color(0.8, 0.2, 0.15), Vector3(0.7, 0, -0.3))   # a screwdriver
 			for sx in [-1.0, 1.0]:
 				_box(rig, Vector3(0.05, 0.05, 0.02), Vector3(sx * 0.06, 0.34, -0.33), EYE)
 				for k in 4:
-					var leg := Node3D.new()
-					leg.position = Vector3(sx * 0.18, 0.34, -0.12 + k * 0.1)
-					leg.rotation = Vector3(0, 0, sx * 0.9)
-					rig.add_child(leg)
-					_box(leg, Vector3(0.04, 0.42, 0.04), Vector3(0, -0.21, 0), body.darkened(0.25))
-					legs.append(leg)
-		"snake", "drill":
-			var n := 6 if look[4] == "snake" else 5
-			for i in n:
-				var seg := Node3D.new()
-				seg.name = "Seg%d" % i
-				seg.position = Vector3(0, 0.15, -0.2 + i * 0.18)
-				rig.add_child(seg)
-				var s := 0.22 - i * 0.015
-				_box(seg, Vector3(s, s * 0.8, 0.17), Vector3.ZERO, body if i % 2 == 0 else plate)
+					_leg(rig, Vector3(sx * 0.18, 0.34, -0.12 + k * 0.1), Vector3(0.04, 0.42, 0.04), metal.darkened(0.3) if k % 2 == 0 else body.darkened(0.25), Vector3.ZERO, metal, legs, Vector3(0, 0, sx * 0.9))
+		"shredder":
+			# an office shredder come alive: a bin for a body, the cutting head
+			# for a mouth (spinning teeth, strips of paper hanging off it)
+			_box(rig, Vector3(0.66, 0.5, 0.5), Vector3(0, 0.42, 0.04), plate)                      # the bin
+			_box(rig, Vector3(0.6, 0.06, 0.06), Vector3(0, 0.3, -0.22), plate.darkened(0.2))
 			var head := Node3D.new()
 			head.name = "Head"
-			head.position = Vector3(0, 0.17, -0.36)
+			head.position = Vector3(0, 0.78, -0.02)
 			rig.add_child(head)
-			if look[4] == "drill":
-				var cone := MeshInstance3D.new()
-				var cm := CylinderMesh.new()
-				cm.top_radius = 0.0
-				cm.bottom_radius = 0.16
-				cm.height = 0.36
-				cm.radial_segments = 8
-				cone.mesh = cm
-				cone.material_override = _mat(metal)
-				cone.rotation = Vector3(-PI / 2, 0, 0)
-				cone.position = Vector3(0, 0, -0.12)
-				cone.name = "Drill"
-				head.add_child(cone)
-			else:
-				_box(head, Vector3(0.22, 0.16, 0.22), Vector3.ZERO, body)
+			_box(head, Vector3(0.72, 0.2, 0.56), Vector3.ZERO, body)                                # the cutting head
+			_box(head, Vector3(0.5, 0.05, 0.06), Vector3(0, 0.1, -0.06), Color(0.08, 0.08, 0.08))   # the paper slot
+			_box(head, Vector3(0.14, 0.03, 0.04), Vector3(0.24, 0.11, 0.12), Color(0.3, 0.9, 0.3))  # the power light
+			var spin := Node3D.new()
+			spin.name = "Spin"
+			spin.position = Vector3(0, -0.12, -0.27)
+			head.add_child(spin)
+			_cyl(spin, 0.06, 0.6, Vector3.ZERO, metal.darkened(0.2), Vector3(0, 0, PI / 2))
+			for i in 7:
+				_box(spin, Vector3(0.03, 0.17, 0.04), Vector3(-0.27 + i * 0.09, 0, 0), metal, Vector3(i * 0.7, 0, 0))   # cutter teeth
 			for sx in [-1.0, 1.0]:
-				_box(head, Vector3(0.04, 0.04, 0.02), Vector3(sx * 0.06, 0.06, -0.1), EYE)
-		"mite":
-			_box(rig, Vector3(0.22, 0.12, 0.22), Vector3(0, 0.1, 0), body)
-			_box(rig, Vector3(0.16, 0.05, 0.16), Vector3(0, 0.18, 0), plate)
-			_box(rig, Vector3(0.1, 0.04, 0.02), Vector3(0, 0.12, -0.11), EYE)
-			for sx in [-1.0, 1.0]:
-				for k in 3:
-					var leg := Node3D.new()
-					leg.position = Vector3(sx * 0.11, 0.1, -0.06 + k * 0.06)
-					leg.rotation = Vector3(0, 0, sx * 1.0)
-					rig.add_child(leg)
-					_box(leg, Vector3(0.025, 0.12, 0.025), Vector3(0, -0.06, 0), plate)
-					legs.append(leg)
+				_box(head, Vector3(0.08, 0.06, 0.02), Vector3(sx * 0.18, 0.02, -0.285), EYE)
+			for i in 6:   # shredded strips hanging out of its mouth
+				_box(rig, Vector3(0.04, 0.16 + (i % 3) * 0.06, 0.01), Vector3(-0.2 + i * 0.08, 0.52 - (i % 3) * 0.03, -0.24), PAPER)
+			for x in [-0.26, 0.26]:
+				for lz in [-0.16, 0.2]:
+					_leg(rig, Vector3(x, 0.2, lz), Vector3(0.12, 0.2, 0.14), Color(0.18, 0.18, 0.2), Vector3(0.16, 0.05, 0.18), metal, legs)
 	root.set_meta("legs", legs)
 	# carried cheese, and a health bar
 	var cheese := _box(root, Vector3(0.24, 0.16, 0.24), Vector3(0, 0.9 * sc, 0), Color(1.0, 0.82, 0.2))
@@ -539,13 +630,9 @@ func _parts(root: Node3D) -> Dictionary:
 	if root.has_meta("parts"):
 		return root.get_meta("parts")
 	var rig := root.get_node("Rig") as Node3D
-	var segs: Array = []
-	for i in 8:
-		var seg := rig.get_node_or_null("Seg%d" % i)
-		if seg != null:
-			segs.append(seg)
 	var bar := root.get_node("Bar") as Node3D
-	var parts := {"rig": rig, "segs": segs, "tail": rig.get_node_or_null("Tail"), "drill": rig.get_node_or_null("Head/Drill"),
+	var parts := {"rig": rig, "tail": rig.get_node_or_null("Tail"), "jaw": rig.get_node_or_null("Head/Jaw"),
+		"spin": rig.get_node_or_null("Head/Spin"), "key": rig.get_node_or_null("Key"),
 		"cheese": root.get_node("Cheese"), "bar": bar, "fill": bar.get_node("Fill"), "legs": root.get_meta("legs", []),
 		"scale": float(LOOK.get(String(root.get_meta("kind", "hound")), LOOK["hound"])[3])}
 	root.set_meta("parts", parts)
@@ -565,22 +652,27 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 		for i in legs.size():
 			var leg := legs[i] as Node3D
 			leg.rotation.x = sin(phase + (PI if i % 2 == 0 else 0.0)) * minf(speed * 0.18, 0.7)
-		var segs: Array = parts["segs"]
-		for i in segs.size():
-			(segs[i] as Node3D).position.x = sin(phase * 0.8 - i * 0.9) * 0.08 * minf(speed, 3.0)
 		var tail: Node3D = parts["tail"]
 		if tail != null:
 			tail.rotation.y = sin(_t * 5.0 + a.uid) * 0.4
-		var drill: Node3D = parts["drill"]
-		if drill != null:
-			drill.rotation.y += dt * 18.0
+		var jaw: Node3D = parts["jaw"]
+		if jaw != null:
+			# (Staplejaw: the jaws prise open as it winds up, and snap shut on the bite)
+			var open := 0.7 if a.state == "windup" else (0.0 if a.state == "bite" else 0.12)
+			jaw.rotation.x = lerpf(jaw.rotation.x, open, minf(1.0, dt * (30.0 if open == 0.0 else 6.0)))
+		var spin: Node3D = parts["spin"]
+		if spin != null:
+			spin.rotation.x += dt * (26.0 if a.state == "shred" else 8.0)   # (The Shredder's cutters)
+		var key: Node3D = parts["key"]
+		if key != null:
+			key.rotation.x += dt * (14.0 if a.state == "windup" else 2.0)   # (the Clockwork Rat's key)
 	# inflated by the Pump Gun: puffs up and wobbles
 	var puff := a.pumps / maxf(a.pumps_needed(), 1.0)
 	var s := 1.0 + puff * 1.6   # (fully pumped: well over twice its size)
 	var wob := sin(_t * 25.0) * 0.07 * puff
 	rig.scale = Vector3.ONE * float(parts["scale"]) * Vector3(s + wob, s - wob, s + wob)
 	rig.rotation.x = -0.25 if a.state == "charge" else (0.3 if a.state == "leap" else (0.35 if a.state == "winddown" else 0.0))
-	rig.rotation.z = sin(_t * 42.0) * 0.14 if a.state == "windup" else 0.0   # (Clockwork Rat winding up: a rattle)
+	rig.rotation.z = sin(_t * 42.0) * 0.14 if a.state == "windup" else 0.0   # (winding up: a rattle)
 	if a.state == "winddown" or a.state == "windup" or root.has_meta("eyes_off"):
 		# sunrise: the eyes flicker out
 		var lit := a.state != "winddown" or randf() > 0.55
@@ -591,7 +683,6 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 		elif root.has_meta("eyes_off"):
 			root.remove_meta("eyes_off")
 	rig.position.y = -0.15 if a.state == "slam" else 0.0
-	rig.visible = not (a.state == "sneak" and int(_t * 8.0) % 3 != 0)   # (camouflaged: a shimmer)
 	var ch: Node3D = parts["cheese"]
 	ch.visible = a.cheese > 0
 	if a.cheese > 0:
@@ -784,18 +875,32 @@ func _draw_pools(mm: MenagerieSystem) -> void:
 			_pools[i].scale = Vector3(float(g[1]), 1, float(g[1]))
 
 
+func _clip_model() -> Node3D:
+	## A Clamper latched on to a rat: a small binder clip biting its fur.
+	var n := Node3D.new()
+	add_child(n)
+	_box(n, Vector3(0.12, 0.02, 0.1), Vector3(0, -0.04, 0), Color(0.12, 0.12, 0.14))
+	_box(n, Vector3(0.12, 0.09, 0.02), Vector3(0, 0, -0.035), Color(0.16, 0.16, 0.18), Vector3(0.35, 0, 0))
+	_box(n, Vector3(0.12, 0.09, 0.02), Vector3(0, 0, 0.035), Color(0.16, 0.16, 0.18), Vector3(-0.35, 0, 0))
+	_box(n, Vector3(0.01, 0.1, 0.01), Vector3(-0.04, 0.08, 0), Color(0.82, 0.82, 0.86))
+	_box(n, Vector3(0.01, 0.1, 0.01), Vector3(0.04, 0.08, 0), Color(0.82, 0.82, 0.86))
+	_box(n, Vector3(0.09, 0.01, 0.01), Vector3(0, 0.13, 0), Color(0.82, 0.82, 0.86))
+	return n
+
+
 func _draw_mites(_mm: MenagerieSystem) -> void:
 	var want := 0
 	for r in m.rats:
 		want += r.mites
 	while _mites.size() < want:
-		_mites.append(_box(self, Vector3(0.12, 0.07, 0.12), Vector3.ZERO, Color(0.8, 0.16, 0.12)))
+		_mites.append(_clip_model())
 	var k := 0
 	for r in m.rats:
 		for i in r.mites:
 			var ang := _t * 3.0 + TAU * i / maxf(r.mites, 1)
 			_mites[k].visible = true
 			_mites[k].position = r.position + Vector3(cos(ang) * 0.28, 0.3 + 0.12 * sin(_t * 9.0 + i), sin(ang) * 0.28)
+			_mites[k].rotation.y = -ang
 			k += 1
 	for i in range(k, _mites.size()):
 		_mites[i].visible = false
@@ -990,17 +1095,31 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_hear("mm_steal", pos, 1.0, -2.0)
 		"mm_stolen":
 			Sfx.play("mm_stolen", -4.0, 1.0, 0.0)   # (heard everywhere: cheese lost for good)
-		"mm_web":
-			_tracer(data, pos, Color(0.95, 0.95, 0.92))
-			_puff(pos, Color(0.95, 0.95, 0.92), 10, 1.5, 0.06)
-			_hear("sizzle", pos, 1.8, -8.0)
-		"mm_jam":
-			_puff(pos, Color(0.4, 0.7, 1.0), 16, 5.0, 0.06)
-			_hear("buzzer", pos, 1.6, -6.0)
+		"mm_ink":
+			# an Inkling's squirt of ink: blinds the sentry it lands on
+			_tracer(data, pos, INK)
+			_puff(pos, INK, 16, 3.0, 0.08)
+			_hear("splash", pos, 0.8, -6.0)
+		"mm_bite":
+			# the Staplejaw's bite: a chunk torn out of a wall
+			_puff(pos, Color(0.6, 0.45, 0.3), 14 + 4 * int(data), 4.5, 0.12)
+			_puff(pos, PAPER, 6, 3.0, 0.06)
+			_hear("mine_scrap", pos, 0.7, 0.0)
+		"mm_shred":
+			if _fx_budget >= 0.5:
+				_fx_budget -= 0.5
+				_puff(pos, PAPER, 6 + 3 * mini(int(data), 6), 3.5, 0.06)
+				_puff(pos, Color(0.55, 0.42, 0.3), 3 * mini(int(data), 6), 3.0, 0.1)
+				_hear("mine_scrap", pos, 1.3, -4.0)
+		"mm_debris":
+			# The Shredder spits a wad of chewed-up debris at a rat
+			_tracer(data, pos, Color(0.6, 0.5, 0.4))
+			_puff(pos, PAPER, 10, 3.0, 0.07)
+			_hear("block_place", pos, 0.6, -2.0)
 		"mm_mite":
 			_hear("squeak", pos, 2.0, -6.0)
 		"mm_shake":
-			_puff(pos, Color(0.8, 0.16, 0.12), 8, 4.0, 0.08)
+			_puff(pos, Color(0.82, 0.82, 0.86), 8, 4.0, 0.06)
 			_hear("pop", pos, 1.6, -4.0)
 		"mm_repair":
 			_puff(pos, Color(0.9, 0.9, 0.5), 6, 2.0, 0.06)

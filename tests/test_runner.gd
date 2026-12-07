@@ -26,7 +26,7 @@ func _ready() -> void:
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "crystal_glow_tracks_crystals",
-		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_raid_curve",
+		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_raid_curve", "menagerie_new_roster",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -7071,8 +7071,8 @@ func test_menagerie_vault_raids() -> void:
 
 func test_menagerie_sentries() -> void:
 	## Sentries shoot or glue machines in range; the wrench repairs and
-	## upgrades them with the colony's scrap; Scrapclaws wreck them; a
-	## Tricktail Fox jams them.
+	## upgrades them with the colony's scrap; Staplejaw Tigers wreck them; an
+	## Inkling blinds them.
 	var m := mm_match()
 	var mm := m.menagerie
 	flat_arena(m, ARENA, 8)
@@ -7098,12 +7098,12 @@ func test_menagerie_sentries() -> void:
 	check(mm.use_wrench(r, (Vector3(cell) + Vector3(0.5, 0.5, 0.5) - r.eye()).normalized()) == "" and s.tier == 2,
 		"the wrench upgrades it to twin barrels, paid from the colony pool")
 	check(int(m.team_bank[0]["scrap"]) == 200 - int(Config.MM_UPGRADE[1]), "(the colony pool paid %d)" % Config.MM_UPGRADE[1])
-	var claw := mm.spawn("scrapclaw", ARENA)
+	var claw := mm.spawn("staplejaw", ARENA)
 	claw.position = Vector3(cell) + Vector3(1.6, 0, 0.5)
 	for i in 6:
 		claw.attack_cd = 0.0
 		mm._hit_sentry(claw, s)
-	check(s.hp <= 0.0, "a Scrapclaw wrecks it")
+	check(s.hp <= 0.0, "a Staplejaw Tiger wrecks it")
 	mm._remove(claw, false)
 	mm.tool_cd[r.id] = 0.0
 	r.stun = 0.0
@@ -7118,16 +7118,20 @@ func test_menagerie_sentries() -> void:
 		t.wish = Vector3.ZERO
 		mm.step(DT)
 	check(t.glued > 0.0, "a Glue Sentry slows a machine down")
-	var trick := mm.spawn("tricktail", ARENA)
-	trick.position = Vector3(glue) + Vector3(2.5, 0, 0.5)
-	trick.skill_cd = 0.0
-	mm._abilities(trick, null, DT)
-	check(mm.sentries[glue].jammed > 0.0, "a Tricktail Fox's jam pulse switches sentries off")
+	var ink := mm.spawn("inkling", ARENA)
+	ink.position = Vector3(glue) + Vector3(4.5, 0, 0.5)
+	ink.skill_cd = 0.0
+	mm._abilities(ink, null, DT)
+	check(mm.sentries[glue].jammed >= Config.MM_INK_BLIND - 0.01 and ink.skill_cd > 0.0, "an Inkling's ink blinds a sentry for a while")
+	var jam0: float = mm.sentries[glue].jammed
+	ink.skill_cd = 0.0
+	mm._abilities(ink, null, DT)
+	check(mm.sentries[glue].jammed <= jam0, "(and it doesn't waste ink on one already blind)")
 	end(m)
 
 
 func test_menagerie_mites_and_endings() -> void:
-	## Red Mites cling on and slow a rat until it dashes; surviving the set
+	## Clampers latch on and slow a rat until it dashes; surviving the set
 	## number of nights wins; endless never ends that way.
 	var m := mm_match()
 	var mm := m.menagerie
@@ -7135,10 +7139,10 @@ func test_menagerie_mites_and_endings() -> void:
 	var r := arena_rat(m, 0, "scout")
 	var speed := r.move_speed()
 	for i in 3:
-		var mite := mm.spawn("red_mites", ARENA)
+		var mite := mm.spawn("clamper", ARENA)
 		mite.position = r.position + Vector3(0.3, 0, 0)
 		mm._attack_rat(mite, r)
-	check(r.mites == 3 and r.move_speed() < speed * 0.75, "Red Mites cling on, each one slowing the rat")
+	check(r.mites == 3 and r.move_speed() < speed * 0.75, "Clampers latch on, each one slowing the rat")
 	r.dash_t = 0.2
 	mm.step(DT)
 	check(r.mites == 0, "a dash shakes them all off")
@@ -7339,7 +7343,7 @@ func test_menagerie_rules_v2() -> void:
 		"a follower (Hound) can't chew through stone: only breachers can")
 	mm._remove(hd, false)
 	mm._bury()
-	var d := mm.spawn("scrapclaw", mm.nests.keys()[0])
+	var d := mm.spawn("staplejaw", mm.nests.keys()[0])
 	d.position = Vector3(p.x + 0.5, top - 4, p.z + 0.5)
 	d.unstick()
 	var d0 := Vector2(d.position.x - home.x, d.position.z - home.z).length()
@@ -7348,7 +7352,7 @@ func test_menagerie_rules_v2() -> void:
 		if not mm.autos.has(d) or d.position.y >= top + 0.9:
 			break
 	check(mm.autos.has(d) and (d.position.y >= top + 0.9 or Vector2(d.position.x - home.x, d.position.z - home.z).length() < d0 - 4.0),
-		"a breacher (Scrapclaw) stuck in a pit digs its way out (y %.1f of %d)" % [d.position.y, top + 1])
+		"a breacher (Staplejaw Tiger) stuck in a pit digs its way out (y %.1f of %d)" % [d.position.y, top + 1])
 	# the results screen speaks of rats, not teams
 	for w: int in [0, 1]:
 		m.winner = w
@@ -7419,7 +7423,7 @@ func test_menagerie_pump_and_clock_rat() -> void:
 	at.y = m.world.surface_y(int(at.x), int(at.z))
 	r.position = at
 	r.unstick()
-	var t := mm.spawn("bulldog", mm.nests.keys()[0])
+	var t := mm.spawn("rhino", mm.nests.keys()[0])
 	t.position = at + Vector3(0, 0, -4)
 	t.unstick()
 	t.stun = 999.0
@@ -7439,7 +7443,7 @@ func test_menagerie_pump_and_clock_rat() -> void:
 	mm.tool_cd[r.id] = 0.0
 	mm.use_pump(r, look)
 	mm._bury()
-	check(not is_instance_valid(t) or not mm.autos.has(t), "pumped full, a Bulldog (140 hp) bursts whatever its hp")
+	check(not is_instance_valid(t) or not mm.autos.has(t), "pumped full, a Stampede Rhino (150 hp) bursts whatever its hp")
 	var near_gone := not is_instance_valid(near) or not mm.autos.has(near)
 	check(near_gone or near.hp < near_hp, "and the burst hits the machine packed next to it")
 	if not near_gone:
@@ -7537,9 +7541,9 @@ func test_menagerie_raids_v3() -> void:
 	# the mix
 	var night1 := mm.category_mix(1)
 	var night10 := mm.category_mix(10)
-	check(is_equal_approx(night1.x, 0.85) and is_equal_approx(night1.z, 0.0) and is_equal_approx(night10.z, 0.2),
-		"night 1 is all followers and a few specialists; by night 10 a fifth are breachers")
-	check(is_equal_approx(mm.category_mix(4).x, 0.65), "and in between it blends (night 4: 65% followers)")
+	check(is_equal_approx(night1.x, 0.73) and is_equal_approx(night1.z, 0.05) and is_equal_approx(night10.z, 0.2),
+		"night 1 is mostly followers, about 5% breachers; by night 10 a fifth are breachers")
+	check(is_equal_approx(mm.category_mix(4).z, 0.11), "and in between it blends (night 4: 11% breachers)")
 	mm.day = 1
 	mm.raid_phase = "frenzy"
 	mm.theme = ""
@@ -7547,19 +7551,19 @@ func test_menagerie_raids_v3() -> void:
 	for i in 200:
 		if MenagerieSystem.CATEGORY[mm.pick_kind()] == "breacher":
 			breachers += 1
-	check(breachers == 0, "no breachers on night 1")
+	check(breachers < 30, "hardly any breachers on night 1 (%d of 200)" % breachers)
 	mm.day = 10
 	breachers = 0
 	for i in 400:
 		if MenagerieSystem.CATEGORY[mm.pick_kind()] == "breacher":
 			breachers += 1
 	check(breachers > 40 and breachers < 130, "about a fifth breachers on night 10 (%d of 400)" % breachers)
-	mm.theme = "mites"
+	mm.theme = "clamp_swarm"
 	var mites := 0
 	for i in 200:
-		if mm.pick_kind() == "red_mites":
+		if mm.pick_kind() == "clamper":
 			mites += 1
-	check(mites > 80, "a themed night: half the raid from the theme (%d of 200 mites)" % mites)
+	check(mites > 80, "a themed night: half the raid from the theme (%d of 200 Clampers)" % mites)
 	mm.theme = ""
 	# colony size
 	mm.day = 1
@@ -7884,23 +7888,23 @@ func test_menagerie_knockback_combat() -> void:
 	check(r.mm_evade > 0.0 and not mm.hit_rat(r, at + Vector3(1, 0, 0), "hound"), "a dash (or double jump) dodges")
 	# each machine knocks you about its own way
 	var kicks := {}
-	for kind: String in ["hound", "pouncer", "bulldog", "coil_viper", "webspinner", "iron_tom"]:
+	for kind: String in ["hound", "pouncer", "rhino", "staplejaw", "inkling", "iron_tom"]:
 		place.call()
 		mm.recent_hits.clear()
 		mm.hit_rat(r, at + Vector3(1, 0, 0), kind)
 		kicks[kind] = [Vector2(r.vel.x, r.vel.z).length(), r.vel.y, r.stun, r.slow]
 	check(kicks["pouncer"][0] > kicks["hound"][0] * 1.5, "a Pouncer knocks you much further than a Hound")
-	check(kicks["bulldog"][1] > kicks["hound"][1] * 2.5, "a Bulldog launches you into the air")
-	check(kicks["coil_viper"][2] >= 1.0 and kicks["coil_viper"][0] < 2.0, "a Coil Viper holds you in place")
-	check(kicks["webspinner"][3] > 0.0, "a Webspinner's bite leaves you stuck and slow")
+	check(kicks["rhino"][0] > kicks["hound"][0] * 1.5 and kicks["rhino"][1] > kicks["hound"][1] * 1.5, "a Stampede Rhino bowls you away")
+	check(kicks["staplejaw"][2] > kicks["hound"][2], "a Staplejaw's chomp holds you a moment longer")
+	check(kicks["inkling"][3] > 0.0, "an Inkling's splash of ink leaves you slow")
 	check(kicks["iron_tom"][0] > kicks["pouncer"][0], "and Iron Tom's slam is the biggest of all")
 	# mites slow you but don't count
 	place.call()
 	mm.recent_hits.clear()
 	r.mm_hits = 0
-	var mite := mm.spawn("red_mites", mm.nests.keys()[0])
+	var mite := mm.spawn("clamper", mm.nests.keys()[0])
 	mm._attack_rat(mite, r)
-	check(r.mites == 1 and r.mm_hits == 0, "Red Mites cling on, but don't count as knocks")
+	check(r.mites == 1 and r.mm_hits == 0, "a Clamper latches on, but doesn't count as a knock")
 	r.mites = 0
 	# four in 10 s: back to base, dropping the rest
 	place.call()
@@ -7924,7 +7928,7 @@ func test_menagerie_knockback_combat() -> void:
 	# who they go after
 	place.call()
 	r.carried = 0
-	var claw := mm.spawn("scrapclaw", mm.nests.keys()[0])
+	var claw := mm.spawn("staplejaw", mm.nests.keys()[0])
 	claw.position = at + Vector3(3, 0, 0)
 	var hound := mm.spawn("hound", mm.nests.keys()[0])
 	hound.position = at + Vector3(-3, 0, 0)
@@ -7938,7 +7942,7 @@ func test_menagerie_knockback_combat() -> void:
 	check(mm._pick_target(claw) == r, "hit a machine and it hits back")
 	claw.provoked_by = -1
 	var nest: Vector3i = mm.nests.keys()[0]
-	var guard := mm.spawn("bulldog", nest)
+	var guard := mm.spawn("rhino", nest)
 	guard.position = Vector3(nest) + Vector3(4.5, 0, 0.5)
 	r.position = Vector3(nest) + Vector3(1.5, 0, 0.5)
 	r.dig_cd = 0.0
@@ -8767,4 +8771,119 @@ func test_menagerie_raid_curve() -> void:
 	check(rising, "still more every night %s" % [totals])
 	mm.day = 2
 	check(mm.nest_share(2) * 2 < mm.nest_share(3) * 3, "wrecking a nest still shrinks the raid (%d vs %d)" % [mm.nest_share(2) * 2, mm.nest_share(3) * 3])
+	end(m)
+
+
+func test_menagerie_new_roster() -> void:
+	## The Mechanical Menagerie roster: Followers most, Specialists next, a few
+	## Breachers (more each night); the Staplejaw bites chunks out of walls
+	## after a wind-up a hit can stop, the Stampede Rhino smashes weak builds,
+	## the Shredder chews what the colony built and spits debris, Clampers come
+	## off with a double jump, Iron Tom calls up Tinker Spiders, and the two
+	## bosses take turns.
+	var m := mm_match()
+	var mm := m.menagerie
+	mm.theme = ""
+	for k: String in MenagerieSystem.ROSTER:
+		check(MenagerieSystem.CATEGORY.has(k) and MenagerieView.LOOK.has(k), "%s has a category and a look" % k)
+	var count := func(day: int) -> Dictionary:
+		mm.day = day
+		var n := {"follower": 0, "specialist": 0, "breacher": 0}
+		for i in 2000:
+			n[MenagerieSystem.CATEGORY[mm.pick_kind()]] += 1
+		return n
+	var n1: Dictionary = count.call(1)
+	check(n1["follower"] > n1["specialist"] * 2 and n1["specialist"] > n1["breacher"] * 2,
+		"night 1: mostly Followers, then Specialists, then Breachers (%s)" % n1)
+	check(n1["breacher"] > 40 and n1["breacher"] < 180, "about 5%% Breachers on night 1 (%d of 2000)" % n1["breacher"])
+	var n10: Dictionary = count.call(10)
+	check(n10["breacher"] > n1["breacher"] * 2.5, "and a good many more by night 10 (%d of 2000)" % n10["breacher"])
+	var bosses := []
+	for d in [3, 6, 9, 12]:
+		mm.day = d
+		bosses.append(mm.boss_kind())
+	check(bosses == ["iron_tom", "shredder", "iron_tom", "shredder"], "Iron Tom and The Shredder take turns (%s)" % [bosses])
+	mm.day = 1
+	flat_arena(m, ARENA, 6)
+	# the Staplejaw Tiger: wind-up, then a bite out of the wall
+	var wall := ARENA + Vector3i(0, 0, -1)
+	for dx in [-2, -1, 0, 1, 2]:
+		for dy in [0, 1, 2]:
+			m.world.set_block(wall + Vector3i(dx, dy, 0), Blocks.STONE)
+	var t := mm.spawn("staplejaw", ARENA)
+	t.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	t.stuck_t = 0.5
+	t.skill_cd = 0.0
+	var fwd := Vector3(0, 0, -1)
+	check(mm._staple(t, fwd, DT) and t.state == "windup", "a Staplejaw up against a wall winds up first")
+	check(m.world.get_cell(wall) == Blocks.STONE, "(nothing bitten yet)")
+	mm.damage_auto(t, 1.0, null)
+	check(t.bite_t <= 0.0 and t.skill_cd > 0.0 and not mm._staple(t, fwd, DT), "a hit in the wind-up stops the bite")
+	t.skill_cd = 0.0
+	mm._staple(t, fwd, DT)
+	for i in int((Config.MM_BITE_WINDUP + 0.2) / DT):
+		if not mm._staple(t, fwd, DT):
+			break
+	var gone := 0
+	for dx in [-1, 0, 1]:
+		for dy in [0, 1]:
+			if m.world.get_cell(wall + Vector3i(dx, dy, 0)) == Blocks.AIR:
+				gone += 1
+	check(gone == 4 and t.state == "bite", "then it tears a chunk two wide, two high out of stone (%d cells)" % gone)
+	mm._remove(t, false)
+	# the Stampede Rhino: a charge smashes weak builds
+	var dirt := ARENA + Vector3i(3, 0, 2)
+	m.world.set_block(dirt, Blocks.DIRT)
+	var rh := mm.spawn("rhino", ARENA)
+	rh.position = Vector3(dirt) + Vector3(0.5, 0, 1.6)
+	rh.state = "charge"
+	rh.state_t = 1.0
+	rh.wish = Vector3(0, 0, -1)
+	for i in 20:
+		mm._abilities(rh, null, DT)
+	check(m.world.get_cell(dirt) == Blocks.AIR, "a charging Rhino smashes through dirt")
+	mm._remove(rh, false)
+	# The Shredder: chews what the colony built (not the map) and spits debris
+	var sh := mm.spawn("shredder", ARENA, true)
+	sh.position = Vector3(ARENA) + Vector3(-3.5, 0, 3.5)
+	sh.yaw = 0.0   # (facing -z)
+	var built := Vector3i(sh.position.floor()) + Vector3i(0, 0, -1)
+	m.world.set_block(built, Blocks.DIRT)
+	m.placed_team[built] = 0
+	var ground := built + Vector3i(0, 1, 0)
+	m.world.set_block(ground, Blocks.DIRT)
+	var r := arena_rat(m, 0, "scout", Vector3(0, 0, 3))
+	r.mm_immune = 0.0
+	r.mm_evade = 0.0
+	sh.skill_cd = 0.0
+	sh.stuck_t = 0.0
+	sh.shred_t = 0.0
+	mm._shred(sh, DT)
+	check(m.world.get_cell(built) == Blocks.AIR and m.world.get_cell(ground) == Blocks.DIRT,
+		"The Shredder chews a block the colony built, but leaves the map's own ground alone")
+	check(r.mm_hits > 0 and sh.skill_cd > 0.0, "and spits the debris at a rat in sight")
+	mm._remove(sh, false)
+	# Clampers come off with a double jump too
+	r.mm_hits = 0
+	var cl := mm.spawn("clamper", ARENA)
+	cl.position = r.position + Vector3(0.3, 0, 0)
+	mm._attack_rat(cl, r)
+	check(r.mites == 1, "a Clamper latches on")
+	mm.on_motion(r, "double_jump")
+	check(r.mites == 0, "a double jump shakes it off")
+	# Iron Tom calls up Tinker Spiders
+	var tom := mm.spawn("iron_tom", ARENA, true)
+	tom.position = Vector3(ARENA) + Vector3(3.5, 0, -3.5)
+	var spiders0 := 0
+	for a: Automaton in mm.autos:
+		if a.kind == "tinker_spider":
+			spiders0 += 1
+	for i in 300:
+		tom.state_t = 0.0
+		mm._abilities(tom, null, 0.5)
+	var spiders := 0
+	for a: Automaton in mm.autos:
+		if a.kind == "tinker_spider":
+			spiders += 1
+	check(spiders > spiders0, "Iron Tom calls up Tinker Spiders (%d)" % spiders)
 	end(m)

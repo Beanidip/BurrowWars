@@ -21,7 +21,7 @@ var body_h := 0.9
 var nest := Vector3i(-1, -1, -1)    # the nest it came from (a Cheese Fox runs back there)
 var attack_cd := 0.0
 var skill_cd := 0.0                 # its special ability (leap, web, slam, jam pulse...)
-var state := ""                     # what it is doing, for the view: "", "charge", "leap", "slam", "sneak", "carry", "jam", "dig"
+var state := ""                     # what it is doing, for the view: "", "charge", "leap", "slam", "carry", "ink", "windup", "bite", "shred", "dig"
 var state_t := 0.0
 var target_rat := -1
 var pumps := 0.0                    # Pump Gun: how inflated it is (bursts at pumps_needed())
@@ -50,7 +50,12 @@ var provoked_by := -1               # the rat that just hit it with a tool (it r
 var provoked_t := -99.0             # (match time)
 var last_by := -1                   # the last rat (or rat's sentry, trap, TNT...) to hurt it: who gets the kill
 var last_hit := 0.0                 # seconds since it was last hurt (for the view's flash)
-var mites_on := -1                  # Red Mites: the rat (id) it clings to, -1 none
+var mites_on := -1                  # Clampers: the rat (id) it is clipped onto, -1 none
+var bite_t := 0.0                   # Staplejaw Tiger: seconds of jaw wind-up left before it bites
+var bite_dir := Vector3.ZERO        # (which way it is biting)
+var shred_t := 0.0                  # The Shredder: seconds to its next mouthful
+var prey_goal: Variant = null       # The Shredder: the colony's nearest build it is making for
+var prey_at := -99.0                # (match time that was looked up)
 
 
 func setup_auto(world: VoxelWorld, p_uid: int, p_kind: String) -> void:
@@ -71,7 +76,7 @@ func is_boss() -> bool:
 
 
 func carry_cap() -> int:
-	## How much cheese it grabs: a couple, foxes more, Iron Tom an armful, mites none.
+	## How much cheese it grabs: a couple, foxes more, bosses an armful, Clampers none.
 	return int(def.get("carry", 2))
 
 
@@ -114,7 +119,7 @@ func move_speed() -> float:
 	elif state == "flee":
 		s *= 1.6
 	if cheese > 0:
-		s *= 1.1                        # (off and running with the loot)
+		s *= float(def.get("haul", 1.1))   # (off and running with the loot; a Cheese Fox fastest)
 	return s
 
 

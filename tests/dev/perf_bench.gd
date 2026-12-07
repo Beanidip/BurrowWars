@@ -89,7 +89,7 @@ func _ready() -> void:
 		await breakdown(s)
 	var mm := s.m.menagerie
 	var n := int(OS.get_environment("MACHINES")) if OS.get_environment("MACHINES") != "" else 80
-	var kinds := ["hound", "pouncer", "bulldog", "cheese_fox", "scrapclaw", "clock_rat", "webspinner", "tunnel_snake"]
+	var kinds := ["hound", "pouncer", "rhino", "cheese_fox", "staplejaw", "clock_rat", "inkling", "clamper"]
 	for i in n:
 		var a := mm.spawn(String(kinds[i % kinds.size()]), mm.nests.keys()[i % mm.nests.size()])
 		var p := home + Vector3(8 + (i % 10) * 1.6, 0, -6 + (i / 10) * 1.6)

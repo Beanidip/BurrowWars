@@ -108,8 +108,8 @@ var landed_on_spring := false
 var gear_fired := false           # this step started a jetpack burst
 var dashed := false               # this step started a dash
 var jumped := false               # this step left the ground (jump, double jump, leap out of water)
-var double_jumped := false        # this step was a double jump (Mechanical Menagerie: shakes off Red Mites)
-# Mechanical Menagerie (MenagerieSystem): health against automatons, and Red Mites clinging on
+var double_jumped := false        # this step was a double jump (Mechanical Menagerie: shakes off Clampers)
+# Mechanical Menagerie (MenagerieSystem): health against automatons, and Clampers clipped on
 var mm_hits := 0                   # Mechanical Menagerie: machine hits in the last MM_HIT_WINDOW s (4 = back to base)
 var mm_immune := 0.0                # ...seconds before another hit can land
 var mm_evade := 0.0                 # ...seconds of a dash / double jump: untouchable
@@ -209,7 +209,7 @@ func move_speed() -> float:
 	if shroom_t > 0.0:
 		s *= Config.SHROOM_SPEED          # (a mushroom boost)
 	if mites > 0:
-		s *= 1.0 - 0.1 * mini(mites, 5)  # Red Mites clinging on: up to half speed
+		s *= 1.0 - 0.1 * mini(mites, 5)  # Clampers clipped on: up to half speed
 	return s
 
 

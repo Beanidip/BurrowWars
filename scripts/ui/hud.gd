@@ -853,7 +853,7 @@ func _process(_delta: float) -> void:
 	_sync_belt()
 	_status.text = String(rat.cls["name"])
 	_class_icon.texture = Icons.class_tex(rat.class_id)
-	_team_label.text = (("Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  MITES x%d!" % rat.mites if rat.mites > 0 else ""]) if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
+	_team_label.text = (("Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  CLAMPED x%d!" % rat.mites if rat.mites > 0 else ""]) if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
 	_scrap_label.text = "%d" % rat.scrap
 	if m.menagerie.on and int(m.team_bank[0].get("scrap", 0)) > 0:
 		_scrap_label.text += " +%d" % int(m.team_bank[0]["scrap"])   # (the colony pool)

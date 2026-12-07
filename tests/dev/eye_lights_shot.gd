@@ -24,7 +24,7 @@ func _ready() -> void:
 	var spot := home + Vector3(30, 0, 30)   # (open ground, away from the colony's walls)
 	spot.y = s.m.world.surface_y(int(spot.x), int(spot.z))
 	for k in 5:
-		var a := mm.spawn(["hound", "bulldog", "pouncer", "hound", "clock_rat"][k], mm.nests.keys()[0])
+		var a := mm.spawn(["hound", "rhino", "pouncer", "hound", "clock_rat"][k], mm.nests.keys()[0])
 		a.position = spot + Vector3((k - 2) * 1.6, 0, -float(k % 2) * 1.5)
 		a.position.y = s.m.world.surface_y(int(a.position.x), int(a.position.z))
 		a.yaw = 0.0

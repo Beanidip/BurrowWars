@@ -33,23 +33,26 @@ joins one **magenta colony** against clockwork automatons.
     followers), the *midnight siege* (30%, heavy on specialists and
     breachers, with a siren) and the *final frenzy* (25%, a last rush before
     sunrise).
-  - **The mix** (followers / specialists / breachers): night 1 85/15/0,
-    night 3 70/20/10, night 5 60/25/15, night 10 50/30/20, blended in between.
+  - **The mix** (followers / specialists / breachers): night 1 73/22/5,
+    night 3 67/24/9, night 5 61/26/13, night 10 52/28/20, blended in between.
+    Breachers start rare (about 5%) and grow every night.
   - **Themed nights** (night 3 on, now and then, never a boss night): half
     the raid comes from the theme: *The Great Hunt* (Hounds, Pouncers),
-    *Mite Infestation*, *Fox Raid* (Cheese Foxes, Sneakfoxes, Tricktails) or
-    *The Iron March* (Bulldogs, Scrapclaws, Drill Serpents).
+    *Clamper Swarm*, *Fox Raid* (Cheese Foxes), *Ink Storm* (Inklings) or
+    *The Stampede* (Stampede Rhinos, Staplejaw Tigers).
   - Up to 110 machines alive at once. Machines have their roster hp plus 4%
     a night (up to +40%): later nights get harder by their mix, not by hp.
-  - **Iron Tom** turns up on every third night and on the final one.
+  - **A boss** turns up on every third night and on the final one: Iron
+    Tom and The Shredder take turns (Iron Tom on nights 3, 9, 15...; The
+    Shredder on 6, 12, 18...).
 - **Stealing.** A machine that reaches the vault grabs a couple of cheese (in
   half a second; a rat standing on the vault doesn't stop it, it swipes at
   them as it works) and
   hauls it back to a nest:
-  - Cheese Fox: 3, and grabs twice as fast
-  - Iron Tom: 4
-  - Tunnel Snake: 1
-  - Red Mites: none
+  - Cheese Fox: 3, grabs twice as fast and hauls it home quicker (×1.35)
+  - Iron Tom and The Shredder: 4
+  - Clampers: none
+  - everyone else: 2
 
   **Loose cheese** on the ground is fair game too: an empty-handed machine
   goes for any within 10 blocks, and one with room in its arms grabs what it
@@ -75,22 +78,22 @@ joins one **magenta colony** against clockwork automatons.
   than 10 s drop off.
 - **No stun-locks.** After a knock lands, no other can for 0.7 s.
 - **Dodging.** A dash or a double jump makes a rat untouchable for a moment
-  (and shakes Red Mites off).
+  (and shakes Clampers off).
 - **Each machine disrupts in its own way** (no damage numbers):
 
   | Machine | What its hit does |
   |---|---|
   | Hound | moderate knockback |
   | Pouncer Cat | powerful knockback along its pounce |
-  | Bulldog Rammer | launches you into the air |
-  | Coil Viper | holds you in place 1.2 s, then slows you |
-  | Webspinner | sticky: a short knock and a 3 s slow |
-  | Tunnel Snake | a short daze |
+  | Stampede Rhino | bowls you away (big knock and lift) |
+  | Staplejaw Tiger | a chomp: holds you a moment longer |
+  | Inkling | a splash of ink: a short knock and a 1.5 s slow |
   | Iron Tom | massive knockback all round his slam |
+  | The Shredder | heavy knockback; its spat debris knocks you from range |
   | anyone else | ordinary knockback |
 
-  Red Mites cling on and slow you (10% each) but never count as knocks;
-  neither do webs shot from range or any other passive slow.
+  Clampers latch on and slow you (10% each) but never count as knocks;
+  neither does any other passive slow.
 - **Who the machines go after.** The vault comes first. On the way:
   - a rat **carrying cheese** is a target for every machine nearby;
   - a rat that **hits a machine** (wrench or Pump Gun) gets hit back for 6 s;
@@ -98,7 +101,7 @@ joins one **magenta colony** against clockwork automatons.
   - a rat **standing in a machine's way** gets knocked aside (not chased);
   - a rat building or **repairing a sentry**, or otherwise minding its own
     business, is left alone;
-  - except by **Hounds, Pouncer Cats and Iron Tom**, which hunt any rat.
+  - except by **Hounds, Pouncer Cats, Clampers and the bosses**, which hunt any rat.
 - **No harm between rats.** Bonks between rats work exactly as in the other
   modes.
 
@@ -109,7 +112,7 @@ joins one **magenta colony** against clockwork automatons.
   - Every pump inflates it; pumping does no damage of its own. Pumps are
     deliberate (one every 0.32 s, `MM_PUMP_CD`) and each one swells the
     machine visibly: full, it is 2.6× its size and wobbling. At
-    `2 + roster hp / 25` pumps (Hound 4, Bulldog 8) it **bursts, whatever
+    `2 + roster hp / 25` pumps (Hound 4, Stampede Rhino 8) it **bursts, whatever
     its hp**: it pops into 1.5× scrap and the blast hits every machine within
     3.6 blocks for up to 50 (and throws them), so pump the one in the crowd.
   - Stop pumping and after 1.6 s it deflates and breaks free.
@@ -227,9 +230,12 @@ nest), so walls, mazes, trenches and kill zones shape their path.
 - **Followers and specialists** keep to the routes. Stuck for 2.5 s they
   gnaw only **soft** blocks (dirt, grass, leaves, mushroom); stone, scrap,
   obsidian, ice, Team Blocks and Gates stop them, and they sidestep.
-- **Breachers** (Bulldog, Drill Serpent, Scrapclaw, Clockwork Rat,
-  Wallcrawler, Iron Tom) chew through anything breakable after 0.5 s (the
-  Clockwork Rat after 0.25 s); harder blocks take them longer.
+- **Breachers** (Stampede Rhino, Clockwork Rat and the bosses) chew through
+  anything breakable after 0.5 s (the Clockwork Rat after 0.25 s); harder
+  blocks take them longer. The **Staplejaw Tiger** doesn't chew: it winds
+  up (0.8 s, jaws prised open, clicking; hit it and the bite is off) and
+  tears a 2 × 2 chunk out of the wall in one bite, stone and Team Blocks
+  included. **The Shredder** chews a 3 × 3 face in front of it every 0.7 s.
 - Either kind digs a stair rather than a tunnel when the way on is up.
 
 So: dirt is a cheap, disposable barrier; stone a reliable wall; scrap and
@@ -245,9 +251,9 @@ Team Blocks and Gates are walls you control.
 
 Upgrades: tier 2 costs 75 scrap, tier 3 costs 150.
 
-Sentries have 120 hp. Breakers claw them, a Tricktail Fox jams them for 5 s,
-and Red Mites cling to them and slow their fire. At 0 hp a sentry is wrecked
-until someone repairs it.
+Sentries have 120 hp. Breakers claw them (the Staplejaw Tiger at 2.5×, The
+Shredder and a charging Rhino at 2×), and an Inkling's ink blinds one for 4 s.
+At 0 hp a sentry is wrecked until someone repairs it.
 
 Everything else in the game works on machines too:
 - springs, conveyors, ladders, water and ice move them like any rat
@@ -264,32 +270,32 @@ Everything else in the game works on machines too:
 
 ## The roster
 
-Followers: Hound, Pouncer Cat, Tunnel Snake, Sneakfox. Specialists: Cheese
-Fox, Red Mites, Tinker Spider, Webspinner, Tricktail Fox, Coil Viper.
-Breachers: Bulldog Rammer, Drill Serpent, Scrapclaw Cat, Clockwork Rat,
-Wallcrawler, Iron Tom.
+The Mechanical Menagerie: papercraft-and-clockwork office animals.
 
-| Machine | From night | Role | What it does |
-|---|---|---|---|
-| Hound | 1 | hunter | Runs rats down; +12% speed per pack-mate nearby (up to 3) |
-| Pouncer Cat | 1 | hunter | Leaps over obstacles at rats within 7 blocks |
-| Red Mites | 1 | swarm | Come in fours; cling to rats (−10% speed each, max −50%) and to sentries; **dash or double jump** shakes them off |
-| Scrapclaw Cat | 2 | breaker | Hunts sentries (2.5× damage to them) and claws through walls |
-| Tunnel Snake | 2 | hunter | Small and fast; slips through narrow passages; bite stuns briefly |
-| Webspinner | 2 | hunter | Shoots webs that slow rats; climbs walls |
-| Cheese Fox | 2 | thief | Goes for the vault, grabs 3, runs |
-| Bulldog Rammer | 3 | breaker | Charges in a line: smashes weak blocks, bowls rats over, rams sentries |
-| Coil Viper | 3 | hunter | Constricts: the rat can't move for a moment, then is slowed |
-| Sneakfox | 3 | hunter | Camouflage: sentries can't see it for 4 s at a time; ambush bonus damage |
-| Wallcrawler | 3 | hunter | Climbs walls; drops on rats from above |
-| Tinker Spider | 4 | support | Repairs damaged machines nearby (14 hp/s); left alone 8 s at a wrecked nest, rebuilds it |
-| Tricktail Fox | 4 | breaker | Jam pulse switches sentries within 7 off for 5 s |
-| Drill Serpent | 4 | excavator | Bores straight through diggable terrain; armoured head |
-| Clockwork Rat | 2 | breacher | Raids the vault like the rest (carries 2). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base). Every build is telegraphed: it stops, rattles and winds its key for 0.9 s first; hit it then and the build is off |
-| **Iron Tom** | 3, 6, 9... | boss | 900+ hp (growing a little nightly). Ground slam (4.5 radius, knockback, cracks ground); summons Pouncers; enrages below 40% (faster) |
+**Followers** (most of every raid; they keep to the routes, so they're the
+ones to funnel): Hound, Pouncer Cat, Cheese Fox.
+**Specialists** (the next most common; they disrupt and force you to react):
+Clamper, Inkling, Tinker Spider.
+**Breachers** (about 5% on night 1, more every night; few but high impact):
+Staplejaw Tiger, Stampede Rhino, Clockwork Rat.
+**Bosses** (taking turns, one every third night): Iron Tom, The Shredder.
 
-Every machine drops scrap (2 plus its own bonus) when destroyed; Iron Tom
-drops 32.
+| Machine | Kind | From night | hp | Looks like | What it does |
+|---|---|---|---|---|---|
+| Hound | follower | 1 | 40 | clockwork dog | The core chaser: runs rats down, +12% speed per Hound nearby (up to 3) |
+| Pouncer Cat | follower | 1 | 34 | papercraft cat with a spring tail | Leaps over low walls at rats within 7 blocks and pounces (big knock): punishes wall spam and exposed builders |
+| Cheese Fox | follower | 1 | 45 | sleek papercraft fox | The thief: rushes the vault, grabs 3 (twice as fast), hauls it home at ×1.35 speed. Intercept it |
+| Clamper | specialist | 1 | 8 | binder clip on little legs | Comes in threes and hunts any rat; latches on (−10% speed each, max −50%) until shaken off with a **dash or double jump** (they fall off dazed) |
+| Inkling | specialist | 2 | 40 | paper scorpion with an ink sac and a pen for a sting | Seeks out sentries (18 blocks) and squirts ink at one it can see within 9: blinded (won't fire) for 4 s, every 6 s. Its own hit slows a rat 1.5 s. Position sentries behind cover and guard them |
+| Tinker Spider | specialist | 3 | 55 | repair spider of brass, cardboard and tool bits | Repairs machines nearby (14 hp/s); left alone 8 s at a wrecked nest, rebuilds it. A priority target |
+| Staplejaw Tiger | breacher | 2 | 110 | papercraft tiger with a staple remover for jaws | Up against a wall: a visible 0.8 s wind-up, then bites a 2 × 2 chunk out (stone, Team Blocks, gates, sentries at 2.5×). Hit it in the wind-up to stop the bite |
+| Stampede Rhino | breacher | 3 | 150 | papercraft rhino on rubber-stamp legs | Charges a rat (or the nearest one) in a straight line: smashes weak blocks and Team Blocks, bowls rats away, rams sentries |
+| Clockwork Rat | breacher | 1 | 40 | wind-up toy rat with a key in its side | Raids the vault (carries 2). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base). Every build is telegraphed: it stops, rattles and winds its key for 0.9 s first; hit it then and the build is off |
+| **Iron Tom** | boss | 3, 9, 15... | 900 | giant crowned clockwork cat | The siege boss: ground slam (4.5 radius, knockback, cracks the ground); calls up Tinker Spiders to patch him up; enrages below 40% (faster) |
+| **The Shredder** | boss | 6, 12, 18... | 800 | an office shredder come alive: a bin body, cutters for a mouth | The terrain boss: makes for whatever the colony built (sentries, placed blocks within 24), chews a 3 × 3 face in front every 0.7 s (built blocks always; the map's own ground only when it is in the way) and spits debris at up to 3 rats in sight within 12 every 4 s. Below 40% it chews and spits faster |
+
+Bosses grow a little every night (hp). Every machine drops scrap (2 plus
+its own bonus) when destroyed; the bosses drop 32.
 
 ## Maps
 **The Cavern Fields** (`mm_map: "cavern"`) is the mode's default map
@@ -426,7 +432,7 @@ Machines are capped at `MM_MAX_ALIVE` (48).
   `DAYS`, `DIFF`, `SIZE`, `MODE` and `STEPS`.
 
 ## Not done yet, or simplified
-- Collision sizes: big machines (Iron Tom, Bulldog) look bigger than they
+- Collision sizes: big machines (Iron Tom, The Shredder, Stampede Rhino) look bigger than they
   collide. Bodies are at most about 1.6 tall, and big ones break through
   rather than path around.
 - (Tinker Spiders heal machines and, left alone at a wrecked nest for 8 s, rebuild it.)
