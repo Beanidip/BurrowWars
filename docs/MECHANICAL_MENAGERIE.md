@@ -163,6 +163,11 @@ spend: "Scrap: 25 (you 5 + colony 20)"; its prices are what checkout charges.
 - **Night is moonlit**: the sun turns a dim blue-white, the shade goes cool
   blue and a light blue wash darkens the painted sky (on every map; the
   old red night on the Cavern Fields is gone).
+- **The moon is made of cheese.** At night the sky shader fades the sun
+  disc out and a paper-cut cheese moon in: a warm yellow disc with a darker
+  cut rim, paper grain and six shaded holes, glowing softly, in the sun's
+  place. The sky turns navy and sparse four-point paper stars come out; both
+  fade with the night tint at dusk and dawn (`paper_sky.gdshader`, `night`).
 
 ## Decoys
 

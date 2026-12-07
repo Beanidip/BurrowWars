@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Cheese moon; drag from the Pack
+
+| Change | Files |
+|---|---|
+| **Cheese moon**: in Menagerie nights the sun fades out of the sky and a paper-cut cheese moon fades in - a warm yellow disc with a darker rim, paper grain and six shaded holes, softly glowing. The sky turns navy and sparse four-point paper stars come out; all of it follows the night tint at dusk and dawn | `assets/shaders/paper_sky.gdshader`, `match/menagerie_view.gd` |
+| **Drag from the Pack**: click and drag an entry onto the bar. Its icon follows the mouse, the slots it fits glow gold and the rest dim; the slot under it outlines green, or red with the reason in the inspector. Dropping on a gold slot places or swaps it like 1-9; dropping elsewhere changes nothing | `ui/hud.gd` |
+| Smoke test drags the Chisel onto slot 7 (through a refused slot) and lets a drag go away from the bar; `tests/dev/moon_shot` photographs the sky by day and night | `tests/` |
+
 ## Unreleased - Quick keys: Q / E swap the slot's item, R weapon, T ability
 
 | Change | Files |

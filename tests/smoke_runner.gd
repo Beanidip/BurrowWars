@@ -139,6 +139,32 @@ func tap_key(code: int) -> void:
 		await frames(2)
 
 
+var _mouse_at := Vector2.ZERO
+
+
+func mouse_button(at: Vector2, down: bool) -> void:
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_LEFT
+	b.pressed = down
+	b.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	b.position = at
+	b.global_position = at
+	_mouse_at = at
+	Input.parse_input_event(b)
+	await frames(2)
+
+
+func mouse_move(at: Vector2) -> void:
+	var mm := InputEventMouseMotion.new()
+	mm.position = at
+	mm.global_position = at
+	mm.relative = at - _mouse_at   # (the drag threshold counts the relative moves)
+	_mouse_at = at
+	mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+	Input.parse_input_event(mm)
+	await frames(2)
+
+
 func tap_pad(button: int) -> void:
 	for down: bool in [true, false]:
 		var b := InputEventJoypadButton.new()
@@ -190,6 +216,42 @@ func _pack_flow(s: GameSession) -> void:
 	check(ctl.hotbar[7] == "pantograph" and ctl.hotbar[6] == "paintbrush" and ctl.sel == 0, "8 swaps the Pantograph and the Brush (and selects nothing)")
 	check(String(s.hud._belt_items[7].get_meta("item")) == "pantograph", "the hotbar shows it straight away")
 	await shot("30_pack_assign")
+	# click and drag the Chisel (slot 9) onto slot 7: the slots it fits glow gold while it's dragged
+	var chisel: Button = s.hud._pack_tiles["chisel"]
+	if scroller != null:
+		(scroller as ScrollContainer).ensure_control_visible(chisel)
+	await frames(3)
+	var before_drag := ctl.hotbar.duplicate()
+	var from := chisel.get_global_rect().get_center()
+	await mouse_button(from, true)
+	for k in 6:
+		await mouse_move(from.lerp(s.hud._pack_bar[2].get_global_rect().get_center(), (k + 1) / 6.0))
+	check(s.hud._pack_drag == "chisel" and get_viewport().gui_is_dragging(), "dragging the Chisel")
+	check(s.hud._pack_bar[6].get_theme_stylebox("panel") == s.hud._style_drop and s.hud._pack_bar[7].get_theme_stylebox("panel") == s.hud._style_drop
+		and s.hud._pack_bar[0].modulate.a < 0.5, "slots 7-9 light up gold, the rest dim")
+	check(s.hud._pack_bar[2].get_theme_stylebox("panel") == s.hud._style_pick_bad and s.hud._pack_info.text.contains("Slot 3 is for Mobility"),
+		"over slot 3 it shows red, and why")
+	var to := s.hud._pack_bar[6].get_global_rect().get_center()
+	for k in 4:
+		await mouse_move(s.hud._pack_bar[2].get_global_rect().get_center().lerp(to, (k + 1) / 4.0))
+	await shot("30d_pack_drag")
+	check(s.hud._pack_bar[6].get_theme_stylebox("panel") == s.hud._style_pick, "over slot 7: the drop target")
+	await mouse_button(to, false)
+	await frames(3)
+	check(ctl.hotbar[6] == "chisel" and not ctl.hotbar.has("paintbrush") and ctl.hotbar[8] == before_drag[8] and s.hud._pack_drag == "",
+		"dropped: the Chisel in slot 7, the Brush back in the Pack (%s)" % str(ctl.hotbar))
+	check(s.hud._pack_bar[0].modulate.a > 0.9 or ctl.hotbar[0] == "", "and the bar is back to normal")
+	# a drag dropped anywhere else changes nothing
+	from = (s.hud._pack_tiles["dirt"] as Control).get_global_rect().get_center()
+	kit = ctl.hotbar.duplicate()
+	await mouse_button(from, true)
+	for k in 4:
+		await mouse_move(from + Vector2(0, -30.0 * (k + 1)))
+	await mouse_button(from + Vector2(0, -120), false)
+	await frames(3)
+	check(ctl.hotbar == kit and s.hud._pack_drag == "", "a drag let go away from the bar changes nothing")
+	for i in ctl.hotbar.size():   # (the bar as it was, for the controller checks)
+		ctl.hotbar[i] = before_drag[i]
 	# focus Bonk with the controller: the D-pad moves the focus, nothing is swung
 	(s.hud._pack_tiles["bonk"] as Button).grab_focus()
 	await frames(2)

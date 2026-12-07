@@ -42,6 +42,9 @@ var _pack_bar: Array[PanelContainer] = []     # the Pack's own copy of the hotba
 var _pack_name: Label               # the inspector: the highlighted entry's name...
 var _pack_how: Label                # ...and the keys that assign it
 var _pack_pick := -1                # "Choose slot" (A on an entry): the slot it would go in (-1: not choosing)
+var _pack_drag := ""                # the Pack entry being dragged with the mouse ("" = none)
+var _pack_drop := -1                # the bar slot the drag is over (-1: none)
+var _style_drop: StyleBox           # while dragging: a slot it can be dropped in (gold)
 var _pack_error := ""               # why the last slot picked was refused
 var _style_legal: StyleBox          # a slot the highlighted entry may go in
 var _style_pick: StyleBox           # the slot "Choose slot" is on (corner brackets)...
@@ -158,6 +161,7 @@ func _ready() -> void:
 	_style_arm_ctx = UiKit.box(Color(C_TEAL_BG, 0.95), C_TEAL, 8, 2, 4)
 	_style_hand = StyleBoxEmpty.new()
 	_style_legal = UiKit.box(Color(C_TEAL_BG, 0.85), C_TEAL, 8, 2, 6)
+	_style_drop = UiKit.box(Color(0.32, 0.25, 0.08, 0.95), C_GOLD, 8, 3, 6)
 	_style_pick = UiKit.box(Color(0.30, 0.24, 0.12, 0.95), C_PAPER, 8, 4, 6)
 	_style_pick_bad = UiKit.box(Color(0.30, 0.10, 0.08, 0.95), UiKit.TEAM[1].lightened(0.3), 8, 4, 6)
 	_style_hand_gold = UiKit.box(Color(0.26, 0.20, 0.10, 0.9), SLOT_GOLD, 6, 2, 3)
@@ -907,6 +911,7 @@ func _slot(key: String, icon: String) -> PanelContainer:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(v)
 	var ic := Icons.rect(icon, 28)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (the slot itself takes clicks and drops)
 	slot.set_meta("icon", ic)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
@@ -1038,6 +1043,7 @@ func _process(_delta: float) -> void:
 	if rat == null:
 		return
 	_web_capture()
+	_pack_drag_over()
 	if _closing_hold and _dialog == null and not _closing_held():
 		_closing_hold = false
 		ctl.ui_open = false
@@ -1506,6 +1512,8 @@ func close_dialog(recapture := true) -> void:
 	_stash_labels.clear()
 	_pack_pick = -1
 	_pack_error = ""
+	_pack_drag = ""
+	_pack_drop = -1
 	# the press that closed the menu (and its release) stays the menu's: the
 	# game takes input again once every button is up
 	ctl.ui_open = recapture and _closing_held()
@@ -2228,6 +2236,7 @@ func _fill_inventory(v: VBoxContainer) -> void:
 		s.gui_input.connect(func(e: InputEvent) -> void:
 			if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 				pack_assign_slot(i))
+		s.set_drag_forwarding(Callable(), _pack_can_drop.bind(i), _pack_dropped.bind(i))
 		strip.add_child(s)
 		_pack_bar.append(s)
 	_pack_pick = -1
@@ -2271,12 +2280,76 @@ func _pack_tile(it: String) -> Button:
 	b.mouse_entered.connect(_pack_point.bind(it))
 	b.focus_entered.connect(_pack_point.bind(it))
 	b.pressed.connect(pack_choose.bind(it))
+	b.set_drag_forwarding(func(_at: Vector2) -> Variant: return _pack_drag_begin(b, it), Callable(), Callable())
 	return b
 
 
+func _pack_drag_begin(from: Control, it: String) -> Variant:
+	## Click and drag an entry: its icon follows the mouse, and every bar slot
+	## it may go in lights up gold (the rest dim) until it's dropped.
+	if it == "scrap":
+		return null   # (scrap doesn't go on the bar)
+	_pack_drag = it
+	_pack_drop = -1
+	_pack_pick = -1
+	_pack_hl = it
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _style_hand_gold)
+	card.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	card.add_child(v)
+	var ic := TextureRect.new()
+	ic.texture = _item_icon(it)
+	ic.custom_minimum_size = Vector2(30, 30)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	v.add_child(ic)
+	var nl := UiKit.label(ctl.short_name(it), 12, C_PAPER)
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(nl)
+	var holder := Control.new()   # (the card centred on the mouse)
+	holder.add_child(card)
+	card.position = -Vector2(SLOT_PX, SLOT_PX) * 0.5
+	card.modulate = Color(1, 1, 1, 0.9)
+	from.set_drag_preview(holder)
+	_pack_refresh()
+	return {"pack_item": it}
+
+
+func _pack_can_drop(_at: Vector2, data: Variant, n: int) -> bool:
+	## A drag over bar slot n: it shows whether the entry fits (the inspector
+	## says why not); only a slot it fits takes the drop.
+	if not (data is Dictionary and (data as Dictionary).has("pack_item")):
+		return false
+	if _pack_drop != n:
+		_pack_drop = n
+		_pack_refresh()
+	return PlayerController.fits(n, String(data["pack_item"]))
+
+
+func _pack_dropped(_at: Vector2, data: Variant, n: int) -> void:
+	var it := String((data as Dictionary).get("pack_item", ""))
+	_pack_drag = ""
+	_pack_drop = -1
+	if it != "":
+		_pack_hl = it
+		pack_assign_slot(n)
+
+
+func _pack_drag_over() -> void:
+	## (each frame) a drag that ended anywhere but a slot: everything back as it was.
+	if _pack_drag != "" and not get_viewport().gui_is_dragging():
+		_pack_drag = ""
+		_pack_drop = -1
+		_pack_refresh()
+
+
 func _pack_point(it: String) -> void:
-	if _pack_pick >= 0:
-		return   # (choosing a slot: the entry stays fixed while the stick moves)
+	if _pack_pick >= 0 or _pack_drag != "":
+		return   # (choosing a slot, or dragging: the entry stays fixed while the stick / mouse moves)
 	_pack_hl = it
 	if _pack_tiles.has(it) and Inputs.using_pad and get_viewport().gui_get_focus_owner() != _pack_tiles[it]:
 		(_pack_tiles[it] as Button).grab_focus()
@@ -2320,6 +2393,15 @@ func _pack_refresh() -> void:
 	for i in _pack_bar.size():
 		var s := _pack_bar[i]
 		_fill_slot(s, _num_key(i), ctl.hotbar[i], ctl.hotbar[i] == _pack_hl and _pack_hl != "")
+		if _pack_drag != "":
+			# dragging: the slots it can go in glow gold (brighter under the mouse); a wrong one under the mouse goes red
+			if i == _pack_drop:
+				s.add_theme_stylebox_override("panel", _style_pick if legal.has(i) else _style_pick_bad)
+			elif legal.has(i):
+				s.add_theme_stylebox_override("panel", _style_drop)
+			s.set_meta("style", "")
+			s.modulate = Color.WHITE if legal.has(i) or i == _pack_drop else Color(1, 1, 1, 0.35)
+			continue
 		if i == _pack_pick:
 			s.add_theme_stylebox_override("panel", _style_pick if legal.has(i) else _style_pick_bad)
 			s.set_meta("style", "")
@@ -2341,7 +2423,7 @@ func _pack_refresh() -> void:
 			_pack_how.text = "Choose slot: %s / %s or the stick move, %s places, %s cancels" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER),
 				Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.button_name(JOY_BUTTON_A), Inputs.back_name()]
 	else:
-		_pack_how.text = "%s: put it in that slot\nClick it, then a slot below   Esc: back" % keys
+		_pack_how.text = "Drag it to a gold slot, or %s\nClick it, then a slot below   Esc: back" % keys
 	if _pack_hl == "":
 		_pack_name.text = "Pack"
 		_pack_info.text = "Point at something to see where it can go. On the bar, %s / %s swap a slot's item for the next of its kind." % [
@@ -2368,7 +2450,12 @@ func _pack_refresh() -> void:
 		on.append("slot %d" % (at + 1))
 	if not on.is_empty():
 		lines.append("On: " + ", ".join(on))
-	if _pack_pick >= 0:
+	if _pack_drag != "" and _pack_drop >= 0:
+		var why := ctl.slot_reason(_pack_drop, _pack_hl)
+		lines.append(("Drop in slot %d%s" % [_pack_drop + 1, " (swaps with %s)" % ctl.short_name(ctl.hotbar[_pack_drop]) if ctl.hotbar[_pack_drop] != "" and ctl.hotbar[_pack_drop] != _pack_hl else ""]) if why == "" else why)
+	elif _pack_drag != "":
+		lines.append("Drop it on a gold slot")
+	elif _pack_pick >= 0:
 		var why := ctl.slot_reason(_pack_pick, _pack_hl)
 		lines.append(("Place in slot %d%s" % [_pack_pick + 1, " (swaps with %s)" % ctl.short_name(ctl.hotbar[_pack_pick]) if ctl.hotbar[_pack_pick] != "" and ctl.hotbar[_pack_pick] != _pack_hl else ""]) if why == "" else why)
 	elif _pack_error != "":

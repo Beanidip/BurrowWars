@@ -781,6 +781,8 @@ func _process(dt: float) -> void:
 	if sun != null:
 		sun.light_color = _day_sun.lerp(MOON, n)
 		sun.light_energy = lerpf(_day_sun_e, _day_sun_e * 0.45, n)
+	if env != null and env.sky != null and env.sky.sky_material is ShaderMaterial:
+		(env.sky.sky_material as ShaderMaterial).set_shader_parameter("night", n)   # (the sun gives way to the cheese moon)
 	if env != null:
 		env.background_color = _day_bg.lerp(NIGHT_SKY, n)
 		env.ambient_light_color = _day_amb.lerp(NIGHT_AMBIENT, n)

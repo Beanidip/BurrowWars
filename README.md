@@ -114,7 +114,8 @@ hand the right mouse (LT) uses it.
 abilities, Bonk and the Menagerie weapons, the gear you wear, traps and gadgets, every block, the
 Chisel, Pantograph and Colour Brush, and the cheese and scrap you carry. Point at an entry (or
 focus it with a controller): its legal slots light up, and an inspector says what it is and where
-it can go. 1-9 put it in that slot (a slot of the wrong job says why and changes nothing; two items
+it can go. Click and drag it onto the bar (the slots it fits glow gold while you drag), or press
+1-9 to put it in that slot (a slot of the wrong job says why and changes nothing; two items
 that both fit swap). On a controller, A opens **Choose slot**: LB / RB or the stick move, A places,
 B cancels. Workshop, Pack, Stash, Class and Colours always sit in the same tab positions; a tab you
 can't use here opens on why.
