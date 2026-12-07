@@ -59,6 +59,7 @@ var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_for: Blueprint
 var _shake := 0.0
+var _adopt_view := false   # asked to operate a machine online: face where it faces once the host says we're on
 
 
 func _ready() -> void:
@@ -526,10 +527,15 @@ func _interact() -> void:
 	if not aim.is_empty() and Blocks.is_machine(int(aim["id"])):
 		var why := m.siege.try_operate(rat, aim["cell"])
 		if why == "":
+			# (online the host confirms a moment later: take up the machine's
+			# facing on the first frame we are at its controls)
 			var mc := machine()
-			yaw = mc.yaw
-			pitch = mc.pitch
-			if mc != null and mc.kind == Blocks.DOZER:
+			if mc != null:
+				yaw = mc.yaw
+				pitch = mc.pitch
+			else:
+				_adopt_view = true
+			if (mc.kind if mc != null else int(aim["id"])) == Blocks.DOZER:
 				_say("At the controls: %s / %s turn it, left mouse drives the blade, %s leaves" % [
 					Inputs.key_name("move_left"), Inputs.key_name("move_right"), Inputs.key_name("interact")])
 			else:
@@ -656,8 +662,12 @@ func _physics_process(_delta: float) -> void:
 		rat.down_held = false
 		rat.sprint_held = false
 		pad_sprint = false
-		m.siege.aim(rat, yaw, pitch)
 		var mc := machine()
+		if _adopt_view and mc != null:
+			yaw = mc.yaw
+			pitch = mc.pitch
+			_adopt_view = false
+		m.siege.aim(rat, yaw, pitch)
 		if mc != null and mc.kind == Blocks.DOZER:
 			# A / D (or the stick) turn the bulldozer a quarter, and the view swings round with it
 			var step := (1 if Input.is_action_just_pressed("move_right") else 0) - (1 if Input.is_action_just_pressed("move_left") else 0)

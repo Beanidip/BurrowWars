@@ -21,12 +21,12 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_tinker_rebuilds", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "toolbelt", "remap_all", "teleporters", "impulse_grenade", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "toolbelt", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "crystal_glow_tracks_crystals",
-		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_raid_curve", "menagerie_new_roster",
+		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -4407,6 +4407,48 @@ func test_impulse_grenade() -> void:
 	end(m)
 
 
+func test_impulse_springs_belts() -> void:
+	## Springs, wall springs and conveyors move an Impulse Grenade on instead
+	## of letting it stick, the way they move Mobile TNT.
+	var m := new_match()
+	flat_arena(m, ARENA, 10)
+	# a spring: dropped on it, the grenade is thrown up rather than sticking
+	m.world.set_block(ARENA + Vector3i(-6, -1, -6), Blocks.SPRING)
+	var g := m.dynamite.spawn(Vector3(ARENA) + Vector3(-5.5, 1.5, -5.5), Vector3.ZERO, -1, Config.IMPULSE_FLIGHT)
+	g.impulse = true
+	var top := 0.0
+	for i in int(0.8 / DT):
+		m.step(DT)
+		top = maxf(top, g.pos.y - ARENA.y)
+	check(top > 2.0, "a spring throws it up instead of it sticking (top %.1f blocks)" % top)
+	# a conveyor: it rides the belt to the end, drops off and sticks there
+	m.dynamite.sticks.clear()
+	for i in 5:
+		m.world.set_block(ARENA + Vector3i(i, -1, 3), Blocks.CONV_XP)
+	m.world.set_block(ARENA + Vector3i(5, -1, 3), Blocks.AIR)
+	m.world.set_block(ARENA + Vector3i(5, -2, 3), Blocks.STONE)
+	var b := m.dynamite.spawn(Vector3(ARENA) + Vector3(0.5, 0.6, 3.5), Vector3.ZERO, -1, Config.IMPULSE_FLIGHT)
+	b.impulse = true
+	var t := 0.0
+	while t < Config.IMPULSE_FLIGHT and not b.stuck:
+		m.step(DT)
+		t += DT
+	check(b.stuck and b.pos.x > ARENA.x + 4.5, "a conveyor carries it along until it drops off the end (x %.1f, %.2f s)" % [b.pos.x - ARENA.x, t])
+	check(absf(b.pos.z - (ARENA.z + 3.5)) < 0.2, "straight along the belt")
+	# a wall spring: thrown at one it comes back out
+	m.dynamite.sticks.clear()
+	for dy in 4:
+		m.world.set_block(ARENA + Vector3i(4, dy, -3), Blocks.WALL_SPRING)
+	var w := m.dynamite.spawn(Vector3(ARENA) + Vector3(1.5, 2.2, -2.5), Vector3(8, 1, 0), -1, Config.IMPULSE_FLIGHT)
+	w.impulse = true
+	var back := false
+	for i in int(0.6 / DT):
+		m.step(DT)
+		back = back or w.vel.x < -5.0
+	check(back, "a wall spring throws it back out")
+	end(m)
+
+
 func test_credits_and_licences() -> void:
 	## The game must show Godot's licence and every third-party notice it ships with.
 	var t := Credits.text()
@@ -7026,8 +7068,8 @@ func test_menagerie_wrench_and_pump() -> void:
 
 
 func test_menagerie_vault_raids() -> void:
-	## A machine that reaches the vault grabs a couple of cheese and runs for
-	## a nest; scrapped on the way it drops them; only cheese delivered to a
+	## A machine that reaches the vault grabs one cheese (no machine holds
+	## more) and lugs it - slower - to a nest; scrapped on the way it drops it; only cheese delivered to a
 	## nest is stolen for good. The first night's protection keeps the last
 	## cheese, and the game is lost when the vault is empty with nothing left
 	## to win back.
@@ -7037,15 +7079,25 @@ func test_menagerie_vault_raids() -> void:
 	var h := mm.spawn("hound", nest)
 	h.position = MapGenerator.spawn_point(0)
 	run(m, MenagerieSystem.GRAB_TIME + 0.2)
-	check(h.cheese == 2 and m.scores[0] == Config.MM_START_CHEESE - 2, "a Hound at the vault grabs a couple of cheese")
-	check(mm.in_transit() == 2, "and they count as being carried off")
+	check(h.cheese == 1 and m.scores[0] == Config.MM_START_CHEESE - 1, "a Hound at the vault grabs one cheese")
+	check(mm.in_transit() == 1, "and it counts as being carried off")
+	var empty := mm.spawn("hound", nest)
+	check(h.move_speed() < empty.move_speed() * 0.75, "it is slower with the cheese (%.2f vs %.2f)" % [h.move_speed(), empty.move_speed()])
+	mm._remove(empty, false)
+	var spare := m.spawn_pickup("cheese", h.center(), Vector3.ZERO)
+	m.step(DT)
+	check(h.cheese == 1 and m.pickups.has(spare), "and can't pick up a second one")
+	m.pickups.erase(spare)
 	mm.damage_auto(h, 999.0, null)
 	var loose := m.pickups.filter(func(p: Match.Pickup) -> bool: return p.kind == "cheese").size()
-	check(loose == 2, "scrapped on the way home, it drops both")
+	check(loose == 1, "scrapped on the way home, it drops it")
 	var fox := mm.spawn("cheese_fox", nest)
 	fox.position = MapGenerator.spawn_point(0)
 	run(m, MenagerieSystem.GRAB_TIME)
-	check(fox.cheese == 3, "a Cheese Fox grabs more, and faster")
+	check(fox.cheese == 1, "a Cheese Fox grabs one too, faster")
+	var fox2 := mm.spawn("cheese_fox", nest)
+	check(fox.move_speed() > fox2.move_speed() * 0.8 and fox.move_speed() < fox2.move_speed(), "and is the least slowed by it")
+	mm._remove(fox2, false)
 	var before := m.scores[0]
 	fox.position = Vector3(nest) + Vector3(0.5, 1.05, 0.5)
 	m.step(DT)
@@ -7161,19 +7213,18 @@ func test_menagerie_mites_and_endings() -> void:
 	end(m)
 
 
-func test_menagerie_tinker_rebuilds() -> void:
-	## A Tinker Spider left alone at a wrecked nest builds it back up.
+func test_menagerie_wrecked_nests_stay() -> void:
+	## A wrecked nest stays wrecked (nothing rebuilds it; the Tinker Spider is
+	## gone from the roster), and no new nest is put back on the same spot.
 	var m := mm_match()
 	var mm := m.menagerie
+	check(not MenagerieSystem.ROSTER.has("tinker_spider") and not MenagerieSystem.CATEGORY.has("tinker_spider"), "there is no Tinker Spider")
 	var nest: Vector3i = mm.nests.keys()[0]
 	m.world.set_block(nest, Blocks.AIR)
 	check(not mm.nests.has(nest) and mm.wrecked.has(nest), "a wrecked nest is remembered")
-	var t := mm.spawn("tinker_spider", nest + Vector3i.DOWN)
-	t.position = Vector3(nest) + Vector3(1.5, 0.05, 0.5)
 	for i in int(10.0 / DT):
-		t.position = Vector3(nest) + Vector3(1.5, 0.05, 0.5)
 		mm.step(DT)
-	check(m.world.get_cell(nest) == Blocks.SPAWNER and mm.nests.has(nest), "left alone, a Tinker Spider rebuilds it")
+	check(m.world.get_cell(nest) != Blocks.SPAWNER and not mm.nests.has(nest), "nothing rebuilds it")
 	end(m)
 
 
@@ -7227,7 +7278,7 @@ func test_menagerie_carriers_go_home() -> void:
 	var h := mm.spawn("hound", nest)
 	h.position = MapGenerator.spawn_point(0)
 	run(m, MenagerieSystem.GRAB_TIME + 0.2)
-	check(h.cheese == 2, "it grabs cheese at the vault")
+	check(h.cheese == 1, "it grabs cheese at the vault")
 	var start := h.position
 	var to_nest0 := Vector2(h.position.x - nest.x, h.position.z - nest.z).length()
 	var delivered := false
@@ -7240,7 +7291,7 @@ func test_menagerie_carriers_go_home() -> void:
 			break
 	check(start.distance_to(h.position) > 10.0, "it doesn't stand still with the cheese (moved %.0f blocks)" % start.distance_to(h.position))
 	check(delivered, "it carries it all the way to a nest (%.0f blocks away) and drops it off" % to_nest0)
-	check(mm.autos.has(h) and m.scores[0] == Config.MM_START_CHEESE - 2, "and is still about: the cheese is gone, the machine isn't")
+	check(mm.autos.has(h) and m.scores[0] == Config.MM_START_CHEESE - 1, "and is still about: the cheese is gone, the machine isn't")
 	var far := h.position
 	for i in int(6.0 / DT):
 		m.step(DT)
@@ -8763,8 +8814,8 @@ func test_menagerie_raid_curve() -> void:
 		mm.day = night
 		var nests := Config.MM_SPAWNERS + night - 1
 		totals.append(mm.nest_share(nests) * nests)
-	check(totals[0] == 30, "night 1, three nests: 30 machines (%d)" % totals[0])
-	check(totals[3] >= 65 and totals[3] <= 80, "night 4, six nests: about 72, not 144 (%d)" % totals[3])
+	check(totals[0] >= 28 and totals[0] <= 32, "night 1, %d nests: about 30 machines (%d)" % [Config.MM_SPAWNERS, totals[0]])
+	check(totals[3] >= 65 and totals[3] <= 80, "night 4, %d nests: about 72, not 144 (%d)" % [Config.MM_SPAWNERS + 3, totals[3]])
 	var rising := true
 	for i in range(1, totals.size()):
 		rising = rising and totals[i] > totals[i - 1]
@@ -8779,7 +8830,7 @@ func test_menagerie_new_roster() -> void:
 	## Breachers (more each night); the Staplejaw bites chunks out of walls
 	## after a wind-up a hit can stop, the Stampede Rhino smashes weak builds,
 	## the Shredder chews what the colony built and spits debris, Clampers come
-	## off with a double jump, Iron Tom calls up Tinker Spiders, and the two
+	## off with a double jump, Iron Tom calls up Hounds, and the two
 	## bosses take turns.
 	var m := mm_match()
 	var mm := m.menagerie
@@ -8871,19 +8922,99 @@ func test_menagerie_new_roster() -> void:
 	check(r.mites == 1, "a Clamper latches on")
 	mm.on_motion(r, "double_jump")
 	check(r.mites == 0, "a double jump shakes it off")
-	# Iron Tom calls up Tinker Spiders
+	# Iron Tom calls up his Hounds
 	var tom := mm.spawn("iron_tom", ARENA, true)
 	tom.position = Vector3(ARENA) + Vector3(3.5, 0, -3.5)
-	var spiders0 := 0
+	var hounds0 := 0
 	for a: Automaton in mm.autos:
-		if a.kind == "tinker_spider":
-			spiders0 += 1
+		if a.kind == "hound":
+			hounds0 += 1
 	for i in 300:
 		tom.state_t = 0.0
 		mm._abilities(tom, null, 0.5)
-	var spiders := 0
+	var hounds := 0
 	for a: Automaton in mm.autos:
-		if a.kind == "tinker_spider":
-			spiders += 1
-	check(spiders > spiders0, "Iron Tom calls up Tinker Spiders (%d)" % spiders)
+		if a.kind == "hound":
+			hounds += 1
+	check(hounds > hounds0, "Iron Tom calls up Hounds (%d)" % hounds)
+	end(m)
+
+
+func test_menagerie_vault_empty_hunt() -> void:
+	## With the vault empty there is nothing to steal: every machine goes for
+	## the colony's rats instead (not just the hunters).
+	var m := mm_match()
+	var mm := m.menagerie
+	var r := m.spawn_rat(0, "digger", false)
+	r.mm_grace = 0.0
+	run(m, 0.2)
+	var nest: Vector3i = mm.nests.keys()[0]
+	var fox := mm.spawn("cheese_fox", nest)
+	fox.position = r.position + Vector3(20, 0, 0)
+	check(not mm.vault_empty() and mm._pick_target(fox) == null, "a Cheese Fox leaves a rat minding its own business alone while there's cheese to steal")
+	mm.nights_done = Config.MM_GRACE_DAYS
+	m.scores[0] = 0
+	check(mm.vault_empty() and mm._pick_target(fox) == r, "with the vault empty it goes for the rat")
+	var ink := mm.spawn("inkling", nest)
+	ink.position = r.position + Vector3(0, 0, 30)
+	check(mm._pick_target(ink) == r, "every kind of machine does, from further off")
+	mm.nights_done = 0
+	m.scores[0] = 1
+	check(mm.vault_empty(), "(the first night's last protected cheese counts as empty: it can't be taken)")
+	end(m)
+
+
+func test_menagerie_spread_and_flanks() -> void:
+	## The nests are spread round the colony, and the machines come in from
+	## several sides: most make for one of the approach gates first, then go
+	## in from there.
+	var m := mm_match({"mm_day_len": 900.0})
+	var mm := m.menagerie
+	var home := MapGenerator.base_center(0)
+	check(mm.nests.size() == Config.MM_SPAWNERS and Config.MM_SPAWNERS >= 4, "%d nests to start" % mm.nests.size())
+	var gap := TAU
+	var keys: Array = mm.nests.keys()
+	for i in keys.size():
+		for j in range(i + 1, keys.size()):
+			var a: Vector3i = keys[i]
+			var b: Vector3i = keys[j]
+			gap = minf(gap, absf(angle_difference(Vector2(a.x - home.x, a.z - home.z).angle(), Vector2(b.x - home.x, b.z - home.z).angle())))
+	check(gap > deg_to_rad(8.0), "spread round the colony: at least %.0f degrees apart as seen from the vault" % rad_to_deg(gap))
+	check(mm.gates.size() == 3, "three approach gates (%d)" % mm.gates.size())
+	var angs: Array[float] = []
+	for g: Vector3i in mm.gates:
+		angs.append(Vector2(g.x - home.x, g.z - home.z).angle())
+		check(Vector2(g.x - home.x, g.z - home.z).length() > 14.0, "a gate well out from the vault (%s)" % str(g))
+	check(absf(angle_difference(angs[0], angs[2])) > deg_to_rad(50.0), "on different sides")
+	# send one machine from the same nest to each gate (and one straight in)
+	var nest: Vector3i = keys[0]
+	var runners: Array[Automaton] = []
+	for f in 4:
+		var h := mm.spawn("hound", nest)
+		h.flank = f - 1
+		runners.append(h)
+	var reached := [false, false, false]
+	var entry: Array = [null, null, null, null]
+	for i in int(150.0 / DT):
+		m.step(DT)
+		for k in 4:
+			var h := runners[k]
+			if not mm.autos.has(h):
+				continue
+			h.hp = h.max_hp
+			if k > 0 and h.position.distance_to(Vector3(mm.gates[k - 1])) < 5.5:
+				reached[k - 1] = true
+			if entry[k] == null and Vector2(h.position.x - home.x, h.position.z - home.z).length() < 14.0:
+				entry[k] = Vector2(h.position.x - home.x, h.position.z - home.z).angle()
+		if entry.count(null) == 0:
+			break
+	check(mm.approach[0].ready and mm.approach[2].ready, "the gates' flow fields are built")
+	check(reached == [true, true, true], "each flanker goes by its gate first (%s)" % str(reached))
+	check(entry.count(null) == 0, "and all of them get to the vault (%s)" % str(entry))
+	if entry.count(null) == 0:
+		var spread := 0.0
+		for a: float in entry:
+			for b: float in entry:
+				spread = maxf(spread, absf(angle_difference(a, b)))
+		check(spread > deg_to_rad(35.0), "they come in from different sides (%.0f degrees apart)" % rad_to_deg(spread))
 	end(m)

@@ -688,6 +688,29 @@ func _run() -> void:
 		s.ctl.pitch = -0.5
 		await frames(8)
 		await shot("26_lava_flowing")
+	# --- Mechanical Menagerie: the day / night clock in the machines box ---
+	main.session.hud._exit()
+	await frames(10)
+	main.start_match({"mode": "menagerie", "seed": 77, "goal": 9999, "team": 0, "class": "digger", "team_size": 1})
+	await until_loaded()
+	for i in 600:
+		await frames(1)
+		if main.find_children("*", "LoadingScreen", true, false).is_empty():
+			break
+	await frames(30)
+	s = main.session
+	var hud: Hud = s.hud
+	check(s.m.menagerie.on and hud._mm_clock != null and hud._mm_clock.is_visible_in_tree(), "the Menagerie HUD has a clock in the machines box")
+	check(hud._mm_clock.text.begins_with("DAY 1") and hud._mm_clock.text.ends_with("left") and hud._score_labels[1].text.ends_with("machines"),
+		"it says which day it is and the time left (%s / %s)" % [hud._mm_clock.text, hud._score_labels[1].text])
+	check(hud._mm_clock.get_parent() == hud._score_labels[1].get_parent() and fits(hud._mm_clock) and fits(hud._score_labels[1]),
+		"right under the machine count, on screen")
+	s.m.menagerie.phase_t = 5.0
+	await frames(3)
+	s.m.menagerie.phase_t = 0.01
+	await wait(0.5)
+	check(hud._mm_clock.text.begins_with("NIGHT 1"), "and turns to the night when it falls (%s)" % hud._mm_clock.text)
+	await shot("29_menagerie_clock")
 	main.queue_free()
 	await frames(3)
 	print("---- smoke: %d failed ----" % _fails)

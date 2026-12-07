@@ -30,6 +30,8 @@ var glued := 0.0                    # seconds of glue left (slower)
 var detour_goal := Vector3.ZERO     # a way round a death hot spot (see MenagerieSystem._reroute)
 var detour_goal_t := 0.0
 var reroute_t := 0.0
+var flank := -1                     # which approach gate it is making for before going in (-1: straight for the vault)
+var flank_off := 0.0                # seconds it has been off that gate's field (gives up the flank after a while)
 var winding := 0.0                  # sunrise: seconds left winding down (then it is gone)
 var build_t := 0.0                  # Clockwork Rat: seconds of winding up left before it builds
 var build_kind := ""                # "step", "bridge" or "pillar"
@@ -76,8 +78,8 @@ func is_boss() -> bool:
 
 
 func carry_cap() -> int:
-	## How much cheese it grabs: a couple, foxes more, bosses an armful, Clampers none.
-	return int(def.get("carry", 2))
+	## How much cheese it can hold: one at a time (Clampers none).
+	return int(def.get("carry", 1))
 
 
 func pumps_needed() -> float:
@@ -119,7 +121,7 @@ func move_speed() -> float:
 	elif state == "flee":
 		s *= 1.6
 	if cheese > 0:
-		s *= float(def.get("haul", 1.1))   # (off and running with the loot; a Cheese Fox fastest)
+		s *= float(def.get("haul", Config.MM_HAUL))   # (weighed down by the loot; a Cheese Fox the least)
 	return s
 
 

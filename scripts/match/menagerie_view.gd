@@ -163,7 +163,6 @@ const LOOK := {
 	"cheese_fox": [Color(0.90, 0.50, 0.20), Color(0.96, 0.90, 0.80), Color(0.60, 0.60, 0.62), 1.0, "fox"],
 	"clamper": [Color(0.12, 0.12, 0.14), Color(0.22, 0.22, 0.26), Color(0.82, 0.82, 0.86), 1.0, "clip"],
 	"inkling": [Color(0.86, 0.82, 0.70), Color(0.30, 0.36, 0.52), Color(0.76, 0.70, 0.40), 1.0, "scorpion"],
-	"tinker_spider": [Color(0.66, 0.50, 0.32), Color(0.70, 0.66, 0.60), Color(0.86, 0.70, 0.28), 1.05, "spider"],
 	"staplejaw": [Color(0.92, 0.56, 0.18), Color(0.16, 0.14, 0.14), Color(0.80, 0.80, 0.84), 1.25, "tiger"],
 	"rhino": [Color(0.56, 0.60, 0.66), Color(0.40, 0.42, 0.48), Color(0.60, 0.40, 0.24), 1.3, "rhino"],
 	"clock_rat": [Color(0.56, 0.52, 0.54), Color(0.86, 0.56, 0.6), Color(0.74, 0.62, 0.32), 0.95, "rat"],
@@ -352,19 +351,6 @@ func _build(a: Automaton) -> Node3D:
 			# the pen: a barrel and a nib, pointing forward over its back
 			_cyl(tail, 0.035, 0.14, p + Vector3(0, 0.02, -0.06), INK, Vector3(PI / 2 + 0.3, 0, 0))
 			_box(tail, Vector3(0.03, 0.03, 0.06), p + Vector3(0, -0.01, -0.15), metal, Vector3(0.3, 0, 0))
-		"spider":
-			# the Tinker Spider: a cardboard body, brass bits, a wrench and a screwdriver
-			_box(rig, Vector3(0.36, 0.2, 0.4), Vector3(0, 0.32, 0.06), body)
-			_box(rig, Vector3(0.38, 0.04, 0.3), Vector3(0, 0.43, 0.06), body.darkened(0.15))   # the box flap
-			_box(rig, Vector3(0.24, 0.16, 0.2), Vector3(0, 0.3, -0.22), plate)
-			_cyl(rig, 0.08, 0.06, Vector3(0, 0.48, 0.1), metal)   # a brass gear on its back
-			_box(rig, Vector3(0.04, 0.3, 0.04), Vector3(0.1, 0.5, -0.1), metal, Vector3(0.6, 0, 0.3))   # the wrench arm
-			_box(rig, Vector3(0.1, 0.04, 0.06), Vector3(0.16, 0.64, -0.2), metal)
-			_box(rig, Vector3(0.025, 0.24, 0.025), Vector3(-0.1, 0.48, -0.14), Color(0.8, 0.2, 0.15), Vector3(0.7, 0, -0.3))   # a screwdriver
-			for sx in [-1.0, 1.0]:
-				_box(rig, Vector3(0.05, 0.05, 0.02), Vector3(sx * 0.06, 0.34, -0.33), EYE)
-				for k in 4:
-					_leg(rig, Vector3(sx * 0.18, 0.34, -0.12 + k * 0.1), Vector3(0.04, 0.42, 0.04), metal.darkened(0.3) if k % 2 == 0 else body.darkened(0.25), Vector3.ZERO, metal, legs, Vector3(0, 0, sx * 0.9))
 		"shredder":
 			# an office shredder come alive: a bin for a body, the cutting head
 			# for a mouth (spinning teeth, strips of paper hanging off it)

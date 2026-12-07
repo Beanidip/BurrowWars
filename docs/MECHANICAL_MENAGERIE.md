@@ -20,8 +20,8 @@ joins one **magenta colony** against clockwork automatons.
 - **Night** lasts `MM_NIGHT` (120 s) the first time and 30 s longer each
   night after, up to 7 minutes. The screen stays dark from dusk until dawn.
   - **The raid** is `(30 + 8 × (day − 1)) × difficulty × colony size`
-    machines from three nests, where colony size is `0.7 + 0.3 × rats`
-    (1 rat 1×, 4 rats 1.9×). Every nest past three (one turns up each dawn)
+    machines from four nests, where colony size is `0.7 + 0.3 × rats`
+    (1 rat 1×, 4 rats 1.9×). Every nest past four (one turns up each dawn)
     adds 12% to that, and **each nest sends an equal share** of the whole.
     With one rat and no nests wrecked that is about 30, 44, 55, 72 and 91
     machines on nights 1 to 5 (it used to be 30, 60, 95, 144 and 203, when
@@ -45,26 +45,31 @@ joins one **magenta colony** against clockwork automatons.
   - **A boss** turns up on every third night and on the final one: Iron
     Tom and The Shredder take turns (Iron Tom on nights 3, 9, 15...; The
     Shredder on 6, 12, 18...).
-- **Stealing.** A machine that reaches the vault grabs a couple of cheese (in
+- **Stealing.** A machine that reaches the vault grabs **one cheese** (in
   half a second; a rat standing on the vault doesn't stop it, it swipes at
-  them as it works) and
-  hauls it back to a nest:
-  - Cheese Fox: 3, grabs twice as fast and hauls it home quicker (×1.35)
-  - Iron Tom and The Shredder: 4
-  - Clampers: none
-  - everyone else: 2
+  them as it works) and hauls it back to a nest. **No machine holds more
+  than one cheese at a time** (Clampers none); the Cheese Fox grabs twice
+  as fast.
 
   **Loose cheese** on the ground is fair game too: an empty-handed machine
-  goes for any within 10 blocks, and one with room in its arms grabs what it
-  runs over; it carries it to a nest like vault cheese.
+  goes for any within 10 blocks and grabs it; it carries it to a nest like
+  vault cheese.
 
-  Carriers run home a little *faster* than usual, following a second flow
-  field that leads to the nests. **Only cheese delivered to a nest is lost**;
+  Carriers are **slowed by the cheese**: 70% of their speed
+  (`MM_HAUL`; the Cheese Fox 85%), following a second flow field that leads
+  to the nests. **Only cheese delivered to a nest is lost**;
   scrap a carrier and its cheese drops for you to take back. A machine that
   delivers turns straight round and heads back for more.
 - **Sunrise.** Machines still out drop their cheese, slump and wind down
   over 2.5 s, their eyes flickering out, then they're gone. A new nest
-  appears, up to `MM_SPAWNERS_MAX` (10).
+  appears, up to `MM_SPAWNERS_MAX` (12).
+- **The vault empty.** With nothing left in the vault to steal (or only the
+  protected last cheese), every machine, not just the hunters, goes after
+  the colony's rats within `MM_EMPTY_HUNT` (40) blocks; the colony is told
+  once a night when it happens.
+- **The clock.** The machines box at the bottom right of the screen shows
+  the machine count and, under it, the day or night and the time left
+  ("NIGHT 2 - 1:23 left").
 - **Winning and losing.** Survive the chosen number of nights to win (3 to
   10, or endless). You lose when the vault is empty and no stolen cheese is
   still in transit. Starting protection: until the first night is over, the
@@ -227,6 +232,18 @@ defences, or wall the way round.
 
 Machines follow the flow field to the vault (or, carrying cheese, to a
 nest), so walls, mazes, trenches and kill zones shape their path.
+- **They come from several sides.** New nests are put as far round the
+  colony as they can be from the nests already out (by the angle seen from
+  the vault). There are also three **approach gates**, `MM_GATE_RANGE` (24)
+  blocks out from the vault: straight in from the open side of the map and
+  `MM_GATE_SPREAD` (40°) either side. Each gate has its own flow field, which
+  keeps out of a ring round the colony, so those routes go round its edge
+  rather than across its front. By its id each machine makes for one of the
+  three gates first (or, one in four, comes straight in), then goes in from
+  there. A machine that delivers cheese may pick another side next time. A
+  machine that can't reach its gate (stuck for 6 s, or 4 s off that gate's
+  field) gives up and goes straight in. The gate fields are built one at a
+  time, only on ticks the vault and nest fields leave free.
 - **Followers and specialists** keep to the routes. Stuck for 2.5 s they
   gnaw only **soft** blocks (dirt, grass, leaves, mushroom); stone, scrap,
   obsidian, ice, Team Blocks and Gates stop them, and they sidestep.
@@ -275,7 +292,7 @@ The Mechanical Menagerie: papercraft-and-clockwork office animals.
 **Followers** (most of every raid; they keep to the routes, so they're the
 ones to funnel): Hound, Pouncer Cat, Cheese Fox.
 **Specialists** (the next most common; they disrupt and force you to react):
-Clamper, Inkling, Tinker Spider.
+Clamper, Inkling.
 **Breachers** (about 5% on night 1, more every night; few but high impact):
 Staplejaw Tiger, Stampede Rhino, Clockwork Rat.
 **Bosses** (taking turns, one every third night): Iron Tom, The Shredder.
@@ -284,14 +301,13 @@ Staplejaw Tiger, Stampede Rhino, Clockwork Rat.
 |---|---|---|---|---|---|
 | Hound | follower | 1 | 40 | clockwork dog | The core chaser: runs rats down, +12% speed per Hound nearby (up to 3) |
 | Pouncer Cat | follower | 1 | 34 | papercraft cat with a spring tail | Leaps over low walls at rats within 7 blocks and pounces (big knock): punishes wall spam and exposed builders |
-| Cheese Fox | follower | 1 | 45 | sleek papercraft fox | The thief: rushes the vault, grabs 3 (twice as fast), hauls it home at ×1.35 speed. Intercept it |
+| Cheese Fox | follower | 1 | 45 | sleek papercraft fox | The thief: rushes the vault, grabs a cheese twice as fast, and is the least slowed hauling it home (85% speed). Intercept it |
 | Clamper | specialist | 1 | 8 | binder clip on little legs | Comes in threes and hunts any rat; latches on (−10% speed each, max −50%) until shaken off with a **dash or double jump** (they fall off dazed) |
 | Inkling | specialist | 2 | 40 | paper scorpion with an ink sac and a pen for a sting | Seeks out sentries (18 blocks) and squirts ink at one it can see within 9: blinded (won't fire) for 4 s, every 6 s. Its own hit slows a rat 1.5 s. Position sentries behind cover and guard them |
-| Tinker Spider | specialist | 3 | 55 | repair spider of brass, cardboard and tool bits | Repairs machines nearby (14 hp/s); left alone 8 s at a wrecked nest, rebuilds it. A priority target |
 | Staplejaw Tiger | breacher | 2 | 110 | papercraft tiger with a staple remover for jaws | Up against a wall: a visible 0.8 s wind-up, then bites a 2 × 2 chunk out (stone, Team Blocks, gates, sentries at 2.5×). Hit it in the wind-up to stop the bite |
 | Stampede Rhino | breacher | 3 | 150 | papercraft rhino on rubber-stamp legs | Charges a rat (or the nearest one) in a straight line: smashes weak blocks and Team Blocks, bowls rats away, rams sentries |
-| Clockwork Rat | breacher | 1 | 40 | wind-up toy rat with a key in its side | Raids the vault (carries 2). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base). Every build is telegraphed: it stops, rattles and winds its key for 0.9 s first; hit it then and the build is off |
-| **Iron Tom** | boss | 3, 9, 15... | 900 | giant crowned clockwork cat | The siege boss: ground slam (4.5 radius, knockback, cracks the ground); calls up Tinker Spiders to patch him up; enrages below 40% (faster) |
+| Clockwork Rat | breacher | 1 | 40 | wind-up toy rat with a key in its side | Raids the vault (carries 1). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base). Every build is telegraphed: it stops, rattles and winds its key for 0.9 s first; hit it then and the build is off |
+| **Iron Tom** | boss | 3, 9, 15... | 900 | giant crowned clockwork cat | The siege boss: ground slam (4.5 radius, knockback, cracks the ground); calls up two Hounds now and then; enrages below 40% (faster) |
 | **The Shredder** | boss | 6, 12, 18... | 800 | an office shredder come alive: a bin body, cutters for a mouth | The terrain boss: makes for whatever the colony built (sentries, placed blocks within 24), chews a 3 × 3 face in front every 0.7 s (built blocks always; the map's own ground only when it is in the way) and spits debris at up to 3 rats in sight within 12 every 4 s. Below 40% it chews and spits faster |
 
 Bosses grow a little every night (hp). Every machine drops scrap (2 plus
@@ -308,8 +324,9 @@ online joins slower. The layout fits fine at this size:
 - **The ridge.** Cliffs about 13 blocks high arc round the far sides, with
   **six great cave mouths** in them.
 - **The caves.** An arched passage leads back to a chamber lit by a lava
-  pool. The **nests hide here**, three slots per chamber, and the first
-  nests and each night's new one fill them.
+  pool. The **nests hide here**, three slots per chamber. The first nests
+  and each night's new one take the free slot furthest round from the
+  nests already out, so they spread across the caves.
 - **Tunnels.** A tunnel dives from each chamber under the field and breaks
   out in a sinkhole partway to the colony.
 - **Paths.** Dirt paths lead from the colony to every cave.
@@ -435,7 +452,8 @@ Machines are capped at `MM_MAX_ALIVE` (48).
 - Collision sizes: big machines (Iron Tom, The Shredder, Stampede Rhino) look bigger than they
   collide. Bodies are at most about 1.6 tall, and big ones break through
   rather than path around.
-- (Tinker Spiders heal machines and, left alone at a wrecked nest for 8 s, rebuild it.)
+- The Tinker Spider (healer, nest rebuilder) has been removed; a wrecked
+  nest stays wrecked, and no new nest goes on the same spot.
 - The Pump Gun's tether is server-side state drawn as a sagging line. There
   is no first-person gun model.
 - Models are code-built boxes: placeholders for the artists, like the rest

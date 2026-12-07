@@ -19,6 +19,7 @@ var _root: Control
 var _score_labels: Array[Label] = []
 var _score_bars: Array[ProgressBar] = []
 var _mult: Label
+var _mm_clock: Label   # (Menagerie) the day or night and its time left, under the machine count
 var _mult2: Label                   # (the right-hand corner box)
 var _score_strip: Control           # scores either side of the stamina bar, just above the hotbar
 var _corner_boxes: Array[Control] = []
@@ -374,7 +375,21 @@ func _build_bottom() -> void:
 	_stamina.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sh.add_child(_stamina)
 	sh.add_child(_score_bars[1])
-	sh.add_child(_score_labels[1])
+	if m.menagerie.on:
+		# the Menagerie's right-hand box: the machines, and under them which
+		# day or night it is and how long it has left
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", -4)
+		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_score_labels[1].add_theme_font_size_override("font_size", 22)
+		col.add_child(_score_labels[1])
+		_mm_clock = _fixed(UiKit.label("", 16, UiKit.BRASS.lightened(0.2)), 270)
+		_mm_clock.add_theme_constant_override("outline_size", 4)
+		col.add_child(_mm_clock)
+		sh.add_child(col)
+	else:
+		sh.add_child(_score_labels[1])
 	for t in 2:
 		_score_labels[t].visible = not m.free_mode
 		_score_bars[t].visible = not m.free_mode
@@ -816,6 +831,8 @@ func _process(_delta: float) -> void:
 		_score_labels[1].text = "%d  machines" % mm.autos.size()
 		_score_bars[1].max_value = maxi(10, mm.autos.size())
 		_score_bars[1].value = mm.autos.size()
+		if _mm_clock != null:
+			_mm_clock.text = clock_text()
 	else:
 		for t in 2:
 			_score_labels[t].text = "%s  %d / %d" % [Match.TEAM_NAMES[t], m.scores[t], m.goal] if t == 0 else "%d / %d  %s" % [m.scores[t], m.goal, Match.TEAM_NAMES[t]]
@@ -1835,6 +1852,13 @@ func _pack_row(g: String) -> void:
 func _equip(g: String) -> void:
 	m.set_equipped(rat, g)
 	open_dialog("inventory")
+
+
+func clock_text() -> String:
+	## The Menagerie clock in the machines box: "NIGHT 2  -  1:23 left".
+	var mm := m.menagerie
+	var left := ceili(maxf(0.0, mm.phase_t))
+	return "%s %d  -  %d:%02d left" % ["NIGHT" if mm.night else "DAY", mm.day, left / 60, left % 60]
 
 
 func match_info() -> String:

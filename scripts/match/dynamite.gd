@@ -7,7 +7,8 @@ extends RefCounted
 ## explode through Match.blast() - the same rule stationary TNT uses.
 ##
 ## Impulse Grenades fly the same way but stick to the first thing they touch
-## (terrain or a rat) and go off Config.IMPULSE_FUSE s later through
+## (terrain or a rat) - except springs and wall springs, which throw them on,
+## and conveyor belts, which carry them along - and go off Config.IMPULSE_FUSE s later through
 ## Match.impulse_blast(): no damage of any kind, only a shove that throws
 ## rats, loose cheese, dynamite and wind-ups away from it.
 
@@ -120,11 +121,11 @@ func step(dt: float) -> void:
 
 func _simulate_impulse(s: Stick, dt: float) -> void:
 	## Fly until it touches terrain or a rat, then hold on there.
+	var w := m.world
 	if s.stuck:
 		if s.stuck_to != null and is_instance_valid(s.stuck_to):
 			s.pos = s.stuck_to.position + s.stuck_at
 		return
-	var w := m.world
 	if w.block_at(s.pos) == Blocks.WATER:
 		s.vel *= maxf(0.0, 1.0 - 2.5 * dt)
 	s.vel.y = maxf(s.vel.y - GRAVITY * m.gravity() * dt, -30.0)
@@ -134,6 +135,8 @@ func _simulate_impulse(s: Stick, dt: float) -> void:
 		var np := s.pos + s.vel * h
 		var lead := np + s.vel.normalized() * RADIUS if s.vel.length() > 0.01 else np
 		if w.solid_point(lead) or w.block_at(lead) == Blocks.LAVA:
+			if _spring_off(s, lead):
+				continue
 			_stick(s, null)
 			return
 		s.pos = np
@@ -141,6 +144,34 @@ func _simulate_impulse(s: Stick, dt: float) -> void:
 			if (r.id != s.owner or s.age > 0.25) and r.center().distance_to(s.pos) < 0.55:
 				_stick(s, r)
 				return
+
+
+func _spring_off(s: Stick, lead: Vector3) -> bool:
+	## Springs and conveyors move a grenade on instead of letting it stick, as
+	## they do Mobile TNT: straight up off a spring, back out off a wall
+	## spring, and along a conveyor belt (it rides until it touches something
+	## else or its flight fuse runs out).
+	var id := m.world.block_at(lead)
+	var here := Vector3i(floori(s.pos.x), floori(s.pos.y), floori(s.pos.z))
+	var hit := Vector3i(floori(lead.x), floori(lead.y), floori(lead.z))
+	if id == Blocks.SPRING and hit.y < here.y and s.spring_cd <= 0.0:
+		s.vel.y = 13.0
+		s.spring_cd = 0.25
+		m.fx.emit("spring", s.pos, null)
+		return true
+	if Blocks.is_conveyor(id) and hit.y < here.y:
+		var top := float(hit.y + 1) + RADIUS
+		s.pos.y = maxf(s.pos.y, top)
+		# it's sticky: it grips the belt and goes at the belt's speed
+		s.vel = Blocks.conveyor_dir(id) * 3.0
+		return true
+	if id == Blocks.WALL_SPRING and (hit.x != here.x or hit.z != here.z):
+		var axis := 0 if hit.x != here.x else 2
+		s.vel[axis] = -signf(float(hit[axis] - here[axis])) * 12.0
+		s.vel.y = maxf(s.vel.y, 4.5)
+		m.fx.emit("spring", s.pos, null)
+		return true
+	return false
 
 
 func _stick(s: Stick, r: Rat) -> void:

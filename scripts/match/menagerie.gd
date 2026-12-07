@@ -26,14 +26,12 @@ const ROSTER := {
 	"pouncer": {"name": "Pouncer Cat", "hp": 34, "speed": 1.15, "dmg": 9, "reach": 1.2, "cd": 1.0, "r": 0.3, "h": 0.7, "role": "hunter",
 		"loot": 1, "day": 1, "weight": 7},
 	"cheese_fox": {"name": "Cheese Fox", "hp": 45, "speed": 1.2, "dmg": 6, "reach": 1.2, "cd": 1.0, "r": 0.3, "h": 0.75, "role": "thief",
-		"loot": 2, "day": 1, "weight": 5, "carry": 3, "haul": 1.35},
+		"loot": 2, "day": 1, "weight": 5, "haul": 0.85},
 	# specialists
 	"clamper": {"name": "Clamper", "hp": 8, "speed": 1.25, "dmg": 0, "reach": 0.8, "cd": 0.5, "r": 0.18, "h": 0.3, "role": "hunter",
 		"loot": 0, "day": 1, "weight": 5, "group": 3, "carry": 0},
 	"inkling": {"name": "Inkling", "hp": 40, "speed": 1.0, "dmg": 6, "reach": 1.2, "cd": 1.1, "r": 0.3, "h": 0.45, "role": "disruptor",
 		"loot": 2, "day": 2, "weight": 5},
-	"tinker_spider": {"name": "Tinker Spider", "hp": 55, "speed": 0.9, "dmg": 5, "reach": 1.2, "cd": 1.2, "r": 0.32, "h": 0.55, "role": "support",
-		"loot": 3, "day": 3, "weight": 3, "climb": true},
 	# breachers: few, but they get through walls
 	"staplejaw": {"name": "Staplejaw Tiger", "hp": 110, "speed": 0.9, "dmg": 14, "reach": 1.4, "cd": 1.2, "r": 0.4, "h": 0.9, "role": "breaker",
 		"loot": 4, "day": 2, "weight": 4},
@@ -43,9 +41,9 @@ const ROSTER := {
 		"loot": 2, "day": 1, "weight": 4, "builder": true},
 	# bosses (one on every third night, taking turns)
 	"iron_tom": {"name": "Iron Tom", "hp": 900, "speed": 0.75, "dmg": 24, "reach": 2.2, "cd": 1.4, "r": 0.48, "h": 1.6, "role": "breaker",
-		"loot": 30, "day": 3, "weight": 0, "boss": true, "carry": 4},
+		"loot": 30, "day": 3, "weight": 0, "boss": true},
 	"shredder": {"name": "The Shredder", "hp": 800, "speed": 0.7, "dmg": 20, "reach": 2.0, "cd": 1.3, "r": 0.55, "h": 1.5, "role": "breaker",
-		"loot": 30, "day": 3, "weight": 0, "boss": true, "carry": 4},
+		"loot": 30, "day": 3, "weight": 0, "boss": true},
 }
 ## The sentries' upgrade tiers (Scrap Sentry: single -> twin -> rotary;
 ## Glue Sentry: single target -> wide spray -> lasting glue pools).
@@ -61,10 +59,10 @@ const GLUE_TIERS := [
 ]
 ## The three kinds of machine a raid is made of. Followers keep to the
 ## routes (so mazes, trenches and kill zones work on them); specialists
-## steal, disrupt and support; breachers tear through or get round walls.
+## steal and disrupt; breachers tear through or get round walls.
 const CATEGORY := {
 	"hound": "follower", "pouncer": "follower", "cheese_fox": "follower",
-	"clamper": "specialist", "inkling": "specialist", "tinker_spider": "specialist",
+	"clamper": "specialist", "inkling": "specialist",
 	"staplejaw": "breacher", "rhino": "breacher", "clock_rat": "breacher",
 	"iron_tom": "boss", "shredder": "boss",
 }
@@ -132,6 +130,16 @@ class NavField:
 	var rest := 0.0
 	var goals: Array[Vector3i] = []
 	var dirty := true             # the terrain (or the goals) changed since the last build
+	var rest_after := 3.0         # seconds a fresh build holds before the next
+	var keep_out := PackedByteArray()   # (approach fields) columns the field never goes through: 1 = kept out
+
+	func keep_out_round(c: Vector3, radius: float) -> void:
+		## Keep the field out of every column within radius of c (the vault):
+		## an approach route goes round the colony, never across its front.
+		keep_out.resize(VoxelWorld.SX * VoxelWorld.SZ)
+		for z in VoxelWorld.SZ:
+			for x in VoxelWorld.SX:
+				keep_out[x + VoxelWorld.SX * z] = 1 if Vector2(x + 0.5 - c.x, z + 0.5 - c.z).length() < radius else 0
 	const STEPS_PER_TICK := 260   # (a full rebuild spreads over ~2 s: no frame spikes)
 
 	func _init(p_world: VoxelWorld) -> void:
@@ -184,6 +192,7 @@ class NavField:
 		col.resize(7)
 		var above := PackedByteArray()   # this column's cells 1..3 above here: 1 open (a machine can drop through them)
 		above.resize(4)
+		var kept := not keep_out.is_empty()
 		while _head < _queue.size() and n < STEPS_PER_TICK:
 			var i := _queue[_head]
 			_head += 1
@@ -201,6 +210,8 @@ class NavField:
 				if nx < 0 or nz < 0 or nx >= sx or nz >= sz:
 					continue
 				var base := nx + sx * nz
+				if kept and keep_out[base] == 1:
+					continue
 				# solidity of this column from y-2 to y+4
 				for c in 7:
 					var cy := y - 2 + c
@@ -226,7 +237,7 @@ class NavField:
 			_next = t
 			building = false
 			ready = true
-			rest = 3.0
+			rest = rest_after
 
 	func downhill(from: Vector3i) -> Variant:
 		## The neighbouring standing cell closest to the vault that a machine
@@ -309,7 +320,7 @@ var nights_done := 0
 var autos: Array[Automaton] = []
 var nests: Dictionary = {}           # Vector3i -> seconds before it can send the next automaton
 var cave_slots: Array[Vector3i] = []  # The Cavern Fields: nest spots deep in the caves (filled first)
-var wrecked: Dictionary = {}         # Vector3i -> seconds a Tinker Spider has spent rebuilding that wrecked nest
+var wrecked: Dictionary = {}         # Vector3i -> (0.0) where a nest was wrecked: no new nest goes there
 var sentries: Dictionary = {}        # Vector3i -> Sentry
 var glue_pools: Array = []           # [pos: Vector3, radius: float, seconds left]
 var tethers: Dictionary = {}         # rat id -> automaton uid on the end of its Pump Gun
@@ -335,6 +346,10 @@ var perf := [0, 0, 0, 0]            # usec: whole step, the flow fields, the min
 var _dead: Array[Automaton] = []     # removed this tick: freed at its end (nothing may touch a freed one mid-tick)
 var nav: NavField
 var nest_nav: NavField                # a second field leading to the nests: how carriers get the cheese home
+var approach: Array[NavField] = []    # one field to each approach gate (see _make_gates)
+var gates: Array[Vector3i] = []       # where the approach gates are
+var _gate_turn := 0                   # which approach field builds next
+var _empty_warned := false            # the colony has been told the vault is empty (and the machines are after them)
 var _uid := 1
 var _rng := RandomNumberGenerator.new()
 
@@ -390,6 +405,7 @@ func begin() -> void:
 		for zz in range(int(z.position.z), int(z.end.z)):
 			nav.goals.append(Vector3i(x, MapGenerator.GROUND, zz))
 	nest_nav = NavField.new(m.world)
+	_make_gates()
 	heat.resize((VoxelWorld.SX / HEAT_CELL) * (VoxelWorld.SZ / HEAT_CELL))
 	heat.fill(0.0)
 	for i in maxi(0, Config.MM_SPAWNERS - nests.size()):   # (an imported map's own nests count)
@@ -416,6 +432,8 @@ func index_world() -> void:
 	if nav != null:
 		nav.dirty = true
 		nest_nav.dirty = true
+		for f: NavField in approach:
+			f.dirty = true
 
 
 func kit(rat: Rat) -> void:
@@ -473,6 +491,12 @@ func step(dt: float) -> void:
 				return
 		else:
 			_dusk()
+	if vault_empty():
+		if night and not _empty_warned:
+			_empty_warned = true
+			m.toast.emit("The vault is empty - nothing left to steal, so the machines are coming for YOU!", -1)
+	else:
+		_empty_warned = false
 	var t0 := Time.get_ticks_usec()
 	# the two flow fields never rebuild in the same tick (each is a few ms of work)
 	_nav_turn = not _nav_turn
@@ -483,6 +507,7 @@ func step(dt: float) -> void:
 		if not nest_nav.building:
 			_nest_goals()   # (goals only change between builds)
 		nest_nav.step(dt)
+	_step_approach(dt, want_nest)
 	perf[1] += Time.get_ticks_usec() - t0
 	_step_nests(dt)
 	_step_rats(dt)
@@ -842,6 +867,12 @@ func _finish(team: int, text: String) -> void:
 	Log.info("menagerie over: %s after %d nights, %d machines scrapped" % ["won" if team == 0 else "lost", nights_done, killed])
 
 
+func vault_empty() -> bool:
+	## Nothing left in the vault the machines can take (the starting
+	## protection keeps the last cheese until the first night has passed).
+	return m.scores[0] <= (1 if nights_done < Config.MM_GRACE_DAYS else 0)
+
+
 func take_cheese(n: int) -> int:
 	## Cheese grabbed out of the vault; the starting protection
 	## keeps the last one until the first night has passed.
@@ -862,32 +893,124 @@ func cavern() -> bool:
 
 
 func _new_nest() -> void:
-	# The Cavern Fields: nests hide in the caves, one slot after another
-	# (each slot checked again now: the floor under it may have been dug out
-	# since the map was made, or the way in blocked)
+	## A new automaton nest, as far round the colony as it can be from the
+	## nests already out there (by the angle they are seen at from the vault),
+	## so the raids come in from several sides. The Cavern Fields (and the
+	## arenas) have their nest slots in caves; otherwise open ground well away
+	## from the colony. (Each slot is checked again now: the floor under it may
+	## have been dug out since the map was made, or the way in blocked.)
+	var free: Array[Vector3i] = []
 	for c in cave_slots:
 		if not nests.has(c) and not wrecked.has(c) and m.world.get_cell(c) == Blocks.AIR \
 				and Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] == 1 and Arenas.passable(m.world.get_cell(c + Vector3i.UP)):
-			m.world.set_block(c, Blocks.SPAWNER)
-			nests[c] = 0.0
-			return
-	## An automaton nest on open ground well away from the colony.
+			free.append(c)
+	if free.is_empty():
+		var home := MapGenerator.base_center(0)
+		for attempt in 160:
+			if free.size() >= 24:
+				break
+			var x := _rng.randi_range(6, VoxelWorld.SX - 7)
+			var z := _rng.randi_range(6, VoxelWorld.SZ - 7)
+			if Vector2(x - home.x, z - home.z).length() < 38.0:
+				continue
+			var y := m.world.surface_y(x, z)
+			var c := Vector3i(x, y, z)
+			if y < 3 or y >= VoxelWorld.SY - 3 or MapGenerator.in_any_base(c, 3.0) or nests.has(c):
+				continue
+			var below := m.world.get_cell(c + Vector3i.DOWN)
+			if below == Blocks.WATER or below == Blocks.LAVA:
+				continue
+			free.append(c)
+	var best: Variant = null
+	var best_gap := -1.0
+	for c in free:
+		var gap := _nest_gap(c)
+		if gap > best_gap + 0.001:
+			best_gap = gap
+			best = c
+	if best != null:
+		m.world.set_block(best as Vector3i, Blocks.SPAWNER)
+		nests[best] = 0.0
+
+
+func _nest_gap(c: Vector3i) -> float:
+	## How far round (radians, as seen from the vault) a nest at c would be
+	## from the nearest nest already out: bigger is better spread.
 	var home := MapGenerator.base_center(0)
-	for attempt in 80:
-		var x := _rng.randi_range(6, VoxelWorld.SX - 7)
-		var z := _rng.randi_range(6, VoxelWorld.SZ - 7)
-		if Vector2(x - home.x, z - home.z).length() < 38.0:
+	var ang := Vector2(c.x - home.x, c.z - home.z).angle()
+	var gap := PI
+	for n: Vector3i in nests:
+		gap = minf(gap, absf(angle_difference(ang, Vector2(n.x - home.x, n.z - home.z).angle())))
+	return gap
+
+
+func _make_gates() -> void:
+	## The approach gates: points MM_GATE_RANGE out from the vault on the side
+	## the map opens towards - straight in, and MM_GATE_SPREAD degrees either
+	## side - each with a flow field of its own. Most machines make for one of
+	## them first and only then go in, so a raid comes at the colony from
+	## several sides instead of all down the one shortest route.
+	approach.clear()
+	gates.clear()
+	var home := MapGenerator.base_center(0)
+	var mid := Vector2(VoxelWorld.SX * 0.5 - home.x, VoxelWorld.SZ * 0.5 - home.z).angle()
+	for deg: float in [-Config.MM_GATE_SPREAD, 0.0, Config.MM_GATE_SPREAD]:
+		var ang := mid + deg_to_rad(deg)
+		var cell: Variant = _gate_cell(Vector2(home.x, home.z) + Vector2(cos(ang), sin(ang)) * Config.MM_GATE_RANGE)
+		if cell == null:
 			continue
-		var y := m.world.surface_y(x, z)
-		var c := Vector3i(x, y, z)
-		if y < 3 or y >= VoxelWorld.SY - 3 or MapGenerator.in_any_base(c, 3.0):
-			continue
-		var below := m.world.get_cell(c + Vector3i.DOWN)
-		if below == Blocks.WATER or below == Blocks.LAVA:
-			continue
-		m.world.set_block(c, Blocks.SPAWNER)
-		nests[c] = 0.0
+		gates.append(cell)
+		var f := NavField.new(m.world)
+		f.keep_out_round(home, Config.MM_GATE_RANGE * 0.7)
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				f.goals.append((cell as Vector3i) + Vector3i(dx, 0, dz))
+		approach.append(f)
+
+
+func _gate_cell(want: Vector2) -> Variant:
+	## The open ground nearest `want` (within 8 columns) a machine can stand
+	## on: the top standing cell of a column, near ground level, dry, and not
+	## in a base.
+	var best: Variant = null
+	var best_s := 1e9
+	for dx in range(-8, 9):
+		for dz in range(-8, 9):
+			var x := roundi(want.x) + dx
+			var z := roundi(want.y) + dz
+			if x < 3 or z < 3 or x >= VoxelWorld.SX - 3 or z >= VoxelWorld.SZ - 3:
+				continue
+			for y in range(VoxelWorld.SY - 2, 0, -1):
+				if MenagerieSystem.solid_to_autos(m.world.get_block(x, y - 1, z)) or m.world.get_block(x, y - 1, z) == Blocks.WATER:
+					if nav.standable(x, y, z) and m.world.get_block(x, y, z) != Blocks.WATER \
+							and not MapGenerator.in_any_base(Vector3i(x, y, z), 2.0):
+						var s := Vector2(dx, dz).length() + 2.0 * absf(y - MapGenerator.GROUND)
+						if s < best_s:
+							best_s = s
+							best = Vector3i(x, y, z)
+					break
+	return best
+
+
+func _step_approach(dt: float, want_nest: bool) -> void:
+	## The approach fields build one at a time, and only on ticks the vault
+	## and nest fields leave free (no extra cost at the busiest moments).
+	if approach.is_empty():
 		return
+	var cur: NavField = approach[_gate_turn % approach.size()]
+	for f: NavField in approach:
+		if f != cur and not f.building:
+			f.step(dt, false)   # (just counts down its rest)
+	if not (nav.building or (want_nest and nest_nav.building)):
+		cur.step(dt, night or not autos.is_empty() or phase_t < 20.0)
+	if not cur.building:
+		_gate_turn += 1
+
+
+func _flank_for(a: Automaton, k: int) -> int:
+	## Which approach gate a machine makes for (-1: straight in). Spread
+	## evenly over the gates and the straight way, by its id.
+	return (a.uid + k) % (gates.size() + 1) - 1
 
 
 func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
@@ -896,6 +1019,8 @@ func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 	if nav != null and MenagerieSystem.solid_to_autos(old_id) != MenagerieSystem.solid_to_autos(new_id):
 		nav.dirty = true            # (the way round has changed: rebuild the fields when next due)
 		nest_nav.dirty = true
+		for f: NavField in approach:
+			f.dirty = true
 	if old_id == Blocks.SPAWNER and new_id != Blocks.SPAWNER:
 		nests.erase(cell)
 		wrecked[cell] = 0.0
@@ -1019,6 +1144,7 @@ func spawn(kind: String, at_nest: Vector3i, force := false) -> Automaton:
 	a.setup_auto(m.world, _uid, kind)
 	_uid += 1
 	a.nest = at_nest
+	a.flank = _flank_for(a, 0)
 	a.max_hp *= hp_mult()
 	a.hp = a.max_hp
 	a.position = Vector3(at_nest) + Vector3(0.5 + _rng.randf_range(-0.3, 0.3), 1.05, 0.5 + _rng.randf_range(-0.3, 0.3))
@@ -1068,33 +1194,6 @@ func _think(a: Automaton, dt: float) -> void:
 	# (see _pick_target): it carries cheese, it hit this machine, it is
 	# wrecking a nest - or the machine is a Hound or Pouncer, which hunt anyone.
 	target = _pick_target(a)
-	if role == "support":
-		var hurt := _nearest_hurt_auto(a)
-		if hurt != null:
-			goal = hurt.position
-			if a.position.distance_to(hurt.position) < 3.5:
-				hurt.hp = minf(hurt.max_hp, hurt.hp + 14.0 * dt)
-				a.state = "fix"
-				a.state_t = 0.3
-		else:
-			# nothing to mend: rebuild a wrecked nest, if it gets left alone long enough
-			var best: Variant = null
-			var bd := 30.0
-			for c: Vector3i in wrecked:
-				var d := Vector3(c).distance_to(a.position)
-				if d < bd:
-					bd = d
-					best = c
-			if best != null:
-				goal = Vector3(best as Vector3i) + Vector3(0.5, 1, 0.5)
-				if bd < 2.8:
-					wrecked[best] = float(wrecked[best]) + dt
-					a.state = "fix"
-					a.state_t = 0.3
-					if float(wrecked[best]) >= 8.0 and m.world.get_cell(best) == Blocks.AIR:
-						m.world.set_block(best, Blocks.SPAWNER)
-						m.toast.emit("A Tinker Spider rebuilt a nest!", -1)
-						m.fx.emit("mm_upgrade", Vector3(best as Vector3i) + Vector3(0.5, 1, 0.5), 1)
 	if role == "disruptor" and a.cheese == 0:
 		# the Inkling goes for the colony's sentries: close enough to squirt
 		var ts := _nearest_sentry(a.position, Config.MM_INK_SEEK)
@@ -1115,7 +1214,7 @@ func _think(a: Automaton, dt: float) -> void:
 				_hit_sentry(a, s)
 	# decoys: an empty-handed machine can't resist a Cheese Decoy (it bites in
 	# and is left dazed) or a Wind-up Decoy (it catches it - and it goes off)
-	if a.cheese == 0 and role != "support":
+	if a.cheese == 0:
 		var lure: Array = _decoy_near(a)
 		if not lure.is_empty():
 			goal = lure[0]
@@ -1126,7 +1225,7 @@ func _think(a: Automaton, dt: float) -> void:
 					return
 	# loose cheese on the ground: an empty-handed machine goes for it (and any
 	# machine with room grabs what it runs over); off it goes to a nest
-	if a.cheese < a.carry_cap() and role != "support":
+	if a.cheese < a.carry_cap():
 		var loose := _loose_cheese(a.center(), Config.MM_LOOSE_RANGE if a.cheese == 0 else 1.4 + a.body_r)
 		if loose != null:
 			if loose.pos.distance_to(a.center()) < 1.0 + a.body_r:
@@ -1164,14 +1263,16 @@ func _think(a: Automaton, dt: float) -> void:
 				a.vault_cheese = 0
 				a.carrying = false
 				a.state = ""
+				a.flank = _flank_for(a, int(m.time))   # (back for more: maybe from another side)
+				a.flank_off = 0.0
 				goal = null
 	_abilities(a, target, dt)
 	if a.hp <= 0.0 or not autos.has(a):
 		return
-	# in the colony: prise a couple of cheese out of the vault, then run for
+	# in the colony: prise a cheese out of the vault, then lug it off for
 	# home - rats standing on the vault don't stop it (it swipes at them as it works)
 	var in_vault := MapGenerator.base_zone(0).grow(0.5).has_point(a.position + Vector3(0, 0.3, 0))
-	if in_vault and a.cheese == 0 and a.carry_cap() > 0 and role != "support" and m.scores[0] > 0:
+	if in_vault and a.cheese == 0 and a.carry_cap() > 0 and not vault_empty():
 		var pest := _nearest_rat(a.position, float(a.def["reach"]))
 		if pest != null and a.attack_cd <= 0.0:
 			_attack_rat(a, pest)
@@ -1224,10 +1325,21 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 	var dir := Vector3.ZERO
 	var feet := Vector3i(floori(a.position.x), floori(a.position.y + 0.05), floori(a.position.z))
 	var field := nest_nav if a.cheese > 0 and nest_nav != null and nest_nav.ready else nav
+	# making for its approach gate first (see _make_gates): that gate's field
+	# until it gets there - or can't (stuck, or off that field a while)
+	if a.cheese == 0 and a.flank >= 0 and goal == null and a.flank < approach.size():
+		var af: NavField = approach[a.flank]
+		if af.ready:
+			var d := af.at(feet)
+			if (d >= 0 and d <= 3) or a.stuck_t > 6.0 or a.flank_off > 4.0:
+				a.flank = -1
+			else:
+				a.flank_off = 0.0 if d >= 0 or not a.on_floor else a.flank_off + dt
+				field = af
 	# on its route (to the vault, or a carrier's home to a nest): round any
 	# spot where machines died in the last half minute
 	var detouring := false
-	if (a.cheese == 0 and goal == null and field == nav) or (a.cheese > 0 and field == nest_nav):
+	if (a.cheese == 0 and goal == null and field != nest_nav) or (a.cheese > 0 and field == nest_nav):
 		_reroute(a, field, feet, dt)
 		if a.detour_goal_t > 0.0:
 			a.detour_goal_t -= dt
@@ -1274,6 +1386,8 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 		# off the field (walled in, in a hole, no field yet): straight for where
 		# it was going (a carrier its nest; otherwise the vault), digging
 		var aim: Vector3 = goal if goal != null else MapGenerator.base_center(0)
+		if goal == null and field != nav and field != nest_nav and a.flank >= 0:
+			aim = Vector3(gates[a.flank]) + Vector3(0.5, 0, 0.5)   # (off its gate's field: straight for the gate)
 		dir = aim - a.position
 		climb = aim.y > a.position.y + 0.6
 	# in deep water it sinks unless it swims: up when the way on is up (or
@@ -1546,10 +1660,10 @@ func _abilities(a: Automaton, target: Rat, dt: float) -> void:
 			if a.skill_cd <= 0.0 and target != null and target.position.distance_to(a.position) < 5.0:
 				_slam(a)
 				a.skill_cd = 3.5 if a.rage else 6.0
-			# calls up support now and then: Tinker Spiders that patch him up
+			# calls up his pack now and then: two Hounds at his side
 			if a.state_t <= 0.0 and _rng.randf() < dt / 14.0 and autos.size() < Config.MM_MAX_ALIVE:
 				for i in 2:
-					var k := spawn("tinker_spider", Vector3i(a.position.floor()) + Vector3i(0, -1, 0))
+					var k := spawn("hound", Vector3i(a.position.floor()) + Vector3i(0, -1, 0))
 					if k == null:
 						break
 					k.position = a.position + Vector3(_rng.randf_range(-1, 1), 0.5, _rng.randf_range(-1, 1))
@@ -1760,9 +1874,14 @@ func _pick_target(a: Automaton) -> Rat:
 	## Who a machine goes after, in order: a rat carrying cheese; the rat that
 	## just hit it (retaliation); a rat wrecking a nest nearby; and - only for
 	## Hounds, Pouncer Cats, Clampers and the bosses - any rat at all. Otherwise rats
-	## minding their own business (building, repairing) are left alone.
-	if a.cheese > 0 or String(a.def["role"]) == "support":
+	## minding their own business (building, repairing) are left alone - until
+	## the vault is empty: then every machine goes for the colony's rats.
+	if a.cheese > 0:
 		return null
+	if vault_empty():
+		var anyone := _nearest_rat(a.position, Config.MM_EMPTY_HUNT)
+		if anyone != null:
+			return anyone
 	var reach := Config.MM_PREY_RANGE * (1.4 if a.kind == "hound" else 1.0)
 	var best: Rat = null
 	var bd := reach
@@ -2334,19 +2453,6 @@ func _nearest_sentry(p: Vector3, radius: float) -> Sentry:
 		if d < bd:
 			bd = d
 			best = s
-	return best
-
-
-func _nearest_hurt_auto(a: Automaton) -> Automaton:
-	var best: Automaton = null
-	var bd := 14.0
-	for o in autos:
-		if o == a or o.hp >= o.max_hp:
-			continue
-		var d := o.position.distance_to(a.position)
-		if d < bd:
-			bd = d
-			best = o
 	return best
 
 
