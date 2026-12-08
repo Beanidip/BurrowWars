@@ -1,15 +1,18 @@
 class_name RadialBadge
 extends Control
-## A round HUD badge (the class ability, the worn gear): an icon in a paper
-## disc, its key under it, and while it recharges a dark clock-wipe over the
-## disc with the seconds left in bold. A soft gold glow while it's on (a
-## raised shield, an open glider, bubble shoes on). An optional small
-## satellite disc at the lower right shows a second ability the same way.
+## A round HUD badge (the class ability, the worn gear): an icon on a round
+## cardboard coaster with stitched edges, its key on a cream key cap under it,
+## and while it recharges a dark ink clock-wipe over the coaster with the
+## seconds left in bold. A gold ring while it's on (a raised shield, an open
+## glider, bubble shoes on). An optional small satellite coaster at the lower
+## right shows a second ability the same way.
 
-const C_DISC := Color(0.93, 0.86, 0.72)
-const C_RIM := Color(0.30, 0.22, 0.15)
-const C_WIPE := Color(0.08, 0.06, 0.05, 0.62)
-const C_GLOW := Color(1.0, 0.80, 0.30)
+const C_DISC := UiKit.KRAFT
+const C_RIM := Color("7a5a36")
+const C_WIPE := Color(0.14, 0.11, 0.08, 0.62)
+const C_GLOW := UiKit.GOLD
+
+static var _coaster: Texture2D
 
 var icon: Texture2D
 var key := ""            # the key / button that fires it
@@ -24,7 +27,7 @@ var sat_icon: Texture2D
 var sat_key := ""
 var sat_frac := 0.0
 var sat_secs := 0.0
-var radius := 30.0
+var radius := 32.0
 
 
 func _init() -> void:
@@ -70,9 +73,16 @@ static func seconds_text(s: float) -> String:
 func _disc(c: Vector2, r: float, tex: Texture2D, f: float, s: float, lit: bool, faded: bool, font_px: int) -> void:
 	if lit:
 		for i in 4:
-			draw_circle(c, r + 7.0 - i * 1.5, Color(C_GLOW, 0.10 + i * 0.06))
-	draw_circle(c, r + 3.0, C_RIM)
-	draw_circle(c, r, C_DISC if not faded else C_DISC.darkened(0.45))
+			draw_circle(c, r + 8.0 - i * 1.5, Color(C_GLOW, 0.10 + i * 0.06))
+	if _coaster == null:
+		_coaster = UiKit.tex("coaster.png")
+	if _coaster != null:
+		# the coaster art has a little shadow round it: drawn a touch larger than the disc
+		var e := r * 1.12
+		draw_texture_rect(_coaster, Rect2(c - Vector2(e, e), Vector2(e, e) * 2.0), false, Color(0.7, 0.68, 0.64) if faded else Color.WHITE)
+	else:
+		draw_circle(c, r + 3.0, C_RIM)
+		draw_circle(c, r, C_DISC if not faded else C_DISC.darkened(0.3))
 	if tex != null:
 		var side := r * 1.25
 		draw_texture_rect(tex, Rect2(c - Vector2(side, side) * 0.5, Vector2(side, side)), false,
@@ -85,36 +95,35 @@ func _disc(c: Vector2, r: float, tex: Texture2D, f: float, s: float, lit: bool, 
 			var a := -PI / 2.0 + TAU * f * float(i) / float(n)
 			pts.append(c + Vector2(cos(a), sin(a)) * r)
 		draw_colored_polygon(pts, C_WIPE)
-		var font := get_theme_default_font()
+		var font := UiKit.display_font()
 		var txt := seconds_text(s)
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
-		draw_string_outline(font, c + Vector2(-w * 0.5, font_px * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, 5, Color(0.1, 0.07, 0.05))
+		draw_string_outline(font, c + Vector2(-w * 0.5, font_px * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, 5, UiKit.INK)
 		draw_string(font, c + Vector2(-w * 0.5, font_px * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px, Color.WHITE)
 	if lit:
 		draw_arc(c, r + 1.5, 0.0, TAU, 48, C_GLOW, 2.5, true)
 
 
 func _draw() -> void:
-	var font := get_theme_default_font()
+	var font := UiKit.display_font()
 	var c := Vector2(size.x * 0.5, radius + 6.0)
 	_disc(c, radius, icon, frac, secs, glow, dim, 20)
 	if caption != "" and icon == null:
 		var cw := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_string(font, c + Vector2(-cw * 0.5, 5), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_RIM)
+		draw_string(font, c + Vector2(-cw * 0.5, 5), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.INK)
 	if count != "":
-		draw_string_outline(font, c + Vector2(-radius - 2, radius), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.1, 0.07, 0.05))
-		draw_string(font, c + Vector2(-radius - 2, radius), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+		draw_string_outline(font, c + Vector2(-radius - 2, radius), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, UiKit.CREAM)
+		draw_string(font, c + Vector2(-radius - 2, radius), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.INK)
 	if sat_icon != null:
 		var sc := c + Vector2(radius * 0.95, radius * 0.75)
 		_disc(sc, radius * 0.42, sat_icon, sat_frac, sat_secs, false, false, 11)
 		if sat_key != "":
 			var sp := sc + Vector2(radius * 0.42 + 4.0, 4.0)
-			draw_string_outline(font, sp, sat_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0.1, 0.07, 0.05))
-			draw_string(font, sp, sat_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.85, 0.5))
+			draw_string_outline(font, sp, sat_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, UiKit.CREAM)
+			draw_string(font, sp, sat_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.INK)
 	# the key, in a little cap under the disc
 	if key != "":
 		var kw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		var kr := Rect2(Vector2(c.x - kw * 0.5 - 6.0, c.y + radius + 2.0), Vector2(kw + 12.0, 18.0))
-		draw_rect(kr, Color(0.12, 0.09, 0.07, 0.92))
-		draw_rect(kr, Color(1.0, 0.85, 0.5, 0.8), false, 1.5)
-		draw_string(font, Vector2(kr.position.x + 6.0, kr.position.y + 14.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.9, 0.6))
+		draw_style_box(UiKit.paper("keycap", 0, 0), kr)
+		draw_string(font, Vector2(kr.position.x + 6.0, kr.position.y + 14.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.INK)
