@@ -312,7 +312,7 @@ func _build_top() -> void:
 				_ribbon_sub.visible = false
 				col.add_child(_ribbon_sub)
 				plate.add_child(col)
-				UiKit.tape(plate, Vector2(0.5, 0.0), Vector2(64, 20), -2.0)
+				UiKit.deco(plate, "tape.png", Vector2(0.5, 0.0), Vector2(56, 14), -2.0, Vector2(0, -3))   # (kept above the lettering)
 				if m.menagerie.on:
 					_mm_clock = _objective   # (DAY 1 - 3:20 left)
 			else:
