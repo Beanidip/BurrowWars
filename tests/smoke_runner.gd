@@ -234,7 +234,7 @@ func _workshop_layout(s: GameSession) -> void:
 	s.hud._shop_row("spring")
 	await frames(2)
 	var dest := ""
-	for c in s.hud._dialog.find_children("*", "PanelContainer", true, false):
+	for c in s.hud._dialog.find_children("*", "Control", true, false):
 		if c.has_meta("destination"):
 			dest = String(c.get_meta("destination"))
 	check(dest == "-> [%s] Gizmos" % Inputs.key_name("pocket_4"), "beside Buy, where it goes: %s" % dest)
@@ -269,7 +269,7 @@ func _workshop_layout(s: GameSession) -> void:
 		Inputs.using_pad = false
 	s.hud._shop_row("glider")
 	await frames(2)
-	for c in s.hud._dialog.find_children("*", "PanelContainer", true, false):
+	for c in s.hud._dialog.find_children("*", "Control", true, false):
 		if c.has_meta("destination"):
 			dest = String(c.get_meta("destination"))
 	check(dest == "-> [%s] Gear" % Inputs.key_name("gear"), "gear goes on the Gear badge: %s" % dest)
