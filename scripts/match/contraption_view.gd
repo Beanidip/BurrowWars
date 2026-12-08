@@ -248,6 +248,9 @@ func _sync_paws() -> void:
 				[Vector3(-r * 0.25, 0.2, -r * 0.95), Vector3(r * 0.15, 0.3, -r * 0.55), BEAN],
 				[Vector3(r * 0.3, 0.2, -r * 0.9), Vector3(r * 0.7, 0.3, -r * 0.5), BEAN],
 				[Vector3(r * 0.55, 0.2, -r * 0.35), Vector3(r * 0.9, 0.3, r * 0.05), BEAN]])
+			# (no real shadow: the disc below is its shadow, and a 60-block arm
+			# shadowing itself in the sun's far cascade came out as blotchy acne)
+			paw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(paw)
 			var shadow := MeshInstance3D.new()
 			var disc := CylinderMesh.new()

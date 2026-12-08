@@ -650,7 +650,7 @@ func pick_pocket(p: int) -> void:
 	hand = ""
 	_apply()
 	_save_layout()
-	_say(_pocket_say(p))
+	_tip(_pocket_say(p))
 
 
 func cycle_pocket(step: int) -> void:
@@ -659,7 +659,7 @@ func cycle_pocket(step: int) -> void:
 	hand = ""
 	_apply()
 	_save_layout()
-	_say(_pocket_say(sel))
+	_tip(_pocket_say(sel))
 
 
 func _pocket_say(p: int) -> String:
@@ -696,7 +696,7 @@ func flip(step: int) -> void:
 	flipped_t = Time.get_ticks_msec() / 1000.0
 	_apply()
 	_save_layout()
-	_say(item_name(nx))
+	_tip(item_name(nx))
 
 
 func set_pick(it: String, take := true) -> String:
@@ -773,7 +773,7 @@ func use_gear() -> void:
 			_say("Grapple Gloves put away")
 		else:
 			hold("gloves")
-			_say("Grapple Gloves in hand: %s grabs a teammate, lit TNT or a wind-up (or yanks loose cheese to you); hold it to charge a throw" % Inputs.key_name("place"))
+			_tip("Gloves in hand: %s grabs a teammate, lit TNT or loose cheese - hold to throw" % Inputs.key_name("place"))
 		return
 	_gear_press()
 
@@ -1003,8 +1003,9 @@ func _gear_press() -> void:
 	elif rat.gear == "glider":
 		rat.gear_pressed = true   # (open <-> closed)
 		var key := Inputs.key_name("gear")
-		_say("Paper Airplane CLOSED - you fall normally (%s opens it)" % key if rat.glider_open
-			else "Paper Airplane OPEN - every fall is a glide (%s closes it)" % key)
+		_tip("Paper Airplane CLOSED - you fall normally (%s opens it)" % key if rat.glider_open
+			else "Paper Airplane OPEN - every fall is a glide (%s closes it)" % key,
+			"Paper Airplane closed" if rat.glider_open else "Paper Airplane open")
 	elif rat.gear == "":
 		_say("No gear yet - the workshop sells a Jetpack (Gear)")
 	elif rat.gear_cd > 0.0:
@@ -1073,10 +1074,10 @@ func _interact() -> void:
 			else:
 				_adopt_view = true
 			if (mc.kind if mc != null else int(aim["id"])) == Blocks.DOZER:
-				_say("At the controls: %s / %s turn it, left mouse drives the blade, %s leaves" % [
-					Inputs.key_name("move_left"), Inputs.key_name("move_right"), Inputs.key_name("interact")])
+				_tip("At the controls: %s / %s turn it, left mouse drives the blade, %s leaves" % [
+					Inputs.key_name("move_left"), Inputs.key_name("move_right"), Inputs.key_name("interact")], "At the controls")
 			else:
-				_say("At the controls: mouse aims, left mouse works it, %s leaves" % Inputs.key_name("interact"))
+				_tip("At the controls: mouse aims, left mouse works it, %s leaves" % Inputs.key_name("interact"), "At the controls")
 		else:
 			_say(why)
 	elif m.menagerie.on and not m.menagerie.night:
@@ -1185,6 +1186,13 @@ func _drop_one() -> void:
 func _say(text: String) -> void:
 	if text != "" and text != "wait":
 		notice.emit(text)
+
+
+func _tip(text: String, short := "") -> void:
+	## How-to notes (Settings > Quick tips): the full text with tips on,
+	## `short` (or nothing) with them off. Feedback - "not enough scrap",
+	## "recharging" - goes through _say and always shows.
+	_say(text if bool(Config.get_value("quick_tips")) else short)
 
 
 func _physics_process(_delta: float) -> void:

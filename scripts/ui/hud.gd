@@ -1203,6 +1203,7 @@ func _sync_center(dt: float) -> void:
 	# JIT: falling with the Paper Airplane folded
 	var glide := jit.want(JitHints.GLIDE, rat.gear == "glider" and not rat.glider_open and not rat.on_floor \
 		and rat.vel.y < -4.0 and rat.held_by < 0 and rat.in_barrel < 0 and not rat.flying, dt)
+	glide = glide and bool(Config.get_value("quick_tips"))   # (Settings > Quick tips off: no hint notes)
 	_glide_hint.visible = glide
 	if glide:
 		_glide_hint.text = "[%s]  Open the Paper Airplane to glide" % Inputs.key_name("gear")
@@ -1542,11 +1543,12 @@ func _sync_jit(dt: float) -> void:
 		text = "[%s] Open Workshop" % Inputs.key_name("workshop")
 	elif text != "":
 		jit.want(JitHints.WORKSHOP, false, dt)
-	_jit_box.visible = text != "" and _dialog == null
+	var tips := bool(Config.get_value("quick_tips"))   # (Settings > Quick tips off: no hint notes)
+	_jit_box.visible = text != "" and _dialog == null and tips
 	if _jit_label.text != text:
 		_jit_label.text = text
 	# new gear on: a 3 s callout over its badge
-	var g := jit.gear_changed(rat.gear, dt) and _dialog == null
+	var g := jit.gear_changed(rat.gear, dt) and _dialog == null and tips
 	_gear_callout.visible = g
 	if g:
 		(_gear_callout.get_child(0) as Label).text = "[%s] Use %s" % [Inputs.key_name("gear"), ctl.item_name(rat.gear)]

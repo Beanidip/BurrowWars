@@ -316,6 +316,7 @@ const DEFAULTS := {
 	"window_mode": "fullscreen",     # windowed | fullscreen (borderless) | exclusive
 	"vsync": true,
 	"event_alerts": true,            # "CAT!" / "METEOR!" warning markers and text on screen
+	"quick_tips": true,              # how-to notes: under the crosshair (what's in hand, how to work it) and the just-in-time hints
 	"max_fps": 0,                    # 0 = no cap
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics
 	"render_scale": 1.0,             # 3D resolution, 0.5..1.0 (the HUD stays sharp)

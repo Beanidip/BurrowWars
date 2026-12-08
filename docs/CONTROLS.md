@@ -278,8 +278,12 @@ cannon or a cliff for the longest flights.
 - **Controls**: mouse sensitivity, camera distance, invert look, **Auto-Sprint**, **Button
   prompts**, the **Controller Layout** button, and every key (click a key, then press the new
   one).
-- **Video**: window mode, V-Sync, frame rate limit, graphics quality (Potato to Papercraft), 3D
-  resolution and field of view.
+- **Video**: window mode, V-Sync, event alerts, **Quick tips**, frame rate limit, graphics
+  quality (Potato to Papercraft), 3D resolution and field of view. **Quick tips** (on by
+  default) are the how-to notes above the pockets (what's in hand and how to work it, the
+  controls of a machine you climb into) and the just-in-time hints (Open Workshop, pass the
+  cheese, use new gear, open the Paper Airplane). Off, those notes say nothing or just a word
+  ("At the controls"); feedback such as "not enough scrap" or "recharging" always shows.
 - **Sound**: master, music and effects volume, **Next song** and **Test sound**.
 - **Controller**: the controller layout, stick look speed, vibration, and every button (**Remap
   all buttons**, **Reset buttons to default**).
