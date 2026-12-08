@@ -80,7 +80,7 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 
 Every key can be rebound (Esc > Settings & Controls). A controller works everywhere, menus
 included; its layout is in the pause menu (Esc / Start) during a match. On the results screen, W A S D and Space emote.
-**The full guide, keyboard and controller side by side: [docs/CONTROLS.md](docs/CONTROLS.md).**
+**The full guide, with screenshots of the screen, the Pack, the Workshop and the pause menu, and keyboard and controller side by side: [docs/CONTROLS.md](docs/CONTROLS.md).**
 
 **The hotbar and the quick keys.** Along the bottom: one bar of nine slots, and beside it four
 quick keys in a + shape, like a D-pad. Each pair of slots has a job, named above it:
