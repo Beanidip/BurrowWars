@@ -25,12 +25,14 @@ Eliminate duplicate information (the score was previously shown twice, stamina s
 Three balanced clusters with generous margins (safe for both 16:9 and Steam Deck 16:10):
 1. **Left — Rat Status:** Circular paper-cutout rat portrait (shows team bandana + equipped hat), large glowing **Carried Cheese Pips** (1–3 golden wedges), and **Scrap Counter**.
 2. **Center — 4 Smart Pocket Cards:**
-   - `1` **Blocks** | `2` **Mobility** | `3` **Traps & Defense** | `4` **Tools & Weapons**
+   - `1` **Tools** | `2` **Favorites ★** | `3` **Blocks** | `4` **Gizmos**
+     - *Tools:* Bonk, Tinker Wrench, Pump Gun. *Blocks:* every placeable block plus Chisel, Pantograph and Colour Brush. *Gizmos:* Mobility, Traps, Decoys, TNT, Team Stash, Siege machines, Sentries.
+     - *Favorites ★:* mirrors the owned items the player starred, from any pocket (never Gear). The pocket has a gold star badge in its corner, and so does any starred item's card on the HUD, in the Pack and in the Workshop. When empty it reads "No favorites yet - star things in the Pack (I)".
    - **Visual States (`images/04_ui_component_spec_sheet.jpg`):**
      - *Default:* Kraft-paper card, crisp icon, bottom-right stack count.
      - *Selected + Stacked:* Bright gold border (`scale = 1.08`), layered cardboard card edges peeking behind it, and `< Q` / `E >` (or D-pad Left/Right) flip tabs attached directly to the card's left and right sides. Hide the flip tabs if the pocket only has 1 item.
      - *Empty:* Soft dashed outline with subtle category icon.
-   - **Auto-Equip Rule:** Buying or picking up an item immediately adds it to its matching pocket. If that pocket was empty, it becomes the active item in that pocket automatically.
+   - **Auto-Equip Rule:** Buying or picking up an item immediately adds it to its matching pocket. If that pocket was empty, it becomes the active item in that pocket automatically. A starred item also shows in Favorites; if Favorites is empty, the first Gizmo bought in a match is starred for you.
 3. **Right — 2 Circular Cooldown Badges:**
    - **Class Ability 1 (`T` / `D-Pad Up`)** and **Worn Gear (`Tab` / `X`)**.
    - Use radial clock-wipe `TextureProgressBar` + bold seconds (`3.2s`) on cooldown, and a soft gold glow when active (Shield raised, Glider open, Bubble Shoes on). Never use tiny text states like *"ready"*.
@@ -42,7 +44,10 @@ Three balanced clusters with generous margins (safe for both 16:9 and Steam Deck
 Mid-match shopping must take under 3 seconds.
 - **3 Tabs Only in Matches:** `SHOP`, `TEAM STASH`, `CLASS`.
   - Remove `COLOURS` from the Workshop (it already opens via `C` / `Y` when holding paint tools).
-  - Tuck `PACK` into a subtle *"Manage Pockets"* button for advanced players who want to reorder pocket flip order.
+  - Tuck `PACK` into a subtle *"Manage Pockets"* button for advanced players who want to reorder pocket flip order or star items.
+- **One set of categories (Pack and Workshop):** `All`, `Tools`, `Blocks`, `Gizmos`, plus `Gear` in the Workshop. Each item's category is its HUD pocket (or Gear), from the same mapping the HUD uses. A Workshop chip with nothing for sale is hidden, so `Tools` disappears in modes that sell no tools.
+- **Star toggle:** every Workshop card and Pack tile (except Gear) has a star in its top-right corner. Click it or right-click the card (`Y` on a controller) to star or unstar the item for Favorites.
+- **Destination badge:** beside the Buy button, a gold-bordered badge says where the item will go: `-> [4] Gizmos`, `-> [3] Blocks`, `-> [Tab] Gear`.
 - **Class-Tailored "Recommended" Strip:** Pin 3 starter items at the top of `SHOP` based on the player's current class:
   - *Scout:* Spring, Jetpack, Mouse Trap
   - *Digger:* Ladder, Mobile TNT, Bubble Shoes

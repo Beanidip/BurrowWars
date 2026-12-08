@@ -226,8 +226,53 @@ func _workshop_layout(s: GameSession) -> void:
 		for c in (grids[0] as GridContainer).get_children():
 			shown += 1 if c.has_meta("shop_item") else 0
 		check(shown == ClassDefs.shop_in_order(s.m.menagerie.on).size(), "every item for sale has a card (%d)" % shown)
+	var chips: Array = []
+	for b: Button in d.find_children("*", "Button", true, false):
+		if b.has_meta("shop_page"):
+			chips.append(String(b.get_meta("shop_page")))
+	check(chips == ["all", "blocks", "gizmos", "gear"], "the chips: All, Blocks, Gizmos, Gear - no Tools, none sold here (%s)" % str(chips))
+	s.hud._shop_row("spring")
+	await frames(2)
+	var dest := ""
+	for c in s.hud._dialog.find_children("*", "PanelContainer", true, false):
+		if c.has_meta("destination"):
+			dest = String(c.get_meta("destination"))
+	check(dest == "-> [%s] Gizmos" % Inputs.key_name("pocket_4"), "beside Buy, where it goes: %s" % dest)
+	# a star in each card's corner: click it, right-click the card, or Y on a controller
+	var was := s.ctl.is_starred("ladder")
+	var card: Button = null
+	for b: Button in d.find_children("*", "Button", true, false):
+		if b.has_meta("shop_item") and String(b.get_meta("shop_item")) == "ladder":
+			card = b
+	var star: TextureButton = null
+	if card != null:
+		for c in card.get_children():
+			if c is TextureButton and c.has_meta("star_for"):
+				star = c as TextureButton
+	check(card != null and star != null, "the Ladder card has a star in its corner")
+	if star != null:
+		star.pressed.emit()
+		await frames(2)
+		check(s.ctl.is_starred("ladder") != was and (star.modulate.a > 0.9) == s.ctl.is_starred("ladder"), "clicking the star stars the Ladder (gold when starred)")
+		var rc := InputEventMouseButton.new()
+		rc.button_index = MOUSE_BUTTON_RIGHT
+		rc.pressed = true
+		card.gui_input.emit(rc)
+		await frames(2)
+		check(s.ctl.is_starred("ladder") == was, "a right click on the card flips it back")
+		Inputs.using_pad = true
+		card.grab_focus()
+		await tap_pad(JOY_BUTTON_Y)
+		check(s.ctl.is_starred("ladder") != was and s.hud._dialog_kind == "workshop", "Y on the focused card stars it too")
+		await tap_pad(JOY_BUTTON_Y)
+		check(s.ctl.is_starred("ladder") == was, "(and Y again unstars it)")
+		Inputs.using_pad = false
 	s.hud._shop_row("glider")
 	await frames(2)
+	for c in s.hud._dialog.find_children("*", "PanelContainer", true, false):
+		if c.has_meta("destination"):
+			dest = String(c.get_meta("destination"))
+	check(dest == "-> [%s] Gear" % Inputs.key_name("gear"), "gear goes on the Gear badge: %s" % dest)
 	check(s.hud._buy_button != null and s.hud._buy_button.text.begins_with("BUY — ") and s.hud._buy_button.text.ends_with("SCRAP"),
 		"picking a card fills the footer: one green %s button" % (s.hud._buy_button.text if s.hud._buy_button != null else "?"))
 	check(fits(d.get_child(1) as Control), "the Workshop fits the viewport")
@@ -338,8 +383,10 @@ func _pack_flow(s: GameSession) -> void:
 	## focus. Then in play: 1-4 pick a pocket, Q / E (D-pad Left / Right)
 	## and the pocket's number again flip inside it, the wheel and bumpers
 	## step through the four, wrapping.
+	## Stars: the star in a tile's corner, a right click or Y. The chips
+	## (All / Tools / Blocks / Gizmos) filter the list.
 	## Last, the controller loop: View opens the menu, LB reaches the
-	## Workshop, buy a Spring (it goes in the Mobility pocket), bumper to it,
+	## Workshop, buy a Spring (it goes in the Gizmos pocket), bumper to it,
 	## LT deploys.
 	var ctl := s.ctl
 	s.player.mats["dirt"] = maxi(int(s.player.mats["dirt"]), 5)   # (the Workshop test deposited it all)
@@ -352,13 +399,13 @@ func _pack_flow(s: GameSession) -> void:
 		check(s.hud._pack_tiles.has(it), "Manage Pockets shows %s" % ctl.item_name(it))
 	if s.hud._dialog != null:
 		check(fits((s.hud._dialog as Control).get_child(1) as Control), "Manage Pockets fits the viewport")
-	# click the Pantograph with the mouse: it becomes the Tools pocket's item, Tools in hand
+	# click the Pantograph with the mouse: it becomes the Blocks pocket's item, Blocks in hand
 	var panto: Button = s.hud._pack_tiles["pantograph"]
 	var scroller := panto.get_parent()
 	while scroller != null and not scroller is ScrollContainer:
 		scroller = scroller.get_parent()
 	if scroller != null:
-		(scroller as ScrollContainer).ensure_control_visible(panto)   # (scrolled down to the Tools)
+		(scroller as ScrollContainer).ensure_control_visible(panto)   # (scrolled down to the block tools)
 	await frames(3)
 	var at := panto.get_global_rect().get_center()
 	var headless := DisplayServer.get_name() == "headless"   # (no GUI mouse picking: the same signals, sent straight)
@@ -366,14 +413,14 @@ func _pack_flow(s: GameSession) -> void:
 	if headless:
 		panto.mouse_entered.emit()
 		await frames(2)
-	check(s.hud._pack_hl == "pantograph" and s.hud._pack_info.text.contains("Tools & Weapons pocket"), "the mouse over the Pantograph points at it: its pocket named")
+	check(s.hud._pack_hl == "pantograph" and s.hud._pack_info.text.contains("Blocks pocket"), "the mouse over the Pantograph points at it: its pocket named")
 	await mouse_button(at, true)
 	await mouse_button(at, false)
 	if headless:
 		panto.pressed.emit()
 	await frames(2)
-	check(ctl.picks[3] == "pantograph" and ctl.sel == 3 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "a click: the Pantograph is the Tools pocket's item, in hand")
-	check(String(s.hud._pack_bar[3].get_meta("item")) == "pantograph" and String((s.hud._pockets[3].card as Control).get_meta("item")) == "pantograph",
+	check(ctl.picks[2] == "pantograph" and ctl.sel == 2 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "a click: the Pantograph is the Blocks pocket's item, in hand")
+	check(String(s.hud._pack_bar[2].get_meta("item")) == "pantograph" and String((s.hud._pockets[2].card as Control).get_meta("item")) == "pantograph",
 		"the pockets in the menu and on the HUD show it straight away")
 	await shot("30_pack_assign")
 	# focus Bonk with the controller: the D-pad moves the focus, nothing is swung or flipped
@@ -382,36 +429,77 @@ func _pack_flow(s: GameSession) -> void:
 	check(s.hud._pack_hl == "bonk", "focus on Bonk points at it")
 	s.player.dig_cd = 0.0
 	await tap_pad(JOY_BUTTON_DPAD_RIGHT)
-	check(s.player.dig_cd <= 0.0 and ctl.picks[3] == "pantograph" and s.hud._dialog_kind == "inventory",
+	check(s.player.dig_cd <= 0.0 and ctl.picks[2] == "pantograph" and s.hud._dialog_kind == "inventory",
 		"D-pad right in the menu only moves the focus (no swing, no flip)")
 	(s.hud._pack_tiles["bonk"] as Button).grab_focus()
 	await frames(2)
 	await tap_pad(JOY_BUTTON_A)
-	check(ctl.picks[3] == "bonk" and s.hud._dialog_kind == "inventory", "A on Bonk: the Tools pocket's item, the menu still open")
+	check(ctl.picks[0] == "bonk" and ctl.sel == 0 and s.hud._dialog_kind == "inventory", "A on Bonk: the Tools pocket's item, in hand, the menu still open")
+	# stars: Y on the focused tile, its star, a right click; a gold star on the tile, the item in Favorites
+	var brush: Button = s.hud._pack_tiles["paintbrush"]
+	var was := ctl.is_starred("paintbrush")
+	brush.grab_focus()
+	await frames(2)
+	await tap_pad(JOY_BUTTON_Y)
+	check(ctl.is_starred("paintbrush") != was and ctl.pocket_items(1).has("paintbrush") != was and s.hud._dialog_kind == "inventory",
+		"Y stars the focused Colour Brush: it's in Favorites too")
+	check(s.hud._pack_info.text.contains("Favorites"), "the inspector says so")
+	var bstar: TextureButton = null
+	for c in brush.get_children():
+		if c is TextureButton and c.has_meta("star_for"):
+			bstar = c as TextureButton
+	check(bstar != null and (bstar.modulate.a > 0.9) == ctl.is_starred("paintbrush"), "a gold star in the tile's corner")
 	await shot("30b_pack_pad")
+	if bstar != null:
+		bstar.pressed.emit()
+		await frames(2)
+		check(ctl.is_starred("paintbrush") == was and (bstar.modulate.a > 0.9) == was, "clicking the star flips it back")
+	var rc := InputEventMouseButton.new()
+	rc.button_index = MOUSE_BUTTON_RIGHT
+	rc.pressed = true
+	brush.gui_input.emit(rc)
+	await frames(2)
+	check(ctl.is_starred("paintbrush") != was, "a right click on the tile stars it")
+	ctl.set_star("paintbrush", was)
+	check(not s.hud._pack_tiles.has("gloves") or (s.hud._pack_tiles["gloves"] as Button).get_children().all(func(c: Node) -> bool: return not c.has_meta("star_for")),
+		"(gear has no star)")
+	# the chips: the same categories as the Workshop
+	var pchips: Array = []
+	for b: Button in s.hud._dialog.find_children("*", "Button", true, false):
+		if b.has_meta("pack_page"):
+			pchips.append(String(b.get_meta("pack_page")))
+	check(pchips == ["all", "tools", "blocks", "gizmos"], "Manage Pockets' chips: All, Tools, Blocks, Gizmos (%s)" % str(pchips))
+	s.hud._pack_page("gizmos")
+	await frames(3)
+	check(not s.hud._pack_tiles.has("dirt") and not s.hud._pack_tiles.has("bonk") and s.hud._pack_tiles.has("ladder"), "Gizmos: only the gizmos")
+	s.hud._pack_page("all")
+	await frames(3)
+	check(s.hud._pack_tiles.has("dirt") and s.hud._pack_tiles.has("bonk"), "All: everything again")
 	Inputs.using_pad = false
 	await press("inventory")
 	check(s.hud._dialog == null and not ctl.ui_open, "I closes Manage Pockets")
-	# the cards: four, square, the one in hand larger with its flip tabs
+	# the cards: four, square, the one in hand larger with its flip tabs; a star on Favorites
+	ctl.pick_pocket(2)
 	await frames(2)
 	var sq := s.hud._pockets.size() == 4
 	for pk: Dictionary in s.hud._pockets:
 		var card := pk.card as Control
 		sq = sq and is_equal_approx(card.size.x, card.size.y)
 	check(sq, "four square Pocket Cards")
-	check((s.hud._pockets[3].stack as Control).scale.x > 1.05 and (s.hud._pockets[0].stack as Control).scale.x < 1.01,
+	check((s.hud._pockets[2].stack as Control).scale.x > 1.05 and (s.hud._pockets[0].stack as Control).scale.x < 1.01,
 		"the pocket in hand is drawn a little larger")
-	check((s.hud._pockets[3].tabs[1] as Control).modulate.a > 0.9 and (s.hud._pockets[0].tabs[1] as Control).modulate.a < 0.1
-		and ((s.hud._pockets[3].tabs[1] as Control).get_meta("label") as Label).text == "E >", "and only it shows its flip tabs (< Q, E >)")
-	check(((s.hud._pockets[3].backs[0]) as Control).visible, "with card edges peeking out behind (more than one thing in it)")
-	# play: 4, E / Q, D-pad right, 4 again, the wheel, the bumpers (looking at the sky: a swing at the air)
+	check((s.hud._pockets[2].tabs[1] as Control).modulate.a > 0.9 and (s.hud._pockets[0].tabs[1] as Control).modulate.a < 0.1
+		and ((s.hud._pockets[2].tabs[1] as Control).get_meta("label") as Label).text == "E >", "and only it shows its flip tabs (< Q, E >)")
+	check(((s.hud._pockets[2].backs[0]) as Control).visible, "with card edges peeking out behind (more than one thing in it)")
+	check((s.hud._pockets[1].star as Control).visible and not (s.hud._pockets[0].star as Control).visible, "a gold star on the Favorites pocket")
+	check(PlayerController.POCKETS.size() == 4 and String(s.hud._pockets[1].role) == "favorites", "pocket 2 is Favorites")
+	# play: 1, 3, D-pad right, Q, 3 again, the wheel, the bumpers (looking at the sky: a swing at the air)
 	look_at(s, s.player.position + Vector3(0.3, 40.0, 0.0))
 	await frames(4)
 	await tap_key(KEY_1)
-	await tap_key(KEY_4)
-	check(ctl.sel == 3 and ctl.current() == "bonk" and s.hud._hand_label.text == "BONK IN HAND", "4: the Tools pocket, Bonk in hand")
-	await tap_key(KEY_E)
-	check(ctl.current() == "pantograph" and ctl.tool == PlayerController.Tool.PANTOGRAPH, "E flips to the Pantograph")
+	check(ctl.sel == 0 and ctl.current() == "bonk" and s.hud._hand_label.text == "BONK IN HAND", "1: the Tools pocket, Bonk in hand")
+	await tap_key(KEY_3)
+	check(ctl.sel == 2 and ctl.current() == "pantograph" and ctl.tool == PlayerController.Tool.PANTOGRAPH, "3: the Blocks pocket, the Pantograph picked there")
 	await frames(2)
 	check(s.hud._hand_label.text == "PANTOGRAPH IN HAND" and s.hud._verb_labels[0].text == "Mark corner", "the hand label names it, and the triggers' verbs")
 	check(s.hud._verb_hint.modulate.a > 0.9, "a special tool's two verbs show under the crosshair")
@@ -421,8 +509,8 @@ func _pack_flow(s: GameSession) -> void:
 	check(ctl.current() == "paintbrush", "D-pad right (E): the Colour Brush")
 	await tap_key(KEY_Q)
 	check(ctl.current() == "pantograph", "Q flips back")
-	await tap_key(KEY_4)
-	check(ctl.current() == "paintbrush" and ctl.sel == 3, "4 again flips on too")
+	await tap_key(KEY_3)
+	check(ctl.current() == "paintbrush" and ctl.sel == 2, "3 again flips on too")
 	var seen := {}
 	for i in 4:
 		var wheel := InputEventMouseButton.new()
@@ -432,18 +520,19 @@ func _pack_flow(s: GameSession) -> void:
 		Input.parse_input_event(wheel)
 		await frames(2)
 		seen[ctl.sel] = true
-	check(seen.size() == 4 and ctl.sel == 3, "the wheel steps through all four pockets and round again (%d seen)" % seen.size())
+	check(seen.size() == 4 and ctl.sel == 2, "the wheel steps through all four pockets and round again (%d seen)" % seen.size())
+	await tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
 	await tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(ctl.sel == 0, "RB past pocket 4 wraps to pocket 1")
 	await tap_pad(JOY_BUTTON_LEFT_SHOULDER)
 	check(ctl.sel == 3, "LB back to pocket 4")
 	await frames(3)
 	await shot("31_pockets_pad")
-	# the controller loop at base: View -> the menu, LB -> Workshop, buy a Spring, bumper to Mobility, LT deploys
+	# the controller loop at base: View -> the menu, LB -> Workshop, buy a Spring, bumper to Gizmos, LT deploys
 	ctl.default_layout()
 	ctl._apply()
 	s.player.gadgets.erase("spring")
-	for g: String in PlayerController.MOBILITY:
+	for g: String in PlayerController.GIZMOS:
 		s.player.gadgets.erase(g)
 	s.player.scrap = 12
 	await tap_pad(JOY_BUTTON_BACK)
@@ -451,15 +540,15 @@ func _pack_flow(s: GameSession) -> void:
 	s.hud.shop_pick = ""
 	s.hud._shop_row("spring")
 	s.hud._shop_row("spring")
-	check(int(s.player.gadgets.get("spring", 0)) == 1 and ctl.pocket_item(1) == "spring", "a Spring bought: the empty Mobility pocket's item")
-	check(s.hud._dialog_notice.text.begins_with("Spring in your Mobility pocket") and s.hud._dialog_notice.text.contains("%d scrap left." % s.player.scrap),
+	check(int(s.player.gadgets.get("spring", 0)) == 1 and ctl.pocket_item(3) == "spring", "a Spring bought: the empty Gizmos pocket's item")
+	check(s.hud._dialog_notice.text.begins_with("Spring in your Gizmos pocket") and s.hud._dialog_notice.text.contains("%d scrap left." % s.player.scrap),
 		"and says so: %s" % s.hud._dialog_notice.text)
 	await tap_pad(JOY_BUTTON_BACK)
 	check(s.hud._dialog == null, "View closes the menu")
 	await frames(3)
-	ctl.pick_pocket(0)
+	ctl.pick_pocket(2)
 	await tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
-	check(ctl.current() == "spring" and s.player.equipped == "spring", "RB to the Mobility pocket: the Spring in hand")
+	check(ctl.sel == 3 and ctl.current() == "spring" and s.player.equipped == "spring", "RB to the Gizmos pocket: the Spring in hand")
 	s.player.position = Vector3(20.5, s.m.world.surface_y(20, 30), 30.5)   # (out of the protected base)
 	s.player.vel = Vector3.ZERO
 	await frames(5)
@@ -944,10 +1033,11 @@ func _run() -> void:
 	s.player.gadgets["ladder"] = 5
 	s.player.gadgets["conveyor"] = 5
 	s.ctl.set_pick("ladder", false)
-	s.ctl.pick_pocket(1)
-	check(s.player.equipped == "ladder", "2: the ladder, the Mobility pocket's item")
+	s.ctl.pick_pocket(0)
+	s.ctl.pick_pocket(3)   # (from another pocket: 4 pressed again would flip)
+	check(s.player.equipped == "ladder", "4: the ladder, the Gizmos pocket's item")
 	s.ctl.cycle_pocket(1)
-	check(s.ctl.current() != "ladder" and s.ctl.sel == 2, "the wheel steps on from a gadget to the next pocket (now %s)" % s.ctl.current())
+	check(s.ctl.current() != "ladder" and s.ctl.sel == 0, "the wheel steps on from a gadget to the next pocket (now %s)" % s.ctl.current())
 	s.ctl.select("gadgets", "conveyor")
 	var floor_cell := pad + Vector3i(-2, -1, -5)
 	look_at(s, Vector3(floor_cell) + Vector3(0.85, 1.0, 0.5))      # near the +X edge of the top face

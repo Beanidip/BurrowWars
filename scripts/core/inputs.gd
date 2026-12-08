@@ -13,11 +13,11 @@ const KEYS := {
 	"descend": [KEY_CTRL, "Down: climb / swim / fly down, dive (with right mouse: set a gadget down gently)"],
 	"dash": [KEY_SHIFT, "Dash"],
 	"camera_toggle": [KEY_V, "First / third person"],
-	# the 4 Smart Pockets: 1 Blocks, 2 Mobility, 3 Traps & Defense, 4 Tools & Weapons
-	"pocket_1": [KEY_1, "Pocket 1: Blocks (again: the next block)"],
-	"pocket_2": [KEY_2, "Pocket 2: Mobility (again: the next one)"],
-	"pocket_3": [KEY_3, "Pocket 3: Traps & Defense (again: the next one)"],
-	"pocket_4": [KEY_4, "Pocket 4: Tools & Weapons (again: the next one)"],
+	# the 4 Smart Pockets: 1 Tools, 2 Favorites, 3 Blocks, 4 Gizmos
+	"pocket_1": [KEY_1, "Pocket 1: Tools (again: the next one)"],
+	"pocket_2": [KEY_2, "Pocket 2: Favorites - what you starred (again: the next one)"],
+	"pocket_3": [KEY_3, "Pocket 3: Blocks and block tools (again: the next one)"],
+	"pocket_4": [KEY_4, "Pocket 4: Gizmos (again: the next one)"],
 	"pocket_flip_prev": [KEY_Q, "Flip the pocket: previous item"],
 	"pocket_flip_next": [KEY_E, "Flip the pocket: next item"],
 	"quick_ability_1": [KEY_T, "Class ability 1"],

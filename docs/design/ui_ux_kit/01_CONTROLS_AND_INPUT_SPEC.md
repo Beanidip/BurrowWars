@@ -13,9 +13,19 @@ Reference mockup: `images/08_controller_layout_diagram.jpg` and `images/02_hud_c
    - Listen in `_input(event)` for the most recent active device: any `InputEventJoypadButton` or `InputEventJoypadMotion` (above `0.25` deadzone) immediately switches `UIInputMode` to Controller (detecting Xbox / Steam Deck vs. PlayStation glyphs via `Input.get_joy_name(device)`). Any `InputEventKey` or `InputEventMouseButton` switches back to KBM.
    - Emit a global signal `input_glyph_mode_changed(mode)` so all HUD nodes swap icons on the fly.
 3. **4 Smart Pockets eliminate slot-management friction:**
-   - Replace the 9-slot bar + `+ pad` + `R` (Last Weapon) with **4 Pocket Cards**: `1` Blocks, `2` Mobility, `3` Traps & Defense, `4` Tools & Weapons.
+   - Replace the 9-slot bar + `+ pad` + `R` (Last Weapon) with **4 Pocket Cards**: `1` Tools, `2` Favorites ★, `3` Blocks, `4` Gizmos.
+     - **Tools:** Bonk, Tinker Wrench, Pump Gun.
+     - **Favorites ★:** mirrors every owned item the player has starred, from any pocket (never worn Gear).
+     - **Blocks:** Dirt, Stone, Ice, Obsidian, Team Block, Team Gate, Painted Blocks, plus the block-editing tools: Chisel (carve), Pantograph (copy), Colour Brush (paint).
+     - **Gizmos:** every Mobility item, Trap, Decoy, TNT, Team Stash, Siege machine and Sentry.
    - Tapping the active pocket's number key again, or pressing `Q`/`E` (`D-Pad Left`/`Right`), flips through owned items inside that pocket.
-   - Because Slot `4` is always Tools & Weapons, `R` is no longer needed—freeing `D-Pad Down` on controller for **Class Ability 2**.
+   - Because Slot `1` is always Tools, `R` is no longer needed—freeing `D-Pad Down` on controller for **Class Ability 2**.
+   - **One category list:** each item's home pocket (or Gear) is also its Workshop and Pack category (`PlayerController.shop_category`). Nothing else defines categories.
+5. **Favorites ★ (Pocket 2):**
+   - In the Pack and the Workshop, toggle a star on an item: click the star in the card's corner or right-click the card (KBM), or press `Y` on the focused card (Controller). Starred items get a gold ★ and appear in Pocket 2 as well as in their home pocket.
+   - Starred item IDs are saved per class in `user://career.cfg` (section `favorites`).
+   - Each class starts with default stars, so Pocket 2 is never empty for a new player: Digger (Dynamite, Ladder, Chisel), Scout (Spring, Trap, Bonk), Builder (Team Block, Team Gate, Spring), Saboteur (Mobile TNT, Dynamite, Trap), Chisel Maestro (Chisel, Pantograph, Colour Brush).
+   - If Pocket 2 is still empty, the first Gizmo bought in a match is starred automatically (once per match).
 4. **Crosshair-gated `X` priority on Controller:**
    - `X` handles both **Use Gear** and **Enter/Leave Machine or Cannon**.
    - **Rule:** A machine or cannon ONLY claims `X` when the player's crosshair raycast directly hits that machine within interact reach (`4.5` blocks). Standing beside a friendly bulldozer while looking away MUST trigger **Gear** (e.g., Rat Knight Shield / Jetpack).
@@ -40,7 +50,8 @@ Reference mockup: `images/08_controller_layout_diagram.jpg` and `images/02_hud_c
 | | Tool Settings (Paint Colours / Blueprint Flip) | `tool_settings` | `C` | `Y` (tap, only when paint/blueprint tool in hand) | Never conflicts with Ping when non-paint tool is out |
 | **4 Smart Pockets** | Select Pocket 1–4 | `pocket_1` .. `pocket_4` | `1` `2` `3` `4` | — | Tapping already-selected pocket cycles to next item inside it |
 | | Next / Prev Pocket | `pocket_next` / `pocket_prev` | `Mouse Wheel` | `RB` / `LB` | Wraps 4 <-> 1 (at most 2 clicks to reach any pocket) |
-| | Flip Item Inside Active Pocket | `pocket_flip_prev` / `pocket_flip_next` | `Q` / `E` | `D-Pad Left` / `D-Pad Right` | Cycles owned items in that pocket's category |
+| | Flip Item Inside Active Pocket | `pocket_flip_prev` / `pocket_flip_next` | `Q` / `E` | `D-Pad Left` / `D-Pad Right` | Cycles owned items in that pocket's category (Pocket 2: the starred items) |
+| | Star / Unstar for Favorites ★ | *(UI)* | Click the card's star, or `RMB` on the card | `Y` (in Pack / Workshop) | Mirrors the item into Pocket 2; saved per class |
 | **Abilities & Gear** | Class Ability 1 | `ability_1` | `T` | `D-Pad Up` | Fires without changing active hand |
 | | Class Ability 2 | `ability_2` | `X` | `D-Pad Down` | Fires without changing active hand |
 | | Use / Toggle Worn Gear | `gear_use` | `Tab` | `X` (when crosshair not on machine) | Jetpack burst, Shield raise, Bubble/Glider toggle, Grapple equip |

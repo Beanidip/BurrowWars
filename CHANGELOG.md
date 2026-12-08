@@ -51,6 +51,17 @@
 | **`tools/check.sh` green again**: the headless smoke run had 6 failures since Phase 2 (the stamina-arc check counted frames, which fly by headless; Manage Pockets expected dirt the Workshop test had just deposited; GUI mouse picking doesn't happen headless, so the Pantograph hover / click now sends the tile's own signals there). And the gate tripped on an engine error from decompressing an empty block overlay (`on == 0`) in a world snapshot, now skipped | `tests/smoke_runner.gd`, `world/voxel_world.gd` |
 | The UI/UX implementation kit's reference mockups are kept in `docs/design/ui_ux_kit/`; the temporary kit folder is gone | `docs/design/ui_ux_kit/` |
 
+### Pockets: Tools / Favorites ★ / Blocks / Gizmos
+
+| Change | Files |
+|---|---|
+| **New pockets**: **1 Tools** (Bonk, Tinker Wrench, Pump Gun), **2 Favorites ★**, **3 Blocks** (every placeable block plus the Chisel, Pantograph and Colour Brush), **4 Gizmos** (mobility, traps, decoys, TNT, team stashes, siege machines, sentries). Gear stays on its badge (Tab / X). A loadout saved with the old four pockets moves each item to its new home pocket | `actors/player_controller.gd` |
+| **Favorites ★**: star anything that lives in a pocket and it also shows in pocket 2, without leaving its own pocket. Star it with the star in a card's corner or a right click in Manage Pockets and the Workshop, or Y on a controller. A gold star marks the Favorites pocket and any starred item's card. Stars are saved per class (`favorites` in `user://career.cfg`). Each class starts with three (Digger: Dynamite, Ladder, Chisel; Scout: Spring, Trap, Bonk; Builder: Team Block, Team Gate, Spring; Saboteur: Mobile TNT, Dynamite, Trap; Chisel Maestro: Chisel, Pantograph, Colour Brush). With Favorites still empty, the first gizmo bought in a match is starred for you | `actors/player_controller.gd`, `core/career.gd`, `ui/hud.gd` |
+| **One set of categories**: the Workshop and Manage Pockets share chips: **All, Tools, Blocks, Gizmos**, plus **Gear** in the Workshop. An item's category is its home pocket (`PlayerController.shop_category`), so the shop table no longer carries its own. A Workshop chip with nothing for sale hides, so Tools only shows where a tool is sold | `match/class_defs.gd`, `ui/hud.gd` |
+| **Destination badge** beside Buy: `-> [4] Gizmos`, `-> [3] Blocks`, `-> [Tab] Gear` | `ui/hud.gd` |
+| The tutorial, How to Play, the input descriptions and the controls guide name the new pockets | `match/tutorial.gd`, `ui/main_menu.gd`, `core/inputs.gd`, `docs/` |
+| Tests: `smart_pockets` rewritten for the new pockets, plus `favorite_stars` (defaults, saving per class, mirroring, auto-star, unstarring) and `shop_categories` (one mapping, the Tools chip hiding, destination badges); the smoke and controller runners star items in the Pack and Workshop | `tests/` |
+
 ## Unreleased - Cheese relay, rat-launching cannons, gloves grab hazards, Paper Airplane
 
 | Change | Files |

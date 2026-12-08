@@ -79,6 +79,24 @@ static func hint_used(id: String) -> void:
 		Log.warn("could not save the hints seen (error %d)" % err)
 
 
+static func stars(class_id: String, defaults: Array = []) -> Array:
+	## The starred entries (the Favorites pocket) saved for a class, in the
+	## order starred; a class never changed by the player gets `defaults`.
+	var f := _file()
+	if not f.has_section_key("favorites", class_id):
+		return defaults.duplicate()
+	var v: Variant = f.get_value("favorites", class_id, [])
+	return (v as Array).duplicate() if v is Array else defaults.duplicate()
+
+
+static func set_stars(class_id: String, list: Array) -> void:
+	var f := _file()
+	f.set_value("favorites", class_id, Array(list).duplicate())   # (a copy: never the caller's live list)
+	var err := Config.write_atomic(path, func(tmp: String) -> int: return f.save(tmp))
+	if err != OK:
+		Log.warn("could not save the starred items (error %d)" % err)
+
+
 static func reset_for_tests(p: String) -> void:
 	path = p
 	_cfg = null

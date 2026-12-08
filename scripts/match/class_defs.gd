@@ -47,68 +47,69 @@ const CLASSES := {
 	},
 }
 
-# Workshop stock. kind "gadget" goes to the Pack (and the first free slot of its pair), "mat" to materials.
+# Workshop stock. kind "gadget" goes in its home pocket, "mat" to materials, "gear" on the Gear badge.
+# Each item's category comes from its pocket (category()), never from this table.
 # Descriptions name keys as {action}: describe() fills in the current binding.
 const SHOP := [
-	{"id": "ladder", "name": "Ladder x3", "kind": "gadget", "qty": 3, "cost": 4, "cat": "Mobility",
+	{"id": "ladder", "name": "Ladder x3", "kind": "gadget", "qty": 3, "cost": 4,
 		"desc": "Climb with {jump}, descend with {descend}. Aim at a ladder's top or bottom half and press {place} to extend the stack that way."},
-	{"id": "spring", "name": "Spring", "kind": "gadget", "qty": 1, "cost": 6, "cat": "Mobility",
+	{"id": "spring", "name": "Spring", "kind": "gadget", "qty": 1, "cost": 6,
 		"desc": "Trampoline. Launches anything that lands on it - friend or foe."},
-	{"id": "highway", "name": "Highway x4", "kind": "gadget", "qty": 4, "cost": 5, "cat": "Mobility",
+	{"id": "highway", "name": "Highway x4", "kind": "gadget", "qty": 4, "cost": 5,
 		"desc": "Plank road, laid into the floor you aim at. Rats run 60% faster on it, even hauling cheese."},
-	{"id": "conveyor", "name": "Conveyor x3", "kind": "gadget", "qty": 3, "cost": 6, "cat": "Mobility",
+	{"id": "conveyor", "name": "Conveyor x3", "kind": "gadget", "qty": 3, "cost": 6,
 		"desc": "Laid into the floor you aim at. Runs toward the bright edge of your target square."},
-	{"id": "trap", "name": "Mouse Trap", "kind": "gadget", "qty": 1, "cost": 5, "cat": "Traps",
+	{"id": "trap", "name": "Mouse Trap", "kind": "gadget", "qty": 1, "cost": 5,
 		"desc": "Snaps on enemy rats: short stun and they drop a cheese."},
-	{"id": "tnt", "name": "TNT", "kind": "gadget", "qty": 1, "cost": 8, "cat": "Traps",
+	{"id": "tnt", "name": "TNT", "kind": "gadget", "qty": 1, "cost": 8,
 		"desc": "Hit it to light a 2 s fuse. Blows up Team Blocks and cracks Team Gates (two blasts break one). Saboteurs detonate remotely. Chains."},
-	{"id": "teamblock", "name": "Team Block x4", "kind": "gadget", "qty": 4, "cost": 4, "cat": "Construction",
+	{"id": "teamblock", "name": "Team Block x4", "kind": "gadget", "qty": 4, "cost": 4,
 		"desc": "A block in team colours: solid floor or wall for your team, thin air for enemies (and nothing they can dig). TNT blows it up. Dig it to take it back."},
-	{"id": "stash", "name": "Team Stash", "kind": "gadget", "qty": 1, "cost": 12, "max": 2, "cat": "Construction",
+	{"id": "stash", "name": "Team Stash", "kind": "gadget", "qty": 1, "cost": 12, "max": 2,
 		"desc": "Place it anywhere outside the bases. Your team deposits and takes scrap, dirt, stone, ice and obsidian here (or at base) with B. Only 5 TNT blasts break it - and the shared pool survives."},
-	{"id": "gate", "name": "Team Gate", "kind": "gadget", "qty": 1, "cost": 7, "cat": "Construction",
+	{"id": "gate", "name": "Team Gate", "kind": "gadget", "qty": 1, "cost": 7,
 		"desc": "See-through door. Your team walks through. Two TNT blasts (or ten wrecking-ball hits) break it; cracks show the damage."},
-	{"id": "dynamite", "name": "Mobile TNT x2", "kind": "gadget", "qty": 2, "cost": 7, "cat": "Traps",
+	{"id": "dynamite", "name": "Mobile TNT x2", "kind": "gadget", "qty": 2, "cost": 7,
 		"desc": "Bouncy dynamite stick, 3 s fuse: a TNT blast wherever it ends up, Team Blocks and Gates included. {place} throws it, {descend} + {place} sets it down gently. Springs launch it, conveyors carry it, ice lets it slide."},
-	{"id": "impulse", "name": "Impulse Grenade x2", "kind": "gadget", "qty": 2, "cost": 8, "cat": "Mobility",
+	{"id": "impulse", "name": "Impulse Grenade x2", "kind": "gadget", "qty": 2, "cost": 8,
 		"desc": "{place} throws it; it sticks to whatever it hits - ground, wall or rat (springs and wall springs bounce it on, conveyors carry it along) - and a moment later bursts, throwing everyone near it away (you too), with loose cheese, dynamite and wind-ups. It damages nothing and nobody drops cheese. {descend} + {place} drops it at your feet: launch yourself."},
-	{"id": "sticky", "name": "Sticky Trap x2", "kind": "gadget", "qty": 2, "cost": 4, "cat": "Traps",
+	{"id": "sticky", "name": "Sticky Trap x2", "kind": "gadget", "qty": 2, "cost": 4,
 		"desc": "Glue pad. Enemy rats wade through at half speed; rolling dynamite stops dead."},
-	{"id": "pitfall", "name": "Pitfall x2", "kind": "gadget", "qty": 2, "cost": 5, "cat": "Traps",
+	{"id": "pitfall", "name": "Pitfall x2", "kind": "gadget", "qty": 2, "cost": 5,
 		"desc": "Fake turf. Solid for your team, a hole for everyone and everything else."},
-	{"id": "wallspring", "name": "Wall Spring", "kind": "gadget", "qty": 1, "cost": 6, "cat": "Mobility",
+	{"id": "wallspring", "name": "Wall Spring", "kind": "gadget", "qty": 1, "cost": 6,
 		"desc": "Sideways bumper block. Shoves away any rat that comes within a block of it, and flings back dynamite that runs into it."},
-	{"id": "cannon", "name": "Scrap Cannon", "kind": "gadget", "qty": 1, "cost": 26, "max": 2, "cat": "Siege",
+	{"id": "cannon", "name": "Scrap Cannon", "kind": "gadget", "qty": 1, "cost": 26, "max": 2,
 		"desc": "{interact} to pilot it, mouse to aim, {dig} to fire (2 scrap a shot). Blasts a 3x3x3 hole - 3 dig hits in the middle - and throws enemies near it."},
-	{"id": "crane", "name": "Wrecking Crane", "kind": "gadget", "qty": 1, "cost": 30, "max": 2, "cat": "Siege",
+	{"id": "crane", "name": "Wrecking Crane", "kind": "gadget", "qty": 1, "cost": 30, "max": 2,
 		"desc": "{interact} to pilot it, mouse to turn, {dig} to pump the swing. The ball smashes through block after block; the faster it swings, the harder it hits."},
-	{"id": "dozer", "name": "Bulldozer", "kind": "gadget", "qty": 1, "cost": 28, "max": 2, "cat": "Siege",
+	{"id": "dozer", "name": "Bulldozer", "kind": "gadget", "qty": 1, "cost": 28, "max": 2,
 		"desc": "{interact} to pilot it, {left} / {right} to turn it, {dig} to ram the blade: 3 wide, 2 high. Has no engine - feed it conveyors."},
-	{"id": "scrap_sentry", "name": "Scrap Sentry", "kind": "gadget", "qty": 1, "cost": 50, "max": 3, "cat": "Defense", "menagerie": true,
+	{"id": "scrap_sentry", "name": "Scrap Sentry", "kind": "gadget", "qty": 1, "cost": 50, "max": 3, "menagerie": true,
 		"desc": "An automatic turret that shoots scrap at automatons. Whack it with the Tinker Wrench to repair it (1 scrap) or, in full repair, upgrade it: twin barrels (16 scrap), then a rotary cannon (28 scrap)."},
-	{"id": "glue_sentry", "name": "Glue Sentry", "kind": "gadget", "qty": 1, "cost": 50, "max": 3, "cat": "Defense", "menagerie": true,
+	{"id": "glue_sentry", "name": "Glue Sentry", "kind": "gadget", "qty": 1, "cost": 50, "max": 3, "menagerie": true,
 		"desc": "Sprays glue that slows automatons down. Upgrade with the Tinker Wrench: a wide spray (16 scrap), then glue that pools on the ground and keeps slowing everything that walks through (28 scrap)."},
-	{"id": "ice", "name": "Ice x4", "kind": "mat", "qty": 4, "cost": 3, "cat": "Construction",
-		"desc": "Slippery block. Flip to it in your Blocks pocket, place with right mouse."},
-	{"id": "jetpack", "name": "Jetpack", "kind": "gear", "qty": 1, "cost": 14, "cat": "Gear",
+	{"id": "ice", "name": "Ice x4", "kind": "mat", "qty": 4, "cost": 3,
+		"desc": "Slippery block. Flip to it in your Blocks pocket (3), place with right mouse."},
+	{"id": "jetpack", "name": "Jetpack", "kind": "gear", "qty": 1, "cost": 14,
 		"desc": "Wear it, then press {gear}: a burst of thrust lifts you over trenches and up cliffs, half as high while you carry cheese. 5 s to cool down after each burst. One piece of gear at a time."},
-	{"id": "bubbles", "name": "Bubble Shoes", "kind": "gear", "qty": 1, "cost": 10, "cat": "Gear",
+	{"id": "bubbles", "name": "Bubble Shoes", "kind": "gear", "qty": 1, "cost": 10,
 		"desc": "Press {gear} to switch them on or off. While on, stepping off an edge blows a bubble under your feet instead of falling: a bridge as you walk, each bubble 2 scrap, popping after 10 s. Jump to drop off on purpose. One piece of gear at a time."},
-	{"id": "decoy", "name": "Cheese Decoy", "kind": "gadget", "qty": 1, "cost": 12, "cat": "Traps",
+	{"id": "decoy", "name": "Cheese Decoy", "kind": "gadget", "qty": 1, "cost": 12,
 		"desc": "Looks exactly like Golden Cheese - even its name, to the other team. An enemy who digs it gets a face full of stink and is dazed. Single use. Dig your own to take it back."},
-	{"id": "teleporter", "name": "Teleporter Set", "kind": "gadget", "qty": 2, "cost": 16, "max": 2, "cat": "Mobility",
+	{"id": "teleporter", "name": "Teleporter Set", "kind": "gadget", "qty": 2, "cost": 16, "max": 2,
 		"desc": "A one-way pair of pads. {place} puts down the entrance, then {place} again the exit. Your team stands on the entrance for half a second and pops out at the exit; then it recharges for 6 s. Cheese can't go through. One set per rat: dig a pad of yours to pick it up and move it; if one gets broken, buying tops you up for half price."},
-	{"id": "windup", "name": "Wind-up Decoy", "kind": "gadget", "qty": 1, "cost": 14, "cat": "Traps",
+	{"id": "windup", "name": "Wind-up Decoy", "kind": "gadget", "qty": 1, "cost": 14,
 		"desc": "A clockwork rat in your colours, wearing your name and holding a Golden Cheese high. {place} sets it marching the way you face: it hops up steps, turns at walls and drops crumbs like a real carrier. An enemy who bonks it gets a TNT blast. Left alone it goes off after 20 s."},
-	{"id": "squeaker", "name": "Squeaker Pad", "kind": "gadget", "qty": 1, "cost": 15, "cat": "Traps",
+	{"id": "squeaker", "name": "Squeaker Pad", "kind": "gadget", "qty": 1, "cost": 15,
 		"desc": "An alarm on the floor: when an enemy steps on it, it squeaks for everyone nearby and drops a beacon your team sees for 8 s. Three squeaks, then it's spent."},
-	{"id": "shroombag", "name": "Mushroom Bag", "kind": "gear", "qty": 1, "cost": Config.SHROOM_BAG_COST, "cat": "Gear",
+	{"id": "shroombag", "name": "Mushroom Bag", "kind": "gear", "qty": 1, "cost": Config.SHROOM_BAG_COST,
 		"desc": "Comes with 5 mushrooms and holds up to 10. Breaking mushroom blocks fills it (instead of the boost there and then). Press {gear} to eat one: 6 s of faster running and quick stamina. One piece of gear at a time."},
-	{"id": "gloves", "name": "Rat Grapple Gloves", "kind": "gear", "qty": 1, "cost": Config.GLOVES_COST, "cat": "Gear",
+	{"id": "gloves", "name": "Rat Grapple Gloves", "kind": "gear", "qty": 1, "cost": Config.GLOVES_COST,
 		"desc": "Press {gear} to take them in hand, then {place} beside a teammate picks them up (enemies can't be grabbed) - or a lit Mobile TNT stick, Impulse Grenade or Wind-up Decoy (anyone's: the fuse keeps burning), or yanks loose cheese, scrap or a stash up to 5 blocks off into your arms. Hold {place} to charge a throw - an arc shows where it'll land - and let go to throw. After letting go, 5 s before you can pick anyone up again. You walk a bit slower while carrying; they keep any cheese, and can break free by pressing jump three times quickly. One piece of gear at a time."},
-	{"id": "glider", "name": "Paper Airplane", "kind": "gear", "qty": 1, "cost": Config.GLIDER_COST, "cat": "Gear",
+	{"id": "glider", "name": "Paper Airplane", "kind": "gear", "qty": 1, "cost": Config.GLIDER_COST,
 		"desc": "Folded from a map. Two states: press {gear} to OPEN it - every fall becomes a glide that you steer by looking - and {gear} again to CLOSE it for an ordinary fall (and your double jump). Leap off a peak, a counter or a bumper and sail across the arena. Carrying cheese makes the glide much steeper - good for an escape, not for crossing the map. Springs, cannons and Low Gravity send it further. One piece of gear at a time."},
-	{"id": "shield", "name": "Rat Knight Shield", "kind": "gear", "qty": 1, "cost": 12, "cat": "Gear",
+	{"id": "shield", "name": "Rat Knight Shield", "kind": "gear", "qty": 1, "cost": 12,
 		"desc": "Wear it, then press {gear} to raise it for 5 s: bonks and cannonballs bounce off, so nobody knocks the cheese out of your paws. Hauling cheese behind it you move a quarter slower. 8 s to ready it again. One piece of gear at a time."},
 ]
 
@@ -116,22 +117,29 @@ const MATS := ["dirt", "stone", "ice", "obsidian"]
 const MAT_BLOCK := {"dirt": Blocks.DIRT, "stone": Blocks.STONE, "ice": Blocks.ICE, "obsidian": Blocks.OBSIDIAN}
 ## Gadgets that can go inside your own team gate (see Blocks.GATE_GADGETS).
 const GATE_GADGETS := ["ladder", "spring", "highway", "conveyor", "wallspring"]
-## The workshop shows each category once, in this order.
-const SHOP_CATS := ["Defense", "Mobility", "Construction", "Traps", "Siege", "Gear"]
+## The Workshop's and the Pack's categories, in this order: an item's
+## category is its home pocket on the HUD, or Gear (PlayerController.shop_category,
+## the one mapping everything uses).
+const SHOP_CATS := ["tools", "blocks", "gizmos", "gear"]
+const CAT_NAMES := {"all": "All", "tools": "Tools", "blocks": "Blocks", "gizmos": "Gizmos", "gear": "Gear"}
+
+
+static func category(id: String) -> String:
+	return PlayerController.shop_category(id)
 
 
 static func shop_in_order(menagerie := false) -> Array:
 	## SHOP grouped by category (SHOP_CATS order), items keeping their order
-	## within a category; anything in an unlisted category comes last.
+	## within a category; anything with no category comes last.
 	## Mechanical Menagerie items only show in that mode.
 	var out: Array = []
 	var sold := SHOP.filter(func(it: Dictionary) -> bool: return not it.has("menagerie") or bool(it["menagerie"]) == menagerie)
 	for cat: String in SHOP_CATS:
 		for item: Dictionary in sold:
-			if item["cat"] == cat:
+			if category(String(item["id"])) == cat:
 				out.append(item)
 	for item: Dictionary in sold:
-		if not SHOP_CATS.has(item["cat"]):
+		if not SHOP_CATS.has(category(String(item["id"]))):
 			out.append(item)
 	return out
 

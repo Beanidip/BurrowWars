@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "jit_hints_and_stamina_arc", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -4841,13 +4841,13 @@ func test_tutorial() -> void:
 	check(m.try_buy(me, "spring") == "", "buy a Spring at base (the guide gave enough scrap)")
 	guide.poll()
 	check(guide.step == 2, "buying the Spring ticks off step 2")
-	# 3 the Mobility pocket
+	# 3 the Gizmos pocket
 	ctl._auto_fill()
 	guide.poll()
-	check(guide.step == 2 and guide.text_for(2).contains("pocket 2") and guide.text_for(2).contains(Inputs.key_name("pocket_2")),
-		"step 3 asks for the Mobility pocket (pocket 2, its key named)")
-	check(ctl.pocket_items(1).has("spring"), "the Spring sorted itself into the Mobility pocket")
-	ctl.pick_pocket(1)
+	check(guide.step == 2 and guide.text_for(2).contains("pocket 4") and guide.text_for(2).contains(Inputs.key_name("pocket_4")),
+		"step 3 asks for the Gizmos pocket (pocket 4, its key named)")
+	check(ctl.pocket_items(3).has("spring"), "the Spring sorted itself into the Gizmos pocket")
+	ctl.pick_pocket(3)
 	if ctl.current() != "spring":
 		ctl.flip(1)
 	guide.poll()
@@ -4876,16 +4876,16 @@ func test_tutorial() -> void:
 	# 6 the Chisel in slot 9
 	ctl.pick_pocket(0)
 	guide.poll()
-	check(guide.step == 5 and guide.text_for(5).contains(Inputs.key_name("pocket_4")) and guide.text_for(5).contains(Inputs.key_name("pocket_flip_next")),
-		"step 6 names the Tools pocket and the flip keys")
-	ctl.pick_pocket(3)
-	for i in 6:
+	check(guide.step == 5 and guide.text_for(5).contains(Inputs.key_name("pocket_3")) and guide.text_for(5).contains(Inputs.key_name("pocket_flip_next")),
+		"step 6 names the Blocks pocket and the flip keys")
+	ctl.pick_pocket(2)
+	for i in 10:
 		if ctl.current() == "chisel":
 			break
 		ctl.flip(1)
 	guide.poll()
 	check(guide.step == 6, "the Chisel in hand: step 6 done")
-	check(guide.text_for(6).contains(Inputs.key_name("pocket_flip_prev")), "the bonk step names the flip keys")
+	check(guide.text_for(6).contains(Inputs.key_name("pocket_1")), "the bonk step names the Tools pocket's key")
 	check(m.markers.size() == 1 and String(m.markers[0]["text"]) == "Practice Rat", "the practice rat is marked")
 	# 5 bonk the practice rat
 	me.position = guide.dummy.position + Vector3(1.2, 0, 0)
@@ -5462,27 +5462,43 @@ func test_wrecking_ball_smashes_through() -> void:
 
 
 func test_workshop_categories() -> void:
-	## The workshop lists each category once, with everything that belongs to it.
+	## The Workshop and the Pack share one category list: the HUD's pockets
+	## (Tools, Blocks, Gizmos) plus Gear, each item's taken from its pocket.
 	var items := ClassDefs.shop_in_order()
 	var mm_only := ClassDefs.SHOP.filter(func(it: Dictionary) -> bool: return bool(it.get("menagerie", false))).size()
 	check(items.size() == ClassDefs.SHOP.size() - mm_only, "every item is still for sale (%d)" % items.size())
 	check(ClassDefs.shop_in_order(true).size() == ClassDefs.SHOP.size() and mm_only == 2,
 		"the Mechanical Menagerie adds its two sentries to the workshop")
+	check(ClassDefs.SHOP_CATS == ["tools", "blocks", "gizmos", "gear"], "the categories: Tools, Blocks, Gizmos, Gear")
 	var seen: Array[String] = []
 	for item: Dictionary in items:
-		if seen.is_empty() or seen[-1] != String(item["cat"]):
-			seen.append(String(item["cat"]))
-	check(seen == ["Mobility", "Construction", "Traps", "Siege", "Gear"], "each category once, in order (%s)" % str(seen))
-	var cat_of := {}
+		var cat := ClassDefs.category(String(item["id"]))
+		if seen.is_empty() or seen[-1] != cat:
+			seen.append(cat)
+	check(seen == ["blocks", "gizmos", "gear"], "each category once, in order (%s)" % str(seen))
+	check(not ClassDefs.SHOP.any(func(it: Dictionary) -> bool: return it.has("cat")), "the shop table has no categories of its own")
 	for item: Dictionary in ClassDefs.SHOP:
-		cat_of[item["id"]] = item["cat"]
-	for id: String in ["wallspring", "impulse", "teleporter", "ladder", "spring"]:
-		check(cat_of.get(id) == "Mobility", "%s is under Mobility" % id)
-	for id: String in ["trap", "tnt", "dynamite", "sticky", "pitfall", "decoy", "windup", "squeaker"]:
-		check(cat_of.get(id) == "Traps", "%s is under Traps" % id)
-	for item: Dictionary in ClassDefs.SHOP:
+		var id := String(item["id"])
 		if item["kind"] == "gear":
-			check(item["cat"] == "Gear", "%s (gear) is under Gear" % item["name"])
+			check(ClassDefs.category(id) == "gear", "%s (gear) is under Gear" % item["name"])
+		else:
+			check(ClassDefs.category(id) == PlayerController.role_of(id) and PlayerController.pocket_of(id) >= 0,
+				"%s is under its pocket, %s" % [item["name"], ClassDefs.category(id)])
+	for id: String in ["wallspring", "impulse", "teleporter", "ladder", "spring", "trap", "tnt", "dynamite", "sticky", "pitfall", "decoy", "windup", "squeaker", "stash", "cannon"]:
+		check(ClassDefs.category(id) == "gizmos", "%s is a Gizmo" % id)
+	for id: String in ["ice", "teamblock", "gate"]:
+		check(ClassDefs.category(id) == "blocks", "%s is under Blocks" % id)
+	# the chips: Tools hides where no tool is sold
+	check(Hud.shop_pages(items) == ["all", "blocks", "gizmos", "gear"], "no tool for sale: no Tools chip (%s)" % str(Hud.shop_pages(items)))
+	check(Hud.shop_pages(items + [{"id": "wrench"}]) == ["all", "tools", "blocks", "gizmos", "gear"], "a mode selling a tool shows Tools first")
+	check(Hud.PACK_CATS == ["tools", "blocks", "gizmos"], "the Pack's chips: the same, less Gear")
+	for c: String in Hud.PACK_CATS:
+		check(ClassDefs.CAT_NAMES[c] == PlayerController.POCKET_NAME[c], "the %s chip is named like its pocket" % c)
+	# where a bought thing goes
+	check(PlayerController.destination("spring") == "-> [%s] Gizmos" % Inputs.key_name("pocket_4"), "the badge: %s" % PlayerController.destination("spring"))
+	check(PlayerController.destination("ice") == "-> [%s] Blocks" % Inputs.key_name("pocket_3"), "the badge: %s" % PlayerController.destination("ice"))
+	check(PlayerController.destination("jetpack") == "-> [%s] Gear" % Inputs.key_name("gear"), "the badge: %s" % PlayerController.destination("jetpack"))
+	check(Inputs.key_name("pocket_4") != "4" or PlayerController.destination("spring") == "-> [4] Gizmos", "with the default keys: -> [4] Gizmos")
 
 
 func test_squeak_pings_and_emotes() -> void:
@@ -6057,10 +6073,11 @@ func test_gamepad_input() -> void:
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))
 	check(ctl.sel == 0, "RB past pocket 4 wraps round to pocket 1")
 	r.mats["stone"] = 5
+	ctl.pick_pocket(2)
 	var held := ctl.current()
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_RIGHT))
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_RIGHT, false))
-	check(ctl.sel == 0 and ctl.current() != held and ctl.pocket_items(0).has(ctl.current()), "D-pad Right flips the pocket to its next item (%s -> %s)" % [held, ctl.current()])
+	check(ctl.sel == 2 and ctl.current() != held and ctl.pocket_items(2).has(ctl.current()), "D-pad Right flips the pocket to its next item (%s -> %s)" % [held, ctl.current()])
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_LEFT))
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_LEFT, false))
 	check(ctl.current() == held, "D-pad Left flips it back")
@@ -6069,7 +6086,7 @@ func test_gamepad_input() -> void:
 	scout.ability_cd[1] = 0.0
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN))
 	ctl._unhandled_input(_pad_button(JOY_BUTTON_DPAD_DOWN, false))
-	check(float(scout.ability_cd[1]) > 0.0 and ctl.sel == 0, "D-pad Down fires Class Ability 2 (the Scout's Beacon) without changing the hand")
+	check(float(scout.ability_cd[1]) > 0.0 and ctl.sel == 2, "D-pad Down fires Class Ability 2 (the Scout's Beacon) without changing the hand")
 	ctl.rat = r
 	# X: a machine only claims it when the crosshair is right on one, within reach
 	r.gear = "shield"
@@ -8747,11 +8764,12 @@ func _key(code: int, pressed := true) -> InputEventKey:
 
 
 func test_smart_pockets() -> void:
-	## The 4 Smart Pockets: everything sorts itself into 1 Blocks, 2 Mobility,
-	## 3 Traps & Defense, 4 Tools & Weapons; 1-4 / the wheel / LB RB pick a
-	## pocket (wrapping); Q / E (or the pocket's number again) flip inside
-	## it; new things are auto-equipped into an empty pocket; T / X fire the
-	## abilities; Tab the gear.
+	## The 4 Smart Pockets: everything sorts itself into 1 Tools, 3 Blocks
+	## (with the block tools) and 4 Gizmos, and 2 Favorites mirrors the
+	## starred things; 1-4 / the wheel / LB RB pick a pocket (wrapping);
+	## Q / E (or the pocket's number again) flip inside it; new things are
+	## auto-equipped into an empty pocket; T / X fire the abilities; Tab the gear.
+	var keep := _stars_fresh()
 	var m := new_match()
 	var r := arena_rat(m, 0, "builder")
 	flat_arena(m, ARENA, 6)
@@ -8766,59 +8784,64 @@ func test_smart_pockets() -> void:
 	ctl.m = m
 	ctl.rat = r
 	add_child(ctl)
-	check(ctl.sel == 0 and ctl.current() == "dirt" and ctl.cat == "blocks", "a fresh kit: the Blocks pocket in hand, dirt (%s)" % ctl.current())
-	check(ctl.pocket_item(1) == "" and ctl.pocket_item(2) == "trap" and ctl.pocket_item(3) == "bonk",
-		"no mobility yet, the trap in Traps & Defense, Bonk in Tools (%s)" % str([ctl.pocket_item(1), ctl.pocket_item(2), ctl.pocket_item(3)]))
-	check(ctl.pocket_items(0) == ["dirt", "ice", "paint"], "the Blocks pocket: what you have, stone used up left out (%s)" % str(ctl.pocket_items(0)))
-	check(ctl.pocket_items(3) == ["bonk", "pantograph", "paintbrush", "chisel"], "Tools & Weapons: Bonk and the building tools (%s)" % str(ctl.pocket_items(3)))
-	for it: String in ["dirt", "teamblock"]:
+	check(PlayerController.POCKETS == ["tools", "favorites", "blocks", "gizmos"], "the pockets: 1 Tools, 2 Favorites, 3 Blocks, 4 Gizmos")
+	check(ctl.sel == 2 and ctl.current() == "dirt" and ctl.cat == "blocks", "a fresh kit: the Blocks pocket in hand, dirt (%s)" % ctl.current())
+	check(ctl.pocket_item(0) == "bonk" and ctl.pocket_item(1) == "" and ctl.pocket_item(3) == "trap",
+		"Bonk in Tools, no starred thing owned yet, the trap in Gizmos (%s)" % str([ctl.pocket_item(0), ctl.pocket_item(1), ctl.pocket_item(3)]))
+	check(ctl.pocket_items(2) == ["dirt", "ice", "paint", "chisel", "pantograph", "paintbrush"],
+		"the Blocks pocket: the blocks you have (stone used up left out), then the block tools (%s)" % str(ctl.pocket_items(2)))
+	check(ctl.pocket_items(0) == ["bonk"], "Tools: Bonk (%s)" % str(ctl.pocket_items(0)))
+	for it: String in ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]:
 		check(PlayerController.role_of(it) == "blocks", "%s sorts into Blocks" % it)
-	for it: String in ["spring", "ladder", "teleporter", "impulse"]:
-		check(PlayerController.role_of(it) == "mobility", "%s sorts into Mobility" % it)
-	for it: String in ["trap", "tnt", "gate", "cannon", "dozer", "scrap_sentry"]:
-		check(PlayerController.role_of(it) == "defense", "%s sorts into Traps & Defense" % it)
-	for it: String in ["bonk", "wrench", "pumpgun", "chisel"]:
-		check(PlayerController.role_of(it) == "tools", "%s sorts into Tools & Weapons" % it)
+	for it: String in ["spring", "ladder", "teleporter", "impulse", "trap", "tnt", "dynamite", "decoy", "windup", "stash", "cannon", "dozer", "scrap_sentry", "glue_sentry"]:
+		check(PlayerController.role_of(it) == "gizmos", "%s sorts into Gizmos" % it)
+	for it: String in ["bonk", "wrench", "pumpgun"]:
+		check(PlayerController.role_of(it) == "tools", "%s sorts into Tools" % it)
+	for it: String in ClassDefs.SHOP.map(func(x: Dictionary) -> String: return String(x["id"])):
+		check(ClassDefs.GEAR.has(it) != (PlayerController.pocket_of(it) >= 0), "%s: a pocket of its own, or gear" % it)
 	check(PlayerController.pocket_of("jetpack") == -1 and PlayerController.pocket_of("ability_1") == -1 and PlayerController.pocket_of("scrap") == -1,
 		"gear, abilities and scrap are off the pockets")
+	check(not PlayerController.can_star("jetpack") and not PlayerController.can_star("scrap") and PlayerController.can_star("bonk"),
+		"gear and scrap can't be starred; a pocket's things can")
 	check(not Inputs.KEYS.has("weapon") and not Inputs.KEYS.has("item_9"), "no R and no slots 5-9 any more")
 	# 1-4 and the wheel: pockets, wrapping
-	ctl._unhandled_input(_key(KEY_3))
-	check(ctl.sel == 2 and ctl.current() == "trap" and r.equipped == "trap", "3: the Traps pocket, the trap equipped")
+	ctl._unhandled_input(_key(KEY_4))
+	check(ctl.sel == 3 and ctl.current() == "trap" and r.equipped == "trap", "4: the Gizmos pocket, the trap equipped")
 	check(ctl.trigger_verbs() == ["Dig", "Deploy"], "and the triggers read Dig / Deploy (%s)" % str(ctl.trigger_verbs()))
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	wheel.pressed = true
 	ctl._unhandled_input(wheel)
-	check(ctl.sel == 3, "the wheel: the next pocket")
+	check(ctl.sel == 0, "the wheel past 4 comes to 1")
 	ctl._unhandled_input(wheel)
-	check(ctl.sel == 0, "past 4 comes 1")
+	check(ctl.sel == 1, "the wheel: the next pocket")
+	ctl.cycle_pocket(-1)
 	ctl.cycle_pocket(-1)
 	check(ctl.sel == 3, "and before 1 comes 4")
 	ctl._unhandled_input(_key(KEY_2))
-	check(ctl.sel == 1 and ctl.current() == "" and ctl._lmb_digs(), "an empty pocket in hand: the left mouse digs")
+	check(ctl.sel == 1 and ctl.current() == "" and ctl._lmb_digs(), "an empty Favorites pocket in hand: the left mouse digs")
 	# Q / E, and the pocket's own number again, flip inside the pocket
-	ctl._unhandled_input(_key(KEY_1))
+	ctl._unhandled_input(_key(KEY_3))
 	ctl._unhandled_input(_key(KEY_E))
-	check(ctl.sel == 0 and ctl.current() == "ice" and ctl.picks[0] == "ice", "E: the next block (ice)")
+	check(ctl.sel == 2 and ctl.current() == "ice" and ctl.picks[2] == "ice", "E: the next block (ice)")
 	ctl._unhandled_input(_key(KEY_Q))
 	check(ctl.current() == "dirt", "Q: back to dirt")
 	ctl._unhandled_input(_key(KEY_Q))
-	check(ctl.current() == "paint", "Q again wraps round to the painted block")
-	ctl._unhandled_input(_key(KEY_1))
-	check(ctl.sel == 0 and ctl.current() == "dirt", "pressing 1 again flips on (to dirt)")
+	check(ctl.current() == "paintbrush", "Q again wraps round to the last block tool (the Colour Brush)")
 	ctl._unhandled_input(_key(KEY_3))
+	check(ctl.sel == 2 and ctl.current() == "dirt", "pressing 3 again flips on (to dirt)")
+	ctl._unhandled_input(_key(KEY_4))
 	ctl._unhandled_input(_key(KEY_E))
-	check(ctl.current() == "trap" and ctl.flip_neighbor(1) == "", "one trap and no other defence: nothing to flip to")
+	check(ctl.current() == "trap" and ctl.flip_neighbor(1) == "", "one trap and no other gizmo: nothing to flip to")
 	# a used-up item flips to the next by itself, and comes back
-	ctl._unhandled_input(_key(KEY_1))
+	ctl._unhandled_input(_key(KEY_3))
 	r.mats["dirt"] = 0
-	check(ctl.current() == "ice" and ctl.picks[0] == "dirt", "dirt used up: the pocket shows ice, still keeping dirt as its pick")
+	check(ctl.current() == "ice" and ctl.picks[2] == "dirt", "dirt used up: the pocket shows ice, still keeping dirt as its pick")
 	r.mats["dirt"] = 3
 	check(ctl.current() == "dirt", "dirt again: back to dirt")
 	# Tools: Bonk swings
-	ctl._unhandled_input(_key(KEY_4))
-	check(ctl.current() == "bonk" and ctl.cat == "bonk" and ctl.tool == PlayerController.Tool.DIG, "4: Bonk in hand")
+	ctl._unhandled_input(_key(KEY_1))
+	check(ctl.current() == "bonk" and ctl.cat == "bonk" and ctl.tool == PlayerController.Tool.DIG, "1: Bonk in hand")
 	var guard := arena_rat(m, 1, "builder")
 	guard.position = r.position + Vector3(1.0, 0, 0)
 	r.dig_cd = 0.0
@@ -8826,8 +8849,7 @@ func test_smart_pockets() -> void:
 	ctl._swing()
 	check(r.dig_cd > 0.0, "and a swing bonks (cooldown %.2f)" % r.dig_cd)
 	guard.position = Vector3(ARENA) + Vector3(-5, 0, -5)
-	ctl._unhandled_input(_key(KEY_E))
-	check(ctl.tool == PlayerController.Tool.PANTOGRAPH, "E: the Pantograph")
+	check(ctl.set_pick("pantograph") == "" and ctl.sel == 2 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "the Pantograph is in the Blocks pocket")
 	# T / X: the abilities, straight away, the hand untouched
 	ctl.aim = {"cell": ARENA + Vector3i(2, -1, 0), "normal": Vector3i(0, 1, 0), "point": Vector3(ARENA) + Vector3(2.5, 0, 0.5)}
 	r.ability_cd[0] = 0.0
@@ -8838,7 +8860,7 @@ func test_smart_pockets() -> void:
 	# worn gear has its own badge: Tab (X) uses it, and it's never in a pocket
 	r.gear = "jetpack"
 	check(ctl.set_pick("jetpack").contains("badge") and ctl.current() == "pantograph", "gear can't go in a pocket, and Manage Pockets says why")
-	ctl._unhandled_input(_key(KEY_1))
+	ctl.set_pick("dirt")
 	ctl._unhandled_input(_key(KEY_TAB))
 	ctl._unhandled_input(_key(KEY_TAB, false))
 	check(r.gear_pressed and ctl.current() == "dirt" and ctl.hand == "", "Tab fires the jetpack; dirt stays in hand")
@@ -8865,25 +8887,28 @@ func test_smart_pockets() -> void:
 	ctl._unhandled_input(_key(KEY_2))
 	check(ctl.hand == "" and ctl.sel == 1, "a pocket key puts the gloves away too")
 	r.gear = ""
-	# auto-equip: something new goes in its pocket, and becomes its item when the pocket was empty
+	# auto-equip: something new goes in its home pocket; a starred thing shows in Favorites too
 	r.gadgets["spring"] = 1
-	check(ctl.place_new("spring") == 1 and ctl.pocket_item(1) == "spring" and ctl.current() == "spring", "a Spring bought: the empty Mobility pocket's item")
+	check(ctl.place_new("spring") == 3 and ctl.pocket_item(3) == "trap", "a Spring bought goes in Gizmos, behind the trap")
+	check(ctl.is_starred("spring") and ctl.pocket_items(1) == ["spring"] and ctl.current() == "spring",
+		"the Builder starts with the Spring starred: it's in Favorites too, in hand (%s)" % str(ctl.pocket_items(1)))
 	r.gadgets["ladder"] = 3
 	ctl._auto_t = 0.0
 	ctl._process(0.01)
-	check(ctl.pocket_items(1) == ["ladder", "spring"] and ctl.pocket_item(1) == "spring", "a ladder joins the pocket, the Spring stays its item")
+	check(ctl.pocket_items(3) == ["ladder", "spring", "trap"] and ctl.pocket_item(3) == "trap", "a ladder joins Gizmos, the trap stays its item (%s)" % str(ctl.pocket_items(3)))
+	check(ctl.pocket_items(1) == ["spring"], "an unstarred ladder stays out of Favorites")
 	r.gadgets["tnt"] = 2
 	ctl._auto_t = 0.0
 	ctl._process(0.01)
-	check(ctl.pocket_item(2) == "trap" and ctl.pocket_items(2).has("tnt"), "TNT joins Traps & Defense behind the trap")
+	check(ctl.pocket_item(3) == "trap" and ctl.pocket_items(3).has("tnt"), "TNT joins Gizmos behind the trap")
 	# right mouse deploys a trap; the paintbrush paints
-	ctl.pick_pocket(2)
+	ctl.pick_pocket(3)
 	ctl.aim = {"cell": ARENA + Vector3i(-2, -1, -2), "normal": Vector3i(0, 1, 0), "point": Vector3(ARENA) + Vector3(-1.5, 0, -1.5)}
 	r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
 	ctl._secondary()
 	check(m.world.get_cell(ARENA + Vector3i(-2, 0, -2)) != Blocks.AIR and int(r.gadgets["trap"]) == 1, "right mouse places the trap")
 	ctl.select("blocks", "paintbrush")
-	check(ctl.tool == PlayerController.Tool.BRUSH and ctl.sel == 3 and not ctl._lmb_digs(), "the paintbrush (Tools) paints instead of digging")
+	check(ctl.tool == PlayerController.Tool.BRUSH and ctl.sel == 2 and not ctl._lmb_digs(), "the paintbrush (Blocks) paints instead of digging")
 	var wall := ARENA + Vector3i(0, 0, 2)
 	m.world.set_block(wall, Blocks.DIRT)
 	r.dig_cd = 0.0
@@ -8895,30 +8920,124 @@ func test_smart_pockets() -> void:
 	ctl._secondary()
 	check(ctl.selected_color == 3, "right click picks its colour up")
 	ctl.select("blocks", "dirt")
-	check(ctl._lmb_digs() and ctl.sel == 0, "with blocks in hand left click digs")
-	# the last trap used: the pocket flips to TNT by itself
+	check(ctl._lmb_digs() and ctl.sel == 2, "with blocks in hand left click digs")
+	# the last trap used: the pocket flips to the first gizmo left by itself
 	r.gadgets["trap"] = 0
-	check(ctl.pocket_item(2) == "tnt", "the traps used up: the pocket shows TNT")
+	check(ctl.pocket_item(3) == "ladder", "the traps used up: the pocket shows the ladder (%s)" % ctl.pocket_item(3))
 	# the Menagerie kit: the Wrench is the Tools pocket's item
 	r.gadgets["wrench"] = 1
 	r.gadgets["pumpgun"] = 1
 	ctl.default_layout()
-	check(ctl.pocket_item(3) == "wrench" and ctl.pocket_items(3).has("pumpgun"), "an owned Wrench seeds the Tools pocket, the Pump Gun behind it")
-	ctl.pick_pocket(3)
+	check(ctl.pocket_item(0) == "wrench" and ctl.pocket_items(0) == ["bonk", "wrench", "pumpgun"], "an owned Wrench seeds the Tools pocket, Bonk and the Pump Gun beside it")
+	ctl.pick_pocket(0)
 	check(ctl.current() == "wrench" and r.equipped == "wrench" and ctl.trigger_verbs()[1] == "Repair / upgrade", "the Wrench in hand (RMB: repair / upgrade)")
 	ctl.flip(1)
 	check(ctl.current() == "pumpgun" and r.equipped == "pumpgun", "E: the Pump Gun")
-	ctl.pick_pocket(0)
+	ctl.pick_pocket(2)
 	check(r.equipped == "", "and the Menagerie tools are put away with another pocket")
 	remove_child(ctl)
 	ctl.free()
 	end(m)
+	_stars_restore(keep)
+
+
+func _stars_fresh() -> String:
+	## A career file of its own, so stars start at each class's defaults.
+	var keep := Career.path
+	Career.reset_for_tests("user://test_stars.cfg")
+	return keep
+
+
+func _stars_restore(keep: String) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_stars.cfg"))
+	Career.path = keep
+	Career._cfg = null
+
+
+func test_favorite_stars() -> void:
+	## Favorites (pocket 2): starred things show there as well as in their own
+	## pocket; stars are saved per class; every class starts with some it can
+	## use; the first gizmo bought with Favorites empty is starred for you.
+	var keep := _stars_fresh()
+	check(Career.stars("digger", ["x"]) == ["x"], "nothing saved: the defaults")
+	var m := new_match()
+	var r := arena_rat(m, 0, "digger")
+	flat_arena(m, ARENA, 6)
+	# every class starts with stars it can use
+	for cls: String in ClassDefs.CLASSES:
+		check(PlayerController.DEFAULT_STARS.has(cls), "%s has default stars" % cls)
+		var other := arena_rat(m, 0, cls, Vector3(3, 0, 0))
+		var c2 := PlayerController.new()
+		c2.m = m
+		c2.rat = other
+		add_child(c2)
+		check(not c2.pocket_items(1).is_empty(), "a new %s's Favorites pocket isn't empty (%s)" % [cls, str(c2.pocket_items(1))])
+		remove_child(c2)
+		c2.free()
+	r.gadgets = {"dynamite": 2}
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	check(ctl.stars == ["dynamite", "ladder", "chisel"], "the Digger's stars: Dynamite, Ladder, Chisel (%s)" % str(ctl.stars))
+	check(ctl.pocket_items(1) == ["dynamite", "chisel"], "Favorites: the starred things owned (no ladder yet) (%s)" % str(ctl.pocket_items(1)))
+	check(ctl.pocket_items(3).has("dynamite") and ctl.pocket_items(2).has("chisel"), "and they stay in their own pockets too")
+	ctl.pick_pocket(1)
+	check(ctl.current() == "dynamite", "pocket 2: the first favourite")
+	ctl.flip(1)
+	check(ctl.sel == 1 and ctl.current() == "chisel" and ctl.tool == PlayerController.Tool.CHISEL, "E flips Favorites to the Chisel")
+	check(ctl.set_pick("dynamite") == "" and ctl.sel == 1 and ctl.picks[1] == "dynamite", "Manage Pockets with Favorites in hand: a starred pick goes in Favorites")
+	ctl.flip(1)
+	# star / unstar
+	check(not ctl.is_starred("ice") and ctl.toggle_star("ice") and ctl.is_starred("ice"), "starring Ice")
+	check(not ctl.pocket_items(1).has("ice"), "none owned: not in Favorites yet")
+	r.mats["ice"] = 2
+	check(ctl.pocket_items(1).has("ice") and ctl.pocket_items(2).has("ice"), "some Ice: in Favorites and in Blocks")
+	check(not ctl.set_star("jetpack", true) and not ctl.set_star("scrap", true) and not ctl.is_starred("jetpack"), "gear and scrap can't be starred")
+	check(Career.stars("digger") == ctl.stars, "stars are saved for the class")
+	var cfg := ConfigFile.new()
+	check(cfg.load("user://test_stars.cfg") == OK and Array(cfg.get_value("favorites", "digger", [])).has("ice"), "in the career file, under favorites")
+	check(Career.stars("scout", ["spring"]) == ["spring"], "another class keeps its own")
+	# unstarring Favorites' own item: the pocket shows the next favourite
+	check(ctl.current() == "chisel" and not ctl.toggle_star("chisel"), "unstarring the Chisel in hand")
+	check(ctl.sel == 1 and ctl.picks[1] == "" and ctl.current() != "chisel" and ctl.pocket_items(1).has(ctl.current()),
+		"Favorites shows the next starred thing (%s)" % ctl.current())
+	check(ctl.pocket_items(2).has("chisel"), "the Chisel is still in Blocks")
+	ctl.default_layout()
+	check(not ctl.is_starred("chisel") and ctl.is_starred("ice"), "the stars come back as they were left (%s)" % str(ctl.stars))
+	# a class change: that class's stars
+	r.class_id = "scout"
+	r.cls = ClassDefs.CLASSES["scout"]
+	ctl.revalidate()
+	check(ctl.stars == ["spring", "trap", "bonk"] and ctl.pocket_items(1) == ["bonk"], "a class change: the Scout's stars (only Bonk owned) (%s)" % str(ctl.pocket_items(1)))
+	# Favorites emptied: the first gizmo bought is starred for you, once
+	for it: String in ctl.stars.duplicate():
+		ctl.set_star(it, false)
+	check(ctl.pocket_items(1).is_empty() and ctl.pocket_item(1) == "", "everything unstarred: Favorites is empty")
+	r.mats["stone"] = 4
+	ctl.place_new("stone", true)
+	check(not ctl.is_starred("stone"), "a block bought isn't starred")
+	r.gadgets["windup"] = 1
+	ctl.place_new("windup")
+	check(not ctl.is_starred("windup"), "nor a gizmo picked up")
+	r.gadgets["decoy"] = 1
+	ctl.place_new("decoy", true)
+	check(ctl.is_starred("decoy") and ctl.pocket_item(1) == "decoy" and ctl.pocket_item(3) != "", "the first gizmo bought: starred into Favorites")
+	ctl.set_star("decoy", false)
+	r.gadgets["trap"] = 1
+	ctl.place_new("trap", true)
+	check(not ctl.is_starred("trap"), "only once a match")
+	remove_child(ctl)
+	ctl.free()
+	end(m)
+	_stars_restore(keep)
 
 
 func test_saved_loadouts() -> void:
 	## Each pocket's item and the pocket in hand are saved per class and mode;
-	## an old nine-slot loadout is read once; a class change gets that
-	## class's own.
+	## an older loadout (the old four pockets or the nine-slot bar) moves each
+	## item to its new home pocket; a class change gets that class's own.
+	var keep := _stars_fresh()
 	var path := "user://test_loadouts.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	PlayerController.loadout_path = path
@@ -8931,35 +9050,47 @@ func test_saved_loadouts() -> void:
 	ctl.m = m
 	ctl.rat = r
 	add_child(ctl)
-	check(ctl.pocket_item(1) == "ladder", "a fresh kit: the first mobility gadget (%s)" % ctl.pocket_item(1))
-	ctl.pick_pocket(1)
+	check(ctl.pocket_item(3) == "ladder", "a fresh kit: the first gizmo (%s)" % ctl.pocket_item(3))
+	ctl.pick_pocket(3)
 	ctl.flip(1)   # (flips are saved)
-	ctl.pick_pocket(2)
+	ctl.pick_pocket(0)
 	var cfg := ConfigFile.new()
 	check(cfg.load(path) == OK and cfg.has_section_key("loadouts", "builder_race"), "the loadout is saved for this class and mode")
-	check(Array((cfg.get_value("loadouts", "builder_race") as Dictionary).get("picks", []))[1] == "spring", "with each pocket's item")
+	var saved := cfg.get_value("loadouts", "builder_race") as Dictionary
+	check(Array(saved.get("picks", []))[3] == "spring" and int(saved.get("v", 0)) == PlayerController.LOADOUT_VERSION, "with each pocket's item and its version")
 	ctl.default_layout()
-	check(ctl.pocket_item(1) == "spring" and ctl.sel == 2, "and comes back as it was left (%s, pocket %d)" % [str(ctl.picks), ctl.sel + 1])
-	# an older nine-slot loadout: each pocket takes the first thing it had of that kind
+	check(ctl.pocket_item(3) == "spring" and ctl.sel == 0, "and comes back as it was left (%s, pocket %d)" % [str(ctl.picks), ctl.sel + 1])
+	# the old four pockets (1 Blocks, 2 Mobility, 3 Traps & Defense, 4 Tools): each item to its new home, the first winning
+	cfg.set_value("loadouts", "builder_race", {"picks": ["stone", "spring", "trap", "chisel"], "sel": 3})
+	cfg.save(path)
+	ctl.default_layout()
+	check(ctl.picks[2] == "stone" and ctl.picks[3] == "spring" and ctl.picks[0] == "bonk" and ctl.sel == 2,
+		"an old four-pocket loadout: stone to Blocks, the Spring to Gizmos, Blocks in hand (%s)" % str(ctl.picks))
+	# an older nine-slot loadout
 	cfg.set_value("loadouts", "builder_race", {"bar": ["stone", "dirt", "trap", "spring", "", "", "chisel", "", ""], "weapon": "bonk", "sel": 6})
 	cfg.save(path)
 	ctl.default_layout()
-	check(ctl.picks[0] == "stone" and ctl.picks[1] == "spring" and ctl.picks[2] == "trap" and ctl.picks[3] == "chisel" and ctl.sel == 0,
-		"an old bar: stone, the Spring (the trap isn't mobility), the trap, the Chisel (%s)" % str(ctl.picks))
-	cfg.set_value("loadouts", "builder_race", {"picks": ["spring", "dirt", "", ""], "sel": 9})
+	check(ctl.picks[2] == "stone" and ctl.picks[3] == "trap" and ctl.sel == 2,
+		"an old bar: stone in Blocks, the trap in Gizmos (%s)" % str(ctl.picks))
+	cfg.set_value("loadouts", "builder_race", {"picks": ["spring", "dirt", "", ""], "sel": 9, "v": 2})
 	cfg.save(path)
 	ctl.default_layout()
-	check(ctl.picks[0] == "dirt" and ctl.picks[1] != "dirt" and ctl.sel == 3, "an item saved in the wrong pocket is ignored; the pocket number is kept in range")
+	check(ctl.picks[0] == "bonk" and ctl.picks[1] != "dirt" and ctl.sel == 3, "an item saved in the wrong pocket (or unstarred in Favorites) is ignored; the pocket number is kept in range")
+	cfg.set_value("loadouts", "builder_race", {"picks": ["", "spring", "", ""], "sel": 1, "v": 2})
+	cfg.save(path)
+	ctl.default_layout()
+	check(ctl.picks[1] == "spring" and ctl.sel == 1 and ctl.current() == "spring", "a starred item saved in Favorites comes back there")
 	r.class_id = "scout"
 	r.cls = ClassDefs.CLASSES["scout"]
 	ctl.revalidate()
-	check(ctl._layout_class == "scout" and ctl.sel == 0, "a class change: the Scout's own kit")
+	check(ctl._layout_class == "scout" and ctl.sel == 2, "a class change: the Scout's own kit")
 	PlayerController.loadouts_on = false
 	PlayerController.loadout_path = "user://loadouts.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	remove_child(ctl)
 	ctl.free()
 	end(m)
+	_stars_restore(keep)
 
 
 # ================================================================== themed arenas (map dropdown)

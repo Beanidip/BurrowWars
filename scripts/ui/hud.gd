@@ -66,7 +66,7 @@ const C_TEAL := Color("9ee0c8")
 const C_TEAL_BG := Color("27453d")
 const SLOT_GOLD := C_GOLD
 const SLOT_PX := 58                 # a hotbar slot is a square this big
-const ROLE_SHORT := {"blocks": "Blocks", "mobility": "Mobility", "defense": "Traps", "tools": "Tools"}
+const ROLE_SHORT := {"tools": "Tools", "favorites": "Favorites", "blocks": "Blocks", "gizmos": "Gizmos"}
 var _style_slot_empty: StyleBox     # an empty slot: an outline in its job's colour
 var _style_hand: StyleBox           # the hand label: plain...
 var _style_hand_gold: StyleBox      # ...or outlined gold when the hand holds an off-bar tool
@@ -105,7 +105,9 @@ var _style_slot: StyleBox
 var _style_slot_on: StyleBox
 var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
-var shop_page := "all"           # the workshop category showing: "all" or one of SHOP_CATS
+var shop_page := "all"           # the workshop category showing: "all" or one of ClassDefs.SHOP_CATS
+var pack_page := "all"           # the Pack's category showing: "all", "tools", "blocks" or "gizmos"
+var _star_buttons: Dictionary = {}   # item id -> its star buttons in the open Workshop / Pack
 var shop_pick := ""              # the item picked in the workshop list
 var _swatch: Panel               # the Colours tab's preview block...
 var _swatch_name: Label
@@ -189,7 +191,7 @@ func _ready() -> void:
 			Inputs.key_name("fly"), Inputs.key_name("save_map"), Inputs.key_name("load_map")], UiKit.BRASS)
 	elif m.menagerie.on:
 		_push_toast("MECHANICAL MENAGERIE: everyone is one colony. By day gather scrap, build sentries (%s) and wreck the machines' nests; by night guard the vault. Your Tools pocket (%s) holds the Tinker Wrench (%s whacks, %s repairs / upgrades) and the Pump Gun (%s pumps a machine till it bursts)." % [
-			Inputs.key_name("workshop"), Inputs.key_name("pocket_4"), Inputs.key_name("dig"), Inputs.key_name("place"), Inputs.key_name("dig")], UiKit.BRASS)
+			Inputs.key_name("workshop"), Inputs.key_name("pocket_1"), Inputs.key_name("dig"), Inputs.key_name("place"), Inputs.key_name("dig")], UiKit.BRASS)
 	elif m.scrap_race:
 		_push_toast("SCRAP RACE: mine orange scrap and carry it home to bank it. First to %d scrap wins! Cheese you bank makes your team's scrap worth more." % m.goal, UiKit.BRASS)
 	else:
@@ -564,7 +566,7 @@ static func _bottom_aligned(c: Control) -> VBoxContainer:
 ## The empty pocket's faint picture of what goes in it.
 ## Special tools: taking one up shows its two mouse verbs for a moment.
 const VERB_TOOLS := ["chisel", "pantograph", "paintbrush", "gloves"]
-const POCKET_ICON := {"blocks": "dirt", "mobility": "spring", "defense": "trap", "tools": "hammer"}
+const POCKET_ICON := {"tools": "hammer", "favorites": "star", "blocks": "dirt", "gizmos": "spring"}
 
 
 func _make_pocket(p: int) -> VBoxContainer:
@@ -625,8 +627,14 @@ func _make_pocket(p: int) -> VBoxContainer:
 	card.size = Vector2(SLOT_PX, SLOT_PX)
 	card.set_meta("role", role)
 	stack.add_child(card)
+	# the gold star: always on Favorites, on another pocket while its item is starred
+	var star := Icons.rect("star", 18)
+	star.position = Vector2(SLOT_PX - 10, -4)
+	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	star.visible = role == "favorites"
+	stack.add_child(star)
 	line.add_child(tabs[1])
-	_pockets.append({"cap": cap, "card": card, "stack": stack, "backs": backs, "tabs": tabs, "role": role})
+	_pockets.append({"cap": cap, "card": card, "stack": stack, "backs": backs, "tabs": tabs, "role": role, "star": star})
 	return grp
 
 
@@ -658,6 +666,9 @@ func _sync_pockets() -> void:
 			cap.add_theme_color_override("font_color", capc)
 		for b: Panel in pk.backs:
 			b.visible = many
+		var star_on: bool = pk.role == "favorites" or it != "" and ctl.is_starred(it)
+		if (pk.star as Control).visible != star_on:
+			(pk.star as Control).visible = star_on
 		var stack := pk.stack as Control
 		var sc := Vector2(1.08, 1.08) if on else Vector2.ONE
 		if stack.scale != sc:
@@ -833,6 +844,8 @@ func _sync_belt() -> void:
 func hand_text() -> String:
 	## The hand label: what's in hand (or the empty pocket's name).
 	var it := ctl.current()
+	if it == "" and ctl.sel == PlayerController.FAV:
+		return "NO FAVORITES YET - STAR THINGS IN THE PACK (%s)" % Inputs.key_name("inventory")
 	if it == "":
 		return "EMPTY %s POCKET - DIG" % String(ROLE_SHORT[PlayerController.POCKETS[ctl.sel]]).to_upper()
 	return "%s IN HAND" % ctl.item_name(it).to_upper()
@@ -1549,6 +1562,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			and (event.is_action_pressed("pocket_prev") or event.is_action_pressed("pocket_next")):
 		get_viewport().set_input_as_handled()
 		cycle_tab(-1 if event.is_action_pressed("pocket_prev") else 1)
+	elif (_dialog_kind == "inventory" or _dialog_kind == "workshop") and event is InputEventJoypadButton \
+			and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_Y:
+		get_viewport().set_input_as_handled()   # Y: star the focused item (Favorites, pocket 2)
+		star_focused()
 	elif _dialog != null and UiKit.is_pad_nav(event) and get_viewport().gui_get_focus_owner() == null:
 		get_viewport().set_input_as_handled()   # a controller picked up mid-dialog: land on a button
 		UiKit.focus_first(_dialog, _focus_pick)
@@ -1759,8 +1776,9 @@ func _dialog_tabs(v: BoxContainer) -> void:
 	v.add_child(h)
 
 
-const SHOP_ICONS := {"all": "pack", "Mobility": "ladder", "Construction": "teamblock", "Traps": "trap",
-	"Siege": "cannon", "Gear": "jetpack", "Defense": "scrap_sentry"}
+## The category chips' icons (the same as the pockets').
+const CAT_ICONS := {"all": "pack", "tools": "hammer", "blocks": "dirt", "gizmos": "spring", "gear": "jetpack"}
+const PACK_CATS := ["tools", "blocks", "gizmos"]   # the Pack's chips after All (gear has its own badge)
 
 
 func _fill_workshop(v: VBoxContainer, kind: String) -> void:
@@ -1844,6 +1862,7 @@ func _shop_card(id: String, wide: bool) -> Button:
 	b.set_meta("shop_item", id)
 	b.tooltip_text = ClassDefs.describe(id)
 	b.pressed.connect(_shop_row.bind(id))
+	b.gui_input.connect(_star_click.bind(id))
 	var box: BoxContainer = HBoxContainer.new() if wide else VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 8
@@ -1892,6 +1911,7 @@ func _shop_card(id: String, wide: bool) -> Button:
 		low.add_child(price)
 		box.add_child(low)
 	b.add_child(box)
+	_add_star(b, id)
 	if not _shop_rows.has(id):
 		_shop_rows[id] = []
 	(_shop_rows[id] as Array).append(b)
@@ -1903,8 +1923,19 @@ static func _card_name(n: String) -> String:
 	return n.replace("Rat Grapple Gloves", "Grapple Gloves").replace("Rat Knight Shield", "Knight Shield")
 
 
+static func shop_pages(items: Array) -> Array:
+	## The Workshop's chips: All, then each category this shop sells something
+	## in (so Tools hides itself in a mode that sells no tools).
+	var pages: Array = ["all"]
+	for cat: String in ClassDefs.SHOP_CATS:
+		if items.any(func(it: Dictionary) -> bool: return ClassDefs.category(String(it["id"])) == cat):
+			pages.append(cat)
+	return pages
+
+
 func _fill_shop_list(right: VBoxContainer) -> void:
 	_shop_rows.clear()
+	_star_buttons.clear()
 	var items: Array = ClassDefs.shop_in_order(m.menagerie.on)
 	var all_ids: Array = items.map(func(it: Dictionary) -> String: return String(it["id"]))
 	# the class's Recommended strip
@@ -1927,14 +1958,13 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 	# the category chips
 	var chips := HBoxContainer.new()
 	chips.add_theme_constant_override("separation", 4)
-	var pages: Array = ["all"]
-	for cat: String in ClassDefs.SHOP_CATS:
-		if items.any(func(it: Dictionary) -> bool: return it["cat"] == cat):
-			pages.append(cat)
+	var pages := shop_pages(items)
 	if not pages.has(shop_page):
 		shop_page = "all"
 	for page: String in pages:
-		var b := UiKit.button("All" if page == "all" else page, _shop_page.bind(page), Vector2(0, 34))
+		var b := UiKit.button(String(ClassDefs.CAT_NAMES[page]), _shop_page.bind(page), Vector2(0, 34))
+		b.icon = Icons.tex(String(CAT_ICONS[page]))
+		b.expand_icon = false
 		b.add_theme_font_size_override("font_size", 15)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.toggle_mode = true
@@ -1944,7 +1974,7 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 		chips.add_child(b)
 	right.add_child(chips)
 	if shop_page != "all":
-		items = items.filter(func(it: Dictionary) -> bool: return it["cat"] == shop_page)
+		items = items.filter(func(it: Dictionary) -> bool: return ClassDefs.category(String(it["id"])) == shop_page)
 	var ids: Array = items.map(func(it: Dictionary) -> String: return String(it["id"]))
 	if not all_ids.has(shop_pick):
 		shop_pick = String(ids[0]) if not ids.is_empty() else ""
@@ -2014,6 +2044,17 @@ func _show_item(id: String) -> void:
 	_shop_detail.custom_minimum_size = Vector2(560, 0)
 	text.add_child(_shop_detail)
 	_shop_card_box.add_child(text)
+	var dest := PlayerController.destination(id)
+	if dest != "":
+		var badge := PanelContainer.new()
+		badge.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.8), SLOT_GOLD.darkened(0.2), 6, 2, 6))
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		badge.set_meta("destination", dest)
+		var bl := UiKit.label(dest, 16, SLOT_GOLD)
+		bl.add_theme_constant_override("outline_size", 3)
+		badge.add_child(Icons.with_icon(String(CAT_ICONS.get(PlayerController.shop_category(id), "pack")), bl, 18))
+		badge.tooltip_text = "Where it goes when you buy it"
+		_shop_card_box.add_child(badge)
 	var buy := _green(UiKit.button(_buy_text(id), _buy.bind(id), Vector2(230, 52)))
 	_buy_button = buy
 	_buy_id = id
@@ -2248,9 +2289,8 @@ func shop_detail(id: String) -> String:
 	parts.append("you own %s" % ("unlimited" if m.unlimited() else str(_owned(item))))
 	if not m.unlimited():
 		parts.append("%d -> %d scrap after" % [have, have - q.cost] if have >= q.cost else "you have %d scrap" % have)
-	var pk := PlayerController.pocket_of(id)
-	if pk >= 0 and String(item["kind"]) == "gadget":
-		parts.append("goes in pocket %d" % (pk + 1))
+	if ctl != null and ctl.is_starred(id):
+		parts.append("starred: also in Favorites (%s)" % Inputs.key_name("pocket_2"))
 	return "  -  ".join(parts)
 
 
@@ -2269,10 +2309,13 @@ func _buy(item_id: String) -> void:
 	var nm := String(ClassDefs.GADGET_NAME.get(item_id, item["name"]))
 	var qty := "%s x%d" % [nm, q.qty] if q.qty > 1 else nm
 	if String(item["kind"]) == "gadget" and PlayerController.pocket_of(item_id) >= 0:
-		var at := ctl.place_new(item_id)
+		var was := ctl.is_starred(item_id)
+		var at := ctl.place_new(item_id, true)
 		_sync_belt()
-		_say("%s in your %s pocket (%s).%s" % [qty, PlayerController.POCKET_NAME[PlayerController.POCKETS[at]],
-			Inputs.key_name("pocket_%d" % (at + 1)), left], false)
+		_sync_stars()
+		var star := " Starred: it's in Favorites (%s) too." % Inputs.key_name("pocket_2") if ctl.is_starred(item_id) and not was else ""
+		_say("%s in your %s pocket (%s).%s%s" % [qty, PlayerController.POCKET_NAME[PlayerController.POCKETS[at]],
+			Inputs.key_name("pocket_%d" % (at + 1)), left, star], false)
 	elif String(item["kind"]) == "gear":
 		var how := "takes them in hand to grab and throw" if item_id == "gloves" else "uses it"
 		_say("Now wearing the %s - it's on your Gear badge, %s %s.%s" % [nm, Inputs.key_name("gear"), how, left], false)
@@ -2385,6 +2428,24 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	## themselves, and Q / E flip in play.
 	_dialog_header(v, "Manage Pockets", Inputs.key_name("inventory"))
 	_pack_tiles.clear()
+	_star_buttons.clear()
+	_shop_tabs.clear()
+	# the category chips: the Workshop's, less Gear (it has its own badge)
+	if not (["all"] + PACK_CATS).has(pack_page):
+		pack_page = "all"
+	var chips := HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 4)
+	for page: String in ["all"] + PACK_CATS:
+		var cb := UiKit.button(String(ClassDefs.CAT_NAMES[page]), _pack_page.bind(page), Vector2(0, 32))
+		cb.icon = Icons.tex(String(CAT_ICONS[page]))
+		cb.add_theme_font_size_override("font_size", 15)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cb.toggle_mode = true
+		cb.button_pressed = page == pack_page
+		cb.set_meta("pack_page", page)
+		_shop_tabs[page] = cb
+		chips.add_child(cb)
+	v.add_child(chips)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2392,13 +2453,15 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	var well := _inset()
 	well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(well)
-	var sc := UiKit.scroll(250)
+	var sc := UiKit.scroll(214)
 	var list: VBoxContainer = sc[1]
 	list.add_theme_constant_override("separation", 2)
 	well.add_child(sc[0])
 	var first: Control = null
 	for sec: Array in ctl.pack_sections():
 		var entries: Array = sec[1]
+		if pack_page != "all" and String(sec[0]) != String(ClassDefs.CAT_NAMES[pack_page]):
+			continue
 		var head := UiKit.label(String(sec[0]) + ("  (empty)" if entries.is_empty() else ""), 15, C_KRAFT)
 		head.add_theme_constant_override("outline_size", 3)
 		list.add_child(head)
@@ -2492,7 +2555,107 @@ func _pack_tile(it: String) -> Button:
 	b.mouse_entered.connect(_pack_point.bind(it))
 	b.focus_entered.connect(_pack_point.bind(it))
 	b.pressed.connect(pack_choose.bind(it))
+	b.set_meta("pack_item", it)
+	if PlayerController.can_star(it):
+		b.gui_input.connect(_star_click.bind(it))
+		_add_star(b, it)
 	return b
+
+
+func _pack_page(page: String) -> void:
+	## A Pack category chip picked.
+	if page == pack_page and _dialog_kind == "inventory":
+		(_shop_tabs[page] as Button).set_pressed_no_signal(true)
+		return
+	pack_page = page
+	open_dialog("inventory")
+	if _shop_tabs.has(page):
+		(_shop_tabs[page] as Button).grab_focus()
+
+
+# -------- stars: Favorites (pocket 2), from the Workshop and the Pack
+
+func _add_star(card: Control, id: String) -> void:
+	## The star in a card's corner: gold when starred, a faint outline when
+	## not. Clicking it (or right-clicking the card, or Y) flips it.
+	if not PlayerController.can_star(id):
+		return
+	var sb := TextureButton.new()
+	sb.texture_normal = Icons.tex("star")
+	sb.ignore_texture_size = true
+	sb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	sb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sb.custom_minimum_size = Vector2(22, 22)
+	sb.size = Vector2(22, 22)
+	sb.focus_mode = Control.FOCUS_NONE
+	sb.set_meta("star_for", id)
+	sb.pressed.connect(toggle_star.bind(id))
+	card.add_child(sb)
+	sb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	sb.offset_left = -25
+	sb.offset_right = -3
+	sb.offset_top = 3
+	sb.offset_bottom = 25
+	if not _star_buttons.has(id):
+		_star_buttons[id] = []
+	(_star_buttons[id] as Array).append(sb)
+	_style_star(sb, id)
+
+
+func _style_star(sb: TextureButton, id: String) -> void:
+	var on := ctl != null and ctl.is_starred(id)
+	sb.modulate = Color(1, 1, 1, 1) if on else Color(0.55, 0.5, 0.42, 0.55)
+	sb.tooltip_text = ("Starred: also in Favorites (%s). Click to unstar." if on
+		else "Star it: it also shows in Favorites (%s).") % Inputs.key_name("pocket_2")
+
+
+func _sync_stars() -> void:
+	for id: String in _star_buttons:
+		for sb: TextureButton in _star_buttons[id]:
+			if is_instance_valid(sb):
+				_style_star(sb, id)
+
+
+func _star_click(event: InputEvent, id: String) -> void:
+	## A right click on a card or tile stars it.
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+		toggle_star(id)
+		get_viewport().set_input_as_handled()
+
+
+func toggle_star(id: String) -> void:
+	## Star / unstar an item: it shows in Favorites (pocket 2) as well as its
+	## own pocket. Saved per class.
+	if ctl == null or not PlayerController.can_star(id):
+		return
+	var on := ctl.toggle_star(id)
+	var nm := ctl.item_name(id)
+	_push_toast("%s starred - also in Favorites (%s)" % [nm, Inputs.key_name("pocket_2")] if on else "%s unstarred" % nm, SLOT_GOLD)
+	_sync_stars()
+	_sync_belt()
+	if _dialog_kind == "workshop" and _shop_detail != null and is_instance_valid(_shop_detail):
+		_shop_detail.text = shop_detail(_buy_id)
+	_pack_refresh()
+
+
+func star_focused() -> bool:
+	## Y on a controller in the Workshop or the Pack: star what's focused
+	## (or the Workshop's picked item). false = nothing to star.
+	var f := get_viewport().gui_get_focus_owner()
+	var id := ""
+	if f != null and f.has_meta("pack_item"):
+		id = String(f.get_meta("pack_item"))
+	elif f != null and f.has_meta("shop_item"):
+		id = String(f.get_meta("shop_item"))
+	elif _dialog_kind == "inventory":
+		id = _pack_hl
+	elif _dialog_kind == "workshop":
+		id = shop_pick
+	if not PlayerController.can_star(id):
+		return false
+	toggle_star(id)
+	return true
 
 
 func _pack_point(it: String) -> void:
@@ -2526,10 +2689,10 @@ func _pack_refresh() -> void:
 		var wl := (_pack_tiles[it] as Button).get_meta("where") as Label
 		wl.text = str(p + 1) if p >= 0 and ctl.pocket_item(p) == it else ""
 	if Inputs.using_pad:
-		_pack_how.text = "%s: make it the pocket's item\n%s / %s: tabs   %s: back" % [Inputs.button_name(JOY_BUTTON_A),
-			Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.back_name()]
+		_pack_how.text = "%s: make it the pocket's item   %s: star\n%s / %s: tabs   %s: back" % [Inputs.button_name(JOY_BUTTON_A),
+			Inputs.button_name(JOY_BUTTON_Y), Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.back_name()]
 	else:
-		_pack_how.text = "Click: make it the pocket's item\nIn play, %s / %s flip a pocket   Esc: back" % [
+		_pack_how.text = "Click: make it the pocket's item   Right-click / star: Favorites\nIn play, %s / %s flip a pocket   Esc: back" % [
 			Inputs.key_name("pocket_flip_prev"), Inputs.key_name("pocket_flip_next")]
 	if _pack_hl == "":
 		_pack_name.text = "Pockets"
@@ -2559,6 +2722,8 @@ func _pack_refresh() -> void:
 			lines.append("Have: %s" % cnt)
 		lines.append("%s pocket (%s)" % [PlayerController.POCKET_NAME[PlayerController.POCKETS[p]], Inputs.key_name("pocket_%d" % (p + 1))])
 		lines.append("It's the pocket's item" if ctl.pocket_item(p) == _pack_hl else "Click to make it the pocket's item")
+		lines.append("Starred: also in Favorites (%s)" % Inputs.key_name("pocket_2") if ctl.is_starred(_pack_hl)
+			else "Star it to keep it in Favorites (%s) too" % Inputs.key_name("pocket_2"))
 	if _pack_error != "":
 		lines.append(_pack_error)
 	_pack_info.text = "\n".join(lines)

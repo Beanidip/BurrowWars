@@ -47,7 +47,7 @@ it pulses gold. When home is behind you, it sticks to the edge of the screen wit
 | Part | What it shows | How to use it |
 |---|---|---|
 | **Your rat** (left) | Portrait, class and team, gold **cheese pips** for the cheese you carry, and your **scrap** | Change class at base: **Workshop > Class**. Mine orange scrap blocks to earn scrap |
-| **4 Smart Pockets** (middle) | Four cards: **1 Blocks**, **2 Mobility**, **3 Traps & Defense**, **4 Tools & Weapons**. The one in your hand is gold and a little bigger, with `< Q` / `E >` tabs. Stacked card edges behind a card mean the pocket holds more than one thing. The item's name is under the cards | **1-4**, the mouse wheel, or **LB / RB** pick a pocket. **Q / E** (D-pad Left / Right), or the pocket's number again, flip to the next item inside it |
+| **4 Smart Pockets** (middle) | Four cards: **1 Tools**, **2 Favorites ★**, **3 Blocks**, **4 Gizmos**. A gold star marks the Favorites pocket and any starred item. The one in your hand is gold and a little bigger, with `< Q` / `E >` tabs. Stacked card edges behind a card mean the pocket holds more than one thing. The item's name is under the cards | **1-4**, the mouse wheel, or **LB / RB** pick a pocket. **Q / E** (D-pad Left / Right), or the pocket's number again, flip to the next item inside it |
 | **Ability badge** (right) | Your class ability, with a clock-wipe cooldown and the seconds left. A second ability sits on a small disc | **T** (D-pad Up); the second ability **X** (D-pad Down) |
 | **Gear badge** (right) | The one piece of gear you wear and its state: *ready*, a cooldown, *on* / *off*, *open* / *closed* / *gliding*. It glows gold while the gear is on | **Tab** (X on a controller) |
 
@@ -55,14 +55,33 @@ What goes in each pocket is sorted for you:
 
 | Pocket | Holds |
 |---|---|
-| 1 Blocks | Dirt, stone, ice, obsidian, painted and team blocks |
-| 2 Mobility | Ladders, springs, wall springs, highways, conveyors, Impulse Grenades, teleporters |
-| 3 Traps & Defense | Traps, Mobile TNT, decoys, Squeaker Pads, gates, stashes, sentries, siege machines |
-| 4 Tools & Weapons | Bonk, Tinker Wrench, Pump Gun, Pantograph, Colour Brush, Chisel |
+| 1 Tools | Bonk, Tinker Wrench, Pump Gun |
+| 2 Favorites ★ | A copy of everything you've starred and own (any pocket's items; never gear) |
+| 3 Blocks | Dirt, stone, ice, obsidian, team blocks, team gates, painted blocks, plus the block tools: Chisel, Pantograph, Colour Brush |
+| 4 Gizmos | Ladders, springs, wall springs, highways, conveyors, Impulse Grenades, teleporters, traps, Squeaker Pads, decoys, TNT, team stashes, siege machines, sentries |
 
-Anything new you buy or pick up goes into its pocket. It becomes that pocket's item if the pocket
-was empty. When an item runs out, the pocket shows the next one, and the item comes back when you
-have more.
+Anything new you buy or pick up goes into its home pocket. It becomes that pocket's item if the
+pocket was empty. When an item runs out, the pocket shows the next one, and the item comes back
+when you have more. Gear (Jetpack, Shield, Paper Airplane, Bubble Shoes, Grapple Gloves, Mushroom
+Bag) never goes in a pocket; it sits on the Gear badge.
+
+**Favorites ★ (pocket 2).** Star an item and it also shows in pocket 2, without leaving its home
+pocket. That puts the things you reach for most on one key. To star an item:
+
+- in Manage Pockets or the Workshop, click the star in a card's corner, or right-click the card;
+- on a controller, press **Y** on the focused card.
+
+Stars are saved for each class. Every class starts with a few:
+
+| Class | Starts starred |
+|---|---|
+| Digger | Dynamite, Ladder, Chisel |
+| Scout | Spring, Trap, Bonk |
+| Builder | Team Block, Team Gate, Spring |
+| Saboteur | Mobile TNT, Dynamite, Trap |
+| Chisel Maestro (Free Build) | Chisel, Pantograph, Colour Brush |
+
+If Favorites is still empty, the first gizmo you buy in a match is starred for you.
 
 ### With a controller
 
@@ -77,8 +96,13 @@ badge shows **X**.
 ![Manage Pockets](img/controls/03_pack.jpg)
 
 You never need this in play, because pockets fill and flip by themselves. **Manage Pockets** lists
-everything you own, pocket by pocket. Click an entry (A on a controller) to make it its pocket's
-current item. Open it with **I**, or with the small **Manage Pockets** button in the Workshop.
+everything you own, pocket by pocket. The chips along the top (**All**, **Tools**, **Blocks**,
+**Gizmos**) are the same categories the Workshop uses.
+
+- Click an entry (A on a controller) to make it its pocket's current item.
+- Click its star, or right-click it (Y on a controller), to star or unstar it for Favorites.
+
+Open it with **I**, or with the small **Manage Pockets** button in the Workshop.
 
 ## The Workshop (B)
 
@@ -89,9 +113,15 @@ then **LB / RB** to switch tabs. It has three tabs:
 
 - **SHOP**:
   1. A **Recommended for your class** strip sits at the top.
-  2. Under it are category chips and a grid of cards showing each item's icon, name and cost.
-  3. Pick a card and the footer gives a one-line description and a green **BUY - n SCRAP**
+  2. Under it are the category chips: **All**, **Tools**, **Blocks**, **Gizmos** and **Gear**.
+     They match the pockets, so an item's chip is the pocket it lands in. A chip with nothing for
+     sale is hidden; Tools only shows when the mode sells a tool.
+  3. Below the chips is a grid of cards showing each item's icon, name and cost. The star in a
+     card's corner (or a right click, or Y on a controller) stars it for Favorites.
+  4. Pick a card and the footer gives a one-line description and a green **BUY - n SCRAP**
      button. Picking the same card twice also buys it.
+  5. Next to Buy, a badge says where the item will go: `-> [4] Gizmos`, `-> [3] Blocks` or
+     `-> [Tab] Gear`.
 - **TEAM STASH**: your team's shared store of scrap, dirt, stone, ice and obsidian. Use
   **Deposit Half** or **Deposit All Materials**, or pick one resource and an amount.
 - **CLASS**: change class (at base).
@@ -283,7 +313,7 @@ button list.
 |---|---|---|
 | Dig / bonk / fire a machine / carve / paint | Left mouse | RT |
 | Place / throw / grab / add / pick up a colour (with Ctrl: set a gadget down gently) | Right mouse | LT (hold B: gently) |
-| Pick a pocket (1 Blocks, 2 Mobility, 3 Traps & Defense, 4 Tools & Weapons) | 1-4 or mouse wheel | LB / RB |
+| Pick a pocket (1 Tools, 2 Favorites ★, 3 Blocks, 4 Gizmos) | 1-4 or mouse wheel | LB / RB |
 | Flip to the previous / next item in the pocket | Q / E (or the pocket's number again) | D-pad Left / Right |
 | Class ability 1 / 2 | T / X | D-pad Up / Down |
 | Use or toggle your gear | Tab | X (when not aiming right at a machine) |
@@ -342,6 +372,7 @@ Raid the enemy vault by standing in their base for 3 seconds.
 |---|---|---|
 | Workshop: SHOP, TEAM STASH, CLASS (at base; a Builder anywhere) | B | View (LB / RB switch tabs) |
 | Manage Pockets | I | the Workshop's Manage Pockets button |
+| Star / unstar an item for Favorites (in Manage Pockets or the Workshop) | click its star, or right-click it | Y |
 | Pause, settings, key rebinding, the Controller Layout | Esc | Start |
 | Lobby: start the match (host) | Enter | - |
 | Menagerie by day: vote for night | F (with no machine in sight) | X with no machine or gear, or the pause menu |

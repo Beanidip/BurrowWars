@@ -10,24 +10,44 @@ signal config_requested          # C: the tool's settings (paint colour, bluepri
 
 enum Tool { DIG, CHISEL, PANTOGRAPH, BRUSH }
 
-## The 4 Smart Pockets. Everything the rat owns sorts itself into one of
-## four pockets: 1 Blocks, 2 Mobility, 3 Traps & Defense, 4 Tools & Weapons.
-## 1-4 (or the wheel, LB / RB, wrapping) pick a pocket; pressing the picked
-## pocket's number again, or Q / E (D-pad Left / Right), flips to the
-## previous / next thing owned in it. Something new (bought, picked up) goes
-## in its pocket by itself, and becomes the pocket's item when the pocket was
-## empty; a pocket whose item runs out shows the next one it has. The class
-## abilities are off the pockets: T (D-pad Up) and X (D-pad Down) fire them.
-## Worn gear has its own badge: Tab (X on a controller) uses it.
-const POCKETS := ["blocks", "mobility", "defense", "tools"]
-const POCKET_NAME := {"blocks": "Blocks", "mobility": "Mobility", "defense": "Traps & Defense", "tools": "Tools & Weapons"}
-const POCKET_HINT := {"blocks": "dirt, stone, ice, obsidian, painted and team blocks", "mobility": "ladders, springs, highways, conveyors, wall springs, impulse grenades, teleporters",
-	"defense": "traps, TNT, decoys, squeakers, gates, stashes, sentries and siege machines", "tools": "Bonk, the Wrench, Pump Gun, Pantograph, Colour Brush and Chisel"}
-const BLOCKS := ["dirt", "stone", "ice", "obsidian", "paint", "teamblock"]
-const MOBILITY := ["ladder", "spring", "highway", "conveyor", "impulse", "wallspring", "teleporter"]
-const DEFENSE := ["trap", "sticky", "pitfall", "tnt", "dynamite", "decoy", "windup", "squeaker", "gate", "stash", "scrap_sentry", "glue_sentry", "cannon", "crane", "dozer"]
-const TOOLS := ["bonk", "wrench", "pumpgun", "pantograph", "paintbrush", "chisel"]
-const POCKET_ORDER := {"blocks": BLOCKS, "mobility": MOBILITY, "defense": DEFENSE, "tools": TOOLS}
+## The 4 Smart Pockets: 1 Tools, 2 Favorites, 3 Blocks, 4 Gizmos. Everything
+## the rat owns sorts itself into its home pocket - Tools (Bonk, the Wrench,
+## the Pump Gun), Blocks (every placeable block and the block-editing tools)
+## or Gizmos (mobility, traps, decoys, TNT, stashes, machines, sentries) -
+## and anything starred is mirrored into pocket 2, Favorites, as well (it
+## stays in its home pocket too). 1-4 (or the wheel, LB / RB, wrapping) pick
+## a pocket; pressing the picked pocket's number again, or Q / E (D-pad Left
+## / Right), flips to the previous / next thing owned in it. Something new
+## (bought, picked up) goes in its home pocket by itself, and becomes the
+## pocket's item when the pocket was empty; a pocket whose item runs out
+## shows the next one it has. Stars are kept per class in the career file
+## (Career.stars); a class with none saved starts with DEFAULT_STARS. The
+## class abilities are off the pockets: T (D-pad Up) and X (D-pad Down) fire
+## them. Worn gear has its own badge: Tab (X on a controller) uses it.
+const POCKETS := ["tools", "favorites", "blocks", "gizmos"]
+const FAV := 1                     # the Favorites pocket
+const POCKET_NAME := {"tools": "Tools", "favorites": "Favorites", "blocks": "Blocks", "gizmos": "Gizmos"}
+const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
+	"favorites": "anything you've starred (it stays in its own pocket too)",
+	"blocks": "dirt, stone, ice, obsidian, team blocks and gates, painted blocks, the Chisel, Pantograph and Colour Brush",
+	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
+const TOOLS := ["bonk", "wrench", "pumpgun"]
+const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
+const GIZMOS := ["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "teleporter",
+	"trap", "sticky", "pitfall", "squeaker", "decoy", "windup", "tnt", "dynamite",
+	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry"]
+const POCKET_ORDER := {"tools": TOOLS, "blocks": BLOCKS, "gizmos": GIZMOS}
+## Each class's starting stars (until the player changes them): what it
+## starts with or buys first, and one thing it always has, so Favorites is
+## never empty for a new player.
+const DEFAULT_STARS := {
+	"digger": ["dynamite", "ladder", "chisel"],
+	"scout": ["spring", "trap", "bonk"],
+	"builder": ["teamblock", "gate", "spring"],
+	"saboteur": ["tnt", "dynamite", "trap"],
+	"maestro": ["chisel", "pantograph", "paintbrush"],
+}
+const LOADOUT_VERSION := 2          # 2: Tools / Favorites / Blocks / Gizmos
 static var loadout_path := "user://loadouts.cfg"   # (tests point it elsewhere)
 static var loadouts_on := true     # (the test runners switch saved loadouts off)
 const BRUSH_REACH := 6.0
@@ -41,6 +61,9 @@ var _auto_t := 0.0
 var save_loadout := true           # (off in the tutorial and the lobby)
 var _layout_class := ""            # the class the pockets were set up for (a class change loads that class's)
 var flipped_t := -10.0             # when Q / E last flipped (the HUD's flip tabs flash)
+var stars: Array[String] = []      # this class's starred entries, in the order starred (Favorites)
+var _auto_starred := false         # this match already auto-starred a gizmo (see place_new)
+var stars_changed := 0             # bumped on every star change (the HUD redraws its stars)
 
 var m: Match
 var rat: Rat
@@ -50,6 +73,7 @@ var pitch := -0.25
 var first_person := true          # the default view; V switches to third person and back
 var cam_dist := 4.0
 var selected_mat := 0            # 0..3 = stash materials, 4 = painted block
+var _applied := ""              # the entry _apply last put into effect (a pocket that flips by itself is re-applied)
 var pad_sprint := false           # gamepad: L3 tapped, sprinting until you stop or run dry
 var _l3_down := -1.0              # gamepad: when L3 went down (a tap toggles sprint, a hold drops cheese)
 var selected_color := 0          # palette index for painted blocks / chisel dabs
@@ -335,16 +359,81 @@ static func kind_of(it: String) -> String:
 
 
 static func role_of(it: String) -> String:
-	## Which pocket an entry sorts into ("" = none: gear, abilities, cheese, scrap).
-	for p: String in POCKETS:
+	## An entry's home pocket: "tools", "blocks" or "gizmos" ("" = none: gear,
+	## abilities, cheese, scrap). Never "favorites": a star only mirrors.
+	for p: String in POCKET_ORDER:
 		if (POCKET_ORDER[p] as Array).has(it):
 			return p
 	return ""
 
 
 static func pocket_of(it: String) -> int:
-	## The pocket (0-3) entry it sorts into, -1 for none.
+	## The home pocket (0, 2 or 3) entry it sorts into, -1 for none.
 	return POCKETS.find(role_of(it))
+
+
+static func can_star(it: String) -> bool:
+	## Anything that lives in a pocket can be starred (never gear, abilities, cheese, scrap).
+	return role_of(it) != ""
+
+
+static func shop_category(id: String) -> String:
+	## The one category list the Pack and the Workshop share: the item's home
+	## pocket ("tools", "blocks", "gizmos") or "gear" ("" = none of them).
+	if ClassDefs.GEAR.has(id):
+		return "gear"
+	return role_of(id)
+
+
+static func destination(id: String) -> String:
+	## Where a bought item lands, for the badge beside Buy: "-> [4] Gizmos",
+	## "-> [3] Blocks", "-> [Tab] Gear".
+	if ClassDefs.GEAR.has(id):
+		return "-> [%s] Gear" % Inputs.key_name("gear")
+	var p := pocket_of(id)
+	if p < 0:
+		return ""
+	return "-> [%s] %s" % [Inputs.key_name("pocket_%d" % (p + 1)), POCKET_NAME[POCKETS[p]]]
+
+
+# -------- stars: Favorites (pocket 2)
+
+func is_starred(it: String) -> bool:
+	return stars.has(it)
+
+
+func load_stars() -> void:
+	## This class's stars: saved in the career file, else its defaults.
+	stars.clear()
+	for it: Variant in Career.stars(rat.class_id, DEFAULT_STARS.get(rat.class_id, [])):
+		if can_star(String(it)) and not stars.has(String(it)):
+			stars.append(String(it))
+	stars_changed += 1
+
+
+func set_star(it: String, on: bool) -> bool:
+	## Stars (or unstars) it; saved per class. false = it can't be starred.
+	if not can_star(it):
+		return false
+	if on == stars.has(it):
+		return true
+	if on:
+		stars.append(it)
+	else:
+		stars.erase(it)
+	if picks[FAV] == it and not on:
+		picks[FAV] = ""
+	Career.set_stars(rat.class_id, stars)
+	stars_changed += 1
+	if sel == FAV:
+		_apply()
+	return true
+
+
+func toggle_star(it: String) -> bool:
+	## The star button / right click / Y: flips it; true = starred now.
+	set_star(it, not stars.has(it))
+	return stars.has(it)
 
 
 func pack_sections() -> Array:
@@ -353,7 +442,8 @@ func pack_sections() -> Array:
 	## scrap).
 	var out: Array = []
 	for p: String in POCKETS:
-		out.append([POCKET_NAME[p], pocket_items(POCKETS.find(p))])
+		if p != "favorites":   # (a starred entry shows in its own pocket, with its star)
+			out.append([POCKET_NAME[p], pocket_items(POCKETS.find(p))])
 	var abilities: Array = []
 	for k in (rat.cls["abilities"] as Array).size():
 		abilities.append("ability_%d" % (k + 1))
@@ -396,8 +486,9 @@ func pocket_items(p: int) -> Array:
 	var out: Array = []
 	if p < 0 or p >= POCKETS.size():
 		return out
-	for it: String in POCKET_ORDER[POCKETS[p]]:
-		if has_entry(it):
+	var order: Array = stars if p == FAV else POCKET_ORDER[POCKETS[p]]
+	for it: String in order:
+		if has_entry(it) and can_star(it):
 			out.append(it)
 	return out
 
@@ -408,7 +499,7 @@ func pocket_item(p: int) -> String:
 	## back when there's more), "" when the pocket is empty.
 	if p < 0 or p >= POCKETS.size():
 		return ""
-	if picks[p] != "" and has_entry(picks[p]):
+	if picks[p] != "" and has_entry(picks[p]) and (p != FAV or stars.has(picks[p])):
 		return picks[p]
 	var list := pocket_items(p)
 	return String(list[0]) if not list.is_empty() else ""
@@ -467,14 +558,16 @@ func mode_key() -> String:
 
 
 func default_layout() -> void:
-	## A fresh kit: Dirt in Blocks, the first mobility gadget and trap owned,
-	## and in Tools the Wrench (the Menagerie) or Bonk; the Blocks pocket in
-	## hand. A saved loadout for this class and mode wins.
-	picks = ["dirt", "", "", "wrench" if int(rat.gadgets.get("wrench", 0)) > 0 else "bonk"]
-	for p in [1, 2]:
+	## A fresh kit: in Tools the Wrench (the Menagerie) or Bonk, the first
+	## favourite, Dirt in Blocks and the first gizmo owned; the Blocks pocket
+	## in hand. A saved loadout for this class and mode wins.
+	load_stars()
+	_auto_starred = false
+	picks = ["wrench" if int(rat.gadgets.get("wrench", 0)) > 0 else "bonk", "", "dirt", ""]
+	for p in [FAV, 3]:
 		var list := pocket_items(p)
 		picks[p] = String(list[0]) if not list.is_empty() else ""
-	sel = 0
+	sel = 2
 	hand = ""
 	_auto_seen.clear()
 	for it: String in pack_entries():
@@ -502,19 +595,24 @@ func _load_layout() -> void:
 		return
 	var d := data as Dictionary
 	var saved: Array = d.get("picks", [])
-	if saved.is_empty():
-		var seen := {}
-		for it: Variant in d.get("bar", []):
-			var p := pocket_of(String(it))
-			if p >= 0 and not seen.has(p):
-				seen[p] = true
-				saved.resize(4)
+	if int(d.get("v", 1)) < LOADOUT_VERSION:
+		# an older layout (four pockets of other kinds, or the nine-slot bar):
+		# each thing it had goes to its home pocket, the first one winning
+		var old: Array = saved if not saved.is_empty() else d.get("bar", [])
+		saved = ["", "", "", ""]
+		for it: Variant in old:
+			var p := pocket_of(String(it)) if it != null else -1
+			if p >= 0 and String(saved[p]) == "":
 				saved[p] = String(it)
+		for p in saved.size():
+			if String(saved[p]) != "":
+				picks[p] = String(saved[p])
+		return   # (the pocket in hand stays Blocks: the old number meant another pocket)
 	for p in mini(saved.size(), POCKETS.size()):
 		var it := String(saved[p]) if saved[p] != null else ""
-		if it != "" and pocket_of(it) == p:
+		if it != "" and (pocket_of(it) == p or p == FAV and stars.has(it)):
 			picks[p] = it
-	sel = clampi(int(d.get("sel", 0)), 0, POCKETS.size() - 1) if d.has("picks") else 0
+	sel = clampi(int(d.get("sel", 2)), 0, POCKETS.size() - 1)
 
 
 func _save_layout() -> void:
@@ -522,7 +620,7 @@ func _save_layout() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.load(loadout_path)
-	cfg.set_value("loadouts", _loadout_key(), {"picks": Array(picks), "sel": sel})
+	cfg.set_value("loadouts", _loadout_key(), {"picks": Array(picks), "sel": sel, "v": LOADOUT_VERSION})
 	Config.write_atomic(loadout_path, func(tmp: String) -> int: return cfg.save(tmp))
 
 
@@ -566,6 +664,8 @@ func cycle_pocket(step: int) -> void:
 
 func _pocket_say(p: int) -> String:
 	var it := pocket_item(p)
+	if it == "" and p == FAV:
+		return "Favorites pocket - empty: star things in the Pack (%s) or the Workshop" % Inputs.key_name("inventory")
 	return item_name(it) if it != "" else "%s pocket - empty" % POCKET_NAME[POCKETS[p]]
 
 
@@ -601,8 +701,9 @@ func flip(step: int) -> void:
 
 func set_pick(it: String, take := true) -> String:
 	## (the Pack) it becomes its pocket's item; take: and that pocket goes in
-	## hand. "" back = done, else why not.
-	var p := pocket_of(it)
+	## hand. With Favorites in hand, a starred entry becomes Favorites' item
+	## instead. "" back = done, else why not.
+	var p := FAV if sel == FAV and hand == "" and stars.has(it) else pocket_of(it)
 	if p < 0:
 		if it == "scrap":
 			return "Scrap is spent at the Workshop - it isn't carried in a pocket"
@@ -621,14 +722,22 @@ func set_pick(it: String, take := true) -> String:
 	return ""
 
 
-func place_new(it: String) -> int:
-	## Something just bought or picked up goes in its pocket (the pocket
+func place_new(it: String, bought := false) -> int:
+	## Something just bought or picked up goes in its home pocket (the pocket
 	## number, 0-3; -1: it doesn't go in a pocket). When the pocket had
-	## nothing else, it becomes the pocket's item.
+	## nothing else, it becomes the pocket's item. bought: the first gizmo
+	## bought in a match while Favorites is empty is starred, so pocket 2
+	## always has something in it.
 	var p := pocket_of(it)
 	_auto_seen[it] = true
 	if p < 0:
 		return -1
+	if bought and not _auto_starred and role_of(it) == "gizmos" and pocket_items(FAV).filter(func(x: String) -> bool: return x != it).is_empty():
+		_auto_starred = true
+		set_star(it, true)
+		picks[FAV] = it
+		if sel == FAV:
+			_apply()
 	var others := pocket_items(p)
 	others.erase(it)
 	if picks[p] == "" or others.is_empty() or not has_entry(picks[p]) and not others.has(picks[p]):
@@ -643,6 +752,8 @@ func _auto_fill() -> void:
 	## Something new (a gadget bought or picked up, a kit refilled) is
 	## sorted into its pocket once (see place_new).
 	for p in POCKETS.size():
+		if p == FAV:
+			continue   # (a starred entry is sorted into its home pocket)
 		for it: String in pocket_items(p):
 			if not _auto_seen.has(it):
 				place_new(it)
@@ -708,8 +819,9 @@ func select(c: String, it := "") -> void:
 
 
 func hold(it: String) -> void:
-	## it in hand: a pocket item picks its pocket; the gloves are held over it.
-	var p := pocket_of(it)
+	## it in hand: a pocket item picks its pocket (Favorites stays in hand when
+	## it's starred there); the gloves are held over it.
+	var p := FAV if sel == FAV and hand == "" and stars.has(it) else pocket_of(it)
 	if p >= 0:
 		picks[p] = it
 		sel = p
@@ -724,6 +836,7 @@ func _apply() -> void:
 	## brush mode, the material, and the rat's equipped gadget (what the
 	## server uses).
 	var it := current()
+	_applied = it
 	var was := tool
 	tool = Tool.DIG
 	cat = kind_of(it)
@@ -1233,6 +1346,8 @@ func _process(delta: float) -> void:
 		_auto_t = 0.5
 		_auto_fill()
 		revalidate()   # (a class change, a respawn, a used-up off-bar entry)
+	if current() != _applied:
+		_apply()   # (an item ran out or came back: the hand follows what the pocket shows)
 	if _l3_down >= 0.0 and Time.get_ticks_msec() / 1000.0 - _l3_down >= Config.INPUT_CHEESE_HOLD_S:
 		_l3_down = -1.0   # L3 held: drop a cheese (and the release won't toggle sprint)
 		if not ui_open and not m.over:

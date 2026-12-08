@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Learn to Play: a short guided first match. A quiet goal-1 game with no bots
 ## playing, a practice rat standing outside your base and a cheese buried just
 ## past it. A panel walks you through moving, buying a Spring, taking it from
-## the Mobility pocket, deploying it, digging, flipping the Tools pocket to the Chisel,
+## the Gizmos pocket, deploying it, digging, flipping the Blocks pocket to the Chisel,
 ## Bonking the practice rat, finding cheese and bringing it home; each step
 ## ticks off when you have done it. Banking the cheese wins the match, which ends the tutorial.
 ## Key names come from Inputs, so they follow the player's own bindings.
@@ -81,20 +81,22 @@ func text_for(i: int) -> String:
 		"shop":
 			return "Back on your base, press %s for the Workshop and buy a Spring." % k.call("workshop")
 		"assign":
-			var take: String = "%s / %s step to it" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else "Press %s" % k.call("pocket_2")
-			return "Everything you own sorts itself into four pockets, and the Spring went into pocket 2, Mobility. %s to take that pocket in hand." % take
+			var take: String = "%s / %s step to it" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else "Press %s" % k.call("pocket_4")
+			return "Everything you own sorts itself into four pockets, and the Spring went into pocket 4, Gizmos. %s to take that pocket in hand (flip with %s / %s if something else is showing)." % [
+				take, k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
 		"deploy":
 			return "Aim at the ground and press %s to put the Spring down. Then jump on it!" % k.call("place")
 		"dig":
-			return "Hold %s on the ground to dig. Dig 3 blocks: the dirt and stone go into your Blocks pocket (1), where %s / %s flip between them." % [
+			return "Hold %s on the ground to dig. Dig 3 blocks: the dirt and stone go into your Blocks pocket (3), where %s / %s flip between them." % [
 				k.call("dig"), k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
 		"chisel":
-			var four: String = "%s / %s to pocket 4" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_4"))
-			return "Pocket 4 holds your tools and weapons. Press %s, then flip with %s / %s until the Chisel is in hand: it carves fine detail out of blocks." % [
-				four, k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
+			var three: String = "%s / %s to pocket 3" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_3"))
+			return "Pocket 3 holds your blocks and the block tools. Press %s, then flip with %s / %s until the Chisel is in hand: it carves fine detail out of blocks." % [
+				three, k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
 		"bonk":
-			return "A Practice Rat is waiting outside your base (marked). Flip your Tools pocket to Bonk (%s / %s), walk up to it and press %s. A bonked rat drops a cheese if it carries one." % [
-				k.call("pocket_flip_prev"), k.call("pocket_flip_next"), k.call("dig")]
+			var one: String = "%s / %s to pocket 1" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_1"))
+			return "A Practice Rat is waiting outside your base (marked). Bonk lives in your Tools pocket: press %s, walk up to it and press %s. A bonked rat drops a cheese if it carries one." % [
+				one, k.call("dig")]
 		"cheese":
 			return "Golden cheese is buried just outside your base (marked). Dig down to it and walk into it to pick it up."
 		"home":
@@ -166,7 +168,7 @@ func poll() -> void:
 		"shop":
 			ok = int(rat.gadgets.get("spring", 0)) > _springs0
 		"assign":
-			ok = ctl == null or (ctl.sel == 1 and ctl.current() == "spring")
+			ok = ctl == null or ((ctl.sel == 3 or ctl.sel == PlayerController.FAV) and ctl.current() == "spring")
 		"deploy":
 			ok = int(rat.gadgets.get("spring", 0)) < _springs0
 		"dig":

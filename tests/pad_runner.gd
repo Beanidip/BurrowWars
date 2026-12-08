@@ -293,10 +293,17 @@ func _run() -> void:
 		tabs += 1 if c.has_meta("tab") else 0
 		if c.has_meta("manage_pockets"):
 			manage = c
-	var cats := 1
-	for cat: String in ClassDefs.SHOP_CATS:
-		cats += 1 if ClassDefs.shop_in_order().any(func(it: Dictionary) -> bool: return it["cat"] == cat) else 0
-	check(chips == cats, "category chips: All and each category sold (%d)" % chips)
+	var cats := Hud.shop_pages(ClassDefs.shop_in_order(s.m.menagerie.on)).size()
+	check(chips == cats and cats == 4, "category chips: All and each category sold - Blocks, Gizmos, Gear (%d)" % chips)
+	# Y stars the focused card for Favorites (pocket 2)
+	var fc := focus()
+	var fid := String(fc.get_meta("shop_item", "")) if fc != null else ""
+	var fwas := s.ctl.is_starred(fid)
+	await pad(JOY_BUTTON_Y)
+	check(fid != "" and (s.ctl.is_starred(fid) != fwas or not PlayerController.can_star(fid)) and hud._dialog_kind == "workshop",
+		"Y on the focused card (%s) stars it, the Workshop still open" % fid)
+	await pad(JOY_BUTTON_Y)
+	check(s.ctl.is_starred(fid) == fwas, "Y again unstars it")
 	check(tabs == 3, "SHOP | TEAM STASH | CLASS tabs (%d)" % tabs)
 	check(manage != null, "and a Manage Pockets button")
 	check(fits((hud._dialog as Control).get_child(1) as Control), "workshop fits 1280x800")
@@ -323,6 +330,14 @@ func _run() -> void:
 	await pad(JOY_BUTTON_A)
 	check(hud._dialog_kind == "inventory", "A on Manage Pockets opens it")
 	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "Manage Pockets fits, text big enough %s" % str(small_text(hud._dialog)))
+	var pf := focus()
+	var pid := String(pf.get_meta("pack_item", "")) if pf != null else ""
+	var pwas := s.ctl.is_starred(pid)
+	await pad(JOY_BUTTON_Y)
+	check(PlayerController.can_star(pid) and s.ctl.is_starred(pid) != pwas and s.ctl.pocket_items(1).has(pid) != pwas and hud._dialog_kind == "inventory",
+		"Y on the focused %s stars it into Favorites" % pid)
+	await pad(JOY_BUTTON_Y)
+	check(s.ctl.is_starred(pid) == pwas, "and Y again unstars it")
 	await pad(JOY_BUTTON_BACK)
 	check(hud._dialog == null, "View closes it")
 	# the paint pots: their own dialog (Y with a paint tool)
