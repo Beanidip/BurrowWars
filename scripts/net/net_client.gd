@@ -90,7 +90,7 @@ func _physics_process(_delta: float) -> void:
 	if r == null or Net.role != Net.Role.CLIENT or _frame % INPUT_EVERY != 0:
 		return
 	var f := (1 if r.on_floor else 0) | (2 if r.on_ladder else 0) | (4 if r.in_water else 0) | (8 if r.flying else 0) \
-		| (16 if r.gliding else 0)
+		| (16 if r.gliding else 0) | (32 if r.glider_open else 0)
 	var pkt := {"k": _kick, "p": r.position, "v": r.vel, "y": r.yaw, "f": f, "s": r.stamina}
 	# share a freshly started swing / build animation so others see it
 	if r.anim_action_t > _sent_action_t + 0.01:
@@ -221,6 +221,7 @@ func _apply_rats(list: Array) -> void:
 		r.in_water = (flags & 4) != 0
 		r.flying = (flags & 8) != 0
 		r.gliding = (flags & 64) != 0
+		r.glider_open = (flags & 128) != 0
 		if String(e[8]) != "" and float(e[9]) > r.anim_action_t:
 			r.play_action(String(e[8]), float(e[9]))
 		r.stun = float(e[11])

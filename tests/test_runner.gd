@@ -6034,6 +6034,30 @@ func test_menagerie_decoys_bonks_pump_crumbs() -> void:
 	r.mm_grace = 0.0
 	check(mm.bonk_auto(r, h) and h.vel.x > 3.0 and h.knock > 0.0, "a bonk shoves a machine back (%.1f)" % h.vel.x)
 	check(not mm.bonk_auto(r, h), "with the bonk cooldown in between")
+	# ...stuns it (it stands still), dents it and knocks its cheese loose
+	var hp0 := h.hp
+	var loose0 := m.pickups.filter(func(p: Match.Pickup) -> bool: return p.kind == "cheese").size()
+	h.stun = 0.0
+	h.cheese = 1
+	h.vault_cheese = 1
+	h.carrying = true
+	r.position = h.position + Vector3(-1.0, 0, 0)
+	r.bonk_cd = 0.0
+	check(mm.bonk_auto(r, h), "bonk a machine carrying cheese")
+	check(h.stun >= Config.MM_BONK_STUN - 0.01, "the bonk stuns it (%.1f s)" % h.stun)
+	check(is_equal_approx(h.hp, hp0 - Config.MM_BONK_DAMAGE), "and does a little damage (%.0f -> %.0f)" % [hp0, h.hp])
+	var loose := m.pickups.filter(func(p: Match.Pickup) -> bool: return p.kind == "cheese" and p.vault)
+	check(h.cheese == 0 and not h.carrying and loose.size() == loose0 + 1, "its cheese drops (still the vault's)")
+	var snap: Array = mm.snapshot()["a"]
+	check(float((snap.filter(func(e: Array) -> bool: return int(e[0]) == h.uid)[0] as Array)[9]) > 0.5, "the daze travels to players' games")
+	for i in int(0.6 / DT):
+		m.step(DT)
+	check(Vector2(h.wish.x, h.wish.z).length() < 0.01 and h.stun > 0.0, "dazed, it doesn't move on its own")
+	for i in int(1.0 / DT):
+		m.step(DT)
+	check(h.stun <= 0.0, "and comes round after %.1f s" % Config.MM_BONK_STUN)
+	for p: Match.Pickup in loose:
+		m.pickups.erase(p)   # (out of the way of the crumb check)
 	# a machine carrying cheese drops crumbs on its way
 	var crumbs := [0]
 	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
@@ -6809,8 +6833,9 @@ func _glide_from(m: Match, r: Rat, height: float, each := Callable()) -> Vector2
 
 
 func test_paper_airplane() -> void:
-	## Paper Airplane gear: hold jump while falling (or keep it open with the
-	## gear key) to glide; cheese makes the glide steeper; Low Gravity longer.
+	## Paper Airplane gear: two states, switched with the gear key. Open, every
+	## fall glides; closed, a fall is a fall. Cheese makes the glide steeper,
+	## Low Gravity longer.
 	var m := new_match()
 	flat_arena(m, ARENA, 4)
 	for dx in range(-3, 60):
@@ -6826,14 +6851,27 @@ func test_paper_airplane() -> void:
 	if m.can_shop(r):
 		check(m.try_buy(r, "glider") == "" and r.gear == "glider", "bought and worn")
 	r.gear = "glider"
-	# without holding jump it's an ordinary fall
+	r.step(DT)
+	check(not r.glider_open, "it starts closed")
+	# closed: an ordinary fall, jump held or not
 	var plain := _glide_from(m, r, 10.0)
-	check(plain.x < 0.5 and not r.gliding, "no jump held: an ordinary fall (%.1f blocks)" % plain.x)
+	check(plain.x < 0.5 and not r.gliding, "closed: an ordinary fall (%.1f blocks)" % plain.x)
 	r.jump_held = true
+	var held := _glide_from(m, r, 10.0)
+	r.jump_held = false
+	check(held.x < 0.5, "closed, holding jump changes nothing (%.1f blocks)" % held.x)
+	# the gear key opens it
+	r.gear_pressed = true
+	r.step(DT)
+	check(r.glider_open, "the gear key opens it")
 	var worst := [0.0]
 	var empty := _glide_from(m, r, 10.0, func() -> void: worst[0] = minf(worst[0], r.vel.y))
 	check(worst[0] >= -r.glide_sink() - 0.01, "never sinks faster than %.1f blocks/s (%.2f)" % [r.glide_sink(), worst[0]])
-	check(empty.x > 20.0 and empty.y > 3.0, "hold jump: it glides %.1f blocks in %.1f s" % [empty.x, empty.y])
+	check(empty.x > 20.0 and empty.y > 3.0, "open: every fall glides, no button held - %.1f blocks in %.1f s" % [empty.x, empty.y])
+	r.down_held = true
+	var down := _glide_from(m, r, 10.0)
+	r.down_held = false
+	check(down.x > 20.0, "open stays open: no third, folded state (%.1f blocks)" % down.x)
 	r.carried = 1
 	var loaded := _glide_from(m, r, 10.0)
 	check(loaded.x < empty.x * 0.6 and loaded.y < empty.y * 0.6, "with cheese the glide is much steeper (%.1f vs %.1f blocks)" % [loaded.x, empty.x])
@@ -6848,23 +6886,12 @@ func test_paper_airplane() -> void:
 		if r.position.y > float(ARENA.y) + 5.9:
 			r.vel = Vector3(25.0, 0.0, 0.0))
 	check(fast.x > 30.0, "a fast launch carries a glide much further (%.1f blocks from 6 high)" % fast.x)
-	# the gear key keeps it open; descend folds it for a dive
-	r.jump_held = false
-	r.gear_pressed = true
-	r.step(DT)
-	check(r.glider_open, "the gear key keeps the wings open")
-	var open := _glide_from(m, r, 10.0)
-	check(open.x > 20.0, "glides with no button held (%.1f blocks)" % open.x)
-	r.down_held = true
-	var dive := _glide_from(m, r, 10.0)
-	r.down_held = false
-	check(dive.x < 1.0, "descend folds it: a dive (%.1f blocks, %.1f s)" % [dive.x, dive.y])
 	# it steers toward where you look
 	_glide_from(m, r, 6.0, func() -> void: r.yaw = PI)   # (looking +Z)
 	check(r.position.z > float(ARENA.z) + 2.0, "a glide banks toward the view (%.1f)" % (r.position.z - ARENA.z))
-	r.glider_open = false
-	# online: other players see the wings, and the anti-cheat accepts a glide
-	r.jump_held = true
+	# online: the open state and the glide both travel in the snapshot
+	var dec0: Array = NetCodec.decode_rats(NetCodec.encode_rats([r]), {})
+	check((int(dec0[0][4]) & 128) != 0, "open travels in the snapshot, so others see the plane held up")
 	r.position = Vector3(ARENA) + Vector3(0.5, 10.0, 0.5)
 	r.vel = Vector3.ZERO
 	r.on_floor = false
@@ -6873,6 +6900,15 @@ func test_paper_airplane() -> void:
 	check(r.gliding, "gliding")
 	var dec: Array = NetCodec.decode_rats(NetCodec.encode_rats([r]), {})
 	check((int(dec[0][4]) & 64) != 0, "the wings go out in the snapshot")
+	# the gear key closes it again; taking other gear closes it too
+	r.gear_pressed = true
+	r.step(DT)
+	check(not r.glider_open and not r.gliding, "the gear key closes it: a fall again")
+	r.glider_open = true
+	r.gear = "jetpack"
+	r.step(DT)
+	check(not r.glider_open, "other gear: the airplane is put away closed")
+	r.gear = "glider"
 	end(m)
 	var ctx := _ac_arena()
 	var am: Match = ctx[0]
@@ -6883,8 +6919,8 @@ func test_paper_airplane() -> void:
 	ar.position = Vector3(ARENA) + Vector3(0.5, 22.0, 0.5)
 	ar.vel = Vector3.ZERO
 	ac.reset(7, ar, clock[0])
+	ar.glider_open = true
 	var bad := _ac_play(ar, ac, clock, 8.0, func(_i: int) -> void:
-		ar.jump_held = true
 		ar.yaw += Config.GLIDER_TURN * DT)   # (circling down inside the open column)
 	check(bad.is_empty() and ar.position.y < float(ARENA.y) + 6.0, "a long glide down passes the anti-cheat %s (ended %.1f up)" % [str(bad), ar.position.y - ARENA.y])
 	end(am)

@@ -681,6 +681,29 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 		fill.scale.x = maxf(frac, 0.01)
 		fill.position.x = -0.29 * (1.0 - frac)
 		bar.global_rotation = Vector3(0, _cam_yaw, 0)
+	# dazed (a bonk, a decoy): a woozy sway and stars circling its head
+	var daze := root.get_node_or_null("Daze") as Node3D
+	if a.stun > 0.0 and a.state != "winddown":
+		if daze == null:
+			daze = Node3D.new()
+			daze.name = "Daze"
+			daze.position = bar.position + Vector3(0, 0.14, 0)
+			for i in 3:
+				var star := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.09, 0.09, 0.09)
+				star.mesh = bm
+				star.material_override = _mat(Color(1.0, 0.88, 0.25), true)
+				star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				star.position = Vector3(cos(i * TAU / 3.0), 0.0, sin(i * TAU / 3.0)) * 0.28
+				star.rotation = Vector3(0.6, 0.0, 0.6)
+				daze.add_child(star)
+			root.add_child(daze)
+		daze.visible = near
+		daze.rotation.y += dt * 5.0
+		rig.rotation.z = sin(_t * 9.0) * 0.15
+	elif daze != null:
+		daze.visible = false
 	# hit flash
 	var last: float = _seen_hp.get(a.uid, a.hp)
 	if a.hp < last - 0.5:

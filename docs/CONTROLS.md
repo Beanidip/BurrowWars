@@ -38,7 +38,7 @@ stamina; it refills when you stop. It glows pink while a mushroom boost is on.
 |---|---|---|
 | Portrait | Your class and team | Change class at your base: **Workshop > Class** |
 | Scrap | Your scrap (46 here) | Spend it in the Workshop. Mine orange scrap blocks to earn it |
-| **Gear** | The one piece of gear you wear, with its state: *ready*, a cooldown in seconds, *on*, *gliding*... | Press **Tab** (X on a controller) to use it |
+| **Gear** | The one piece of gear you wear, with its state: *ready*, a cooldown in seconds, *on* / *off*, *open* / *closed* / *gliding*... | Press **Tab** (X on a controller) to use it |
 | **+ pad** | Four quick keys around a dot: **T** (top) your first class ability, **Q** (left) and **E** (right) the previous / next thing of the selected slot's kind, **R** (bottom) your last weapon | Press the key shown on the corner of each button |
 | **Hotbar** | Nine slots in five labelled groups. The gold outline is the one in your hand. The number in each slot is how many you have left | **1-9**, the mouse wheel, or **LB / RB** |
 | **Hand label** | What's in your hand ("DIRT IN HAND") and the two hand verbs ("LMB Dig", "RMB Place") | These change with the item; read them when you pick something new |
@@ -138,14 +138,15 @@ Siege machines are run by one rat at the controls.
 
 ![Gliding with the Paper Airplane](img/controls/07_glider.jpg)
 
-With the Paper Airplane worn, the gear slot shows its state. While it says *gliding* you fall
-slowly and fly forward.
+The Paper Airplane has two states, and **Tab** (X) switches between them. The gear slot says which
+one you're in:
 
-- **Hold Space** (A) while falling to glide, or press **Tab** to keep the wings open so every fall
-  glides. Tab again folds them.
-- **Steer by looking.** Look down to dive faster, up to stretch the glide.
-- **Hold Ctrl** (B) to fold the wings for a dive.
-- Carrying cheese makes the glide steeper. Launch off a Super Spring, a cannon or a cliff for the
+- **open**: you hold the plane up over your head, and every fall becomes a glide. The slot reads
+  *gliding* while you're in the air: you sink slowly and fly forward.
+- **closed**: the plane is put away and a fall is an ordinary fall, so your double jump and ground
+  pound work as usual.
+
+It's bought closed. In the air, **steer by looking** left and right. Carrying cheese makes the glide steeper. Launch off a Super Spring, a cannon or a cliff for the
   longest flights.
 
 ## The pause menu (Esc)
@@ -224,7 +225,7 @@ invert a blueprint.
 | Bubble Shoes | On / off (on: stepping off an edge blows a bubble to stand on) |
 | Mushroom Bag | Eat a mushroom |
 | Rat Grapple Gloves | Take them in hand / put them away (see above) |
-| Paper Airplane | Keep the wings open / fold them (see above) |
+| Paper Airplane | Open it (every fall glides) / close it (an ordinary fall) |
 
 ### Cheese
 

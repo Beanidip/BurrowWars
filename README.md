@@ -105,7 +105,7 @@ place trigger would do there, or why it can't ("Occupied", "Need 1 stone").
 | Right | E | D-pad right | the selected slot takes the next thing of its kind from your Pack |
 | Down | R | D-pad down | your weapon: the last of Bonk, Wrench or Pump Gun you held (Bonk at first) |
 | Up | T | D-pad up | your class ability (X: the second one) |
-| Gear | Tab | X (when not at a machine) | the gear you wear: Jetpack burst, raise the Shield, Bubble Shoes on / off, eat a mushroom, keep the Paper Airplane open; the Grapple Gloves go in hand instead (right mouse grabs a teammate, lit TNT or a wind-up, or yanks loose cheese; hold to throw; Tab again puts them away) |
+| Gear | Tab | X (when not at a machine) | the gear you wear: Jetpack burst, raise the Shield, Bubble Shoes on / off, eat a mushroom, open / close the Paper Airplane; the Grapple Gloves go in hand instead (right mouse grabs a teammate, lit TNT or a wind-up, or yanks loose cheese; hold to throw; Tab again puts them away) |
 
 Q and E change what's *in* the slot, and the slot keeps it: with Dirt in slot 1, E gives Stone,
 Ice, Obsidian, a painted block... in turn (skipping whatever is already on another slot), and the
@@ -148,8 +148,8 @@ loads, so an item in a slot it no longer fits moves to a free slot of its pair o
 
 | Key | Action | Key | Action |
 |---|---|---|---|
-| WASD / mouse | Move / look | Space | Jump, double jump, climb, swim up; hold while falling to glide (Paper Airplane) |
-| Shift | Dash | Ctrl | Sprint; climb / fly down; fold the Paper Airplane |
+| WASD / mouse | Move / look | Space | Jump, double jump, climb, swim up |
+| Shift | Dash | Ctrl | Sprint; climb / fly down |
 | Mouse wheel | Step through the hotbar | Alt + wheel | Camera distance |
 | C | Tool settings: paint colours, or turn / mirror / flip / invert a blueprint | T / X | Class ability 1 / 2 |
 | F | Use / pilot a siege machine; climb into a cannon a teammate is manning (F or Space climbs out); Menagerie by day: vote for night | G | Drop one cheese; looking at a teammate: a relay pass |

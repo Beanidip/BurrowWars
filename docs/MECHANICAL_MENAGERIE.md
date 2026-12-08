@@ -125,9 +125,12 @@ joins one **magenta colony** against clockwork automatons.
     quarter of his hp and shrinks back over 3 s before he can be pumped
     again (so 76 pumps alone, fewer with help).
 - **Bonk** (left mouse with nothing else in hand, at a machine in reach):
-  shoves the machine back, no damage (`MM_BONK_PUSH`; big machines budge
-  less, Iron Tom barely). It knocks a Clockwork Rat off its building and the
-  machine notices who did it.
+  shoves the machine back (`MM_BONK_PUSH`; big machines budge less, Iron Tom
+  barely), **stuns** it for 1.2 s (`MM_BONK_STUN`; a boss 0.4 s,
+  `MM_BONK_STUN_BOSS`) with stars circling its head, **knocks any cheese it
+  carries loose** onto the ground, and does a little damage (3,
+  `MM_BONK_DAMAGE`; a Clamper has 8 hp, a Hound 40). It knocks a
+  Clockwork Rat off its building and the machine notices who did it.
 - **Tinker Wrench.**
   - 22 damage plus knockback on machines. The Drill Serpent's armoured head
     takes half damage from the front.

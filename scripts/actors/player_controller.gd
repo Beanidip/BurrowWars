@@ -940,9 +940,10 @@ func _gear_press() -> void:
 		else:
 			_say(m.grapple.try_grab(rat))
 	elif rat.gear == "glider":
-		rat.gear_pressed = true   # (keeps the wings open, or folds them away)
-		_say("Paper Airplane folded away - hold %s while falling to glide" % Inputs.key_name("jump") if rat.glider_open
-			else "Paper Airplane kept open: every fall is a glide (%s folds it for a dive)" % Inputs.key_name("descend"))
+		rat.gear_pressed = true   # (open <-> closed)
+		var key := Inputs.key_name("gear")
+		_say("Paper Airplane CLOSED - you fall normally (%s opens it)" % key if rat.glider_open
+			else "Paper Airplane OPEN - every fall is a glide (%s closes it)" % key)
 	elif rat.gear == "":
 		_say("No gear yet - the workshop sells a Jetpack (Gear)")
 	elif rat.gear_cd > 0.0:

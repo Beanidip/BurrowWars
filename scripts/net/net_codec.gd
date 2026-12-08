@@ -31,7 +31,7 @@ static func encode_rats(rats: Array) -> PackedByteArray:
 	var o := 0
 	for r: Rat in rats:
 		var f := (1 if r.on_floor else 0) | (2 if r.on_ladder else 0) | (4 if r.in_water else 0) | (8 if r.flying else 0) \
-			| (16 if r.is_bot else 0) | (32 if r.team == 1 else 0) | (64 if r.gliding else 0)
+			| (16 if r.is_bot else 0) | (32 if r.team == 1 else 0) | (64 if r.gliding else 0) | (128 if r.glider_open else 0)
 		out.encode_u16(o, r.id & 0xFFFF)
 		out.encode_u8(o + 2, f)
 		out.encode_u8(o + 3, maxi(0, CLASSES.find(r.class_id)))

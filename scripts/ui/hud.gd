@@ -776,7 +776,7 @@ func _item_count(it: String) -> String:
 		if it == "bubbles":
 			return "on" if rat.bubbles_on else "off"
 		if it == "glider" and it == rat.gear:
-			return "gliding" if rat.gliding else ("open" if rat.glider_open else "hold %s" % Inputs.key_name("jump"))
+			return "gliding" if rat.gliding else ("open" if rat.glider_open else "closed")
 		if it != rat.gear:
 			return "-"
 		if it == "shroombag":
@@ -2503,7 +2503,7 @@ func _pack_refresh() -> void:
 		if _pack_hl == "gloves":
 			lines.append("%s takes them in hand: %s grabs a teammate, lit TNT or a wind-up (or yanks loose cheese), hold it to throw." % [Inputs.key_name("gear"), Inputs.key_name("place")])
 		elif _pack_hl == "glider":
-			lines.append("Hold %s while falling to glide; %s keeps it open, %s folds it for a dive." % [Inputs.key_name("jump"), Inputs.key_name("gear"), Inputs.key_name("descend")])
+			lines.append("%s switches it OPEN (every fall glides) or CLOSED (an ordinary fall)." % Inputs.key_name("gear"))
 		else:
 			lines.append("%s uses it." % Inputs.key_name("gear"))
 	else:

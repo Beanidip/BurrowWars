@@ -170,13 +170,15 @@ Phase the wall's invisible ceiling still stops a launched rat. Numbers: `Config.
 
 ## Paper Airplane (gear)
 
-12 scrap. **Hold jump while falling** to glide: the fall is caught and held to a slow sink (2.4 blocks/s)
-while you sail forward at 9 blocks/s or more, banking toward where you look. Leap off a peak, a kitchen
-counter or a pinball bumper and cross the arena. **Tab** keeps it open (every fall glides with no button
-held) and Tab again folds it; holding **descend** folds it for a dive. **Carrying cheese steepens the
+12 scrap. **Two states, switched with Tab: open and closed.** Open, every fall glides: the fall is caught
+and held to a slow sink (2.4 blocks/s) while you sail forward at 9 blocks/s or more, banking toward where
+you look. Closed, a fall is an ordinary fall (and jumping and the ground pound work as usual). It's bought
+closed, and other gear puts it away. Leap off a peak, a kitchen counter or a pinball bumper with it open
+and cross the arena. **Carrying cheese steepens the
 glide** (x2.3 with one, x3 with two, x3.8 with three or more) - good for an escape, not for crossing the
 map. A launch (Super Springs, a cannon, a Grapple Gloves throw, a dash) keeps its speed and bleeds it off
-slowly, and **Low Gravity** halves the sink. Other players see a folded plane over the glider's head.
+slowly, and **Low Gravity** halves the sink. Other players see the plane held over an open glider's head
+(flying when it glides); closed, it's put away.
 Numbers: `Config.GLIDER_*`.
 
 ## Extras (match options)

@@ -707,8 +707,9 @@ func _loose_cheese(p: Vector3, radius: float) -> Match.Pickup:
 
 
 func bonk_auto(rat: Rat, a: Automaton) -> bool:
-	## A bonk shoves a machine back (no damage): room to breathe, or a
-	## thief knocked away from the vault. It does notice who did it.
+	## A bonk shoves a machine back, dazes it for a moment (MM_BONK_STUN; a
+	## boss shrugs it off quicker), knocks any cheese it carries loose and
+	## dents it a little (MM_BONK_DAMAGE). It does notice who did it.
 	if a == null or not autos.has(a) or rat.bonk_cd > m.cd_slack(rat) or rat.stun > 0.0 or rat.mm_grace > 0.0:
 		return false
 	if rat.center().distance_to(a.center()) > Config.BONK_RANGE + a.body_r + (0.7 if rat.net_peer != 0 else 0.0):
@@ -732,7 +733,13 @@ func bonk_auto(rat: Rat, a: Automaton) -> bool:
 	if a.state == "windup" or a.state == "build":
 		a.state = ""   # (a Clockwork Rat knocked off its building)
 		a.build_t = 0.0
+	a.stun = maxf(a.stun, Config.MM_BONK_STUN_BOSS if a.is_boss() else Config.MM_BONK_STUN)
+	a.wish = Vector3.ZERO
+	if a.cheese > 0:
+		_drop_cheese(a)
+		m.toast.emit("%s bonked the cheese loose from a %s - grab it!" % [rat.display_name, String(a.def["name"])], -1)
 	m.fx.emit("mm_bonked", a.center(), a.kind)
+	damage_auto(a, Config.MM_BONK_DAMAGE, rat)   # (last: a dent can scrap a Clamper)
 	return true
 
 
@@ -2461,7 +2468,7 @@ func _nearest_sentry(p: Vector3, radius: float) -> Sentry:
 func snapshot() -> Dictionary:
 	var al: Array = []
 	for a in autos:
-		al.append([a.uid, a.kind, a.position, a.yaw, a.hp / a.max_hp, a.state, a.pumps / a.pumps_needed(), a.vel, a.cheese])
+		al.append([a.uid, a.kind, a.position, a.yaw, a.hp / a.max_hp, a.state, a.pumps / a.pumps_needed(), a.vel, a.cheese, snappedf(maxf(a.stun, 0.0), 0.05)])
 	var sl: Array = []
 	for s: Sentry in sentries.values():
 		sl.append([s.cell, s.kind, s.tier, s.hp, s.jammed, s.yaw, s.mites, s.fired])
@@ -2510,6 +2517,7 @@ func apply(raw: Variant) -> void:
 		a.vel = e[7]
 		a.cheese = int(e[8])
 		a.carrying = a.cheese > 0
+		a.stun = float(e[9]) if (e as Array).size() > 9 else 0.0
 		keep.append(a)
 	for a: Automaton in by.values():
 		a.free()

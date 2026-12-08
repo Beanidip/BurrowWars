@@ -225,7 +225,8 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	rat.on_ladder = (f & 2) != 0
 	rat.in_water = (f & 4) != 0
 	rat.flying = (f & 8) != 0 and bool(rat.cls["fly"])
-	rat.gliding = (f & 16) != 0 and rat.gear == "glider" and not rat.on_floor
+	rat.glider_open = (f & 32) != 0 and rat.gear == "glider"
+	rat.gliding = (f & 16) != 0 and rat.glider_open and not rat.on_floor
 	if pkt.get("a") is String and String(pkt["a"]) != "":
 		rat.play_action(String(pkt["a"]), 0.3)
 	if pkt.get("fx") is Array:

@@ -46,7 +46,7 @@ var chisel_cd := 0.0
 var throw_cd := 0.0
 var operating := -1               # uid of the siege machine this rat controls
 var gliding := false              # Paper Airplane: wings out this step (sinking slowly, sailing forward)
-var glider_open := false          # Paper Airplane: kept open ({gear} toggles): glide on every fall without holding jump
+var glider_open := false          # Paper Airplane: open (every fall glides) or closed (a normal fall); {gear} switches
 var in_barrel := -1               # uid of the cannon this rat is curled up in, waiting to be fired
 var jumps_left := 1
 var gear := ""                    # the one piece of gear worn ("" or a ClassDefs.GEAR id)
@@ -179,11 +179,10 @@ func max_stamina() -> float:
 
 
 func can_glide() -> bool:
-	## Paper Airplane: falling through open air with the wings out (jump held,
-	## or kept open with the gear key), not folded for a dive.
-	return gear == "glider" and not on_floor and not on_ladder and not in_water and not flying \
-		and vel.y < 0.0 and gear_t <= 0.0 and stun <= 0.0 and held_by < 0 and in_barrel < 0 \
-		and (jump_held or glider_open) and not down_held
+	## Paper Airplane: open, and falling through open air. Closed, it's an
+	## ordinary fall. (Two states only - the gear key switches them.)
+	return gear == "glider" and glider_open and not on_floor and not on_ladder and not in_water and not flying \
+		and vel.y < 0.0 and gear_t <= 0.0 and stun <= 0.0 and held_by < 0 and in_barrel < 0
 
 
 func glide_sink() -> float:
@@ -305,7 +304,7 @@ func _clear_motion_events() -> void:
 	shield_raised = false
 	glide_opened = false
 	if gliding and not can_glide():
-		gliding = false   # (landed, folded or let go of jump since last step)
+		gliding = false   # (landed or closed since last step)
 	wants_bubble = false
 	splashed_in = false
 	splashed_out = false
@@ -445,6 +444,9 @@ func _step_motion(dt: float) -> void:
 		bubbles_on = not bubbles_on
 	if gear_pressed and gear == "glider":
 		glider_open = not glider_open
+		gliding = gliding and glider_open   # (closed mid-air: a fall from now on)
+	elif gear != "glider":
+		glider_open = false   # (bought fresh, it starts closed)
 	if gear_pressed and gear == "shield" and gear_cd <= 0.0:
 		shield_t = Config.SHIELD_TIME
 		gear_cd = Config.SHIELD_TIME + Config.SHIELD_COOLDOWN

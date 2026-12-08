@@ -190,7 +190,9 @@ static func paper_plane_mesh() -> ArrayMesh:
 
 
 func _update_plane() -> void:
-	if not rat.gliding:
+	## Open: the plane is up over the rat's head, flying when it glides.
+	## Closed: put away.
+	if not rat.glider_open or rat.gear != "glider":
 		if _plane != null:
 			_plane.visible = false
 		return
@@ -205,6 +207,11 @@ func _update_plane() -> void:
 		_plane.top_level = true
 		add_child(_plane)
 	_plane.visible = visible
+	if not rat.gliding:
+		# held up, ready: level, the way the rat faces
+		_plane.global_position = rat.position + Vector3(0, 1.2, 0)
+		_plane.global_rotation = Vector3(0.0, rat.yaw, 0.0)
+		return
 	var h := Vector2(rat.vel.x, rat.vel.z)
 	var heading := atan2(-h.x, -h.y) if h.length() > 0.5 else rat.yaw
 	_plane.global_position = rat.position + Vector3(0, 1.25, 0)
