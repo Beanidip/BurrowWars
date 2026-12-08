@@ -30,6 +30,7 @@ class Walker:
 	var turns := 0
 	var warned := false
 	var net_pos := Vector3.ZERO   # replica: where the server last saw it
+	var held_by := -1             # (authority) the rat holding it in Grapple Gloves: it ticks on
 
 
 var m: Match
@@ -146,7 +147,8 @@ func step(dt: float) -> void:
 		if w.fuse <= BLINK and not w.warned:
 			w.warned = true
 			m.fx.emit("windup_warn", w.body.position, w.fuse)
-		_march(w, dt)
+		if w.held_by < 0:
+			_march(w, dt)
 		var b := w.body
 		var feet := m.world.block_at(b.position + Vector3(0, 0.2, 0))
 		if b.position.y < -6.0:

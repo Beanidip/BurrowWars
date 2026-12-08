@@ -1,6 +1,10 @@
 class_name GrappleSystem
 ## Rat Grapple Gloves (gear). Wearing them, R picks up the nearest teammate
-## in reach (never an enemy) and carries them overhead; hold R to charge a
+## in reach (never an enemy) and carries them overhead - or a live hazard:
+## a lit Mobile TNT stick or Impulse Grenade, or a Wind-up Decoy (anyone's;
+## its fuse keeps burning in your hands), or it yanks loose cheese, scrap
+## or a stash a few blocks off (a ledge, a pit) flying into your arms.
+## Hold R to charge a
 ## throw (an arc shows where they'll fly) and let go to throw. Letting go (a throw,
 ## a drop, a break-free) starts a GRAB_COOLDOWN before the next pickup.
 ## The carrier walks a little slower. The rat being carried keeps any cheese
@@ -56,13 +60,16 @@ func try_grab(rat: Rat) -> String:
 		return m.remote.act("grab", [])
 	if rat.gear != "gloves":
 		return "You need the Rat Grapple Gloves"
-	if rat.holding >= 0 or rat.held_by >= 0 or rat.stun > 0.0:
+	if rat.hands_full() or rat.held_by >= 0 or rat.stun > 0.0:
 		return ""
 	if rat.gear_cd > m.cd_slack(rat):
 		return "Grapple Gloves recharging (%.0f s)" % ceilf(rat.gear_cd)
 	var best: Rat = null
 	var best_d := Config.GRAB_REACH
 	var face := Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
+	var thing: Variant = _nearest_thing(rat, face)
+	if thing != null:
+		best_d = minf(best_d, rat.center().distance_to(_thing_pos(thing)))
 	for t in m.rats:
 		if t == rat or t.team != rat.team or t.held_by >= 0 or t.holding >= 0 or t.operating != -1:
 			continue
@@ -74,8 +81,10 @@ func try_grab(rat: Rat) -> String:
 			continue   # (not right behind us)
 		best = t
 		best_d = d
+	if best == null and thing != null:
+		return _grab_thing(rat, thing)
 	if best == null:
-		return "No teammate close enough to grab (enemies can't be grabbed)"
+		return "Nothing close enough to grab (teammates, lit TNT, wind-ups, loose cheese - never enemies)"
 	m.siege.release(best)
 	rat.holding = best.id
 	best.held_by = rat.id
@@ -91,6 +100,8 @@ func throw_held(rat: Rat, dir: Vector3, charge: float) -> String:
 	if m.remote != null:
 		rat.gear_cd = Config.GRAB_COOLDOWN   # (the server starts the same cooldown)
 		return m.remote.act("throw", [dir, clampf(charge, 0.0, 1.0)])
+	if rat.held_obj != "":
+		return _throw_thing(rat, dir, charge)
 	var t := m.rat_by_id(rat.holding)
 	if t == null:
 		rat.holding = -1
@@ -143,9 +154,195 @@ func _let_go(carrier: Rat, held: Rat) -> void:
 	held.free_presses = 0
 
 
+# ---------------------------------------------------------------- live hazards and loose loot
+
+func _nearest_thing(rat: Rat, face: Vector3) -> Variant:
+	## The closest thing other than a teammate the gloves could take: a
+	## Mobile TNT stick (or Impulse Grenade not stuck to a rat), a Wind-up
+	## Decoy, or loose cheese / scrap / a stash to yank. null if none.
+	var best: Variant = null
+	var best_d := INF
+	var eye := rat.center()
+	for s in m.dynamite.sticks:
+		if s.held_by >= 0 or s.stuck_to != null:
+			continue
+		var d := eye.distance_to(s.pos)
+		if d <= Config.GRAB_ITEM_REACH and d < best_d and _in_front(rat, face, s.pos):
+			best = s
+			best_d = d
+	for w in m.windup.walkers:
+		if w.held_by >= 0:
+			continue
+		var d := eye.distance_to(w.body.center())
+		if d <= Config.GRAB_ITEM_REACH and d < best_d and _in_front(rat, face, w.body.center()):
+			best = w
+			best_d = d
+	for p in m.pickups:
+		if p.relay_to >= 0 or (p.lock_id == rat.id and p.lock_t > 0.0):
+			continue
+		if p.kind == "cheese" and rat.carried >= rat.capacity():
+			continue
+		var d := eye.distance_to(p.pos)
+		if d <= Config.GRAB_YANK_REACH and d < best_d and _in_front(rat, face, p.pos) and _clear_line(eye, p.pos):
+			best = p
+			best_d = d
+	return best
+
+
+func _in_front(rat: Rat, face: Vector3, at: Vector3) -> bool:
+	var to := at - rat.center()
+	return Vector2(to.x, to.z).length() < 0.6 or Vector3(to.x, 0, to.z).normalized().dot(face) > 0.2
+
+
+func _clear_line(a: Vector3, b: Vector3) -> bool:
+	## Nothing solid between the gloves and what they yank.
+	var n := maxi(1, ceili(a.distance_to(b) / 0.3))
+	for i in range(1, n):
+		if m.world.solid_point(a.lerp(b, float(i) / float(n))):
+			return false
+	return true
+
+
+static func _thing_pos(thing: Variant) -> Vector3:
+	if thing is DynamiteSystem.Stick:
+		return (thing as DynamiteSystem.Stick).pos
+	if thing is WindupSystem.Walker:
+		return (thing as WindupSystem.Walker).body.center()
+	return (thing as Match.Pickup).pos
+
+
+func _grab_thing(rat: Rat, thing: Variant) -> String:
+	if thing is Match.Pickup:
+		# loose loot: a yank sends it flying into your arms (caught like a pass)
+		var p := thing as Match.Pickup
+		p.relay_to = rat.id
+		p.relay_t = 0.0
+		p.yank = true
+		p.vel = m.relay_velocity(p.pos, rat.center())
+		rat.gear_cd = Config.GRAB_YANK_COOLDOWN
+		rat.play_action("use", 0.3)
+		m.fx.emit("yank", p.pos, rat.team)
+		return ""
+	m.siege.release(rat)
+	if thing is DynamiteSystem.Stick:
+		var s := thing as DynamiteSystem.Stick
+		s.held_by = rat.id
+		s.stuck = false
+		s.resting = false
+		s.vel = Vector3.ZERO
+		rat.held_obj = "tnt"
+		rat.held_uid = s.uid
+	else:
+		var w := thing as WindupSystem.Walker
+		w.held_by = rat.id
+		w.body.vel = Vector3.ZERO
+		rat.held_obj = "windup"
+		rat.held_uid = w.uid
+	_pin_thing(rat)
+	rat.play_action("use", 0.3)
+	m.fx.emit("grab", hold_point(rat), -1)
+	return ""
+
+
+func _held_thing(rat: Rat) -> Variant:
+	## The stick or wind-up this rat holds, or null (it went off, or was let go).
+	if rat.held_obj == "tnt":
+		for s in m.dynamite.sticks:
+			if s.uid == rat.held_uid and s.held_by == rat.id:
+				return s
+	elif rat.held_obj == "windup":
+		var w := m.windup.by_uid(rat.held_uid)
+		if w != null and w.held_by == rat.id:
+			return w
+	return null
+
+
+func _pin_thing(rat: Rat) -> void:
+	var thing: Variant = _held_thing(rat)
+	var at := hold_point(rat)
+	if thing is DynamiteSystem.Stick:
+		var s := thing as DynamiteSystem.Stick
+		s.pos = at + Vector3(0, 0.25, 0)
+		s.vel = rat.vel
+	elif thing is WindupSystem.Walker:
+		var b := (thing as WindupSystem.Walker).body
+		b.position = at
+		if b.blocked():
+			b.position = rat.position + Vector3(-sin(rat.yaw), 0, -cos(rat.yaw)) * 0.65
+		b.vel = rat.vel
+		b.on_floor = false
+		b.yaw = rat.yaw
+
+
+func _clear_thing(rat: Rat) -> void:
+	rat.held_obj = ""
+	rat.held_uid = -1
+
+
+func _throw_thing(rat: Rat, dir: Vector3, charge: float) -> String:
+	var thing: Variant = _held_thing(rat)
+	_clear_thing(rat)
+	rat.gear_cd = Config.GRAB_COOLDOWN
+	if thing == null:
+		return ""
+	var v := throw_velocity(dir, charge)
+	if thing is DynamiteSystem.Stick:
+		var s := thing as DynamiteSystem.Stick
+		s.held_by = -1
+		s.owner = rat.id   # (whipped back: the blast is the thrower's now)
+		s.vel = v
+		s.age = 0.0
+		if m.world.solid_point(s.pos):
+			s.pos = rat.eye()
+	else:
+		var w := thing as WindupSystem.Walker
+		w.held_by = -1
+		var flat := Vector3(dir.x, 0, dir.z)
+		if flat.length() > 0.05:
+			w.dir = flat.normalized()   # it marches on the way it was thrown
+		w.body.vel = v
+		w.body.on_floor = false
+		w.body.knock = 0.25
+		if w.body.blocked():
+			w.body.position = rat.position
+			w.body.unstick()
+	rat.play_action("attack", 0.3)
+	m.fx.emit("throw", hold_point(rat), null)
+	return ""
+
+
+func drop_obj(rat: Rat) -> void:
+	## Bonked, stunned, sent home...: the stick or wind-up falls where it is.
+	var thing: Variant = _held_thing(rat)
+	_clear_thing(rat)
+	rat.gear_cd = Config.GRAB_COOLDOWN
+	if thing is DynamiteSystem.Stick:
+		var s := thing as DynamiteSystem.Stick
+		s.held_by = -1
+		s.vel = Vector3(0, 2.0, 0)
+		if m.world.solid_point(s.pos):
+			s.pos = rat.eye()
+	elif thing is WindupSystem.Walker:
+		var w := thing as WindupSystem.Walker
+		w.held_by = -1
+		w.body.vel = Vector3(0, 2.0, 0)
+		if w.body.blocked():
+			w.body.position = rat.position
+			w.body.unstick()
+
+
 func step(dt: float) -> void:
 	## Authority: carried rats ride over their carriers; carriers who get
 	## knocked about drop them; bots wriggle free.
+	for c in m.rats:
+		if c.held_obj == "":
+			continue
+		if _held_thing(c) == null:
+			_clear_thing(c)   # (it went off in your hands, or was blown away)
+		elif c.stun > 0.0 or c.knock > 0.0 or c.gear != "gloves" or c.operating != -1 or c.in_barrel != -1:
+			drop_obj(c)
+		else:
+			_pin_thing(c)
 	for r in m.rats:
 		if r.held_by >= 0:
 			var holder := m.rat_by_id(r.held_by)

@@ -31,6 +31,7 @@ class Stick:
 	var age := 0.0
 	var stuck_to: Rat = null   # (impulse, authority) the rat it stuck to
 	var stuck_at := Vector3.ZERO
+	var held_by := -1          # (authority) the rat holding it in Grapple Gloves: its fuse still burns
 
 
 var m: Match
@@ -90,7 +91,7 @@ func on_blast(origin: Vector3, radius: float) -> void:
 		var d := s.pos - origin
 		if d.length() < radius + 0.8:
 			s.fuse = minf(s.fuse, 0.2 + 0.05 * float(s.uid % 4))
-			if s.stuck:
+			if s.stuck or s.held_by >= 0:
 				continue
 			s.vel = (d.normalized() if d.length() > 0.05 else Vector3.UP) * 6.0 + Vector3(0, 4.0, 0)
 			s.resting = false
@@ -102,7 +103,9 @@ func step(dt: float) -> void:
 		s.fuse -= dt
 		s.age += dt
 		s.spring_cd = maxf(0.0, s.spring_cd - dt)
-		if s.impulse:
+		if s.held_by >= 0:
+			pass   # (in a rat's gloves: GrappleSystem carries it)
+		elif s.impulse:
 			_simulate_impulse(s, dt)
 		else:
 			_simulate(s, dt)

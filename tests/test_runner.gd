@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "hotbar_and_pack", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "hotbar_and_pack", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -1917,6 +1917,117 @@ func test_big_goal_and_map_import() -> void:
 	DirAccess.remove_absolute(path)
 	end(m)
 	end(low)
+
+
+func test_cheese_relay() -> void:
+	## G toward a teammate in front of you: a lobbed pass that steers a little
+	## toward them, a bigger catch, a pop and a 1.5 s Relay Boost.
+	var m := new_match()
+	flat_arena(m, ARENA, 9)
+	var a := arena_rat(m, 0, "digger", Vector3(-6, 0, 0))
+	var b := arena_rat(m, 0, "scout", Vector3(4, 0, 0))
+	var foe := arena_rat(m, 1, "scout", Vector3(0, 0, 6))
+	run(m, 0.2)
+	a.carried = 1
+	check(m.relay_target(a, Vector3(1, 0, 0)) == b, "a teammate ahead is the target")
+	check(m.relay_target(a, Vector3(0, 0, 1)) == null, "one off to the side isn't (and an enemy never is)")
+	var fx_seen := []
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void: fx_seen.append(kind))
+	check(m.drop_cheese(a, {}, Vector3(1, 0, 0)), "G tosses it")
+	var pk: Match.Pickup = m.pickups[-1]
+	check(pk.relay_to == b.id and pk.vel.y > 0.0, "a lobbed pass to the teammate")
+	b.wish = Vector3(0, 0, 1)   # (the catcher steps aside: the pass bends after them)
+	for i in 90:
+		m.step(DT)
+		if i == 12:
+			b.wish = Vector3.ZERO   # (a step or two, then waits)
+		if b.carried > 0:
+			break
+	b.wish = Vector3.ZERO
+	check(b.carried == 1 and a.carried == 0, "the teammate catches it on the move")
+	check(is_equal_approx(b.relay_t, Config.RELAY_BOOST_TIME) or b.relay_t > Config.RELAY_BOOST_TIME - 0.2, "and gets a Relay Boost (%.2f s)" % b.relay_t)
+	check(fx_seen.has("relay_toss") and fx_seen.has("relay_catch"), "a flick and a pop")
+	var boosted := b.move_speed()
+	run(m, Config.RELAY_BOOST_TIME + 0.1)
+	check(b.relay_t == 0.0, "the boost wears off after %.1f s" % Config.RELAY_BOOST_TIME)
+	check(boosted > b.move_speed() * 1.2, "it was a real speed boost (%.2f vs %.2f)" % [boosted, b.move_speed()])
+	# a toss with nobody in front is the old forward toss
+	foe.position = Vector3(ARENA) + Vector3(0.5, 0, 8.5)
+	b.carried = 1
+	check(m.drop_cheese(b, {}, Vector3(0, 0, -1)), "a toss away from everyone")
+	check((m.pickups[-1] as Match.Pickup).relay_to == -1, "is an ordinary toss")
+	end(m)
+
+
+func test_rat_cannon() -> void:
+	## F on a team cannon a teammate is manning: curl up in the barrel (one
+	## cheese at most); the gunner's shot fires you instead of a ball, free.
+	var setup := siege_setup("cannon")
+	var m: Match = setup[0]
+	var gunner: Rat = setup[1]
+	var mc: SiegeSystem.Machine = setup[2]
+	m.siege.aim(gunner, -PI / 2.0, 0.35)   # (+X, up a bit)
+	for dx in range(9, 50):   # (a long gallery to fly down)
+		for dz in range(-3, 4):
+			m.world.set_block(ARENA + Vector3i(dx, -1, dz), Blocks.STONE)
+			for dy in 8:
+				m.world.set_block(ARENA + Vector3i(dx, dy, dz), Blocks.AIR)
+	var mate := arena_rat(m, 0, "scout", Vector3(0, 0, 1.5))
+	var foe := arena_rat(m, 1, "scout", Vector3(0, 0, -1.5))
+	run(m, 0.2)
+	mate.carried = 2
+	check(m.siege.try_climb_in(mate, ARENA) != "" and mate.in_barrel == -1, "two cheese don't fit in the barrel")
+	mate.carried = 1
+	check(m.siege.try_climb_in(foe, ARENA) != "" and foe.in_barrel == -1, "enemies can't climb into our cannon")
+	check(m.siege.try_climb_in(gunner, ARENA) != "", "the gunner can't fire themselves")
+	var fx_seen := []
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void: fx_seen.append(kind))
+	check(m.siege.try_climb_in(mate, ARENA) == "" and mate.in_barrel == mc.uid and mc.passenger == mate.id, "a teammate climbs in carrying one cheese")
+	check(m.siege.try_climb_in(foe, ARENA) != "", "one rat to a barrel")
+	mate.wish = Vector3(0, 0, 1)
+	run(m, 0.5)
+	check(mate.position.distance_to(SiegeSystem.barrel_seat(mc)) < 0.01, "the passenger stays put in the barrel")
+	check(mc.operator == gunner.id, "and the gunner keeps the controls")
+	var empty_arc := m.siege.shots.size()
+	var arc := m.siege.predict(mc)
+	check(arc.size() > 4, "the aiming dots show the rat's flight")
+	gunner.scrap = 0
+	check(m.siege.fire(gunner) == "", "firing a loaded cannon")
+	check(m.siege.shots.size() == empty_arc and gunner.scrap == 0, "launches the rat, not a ball, for free")
+	check(mate.in_barrel == -1 and mc.passenger == -1 and mate.carried == 1, "out it flies, cheese and all")
+	check(mate.vel.length() > Config.CANNON_RAT_SPEED * 0.9 and mate.vel.x > 20.0, "at cannon speed along the aim (%s)" % mate.vel)
+	check(fx_seen.has("barrel_in") and fx_seen.has("rat_launch"), "a pop going in, a boom going out")
+	var start := mate.position
+	mate.wish = Vector3.ZERO
+	run(m, 0.6)
+	check(mate.position.x - start.x > 12.0, "it covers ground fast (%.1f blocks in 0.6 s)" % (mate.position.x - start.x))
+	check(m.siege.fire(gunner) == "wait", "the usual cooldown follows")
+	# climbing out: F (climb_out) or jump
+	mate.position = Vector3(ARENA) + Vector3(0.5, 0, 1.5)
+	mate.vel = Vector3.ZERO
+	mate.knock = 0.0
+	run(m, 0.3)
+	check(m.siege.try_climb_in(mate, ARENA) == "", "back in")
+	check(m.siege.climb_out(mate) == "" and mate.in_barrel == -1 and mc.passenger == -1, "F climbs out")
+	check(mate.position.y >= float(ARENA.y) + 1.0 and not mate.blocked(), "on top of the cannon")
+	run(m, 0.5)
+	check(m.siege.try_climb_in(mate, ARENA) == "", "in again")
+	mate.jump_pressed = true
+	m.step(DT)
+	check(mate.in_barrel == -1 and mc.passenger == -1, "jump climbs out too")
+	run(m, 0.5)
+	# a bonk, being sent home or the cannon going away all put the passenger out
+	check(m.siege.try_climb_in(mate, ARENA) == "", "in once more")
+	m.send_home(mate)
+	check(mate.in_barrel == -1 and mc.passenger == -1, "sent home: out of the barrel")
+	mate.position = Vector3(ARENA) + Vector3(0.5, 0, 1.5)
+	mate.vel = Vector3.ZERO
+	run(m, 0.3)
+	check(m.siege.try_climb_in(mate, ARENA) == "", "in for the last time")
+	m.siege.release(gunner)
+	m.world.set_block(ARENA, Blocks.AIR)
+	check(mate.in_barrel == -1 and not m.siege.machines.has(ARENA), "the cannon gone: the passenger hops out")
+	end(m)
 
 
 func test_cheese_drop_and_springs() -> void:
@@ -6590,6 +6701,193 @@ func test_cat_attack() -> void:
 	check(m2.cats.swipes == 1, "it swipes on its own when the time comes")
 	end(m2)
 	end(m)
+
+
+func test_gloves_grab_hazards() -> void:
+	## Grapple Gloves also take lit Mobile TNT and Wind-up Decoys (fuses keep
+	## burning) and throw them back, and yank loose cheese into your arms.
+	var m := new_match()
+	flat_arena(m, ARENA, 9)
+	var a := arena_rat(m, 0, "digger")
+	var foe := arena_rat(m, 1, "scout", Vector3(0, 0, -8.0))
+	a.gear = "gloves"
+	a.yaw = 0.0   # (facing -Z)
+	run(m, 0.2)
+	# an enemy's lit stick lands at our feet: catch it...
+	var stick := m.dynamite.spawn(a.center() + Vector3(0, 0, -1.2), Vector3.ZERO, foe.id, 2.0)
+	check(m.grapple.try_grab(a) == "" and a.held_obj == "tnt" and stick.held_by == a.id, "the gloves catch a lit stick of TNT")
+	check(a.hands_full() and a.holding < 0, "hands full, no teammate in them")
+	run(m, 0.5)
+	check(stick.pos.distance_to(GrappleSystem.hold_point(a)) < 0.5, "it rides overhead")
+	check(stick.fuse < 1.6, "and its fuse keeps burning (%.2f s left)" % stick.fuse)
+	# ...and whip it back
+	check(m.grapple.throw_held(a, Vector3(0, 0.2, -1).normalized(), 0.6) == "", "throw it back")
+	check(a.held_obj == "" and stick.held_by == -1 and stick.owner == a.id and stick.vel.z < -10.0, "it flies off, the thrower's now (%s)" % stick.vel)
+	run(m, 0.3)
+	check(stick.pos.z < a.position.z - 4.0, "well away from us")
+	run(m, 2.0)
+	check(not m.dynamite.sticks.has(stick), "and goes off over there")
+	# a wind-up: grab it, carry it, throw it the other way
+	a.gear_cd = 0.0
+	a.stun = 0.0
+	a.knock = 0.0
+	a.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	a.vel = Vector3.ZERO
+	run(m, 0.3)
+	var w := m.windup.spawn(1, foe.id, "scout", "Decoy", a.position + Vector3(0, 0, -1.3), Vector3(0, 0, 1))
+	check(m.grapple.try_grab(a) == "" and a.held_obj == "windup" and w.held_by == a.id, "the gloves pick up a Wind-up Decoy")
+	var fuse := w.fuse
+	run(m, 0.5)
+	check(w.body.position.distance_to(GrappleSystem.hold_point(a)) < 0.5 and w.fuse < fuse - 0.4, "it rides overhead, still ticking")
+	m.grapple.throw_held(a, Vector3(0, 0, -1), 0.5)
+	check(w.held_by == -1 and a.held_obj == "" and w.dir.z < -0.9, "thrown: it marches on the way it flew")
+	m.windup.remove(w)
+	# a carrier who gets bonked drops what it holds
+	a.gear_cd = 0.0
+	var s2 := m.dynamite.spawn(a.center() + Vector3(0, 0, -1.0), Vector3.ZERO, foe.id, 5.0)
+	check(m.grapple.try_grab(a) == "" and s2.held_by == a.id, "grab another")
+	a.stun = 1.0
+	m.step(DT)
+	check(s2.held_by == -1 and a.held_obj == "", "stunned: it drops")
+	m.dynamite.sticks.erase(s2)
+	a.stun = 0.0
+	# loose cheese up on a ledge: yanked into our arms
+	run(m, 0.5)
+	a.gear_cd = 0.0
+	a.carried = 0
+	for dx in range(-1, 2):
+		m.world.set_block(ARENA + Vector3i(dx, 1, -4), Blocks.STONE)
+	var pk := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 2.2, -3.5), Vector3.ZERO)
+	pk.from_team = 1
+	run(m, 0.5)
+	check(m.grapple.try_grab(a) == "" and pk.relay_to == a.id and pk.yank, "the gloves yank loose cheese off a ledge")
+	for i in 90:
+		m.step(DT)
+		if a.carried > 0:
+			break
+	check(a.carried == 1 and not m.pickups.has(pk), "it flies into our arms")
+	check(a.relay_t == 0.0, "(a yank is no Relay Boost)")
+	check(a.gear_cd > 0.0 and a.gear_cd <= Config.GRAB_YANK_COOLDOWN, "a short recharge after a yank")
+	# behind a wall: no yank
+	a.gear_cd = 0.0
+	var hid := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 0.3, 4.5), Vector3.ZERO)
+	for dx in range(-2, 3):
+		for dy in 4:
+			m.world.set_block(ARENA + Vector3i(dx, dy, 3), Blocks.STONE)
+	a.yaw = PI
+	run(m, 0.3)
+	check(m.grapple.try_grab(a) != "" and hid.relay_to == -1, "nothing is yanked through a wall")
+	# online: what the gloves hold goes in the player's private data
+	a.gear_cd = 0.0
+	a.yaw = 0.0
+	var s3 := m.dynamite.spawn(a.center() + Vector3(0, 0, -1.0), Vector3.ZERO, foe.id, 5.0)
+	m.grapple.try_grab(a)
+	var ns := NetServer.new()
+	ns.m = m
+	var ho: Array = ns._private(a)["ho"]
+	check(ho[0] == "tnt" and int(ho[1]) == s3.uid, "players' games are told what their gloves hold")
+	ns.free()
+	end(m)
+
+
+func _glide_from(m: Match, r: Rat, height: float, each := Callable()) -> Vector2:
+	## Drop `r` from `height` above the gallery floor facing +X; returns
+	## [blocks travelled along X, seconds in the air].
+	r.position = Vector3(ARENA) + Vector3(0.5, height, 0.5)
+	r.vel = Vector3.ZERO
+	r.on_floor = false
+	r.yaw = -PI / 2.0
+	var t := 0.0
+	while t < 12.0:
+		if each.is_valid():
+			each.call()
+		r.step(DT)
+		t += DT
+		if r.on_floor:
+			break
+	return Vector2(r.position.x - (float(ARENA.x) + 0.5), t)
+
+
+func test_paper_airplane() -> void:
+	## Paper Airplane gear: hold jump while falling (or keep it open with the
+	## gear key) to glide; cheese makes the glide steeper; Low Gravity longer.
+	var m := new_match()
+	flat_arena(m, ARENA, 4)
+	for dx in range(-3, 60):
+		for dz in range(-3, 4):
+			m.world.set_block(ARENA + Vector3i(dx, -1, dz), Blocks.STONE)
+			for dy in 13:
+				m.world.set_block(ARENA + Vector3i(dx, dy, dz), Blocks.AIR)
+	var r := arena_rat(m, 0, "digger")
+	r.scrap = 40
+	check(ClassDefs.shop_item("glider").get("kind") == "gear" and ClassDefs.GEAR.has("glider"), "the Paper Airplane is gear in the workshop")
+	check(int(ClassDefs.shop_item("glider")["cost"]) >= 10 and int(ClassDefs.shop_item("glider")["cost"]) <= 12, "for 10-12 scrap")
+	r.position = Vector3(m.spawn_point(0, 0))
+	if m.can_shop(r):
+		check(m.try_buy(r, "glider") == "" and r.gear == "glider", "bought and worn")
+	r.gear = "glider"
+	# without holding jump it's an ordinary fall
+	var plain := _glide_from(m, r, 10.0)
+	check(plain.x < 0.5 and not r.gliding, "no jump held: an ordinary fall (%.1f blocks)" % plain.x)
+	r.jump_held = true
+	var worst := [0.0]
+	var empty := _glide_from(m, r, 10.0, func() -> void: worst[0] = minf(worst[0], r.vel.y))
+	check(worst[0] >= -r.glide_sink() - 0.01, "never sinks faster than %.1f blocks/s (%.2f)" % [r.glide_sink(), worst[0]])
+	check(empty.x > 20.0 and empty.y > 3.0, "hold jump: it glides %.1f blocks in %.1f s" % [empty.x, empty.y])
+	r.carried = 1
+	var loaded := _glide_from(m, r, 10.0)
+	check(loaded.x < empty.x * 0.6 and loaded.y < empty.y * 0.6, "with cheese the glide is much steeper (%.1f vs %.1f blocks)" % [loaded.x, empty.x])
+	r.carried = 0
+	# Low Gravity sends it further
+	r.gravity_scale = 0.5
+	var floaty := _glide_from(m, r, 10.0)
+	r.gravity_scale = 1.0
+	check(floaty.x > empty.x * 1.4 or floaty.x > 55.0, "Low Gravity glides further (%.1f blocks)" % floaty.x)
+	# a launch (spring, cannon) keeps its speed and bleeds it off slowly
+	var fast := _glide_from(m, r, 6.0, func() -> void:
+		if r.position.y > float(ARENA.y) + 5.9:
+			r.vel = Vector3(25.0, 0.0, 0.0))
+	check(fast.x > 30.0, "a fast launch carries a glide much further (%.1f blocks from 6 high)" % fast.x)
+	# the gear key keeps it open; descend folds it for a dive
+	r.jump_held = false
+	r.gear_pressed = true
+	r.step(DT)
+	check(r.glider_open, "the gear key keeps the wings open")
+	var open := _glide_from(m, r, 10.0)
+	check(open.x > 20.0, "glides with no button held (%.1f blocks)" % open.x)
+	r.down_held = true
+	var dive := _glide_from(m, r, 10.0)
+	r.down_held = false
+	check(dive.x < 1.0, "descend folds it: a dive (%.1f blocks, %.1f s)" % [dive.x, dive.y])
+	# it steers toward where you look
+	_glide_from(m, r, 6.0, func() -> void: r.yaw = PI)   # (looking +Z)
+	check(r.position.z > float(ARENA.z) + 2.0, "a glide banks toward the view (%.1f)" % (r.position.z - ARENA.z))
+	r.glider_open = false
+	# online: other players see the wings, and the anti-cheat accepts a glide
+	r.jump_held = true
+	r.position = Vector3(ARENA) + Vector3(0.5, 10.0, 0.5)
+	r.vel = Vector3.ZERO
+	r.on_floor = false
+	for i in 20:
+		r.step(DT)
+	check(r.gliding, "gliding")
+	var dec: Array = NetCodec.decode_rats(NetCodec.encode_rats([r]), {})
+	check((int(dec[0][4]) & 64) != 0, "the wings go out in the snapshot")
+	end(m)
+	var ctx := _ac_arena()
+	var am: Match = ctx[0]
+	var ar: Rat = ctx[1]
+	var ac: AntiCheat = ctx[2]
+	var clock: Array = ctx[3]
+	ar.gear = "glider"
+	ar.position = Vector3(ARENA) + Vector3(0.5, 22.0, 0.5)
+	ar.vel = Vector3.ZERO
+	ac.reset(7, ar, clock[0])
+	var bad := _ac_play(ar, ac, clock, 8.0, func(_i: int) -> void:
+		ar.jump_held = true
+		ar.yaw += Config.GLIDER_TURN * DT)   # (circling down inside the open column)
+	check(bad.is_empty() and ar.position.y < float(ARENA.y) + 6.0, "a long glide down passes the anti-cheat %s (ended %.1f up)" % [str(bad), ar.position.y - ARENA.y])
+	end(am)
 
 
 func test_grapple_gloves() -> void:

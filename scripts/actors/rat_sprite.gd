@@ -169,6 +169,48 @@ func _update_held(_delta: float) -> void:
 		pump.position.z = -0.26 + arc * 0.08
 
 
+var _plane: MeshInstance3D       # Paper Airplane: the folded plane held overhead while gliding
+
+
+static func paper_plane_mesh() -> ArrayMesh:
+	## A folded paper airplane, nose toward -Z: two wings and a keel crease.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nose := Vector3(0, 0, -0.55)
+	var tail_l := Vector3(-0.42, 0.04, 0.38)
+	var tail_r := Vector3(0.42, 0.04, 0.38)
+	var spine := Vector3(0, 0, 0.38)
+	var keel := Vector3(0, -0.12, 0.3)
+	for tri: Array in [[nose, tail_l, spine], [nose, spine, tail_r], [nose, keel, spine], [nose, spine, keel]]:
+		var n := ((tri[1] as Vector3) - (tri[0] as Vector3)).cross((tri[2] as Vector3) - (tri[0] as Vector3)).normalized()
+		for v: Vector3 in tri:
+			st.set_normal(n)
+			st.add_vertex(v)
+	return st.commit()
+
+
+func _update_plane() -> void:
+	if not rat.gliding:
+		if _plane != null:
+			_plane.visible = false
+		return
+	if _plane == null:
+		_plane = MeshInstance3D.new()
+		_plane.mesh = paper_plane_mesh()
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.97, 0.94, 0.86)
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.roughness = 1.0
+		_plane.material_override = mat
+		_plane.top_level = true
+		add_child(_plane)
+	_plane.visible = visible
+	var h := Vector2(rat.vel.x, rat.vel.z)
+	var heading := atan2(-h.x, -h.y) if h.length() > 0.5 else rat.yaw
+	_plane.global_position = rat.position + Vector3(0, 1.25, 0)
+	_plane.global_rotation = Vector3(-0.12, heading, sin(Time.get_ticks_msec() / 400.0) * 0.08)   # (nose a touch down, a gentle wobble)
+
+
 func flatten(seconds: float) -> void:
 	## Squished flat (Cat Attack) for a moment.
 	_flat_t = seconds
@@ -199,6 +241,7 @@ func _process(delta: float) -> void:
 	var frame := int(_t * float(FPS[a])) % int(FRAMES[a])
 	_face_camera()
 	_update_held(delta)
+	_update_plane()
 	var tex: Texture2D = null
 	if view != "side":
 		tex = _frame(rat.class_id, rat.team, a, frame, view, rat.hat)

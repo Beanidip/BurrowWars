@@ -31,7 +31,7 @@ static func encode_rats(rats: Array) -> PackedByteArray:
 	var o := 0
 	for r: Rat in rats:
 		var f := (1 if r.on_floor else 0) | (2 if r.on_ladder else 0) | (4 if r.in_water else 0) | (8 if r.flying else 0) \
-			| (16 if r.is_bot else 0) | (32 if r.team == 1 else 0)
+			| (16 if r.is_bot else 0) | (32 if r.team == 1 else 0) | (64 if r.gliding else 0)
 		out.encode_u16(o, r.id & 0xFFFF)
 		out.encode_u8(o + 2, f)
 		out.encode_u8(o + 3, maxi(0, CLASSES.find(r.class_id)))
@@ -65,7 +65,7 @@ static func decode_rats(data: PackedByteArray, names: Dictionary) -> Array:
 		var vel := Vector3(data.decode_s16(o + 10), data.decode_s16(o + 12), data.decode_s16(o + 14)) / VEL_SCALE
 		var yaw := float(data.decode_u16(o + 16)) / 65536.0 * TAU
 		var act: String = ACTIONS[mini(data.decode_u8(o + 18), ACTIONS.size() - 1)]
-		out.append([id, 1 if (f & 32) != 0 else 0, cls, String(names.get(id, "Rat")), f & 31, pos, vel, yaw, act,
+		out.append([id, 1 if (f & 32) != 0 else 0, cls, String(names.get(id, "Rat")), f & ~32, pos, vel, yaw, act,
 			float(data.decode_u8(o + 19)) / TIME_SCALE, data.decode_u8(o + 20), float(data.decode_u8(o + 21)) / TIME_SCALE,
 			float(data.decode_u8(o + 22)) / TIME_SCALE, data.decode_s32(o + 23)])
 	return out

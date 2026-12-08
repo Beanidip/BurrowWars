@@ -32,6 +32,7 @@ class Machine:
 	var omega := 0.0
 	var smashed: Dictionary = {}   # crane: cells the ball already hit on this pass (Vector3i -> true)
 	var recoil := 0.0     # presentation hint
+	var passenger := -1   # cannon: the rat curled up in the barrel, waiting to be fired
 
 
 class Shot:
@@ -85,6 +86,7 @@ func on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 	var mc: Machine = machines[cell]
 	if new_id != mc.kind:
 		_free_operator(mc)
+		_eject(mc)
 		machines.erase(cell)
 
 
@@ -137,6 +139,11 @@ func try_operate(rat: Rat, cell: Vector3i) -> String:
 
 
 func release(rat: Rat) -> void:
+	if rat.in_barrel != -1 and m.remote == null:
+		var bmc := by_uid(rat.in_barrel)
+		if bmc != null and bmc.passenger == rat.id:
+			_eject(bmc)
+		rat.in_barrel = -1
 	if rat.operating == -1:
 		return
 	if m.remote != null:
@@ -154,6 +161,95 @@ func _free_operator(mc: Machine) -> void:
 		if r != null:
 			r.operating = -1
 		mc.operator = -1
+
+
+# ---------------------------------------------------------------- the barrel
+
+func try_climb_in(rat: Rat, cell: Vector3i) -> String:
+	## Rat-launching: curl up in your team's Scrap Cannon (with one cheese at
+	## most) so a teammate at the controls can fire you across the map.
+	if m.remote != null:
+		return m.remote.act("barrel_in", [cell])
+	var mc: Machine = machines.get(cell)
+	if mc == null or mc.kind != Blocks.CANNON:
+		return "Only a Scrap Cannon has a barrel to climb into"
+	if m.over or rat.stun > 0.0 or rat.knock > 0.0:
+		return "Can't do that right now"
+	if mc.team != rat.team and not m.lobby:
+		return "That cannon belongs to the other team"
+	if mc.operator == rat.id:
+		return "You're at its controls - a teammate has to fire you"
+	if mc.passenger != -1 and mc.passenger != rat.id:
+		return "Someone is already in the barrel"
+	if rat.carried > Config.BARREL_MAX_CHEESE:
+		return "Too much cheese to fit in the barrel - %d at most" % Config.BARREL_MAX_CHEESE
+	if rat.hands_full() or rat.held_by >= 0 or rat.flying:
+		return "Can't squeeze in like that"
+	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.center()) > 3.2:
+		return "Get closer to climb in"
+	release(rat)
+	mc.passenger = rat.id
+	rat.in_barrel = mc.uid
+	rat.vel = Vector3.ZERO
+	pin_passenger(mc, rat)
+	m.fx.emit("barrel_in", barrel_seat(mc), rat.team)
+	return ""
+
+
+func climb_out(rat: Rat) -> String:
+	if m.remote != null:
+		return m.remote.act("barrel_out", [])
+	var mc := by_uid(rat.in_barrel)
+	if mc == null or mc.passenger != rat.id:
+		rat.in_barrel = -1
+		return ""
+	_eject(mc)
+	return ""
+
+
+func _eject(mc: Machine) -> void:
+	## The passenger hops out on top of the cannon (it moved, broke, the rat
+	## got bonked or just wanted out).
+	if mc.passenger == -1:
+		return
+	var r := m.rat_by_id(mc.passenger)
+	mc.passenger = -1
+	if r == null or r.in_barrel != mc.uid:
+		return
+	r.in_barrel = -1
+	r.position = Vector3(mc.cell) + Vector3(0.5, 1.02, 0.5)
+	r.vel = Vector3(0, 5.0, 0)
+	r.on_floor = false
+	r.unstick()
+
+
+static func barrel_seat(mc: Machine) -> Vector3:
+	## Where a passenger's feet sit: curled up in the barrel, ears poking out.
+	return Vector3(mc.cell) + Vector3(0.5, 0.75, 0.5)
+
+
+func pin_passenger(mc: Machine, r: Rat) -> void:
+	r.position = barrel_seat(mc)
+	r.vel = Vector3.ZERO
+	r.on_floor = true
+	r.yaw = mc.yaw
+
+
+static func launch_velocity(mc: Machine) -> Vector3:
+	return aim_dir(mc) * Config.CANNON_RAT_SPEED
+
+
+func _launch(mc: Machine, r: Rat, gunner: Rat) -> void:
+	mc.passenger = -1
+	r.in_barrel = -1
+	r.position = muzzle(mc) - Vector3(0, Rat.HEIGHT * 0.5, 0)
+	if r.blocked():
+		r.unstick()
+	r.vel = launch_velocity(mc)
+	r.on_floor = false
+	r.knock = Config.CANNON_RAT_KNOCK   # (momentum, not steering, for the first stretch)
+	r.yaw = mc.yaw
+	m.fx.emit("rat_launch", muzzle(mc), {"team": mc.team, "rat": r.id, "by": gunner.id})
 
 
 func _machine_of(rat: Rat) -> Machine:
@@ -216,6 +312,15 @@ func fire(rat: Rat) -> String:
 	if mc.cd > 0.0:
 		return "wait"
 	match mc.kind:
+		Blocks.CANNON when mc.passenger != -1:
+			# a teammate is in the barrel: fire them instead of a ball (free)
+			var r := m.rat_by_id(mc.passenger)
+			if r == null or r.in_barrel != mc.uid:
+				mc.passenger = -1
+				return "The barrel is empty"
+			mc.cd = Config.CANNON_COOLDOWN
+			mc.recoil = 1.0
+			_launch(mc, r, rat)
 		Blocks.CANNON:
 			if not m.unlimited():
 				if rat.scrap < Config.CANNON_SCRAP:
@@ -288,10 +393,23 @@ func predict(mc: Machine, points := 14) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var p := muzzle(mc)
 	var v := aim_dir(mc) * Config.CANNON_SPEED
-	for i in points * 4:
-		v.y -= SHOT_GRAVITY * m.gravity() * 0.03
+	var g := SHOT_GRAVITY * m.gravity()
+	var rider: Rat = m.rat_by_id(mc.passenger) if mc.passenger != -1 else null
+	var every := 4
+	if rider != null:
+		v = launch_velocity(mc)   # a loaded rat flies its own (rat-gravity) arc
+		g = Rat.GRAVITY * rider.gravity_scale
+		every = 8   # (a rat flies much further: the dots spread out to cover it)
+	for i in points * every:
+		v.y -= g * 0.03
+		if rider != null:   # (the speed above a run bleeds off in the air, as it does for the rat)
+			var hv := Vector2(v.x, v.z)
+			if hv.length() > Config.MAX_RUN_SPEED * 0.25:
+				hv = hv.normalized() * maxf(Config.MAX_RUN_SPEED * 0.25, hv.length() - Config.MOMENTUM_AIR_DRAG * 0.03)
+				v.x = hv.x
+				v.z = hv.y
 		p += v * 0.03
-		if i % 4 == 3:
+		if i % every == every - 1:
 			out.append(p)
 		if m.world.solid_point(p):
 			out.append(p)
@@ -310,6 +428,14 @@ func step(dt: float) -> void:
 			var r := m.rat_by_id(mc.operator)
 			if r == null or r.stun > 0.0 or r.knock > 0.0 or (Vector3(mc.cell) + Vector3(0.5, 0.5, 0.5)).distance_to(r.center()) > 4.0:
 				_free_operator(mc)
+		if mc.passenger != -1:
+			var p := m.rat_by_id(mc.passenger)
+			if p == null or p.in_barrel != mc.uid:
+				mc.passenger = -1
+			elif p.stun > 0.0 or p.carried > Config.BARREL_MAX_CHEESE or p.held_by >= 0:
+				_eject(mc)
+			else:
+				pin_passenger(mc, p)
 		if mc.kind == Blocks.CRANE:
 			_swing(mc, dt)
 		if mc.move_cd <= 0.0:
@@ -358,7 +484,7 @@ func _relocate(mc: Machine, dest: Vector3i, time: float) -> bool:
 		return false
 	var rider: Rat = m.rat_by_id(mc.operator) if mc.operator != -1 else null
 	for r in m.rats:
-		if r.overlaps_cell(dest):
+		if r.id != mc.passenger and r.overlaps_cell(dest):
 			return false
 	var delta := Vector3(dest - mc.cell)
 	_moving = true

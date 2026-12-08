@@ -61,6 +61,9 @@ class Pickup:
 	var from_team := -1        # cheese a rat dropped: its team (the other team picking it up stole it)
 	var vault := false         # Menagerie: cheese out of the colony vault (still recoverable until it reaches a nest)
 	var earned := false        # fresh loot (a wrecked nest or machine): counts as scrap earned for whoever collects it
+	var relay_to := -1         # a relay pass: the teammate it was thrown to (it steers a little toward them)
+	var relay_t := 0.0         # how long the pass has been in the air
+	var yank := false          # pulled by Grapple Gloves: it flies to relay_to whatever the team (no Relay Boost)
 
 
 var world: VoxelWorld
@@ -560,6 +563,19 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		r.wish = Vector3.ZERO
 		r.jump_pressed = false
 		r.dash_pressed = false
+	if r.in_barrel >= 0:
+		# in a cannon's barrel: still until a teammate fires it; jump climbs out
+		var mc := siege.by_uid(r.in_barrel)
+		if mc != null:
+			siege.pin_passenger(mc, r)
+		if r.jump_pressed and not over:
+			siege.climb_out(r)
+		r.jump_pressed = false
+		r.dash_pressed = false
+		r.wish = Vector3.ZERO
+		if not replica:
+			r.step_timers(dt)
+		return
 	if r.held_by >= 0:
 		# carried: jumping is for breaking free; an online player rides over the carrier
 		if replica:
@@ -688,6 +704,8 @@ static func _motion_fx(r: Rat) -> Array[String]:
 		out.append("splash_out")
 	if r.shield_raised:
 		out.append("shield")
+	if r.glide_opened:
+		out.append("glide")
 	return out
 
 
@@ -1035,6 +1053,26 @@ func damage_block(rat: Rat, cell: Vector3i, power: int, quiet := false) -> bool:
 		return false
 	_break(rat, cell, id, quiet)
 	return true
+
+
+func _steer_pass(p: Pickup, dt: float) -> void:
+	## A relay pass in the air bends a little toward its catcher (a light
+	## magnetic pull: a moving teammate is still caught, a bad throw still misses).
+	var mate := rat_by_id(p.relay_to)
+	if mate == null or (mate.team != p.from_team and not p.yank):
+		p.relay_to = -1
+		return
+	var to := mate.center() - p.pos
+	var flat := Vector2(to.x, to.z)
+	var hv := Vector2(p.vel.x, p.vel.z)
+	if flat.length() < 0.2:
+		return
+	var want := flat.normalized() * maxf(hv.length(), 3.0)
+	hv = hv.lerp(want, clampf(Config.RELAY_ASSIST * dt, 0.0, 1.0))
+	p.vel.x = hv.x
+	p.vel.z = hv.y
+	if to.y > 0.5 and p.vel.y < 0.0 and flat.length() < 3.0:
+		p.vel.y += Config.RELAY_ASSIST * 2.0 * dt   # (a catcher up on a spring: it floats up to meet them)
 
 
 func _spring_beside(cell: Vector3i) -> Variant:
@@ -1723,7 +1761,16 @@ func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 	else:
 		var f := look if look.length() > 0.1 else Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
 		f = f.normalized()
-		pk = spawn_pickup("cheese", rat.eye() + f * 0.4, f * 5.0 + Vector3(0, 2.5, 0))
+		var mate := relay_target(rat, f)
+		if mate != null:
+			# a relay pass: lobbed to land on them, steering a little on the way
+			var from := rat.eye() + f * 0.4
+			var lead := Vector3(mate.vel.x, 0.0, mate.vel.z) * relay_time(from, mate.center())   # (where they'll be)
+			pk = spawn_pickup("cheese", from, relay_velocity(from, mate.center() + lead))
+			pk.relay_to = mate.id
+			fx.emit("relay_toss", from, rat.team)
+		else:
+			pk = spawn_pickup("cheese", rat.eye() + f * 0.4, f * 5.0 + Vector3(0, 2.5, 0))
 	pk.lock_id = rat.id
 	pk.lock_t = 1.0
 	pk.from_team = rat.team
@@ -1731,6 +1778,39 @@ func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 	rat.vault_cheese = maxi(rat.vault_cheese - 1, 0)
 	fx.emit("place", pk.pos - Vector3(0.5, 0.3, 0.5), Blocks.CHEESE)
 	return true
+
+
+func relay_target(rat: Rat, look: Vector3) -> Rat:
+	## A cheese relay: the teammate a toss is meant for - in range, close to
+	## where you look, with room for it (the nearest to your aim wins).
+	var best: Rat = null
+	var best_dot := Config.RELAY_CONE
+	for r in rats:
+		if r == rat or r.team != rat.team or r.carried >= r.capacity() or r.operating != -1 or r.in_barrel != -1:
+			continue
+		var to := r.center() - rat.eye()
+		var d := to.length()
+		if d < 1.2 or d > Config.RELAY_RANGE:
+			continue
+		var dot := to.normalized().dot(look.normalized())
+		if dot > best_dot:
+			best_dot = dot
+			best = r
+	return best
+
+
+func relay_time(from: Vector3, to: Vector3) -> float:
+	## How long a relay pass is in the air: quicker for a short one.
+	return clampf(Vector2(to.x - from.x, to.z - from.z).length() / 11.0, 0.3, 1.2)
+
+
+func relay_velocity(from: Vector3, to: Vector3) -> Vector3:
+	## A lob from `from` that comes down on `to`.
+	var t := relay_time(from, to)
+	var g := 20.0 * gravity()
+	var v := (to - from) / t
+	v.y += 0.5 * g * t
+	return v
 
 
 func try_bonk(rat: Rat, target: Rat) -> bool:
@@ -1856,6 +1936,8 @@ func release_grip(rat: Rat) -> void:
 	## Whoever this rat carries, or is carried by, lets go (Grapple Gloves).
 	if rat.holding >= 0:
 		grapple.drop(rat)
+	if rat.held_obj != "":
+		grapple.drop_obj(rat)
 	if rat.held_by >= 0:
 		var c := rat_by_id(rat.held_by)
 		if c != null:
@@ -2120,6 +2202,8 @@ func _step_pickups(dt: float) -> void:
 				p.vel = Vector3.ZERO
 			p.pos = wp
 		else:
+			if p.relay_to >= 0:
+				_steer_pass(p, dt)
 			p.vel.y = maxf(p.vel.y - 20.0 * gravity() * dt, -20.0)
 			var np := p.pos + p.vel * dt
 			var below := world.block_at(Vector3(p.pos.x, np.y - 0.15, p.pos.z))
@@ -2168,15 +2252,24 @@ func _step_pickups(dt: float) -> void:
 			p.pos = np
 		if over:
 			continue
+		if p.relay_to >= 0:
+			p.relay_t += dt
+			if p.relay_t > Config.RELAY_AIR:
+				p.relay_to = -1   # (missed: ordinary loose cheese now)
+				p.yank = false
 		for r in rats:
 			if r.stun > 0.0 or (p.lock_id == r.id and p.lock_t > 0.0):
 				continue
-			if r.center().distance_to(p.pos) > 0.95:
+			var pass_for_me := p.relay_to == r.id
+			if r.center().distance_to(p.pos) > (Config.RELAY_CATCH if pass_for_me else 0.95):
 				continue
 			if p.kind == "cheese":
 				if r.carried >= r.capacity():
 					continue
 				r.carried += 1
+				if pass_for_me and not p.yank:
+					r.relay_t = Config.RELAY_BOOST_TIME   # a Relay Boost: off you go
+					fx.emit("relay_catch", p.pos, r.team)
 				if p.vault:
 					r.vault_cheese += 1
 				if p.from_team >= 0 and p.from_team != r.team:

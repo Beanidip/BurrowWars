@@ -701,7 +701,7 @@ func _sync_gear() -> void:
 			cnt.text = "none"
 			cnt.modulate = Color(C_KRAFT, 0.6)
 		return
-	var cooling := rat.gear_cd > 0.0 and rat.shield_t <= 0.0 and g != "bubbles"
+	var cooling := rat.gear_cd > 0.0 and rat.shield_t <= 0.0 and g != "bubbles" and g != "glider"
 	var want := Color(0.55, 0.55, 0.55, 0.85) if cooling else Color.WHITE
 	var ic := _gear_slot.get_meta("icon") as TextureRect
 	if ic.modulate != want:
@@ -775,6 +775,8 @@ func _item_count(it: String) -> String:
 			return "up %.0fs" % ceilf(rat.shield_t)
 		if it == "bubbles":
 			return "on" if rat.bubbles_on else "off"
+		if it == "glider" and it == rat.gear:
+			return "gliding" if rat.gliding else ("open" if rat.glider_open else "hold %s" % Inputs.key_name("jump"))
 		if it != rat.gear:
 			return "-"
 		if it == "shroombag":
@@ -1213,6 +1215,8 @@ func _process(_delta: float) -> void:
 		var extra := ""
 		if id == Blocks.TNT:
 			extra = "  -  hit to light the fuse"
+		elif ctl.barrel_target(ctl.aim) != null:
+			extra = "  -  [%s] climb into the barrel and get fired!" % Inputs.key_name("interact")
 		elif Blocks.is_machine(id):
 			extra = "  -  [%s] pilot   (dig it to pack it up)" % Inputs.key_name("interact")
 		elif (id == Blocks.SENTRY_SCRAP or id == Blocks.SENTRY_GLUE) and m.menagerie.on:
@@ -1241,11 +1245,17 @@ func _process(_delta: float) -> void:
 		_target.text = shown + extra
 	if rat.carried > 0 and not m.free_mode:
 		_target.text += ("   |   " if _target.text != "" else "") + "Carrying cheese: get to your base!"
+	if rat.in_barrel >= 0:
+		_target.text = "In the cannon's barrel - waiting to be fired  (%s / %s climbs out)" % [Inputs.key_name("interact"), Inputs.key_name("jump")]
+	elif rat.operating != -1 and ctl.machine() != null and ctl.machine().passenger != -1:
+		var rider := m.rat_by_id(ctl.machine().passenger)
+		_target.text = "%s is in the barrel - aim and fire to launch them!" % (rider.display_name if rider != null else "A teammate")
 	if rat.held_by >= 0:
 		_target.text = "You're being carried!  Press %s 3 times fast to break free" % Inputs.key_name("jump")
-	elif rat.holding >= 0:
+	elif rat.hands_full():
+		var what := "a teammate" if rat.holding >= 0 else ("a lit stick of TNT!" if rat.held_obj == "tnt" else "a ticking Wind-up!")
 		_target.text = ("Throw power %d%%  -  let go of %s to throw" % [int(rat.grab_charge * 100.0), Inputs.key_name("place")]) if rat.grab_charge >= 0.0 \
-			else "Carrying a teammate  -  hold %s to charge a throw" % Inputs.key_name("place")
+			else "Carrying %s  -  hold %s to charge a throw" % [what, Inputs.key_name("place")]
 	if rat.raid_t > 0.0:
 		_target.text = "Raiding the vault...  %d%%" % int(100.0 * rat.raid_t / Config.RAID_TIME)
 	elif not m.free_mode and m.in_base(rat, 1 - rat.team) and m.cheese_in_vault(1 - rat.team) > 0 and rat.carried < rat.capacity():
@@ -2490,8 +2500,12 @@ func _pack_refresh() -> void:
 	elif ClassDefs.GEAR.has(_pack_hl):
 		lines.append("Worn - %s" % _item_count(_pack_hl))
 		lines.append("Gear has its own slot, left of the quick keys, so it never takes a bar slot.")
-		lines.append(("%s takes them in hand: %s grabs a teammate, hold it to throw." % [Inputs.key_name("gear"), Inputs.key_name("place")]) if _pack_hl == "gloves"
-			else "%s uses it." % Inputs.key_name("gear"))
+		if _pack_hl == "gloves":
+			lines.append("%s takes them in hand: %s grabs a teammate, lit TNT or a wind-up (or yanks loose cheese), hold it to throw." % [Inputs.key_name("gear"), Inputs.key_name("place")])
+		elif _pack_hl == "glider":
+			lines.append("Hold %s while falling to glide; %s keeps it open, %s folds it for a dive." % [Inputs.key_name("jump"), Inputs.key_name("gear"), Inputs.key_name("descend")])
+		else:
+			lines.append("%s uses it." % Inputs.key_name("gear"))
 	else:
 		var cnt := _item_count(_pack_hl)
 		if cnt != "":

@@ -89,7 +89,8 @@ func _physics_process(_delta: float) -> void:
 	var r := me()
 	if r == null or Net.role != Net.Role.CLIENT or _frame % INPUT_EVERY != 0:
 		return
-	var f := (1 if r.on_floor else 0) | (2 if r.on_ladder else 0) | (4 if r.in_water else 0) | (8 if r.flying else 0)
+	var f := (1 if r.on_floor else 0) | (2 if r.on_ladder else 0) | (4 if r.in_water else 0) | (8 if r.flying else 0) \
+		| (16 if r.gliding else 0)
 	var pkt := {"k": _kick, "p": r.position, "v": r.vel, "y": r.yaw, "f": f, "s": r.stamina}
 	# share a freshly started swing / build animation so others see it
 	if r.anim_action_t > _sent_action_t + 0.01:
@@ -219,6 +220,7 @@ func _apply_rats(list: Array) -> void:
 		r.on_ladder = (flags & 2) != 0
 		r.in_water = (flags & 4) != 0
 		r.flying = (flags & 8) != 0
+		r.gliding = (flags & 64) != 0
 		if String(e[8]) != "" and float(e[9]) > r.anim_action_t:
 			r.play_action(String(e[8]), float(e[9]))
 		r.stun = float(e[11])
@@ -269,6 +271,7 @@ func _apply_machines(list: Array) -> void:
 		mc.omega = float(e[10])
 		mc.recoil = float(e[11])
 		mc.under = int(e[12])
+		mc.passenger = int(e[13]) if e.size() > 13 else -1
 		out[mc.cell] = mc
 	m.siege.machines = out
 
@@ -351,13 +354,19 @@ func on_private(p: Dictionary) -> void:
 	r.scrap_held = int(p.get("sh", r.scrap_held))
 	r.holding = int(p.get("hd", r.holding))
 	r.shroom_t = float(p.get("sb", r.shroom_t))   # (a mushroom boost, from the server)
+	r.relay_t = float(p.get("rb", r.relay_t))     # (a Relay Boost, from the server)
 	r.shrooms = int(p.get("bag", r.shrooms))
 	r.mm_hits = int(p.get("mh", r.mm_hits))
 	r.mm_grace = float(p.get("mg", r.mm_grace))
 	if r.gear == "gloves" and float(p.get("gc", -1.0)) >= 0.0:
 		r.gear_cd = float(p["gc"])   # (the gloves' cooldown is the server's: a drop or break-free starts it there)
 	r.held_by = int(p.get("hb", r.held_by))
-	if r.holding < 0:
+	r.in_barrel = int(p.get("ib", r.in_barrel))
+	var ho: Variant = p.get("ho")
+	if ho is Array and (ho as Array).size() == 2:
+		r.held_obj = str(ho[0])
+		r.held_uid = int(ho[1])
+	if not r.hands_full():
 		r.grab_charge = -1.0
 	if p.get("bank") is Dictionary:
 		m.team_bank[r.team] = p["bank"]
@@ -375,6 +384,7 @@ func on_kick(k: Dictionary) -> void:
 	r.slow = float(k["sl"])
 	r.stamina = float(k["sa"])
 	r.flying = bool(k["fl"])
+	r.in_barrel = int(k.get("ib", r.in_barrel))
 	if r.knock > 0.0 or r.stun > 0.0:
 		r.on_floor = false
 

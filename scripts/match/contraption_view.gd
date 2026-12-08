@@ -348,7 +348,7 @@ func _previews() -> void:
 	var cells: Array[Vector3i] = []
 	if mc != null and mc.kind == Blocks.CANNON:
 		arc = m.siege.predict(mc, _dots.size())
-	elif ctl != null and ctl.rat != null and ctl.rat.holding >= 0 and ctl.rat.grab_charge >= 0.0:
+	elif ctl != null and ctl.rat != null and ctl.rat.hands_full() and ctl.rat.grab_charge >= 0.0:
 		arc = GrappleSystem.predict(m.world, ctl.rat, ctl.forward(), ctl.rat.grab_charge, _dots.size())   # (a throw charging)
 	elif mc != null and mc.kind == Blocks.DOZER:
 		cells = SiegeSystem.dozer_cells(mc)

@@ -39,7 +39,7 @@ var _roster_sig := ""              # rats' names as last sent
 var _roster_left := 0              # snapshots that still carry the names after a change
 var _snaps := 0
 var next_in := -1.0                # a dedicated server: seconds until its next round, shown on the results screen
-const CLIENT_FX := ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out", "shield", "double_jump"]
+const CLIENT_FX := ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out", "shield", "double_jump", "glide"]
 
 
 func _ready() -> void:
@@ -181,8 +181,8 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	if not ac.allow(id, "input"):
 		inputs["dropped"] += 1
 		return
-	if rat.held_by >= 0:
-		return   # carried (Grapple Gloves): the server moves this rat, whatever its game says
+	if rat.held_by >= 0 or rat.in_barrel >= 0:
+		return   # carried (Grapple Gloves) or in a cannon's barrel: the server moves this rat, whatever its game says
 	if int(pkt.get("k", -1)) != rat.net_kick:
 		inputs["stale"] += 1
 		return   # sent before the player saw our last correction: stale
@@ -225,6 +225,7 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	rat.on_ladder = (f & 2) != 0
 	rat.in_water = (f & 4) != 0
 	rat.flying = (f & 8) != 0 and bool(rat.cls["fly"])
+	rat.gliding = (f & 16) != 0 and rat.gear == "glider" and not rat.on_floor
 	if pkt.get("a") is String and String(pkt["a"]) != "":
 		rat.play_action(String(pkt["a"]), 0.3)
 	if pkt.get("fx") is Array:
@@ -251,7 +252,7 @@ func _send_kick(id: int, rat: Rat) -> void:
 	ac.reset(id, rat)   # wherever the server put the rat is legal, at the speed it gave it
 	if Net.connected(id):
 		Net._s_kick.rpc_id(id, {"k": rat.net_kick, "p": rat.position, "v": rat.vel, "st": rat.stun, "kn": rat.knock,
-			"sl": rat.slow, "sa": rat.stamina, "fl": rat.flying})
+			"sl": rat.slow, "sa": rat.stamina, "fl": rat.flying, "ib": rat.in_barrel})
 
 
 static func max_speed(rat: Rat) -> float:
@@ -415,13 +416,18 @@ func on_act(id: int, method: String, a: Array) -> void:
 		"grab":
 			res = m.grapple.try_grab(rat)
 		"throw":
-			if _ok(a, [TYPE_VECTOR3, TYPE_FLOAT]) and (a[0] as Vector3).is_finite() and is_finite(a[1]) and rat.holding >= 0:
+			if _ok(a, [TYPE_VECTOR3, TYPE_FLOAT]) and (a[0] as Vector3).is_finite() and is_finite(a[1]) and rat.hands_full():
 				m.grapple.throw_held(rat, a[0], a[1])
 		"break_free":
 			if rat.held_by >= 0:
 				m.grapple.break_free(rat)
 		"eat_shroom":
 			res = m.eat_shroom(rat)
+		"barrel_in":
+			if _ok(a, [TYPE_VECTOR3I]):
+				res = m.siege.try_climb_in(rat, a[0])
+		"barrel_out":
+			m.siege.climb_out(rat)
 		"operate":
 			if _ok(a, [TYPE_VECTOR3I]):
 				res = m.siege.try_operate(rat, a[0])
@@ -554,7 +560,7 @@ func _snapshot(with_names := false) -> Dictionary:
 	var machines: Array = []
 	for mc: SiegeSystem.Machine in m.siege.machines.values():
 		machines.append([mc.uid, mc.kind, mc.cell, mc.team, mc.owner, mc.yaw, mc.pitch, mc.operator, mc.cd, mc.theta,
-			mc.omega, mc.recoil, mc.under])
+			mc.omega, mc.recoil, mc.under, mc.passenger])
 	var shots: Array = []
 	for s in m.siege.shots:
 		shots.append([s.uid, s.pos, s.vel, s.team])
@@ -599,5 +605,5 @@ func _snapshot(with_names := false) -> Dictionary:
 func _private(r: Rat) -> Dictionary:
 	return {"mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
-		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by,
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace}
+		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "ho": [r.held_obj, r.held_uid],
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace}

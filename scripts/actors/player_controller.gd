@@ -158,6 +158,19 @@ func forward() -> Vector3:
 	return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 
 
+func barrel_target(at: Dictionary) -> SiegeSystem.Machine:
+	## The cannon under the crosshair that F would climb into: one of ours
+	## (any, in the lobby) with a teammate already at its controls.
+	if at.is_empty() or int(at.get("id", -1)) != Blocks.CANNON:
+		return null
+	var mc: SiegeSystem.Machine = m.siege.machines.get(at["cell"])
+	if mc == null or mc.operator == -1 or mc.operator == rat.id:
+		return null
+	if mc.team != rat.team and not m.lobby:
+		return null
+	return mc
+
+
 func machine() -> SiegeSystem.Machine:
 	return m.siege.by_uid(rat.operating) if rat.operating != -1 else null
 
@@ -199,6 +212,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if rat.operating != -1:
 		return   # at the controls: only aim, fire (polled) and leave
+	if rat.in_barrel != -1:
+		if event.is_action_pressed("jump"):
+			rat.jump_pressed = true   # (climbs out)
+		return   # in a cannon's barrel: look around, wait to be fired, or climb out
 	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
 	# the quick keys: Q E R T (the D-pad)
 	for d: String in PAD_DIRS:
@@ -583,8 +600,8 @@ func use_gear() -> void:
 	## are taken in hand instead, so the right mouse (LT) grabs and throws -
 	## and Tab again puts them away.
 	if rat.gear == "gloves":
-		if hand == "gloves" and rat.holding >= 0:
-			_say("Carrying a teammate - hold %s to throw them first" % Inputs.key_name("place"))
+		if hand == "gloves" and rat.hands_full():
+			_say("Your gloves are full - hold %s to throw first" % Inputs.key_name("place"))
 		elif hand == "gloves":
 			hand = ""
 			hand_from = ""
@@ -592,7 +609,7 @@ func use_gear() -> void:
 			_say("Grapple Gloves put away")
 		else:
 			hold("gloves", "gear")
-			_say("Grapple Gloves in hand: %s beside a teammate grabs them, hold it to charge a throw" % Inputs.key_name("place"))
+			_say("Grapple Gloves in hand: %s grabs a teammate, lit TNT or a wind-up (or yanks loose cheese to you); hold it to charge a throw" % Inputs.key_name("place"))
 		return
 	_gear_press()
 
@@ -601,8 +618,8 @@ func pad_x_uses_gear() -> bool:
 	## X on a controller is both "use a machine" and the gear button: at the
 	## controls of a machine, or looking at one, it's the machine; otherwise
 	## it's the gear (without gear it still votes Ready in the Menagerie).
-	if rat.operating != -1 or rat.gear == "":
-		return false
+	if rat.operating != -1 or rat.in_barrel != -1 or rat.gear == "":
+		return false   # (in a cannon's barrel X climbs out)
 	return aim.is_empty() or not Blocks.is_machine(int(aim["id"]))
 
 
@@ -914,13 +931,18 @@ func _gear_press() -> void:
 	if rat.gear == "shroombag":
 		_say(m.eat_shroom(rat))   # Mushroom Bag: eat one
 	elif rat.gear == "gloves":
-		# Grapple Gloves: press to grab a teammate; with one held, hold to charge
-		if rat.holding >= 0:
+		# Grapple Gloves: press to grab a teammate (or a live hazard, or yank
+		# loose cheese); with something held, hold to charge a throw
+		if rat.hands_full():
 			rat.grab_charge = 0.0
 		elif rat.gear_cd > 0.0:
 			_say("Grapple Gloves recharging (%.0f s)" % ceilf(rat.gear_cd))
 		else:
 			_say(m.grapple.try_grab(rat))
+	elif rat.gear == "glider":
+		rat.gear_pressed = true   # (keeps the wings open, or folds them away)
+		_say("Paper Airplane folded away - hold %s while falling to glide" % Inputs.key_name("jump") if rat.glider_open
+			else "Paper Airplane kept open: every fall is a glide (%s folds it for a dive)" % Inputs.key_name("descend"))
 	elif rat.gear == "":
 		_say("No gear yet - the workshop sells a Jetpack (Gear)")
 	elif rat.gear_cd > 0.0:
@@ -933,7 +955,7 @@ func _secondary_release() -> void:
 	if rat.grab_charge >= 0.0:
 		var charge := rat.grab_charge
 		rat.grab_charge = -1.0
-		if rat.holding >= 0:
+		if rat.hands_full():
 			_say(m.grapple.throw_held(rat, forward(), charge))
 
 
@@ -963,6 +985,19 @@ func _interact() -> void:
 	if rat.operating != -1:
 		m.siege.release(rat)
 		_say("You step away from the controls")
+		return
+	if rat.in_barrel != -1:
+		_say(m.siege.climb_out(rat))
+		return
+	var cannon := barrel_target(aim)
+	if cannon != null:
+		# a teammate is at this cannon's controls: climb into the barrel instead
+		var gunner := m.rat_by_id(cannon.operator)
+		var why := m.siege.try_climb_in(rat, aim["cell"])
+		if why == "":
+			why = "In the barrel! Wait for %s to fire you  -  %s climbs out" % [
+				gunner.display_name if gunner != null else "the gunner", Inputs.key_name("interact")]
+		_say(why)
 		return
 	if not aim.is_empty() and Blocks.is_machine(int(aim["id"])):
 		var why := m.siege.try_operate(rat, aim["cell"])
@@ -1120,6 +1155,13 @@ func _physics_process(_delta: float) -> void:
 		if firing:
 			m.siege.fire(rat)
 		return
+	if rat.in_barrel != -1:
+		rat.wish = Vector3.ZERO
+		rat.jump_held = false
+		rat.down_held = false
+		rat.sprint_held = false
+		pad_sprint = false
+		return
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var f := Vector3(-sin(yaw), 0, -cos(yaw))
 	var r := Vector3(cos(yaw), 0, -sin(yaw))
@@ -1237,7 +1279,7 @@ func _process(delta: float) -> void:
 			_drop_one()
 	if rat.grab_charge >= 0.0:
 		# a Grapple Gloves throw charging while the gear is held
-		if rat.holding < 0:
+		if not rat.hands_full():
 			rat.grab_charge = -1.0
 		elif not Input.is_action_pressed(_gear_key if _gear_key != "" else "place") and not ui_open:
 			var charge := rat.grab_charge   # (the release went to a menu or got lost: throw now)

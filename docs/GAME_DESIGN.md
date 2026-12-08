@@ -140,6 +140,45 @@ carried rat keeps its cheese and breaks free by pressing jump 3 times within a s
 wriggles free after 3 s). Getting bonked, stunned or sent home makes the carrier drop them. Numbers:
 `Config.GRAB_*`, `THROW_*`, `GLOVES_*`.
 
+**Live hazards.** The gloves also grab whatever is nearest of: a lit **Mobile TNT** stick or an **Impulse
+Grenade** (not one stuck to a rat) or a **Wind-up Decoy** - anyone's, within 2.6 blocks in front. It rides
+overhead and its fuse keeps burning, so catch an enemy's stick and whip it back at their bridge before it
+goes off in your paws; a thrown stick becomes the thrower's, and a thrown wind-up marches on the way it
+flew. Getting bonked or stunned drops it. **Loose cheese, scrap or a stash** up to 5 blocks off (with a
+clear line to it: a ledge, a pit, across a gap) is **yanked**: it flies into your arms and is caught like
+a pass (no Relay Boost), and the gloves are ready again after 1 s. Numbers: `Config.GRAB_ITEM_REACH`,
+`GRAB_YANK_REACH`, `GRAB_YANK_COOLDOWN`.
+
+## Cheese relay
+
+Every rat can pass. **G** (drop / toss cheese) aimed at a teammate in front of you (within 16 blocks and
+a narrow cone) throws a **relay pass** instead of an ordinary toss: a lob led to where they're running,
+with a light magnetic pull toward them in flight (it floats up to meet a catcher on a spring) and a
+bigger catch radius. The catch pops and gives the catcher a **1.5 s Relay Boost** (35 % faster). It
+combines with everything that moves rats: a teammate on a spring, a conveyor or in someone's Grapple
+Gloves. A pass nobody catches in 2.5 s is ordinary loose cheese. Numbers: `Config.RELAY_*`.
+
+## Rat-launching cannons
+
+**F** on your team's Scrap Cannon while a teammate is at its controls climbs into the barrel (carrying at
+most one cheese). The gunner's aiming dots then show the rat's own, longer arc, and their next shot fires
+**you** instead of a ball - free, no scrap - at 36 blocks/s, cheese and all; the usual 2.2 s reload
+follows. In the barrel you can look around; **F** or **jump** climbs out on top. A bonk, a stun, being
+sent home, a second cheese or the cannon moving away or being packed up puts you out. In the Setup
+Phase the wall's invisible ceiling still stops a launched rat. Numbers: `Config.CANNON_RAT_SPEED`,
+`CANNON_RAT_KNOCK`, `BARREL_MAX_CHEESE`.
+
+## Paper Airplane (gear)
+
+12 scrap. **Hold jump while falling** to glide: the fall is caught and held to a slow sink (2.4 blocks/s)
+while you sail forward at 9 blocks/s or more, banking toward where you look. Leap off a peak, a kitchen
+counter or a pinball bumper and cross the arena. **Tab** keeps it open (every fall glides with no button
+held) and Tab again folds it; holding **descend** folds it for a dive. **Carrying cheese steepens the
+glide** (x2.3 with one, x3 with two, x3.8 with three or more) - good for an escape, not for crossing the
+map. A launch (Super Springs, a cannon, a Grapple Gloves throw, a dash) keeps its speed and bleeds it off
+slowly, and **Low Gravity** halves the sink. Other players see a folded plane over the glider's head.
+Numbers: `Config.GLIDER_*`.
+
 ## Extras (match options)
 
 The setup page's **Extras** drop-down is a checklist of twists for a Cheese Race or a Scrap

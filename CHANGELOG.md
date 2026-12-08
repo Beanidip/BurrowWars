@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - Cheese relay, rat-launching cannons, gloves grab hazards, Paper Airplane
+
+| Change | Files |
+|---|---|
+| **Cheese relay**: G aimed at a teammate in front (16 blocks, a narrow cone) throws a lob led to where they're running that bends toward them in flight and floats up to a catcher on a spring; a bigger catch radius, a crisp pop, "RELAY!" and a **1.5 s Relay Boost** (x1.35 speed). Missed for 2.5 s: ordinary loose cheese | `match/match.gd`, `actors/rat.gd`, `match/match_view.gd`, `net/` |
+| **Rat-launching cannons**: F on your team's cannon while a teammate mans it climbs into the barrel (one cheese at most). The gunner's dots show the rat's arc, and the next shot fires the rat (free, 36 blocks/s, usual reload). F or jump climbs out; a bonk, stun, respawn, second cheese, or the cannon moving off or being packed up puts you out. Server pins the passenger and corrects the player's game when fired | `match/siege.gd`, `actors/player_controller.gd`, `match/match.gd`, `ui/hud.gd`, `net/` |
+| **Grapple Gloves grab live hazards**: a lit Mobile TNT stick or Impulse Grenade, or a Wind-up Decoy (anyone's, 2.6 blocks) rides overhead with its fuse still burning and is thrown with the charge arc (a stick becomes the thrower's; a wind-up marches on the way it flew). Loose cheese, scrap or stashes up to 5 blocks off with a clear line are **yanked** into your arms (1 s recharge, no Relay Boost) | `match/grapple.gd`, `match/dynamite.gd`, `match/windup.gd`, `match/match.gd`, `actors/`, `net/`, `ui/hud.gd` |
+| **Paper Airplane** (gear, 12 scrap): hold jump while falling to glide (2.4 blocks/s sink, 9+ blocks/s forward, banks toward the view); Tab keeps it open, descend folds it for a dive. Cheese steepens the glide (x2.3 / x3 / x3.8); launches keep their speed; Low Gravity halves the sink. Others see a folded plane overhead (snapshot flag); the anti-cheat allows a glide's slow fall. Icon from `tools/make_glider_icon.py` | `actors/rat.gd`, `actors/rat_sprite.gd`, `match/class_defs.gd`, `net/`, `ui/hud.gd`, `assets/icons/glider.png` |
+| **Controls guide**: `docs/CONTROLS.md`, keyboard and controller side by side; README's key table brought up to date (it still listed the old D-pad categories) | `docs/CONTROLS.md`, `README.md` |
+| Tests: `cheese_relay`, `rat_cannon`, `gloves_grab_hazards`, `paper_airplane` | `tests/test_runner.gd` |
+
 ## Unreleased - Shorter Setup Phase; bot names and hats
 
 | Change | Files |

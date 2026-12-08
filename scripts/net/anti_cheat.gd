@@ -193,6 +193,8 @@ func _support(st: Dictionary, rat: Rat, pos: Vector3, now: int, allow: float) ->
 	st["allow"] = (allow + (JET_RISE if jet else 0.0)) * lift
 	st["g"] = Rat.GRAVITY * rat.gravity_scale
 	st["jet"] = Config.JETPACK_TIME if jet else 0.0
+	# (Paper Airplane: a glide sinks no faster than this, so it falls slower than the curve below)
+	st["glide"] = Config.GLIDER_SINK * rat.gravity_scale if rat.gear == "glider" else 0.0
 
 
 func check_move(id: int, rat: Rat, pos: Vector3, now: int = -1) -> String:
@@ -249,7 +251,11 @@ func ceiling(st: Dictionary, now: int) -> float:
 	var t_up := sqrt(2.0 * allow / g) * 1.5 + float(st["jet"]) + 0.3
 	var top := float(st["base_y"]) + allow + RISE_SLACK
 	if t > t_up:
-		top -= 0.5 * g * (t - t_up) * (t - t_up)
+		var fall := 0.5 * g * (t - t_up) * (t - t_up)
+		var glide := float(st.get("glide", 0.0))
+		if glide > 0.0:
+			fall = minf(fall, glide * 0.8 * (t - t_up))   # (it may have glided all the way down)
+		top -= fall
 	return top
 
 

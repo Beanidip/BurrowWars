@@ -45,6 +45,9 @@ var micro_bank: Dictionary = {}   # material -> spare microvoxels (343 = one blo
 var chisel_cd := 0.0
 var throw_cd := 0.0
 var operating := -1               # uid of the siege machine this rat controls
+var gliding := false              # Paper Airplane: wings out this step (sinking slowly, sailing forward)
+var glider_open := false          # Paper Airplane: kept open ({gear} toggles): glide on every fall without holding jump
+var in_barrel := -1               # uid of the cannon this rat is curled up in, waiting to be fired
 var jumps_left := 1
 var gear := ""                    # the one piece of gear worn ("" or a ClassDefs.GEAR id)
 var gear_cd := 0.0
@@ -62,6 +65,7 @@ var slow := 0.0
 var knock := 0.0
 var shrooms := 0                  # mushrooms in the Mushroom Bag (gear)
 var shroom_t := 0.0               # a mushroom boost: seconds left of faster running and stamina refill
+var relay_t := 0.0                # a Relay Boost (caught a teammate's pass): seconds left of faster running
 var dash_t := 0.0
 var dash_glide := false          # a dash's extra speed still bleeding off (fast: Config.DASH_DRAG)
 var dash_cd := 0.0
@@ -88,6 +92,8 @@ var net_kick := 0                 # server: bumped whenever the authority moved 
 
 # presentation hooks (read by RatSprite)
 var holding := -1                 # Grapple Gloves: id of the teammate we carry (-1: none)
+var held_obj := ""                # Grapple Gloves: a live thing we carry instead: "tnt" (a Mobile TNT stick or Impulse Grenade) or "windup"
+var held_uid := -1                # ...its uid
 var held_by := -1                 # ...of the rat carrying us
 var held_t := 0.0                 # seconds we've been carried
 var free_presses := 0             # jump presses towards breaking free
@@ -127,6 +133,7 @@ var _bubble_last := Vector3i(-1, -1, -1)
 var _wall_cd := 0.0                 # a wall spring just shoved us: don't shove again at once
 var shield_t := 0.0                # seconds the Rat Knight Shield stays raised
 var shield_raised := false        # this step raised it
+var glide_opened := false         # this step the Paper Airplane's wings came out
 var pounded := false              # this step landed a full double jump flat: a ground pound
 var pound_cell := Vector3i.ZERO    # the block it landed on
 var pound_cd := 0.0                # (authority) seconds before another pound counts
@@ -171,6 +178,36 @@ func max_stamina() -> float:
 	return float(cls["stamina"])
 
 
+func can_glide() -> bool:
+	## Paper Airplane: falling through open air with the wings out (jump held,
+	## or kept open with the gear key), not folded for a dive.
+	return gear == "glider" and not on_floor and not on_ladder and not in_water and not flying \
+		and vel.y < 0.0 and gear_t <= 0.0 and stun <= 0.0 and held_by < 0 and in_barrel < 0 \
+		and (jump_held or glider_open) and not down_held
+
+
+func glide_sink() -> float:
+	var steep := float(Config.GLIDER_CHEESE_SINK[mini(carried, Config.GLIDER_CHEESE_SINK.size() - 1)])
+	return Config.GLIDER_SINK * steep * gravity_scale
+
+
+func _glide_steer(dt: float) -> void:
+	## A glide keeps flying forward at GLIDER_SPEED at least (more if it was
+	## launched faster, bleeding that off slowly) and banks toward where you look.
+	var h := Vector2(vel.x, vel.z)
+	var spd := maxf(h.length() - Config.GLIDER_DRAG * dt, Config.GLIDER_SPEED)
+	var want := atan2(-cos(yaw), -sin(yaw))   # (the facing (-sin, -cos) as an angle in the x-z plane)
+	var ang := atan2(h.y, h.x) if h.length() > 0.5 else want
+	ang += clampf(wrapf(want - ang, -PI, PI), -Config.GLIDER_TURN * dt, Config.GLIDER_TURN * dt)
+	vel.x = cos(ang) * spd
+	vel.z = sin(ang) * spd
+
+
+func hands_full() -> bool:
+	## Grapple Gloves: carrying a teammate or a live hazard overhead.
+	return holding >= 0 or held_obj != ""
+
+
 func capacity() -> int:
 	return int(cls["carry"])
 
@@ -208,6 +245,8 @@ func move_speed() -> float:
 		s *= Config.GLOVES_CARRY_SPEED   # (a teammate overhead)
 	if shroom_t > 0.0:
 		s *= Config.SHROOM_SPEED          # (a mushroom boost)
+	if relay_t > 0.0:
+		s *= Config.RELAY_SPEED           # (a Relay Boost: just caught a pass)
 	if mites > 0:
 		s *= 1.0 - 0.1 * mini(mites, 5)  # Clampers clipped on: up to half speed
 	return s
@@ -225,6 +264,7 @@ func step_timers(dt: float) -> void:
 	## for a remote player's rat: that player's own game moves the body.
 	dig_cd = maxf(0.0, dig_cd - dt)
 	shroom_t = maxf(0.0, shroom_t - dt)
+	relay_t = maxf(0.0, relay_t - dt)
 	bonk_cd = maxf(0.0, bonk_cd - dt)
 	stun = maxf(0.0, stun - dt)
 	slow = maxf(0.0, slow - dt)
@@ -263,6 +303,9 @@ func _clear_motion_events() -> void:
 	landed_hard = false
 	pounded = false
 	shield_raised = false
+	glide_opened = false
+	if gliding and not can_glide():
+		gliding = false   # (landed, folded or let go of jump since last step)
 	wants_bubble = false
 	splashed_in = false
 	splashed_out = false
@@ -344,6 +387,8 @@ func _step_motion(dt: float) -> void:
 		hv = hv.move_toward(goal, accel * dt)
 	vel.x = hv.x
 	vel.z = hv.z
+	if gliding:
+		_glide_steer(dt)
 
 	# vertical control
 	if on_ladder:
@@ -379,6 +424,15 @@ func _step_motion(dt: float) -> void:
 				_dj_from = position.y
 				_dj_peak = position.y
 		vel.y = maxf(vel.y, -Config.MAX_FALL_SPEED)
+	var was_gliding := gliding
+	gliding = can_glide()
+	glide_opened = gliding and not was_gliding
+	if gliding:
+		# wings out: the fall is caught and held to a slow sink (steeper with cheese)
+		var sink := glide_sink()
+		if vel.y < -sink:
+			vel.y = minf(-sink, vel.y + (GRAVITY * gravity_scale + Config.GLIDER_CATCH) * dt)   # (lift beats gravity, then eases the fall in)
+		_dj_from = -1000.0      # (a glide is no ground pound)
 
 	# dash: a burst along the wish direction (or facing when standing still)
 	# gear: the jetpack lifts you for a moment, then needs to cool down
@@ -389,6 +443,8 @@ func _step_motion(dt: float) -> void:
 		play_action("jump", Config.JETPACK_TIME)
 	if gear_pressed and gear == "bubbles":
 		bubbles_on = not bubbles_on
+	if gear_pressed and gear == "glider":
+		glider_open = not glider_open
 	if gear_pressed and gear == "shield" and gear_cd <= 0.0:
 		shield_t = Config.SHIELD_TIME
 		gear_cd = Config.SHIELD_TIME + Config.SHIELD_COOLDOWN

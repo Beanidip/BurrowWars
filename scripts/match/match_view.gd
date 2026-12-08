@@ -382,6 +382,13 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"pickup":
 			_sound("cheese_munch", pos)
 			_sprite("collect", pos, 0.55)
+		"relay_toss":
+			_sound("pop", pos, 0.8, -6.0)   # (a soft flick as it leaves the paw)
+		"relay_catch":
+			# a crisp pop, a burst of cheese crumbs and the word, in the catcher's team colour
+			_sound("pop", pos, 1.7, 3.0, 0.4)
+			_burst(pos, Color(1.0, 0.85, 0.3), 12, 3.0)
+			_float_text(pos + Vector3(0, 0.9, 0), "RELAY!", UiKit.TEAM[clampi(int(data), 0, 1)].lightened(0.35) if data is int else Color(1.0, 0.85, 0.3))
 		"pickup_stash":
 			_sound("block_place", pos, 1.3)
 			_sprite("collect", pos, 0.45)
@@ -409,6 +416,9 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"scout_alarm":
 			if listener != null and int(data) == listener.team:
 				Sfx.play("scout_alarm", 0.0, 1.0, 0.0)   # (only the team whose side it is)
+		"yank":
+			_sound("jetratpack_flame", pos, 2.6, -14.0)
+			_sound("pop", pos, 1.2, -6.0)
 		"grab":
 			_sound("squeak", pos, 1.4, -2.0)
 			_sound("block_place", pos, 0.8, -4.0)
@@ -506,6 +516,19 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("siege_cannon", pos, 1.0, 4.0)
 			_sprite("poof", pos - Vector3(0, 0.3, 0), 0.6)
 			_smoke(pos, 1.0)
+		"glide":
+			_sound("block_place", pos, 1.9, -10.0)   # (a crisp paper flap)
+			_sound("jetratpack_flame", pos, 3.0, -22.0)
+		"barrel_in":
+			_sound("pop", pos, 0.6, -4.0)
+			_sprite("poof", pos + Vector3(0, 0.6, 0), 0.4)
+		"rat_launch":
+			var d: Dictionary = data
+			_sound("siege_cannon", pos, 1.25, 4.0)
+			_sound("pop", pos, 0.5, 0.0)
+			_sprite("poof", pos - Vector3(0, 0.3, 0), 0.7)
+			_smoke(pos, 1.2)
+			_float_text(pos + Vector3(0, 1.2, 0), "WHEEE!", UiKit.TEAM[clampi(int(d["team"]), 0, 1)].lightened(0.35))
 		"impact":
 			_sound("siege_impact", pos, 1.1, 3.0)
 			_burst(pos, Blocks.COLOR[int(data)], 12, 6.0)

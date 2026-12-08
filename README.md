@@ -34,11 +34,14 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
   wins. Bonks knock unbanked scrap loose, and cheese you bank makes your team's scrap worth more.
 - **Bonk** enemy rats (left-click them): nobody is hurt, but they drop a cheese.
 - Spend scrap at the **workshop** (B, at your base) on ladders, springs, highways, conveyors,
-  teleporters, traps, decoys, TNT, gear (jetpack, shield, bubble shoes) and team gates.
+  teleporters, traps, decoys, TNT, gear (jetpack, shield, bubble shoes, grapple gloves, paper airplane) and team gates.
 - **Raid** the enemy base: stand in it for 3 seconds to steal a banked cheese. A defender at
   home locks the vault.
 - Momentum stacks: springs, conveyors, highways and dashes add to your speed. **Rat Grapple Gloves**
-  let you pick up a teammate and throw them.
+  let you pick up a teammate and throw them - or catch lit TNT and whip it back, or yank loose
+  cheese off a ledge. The **Paper Airplane** glides you off peaks (steeper with cheese).
+- **Cheese relay**: G toward a teammate is a pass that bends to meet them; the catch gives a
+  1.5 s speed boost. Climb into a team **cannon's barrel** and a teammate can fire you across the map.
 - Build siege machines (cannon, crane with a wrecking ball, bulldozer), move them on conveyors,
   throw Mobile TNT and Impulse Grenades.
 - **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak,
@@ -77,6 +80,7 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 
 Every key can be rebound (Esc > Settings & Controls). A controller works everywhere, menus
 included; its layout is in the pause menu (Esc / Start) during a match. On the results screen, W A S D and Space emote.
+**The full guide, keyboard and controller side by side: [docs/CONTROLS.md](docs/CONTROLS.md).**
 
 **The hotbar and the quick keys.** Along the bottom: one bar of nine slots, and beside it four
 quick keys in a + shape, like a D-pad. Each pair of slots has a job, named above it:
@@ -101,7 +105,7 @@ place trigger would do there, or why it can't ("Occupied", "Need 1 stone").
 | Right | E | D-pad right | the selected slot takes the next thing of its kind from your Pack |
 | Down | R | D-pad down | your weapon: the last of Bonk, Wrench or Pump Gun you held (Bonk at first) |
 | Up | T | D-pad up | your class ability (X: the second one) |
-| Gear | Tab | X (when not at a machine) | the gear you wear: Jetpack burst, raise the Shield, Bubble Shoes on / off, eat a mushroom; the Grapple Gloves go in hand instead (right mouse grabs and throws, Tab again puts them away) |
+| Gear | Tab | X (when not at a machine) | the gear you wear: Jetpack burst, raise the Shield, Bubble Shoes on / off, eat a mushroom, keep the Paper Airplane open; the Grapple Gloves go in hand instead (right mouse grabs a teammate, lit TNT or a wind-up, or yanks loose cheese; hold to throw; Tab again puts them away) |
 
 Q and E change what's *in* the slot, and the slot keeps it: with Dirt in slot 1, E gives Stone,
 Ice, Obsidian, a painted block... in turn (skipping whatever is already on another slot), and the
@@ -137,25 +141,27 @@ loads, so an item in a slot it no longer fits moves to a free slot of its pair o
 | Chisel | Carve a microvoxel | Add one (in your selected block) |
 | Pantograph | Mark two corners to copy | Paste |
 | Paintbrush | Paint the block | Pick up its colour |
-| Gear (jetpack, shield, gloves...) | Dig / bonk | Use it (gloves: hold to charge a throw) |
+| Grapple Gloves (after Tab) | Dig / bonk | Grab; hold to charge a throw |
 | Tinker Wrench | Whack a machine (else dig) | Repair / upgrade a sentry |
 | Pump Gun | Pump (hooks on first) | Hook on / let go |
 | Abilities | First ability | Second ability |
 
 | Key | Action | Key | Action |
 |---|---|---|---|
-| WASD / mouse | Move / look | Space | Jump, double jump, climb, swim up |
-| Shift | Dash | Ctrl | Sprint; climb / fly down |
-| Mouse wheel | Step through the open category | Alt + wheel | Camera distance |
-| C | Tool settings: paint colours, or turn / mirror / flip / invert a blueprint | Z / X | Quick ability 1 / 2 (no switching) |
-| F | Use / pilot a siege machine (Menagerie by day: vote for night) | G | Drop one cheese |
-| B | Workshop (at base; Builder anywhere) / team stash | I | Inventory |
+| WASD / mouse | Move / look | Space | Jump, double jump, climb, swim up; hold while falling to glide (Paper Airplane) |
+| Shift | Dash | Ctrl | Sprint; climb / fly down; fold the Paper Airplane |
+| Mouse wheel | Step through the hotbar | Alt + wheel | Camera distance |
+| C | Tool settings: paint colours, or turn / mirror / flip / invert a blueprint | T / X | Class ability 1 / 2 |
+| F | Use / pilot a siege machine; climb into a cannon a teammate is manning (F or Space climbs out); Menagerie by day: vote for night | G | Drop one cheese; looking at a teammate: a relay pass |
+| B | Workshop (at base; Builder anywhere) / team stash | I | Pack |
 | V | First / third person | Ctrl+K | Respawn at base |
 | Esc | Pause, settings, key rebinding | N, F5, F9 | Free Build: fly, save map, load map |
 
-**Controller:** D-pad Up / Right / Down / Left opens Build / Gadgets / Equipment / Abilities (hold for
-the wheel, the right stick picks), LB / RB step through it, RT and LT are left and right mouse, Y is
-the tool settings, X uses a machine.
+**Controller:** left stick moves, right stick looks; A jump, B dash (held: climb down), X gear
+(or a machine when you're at or looking at one), Y tool settings; RT and LT are left and right
+mouse; LB / RB step through the hotbar; the D-pad is the + of quick keys (Up ability, Left / Right
+swap the slot's item, Down weapon); L3 taps sprint on / off and held drops a cheese; R3 switches
+the camera; View opens the workshop and Start the menu.
 
 ## Verify
 
