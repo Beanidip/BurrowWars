@@ -21,7 +21,7 @@ const LEFT := [
 	["place", "Place / Throw / Grab", Vector2(300, 124)],
 	["pocket_prev", "Prev Pocket", Vector2(305, 141)],
 	["workshop", "Workshop", Vector2(386, 190)],
-	["move_forward", "Move / Auto-Sprint", Vector2(316, 196)],
+	["move_forward", "Move", Vector2(316, 196)],
 	["drop_cheese", "Drop / Pass Cheese", Vector2(316, 214)],
 	["quick_ability_1", "Ability 1", Vector2(365, 252)],
 	["pocket_flip_prev", "Flip Item in Pocket", Vector2(352, 270)],

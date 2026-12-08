@@ -71,6 +71,7 @@ const PIECES := {
 	"kraft": ["panel_kraft_cardboard.png", [38, 38, 38, 38], 8, true],
 	"card": ["panel_ruled_index_card.png", [38, 58, 38, 38], 8, true],
 	"sticky": ["panel_yellow_sticky_note.png", [38, 38, 38, 44], 8, true],
+	"sticky_curl": ["sticky_curl.png", [20, 20, 50, 50], 2, false],   # (the HUD's note: its bottom right corner curls up)
 	"graph": ["panel_graph_paper.png", [38, 38, 38, 38], 8, true],
 	"mat": ["panel_teal_cutting_mat.png", [44, 44, 44, 44], 8, true],
 	"manila": ["panel_manila_cardstock.png", [38, 38, 38, 38], 8, true],
@@ -197,6 +198,23 @@ static func skin(file: String, edge: int, fallback: StyleBox, pad_h := 12, pad_v
 	s.content_margin_top = pad_v
 	s.content_margin_bottom = pad_v
 	return s
+
+
+const GLYPHS := {"D-pad Up": "dpad_up.png", "D-pad Down": "dpad_down.png", "D-pad Left": "dpad_left.png", "D-pad Right": "dpad_right.png"}
+
+
+static var _glyphs: Dictionary = {}   # (kept loaded: a texture only drawn in _draw would be freed right after)
+
+
+static func glyph(key: String) -> Texture2D:
+	## A controller button drawn instead of spelled out (the D-pad's arms),
+	## so a key cap is the same size on a controller as on a keyboard; null
+	## for a key that reads fine as text.
+	if not GLYPHS.has(key):
+		return null
+	if not _glyphs.has(key):
+		_glyphs[key] = tex(String(GLYPHS[key]))
+	return _glyphs[key]
 
 
 static func tex(file: String) -> Texture2D:

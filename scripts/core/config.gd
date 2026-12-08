@@ -307,7 +307,7 @@ const DEFAULTS := {
 	"stick_sensitivity": 2.8,        # radians a second at full right-stick tilt
 	"vibration": true,
 	"prompt_icons": "auto",          # auto (whatever you last touched) | keyboard | controller
-	"auto_sprint": true,             # moving forward sprints while there's stamina and your paws are empty
+	"auto_sprint": false,            # on: moving forward sprints while there's stamina and your paws are empty (off: Caps Lock / L3 toggles sprint)
 	"invert_y": false,
 	"fov": 80.0,
 	"master_volume": 0.8,
@@ -349,6 +349,8 @@ func _ready() -> void:
 	if err != OK and err != ERR_FILE_NOT_FOUND:
 		Log.warn("settings.cfg unreadable (error %d); using defaults" % err)
 		_cfg = ConfigFile.new()
+	if int(_cfg.get_value("meta", "version", 0)) < 2 and _cfg.has_section_key("settings", "auto_sprint"):
+		_cfg.erase_section_key("settings", "auto_sprint")   # (v2: Auto-Sprint is off by default; drop the old saved choice)
 	apply_audio()
 	apply_display()
 
@@ -404,7 +406,7 @@ func clear_keys() -> void:
 		_cfg.erase_section("keys")
 
 
-const SETTINGS_VERSION := 1
+const SETTINGS_VERSION := 2
 
 
 func save() -> void:

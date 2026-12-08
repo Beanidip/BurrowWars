@@ -119,11 +119,20 @@ func _draw() -> void:
 		_disc(sc, radius * 0.42, sat_icon, sat_frac, sat_secs, false, false, 11)
 		if sat_key != "":
 			var sp := sc + Vector2(radius * 0.42 + 4.0, 4.0)
-			draw_string_outline(font, sp, sat_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, UiKit.CREAM)
-			draw_string(font, sp, sat_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.INK)
-	# the key, in a little cap under the disc
+			var sg := UiKit.glyph(sat_key)
+			if sg != null:
+				draw_texture_rect(sg, Rect2(sp + Vector2(0, -12), Vector2(14, 14)), false)
+			else:
+				draw_string_outline(font, sp, sat_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, UiKit.CREAM)
+				draw_string(font, sp, sat_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.INK)
+	# the key, in a little cap under the disc (a D-pad arm drawn, not spelled
+	# out, so the cap is the same size on a controller as on a keyboard)
 	if key != "":
-		var kw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var g := UiKit.glyph(key)
+		var kw := 16.0 if g != null else font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		var kr := Rect2(Vector2(c.x - kw * 0.5 - 6.0, c.y + radius + 2.0), Vector2(kw + 12.0, 18.0))
 		draw_style_box(UiKit.paper("keycap", 0, 0), kr)
-		draw_string(font, Vector2(kr.position.x + 6.0, kr.position.y + 14.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.INK)
+		if g != null:
+			draw_texture_rect(g, Rect2(kr.position + Vector2(6.0, 1.0), Vector2(16, 16)), false)
+		else:
+			draw_string(font, Vector2(kr.position.x + 6.0, kr.position.y + 14.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.INK)

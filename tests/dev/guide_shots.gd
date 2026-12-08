@@ -74,6 +74,10 @@ func _ready() -> void:
 	ctl.pick_pocket(0)
 	ctl.pitch = -0.45
 	await frames(90)
+	# two messages on the sticky note, top right
+	s.hud._push_toast("Red scored! (1/5)", UiKit.team_ink(1))
+	s.hud._push_toast("Meteor inbound!", UiKit.INK)
+	await frames(3)
 	await snap("01_hud")
 	# the same HUD with controller prompts
 	Inputs.set_controller_prompts(true)

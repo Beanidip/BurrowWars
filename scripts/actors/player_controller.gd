@@ -1234,7 +1234,7 @@ func _physics_process(_delta: float) -> void:
 	rat.yaw = yaw
 	rat.jump_held = Input.is_action_pressed("jump")
 	rat.down_held = Input.is_action_pressed("descend")
-	# sprint: Auto-Sprint (the default) runs whenever you push forward with
+	# sprint: Auto-Sprint (off by default; Settings) runs whenever you push forward with
 	# empty paws; with it off, Caps Lock (L3 on a controller) toggles it,
 	# until you stop moving or run out of stamina
 	if pad_sprint and (input.length() < 0.2 or rat.winded):

@@ -18,7 +18,8 @@ var ctl: PlayerController
 var _root: Control
 var _score_labels: Array[Label] = []   # the ribbon's two chips: BLUE n, RED n (Menagerie: the vault, the machines)
 var _ribbon: HBoxContainer          # Zone A: the one scoreboard ribbon, top centre
-var _ribbon_sub: Label              # a small second line under the ribbon's middle (Menagerie ready vote, Scrap Race value)
+var _ribbon_sub: Label              # the match's status line, at the top of the sticky note (Menagerie ready vote, Scrap Race value)
+var _notes: PanelContainer         # top right: a small sticky note, pinned - the status line and the latest messages
 var _mult: Label                    # the match info the Esc menu shows (not on screen)
 var _mm_clock: Label   # (Menagerie) the day or night and its time left: the ribbon's middle
 var _mult2: Label
@@ -40,11 +41,11 @@ var _jit_label: Label
 var _gear_callout: PanelContainer # JIT: over the gear badge, 3 s after new gear goes on
 var jit := JitHints.new()
 var _carried_was := 0
-var _strip: PanelContainer        # the cream context & trigger strip: what you aim at  -  [RMB] what it does
-var _strip_dot: Label
+var _strip: PanelContainer        # bottom right: the cream context card - what you aim at, then [RMB] what it does
 var _id_card: PanelContainer      # bottom left: the taped kraft class ID card...
-var _chit: PanelContainer         # ...and the scrap chit paperclipped to it
-var _coasters: HBoxContainer      # bottom right: the T and Tab coasters
+var _chit: PanelContainer         # ...the scrap chit paperclipped to it...
+var _coasters: HBoxContainer      # ...and beside it the T and Tab coasters
+var _scrap_extra: Label           # (the chit's small second line: the colony pool, scrap not banked yet)
 var _class_icon: TextureRect
 var _team_label: Label
 var _scrap_label: Label
@@ -298,36 +299,36 @@ func _build_top() -> void:
 			plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			if side == 1:
-				plate.add_theme_stylebox_override("panel", UiKit.paper("chip_cream", 18, 6))
+				var mid := UiKit.paper("chip_cream", 18, 6).duplicate() as StyleBox
+				mid.content_margin_top = 12   # (a clear band along the top edge, where the tape goes)
+				plate.add_theme_stylebox_override("panel", mid)
 				plate.z_index = 1   # (the middle sits over the tags' ends, taped down)
-				var col := VBoxContainer.new()
-				col.add_theme_constant_override("separation", -2)
-				col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				_objective = UiKit.heading("", 21, C_INK)
+				# one line, always the same width: a new score or a ticking clock never moves the ribbon
+				_objective = _fixed(UiKit.heading("", 21, C_INK), 236)
 				_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				_objective.custom_minimum_size = Vector2(190, 0)
-				col.add_child(_objective)
-				_ribbon_sub = UiKit.label("", 13, UiKit.INK_MUTED)
-				_ribbon_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				_ribbon_sub.visible = false
-				col.add_child(_ribbon_sub)
-				plate.add_child(col)
-				UiKit.deco(plate, "tape.png", Vector2(0.5, 0.0), Vector2(56, 14), -2.0, Vector2(0, -3))   # (kept above the lettering)
+				plate.add_child(_objective)
+				UiKit.deco(plate, "tape.png", Vector2(0.5, 0.0), Vector2(54, 12), -2.0, Vector2(0, -2))   # (on the clear band, off the lettering)
 				if m.menagerie.on:
 					_mm_clock = _objective   # (DAY 1 - 3:20 left)
 			else:
 				var l := _score_labels[0 if side == 0 else 1]
+				var tag: StyleBox
 				if m.menagerie.on:
 					# the vault on a yellow tag, the machines on lilac: dark ink
-					plate.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky" if side == 0 else "tab_lilac", 18, 6))
+					tag = UiKit.paper("chip_sticky" if side == 0 else "tab_lilac", 18, 6).duplicate() as StyleBox
 					l.add_theme_color_override("font_color", UiKit.INK)
 					l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 				else:
 					# a team's colour of cardstock (the cream art, dyed)
 					var c: Color = chip_col[0 if side == 0 else 1]
-					plate.add_theme_stylebox_override("panel", UiKit.paper("chip_cream", 18, 6, c.lightened(0.08)))
+					tag = UiKit.paper("chip_cream", 18, 6, c.lightened(0.08)).duplicate() as StyleBox
+				if side == 0:
+					tag.content_margin_left = 30   # (room for the brad: it never sits on a letter)
+				else:
+					tag.content_margin_right = 30
+				plate.add_theme_stylebox_override("panel", tag)
 				plate.rotation_degrees = -1.2 if side == 0 else 1.2   # (a little askew: pinned paper)
-				l.custom_minimum_size = Vector2(150, 0)
+				_fixed(l, 160)
 				plate.add_child(l)
 				UiKit.deco(plate, "brad.png", Vector2(0.0 if side == 0 else 1.0, 0.0), Vector2(14, 14), 0.0, Vector2(10 if side == 0 else -10, 8))
 				plate.visible = not m.free_mode
@@ -377,17 +378,37 @@ func _build_top() -> void:
 		_mm_banner.add_theme_color_override("font_outline_color", UiKit.INK)
 		_mm_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(_mm_banner)
-	# event toasts: just under the ribbon, centred, see-through
+	# the notes: a small yellow sticky note pinned in the top right corner, its
+	# bottom corner curling up - the match's status line over the latest
+	# messages. It grows down as messages come, never over the middle of the
+	# screen, and is only up while it has something to say.
+	_notes = PanelContainer.new()
+	var ns := UiKit.paper("sticky_curl", 16, 10).duplicate() as StyleBox
+	ns.content_margin_top = 20      # (under the pin)
+	ns.content_margin_right = 20
+	ns.content_margin_bottom = 26   # (clear of the curled corner)
+	_notes.add_theme_stylebox_override("panel", ns)
+	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notes.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_notes.offset_right = -16
+	_notes.offset_left = -16 - NOTE_W
+	_notes.offset_top = 12
+	_notes.offset_bottom = 12
+	_notes.visible = false
+	_root.add_child(_notes)
+	var nv := VBoxContainer.new()
+	nv.add_theme_constant_override("separation", 4)
+	nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notes.add_child(nv)
+	_ribbon_sub = UiKit.heading("", 15, UiKit.INK)
+	_ribbon_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ribbon_sub.visible = false
+	nv.add_child(_ribbon_sub)
 	_toasts = VBoxContainer.new()
-	_toasts.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toasts.offset_left = -TOAST_W * 0.5
-	_toasts.offset_right = TOAST_W * 0.5
-	_toasts.offset_top = 66 if _ribbon != null else 52
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toasts.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_toasts.add_theme_constant_override("separation", 4)
-	_toasts.modulate = Color(1, 1, 1, 0.94)
-	_root.add_child(_toasts)
+	nv.add_child(_toasts)
+	UiKit.deco(_notes, "pushpin.png", Vector2(0.5, 0.0), Vector2(26, 26), 0.0, Vector2(2, -13))   # (props hang off the padded content: up over the top margin)
 
 
 func _plate(pad_h := 12, pad_v := 8) -> StyleBox:
@@ -405,27 +426,41 @@ func _key(text: String) -> PanelContainer:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 	p.add_child(l)
+	var g := TextureRect.new()   # (a D-pad arm, drawn: child 1)
+	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	g.custom_minimum_size = Vector2(18, 18)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.visible = false
+	p.add_child(g)
 	return p
 
 
 static func _key_text(p: PanelContainer, text: String) -> void:
 	text = {"Escape": "Esc", "Control": "Ctrl", "Space": "Space"}.get(text, text)
+	var gt := UiKit.glyph(text)
 	var l := p.get_child(0) as Label
-	if l.text != text:
-		l.text = text
+	var shown := "" if gt != null else text
+	if l.text != shown:
+		l.text = shown
+	var g := p.get_child(1) as TextureRect
+	if g.texture != gt:
+		g.texture = gt
+		g.visible = gt != null
 
 
 func _build_bottom() -> void:
-	## The bottom of the screen: no slab across it - three paper clusters
-	## float over the world.
+	## The bottom of the screen: no slab across it - paper pieces at fixed
+	## places, each always the same size, so nothing shifts as the hand, the
+	## aim or the input device changes:
 	##   left    a taped kraft class ID card (portrait, class, team or knocks,
-	##           the cheese you carry) with a paperclipped scrap chit
-	##   centre  a scrap of paper for the hand's notes, the cream context &
-	##           trigger strip (Grass (1/2)  -  [RMB] Place dirt), the stamina
-	##           bar, the four Pocket Cards and the hand's name under them
-	##   right   two round cardboard coasters: the class ability (T) and the
-	##           worn gear (Tab)
-	## All of it hides while the Workshop, Manage Pockets or the pause menu is open.
+	##           the cheese you carry) with the scrap chit clipped on, then two
+	##           round cardboard coasters: the class ability (T) and the worn gear (Tab)
+	##   centre  the stamina bar, the four Pocket Cards and the hand's name
+	##           under them (LB / RB at its ends on a controller)
+	##   right   the context card: what you aim at, then what the trigger does there
+	## The hand's short notes float just above the stamina bar. All of it hides
+	## while the Workshop, Manage Pockets or the pause menu is open.
 	var bottom := VBoxContainer.new()
 	_bottom = bottom
 	# (placed and scaled every frame by _fit_bottom, so it always fits the screen)
@@ -433,72 +468,26 @@ func _build_bottom() -> void:
 	bottom.add_theme_constant_override("separation", 5)
 	bottom.alignment = BoxContainer.ALIGNMENT_END
 	_root.add_child(bottom)
-	# the hand's short notes ("Grapple Gloves put away", "Too far"): a scrap of paper that fades
+	# the hand's short notes ("Grapple Gloves put away", "Too far"): a scrap of
+	# paper that fades, floating over the stamina bar (it moves nothing)
 	_note = UiKit.label("", 15, UiKit.INK)
 	_note.add_theme_stylebox_override("normal", _plate(12, 3))
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(460, 0)   # (a long note wraps instead of running under the corner cards)
-	_note.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_note.custom_minimum_size = Vector2(460, 0)
+	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.modulate.a = 0.0
-	bottom.add_child(_note)
-	# JIT: the Paper Airplane folded in a fall - a sticky note
+	_root.add_child(_note)
+	# JIT: the Paper Airplane folded in a fall - a sticky note, in the same place
 	_glide_hint = UiKit.heading("", 16, UiKit.INK)
 	_glide_hint.add_theme_stylebox_override("normal", UiKit.paper("chip_sticky", 12, 4))
-	_glide_hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_glide_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glide_hint.visible = false
-	bottom.add_child(_glide_hint)
-	# the context & trigger strip
-	_strip = PanelContainer.new()
-	_strip.add_theme_stylebox_override("panel", _plate(14, 3))
-	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_strip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	bottom.add_child(_strip)
-	var sh := HBoxContainer.new()
-	sh.add_theme_constant_override("separation", 8)
-	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_strip.add_child(sh)
-	_target = UiKit.heading("", 16, UiKit.INK)
-	_target.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_target.custom_minimum_size = Vector2(0, 26)   # (a long line is shortened in _process, never clipped to nothing)
-	sh.add_child(_target)
-	_strip_dot = UiKit.label("•", 16, UiKit.INK_MUTED)
-	sh.add_child(_strip_dot)
-	# what the place trigger does there ([RMB] Place dirt), or why it can't
-	_pill = HBoxContainer.new()
-	_pill.add_theme_constant_override("separation", 6)
-	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pill_key = _key("")
-	_pill.add_child(_pill_key)
-	_pill_text = UiKit.heading("", 16, UiKit.INK)
-	_pill.add_child(_pill_text)
-	_pill.visible = false
-	sh.add_child(_pill)
-	_cross_hint = _pill_text
-	# a special tool's two verbs (LMB / RMB), for a moment after it's taken up
-	_verb_hint = HBoxContainer.new()
-	_verb_hint.add_theme_constant_override("separation", 6)
-	_verb_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_verb_caps.clear()
-	_verb_labels.clear()
-	for k in 2:
-		var vc := _key("")
-		_verb_hint.add_child(vc)
-		_verb_caps.append(vc)
-		var vl := UiKit.heading("", 15, UiKit.INK)
-		_verb_hint.add_child(vl)
-		_verb_labels.append(vl)
-		if k == 0:
-			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(8, 0)
-			_verb_hint.add_child(gap)
-	_verb_hint.modulate.a = 0.0
-	_verb_hint.visible = false
-	sh.add_child(_verb_hint)
+	_root.add_child(_glide_hint)
 	# the stamina bar
 	_stamina = StaminaBar.new()
 	bottom.add_child(_stamina)
-	# JIT: a gentle prompt just above the strip (placed by _fit_bottom)
+	# JIT: a gentle prompt on a sticky note just above the context card (placed by _fit_bottom)
 	_jit_box = PanelContainer.new()
 	_jit_box.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky", 14, 5))
 	_jit_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -506,25 +495,32 @@ func _build_bottom() -> void:
 	_jit_box.add_child(_jit_label)
 	_jit_box.visible = false
 	_root.add_child(_jit_box)
-	# the 4 Smart Pockets (LB / RB either side on a controller), and under
-	# them the hand's name
+	# the 4 Smart Pockets
 	var hot := HBoxContainer.new()
 	_hotbar = hot
 	hot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # (its own width: the corner cards measure against it)
-	hot.add_theme_constant_override("separation", 4)
+	hot.add_theme_constant_override("separation", 2)
 	hot.alignment = BoxContainer.ALIGNMENT_CENTER
 	bottom.add_child(hot)
-	_bumpers.clear()
 	_pockets.clear()
-	_bumpers.append(_key(""))
-	hot.add_child(_bottom_aligned(_bumpers[0]))
 	for p in PlayerController.POCKETS.size():
 		hot.add_child(_make_pocket(p))
-	_bumpers.append(_key(""))
-	hot.add_child(_bottom_aligned(_bumpers[1]))
+	# under them the hand's name, with LB / RB at the row's ends on a controller
+	# (always there, only shown on a controller: the row never changes size)
+	var hand_row := HBoxContainer.new()
+	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand_row.add_theme_constant_override("separation", 0)
+	bottom.add_child(hand_row)
+	_bumpers.clear()
+	for k in 2:
+		_bumpers.append(_key(""))
+	hand_row.add_child(_bumpers[0])
+	var gap_l := Control.new()
+	gap_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand_row.add_child(gap_l)
 	_hand_box = PanelContainer.new()
 	_hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hand_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_hand_box.add_theme_stylebox_override("panel", _style_hand)
 	_hand_label = UiKit.heading("", 13, UiKit.INK)
 	_hand_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -532,30 +528,100 @@ func _build_bottom() -> void:
 	_hand_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_hand_label.custom_minimum_size = Vector2(240, 0)
 	_hand_box.add_child(_hand_label)
-	bottom.add_child(_hand_box)
+	hand_row.add_child(_hand_box)
+	var gap_r := Control.new()
+	gap_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand_row.add_child(gap_r)
+	hand_row.add_child(_bumpers[1])
 
-	# left: the class ID card, taped on, and the scrap chit clipped to it
+	# right: the context card - a cream ruled index card, always the same
+	# size: what you aim at (up to two lines), then what the trigger does there
+	# ([RMB] Place dirt), or for a moment a special tool's two verbs
+	_strip = PanelContainer.new()
+	_strip.add_theme_stylebox_override("panel", UiKit.paper("btn_card", 14, 8))
+	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_strip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_strip.offset_right = -14
+	_strip.offset_left = -14 - CARD_W
+	_strip.offset_bottom = -12
+	_strip.offset_top = -12 - CARD_H
+	_strip.visible = false
+	_root.add_child(_strip)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 2)
+	sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sv.alignment = BoxContainer.ALIGNMENT_CENTER
+	_strip.add_child(sv)
+	_target = UiKit.heading("", 15, UiKit.INK)
+	_target.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_target.max_lines_visible = 2
+	_target.clip_text = true
+	_target.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_target.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_target.custom_minimum_size = Vector2(0, 46)   # (two lines)
+	sv.add_child(_target)
+	var sh := HBoxContainer.new()
+	sh.add_theme_constant_override("separation", 6)
+	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sh.custom_minimum_size = Vector2(0, 28)
+	sv.add_child(sh)
+	# what the place trigger does there ([RMB] Place dirt), or why it can't
+	_pill = HBoxContainer.new()
+	_pill.add_theme_constant_override("separation", 6)
+	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pill_key = _key("")
+	_pill_key.custom_minimum_size = Vector2(40, 24)
+	_pill.add_child(_pill_key)
+	_pill_text = _clipped(UiKit.heading("", 15, UiKit.INK))
+	_pill.add_child(_pill_text)
+	_pill.visible = false
+	sh.add_child(_pill)
+	_cross_hint = _pill_text
+	# a special tool's two verbs (LMB / RMB), for a moment after it's taken up
+	_verb_hint = HBoxContainer.new()
+	_verb_hint.add_theme_constant_override("separation", 5)
+	_verb_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_verb_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_verb_caps.clear()
+	_verb_labels.clear()
+	for k in 2:
+		var vc := _key("")
+		vc.custom_minimum_size = Vector2(40, 24)
+		_verb_hint.add_child(vc)
+		_verb_caps.append(vc)
+		var vl := _clipped(UiKit.heading("", 14, UiKit.INK))
+		_verb_hint.add_child(vl)
+		_verb_labels.append(vl)
+	_verb_hint.modulate.a = 0.0
+	_verb_hint.visible = false
+	sh.add_child(_verb_hint)
+	_side_panels.append(_strip)
+
+	# left: the class ID card, taped on, with the scrap chit clipped to it,
+	# then the two coasters
 	var left := HBoxContainer.new()
-	left.add_theme_constant_override("separation", -6)
+	left.add_theme_constant_override("separation", 2)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	left.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	left.offset_left = 14
+	left.offset_left = 10
 	left.offset_bottom = -12
 	_root.add_child(left)
 	_id_card = PanelContainer.new()
-	_id_card.add_theme_stylebox_override("panel", UiKit.paper("btn_kraft", 12, 9))
+	_id_card.add_theme_stylebox_override("panel", UiKit.paper("btn_kraft", 8, 8))
 	_id_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_id_card.size_flags_vertical = Control.SIZE_SHRINK_END
 	left.add_child(_id_card)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_id_card.add_child(row)
 	# the portrait: the class picture on a cream photo square
 	var photo := PanelContainer.new()
 	photo.add_theme_stylebox_override("panel", UiKit.paper("chip_cream", 4, 4))
-	photo.custom_minimum_size = Vector2(58, 58)
+	photo.custom_minimum_size = Vector2(46, 46)
 	photo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_class_icon = TextureRect.new()
@@ -567,10 +633,10 @@ func _build_bottom() -> void:
 	var who := VBoxContainer.new()
 	who.add_theme_constant_override("separation", 0)
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.custom_minimum_size = Vector2(118, 0)
-	_status = _fixed(UiKit.heading("", 20), 118)
+	who.custom_minimum_size = Vector2(ID_W, 0)
+	_status = _fixed(UiKit.heading("", 20), ID_W)
 	who.add_child(_status)
-	_team_label = _fixed(UiKit.label(Match.TEAM_NAMES[rat.team] + " Team", 14, UiKit.team_ink(rat.team)), 118)
+	_team_label = _fixed(UiKit.label(Match.TEAM_NAMES[rat.team] + " Team", 14, UiKit.team_ink(rat.team)), ID_W)
 	who.add_child(_team_label)
 	if m.menagerie.on:
 		_knock_row = HBoxContainer.new()
@@ -586,42 +652,44 @@ func _build_bottom() -> void:
 	_cheese_row.add_theme_constant_override("separation", 0)
 	who.add_child(_cheese_row)
 	row.add_child(who)
-	UiKit.tape(_id_card, Vector2(0.0, 0.0), Vector2(64, 22), -32.0)
-	# the scrap chit
+	UiKit.tape(_id_card, Vector2(0.0, 0.0), Vector2(58, 20), -32.0)
+	# the scrap chit: a cream tag paperclipped onto the card's right end, the
+	# scrap icon over the count (and a small second line: the colony pool,
+	# scrap not banked yet)
 	_chit = PanelContainer.new()
-	_chit.add_theme_stylebox_override("panel", _plate(10, 4))
+	var cs := _plate(5, 4).duplicate() as StyleBox
+	cs.content_margin_top = 12   # (under the clip)
+	_chit.add_theme_stylebox_override("panel", cs)
 	_chit.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chit.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_chit.rotation_degrees = 3.0
-	var coin := HBoxContainer.new()
-	coin.add_theme_constant_override("separation", 5)
-	coin.add_child(Icons.rect("scrap", 22))
-	_scrap_label = _fixed(UiKit.heading("", 19, UiKit.INK), 70)
+	_chit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var coin := VBoxContainer.new()
+	coin.add_theme_constant_override("separation", -2)
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ci := Icons.rect("scrap", 20)
+	ci.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	coin.add_child(ci)
+	_scrap_label = _fixed(UiKit.heading("", 18, UiKit.INK), CHIT_W)
+	_scrap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coin.add_child(_scrap_label)
+	_scrap_extra = _fixed(UiKit.label("", 11, UiKit.INK_MUTED), CHIT_W)
+	_scrap_extra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_scrap_extra.custom_minimum_size.y = 13
+	coin.add_child(_scrap_extra)
 	_chit.add_child(coin)
-	var chit_col := VBoxContainer.new()   # (the chit sits level with the card's top)
-	chit_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chit_col.add_child(_chit)
-	left.add_child(chit_col)
-	UiKit.deco(_chit, "paperclip.png", Vector2(0.0, 0.5), Vector2(14, 44), -8.0, Vector2(4, -6))
-	_side_panels.append(left)
-
-	# right: the two coasters - the class ability (a small second coaster for
-	# the second ability) and the worn gear
+	row.add_child(_chit)
+	UiKit.deco(_chit, "paperclip.png", Vector2(0.3, 0.0), Vector2(11, 32), -6.0, Vector2(0, 3))
+	# the two coasters - the class ability (a small second coaster for the
+	# second ability) and the worn gear
 	_coasters = HBoxContainer.new()
-	_coasters.add_theme_constant_override("separation", 6)
+	_coasters.add_theme_constant_override("separation", -24)   # (the badges leave room for a second disc: the discs sit side by side)
 	_coasters.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_coasters.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_coasters.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_coasters.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_coasters.offset_right = -14
-	_coasters.offset_bottom = -12
-	_root.add_child(_coasters)
+	_coasters.size_flags_vertical = Control.SIZE_SHRINK_END
+	left.add_child(_coasters)
 	_ability_badge = RadialBadge.new()
 	_coasters.add_child(_ability_badge)
 	_gear_badge = RadialBadge.new()
 	_coasters.add_child(_gear_badge)
-	_side_panels.append(_coasters)
+	_side_panels.append(left)
 	# JIT: the gear badge's callout, 3 s after new gear goes on
 	_gear_callout = PanelContainer.new()
 	_gear_callout.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky", 12, 4))
@@ -633,21 +701,17 @@ func _build_bottom() -> void:
 	_gear_badge.add_child(_gear_callout)
 
 
-static func _bottom_aligned(c: Control) -> VBoxContainer:
-	## c at the bottom of a column (the bumper caps sit level with the slots, under the job names).
-	var v := VBoxContainer.new()
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var top := Control.new()
-	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(top)
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	v.add_child(c)
-	var low := Control.new()
-	low.custom_minimum_size = Vector2(0, SLOT_PX * 0.5 - 11)
-	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(low)
-	return v
+const ID_W := 86.0     # the ID card's name column: a fixed width
+const CHIT_W := 40.0   # the scrap chit's count: a fixed width
+
+
+static func _clipped(l: Label) -> Label:
+	## A label that takes what room its row has left and ends in "..." past it:
+	## it never pushes the row wider.
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return l
 
 
 ## The empty pocket's faint picture of what goes in it.
@@ -678,6 +742,7 @@ func _make_pocket(p: int) -> VBoxContainer:
 	cap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if role == "favorites":
 		cap_row.add_child(UiKit._texture(UiKit.tex("star_gold.png"), Vector2(14, 14)))
+	_clipped(cap)   # (the tab keeps its width with or without the key's number)
 	cap_row.add_child(cap)
 	cap_tab.add_child(cap_row)
 	grp.add_child(cap_tab)
@@ -692,11 +757,20 @@ func _make_pocket(p: int) -> VBoxContainer:
 		tab.add_theme_stylebox_override("panel", UiKit.box(C_TEAL_BG, C_TEAL_BG.darkened(0.3), 5, 1, 2))
 		tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tab.custom_minimum_size = Vector2(28, 30)
+		tab.custom_minimum_size = Vector2(24, 30)
 		var tl := UiKit.heading("", 12, C_TEAL)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tl.clip_text = true   # (the tab never widens: a D-pad shows as a glyph, not words)
 		tab.add_child(tl)
 		tab.set_meta("label", tl)
+		var tg := TextureRect.new()
+		tg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tg.custom_minimum_size = Vector2(18, 18)
+		tg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tg.visible = false
+		tab.add_child(tg)
+		tab.set_meta("glyph", tg)
 		tabs.append(tab)
 	line.add_child(tabs[0])
 	var stack := Control.new()   # (the card and the edges behind it)
@@ -778,10 +852,15 @@ func _sync_pockets() -> void:
 			if tab.modulate.a != a:
 				tab.modulate.a = a   # (hidden tabs keep their room: the bar never shifts)
 			var k := Inputs.key_name("pocket_flip_prev" if side == 0 else "pocket_flip_next")
-			var t := ("< " + k) if side == 0 else (k + " >")
+			var gt := UiKit.glyph(k)
+			var t := "" if gt != null else (("< " + k) if side == 0 else (k + " >"))
 			var tl := tab.get_meta("label") as Label
 			if tl.text != t:
 				tl.text = t
+			var tg := tab.get_meta("glyph") as TextureRect
+			if tg.texture != gt:
+				tg.texture = gt
+				tg.visible = gt != null
 		if on and many and Time.get_ticks_msec() / 1000.0 - ctl.flipped_t < 0.3:
 			card.modulate = Color(1.25, 1.2, 1.05)   # (just flipped: a flash)
 		elif card.modulate != Color.WHITE:
@@ -1019,7 +1098,9 @@ const SLOT_WIDE := 116.0         # the Q gadget and gear names: a fixed width, s
 
 
 const TARGET_MAX := 84            # the context strip's first part, in characters (a longer line ends in "...")
-const TOAST_W := 400.0           # the alerts column, top right
+const NOTE_W := 250.0            # the sticky note, top right: a fixed width (it only grows down)
+const CARD_W := 250.0            # the context card, bottom right: always this size...
+const CARD_H := 94.0             # ...whatever it says
 const ABILITY_W := 140.0         # the abilities column: a fixed width, so a cooldown appearing never moves the bar
 
 
@@ -1093,7 +1174,6 @@ func _sync_center(dt: float) -> void:
 	## The stamina arc, the action pill, the verb hint, the glide hint.
 	_stamina.update(rat.stamina, rat.max_stamina(), rat.shroom_t > 0.0, dt)
 	var pill := action_pill()
-	_pill.visible = not pill.is_empty() and (ctl.comms == null or ctl.comms.wheel == "")   # (not over the comms wheel)
 	if not pill.is_empty():
 		_key_text(_pill_key, String(pill[0]))
 		_pill_key.visible = String(pill[0]) != ""
@@ -1113,10 +1193,13 @@ func _sync_center(dt: float) -> void:
 			_verb_labels[k].text = String(verbs[k])
 	_verb_hint.modulate.a = clampf(_verb_t / 0.3, 0.0, 1.0)
 	_verb_hint.visible = _verb_hint.modulate.a > 0.01
-	# the strip: what you aim at  -  what the trigger does there (or a special tool's verbs)
+	# (one line for the trigger: a special tool's verbs, while they show, else the pill)
+	_pill.visible = not pill.is_empty() and not _verb_hint.visible and (ctl.comms == null or ctl.comms.wheel == "")   # (not over the comms wheel)
+	# the context card: what you aim at, then what the trigger does there
 	var said := _pill.visible or _verb_hint.visible
-	_strip_dot.visible = _target.text != "" and said
-	_strip.visible = _target.text != "" or said
+	var card_on := _dialog == null and (_target.text != "" or said)
+	if _strip.visible != card_on:
+		_strip.visible = card_on
 	# JIT: falling with the Paper Airplane folded
 	var glide := jit.want(JitHints.GLIDE, rat.gear == "glider" and not rat.glider_open and not rat.on_floor \
 		and rat.vel.y < -4.0 and rat.held_by < 0 and rat.in_barrel < 0 and not rat.flying, dt)
@@ -1130,17 +1213,20 @@ func _sync_center(dt: float) -> void:
 # ---------------------------------------------------------------- per frame
 
 func _fit_bottom() -> void:
-	## The centre column (strip, stamina, pockets) keeps its shape: on a screen
-	## too narrow for it, it is shrunk evenly (never cut off at the sides,
-	## never rearranged); with room to spare it is drawn at full size,
-	## centred. The whole bottom HUD hides while a menu is open, so it never
-	## peeks out from behind the Workshop, Manage Pockets or the pause menu.
+	## The centre column (stamina, pockets, the hand's name) keeps its shape:
+	## on a screen too narrow for it, it is shrunk evenly (never cut off at
+	## the sides, never rearranged); with room to spare it is drawn at full
+	## size, centred. Nothing in it changes size, so it never moves. The notes
+	## and hints float over fixed spots and push nothing. The whole bottom HUD
+	## hides while a menu is open, so it never peeks out from behind the
+	## Workshop, Manage Pockets or the pause menu.
 	if _bottom == null:
 		return
 	var calm := _dialog == null
 	_bottom.visible = calm
 	for p in _side_panels:
-		p.visible = calm
+		if p != _strip:   # (the context card shows when it has something to say: _sync_center)
+			p.visible = calm
 	var vp := _root.size
 	var need := _bottom.get_combined_minimum_size()
 	var avail := maxf(vp.x - 12.0, 100.0)
@@ -1148,14 +1234,25 @@ func _fit_bottom() -> void:
 	_bottom.scale = Vector2(s, s)
 	_bottom.size = need
 	_bottom.position = Vector2((vp.x - need.x * s) * 0.5, vp.y - 8.0 - need.y * s)
+	# the hand's notes and the glide hint: centred just over the stamina bar
+	var over := _bottom.position.y - 6.0
+	if _note.modulate.a > 0.01:
+		_note.reset_size()
+		_note.position = Vector2((vp.x - _note.size.x) * 0.5, over - _note.size.y)
+		over = _note.position.y - 6.0
+	if _glide_hint.visible:
+		_glide_hint.reset_size()
+		_glide_hint.position = Vector2((vp.x - _glide_hint.size.x) * 0.5, over - _glide_hint.size.y)
+	# a JIT prompt: a sticky note on top of the context card's spot
 	if _jit_box != null and _jit_box.visible:
 		_jit_box.reset_size()
-		var top: float = _strip.get_global_rect().position.y if _strip.visible else _stamina.get_global_rect().position.y
-		_jit_box.position = Vector2((vp.x - _jit_box.size.x) * 0.5, top - _jit_box.size.y - 6.0)
+		var card := _strip.get_global_rect()
+		_jit_box.position = Vector2(card.end.x - _jit_box.size.x, card.position.y - _jit_box.size.y - 8.0)
 	if _gear_callout != null and _gear_callout.visible:
 		_gear_callout.reset_size()
 		var g := _gear_badge.get_global_rect()
-		_gear_callout.global_position = Vector2(minf(g.get_center().x - _gear_callout.size.x * 0.5, vp.x - _gear_callout.size.x - 6.0),
+		var right := minf(vp.x, _hotbar.get_global_rect().position.x - 6.0)   # (clear of the pockets' tabs)
+		_gear_callout.global_position = Vector2(clampf(g.get_center().x - _gear_callout.size.x * 0.5, 6.0, maxf(6.0, right - _gear_callout.size.x)),
 			g.position.y - _gear_callout.size.y - 4.0)
 
 
@@ -1168,7 +1265,7 @@ func _fit_side_panels() -> void:
 	var bar := _hotbar.get_global_rect()
 	for p in _side_panels:
 		var r := p.get_global_rect()
-		var clash := r.position.x < bar.end.x + 8.0 and r.end.x > bar.position.x - 8.0
+		var clash := r.position.x < bar.end.x + 2.0 and r.end.x > bar.position.x - 2.0
 		var want := -12.0 - (_hotbar.size.y * _bottom.scale.y + 40.0 if clash else 0.0)
 		if not is_equal_approx(p.offset_bottom, want):
 			var h := p.size.y
@@ -1222,6 +1319,7 @@ func _process(_delta: float) -> void:
 			_mm_down_t = -1.0
 			_mm_banner.text = ("Protected for %d s - no fighting" % ceili(rat.mm_grace)) if rat.mm_grace > 0.0 else ""
 	_sync_ribbon()
+	_sync_notes()
 	_mult2.text = ""
 	if m.menagerie.on:
 		# left: the clock; right: the goal, and any cheese on its way out
@@ -1253,7 +1351,7 @@ func _process(_delta: float) -> void:
 	var cls_name := String(rat.cls["name"])
 	if _status.text != cls_name:
 		_status.text = cls_name
-		_status.add_theme_font_size_override("font_size", 20 if cls_name.length() <= 10 else 15)   # (Chisel Maestro fits too)
+		_status.add_theme_font_size_override("font_size", 19 if cls_name.length() <= 7 else (16 if cls_name.length() <= 10 else 13))   # (Chisel Maestro fits too)
 	_class_icon.texture = Icons.class_tex(rat.class_id)
 	_team_label.text = (("Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  CLAMPED x%d!" % rat.mites if rat.mites > 0 else ""]) if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
 	if _knock_row != null:
@@ -1262,10 +1360,13 @@ func _process(_delta: float) -> void:
 			pip.modulate = UiKit.STICKER.lightened(0.1) if i < rat.mm_hits else Color(1, 1, 1, 0.9)
 	_match_cues()
 	_scrap_label.text = "inf" if m.unlimited() else "%d" % rat.scrap   # (Free Build, the playground, the cheat code)
+	var more := ""
 	if m.menagerie.on and int(m.team_bank[0].get("scrap", 0)) > 0:
-		_scrap_label.text += " +%d" % int(m.team_bank[0]["scrap"])   # (the colony pool)
+		more = "+%d pool" % int(m.team_bank[0]["scrap"])   # (the colony pool)
 	if m.scrap_race and rat.scrap_held > 0:
-		_scrap_label.text += " (+%d)" % rat.scrap_held   # (not banked yet)
+		more = "+%d held" % rat.scrap_held   # (not banked yet)
+	if _scrap_extra.text != more:
+		_scrap_extra.text = more
 	_sync_cheese()
 	_sync_jit(get_process_delta_time())
 	_target.text = ""
@@ -1406,9 +1507,22 @@ func _sync_ribbon() -> void:
 		_objective.text = String(r[1])
 	if _score_labels[1].text != String(r[2]):
 		_score_labels[1].text = String(r[2])
-	if _ribbon_sub.text != String(r[3]):
-		_ribbon_sub.text = String(r[3])
-		_ribbon_sub.visible = String(r[3]) != ""
+
+
+func _sync_notes() -> void:
+	## The sticky note, top right: the status line (the Menagerie's cheese on
+	## its way out or its Ready vote, the Scrap Race's bank, Free Build's
+	## tools) over the latest messages. Up only while it has something to say.
+	var sub := String(ribbon_text()[3]) if _ribbon != null else ""
+	if _ribbon_sub.text != sub:
+		_ribbon_sub.text = sub
+		_ribbon_sub.visible = sub != ""
+	var live := 0
+	for c in _toasts.get_children():
+		live += 0 if c.is_queued_for_deletion() else 1
+	var want := _dialog == null and (sub != "" or live > 0)
+	if _notes.visible != want:
+		_notes.visible = want
 
 
 func _sync_jit(dt: float) -> void:
@@ -1573,27 +1687,17 @@ func _on_toast(text: String, team: int) -> void:
 
 
 func _push_toast(text: String, color: Color) -> void:
-	## A note under the scoreboard: dark ink on a scrap of cream paper, with a
-	## coloured flag on its left edge in the event's colour (a team's, gold...).
+	## A line on the sticky note (top right), in ink - a team's own events in
+	## its colour of ink. The note keeps the latest four.
 	while _toasts.get_child_count() >= 4:
 		var old := _toasts.get_child(0)
 		_toasts.remove_child(old)
 		old.queue_free()
-	var l := UiKit.label(text, 15, UiKit.INK)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ink := color if color == UiKit.team_ink(0) or color == UiKit.team_ink(1) else UiKit.INK
+	var l := UiKit.label(text, 14, ink)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(TOAST_W, 0)
-	l.add_theme_stylebox_override("normal", UiKit.paper("chip_cream", 18, 4))
-	var flag := ColorRect.new()
-	flag.color = color if color != UiKit.INK else UiKit.KRAFT
-	flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flag.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	flag.offset_left = 3
-	flag.offset_right = 9
-	flag.offset_top = 6
-	flag.offset_bottom = -6
-	l.add_child(flag)
 	_toasts.add_child(l)
+	_notes.visible = _dialog == null
 	var tw := l.create_tween()
 	tw.tween_interval(3.5)
 	tw.tween_property(l, "modulate:a", 0.0, 0.8)
@@ -1851,8 +1955,9 @@ func _dialog_tabs(v: BoxContainer) -> void:
 			b.modulate = Color(1, 1, 1, 0.55)   # (still opens: on why)
 			b.tooltip_text = why
 		h.add_child(b)
-	if Inputs.using_pad:
-		h.add_child(UiKit.label(" %s/%s" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)], 14, UiKit.INK_MUTED))
+	# (on a controller the bumpers that switch tabs; the same room either way, so the row never changes)
+	var bumps := _fixed(UiKit.label(" %s/%s" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)] if Inputs.using_pad else "", 14, UiKit.INK_MUTED), 56)
+	h.add_child(bumps)
 	v.add_child(h)
 
 
@@ -1877,7 +1982,7 @@ func _fill_workshop(v: VBoxContainer, kind: String) -> void:
 	_dialog_notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nrow.add_child(_dialog_notice)
 	# the Pack, tucked away: a subtle button for whoever wants to choose pockets by hand
-	var mp := UiKit.button("Manage Pockets" + ("" if Inputs.using_pad else "  [%s]" % Inputs.key_name("inventory")), open_dialog.bind("inventory"), Vector2(0, 32))
+	var mp := UiKit.button("Manage Pockets" + ("" if Inputs.using_pad else "  [%s]" % Inputs.key_name("inventory")), open_dialog.bind("inventory"), Vector2(190, 32))
 	mp.add_theme_font_size_override("font_size", 14)
 	mp.modulate = Color(1, 1, 1, 0.8)
 	mp.set_meta("manage_pockets", true)
@@ -2863,10 +2968,11 @@ func _fill_pause(v: VBoxContainer) -> void:
 		_pause_tabs[page] = b
 		tabs.add_child(b)
 	v.add_child(tabs)
-	if Inputs.using_pad:
-		var hint := UiKit.label("%s / %s switch pages" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)], 14, UiKit.INK_MUTED)
-		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(hint)
+	# (on a controller the bumpers that switch pages; the line is there either way, so the folder never moves)
+	var hint := UiKit.label("%s / %s switch pages" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)] if Inputs.using_pad else "", 14, UiKit.INK_MUTED)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.custom_minimum_size.y = 20
+	v.add_child(hint)
 	var folder := PanelContainer.new()   # (the pages: a manila folder under the tabs)
 	folder.add_theme_stylebox_override("panel", UiKit.paper("manila", 16, 12))
 	folder.size_flags_vertical = Control.SIZE_EXPAND_FILL

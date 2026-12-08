@@ -104,7 +104,8 @@ func _jit_flow(s: GameSession) -> void:
 	await frames(3)
 	check(s.hud._jit_box.visible and s.hud._jit_label.text.ends_with("Open Workshop") and fits(s.hud._jit_box),
 		"at base with scrap: '%s' above the bar" % s.hud._jit_label.text)
-	check(s.hud._jit_box.get_global_rect().end.y <= s.hud._hotbar.get_global_rect().position.y, "above the pockets, not over them")
+	check(not s.hud._jit_box.get_global_rect().intersects(s.hud._hotbar.get_global_rect())
+		and s.hud._jit_box.get_global_rect().end.y <= s.hud._strip.get_global_rect().position.y, "on top of the context card's spot, clear of the pockets")
 	await shot("03b_jit_workshop")
 	for i in Config.HINT_RETIRE_USES:
 		s.hud.open_dialog("workshop")

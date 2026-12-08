@@ -28,7 +28,7 @@ const KEYS := {
 	"drop_cheese": [KEY_G, "Drop a cheese (looking at a teammate: relay pass)"],
 	"comms_ping": [KEY_Z, "Squeak Ping (tap: quick ping; hold: the ping wheel)"],
 	"emote_wheel": [KEY_H, "Emotes (hold: the emote wheel; tap: the last emote again)"],
-	"sprint": [KEY_CAPSLOCK, "Sprint on / off (only with Auto-Sprint switched off)"],
+	"sprint": [KEY_CAPSLOCK, "Sprint on / off (Auto-Sprint is off by default)"],
 	"workshop": [KEY_B, "Workshop"],
 	"inventory": [KEY_I, "Manage Pockets (choose each pocket's item)"],
 	"respawn": [KEY_K, "Respawn at base (with Ctrl)"],

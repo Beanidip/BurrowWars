@@ -16,40 +16,47 @@ whenever the interface changes.
 
 ![The match HUD with keyboard prompts](img/controls/01_hud.jpg)
 
-The screen has three zones. Everything about *you* is at the bottom; the middle shows only what you
-need right now.
+Everything about *you* is along the bottom; the middle shows only the crosshair. Every HUD piece
+has a fixed place and a fixed size, so nothing shifts as you switch items, aim at different
+things or pick up a controller (a controller only swaps the key names for its buttons; the D-pad
+is drawn as a small D-pad).
 
 **Top centre - the scoreboard ribbon.** `BLUE n` and `RED n` are taped on either side of the goal
 (`FIRST TO 5`). In Scrap Race it says `FIRST TO n SCRAP`, with the scrap value under it. In
 Mechanical Menagerie it shows the vault, the day or night with the time left, and how many
-machines are out. Short event messages ("Blue banked 1 cheese!") appear just under the ribbon and
-fade on their own.
+machines are out. Each part keeps its width, so a new score or a ticking clock never moves it.
+
+**Top right - the sticky note.** A small yellow sticky note, pinned in the corner, holds the
+match's status line (Scrap Race: what you can bank and the scrap value; Menagerie: cheese being
+carried off, the Ready vote or the night's theme; Free Build: colour, copy and flight) and the
+latest short messages ("Red scored! (1/5)", "Meteor inbound!"), which fade on their own. It is only
+there while it has something to say.
 
 **The home marker.** A little house with a distance floats over your base. While you carry cheese
 it pulses gold. When home is behind you, it sticks to the edge of the screen with an arrow.
 
 **The middle.** Only a crisp white crosshair: where both hands act. Nothing else sits on it.
 
-**Above the pockets, bottom centre** (a stack, top to bottom):
+**Bottom right - the context card.** A cream ruled index card, always the same size: what the
+crosshair is on (`Team Block  -  0 / 1 hits`, up to two lines), and under it what the trigger does
+there (`RMB Deploy Team Gate`, `[F] Pilot`, `[F] Hop in barrel!`). If you can't, it says why in
+red. When you take up the Chisel, Pantograph, Colour Brush or Grapple Gloves, that line shows
+their two mouse verbs for a moment. **Hints** sit on a sticky note just above the card, only at
+the right moment - `[G] Pass to a teammate` with cheese and a teammate ahead, `[B] Open Workshop`
+at base with scrap to spend - and each retires for good after you've used it twice.
 
-- **Hints**: a few prompts appear only at the right moment, such as `[G] Pass to a teammate` with
-  cheese and a teammate ahead, or `[B] Open Workshop` at base with scrap to spend. Each one retires
-  for good after you've used it twice.
-- **Context strip**: a cream paper strip with what the crosshair is on and what the trigger does
-  there, e.g. `Grass (1/2) • RMB Place dirt`, `[F] Pilot` or `[F] Hop in barrel!`. If you can't,
-  it says why in red. When you take up the Chisel, Pantograph, Colour Brush or Grapple Gloves, it
-  shows their two mouse verbs for a moment.
-- **Stamina bar**: a short orange bar. It shows up only while you spend stamina (jumps after the
-  first, dashes, sprinting) and fades once it's full again. It turns pink during a mushroom boost.
+**Bottom centre - the stamina bar** sits just above the pockets: a short orange bar that shows up
+only while you spend stamina (jumps after the first, dashes, sprinting) and fades once it's full
+again. It turns pink during a mushroom boost.
 
-**The bottom: three floating paper clusters.** (They hide while the Workshop, Manage Pockets or the pause menu is open.)
+**The bottom row.** (It hides while the Workshop, Manage Pockets or the pause menu is open.)
 
 | Part | What it shows | How to use it |
 |---|---|---|
-| **Your rat** (left) | A taped kraft ID card: portrait, class and team, **cheese pips** for the cheese you carry; your **scrap** on a paperclipped chit beside it | Change class at base: **Workshop > Class**. Mine orange scrap blocks to earn scrap |
+| **Your rat** (bottom left) | A taped kraft ID card: portrait, class and team, **cheese pips** for the cheese you carry; your **scrap** on a paperclipped chit at its end | Change class at base: **Workshop > Class**. Mine orange scrap blocks to earn scrap |
 | **4 Smart Pockets** (middle) | Four cards: **1 Tools**, **2 Favorites ★**, **3 Blocks**, **4 Gizmos**. A gold star marks the Favorites pocket and any starred item. Each sits under a manila index tab; Favorites is a yellow Post-it. The one in your hand is a lifted cream index card, a little bigger, with `< Q` / `E >` tabs. Stacked card edges behind a card mean the pocket holds more than one thing. The item's name is under the cards | **1-4**, the mouse wheel, or **LB / RB** pick a pocket. **Q / E** (D-pad Left / Right), or the pocket's number again, flip to the next item inside it |
-| **Ability badge** (right) | Your class ability, with a clock-wipe cooldown and the seconds left. A second ability sits on a small disc | **T** (D-pad Up); the second ability **X** (D-pad Down) |
-| **Gear badge** (right) | The one piece of gear you wear and its state: *ready*, a cooldown, *on* / *off*, *open* / *closed* / *gliding*. It glows gold while the gear is on | **Tab** (X on a controller) |
+| **Ability badge** (left, beside your card) | Your class ability, with a clock-wipe cooldown and the seconds left. A second ability sits on a small disc | **T** (D-pad Up); the second ability **X** (D-pad Down) |
+| **Gear badge** (left, beside the ability) | The one piece of gear you wear and its state: *ready*, a cooldown, *on* / *off*, *open* / *closed* / *gliding*. It glows gold while the gear is on | **Tab** (X on a controller) |
 
 What goes in each pocket is sorted for you:
 
@@ -295,13 +302,13 @@ button list.
 
 | Action | Keyboard & mouse | Controller |
 |---|---|---|
-| Move (auto-sprints while there's stamina and your paws are empty) | W A S D | Left stick |
+| Move (with Auto-Sprint switched on in Settings, pushing forward sprints while there's stamina and your paws are empty) | W A S D | Left stick |
 | Look / aim | Mouse | Right stick |
 | Jump, double jump (stamina), climb up, swim up | Space | A |
 | Glide (Paper Airplane open, falling) | just fall | same |
 | Dash (stamina; weaker with cheese) | Shift | tap B |
 | Down: climb down, swim down, fly down, dive | hold Ctrl | hold B |
-| Sprint on / off (only with Auto-Sprint switched off) | Caps Lock | tap L3 |
+| Sprint on / off (Auto-Sprint is off by default) | Caps Lock | tap L3 |
 | Ground pound | land a full double jump flat on a block | same |
 | First / third person | V | R3 |
 | Camera distance | Alt + mouse wheel | - |

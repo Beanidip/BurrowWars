@@ -1720,7 +1720,8 @@ func test_sprint() -> void:
 	check(not runner.sprinting, "no sprinting while flying")
 	runner.flying = false
 	runner.sprint_held = false
-	# Auto-Sprint (the default): pushing forward with empty paws sprints; Ctrl never does
+	# Auto-Sprint (off by default since settings v2) on: pushing forward with empty paws sprints; Ctrl never does
+	check(not bool(Config.DEFAULTS["auto_sprint"]), "Auto-Sprint is off by default")
 	var keep: Variant = Config.get_value("auto_sprint")
 	Config.set_value("auto_sprint", true)
 	var ctl := PlayerController.new()
