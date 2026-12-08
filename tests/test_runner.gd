@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -10036,3 +10036,49 @@ func test_menagerie_spread_and_flanks() -> void:
 				spread = maxf(spread, absf(angle_difference(a, b)))
 		check(spread > deg_to_rad(35.0), "they come in from different sides (%.0f degrees apart)" % rad_to_deg(spread))
 	end(m)
+
+
+func test_paper_office_theme() -> void:
+	## The one global theme: set in the project, saved from UiKit.build_theme()
+	## (re-run tools/make_paper_theme.tscn after changing it), ink on paper.
+	check(String(ProjectSettings.get_setting("gui/theme/custom", "")) == UiKit.THEME_FILE, "the paper theme is the project's global theme")
+	var saved := load(UiKit.THEME_FILE) as Theme
+	check(saved != null, "paper_office_theme.tres loads")
+	if saved == null:
+		return
+	var built := UiKit.build_theme()
+	var diffs: Array[String] = []
+	for t: String in built.get_type_list():
+		for n: String in built.get_color_list(t):
+			if not saved.has_color(n, t) or not saved.get_color(n, t).is_equal_approx(built.get_color(n, t)):
+				diffs.append("%s/%s colour" % [t, n])
+		for n: String in built.get_constant_list(t):
+			if not saved.has_constant(n, t) or saved.get_constant(n, t) != built.get_constant(n, t):
+				diffs.append("%s/%s constant" % [t, n])
+		for n: String in built.get_font_size_list(t):
+			if not saved.has_font_size(n, t) or saved.get_font_size(n, t) != built.get_font_size(n, t):
+				diffs.append("%s/%s font size" % [t, n])
+		for n: String in built.get_stylebox_list(t):
+			var a := built.get_stylebox(n, t)
+			var b := saved.get_stylebox(n, t) if saved.has_stylebox(n, t) else null
+			if b == null or a.get_class() != b.get_class():
+				diffs.append("%s/%s stylebox" % [t, n])
+			elif a is StyleBoxTexture and (a as StyleBoxTexture).texture.resource_path != (b as StyleBoxTexture).texture.resource_path:
+				diffs.append("%s/%s texture" % [t, n])
+	check(diffs.is_empty(), "the saved theme matches UiKit.build_theme() (differs: %s)" % ", ".join(diffs.slice(0, 8)))
+	check(saved.get_color("font_color", "Label").is_equal_approx(UiKit.INK) and saved.get_color("font_color", "Button").is_equal_approx(UiKit.INK),
+		"text is dark ink")
+	var btn := saved.get_stylebox("normal", "Button")
+	check(btn is StyleBoxTexture and (btn as StyleBoxTexture).texture.resource_path.begins_with(UiKit.PAPER_DIR), "buttons are paper cards (%s)" % btn)
+	check(saved.get_stylebox("panel", "PanelContainer") is StyleBoxTexture, "panels are paper")
+	# no dark-brown slabs: every flat box the theme uses is light (or see-through)
+	var dark: Array[String] = []
+	for t: String in saved.get_type_list():
+		for n: String in saved.get_stylebox_list(t):
+			var sb := saved.get_stylebox(n, t)
+			if n.begins_with("grabber"):
+				continue   # (a scroll bar's thumb is a dark kraft strip on purpose)
+			if sb is StyleBoxFlat and (sb as StyleBoxFlat).draw_center and (sb as StyleBoxFlat).bg_color.a > 0.3 and (sb as StyleBoxFlat).bg_color.get_luminance() < 0.25:
+				dark.append("%s/%s" % [t, n])
+	check(dark.is_empty(), "no dark panels in the theme (%s)" % ", ".join(dark))
+

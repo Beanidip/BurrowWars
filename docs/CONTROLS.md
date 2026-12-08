@@ -28,26 +28,26 @@ fade on their own.
 **The home marker.** A little house with a distance floats over your base. While you carry cheese
 it pulses gold. When home is behind you, it sticks to the edge of the screen with an arrow.
 
-**The middle.**
+**The middle.** Only a crisp white crosshair: where both hands act. Nothing else sits on it.
 
-- **Crosshair**: where both hands act.
-- **Stamina arc**: a thin orange curve hugging the right of the crosshair. It shows up only while
-  you spend stamina (jumps after the first, dashes, sprinting) and fades once it's full again. It
-  turns pink, with mushroom dots, during a mushroom boost.
-- **Action pill** under the crosshair: what you can do right there, with its button. For example
-  `[RMB] Deploy Spring`, `[F] Pilot`, or `[F] Hop in barrel!`. If you can't, it says why in red.
-  When you take up the Chisel, Pantograph, Colour Brush or Grapple Gloves, it shows their two
-  mouse verbs for a moment.
+**Above the pockets, bottom centre** (a stack, top to bottom):
+
 - **Hints**: a few prompts appear only at the right moment, such as `[G] Pass to a teammate` with
   cheese and a teammate ahead, or `[B] Open Workshop` at base with scrap to spend. Each one retires
   for good after you've used it twice.
+- **Context strip**: a cream paper strip with what the crosshair is on and what the trigger does
+  there, e.g. `Grass (1/2) • RMB Place dirt`, `[F] Pilot` or `[F] Hop in barrel!`. If you can't,
+  it says why in red. When you take up the Chisel, Pantograph, Colour Brush or Grapple Gloves, it
+  shows their two mouse verbs for a moment.
+- **Stamina bar**: a short orange bar. It shows up only while you spend stamina (jumps after the
+  first, dashes, sprinting) and fades once it's full again. It turns pink during a mushroom boost.
 
-**The bottom bar.**
+**The bottom: three floating paper clusters.** (They hide while the Workshop, Manage Pockets or the pause menu is open.)
 
 | Part | What it shows | How to use it |
 |---|---|---|
-| **Your rat** (left) | Portrait, class and team, gold **cheese pips** for the cheese you carry, and your **scrap** | Change class at base: **Workshop > Class**. Mine orange scrap blocks to earn scrap |
-| **4 Smart Pockets** (middle) | Four cards: **1 Tools**, **2 Favorites ★**, **3 Blocks**, **4 Gizmos**. A gold star marks the Favorites pocket and any starred item. The one in your hand is gold and a little bigger, with `< Q` / `E >` tabs. Stacked card edges behind a card mean the pocket holds more than one thing. The item's name is under the cards | **1-4**, the mouse wheel, or **LB / RB** pick a pocket. **Q / E** (D-pad Left / Right), or the pocket's number again, flip to the next item inside it |
+| **Your rat** (left) | A taped kraft ID card: portrait, class and team, **cheese pips** for the cheese you carry; your **scrap** on a paperclipped chit beside it | Change class at base: **Workshop > Class**. Mine orange scrap blocks to earn scrap |
+| **4 Smart Pockets** (middle) | Four cards: **1 Tools**, **2 Favorites ★**, **3 Blocks**, **4 Gizmos**. A gold star marks the Favorites pocket and any starred item. Each sits under a manila index tab; Favorites is a yellow Post-it. The one in your hand is a lifted cream index card, a little bigger, with `< Q` / `E >` tabs. Stacked card edges behind a card mean the pocket holds more than one thing. The item's name is under the cards | **1-4**, the mouse wheel, or **LB / RB** pick a pocket. **Q / E** (D-pad Left / Right), or the pocket's number again, flip to the next item inside it |
 | **Ability badge** (right) | Your class ability, with a clock-wipe cooldown and the seconds left. A second ability sits on a small disc | **T** (D-pad Up); the second ability **X** (D-pad Down) |
 | **Gear badge** (right) | The one piece of gear you wear and its state: *ready*, a cooldown, *on* / *off*, *open* / *closed* / *gliding*. It glows gold while the gear is on | **Tab** (X on a controller) |
 
@@ -118,7 +118,7 @@ then **LB / RB** to switch tabs. It has three tabs:
      sale is hidden; Tools only shows when the mode sells a tool.
   3. Below the chips is a grid of cards showing each item's icon, name and cost. The star in a
      card's corner (or a right click, or Y on a controller) stars it for Favorites.
-  4. Pick a card and the footer gives a one-line description and a green **BUY - n SCRAP**
+  4. Pick a card and the graph-paper footer gives a one-line description, an arrow to the pocket it goes to (`→ [4] Gizmos`) and a green rubber-stamp **BUY - n SCRAP**
      button. Picking the same card twice also buys it.
   5. Next to Buy, a badge says where the item will go: `-> [4] Gizmos`, `-> [3] Blocks` or
      `-> [Tab] Gear`.

@@ -6,7 +6,8 @@ Every key and controller button below can be rebound in **Esc > Controls**. Prom
 
 - **Top Center (Scoreboard):** Shows the mode goal and live Blue vs. Red score (or Day/Night timer in Mechanical Menagerie).
 - **Floating Home Marker:** A house icon with distance (`42m`) floats over your base. When you carry cheese, it pulses gold—follow it home!
-- **Center (Crosshair & Stamina):** A curved orange stamina arc hugs your crosshair only while you're using stamina (and turns pink during a mushroom boost). Below the crosshair, a quick prompt tells you what your right hand or interact button will do right there.
+- **Center (Crosshair):** Just a crisp white crosshair.
+- **Above the pockets (Context strip & Stamina):** A cream strip says what the crosshair is on and what your trigger or interact button will do there (`Grass (1/2) • RMB Place dirt`). Under it, an orange stamina bar shows only while you're using stamina (pink during a mushroom boost).
 - **Bottom Left (Your Rat):** Your portrait, glowing golden **carried cheese pips**, and your **scrap** total.
 - **Bottom Center (4 Smart Pockets):** Everything you own automatically sorts into four pockets:
   1. **Blocks** (dirt, stone, ice, team blocks)

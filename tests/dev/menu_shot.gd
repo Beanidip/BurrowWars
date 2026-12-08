@@ -1,6 +1,7 @@
 extends Node
 ## Screenshots of menu pages (OUT=dir): the Game Setup page in each mode (its
-## title must stay put), Achievements, and Customize Rat with locked hats.
+## title must stay put), Achievements, Customize Rat with locked hats, Online,
+## hosting, Free Build, Settings, Credits, a message, and Home.
 
 func _ready() -> void:
 	var out := OS.get_environment("OUT")
@@ -17,6 +18,18 @@ func _ready() -> void:
 	await _shot(out + "/menu_achievements.png")
 	menu._show_customize()
 	await _shot(out + "/menu_customize.png")
+	menu._show_online()
+	await _shot(out + "/menu_online.png")
+	menu._show_host_setup()
+	await _shot(out + "/menu_host_setup.png")
+	menu._show_free()
+	await _shot(out + "/menu_free_build.png")
+	menu._show_settings()
+	await _shot(out + "/menu_settings.png")
+	menu._show_credits()
+	await _shot(out + "/menu_credits.png")
+	menu.show_message("Couldn't reach the server. Check the address and try again.")
+	await _shot(out + "/menu_message.png")
 	menu._show_home()
 	await _shot(out + "/menu_home.png")
 	get_tree().quit()

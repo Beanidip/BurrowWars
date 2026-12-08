@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased - Paper & Office-Supply UI theme (branch `feat/paper-office-ui-theme`)
+
+Every menu, overlay, dialog and HUD element is reskinned from dark-brown wood to the Art &
+Office-Supply Papercraft kit: dark ink `#241C15` on light paper (cream `#FAF4E6`, manila
+`#E9D4B0`, sticky yellow `#F6DF6F`), chunky sans-serif type, tape, clips and stickers. The
+pixel-art Burrow Wars logo is unchanged.
+
+| Change | Files |
+|---|---|
+| **One global theme**, `res://assets/ui/paper_office_theme.tres` (set as `gui/theme/custom`), generated from `UiKit.build_theme()` by `tools/make_paper_theme.tscn`. StyleBoxTexture presets: Kraft Cardboard, Cream Ruled Index Card, Yellow Sticky Note, White Graph Paper, Teal Cutting Mat, Manila Folder (and coloured folder tabs), Green Rubber-Stamp button, Red Sticker close button. Fonts: Fredoka (headings, buttons) and Nunito (body), both SIL OFL 1.1, credited in Credits | `assets/ui/`, `assets/fonts/`, `scripts/ui/ui_kit.gd`, `tools/make_paper_theme.*`, `project.godot`, `scripts/ui/credits.gd` |
+| Kit art sliced into `assets/ui/office_supply/`: six panels, card / sticky / kraft / manila / graph buttons, chips, six folder tabs, eight file flags, tape, binder clip, paperclip, brass brad, gold and outline stars, coaster, stamp frame, red sticker, keycap, check boxes, ink arrows | `assets/ui/office_supply/`, `docs/ASSET_LICENSES.md` |
+| **HUD** (all modes): the centre holds only a crisp white crosshair. Bottom centre, above the pockets: a cream **context & trigger strip** (`Grass (1/2) • RMB Place dirt`) and a horizontal **stamina bar** (orange, pink on a mushroom boost). No full-width slab: a taped **kraft class ID card** with a paperclipped **scrap chit**; the four **pocket cards** under manila index tabs (`2 ★ Favs` is a yellow Post-it, the pocket in hand a lifted ruled card); two round **cardboard coaster badges** for the ability and gear keys. The scoreboard is masking-taped cardstock tags with brass brads. The bottom HUD hides while the Workshop, Manage Pockets or Pause is open | `scripts/ui/hud.gd`, `scripts/ui/stamina_bar.gd` (was `stamina_arc.gd`), `scripts/ui/radial_badge.gd` |
+| **Workshop**: a kraft clipboard with a binder clip; SHOP / TEAM STASH / CLASS as staggered yellow, blue and peach folder tabs; your scrap on a gold tag; a red-sticker Close; **Recommended** as three taped yellow Post-its; category chips as manila index tabs; cream ruled item cards with gold ★ star stickers (an ink outline when unstarred); a taped graph-paper footer with the destination arrow (`→ [4] Gizmos`) and a green rubber-stamp **BUY**. The footer no longer overflows the right edge. Team Stash deposits are stamps; its transfer row is graph paper | `scripts/ui/hud.gd` |
+| **Manage Pockets**: the same clipboard, manila index-tab chips, ink labels on ruled cards, a paperclipped manila inspector, and the four pockets on a graph-paper strip | `scripts/ui/hud.gd` |
+| **Pause**: coloured folder tabs over a manila folder page, sticker Quit buttons; Settings & Controls keep the cheese-wedge sliders on graph-paper sections | `scripts/ui/hud.gd`, `scripts/ui/settings_panel.gd`, `scripts/ui/main_menu.gd` |
+| **Main menu**: a teal cutting-mat backdrop, a taped kraft pinboard, the original pixel logo, a torn-paper subtitle, a yellow Post-it Play button with tape and a gold star, cream index-card buttons with coloured file-tab flags. Game Setup, Host, Online / server browser, Free Build, Customize Rat, Achievements (inked check boxes), Settings (a manila folder with tabs) and Credits are on the same board | `scripts/ui/main_menu.gd` |
+| **Results**: a cutting mat, a taped index-card header, manila line-up cards with team flags (yours cream and taped) pinned to a kraft board, red-sticker ribbons, a green-stamp Play again / Next game, kraft secondary buttons, a sticker Quit | `scripts/ui/results_screen.gd` |
+| Tutorial panel: a taped Post-it. Loading screen: the cutting mat with a sticky-yellow progress bar. Ping / emote wheel: cream card slices, a Post-it for the picked one, ink text. Tooltips, popups, line edits and check boxes come from the theme | `scripts/match/tutorial.gd`, `scripts/ui/loading_screen.gd`, `scripts/ui/comms_wheel.gd` |
+| Tests: the stamina test uses `StaminaBar`; the smoke runner checks the strip and bar above the pockets and the HUD hiding under dialogs; a unit test checks that the saved theme matches `UiKit.build_theme()`; `tests/dev/menu_shot.gd` also shoots Online, Host, Free Build, Settings, Credits and a message | `tests/` |
+
 ## Unreleased - UI/UX and controls overhaul (branch `feat/ui-ux-controls-overhaul`)
 
 ### Phase 1 - input and controls

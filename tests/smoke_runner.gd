@@ -502,7 +502,7 @@ func _pack_flow(s: GameSession) -> void:
 	check(ctl.sel == 2 and ctl.current() == "pantograph" and ctl.tool == PlayerController.Tool.PANTOGRAPH, "3: the Blocks pocket, the Pantograph picked there")
 	await frames(2)
 	check(s.hud._hand_label.text == "PANTOGRAPH IN HAND" and s.hud._verb_labels[0].text == "Mark corner", "the hand label names it, and the triggers' verbs")
-	check(s.hud._verb_hint.modulate.a > 0.9, "a special tool's two verbs show under the crosshair")
+	check(s.hud._verb_hint.modulate.a > 0.9 and s.hud._strip.is_visible_in_tree(), "a special tool's two verbs show in the context strip")
 	await wait(Config.VERB_HINT_TIME + 0.3)
 	check(s.hud._verb_hint.modulate.a < 0.05, "for %.1f s, then fade" % Config.VERB_HINT_TIME)
 	await tap_pad(JOY_BUTTON_DPAD_RIGHT)
@@ -560,7 +560,7 @@ func _pack_flow(s: GameSession) -> void:
 	ctl.notice.connect(func(t: String) -> void: said.append(t))
 	if not ctl.aim.is_empty():
 		check(s.hud._pill.visible and s.hud._pill_text.text == "Deploy Spring" and (s.hud._pill_key.get_child(0) as Label).text == Inputs.key_name("place"),
-			"the action pill under the crosshair: [%s] %s" % [Inputs.key_name("place"), s.hud._pill_text.text])
+			"the trigger hint in the context strip: [%s] %s" % [Inputs.key_name("place"), s.hud._pill_text.text])
 		await shot("31b_action_pill")
 		var lt := InputEventJoypadMotion.new()
 		lt.device = Inputs.pad_device
@@ -581,7 +581,7 @@ func _run() -> void:
 	await frames(5)
 	var menu: MainMenu = main.menu
 	check(menu != null, "main menu opens")
-	var panel := menu.get_child(2).get_child(0) as Control
+	var panel := menu.board as Control
 	check(fits(panel), "home page fits the viewport")
 	var vp_size := get_viewport().get_visible_rect().size
 	check(absf(panel.get_global_rect().get_center().x - vp_size.x * 0.5) < 4.0, "menu panel is centred")
@@ -679,10 +679,10 @@ func _run() -> void:
 	for l: Label in s.hud.find_children("*", "Label", true, false):
 		dupes += 1 if l.is_visible_in_tree() and l != s.hud._objective and l.text.contains("FIRST TO") else 0
 	check(dupes == 0, "the score is on screen once (no strip above the bar)")
-	# the stamina arc: hidden when full, in at once when spent, orange; pink on a mushroom
+	# the stamina bar: hidden when full, in at once when spent, orange; pink on a mushroom
 	s.player.stamina = s.player.max_stamina()
 	await frames(30)
-	check(s.hud._stamina.alpha < 0.05, "the stamina arc fades away when full (%.2f)" % s.hud._stamina.alpha)
+	check(s.hud._stamina.alpha < 0.05, "the stamina bar fades away when full (%.2f)" % s.hud._stamina.alpha)
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 300:   # (real time: headless frames fly by)
 		s.player.stamina = s.player.max_stamina() * 0.5
@@ -694,9 +694,18 @@ func _run() -> void:
 	check(s.hud._stamina.boost, "pink on a mushroom boost")
 	s.player.shroom_t = 0.0
 	s.player.stamina = s.player.max_stamina()
-	var arc := s.hud._stamina.get_global_rect().position
+	# the centre holds only the crosshair; the bar sits bottom centre, above the pockets
+	var bar_r := s.hud._stamina.get_global_rect()
 	var mid := get_viewport().get_visible_rect().size * 0.5
-	check(arc.distance_to(mid) < 20.0, "hugging the crosshair (%s vs %s)" % [arc, mid])
+	check(absf(bar_r.get_center().x - mid.x) < 8.0 and bar_r.end.y <= s.hud._hotbar.get_global_rect().position.y + 1.0 and bar_r.position.y > mid.y + 80.0,
+		"the stamina bar is bottom centre, above the pockets (%s)" % bar_r)
+	var strip_r := s.hud._strip.get_global_rect()
+	check(strip_r.end.y <= bar_r.position.y + 1.0, "the context strip sits above the stamina bar (%s / %s)" % [strip_r, bar_r])
+	var near := 0
+	for l: Label in s.hud.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree() and l.text != "" and l.get_global_rect().has_point(mid):
+			near += 1
+	check(near == 0, "no words on the crosshair")
 	# the bottom bar never shifts: cooldowns, counts and class changes only change text
 	var bar0 := s.hud._hotbar.get_global_rect()
 	s.player.ability_cd[0] = 12.0
@@ -796,6 +805,8 @@ func _run() -> void:
 	await press("inventory")
 	check(s.hud._dialog_kind == "inventory", "I switches to the inventory")
 	await frames(3)
+	check(not s.hud._bottom.visible and not s.hud._side_panels.any(func(p: Control) -> bool: return p.visible),
+		"the bottom HUD hides while a dialog is open")
 	if s.hud._dialog != null:
 		check(fits((s.hud._dialog as Control).get_child(1) as Control), "inventory fits the viewport")
 	await shot("11_inventory")

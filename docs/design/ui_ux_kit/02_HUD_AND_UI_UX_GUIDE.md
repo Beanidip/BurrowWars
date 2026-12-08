@@ -4,6 +4,14 @@ Reference mockups: `images/01_hud_kbm.jpg`, `images/02_hud_controller.jpg`, `ima
 
 ---
 
+> **Superseded in part (Paper & Office-Supply theme, branch `feat/paper-office-ui-theme`).** The
+> stamina arc and the action pill no longer sit at the crosshair: the centre holds only a white
+> crosshair, and a cream **context & trigger strip** plus a horizontal **stamina bar** (orange,
+> pink on a mushroom boost) sit bottom centre above the pocket cards. The bottom is three floating
+> clusters (a taped kraft ID card with a paperclipped scrap chit; the pocket cards; two cardboard
+> coaster badges), not a full-width bar. Colours, fonts and panels come from
+> `res://assets/ui/paper_office_theme.tres` and `UiKit` (`scripts/ui/ui_kit.gd`).
+
 ## 1. Visual Hierarchy: 3 Clean HUD Zones
 
 Eliminate duplicate information (the score was previously shown twice, stamina sat far from the crosshair, and static key reminders cluttered the bottom right). Anchor all match UI into three disciplined zones:

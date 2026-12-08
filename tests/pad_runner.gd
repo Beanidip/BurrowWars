@@ -133,7 +133,7 @@ func _run() -> void:
 	await frames(5)
 	check(get_viewport().get_visible_rect().size.y >= 719.0, "runs at the Steam Deck's 16:10 (%s)" % str(get_viewport().get_visible_rect().size))
 	var menu: MainMenu = main.menu
-	var panel := menu.get_child(2).get_child(0) as Control
+	var panel := menu.board as Control
 	# --- home page: the focus starts on Play and the D-pad moves it ------
 	Inputs.set_controller_prompts(true)   # (the Controller setting, ticked)
 	await pad(JOY_BUTTON_DPAD_UP)
