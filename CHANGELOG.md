@@ -16,6 +16,18 @@
 | How to Play, the tutorial (the Spring from the Mobility pocket, the Chisel by flipping Tools) and the toasts speak of pockets | `ui/main_menu.gd`, `match/tutorial.gd`, `ui/hud.gd`, `match/class_defs.gd` |
 | Tests: `smart_pockets` (replaces `hotbar_and_pack`), `saved_loadouts`, `gamepad_input` (glyph swapping, D-pad, X gating), `sprint` (Auto-Sprint), `tutorial`; the smoke runner's Pack flow rewritten for pockets | `tests/` |
 
+### Phase 2 - a 3-zone HUD and a 3-tab Workshop
+
+| Change | Files |
+|---|---|
+| **Zone A, top centre: one scoreboard ribbon** - `BLUE n` and `RED n` chips taped either side of `FIRST TO goal` (Scrap Race: `FIRST TO n SCRAP` with bank / value under it; Menagerie: `VAULT n` - `DAY 1 - 3:20 left` - `n machines`, with the ready vote or the night's theme under it; Free Build: `FREE BUILD` and its colour / copy). The score strip above the bar and the long objective line are gone; the event toasts sit just under the ribbon, and the hand's own notices ("Grapple Gloves put away", "Too far") moved out of the toasts to a short note under the crosshair | `ui/hud.gd` |
+| **Home marker**: pulses gold while you carry cheese, and stays pinned to the screen edge with an arrow when home is behind you | `ui/hud.gd` |
+| **Zone B, the middle**: a thin curved **stamina arc** hugging the crosshair's right side - orange, pink with mushroom dots on a boost - that fades out over 0.4 s once full and is back at once when spent (the old bar is gone). An **action pill** under the crosshair: `[RMB / LT] Deploy Spring`, `[F / X] Hop in barrel!`, `[F / X] Pilot`, or why not in red. Taking up the Chisel, Pantograph, Colour Brush or Grapple Gloves shows its two mouse verbs there for 1.5 s | `ui/hud.gd`, `ui/stamina_arc.gd` |
+| **Zone C, the bottom - your rat only**: portrait, cheese and scrap; the four Pocket Cards with the hand's name under them; the ability and gear badges. The keys box at the right (`[I] Pack`, the workshop key, the pocket keys) and the trigger verbs row are gone | `ui/hud.gd` |
+| **Workshop: SHOP / TEAM STASH / CLASS** only. Colours open on their own (C / Y with a paint tool); the Pack is a subtle **Manage Pockets** button (and I). SHOP: a **Recommended for <class>** strip (Scout: Spring, Jetpack, Mouse Trap; Digger: Ladder, Mobile TNT, Bubble Shoes; Builder: Highway, Conveyor, Teleporter; Saboteur: Mobile TNT, Wind-up Decoy, Impulse Grenade), category chips, a **4-wide card grid** (icon, name, cost - two rows in view) and a one-line footer: the item's first sentence and one green **BUY — n SCRAP**. Picking a card twice buys it. TEAM STASH: **Deposit Half** and **Deposit All Materials** one-clicks beside the per-resource control. On a controller View opens the Workshop (LB / RB the three tabs) | `ui/hud.gd` |
+| **Just-in-time hints**, each only at its moment and retired for good after 2 uses (`hints_seen` in `user://career.cfg`): `[G / Hold L3] Pass to a teammate` with cheese and a teammate ahead; `[B / View] Open Workshop` at base with 6+ scrap; a 3 s `[Tab / X] Use <gear>` callout over the gear badge when new gear goes on; `[Tab / X] Open the Paper Airplane to glide` falling with it folded; the cannon pill's `Hop in barrel!` | `ui/jit_hints.gd`, `core/career.gd`, `ui/hud.gd` |
+| Tests: `jit_hints_and_stamina_arc`; the smoke runner checks the ribbon (once, top centre), the arc, the pill, the verb hint, the JIT prompt retiring and the gear callout, the Workshop's tabs / Recommended strip / grid / footer and the stash deposits; the controller runner walks the three tabs and Manage Pockets | `tests/` |
+
 ## Unreleased - Cheese relay, rat-launching cannons, gloves grab hazards, Paper Airplane
 
 | Change | Files |

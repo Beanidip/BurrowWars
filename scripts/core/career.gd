@@ -60,6 +60,20 @@ static func record(rat: Rat, won: bool) -> Array[String]:
 	return fresh
 
 
+static func hint_uses(id: String) -> int:
+	## Just-in-time hints (JitHints): how many times the player has done what
+	## the hint asked. At Config.HINT_RETIRE_USES it never shows again.
+	return int(_file().get_value("hints_seen", id, 0))
+
+
+static func hint_used(id: String) -> void:
+	var f := _file()
+	f.set_value("hints_seen", id, hint_uses(id) + 1)
+	var err := Config.write_atomic(path, func(tmp: String) -> int: return f.save(tmp))
+	if err != OK:
+		Log.warn("could not save the hints seen (error %d)" % err)
+
+
 static func reset_for_tests(p: String) -> void:
 	path = p
 	_cfg = null

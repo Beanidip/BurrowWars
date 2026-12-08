@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "jit_hints_and_stamina_arc", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -5483,6 +5483,49 @@ func test_workshop_categories() -> void:
 	for item: Dictionary in ClassDefs.SHOP:
 		if item["kind"] == "gear":
 			check(item["cat"] == "Gear", "%s (gear) is under Gear" % item["name"])
+
+
+func test_jit_hints_and_stamina_arc() -> void:
+	## Just-in-time hints show only at their moment, count a use only while
+	## they're up, retire for good after HINT_RETIRE_USES (kept in
+	## career.cfg). The stamina arc hides when full and comes back when spent.
+	var path := Career.path
+	Career.reset_for_tests(path)
+	var j := JitHints.new()
+	check(not JitHints.retired(JitHints.WORKSHOP) and j.want(JitHints.WORKSHOP, true, 0.1), "a hint shows at its moment")
+	check(not j.want(JitHints.WORKSHOP, false, 0.1) and not j.showing.has(JitHints.WORKSHOP), "and only then")
+	j.used(JitHints.WORKSHOP)
+	check(Career.hint_uses(JitHints.WORKSHOP) == 0, "doing it while the hint isn't up doesn't count")
+	for i in Config.HINT_RETIRE_USES:
+		j.want(JitHints.WORKSHOP, true, 0.1)
+		j.used(JitHints.WORKSHOP)
+	check(JitHints.retired(JitHints.WORKSHOP) and not j.want(JitHints.WORKSHOP, true, 0.1), "retired after %d uses" % Config.HINT_RETIRE_USES)
+	check(not JitHints.retired(JitHints.PASS), "each hint retires on its own")
+	Career._cfg = null   # (read back from the file)
+	check(Career.hint_uses(JitHints.WORKSHOP) == Config.HINT_RETIRE_USES, "kept in career.cfg (hints_seen)")
+	check(j.gear_changed("glider", 0.1), "new gear: the callout")
+	check(not j.gear_changed("glider", JitHints.GEAR_CALLOUT_S), "for %.0f s" % JitHints.GEAR_CALLOUT_S)
+	check(j.gear_changed("shield", 0.1), "and again for the next gear put on")
+	Career.reset_for_tests(path)
+	check(Hud.RECOMMENDED.size() == 4 and Hud.RECOMMENDED["scout"] == ["spring", "jetpack", "trap"]
+		and Hud.RECOMMENDED["saboteur"] == ["dynamite", "windup", "impulse"], "a Recommended strip for each class")
+	for cls: String in Hud.RECOMMENDED:
+		for id: String in Hud.RECOMMENDED[cls]:
+			check(not ClassDefs.shop_item(id).is_empty(), "%s's %s is sold" % [cls, id])
+	check(Hud.first_sentence("Hold Space while falling to glide. Cheese makes dives steeper.") == "Hold Space while falling to glide.", "the footer's one sentence")
+	check(Hud.first_sentence("Folded from a map. Tab opens it. More text.") == "Folded from a map. Tab opens it.", "a short flavour line keeps the next one")
+	var arc := StaminaArc.new()
+	arc.update(100.0, 100.0, false, 1.0)
+	check(arc.alpha == 0.0, "full stamina: the arc is hidden")
+	arc.update(60.0, 100.0, false, 0.1)
+	check(arc.alpha == 1.0 and absf(arc.frac - 0.6) < 0.001, "spent: in at once, 60%")
+	arc.update(100.0, 100.0, false, Config.STAMINA_FADE_S * 0.5)
+	check(arc.alpha > 0.4 and arc.alpha < 0.6, "full again: fading over %.1f s (%.2f)" % [Config.STAMINA_FADE_S, arc.alpha])
+	arc.update(100.0, 100.0, false, Config.STAMINA_FADE_S)
+	check(arc.alpha == 0.0, "gone")
+	arc.update(30.0, 100.0, true, 0.1)
+	check(arc.boost, "pink on a mushroom boost")
+	arc.free()
 
 
 func test_bulldozer_turns() -> void:

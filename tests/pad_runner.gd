@@ -278,42 +278,34 @@ func _run() -> void:
 		await pad(JOY_BUTTON_A)
 		await frames(3)
 		check(hud._dialog == null and s.m.in_base(s.player), "and the second press sends you home")
-	# workshop, pack and colours are tabs
+	# the Workshop: SHOP, TEAM STASH, CLASS (Manage Pockets is a button; colours are Y with a paint tool)
 	s.player.position = MapGenerator.spawn_point(0)
 	await frames(5)
 	await pad(JOY_BUTTON_BACK)
-	check(hud._dialog_kind == "inventory", "View opens the Pack")
-	await pad(JOY_BUTTON_LEFT_SHOULDER)
-	check(hud._dialog_kind == "workshop", "LB from the Pack: the workshop (first tab)")
-	check(inside(hud._dialog) and focus() != null and (focus().has_meta("shop_item") or focus_text().begins_with("Put")),
-		"the focus starts on the first thing to buy (%s)" % (str(focus().get_meta("shop_item", focus_text())) if focus() != null else "nothing"))
-	var navs := 0
-	for c in hud._dialog.find_children("*", "Button", true, false):
-		navs += 1 if c.has_meta("shop_page") else 0
-	check(navs == ClassDefs.SHOP_CATS.size() + 1, "categories down the left: All and each category (%d)" % navs)
+	check(hud._dialog_kind == "workshop", "View opens the Workshop on SHOP")
+	check(inside(hud._dialog) and focus() != null and focus().has_meta("shop_item"),
+		"the focus starts on a card to buy (%s)" % (str(focus().get_meta("shop_item", focus_text())) if focus() != null else "nothing"))
+	var chips := 0
 	var tabs := 0
+	var manage: Button = null
 	for c in hud._dialog.find_children("*", "Button", true, false):
+		chips += 1 if c.has_meta("shop_page") else 0
 		tabs += 1 if c.has_meta("tab") else 0
-	check(tabs == 5, "Workshop | Stash | Class | Pack | Colours tabs (%d)" % tabs)
-	check(fits((hud._dialog as Control).get_child(1) as Control), "workshop fits 1280x800")
-	var headings: Array[String] = []
-	for c in hud._dialog.find_children("*", "Label", true, false):
-		if (c as Label).text in ClassDefs.SHOP_CATS:
-			headings.append((c as Label).text)
-	var sold: Array[String] = []
+		if c.has_meta("manage_pockets"):
+			manage = c
+	var cats := 1
 	for cat: String in ClassDefs.SHOP_CATS:
-		if ClassDefs.shop_in_order().any(func(it: Dictionary) -> bool: return it["cat"] == cat):
-			sold.append(cat)   # (Defense only has items in the Mechanical Menagerie)
-	check(headings == sold, "the workshop shows each category once (%s)" % str(headings))
+		cats += 1 if ClassDefs.shop_in_order().any(func(it: Dictionary) -> bool: return it["cat"] == cat) else 0
+	check(chips == cats, "category chips: All and each category sold (%d)" % chips)
+	check(tabs == 3, "SHOP | TEAM STASH | CLASS tabs (%d)" % tabs)
+	check(manage != null, "and a Manage Pockets button")
+	check(fits((hud._dialog as Control).get_child(1) as Control), "workshop fits 1280x800")
 	check(small_text(hud._dialog).is_empty(), "workshop text is at least %d px %s" % [MIN_TEXT, str(small_text(hud._dialog))])
 	for i in 6:
 		await pad(JOY_BUTTON_DPAD_DOWN)
 	var list: ScrollContainer = hud._dialog.find_children("*", "ScrollContainer", true, false)[0]
-	check(inside(list) and list.scroll_vertical > 0, "moving down the shop scrolls it (%d)" % list.scroll_vertical)
+	check(inside(list) and list.scroll_vertical > 0, "moving down the card grid scrolls it (%d)" % list.scroll_vertical)
 	await shot("pad_03_workshop")
-	await pad(JOY_BUTTON_RIGHT_SHOULDER)
-	check(hud._dialog_kind == "inventory", "RB: the pack")
-	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "pack fits, text big enough %s" % str(small_text(hud._dialog)))
 	await pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(hud._dialog_kind == "stash", "RB: the team stash")
 	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "stash fits, text big enough")
@@ -321,28 +313,40 @@ func _run() -> void:
 	check(hud._dialog_kind == "class", "RB: change class")
 	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "class change fits, text big enough")
 	await pad(JOY_BUTTON_RIGHT_SHOULDER)
-	check(hud._dialog_kind == "colors", "RB: the colours (no keyboard C needed)")
-	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "colours fit, text big enough")
-	await pad(JOY_BUTTON_RIGHT_SHOULDER)
-	check(hud._dialog_kind == "workshop", "RB wraps round to the workshop")
+	check(hud._dialog_kind == "workshop", "RB wraps round to the shop")
 	await pad(JOY_BUTTON_LEFT_SHOULDER)
-	check(hud._dialog_kind == "colors", "LB goes the other way")
+	check(hud._dialog_kind == "class", "LB goes the other way")
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	for c in hud._dialog.find_children("*", "Button", true, false):
+		if c.has_meta("manage_pockets"):
+			(c as Button).grab_focus()
+	await pad(JOY_BUTTON_A)
+	check(hud._dialog_kind == "inventory", "A on Manage Pockets opens it")
+	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "Manage Pockets fits, text big enough %s" % str(small_text(hud._dialog)))
+	await pad(JOY_BUTTON_BACK)
+	check(hud._dialog == null, "View closes it")
+	# the paint pots: their own dialog (Y with a paint tool)
+	hud.open_dialog("colors")
+	await frames(2)
+	check(fits((hud._dialog as Control).get_child(1) as Control) and small_text(hud._dialog).is_empty(), "colours fit, text big enough")
 	await shot("pad_04_colours")
 	var c0 := s.ctl.selected_color
 	await pad(JOY_BUTTON_DPAD_RIGHT)
 	await pad(JOY_BUTTON_A)
 	check(hud._dialog == null and s.ctl.selected_color == c0 + 1, "D-pad and A pick a colour (%d -> %d)" % [c0, s.ctl.selected_color])
-	# away from base the same button opens the pack, with two tabs
+	# away from base the same button says why, with Manage Pockets a press away
 	s.player.position = Vector3(20.5, s.m.world.surface_y(20, 30), 30.5)
 	await frames(5)
 	await pad(JOY_BUTTON_BACK)
-	check(hud._dialog_kind == "inventory", "away from base View opens the pack")
+	check(hud._dialog_kind == "workshop", "away from base View still opens the Workshop")
 	tabs = 0
 	var dim := 0
 	for c in hud._dialog.find_children("*", "Button", true, false):
 		tabs += 1 if c.has_meta("tab") else 0
 		dim += 1 if c.has_meta("tab") and (c as Control).modulate.a < 1.0 else 0
-	check(tabs == 5 and dim == 3, "the tabs stay put; Workshop, Stash and Class dimmed away from base (%d, %d dim)" % [tabs, dim])
+	var want_dim := 3 if s.player.class_id != "builder" else 2
+	check(tabs == 3 and dim == want_dim, "the tabs stay put, dimmed away from base (%d, %d dim)" % [tabs, dim])
+	check(focus_text() == "Manage Pockets", "the focus on Manage Pockets (%s)" % focus_text())
 	await pad(JOY_BUTTON_B)
 	check(hud._dialog == null, "B closes it")
 	# picked up the pad with a dialog already open from the keyboard

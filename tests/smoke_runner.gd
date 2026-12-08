@@ -96,6 +96,82 @@ func shot(shot_name: String) -> void:
 	img.save_png("%s/%s.png" % [_shots, shot_name])
 
 
+func _jit_flow(s: GameSession) -> void:
+	## Just-in-time hints: at base with scrap to spend, a gentle Open Workshop
+	## prompt above the bar - retired for good after two uses. New gear: a
+	## 3 s callout over its badge.
+	s.player.scrap = 10
+	await frames(3)
+	check(s.hud._jit_box.visible and s.hud._jit_label.text.ends_with("Open Workshop") and fits(s.hud._jit_box),
+		"at base with scrap: '%s' above the bar" % s.hud._jit_label.text)
+	check(s.hud._jit_box.get_global_rect().end.y <= s.hud._hotbar.get_global_rect().position.y, "above the pockets, not over them")
+	await shot("03b_jit_workshop")
+	for i in Config.HINT_RETIRE_USES:
+		s.hud.open_dialog("workshop")
+		await frames(2)
+		s.hud.close_dialog()
+		await frames(2)
+	check(Career.hint_uses(JitHints.WORKSHOP) == Config.HINT_RETIRE_USES and not s.hud._jit_box.visible,
+		"after %d uses it retires (%d)" % [Config.HINT_RETIRE_USES, Career.hint_uses(JitHints.WORKSHOP)])
+	s.player.gear = "glider"
+	await frames(3)
+	check(s.hud._gear_callout.visible and (s.hud._gear_callout.get_child(0) as Label).text.contains("Paper Airplane"), "new gear: a callout over its badge")
+	await wait(JitHints.GEAR_CALLOUT_S + 0.3)
+	check(not s.hud._gear_callout.visible, "gone after %.0f s" % JitHints.GEAR_CALLOUT_S)
+	s.player.gear = ""
+	s.player.scrap = 0
+	await frames(2)
+
+
+func _workshop_layout(s: GameSession) -> void:
+	## The Workshop: SHOP / TEAM STASH / CLASS only, the class's Recommended
+	## strip, a 4-wide card grid, one footer with a green BUY button, a
+	## subtle Manage Pockets button; the stash's one-click deposits.
+	var d: Control = s.hud._dialog
+	var tabs: Array[String] = []
+	var manage := false
+	for b: Button in d.find_children("*", "Button", true, false):
+		if b.has_meta("tab"):
+			tabs.append(b.text)
+		manage = manage or b.has_meta("manage_pockets")
+	check(tabs == ["SHOP", "TEAM STASH", "CLASS"], "three Workshop tabs: SHOP, TEAM STASH, CLASS (%s)" % str(tabs))
+	check(manage, "with a subtle Manage Pockets button (the Pack is out of the tabs)")
+	var recs: Array = s.hud.recommended()
+	check(recs == (Hud.RECOMMENDED[s.player.class_id] as Array), "a Recommended strip for the %s (%s)" % [s.player.class_id, str(recs)])
+	var grids := d.find_children("*", "GridContainer", true, false)
+	check(grids.size() == 1 and (grids[0] as GridContainer).columns == 4, "the shop is a grid of cards, four across")
+	if grids.size() == 1:
+		var shown := 0
+		for c in (grids[0] as GridContainer).get_children():
+			shown += 1 if c.has_meta("shop_item") else 0
+		check(shown == ClassDefs.shop_in_order(s.m.menagerie.on).size(), "every item for sale has a card (%d)" % shown)
+	s.hud._shop_row("glider")
+	await frames(2)
+	check(s.hud._buy_button != null and s.hud._buy_button.text.begins_with("BUY — ") and s.hud._buy_button.text.ends_with("SCRAP"),
+		"picking a card fills the footer: one green %s button" % (s.hud._buy_button.text if s.hud._buy_button != null else "?"))
+	check(fits(d.get_child(1) as Control), "the Workshop fits the viewport")
+	await shot("10a_workshop_cards")
+	s.hud.open_dialog("stash")
+	await frames(2)
+	var dep: Array[String] = []
+	for b: Button in s.hud._dialog.find_children("*", "Button", true, false):
+		if b.text.begins_with("Deposit"):
+			dep.append(b.text)
+	check(dep == ["Deposit Half", "Deposit All Materials"], "TEAM STASH: one-click Deposit Half / Deposit All Materials (%s)" % str(dep))
+	var bank: Dictionary = s.m.team_bank[s.player.team]
+	var dirt_was := int(s.player.mats.get("dirt", 0))
+	s.player.mats["dirt"] = 9
+	var before := int(bank.get("dirt", 0))
+	s.hud.deposit_materials(0.5)
+	check(int(s.player.mats.get("dirt", 0)) == 4 and int(bank.get("dirt", 0)) == before + 5, "Deposit Half puts half (rounded up) in")
+	s.hud.deposit_materials(1.0)
+	check(int(s.player.mats.get("dirt", 0)) == 0 and int(bank.get("dirt", 0)) == before + 9, "Deposit All the rest")
+	s.player.mats["dirt"] = dirt_was
+	bank["dirt"] = before
+	s.hud.open_dialog("workshop")
+	await frames(2)
+
+
 func fits(c: Control) -> bool:
 	## True when a control lies fully inside the visible viewport.
 	var r := c.get_global_rect()
@@ -250,6 +326,9 @@ func _pack_flow(s: GameSession) -> void:
 	check(ctl.current() == "pantograph" and ctl.tool == PlayerController.Tool.PANTOGRAPH, "E flips to the Pantograph")
 	await frames(2)
 	check(s.hud._hand_label.text == "PANTOGRAPH IN HAND" and s.hud._verb_labels[0].text == "Mark corner", "the hand label names it, and the triggers' verbs")
+	check(s.hud._verb_hint.modulate.a > 0.9, "a special tool's two verbs show under the crosshair")
+	await wait(Config.VERB_HINT_TIME + 0.3)
+	check(s.hud._verb_hint.modulate.a < 0.05, "for %.1f s, then fade" % Config.VERB_HINT_TIME)
 	await tap_pad(JOY_BUTTON_DPAD_RIGHT)
 	check(ctl.current() == "paintbrush", "D-pad right (E): the Colour Brush")
 	await tap_key(KEY_Q)
@@ -280,9 +359,7 @@ func _pack_flow(s: GameSession) -> void:
 		s.player.gadgets.erase(g)
 	s.player.scrap = 12
 	await tap_pad(JOY_BUTTON_BACK)
-	check(s.hud._dialog_kind == "inventory", "View opens the menu (Manage Pockets)")
-	await tap_pad(JOY_BUTTON_LEFT_SHOULDER)
-	check(s.hud._dialog_kind == "workshop", "LB reaches the Workshop (tabs in fixed places)")
+	check(s.hud._dialog_kind == "workshop", "View opens the Workshop on SHOP")
 	s.hud.shop_pick = ""
 	s.hud._shop_row("spring")
 	s.hud._shop_row("spring")
@@ -305,6 +382,9 @@ func _pack_flow(s: GameSession) -> void:
 	var said: Array[String] = []
 	ctl.notice.connect(func(t: String) -> void: said.append(t))
 	if not ctl.aim.is_empty():
+		check(s.hud._pill.visible and s.hud._pill_text.text == "Deploy Spring" and (s.hud._pill_key.get_child(0) as Label).text == Inputs.key_name("place"),
+			"the action pill under the crosshair: [%s] %s" % [Inputs.key_name("place"), s.hud._pill_text.text])
+		await shot("31b_action_pill")
 		var lt := InputEventJoypadMotion.new()
 		lt.device = Inputs.pad_device
 		lt.axis = JOY_AXIS_TRIGGER_LEFT
@@ -400,6 +480,7 @@ func _run() -> void:
 	check(s != null and s.m.rats.size() == 4, "race starts with 2v2 rats")
 	check(s.m.world.get_child_count() > 20, "terrain chunks were meshed (%d)" % s.m.world.get_child_count())
 	check(s.player.on_floor and s.m.in_base(s.player), "player stands in the base")
+	await _jit_flow(s)
 	# the corner panels never sit over the pockets, even with long gadget and gear names
 	s.player.gear = "bubbles"
 	s.player.gadgets["wallspring"] = 1
@@ -409,8 +490,32 @@ func _run() -> void:
 	for p: Control in s.hud._side_panels:
 		clear = clear and not p.get_global_rect().intersects(s.hud._hotbar.get_global_rect())
 	check(clear, "HUD corner panels don't overlap the pockets")
-	check(not s.hud._corner_boxes[0].visible and not s.hud._corner_boxes[1].visible and s.hud.match_info().contains("Scrap value"),
-		"no info boxes in the corners: the scrap value is in the Esc menu (%s)" % s.hud.match_info())
+	check(s.hud.match_info().contains("Scrap value"), "the scrap value is in the Esc menu (%s)" % s.hud.match_info())
+	check(s.hud._ribbon != null and s.hud._ribbon.is_visible_in_tree() and fits(s.hud._ribbon) and s.hud._ribbon.get_global_rect().position.y < 40.0,
+		"one scoreboard ribbon, top centre")
+	check(s.hud._score_labels[0].text == "BLUE  %d" % s.m.scores[0] and s.hud._objective.text == "FIRST TO %d" % s.m.goal
+		and s.hud._score_labels[1].text == "RED  %d" % s.m.scores[1],
+		"it reads BLUE n | FIRST TO goal | RED n (%s)" % s.hud.objective_text())
+	var dupes := 0
+	for l: Label in s.hud.find_children("*", "Label", true, false):
+		dupes += 1 if l.is_visible_in_tree() and l != s.hud._objective and l.text.contains("FIRST TO") else 0
+	check(dupes == 0, "the score is on screen once (no strip above the bar)")
+	# the stamina arc: hidden when full, in at once when spent, orange; pink on a mushroom
+	s.player.stamina = s.player.max_stamina()
+	await frames(30)
+	check(s.hud._stamina.alpha < 0.05, "the stamina arc fades away when full (%.2f)" % s.hud._stamina.alpha)
+	s.player.stamina = s.player.max_stamina() * 0.5
+	await frames(8)
+	check(s.hud._stamina.alpha > 0.9 and not s.hud._stamina.boost and s.hud._stamina.frac < 0.8,
+		"and shows half spent when used (%.2f, %.2f)" % [s.hud._stamina.alpha, s.hud._stamina.frac])
+	s.player.shroom_t = 3.0
+	await frames(2)
+	check(s.hud._stamina.boost, "pink on a mushroom boost")
+	s.player.shroom_t = 0.0
+	s.player.stamina = s.player.max_stamina()
+	var arc := s.hud._stamina.get_global_rect().position
+	var mid := get_viewport().get_visible_rect().size * 0.5
+	check(arc.distance_to(mid) < 20.0, "hugging the crosshair (%s vs %s)" % [arc, mid])
 	# the bottom bar never shifts: cooldowns, counts and class changes only change text
 	var bar0 := s.hud._hotbar.get_global_rect()
 	s.player.ability_cd[0] = 12.0
@@ -501,6 +606,7 @@ func _run() -> void:
 	check(s.hud._dialog_kind == "workshop", "B opens the workshop at base")
 	if s.hud._dialog != null:
 		check(fits((s.hud._dialog as Control).get_child(1) as Control), "workshop fits the viewport")
+	await _workshop_layout(s)
 	s.player.scrap = 50
 	s.hud._buy("spring")
 	check(int(s.player.gadgets.get("spring", 0)) >= 2, "workshop purchase lands in the pack")
@@ -895,11 +1001,11 @@ func _run() -> void:
 	await frames(30)
 	s = main.session
 	var hud: Hud = s.hud
-	check(s.m.menagerie.on and hud._mm_clock != null and hud._mm_clock.is_visible_in_tree(), "the Menagerie HUD has a clock in the machines box")
-	check(hud._mm_clock.text.begins_with("DAY 1") and hud._mm_clock.text.ends_with("left") and hud._score_labels[1].text.ends_with("machines"),
-		"it says which day it is and the time left (%s / %s)" % [hud._mm_clock.text, hud._score_labels[1].text])
-	check(hud._mm_clock.get_parent() == hud._score_labels[1].get_parent() and fits(hud._mm_clock) and fits(hud._score_labels[1]),
-		"right under the machine count, on screen")
+	check(s.m.menagerie.on and hud._mm_clock != null and hud._mm_clock.is_visible_in_tree(), "the Menagerie ribbon has the day / night clock")
+	check(hud._mm_clock.text.begins_with("DAY 1") and hud._mm_clock.text.ends_with("left") and hud._score_labels[1].text.ends_with("machines")
+		and hud._score_labels[0].text.begins_with("VAULT"), "VAULT n | DAY 1 - time left | n machines (%s)" % hud.objective_text())
+	check(hud._ribbon.is_ancestor_of(hud._mm_clock) and hud._ribbon.is_ancestor_of(hud._score_labels[1]) and fits(hud._mm_clock) and fits(hud._score_labels[1]),
+		"all in the one ribbon, on screen")
 	s.m.menagerie.phase_t = 5.0
 	await frames(3)
 	s.m.menagerie.phase_t = 0.01
