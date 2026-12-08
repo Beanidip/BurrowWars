@@ -1,105 +1,194 @@
 # Burrow Wars - the screen and the controls
 
-This guide walks through what you see on screen, what each part means and how to use it, then
-lists every control. Everything is the default layout. Every key and controller button can be
-rebound in **Esc > Controls**; the game's prompts always show your current bindings. Controller
-names are Xbox ones (the Steam Deck uses the same labels; a PlayStation pad shows its own symbols).
+This guide covers what you see on screen, what each part means and how to use it, and then lists
+every control. Everything below is the default layout. Every key and controller button can be
+rebound in **Esc > Controls**, and the game's prompts always show your current bindings.
 
-The screenshots are taken from a real Cheese Race by `tests/dev/guide_shots.gd`, so they can be
-re-shot whenever the interface changes.
+Prompts switch by themselves: touch a controller button (or push a stick past a quarter) and they
+show controller buttons; touch a key or the mouse and they show keys. Xbox, Steam Deck and
+PlayStation names are all supported. To fix one set, use **Esc > Controls > Button prompts**
+(Automatic / Always keyboard / Always controller).
+
+The screenshots come from a real Cheese Race played by `tests/dev/guide_shots.gd`. Run it again
+whenever the interface changes.
 
 ## The match screen
 
 ![The match HUD with keyboard prompts](img/controls/01_hud.jpg)
 
-**Top of the screen**
+The screen has three zones. Everything about *you* is at the bottom; the middle shows only what you
+need right now.
 
-- **Mode banner** (top middle): the match mode, how to win and the live score (here, "bank 5
-  cheese first - Blue 0 Red 0"). In Menagerie it shows the day or night and the time left.
-- **Base marker**: the little house with a number floats over your base and shows how many
-  blocks away it is. Follow it home when you're carrying cheese.
-- **Messages** (top right): short tips and events ("Grapple Gloves put away", "cheese stolen!").
-  They fade on their own.
+**Top centre - the scoreboard ribbon.** `BLUE n` and `RED n` are taped on either side of the goal
+(`FIRST TO 5`). In Scrap Race it says `FIRST TO n SCRAP`, with the scrap value under it. In
+Mechanical Menagerie it shows the vault, the day or night with the time left, and how many
+machines are out. Short event messages ("Blue banked 1 cheese!") appear just under the ribbon and
+fade on their own.
 
-**Middle of the screen**
+**The home marker.** A little house with a distance floats over your base. While you carry cheese
+it pulses gold. When home is behind you, it sticks to the edge of the screen with an arrow.
+
+**The middle.**
 
 - **Crosshair**: where both hands act.
-- **Crosshair text** (just above the score bars): what the right hand would do where you're
-  looking, or why it can't. "Need 1 dirt" means you have nothing left to place. "Throw power
-  100%" means a throw is fully charged.
+- **Stamina arc**: a thin orange curve hugging the right of the crosshair. It shows up only while
+  you spend stamina (jumps after the first, dashes, sprinting) and fades once it's full again. It
+  turns pink, with mushroom dots, during a mushroom boost.
+- **Action pill** under the crosshair: what you can do right there, with its button. For example
+  `[RMB] Deploy Spring`, `[F] Pilot`, or `[F] Hop in barrel!`. If you can't, it says why in red.
+  When you take up the Chisel, Pantograph, Colour Brush or Grapple Gloves, it shows their two
+  mouse verbs for a moment.
+- **Hints**: a few prompts appear only at the right moment, such as `[G] Pass to a teammate` with
+  cheese and a teammate ahead, or `[B] Open Workshop` at base with scrap to spend. Each one retires
+  for good after you've used it twice.
 
-**Score strip**: your team's progress on the left, the enemy's on the right, and your
-**stamina** in the orange bar between them. Jumps after the first, dashes and sprinting use
-stamina; it refills when you stop. It glows pink while a mushroom boost is on.
-
-**The bottom bar**, from left to right:
+**The bottom bar.**
 
 | Part | What it shows | How to use it |
 |---|---|---|
-| Portrait | Your class and team | Change class at your base: **Workshop > Class** |
-| Scrap | Your scrap (46 here) | Spend it in the Workshop. Mine orange scrap blocks to earn it |
-| **Gear** | The one piece of gear you wear, with its state: *ready*, a cooldown in seconds, *on* / *off*, *open* / *closed* / *gliding*... | Press **Tab** (X on a controller) to use it |
-| **+ pad** | Four quick keys around a dot: **T** (top) your first class ability, **Q** (left) and **E** (right) the previous / next thing of the selected slot's kind, **R** (bottom) your last weapon | Press the key shown on the corner of each button |
-| **Hotbar** | Nine slots in five labelled groups. The gold outline is the one in your hand. The number in each slot is how many you have left | **1-9**, the mouse wheel, or **LB / RB** |
-| **Hand label** | What's in your hand ("DIRT IN HAND") and the two hand verbs ("LMB Dig", "RMB Place") | These change with the item; read them when you pick something new |
-| **[I] Pack** (right) | Reminders for the Pack (I), the Workshop (B) and slot selection | |
+| **Your rat** (left) | Portrait, class and team, gold **cheese pips** for the cheese you carry, and your **scrap** | Change class at base: **Workshop > Class**. Mine orange scrap blocks to earn scrap |
+| **4 Smart Pockets** (middle) | Four cards: **1 Blocks**, **2 Mobility**, **3 Traps & Defense**, **4 Tools & Weapons**. The one in your hand is gold and a little bigger, with `< Q` / `E >` tabs. Stacked card edges behind a card mean the pocket holds more than one thing. The item's name is under the cards | **1-4**, the mouse wheel, or **LB / RB** pick a pocket. **Q / E** (D-pad Left / Right), or the pocket's number again, flip to the next item inside it |
+| **Ability badge** (right) | Your class ability, with a clock-wipe cooldown and the seconds left. A second ability sits on a small disc | **T** (D-pad Up); the second ability **X** (D-pad Down) |
+| **Gear badge** (right) | The one piece of gear you wear and its state: *ready*, a cooldown, *on* / *off*, *open* / *closed* / *gliding*. It glows gold while the gear is on | **Tab** (X on a controller) |
 
-The hotbar groups decide what can go in each slot:
+What goes in each pocket is sorted for you:
 
-| Slots | Group | Holds |
-|---|---|---|
-| 1-2 | Blocks | Dirt, stone, ice, team blocks... |
-| 3-4 | Mobility | Ladders, springs, highways, conveyors |
-| 5-6 | Traps & defense | Traps, TNT, gates, sentries |
-| 7-8 | Weapons & tools | Bonk, Wrench, Pump Gun, Pantograph, Colour Brush, Chisel |
-| 9 | Flex | Anything except gear |
+| Pocket | Holds |
+|---|---|
+| 1 Blocks | Dirt, stone, ice, obsidian, painted and team blocks |
+| 2 Mobility | Ladders, springs, wall springs, highways, conveyors, Impulse Grenades, teleporters |
+| 3 Traps & Defense | Traps, Mobile TNT, decoys, Squeaker Pads, gates, stashes, sentries, siege machines |
+| 4 Tools & Weapons | Bonk, Tinker Wrench, Pump Gun, Pantograph, Colour Brush, Chisel |
 
-A greyed slot with only its group name ("Defense" in slot 6) is empty. Fill it from the Pack.
+Anything new you buy or pick up goes into its pocket. It becomes that pocket's item if the pocket
+was empty. When an item runs out, the pocket shows the next one, and the item comes back when you
+have more.
 
 ### With a controller
 
 ![The same HUD with controller prompts](img/controls/02_hud_controller.jpg)
 
-Turn on **Esc > Controller > show controller buttons in prompts** and every prompt shows
-controller buttons instead of keys. Both work either way; the setting only changes what's shown. The + pad becomes the **D-pad** (Up, Left, Right, Down), the
-gear slot shows **X**, the hands become **RT** (dig) and **LT** (place), the Workshop opens with
-**View**, and **LB / RB** step through the whole bar.
+The same screen, showing controller buttons: **RT** digs, **LT** places, **LB / RB** pick a
+pocket, the **D-pad** flips items (Left / Right) and fires abilities (Up / Down), and the gear
+badge shows **X**.
 
-## The Pack (I)
+## Manage Pockets (I)
 
-![The Pack](img/controls/03_pack.jpg)
+![Manage Pockets](img/controls/03_pack.jpg)
 
-The Pack lists everything you own, grouped as Class abilities, Weapons, Gear, Traps and gadgets,
-and Blocks. Each entry shows its count, or *ready* for something with a cooldown. The small
-number in an entry's corner is the hotbar slot it's on right now.
-
-- **Point at an entry** and the right-hand panel says which slots it can go in.
-- **Put it on the bar**: drag it onto a gold-outlined slot in the bar at the bottom, or press
-  **1-9** while pointing at it. You can also click it and then click a slot.
-- **On a controller**: highlight it and press **A** to open **Choose slot**. Move with **LB / RB**
-  or the stick, **A** places it, **B** cancels.
-- Back on the field, **Q / E** swap the selected slot's item for the previous / next one of its
-  kind, so you rarely need to come back here.
-
-The tabs along the top switch between the **Workshop**, **Pack**, **Stash**, **Class** and
-**Colours** pages. **Esc** (or B on a controller) goes back; **Close** shuts the window.
+You never need this in play, because pockets fill and flip by themselves. **Manage Pockets** lists
+everything you own, pocket by pocket. Click an entry (A on a controller) to make it its pocket's
+current item. Open it with **I**, or with the small **Manage Pockets** button in the Workshop.
 
 ## The Workshop (B)
 
 ![The Workshop](img/controls/04_workshop.jpg)
 
-The Workshop opens at your base (a Builder can open it anywhere). Your scrap is top right.
+The Workshop opens at your base; a Builder can open it anywhere. On a controller press **View**,
+then **LB / RB** to switch tabs. It has three tabs:
 
-1. Pick a category on the left (**All**, Defense, Mobility, Construction, Traps, Siege, Gear).
-2. Pick an item in the list. *Owned* shows how many you already have.
-3. The panel at the bottom explains the item, then lists its price, the bundle size, how many you
-   own, your scrap before and after, and which slots it goes in.
-4. Press **Buy**. A gadget goes into your Pack and onto the bar if a matching slot is free; gear
-   is worn straight away, in the Gear slot.
+- **SHOP**:
+  1. A **Recommended for your class** strip sits at the top.
+  2. Under it are category chips and a grid of cards showing each item's icon, name and cost.
+  3. Pick a card and the footer gives a one-line description and a green **BUY - n SCRAP**
+     button. Picking the same card twice also buys it.
+- **TEAM STASH**: your team's shared store of scrap, dirt, stone, ice and obsidian. Use
+  **Deposit Half** or **Deposit All Materials**, or pick one resource and an amount.
+- **CLASS**: change class (at base).
 
-Banked cheese raises scrap's value (the **Scrap value** multiplier shown in the pause menu).
-The **Stash** tab is your team's shared store at base for scrap, dirt, stone, ice and obsidian.
-Pick a resource and an amount, then **Put in stash** or **Take out**, so teammates can share.
+Banked cheese raises what each scrap block is worth. The pause menu shows the current **Scrap
+value**.
+
+## Squeak Ping and emotes
+
+### The ping wheel
+
+![The Squeak Ping wheel, Raiding picked](img/controls/10_ping_wheel.jpg)
+
+**Tap** the ping key (**middle mouse** or **Z**; **Y** on a controller) for a smart ping on
+whatever is under the crosshair. It picks the first of these that fits:
+
+1. an enemy rat: *Enemy Spotted!*, which rides over them for 2 s;
+2. an enemy trap or TNT: *Trap! Watch out!*;
+3. cheese, loose cheese or a vault: *Cheese here!*;
+4. your base while it's being raided: *Defend the vault!*;
+5. cheese in your paws: *Need escort!*, which rides over your head;
+6. anything else: *Dig / Go here!*.
+
+**Hold** the key for the six-slice **ping wheel**: Build Here, Raiding, Stash, Squeak!, Defend and
+Escort. Pick a slice with the mouse (or the left stick) and let go to send it.
+
+- **Escort** calls the nearest free bot teammate to follow close behind you for 15 s.
+- **Defend** sends one bot home to guard the vault.
+- **Squeak!** is a quick salute that everyone nearby hears, and leaves no pin.
+
+On a controller, press **RB** while the wheel is open to flip it to the **Emote Wheel**. With the
+Colour Brush or Pantograph in hand, Y opens their settings instead of pinging.
+
+![A Raiding pin in the world](img/controls/11_ping_pin.jpg)
+
+Each ping stands in the world as a turning paper pin with its icon and words. Your team sees it
+through walls; the enemy never does. You have one pin at a time (a new one replaces it), and each
+lasts 6 s. Send more than 3 pings in 5 s and your rat goes **hoarse** for 3 s.
+
+### Emotes
+
+**Tap H** to repeat your last emote, or **hold H** for the **Emote Wheel**: Cheer, Dance, Taunt,
+Flop and Flip. On a controller, hold **Y** and press **RB**.
+
+- Any movement, jump, dash or trigger cancels an emote at once.
+- You can't emote while piloting a machine or sitting in a cannon.
+- With cheese in your paws you can only Cheer or Taunt.
+- **Careful**: get bonked mid-emote and you fly 25% further.
+
+On the **results screen**, **W A S D** and **Space** emote on your card. On a controller, push the
+left stick any way, and press **Y** to flip.
+
+## Customize Rat: hats, Paper Stocks, emotes
+
+![Customize Rat - Paper Stocks](img/controls/13_paper_stocks.jpg)
+
+**Customize Rat** on the main menu has three tabs:
+
+- **HATS** shows the hats you've unlocked.
+- **PAPER STOCKS** prints a paper pattern on your rat's fur. Your team colour (bandana, vest and
+  ears) always stays readable. Hover over a stock to preview it on the rat, and click to wear it.
+  Your Wind-up Decoys wear your hat and stock too, and online everyone sees them.
+- **EMOTES** has a *Try* button for each emote, played on the preview.
+
+Locked stocks show what unlocks them. **Achievements** keeps the running totals.
+
+| Paper Stock | Unlocked by |
+|---|---|
+| Plain Kraft | always |
+| Corrugated Cardboard | 5 matches played |
+| Notebook Ruled | 40 cheese banked |
+| Blueprint Grid | 500 blocks and gadgets placed |
+| Newspaper Print | 100 scrap earned |
+| Polka-Dot Wrapping | 50 bonks |
+| Greaseproof Cheese Paper | 180 cheese banked |
+| Duct Tape Patchwork | 50 machines scrapped |
+| Origami Gold Foil | 500 cheese and 500 scrap |
+
+## The results screen and Silly Ribbons
+
+![The results screen with a Silly Ribbon](img/controls/12_results_ribbon.jpg)
+
+Each rat gets a card with its match stats. A rat with a memorable match also gets one **Silly
+Ribbon**. Ribbons are handed out in the order below, one per rat, to whoever did it most:
+
+| Ribbon | For |
+|---|---|
+| PANCAKE | Squished by the cat 2+ times |
+| MASTER BAITER | 2+ enemies fooled by your decoys |
+| CANNON FODDER | Fired from a cannon 2+ times |
+| AIR MAIL | 3+ relay passes thrown or caught |
+| FREQUENT FLYER | 25+ seconds in the air |
+| OSHA VIOLATOR | 3+ self-inflicted mishaps (lava, your own blasts on you or a teammate) |
+| ROAD CREW | 10+ highways, conveyors or springs placed |
+| SHOW-OFF | 8+ seconds of emoting |
+| BUTTERPAWS | Dropped the cheese 4+ times |
+| TUNNEL VISION | 60+ blocks dug and nothing banked |
 
 ## The hand in action
 
@@ -107,17 +196,15 @@ Pick a resource and an amount, then **Put in stash** or **Take out**, so teammat
 
 ![Grapple Gloves charging a throw](img/controls/05_gloves_throw.jpg)
 
-Gear that you hold, like the Grapple Gloves, goes into your hand when you press **Tab**. The hand
-label changes to "RAT GRAPPLE GLOVES IN HAND" with **RMB Grab / throw**, and the gear slot is
-outlined gold while they're out.
+Press **Tab** to take the gloves in hand. The gear badge glows gold while they're out.
 
-1. Look at a teammate, a lit Mobile TNT stick, an Impulse Grenade or a Wind-up Decoy and press
+1. Look at a teammate, a lit Mobile TNT stick, an Impulse Grenade or a Wind-up Decoy, and press
    **right mouse** (LT) to lift it over your head. Loose cheese, scrap and stashes up to 5 blocks
    away are yanked into your arms instead.
-2. **Hold** the button to charge. The crosshair text counts the power up ("Throw power 100%")
-   and the dots stretch further.
-3. **Let go** to throw. Dots in the world show the arc before you let go.
-4. **Tab** again puts the gloves away.
+2. **Hold** the button to charge the throw. The action pill counts the power up, and dots in the
+   world show the arc.
+3. **Let go** to throw.
+4. Press **Tab** again to put the gloves away.
 
 If someone is carrying you, **press jump 3 times quickly** to break free.
 
@@ -125,48 +212,52 @@ If someone is carrying you, **press jump 3 times quickly** to break free.
 
 ![A teammate in the cannon's barrel](img/controls/06_cannon_barrel.jpg)
 
-Siege machines are run by one rat at the controls.
-
-- **Take the controls**: look at your team's machine and press **F** (X). Aim with the mouse; fire
-  with **left mouse** (RT).
+- **Take the controls**: look right at your team's machine (within 4.5 blocks) and press **F**
+  (X). Aim with the mouse and fire with **left mouse** (RT).
 - **Climb into the barrel**: while a teammate is at a cannon's controls, look at it and press
-  **F**. The gunner sees "*name* is in the barrel - aim and fire to launch them!" and the aiming
-  dots now show *your* flight. The next shot fires you, for free, carrying up to one cheese.
+  **F**. The pill says `Hop in barrel!`. The gunner's dots now show *your* flight. The next shot
+  fires you for free, carrying up to one cheese.
 - **Climb out** before the shot with **F** or **Space** (X or A).
 
 ### Paper Airplane: gliding
 
 ![Gliding with the Paper Airplane](img/controls/07_glider.jpg)
 
-The Paper Airplane has two states, and **Tab** (X) switches between them. The gear slot says which
-one you're in:
+**Tab** (X) switches the plane between two states, and the gear badge shows which one you're in:
 
-- **open**: you hold the plane up over your head, and every fall becomes a glide. The slot reads
-  *gliding* while you're in the air: you sink slowly and fly forward.
-- **closed**: the plane is put away and a fall is an ordinary fall, so your double jump and ground
-  pound work as usual.
+- **open**: you hold the plane overhead and every fall becomes a glide. The badge reads *gliding*
+  while you're in the air.
+- **closed**: a fall is an ordinary fall, so double jump and ground pound work as usual.
 
-It's bought closed. In the air, **steer by looking** left and right. Carrying cheese makes the glide steeper. Launch off a Super Spring, a cannon or a cliff for the
-  longest flights.
+Steer by looking left and right. Cheese makes the glide steeper. Launch off a Super Spring, a
+cannon or a cliff for the longest flights.
 
 ## The pause menu (Esc)
 
 ![The pause menu](img/controls/08_pause.jpg)
 
-**Esc** (Start) pauses. The tabs along the top:
+**Esc** (Start) pauses. The pages along the top:
 
-- **Controls**: mouse sensitivity, camera distance, invert look, and every key (click a key,
-  then press the new one).
-- **Video**: window mode, V-Sync, frame rate limit, graphics quality (Potato to Papercraft),
-  3D resolution and field of view.
-- **Sound**: master, music and effects volume; **Next song** skips the track and **Test sound**
-  plays a sample.
-- **Controller**: controller prompts on / off, stick look speed, vibration, and every button
-  (**Remap all buttons**, **Reset buttons to default**).
+- **Controls**: mouse sensitivity, camera distance, invert look, **Auto-Sprint**, **Button
+  prompts**, the **Controller Layout** button, and every key (click a key, then press the new
+  one).
+- **Video**: window mode, V-Sync, frame rate limit, graphics quality (Potato to Papercraft), 3D
+  resolution and field of view.
+- **Sound**: master, music and effects volume, **Next song** and **Test sound**.
+- **Controller**: the controller layout, stick look speed, vibration, and every button (**Remap
+  all buttons**, **Reset buttons to default**).
 - **How to Play**: the rules of the current mode.
 
-The **Scrap value** badge shows how much each scrap block is worth right now. At the bottom:
-**Respawn at base**, **Resume**, **Export map**, **Quit to menu** and **Quit game**.
+At the bottom: **Respawn at base**, **Resume**, **Export map**, **Quit to menu** and **Quit game**.
+
+### Controller Layout
+
+![The Controller Layout diagram](img/controls/09_controller_layout.jpg)
+
+**Esc > Controls > Controller Layout** draws a controller with every button labelled with what it
+does. The labels are read from your live bindings, so a remap shows up at once, in Xbox or
+PlayStation names to match your pad. The **Controller** page always shows the layout above its
+button list.
 
 ## Every control
 
@@ -174,49 +265,42 @@ The **Scrap value** badge shows how much each scrap block is worth right now. At
 
 | Action | Keyboard & mouse | Controller |
 |---|---|---|
-| Move | W A S D | Left stick |
-| Look | Mouse | Right stick |
-| Jump, double jump (costs stamina) | Space | A |
-| Climb up a ladder, swim up | hold Space | hold A |
-| Dash (stamina; weaker while carrying cheese) | Shift | B |
-| Sprint | hold Ctrl | tap L3 (on until you stop or run out of stamina) |
-| Climb down, swim down, fly down | hold Ctrl | hold B |
+| Move (auto-sprints while there's stamina and your paws are empty) | W A S D | Left stick |
+| Look / aim | Mouse | Right stick |
+| Jump, double jump (stamina), climb up, swim up | Space | A |
+| Glide (Paper Airplane open, falling) | just fall | same |
+| Dash (stamina; weaker with cheese) | Shift | tap B |
+| Down: climb down, swim down, fly down, dive | hold Ctrl | hold B |
+| Sprint on / off (only with Auto-Sprint switched off) | Caps Lock | tap L3 |
 | Ground pound | land a full double jump flat on a block | same |
 | First / third person | V | R3 |
 | Camera distance | Alt + mouse wheel | - |
 | Respawn at base | Ctrl + K | pause menu |
 
-### The hands
+### Hands, pockets and abilities
 
-Whatever is in your hand decides what the two hands do.
+| Action | Keyboard & mouse | Controller |
+|---|---|---|
+| Dig / bonk / fire a machine / carve / paint | Left mouse | RT |
+| Place / throw / grab / add / pick up a colour (with Ctrl: set a gadget down gently) | Right mouse | LT (hold B: gently) |
+| Pick a pocket (1 Blocks, 2 Mobility, 3 Traps & Defense, 4 Tools & Weapons) | 1-4 or mouse wheel | LB / RB |
+| Flip to the previous / next item in the pocket | Q / E (or the pocket's number again) | D-pad Left / Right |
+| Class ability 1 / 2 | T / X | D-pad Up / Down |
+| Use or toggle your gear | Tab | X (when not aiming right at a machine) |
+| Tool settings (paint colours; turn / mirror / flip a blueprint) | C | Y (with the Colour Brush or Pantograph in hand) |
+
+Whatever is in your hand decides what the two hands do:
 
 | In hand | Left mouse / RT | Right mouse / LT |
 |---|---|---|
 | A block | Dig / bonk | Place it |
-| A gadget (trap, spring, machine, TNT...) | Dig / bonk | Place / throw it (hold Ctrl: set it down gently) |
+| A gadget (trap, spring, machine, TNT...) | Dig / bonk | Place / throw it |
 | Chisel | Carve a microvoxel | Add one |
 | Pantograph | Mark two corners to copy | Paste |
 | Colour Brush | Paint the block | Pick up its colour |
 | Grapple Gloves (after Tab) | Dig / bonk | Grab; hold to charge a throw, let go to throw |
 | Tinker Wrench (Menagerie) | Whack a machine (else dig) | Repair / upgrade a sentry |
 | Pump Gun (Menagerie) | Pump | Hook on / let go |
-| An ability | First ability | Second ability |
-
-**C** (Y on a controller) opens the tool's settings: paint colours, or turn / mirror / flip /
-invert a blueprint.
-
-### The bar, the + pad and gear
-
-| Action | Keyboard | Controller |
-|---|---|---|
-| Pick a slot | 1-9 | - |
-| Step through the bar (wraps 9 to 1) | Mouse wheel | LB / RB |
-| Selected slot: previous thing of its kind from the Pack | Q | D-pad left |
-| Selected slot: next thing of its kind | E | D-pad right |
-| Weapon: your last Bonk / Wrench / Pump Gun | R | D-pad down |
-| Class ability 1 | T | D-pad up |
-| Class ability 2 | X | - (put it on the bar) |
-| **Gear** | **Tab** | **X** (when you're not at or looking at a machine) |
 
 | Gear | Tab / X does |
 |---|---|
@@ -224,44 +308,43 @@ invert a blueprint.
 | Rat Knight Shield | Raise it for 5 s |
 | Bubble Shoes | On / off (on: stepping off an edge blows a bubble to stand on) |
 | Mushroom Bag | Eat a mushroom |
-| Rat Grapple Gloves | Take them in hand / put them away (see above) |
+| Rat Grapple Gloves | Take them in hand / put them away |
 | Paper Airplane | Open it (every fall glides) / close it (an ordinary fall) |
 
-### Cheese
+### Cheese and siege machines
 
-| Action | Keyboard | Controller |
+| Action | Keyboard & mouse | Controller |
 |---|---|---|
 | Pick up cheese | walk over it | same |
 | Drop / toss one cheese | G | hold L3 |
-| Relay pass | G while looking at a teammate in front of you (up to 16 blocks) | hold L3 the same way |
-
-A relay pass is a lob that bends toward your teammate; catching it pops and gives them a 1.5 s
-speed boost. Raid the enemy vault by standing in their base for 3 seconds.
-
-### Siege machines
-
-| Action | Keyboard | Controller |
-|---|---|---|
-| Take the controls of your team's machine | F, looking at it | X |
-| Aim | Mouse | Right stick |
+| **Relay pass** (a curving lob; the catcher gets a 1.5 s speed boost) | G while looking at a teammate ahead (up to 16 blocks) | hold L3 the same way |
+| Take the controls of your team's machine | F, looking right at it | X |
 | Fire the cannon / pump the crane / push the dozer blade | Left mouse | RT |
 | Turn the bulldozer a quarter | A / D | Left stick left / right |
 | Leave the controls | F | X |
 | Pack a machine up | Dig it | RT on it |
-| Climb into a cannon's barrel | F, looking at your team's cannon while a teammate is at its controls | X |
-| Climb back out | F or Space | X or A |
+| Climb into a teammate's cannon barrel / back out | F / F or Space | X / X or A |
+
+Raid the enemy vault by standing in their base for 3 seconds.
+
+### Comms and emotes
+
+| Action | Keyboard & mouse | Controller |
+|---|---|---|
+| **Quick Squeak Ping** (marks the enemy, trap, cheese, vault or escort under the crosshair) | tap Middle mouse or Z | tap Y |
+| **Ping wheel** (Build Here, Raiding, Stash, Squeak!, Defend, Escort) | hold Middle mouse or Z, pick with the mouse, let go | hold Y, pick with the left stick, let go |
+| **Emote wheel** (Cheer, Dance, Taunt, Flop, Flip) | hold H, pick with the mouse (tap H: your last emote) | hold Y, press RB, pick with the left stick |
+| Results screen emotes | W A S D, Space | left stick, Y to flip |
 
 ### Menus
 
 | Action | Keyboard | Controller |
 |---|---|---|
-| Workshop (at your base; a Builder anywhere) / team stash | B | View |
-| Pack | I | through the menu's tabs |
-| Pause, settings, key rebinding, the controller layout | Esc | Start |
+| Workshop: SHOP, TEAM STASH, CLASS (at base; a Builder anywhere) | B | View (LB / RB switch tabs) |
+| Manage Pockets | I | the Workshop's Manage Pockets button |
+| Pause, settings, key rebinding, the Controller Layout | Esc | Start |
 | Lobby: start the match (host) | Enter | - |
-| Menagerie by day: vote for night | F (with no machine in sight) | pause menu, or X with no gear worn |
-
-On the **results screen**, W A S D and Space emote.
+| Menagerie by day: vote for night | F (with no machine in sight) | X with no machine or gear, or the pause menu |
 
 ### Free Build
 

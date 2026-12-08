@@ -2,7 +2,9 @@ extends Node
 ## Screenshots for docs/CONTROLS.md (OUT=dir): one Cheese Race, photographed
 ## in each state the guide explains - the HUD (keyboard and controller
 ## prompts), the Pack, the Workshop, the Grapple Gloves charging a throw, a
-## cannon with a teammate in the barrel, a Paper Airplane glide, the pause menu.
+## cannon with a teammate in the barrel, a Paper Airplane glide, the pause menu,
+## the Squeak Ping wheel and its pin, the Controller Layout, a Silly Ribbon on
+## the results screen and the Paper Stocks page of Customize Rat.
 
 var s: GameSession
 var out := ""
@@ -111,6 +113,25 @@ func _ready() -> void:
 	s.m.release_grip(p)
 	ctl.use_gear()   # (put them away)
 	await frames(20)
+	# the Squeak Ping wheel (held), then the pin it leaves
+	park(p, spot)
+	park(mate, spot + Vector3(-3.0, 0, 2.0))   # (out of the way)
+	ctl.yaw = 0.0
+	ctl.pitch = -0.32
+	ctl.cam_dist = 4.0
+	await frames(20)
+	ctl.comms.press("comms_ping")
+	Input.action_press("comms_ping")
+	for i in int((Config.INPUT_WHEEL_HOLD_S + 0.15) * 60.0):
+		await get_tree().process_frame
+	ctl.comms.mouse(Vector2(0.87, -0.5) * CommsInput.WHEEL_PX)   # (Raiding)
+	await frames(6)
+	await snap("10_ping_wheel")
+	Input.action_release("comms_ping")
+	ctl.comms.release("comms_ping")
+	await frames(30)
+	await snap("11_ping_pin")
+	s.m.pings.clear(p.id)
 	# a cannon, the player at its controls, the teammate in the barrel
 	var cell := Vector3i(spot.floor()) + Vector3i(0, 0, -2)
 	s.m.world.set_block(cell, Blocks.CANNON)
@@ -144,7 +165,40 @@ func _ready() -> void:
 	s.hud.open_dialog("pause")
 	await frames(20)
 	await snap("08_pause")
+	# Esc > Controls > Controller Layout
+	s.hud.show_pause_page("controls")
+	await frames(5)
+	var sps := s.hud.find_children("*", "SettingsPanel", true, false)
+	if not sps.is_empty():
+		var sp: SettingsPanel = sps[0]
+		sp.toggle_layout()
+		await frames(5)
+		var sc := sp.layout_view.get_parent()
+		while sc != null and not sc is ScrollContainer:
+			sc = sc.get_parent()
+		if sc != null:
+			(sc as ScrollContainer).ensure_control_visible(sp.layout_view)
+		await frames(10)
+		await snap("09_controller_layout")
 	s.hud.close_dialog()
 	get_tree().paused = false
+	await frames(10)
+	# a win, with a Silly Ribbon on the results card
+	s.m.count(p, "squished", 3)
+	s.m.scores[p.team] = s.m.goal
+	s.m._check_win(p.team)
+	await frames(60)
+	await snap("12_results_ribbon")
+	# Customize Rat > PAPER STOCKS, back at the main menu
+	s.hud.close_dialog()
+	get_tree().paused = false
+	main.call("show_menu")
+	await frames(20)
+	var menu: MainMenu = main.get("menu")
+	menu._show_customize()
 	await frames(5)
+	menu._custom_tab("stocks")
+	menu._preview_as["stock"] = "blueprint"
+	await frames(20)
+	await snap("13_paper_stocks")
 	get_tree().quit()

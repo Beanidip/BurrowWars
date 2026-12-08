@@ -40,6 +40,16 @@
 | **Silly Ribbons** on the results cards: the authority counts per-match moments, then hands out one ribbon each, by priority, to the top qualifier who has none yet - PANCAKE (squished by the cat 2+), MASTER BAITER (2+ enemies fooled by your decoys), CANNON FODDER (fired 2+), AIR MAIL (3+ relay passes thrown or caught), FREQUENT FLYER (25+ s airborne), OSHA VIOLATOR (3+ self-inflicted mishaps: lava, your own blasts on you or a teammate), ROAD CREW (10+ highways / conveyors / springs), SHOW-OFF (8+ s emoting), BUTTERPAWS (dropped the cheese 4+ times), TUNNEL VISION (60+ blocks dug, nothing banked). Sent with the final results | `match/ribbons.gd`, `match/match.gd`, `match/cat_attack.gd`, `match/siege.gd`, `match/windup.gd`, `ui/results_screen.gd`, `net/` |
 | Tests: `squeak_pings_and_emotes`, `ribbons`, `paper_stocks`; `results_stats_and_emotes` updated (emotes mid-match) | `tests/` |
 
+### Phase 4 - controls guide, Controller Layout, screenshots
+
+| Change | Files |
+|---|---|
+| **Controller Layout**: Esc > Controls has a **Controller Layout** button that opens a cut-paper controller on a cutting mat with every button tagged by what it does and a leader line to it; the Controller page shows it above the button list. Labels come from the live bindings (`Inputs.pad_name`), so a remap shows at once, in Xbox or PlayStation names | `ui/controller_diagram.gd`, `ui/settings_panel.gd` |
+| **`docs/CONTROLS.md` rewritten** for the new interface: the three HUD zones, the 4 Smart Pockets, badges, stamina arc and action pill, Manage Pockets, the 3-tab Workshop, Squeak Ping and the wheels, emotes, Customize Rat and the Paper Stocks unlock table, Silly Ribbons, the Controller Layout, and every control (keyboard and controller) | `docs/CONTROLS.md` |
+| **Guide screenshots** re-shot by `tests/dev/guide_shots.gd`, which now also photographs the Controller Layout, the ping wheel, a ping pin, a results card with a ribbon and the Paper Stocks page | `tests/dev/guide_shots.gd`, `docs/img/controls/` |
+| The comms wheel hides the action pill while it's open (they overlapped) | `ui/hud.gd` |
+| The UI/UX implementation kit's reference mockups are kept in `docs/design/ui_ux_kit/`; the temporary kit folder is gone | `docs/design/ui_ux_kit/` |
+
 ## Unreleased - Cheese relay, rat-launching cannons, gloves grab hazards, Paper Airplane
 
 | Change | Files |
