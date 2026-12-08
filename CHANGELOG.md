@@ -48,6 +48,7 @@
 | **`docs/CONTROLS.md` rewritten** for the new interface: the three HUD zones, the 4 Smart Pockets, badges, stamina arc and action pill, Manage Pockets, the 3-tab Workshop, Squeak Ping and the wheels, emotes, Customize Rat and the Paper Stocks unlock table, Silly Ribbons, the Controller Layout, and every control (keyboard and controller) | `docs/CONTROLS.md` |
 | **Guide screenshots** re-shot by `tests/dev/guide_shots.gd`, which now also photographs the Controller Layout, the ping wheel, a ping pin, a results card with a ribbon and the Paper Stocks page | `tests/dev/guide_shots.gd`, `docs/img/controls/` |
 | The comms wheel hides the action pill while it's open (they overlapped) | `ui/hud.gd` |
+| **`tools/check.sh` green again**: the headless smoke run had 6 failures since Phase 2 (the stamina-arc check counted frames, which fly by headless; Manage Pockets expected dirt the Workshop test had just deposited; GUI mouse picking doesn't happen headless, so the Pantograph hover / click now sends the tile's own signals there). And the gate tripped on an engine error from decompressing an empty block overlay (`on == 0`) in a world snapshot, now skipped | `tests/smoke_runner.gd`, `world/voxel_world.gd` |
 | The UI/UX implementation kit's reference mockups are kept in `docs/design/ui_ux_kit/`; the temporary kit folder is gone | `docs/design/ui_ux_kit/` |
 
 ## Unreleased - Cheese relay, rat-launching cannons, gloves grab hazards, Paper Airplane

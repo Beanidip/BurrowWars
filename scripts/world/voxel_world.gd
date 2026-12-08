@@ -755,7 +755,7 @@ func apply_snapshot(snap: Variant) -> bool:
 	if new_gates == null:
 		return false
 	var new_edited := {}
-	if snap.get("o") is PackedByteArray and snap.get("on") is int and int(snap["on"]) % 8 == 0 and int(snap["on"]) <= raw.size() * 8:
+	if snap.get("o") is PackedByteArray and snap.get("on") is int and int(snap["on"]) > 0 and int(snap["on"]) % 8 == 0 and int(snap["on"]) <= raw.size() * 8:
 		var pairs := (snap["o"] as PackedByteArray).decompress(int(snap["on"]), FileAccess.COMPRESSION_ZSTD).to_int32_array()
 		for k in range(0, pairs.size() - 1, 2):
 			if pairs[k] >= 0 and pairs[k] < raw.size() and pairs[k + 1] >= 0 and pairs[k + 1] < Blocks.COUNT:

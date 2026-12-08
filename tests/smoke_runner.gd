@@ -342,6 +342,7 @@ func _pack_flow(s: GameSession) -> void:
 	## Workshop, buy a Spring (it goes in the Mobility pocket), bumper to it,
 	## LT deploys.
 	var ctl := s.ctl
+	s.player.mats["dirt"] = maxi(int(s.player.mats["dirt"]), 5)   # (the Workshop test deposited it all)
 	ctl.default_layout()
 	ctl.pick_pocket(0)
 	await press("inventory")
@@ -360,10 +361,16 @@ func _pack_flow(s: GameSession) -> void:
 		(scroller as ScrollContainer).ensure_control_visible(panto)   # (scrolled down to the Tools)
 	await frames(3)
 	var at := panto.get_global_rect().get_center()
+	var headless := DisplayServer.get_name() == "headless"   # (no GUI mouse picking: the same signals, sent straight)
 	await mouse_move(at)
+	if headless:
+		panto.mouse_entered.emit()
+		await frames(2)
 	check(s.hud._pack_hl == "pantograph" and s.hud._pack_info.text.contains("Tools & Weapons pocket"), "the mouse over the Pantograph points at it: its pocket named")
 	await mouse_button(at, true)
 	await mouse_button(at, false)
+	if headless:
+		panto.pressed.emit()
 	await frames(2)
 	check(ctl.picks[3] == "pantograph" and ctl.sel == 3 and ctl.tool == PlayerController.Tool.PANTOGRAPH, "a click: the Pantograph is the Tools pocket's item, in hand")
 	check(String(s.hud._pack_bar[3].get_meta("item")) == "pantograph" and String((s.hud._pockets[3].card as Control).get_meta("item")) == "pantograph",
@@ -587,8 +594,10 @@ func _run() -> void:
 	s.player.stamina = s.player.max_stamina()
 	await frames(30)
 	check(s.hud._stamina.alpha < 0.05, "the stamina arc fades away when full (%.2f)" % s.hud._stamina.alpha)
-	s.player.stamina = s.player.max_stamina() * 0.5
-	await frames(8)
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 300:   # (real time: headless frames fly by)
+		s.player.stamina = s.player.max_stamina() * 0.5
+		await frames(1)
 	check(s.hud._stamina.alpha > 0.9 and not s.hud._stamina.boost and s.hud._stamina.frac < 0.8,
 		"and shows half spent when used (%.2f, %.2f)" % [s.hud._stamina.alpha, s.hud._stamina.frac])
 	s.player.shroom_t = 3.0
