@@ -8,10 +8,10 @@ extends Control
 
 const R_OUT := 118.0
 const R_IN := 34.0
-const C_SLICE := Color(0.93, 0.86, 0.70, 0.92)    # kraft paper
-const C_EDGE := Color(0.20, 0.14, 0.09, 0.95)
-const C_PICK := Color(1.0, 0.83, 0.32, 0.98)
-const C_OFF := Color(0.55, 0.5, 0.42, 0.75)
+const C_SLICE := Color(UiKit.CREAM, 0.96)         # cream index card
+const C_EDGE := UiKit.INK
+const C_PICK := Color(UiKit.STICKY, 0.99)         # the slice under the stick: a yellow Post-it
+const C_OFF := Color(UiKit.KRAFT, 0.8)
 const EMOTE_NAMES := {"cheer": "Cheer", "dance": "Dance", "taunt": "Taunt", "flop": "Flop", "flip": "Flip"}
 
 var kind := ""            # "ping" / "emote"
@@ -98,15 +98,15 @@ func _draw() -> void:
 		var label := slice_name(kind, id)
 		var fs := 14
 		var w := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string_outline(_font, Vector2(c.x - w * 0.5, ty), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(1, 1, 1, 0.6))
 		draw_string(_font, Vector2(c.x - w * 0.5, ty), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_EDGE)
 	# the middle: what this wheel is
-	draw_circle(Vector2.ZERO, R_IN - 6.0, Color(0.16, 0.12, 0.09, 0.85))
+	draw_circle(Vector2.ZERO, R_IN - 6.0, Color(UiKit.KRAFT, 0.95))
+	draw_arc(Vector2.ZERO, R_IN - 6.0, 0.0, TAU, 32, UiKit.INK, 1.5, true)
 	var mid_t := "PING" if kind == "ping" else "EMOTE"
 	var mw := _font.get_string_size(mid_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	draw_string(_font, Vector2(-mw * 0.5, 5), mid_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.AMBER)
+	draw_string(_font, Vector2(-mw * 0.5, 5), mid_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.INK)
 	# the how-to pill
 	var hw := _font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var pill := Rect2(Vector2(-hw * 0.5 - 12, R_OUT + 22), Vector2(hw + 24, 26))
-	draw_style_box(UiKit.box(Color(0.16, 0.12, 0.09, 0.88), UiKit.AMBER.darkened(0.2), 12, 2, 4), pill)
+	draw_style_box(UiKit.box(UiKit.CREAM, UiKit.INK_MUTED, 6, 1, 4), pill)
 	draw_string(_font, Vector2(-hw * 0.5, R_OUT + 40), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.INK)

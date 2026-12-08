@@ -54,15 +54,16 @@ func setup() -> void:
 func _ready() -> void:
 	layer = 5
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.08, 0.05, 0.88), UiKit.AMBER, 10, 2, 12))
+	panel.add_theme_stylebox_override("panel", UiKit.paper("sticky", 18, 16))   # (a yellow Post-it, taped up)
 	panel.position = Vector2(16, 110)
 	panel.custom_minimum_size = Vector2(360, 0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
+	UiKit.tape(panel, Vector2(0.5, 0.0), Vector2(80, 24), -3.0)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	panel.add_child(v)
-	_title = UiKit.label("", 17, UiKit.AMBER)
+	_title = UiKit.heading("", 18, UiKit.INK)
 	v.add_child(_title)
 	_text = UiKit.wrapped("", 16)
 	_text.custom_minimum_size = Vector2(340, 0)

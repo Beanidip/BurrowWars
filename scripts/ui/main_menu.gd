@@ -87,6 +87,9 @@ const CUSTOM_TABS := ["hats", "stocks", "emotes"]
 const CUSTOM_TAB_NAMES := {"hats": "HATS", "stocks": "PAPER STOCKS", "emotes": "EMOTES"}
 
 
+var board: PanelContainer   # the kraft pinboard every page sits on
+
+
 func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -111,6 +114,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel := UiKit.panel()
+	board = panel
 	panel.custom_minimum_size = UiKit.MENU_SIZE   # (every page the same size)
 	center.add_child(panel)
 	# ...and on it a kraft pinboard, taped down at the corners
@@ -189,9 +193,9 @@ func _paper_strip(text: String) -> Control:
 	return row
 
 
-static func flagged(b: Button, color: String) -> Button:
-	## A menu button marked with a coloured file-tab flag on its left edge.
-	UiKit.deco(b, "flag_%s.png" % color, Vector2(0, 0.5), Vector2(30, 14), 0.0, Vector2(-9, 0))
+static func flagged(b: Button, color: String, right := false) -> Button:
+	## A menu button marked with a coloured file-tab flag on its left (or right) edge.
+	UiKit.deco(b, "flag_%s.png" % color, Vector2(1.0 if right else 0.0, 0.5), Vector2(30, 14), 180.0 if right else 0.0, Vector2(9 if right else -9, 0))
 	return b
 
 
@@ -204,9 +208,12 @@ func _show_home() -> void:
 	_page.add_child(col)
 	var play := UiKit.primary(Icons.on_button(UiKit.button("Cheese Race / Scrap Race (Bots)", _show_setup, Vector2(340, 50)), "cheese"), 20)
 	if not bool(Config.get_value("tutorial_done")):
-		var hint := UiKit.label("New here? Try Learn to Play first - about five minutes.", 15, UiKit.AMBER)
+		var hint := UiKit.heading("New here? Try Learn to Play first - about five minutes.", 15, UiKit.INK)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(hint)
+		var gap := Control.new()   # (room for the tape on the Play note)
+		gap.custom_minimum_size = Vector2(0, 6)
+		col.add_child(gap)
 	col.add_child(play)
 	UiKit.tape(play, Vector2(0.5, 0.0), Vector2(70, 22), 2.0)
 	UiKit.deco(play, "star_gold.png", Vector2(1.0, 0.0), Vector2(34, 33), 14.0, Vector2(-2, 2))
@@ -232,7 +239,7 @@ func _show_home() -> void:
 	trophies.add_theme_constant_override("icon_max_width", 26)
 	trophies.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	trophies.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pair.add_child(flagged(trophies, "orange"))
+	pair.add_child(flagged(trophies, "orange", true))
 	var settings_b := flagged(Icons.on_button(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 40)), "gear"), "teal")
 	col.add_child(settings_b)
 	# up and down the list pass through Customize Rat (Achievements is to its right)
@@ -985,7 +992,7 @@ func _show_achievements() -> void:
 		var name_l := UiKit.label(String(Career.NAMES[k]), 17)
 		name_l.custom_minimum_size = Vector2(165, 0)
 		line.add_child(name_l)
-		var v := UiKit.label(str(Career.total(k)), 17, UiKit.AMBER)
+		var v := UiKit.heading(str(Career.total(k)), 17, UiKit.INK)
 		v.custom_minimum_size = Vector2(56, 0)
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		line.add_child(v)
@@ -1004,9 +1011,18 @@ func _show_achievements() -> void:
 	for a: Array in Career.ACHIEVEMENTS:
 		var have := Career.total(a[2])
 		var done := have >= int(a[3])
-		var l := UiKit.label(("[x]  " if done else "[  ]  ") + String(a[0]) + "  -  " + String(a[1]) +
-			("" if done else "  (%d/%d)" % [have, int(a[3])]), 14, UiKit.AMBER if done else UiKit.INK_MUTED)
-		miles.add_child(l)
+		# an inked check box: ticked in green when it's done
+		var mrow := HBoxContainer.new()
+		mrow.add_theme_constant_override("separation", 6)
+		var box := UiKit._texture(UiKit.tex("check_on.png" if done else "check_off.png"), Vector2(16, 16))
+		box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mrow.add_child(box)
+		var l := UiKit.label(String(a[0]) + "  -  " + String(a[1]) +
+			("" if done else "  (%d/%d)" % [have, int(a[3])]), 14, UiKit.INK if done else UiKit.INK_MUTED)
+		if done:
+			l.add_theme_font_override("font", UiKit.display_font())
+		mrow.add_child(l)
+		miles.add_child(mrow)
 	# hats
 	var hats := VBoxContainer.new()
 	hats.add_theme_constant_override("separation", 3)
@@ -1023,11 +1039,11 @@ func _show_achievements() -> void:
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		line.add_child(icon)
 		var open := Hats.is_unlocked(id)
-		var nl := UiKit.label(String(Hats.NAMES[id]), 14, UiKit.AMBER if open else UiKit.INK)
+		var nl := UiKit.label(String(Hats.NAMES[id]), 14, UiKit.INK)
 		nl.custom_minimum_size = Vector2(104, 0)
 		line.add_child(nl)
 		if open:
-			line.add_child(UiKit.label("Unlocked", 14, UiKit.AMBER))
+			line.add_child(UiKit.heading("Unlocked", 14, UiKit.STAMP.darkened(0.25)))
 		else:
 			var bar := ProgressBar.new()
 			bar.custom_minimum_size = Vector2(48, 10)

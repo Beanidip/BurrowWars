@@ -1786,9 +1786,10 @@ func _dialog_header(v: VBoxContainer, title: String, close_key: String) -> void:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
 	if _dialog_kind == "inventory" and m.can_shop(rat):
-		h.add_child(UiKit.button("< Workshop", open_dialog.bind("workshop"), Vector2(150, 36)))   # (where it's reached from on a controller)
-	h.add_child(UiKit.button("Close [%s]" % (Inputs.back_name() if Inputs.using_pad else close_key), close_dialog, Vector2(140, 36)))
+		h.add_child(UiKit.button("< Workshop", open_dialog.bind("workshop"), Vector2(150, 38)))   # (where it's reached from on a controller)
+	h.add_child(UiKit.sticker(UiKit.button("Close [%s]" % (Inputs.back_name() if Inputs.using_pad else close_key), close_dialog, Vector2(140, 38))))
 	v.add_child(h)
+	_clip_board(v)
 
 
 func _menu_top(v: VBoxContainer) -> void:
@@ -1799,33 +1800,52 @@ func _menu_top(v: VBoxContainer) -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(gap)
-	var purse := PanelContainer.new()
-	purse.add_theme_stylebox_override("panel", UiKit.skin("chip.png", UiKit.BTN_EDGE, UiKit.box(UiKit.WOOD_DARK, UiKit.AMBER, 6, 2, 6), 14, 6))
+	var purse := PanelContainer.new()   # (your scrap: a gold price tag)
+	purse.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky", 16, 5, PURSE_TINT))
 	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var ph := HBoxContainer.new()
 	ph.add_theme_constant_override("separation", 8)
 	ph.add_child(Icons.rect("scrap", 22))
-	_dialog_scrap = UiKit.label("", 17, UiKit.AMBER)
-	_dialog_scrap.add_theme_constant_override("outline_size", 4)
+	_dialog_scrap = UiKit.heading("", 18)
 	ph.add_child(_dialog_scrap)
 	purse.add_child(ph)
 	top.add_child(purse)
-	top.add_child(UiKit.button("Close [%s]" % (Inputs.back_name() if Inputs.using_pad else Inputs.key_name("workshop")), close_dialog, Vector2(130, 38)))
+	var close := UiKit.sticker(UiKit.button("Close [%s]" % (Inputs.back_name() if Inputs.using_pad else Inputs.key_name("workshop")), close_dialog, Vector2(130, 40)))
+	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(close)
 	v.add_child(top)
+	_clip_board(v)
+
+
+const PURSE_TINT := Color(1.0, 0.84, 0.5)   # (a sticky note tinted into a gold tag)
+
+
+func _clip_board(v: VBoxContainer) -> void:
+	## The dialog is a kraft clipboard: a steel binder clip on its top edge.
+	var root := v.get_meta("root", null) as Control
+	if root == null or root.get_child_count() < 2:
+		return
+	var board := root.get_child(1) as PanelContainer
+	if board != null and board.get_node_or_null("Deco") == null:
+		UiKit.deco(board, "binder_clip.png", Vector2(0.5, 0.0), Vector2(58, 72), 0.0, Vector2(30, -4))
 
 
 func _dialog_tabs(v: BoxContainer) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
+	h.add_theme_constant_override("separation", -4)   # (folder tabs overlap a little)
+	var colors := ["yellow", "blue", "peach", "green"]
+	var i := 0
 	for kind: String in _tab_kinds():
 		var b := Icons.on_button(UiKit.button(String(TAB_NAMES[kind]), func() -> void:
 			if _dialog_kind != kind:
-				open_dialog(kind), Vector2(150, 40)), String(TAB_ICONS[kind]))
+				open_dialog(kind), Vector2(160, 42)), String(TAB_ICONS[kind]))
 		b.toggle_mode = true
 		b.button_pressed = kind == _dialog_kind
 		b.set_meta("tab", kind)
-		if kind == _dialog_kind:
-			UiKit.primary(b, 18)   # (the open tab: gold)
+		UiKit.tab_button(b, String(colors[i % colors.size()]), kind == _dialog_kind)
+		b.add_theme_font_size_override("font_size", 18)
+		i += 1
 		var why := tab_access(kind)
 		if why != "":
 			b.modulate = Color(1, 1, 1, 0.55)   # (still opens: on why)
@@ -1879,7 +1899,7 @@ func _fill_workshop(v: VBoxContainer, kind: String) -> void:
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER
 		cv.add_theme_constant_override("separation", 14)
 		card.add_child(cv)
-		var l := UiKit.wrapped(why, 22, C_PAPER)
+		var l := UiKit.wrapped(why, 22, UiKit.INK)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(l)
 		var pb := UiKit.button("Manage Pockets", open_dialog.bind("inventory"), Vector2(240, 48))
@@ -1932,8 +1952,7 @@ func _shop_card(id: String, wide: bool) -> Button:
 	box.add_theme_constant_override("separation", 8 if wide else 0)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var name_l := UiKit.label(_card_name(String(item["name"])), 15)
-	name_l.add_theme_constant_override("outline_size", 4)
+	var name_l := UiKit.heading(_card_name(String(item["name"])), 16)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1945,8 +1964,7 @@ func _shop_card(id: String, wide: bool) -> Button:
 	price.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	price.add_child(Icons.rect("scrap", 16))
-	var cl := UiKit.label(_price_text(id), 15, UiKit.AMBER)
-	cl.add_theme_constant_override("outline_size", 4)
+	var cl := UiKit.heading(_price_text(id), 15, UiKit.AMBER)
 	price.add_child(cl)
 	if not _price_labels.has(id):
 		_price_labels[id] = []
@@ -1960,6 +1978,9 @@ func _shop_card(id: String, wide: bool) -> Button:
 		box.add_child(name_l)
 		box.add_child(own)
 		box.add_child(price)
+		# a yellow Post-it taped on
+		UiKit._set_styles(b, UiKit.paper("btn_sticky", 12, 6), UiKit.paper("btn_sticky", 12, 6, Color(1.04, 1.02, 0.94)), UiKit.paper("btn_sticky", 12, 6, Color(0.92, 0.88, 0.78)))
+		UiKit.tape(b, Vector2(0.5, 0.0), Vector2(58, 20), -4.0)
 	else:
 		box.add_child(name_l)
 		box.add_child(ic)
@@ -2001,31 +2022,29 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 	# the class's Recommended strip
 	var recs := recommended()
 	if not recs.is_empty():
-		var rec := PanelContainer.new()
-		rec.add_theme_stylebox_override("panel", UiKit.box(Color(C_GOLD, 0.16), C_GOLD.darkened(0.25), 8, 2, 8))
-		var rv := VBoxContainer.new()
-		rv.add_theme_constant_override("separation", 4)
-		rec.add_child(rv)
-		var rh := UiKit.label("RECOMMENDED FOR %s" % String(rat.cls["name"]).to_upper(), 14, C_GOLD)
-		rh.add_theme_constant_override("outline_size", 3)
+		var rec := VBoxContainer.new()
+		rec.add_theme_constant_override("separation", 6)
+		var rv := rec
+		var rh := UiKit.heading("RECOMMENDED FOR %s" % String(rat.cls["name"]).to_upper(), 15, UiKit.INK_MUTED)
 		rv.add_child(Icons.with_icon(rat.class_id, rh, 18) if Icons.tex(rat.class_id) != null else rh)
 		var rr := HBoxContainer.new()
-		rr.add_theme_constant_override("separation", 8)
+		rr.add_theme_constant_override("separation", 14)
 		rv.add_child(rr)
 		for id: String in recs:
 			rr.add_child(_shop_card(id, true))
 		right.add_child(rec)
 	# the category chips
 	var chips := HBoxContainer.new()
-	chips.add_theme_constant_override("separation", 4)
+	chips.add_theme_constant_override("separation", 2)
 	var pages := shop_pages(items)
 	if not pages.has(shop_page):
 		shop_page = "all"
 	for page: String in pages:
-		var b := UiKit.button(String(ClassDefs.CAT_NAMES[page]), _shop_page.bind(page), Vector2(0, 34))
+		var b := UiKit.button(String(ClassDefs.CAT_NAMES[page]), _shop_page.bind(page), Vector2(0, 36))
 		b.icon = Icons.tex(String(CAT_ICONS[page]))
 		b.expand_icon = false
-		b.add_theme_font_size_override("font_size", 15)
+		UiKit.tab_button(b, "manila", page == shop_page)
+		b.add_theme_font_size_override("font_size", 17)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.toggle_mode = true
 		b.button_pressed = page == shop_page
@@ -2059,7 +2078,8 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 		_focus_pick = grid.get_child(0) as Control
 	# the footer: the picked item's sentence and the one green Buy button
 	var card2 := PanelContainer.new()
-	card2.add_theme_stylebox_override("panel", UiKit.well(8))
+	card2.add_theme_stylebox_override("panel", UiKit.paper("graph", 14, 8))
+	UiKit.tape(card2, Vector2(0.5, 0.0), Vector2(84, 24), 2.0)
 	right.add_child(card2)
 	_shop_card_box = HBoxContainer.new()
 	_shop_card_box.add_theme_constant_override("separation", 12)
@@ -2091,31 +2111,39 @@ func _show_item(id: String) -> void:
 	var text := VBoxContainer.new()
 	text.add_theme_constant_override("separation", 0)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_child(UiKit.heading(_card_name(String(item["name"])), 19))
-	var desc := UiKit.label(first_sentence(ClassDefs.describe(id)), 15, UiKit.INK_MUTED)
+	text.custom_minimum_size = Vector2(120, 0)
+	text.add_child(UiKit.heading(_card_name(String(item["name"])), 20))
+	var desc := UiKit.label(first_sentence(ClassDefs.describe(id)), 15, UiKit.INK)
 	desc.clip_text = true
 	desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	desc.custom_minimum_size = Vector2(560, 0)
+	desc.custom_minimum_size = Vector2(40, 0)
 	desc.tooltip_text = ClassDefs.describe(id)
 	text.add_child(desc)
-	_shop_detail = UiKit.label("", 14, C_TEAL)   # price, bundle, owned, balance after (kept live)
-	_shop_detail.add_theme_constant_override("outline_size", 3)
-	_shop_detail.clip_text = true
-	_shop_detail.custom_minimum_size = Vector2(560, 0)
-	text.add_child(_shop_detail)
-	_shop_card_box.add_child(text)
+	var low := HBoxContainer.new()
+	low.add_theme_constant_override("separation", 6)
 	var dest := PlayerController.destination(id)
 	if dest != "":
-		var badge := PanelContainer.new()
-		badge.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.8), SLOT_GOLD.darkened(0.2), 6, 2, 6))
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		# where it goes when you buy it: an ink arrow, then "[4] Gizmos"
+		var badge := HBoxContainer.new()
+		badge.add_theme_constant_override("separation", 6)
 		badge.set_meta("destination", dest)
-		var bl := UiKit.label(dest, 16, SLOT_GOLD)
-		bl.add_theme_constant_override("outline_size", 3)
-		badge.add_child(Icons.with_icon(String(CAT_ICONS.get(PlayerController.shop_category(id), "pack")), bl, 18))
 		badge.tooltip_text = "Where it goes when you buy it"
-		_shop_card_box.add_child(badge)
-	var buy := _green(UiKit.button(_buy_text(id), _buy.bind(id), Vector2(230, 52)))
+		var arrow := UiKit._texture(UiKit.tex("arrow_right.png"), Vector2(21, 14))
+		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		badge.add_child(arrow)
+		badge.add_child(Icons.rect(String(CAT_ICONS.get(PlayerController.shop_category(id), "pack")), 18))
+		badge.add_child(UiKit.heading(dest.trim_prefix("-> "), 16))
+		low.add_child(badge)
+		low.add_child(UiKit.label(" • ", 14, UiKit.INK_MUTED))
+	_shop_detail = UiKit.label("", 14, UiKit.INK_MUTED)   # price, bundle, owned, balance after (kept live)
+	_shop_detail.clip_text = true
+	_shop_detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_shop_detail.custom_minimum_size = Vector2(40, 0)
+	_shop_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	low.add_child(_shop_detail)
+	text.add_child(low)
+	_shop_card_box.add_child(text)
+	var buy := _green(UiKit.button(_buy_text(id), _buy.bind(id), Vector2(240, 58)))
 	_buy_button = buy
 	_buy_id = id
 	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2123,19 +2151,8 @@ func _show_item(id: String) -> void:
 
 
 static func _green(b: Button) -> Button:
-	## The one chunky green Buy button.
-	var g := Color(0.27, 0.58, 0.24)
-	b.add_theme_stylebox_override("normal", UiKit.box(g, g.lightened(0.35), 10, 3, 8))
-	b.add_theme_stylebox_override("hover", UiKit.box(g.lightened(0.12), Color.WHITE, 10, 3, 8))
-	b.add_theme_stylebox_override("focus", UiKit.box(Color(0, 0, 0, 0), Color.WHITE, 10, 3, 8))
-	b.add_theme_stylebox_override("pressed", UiKit.box(g.darkened(0.2), g, 10, 3, 8))
-	b.add_theme_stylebox_override("disabled", UiKit.box(Color(0.3, 0.3, 0.28), Color(0.45, 0.45, 0.42), 10, 3, 8))
-	for c: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		b.add_theme_color_override(c, Color.WHITE)
-	b.add_theme_color_override("font_outline_color", Color(0.08, 0.2, 0.06))
-	b.add_theme_constant_override("outline_size", 4)
-	b.add_theme_font_size_override("font_size", 19)
-	return b
+	## The one green rubber-stamp action (BUY).
+	return UiKit.stamp(b, 21)
 
 
 func _shop_row(id: String) -> void:
@@ -2167,9 +2184,9 @@ func _fill_stash(right: VBoxContainer) -> void:
 	var quick := HBoxContainer.new()
 	quick.add_theme_constant_override("separation", 10)
 	quick.alignment = BoxContainer.ALIGNMENT_CENTER
-	var half := UiKit.primary(UiKit.button("Deposit Half", deposit_materials.bind(0.5), Vector2(250, 48)), 19)
+	var half := UiKit.stamp(UiKit.button("Deposit Half", deposit_materials.bind(0.5), Vector2(250, 54)), 19)
 	quick.add_child(half)
-	quick.add_child(UiKit.primary(UiKit.button("Deposit All Materials", deposit_materials.bind(1.0), Vector2(300, 48)), 19))
+	quick.add_child(UiKit.stamp(UiKit.button("Deposit All Materials", deposit_materials.bind(1.0), Vector2(300, 54)), 19))
 	right.add_child(quick)
 	var well := _inset()
 	right.add_child(well)
@@ -2194,7 +2211,6 @@ func _fill_stash(right: VBoxContainer) -> void:
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(Icons.rect(key, 28))
 		var lbl := UiKit.label("", 17)
-		lbl.add_theme_constant_override("outline_size", 4)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_stash_labels[key] = lbl
 		h.add_child(lbl)
@@ -2204,7 +2220,7 @@ func _fill_stash(right: VBoxContainer) -> void:
 	_focus_pick = half
 	# the one transfer control
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiKit.well(10))
+	card.add_theme_stylebox_override("panel", UiKit.paper("graph", 14, 8))
 	right.add_child(card)
 	var ctl_row := HBoxContainer.new()
 	ctl_row.add_theme_constant_override("separation", 10)
@@ -2393,7 +2409,7 @@ func _change_class(id: String) -> void:
 func _say(text: String, is_error: bool) -> void:
 	if _dialog_notice != null:
 		_dialog_notice.text = text
-		_dialog_notice.add_theme_color_override("font_color", UiKit.team_ink(1) if is_error else Color(0.6, 0.95, 0.55))
+		_dialog_notice.add_theme_color_override("font_color", UiKit.STICKER.darkened(0.25) if is_error else UiKit.STAMP.darkened(0.2))
 
 
 func _fill_colors(v: VBoxContainer) -> void:
@@ -2494,11 +2510,12 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	if not (["all"] + PACK_CATS).has(pack_page):
 		pack_page = "all"
 	var chips := HBoxContainer.new()
-	chips.add_theme_constant_override("separation", 4)
+	chips.add_theme_constant_override("separation", 2)
 	for page: String in ["all"] + PACK_CATS:
-		var cb := UiKit.button(String(ClassDefs.CAT_NAMES[page]), _pack_page.bind(page), Vector2(0, 32))
+		var cb := UiKit.button(String(ClassDefs.CAT_NAMES[page]), _pack_page.bind(page), Vector2(0, 36))
 		cb.icon = Icons.tex(String(CAT_ICONS[page]))
-		cb.add_theme_font_size_override("font_size", 15)
+		UiKit.tab_button(cb, "manila", page == pack_page)
+		cb.add_theme_font_size_override("font_size", 17)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.toggle_mode = true
 		cb.button_pressed = page == pack_page
@@ -2522,8 +2539,7 @@ func _fill_inventory(v: VBoxContainer) -> void:
 		var entries: Array = sec[1]
 		if pack_page != "all" and String(sec[0]) != String(ClassDefs.CAT_NAMES[pack_page]):
 			continue
-		var head := UiKit.label(String(sec[0]) + ("  (empty)" if entries.is_empty() else ""), 15, C_KRAFT)
-		head.add_theme_constant_override("outline_size", 3)
+		var head := UiKit.heading(String(sec[0]) + ("  (empty)" if entries.is_empty() else ""), 16, UiKit.INK_MUTED)
 		list.add_child(head)
 		if entries.is_empty():
 			continue
@@ -2540,32 +2556,37 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	if _focus_pick == null:
 		_focus_pick = first
 	# the inspector: the entry under the mouse / focus
-	var insp := PanelContainer.new()
-	insp.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.55), C_KRAFT.darkened(0.4), 8, 2, 10))
+	var insp := PanelContainer.new()   # (a manila card, paperclipped on)
+	insp.add_theme_stylebox_override("panel", UiKit.paper("manila", 18, 16))
 	insp.custom_minimum_size = Vector2(300, 0)
+	UiKit.deco(insp, "paperclip.png", Vector2(1.0, 0.0), Vector2(18, 56), 8.0, Vector2(-24, 6))
 	body.add_child(insp)
 	var iv := VBoxContainer.new()
 	iv.add_theme_constant_override("separation", 4)
 	insp.add_child(iv)
 	_pack_name = UiKit.heading("", 22)
 	iv.add_child(_pack_name)
-	_pack_info = UiKit.wrapped("", 15, C_PAPER)
+	_pack_info = UiKit.wrapped("", 15, UiKit.INK)
 	_pack_info.custom_minimum_size = Vector2(280, 0)
 	_pack_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	iv.add_child(_pack_info)
-	_pack_how = UiKit.wrapped("", 14, C_TEAL)
+	_pack_how = UiKit.wrapped("", 14, UiKit.INK_MUTED)
 	_pack_how.custom_minimum_size = Vector2(280, 0)
 	iv.add_child(_pack_how)
 	# the pockets as they are now (they change as you pick)
+	var tray := PanelContainer.new()   # (on a strip of graph paper)
+	tray.add_theme_stylebox_override("panel", UiKit.paper("graph", 22, 6))
+	tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(tray)
 	var strip := HBoxContainer.new()
-	strip.add_theme_constant_override("separation", 14)
+	strip.add_theme_constant_override("separation", 22)
 	strip.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(strip)
+	tray.add_child(strip)
 	_pack_bar.clear()
 	for p in PlayerController.POCKETS.size():
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 1)
-		var cap := UiKit.label("%d  %s" % [p + 1, PlayerController.POCKET_NAME[PlayerController.POCKETS[p]]], 13, C_KRAFT)
+		var cap := UiKit.heading("%d  %s" % [p + 1, PlayerController.POCKET_NAME[PlayerController.POCKETS[p]]], 14, UiKit.INK_MUTED)
 		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(cap)
 		var s := _slot("", "")
@@ -2595,17 +2616,17 @@ func _pack_tile(it: String) -> Button:
 	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(ic)
-	var nl := UiKit.label(ctl.short_name(it), 12, C_PAPER)
+	var nl := UiKit.heading(ctl.short_name(it), 13)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.clip_text = true
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nl.custom_minimum_size = Vector2(90, 0)
 	col.add_child(nl)
-	var cl := UiKit.label(_item_count(it), 12, C_KRAFT)
+	var cl := UiKit.label(_item_count(it), 12, UiKit.INK_MUTED)
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(cl)
 	b.add_child(col)
-	b.set_meta("where", UiKit.label("", 12, SLOT_GOLD))   # (a mark on each pocket's own item)
+	b.set_meta("where", UiKit.heading("", 13, UiKit.AMBER))   # (a mark on each pocket's own item)
 	var where := b.get_meta("where") as Label
 	where.position = Vector2(4, 1)
 	where.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2641,10 +2662,8 @@ func _add_star(card: Control, id: String) -> void:
 	if not PlayerController.can_star(id):
 		return
 	var sb := TextureButton.new()
-	sb.texture_normal = Icons.tex("star")
 	sb.ignore_texture_size = true
 	sb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	sb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sb.custom_minimum_size = Vector2(22, 22)
 	sb.size = Vector2(22, 22)
 	sb.focus_mode = Control.FOCUS_NONE
@@ -2663,8 +2682,10 @@ func _add_star(card: Control, id: String) -> void:
 
 
 func _style_star(sb: TextureButton, id: String) -> void:
+	## A gold star sticker when starred, an empty ink outline when not.
 	var on := ctl != null and ctl.is_starred(id)
-	sb.modulate = Color(1, 1, 1, 1) if on else Color(0.55, 0.5, 0.42, 0.55)
+	sb.texture_normal = UiKit.tex("star_gold.png" if on else "star_outline.png")
+	sb.modulate = Color(1, 1, 1, 1) if on else Color(1, 1, 1, 0.7)
 	sb.tooltip_text = ("Starred: also in Favorites (%s). Click to unstar." if on
 		else "Star it: it also shows in Favorites (%s).") % Inputs.key_name("pocket_2")
 
@@ -2822,17 +2843,21 @@ func _fill_pause(v: VBoxContainer) -> void:
 		row.add_theme_constant_override("separation", 8)
 		plate.add_child(row)
 		row.add_child(Icons.rect("nest" if m.menagerie.on else ("scrap" if m.scrap_race else "cheese"), 22))
-		var il := UiKit.label(info, 16, UiKit.AMBER)
+		var il := UiKit.heading(info, 16)
 		il.name = "MatchInfo"
 		row.add_child(il)
 		v.add_child(plate)
 	pause_page = ""
 	_pause_tabs.clear()
-	var tabs := HBoxContainer.new()
-	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	tabs.add_theme_constant_override("separation", 6)
+	var tabs := HBoxContainer.new()   # (the folder's coloured index tabs)
+	tabs.alignment = BoxContainer.ALIGNMENT_BEGIN
+	tabs.add_theme_constant_override("separation", -2)
+	var ti := 0
 	for page: String in PAUSE_PAGES:
-		var b := UiKit.button(String(PAUSE_PAGES[page]), show_pause_page.bind(page), Vector2(150, 36))
+		var b := UiKit.button(String(PAUSE_PAGES[page]), show_pause_page.bind(page), Vector2(150, 40))
+		UiKit.tab_button(b, String(UiKit.TAB_COLORS[(ti + 1) % UiKit.TAB_COLORS.size()]))
+		b.add_theme_font_size_override("font_size", 17)
+		ti += 1
 		b.toggle_mode = true
 		b.set_meta("pause_tab", page)
 		_pause_tabs[page] = b
@@ -2842,10 +2867,14 @@ func _fill_pause(v: VBoxContainer) -> void:
 		var hint := UiKit.label("%s / %s switch pages" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)], 14, UiKit.INK_MUTED)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(hint)
-	var sc := UiKit.scroll(360)
+	var folder := PanelContainer.new()   # (the pages: a manila folder under the tabs)
+	folder.add_theme_stylebox_override("panel", UiKit.paper("manila", 16, 12))
+	folder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(folder)
+	var sc := UiKit.scroll(330)
 	(sc[0] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_pause_body = sc[1]
-	v.add_child(sc[0])
+	folder.add_child(sc[0])
 	show_pause_page(_pause_last)   # (it opens on the page you used last, so it's never blank)
 	# things a keyboard does with a key of their own, as buttons for a controller
 	var acts := HBoxContainer.new()
@@ -2888,9 +2917,9 @@ func _fill_pause(v: VBoxContainer) -> void:
 	h.add_child(resume)
 	if not m.replica:   # offline or hosting: you hold the real map
 		h.add_child(UiKit.button("Export map", export_map, Vector2(180, 44)))
-	h.add_child(UiKit.button("Quit to menu", _exit, Vector2(180, 44)))
+	h.add_child(UiKit.sticker(UiKit.button("Quit to menu", _exit, Vector2(180, 44))))
 	if not OS.has_feature("web"):   # (a browser tab has no desktop to quit to)
-		var quit := UiKit.button("Quit game", func() -> void: pass, Vector2(180, 44))
+		var quit := UiKit.sticker(UiKit.button("Quit game", func() -> void: pass, Vector2(180, 44)))
 		quit.pressed.connect(_quit_pressed.bind(quit))
 		h.add_child(quit)
 	v.add_child(h)

@@ -43,11 +43,11 @@ var _shown_sig := ""             # the tallies last drawn (they can arrive after
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0.05, 0.035, 0.02, 0.86)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
+	var mat := Panel.new()   # (the teal cutting mat everything is laid out on)
+	mat.add_theme_stylebox_override("panel", UiKit.paper("mat", 0, 0))
+	mat.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(mat)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right"]:
@@ -56,19 +56,30 @@ func _ready() -> void:
 	margin.add_theme_constant_override("margin_bottom", 14)
 	add_child(margin)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 10)
 	margin.add_child(v)
+	# the header: a cream index card taped to the mat
+	var head_row := HBoxContainer.new()
+	head_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(head_row)
+	var head_card := PanelContainer.new()
+	head_card.add_theme_stylebox_override("panel", UiKit.paper("card", 34, 10))
+	head_card.custom_minimum_size = Vector2(820, 0)
+	UiKit.tape(head_card, Vector2(0.06, 0.08), Vector2(84, 26), -32.0)
+	UiKit.tape(head_card, Vector2(0.94, 0.08), Vector2(84, 26), 32.0)
+	head_row.add_child(head_card)
+	var top_v := VBoxContainer.new()
+	top_v.add_theme_constant_override("separation", 2)
+	head_card.add_child(top_v)
 
 	var team := maxi(m.winner, 0)
 	var mm := m.menagerie.on
 	var heading := "%s TEAM WINS!" % Match.TEAM_NAMES[team].to_upper()
 	if mm:
 		heading = "RATS WIN!" if m.winner == 0 else "THE BURROW HAS FALLEN - RATS LOSE"
-	var title := UiKit.label(heading, 42, (Color(0.95, 0.45, 0.85) if m.winner == 0 else Color(0.85, 0.3, 0.25)) if mm else UiKit.TEAM[team])
+	var title := UiKit.heading(heading, 40, (Color("a8327f") if m.winner == 0 else UiKit.STICKER.darkened(0.15)) if mm else UiKit.team_ink(team))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_constant_override("outline_size", 8)
-	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	v.add_child(title)
+	top_v.add_child(title)
 	var mine := me != null and me.team == m.winner
 	var cheer := "The scrap heap is yours. Squeak with pride!" if m.scrap_race else "The golden cheese is yours. Squeak with pride!"
 	if mm:
@@ -76,7 +87,7 @@ func _ready() -> void:
 		cheer = "The colony held out against the machines. Squeak with pride!"
 	var sub := UiKit.label(cheer if mine else ("The machines carried off the last of the cheese." if mm else "Out-burrowed this time. Dig faster, bonk harder!"), 17)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(sub)
+	top_v.add_child(sub)
 	var line := "Blue %d  -  %d Red        Match time %d:%02d        Final scrap value x%.2f" % [
 		m.scores[0], m.scores[1], int(m.time) / 60, int(m.time) % 60, m.multiplier()]
 	if mm:
@@ -85,23 +96,31 @@ func _ready() -> void:
 	elif m.scrap_race:
 		line = "SCRAP RACE   Blue %d  -  %d Red scrap        Cheese banked %d - %d (scrap value x%.2f / x%.2f)        Match time %d:%02d" % [
 			m.scores[0], m.scores[1], m.vault[0], m.vault[1], m.multiplier(0), m.multiplier(1), int(m.time) / 60, int(m.time) % 60]
-	var score := UiKit.label(line, 15, UiKit.AMBER)
+	var score := UiKit.heading(line, 15, UiKit.AMBER)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(score)
-	var how := UiKit.label(objective_line(), 17, UiKit.INK)
+	top_v.add_child(score)
+	var how := UiKit.label(objective_line(), 16, UiKit.INK)
 	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(how)
+	top_v.add_child(how)
 	var part := my_part()
 	if part != "":
-		var pl := UiKit.label(part, 15, Color("9ee0c8"))
+		var pl := UiKit.label(part, 15, UiKit.STAMP.darkened(0.2))
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(pl)
+		top_v.add_child(pl)
 
+	# the line-up: cards pinned to a kraft board
+	var board := PanelContainer.new()
+	board.add_theme_stylebox_override("panel", UiKit.paper("kraft", 22, 16))
+	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(board)
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 4)
+	board.add_child(bv)
 	var sc := ScrollContainer.new()
 	_scroll = sc
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(sc)
+	bv.add_child(sc)
 	var biggest := 0
 	for t in 2:
 		biggest = maxi(biggest, sorted_team(m.rats, t).size())
@@ -116,12 +135,12 @@ func _ready() -> void:
 		teams.add_child(col)
 		_team_row(col, t, m.winner == 0 if mm else t == team)
 
-	_hint = UiKit.label("", 15, UiKit.INK_MUTED)
+	_hint = UiKit.label("", 15, UiKit.INK)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_hint)
-	_status = UiKit.label("", 16, UiKit.AMBER)
+	bv.add_child(_hint)
+	_status = UiKit.heading("", 16, UiKit.INK)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_status)
+	bv.add_child(_status)
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 12)
@@ -157,8 +176,11 @@ func my_part() -> String:
 func _show_mine() -> void:
 	## A big game's line-up scrolls: start with your own card in view.
 	await get_tree().process_frame
-	if is_instance_valid(_my_card) and is_instance_valid(_scroll):
-		_scroll.ensure_control_visible(_my_card)
+	if is_instance_valid(_my_card) and is_instance_valid(_scroll) and _scroll.get_child_count() > 0:
+		# (its top in view, with its team's heading: a tall card shows its rat, not just its numbers)
+		var content := _scroll.get_child(0) as Control
+		var top := _my_card.global_position.y - content.global_position.y
+		_scroll.scroll_vertical = maxi(0, int(top) - 34)
 
 
 func host_role() -> String:
@@ -171,20 +193,30 @@ func host_role() -> String:
 func _buttons(h: HBoxContainer) -> void:
 	match host_role():
 		"offline":
-			_first = UiKit.primary(UiKit.button("Play again (new map)", func() -> void: next_game.emit(), Vector2(260, 48)), 20)
+			_first = UiKit.stamp(UiKit.button("Play again (new map)", func() -> void: next_game.emit(), Vector2(290, 56)), 21)
 			h.add_child(_first)
-			h.add_child(UiKit.button("Main menu", func() -> void: leave.emit(), Vector2(180, 46)))
+			h.add_child(_kraft(UiKit.button("Main menu", func() -> void: leave.emit(), Vector2(180, 48))))
 		"host":
-			_first = UiKit.primary(UiKit.button("Next game (new map)", func() -> void: next_game.emit(), Vector2(260, 48)), 20)
+			_first = UiKit.stamp(UiKit.button("Next game (new map)", func() -> void: next_game.emit(), Vector2(290, 56)), 21)
 			h.add_child(_first)
-			h.add_child(UiKit.button("Back to the lobby", func() -> void: to_lobby.emit(), Vector2(220, 46)))
-			h.add_child(UiKit.button("Main menu (ends the game)", func() -> void: leave.emit(), Vector2(260, 46)))
+			h.add_child(_kraft(UiKit.button("Back to the lobby", func() -> void: to_lobby.emit(), Vector2(220, 48))))
+			h.add_child(_kraft(UiKit.button("Main menu (ends the game)", func() -> void: leave.emit(), Vector2(260, 48))))
 		_:
-			_first = UiKit.button("Leave to the menu", func() -> void: leave.emit(), Vector2(220, 46))
+			_first = _kraft(UiKit.button("Leave to the menu", func() -> void: leave.emit(), Vector2(220, 48)))
 			h.add_child(_first)
 	if not OS.has_feature("web"):
-		_quit = UiKit.button("Quit game", _quit_pressed, Vector2(150, 46))
+		_quit = UiKit.sticker(UiKit.button("Quit game", _quit_pressed, Vector2(150, 48)))
 		h.add_child(_quit)
+
+
+static func _kraft(b: Button) -> Button:
+	## A secondary action on the mat: a plain kraft card.
+	var tint := Color(1.06, 1.05, 1.02)
+	UiKit._set_styles(b, UiKit.paper("btn_kraft", 16, 8), UiKit.paper("btn_kraft", 16, 8, tint), UiKit.paper("btn_kraft", 16, 8, Color(0.9, 0.88, 0.84)))
+	UiKit._text_color(b, UiKit.INK)
+	b.add_theme_font_override("font", UiKit.display_font())
+	b.add_theme_font_size_override("font_size", 19)
+	return b
 
 
 func _quit_pressed() -> void:
@@ -239,7 +271,7 @@ static func leaders(rats: Array[Rat]) -> Dictionary:
 
 
 func _team_row(parent: VBoxContainer, team: int, winners: bool) -> void:
-	var head := UiKit.label("%s  -  %s" % ["THE COLONY" if m.menagerie.on else Match.TEAM_NAMES[team].to_upper(), "WINNERS" if winners else "Better luck next time"],
+	var head := UiKit.heading("%s  -  %s" % ["THE COLONY" if m.menagerie.on else Match.TEAM_NAMES[team].to_upper(), "WINNERS" if winners else "Better luck next time"],
 		20 if winners else 17, UiKit.team_ink(team))
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(head)
@@ -256,16 +288,16 @@ func _team_row(parent: VBoxContainer, team: int, winners: bool) -> void:
 func _card(r: Rat, winners: bool) -> Control:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(CARD_W, 0)
-	var edge: Color = UiKit.TEAM[r.team]
-	if r == me:
-		edge = UiKit.AMBER
-	card.add_theme_stylebox_override("panel", UiKit.box(Color(0.14, 0.1, 0.07, 0.92), edge, 8, 3 if r == me else 2, 6))
+	# a manila card (yours a cream one) with the team's coloured flag on top
+	card.add_theme_stylebox_override("panel", UiKit.paper("card" if r == me else "manila", 8, 10))
+	UiKit.deco(card, "flag_%s.png" % ("blue" if r.team == 0 else "red"), Vector2(0.0, 0.0), Vector2(36, 16), 0.0, Vector2(26, 4))
 	if r == me:
 		_my_card = card
+		UiKit.tape(card, Vector2(0.5, 0.0), Vector2(70, 22), 3.0)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1)
 	card.add_child(v)
-	var badge := UiKit.label("", 13, UiKit.AMBER)
+	var badge := UiKit.heading("", 14, UiKit.AMBER)
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(badge)
 	# the rat itself, big, facing you
@@ -281,7 +313,7 @@ func _card(r: Rat, winners: bool) -> Control:
 	pic.pivot_offset = pic.size * 0.5
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(pic)
-	var name_l := UiKit.label(r.display_name, 15, UiKit.team_ink(r.team))
+	var name_l := UiKit.heading(r.display_name, 16, UiKit.team_ink(r.team))
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -292,15 +324,15 @@ func _card(r: Rat, winners: bool) -> Control:
 	v.add_child(cls_l)
 	# the ribbon, if any (a little rosette of folded paper)
 	var rib := PanelContainer.new()
-	rib.add_theme_stylebox_override("panel", UiKit.box(Color(0.55, 0.12, 0.1, 0.95), UiKit.AMBER, 4, 1, 2))
+	rib.add_theme_stylebox_override("panel", UiKit.paper("sticker", 8, 4))
 	rib.visible = false
 	var rv := VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 0)
 	rib.add_child(rv)
-	var rib_t := UiKit.label("", 13, UiKit.AMBER)
+	var rib_t := UiKit.heading("", 14, UiKit.ON_STICKER)
 	rib_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rv.add_child(rib_t)
-	var rib_b := UiKit.label("", 10, UiKit.INK)
+	var rib_b := UiKit.label("", 11, UiKit.ON_STICKER)
 	rib_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rib_b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rv.add_child(rib_b)

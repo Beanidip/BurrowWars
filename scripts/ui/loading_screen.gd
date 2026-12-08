@@ -37,8 +37,8 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
-	var bg := ColorRect.new()
-	bg.color = UiKit.WOOD_DARK
+	var bg := Panel.new()   # (the teal cutting mat, as behind the menus)
+	bg.add_theme_stylebox_override("panel", UiKit.paper("mat", 0, 0))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(bg)
 	var col := VBoxContainer.new()
@@ -63,7 +63,7 @@ func _ready() -> void:
 	_cheese.position = Vector2(19, 10)
 	_cheese.pivot_offset = Vector2(56, 56)
 	holder.add_child(_cheese)
-	_title = UiKit.label("Digging out the burrows", 24, UiKit.AMBER)
+	_title = UiKit.heading("Digging out the burrows", 26, UiKit.CREAM)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.custom_minimum_size = Vector2(420, 0)
 	col.add_child(_title)
@@ -71,10 +71,10 @@ func _ready() -> void:
 	_bar.custom_minimum_size = Vector2(360, 16)
 	_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bar.show_percentage = false
-	_bar.add_theme_stylebox_override("background", UiKit.box(Color(0, 0, 0, 0.35), UiKit.WOOD_LIGHT, 6, 1, 0))
-	_bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.AMBER, UiKit.AMBER, 6, 1, 0))
+	_bar.add_theme_stylebox_override("background", UiKit.box(UiKit.KRAFT, UiKit.INK, 7, 2, 0))
+	_bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.STICKY, UiKit.INK, 7, 2, 0))
 	col.add_child(_bar)
-	var tip := UiKit.label("Tip: " + String(TIPS[randi() % TIPS.size()]), 15, UiKit.INK_MUTED)
+	var tip := UiKit.label("Tip: " + String(TIPS[randi() % TIPS.size()]), 16, Color(UiKit.CREAM, 0.9))
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(tip)
 
