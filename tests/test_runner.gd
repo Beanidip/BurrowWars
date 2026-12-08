@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "jit_hints_and_stamina_arc", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "jit_hints_and_stamina_arc", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -5485,6 +5485,225 @@ func test_workshop_categories() -> void:
 			check(item["cat"] == "Gear", "%s (gear) is under Gear" % item["name"])
 
 
+func test_squeak_pings_and_emotes() -> void:
+	## Squeak Ping: a tap pings by priority (enemy in sight, trap, cheese,
+	## raided base, escort, go), one pin per player, three in five seconds
+	## then hoarse; Escort / Defend call a teammate bot. Emotes mid-match:
+	## cancelled by movement, paws full = Cheer / Taunt only, a bonk mid-emote
+	## flies x EMOTE_BONK_KNOCK. The wheel picks slices clockwise from the top.
+	var m := new_match()
+	flat_arena(m, ARENA, 9)
+	var a := arena_rat(m, 0, "digger", Vector3(0, 0, 0))
+	var mate := arena_rat(m, 0, "scout", Vector3(-4, 0, 0))
+	var foe := arena_rat(m, 1, "scout", Vector3(0, 0, -6))
+	run(m, 0.3)
+	var eye := a.eye()
+	# an enemy in front: Enemy Spotted, riding over them
+	var q := m.pings.quick(a, eye, (foe.center() - eye).normalized())
+	check(q["kind"] == "enemy" and int(q["follow"]) == foe.id, "a visible enemy on the crosshair: Enemy Spotted (%s)" % q["kind"])
+	check(m.pings.send(a, q["kind"], q["pos"], q["follow"]) == "", "it goes up")
+	var pins := m.markers.filter(func(mk: Dictionary) -> bool: return mk.has("ping"))
+	check(pins.size() == 1 and int(pins[0]["owner"]) == a.id and float(pins[0]["ttl"]) == Config.PING_ENEMY_TIME, "one pin, %.0f s" % Config.PING_ENEMY_TIME)
+	foe.position += Vector3(2, 0, 0)
+	run(m, 0.2)
+	pins = m.markers.filter(func(mk: Dictionary) -> bool: return mk.has("ping"))
+	check(pins.size() == 1 and Vector3(pins[0]["pos"]).distance_to(foe.center() + Vector3(0, 1.4, 0)) < 0.3, "it tracks the enemy")
+	# the floor: Dig / Go; with cheese, Need escort over yourself
+	foe.position = Vector3(ARENA) + Vector3(8, 0, 8)
+	var down := Vector3(0, -1, -1).normalized()
+	check(m.pings.quick(a, eye, down)["kind"] == "go", "empty floor: Dig / Go here")
+	a.carried = 1
+	var esc := m.pings.quick(a, eye, down)
+	check(esc["kind"] == "escort" and int(esc["follow"]) == a.id, "cheese in paw: Need escort")
+	# an enemy trap on the floor
+	var trap_cell := ARENA + Vector3i(0, 0, -2)
+	m.world.set_block(trap_cell, ClassDefs.gadget_block("trap", 1, Vector3(0, 0, -1)))
+	var to_trap := (Vector3(trap_cell) + Vector3(0.5, 0.25, 0.5) - eye).normalized()
+	var tq := m.pings.quick(a, eye, to_trap)
+	check(tq["kind"] == "trap", "an enemy trap: Trap! Watch out! (%s, hit %s)" % [tq["kind"], str(m.world.raycast(eye, to_trap, 64.0))])
+	a.carried = 0
+	# one pin a player: a new ping replaces it
+	run(m, 0.2)
+	m.pings.send(a, "go", eye + Vector3(0, 0, -4))
+	pins = m.markers.filter(func(mk: Dictionary) -> bool: return mk.has("ping") and int(mk["owner"]) == a.id)
+	check(pins.size() == 1 and pins[0]["ping"] == "go", "a new ping replaces your last pin")
+	check(not pins[0].has("team") or int(pins[0]["team"]) == 0, "your team's")
+	# anti-spam: 3 in 5 s, the 4th makes you hoarse
+	var m2 := new_match()
+	flat_arena(m2, ARENA, 9)
+	var p := arena_rat(m2, 0, "digger")
+	var said := []
+	for i in Config.PING_MAX_BURST + 1:
+		said.append(m2.pings.send(p, "go", p.eye() + Vector3(0, 0, -3)))
+	check(said[0] == "" and said[Config.PING_MAX_BURST - 1] == "" and String(said[Config.PING_MAX_BURST]).begins_with("Too hoarse"), "three pings, then hoarse (%s)" % str(said))
+	check(m2.pings.hoarse(p) and m2.pings.send(p, "go", p.eye()) != "", "hoarse for a while")
+	run(m2, Config.PING_COOLDOWN_S + 0.1)
+	check(not m2.pings.hoarse(p) and m2.pings.send(p, "go", p.eye()) == "", "then it passes (%.0f s)" % Config.PING_COOLDOWN_S)
+	check(m2.pings.send(p, "squeak", p.eye()) == "" and m2.markers.filter(func(mk: Dictionary) -> bool: return mk.get("ping", "") == "squeak").is_empty(), "Squeak! is a salute, not a pin")
+	run(m2, Config.PING_PIN_TIME + 0.2)
+	check(m2.markers.filter(func(mk: Dictionary) -> bool: return mk.has("ping")).is_empty(), "pins fade after %.0f s" % Config.PING_PIN_TIME)
+	end(m2)
+	# bot hooks: Escort -> the nearest free teammate bot follows; Defend -> one heads home
+	m.make_bot(mate)
+	var bot: BotBrain = null
+	for b in m.bots:
+		if b.rat == mate:
+			bot = b
+	check(bot != null, "the teammate is a bot")
+	if bot != null:
+		run(m, Config.PING_WINDOW_S + 0.1)
+		mate.carried = 0   # (a bot with cheese in paw takes it home instead)
+		var sent := m.pings.send(a, "escort", a.center(), a.id)
+		check(sent == "", "Escort sent (%s)" % sent)
+		check(bot.errand == "escort" and bot.errand_rat == a.id and is_equal_approx(bot.errand_t, Config.BOT_ESCORT_TIME), "Escort: a teammate bot comes along for %.0f s (errand=%s t=%.1f carried=%d team=%d bots=%d)" % [Config.BOT_ESCORT_TIME, bot.errand, bot.errand_t, mate.carried, mate.team, m.bots.size()])
+		bot._retarget()
+		check(bot.mode == "defend" and bot.target.distance_to(a.position) < 4.0, "and stays close behind you")
+		bot.errand_t = 0.0
+		mate.carried = 0
+		run(m, Config.PING_WINDOW_S + 0.1)
+		mate.carried = 0
+		m.pings.send(a, "defend", MapGenerator.base_center(0))
+		check(bot.errand == "home", "Defend: a bot heads home")
+		bot._retarget()
+		check(bot.target.distance_to(MapGenerator.base_center(0)) < 7.0, "to the vault")
+	# emotes mid-match
+	a.stun = 0.0
+	a.knock = 0.0
+	check(m.emote(a, "dance") and a.emote_t > 0.0, "an emote mid-match")
+	a.wish = Vector3(1, 0, 0)
+	m.step(DT)
+	check(a.emote_t == 0.0, "moving cancels it at once")
+	a.wish = Vector3.ZERO
+	a.carried = 1
+	check(not m.emote(a, "dance") and m.emote(a, "cheer"), "paws full: only Cheer and Taunt")
+	a.carried = 0
+	a.emote_t = 0.0
+	run(m, 0.5)
+	var bonker := arena_rat(m, 1, "digger", Vector3(1.0, 0, 0))
+	bonker.yaw = PI * 0.5
+	run(m, 0.1)
+	a.vel = Vector3.ZERO
+	m.emote(a, "taunt")
+	bonker.bonk_cd = 0.0
+	check(m.try_bonk(bonker, a), "bonked mid-taunt")
+	var fly := Vector2(a.vel.x, a.vel.z).length()
+	a.emote_t = 0.0
+	a.vel = Vector3.ZERO
+	a.knock = 0.0
+	bonker.bonk_cd = 0.0
+	bonker.stun = 0.0
+	m.try_bonk(bonker, a)
+	var plain := Vector2(a.vel.x, a.vel.z).length()
+	check(absf(fly / maxf(plain, 0.01) - Config.EMOTE_BONK_KNOCK) < 0.05, "knocked x%.2f further (%.2f vs %.2f)" % [Config.EMOTE_BONK_KNOCK, fly, plain])
+	a.operating = 5
+	check(not m.emote(a, "cheer"), "not while piloting a machine")
+	a.operating = -1
+	# the wheel: clockwise from the top, a dead zone in the middle
+	check(CommsInput.slice_at(Vector2(0, -1), 6) == 0 and CommsInput.slice_at(Vector2(1, -0.2), 6) == 1
+		and CommsInput.slice_at(Vector2(0, 1), 6) == 3 and CommsInput.slice_at(Vector2(-1, 0.3), 6) == 4, "slices go clockwise from the top")
+	check(CommsInput.slice_at(Vector2(0.1, 0.1), 6) == -1, "inside the dead zone: nothing")
+	check(Pings.WHEEL == ["build", "raid", "stash", "squeak", "defend", "escort"], "the six ping slices")
+	check(PingView.pop_scale(0.0) == 0.0 and PingView.pop_scale(PingView.POP_S) > 1.0 and PingView.pop_scale(1.0) == 1.0, "pins pop in on a spring")
+	var fake := FakeRemote.new()
+	m.remote = fake
+	m.pings.send(a, "build", eye)
+	check(fake.acts.size() == 1 and fake.acts[0][0] == "ping" and fake.acts[0][1][0] == "build", "a player's ping goes to the server")
+	m.remote = null
+	end(m)
+
+
+func test_ribbons() -> void:
+	## Silly Ribbons: counted by the authority over the match, then one each,
+	## by priority, to the top qualifier without a ribbon yet.
+	var m := new_match()
+	flat_arena(m, ARENA, 9)
+	var a := arena_rat(m, 0, "digger")
+	var b := arena_rat(m, 0, "scout", Vector3(2, 0, 0))
+	var c := arena_rat(m, 1, "builder", Vector3(-2, 0, 0))
+	m.count(a, "squished", 3)
+	m.count(b, "squished", 2)
+	m.count(b, "cannon", 2)
+	m.count(c, "air_mail", 2)   # (under 3: no Air Mail)
+	m.count(c, "road", 12)
+	var got := Ribbons.award(m.rats)
+	check(got.get(a.id) == "pancake", "the most squished: PANCAKE")
+	check(got.get(b.id) == "fodder", "one ribbon each: the runner-up gets the next it qualifies for")
+	check(got.get(c.id) == "roadcrew" and not got.values().has("airmail"), "thresholds hold (ROAD CREW, no AIR MAIL)")
+	m.count(a, "tunnel", 70)
+	a.stats["banked"] = 1
+	check(not Ribbons.qualifies("tunnel", a), "TUNNEL VISION needs nothing banked")
+	check(Ribbons.LIST.size() == 10 and Ribbons.LIST[0][0] == "pancake" and Ribbons.LIST[9][0] == "tunnel", "ten ribbons, in priority order")
+	check(Ribbons.blurb("pancake", a) == "Squished by the cat 3 times", "a line under each")
+	# counted live
+	var before := float(a.rib.get("air_s", 0.0))
+	a.position.y += 4.0
+	a.on_floor = false
+	m.step(DT)
+	check(float(a.rib.get("air_s", 0.0)) > before, "seconds in the air count")
+	a.carried = 2
+	m.drop_carried(a, 2, 0.5)
+	check(float(a.rib.get("dropped", 0.0)) == 1.0, "dropping the cheese counts (once a drop)")
+	# awarded when the match is won, and sent to players
+	m.scores[0] = m.goal - 1
+	a.carried = 0
+	m.scores[0] = m.goal
+	m._check_win(0)
+	check(m.over and not m.ribbons.is_empty(), "handed out when the match ends")
+	var packed := m.ribbons_packed()
+	var copy := new_match()
+	for r in m.rats:
+		copy.spawn_rat(r.team, r.class_id, false, r.id)
+	copy.apply_ribbons(packed)
+	check(copy.ribbons == m.ribbons and Ribbons.blurb(String(copy.ribbons[a.id]), copy.rat_by_id(a.id)) == Ribbons.blurb(String(m.ribbons[a.id]), a), "players get the ribbons and their lines")
+	end(copy)
+	end(m)
+
+
+func test_paper_stocks() -> void:
+	## Paper Stocks: printed on the fur only - the team colour (magenta parts),
+	## the dark ink and the rim stay as drawn; unlocks by lifetime totals.
+	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(1, 7):
+		for x in range(1, 7):
+			img.set_pixel(x, y, Color(0.75, 0.65, 0.55))   # fur
+	img.set_pixel(3, 3, Color(0.85, 0.2, 0.75))   # team magenta
+	img.set_pixel(4, 4, Color(0.05, 0.04, 0.03))   # ink
+	var out := PaperStocks.apply(img.duplicate(), "blueprint", 8, RatSprite.KEY_HUE_MIN, RatSprite.KEY_HUE_MAX)
+	check(out.get_pixel(3, 3).is_equal_approx(img.get_pixel(3, 3)), "the team colour stays")
+	check(out.get_pixel(4, 4).is_equal_approx(img.get_pixel(4, 4)), "so does the ink")
+	check(out.get_pixel(1, 3).is_equal_approx(img.get_pixel(1, 3)), "and the rim")
+	check(out.get_pixel(2, 2).r < img.get_pixel(2, 2).r - 0.3 and out.get_pixel(2, 2).b > out.get_pixel(2, 2).r, "the fur takes the print (blueprint blue)")
+	check(PaperStocks.apply(img.duplicate(), "", 8, 0.76, 0.9).get_data() == img.get_data(), "plain kraft: unchanged")
+	check(PaperStocks.LIST.size() == 9 and PaperStocks.UNLOCK.size() == 8, "eight stocks to unlock, plus plain")
+	var path := Career.path
+	Career.reset_for_tests(path)
+	check(not PaperStocks.is_unlocked("corrugated") and PaperStocks.is_unlocked(""), "locked until earned")
+	check(PaperStocks.requirement("goldfoil") == "500 cheese + 500 scrap" and PaperStocks.requirement("blueprint") == "500 blocks placed", "what each needs")
+	var r := Rat.new()
+	r.stats = {"placed": 600, "banked": 0}
+	for i in 5:
+		Career.record(r, false)
+	check(PaperStocks.is_unlocked("corrugated") and PaperStocks.is_unlocked("blueprint"), "5 matches and 500 placed unlock theirs")
+	Config.set_value("paper_stock", "goldfoil")
+	check(PaperStocks.worn() == "", "a locked stock isn't worn")
+	Config.set_value("paper_stock", "corrugated")
+	check(PaperStocks.worn() == "corrugated", "an unlocked one is")
+	Config.set_value("paper_stock", "")
+	r.free()
+	Career.reset_for_tests(path)
+	# the decoy wears it too
+	var m := new_match()
+	flat_arena(m, ARENA, 9)
+	var a := arena_rat(m, 0, "saboteur")
+	a.stock = "polka"
+	a.hat = "tophat"
+	var w := m.windup.spawn(0, a.id, a.class_id, a.display_name, a.position, Vector3(0, 0, -1))
+	check(w.body.stock == "polka" and w.body.hat == "tophat", "a Wind-up Decoy wears its owner's hat and stock")
+	check(m.windup.snapshot()[0].size() >= 10 and m.windup.snapshot()[0][9] == "polka", "online too")
+	end(m)
+
+
 func test_jit_hints_and_stamina_arc() -> void:
 	## Just-in-time hints show only at their moment, count a use only while
 	## they're up, retire for good after HINT_RETIRE_USES (kept in
@@ -5956,8 +6175,13 @@ func test_results_stats_and_emotes() -> void:
 			same = same and int(copy.rat_by_id(r.id).stats.get(k, 0)) == int(r.stats.get(k, 0))
 	check(same, "the tallies survive the trip to a player's game")
 	end(copy)
-	# emotes: only once it's over, only real ones
-	check(not m.emote(a, "cheer"), "no emotes mid-match")
+	# emotes: mid-match too (UX Phase 3; see test_squeak_pings_and_emotes), only real ones
+	a.stun = 0.0
+	a.knock = 0.0
+	a.carried = 0
+	check(m.emote(a, "cheer") and a.emote_t > 0.0, "emotes mid-match")
+	m.emote(a, "stop")
+	check(a.emote_t == 0.0, "and \"stop\" ends one early")
 	m.over = true
 	m.winner = 0
 	check(not m.emote(a, "moonwalk"), "only the known emotes")

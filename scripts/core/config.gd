@@ -330,6 +330,7 @@ const DEFAULTS := {
 	"last_team": 0,
 	"player_name": "",
 	"hat": "",                       # Customize Rat (Hats.LIST)
+	"paper_stock": "",               # Customize Rat (PaperStocks.LIST)
 	"last_address": "",
 	"host_lobby": true,
 	"tutorial_done": false,

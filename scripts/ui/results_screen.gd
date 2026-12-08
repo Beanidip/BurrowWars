@@ -290,6 +290,21 @@ func _card(r: Rat, winners: bool) -> Control:
 	var cls_l := UiKit.label(sub, 12, UiKit.PAPER.darkened(0.25))
 	cls_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(cls_l)
+	# the ribbon, if any (a little rosette of folded paper)
+	var rib := PanelContainer.new()
+	rib.add_theme_stylebox_override("panel", UiKit.box(Color(0.55, 0.12, 0.1, 0.95), UiKit.BRASS, 4, 1, 2))
+	rib.visible = false
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 0)
+	rib.add_child(rv)
+	var rib_t := UiKit.label("", 13, UiKit.BRASS.lightened(0.2))
+	rib_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rv.add_child(rib_t)
+	var rib_b := UiKit.label("", 10, UiKit.PAPER)
+	rib_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rib_b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rv.add_child(rib_b)
+	v.add_child(rib)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 6)
@@ -297,6 +312,8 @@ func _card(r: Rat, winners: bool) -> Control:
 	v.add_child(grid)
 	var values := {}
 	for k: String in Match.STATS:
+		if Match.HIDDEN_STATS.has(k):
+			continue
 		if Match.SCRAP_RACE_ONLY.has(k) and not m.scrap_race:
 			continue
 		if Match.MENAGERIE_ONLY.has(k) and not m.menagerie.on:
@@ -308,7 +325,7 @@ func _card(r: Rat, winners: bool) -> Control:
 		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(val)
 		values[k] = val
-	_cards[r.id] = {"rat": r, "pic": pic, "stage": stage, "values": values, "badge": badge, "winners": winners, "t": randf() * 3.0}
+	_cards[r.id] = {"rat": r, "pic": pic, "stage": stage, "values": values, "badge": badge, "ribbon": rib, "ribbon_title": rib_t, "ribbon_blurb": rib_b, "winners": winners, "t": randf() * 3.0}
 	return card
 
 
@@ -317,7 +334,7 @@ func _refresh(force := false) -> void:
 	## win) and the leaders in gold.
 	var sig := ""
 	for r in m.rats:
-		sig += "%d:%s|" % [r.id, str(r.stats)]
+		sig += "%d:%s:%s|" % [r.id, str(r.stats), String(m.ribbons.get(r.id, ""))]
 	if sig == _shown_sig and not force:
 		return
 	_shown_sig = sig
@@ -337,6 +354,10 @@ func _refresh(force := false) -> void:
 			var lead := n > 0 and n == int(top[k]) and k != "bonked"
 			l.add_theme_color_override("font_color", UiKit.BRASS if lead else (UiKit.PAPER if n > 0 else UiKit.PAPER.darkened(0.45)))
 		(c["badge"] as Label).text = "MVP" if r == best else ("" if r != me else "YOU")
+		var rid := String(m.ribbons.get(r.id, ""))
+		(c["ribbon"] as Control).visible = rid != ""
+		(c["ribbon_title"] as Label).text = Ribbons.title(rid)
+		(c["ribbon_blurb"] as Label).text = Ribbons.blurb(rid, r)
 
 
 # ---------------------------------------------------------------- emotes
@@ -443,10 +464,10 @@ func _animate(c: Dictionary, delta: float) -> void:
 	var frame := int(t * float(RatSprite.FPS[anim])) % frames
 	if anim == "down" and r.emote_t > 0.0:
 		frame = mini(int((Match.EMOTE_TIME - r.emote_t) * float(RatSprite.FPS[anim])), frames - 1)   # flop over and stay down
-	var tex := RatSprite._frame(r.class_id, r.team, anim, frame, "front", r.hat)
+	var tex := RatSprite._frame(r.class_id, r.team, anim, frame, "front", r.hat, r.stock)
 	var side := tex == null
 	if side:
-		tex = RatSprite._frame(r.class_id, r.team, anim, frame, "side", r.hat)
+		tex = RatSprite._frame(r.class_id, r.team, anim, frame, "side", r.hat, r.stock)
 	pic.texture = tex
 	pic.flip_h = flip
 	pic.rotation = spin

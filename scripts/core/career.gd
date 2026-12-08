@@ -5,9 +5,9 @@ class_name Career
 ## cheese and scrap add up (Hats.UNLOCK). Lobby and tutorial games don't count.
 
 const PATH := "user://career.cfg"
-const KEYS := ["games", "wins", "cheese", "scrap", "machines", "bonks"]
+const KEYS := ["games", "wins", "cheese", "scrap", "machines", "bonks", "placed"]
 const NAMES := {"games": "Games finished", "wins": "Wins", "cheese": "Cheese banked", "scrap": "Scrap earned",
-	"machines": "Machines scrapped", "bonks": "Bonks landed"}
+	"machines": "Machines scrapped", "bonks": "Bonks landed", "placed": "Blocks & gadgets placed"}
 ## Milestones: [name, what, total key, amount].
 const ACHIEVEMENTS := [
 	["First Nibble", "Bank your first cheese", "cheese", 1],
@@ -40,13 +40,15 @@ static func total(key: String) -> int:
 
 
 static func record(rat: Rat, won: bool) -> Array[String]:
-	## A match finished: add this rat's haul. Returns the hats it unlocked.
+	## A match finished: add this rat's haul. Returns the hats (and Paper
+	## Stocks, as "stock:<id>") it unlocked.
 	var before: Array[String] = Hats.unlocked_list()
+	var stocks_before: Array[String] = PaperStocks.unlocked_list()
 	## Only what this player did counts: a seat taken over from a bot starts
 	## from what the bot had (Rat.career_base).
 	var mine := func(key: String) -> int: return maxi(0, int(rat.stats.get(key, 0)) - int(rat.career_base.get(key, 0)))
 	var add := {"games": 1, "wins": 1 if won else 0, "cheese": mine.call("banked"),
-		"scrap": mine.call("scrap"), "machines": mine.call("machines"), "bonks": mine.call("bonks")}
+		"scrap": mine.call("scrap"), "machines": mine.call("machines"), "bonks": mine.call("bonks"), "placed": mine.call("placed")}
 	var f := _file()
 	for k: String in add:
 		f.set_value("totals", k, total(k) + int(add[k]))
@@ -57,6 +59,9 @@ static func record(rat: Rat, won: bool) -> Array[String]:
 	for id in Hats.unlocked_list():
 		if not before.has(id):
 			fresh.append(id)
+	for id in PaperStocks.unlocked_list():
+		if not stocks_before.has(id):
+			fresh.append("stock:" + id)
 	return fresh
 
 

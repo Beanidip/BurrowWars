@@ -21,6 +21,7 @@ var _sent_action_t := 0.0
 var _fx_notes: Dictionary = {}   # effects our own rat caused since the last report
 var _names: Dictionary = {}      # rat id -> name (the server sends them only when they change)
 var _hats: Dictionary = {}     # rat id -> hat, from the roster
+var _stocks: Dictionary = {}   # rat id -> Paper Stock, from the roster
 
 
 func _init(p_match: Match, info: Dictionary) -> void:
@@ -138,6 +139,8 @@ func on_snap(s: Dictionary) -> void:
 	m.next_in = float(s.get("nx", -1.0))
 	if s.get("ss") is PackedInt32Array:
 		m.apply_stats(s["ss"])
+	if s.has("rb"):
+		m.apply_ribbons(s["rb"])
 	var ro: Variant = s.get("ro")
 	if ro is Dictionary:
 		for id: Variant in ro:
@@ -148,10 +151,16 @@ func on_snap(s: Dictionary) -> void:
 		for id: Variant in s["ha"]:
 			if id is int:
 				_hats[id] = Hats.clean(s["ha"][id])
+	if s.get("pk") is Dictionary:
+		_stocks.clear()
+		for id: Variant in s["pk"]:
+			if id is int:
+				_stocks[id] = PaperStocks.clean(s["pk"][id])
 	var rats: Variant = s.get("r")
 	_apply_rats(NetCodec.decode_rats(rats, _names) if rats is PackedByteArray else [])
 	for r in m.rats:
 		r.hat = String(_hats.get(r.id, ""))
+		r.stock = String(_stocks.get(r.id, ""))
 	_apply_pickups(s.get("p", []))
 	m.markers.clear()
 	for mk: Variant in s.get("mk", []):
@@ -179,6 +188,13 @@ func on_snap(s: Dictionary) -> void:
 func _apply_emotes(list: Variant) -> void:
 	if not (list is Array):
 		return
+	var on := {}
+	for e: Variant in list:
+		if (e is Array) and (e as Array).size() >= 3 and (e[0] is int):
+			on[int(e[0])] = true
+	for r in m.rats:
+		if r.id != my_id and not on.has(r.id):
+			r.emote_t = 0.0   # (cancelled on the server)
 	for e: Variant in list:
 		if not (e is Array) or (e as Array).size() < 3 or not (e[0] is int) or not (e[1] is String):
 			continue
@@ -319,6 +335,8 @@ func on_events(e: Dictionary) -> void:
 		m.toast.emit(String(t[0]), int(t[1]))
 	if e.get("ss") is PackedInt32Array:
 		m.apply_stats(e["ss"])
+	if e.has("rb"):
+		m.apply_ribbons(e["rb"])
 	var won := int(e.get("won", -1))
 	if won >= 0 and not m.over:
 		# the final results come with the ending (whichever of it and the

@@ -141,6 +141,7 @@ func squish(r: Rat) -> void:
 	r.knock = 0.0
 	_squished[r.id] = Config.CAT_SQUISH
 	m.tally(r, "bonked")
+	m.count(r, "squished")
 	m.fx.emit("squish", r.position, r.id)
 	m.toast.emit("SQUISH! The cat got %s." % r.display_name, -1)
 

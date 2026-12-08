@@ -123,6 +123,87 @@ func _jit_flow(s: GameSession) -> void:
 	await frames(2)
 
 
+func _customize_and_layout(menu: MainMenu, panel: Control) -> void:
+	## Customize Rat: HATS | PAPER STOCKS | EMOTES; the stock previews on the
+	## rat. Settings > Controls: the Controller Layout diagram.
+	menu._show_customize()
+	await frames(3)
+	check(menu._custom_tabs.size() == 3 and (menu._custom_tabs["hats"] as Button).button_pressed, "Customize Rat opens on HATS, with PAPER STOCKS and EMOTES beside it")
+	check(fits(panel), "customize page fits the viewport")
+	menu._custom_tab("stocks")
+	await frames(3)
+	check(menu._stock_buttons.size() == PaperStocks.LIST.size() and (menu._custom_tabs["stocks"] as Button).button_pressed, "PAPER STOCKS lists all nine")
+	menu._preview_as["stock"] = "blueprint"
+	await frames(4)
+	check(fits(panel), "the stocks tab fits")
+	await shot("03c_customize_stocks")
+	menu._custom_tab("emotes")
+	await frames(3)
+	var tries := menu._custom_body.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.begins_with("Try: "))
+	check(tries.size() == Match.EMOTES.size(), "EMOTES: a Try button each (%d)" % tries.size())
+	(tries[0] as Button).pressed.emit()
+	await frames(3)
+	check(menu._preview_as.get("emote", "") == "cheer", "Try plays it on the preview")
+	menu._show_settings("controls")
+	await frames(3)
+	var sps := menu.find_children("*", "SettingsPanel", true, false)
+	check(sps.size() == 1, "Settings > Controls is up")
+	var sp: SettingsPanel = sps[0]
+	check(sp.layout_button != null and not sp.layout_view.visible, "Controls: a Controller Layout button")
+	sp.toggle_layout()
+	await frames(3)
+	check(sp.layout_view.is_visible_in_tree() and sp.layout_view.size.x >= ControllerDiagram.SIZE.x - 1.0, "it shows the controller diagram")
+	check(ControllerDiagram.entries().size() == 17 and ControllerDiagram.button_label("comms_ping") == "[Y]", "every button labelled, from the live bindings")
+	var sc := sp.layout_view.get_parent()
+	while sc != null and not sc is ScrollContainer:
+		sc = sc.get_parent()
+	if sc != null:
+		(sc as ScrollContainer).ensure_control_visible(sp.layout_view)
+	await frames(3)
+	await shot("03f_controller_layout")
+	menu._show_home()
+	await frames(2)
+
+
+func _comms_flow(s: GameSession) -> void:
+	## Squeak Ping: hold for the wheel (the mouse picks), let go to pin it;
+	## tap for a quick ping; H taps an emote, moving cancels it.
+	var p := s.player
+	var ctl := s.ctl
+	ctl.comms.press("comms_ping")
+	Input.action_press("comms_ping")
+	await wait(Config.INPUT_WHEEL_HOLD_S + 0.1)
+	check(ctl.comms.wheel == "ping" and s.hud.comms_wheel.visible, "holding the ping key opens the wheel")
+	ctl.comms.mouse(Vector2(0.87, -0.5) * CommsInput.WHEEL_PX)   # (up and right: Raiding)
+	await frames(3)
+	check(ctl.comms.pick() == 1 and s.hud.comms_wheel.pick == 1, "the mouse picks a slice (Raiding)")
+	await shot("03d_ping_wheel")
+	Input.action_release("comms_ping")
+	ctl.comms.release("comms_ping")
+	await frames(3)
+	var mine := s.m.markers.filter(func(mk: Dictionary) -> bool: return int(mk.get("owner", -1)) == p.id)
+	check(not s.hud.comms_wheel.visible and mine.size() == 1 and mine[0]["ping"] == "raid", "letting go pins it: Raiding!")
+	await frames(20)
+	check(s._view.pings.pin_count() == 1, "a cut-paper pin stands in the world")
+	await shot("03e_ping_pin")
+	await wait(Config.PING_WINDOW_S)
+	ctl.comms.press("comms_ping")
+	ctl.comms.release("comms_ping")
+	await frames(2)
+	mine = s.m.markers.filter(func(mk: Dictionary) -> bool: return int(mk.get("owner", -1)) == p.id)
+	check(mine.size() == 1 and Pings.QUICK.has(String(mine[0]["ping"])), "a tap is a quick ping, replacing the pin (%s)" % mine[0].get("ping", "?"))
+	s.m.pings.clear(p.id)
+	ctl.comms.press("emote_wheel")
+	ctl.comms.release("emote_wheel")
+	await frames(2)
+	check(p.emote_t > 0.0 and p.emote == "cheer", "a tap of H: an emote mid-match")
+	Input.action_press("move_forward")
+	await frames(3)
+	Input.action_release("move_forward")
+	check(p.emote_t == 0.0, "moving cancels it")
+	await frames(5)
+
+
 func _workshop_layout(s: GameSession) -> void:
 	## The Workshop: SHOP / TEAM STASH / CLASS only, the class's Recommended
 	## strip, a 4-wide card grid, one footer with a green BUY button, a
@@ -459,6 +540,7 @@ func _run() -> void:
 	await frames(3)
 	check(fits(panel), "settings page fits the viewport")
 	await shot("03_settings")
+	await _customize_and_layout(menu, panel)
 	menu._show_online()
 	await frames(3)
 	check(fits(panel), "online page fits the viewport")
@@ -481,6 +563,7 @@ func _run() -> void:
 	check(s.m.world.get_child_count() > 20, "terrain chunks were meshed (%d)" % s.m.world.get_child_count())
 	check(s.player.on_floor and s.m.in_base(s.player), "player stands in the base")
 	await _jit_flow(s)
+	await _comms_flow(s)
 	# the corner panels never sit over the pockets, even with long gadget and gear names
 	s.player.gear = "bubbles"
 	s.player.gadgets["wallspring"] = 1
@@ -663,7 +746,8 @@ func _run() -> void:
 	s.ctl.pitch = -0.25
 	await frames(30)
 	await shot("13_gadgets_and_rivals")
-	# win
+	# win (with a ribbon earned on the way)
+	s.m.count(s.player, "squished", 3)
 	s.player.position = MapGenerator.spawn_point(0)
 	await frames(20)
 	check(s.m.over and s.m.winner == 0, "banking the goal wins the match")
@@ -675,6 +759,9 @@ func _run() -> void:
 		"with Play again, Main menu and Quit")
 	await m_emote_check(s)
 	await frames(20)
+	var card: Dictionary = s.hud.results._cards.get(s.player.id, {})
+	check(s.m.ribbons.get(s.player.id, "") == "pancake" and not card.is_empty() and (card["ribbon"] as Control).visible
+		and (card["ribbon_title"] as Label).text == "PANCAKE", "a Silly Ribbon on your results card (PANCAKE)")
 	await shot("14_results")
 	s.hud.results.first_button().pressed.emit()
 	await until_loaded(s)

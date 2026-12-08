@@ -84,7 +84,8 @@ func spawn(team: int, owner_id: int, class_id: String, shown_name: String, at: V
 	m.apply_modifiers(b)
 	var owner := m.rat_by_id(owner_id)
 	if owner != null:
-		b.hat = owner.hat   # (it passes for its owner: same hat)
+		b.hat = owner.hat   # (it passes for its owner: same hat, same Paper Stock)
+		b.stock = owner.stock
 	b.display_name = shown_name
 	b.carried = 1               # the cheese it shows off (its speed is a carrier's, too)
 	b.position = at
@@ -119,6 +120,8 @@ func try_bonk(rat: Rat, w: Walker) -> bool:
 	if m.remote != null:
 		m.remote.act("bonk_windup", [w.uid])
 		return true
+	if w.team != rat.team:
+		m.count(m.rat_by_id(w.owner), "baited")   # it fooled them
 	explode(w)
 	return true
 
@@ -218,7 +221,7 @@ func snapshot() -> Array:
 	for w in walkers:
 		var b := w.body
 		out.append([w.uid, w.team, b.class_id, b.display_name, b.position, b.vel, b.yaw,
-			(1 if b.on_floor else 0) | (4 if b.in_water else 0), b.hat])
+			(1 if b.on_floor else 0) | (4 if b.in_water else 0), b.hat, b.stock])
 	return out
 
 
@@ -241,6 +244,8 @@ func apply(list: Array) -> void:
 		b.in_water = (int(e[7]) & 4) != 0
 		if e.size() > 8:
 			b.hat = Hats.clean(e[8])
+		if e.size() > 9:
+			b.stock = PaperStocks.clean(e[9])
 	for w in walkers.duplicate():
 		if not seen.has(w.uid):
 			remove(w)

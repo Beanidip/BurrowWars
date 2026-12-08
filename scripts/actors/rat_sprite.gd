@@ -237,6 +237,8 @@ func _process(delta: float) -> void:
 		a = "hurt"
 	elif rat.anim_action_t > 0.0 and FRAMES.has(rat.anim_action):
 		a = rat.anim_action
+	elif rat.emote_t > 0.0 and EMOTE_ANIM.has(rat.emote):
+		a = EMOTE_ANIM[rat.emote]   # an emote, mid-match or in the lobby (the results screen draws its own)
 	elif not rat.on_floor and not rat.on_ladder and not rat.in_water:
 		a = "jump"
 	elif Vector2(rat.vel.x, rat.vel.z).length() > 0.6:
@@ -246,15 +248,19 @@ func _process(delta: float) -> void:
 		_t = 0.0
 	_t += delta
 	var frame := int(_t * float(FPS[a])) % int(FRAMES[a])
+	if rat.emote_t > 0.0 and rat.emote == "flop" and a == "down":
+		frame = mini(int(_t * float(FPS[a])), int(FRAMES[a]) - 1)   # flop over and stay down
 	_face_camera()
+	if rat.emote_t > 0.0 and rat.emote == "dance" and a == "run":
+		_flip = int(_t * 2.5) % 2 == 0   # (dancing: side to side)
 	_update_held(delta)
 	_update_plane()
 	var tex: Texture2D = null
 	if view != "side":
-		tex = _frame(rat.class_id, rat.team, a, frame, view, rat.hat)
+		tex = _frame(rat.class_id, rat.team, a, frame, view, rat.hat, rat.stock)
 	var side := tex == null
 	if side:
-		tex = _frame(rat.class_id, rat.team, a, frame, "side", rat.hat)
+		tex = _frame(rat.class_id, rat.team, a, frame, "side", rat.hat, rat.stock)
 	texture = tex
 	_paper(delta, side)
 	for i in _cheese.size():
@@ -266,6 +272,8 @@ func _process(delta: float) -> void:
 
 
 var _flip := false
+## How each emote plays on the rat in the world.
+const EMOTE_ANIM := {"cheer": "jump", "dance": "run", "taunt": "attack", "flop": "down", "flip": "jump"}
 
 
 func _paper(delta: float, side: bool) -> void:
@@ -347,11 +355,12 @@ static func sheet_path(class_id: String, v := "side") -> String:
 	return "res://assets/rats/%s.png" % art
 
 
-static func sheet_texture(class_id: String, team: int, v := "side", hat := "") -> Texture2D:
-	## A class's sheet in a team's colours, wearing a hat (made once, then
-	## cached). Its frames are CELL x CELL_H: room for the hat above each.
+static func sheet_texture(class_id: String, team: int, v := "side", hat := "", stock := "") -> Texture2D:
+	## A class's sheet in a team's colours, wearing a hat and cut from a
+	## Paper Stock (made once, then cached). Its frames are CELL x CELL_H:
+	## room for the hat above each.
 	var path := sheet_path(class_id, v)
-	var key := "%s:%d:%s" % [path, team, hat]
+	var key := "%s:%d:%s:%s" % [path, team, hat, stock]
 	if _sheets.has(key):
 		return _sheets[key]
 	var tex: Texture2D = null
@@ -368,6 +377,7 @@ static func sheet_texture(class_id: String, team: int, v := "side", hat := "") -
 						cells[Vector2i(col, row)] = true
 			_filled[path] = cells
 		img = Hats.dress(img, hat, CELL, path)   # (before tinting, so a hat's magenta takes the team colour too)
+		img = PaperStocks.apply(img, stock, CELL, KEY_HUE_MIN, KEY_HUE_MAX)   # (the magenta, ink and rim stay as drawn)
 		var dyed := tint(img, team_hue(team), "%s:%s" % [path, hat])   # (the colony's magenta in the Menagerie)
 		dyed.generate_mipmaps()   # (the cut-outs are drawn smooth and filtered, so they stay clean far away)
 		tex = ImageTexture.create_from_image(dyed)
@@ -429,20 +439,21 @@ static func sheet_jobs(rats: Array) -> Array:
 	var seen := {}
 	for r: Rat in rats:
 		for v: String in VIEWS:
-			var key := "%s:%d:%s:%s" % [r.class_id, r.team, v, r.hat]
-			if not seen.has(key) and not _sheets.has("%s:%d:%s" % [sheet_path(r.class_id, v), r.team, r.hat]):
+			var key := "%s:%d:%s:%s:%s" % [r.class_id, r.team, v, r.hat, r.stock]
+			if not seen.has(key) and not _sheets.has("%s:%d:%s:%s" % [sheet_path(r.class_id, v), r.team, r.hat, r.stock]):
 				seen[key] = true
-				out.append([r.class_id, r.team, v, r.hat])
+				out.append([r.class_id, r.team, v, r.hat, r.stock])
 	return out
 
 
-static func _frame(class_id: String, team: int, anim: String, frame: int, v := "side", hat := "") -> Texture2D:
-	## One frame of a class's team-coloured sheet (with a hat), cut out once
-	## and cached. null for a front or back cell that was left empty.
-	var key := "%s:%d:%s:%d:%s:%s" % [class_id, team, anim, frame, v, hat]
+static func _frame(class_id: String, team: int, anim: String, frame: int, v := "side", hat := "", stock := "") -> Texture2D:
+	## One frame of a class's team-coloured sheet (with a hat, in a Paper
+	## Stock), cut out once and cached. null for a front or back cell that
+	## was left empty.
+	var key := "%s:%d:%s:%d:%s:%s:%s" % [class_id, team, anim, frame, v, hat, stock]
 	if _cache.has(key):
 		return _cache[key]
-	var sheet := sheet_texture(class_id, team, v, hat)
+	var sheet := sheet_texture(class_id, team, v, hat, stock)
 	var tex: AtlasTexture = null
 	var cell := Vector2i(frame, ANIMS.find(anim))
 	if sheet != null and (v == "side" or (_filled.get(sheet_path(class_id, v), {}) as Dictionary).has(cell)):

@@ -90,6 +90,7 @@ var _marker_labels: Array[HBoxContainer] = []   # an icon (or text) and the dist
 ## Markers drawn as a little picture (and the distance) rather than words.
 const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese", "RAID!": "raid"}
 var _dialog: Control
+var comms_wheel: CommsWheel
 var results: ResultsScreen      # the end-of-match screen, once it is up
 var _dialog_kind := ""
 var _dialog_notice: Label
@@ -951,6 +952,8 @@ func _build_crosshair() -> void:
 	_stamina = StaminaArc.new()
 	_stamina.position = Vector2(6, 0)   # (its centre just right of the crosshair's: the arc hugs the right side)
 	_crosshair.add_child(_stamina)
+	comms_wheel = CommsWheel.new()   # the Squeak Ping / emote wheel, while its key is held
+	_crosshair.add_child(comms_wheel)
 	# the action pill
 	_pill = PanelContainer.new()
 	_pill.add_theme_stylebox_override("panel", UiKit.box(Color(0.16, 0.12, 0.09, 0.86), C_KRAFT.darkened(0.25), 14, 2, 6))
@@ -1037,7 +1040,7 @@ func _sync_center(dt: float) -> void:
 	## The stamina arc, the action pill, the verb hint, the glide hint.
 	_stamina.update(rat.stamina, rat.max_stamina(), rat.shroom_t > 0.0, dt)
 	var pill := action_pill()
-	_pill.visible = not pill.is_empty()
+	_pill.visible = not pill.is_empty() and (ctl.comms == null or ctl.comms.wheel == "")   # (not over the comms wheel)
 	if not pill.is_empty():
 		_key_text(_pill_key, String(pill[0]))
 		_pill_key.visible = String(pill[0]) != ""
@@ -1148,6 +1151,7 @@ func _process(_delta: float) -> void:
 		_countdown.visible = m.setup_phase.active and secs <= Config.SETUP_COUNTDOWN and secs > 0
 		_countdown.text = str(secs)
 	_fit_bottom()
+	comms_wheel.sync(ctl.comms if _dialog == null else null)
 	_fit_side_panels()
 	if _mm_banner != null:
 		if m.menagerie.downed.has(rat.id):
@@ -1465,9 +1469,13 @@ func _update_markers() -> void:
 		var box := _marker_labels[shown]
 		box.visible = _dialog == null
 		var text := String(mk["text"])
-		var icon := String(MARKER_ICONS.get(text, ""))
+		var ping := String(mk.get("ping", ""))
+		var icon := String(Pings.ICON.get(ping, "")) if ping != "" else String(MARKER_ICONS.get(text, ""))
 		var ic := box.get_child(0) as TextureRect
 		var label := box.get_child(1) as Label
+		# a Squeak Ping wears its kind's colour; the rest the team's
+		label.add_theme_color_override("font_color", Pings.COLOR[ping] if ping != "" else UiKit.TEAM[rat.team].lightened(0.45))
+		ic.modulate = (Pings.COLOR[ping] as Color).lightened(0.3) if ping != "" else Color.WHITE
 		var dist := int(pos.distance_to(rat.position))
 		ic.visible = icon != ""
 		if icon != "":

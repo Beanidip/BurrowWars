@@ -75,11 +75,13 @@ var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_for: Blueprint
 var _shake := 0.0
+var comms: CommsInput              # Squeak Ping and emotes (taps, hold-for-wheel)
 var _adopt_view := false   # asked to operate a machine online: face where it faces once the host says we're on
 
 
 func _ready() -> void:
 	process_physics_priority = -10   # write intent before Match steps the rats
+	comms = CommsInput.new(self)
 	cam = Camera3D.new()
 	cam.near = 0.08
 	cam.far = 340.0   # (the papercraft backdrop rings stand up to 178 from the middle)
@@ -175,6 +177,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventJoypadMotion:
 		return   # sticks are read every frame, triggers by their press (see _pad_triggers)
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and comms.wheel != "":
+		comms.mouse((event as InputEventMouseMotion).relative)   # a wheel is open: the mouse picks a slice
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm := event as InputEventMouseMotion
 		var sens := float(Config.get_value("mouse_sensitivity"))
@@ -195,6 +200,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif rat.operating == -1:
 				cycle_pocket(wheel)                                  # wheel: the next pocket, wrapping
 			return
+	if _comms_event(event):
+		return
 	if event.is_action_pressed("gear"):
 		if rat.operating == -1:
 			use_gear()
@@ -269,6 +276,42 @@ func _unhandled_input(event: InputEvent) -> void:
 		if bool(rat.cls["fly"]):
 			rat.flying = not rat.flying
 			_say("Flight ON - Space up, Ctrl down" if rat.flying else "Flight off")
+
+
+func _comms_event(event: InputEvent) -> bool:
+	## Squeak Ping / emote keys, and RB flipping an open wheel. True when used.
+	var pad := event is InputEventJoypadButton
+	if comms.wheel != "" and event.is_action_pressed("pocket_next"):
+		comms.flip()
+		return true
+	for a: String in ["comms_ping", "emote_wheel"]:
+		if a == "comms_ping" and pad and tool_settings_in_hand():
+			continue   # (Y with paint or the pantograph out: their settings)
+		if event.is_action_pressed(a):
+			comms.press(a)
+			return true
+		if event.is_action_released(a):
+			comms.release(a)
+			return true
+	return false
+
+
+func eye_point() -> Vector3:
+	return rat.position + Vector3(0, 0.72, 0)
+
+
+func say_ping(text: String) -> void:
+	if text != "":
+		_say(text)
+
+
+func _cancel_emote(input: Vector2) -> void:
+	## Any real input ends an emote at once: a stick push, a jump, a dash, a trigger.
+	if rat.emote_t <= 0.0:
+		return
+	if input.length() > Config.EMOTE_CANCEL_STICK or rat.jump_pressed or rat.dash_pressed \
+			or Input.is_action_pressed("dig") or Input.is_action_pressed("place"):
+		m.emote(rat, "stop")
 
 
 # ---------------------------------------------------------------- the pockets
@@ -1069,6 +1112,9 @@ func _physics_process(_delta: float) -> void:
 		pad_sprint = false
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if comms.wheel != "" and Inputs.using_pad:
+		input = Vector2.ZERO   # (the left stick is picking a slice)
+	_cancel_emote(input)
 	var f := Vector3(-sin(yaw), 0, -cos(yaw))
 	var r := Vector3(cos(yaw), 0, -sin(yaw))
 	rat.wish = f * -input.y + r * input.x
@@ -1176,8 +1222,12 @@ func _swing() -> void:
 func _process(delta: float) -> void:
 	if rat == null:
 		return
-	if not ui_open and not m.over:
-		_stick_look(delta)
+	if ui_open or m.over:
+		comms.close()
+	else:
+		comms.step(delta)
+		if comms.wheel == "":
+			_stick_look(delta)
 	_auto_t -= delta
 	if _auto_t <= 0.0:
 		_auto_t = 0.5

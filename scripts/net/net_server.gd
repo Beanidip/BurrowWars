@@ -99,6 +99,7 @@ func on_hello(id: int, hello: Dictionary) -> void:
 		rat = m.spawn_rat(want if m.lobby or not m.free_mode else 0, cls, false)
 	m.make_player(rat, id, pname)
 	rat.hat = Hats.clean(hello.get("hat", ""))
+	rat.stock = PaperStocks.clean(hello.get("stock", ""))
 	if rat.class_id != cls:
 		rat.set_class(cls, true)
 	if m.lobby:
@@ -342,6 +343,9 @@ func on_act(id: int, method: String, a: Array) -> void:
 		"emote":
 			if _ok(a, [TYPE_STRING]):
 				m.emote(rat, a[0])
+		"ping":
+			if _ok(a, [TYPE_STRING, TYPE_VECTOR3, TYPE_INT]):
+				res = m.pings.send(rat, a[0], a[1], a[2])
 		"mm_ready":
 			res = m.menagerie.vote_ready(rat)
 		"try_bonk":
@@ -520,6 +524,7 @@ func _flush_events(peers: Dictionary) -> void:
 		# the final results, whole: everyone's tallies, the score and the
 		# Menagerie's nights and kills (the results screen is built from these)
 		ev["ss"] = m.stats_packed()
+		ev["rb"] = m.ribbons_packed()
 		ev["sc"] = [m.scores[0], m.scores[1]]
 		if m.menagerie.on:
 			ev["mm"] = m.menagerie.snapshot()
@@ -549,7 +554,7 @@ func _snapshot(with_names := false) -> Dictionary:
 	_snaps += 1
 	var sig := ""
 	for r in m.rats:
-		sig += "%d:%s:%s|" % [r.id, r.display_name, r.hat]
+		sig += "%d:%s:%s:%s|" % [r.id, r.display_name, r.hat, r.stock]
 	if sig != _roster_sig:
 		_roster_sig = sig
 		_roster_left = 20
@@ -587,19 +592,25 @@ func _snapshot(with_names := false) -> Dictionary:
 			if r.hat != "":
 				hats[r.id] = r.hat
 		snap["ha"] = hats   # (with the names: whenever someone's changes, and once a second)
+		var stocks := {}
+		for r in m.rats:
+			if r.stock != "":
+				stocks[r.id] = r.stock
+		snap["pk"] = stocks   # Paper Stocks, the same way
 	if m.lobby:
 		snap["ix"] = m.infinite_next   # the cheat code, so everyone's banner shows it
+	# who is emoting (results screen, lobby and mid-match)
+	var em: Array = []
+	for r in m.rats:
+		if r.emote_t > 0.0:
+			em.append([r.id, r.emote, r.emote_t])
+	snap["em"] = em
 	if m.over:
-		# the results screen: who is emoting, when the next round starts, and
-		# everyone's final tallies (in every one, so whichever reaches a
-		# player first carries them)
-		var em: Array = []
-		for r in m.rats:
-			if r.emote_t > 0.0:
-				em.append([r.id, r.emote, r.emote_t])
-		snap["em"] = em
+		# the results screen: when the next round starts, and everyone's final
+		# tallies (in every one, so whichever reaches a player first carries them)
 		snap["nx"] = next_in
 		snap["ss"] = m.stats_packed()
+		snap["rb"] = m.ribbons_packed()
 	return snap
 
 

@@ -15,6 +15,9 @@ var rat: Rat
 var rng := RandomNumberGenerator.new()
 
 var mode := "seek"               # seek | home | scrap | defend | raid
+var errand := ""                 # a teammate's Squeak Ping: "escort" (follow errand_rat) or "home" (guard the vault)
+var errand_t := 0.0
+var errand_rat := -1
 var target := Vector3.ZERO
 var target_cell := Vector3i(-1, -1, -1)
 var retarget_t := 0.0
@@ -56,7 +59,16 @@ func _init(p_match: Match, p_rat: Rat, p_seed: int) -> void:
 	planner = BotPath.new(m, rat.team)
 
 
+func start_errand(kind: String, seconds: float, who: int) -> void:
+	## Answer a teammate's ping: escort them, or head home to defend.
+	errand = kind
+	errand_t = seconds
+	errand_rat = who
+	retarget_t = 0.0
+
+
 func think(dt: float) -> void:
+	errand_t = maxf(0.0, errand_t - dt)
 	rat.wish = Vector3.ZERO
 	rat.jump_held = false
 	rat.down_held = false
@@ -125,6 +137,19 @@ func think(dt: float) -> void:
 
 func _retarget() -> void:
 	target_cell = Vector3i(-1, -1, -1)
+	if errand_t > 0.0 and rat.carried == 0:
+		# a teammate pinged for help: stay close behind them, or guard home
+		var who: Rat = m.rat_by_id(errand_rat) if errand == "escort" else null
+		if errand == "escort" and who != null:
+			mode = "defend"
+			var back := Vector3(sin(who.yaw), 0.0, cos(who.yaw)) * 2.5
+			target = who.position + back
+			return
+		if errand == "home":
+			mode = "defend"
+			target = MapGenerator.base_center(rat.team) + Vector3(rng.randf_range(-4, 4), 0, rng.randf_range(-4, 4))
+			return
+		errand_t = 0.0
 	if m.menagerie.on and m.menagerie.night and rat.carried == 0:
 		# Mechanical Menagerie, at night: chase down machines hauling cheese
 		# off, else the nearest machine near the colony, else stand guard

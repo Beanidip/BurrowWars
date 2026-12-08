@@ -193,6 +193,7 @@ func _ready() -> void:
 		var team := int(settings.get("team", 0))
 		player = m.spawn_rat(team, String(settings.get("class", "digger")), false)
 		player.hat = Hats.worn()
+		player.stock = PaperStocks.worn()
 		if not m.free_mode:
 			var size := int(settings.get("team_size", 2))
 			var pick := 1
@@ -311,7 +312,7 @@ func _make_sheets(budget_ms: int) -> void:
 	var t0 := Time.get_ticks_msec()
 	while not _sheet_jobs.is_empty() and Time.get_ticks_msec() - t0 < budget_ms:
 		var j: Array = _sheet_jobs.pop_back()
-		RatSprite.sheet_texture(j[0], j[1], j[2], j[3])
+		RatSprite.sheet_texture(j[0], j[1], j[2], j[3], j[4])
 
 
 var _tag_t := 0.0
@@ -371,7 +372,10 @@ func _celebrate(team: int) -> void:
 	if player != null and not _recorded and not m.lobby and not bool(settings.get("tutorial", false)):
 		_recorded = true
 		for id in Career.record(player, won):
-			m.toast.emit("New hat unlocked: %s! (Customize Rat)" % Hats.NAMES[id], -1)
+			if id.begins_with("stock:"):
+				m.toast.emit("New Paper Stock unlocked: %s! (Customize Rat)" % PaperStocks.NAMES[id.substr(6)], -1)
+			else:
+				m.toast.emit("New hat unlocked: %s! (Customize Rat)" % Hats.NAMES[id], -1)
 	for r in m.rats:
 		var s := r.get_node_or_null("Sprite") as RatSprite
 		if s != null and r.team == team:

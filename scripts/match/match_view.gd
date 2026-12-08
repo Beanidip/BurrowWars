@@ -17,6 +17,7 @@ var _crack_t := 0.0
 var _t := 0.0
 var crumbs: CrumbTrail
 var teleporters: TeleporterView
+var pings: PingView                # Squeak Ping pins (your team's)
 var crystals: CrystalGlow          # real light from the glow crystals nearest the camera
 
 
@@ -29,6 +30,11 @@ func _ready() -> void:
 	teleporters.name = "Teleporters"
 	teleporters.m = m
 	add_child(teleporters)
+	pings = PingView.new()
+	pings.name = "Pings"
+	pings.m = m
+	pings.view = self
+	add_child(pings)
 	crystals = CrystalGlow.new()
 	crystals.name = "Crystals"
 	crystals.m = m
@@ -348,6 +354,23 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("squeak", pos, 1.0, 4.0)
 			_sprite("collect", pos, 0.4)
 			_float_text(pos + Vector3(0, 0.9, 0), "SQUEAK!", Color(1.0, 0.9, 0.4))
+		"ping":
+			# a Squeak Ping: a bright two-note squeak, heard by the pinger's team only
+			var pd: Dictionary = data if data is Dictionary else {}
+			if listener == null or int(pd.get("team", -1)) == listener.team:
+				Sfx.play("squeak", -4.0, 1.5)
+				Sfx.play("pop", -10.0, 1.8)
+		"ping_hoarse":
+			if listener != null and int(data) == listener.team:
+				_sound("squeak", pos, 0.6, -6.0)   # a croak: too hoarse to squeak
+				_float_text(pos + Vector3(0, 1.0, 0), "(hoarse...)", Color(0.8, 0.75, 0.65))
+		"ping_salute":
+			# Squeak! from the wheel: a class-pitched squeak and music notes, for everyone near
+			var pitch := {"scout": 1.35, "digger": 0.85, "builder": 1.0, "saboteur": 1.15}.get(String(data), 1.0) as float
+			_sound("squeak", pos, pitch, 4.0)
+			_sprite("collect", pos + Vector3(0, 0.6, 0), 0.4)
+			_sprite("collect", pos + Vector3(0.4, 1.2, 0), 0.3)
+			_float_text(pos + Vector3(0.35, 1.4, 0), "SQUEAK!", Color(1.0, 0.9, 0.4), 1.1)
 		"poof":
 			_sprite("poof", pos - Vector3(0, 0.2, 0), 0.5)
 		"shield":

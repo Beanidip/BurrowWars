@@ -247,6 +247,7 @@ func _launch(mc: Machine, r: Rat, gunner: Rat) -> void:
 		r.unstick()
 	r.vel = launch_velocity(mc)
 	r.on_floor = false
+	m.count(r, "cannon")
 	r.knock = Config.CANNON_RAT_KNOCK   # (momentum, not steering, for the first stretch)
 	r.yaw = mc.yaw
 	m.fx.emit("rat_launch", muzzle(mc), {"team": mc.team, "rat": r.id, "by": gunner.id})

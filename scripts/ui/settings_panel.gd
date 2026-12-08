@@ -25,6 +25,19 @@ var _axis_armed := true             # a trigger must come back to rest before it
 const HOLD_TO_EXIT := 1.0
 
 
+var layout_button: Button          # Controls page: shows / hides the controller diagram
+var layout_view: ControllerDiagram
+
+
+func toggle_layout() -> void:
+	## Esc > Controls > Controller Layout: the diagram, in place.
+	if layout_view == null:
+		return
+	layout_view.visible = not layout_view.visible
+	layout_button.set_pressed_no_signal(layout_view.visible)
+	layout_view.queue_redraw()
+
+
 ## Which part to show: "" for everything (the main menu's Settings page), or
 ## one of SECTIONS (the pause menu gives each its own page).
 var section := ""
@@ -119,6 +132,18 @@ func _controls(headed: bool) -> void:
 	_check("Auto-Sprint: pushing forward with empty paws sprints while you have stamina (off: Caps Lock / L3 toggles sprint)", "auto_sprint")
 	_choice_row("Button prompts", "prompt_icons", ["auto", "keyboard", "controller"],
 		["Automatic (whatever you touch last)", "Always keyboard keys", "Always controller buttons"])
+	# the Controller Layout diagram, a button away
+	var lay := HBoxContainer.new()
+	lay.add_theme_constant_override("separation", 10)
+	add_child(lay)
+	layout_button = UiKit.button("Controller Layout", toggle_layout, Vector2(220, 36))
+	layout_button.toggle_mode = true
+	lay.add_child(layout_button)
+	lay.add_child(UiKit.label("every controller button and what it does", 14, UiKit.PAPER.darkened(0.25)))
+	layout_view = ControllerDiagram.new()
+	layout_view.visible = false
+	layout_view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	add_child(layout_view)
 	_heading("Keys  (click a key, then press the new one)", true)
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 10)
@@ -173,6 +198,9 @@ func _controller(headed: bool) -> void:
 	_check("Vibration", "vibration")
 	if not headed:
 		_check("Invert look up/down (mouse and stick)", "invert_y")   # (on its own page too)
+	var diagram := ControllerDiagram.new()   # (on the controller page it's always shown)
+	diagram.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	add_child(diagram)
 	var card := _card("Buttons")
 	var ptools := HBoxContainer.new()
 	ptools.add_theme_constant_override("separation", 10)

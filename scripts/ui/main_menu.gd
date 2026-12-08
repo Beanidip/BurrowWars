@@ -79,6 +79,12 @@ var _server_rows: Array = []        # [entry, status label, ping label, join but
 var _preview: TextureRect           # Customize Rat: your rat, turning and moving
 var _preview_as := {"class": "digger", "team": 0, "view": "front", "t": 0.0}
 var _hat_buttons: Dictionary = {}   # hat id -> its button
+var _stock_buttons: Dictionary = {} # Paper Stock id -> its button
+var _custom_tabs: Dictionary = {}   # Customize Rat tab -> its button
+var _custom_body: VBoxContainer
+var _custom_on := "hats"
+const CUSTOM_TABS := ["hats", "stocks", "emotes"]
+const CUSTOM_TAB_NAMES := {"hats": "HATS", "stocks": "PAPER STOCKS", "emotes": "EMOTES"}
 
 
 func _ready() -> void:
@@ -756,8 +762,9 @@ func _show_settings(tab := "") -> void:
 # ---------------------------------------------------------------- customize
 
 func _show_customize() -> void:
-	## Customize Rat: pick the hat your rat wears in every match. The preview
-	## can show any class and team, and turn around.
+	## Customize Rat: the hat your rat wears in every match, the Paper Stock
+	## it is cut from, and a look at the emotes. The preview can show any
+	## class and team, and turn around.
 	_clear()
 	_page.add_child(UiKit.title_plate("Customize Rat", "", false))
 	_preview_as = {"class": _class, "team": _team, "view": "front", "t": 0.0}
@@ -801,13 +808,56 @@ func _show_customize() -> void:
 
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
+	right.custom_minimum_size = Vector2(570, 0)
 	row.add_child(right)
-	right.add_child(UiKit.label("Hats", 22, UiKit.BRASS))
+	# three tabs: HATS | PAPER STOCKS | EMOTES
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	right.add_child(tabs)
+	_custom_body = VBoxContainer.new()
+	_custom_body.add_theme_constant_override("separation", 8)
+	right.add_child(_custom_body)
+	var tab_group := ButtonGroup.new()
+	_custom_tabs.clear()
+	for t: String in CUSTOM_TABS:
+		var tb := UiKit.button(String(CUSTOM_TAB_NAMES[t]), _custom_tab.bind(t), Vector2(182, 40))
+		tb.toggle_mode = true
+		tb.button_group = tab_group
+		tabs.add_child(tb)
+		_custom_tabs[t] = tb
+
+	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_page.add_child(back)
+	_back = _show_home
+	_custom_tab("hats")
+
+
+func _custom_tab(tab: String) -> void:
+	## Customize Rat: show one tab's contents (HATS, PAPER STOCKS, EMOTES).
+	_custom_on = tab
+	for t: String in _custom_tabs:
+		(_custom_tabs[t] as Button).set_pressed_no_signal(t == tab)
+	for c in _custom_body.get_children():
+		c.queue_free()
+	_preview_as.erase("hat")
+	_preview_as.erase("stock")
+	_preview_as.erase("emote")
+	match tab:
+		"hats":
+			_custom_hats()
+		"stocks":
+			_custom_stocks()
+		"emotes":
+			_custom_emotes()
+
+
+func _custom_hats() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	right.add_child(grid)
+	_custom_body.add_child(grid)
 	var group := ButtonGroup.new()
 	_hat_buttons.clear()
 	var current := Hats.worn()
@@ -832,13 +882,67 @@ func _show_customize() -> void:
 		grid.add_child(b)
 		_hat_buttons[id] = b
 	var hint := UiKit.label("Bank cheese and earn scrap to unlock more. Everyone sees your hat online.", 14, UiKit.PAPER.darkened(0.15))
-	right.add_child(hint)
-
-	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_page.add_child(back)
-	_back = _show_home
+	_custom_body.add_child(hint)
 	(_hat_buttons[current] as Button).grab_focus()
+
+
+func _custom_stocks() -> void:
+	## Paper Stocks: what your rat is cut from. The team colour (bandana,
+	## vest, ears) and the outline stay as they are, whatever the stock.
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_custom_body.add_child(grid)
+	var group := ButtonGroup.new()
+	_stock_buttons.clear()
+	var current := PaperStocks.worn()
+	for id: String in PaperStocks.LIST:
+		var open := PaperStocks.is_unlocked(id)
+		var b := UiKit.button(String(PaperStocks.NAMES[id]) if open else "Locked\n" + PaperStocks.requirement(id), _pick_stock.bind(id), Vector2(178, 52))
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = id == current
+		b.add_theme_font_size_override("font_size", 13 if open else 12)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.icon = PaperStocks.swatch(id, 32)
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 30)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		b.mouse_entered.connect(func() -> void: _preview_as["stock"] = id)   # (try it on in the preview)
+		b.mouse_exited.connect(func() -> void: _preview_as.erase("stock"))
+		b.focus_entered.connect(func() -> void: _preview_as["stock"] = id)
+		if not open:
+			b.tooltip_text = "%s: unlocks at %s in total" % [PaperStocks.NAMES[id], PaperStocks.requirement(id)]
+			b.modulate = Color(1, 1, 1, 0.75)
+		grid.add_child(b)
+		_stock_buttons[id] = b
+	var hint := UiKit.label("Your team colour always stays on the bandana, vest and ears. Your Wind-up Decoys\nwear your stock too. Unlock more by playing (Achievements shows the totals).", 14, UiKit.PAPER.darkened(0.15))
+	_custom_body.add_child(hint)
+	(_stock_buttons[current] as Button).grab_focus()
+
+
+func _custom_emotes() -> void:
+	## Emotes: what each looks like, and how to do one in a match.
+	var how := UiKit.label("In a match or the lobby: tap %s for your last emote, hold it for the emote wheel.\nController: hold Y for the ping wheel, then RB for emotes. Moving cancels an emote." % Inputs.key_name("emote_wheel"), 14, UiKit.PAPER.darkened(0.1))
+	_custom_body.add_child(how)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_custom_body.add_child(grid)
+	var first: Button = null
+	for id: String in Match.EMOTES:
+		var b := UiKit.button("Try: " + String(CommsWheel.EMOTE_NAMES[id]), func() -> void:
+			_preview_as["emote"] = id
+			_preview_as["emote_t"] = 0.0, Vector2(178, 52))
+		grid.add_child(b)
+		if first == null:
+			first = b
+	var note := UiKit.label("With cheese in your paws only Cheer and Taunt work. Bonked mid-emote? You fly 25% further.", 13, UiKit.PAPER.darkened(0.25))
+	_custom_body.add_child(note)
+	first.grab_focus()
+
 
 
 func _show_achievements() -> void:
@@ -935,19 +1039,42 @@ func _pick_hat(id: String) -> void:
 		(_hat_buttons[id] as Button).button_pressed = true
 
 
+func _pick_stock(id: String) -> void:
+	if not PaperStocks.is_unlocked(id):
+		if _stock_buttons.has(PaperStocks.worn()):
+			(_stock_buttons[PaperStocks.worn()] as Button).button_pressed = true
+		_preview_as["stock"] = id   # (a look at it, still locked)
+		return
+	Config.set_value("paper_stock", PaperStocks.clean(id))
+	Config.save()
+	if _stock_buttons.has(id):
+		(_stock_buttons[id] as Button).button_pressed = true
+
+
 func _animate_preview(delta: float) -> void:
 	## The rat in the preview: idle, a little run, a hop, round again.
 	_preview_as["t"] = float(_preview_as["t"]) + delta
 	var t := float(_preview_as["t"])
 	var anim: String = ["idle", "idle", "run", "jump"][int(t / 1.6) % 4]
 	var frame := int(t * float(RatSprite.FPS[anim])) % int(RatSprite.FRAMES[anim])
+	if _preview_as.has("emote"):
+		# trying an emote: it plays once, then back to the loop
+		_preview_as["emote_t"] = float(_preview_as["emote_t"]) + delta
+		var et := float(_preview_as["emote_t"])
+		anim = String(RatSprite.EMOTE_ANIM[_preview_as["emote"]])
+		frame = int(et * float(RatSprite.FPS[anim])) % int(RatSprite.FRAMES[anim])
+		if _preview_as["emote"] == "flop":
+			frame = mini(int(et * float(RatSprite.FPS[anim])), int(RatSprite.FRAMES[anim]) - 1)
+		if et > Match.EMOTE_TIME:
+			_preview_as.erase("emote")
 	var hat := String(_preview_as.get("hat", Hats.worn()))
+	var stock := String(_preview_as.get("stock", PaperStocks.worn()))
 	var cls := String(_preview_as["class"])
 	var team := int(_preview_as["team"])
 	var view := String(_preview_as["view"])
-	var tex := RatSprite._frame(cls, team, anim, frame, view, hat) if view != "side" else null
+	var tex := RatSprite._frame(cls, team, anim, frame, view, hat, stock) if view != "side" else null
 	if tex == null:
-		tex = RatSprite._frame(cls, team, anim, frame, "side", hat)
+		tex = RatSprite._frame(cls, team, anim, frame, "side", hat, stock)
 	_preview.texture = tex
 
 
@@ -1100,7 +1227,7 @@ func _join(address: String) -> void:
 	Config.set_value("last_address", address.strip_edges())
 	Config.save()
 	var err := Net.join(String(hp[0]), int(hp[1]), {"name": Net.player_name, "team": _team, "class": _class,
-		"hat": Hats.worn()})
+		"hat": Hats.worn(), "stock": PaperStocks.worn()})
 	if err != "":
 		_status.text = err
 		return

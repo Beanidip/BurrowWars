@@ -17,11 +17,12 @@ signal windup_spawned(body: Rat)   # a Wind-up Decoy's body, for a sprite
 
 const TEAM_NAMES := ["Blue", "Red"]
 ## What the results screen tallies for every rat, in the order it lists them.
-const STATS := ["scrapbank", "machines", "banked", "mined", "stolen", "bonks", "bonked", "blocks", "tnt", "traps", "scrap"]
+const STATS := ["scrapbank", "machines", "banked", "mined", "stolen", "bonks", "bonked", "blocks", "tnt", "traps", "scrap", "placed"]
+const HIDDEN_STATS := ["placed"]           # counted (career totals: Paper Stocks), not shown on the results screen
 const SCRAP_RACE_ONLY := ["scrapbank"]   # tallies the results screen shows only in a Scrap Race
 const MENAGERIE_ONLY := ["machines"]     # ...and only in the Mechanical Menagerie
 const STAT_NAMES := {"scrapbank": "Scrap banked", "machines": "Machines scrapped", "banked": "Cheese banked", "mined": "Cheese mined", "stolen": "Cheese stolen", "bonks": "Bonks landed",
-	"bonked": "Times bonked", "blocks": "Blocks broken", "tnt": "TNT set off", "traps": "Traps placed", "scrap": "Scrap earned"}
+	"bonked": "Times bonked", "blocks": "Blocks broken", "tnt": "TNT set off", "traps": "Traps placed", "scrap": "Scrap earned", "placed": "Blocks placed"}
 const TRAP_GADGETS := ["trap", "sticky", "pitfall", "decoy", "squeaker"]   # (and the Wind-up Decoy)
 ## Emotes on the results screen: one per movement key, plus jump.
 const EMOTES := ["cheer", "dance", "taunt", "flop", "flip"]
@@ -131,6 +132,8 @@ var siege: SiegeSystem
 var meteors: MeteorSystem
 var cats: CatSystem
 var grapple: GrappleSystem
+var pings: Pings
+var ribbons: Dictionary = {}         # rat id -> Ribbons id, awarded when the match ends
 var setup_phase: SetupPhase
 var extras: ExtrasSystem
 var menagerie: MenagerieSystem      # Mechanical Menagerie (co-op PvE mode)
@@ -167,6 +170,9 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	meteors = MeteorSystem.new(self)
 	cats = CatSystem.new(self)
 	grapple = GrappleSystem.new(self)
+	pings = Pings.new(self)
+	if not won.is_connected(_award_ribbons):
+		won.connect(_award_ribbons)
 	setup_phase = SetupPhase.new(self)
 	extras = ExtrasSystem.new(self)
 	menagerie = MenagerieSystem.new(self)
@@ -403,6 +409,7 @@ func make_bot(rat: Rat) -> void:
 	rat.is_bot = true
 	rat.net_peer = 0
 	rat.hat = bot_hat(rat)   # (the player's hat goes with them; the bot wears its own)
+	rat.stock = ""
 	menagerie.seat_changed(rat)
 	rat.display_name = bot_name(rat)
 	for b in bots:
@@ -614,7 +621,13 @@ func _tick(dt: float) -> void:
 	var crossing := setup_phase.scouts_cross()
 	for r in rats:
 		r.wall_pass = crossing and r.class_id == "scout"
+		if r.emote_t > 0.0 and not over and not replica and _emote_broken(r):
+			r.emote_t = 0.0   # any real movement ends an emote at once
 		r.emote_t = maxf(0.0, r.emote_t - dt)
+		if r.emote_t > 0.0 and not over:
+			count(r, "emote_s", dt)
+		if not r.on_floor and r.operating < 0 and r.in_barrel < 0 and not over:
+			count(r, "air_s", dt)
 		if r.scrap_held > r.scrap and not replica:
 			r.scrap_held = maxi(0, r.scrap)   # spent before it was banked: that part never counts
 	if over and not replica:
@@ -676,6 +689,7 @@ func _tick(dt: float) -> void:
 	menagerie.step(dt)
 	lava.step(dt)
 	water.step(dt)
+	pings.step(dt)
 	for i in range(markers.size() - 1, -1, -1):
 		markers[i]["ttl"] = float(markers[i]["ttl"]) - dt
 		if float(markers[i]["ttl"]) <= 0.0:
@@ -804,6 +818,7 @@ func _lava_touch(r: Rat) -> void:
 	## Lava: the first touch bounces you out. A second touch soon after
 	## bounces you again, spills what you carry right there, and sends you home.
 	siege.release(r)
+	count(r, "osha")
 	var away := Vector3(r.vel.x, 0, r.vel.z)
 	away = -away.normalized() * 3.0 if away.length() > 0.2 else Vector3.ZERO
 	r.vel = away + Vector3(0, 11.0, 0)
@@ -1109,6 +1124,8 @@ func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
 		fx.emit("break", Vector3(cell), id)
 	var drop := Blocks.drop(id)
 	tally(rat, "blocks")
+	if rat != null and int(rat.stats.get("banked", 0)) == 0:
+		count(rat, "tunnel")
 	if drop == "cheese":
 		spawn_pickup("cheese", Vector3(cell) + Vector3(0.5, 0.3, 0.5), Vector3(0, 2.5, 0))
 		tally(rat, "mined")
@@ -1192,6 +1209,7 @@ func try_place_mat(rat: Rat, cell: Vector3i, mat: String) -> String:
 	world.set_block(cell, block)
 	_mark_placed(rat, cell)
 	rat.play_action("build", 0.3)
+	tally(rat, "placed")
 	fx.emit("place", Vector3(cell), block)
 	return ""
 
@@ -1216,6 +1234,7 @@ func try_place_paint(rat: Rat, cell: Vector3i, color: int) -> String:
 	world.set_block(cell, block)
 	_mark_placed(rat, cell)
 	rat.play_action("build", 0.3)
+	tally(rat, "placed")
 	fx.emit("place", Vector3(cell), block)
 	return ""
 
@@ -1339,12 +1358,15 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		trap_placer[cell] = rat.id
 	if menagerie.sentries.has(cell):
 		menagerie.sentries[cell].owner = rat.id   # (its kills are this rat's)
+	if g == "spring" or g == "highway" or g == "conveyor":
+		count(rat, "road")
 	if TRAP_GADGETS.has(g):
 		tally(rat, "traps")
 		setup_phase.on_trap_placed(rat, cell)
 	elif Blocks.is_machine(block):
 		siege.register(cell, block, rat)
 	rat.play_action("build", 0.3)
+	tally(rat, "placed")
 	fx.emit("place", Vector3(cell), block)
 	return ""
 
@@ -1724,10 +1746,11 @@ func take_uid() -> int:
 	return _next_uid - 1
 
 
-func drop_carried(rat: Rat, count: int, lock_seconds: float) -> void:
+func drop_carried(rat: Rat, how_many: int, lock_seconds: float) -> void:
 	## Moves cheese from a rat into the world. Cheese is only ever *moved*,
 	## never copied: carried decreases by exactly the number of pickups made.
-	var n := mini(count, rat.carried)
+	var n := mini(how_many, rat.carried)
+	count(rat, "dropped", float(mini(n, 1)))
 	for i in n:
 		rat.carried -= 1
 		var ang := _rng.randf() * TAU
@@ -1768,6 +1791,7 @@ func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 			var lead := Vector3(mate.vel.x, 0.0, mate.vel.z) * relay_time(from, mate.center())   # (where they'll be)
 			pk = spawn_pickup("cheese", from, relay_velocity(from, mate.center() + lead))
 			pk.relay_to = mate.id
+			count(rat, "air_mail")
 			fx.emit("relay_toss", from, rat.team)
 		else:
 			pk = spawn_pickup("cheese", rat.eye() + f * 0.4, f * 5.0 + Vector3(0, 2.5, 0))
@@ -1845,6 +1869,9 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		tally(rat, "bonks")
 		tally(target, "bonked")
 	target.vel = (dir * 7.0 + Vector3(0, 5.0, 0)) * launch_power()
+	if target.emote_t > 0.0 and not over:
+		target.vel *= Config.EMOTE_BONK_KNOCK   # caught showing off
+		target.emote_t = 0.0
 	target.knock = 0.4
 	target.on_floor = false
 	if target.carried > 0:
@@ -1857,6 +1884,47 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 
 
 # ---------------------------------------------------------------- results screen
+
+func _award_ribbons(_team: int) -> void:
+	## The match is over: hand out the ribbons (the authority; players' games
+	## are sent them with the final results).
+	if replica or lobby or free_mode:
+		return
+	ribbons = Ribbons.award(rats)
+
+
+func ribbons_packed() -> Array:
+	## [rat id, ribbon id, its count] for each ribbon given.
+	var out: Array = []
+	for id: int in ribbons:
+		var r := rat_by_id(id)
+		var e := Ribbons.info(String(ribbons[id]))
+		if r != null and not e.is_empty():
+			out.append([id, String(ribbons[id]), float(r.rib.get(String(e[1]), 0.0))])
+	return out
+
+
+func apply_ribbons(list: Variant) -> void:
+	if not (list is Array):
+		return
+	ribbons = {}
+	for e: Variant in list:
+		if not (e is Array) or (e as Array).size() < 3 or not (e[0] is int) or not (e[1] is String):
+			continue
+		var r := rat_by_id(e[0])
+		var info := Ribbons.info(e[1])
+		if r == null or info.is_empty():
+			continue
+		ribbons[r.id] = String(e[1])
+		r.rib[String(info[1])] = float(e[2])
+
+
+func count(rat: Rat, key: String, n := 1.0) -> void:
+	## A ribbon counter (Ribbons.LIST), counted by the authority during play.
+	if rat == null or replica or lobby or over:
+		return
+	rat.rib[key] = float(rat.rib.get(key, 0.0)) + n
+
 
 func tally(rat: Rat, key: String, n := 1) -> void:
 	## Count something for the results screen (the authority counts; clients
@@ -1887,16 +1955,46 @@ func apply_stats(p: PackedInt32Array) -> void:
 
 
 func emote(rat: Rat, kind: String) -> bool:
-	## A results-screen emote (the movement keys). Only once the match is over.
-	if not over or rat == null or not EMOTES.has(kind):
+	## An emote: on the results screen (the movement keys), in the lobby and
+	## mid-match (H / Hold Y -> RB). Not while piloting a machine or curled up
+	## in a cannon; with cheese in paw only Cheer and Taunt (paws are full).
+	## "stop" ends one early. Any movement, a jump or a dash cancels it, and a
+	## bonk mid-emote knocks the rat x EMOTE_BONK_KNOCK further.
+	if rat == null:
 		return false
-	if rat.emote == kind and rat.emote_t > 0.0:
+	if kind == "stop":
+		if remote != null and rat.emote_t > 0.0:
+			remote.act("emote", [kind])
+		rat.emote_t = 0.0
+		return true
+	if not emote_ok(rat, kind):
+		return false
+	if over and rat.emote == kind and rat.emote_t > 0.0:
 		return false   # (held down: it plays to the end, then again)
 	rat.emote = kind
 	rat.emote_t = EMOTE_TIME
 	if remote != null:
 		remote.act("emote", [kind])
 	return true
+
+
+func emote_ok(rat: Rat, kind: String) -> bool:
+	if not EMOTES.has(kind):
+		return false
+	if over:
+		return true
+	if rat.operating >= 0 or rat.in_barrel >= 0 or rat.stun > 0.0 or rat.knock > 0.0 or rat.flying:
+		return false
+	return rat.carried == 0 or kind == "cheer" or kind == "taunt"
+
+
+func _emote_broken(r: Rat) -> bool:
+	## Moving (beyond a nudge), jumping or dashing ends an emote.
+	if r.jumped or r.dashed or r.operating >= 0 or r.in_barrel >= 0:
+		return true
+	if r.wish.length() > Config.EMOTE_CANCEL_STICK:
+		return true
+	return Vector2(r.vel.x, r.vel.z).length() > 2.5 and r.knock <= 0.0
 
 
 func _bots_emote(dt: float) -> void:
@@ -2006,12 +2104,14 @@ static func lobby_settings(race: Dictionary) -> Dictionary:
 func _dig_decoy(rat: Rat, cell: Vector3i, id: int) -> void:
 	## Your own Cheese Decoy comes back into your pack; anyone else who digs
 	## at it gets a face full of stink: dazed, and it's gone.
+	var placer := rat_by_id(int(trap_placer.get(cell, -1)))
 	world.set_block(cell, Blocks.AIR)
 	if Blocks.trap_team(id) == rat.team:
 		_give_gadget(rat, "decoy", 1)
 		fx.emit("break", Vector3(cell), id)
 		return
 	rat.stun = maxf(rat.stun, Config.DECOY_STUN)
+	count(placer, "baited")
 	rat.vel = Vector3(rat.vel.x * 0.2, 3.5, rat.vel.z * 0.2)
 	fx.emit("decoy", Vector3(cell), null)
 	toast.emit("%s dug into a Cheese Decoy. Pee-yew!" % rat.display_name, -1)
@@ -2269,6 +2369,7 @@ func _step_pickups(dt: float) -> void:
 				r.carried += 1
 				if pass_for_me and not p.yank:
 					r.relay_t = Config.RELAY_BOOST_TIME   # a Relay Boost: off you go
+					count(r, "air_mail")
 					fx.emit("relay_catch", p.pos, r.team)
 				if p.vault:
 					r.vault_cheese += 1
@@ -2432,6 +2533,9 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 		if rd.length() < radius + 1.6:
 			var push := rd.normalized() if rd.length() > 0.05 else Vector3.UP
 			r.vel = push * 9.0 + Vector3(0, 6.5, 0)
+			var bomber := rat_by_id(by)
+			if bomber != null and bomber.team == r.team:
+				count(bomber, "osha")   # your own blast, or your teammate in it
 			r.knock = 0.5
 			r.on_floor = false
 			siege.release(r)
