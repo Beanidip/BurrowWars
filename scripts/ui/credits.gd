@@ -15,13 +15,18 @@ const TEAM := [
 ## [what, who / where, licence]
 const ASSETS := [
 	["Effect animations", "pixelfx by Patch and Hugo Duprez (some recoloured)", "MIT, full text below"],
-	["Pixel font (titles and buttons)", "Pixelify Sans by the Pixelify Sans Project Authors", "SIL Open Font License 1.1, full text below"],
+	["Interface font (buttons, tabs, headings, numbers)", "Fredoka by the Fredoka Project Authors", "SIL Open Font License 1.1, full text below"],
+	["Text font (descriptions and tips)", "Nunito by the Nunito Project Authors", "SIL Open Font License 1.1, full text below"],
+	["Pixel font", "Pixelify Sans by the Pixelify Sans Project Authors", "SIL Open Font License 1.1, full text below"],
+	["Paper and office-supply interface art", "the Burrow Wars Office Supply UI Kit, by the Burrow Wars team", "part of the game"],
 	["Placeholder sounds and app icon", "made by this project's tools/ scripts", "part of the game"],
 	["Music (Sneak Rat, Mr Bones, Ratcano Run, Rat Grass Valley, Sprinkle Ring)", "made for Burrow Wars by the Burrow Wars team", "part of the game"],
 ]
 
 const PIXELFX_LICENSE := "res://assets/fx/LICENSE-pixelfx.txt"
 const FONT_LICENSE := "res://assets/fonts/LICENSE-PixelifySans.txt"
+const FREDOKA_LICENSE := "res://assets/fonts/LICENSE-Fredoka.txt"
+const NUNITO_LICENSE := "res://assets/fonts/LICENSE-Nunito.txt"
 
 
 static func text() -> String:
@@ -65,12 +70,17 @@ static func text() -> String:
 	out.append("")
 	out.append("PIXELIFY SANS")
 	out.append(_read(FONT_LICENSE))
+	out.append("")
+	out.append("FREDOKA")
+	out.append(_read(FREDOKA_LICENSE))
+	out.append("")
+	out.append("NUNITO")
+	out.append(_read(NUNITO_LICENSE))
 	return "\n".join(out)
 
 
 static func bbcode() -> String:
-	## text() for the Credits page: section names as gold headings in the pixel
-	## font, the credit lines a touch larger than the long licence texts.
+	## text() for the Credits page: section names as dark-ink headings, the credit lines a touch larger than the long licence texts.
 	var out := PackedStringArray()
 	var in_licences := false
 	for line: String in text().split("\n"):
@@ -79,7 +89,7 @@ static func bbcode() -> String:
 		if t.length() > 2 and t.length() < 48 and t == t.to_upper() and t.to_lower() != t:
 			if t.begins_with("THIRD-PARTY") or t.begins_with("LICENSE TEXTS"):
 				in_licences = true
-			out.append("\n[b][color=#f0c060][font_size=22]%s[/font_size][/color][/b]" % esc)
+			out.append("\n[b][color=#7a4a10][font_size=22]%s[/font_size][/color][/b]" % esc)
 		elif not in_licences and t != "":
 			out.append("[font_size=16]%s[/font_size]" % esc)
 		else:
