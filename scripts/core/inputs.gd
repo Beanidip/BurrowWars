@@ -18,6 +18,7 @@ const KEYS := {
 	"item_next": [KEY_E, "Selected slot: next item of its kind from the Pack"],
 	"weapon": [KEY_R, "Weapon: take up your last Bonk / Wrench / Pump Gun"],
 	"quick_ability_1": [KEY_T, "Class ability 1"],
+	"gear": [KEY_TAB, "Gear: use it (the Grapple Gloves: take them in hand)"],
 	# the hotbar: nine slots (the mouse wheel steps through them all)
 	"item_1": [KEY_1, "Hotbar slot 1"],
 	"item_2": [KEY_2, "Hotbar slot 2"],
@@ -85,7 +86,7 @@ const PAD_REMAP := ["jump", "dash", "interact", "tool_config", "dig", "place", "
 const PAD_LINKED := {"dash": "descend"}
 var pad_map: Dictionary = {}    # action -> [spec, ...]: PAD with the player's remaps on top
 const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump / double jump", "dash": "Dash (climb down on ladders, in water or flying)",
-	"interact": "Use / pilot a machine", "tool_config": "Tool settings (paint colour, blueprint)", "dig": "Left-hand use: dig / bonk / the tool's main action",
+	"interact": "Use / pilot a machine; otherwise your gear", "tool_config": "Tool settings (paint colour, blueprint)", "dig": "Left-hand use: dig / bonk / the tool's main action",
 	"place": "Right-hand use: place / deploy / the tool's second action", "next_item": "Next hotbar slot", "prev_item": "Previous hotbar slot",
 	"quick_ability_1": "Class ability 1", "item_prev": "Selected slot: previous item of its kind", "item_next": "Selected slot: next item of its kind",
 	"weapon": "Weapon: your last Bonk / Wrench / Pump Gun", "drop_cheese": "Tap: sprint on / off. Hold: drop one cheese", "camera_toggle": "First / third person",
@@ -399,6 +400,8 @@ func key_of(action: String) -> int:
 
 func key_name(action: String) -> String:
 	## What to press, on the device the player is using right now.
+	if using_pad and action == "gear":
+		return pad_name("interact")   # (X: gear, unless there's a machine to use)
 	if using_pad and PAD.has(action):
 		return pad_name(action)
 	if MOUSE.has(action):

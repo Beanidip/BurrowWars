@@ -1,6 +1,7 @@
 class_name SetupPhase
 ## The Setup Phase modifier: the match opens with SETUP_TIME seconds of
-## building. A gray wall, two blocks thick down the middle of the map from
+## building, and every rat is handed SETUP_STIPEND scrap so it can start
+## laying highways, springs and traps at once instead of mining first. A gray wall, two blocks thick down the middle of the map from
 ## the bedrock to the sky (and an invisible barrier above that), keeps the
 ## teams on their own halves; it can't be dug, blasted or built through. No
 ## cheese exists until it ends, so there's nothing to score or raid: teams
@@ -27,6 +28,7 @@ var alarmed := [false, false]     # (authority) each team's alarm has gone off
 var _wall := PackedByteArray()   # (authority) what the wall replaced, to put back
 var _cheese: Array[Vector3i] = [] # (authority) where the cheese goes when setup ends
 var _ticked := -1
+var _paid := {}                   # (authority) rat id -> true: had its setup scrap
 
 
 func _init(p_match: Match) -> void:
@@ -96,7 +98,11 @@ func disguise(c: Vector3i) -> int:
 
 
 func kit(r: Rat) -> void:
-	## Bots get a few highways, conveyors and springs to build with.
+	## Every rat gets the setup scrap once (a rat joining during setup too);
+	## bots also get a few highways, conveyors and springs to build with.
+	if active and not m.replica and not _paid.has(r.id):
+		_paid[r.id] = true
+		r.scrap += Config.SETUP_STIPEND   # (spending money: never counts as banked in a Scrap Race)
 	if active and r.is_bot:
 		for g: String in Config.SETUP_BOT_KIT:
 			r.gadgets[g] = maxi(int(r.gadgets.get(g, 0)), int(Config.SETUP_BOT_KIT[g]))

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased - Shorter Setup Phase; bot names and hats
+
+| Change | Files |
+|---|---|
+| **Setup Phase** is 75 s (was 2 minutes); Scouts cross 30 s in (was 60); every rat gets a **20-scrap stipend** as setup starts (once; spending money, never banked in a Scrap Race). Blurb, toast and docs updated | `core/config.gd`, `match/setup_phase.gd`, `match/mutators.gd`, `ui/hud.gd` |
+| **Bots** wear a random hat and take a name from 108 (the user's 100 cheese names added: The Necrohamster of Camembert, Shreddie Mercury, Gandalf the Whey, Nacho Business...), never two alike in a match, both from the match seed; a bot taking a seat over wears its own hat | `match/match.gd` |
+
+## Unreleased - Gear slot
+
+| Change | Files |
+|---|---|
+| **GEAR slot** left of the + pad: worn gear (one piece at a time) leaves the hotbar for its own slot, showing its icon, key and state (ready, cooldown, on / off, mushrooms, none). The bar and the Pack refuse gear with the reason; gear left on an older saved bar is taken off it; Flex gets the Chisel back | `actors/player_controller.gd`, `ui/hud.gd` |
+| **Tab** uses the gear straight away, whatever is in hand: Jetpack burst, Shield up, Bubble Shoes on / off, eat a mushroom. The Grapple Gloves go in hand instead (right mouse grabs, hold to throw; Tab again puts them away, not while carrying someone) | `core/inputs.gd`, `actors/player_controller.gd` |
+| On a controller **X** uses gear unless you're at the controls of a machine or looking at one; with no gear it still votes Ready in the Menagerie (also in the pause menu) | `actors/player_controller.gd`, `core/inputs.gd` |
+| Shop texts, purchase message, playground toast, help, the Controls settings group and docs name the gear key | `match/class_defs.gd`, `ui/hud.gd`, `ui/main_menu.gd`, `ui/settings_panel.gd` |
+
 ## Unreleased - Cheese moon; drag from the Pack
 
 | Change | Files |

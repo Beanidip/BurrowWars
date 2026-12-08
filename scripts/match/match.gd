@@ -26,7 +26,27 @@ const TRAP_GADGETS := ["trap", "sticky", "pitfall", "decoy", "squeaker"]   # (an
 ## Emotes on the results screen: one per movement key, plus jump.
 const EMOTES := ["cheer", "dance", "taunt", "flop", "flip"]
 const EMOTE_TIME := 1.6
-const BOT_NAMES := ["Nibbles", "Gouda", "Brie", "Scrabble", "Whiskers", "Cheddar", "Pip", "Rind"]
+## Bot names: picked per match from its seed, never two alike in one match.
+const BOT_NAMES := [
+	"Nibbles", "Gouda", "Brie", "Scrabble", "Whiskers", "Cheddar", "Pip", "Rind", "The Necrohamster of Camembert", "Babybel-zebub",
+	"Shreddie Mercury", "Clampbert Camembert", "Brieatrice Nibbles", "The Holey Terror", "Sonic the Wedgehog", "Mildred Sharp",
+	"Wedge Underdoor", "The Uncultured Earl", "Ma Scarponé", "Wheyward Fern", "The Late Grate Uncle Cheddar", "Cheddrick Chive",
+	"Carrie A. Wedge", "The Lone Grater", "Hallouise", "Marie Curdie", "Cheddard Crumb", "Grant Theft Cheddar", "Baron von Bluevein",
+	"Wedge Sledgewick", "Gandalf the Whey", "Annette O’ Rennet", "Slip de Brie", "Pepperjack-in-the-Box", "Miss Rinda Count",
+	"The Grate Escape Artist", "Edam Good Alibi", "Mortar & Pestilton", "Gorgon Zola", "String Cheese Slim", "Gouda Two-Shoes",
+	"Count Snackula, Lord of Muensters", "Marjorie Extra Mature", "The Reverend Holey Swiss", "Mozzart", "Skip Rindstone",
+	"Babybel Face Nelson", "Trapdoor Stilton", "Queso Closed", "Wheyward Son", "Chappell Roquefort", "Dame Brie of the Debris",
+	"Professor Melting Point", "Solid Snack", "Mozzarella Fitzgerald", "Halloumi Zoomie", "Colby Coalnose", "Brie Rightback",
+	"Don Provolone", "Curdwin Crumb", "Feta Fett", "The Notorious B.R.I.E.", "Brieoncé", "Douglas Diggins, the Cave-Aged",
+	"Cheddar Vedder", "Albert Rindstein", "Jack Be Nimble, Jack Be Mild", "Havarti Halfamap", "Squeaky Curdis", "Herbert de Chèvre",
+	"Rindtrip Rita", "Basil Doublecream", "Fontina Shortfuse", "Crumbleton Cobb", "Monterey Jack Sparrow", "Beryl Burrowbrie",
+	"Penny Shorta-Wedge", "Edgar Allan Provolone", "Emmental Case, Tunnel Inspector", "Billy the Curd", "Ratchet Rind",
+	"Penny Pinch o’ Parmesan", "Sir Cumference of Cheese Wheel", "Dusty Dry Jack", "Bobbin Bluevein", "Ricotilda", "Cheddagher the Wallbreaker",
+	"Abra-Curd-Abra", "Brie Lowbridge", "Tinker Tilsit", "Ricotta Receipt", "Elminster of the Forgotten Rinds", "Tiamatilda Five-Cheese",
+	"Count de Curds", "Petra Pecorino", "Halloumi, Is It Brie You’re Looking For?", "Doctor Rind & Shine", "Sticks McStringcheese",
+	"Emmental Echo", "Portia Portion", "Chell, the Emmental Test Subject", "The Mandalorgonzolan", "Rivet Raclette",
+	"Old Man Wheyther", "Wheyfinder Wren", "Chester Halfwheel", "Curdier by Trade", "Nacho Business",
+]
 
 
 class Pickup:
@@ -329,7 +349,9 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 			slot += 1
 	rat.position = spawn_point(team, slot)
 	rat.yaw = MapGenerator.lobby_yaw() if lobby else MapGenerator.spawn_yaw(team)
-	rat.display_name = BOT_NAMES[(rat.id * 3 + team) % BOT_NAMES.size()] if is_bot else "You"
+	rat.display_name = bot_name(rat) if is_bot else "You"
+	if is_bot:
+		rat.hat = bot_hat(rat)
 	rat.name = "Rat%d" % rat.id
 	rat.scrap = 6
 	if free_mode:
@@ -348,13 +370,38 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 	return rat
 
 
+func _bot_pick(rat: Rat, salt: int) -> int:
+	## A number for this bot, the same every time for this match's seed and
+	## seat (so a server, a replay and the tests all agree), different per seat.
+	return absi(hash([int(settings.get("seed", 1)), rat.id, rat.team, salt]))
+
+
+func bot_name(rat: Rat) -> String:
+	## A cheesy name from BOT_NAMES that no other rat in the match has.
+	var taken := {}
+	for r in rats:
+		if r != rat:
+			taken[r.display_name] = true
+	var start := _bot_pick(rat, 1) % BOT_NAMES.size()
+	for k in BOT_NAMES.size():
+		var n := String(BOT_NAMES[(start + k) % BOT_NAMES.size()])
+		if not taken.has(n):
+			return n
+	return String(BOT_NAMES[start])
+
+
+func bot_hat(rat: Rat) -> String:
+	## A random hat (any of them, locked or not - bots don't unlock things).
+	return String(Hats.LIST[1 + _bot_pick(rat, 2) % (Hats.LIST.size() - 1)])
+
+
 func make_bot(rat: Rat) -> void:
 	## A rat whose player left (or a fresh seat): a bot takes over.
 	rat.is_bot = true
 	rat.net_peer = 0
-	rat.hat = ""
+	rat.hat = bot_hat(rat)   # (the player's hat goes with them; the bot wears its own)
 	menagerie.seat_changed(rat)
-	rat.display_name = BOT_NAMES[(rat.id * 3 + rat.team) % BOT_NAMES.size()]
+	rat.display_name = bot_name(rat)
 	for b in bots:
 		if b.rat == rat:
 			return

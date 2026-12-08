@@ -43,8 +43,8 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
   throw Mobile TNT and Impulse Grenades.
 - **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak,
   Cat Attack.
-- **Modifiers** (rule changes): Setup Phase (two minutes of building behind a wall, with Scouts
-  sneaking across to lay traps), Super Springs, Low Gravity, TNT Madness, Class Roulette,
+- **Modifiers** (rule changes): Setup Phase (75 seconds of building behind a wall with 20 scrap
+  each to spend, Scouts sneaking across from 30 s in to lay traps), Super Springs, Low Gravity, TNT Madness, Class Roulette,
   Scrap Rush, Fragile World, Cheese Rain.
 - After each match, a **results screen** tallies everyone's stats (cheese banked, mined and
   stolen, bonks, blocks, TNT, traps, scrap) with an MVP; emote with the movement keys while the
@@ -87,7 +87,7 @@ quick keys in a + shape, like a D-pad. Each pair of slots has a job, named above
 | 3-4 | Mobility | ladders, springs, highways, conveyors |
 | 5-6 | Traps & defense | traps, TNT, gates, sentries |
 | 7-8 | Weapons & tools | the Wrench and Pump Gun (Menagerie), Pantograph and Colour Brush |
-| 9 | Flex | anything: worn gear, a spare block, a siege machine, the Chisel, a second ability |
+| 9 | Flex | anything but gear: a spare block, a siege machine, the Chisel, a second ability |
 
 The mouse wheel (LB / RB on a controller) steps through the whole bar a slot at a time, wrapping
 from 9 to 1; 1-9 pick a slot directly. Selecting only takes the item in hand (gold outline). An
@@ -101,14 +101,17 @@ place trigger would do there, or why it can't ("Occupied", "Need 1 stone").
 | Right | E | D-pad right | the selected slot takes the next thing of its kind from your Pack |
 | Down | R | D-pad down | your weapon: the last of Bonk, Wrench or Pump Gun you held (Bonk at first) |
 | Up | T | D-pad up | your class ability (X: the second one) |
+| Gear | Tab | X (when not at a machine) | the gear you wear: Jetpack burst, raise the Shield, Bubble Shoes on / off, eat a mushroom; the Grapple Gloves go in hand instead (right mouse grabs and throws, Tab again puts them away) |
 
 Q and E change what's *in* the slot, and the slot keeps it: with Dirt in slot 1, E gives Stone,
 Ice, Obsidian, a painted block... in turn (skipping whatever is already on another slot), and the
 one it held goes back in the Pack. In a trap slot they step through your traps, in a tools slot
 through the tools. Their arms (teal) show what they'd swap in, and are dimmed when there's nothing
 else of that kind. R takes the weapon up and selects its slot, or holds it off the bar (the R arm
-outlined) until you pick a slot again. Worn gear goes in slot 9 when you put it on; with it in
-hand the right mouse (LT) uses it.
+outlined) until you pick a slot again. **Gear** has its own slot, labelled GEAR, left of the +:
+you wear one piece at a time, so it never takes a bar slot. Tab uses it straight away, whatever is
+in hand; on a controller X does, unless you're at or looking at a machine (with no gear worn, X
+still votes Ready in the Menagerie, which is also in the pause menu).
 
 **The Pack (I, or View on a controller - anywhere).** Everything you have: your class's
 abilities, Bonk and the Menagerie weapons, the gear you wear, traps and gadgets, every block, the

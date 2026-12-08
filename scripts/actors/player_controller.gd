@@ -187,8 +187,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif rat.operating == -1:
 				cycle_item(wheel)                                    # wheel: the whole bar, a slot at a time
 			return
+	if event.is_action_pressed("gear"):
+		if rat.operating == -1:
+			use_gear()
+		return
 	if event.is_action_pressed("interact"):
-		_interact()
+		if event is InputEventJoypadButton and pad_x_uses_gear():
+			use_gear()
+		else:
+			_interact()
 		return
 	if rat.operating != -1:
 		return   # at the controls: only aim, fire (polled) and leave
@@ -285,8 +292,8 @@ static func role_of(it: String) -> String:
 
 static func fits(n: int, it: String) -> bool:
 	## Whether entry it may go in hotbar slot n (0-based).
-	if n < 0 or n >= SLOTS or it == "scrap":
-		return false
+	if n < 0 or n >= SLOTS or it == "scrap" or ClassDefs.GEAR.has(it):
+		return false   # (scrap is spent, gear has its own slot)
 	return it == "" or SLOT_ROLE[n] == "flex" or role_of(it) == SLOT_ROLE[n]
 
 
@@ -305,6 +312,8 @@ func slot_reason(n: int, it: String) -> String:
 		return ""
 	if it == "scrap":
 		return "Scrap is spent at the Workshop - it doesn't go on the bar"
+	if ClassDefs.GEAR.has(it):
+		return "Gear has its own slot, left of the quick keys: %s uses it" % Inputs.key_name("gear")
 	var where: Array = eligible_slots(it).map(func(k: int) -> String: return str(k + 1))
 	return "Slot %d is for %s (%s). %s goes in %s." % [n + 1, ROLE_NAME[SLOT_ROLE[n]], ROLE_HINT[SLOT_ROLE[n]],
 		item_name(it), " or ".join(where) if where.size() <= 2 else ", ".join(where.slice(0, -1)) + " or " + where[-1]]
@@ -419,8 +428,8 @@ func default_layout() -> void:
 	## owned in 3-4, the first two traps in 5-6, the Wrench and Pump Gun (the
 	## Menagerie) or the Pantograph and Colour Brush in 7-8, and in 9 the
 	## class's second ability (Scout Beacon, Saboteur Plant TNT) or the
-	## Chisel (worn gear instead, when the rat starts with some, as in the
-	## lobby's jetpack playground). A saved loadout for this class and mode wins.
+	## Chisel. Worn gear isn't on the bar: it has its own slot (Tab). A saved
+	## loadout for this class and mode wins.
 	var bar: Array[String] = ["dirt", "stone", "", "", "", "", "", "", ""]
 	for role: String in ["mobility", "defense"]:
 		var k: int = PAIRS[role][0]
@@ -436,8 +445,6 @@ func default_layout() -> void:
 		bar[7] = "paintbrush"
 	var abilities: Array = rat.cls["abilities"]
 	bar[8] = "ability_2" if abilities.size() > 1 and rat.class_id in ["scout", "saboteur"] else "chisel"
-	if rat.gear != "":
-		bar[8] = rat.gear
 	hotbar = bar
 	sel = 0
 	last_weapon = "bonk"
@@ -516,8 +523,8 @@ func revalidate() -> void:
 		_apply()
 		return
 	for n in SLOTS:
-		if hotbar[n].begins_with("ability_") and not has_entry(hotbar[n]):
-			hotbar[n] = ""
+		if (hotbar[n].begins_with("ability_") and not has_entry(hotbar[n])) or ClassDefs.GEAR.has(hotbar[n]):
+			hotbar[n] = ""   # (gear has its own slot now)
 	if not has_entry(last_weapon):
 		last_weapon = "bonk"
 	if hand != "" and not has_entry(hand) and kind_of(hand) != "blocks":
@@ -570,21 +577,33 @@ func place_new(it: String) -> int:
 	return -1
 
 
-func gear_to_flex() -> int:
-	## Gear just put on goes in Flex (slot 9), where the right mouse (LT) uses
-	## it; gear already on the bar is swapped for it there instead. -1: none worn.
-	if rat.gear == "":
-		return -1
-	var at := SLOTS - 1
-	for n in SLOTS:
-		if ClassDefs.GEAR.has(hotbar[n]):
-			at = n
-			break
-	hotbar[at] = rat.gear
-	_auto_seen[rat.gear] = true
-	_apply()
-	_save_layout()
-	return at
+func use_gear() -> void:
+	## Tab (X on a controller): the gear slot. Gear with a job of its own does
+	## it now (Jetpack, Shield, Bubble Shoes, Mushroom Bag); the Grapple Gloves
+	## are taken in hand instead, so the right mouse (LT) grabs and throws -
+	## and Tab again puts them away.
+	if rat.gear == "gloves":
+		if hand == "gloves" and rat.holding >= 0:
+			_say("Carrying a teammate - hold %s to throw them first" % Inputs.key_name("place"))
+		elif hand == "gloves":
+			hand = ""
+			hand_from = ""
+			_apply()
+			_say("Grapple Gloves put away")
+		else:
+			hold("gloves", "gear")
+			_say("Grapple Gloves in hand: %s beside a teammate grabs them, hold it to charge a throw" % Inputs.key_name("place"))
+		return
+	_gear_press()
+
+
+func pad_x_uses_gear() -> bool:
+	## X on a controller is both "use a machine" and the gear button: at the
+	## controls of a machine, or looking at one, it's the machine; otherwise
+	## it's the gear (without gear it still votes Ready in the Menagerie).
+	if rat.operating != -1 or rat.gear == "":
+		return false
+	return aim.is_empty() or not Blocks.is_machine(int(aim["id"]))
 
 
 func _auto_fill() -> void:
@@ -836,7 +855,7 @@ func trigger_verbs() -> Array:
 				return ["Hit", "Repair / upgrade"]
 			if it == "pumpgun":
 				return ["Pump", "Attach / detach"]
-			return ["Dig", "Use gear"]
+			return ["Dig", "Grab / throw" if it == "gloves" else "Use gear"]
 	return ["Dig", "-"]
 
 

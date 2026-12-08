@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "hotbar_and_pack", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "hotbar_and_pack", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -3435,7 +3435,7 @@ func test_moves_and_blasts() -> void:
 	check(Inputs.KEYS["item_prev"][0] == KEY_Q and Inputs.KEYS["item_next"][0] == KEY_E and Inputs.KEYS["weapon"][0] == KEY_R
 		and Inputs.KEYS["quick_ability_1"][0] == KEY_T and Inputs.KEYS["quick_ability_2"][0] == KEY_X
 		and Inputs.KEYS["interact"][0] == KEY_F and Inputs.KEYS["tool_config"][0] == KEY_C
-		and Inputs.KEYS["inventory"][0] == KEY_I and not Inputs.KEYS.has("shortcut_up") and not Inputs.KEYS.has("cat_blocks"),
+		and Inputs.KEYS["inventory"][0] == KEY_I and Inputs.KEYS["gear"][0] == KEY_TAB and not Inputs.KEYS.has("shortcut_up") and not Inputs.KEYS.has("cat_blocks"),
 		"Q / E swap the slot's item, R the weapon, T and X the abilities; F to use machines; I the Pack; C for tool settings")
 	# TNT and team gadgets
 	var o := ARENA + Vector3i(0, 0, 5)
@@ -5979,7 +5979,7 @@ func test_hats() -> void:
 	var stripe := Vector2i(5, 6) * Hats.SCALE
 	check(blue.get_pixelv(stripe).b > blue.get_pixelv(stripe).r and red.get_pixelv(stripe).r > red.get_pixelv(stripe).b,
 		"a hat's magenta takes the team colour")
-	# a match: you wear yours; bots none; online the server takes it from your hello
+	# a match: you wear yours; bots their own; online the server takes it from your hello
 	var m := new_match({"team_size": 1})
 	var ns := NetServer.new()
 	ns.m = m
@@ -6000,7 +6000,7 @@ func test_hats() -> void:
 	nc.on_snap(snap)
 	var seen := copy.rat_by_id(me.id)
 	check(seen != null and seen.hat == "tophat" and copy.rat_by_id(bot.id) != null and copy.rat_by_id(bot.id).hat == "",
-		"a player's game puts it on the right rat")
+		"a player's game puts it on the right rat (the seat Sneaky took has no hat)")
 	remove_child(nc)
 	nc.free()
 	end(copy)
@@ -6011,7 +6011,7 @@ func test_hats() -> void:
 	check(why == "" and m.windup.walkers.size() == 1 and m.windup.walkers[0].body.hat == "tophat",
 		"a Wind-up Decoy wears its owner's hat (%s)" % why)
 	ns.on_peer_left(55)
-	check(me.is_bot and me.hat == "", "a bot taking over the seat takes the hat off")
+	check(me.is_bot and me.hat == m.bot_hat(me) and me.hat != "", "a bot taking over the seat wears its own hat, not the player's")
 	ns.free()
 	end(m)
 
@@ -6679,9 +6679,38 @@ func test_grapple_gloves() -> void:
 	end(m)
 
 
+func test_bot_names_and_hats() -> void:
+	## Bots get a cheesy name from the list (no two alike in a match) and a
+	## random hat; both follow the match seed.
+	var m := new_match({"team_size": 8})
+	for i in 16:
+		m.spawn_rat(i % 2, "digger", true)
+	var names := {}
+	var hats := {}
+	var bots := 0
+	for r in m.rats:
+		if r.is_bot:
+			bots += 1
+			names[r.display_name] = true
+			hats[r.hat] = true
+			check(Match.BOT_NAMES.has(r.display_name) and Hats.LIST.has(r.hat) and r.hat != "", "%s wears a %s" % [r.display_name, Hats.NAMES.get(r.hat, "?")])
+	check(bots >= 8 and names.size() == bots, "%d bots, %d different names" % [bots, names.size()])
+	check(hats.size() >= 3, "the hats vary (%d kinds)" % hats.size())
+	check(Match.BOT_NAMES.size() >= 108 and Match.BOT_NAMES.has("Gandalf the Whey") and Match.BOT_NAMES.has("Nacho Business"), "the cheese names are on the list")
+	var again := new_match({"team_size": 8})
+	for i in 16:
+		again.spawn_rat(i % 2, "digger", true)
+	var same := true
+	for k in mini(m.rats.size(), again.rats.size()):
+		same = same and m.rats[k].display_name == again.rats[k].display_name and m.rats[k].hat == again.rats[k].hat
+	check(same, "the same seed gives the same names and hats")
+	end(again)
+	end(m)
+
+
 func test_setup_phase() -> void:
-	## The Setup Phase modifier: a wall down the middle for two minutes, no
-	## cheese, Scouts through at 1:00, then a buzzer and normal rules.
+	## The Setup Phase modifier: a wall down the middle for 75 s, 20 scrap
+	## each, no cheese, Scouts through 30 s in, then a buzzer and normal rules.
 	var plain := new_match({"goal": 50})
 	var cheese0 := plain.world.cheese_cells.size()
 	end(plain)
@@ -6698,6 +6727,11 @@ func test_setup_phase() -> void:
 	check(m.world.cheese_cells.is_empty() and cheese0 > 0, "no cheese during setup (%d waiting)" % cheese0)
 	# nobody through, under or over it
 	var d := m.spawn_rat(0, "digger", false)
+	# the setup scrap: every rat, once, as spending money (never banked)
+	var paid := d.scrap
+	s.kit(d)
+	check(paid >= Config.SETUP_STIPEND and d.scrap == paid and d.scrap_held == 0, "a rat gets %d setup scrap, once, not counted as banked (%d)" % [Config.SETUP_STIPEND, paid])
+	check(Config.SETUP_TIME <= 75.0 and Config.SETUP_SCOUT_AT <= 30.0, "setup lasts %.0f s, Scouts cross at %.0f s" % [Config.SETUP_TIME, Config.SETUP_SCOUT_AT])
 	var at_wall := Vector3(x0 + 0.5, MapGenerator.GROUND + 2.0, 40.5)
 	check(d.blocked_at(at_wall) and d.blocked_at(Vector3(x0 + 0.5, VoxelWorld.SY + 6.0, 40.5)), "a rat can't stand in it, even above the top of the world")
 	d.position = Vector3(x0 - 0.5, MapGenerator.GROUND + 1.0, 40.5)
@@ -8139,15 +8173,41 @@ func test_hotbar_and_pack() -> void:
 	check(ctl.hotbar[6] == "bonk" and ctl.current() == "bonk", "E on the Pantograph's slot: the Bonk from the Pack (%s)" % ctl.hotbar[6])
 	ctl.cycle_slot(1)
 	check(ctl.hotbar[6] == "pantograph", "and E again: the Pantograph back")
-	# worn gear goes in Flex, used with the right mouse
+	# worn gear has its own slot, left of the + pad: Tab (X) uses it, and it never takes a bar slot
 	r.gear = "jetpack"
-	check(ctl.gear_to_flex() == 8 and ctl.hotbar[8] == "jetpack", "the jetpack put on goes in slot 9")
-	ctl.pick_number(9)
+	var flex := ctl.hotbar[8]
+	ctl.hotbar[8] = "jetpack"   # (an older bar with gear in Flex)
+	ctl.revalidate()
+	check(not ctl.hotbar.has("jetpack"), "gear left over on the bar is taken off it")
+	ctl.hotbar[8] = flex
+	check(ctl.assign_slot(8, "jetpack").contains("own slot") and ctl.hotbar[8] == flex
+		and PlayerController.eligible_slots("jetpack").is_empty(), "gear can't be put on the bar, and the Pack says why")
+	ctl.pick_number(1)
+	ctl._unhandled_input(_key(KEY_TAB))
+	ctl._unhandled_input(_key(KEY_TAB, false))
+	check(r.gear_pressed and ctl.current() == "dirt" and ctl.hand == "", "Tab fires the jetpack; dirt stays in hand")
+	r.gear_pressed = false
+	ctl.aim = {}
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_X))
+	ctl._unhandled_input(_pad_button(JOY_BUTTON_X, false))
+	check(r.gear_pressed and ctl.pad_x_uses_gear(), "X on a controller uses it too, with no machine in sight")
+	r.gear_pressed = false
+	ctl.aim = {"id": Blocks.CANNON, "cell": Vector3i.ZERO}
+	check(not ctl.pad_x_uses_gear(), "looking at a machine, X is for the machine")
+	ctl.aim = {}
+	r.gear = ""
+	check(not ctl.pad_x_uses_gear(), "with no gear X keeps its old jobs (the Ready vote)")
+	# the Grapple Gloves: Tab takes them in hand, the right mouse grabs and throws, Tab again puts them away
+	r.gear = "gloves"
+	ctl._unhandled_input(_key(KEY_TAB))
+	ctl._unhandled_input(_key(KEY_TAB, false))
+	check(ctl.hand == "gloves" and ctl.current() == "gloves" and ctl.trigger_verbs()[1] == "Grab / throw", "Tab takes the gloves in hand")
 	ctl._secondary()
-	check(r.gear_pressed and ctl._gear_key == "place", "right mouse with it in hand uses it")
+	check(ctl._gear_key == "place", "and the right mouse uses them")
 	ctl.cancel_holds()
-	check(ctl._gear_key == "", "a dialog opening over it lets go")
-	ctl.assign_slot(8, "chisel")
+	ctl._unhandled_input(_key(KEY_TAB))
+	ctl._unhandled_input(_key(KEY_TAB, false))
+	check(ctl.hand == "" and ctl.current() == "dirt", "Tab again puts them away (dirt back in hand)")
 	r.gear = ""
 	# something bought goes in the first empty slot of its pair, never Flex
 	r.gadgets["spring"] = 1
@@ -8836,11 +8896,11 @@ func test_review_fixes_workshop() -> void:
 	ctl.m = m
 	ctl.rat = r
 	add_child(ctl)
-	r.gear = "jetpack"
+	r.gear = "gloves"
 	ctl.default_layout()
-	ctl.pick_number(9)
+	ctl.use_gear()
 	ctl._secondary()
-	check(ctl.hotbar[8] == "jetpack" and ctl._gear_key == "place", "(the jetpack in slot 9, held on the right mouse)")
+	check(not ctl.hotbar.has("gloves") and ctl.hand == "gloves" and ctl._gear_key == "place", "(the gloves off the bar, in hand, held on the right mouse)")
 	ctl.cancel_holds()
 	check(ctl._gear_key == "", "a dialog opening over held gear lets go of it")
 	remove_child(ctl)

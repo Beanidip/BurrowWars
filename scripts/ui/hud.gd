@@ -32,6 +32,7 @@ var _class_icon: TextureRect
 var _team_label: Label
 var _scrap_label: Label
 var _pad_tiles: Dictionary = {}    # quick key (up / left / right / down) -> its tile on the + pad
+var _gear_slot: PanelContainer     # the worn gear, left of the + pad (Tab / X uses it)
 var _belt_items: Array[PanelContainer] = []   # the nine hotbar slots
 var _bumpers: Array[PanelContainer] = []      # the LB / RB caps either side of the bar
 var _pack_key: Label                # "[I] Pack"
@@ -185,8 +186,8 @@ func _ready() -> void:
 	ctl.config_requested.connect(_on_tool_config)
 	_capture(true)
 	if m.lobby:
-		_push_toast("The playground! Everything is free and you wear a jetpack (slot 9, %s). Man a cannon (%s) and fling your friends at the bullseye." % [
-			Inputs.key_name("place"), Inputs.key_name("interact")], UiKit.BRASS)
+		_push_toast("The playground! Everything is free and you wear a jetpack (%s). Man a cannon (%s) and fling your friends at the bullseye." % [
+			Inputs.key_name("gear"), Inputs.key_name("interact")], UiKit.BRASS)
 	elif m.free_mode:
 		_push_toast("Free Build: %s toggles flight, %s saves the map, %s loads it. Everything is free." % [
 			Inputs.key_name("fly"), Inputs.key_name("save_map"), Inputs.key_name("load_map")], UiKit.BRASS)
@@ -210,7 +211,8 @@ func _ready() -> void:
 	if not mods.is_empty():
 		_push_toast("MODIFIERS: " + ", ".join(mods), Color(0.75, 0.9, 1.0))
 	if m.setup_phase.enabled():
-		_push_toast("SETUP PHASE: 2 minutes to build on your side of the wall. No cheese yet. At 1:00 Scouts can slip through to lay traps - bonk any that get across!", Color(0.85, 0.87, 0.92))
+		_push_toast("SETUP PHASE: %d seconds to build on your side of the wall, and %d scrap each to spend on highways, springs and traps. No cheese yet. %d s in, Scouts can slip through to lay traps - bonk any that get across!" % [
+			int(Config.SETUP_TIME), Config.SETUP_STIPEND, int(Config.SETUP_SCOUT_AT)], Color(0.85, 0.87, 0.92))
 	if m.has_mutator("cat_attack") and not m.free_mode:
 		_push_toast("CAT ATTACK: when a paw's shadow grows over you, RUN - or get squished and sent home.", Color(1.0, 0.7, 0.4))
 	if m.has_mutator("fungal") and not m.free_mode:
@@ -532,7 +534,9 @@ func _build_bottom() -> void:
 	purse.add_child(_cheese_row)
 	row.add_child(purse)
 	row.add_child(VSeparator.new())
-	# the quick keys: four tiles in a + (T top, Q left, E right, R bottom)
+	# the gear slot (one piece worn at a time, so it's off the bar), then the
+	# quick keys: four tiles in a + (T top, Q left, E right, R bottom)
+	row.add_child(_make_gear_slot())
 	_pad_tiles.clear()
 	row.add_child(_make_plus(_pad_tiles))
 	row.add_child(VSeparator.new())
@@ -653,6 +657,55 @@ static func _bottom_aligned(c: Control) -> VBoxContainer:
 	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(low)
 	return v
+
+
+func _make_gear_slot() -> VBoxContainer:
+	## The GEAR slot: a caption over a square slot with the gear's key, its
+	## icon and its state (ready, a cooldown, on / off, mushrooms left).
+	var grp := VBoxContainer.new()
+	grp.add_theme_constant_override("separation", 2)
+	grp.alignment = BoxContainer.ALIGNMENT_CENTER
+	grp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cap := UiKit.label("Gear", 13, C_KRAFT)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.add_theme_constant_override("outline_size", 4)
+	grp.add_child(cap)
+	var rule := ColorRect.new()
+	rule.color = Color(C_KRAFT, 0.45)
+	rule.custom_minimum_size = Vector2(0, 2)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grp.add_child(rule)
+	_gear_slot = _slot("", "")
+	_gear_slot.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
+	_gear_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gear_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grp.add_child(_gear_slot)
+	return grp
+
+
+func _ready_key() -> String:
+	## How to vote Ready (the Menagerie): the use key, except on a controller
+	## with gear worn, where X is the gear and the vote is in the pause menu.
+	return "the menu" if Inputs.using_pad and rat.gear != "" else Inputs.key_name("interact")
+
+
+func _sync_gear() -> void:
+	## The gear slot: gold while the Grapple Gloves are in hand, greyed while
+	## it recharges, "none" with nothing worn.
+	var g := rat.gear
+	_fill_slot(_gear_slot, Inputs.key_name("gear"), g, g != "" and ctl.hand == g)
+	var cnt := _gear_slot.get_meta("count") as Label
+	if g == "":
+		if cnt.text != "none":
+			cnt.text = "none"
+			cnt.modulate = Color(C_KRAFT, 0.6)
+		return
+	var cooling := rat.gear_cd > 0.0 and rat.shield_t <= 0.0 and g != "bubbles"
+	var want := Color(0.55, 0.55, 0.55, 0.85) if cooling else Color.WHITE
+	var ic := _gear_slot.get_meta("icon") as TextureRect
+	if ic.modulate != want:
+		ic.modulate = want
 
 
 func _make_plus(tiles: Dictionary) -> GridContainer:
@@ -785,6 +838,7 @@ func _sync_belt() -> void:
 	## triggers' verbs.
 	for d: String in PlayerController.PAD_DIRS:
 		_fill_arm(_pad_tiles[d], d)
+	_sync_gear()
 	for i in PlayerController.SLOTS:
 		_fill_slot(_belt_items[i], _num_key(i), ctl.hotbar[i] if i < ctl.hotbar.size() else "", ctl.hand == "" and i == ctl.sel)
 	_key_text(_bumpers[0], Inputs.pad_name("prev_item"))
@@ -1099,7 +1153,7 @@ func _process(_delta: float) -> void:
 					need += 1
 					if mm2.ready_votes.has(r2.id):
 						have += 1
-			_mult2.text = "Ready %d/%d (%s)  -  %s" % [have, need, Inputs.key_name("interact"), _mult2.text]
+			_mult2.text = "Ready %d/%d (%s)  -  %s" % [have, need, _ready_key(), _mult2.text]
 		elif mm2.theme != "" and gone == 0:
 			_mult2.text = String(MenagerieSystem.THEMES[mm2.theme][0])   # (cheese being carried off comes first)
 	elif m.scrap_race:
@@ -1251,8 +1305,8 @@ func objective_text() -> String:
 				need += 1
 				if mm.ready_votes.has(r2.id):
 					have += 1
-		return "DAY %d  -  %s to nightfall  -  vault %d cheese  -  Ready %d/%d (%s, or the menu)" % [
-			mm.day, clock, m.scores[0], have, need, Inputs.key_name("interact")]
+		return "DAY %d  -  %s to nightfall  -  vault %d cheese  -  Ready %d/%d (%s)" % [
+			mm.day, clock, m.scores[0], have, need, _ready_key() + ("" if _ready_key() == "the menu" else ", or the menu")]
 	var me := rat.team
 	var them := 1 - me
 	if m.scrap_race:
@@ -2041,8 +2095,8 @@ func _buy(item_id: String) -> void:
 		_say("%s added to Pack.%s" % [qty, left], false)
 		_offer_assign(item_id)
 	elif String(item["kind"]) == "gear":
-		var at := ctl.gear_to_flex()
-		_say("Now wearing the %s - in slot %d, %s uses it.%s" % [nm, at + 1, Inputs.key_name("place"), left], false)
+		var how := "takes them in hand to grab and throw" if item_id == "gloves" else "uses it"
+		_say("Now wearing the %s - it's in your Gear slot, %s %s.%s" % [nm, Inputs.key_name("gear"), how, left], false)
 	else:
 		_say("Bought %s.%s" % [qty, left], false)
 
@@ -2287,8 +2341,8 @@ func _pack_tile(it: String) -> Button:
 func _pack_drag_begin(from: Control, it: String) -> Variant:
 	## Click and drag an entry: its icon follows the mouse, and every bar slot
 	## it may go in lights up gold (the rest dim) until it's dropped.
-	if it == "scrap":
-		return null   # (scrap doesn't go on the bar)
+	if it == "scrap" or ClassDefs.GEAR.has(it):
+		return null   # (scrap doesn't go on the bar; gear has its own slot)
 	_pack_drag = it
 	_pack_drop = -1
 	_pack_pick = -1
@@ -2360,9 +2414,9 @@ func pack_choose(it: String) -> void:
 	## A (or a click) on an entry: "Choose slot" - its own slot if it has one,
 	## else the first legal one; LB / RB or the stick move, A places, B cancels.
 	_pack_hl = it
-	if it == "scrap":
+	if it == "scrap" or ClassDefs.GEAR.has(it):
 		_pack_refresh()
-		return   # (scrap doesn't go on the bar)
+		return   # (scrap doesn't go on the bar; gear has its own slot)
 	var at := ctl.hotbar.find(it)
 	var ok := PlayerController.eligible_slots(it)
 	_pack_pick = at if at >= 0 else (int(ok[0]) if not ok.is_empty() else 0)
@@ -2433,6 +2487,11 @@ func _pack_refresh() -> void:
 	var lines: Array[String] = []
 	if _pack_hl == "scrap":
 		lines.append("Your scrap: %s. Spend it at the Workshop (%s) - it doesn't go on the bar." % ["unlimited" if m.unlimited() else str(rat.scrap), Inputs.key_name("workshop")])
+	elif ClassDefs.GEAR.has(_pack_hl):
+		lines.append("Worn - %s" % _item_count(_pack_hl))
+		lines.append("Gear has its own slot, left of the quick keys, so it never takes a bar slot.")
+		lines.append(("%s takes them in hand: %s grabs a teammate, hold it to throw." % [Inputs.key_name("gear"), Inputs.key_name("place")]) if _pack_hl == "gloves"
+			else "%s uses it." % Inputs.key_name("gear"))
 	else:
 		var cnt := _item_count(_pack_hl)
 		if cnt != "":

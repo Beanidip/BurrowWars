@@ -41,6 +41,10 @@ func _ready() -> void:
 		get_window().size = Vector2i(int(OS.get_environment("WIDTH")), 720)
 	for i in 90:
 		await get_tree().process_frame
+	if OS.get_environment("GEAR") != "":
+		main.session.player.gear = OS.get_environment("GEAR")   # (GEAR=jetpack: the gear slot filled)
+		for i in 10:
+			await get_tree().process_frame
 	if OS.get_environment("PAUSE") != "":
 		main.session.hud.open_dialog("pause")
 		for i in 10:

@@ -18,7 +18,7 @@ const BLURBS := {
 	"flash_freeze": "At 45 seconds a cold snap turns every drop of water on the map to ice.",
 	"fungal": "Giant mushrooms sprout across the battlefield through the match: new platforms, and new obstacles.",
 	"cat_attack": "A giant cat paw swipes down at rats out in the open: get out from under its shadow, or get squished flat, drop your cheese and go back to base.",
-	"setup_phase": "The match opens with 2 minutes of building behind a wall down the middle. No cheese until it drops. At 1:00 Scouts can slip through to lay traps on the other side.",
+	"setup_phase": "The match opens with 75 seconds of building behind a wall down the middle, and everyone gets 20 scrap to build with. No cheese until it drops. 30 s in, Scouts can slip through to lay traps on the other side.",
 	"super_springs": "Springs launch rats three times higher.",
 	"low_gravity": "Higher jumps, slower falls, and ridiculous siege physics.",
 	"tnt_madness": "TNT and Mobile TNT cost a quarter of the usual price.",

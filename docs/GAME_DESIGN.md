@@ -39,7 +39,10 @@ The Party Hat is free; the others unlock as your **lifetime** cheese banked and 
 | | | Crown | 1,000 cheese + 1,000 scrap |
 
 A locked hat shows what it needs; hovering it tries it on in the preview. A newly unlocked
-hat is announced at the end of the match. Bots wear none. The preview can show any class and
+hat is announced at the end of the match. Bots wear a random hat (any of them, locked or not) and a
+cheesy name from `Match.BOT_NAMES` - 108 of them, from Nibbles to The Necrohamster of Camembert and
+Gandalf the Whey - never two alike in one match; both follow the match seed. A bot that takes over a
+player's seat wears its own hat, not the player's. The preview can show any class and
 team and turn around.
 
 **Achievements** (main menu) shows the lifetime totals (games finished, wins, cheese banked,
@@ -130,7 +133,7 @@ air, very slowly on ice) instead of stopping dead; ordinary walking still starts
 
 ## Rat Grapple Gloves (gear)
 
-Wearing them, with them in hand (slot 9), **right mouse** picks up the nearest teammate in reach (enemies
+Wearing them, **Tab** (X on a controller) takes them in hand; then **right mouse** picks up the nearest teammate in reach (enemies
 can't be grabbed) and carries them overhead. Hold **right mouse** to charge a throw, with an arc showing where they'll land; let go to throw (a tap is
 a gentle toss, a full second's charge a long throw). After letting go (throw, drop or break-free) the gloves need 5 s before they can pick anyone up again. The carrier walks at 80 % speed. The
 carried rat keeps its cheese and breaks free by pressing jump 3 times within a second (a carried bot
@@ -187,12 +190,15 @@ A second drop-down, **Modifiers**, changes the rules for the whole match (same p
 | Fragile World | `fragile_world` | Every block breaks in one hit (bases and bedrock still don't) |
 | Cheese Rain | `cheese_rain` | Every 15-30 s one or two cheese fall from the sky at random spots away from the bases, with a marker where they'll land |
 
-**Setup Phase** (`setup_phase`) opens the match with 2 minutes of building:
+**Setup Phase** (`setup_phase`) opens the match with 75 seconds of building (a match runs 4-8 minutes, so
+setup stays short), and every rat is handed a **20-scrap setup stipend** so the team starts laying highways,
+springs and traps at once instead of mining first (spending money: it never counts as banked in a Scrap Race;
+a rat joining during setup gets it too, once):
 - A gray wall two blocks thick runs down the middle of the map (x 63-64) from the bedrock to the sky, with an
   invisible barrier above that: nobody can dig, blast or build through, under or over it.
 - No cheese exists during setup (it waits as stone where it will appear), so there's nothing to score, raid or
   bank; teams build traps, highways, conveyors, springs and so on on their own half. Extras wait for it to end.
-- From 1:00 **Scouts** can walk through the wall (any number of them). During setup a Scout can't bonk anyone,
+- From 30 s in **Scouts** can walk through the wall (any number of them). During setup a Scout can't bonk anyone,
   but can lay traps on the enemy side (no limit); the defenders see them marked "Trap!". The first enemy Scout
   across sets off that team's alarm, once.
 - A defender who bonks an enemy Scout on their side makes it drop its whole inventory (materials and gadgets,
@@ -233,16 +239,17 @@ The player should always be able to say what is in hand and what each trigger wi
 | Jump, double jump, climb / swim up | Space | A |
 | Dash; held: climb / swim / fly down | Shift; Ctrl | B |
 | Dig, bonk, the tool's main job | Left mouse | RT |
-| Place, deploy, throw, use worn gear, the tool's second job | Right mouse | LT |
+| Place, deploy, throw, the tool's second job | Right mouse | LT |
 | Step through the nine slots | Mouse wheel | LB / RB |
 | Pick a slot | 1-9 | - |
 | Swap the selected slot's item (previous / next of its kind) | Q / E | D-pad Left / Right |
 | Take up your last weapon (Bonk, Wrench, Pump Gun) | R | D-pad Down |
 | Class ability 1 / 2 | T / X | D-pad Up / - |
+| Use your gear (the Gloves: take them in hand) | Tab | X, when not at or looking at a machine |
 | Pack (everything you have) | I | View |
 | Workshop | B | View, then LB to its tab |
 | Tool settings (paint colour, turn / mirror a blueprint) | C | Y |
-| Use or pilot a machine; Menagerie by day: ready for night | F | X |
+| Use or pilot a machine; Menagerie by day: ready for night | F | X (machines first, then gear; Ready with no gear, or from the pause menu) |
 | Drop a cheese | G | Hold L3 (tap: sprint on / off) |
 | First / third person | V | R3 |
 | Respawn at base | Ctrl+K | Pause menu |
@@ -253,7 +260,7 @@ controller, A opens Choose slot (LB / RB or the stick, A places, B cancels).
 
 - **Nine slots with jobs.** 1-2 blocks, 3-4 mobility, 5-6 traps and defense, 7-8 weapons and tools, 9 Flex. The jobs keep familiar items in familiar places; a wrong slot is refused with its reason. Empty slots and used-up stacks (0) keep their place. The wheel / LB RB move exactly one slot, wrapping.
 - **Four quick keys in a + (the D-pad).** Q / E (Left / Right) swap what is *in* the selected slot for the previous / next owned entry that fits its job, in Pack order, skipping entries on other slots; the slot keeps the new entry and the old one goes back to the Pack. This lets two slots per job reach everything owned without opening the Pack. R (Down) takes up the last weapon held (Bonk, Wrench, Pump Gun; Bonk when the last is no longer owned): its slot if it's on the bar, else held off the bar. T (Up) fires the first class ability without touching the hand; X fires the second.
-- **Gear lives on the bar.** Worn gear goes in Flex (slot 9) when it's put on and is used with the place trigger while in hand, so using it is a choice of hand like any item.
+- **Gear has its own slot.** A rat wears one piece of gear at a time, so it gets a dedicated GEAR slot left of the + pad instead of a bar slot (the bar and the Pack refuse it, saying why). Tab - X on a controller, unless at or looking at a machine - fires gear that has a job of its own (Jetpack burst, Shield up, Bubble Shoes on / off, eat a mushroom) without touching the hand. The Grapple Gloves need aiming and a charge, so Tab takes them in hand instead (gold slot outline; the triggers read "Grab / throw") and Tab again puts them away. The slot shows the gear's state: ready, a cooldown (greyed), on / off, mushrooms left, or "none".
 - **Drag from the Pack.** Click and drag an entry: its icon follows the mouse, every slot it may go in glows gold and the rest dim; over a slot it outlines green (or red, with the reason in the inspector). Letting go on a gold slot places or swaps it exactly as 1-9 would; anywhere else changes nothing.
 - **Bindings are separate from ownership.** Owned counts, slot contents, the last numbered slot, the actual hand and the last weapon are kept apart; layouts save per class and mode, are checked when they load (legal slots kept, others moved to a free slot of their pair, the rest left in the Pack) and are rebuilt for a new class.
 - **One objective on screen.** Top centre names what the mode asks (race scores and goal; scrap "bank now"; Menagerie day / night, vault, machines, Ready votes; Free Build colour, copy, flight). Near the portrait: carried cheese pips, scrap, Menagerie knock marks. Near the crosshair: what the place trigger will do there, or why not.
@@ -362,15 +369,15 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
 - **Team Stash** (workshop, 12 scrap, up to 2): place it outside the bases. Press B beside it
   (or at base) to put scrap, dirt, stone, ice and obsidian into your team's shared pool or take
   them out. Cheese never goes in. Only TNT hurts it: 5 blasts break it, and the pool survives.
-- **Gear** (worn one at a time; it goes in slot 9, and right mouse with it in hand uses it). The
+- **Gear** (worn one at a time, in its own GEAR slot; Tab or X uses it). The
   Jetpack (14 scrap) lifts you for 1.1 s, then
   needs 5 s to cool down; carrying cheese it lifts half as strongly. Bots buy one when they can
   afford it. Bots also mine scrap they pass near (when not hauling cheese) and bank half of what
   they mined into the team pool whenever they're at base or beside a stash. They don't start (or keep up) a vault raid
-  on a base that its team has stood guard in for 20 s. The **Rat Knight Shield** (12 scrap) is raised (right mouse, in hand) for 5 s: bonks, cannonballs
+  on a base that its team has stood guard in for 20 s. The **Rat Knight Shield** (12 scrap) is raised (Tab) for 5 s: bonks, cannonballs
   and wrecking balls bounce off, so nobody can knock cheese out of your paws, but hauling cheese
   behind it you move a quarter slower. 8 s to ready it again.
-- **Bubble Shoes** (gear, 10 scrap): right mouse with them in hand switches them on or off. While on, stepping off an edge
+- **Bubble Shoes** (gear, 10 scrap): Tab switches them on or off. While on, stepping off an edge
   (not jumping) blows a bubble block under your feet instead of falling, 2 scrap each, so
   walking out over a gap builds a bridge. Bubbles pop after 10 s; anyone can stand on them or
   dig one. With less than 2 scrap the next step off an edge is a plain fall. Online the server

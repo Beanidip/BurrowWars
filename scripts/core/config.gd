@@ -27,8 +27,9 @@ const STASH_KEYS := ["scrap", "dirt", "stone", "ice", "obsidian"]
 const SPRING_SIDE_SPEED := 12.0   # springs fling loose cheese lying right next to them (rats only bounce off the top)
 const WALL_SPRING_SPEED := 13.0   # a wall spring shoves anyone within a block of it this hard
 ## Setup Phase (a modifier)
-const SETUP_TIME := 120.0          # seconds of setup before the wall comes down
-const SETUP_SCOUT_AT := 60.0       # seconds into setup when Scouts can pass through the wall
+const SETUP_TIME := 75.0           # seconds of setup before the wall comes down (a match runs 4-8 minutes)
+const SETUP_SCOUT_AT := 30.0       # seconds into setup when Scouts can pass through the wall
+const SETUP_STIPEND := 20          # scrap every rat gets as setup starts, to build with straight away
 const SETUP_COUNTDOWN := 10        # the last seconds get a big countdown and a tick each
 const SETUP_BOT_KIT := {"highway": 12, "conveyor": 6, "spring": 3}   # what bots get to build with
 const SETUP_BOT_BUILD_EVERY := 1.4 # seconds between a bot's builds

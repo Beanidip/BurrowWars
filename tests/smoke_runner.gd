@@ -238,8 +238,9 @@ func _pack_flow(s: GameSession) -> void:
 	check(s.hud._pack_bar[6].get_theme_stylebox("panel") == s.hud._style_pick, "over slot 7: the drop target")
 	await mouse_button(to, false)
 	await frames(3)
-	check(ctl.hotbar[6] == "chisel" and not ctl.hotbar.has("paintbrush") and ctl.hotbar[8] == before_drag[8] and s.hud._pack_drag == "",
-		"dropped: the Chisel in slot 7, the Brush back in the Pack (%s)" % str(ctl.hotbar))
+	var brush_to := before_drag.find("chisel")   # (the Brush swaps into the Chisel's old slot, or back to the Pack)
+	check(ctl.hotbar[6] == "chisel" and (ctl.hotbar.find("paintbrush") == brush_to) and s.hud._pack_drag == "",
+		"dropped: the Chisel in slot 7, the Brush swapped to where it was (%s)" % str(ctl.hotbar))
 	check(s.hud._pack_bar[0].modulate.a > 0.9 or ctl.hotbar[0] == "", "and the bar is back to normal")
 	# a drag dropped anywhere else changes nothing
 	from = (s.hud._pack_tiles["dirt"] as Control).get_global_rect().get_center()
