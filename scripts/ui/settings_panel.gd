@@ -60,7 +60,7 @@ func _ready() -> void:
 
 func _heading(text: String, show: bool) -> void:
 	if show:
-		add_child(UiKit.label(text, 18, UiKit.BRASS))
+		add_child(UiKit.heading(text, 21))
 
 
 func _video(headed: bool) -> void:
@@ -80,7 +80,7 @@ func _video(headed: bool) -> void:
 		return
 	# on its own page: how the game is actually running
 	var card := _card()
-	var info := UiKit.label("", 17, UiKit.PAPER)
+	var info := UiKit.label("", 17, UiKit.INK)
 	card.add_child(info)
 	var refresh := func() -> void:
 		if not is_instance_valid(info):
@@ -113,7 +113,7 @@ func _sound(headed: bool) -> void:
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(UiKit.heading("Now playing", 20))
-	var now := UiKit.label(Sfx.track_name(Sfx.music_path), 18, UiKit.PAPER)
+	var now := UiKit.label(Sfx.track_name(Sfx.music_path), 18, UiKit.INK)
 	col.add_child(now)
 	row.add_child(col)
 	var skip := UiKit.button("Next song", func() -> void:
@@ -139,7 +139,7 @@ func _controls(headed: bool) -> void:
 	layout_button = UiKit.button("Controller Layout", toggle_layout, Vector2(220, 36))
 	layout_button.toggle_mode = true
 	lay.add_child(layout_button)
-	lay.add_child(UiKit.label("every controller button and what it does", 14, UiKit.PAPER.darkened(0.25)))
+	lay.add_child(UiKit.label("every controller button and what it does", 14, UiKit.INK_MUTED))
 	layout_view = ControllerDiagram.new()
 	layout_view.visible = false
 	layout_view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -152,7 +152,7 @@ func _controls(headed: bool) -> void:
 	tools.add_child(all_keys)
 	var reset_keys := UiKit.button("Reset keys to default", _reset.bind(false), Vector2(220, 36))
 	tools.add_child(reset_keys)
-	_notice = UiKit.label("", 15, UiKit.TEAM[1])
+	_notice = UiKit.label("", 15, UiKit.STICKER)
 	add_child(_notice)
 	var done: Dictionary = {}
 	for group: Array in KEY_GROUPS:
@@ -238,7 +238,7 @@ const KEY_GROUPS := [
 func _card(title := "") -> VBoxContainer:
 	## A darker box grouping a few settings, with a heading.
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.55), UiKit.BRASS.darkened(0.45), 8, 2, 12))
+	p.add_theme_stylebox_override("panel", UiKit.sheet(12))
 	add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
@@ -270,7 +270,7 @@ func _check(text: String, key: String) -> void:
 
 func _slider_row(text: String, key: String, lo: float, hi: float, step: float) -> void:
 	## A setting with a slider and its value written beside it.
-	var value := UiKit.label(shown_value(key, float(Config.get_value(key))), 16, UiKit.BRASS.lightened(0.25))
+	var value := UiKit.label(shown_value(key, float(Config.get_value(key))), 16, UiKit.AMBER)
 	value.custom_minimum_size = Vector2(64, 0)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var s := UiKit.slider(lo, hi, step, float(Config.get_value(key)), func(v: float) -> void:
@@ -383,7 +383,7 @@ func _build_seq_overlay() -> void:
 	_seq_layer.layer = 90
 	add_child(_seq_layer)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiKit.box(Color(0.1, 0.07, 0.05, 0.96), UiKit.BRASS, 10, 3, 18))
+	p.add_theme_stylebox_override("panel", UiKit.paper("card", 26, 22))
 	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.offset_top = 24
@@ -392,14 +392,14 @@ func _build_seq_overlay() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	p.add_child(v)
-	_seq_title = UiKit.label("", 17, UiKit.BRASS)
+	_seq_title = UiKit.label("", 17, UiKit.AMBER)
 	_seq_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_seq_title)
-	_seq_text = UiKit.label("", 24, UiKit.PAPER)
+	_seq_text = UiKit.label("", 24, UiKit.INK)
 	_seq_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_seq_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_seq_text)
-	_seq_note = UiKit.label("", 15, UiKit.PAPER.darkened(0.15))
+	_seq_note = UiKit.label("", 15, UiKit.INK_MUTED)
 	_seq_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_seq_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_seq_note)

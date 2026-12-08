@@ -104,9 +104,9 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, R_IN - 6.0, Color(0.16, 0.12, 0.09, 0.85))
 	var mid_t := "PING" if kind == "ping" else "EMOTE"
 	var mw := _font.get_string_size(mid_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	draw_string(_font, Vector2(-mw * 0.5, 5), mid_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BRASS)
+	draw_string(_font, Vector2(-mw * 0.5, 5), mid_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.AMBER)
 	# the how-to pill
 	var hw := _font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var pill := Rect2(Vector2(-hw * 0.5 - 12, R_OUT + 22), Vector2(hw + 24, 26))
-	draw_style_box(UiKit.box(Color(0.16, 0.12, 0.09, 0.88), UiKit.BRASS.darkened(0.2), 12, 2, 4), pill)
-	draw_string(_font, Vector2(-hw * 0.5, R_OUT + 40), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.PAPER)
+	draw_style_box(UiKit.box(Color(0.16, 0.12, 0.09, 0.88), UiKit.AMBER.darkened(0.2), 12, 2, 4), pill)
+	draw_string(_font, Vector2(-hw * 0.5, R_OUT + 40), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.INK)

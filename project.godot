@@ -52,3 +52,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 limits/opengl/max_lights_per_object=24
 textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true
+
+[gui]
+
+theme/custom="res://assets/ui/paper_office_theme.tres"

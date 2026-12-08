@@ -101,28 +101,21 @@ func _ready() -> void:
 	_mutators = Mutators.clean(Config.get_value("mutators"))
 	_team_size = int(Config.get_value("team_size"))
 	_skill = clampi(int(Config.get_value("bot_skill")), 0, 2)
-	var bg := ColorRect.new()
-	bg.color = Color(0.13, 0.09, 0.07)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	# strata stripes: a quick "cross-section of earth" backdrop
-	var strata := [Color(0.2, 0.31, 0.16), Color(0.22, 0.15, 0.1), Color(0.17, 0.12, 0.09), Color(0.13, 0.12, 0.14), Color(0.09, 0.08, 0.11)]
-	var stack := VBoxContainer.new()
-	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stack.add_theme_constant_override("separation", 0)
-	add_child(stack)
-	for i in strata.size():
-		var band := ColorRect.new()
-		band.color = strata[i]
-		band.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		band.size_flags_stretch_ratio = 0.25 if i == 0 else 1.0
-		stack.add_child(band)
+	# the backdrop: a teal cutting mat filling the screen
+	var mat := Panel.new()
+	mat.add_theme_stylebox_override("panel", UiKit.paper("mat", 0, 0))
+	mat.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(mat)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel := UiKit.panel()
 	panel.custom_minimum_size = UiKit.MENU_SIZE   # (every page the same size)
 	center.add_child(panel)
+	# ...and on it a kraft pinboard, taped down at the corners
+	for corner: Array in [[Vector2(0, 0), -38.0], [Vector2(1, 0), 38.0], [Vector2(0, 1), 38.0], [Vector2(1, 1), -38.0]]:
+		UiKit.tape(panel, corner[0], Vector2(96, 34), corner[1])
 	_page = VBoxContainer.new()
 	_page.add_theme_constant_override("separation", 10)
 	_page.alignment = BoxContainer.ALIGNMENT_CENTER   # (a short page sits in the middle of the fixed-size panel)
@@ -167,9 +160,7 @@ func _header(subtitle: String) -> void:
 		logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_page.add_child(logo)
-		var tag := UiKit.label(subtitle, 19, UiKit.PAPER)
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_page.add_child(tag)
+		_page.add_child(_paper_strip(subtitle))
 		return
 	var path := "res://assets/ui/burrow_masthead.png"
 	if ResourceLoader.exists(path):
@@ -181,9 +172,27 @@ func _header(subtitle: String) -> void:
 	var title := UiKit.heading("BURROW WARS", 46)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_page.add_child(title)
-	var sub := UiKit.label(subtitle, 19, UiKit.PAPER)
+	var sub := UiKit.label(subtitle, 19, UiKit.INK)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_page.add_child(sub)
+
+
+func _paper_strip(text: String) -> Control:
+	## A torn strip of cream paper with a line of ink on it (the subtitle).
+	var row := CenterContainer.new()
+	var strip := PanelContainer.new()
+	strip.add_theme_stylebox_override("panel", UiKit.paper("chip_cream", 18, 4))
+	var l := UiKit.heading(text, 19)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	strip.add_child(l)
+	row.add_child(strip)
+	return row
+
+
+static func flagged(b: Button, color: String) -> Button:
+	## A menu button marked with a coloured file-tab flag on its left edge.
+	UiKit.deco(b, "flag_%s.png" % color, Vector2(0, 0.5), Vector2(30, 14), 0.0, Vector2(-9, 0))
+	return b
 
 
 func _show_home() -> void:
@@ -195,13 +204,15 @@ func _show_home() -> void:
 	_page.add_child(col)
 	var play := UiKit.primary(Icons.on_button(UiKit.button("Cheese Race / Scrap Race (Bots)", _show_setup, Vector2(340, 50)), "cheese"), 20)
 	if not bool(Config.get_value("tutorial_done")):
-		var hint := UiKit.label("New here? Try Learn to Play first - about five minutes.", 15, UiKit.BRASS)
+		var hint := UiKit.label("New here? Try Learn to Play first - about five minutes.", 15, UiKit.AMBER)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(hint)
 	col.add_child(play)
-	col.add_child(Icons.on_button(UiKit.button("Learn to Play", _start_tutorial, Vector2(320, 40)), "book"))
-	col.add_child(Icons.on_button(UiKit.button("Play Online", _show_online, Vector2(320, 40)), "online"))
-	var free_b := Icons.on_button(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 40)), "hammer")
+	UiKit.tape(play, Vector2(0.5, 0.0), Vector2(70, 22), 2.0)
+	UiKit.deco(play, "star_gold.png", Vector2(1.0, 0.0), Vector2(34, 33), 14.0, Vector2(-2, 2))
+	col.add_child(flagged(Icons.on_button(UiKit.button("Learn to Play", _start_tutorial, Vector2(320, 40)), "book"), "red"))
+	col.add_child(flagged(Icons.on_button(UiKit.button("Play Online", _show_online, Vector2(320, 40)), "online"), "blue"))
+	var free_b := flagged(Icons.on_button(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 40)), "hammer"), "green")
 	col.add_child(free_b)
 	# Customize Rat and Achievements share a row (the home page has a fixed height)
 	var pair := HBoxContainer.new()
@@ -214,15 +225,15 @@ func _show_home() -> void:
 	dress.add_theme_constant_override("icon_max_width", 26)
 	dress.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	dress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pair.add_child(dress)
+	pair.add_child(flagged(dress, "pink"))
 	var trophies := UiKit.button("Achievements", _show_achievements, Vector2(157, 40))
 	trophies.icon = Hats.icon("crown", int(Config.get_value("last_team")))
 	trophies.expand_icon = true
 	trophies.add_theme_constant_override("icon_max_width", 26)
 	trophies.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	trophies.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pair.add_child(trophies)
-	var settings_b := Icons.on_button(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 40)), "gear")
+	pair.add_child(flagged(trophies, "orange"))
+	var settings_b := flagged(Icons.on_button(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 40)), "gear"), "teal")
 	col.add_child(settings_b)
 	# up and down the list pass through Customize Rat (Achievements is to its right)
 	free_b.focus_neighbor_bottom = free_b.get_path_to(dress)
@@ -230,9 +241,9 @@ func _show_home() -> void:
 	trophies.focus_neighbor_bottom = trophies.get_path_to(settings_b)
 	trophies.focus_neighbor_top = trophies.get_path_to(free_b)
 	if not OS.has_feature("web"):
-		col.add_child(Icons.on_button(UiKit.button("Quit", func() -> void: get_tree().quit(), Vector2(320, 40)), "door"))
+		col.add_child(flagged(Icons.on_button(UiKit.button("Quit", func() -> void: get_tree().quit(), Vector2(320, 40)), "door"), "red"))
 	if _message != "":
-		var msg := UiKit.wrapped(_message, 15, UiKit.TEAM[1].lightened(0.3))
+		var msg := UiKit.wrapped(_message, 15, UiKit.team_ink(1))
 		msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_page.add_child(msg)
 		_message = ""
@@ -291,7 +302,7 @@ func _setup_page() -> void:
 		modes.add_child(mb)
 	modes.add_child(VSeparator.new())
 	modes.add_child(UiKit.wrapped({"race": "Bank the most golden cheese.", "scrap": "Bank scrap; cheese makes yours worth more.",
-		"menagerie": "Co-op vs machines: build by day, defend by night."}[_mode], 15, UiKit.PAPER.darkened(0.05)))
+		"menagerie": "Co-op vs machines: build by day, defend by night."}[_mode], 15, UiKit.INK_MUTED))
 	_section("Mode", "pad", modes)
 	_section("Extras", "star", _option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any."))
 	_section("Modifiers", "gear", _option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any."))
@@ -302,10 +313,10 @@ func _setup_page() -> void:
 	for t in 2:
 		var b := UiKit.button(Match.TEAM_NAMES[t] + " team", _pick_team.bind(t), Vector2(190, 42))
 		b.toggle_mode = true
-		b.add_theme_color_override("font_color", UiKit.TEAM[t].lightened(0.15))
-		b.add_theme_color_override("font_hover_color", UiKit.TEAM[t].lightened(0.35))
-		b.add_theme_color_override("font_pressed_color", UiKit.TEAM[t].lightened(0.35))
-		b.add_theme_color_override("font_hover_pressed_color", UiKit.TEAM[t].lightened(0.5))
+		b.add_theme_color_override("font_color", UiKit.team_ink(t))
+		b.add_theme_color_override("font_hover_color", UiKit.team_ink(t))
+		b.add_theme_color_override("font_pressed_color", UiKit.team_ink(t))
+		b.add_theme_color_override("font_hover_pressed_color", UiKit.team_ink(t))
 		teams.add_child(b)
 		_team_buttons.append(b)
 	if _mode != "menagerie":
@@ -320,7 +331,7 @@ func _setup_page() -> void:
 		classes.add_child(cb)
 		_class_buttons[id] = cb
 	_section("Class", "helmet", classes, false)
-	_blurb = UiKit.wrapped("", 15, UiKit.PAPER.darkened(0.1))
+	_blurb = UiKit.wrapped("", 15, UiKit.INK_MUTED)
 	_blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_blurb.custom_minimum_size = Vector2(0, 22)
 	_page.add_child(_blurb)
@@ -478,7 +489,7 @@ func _option_picker(ids: Array, hint: String) -> Control:
 		popup.add_check_item(String(Mutators.NAMES[id]), i)
 		popup.set_item_checked(i, _mutators.has(id))
 		popup.set_item_tooltip(i, String(Mutators.BLURBS[id]))
-	var about := UiKit.wrapped("", 14, UiKit.PAPER.darkened(0.1))
+	var about := UiKit.wrapped("", 14, UiKit.INK_MUTED)
 	about.custom_minimum_size = Vector2(420, 0)
 	var refresh := func() -> void:
 		var mine: Array = _mutators.filter(func(id: String) -> bool: return ids.has(id))
@@ -699,7 +710,7 @@ func _show_credits() -> void:
 func _credits_view() -> Control:
 	## The credits and licence notices in a calm, darker reading area.
 	var well := PanelContainer.new()
-	well.add_theme_stylebox_override("panel", UiKit.box(Color(0.06, 0.04, 0.03, 0.75), UiKit.BRASS.darkened(0.45), 8, 2, 16))
+	well.add_theme_stylebox_override("panel", UiKit.sheet(16))
 	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var text := RichTextLabel.new()
 	text.bbcode_enabled = true
@@ -708,7 +719,7 @@ func _credits_view() -> Control:
 	text.scroll_active = true
 	text.selection_enabled = true
 	text.add_theme_font_size_override("normal_font_size", 14)
-	text.add_theme_color_override("default_color", UiKit.PAPER)
+	text.add_theme_color_override("default_color", UiKit.INK)
 	text.add_theme_font_override("bold_font", UiKit.pixel_font())
 	text.focus_mode = Control.FOCUS_ALL
 	well.add_child(text)
@@ -728,29 +739,39 @@ func _show_settings(tab := "") -> void:
 		_settings_tab = tab
 	_clear()
 	_page.add_child(UiKit.title_plate("Settings & Controls", "", false))
+	# a manila folder: staggered coloured tabs over graph-paper pages
+	var folder := VBoxContainer.new()
+	folder.add_theme_constant_override("separation", 0)
+	folder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page.add_child(folder)
 	var tabs := HBoxContainer.new()
-	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	tabs.add_theme_constant_override("separation", 6)
+	tabs.add_theme_constant_override("separation", 4)
 	var current: Button = null
+	var i := 0
 	for t: String in SETTINGS_TABS:
-		var b := UiKit.button(String(SETTINGS_TABS[t]), _show_settings.bind(t), Vector2(150, 42))
+		var b := UiKit.tab_button(UiKit.button(String(SETTINGS_TABS[t]), _show_settings.bind(t), Vector2(150, 42)), UiKit.TAB_COLORS[i % UiKit.TAB_COLORS.size()])
+		i += 1
 		b.toggle_mode = true
 		b.button_pressed = t == _settings_tab
 		tabs.add_child(b)
 		if t == _settings_tab:
 			current = b
-	_page.add_child(tabs)
+	folder.add_child(tabs)
+	var body := PanelContainer.new()
+	body.add_theme_stylebox_override("panel", UiKit.paper("manila", 16, 14))
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	folder.add_child(body)
 	match _settings_tab:
 		"help":
-			_page.add_child(HelpView.build(450.0))
+			body.add_child(HelpView.build(410.0))
 		"credits":
-			_page.add_child(_credits_view())
+			body.add_child(_credits_view())
 		_:
-			var sc := UiKit.scroll(450)
+			var sc := UiKit.scroll(410)
 			var panel := SettingsPanel.new()
 			panel.section = _settings_tab
 			(sc[1] as VBoxContainer).add_child(panel)
-			_page.add_child(sc[0])
+			body.add_child(sc[0])
 	var back := UiKit.button("Back", _show_home, Vector2(180, 46))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_page.add_child(back)
@@ -777,7 +798,7 @@ func _show_customize() -> void:
 	left.add_theme_constant_override("separation", 8)
 	row.add_child(left)
 	var stage := PanelContainer.new()
-	stage.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.09, 0.06, 0.9), UiKit.BRASS, 10, 2, 8))
+	stage.add_theme_stylebox_override("panel", UiKit.paper("mat", 12, 10))
 	left.add_child(stage)
 	_preview = TextureRect.new()
 	_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -800,9 +821,9 @@ func _show_customize() -> void:
 	left.add_child(teams)
 	for t in 2:
 		var tb := UiKit.button(Match.TEAM_NAMES[t], func() -> void: _preview_as["team"] = t, Vector2(126, 36))
-		tb.add_theme_color_override("font_color", UiKit.TEAM[t].lightened(0.3))
+		tb.add_theme_color_override("font_color", UiKit.team_ink(t))
 		teams.add_child(tb)
-	var note := UiKit.label("Preview only: pick your class\nand team when you start a game.", 13, UiKit.PAPER.darkened(0.25))
+	var note := UiKit.label("Preview only: pick your class\nand team when you start a game.", 13, UiKit.INK_MUTED)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(note)
 
@@ -820,7 +841,7 @@ func _show_customize() -> void:
 	var tab_group := ButtonGroup.new()
 	_custom_tabs.clear()
 	for t: String in CUSTOM_TABS:
-		var tb := UiKit.button(String(CUSTOM_TAB_NAMES[t]), _custom_tab.bind(t), Vector2(182, 40))
+		var tb := UiKit.tab_button(UiKit.button(String(CUSTOM_TAB_NAMES[t]), _custom_tab.bind(t), Vector2(182, 40)), ["yellow", "blue", "peach"][CUSTOM_TABS.find(t)])
 		tb.toggle_mode = true
 		tb.button_group = tab_group
 		tabs.add_child(tb)
@@ -881,7 +902,7 @@ func _custom_hats() -> void:
 			b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		grid.add_child(b)
 		_hat_buttons[id] = b
-	var hint := UiKit.label("Bank cheese and earn scrap to unlock more. Everyone sees your hat online.", 14, UiKit.PAPER.darkened(0.15))
+	var hint := UiKit.label("Bank cheese and earn scrap to unlock more. Everyone sees your hat online.", 14, UiKit.INK_MUTED)
 	_custom_body.add_child(hint)
 	(_hat_buttons[current] as Button).grab_focus()
 
@@ -917,14 +938,14 @@ func _custom_stocks() -> void:
 			b.modulate = Color(1, 1, 1, 0.75)
 		grid.add_child(b)
 		_stock_buttons[id] = b
-	var hint := UiKit.label("Your team colour always stays on the bandana, vest and ears. Your Wind-up Decoys\nwear your stock too. Unlock more by playing (Achievements shows the totals).", 14, UiKit.PAPER.darkened(0.15))
+	var hint := UiKit.label("Your team colour always stays on the bandana, vest and ears. Your Wind-up Decoys\nwear your stock too. Unlock more by playing (Achievements shows the totals).", 14, UiKit.INK_MUTED)
 	_custom_body.add_child(hint)
 	(_stock_buttons[current] as Button).grab_focus()
 
 
 func _custom_emotes() -> void:
 	## Emotes: what each looks like, and how to do one in a match.
-	var how := UiKit.label("In a match or the lobby: tap %s for your last emote, hold it for the emote wheel.\nController: hold Y for the ping wheel, then RB for emotes. Moving cancels an emote." % Inputs.key_name("emote_wheel"), 14, UiKit.PAPER.darkened(0.1))
+	var how := UiKit.label("In a match or the lobby: tap %s for your last emote, hold it for the emote wheel.\nController: hold Y for the ping wheel, then RB for emotes. Moving cancels an emote." % Inputs.key_name("emote_wheel"), 14, UiKit.INK_MUTED)
 	_custom_body.add_child(how)
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -939,7 +960,7 @@ func _custom_emotes() -> void:
 		grid.add_child(b)
 		if first == null:
 			first = b
-	var note := UiKit.label("With cheese in your paws only Cheer and Taunt work. Bonked mid-emote? You fly 25% further.", 13, UiKit.PAPER.darkened(0.25))
+	var note := UiKit.label("With cheese in your paws only Cheer and Taunt work. Bonked mid-emote? You fly 25% further.", 13, UiKit.INK_MUTED)
 	_custom_body.add_child(note)
 	first.grab_focus()
 
@@ -958,18 +979,18 @@ func _show_achievements() -> void:
 	var totals := VBoxContainer.new()
 	totals.add_theme_constant_override("separation", 6)
 	row.add_child(totals)
-	totals.add_child(UiKit.label("All-time totals", 22, UiKit.BRASS))
+	totals.add_child(UiKit.heading("All-time totals", 22))
 	for k: String in Career.KEYS:
 		var line := HBoxContainer.new()
 		var name_l := UiKit.label(String(Career.NAMES[k]), 17)
 		name_l.custom_minimum_size = Vector2(165, 0)
 		line.add_child(name_l)
-		var v := UiKit.label(str(Career.total(k)), 17, UiKit.BRASS.lightened(0.2))
+		var v := UiKit.label(str(Career.total(k)), 17, UiKit.AMBER)
 		v.custom_minimum_size = Vector2(56, 0)
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		line.add_child(v)
 		totals.add_child(line)
-	var note := UiKit.label("Every finished match counts\n(not the lobby or Learn to Play).", 13, UiKit.PAPER.darkened(0.25))
+	var note := UiKit.label("Every finished match counts\n(not the lobby or Learn to Play).", 13, UiKit.INK_MUTED)
 	totals.add_child(note)
 	# milestones
 	var miles := VBoxContainer.new()
@@ -979,18 +1000,18 @@ func _show_achievements() -> void:
 	for a: Array in Career.ACHIEVEMENTS:
 		if Career.total(a[2]) >= int(a[3]):
 			got += 1
-	miles.add_child(UiKit.label("Milestones  %d / %d" % [got, Career.ACHIEVEMENTS.size()], 22, UiKit.BRASS))
+	miles.add_child(UiKit.heading("Milestones  %d / %d" % [got, Career.ACHIEVEMENTS.size()], 22))
 	for a: Array in Career.ACHIEVEMENTS:
 		var have := Career.total(a[2])
 		var done := have >= int(a[3])
 		var l := UiKit.label(("[x]  " if done else "[  ]  ") + String(a[0]) + "  -  " + String(a[1]) +
-			("" if done else "  (%d/%d)" % [have, int(a[3])]), 14, UiKit.BRASS.lightened(0.3) if done else UiKit.PAPER.darkened(0.2))
+			("" if done else "  (%d/%d)" % [have, int(a[3])]), 14, UiKit.AMBER if done else UiKit.INK_MUTED)
 		miles.add_child(l)
 	# hats
 	var hats := VBoxContainer.new()
 	hats.add_theme_constant_override("separation", 3)
 	row.add_child(hats)
-	hats.add_child(UiKit.label("Hats", 22, UiKit.BRASS))
+	hats.add_child(UiKit.heading("Hats", 22))
 	for id: String in Hats.UNLOCK:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 6)
@@ -1002,11 +1023,11 @@ func _show_achievements() -> void:
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		line.add_child(icon)
 		var open := Hats.is_unlocked(id)
-		var nl := UiKit.label(String(Hats.NAMES[id]), 14, UiKit.BRASS.lightened(0.3) if open else UiKit.PAPER)
+		var nl := UiKit.label(String(Hats.NAMES[id]), 14, UiKit.AMBER if open else UiKit.INK)
 		nl.custom_minimum_size = Vector2(104, 0)
 		line.add_child(nl)
 		if open:
-			line.add_child(UiKit.label("Unlocked", 14, UiKit.BRASS.lightened(0.3)))
+			line.add_child(UiKit.label("Unlocked", 14, UiKit.AMBER))
 		else:
 			var bar := ProgressBar.new()
 			bar.custom_minimum_size = Vector2(48, 10)
@@ -1014,10 +1035,10 @@ func _show_achievements() -> void:
 			bar.show_percentage = false
 			bar.max_value = 1.0
 			bar.value = Hats.progress(id)
-			bar.add_theme_stylebox_override("background", UiKit.box(Color(0, 0, 0, 0.35), UiKit.WOOD_LIGHT, 4, 1, 0))
-			bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.BRASS, UiKit.BRASS.lightened(0.3), 4, 1, 0))
+			bar.add_theme_stylebox_override("background", UiKit.box(UiKit.KRAFT.darkened(0.1), UiKit.INK_MUTED, 4, 1, 0))
+			bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.GOLD, UiKit.GOLD.darkened(0.25), 4, 1, 0))
 			line.add_child(bar)
-			line.add_child(UiKit.label(Hats.requirement(id).replace(" + ", "+"), 13, UiKit.PAPER.darkened(0.2)))
+			line.add_child(UiKit.label(Hats.requirement(id).replace(" + ", "+"), 13, UiKit.INK_MUTED))
 		hats.add_child(line)
 	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1099,7 +1120,7 @@ func _show_online() -> void:
 		var b := UiKit.button(Match.TEAM_NAMES[t], _pick_team.bind(t), Vector2(110, 36))
 		b.toggle_mode = true
 		b.add_theme_color_override("font_color", UiKit.TEAM[t])
-		b.add_theme_color_override("font_pressed_color", UiKit.TEAM[t].lightened(0.3))
+		b.add_theme_color_override("font_pressed_color", UiKit.team_ink(t))
 		teams.add_child(b)
 		_team_buttons.append(b)
 	_page.add_child(UiKit.row(UiKit.label("Preferred team"), teams))
@@ -1112,7 +1133,7 @@ func _show_online() -> void:
 		classes.add_child(cb)
 		_class_buttons[id] = cb
 	_page.add_child(UiKit.row(UiKit.label("Class"), classes))
-	_blurb = UiKit.wrapped("", 14, UiKit.PAPER.darkened(0.1))
+	_blurb = UiKit.wrapped("", 14, UiKit.INK_MUTED)
 	_page.add_child(_blurb)
 	_pick_team(_team)
 	_pick_class(_class)
@@ -1124,7 +1145,7 @@ func _show_online() -> void:
 	head.add_child(UiKit.button("Refresh", _refresh_servers, Vector2(130, 38)))
 	_page.add_child(head)
 	var well := PanelContainer.new()
-	well.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.55), UiKit.BRASS.darkened(0.45), 8, 2, 10))
+	well.add_theme_stylebox_override("panel", UiKit.well(10))
 	_page.add_child(well)
 	var wv := VBoxContainer.new()
 	wv.add_theme_constant_override("separation", 6)
@@ -1132,7 +1153,7 @@ func _show_online() -> void:
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 10)
 	for c: Array in [["Server", 0, true], ["Status", 240, false], ["Ping", 80, false], ["", 140, false]]:
-		var l := UiKit.label(String(c[0]), 15, UiKit.BRASS.lightened(0.15))
+		var l := UiKit.label(String(c[0]), 15, UiKit.AMBER)
 		l.add_theme_font_override("font", UiKit.pixel_font())
 		l.custom_minimum_size = Vector2(float(c[1]), 0)
 		if bool(c[2]):
@@ -1143,7 +1164,7 @@ func _show_online() -> void:
 	var sc := UiKit.scroll(130)
 	_server_list = sc[1]
 	wv.add_child(sc[0])
-	_server_list.add_child(UiKit.label("Looking for servers...", 15, UiKit.PAPER.darkened(0.2)))
+	_server_list.add_child(UiKit.label("Looking for servers...", 15, UiKit.INK_MUTED))
 	_fetch_servers()
 
 	_address_edit = LineEdit.new()
@@ -1155,7 +1176,7 @@ func _show_online() -> void:
 	join_row.add_child(_address_edit)
 	join_row.add_child(UiKit.primary(UiKit.button("Join", func() -> void: _join(_address_edit.text), Vector2(140, 40)), 20))
 	_page.add_child(UiKit.row(UiKit.label("Join by address"), join_row))
-	_status = UiKit.wrapped("", 15, UiKit.PAPER)
+	_status = UiKit.wrapped("", 15, UiKit.INK)
 	_page.add_child(_status)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1252,7 +1273,7 @@ func _refresh_servers() -> void:
 		return
 	for c in _server_list.get_children():
 		c.queue_free()
-	_server_list.add_child(UiKit.label("Looking for servers...", 15, UiKit.PAPER.darkened(0.2)))
+	_server_list.add_child(UiKit.label("Looking for servers...", 15, UiKit.INK_MUTED))
 	_fetch_servers()
 
 
@@ -1286,11 +1307,11 @@ func _show_servers(json_text: String) -> void:
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_l.clip_text = true
 		row.add_child(name_l)
-		var state := UiKit.label("checking...", 15, UiKit.PAPER.darkened(0.2))
+		var state := UiKit.label("checking...", 15, UiKit.INK_MUTED)
 		state.custom_minimum_size = Vector2(240, 0)
 		state.clip_text = true
 		row.add_child(state)
-		var ping := UiKit.label("", 15, UiKit.PAPER.darkened(0.1))
+		var ping := UiKit.label("", 15, UiKit.INK_MUTED)
 		ping.custom_minimum_size = Vector2(80, 0)
 		row.add_child(ping)
 		var join := UiKit.button("Join", _join.bind(String(entry["join"])), Vector2(140, 36))
@@ -1310,10 +1331,10 @@ func _show_servers(json_text: String) -> void:
 		var e1 := Icons.rect("online", 36)
 		e1.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		empty.add_child(e1)
-		var e2 := UiKit.heading("No public servers right now", 19, UiKit.PAPER)
+		var e2 := UiKit.heading("No public servers right now", 19, UiKit.INK)
 		e2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty.add_child(e2)
-		var e3 := UiKit.label("Join a friend by address below, or host your own game.", 15, UiKit.PAPER.darkened(0.15))
+		var e3 := UiKit.label("Join a friend by address below, or host your own game.", 15, UiKit.INK_MUTED)
 		e3.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty.add_child(e3)
 		_server_list.add_child(empty)
@@ -1336,10 +1357,10 @@ func _fetch_status(entry: Dictionary, state: Label, ping: Label, join: Button) -
 		var st: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
 		if not (st is Dictionary):
 			state.text = "not answering"
-			state.add_theme_color_override("font_color", UiKit.TEAM[1].lightened(0.2))
+			state.add_theme_color_override("font_color", UiKit.team_ink(1))
 			return
 		state.text = ServerList.describe(st)
-		state.add_theme_color_override("font_color", Color(0.6, 0.95, 0.55))
+		state.add_theme_color_override("font_color", UiKit.STAMP)
 		ping.text = "~%d ms" % ServerList.ping_ms(float(Time.get_ticks_msec() - t0), url)
 		var why := ServerList.why_not(entry, st)
 		if why != "":

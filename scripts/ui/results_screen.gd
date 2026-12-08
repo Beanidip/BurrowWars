@@ -85,10 +85,10 @@ func _ready() -> void:
 	elif m.scrap_race:
 		line = "SCRAP RACE   Blue %d  -  %d Red scrap        Cheese banked %d - %d (scrap value x%.2f / x%.2f)        Match time %d:%02d" % [
 			m.scores[0], m.scores[1], m.vault[0], m.vault[1], m.multiplier(0), m.multiplier(1), int(m.time) / 60, int(m.time) % 60]
-	var score := UiKit.label(line, 15, UiKit.BRASS)
+	var score := UiKit.label(line, 15, UiKit.AMBER)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(score)
-	var how := UiKit.label(objective_line(), 17, UiKit.PAPER)
+	var how := UiKit.label(objective_line(), 17, UiKit.INK)
 	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(how)
 	var part := my_part()
@@ -116,10 +116,10 @@ func _ready() -> void:
 		teams.add_child(col)
 		_team_row(col, t, m.winner == 0 if mm else t == team)
 
-	_hint = UiKit.label("", 15, UiKit.PAPER.darkened(0.1))
+	_hint = UiKit.label("", 15, UiKit.INK_MUTED)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_hint)
-	_status = UiKit.label("", 16, UiKit.BRASS)
+	_status = UiKit.label("", 16, UiKit.AMBER)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_status)
 	var h := HBoxContainer.new()
@@ -240,7 +240,7 @@ static func leaders(rats: Array[Rat]) -> Dictionary:
 
 func _team_row(parent: VBoxContainer, team: int, winners: bool) -> void:
 	var head := UiKit.label("%s  -  %s" % ["THE COLONY" if m.menagerie.on else Match.TEAM_NAMES[team].to_upper(), "WINNERS" if winners else "Better luck next time"],
-		20 if winners else 17, UiKit.TEAM[team].lightened(0.25))
+		20 if winners else 17, UiKit.team_ink(team))
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(head)
 	var flow := HFlowContainer.new()
@@ -258,14 +258,14 @@ func _card(r: Rat, winners: bool) -> Control:
 	card.custom_minimum_size = Vector2(CARD_W, 0)
 	var edge: Color = UiKit.TEAM[r.team]
 	if r == me:
-		edge = UiKit.BRASS
+		edge = UiKit.AMBER
 	card.add_theme_stylebox_override("panel", UiKit.box(Color(0.14, 0.1, 0.07, 0.92), edge, 8, 3 if r == me else 2, 6))
 	if r == me:
 		_my_card = card
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1)
 	card.add_child(v)
-	var badge := UiKit.label("", 13, UiKit.BRASS)
+	var badge := UiKit.label("", 13, UiKit.AMBER)
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(badge)
 	# the rat itself, big, facing you
@@ -281,26 +281,26 @@ func _card(r: Rat, winners: bool) -> Control:
 	pic.pivot_offset = pic.size * 0.5
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(pic)
-	var name_l := UiKit.label(r.display_name, 15, UiKit.TEAM[r.team].lightened(0.35))
+	var name_l := UiKit.label(r.display_name, 15, UiKit.team_ink(r.team))
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(name_l)
 	var sub := "%s%s" % [r.cls.get("name", r.class_id), "  (you)" if r == me else ("  (bot)" if r.is_bot else "")]
-	var cls_l := UiKit.label(sub, 12, UiKit.PAPER.darkened(0.25))
+	var cls_l := UiKit.label(sub, 12, UiKit.INK_MUTED)
 	cls_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(cls_l)
 	# the ribbon, if any (a little rosette of folded paper)
 	var rib := PanelContainer.new()
-	rib.add_theme_stylebox_override("panel", UiKit.box(Color(0.55, 0.12, 0.1, 0.95), UiKit.BRASS, 4, 1, 2))
+	rib.add_theme_stylebox_override("panel", UiKit.box(Color(0.55, 0.12, 0.1, 0.95), UiKit.AMBER, 4, 1, 2))
 	rib.visible = false
 	var rv := VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 0)
 	rib.add_child(rv)
-	var rib_t := UiKit.label("", 13, UiKit.BRASS.lightened(0.2))
+	var rib_t := UiKit.label("", 13, UiKit.AMBER)
 	rib_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rv.add_child(rib_t)
-	var rib_b := UiKit.label("", 10, UiKit.PAPER)
+	var rib_b := UiKit.label("", 10, UiKit.INK)
 	rib_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rib_b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rv.add_child(rib_b)
@@ -318,10 +318,10 @@ func _card(r: Rat, winners: bool) -> Control:
 			continue
 		if Match.MENAGERIE_ONLY.has(k) and not m.menagerie.on:
 			continue
-		var n := UiKit.label(String(Match.STAT_NAMES[k]), 12, UiKit.PAPER.darkened(0.15))
+		var n := UiKit.label(String(Match.STAT_NAMES[k]), 12, UiKit.INK_MUTED)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(n)
-		var val := UiKit.label("0", 13, UiKit.PAPER)
+		var val := UiKit.label("0", 13, UiKit.INK)
 		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(val)
 		values[k] = val
@@ -352,7 +352,7 @@ func _refresh(force := false) -> void:
 			var l: Label = c["values"][k]
 			l.text = str(n)
 			var lead := n > 0 and n == int(top[k]) and k != "bonked"
-			l.add_theme_color_override("font_color", UiKit.BRASS if lead else (UiKit.PAPER if n > 0 else UiKit.PAPER.darkened(0.45)))
+			l.add_theme_color_override("font_color", UiKit.AMBER if lead else (UiKit.INK if n > 0 else UiKit.INK_MUTED))
 		(c["badge"] as Label).text = "MVP" if r == best else ("" if r != me else "YOU")
 		var rid := String(m.ribbons.get(r.id, ""))
 		(c["ribbon"] as Control).visible = rid != ""

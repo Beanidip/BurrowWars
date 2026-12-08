@@ -63,7 +63,7 @@ func _ready() -> void:
 	_cheese.position = Vector2(19, 10)
 	_cheese.pivot_offset = Vector2(56, 56)
 	holder.add_child(_cheese)
-	_title = UiKit.label("Digging out the burrows", 24, UiKit.BRASS)
+	_title = UiKit.label("Digging out the burrows", 24, UiKit.AMBER)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.custom_minimum_size = Vector2(420, 0)
 	col.add_child(_title)
@@ -72,9 +72,9 @@ func _ready() -> void:
 	_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bar.show_percentage = false
 	_bar.add_theme_stylebox_override("background", UiKit.box(Color(0, 0, 0, 0.35), UiKit.WOOD_LIGHT, 6, 1, 0))
-	_bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.BRASS, UiKit.BRASS.lightened(0.3), 6, 1, 0))
+	_bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.AMBER, UiKit.AMBER, 6, 1, 0))
 	col.add_child(_bar)
-	var tip := UiKit.label("Tip: " + String(TIPS[randi() % TIPS.size()]), 15, UiKit.PAPER.darkened(0.15))
+	var tip := UiKit.label("Tip: " + String(TIPS[randi() % TIPS.size()]), 15, UiKit.INK_MUTED)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(tip)
 

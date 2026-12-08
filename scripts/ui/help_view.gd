@@ -46,7 +46,7 @@ static func build(height := 420.0) -> Control:
 	row.add_child(sc[0])
 	# the reading pane
 	var pane := PanelContainer.new()
-	pane.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.05, 0.04, 0.6), UiKit.BRASS.darkened(0.45), 8, 2, 18))
+	pane.add_theme_stylebox_override("panel", UiKit.sheet(18))
 	pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(pane)
 	var body := VBoxContainer.new()
@@ -60,7 +60,7 @@ static func build(height := 420.0) -> Control:
 	head.add_child(title)
 	body.add_child(head)
 	body.add_child(HSeparator.new())
-	var text := UiKit.wrapped("", 17, UiKit.PAPER)
+	var text := UiKit.wrapped("", 17, UiKit.INK)
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(text)
 	var buttons: Array[Button] = []
