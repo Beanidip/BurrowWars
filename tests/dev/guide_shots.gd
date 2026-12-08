@@ -69,7 +69,7 @@ func _ready() -> void:
 	ctl.first_person = false
 	p.scrap = 46
 	p.gear = "jetpack"
-	ctl.pick_number(1)
+	ctl.pick_pocket(0)
 	ctl.pitch = -0.45
 	await frames(90)
 	await snap("01_hud")

@@ -114,7 +114,27 @@ const SHROOM_EAT_CD := 0.6         # ...and one can be eaten every this many sec
 const SPRINT_SPEED := 1.45        # sprinting (Ctrl, or tap L3): running speed x this
 const SPRINT_STAMINA := 18.0      # stamina per second while sprinting (none refills meanwhile)
 const SPRINT_RESUME := 25.0       # run dry and you can't sprint again until stamina is back to this
-const PAD_HOLD_DROP := 0.4        # gamepad: holding L3 this long drops a cheese (a tap toggles sprint)
+
+# ---- controls & input (docs/UI_UX_SPEC: tap vs hold, wheels, anti-spam)
+const INPUT_TAP_MAX_S := 0.22        # let go before this: a tap (quick ping, repeat the last emote)
+const INPUT_WHEEL_HOLD_S := 0.24     # held past this: the radial wheel opens
+const INPUT_CHEESE_HOLD_S := 0.30    # L3 held this long drops / relay-passes a cheese
+const RADIAL_DEADZONE := 0.35        # stick (or mouse, as a fraction of the wheel's radius) off-centre to pick a slice
+const PING_MAX_BURST := 3            # pings allowed inside PING_WINDOW_S...
+const PING_WINDOW_S := 5.0
+const PING_COOLDOWN_S := 3.0         # ...then this long hoarse (a cough-squeak, no ping)
+const PING_RANGE := 64.0             # how far the quick ping looks from the crosshair
+const PING_PIN_TIME := 6.0           # a world pin stays this long (one per player)
+const PING_ENEMY_TIME := 2.0         # "Enemy spotted!" follows its rat this long
+const PING_ESCORT_TIME := 5.0        # "Need escort!" rides over the carrier this long
+const BOT_ESCORT_TIME := 15.0        # a bot answering an Escort ping follows you this long
+const PAD_DEVICE_DEADZONE := 0.25    # stick motion past this switches the prompts to the controller
+const X_MACHINE_REACH := 4.5         # X uses a machine only when the crosshair is on one this close
+const EMOTE_BONK_KNOCK := 1.25       # bonked mid-emote: knocked this much further (and confetti)
+const EMOTE_CANCEL_STICK := 0.2      # stick tilt that cancels an emote
+const HINT_RETIRE_USES := 2          # a just-in-time hint retires after this many successful uses
+const VERB_HINT_TIME := 1.5          # a special tool's mouse verbs show this long after it's taken up
+const STAMINA_FADE_S := 0.4          # the crosshair stamina arc fades out this fast once full
 const BASE_SCRAP_PER_BLOCK := 2
 ## Scrap Race: teams race to bank a scrap goal; banked cheese raises their own scrap value.
 const SCRAP_GOAL := 300            # default goal (the setup page offers 50-3000)
@@ -286,7 +306,8 @@ const DEFAULTS := {
 	"mouse_sensitivity": 0.0025,
 	"stick_sensitivity": 2.8,        # radians a second at full right-stick tilt
 	"vibration": true,
-	"controller": false,             # show controller buttons (A, B, LB, Start...) in every prompt instead of keys
+	"prompt_icons": "auto",          # auto (whatever you last touched) | keyboard | controller
+	"auto_sprint": true,             # moving forward sprints while there's stamina and your paws are empty
 	"invert_y": false,
 	"fov": 80.0,
 	"master_volume": 0.8,

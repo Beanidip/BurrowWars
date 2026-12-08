@@ -116,6 +116,9 @@ func _controls(headed: bool) -> void:
 	_slider_row("Mouse sensitivity", "mouse_sensitivity", 0.0005, 0.008, 0.0001)
 	_slider_row("Third-person camera distance", "camera_distance", 2.0, 7.0, 0.1)
 	_check("Invert look up/down (mouse and stick)", "invert_y")
+	_check("Auto-Sprint: pushing forward with empty paws sprints while you have stamina (off: Caps Lock / L3 toggles sprint)", "auto_sprint")
+	_choice_row("Button prompts", "prompt_icons", ["auto", "keyboard", "controller"],
+		["Automatic (whatever you touch last)", "Always keyboard keys", "Always controller buttons"])
 	_heading("Keys  (click a key, then press the new one)", true)
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 10)
@@ -152,7 +155,7 @@ func _controls(headed: bool) -> void:
 			_key_buttons[action] = b
 		if group[0] == "Movement":
 			for mouse: Array in [["Use (dig / bonk, or the tool's main action)", "Left mouse"], ["Use (place / deploy, or the tool's second action)", "Right mouse"],
-					["Step through the hotbar", "Mouse wheel"], ["Camera distance", "Alt + wheel"]]:
+					["Next / previous pocket", "Mouse wheel"], ["Squeak Ping", "Middle mouse"], ["Camera distance", "Alt + wheel"]]:
 				var l := UiKit.label(String(mouse[0]), 15)
 				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				grid.add_child(l)
@@ -163,7 +166,9 @@ func _controls(headed: bool) -> void:
 
 func _controller(headed: bool) -> void:
 	_heading("Controller", headed)
-	_check("Controller: show controller buttons (A, B, LB, Start...) in prompts instead of keys", "controller")
+	if not headed:   # (on its own page: the prompts choice is on the Controls page too)
+		_choice_row("Button prompts", "prompt_icons", ["auto", "keyboard", "controller"],
+			["Automatic (whatever you touch last)", "Always keyboard keys", "Always controller buttons"])
 	_slider_row("Stick look speed", "stick_sensitivity", 0.8, 6.0, 0.1)
 	_check("Vibration", "vibration")
 	if not headed:
@@ -195,9 +200,9 @@ func _controller(headed: bool) -> void:
 ## The keyboard keys, grouped on the Controls page ([] = everything else).
 const KEY_GROUPS := [
 	["Movement", ["move_forward", "move_back", "move_left", "move_right", "jump", "descend", "dash"]],
-	["Hotbar and quick keys", ["item_prev", "item_next", "weapon", "quick_ability_1", "quick_ability_2", "gear", "inventory", "tool_config",
-		"item_1", "item_2", "item_3", "item_4", "item_5", "item_6", "item_7", "item_8", "item_9"]],
-	["Actions", ["interact", "drop_cheese"]],
+	["Pockets, abilities and gear", ["pocket_1", "pocket_2", "pocket_3", "pocket_4", "pocket_flip_prev", "pocket_flip_next",
+		"quick_ability_1", "quick_ability_2", "gear", "tool_config", "inventory"]],
+	["Actions and comms", ["interact", "drop_cheese", "comms_ping", "emote_wheel", "sprint"]],
 	["Interface", []],
 ]
 
@@ -289,8 +294,8 @@ func _store(key: String, value: Variant) -> void:
 		preview_sound()
 	if key in ["window_mode", "vsync", "max_fps", "render_scale"]:
 		Config.apply_display()
-	if key == "controller":
-		Inputs.set_controller_prompts(bool(value))
+	if key == "prompt_icons":
+		Inputs.apply_prompt_setting()
 	changed.emit()
 
 

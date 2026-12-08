@@ -51,7 +51,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 	if OS.get_environment("SIZES") != "":
 		var h: Hud = main.session.hud
-		print("slot ", h._belt_items[0].size, " pad ", (h._pad_tiles["up"] as Control).size, " bar ", h._hotbar.size)
+		print("card ", (h._pockets[0].card as Control).size, " bar ", h._hotbar.size)
 		h.open_dialog("inventory")
 		for i in 5:
 			await get_tree().process_frame

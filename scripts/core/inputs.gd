@@ -5,36 +5,32 @@ extends Node
 
 # action -> [default physical keycode, label]. Mouse actions are listed below.
 const KEYS := {
-	"move_forward": [KEY_W, "Move forward"],
+	"move_forward": [KEY_W, "Move forward (auto-sprints while there's stamina)"],
 	"move_back": [KEY_S, "Move back"],
 	"move_left": [KEY_A, "Move left"],
 	"move_right": [KEY_D, "Move right"],
 	"jump": [KEY_SPACE, "Jump / double jump / climb up / swim up"],
-	"descend": [KEY_CTRL, "Sprint (climb down on ladders, in water, flying)"],
+	"descend": [KEY_CTRL, "Down: climb / swim / fly down, dive (with right mouse: set a gadget down gently)"],
 	"dash": [KEY_SHIFT, "Dash"],
 	"camera_toggle": [KEY_V, "First / third person"],
-	# the quick keys beside the bar (the D-pad in a +)
-	"item_prev": [KEY_Q, "Selected slot: previous item of its kind from the Pack"],
-	"item_next": [KEY_E, "Selected slot: next item of its kind from the Pack"],
-	"weapon": [KEY_R, "Weapon: take up your last Bonk / Wrench / Pump Gun"],
+	# the 4 Smart Pockets: 1 Blocks, 2 Mobility, 3 Traps & Defense, 4 Tools & Weapons
+	"pocket_1": [KEY_1, "Pocket 1: Blocks (again: the next block)"],
+	"pocket_2": [KEY_2, "Pocket 2: Mobility (again: the next one)"],
+	"pocket_3": [KEY_3, "Pocket 3: Traps & Defense (again: the next one)"],
+	"pocket_4": [KEY_4, "Pocket 4: Tools & Weapons (again: the next one)"],
+	"pocket_flip_prev": [KEY_Q, "Flip the pocket: previous item"],
+	"pocket_flip_next": [KEY_E, "Flip the pocket: next item"],
 	"quick_ability_1": [KEY_T, "Class ability 1"],
-	"gear": [KEY_TAB, "Gear: use it (the Grapple Gloves: take them in hand)"],
-	# the hotbar: nine slots (the mouse wheel steps through them all)
-	"item_1": [KEY_1, "Hotbar slot 1"],
-	"item_2": [KEY_2, "Hotbar slot 2"],
-	"item_3": [KEY_3, "Hotbar slot 3"],
-	"item_4": [KEY_4, "Hotbar slot 4"],
-	"item_5": [KEY_5, "Hotbar slot 5"],
-	"item_6": [KEY_6, "Hotbar slot 6"],
-	"item_7": [KEY_7, "Hotbar slot 7"],
-	"item_8": [KEY_8, "Hotbar slot 8"],
-	"item_9": [KEY_9, "Hotbar slot 9"],
-	"tool_config": [KEY_C, "Tool settings (paint colour, turn / mirror / flip a blueprint)"],
 	"quick_ability_2": [KEY_X, "Class ability 2"],
-	"interact": [KEY_F, "Use / pilot a machine (Menagerie by day: ready for night)"],
-	"drop_cheese": [KEY_G, "Drop one cheese"],
+	"gear": [KEY_TAB, "Gear: use or toggle it (the Grapple Gloves: take them in hand)"],
+	"tool_config": [KEY_C, "Tool settings (paint colour, turn / mirror / flip a blueprint)"],
+	"interact": [KEY_F, "Pilot a machine / hop in a cannon (Menagerie by day: ready for night)"],
+	"drop_cheese": [KEY_G, "Drop a cheese (looking at a teammate: relay pass)"],
+	"comms_ping": [KEY_Z, "Squeak Ping (tap: quick ping; hold: the ping wheel)"],
+	"emote_wheel": [KEY_H, "Emotes (hold: the emote wheel; tap: the last emote again)"],
+	"sprint": [KEY_CAPSLOCK, "Sprint on / off (only with Auto-Sprint switched off)"],
 	"workshop": [KEY_B, "Workshop"],
-	"inventory": [KEY_I, "Pack: everything you have; put it on the hotbar"],
+	"inventory": [KEY_I, "Manage Pockets (choose each pocket's item)"],
 	"respawn": [KEY_K, "Respawn at base (with Ctrl)"],
 	"fly": [KEY_N, "Free Build: toggle flight"],
 	"save_map": [KEY_F5, "Free Build: save map"],
@@ -46,11 +42,16 @@ const KEYS := {
 const MOUSE := {
 	"dig": MOUSE_BUTTON_LEFT,
 	"place": MOUSE_BUTTON_RIGHT,
+	"comms_ping": MOUSE_BUTTON_MIDDLE,   # (as well as its key)
 }
+
+## Old action names whose saved key / button carries over to the new one.
+const MIGRATE := {"pocket_1": "item_1", "pocket_2": "item_2", "pocket_3": "item_3", "pocket_4": "item_4",
+	"pocket_flip_prev": "item_prev", "pocket_flip_next": "item_next", "pocket_next": "next_item", "pocket_prev": "prev_item"}
 
 ## Gamepad layout (Xbox names; the Steam Deck's buttons are labelled the same).
 ## Each entry: ["b", button] or ["a", axis, direction]. Actions that exist
-## only on a gamepad (look, next/previous slot) are added here as well.
+## only on a gamepad (look, next/previous pocket) are added here as well.
 const PAD := {
 	"move_forward": [["a", JOY_AXIS_LEFT_Y, -1]],
 	"move_back": [["a", JOY_AXIS_LEFT_Y, 1]],
@@ -61,51 +62,57 @@ const PAD := {
 	"look_up": [["a", JOY_AXIS_RIGHT_Y, -1]],
 	"look_down": [["a", JOY_AXIS_RIGHT_Y, 1]],
 	"jump": [["b", JOY_BUTTON_A]],
-	"dash": [["b", JOY_BUTTON_B]],
-	"descend": [["b", JOY_BUTTON_B]],          # held: climb down / swim down / fly down
-	"interact": [["b", JOY_BUTTON_X]],
-	"tool_config": [["b", JOY_BUTTON_Y]],
+	"dash": [["b", JOY_BUTTON_B]],               # tap: dash
+	"descend": [["b", JOY_BUTTON_B]],            # held: down / dive / gentle place
+	"interact": [["b", JOY_BUTTON_X]],           # a machine under the crosshair; otherwise your gear
+	"comms_ping": [["b", JOY_BUTTON_Y]],         # tap: ping; hold: the wheel (RB flips it to emotes)
+	"tool_config": [["b", JOY_BUTTON_Y]],        # ...but with the paint or blueprint tool in hand: its settings
 	"dig": [["a", JOY_AXIS_TRIGGER_RIGHT, 1]],
 	"place": [["a", JOY_AXIS_TRIGGER_LEFT, 1]],
-	"next_item": [["b", JOY_BUTTON_RIGHT_SHOULDER]],
-	"prev_item": [["b", JOY_BUTTON_LEFT_SHOULDER]],
+	"pocket_next": [["b", JOY_BUTTON_RIGHT_SHOULDER]],
+	"pocket_prev": [["b", JOY_BUTTON_LEFT_SHOULDER]],
 	"quick_ability_1": [["b", JOY_BUTTON_DPAD_UP]],
-	"item_prev": [["b", JOY_BUTTON_DPAD_LEFT]],
-	"item_next": [["b", JOY_BUTTON_DPAD_RIGHT]],
-	"weapon": [["b", JOY_BUTTON_DPAD_DOWN]],
-	"drop_cheese": [["b", JOY_BUTTON_LEFT_STICK]],   # tap: sprint on / off; hold: drop one cheese
+	"quick_ability_2": [["b", JOY_BUTTON_DPAD_DOWN]],
+	"pocket_flip_prev": [["b", JOY_BUTTON_DPAD_LEFT]],
+	"pocket_flip_next": [["b", JOY_BUTTON_DPAD_RIGHT]],
+	"drop_cheese": [["b", JOY_BUTTON_LEFT_STICK]],   # hold: drop / relay pass (a tap: sprint on / off, Auto-Sprint off)
 	"camera_toggle": [["b", JOY_BUTTON_RIGHT_STICK]],
 	"pause": [["b", JOY_BUTTON_START]],
 	"workshop": [["b", JOY_BUTTON_BACK]],
 }
 const PAD_DEADZONE := 0.2
 ## Controller actions the "Remap all" walk goes through, in order (the sticks
-## stay as they are; "descend" always shares "dash"'s button: PAD_LINKED).
-const PAD_REMAP := ["jump", "dash", "interact", "tool_config", "dig", "place", "next_item", "prev_item",
-	"quick_ability_1", "item_prev", "item_next", "weapon", "drop_cheese", "camera_toggle", "workshop", "pause"]
-const PAD_LINKED := {"dash": "descend"}
+## stay as they are; a linked action always shares its button: PAD_LINKED).
+const PAD_REMAP := ["jump", "dash", "interact", "comms_ping", "dig", "place", "pocket_next", "pocket_prev",
+	"quick_ability_1", "quick_ability_2", "pocket_flip_prev", "pocket_flip_next", "drop_cheese", "camera_toggle", "workshop", "pause"]
+const PAD_LINKED := {"dash": "descend", "comms_ping": "tool_config"}
 var pad_map: Dictionary = {}    # action -> [spec, ...]: PAD with the player's remaps on top
-const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump / double jump", "dash": "Dash (climb down on ladders, in water or flying)",
-	"interact": "Use / pilot a machine; otherwise your gear", "tool_config": "Tool settings (paint colour, blueprint)", "dig": "Left-hand use: dig / bonk / the tool's main action",
-	"place": "Right-hand use: place / deploy / the tool's second action", "next_item": "Next hotbar slot", "prev_item": "Previous hotbar slot",
-	"quick_ability_1": "Class ability 1", "item_prev": "Selected slot: previous item of its kind", "item_next": "Selected slot: next item of its kind",
-	"weapon": "Weapon: your last Bonk / Wrench / Pump Gun", "drop_cheese": "Tap: sprint on / off. Hold: drop one cheese", "camera_toggle": "First / third person",
-	"pause": "Menu", "workshop": "Workshop (your pack when away from base)"}
+const PAD_LABELS := {"move_forward": "Move (auto-sprint)", "look_left": "Look", "jump": "Jump / double jump", "dash": "Tap: dash. Hold: down / dive / gentle place",
+	"interact": "Aimed at a machine: pilot it / hop in. Otherwise: your gear", "comms_ping": "Tap: ping (paint / blueprint tool: its settings). Hold: ping wheel, RB for emotes",
+	"dig": "Dig / bonk / fire", "place": "Place / throw / grab", "pocket_next": "Next pocket", "pocket_prev": "Previous pocket",
+	"quick_ability_1": "Class ability 1", "quick_ability_2": "Class ability 2", "pocket_flip_prev": "Flip the pocket: previous item",
+	"pocket_flip_next": "Flip the pocket: next item", "drop_cheese": "Hold: drop / relay-pass a cheese", "camera_toggle": "First / third person",
+	"pause": "Menu", "workshop": "Workshop"}
 
 signal device_changed(pad: bool)
+signal input_glyph_mode_changed(mode: String)   # "kbm", "xbox" or "playstation": every prompt swaps its icons
 
-var using_pad := false          # prompts show controller buttons (the Controller setting), not keys
+var using_pad := false          # prompts show controller buttons (the last thing touched was a controller), not keys
 var pad_device := 0
+var _forced := false            # a test (or the setting) pinned the prompts; touching a device doesn't swap them
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	using_pad = bool(Config.get_value("controller"))
+	var icons := String(Config.get_value("prompt_icons"))
+	using_pad = icons == "controller"
 	# (older settings: T used machines, but T is the class ability now - F uses them)
 	if Config.get_key("interact", KEY_F) == KEY_T and Config.get_key("quick_ability_1", -1) == -1:
 		Config.set_key("interact", KEY_F)
 	for action: String in KEYS:
-		_bind_key(action, Config.get_key(action, KEYS[action][0]))
+		var old := String(MIGRATE.get(action, ""))
+		var fallback: int = Config.get_key(old, KEYS[action][0]) if old != "" else KEYS[action][0]
+		_bind_key(action, Config.get_key(action, fallback))
 	for action: String in MOUSE:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -119,6 +126,8 @@ func _bind_pad() -> void:
 	pad_map = PAD.duplicate(true)
 	for action: String in PAD:
 		var saved := Config.get_pad(action)
+		if saved.size() < 2 and MIGRATE.has(action):
+			saved = Config.get_pad(String(MIGRATE[action]))   # (a remap made under the old name)
 		if saved.size() >= 2:
 			pad_map[action] = [saved]
 		if not InputMap.has_action(action):
@@ -220,19 +229,57 @@ static func _pad_event(spec: Array) -> InputEvent:
 
 
 func _input(event: InputEvent) -> void:
-	# (which controller to rumble: the one last used)
+	## Live device detection: whatever was touched last decides the prompts -
+	## a controller button or a stick pushed past PAD_DEVICE_DEADZONE swaps
+	## every prompt to that controller's buttons (Xbox / Steam Deck or
+	## PlayStation, by its name), a key or a mouse button swaps them back.
+	var pad := -1
 	if event is InputEventJoypadButton and event.is_pressed():
 		pad_device = event.device
-	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
+		pad = 1
+	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > Config.PAD_DEVICE_DEADZONE:
 		pad_device = event.device
+		pad = 1
+	elif (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		pad = 0
+	if pad >= 0 and not _forced and String(Config.get_value("prompt_icons")) == "auto":
+		_show_pad(pad == 1)
 
 
-func set_controller_prompts(on: bool) -> void:
-	## The Controller setting: every prompt shows controller buttons (on) or
-	## keyboard keys (off). Both work either way; this is only what's shown.
+func _show_pad(on: bool) -> void:
+	var was := glyph_mode()
 	if on != using_pad:
 		using_pad = on
 		device_changed.emit(on)
+	if glyph_mode() != was:
+		input_glyph_mode_changed.emit(glyph_mode())
+
+
+func glyph_mode() -> String:
+	## Which icons the prompts use right now: "kbm", "xbox" (Steam Deck too) or "playstation".
+	if not using_pad:
+		return "kbm"
+	return "playstation" if _is_sony() else "xbox"
+
+
+func set_controller_prompts(on: bool) -> void:
+	## Pin the prompts to controller buttons (on) or keys (off) - the tests
+	## and screenshots do; play swaps them by itself (see _input). Both
+	## devices work either way; this is only what's shown.
+	_forced = true
+	_show_pad(on)
+
+
+func release_prompts() -> void:
+	## Back to swapping the prompts with whatever is touched.
+	_forced = false
+
+
+func apply_prompt_setting() -> void:
+	## The Controls page's "Button prompts" choice changed.
+	match String(Config.get_value("prompt_icons")):
+		"keyboard": _show_pad(false)
+		"controller": _show_pad(true)
 
 
 const NAV_DELAY := 0.4          # hold up / down this long in a menu and the focus starts to repeat
@@ -345,7 +392,7 @@ func pad_help() -> String:
 	var parts: Array[String] = []
 	for action: String in PAD_LABELS:
 		parts.append("%s: %s" % [pad_name(action), String(PAD_LABELS[action]).to_lower()])
-	return "CONTROLLER  " + ". ".join(parts) + ". In menus %s picks and %s goes back; %s / %s switch the workshop, pack and colour tabs. Respawn, flight and Free Build saves are buttons in the %s menu. Text boxes need an on-screen keyboard (Steam Deck: Steam + X)." % [
+	return "CONTROLLER  " + ". ".join(parts) + ". In menus %s picks and %s goes back; %s / %s switch the workshop's tabs. Respawn, flight and Free Build saves are buttons in the %s menu. Text boxes need an on-screen keyboard (Steam Deck: Steam + X)." % [
 		button_name(JOY_BUTTON_A), button_name(JOY_BUTTON_B), button_name(JOY_BUTTON_LEFT_SHOULDER),
 		button_name(JOY_BUTTON_RIGHT_SHOULDER), pad_name("pause")]
 
@@ -404,6 +451,8 @@ func key_name(action: String) -> String:
 		return pad_name("interact")   # (X: gear, unless there's a machine to use)
 	if using_pad and PAD.has(action):
 		return pad_name(action)
+	if action == "comms_ping":
+		return "MMB / %s" % OS.get_keycode_string(key_of(action))
 	if MOUSE.has(action):
 		return "LMB" if MOUSE[action] == MOUSE_BUTTON_LEFT else "RMB"
 	if action == "pause" and OS.has_feature("web"):

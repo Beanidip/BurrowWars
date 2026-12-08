@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased - UI/UX and controls overhaul (branch `feat/ui-ux-controls-overhaul`)
+
+### Phase 1 - input and controls
+
+| Change | Files |
+|---|---|
+| **4 Smart Pockets** replace the nine-slot bar, the + pad and R: everything owned sorts itself into **1 Blocks, 2 Mobility, 3 Traps & Defense, 4 Tools & Weapons** (siege machines are Defense; Bonk, the Wrench, Pump Gun, Pantograph, Brush and Chisel are Tools). 1-4 / the wheel / LB RB pick a pocket, wrapping; **Q / E** (D-pad Left / Right), or the pocket's number again, flip inside it. Something new goes in its pocket and becomes its item when the pocket was empty; a used-up item shows the next one and comes back when there's more. Saved loadouts keep each pocket's item and the pocket in hand (an older nine-slot loadout is read once) | `actors/player_controller.gd` |
+| **HUD**: four Pocket Cards (number and name; gold, 1.08x and `< Q` / `E >` flip tabs on the one in hand; stacked card edges when a pocket holds more than one; a faint picture of its kind when empty), and two round **badges** with a clock-wipe cooldown and bold seconds: the class ability (the second on a small disc) and the worn gear (a gold glow while it's on) | `ui/hud.gd`, `ui/radial_badge.gd` |
+| **Manage Pockets** (I; on a controller View) replaces the Pack: entries pocket by pocket, a click (A) makes one its pocket's item; never needed in play | `ui/hud.gd` |
+| **Auto-Sprint** (on by default, Settings > Controls): pushing forward with empty paws sprints while there's stamina. Off: Caps Lock (L3 tap) toggles it. **Ctrl never sprints** now: it's Down / dive / gentle place; Shift (B) dashes | `actors/player_controller.gd`, `core/config.gd`, `core/inputs.gd`, `ui/settings_panel.gd` |
+| **Live prompts**: the last thing touched picks the button glyphs - a controller button or a stick past 0.25 shows Xbox / Steam Deck or PlayStation names, a key or mouse button shows keys - with `Inputs.input_glyph_mode_changed(mode)`. Settings > Button prompts: Automatic / Always keyboard / Always controller (replaces the old controller checkbox) | `core/inputs.gd`, `ui/settings_panel.gd` |
+| **Controller**: D-pad Down fires Class Ability 2 (D-pad Up the first); Y is the tool settings only with paint or the pantograph out (it's the ping otherwise); L3 held 0.30 s drops / passes a cheese. **X** is a machine or cannon only when the crosshair is right on it within 4.5 blocks - otherwise it's the gear | `core/inputs.gd`, `actors/player_controller.gd` |
+| New actions `pocket_1..4`, `pocket_next / prev`, `pocket_flip_prev / next`, `comms_ping` (Z / middle mouse / Y), `emote_wheel` (H), `sprint` (Caps Lock); old saved keys and buttons for the hotbar carry over. Timing and anti-spam constants (`INPUT_TAP_MAX_S`, `INPUT_WHEEL_HOLD_S`, `INPUT_CHEESE_HOLD_S`, `RADIAL_DEADZONE`, `PING_*`, `X_MACHINE_REACH`...) in `config.gd`. Every key still rebinds in Esc > Controls | `core/inputs.gd`, `core/config.gd`, `ui/settings_panel.gd` |
+| How to Play, the tutorial (the Spring from the Mobility pocket, the Chisel by flipping Tools) and the toasts speak of pockets | `ui/main_menu.gd`, `match/tutorial.gd`, `ui/hud.gd`, `match/class_defs.gd` |
+| Tests: `smart_pockets` (replaces `hotbar_and_pack`), `saved_loadouts`, `gamepad_input` (glyph swapping, D-pad, X gating), `sprint` (Auto-Sprint), `tutorial`; the smoke runner's Pack flow rewritten for pockets | `tests/` |
+
 ## Unreleased - Cheese relay, rat-launching cannons, gloves grab hazards, Paper Airplane
 
 | Change | Files |

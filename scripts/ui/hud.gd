@@ -31,25 +31,19 @@ var _stamina: ProgressBar
 var _class_icon: TextureRect
 var _team_label: Label
 var _scrap_label: Label
-var _pad_tiles: Dictionary = {}    # quick key (up / left / right / down) -> its tile on the + pad
-var _gear_slot: PanelContainer     # the worn gear, left of the + pad (Tab / X uses it)
-var _belt_items: Array[PanelContainer] = []   # the nine hotbar slots
-var _bumpers: Array[PanelContainer] = []      # the LB / RB caps either side of the bar
+var _pockets: Array[Dictionary] = []   # the four Pocket Cards: {cap, card, stack, backs, tabs, role}
+var _ability_badge: RadialBadge   # the class ability (and the second, on a small disc)
+var _gear_badge: RadialBadge      # the worn gear (Tab / X uses it)
+var _cd_max: Dictionary = {}      # cooldown -> its longest value seen (for the badges' clock wipe)
+var _bumpers: Array[PanelContainer] = []      # the LB / RB caps either side of the pockets
 var _pack_key: Label                # "[I] Pack"
 var _pack_hl := ""                  # the Pack entry under the mouse / controller focus (what a key press assigns)
 var _pack_tiles: Dictionary = {}    # entry -> its button in the Pack
 var _pack_info: Label               # the Pack's line about the highlighted entry
-var _pack_bar: Array[PanelContainer] = []     # the Pack's own copy of the hotbar
+var _pack_bar: Array[PanelContainer] = []     # Manage Pockets: the four pockets as they are now
 var _pack_name: Label               # the inspector: the highlighted entry's name...
 var _pack_how: Label                # ...and the keys that assign it
-var _pack_pick := -1                # "Choose slot" (A on an entry): the slot it would go in (-1: not choosing)
-var _pack_drag := ""                # the Pack entry being dragged with the mouse ("" = none)
-var _pack_drop := -1                # the bar slot the drag is over (-1: none)
-var _style_drop: StyleBox           # while dragging: a slot it can be dropped in (gold)
 var _pack_error := ""               # why the last slot picked was refused
-var _style_legal: StyleBox          # a slot the highlighted entry may go in
-var _style_pick: StyleBox           # the slot "Choose slot" is on (corner brackets)...
-var _style_pick_bad: StyleBox       # ...when the entry can't go there
 var _style_slot_sel: StyleBox       # the selected hotbar slot: one gold outline
 ## The handoff palette: paper, kraft, ink and cheese gold; teal marks the
 ## two quick keys that swap the selected slot's item (Q / E).
@@ -61,12 +55,8 @@ const C_TEAL := Color("9ee0c8")
 const C_TEAL_BG := Color("27453d")
 const SLOT_GOLD := C_GOLD
 const SLOT_PX := 58                 # a hotbar slot is a square this big
-const PAD_PX := 46                  # a quick-key arm on the + pad is this tall...
-const ARM_W := 68                   # ...and this wide (room for its verb)
-const ROLE_SHORT := {"blocks": "Blocks", "mobility": "Mobility", "defense": "Defense", "tools": "Tools", "flex": "Flex"}
+const ROLE_SHORT := {"blocks": "Blocks", "mobility": "Mobility", "defense": "Traps", "tools": "Tools"}
 var _style_slot_empty: StyleBox     # an empty slot: an outline in its job's colour
-var _style_arm: StyleBox            # Up / Down: the ability and the weapon (steady kraft)
-var _style_arm_ctx: StyleBox        # Left / Right: the selected slot's previous / next item (teal)
 var _style_hand: StyleBox           # the hand label: plain...
 var _style_hand_gold: StyleBox      # ...or outlined gold when the hand holds an off-bar tool
 var _hand_box: PanelContainer
@@ -158,13 +148,7 @@ func _ready() -> void:
 	_style_slot_on = UiKit.skin("slot_on.png", 8, UiKit.box(Color(0.22, 0.15, 0.08, 0.95), UiKit.BRASS, 8, 3, 6), 6, 4, UiKit.GLOW)
 	_style_slot_sel = UiKit.box(Color(0.26, 0.20, 0.10, 0.95), SLOT_GOLD, 8, 3, 6)
 	_style_slot_empty = UiKit.box(Color(0.12, 0.09, 0.07, 0.45), Color(C_KRAFT, 0.35), 8, 2, 6)
-	_style_arm = UiKit.box(Color(0.27, 0.22, 0.17, 0.92), C_KRAFT.darkened(0.15), 8, 2, 4)
-	_style_arm_ctx = UiKit.box(Color(C_TEAL_BG, 0.95), C_TEAL, 8, 2, 4)
 	_style_hand = StyleBoxEmpty.new()
-	_style_legal = UiKit.box(Color(C_TEAL_BG, 0.85), C_TEAL, 8, 2, 6)
-	_style_drop = UiKit.box(Color(0.32, 0.25, 0.08, 0.95), C_GOLD, 8, 3, 6)
-	_style_pick = UiKit.box(Color(0.30, 0.24, 0.12, 0.95), C_PAPER, 8, 4, 6)
-	_style_pick_bad = UiKit.box(Color(0.30, 0.10, 0.08, 0.95), UiKit.TEAM[1].lightened(0.3), 8, 4, 6)
 	_style_hand_gold = UiKit.box(Color(0.26, 0.20, 0.10, 0.9), SLOT_GOLD, 6, 2, 3)
 	_build_top()
 	_build_bottom()
@@ -192,8 +176,8 @@ func _ready() -> void:
 		_push_toast("Free Build: %s toggles flight, %s saves the map, %s loads it. Everything is free." % [
 			Inputs.key_name("fly"), Inputs.key_name("save_map"), Inputs.key_name("load_map")], UiKit.BRASS)
 	elif m.menagerie.on:
-		_push_toast("MECHANICAL MENAGERIE: everyone is one colony. By day gather scrap, build sentries (%s) and wreck the machines' nests; by night guard the vault. Slots 7 and 8 hold the Pump Gun (%s pumps a machine till it bursts) and the Tinker Wrench (%s whacks, %s repairs / upgrades)." % [
-			Inputs.key_name("workshop"), Inputs.key_name("dig"), Inputs.key_name("dig"), Inputs.key_name("place")], UiKit.BRASS)
+		_push_toast("MECHANICAL MENAGERIE: everyone is one colony. By day gather scrap, build sentries (%s) and wreck the machines' nests; by night guard the vault. Your Tools pocket (%s) holds the Tinker Wrench (%s whacks, %s repairs / upgrades) and the Pump Gun (%s pumps a machine till it bursts)." % [
+			Inputs.key_name("workshop"), Inputs.key_name("pocket_4"), Inputs.key_name("dig"), Inputs.key_name("place"), Inputs.key_name("dig")], UiKit.BRASS)
 	elif m.scrap_race:
 		_push_toast("SCRAP RACE: mine orange scrap and carry it home to bank it. First to %d scrap wins! Cheese you bank makes your team's scrap worth more." % m.goal, UiKit.BRASS)
 	else:
@@ -244,9 +228,6 @@ func _web_capture() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _pack_input(event):
-		get_viewport().set_input_as_handled()
-		return
 	# the playground's cheat code: once it's under way, its keys and buttons
 	# do nothing else (so B doesn't open the workshop, A doesn't jump)
 	if m.lobby and _dialog == null:
@@ -534,56 +515,23 @@ func _build_bottom() -> void:
 	purse.add_child(_cheese_row)
 	row.add_child(purse)
 	row.add_child(VSeparator.new())
-	# the gear slot (one piece worn at a time, so it's off the bar), then the
-	# quick keys: four tiles in a + (T top, Q left, E right, R bottom)
-	row.add_child(_make_gear_slot())
-	_pad_tiles.clear()
-	row.add_child(_make_plus(_pad_tiles))
-	row.add_child(VSeparator.new())
-	# one continuous bar of nine slots under their jobs (Blocks, Mobility...),
-	# LB / RB either side; under it the hand: its name and what the two
-	# triggers do with it
+	# the 4 Smart Pockets (LB / RB either side on a controller), and under
+	# them the hand: its name and what the two triggers do with it
 	var hot_col := VBoxContainer.new()
 	hot_col.add_theme_constant_override("separation", 3)
 	hot_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(hot_col)
 	var hot := HBoxContainer.new()
 	_hotbar = hot
-	hot.add_theme_constant_override("separation", 6)
+	hot.add_theme_constant_override("separation", 2)
 	hot.alignment = BoxContainer.ALIGNMENT_CENTER
 	hot_col.add_child(hot)
 	_bumpers.clear()
-	_belt_items.clear()
+	_pockets.clear()
 	_bumpers.append(_key(""))
 	hot.add_child(_bottom_aligned(_bumpers[0]))
-	for role: String in ["blocks", "mobility", "defense", "tools", "flex"]:
-		var grp := VBoxContainer.new()
-		grp.add_theme_constant_override("separation", 2)
-		grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var cap := UiKit.label(String(PlayerController.ROLE_NAME[role]), 13, C_KRAFT)
-		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cap.add_theme_constant_override("outline_size", 4)
-		cap.clip_text = true
-		cap.custom_minimum_size = Vector2(10, 0)
-		grp.add_child(cap)
-		var rule := ColorRect.new()
-		rule.color = Color(C_KRAFT, 0.45)
-		rule.custom_minimum_size = Vector2(0, 2)
-		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		grp.add_child(rule)
-		var pair := HBoxContainer.new()
-		pair.add_theme_constant_override("separation", 6)
-		grp.add_child(pair)
-		for n in PlayerController.SLOTS:
-			if PlayerController.SLOT_ROLE[n] != role:
-				continue
-			var it := _slot("", "")
-			it.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)   # (square, and not stretched to the bar's height)
-			it.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			it.set_meta("role", role)
-			pair.add_child(it)
-			_belt_items.append(it)
-		hot.add_child(grp)
+	for p in PlayerController.POCKETS.size():
+		hot.add_child(_make_pocket(p))
 	_bumpers.append(_key(""))
 	hot.add_child(_bottom_aligned(_bumpers[1]))
 	var hand_row := HBoxContainer.new()
@@ -613,12 +561,21 @@ func _build_bottom() -> void:
 		hand_row.add_child(vl)
 		_verb_labels.append(vl)
 	row.add_child(VSeparator.new())
-	# the Pack
+	# the two round badges: the class ability (a small second disc for the
+	# second ability) and the worn gear
+	_ability_badge = RadialBadge.new()
+	_ability_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_ability_badge)
+	_gear_badge = RadialBadge.new()
+	_gear_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_gear_badge)
+	row.add_child(VSeparator.new())
+	# the Pack and the workshop
 	var keys_col := VBoxContainer.new()
 	keys_col.add_theme_constant_override("separation", 0)
 	keys_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(keys_col)
-	_pack_key = _fixed(UiKit.label("", 24, UiKit.PAPER), 132)
+	_pack_key = _fixed(UiKit.label("", 20, UiKit.PAPER), 132)
 	_pack_key.add_theme_constant_override("outline_size", 5)
 	_pack_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	keys_col.add_child(_pack_key)
@@ -659,87 +616,161 @@ static func _bottom_aligned(c: Control) -> VBoxContainer:
 	return v
 
 
-func _make_gear_slot() -> VBoxContainer:
-	## The GEAR slot: a caption over a square slot with the gear's key, its
-	## icon and its state (ready, a cooldown, on / off, mushrooms left).
+## The empty pocket's faint picture of what goes in it.
+const POCKET_ICON := {"blocks": "dirt", "mobility": "spring", "defense": "trap", "tools": "hammer"}
+
+
+func _make_pocket(p: int) -> VBoxContainer:
+	## One Pocket Card: its number and name over a square card, with the
+	## edges of more cards peeking out behind it when the pocket holds more
+	## than one thing, and (while it's in hand) "< Q" / "E >" flip tabs
+	## on its sides.
+	var role := String(PlayerController.POCKETS[p])
 	var grp := VBoxContainer.new()
 	grp.add_theme_constant_override("separation", 2)
-	grp.alignment = BoxContainer.ALIGNMENT_CENTER
-	grp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	grp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cap := UiKit.label("Gear", 13, C_KRAFT)
+	var cap := UiKit.label("", 13, C_KRAFT)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.add_theme_constant_override("outline_size", 4)
+	cap.clip_text = true
+	cap.custom_minimum_size = Vector2(10, 0)
 	grp.add_child(cap)
-	var rule := ColorRect.new()
-	rule.color = Color(C_KRAFT, 0.45)
-	rule.custom_minimum_size = Vector2(0, 2)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grp.add_child(rule)
-	_gear_slot = _slot("", "")
-	_gear_slot.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
-	_gear_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_gear_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	grp.add_child(_gear_slot)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 0)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grp.add_child(line)
+	var tabs: Array[PanelContainer] = []
+	for side in 2:
+		var tab := PanelContainer.new()
+		tab.add_theme_stylebox_override("panel", UiKit.box(Color(C_TEAL_BG, 0.95), C_TEAL, 4, 2, 2))
+		tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tab.custom_minimum_size = Vector2(28, 30)
+		var tl := UiKit.label("", 12, C_TEAL)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tl.add_theme_constant_override("outline_size", 3)
+		tab.add_child(tl)
+		tab.set_meta("label", tl)
+		tabs.append(tab)
+	line.add_child(tabs[0])
+	var stack := Control.new()   # (the card and the edges behind it)
+	stack.custom_minimum_size = Vector2(SLOT_PX + 8, SLOT_PX + 8)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.pivot_offset = stack.custom_minimum_size * 0.5
+	line.add_child(stack)
+	var backs: Array[Panel] = []
+	for b in 2:
+		var back := Panel.new()
+		back.add_theme_stylebox_override("panel", UiKit.box(Color(0.55, 0.42, 0.28, 0.95).darkened(0.15 * b), Color(0.25, 0.18, 0.12), 6, 1, 0))
+		back.size = Vector2(SLOT_PX, SLOT_PX)
+		back.position = Vector2(4 + 3 * (b + 1), 4 - 3 * (b + 1))
+		back.rotation = deg_to_rad(3.0 + 3.0 * b)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(back)
+		backs.append(back)
+	backs.reverse()   # (the farther card drawn first)
+	for b in backs:
+		stack.move_child(b, 0)
+	var card := _slot("", "")
+	card.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
+	card.position = Vector2(4, 4)
+	card.size = Vector2(SLOT_PX, SLOT_PX)
+	card.set_meta("role", role)
+	stack.add_child(card)
+	line.add_child(tabs[1])
+	_pockets.append({"cap": cap, "card": card, "stack": stack, "backs": backs, "tabs": tabs, "role": role})
 	return grp
+
+
+func _sync_pockets() -> void:
+	## The four Pocket Cards: each one's item (or its faint picture when
+	## empty), the one in hand gold, a little larger, with its flip tabs.
+	for p in _pockets.size():
+		var pk: Dictionary = _pockets[p]
+		var card := pk.card as PanelContainer
+		var it := ctl.pocket_item(p)
+		var on := ctl.hand == "" and p == ctl.sel
+		var many := ctl.pocket_items(p).size() > 1
+		_fill_slot(card, "", it, on)
+		var ic := card.get_meta("icon") as TextureRect
+		if it == "":
+			var want := Icons.tex(String(POCKET_ICON[pk.role]))
+			if ic.texture != want:
+				ic.texture = want
+		var faint := Color(1, 1, 1, 0.3) if it == "" else Color.WHITE
+		if ic.self_modulate != faint:
+			ic.self_modulate = faint
+		var num := "" if Inputs.using_pad else Inputs.key_name("pocket_%d" % (p + 1)) + "  "
+		var cap_text := num + String(ROLE_SHORT[pk.role])
+		var cap := pk.cap as Label
+		if cap.text != cap_text:
+			cap.text = cap_text
+		var capc := C_GOLD if on else C_KRAFT
+		if cap.get_theme_color("font_color") != capc:
+			cap.add_theme_color_override("font_color", capc)
+		for b: Panel in pk.backs:
+			b.visible = many
+		var stack := pk.stack as Control
+		var sc := Vector2(1.08, 1.08) if on else Vector2.ONE
+		if stack.scale != sc:
+			stack.scale = sc
+		var tabs: Array = pk.tabs
+		for side in 2:
+			var tab := tabs[side] as PanelContainer
+			var show := on and many
+			var a := 1.0 if show else 0.0
+			if tab.modulate.a != a:
+				tab.modulate.a = a   # (hidden tabs keep their room: the bar never shifts)
+			var k := Inputs.key_name("pocket_flip_prev" if side == 0 else "pocket_flip_next")
+			var t := ("< " + k) if side == 0 else (k + " >")
+			var tl := tab.get_meta("label") as Label
+			if tl.text != t:
+				tl.text = t
+		if on and many and Time.get_ticks_msec() / 1000.0 - ctl.flipped_t < 0.3:
+			card.modulate = Color(1.5, 1.5, 1.5)   # (just flipped: a flash)
+		elif card.modulate != Color.WHITE:
+			card.modulate = Color.WHITE
+
+
+func _cd_frac(key: String, cd: float) -> float:
+	## How much of a cooldown is left (0..1): its longest value seen since it started.
+	if cd <= 0.0:
+		_cd_max.erase(key)
+		return 0.0
+	var top := maxf(float(_cd_max.get(key, 0.0)), cd)
+	_cd_max[key] = top
+	return cd / top
+
+
+func _sync_badges() -> void:
+	## The class ability badge (its second ability on the small disc) and the gear badge.
+	var list: Array = rat.cls["abilities"]
+	if list.is_empty():
+		_ability_badge.set_state(null, "", 0.0, 0.0, false, true, "None")
+	else:
+		var cd := float(rat.ability_cd[0])
+		_ability_badge.set_state(_item_icon("ability_1"), Inputs.key_name("quick_ability_1"), _cd_frac("a1", cd), cd, false, false)
+	if list.size() > 1:
+		var cd2 := float(rat.ability_cd[1])
+		_ability_badge.set_satellite(_item_icon("ability_2"), Inputs.key_name("quick_ability_2"), _cd_frac("a2", cd2), cd2)
+	else:
+		_ability_badge.set_satellite(null, "", 0.0, 0.0)
+	var g := rat.gear
+	if g == "":
+		_gear_badge.set_state(null, Inputs.key_name("gear"), 0.0, 0.0, false, true, "No gear")
+		return
+	var cooling := rat.gear_cd > 0.0 and rat.shield_t <= 0.0 and g != "bubbles" and g != "glider"
+	var lit := rat.shield_t > 0.0 or (g == "bubbles" and rat.bubbles_on) or (g == "glider" and rat.glider_open) \
+		or (g == "gloves" and ctl.hand == "gloves")
+	_gear_badge.set_state(_item_icon(g), Inputs.key_name("gear"), _cd_frac("gear", rat.gear_cd if cooling else 0.0),
+		rat.gear_cd, lit, false, "", ("x%d" % rat.shrooms) if g == "shroombag" else "")
 
 
 func _ready_key() -> String:
 	## How to vote Ready (the Menagerie): the use key, except on a controller
 	## with gear worn, where X is the gear and the vote is in the pause menu.
 	return "the menu" if Inputs.using_pad and rat.gear != "" else Inputs.key_name("interact")
-
-
-func _sync_gear() -> void:
-	## The gear slot: gold while the Grapple Gloves are in hand, greyed while
-	## it recharges, "none" with nothing worn.
-	var g := rat.gear
-	_fill_slot(_gear_slot, Inputs.key_name("gear"), g, g != "" and ctl.hand == g)
-	var cnt := _gear_slot.get_meta("count") as Label
-	if g == "":
-		if cnt.text != "none":
-			cnt.text = "none"
-			cnt.modulate = Color(C_KRAFT, 0.6)
-		return
-	var cooling := rat.gear_cd > 0.0 and rat.shield_t <= 0.0 and g != "bubbles" and g != "glider"
-	var want := Color(0.55, 0.55, 0.55, 0.85) if cooling else Color.WHITE
-	var ic := _gear_slot.get_meta("icon") as TextureRect
-	if ic.modulate != want:
-		ic.modulate = want
-
-
-func _make_plus(tiles: Dictionary) -> GridContainer:
-	## The quick keys as a +: four tiles (T top, Q left, E right, R bottom,
-	## like the D-pad) round a small brass diamond, put into tiles by direction.
-	var plus := GridContainer.new()
-	plus.columns = 3
-	plus.add_theme_constant_override("h_separation", 0)
-	plus.add_theme_constant_override("v_separation", -14)
-	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for cell in 9:
-		var d := {1: "up", 3: "left", 5: "right", 7: "down"}.get(cell, "") as String
-		if d != "":
-			var tile := _slot("", "")
-			tile.custom_minimum_size = Vector2(ARM_W, PAD_PX)
-			(tile.get_meta("count") as Label).add_theme_font_size_override("font_size", 12)
-			(tile.get_meta("icon") as TextureRect).custom_minimum_size = Vector2(20, 20)
-			plus.add_child(tile)
-			tiles[d] = tile
-		elif cell == 4:
-			var mid := CenterContainer.new()
-			mid.custom_minimum_size = Vector2(30, 30)
-			var dot := Panel.new()
-			dot.custom_minimum_size = Vector2(12, 12)
-			dot.rotation = PI / 4.0
-			dot.pivot_offset = Vector2(6, 6)
-			dot.add_theme_stylebox_override("panel", UiKit.box(UiKit.BRASS.darkened(0.3), UiKit.BRASS.darkened(0.6), 2, 1, 0))
-			mid.add_child(dot)
-			plus.add_child(mid)
-		else:
-			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(30, 30)
-			plus.add_child(gap)
-	return plus
 
 
 func _item_icon(it: String) -> Texture2D:
@@ -834,94 +865,45 @@ func _fill_slot(slot: PanelContainer, key: String, it: String, on: bool) -> void
 
 
 func _sync_belt() -> void:
-	## The + pad (each arm with its key, what it would take up or fire, and a
-	## name or cooldown; Q / E in teal), the nine slots
-	## (the selected one outlined in gold), and the hand label above the
-	## triggers' verbs.
-	for d: String in PlayerController.PAD_DIRS:
-		_fill_arm(_pad_tiles[d], d)
-	_sync_gear()
-	for i in PlayerController.SLOTS:
-		_fill_slot(_belt_items[i], _num_key(i), ctl.hotbar[i] if i < ctl.hotbar.size() else "", ctl.hand == "" and i == ctl.sel)
-	_key_text(_bumpers[0], Inputs.pad_name("prev_item"))
-	_key_text(_bumpers[1], Inputs.pad_name("next_item"))
+	## The pockets, the badges, the LB / RB caps (on a controller), the hand
+	## label above the triggers' verbs.
+	_sync_pockets()
+	_sync_badges()
+	for k in 2:
+		_key_text(_bumpers[k], Inputs.pad_name("pocket_prev" if k == 0 else "pocket_next"))
+		var vis := 1.0 if Inputs.using_pad else 0.0
+		if _bumpers[k].modulate.a != vis:
+			_bumpers[k].modulate.a = vis
 	var pk := "[%s] Pack" % Inputs.key_name("inventory")
 	if _pack_key.text != pk:
 		_pack_key.text = pk
-	var it := ctl.current()
 	var hl := hand_text()
 	if _hand_label.text != hl:
 		_hand_label.text = hl
-	var off_bar := ctl.hand != ""   # (an off-bar tool: the gold goes on the hand label)
-	if bool(_hand_box.get_meta("gold", not off_bar)) != off_bar:
-		_hand_box.set_meta("gold", off_bar)
-		_hand_box.add_theme_stylebox_override("panel", _style_hand_gold if off_bar else _style_hand)
+	var off := ctl.hand != ""   # (the gloves in hand: the gold goes on the hand label)
+	if bool(_hand_box.get_meta("gold", not off)) != off:
+		_hand_box.set_meta("gold", off)
+		_hand_box.add_theme_stylebox_override("panel", _style_hand_gold if off else _style_hand)
 	var verbs := ctl.trigger_verbs()
 	for k in 2:
 		_key_text(_verb_caps[k], Inputs.key_name("dig" if k == 0 else "place"))
 		if _verb_labels[k].text != String(verbs[k]):
 			_verb_labels[k].text = String(verbs[k])
-	var sh := "%s-%s select\nWheel cycles the whole bar" % [Inputs.key_name("item_1"), Inputs.key_name("item_9")]
+	var sh := "%s-%s pockets, %s / %s flip\nWheel: next pocket" % [Inputs.key_name("pocket_1"), Inputs.key_name("pocket_4"),
+		Inputs.key_name("pocket_flip_prev"), Inputs.key_name("pocket_flip_next")]
 	if Inputs.using_pad:
-		sh = "%s / %s step\nthrough the whole bar" % [Inputs.pad_name("prev_item"), Inputs.pad_name("next_item")]
+		sh = "%s / %s pockets\n%s / %s flip" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next"),
+			Inputs.pad_name("pocket_flip_prev"), Inputs.pad_name("pocket_flip_next")]
 	if _select_hint.text != sh:
 		_select_hint.text = sh
 
 
 func hand_text() -> String:
-	## The hand label: what's in hand (or the empty slot's job).
+	## The hand label: what's in hand (or the empty pocket's name).
 	var it := ctl.current()
 	if it == "":
-		var role := String(PlayerController.SLOT_ROLE[ctl.sel])
-		return "EMPTY %s SLOT - DIG" % String(ROLE_SHORT[role]).to_upper()
+		return "EMPTY %s POCKET - DIG" % String(ROLE_SHORT[PlayerController.POCKETS[ctl.sel]]).to_upper()
 	return "%s IN HAND" % ctl.item_name(it).to_upper()
-
-
-func _fill_arm(tile: PanelContainer, d: String) -> void:
-	## One arm of the + pad: its key, the icon of what it would take up or
-	## fire, its name (or a cooldown); dimmed when it can't be used. Q / E
-	## (teal) show what the selected slot would swap to, and brighten for a
-	## moment when that changes; R outlines gold while it holds a weapon off
-	## the bar.
-	var a := ctl.pad_arm(d)
-	var it := String(a.it)
-	var k := tile.get_meta("key") as Label
-	var key := Inputs.key_name(PlayerController.PAD_ACTION[d])
-	if k.text != key:
-		k.text = key
-	if String(tile.get_meta("item", "~")) != it:
-		tile.set_meta("item", it)
-		(tile.get_meta("icon") as TextureRect).texture = _item_icon(it) if it != "" else null
-	var why := String(a.why)
-	var cooling := bool(a.ok) and why.ends_with(" s")
-	var verb := why if cooling else String(a.verb)
-	var cnt := tile.get_meta("count") as Label
-	if cnt.text != verb:
-		cnt.text = verb
-	var held := ctl.hand != "" and ctl.hand_from == d
-	var style := "sel" if held else ("ctx" if d == "left" or d == "right" else "arm")
-	if String(tile.get_meta("style", "")) != style:
-		tile.set_meta("style", style)
-		tile.add_theme_stylebox_override("panel", {"sel": _style_slot_sel, "ctx": _style_arm_ctx, "arm": _style_arm}[style])
-	var dim := not bool(a.ok) or cooling
-	var want := Color(0.55, 0.55, 0.55, 0.8) if dim else Color.WHITE
-	var ic := tile.get_meta("icon") as TextureRect
-	if ic.modulate != want:
-		ic.modulate = want
-	cnt.modulate = Color(1, 1, 1, 0.6) if dim else Color.WHITE
-	# Q / E: what they'd swap in just changed (another slot picked, the Pack changed)
-	if String(tile.get_meta("sig", it)) != it and (d == "left" or d == "right"):
-		tile.modulate = Color(1.7, 1.7, 1.7)
-		var tw := tile.create_tween()
-		tw.tween_property(tile, "modulate", Color.WHITE, 0.35)
-	tile.set_meta("sig", it)
-
-
-func _num_key(k: int) -> String:
-	## The key that picks hotbar slot k (1-9, as bound).
-	if Inputs.using_pad:
-		return str(k + 1)
-	return Inputs.key_name("item_%d" % (k + 1))
 
 
 func _on_tool_config() -> void:
@@ -1099,7 +1081,6 @@ func _process(_delta: float) -> void:
 	if rat == null:
 		return
 	_web_capture()
-	_pack_drag_over()
 	if _closing_hold and _dialog == null and not _closing_held():
 		_closing_hold = false
 		ctl.ui_open = false
@@ -1193,7 +1174,7 @@ func _process(_delta: float) -> void:
 		shop = "[%s] Team stash" % Inputs.key_name("workshop") if m.can_use_stash(rat) else shop + " (at base)"
 	var pack := "[%s] Pack" % Inputs.key_name("inventory")
 	if Inputs.using_pad:
-		pack = "[%s] Pack (away from base)" % Inputs.key_name("workshop")
+		pack = "[%s] Manage Pockets (in the Workshop)" % Inputs.key_name("workshop")
 	_hint.text = "%s\n%s   [%s] Drop cheese\n[%s] Machine   [%s] Camera   [%s] Menu" % [shop, pack,
 		("Hold " + Inputs.key_name("drop_cheese")) if Inputs.using_pad else Inputs.key_name("drop_cheese"), Inputs.key_name("interact"), Inputs.key_name("camera_toggle"), Inputs.key_name("pause")]
 	for hr: Array in _hint_rows:
@@ -1469,13 +1450,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_dialog()       # B on a gamepad backs out of any dialog
 		get_viewport().set_input_as_handled()
 	elif _dialog_kind == "pause" and event is InputEventJoypadButton \
-			and (event.is_action_pressed("prev_item") or event.is_action_pressed("next_item")):
+			and (event.is_action_pressed("pocket_prev") or event.is_action_pressed("pocket_next")):
 		get_viewport().set_input_as_handled()
-		cycle_pause_page(-1 if event.is_action_pressed("prev_item") else 1)
+		cycle_pause_page(-1 if event.is_action_pressed("pocket_prev") else 1)
 	elif TABS.has(_dialog_kind) and event is InputEventJoypadButton \
-			and (event.is_action_pressed("prev_item") or event.is_action_pressed("next_item")):
+			and (event.is_action_pressed("pocket_prev") or event.is_action_pressed("pocket_next")):
 		get_viewport().set_input_as_handled()
-		cycle_tab(-1 if event.is_action_pressed("prev_item") else 1)
+		cycle_tab(-1 if event.is_action_pressed("pocket_prev") else 1)
 	elif _dialog != null and UiKit.is_pad_nav(event) and get_viewport().gui_get_focus_owner() == null:
 		get_viewport().set_input_as_handled()   # a controller picked up mid-dialog: land on a button
 		UiKit.focus_first(_dialog, _focus_pick)
@@ -1574,10 +1555,7 @@ func close_dialog(recapture := true) -> void:
 	_price_labels.clear()
 	_buy_button = null
 	_stash_labels.clear()
-	_pack_pick = -1
 	_pack_error = ""
-	_pack_drag = ""
-	_pack_drop = -1
 	# the press that closed the menu (and its release) stays the menu's: the
 	# game takes input again once every button is up
 	ctl.ui_open = recapture and _closing_held()
@@ -1590,7 +1568,7 @@ func close_dialog(recapture := true) -> void:
 
 func _closing_held() -> bool:
 	for a: String in ["pause", "ui_cancel", "ui_accept", "workshop", "inventory", "dig", "place", "jump", "dash",
-			"quick_ability_1", "quick_ability_2", "item_prev", "item_next", "weapon", "tool_config"]:
+			"quick_ability_1", "quick_ability_2", "pocket_flip_prev", "pocket_flip_next", "tool_config"]:
 		if InputMap.has_action(a) and Input.is_action_pressed(a):
 			return true
 	return false
@@ -2072,10 +2050,9 @@ func shop_detail(id: String) -> String:
 	parts.append("you own %s" % ("unlimited" if m.unlimited() else str(_owned(item))))
 	if not m.unlimited():
 		parts.append("%d -> %d scrap after" % [have, have - q.cost] if have >= q.cost else "you have %d scrap" % have)
-	var role := PlayerController.role_of(id)
-	if PlayerController.PAIRS.has(role) and String(item["kind"]) == "gadget":
-		var slots: Array = PlayerController.PAIRS[role]
-		parts.append("goes in slot %d or %d" % [int(slots[0]) + 1, int(slots[1]) + 1])
+	var pk := PlayerController.pocket_of(id)
+	if pk >= 0 and String(item["kind"]) == "gadget":
+		parts.append("goes in pocket %d" % (pk + 1))
 	return "  -  ".join(parts)
 
 
@@ -2093,41 +2070,16 @@ func _buy(item_id: String) -> void:
 	var left := "" if m.unlimited() else " %d scrap left." % maxi(0, before - q.cost)
 	var nm := String(ClassDefs.GADGET_NAME.get(item_id, item["name"]))
 	var qty := "%s x%d" % [nm, q.qty] if q.qty > 1 else nm
-	if String(item["kind"]) == "gadget" and PlayerController.role_of(item_id) != "flex":
+	if String(item["kind"]) == "gadget" and PlayerController.pocket_of(item_id) >= 0:
 		var at := ctl.place_new(item_id)
 		_sync_belt()
-		if at >= 0:
-			_say("%s in slot %d.%s" % [qty, at + 1, left], false)
-		else:
-			_say("%s added to Pack.%s" % [qty, left], false)
-			_offer_assign(item_id)
-	elif String(item["kind"]) == "gadget":
-		_say("%s added to Pack.%s" % [qty, left], false)
-		_offer_assign(item_id)
+		_say("%s in your %s pocket (%s).%s" % [qty, PlayerController.POCKET_NAME[PlayerController.POCKETS[at]],
+			Inputs.key_name("pocket_%d" % (at + 1)), left], false)
 	elif String(item["kind"]) == "gear":
 		var how := "takes them in hand to grab and throw" if item_id == "gloves" else "uses it"
-		_say("Now wearing the %s - it's in your Gear slot, %s %s.%s" % [nm, Inputs.key_name("gear"), how, left], false)
+		_say("Now wearing the %s - it's on your Gear badge, %s %s.%s" % [nm, Inputs.key_name("gear"), how, left], false)
 	else:
 		_say("Bought %s.%s" % [qty, left], false)
-
-
-func _offer_assign(item_id: String) -> void:
-	## After a buy that didn't find a free slot: a button that opens the Pack
-	## on it, choosing a slot.
-	if _shop_card == null or not is_instance_valid(_shop_card):
-		return
-	for c in _shop_card.get_children():
-		if c.has_meta("assign"):
-			c.queue_free()
-	var b := UiKit.button("Assign", func() -> void:
-		open_dialog("inventory")
-		_pack_point(item_id)
-		pack_choose(item_id), Vector2(120, 52))
-	b.set_meta("assign", true)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_shop_card.add_child(b)
-	if Inputs.using_pad:
-		b.grab_focus()
 
 
 func _change_class(id: String) -> void:
@@ -2147,7 +2099,7 @@ func _fill_colors(v: VBoxContainer) -> void:
 	## Solid colours and see-through glass in their own groups, and a preview
 	## of the block you'd place.
 	_dialog_header(v, "Paint Pots", Inputs.key_name("tool_config"))
-	var how := "Pick a colour, then select Painted block on your hotbar (or put it there from the Pack, %s) and place painted blocks with %s (one dirt each, or stone when you have no dirt). The Chisel adds painted microvoxels; the Colour Brush repaints." % [
+	var how := "Pick a colour, then flip your Blocks pocket to Painted block (or pick it in Manage Pockets, %s) and place painted blocks with %s (one dirt each, or stone when you have no dirt). The Chisel adds painted microvoxels; the Colour Brush repaints." % [
 		Inputs.key_name("inventory"), Inputs.key_name("place")]
 	v.add_child(UiKit.wrapped(how, 15, UiKit.PAPER.darkened(0.1)))
 	var row := HBoxContainer.new()
@@ -2227,14 +2179,13 @@ func pick_color(k: int) -> void:
 
 
 func _fill_inventory(v: VBoxContainer) -> void:
-	## The Pack (I, or View on a controller, anywhere): everything this rat
-	## has in a grid (abilities, weapons, gear, traps and gadgets, blocks,
-	## tools, resources), an inspector for the entry under the mouse / focus,
-	## and a live copy of the bar. 1-9 put the entry in a slot (its legal
-	## slots are outlined; a wrong one says why and changes nothing). A
-	## controller's A opens "Choose slot": LB / RB or the stick pick a slot, A
-	## places, B cancels.
-	_dialog_header(v, "Pack", Inputs.key_name("inventory"))
+	## Manage Pockets (I; on a controller, from the Workshop): everything this
+	## rat has, pocket by pocket, then the gear, abilities and resources; an
+	## inspector for the entry under the mouse / focus; and the four pockets
+	## as they are now. A click (A) on an entry makes it its pocket's item
+	## and takes that pocket in hand. Never needed: new things sort
+	## themselves, and Q / E flip in play.
+	_dialog_header(v, "Manage Pockets", Inputs.key_name("inventory"))
 	_pack_tiles.clear()
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
@@ -2250,11 +2201,11 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	var first: Control = null
 	for sec: Array in ctl.pack_sections():
 		var entries: Array = sec[1]
-		if entries.is_empty():
-			continue
-		var head := UiKit.label(String(sec[0]), 15, C_KRAFT)
+		var head := UiKit.label(String(sec[0]) + ("  (empty)" if entries.is_empty() else ""), 15, C_KRAFT)
 		head.add_theme_constant_override("outline_size", 3)
 		list.add_child(head)
+		if entries.is_empty():
+			continue
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 6)
 		flow.add_theme_constant_override("v_separation", 6)
@@ -2284,26 +2235,25 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	_pack_how = UiKit.wrapped("", 14, C_TEAL)
 	_pack_how.custom_minimum_size = Vector2(280, 0)
 	iv.add_child(_pack_how)
-	# the bar as it is now (it changes as you assign)
+	# the pockets as they are now (they change as you pick)
 	var strip := HBoxContainer.new()
-	strip.add_theme_constant_override("separation", 6)
+	strip.add_theme_constant_override("separation", 14)
 	strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(strip)
 	_pack_bar.clear()
-	for i in PlayerController.SLOTS:
+	for p in PlayerController.POCKETS.size():
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 1)
+		var cap := UiKit.label("%d  %s" % [p + 1, PlayerController.POCKET_NAME[PlayerController.POCKETS[p]]], 13, C_KRAFT)
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(cap)
 		var s := _slot("", "")
 		s.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
-		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		s.set_meta("role", PlayerController.SLOT_ROLE[i])
-		s.mouse_filter = Control.MOUSE_FILTER_STOP
-		s.tooltip_text = "Slot %d: %s" % [i + 1, PlayerController.ROLE_NAME[PlayerController.SLOT_ROLE[i]]]
-		s.gui_input.connect(func(e: InputEvent) -> void:
-			if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-				pack_assign_slot(i))
-		s.set_drag_forwarding(Callable(), _pack_can_drop.bind(i), _pack_dropped.bind(i))
-		strip.add_child(s)
+		s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		s.set_meta("role", PlayerController.POCKETS[p])
+		col.add_child(s)
+		strip.add_child(col)
 		_pack_bar.append(s)
-	_pack_pick = -1
 	_pack_refresh()
 
 
@@ -2334,7 +2284,7 @@ func _pack_tile(it: String) -> Button:
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(cl)
 	b.add_child(col)
-	b.set_meta("where", UiKit.label("", 12, SLOT_GOLD))   # (which slot it's on)
+	b.set_meta("where", UiKit.label("", 12, SLOT_GOLD))   # (a mark on each pocket's own item)
 	var where := b.get_meta("where") as Label
 	where.position = Vector2(4, 1)
 	where.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2344,76 +2294,10 @@ func _pack_tile(it: String) -> Button:
 	b.mouse_entered.connect(_pack_point.bind(it))
 	b.focus_entered.connect(_pack_point.bind(it))
 	b.pressed.connect(pack_choose.bind(it))
-	b.set_drag_forwarding(func(_at: Vector2) -> Variant: return _pack_drag_begin(b, it), Callable(), Callable())
 	return b
 
 
-func _pack_drag_begin(from: Control, it: String) -> Variant:
-	## Click and drag an entry: its icon follows the mouse, and every bar slot
-	## it may go in lights up gold (the rest dim) until it's dropped.
-	if it == "scrap" or ClassDefs.GEAR.has(it):
-		return null   # (scrap doesn't go on the bar; gear has its own slot)
-	_pack_drag = it
-	_pack_drop = -1
-	_pack_pick = -1
-	_pack_hl = it
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _style_hand_gold)
-	card.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
-	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 0)
-	card.add_child(v)
-	var ic := TextureRect.new()
-	ic.texture = _item_icon(it)
-	ic.custom_minimum_size = Vector2(30, 30)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	v.add_child(ic)
-	var nl := UiKit.label(ctl.short_name(it), 12, C_PAPER)
-	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(nl)
-	var holder := Control.new()   # (the card centred on the mouse)
-	holder.add_child(card)
-	card.position = -Vector2(SLOT_PX, SLOT_PX) * 0.5
-	card.modulate = Color(1, 1, 1, 0.9)
-	from.set_drag_preview(holder)
-	_pack_refresh()
-	return {"pack_item": it}
-
-
-func _pack_can_drop(_at: Vector2, data: Variant, n: int) -> bool:
-	## A drag over bar slot n: it shows whether the entry fits (the inspector
-	## says why not); only a slot it fits takes the drop.
-	if not (data is Dictionary and (data as Dictionary).has("pack_item")):
-		return false
-	if _pack_drop != n:
-		_pack_drop = n
-		_pack_refresh()
-	return PlayerController.fits(n, String(data["pack_item"]))
-
-
-func _pack_dropped(_at: Vector2, data: Variant, n: int) -> void:
-	var it := String((data as Dictionary).get("pack_item", ""))
-	_pack_drag = ""
-	_pack_drop = -1
-	if it != "":
-		_pack_hl = it
-		pack_assign_slot(n)
-
-
-func _pack_drag_over() -> void:
-	## (each frame) a drag that ended anywhere but a slot: everything back as it was.
-	if _pack_drag != "" and not get_viewport().gui_is_dragging():
-		_pack_drag = ""
-		_pack_drop = -1
-		_pack_refresh()
-
-
 func _pack_point(it: String) -> void:
-	if _pack_pick >= 0 or _pack_drag != "":
-		return   # (choosing a slot, or dragging: the entry stays fixed while the stick / mouse moves)
 	_pack_hl = it
 	if _pack_tiles.has(it) and Inputs.using_pad and get_viewport().gui_get_focus_owner() != _pack_tiles[it]:
 		(_pack_tiles[it] as Button).grab_focus()
@@ -2421,31 +2305,15 @@ func _pack_point(it: String) -> void:
 
 
 func pack_choose(it: String) -> void:
-	## A (or a click) on an entry: "Choose slot" - its own slot if it has one,
-	## else the first legal one; LB / RB or the stick move, A places, B cancels.
+	## A click (A) on an entry: it becomes its pocket's item, that pocket in hand.
 	_pack_hl = it
-	if it == "scrap" or ClassDefs.GEAR.has(it):
-		_pack_refresh()
-		return   # (scrap doesn't go on the bar; gear has its own slot)
-	var at := ctl.hotbar.find(it)
-	var ok := PlayerController.eligible_slots(it)
-	_pack_pick = at if at >= 0 else (int(ok[0]) if not ok.is_empty() else 0)
-	_pack_refresh()
-
-
-func pack_assign_slot(n: int) -> void:
-	## (the Pack) the highlighted entry into hotbar slot n (0-based). A slot
-	## of the wrong job says why and nothing changes.
-	if _pack_hl == "":
-		return
-	var why := ctl.assign_slot(n, _pack_hl)
-	_pack_pick = -1
+	var why := ctl.set_pick(it)
 	if why != "":
 		_pack_error = why
 		_push_toast(why, UiKit.TEAM[1].lightened(0.3))
 	else:
 		_pack_error = ""
-		_push_toast("%s -> slot %d" % [ctl.item_name(_pack_hl), n + 1], SLOT_GOLD)
+		_push_toast("%s -> %s pocket" % [ctl.item_name(it), PlayerController.POCKET_NAME[PlayerController.role_of(it)]], SLOT_GOLD)
 	_pack_refresh()
 	_sync_belt()
 
@@ -2453,119 +2321,49 @@ func pack_assign_slot(n: int) -> void:
 func _pack_refresh() -> void:
 	if _dialog_kind != "inventory" or _pack_info == null or not is_instance_valid(_pack_info):
 		return
-	var legal: Array = PlayerController.eligible_slots(_pack_hl) if _pack_hl != "" else []
-	for i in _pack_bar.size():
-		var s := _pack_bar[i]
-		_fill_slot(s, _num_key(i), ctl.hotbar[i], ctl.hotbar[i] == _pack_hl and _pack_hl != "")
-		if _pack_drag != "":
-			# dragging: the slots it can go in glow gold (brighter under the mouse); a wrong one under the mouse goes red
-			if i == _pack_drop:
-				s.add_theme_stylebox_override("panel", _style_pick if legal.has(i) else _style_pick_bad)
-			elif legal.has(i):
-				s.add_theme_stylebox_override("panel", _style_drop)
-			s.set_meta("style", "")
-			s.modulate = Color.WHITE if legal.has(i) or i == _pack_drop else Color(1, 1, 1, 0.35)
-			continue
-		if i == _pack_pick:
-			s.add_theme_stylebox_override("panel", _style_pick if legal.has(i) else _style_pick_bad)
-			s.set_meta("style", "")
-		elif legal.has(i) and ctl.hotbar[i] != _pack_hl:
-			s.add_theme_stylebox_override("panel", _style_legal)   # (a slot it may go in)
-			s.set_meta("style", "")
-		s.modulate = Color(1, 1, 1, 0.5) if _pack_hl != "" and not legal.has(i) else Color.WHITE
+	for p in _pack_bar.size():
+		_fill_slot(_pack_bar[p], "", ctl.pocket_item(p), p == ctl.sel and ctl.hand == "")
 	for it: String in _pack_tiles:
-		var at := ctl.hotbar.find(it)
-		var where := _num_key(at) if at >= 0 else ""
+		var p := PlayerController.pocket_of(it)
 		var wl := (_pack_tiles[it] as Button).get_meta("where") as Label
-		wl.text = where
-	# the inspector
-	var keys := "%s-%s" % [Inputs.key_name("item_1"), Inputs.key_name("item_9")]
+		wl.text = str(p + 1) if p >= 0 and ctl.pocket_item(p) == it else ""
 	if Inputs.using_pad:
-		_pack_how.text = "%s: choose a slot\n%s / %s: tabs   %s: back" % [Inputs.button_name(JOY_BUTTON_A),
+		_pack_how.text = "%s: make it the pocket's item\n%s / %s: tabs   %s: back" % [Inputs.button_name(JOY_BUTTON_A),
 			Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.back_name()]
-		if _pack_pick >= 0:
-			_pack_how.text = "Choose slot: %s / %s or the stick move, %s places, %s cancels" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER),
-				Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.button_name(JOY_BUTTON_A), Inputs.back_name()]
 	else:
-		_pack_how.text = "Drag it to a gold slot, or %s\nClick it, then a slot below   Esc: back" % keys
+		_pack_how.text = "Click: make it the pocket's item\nIn play, %s / %s flip a pocket   Esc: back" % [
+			Inputs.key_name("pocket_flip_prev"), Inputs.key_name("pocket_flip_next")]
 	if _pack_hl == "":
-		_pack_name.text = "Pack"
-		_pack_info.text = "Point at something to see where it can go. On the bar, %s / %s swap a slot's item for the next of its kind." % [
-			Inputs.key_name("item_prev"), Inputs.key_name("item_next")]
+		_pack_name.text = "Pockets"
+		_pack_info.text = "Everything you own sorts itself into four pockets. Point at something to see where it goes."
 		return
 	_pack_name.text = ctl.item_name(_pack_hl)
 	var lines: Array[String] = []
+	var p := PlayerController.pocket_of(_pack_hl)
 	if _pack_hl == "scrap":
-		lines.append("Your scrap: %s. Spend it at the Workshop (%s) - it doesn't go on the bar." % ["unlimited" if m.unlimited() else str(rat.scrap), Inputs.key_name("workshop")])
+		lines.append("Your scrap: %s. Spend it at the Workshop (%s)." % ["unlimited" if m.unlimited() else str(rat.scrap), Inputs.key_name("workshop")])
+	elif _pack_hl == "cheese":
+		lines.append("Carried: %s. %s drops one (aim at a teammate to pass it)." % [_item_count("cheese"), Inputs.key_name("drop_cheese")])
+	elif _pack_hl.begins_with("ability_"):
+		var k := int(_pack_hl.substr(8))
+		lines.append("Class ability: %s fires it." % Inputs.key_name("quick_ability_%d" % k))
 	elif ClassDefs.GEAR.has(_pack_hl):
-		lines.append("Worn - %s" % _item_count(_pack_hl))
-		lines.append("Gear has its own slot, left of the quick keys, so it never takes a bar slot.")
+		lines.append("Worn - it has its own badge, beside the ability.")
 		if _pack_hl == "gloves":
 			lines.append("%s takes them in hand: %s grabs a teammate, lit TNT or a wind-up (or yanks loose cheese), hold it to throw." % [Inputs.key_name("gear"), Inputs.key_name("place")])
 		elif _pack_hl == "glider":
 			lines.append("%s switches it OPEN (every fall glides) or CLOSED (an ordinary fall)." % Inputs.key_name("gear"))
 		else:
 			lines.append("%s uses it." % Inputs.key_name("gear"))
-	else:
+	elif p >= 0:
 		var cnt := _item_count(_pack_hl)
 		if cnt != "":
 			lines.append("Have: %s" % cnt)
-		var role := PlayerController.role_of(_pack_hl)
-		var nums: Array = legal.map(func(k: int) -> String: return str(k + 1))
-		lines.append("%s - goes in slot %s" % [PlayerController.ROLE_NAME.get(role, "Flex"), " or ".join(nums) if nums.size() <= 2 else ", ".join(nums.slice(0, -1)) + " or " + nums[-1]])
-		if _pack_hl == "cheese":
-			lines.append("In hand, %s drops one cheese." % Inputs.key_name("place"))
-		if PlayerController.WEAPONS.has(_pack_hl):
-			lines.append("%s takes up the last weapon you held." % Inputs.key_name("weapon"))
-	var on: Array[String] = []
-	var at := ctl.hotbar.find(_pack_hl)
-	if at >= 0:
-		on.append("slot %d" % (at + 1))
-	if not on.is_empty():
-		lines.append("On: " + ", ".join(on))
-	if _pack_drag != "" and _pack_drop >= 0:
-		var why := ctl.slot_reason(_pack_drop, _pack_hl)
-		lines.append(("Drop in slot %d%s" % [_pack_drop + 1, " (swaps with %s)" % ctl.short_name(ctl.hotbar[_pack_drop]) if ctl.hotbar[_pack_drop] != "" and ctl.hotbar[_pack_drop] != _pack_hl else ""]) if why == "" else why)
-	elif _pack_drag != "":
-		lines.append("Drop it on a gold slot")
-	elif _pack_pick >= 0:
-		var why := ctl.slot_reason(_pack_pick, _pack_hl)
-		lines.append(("Place in slot %d%s" % [_pack_pick + 1, " (swaps with %s)" % ctl.short_name(ctl.hotbar[_pack_pick]) if ctl.hotbar[_pack_pick] != "" and ctl.hotbar[_pack_pick] != _pack_hl else ""]) if why == "" else why)
-	elif _pack_error != "":
+		lines.append("%s pocket (%s)" % [PlayerController.POCKET_NAME[PlayerController.POCKETS[p]], Inputs.key_name("pocket_%d" % (p + 1))])
+		lines.append("It's the pocket's item" if ctl.pocket_item(p) == _pack_hl else "Click to make it the pocket's item")
+	if _pack_error != "":
 		lines.append(_pack_error)
 	_pack_info.text = "\n".join(lines)
-
-
-func _pack_input(event: InputEvent) -> bool:
-	## While the Pack is open its assignment keys are its own: 1-9 assign;
-	## nothing reaches the game or the menu focus.
-	## In "Choose slot", LB / RB and the stick move, A places, B cancels.
-	if _dialog_kind != "inventory" or _dialog == null or not event.is_pressed() or event.is_echo():
-		return false
-	if _pack_pick >= 0:
-		var step := 0
-		if event.is_action_pressed("prev_item") or event.is_action_pressed("ui_left"):
-			step = -1
-		elif event.is_action_pressed("next_item") or event.is_action_pressed("ui_right"):
-			step = 1
-		if step != 0:
-			_pack_pick = posmod(_pack_pick + step, PlayerController.SLOTS)
-			_pack_refresh()
-			return true
-		if event.is_action_pressed("ui_accept"):
-			pack_assign_slot(_pack_pick)
-			return true
-		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
-			_pack_pick = -1
-			_pack_refresh()
-			return true
-		if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
-			return true   # (the entry stays put while choosing)
-	for n in PlayerController.SLOTS:
-		if event.is_action_pressed("item_%d" % (n + 1)) and not (event is InputEventJoypadButton):
-			pack_assign_slot(n)
-			return true
-	return false
 
 
 func clock_text() -> String:
