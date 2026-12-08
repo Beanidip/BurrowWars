@@ -701,7 +701,10 @@ func _run() -> void:
 	check(absf(bar_r.get_center().x - mid.x) < 8.0 and bar_r.end.y <= s.hud._hotbar.get_global_rect().position.y + 1.0 and bar_r.position.y > mid.y + 80.0,
 		"the stamina bar is bottom centre, above the pockets (%s)" % bar_r)
 	var strip_r := s.hud._strip.get_global_rect()
-	check(strip_r.end.y <= bar_r.position.y + 1.0, "the context strip sits above the stamina bar (%s / %s)" % [strip_r, bar_r])
+	var vp_r := get_viewport().get_visible_rect()
+	check(strip_r.position.x > s.hud._hotbar.get_global_rect().end.x and strip_r.end.x <= vp_r.size.x and strip_r.end.y <= vp_r.size.y
+		and strip_r.position.y > mid.y and is_equal_approx(strip_r.size.x, Hud.CARD_W) and is_equal_approx(strip_r.size.y, Hud.CARD_H),
+		"the context card sits bottom right, beside the pockets, at its fixed size (%s)" % strip_r)
 	var near := 0
 	for l: Label in s.hud.find_children("*", "Label", true, false):
 		if l.is_visible_in_tree() and l.text != "" and l.get_global_rect().has_point(mid):
