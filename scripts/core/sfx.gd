@@ -77,11 +77,33 @@ func play_playlist(paths: Array) -> void:
 
 
 func title_theme() -> void:
+	hurry(false, true)
 	play_music(TITLE_THEME)
 
 
 func game_music() -> void:
+	hurry(false, true)
 	play_playlist(GAME_PLAYLIST)
+
+
+var hurrying := false
+var _hurry_tw: Tween
+
+
+func hurry(on: bool, now := false) -> void:
+	## Match point: the music plays a little faster (Config.HURRY_PITCH) until
+	## the match ends or a new one starts.
+	if on == hurrying and not now:
+		return
+	hurrying = on
+	if _hurry_tw != null and _hurry_tw.is_valid():
+		_hurry_tw.kill()
+	var to := Config.HURRY_PITCH if on else 1.0
+	if now:
+		_music.pitch_scale = to
+		return
+	_hurry_tw = create_tween()
+	_hurry_tw.tween_property(_music, "pitch_scale", to, 0.8)
 
 
 func day_music() -> void:

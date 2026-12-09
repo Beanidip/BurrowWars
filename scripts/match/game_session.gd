@@ -322,6 +322,8 @@ func _process(delta: float) -> void:
 	if loading != null and is_instance_valid(loading) and m != null:
 		loading.progress = 0.3 + 0.7 * m.world.prebuild_progress
 		_make_sheets(12)
+	if m != null and not m.over:
+		Sfx.hurry(m.match_point())   # (the music keeps its pace through the results)
 	_tag_t -= delta
 	if _tag_t > 0.0 or player == null or ctl == null or ctl.cam == null:
 		return

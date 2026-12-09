@@ -142,6 +142,9 @@ const VERB_HINT_TIME := 1.5          # a special tool's mouse verbs show this lo
 const STAMINA_FADE_S := 0.4          # the crosshair stamina arc fades out this fast once full
 const BASE_SCRAP_PER_BLOCK := 2
 ## Scrap Race: teams race to bank a scrap goal; banked cheese raises their own scrap value.
+const HURRY_POINTS := 3           # Cheese Race: the music speeds up once a team is this close to the goal
+const HURRY_SCRAP_SHARE := 0.1    # Scrap Race: ...or within this share of the scrap goal (30 of 300)
+const HURRY_PITCH := 1.1          # how much faster it plays
 const SCRAP_GOAL := 300            # default goal (the setup page offers 50-3000)
 const SCRAP_CHEESE_REF := 8        # banked cheese that adds GROWTH_BONUS to a team's scrap value (8 cheese: x2.5)
 const SCRAP_BONK_SHARE := 0.5      # a bonk knocks loose this share of the scrap you haven't banked yet

@@ -945,6 +945,19 @@ func _bank_scrap(r: Rat) -> void:
 	_check_win(r.team)
 
 
+func match_point() -> bool:
+	## Music hurries up: a team is close to the goal in Cheese Race (within
+	## Config.HURRY_POINTS cheese) or Scrap Race (within Config.HURRY_SCRAP_SHARE
+	## of the goal). Not in the Menagerie, the lobby or a free match.
+	if over or menagerie.on or lobby or free_mode or goal <= 0:
+		return false
+	var best := maxi(scores[0], scores[1])
+	if best <= 0:
+		return false
+	var near := ceili(goal * Config.HURRY_SCRAP_SHARE) if scrap_race else Config.HURRY_POINTS
+	return goal - best <= near
+
+
 func _check_win(team: int) -> void:
 	if menagerie.on:
 		return   # (the Menagerie is won by surviving the nights: MenagerieSystem)
