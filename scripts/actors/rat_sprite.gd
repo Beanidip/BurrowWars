@@ -360,6 +360,8 @@ static func sheet_texture(class_id: String, team: int, v := "side", hat := "", s
 	## Paper Stock (made once, then cached). Its frames are CELL x CELL_H:
 	## room for the hat above each.
 	var path := sheet_path(class_id, v)
+	if hat == "":
+		stock = ""   # (the stock only trims a hat: no hat, the plain sheet)
 	var key := "%s:%d:%s:%s" % [path, team, hat, stock]
 	if _sheets.has(key):
 		return _sheets[key]
@@ -376,8 +378,7 @@ static func sheet_texture(class_id: String, team: int, v := "side", hat := "", s
 					if not img.get_region(Rect2i(col * CELL, row * CELL, CELL, CELL)).is_invisible():
 						cells[Vector2i(col, row)] = true
 			_filled[path] = cells
-		img = Hats.dress(img, hat, CELL, path)   # (before tinting, so a hat's magenta takes the team colour too)
-		img = PaperStocks.apply(img, stock, CELL, KEY_HUE_MIN, KEY_HUE_MAX)   # (the magenta, ink and rim stay as drawn)
+		img = Hats.dress(img, hat, CELL, path, stock)   # (before tinting, so a hat's magenta takes the team colour too; the stock trims the hat)
 		var dyed := tint(img, team_hue(team), "%s:%s" % [path, hat])   # (the colony's magenta in the Menagerie)
 		dyed.generate_mipmaps()   # (the cut-outs are drawn smooth and filtered, so they stay clean far away)
 		tex = ImageTexture.create_from_image(dyed)
@@ -439,10 +440,11 @@ static func sheet_jobs(rats: Array) -> Array:
 	var seen := {}
 	for r: Rat in rats:
 		for v: String in VIEWS:
-			var key := "%s:%d:%s:%s:%s" % [r.class_id, r.team, v, r.hat, r.stock]
-			if not seen.has(key) and not _sheets.has("%s:%d:%s:%s" % [sheet_path(r.class_id, v), r.team, r.hat, r.stock]):
+			var stock := r.stock if r.hat != "" else ""   # (the stock only trims a hat)
+			var key := "%s:%d:%s:%s:%s" % [r.class_id, r.team, v, r.hat, stock]
+			if not seen.has(key) and not _sheets.has("%s:%d:%s:%s" % [sheet_path(r.class_id, v), r.team, r.hat, stock]):
 				seen[key] = true
-				out.append([r.class_id, r.team, v, r.hat, r.stock])
+				out.append([r.class_id, r.team, v, r.hat, stock])
 	return out
 
 

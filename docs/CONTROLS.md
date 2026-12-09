@@ -188,8 +188,8 @@ left stick any way, and press **Y** to flip.
 **Customize Rat** on the main menu has three tabs:
 
 - **HATS** shows the hats you've unlocked.
-- **PAPER STOCKS** prints a paper pattern on your rat's fur. Your team colour (bandana, vest and
-  ears) always stays readable. Hover over a stock to preview it on the rat, and click to wear it.
+- **PAPER STOCKS** trims the edges of your hat with a paper pattern (the fur stays plain, and
+  with no hat there is no trim). Hover over a stock to preview it on the rat, and click to wear it.
   Your Wind-up Decoys wear your hat and stock too, and online everyone sees them.
 - **EMOTES** has a *Try* button for each emote, played on the preview.
 

@@ -19,13 +19,13 @@ joins one **magenta colony** against clockwork automatons.
   14 scrap.
 - **Night** lasts `MM_NIGHT` (120 s) the first time and 30 s longer each
   night after, up to 7 minutes. The screen stays dark from dusk until dawn.
-  - **The raid** is `(30 + 8 × (day − 1)) × difficulty × colony size`
-    machines from four nests, where colony size is `0.7 + 0.3 × rats`
-    (1 rat 1×, 4 rats 1.9×). Every nest past four (one turns up each dawn)
-    adds 12% to that, and **each nest sends an equal share** of the whole.
-    With one rat and no nests wrecked that is about 30, 44, 55, 72 and 91
-    machines on nights 1 to 5 (it used to be 30, 60, 95, 144 and 203, when
-    every new nest sent a whole share of its own). Wreck a nest by day and the next raid is
+  - **The raid** is `(26 + 2 × (day − 1)) × difficulty × colony size`
+    machines from four nests, where colony size is `1 + 0.1 × (rats − 1)`
+    (1 rat 1×, 4 rats 1.3×, 8 rats 1.7×). Every nest past four (one turns up
+    each dawn) adds 4% to that, and **each nest sends an equal share** of the
+    whole. With one rat and no nests wrecked that is about 26, 29, 32, 36 and
+    39 machines on nights 1 to 5 (34, 38, 42, 47 and 51 with four rats; it
+    used to be 57, 81, 108, 140 and 174 with four rats). Wreck a nest by day and the next raid is
     smaller; wreck one at night and the rest of its share never comes;
     **wreck them all and the night is peaceful** (new nests still turn up
     at sunrise).
@@ -117,7 +117,7 @@ joins one **magenta colony** against clockwork automatons.
   - Every pump inflates it; pumping does no damage of its own. Pumps are
     deliberate (one every 0.32 s, `MM_PUMP_CD`) and each one swells the
     machine visibly: full, it is 2.6× its size and wobbling. At
-    `2 + roster hp / 25` pumps (Hound 4, Stampede Rhino 8) it **bursts, whatever
+    `2 + roster hp / 25` pumps (Hound 4, Stampede Rhino 6) it **bursts, whatever
     its hp**: it pops into 1.5× scrap and the blast hits every machine within
     3.6 blocks for up to 50 (and throws them), so pump the one in the crowd.
   - Stop pumping and after 1.6 s it deflates and breaks free.
@@ -136,6 +136,17 @@ joins one **magenta colony** against clockwork automatons.
     takes half damage from the front.
   - At a damaged sentry it repairs 25 hp for 1 scrap.
   - At a sentry in full repair it **upgrades** it, for 75 then 150 scrap.
+- **Tool upgrades** (Workshop > Tools, Menagerie only; each 3 tiers at 25,
+  50 and 90 scrap, `MM_UP_*` in config):
+  - **Pump Speed**: a pump every 0.26 / 0.21 / 0.17 s (from 0.32), each pump
+    inflates 1.25 / 1.5 / 1.8 times as much, and pumping Iron Tom hurts him
+    1.2 / 1.4 / 1.65 times as much.
+  - **Burst Blast**: a burst you cause reaches 4.6 / 5.6 / 6.6 blocks (from
+    3.6) and hits for up to 65 / 80 / 100 (from 50).
+  - **Wrench Swing**: 28 / 35 / 44 damage (from 22) and a sweep that also hits
+    machines within 1.6 / 2.3 / 3 blocks of the one you swing at (70% damage),
+    pushing them all away from you harder (bosses budge a little).
+  - Upgrades are yours (not the team's) and last the match.
 
 A miss (wrench at nothing, Pump Gun with nothing in range) costs a
 `MM_MISS_CD` (1 s) cooldown.
@@ -312,11 +323,11 @@ Staplejaw Tiger, Stampede Rhino, Clockwork Rat.
 | Cheese Fox | follower | 1 | 45 | sleek papercraft fox | The thief: rushes the vault, grabs a cheese twice as fast, and is the least slowed hauling it home (85% speed). Intercept it |
 | Clamper | specialist | 1 | 8 | binder clip on little legs | Comes in threes and hunts any rat; latches on (−10% speed each, max −50%) until shaken off with a **dash or double jump** (they fall off dazed) |
 | Inkling | specialist | 2 | 40 | paper scorpion with an ink sac and a pen for a sting | Seeks out sentries (18 blocks) and squirts ink at one it can see within 9: blinded (won't fire) for 4 s, every 6 s. Its own hit slows a rat 1.5 s. Position sentries behind cover and guard them |
-| Staplejaw Tiger | breacher | 2 | 110 | papercraft tiger with a staple remover for jaws | Up against a wall: a visible 0.8 s wind-up, then bites a 2 × 2 chunk out (stone, Team Blocks, gates, sentries at 2.5×). Hit it in the wind-up to stop the bite |
-| Stampede Rhino | breacher | 3 | 150 | papercraft rhino on rubber-stamp legs | Charges a rat (or the nearest one) in a straight line: smashes weak blocks and Team Blocks, bowls rats away, rams sentries |
+| Staplejaw Tiger | breacher | 2 | 80 | papercraft tiger with a staple remover for jaws | Up against a wall: a visible 0.8 s wind-up, then bites a 2 × 2 chunk out (stone, Team Blocks, gates, sentries at 2.5×). Hit it in the wind-up to stop the bite |
+| Stampede Rhino | breacher | 3 | 105 | papercraft rhino on rubber-stamp legs | Charges a rat (or the nearest one) in a straight line: smashes weak blocks and Team Blocks, bowls rats away, rams sentries |
 | Clockwork Rat | breacher | 1 | 40 | wind-up toy rat with a key in its side | Raids the vault (carries 1). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base). Every build is telegraphed: it stops, rattles and winds its key for 0.9 s first; hit it then and the build is off |
-| **Iron Tom** | boss | 3, 9, 15... | 900 | giant crowned clockwork cat | The siege boss: ground slam (4.5 radius, knockback, cracks the ground); calls up two Hounds now and then; enrages below 40% (faster) |
-| **The Shredder** | boss | 6, 12, 18... | 800 | an office shredder come alive: a bin body, cutters for a mouth | The terrain boss: makes for whatever the colony built (sentries, placed blocks within 24), chews a 3 × 3 face in front every 0.7 s (built blocks always; the map's own ground only when it is in the way) and spits debris at up to 3 rats in sight within 12 every 4 s. Below 40% it chews and spits faster |
+| **Iron Tom** | boss | 3, 9, 15... | 675 | giant crowned clockwork cat | The siege boss: ground slam (4.5 radius, knockback, cracks the ground); calls up two Hounds now and then; enrages below 40% (faster) |
+| **The Shredder** | boss | 6, 12, 18... | 600 | an office shredder come alive: a bin body, cutters for a mouth | The terrain boss: makes for whatever the colony built (sentries, placed blocks within 24), chews a 3 × 3 face in front every 0.7 s (built blocks always; the map's own ground only when it is in the way) and spits debris at up to 3 rats in sight within 12 every 4 s. Below 40% it chews and spits faster |
 
 Bosses grow a little every night (hp). Every machine drops scrap (2 plus
 its own bonus) when destroyed; the bosses drop 32.

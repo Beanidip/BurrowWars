@@ -1066,6 +1066,13 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_tracer(pos, arr[0], Color(0.98, 0.84, 0.24))
 			_puff(arr[0], Color(0.98, 0.84, 0.24), 8, 2.0)
 			_hear("splash", pos, 1.6, -8.0)
+		"mm_sweep":
+			# an upgraded wrench swing: a ring of grey sparks as wide as its reach
+			_puff(pos, Color(0.85, 0.85, 0.9), 10 + int(float(data) * 4.0), 2.0 + float(data) * 2.2, 0.07)
+		"mm_blast":
+			# an upgraded burst: a wider ring of scrap and smoke
+			_puff(pos, Color(0.95, 0.6, 0.25), 14 + int(float(data) * 3.0), float(data) * 2.0, 0.12)
+			_puff(pos, Color(0.6, 0.6, 0.64), 10, float(data) * 1.5, 0.1)
 		"mm_whack":
 			_puff(pos, Color(0.8, 0.8, 0.85), 8, 3.0, 0.08)
 			_hear("mm_bonked", pos, 1.15, -2.0)

@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -5692,21 +5692,25 @@ func test_ribbons() -> void:
 
 
 func test_paper_stocks() -> void:
-	## Paper Stocks: printed on the fur only - the team colour (magenta parts),
-	## the dark ink and the rim stay as drawn; unlocks by lifetime totals.
-	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	## Paper Stocks: printed on the edges of the hat only - the hat's ink
+	## outline and team colour stay as drawn, its middle keeps its colour,
+	## the rat is untouched; unlocks by lifetime totals.
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	for y in range(1, 7):
-		for x in range(1, 7):
-			img.set_pixel(x, y, Color(0.75, 0.65, 0.55))   # fur
-	img.set_pixel(3, 3, Color(0.85, 0.2, 0.75))   # team magenta
-	img.set_pixel(4, 4, Color(0.05, 0.04, 0.03))   # ink
-	var out := PaperStocks.apply(img.duplicate(), "blueprint", 8, RatSprite.KEY_HUE_MIN, RatSprite.KEY_HUE_MAX)
-	check(out.get_pixel(3, 3).is_equal_approx(img.get_pixel(3, 3)), "the team colour stays")
-	check(out.get_pixel(4, 4).is_equal_approx(img.get_pixel(4, 4)), "so does the ink")
-	check(out.get_pixel(1, 3).is_equal_approx(img.get_pixel(1, 3)), "and the rim")
-	check(out.get_pixel(2, 2).r < img.get_pixel(2, 2).r - 0.3 and out.get_pixel(2, 2).b > out.get_pixel(2, 2).r, "the fur takes the print (blueprint blue)")
-	check(PaperStocks.apply(img.duplicate(), "", 8, 0.76, 0.9).get_data() == img.get_data(), "plain kraft: unchanged")
+	for y in range(1, 11):
+		for x in range(1, 11):
+			img.set_pixel(x, y, Color(0.75, 0.65, 0.55))   # the hat's felt
+	for i in range(1, 11):
+		for e: Vector2i in [Vector2i(i, 1), Vector2i(i, 10), Vector2i(1, i), Vector2i(10, i)]:
+			img.set_pixel(e.x, e.y, Color(0.05, 0.04, 0.03))   # its ink outline
+	img.set_pixel(3, 2, Color(0.85, 0.2, 0.75))   # team magenta, on the edge
+	var out := PaperStocks.edge(img, "blueprint", RatSprite.KEY_HUE_MIN, RatSprite.KEY_HUE_MAX, 2)
+	check(out.get_pixel(3, 2).is_equal_approx(img.get_pixel(3, 2)), "the team colour stays")
+	check(out.get_pixel(1, 5).is_equal_approx(img.get_pixel(1, 5)), "so does the ink outline")
+	check(out.get_pixel(2, 5).r < img.get_pixel(2, 5).r - 0.3 and out.get_pixel(2, 5).b > out.get_pixel(2, 5).r, "the hat's edge takes the print (blueprint blue)")
+	check(out.get_pixel(6, 6).is_equal_approx(img.get_pixel(6, 6)), "the middle of the hat keeps its own colour")
+	check(PaperStocks.edge(img, "", 0.76, 0.9) == img, "plain kraft: the hat as drawn")
+	check(Hats.trimmed("party", "") == Hats.image("party") and Hats.trimmed("party", "polka") != Hats.image("party"), "a stock trims the hat it's worn with")
 	check(PaperStocks.LIST.size() == 9 and PaperStocks.UNLOCK.size() == 8, "eight stocks to unlock, plus plain")
 	var path := Career.path
 	Career.reset_for_tests(path)
@@ -7787,6 +7791,79 @@ func test_menagerie_nav_and_hound() -> void:
 	end(m)
 
 
+func test_menagerie_tool_upgrades() -> void:
+	## Workshop upgrades for the colony's tools, 3 tiers each, kept per rat:
+	## Pump Speed (faster pumps that swell more), Burst Blast (a wider,
+	## harder burst), Wrench Swing (the machines round your target get hit
+	## and thrown back too, and every whack hits harder).
+	var m := mm_match()
+	var mm := m.menagerie
+	flat_arena(m, ARENA, 10)
+	var r := arena_rat(m, 0, "digger")
+	r.cls = r.cls.duplicate()
+	r.cls["remote_shop"] = true   # (shop from anywhere for the test)
+	r.scrap = 1000
+	check(PlayerController.shop_category("pump_speed") == "tools" and PlayerController.destination("wrench_swing").contains("Tinker Wrench"),
+		"upgrades sit with the Tools and say which tool they upgrade")
+	var paid: Array[int] = []
+	for i in 3:
+		var before := r.scrap
+		check(m.try_buy(r, "pump_speed") == "", "Pump Speed tier %d bought" % (i + 1))
+		paid.append(before - r.scrap)
+	check(paid == [25, 50, 90] and r.up("pump_speed") == 3, "tiers cost 25, 50 and 90 scrap (%s)" % str(paid))
+	check(m.buy_quote(r, "pump_speed").why != "" and m.try_buy(r, "pump_speed") != "" and r.up("pump_speed") == 3, "no fourth tier")
+	var race := new_match()
+	var other := race.rats[0] if not race.rats.is_empty() else arena_rat(race, 0, "digger")
+	other.position = MapGenerator.spawn_point(0)
+	other.scrap = 500
+	check(race.try_buy(other, "pump_speed") != "" and other.up("pump_speed") == 0, "only sold in the Mechanical Menagerie")
+	end(race)
+	# Pump Speed 3: quicker pumps, each swelling it more
+	var look := Vector3(0, 0, -1)
+	var f := mm.spawn("hound", ARENA)
+	f.position = r.position + Vector3(0, 0, -5)
+	mm.tool_cd[r.id] = 0.0
+	mm.use_pump(r, (f.center() - r.eye()).normalized())
+	check(is_equal_approx(float(mm.tool_cd[r.id]), Config.MM_UP_PUMP_CD[3]) and is_equal_approx(f.pumps, Config.MM_UP_PUMP_GAIN[3]),
+		"Pump Speed 3: %.2f s between pumps, %.1f a pump" % [float(mm.tool_cd[r.id]), f.pumps])
+	mm._remove(f, false)
+	mm.tethers.erase(r.id)
+	# Burst Blast 3: a machine 5.5 blocks from the burst is still hit (tier 0 reaches 3.6)
+	r.upgrades["pump_blast"] = 3
+	var popped := mm.spawn("hound", ARENA)
+	popped.position = r.position + Vector3(0, 0, -5)
+	var far := mm.spawn("rhino", ARENA)
+	far.position = popped.position + Vector3(5.5, 0, 0)
+	var far_hp := far.hp
+	mm.burst(popped, r)
+	check(far.hp < far_hp - 20.0, "Burst Blast 3 reaches 5.5 blocks (%.0f -> %.0f hp)" % [far_hp, far.hp])
+	r.upgrades["pump_blast"] = 0
+	var p2 := mm.spawn("hound", ARENA)
+	p2.position = r.position + Vector3(0, 0, -5)
+	var far2 := mm.spawn("rhino", ARENA)
+	far2.position = p2.position + Vector3(5.5, 0, 0)
+	var far2_hp := far2.hp
+	mm.burst(p2, r)
+	check(is_equal_approx(far2.hp, far2_hp), "without it, that far is safe")
+	for a in mm.autos.duplicate():
+		mm._remove(a, false)
+	mm._bury()
+	# Wrench Swing 3: the machine next to your target is hit and thrown back too
+	r.upgrades["wrench_swing"] = 3
+	var target := mm.spawn("rhino", ARENA)
+	target.position = r.position + Vector3(0, 0, -1.4)
+	var beside := mm.spawn("rhino", ARENA)
+	beside.position = target.position + Vector3(1.8, 0, 0)
+	var t_hp := target.hp
+	var b_hp := beside.hp
+	mm.tool_cd[r.id] = 0.0
+	r.stun = 0.0
+	mm.use_wrench(r, look)
+	check(t_hp - target.hp > Config.MM_WRENCH_DAMAGE + 10.0, "Wrench Swing 3 hits harder (%.0f damage)" % (t_hp - target.hp))
+	check(beside.hp < b_hp and beside.vel.length() > 6.0, "and the machine beside it is hit and thrown back (%.0f damage)" % (b_hp - beside.hp))
+	end(m)
+
+
 func test_menagerie_wrench_and_pump() -> void:
 	## The wrench whacks automatons into scrap; the Pump Gun holds one still
 	## and pumps it until it bursts. Bosses can't be held.
@@ -8390,7 +8467,7 @@ func test_menagerie_raids_v3() -> void:
 	var three := mm.raid_size()
 	m.rats.erase(bot)
 	m.rats.erase(b)
-	check(three > mm.raid_size() * 1.4, "a bigger colony faces a bigger raid (%.0f vs %.0f)" % [three, mm.raid_size()])
+	check(three > mm.raid_size() * 1.15 and three < mm.raid_size() * 1.3, "a bigger colony faces a somewhat bigger raid (%.0f vs %.0f)" % [three, mm.raid_size()])
 	m.rats.append(b)
 	m.rats.append(bot)
 	# a peaceful night with no nests

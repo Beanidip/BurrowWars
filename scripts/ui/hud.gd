@@ -1431,7 +1431,10 @@ func _process(_delta: float) -> void:
 	for ol in _owned_labels:
 		var it: Dictionary = ol.get_meta("item")
 		var have := 0 if m.unlimited() else _owned(it)
-		ol.text = ("worn" if String(it["kind"]) == "gear" else "have %d" % have) if have > 0 else ""
+		match String(it["kind"]):
+			"gear": ol.text = "worn" if have > 0 else ""
+			"upgrade": ol.text = "tier %d/%d" % [have, ClassDefs.UPGRADE_TIERS] if have > 0 else ""
+			_: ol.text = "have %d" % have if have > 0 else ""
 	var bank: Dictionary = m.team_bank[rat.team]
 	for key: String in _stash_labels:
 		var have := rat.scrap if key == "scrap" else int(rat.mats.get(key, 0))
@@ -2432,6 +2435,7 @@ func _owned(item: Dictionary) -> int:
 	match String(item["kind"]):
 		"gadget": return int(rat.gadgets.get(item["id"], 0))
 		"gear": return 1 if rat.gear == item["id"] else 0
+		"upgrade": return rat.up(String(item["id"]))   # (the tier bought)
 	return int(rat.mats.get(item["id"], 0))
 
 
@@ -2443,13 +2447,22 @@ func _stash(key: String, amount: int) -> void:
 
 func _price_text(id: String) -> String:
 	## A workshop row's price: what checkout would charge right now.
+	if _maxed(id):
+		return "max"
 	var cost := m.buy_quote(rat, id).cost
 	return "free" if cost == 0 else str(cost)
+
+
+func _maxed(id: String) -> bool:
+	## A tool upgrade with every tier bought.
+	return ClassDefs.UPGRADES.has(id) and rat.up(id) >= ClassDefs.UPGRADE_TIERS
 
 
 func _buy_text(id: String) -> String:
 	## "BUY — 8 SCRAP", or "BUY 1 — 2 SCRAP" when only part of a bundle fits.
 	var q := m.buy_quote(rat, id)
+	if _maxed(id):
+		return "FULLY UPGRADED"
 	var qty := q.qty
 	var cost := q.cost
 	var head := "BUY %d" % qty if qty > 0 and qty < int(ClassDefs.shop_item(id).get("qty", 1)) else "BUY"
@@ -2469,7 +2482,11 @@ func shop_detail(id: String) -> String:
 	parts.append("free" if q.cost == 0 else "%d scrap" % q.cost)
 	if bundle > 1:
 		parts.append("bundle of %d" % bundle)
-	parts.append("you own %s" % ("unlimited" if m.unlimited() else str(_owned(item))))
+	if String(item["kind"]) == "upgrade":
+		var tier := rat.up(id)
+		parts.append("tier %d of %d" % [tier, ClassDefs.UPGRADE_TIERS] if tier < ClassDefs.UPGRADE_TIERS else "fully upgraded")
+	else:
+		parts.append("you own %s" % ("unlimited" if m.unlimited() else str(_owned(item))))
 	if not m.unlimited():
 		parts.append("%d -> %d scrap after" % [have, have - q.cost] if have >= q.cost else "you have %d scrap" % have)
 	if ctl != null and ctl.is_starred(id):
@@ -2484,6 +2501,7 @@ func _buy(item_id: String) -> void:
 	var item := ClassDefs.shop_item(item_id)
 	var q := m.buy_quote(rat, item_id)
 	var before := m.menagerie.available(rat)
+	var tier_was := rat.up(item_id)   # (online, the new tier arrives with the next snapshot)
 	var err := m.try_buy(rat, item_id)
 	if err != "":
 		_say(err, true)
@@ -2499,6 +2517,9 @@ func _buy(item_id: String) -> void:
 		var star := " Starred: it's in Favorites (%s) too." % Inputs.key_name("pocket_2") if ctl.is_starred(item_id) and not was else ""
 		_say("%s in your %s pocket (%s).%s%s" % [qty, PlayerController.POCKET_NAME[PlayerController.POCKETS[at]],
 			Inputs.key_name("pocket_%d" % (at + 1)), left, star], false)
+	elif String(item["kind"]) == "upgrade":
+		_say("%s tier %d of %d - your %s is stronger.%s" % [item["name"], tier_was + 1, ClassDefs.UPGRADE_TIERS,
+			ClassDefs.UPGRADES[item_id], left], false)
 	elif String(item["kind"]) == "gear":
 		var how := "takes them in hand to grab and throw" if item_id == "gloves" else "uses it"
 		_say("Now wearing the %s - it's on your Gear badge, %s %s.%s" % [nm, Inputs.key_name("gear"), how, left], false)

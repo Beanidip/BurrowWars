@@ -89,6 +89,12 @@ const SHOP := [
 		"desc": "An automatic turret that shoots scrap at automatons. Whack it with the Tinker Wrench to repair it (1 scrap) or, in full repair, upgrade it: twin barrels (16 scrap), then a rotary cannon (28 scrap)."},
 	{"id": "glue_sentry", "name": "Glue Sentry", "kind": "gadget", "qty": 1, "cost": 50, "max": 3, "menagerie": true,
 		"desc": "Sprays glue that slows automatons down. Upgrade with the Tinker Wrench: a wide spray (16 scrap), then glue that pools on the ground and keeps slowing everything that walks through (28 scrap)."},
+	{"id": "pump_speed", "name": "Pump Speed", "kind": "upgrade", "qty": 1, "cost": Config.MM_UP_COST[0], "tiers": Config.MM_UP_COST, "menagerie": true,
+		"desc": "Upgrades your Pump Gun, 3 tiers: each tier pumps faster and swells a machine more with every pump, so it bursts sooner - and a boss loses more hp each time you blow it up."},
+	{"id": "pump_blast", "name": "Burst Blast", "kind": "upgrade", "qty": 1, "cost": Config.MM_UP_COST[0], "tiers": Config.MM_UP_COST, "menagerie": true,
+		"desc": "Upgrades your Pump Gun, 3 tiers: a machine you pump till it bursts blasts a wider area round it (3.6 blocks, then 4.6, 5.6, 6.6) and hits harder each tier."},
+	{"id": "wrench_swing", "name": "Wrench Swing", "kind": "upgrade", "qty": 1, "cost": Config.MM_UP_COST[0], "tiers": Config.MM_UP_COST, "menagerie": true,
+		"desc": "Upgrades your Tinker Wrench, 3 tiers: every whack also hits the machines round the one you strike (a wider swing each tier), throws them all back harder and does more damage."},
 	{"id": "ice", "name": "Ice x4", "kind": "mat", "qty": 4, "cost": 3,
 		"desc": "Slippery block. Flip to it in your Blocks pocket (3), place with right mouse."},
 	{"id": "jetpack", "name": "Jetpack", "kind": "gear", "qty": 1, "cost": 14,
@@ -154,6 +160,10 @@ const GADGET_NAME := {
 	"scrap_sentry": "Scrap Sentry", "glue_sentry": "Glue Sentry", "wrench": "Tinker Wrench", "pumpgun": "Pump Gun",
 }
 
+
+## Tool upgrades (Menagerie): bought in tiers, kept for the match (Rat.upgrades). id -> the tool it upgrades.
+const UPGRADES := {"pump_speed": "Pump Gun", "pump_blast": "Pump Gun", "wrench_swing": "Tinker Wrench"}
+const UPGRADE_TIERS := 3
 
 ## Gear: one piece worn at a time in the gear slot (R uses it).
 const GEAR := {"jetpack": "Jetpack", "shield": "Rat Knight Shield", "bubbles": "Bubble Shoes", "gloves": "Rat Grapple Gloves", "shroombag": "Mushroom Bag", "glider": "Paper Airplane"}

@@ -10,6 +10,8 @@ class_name Icons
 const DIR := "res://assets/icons/"
 const SHEET := "res://assets/icons/icons.png"
 static var _cache: Dictionary = {}
+## Ids that borrow another's icon (the tool upgrades show their tool).
+const ALIAS := {"pump_speed": "pumpgun", "pump_blast": "pumpgun", "wrench_swing": "wrench"}
 
 
 static func clear_cache() -> void:
@@ -19,6 +21,7 @@ static func clear_cache() -> void:
 static func tex(id: String) -> Texture2D:
 	if id == "":
 		return null
+	id = String(ALIAS.get(id, id))
 	if _cache.has(id):
 		return _cache[id]
 	var t: Texture2D = null

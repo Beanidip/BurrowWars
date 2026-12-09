@@ -3,13 +3,13 @@ class_name PaperStocks
 ## PAPER STOCKS tab, between Hats and Emotes), worn in every match and by
 ## your Wind-up Decoys; online, everyone sees yours. Purely cosmetic.
 ##
-## How it's drawn: when a rat's sheet is made (RatSprite.sheet_texture) the
-## stock's pattern tile (pattern_image(): the "paper_pattern_tex", tiled in
-## the frame's own pixels) is printed onto the fur, keeping its shading. The
-## team colour (the magenta parts: bandana, vest, ears), the dark ink of the
-## outline and eyes, and the rim are left alone, so Blue and Red always read
-## at a glance. Each stock also has a roughness and metallic value; shiny
-## ones (gold foil) get a moving glint across the print.
+## How it's drawn: the stock trims your HAT. When a rat's sheet is made
+## (RatSprite.sheet_texture -> Hats.dress) the stock's pattern tile
+## (pattern_image()) is printed onto the edges of the hat (edge(): a band
+## EDGE_BAND pixels in from its outside), keeping their shading. The hat's
+## ink outline and team colour are left alone, and the rat itself is drawn
+## as it is. No hat, no trim. Each stock also has a roughness and metallic
+## value; shiny ones (gold foil) get a glint across the print.
 
 const LIST := ["", "corrugated", "notebook", "blueprint", "newspaper", "polka", "greaseproof", "ducttape", "goldfoil"]
 const NAMES := {"": "Plain Kraft", "corrugated": "Corrugated Cardboard", "notebook": "Notebook Ruled",
@@ -31,6 +31,7 @@ const UNLOCK := {
 const SURFACE := {"": [1.0, 0.0], "corrugated": [1.0, 0.0], "notebook": [0.9, 0.0], "blueprint": [0.85, 0.0],
 	"newspaper": [0.95, 0.0], "polka": [0.6, 0.0], "greaseproof": [0.45, 0.05], "ducttape": [0.4, 0.35], "goldfoil": [0.2, 0.9]}
 const TILE := 32   # the pattern tile, in sheet pixels (the rats are 144 px a frame)
+const EDGE_BAND := 6   # how far in from a hat's outside the stock prints (sheet pixels: 3 hat pixels)
 
 static var _tiles: Dictionary = {}   # id -> Image (TILE x TILE, RGBA8; alpha = how strongly it prints)
 
@@ -155,48 +156,70 @@ static func texel(id: String, x: int, y: int) -> Color:
 	return Color(0, 0, 0, 0)
 
 
-static func apply(img: Image, id: String, cell: int, team_hue_min: float, team_hue_max: float) -> Image:
-	## Print the stock onto a rat sheet (RGBA8), keeping the fur's shading and
-	## leaving the team colour, the ink and the rim alone. `cell` is the frame
-	## size the pattern is tiled within.
-	if id == "" or not LIST.has(id):
+static func edge(img: Image, id: String, team_hue_min: float, team_hue_max: float, band := EDGE_BAND) -> Image:
+	## Print the stock onto the edges of a hat (RGBA8, its own pixels): every
+	## pixel within `band` of the hat's outside takes the pattern, keeping its
+	## shading. The dark ink outline and the team colour (magenta) stay as
+	## drawn; the middle of the hat keeps its own colour. Returns a new image.
+	if id == "" or not LIST.has(id) or img == null:
 		return img
 	var tile := pattern_image(id).get_data()
 	var w := img.get_width()
 	var h := img.get_height()
 	var data := img.get_data()
+	# how far each pixel is from the outside (4-neighbour steps), out to `band`
+	var dist := PackedInt32Array()
+	dist.resize(w * h)
+	dist.fill(band + 1)
+	var front: Array[int] = []
+	for y in h:
+		for x in w:
+			var j := y * w + x
+			if data[j * 4 + 3] < 128:
+				dist[j] = 0
+				front.append(j)
+			elif x == 0 or y == 0 or x == w - 1 or y == h - 1:
+				dist[j] = 1   # (the image's border is outside too)
+				front.append(j)
+	var step := 0
+	while not front.is_empty() and step < band:
+		step += 1
+		var next: Array[int] = []
+		for j: int in front:
+			var x := j % w
+			var y := j / w
+			for n: int in [j - 1 if x > 0 else -1, j + 1 if x < w - 1 else -1, j - w if y > 0 else -1, j + w if y < h - 1 else -1]:
+				if n >= 0 and dist[n] > dist[j] + 1:
+					dist[n] = dist[j] + 1
+					next.append(n)
+		front = next
 	var shiny := float(SURFACE[id][1]) > 0.5
 	for y in h:
-		var ty := (y % cell) % TILE
 		for x in w:
-			var i := (y * w + x) * 4
-			if data[i + 3] < 200:
-				continue   # (the soft edge of the cut-out: the rim stays clean)
+			var j := y * w + x
+			var i := j * 4
+			if data[i + 3] < 200 or dist[j] > band:
+				continue   # (see-through, or the middle of the hat)
 			var r := data[i]
 			var g := data[i + 1]
 			var b := data[i + 2]
 			var mx := maxi(r, maxi(g, b))
 			if mx < 70:
-				continue   # dark ink: outline, eyes, nose
+				continue   # dark ink: the outline
 			if g < r and g < b:
 				var c := Color8(r, g, b)
 				if c.h >= team_hue_min and c.h <= team_hue_max and c.s >= 0.2:
 					continue   # the team colour: always readable
-			# the rim: an edge pixel (next to transparency) stays as drawn
-			if x > 0 and x < w - 1 and y > 0 and y < h - 1:
-				if data[i - 1] < 128 or data[i + 7] < 128 or data[i - w * 4 + 3] < 128 or data[i + w * 4 + 3] < 128:
-					continue
-			var t := ((ty * TILE) + ((x % cell) % TILE)) * 4
+			var t := (((y % TILE) * TILE) + (x % TILE)) * 4
 			var a := tile[t + 3]
 			if a == 0:
 				continue
-			# keep the shade: multiply the pattern by the fur's brightness
-			var shade := float(mx) / 255.0
-			shade = 0.55 + 0.45 * shade
+			# keep the shade: multiply the pattern by the hat's brightness
+			var shade := 0.55 + 0.45 * float(mx) / 255.0
 			var pr := float(tile[t]) * shade
 			var pg := float(tile[t + 1]) * shade
 			var pb := float(tile[t + 2]) * shade
-			if shiny and ((x + y) % 23) < 2:
+			if shiny and ((x + y) % 11) < 2:
 				pr = 255.0
 				pg = 245.0
 				pb = 200.0

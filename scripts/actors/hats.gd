@@ -39,6 +39,7 @@ const UNLOCK := {
 }
 
 static var _images: Dictionary = {}    # id -> Image (RGBA8)
+static var _trimmed: Dictionary = {}   # "hat|stock" -> the hat with its edges in that stock
 static var _icons: Dictionary = {}     # "id:team" -> the hat in a team's colours
 static var _anchors: Dictionary = {}   # sheet path -> {Vector2i(col, row): Vector2i(x, y) in the cell}
 
@@ -113,6 +114,16 @@ static func icon(id: String, team := 0) -> Texture2D:
 	return _icons[key]
 
 
+static func trimmed(id: String, stock: String) -> Image:
+	## The hat with its edges in a Paper Stock (cached; plain kraft: the hat as drawn).
+	if stock == "":
+		return image(id)
+	var key := "%s|%s" % [id, stock]
+	if not _trimmed.has(key):
+		_trimmed[key] = PaperStocks.edge(image(id), stock, RatSprite.KEY_HUE_MIN, RatSprite.KEY_HUE_MAX)
+	return _trimmed[key]
+
+
 static func image(id: String) -> Image:
 	if _images.has(id):
 		return _images[id]
@@ -128,14 +139,15 @@ static func image(id: String) -> Image:
 	return img
 
 
-static func dress(sheet: Image, hat: String, cell: int, sheet_path := "") -> Image:
+static func dress(sheet: Image, hat: String, cell: int, sheet_path := "", stock := "") -> Image:
 	## The sheet with ROOM free pixels above every frame, and the hat (if any)
-	## on every frame that has a rat in it. Frames become cell x (cell + ROOM).
+	## on every frame that has a rat in it, its edges trimmed with the Paper
+	## Stock (PaperStocks.edge). Frames become cell x (cell + ROOM).
 	var cols := sheet.get_width() / cell
 	var rows := sheet.get_height() / cell
 	var tall := cell + ROOM
 	var out := Image.create(cols * cell, rows * tall, false, Image.FORMAT_RGBA8)
-	var hat_img := image(hat) if hat != "" else null
+	var hat_img := trimmed(hat, stock) if hat != "" else null
 	var anchors := anchors_of(sheet, cell, sheet_path)
 	for row in rows:
 		for col in cols:

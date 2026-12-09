@@ -382,6 +382,8 @@ static func shop_category(id: String) -> String:
 	## pocket ("tools", "blocks", "gizmos") or "gear" ("" = none of them).
 	if ClassDefs.GEAR.has(id):
 		return "gear"
+	if ClassDefs.UPGRADES.has(id):
+		return "tools"   # (an upgrade for a tool: shown with the tools)
 	return role_of(id)
 
 
@@ -390,6 +392,8 @@ static func destination(id: String) -> String:
 	## "-> [3] Blocks", "-> [Tab] Gear".
 	if ClassDefs.GEAR.has(id):
 		return "-> [%s] Gear" % Inputs.key_name("gear")
+	if ClassDefs.UPGRADES.has(id):
+		return "-> upgrades your %s" % ClassDefs.UPGRADES[id]
 	var p := pocket_of(id)
 	if p < 0:
 		return ""

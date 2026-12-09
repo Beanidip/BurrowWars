@@ -489,6 +489,9 @@ func apply_modifiers(rat: Rat) -> void:
 func price(rat: Rat, item_id: String) -> int:
 	## What an item costs this rat here (class discounts, TNT Madness).
 	var cost := ClassDefs.price(rat.cls, item_id, unlimited())
+	var item := ClassDefs.shop_item(item_id)
+	if String(item.get("kind", "")) == "upgrade" and not unlimited():
+		cost = int((item["tiers"] as Array)[mini(rat.up(item_id), ClassDefs.UPGRADE_TIERS - 1)])   # (the next tier's price)
 	if has_mutator("tnt_madness") and (item_id == "tnt" or item_id == "dynamite") and cost > 0:
 		cost = maxi(1, roundi(cost * Config.TNT_MADNESS_PRICE))
 	return cost
@@ -2838,6 +2841,8 @@ func try_buy(rat: Rat, item_id: String) -> String:
 		rat.bubbles_on = false
 		if item_id == "shroombag":
 			rat.shrooms = Config.SHROOM_BAG_START
+	elif item["kind"] == "upgrade":
+		rat.upgrades[item_id] = rat.up(item_id) + 1   # (one tier at a time; kept for the match)
 	elif item["kind"] == "gadget":
 		rat.gadgets[item_id] = int(rat.gadgets.get(item_id, 0)) + qty   # (the quote only sells what fits)
 		if rat.equipped == "":
@@ -2879,6 +2884,9 @@ func buy_quote(rat: Rat, item_id: String) -> BuyQuote:
 	if item["kind"] == "gear":
 		if rat.gear == item_id:
 			why = "You are already wearing the %s" % item["name"]
+	elif item["kind"] == "upgrade":
+		if rat.up(item_id) >= ClassDefs.UPGRADE_TIERS:
+			why = "%s is fully upgraded (tier %d)" % [item["name"], ClassDefs.UPGRADE_TIERS]
 	elif item_id == "teleporter" and not free_mode:
 		var out := 0
 		for pad: Array in tele_pads():

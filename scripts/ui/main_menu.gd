@@ -915,8 +915,8 @@ func _custom_hats() -> void:
 
 
 func _custom_stocks() -> void:
-	## Paper Stocks: what your rat is cut from. The team colour (bandana,
-	## vest, ears) and the outline stay as they are, whatever the stock.
+	## Paper Stocks: the card your hat's edges are trimmed with. The hat's
+	## outline and team colour stay as they are, whatever the stock.
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 8)
@@ -945,7 +945,7 @@ func _custom_stocks() -> void:
 			b.modulate = Color(1, 1, 1, 0.75)
 		grid.add_child(b)
 		_stock_buttons[id] = b
-	var hint := UiKit.label("Your team colour always stays on the bandana, vest and ears. Your Wind-up Decoys\nwear your stock too. Unlock more by playing (Achievements shows the totals).", 14, UiKit.INK_MUTED)
+	var hint := UiKit.label("Your stock trims the edges of your hat (no hat, no trim - pick one under HATS).\nYour Wind-up Decoys wear it too. Unlock more by playing (Achievements shows the totals).", 14, UiKit.INK_MUTED)
 	_custom_body.add_child(hint)
 	(_stock_buttons[current] as Button).grab_focus()
 

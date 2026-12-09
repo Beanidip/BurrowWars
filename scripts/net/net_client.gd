@@ -377,6 +377,7 @@ func on_private(p: Dictionary) -> void:
 	r.shrooms = int(p.get("bag", r.shrooms))
 	r.mm_hits = int(p.get("mh", r.mm_hits))
 	r.mm_grace = float(p.get("mg", r.mm_grace))
+	r.upgrades = p.get("up", r.upgrades)   # (Menagerie tool upgrades: the Workshop shows their tiers)
 	if r.gear == "gloves" and float(p.get("gc", -1.0)) >= 0.0:
 		r.gear_cd = float(p["gc"])   # (the gloves' cooldown is the server's: a drop or break-free starts it there)
 	r.held_by = int(p.get("hb", r.held_by))

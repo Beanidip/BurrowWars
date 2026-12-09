@@ -33,16 +33,16 @@ const ROSTER := {
 	"inkling": {"name": "Inkling", "hp": 40, "speed": 1.0, "dmg": 6, "reach": 1.2, "cd": 1.1, "r": 0.3, "h": 0.45, "role": "disruptor",
 		"loot": 2, "day": 2, "weight": 5},
 	# breachers: few, but they get through walls
-	"staplejaw": {"name": "Staplejaw Tiger", "hp": 110, "speed": 0.9, "dmg": 14, "reach": 1.4, "cd": 1.2, "r": 0.4, "h": 0.9, "role": "breaker",
+	"staplejaw": {"name": "Staplejaw Tiger", "hp": 80, "speed": 0.9, "dmg": 14, "reach": 1.4, "cd": 1.2, "r": 0.4, "h": 0.9, "role": "breaker",
 		"loot": 4, "day": 2, "weight": 4},
-	"rhino": {"name": "Stampede Rhino", "hp": 150, "speed": 0.85, "dmg": 16, "reach": 1.4, "cd": 1.3, "r": 0.45, "h": 1.0, "role": "breaker",
+	"rhino": {"name": "Stampede Rhino", "hp": 105, "speed": 0.85, "dmg": 16, "reach": 1.4, "cd": 1.3, "r": 0.45, "h": 1.0, "role": "breaker",
 		"loot": 4, "day": 3, "weight": 3},
 	"clock_rat": {"name": "Clockwork Rat", "hp": 40, "speed": 1.1, "dmg": 7, "reach": 1.2, "cd": 1.0, "r": 0.26, "h": 0.6, "role": "thief",
 		"loot": 2, "day": 1, "weight": 4, "builder": true},
 	# bosses (one on every third night, taking turns)
-	"iron_tom": {"name": "Iron Tom", "hp": 900, "speed": 0.75, "dmg": 24, "reach": 2.2, "cd": 1.4, "r": 0.48, "h": 1.6, "role": "breaker",
+	"iron_tom": {"name": "Iron Tom", "hp": 675, "speed": 0.75, "dmg": 24, "reach": 2.2, "cd": 1.4, "r": 0.48, "h": 1.6, "role": "breaker",
 		"loot": 30, "day": 3, "weight": 0, "boss": true},
-	"shredder": {"name": "The Shredder", "hp": 800, "speed": 0.7, "dmg": 20, "reach": 2.0, "cd": 1.3, "r": 0.55, "h": 1.5, "role": "breaker",
+	"shredder": {"name": "The Shredder", "hp": 600, "speed": 0.7, "dmg": 20, "reach": 2.0, "cd": 1.3, "r": 0.55, "h": 1.5, "role": "breaker",
 		"loot": 30, "day": 3, "weight": 0, "boss": true},
 }
 ## The sentries' upgrade tiers (Scrap Sentry: single -> twin -> rotary;
@@ -780,7 +780,7 @@ func _spring_decoy(a: Automaton, lure: Array) -> void:
 func raid_size() -> float:
 	## Machines a night would send from 3 nests: more every night, and more
 	## for a bigger colony and on harder settings.
-	var crowd := 0.7 + Config.MM_PLAYER_SCALE * maxi(1, m.rats.size())
+	var crowd := 1.0 + Config.MM_PLAYER_SCALE * (maxi(1, m.rats.size()) - 1)
 	return (Config.MM_WAVE_BASE + Config.MM_WAVE_PER_DAY * (day - 1)) * difficulty * crowd
 
 
@@ -2214,14 +2214,30 @@ func use_wrench(rat: Rat, look: Vector3, fix := false) -> String:
 			bd = d   # (only what the wrench can actually reach: never through a wall)
 			best = a
 	if best != null:
-		var dmg := Config.MM_WRENCH_DAMAGE
+		# Wrench Swing upgrades: more damage, a harder throw, and the machines
+		# round the one you whack get hit too (MM_UP_WRENCH_*)
+		var t := rat.up("wrench_swing")
+		var dmg: float = Config.MM_UP_WRENCH_DMG[t]
+		var throw: float = Config.MM_UP_WRENCH_PUSH[t]
+		var aoe: float = Config.MM_UP_WRENCH_AOE[t]
 		var push := Vector3(look.x, 0, look.z).normalized()
-		best.vel = push * (2.0 if best.is_boss() else 6.5) + Vector3(0, 3.0, 0)
-		best.knock = 0.3
-		m.fx.emit("mm_whack", best.center(), best.kind)
-		best.provoked_by = rat.id
-		best.provoked_t = m.time
-		damage_auto(best, dmg, rat)
+		var hit: Array[Automaton] = [best]
+		if aoe > 0.0:
+			for o in autos:
+				if o != best and o.center().distance_to(best.center()) < aoe + o.body_r \
+						and m.world.line_of_sight(rat.eye(), o.center()):
+					hit.append(o)
+		if t > 0:
+			m.fx.emit("mm_sweep", best.center(), aoe)
+		for o: Automaton in hit:
+			var away := Vector3(o.center().x - rat.position.x, 0, o.center().z - rat.position.z)
+			var dir := away.normalized() if o != best and away.length() > 0.05 else push
+			o.vel = dir * (2.0 + 0.4 * t if o.is_boss() else throw) + Vector3(0, 3.0, 0)
+			o.knock = 0.3
+			m.fx.emit("mm_whack", o.center(), o.kind)
+			o.provoked_by = rat.id
+			o.provoked_t = m.time
+			damage_auto(o, dmg if o == best else dmg * Config.MM_UP_WRENCH_SPLASH, rat)
 		return ""
 	var s := _sentry_in_front(rat, look)
 	if s == null and fix:
@@ -2256,7 +2272,7 @@ func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 		return "wait"
 	if rat.mm_grace > 0.0:
 		return "Just back at the colony: you can't fight for %.0f s" % ceilf(rat.mm_grace)
-	tool_cd[rat.id] = Config.MM_PUMP_CD
+	tool_cd[rat.id] = Config.MM_UP_PUMP_CD[rat.up("pump_speed")]   # (Pump Speed upgrades: faster)
 	var a := by_uid(int(tethers.get(rat.id, -1)))
 	if toggle and a != null:
 		# right click with the nozzle on: let go
@@ -2280,8 +2296,8 @@ func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 	a.provoked_t = m.time
 	if a.deflate_t > 0.0:
 		return ""   # (Iron Tom shrinking back: the nozzle can't get a grip yet)
-	a.pumps += 1.0
-	m.fx.emit("mm_pump", a.center(), a.pumps / a.pumps_needed())
+	a.pumps += Config.MM_UP_PUMP_GAIN[rat.up("pump_speed")]   # (Pump Speed upgrades: each pump swells it more)
+	m.fx.emit("mm_pump", a.center(), minf(1.0, a.pumps / a.pumps_needed()))
 	if a.pumps < a.pumps_needed():
 		return ""
 	tethers.erase(rat.id)
@@ -2290,7 +2306,7 @@ func use_pump(rat: Rat, look: Vector3, toggle := false) -> String:
 		a.pumps = a.pumps_needed()
 		a.deflate_t = Config.MM_PUMP_DEFLATE
 		m.fx.emit("mm_pop", a.center(), a.kind)
-		damage_auto(a, a.max_hp * Config.MM_PUMP_BOSS, rat)
+		damage_auto(a, a.max_hp * Config.MM_PUMP_BOSS * Config.MM_UP_PUMP_BOSS[rat.up("pump_speed")], rat)
 	else:
 		burst(a, rat)
 	return ""
@@ -2301,18 +2317,24 @@ func burst(a: Automaton, by: Rat) -> void:
 	## blast hits the machines packed round it (so pump the one in the crowd).
 	m.fx.emit("mm_pop", a.center(), a.kind)
 	var at := a.center()
+	# Burst Blast upgrades: a wider, harder blast (MM_UP_BLAST_*)
+	var t := by.up("pump_blast") if by != null else 0
+	var radius: float = Config.MM_UP_BLAST_RADIUS[t]
+	var blast: float = Config.MM_UP_BLAST_DMG[t]
+	if t > 0:
+		m.fx.emit("mm_blast", at, radius)
 	a.hp = 0.0
 	_kill(a, by, 1.5)
 	for o: Automaton in autos.duplicate():
 		if o == a or not autos.has(o):
 			continue
 		var d := o.center().distance_to(at)
-		if d < Config.MM_BURST_RADIUS:
+		if d < radius:
 			var push := (o.center() - at)
 			push.y = 0.0
 			o.vel = push.normalized() * (1.5 if o.is_boss() else 6.0) + Vector3(0, 3.5, 0)
 			o.knock = 0.3
-			damage_auto(o, Config.MM_BURST_DMG * (1.0 - 0.5 * d / Config.MM_BURST_RADIUS), by)
+			damage_auto(o, blast * (1.0 - 0.5 * d / radius), by)
 
 
 func _aimed_auto(rat: Rat, look: Vector3) -> Automaton:

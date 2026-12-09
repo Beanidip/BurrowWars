@@ -50,6 +50,7 @@ var glider_open := false          # Paper Airplane: open (every fall glides) or 
 var in_barrel := -1               # uid of the cannon this rat is curled up in, waiting to be fired
 var jumps_left := 1
 var gear := ""                    # the one piece of gear worn ("" or a ClassDefs.GEAR id)
+var upgrades: Dictionary = {}     # Menagerie tool upgrades bought: id -> tier 1..3 (ClassDefs.UPGRADES)
 var gear_cd := 0.0
 var gear_t := 0.0                 # jetpack thrust time left
 var lava_strikes := 0             # 1 after a first lava bounce; the next touch sends you home
@@ -202,6 +203,11 @@ func _glide_steer(dt: float) -> void:
 	ang += clampf(wrapf(want - ang, -PI, PI), -Config.GLIDER_TURN * dt, Config.GLIDER_TURN * dt)
 	vel.x = cos(ang) * spd
 	vel.z = sin(ang) * spd
+
+
+func up(id: String) -> int:
+	## The tier (0..3) of a Menagerie tool upgrade this rat has bought.
+	return int(upgrades.get(id, 0))
 
 
 func hands_full() -> bool:
