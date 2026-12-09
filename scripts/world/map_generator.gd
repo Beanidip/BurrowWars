@@ -466,8 +466,60 @@ static func lobby(world: VoxelWorld) -> Dictionary:
 				put.call(Vector3i(c.x + dx, g + 9, c.z + dz), Blocks.WOOD)
 	for dz in range(28, 33):
 		put.call(Vector3i(c.x, g + 9, c.z + dz), Blocks.WOOD)   # the diving board
+	_lobby_gallery(world, props)
 	world.reindex()
 	return props
+
+
+## The lobby's Chisel Art Gallery: every signature chisel-art prop on a
+## pedestal ([prop id, origin offset from LOBBY_CENTER, quarter turns]), on a
+## brick terrace off the island's north-west shore. MatchView puts a label
+## over each; the heap of stone beside it is free to dig for carving.
+const LOBBY_GALLERY := [
+	["cheese_king_statue", Vector3i(-20, 1, 14), 2],
+	["cheese_shrine_altar", Vector3i(-17, 1, 14), 2],
+	["beveled_arch_lantern", Vector3i(-13, 1, 15), 2],
+	["cheese_fountain_signpost", Vector3i(-9, 1, 13), 2],
+	["rat_furniture_set", Vector3i(-20, 1, 9), 2],
+	["trim_gargoyle_mosaic", Vector3i(-14, 1, 9), 2],
+]
+const LOBBY_FREE_STONE := Vector3i(-6, 0, 9)   # (offset of the heap's corner: free carving stone)
+
+
+static func _lobby_gallery(world: VoxelWorld, props: Dictionary) -> void:
+	var c := LOBBY_CENTER
+	var g := GROUND
+	# the terrace: brick floor over stone, out over the lake
+	for dx in range(-22, -3):
+		for dz in range(7, 18):
+			var x := c.x + dx
+			var z := c.z + dz
+			for y in range(1, g - 1):
+				var cur := world.get_block(x, y, z)
+				if cur == Blocks.WATER or cur == Blocks.AIR:
+					world.set_raw(x, y, z, Blocks.STONE)
+			world.set_raw(x, g - 1, z, Blocks.BRICK)
+			props[Vector3i(x, g - 1, z)] = true
+			for y in range(g, g + 6):
+				if world.get_block(x, y, z) != Blocks.AIR:
+					world.set_raw(x, y, z, Blocks.AIR)
+	# a pedestal under each prop, then the prop
+	for e: Array in LOBBY_GALLERY:
+		var id := String(e[0])
+		var o: Vector3i = c + (e[1] as Vector3i) + Vector3i(0, g - c.y - 1, 0)
+		var size := MicroProps.size_of(id, int(e[2]))
+		for x in range(o.x, o.x + size.x):
+			for z in range(o.z, o.z + size.z):
+				world.set_raw(x, o.y - 1, z, Blocks.OBSIDIAN)
+				props[Vector3i(x, o.y - 1, z)] = true
+		for cell: Vector3i in MicroProps.stamp(world, id, o, int(e[2])):
+			props[cell] = true
+	# free stone, brick and obsidian to carve (not fixtures: dig away)
+	var h := c + LOBBY_FREE_STONE + Vector3i(0, g - c.y, 0)
+	for dx in 2:
+		for dz in 3:
+			for dy in 2:
+				world.set_raw(h.x + dx, h.y + dy, h.z + dz, [Blocks.STONE, Blocks.BRICK, Blocks.OBSIDIAN][(dx + dz + dy) % 3])
 
 
 # --- caves --------------------------------------------------------------------
@@ -925,6 +977,37 @@ static func _rotate_copy(world: VoxelWorld) -> void:
 	var n := world.points_of_interest.size()
 	for i in n:
 		world.points_of_interest.append(rot_point(world.points_of_interest[i]))
+	# carved blocks (an arena's microvoxel props) turn round with the rest:
+	# the block goes to (127 - x, y, 127 - z) and each microvoxel inside it to
+	# (6 - mx, my, 6 - mz); a carving left on a cell later passes rewrote is dropped
+	var turned_micro := {}
+	for c: Vector3i in world.micro:
+		if c.x >= HALF:
+			continue
+		var id := world.get_block(c.x, c.y, c.z)
+		if not micro_ok(id):
+			continue
+		turned_micro[c] = world.micro[c]
+		turned_micro[Vector3i(sx - 1 - c.x, c.y, sz - 1 - c.z)] = rotate_mask(world.micro[c])
+	world.micro = turned_micro
+
+
+static func micro_ok(id: int) -> bool:
+	## May a block of this material keep a carving mask?
+	return Blocks.CHISELABLE.has(id) or Blocks.is_paint(id)
+
+
+static func rotate_mask(mask: PackedByteArray) -> PackedByteArray:
+	## A carving mask turned 180 degrees about the up axis: (mx, my, mz) ->
+	## (6 - mx, my, 6 - mz).
+	const M := Blocks.MICRO
+	var out := PackedByteArray()
+	out.resize(mask.size())
+	for my in M:
+		for mz in M:
+			for mx in M:
+				out[(M - 1 - mx) + M * ((M - 1 - mz) + M * my)] = mask[mx + M * (mz + M * my)]
+	return out
 
 
 static func _blob(world: VoxelWorld, c: Vector3i, size: int, id: int) -> void:

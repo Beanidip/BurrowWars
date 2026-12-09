@@ -58,6 +58,8 @@ func _ready() -> void:
 	_particle_mat.vertex_color_use_as_albedo = true
 	crumple = CrumpleView.new(m)
 	add_child(crumple)
+	if m.lobby:
+		_gallery_labels()
 
 
 func _process(delta: float) -> void:
@@ -220,6 +222,32 @@ func _make_express_deco() -> Node3D:
 	tag.no_depth_test = true
 	deco.add_child(tag)
 	return deco
+
+
+func _gallery_labels() -> void:
+	## The lobby's Chisel Art Gallery: a paper label over each prop, and a
+	## sign by the free carving stone.
+	var c := Vector3(MapGenerator.LOBBY_CENTER)
+	for e: Array in MapGenerator.LOBBY_GALLERY:
+		var id := String(e[0])
+		var size := Vector3(MicroProps.size_of(id, int(e[2])))
+		var o: Vector3 = c + Vector3(e[1] as Vector3i) + Vector3(0, MapGenerator.GROUND - c.y - 1, 0)
+		_gallery_label(o + Vector3(size.x * 0.5, size.y + 0.9, size.z * 0.5), MicroProps.title(id), 36)
+	var h := c + Vector3(MapGenerator.LOBBY_FREE_STONE) + Vector3(1.0, MapGenerator.GROUND - c.y + 3.2, 1.5)
+	_gallery_label(h, "CHISEL ART GALLERY\nFree carving stone - dig it!\nEvery rat has the Chisel and the Pantograph (Blocks):\ncopy any prop whole, then carve your own.", 30)
+
+
+func _gallery_label(at: Vector3, text: String, font_size: int) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = font_size
+	l.pixel_size = 0.006
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.modulate = Color(0.16, 0.13, 0.1)            # (dark ink...)
+	l.outline_modulate = Color(0.98, 0.95, 0.85)   # (...on cream paper)
+	l.outline_size = 14
+	l.position = at
+	add_child(l)
 
 
 func _moon_look(node: MeshInstance3D, p: Match.Pickup) -> void:

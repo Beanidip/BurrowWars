@@ -87,7 +87,7 @@ static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_lea
 	if not hit.is_empty():
 		world.data = (hit[0] as PackedByteArray).duplicate()
 		world.points_of_interest.assign(hit[1])
-		world.micro.clear()
+		world.micro = (hit[3] as Dictionary).duplicate()   # (masks are replaced, never edited, so sharing them is safe)
 		world.gates.clear()
 		world.reindex()
 		return hit[2]
@@ -95,7 +95,7 @@ static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_lea
 	_cache_lock.lock()
 	if _cache.size() >= 2:
 		_cache.clear()
-	_cache[key] = [world.data.duplicate(), world.points_of_interest.duplicate(), built]
+	_cache[key] = [world.data.duplicate(), world.points_of_interest.duplicate(), built, world.micro.duplicate()]
 	_cache_lock.unlock()
 	return built
 

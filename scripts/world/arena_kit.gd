@@ -77,6 +77,48 @@ func extra_resources() -> Array[int]:
 	return []
 
 
+# ---------------------------------------------------------------- microvoxel props
+
+const PROPS_PER_HALF := 12        # stamped chisel-art props per half at most (each side gets the same)
+var props: Array = []             # [prop id, origin Vector3i, size Vector3i] stamped in team 0's half
+
+
+func stamp_microvoxel_prop(prop_id: String, origin: Vector3i, rotation_steps := 0, force := false) -> bool:
+	## Stamp a prebuilt chisel-art prop (MicroProps) with its lowest corner at
+	## `origin`, turned `rotation_steps` quarter turns: genuine carved blocks
+	## (the material plus painted microvoxels), which the 180-degree copy turns
+	## round with the rest (blocks to 127 - x, 127 - z; microvoxels to 6 - mx,
+	## 6 - mz). False (and nothing written) when it would cross into the other
+	## half, leave the world, or go past PROPS_PER_HALF (`force` skips the cap,
+	## for the lobby gallery).
+	if not MicroProps.LIST.has(prop_id):
+		return false
+	if not force and props.size() >= PROPS_PER_HALF:
+		return false
+	var size := MicroProps.size_of(prop_id, rotation_steps)
+	var top := origin + size - Vector3i.ONE
+	if origin.x < 0 or origin.y < 1 or origin.z < 0 or top.y >= SY - 1 or top.z >= SZ or (half_only and top.x >= HALF) or top.x >= SX:
+		return false
+	MicroProps.stamp(w, prop_id, origin, rotation_steps)
+	props.append([prop_id, origin, size])
+	return true
+
+
+func prop_fits(prop_id: String, origin: Vector3i, rotation_steps := 0) -> bool:
+	## Is the prop's box all air, inside team 0's half, on solid ground?
+	var size := MicroProps.size_of(prop_id, rotation_steps)
+	for y in size.y:
+		for z in size.z:
+			for x in size.x:
+				if at(origin.x + x, origin.y + y, origin.z + z) != Blocks.AIR:
+					return false
+	for z in size.z:
+		for x in size.x:
+			if Blocks.SOLID[at(origin.x + x, origin.y - 1, origin.z + z)] == 0:
+				return false
+	return origin.x + size.x <= HALF if half_only else true
+
+
 # ---------------------------------------------------------------- writing
 
 func put(x: int, y: int, z: int, id: int) -> void:
