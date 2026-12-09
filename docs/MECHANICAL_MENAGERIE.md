@@ -15,8 +15,9 @@ joins one **magenta colony** against clockwork automatons.
   (bots always agree) dusk falls in 3 s. The right-hand corner box shows
   the count. Gather scrap and cheese, build defences,
   buy and upgrade sentries, and go out and wreck **automaton nests** (dark red
-  kennels with a glowing slit). Each nest takes 14 dig hits and bursts into
-  14 scrap.
+  kennels with a glowing slit). Each nest takes 42 dig hits (`MM_SPAWNER_HITS`;
+  three times what it was, so wrecking one is a job, not a detour) and bursts
+  into 14 scrap.
 - **Night** lasts `MM_NIGHT` (120 s) the first time and 30 s longer each
   night after, up to 7 minutes. The screen stays dark from dusk until dawn.
   - **The raid** is `(26 + 2 × (day − 1)) × difficulty × colony size`
@@ -139,6 +140,10 @@ joins one **magenta colony** against clockwork automatons.
     takes half damage from the front.
   - At a damaged sentry it repairs 25 hp for 1 scrap.
   - At a sentry in full repair it **upgrades** it, for 75 then 150 scrap.
+- **Magnet** (gear, 12 scrap): press it and every loose scrap and dropped cheese within 6
+  blocks flies straight to you, and the machines near you are tugged a step toward you and
+  knocked off balance (a boss half as far). Pull a machine onto a pitfall or under a
+  paperweight. Recharges in 5 s.
 - **Rat Grapple Gloves** (gear): pick up any machine but a boss (its cheese falls loose, and it can't
   fight while held; it wriggles free after 3 s) and throw it. Where it lands, hits a wall or hits
   another machine, it takes 30 damage and every machine within 2 blocks takes 18 and is bowled over.
@@ -254,6 +259,21 @@ Colony bots fight at night with the wrench and Pump Gun, and in between:
 
 All machines move at 70% of their roster speed (`MM_AUTO_SPEED`; it was 80%).
 
+**Chalk pathing (day).** By day, a dashed chalk line runs along the floor from
+every nest to the vault: the exact route tonight's machines take, worked out
+with their own route field, so it changes the moment you build or dig (0.4 s
+after you stop). Cream chalk in the open: it hugs the ground, steps up single
+blocks, curves round corners, and draws a small down arrow where the route
+drops two to four blocks. In a tunnel or a cave the dashes run along the
+tunnel floor, and a faint see-through dotted line at the surface, with an
+arrow at the tunnel mouth, shows surface rats where it runs underground.
+The chalk crosses traps, sticky paper, squeakers and pitfalls, and turns
+**gold** there: the machines don't avoid them, so a gold stretch means your
+killbox is on their way. Wall every way in and the chalk turns **red**: it
+shows the straight dig the machines make toward the vault, with a red **X**
+on the block of yours they chew first (a team block, gate or sentry). At dusk
+the chalk blows away like dust; it is back at dawn with the new nest.
+
 **Death heat map.** The machines remember where their kind died in the last
 half minute (`MM_HEAT_WINDOW`, 30 s). Each death heats its 4×4-block patch of
 ground by 1, cooling to 0.5 over the window and then dropping off; 0.35 of it
@@ -307,6 +327,11 @@ Team Blocks and Gates are walls you control.
 |---|---|---|---|
 | **Scrap Sentry** (50 scrap) | single barrel, 9 dmg, range 10, 0.55/s | twin barrel, 2×9 dmg, range 12, 0.85/s | rotary cannon, 6 dmg, range 14, 3/s |
 | **Glue Sentry** (50 scrap) | single target, slows 2.5 s, 0.35/s | wide spray (2.2 radius), 3 s, 0.4/s | spray plus glue pools that linger 6 s, 0.4/s |
+| **Stapler Sentry** (45 scrap) | one staple, 4 dmg, range 9, 0.7/s, pins a light machine 1.5 s | two staples a volley, 5 dmg, range 10, 0.8/s, pins 1.5 s | three staples, 6 dmg, range 11, 1/s, pins 2 s |
+
+A pinned machine (clampers, hounds, pouncers, cheese foxes, inklings and clockwork rats; never
+the tigers, rhinos or bosses) stands stapled to the floor, a sitting duck. Heavy machines only
+take the staple's damage.
 
 Upgrades: tier 2 costs 75 scrap, tier 3 costs 150.
 
@@ -326,6 +351,11 @@ Everything else in the game works on machines too:
 - lava burns them
 - TNT, Mobile TNT and Scrap Cannon blasts hurt and throw them
 - Team Blocks and Team Gates are walls to them (breakers chew through)
+- **Paperweights** hung under a ceiling block drop on any machine that walks under them (up to 4
+  blocks): 40 damage, a 1.5 s stun, and the trapper gets the kill. A hound (40 hp) dies under
+  one; a tiger shrugs it off. The weight rests a moment, then winds back up over 10 s
+- a thrown **White-Out canister** mends every cracked block and gate in a 3x3x3 patch and gives a
+  battered sentry 60 hp back
 
 ## The roster
 
@@ -411,6 +441,13 @@ make good chokepoints, and smugglers' runs under the middle, worth guarding once
   - the AI and abilities
   - the tools and sentries
   - snapshot, apply and glide for online play
+- **`scripts/match/chalk_paths.gd` (`ChalkPaths`) and `chalk_view.gd`
+  (`ChalkView`)**, owned by `MenagerieView`: the day's chalk routes. Its own
+  `NavField` from the vault (so it works on clients too), one route a nest
+  traced with the machines' own moves, redone 0.4 s after the last block
+  change, a slice of the field and one nest a frame; one `ArrayMesh` of chalk
+  dashes (`assets/shaders/chalk.gdshader`, `chalk_ghost.gdshader`). Never
+  writes gameplay state. See the developer guide, 2.9.
 - **`scripts/actors/automaton.gd` (`Automaton extends Rat`)**:
   - It is a Rat body with its own size and speed rules.
   - It reuses the rat's deterministic voxel movement, so every gadget and

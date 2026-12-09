@@ -71,6 +71,8 @@ The how-to notes above the pockets are separate (see **Quick tips** in `CONTROLS
 | <name> dug into a Cheese Decoy. Pee-yew! | Anyone |
 | A <team> team stash was blown apart! (The team's pool is safe.) | Anyone |
 | SQUISH! The cat got <name>. | Cat Attack |
+| SQUISH! <name> walked under a paperweight. | Anyone |
+| FIXED xN (over the splash) | A White-Out canister bursts |
 | Back at base. Your cheese and materials stayed behind. | You respawn (pause menu) |
 
 ## Extras (mutators)

@@ -118,6 +118,8 @@ var anim_action := ""
 var anim_action_t := 0.0
 var landed_on_spring := false
 var gear_fired := false           # this step started a jetpack burst
+var magnet_t := 0.0               # Magnet (gear): seconds of pull left after a press
+var magnet_fired := false         # this step started a magnet pull (Match tugs the machines once)
 var dashed := false               # this step started a dash
 var jumped := false               # this step left the ground (jump, double jump, leap out of water)
 var double_jumped := false        # this step was a double jump (Mechanical Menagerie: shakes off Clampers)
@@ -279,6 +281,7 @@ func step_timers(dt: float) -> void:
 	relay_t = maxf(0.0, relay_t - dt)
 	bonk_cd = maxf(0.0, bonk_cd - dt)
 	stun = maxf(0.0, stun - dt)
+	magnet_t = maxf(0.0, magnet_t - dt)
 	slow = maxf(0.0, slow - dt)
 	knock = maxf(0.0, knock - dt)
 	dash_t = maxf(0.0, dash_t - dt)
@@ -309,6 +312,7 @@ func _clear_motion_events() -> void:
 	## A new event flag belongs here AND there.
 	landed_on_spring = false
 	gear_fired = false
+	magnet_fired = false
 	dashed = false
 	jumped = false
 	double_jumped = false
@@ -453,6 +457,12 @@ func _step_motion(dt: float) -> void:
 		gear_cd = Config.JETPACK_TIME + Config.JETPACK_COOLDOWN
 		gear_fired = true
 		play_action("jump", Config.JETPACK_TIME)
+	if gear_pressed and gear == "magnet" and gear_cd <= 0.0:
+		# the Magnet: a pull that Match carries out (pickups fly in, machines are tugged)
+		magnet_t = Config.MAGNET_TIME
+		gear_cd = Config.MAGNET_TIME + Config.MAGNET_COOLDOWN
+		magnet_fired = true
+		play_action("use", 0.3)
 	if gear_pressed and gear == "bubbles":
 		bubbles_on = not bubbles_on
 	if gear_pressed and gear == "glider":

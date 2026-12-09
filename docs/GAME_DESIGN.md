@@ -133,7 +133,7 @@ the map: scrap veins pay for your defences and breaching tools, and Cheese Rain 
   A floating `x2 PAWS` / `x3 PAWS` badge and faint helper lines show who is hauling.
 - **Heavy Shove (G / hold L3):** roll the wheel 5-6 blocks forward: onto a spring or conveyor, or
   into a teammate's paws. You can't catch your own shove for a moment.
-- **Knocked loose:** bonks, traps, blasts, the cat paw and lava knock the wheel off (the carrier
+- **Knocked loose:** bonks, traps, Paperweights, blasts, the cat paw and lava knock the wheel off (the carrier
   can't take it back for 2 s). Respawning or being grabbed by Grapple Gloves drops it too.
 - **Returning:** a defender who touches their own dropped wheel snaps it straight home; one left
   alone rolls home after 20 s (at once if it falls in lava or off the world).

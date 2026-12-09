@@ -207,7 +207,7 @@ BW_TEST=menagerie_tool_upgrades,paw_props godot --headless --path . res://tests/
 
 | Step | File | Notes |
 |---|---|---|
-| Unit suite | `tests/test_runner.gd` / `.tscn` | 173 `test_*` funcs, about 2,600 checks. About 6 minutes headless per `docs/TEST_RESULTS.md`; the comment in `tools/check.sh` says up to 25 on a slow machine. Prints `RUN <name>` before each case, `PASS`/`FAIL` after, then `---- N checks, M failed ----`. |
+| Unit suite | `tests/test_runner.gd` / `.tscn` | 174 `test_*` funcs, about 2,700 checks. About 6 minutes headless per `docs/TEST_RESULTS.md`; the comment in `tools/check.sh` says up to 25 on a slow machine. Prints `RUN <name>` before each case, `PASS`/`FAIL` after, then `---- N checks, M failed ----`. |
 | Smoke | `tests/smoke_runner.gd` | Menu -> every page -> Cheese Race -> play -> dialogs -> win -> results -> rematch -> Free Build. `BW_SHOTS=dir` (with a display) saves screenshots; `BW_SIZE=WxH` sets the window. Mouse-capture checks are skipped headless (run under `xvfb-run` to include them). |
 | Pad | `tests/pad_runner.gd` | Every page reachable with a pad at 1280x800, min text 12 px. `BW_SHOTS=dir`. |
 | Net | `tools/net_check.sh` + `tests/net_client_test.tscn`, `tests/net_host_test.tscn` | Env: `BW_PORT`, `BW_URL`, `BW_NET_TEST` (`round`, `lobby`, `join`, `browser`), `BW_EXPECT_BOTS`, `BW_EXPECT_RATS`, `BW_EXPECT_MODE`, `BW_TLS_UNSAFE`, `BW_SERVER_LIST`. The wss case needs `openssl`. |
@@ -252,6 +252,8 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `paper_showcase` | Fixed set of papercraft shots | `OUT`, `SEED`, `CLS`, `STOP` |
 | `look_shot` | Graphics levels side by side with frame times | `OUT`, `MODE`, `LEVELS` |
 | `menagerie_showcase`, `moon_shot`, `eye_lights_shot` | Menagerie rig, day/night sky, machine eye lights | `OUT` (`GRAPHICS`, `LIGHTS`) |
+| `chalk_shot` | Menagerie chalk pathing: overview, a route, a tunnel, a trap (gold), the colony walled in (red, breach X), dusk fade; prints the frame cost of walling in | `OUT` |
+| `newgizmos_shot` | Paperweights hung under a slab (one armed, one down), the three sentries, a cracked wall wearing the crumple overlay, pinned machines, a White-Out bottle in flight and its splash, the Magnet's pull, and the new paw props | `OUT` |
 | `arena_shot` | An arena overview and its views | `ARENA`, `OUT`, `MODE`, `SEED`, `SHOTS` |
 | `export_art_slots` | Renders every block art slot into `art/blocks/` | - |
 | `arena_check`, `arena_secrets`, `arena_stats` (headless) | Arena fairness, routes, secrets, resources | `ARENAS`, `SEED` |
@@ -277,7 +279,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 16) whenever the wire format or block ids change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 17) whenever the wire format or block ids change.
 - `tools/make_paper_theme.tscn` regenerates `assets/ui/paper_office_theme.tres` from
   `UiKit.build_theme()`; the `paper_office_theme` test fails if the saved file and the code differ.
 
@@ -341,13 +343,14 @@ and listen to signals.
 ### 2.3 Blocks
 
 `Blocks` (`scripts/world/blocks.gd`): an anonymous `enum` of ids (`AIR`, `DIRT`, ... `SPAWNER`,
-`SENTRY_SCRAP`, `SENTRY_GLUE`, `COUNT`) and `DEFS`, one row per id **in the same order**:
+`SENTRY_SCRAP`, `SENTRY_GLUE`, `PAPERWEIGHT_BLUE`, `PAPERWEIGHT_RED`, `SENTRY_STAPLER`, `COUNT`) and `DEFS`, one row per id **in the same order**:
 `[name, hits to break (0 = indestructible), colour, solid, opaque cube, drop]`, drop being `""`,
 `"mat:<name>"`, `"scrap"`, `"cheese"` or `"item:<gadget id>"`. `_static_init` fills the lookup
 tables `SOLID`, `OPAQUE`, `TARGETABLE`, `HITS`, `COLOR`, `CHISELABLE`, `COPYABLE`. 36 painted
 colours (`PAINT_0..PAINT_35`, `PALETTE_SOLID` = 26 opaque, the rest glass). Helpers: `is_gate`,
-`is_trap`, `is_conveyor`, `is_machine`, `is_stash`, `is_team_block`, `solid_for(id, team)`,
-`rotate180(id)`.
+`is_trap`, `is_conveyor`, `is_machine`, `is_stash`, `is_team_block`, `is_paperweight`, `is_sentry`,
+`solid_for(id, team)`, `rotate180(id)`. Paperweights are non-solid blocks (nobody collides with the
+hanging cell) that count as placed traps (`is_placed_trap`, `trap_team`).
 
 Gadgets are block ids, so placing, digging, blasting, saving and network sync of a gadget is the
 same code path as dirt.
@@ -464,11 +467,60 @@ Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
 
   `ClassDefs.UPGRADES` maps each to its tool; `Icons.ALIAS` gives them the tool's icon;
   `PlayerController.shop_category` files them under Tools; they never enter a pocket.
-- Sentries: `scrap_sentry`, `glue_sentry` (50 scrap, `max` 3), tiers in `SCRAP_TIERS` /
-  `GLUE_TIERS`, wrench upgrades at `MM_UPGRADE` [0, 75, 150].
+- Sentries: `scrap_sentry`, `glue_sentry` (50 scrap, `max` 3) and `stapler_sentry` (45 scrap,
+  `max` 3), tiers in `SCRAP_TIERS` / `GLUE_TIERS` / `STAPLE_TIERS`, wrench upgrades at
+  `MM_UPGRADE` [0, 75, 150]. `sentry_kind(id)` / `sentry_tiers(kind)` map a block id to its
+  kind and table. The **Stapler Sentry** fires staples (4 / 5 / 6 dmg, range 9 / 10 / 11, 0.7 /
+  0.8 / 1.0 a second, 1 / 2 / 3 targets a volley) that **pin a lightweight machine**
+  (`Automaton.is_light()`: `body_r` <= 0.31 and not a boss - clampers, hounds, pouncers, foxes,
+  inklings, clockwork rats) in place for 1.5 / 1.5 / 2 s (`Automaton.pinned`, also `stun`);
+  heavy machines just take the damage. `pinned` rides in the autos snapshot (index 10) so the
+  view can draw the staple.
+- **Nests** are `Blocks.SPAWNER` blocks, `Blocks.HITS[SPAWNER]` = `Config.MM_SPAWNER_HITS` =
+  **42** dig hits (three times the old 14; about 10 s for a Digger), bursting into 14 scrap.
+  `MenagerieSystem.nests` is kept from the block grid on host and clients alike
+  (`on_block_changed`).
+- **Chalk pathing** (day only; `scripts/match/chalk_paths.gd` `ChalkPaths`, drawn by
+  `scripts/match/chalk_view.gd` `ChalkView`, both owned by `MenagerieView`): for every nest,
+  the route tonight's machines take to the vault, as dashed chalk on the floor. Presentation
+  only, and cheap:
+  - `ChalkPaths` has its **own `MenagerieSystem.NavField`** (goals: the vault platform cells at
+    `GROUND` over `base_zone(0)`, `rest_after` 0), so it runs on clients too (the authority's
+    `nav` is never read or built there) and never touches gameplay. The spec named `BotPath`
+    (the rats' A*); the machines steer on the flow field, so the chalk follows the field.
+  - **One route a nest**, traced on the finished field with the same `downhill` /
+    `planned_step` moves `_steer` uses (1 up, up to 3 down, pitfalls as floor, traps not
+    avoided), capped at `MAX_STEPS` 1200 cells.
+  - **When**: `world.block_changed` (any id change: blocks, gadgets, gates, sentries) marks it;
+    after `DEBOUNCE` 0.4 s of quiet the field is rebuilt a slice a tick
+    (`NavField.STEPS_PER_TICK` 260 cells) and then **one nest is traced a tick**; the new
+    routes swap in together (`version` bumps). A nest appearing or wrecked, or a new day,
+    retraces at once. Idle: `step()` does no work at all (`work` = 0). Night, or the match
+    over: `routes` is emptied. Test `menagerie_chalk_paths` keeps the worst single step under
+    12 ms while spamming blocks (about 3.5 ms here, the field slice plus one trace; while blocks
+    keep changing nothing runs at all).
+  - **Route flags** (`Route.flags`, a byte a cell): `F_TRAP` (a trap, sticky, squeaker in the
+    cell or a pitfall under it: **gold**), `F_ROOF` (solid rock 2-10 blocks above: a tunnel or
+    cave, so the view adds a faint see-through dotted line at `surface_y` and `F_MOUTH` marks
+    the first roofed cell for the tunnel-entry arrow), `F_DROP` (reached by a 2-4 block drop:
+    a down arrow on the ledge), `F_SEALED` (**red**).
+  - **Sealed**: when the field never reaches the nest (the colony walled itself in), the
+    machines' real fallback is to walk straight at `base_center(0)` and chew (see `_steer`),
+    so `_seal` draws that straight dig, red, from the nest toward the vault, and puts the
+    **breach X** on the first solid block of the colony's on that line (`placed_team`, a team
+    block, a gate or a sentry) - or, with none of theirs on it, the first solid block at all.
+    Past the breach the route rejoins the field if it is within `RESUME_LOOK` 8 cells.
+  - `ChalkView` builds **one `ArrayMesh`** from `routes` when `version` changes: surface 0 the
+    dashes (`chalk.gdshader`, depth-tested, `HOVER` 0.05 above the cell), surface 1 the ghost
+    line, mouth arrows and a copy of the breach X (`chalk_ghost.gdshader`, no depth test).
+    Corners curve through midpoints; dashes `DASH` 0.5 / `GAP` 0.35, width 0.13 jittered;
+    vertex colour is the chalk, `UV2` a random pair a stroke that the shaders scatter with the
+    `fade` uniform, so at dusk (`FADE_T` 1.2 s) the chalk lifts and blows away like dust and
+    the mesh is dropped. Shot rig: `tests/dev/chalk_shot.tscn`.
 - Online: `snapshot()` / `apply()` / `glide()`; player actions go through `try_use_equipped`
   (wrench, pump) and the `mm_ready` act.
-- Tests: the `menagerie_*` cases, `gloves_throw_machines`, `arenas_menagerie_both_bases`.
+- Tests: the `menagerie_*` cases (`menagerie_chalk_paths` for the chalk), `gloves_throw_machines`,
+  `arenas_menagerie_both_bases`.
 
 ### 2.10 Grapple Gloves (`scripts/match/grapple.gd`, `GrappleSystem`)
 
@@ -489,7 +541,9 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 | System | File | Notes |
 |---|---|---|
 | Siege machines (cannon, crane, dozer) | `siege.gd` (`SiegeSystem`) | Machines are blocks `CANNON` / `CRANE` / `DOZER`; registered on place; F pilots; rats can ride in a cannon barrel |
-| Mobile TNT and Impulse Grenades | `dynamite.gd` (`DynamiteSystem`) | Thrown objects with physics, max `DYNAMITE_MAX_ACTIVE` 16 |
+| Mobile TNT, Impulse Grenades and White-Out canisters | `dynamite.gd` (`DynamiteSystem`) | Thrown objects with physics, max `DYNAMITE_MAX_ACTIVE` 16. A `Stick` with `whiteout` set flies like a grenade, passes rats and bursts on the first solid thing it touches: `Match.whiteout_splash(pos, owner)` erases `world.damage`, `gate_damage` and `stash_hits` in the 3x3x3 patch and gives a battered sentry `WHITEOUT_SENTRY_REPAIR` 60 hp; repairs tally as `repairs`. Never placed (`try_place_gadget` refuses it; `try_use_equipped` throws it). Wire: entry index 7 of a stick |
+| Paperweight Ceiling Traps | `paperweights.gd` (`PaperweightSystem`), `paperweight_view.gd` | `Blocks.PAPERWEIGHT_*`, hung under a solid block (`try_place_gadget` demands a ceiling). `Match.paperweights.list` cell -> `Weight` {state ARMED / DROP / REST / WIND, drop, fall_to, owner}. An enemy rat or machine in the column within `PAPERWEIGHT_DROP` 4 blocks (own team walks under freely; nothing solid between) releases it: it falls at `PAPERWEIGHT_SPEED` 14 to the first floor below, squishing whoever its underside passes (Cat Attack `squish` fx; rats stunned `PAPERWEIGHT_STUN` 1.5 s and, in PvP, drop one cheese; machines take `PAPERWEIGHT_DMG` 40 and are stunned, credited to the trapper), rests `PAPERWEIGHT_REST` 0.8 s, then winds up over `PAPERWEIGHT_WIND` 10 s (click-whir). Only moving weights go in snapshots (`snapshot` / `apply`, snap key `pw`); the list itself follows the block grid |
+| Magnet (gear) | `Rat` (`magnet_t`, `magnet_fired`), `Match._magnet` | A press starts a `MAGNET_TIME` 0.9 s pull: loose cheese and scrap within `MAGNET_RANGE` 6 fly to the rat at `MAGNET_PULL` 14 (the normal pickup rule collects them; cheese is `yank`ed so no Relay Boost), and on the press every machine within range is tugged `MAGNET_TUG` 7 toward the rat (a boss half), knocked off balance and provoked. Cooldown `MAGNET_COOLDOWN` 5 s on the gear coaster. Online: the client keeps input flag bit 64 up while its pull runs; `NetServer.on_input` fires the server's copy once a cooldown, and `_simulate_rat`'s remote branch runs `_magnet` for it |
 | Wind-up Decoy | `windup.gd` (`WindupSystem`) | A `Rat` body outside `Match.rats`; copies its owner's `hat` and `stock` so it passes for them |
 | Meteors / Cat Attack | `meteors.gd`, `cat_attack.gd` | Extras |
 | Lava Rise, Flash Freeze, Fungal Outbreak, Class Roulette, Cheese Rain | `extras.gd` (`ExtrasSystem`) | Pure block changes, effects and toasts: nothing new on the wire |
@@ -574,8 +628,7 @@ Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
 - **Knocked loose:** `CaptureSystem.drop(r)` (2 s `CTC_DROP_LOCK` for that rat) is called beside
   every `drop_carried` on a bonk (`try_bonk`), trap, TNT blast, lava touch (`_lava_touch`),
   `drop_everything` (respawn, falls), rat removal, the cat paw (`cat_attack.gd`), crane / cannon
-  hits (`siege.gd`) and an admin team switch. There is no "Paperweight" item in the game; the
-  cat paw and blasts are the heavy hits.
+  hits (`siege.gd`), a Paperweight squish (`paperweights.gd` `_squish`) and an admin team switch.
 - **Heavy Shove:** `Match.drop_cheese` (G / hold L3) calls `capture.shove(r, look)` first when the
   rat carries a wheel: speed `CTC_SHOVE_SPEED` 5.5 + lift `CTC_SHOVE_LIFT` 3.0, ground friction
   `CTC_ROLL_FRICTION` 6 -> about 5.5 blocks; the shover is locked out `CTC_SHOVE_LOCK` 0.8 s, so a
@@ -583,7 +636,7 @@ Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
   `drop_cheese` action.
 - **Refusals:** teleporters ("No Giant Cheese Wheels through teleporters!", `_tele_check`), and the
   crumb trail drops crumbs behind a wheel carrier.
-- **Wire (`Net.PROTOCOL` 18):** snapshot key `cw` = `CaptureSystem.snapshot()` (per wheel `[team,
+- **Wire (`Net.PROTOCOL` 18; 19 on `a1-sauce`):** snapshot key `cw` = `CaptureSystem.snapshot()` (per wheel `[team,
   state, carrier, x, y, z, paws, helpers, loose_t]`, then `[stalemate_t, spotlight]`), read by
   `NetClient.on_snap` -> `CaptureSystem.apply` (which also sets `haul` on other rats for the look).
   Private packet `hl` = `[haul, haul_tired]` so the carrier's own game moves at the haul speed.
@@ -692,7 +745,7 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
   `DEFAULT_URL` (the repo's `main` branch on GitHub), the `burrow_wars/server_list_url` project
   setting, or `BW_SERVER_LIST`. Each server's `StatusServer` answers `GET /status` with JSON
   (`DedicatedServer.status()`). The list is empty today.
-- `Net.PROTOCOL` = 18 (17 after Cheese Express, 18 with Capture the Cheese): bump it whenever the wire format or block ids change.
+- `Net.PROTOCOL` = 19 (17 after Cheese Express or the chalk-pathing toys, 18 with Capture the Cheese, 19 once both met on `a1-sauce`): bump it whenever the wire format or block ids change.
 
 ---
 
@@ -755,7 +808,7 @@ Workshop all read these; never copy item lists into UI code.**
 | `FAV` | 1 (the Favorites pocket index) |
 | `TOOLS` | `["bonk", "wrench", "pumpgun"]` |
 | `BLOCKS` | `["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]` |
-| `GIZMOS` | `["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "teleporter", "trap", "sticky", "pitfall", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry"]` |
+| `GIZMOS` | `["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
 | `POCKET_ORDER` | `{tools: TOOLS, blocks: BLOCKS, gizmos: GIZMOS}`: home pocket and flip order |
 | `DEFAULT_STARS` | per class: digger dynamite/ladder/chisel; scout spring/trap/bonk; builder teamblock/gate/spring; saboteur tnt/dynamite/trap; maestro chisel/pantograph/paintbrush |
 | `role_of(it)`, `pocket_of(it)` | Home pocket name / index (never Favorites; "" / -1 for gear, abilities, cheese, scrap, upgrades) |
@@ -851,6 +904,8 @@ range, eye lights. `GameSession.apply_graphics()` applies it live: `VoxelWorld.s
 | `fx_hue.gdshader` | `FxSprite` recolouring |
 | `rat_rim.gdshader` (new) | `RatSprite.material_override`: unshaded billboard (fixed-Y) cut-out with a warm rim light, strongest on the top edge. `RatSprite` sets uniform `tex` whenever the frame texture changes (`_rim.set_shader_parameter("tex", tex)`); `RIM_STRENGTH` 0.55. |
 | `warm_rim_shell.gdshader` (new) | `next_pass` on loose cheese: an inside-out, 12% bigger warm shell. Built by `MatchView.cheese_material()`, cached per `PaperKit.look`. |
+| `crumple.gdshader` (new) | `CrumpleView` (`scripts/match/crumple_view.gd`, a `MultiMeshInstance3D` owned by `MatchView`): one slightly oversized box skin per damaged block, cracked gate or blasted stash, its crease depth from `INSTANCE_CUSTOM.x` (the damage ratio the `"hit"` fx carries) and its fold pattern from `.y` (a per-cell seed). Fed by `MatchView` on `"hit"`, cleared on `"break"`, on any block change (`VoxelWorld.block_changed`) and by a White-Out splash (`clear_around`). Replaces the old flat crack box. |
+| `chalk.gdshader`, `chalk_ghost.gdshader` (new) | `ChalkView`: the Menagerie's day-phase chalk routes. Unshaded, vertex-coloured dashes; `fade` 0-1 scatters the strokes by `UV2` and thins them (blown chalk dust). The ghost variant has no depth test (the dotted line over a tunnel, the breach X through a wall). |
 
 `PaperKit.mat(color, kind, rim, grain)` returns a **cached, shared** `ShaderMaterial` keyed by its
 arguments: **never change one in place** (`.duplicate()` first, as `cheese_material()` does).
@@ -888,7 +943,7 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   prop kind (`mallet`, `cube`, `gate`, `chisel`, `brush`, `pantograph`, `ladder`, `spring`,
   `wallspring`, `highway`, `conveyor`, `teleporter`, `grenade`, `tnt`, `tnt_crate`, `trap`,
   `sticky`, `pitfall`, `squeaker`, `cheese`, `windup`, `stash`, `cannon`, `crane`, `dozer`,
-  `sentry`, `glue_sentry`); `kind_of` returns "" for `pumpgun` / `wrench`, `"gadget"` (a folded box)
+  `sentry`, `glue_sentry`, `stapler`, `paperweight`, `whiteout`); `kind_of` returns "" for `pumpgun` / `wrench`, `"gadget"` (a folded box)
   for anything unlisted. `colour_of` gives cubes their block's colour. Test `paw_props` requires
   **every gizmo to have its own unique kind**.
 
@@ -1093,10 +1148,11 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 ### 6.1 Branches and git
 
-- **Working branch: `feat/capture-the-cheese`** (Capture the Cheese), cut from
-  `feat/cheese-express` (Cheese Express, itself cut from `feat/paper-office-ui-theme` at `2f35e57`);
-  all three are pushed to origin. Merge them back into `feat/paper-office-ui-theme` when the user
-  is happy with them.
+- **Working branch: `a1-sauce`**: `feat/capture-the-cheese` (Capture the Cheese, cut from
+  `feat/cheese-express`, itself cut from `feat/paper-office-ui-theme` at `2f35e57`) with
+  `feat/menagerie-chalk-pathing` (chalk pathing, Paperweight, White-Out, crumple overlay, Stapler
+  Sentry, Magnet) merged in. Every one of these branches is pushed to origin; `a1-sauce` is the
+  one that has everything.
 - `origin/main` is at `119f2d9` "Windows build: stamp version 2.3.0" - the v2.3.0 exe build - and
   is behind the working branch. The local `main` ref in this clone is older still (`d92fd47`);
   fetch before comparing.
@@ -1150,6 +1206,8 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 | **Capture the Cheese** (branch `feat/capture-the-cheese`): a fourth mode - steal the enemy's Giant Cheese Wheel and bring it to your pedestal while yours is home; Team Haul speeds (45/65/80/92%), Heavy Shove, drops on bonks / traps / lava, instant return and 20 s auto-return, 45 s stalemate spotlight; setup page, `--mode capture_the_cheese`, HUD line, results tallies, bots with Offense / Escort / Defense roles | `CaptureSystem`, `CaptureView`, `Rat.haul`, `Config.CTC_*`, `BotBrain._capture_retarget`; `Net.PROTOCOL` 18; tests `ctc_*` | (this commit) |
 | **Cheese Express** (branch `feat/cheese-express`): loose cheese moved by springs, wall springs, conveyors, Impulse Grenades or a cannon glows and banks itself in any base, with bonus scrap (net distance x unique gizmos) to that team's pool; callouts, hijacks, CHEESE ENGINEER ribbon | `CheeseExpress`, `Match._step_pickups`, `Match.gizmo_team`, `SiegeSystem.barrel_cheese`, `MatchView._express_look`; `Net.PROTOCOL` 17; tests `express_*` | (this commit) |
 | Spectator camera (F6 follow / free, auto-follow when knocked out), F1 hide HUD, admin panel (F7: kick, ban, team, home, end match, pause bots, message, make admin, server password) | `SpectatorCam`, `PlayerController.spectate`, `AdminTools`, `AdminPanel`, `Net.admins/banned/admin_password`; tests `spectator_cam`, `admin_tools` | (this commit) |
+| Five new toys: **Paperweight Ceiling Trap** (gizmo, hung under a block, drops 4 and squishes enemies and machines, winds back up in 10 s), **White-Out Repair Canister** (thrown; mends cracked blocks, gates and sentries in a 3x3x3 patch), **Crumpled Paper damage overlay** (`CrumpleView` + `crumple.gdshader`), **Stapler Sentry** (Menagerie; staples pin light machines 1.5 s), **Magnet** gear (pulls loose cheese and scrap within 6 blocks, tugs machines). Four new icons. `Net.PROTOCOL` 17 | `PaperweightSystem`, `PaperweightView`, `DynamiteSystem` (`whiteout`), `Match.whiteout_splash` / `_magnet`, `CrumpleView`, `MenagerieSystem.STAPLE_TIERS`, `Blocks`, `ClassDefs`, `PawProps`, `Rat`, `NetServer` / `NetClient`; tests `paperweight_trap`, `whiteout_canister`, `crumple_overlay`, `stapler_sentry`, `magnet_gear`; rig `newgizmos_shot` | (this commit) |
+| Branch `feat/menagerie-chalk-pathing`: nests take 42 hits (x3); day-phase **chalk pathing** (one route a nest, debounced, sliced; gold over traps, red + breach X when sealed, tunnel ghost line, dusk fade) | `ChalkPaths`, `ChalkView`, `chalk*.gdshader`, `MenagerieView`, `Config.MM_SPAWNER_HITS`; tests `menagerie_mode`, `menagerie_chalk_paths`; rig `chalk_shot` | (this commit) |
 | Colony bots repair and upgrade sentries and buy their own tool upgrades; machine hp x 0.9, speed x 0.7 (`MM_AUTO_SPEED`) | `BotBrain` (`tinker`, `_shop`), `Config.BOT_MM_*`, `MM_HP_MULT`; test `menagerie_bots_tinker` | (this commit) |
 | `CLAUDE.md` (rules; points here) | `CLAUDE.md` | `72b600f` |
 | Match-point music (Cheese Race within 3, Scrap Race last 10%) | `Match.match_point`, `Sfx.hurry`, `Config.HURRY_*`; test `music_hurry` | `a03b5b8` |
@@ -1185,14 +1243,20 @@ one-block tunnels; Steam not started; macOS and Windows builds unsigned.
 
 Also:
 - **Last full gate (2026-12-09, `tools/check.sh` at `31f8b8e`, every step):** import, boot, smoke
-  (219 checks, 3 skipped headless, 0 failed), unit suite (173 tests, 2,658 checks, 0 failed,
+  (219 checks, 3 skipped headless, 0 failed), unit suite (174 tests, 2,719 checks, 0 failed,
   278 s on 4 cores), controller run, and all nine multiplayer steps including `wss://`. Exit 0.
+  After the five new toys (same day): unit suite 180 tests, 2,798 checks, 0 failed; smoke 0
+  failed; the multiplayer steps not re-run (the Magnet's input bit and the `pw` snapshot key
+  are covered by unit tests only).
 - Large files: `scripts/ui/hud.gd` 3154 lines, `scripts/match/match.gd` 2956,
   `scripts/match/menagerie.gd` 2628 (`tests/test_runner.gd` 10307). Split plan in
   `docs/CODE_REVIEW.md`; one file per branch, full gate each time.
-- Bots never use class abilities, siege machines, Mobile TNT, the chisel or the pantograph, and
-  don't buy sentries in the Menagerie (they do repair and upgrade them, and buy their own tool
-  upgrades).
+- Bots never use class abilities, siege machines, Mobile TNT, White-Out, paperweights, the
+  Magnet, the chisel or the pantograph, and don't buy sentries in the Menagerie (they do repair
+  and upgrade them, and buy their own tool upgrades). `BotPath` does not know paperweights hang
+  overhead, and the chalk routes only tint floor traps gold, so a paperweight shows no gold.
+- Sentries, including the Stapler Sentry, pick targets by distance; a stapler prefers unpinned
+  light machines but will staple heavies for the damage alone.
 - No crash reporting and no feedback link.
 - Steam integration and macOS signing / notarisation not started.
 - The developer is making the final art and sound; new files drop in at the same paths

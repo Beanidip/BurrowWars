@@ -89,12 +89,18 @@ const SHOP := [
 		"desc": "An automatic turret that shoots scrap at automatons. Whack it with the Tinker Wrench to repair it (1 scrap) or, in full repair, upgrade it: twin barrels (16 scrap), then a rotary cannon (28 scrap)."},
 	{"id": "glue_sentry", "name": "Glue Sentry", "kind": "gadget", "qty": 1, "cost": 50, "max": 3, "menagerie": true,
 		"desc": "Sprays glue that slows automatons down. Upgrade with the Tinker Wrench: a wide spray (16 scrap), then glue that pools on the ground and keeps slowing everything that walks through (28 scrap)."},
+	{"id": "stapler_sentry", "name": "Stapler Sentry", "kind": "gadget", "qty": 1, "cost": 45, "max": 3, "menagerie": true,
+		"desc": "Fires metal staples at automatons: a hit pins a lightweight machine (a Hound, Pouncer Cat, Cheese Fox, Clamper, Inkling or Clockwork Rat) to the spot for 1.5 s; heavy ones only take the hit. Whack it with the Tinker Wrench to repair it, or in full repair to upgrade it: twin staples, then a staple storm that pins three at once for 2 s."},
 	{"id": "pump_speed", "name": "Pump Speed", "kind": "upgrade", "qty": 1, "cost": Config.MM_UP_COST[0], "tiers": Config.MM_UP_COST, "menagerie": true,
 		"desc": "Upgrades your Pump Gun, 3 tiers: each tier pumps faster and swells a machine more with every pump, so it bursts sooner - and a boss loses more hp each time you blow it up."},
 	{"id": "pump_blast", "name": "Burst Blast", "kind": "upgrade", "qty": 1, "cost": Config.MM_UP_COST[0], "tiers": Config.MM_UP_COST, "menagerie": true,
 		"desc": "Upgrades your Pump Gun, 3 tiers: a machine you pump till it bursts blasts a wider area round it (3.6 blocks, then 4.6, 5.6, 6.6) and hits harder each tier."},
 	{"id": "wrench_swing", "name": "Wrench Swing", "kind": "upgrade", "qty": 1, "cost": Config.MM_UP_COST[0], "tiers": Config.MM_UP_COST, "menagerie": true,
 		"desc": "Upgrades your Tinker Wrench, 3 tiers: every whack also hits the machines round the one you strike (a wider swing each tier), throws them all back harder and does more damage."},
+	{"id": "paperweight", "name": "Paperweight x2", "kind": "gadget", "qty": 2, "cost": 7,
+		"desc": "A glass paperweight hung from a ceiling: aim at the underside of a block. An enemy rat or an automaton walking under it brings it down, up to 4 blocks, and is squished flat for 1.5 s: enemy rats drop a cheese, machines take a hit. It winds back up to the ceiling over 10 s and waits again. Your own team walks under it safely."},
+	{"id": "whiteout", "name": "White-Out x2", "kind": "gadget", "qty": 2, "cost": 6,
+		"desc": "A bottle of correction fluid. {place} throws it; where it splashes, every cracked block and Team Gate in a 3x3x3 patch is as good as new, and a battered sentry gets 60 hp back."},
 	{"id": "ice", "name": "Ice x4", "kind": "mat", "qty": 4, "cost": 3,
 		"desc": "Slippery block. Flip to it in your Blocks pocket (3), place with right mouse."},
 	{"id": "jetpack", "name": "Jetpack", "kind": "gear", "qty": 1, "cost": 14,
@@ -109,6 +115,8 @@ const SHOP := [
 		"desc": "A clockwork rat in your colours, wearing your name and holding a Golden Cheese high. {place} sets it marching the way you face: it hops up steps, turns at walls and drops crumbs like a real carrier. An enemy who bonks it gets a TNT blast. Left alone it goes off after 20 s."},
 	{"id": "squeaker", "name": "Squeaker Pad", "kind": "gadget", "qty": 1, "cost": 15,
 		"desc": "An alarm on the floor: when an enemy steps on it, it squeaks for everyone nearby and drops a beacon your team sees for 8 s. Three squeaks, then it's spent."},
+	{"id": "magnet", "name": "Magnet", "kind": "gear", "qty": 1, "cost": Config.MAGNET_COST,
+		"desc": "An office horseshoe magnet. Press {gear}: for a moment every loose scrap and dropped cheese within 6 blocks flies straight to you, and the clockwork machines near you are tugged off balance toward you (onto your Pitfalls, under your Paperweights). 5 s to recharge. One piece of gear at a time."},
 	{"id": "shroombag", "name": "Mushroom Bag", "kind": "gear", "qty": 1, "cost": Config.SHROOM_BAG_COST,
 		"desc": "Comes with 5 mushrooms and holds up to 10. Breaking mushroom blocks fills it (instead of the boost there and then). Press {gear} to eat one: 6 s of faster running and quick stamina. One piece of gear at a time."},
 	{"id": "gloves", "name": "Rat Grapple Gloves", "kind": "gear", "qty": 1, "cost": Config.GLOVES_COST,
@@ -150,7 +158,7 @@ static func shop_in_order(menagerie := false) -> Array:
 	return out
 
 
-const GADGETS := ["ladder", "spring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun"]
+const GADGETS := ["ladder", "spring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry"]
 const GADGET_NAME := {
 	"ladder": "Ladder", "spring": "Spring", "highway": "Highway", "conveyor": "Conveyor",
 	"trap": "Mouse Trap", "tnt": "TNT", "gate": "Team Gate",
@@ -158,6 +166,7 @@ const GADGET_NAME := {
 	"cannon": "Scrap Cannon", "crane": "Wrecking Crane", "dozer": "Bulldozer", "teamblock": "Team Block", "stash": "Team Stash",
 	"decoy": "Cheese Decoy", "squeaker": "Squeaker Pad", "windup": "Wind-up Decoy", "teleporter": "Teleporter",
 	"scrap_sentry": "Scrap Sentry", "glue_sentry": "Glue Sentry", "wrench": "Tinker Wrench", "pumpgun": "Pump Gun",
+	"paperweight": "Paperweight", "whiteout": "White-Out", "stapler_sentry": "Stapler Sentry",
 }
 
 
@@ -166,7 +175,7 @@ const UPGRADES := {"pump_speed": "Pump Gun", "pump_blast": "Pump Gun", "wrench_s
 const UPGRADE_TIERS := 3
 
 ## Gear: one piece worn at a time in the gear slot (R uses it).
-const GEAR := {"jetpack": "Jetpack", "shield": "Rat Knight Shield", "bubbles": "Bubble Shoes", "gloves": "Rat Grapple Gloves", "shroombag": "Mushroom Bag", "glider": "Paper Airplane"}
+const GEAR := {"jetpack": "Jetpack", "shield": "Rat Knight Shield", "bubbles": "Bubble Shoes", "gloves": "Rat Grapple Gloves", "shroombag": "Mushroom Bag", "glider": "Paper Airplane", "magnet": "Magnet"}
 
 
 static func price(cls: Dictionary, item_id: String, free_mode: bool) -> int:
@@ -217,6 +226,8 @@ static func gadget_block(id: String, team: int, facing: Vector3) -> int:
 		"dozer": return Blocks.DOZER
 		"scrap_sentry": return Blocks.SENTRY_SCRAP
 		"glue_sentry": return Blocks.SENTRY_GLUE
+		"stapler_sentry": return Blocks.SENTRY_STAPLER
+		"paperweight": return Blocks.PAPERWEIGHT_BLUE if team == 0 else Blocks.PAPERWEIGHT_RED
 		"conveyor":
 			if absf(facing.x) >= absf(facing.z):
 				return Blocks.CONV_XP if facing.x >= 0.0 else Blocks.CONV_XN

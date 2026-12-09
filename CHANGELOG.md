@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - `a1-sauce` (everything together)
+
+`feat/capture-the-cheese` (with Cheese Express) and `feat/menagerie-chalk-pathing` merged into one branch.
+
+| Change | Files |
+|---|---|
+| Merge: White-Out canisters and Impulse Grenades share the dynamite fuse code (an Impulse Grenade still counts for Cheese Express); `Net.PROTOCOL` 19 | `scripts/match/dynamite.gd`, `scripts/match/match.gd`, `scripts/net/net.gd` |
+| A **Paperweight** squish knocks a Giant Cheese Wheel loose in Capture the Cheese; test `ctc_paperweight_drops_wheel` | `scripts/match/paperweights.gd`, `tests/test_runner.gd` |
+
 ## Unreleased - Capture the Cheese (branch `feat/capture-the-cheese`)
 
 | Change | Files |
@@ -23,6 +32,21 @@
 | **CHEESE ENGINEER** ribbon (top priority): the most Express bonus scrap for your own team, 10 or more | `scripts/match/ribbons.gd`, `docs/CONTROLS.md` |
 | Online: express pickups carry their gizmo count and distance in the snapshot; `Net.PROTOCOL` 17 | `scripts/net/net_server.gd`, `scripts/net/net_client.gd`, `scripts/net/net.gd` |
 | Tests `express_math`, `express_gizmos`, `express_bank_and_hijack`, `express_reset_and_sync`; screenshot rig `tests/dev/express_shot.tscn`; a loading-screen tip | `tests/`, `scripts/ui/loading_screen.gd`, `docs/GAME_DESIGN.md`, `docs/BALANCE.md`, `docs/DEV_GUIDE.md` |
+
+## Unreleased - Menagerie chalk pathing (branch `feat/menagerie-chalk-pathing`)
+
+Branched from `feat/paper-office-ui-theme`.
+
+| Change | Files |
+|---|---|
+| **Paperweight Ceiling Trap** (Gizmos, 7 scrap for two): hung under any block (aim at its underside). An enemy rat, bot or machine walking underneath - within 4 blocks, nothing in between - brings it down fast; whoever it passes is squished flat the Cat Attack way: 1.5 s stun, and in PvP one cheese dropped; a machine takes 40 (a hound dies) and the trapper gets the kill. It rests 0.8 s on the floor, then clicks and whirs back up to the ceiling over 10 s. Your own team walks under it freely. Dig it up like any placed trap. Moving weights are in the snapshot, so clients see the drop | `scripts/match/paperweights.gd`, `scripts/match/paperweight_view.gd`, `scripts/world/blocks.gd`, `scripts/match/match.gd`, `scripts/core/config.gd`, `scripts/match/game_session.gd`, `scripts/net/*`, `scripts/actors/paw_props.gd`, `tests/test_runner.gd` (`paperweight_trap`) |
+| **White-Out Repair Canister** (Gizmos, thrown, 6 scrap for two): flies like an Impulse Grenade, passes rats and bursts on the first thing it hits. Every cracked block, cracked Team Gate and blasted stash in the 3x3x3 patch is as new, and a battered Menagerie sentry gets 60 hp back ("FIXED x4"). Repairs only: it builds nothing and never damages | `scripts/match/dynamite.gd`, `scripts/match/match.gd` (`whiteout_splash`), `scripts/match/contraption_view.gd`, `scripts/match/match_view.gd`, `tests/test_runner.gd` (`whiteout_canister`) |
+| **Crumpled Paper damage overlay**: a damaged block, gate or stash wears a crumpled-paper skin whose creases deepen with every hit, so block health reads at a glance. One `MultiMesh`, cleared when the block changes or a White-Out mends it. Replaces the single flat crack box | `scripts/match/crumple_view.gd`, `assets/shaders/crumple.gdshader`, `scripts/match/match_view.gd`, `tests/test_runner.gd` (`crumple_overlay`) |
+| **Stapler Sentry** (Gizmos, Menagerie only, 45 scrap, three a colony): fires staples that pin lightweight machines (clampers, hounds, pouncers, foxes, inklings, clockwork rats) to the floor for 1.5 s; tiers 2 and 3 (75 / 150 scrap with the wrench) staple two then three machines a volley, further and faster, and pin 2 s at tier 3. Heavy machines only take the damage (4 / 5 / 6) | `scripts/match/menagerie.gd` (`STAPLE_TIERS`, `_fire_staples`), `scripts/actors/automaton.gd` (`pinned`, `is_light`), `scripts/match/menagerie_view.gd`, `scripts/world/blocks.gd`, `tests/test_runner.gd` (`stapler_sentry`) |
+| **Magnet** (Gear, 12 scrap): press Tab and every loose scrap and dropped cheese within 6 blocks flies straight to you (picked up on arrival; no Relay Boost), and metal machines near you are tugged a step toward you and knocked off balance (bosses half) - pull them onto a pitfall or under a paperweight. 0.9 s pull, 5 s recharge. Works online (input flag bit 64) | `scripts/actors/rat.gd`, `scripts/match/match.gd` (`_magnet`), `scripts/match/class_defs.gd`, `scripts/net/net_server.gd`, `scripts/net/net_client.gd`, `tests/test_runner.gd` (`magnet_gear`) |
+| Four new icons (paperweight, White-Out, stapler sentry, magnet) in the generated sheet; papercraft paw props for the three gizmos; `Net.PROTOCOL` 17 (new block ids, stick flag, `pw` snapshot key); the Menagerie workshop now lists three sentries | `tools/make_icons.py`, `assets/icons/icons.png`, `scripts/ui/icon_sheet.gd`, `scripts/actors/paw_props.gd`, `scripts/net/net.gd`, `tests/dev/newgizmos_shot.*` |
+| **Nests are three times as tough**: an automaton nest takes 42 dig hits to wreck (`Config.MM_SPAWNER_HITS`; was 14), about 10 s for a Digger, still bursting into 14 scrap. Cracks and the hits counter scale with the new total | `scripts/core/config.gd`, `tests/test_runner.gd` (`menagerie_mode`), `docs/MECHANICAL_MENAGERIE.md` |
+| **Chalk pathing** (day phase): from every nest a dashed hand-drawn chalk line on the floor shows the exact route tonight's machines will take to the vault, worked out with the machines' own route field. One route a nest, redone 0.4 s after the last block or gadget change, the field rebuilt a slice a frame and one nest traced a frame (no frame spikes; nothing computed when nothing changes, nothing at night). Cream chalk in the open (hugs the floor, steps up single blocks, curves round corners, a down arrow on 2-4 block drops); in tunnels and caves the dashes run on the tunnel floor with a faint see-through dotted line and a tunnel-mouth arrow at the surface; **gold** across traps, sticky paper, squeakers and pitfalls (the machines walk into them: the killbox is live); **red** with a red **breach X** on the team block, gate or sentry the machines chew first when the colony is walled in. One `ArrayMesh`, two shaders; at dusk the chalk blows away like dust | `scripts/match/chalk_paths.gd`, `scripts/match/chalk_view.gd`, `assets/shaders/chalk.gdshader`, `assets/shaders/chalk_ghost.gdshader`, `scripts/match/menagerie_view.gd`, `tests/test_runner.gd` (`menagerie_chalk_paths`), `tests/dev/chalk_shot.*`, `docs/DEV_GUIDE.md`, `docs/MECHANICAL_MENAGERIE.md` |
 
 ## Unreleased - Paper & Office-Supply UI theme (branch `feat/paper-office-ui-theme`)
 

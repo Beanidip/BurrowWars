@@ -13,7 +13,7 @@ enum {
 	PAINT_24, PAINT_25, PAINT_26, PAINT_27, PAINT_28, PAINT_29, PAINT_30, PAINT_31, PAINT_32, PAINT_33, PAINT_34, PAINT_35,
 	STASH_BLUE, STASH_RED, BUBBLE, DECOY_BLUE, DECOY_RED, SQUEAK_BLUE, SQUEAK_RED,
 	TELE_IN_BLUE, TELE_IN_RED, TELE_OUT_BLUE, TELE_OUT_RED, SETUP_WALL,
-	SPAWNER, SENTRY_SCRAP, SENTRY_GLUE, COUNT
+	SPAWNER, SENTRY_SCRAP, SENTRY_GLUE, PAPERWEIGHT_BLUE, PAPERWEIGHT_RED, SENTRY_STAPLER, COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -126,6 +126,11 @@ const DEFS := [
 	["Automaton Nest", Config.MM_SPAWNER_HITS, Color(0.46, 0.20, 0.16), true, true, ""],
 	["Scrap Sentry", 3, Color(0.62, 0.46, 0.30), true, false, "item:scrap_sentry"],
 	["Glue Sentry", 3, Color(0.86, 0.72, 0.24), true, false, "item:glue_sentry"],
+	# Paperweight Ceiling Trap (PaperweightSystem): hangs under a ceiling block, in team colours; nobody collides with the hanging cell
+	["Paperweight", 1, Color(0.56, 0.60, 0.68), false, false, "item:paperweight"],
+	["Paperweight", 1, Color(0.56, 0.60, 0.68), false, false, "item:paperweight"],
+	# the colony's third sentry (Menagerie): staples that pin lightweight machines
+	["Stapler Sentry", 3, Color(0.50, 0.52, 0.58), true, false, "item:stapler_sentry"],
 ]
 
 const PALETTE_SIZE := 36
@@ -255,14 +260,22 @@ static func tele_team(id: int) -> int:
 
 static func is_placed_trap(id: int) -> bool:
 	## Traps a player places: tough for the other team, quick for their own.
-	return is_trap(id) or is_sticky(id) or is_pit(id) or id == WALL_SPRING or is_squeaker(id)
+	return is_trap(id) or is_sticky(id) or is_pit(id) or id == WALL_SPRING or is_squeaker(id) or is_paperweight(id)
+
+
+static func is_paperweight(id: int) -> bool:
+	return id == PAPERWEIGHT_BLUE or id == PAPERWEIGHT_RED
+
+
+static func is_sentry(id: int) -> bool:
+	return id == SENTRY_SCRAP or id == SENTRY_GLUE or id == SENTRY_STAPLER
 
 
 static func trap_team(id: int) -> int:
 	## The team a trap block belongs to by its colour, or -1 (wall springs).
-	if id == TRAP_BLUE or id == STICKY_BLUE or id == PIT_BLUE or id == SQUEAK_BLUE or id == DECOY_BLUE:
+	if id == TRAP_BLUE or id == STICKY_BLUE or id == PIT_BLUE or id == SQUEAK_BLUE or id == DECOY_BLUE or id == PAPERWEIGHT_BLUE:
 		return 0
-	if id == TRAP_RED or id == STICKY_RED or id == PIT_RED or id == SQUEAK_RED or id == DECOY_RED:
+	if id == TRAP_RED or id == STICKY_RED or id == PIT_RED or id == SQUEAK_RED or id == DECOY_RED or id == PAPERWEIGHT_RED:
 		return 1
 	return -1
 
@@ -302,5 +315,6 @@ static func rotate180(id: int) -> int:
 		SQUEAK_BLUE: return SQUEAK_RED
 		TELE_IN_BLUE: return TELE_IN_RED
 		TELE_OUT_BLUE: return TELE_OUT_RED
+		PAPERWEIGHT_BLUE: return PAPERWEIGHT_RED
 	return id
 

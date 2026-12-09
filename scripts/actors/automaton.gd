@@ -27,6 +27,7 @@ var target_rat := -1
 var pumps := 0.0                    # Pump Gun: how inflated it is (bursts at pumps_needed())
 var pump_idle := 0.0                # seconds since the last pump
 var glued := 0.0                    # seconds of glue left (slower)
+var pinned := 0.0                   # seconds left stapled to the spot by a Stapler Sentry (it is stunned as long; the view draws the staple)
 var detour_goal := Vector3.ZERO     # a way round a death hot spot (see MenagerieSystem._reroute)
 var detour_goal_t := 0.0
 var reroute_t := 0.0
@@ -77,6 +78,12 @@ func setup_auto(world: VoxelWorld, p_uid: int, p_kind: String) -> void:
 
 func is_boss() -> bool:
 	return bool(def.get("boss", false))
+
+
+func is_light() -> bool:
+	## Lightweight: a staple pins it (Hounds, Pouncer Cats, Cheese Foxes,
+	## Clampers, Inklings, Clockwork Rats); the breachers and bosses are too heavy.
+	return body_r <= 0.31 and not is_boss()
 
 
 func carry_cap() -> int:
@@ -154,6 +161,7 @@ func tick_status(dt: float) -> void:
 	attack_cd = maxf(0.0, attack_cd - dt)
 	skill_cd = maxf(0.0, skill_cd - dt)
 	glued = maxf(0.0, glued - dt)
+	pinned = maxf(0.0, pinned - dt)
 	last_hit += dt
 	if state_t > 0.0:
 		state_t -= dt

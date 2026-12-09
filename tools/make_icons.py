@@ -454,6 +454,53 @@ def _(i):
     i.rect(7, 0, 8, 4, YEL)
     i.pts([(5, 3), (6, 4), (9, 4), (10, 3)], YEL)   # "place it here" arrow
 
+# ---------------------------------------------------------------- the office gizmos
+@icon("paperweight")
+def _(i):
+    # a glass dome on a stone disc, hung by a string
+    i.rect(7, 0, 8, 4, WOOD_L)
+    i.rect(6, 4, 9, 5, YEL_D)                    # the hook
+    i.disc(8, 10, 4.2, ICE)
+    i.disc(8, 10, 2.8, ICE_L)
+    i.pts([(6, 7), (7, 7)], WHITE)               # the glint
+    i.rect(3, 13, 12, 15, STONE)
+    i.rect(3, 13, 12, 13, STONE_L)
+
+@icon("whiteout")
+def _(i):
+    # a squat white bottle, black cap, blue label with a red stripe
+    i.rect(6, 1, 9, 3, BLACK)
+    i.rect(4, 4, 11, 14, WHITE)
+    i.rect(4, 4, 4, 14, STONE_L); i.rect(11, 4, 11, 14, STONE_L)
+    i.rect(5, 7, 10, 11, BLUE_L)
+    i.rect(5, 9, 10, 9, RED)
+    i.pts([(6, 5), (6, 6)], ICE_L)
+
+@icon("stapler_sentry")
+def _(i):
+    # a desk stapler on a turret base
+    i.rect(2, 12, 13, 14, WOOD)
+    i.rect(7, 10, 8, 11, STEEL_D)
+    i.rect(2, 8, 13, 10, BLACK)                  # the base
+    i.rect(3, 5, 12, 7, STEEL)                   # the arm
+    i.rect(3, 5, 12, 5, STEEL_L)
+    i.rect(10, 3, 12, 4, RED)                    # the button
+    i.rect(2, 8, 4, 8, STEEL_L)                  # a staple at the mouth
+    i.pts([(0, 9), (1, 9)], STEEL_L)
+
+@icon("magnet")
+def _(i):
+    # a red horseshoe magnet with steel tips, pulling a scrap flake
+    for x in (2, 3, 10, 11):
+        i.rect(x, 2, x, 9, RED)
+    i.rect(2, 9, 6, 12, RED); i.rect(8, 9, 11, 12, RED)
+    i.rect(3, 12, 5, 13, RED); i.rect(9, 12, 11, 13, RED)   # the bend
+    i.rect(4, 11, 10, 13, RED)
+    i.rect(2, 2, 3, 3, STEEL_L); i.rect(10, 2, 11, 3, STEEL_L)   # the poles
+    i.rect(2, 4, 3, 4, RED_D); i.rect(10, 4, 11, 4, RED_D)
+    i.pts([(6, 0), (7, 1), (6, 2)], SCRAP)       # a flake flying in
+    i.pts([(5, 1), (8, 1)], STEEL_L)
+
 # ---------------------------------------------------------------- menu buttons
 @icon("online")
 def _(i):

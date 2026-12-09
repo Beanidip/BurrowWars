@@ -27,6 +27,7 @@ class Stick:
 	var resting := false
 	var spring_cd := 0.0
 	var impulse := false       # an Impulse Grenade
+	var whiteout := false      # a White-Out canister: flies like a grenade, splashes (Match.whiteout_splash) on the first thing it hits
 	var stuck := false         # (impulse) stuck where it hit
 	var age := 0.0
 	var stuck_to: Rat = null   # (impulse, authority) the rat it stuck to
@@ -67,8 +68,9 @@ func try_throw(rat: Rat, look: Vector3, gentle: bool, kind := "dynamite") -> Str
 		var flat := Vector3(dir.x, 0, dir.z).normalized() if Vector2(dir.x, dir.z).length() > 0.01 else Vector3.ZERO
 		start = rat.position + flat * 0.2 + Vector3(0, 0.15, 0)
 		vel = Vector3(0, -1.0, 0)
-	var s := spawn(start, vel, rat.id, Config.IMPULSE_FLIGHT if kind == "impulse" else -1.0)
+	var s := spawn(start, vel, rat.id, Config.IMPULSE_FLIGHT if kind != "dynamite" else -1.0)
 	s.impulse = kind == "impulse"
+	s.whiteout = kind == "whiteout"
 	rat.play_action("use", 0.3)
 	m.fx.emit("throw", start, null)
 	return ""
@@ -105,7 +107,7 @@ func step(dt: float) -> void:
 		s.spring_cd = maxf(0.0, s.spring_cd - dt)
 		if s.held_by >= 0:
 			pass   # (in a rat's gloves: GrappleSystem carries it)
-		elif s.impulse:
+		elif s.impulse or s.whiteout:
 			_simulate_impulse(s, dt)
 		else:
 			_simulate(s, dt)
@@ -115,7 +117,9 @@ func step(dt: float) -> void:
 		sticks.erase(s)
 		if s.pos.y < -6.0:
 			continue
-		if s.impulse:
+		if s.whiteout:
+			m.whiteout_splash(s.pos, s.owner)
+		elif s.impulse:
 			m.impulse_blast(s.pos, s.owner, "i%d" % s.uid)
 		else:
 			m.tally(m.rat_by_id(s.owner), "tnt")
@@ -138,11 +142,18 @@ func _simulate_impulse(s: Stick, dt: float) -> void:
 		var np := s.pos + s.vel * h
 		var lead := np + s.vel.normalized() * RADIUS if s.vel.length() > 0.01 else np
 		if w.solid_point(lead) or w.block_at(lead) == Blocks.LAVA:
+			if s.whiteout:
+				s.stuck = true    # a bottle: it bursts on whatever it hits
+				s.vel = Vector3.ZERO
+				s.fuse = 0.0
+				return
 			if _spring_off(s, lead):
 				continue
 			_stick(s, null)
 			return
 		s.pos = np
+		if s.whiteout:
+			continue   # (it flies past rats)
 		for r in m.rats:
 			if (r.id != s.owner or s.age > 0.25) and r.center().distance_to(s.pos) < 0.55:
 				_stick(s, r)

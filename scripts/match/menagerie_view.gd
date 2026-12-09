@@ -44,6 +44,8 @@ var _sentries: Dictionary = {}     # cell -> Node3D
 var _sentry_sig: Dictionary = {}   # cell -> "kind:tier:broken" (rebuild when it changes)
 var _pools: Array[MeshInstance3D] = []
 var _mites: Array[Node3D] = []   # (Clampers latched on to rats)
+var chalk: ChalkPaths                   # the day's routes (one a nest) to the vault
+var chalk_view: ChalkView
 var _lines: MeshInstance3D
 var _night: ColorRect
 var _mats: Dictionary = {}
@@ -61,6 +63,10 @@ const CONFETTI := [Color(0.95, 0.3, 0.45), Color(1.0, 0.82, 0.2), Color(0.3, 0.7
 
 func _ready() -> void:
 	m.fx.connect(_on_fx)
+	# the day's chalk pathing: where tonight's machines will walk
+	chalk = ChalkPaths.new(m)
+	chalk_view = ChalkView.new(chalk)
+	add_child(chalk_view)
 	_lines = MeshInstance3D.new()
 	_lines.mesh = ImmediateMesh.new()
 	_lines.material_override = _mat(Color(0.9, 0.9, 0.95), true)
@@ -584,7 +590,7 @@ func warmup_models() -> Array[Node3D]:
 		a.body_r = float(MenagerieSystem.ROSTER[kind].get("r", 0.3))
 		out.append(_build(a))
 		a.free()
-	for kind: String in ["scrap", "glue"]:
+	for kind: String in ["scrap", "glue", "stapler"]:
 		for tier in [1, 2, 3]:
 			var st := MenagerieSystem.Sentry.new()
 			st.kind = kind
@@ -704,6 +710,22 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 		rig.rotation.z = sin(_t * 9.0) * 0.15
 	elif daze != null:
 		daze.visible = false
+	# stapled to the spot: a big steel staple over its back, legs in the ground
+	var staple := root.get_node_or_null("Staple") as Node3D
+	if a.pinned > 0.0:
+		if staple == null:
+			staple = Node3D.new()
+			staple.name = "Staple"
+			var w := a.body_r * 2.2
+			var h := a.body_h * 0.7
+			var steel := Color(0.86, 0.87, 0.92)
+			_box(staple, Vector3(w + 0.1, 0.05, 0.05), Vector3(0, h, 0), steel)
+			_box(staple, Vector3(0.05, h, 0.05), Vector3(-w * 0.5, h * 0.5, 0), steel)
+			_box(staple, Vector3(0.05, h, 0.05), Vector3(w * 0.5, h * 0.5, 0), steel)
+			root.add_child(staple)
+		staple.visible = near
+	elif staple != null:
+		staple.queue_free()
 	# hit flash
 	var last: float = _seen_hp.get(a.uid, a.hp)
 	if a.hp < last - 0.5:
@@ -748,6 +770,20 @@ func _sentry_model(s: MenagerieSystem.Sentry) -> Node3D:
 					var ang := TAU * i / 6.0
 					_cyl(drum, 0.035, 0.6, Vector3(cos(ang) * 0.09, sin(ang) * 0.09, -0.2), metal, Vector3(PI / 2, 0, 0))
 				_box(head, Vector3(0.48, 0.1, 0.46), Vector3(0, 0.18, 0), Color(0.94, 0.76, 0.2))   # industrial yellow
+	elif s.kind == "stapler":
+		# a desk stapler on the swivel: a dark base, the grey arm hinged up at the
+		# back, a red button; more arms and a staple drum as it is upgraded
+		var dark := Color(0.22, 0.22, 0.26) if not broken else Color(0.2, 0.2, 0.2)
+		var arm := metal if not broken else metal.darkened(0.2)
+		_box(head, Vector3(0.3, 0.1, 0.56), Vector3(0, -0.06, 0), dark)
+		_box(head, Vector3(0.26, 0.12, 0.5), Vector3(0, 0.08, 0.03), arm, Vector3(-0.3, 0, 0))
+		_box(head, Vector3(0.14, 0.06, 0.14), Vector3(0, 0.2, 0.1), Color(0.85, 0.25, 0.2))
+		_box(head, Vector3(0.16, 0.03, 0.08), Vector3(0, -0.02, -0.26), Color(0.92, 0.92, 0.96))   # the staple strip showing
+		if s.tier >= 2:
+			for sx in [-0.17, 0.17]:
+				_box(head, Vector3(0.1, 0.07, 0.4), Vector3(sx, 0.02, 0.02), arm, Vector3(-0.3, 0, 0))
+		if s.tier >= 3:
+			_cyl(head, 0.14, 0.3, Vector3(0, 0.3, -0.05), Color(0.94, 0.76, 0.2), Vector3(0, 0, PI / 2))   # a drum of staples
 	else:
 		var tank := Color(0.92, 0.76, 0.24) if not broken else Color(0.4, 0.36, 0.26)
 		_cyl(head, 0.16, 0.34, Vector3(0, 0.05, 0.05), tank)
@@ -781,6 +817,7 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	var mm := m.menagerie
+	chalk.step(dt)
 	# night
 	var n := mm.night_amount()
 	# moonlight: the sun turns blue-white and dim, the shade goes cool blue, and
@@ -1061,6 +1098,11 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			var arr: Array = data
 			_tracer(pos, arr[0], Color(1.0, 0.85, 0.4))
 			_hear("mm_shot", pos, 0.8 if int(arr[1]) == 3 else 1.0, -8.0)
+		"mm_staple":
+			var arr: Array = data
+			_tracer(pos, arr[0], Color(0.9, 0.91, 0.95))
+			_puff(arr[0], Color(0.85, 0.86, 0.9), 4, 1.6, 0.05)
+			_hear("mm_shot", pos, 1.5, -10.0)
 		"mm_glue":
 			var arr: Array = data
 			_tracer(pos, arr[0], Color(0.98, 0.84, 0.24))
@@ -1159,3 +1201,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"mm_decoyed":
 			_puff(pos + Vector3(0, 0.4, 0), Color(1.0, 0.9, 0.4), 10, 2.0, 0.06)
 			_hear("mm_decoyed", pos, 1.0, -2.0)
+
+
+func _exit_tree() -> void:
+	if chalk != null:
+		chalk.close()

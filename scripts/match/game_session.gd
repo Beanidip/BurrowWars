@@ -236,6 +236,9 @@ func _ready() -> void:
 	toys.m = m
 	toys.ctl = ctl
 	add_child(toys)
+	var weights := PaperweightView.new()   # the Paperweight Ceiling Traps
+	weights.m = m
+	add_child(weights)
 
 	hud = Hud.new()
 	hud.m = m

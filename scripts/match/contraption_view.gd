@@ -302,6 +302,19 @@ func _sync_sticks(delta: float) -> void:
 	for s in m.dynamite.sticks:
 		alive[s.uid] = true
 		var node: Node3D = _sticks.get(s.uid)
+		if node == null and s.whiteout:
+			# a White-Out bottle: squat and white, a black cap, a pale label with a red stripe
+			node = _part([
+				[Vector3(-0.09, -0.13, -0.09), Vector3(0.09, 0.11, 0.09), Color(0.97, 0.97, 0.95)],
+				[Vector3(-0.055, 0.11, -0.055), Vector3(0.055, 0.2, 0.055), Color(0.14, 0.12, 0.12)],
+				[Vector3(-0.095, -0.07, -0.095), Vector3(0.095, 0.04, 0.095), Color(0.75, 0.86, 0.95)],
+				[Vector3(-0.1, -0.02, -0.1), Vector3(0.1, 0.0, 0.1), Color(0.85, 0.25, 0.2)]])
+			add_child(node)
+			_sticks[s.uid] = node
+		if node != null and s.whiteout:
+			node.position = s.pos
+			node.rotation += Vector3(s.vel.z, 0, -s.vel.x) * delta * 2.2
+			continue
 		if node == null and s.impulse:
 			# an Impulse Grenade: a blue puck with a bright band and a light on top
 			node = _part([

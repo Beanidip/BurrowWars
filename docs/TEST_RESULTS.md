@@ -19,7 +19,7 @@ balance and HUD changes came from (fewer Menagerie machines, Quick Tips, the HUD
 | Import + editor validation | `godot --headless --path . --editor --quit` | Pass, no script or resource errors |
 | Boot the main scene | `--quit-after 120` | Pass |
 | App-flow smoke test | `res://tests/smoke_runner.tscn` | 219 checks pass, 3 skipped (mouse capture needs a display), 0 failed |
-| Gameplay regression suite | `res://tests/test_runner.tscn` | 173 tests, 2,658 checks, 0 failed (about 5 minutes headless on a 4-core machine) |
+| Gameplay regression suite | `res://tests/test_runner.tscn` | 180 tests, 2,798 checks, 0 failed (about 5 minutes headless on a 4-core machine) |
 | Controller only, at 1280x800 | `res://tests/pad_runner.tscn` | Pass: every page and dialog reachable with the pad, fits, 12 px minimum text |
 | Multiplayer (real processes on localhost) | `tools/net_check.sh` | Pass: dedicated server, player-hosted game, round rollover, lobby, WebSocket and secure WebSocket (`wss://`), 16v16, Scrap Race, server list status |
 

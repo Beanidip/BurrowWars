@@ -244,7 +244,7 @@ const MM_HEAT_WINDOW := 30.0       # death heat map: a machine death warms its s
 const MM_HEAT_AVOID := 0.45        # heat on a machine's way ahead that sends it round: any death there in the window (a death counts 1 fading to 0.5; 0.35 of that spills next door)
 const MM_SPAWNERS := 4              # spawner nests at the start, spread round the colony; one more every dawn (up to MM_SPAWNERS_MAX)
 const MM_SPAWNERS_MAX := 12
-const MM_SPAWNER_HITS := 14         # dig hits to wreck a nest
+const MM_SPAWNER_HITS := 42         # dig hits to wreck a nest (x3 since v2.3: 14 was wrecked in a few seconds)
 const MM_SPAWNER_SCRAP := 14        # scrap it bursts into
 const MM_WAVE_BASE := 26            # automatons a night at 4 nests for one rat: base + per day, times difficulty and colony size
 const MM_WAVE_PER_DAY := 2          # (each nest sends its own share: wrecking nests shrinks the raid)
@@ -305,6 +305,22 @@ const CAT_GAP_MIN := 25.0          # seconds between swipes, at random in this r
 const CAT_GAP_MAX := 50.0
 const CAT_WARN := 3.0              # seconds the paw's shadow grows before it slams
 const CAT_HEIGHT := 40.0           # how high above the target the paw starts
+# Paperweight Ceiling Trap (PaperweightSystem)
+const PAPERWEIGHT_DROP := 4           # blocks it can fall from its ceiling
+const PAPERWEIGHT_SPEED := 14.0       # blocks a second on the way down
+const PAPERWEIGHT_REST := 0.8         # seconds it lies on the floor before winding up
+const PAPERWEIGHT_WIND := 10.0        # seconds it takes to wind back up to the ceiling
+const PAPERWEIGHT_STUN := 1.5         # seconds a rat or machine under it lies squished flat
+const PAPERWEIGHT_DMG := 40.0         # damage to a machine it lands on
+# White-Out Repair Canister (thrown; DynamiteSystem + Match.whiteout_splash)
+const WHITEOUT_SENTRY_REPAIR := 60.0  # hp a splash gives a battered sentry (blocks and gates are fully repaired)
+# Magnet (gear)
+const MAGNET_RANGE := 6.0             # blocks: loose scrap and dropped cheese fly to you, machines are tugged
+const MAGNET_TIME := 0.9              # seconds the pull lasts after a press
+const MAGNET_COOLDOWN := 5.0          # ...then this long to recharge
+const MAGNET_PULL := 14.0             # pickups' speed toward you
+const MAGNET_TUG := 7.0               # the shove a machine gets toward you (bosses half)
+const MAGNET_COST := 12               # scrap at the workshop
 const CAT_RADIUS := 2.6            # blocks from the middle of the paw that get squished
 const CAT_LINGER := 0.8            # seconds the paw stays down before lifting away
 const CAT_SQUISH := 1.5            # seconds a squished rat lies flat before going home
