@@ -2,7 +2,7 @@
 
 The permanent handoff for anyone (human or AI) picking up this codebase with no memory of earlier
 sessions. Checked against the code on **2026-12-09** (version `2.3.0`, branch
-`feat/paper-office-ui-theme`, HEAD `72b600f`). **Code wins over docs**: if this guide and the code
+`feat/paper-office-ui-theme`, HEAD `31f8b8e` and later). **Code wins over docs**: if this guide and the code
 disagree, trust the code and fix the guide.
 
 Other docs, linked rather than copied here:
@@ -956,6 +956,9 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
   from another class.
 - **New `class_name`:** re-import (`godot --headless --path . --import`, or `--editor --quit`)
   before running a test scene on its own, or you get "Identifier not declared".
+- **A fresh clone's very first import logs about 40 `ERROR:` lines** (the theme `.tres` loads
+  before its fonts and `office_supply` textures are imported). Run the import a second time: it
+  is clean, and `tools/check.sh` passes from then on.
 - **Don't edit scripts while a Godot test run is loading them**, and don't start Godot while
   another session's test run is using the project (shared `.godot/` import cache, user files).
 - **Server authority.** Score, scrap, inventory and terrain change only through `Match`. If UI
@@ -1014,9 +1017,9 @@ materials only; the chisel edits one microvoxel at a time; the third-person came
 one-block tunnels; Steam not started; macOS and Windows builds unsigned.
 
 Also:
-- **Last full run (2026-12-09, after every change above, at `a03b5b8`):** unit suite 2,658 checks,
-  0 failed; smoke test 0 failed. The multiplayer steps of `tools/check.sh` were not re-run.
-  `docs/TEST_RESULTS.md` (170 tests, 2,584 checks) predates this; the suite now has 173 tests.
+- **Last full gate (2026-12-09, `tools/check.sh` at `31f8b8e`, every step):** import, boot, smoke
+  (219 checks, 3 skipped headless, 0 failed), unit suite (173 tests, 2,658 checks, 0 failed,
+  278 s on 4 cores), controller run, and all nine multiplayer steps including `wss://`. Exit 0.
 - Large files: `scripts/ui/hud.gd` 3154 lines, `scripts/match/match.gd` 2956,
   `scripts/match/menagerie.gd` 2628 (`tests/test_runner.gd` 10307). Split plan in
   `docs/CODE_REVIEW.md`; one file per branch, full gate each time.
@@ -1029,15 +1032,10 @@ Also:
 
 ### 6.6 Next steps (in order)
 
-1. Unit and smoke already pass (see 6.5); run the rest of the gate (multiplayer steps) and fix
-   any failures:
+1. The whole gate passes (see 6.5). Before any push of a big change, run it again:
    ```bash
-   godot --headless --path . --editor --quit
-   godot --headless --path . res://tests/test_runner.tscn
-   godot --headless --path . res://tests/smoke_runner.tscn
    tools/check.sh /path/to/godot          # everything, including multiplayer
    ```
-   Then update `docs/TEST_RESULTS.md`.
 2. Playtest the Menagerie nights 3-6 (about 42 machines with four rats on night 3) and the
    upgrade prices (25 / 50 / 90); check the bosses still threaten with upgrades bought; is a
    3 s raid (`Config.RAID_TIME`) too fast alone on defence?
