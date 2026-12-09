@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_chalk_paths", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -7722,6 +7722,20 @@ func test_menagerie_mode() -> void:
 	check(m.menagerie.nests.size() == Config.MM_SPAWNERS, "%d automaton nests out on the map" % Config.MM_SPAWNERS)
 	for c: Vector3i in m.menagerie.nests:
 		check(m.world.get_cell(c) == Blocks.SPAWNER and not MapGenerator.in_any_base(c, 3.0), "a nest is a block, away from the colony")
+		check(int(Blocks.HITS[Blocks.SPAWNER]) == Config.MM_SPAWNER_HITS and Config.MM_SPAWNER_HITS == 42 and m.hits_for(a, c, Blocks.SPAWNER) == 42,
+			"a nest takes %d dig hits to wreck (three times the 14 it used to)" % Config.MM_SPAWNER_HITS)
+		var hits0 := 0
+		var dug := 0
+		while dug < 41 and hits0 < 400:
+			a.dig_cd = 0.0
+			a.position = Vector3(c) + Vector3(0.5, 0.0, 2.2)
+			if m.damage_block(a, c, 1):
+				break
+			dug += 1
+			hits0 += 1
+		check(m.world.get_cell(c) == Blocks.SPAWNER and int(m.world.damage.get(c, 0)) == 41, "41 hits in it still stands, cracked (%d)" % int(m.world.damage.get(c, 0)))
+		check(m.damage_block(a, c, 1) and m.world.get_cell(c) != Blocks.SPAWNER, "the 42nd wrecks it")
+		m.world.set_block(c, Blocks.SPAWNER)   # (put it back for the rest of the test)
 		break
 	check(not m.menagerie.night and m.menagerie.autos.is_empty(), "day 1: quiet")
 	run(m, 6.5)
@@ -10382,3 +10396,150 @@ func test_paper_office_theme() -> void:
 				dark.append("%s/%s" % [t, n])
 	check(dark.is_empty(), "no dark panels in the theme (%s)" % ", ".join(dark))
 
+
+
+func chalk_settle(cp: ChalkPaths, seconds := 8.0) -> float:
+	## Step the chalk until its routes are up to date (or `seconds` pass);
+	## returns the longest single step in ms (frame-time check).
+	var worst := 0.0
+	for i in int(seconds / DT):
+		var t0 := Time.get_ticks_usec()
+		cp.step(DT)
+		worst = maxf(worst, (Time.get_ticks_usec() - t0) / 1000.0)
+		if i > 30 and not cp.pending():
+			break
+	return worst
+
+
+func test_menagerie_chalk_paths() -> void:
+	## Chalk pathing: by day, one route a nest to the vault, traced on the
+	## machines' own flow field; redone (debounced) when blocks change; gold
+	## over traps and pitfalls, red with a breach block when sealed; nothing
+	## at night; cheap when nothing changes.
+	var m := mm_match({"mm_day_len": 30.0})
+	var a := m.spawn_rat(0, "builder", false)
+	var mm := m.menagerie
+	var cp := ChalkPaths.new(m)
+	check(not cp.active and cp.routes.is_empty(), "before the first step: nothing")
+	var worst := chalk_settle(cp)
+	check(cp.active, "day: the chalk is active")
+	check(cp.routes.size() == mm.nests.size() and mm.nests.size() > 0, "one route a nest (%d / %d)" % [cp.routes.size(), mm.nests.size()])
+	var home := MapGenerator.base_center(0)
+	var zone := MapGenerator.base_zone(0)
+	for n: Vector3i in mm.nests:
+		var r: ChalkPaths.Route = cp.routes.get(n)
+		check(r != null and r.nest == n and r.cells.size() >= 2 and r.flags.size() == r.cells.size(), "nest %s has a flagged route" % n)
+		if r == null or r.cells.is_empty():
+			continue
+		check((Vector3(r.cells[0]) - Vector3(n)).length() < 3.0, "the route starts at the nest")
+		var last := r.cells[-1]
+		check(not r.sealed, "an untouched map: no nest is sealed")
+		check(zone.has_point(Vector3(last) + Vector3(0.5, 0.5, 0.5)) or (Vector3(last) - home).length() < 4.0, "...and ends on the vault platform (%s)" % last)
+		var ok := true
+		for i in range(1, r.cells.size()):
+			var d := r.cells[i] - r.cells[i - 1]
+			if absi(d.x) + absi(d.z) != 1 or d.y > 1 or d.y < -3:
+				ok = false
+			if not cp.field.standable(r.cells[i].x, r.cells[i].y, r.cells[i].z):
+				ok = false
+		check(ok, "every step is one the machines can take, onto standable floor (%d cells)" % r.cells.size())
+	check(worst < 12.0, "no step took long while building (worst %.2f ms)" % worst)
+	print("    chalk: worst step while building the day's routes %.2f ms" % worst)
+	# idle: nothing to do
+	var idle := 0
+	for i in 60:
+		cp.step(DT)
+		idle += cp.work
+	check(idle == 0 and not cp.pending(), "nothing changed: no work at all")
+	# a block change is debounced: the routes are redone 0.4 s after the last one
+	var v0 := cp.version
+	var n0: Vector3i = mm.nests.keys()[0]
+	var r0: ChalkPaths.Route = cp.routes[n0]
+	var mid := r0.cells[r0.cells.size() / 2]
+	m.world.set_block(mid, Blocks.STONE)   # (a block in the way, where a machine would stand)
+	for i in 12:   # 0.2 s, more changes
+		cp.step(DT)
+		m.world.set_block(mid + Vector3i(0, 1 + i, 0), Blocks.STONE)
+	check(cp.pending() and cp.version == v0, "0.2 s in, still waiting: the routes are the old ones")
+	for i in 20:   # another 0.33 s
+		cp.step(DT)
+	check(cp.pending() and cp.version == v0, "changes kept coming until 0.2 s ago: still waiting")
+	chalk_settle(cp)
+	check(cp.version > v0, "quiet for 0.4 s: redone")
+	var r1: ChalkPaths.Route = cp.routes[n0]
+	check(not r1.cells.has(mid), "the new route goes round the block (%s)" % mid)
+	# traps and pitfalls on the route turn gold (the machines don't avoid them)
+	var r1_mid := r1.cells[r1.cells.size() / 2]
+	m.world.set_block(r1_mid, Blocks.TRAP_BLUE)
+	var r1_q := r1.cells[r1.cells.size() / 4]
+	m.world.set_block(r1_q + Vector3i.DOWN, Blocks.PIT_BLUE)
+	chalk_settle(cp)
+	var r2: ChalkPaths.Route = cp.routes[n0]
+	var ti := r2.cells.find(r1_mid)
+	var pi := r2.cells.find(r1_q)
+	check(ti >= 0 and (r2.flag(ti) & ChalkPaths.F_TRAP) != 0, "a trap on the route: the chalk crosses it, gold")
+	check(pi >= 0 and (r2.flag(pi) & ChalkPaths.F_TRAP) != 0, "a pitfall under the route: walked over, gold")
+	check(not r2.sealed, "...and the route is still open")
+	# seal the colony in: a wall of the player's blocks all round the vault platform
+	a.team = 0
+	var wall: Array[Vector3i] = []
+	var x0 := int(zone.position.x) - 2
+	var x1 := int(zone.end.x) + 1
+	var z0 := int(zone.position.z) - 2
+	var z1 := int(zone.end.z) + 1
+	for x in range(x0, x1 + 1):
+		for z in range(z0, z1 + 1):
+			if x == x0 or x == x1 or z == z0 or z == z1:
+				for y in range(MapGenerator.GROUND - 8, MapGenerator.GROUND + 6):
+					var c := Vector3i(x, y, z)
+					if m.world.get_cell(c) != Blocks.SPAWNER:
+						m.world.set_block(c, Blocks.TEAM_BLUE)
+						m.placed_team[c] = 0
+						wall.append(c)
+	chalk_settle(cp, 12.0)
+	var sealed := 0
+	var breaches_on_wall := 0
+	for n: Vector3i in mm.nests:
+		var r: ChalkPaths.Route = cp.routes.get(n)
+		if r == null:
+			continue
+		if r.sealed:
+			sealed += 1
+			if wall.has(r.breach):
+				breaches_on_wall += 1
+			var red := 0
+			for i in r.flags.size():
+				if r.flag(i) & ChalkPaths.F_SEALED:
+					red += 1
+			check(red > 0, "a sealed route has red chalk (%d cells)" % red)
+	check(sealed == cp.routes.size() and sealed > 0, "walled in: every route is sealed (%d / %d)" % [sealed, cp.routes.size()])
+	check(breaches_on_wall == sealed, "every breach X sits on one of the colony's wall blocks (%d / %d)" % [breaches_on_wall, sealed])
+	# dusk: the chalk goes; dawn: it is back
+	mm._dusk()
+	cp.step(DT)
+	check(not cp.active and cp.routes.is_empty(), "night: no chalk")
+	for i in 60:
+		cp.step(DT)
+	check(cp.work == 0, "...and nothing is computed by night")
+	mm._dawn()
+	chalk_settle(cp, 12.0)
+	check(cp.active and cp.routes.size() == mm.nests.size(), "dawn: the routes are back (%d / %d)" % [cp.routes.size(), mm.nests.size()])
+	# spamming blocks by day never spikes a frame: the field is sliced, one nest traced a step
+	worst = 0.0
+	var spot := Vector3(n0) + (home - Vector3(n0)) * 0.5
+	for i in 240:
+		var c := Vector3i(int(spot.x) + (i % 7) - 3, MapGenerator.GROUND + (i % 3), int(spot.z) + ((i / 7) % 7) - 3)
+		if i % 2 == 0:
+			m.world.set_block(c, Blocks.STONE)
+		else:
+			m.world.set_block(c, Blocks.AIR)
+		var t0 := Time.get_ticks_usec()
+		cp.step(DT)
+		worst = maxf(worst, (Time.get_ticks_usec() - t0) / 1000.0)
+	check(worst < 12.0, "spamming blocks: worst step %.2f ms" % worst)
+	var spam_worst := worst
+	worst = chalk_settle(cp, 12.0)
+	check(worst < 12.0 and not cp.pending(), "...and it settles after (worst %.2f ms)" % worst)
+	print("    chalk: worst step while spamming blocks %.2f ms, settling %.2f ms" % [spam_worst, worst])
+	cp.close()
+	end(m)

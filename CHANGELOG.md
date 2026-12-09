@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Menagerie chalk pathing (branch `feat/menagerie-chalk-pathing`)
+
+Branched from `feat/paper-office-ui-theme`. Mechanical Menagerie only.
+
+| Change | Files |
+|---|---|
+| **Nests are three times as tough**: an automaton nest takes 42 dig hits to wreck (`Config.MM_SPAWNER_HITS`; was 14), about 10 s for a Digger, still bursting into 14 scrap. Cracks and the hits counter scale with the new total | `scripts/core/config.gd`, `tests/test_runner.gd` (`menagerie_mode`), `docs/MECHANICAL_MENAGERIE.md` |
+| **Chalk pathing** (day phase): from every nest a dashed hand-drawn chalk line on the floor shows the exact route tonight's machines will take to the vault, worked out with the machines' own route field. One route a nest, redone 0.4 s after the last block or gadget change, the field rebuilt a slice a frame and one nest traced a frame (no frame spikes; nothing computed when nothing changes, nothing at night). Cream chalk in the open (hugs the floor, steps up single blocks, curves round corners, a down arrow on 2-4 block drops); in tunnels and caves the dashes run on the tunnel floor with a faint see-through dotted line and a tunnel-mouth arrow at the surface; **gold** across traps, sticky paper, squeakers and pitfalls (the machines walk into them: the killbox is live); **red** with a red **breach X** on the team block, gate or sentry the machines chew first when the colony is walled in. One `ArrayMesh`, two shaders; at dusk the chalk blows away like dust | `scripts/match/chalk_paths.gd`, `scripts/match/chalk_view.gd`, `assets/shaders/chalk.gdshader`, `assets/shaders/chalk_ghost.gdshader`, `scripts/match/menagerie_view.gd`, `tests/test_runner.gd` (`menagerie_chalk_paths`), `tests/dev/chalk_shot.*`, `docs/DEV_GUIDE.md`, `docs/MECHANICAL_MENAGERIE.md` |
+
 ## Unreleased - Paper & Office-Supply UI theme (branch `feat/paper-office-ui-theme`)
 
 Every menu, overlay, dialog and HUD element is reskinned from dark-brown wood to the Art &

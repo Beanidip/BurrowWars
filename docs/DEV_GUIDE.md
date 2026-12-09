@@ -251,6 +251,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `paper_showcase` | Fixed set of papercraft shots | `OUT`, `SEED`, `CLS`, `STOP` |
 | `look_shot` | Graphics levels side by side with frame times | `OUT`, `MODE`, `LEVELS` |
 | `menagerie_showcase`, `moon_shot`, `eye_lights_shot` | Menagerie rig, day/night sky, machine eye lights | `OUT` (`GRAPHICS`, `LIGHTS`) |
+| `chalk_shot` | Menagerie chalk pathing: overview, a route, a tunnel, a trap (gold), the colony walled in (red, breach X), dusk fade; prints the frame cost of walling in | `OUT` |
 | `arena_shot` | An arena overview and its views | `ARENA`, `OUT`, `MODE`, `SEED`, `SHOTS` |
 | `export_art_slots` | Renders every block art slot into `art/blocks/` | - |
 | `arena_check`, `arena_secrets`, `arena_stats` (headless) | Arena fairness, routes, secrets, resources | `ARENAS`, `SEED` |
@@ -463,9 +464,51 @@ Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
   `PlayerController.shop_category` files them under Tools; they never enter a pocket.
 - Sentries: `scrap_sentry`, `glue_sentry` (50 scrap, `max` 3), tiers in `SCRAP_TIERS` /
   `GLUE_TIERS`, wrench upgrades at `MM_UPGRADE` [0, 75, 150].
+- **Nests** are `Blocks.SPAWNER` blocks, `Blocks.HITS[SPAWNER]` = `Config.MM_SPAWNER_HITS` =
+  **42** dig hits (three times the old 14; about 10 s for a Digger), bursting into 14 scrap.
+  `MenagerieSystem.nests` is kept from the block grid on host and clients alike
+  (`on_block_changed`).
+- **Chalk pathing** (day only; `scripts/match/chalk_paths.gd` `ChalkPaths`, drawn by
+  `scripts/match/chalk_view.gd` `ChalkView`, both owned by `MenagerieView`): for every nest,
+  the route tonight's machines take to the vault, as dashed chalk on the floor. Presentation
+  only, and cheap:
+  - `ChalkPaths` has its **own `MenagerieSystem.NavField`** (goals: the vault platform cells at
+    `GROUND` over `base_zone(0)`, `rest_after` 0), so it runs on clients too (the authority's
+    `nav` is never read or built there) and never touches gameplay. The spec named `BotPath`
+    (the rats' A*); the machines steer on the flow field, so the chalk follows the field.
+  - **One route a nest**, traced on the finished field with the same `downhill` /
+    `planned_step` moves `_steer` uses (1 up, up to 3 down, pitfalls as floor, traps not
+    avoided), capped at `MAX_STEPS` 1200 cells.
+  - **When**: `world.block_changed` (any id change: blocks, gadgets, gates, sentries) marks it;
+    after `DEBOUNCE` 0.4 s of quiet the field is rebuilt a slice a tick
+    (`NavField.STEPS_PER_TICK` 260 cells) and then **one nest is traced a tick**; the new
+    routes swap in together (`version` bumps). A nest appearing or wrecked, or a new day,
+    retraces at once. Idle: `step()` does no work at all (`work` = 0). Night, or the match
+    over: `routes` is emptied. Test `menagerie_chalk_paths` keeps the worst single step under
+    12 ms while spamming blocks (about 3.5 ms here, the field slice plus one trace; while blocks
+    keep changing nothing runs at all).
+  - **Route flags** (`Route.flags`, a byte a cell): `F_TRAP` (a trap, sticky, squeaker in the
+    cell or a pitfall under it: **gold**), `F_ROOF` (solid rock 2-10 blocks above: a tunnel or
+    cave, so the view adds a faint see-through dotted line at `surface_y` and `F_MOUTH` marks
+    the first roofed cell for the tunnel-entry arrow), `F_DROP` (reached by a 2-4 block drop:
+    a down arrow on the ledge), `F_SEALED` (**red**).
+  - **Sealed**: when the field never reaches the nest (the colony walled itself in), the
+    machines' real fallback is to walk straight at `base_center(0)` and chew (see `_steer`),
+    so `_seal` draws that straight dig, red, from the nest toward the vault, and puts the
+    **breach X** on the first solid block of the colony's on that line (`placed_team`, a team
+    block, a gate or a sentry) - or, with none of theirs on it, the first solid block at all.
+    Past the breach the route rejoins the field if it is within `RESUME_LOOK` 8 cells.
+  - `ChalkView` builds **one `ArrayMesh`** from `routes` when `version` changes: surface 0 the
+    dashes (`chalk.gdshader`, depth-tested, `HOVER` 0.05 above the cell), surface 1 the ghost
+    line, mouth arrows and a copy of the breach X (`chalk_ghost.gdshader`, no depth test).
+    Corners curve through midpoints; dashes `DASH` 0.5 / `GAP` 0.35, width 0.13 jittered;
+    vertex colour is the chalk, `UV2` a random pair a stroke that the shaders scatter with the
+    `fade` uniform, so at dusk (`FADE_T` 1.2 s) the chalk lifts and blows away like dust and
+    the mesh is dropped. Shot rig: `tests/dev/chalk_shot.tscn`.
 - Online: `snapshot()` / `apply()` / `glide()`; player actions go through `try_use_equipped`
   (wrench, pump) and the `mm_ready` act.
-- Tests: the `menagerie_*` cases, `gloves_throw_machines`, `arenas_menagerie_both_bases`.
+- Tests: the `menagerie_*` cases (`menagerie_chalk_paths` for the chalk), `gloves_throw_machines`,
+  `arenas_menagerie_both_bases`.
 
 ### 2.10 Grapple Gloves (`scripts/match/grapple.gd`, `GrappleSystem`)
 
@@ -732,6 +775,7 @@ range, eye lights. `GameSession.apply_graphics()` applies it live: `VoxelWorld.s
 | `fx_hue.gdshader` | `FxSprite` recolouring |
 | `rat_rim.gdshader` (new) | `RatSprite.material_override`: unshaded billboard (fixed-Y) cut-out with a warm rim light, strongest on the top edge. `RatSprite` sets uniform `tex` whenever the frame texture changes (`_rim.set_shader_parameter("tex", tex)`); `RIM_STRENGTH` 0.55. |
 | `warm_rim_shell.gdshader` (new) | `next_pass` on loose cheese: an inside-out, 12% bigger warm shell. Built by `MatchView.cheese_material()`, cached per `PaperKit.look`. |
+| `chalk.gdshader`, `chalk_ghost.gdshader` (new) | `ChalkView`: the Menagerie's day-phase chalk routes. Unshaded, vertex-coloured dashes; `fade` 0-1 scatters the strokes by `UV2` and thins them (blown chalk dust). The ghost variant has no depth test (the dotted line over a tunnel, the breach X through a wall). |
 
 `PaperKit.mat(color, kind, rim, grain)` returns a **cached, shared** `ShaderMaterial` keyed by its
 arguments: **never change one in place** (`.duplicate()` first, as `cheese_material()` does).
@@ -994,6 +1038,7 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 | Change | Where | Commit |
 |---|---|---|
+| Branch `feat/menagerie-chalk-pathing`: nests take 42 hits (x3); day-phase **chalk pathing** (one route a nest, debounced, sliced; gold over traps, red + breach X when sealed, tunnel ghost line, dusk fade) | `ChalkPaths`, `ChalkView`, `chalk*.gdshader`, `MenagerieView`, `Config.MM_SPAWNER_HITS`; tests `menagerie_mode`, `menagerie_chalk_paths`; rig `chalk_shot` | (this commit) |
 | Colony bots repair and upgrade sentries and buy their own tool upgrades; machine hp x 0.9, speed x 0.7 (`MM_AUTO_SPEED`) | `BotBrain` (`tinker`, `_shop`), `Config.BOT_MM_*`, `MM_HP_MULT`; test `menagerie_bots_tinker` | (this commit) |
 | `CLAUDE.md` (rules; points here) | `CLAUDE.md` | `72b600f` |
 | Match-point music (Cheese Race within 3, Scrap Race last 10%) | `Match.match_point`, `Sfx.hurry`, `Config.HURRY_*`; test `music_hurry` | `a03b5b8` |

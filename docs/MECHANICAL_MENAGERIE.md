@@ -15,8 +15,9 @@ joins one **magenta colony** against clockwork automatons.
   (bots always agree) dusk falls in 3 s. The right-hand corner box shows
   the count. Gather scrap and cheese, build defences,
   buy and upgrade sentries, and go out and wreck **automaton nests** (dark red
-  kennels with a glowing slit). Each nest takes 14 dig hits and bursts into
-  14 scrap.
+  kennels with a glowing slit). Each nest takes 42 dig hits (`MM_SPAWNER_HITS`;
+  three times what it was, so wrecking one is a job, not a detour) and bursts
+  into 14 scrap.
 - **Night** lasts `MM_NIGHT` (120 s) the first time and 30 s longer each
   night after, up to 7 minutes. The screen stays dark from dusk until dawn.
   - **The raid** is `(26 + 2 × (day − 1)) × difficulty × colony size`
@@ -254,6 +255,21 @@ Colony bots fight at night with the wrench and Pump Gun, and in between:
 
 All machines move at 70% of their roster speed (`MM_AUTO_SPEED`; it was 80%).
 
+**Chalk pathing (day).** By day, a dashed chalk line runs along the floor from
+every nest to the vault: the exact route tonight's machines take, worked out
+with their own route field, so it changes the moment you build or dig (0.4 s
+after you stop). Cream chalk in the open: it hugs the ground, steps up single
+blocks, curves round corners, and draws a small down arrow where the route
+drops two to four blocks. In a tunnel or a cave the dashes run along the
+tunnel floor, and a faint see-through dotted line at the surface, with an
+arrow at the tunnel mouth, shows surface rats where it runs underground.
+The chalk crosses traps, sticky paper, squeakers and pitfalls, and turns
+**gold** there: the machines don't avoid them, so a gold stretch means your
+killbox is on their way. Wall every way in and the chalk turns **red**: it
+shows the straight dig the machines make toward the vault, with a red **X**
+on the block of yours they chew first (a team block, gate or sentry). At dusk
+the chalk blows away like dust; it is back at dawn with the new nest.
+
 **Death heat map.** The machines remember where their kind died in the last
 half minute (`MM_HEAT_WINDOW`, 30 s). Each death heats its 4×4-block patch of
 ground by 1, cooling to 0.5 over the window and then dropping off; 0.35 of it
@@ -411,6 +427,13 @@ make good chokepoints, and smugglers' runs under the middle, worth guarding once
   - the AI and abilities
   - the tools and sentries
   - snapshot, apply and glide for online play
+- **`scripts/match/chalk_paths.gd` (`ChalkPaths`) and `chalk_view.gd`
+  (`ChalkView`)**, owned by `MenagerieView`: the day's chalk routes. Its own
+  `NavField` from the vault (so it works on clients too), one route a nest
+  traced with the machines' own moves, redone 0.4 s after the last block
+  change, a slice of the field and one nest a frame; one `ArrayMesh` of chalk
+  dashes (`assets/shaders/chalk.gdshader`, `chalk_ghost.gdshader`). Never
+  writes gameplay state. See the developer guide, 2.9.
 - **`scripts/actors/automaton.gd` (`Automaton extends Rat`)**:
   - It is a Rat body with its own size and speed rules.
   - It reuses the rat's deterministic voxel movement, so every gadget and

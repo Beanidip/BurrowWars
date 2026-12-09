@@ -44,6 +44,8 @@ var _sentries: Dictionary = {}     # cell -> Node3D
 var _sentry_sig: Dictionary = {}   # cell -> "kind:tier:broken" (rebuild when it changes)
 var _pools: Array[MeshInstance3D] = []
 var _mites: Array[Node3D] = []   # (Clampers latched on to rats)
+var chalk: ChalkPaths                   # the day's routes (one a nest) to the vault
+var chalk_view: ChalkView
 var _lines: MeshInstance3D
 var _night: ColorRect
 var _mats: Dictionary = {}
@@ -61,6 +63,10 @@ const CONFETTI := [Color(0.95, 0.3, 0.45), Color(1.0, 0.82, 0.2), Color(0.3, 0.7
 
 func _ready() -> void:
 	m.fx.connect(_on_fx)
+	# the day's chalk pathing: where tonight's machines will walk
+	chalk = ChalkPaths.new(m)
+	chalk_view = ChalkView.new(chalk)
+	add_child(chalk_view)
 	_lines = MeshInstance3D.new()
 	_lines.mesh = ImmediateMesh.new()
 	_lines.material_override = _mat(Color(0.9, 0.9, 0.95), true)
@@ -781,6 +787,7 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	var mm := m.menagerie
+	chalk.step(dt)
 	# night
 	var n := mm.night_amount()
 	# moonlight: the sun turns blue-white and dim, the shade goes cool blue, and
@@ -1159,3 +1166,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"mm_decoyed":
 			_puff(pos + Vector3(0, 0.4, 0), Color(1.0, 0.9, 0.4), 10, 2.0, 0.06)
 			_hear("mm_decoyed", pos, 1.0, -2.0)
+
+
+func _exit_tree() -> void:
+	if chalk != null:
+		chalk.close()
