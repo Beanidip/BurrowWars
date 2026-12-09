@@ -9,9 +9,9 @@ server systems that emit `Match.toast` / `Match.fx` / `Match.markers` (`match.gd
 `setup_phase.gd`, `paperweights.gd`, `grapple.gd`, `pings.gd`, `tutorial.gd`, `game_session.gd`),
 `player_controller.gd` / `comms_input.gd` (hand notes), and `net_server.gd` / `net_client.gd` /
 `admin.gd` (online notices). Code is the source of truth; `docs/HUD_MESSAGES.md` is out of date in
-several strings (noted below). Line numbers are as of this scan. `match_view.gd`,
-`capture_view.gd`, `moon_cheese.gd` and `config.gd` had uncommitted edits in progress during the
-scan (anti-flash work), so their line numbers may shift.
+several strings (noted below). Line numbers are as of commit `b6d67f3` ("No blinking cheese, ..."), which landed during the scan
+and already removed the mushroom boost popup, the chalk tunnel-mouth marker and several blinks; those
+rows say "done" or "before b6d67f3".
 
 How the channels behave (the "Duration" column uses these):
 
@@ -22,7 +22,7 @@ How the channels behave (the "Duration" column uses these):
 - **Log (hand note)**: `PlayerController.notice` -> `Hud._say_note` (hud.gd:1153). One cream scrap
   centred just above the stamina bar (bottom centre). Holds 1.8 s, fades 0.6 s (**2.4 s**); a new one
   replaces it. Online server refusals arrive here too (net_client.gd:426 -> game_session.gd:249).
-- **3D Ping (float text)**: `MatchView._float_text` (match_view.gd:1154). A Label3D that rises 1 block
+- **3D Ping (float text)**: `MatchView._float_text` (match_view.gd:1153). A Label3D that rises 1 block
   and fades over its life (default **0.9 s**). `no_depth_test`, `fixed_size`, no distance cap: seen
   through walls, by every player, anywhere on the map.
 - **Edge Icon (HUD marker)**: `Hud._update_markers` (hud.gd:1657) draws every `Match.markers` entry
@@ -52,19 +52,19 @@ How the channels behave (the "Duration" column uses these):
 | Cheat-code match | Log (sticky note) | CHEAT CODE: infinite scrap, materials and gadgets for everyone this match! | 4.3 s | No | hud.gd:237 | Keep |
 | **SCORE, CARRYING AND BANKING** | | | | | | |
 | Your team's score goes up (race modes, incl. Moon / Express banks) | Log (sticky note, own team only) | +%d %s banked  -  %s %d / %d | 4.3 s | No (the deposit fx has the sound) | hud.gd:1610 (`_match_cues`) | Cut (duplicate of the server deposit line and of every bank callout; scoreboard shows it) |
-| Anyone banks cheese (race) | Log (sticky note, everyone) | %s banked %d cheese for %s!  (scrap x%.2f) | 4.3 s | Yes: cheese_deposit_fanfare + firework + team burst (`deposit`) | match.gd:984; fx match_view.gd:922 | Keep (score change) |
+| Anyone banks cheese (race) | Log (sticky note, everyone) | %s banked %d cheese for %s!  (scrap x%.2f) | 4.3 s | Yes: cheese_deposit_fanfare + firework + team burst (`deposit`) | match.gd:984; fx match_view.gd:921 | Keep (score change) |
 | Anyone brings cheese home (Menagerie) | Log (sticky note) | %s brought %d cheese home to the vault (%d). | 4.3 s | Yes: cheese_deposit_fanfare (`deposit`) | match.gd:982 | Sticky-Note Only (already; fine) |
-| Scrap banked, 10+ (Scrap Race) | Log (sticky note) | %s banked %d scrap for %s! | 4.3 s | Yes: discovery_chime + burst (`deposit_scrap`) | match.gd:1001; match_view.gd:916 | Keep |
+| Scrap banked, 10+ (Scrap Race) | Log (sticky note) | %s banked %d scrap for %s! | 4.3 s | Yes: discovery_chime + burst (`deposit_scrap`) | match.gd:1001; match_view.gd:915 | Keep |
 | Your paws fill up | Log (sticky note) | Paws full (%d/%d) - take it home! | 4.3 s | No | hud.gd:1614 | Cut (ID card cheese row and context line already say it) |
 | Carrying cheese (persistent) | Banner Text (context card, bottom right) | Carrying cheese: get to your base! | until you bank / drop it | No | hud.gd:1425 | Cut (Home marker pulses gold for this) |
 | Home marker (always; pulses gold and pins to the screen edge while carrying) | Edge Icon | - (home icon + distance; off-screen `< %d` / `%d >`) | permanent | No | hud.gd:1667, edge arrow hud.gd:1716 | Keep (the one marker a carrier must act on) |
 | Cheese crumbs behind every carrier | 3D Ping (ground decal) | - | 25 s each (`CRUMB_TIME`), last 4 s shrinking | No | match.gd:818 -> crumb_trail.gd | Keep (subtle, tracking gameplay) |
 | Cheese relay caught | 3D Ping (float text) | RELAY! | 0.9 s | Yes: pop (`relay_catch`) | match_view.gd:852 | SFX Only |
-| Scrap mined from an ore block | 3D Ping (float text) | +%d scrap | 0.9 s | Yes: discovery_chime (`scrap`) | match.gd:1228; match_view.gd:921 | SFX Only (very frequent; the chit counts it) |
+| Scrap mined from an ore block | 3D Ping (float text) | +%d scrap | 0.9 s | Yes: discovery_chime (`scrap`) | match.gd:1228; match_view.gd:920 | SFX Only (very frequent; the chit counts it) |
 | Match point (a team near the goal) | - (music only) | - | until the match ends | Yes: music speeds up (`Sfx.hurry`) | game_session.gd:343, match.gd:1005 | Keep (SFX only is right) |
 | Match won / lost | Banner Text (results screen) | (results screen) | until dismissed | Yes: win_fanfare / lose_tune | game_session.gd:390, hud.gd:3220 | Keep |
 | **VAULT RAIDS** | | | | | | |
-| A raider starts lifting your cheese | Log (sticky note, both teams) | ALARM! %s is raiding the %s vault! | 4.3 s | Yes: alarm (everyone) | match.gd:952; match_view.gd:1007 | Keep (defenders must act) |
+| A raider starts lifting your cheese | Log (sticky note, both teams) | ALARM! %s is raiding the %s vault! | 4.3 s | Yes: alarm (everyone) | match.gd:952; match_view.gd:1006 | Keep (defenders must act) |
 | Raid marker on the robbed base | Edge Icon (defenders only) | - (raid icon + distance) | 8 s | No | match.gd:954 | Keep |
 | A cheese is stolen from a vault | Log (sticky note) | %s stole a cheese from the %s vault! | 4.3 s | Yes: cheese_munch (`pickup`) | match.gd:967 | Sticky-Note Only (already) |
 | You are raiding (progress) | Banner Text (context card) | Raiding the vault...  %d%% | while raiding (3 s) | No | hud.gd:1438 | Keep |
@@ -81,34 +81,34 @@ How the channels behave (the "Duration" column uses these):
 | Squeaker pad puff | 3D Ping (float text, everyone) | SQUEAK! | 0.9 s | Yes: squeak | match_view.gd:737 | SFX Only |
 | Anyone digs into a Cheese Decoy | Log (sticky note, everyone) | %s dug into a Cheese Decoy. Pee-yew! | 4.3 s | Yes: toot (`decoy`) | match.gd:2214 | Sticky-Note Only (placer's team only) |
 | Cheese Decoy stink | 3D Ping (float text) | DECOY! | 0.9 s | Yes: toot | match_view.gd:733 | SFX Only |
-| A team stash is blown up | Log (sticky note, everyone) | A %s team stash was blown apart! (The team's pool is safe.) | 4.3 s | Yes: break sound (`break`) | match.gd:3018 | Sticky-Note Only (owner team only) |
+| A team stash is blown up | Log (sticky note, everyone) | A %s team stash was blown apart! (The team's pool is safe.) | 4.3 s | Yes: break sound (`break`) | match.gd:3021 | Sticky-Note Only (owner team only) |
 | Bonk lands | 3D Ping (float text) | BONK! | 0.9 s | Yes: bonk + dizzy stars | match_view.gd:674 | SFX Only (the stars show it) |
 | Shield blocks a hit | 3D Ping (float text) | BLOCKED! | 0.9 s | Yes: mine_obsidian | match_view.gd:765 | SFX Only |
 | Spring / bounce gizmo used | 3D Ping (float text) | BOING! | 0.9 s | Yes: block_place (pitched) | match_view.gd:785 (emitted from match.gd, dynamite.gd, capture.gd) | Cut (very frequent) |
-| Rat or TNT thrown (Grapple Gloves, TNT) | 3D Ping (float text) | WHEE! | 0.9 s | Yes: squeak | match_view.gd:888 | Cut (also fires on TNT throws: dynamite.gd:75) |
-| Rat fired from a cannon | 3D Ping (float text) | WHEEE! | 0.9 s | Yes: siege_cannon + pop | match_view.gd:992 | SFX Only |
-| TNT fuse lit | 3D Ping (float text) | !! | fuse time (min 0.4 s) | Yes: siege_grind (`fuse`) | match.gd:2553; match_view.gd:928 | Keep (danger: act now) |
-| Wind-up Decoy about to burst | 3D Ping (float text) | !! | warn time (min 0.4 s) | Yes: windup | windup.gd:152; match_view.gd:973 | Keep |
+| Rat or TNT thrown (Grapple Gloves, TNT) | 3D Ping (float text) | WHEE! | 0.9 s | Yes: squeak | match_view.gd:887 | Cut (also fires on TNT throws: dynamite.gd:75) |
+| Rat fired from a cannon | 3D Ping (float text) | WHEEE! | 0.9 s | Yes: siege_cannon + pop | match_view.gd:991 | SFX Only |
+| TNT fuse lit | 3D Ping (float text) | !! | fuse time (min 0.4 s) | Yes: siege_grind (`fuse`) | match.gd:2556; match_view.gd:927 | Keep (danger: act now) |
+| Wind-up Decoy about to burst | 3D Ping (float text) | !! | warn time (min 0.4 s) | Yes: windup | windup.gd:152; match_view.gd:972 | Keep |
 | White-Out canister fixes blocks | 3D Ping (float text) | FIXED x%d | 0.9 s | Yes: splash + pop | match_view.gd:700 | SFX Only |
 | Paperweight squishes a rat | Log (sticky note, everyone) | SQUISH! %s walked under a paperweight. | 4.3 s | Yes: pop + squeak (`squish`) | paperweights.gd:189 | Cut |
-| Paperweight / cat squish puff (rats) | 3D Ping (float text) | SQUISH! | 0.9 s | Yes: pop + squeak | paperweights.gd:185, cat_attack.gd:146; match_view.gd:901 | SFX Only |
+| Paperweight / cat squish puff (rats) | 3D Ping (float text) | SQUISH! | 0.9 s | Yes: pop + squeak | paperweights.gd:185, cat_attack.gd:146; match_view.gd:900 | SFX Only |
 | Paperweight hits a machine | 3D Ping (float text) | SQUISH! | 0.9 s | Yes: mm_bonked | paperweights.gd:179/186; match_view.gd:688 | SFX Only |
-| Teleporter placed | 3D Ping (float text, everyone, through walls) | Entrance / Exit | 0.9 s | Yes: block_place | match.gd:1529; match_view.gd:954 | Cut (leaks your pad to the enemy; context card covers it) |
-| Teleporter refuses you | 3D Ping (float text) | No cheese through teleporters! / No Giant Cheese Wheels through teleporters! / Not across the wall during setup! / The exit is blocked | 1.3 s | Yes: mine_obsidian (`tele_no`) | match.gd:1576-1594; match_view.gd:961 | Keep (as a hand note for that rat only) |
+| Teleporter placed | 3D Ping (float text, everyone, through walls) | Entrance / Exit | 0.9 s | Yes: block_place | match.gd:1529; match_view.gd:953 | Cut (leaks your pad to the enemy; context card covers it) |
+| Teleporter refuses you | 3D Ping (float text) | No cheese through teleporters! / No Giant Cheese Wheels through teleporters! / Not across the wall during setup! / The exit is blocked | 1.3 s | Yes: mine_obsidian (`tele_no`) | match.gd:1576-1594; match_view.gd:960 | Keep (as a hand note for that rat only) |
 | You respawn (Ctrl+R key) | Log (hand note) | Back at base. Your cheese and materials stayed behind. | 2.4 s | Yes: block_place + poof (`respawn`) | player_controller.gd:306 | Keep |
 | You respawn (pause menu button) | Log (sticky note) | Back at base. Your cheese and materials stayed behind. | 4.3 s | Yes (same) | hud.gd:3188 | Cut (use the hand note, as the key does) |
 | Respawn refused while knocked out (Menagerie) | Log (hand note) | Knocked out: you're already on your way back to the colony. | 2.4 s | No | player_controller.gd:303 | Keep |
 | **CAT ATTACK** | | | | | | |
 | Paw incoming: shadow grows on the ground | 3D Ping (ground shadow + paw) | - | 3 s (`CAT_WARN`) until the slam | Yes: low squeak "mrrow" (`cat_warn`) | cat_attack.gd:116; contraption_view.gd:229 | Keep (this is the warning) |
-| Paw incoming: floating word | 3D Ping (float text; Settings > Event alerts) | CAT! | 1.2 s | Yes (same) | match_view.gd:894 | Cut (duplicate of shadow + marker) |
+| Paw incoming: floating word | 3D Ping (float text; Settings > Event alerts) | CAT! | 1.2 s | Yes (same) | match_view.gd:893 | Cut (duplicate of shadow + marker) |
 | Paw incoming: HUD marker (both teams) | Edge Icon (Event alerts) | v CAT! %dm | 3 s | No | cat_attack.gd:118; hud.gd:1661 | Cut (shadow is enough; behind-camera markers are hidden anyway) |
 | Paw slams | - (screen shake) | - | instant | Yes: siege_impact + shake | cat_attack.gd:123; player_controller.gd:170 | Keep (SFX only) |
 | Cat squishes a rat | Log (sticky note, everyone) | SQUISH! The cat got %s. | 4.3 s | Yes: pop + squeak (`squish`) | cat_attack.gd:147 | Cut |
 | **METEOR SHOWER** | | | | | | |
 | Meteor incoming: red ring | 3D Ping (ground ring, pulsing) | - | 3 s (`METEOR_WARN`) | Yes: siege_grind whistle (`meteor_warn`) | meteors.gd:80; contraption_view.gd:179 | Keep (slow the 2.9 Hz pulse) |
-| Meteor incoming: floating word | 3D Ping (float text; Event alerts) | METEOR! | 1.2 s | Yes (same) | match_view.gd:908 | Cut |
+| Meteor incoming: floating word | 3D Ping (float text; Event alerts) | METEOR! | 1.2 s | Yes (same) | match_view.gd:907 | Cut |
 | Meteor incoming: HUD marker (both teams) | Edge Icon (Event alerts) | v METEOR! %dm | 3 s | No | meteors.gd:82 | Cut |
-| Meteor strikes | 3D Ping (explosion + comic burst) | - | ~0.4 s | Yes: tnt_pop + siege_impact | match.gd:544; match_view.gd:909 | Keep |
+| Meteor strikes | 3D Ping (explosion + comic burst) | - | ~0.4 s | Yes: tnt_pop + siege_impact | match.gd:544; match_view.gd:908 | Keep |
 | **EXTRAS / MUTATORS** | | | | | | |
 | Class Roulette spins | Log (sticky note) | CLASS ROULETTE! Everyone is a new class. Next spin in %d s. | 4.3 s | Yes: discovery_chime once per rat, all at once (`ability`) | extras.gd:94 | Keep (your class changed; play one chime, not N) |
 | Cheese (or scrap) rain | Log (sticky note) | Cheese is falling from the sky! / Scrap is falling from the sky! | 4.3 s | Yes: discovery_chime (`cheese_rain`) | extras.gd:122 | Sticky-Note Only (already) |
@@ -119,10 +119,10 @@ How the channels behave (the "Duration" column uses these):
 | Flash Freeze warning (40 s) | Log (sticky note) | FLASH FREEZE: a cold snap is coming - all the water is about to freeze! Get out of it! | 4.3 s | Yes: sizzle (`freeze_warn`) | extras.gd:198 | Keep |
 | Flash Freeze happens (45 s) | Log (sticky note) | FLASH FREEZE! Every drop of water is ice now. Mind your footing. | 4.3 s | Yes: sizzle + pop (`freeze`) | extras.gd:204 | SFX Only |
 | Giant mushroom sprouts (Fungal) | 3D Ping (burst) | - | ~1 s | Yes: pop (`fungus`) | extras.gd:279; match_view.gd:861 | Keep (SFX only already) |
-| Mushroom speed boost (break a shroom / eat from bag) | 3D Ping (float text) | SHROOM BOOST! | 1.2 s | Yes: pop (`shroom`) | match.gd:835/1218; match_view.gd:872 | Cut (done) |
-| Mushroom stored in the bag | 3D Ping (sparkle) | - | ~0.5 s | Yes: cheese_munch (`pickup` "shroom") | match.gd:1214 | Cut (done) |
-| Mushroom boost active | Banner Text (stamina bar tint) | - | 6 s (`SHROOM_BOOST_TIME`) | No | hud.gd:1182 | Cut (done) |
-| Mushroom Bag refusals | Log (hand note) | You need the Mushroom Bag / Your Mushroom Bag is empty - break mushroom blocks to fill it | 2.4 s | No | match.gd:826/828 via player_controller.gd:1163 | Cut (done) |
+| Mushroom speed boost (break a shroom / eat from bag) | 3D Ping (float text) | SHROOM BOOST! | 1.2 s | Yes: pop (`shroom`; the sound stays) | match.gd:835/1218; match_view.gd:870 | Cut (done: text removed in b6d67f3) |
+| Mushroom stored in the bag | 3D Ping (sparkle) | - | ~0.5 s | Yes: cheese_munch (`pickup` "shroom") | match.gd:1214 | SFX Only (still in code) |
+| Mushroom boost active (your own) | Banner Text (stamina bar tint + mushroom dots) | - | 6 s (`SHROOM_BOOST_TIME`) | No | hud.gd:1182; stamina_bar.gd:54 | Keep (kept on purpose in b6d67f3: the only boost cue left) |
+| Mushroom Bag refusals | Log (hand note) | You need the Mushroom Bag / Your Mushroom Bag is empty - break mushroom blocks to fill it | 2.4 s | No | match.gd:826/828 via player_controller.gd:1163 | Keep (personal feedback, still in code) |
 | **SETUP PHASE** | | | | | | |
 | Setup clock (whole phase) | Banner Text (bottom centre, above stamina) | SETUP  %s  -  build on your side  -  Scouts cross in %d s / Scouts can cross now! | until the wall falls (75 s) | No | hud.gd:1284 | Keep |
 | Last 10 s of setup | Banner Text (120 px number, screen centre) | 10 ... 1 | 10 s | Yes: tick each second (`setup_tick`) | setup_phase.gd:119; hud.gd:1318 | Keep for the last 3 s only (breaks the clear centre for 10 s) |
@@ -135,7 +135,7 @@ How the channels behave (the "Duration" column uses these):
 | Landing rings (through walls) | 3D Ping (ground ring, pulsing 2 Hz) | - | 3 s + 0.3 s (`MOON_WARN`) | Yes (same) | match_view.gd:817/819 -> `_moon_ring` match_view.gd:409 | Keep |
 | Moon Cheese lands | 3D Ping (burst) | - | ~1 s | Yes: siege_grind (`moon_fall`) | moon_cheese.gd:237/283; match_view.gd:820 | Keep (SFX) |
 | Moon Cheese on the ground (both teams, through walls) | 3D Ping (Label3D marker + halo + star trail) | CELESTIAL MOON CHEESE / MOON CHEESE | until banked, or 30 s untouched (`MOON_IDLE`) | No | match_view.gd:384 (`_make_moon`) | Keep (consider an icon instead of words) |
-| Untouched Moon Cheese running out | 3D Ping (fade) | - (cheese shrinks, halo and marker dim) | last 5 s (`MOON_FADE`) | Yes on crumble: sizzle (`moon_fade`) | moon_cheese.gd:258; match_view.gd `moon_fade` | Keep (was a blink in HEAD; calm fade in the working tree) |
+| Untouched Moon Cheese running out | 3D Ping (fade) | - (cheese shrinks, halo and marker dim) | last 5 s (`MOON_FADE`) | Yes on crumble: sizzle (`moon_fade`) | moon_cheese.gd:258; match_view.gd `moon_fade` | Keep (blinked before b6d67f3; now a calm fade) |
 | Rat walks into a Moon Cheese | 3D Ping (float text) | HOT! | 0.8 s, every 1.2 s per rat | Yes: sizzle (`moon_hot`) | moon_cheese.gd:291; match_view.gd:830 | SFX Only |
 | Centre Moon Cheese banks | Log (sticky note) | CELESTIAL MOON CHEESE! +%d PTS • +%d SCRAP | 4.3 s | Yes: win_fanfare + discovery_chime, confetti + firework (`moon_bank`) | cheese_express.gd:172 -> moon_cheese.gd:294 | Keep (score change) |
 | Side Moon Cheese banks | Log (sticky note) | MOON CHEESE BANKED! +%d PT • +%d SCRAP | 4.3 s | Yes (same) | cheese_express.gd:172 | Keep |
@@ -164,11 +164,11 @@ How the channels behave (the "Duration" column uses these):
 | Capture scored | Log (sticky note) | %s CAPTURED %s's wheel for %s!  (%d-%d) | 4.3 s | Yes: team_victory_fanfare + firework | capture.gd:406 | Keep (match-changing; banner candidate) |
 | Carrier home while own wheel is away | Log (sticky note, carrier's team) | Your own wheel has to be home before you can score! | 4.3 s, repeats every 4 s while it applies | No | capture.gd:157 | Keep once per visit (cut the repeats) |
 | Both wheels away 45 s: stalemate | Log (sticky note) | STALEMATE! Both wheels are spotlighted through walls, and carriers can't dash. | 4.3 s | Yes: alarm (`stalemate`) | capture.gd:116 | Keep (match-changing; banner candidate) |
-| Stalemate spotlights (both teams, through walls) | 3D Ping (light beam + Label3D) | %s WHEEL / %s WHEEL  x%d PAWS | until a wheel is home | No | capture_view.gd:107/113, built at :258 | Keep |
+| Stalemate spotlights (both teams, through walls) | 3D Ping (light beam + Label3D) | %s WHEEL / %s WHEEL  x%d PAWS | until a wheel is home | No | capture_view.gd:107/113, built at :260 | Keep |
 | Carried wheel pulse ring (both teams, through walls) | 3D Ping (swelling ring) | - | 0.9 s, every 2.5 s (`CTC_PULSE`) | No | capture.gd:148; capture_view.gd:129 | Keep (slow and soft) |
 | Team Haul badge over the wheel (through walls) | 3D Ping (Label3D) | x%d PAWS | while 2+ rats haul | No | capture_view.gd:86 | Cut (helper lines show it; through walls it leaks the carrier) |
 | Team Haul helper lines | 3D Ping (lines) | - | while hauling | No | capture_view.gd:91 | Keep |
-| Travelling wheel confetti trail | 3D Ping (particles) | - | while not home | No | capture_view.gd:104 | Keep |
+| Travelling wheel confetti trail | 3D Ping (particles) | - | while not home | No | capture_view.gd:105 | Keep |
 | Wheel status line | Log (sticky note status line) | Our wheel: home / taken! / dropped (%ds) / you have it / ours, x%d PAWS  -  Their wheel: ...  -  STALEMATE | while the mode runs | No | hud.gd:1509 | Keep |
 | Carrier's knock counter | Banner Text (ID card) | Knocks %d/%d | while carrying | No | hud.gd:1369 | Keep |
 | **MECHANICAL MENAGERIE** | | | | | | |
@@ -198,16 +198,16 @@ How the channels behave (the "Duration" column uses these):
 | You are knocked out: auto-spectate | Banner Text (spectator tag, under scoreboard) | KNOCKED OUT - WATCHING %s  -  %s: next rat | 10 s | No | hud.gd:1826 | Keep (add the seconds here) |
 | After every Menagerie respawn | Banner Text (30 pt, screen centre +60 px) | Protected for %d s - no fighting | 3 s (`MM_GRACE`) | No | hud.gd:1330 | Cut (small icon by the ID card if needed) |
 | Your knock count / clamped | Banner Text (ID card) | Knocks %d/%d  CLAMPED x%d! | while it applies | No | hud.gd:1367 | Keep |
-| Sentry upgraded | Log (sticky note, everyone) | %s upgraded a %s sentry to tier %d! | 4.3 s | Yes: mm_upgrade | menagerie.gd:2320 | SFX Only |
-| Sentry wrecked | Log (sticky note) | A sentry is wrecked! Fix it with the Tinker Wrench. | 4.3 s | Yes: mm_claw/scrap | menagerie.gd:2544 | Sticky-Note Only (already; can repeat a lot at night) |
-| Sentry inked (jammed) | 3D Ping (sentry head blinks) | - | while jammed | Yes: splash (`mm_ink`) | menagerie_view.gd:894 | Keep the cue, stop the 5 Hz blink |
+| Sentry upgraded | Log (sticky note, everyone) | %s upgraded a %s sentry to tier %d! | 4.3 s | Yes: mm_upgrade | menagerie.gd:2338 | SFX Only |
+| Sentry wrecked | Log (sticky note) | A sentry is wrecked! Fix it with the Tinker Wrench. | 4.3 s | Yes: mm_claw/scrap | menagerie.gd:2562 | Sticky-Note Only (already; can repeat a lot at night) |
+| Sentry inked (jammed) | 3D Ping (sentry head droops and sways) | - | while jammed | Yes: splash (`mm_ink`) | menagerie_view.gd:895 | Keep (was a 5 Hz blink before b6d67f3; now steady) |
 | Colony wins | Log (sticky note) | The colony survived %d nights! The machines wind down for good. | 4.3 s (never seen) | Yes: win_fanfare | menagerie.gd:862 | Cut (the results screen covers the note; put it on the results screen) |
 | Colony loses | Log (sticky note) | The machines emptied the vault. The colony has fallen. | 4.3 s (never seen) | Yes: lose_tune | menagerie.gd:885 | Cut (same reason) |
-| Day-phase chalk routes (nest -> vault) | 3D Ping (chalk lines on the floor) | - | all day; blows away over 1.2 s at nightfall | No | chalk_paths.gd:91; chalk_view.gd:99 | Keep |
-| Chalk route through ground (tunnel ghost line) | 3D Ping (see-through dotted line) | - | all day | No | chalk_view.gd:152/156 | Keep |
-| Chalk route drop arrow | 3D Ping (chalk arrow on a ledge) | - | all day | No | chalk_view.gd:224 | Keep |
-| Chalk route end / tunnel-mouth marker (dotted circle with an arrow) | 3D Ping (see-through ring + arrow) | - | all day | No | chalk_view.gd:147 -> `_mouth_arrow` :243 | Cut (done) |
-| Sealed route: red X on the block machines chew first | 3D Ping (chalk X + see-through copy) | - | all day | No | chalk_view.gd:266 | Keep |
+| Day-phase chalk routes (nest -> vault) | 3D Ping (chalk lines on the floor) | - | all day; blows away over 1.2 s at nightfall | No | chalk_paths.gd:91; chalk_view.gd:100 | Keep |
+| Chalk route through ground (tunnel ghost line) | 3D Ping (see-through dotted line) | - | all day | No | chalk_view.gd:150/155 | Keep |
+| Chalk route drop arrow | 3D Ping (chalk arrow on a ledge) | - | all day | No | chalk_view.gd:223 | Keep |
+| Chalk route end / tunnel-mouth marker (dotted circle with an arrow) | 3D Ping (see-through ring + arrow) | - | all day | No | was chalk_view.gd `_mouth_arrow`; removed in b6d67f3 | Cut (done) |
+| Sealed route: red X on the block machines chew first | 3D Ping (chalk X + see-through copy) | - | all day | No | chalk_view.gd:242 | Keep |
 | **SQUEAK PINGS AND COMMS** | | | | | | |
 | Quick ping / wheel ping pin (own team, through walls) | 3D Ping (paper teardrop + icon + Label3D) | Enemy Spotted! / Trap! Watch out! / Cheese here! / Defend the vault! / Need escort! / Dig / Go here! / Build here / Raiding! / Stash here | 6 s (`PING_PIN_TIME`); Enemy 2 s; Escort 5 s | Yes: squeak + pop, pinger's team only (`ping`) | pings.gd:162; ping_view.gd:75; match_view.gd:738 | Keep |
 | Same ping on the HUD | Edge Icon (ping icon + distance) | - | same as the pin | No | hud.gd:1657 (reads the same marker) | Cut (duplicate of the 3D pin) |
@@ -216,15 +216,15 @@ How the channels behave (the "Duration" column uses these):
 | Too many pings (hoarse) | Log (hand note) | Too hoarse to squeak - %d s | 2.4 s | (above) | pings.gd:144/152 via comms_input.gd:120/125 | Keep |
 | Emote refused | Log (hand note) | Paws full: only Cheer and Taunt with cheese / Can't emote right now | 2.4 s | No | comms_input.gd:132 | Keep |
 | **ABILITY MARKERS AND LABELS** | | | | | | |
-| Sniff ability finds cheese | Edge Icon (own team) | - (cheese icon + distance) | 14 s | Yes: discovery_chime (`ability`) | match.gd:2832 -> :2858 | Keep |
-| Beacon ability | Edge Icon (own team) | - (beacon icon + distance) | 120 s | Yes: discovery_chime | match.gd:2834 | Keep |
+| Sniff ability finds cheese | Edge Icon (own team) | - (cheese icon + distance) | 14 s | Yes: discovery_chime (`ability`) | match.gd:2835 -> :2861 | Keep |
+| Beacon ability | Edge Icon (own team) | - (beacon icon + distance) | 120 s | Yes: discovery_chime | match.gd:2837 | Keep |
 | Rat name tags (enemies only while in sight) | 3D Ping (Label3D over each rat) | <player name> / Wind-up Decoy (to its own team) | permanent | No | rat_sprite.gd:104/280; game_session.gd:353/382 | Keep |
 | **LOBBY, FREE BUILD, TUTORIAL** | | | | | | |
 | Playground status | Banner Text (top centre) | PLAYGROUND  -  %s  -  the match starts in %d s / press %s to start the match / waiting for the host to start the match  (+  -  CHEAT: infinite resources) | while in the lobby | No | hud.gd:1293 | Keep |
 | Chisel Art Gallery signs | 3D Ping (static Label3D) | <prop title> / CHISEL ART GALLERY ... | permanent (lobby) | No | match_view.gd:237 | Keep |
-| Cannon bullseye | Log (sticky note, shooter's team) | BULLSEYE! %s | 4.3 s | No (`bullseye` fx has no handler) | match.gd:2319 | Keep (add a sound) |
+| Cannon bullseye | Log (sticky note, shooter's team) | BULLSEYE! %s | 4.3 s | No (`bullseye` fx has no handler) | match.gd:2322 | Keep (add a sound) |
 | Cheat code toggled | Log (sticky note) | CHEAT CODE! The next match gives everyone infinite resources. / Cheat code off: the next match is a normal one. | 4.3 s | Yes: team_victory_fanfare / low chime (`cheat`) | match.gd:2169 | Keep |
-| Cheat code by a non-host | Log (sticky note) | Nice try - only the host knows that one. | 4.3 s | No | match.gd:2163 via hud.gd:272 | Keep |
+| Cheat code by a non-host | Log (sticky note) | Nice try - only the host knows that one. | 4.3 s | No | match.gd:2166 via hud.gd:272 | Keep |
 | Free Build status line | Log (sticky note status line) | colour: %s  -  copy %dx%dx%d / no copy yet  -  flying (%s) / %s: fly | while in Free Build | No | hud.gd:1475 | Keep |
 | Free Build save | Log (sticky note) | Map saved to %s / Map save failed - see log | 4.3 s | No | hud.gd:1835 | Keep |
 | Free Build load | Log (sticky note) | Map loaded / Loading a map is only possible offline / No valid saved map found (%s saves one) | 4.3 s | No | hud.gd:1841-1846 | Keep |
@@ -263,7 +263,7 @@ How the channels behave (the "Duration" column uses these):
 | Admin moves a player | Log (sticky note) | %s moved to the %s team. | 4.3 s | No | admin.gd:135 | Keep |
 | Admin ends the match | Log (sticky note) | An admin ended the match. | 4.3 s (likely hidden by the results screen) | No | admin.gd:152 | Keep (show on the results screen) |
 
-Row count: 199 event rows (plus 15 group header rows).
+Row count: 209 event rows (plus 18 bold group rows).
 
 ## Notes
 
@@ -299,17 +299,15 @@ Row count: 199 event rows (plus 15 group header rows).
 
 ### Flashing, blinking, fast pulsing
 
-- **Sentry inked (jammed)**: the sentry head is shown and hidden every 0.1 s, a **5 Hz strobe**
-  (menagerie_view.gd:894). The worst one: replace it with a steady ink tint.
-- **Meteor warning ring**: its scale jitters with `sin(_t * 18)`, about 2.9 Hz
-  (contraption_view.gd:216).
+- **Fixed in b6d67f3** (listed for the record): the jammed sentry's head used to toggle every
+  0.1 s, a 5 Hz strobe (now droops and sways, menagerie_view.gd:895); the untouched Moon Cheese
+  used to blink faster and faster for its last 5 s (now a calm fade, `MOON_FADE`); the Capture
+  helper lines and spotlight label pulsed (`sin(_t * 8)`, `sin(_t * 5)`), now steady; the Express
+  cheese pulsed at 9 rad/s, now a 2.5 rad/s "breath".
+- **Meteor warning ring**: its scale still jitters with `sin(_t * 18)`, about 2.9 Hz
+  (contraption_view.gd:216). The fastest pulse left.
 - **Moon Cheese landing rings**: scale pulse 0.75 to 1.0 every 0.5 s, 2 Hz, through walls
   (match_view.gd `_moon_ring`).
-- **Moon Cheese running out**: in HEAD it blinks (visibility toggled at rising speed, last 5 s).
-  The uncommitted working tree replaces this with a calm fade (`MOON_FADE`); not yet committed.
-- **Capture helper lines and spotlight label** pulsed in HEAD (`sin(_t * 8)`, `sin(_t * 5)`); the
-  working tree makes them steady. **Express cheese** scale pulsed at 9 rad/s in HEAD; slowed to a
-  2.5 rad/s "breath" in the working tree.
 - **Machine hit flash**: 0.12 s flash on every hit (menagerie_view.gd:732); with many machines and
   sentries firing, this flickers constantly at night.
 - **HUD Home marker**: pulses gold and grows 12 % at about 1.3 Hz while you carry cheese
@@ -326,7 +324,7 @@ Row count: 199 event rows (plus 15 group header rows).
   positions and adds clutter. Particle bursts are capped at 45 blocks; the text is not.
 - **`x2 PAWS` badge** and the **Express combo tag** are also `no_depth_test`: both teams see them
   through walls, so the wheel carrier shows even before a stalemate.
-- **Enemy Spotted! pin tracks the enemy through walls** for its 2 s: `Pings.step()` (pings.gd:177)
+- **Enemy Spotted! pin tracks the enemy through walls** for its 2 s: `Pings.step()` (pings.gd:175)
   follows the rat with no line-of-sight check, although its comment says it should stop when the
   rat is out of sight.
 - **Team-only toasts and markers are sent to every client** and filtered on the client
@@ -345,8 +343,8 @@ Row count: 199 event rows (plus 15 group header rows).
 - **Sticky-note overflow at match start**: up to nine intro lines (mode, meteor, lava, freeze,
   modifiers, setup, cat, fungal, cheat) are pushed at once; the note keeps four, so the first ones
   are removed before they are drawn. The long ones (40+ words) cannot be read in 4.3 s anyway.
-- **Missing sounds**: the `bullseye` fx (match.gd:2318) has no handler in match_view, so a
-  bullseye is silent. `match_view.gd` has two `"throw"` branches (lines 886 and 938); the second
+- **Missing sounds**: the `bullseye` fx (match.gd:2321) has no handler in match_view, so a
+  bullseye is silent. `match_view.gd` has two `"throw"` branches (lines 885 and 937); the second
   can never run, so a TNT throw (dynamite.gd:75) shows `WHEE!`.
 - **`docs/HUD_MESSAGES.md` is stale**: e.g. it lists `Get your own wheel back to score!` (code:
   `Your own wheel has to be home before you can score!`), `STALEMATE! Both wheels light up and dash
