@@ -59,14 +59,19 @@ func _table() -> void:
 	ladder(41, 52, F, F + 13)
 	stairs(28, F, 62, 1, 0, 7, 3, paint(RED), F)                       # magazines...
 	stairs(35, F + 7, 62, 1, 0, 7, 3, paint(WHITE), F)                 # ...and pizza boxes
+	# a bong either side of the table's middle (the middle itself is left open
+	# to the sky: the Celestial Moon Cheese lands on the table top there)
 	var c := 63.5
-	cyl(c, c, 4.0, F + 14, F + 17, paint(GREEN_GLASS))                 # the bong: a flask...
-	cyl(c, c, 2.8, F + 15, F + 16, Blocks.WATER)                       # ...of water...
-	tube(c, c, 2.0, 1.0, F + 18, F + 30, paint(GREEN_GLASS), Blocks.AIR)   # ...and a tall neck
-	tube(c, c, 2.4, 1.0, F + 30, F + 30, paint(CYAN_GLASS), -1)
-	for i in 4:                                                          # the stem and bowl
-		put(63, F + 17 + i, 68 + i, Blocks.SCRAP)
-	box(62, F + 21, 71, 63, F + 21, 73, paint(DGREY))
+	for bz: float in [56.5, 70.5]:
+		var out := -1 if bz < c else 1                                    # (the stem points away from the middle)
+		cyl(c, bz, 4.0, F + 14, F + 17, paint(GREEN_GLASS))            # the bong: a flask...
+		cyl(c, bz, 2.8, F + 15, F + 16, Blocks.WATER)                  # ...of water...
+		tube(c, bz, 2.0, 1.0, F + 18, F + 30, paint(GREEN_GLASS), Blocks.AIR)   # ...and a tall neck
+		tube(c, bz, 2.4, 1.0, F + 30, F + 30, paint(CYAN_GLASS), -1)
+		var z0 := int(bz) + out * 4
+		for i in 4:                                                      # the stem and bowl
+			put(63, F + 17 + i, z0 + out * i, Blocks.SCRAP)
+		box(62, F + 21, mini(z0 + out * 3, z0 + out * 5), 63, F + 21, maxi(z0 + out * 3, z0 + out * 5), paint(DGREY))
 	# the ashtray, butts and ash in it
 	cyl(50.5, 58.5, 3.0, F + 14, F + 14, paint(DGREY))
 	tube(50.5, 58.5, 3.0, 2.2, F + 15, F + 15, paint(DGREY), -1)

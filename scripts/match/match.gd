@@ -236,6 +236,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		if menagerie.on:
 			menagerie.cave_slots.assign(built["nests"])
 		home_field = built.get("routes", PackedInt32Array())
+		moon.pads.assign(built.get("moon_pads", []))
 	elif menagerie.on and menagerie.cavern():
 		menagerie.cave_slots = CavernFields.generate(world, map_seed)
 	else:

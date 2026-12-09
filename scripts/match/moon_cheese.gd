@@ -33,6 +33,7 @@ var m: Match
 var on := false
 var spots: Array[Vector3] = []     # landing points: [centre, team 0's side, team 1's side]
 var drop_from: Array[float] = []   # height above each spot it falls from (under a roof: just below it)
+var pads: Array[Vector3i] = []     # a themed arena's side pads in team 0's half (ArenaKit.moon_pads), standing cells
 var next_drop := 0.0               # (authority) m.time of the next drop warning
 var _pending := -1.0               # (authority) m.time the warned drop falls, or -1
 
@@ -90,13 +91,27 @@ func _find_spots() -> void:
 	spots.clear()
 	drop_from.clear()
 	var c := center_xz()
-	var y := floor_y(m.world, c.x, c.y)
+	var y := pad_y(m.world, c.x, c.y)
 	spots.append(Vector3(c.x, y, c.y))
 	var side := _pick_side_spot()
 	spots.append(side)
 	spots.append(MapGenerator.rot_point(side))
 	for s in spots:
 		drop_from.append(_headroom(s))
+
+
+static func pad_y(world: VoxelWorld, x: float, z: float) -> float:
+	## Where the centre drop lands: the top of whatever stands in the column,
+	## open to the sky (the arenas lay a pad there; see ArenaKit.moon_pads), or
+	## floor_y() when the top is no place to stand.
+	var cx := floori(x)
+	var cz := floori(z)
+	for yy in range(VoxelWorld.SY - 2, 0, -1):
+		if world.get_cell(Vector3i(cx, yy, cz)) != Blocks.AIR:
+			if _standable(world, Vector3i(cx, yy + 1, cz)):
+				return float(yy + 1) + 0.15
+			break
+	return floor_y(world, x, z)
 
 
 static func floor_y(world: VoxelWorld, x: float, z: float) -> float:
@@ -143,6 +158,13 @@ func _pick_side_spot() -> Vector3:
 	## twin, so both are equally good).
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(m.settings.get("seed", 1)) * 7919 + 4111
+	var usable: Array[Vector3i] = []   # a themed arena's side pads, still clear
+	for p: Vector3i in pads:
+		if _standable(m.world, p):
+			usable.append(p)
+	if not usable.is_empty():
+		var p := usable[rng.randi() % usable.size()]
+		return Vector3(p.x + 0.5, p.y + 0.15, p.z + 0.5)
 	var base := MapGenerator.base_center(0)
 	var mid := center_xz()
 	var fallback := Vector3.ZERO

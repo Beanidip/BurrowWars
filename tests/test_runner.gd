@@ -10959,7 +10959,7 @@ func test_moon_spots() -> void:
 		var name := String(extra.get("arena", "generated"))
 		check(m.moon.on and m.moon.spots.size() == 3, "%s: three drop spots" % name)
 		var c: Vector3 = m.moon.spots[0]
-		check(is_equal_approx(c.x, mid.x) and is_equal_approx(c.y, MoonCheese.floor_y(m.world, mid.x, mid.y)) and is_equal_approx(c.z, mid.y),
+		check(is_equal_approx(c.x, mid.x) and is_equal_approx(c.y, MoonCheese.pad_y(m.world, mid.x, mid.y)) and is_equal_approx(c.z, mid.y),
 			"%s: the centre spot is dead centre (%.1f, %.1f, %.1f)" % [name, c.x, c.y, c.z])
 		var p := m.moon.drop(0)
 		run(m, 4.0)

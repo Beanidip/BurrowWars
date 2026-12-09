@@ -132,7 +132,16 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 		var c: Vector3i = s[1]
 		secrets.append([s[0], c])
 		secrets.append([s[0], Vector3i(ArenaKit.SX - 1 - c.x, c.y, ArenaKit.SZ - 1 - c.z)])
-	return _ways(world, {"nests": [] as Array[Vector3i], "secrets": secrets, "caves": kit.cave_networks, "arteries": kit.cave_arteries, "shafts": kit.cave_feet.size(), "props": kit.props}, kit.rng if menagerie else null, routes)
+	var out := _ways(world, {"nests": [] as Array[Vector3i], "secrets": secrets, "caves": kit.cave_networks, "arteries": kit.cave_arteries, "shafts": kit.cave_feet.size(), "props": kit.props, "centre_pad": kit.centre_pad}, kit.rng if menagerie else null, routes)
+	# the Moon Cheese side pads: the first few a rat can walk to and back from
+	# (all of them when no routes were worked out)
+	var home: PackedInt32Array = out.get("routes", PackedInt32Array())
+	var pads: Array[Vector3i] = []
+	for p: Vector3i in kit.moon_pads:
+		if pads.size() < ArenaKit.MOON_PADS and (home.is_empty() or home[_idx(p)] > 0):
+			pads.append(p)
+	out["moon_pads"] = pads
+	return out
 
 
 static func _ways(world: VoxelWorld, built: Dictionary, nest_rng: RandomNumberGenerator, routes: bool) -> Dictionary:

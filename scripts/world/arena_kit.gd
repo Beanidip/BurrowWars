@@ -503,6 +503,7 @@ func underground() -> void:
 	small_mushrooms(6, 3, cave_top())
 	rat_secrets()
 	_dress_caverns()
+	lay_moon_pads()
 
 
 func _far_from_base(x: float, z: float, r: float) -> bool:
@@ -818,6 +819,85 @@ func _biomes() -> void:
 			"magma": _biome_magma(room, ground)
 	for a: Array in cave_arteries:
 		_timber_frames(a[0], a[1], ground)
+
+
+# ---------------------------------------------------------------- Moon Cheese pads
+# Celestial Moon Cheese falls on the dead-centre column and on one side pad
+# per half. The centre pad is the top of whatever stands in the middle (open
+# to the sky by definition): a basin of water or a lava lake gets a stone pad
+# at its surface and a causeway to its shore. The side pads are level 3 x 3
+# patches of open-sky floor near the base level, away from the base and the
+# middle, so a side drop never lands on a thin ledge or under a roof.
+
+const MOON_PADS := 4
+const MOON_PAD_GAP := 18.0
+var centre_pad := Vector3i(-1, -1, -1)   # where a rat stands on the centre pad
+var moon_pads: Array[Vector3i] = []      # the side pads' middles (standing cells) in team 0's half
+
+
+func lay_moon_pads() -> void:
+	_centre_pad()
+	var found: Array[Vector3i] = []
+	var higher: Array[Vector3i] = []   # (pads well above or below the base level: only if there's too few near it)
+	for z in range(6, SZ - 6, 2):
+		for x in range(6, HALF - 4, 2):
+			if not _far_from_base(x, z, 26.0) or Vector2(x + 0.5 - 63.5, z + 0.5 - 63.5).length() < 16.0:
+				continue
+			var y := open_pad(x, z)
+			if y > 0:
+				(found if absi(y - F) <= 6 else higher).append(Vector3i(x, y, z))
+	# a few spare (Arenas keeps the first MOON_PADS a rat can walk to and back from)
+	for p: Vector3i in pick_n(found, found.size()) + pick_n(higher, higher.size()):
+		if moon_pads.size() >= MOON_PADS * 2:
+			break
+		var apart := true
+		for q: Vector3i in moon_pads:
+			apart = apart and Vector2(p.x - q.x, p.z - q.z).length() >= MOON_PAD_GAP
+		if apart:
+			moon_pads.append(p)
+
+
+func top_at(x: int, z: int) -> int:
+	## The highest block of anything in a column (-1: open to the bedrock).
+	for y in range(SY - 2, 0, -1):
+		if at(x, y, z) != Blocks.AIR:
+			return y
+	return -1
+
+
+func open_pad(x: int, z: int) -> int:
+	## Where a rat stands on a level 3 x 3 of plain floor round (x, z) with
+	## nothing over it up to the sky, or -1.
+	var h := top_at(x, z)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var id := at(x + dx, h, z + dz)
+			if top_at(x + dx, z + dz) != h or Blocks.SOLID[id] == 0 or id == Blocks.LADDER or id == Blocks.LEAVES \
+					or id == Blocks.BASE_BLUE or id == Blocks.BASE_RED or Blocks.is_trap(id) or id == Blocks.SPRING or id == Blocks.WALL_SPRING:
+				return -1
+	return h + 1
+
+
+func _centre_pad() -> void:
+	## The top of whatever stands in the middle. A liquid there (a birdbath, a
+	## crater's lava) gets a stone pad at its surface (obsidian in lava) and a
+	## causeway from it to the shore.
+	var top := top_at(63, 63)
+	if top < 1:
+		return
+	var id := at(63, top, 63)
+	if id == Blocks.WATER or id == Blocks.LAVA:
+		var pad := Blocks.OBSIDIAN if id == Blocks.LAVA else Blocks.STONE
+		for x: int in [62, 63]:
+			for z in range(62, 66):
+				if at(x, top, z) == id:
+					put(x, top, z, pad)
+		for z: int in [63, 64]:
+			for x in range(61, 1, -1):
+				if at(x, top, z) != id:
+					break
+				put(x, top, z, pad)
+	centre_pad = Vector3i(63, top + 1, 63)
 
 
 const PROPS_AT_LEAST := 8

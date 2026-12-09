@@ -108,10 +108,14 @@ func _cabin() -> void:
 		if z >= CZ0 and z <= CZ1:
 			box(CX0, FLOOR + 13, z, CX0, ry - 1, z, Blocks.WOOD)               # the gable end
 	# the chimney and fire in the middle (the copy completes them)
-	cyl(mid, mid, 3.5, FLOOR + 1, SY - 2, Blocks.STONE)
+	# (the flue is open to the sky, so the Celestial Moon Cheese comes down
+	# the chimney onto the hearth stones in the very middle)
+	tube(mid, mid, 3.5, 1.5, FLOOR + 1, SY - 2, Blocks.STONE, Blocks.AIR)
 	box(60, FLOOR + 1, 62, 62, FLOOR + 4, 65, Blocks.AIR)              # the hearth
-	box(61, FLOOR + 1, 62, 62, FLOOR + 1, 65, Blocks.LAVA)             # the fire
-	box(60, FLOOR + 1, 62, 60, FLOOR + 1, 65, Blocks.STONE)            # its lip
+	for z: int in [62, 65]:
+		box(61, FLOOR + 1, z, 62, FLOOR + 1, z, Blocks.LAVA)           # the fire, either side of the way in
+	box(60, FLOOR + 1, 62, 60, FLOOR + 1, 62, Blocks.STONE)            # its lip
+	box(60, FLOOR + 1, 65, 60, FLOOR + 1, 65, Blocks.STONE)
 	# bunk beds, a ladder up them
 	# (the lumpy mattresses are stuffed with scrap, stones, obsidian - and a cheese)
 	for y in [FLOOR + 4, FLOOR + 10]:
