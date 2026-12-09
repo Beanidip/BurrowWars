@@ -19,7 +19,7 @@ recipes, invariants and current status. Code wins over docs; if they disagree, f
   Pack and Workshop all read it; never duplicate item lists in UI code.
 - **Server authority.** Gameplay state is changed by `Match` on the server; views and sprites
   only read it.
-- **Tests.** GDScript warnings are errors. Register new `test_*` funcs in the list in
+- **Tests.** Treat GDScript warnings as errors (`tools/check.sh` fails on any `ERROR`, `Parse Error` or `SCRIPT ERROR` line). Register new `test_*` funcs in the list in
   `tests/test_runner.gd` `_ready()`. Run the unit suite and the smoke test before pushing big
   changes (commands in the guide).
 - **Git.** Work on the current feature branch (`feat/paper-office-ui-theme` as of 2026-12-09).

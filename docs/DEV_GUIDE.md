@@ -1,0 +1,1048 @@
+# Burrow Wars - developer guide
+
+The permanent handoff for anyone (human or AI) picking up this codebase with no memory of earlier
+sessions. Checked against the code on **2026-12-09** (version `2.3.0`, branch
+`feat/paper-office-ui-theme`, HEAD `72b600f`). **Code wins over docs**: if this guide and the code
+disagree, trust the code and fix the guide.
+
+Other docs, linked rather than copied here:
+
+| Doc | What it holds |
+|---|---|
+| `README.md` | Player-facing overview, art file table, credits. Its *Controls* section still describes the old 9-slot hotbar; `docs/CONTROLS.md` is current. |
+| `docs/ARCHITECTURE.md` | The one rule (Match is the authority), state vs presentation, terrain, movement, bots |
+| `docs/MULTIPLAYER.md` | Playing online, hosting, public servers (Caddy, systemd), soak test, netcode summary |
+| `docs/CONTROLS.md` | Every control, the HUD explained, with screenshots from `tests/dev/guide_shots.gd` |
+| `docs/GAME_DESIGN.md` | Rules as implemented: modes, Extras, Modifiers, hats, results screen, gear |
+| `docs/MECHANICAL_MENAGERIE.md` | The co-op mode in full: roster, raids, tools, sentries, architecture |
+| `docs/ARENAS.md` | The ten themed arenas, how they are built and checked |
+| `docs/BALANCE.md` / `docs/balance.csv` | Every tunable number and where it lives |
+| `docs/HUD_MESSAGES.md` | Every text that can appear on the top-right sticky note |
+| `docs/KNOWN_ISSUES.md` | Honest list of rough edges |
+| `docs/NEXT_SESSION.md`, `docs/PROGRESS.md` | Short status and handoff |
+| `docs/TEST_RESULTS.md` | What was actually run, and when |
+| `docs/RELEASE_PLAN.md`, `docs/ITCH.md` | Release phases (itch alpha, Steam Playtest), browser build |
+| `docs/papercraft/STYLE_GUIDE.md`, `docs/ART_SPEC.md`, `docs/ART_TO_MAKE.md`, `docs/SOUND_LIST.md` | Art direction, asset sizes and layouts, what still needs redrawing |
+| `docs/CODE_REVIEW.md` | Plan for splitting the big files |
+| `CHANGELOG.md` | Every change, newest first |
+| `CLAUDE.md` | Short standing rules for coding sessions (points here) |
+
+---
+
+## 1. Project overview and commands
+
+### 1.1 Engine and project
+
+- **Godot 4.7.2**, GDScript only, **Compatibility renderer** (`renderer/rendering_method="gl_compatibility"`).
+  No plugins, no addons, no C#.
+- Main scene: `res://scenes/main.tscn` (one `Node` named `Main` with `scripts/core/main.gd`).
+  Almost every other node is built in code; there are no gameplay `.tscn` files besides the test
+  and dev scenes.
+- Viewport 1280x720, `stretch/mode="canvas_items"`, `aspect="expand"`, default window mode 3
+  (fullscreen). Global UI theme: `gui/theme/custom="res://assets/ui/paper_office_theme.tres"`.
+- `project.godot` turns off these GDScript warnings on purpose: `integer_division`,
+  `static_called_on_instance`, `shadowed_variable`, `shadowed_variable_base_class`,
+  `shadowed_global_identifier`, `confusable_local_declaration`, `int_as_enum_without_cast`,
+  `int_as_enum_without_match`, `incompatible_ternary`. Everything else is on.
+
+### 1.2 Autoloads (from `project.godot`, in load order)
+
+| Name | Script | Role |
+|---|---|---|
+| `Log` | `scripts/core/log.gd` | `Log.info` / `Log.warn` to stdout (`warn` also `push_warning`) |
+| `Config` | `scripts/core/config.gd` | Player settings (`user://settings.cfg`) **and** every gameplay tuning constant |
+| `Inputs` | `scripts/core/inputs.gd` | The input-action registry (`KEYS`, `MOUSE`, `PAD`), rebinding, live device / glyph detection |
+| `Sfx` | `scripts/core/sfx.gd` | Sound pool, title theme, game / day / night playlists, `Sfx.hurry()` |
+| `Net` | `scripts/net/net.gd` | Connection, transports and every RPC endpoint |
+
+`Config`, `Inputs`, `Sfx`, `Net` and `Log` have no `class_name`; reach them through the autoload name.
+
+### 1.3 Folder layout
+
+```
+scenes/main.tscn            the only game scene (Main + main.gd)
+scripts/core/               autoloads + main.gd (scene transitions), career.gd (Career), graphics.gd (Graphics)
+scripts/world/              blocks.gd (Blocks), voxel_world.gd (VoxelWorld), chunk_mesher.gd (ChunkMesher),
+                            map_generator.gd (MapGenerator), cavern_fields.gd (CavernFields),
+                            arenas.gd (Arenas), arena_kit.gd (ArenaKit), arenas/<id>.gd (one per arena),
+                            paper_kit.gd (PaperKit), paper_lite.gd (PaperLite), block_textures.gd
+scripts/actors/             rat.gd (Rat), rat_sprite.gd (RatSprite), player_controller.gd (PlayerController),
+                            bot_brain.gd (BotBrain), bot_path.gd (BotPath), automaton.gd (Automaton),
+                            comms_input.gd, hats.gd (Hats), paper_stocks.gd (PaperStocks),
+                            paw_props.gd (PawProps), view_model.gd (ViewModel), tool_models.gd (ToolModels)
+scripts/match/              match.gd (Match = THE AUTHORITY), game_session.gd (GameSession), class_defs.gd (ClassDefs),
+                            menagerie.gd (MenagerieSystem), grapple.gd, siege.gd, dynamite.gd, windup.gd,
+                            meteors.gd, cat_attack.gd, extras.gd, setup_phase.gd, mutators.gd, pings.gd,
+                            ribbons.gd, liquid_flow.gd, blueprint.gd, tutorial.gd, cheat_code.gd,
+                            views: match_view.gd, menagerie_view.gd, contraption_view.gd, ping_view.gd,
+                            teleporter_view.gd, paper_props.gd, paper_backdrop.gd, crystal_glow.gd, crumb_trail.gd, fx_*.gd
+scripts/net/                net.gd (autoload), net_server.gd, net_client.gd, net_codec.gd, anti_cheat.gd,
+                            dedicated_server.gd, server_list.gd, status_server.gd
+scripts/ui/                 ui_kit.gd (UiKit), hud.gd (Hud), main_menu.gd, settings_panel.gd, results_screen.gd,
+                            comms_wheel.gd, radial_badge.gd, stamina_bar.gd, jit_hints.gd, icons.gd,
+                            icon_sheet.gd, controller_diagram.gd, loading_screen.gd, credits.gd, help_view.gd
+assets/                     blocks, fonts, fx, hats, icons, music, paper, props, rats, sfx, shaders, ui
+tests/                      test_runner, smoke_runner, pad_runner, net_client_test, net_host_test, soak_client
+tests/dev/                  screenshot rigs, benches and debug harnesses (section 1.7)
+tools/                      check.sh, net_check.sh, web_build.sh, itch_push.sh, make_paper_theme.gd,
+                            Python art / sound generators (make_icons.py, rat_sheets.py, ...)
+docs/                       see the table above
+build/                      export output (has a .gdignore; not imported)
+servers.json                the public server list (currently empty: {"servers": []})
+export_presets.cfg          Windows Desktop, Linux, Web, Web (no threads), macOS
+```
+
+### 1.4 Scene tree at run time
+
+Everything below `Main` is created in code.
+
+```
+Main (Node, main.gd)
+├─ MainMenu                         (menu; freed when a match starts)
+├─ LoadingScreen                    (covers map generation and meshing)
+├─ DedicatedServer                  (only with -- --server; owns its own Match + NetServer)
+└─ GameSession                      (one playable session: scripts/match/game_session.gd)
+   ├─ WorldEnvironment              (paper_sky.gdshader sky)
+   ├─ Sun (DirectionalLight3D)      (Graphics.apply_sun sets its shadows)
+   ├─ sea MeshInstance3D            (paper_sea.gdshader)
+   ├─ PaperBackdrop                 (paper_flat.gdshader rings of hills)
+   ├─ Match                         (rules; Match.setup builds:)
+   │  ├─ World (VoxelWorld)         (chunk MeshInstance3Ds when visual)
+   │  └─ Rat ... (one per rat)      each with a child "Sprite" (RatSprite)
+   ├─ PaperProps                    (clouds, banners, paper flowers)
+   ├─ NetServer | NetClient         (when hosting / joined)
+   ├─ PlayerController              (input; children: Camera3D -> ViewModel, target highlight, ghosts)
+   ├─ MenagerieView                 (Menagerie only)
+   ├─ MatchView                     (effects, sound, pickups)
+   ├─ ContraptionView               (siege machines, Mobile TNT, cannon arcs)
+   ├─ Hud (CanvasLayer)
+   └─ Tutorial (TutorialGuide)      (Learn to Play only)
+```
+
+`main.gd` flow: `_ready` -> `DedicatedServer.parse_args()`; if `server` -> add a `DedicatedServer`,
+else `show_menu()`. `start_match(settings)` -> `_launch` (loading screen, `_warm_map` on a
+`WorkerThreadPool` task, then a new `GameSession`). `Net.joined` -> `_on_joined` builds a client
+session. Results screen -> `_rematch(to_lobby)`.
+
+Match settings dictionary keys (from `MainMenu` and `Match.setup`): `mode` (`race`, `scrap`,
+`menagerie`, `free`, `lobby`), `seed`, `goal`, `team`, `class`, `team_size`, `bot_rest`,
+`mutators`, `arena`, `map_file`, `net` (`host` / `client`), `port`, `lobby`, `infinite`,
+`tutorial`, `mm_days`, `mm_difficulty` (`easy` / `normal` / `hard`), `mm_map` (`cavern` / `island`),
+`mm_day_len`, `server_name`.
+
+### 1.5 Running the game
+
+```bash
+godot --path .                      # the game (or open project.godot in the editor and press F5)
+godot --headless --path . --editor --quit   # import once on a fresh clone (builds the class cache)
+```
+
+On a fresh clone, or after adding a new `class_name`, import first. Until then Godot has no class
+cache and reports thousands of bogus "Identifier not declared" errors. `tools/check.sh` does this
+as its first step (`--editor --quit`); `godot --headless --path . --import` does the same job.
+
+User files (all under `user://`): `settings.cfg` (Config; sections `settings`, `keys`, `pad`,
+`meta`), `career.cfg` (Career totals, per-class stars, hint uses), `loadouts.cfg` (pocket layout per
+class and mode), `maps/` (`.bwmap` saves from Free Build F5 / Esc > Export map). Saves go through
+`Config.write_atomic` (write `.tmp`, then rename).
+
+### 1.6 Dedicated server
+
+Parsed by `DedicatedServer.parse_args()` (`scripts/net/dedicated_server.gd`); arguments after `--`
+(also accepted before it). An export with the `dedicated_server` feature always runs as a server.
+
+```bash
+godot --headless --path . -- --server [--port 24565] [--name "My Server"] \
+      [--mode race|scrap] [--goal N] [--team-size N] [--skill 0|1|2] [--seed N] \
+      [--mutators meteors,low_gravity] [--free] [--round-break 15] [--lobby 30] \
+      [--map path/to/saved.bwmap] [--transport ws] [--tls-cert cert.pem --tls-key key.pem] \
+      [--status-port N] [--no-status] [--log-every 60]
+BurrowWars.exe --headless -- --server        # from an exported build
+```
+
+| Flag | Meaning (from the code) |
+|---|---|
+| `--server` | Run headless as a dedicated server (flag) |
+| `--port` | Default `Net.DEFAULT_PORT` = 24565 |
+| `--name` | Server name (cleaned by `Net.clean_name`); default "Burrow Wars server" |
+| `--mode` | Only `race` or `scrap`. Anything else (including `menagerie`) logs a warning and runs Cheese Races. Dedicated servers do not run the Menagerie or themed arenas. |
+| `--free` | Free Build (flag); overrides `--mode`, no lobby |
+| `--goal` | Cheese goal clamped 1..250 (default 10); Scrap Race 10..100000 (default `Config.SCRAP_GOAL` = 300) |
+| `--team-size` | 1..16 (default 4); bots fill empty seats, joining players take a bot's seat |
+| `--skill` | 0..2 -> `bot_rest` 7.0 / 3.0 / 0.0 (default 1) |
+| `--seed` | Fixes the first map only |
+| `--mutators` | Comma list, filtered by `Mutators.clean` (ids in `Mutators.LIST`) |
+| `--round-break` | Seconds between a win and the next map (`ROUND_BREAK` = 15) |
+| `--lobby` | Seconds in the playground before each round (`LOBBY_TIME` = 30; 0 = none; clamped 0..600) |
+| `--map` | Every round starts on that saved map |
+| `--transport ws` | WebSocket over TCP (what browsers need) instead of ENet over UDP |
+| `--tls-cert`, `--tls-key` | Serve `wss://` directly (or put Caddy in front) |
+| `--status-port` | HTTP `/status` for the server list (default port + 1) |
+| `--no-status` | No status page (flag) |
+| `--log-every` | Seconds between health lines (default 60) |
+
+Capacity: `Net.MAX_CLIENTS` = 31 (16v16 dedicated), `Net.HOST_MAX_CLIENTS` = 15 (8v8 hosted from
+the menu), `NetServer.MAX_RATS` = 32. Hosting a VPS, Caddy and systemd: `docs/MULTIPLAYER.md`.
+
+### 1.7 Automated tests
+
+All test scenes run headless. **Do not run Godot while another Godot process is loading the
+project's scripts or running a test** (see gotchas).
+
+```bash
+tools/check.sh /path/to/godot          # the whole gate; exit 0 = all passed
+
+# individual steps (what check.sh runs)
+godot --headless --path . --editor --quit                       # import + editor validation
+godot --headless --path . --quit-after 120                      # boot the main scene
+godot --headless --path . res://tests/smoke_runner.tscn         # real app flow
+godot --headless --path . res://tests/test_runner.tscn          # gameplay unit suite
+godot --headless --path . res://tests/pad_runner.tscn           # controller only at 1280x800
+tools/net_check.sh /path/to/godot                               # multiplayer, real processes
+
+# a subset of the unit suite: one name or a comma list (names without the test_ prefix)
+BW_TEST=menagerie_tool_upgrades,paw_props godot --headless --path . res://tests/test_runner.tscn
+```
+
+| Step | File | Notes |
+|---|---|---|
+| Unit suite | `tests/test_runner.gd` / `.tscn` | 173 `test_*` funcs, about 2,600 checks. About 6 minutes headless per `docs/TEST_RESULTS.md`; the comment in `tools/check.sh` says up to 25 on a slow machine. Prints `RUN <name>` before each case, `PASS`/`FAIL` after, then `---- N checks, M failed ----`. |
+| Smoke | `tests/smoke_runner.gd` | Menu -> every page -> Cheese Race -> play -> dialogs -> win -> results -> rematch -> Free Build. `BW_SHOTS=dir` (with a display) saves screenshots; `BW_SIZE=WxH` sets the window. Mouse-capture checks are skipped headless (run under `xvfb-run` to include them). |
+| Pad | `tests/pad_runner.gd` | Every page reachable with a pad at 1280x800, min text 12 px. `BW_SHOTS=dir`. |
+| Net | `tools/net_check.sh` + `tests/net_client_test.tscn`, `tests/net_host_test.tscn` | Env: `BW_PORT`, `BW_URL`, `BW_NET_TEST` (`round`, `lobby`, `join`, `browser`), `BW_EXPECT_BOTS`, `BW_EXPECT_RATS`, `BW_EXPECT_MODE`, `BW_TLS_UNSAFE`, `BW_SERVER_LIST`. The wss case needs `openssl`. |
+| Soak | `tests/soak_client.tscn`, `tools/soak_test.py` | `BW_URL`, `BW_SOAK_ID`, `BW_SOAK_SECONDS`. (The scene's comment says `tools/soak_test.sh`; the file is `soak_test.py`.) |
+
+**The test registry.** The list of names in `tests/test_runner.gd` `_ready()` *is* the registry.
+`_registry_ok()` refuses to start (prints `REGISTRY: ...` and quits with 1) if a `test_` func is
+missing from the list, a name is listed twice, or a listed name has no func. So: write
+`func test_my_thing() -> void:` **and** add `"my_thing"` to the list. Helpers: `check(cond, what)`,
+`new_match(extra)` (headless `Match`, `auto_step = false`), `run(m, seconds)`.
+
+The test runners set `PlayerController.loadouts_on = false` and
+`Career.reset_for_tests("user://test_career.cfg")`, so your own saves are never touched.
+
+`check.sh` time limits: `BW_SUITE_TIMEOUT` (default 3600 s) and `BW_STEP_TIMEOUT` (default 300 s).
+A step fails on any `SCRIPT ERROR`, `Parse Error`, `Failed to load` or `ERROR:` line (leak notices
+at exit are ignored), or on a non-zero exit code.
+
+### 1.8 Dev rigs and screenshots (`tests/dev/`)
+
+Screenshots need a real renderer, so run them under a virtual display:
+
+```bash
+mkdir -p /tmp/shots
+OUT=/tmp/shots xvfb-run -a -s "-screen 0 1280x720x24" \
+  godot --rendering-driver opengl3 --path . res://tests/dev/guide_shots.tscn
+```
+
+`guide_shots` writes PNGs named `01_hud` ... `13_paper_stocks`; `docs/img/controls/` holds JPGs
+with the same names (the conversion step is not scripted in the repo). Rerun it whenever the HUD
+or menus change, and refresh `docs/CONTROLS.md`.
+
+| Scene | What it does | Env |
+|---|---|---|
+| `guide_shots` | The 13 shots in `docs/CONTROLS.md` | `OUT` |
+| `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `SIZES`, `STRESS`, `TAG`, `WIDTH` |
+| `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
+| `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
+| `rim_shot` | Rats and loose cheese with and without the warm rim | `OUT` |
+| `hands_shot` | Menagerie tools in first and third person | `OUT` |
+| `gadget_shot` | Every trap, gadget, Menagerie block and machine in a row | `OUT`, `NIGHT` |
+| `paper_showcase` | Fixed set of papercraft shots | `OUT`, `SEED`, `CLS`, `STOP` |
+| `look_shot` | Graphics levels side by side with frame times | `OUT`, `MODE`, `LEVELS` |
+| `menagerie_showcase`, `moon_shot`, `eye_lights_shot` | Menagerie rig, day/night sky, machine eye lights | `OUT` (`GRAPHICS`, `LIGHTS`) |
+| `arena_shot` | An arena overview and its views | `ARENA`, `OUT`, `MODE`, `SEED`, `SHOTS` |
+| `export_art_slots` | Renders every block art slot into `art/blocks/` | - |
+| `arena_check`, `arena_secrets`, `arena_stats` (headless) | Arena fairness, routes, secrets, resources | `ARENAS`, `SEED` |
+| `arena_bot` | Traces a cheese-carrying bot on an arena | `ARENA`, `SECS`, `EVERY` |
+| `bot_debug` | Bots-only race, prints every bot every 20 s | `SEED` |
+| `menagerie_soak` | Whole Menagerie of bots, headless | `DAYS`, `DIFF`, `MODE`, `SIZE`, `STEPS` |
+| `mm_net_host` + `mm_net_client` | Menagerie over the network | - |
+| `play_check` | Rendered play-through hunting script errors | `MODE`, `SECS` |
+| `perf_bench`, `tnt_bench`, `load_lag` | Frame-cost benches | `MACHINES`, `QUALITY`, `BREAKDOWN` / `N` / `MODE`, `SECS` |
+
+### 1.9 Export and release
+
+- `export_presets.cfg`: **Windows Desktop** -> `build/BurrowWars.exe`, **Linux** ->
+  `build/BurrowWars.x86_64`, **Web** -> `build/web/index.html`, **Web (no threads)** ->
+  `build/web-nothreads/index.html`, **macOS** -> `build/BurrowWars_macOS.zip`. All exclude
+  `tests/*, tools/*, docs/*` and include the pixelfx and Pixelify licences.
+- `tools/web_build.sh /path/to/godot [--no-test]` exports both web presets, zips them
+  (`build/BurrowWars_web.zip`, `build/BurrowWars_web_nothreads.zip`) and boots each in headless
+  Chromium (`tools/serve_web.py` + `tools/web_smoke.js`; needs Node). Needs the 4.7.2 web templates.
+  Upload the **no-threads** build for now (`docs/ITCH.md`).
+- `tools/itch_push.sh <itch-user>/<game-page> [version]` pushes with butler: `build/web-nothreads/`
+  (or `build/web` with `BW_WEB=threaded`) to channel `html5`, the exe to `windows`, the Linux
+  binary to `linux`. Version defaults to `config/version` in `project.godot`.
+- Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
+  Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 16) whenever the wire format or block ids change.
+- `tools/make_paper_theme.tscn` regenerates `assets/ui/paper_office_theme.tres` from
+  `UiKit.build_theme()`; the `paper_office_theme` test fails if the saved file and the code differ.
+
+---
+
+## 2. Core systems and architecture
+
+### 2.1 The one rule: Match is the authority
+
+`Match` (`scripts/match/match.gd`) owns every rule. Gameplay state (terrain, scores, wallets,
+inventories, cheese) changes only through its validated methods: `try_dig`, `try_place_mat`,
+`try_place_paint`, `try_paint_block`, `try_place_gadget`, `try_use_equipped`, `try_bonk`,
+`try_buy`, `try_change_class`, `try_chisel_remove`, `try_chisel_add`, `try_paste`, `use_ability`,
+`drop_cheese`, `respawn`, `stash_move`, `emote`, plus the subsystems' own (`grapple.try_grab`,
+`menagerie.use_wrench`, `menagerie.use_pump`, `menagerie.vote_ready`...). Humans
+(`PlayerController`) and bots (`BotBrain`) call exactly the same methods.
+
+Signals on `Match`: `world_replaced`, `score_changed`, `toast(text, team)` (team -1 = everyone),
+`fx(kind, pos, data)`, `won(team)`, `rat_spawned(rat)`, `windup_spawned(body)`.
+
+`Match.setup(settings, with_visuals, as_replica)` creates the `VoxelWorld` and the subsystems,
+each a plain object holding a back-reference to the match: `dynamite` (`DynamiteSystem`), `windup`
+(`WindupSystem`), `siege` (`SiegeSystem`), `meteors` (`MeteorSystem`), `cats` (`CatSystem`),
+`grapple` (`GrappleSystem`), `pings` (`Pings`), `setup_phase` (`SetupPhase`), `extras`
+(`ExtrasSystem`), `menagerie` (`MenagerieSystem`), `lava` and `water` (`LiquidFlow`). Then it builds
+the map: replica (nothing; it arrives from the server) / lobby (`MapGenerator.lobby`) / imported
+`.bwmap` / themed arena (`Arenas.generate`) / Menagerie Cavern Fields (`CavernFields.generate`) /
+the generated island (`MapGenerator.generate`).
+
+`Match.step(dt)` advances everything; in play `_physics_process` calls it, tests call it in a loop.
+`VoxelWorld.visual = false` plus `Match.setup(s, false)` runs a full game with no meshes, sprites,
+sound or UI (tests, bots debugger, dedicated server).
+
+**Presentation never writes gameplay state.** `RatSprite`, `MatchView`, `MenagerieView`,
+`ContraptionView`, `PingView`, `TeleporterView`, `ViewModel`, `PawProps` and `Hud` only read state
+and listen to signals.
+
+### 2.2 Voxel world and chunks
+
+- `VoxelWorld` (`scripts/world/voxel_world.gd`): one `PackedByteArray` of block ids,
+  `SX`=128 x `SY`=64 x `SZ`=128, `CHUNK`=16. Sparse dictionaries beside it: `damage`,
+  `cheese_cells`, `micro` (chiselled blocks: 343-byte masks, `Blocks.MICRO`=7 per edge), `gates`
+  (gate layers holding a gadget). Signals: `block_changed(cell, old_id, new_id)`,
+  `micro_changed(cell)`, `gate_layer_changed(cell)`, `prebuilt`.
+- API: `get_cell`, `get_block`, `set_block` (the only normal way to change terrain; it emits
+  `block_changed`), `raycast`, `raycast_micro`, `solid_point`, `line_of_sight`, `surface_y`,
+  `save_to` / `load_from` (`SAVE_MAGIC` "BWJAM1"), `snapshot` / `apply_snapshot`.
+- **Rats are not physics bodies.** `Rat.step` is a small AABB-vs-grid solver; use
+  `VoxelWorld.raycast()` / `solid_point()`, never Godot physics queries.
+- `ChunkMesher` (`scripts/world/chunk_mesher.gd`) builds a chunk's arrays (`build_arrays`): hidden
+  faces culled, merged faces, corner shading (`AO_CURVE`), a paper material code per block
+  (`paper_code`, `PAPER_*` constants) that the terrain shaders read.
+- **Threaded remesh.** `VoxelWorld.threaded_remesh` (default true): dirty chunks are meshed in
+  batches of `REMESH_BATCH` = 12 on a `WorkerThreadPool` group task against a frozen copy of the
+  grid (`_frozen_copy`), then placed on the main thread. With it off, 6 chunks a frame on the main
+  thread. `start_prebuild(centre)` meshes the whole map behind the loading screen and emits
+  `prebuilt`. Tests: `threaded_remesh`, `chisel_during_remesh`, `merged_terrain_faces`.
+- Papercraft (Graphics "high") also uploads the block grid to the GPU as 3D textures
+  (`build_vox_textures`, `_vox_upload`, `VOX_UPLOAD_GAP` = 0.12 s).
+
+### 2.3 Blocks
+
+`Blocks` (`scripts/world/blocks.gd`): an anonymous `enum` of ids (`AIR`, `DIRT`, ... `SPAWNER`,
+`SENTRY_SCRAP`, `SENTRY_GLUE`, `COUNT`) and `DEFS`, one row per id **in the same order**:
+`[name, hits to break (0 = indestructible), colour, solid, opaque cube, drop]`, drop being `""`,
+`"mat:<name>"`, `"scrap"`, `"cheese"` or `"item:<gadget id>"`. `_static_init` fills the lookup
+tables `SOLID`, `OPAQUE`, `TARGETABLE`, `HITS`, `COLOR`, `CHISELABLE`, `COPYABLE`. 36 painted
+colours (`PAINT_0..PAINT_35`, `PALETTE_SOLID` = 26 opaque, the rest glass). Helpers: `is_gate`,
+`is_trap`, `is_conveyor`, `is_machine`, `is_stash`, `is_team_block`, `solid_for(id, team)`,
+`rotate180(id)`.
+
+Gadgets are block ids, so placing, digging, blasting, saving and network sync of a gadget is the
+same code path as dirt.
+
+### 2.4 Digging, blasting and TNT
+
+- `Match.try_dig(rat, cell)` checks reach (`Config.DIG_REACH` = 4.5), rate (`DIG_RATE` = 3.0/s x
+  the class's `dig`), protection, then `damage_block` -> `hits_for` -> `_break` (drops, scrap,
+  cheese, gadget refunds). Class `power` / `brush` from `ClassDefs.CLASSES`.
+- `Match.blast(origin, radius, power, by, cells)` is the one explosion rule (stationary TNT,
+  Mobile TNT, meteors). Damage is `power` dig hits at the centre fading to 0 at `radius`, through
+  the normal durability table; it chains TNT (`light_tnt(c, 0.25)`), hits stashes, cracks gates
+  (`(GATE_HP + 1) / 2` per blast), shoves rats (never hurts them) and makes them drop a cheese.
+- **Precomputed blast cells.** `blast_shape(radius, frac)` caches the offsets and falloff per kind
+  of blast (every TNT shares one shape). When TNT is placed, `_tnt_entry` stores
+  `blast_cells(...)`, and `_tnt_sees(cell)` adds blocks that appear in reach later, so the bang
+  itself has little to do. `TNT_RADIUS` = 2.9, `TNT_POWER` = 10.0; Mobile TNT
+  `DYNAMITE_RADIUS` = 2.4, `DYNAMITE_POWER` = 6.5, `DYNAMITE_FUSE` = 3.0.
+- `impulse_blast` (Impulse Grenade) damages nothing; it only shoves.
+
+### 2.5 Chisel, Pantograph and Colour Brush
+
+| Tool (pocket id) | Code | Notes |
+|---|---|---|
+| Chisel (`chisel`) | `Match.try_chisel_remove`, `try_chisel_add`; `VoxelWorld.set_micro`, `micro` masks | `CHISEL_RATE` = 4/s, `CHISEL_STAMINA` = 6 per microvoxel outside Free Build. Microvoxels collide, save and copy. |
+| Pantograph (`pantograph`) | `Match.copy_region`, `paste_check`, `try_paste`; `Blueprint` (`scripts/match/blueprint.gd`) | Edge limit `PANTOGRAPH_MAX` = 9. The clipboard is local to the controller; pasting is validated. Copies building materials only (no gadgets). |
+| Colour Brush (`paintbrush`) | `Match.try_paint_block`; `PlayerController._brush_paint`, `_brush_sample` | Paints dirt and painted blocks; C / Y picks the colour. |
+| Painted block (`paint`) | `Match.try_place_paint` | A placeable block in the selected palette colour. |
+
+### 2.6 Liquids
+
+`LiquidFlow` (`scripts/match/liquid_flow.gd`), one instance per liquid (`Match.lava`,
+`Match.water`). Event-driven: only liquid next to a recent change is looked at. Lava:
+`LAVA_TICK` 0.45, `LAVA_REACH` 3, `LAVA_CAP` 1200; water: 0.25, 5, 2500. Lava touching water
+hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20000.
+
+### 2.7 Maps, 180-degree symmetry and themed arenas
+
+- `MapGenerator` builds only team 0's half (`x < HALF` = 64) from the seed, then turns it 180
+  degrees onto the other half (`Blocks.rotate180` swaps team colours and conveyor directions).
+  Both teams always get identical terrain and resources. `GROUND` = 32 (base platform level).
+- Themed arenas: `Arenas.LIST` (`scripts/world/arenas.gd`) maps an id to a name and a script in
+  `scripts/world/arenas/`: `house`, `garden`, `sewer`, `ocean`, `dumpster`, `kitchen`, `basement`,
+  `cabin`, `mushroom`, `pinball`. Each script `extends ArenaKit` and overrides `build()` (team 0's
+  half only; writes at `x >= HALF` are ignored) and optionally `extra_resources()`,
+  `cave_top()`, `cave_links()`. `Arenas.generate` then stamps the bases, tops up cheese and scrap,
+  mirrors the half, seals liquids and (Menagerie) picks the colony corner and up to
+  `NEST_SLOTS` = 10 nest sites. Randomness only via the kit's `rng` (seeded from the match seed)
+  and `pick` / `pick_n`. Details: `docs/ARENAS.md`.
+- The Menagerie defaults to **The Cavern Fields** (`CavernFields.generate`), or the Island
+  (`mm_map: "island"`), or any themed arena.
+- Maps are generated on a worker thread before the session is built (`MapGenerator.warm`,
+  `Arenas.warm`, cached by arguments).
+
+### 2.8 Game modes
+
+| Mode | `settings.mode` | Win / lose | Main code |
+|---|---|---|---|
+| Cheese Race | `race` | First team to `goal` banked cheese (`Match._check_win`) | `Match` |
+| Scrap Race | `scrap` | First to the scrap goal (default `SCRAP_GOAL` 300); banked cheese raises the team's scrap value (`SCRAP_CHEESE_REF` 8, `GROWTH_BONUS` 1.5) | `Match._bank_scrap`, `Match.vault` |
+| Mechanical Menagerie | `menagerie` | Survive `mm_days` nights (default `MM_DAYS` 5; 0 = endless); lose when the vault hits 0 | `MenagerieSystem` |
+| Free Build | `free` | None; class `maestro` (flight, unlimited) | `Match.free_mode` |
+| Lobby playground | `lobby` | None; before a hosted / dedicated round (`Match.lobby_settings`) | `Match.lobby` |
+| Learn to Play | `race` + `tutorial: true` | Goal 1 | `TutorialGuide` (`scripts/match/tutorial.gd`) |
+
+`Match.mode_name()` returns `lobby`, `free`, `menagerie`, `scrap` or `race`
+(`ServerList.MODES` has display names). Raid rule (race and scrap): stand in the enemy base
+`RAID_TIME` = 3.0 s to lift a banked cheese; a defender at home locks the vault.
+
+**Match-point music (newest, committed in `a03b5b8`; verify in play).** `Match.match_point()` is
+true when a team is within `Config.HURRY_POINTS` = 3 cheese of the goal (Cheese Race) or within
+`HURRY_SCRAP_SHARE` = 0.1 of the scrap goal (Scrap Race); never in the Menagerie, lobby or Free
+Build. `GameSession._process` calls `Sfx.hurry(m.match_point())`, which tweens the music's
+`pitch_scale` to `HURRY_PITCH` = 1.1. Test: `music_hurry`.
+
+### 2.9 Mechanical Menagerie (`scripts/match/menagerie.gd`)
+
+Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
+
+- `MenagerieSystem` is held as `Match.menagerie` and is inert unless `mode == "menagerie"`
+  (`menagerie.on`). Machines are `Automaton` (`scripts/actors/automaton.gd`, extends `Rat`) and are
+  **not** in `Match.rats`. Navigation is one flow field (`NavField`) from the vault, rebuilt a slice
+  at a time. View: `MenagerieView` (`scripts/match/menagerie_view.gd`).
+- Clock: `MM_DAY` 180 s; first night `MM_NIGHT` 120 s, +`MM_NIGHT_GROWTH` 30 a night up to
+  `MM_NIGHT_MAX` 420. The colony votes Ready by day (`vote_ready`, F / X) to bring dusk to
+  `MM_READY_DUSK` 3 s. `_dawn()` adds a nest every dawn (`MM_SPAWNERS` 4 at start, up to
+  `MM_SPAWNERS_MAX` 12).
+- **Raid size.** `raid_size()` = `(MM_WAVE_BASE 26 + MM_WAVE_PER_DAY 2 x (day - 1)) x difficulty x
+  (1 + MM_PLAYER_SCALE 0.1 x (rats - 1))`. `raid_total(count)` scales it by nests: up to
+  `MM_SPAWNERS` nests each send an equal share, each nest beyond adds only `MM_WAVE_PER_NEST`
+  (0.04) of the whole, rounded once, at least one per nest. `nest_share(count, i)` splits the
+  total evenly, the first nests taking the remainder. Example: night 3, 4 rats, normal, 6 nests ->
+  30 x 1.3 = 39 x 1.08 = **42 machines**. `DIFFICULTY` = easy 0.7 / normal 1.0 / hard 1.45.
+  Waves: `WAVES` (opening / siege / frenzy). Mix by night: `MIX`. Themed nights: `THEMES`.
+- **Vault and losing.** The vault is `m.scores[0]`, starting at `MM_START_CHEESE` 12.
+  `_check_end()` ends the game (`_finish(1, ...)`) **the moment the vault reaches 0**, once
+  `nights_done >= MM_GRACE_DAYS` (1), even with stolen cheese still on its way to a nest. Before
+  the first night has passed, `take_cheese` and `vault_empty` keep the last cheese protected.
+  Surviving `days_goal` nights wins (`_finish(0, ...)` in `_dawn`).
+- **Roster** (`ROSTER`): hound 40 hp, pouncer 34, cheese_fox 45, clamper 8, inkling 40,
+  **staplejaw 80**, **rhino 105**, clock_rat 40; bosses (one every third night, taking turns)
+  **iron_tom 675**, **shredder 600**. hp grows `MM_HP_GROWTH` 0.04 a night up to +0.4.
+- **Workshop tool upgrades** (Menagerie only; `ClassDefs.SHOP` kind `"upgrade"`, `tiers`
+  `Config.MM_UP_COST` = [25, 50, 90] scrap; stored per rat, read with `rat.up(id)`):
+
+  | id | Name | Tiered values (index 0 = not bought) |
+  |---|---|---|
+  | `pump_speed` | Pump Speed | `MM_UP_PUMP_CD` [0.32, 0.26, 0.21, 0.17] s between pumps; `MM_UP_PUMP_GAIN` [1.0, 1.25, 1.5, 1.8]; boss loss x `MM_UP_PUMP_BOSS` [1.0, 1.2, 1.4, 1.65] |
+  | `pump_blast` | Burst Blast | `MM_UP_BLAST_RADIUS` [3.6, 4.6, 5.6, 6.6]; `MM_UP_BLAST_DMG` [50, 65, 80, 100] |
+  | `wrench_swing` | Wrench Swing | `MM_UP_WRENCH_DMG` [22, 28, 35, 44]; `MM_UP_WRENCH_AOE` [0, 1.6, 2.3, 3.0] at `MM_UP_WRENCH_SPLASH` 0.7; `MM_UP_WRENCH_PUSH` [6.5, 8, 9.5, 11] |
+
+  `ClassDefs.UPGRADES` maps each to its tool; `Icons.ALIAS` gives them the tool's icon;
+  `PlayerController.shop_category` files them under Tools; they never enter a pocket.
+- Sentries: `scrap_sentry`, `glue_sentry` (50 scrap, `max` 3), tiers in `SCRAP_TIERS` /
+  `GLUE_TIERS`, wrench upgrades at `MM_UPGRADE` [0, 75, 150].
+- Online: `snapshot()` / `apply()` / `glide()`; player actions go through `try_use_equipped`
+  (wrench, pump) and the `mm_ready` act.
+- Tests: the `menagerie_*` cases, `gloves_throw_machines`, `arenas_menagerie_both_bases`.
+
+### 2.10 Grapple Gloves (`scripts/match/grapple.gd`, `GrappleSystem`)
+
+Gear. Tab takes them in hand (`PlayerController.use_gear` sets `hand = "gloves"`); right mouse /
+LT grabs (`try_grab`), hold to charge (`THROW_CHARGE_TIME` 1.0 s, `THROW_MIN_SPEED` 11 to
+`THROW_MAX_SPEED` 37.5, `THROW_LIFT` 6.3), release throws (`throw_held`). Grabs a teammate
+(`GRAB_REACH` 1.8), a lit Mobile TNT / Impulse Grenade / Wind-up Decoy (`GRAB_ITEM_REACH` 2.6), or
+yanks loose cheese / scrap / a stash (`GRAB_YANK_REACH` 5.0). In the Menagerie they also pick up
+**any machine that is not a boss** (`GrappleSystem.grabbable`: alive, `not is_boss()`, not clipped
+on, not already held) within `GRAB_MOB_REACH` 2.2: it drops its cheese, can't attack while held,
+wriggles free after `GRAB_MOB_FREE` 3.0 s; thrown, it takes `GRAB_MOB_DMG` 30 and every machine
+within `GRAB_MOB_RADIUS` 2.0 of where it lands takes `GRAB_MOB_SPLASH` 18 and is bowled over.
+`GRAB_COOLDOWN` 5.0 s after letting go; a carried rat breaks free with `GRAB_BREAK_PRESSES` 3
+jumps in `GRAB_BREAK_WINDOW` 1.0 s.
+
+### 2.11 Other gameplay systems
+
+| System | File | Notes |
+|---|---|---|
+| Siege machines (cannon, crane, dozer) | `siege.gd` (`SiegeSystem`) | Machines are blocks `CANNON` / `CRANE` / `DOZER`; registered on place; F pilots; rats can ride in a cannon barrel |
+| Mobile TNT and Impulse Grenades | `dynamite.gd` (`DynamiteSystem`) | Thrown objects with physics, max `DYNAMITE_MAX_ACTIVE` 16 |
+| Wind-up Decoy | `windup.gd` (`WindupSystem`) | A `Rat` body outside `Match.rats`; copies its owner's `hat` and `stock` so it passes for them |
+| Meteors / Cat Attack | `meteors.gd`, `cat_attack.gd` | Extras |
+| Lava Rise, Flash Freeze, Fungal Outbreak, Class Roulette, Cheese Rain | `extras.gd` (`ExtrasSystem`) | Pure block changes, effects and toasts: nothing new on the wire |
+| Setup Phase | `setup_phase.gd` | `SETUP_TIME` 75 s, `SETUP_SCOUT_AT` 30, `SETUP_STIPEND` 20 scrap |
+| Teleporters | `Match._place_teleporter`, `tele_*` dictionaries | One set per rat |
+| Crumb trail | `crumb_trail.gd` | Cheese carriers drop crumbs |
+| Cheat code | `cheat_code.gd` | Typed in the playground: infinite materials for the next match |
+
+### 2.12 Bots
+
+- `BotBrain` (`scripts/actors/bot_brain.gd`): looks at the cells around its feet and picks a move
+  toward its goal (step level, stair up, stair down, go vertical), digging, bridging and
+  pillaring with the `BOT_STAIR_DIRT` 12 dirt it always carries. A stuck timer detours, then
+  respawns as a last resort.
+- `BotPath` (`scripts/actors/bot_path.gd`): a bounded A* over the grid with a rat's moves, avoiding
+  enemy traps (`TRAP_COST` 60), wall springs, own-team-built blocks and recently stuck cells.
+  **Sliced:** `begin(from, goal, budget)` then `advance(slice)` each tick; the match shares
+  `Config.BOT_PLAN_SLICE` = 240 cells a tick among all bots (`BotBrain` caps one bot at half), then
+  `route()`.
+- **Reacting to Squeak Pings:** an **Escort** ping makes the nearest free bot teammate
+  `start_errand("escort", BOT_ESCORT_TIME 15 s, rat.id)`; **Defend** sends one bot
+  `start_errand("home", ...)` (`Pings`, lines around 200-218). Bots also chase Wind-up Decoys
+  (`WINDUP_CHASE`), fall for Cheese Decoys and use the Setup Phase kit (`SETUP_BOT_KIT`).
+- Bots do **not** use class abilities, siege machines, Mobile TNT, the chisel or the pantograph
+  (`docs/KNOWN_ISSUES.md`). Menagerie bots fight with the wrench and Pump Gun (`_bot_fight`) but
+  don't buy or upgrade sentries.
+
+### 2.13 Multiplayer
+
+Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
+
+- **Model.** One authority (a host's `GameSession` with a `NetServer`, or a `DedicatedServer`).
+  Clients run a replica `Match` (`Match.replica = true`, `Match.remote` = the `NetClient`) that
+  draws the world and moves only its own rat.
+- **Request forwarding.** Every rule-changing `Match` method starts with
+  `if remote != null: return remote.act("<method>", [args])` (the Menagerie uses `m.replica`).
+  `NetServer.on_act(id, method, args)` type-checks the arguments and runs the same method for that
+  player's rat. Current act names: `try_dig`, `ground_pound`, `place_bubble`, `emote`, `ping`,
+  `mm_ready`, `try_bonk`, `bonk_auto`, `bonk_windup`, `try_place_mat`, `try_paint_block`,
+  `try_place_paint`, `try_use_equipped`, `try_chisel_remove`, `try_chisel_add`, `try_paste`,
+  `drop_cheese`, `respawn`, `use_ability`, `try_buy`, `try_change_class`, `stash_move`,
+  `set_equipped`, `grab`, `throw`, `break_free`, `eat_shroom`, `barrel_in`, `barrel_out`,
+  `operate`, `release`, `turn_machine`, `fire`.
+- **RPCs** (all on the `Net` autoload, so their path `/root/Net` is the same on every peer):
+
+  | RPC | Direction | Mode |
+  |---|---|---|
+  | `_c_hello(hello)` | client -> server | reliable |
+  | `_c_input(pkt)` | client -> server (movement, 30 Hz: `NetClient.INPUT_EVERY` 2) | unreliable_ordered |
+  | `_c_act(method, args)` | client -> server | reliable |
+  | `_c_aim(yaw, pitch)` | client -> server (machine aim) | unreliable_ordered |
+  | `_s_welcome(info)` | server -> client | reliable |
+  | `_s_world(serial, index, data)` | server -> client (map in `WORLD_PART` 48 KB parts) | reliable |
+  | `_s_snap(data)` | server -> client (20 Hz: `NetServer.SNAP_EVERY` 3) | unreliable_ordered |
+  | `_s_events(data)` | block changes, fx, toasts, win | reliable |
+  | `_s_private(pkt)` | own inventory, 4 Hz (`PRIVATE_EVERY` 15) | reliable |
+  | `_s_kick(pkt)` | the authority moved your rat | reliable |
+  | `_s_notice(text)`, `_s_refuse(reason)` | messages / refusal | reliable |
+
+- **Snapshots.** `NetServer._snapshot()` / `NetClient.on_snap()`. Rats are packed by `NetCodec`
+  (27 bytes each). Ribbons travel as `"rb"`, hats as `"ha"`, stocks as `"pk"`. Anything new that
+  moves on screen must be added to both, or clients won't see it.
+- **Movement validation / anti-cheat** (`scripts/net/anti_cheat.gd`, `AntiCheat`): no standing
+  in solid ground beyond `INSIDE_GRACE` 0.5 s, no passing through more than `TUNNEL_RUN` 0.45
+  blocks, rise limits `JUMP_RISE` 3.4 / `SPRING_RISE` 6.8 / `JET_RISE` 11.8 (+`RISE_SLACK` 0.8),
+  `LAG_GRACE` 0.75 s, stamina regen check, token-bucket `RATES` (act 30/s burst 60, input and aim
+  45/s burst 90), `FRESH` 2.0 s grace for new blocks. `NetServer.MAX_SPEED` = 46 blocks/s. Each
+  failure is a strike; `STRIKE_FADE` 30 s; `STRIKE_LIMIT` 8 removes the player on a dedicated
+  server (hosted games only correct). (`docs/MULTIPLAYER.md` quotes 40 blocks/s and 0.2 s; the
+  code values above are current.)
+- **Transports.** `Net.Transport.ENET` (UDP, hosted and direct-IP) and `Net.Transport.WEBSOCKET`
+  (TCP; `ws://` / `wss://`; the only kind a browser can join). WebSocket buffers `WS_OUT` 1 MB,
+  `WS_IN` 256 KB, `WS_STALL` 15 s.
+- **Server browser.** `ServerList` (`scripts/net/server_list.gd`) reads `servers.json` from
+  `DEFAULT_URL` (the repo's `main` branch on GitHub), the `burrow_wars/server_list_url` project
+  setting, or `BW_SERVER_LIST`. Each server's `StatusServer` answers `GET /status` with JSON
+  (`DedicatedServer.status()`). The list is empty today.
+- `Net.PROTOCOL` = 16: bump it whenever the wire format or block ids change.
+
+---
+
+## 3. Controls, input and inventory
+
+Player-facing reference: `docs/CONTROLS.md`.
+
+### 3.1 Input actions (`scripts/core/inputs.gd`)
+
+- `Inputs.KEYS`: action -> `[default keycode, label]`. Every key binding is declared here exactly
+  once; the rebinding UI and conflict check (`rebind`, `rebind_swap`) read it. Actions:
+  `move_forward` W, `move_back` S, `move_left` A, `move_right` D, `jump` Space, `descend` Ctrl,
+  `dash` Shift, `camera_toggle` V, `pocket_1`..`pocket_4` 1-4, `pocket_flip_prev` Q,
+  `pocket_flip_next` E, `quick_ability_1` T, `quick_ability_2` X, `gear` Tab, `tool_config` C,
+  `interact` F, `drop_cheese` G, `comms_ping` Z, `emote_wheel` H, `sprint` Caps Lock, `workshop`
+  B, `inventory` I, `respawn` K (with Ctrl), `fly` N, `save_map` F5, `load_map` F9, `start_match`
+  Enter, `pause` Esc.
+- `Inputs.MOUSE`: `dig` left, `place` right, `comms_ping` middle.
+- `Inputs.PAD`: Xbox-named controller layout (`["b", button]` or `["a", axis, dir]`), plus
+  pad-only actions `look_*`, `pocket_next` (RB), `pocket_prev` (LB). D-pad Up/Down =
+  `quick_ability_1/2`, Left/Right = flip; X = `interact`; Y = `comms_ping` and `tool_config`;
+  View = `workshop`; L3 = `drop_cheese` (hold) / sprint toggle (tap); R3 = camera.
+  `PAD_LINKED` keeps `dash`+`descend` and `comms_ping`+`tool_config` on one button.
+  `PAD_REMAP` is the order of the "Remap all" walk. `MIGRATE` carries saved bindings over from old
+  action names (`item_1` -> `pocket_1`, ...).
+- `Inputs.key_name(action)` gives the current binding's name for any prompt; never hard-code a
+  key in text (`ClassDefs.describe` fills `{place}`-style tokens).
+
+### 3.2 Live KBM / controller glyphs
+
+`Inputs._input` watches every event: a pad button, or a stick past `Config.PAD_DEVICE_DEADZONE`
+(0.25), switches prompts to the controller; a key or mouse button switches back. Signals:
+`device_changed(pad)` and `input_glyph_mode_changed(mode)` with `"kbm"`, `"xbox"` (Steam Deck too)
+or `"playstation"` (`glyph_mode()`). The `prompt_icons` setting (`auto` | `keyboard` |
+`controller`) pins it; tests use `set_controller_prompts(on)` / `release_prompts()`.
+
+### 3.3 Auto-Sprint
+
+`Config.DEFAULTS["auto_sprint"] = false`. **One-time migration:** in `Config._ready`, if the saved
+`meta/version` is below 2 and the file has a saved `auto_sprint`, that key is erased (so old
+players get the new default); `save()` writes `SETTINGS_VERSION` = 2. With it off, Caps Lock / a
+tap of L3 toggles sprint (`SPRINT_SPEED` 1.45, `SPRINT_STAMINA` 18/s).
+`PlayerController.auto_sprint()` reads it.
+
+### 3.4 X on a controller (crosshair-gated)
+
+X is both "use a machine" and the gear button. `PlayerController.pad_x_uses_gear()`: inside a
+machine or a cannon barrel X is the machine's; with no gear it is never the gear (it still votes
+Ready in the Menagerie); otherwise a machine only claims X when `aimed_machine()` is true (the
+crosshair is right on a machine within `Config.X_MACHINE_REACH` 4.5 + 0.5 blocks).
+
+### 3.5 The 4 Smart Pockets - the single source of truth
+
+All in `scripts/actors/player_controller.gd`. **The HUD, Manage Pockets (the Pack) and the
+Workshop all read these; never copy item lists into UI code.**
+
+| Constant / func | What it is |
+|---|---|
+| `POCKETS` | `["tools", "favorites", "blocks", "gizmos"]` (keys 1-4) |
+| `FAV` | 1 (the Favorites pocket index) |
+| `TOOLS` | `["bonk", "wrench", "pumpgun"]` |
+| `BLOCKS` | `["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]` |
+| `GIZMOS` | `["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "teleporter", "trap", "sticky", "pitfall", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry"]` |
+| `POCKET_ORDER` | `{tools: TOOLS, blocks: BLOCKS, gizmos: GIZMOS}`: home pocket and flip order |
+| `DEFAULT_STARS` | per class: digger dynamite/ladder/chisel; scout spring/trap/bonk; builder teamblock/gate/spring; saboteur tnt/dynamite/trap; maestro chisel/pantograph/paintbrush |
+| `role_of(it)`, `pocket_of(it)` | Home pocket name / index (never Favorites; "" / -1 for gear, abilities, cheese, scrap, upgrades) |
+| `can_star(it)` | Anything with a home pocket |
+| `shop_category(id)` | The one category mapping: home pocket, or `"gear"` for `ClassDefs.GEAR`, `"tools"` for `ClassDefs.UPGRADES`. `ClassDefs.category()` calls it. |
+| `destination(id)` | The Workshop's "-> [4] Gizmos" badge |
+| `pocket_items(p)`, `pocket_item(p)`, `current()` | What a pocket holds, its item, the item in hand (`hand` = gloves when taken up) |
+| `stars`, `set_star`, `toggle_star`, `load_stars` | Favorites; saved per class via `Career.stars` / `Career.set_stars` in `user://career.cfg` |
+| `pack_sections()` | The Pack's sections (pockets, then gear / abilities / cheese / scrap) |
+
+Item names: `item_name(it)` (Chisel, Pantograph, "Colour Brush (Red)", "Painted block (Red)",
+Bonk...) and `short_name(it)` for cards. There are no items called "Carve", "Copy" or "Paint":
+those words only appear as mouse verbs (`trigger_verbs()`: chisel "Dig / Carve on", brush
+"Paint / Sample").
+
+`ClassDefs.SHOP_CATS` = `["tools", "blocks", "gizmos", "gear"]`, `ClassDefs.CAT_NAMES`, and
+`Hud.PACK_CATS` = `["tools", "blocks", "gizmos"]` are the chip lists. `Hud.shop_pages(items)` hides
+the Tools chip when no tool is for sale. Layouts persist in `user://loadouts.cfg`
+(`LOADOUT_VERSION` 2) per class and mode (`mode_key()`); tests turn this off via
+`PlayerController.loadouts_on`.
+
+**Gear** (`ClassDefs.GEAR`: `jetpack`, `shield`, `bubbles`, `gloves`, `shroombag`, `glider`) is
+one piece worn at a time (`rat.gear`), never in a pocket, shown on the Gear coaster; Tab / X uses it
+(`use_gear` -> `_gear_press`, which sets `rat.gear_pressed`; `Rat` acts on it in its step). Class
+abilities are T / X (`quick_ability_1/2`, D-pad Up / Down) -> `Match.use_ability(rat, slot, aim)`.
+
+Tests: `smart_pockets`, `favorite_stars`, `saved_loadouts`, `workshop_categories`.
+
+---
+
+## 4. UI/UX, art and shaders
+
+### 4.1 Global theme and UiKit
+
+- `res://assets/ui/paper_office_theme.tres` is the project's global theme. It is generated from
+  `UiKit.build_theme()` by `tools/make_paper_theme.tscn`; edit the code, then regenerate (the
+  `paper_office_theme` test compares them).
+- `UiKit` (`scripts/ui/ui_kit.gd`): **dark ink on light paper**. Palette: `INK` #241c15,
+  `INK_MUTED`, `CREAM`, `MANILA`, `KRAFT`, `STICKY`, `MAT` (teal cutting mat), `STAMP` (green),
+  `STICKER` (red), `GOLD`, `AMBER`, `STAMINA`, `BOOST`, `TEAM_TAG`, `TEAM` (world team hues).
+  Fonts: `DISPLAY_FONT` Fredoka (buttons, headings, numbers) and `BODY_FONT` Nunito; no outlines
+  on ink-on-paper text. Legacy names (`PAPER`, `WOOD`, ...) are aliases kept for old code.
+- 9-slice paper pieces: `UiKit.PIECES` (file in `assets/ui/office_supply/`, texture margins,
+  shadow expand, tile flag) -> `UiKit.paper(kind, pad_h, pad_v, tint)` returns a cached
+  `StyleBoxTexture` (falls back to a flat box if the PNG is missing). Kinds: `kraft`, `card`,
+  `sticky`, `sticky_curl`, `graph`, `mat`, `manila`, `btn_*`, `chip_*`, `stamp`, `sticker`,
+  `keycap`, `coaster`.
+- Presets: `UiKit.primary` (sticky note), `stamp` (green BUY / START), `sticker` (red Close /
+  Quit), `tab_button`, `heading`, `caption`, `label`, `wrapped`, `button`, `chip`, `title_plate`,
+  `tape`, `deco`, `flag`, `panel`, `center_panel`, `scroll`, `slider`, `focus_ring`,
+  `focus_first`. Every menu panel is `UiKit.MENU_SIZE` (1040 x 700).
+- Rules (also in `CLAUDE.md`): no dark wooden panels, no light-on-dark text.
+
+### 4.2 The clear-centre HUD (`scripts/ui/hud.gd`, `Hud`)
+
+The middle holds only the crosshair. Every piece has a fixed place and size; a controller only
+swaps key names for buttons.
+
+| Place | Piece | Code |
+|---|---|---|
+| Top centre | Taped scoreboard ribbon (BLUE n / FIRST TO n / RED n; Scrap Race goal; Menagerie vault, clock, machines out) | `_ribbon`, `_score_labels`, `_mm_clock` |
+| Top right | Small pinned sticky note: status line + latest messages (`NOTE_W` 250) | `_notes`, `_ribbon_sub`; every text in `docs/HUD_MESSAGES.md` |
+| Bottom left | Taped kraft class ID card (`ID_W` 86), paperclipped scrap chit (`CHIT_W` 40), T and Tab coasters (ability and gear `RadialBadge`s, `ABILITY_W` 140) | `_id_card`, `_chit`, `_coasters`, `_ability_badge`, `_gear_badge` |
+| Bottom centre | Stamina bar, the 4 pocket cards (`SLOT_PX` 62), "<ITEM> IN HAND" under them, LB / RB caps on a controller | `_stamina` (`StaminaBar`), `_pockets`, `_hand_label`, `_bumpers` |
+| Bottom right | Cream ruled context card, `CARD_W` 250 x `CARD_H` 94: target, then trigger verb; just-in-time hints (Open Workshop...) on a sticky note above it | `_strip`, `_pill`, `_jit_box` (`JitHints`) |
+
+- The HUD **hides under modals**: `_bottom.visible = calm` with `calm := _dialog == null`;
+  the ribbon, crosshair, context card and JIT notes also check `_dialog == null`. Dialogs:
+  `open_dialog(kind)` with `workshop`, `stash`, `class`, `inventory`, `colors`, `blueprint`,
+  `pause`; `close_dialog()`.
+- **Quick Tips** (`Config` key `quick_tips`, default true; Settings > Video): off hides the how-to
+  notes and JIT hints; feedback ("not enough scrap", "recharging") always shows.
+- The layout is checked by the smoke test (fixed corner clusters, context card size, sticky note).
+
+### 4.3 Graphics levels
+
+`Graphics.PROFILES` (`scripts/core/graphics.gd`); setting `graphics` (default `"lite"`), labels in
+`SettingsPanel`: `low` "Potato", `medium` "Smooth", `lite` "Paper Lite" (Papercraft Lite), `high`
+"Papercraft". Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
+range, eye lights. `GameSession.apply_graphics()` applies it live: `VoxelWorld.set_look(...)` and
+`PaperKit.set_look(...)`.
+
+### 4.4 Shaders (`assets/shaders/`)
+
+| Shader | Used for |
+|---|---|
+| `terrain.gdshader` / `terrain_lite` / `terrain_smooth` | Terrain per look (Papercraft reads the block grid textures) |
+| `paper_water.gdshader` / `water_lite` / `water_smooth` | Water and cellophane per look |
+| `paper_card.gdshader` / `card_lite` / `card_smooth` | `PaperKit` materials for code-built models (machines, tools, gadgets, pickups) |
+| `paper_sky.gdshader` | The painted sky (`GameSession`) |
+| `paper_sea.gdshader` | The sea round the set |
+| `paper_flat.gdshader` | `PaperBackdrop` hills |
+| `fx_hue.gdshader` | `FxSprite` recolouring |
+| `rat_rim.gdshader` (new) | `RatSprite.material_override`: unshaded billboard (fixed-Y) cut-out with a warm rim light, strongest on the top edge. `RatSprite` sets uniform `tex` whenever the frame texture changes (`_rim.set_shader_parameter("tex", tex)`); `RIM_STRENGTH` 0.55. |
+| `warm_rim_shell.gdshader` (new) | `next_pass` on loose cheese: an inside-out, 12% bigger warm shell. Built by `MatchView.cheese_material()`, cached per `PaperKit.look`. |
+
+`PaperKit.mat(color, kind, rim, grain)` returns a **cached, shared** `ShaderMaterial` keyed by its
+arguments: **never change one in place** (`.duplicate()` first, as `cheese_material()` does).
+`PaperKit.set_look` re-dresses every cached material when the Graphics level changes.
+
+### 4.5 Rats, team colour, hats and Paper Stocks
+
+- `RatSprite` (`scripts/actors/rat_sprite.gd`, extends `Sprite3D`): presentation only. Sheets
+  `assets/rats/<class>.png` (side), `<class>_front.png`, `<class>_back.png`; `CELL` 144 px, rows
+  `ANIMS` (idle, run, jump, dig, attack, hurt, build, use, down). (README's "72x72" is out of date.)
+  `maestro` uses the builder art.
+- **Team colour keying:** any pixel with hue between `KEY_HUE_MIN` 0.76 and `KEY_HUE_MAX` 0.90
+  (about 275-325 degrees, magenta) is recoloured to the team's hue (`UiKit.TEAM`) with its shading
+  kept. **Keep every other part of rat and hat art out of that hue range.** In the Menagerie the
+  colony wears magenta (`RatSprite.colony_magenta`; changing it clears the sheet caches).
+- Hats: `Hats` (`scripts/actors/hats.gd`), `LIST`, `NAMES`, `UNLOCK` (career totals), art
+  `assets/hats/<id>.png`. `Hats.dress(sheet, hat, cell, sheet_path, stock)` adds `ROOM` pixels
+  above every frame and draws the hat on each frame's head.
+- **Paper Stocks print on hat edges only.** `Hats.trimmed(id, stock)` calls
+  `PaperStocks.edge(image, stock, KEY_HUE_MIN, KEY_HUE_MAX)`: the stock's pattern
+  (`PaperStocks.texel`) is printed in a band `EDGE_BAND` 6 px in from the hat's outline, leaving
+  the ink outline and team colour alone. **No hat = no trim**; the fur is never printed.
+  `PaperStocks.LIST`, `NAMES`, `UNLOCK`, `SURFACE` (roughness / metallic).
+- Wind-up Decoys copy `owner.hat` and `owner.stock` (`windup.gd`), so they pass for their owner.
+- Online, hats and stocks arrive in the hello (`NetServer.on_hello` -> `Hats.clean`,
+  `PaperStocks.clean`) and travel in snapshots (`"ha"`, `"pk"`).
+
+### 4.6 First-person paw props
+
+- `ViewModel` (`scripts/actors/view_model.gd`), a child of the controller's `Camera3D`: two paws,
+  the Pump Gun and Tinker Wrench as two-handed models (`ToolModels`), and, for everything else,
+  a prop in the right paw from `PawProps.make(it, team, paint_colour)`. Equip dip `EQUIP_TIME`
+  0.22 s, swing / recoil on each action, walk bob, `PROP_SCALE` 0.62. First person only.
+- `PawProps.KIND` (`scripts/actors/paw_props.gd`) maps every Tools / Blocks / Gizmos entry to a
+  prop kind (`mallet`, `cube`, `gate`, `chisel`, `brush`, `pantograph`, `ladder`, `spring`,
+  `wallspring`, `highway`, `conveyor`, `teleporter`, `grenade`, `tnt`, `tnt_crate`, `trap`,
+  `sticky`, `pitfall`, `squeaker`, `cheese`, `windup`, `stash`, `cannon`, `crane`, `dozer`,
+  `sentry`, `glue_sentry`); `kind_of` returns "" for `pumpgun` / `wrench`, `"gadget"` (a folded box)
+  for anything unlisted. `colour_of` gives cubes their block's colour. Test `paw_props` requires
+  **every gizmo to have its own unique kind**.
+
+### 4.7 Squeak Ping, emotes, career, results ribbons
+
+- **Pings** (`scripts/match/pings.gd`, `Pings`): `QUICK` priority (enemy, trap, cheese, defend,
+  escort, go), `WHEEL` (build, raid, stash, squeak, defend, escort), `TEXT`, `ICON`, `COLOR`. Pins
+  are `Match.markers` entries with a `ping` kind, so they travel in snapshots. Limits
+  `PING_MAX_BURST` 3 per `PING_WINDOW_S` 5, then hoarse `PING_COOLDOWN_S` 3; pin
+  `PING_PIN_TIME` 6 s. Input: `CommsInput` (tap vs hold, `INPUT_TAP_MAX_S`, `INPUT_WHEEL_HOLD_S`);
+  wheel `CommsWheel`; world pins `PingView`.
+- **Emotes:** `Match.EMOTES` = cheer, dance, taunt, flop, flip (`EMOTE_TIME` 1.6 s);
+  `Match.emote_ok` (carrying cheese: only cheer or taunt). Animation map `RatSprite.EMOTE_ANIM`;
+  names `CommsWheel.EMOTE_NAMES`; results screen keys `ResultsScreen.EMOTE_KEYS` (W A S D Space).
+  Bonked mid-emote: `EMOTE_BONK_KNOCK` 1.25.
+- **Career** (`scripts/core/career.gd`): `user://career.cfg`, `KEYS` games, wins, cheese, scrap,
+  machines, bonks, placed; `ACHIEVEMENTS` (12); also per-class stars and hint uses. Lobby and
+  tutorial games don't count.
+- **Silly Ribbons** - the evaluator is `Ribbons.award(rats)` in `scripts/match/ribbons.gd`.
+  `Ribbons.LIST` rows are `[id, counter, threshold, TITLE, blurb]` in priority order; each ribbon
+  goes to the qualifying rat with the highest count that has no ribbon yet (one per rat;
+  `tunnel` also requires nothing banked). Counters are kept by the authority with
+  `Match.count(rat, key, n)` into `Rat.rib`. `Match._award_ribbons` runs on `won` (not on a
+  replica, lobby or Free Build); `ribbons_packed()` / `apply_ribbons()` send them to clients;
+  `ResultsScreen` shows `Ribbons.title` / `Ribbons.blurb`.
+
+### 4.8 Sound and music
+
+`Sfx` playlists: `TITLE_THEME`, `GAME_PLAYLIST`, `DAY_PLAYLIST`, `NIGHT_PLAYLIST` (Menagerie).
+Buses `Music` and `SFX` come from `res://default_bus_layout.tres`. Block break / dig sounds:
+`MatchView._material_sound(id)`. Placeholder sound list: `docs/SOUND_LIST.md`.
+
+---
+
+## 5. "How to add ..." recipes
+
+Every recipe ends the same way: register any new `test_*` func in `tests/test_runner.gd`
+`_ready()`, run the affected tests with `BW_TEST=...`, then the smoke test, then update the
+relevant doc and `CHANGELOG.md`.
+
+### 5.1 A placeable Block or Gizmo (a block-id gadget)
+
+1. **Block id** - `scripts/world/blocks.gd`: add the name to the `enum` and a row to `DEFS` at
+   the **same position**. Append before `COUNT` (after `SENTRY_GLUE`); inserting in the middle
+   shifts every later id and breaks saved maps. Set `drop` to `"item:<id>"` so digging it gives it
+   back. Team-coloured pair? Add both ids, an `is_*`/team helper like `is_squeaker`, and a case in
+   `Blocks.rotate180` (map mirroring) and `solid_for` if team-dependent.
+2. **Shop and names** - `scripts/match/class_defs.gd`: a `SHOP` row (`kind: "gadget"`, `qty`,
+   `cost`, optional `max`, `menagerie`, `desc` with `{place}`-style tokens), add the id to
+   `GADGETS` and `GADGET_NAME`, and a case in `gadget_block(id, team, facing)`. Optional:
+   `GATE_GADGETS` (and `Blocks.GATE_GADGETS`), a class `kit`, a `discount`.
+3. **Pocket** - `PlayerController.GIZMOS` (or `BLOCKS`); the list order is the flip order. This
+   alone puts it in the HUD pocket, the Pack and the Workshop's Gizmos chip (via
+   `shop_category`). Optional: `DEFAULT_STARS`, `Hud.RECOMMENDED`.
+4. **Rules** - `Match.try_place_gadget` handles a plain block; add special cases there (or in
+   `try_use_equipped` for thrown / marching things) and any per-cell state (see `trap_owner`,
+   `squeaks`, `tele_*`) plus `index_world()` / `_on_block_changed` upkeep. If it is a trap, add it
+   to `Match.TRAP_GADGETS` and make `BotPath.enemy_trap` avoid it.
+5. **Look** - `ChunkMesher.paper_code(id)` (test `paper_gadgets` wants a craft material) and any
+   model in `ChunkMesher` / `ContraptionView`; sound in `MatchView._material_sound`; first-person
+   prop: `PawProps.KIND[id]` **plus** a builder func and a `match` case in `PawProps.make` (a
+   unique kind, or `test_paw_props` fails).
+6. **Icon** - add the id to `tools/make_icons.py` and regenerate `assets/icons/icons.png` +
+   `scripts/ui/icon_sheet.gd` (`IconSheet.IDS`), or drop a single `assets/icons/<id>.png`
+   override (`Icons.tex` prefers it).
+7. **Net** - block changes sync automatically (`NetServer._on_block`). New per-cell state or
+   anything that moves needs `NetServer._snapshot` + `NetClient.on_snap`. A new request needs the
+   `if remote != null:` forward and a typed case in `NetServer.on_act`. **Bump `Net.PROTOCOL`**
+   (block ids changed).
+8. **Tests** - add the id to the role lists in `test_smart_pockets` and the Gizmos list in
+   `test_workshop_categories`; `test_paw_props` and `test_paper_gadgets` cover the look; add a
+   rules test. Check it in `tests/dev/gadget_shot.tscn`. Update `docs/BALANCE.md`,
+   `docs/GAME_DESIGN.md`, `docs/CONTROLS.md` pocket table if needed.
+
+A new **building material** (like ice) also needs `ClassDefs.MATS` / `MAT_BLOCK`,
+`Config.STASH_KEYS`, `Blocks.mat_of` and `PlayerController.BLOCKS`.
+
+### 5.2 Gear
+
+1. `ClassDefs.SHOP` row with `kind: "gear"` and `ClassDefs.GEAR[id] = "Name"` (gear never enters
+   a pocket; `test_smart_pockets` checks that).
+2. Behaviour: `Rat` reacts to `gear_pressed` in its step (`scripts/actors/rat.gd`, around the
+   jetpack / bubbles / glider / shield block); `PlayerController._gear_press` for special presses
+   (gloves, shroombag, glider). Hold-to-use gear: see `_gear_key`.
+3. State that must reach the server from a client's own rat: a flag bit in the input packet
+   (`NetServer.on_input`, e.g. `glider_open` is bit 32). If it changes how high or far a rat can
+   move, teach `AntiCheat` (`scripts/net/anti_cheat.gd`, see the `jet` / `glide` limits) or honest
+   players will be corrected.
+4. HUD: the gear coaster state in `hud.gd` (the `cooling` / `lit` logic) and an icon. Third-person
+   look in `RatSprite` (`_update_plane` for the glider), sound and effects via `Match.fx`.
+5. Tests: a `test_<gear>` case; `workshop_categories` will list it under Gear.
+
+### 5.3 Class or ability
+
+1. `ClassDefs.CLASSES[id]` (`name`, `speed`, `stamina`, `carry`, `brush`, `water`, `dig`,
+   `power`, `remote_shop`, `fly`, `blurb`, `abilities` `[[id, label, cooldown, stamina]]`, `kit`,
+   optional `discount`) and `ClassDefs.ORDER`. **Watch out:** `ClassDefs.ORDER[... % 4]` is
+   hard-coded in `game_session.gd` (bot spawns) and `dedicated_server.gd`.
+2. A new ability id: a `match` case in `Match.use_ability` (helpers like `_ab_superdig`,
+   `_ab_patch`, `_ab_detonate`, `_ab_marker`), an icon in `IconSheet.IDS` (abilities use their id).
+3. Art: `assets/rats/<id>.png`, `<id>_front.png`, `<id>_back.png` (`RatSprite.sheet_path`; 144 px
+   cells, rows `ANIMS`, team colour in magenta).
+4. `PlayerController.DEFAULT_STARS[id]`, `Hud.RECOMMENDED[id]`. Menus and the server's hello check
+   iterate `ClassDefs.ORDER` already.
+5. Tests: `class_abilities`, `class_permissions`, `ability_cooldowns`; docs `GAME_DESIGN.md`
+   "Classes", `BALANCE.md` "Classes".
+
+### 5.4 Mutator (Extra or Modifier)
+
+1. `scripts/match/mutators.gd`: append the id to `EXTRAS` (events) or `MODIFIERS` (rule
+   changes), and add `NAMES[id]` and `BLURBS[id]`. The setup page's drop-downs, the saved
+   `mutators` setting, `Mutators.clean` and the dedicated server's `--mutators` all pick it up.
+2. Act where it applies with `m.has_mutator(id)`: timed events in `ExtrasSystem.step` (its
+   `on(id)` helper) or their own system (`MeteorSystem`, `CatSystem`, `SetupPhase`), rule changes
+   inside `Match` (see `super_springs`, `low_gravity`, `tnt_madness`, `scrap_rush`,
+   `fragile_world`). Tuning constants in `Config`.
+3. Prefer plain block changes, `fx` and `toast`: then clients follow with nothing new on the wire.
+4. HUD event alert (`event_alerts` setting) in `hud.gd` beside the `meteors` / `lava_rise` /
+   `flash_freeze` / `fungal` / `cat_attack` checks; messages in `docs/HUD_MESSAGES.md`.
+5. Tests: `modifiers`, `lava_freeze_fungus`, `meteor_shower`, `cat_attack`, `setup_phase` show
+   the pattern. Docs: `GAME_DESIGN.md` "Extras" / "Modifiers".
+
+### 5.5 Themed arena
+
+Follow `docs/ARENAS.md` "Adding an arena": a `scripts/world/arenas/<id>.gd` extending `ArenaKit`
+with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`, `gnaw_hole`,
+`wire`, `curio`, `record_den`; randomness only from `rng` / `pick` / `pick_n`), then an entry
+`[id, name, preload(...)]` in `Arenas.LIST`. The map dropdown, `Arenas.ids()` and every arena test
+(`arenas_fair_and_connected`, `arenas_menagerie_both_bases`, `arenas_carriers_get_home`,
+`arenas_riches_and_caves`, `arenas_rat_secrets`) pick it up. Check with `arena_check`,
+`arena_secrets`, `arena_stats` and `arena_shot` (`ARENA=<id>`); add camera views to
+`arena_shot.gd` `VIEWS`.
+
+### 5.6 Cosmetics
+
+- **Hat:** art `assets/hats/<id>.png` (up to 24 x 22, facing you, magenta = team colour;
+  `tools/make_hats.py` draws placeholders); append the id to `Hats.LIST`, add `Hats.NAMES[id]`,
+  and `Hats.UNLOCK[id]` (career totals) unless free. Bots pick from `Hats.LIST` too. Test `hats`,
+  `career_and_hat_unlocks`.
+- **Paper Stock:** append to `PaperStocks.LIST`, add `NAMES`, `UNLOCK` (career keys: games,
+  cheese, scrap, placed, bonks, machines), `SURFACE`, and a `match` case in
+  `PaperStocks.texel(id, x, y)` drawing its `TILE` (32 px) pattern. Test `paper_stocks`.
+- **Emote:** append to `Match.EMOTES`, add `RatSprite.EMOTE_ANIM[id]`, `CommsWheel.EMOTE_NAMES[id]`,
+  `ResultsScreen.EMOTE_NAMES` and its drawing in `ResultsScreen` (the `match` on the emote
+  around line 475), and a key in `ResultsScreen.EMOTE_KEYS` if it should have one. The wheel
+  (`CommsInput`), the Customize Rat EMOTES tab and `NetClient._apply_emotes` iterate
+  `Match.EMOTES`. Mind `emote_ok` for which emotes are allowed with cheese. Test
+  `squeak_pings_and_emotes`, `results_stats_and_emotes`.
+
+### 5.7 Results ribbon
+
+1. A row in `Ribbons.LIST` at the right priority: `[id, counter, threshold, "TITLE", "blurb %d"]`.
+2. Count it during play with `m.count(rat, "<counter>", n)` at the right rule (authority only;
+   `count` ignores replicas, the lobby and finished matches).
+3. Special qualification (like `tunnel`) goes in `Ribbons.qualifies`.
+4. Nothing else: awarding, the network (`ribbons_packed` / `apply_ribbons`) and the results card
+   are generic. Test `ribbons`; table in `docs/CONTROLS.md` "Silly Ribbons".
+
+### 5.8 A tuning constant, a setting, a key
+
+- Tuning: a `const` in `scripts/core/config.gd` with a comment; list it in `docs/BALANCE.md`.
+- Setting: a key in `Config.DEFAULTS`, UI in `SettingsPanel`, read with `Config.get_value`;
+  listen to `Config.setting_changed` for live changes. If a default changes for existing
+  players, migrate like `auto_sprint` (bump `SETTINGS_VERSION`).
+- Key: add it to `Inputs.KEYS` only (plus `PAD` / `PAD_REMAP` / `PAD_LABELS` for a controller
+  button). The rebinding UI and conflict check pick it up.
+
+---
+
+## 6. Critical invariants, gotchas and current status
+
+### 6.1 Branches and git
+
+- **Working branch: `feat/paper-office-ui-theme`** (pushed to origin).
+- `origin/main` is at `119f2d9` "Windows build: stamp version 2.3.0" - the v2.3.0 exe build - and
+  is behind the working branch. The local `main` ref in this clone is older still (`d92fd47`);
+  fetch before comparing.
+- `legacy-build` (backup of the old main) exists **on origin only** (`69c17cf`), not as a local
+  branch in this clone.
+- **Do not push to `main` unless the user asks.**
+- Commit style (see `git log`): a short plain-English subject, often with an area prefix
+  ("Menagerie: ...", "Smoke: ...", "Docs: ..."), a blank line, a short body, then the attribution
+  lines `Co-Authored-By: ...` and `Claude-Session: ...` as given by the current session.
+- At each milestone update this guide, `CHANGELOG.md` and any doc the change touches, in the same
+  commit (`CLAUDE.md`).
+
+### 6.2 Gotchas
+
+- **Warnings.** Treat GDScript warnings as errors (house rule in `CLAUDE.md`). `project.godot`
+  does not set "treat warnings as errors"; only the warnings listed in 1.1 are switched off. Some
+  warnings are errors by default in Godot 4 (e.g. inferring a type with `:=` from a `Variant`),
+  and `tools/check.sh` fails on any `SCRIPT ERROR`, `Parse Error` or `ERROR:` line. Use typed
+  code and explicit casts; `@warning_ignore("unused_signal")` is used where a signal is emitted
+  from another class.
+- **New `class_name`:** re-import (`godot --headless --path . --import`, or `--editor --quit`)
+  before running a test scene on its own, or you get "Identifier not declared".
+- **Don't edit scripts while a Godot test run is loading them**, and don't start Godot while
+  another session's test run is using the project (shared `.godot/` import cache, user files).
+- **Server authority.** Score, scrap, inventory and terrain change only through `Match`. If UI
+  code writes `rat.mats` or `rat.gadgets`, stop. New rule-changing methods need the
+  `if remote != null:` forward **and** a typed case in `NetServer.on_act`, or they silently do
+  nothing online.
+- **Presentation never writes gameplay state** (`RatSprite`, all views, `ViewModel`, `Hud`).
+- **Determinism and symmetry.** Map generation and arenas are seeded; use the provided `rng`,
+  never global random functions, in map code. Only team 0's half is built; `Blocks.rotate180`
+  must know every team-coloured or directional id.
+- **Magenta is reserved** (hue 0.76-0.90) for team colour in rat and hat art.
+- **`PaperKit.mat` is cached and shared**: `.duplicate()` before changing a material.
+- **Snapshots.** Anything new that moves must be in `NetServer._snapshot` and `NetClient.on_snap`.
+  Bump `Net.PROTOCOL` on any wire-format or block-id change.
+- **Block ids**: `Blocks` enum and `DEFS` rows in the same position; append before `COUNT`.
+- **`ClassDefs.ORDER[... % 4]`** is hard-coded in places (5.3).
+- **Rats are not physics bodies**: no Godot physics queries.
+- `tests/soak_client.gd` refers to `tools/soak_test.sh`; the real script is `tools/soak_test.py`.
+- README's controls section (9-slot hotbar) and rat cell size (72 px) are out of date;
+  `docs/CONTROLS.md` and `RatSprite.CELL` (144) are current.
+
+### 6.3 Done this session (2026-12-09, most recent first)
+
+| Change | Where | Commit |
+|---|---|---|
+| `CLAUDE.md` (rules; points here) | `CLAUDE.md` | `72b600f` |
+| Match-point music (Cheese Race within 3, Scrap Race last 10%) | `Match.match_point`, `Sfx.hurry`, `Config.HURRY_*`; test `music_hurry` | `a03b5b8` |
+| Pop-out warm rim light on rats and loose cheese | `rat_rim.gdshader`, `warm_rim_shell.gdshader`, `RatSprite`, `MatchView.cheese_material` | `a02e6b0` |
+| Every pocket item has its own paw prop; Menagerie lost when the vault hits 0 | `PawProps`, `ViewModel`; `MenagerieSystem._check_end` | `4d849c6`, `d3f8e3f` |
+| First-person paw props with equip dip, swing / recoil, walk bob | `view_model.gd`, `paw_props.gd` | `d3f8e3f` |
+| Grapple Gloves grab and throw non-boss machines | `grapple.gd`, `Config.GRAB_MOB_*` | `bb67e94` |
+| Doc refresh for v2.3.0 | `docs/` | `47dbf01` |
+| Workshop tool upgrades (Pump Speed / Burst Blast / Wrench Swing, 25/50/90); raid rounded once so it grows every night | `ClassDefs.SHOP`, `Config.MM_UP_*`, `menagerie.gd` | `2b09fe6`, `3eb526b` |
+| Menagerie balance: fewer machines (about 42 on night 3 with 4 rats); Staplejaw 80, Rhino 105, Iron Tom 675, Shredder 600 hp | `MenagerieSystem.ROSTER`, `raid_total` | `2b09fe6` |
+| Paper Stocks print on hat edges only | `Hats.trimmed`, `PaperStocks.edge` | `2b09fe6` |
+| Quick Tips setting; cat paw shading; `docs/HUD_MESSAGES.md` | `Config` `quick_tips`, `hud.gd` | `0421a7e` |
+| Fixed HUD layout per the mockup, sticky note, same size on a controller; Auto-Sprint off by default | `hud.gd`, `Config` | `8c8d818` |
+| Windows exe v2.3.0; `main` updated; `legacy-build` backup | `build/`, origin branches | `119f2d9` |
+
+### 6.4 In progress / verify
+
+- **Match-point music** was being added by a parallel session and is now committed (`a03b5b8`,
+  test `music_hurry`). Note the Scrap Race threshold is the last 10% of the goal, not 3 points.
+  Verify in play that the tempo change sounds right and resets between matches
+  (`Sfx.hurry(false)` / `game_music()`).
+
+### 6.5 Known rough edges
+
+From `docs/KNOWN_ISSUES.md` (none block a match): legacy art and most sounds still in the build
+(being redrawn by the developer - `docs/ART_TO_MAKE.md`, `docs/SOUND_LIST.md`); no public
+servers (`servers.json` empty, so browser players can't play online); hosting from home needs UDP
+24565 forwarded; no in-game bug report link; team score can pass the goal ("9 / 8"); you can't
+stand on a spring; bots use a subset of the toys and treat carved blocks as solid; a badly stuck
+bot respawns after about 24 s; machines are one block big; the pantograph copies building
+materials only; the chisel edits one microvoxel at a time; the third-person camera pulls in inside
+one-block tunnels; Steam not started; macOS and Windows builds unsigned.
+
+Also:
+- **Last full run (2026-12-09, after every change above, at `a03b5b8`):** unit suite 2,658 checks,
+  0 failed; smoke test 0 failed. The multiplayer steps of `tools/check.sh` were not re-run.
+  `docs/TEST_RESULTS.md` (170 tests, 2,584 checks) predates this; the suite now has 173 tests.
+- Large files: `scripts/ui/hud.gd` 3154 lines, `scripts/match/match.gd` 2956,
+  `scripts/match/menagerie.gd` 2628 (`tests/test_runner.gd` 10307). Split plan in
+  `docs/CODE_REVIEW.md`; one file per branch, full gate each time.
+- Bots never use class abilities, siege machines, Mobile TNT, the chisel or the pantograph, and
+  don't buy sentries in the Menagerie.
+- No crash reporting and no feedback link.
+- Steam integration and macOS signing / notarisation not started.
+- The developer is making the final art and sound; new files drop in at the same paths
+  (`docs/ART_SPEC.md`).
+
+### 6.6 Next steps (in order)
+
+1. Unit and smoke already pass (see 6.5); run the rest of the gate (multiplayer steps) and fix
+   any failures:
+   ```bash
+   godot --headless --path . --editor --quit
+   godot --headless --path . res://tests/test_runner.tscn
+   godot --headless --path . res://tests/smoke_runner.tscn
+   tools/check.sh /path/to/godot          # everything, including multiplayer
+   ```
+   Then update `docs/TEST_RESULTS.md`.
+2. Playtest the Menagerie nights 3-6 (about 42 machines with four rats on night 3) and the
+   upgrade prices (25 / 50 / 90); check the bosses still threaten with upgrades bought; is a
+   3 s raid (`Config.RAID_TIME`) too fast alone on defence?
+3. When the user asks: rebuild the Windows exe (bump `config/version`), then update `main`.
+4. Then the brainstorm items (pending; not yet written down in the repo). Standing candidates from
+   `docs/NEXT_SESSION.md`: a "Report a bug" link and the log location in the menu, one public
+   `wss://` server in `servers.json`, bots using abilities / machines / Mobile TNT, Steam
+   (GodotSteam), and splitting the big files.
