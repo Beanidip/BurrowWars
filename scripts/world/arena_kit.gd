@@ -395,12 +395,38 @@ func toadstool(x: int, y: int, z: int, h: int, r: float) -> void:
 # crystal by it, sometimes an obsidian seam); small mushrooms (break one for a
 # burst of speed) up top and down below.
 
-const CAVE_SYSTEMS := 9         # cave networks per half
-const CAVE_DOORS := 3           # ladder shafts from the floor down into them
+const CAVE_SYSTEMS := 15        # cave networks per half (upper crawlspaces + mid caverns + deep chambers)
+const UPPER_NETS := 5
+const MID_NETS := 6
+const DEEP_NETS := 4
+const CAVE_DOORS := 5           # marked ladder shafts from the floor down into them
+const DOOR_GAP := 20.0
+const CHIMNEYS := 2             # ladder chimneys from upper crawlspaces down to the caverns
 const SECTOR := 16
+const BIOMES := ["geode", "grotto", "cistern", "mine", "magma"]
+const BIOME_WEIGHTS := {        # arena id -> biome weights (others: even)
+	"mushroom": {"grotto": 4, "geode": 2},
+	"garden": {"grotto": 3, "cistern": 1},
+	"ocean": {"cistern": 3, "geode": 2, "magma": 2},
+	"sewer": {"cistern": 4, "mine": 2},
+	"basement": {"mine": 3, "cistern": 1},
+	"cabin": {"mine": 3, "geode": 1},
+	"dumpster": {"mine": 3, "magma": 1},
+	"kitchen": {"geode": 2, "mine": 2},
+	"house": {"mine": 2, "geode": 2},
+	"pinball": {"geode": 3, "magma": 1},
+	"rat_metropolis": {"mine": 3, "cistern": 2},
+	"cheese_moon": {"geode": 4, "magma": 3},
+	"the_bedroom": {"grotto": 2, "mine": 2},
+	"the_office_desk": {"mine": 3, "geode": 2},
+}
 
-var cave_rooms: Array[Vector3] = []
-var cave_feet: Array[Vector3] = []   # the foot of each ladder shaft down from the floor
+var arena_id := ""
+var cave_rooms: Array[Vector3] = []   # each network's room (x, its floor + 2, z)
+var cave_feet: Array[Vector3] = []    # the foot of each ladder shaft down from the floor
+var cave_networks: Array = []         # [tier, biome, room Vector3, half-width, height] per network
+var cave_arteries: Array = []         # [from Vector3, to Vector3]: level 3 x 3 runs (conveyor-ready)
+var _caverns: Array = []              # the mid and deep rooms: [Vector3 floor centre, r, h, biome]
 
 
 func cave_top() -> int:
@@ -415,13 +441,15 @@ func cave_ground() -> Array:
 
 func cave_links() -> Array:
 	## Points on the arena's own tunnels to dig a tunnel from to the nearest
-	## cave room (for arenas with too little open floor for shafts).
+	## cave room (for arenas with too little open floor for shafts); each one
+	## also gets a small dry pocket with crystal light.
 	return []
 
 
 func underground() -> void:
 	_caves()
 	_cave_doors()
+	_biomes()
 	_riches()
 	small_mushrooms(8, F - 2, F + 2)
 	small_mushrooms(6, 3, cave_top())
@@ -433,34 +461,181 @@ func _far_from_base(x: float, z: float, r: float) -> bool:
 	return Vector2(x + 0.5 - b.x, z + 0.5 - b.z).length() >= r
 
 
+func tiers() -> Dictionary:
+	## The three cave levels for this arena's cave_top(): the floor heights of
+	## the deep chambers, the mid caverns and the upper crawlspaces, and the
+	## tallest room each may have.
+	var top := cave_top()
+	var upper := top - 2
+	var mid := 4 + int((top - 4) * 0.42)
+	return {"deep": 4, "deep_h": clampi(mid - 6, 3, 5), "mid": mid, "mid_h": clampi(upper - 2 - mid, 3, 7), "upper": upper, "upper_h": 2}
+
+
 func _caves() -> void:
-	## Cave networks: a room somewhere in the deep sending two or three tunnels
-	## off, which wander, rise and fall a little and fork.
+	## Fifteen cave networks per half on three levels:
+	##   upper crawlspaces just under the floor - small rooms with wandering
+	##     2-high flanking tunnels;
+	##   mid grand caverns (7-12 wide, 4-7 tall, flat floors) all at one
+	##     level, looped together by 3 x 3 tunnels, one or two of them dead
+	##     level (arteries a conveyor can run along);
+	##   deep chambers near the lava, reached by natural stairs.
+	## Ladder chimneys and stair tunnels tie the levels together; each mid and
+	## deep room gets one of five biomes (see _biomes), seeded and themed.
 	var ground := cave_ground()
+	var t := tiers()
 	var jobs: Array = []
-	var tries := 0
-	while cave_rooms.size() < CAVE_SYSTEMS and tries < 400:
-		tries += 1
-		var c := Vector3(rng.randf_range(6, HALF - 3), rng.randf_range(6, cave_top() - 3), rng.randf_range(6, SZ - 6))
-		if not _far_from_base(c.x, c.z, 28.0) or not ground.has(at(floori(c.x), floori(c.y), floori(c.z))):
-			continue
-		var apart := true
-		for o: Vector3 in cave_rooms:
-			apart = apart and o.distance_to(c) >= 16.0
-		if not apart:
-			continue
-		cave_rooms.append(c)
-		_hollow(c, rng.randf_range(3.2, 4.6), rng.randf_range(2.2, 2.8), ground)
+	var mids: Array = []
+	var deeps: Array = []
+	var uppers: Array = []
+	_place_rooms(MID_NETS, "mid", t, ground, mids, 15.0)
+	_place_rooms(DEEP_NETS, "deep", t, ground, deeps, 14.0)
+	_place_rooms(UPPER_NETS, "upper", t, ground, uppers, 13.0)
+	# biomes: one of each first (the magma chasm always deep), then by theme
+	var weights: Dictionary = BIOME_WEIGHTS.get(arena_id, {})
+	var order := pick_n(["geode", "grotto", "cistern", "mine"], 4)
+	for i in mids.size():
+		mids[i][3] = order[i] if i < order.size() else _weighted_biome(weights, ["geode", "grotto", "cistern", "mine"])
+	for i in deeps.size():
+		deeps[i][3] = "magma" if i == 0 else _weighted_biome(weights, ["magma", "geode", "mine"])
+	for room: Array in mids + deeps:
+		_cavern(room[0], room[1], room[2], ground)
+	# mid caverns: loops of 3 x 3 tunnels to the two nearest, level arteries
+	var linked := {}
+	for a: Array in mids:
+		var near := mids.duplicate()
+		near.sort_custom(func(p: Array, q: Array) -> bool: return (p[0] as Vector3).distance_to(a[0]) < (q[0] as Vector3).distance_to(a[0]))
+		var made := 0
+		for b: Array in near:
+			if b == a or made >= 2:
+				continue
+			made += 1
+			var key := "%s|%s" % [mini(mids.find(a), mids.find(b)), maxi(mids.find(a), mids.find(b))]
+			if linked.has(key):
+				continue
+			linked[key] = true
+			var pa: Vector3 = a[0]
+			var pb: Vector3 = b[0]
+			walk_tunnel(pa, pb, 3, 1)
+			if is_equal_approx(pa.y, pb.y) and cave_arteries.size() < 2 and pa.distance_to(pb) >= 14.0:
+				cave_arteries.append([pa, pb])
+	# deep chambers: natural stairs up to the nearest cavern (and the next)
+	for d: Array in deeps:
+		var near := mids.duplicate()
+		near.sort_custom(func(p: Array, q: Array) -> bool: return (p[0] as Vector3).distance_to(d[0]) < (q[0] as Vector3).distance_to(d[0]))
+		for i in mini(2, near.size()):
+			walk_tunnel(d[0], near[i][0], 3, 1)
+	# upper crawlspaces: a little room each, wandering flanking tunnels, and a
+	# stair tunnel down to the nearest cavern (the first few by ladder chimney)
+	var chimneys := 0
+	for u: Array in uppers:
+		var c: Vector3 = u[0]
+		_cavern(c, u[1], u[2], ground)
 		var yaw := rng.randf() * TAU
-		var arms := rng.randi_range(2, 3)
-		for b in arms:
-			jobs.append([c, yaw + b * TAU / arms + rng.randf_range(-0.5, 0.5), rng.randi_range(40, 75), rng.randf_range(0.8, 1.5), 0])
+		for b in 2:
+			jobs.append([c + Vector3(0, 1, 0), yaw + b * PI + rng.randf_range(-0.5, 0.5), rng.randi_range(30, 55), rng.randf_range(0.2, 0.6), 1])
+		if mids.is_empty():
+			continue
+		var near := mids.duplicate()
+		near.sort_custom(func(p: Array, q: Array) -> bool: return (p[0] as Vector3).distance_to(c) < (q[0] as Vector3).distance_to(c))
+		var m: Vector3 = near[0][0]
+		if chimneys < CHIMNEYS and _chimney_down(c, m):
+			chimneys += 1
+		else:
+			walk_tunnel(c, m, 2, 0)
 	while not jobs.is_empty():
 		var j: Array = jobs.pop_back()
-		_cave_worm(j[0], j[1], j[2], j[3], j[4], jobs, ground)
+		_cave_worm(j[0], j[1], j[2], j[3], j[4], jobs, ground, t["upper"] + 0.5, cave_top() - 0.5)
+	# the arena's own tunnels, each with a dry pocket lit by crystals
+	for p: Vector3 in cave_links():
+		_cavern(p, 2.6, 3, ground)
+		for k in 4:
+			_crystal_in_wall(p, 3.5, 3, ground)
+		var near: Vector3 = mids[0][0] if not mids.is_empty() else p
+		for m: Array in mids:
+			if (m[0] as Vector3).distance_to(p) < near.distance_to(p):
+				near = m[0]
+		walk_tunnel(p, near, 3, 1)
+	for room: Array in mids + deeps + uppers:
+		var c: Vector3 = room[0]
+		cave_rooms.append(Vector3(c.x, c.y + 2.0, c.z))
+		cave_networks.append([room[4], room[3], c, room[1], room[2]])
+		if room[4] != "upper":
+			_caverns.append(room)
 
 
-func _cave_worm(pos: Vector3, yaw: float, steps: int, width: float, forks: int, jobs: Array, ground: Array) -> void:
+func _place_rooms(count: int, tier: String, t: Dictionary, ground: Array, out: Array, gap: float) -> void:
+	var tries := 0
+	while out.size() < count and tries < 500:
+		tries += 1
+		var r := rng.randf_range(3.5, 6.0) if tier == "mid" else (rng.randf_range(3.0, 4.5) if tier == "deep" else rng.randf_range(1.6, 2.6))
+		var h: int = clampi(rng.randi_range(4, 7), 3, t["mid_h"]) if tier == "mid" else (clampi(rng.randi_range(3, 5), 3, t["deep_h"]) if tier == "deep" else 2 + (1 if rng.randf() < 0.3 and t["upper"] + 3 <= cave_top() else 0))
+		var fy: int = t[tier] + (rng.randi_range(0, 1) if tier == "upper" and t["upper"] + h + 1 <= cave_top() else 0)
+		var c := Vector3(floorf(rng.randf_range(4 + r, HALF - 2 - r)) + 0.5, fy, floorf(rng.randf_range(4 + r, SZ - 4 - r)) + 0.5)
+		if not _far_from_base(c.x, c.z, 24.0 + r) or not ground.has(at(floori(c.x), fy + 1, floori(c.z))) or _wet(floori(c.x), fy, floori(c.z)):
+			continue
+		var apart := true
+		for o: Array in out:
+			apart = apart and Vector2(c.x - o[0].x, c.z - o[0].z).length() >= gap + r
+		if apart:
+			out.append([c, r, h, "", tier])
+
+
+func _weighted_biome(weights: Dictionary, allowed: Array) -> String:
+	var total := 0
+	for b: String in allowed:
+		total += int(weights.get(b, 1))
+	var roll := rng.randi_range(1, total)
+	for b: String in allowed:
+		roll -= int(weights.get(b, 1))
+		if roll <= 0:
+			return b
+	return allowed[0]
+
+
+func _cavern(c: Vector3, r: float, h: int, ground: Array) -> void:
+	## A room with a flat floor at c.y, r across from its middle and h tall in
+	## the middle, domed to 2 high at the rim (natural ground only, never by
+	## water or near a base).
+	var fy := floori(c.y)
+	for x in range(floori(c.x - r), floori(c.x + r) + 1):
+		if x < 1 or x >= HALF:
+			continue
+		for z in range(floori(c.z - r), floori(c.z + r) + 1):
+			if z < 1 or z >= SZ - 1 or not _far_from_base(x, z, 22.0):
+				continue
+			var d := Vector2(x + 0.5 - c.x, z + 0.5 - c.z).length() / r
+			if d > 1.0:
+				continue
+			var top := fy + maxi(2, roundi(h * sqrt(1.0 - d * d * 0.85)))
+			for y in range(maxi(2, fy), mini(cave_top(), top - 1) + 1):
+				if ground.has(at(x, y, z)) and not _wet(x, y, z):
+					put(x, y, z, Blocks.AIR)
+
+
+func _chimney_down(from: Vector3, to: Vector3) -> bool:
+	## A 2 x 2 ladder chimney from an upper crawlspace's floor down to a
+	## cavern's level, then a walking tunnel across to it.
+	var x := floori(from.x)
+	var z := floori(from.z)
+	var top := floori(from.y)
+	var bottom := floori(to.y)
+	if top - bottom < 4:
+		return false
+	for y in range(bottom, top):
+		for dx in 2:
+			for dz in 2:
+				var id := at(x + dx, y, z + dz)
+				if id == Blocks.WATER or id == Blocks.LAVA or id == Blocks.LADDER:
+					return false
+	box(x, bottom, z, x + 1, top - 1, z + 1, Blocks.AIR)
+	walk_tunnel(Vector3(x + 0.5, bottom, z + 0.5), to, 3, 1)
+	ladder(x, z, bottom, top - 1)
+	put(x + 1, bottom - 1, z + 1, Blocks.GLOW)
+	return true
+
+
+func _cave_worm(pos: Vector3, yaw: float, steps: int, width: float, forks: int, jobs: Array, ground: Array, y_lo := 4.5, y_hi := -1.0) -> void:
+	var hi := y_hi if y_hi > 0.0 else cave_top() - 1.5
 	var yaw_v := 0.0
 	var rise := 0.0
 	var fork_at := rng.randi_range(steps / 4, steps * 3 / 4) if forks < 2 and rng.randf() < 0.6 else -1
@@ -470,9 +645,9 @@ func _cave_worm(pos: Vector3, yaw: float, steps: int, width: float, forks: int, 
 		yaw_v = yaw_v * 0.75 + (rng.randf() - rng.randf()) * rng.randf() * 4.0
 		yaw += yaw_v * 0.1
 		rise = clampf(rise * 0.8 + rng.randf_range(-0.12, 0.12), -0.35, 0.35)
-		if pos.y > cave_top() - 1.5:
+		if pos.y > hi:
 			rise = -0.3
-		elif pos.y < 4.5:
+		elif pos.y < y_lo:
 			rise = 0.3
 		if pos.x < 1.0 or pos.x > HALF + 3.0 or pos.z < 2.0 or pos.z > SZ - 3.0:
 			return
@@ -509,18 +684,18 @@ func _wet(x: int, y: int, z: int) -> bool:
 
 
 func _cave_doors() -> void:
-	## Shafts from the walking floor down into the caves: a ladder down one
-	## corner, a tunnel from the bottom to the nearest cave room, and a stone
+	## Shafts from the walking floor down into the caverns: a ladder down one
+	## corner, a tunnel from the bottom to the nearest cavern, and a stone
 	## rim with obsidian corners and a glow lamp round the top, so they're
 	## easy to spot.
 	if cave_rooms.is_empty():
 		return
-	for p: Vector3 in cave_links():
-		var near := cave_rooms[0]
-		for r: Vector3 in cave_rooms:
-			if r.distance_to(p) < near.distance_to(p):
-				near = r
-		walk_tunnel(p, Vector3(near.x, floorf(near.y) - 2.0, near.z), 3, 1)
+	var targets: Array[Vector3] = []
+	for room: Array in _caverns:
+		if room[4] == "mid":
+			targets.append(Vector3(room[0].x, room[0].y + 2.0, room[0].z))
+	if targets.is_empty():
+		targets = cave_rooms.duplicate()
 	var spots: Array[Vector3i] = []
 	for z in range(5, SZ - 6, 3):
 		for x in range(5, HALF - 5, 3):
@@ -529,33 +704,324 @@ func _cave_doors() -> void:
 				if y > 0:
 					spots.append(Vector3i(x, y, z))
 	var doors: Array[Vector3i] = []
-	for s: Vector3i in pick_n(spots, spots.size()):
-		if doors.size() >= CAVE_DOORS:
-			break
-		var apart := true
-		for d: Vector3i in doors:
-			apart = apart and Vector2(s.x - d.x, s.z - d.z).length() >= 26.0
-		if not apart:
+	for gap: float in [26.0, DOOR_GAP, 14.0, 9.0]:
+		for s: Vector3i in pick_n(spots, spots.size()):
+			if doors.size() >= CAVE_DOORS:
+				break
+			var apart := true
+			for d: Vector3i in doors:
+				apart = apart and Vector2(s.x - d.x, s.z - d.z).length() >= gap
+			if not apart:
+				continue
+			var room := targets[0]
+			for r: Vector3 in targets:
+				if Vector2(r.x - s.x, r.z - s.z).length() < Vector2(room.x - s.x, room.z - s.z).length():
+					room = r
+			var bottom := clampi(floori(room.y) - 2, 4, s.y - 6)   # (level with the room's floor)
+			var clear := true
+			for yy in range(bottom, s.y):
+				for dx in 2:
+					for dz in 2:
+						var id := at(s.x + dx, yy, s.z + dz)
+						clear = clear and id != Blocks.WATER and id != Blocks.LAVA and id != Blocks.LADDER
+			if not clear:
+				continue
+			box(s.x, bottom, s.z, s.x + 1, s.y - 1, s.z + 1, Blocks.AIR)
+			walk_tunnel(Vector3(s.x + 0.5, bottom, s.z + 0.5), Vector3(room.x, bottom, room.z), 3, 1)
+			ladder(s.x, s.z, bottom, s.y - 1)                      # (after the tunnel, which would cut its foot off)
+			for dx in range(-1, 3):
+				for dz in range(-1, 3):
+					if (dx == -1 or dx == 2 or dz == -1 or dz == 2) and dx != -1:   # (the ladder's side stays open, to step off it)
+						var corner := (dx == 2) and (dz == -1 or dz == 2)
+						put(s.x + dx, s.y, s.z + dz, Blocks.OBSIDIAN if corner else Blocks.STONE)
+			put(s.x + 2, s.y + 1, s.z + 2, Blocks.GLOW)
+			put(s.x + 1, s.y - 1, s.z + 1, Blocks.AIR)
+			put(s.x + 1, bottom - 1, s.z + 1, Blocks.GLOW)   # (a lamp in the shaft's floor)
+			poi(s.x, s.y, s.z)
+			doors.append(s)
+			cave_feet.append(Vector3(s.x + 0.5, bottom, s.z + 0.5))
+
+
+# ---------------------------------------------------------------- cave biomes
+# Each mid and deep room is dressed as one of five biomes after all the
+# carving is done (so nothing cuts into the water or lava afterwards):
+#   geode   - a vaulted dome studded with glow crystals, obsidian seams and a
+#             cheese up on a stone pedestal;
+#   grotto  - mossy terraced floor, a big 5 x 5 mushroom and small ones,
+#             light shafts of glow in the ceiling;
+#   cistern - a sealed water channel 2 deep across the floor with stone
+#             stepping piers, a dry brick catwalk and a stash alcove;
+#   mine    - timber-framed walls, crate stacks, exposed scrap veins and a
+#             dirt-plugged cache;
+#   magma   - a lava floor round obsidian stepping pillars, a narrow stone
+#             bridge across, obsidian and cheese seams in the walls.
+
+func _biomes() -> void:
+	var ground := cave_ground()
+	for room: Array in _caverns:
+		match String(room[3]):
+			"geode": _biome_geode(room, ground)
+			"grotto": _biome_grotto(room, ground)
+			"cistern": _biome_cistern(room, ground)
+			"mine": _biome_mine(room, ground)
+			"magma": _biome_magma(room, ground)
+	for a: Array in cave_arteries:
+		_timber_frames(a[0], a[1], ground)
+
+
+func _floor_cells(room: Array, frac := 1.0) -> Array[Vector3i]:
+	## The walkable floor cells of a room within frac of its radius.
+	var c: Vector3 = room[0]
+	var r: float = room[1]
+	var fy := floori(c.y)
+	var out: Array[Vector3i] = []
+	for x in range(floori(c.x - r), floori(c.x + r) + 1):
+		for z in range(floori(c.z - r), floori(c.z + r) + 1):
+			if Vector2(x + 0.5 - c.x, z + 0.5 - c.z).length() > r * frac:
+				continue
+			if at(x, fy, z) == Blocks.AIR and at(x, fy + 1, z) == Blocks.AIR and Blocks.SOLID[at(x, fy - 1, z)] == 1 and at(x, fy - 1, z) != Blocks.LADDER:
+				out.append(Vector3i(x, fy, z))
+	return out
+
+
+func _crystal_in_wall(c: Vector3, r: float, h: int, ground: Array) -> bool:
+	for k in 30:
+		var p := Vector3i(floori(c.x + rng.randf_range(-r, r)), floori(c.y) + rng.randi_range(0, h + 1), floori(c.z + rng.randf_range(-r, r)))
+		if not ground.has(at(p.x, p.y, p.z)) or p.x >= HALF:
 			continue
-		var room := cave_rooms[0]
-		for r: Vector3 in cave_rooms:
-			if Vector2(r.x - s.x, r.z - s.z).length() < Vector2(room.x - s.x, room.z - s.z).length():
-				room = r
-		var bottom := clampi(floori(room.y) - 2, 4, s.y - 6)   # (level with the room's floor)
-		box(s.x, bottom, s.z, s.x + 1, s.y - 1, s.z + 1, Blocks.AIR)
-		walk_tunnel(Vector3(s.x + 0.5, bottom, s.z + 0.5), Vector3(room.x, bottom, room.z), 3, 1)
-		ladder(s.x, s.z, bottom, s.y - 1)                      # (after the tunnel, which would cut its foot off)
-		for dx in range(-1, 3):
-			for dz in range(-1, 3):
-				if (dx == -1 or dx == 2 or dz == -1 or dz == 2) and dx != -1:   # (the ladder's side stays open, to step off it)
-					var corner := (dx == 2) and (dz == -1 or dz == 2)
-					put(s.x + dx, s.y, s.z + dz, Blocks.OBSIDIAN if corner else Blocks.STONE)
-		put(s.x + 2, s.y + 1, s.z + 2, Blocks.GLOW)
-		put(s.x + 1, s.y - 1, s.z + 1, Blocks.AIR)
-		put(s.x + 1, bottom - 1, s.z + 1, Blocks.GLOW)   # (a lamp in the shaft's floor)
-		poi(s.x, s.y, s.z)
-		doors.append(s)
-		cave_feet.append(Vector3(s.x + 0.5, bottom, s.z + 0.5))
+		for d: Vector3i in Arenas.DIRS:
+			if at(p.x + d.x, p.y + d.y, p.z + d.z) == Blocks.AIR:
+				put(p.x, p.y, p.z, Blocks.GLOW)
+				return true
+	return false
+
+
+func _biome_geode(room: Array, ground: Array) -> void:
+	var c: Vector3 = room[0]
+	var r: float = room[1]
+	var h: int = room[2]
+	_cavern(c, r * 0.8, h + 1, ground)   # (the vault: a little taller in the middle)
+	for k in roundi(6 + r * 1.5):
+		_crystal_in_wall(c, r + 0.5, h, ground)
+	for k in 2:
+		var s := _wall_near(c, r + 1.0, h, ground)
+		if s.y > 0:
+			deposit(s.x, s.y, s.z, 2, Blocks.OBSIDIAN, ground)
+	var x := floori(c.x)
+	var z := floori(c.z)
+	var fy := floori(c.y)
+	if at(x, fy + 3, z) == Blocks.AIR and at(x, fy + 4, z) == Blocks.AIR:
+		put(x, fy, z, Blocks.STONE)
+		put(x, fy + 1, z, Blocks.OBSIDIAN)
+		put(x, fy + 2, z, Blocks.CHEESE)
+		for d: Vector2i in DIRS4:
+			if at(x + d.x, fy, z + d.y) == Blocks.AIR:
+				put(x + d.x, fy, z + d.y, Blocks.STONE)   # (steps up to it)
+
+
+func _biome_grotto(room: Array, ground: Array) -> void:
+	var c: Vector3 = room[0]
+	var r: float = room[1]
+	var h: int = room[2]
+	var fy := floori(c.y)
+	for cell: Vector3i in _floor_cells(room):
+		put(cell.x, fy - 1, cell.z, Blocks.GRASS)
+		var d := Vector2(cell.x + 0.5 - c.x, cell.z + 0.5 - c.z).length() / r
+		if d > 0.75 and at(cell.x, fy + 2, cell.z) == Blocks.AIR and (cell.x + cell.z) % 3 != 0:
+			put(cell.x, fy, cell.z, Blocks.GRASS)   # (a mossy terrace round the edge)
+	# a big mushroom off-centre (5 x 5 cap), if the room is tall enough
+	var mx := floori(c.x + r * 0.35)
+	var mz := floori(c.z)
+	if h >= 5:
+		var room_ok := true
+		for dx in range(-2, 3):
+			for dz in range(-2, 3):
+				for dy in range(0, 5):
+					room_ok = room_ok and at(mx + dx, fy + dy, mz + dz) == Blocks.AIR
+		if room_ok:
+			box(mx, fy, mz, mx, fy + 2, mz, Blocks.SHROOM_STEM)
+			box(mx - 2, fy + 3, mz - 2, mx + 2, fy + 3, mz + 2, Blocks.SHROOM_CAP)
+	var smalls := 0
+	for cell: Vector3i in pick_n(_floor_cells(room, 0.7), 12):
+		if smalls >= 2:
+			break
+		var ok := true
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				for dy in range(0, 4):
+					ok = ok and at(cell.x + dx, fy + dy, cell.z + dz) == Blocks.AIR
+		if ok:
+			put(cell.x, fy, cell.z, Blocks.SHROOM_STEM)
+			box(cell.x - 1, fy + 1, cell.z - 1, cell.x + 1, fy + 1, cell.z + 1, Blocks.SHROOM_CAP)
+			smalls += 1
+	# light shafts: glow set into the ceiling
+	for k in 3:
+		var x := floori(c.x + rng.randf_range(-r * 0.5, r * 0.5))
+		var z := floori(c.z + rng.randf_range(-r * 0.5, r * 0.5))
+		for y in range(fy + 2, mini(cave_top() + 1, fy + h + 2)):
+			if at(x, y, z) != Blocks.AIR:
+				if ground.has(at(x, y, z)):
+					put(x, y, z, Blocks.GLOW)
+				break
+
+
+func _biome_cistern(room: Array, ground: Array) -> void:
+	## A water channel 2 deep across the floor, only where it's sealed by solid
+	## ground all round and nowhere near lava; stone piers to hop along, a brick
+	## catwalk over the middle and a stash alcove off to the side.
+	var c: Vector3 = room[0]
+	var r: float = room[1]
+	var fy := floori(c.y)
+	var cz := floori(c.z)
+	var cells: Array[Vector3i] = []
+	for off: int in [0, -2, 2, -3, 3, -1, 1]:   # (the row with the most sound floor: stair tunnels can cut into it)
+		var row: Array[Vector3i] = []
+		var z0 := floori(c.z) + off
+		for x in range(floori(c.x - r * 0.8), floori(c.x + r * 0.8) + 1):
+			for z in [z0, z0 + 1]:
+				if at(x, fy, z) == Blocks.AIR and _sealed(x, fy - 1, z, [Vector2i(x, z0), Vector2i(x, z0 + 1)] as Array[Vector2i], ground) and _sealed(x, fy - 2, z, [Vector2i(x, z0), Vector2i(x, z0 + 1)] as Array[Vector2i], ground):
+					row.append(Vector3i(x, fy, z))
+		if row.size() > cells.size():
+			cells = row
+			cz = z0
+	if cells.size() < 4:
+		return
+	for cell: Vector3i in cells:
+		put(cell.x, fy - 1, cell.z, Blocks.WATER)
+		put(cell.x, fy - 2, cell.z, Blocks.WATER)
+	for cell: Vector3i in cells:
+		if cell.x % 3 == 0 and cell.z == cz:
+			put(cell.x, fy - 1, cell.z, Blocks.STONE)   # stepping piers
+		if cell.x == floori(c.x):
+			put(cell.x, fy - 1, cell.z, Blocks.BRICK)   # the catwalk
+	var s := _wall_near(c, r + 1.0, 2, ground)
+	if s.y >= fy and s.y <= fy + 1:
+		stash(s.x, fy, s.z, s.x, fy + 1, s.z, {Blocks.SCRAP: 2, Blocks.DIRT: 1}, 1)
+
+
+func _sealed(x: int, y: int, z: int, channel: Array[Vector2i], ground: Array) -> bool:
+	## True when water at (x, y, z) would sit in solid natural ground (or more
+	## of the channel), with no lava within three blocks.
+	if not ground.has(at(x, y, z)) or y < 2:
+		return false
+	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, -1, 0)]:
+		var n := Vector3i(x, y, z) + d
+		if d.y == 0 and channel.has(Vector2i(n.x, n.z)):
+			continue
+		var id := at(n.x, n.y, n.z)
+		if Blocks.SOLID[id] == 0 or id == Blocks.LADDER or n.x >= HALF:
+			return false
+	for dx in range(-3, 4):
+		for dz in range(-3, 4):
+			for dy in range(-3, 2):
+				if at(x + dx, y + dy, z + dz) == Blocks.LAVA:
+					return false
+	return true
+
+
+func _biome_mine(room: Array, ground: Array) -> void:
+	var c: Vector3 = room[0]
+	var r: float = room[1]
+	var fy := floori(c.y)
+	# timber posts in the walls round the room, every third cell
+	for k in 24:
+		var a := TAU * k / 24.0
+		var x := floori(c.x + cos(a) * (r + 0.3))
+		var z := floori(c.z + sin(a) * (r + 0.3))
+		if k % 3 == 0 and ground.has(at(x, fy, z)) and ground.has(at(x, fy + 1, z)):
+			put(x, fy, z, Blocks.WOOD)
+			put(x, fy + 1, z, Blocks.WOOD)
+	# crate stacks against the walls (never in the way: only beside a wall)
+	var crates := 0
+	for cell: Vector3i in pick_n(_floor_cells(room), 40):
+		if crates >= 3:
+			break
+		var walls := 0
+		for d: Vector2i in DIRS4:
+			if Blocks.SOLID[at(cell.x + d.x, fy, cell.z + d.y)] == 1:
+				walls += 1
+		if walls == 1 and Vector2(cell.x + 0.5 - c.x, cell.z + 0.5 - c.z).length() > r * 0.6:
+			put(cell.x, fy, cell.z, Blocks.WOOD)
+			if rng.randf() < 0.5 and at(cell.x, fy + 2, cell.z) == Blocks.AIR:
+				put(cell.x, fy + 1, cell.z, Blocks.WOOD)
+			crates += 1
+	for k in 2:
+		var s := _wall_near(c, r + 1.0, 3, ground)
+		if s.y > 0:
+			deposit(s.x, s.y, s.z, 2, Blocks.SCRAP, ground)
+	# a cache behind a dirt plug
+	var s := _wall_near(c, r + 1.0, 1, ground)
+	if s.y >= fy and s.y <= fy + 1:
+		stash(s.x, fy, s.z, s.x, fy + 1, s.z, {Blocks.SCRAP: 3, Blocks.DIRT: 1}, 1)
+
+
+func _biome_magma(room: Array, ground: Array) -> void:
+	## A lava floor in the middle of a deep chamber: the rim stays walkable,
+	## obsidian pillars stand in the lava to hop across and a 1-wide stone
+	## bridge runs over it.
+	var c: Vector3 = room[0]
+	var r: float = room[1]
+	var fy := floori(c.y)
+	var cx := floori(c.x)
+	var pool: Array[Vector3i] = []
+	for cell: Vector3i in _floor_cells(room, 0.6):
+		var ok := ground.has(at(cell.x, fy - 1, cell.z)) and Blocks.SOLID[at(cell.x, fy - 2, cell.z)] == 1 and at(cell.x, fy - 2, cell.z) != Blocks.WATER
+		for d: Vector2i in DIRS4:
+			var n := at(cell.x + d.x, fy - 1, cell.z + d.y)
+			ok = ok and Blocks.SOLID[n] == 1 and n != Blocks.LADDER and n != Blocks.WATER and cell.x + d.x < HALF
+		if ok:
+			pool.append(cell)
+	for cell: Vector3i in pool:
+		if cell.x == cx:
+			put(cell.x, fy - 1, cell.z, Blocks.STONE)        # the bridge
+		elif (cell.x * 7 + cell.z * 3) % 5 == 0:
+			put(cell.x, fy - 1, cell.z, Blocks.OBSIDIAN)     # a stepping pillar
+		else:
+			put(cell.x, fy - 1, cell.z, Blocks.LAVA)
+	for k in 2:
+		var s := _wall_near(c, r + 1.0, 3, ground)
+		if s.y > 0:
+			deposit(s.x, s.y, s.z, 2, Blocks.OBSIDIAN, ground)
+	var s := _wall_near(c, r + 1.0, 3, ground)
+	if s.y > 0:
+		put(s.x, s.y, s.z, Blocks.CHEESE)
+
+
+func _wall_near(c: Vector3, r: float, h: int, ground: Array) -> Vector3i:
+	## Natural ground round a room (between its floor and h up) with the room's
+	## air beside it, or y = -1.
+	for k in 40:
+		var a := rng.randf() * TAU
+		var p := Vector3i(floori(c.x + cos(a) * r), floori(c.y) + rng.randi_range(0, h), floori(c.z + sin(a) * r))
+		if p.x >= HALF or not ground.has(at(p.x, p.y, p.z)):
+			continue
+		for d: Vector2i in DIRS4:
+			if at(p.x + d.x, p.y, p.z + d.y) == Blocks.AIR:
+				return p
+	return Vector3i(0, -1, 0)
+
+
+func _timber_frames(a: Vector3, b: Vector3, ground: Array) -> void:
+	## Mine-style frames every four blocks along a level artery: posts in the
+	## walls either side and a beam over the top (all set into the rock, so
+	## the 3 x 3 way stays clear for conveyors).
+	var along := Vector2(b.x - a.x, b.z - a.z)
+	var n := ceili(along.length())
+	var side := Vector2(-along.y, along.x).normalized()
+	for i in range(4, n - 3, 4):
+		var p := a.lerp(b, float(i) / n)
+		var y := floori(a.y)
+		for s: float in [-2.0, 2.0]:
+			var x := floori(p.x + side.x * s)
+			var z := floori(p.z + side.y * s)
+			for dy in 3:
+				if ground.has(at(x, y + dy, z)):
+					put(x, y + dy, z, Blocks.WOOD)
+		for s: float in [-1.0, 0.0, 1.0]:
+			var x := floori(p.x + side.x * s)
+			var z := floori(p.z + side.y * s)
+			if ground.has(at(x, y + 3, z)):
+				put(x, y + 3, z, Blocks.WOOD)
 
 
 func _door_floor(x: int, z: int) -> int:
@@ -608,10 +1074,32 @@ func _riches() -> void:
 
 
 func _wall_spot(sx: int, sz: int, ground: Array) -> Vector3i:
+	## A cave wall in this sector, or failing that the wall of a little sealed
+	## pocket dug for it at cave depth (a sector the caves miss still gets its
+	## riches, out of sight of the floor).
+	var p := _wall_spot_in(sx, sz, ground, cave_top() + 1)
+	if p.y > 0:
+		return p
+	for t in 80:
+		var c := Vector3i(sx * SECTOR + rng.randi_range(2, SECTOR - 4), rng.randi_range(6, cave_top() - 3), sz * SECTOR + rng.randi_range(2, SECTOR - 4))
+		if not _far_from_base(c.x, c.z, 22.0):
+			continue
+		var solid := true
+		for dx in range(-1, 3):
+			for dy in range(-1, 3):
+				for dz in range(-1, 3):
+					solid = solid and ground.has(at(c.x + dx, c.y + dy, c.z + dz)) and c.x + dx < HALF
+		if solid:
+			box(c.x, c.y, c.z, c.x + 1, c.y + 1, c.z + 1, Blocks.AIR)
+			return Vector3i(c.x - 1, c.y, c.z)
+	return Vector3i(0, -1, 0)
+
+
+func _wall_spot_in(sx: int, sz: int, ground: Array, y_hi: int) -> Vector3i:
 	## Natural ground in this sector, under the floor, with open cave beside it
 	## (and no lava or water), or y = -1.
-	for t in 60:
-		var c := Vector3i(sx * SECTOR + rng.randi_range(1, SECTOR - 2), rng.randi_range(4, cave_top() + 1), sz * SECTOR + rng.randi_range(1, SECTOR - 2))
+	for t in 160:
+		var c := Vector3i(sx * SECTOR + rng.randi_range(1, SECTOR - 2), rng.randi_range(4, y_hi), sz * SECTOR + rng.randi_range(1, SECTOR - 2))
 		if not ground.has(at(c.x, c.y, c.z)) or not _far_from_base(c.x, c.z, 20.0):
 			continue
 		var open := false

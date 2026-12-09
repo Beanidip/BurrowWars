@@ -219,7 +219,10 @@ func _retarget() -> void:
 		return
 	var cheese: Variant = _pick_cheese()
 	var full := rat.carried >= rat.capacity()
-	var far := cheese == null or (cheese as Vector3).distance_to(rat.position) > 12.0
+	# (carrying already: only stop for one close by at about this level, never
+	# a dig down into the caves or up into the furniture for it)
+	var far := cheese == null or (cheese as Vector3).distance_to(rat.position) > 12.0 \
+		or (rat.carried > 0 and absf((cheese as Vector3).y - rat.position.y) > 3.0)
 	var hauling := m.scrap_race and rat.scrap_held >= Config.BOT_SCRAP_HAUL   # Scrap Race: time to bank it
 	if (rat.carried > 0 and (full or far or mode == "raid")) or hauling:
 		_head_home()

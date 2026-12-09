@@ -110,6 +110,7 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 		return _ways(world, {"nests": [] as Array[Vector3i], "secrets": []}, RandomNumberGenerator.new() if menagerie else null, routes)
 	var kit: ArenaKit = script.new()
 	kit.w = world
+	kit.arena_id = id
 	kit.rng.seed = hash("%s:%d" % [id, map_seed])
 	world.data.fill(Blocks.AIR)
 	world.micro.clear()
@@ -131,7 +132,7 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 		var c: Vector3i = s[1]
 		secrets.append([s[0], c])
 		secrets.append([s[0], Vector3i(ArenaKit.SX - 1 - c.x, c.y, ArenaKit.SZ - 1 - c.z)])
-	return _ways(world, {"nests": [] as Array[Vector3i], "secrets": secrets}, kit.rng if menagerie else null, routes)
+	return _ways(world, {"nests": [] as Array[Vector3i], "secrets": secrets, "caves": kit.cave_networks, "arteries": kit.cave_arteries, "shafts": kit.cave_feet.size(), "props": kit.props}, kit.rng if menagerie else null, routes)
 
 
 static func _ways(world: VoxelWorld, built: Dictionary, nest_rng: RandomNumberGenerator, routes: bool) -> Dictionary:

@@ -20,7 +20,9 @@ func cave_top() -> int:
 
 
 func cave_links() -> Array:
-	return [Vector3(30, F - 20, 22), Vector3(40, F - 20, 40)]   # (off the undersea tunnel)
+	# four dry pockets under the seabed, crystal-lit: two off the undersea
+	# tunnel, two further out under the reefs (each tunnelled to a cavern)
+	return [Vector3(30, F - 20, 22), Vector3(40, F - 20, 40), Vector3(50, F - 20, 62), Vector3(30, F - 20, 84)]
 
 
 func build() -> void:
