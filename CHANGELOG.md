@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - fast check gate (branch `chore/fast-check-gate`)
+
+| Change | Files |
+|---|---|
+| `tools/check.sh --fast`: the inner-loop tier. Runs only `FAST`, a list of 70 quick, deterministic unit cases over the core systems (about 1,100 checks in 11 s, headless, no xvfb, no smoke, no multiplayer). The default `tools/check.sh` is unchanged. Both end with `==== FAST\|FULL gate: PASS\|FAIL (N s) ====`; an unknown flag prints the usage and exits 2; the Godot path is the first non-flag argument, `$BW_GODOT` or `godot`. The runner now refuses a `FAST` name that is not a registered test and exits 1 when `BW_TEST` names a test that does not exist, so a renamed case fails the fast gate loudly | `tools/check.sh`, `tests/test_runner.gd` (`FAST`, `BW_TEST=@fast`), `docs/DEV_GUIDE.md` |
+
 ## Unreleased - Menagerie chalk pathing (branch `feat/menagerie-chalk-pathing`)
 
 Branched from `feat/paper-office-ui-theme`.

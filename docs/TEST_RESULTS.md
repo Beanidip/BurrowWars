@@ -13,6 +13,8 @@ balance and HUD changes came from (fewer Menagerie machines, Quick Tips, the HUD
 ## The automated gate
 
 `tools/check.sh /path/to/godot` runs every step below; exit code 0 means all passed.
+`tools/check.sh --fast /path/to/godot` runs only the `FAST` subset of the gameplay suite (70
+cases, about 1,100 checks, 11 s) for the inner loop; it is not a substitute for the gate.
 
 | Step | Scene / script | Last result (2026-12-09) |
 |---|---|---|

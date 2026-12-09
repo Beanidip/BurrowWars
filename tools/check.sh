@@ -1,19 +1,41 @@
 #!/usr/bin/env bash
-# Burrow Wars verification gate. Usage: tools/check.sh /path/to/godot
-# Fails on any script/parse error, missing resource, or failed assertion.
+# Burrow Wars verification gate.
+#
+#   tools/check.sh [/path/to/godot]          the whole gate (import, boot, smoke, the unit
+#                                            suite, the controller run, multiplayer): minutes
+#   tools/check.sh --fast [/path/to/godot]   the inner loop: the FAST unit subset only
+#                                            (tests/test_runner.gd FAST), headless, seconds
+#   tools/check.sh --help
+#
+# The Godot binary is the first non-flag argument, else $BW_GODOT, else "godot".
+# Fails on any script/parse error, missing resource, or failed assertion; an
+# unknown flag prints this usage and exits 2. Exit 0 = everything passed.
 #
 # Each step has its own time limit. The boot steps are quick everywhere; the
 # gameplay suite simulates whole matches and runs for minutes (around 25 on a
 # machine without a GPU), so it gets a long limit of its own. Override with
-#   BW_SUITE_TIMEOUT=seconds   (gameplay suite, default 3600)
+#   BW_SUITE_TIMEOUT=seconds   (gameplay suite, default 3600; the fast subset 300)
 #   BW_STEP_TIMEOUT=seconds    (every other step, default 300)
 # A step that runs out of time says so, and for the suite names the case it
 # was in (the runner prints "RUN <case>" before each one).
 set -u
-GODOT="${1:-godot}"
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
+MODE=full
+GODOT=""
+for arg in "$@"; do
+  case "$arg" in
+    --fast) MODE=fast ;;
+    -h|--help) usage; exit 0 ;;
+    --*|-?) echo "check.sh: unknown flag '$arg'" >&2; usage >&2; exit 2 ;;
+    *) if [ -n "$GODOT" ]; then echo "check.sh: one Godot path only ('$GODOT' and '$arg')" >&2; usage >&2; exit 2; fi; GODOT="$arg" ;;
+  esac
+done
+GODOT="${GODOT:-${BW_GODOT:-godot}}"
 cd "$(dirname "$0")/.."
 STEP_LIMIT="${BW_STEP_TIMEOUT:-300}"
 SUITE_LIMIT="${BW_SUITE_TIMEOUT:-3600}"
+FAST_LIMIT="${BW_SUITE_TIMEOUT:-300}"
+T_START=$SECONDS
 fail=0
 run() {
   local limit="$1"; shift
@@ -32,14 +54,27 @@ run() {
   elif [ $code -ne 0 ]; then
     echo "FAIL  $name  ($((SECONDS - t0)) s)"; grep -E "SCRIPT ERROR|Parse Error|Failed|ERROR|ASSERT|REGISTRY|at:" "$log" | head -40; fail=1
   else
-    echo "PASS  $name  ($((SECONDS - t0)) s)"; grep -E "^(PASS|FAIL|skip|----)|bots:" "$log"
+    echo "PASS  $name  ($((SECONDS - t0)) s)"; grep -E "^(PASS|FAIL|skip|----|SUITE)|bots:" "$log"
   fi
   rm -f "$log"
 }
+summary() {
+  local verdict="PASS"; [ "$fail" -ne 0 ] && verdict="FAIL"
+  echo "==== $1 gate: $verdict  ($((SECONDS - T_START)) s) ===="
+}
+if [ "$MODE" = fast ]; then
+  # The FAST subset of the unit suite: no display, no xvfb, no smoke, no
+  # multiplayer. The runner refuses a FAST name that is not a test and exits 1
+  # when nothing ran, so a renamed or removed case fails here, loudly.
+  BW_TEST=@fast run "$FAST_LIMIT" "unit suite, FAST subset" "$GODOT" --headless --path . res://tests/test_runner.tscn
+  summary FAST
+  exit $fail
+fi
 run "$STEP_LIMIT" "import + editor validation" "$GODOT" --headless --path . --editor --quit
 run 120 "boot main scene (120 frames)" "$GODOT" --headless --path . --quit-after 120
 run "$STEP_LIMIT" "smoke: menu -> match -> pause -> results" "$GODOT" --headless --path . res://tests/smoke_runner.tscn
 run "$SUITE_LIMIT" "gameplay regression suite" "$GODOT" --headless --path . res://tests/test_runner.tscn
 run "$STEP_LIMIT" "controller only, at 1280x800" "$GODOT" --headless --path . res://tests/pad_runner.tscn
 tools/net_check.sh "$GODOT" || fail=1
+summary FULL
 exit $fail

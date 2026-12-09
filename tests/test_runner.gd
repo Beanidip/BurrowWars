@@ -3,8 +3,40 @@ extends Node
 ##   godot --headless --path . res://tests/test_runner.tscn
 ## Exit code 0 = all assertions passed, 1 = at least one failed.
 ## Matches run without visuals and are fast-forwarded with Match.step().
+##
+## A subset: BW_TEST=name1,name2 (names without the test_ prefix), or
+## BW_TEST=@fast for the FAST list below (tools/check.sh --fast). A name
+## that is not a test is a failure (exit 1), never a silent skip.
 
 const DT := 1.0 / 60.0
+
+## The inner-loop subset: quick, deterministic cases over the core systems
+## (a few seconds of test time all told; nothing that plays a whole match or
+## generates every arena). Add a new core test here as well as to the
+## registry in _ready(); _registry_ok() refuses a name that is not a test.
+const FAST: Array[String] = [
+	# world, movement, digging and building
+	"raycast", "movement_and_walls", "spawn_and_settle", "carry_slowdown", "placement_rules", "bonk_rules",
+	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
+	"chisel_rules", "pantograph", "stone_and_obsidian",
+	# pathing
+	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	# gizmos, traps and thrown things
+	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "impulse_grenade", "impulse_springs_belts",
+	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
+	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
+	"menagerie_sentries", "menagerie_traps_hit_machines",
+	# saves, snapshots and the wire
+	"save_load", "windup_replica", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list",
+	"map_in_parts", "saved_loadouts", "safe_saves_and_exit",
+	# balance tables and rules
+	"workshop_categories", "workshop_rules", "class_permissions", "class_abilities", "ability_cooldowns", "wrecking_ball_table",
+	"menagerie_raid_curve", "menagerie_new_roster", "menagerie_tool_upgrades",
+	# shared utilities: pockets, props, input, audio, theme
+	"smart_pockets", "favorite_stars", "paw_props", "review_fixes", "jetpack_gear", "grapple_gloves", "gamepad_input",
+	"remap_all", "sound_levels", "audio_buses", "paper_office_theme",
+]
 
 var _fails := 0
 var _checks := 0
@@ -32,8 +64,21 @@ func _ready() -> void:
 	if not _registry_ok(tests):
 		get_tree().quit(1)
 		return
+	var wanted: Array[String] = []   # (empty: everything)
+	if only == "@fast":
+		wanted = FAST.duplicate()
+	elif only != "":
+		for n in only.split(",", false):
+			wanted.append(n.strip_edges())
+	var unknown := wanted.filter(func(n: String) -> bool: return not tests.has(n))
+	if not unknown.is_empty():
+		print("    REGISTRY: BW_TEST names no such test: %s" % ", ".join(unknown))
+		print("---- nothing ran ----")
+		get_tree().quit(1)
+		return
+	print("SUITE  %s (%d of %d cases)" % ["FAST" if only == "@fast" else ("SUBSET" if only != "" else "FULL"), tests.size() if wanted.is_empty() else wanted.size(), tests.size()])
 	for t in tests:
-		if only != "" and not only.split(",").has(t):   # (one test, or a comma list)
+		if not wanted.is_empty() and not wanted.has(t):
 			continue
 		_current = t
 		var before := _fails
@@ -61,6 +106,13 @@ func _registry_ok(tests: Array[String]) -> bool:
 		var n := String(meth["name"])
 		if n.begins_with("test_") and not listed.has(n.substr(5)):
 			bad.append("func %s is not in the list (it would never run)" % n)
+	var fast_seen := {}
+	for f in FAST:
+		if fast_seen.has(f):
+			bad.append("FAST lists %s twice" % f)
+		fast_seen[f] = true
+		if not listed.has(f):
+			bad.append("FAST names %s, which is not a registered test" % f)
 	for b in bad:
 		print("    REGISTRY: " + b)
 	if not bad.is_empty():
