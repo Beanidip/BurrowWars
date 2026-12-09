@@ -206,7 +206,7 @@ BW_TEST=menagerie_tool_upgrades,paw_props godot --headless --path . res://tests/
 
 | Step | File | Notes |
 |---|---|---|
-| Unit suite | `tests/test_runner.gd` / `.tscn` | 173 `test_*` funcs, about 2,600 checks. About 6 minutes headless per `docs/TEST_RESULTS.md`; the comment in `tools/check.sh` says up to 25 on a slow machine. Prints `RUN <name>` before each case, `PASS`/`FAIL` after, then `---- N checks, M failed ----`. |
+| Unit suite | `tests/test_runner.gd` / `.tscn` | 174 `test_*` funcs, about 2,700 checks. About 6 minutes headless per `docs/TEST_RESULTS.md`; the comment in `tools/check.sh` says up to 25 on a slow machine. Prints `RUN <name>` before each case, `PASS`/`FAIL` after, then `---- N checks, M failed ----`. |
 | Smoke | `tests/smoke_runner.gd` | Menu -> every page -> Cheese Race -> play -> dialogs -> win -> results -> rematch -> Free Build. `BW_SHOTS=dir` (with a display) saves screenshots; `BW_SIZE=WxH` sets the window. Mouse-capture checks are skipped headless (run under `xvfb-run` to include them). |
 | Pad | `tests/pad_runner.gd` | Every page reachable with a pad at 1280x800, min text 12 px. `BW_SHOTS=dir`. |
 | Net | `tools/net_check.sh` + `tests/net_client_test.tscn`, `tests/net_host_test.tscn` | Env: `BW_PORT`, `BW_URL`, `BW_NET_TEST` (`round`, `lobby`, `join`, `browser`), `BW_EXPECT_BOTS`, `BW_EXPECT_RATS`, `BW_EXPECT_MODE`, `BW_TLS_UNSAFE`, `BW_SERVER_LIST`. The wss case needs `openssl`. |
@@ -1074,7 +1074,7 @@ one-block tunnels; Steam not started; macOS and Windows builds unsigned.
 
 Also:
 - **Last full gate (2026-12-09, `tools/check.sh` at `31f8b8e`, every step):** import, boot, smoke
-  (219 checks, 3 skipped headless, 0 failed), unit suite (173 tests, 2,658 checks, 0 failed,
+  (219 checks, 3 skipped headless, 0 failed), unit suite (174 tests, 2,719 checks, 0 failed,
   278 s on 4 cores), controller run, and all nine multiplayer steps including `wss://`. Exit 0.
 - Large files: `scripts/ui/hud.gd` 3154 lines, `scripts/match/match.gd` 2956,
   `scripts/match/menagerie.gd` 2628 (`tests/test_runner.gd` 10307). Split plan in
