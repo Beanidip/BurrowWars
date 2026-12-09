@@ -104,6 +104,21 @@ func warmup_effects(at: Vector3) -> void:
 	_shockwave(at, 1.0, Color(1, 0.8, 0.4))
 
 
+static var _cheese_mats: Dictionary = {}   # PaperKit.look -> the loose-cheese material
+
+
+static func cheese_material() -> Material:
+	## Loose cheese: yellow card plus a warm rim-light shell (pop-out lighting),
+	## one per paper look (the Graphics level swaps PaperKit's shader).
+	if not _cheese_mats.has(PaperKit.look):
+		var card := (PaperKit.mat(Color(1.0, 0.82, 0.18), PaperKit.CARD, false, 3.0) as ShaderMaterial).duplicate() as ShaderMaterial
+		var shell := ShaderMaterial.new()
+		shell.shader = load("res://assets/shaders/warm_rim_shell.gdshader")
+		card.next_pass = shell
+		_cheese_mats[PaperKit.look] = card
+	return _cheese_mats[PaperKit.look]
+
+
 func _make_pickup(kind: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var mat: Material
@@ -112,7 +127,7 @@ func _make_pickup(kind: String) -> MeshInstance3D:
 		wedge.size = Vector3(0.5, 0.34, 0.4)
 		wedge.left_to_right = 0.0
 		node.mesh = wedge
-		mat = PaperKit.mat(Color(1.0, 0.82, 0.18), PaperKit.CARD, false, 3.0)   # (a folded yellow card wedge)
+		mat = cheese_material()   # (a folded yellow card wedge, with a warm rim)
 	elif kind == "scrap":
 		# knocked-loose scrap (Scrap Race): a little orange heap of bits
 		var bits := BoxMesh.new()

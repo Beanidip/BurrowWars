@@ -68,6 +68,9 @@ var _ground_y := 0.0             # where the contact shadow sits (the last floor
 const FLIP_TIME := 0.16
 const SQUASH_BACK := 9.0         # how fast squash and stretch spring back
 static var _shadow_mat: StandardMaterial3D
+static var _rim_shader: Shader
+var _rim: ShaderMaterial          # the cut-out's own material: flat, plus a warm rim light
+const RIM_STRENGTH := 0.55
 
 
 func _ready() -> void:
@@ -78,6 +81,13 @@ func _ready() -> void:
 	pixel_size = 1.25 / float(CELL)
 	centered = true
 	offset = Vector2(0, 30.0 * CELL / 72.0 + Hats.ROOM / 2)   # (the frames have room for a hat on top)
+	# pop-out lighting: the same flat card with a slight warm rim along its edge
+	if _rim_shader == null:
+		_rim_shader = load("res://assets/shaders/rat_rim.gdshader")
+	_rim = ShaderMaterial.new()
+	_rim.shader = _rim_shader
+	_rim.set_shader_parameter("strength", RIM_STRENGTH)
+	material_override = _rim
 	for i in 6:
 		var m := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -261,7 +271,9 @@ func _process(delta: float) -> void:
 	var side := tex == null
 	if side:
 		tex = _frame(rat.class_id, rat.team, a, frame, "side", rat.hat, rat.stock)
-	texture = tex
+	if tex != texture:
+		texture = tex
+		_rim.set_shader_parameter("tex", tex)
 	_paper(delta, side)
 	for i in _cheese.size():
 		_cheese[i].visible = i < rat.carried
