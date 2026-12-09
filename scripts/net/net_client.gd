@@ -262,6 +262,9 @@ func _apply_pickups(list: Array) -> void:
 			p.uid = int(e[0])
 			p.kind = String(e[1])
 		p.pos = e[2]
+		p.express = e.size() >= 5
+		p.express_n = int(e[3]) if p.express else 0
+		p.express_dist = int(e[4]) if p.express else 0
 		out.append(p)
 	m.pickups = out
 

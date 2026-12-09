@@ -164,6 +164,35 @@ bigger catch radius. The catch pops and gives the catcher a **1.5 s Relay Boost*
 combines with everything that moves rats: a teammate on a spring, a conveyor or in someone's Grapple
 Gloves. A pass nobody catches in 2.5 s is ordinary loose cheese. Numbers: `Config.RELAY_*`.
 
+## Cheese Express
+
+![An express cheese in flight: golden glow, confetti trail and its combo tag](img/controls/16_cheese_express.jpg)
+
+Loose cheese doesn't need a rat to get home. The first **mobility gizmo** that touches or moves a loose
+cheese - a **Spring** (under it or beside it), a **Wall Spring**, a **Conveyor**, an **Impulse Grenade's
+shove** or a **Scrap Cannon** (drop a cheese on top of the cannon; the gunner's next shot fires it, free) -
+puts it in **Express State**: it glows gold, trails paper confetti, and a little paper tag over it reads
+`48m × 4` (net distance so far × unique gizmos). Each new gizmo rings a chime a tone higher.
+
+- **Unique gizmos only.** Each spring, wall spring, grenade and cannon counts once, and a whole connected
+  run of conveyor belt counts once, so bouncing between the same two springs earns nothing more.
+- **No time limit.** It stays Express until it lands in a base or a rat picks it up (in paws, or yanked
+  by Grapple Gloves), which ends the streak; the next gizmo starts a new one.
+- **Auto-bank.** An express cheese that rolls or flies into **either** base banks itself at once for that
+  base's team: the point, plus **bonus scrap** in that team's pool (the Team Stash), using the **net
+  straight-line** distance from where it went Express to the base (loops add nothing):
+  `bonus = clamp(round(max(1, round(dist / 8)) × (1 + 0.5 × min(gizmos, 8))), 2, 60)`
+  (1 gizmo 1.5×, 2 gizmos 2×, 4 gizmos 3×, 5× at most).
+- **Callouts** on the sticky note: `EXPRESS DELIVERY! +N SCRAP` (1-2 gizmos), `TRICK SHOT! (48m × 2.5)
+  +N SCRAP` (3-4, vault confetti), `RUBE GOLDBERG! (...) +N SCRAP` (5+, plus a mini fanfare).
+- **Hijack.** The delivery belongs to the team that dropped or threw the cheese (or, if nobody did, the
+  team that built its first gizmo). If it lands in the other base, that team banks it: `PIPELINE
+  HIJACKED! +N SCRAP`.
+- **CHEESE ENGINEER** ribbon: the most Express bonus scrap (10 or more) earned for your own team.
+
+In Scrap Race the cheese goes into the vault (raising the scrap value) and the bonus into the pool;
+in the Menagerie the colony vault is the only base. Numbers: `Config.EXPRESS_*`.
+
 ## Rat-launching cannons
 
 **F** on your team's Scrap Cannon while a teammate is at its controls climbs into the barrel (carrying at

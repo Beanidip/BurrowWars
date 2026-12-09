@@ -47,6 +47,10 @@ The how-to notes above the pockets are separate (see **Quick tips** in `CONTROLS
 | ALARM! <name> is raiding the <team> vault! | A raider reaches a vault |
 | <name> stole a cheese from the <team> vault! | Each theft |
 | BULLSEYE! <name> | Cannon target hit (lobby) |
+| EXPRESS DELIVERY! +N SCRAP | A Cheese Express (1-2 gizmos) banks itself |
+| TRICK SHOT! (Dm × M) +N SCRAP | ...3-4 gizmos (vault confetti) |
+| RUBE GOLDBERG! (Dm × M) +N SCRAP | ...5+ gizmos (mini fanfare) |
+| PIPELINE HIJACKED! +N SCRAP | The other team's Express cheese lands in a base |
 
 ## Hazards and knockouts
 

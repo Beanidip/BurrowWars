@@ -495,6 +495,48 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 | Teleporters | `Match._place_teleporter`, `tele_*` dictionaries | One set per rat |
 | Crumb trail | `crumb_trail.gd` | Cheese carriers drop crumbs |
 | Cheat code | `cheat_code.gd` | Typed in the playground: infinite materials for the next match |
+| Cheese Express | `cheese_express.gd` (`CheeseExpress`, static) | Loose cheese sent home by gizmos; see below |
+
+**Cheese Express** (`scripts/match/cheese_express.gd`; branch `feat/cheese-express`). Player rules in
+`docs/GAME_DESIGN.md` "Cheese Express".
+
+- **State on `Match.Pickup`:** `express`, `express_start`, `express_gizmos` (key -> true: a `Vector3i`
+  cell for a spring / wall spring / conveyor run, `"i<stick uid>"` for an Impulse Grenade,
+  `"c<machine uid>"` for a cannon), `express_belts` (conveyor cells ridden; a cell touching one already
+  ridden joins that run, `CheeseExpress.NEAR`), `express_team`, `express_rat`, and the two the
+  clients see, `express_n` and `express_dist`. `Pickup.from_rat` (new) is set by `drop_carried` and
+  `drop_cheese` next to `from_team`.
+- **Who owns it:** `express_team` = `from_team` if a rat dropped or threw it, else the first gizmo's
+  builder: `Match.gizmo_team` (cell -> team, written in `try_place_gadget` for `spring`, `conveyor`,
+  `wallspring` by players **and** bots, erased in `_on_block_changed`), the cannon's `mc.team`, the
+  grenade thrower's team. Map-built gizmos have no team (-1, never a hijack).
+- **Hooks (authority only; `CheeseExpress.live` is false on replicas, in the lobby, Free Build and a
+  finished match):** `Match._step_pickups` calls `CheeseExpress.touch` at the spring-below, spring-beside
+  and both wall-spring bounces, and `touch_belt` on a conveyor; `Match.impulse_blast(origin, by, key)`
+  (`DynamiteSystem` passes the owner and `"i%d" % uid`); `SiegeSystem.fire` fires loose cheese found by
+  `barrel_cheese(mc)` (on top of the cannon, up to `BARREL_MAX_CHEESE`) at `EXPRESS_CANNON_SPEED`
+  instead of a ball, free. `GrappleSystem._grab_thing` calls `CheeseExpress.clear` (a yank ends the
+  streak, and `touch` ignores `p.yank`); a rat collecting it removes the pickup anyway.
+- **Banking:** after the physics, `_step_pickups` updates `express_dist` and, when
+  `CheeseExpress.bank_team` finds it in a `MapGenerator.base_zone` (only team 0 in the Menagerie),
+  removes the pickup and calls `CheeseExpress.bank`: `scores[t]` (or `vault[t]` in Scrap Race) +1,
+  bonus to `team_bank[t]["scrap"]` and `Match.express_scrap[t]`, `tally(r, "banked")` and
+  `count(r, "engineer", bonus)` for `express_rat` only when it is on team `t`, `fx("express_bank",
+  pos, {tier, team, scrap})`, `toast(callout, -1)`, then `_check_win(t)`. Formula in
+  `CheeseExpress.bonus` / `mult`, tunables `Config.EXPRESS_*`. Hijack = `express_team >= 0` and
+  `!= t`. Plain (non-express) loose cheese in a base still just lies there.
+- **Wire:** `NetServer._snapshot` sends express pickups as `[uid, kind, pos, express_n, express_dist]`
+  (5 entries; plain ones keep 3); `NetClient._apply_pickups` reads it. Effects (`express` with the
+  gizmo count for the chime, `express_bank`) and the callout toast go through the normal event
+  stream. `Net.PROTOCOL` 17.
+- **Look:** `MatchView._express_look` / `_make_express_deco` (gold `express_material()` shell, an
+  additive halo quad, a `CPUParticles3D` confetti trail in world space, a `Label3D` combo tag from
+  `CheeseExpress.tag`); `_on_fx` "express" (chime a whole tone up per gizmo) and "express_bank"
+  (burst, `+N SCRAP`, vault confetti for TRICK and up, `win_fanfare` at 1.35 pitch for RUBE, a soft
+  alarm for a hijack). Shots: `tests/dev/express_shot.tscn`.
+- **Ribbon:** `engineer` / `CHEESE ENGINEER` is first in `Ribbons.LIST` (threshold 10).
+- **Tests:** `express_math`, `express_gizmos`, `express_bank_and_hijack`, `express_reset_and_sync`.
+- **Not done:** bots don't build Express contraptions on purpose (they only benefit by accident).
 
 ### 2.12 Bots
 
@@ -574,7 +616,7 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
   `DEFAULT_URL` (the repo's `main` branch on GitHub), the `burrow_wars/server_list_url` project
   setting, or `BW_SERVER_LIST`. Each server's `StatusServer` answers `GET /status` with JSON
   (`DedicatedServer.status()`). The list is empty today.
-- `Net.PROTOCOL` = 16: bump it whenever the wire format or block ids change.
+- `Net.PROTOCOL` = 17 (16 before Cheese Express): bump it whenever the wire format or block ids change.
 
 ---
 
@@ -975,7 +1017,9 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 ### 6.1 Branches and git
 
-- **Working branch: `feat/paper-office-ui-theme`** (pushed to origin).
+- **Working branch: `feat/cheese-express`** (Cheese Express), cut from `feat/paper-office-ui-theme`
+  at `2f35e57`; both are pushed to origin. Merge it back into `feat/paper-office-ui-theme` when the
+  user is happy with it.
 - `origin/main` is at `119f2d9` "Windows build: stamp version 2.3.0" - the v2.3.0 exe build - and
   is behind the working branch. The local `main` ref in this clone is older still (`d92fd47`);
   fetch before comparing.
@@ -1026,6 +1070,7 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 | Change | Where | Commit |
 |---|---|---|
+| **Cheese Express** (branch `feat/cheese-express`): loose cheese moved by springs, wall springs, conveyors, Impulse Grenades or a cannon glows and banks itself in any base, with bonus scrap (net distance x unique gizmos) to that team's pool; callouts, hijacks, CHEESE ENGINEER ribbon | `CheeseExpress`, `Match._step_pickups`, `Match.gizmo_team`, `SiegeSystem.barrel_cheese`, `MatchView._express_look`; `Net.PROTOCOL` 17; tests `express_*` | (this commit) |
 | Spectator camera (F6 follow / free, auto-follow when knocked out), F1 hide HUD, admin panel (F7: kick, ban, team, home, end match, pause bots, message, make admin, server password) | `SpectatorCam`, `PlayerController.spectate`, `AdminTools`, `AdminPanel`, `Net.admins/banned/admin_password`; tests `spectator_cam`, `admin_tools` | (this commit) |
 | Colony bots repair and upgrade sentries and buy their own tool upgrades; machine hp x 0.9, speed x 0.7 (`MM_AUTO_SPEED`) | `BotBrain` (`tinker`, `_shop`), `Config.BOT_MM_*`, `MM_HP_MULT`; test `menagerie_bots_tinker` | (this commit) |
 | `CLAUDE.md` (rules; points here) | `CLAUDE.md` | `72b600f` |

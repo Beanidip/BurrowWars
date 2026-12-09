@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - Cheese Express (branch `feat/cheese-express`)
+
+| Change | Files |
+|---|---|
+| **Cheese Express**: the first Spring, Wall Spring, Conveyor, Impulse Grenade shove or Scrap Cannon that moves a loose cheese puts it in Express State (no time limit). It glows gold, trails paper confetti, wears a `48m × 4` combo tag and chimes a tone higher for each new gizmo. Each gizmo counts once (a connected conveyor run is one). Landing in **either** base banks it at once for that team, with bonus scrap for its pool: `clamp(round(max(1, round(net distance / 8)) × (1 + 0.5 × min(gizmos, 8))), 2, 60)`, distance measured straight from where it went Express (loops earn nothing). A rat picking it up (or yanking it with Grapple Gloves) ends the streak | `scripts/match/cheese_express.gd` (new), `scripts/match/match.gd`, `scripts/match/siege.gd`, `scripts/match/dynamite.gd`, `scripts/match/grapple.gd`, `scripts/core/config.gd` (`EXPRESS_*`) |
+| **Cannons fire loose cheese**: a cheese dropped on top of a Scrap Cannon goes out with the gunner's next shot, free, instead of a ball | `scripts/match/siege.gd` (`barrel_cheese`) |
+| **Callouts** on the sticky note: EXPRESS DELIVERY! (1-2 gizmos), TRICK SHOT! (3-4, vault confetti), RUBE GOLDBERG! (5+, mini fanfare), PIPELINE HIJACKED! (the other team's delivery) | `scripts/match/cheese_express.gd`, `scripts/match/match_view.gd`, `docs/HUD_MESSAGES.md` |
+| **CHEESE ENGINEER** ribbon (top priority): the most Express bonus scrap for your own team, 10 or more | `scripts/match/ribbons.gd`, `docs/CONTROLS.md` |
+| Online: express pickups carry their gizmo count and distance in the snapshot; `Net.PROTOCOL` 17 | `scripts/net/net_server.gd`, `scripts/net/net_client.gd`, `scripts/net/net.gd` |
+| Tests `express_math`, `express_gizmos`, `express_bank_and_hijack`, `express_reset_and_sync`; screenshot rig `tests/dev/express_shot.tscn`; a loading-screen tip | `tests/`, `scripts/ui/loading_screen.gd`, `docs/GAME_DESIGN.md`, `docs/BALANCE.md`, `docs/DEV_GUIDE.md` |
+
 ## Unreleased - Paper & Office-Supply UI theme (branch `feat/paper-office-ui-theme`)
 
 Every menu, overlay, dialog and HUD element is reskinned from dark-brown wood to the Art &

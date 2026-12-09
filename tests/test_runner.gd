@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -5666,7 +5666,7 @@ func test_ribbons() -> void:
 	m.count(a, "tunnel", 70)
 	a.stats["banked"] = 1
 	check(not Ribbons.qualifies("tunnel", a), "TUNNEL VISION needs nothing banked")
-	check(Ribbons.LIST.size() == 10 and Ribbons.LIST[0][0] == "pancake" and Ribbons.LIST[9][0] == "tunnel", "ten ribbons, in priority order")
+	check(Ribbons.LIST.size() == 11 and Ribbons.LIST[0][0] == "engineer" and Ribbons.LIST[1][0] == "pancake" and Ribbons.LIST[10][0] == "tunnel", "eleven ribbons, in priority order")
 	check(Ribbons.blurb("pancake", a) == "Squished by the cat 3 times", "a line under each")
 	# counted live
 	var before := float(a.rib.get("air_s", 0.0))
@@ -10501,4 +10501,212 @@ func test_paper_office_theme() -> void:
 			if sb is StyleBoxFlat and (sb as StyleBoxFlat).draw_center and (sb as StyleBoxFlat).bg_color.a > 0.3 and (sb as StyleBoxFlat).bg_color.get_luminance() < 0.25:
 				dark.append("%s/%s" % [t, n])
 	check(dark.is_empty(), "no dark panels in the theme (%s)" % ", ".join(dark))
+
+
+# ------------------------------------------------------------------ Cheese Express
+
+func test_express_math() -> void:
+	## Bonus scrap: net straight-line distance x unique-gizmo multiplier, clamped.
+	check(is_equal_approx(CheeseExpress.mult(1), 1.5) and is_equal_approx(CheeseExpress.mult(2), 2.0)
+		and is_equal_approx(CheeseExpress.mult(4), 3.0), "1 gizmo 1.5x, 2 gizmos 2.0x, 4 gizmos 3.0x")
+	check(is_equal_approx(CheeseExpress.mult(8), 5.0) and is_equal_approx(CheeseExpress.mult(30), 5.0), "capped at 5.0x")
+	check(CheeseExpress.bonus(48.0, 4) == 18, "48 blocks x 4 gizmos: 6 x 3.0 = 18 (%d)" % CheeseExpress.bonus(48.0, 4))
+	check(CheeseExpress.bonus(0.0, 1) == Config.EXPRESS_MIN, "a short hop still pays the minimum")
+	check(CheeseExpress.bonus(5000.0, 20) == Config.EXPRESS_MAX, "and a huge one the maximum")
+	check(CheeseExpress.bonus(80.0, 1) == 15, "80 blocks, one spring: 10 x 1.5 = 15")
+	check(CheeseExpress.callout(1, 30, 6, false) == "EXPRESS DELIVERY! +6 SCRAP", "1-2 gizmos: EXPRESS DELIVERY")
+	check(CheeseExpress.callout(3, 48, 15, false) == "TRICK SHOT! (48m × 2.5) +15 SCRAP", "3-4: TRICK SHOT with the sum (%s)" % CheeseExpress.callout(3, 48, 15, false))
+	check(CheeseExpress.callout(5, 60, 26, false).begins_with("RUBE GOLDBERG! (60m × 3.5)"), "5+: RUBE GOLDBERG")
+	check(CheeseExpress.callout(5, 60, 26, true) == "PIPELINE HIJACKED! +26 SCRAP", "the other team's delivery: hijacked")
+	check(CheeseExpress.tag(48, 4) == "48m × 4", "the combo tag")
+	check(Ribbons.title("engineer") == "CHEESE ENGINEER", "a ribbon for it")
+
+
+func test_express_gizmos() -> void:
+	## The first mobility gizmo starts Express State; each gizmo counts once
+	## (bouncing between the same two springs earns nothing), a conveyor run
+	## counts once, and springs, wall springs, conveyors, grenades and cannons
+	## all start it.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var a := Vector3(ARENA) + Vector3(0.5, 0.3, 0.5)
+	var p := m.spawn_pickup("cheese", a, Vector3.ZERO)
+	p.from_team = 1
+	p.from_rat = 77
+	var fx_n: Array[int] = []
+	m.fx.connect(func(kind: String, _p: Vector3, d: Variant) -> void:
+		if kind == "express":
+			fx_n.append(int(d)))
+	CheeseExpress.touch(m, p, Vector3i(1, 2, 3), 0)
+	check(p.express and p.express_start == a and p.express_n == 1, "the first gizmo starts Express State where it is")
+	check(p.express_team == 1 and p.express_rat == 77, "it is the thrower's delivery (not the gizmo builder's)")
+	CheeseExpress.touch(m, p, Vector3i(1, 2, 3), 0)
+	CheeseExpress.touch(m, p, Vector3i(4, 2, 3), 0)
+	for i in 10:
+		CheeseExpress.touch(m, p, Vector3i(1, 2, 3), 0)
+		CheeseExpress.touch(m, p, Vector3i(4, 2, 3), 0)
+	check(p.express_n == 2 and fx_n == [1, 2], "two springs bounced between ten times: still 2 (%d)" % p.express_n)
+	for x in 6:
+		CheeseExpress.touch_belt(m, p, Vector3i(10 + x, 5, 5))
+	check(p.express_n == 3, "a run of six conveyor cells is one gizmo")
+	CheeseExpress.touch_belt(m, p, Vector3i(10, 5, 20))
+	check(p.express_n == 4, "a separate belt is another")
+	# nobody threw this one: the first gizmo's builder owns the delivery
+	var q := m.spawn_pickup("cheese", a, Vector3.ZERO)
+	CheeseExpress.touch(m, q, "c9", 0, 5)
+	check(q.express_team == 0 and q.express_rat == 5, "a cheese nobody threw: the gizmo builder's team")
+	# real gizmos in play
+	var b := arena_rat(m, 0, "builder", Vector3(3, 0, -3))
+	b.gadgets["spring"] = 1
+	var sc := ARENA + Vector3i(3, 0, 0)
+	check(m.try_place_gadget(b, sc, "spring") == "", "a spring")
+	check(m.gizmo_team.get(sc) == 0, "remembers who built it")
+	var s := m.spawn_pickup("cheese", Vector3(sc) + Vector3(0.5, 2.0, 0.5), Vector3.ZERO)
+	run(m, 0.7)
+	check(s.express and s.express_gizmos.has(sc) and s.express_team == 0, "a cheese dropping onto a spring goes Express (%s %s)" % [s.express_gizmos.keys(), s.express_team])
+	var w := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-3.5, 0.2, 0.5), Vector3(-6, 0, 0))
+	m.world.set_block(ARENA + Vector3i(-5, 0, 0), Blocks.WALL_SPRING)
+	run(m, 0.3)
+	check(w.express and w.express_gizmos.has(ARENA + Vector3i(-5, 0, 0)), "a wall spring batting it back does too")
+	m.world.set_block(ARENA + Vector3i(0, -1, 4), Blocks.CONV_XP)
+	var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 0.2, 4.5), Vector3.ZERO)
+	run(m, 0.2)
+	check(c.express and c.express_n == 1, "riding a conveyor does too")
+	var g := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 0.2, -4.5), Vector3.ZERO)
+	m.impulse_blast(g.pos + Vector3(1.0, 0, 0), b.id, "i42")
+	check(g.express and g.express_gizmos.has("i42") and g.express_team == 0 and g.express_rat == b.id, "an Impulse Grenade's shove does too (the thrower's)")
+	check(g.vel.x < -1.0, "and it is shoved away")
+	end(m)
+	# a cannon fires loose cheese sitting in its barrel, free
+	var setup := siege_setup("cannon")
+	var cm: Match = setup[0]
+	var gunner: Rat = setup[1]
+	var mc: SiegeSystem.Machine = setup[2]
+	cm.siege.aim(gunner, -PI / 2.0, 0.35)
+	var k := cm.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 1.6, 0.5), Vector3.ZERO)
+	run(cm, 0.3)
+	check(cm.siege.barrel_cheese(mc).has(k), "a cheese on the cannon sits in the barrel")
+	gunner.scrap = 0
+	var shots := cm.siege.shots.size()
+	check(cm.siege.fire(gunner) == "", "fire")
+	check(cm.siege.shots.size() == shots and k.vel.length() > Config.EXPRESS_CANNON_SPEED * 0.9, "out flies the cheese, not a ball (%s)" % k.vel)
+	check(k.express and k.express_gizmos.has("c%d" % mc.uid) and k.express_team == 0, "a cannon starts Express State too")
+	end(cm)
+
+
+func test_express_bank_and_hijack() -> void:
+	## An express cheese that reaches a base banks itself at once: the point,
+	## bonus scrap for that team's pool, a ribbon for the engineer and the
+	## callout. The other team's base takes it as a hijack.
+	var m := new_match({"goal": 8})
+	flat_arena(m, ARENA)
+	var me := arena_rat(m, 0, "builder")   # (out of the way, not standing on the cheese at home)
+	var notes: Array[String] = []
+	m.toast.connect(func(t: String, _team: int) -> void: notes.append(t))
+	var home := CheeseExpress.base_spot(0) + Vector3(0, 1.0, 0)
+	var p := m.spawn_pickup("cheese", home, Vector3.ZERO)
+	p.from_team = 0
+	p.from_rat = me.id
+	CheeseExpress.touch(m, p, Vector3i(1, 1, 1))
+	p.express_start = home + Vector3(48, 0, 0)   # (it came 48 blocks...)
+	CheeseExpress.touch(m, p, Vector3i(2, 1, 1))
+	CheeseExpress.touch(m, p, Vector3i(3, 1, 1))
+	CheeseExpress.touch(m, p, Vector3i(4, 1, 1))   # (...by way of 4 gizmos)
+	var before := int(m.team_bank[0]["scrap"])
+	m.step(DT)
+	var want := CheeseExpress.bonus(p.express_start.distance_to(CheeseExpress.base_spot(0)), 4)
+	check(not m.pickups.has(p) and m.scores[0] == 1, "it banks itself for Blue")
+	check(int(m.team_bank[0]["scrap"]) == before + want and want == 18, "+%d scrap in Blue's pool (%d)" % [want, int(m.team_bank[0]["scrap"])])
+	check(m.express_scrap[0] == want, "the team's Express total")
+	check(is_equal_approx(float(me.rib.get("engineer", 0.0)), float(want)) and int(me.stats.get("banked", 0)) == 1, "the engineer gets the credit")
+	check(notes.size() > 0 and notes[-1] == "TRICK SHOT! (48m × 3.0) +18 SCRAP", "the callout (%s)" % (notes[-1] if notes.size() > 0 else ""))
+	# loose cheese that is not in Express State just sits in a base
+	var plain := m.spawn_pickup("cheese", home, Vector3.ZERO)
+	run(m, 0.3)
+	check(m.pickups.has(plain) and m.scores[0] == 1, "ordinary loose cheese in a base stays put")
+	# Blue's delivery into Red's base: hijacked
+	var foe := CheeseExpress.base_spot(1) + Vector3(0, 1.0, 0)
+	var h := m.spawn_pickup("cheese", foe, Vector3.ZERO)
+	h.from_team = 0
+	h.from_rat = me.id
+	CheeseExpress.touch(m, h, Vector3i(9, 9, 9))
+	var red_before := int(m.team_bank[1]["scrap"])
+	var my_rib := float(me.rib.get("engineer", 0.0))
+	m.step(DT)
+	check(m.scores[1] == 1 and not m.pickups.has(h), "it banks for Red")
+	check(int(m.team_bank[1]["scrap"]) > red_before, "Red's pool gets the bonus")
+	check(notes[-1].begins_with("PIPELINE HIJACKED! +"), "PIPELINE HIJACKED (%s)" % notes[-1])
+	check(is_equal_approx(float(me.rib.get("engineer", 0.0)), my_rib), "no engineer credit for feeding the enemy")
+	# the last point wins the match
+	m.scores[0] = 7
+	var w := m.spawn_pickup("cheese", home, Vector3.ZERO)
+	CheeseExpress.touch(m, w, "c1", 0)
+	m.step(DT)
+	check(m.over and m.winner == 0, "an Express delivery can win the match")
+	check(Ribbons.award(m.rats).get(me.id, "") == "engineer", "CHEESE ENGINEER on the results screen")
+	end(m)
+	# Scrap Race: the cheese raises the vault; the bonus still goes to the pool
+	var sr := new_match({"mode": "scrap", "goal": 300})
+	var sp := sr.spawn_pickup("cheese", CheeseExpress.base_spot(1) + Vector3(0, 1.0, 0), Vector3.ZERO)
+	CheeseExpress.touch(sr, sp, "c1", 1)
+	sr.step(DT)
+	check(sr.vault[1] == 1 and sr.scores[1] == 0 and int(sr.team_bank[1]["scrap"]) >= Config.EXPRESS_MIN, "Scrap Race: into the vault, bonus to the pool")
+	end(sr)
+
+
+func test_express_reset_and_sync() -> void:
+	## A rat picking it up (or yanking it with the gloves) ends the streak; the
+	## glow and combo tag reach the other players in the snapshot.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "scout")
+	run(m, 0.2)
+	var p := m.spawn_pickup("cheese", r.center(), Vector3.ZERO)
+	CheeseExpress.touch(m, p, Vector3i(1, 1, 1))
+	check(p.express, "express")
+	m.step(DT)
+	check(not m.pickups.has(p) and r.carried == 1, "a rat picks it up: in the paws, streak over")
+	check(m.drop_cheese(r, {}, Vector3(0, 0, -1)), "tossed again")
+	var again: Match.Pickup = m.pickups[-1]
+	check(not again.express and again.from_rat == r.id, "a fresh start: not express until it meets a gizmo")
+	var y := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 0.2, 3.5), Vector3.ZERO)
+	CheeseExpress.touch(m, y, Vector3i(2, 2, 2))
+	var _yank := m.grapple._grab_thing(r, y)
+	check(not y.express and y.express_n == 0 and y.express_gizmos.is_empty(), "yanked by Grapple Gloves: streak over")
+	CheeseExpress.touch(m, y, Vector3i(3, 3, 3))
+	check(not y.express, "and a yank in flight can't start one")
+	# the snapshot carries the glow and the tag
+	var z := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-3.5, 0.2, 0.5), Vector3.ZERO)
+	CheeseExpress.touch(m, z, Vector3i(4, 4, 4))
+	CheeseExpress.touch(m, z, Vector3i(5, 4, 4))
+	z.express_start = z.pos + Vector3(30, 0, 0)
+	m.step(DT)
+	var ns := NetServer.new()
+	ns.m = m
+	var snap: Dictionary = ns._snapshot()
+	ns.free()
+	var rep := Match.new()
+	rep.auto_step = false
+	add_child(rep)
+	rep.setup({"mode": "race", "seed": 4242, "goal": 3}, false, true)
+	var nc := NetClient.new(rep, {"rat": -99, "snap": snap, "world": m.world.snapshot(), "private": {}})
+	var seen: Match.Pickup = null
+	for q in rep.pickups:
+		if q.uid == z.uid:
+			seen = q
+	check(seen != null and seen.express and seen.express_n == 2 and seen.express_dist == 30, "a player's game sees it glowing: 30m × 2")
+	var plain := false
+	for q in rep.pickups:
+		if q.uid == again.uid:
+			plain = not q.express
+	check(plain, "and the ordinary ones plain")
+	nc.free()
+	# a replica never runs the rules itself
+	var rq := rep.pickups[0]
+	var n0 := rq.express_n
+	CheeseExpress.touch(rep, rq, Vector3i(6, 6, 6))
+	check(rq.express_n == n0 and rq.express_gizmos.is_empty(), "the rules only run on the authority")
+	remove_child(rep)
+	rep.free()
+	end(m)
 

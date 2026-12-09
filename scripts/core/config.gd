@@ -145,6 +145,18 @@ const BASE_SCRAP_PER_BLOCK := 2
 const HURRY_POINTS := 3           # Cheese Race: the music speeds up once a team is this close to the goal
 const HURRY_SCRAP_SHARE := 0.1    # Scrap Race: ...or within this share of the scrap goal (30 of 300)
 const HURRY_PITCH := 1.1          # how much faster it plays
+
+## Cheese Express (CheeseExpress): loose cheese a contraption delivers into a base
+## banks itself with bonus scrap for that team's pool:
+## clamp(round(max(1, round(net_dist / EXPRESS_DIST_STEP)) x (1 + min(gizmos, CAP) x STEP)), MIN, MAX)
+const EXPRESS_DIST_STEP := 8.0     # blocks of net straight-line distance per point of the distance base
+const EXPRESS_GIZMO_STEP := 0.5    # multiplier each unique gizmo adds (1 = 1.5x, 2 = 2.0x, 4 = 3.0x)
+const EXPRESS_GIZMO_CAP := 8       # unique gizmos that count (5.0x at most)
+const EXPRESS_MIN := 2             # bonus scrap at least...
+const EXPRESS_MAX := 60            # ...and at most
+const EXPRESS_TRICK := 3           # unique gizmos for a TRICK SHOT callout (vault confetti)
+const EXPRESS_RUBE := 5            # ...and for a RUBE GOLDBERG (plus a mini fanfare)
+const EXPRESS_CANNON_SPEED := 20.0 # a loose cheese fired out of a cannon barrel
 const SCRAP_GOAL := 300            # default goal (the setup page offers 50-3000)
 const SCRAP_CHEESE_REF := 8        # banked cheese that adds GROWTH_BONUS to a team's scrap value (8 cheese: x2.5)
 const SCRAP_BONK_SHARE := 0.5      # a bonk knocks loose this share of the scrap you haven't banked yet

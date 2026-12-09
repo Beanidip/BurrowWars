@@ -216,6 +216,7 @@ Ribbon**. Ribbons are handed out in the order below, one per rat, to whoever did
 
 | Ribbon | For |
 |---|---|
+| CHEESE ENGINEER | 10+ bonus scrap from Cheese Express deliveries into your own base |
 | PANCAKE | Squished by the cat 2+ times |
 | MASTER BAITER | 2+ enemies fooled by your decoys |
 | CANNON FODDER | Fired from a cannon 2+ times |

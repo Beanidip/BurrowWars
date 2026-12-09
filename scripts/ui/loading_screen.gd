@@ -19,6 +19,7 @@ const TIPS := [
 	"That carrier might be a Wind-up Decoy. Bonk it and find out...",
 	"Teleporters are one way, and cheese won't fit through.",
 	"Drop an Impulse Grenade at your feet (hold descend and deploy) to launch yourself.",
+	"Springs, conveyors and cannons can send loose cheese home on their own: a Cheese Express pays bonus scrap.",
 ]
 
 var progress := 0.0              # 0..1

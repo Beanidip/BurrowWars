@@ -79,6 +79,8 @@ func _process(delta: float) -> void:
 			_pickups[p.uid] = node
 		node.position = p.pos + Vector3(0, 0.12 + 0.08 * sin(_t * 3.0 + p.uid), 0)
 		node.rotation.y = _t * 1.5 + p.uid
+		if p.kind == "cheese":
+			_express_look(node, p)
 	for uid: int in _pickups.keys():
 		if not alive.has(uid):
 			(_pickups[uid] as Node).queue_free()
@@ -117,6 +119,112 @@ static func cheese_material() -> Material:
 		card.next_pass = shell
 		_cheese_mats[PaperKit.look] = card
 	return _cheese_mats[PaperKit.look]
+
+
+static var _express_mats: Dictionary = {}   # PaperKit.look -> the Cheese Express material
+
+
+static func express_material() -> Material:
+	## Cheese Express: the same yellow card with a wide golden glow round it.
+	if not _express_mats.has(PaperKit.look):
+		var card := (cheese_material() as ShaderMaterial).duplicate() as ShaderMaterial
+		var shell := (card.next_pass as ShaderMaterial).duplicate() as ShaderMaterial
+		shell.set_shader_parameter("rim_color", Color(1.0, 0.84, 0.22))
+		shell.set_shader_parameter("grow", 0.4)
+		shell.set_shader_parameter("strength", 1.0)
+		card.next_pass = shell
+		_express_mats[PaperKit.look] = card
+	return _express_mats[PaperKit.look]
+
+
+const CONFETTI := [Color(0.95, 0.35, 0.55), Color(0.3, 0.75, 0.95), Color(1.0, 0.85, 0.25), Color(0.45, 0.85, 0.45), Color(0.98, 0.98, 0.94)]
+
+
+func _express_look(node: MeshInstance3D, p: Match.Pickup) -> void:
+	## A loose cheese in Express State: golden glow, a trail of paper
+	## confetti and a little paper tag reading "48m × 4" (CheeseExpress.tag).
+	var deco := node.get_node_or_null("Express") as Node3D
+	if not p.express:
+		if deco != null:
+			node.remove_child(deco)
+			deco.queue_free()
+			node.material_override = cheese_material()
+			node.scale = Vector3.ONE
+		return
+	if deco == null:
+		deco = _make_express_deco()
+		node.add_child(deco)
+		node.material_override = express_material()
+	node.scale = Vector3.ONE * (1.15 + 0.08 * sin(_t * 9.0))
+	var tag := deco.get_node("Tag") as Label3D
+	tag.text = CheeseExpress.tag(p.express_dist, p.express_n)
+
+
+func _make_express_deco() -> Node3D:
+	var deco := Node3D.new()
+	deco.name = "Express"
+	# the glow: a soft gold disc that always faces the camera
+	var halo := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.3, 1.3)
+	halo.mesh = quad
+	var hm := StandardMaterial3D.new()
+	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	hm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	hm.no_depth_test = false
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1.0, 0.82, 0.3, 0.75))
+	grad.set_color(1, Color(1.0, 0.7, 0.2, 0.0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	hm.albedo_texture = tex
+	halo.material_override = hm
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	deco.add_child(halo)
+	# the trail: paper confetti left hanging in the air behind it
+	var trail := CPUParticles3D.new()
+	var chip := QuadMesh.new()
+	chip.size = Vector2.ONE * 0.13
+	chip.material = _chip_mats[randi() % 4]
+	trail.mesh = chip
+	trail.amount = 28
+	trail.lifetime = 0.9
+	trail.local_coords = false
+	trail.direction = Vector3.UP
+	trail.spread = 180.0
+	trail.initial_velocity_min = 0.2
+	trail.initial_velocity_max = 0.9
+	trail.gravity = Vector3(0, -3.0, 0)
+	trail.angle_max = 360.0
+	trail.angular_velocity_min = -360.0
+	trail.angular_velocity_max = 360.0
+	trail.scale_amount_min = 0.6
+	trail.scale_amount_max = 1.2
+	var cg := Gradient.new()
+	cg.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+	cg.colors = PackedColorArray(CONFETTI)
+	trail.color_initial_ramp = cg
+	trail.emitting = true
+	deco.add_child(trail)
+	# the combo tag: a scrap of paper with the distance and the gizmo count
+	var tag := Label3D.new()
+	tag.name = "Tag"
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.fixed_size = true
+	tag.pixel_size = 0.0014
+	tag.font_size = 26
+	tag.outline_size = 14
+	tag.modulate = UiKit.INK
+	tag.outline_modulate = Color(0.99, 0.95, 0.82)
+	tag.position = Vector3(0, 0.62, 0)
+	tag.no_depth_test = true
+	deco.add_child(tag)
+	return deco
 
 
 func _make_pickup(kind: String) -> MeshInstance3D:
@@ -420,6 +528,30 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"pickup":
 			_sound("cheese_munch", pos)
 			_sprite("collect", pos, 0.55)
+		"express":
+			# a new gizmo in the chain: a chime that climbs a whole tone each time
+			var n := int(data) if data is int else 1
+			_sound("discovery_chime", pos, pow(2.0, float(mini(n - 1, 9)) * 2.0 / 12.0), 1.0, 0.4)
+			_burst(pos, Color(1.0, 0.85, 0.3), 6, 2.5, 0.8)
+			_float_text(pos + Vector3(0, 0.9, 0), "×%d" % n, Color(1.0, 0.82, 0.25), 0.7)
+		"express_bank":
+			var info: Dictionary = data if data is Dictionary else {}
+			var tier := int(info.get("tier", 0))
+			var team := clampi(int(info.get("team", 0)), 0, 1)
+			Sfx.play("cheese_deposit_fanfare", -2.0, 1.1, 0.0)
+			_sprite("collect", pos, 0.6)
+			_burst(pos + Vector3(0, 0.5, 0), Color(1.0, 0.85, 0.3), 14, 5.0)
+			_float_text(pos + Vector3(0, 1.3, 0), "+%d SCRAP" % int(info.get("scrap", 0)), Color(1.0, 0.82, 0.25), 1.4)
+			if tier >= CheeseExpress.Tier.TRICK:
+				# vault confetti: paper bits of every colour thrown up over the base
+				var spot := CheeseExpress.base_spot(team) + Vector3(0, 2.0, 0)
+				for col: Color in CONFETTI:
+					_burst(spot, col, 12, 8.0)
+				_sprite("firework", spot + Vector3(0, 1.0, 0), 0.8)
+			if tier == CheeseExpress.Tier.RUBE:
+				Sfx.play("win_fanfare", -5.0, 1.35, 0.0)   # (a mini fanfare: short and high)
+			elif tier == CheeseExpress.Tier.HIJACK:
+				Sfx.play("alarm", -8.0, 1.3, 0.0)
 		"relay_toss":
 			_sound("pop", pos, 0.8, -6.0)   # (a soft flick as it leaves the paw)
 		"relay_catch":

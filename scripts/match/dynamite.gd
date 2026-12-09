@@ -116,7 +116,7 @@ func step(dt: float) -> void:
 		if s.pos.y < -6.0:
 			continue
 		if s.impulse:
-			m.impulse_blast(s.pos)
+			m.impulse_blast(s.pos, s.owner, "i%d" % s.uid)
 		else:
 			m.tally(m.rat_by_id(s.owner), "tnt")
 			m.blast(s.pos, Config.DYNAMITE_RADIUS, Config.DYNAMITE_POWER, s.owner)

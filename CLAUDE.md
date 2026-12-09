@@ -22,7 +22,8 @@ recipes, invariants and current status. Code wins over docs; if they disagree, f
 - **Tests.** Treat GDScript warnings as errors (`tools/check.sh` fails on any `ERROR`, `Parse Error` or `SCRIPT ERROR` line). Register new `test_*` funcs in the list in
   `tests/test_runner.gd` `_ready()`. Run the unit suite and the smoke test before pushing big
   changes (commands in the guide).
-- **Git.** Work on the current feature branch (`feat/paper-office-ui-theme` as of 2026-12-09).
+- **Git.** Work on the current feature branch (`feat/cheese-express` as of 2026-12-09, cut from
+  `feat/paper-office-ui-theme`).
   Never push to `main` unless the user asks; `legacy-build` is a backup of the old main.
 
 ## At the end of a major milestone

@@ -65,6 +65,16 @@ class Pickup:
 	var relay_to := -1         # a relay pass: the teammate it was thrown to (it steers a little toward them)
 	var relay_t := 0.0         # how long the pass has been in the air
 	var yank := false          # pulled by Grapple Gloves: it flies to relay_to whatever the team (no Relay Boost)
+	var from_rat := -1         # cheese a rat dropped or threw: that rat (Cheese Express credit)
+	# Cheese Express (CheeseExpress): sent home by contraptions, nobody carrying it
+	var express := false       # in Express State (glows; banks itself in a base)
+	var express_start := Vector3.ZERO   # (authority) where it entered Express State
+	var express_gizmos: Dictionary = {} # (authority) unique gizmos met: cell or id -> true
+	var express_belts: Dictionary = {}  # (authority) conveyor cells ridden (a connected run counts once)
+	var express_team := -1     # (authority) whose delivery it is: thrower's team, else the first gizmo's builder
+	var express_rat := -1      # (authority) who gets the credit (ribbon)
+	var express_n := 0         # unique gizmos so far (sent to clients)
+	var express_dist := 0      # net blocks from where it started (sent to clients)
 
 
 var world: VoxelWorld
@@ -92,6 +102,8 @@ var tnt: Dictionary = {}        # Vector3i -> {"owner": rat id, "fuse": seconds 
 var gate_damage: Dictionary = {}
 var trap_owner: Dictionary = {}      # Vector3i -> team that placed the trap there
 var placed_team: Dictionary = {}     # Vector3i -> team of the player (not bot) who built the block there
+var gizmo_team: Dictionary = {}      # Vector3i -> team of the rat (player or bot) who built a spring / wall spring / conveyor there
+var express_scrap: Array[int] = [0, 0]   # Cheese Express bonus scrap each team has earned this match
 var trap_placer: Dictionary = {}     # Vector3i -> rat id that placed the trap there (who gets the credit)
 var stash_hits: Dictionary = {}      # Vector3i -> TNT blasts a team stash has taken
 var bubbles: Dictionary = {}         # Vector3i -> seconds before that Bubble Shoes bubble pops
@@ -307,6 +319,7 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 	trap_owner.erase(cell)
 	trap_placer.erase(cell)
 	placed_team.erase(cell)   # (re-marked straight after when a player built it)
+	gizmo_team.erase(cell)
 	if tele_owner.has(cell):   # a teleporter pad dug up, blown up or built over
 		var owner := int(tele_owner[cell])
 		tele_owner.erase(cell)
@@ -1383,6 +1396,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		menagerie.sentries[cell].owner = rat.id   # (its kills are this rat's)
 	if g == "spring" or g == "highway" or g == "conveyor":
 		count(rat, "road")
+	if g == "spring" or g == "conveyor" or g == "wallspring":
+		gizmo_team[cell] = rat.team   # (Cheese Express: whose contraption it is)
 	if TRAP_GADGETS.has(g):
 		tally(rat, "traps")
 		setup_phase.on_trap_placed(rat, cell)
@@ -1781,6 +1796,7 @@ func drop_carried(rat: Rat, how_many: int, lock_seconds: float) -> void:
 		p.lock_id = rat.id
 		p.lock_t = lock_seconds
 		p.from_team = rat.team
+		p.from_rat = rat.id
 		p.vault = rat.vault_cheese > 0
 		rat.vault_cheese = maxi(rat.vault_cheese - 1, 0)
 
@@ -1821,6 +1837,7 @@ func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 	pk.lock_id = rat.id
 	pk.lock_t = 1.0
 	pk.from_team = rat.team
+	pk.from_rat = rat.id
 	pk.vault = rat.vault_cheese > 0
 	rat.vault_cheese = maxi(rat.vault_cheese - 1, 0)
 	fx.emit("place", pk.pos - Vector3(0.5, 0.3, 0.5), Blocks.CHEESE)
@@ -2336,8 +2353,10 @@ func _step_pickups(dt: float) -> void:
 					var ang := _rng.randf() * TAU   # ...and nudge it sideways, so it hops off rather than bouncing forever
 					p.vel.x = cos(ang) * 2.2
 					p.vel.z = sin(ang) * 2.2
+				var sc := Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))   # (the spring, before np.y resets)
 				np.y = p.pos.y
 				fx.emit("spring", p.pos, null)
+				CheeseExpress.touch(self, p, sc, int(gizmo_team.get(sc, -1)))
 			elif world.solid_point(Vector3(p.pos.x, np.y - 0.15, p.pos.z)) and p.vel.y <= 0.0:
 				var under := Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
 				np.y = p.pos.y if world.has_micro(under) else floorf(np.y - 0.15) + 1.15
@@ -2349,6 +2368,7 @@ func _step_pickups(dt: float) -> void:
 					var push := Blocks.conveyor_dir(below) * 3.0 * dt
 					np.x += push.x
 					np.z += push.z
+					CheeseExpress.touch_belt(self, p, under, int(gizmo_team.get(under, -1)))
 				# a spring right beside it flings it up and away, like it does rats
 				var beside: Variant = _spring_beside(Vector3i(floori(p.pos.x), floori(np.y), floori(p.pos.z)))
 				if beside != null:
@@ -2356,11 +2376,15 @@ func _step_pickups(dt: float) -> void:
 					away = away.normalized() if away.length() > 0.05 else Vector3(1, 0, 0)
 					p.vel = away * 4.0 + Vector3(0, Config.SPRING_SIDE_SPEED * 0.9, 0)
 					fx.emit("spring", p.pos, null)
+					var bc := Vector3i((beside as Vector3).floor())
+					CheeseExpress.touch(self, p, bc, int(gizmo_team.get(bc, -1)))
 			if world.solid_point(Vector3(np.x, np.y, p.pos.z)):
 				if world.block_at(Vector3(np.x, np.y, p.pos.z)) == Blocks.WALL_SPRING:
 					p.vel.x = -signf(np.x - p.pos.x) * 9.0   # wall springs bat it back
 					p.vel.y = maxf(p.vel.y, 5.0)
 					fx.emit("spring", p.pos, null)
+					var wx := Vector3i(Vector3(np.x, np.y, p.pos.z).floor())
+					CheeseExpress.touch(self, p, wx, int(gizmo_team.get(wx, -1)))
 				else:
 					p.vel.x = 0.0
 				np.x = p.pos.x
@@ -2369,12 +2393,21 @@ func _step_pickups(dt: float) -> void:
 					p.vel.z = -signf(np.z - p.pos.z) * 9.0
 					p.vel.y = maxf(p.vel.y, 5.0)
 					fx.emit("spring", p.pos, null)
+					var wz := Vector3i(Vector3(np.x, np.y, np.z).floor())
+					CheeseExpress.touch(self, p, wz, int(gizmo_team.get(wz, -1)))
 				else:
 					p.vel.z = 0.0
 				np.z = p.pos.z
 			p.pos = np
 		if over:
 			continue
+		if p.express:
+			p.express_dist = roundi(p.express_start.distance_to(p.pos))
+			var home := CheeseExpress.bank_team(self, p)
+			if home >= 0:
+				pickups.remove_at(i)   # (moved into the vault, never copied)
+				CheeseExpress.bank(self, p, home)
+				continue
 		if p.relay_to >= 0:
 			p.relay_t += dt
 			if p.relay_t > Config.RELAY_AIR:
@@ -2572,11 +2605,12 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 	windup.on_blast(origin, radius)
 
 
-func impulse_blast(origin: Vector3) -> void:
+func impulse_blast(origin: Vector3, by := -1, key := "") -> void:
 	## Impulse Grenade: it damages nothing at all (terrain, gadgets, TNT and
 	## cheese are left alone). It only shoves: every rat near it, thrower and
 	## teammates included, plus Menagerie machines, loose cheese, dynamite and wind-ups, is thrown
 	## away from it, hardest right beside it. Carriers keep their cheese.
+	## `by` / `key`: the thrower and a unique id for this grenade (Cheese Express).
 	fx.emit("impulse", origin, null)
 	var radius := Config.IMPULSE_RADIUS
 	for r in rats:
@@ -2596,6 +2630,8 @@ func impulse_blast(origin: Vector3) -> void:
 		var k := _impulse_k(p.pos - origin, radius)
 		if k > 0.0:
 			p.vel = _impulse_dir(p.pos - origin) * 9.0 * k + Vector3(0, 5.0 * k, 0)
+			var thrower := rat_by_id(by)
+			CheeseExpress.touch(self, p, key if key != "" else "i%v" % origin, thrower.team if thrower != null else -1, by)
 	for s in dynamite.sticks:
 		var k := _impulse_k(s.pos - origin, radius)
 		if k > 0.0 and not s.stuck:

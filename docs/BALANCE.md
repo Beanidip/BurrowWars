@@ -189,6 +189,12 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `2.0` | `LOBBY_LAUNCH` |  | In the playground lobby, bonks and cannonballs throw rats this many times harder. | `scripts/core/config.gd:17` |
 | `1.4` | `CRUMB_EVERY` |  | Blocks a cheese carrier walks between the crumbs they drop. | `scripts/core/config.gd:95` |
 | `25.0` | `CRUMB_TIME` |  | Seconds a crumb stays on the ground. | `scripts/core/config.gd:96` |
+| `8.0` | `EXPRESS_DIST_STEP` |  | Cheese Express: blocks of net straight-line distance per point of the bonus's distance base. | `scripts/core/config.gd` |
+| `0.5` | `EXPRESS_GIZMO_STEP` |  | Cheese Express: multiplier each unique gizmo adds (1 = 1.5x, 2 = 2x, 4 = 3x). | `scripts/core/config.gd` |
+| `8` | `EXPRESS_GIZMO_CAP` |  | Cheese Express: unique gizmos that count (5x at most). | `scripts/core/config.gd` |
+| `2` / `60` | `EXPRESS_MIN` / `EXPRESS_MAX` |  | Cheese Express: bonus scrap at least / at most. | `scripts/core/config.gd` |
+| `3` / `5` | `EXPRESS_TRICK` / `EXPRESS_RUBE` |  | Cheese Express: unique gizmos for a TRICK SHOT / RUBE GOLDBERG callout. | `scripts/core/config.gd` |
+| `20.0` | `EXPRESS_CANNON_SPEED` |  | Speed of a loose cheese fired from a cannon barrel. | `scripts/core/config.gd` |
 
 ## Traps and tricks
 

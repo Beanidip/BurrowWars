@@ -574,7 +574,10 @@ func _snapshot(with_names := false) -> Dictionary:
 	_roster_left = maxi(0, _roster_left - 1)
 	var picks: Array = []
 	for p in m.pickups:
-		picks.append([p.uid, p.kind, p.pos])
+		if p.express:
+			picks.append([p.uid, p.kind, p.pos, p.express_n, p.express_dist])   # (Cheese Express: glow + combo tag)
+		else:
+			picks.append([p.uid, p.kind, p.pos])
 	var machines: Array = []
 	for mc: SiegeSystem.Machine in m.siege.machines.values():
 		machines.append([mc.uid, mc.kind, mc.cell, mc.team, mc.owner, mc.yaw, mc.pitch, mc.operator, mc.cd, mc.theta,

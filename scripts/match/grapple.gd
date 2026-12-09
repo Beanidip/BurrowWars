@@ -237,6 +237,7 @@ func _grab_thing(rat: Rat, thing: Variant) -> String:
 		p.relay_to = rat.id
 		p.relay_t = 0.0
 		p.yank = true
+		CheeseExpress.clear(p)   # (in a rat's paws, as good as: the Express streak ends)
 		p.vel = m.relay_velocity(p.pos, rat.center())
 		rat.gear_cd = Config.GRAB_YANK_COOLDOWN
 		rat.play_action("use", 0.3)

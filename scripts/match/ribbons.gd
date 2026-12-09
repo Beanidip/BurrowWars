@@ -8,6 +8,7 @@ extends RefCounted
 
 ## [id, counter, threshold, title, blurb], highest priority first
 const LIST := [
+	["engineer", "engineer", 10.0, "CHEESE ENGINEER", "%d bonus scrap from Cheese Express deliveries"],
 	["pancake", "squished", 2.0, "PANCAKE", "Squished by the cat %d times"],
 	["baiter", "baited", 2.0, "MASTER BAITER", "Fooled %d enemies with decoys"],
 	["fodder", "cannon", 2.0, "CANNON FODDER", "Fired from a cannon %d times"],

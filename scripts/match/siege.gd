@@ -312,6 +312,18 @@ func fire(rat: Rat) -> String:
 		return "Match is over"
 	if mc.cd > 0.0:
 		return "wait"
+	if mc.kind == Blocks.CANNON and mc.passenger == -1:
+		var loaded := barrel_cheese(mc)
+		if not loaded.is_empty():
+			# loose cheese sitting in the barrel: fire it instead of a ball (free) - Cheese Express
+			mc.cd = Config.CANNON_COOLDOWN
+			mc.recoil = 1.0
+			for p in loaded:
+				p.pos = muzzle(mc)
+				p.vel = aim_dir(mc) * Config.EXPRESS_CANNON_SPEED
+				CheeseExpress.touch(m, p, "c%d" % mc.uid, mc.team, rat.id)
+			m.fx.emit("cannon", muzzle(mc), null)
+			return ""
 	match mc.kind:
 		Blocks.CANNON when mc.passenger != -1:
 			# a teammate is in the barrel: fire them instead of a ball (free)
@@ -355,6 +367,20 @@ func fire(rat: Rat) -> String:
 					m.fx.emit("hit", Vector3(c), {"id": m.world.get_cell(c), "ratio": 0.5})
 			m.fx.emit("dozer", Vector3(mc.cell) + Vector3(facing(mc)), hit)
 	return ""
+
+
+func barrel_cheese(mc: Machine) -> Array[Match.Pickup]:
+	## Loose cheese resting in (on top of) a cannon's barrel: the next shot
+	## fires it (up to BARREL_MAX_CHEESE at once).
+	var out: Array[Match.Pickup] = []
+	var c := Vector3(mc.cell) + Vector3(0.5, 0.0, 0.5)
+	for p in m.pickups:
+		if p.kind != "cheese" or p.relay_to >= 0 or out.size() >= Config.BARREL_MAX_CHEESE:
+			continue
+		var dy := p.pos.y - c.y
+		if Vector2(p.pos.x - c.x, p.pos.z - c.z).length() < 0.75 and dy > -0.2 and dy < 1.8:
+			out.append(p)
+	return out
 
 
 static func aim_dir(mc: Machine) -> Vector3:
