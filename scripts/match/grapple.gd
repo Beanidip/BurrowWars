@@ -189,8 +189,8 @@ func _nearest_thing(rat: Rat, face: Vector3) -> Variant:
 				best = au
 				best_d = d
 	for p in m.pickups:
-		if p.relay_to >= 0 or (p.lock_id == rat.id and p.lock_t > 0.0):
-			continue
+		if p.relay_to >= 0 or (p.lock_id == rat.id and p.lock_t > 0.0) or MoonCheese.is_moon(p.kind):
+			continue   # (Celestial Moon Cheese: far too hot to grab)
 		if p.kind == "cheese" and rat.carried >= rat.capacity():
 			continue
 		var d := eye.distance_to(p.pos)

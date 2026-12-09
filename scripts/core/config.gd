@@ -157,6 +157,25 @@ const EXPRESS_MAX := 60            # ...and at most
 const EXPRESS_TRICK := 3           # unique gizmos for a TRICK SHOT callout (vault confetti)
 const EXPRESS_RUBE := 5            # ...and for a RUBE GOLDBERG (plus a mini fanfare)
 const EXPRESS_CANNON_SPEED := 20.0 # a loose cheese fired out of a cannon barrel
+# Celestial Moon Cheese (MoonCheese): gizmo-only sky drops on top of Cheese Express
+const MOON_FIRST := 45.0           # seconds into a match of the first drop...
+const MOON_AFTER_SETUP := 30.0     # ...or this long after a Setup Phase ends
+const MOON_EVERY := 60.0           # then a drop this often (one moon cheese a spot at most)
+const MOON_WARN := 3.0             # the golden landing ring shows this long before it falls
+const MOON_SKY := 24.0             # blocks above its spot it falls from (less under a roof)
+const MOON_FALL_SPEED := 14.0      # it comes down this fast (no blast)
+const MOON_BIG_POINTS := 2         # the centre's Main Celestial Cheese: cheese it is worth...
+const MOON_BIG_MULT := 2.0         # ...and the multiplier on its Cheese Express bonus scrap
+const MOON_SIDE_POINTS := 1        # a Side Moon Cheese: cheese...
+const MOON_SIDE_MULT := 1.5        # ...and Express multiplier
+const MOON_BASE_CLEAR := 22.0      # a side spot is at least this far from the team's base...
+const MOON_MID_CLEAR := 14.0       # ...and from the centre
+const MOON_SIDE_HEIGHT := 6.0      # ...and preferably within this many blocks of the base level
+const MOON_LAVA_UP := 11.0         # lava throws it back up this fast...
+const MOON_LAVA_SIDE := 2.5        # ...and this much sideways
+const MOON_HOT_EVERY := 1.2        # seconds between "HOT!" puffs for one rat
+const MOON_BLAST_PUSH := 8.0       # a TNT blast throws a moon cheese away this fast...
+const MOON_BLAST_LIFT := 7.0       # ...and up
 # Capture the Cheese (CaptureSystem): steal the enemy's Giant Cheese Wheel, bring it to your pedestal
 const CTC_GOAL := 3                # default captures to win (the setup page and --goal offer 1-10)
 const CTC_GOAL_MAX := 10
@@ -392,6 +411,7 @@ const DEFAULTS := {
 	"goal": 8,
 	"scrap_goal": 300,               # Scrap Race (Config.SCRAP_GOAL)
 	"ctc_goal": 3,                   # Capture the Cheese (Config.CTC_GOAL): captures to win
+	"moon_cheese": true,             # Celestial Moon Cheese drops in Cheese Race and Scrap Race
 	"last_mode": "race",
 	"mutators": [],                  # the setup page's Extras (Mutators.LIST)             # the setup page's mode: race | scrap
 	"team_size": 2,

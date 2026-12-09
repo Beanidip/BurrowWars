@@ -229,6 +229,30 @@ puts it in **Express State**: it glows gold, trails paper confetti, and a little
 In Scrap Race the cheese goes into the vault (raising the scrap value) and the bonus into the pool;
 in the Menagerie the colony vault is the only base. Numbers: `Config.EXPRESS_*`.
 
+## Celestial Moon Cheese
+
+On by default in **Cheese Race** and **Scrap Race** (Setup page Extras checkbox; never in Capture the
+Cheese, the Menagerie or Free Build). Sizzling cheese falls from the sky like a meteor - no blast, just a
+3 s golden landing ring, a whistle, a starry streak and `CELESTIAL MOON CHEESE INBOUND!`.
+
+- **Main Celestial Cheese:** always at the dead centre of the map, every map and arena (under a roof it
+  comes through a glowing skylight ring). Bigger and brighter, with a marker both teams see through walls.
+  Banked, it is worth **2 cheese** (2 points, or +2 vault cheese in Scrap Race) and **2×** its Cheese
+  Express bonus scrap.
+- **Side Moon Cheese:** one on each team's half, on a spot that changes with the match seed and is
+  mirrored 180° for the other team (never in a base, never on lava). Worth **1 cheese** and **1.5×** its
+  Express bonus.
+- **When:** the first drop 45 s in (or 30 s after a Setup Phase), then every 60 s. A spot that still has
+  its moon cheese gets no new one.
+- **Gizmos only.** It's too hot for paws: walking into it gives a `HOT!` steam puff (no damage). Grapple
+  Gloves can't grab it and bonks don't move it. Springs, wall springs, conveyors, Impulse Grenades, TNT
+  blasts (they throw it without harming it) and cannons can.
+- **Banking:** the first gizmo puts it in Cheese Express; it banks itself in **either** base, scoring for
+  that base's team: `CELESTIAL MOON CHEESE! +2 PTS • +N SCRAP`, `MOON CHEESE BANKED! +1 PT • +N SCRAP`, or
+  `MOON CHEESE HIJACKED! ...` when you land the other side's moon cheese in your base.
+- **Safety:** it bounces straight out of lava, and if it's knocked out of the map it falls again at its
+  own spot. Numbers: `Config.MOON_*`.
+
 ## Rat-launching cannons
 
 **F** on your team's Scrap Cannon while a teammate is at its controls climbs into the barrel (carrying at

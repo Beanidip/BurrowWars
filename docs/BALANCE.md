@@ -201,6 +201,15 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `2` / `60` | `EXPRESS_MIN` / `EXPRESS_MAX` |  | Cheese Express: bonus scrap at least / at most. | `scripts/core/config.gd` |
 | `3` / `5` | `EXPRESS_TRICK` / `EXPRESS_RUBE` |  | Cheese Express: unique gizmos for a TRICK SHOT / RUBE GOLDBERG callout. | `scripts/core/config.gd` |
 | `20.0` | `EXPRESS_CANNON_SPEED` |  | Speed of a loose cheese fired from a cannon barrel. | `scripts/core/config.gd` |
+| `45` / `30` / `60` | `MOON_FIRST` / `MOON_AFTER_SETUP` / `MOON_EVERY` |  | Celestial Moon Cheese: first drop (s into the match / after a Setup Phase), then every N s. | `scripts/core/config.gd` |
+| `3` | `MOON_WARN` |  | Seconds the golden landing ring shows before a moon cheese falls. | `scripts/core/config.gd` |
+| `24` / `14` | `MOON_SKY` / `MOON_FALL_SPEED` |  | Blocks above its spot it falls from (less under a roof) / fall speed. | `scripts/core/config.gd` |
+| `2` / `2.0` | `MOON_BIG_POINTS` / `MOON_BIG_MULT` |  | Centre Celestial Cheese: cheese it is worth / multiplier on its Express bonus scrap. | `scripts/core/config.gd` |
+| `1` / `1.5` | `MOON_SIDE_POINTS` / `MOON_SIDE_MULT` |  | Side Moon Cheese: cheese / Express multiplier. | `scripts/core/config.gd` |
+| `22` / `14` / `6` | `MOON_BASE_CLEAR` / `MOON_MID_CLEAR` / `MOON_SIDE_HEIGHT` |  | Side spot: blocks from the base / from the centre / preferred height range from the base level. | `scripts/core/config.gd` |
+| `11` / `2.5` | `MOON_LAVA_UP` / `MOON_LAVA_SIDE` |  | Lava throws a moon cheese back up / sideways this fast. | `scripts/core/config.gd` |
+| `1.2` | `MOON_HOT_EVERY` |  | Seconds between `HOT!` puffs for one rat. | `scripts/core/config.gd` |
+| `8` / `7` | `MOON_BLAST_PUSH` / `MOON_BLAST_LIFT` |  | A TNT blast throws a moon cheese away / up this fast. | `scripts/core/config.gd` |
 | `3` / `10` | `CTC_GOAL` / `CTC_GOAL_MAX` |  | Capture the Cheese: default and highest captures to win. | `scripts/core/config.gd` |
 | `0.45/0.65/0.80/0.92` | `CTC_HAUL` |  | Wheel carrier speed with 1 / 2 / 3 / 4+ rats hauling (Team Haul). | `scripts/core/config.gd` |
 | `3.5` | `CTC_HAUL_RADIUS` |  | Blocks a teammate must be within to count as hauling. | `scripts/core/config.gd` |

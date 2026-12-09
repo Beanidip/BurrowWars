@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - Celestial Moon Cheese (branch `feat/celestial-moon-cheese`)
+
+Cut from `a1-sauce`. `Net.PROTOCOL` 20.
+
+| Change | Files |
+|---|---|
+| **Celestial Moon Cheese**: sizzling cheese falls from the sky in Cheese Race and Scrap Race - the Main Celestial Cheese always at dead centre (2 cheese, 2x Cheese Express bonus) and a Side Moon Cheese on each team's half (1 cheese, 1.5x), on spots that vary with the seed and mirror 180 degrees. First drop at 45 s (30 s after a Setup Phase), then every 60 s, one per spot; a 3 s golden landing ring, whistle and `CELESTIAL MOON CHEESE INBOUND!` first | `scripts/match/moon_cheese.gd` (new), `scripts/match/match.gd`, `scripts/core/config.gd` |
+| **Gizmos only**: paws get a `HOT!` steam puff, Grapple Gloves and bonks can't move it; springs, wall springs, conveyors, Impulse Grenades, TNT blasts (no damage to it) and cannon barrels can. It bounces out of lava and re-drops at its spot if knocked out of the map | `scripts/match/match.gd`, `scripts/match/cheese_express.gd`, `scripts/match/grapple.gd`, `scripts/match/siege.gd` |
+| **Banks through Cheese Express** into either base: `CELESTIAL MOON CHEESE! +2 PTS • +N SCRAP`, `MOON CHEESE BANKED! +1 PT • +N SCRAP`, or `MOON CHEESE HIJACKED!` when the enemy side's moon lands in your base; cosmic fanfare and vault confetti | `scripts/match/cheese_express.gd`, `scripts/match/match_view.gd` |
+| Look: cratered glowing amber moons with star trails and a through-wall marker, golden landing rings (a skylight ring under a roof) | `scripts/match/match_view.gd`, rig `tests/dev/moon_shot.tscn` |
+| Setup page Extras checkbox "Celestial Moon Cheese" (on by default), dedicated server `--no-moon` | `scripts/ui/main_menu.gd`, `scripts/net/dedicated_server.gd` |
+| Tests `moon_spots`, `moon_drops_on_time`, `moon_paws_and_gizmos`, `moon_lava_and_bounds`, `moon_banking`; `new_match()` keeps moons off for older tests | `tests/test_runner.gd` |
+
 ## Unreleased - `a1-sauce` (everything together)
 
 `feat/capture-the-cheese` (with Cheese Express) and `feat/menagerie-chalk-pathing` merged into one branch.

@@ -51,6 +51,10 @@ The how-to notes above the pockets are separate (see **Quick tips** in `CONTROLS
 | TRICK SHOT! (Dm × M) +N SCRAP | ...3-4 gizmos (vault confetti) |
 | RUBE GOLDBERG! (Dm × M) +N SCRAP | ...5+ gizmos (mini fanfare) |
 | PIPELINE HIJACKED! +N SCRAP | The other team's Express cheese lands in a base |
+| CELESTIAL MOON CHEESE INBOUND! | 3 s before Moon Cheese falls (Cheese Race, Scrap Race) |
+| CELESTIAL MOON CHEESE! +2 PTS • +N SCRAP | The centre's Moon Cheese banks itself |
+| MOON CHEESE BANKED! +1 PT • +N SCRAP | A side Moon Cheese banks itself |
+| MOON CHEESE HIJACKED! +1 PT • +N SCRAP | The other side's Moon Cheese lands in your base |
 | <Team> took <Team>'s wheel! | Capture the Cheese: a rat grabs the enemy wheel |
 | <Team> dropped <Team>'s wheel! | The carrier is bonked, trapped, blasted or burned |
 | <Team>'s wheel is home. | A defender returns it, or 20 s pass untouched |

@@ -77,6 +77,9 @@ class Pickup:
 	var express_rat := -1      # (authority) who gets the credit (ribbon)
 	var express_n := 0         # unique gizmos so far (sent to clients)
 	var express_dist := 0      # net blocks from where it started (sent to clients)
+	# Celestial Moon Cheese (MoonCheese): kind "moon_big" / "moon"; only gizmos move it
+	var moon_spot := -1        # (authority) the drop spot it fell on (0 = the centre)
+	var hot_until: Dictionary = {}   # (authority) rat id -> m.time its next "HOT!" puff may show
 
 
 var world: VoxelWorld
@@ -153,7 +156,8 @@ var ribbons: Dictionary = {}         # rat id -> Ribbons id, awarded when the ma
 var setup_phase: SetupPhase
 var extras: ExtrasSystem
 var menagerie: MenagerieSystem      # Mechanical Menagerie (co-op PvE mode)
-var capture: CaptureSystem          # Capture the Cheese (the Giant Cheese Wheels)
+var capture: CaptureSystem
+var moon: MoonCheese          # Capture the Cheese (the Giant Cheese Wheels)
 
 var _next_uid := 1
 var _rng := RandomNumberGenerator.new()
@@ -195,6 +199,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	extras = ExtrasSystem.new(self)
 	menagerie = MenagerieSystem.new(self)
 	capture = CaptureSystem.new(self)
+	moon = MoonCheese.new(self)
 	lava = LiquidFlow.lava(self)
 	water = LiquidFlow.water(self)
 	if not replica:   # a replica only mirrors the server's terrain changes
@@ -237,6 +242,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	if capture.on and not replica:
 		_clear_cheese()   # (Capture the Cheese: the wheels are the only cheese there is)
 	index_world()
+	if not replica:
+		moon.prepare()   # (Celestial Moon Cheese: the drop spots, now the map exists)
 	if setup_phase.enabled() and not replica:
 		setup_phase.begin()
 	if menagerie.on and not replica:
@@ -738,6 +745,7 @@ func _tick(dt: float) -> void:
 	siege.step(dt)
 	menagerie.step(dt)
 	capture.step(dt)
+	moon.step(dt)
 	lava.step(dt)
 	water.step(dt)
 	pings.step(dt)
@@ -2366,6 +2374,13 @@ func _step_pickups(dt: float) -> void:
 		p.lock_t = maxf(0.0, p.lock_t - dt)
 		# tiny point-physics: fall, rest on solids, ride conveyors, float out of lava
 		var here := world.block_at(p.pos)
+		if MoonCheese.is_moon(p.kind):
+			if here == Blocks.LAVA:
+				moon.lava_bounce(p)   # (already piping hot: lava throws it back out)
+				here = world.block_at(p.pos)
+			elif moon.out_of_bounds(p):
+				moon.redrop(p)
+				continue
 		if here == Blocks.LAVA and p.vel.y < -3.0:
 			fx.emit("sizzle", p.pos, 0.5)     # it lands in lava and pops back up on top
 		if here == Blocks.WATER and not p.wet and p.vel.y < -3.0:
@@ -2466,6 +2481,9 @@ func _step_pickups(dt: float) -> void:
 				continue
 			var pass_for_me := p.relay_to == r.id
 			if r.center().distance_to(p.pos) > (Config.RELAY_CATCH if pass_for_me else 0.95):
+				continue
+			if MoonCheese.is_moon(p.kind):
+				moon.too_hot(p, r)   # paws can't hold it: a puff of steam, nothing else
 				continue
 			if p.kind == "cheese":
 				if r.carried >= r.capacity():
@@ -2648,6 +2666,11 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 		var pd := p.pos - origin
 		if pd.length() < radius + 1.0:
 			p.vel = pd.normalized() * 5.0 + Vector3(0, 5.0, 0)
+			if MoonCheese.is_moon(p.kind):
+				# a blast launches a moon cheese (it is never destroyed) and counts as a gizmo
+				p.vel = (pd.normalized() if pd.length() > 0.05 else Vector3.UP) * Config.MOON_BLAST_PUSH + Vector3(0, Config.MOON_BLAST_LIFT, 0)
+				var blaster := rat_by_id(by)
+				CheeseExpress.touch(self, p, "t%v" % origin.snapped(Vector3.ONE * 0.1), blaster.team if blaster != null else -1, by)
 	dynamite.on_blast(origin, radius)
 	windup.on_blast(origin, radius)
 

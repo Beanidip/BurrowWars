@@ -167,6 +167,7 @@ BurrowWars.exe --headless -- --server        # from an exported build
 | `--name` | Server name (cleaned by `Net.clean_name`); default "Burrow Wars server" |
 | `--mode` | `race`, `scrap` or `capture_the_cheese` (aliases `ctc`, `capture`). Anything else (including `menagerie`) logs a warning and runs Cheese Races. Dedicated servers do not run the Menagerie or themed arenas. |
 | `--free` | Free Build (flag); overrides `--mode`, no lobby |
+| `--no-moon` | No Celestial Moon Cheese drops (they're on by default in Cheese Race and Scrap Race) |
 | `--goal` | Cheese goal clamped 1..250 (default 10); Scrap Race 10..100000 (default `Config.SCRAP_GOAL` = 300); Capture the Cheese captures 1..10 (`CTC_GOAL_MAX`, default `Config.CTC_GOAL` = 3) |
 | `--team-size` | 1..16 (default 4); bots fill empty seats, joining players take a bot's seat |
 | `--skill` | 0..2 -> `bot_rest` 7.0 / 3.0 / 0.0 (default 1) |
@@ -595,6 +596,50 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 - **Tests:** `express_math`, `express_gizmos`, `express_bank_and_hijack`, `express_reset_and_sync`.
 - **Not done:** bots don't build Express contraptions on purpose (they only benefit by accident).
 
+**Celestial Moon Cheese** (`scripts/match/moon_cheese.gd`, `MoonCheese`, `Match.moon`; branch
+`feat/celestial-moon-cheese`, cut from `a1-sauce`). Player rules in `docs/GAME_DESIGN.md`
+"Celestial Moon Cheese".
+
+- **When it is on:** `MoonCheese.enabled(settings)` - Cheese Race or Scrap Race, setting
+  `moon_cheese` (default true; the Setup page Extras checkbox, the dedicated server's `--no-moon`),
+  never in the tutorial, lobby, Free Build, Capture the Cheese or the Menagerie.
+- **Spots:** `MoonCheese.spots` = `[centre, team 0's side, team 1's side]`, worked out in
+  `prepare()`, which `Match.setup` calls **after** `index_world()` (the world must exist). The
+  centre is always `(MapGenerator.HALF, MID_Z)`; its height is `floor_y` (the standable cell nearest
+  `GROUND`). The side spot is picked in team 0's half by an RNG seeded from the match seed
+  (`seed * 7919 + 4111`): standable, outside `in_any_base`, at least `MOON_BASE_CLEAR` from the base
+  and `MOON_MID_CLEAR` from the centre, preferably within `MOON_SIDE_HEIGHT` of `GROUND`. Team 1's
+  spot is `MapGenerator.rot_point` of it (180 degrees). `drop_from[i]` is how far above the spot it
+  falls from: `MOON_SKY`, or just under the roof in roofed arenas (the skylight ring).
+- **Cadence:** `step(dt)` (authority only, after `capture.step`): the first drop at `MOON_FIRST`
+  (or `SETUP_TIME + MOON_AFTER_SETUP` with a Setup Phase), then every `MOON_EVERY`; `MOON_WARN`
+  seconds earlier `fx("moon_inbound", ..., {rings})` and the `CELESTIAL MOON CHEESE INBOUND!` toast.
+  A spot that still has its moon (`active_on`, via `Pickup.moon_spot`) is skipped.
+- **Pickups:** kinds `"moon_big"` (centre) and `"moon"` (side) on `Match.Pickup`, with `moon_spot`
+  and `hot_until` (rat id -> time). In `Match._step_pickups` a moon on lava calls `lava_bounce`,
+  out of bounds calls `redrop` (Express cleared, falls again at its own spot), and a rat touching
+  one calls `too_hot` ("moon_hot" fx, throttled by `MOON_HOT_EVERY`) instead of collecting it.
+  `GrappleSystem._nearest_thing` skips moons; the Magnet and bots only want `"cheese"`/`"scrap"`.
+  `Match.blast` throws a moon (`MOON_BLAST_PUSH`/`LIFT`) and counts the blast as a gizmo for
+  Express (`"t<cell>"`). Springs, wall springs, conveyors, Impulse Grenades and cannon barrels work
+  through `CheeseExpress.expressable(p)` (cheese or moon).
+- **Banking:** `CheeseExpress.bank` handles a moon: worth `MoonCheese.points(kind)` (2 / 1) to
+  `scores` (Cheese Race) or `vault` (Scrap Race), Express bonus x `MoonCheese.mult(kind)` (2.0 /
+  1.5) into the team pool, hijack = the spot's side (`side_team`) is not the banking team (the
+  centre never hijacks). `fx("moon_bank", pos, {big, team, scrap, hijack})`, toast
+  `MoonCheese.callout`.
+- **Wire:** pickups go in the normal snapshot (kind + pos, plus Express fields); effects and toasts
+  in the event stream. `Net.PROTOCOL` 20.
+- **Look:** `MatchView._make_moon` (cratered amber sphere from `moon_material`, additive halo,
+  star-trail particles, a no-depth-test `Label3D` marker seen through walls by both teams, the
+  Express tag), `_moon_look` (tumble and pulse), `_moon_ring` (the golden landing ring);
+  fx "moon_inbound", "moon_fall", "moon_hot" (steam + `HOT!`), "moon_bank" (fanfare, chime, vault
+  confetti, firework, `+N PTS`, `+N SCRAP`). Shots: `tests/dev/moon_shot.tscn`.
+- **Tests:** `moon_spots` (dead centre on every arena, seed-varied and 180-degree symmetric side
+  spots), `moon_drops_on_time`, `moon_paws_and_gizmos`, `moon_lava_and_bounds`, `moon_banking`
+  (points, multipliers, hijack, replica sync). `new_match()` in the test runner turns
+  `moon_cheese` **off** so older tests aren't hit by falling moons; `moon_match()` turns it on.
+
 **Capture the Cheese** (`scripts/match/capture.gd`, `CaptureSystem`; branch `feat/capture-the-cheese`).
 Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
 
@@ -752,7 +797,7 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
   `DEFAULT_URL` (the repo's `main` branch on GitHub), the `burrow_wars/server_list_url` project
   setting, or `BW_SERVER_LIST`. Each server's `StatusServer` answers `GET /status` with JSON
   (`DedicatedServer.status()`). The list is empty today.
-- `Net.PROTOCOL` = 19 (17 after Cheese Express or the chalk-pathing toys, 18 with Capture the Cheese, 19 once both met on `a1-sauce`): bump it whenever the wire format or block ids change.
+- `Net.PROTOCOL` = 20 on `feat/celestial-moon-cheese` (19 on `a1-sauce`; 17 after Cheese Express or the chalk-pathing toys, 18 with Capture the Cheese, 19 once both met on `a1-sauce`): bump it whenever the wire format or block ids change.
 
 ---
 
@@ -1155,6 +1200,8 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 ### 6.1 Branches and git
 
+- **Newest feature branch: `feat/celestial-moon-cheese`** (Celestial Moon Cheese), cut from
+  `a1-sauce`; merge it back into `a1-sauce` when it's accepted.
 - **Working branch: `a1-sauce`**: `feat/capture-the-cheese` (Capture the Cheese, cut from
   `feat/cheese-express`, itself cut from `feat/paper-office-ui-theme` at `2f35e57`) with
   `feat/menagerie-chalk-pathing` (chalk pathing, Paperweight, White-Out, crumple overlay, Stapler
@@ -1210,6 +1257,7 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 | Change | Where | Commit |
 |---|---|---|
+| **Celestial Moon Cheese** (branch `feat/celestial-moon-cheese`): gizmo-only sky drops in Cheese Race and Scrap Race - one at dead centre (2 cheese, 2x Express bonus), one per side on seed-varied 180-degree mirrored spots (1 cheese, 1.5x); first at 45 s (30 s after Setup), then every 60 s; too hot for paws and gloves, moved by springs, conveyors, grenades, TNT and cannons; bounces out of lava, re-drops when out of bounds; Setup checkbox, `--no-moon` | `MoonCheese`, `Match.moon`, `CheeseExpress.expressable` / `bank`, `MatchView._make_moon`, `Config.MOON_*`; `Net.PROTOCOL` 20; tests `moon_*` | (this commit) |
 | **Capture the Cheese** (branch `feat/capture-the-cheese`): a fourth mode - steal the enemy's Giant Cheese Wheel and bring it to your pedestal while yours is home; Team Haul speeds (45/65/80/92%), Heavy Shove, drops on bonks / traps / lava, instant return and 20 s auto-return, 45 s stalemate spotlight; setup page, `--mode capture_the_cheese`, HUD line, results tallies, bots with Offense / Escort / Defense roles | `CaptureSystem`, `CaptureView`, `Rat.haul`, `Config.CTC_*`, `BotBrain._capture_retarget`; `Net.PROTOCOL` 18; tests `ctc_*` | (this commit) |
 | **Cheese Express** (branch `feat/cheese-express`): loose cheese moved by springs, wall springs, conveyors, Impulse Grenades or a cannon glows and banks itself in any base, with bonus scrap (net distance x unique gizmos) to that team's pool; callouts, hijacks, CHEESE ENGINEER ribbon | `CheeseExpress`, `Match._step_pickups`, `Match.gizmo_team`, `SiegeSystem.barrel_cheese`, `MatchView._express_look`; `Net.PROTOCOL` 17; tests `express_*` | (this commit) |
 | Spectator camera (F6 follow / free, auto-follow when knocked out), F1 hide HUD, admin panel (F7: kick, ban, team, home, end match, pause bots, message, make admin, server password) | `SpectatorCam`, `PlayerController.spectate`, `AdminTools`, `AdminPanel`, `Net.admins/banned/admin_password`; tests `spectator_cam`, `admin_tools` | (this commit) |

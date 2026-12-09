@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -76,7 +76,7 @@ func check(cond: bool, what: String) -> void:
 
 
 func new_match(extra: Dictionary = {}) -> Match:
-	var s := {"mode": "race", "seed": 4242, "goal": 3}
+	var s := {"mode": "race", "seed": 4242, "goal": 3, "moon_cheese": false}   # (Moon Cheese tests turn it on)
 	s.merge(extra, true)
 	var m := Match.new()
 	m.auto_step = false
@@ -10883,6 +10883,261 @@ func test_hits_knock_cheese_loose() -> void:
 	c.siege._impact(ball)
 	check(w.state == CaptureSystem.LOOSE, "...and in Capture the Cheese it knocks the Giant Wheel loose")
 	end(c)
+
+
+# ------------------------------------------------------------------ Celestial Moon Cheese
+
+func moon_match(extra: Dictionary = {}) -> Match:
+	var s := {"moon_cheese": true, "goal": 20}
+	s.merge(extra, true)
+	return new_match(s)
+
+
+func test_moon_spots() -> void:
+	## (a) The Main Celestial Cheese always lands dead centre, on the generated
+	## map and every themed arena; (b) the side spots change with the seed but
+	## are always each other's 180-degree twin, on open ground, out of the bases.
+	var mid := MoonCheese.center_xz()
+	var maps: Array = [{}]
+	for a: Array in Arenas.LIST:
+		maps.append({"arena": a[0]})
+	for extra: Dictionary in maps:
+		var m := moon_match(extra)
+		var name := String(extra.get("arena", "generated"))
+		check(m.moon.on and m.moon.spots.size() == 3, "%s: three drop spots" % name)
+		var c: Vector3 = m.moon.spots[0]
+		check(is_equal_approx(c.x, mid.x) and is_equal_approx(c.y, MoonCheese.floor_y(m.world, mid.x, mid.y)) and is_equal_approx(c.z, mid.y),
+			"%s: the centre spot is dead centre (%.1f, %.1f, %.1f)" % [name, c.x, c.y, c.z])
+		var p := m.moon.drop(0)
+		run(m, 4.0)
+		check(m.pickups.has(p) and Vector2(p.pos.x, p.pos.z).distance_to(mid) < 0.6 and absf(p.pos.y - c.y) < 1.2,
+			"%s: it falls and lands there (%.1f, %.1f, %.1f)" % [name, p.pos.x, p.pos.y, p.pos.z])
+		var a: Vector3 = m.moon.spots[1]
+		var b: Vector3 = m.moon.spots[2]
+		check(b.is_equal_approx(MapGenerator.rot_point(a)) and a.x < MapGenerator.HALF, "%s: the side spots mirror each other" % name)
+		for s: Vector3 in [a, b]:
+			var cell := Vector3i(floori(s.x), floori(s.y), floori(s.z))
+			check(MoonCheese._standable(m.world, cell) and not MapGenerator.in_any_base(cell, 3.0), "%s: side spot %v is open ground, not a base" % [name, cell])
+		end(m)
+	# the side spots change with the seed
+	var seen := {}
+	for sd in [11, 222, 3333, 44444]:
+		var m := moon_match({"seed": sd})
+		seen[Vector2i(floori(m.moon.spots[1].x), floori(m.moon.spots[1].z))] = true
+		end(m)
+	check(seen.size() >= 3, "different seeds, different side spots (%d of 4)" % seen.size())
+	# off where it doesn't belong
+	for extra: Dictionary in [{"mode": "free"}, {"mode": CaptureSystem.MODE}, {"moon_cheese": false}]:
+		var off := moon_match(extra)
+		check(not off.moon.on, "no Moon Cheese with %s" % str(extra))
+		end(off)
+	check(MoonCheese.enabled({"mode": "scrap"}) and MoonCheese.enabled({"mode": "race"}) and not MoonCheese.enabled({"mode": "menagerie"}),
+		"on by default in Cheese Race and Scrap Race, never in the Menagerie")
+
+
+func test_moon_drops_on_time() -> void:
+	## The ring shows 3 s ahead, the first drop lands 45 s in, then every 60 s;
+	## a spot whose moon cheese is still about gets no second one.
+	var m := moon_match()
+	var notes: Array[String] = []
+	var kinds: Array[String] = []
+	m.toast.connect(func(t: String, _team: int) -> void: notes.append(t))
+	m.fx.connect(func(k: String, _p: Vector3, _d: Variant) -> void: kinds.append(k))
+	run(m, Config.MOON_FIRST - Config.MOON_WARN - 0.5)
+	check(moons(m) == 0 and not kinds.has("moon_inbound"), "nothing before %.0f s" % (Config.MOON_FIRST - Config.MOON_WARN))
+	run(m, 1.0)
+	check(kinds.has("moon_inbound") and notes.has("CELESTIAL MOON CHEESE INBOUND!") and moons(m) == 0, "the warning first: ring and sticky note")
+	run(m, Config.MOON_WARN)
+	check(moons(m) == 3 and kinds.has("moon_fall"), "then three fall: the centre and one each side (%d)" % moons(m))
+	var big := 0
+	for p in m.pickups:
+		if p.kind == MoonCheese.BIG:
+			big += 1
+	check(big == 1, "one of them is the big Celestial Cheese")
+	run(m, Config.MOON_EVERY)
+	check(moons(m) == 3, "a minute later: still one a spot (%d)" % moons(m))
+	# take the centre one away: the next drop refills only that spot
+	for p in m.pickups.duplicate():
+		if p.kind == MoonCheese.BIG:
+			m.pickups.erase(p)
+	run(m, Config.MOON_EVERY)
+	check(moons(m) == 3 and m.moon.active_on(0), "the empty spot is refilled (%d)" % moons(m))
+	end(m)
+	# after a Setup Phase: 30 s after it ends
+	var sp := moon_match({"mutators": ["setup_phase"]})
+	run(sp, Config.SETUP_TIME + Config.MOON_AFTER_SETUP - 1.0)
+	check(moons(sp) == 0, "with a Setup Phase, nothing until 30 s after it")
+	run(sp, 1.5)
+	check(moons(sp) == 3, "...then the drop (%d)" % moons(sp))
+	end(sp)
+
+
+func moons(m: Match) -> int:
+	var n := 0
+	for p in m.pickups:
+		if MoonCheese.is_moon(p.kind):
+			n += 1
+	return n
+
+
+func test_moon_paws_and_gizmos() -> void:
+	## (c) Paws, Grapple Gloves and the Magnet can't take it - walking into it
+	## only puffs steam - but springs, conveyors, Impulse Grenades, TNT and
+	## cannons all move it, and the first of them starts Cheese Express.
+	var m := moon_match()
+	flat_arena(m, ARENA, 8)
+	var kinds: Array[String] = []
+	m.fx.connect(func(k: String, _p: Vector3, _d: Variant) -> void: kinds.append(k))
+	var r := arena_rat(m, 0, "builder")
+	m.step(DT)
+	var p := m.spawn_pickup(MoonCheese.SIDE, r.position + Vector3(0, 0.3, 0), Vector3.ZERO)
+	p.moon_spot = 1
+	run(m, 0.5)
+	check(m.pickups.has(p) and r.carried == 0 and kinds.has("moon_hot"), "walking into it: no pickup, just HOT! steam")
+	check(m.grapple._nearest_thing(r, Vector3(0, 0, -1)) != p, "Grapple Gloves can't grab it")
+	r.gear = "magnet"
+	r.gear_pressed = true
+	m.step(DT)
+	check(not p.yank and p.relay_to < 0, "the Magnet doesn't pull it")
+	r.position += Vector3(0, 0, 6)
+	# a spring under it
+	var spot := ARENA + Vector3i(-4, 0, -4)
+	p.pos = Vector3(spot) + Vector3(0.5, 0.5, 0.5)
+	p.vel = Vector3.ZERO
+	m.world.set_block(spot + Vector3i.DOWN, Blocks.SPRING)
+	var launched := false
+	for i in int(0.6 / DT):
+		m.step(DT)
+		launched = launched or p.vel.y > 5.0
+	check(launched and p.express and p.express_n == 1, "a spring launches it and starts Cheese Express (%s, %d)" % [str(p.express), p.express_n])
+	m.world.set_block(spot + Vector3i.DOWN, Blocks.STONE)
+	run(m, 2.0)
+	# a conveyor
+	var belt := ARENA + Vector3i(3, -1, -4)
+	m.world.set_block(belt, Blocks.CONV_XP)
+	p.pos = Vector3(belt) + Vector3(0.5, 1.15, 0.5)
+	p.vel = Vector3.ZERO
+	var x0 := p.pos.x
+	run(m, 0.5)
+	check(absf(p.pos.x - x0) + absf(p.pos.z - (belt.z + 0.5)) > 0.3 and p.express_n == 2, "a conveyor carries it (+1 gizmo, %d)" % p.express_n)
+	m.world.set_block(belt, Blocks.STONE)
+	# an Impulse Grenade
+	p.vel = Vector3.ZERO
+	m.impulse_blast(p.pos + Vector3(1, 0, 0), r.id, "i77")
+	check(p.vel.x < -1.0 and p.express_n == 3, "an Impulse Grenade shoves it (+1)")
+	run(m, 1.5)
+	# a TNT blast: thrown, never destroyed
+	p.vel = Vector3.ZERO
+	m.blast(p.pos + Vector3(0, -0.5, 1.0), 2.0, 1.0, r.id)
+	check(m.pickups.has(p) and p.vel.y > 3.0 and p.express_n == 4, "a TNT blast launches it without destroying it (+1)")
+	run(m, 2.0)
+	# a cannon barrel holds it like loose cheese
+	check(CheeseExpress.expressable(p), "a cannon barrel will fire it (it rides the Express)")
+	end(m)
+
+
+func test_moon_lava_and_bounds() -> void:
+	## (d) Lava throws it straight back out; knocked off the map it falls
+	## again at its own spot.
+	var m := moon_match()
+	flat_arena(m, ARENA, 8)
+	var pool := ARENA + Vector3i(0, -1, 0)
+	m.world.set_block(pool, Blocks.LAVA)
+	var p := m.spawn_pickup(MoonCheese.SIDE, Vector3(pool) + Vector3(0.5, 2.5, 0.5), Vector3(0, -6, 0))
+	p.moon_spot = 2
+	var bounced := false
+	for i in int(1.5 / DT):
+		m.step(DT)
+		if p.vel.y > 5.0:
+			bounced = true
+	check(bounced and m.pickups.has(p), "lava throws it back out")
+	run(m, 3.0)
+	check(m.world.block_at(p.pos) != Blocks.LAVA, "and it doesn't stay in the lava")
+	p.express = true
+	p.pos = Vector3(-3, 20, 40)
+	m.step(DT)
+	var spot: Vector3 = m.moon.spots[2]
+	check(Vector2(p.pos.x, p.pos.z).distance_to(Vector2(spot.x, spot.z)) < 0.5 and p.pos.y > spot.y and not p.express,
+		"off the map: it drops again at its own spot, the streak reset")
+	end(m)
+
+
+func test_moon_banking() -> void:
+	## (e) The Celestial Cheese banks for 2 points and twice the Express bonus;
+	## a side one for 1 point and 1.5x; a side one from the other team's half
+	## is a hijack. Scrap Race: vault cheese instead of points.
+	var m := moon_match()
+	var notes: Array[String] = []
+	m.toast.connect(func(t: String, _team: int) -> void: notes.append(t))
+	var home := CheeseExpress.base_spot(0) + Vector3(0, 1.0, 0)
+	var big := m.spawn_pickup(MoonCheese.BIG, home, Vector3.ZERO)
+	big.moon_spot = 0
+	CheeseExpress.touch(m, big, Vector3i(1, 1, 1))
+	big.express_start = home + Vector3(48, 0, 0)
+	CheeseExpress.touch(m, big, Vector3i(2, 1, 1))
+	var plain := CheeseExpress.bonus(48.0, 2)
+	var before := int(m.team_bank[0]["scrap"])
+	m.step(DT)
+	check(not m.pickups.has(big) and m.scores[0] == 2, "the Celestial Cheese banks for 2 points (%d)" % m.scores[0])
+	var got := int(m.team_bank[0]["scrap"]) - before
+	check(got == roundi(plain * Config.MOON_BIG_MULT), "...and 2x the Express bonus (%d = %d x 2)" % [got, plain])
+	check(notes.has("CELESTIAL MOON CHEESE! +2 PTS • +%d SCRAP" % got), "the callout (%s)" % (notes[-1] if notes.size() > 0 else ""))
+	# a side one from Blue's own half
+	var side := m.spawn_pickup(MoonCheese.SIDE, home, Vector3.ZERO)
+	side.moon_spot = 1
+	CheeseExpress.touch(m, side, Vector3i(5, 1, 1))
+	side.express_start = home + Vector3(48, 0, 0)
+	before = int(m.team_bank[0]["scrap"])
+	m.step(DT)
+	got = int(m.team_bank[0]["scrap"]) - before
+	check(m.scores[0] == 3 and got == roundi(CheeseExpress.bonus(48.0, 1) * Config.MOON_SIDE_MULT), "a Side Moon Cheese: 1 point and 1.5x (%d)" % got)
+	check(notes[-1] == "MOON CHEESE BANKED! +1 PT • +%d SCRAP" % got, "its callout (%s)" % notes[-1])
+	# Red's side one, banked by Blue: hijacked
+	var stolen := m.spawn_pickup(MoonCheese.SIDE, home, Vector3.ZERO)
+	stolen.moon_spot = 2
+	CheeseExpress.touch(m, stolen, Vector3i(6, 1, 1))
+	m.step(DT)
+	check(m.scores[0] == 4 and notes[-1].begins_with("MOON CHEESE HIJACKED! +1 PT"), "from Red's half: HIJACKED (%s)" % notes[-1])
+	# a moon cheese that never met a gizmo can't be in a base (nothing moved it) - but if it is, it just sits
+	var idle := m.spawn_pickup(MoonCheese.SIDE, home, Vector3.ZERO)
+	idle.moon_spot = 1
+	run(m, 0.3)
+	check(m.pickups.has(idle) and m.scores[0] == 4, "not in Express State: it doesn't bank")
+	end(m)
+	# Scrap Race: vault cheese
+	var sr := moon_match({"mode": "scrap"})
+	var p := sr.spawn_pickup(MoonCheese.BIG, home, Vector3.ZERO)
+	p.moon_spot = 0
+	CheeseExpress.touch(sr, p, Vector3i(1, 1, 1))
+	sr.step(DT)
+	check(sr.vault[0] == 2, "Scrap Race: +2 vault cheese (%d)" % sr.vault[0])
+	end(sr)
+	# online: the moon cheese, its kind and its Express tag reach the other players
+	var net := moon_match()
+	var mc := net.moon.drop(1)
+	CheeseExpress.touch(net, mc, Vector3i(4, 4, 4))
+	mc.express_start = mc.pos + Vector3(20, 0, 0)
+	net.step(DT)
+	var ns := NetServer.new()
+	ns.m = net
+	var snap: Dictionary = ns._snapshot()
+	ns.free()
+	var rep := Match.new()
+	rep.auto_step = false
+	add_child(rep)
+	rep.setup({"mode": "race", "seed": 4242, "goal": 20, "moon_cheese": true}, false, true)
+	var nc := NetClient.new(rep, {"rat": -99, "snap": snap, "world": net.world.snapshot(), "private": {}})
+	var seen: Match.Pickup = null
+	for q in rep.pickups:
+		if q.uid == mc.uid:
+			seen = q
+	check(seen != null and seen.kind == MoonCheese.SIDE and seen.express and seen.express_n == 1, "a player's game sees the moon cheese, glowing in Express")
+	check(rep.moon.spots.is_empty(), "a replica never picks drop spots or drops anything itself")
+	rep.step(DT)
+	check(rep.pickups.size() == net.pickups.size(), "and doesn't move or bank it either")
+	nc.free()
+	end(rep)
+	end(net)
 
 
 func test_ctc_impulse_knocks_and_lava() -> void:

@@ -70,6 +70,7 @@ var _map_keys: Array[String] = []   # per dropdown item: "new", "cavern", "islan
 var _map_key := "new"               # the dropdown's pick, kept while the setup page is rebuilt (mode changes)
 var _free_hosting := false
 var _lobby_check: CheckBox
+var _moon := true                      # Celestial Moon Cheese (Cheese Race and Scrap Race)
 var _status: Label
 var _back := Callable()   # where B / Esc goes from this page (nowhere on the home page)
 
@@ -103,6 +104,7 @@ func _ready() -> void:
 	_mode = last if last in ["scrap", "menagerie", CaptureSystem.MODE] else "race"
 	_scrap_goal = int(Config.get_value("scrap_goal"))
 	_ctc_goal = clampi(int(Config.get_value("ctc_goal")), 1, Config.CTC_GOAL_MAX)
+	_moon = bool(Config.get_value("moon_cheese"))
 	_mutators = Mutators.clean(Config.get_value("mutators"))
 	_team_size = int(Config.get_value("team_size"))
 	_skill = clampi(int(Config.get_value("bot_skill")), 0, 2)
@@ -317,7 +319,17 @@ func _setup_page() -> void:
 		CaptureSystem.MODE: "Steal their Giant Cheese Wheel and haul it home together, while yours stays safe.",
 		"menagerie": "Mechanical Menagerie: co-op vs machines, build by day, defend by night."}[_mode], 14, UiKit.INK_MUTED))
 	_section("Mode", "pad", mode_box)
-	_section("Extras", "star", _option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any."))
+	var extras := VBoxContainer.new()
+	extras.add_theme_constant_override("separation", 6)
+	extras.add_child(_option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any."))
+	if _mode == "race" or _mode == "scrap":
+		var moon := CheckBox.new()
+		moon.text = "Celestial Moon Cheese (sizzling sky drops only gizmos can move)"
+		moon.tooltip_text = "Every minute moon cheese falls in the middle and on each side. Paws can't hold it: send it home with springs, belts, cannons or blasts for extra points and scrap."
+		moon.button_pressed = _moon
+		moon.toggled.connect(func(on: bool) -> void: _moon = on)
+		extras.add_child(moon)
+	_section("Extras", "star", extras)
 	_section("Modifiers", "gear", _option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any."))
 	# team (the Menagerie is everyone together: one colony)
 	var teams := HBoxContainer.new()
@@ -653,13 +665,15 @@ func _start_race() -> void:
 	Config.set_value("goal", _goal)
 	Config.set_value("scrap_goal", _scrap_goal)
 	Config.set_value("ctc_goal", _ctc_goal)
+	Config.set_value("moon_cheese", _moon)
 	Config.set_value("last_mode", _mode)
 	Config.set_value("mutators", _mutators)
 	Config.set_value("team_size", _team_size)
 	Config.set_value("bot_skill", _skill)
 	Config.save()
 	var s := {"mode": _mode, "mutators": _mutators.duplicate(), "seed": _seed(), "goal": _scrap_goal if _mode == "scrap" else (_ctc_goal if _mode == CaptureSystem.MODE else _goal), "team": _team, "class": _class, "team_size": _team_size,
-		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map}
+		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map,
+		"moon_cheese": _moon}
 	if _mode == "menagerie":
 		s["team"] = 0
 	if _selected_arena() != "":

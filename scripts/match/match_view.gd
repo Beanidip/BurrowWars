@@ -74,6 +74,8 @@ func _process(delta: float) -> void:
 		node.rotation.y = _t * 1.5 + p.uid
 		if p.kind == "cheese":
 			_express_look(node, p)
+		elif MoonCheese.is_moon(p.kind):
+			_moon_look(node, p)
 	for uid: int in _pickups.keys():
 		if not alive.has(uid):
 			(_pickups[uid] as Node).queue_free()
@@ -220,9 +222,174 @@ func _make_express_deco() -> Node3D:
 	return deco
 
 
+func _moon_look(node: MeshInstance3D, p: Match.Pickup) -> void:
+	## Celestial Moon Cheese: it tumbles slowly and throbs with light; once a
+	## gizmo has it, the Express tag shows the distance and the gizmo count.
+	node.rotation = Vector3(_t * 0.7 + p.uid, _t * 0.9, 0.0)
+	node.scale = Vector3.ONE * (1.0 + 0.06 * sin(_t * 5.0 + p.uid))
+	var deco := node.get_node("Moon") as Node3D
+	deco.global_rotation = Vector3.ZERO   # (the marker and tag stay upright while the cheese tumbles)
+	var tag := deco.get_node("Tag") as Label3D
+	tag.visible = p.express
+	if p.express:
+		tag.text = CheeseExpress.tag(p.express_dist, p.express_n)
+
+
+static var _moon_mats: Dictionary = {}   # "big" / "side" / "crater" -> material
+
+
+static func moon_material(which: String) -> StandardMaterial3D:
+	## Amber-gold card that glows from inside (it is piping hot); the craters darker.
+	if not _moon_mats.has(which):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1.0, 0.76, 0.2) if which != "crater" else Color(0.86, 0.55, 0.12)
+		mat.roughness = 0.9
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.62, 0.12) if which != "crater" else Color(0.55, 0.28, 0.05)
+		mat.emission_energy_multiplier = 1.4 if which == "big" else (0.9 if which == "side" else 0.3)
+		mat.rim_enabled = true
+		mat.rim = 0.8
+		_moon_mats[which] = mat
+	return _moon_mats[which]
+
+
+func _make_moon(node: MeshInstance3D, big: bool) -> void:
+	## A round, cratered cheese moon (bigger and brighter for the centre one),
+	## a halo, a trail of stars and paper confetti, and a marker everyone can
+	## see through walls.
+	var r := 0.6 if big else 0.42
+	var ball := SphereMesh.new()
+	ball.radius = r
+	ball.height = r * 2.0
+	ball.radial_segments = 14
+	ball.rings = 8
+	node.mesh = ball
+	node.material_override = moon_material("big" if big else "side")
+	for i in 6:
+		var crater := MeshInstance3D.new()
+		var dent := SphereMesh.new()
+		dent.radius = r * (0.22 + 0.06 * (i % 3))
+		dent.height = dent.radius * 0.8
+		crater.mesh = dent
+		crater.material_override = moon_material("crater")
+		var dir := Vector3(cos(i * 2.4), sin(i * 1.7) * 0.8, sin(i * 2.4)).normalized()
+		crater.position = dir * r * 0.86
+		crater.basis = Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT)
+		node.add_child(crater)
+	var deco := Node3D.new()
+	deco.name = "Moon"
+	node.add_child(deco)
+	var halo := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * (2.6 if big else 1.8)
+	halo.mesh = quad
+	var hm := StandardMaterial3D.new()
+	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	hm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1.0, 0.85, 0.4, 0.9))
+	grad.set_color(1, Color(1.0, 0.6, 0.15, 0.0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	hm.albedo_texture = tex
+	halo.material_override = hm
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	deco.add_child(halo)
+	# the starry trail: little white-gold stars and paper bits hanging in the air behind it
+	var trail := CPUParticles3D.new()
+	var star := QuadMesh.new()
+	star.size = Vector2.ONE * 0.12
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.vertex_color_use_as_albedo = true
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	star.material = sm
+	trail.mesh = star
+	trail.amount = 40 if big else 26
+	trail.lifetime = 1.4
+	trail.local_coords = false
+	trail.direction = Vector3.UP
+	trail.spread = 180.0
+	trail.initial_velocity_min = 0.1
+	trail.initial_velocity_max = 0.6
+	trail.gravity = Vector3(0, -0.6, 0)
+	trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	trail.emission_sphere_radius = r
+	trail.scale_amount_min = 0.5
+	trail.scale_amount_max = 1.4
+	var sg := Gradient.new()
+	sg.set_color(0, Color(1.0, 1.0, 0.92, 1.0))
+	sg.set_color(1, Color(1.0, 0.7, 0.2, 0.0))
+	trail.color_ramp = sg
+	trail.emitting = true
+	deco.add_child(trail)
+	# the through-wall marker: both teams always know where it is
+	var mark := Label3D.new()
+	mark.name = "Marker"
+	mark.text = "CELESTIAL MOON CHEESE" if big else "MOON CHEESE"
+	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mark.no_depth_test = true
+	mark.fixed_size = true
+	mark.pixel_size = 0.0013
+	mark.font_size = 28
+	mark.outline_size = 14
+	mark.modulate = Color(0.55, 0.3, 0.02)
+	mark.outline_modulate = Color(1.0, 0.92, 0.6)
+	mark.position = Vector3(0, r + 0.7, 0)
+	deco.add_child(mark)
+	var tag := Label3D.new()
+	tag.name = "Tag"
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.fixed_size = true
+	tag.pixel_size = 0.0013
+	tag.font_size = 24
+	tag.outline_size = 12
+	tag.modulate = UiKit.INK
+	tag.outline_modulate = Color(0.99, 0.95, 0.82)
+	tag.position = Vector3(0, r + 0.35, 0)
+	tag.visible = false
+	deco.add_child(tag)
+
+
+func _moon_ring(at: Vector3, big: bool, seconds: float) -> void:
+	## The golden landing ring that warns where a moon cheese will fall.
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.6 if big else 1.1
+	torus.outer_radius = torus.inner_radius + 0.18
+	torus.rings = 32
+	torus.ring_segments = 6
+	ring.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.82, 0.25)
+	mat.no_depth_test = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position = at + Vector3(0, 0.08, 0)
+	add_child(ring)
+	var tw := create_tween()
+	tw.set_loops(int(seconds / 0.5))
+	tw.tween_property(ring, "scale", Vector3.ONE * 0.75, 0.25)
+	tw.tween_property(ring, "scale", Vector3.ONE, 0.25)
+	get_tree().create_timer(seconds + 0.3).timeout.connect(ring.queue_free)
+
+
 func _make_pickup(kind: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var mat: Material
+	if MoonCheese.is_moon(kind):
+		_make_moon(node, kind == MoonCheese.BIG)
+		add_child(node)
+		return node
 	if kind == "cheese":
 		var wedge := PrismMesh.new()
 		wedge.size = Vector3(0.5, 0.34, 0.4)
@@ -594,6 +761,35 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			if tier == CheeseExpress.Tier.RUBE:
 				Sfx.play("win_fanfare", -5.0, 1.35, 0.0)   # (a mini fanfare: short and high)
 			elif tier == CheeseExpress.Tier.HIJACK:
+				Sfx.play("alarm", -8.0, 1.3, 0.0)
+		"moon_inbound":   # (Celestial Moon Cheese) the golden rings, a whistle and a chime
+			_sound("siege_grind", pos, 2.4, 4.0, 0.2)
+			Sfx.play("discovery_chime", -4.0, 1.3, 0.0)
+			for e: Array in (data as Array if data is Array else []):
+				_moon_ring(e[0], bool(e[1]), Config.MOON_WARN)
+				if float(e[2]) < Config.MOON_SKY - 0.5:
+					_moon_ring(e[0] + Vector3(0, float(e[2]) + 0.6, 0), bool(e[1]), Config.MOON_WARN)   # (a roofed arena: the skylight it comes through)
+		"moon_fall":
+			_sound("siege_grind", pos, 2.8, 0.0, 0.25)
+			_burst(pos, Color(1.0, 0.95, 0.75), 18 if bool(data) else 10, 4.0, 0.6)
+		"moon_hot":   # walked into: too hot to hold
+			_sound("sizzle", pos, 1.6, -8.0)
+			_burst(pos + Vector3(0, 0.4, 0), Color(0.95, 0.95, 0.95), 8, 2.5, 0.7)
+			_float_text(pos + Vector3(0, 0.9, 0), "HOT!", Color(0.85, 0.3, 0.1), 0.8)
+		"moon_bank":   # a cosmic fanfare, vault confetti and the points
+			var info: Dictionary = data if data is Dictionary else {}
+			var team := clampi(int(info.get("team", 0)), 0, 1)
+			var big := bool(info.get("big", false))
+			Sfx.play("win_fanfare", -4.0, 1.25 if big else 1.4, 0.0)
+			Sfx.play("discovery_chime", -2.0, 0.8, 0.0)
+			var spot := CheeseExpress.base_spot(team) + Vector3(0, 2.0, 0)
+			for col: Color in CONFETTI:
+				_burst(spot, col, 14 if big else 9, 8.0)
+			_burst(spot, Color(1.0, 0.95, 0.75), 24, 6.0, 0.6)
+			_sprite("firework", spot + Vector3(0, 1.0, 0), 1.0 if big else 0.8)
+			_float_text(pos + Vector3(0, 1.6, 0), ("+%d PTS" % Config.MOON_BIG_POINTS) if big else ("+%d PT" % Config.MOON_SIDE_POINTS), Color(1.0, 0.82, 0.25), 1.6)
+			_float_text(pos + Vector3(0, 1.1, 0), "+%d SCRAP" % int(info.get("scrap", 0)), Color(1.0, 0.82, 0.25), 1.4)
+			if bool(info.get("hijack", false)):
 				Sfx.play("alarm", -8.0, 1.3, 0.0)
 		"relay_toss":
 			_sound("pop", pos, 0.8, -6.0)   # (a soft flick as it leaves the paw)

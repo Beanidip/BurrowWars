@@ -70,6 +70,11 @@ static func base_spot(team: int) -> Vector3:
 	return Vector3(zone.position.x + zone.size.x * 0.5, zone.position.y, zone.position.z + zone.size.z * 0.5)
 
 
+static func expressable(p: Match.Pickup) -> bool:
+	## Loose cheese and Celestial Moon Cheese ride the Express.
+	return p.kind == "cheese" or MoonCheese.is_moon(p.kind)
+
+
 static func live(m: Match) -> bool:
 	return not m.replica and not m.lobby and not m.free_mode and not m.over and not m.capture.on
 
@@ -78,7 +83,7 @@ static func touch(m: Match, p: Match.Pickup, key: Variant, team := -1, by := -1)
 	## `p` met a mobility gizmo (`key`: a cell, or a string id for a grenade or a
 	## cannon shot). The first one starts Express State; each new one counts.
 	## `team` / `by`: who built or used the gizmo (-1 when nobody knows).
-	if p.kind != "cheese" or p.yank or not live(m):
+	if not expressable(p) or p.yank or not live(m):
 		return
 	if not p.express:
 		p.express = true
@@ -98,7 +103,7 @@ static func touch(m: Match, p: Match.Pickup, key: Variant, team := -1, by := -1)
 static func touch_belt(m: Match, p: Match.Pickup, cell: Vector3i, team := -1) -> void:
 	## A conveyor cell. A whole connected run of belt is one gizmo: a cell
 	## touching one it has already ridden joins that run instead of counting.
-	if p.kind != "cheese" or p.yank or not live(m):
+	if not expressable(p) or p.yank or not live(m):
 		return
 	if p.express and p.express_belts.has(cell):
 		return
@@ -125,7 +130,7 @@ static func clear(p: Match.Pickup) -> void:
 static func bank_team(m: Match, p: Match.Pickup) -> int:
 	## The base an express cheese is inside (-1: none). The Menagerie has one
 	## base, the colony vault.
-	if not p.express or p.kind != "cheese":
+	if not p.express or not expressable(p):
 		return -1
 	for t in ([0] if m.menagerie.on else [0, 1]):
 		if MapGenerator.base_zone(t).grow(0.01).has_point(p.pos):
@@ -141,10 +146,19 @@ static func bank(m: Match, p: Match.Pickup, team: int) -> int:
 	var dist := p.express_start.distance_to(base_spot(team))
 	var scrap := bonus(dist, gizmos)
 	var hijack := p.express_team >= 0 and p.express_team != team
+	var moon := MoonCheese.is_moon(p.kind)
+	var worth := 1
+	if moon:
+		# Celestial Moon Cheese: more cheese and a multiplier on top of the bonus;
+		# a side one is hijacked when it banks for the team whose half it didn't fall on
+		worth = MoonCheese.points(p.kind)
+		scrap = roundi(float(scrap) * MoonCheese.mult(p.kind))
+		var side := MoonCheese.side_team(p.moon_spot)
+		hijack = side >= 0 and side != team
 	if m.scrap_race:
-		m.vault[team] += 1
+		m.vault[team] += worth
 	else:
-		m.scores[team] += 1
+		m.scores[team] += worth
 	m.team_bank[team]["scrap"] = int(m.team_bank[team]["scrap"]) + scrap
 	m.express_scrap[team] += scrap
 	var r := m.rat_by_id(p.express_rat)
@@ -153,9 +167,13 @@ static func bank(m: Match, p: Match.Pickup, team: int) -> int:
 		m.count(r, "engineer", float(scrap))
 	m.score_changed.emit()
 	var t := tier(gizmos, hijack)
-	m.fx.emit("express_bank", p.pos, {"tier": int(t), "team": team, "scrap": scrap})
-	m.toast.emit(callout(gizmos, roundi(dist), scrap, hijack), -1)
+	if moon:
+		m.fx.emit("moon_bank", p.pos, {"big": p.kind == MoonCheese.BIG, "team": team, "scrap": scrap, "hijack": hijack})
+		m.toast.emit(MoonCheese.callout(p.kind, scrap, hijack), -1)
+	else:
+		m.fx.emit("express_bank", p.pos, {"tier": int(t), "team": team, "scrap": scrap})
+		m.toast.emit(callout(gizmos, roundi(dist), scrap, hijack), -1)
 	Log.info("express: %s banked by %s, %d gizmos, %.0fm, +%d scrap%s" % [
-		"cheese", Match.TEAM_NAMES[team], gizmos, dist, scrap, " (hijack)" if hijack else ""])
+		p.kind, Match.TEAM_NAMES[team], gizmos, dist, scrap, " (hijack)" if hijack else ""])
 	m._check_win(team)
 	return scrap

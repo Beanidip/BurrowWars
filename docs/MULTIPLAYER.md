@@ -97,6 +97,7 @@ On Windows: `BurrowWars.exe --headless -- --server`.
 | `--skill 0/1/2` | 1 | Bot skill: relaxed, normal, fierce. |
 | `--round-break S` | 15 | Seconds between a win and the next map. |
 | `--lobby S` | 30 | Seconds in the playground before each round (the countdown only runs while someone is connected). `0` = no lobby. Ignored with `--free`. |
+| `--no-moon` | off | No Celestial Moon Cheese drops (on by default in Cheese Race and Scrap Race). |
 | `--seed N` | random | Fix the first map (later rounds are random). |
 | `--free` | off | Run Free Build instead of Cheese Race. |
 | `--map FILE` | none | Start every round on a saved/exported `.bwmap` (from Esc > Export map) instead of a new map. |

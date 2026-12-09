@@ -375,7 +375,7 @@ func barrel_cheese(mc: Machine) -> Array[Match.Pickup]:
 	var out: Array[Match.Pickup] = []
 	var c := Vector3(mc.cell) + Vector3(0.5, 0.0, 0.5)
 	for p in m.pickups:
-		if p.kind != "cheese" or p.relay_to >= 0 or out.size() >= Config.BARREL_MAX_CHEESE:
+		if not CheeseExpress.expressable(p) or p.relay_to >= 0 or out.size() >= Config.BARREL_MAX_CHEESE:
 			continue
 		var dy := p.pos.y - c.y
 		if Vector2(p.pos.x - c.x, p.pos.z - c.z).length() < 0.75 and dy > -0.2 and dy < 1.8:
