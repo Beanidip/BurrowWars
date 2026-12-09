@@ -11,7 +11,11 @@ extends CanvasLayer
 ##      degrees down) gliding slowly round the centre landmark. The first time
 ##      an arena is shown live, a small picture of it is kept for step 1.
 ##   3. When the match is ready (finish()): the camera flies down into the
-##      player's own camera at their base while the cards and the effect fade.
+##      player's own camera at their base while the cards and the effect fade,
+##      then the cover fades off the game's own view (with the HUD).
+## The live diorama is drawn in a SubViewport of its own (same World3D), so the
+## game behind the cover - its camera, the HUD - is untouched; the main view's
+## 3D is switched off while the diorama shows.
 ##
 ## Over it all, the screen-space tilt-shift (assets/shaders/tilt_shift_diorama:
 ## a sharp band across the middle, blur to the top and bottom, a colour pop
@@ -73,7 +77,9 @@ var _closing := false
 
 var _world: Node3D               # the match's world (show_world)
 var _player_cam: Camera3D
-var _cam: Camera3D               # the diorama camera, once live
+var _view: SubViewport           # the live diorama's own view of the world, once live
+var _live_rect: TextureRect      # ...shown full screen under the cards
+var _cam: Camera3D               # the diorama camera, in that view
 var _live := false
 var _world_frames := 0           # frames since show_world (the player's camera draws the shader warm-up first)
 var _live_t := 0.0
@@ -185,6 +191,10 @@ func _process(delta: float) -> void:
 			_keep_picture()
 	if _fly >= 0.0:
 		_fly_step(delta)
+	if _view != null and is_instance_valid(_view):
+		var want := Vector2i(get_viewport().get_visible_rect().size)
+		if _view.size != want:
+			_view.size = want
 
 
 func _place_cam(t: float) -> void:
@@ -198,16 +208,36 @@ func _place_cam(t: float) -> void:
 
 
 func _go_live() -> void:
+	## The live diorama is drawn in a view of its own inside the cover (the
+	## same world, its own camera), so the game behind - the player's camera,
+	## the HUD - carries on exactly as it would under any cover. The main
+	## view's 3D is switched off meanwhile: nobody can see it.
 	_live = true
 	_live_t = 0.0
+	_view = SubViewport.new()
+	_view.name = "Diorama"
+	_view.world_3d = get_viewport().world_3d
+	_view.size = Vector2i(get_viewport().get_visible_rect().size)
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_view)
 	_cam = Camera3D.new()
 	_cam.name = "DioramaCamera"
 	_cam.fov = FOV
 	_cam.near = 0.5
 	_cam.far = 400.0
-	_world.add_child(_cam)
-	_place_cam(0.0)
+	_view.add_child(_cam)
 	_cam.make_current()
+	_place_cam(0.0)
+	_live_rect = TextureRect.new()
+	_live_rect.name = "Live"
+	_live_rect.texture = _view.get_texture()
+	_live_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_live_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_live_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_live_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_live_rect)
+	_root.move_child(_live_rect, 0)   # (under the picture, which fades away off it)
+	get_viewport().disable_3d = true
 	var tw := create_tween()
 	tw.tween_property(_preview, "modulate:a", 0.0, CROSSFADE)
 	tw.tween_callback(_preview.hide)
@@ -215,30 +245,15 @@ func _go_live() -> void:
 
 
 func _keep_picture() -> void:
-	## The first live look at this arena, kept for step 1 next time: a small
-	## second view of the same world from the same place, drawn once.
-	if _cam == null or not is_instance_valid(_cam) or FileAccess.file_exists(preview_path(arena)):
+	## The first live look at this arena, kept (small) for step 1 next time.
+	if _view == null or not is_instance_valid(_view) or FileAccess.file_exists(preview_path(arena)):
 		return
-	var vp := SubViewport.new()
-	vp.size = PREVIEW_SIZE
-	vp.world_3d = _cam.get_viewport().world_3d
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var c := Camera3D.new()
-	c.fov = _cam.fov
-	c.near = _cam.near
-	c.far = _cam.far
-	vp.add_child(c)
-	add_child(vp)
-	c.global_transform = _cam.global_transform
-	c.make_current()
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var img := vp.get_texture().get_image() if is_instance_valid(vp) else null
-	if img != null and not img.is_empty():
-		DirAccess.make_dir_recursive_absolute(PREVIEW_DIR)
-		img.save_png(preview_path(arena))
-	if is_instance_valid(vp):
-		vp.queue_free()
+	var img := _view.get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	img.resize(PREVIEW_SIZE.x, PREVIEW_SIZE.y, Image.INTERPOLATE_BILINEAR)
+	DirAccess.make_dir_recursive_absolute(PREVIEW_DIR)
+	img.save_png(preview_path(arena))
 
 
 static func preview_path(id: String) -> String:
@@ -276,16 +291,21 @@ func _fly_step(delta: float) -> void:
 		_cam.fov = lerpf(_fly_fov, _player_cam.fov, s)
 	_tilt_mat.set_shader_parameter("strength", 1.0 - s)
 	if _fly >= 1.0:
+		# down in the player's eyes: the game's own view (the same picture, now
+		# with the HUD) shows through as the cover fades
 		_fly = -1.0
-		_done()
+		get_viewport().disable_3d = false
+		var tw := create_tween()
+		tw.tween_property(_root, "modulate:a", 0.0, 0.25)
+		tw.tween_callback(_done)
 
 
 func _done() -> void:
-	## Hand the screen back: the player's camera, no effect left over.
-	if _player_cam != null and is_instance_valid(_player_cam):
-		_player_cam.make_current()
-	if _cam != null and is_instance_valid(_cam):
-		_cam.queue_free()
+	## Hand the screen back: the game's own view, no effect left over.
+	get_viewport().disable_3d = false
+	if _view != null and is_instance_valid(_view):
+		_view.queue_free()
+	_view = null
 	_cam = null
 	_live = false
 	_tilt.hide()
@@ -294,9 +314,9 @@ func _done() -> void:
 
 
 func _exit_tree() -> void:
-	# (taken down early - back to the menu - the camera goes with us)
-	if _cam != null and is_instance_valid(_cam):
-		_cam.queue_free()
+	# (taken down early - back to the menu - the game's view comes back on)
+	if _live and get_viewport() != null:
+		get_viewport().disable_3d = false
 
 
 # ---------------------------------------------------------------- the paper

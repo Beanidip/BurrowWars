@@ -134,11 +134,14 @@ World...", set by the worker thread in `MapGenerator.generate` and `Arenas._buil
 `stage` ("Folding the Paper..." while meshing, "Syncing..." for a client). Step 2:
 `GameSession` meshes the map from the middle out (`start_prebuild(diorama_focus(world))`) and
 calls `show_world(world, ctl.cam, centre)`; once `VoxelWorld.prebuild_ready_near(centre, 56)`
-the preview crossfades into a live `DioramaCamera` (FOV 26, 40 degrees down, 54 off, gliding
-round the landmark, starting on the player's side), and the first live look at an arena is kept
-as its picture (a 640 x 360 `SubViewport` drawn once). Step 3, `finish()`: the camera flies down
-into `ctl.cam` over 1 s while the cards and the effect fade; then `ctl.cam.make_current()`, the
-camera and the cover are freed and `lifted` fires (the HUD's `under_cover` hides it until then).
+(and `WARM_FRAMES` after, so the shader warm-up is drawn first) the preview crossfades into the
+live diorama: a `SubViewport` ("Diorama") of the same `World3D` with its own `DioramaCamera`
+(FOV 26, 40 degrees down, 54 off, gliding round the landmark, starting on the player's side),
+shown full screen under the cards. The game behind the cover is untouched (its camera, the HUD,
+`loaded`); only the main view's `disable_3d` is on while the diorama shows. The first live look
+at an arena is kept as its picture. Step 3, `finish()`: the diorama camera flies down into
+`ctl.cam` over 1 s while the cards and the effect fade, then the main view's 3D comes back and the
+cover fades off it (with the HUD); the view is freed and `lifted` fires.
 The `TiltShift` rect: a sharp band over the middle 35%, a blur ramp to the edges, +13%
 saturation, warm contrast, a warm vignette; its taps come from `Graphics.PROFILES[*]
 ["tilt_taps"]` (9 Papercraft, 5 Lite and Smooth, 0 Potato: no blur, the framing and vignette
@@ -1326,7 +1329,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
-| **Tilt-shift diorama loading screen**: the arena's kept picture or graph paper, then a live miniature camera gliding round the middle of the map (meshed first), a tilt-shift shader by Graphics level (9 / 5 / 0 taps), a taped index card (map, seed, mode, stage, progress) and a tilted tip note; flies down into the player's camera | `loading_screen.gd`, `tilt_shift_diorama.gdshader`, `Graphics.PROFILES` `tilt_taps`, `MapGenerator.build_stage`, `VoxelWorld.prebuild_ready_near`, `GameSession.diorama_focus`, `Hud.under_cover`; test `loading_diorama`; `tests/dev/loading_shot` | (this commit) |
+| **Tilt-shift diorama loading screen**: the arena's kept picture or graph paper, then a live miniature camera gliding round the middle of the map (meshed first), a tilt-shift shader by Graphics level (9 / 5 / 0 taps), a taped index card (map, seed, mode, stage, progress) and a tilted tip note; flies down into the player's camera | `loading_screen.gd`, `tilt_shift_diorama.gdshader`, `Graphics.PROFILES` `tilt_taps`, `MapGenerator.build_stage`, `VoxelWorld.prebuild_ready_near`, `GameSession.diorama_focus`; test `loading_diorama`; `tests/dev/loading_shot` | (this commit) |
 | **Four new arenas**: Rat Metropolis (boulevards, tenements, skybridges, Grand Cheese Plaza, storm drains, tin-can citadels), The Cheese Moon (terraced impact crater with two ramps, Swiss craters and sinkholes, mesas, canyon, moonbase, wrecks), The Bedroom (giant bed with blanket ramp, stepped dresser drawers, lamp overlook, books, toy blocks, rug, joist crawlspace), The Office Desk (boxes, monitor riser, keyboard keycaps, mug, file organizer, cable-tray highways, cutting mat, grommets); 14 arenas in all | `scripts/world/arenas/{rat_metropolis,cheese_moon,the_bedroom,the_office_desk}.gd`, `Arenas.LIST`, `arena_shot.gd` `VIEWS`; tests `arena_cave_networks`, `arena_microvoxel_props`, `arena_moon_pads`, `microvoxel_prop_library` | `61db385` |
 | **Moon pads**: an open centre pad and 3-4 mirrored open-sky 3 x 3 side pads per half on every arena; the cabin's chimney is an open flue, the basement's bongs moved off the middle | `ArenaKit.lay_moon_pads`, `MoonCheese.pads` / `pad_y`, `Match` | `c596af3` |
 | **Carved props** in settlements (shrine + arches), dens, hideouts (furniture, gargoyle, mosaic), smugglers' runs and ladder shafts (lantern arches), caverns (statues) | `ArenaKit.dress*`, `furnish`, `_dress_caverns` | `2f9f888` |

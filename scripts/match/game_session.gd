@@ -244,7 +244,6 @@ func _ready() -> void:
 	hud.m = m
 	hud.rat = player
 	hud.ctl = ctl
-	hud.under_cover = loading != null   # (the loading screen's diorama shows the world: no HUD over it)
 	add_child(hud)
 	if net is NetClient:
 		(net as NetClient).notice.connect(func(text: String) -> void: ctl.notice.emit(text))
@@ -272,9 +271,6 @@ func _ready() -> void:
 		# the middle of the map first: the loading screen's diorama looks at it
 		var centre := diorama_focus(m.world)
 		loading.show_world(m.world, ctl.cam, centre)
-		loading.lifted.connect(func() -> void:
-			if hud != null and is_instance_valid(hud):
-				hud.under_cover = false)
 		m.world.start_prebuild(centre)
 	else:
 		m.world.rebuild_near(player.position, 56.0)   # the rest of this big map streams in over the next frames
