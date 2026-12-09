@@ -14,6 +14,10 @@ const VIEWS := {
 	"cabin": [[Vector3(18, 56, 40), Vector3(60, 44, 63)], [Vector3(50, 42, 72), Vector3(62, 40, 56)]],
 	"mushroom": [[Vector3(8, 52, 20), Vector3(40, 46, 64)], [Vector3(26, 40, 86), Vector3(40, 50, 104)]],
 	"pinball": [[Vector3(22, 56, 63), Vector3(55, 45, 63)], [Vector3(32, 46, 30), Vector3(10, 44, 46)]],
+	"rat_metropolis": [[Vector3(28, 62, 40), Vector3(60, 34, 64)], [Vector3(29, 36, 30), Vector3(29, 34, 70)], [Vector3(46, 48, 48), Vector3(30, 52, 80)]],
+	"cheese_moon": [[Vector3(30, 58, 40), Vector3(63, 28, 64)], [Vector3(20, 40, 60), Vector3(10, 34, 90)], [Vector3(46, 40, 20), Vector3(28, 32, 50)]],
+	"the_bedroom": [[Vector3(44, 56, 90), Vector3(14, 46, 56)], [Vector3(40, 52, 40), Vector3(37, 40, 10)], [Vector3(36, 48, 72), Vector3(58, 44, 60)]],
+	"the_office_desk": [[Vector3(56, 54, 24), Vector3(32, 38, 50)], [Vector3(40, 46, 86), Vector3(28, 36, 100)], [Vector3(22, 48, 70), Vector3(40, 34, 72)]],
 }
 
 var main: Node

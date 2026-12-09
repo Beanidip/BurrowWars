@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased - Maps, caves and the microvoxel kit (`a1-sauce`)
+
+From the six reference blueprints. Four new 180-degree mirrored arenas (14 in all), a cave
+overhaul for every arena, a carved prop library and Moon Cheese landing pads.
+
+| Change | Files |
+|---|---|
+| **Rat Metropolis**: a cobbled city - a boulevard and cross streets made for conveyor runs, hollow brick and stone tenements (2-4 storeys, ladders through every floor, dens on the landings, walkable roofs), matchbox skybridges, a clocktower and a tin-can water tower, the Grand Cheese Plaza (gold mosaic ring, carved fountain and signpost, Cheese-King statue, lantern arches, market stalls, open centre pad), street-grate storm-drain catacombs into the caves, tin-can citadel bases with two wide gates | `scripts/world/arenas/rat_metropolis.gd` |
+| **The Cheese Moon**: a porous cheese-rock crust; a terraced Meteor Impact Crater in the middle (open floor for the Moon Cheese, two road ramps out), Swiss-cheese craters (two sinkholes with ladders down to crystal pockets), hollowed mesas with arches and dens, a canyon with Swiss-cheese bridges, a moonbase dome, solar panels and a radio mast, a wrecked lunar lander and moon rover (dens) | `scripts/world/arenas/cheese_moon.gd` |
+| **The Bedroom**: a giant bed (blanket top 16 up, pleated blanket ramp, a ladder up a leg, headboard lookout, dust-bunny hollow under it), a dresser with drawers pulled out in steps (sock-drawer dens), a desk-lamp overlook, a hardcover book stack (den inside), toy-block towers and a ruler bridge, a shoebox den, a toy chest, the woven rug in the middle, baseboard mouse-holes into a joist crawlspace that joins the caves. Furniture insides are painted blocks you can tunnel and chisel through | `scripts/world/arenas/the_bedroom.gd` |
+| **The Office Desk**: inbox-tray bases, stacked kraft boxes (dens, a lookout), a stapler, a tape dispenser, a pencil cup, a monitor riser overpass with Post-it ramps, keycap stepping stones, a hollow coffee mug den, a file organizer with den slots, binder-clip arches, flat rimmed cable-tray highways, the teal cutting mat in the middle, desk grommets down to the caves | `scripts/world/arenas/the_office_desk.gd` |
+| The four are in `Arenas.LIST`, so they appear in Game Setup > Map, Free Build, the Menagerie and hosted games; screenshot views | `scripts/world/arenas.gd`, `tests/dev/arena_shot.gd` |
+| **Cave overhaul** on every arena: 15 networks per half on three tiers (upper crawlspaces, mid grand caverns 7-12 wide looped by 3 x 3 tunnels with 1-2 level conveyor arteries, a deep abyssal tier), 4-5 marked ladder shafts (lantern arches over three), four dry crystal-lit undersea pockets on the Volcanic Ocean, and five biomes seeded per room and weighted by theme: Crystal Geode, Glowing Mushroom Grotto, Flooded Cistern, Collapsed Rat Mine, Obsidian & Magma Chasm | `scripts/world/arena_kit.gd`, `scripts/world/arenas/ocean.gd` |
+| **Microvoxel prop library**: six signature carved props (Cheese-King statue, shrine and altar, bevelled arch and lantern, furniture set, fountain and signpost, trim / gargoyle / mosaic) and their modular pieces, all within the Pantograph's 9 x 9 x 9; `ArenaKit.stamp_microvoxel_prop(id, origin, rotation_steps)`; carvings turn round with the half copy (microvoxels to 6 - mx, my, 6 - mz) | `scripts/world/microvoxel_props.gd` (new), `scripts/world/arena_kit.gd`, `scripts/world/map_generator.gd` |
+| Props placed on every arena (8-12 a half): shrines flanked by arches in settlements, furniture, gargoyles and mosaics in dens and hideouts, arches over runs and shafts, statues in the caverns; the lobby's **Chisel Art Gallery** shows all six on labelled pedestals beside a free Chisel and Pantograph | `scripts/world/arena_kit.gd`, lobby |
+| **Moon pads**: every arena keeps the centre column open to the sky (a pad over liquid) and lays 3-4 mirrored open-sky 3 x 3 side pads a half that a rat can reach; side Moon Cheese drops use them. The cabin's chimney became an open flue and the basement's bongs moved off the middle so the centre is reachable | `scripts/world/arena_kit.gd`, `scripts/world/arenas.gd`, `scripts/match/moon_cheese.gd`, `scripts/match/match.gd`, `cabin.gd`, `basement.gd` |
+| A carrying bot no longer detours for cheese on another level (it dug after buried cheese on some seeds) | `scripts/actors/bot_brain.gd` |
+| Tests `arena_cave_networks`, `arena_microvoxel_props`, `microvoxel_prop_library`, `arena_moon_pads`; the arena tests run on all 14; `moon_spots` checks the centre pad height | `tests/test_runner.gd`, `tests/smoke_runner.gd` |
+| Docs: `docs/ARENAS.md` (caves, biomes, props, pads, the four arenas, checks), `docs/DEV_GUIDE.md` | `docs/` |
+
 ## Unreleased - Celestial Moon Cheese (branch `feat/celestial-moon-cheese`)
 
 Cut from `a1-sauce` and merged back into it, with `chore/fast-check-gate`. `Net.PROTOCOL` 20.

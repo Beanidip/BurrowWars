@@ -1,5 +1,5 @@
 class_name Arenas
-## The themed arenas picked from the map dropdown (Game Setup > Map): ten
+## The themed arenas picked from the map dropdown (Game Setup > Map): fourteen
 ## handmade settings at rat scale, playable in every mode. Each is built by a
 ## script in scripts/world/arenas/ (an ArenaKit) and run through generate():
 ##
@@ -30,6 +30,10 @@ const LIST := [
 	["cabin", "Cabin in the Woods", preload("res://scripts/world/arenas/cabin.gd")],
 	["mushroom", "Mushroom Forest", preload("res://scripts/world/arenas/mushroom.gd")],
 	["pinball", "Pinball Arcade", preload("res://scripts/world/arenas/pinball.gd")],
+	["rat_metropolis", "Rat Metropolis", preload("res://scripts/world/arenas/rat_metropolis.gd")],
+	["cheese_moon", "The Cheese Moon", preload("res://scripts/world/arenas/cheese_moon.gd")],
+	["the_bedroom", "The Bedroom", preload("res://scripts/world/arenas/the_bedroom.gd")],
+	["the_office_desk", "The Office Desk", preload("res://scripts/world/arenas/the_office_desk.gd")],
 ]
 
 const MIN_SCRAP_HALF := 60          # scrap blocks per half at least (a Scrap Race needs plenty)

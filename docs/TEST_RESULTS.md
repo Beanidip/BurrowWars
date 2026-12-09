@@ -33,7 +33,7 @@ Every rule that changes the game, mode by mode: terrain, digging and building, c
 scoring, classes and abilities, the workshop, inventory and pockets, every gadget, trap,
 machine and gear, water and lava, bots finishing whole matches, Cheese Race, Scrap Race,
 the Mechanical Menagerie (raids, nests, the roster and bosses, sentries, the Pump Gun,
-wrench and their upgrades), the ten arenas (fair, connected, reachable secrets), modifiers
+wrench and their upgrades), the fourteen arenas (fair, connected, reachable secrets), modifiers
 and extras, the career and unlocks, hats and Paper Stocks, settings, saves, the tutorial,
 controller input, anti-cheat and network snapshots. Each test is a `test_` function in
 `tests/test_runner.gd`, named for what it checks.

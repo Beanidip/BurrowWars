@@ -58,7 +58,7 @@ func _ready() -> void:
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
-		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "crystal_glow_tracks_crystals",
+		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
 		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
 	]
 	if not _registry_ok(tests):
@@ -9600,7 +9600,7 @@ func _arena_world(id: String, map_seed := 4242, mm := false, routes := false) ->
 func test_arenas_fair_and_connected() -> void:
 	var sx := VoxelWorld.SX
 	var sz := VoxelWorld.SZ
-	check(Arenas.ids().size() == 10, "ten themed arenas")
+	check(Arenas.ids().size() == 14, "fourteen themed arenas")
 	for id: String in Arenas.ids():
 		var made := _arena_world(id)
 		var w: VoxelWorld = made[0]
@@ -9634,6 +9634,136 @@ func test_arenas_fair_and_connected() -> void:
 		w.free()
 		again.free()
 		other.free()
+
+
+func test_microvoxel_prop_library() -> void:
+	## The prebuilt chisel-art props: the six signature pieces, every piece
+	## small enough for the Pantograph (9 x 9 x 9) whichever way it is turned,
+	## each stamping genuine carved blocks.
+	check(MicroProps.SIGNATURE.size() == 6, "six signature props")
+	for id: String in MicroProps.LIST:
+		for rot in 4:
+			var size := MicroProps.size_of(id, rot)
+			check(size.x <= 9 and size.y <= 9 and size.z <= 9, "%s (turned %d): %s fits the Pantograph" % [id, rot, size])
+		var w := VoxelWorld.new()
+		w.visual = false
+		var cells := MicroProps.stamp(w, id, Vector3i(20, 40, 20))
+		var carved := 0
+		for c: Vector3i in cells:
+			if w.micro.has(c):
+				carved += 1
+		check(not cells.is_empty() and carved >= 1, "%s: stamps %d blocks, %d of them carved" % [id, cells.size(), carved])
+		w.free()
+
+
+func test_arena_microvoxel_props() -> void:
+	## Every arena dresses its half with 8 to 12 carved props (the copy gives
+	## the other half the same), each within the Pantograph's 9 x 9 x 9, and
+	## the carving turns round exactly: block (x, y, z) to (127 - x, y,
+	## 127 - z), microvoxel (mx, my, mz) to (6 - mx, my, 6 - mz).
+	const M := Blocks.MICRO
+	for id: String in Arenas.ids():
+		var made := _arena_world(id)
+		var w: VoxelWorld = made[0]
+		var props: Array = made[1]["props"]
+		check(props.size() >= 8 and props.size() <= 12, "%s: %d carved props in a half" % [id, props.size()])
+		var big := 0
+		for pr: Array in props:
+			var size: Vector3i = pr[2]
+			if size.x > 9 or size.y > 9 or size.z > 9:
+				big += 1
+		check(big == 0, "%s: every prop fits the Pantograph" % id)
+		var carved := 0
+		var bad := 0
+		for c: Vector3i in w.micro:
+			if c.x >= VoxelWorld.SX / 2:
+				continue
+			carved += 1
+			var t := Vector3i(VoxelWorld.SX - 1 - c.x, c.y, VoxelWorld.SZ - 1 - c.z)
+			if not w.micro.has(t) or Blocks.rotate180(w.get_cell(c)) != w.get_cell(t):
+				bad += 1
+				continue
+			var a: PackedByteArray = w.micro[c]
+			var b: PackedByteArray = w.micro[t]
+			for my in M:
+				for mz in M:
+					for mx in M:
+						if a[mx + M * (mz + M * my)] != b[(M - 1 - mx) + M * ((M - 1 - mz) + M * my)]:
+							bad += 1
+		check(carved >= 8, "%s: %d carved blocks in a half" % [id, carved])
+		check(bad == 0, "%s: the carvings turn round exactly (%d mismatches)" % [id, bad])
+		w.free()
+
+
+func test_arena_cave_networks() -> void:
+	## Under every arena: 14 to 16 cave networks a half on three tiers (upper
+	## crawlspaces, mid caverns, the deep tier), at least three of the five
+	## biomes, a level conveyor artery, 4 or 5 marked ladder shafts (the
+	## Volcanic Ocean joins its undersea tunnels instead); all five biomes
+	## turn up across the arenas.
+	var all_biomes := {}
+	for id: String in Arenas.ids():
+		var made := _arena_world(id)
+		var w: VoxelWorld = made[0]
+		var built: Dictionary = made[1]
+		var nets: Array = built["caves"]
+		var tiers := {}
+		var biomes := {}
+		for n: Array in nets:
+			tiers[n[0]] = true
+			if String(n[1]) != "":
+				biomes[n[1]] = true
+				all_biomes[n[1]] = true
+		check(nets.size() >= 14 and nets.size() <= 16, "%s: %d cave networks a half" % [id, nets.size()])
+		check(tiers.has("upper") and tiers.has("mid") and tiers.has("deep"), "%s: caves on three tiers (%s)" % [id, tiers.keys()])
+		check(biomes.size() >= 3, "%s: %d cave biomes (%s)" % [id, biomes.size(), biomes.keys()])
+		check((built["arteries"] as Array).size() >= 1, "%s: a level conveyor artery" % id)
+		var shafts := int(built["shafts"])
+		check(shafts >= 4 and shafts <= 5 or id == "ocean", "%s: %d ladder shafts down" % [id, shafts])
+		w.free()
+	check(all_biomes.size() == 5, "all five cave biomes turn up (%s)" % [all_biomes.keys()])
+
+
+func test_arena_moon_pads() -> void:
+	## The Celestial Moon Cheese's landing spots on every arena: the centre pad
+	## is open to the sky and a rat walks to it from the base; 3 or 4 side pads
+	## a half, each a level 3 x 3 with open sky over it, the other half's the
+	## same turned round. (Built the way a match builds it, with the bots'
+	## walking field, which keeps only the pads a rat can reach.)
+	for id: String in Arenas.ids():
+		var made := _arena_world(id, 4242, false, true)
+		var w: VoxelWorld = made[0]
+		var built: Dictionary = made[1]
+		var door := Arenas._settle(w, Vector3i(MapGenerator.approach_point(0).floor()))
+		var field := Arenas.routes_home(w, door)
+		var c: Vector3i = built["centre_pad"]
+		var sky := c.y > 0
+		for y in range(maxi(c.y, 1), VoxelWorld.SY):
+			if w.get_block(c.x, y, c.z) != Blocks.AIR:
+				sky = false
+		check(sky and Blocks.SOLID[w.get_block(c.x, c.y - 1, c.z)] == 1, "%s: the centre pad %s is open to the sky" % [id, c])
+		check(c.y > 0 and field[Arenas._idx(c)] > 0, "%s: a rat walks to the centre pad" % id)
+		var pads: Array = built.get("moon_pads", [])
+		check(pads.size() >= 3 and pads.size() <= 4, "%s: %d side pads a half" % [id, pads.size()])
+		var open := 0
+		var mirrored := 0
+		for p: Vector3i in pads:
+			var ok := true
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					if Blocks.SOLID[w.get_block(p.x + dx, p.y - 1, p.z + dz)] == 0:
+						ok = false
+					for y in range(p.y, VoxelWorld.SY):
+						if w.get_block(p.x + dx, y, p.z + dz) != Blocks.AIR:
+							ok = false
+			if ok:
+				open += 1
+			var t := Vector3i(VoxelWorld.SX - 1 - p.x, p.y, VoxelWorld.SZ - 1 - p.z)
+			if w.get_block(t.x, t.y, t.z) == Blocks.AIR and Blocks.SOLID[w.get_block(t.x, t.y - 1, t.z)] == 1 and field[Arenas._idx(p)] > 0:
+				mirrored += 1
+		check(open == pads.size(), "%s: every side pad is level with open sky (%d of %d)" % [id, open, pads.size()])
+		check(mirrored == pads.size(), "%s: each side pad has its twin across the middle, and a rat walks to it" % id)
+		w.free()
 
 
 func test_arenas_rat_secrets() -> void:

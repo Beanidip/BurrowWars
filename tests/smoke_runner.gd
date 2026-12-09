@@ -598,7 +598,7 @@ func _run() -> void:
 	var every_arena := true
 	for a: Array in Arenas.LIST:
 		every_arena = every_arena and map_items.has("Arena: " + String(a[1]))
-	check(every_arena, "the ten themed arenas are in the map dropdown (%s)" % ", ".join(map_items))
+	check(every_arena, "the fourteen themed arenas are in the map dropdown (%s)" % ", ".join(map_items))
 	menu._map_pick.select(3)
 	check(menu._selected_arena() == String(Arenas.LIST[2][0]) and menu._selected_map() == "", "picking an arena in the dropdown chooses it (%s)" % menu._selected_arena())
 	menu._map_pick.select(0)

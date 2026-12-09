@@ -15,7 +15,7 @@ Other docs, linked rather than copied here:
 | `docs/CONTROLS.md` | Every control, the HUD explained, with screenshots from `tests/dev/guide_shots.gd` |
 | `docs/GAME_DESIGN.md` | Rules as implemented: modes, Extras, Modifiers, hats, results screen, gear |
 | `docs/MECHANICAL_MENAGERIE.md` | The co-op mode in full: roster, raids, tools, sentries, architecture |
-| `docs/ARENAS.md` | The ten themed arenas, how they are built and checked |
+| `docs/ARENAS.md` | The fourteen themed arenas, how they are built and checked |
 | `docs/BALANCE.md` / `docs/balance.csv` | Every tunable number and where it lives |
 | `docs/HUD_MESSAGES.md` | Every text that can appear on the top-right sticky note |
 | `docs/KNOWN_ISSUES.md` | Honest list of rough edges |
@@ -412,12 +412,31 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
   Both teams always get identical terrain and resources. `GROUND` = 32 (base platform level).
 - Themed arenas: `Arenas.LIST` (`scripts/world/arenas.gd`) maps an id to a name and a script in
   `scripts/world/arenas/`: `house`, `garden`, `sewer`, `ocean`, `dumpster`, `kitchen`, `basement`,
-  `cabin`, `mushroom`, `pinball`. Each script `extends ArenaKit` and overrides `build()` (team 0's
+  `cabin`, `mushroom`, `pinball`, `rat_metropolis`, `cheese_moon`, `the_bedroom`,
+  `the_office_desk` (14). Each script `extends ArenaKit` and overrides `build()` (team 0's
   half only; writes at `x >= HALF` are ignored) and optionally `extra_resources()`,
   `cave_top()`, `cave_links()`. `Arenas.generate` then stamps the bases, tops up cheese and scrap,
   mirrors the half, seals liquids and (Menagerie) picks the colony corner and up to
   `NEST_SLOTS` = 10 nest sites. Randomness only via the kit's `rng` (seeded from the match seed)
   and `pick` / `pick_n`. Details: `docs/ARENAS.md`.
+- Shared underground pass (`ArenaKit.underground`, after `build()`): `_caves` (15 networks per
+  half on three tiers - 5 upper crawlspaces, 6 mid caverns looped by 3 x 3 tunnels with 1-2
+  level **arteries**, 4 deep rooms; `tiers()`), `_cave_doors` (4-5 marked ladder shafts, or the
+  arena's `cave_links()` pockets), `_biomes` (geode, grotto, cistern, mine, magma per room,
+  weighted by `BIOME_WEIGHTS[arena_id]`), `_riches`, mushrooms, `rat_secrets`, `_dress_caverns`
+  (carved props up to 8 a half), `lay_moon_pads`. `Arenas.generate` returns `caves`,
+  `arteries`, `shafts`, `props`, `centre_pad` and `moon_pads` (only the reachable pads when the
+  bots' walking field is built) alongside `nests`, `secrets` and `routes`.
+- **Carved props** (`MicroProps`, `scripts/world/microvoxel_props.gd`): six signature 7x7x7
+  chisel-art props (`MicroProps.SIGNATURE`) plus their modular pieces, each within 9 x 9 x 9.
+  Stamp with `ArenaKit.stamp_microvoxel_prop(id, origin, rotation_steps)`, or `dress` /
+  `dress_wall` / `dress_floor` / `furnish`; capped at `PROPS_PER_HALF` = 12. The half copy turns
+  carvings with `MapGenerator.rotate_mask` ((mx, my, mz) -> (6 - mx, my, 6 - mz)). The lobby's
+  Chisel Art Gallery shows all six.
+- **Moon pads:** `centre_pad` (open sky at (63, 63), a pad laid over liquid) and up to
+  `MOON_PADS` = 4 level open-sky 3 x 3 side pads per half; `Match` hands them to
+  `MoonCheese.pads`, which picks the seeded side spot from them (`MoonCheese.pad_y` for the
+  centre).
 - The Menagerie defaults to **The Cavern Fields** (`CavernFields.generate`), or the Island
   (`mm_map: "island"`), or any themed arena.
 - Maps are generated on a worker thread before the session is built (`MapGenerator.warm`,
@@ -1178,9 +1197,15 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 `wire`, `curio`, `record_den`; randomness only from `rng` / `pick` / `pick_n`), then an entry
 `[id, name, preload(...)]` in `Arenas.LIST`. The map dropdown, `Arenas.ids()` and every arena test
 (`arenas_fair_and_connected`, `arenas_menagerie_both_bases`, `arenas_carriers_get_home`,
-`arenas_riches_and_caves`, `arenas_rat_secrets`) pick it up. Check with `arena_check`,
-`arena_secrets`, `arena_stats` and `arena_shot` (`ARENA=<id>`); add camera views to
-`arena_shot.gd` `VIEWS`.
+`arenas_riches_and_caves`, `arenas_rat_secrets`, `arena_cave_networks`,
+`arena_microvoxel_props`, `arena_moon_pads`) pick it up; `arenas_fair_and_connected` also
+checks the count (`Arenas.ids().size()`), and the smoke test the dropdown. Leave the column at
+(63, 63) open to the sky; name the arena's own drains or holes in `cave_links()`; give it a
+biome mix in `ArenaKit.BIOME_WEIGHTS`. Check with `arena_check`, `arena_secrets`, `arena_stats`
+and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
+**Carved prop:** sculpt it in `MicroProps.sculpt` (a `Canvas` of 7x7x7 cells per block), add
+`[title, size]` to `MicroProps.LIST` (keep it within 9 x 9 x 9), and place it with `dress`;
+`microvoxel_prop_library` and `arena_microvoxel_props` cover it.
 
 ### 5.6 Cosmetics
 
@@ -1279,6 +1304,11 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 | Change | Where | Commit |
 |---|---|---|
+| **Four new arenas**: Rat Metropolis (boulevards, tenements, skybridges, Grand Cheese Plaza, storm drains, tin-can citadels), The Cheese Moon (terraced impact crater with two ramps, Swiss craters and sinkholes, mesas, canyon, moonbase, wrecks), The Bedroom (giant bed with blanket ramp, stepped dresser drawers, lamp overlook, books, toy blocks, rug, joist crawlspace), The Office Desk (boxes, monitor riser, keyboard keycaps, mug, file organizer, cable-tray highways, cutting mat, grommets); 14 arenas in all | `scripts/world/arenas/{rat_metropolis,cheese_moon,the_bedroom,the_office_desk}.gd`, `Arenas.LIST`, `arena_shot.gd` `VIEWS`; tests `arena_cave_networks`, `arena_microvoxel_props`, `arena_moon_pads`, `microvoxel_prop_library` | (this commit) |
+| **Moon pads**: an open centre pad and 3-4 mirrored open-sky 3 x 3 side pads per half on every arena; the cabin's chimney is an open flue, the basement's bongs moved off the middle | `ArenaKit.lay_moon_pads`, `MoonCheese.pads` / `pad_y`, `Match` | `c596af3` |
+| **Carved props** in settlements (shrine + arches), dens, hideouts (furniture, gargoyle, mosaic), smugglers' runs and ladder shafts (lantern arches), caverns (statues) | `ArenaKit.dress*`, `furnish`, `_dress_caverns` | `2f9f888` |
+| **Cave overhaul**: 15 networks per half on three tiers, 3 x 3 loops and level arteries, 4-5 marked shafts, five biomes (geode, grotto, cistern, mine, magma); four dry undersea pockets on the Volcanic Ocean | `ArenaKit._caves`, `_cave_doors`, `_biomes`, `ocean.gd` | `e084961` |
+| **Microvoxel prop library** (six signature 7x7x7 chisel-art props, 9 x 9 x 9 max) and the lobby's Chisel Art Gallery; carvings mirror 180 degrees | `MicroProps`, `ArenaKit.stamp_microvoxel_prop`, `MapGenerator.rotate_mask`, lobby | `5410ea6` |
 | **Celestial Moon Cheese** (branch `feat/celestial-moon-cheese`): gizmo-only sky drops in Cheese Race and Scrap Race - one at dead centre (2 cheese, 2x Express bonus), one per side on seed-varied 180-degree mirrored spots (1 cheese, 1.5x); every drop on the centre of one block; first at 45 s (30 s after Setup), then every 60 s; crumbles after 30 s untouched unless a gizmo gets it first; too hot for paws and gloves, moved by springs, conveyors, grenades, TNT and cannons; bounces out of lava, re-drops when out of bounds; Setup checkbox, `--no-moon` | `MoonCheese`, `Match.moon`, `CheeseExpress.expressable` / `bank`, `MatchView._make_moon`, `Config.MOON_*`; `Net.PROTOCOL` 20; tests `moon_*` | (this commit) |
 | **Capture the Cheese** (branch `feat/capture-the-cheese`): a fourth mode - steal the enemy's Giant Cheese Wheel and bring it to your pedestal while yours is home; Team Haul speeds (45/65/80/92%), Heavy Shove, drops on bonks / traps / lava, instant return and 20 s auto-return, 45 s stalemate spotlight; setup page, `--mode capture_the_cheese`, HUD line, results tallies, bots with Offense / Escort / Defense roles | `CaptureSystem`, `CaptureView`, `Rat.haul`, `Config.CTC_*`, `BotBrain._capture_retarget`; `Net.PROTOCOL` 18; tests `ctc_*` | (this commit) |
 | **Cheese Express** (branch `feat/cheese-express`): loose cheese moved by springs, wall springs, conveyors, Impulse Grenades or a cannon glows and banks itself in any base, with bonus scrap (net distance x unique gizmos) to that team's pool; callouts, hijacks, CHEESE ENGINEER ribbon | `CheeseExpress`, `Match._step_pickups`, `Match.gizmo_team`, `SiegeSystem.barrel_cheese`, `MatchView._express_look`; `Net.PROTOCOL` 17; tests `express_*` | (this commit) |
@@ -1348,11 +1378,15 @@ Also:
    tools/check.sh --fast /path/to/godot   # the FAST unit subset, about 11 s
    tools/check.sh /path/to/godot          # everything, including multiplayer
    ```
-2. Playtest the Menagerie nights 3-6 (about 42 machines with four rats on night 3) and the
+2. Playtest the four new arenas (Rat Metropolis, The Cheese Moon, The Bedroom, The Office
+   Desk) in a race, a Scrap Race and the Menagerie: route lengths, how often the Moon Cheese
+   side pads get contested, whether the Cheese Moon's crater (ramps only) is too much of a
+   trap, and the new cave biomes' lighting on the Potato graphics level.
+3. Playtest the Menagerie nights 3-6 (about 42 machines with four rats on night 3) and the
    upgrade prices (25 / 50 / 90); check the bosses still threaten with upgrades bought; is a
    3 s raid (`Config.RAID_TIME`) too fast alone on defence?
-3. When the user asks: rebuild the Windows exe (bump `config/version`), then update `main`.
-4. Then the brainstorm items (pending; not yet written down in the repo). Standing candidates from
+4. When the user asks: rebuild the Windows exe (bump `config/version`), then update `main`.
+5. Then the brainstorm items (pending; not yet written down in the repo). Standing candidates from
    `docs/NEXT_SESSION.md`: a "Report a bug" link and the log location in the menu, one public
    `wss://` server in `servers.json`, bots using abilities / machines / Mobile TNT, Steam
    (GodotSteam), and splitting the big files.

@@ -1,6 +1,6 @@
 # Themed arenas
 
-Ten handmade maps at rat scale, picked from **Game Setup > Map** (and the Free Build map row):
+Fourteen handmade maps at rat scale, picked from **Game Setup > Map** (and the Free Build map row):
 "Arena: Inside a House" and so on, listed after "New map from the seed" (in the Menagerie,
 after "Cavern Fields (new)" and "Island (new)": one dropdown for every map, with the seed box
 beside it). They work in every
@@ -8,7 +8,9 @@ mode: Cheese Race, Scrap Race, Mechanical Menagerie, Free Build, the tutorial-fr
 modes, hosted online games and the playground lobby.
 
 Code: `scripts/world/arenas.gd` (the list, the build pipeline, route checks, nest sites),
-`scripts/world/arena_kit.gd` (the building kit), `scripts/world/arenas/<id>.gd` (one per arena).
+`scripts/world/arena_kit.gd` (the building kit, the caves, the props pass, the Moon pads),
+`scripts/world/arenas/<id>.gd` (one per arena), `scripts/world/microvoxel_props.gd` (the
+carved prop library).
 
 ## Scale
 
@@ -48,16 +50,36 @@ change made to it since (late joiners too), so everyone has the same layout.
 
 Run after the arena's own `build()`, so every map gets it:
 
-- **Caves.** Nine cave networks per half, of the same kind as the generated map's: a room
-  deep in the ground sending two or three winding tunnels off, which rise, fall and fork.
-  They only carve natural ground (dirt, stone, grass) below the floors, crawlspaces and drains
-  (`cave_top()`, F - 9; the Volcanic Ocean keeps them under its seabed at F - 15), never next to
-  water and never within 22 blocks of a base. The bottom few layers fill with lava, as on the
-  generated map.
-- **Ladder shafts.** Up to three per half, from open walking floor down to the nearest cave
-  room: a 2 x 2 shaft with a ladder, a walking tunnel from its foot into the room, and a stone
-  rim with obsidian corners and a glow lamp round the top so you can spot it. The Volcanic
-  Ocean has too little open floor, so its caves join the undersea tunnel (`cave_links()`).
+- **Caves.** 15 cave networks per half (`ArenaKit.underground`), on three tiers. They only
+  carve natural ground (dirt, stone, grass) below `cave_top()` (F - 9; the Volcanic Ocean keeps
+  them under its seabed at F - 15), never next to water and never within 22 blocks of a base.
+  - **Upper crawlspaces** (5): small rooms just under `cave_top()` with winding crawl tunnels,
+    each joined to the cavern below by a 2 x 2 ladder chimney or a walking tunnel. Flanking
+    routes, pipe runs and dirt-plugged secrets live up here.
+  - **Mid-depth grand caverns** (6): flat-floored domes 7 to 12 blocks across and 4 to 7 tall,
+    each looped to its two nearest neighbours by 3 x 3 walking tunnels. One or two of those
+    loops per half are **arteries**: dead level, at least 14 long and 3 wide, ready for an
+    underground Cheese Express conveyor run. The 3-wide tunnel mouths make defensive chokepoints.
+  - **Deep abyssal tier** (4): low rooms near the bottom, joined to the mid caverns by stair
+    tunnels, with lava layers in the bottom few cells as on the generated map.
+- **Cave biomes.** Each mid and deep room gets one of five biomes, seeded per room and weighted
+  by arena theme (`ArenaKit.BIOME_WEIGHTS`; the first four mid rooms always cover four
+  different biomes and the first deep room is always magma, so every half has variety). The
+  copy gives the other half the same rooms.
+  | Biome | What's in it |
+  |---|---|
+  | **Crystal Geode Cavern** | Cyan glow crystals all over the vault, obsidian seams, a stepped stone-and-obsidian pedestal with a cheese on top |
+  | **Glowing Mushroom Grotto** | Grass floor terraced at the edges, a 5 x 5 speed mushroom (3 x 3 in low rooms) and smaller ones, glow light shafts |
+  | **Flooded Cistern** | A sealed channel of water 2 deep (never near a base or the lava), stepped stone piers, a dry brick catwalk across, a dry stash alcove |
+  | **Collapsed Rat Mine** | Timber-framed 3 x 3 corridors (flat, good for conveyors), exposed scrap veins, crate piles, a dirt-plugged bonus cache |
+  | **Obsidian & Magma Chasm** | A lava floor walled in by solid ground, obsidian stepping pillars, a narrow stone bridge across, obsidian and cheese seams in the walls |
+- **Ladder shafts.** 4 or 5 per half, from open walking floor down to a mid cavern: a 2 x 2
+  shaft with a ladder, a walking tunnel from its foot, and a stone rim with obsidian corners
+  and a glow lamp round the top so you can spot it. The first three get a carved lantern arch
+  over the top. Arenas with their own way down name it in `cave_links()`, and each link gets a
+  dry pocket lit by four crystals and a walking tunnel to the nearest cavern: the Volcanic
+  Ocean's four undersea pockets, Rat Metropolis's storm drain, The Cheese Moon's sinkholes,
+  The Bedroom's joist crawlspace and The Office Desk's grommets.
 - **Riches.** In every 16 x 16 sector away from the base: a scrap vein in a cave wall, a cheese
   in a cave wall with a glow crystal over it, and in half of them an obsidian seam. They are
   always set where they touch the cave, so you can see them. Glow crystals cast real cyan
@@ -117,6 +139,14 @@ hollow and lived in, and the ground hides the rats' works.
   - Cabin: a nest under the bottom bunk, a junk den in the crawlspace, a den in each shed.
   - Mushroom Forest: bedding on every floor of the giant mushrooms, a nest at the top, dens
     in the hollow logs, curios in the big stems.
+  - Rat Metropolis: a den on one or two landings of every tenement, a den in the clocktower's
+    clock room, cheese on the market stalls and the water tower.
+  - The Cheese Moon: a den off the arch in each mesa, an electronics den in the moonbase
+    dome and the lunar lander, a junk den in the rover.
+  - The Bedroom: a den under the bed among the dust bunnies, sock-drawer dens in two of the
+    dresser drawers, a paper den inside the book stack, dens in the shoebox and toy chest.
+  - The Office Desk: paper dens in the stacked boxes, a kitchen den in the coffee mug, paper
+    dens in two of the file organizer's slots.
   - Pinball Arcade: each cabinet has a circuit-board floor (traces of scrap and gold, chips)
     and a nest under the marquee, joined by ladders up from the coin room and out the roof,
     with a hole gnawed onto the control panel.
@@ -127,6 +157,53 @@ hollow and lived in, and the ground hides the rats' works.
 - **Scale.** Everything is built round a one-block rat: tunnels are two high, stairs drop one
   block every two steps, nests are one high with a doorway, and bedding never fills a
   two-high passage.
+
+### Carved props (microvoxel chisel art)
+
+Every arena is dressed with genuine carved blocks from the prop library
+(`scripts/world/microvoxel_props.gd`, class `MicroProps`): each block is a chiselable material
+(dirt, grass, stone, brick, ice, obsidian) or a painted block with a 7 x 7 x 7 carving mask, so
+players can chisel them further, paint them or copy them whole with the Pantograph. Every prop
+fits inside 9 x 9 x 9 blocks whichever way it is turned.
+
+| Prop id | Size (x y z) | What it is |
+|---|---|---|
+| `cheese_king_statue` | 2 x 3 x 2 | A bevelled obsidian pedestal and a carved stone rat knight holding a glowing gold cheese wedge aloft, with a tiny gold crown |
+| `cheese_shrine_altar` | 3 x 3 x 2 | A bevelled stone arch niche, a stepped brick altar, candles, a cyan crystal inlay, a carved cheese offering |
+| `beveled_arch_lantern` | 3 x 4 x 1 | A brick and stone chamfered archway with a sculpted hanging lantern post |
+| `rat_furniture_set` | 5 x 1 x 1 | The modular pieces side by side: `armchair`, `anvil_bench`, `table_mug` (2 wide), `stool` |
+| `cheese_fountain_signpost` | 4 x 3 x 3 | A stone cheese-wheel fountain with blue water and a painted NEST / CHEESE / VAULT signpost (`fountain`, `signpost`) |
+| `trim_gargoyle_mosaic` | 4 x 1 x 1 | The modular pieces: `corner_trim`, `gargoyle` (a wall bracket), `window_frame`, `floor_mosaic` |
+
+**Stamping.** `ArenaKit.stamp_microvoxel_prop(prop_id, origin, rotation_steps)` writes a prop
+with its lowest corner at `origin`, turned in quarter turns. `dress()` stamps only where the box
+is air on solid floor; `dress_wall()` hangs a 1-block piece on a wall; `dress_floor()` sets one
+into the floor; `furnish()` fills a room. The 180-degree copy turns the carvings with the
+blocks: block (x, y, z) goes to (127 - x, y, 127 - z) and microvoxel (mx, my, mz) inside it to
+(6 - mx, my, 6 - mz) (`MapGenerator.rotate_mask`).
+
+**Where they go.** 8 to 12 per half (16 to 24 per arena), the cap keeping the world sync light
+(carvings travel with the world snapshot, a few KB). Settlements get a carved shrine flanked by
+two lantern arches; hideouts and dens get furniture, a gargoyle and a floor mosaic; the first
+three ladder shafts and the smugglers' run entrances get a lantern arch where there is room;
+the mid caverns get statues and furniture until the half has at least 8. Rat Metropolis's
+plaza has its own fountains, statues and arches.
+
+**The lobby.** The Playground lobby has a **Chisel Art Gallery** alcove: all six signature
+props on labelled pedestals beside a free Chisel and Pantograph, so players see what carving
+can build and can copy any of them.
+
+### Moon Cheese landing pads
+
+`ArenaKit.lay_moon_pads()` (the last step of `underground()`) gives every arena:
+
+- **The centre pad.** The column at (63, 63) is left open to the sky. Whatever stands there
+  (floor, a table top, a rug) is where the Celestial Moon Cheese lands; if it is liquid, a
+  stone or obsidian pad with a causeway is laid. A rat can walk to it on every arena.
+- **Side pads.** 3 or 4 per half: level 3 x 3 tops with open sky over them, near floor height
+  first, at least 26 blocks from the base, 16 from the middle and 18 from each other; only
+  the ones a rat can walk to are kept. The copy gives the other half the same pads, so the
+  seeded pick of a side spot is always fair. The Moon Cheese picks its side spots from them.
 
 ### Fixed and shuffled
 
@@ -173,6 +250,10 @@ on every arena in 60 to 105 seconds, picking up more cheese on the way.
 | **Stoner's Basement** | A concrete floor and cinder-block walls. The long coffee table in the middle has the bong at its centre and an ashtray at each end; climb it by magazines and pizza boxes, or a ladder up a leg. Each team has a couch facing the table (room to chase about under it, cheese and coins down the cushions), a CRT TV glowing on a stand of VHS tapes (with ladders to the top), and a peace-sign poster. | Table, bong, ashtrays, couches, TVs, posters, the climbs | What's in the couch, bean bag, lava lamp, pizza boxes, beer cans (scrap), the TV's insides (fixed: a panel off by the ladder opens onto a heap of scrap, stone and obsidian with cheese in it), laundry, sump drains to the tunnels |
 | **Cabin in the Woods** | A log cabin on posts in a clearing. Under it is a crawlspace, reached through gaps in the skirting or down trapdoors. Inside are the chimney and fire in the middle, bunk beds and a pantry, with porch steps to a door on each side. Around it are pine woods over rolling ground, a creek with a log bridge, and a tool shed by each base. | Cabin (floor, walls, roof, chimney, doors, porches, bunks, pantry), creek and bridge, sheds, the lie of the land | Pines and boulders, skirting gaps, trapdoors, pantry stock, the shed's tools (scrap), the bunk mattresses (fixed: stuffed with scrap, stone, obsidian and a cheese each), toadstools |
 | **Mushroom Forest** | Giant mushrooms with hollow stems. Each has a doorway at the foot and rooms one above another, joined by a ladder that comes out onto the cap. The greatest one stands in the middle. Also hollow logs, glowing fungi, a fairy ring, and glow-lit caves below. | The giant mushrooms (sizes, rooms, ladders, doors), fairy ring | Windows, what's in the rooms, fallen logs, glowing fungi, toadstools, a hollow stump full of finds (scrap, stone, obsidian, a mushroom cap, cheese), the spring pool, deposits |
+| **Rat Metropolis** | A rat-built city on cobbles. A wide boulevard runs the length of the map with cross streets off it, made for Cheese Express conveyors. Hollow brick and stone tenements, two to four storeys, have chiselled doorways, ladders up through every floor, dens on the landings and roofs you can walk; matchbox skybridges join the roofs over the boulevard, and a clocktower and a tin-can water tower stand on top. In the middle is the **Grand Cheese Plaza**: a gold mosaic ring round an open centre pad, with a carved fountain and signpost, a Cheese-King statue on its plinth and two lantern arches on each side. Street grates and ramps drop into brick storm-drain catacombs that join the caves. Each base is a tin-can citadel with two 10-wide gates. | Streets, plaza and its props, tenements, skybridges, clocktower, water tower, citadel, storm drain | Market stalls, which landings are dens, street bins (scrap), cheese on the streets, roofs and stalls, the water tower's lid |
+| **The Cheese Moon** | A crust of porous cheese-rock over dirt and stone. In the middle is the **Meteor Impact Crater**: four terraces down to an open floor (the centre pad), its rim too high to climb except by the two road ramps that cut through it toward the bases. Around it: Swiss-cheese craters (two are sinkholes with a ladder down to a crystal-lit pocket), hollowed cheese-rock mesas with arches through them and dens inside, a canyon crossed by two Swiss-cheese bridges, a cardboard moonbase dome, solar panels and a radio mast by each base, and a wrecked lunar lander and moon rover (both dens). | The impact crater and ramps, canyon and bridges, mesas, dome, wrecks, crater field | Which craters are sinkholes, Swiss holes in the mesas, cheese in the craters and on the mesas, the rover's cargo |
+| **The Bedroom** | Floorboards over a joist crawlspace (mouse-holes in the baseboard ramp down to it, and it joins the caves). Each team has a giant bed (blanket top 16 up) with a pleated blanket draped down the side as a ramp, a ladder up a leg, a headboard lookout and a dark under-bed hollow full of dust bunnies; a dresser with its drawers pulled out in steps (ladders from drawer to drawer); a hardcover book stack with a den inside; toy-block towers joined by a ruler bridge; a shoebox den; a toy chest by the base; and a desk lamp whose joint is an overlook (F + 25). The woven rug in the middle is left open. The furniture's insides are painted blocks, so you can tunnel and chisel through the mattress, books and boxes. | Bed, dresser, lamp, books, toy blocks, shoebox, toy chest, rug, crawlspace | Which drawers are dens, dust bunnies, dice on the rug, cheese on the bed, dresser and floor |
+| **The Office Desk** | A kraft-paper desktop. Each base is an inbox tray with two 10-wide gaps. Around it: stacked kraft boxes (dens, a ladder up through them to a lookout), a stapler and tape dispenser, a pencil cup, a monitor riser (an overpass on legs, Post-it note ramps up both ends), a giant keyboard whose keycaps are stepping stones, a hollow coffee mug (a den at the bottom, a ladder up to the rim), a file organizer whose slots are dens, binder-clip arches over a cable tray, and long flat rimmed cable-tray highways for conveyors. The teal cutting mat in the middle is left open. Desk grommets drop by ladder to crystal pockets in the under-desk caves. The props' insides are painted blocks you can dig and chisel. | Every prop, the trays, the mat | Which box floors and file slots are dens, paper balls and clips, cheese and scrap on the props |
 | **Pinball Arcade** | A carpeted floor with three tall arcade cabinets per team. Each cabinet has a coin door into a room of coins, a stool up to the control panel, and a glowing screen. The two-ended pinball table in the middle stands 13 blocks up, with ramps from the floor, flippers, a drain hole (a quick way down), bumpers (wall springs that shove you), slingshots, a raised lane and glass rails. A claw machine holds plush toys and cheese. | Cabinets, the pinball table and everything on it, ramps, claw machine | Steel balls on the playfield (scrap), popcorn, cabinet coins, a bucket of tokens (scrap, cheese), gum, soda puddles |
 
 ## Checks
@@ -182,9 +263,16 @@ on every arena in 60 to 105 seconds, picking up more cheese on the way.
   - `arenas_menagerie_both_bases`: on every arena, with the colony in each corner, there are ten nests, each round the far base with a walking route to the vault. A Menagerie match on an arena gets its nest sites.
   - `arenas_carriers_get_home`: on every arena, a rat spawns on its base floor, and a bot (the real controller) carries cheese from the enemy's door home.
   - `arenas_riches_and_caves`: on every arena, cheese and scrap are in at least 24 of the half's 32 sectors, at least a third of the cheese shows, there are caves under at least 22 sectors, at least 1000 standing spots in the caves can be walked to from the base and back, and there is obsidian and small mushrooms.
+  - `arena_cave_networks`: on every arena, 14 to 16 cave networks a half on all three tiers, at least three biomes, a level artery and 4 or 5 ladder shafts (the Volcanic Ocean joins its tunnels instead); all five biomes appear across the arenas.
+  - `arena_microvoxel_props`: on every arena, 8 to 12 carved props a half, each within 9 x 9 x 9, and every carving turned round exactly onto the other half (block and microvoxels).
+  - `microvoxel_prop_library`: the six signature props exist, every prop fits the Pantograph in all four turns, and each stamps carved blocks.
+  - `arena_moon_pads`: on every arena (built as a match builds it), the centre pad is open to the sky and reachable on foot, and there are 3 or 4 side pads a half, each a level 3 x 3 with open sky, with a twin across the middle.
   - `arenas_rat_secrets`: on every arena, each dirt-plugged secret has dirt round its top and opens within 7 blocks of digging. Every team-0 den and secret can be walked to and back from the base (a settlement is reached down its chimney). Both halves have the same secrets, at least 8. There are at least 4 dens, at least 2 hideouts and one escape tunnel and one supplies room per team. Except on the Volcanic Ocean, there is a run per team, and at least 2 shortcuts and 4 caches.
-- `tests/smoke_runner.gd`: the ten arenas are in the map dropdown, and picking one chooses it. In the Menagerie the same dropdown starts with the Cavern Fields and the Island. Every setup layout (each mode, playing and hosting) fits inside its panel, start button included.
+- `tests/smoke_runner.gd`: the fourteen arenas are in the map dropdown, and picking one chooses it. In the Menagerie the same dropdown starts with the Cavern Fields and the Island. Every setup layout (each mode, playing and hosting) fits inside its panel, start button included.
 - `crystal_glow_tracks_crystals` (test_runner): the crystal lights find every glow crystal and keep up as they are mined or placed.
+  Picking the nearest crystals (every 0.2 s) costs 0.03 to 0.07 ms on most arenas and 0.16 ms
+  on the Pinball Arcade (about 1050 glow blocks); the lights stay capped by the Graphics
+  setting, so the denser geodes cost nothing extra on Papercraft, Smooth or Potato.
 - Dev rigs in `tests/dev/`:
   - `arena_check.tscn` (`ARENAS=a,b SEED=n`): build times, splits per half, routes and nests, with the Menagerie on and off.
   - `arena_shot.tscn` (`ARENA=id OUT=dir MODE=free|race|menagerie`, extra views as `SHOTS="fx,fy,fz,tx,ty,tz;..."`): screenshots, including a cave shaft from above and the cave at its foot.
@@ -205,4 +293,9 @@ Menagerie (the route search for the nests). This happens behind the loading scre
 3. Add `[id, name, preload(...)]` to `Arenas.LIST`.
 4. Hollow out the big objects with the rat kit (`den`, `nest`, `bedding`, `gnaw_hole`, `wire`,
    `curio`, `record_den`), so the den test can find them.
-5. Run `arena_check`, `arena_secrets` and the arena tests, then look at it with `arena_shot`.
+5. Leave the column at (63, 63) open to the sky (or let `lay_moon_pads` find what's there),
+   and keep at least two 3-wide ways on foot into the base corner.
+6. If the floor is too busy for ladder shafts, or the arena has its own drains or holes, name
+   points on them in `cave_links()`; give the arena a biome mix in `ArenaKit.BIOME_WEIGHTS`.
+7. Add views to `VIEWS` in `tests/dev/arena_shot.gd`.
+8. Run `arena_check`, `arena_secrets` and the arena tests, then look at it with `arena_shot`.
