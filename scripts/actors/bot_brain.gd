@@ -14,7 +14,8 @@ var m: Match
 var rat: Rat
 var rng := RandomNumberGenerator.new()
 
-var mode := "seek"               # seek | home | scrap | defend | raid
+var mode := "seek"               # seek | home | scrap | defend | raid | tinker (Menagerie: fixing or upgrading a sentry)
+var tinker_cell := Vector3i(-1, -1, -1)   # the sentry a colony bot is on its way to
 var errand := ""                 # a teammate's Squeak Ping: "escort" (follow errand_rat) or "home" (guard the vault)
 var errand_t := 0.0
 var errand_rat := -1
@@ -37,7 +38,9 @@ var mined := 0                    # scrap dug since the last visit to a stash or
 var on_route := false             # carrying home along an arena's walking route (Match.home_field)
 # a planned route (BotPath) round walls and traps: asked for when the simple
 # way gets nowhere, or an enemy trap lies ahead
-const PATH_MODES := ["home", "raid", "seek", "scrap"]
+const PATH_MODES := ["home", "raid", "seek", "scrap", "tinker"]
+## Menagerie: the order a colony bot buys its tool upgrades in (the lowest tier first)
+const MM_UPGRADE_ORDER := ["wrench_swing", "pump_speed", "pump_blast"]
 var planner: BotPath
 var path: Array[Vector3i] = []
 var path_i := 0
@@ -99,6 +102,8 @@ func think(dt: float) -> void:
 		var carrier: Variant = _pick_carrier()   # keep up with it between retargets
 		if carrier != null:
 			target = carrier
+	if _tinker():
+		return   # (at the sentry, working: stand still)
 	_track_stuck(dt)
 	planner.team = rat.team
 	planner.tick(dt)
@@ -150,21 +155,34 @@ func _retarget() -> void:
 			target = MapGenerator.base_center(rat.team) + Vector3(rng.randf_range(-4, 4), 0, rng.randf_range(-4, 4))
 			return
 		errand_t = 0.0
-	if m.menagerie.on and m.menagerie.night and rat.carried == 0:
+	if m.menagerie.on and rat.carried == 0:
 		# Mechanical Menagerie, at night: chase down machines hauling cheese
-		# off, else the nearest machine near the colony, else stand guard
+		# off, else the nearest machine near the colony; then (day or night)
+		# see to a sentry that wants repairing or upgrading; else stand guard
 		var mm := m.menagerie
 		var home := MapGenerator.base_center(0)
-		var best: Variant = null
-		var bd := 1e9
-		for a in mm.autos:
-			var d := a.position.distance_to(rat.position) - (40.0 if a.cheese > 0 else 0.0)
-			if (a.cheese > 0 or a.position.distance_to(home) < 26.0) and d < bd:
-				bd = d
-				best = a.position
-		mode = "defend"
-		target = best if best != null else home + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
-		return
+		if mm.night:
+			var best: Variant = null
+			var bd := 1e9
+			for a in mm.autos:
+				var d := a.position.distance_to(rat.position) - (40.0 if a.cheese > 0 else 0.0)
+				if (a.cheese > 0 or a.position.distance_to(home) < 26.0) and d < bd:
+					bd = d
+					best = a.position
+			if best != null:
+				mode = "defend"
+				target = best
+				return
+		var s := _sentry_to_tinker()
+		if s != null:
+			mode = "tinker"
+			tinker_cell = s.cell
+			target = _tinker_spot(s.cell)
+			return
+		if mm.night:
+			mode = "defend"
+			target = home + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+			return
 	var enemy := 1 - rat.team
 	if not m.free_mode and rat.carried == 0:
 		# defend: someone is in our vault and we are close enough to matter
@@ -377,9 +395,19 @@ func _pick_scrap(cheese: Variant) -> Variant:
 		var near_cheese: Variant = cheese if cheese != null and (cheese as Vector3).distance_to(rat.position) < 6.0 else null
 		var local: Variant = _scan_scrap(8, near_cheese)
 		return local if local != null or near_cheese != null else _nearest_scrap()
-	if m.unlimited() or rat.carried > 0 or rat.scrap >= SCRAP_ENOUGH:
+	if m.unlimited() or rat.carried > 0 or rat.scrap >= _scrap_enough():
 		return null
 	return _scan_scrap(SCRAP_REACH, cheese)
+
+
+func _scrap_enough() -> int:
+	## A bot this rich stops detouring for scrap. A colony bot wants enough
+	## for the next tier of its tools (and its reserve) as well.
+	if m.menagerie.on:
+		var want := _next_upgrade()
+		if want != "":
+			return maxi(SCRAP_ENOUGH, m.price(rat, want) + Config.BOT_MM_RESERVE)
+	return SCRAP_ENOUGH
 
 
 func _nearest_scrap() -> Variant:
@@ -438,10 +466,103 @@ func _bank_scrap() -> void:
 
 
 func _shop() -> void:
-	## Bots buy gear too: a jetpack, once they can afford it at base.
-	if rat.gear == "" and m.can_shop(rat) and not m.free_mode \
-			and rat.scrap >= m.price(rat, "jetpack"):
+	## Bots buy gear too: a jetpack, once they can afford it at base. Colony
+	## bots (Menagerie) also buy their own tool upgrades, one tier at a time,
+	## out of their own pocket - the shared pool is left to the players.
+	if m.free_mode or not m.can_shop(rat):
+		return
+	if rat.gear == "" and rat.scrap >= m.price(rat, "jetpack"):
 		m.try_buy(rat, "jetpack")
+		return
+	if m.menagerie.on:
+		var want := _next_upgrade()
+		if want != "" and rat.scrap >= m.price(rat, want) + Config.BOT_MM_RESERVE:
+			m.try_buy(rat, want)
+
+
+func _next_upgrade() -> String:
+	## The tool upgrade a colony bot buys next: its lowest tier, in
+	## MM_UPGRADE_ORDER; "" once everything is at the top tier.
+	var best := ""
+	var bt := ClassDefs.UPGRADE_TIERS
+	for id: String in MM_UPGRADE_ORDER:
+		if rat.up(id) < bt:
+			bt = rat.up(id)
+			best = id
+	return best
+
+
+# ---------------------------------------------------------------- Menagerie: tinkering with sentries
+
+func _sentry_to_tinker() -> MenagerieSystem.Sentry:
+	## The nearest colony sentry this bot can do something for: a wrecked
+	## one first, then a damaged one, then one it can afford to upgrade.
+	var best: MenagerieSystem.Sentry = null
+	var best_cost := INF
+	for s: MenagerieSystem.Sentry in m.menagerie.sentries.values():
+		if not _needs_tinker(s):
+			continue
+		var cost := Vector3(s.cell).distance_to(rat.position) - (60.0 if s.hp <= 0.0 else (20.0 if s.hp < Config.MM_SENTRY_HP - 0.5 else 0.0))
+		if cost < best_cost:
+			best_cost = cost
+			best = s
+	return best
+
+
+func _needs_tinker(s: MenagerieSystem.Sentry) -> bool:
+	## Repairs come out of the bot's own scrap (1 a whack). An upgrade is
+	## paid like a player's - own scrap first, then the colony pool - but a
+	## bot never draws the pool below BOT_MM_POOL_KEEP: that scrap is the
+	## players' to spend.
+	if s.hp < Config.MM_SENTRY_HP - 0.5:
+		return rat.scrap >= 1 or m.unlimited()
+	if s.tier >= 3:
+		return false
+	if m.unlimited():
+		return true
+	var cost: int = Config.MM_UPGRADE[s.tier]
+	var pool := int(m.team_bank[0].get("scrap", 0))
+	return rat.scrap + maxi(0, pool - Config.BOT_MM_POOL_KEEP) >= cost
+
+
+func _tinker_spot(cell: Vector3i) -> Vector3:
+	## Where to stand to work on a sentry: the open cell beside it nearest us
+	## (the sentry itself is a block), or just in front of it.
+	var best := Vector3(cell) + Vector3(0.5, 0.0, 1.5)
+	var bd := INF
+	for dir: Vector3i in BotPath.DIRS:
+		for dy in [0, -1, 1]:
+			var c := cell + dir + Vector3i(0, dy, 0)
+			if _solid(c) or _solid(c + UP) or not _solid(c + DOWN):
+				continue
+			var p := Vector3(c) + Vector3(0.5, 0.0, 0.5)
+			var d := p.distance_to(rat.position)
+			if d < bd:
+				bd = d
+				best = p
+	return best
+
+
+func _tinker() -> bool:
+	## On the way to a sentry: once it is in reach and in sight, face it and
+	## work the wrench (repair, or upgrade). true while the bot is working,
+	## so it stands still; false to keep walking (or when the job is done).
+	if mode != "tinker":
+		return false
+	var mm := m.menagerie
+	var s: MenagerieSystem.Sentry = mm.sentries.get(tinker_cell)
+	if s == null or not _needs_tinker(s):
+		mode = "seek"
+		retarget_t = 0.0   # (done, or someone else got there first: find the next thing to do)
+		return false
+	var centre := Vector3(s.cell) + Vector3(0.5, 0.5, 0.5)
+	var to := centre - rat.eye()
+	if to.length() > 2.6 or not m.world.line_of_sight(rat.eye(), centre):
+		return false
+	_face(to)
+	if float(mm.tool_cd.get(rat.id, 0.0)) <= 0.0 and rat.stun <= 0.0:
+		mm.use_wrench(rat, to.normalized(), true)
+	return true
 
 
 func _jet_if_needed(dy: float) -> void:

@@ -150,6 +150,8 @@ const SCRAP_CHEESE_REF := 8        # banked cheese that adds GROWTH_BONUS to a t
 const SCRAP_BONK_SHARE := 0.5      # a bonk knocks loose this share of the scrap you haven't banked yet
 const SCRAP_DROP_MIN := 4          # ...but at least this much (or all of it, if less)
 const BOT_SCRAP_HAUL := 30
+const BOT_MM_RESERVE := 10          # Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each)
+const BOT_MM_POOL_KEEP := 100       # Menagerie: a bot upgrading a sentry never draws the colony's shared pool below this
 ## Meteor Shower (a match option): timing, warning and the blast.
 const METEOR_FIRST := 30.0         # seconds into the match before the first one
 const METEOR_GAP_MIN := 20.0       # seconds between meteors, at random in this range
@@ -232,7 +234,7 @@ const MM_PUMP_DECAY := 0.9          # seconds per pump lost when nobody is pumpi
 const MM_PUMP_HOLD := 1.6           # seconds since the last pump the nozzle stays attached
 const MM_SENTRY_HP := 120.0
 const MM_UPGRADE := [0, 75, 150]    # scrap to reach tier 2 and tier 3 (tier 1 is the workshop price, 50)
-const MM_HP_MULT := 1.0            # machines' hp vs the roster table (nights get harder by their mix, not by hp)
+const MM_HP_MULT := 0.9            # machines' hp vs the roster table: every machine, bosses too, at 90% (nights get harder by their mix, not by hp)
 const MM_HP_GROWTH := 0.04         # ...plus this much more every night
 const MM_HP_GROWTH_MAX := 0.4      # ...up to this much more
 const MM_WINDDOWN := 2.5           # seconds machines take to wind down at sunrise

@@ -40,8 +40,9 @@ joins one **magenta colony** against clockwork automatons.
     the raid comes from the theme: *The Great Hunt* (Hounds, Pouncers),
     *Clamper Swarm*, *Fox Raid* (Cheese Foxes), *Ink Storm* (Inklings) or
     *The Stampede* (Stampede Rhinos, Staplejaw Tigers).
-  - Up to 110 machines alive at once. Machines have their roster hp plus 4%
-    a night (up to +40%): later nights get harder by their mix, not by hp.
+  - Up to 110 machines alive at once. Machines have 90% of their roster hp
+    (`MM_HP_MULT`, bosses included) plus 4% a night (up to +40%): later
+    nights get harder by their mix, not by hp.
   - **A boss** turns up on every third night and on the final one: Iron
     Tom and The Shredder take turns (Iron Tom on nights 3, 9, 15...; The
     Shredder on 6, 12, 18...).
@@ -231,6 +232,23 @@ scrapped**:
 Colony bots never dig or chew through a block one of their team's players
 built (`Match.placed_team`, `built_by_team()`): they go round instead. The
 map's own ground, and blocks bots or machines placed, are dug as before.
+
+## Bots at the workshop and the sentries
+
+Colony bots fight at night with the wrench and Pump Gun, and in between:
+- **They keep the colony's sentries up.** A wrecked or damaged sentry sends
+  the nearest free bot over (day or night, once no machine is near the
+  colony) to repair it with the wrench, 1 scrap a whack **from its own
+  pocket**. A sentry in full repair it **upgrades**, paid like a player's
+  upgrade (own scrap first, then the shared pool), but a bot never draws
+  the pool below `BOT_MM_POOL_KEEP` (100 scrap): that is left for the
+  players to spend. Bots don't buy sentries.
+- **They buy their own tool upgrades** at the workshop, one tier at a time
+  (Wrench Swing, then Pump Speed, then Burst Blast, the lowest tier first),
+  out of their own scrap, keeping `BOT_MM_RESERVE` (10) back for repairs.
+  The pool is never touched for these.
+- **They mine toward the next tier**: a bot usually stops detouring for scrap
+  at 40, but a colony bot keeps digging until it can afford its next upgrade.
 
 ## Walls, routes and breachers
 
@@ -482,7 +500,7 @@ Machines are capped at `MM_MAX_ALIVE` (48).
   is no first-person gun model.
 - Models are code-built boxes: placeholders for the artists, like the rest
   of base2's art.
-- Bots defend at night, but don't buy or upgrade sentries.
+- Bots defend at night, repair and upgrade the colony's sentries and buy their own tool upgrades, but don't buy sentries.
 
 ## Test results (latest run)
 - Unit tests: **1490 checks, 0 failed**. This includes the 7 Menagerie tests.

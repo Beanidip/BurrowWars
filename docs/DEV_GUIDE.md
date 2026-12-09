@@ -448,7 +448,8 @@ Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
   Surviving `days_goal` nights wins (`_finish(0, ...)` in `_dawn`).
 - **Roster** (`ROSTER`): hound 40 hp, pouncer 34, cheese_fox 45, clamper 8, inkling 40,
   **staplejaw 80**, **rhino 105**, clock_rat 40; bosses (one every third night, taking turns)
-  **iron_tom 675**, **shredder 600**. hp grows `MM_HP_GROWTH` 0.04 a night up to +0.4.
+  **iron_tom 675**, **shredder 600**: all x `Config.MM_HP_MULT` = **0.9** (every machine carries
+  90% of its table hp), then hp grows `MM_HP_GROWTH` 0.04 a night up to +0.4 (`hp_mult()`).
 - **Workshop tool upgrades** (Menagerie only; `ClassDefs.SHOP` kind `"upgrade"`, `tiers`
   `Config.MM_UP_COST` = [25, 50, 90] scrap; stored per rat, read with `rat.up(id)`):
 
@@ -510,8 +511,17 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
   `start_errand("home", ...)` (`Pings`, lines around 200-218). Bots also chase Wind-up Decoys
   (`WINDUP_CHASE`), fall for Cheese Decoys and use the Setup Phase kit (`SETUP_BOT_KIT`).
 - Bots do **not** use class abilities, siege machines, Mobile TNT, the chisel or the pantograph
-  (`docs/KNOWN_ISSUES.md`). Menagerie bots fight with the wrench and Pump Gun (`_bot_fight`) but
-  don't buy or upgrade sentries.
+  (`docs/KNOWN_ISSUES.md`). Menagerie bots fight with the wrench and Pump Gun
+  (`MenagerieSystem._bot_fight`, run from the Menagerie's step whenever a machine is within 9
+  blocks, whatever the brain is doing).
+- **Colony bots tinker** (`BotBrain`, mode `tinker`): `_retarget` picks `_sentry_to_tinker()`
+  (wrecked first, then damaged, then one it can afford to upgrade) once no machine is near the
+  colony; `_tinker()` walks to `_tinker_spot(cell)` and works `menagerie.use_wrench(rat, look,
+  true)` in reach. `_needs_tinker(s)`: repairs need 1 of the bot's own scrap; an upgrade may use
+  the shared pool only down to `Config.BOT_MM_POOL_KEEP` (100). `_shop()` also buys the bot's own
+  tool upgrades (`MM_UPGRADE_ORDER`, lowest tier first) from its own scrap, keeping
+  `BOT_MM_RESERVE` (10); `_scrap_enough()` makes it mine toward the next tier's price. Bots never
+  buy sentries. Test `menagerie_bots_tinker`.
 
 ### 2.13 Multiplayer
 
@@ -984,6 +994,7 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 | Change | Where | Commit |
 |---|---|---|
+| Colony bots repair and upgrade sentries and buy their own tool upgrades; machine hp x 0.9 | `BotBrain` (`tinker`, `_shop`), `Config.BOT_MM_*`, `MM_HP_MULT`; test `menagerie_bots_tinker` | (this commit) |
 | `CLAUDE.md` (rules; points here) | `CLAUDE.md` | `72b600f` |
 | Match-point music (Cheese Race within 3, Scrap Race last 10%) | `Match.match_point`, `Sfx.hurry`, `Config.HURRY_*`; test `music_hurry` | `a03b5b8` |
 | Pop-out warm rim light on rats and loose cheese | `rat_rim.gdshader`, `warm_rim_shell.gdshader`, `RatSprite`, `MatchView.cheese_material` | `a02e6b0` |
@@ -1024,7 +1035,8 @@ Also:
   `scripts/match/menagerie.gd` 2628 (`tests/test_runner.gd` 10307). Split plan in
   `docs/CODE_REVIEW.md`; one file per branch, full gate each time.
 - Bots never use class abilities, siege machines, Mobile TNT, the chisel or the pantograph, and
-  don't buy sentries in the Menagerie.
+  don't buy sentries in the Menagerie (they do repair and upgrade them, and buy their own tool
+  upgrades).
 - No crash reporting and no feedback link.
 - Steam integration and macOS signing / notarisation not started.
 - The developer is making the final art and sound; new files drop in at the same paths

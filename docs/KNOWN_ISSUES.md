@@ -10,7 +10,7 @@ Checked against the code on 2026-12-09 (v2.3.0). None of these block finishing a
 | No in-game bug report link | - | Players need to be told where to send bugs and where the log file is. |
 | Team score can pass the goal | Bank 3 cheese when 1 short | Cosmetic: "9 / 8". |
 | You cannot stand on a spring | Walk onto one | Any contact launches. Intended as a trap, awkward as furniture. |
-| Bots use a subset of the toys | Any match | Team-mode bots dig, carry, bonk, bridge, dash, buy and fire jetpacks, mine and bank scrap, fall for decoys and chase Wind-up Decoys, and ping. They never use class abilities, machines (cannon, crane, bulldozer), Mobile TNT, the chisel or the pantograph. Menagerie colony bots fight with the wrench and Pump Gun. |
+| Bots use a subset of the toys | Any match | Team-mode bots dig, carry, bonk, bridge, dash, buy and fire jetpacks, mine and bank scrap, fall for decoys and chase Wind-up Decoys, and ping. They never use class abilities, machines (cannon, crane, bulldozer), Mobile TNT, the chisel or the pantograph. Menagerie colony bots fight with the wrench and Pump Gun, repair and upgrade the colony's sentries and buy their own tool upgrades, but never buy sentries. |
 | Bots treat carved blocks as solid | Carve a low tunnel | They dig through rather than use it. |
 | A badly stuck bot respawns | Rare; after about 24 s without moving | It leaves its cheese where it stood. |
 | Machines are one block big | Place a crane | They read as toys rather than "heavy". Bigger footprints would need multi-cell transport. |

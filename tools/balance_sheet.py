@@ -200,6 +200,8 @@ SECTIONS = [
     ]),
     ("Bots", "", [
         ("cfg", "BOT_RAID_GUARDED", "Bots give up raiding a base its team has stood guard in for this many seconds."),
+        ("cfg", "BOT_MM_RESERVE", "Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each)."),
+        ("cfg", "BOT_MM_POOL_KEEP", "Menagerie: a bot upgrading a sentry never draws the colony's shared scrap pool below this."),
         ("cfg", "WINDUP_CHASE", "Bots chase a cheese carrier (or a Wind-up that looks like one) within this many blocks."),
         ("bot", "SCRAP_REACH", "How far (blocks) a bot looks for scrap to mine on the side."),
         ("bot", "SCRAP_ENOUGH", "A bot this rich stops making detours for scrap."),
@@ -257,12 +259,51 @@ def hard_rows():
     return rows
 
 
-SHOP_RE = re.compile(r'\{"id": "(\w+)", "name": "([^"]+)", "kind": "(\w+)", "qty": (\d+), "cost": (\d+),(?: "max": (\d+),)? "cat": "(\w+)"')
+SHOP_RE = re.compile(r'\{"id": "(\w+)", "name": "([^"]+)", "kind": "(\w+)", "qty": (\d+), "cost": ([^,]+),'
+                     r'(?: "max": (\d+),)?(?: "tiers": ([^,]+),)?(?: "menagerie": (true|false),)?')
+
+
+def gd_list(rel, name):
+    """The string items of a one-line `const NAME := [...]` (or the keys of a one-line `{...}`)."""
+    text = (ROOT / rel).read_text()
+    m = re.search(r"const %s\s*:?=\s*[\[{](.*?)[\]}]" % name, text, re.S)
+    return re.findall(r'"(\w+)"(?=\s*[,:\]}])', m.group(1)) if m else []
+
+
+def shop_categories():
+    """item id -> pocket / category, as PlayerController.shop_category() works it out:
+    its home pocket (TOOLS, BLOCKS, GIZMOS), "gear" for ClassDefs.GEAR, "tools" for the upgrades."""
+    cats = {}
+    pc = "scripts/actors/player_controller.gd"
+    for name, cat in (("TOOLS", "tools"), ("BLOCKS", "blocks"), ("GIZMOS", "gizmos")):
+        for it in gd_list(pc, name):
+            cats[it] = cat
+    for it in gd_list("scripts/match/class_defs.gd", "GEAR"):
+        cats[it] = "gear"
+    for it in gd_list("scripts/match/class_defs.gd", "UPGRADES"):
+        cats[it] = "tools"
+    return cats
+
+
+def cost_value(text, consts):
+    """A cost written as a number, or as Config.NAME[i] (the first tier)."""
+    text = text.strip()
+    if text.isdigit():
+        return int(text)
+    m = re.match(r"Config\.(\w+)(?:\[(\d+)\])?$", text)
+    if m and m.group(1) in consts:
+        v = consts[m.group(1)][0]
+        if m.group(2) is not None:
+            v = re.findall(r"-?\d+(?:\.\d+)?", v)[int(m.group(2))]
+        return int(float(v))
+    raise SystemExit(f"balance_sheet: can't read a shop cost of {text!r}")
 
 
 def shop():
     rel = "scripts/match/class_defs.gd"
     lines = (ROOT / rel).read_text().splitlines()
+    consts = read_consts("scripts/core/config.gd")
+    cats = shop_categories()
     items = []
     for i, line in enumerate(lines):
         m = SHOP_RE.search(line)
@@ -272,10 +313,16 @@ def shop():
         dm = re.search(r'"desc": "(.*)"\}', lines[i + 1]) if i + 1 < len(lines) else None
         if dm:
             desc = dm.group(1).replace('\\"', '"')
+        tiers = ""
+        if m.group(7):
+            tm = re.match(r"Config\.(\w+)$", m.group(7).strip())
+            if tm and tm.group(1) in consts:
+                tiers = " / ".join(re.findall(r"\d+", consts[tm.group(1)][0]))
         items.append({"id": m.group(1), "name": m.group(2), "kind": m.group(3), "qty": int(m.group(4)),
-                      "cost": int(m.group(5)), "max": m.group(6) or "", "cat": m.group(7), "desc": desc, "line": i + 1})
-    cats = re.search(r"const SHOP_CATS := \[([^\]]+)\]", "\n".join(lines)).group(1)
-    order = [c.strip().strip('"') for c in cats.split(",")]
+                      "cost": cost_value(m.group(5), consts), "max": m.group(6) or "", "tiers": tiers,
+                      "menagerie": m.group(8) == "true", "cat": cats.get(m.group(1), "?"), "desc": desc, "line": i + 1})
+    cats_text = re.search(r"const SHOP_CATS := \[([^\]]+)\]", "\n".join(lines)).group(1)
+    order = [c.strip().strip('"') for c in cats_text.split(",")]
     items.sort(key=lambda it: (order.index(it["cat"]) if it["cat"] in order else 99))
     return items, rel
 
@@ -363,11 +410,14 @@ def main():
     # workshop
     md += ["## Workshop prices", "",
            f"In `{shop_rel}` (`SHOP`): **cost** is scrap for one purchase of **qty** pieces; **max** caps how many you can hold",
-           f"(otherwise {C['STACK_MAX'][0]}). Builders pay less for some items (see Classes).", "",
+           f"(otherwise {C['STACK_MAX'][0]}). Builders pay less for some items (see Classes). The category is the item's",
+           "pocket (`PlayerController.shop_category`). Tool upgrades list their three tier prices; *Menagerie* items are only sold there.", "",
            "| Item | Category | Cost | Qty | Scrap each | Max | What it does | Line |", "|---|---|---:|---:|---:|---:|---|---:|"]
     for it in items:
         each = it["cost"] / it["qty"]
-        md.append(f"| {it['name']} | {it['cat']} | {it['cost']} | {it['qty']} | {each:.1f} | {it['max'] or '-'} | {md_escape(it['desc'])} | {it['line']} |")
+        cat = it["cat"] + (" (Menagerie)" if it["menagerie"] else "")
+        cost = it["tiers"] if it["tiers"] else str(it["cost"])
+        md.append(f"| {it['name']} | {cat} | {cost} | {it['qty']} | {each:.1f} | {it['max'] or '-'} | {md_escape(it['desc'])} | {it['line']} |")
     md.append("")
 
     # classes

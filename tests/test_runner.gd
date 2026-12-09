@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -8305,11 +8305,12 @@ func test_menagerie_rules_v2() -> void:
 	check(mm.night_amount() < 0.6, "lightening only at dawn")
 	# toughness
 	mm.day = 1
-	check(is_equal_approx(mm.hp_mult(), 1.0), "machines start at their own hp")
+	check(is_equal_approx(mm.hp_mult(), Config.MM_HP_MULT) and Config.MM_HP_MULT < 1.0,
+		"machines start at their roster hp x %.2f (a little under the table)" % Config.MM_HP_MULT)
 	mm.day = 3
-	check(is_equal_approx(mm.hp_mult(), 1.08), "a little tougher every night (4%)")
+	check(is_equal_approx(mm.hp_mult(), Config.MM_HP_MULT * 1.08), "a little tougher every night (4%)")
 	mm.day = 40
-	check(is_equal_approx(mm.hp_mult(), 1.4), "up to +40%: nights get harder by their mix, not by hp")
+	check(is_equal_approx(mm.hp_mult(), Config.MM_HP_MULT * 1.4), "up to +40%: nights get harder by their mix, not by hp")
 	mm.day = 1
 	# prices and fire rate
 	var price := 0
@@ -8813,6 +8814,82 @@ func test_menagerie_kill_credit_and_bots() -> void:
 	check(not ("Machines scrapped" in t2), "(no machines row outside the Menagerie)")
 	rs2.free()
 	end(race)
+
+
+func test_menagerie_bots_tinker() -> void:
+	## Colony bots keep the colony's sentries up: a wrecked or damaged one is
+	## repaired out of the bot's own scrap, and one in full repair upgraded,
+	## paid like a player's (own scrap first, then the pool) but never
+	## drawing the shared pool below BOT_MM_POOL_KEEP. At the workshop they buy
+	## their own tool upgrades, lowest tier first, from their own pocket, and
+	## they mine toward the next tier's price.
+	var m := mm_match({"mm_day_len": 900.0})
+	var mm := m.menagerie
+	flat_arena(m, ARENA, 8)
+	var bot := m.spawn_rat(0, "digger", true)
+	bot.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	bot.unstick()
+	var brain: BotBrain = null
+	for b: BotBrain in m.bots:
+		if b.rat == bot:
+			brain = b
+	check(brain != null, "the bot has a brain")
+	var cell := ARENA + Vector3i(0, 0, -4)
+	m.world.set_block(cell, Blocks.SENTRY_SCRAP)
+	var s: MenagerieSystem.Sentry = mm.sentries[cell]
+	s.hp = 0.0
+	bot.scrap = 30
+	m.team_bank[0]["scrap"] = 300
+	var whacks := ceili(Config.MM_SENTRY_HP / Config.MM_REPAIR)
+	var repaired_with := -1
+	var pool_at_repair := -1
+	for i in int(10.0 / DT):
+		m.step(DT)
+		if repaired_with < 0 and s.hp >= Config.MM_SENTRY_HP - 0.5:
+			repaired_with = bot.scrap
+			pool_at_repair = int(m.team_bank[0]["scrap"])
+	check(repaired_with >= 0, "a wrecked sentry sends the bot over, and it is repaired to full (mode %s, %.0f hp)" % [brain.mode, s.hp])
+	check(repaired_with == 30 - whacks and pool_at_repair == 300, "repairs cost the bot 1 scrap a whack from its own pocket, nothing from the pool (%d left)" % repaired_with)
+	check(s.tier == 3, "then, with the pool stocked, it upgrades it to tier %d" % s.tier)
+	var pool := int(m.team_bank[0]["scrap"])
+	var paid: int = Config.MM_UPGRADE[1] + Config.MM_UPGRADE[2]
+	check(bot.scrap == 0 and pool == 300 - (paid - repaired_with), "own scrap first, the pool topped up the rest (pool %d)" % pool)
+	check(pool >= Config.BOT_MM_POOL_KEEP, "the pool is never drawn below %d" % Config.BOT_MM_POOL_KEEP)
+	# a second sentry: the pool has only a little over its reserve, so the bot leaves it
+	var cell2 := ARENA + Vector3i(3, 0, -4)
+	m.world.set_block(cell2, Blocks.SENTRY_GLUE)
+	var s2: MenagerieSystem.Sentry = mm.sentries[cell2]
+	m.team_bank[0]["scrap"] = Config.BOT_MM_POOL_KEEP + 20
+	bot.scrap = 0
+	check(not brain._needs_tinker(s2), "an upgrade that would draw the pool below %d is not for a bot to buy" % Config.BOT_MM_POOL_KEEP)
+	run(m, 3.0)
+	check(s2.tier == 1 and int(m.team_bank[0]["scrap"]) == Config.BOT_MM_POOL_KEEP + 20 and brain.mode != "tinker",
+		"it leaves that sentry alone and gets on with its day (mode %s)" % brain.mode)
+	s2.hp = 50.0
+	bot.scrap = 0
+	check(not brain._needs_tinker(s2), "(with no scrap of its own it can't repair either; it holds %d)" % bot.scrap)
+	bot.scrap = 5
+	check(brain._needs_tinker(s2), "a single scrap is enough to start a repair")
+	# its own tools, at the workshop
+	bot.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	bot.unstick()
+	bot.cls = bot.cls.duplicate()
+	bot.cls["remote_shop"] = true
+	s2.hp = Config.MM_SENTRY_HP
+	bot.gear = "jetpack"   # (bots buy a jetpack first; this one has one)
+	bot.scrap = 60
+	for i in 6:
+		brain.think(DT)
+	check(bot.up("wrench_swing") == 1 and bot.up("pump_speed") == 1 and bot.up("pump_blast") == 0,
+		"60 scrap: Wrench Swing 1 and Pump Speed 1, each tier %d, keeping %d back (%d, %d, %d; %d left)" % [Config.MM_UP_COST[0], Config.BOT_MM_RESERVE, bot.up("wrench_swing"), bot.up("pump_speed"), bot.up("pump_blast"), bot.scrap])
+	check(bot.scrap == 60 - 2 * Config.MM_UP_COST[0], "paid from its own pocket (%d left)" % bot.scrap)
+	check(int(m.team_bank[0]["scrap"]) == Config.BOT_MM_POOL_KEEP + 20, "(the pool untouched)")
+	bot.upgrades = {"wrench_swing": 2, "pump_speed": 2, "pump_blast": 2}
+	check(brain._next_upgrade() == "wrench_swing" and brain._scrap_enough() == Config.MM_UP_COST[2] + Config.BOT_MM_RESERVE,
+		"it keeps mining until it can afford the next tier (%d)" % brain._scrap_enough())
+	bot.upgrades = {"wrench_swing": 3, "pump_speed": 3, "pump_blast": 3}
+	check(brain._next_upgrade() == "" and brain._scrap_enough() == BotBrain.SCRAP_ENOUGH, "all bought: back to the usual appetite")
+	end(m)
 
 
 func test_remap_all() -> void:
