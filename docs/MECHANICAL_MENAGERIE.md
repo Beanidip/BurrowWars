@@ -57,23 +57,25 @@ joins one **magenta colony** against clockwork automatons.
 
   Carriers are **slowed by the cheese**: 70% of their speed
   (`MM_HAUL`; the Cheese Fox 85%), following a second flow field that leads
-  to the nests. **Only cheese delivered to a nest is lost**;
+  to the nests. Cheese delivered to a nest is lost for good;
   scrap a carrier and its cheese drops for you to take back. A machine that
-  delivers turns straight round and heads back for more.
+  delivers turns straight round and heads back for more. **The moment the
+  vault is empty the colony falls**, even with cheese still being carried
+  off, so guard the last few.
 - **Sunrise.** Machines still out drop their cheese, slump and wind down
   over 2.5 s, their eyes flickering out, then they're gone. A new nest
   appears, up to `MM_SPAWNERS_MAX` (12).
-- **The vault empty.** With nothing left in the vault to steal (or only the
-  protected last cheese), every machine, not just the hunters, goes after
-  the colony's rats within `MM_EMPTY_HUNT` (40) blocks; the colony is told
-  once a night when it happens.
+- **The last cheese.** While only the protected last cheese is left (the
+  first night), every machine, not just the hunters, goes after the colony's
+  rats within `MM_EMPTY_HUNT` (40) blocks; the colony is told once a night
+  when it happens.
 - **The clock.** The machines box at the bottom right of the screen shows
   the machine count and, under it, the day or night and the time left
   ("NIGHT 2 - 1:23 left").
 - **Winning and losing.** Survive the chosen number of nights to win (3 to
-  10, or endless). You lose when the vault is empty and no stolen cheese is
-  still in transit. Starting protection: until the first night is over, the
-  last cheese can't be taken.
+  10, or endless). **You lose the moment the vault reaches 0 cheese**
+  (cheese still on a machine's back doesn't save you). Starting protection:
+  until the first night is over, the last cheese can't be taken.
 - **Knockback, not health.** Rats have no hp in this mode. A machine's
   attack knocks the rat away, staggers it and **knocks one carried cheese
   loose**. **Four knocks inside a rolling 10 s** sends it back to base: it
