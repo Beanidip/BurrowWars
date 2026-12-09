@@ -235,8 +235,8 @@ Ribbon**. Ribbons are handed out in the order below, one per rat, to whoever did
 
 Press **Tab** to take the gloves in hand. The gear badge glows gold while they're out.
 
-1. Look at a teammate, a lit Mobile TNT stick, an Impulse Grenade or a Wind-up Decoy, and press
-   **right mouse** (LT) to lift it over your head. Loose cheese, scrap and stashes up to 5 blocks
+1. Look at a teammate, a lit Mobile TNT stick, an Impulse Grenade, a Wind-up Decoy or (in the
+   Menagerie) a machine that isn't a boss, and press **right mouse** (LT) to lift it over your head. Loose cheese, scrap and stashes up to 5 blocks
    away are yanked into your arms instead.
 2. **Hold** the button to charge the throw. The action pill counts the power up, and dots in the
    world show the arc.

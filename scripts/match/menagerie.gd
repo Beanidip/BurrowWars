@@ -738,7 +738,7 @@ func bonk_auto(rat: Rat, a: Automaton) -> bool:
 	a.stun = maxf(a.stun, Config.MM_BONK_STUN_BOSS if a.is_boss() else Config.MM_BONK_STUN)
 	a.wish = Vector3.ZERO
 	if a.cheese > 0:
-		_drop_cheese(a)
+		drop_cheese(a)
 		m.toast.emit("%s bonked the cheese loose from a %s - grab it!" % [rat.display_name, String(a.def["name"])], -1)
 	m.fx.emit("mm_bonked", a.center(), a.kind)
 	damage_auto(a, Config.MM_BONK_DAMAGE, rat)   # (last: a dent can scrap a Clamper)
@@ -857,7 +857,7 @@ func _dawn() -> void:
 	phase_t = float(m.settings.get("mm_day_len", Config.MM_DAY))
 	# what is still out at sunrise winds down and seizes up (eyes flickering out)
 	for a: Automaton in autos:
-		_drop_cheese(a)
+		drop_cheese(a)
 		a.winding = Config.MM_WINDDOWN
 		a.state = "winddown"
 		a.state_t = 99.0
@@ -2046,9 +2046,13 @@ func on_motion(r: Rat, kind: String) -> void:
 
 func _step_autos(dt: float) -> void:
 	for a: Automaton in autos.duplicate():
-		if a.mites_on >= 0:
-			continue
+		if a.mites_on >= 0 or a.held_by >= 0:
+			continue   # (clipped onto a rat, or in a rat's Grapple Gloves: they move it)
 		a.step(dt)
+		if a.thrown_by >= 0:
+			_step_thrown(a, dt)
+			if a.hp <= 0.0:
+				continue
 		var here := m.world.block_at(a.position + Vector3(0, 0.2, 0))
 		if here == Blocks.LAVA:
 			damage_auto(a, 45.0 * dt, null)
@@ -2069,6 +2073,39 @@ func _step_autos(dt: float) -> void:
 		for a in autos:
 			if a.position.distance_to(g[0]) < float(g[1]):
 				a.glued = maxf(a.glued, 0.4)
+
+
+func _step_thrown(a: Automaton, dt: float) -> void:
+	## A machine thrown with the Grapple Gloves lands, hits a wall or flies
+	## into another machine: it takes GRAB_MOB_DMG and bowls over every
+	## machine round where it hits.
+	a.thrown_t += dt
+	var flat := Vector2(a.vel.x, a.vel.z).length()
+	var struck := false
+	for o in autos:
+		if o != a and o.hp > 0.0 and o.held_by < 0 and o.center().distance_to(a.center()) < a.body_r + o.body_r + 0.25:
+			struck = true   # (thrown straight into another machine)
+			break
+	if a.thrown_t < 0.1 or not (struck or a.on_floor or flat < 0.5 or a.thrown_t > 3.0):
+		return
+	var by := m.rat_by_id(a.thrown_by)
+	a.thrown_by = -1
+	m.fx.emit("mm_sweep", a.center(), Config.GRAB_MOB_RADIUS)
+	m.fx.emit("mm_whack", a.center(), a.kind)
+	for o in autos.duplicate():
+		if o == a or o.hp <= 0.0 or o.held_by >= 0 or o.center().distance_to(a.center()) > Config.GRAB_MOB_RADIUS + o.body_r:
+			continue
+		var away := Vector3(o.position.x - a.position.x, 0, o.position.z - a.position.z)
+		var dir := away.normalized() if away.length() > 0.05 else Vector3(1, 0, 0)
+		var heft := 0.2 if o.is_boss() else 1.0
+		o.vel = dir * 6.0 * heft + Vector3(0, 3.0 * heft, 0)
+		o.knock = 0.3
+		o.on_floor = false
+		if by != null:
+			o.provoked_by = by.id
+			o.provoked_t = m.time
+		damage_auto(o, Config.GRAB_MOB_SPLASH, by)
+	damage_auto(a, Config.GRAB_MOB_DMG, by)
 
 
 func damage_auto(a: Automaton, dmg: float, by: Rat) -> void:
@@ -2108,7 +2145,7 @@ func _kill(a: Automaton, by: Rat, loot_mult: float) -> void:
 		p.mats = {"scrap": loot}
 		p.earned = true
 	if a.cheese > 0:
-		_drop_cheese(a)
+		drop_cheese(a)
 		m.toast.emit("The stolen cheese is loose - take it back to the vault!", -1)
 	m.fx.emit("mm_scrapped", a.center(), a.kind)
 	if a.is_boss():
@@ -2116,7 +2153,7 @@ func _kill(a: Automaton, by: Rat, loot_mult: float) -> void:
 	_remove(a, true)
 
 
-func _drop_cheese(a: Automaton) -> void:
+func drop_cheese(a: Automaton) -> void:
 	## A carrier scrapped (or seized up at sunrise): its cheese falls where it is.
 	for i in a.cheese:
 		var p := m.spawn_pickup("cheese", a.center() + Vector3(0, 0.2, 0), Vector3(_rng.randf_range(-1.5, 1.5), 3.5, _rng.randf_range(-1.5, 1.5)))

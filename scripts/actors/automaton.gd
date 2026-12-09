@@ -58,6 +58,8 @@ var bite_dir := Vector3.ZERO        # (which way it is biting)
 var shred_t := 0.0                  # The Shredder: seconds to its next mouthful
 var prey_goal: Variant = null       # The Shredder: the colony's nearest build it is making for
 var prey_at := -99.0                # (match time that was looked up)
+var thrown_by := -1                 # Grapple Gloves: the rat that threw it (-1: not flying)
+var thrown_t := 0.0                 # ...seconds it has been flying
 
 
 func setup_auto(world: VoxelWorld, p_uid: int, p_kind: String) -> void:

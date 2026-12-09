@@ -149,6 +149,12 @@ clear line to it: a ledge, a pit, across a gap) is **yanked**: it flies into you
 a pass (no Relay Boost), and the gloves are ready again after 1 s. Numbers: `Config.GRAB_ITEM_REACH`,
 `GRAB_YANK_REACH`, `GRAB_YANK_COOLDOWN`.
 
+**Machines (Mechanical Menagerie).** The gloves also pick up a machine within 2.2 blocks in front (any but
+the bosses). Grabbing one knocks loose any cheese it carries; held overhead it can't move or attack, and
+after 3 s it wriggles free. Thrown, it flies until it lands, hits a wall or hits another machine: it takes
+30 damage and every machine within 2 blocks of the impact takes 18 and is bowled over. Numbers:
+`Config.GRAB_MOB_*`.
+
 ## Cheese relay
 
 Every rat can pass. **G** (drop / toss cheese) aimed at a teammate in front of you (within 16 blocks and

@@ -1417,7 +1417,7 @@ func _process(_delta: float) -> void:
 	if rat.held_by >= 0:
 		_target.text = "You're being carried!  Press %s 3 times fast to break free" % Inputs.key_name("jump")
 	elif rat.hands_full():
-		var what := "a teammate" if rat.holding >= 0 else ("a lit stick of TNT!" if rat.held_obj == "tnt" else "a ticking Wind-up!")
+		var what := "a teammate" if rat.holding >= 0 else {"tnt": "a lit stick of TNT!", "mob": "a machine - throw it at the others!"}.get(rat.held_obj, "a ticking Wind-up!") as String
 		_target.text = ("Throw power %d%%  -  let go of %s to throw" % [int(rat.grab_charge * 100.0), Inputs.key_name("place")]) if rat.grab_charge >= 0.0 \
 			else "Carrying %s  -  hold %s to charge a throw" % [what, Inputs.key_name("place")]
 	if rat.raid_t > 0.0:

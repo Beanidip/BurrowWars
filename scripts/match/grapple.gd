@@ -3,7 +3,10 @@ class_name GrappleSystem
 ## in reach (never an enemy) and carries them overhead - or a live hazard:
 ## a lit Mobile TNT stick or Impulse Grenade, or a Wind-up Decoy (anyone's;
 ## its fuse keeps burning in your hands), or it yanks loose cheese, scrap
-## or a stash a few blocks off (a ledge, a pit) flying into your arms.
+## or a stash a few blocks off (a ledge, a pit) flying into your arms. In the
+## Mechanical Menagerie they also pick up a machine (never a boss): it drops
+## any cheese it carries, can't fight while held, wriggles free after
+## GRAB_MOB_FREE s, and thrown it hurts itself and whatever it lands among.
 ## Hold R to charge a
 ## throw (an arc shows where they'll fly) and let go to throw. Letting go (a throw,
 ## a drop, a break-free) starts a GRAB_COOLDOWN before the next pickup.
@@ -84,7 +87,7 @@ func try_grab(rat: Rat) -> String:
 	if best == null and thing != null:
 		return _grab_thing(rat, thing)
 	if best == null:
-		return "Nothing close enough to grab (teammates, lit TNT, wind-ups, loose cheese - never enemies)"
+		return "Nothing close enough to grab (teammates, machines, lit TNT, wind-ups, loose cheese - never enemies)"
 	m.siege.release(best)
 	rat.holding = best.id
 	best.held_by = rat.id
@@ -177,6 +180,14 @@ func _nearest_thing(rat: Rat, face: Vector3) -> Variant:
 		if d <= Config.GRAB_ITEM_REACH and d < best_d and _in_front(rat, face, w.body.center()):
 			best = w
 			best_d = d
+	if m.menagerie != null and m.menagerie.on:
+		for au in m.menagerie.autos:
+			if not grabbable(au):
+				continue
+			var d := eye.distance_to(au.center()) - au.body_r
+			if d <= Config.GRAB_MOB_REACH and d < best_d and _in_front(rat, face, au.center()) and m.world.line_of_sight(eye, au.center()):
+				best = au
+				best_d = d
 	for p in m.pickups:
 		if p.relay_to >= 0 or (p.lock_id == rat.id and p.lock_t > 0.0):
 			continue
@@ -187,6 +198,12 @@ func _nearest_thing(rat: Rat, face: Vector3) -> Variant:
 			best = p
 			best_d = d
 	return best
+
+
+static func grabbable(a: Automaton) -> bool:
+	## A machine the gloves can pick up: not a boss, not clipped onto a rat,
+	## not already in someone's hands.
+	return a.hp > 0.0 and not a.is_boss() and a.mites_on < 0 and a.held_by < 0
 
 
 func _in_front(rat: Rat, face: Vector3, at: Vector3) -> bool:
@@ -204,6 +221,8 @@ func _clear_line(a: Vector3, b: Vector3) -> bool:
 
 
 static func _thing_pos(thing: Variant) -> Vector3:
+	if thing is Automaton:
+		return (thing as Automaton).center()
 	if thing is DynamiteSystem.Stick:
 		return (thing as DynamiteSystem.Stick).pos
 	if thing is WindupSystem.Walker:
@@ -232,6 +251,22 @@ func _grab_thing(rat: Rat, thing: Variant) -> String:
 		s.vel = Vector3.ZERO
 		rat.held_obj = "tnt"
 		rat.held_uid = s.uid
+	elif thing is Automaton:
+		var au := thing as Automaton
+		au.held_by = rat.id
+		au.held_t = 0.0
+		au.thrown_by = -1
+		au.vel = Vector3.ZERO
+		au.state = ""
+		au.bite_t = 0.0
+		au.build_t = 0.0
+		au.provoked_by = rat.id
+		au.provoked_t = m.time
+		if au.cheese > 0:
+			m.menagerie.drop_cheese(au)
+			m.toast.emit("%s grabbed a %s - its cheese is loose!" % [rat.display_name, String(au.def["name"])], -1)
+		rat.held_obj = "mob"
+		rat.held_uid = au.uid
 	else:
 		var w := thing as WindupSystem.Walker
 		w.held_by = rat.id
@@ -254,6 +289,10 @@ func _held_thing(rat: Rat) -> Variant:
 		var w := m.windup.by_uid(rat.held_uid)
 		if w != null and w.held_by == rat.id:
 			return w
+	elif rat.held_obj == "mob" and m.menagerie != null:
+		var au := m.menagerie.by_uid(rat.held_uid)
+		if au != null and au.hp > 0.0 and au.held_by == rat.id:
+			return au
 	return null
 
 
@@ -272,6 +311,18 @@ func _pin_thing(rat: Rat) -> void:
 		b.vel = rat.vel
 		b.on_floor = false
 		b.yaw = rat.yaw
+	elif thing is Automaton:
+		var au := thing as Automaton
+		au.position = at
+		if au.blocked():
+			au.position = rat.position + Vector3(-sin(rat.yaw), 0, -cos(rat.yaw)) * 0.65
+			if au.blocked():
+				au.position = rat.position
+		au.vel = rat.vel
+		au.on_floor = false
+		au.yaw = rat.yaw
+		au.wish = Vector3.ZERO
+		au.stun = maxf(au.stun, 0.2)   # (held: it can't think or bite)
 
 
 func _clear_thing(rat: Rat) -> void:
@@ -294,6 +345,19 @@ func _throw_thing(rat: Rat, dir: Vector3, charge: float) -> String:
 		s.age = 0.0
 		if m.world.solid_point(s.pos):
 			s.pos = rat.eye()
+	elif thing is Automaton:
+		var au := thing as Automaton
+		au.held_by = -1
+		au.held_t = 0.0
+		au.vel = v
+		au.on_floor = false
+		au.knock = 0.5
+		au.stun = maxf(au.stun, 0.5)
+		au.thrown_by = rat.id
+		au.thrown_t = 0.0
+		if au.blocked():
+			au.position = rat.position
+			au.unstick()
 	else:
 		var w := thing as WindupSystem.Walker
 		w.held_by = -1
@@ -329,6 +393,15 @@ func drop_obj(rat: Rat) -> void:
 		if w.body.blocked():
 			w.body.position = rat.position
 			w.body.unstick()
+	elif thing is Automaton:
+		var au := thing as Automaton
+		au.held_by = -1
+		au.held_t = 0.0
+		au.vel = Vector3(0, 2.0, 0)
+		au.stun = maxf(au.stun, 0.3)
+		if au.blocked():
+			au.position = rat.position
+			au.unstick()
 
 
 func step(dt: float) -> void:
@@ -342,6 +415,13 @@ func step(dt: float) -> void:
 		elif c.stun > 0.0 or c.knock > 0.0 or c.gear != "gloves" or c.operating != -1 or c.in_barrel != -1:
 			drop_obj(c)
 		else:
+			var held: Variant = _held_thing(c)
+			if held is Automaton:
+				(held as Automaton).held_t += dt
+				if (held as Automaton).held_t > Config.GRAB_MOB_FREE:
+					drop_obj(c)   # (it wriggled free)
+					m.fx.emit("break_free", (held as Automaton).position, null)
+					continue
 			_pin_thing(c)
 	for r in m.rats:
 		if r.held_by >= 0:

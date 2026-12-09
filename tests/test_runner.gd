@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -7863,6 +7863,67 @@ func test_menagerie_tool_upgrades() -> void:
 	mm.use_wrench(r, look)
 	check(t_hp - target.hp > Config.MM_WRENCH_DAMAGE + 10.0, "Wrench Swing 3 hits harder (%.0f damage)" % (t_hp - target.hp))
 	check(beside.hp < b_hp and beside.vel.length() > 6.0, "and the machine beside it is hit and thrown back (%.0f damage)" % (b_hp - beside.hp))
+	end(m)
+
+
+func test_gloves_throw_machines() -> void:
+	## In the Menagerie the Grapple Gloves pick up a machine (never a boss):
+	## its cheese falls loose, it can't fight while held, it wriggles free
+	## after GRAB_MOB_FREE s, and thrown it lands hurt and bowls over the
+	## machines round where it lands.
+	var m := mm_match()
+	var mm := m.menagerie
+	flat_arena(m, ARENA, 10)
+	var r := arena_rat(m, 0, "digger")
+	r.gear = "gloves"
+	r.yaw = 0.0   # (facing -Z)
+	run(m, 0.2)
+	var boss := mm.spawn("iron_tom", ARENA)
+	boss.position = r.position + Vector3(0, 0, -1.6)
+	check(m.grapple.try_grab(r) != "" and r.held_obj == "" and boss.held_by < 0, "a boss is too big to pick up")
+	mm._remove(boss, false)
+	mm._bury()
+	var h := mm.spawn("hound", ARENA)
+	h.position = r.position + Vector3(0, 0, -1.4)
+	h.cheese = 1
+	h.carrying = true
+	var loose := m.pickups.size()
+	check(m.grapple.try_grab(r) == "" and r.held_obj == "mob" and h.held_by == r.id, "the gloves pick up a Hound")
+	check(h.cheese == 0 and m.pickups.size() == loose + 1, "and the cheese it carried falls loose")
+	run(m, 0.5)
+	check(h.position.distance_to(GrappleSystem.hold_point(r)) < 0.6 and h.stun > 0.0, "it rides overhead, dazed (it can't bite)")
+	# thrown into a pack: it lands hurt, the others are hit and bowled over
+	var pack: Array[Automaton] = []
+	for i in 2:
+		var o := mm.spawn("rhino", ARENA)
+		o.position = r.position + Vector3(-0.6 + 1.2 * i, 0, -6.0)
+		o.stun = 10.0   # (standing still for the test)
+		pack.append(o)
+	var hp0 := h.hp
+	var pack_hp := [pack[0].hp, pack[1].hp]
+	check(m.grapple.throw_held(r, Vector3(0, 0.35, -1).normalized(), 0.35) == "" and r.held_obj == "" and h.held_by < 0 and h.thrown_by == r.id, "throw it")
+	var t := 0.0
+	while h.thrown_by >= 0 and t < 3.5 and mm.autos.has(h):
+		run(m, 0.1)
+		t += 0.1
+	check(not mm.autos.has(h) or h.hp <= hp0 - Config.GRAB_MOB_DMG + 0.1, "it lands hurt (%.0f -> %.0f hp)" % [hp0, h.hp if mm.autos.has(h) else 0.0])
+	var bowled := 0
+	for i in 2:
+		if pack[i].hp < float(pack_hp[i]) - 1.0:
+			bowled += 1
+	check(bowled >= 1, "and hits the machines it lands among (%d of 2)" % bowled)
+	for a in mm.autos.duplicate():
+		mm._remove(a, false)
+	mm._bury()
+	# held too long, a machine wriggles free
+	r.gear_cd = 0.0
+	r.stun = 0.0
+	r.knock = 0.0
+	var c := mm.spawn("clock_rat", ARENA)
+	c.position = r.position + Vector3(0, 0, -1.4)
+	check(m.grapple.try_grab(r) == "" and c.held_by == r.id, "pick up a Clockwork Rat")
+	run(m, Config.GRAB_MOB_FREE + 0.3)
+	check(c.held_by < 0 and r.held_obj == "", "after %.0f s it wriggles free" % Config.GRAB_MOB_FREE)
 	end(m)
 
 

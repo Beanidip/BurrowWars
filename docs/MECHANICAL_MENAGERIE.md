@@ -136,6 +136,9 @@ joins one **magenta colony** against clockwork automatons.
     takes half damage from the front.
   - At a damaged sentry it repairs 25 hp for 1 scrap.
   - At a sentry in full repair it **upgrades** it, for 75 then 150 scrap.
+- **Rat Grapple Gloves** (gear): pick up any machine but a boss (its cheese falls loose, and it can't
+  fight while held; it wriggles free after 3 s) and throw it. Where it lands, hits a wall or hits
+  another machine, it takes 30 damage and every machine within 2 blocks takes 18 and is bowled over.
 - **Tool upgrades** (Workshop > Tools, Menagerie only; each 3 tiers at 25,
   50 and 90 scrap, `MM_UP_*` in config):
   - **Pump Speed**: a pump every 0.26 / 0.21 / 0.17 s (from 0.32), each pump
