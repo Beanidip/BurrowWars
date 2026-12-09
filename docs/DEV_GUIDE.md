@@ -1106,9 +1106,10 @@ Also:
 - **Last full gate (2026-12-09, `tools/check.sh` at `31f8b8e`, every step):** import, boot, smoke
   (219 checks, 3 skipped headless, 0 failed), unit suite (174 tests, 2,719 checks, 0 failed,
   278 s on 4 cores), controller run, and all nine multiplayer steps including `wss://`. Exit 0.
-  After the five new toys (same day): unit suite 180 tests, 2,798 checks, 0 failed; smoke 0
-  failed; the multiplayer steps not re-run (the Magnet's input bit and the `pw` snapshot key
-  are covered by unit tests only).
+  After the five new toys and the fast tier (same day, `tools/check.sh` at `358d687`, every
+  step): import, boot, smoke (0 failed), unit suite (180 tests, 2,798 checks, 0 failed, 281 s),
+  controller run, all nine multiplayer steps including `wss://`. Exit 0 in 473 s.
+  `tools/check.sh --fast` at the same commit: 70 cases, 1,105 checks, 0 failed, 11 s.
 - Large files: `scripts/ui/hud.gd` 3154 lines, `scripts/match/match.gd` 2956,
   `scripts/match/menagerie.gd` 2628 (`tests/test_runner.gd` 10307). Split plan in
   `docs/CODE_REVIEW.md`; one file per branch, full gate each time.
