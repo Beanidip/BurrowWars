@@ -10,11 +10,11 @@ Free to play, with optional donations. Goal: a small community, and real games t
 multiplayer, mining and traps.
 
 **Before going live**
-- [ ] **Art and sound you're allowed to ship.** `docs/ASSET_LICENSES.md` lists the rat side views,
+- [ ] **Art and sound you're allowed to ship.** *(In progress: the developer is redoing them.)* `docs/ASSET_LICENSES.md` lists the rat side views,
       menu art, most sounds and the music as *legacy placeholders* from v0.15.1 with unknown origin,
       marked "must not ship". Even a free alpha distributes them. Either confirm they're yours
       (or properly licensed) and note it in the ledger, or wait for the redraw.
-- [ ] **Builds:**
+- [x] **Builds:** made and played by the developer on Windows, macOS, Linux and the web (2026-12).
       - the browser build with `tools/web_build.sh`, uploading the **no-threads** zip for now
         (`docs/ITCH.md` says why);
       - the Windows and Linux downloads exported from the editor.
@@ -29,6 +29,8 @@ multiplayer, mining and traps.
       finds them. Browser players can only play online on these.
 - [ ] **Try it end to end yourself:** the itch page in Chrome, Firefox and Safari, a desktop
       download, and a browser player and a desktop player in one game on your server.
+      *(Desktop and web builds already played on all four platforms; the itch page and a
+      browser + desktop game on a public server are still to do.)*
 
 **While it runs**
 - Each server logs `anti-cheat:` lines. Lots from honest players means a check is too strict:

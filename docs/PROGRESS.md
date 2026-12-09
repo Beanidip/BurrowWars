@@ -1,32 +1,29 @@
 # Progress
 
-Status: **v1.1 - siege, chisel, pantograph and Mobile TNT added on top of the jam build**; originally **jam build complete** - a finished, replayable solo Cheese Race plus Free Build.
-Not the full directive: see the cut list in JAM_SCOPE.md.
+Status (2026-12-09): **v2.3.0**, a complete game in testing ahead of a free public alpha on
+itch.io. Played by the developer on Windows, macOS, Linux and the web. The full automated
+gate passes (`docs/TEST_RESULTS.md`).
 
-## Against the directive's milestones
+## What's in the game
 
-| Milestone | Status |
+| Area | Status |
 |---|---|
-| 0 Foundation | Done: project, autoloads (log/config/input/audio), scene transitions, test infrastructure, docs |
-| 1 Movement and world | Done: voxel terrain, chunks, first/third person, camera collision, jump/dash, dig, place, save/load |
-| 2 First playable | Done: bases, mirrored map, cheese, carry slowdown, deposit, scores, victory, rematch |
-| 3 Multiplayer | **Cut** for the jam. Authority seam in place (`Match.try_*`). |
-| 4 Classes and economy | Done: four classes, class switching, stamina, scrap, multiplier, workshop |
-| 5 Construction sandbox | Done (v1.1): ladders, gates, highways, traps (mouse, sticky, pitfall, wall spring), TNT, Mobile TNT, conveyors, ice, springs, inventory, chisel, pantograph |
-| 6 Siege engineering | Done (v1.1): cannon, crane, bulldozer, operation, conveyor transport |
-| 7 World personality | Partial: sewer, ruins, lab, chapel, vaults, houses, trees, mushrooms, pond, lava caverns, sprites, sounds, particles. Blocks are flat-coloured, no textures |
-| 8 Bots and Free Build | Done: bot navigation/objectives/count/skill, Free Build, Chisel Maestro, map save/load |
-| 9 Polish and balance | Started: UI verified at five resolutions, rebinding, regression suite. Needs human playtesting |
+| Modes | Cheese Race (team vs team), Scrap Race, the **Mechanical Menagerie** (co-op, day / night raids, bosses), Free Build, and a guided tutorial |
+| World | Voxel terrain with digging, building, chiselling and copying; water and lava; **ten themed arenas** with caves, rat dens and secrets; papercraft look with Papercraft, Smooth and Potato graphics levels |
+| Rats | Four classes with abilities, stamina, sprint, dash, ground pound, cheese passing, rat cannons |
+| Workshop | Gadgets, traps, gear (jetpack, Bubble Shoes, Knight Shield, Grapple Gloves, Paper Airplane), siege machines, Menagerie sentries and tool upgrades |
+| Multiplayer | Hosted (ENet, up to 8v8) and dedicated servers (ENet or WebSocket / `wss://`, up to 16v16), server list with live status, anti-cheat, browser clients |
+| Controls | Keyboard and mouse, full controller support with same-size prompts, rebinding, Smart Pockets |
+| Interface | Paper and office-supply theme on every screen; fixed-layout HUD; Quick Tips setting |
+| Progress | Career totals, achievements, unlockable hats, Paper Stocks and emotes |
+| Platforms | Windows, Linux, macOS (unsigned) and web builds |
 
-## Definition of done (directive section 22)
+## Before the public alpha
 
-Met: launches reliably, terrain dig/build, cheese and scoring, all standard classes, scrap
-economy, inventory and workshop, major construction tools, bots, readable interface, no
-known progression blockers, tests pass, reproducible instructions, both modes function.
+See `docs/RELEASE_PLAN.md` Phase 1: replace the legacy art and sound (in progress), stand up
+a public server, and set up the itch page and a place for bug reports.
 
-Not met: host/join multiplayer. This is a jam entry, not the
-"initial complete playable release" the directive defines.
+## History
 
-## Commits
-
-See `git log`. Three checkpoints: foundation + rules + tests; UI + view + bots + docs; final verification.
+The game began as a jam build (see `docs/JAM_SCOPE.md`); `CHANGELOG.md` and `git log` have
+everything since.

@@ -1,46 +1,52 @@
 # Test results
 
-Only tests that were actually executed are listed. Last full run: 2026-11-16 (v1.4).
-Engine: Godot 4.7.2.stable.official.ed1daf0bf, Linux x86_64.
+Only tests that were actually executed are listed. Last full run: **2026-12-09, v2.3.0**
+(branch `feat/paper-office-ui-theme`). Engine: Godot 4.7.2.stable.official, Linux x86_64,
+headless, software rendering.
 
-## Executed and passing
+## Played by the developer (2026-12)
 
-| Check | Command | Result |
+The developer has played the current builds on **Windows, macOS, Linux and in a web browser**
+and reports the game working well on all four. Their play sessions are where the latest
+balance and HUD changes came from (fewer Menagerie machines, Quick Tips, the HUD layout).
+
+## The automated gate
+
+`tools/check.sh /path/to/godot` runs every step below; exit code 0 means all passed.
+
+| Step | Scene / script | Last result (2026-12-09) |
 |---|---|---|
 | Import + editor validation | `godot --headless --path . --editor --quit` | Pass, no script or resource errors |
-| Boot main scene | `godot --headless --path . --quit-after 120` | Pass |
-| App-flow smoke test (headless) | `godot --headless --path . res://tests/smoke_runner.tscn` | 80 checks pass, 3 skipped (mouse capture needs a display) |
-| Gameplay regression suite | `godot --headless --path . res://tests/test_runner.tscn` | 49 tests, 536 assertions, 0 failed (v1.4 adds `water_flows`) |
-| Multiplayer: dedicated server + scripted client (two processes, ENet over localhost) | `tools/net_check.sh` | 19 checks pass: seat, world sync, bots visible, cheat snap-back, walk, dig, stash, place, refusal notice, server respawn, rejoin |
-| Multiplayer: player-hosted game + client | `tools/net_check.sh` | Host 8 checks + client 19 pass: client seen moving on the host, seat returns to a bot on leave |
-| Multiplayer: round rollover on a dedicated server | `tools/net_check.sh` | 5 checks pass: win shown on the client, client moved onto a new map with fresh scores |
-| Multiplayer UI on a virtual display | Xvfb screenshots of Play Online and an in-game client | Looked at: layout fits 1280x720, joined player and bots visible, join toast shown |
-| App-flow smoke test on a virtual display (Xvfb, Mesa llvmpipe, OpenGL Compatibility) | same scene with `--rendering-driver opengl3` | 67 checks pass, 0 skipped, at 1280x720, 1920x1080 and 5120x1440 (v1.1) |
-| UI fit at each target resolution | smoke test at 1280x720, 1920x1080, 2560x1440, 3440x1440, 5120x1440 | Pass at all five for v1.0; v1.1 re-run at 1280x720, 1920x1080 and 5120x1440 only |
-| Gate self-test | made a bonk drop 2 cheese; added a parse error | `tools/check.sh` exited non-zero both times |
+| Boot the main scene | `--quit-after 120` | Pass |
+| App-flow smoke test | `res://tests/smoke_runner.tscn` | 219 checks pass, 3 skipped (mouse capture needs a display), 0 failed |
+| Gameplay regression suite | `res://tests/test_runner.tscn` | 170 tests, 2,584 checks, 0 failed (about 6 minutes headless) |
+| Controller only, at 1280x800 | `res://tests/pad_runner.tscn` | Pass: every page and dialog reachable with the pad, fits, 12 px minimum text |
+| Multiplayer (real processes on localhost) | `tools/net_check.sh` | Pass: dedicated server, player-hosted game, round rollover, lobby, WebSocket and secure WebSocket (`wss://`), 16v16, Scrap Race, server list status |
 
-All of the above run from one command: `tools/check.sh /path/to/godot` (headless parts).
-Not yet executed: two humans on two machines over a real internet connection (latency, NAT,
-firewall prompts), and a public server under load.
+One case, or a comma list: `BW_TEST=name godot --headless --path . res://tests/test_runner.tscn`.
 
 ### What the gameplay suite covers
 
-Map mirroring and determinism, raycast, spawning, movement, walls, jump/double jump/dash,
-25% carry speed, dig durability and 3/s rate, base protection, Digger brush, placement
-rules, cheese pickup/capacity/deposit, bonk (one cheese, cooldown, 2 s lock, no friendly
-fire, no duplication), respawn conservation, scrap multiplier, workshop validation, mouse
-trap, TNT chain / obsidian / two-blast gate, ladder, spring, conveyor, team gate, every
-class ability, Maestro permission check, class-change cooldown and kit farming, win
-condition, map save/load with malformed-file rejection, Free Build, and a bots-only 2v2
-match played to the goal with a cheese-conservation check.
+Every rule that changes the game, mode by mode: terrain, digging and building, cheese and
+scoring, classes and abilities, the workshop, inventory and pockets, every gadget, trap,
+machine and gear, water and lava, bots finishing whole matches, Cheese Race, Scrap Race,
+the Mechanical Menagerie (raids, nests, the roster and bosses, sentries, the Pump Gun,
+wrench and their upgrades), the ten arenas (fair, connected, reachable secrets), modifiers
+and extras, the career and unlocks, hats and Paper Stocks, settings, saves, the tutorial,
+controller input, anti-cheat and network snapshots. Each test is a `test_` function in
+`tests/test_runner.gd`, named for what it checks.
 
 ### What the smoke test covers
 
-Main menu and every page, starting a race, real key events (jump, W, V, B, I, Esc, N, F5),
-real mouse motion and held left / right mouse (display runs), digging, placing, workshop
-purchase, inventory, pause/resume, winning, results, rematch, quit to menu, Free Build.
+The real app flow on the real HUD: the main menu and every page, starting each mode, real
+key and mouse events, digging, placing, buying, Manage Pockets, pause and resume, the HUD
+layout (fixed corner clusters, the context card, the sticky note), dialogs hiding the HUD,
+winning, results, rematch, quitting to the menu, Free Build and the Menagerie's day / night
+ribbon.
 
-### Visual verification
+## History: earlier versions (kept for reference)
+
+### Visual verification (v1.x)
 
 Screenshots were captured from the real renderer on a virtual display and looked at:
 menu, setup, settings, base, first person, surface, sewer, chapel, workshop, inventory,
@@ -103,10 +109,12 @@ The display smoke run for v1.2 was at 1280x720 only (76 steps, 0 failed).
 
 The display smoke run for v1.3 was at 1280x720 only (83 steps, 0 failed).
 
-## Not executed
+## Not yet checked
 
-- **No human has played this build.** Mouse-look feel, camera comfort in tunnels, difficulty and pacing are untested by a person.
-- **Audio was never heard.** The environment has no audio device (Godot fell back to its dummy driver). Sounds are wired and load without errors; levels and timing are unverified.
-- **Real GPU / real monitor.** Rendering was software (llvmpipe). Frame rate on real hardware is unmeasured.
-- **Windows and Steam Deck.** Only Linux was run. No export builds were made.
-- **Multiplayer.** Not implemented, so not tested.
+- **Online play between people on separate machines over the internet** (latency, home
+  routers, firewall prompts). Localhost multiplayer is covered by the gate above.
+- **A public server under real load.** A 16v16 bot soak on one machine is in
+  `docs/MULTIPLAYER.md`; no public server is running yet.
+- **Steam Deck**, and the Windows build under Proton on it.
+- **Frame rates on real GPUs**, measured rather than felt. The developer reports smooth
+  play; numbers in `docs/RELEASE_CANDIDATE.md` come from software rendering.

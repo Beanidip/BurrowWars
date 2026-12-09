@@ -1,23 +1,22 @@
 # Known issues
 
-None of these block finishing a match.
+Checked against the code on 2026-12-09 (v2.3.0). None of these block finishing a match.
 
 | Issue | How to see it | Notes |
 |---|---|---|
-| Third-person camera pulls right in inside one-block tunnels | Dig a tunnel and walk in | It becomes near first-person and your sprite hides. Works, but V (first person) is nicer underground. |
-| You cannot stand on a spring | Walk onto one | Any contact launches. Intended as a trap, awkward as furniture. |
+| Legacy art and sound still in the build | Rat side views, menu art strips, most sound effects | Marked "must not ship" in `docs/ASSET_LICENSES.md`; the developer is redrawing and redoing them. `docs/ART_TO_MAKE.md` and `docs/SOUND_LIST.md` list every file. |
+| No public servers yet | Play Online | `servers.json` is empty, so the server list is empty and browser players can't play online. Hosted and LAN games work. |
+| Hosting from home needs port forwarding | Host behind a home router | UDP 24565. No relay or NAT punch-through; a dedicated server avoids it. |
+| No in-game bug report link | - | Players need to be told where to send bugs and where the log file is. |
 | Team score can pass the goal | Bank 3 cheese when 1 short | Cosmetic: "9 / 8". |
-| Bots use few tools | Any match | They dig, carry, bonk, bridge, dash, buy and fire jetpacks; they never use abilities, gadgets, stashes or other workshop items. |
-| A badly stuck bot respawns | Rare; after about 24 s without moving | It leaves its cheese where it stood. |
-| Loaded Free Build maps forget who owned TNT | F9 after placing TNT | Hitting it still lights it; remote detonate works for any charge in Free Build. |
-| First editor open takes a moment | Open the project | Godot imports the sprite sheets, icons and sounds once. |
-| Machines are one block big | Place a crane | They read as toys rather than "heavy". Footprints larger than one cell would need multi-cell transport. |
-| Pantograph skips gadgets | Copy a room with ladders | Only dirt, grass, stone, brick, ice, obsidian, painted blocks and glass are copied; the message says how many blocks were left out. |
-| Chisel edits one microvoxel at a time | Carve a doorway | No brush sizes yet; big carvings are slow. |
-| Bots ignore the new toys | Any match | They never use machines, Mobile TNT, chisel or pantograph. They do raid and defend vaults. |
+| You cannot stand on a spring | Walk onto one | Any contact launches. Intended as a trap, awkward as furniture. |
+| Bots use a subset of the toys | Any match | Team-mode bots dig, carry, bonk, bridge, dash, buy and fire jetpacks, mine and bank scrap, fall for decoys and chase Wind-up Decoys, and ping. They never use class abilities, machines (cannon, crane, bulldozer), Mobile TNT, the chisel or the pantograph. Menagerie colony bots fight with the wrench and Pump Gun. |
 | Bots treat carved blocks as solid | Carve a low tunnel | They dig through rather than use it. |
-| Crane ball is hard to read from some angles | Man a crane | Hits show cracks and thuds, but the ball itself is small. |
-| Online movement is trusted within a speed limit | A modified client | Digging, building, scores and inventories are server-validated; see docs/MULTIPLAYER.md "Limits". |
-| Internet play from a player's PC needs port forwarding | Host behind a home router | UDP 24565. No relay or NAT punch-through yet; dedicated servers avoid this. |
-| Server list has no player counts or ping | Play Online | It lists name, address and region from servers.json. |
-| Unverified by a person | - | See "Not executed" in TEST_RESULTS.md: feel, audio levels, real-GPU frame rate. |
+| A badly stuck bot respawns | Rare; after about 24 s without moving | It leaves its cheese where it stood. |
+| Machines are one block big | Place a crane | They read as toys rather than "heavy". Bigger footprints would need multi-cell transport. |
+| Pantograph copies building materials only | Copy a room with ladders | Gadgets are left out; the message says so. |
+| Chisel edits one microvoxel at a time | Carve a doorway | No brush sizes yet; big carvings are slow. |
+| Third-person camera pulls in inside one-block tunnels | Dig a tunnel and walk in | It becomes near first person. V (first person) is nicer underground. |
+| Steam features not started | - | No Steam lobbies, invites, achievements or Deck on-screen keyboard yet (needs a Steamworks account and GodotSteam). |
+| macOS build unsigned | Open it on a Mac | Gatekeeper warns until it is signed and notarised (Apple Developer ID). |
+| Windows build unsigned | First run | SmartScreen: More info > Run anyway. |

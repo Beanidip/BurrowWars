@@ -519,12 +519,15 @@ Still open:
 - Phase 1 of the release plan (`RELEASE_PLAN.md`): clear the legacy placeholder art and sound for a public alpha, set up the servers and the itch page.
 - Android, if you want it (not started; see the questions in chat).
 
-Still to check on real hardware:
-- the browser build on a real GPU, in Firefox and Safari, and on the itch.io page itself;
-- a public server on your VPS with Caddy (`wss://`), joined from the browser build;
-- fullscreen and Alt+Enter (the test machine has no window manager);
-- frame rates on a GPU, the Steam Deck and a Mac;
-- on the Deck: run the Linux build and the Windows build under Proton, play a match with the built-in controls, and check the text is comfortable on the 7" screen.
+Checked on real hardware (2026-12): the developer played the builds on Windows, macOS,
+Linux and in a web browser, and reports them working well.
+
+Still to check:
+- the browser build on the itch.io page itself, and a browser player joining a public
+  `wss://` server;
+- a public server on a VPS with Caddy (`wss://`);
+- the Steam Deck: the Linux build and the Windows build under Proton, a match with the
+  built-in controls, and text size on the 7" screen.
 
 ## 6. Phased roadmap (revised for your decisions)
 

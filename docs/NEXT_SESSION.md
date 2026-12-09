@@ -1,30 +1,38 @@
 # Next session handoff
 
+Updated 2026-12-09 (v2.3.0). Work happens on `feat/paper-office-ui-theme`; `main` holds the
+last version the developer asked to publish, and `legacy-build` the one before it.
+
 ## Start here
 
-1. `tools/check.sh /path/to/godot` - must be green before touching anything (about 75 s,
-   including the multiplayer tests that start real server/client processes).
-2. Play one Cheese Race by hand, then **one online match with two real PCs** (one hosting,
-   or both joining a dedicated server). No two humans have played together yet.
+1. `tools/check.sh /path/to/godot` - must be green before touching anything (about 10
+   minutes headless; it includes multiplayer tests with real server and client processes).
+2. Read `docs/KNOWN_ISSUES.md` and `docs/RELEASE_PLAN.md` (Phase 1 is the itch alpha).
 
-## Recommended order
+## Where things stand
 
-1. **Playtest fixes** (feel, camera in tunnels, bot difficulty, audio levels, goal length).
-2. **Multiplayer polish** (done: host/join, dedicated servers, server list; see
-   docs/MULTIPLAYER.md). Next: live player counts/ping in the server list (a tiny status
-   query), chat, a scoreboard (Tab), kick/ban for server operators, snapshot deltas to cut
-   bandwidth, and a relay or NAT punch-through so hosting needs no port forwarding.
-3. Bots that use siege machines and Mobile TNT against gates.
-4. Bots: use springs/ladders they own, Saboteur bots plant TNT at enemy gates.
-5. Textures or a small atlas for blocks. (Windows and Linux export presets exist.)
-6. Chisel brush sizes and pantograph support for gadgets (ladders, conveyors with orientation).
+- The developer has played the current builds on Windows, macOS, Linux and the web.
+- The developer is redrawing the art and redoing the sounds (`docs/ART_TO_MAKE.md`,
+  `docs/SOUND_LIST.md`, layouts in `docs/ART_SPEC.md`). New files drop in at the same paths.
+- Public servers and a bug-report channel are planned for later.
+
+## Likely next work
+
+1. **Playtest feedback** from the developer (balance, HUD, Menagerie pacing).
+2. **Before the itch alpha:** a "Report a bug" link and the log-file location in the menu;
+   one public `wss://` server listed in `servers.json`.
+3. **Bots:** class abilities, machines and Mobile TNT against gates.
+4. **Steam** (Phase 2): GodotSteam, lobbies and invites, achievements, the Deck keyboard.
+5. **Code health:** split `hud.gd`, `match.gd` and `menagerie.gd` one at a time, each on its
+   own branch with the full gate (`docs/CODE_REVIEW.md` has the plan).
 
 ## Balance questions to answer by playing
 
+- Menagerie: are nights 3 to 6 right after the raid cut (about 42 machines with four rats on
+  night 3)? Are the tool upgrade prices (25 / 50 / 90 scrap) right?
+- Are the bosses (Iron Tom 675 hp, The Shredder 600) still a threat with upgrades bought?
 - Is a 3 s vault raid too fast when you are alone on defence? (`Config.RAID_TIME`)
-- Is the Digger now simply the best class? Its double hit also mines scrap faster.
-- Cannon at 26 scrap: worth it, or do players just buy TNT? (`ClassDefs.SHOP`)
-- Mobile TNT fuse 3 s / radius 2.4 / power 6.5 (`Config.DYNAMITE_*`)
+- Is the Digger simply the best class?
 
 ## Things that will bite you
 

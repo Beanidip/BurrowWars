@@ -172,8 +172,8 @@ tools/check.sh /path/to/godot
 Runs editor validation, a boot test, an end-to-end smoke test of the real menu ->
 match -> results flow, the gameplay regression suite, and multiplayer tests that start
 real server and client processes on localhost. Exit code 0 means all passed. The
-gameplay suite simulates whole matches and takes minutes (around 25 on a machine
-without a GPU); each step has its own time limit (`BW_SUITE_TIMEOUT`,
+gameplay suite simulates whole matches and takes minutes (about 6 headless on
+a machine without a GPU); each step has its own time limit (`BW_SUITE_TIMEOUT`,
 `BW_STEP_TIMEOUT`), and a step that runs out of time names the case it was in.
 See `docs/TEST_RESULTS.md` for what was actually executed and what was not.
 
