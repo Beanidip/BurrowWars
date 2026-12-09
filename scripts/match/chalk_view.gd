@@ -6,8 +6,9 @@ extends Node3D
 ## route crosses a trap (the killbox works); red for a sealed route, with a red
 ## X on the block the machines chew first; a small down arrow where the route
 ## drops two to four blocks; in a tunnel, the dashes on the tunnel floor and a
-## faint see-through dotted line at the surface above, with an arrow at the
-## tunnel mouth, so a rat on the surface can tell where they run underground.
+## faint see-through dotted line at the surface above, so a rat on the
+## surface can tell where they run underground. (No arrow or ring at the
+## tunnel mouth: it cluttered the view; the dotted line simply ends.)
 ## One ArrayMesh (two surfaces: the chalk, depth-tested, and the ghost line,
 ## drawn through the ground), rebuilt only when ChalkPaths.version changes.
 ## When night falls (or the match ends) the chalk blows away like dust: the
@@ -143,8 +144,6 @@ func _draw_route(r: ChalkPaths.Route) -> void:
 		if f & ChalkPaths.F_DROP and i > 0:
 			_drop_arrow(r.cells[i - 1], c, col)
 		_ghost_point(ghost_pts, ghost_cols, c, f, col, roofed)
-		if (f & ChalkPaths.F_MOUTH) and not roofed:
-			_mouth_arrow(c, col)
 		roofed = (f & ChalkPaths.F_ROOF) != 0
 	_dashes(_chalk, pts, cols, DASH, GAP, WIDTH)
 	if ghost_pts.size() >= 2:
@@ -238,29 +237,6 @@ func _drop_arrow(from: Vector3i, to: Vector3i, col: Color) -> void:
 	var head := foot + Vector3(0, 0.45, 0)
 	_quad(_chalk, head - side * 0.3, head - side * 0.18, foot + side * 0.03, foot - side * 0.06, col, Vector2(_rng.randf(), _rng.randf()))
 	_quad(_chalk, head + side * 0.18, head + side * 0.3, foot + side * 0.06, foot - side * 0.03, col, Vector2(_rng.randf(), _rng.randf()))
-
-
-func _mouth_arrow(c: Vector3i, col: Color) -> void:
-	## At a tunnel mouth: a see-through arrow at the surface pointing down into
-	## the ground where the route goes under.
-	var sy := paths.m.world.surface_y(c.x, c.z)
-	var top := Vector3(c.x + 0.5, sy + 1.0 + HOVER, c.z + 0.5)
-	var gc := Color(col, 0.75)
-	var tip := top
-	var tail := top + Vector3(0, 0.0, 0.9)
-	_quad(_ghost, tail + Vector3(-0.07, 0, 0), tail + Vector3(0.07, 0, 0), tip + Vector3(0.07, 0, 0.3), tip + Vector3(-0.07, 0, 0.3), gc, Vector2(_rng.randf(), _rng.randf()))
-	_quad(_ghost, tip + Vector3(-0.38, 0, 0.45), tip + Vector3(-0.26, 0, 0.5), tip + Vector3(0.05, 0, 0), tip + Vector3(-0.05, 0, 0), gc, Vector2(_rng.randf(), _rng.randf()))
-	_quad(_ghost, tip + Vector3(0.26, 0, 0.5), tip + Vector3(0.38, 0, 0.45), tip + Vector3(0.05, 0, 0), tip + Vector3(-0.05, 0, 0), gc, Vector2(_rng.randf(), _rng.randf()))
-	# and a ring on the ground round the mouth
-	var n := 10
-	for i in n:
-		var a0 := TAU * i / n
-		var a1 := TAU * (i + 0.6) / n
-		var p0 := top + Vector3(cos(a0), 0, sin(a0)) * 0.6
-		var p1 := top + Vector3(cos(a1), 0, sin(a1)) * 0.6
-		var d := (p1 - p0).normalized()
-		var s := d.cross(Vector3.UP).normalized() * 0.05
-		_quad(_ghost, p0 - s, p0 + s, p1 + s, p1 - s, gc, Vector2(_rng.randf(), _rng.randf()))
 
 
 func _breach_x(c: Vector3i) -> void:

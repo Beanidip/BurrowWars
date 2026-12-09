@@ -2269,10 +2269,11 @@ func _step_bubbles(dt: float) -> void:
 
 
 func ground_pound(rat: Rat, cell: Vector3i) -> void:
-	## A full double jump landed flat: one dig hit to the block underfoot, by
-	## the usual dig rules (TNT lights). Gates, team blocks, machines and
-	## stashes shrug it off. Online the player's game reports it; the block
-	## must really be under their feet.
+	## A Ground Slam landed: one dig hit to the block underfoot, by the usual
+	## dig rules (TNT lights; gates, team blocks, machines and stashes shrug
+	## it off), and a splash that hurts and shoves Menagerie machines nearby.
+	## Online the player's game reports it; the block must really be under
+	## their feet.
 	if over or rat.pound_cd > 0.0 or rat.stun > 0.0:
 		return
 	var top := Vector3(cell) + Vector3(0.5, 1.0, 0.5)
@@ -2280,6 +2281,8 @@ func ground_pound(rat: Rat, cell: Vector3i) -> void:
 		return
 	rat.pound_cd = Config.POUND_COOLDOWN
 	fx.emit("pound", rat.position, null)
+	if menagerie != null:
+		menagerie.on_slam(rat.position, rat)
 	var id := world.get_cell(cell)
 	if lobby and lobby_props.has(cell):
 		return

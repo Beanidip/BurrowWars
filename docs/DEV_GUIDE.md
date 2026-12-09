@@ -574,7 +574,7 @@ Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
     Past the breach the route rejoins the field if it is within `RESUME_LOOK` 8 cells.
   - `ChalkView` builds **one `ArrayMesh`** from `routes` when `version` changes: surface 0 the
     dashes (`chalk.gdshader`, depth-tested, `HOVER` 0.05 above the cell), surface 1 the ghost
-    line, mouth arrows and a copy of the breach X (`chalk_ghost.gdshader`, no depth test).
+    line and a copy of the breach X (no tunnel-mouth arrow or ring: removed as clutter) (`chalk_ghost.gdshader`, no depth test).
     Corners curve through midpoints; dashes `DASH` 0.5 / `GAP` 0.35, width 0.13 jittered;
     vertex colour is the chalk, `UV2` a random pair a stroke that the shaders scatter with the
     `fade` uniform, so at dusk (`FADE_T` 1.2 s) the chalk lifts and blows away like dust and
@@ -662,7 +662,7 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 "Celestial Moon Cheese".
 
 - **When it is on:** `MoonCheese.enabled(settings)` - Cheese Race or Scrap Race, setting
-  `moon_cheese` (default true; the Setup page Extras checkbox, remembered in `Config`; the dedicated server's `--no-moon` or `--mutators no_moon`),
+  `moon_cheese` (default true; the Setup page **Modifiers** checkbox `MoonCheese` (moved out of Extras), remembered in `Config`; the dedicated server's `--no-moon` or `--mutators no_moon`),
   never in the tutorial, lobby, Free Build, Capture the Cheese or the Menagerie.
 - **Spots:** `MoonCheese.spots` = `[centre, team 0's side, team 1's side]`, worked out in
   `prepare()`, which `Match.setup` calls **after** `index_world()` (the world must exist). Every
@@ -698,7 +698,7 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
   in the event stream. `Net.PROTOCOL` 20.
 - **Look:** `MatchView._make_moon` (cratered amber sphere from `moon_material`, additive halo,
   star-trail particles, a no-depth-test `Label3D` marker seen through walls by both teams, the
-  Express tag), `_moon_look` (tumble and pulse; flickers faster through the last `MOON_FLICKER` s), `_moon_ring` (the golden landing ring);
+  Express tag), `_moon_look` (tumble and a slow breath; a calm, steady fade - shrink, dim halo, grey marker - through the last `MOON_FADE` s, `moon_fade(p)`; nothing on any cheese blinks), `_moon_ring` (the golden landing ring);
   fx "moon_inbound", "moon_fall", "moon_hot" (steam + `HOT!`), "moon_bank" (fanfare, chime, vault
   confetti, firework, `+N PTS`, `+N SCRAP`). Shots: `tests/dev/moon_shot.tscn`.
 - **Tests:** `moon_spots` (dead centre on every arena, seed-varied and 180-degree symmetric side
@@ -873,6 +873,10 @@ Player-facing reference: `docs/CONTROLS.md`.
 
 ### 3.1 Input actions (`scripts/core/inputs.gd`)
 
+- `jump` also drives the **Ground Slam**: a third press in mid-air after a double jump
+  (`Rat.slamming`, `_air_dj` in `Rat._step_motion`; landing sets `pounded` -> `Match.ground_pound`,
+  which gives a dig hit underfoot and calls `MenagerieSystem.on_slam` for the machine splash;
+  `Config.SLAM_*`). There is no separate action to bind.
 - `Inputs.KEYS`: action -> `[default keycode, label]`. Every key binding is declared here exactly
   once; the rebinding UI and conflict check (`rebind`, `rebind_swap`) read it. Actions:
   `move_forward` W, `move_back` S, `move_left` A, `move_right` D, `jump` Space, `descend` Ctrl,
@@ -1022,7 +1026,7 @@ range, eye lights. `GameSession.apply_graphics()` applies it live: `VoxelWorld.s
 | `fx_hue.gdshader` | `FxSprite` recolouring |
 | `rat_rim.gdshader` (new) | `RatSprite.material_override`: unshaded billboard (fixed-Y) cut-out with a warm rim light, strongest on the top edge. `RatSprite` sets uniform `tex` whenever the frame texture changes (`_rim.set_shader_parameter("tex", tex)`); `RIM_STRENGTH` 0.55. |
 | `warm_rim_shell.gdshader` (new) | `next_pass` on loose cheese: an inside-out, 12% bigger warm shell. Built by `MatchView.cheese_material()`, cached per `PaperKit.look`. |
-| `crumple.gdshader` (new) | `CrumpleView` (`scripts/match/crumple_view.gd`, a `MultiMeshInstance3D` owned by `MatchView`): one slightly oversized box skin per damaged block, cracked gate or blasted stash, its crease depth from `INSTANCE_CUSTOM.x` (the damage ratio the `"hit"` fx carries) and its fold pattern from `.y` (a per-cell seed). Fed by `MatchView` on `"hit"`, cleared on `"break"`, on any block change (`VoxelWorld.block_changed`) and by a White-Out splash (`clear_around`). Replaces the old flat crack box. |
+| `crumple.gdshader` (new) | `CrumpleView` (`scripts/match/crumple_view.gd`, a `MultiMeshInstance3D` owned by `MatchView`): one box skin per damaged block, cracked gate or blasted stash, `GROW` 1.016 (0.008 clear of each face: no z-fighting; must match the shader's `GROW`); a carved block's box hugs its remaining microvoxels (`cell_box`, refitted on `micro_changed`). The shader draws see-through crumpled paper: Voronoi facets, each tilted and lit from a fixed direction, dark folds and pale ridges where they meet; more, smaller, steeper facets and less see-through (alpha ~0.16 to ~0.6) as `INSTANCE_CUSTOM.x` (the damage ratio the `"hit"` fx carries) rises, a second finer crumple past 0.45; `.y` is a 0..1 per-cell seed. Face coordinates come from the MODEL-space normal (a varying), never the view-space `NORMAL`, so the pattern is pinned to the block on all six faces; nothing animates. Dev shot `tests/dev/crumple_shot.tscn`. Fed by `MatchView` on `"hit"`, cleared on `"break"`, on any block change (`VoxelWorld.block_changed`) and by a White-Out splash (`clear_around`). Replaces the old flat crack box. |
 | `chalk.gdshader`, `chalk_ghost.gdshader` (new) | `ChalkView`: the Menagerie's day-phase chalk routes. Unshaded, vertex-coloured dashes; `fade` 0-1 scatters the strokes by `UV2` and thins them (blown chalk dust). The ghost variant has no depth test (the dotted line over a tunnel, the breach X through a wall). |
 
 `PaperKit.mat(color, kind, rim, grain)` returns a **cached, shared** `ShaderMaterial` keyed by its
@@ -1329,6 +1333,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Safety and clean-up pass**: no cheese blinks any more (Moon Cheese fades calmly by shrinking and dimming, `MatchView.moon_fade`; Express and Capture pulses slowed to steady); **Ground Slam** is the third jump press after a double jump (fast drop, dig hit, Menagerie splash 20 dmg in 2.5 blocks with knockback); the mushroom boost's floating "SHROOM BOOST!" text is gone for everyone; Celestial Moon Cheese moved from Extras to **Modifiers** on Game Setup (still on by default); the chalk path's tunnel-mouth arrow and dotted ring removed; the **crumpled-paper damage skin** rewritten (model-space faces, Voronoi facets, see-through, fits carved blocks, seed precedence bug fixed); `docs/NOTIFICATION_AND_PING_AUDIT.md` lists every popup, ping and sticky-note line for review | `MatchView`, `CaptureView`, `Rat`, `Match.ground_pound`, `MenagerieSystem.on_slam`, `MainMenu`, `ChalkView`, `CrumpleView`, `crumple.gdshader`, `Config.SLAM_*` / `MOON_FADE` | (this commit) |
 | **Tilt-shift diorama loading screen**: the arena's kept picture or graph paper, then a live miniature camera gliding round the middle of the map (meshed first), a tilt-shift shader by Graphics level (9 / 5 / 0 taps), a taped index card (map, seed, mode, stage, progress) and a tilted tip note; flies down into the player's camera | `loading_screen.gd`, `tilt_shift_diorama.gdshader`, `Graphics.PROFILES` `tilt_taps`, `MapGenerator.build_stage`, `VoxelWorld.prebuild_ready_near`, `GameSession.diorama_focus`; test `loading_diorama`; `tests/dev/loading_shot` | (this commit) |
 | **Four new arenas**: Rat Metropolis (boulevards, tenements, skybridges, Grand Cheese Plaza, storm drains, tin-can citadels), The Cheese Moon (terraced impact crater with two ramps, Swiss craters and sinkholes, mesas, canyon, moonbase, wrecks), The Bedroom (giant bed with blanket ramp, stepped dresser drawers, lamp overlook, books, toy blocks, rug, joist crawlspace), The Office Desk (boxes, monitor riser, keyboard keycaps, mug, file organizer, cable-tray highways, cutting mat, grommets); 14 arenas in all | `scripts/world/arenas/{rat_metropolis,cheese_moon,the_bedroom,the_office_desk}.gd`, `Arenas.LIST`, `arena_shot.gd` `VIEWS`; tests `arena_cave_networks`, `arena_microvoxel_props`, `arena_moon_pads`, `microvoxel_prop_library` | `61db385` |
 | **Moon pads**: an open centre pad and 3-4 mirrored open-sky 3 x 3 side pads per half on every arena; the cabin's chimney is an open flue, the basement's bongs moved off the middle | `ArenaKit.lay_moon_pads`, `MoonCheese.pads` / `pad_y`, `Match` | `c596af3` |

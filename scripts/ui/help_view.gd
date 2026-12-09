@@ -4,7 +4,7 @@ class_name HelpView
 ## whose paragraphs each start with their name in capitals ("DIG  Hold...").
 
 const ICONS := {"GOAL": "cheese", "MAPS": "map", "DIG": "pickaxe", "CHEESE": "cheese", "SPRINT": "spring",
-	"BONK": "shield", "GROUND POUND": "dirt", "SNEAKY STUFF": "decoy", "SCRAP": "scrap", "COLOUR": "paint",
+	"BONK": "shield", "GROUND SLAM": "dirt", "SNEAKY STUFF": "decoy", "SCRAP": "scrap", "COLOUR": "paint",
 	"RAIDS": "raid", "GATES": "gate", "CLASSES": "helmet", "CHISEL": "chisel", "PANTOGRAPH": "pantograph",
 	"MOBILE TNT": "dynamite", "SIEGE": "cannon", "ALSO": "book", "CONTROLLER": "pad"}
 

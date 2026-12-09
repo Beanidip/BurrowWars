@@ -891,7 +891,8 @@ func _process(dt: float) -> void:
 		var drum := head.get_node_or_null("Drum") as Node3D
 		if drum != null and s.fired < 0.5:
 			drum.rotation.z += dt * 30.0
-		head.visible = not (s.jammed > 0.0 and int(_t * 10.0) % 2 == 0)   # (jammed: flickering)
+		# jammed: the head droops and sways slowly (never blinks: seizure safety)
+		head.rotation.x = lerpf(head.rotation.x, 0.45 + 0.1 * sin(_t * 2.0) if s.jammed > 0.0 else 0.0, minf(1.0, dt * 6.0))
 	for c: Vector3i in _sentries.keys():
 		if not cells.has(c):
 			(_sentries[c] as Node3D).queue_free()

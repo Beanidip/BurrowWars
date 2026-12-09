@@ -142,11 +142,11 @@ var _wall_cd := 0.0                 # a wall spring just shoved us: don't shove 
 var shield_t := 0.0                # seconds the Rat Knight Shield stays raised
 var shield_raised := false        # this step raised it
 var glide_opened := false         # this step the Paper Airplane's wings came out
-var pounded := false              # this step landed a full double jump flat: a ground pound
+var pounded := false              # this step landed a Ground Slam: thumps the block below, splashes machines
 var pound_cell := Vector3i.ZERO    # the block it landed on
 var pound_cd := 0.0                # (authority) seconds before another pound counts
-var _dj_from := -1000.0            # height the current double jump started at (-1000 = none)
-var _dj_peak := 0.0
+var slamming := false              # Ground Slam under way: jump, double jump, then jump again in mid-air
+var _air_dj := false               # a double jump has been used since we last stood on something
 var splashed_in := false          # this step dropped into water
 var splashed_out := false         # this step jumped up out of water
 var _was_wet := false
@@ -437,18 +437,23 @@ func _step_motion(dt: float) -> void:
 				double_jumped = true
 				stamina -= Config.DOUBLE_JUMP_COST
 				jumped = true
-				_dj_from = position.y
-				_dj_peak = position.y
+				_air_dj = true
+			elif _air_dj and not slamming and not flying:
+				# Ground Slam: the third press after a double jump drives us straight down
+				slamming = true
+				vel.y = minf(vel.y, -Config.SLAM_SPEED)
+				play_action("jump", 0.3)
+		if slamming:
+			vel.y -= GRAVITY * gravity_scale * (Config.SLAM_GRAVITY - 1.0) * dt   # (a slam falls faster than a fall)
 		vel.y = maxf(vel.y, -Config.MAX_FALL_SPEED)
 	var was_gliding := gliding
-	gliding = can_glide()
+	gliding = can_glide() and not slamming   # (a slam keeps the wings shut)
 	glide_opened = gliding and not was_gliding
 	if gliding:
 		# wings out: the fall is caught and held to a slow sink (steeper with cheese)
 		var sink := glide_sink()
 		if vel.y < -sink:
 			vel.y = minf(-sink, vel.y + (GRAVITY * gravity_scale + Config.GLIDER_CATCH) * dt)   # (lift beats gravity, then eases the fall in)
-		_dj_from = -1000.0      # (a glide is no ground pound)
 
 	# dash: a burst along the wish direction (or facing when standing still)
 	# gear: the jetpack lifts you for a moment, then needs to cool down
@@ -478,7 +483,8 @@ func _step_motion(dt: float) -> void:
 	if gear_t > 0.0:
 		gear_t = maxf(0.0, gear_t - dt)
 		vel.y = maxf(vel.y, Config.JETPACK_LIFT * (Config.JETPACK_CARRY if carried > 0 else 1.0))
-		_dj_from = -1000.0      # a jetpack flight is no double jump
+		slamming = false        # a jetpack flight is no slam
+		_air_dj = false
 		on_ladder = false
 		jumps_left = 1
 
@@ -518,7 +524,7 @@ func _step_motion(dt: float) -> void:
 	_bubble_check(not was_airborne, y_before, dt)
 	if was_airborne and on_floor and fall_speed < -11.0:
 		landed_hard = true
-	_pound_check(was_airborne, fall_speed)
+	_pound_check(was_airborne)
 	_splash_check(fall_speed, dt)
 	_spring_sides()
 	_clear_edges()
@@ -559,23 +565,22 @@ func _bubble_check(was_on_floor: bool, y_before: float, dt: float) -> void:
 	on_floor = true
 
 
-func _pound_check(was_airborne: bool, fall_speed: float) -> void:
-	## A double jump taken (nearly) to its full height and landed flat on a
-	## block thumps that block like a dig. Ceilings, ladders, water, springs
-	## and jetpacks spoil it.
-	if _dj_from < -999.0:
-		return
-	if on_ladder or in_water or flying or landed_on_spring:
-		_dj_from = -1000.0
+func _pound_check(was_airborne: bool) -> void:
+	## Ground Slam: a slam (the third jump press, after a double jump) that
+	## lands on a block thumps it like a dig; Match adds the splash on
+	## machines. Ladders, water, springs and flights call it off. Standing on
+	## anything ends the slam and spends the double jump's slam chance.
+	if flying or on_ladder or in_water or landed_on_spring:
+		slamming = false
+		_air_dj = false
 		return
 	if not on_floor:
-		_dj_peak = maxf(_dj_peak, position.y)
 		return
-	var full := DOUBLE_JUMP_SPEED * DOUBLE_JUMP_SPEED / (2.0 * GRAVITY)
-	if was_airborne and fall_speed <= -6.0 and _dj_peak - _dj_from >= Config.POUND_HEIGHT * full:
+	if slamming and was_airborne:
 		pounded = true
 		pound_cell = Vector3i(floori(position.x), floori(position.y - 0.1), floori(position.z))
-	_dj_from = -1000.0
+	slamming = false
+	_air_dj = false
 
 
 func _splash_check(fall_speed: float, dt: float) -> void:

@@ -29,7 +29,7 @@ Every key and controller button below can be rebound in **Esc > Controls**. Prom
 | Glide (while falling with Paper Airplane) | Hold `Space` | Hold `A` |
 | Dash | `Shift` | Tap `B` |
 | Climb down, swim down, dive, gentle place | Hold `Ctrl` | Hold `B` |
-| Ground pound | Land a full double jump flat | Same |
+| Ground Slam | `Space` a third time, after a double jump | `A` a third time, after a double jump |
 | First / third person | `V` | `R3` |
 | Camera distance | `Alt + Mouse wheel` | — |
 | Respawn at base | `Ctrl + K` | Pause menu |

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - Safety fixes, Ground Slam and the notification audit (`a1-sauce`)
+
+| Change | Files |
+|---|---|
+| **No blinking cheese** (seizure safety): the Moon Cheese's last 5 s no longer toggle it on and off; it fades calmly instead (shrinks to half, its halo and marker dim; `Config.MOON_FADE`, was `MOON_FLICKER`). The Cheese Express pulse and Capture the Cheese helper lines and stalemate icon are steady or slow; nothing on any cheese strobes. Also outside cheese: a jammed sentry's head no longer blinks at 5 Hz, it droops and sways slowly | `scripts/match/match_view.gd`, `scripts/match/capture_view.gd`, `scripts/core/config.gd`, `scripts/match/moon_cheese.gd`, `scripts/match/menagerie_view.gd` |
+| **Ground Slam**: jump, double jump, then press jump a third time in mid-air (Space Space Space / A A A). The rat drops fast (at least 12 blocks/s, 1.5x gravity, glider kept shut) and the landing gives the block below a dig hit; in the Menagerie it also hurts machines within 2.5 blocks (20 at the centre, half at the rim) and knocks them back (bosses barely). The old automatic pound on any full double jump is gone. Help, tutorial and control docs updated | `scripts/actors/rat.gd`, `scripts/match/match.gd`, `scripts/match/menagerie.gd`, `scripts/core/config.gd`, `scripts/ui/main_menu.gd`, `scripts/ui/help_view.gd`, `scripts/match/tutorial.gd` |
+| **Mushroom boosts** no longer float "SHROOM BOOST!" over anyone (friend or foe); just the soft pop. Your own boost still shows on the stamina bar | `scripts/match/match_view.gd` |
+| **Celestial Moon Cheese** moved from Extras to the **Modifiers** row of Game Setup (still on by default, still remembered, solo and hosted) | `scripts/ui/main_menu.gd` |
+| The chalk path's **tunnel-mouth arrow and dotted ring** are gone (visual clutter); the see-through dotted line simply ends | `scripts/match/chalk_view.gd` |
+| **Crumpled-paper damage skin** rewritten: see-through crumpled paper (flat lit facets with folds) that gets denser, steeper and less see-through until the block breaks. Fixed the pattern sliding with the camera (it read the view-space normal), streaks on most blocks (an operator-precedence bug made the seed huge), and a skin floating round carved blocks (it now hugs what is left). 0.008 clear of the faces, no z-fighting, nothing animates | `assets/shaders/crumple.gdshader`, `scripts/match/crumple_view.gd`, `tests/dev/crumple_shot.tscn` |
+| `docs/NOTIFICATION_AND_PING_AUDIT.md`: every banner, floating text, 3D ping, edge marker and sticky-note line, with a recommendation each, for review before anything else is cut | `docs/` |
+| Tests: `moves_and_blasts` (two presses no slam, three presses slam), `ground_slam_splash` (new), `moon_idle_fade` (steady fade), `crumple_overlay` (seeds, carved fit, model-space normals), smoke (Moon Cheese under Modifiers, on by default, solo and hosting) | `tests/` |
+
 ## Unreleased - Tilt-shift diorama loading screen (`a1-sauce`)
 
 | Change | Files |

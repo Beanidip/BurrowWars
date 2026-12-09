@@ -12,7 +12,7 @@ extends RefCounted
 ## after a Setup Phase), then every MOON_EVERY s; a spot whose moon cheese is
 ## still about gets no second one. Each drop is announced MOON_WARN s ahead
 ## with a golden landing ring. One no gizmo touches within MOON_IDLE s of
-## landing crumbles away (flickering for the last MOON_FLICKER s); the first
+## landing crumbles away (fading calmly for the last MOON_FADE s); the first
 ## gizmo puts it in Express State, which cancels that for good.
 ##
 ## A moon cheese is a `Match.Pickup` of kind "moon_big" (centre) or "moon"

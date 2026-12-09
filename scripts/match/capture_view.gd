@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 					_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 					drew = true
 				var c: Color = UiKit.TEAM[h.team]
-				c.a = 0.45 + 0.25 * sin(_t * 8.0 + hid)
+				c.a = 0.55   # (steady: nothing pulses fast)
 				_line_mesh.surface_set_color(c)
 				_line_mesh.surface_add_vertex(node.position)
 				_line_mesh.surface_add_vertex(h.position + Vector3(0, 0.6, 0))
@@ -108,7 +108,7 @@ func _process(delta: float) -> void:
 		if lit:
 			_spots[t].position = node.position
 			var icon := _spots[t].get_node("Icon") as Label3D
-			icon.modulate.a = 0.75 + 0.25 * sin(_t * 5.0)
+			icon.modulate.a = 0.9
 			var who := "%s WHEEL" % String(Match.TEAM_NAMES[w.team]).to_upper()
 			icon.text = who + ("  x%d PAWS" % w.paws if carrier != null and w.paws >= 2 else "")
 	if drew:

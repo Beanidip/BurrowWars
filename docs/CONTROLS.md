@@ -265,7 +265,7 @@ If someone is carrying you, **press jump 3 times quickly** to break free.
 
 - **open**: you hold the plane overhead and every fall becomes a glide. The badge reads *gliding*
   while you're in the air.
-- **closed**: a fall is an ordinary fall, so double jump and ground pound work as usual.
+- **closed**: a fall is an ordinary fall, so double jump and Ground Slam work as usual.
 
 Steer by looking left and right. Cheese makes the glide steeper. Launch off a Super Spring, a
 cannon or a cliff for the longest flights.
@@ -354,7 +354,7 @@ button list.
 | Dash (stamina; weaker with cheese) | Shift | tap B |
 | Down: climb down, swim down, fly down, dive | hold Ctrl | hold B |
 | Sprint on / off (Auto-Sprint is off by default) | Caps Lock | tap L3 |
-| Ground pound | land a full double jump flat on a block | same |
+| Ground Slam | Space, Space, Space: jump, double jump, then jump again in mid-air | A, A, A |
 | First / third person | V | R3 |
 | Camera distance | Alt + mouse wheel | - |
 | Respawn at base | Ctrl + K | pause menu |

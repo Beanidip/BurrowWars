@@ -54,7 +54,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -3586,7 +3586,7 @@ func test_moves_and_blasts() -> void:
 	flat_arena(m, ARENA, 8)
 	var kinds: Array[String] = []
 	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void: kinds.append(kind))
-	# a full double jump landed flat thumps the block below
+	# Ground Slam: jump, double jump, then a third press in mid-air thumps the block below
 	var floor_cell := ARENA + Vector3i(0, -1, 0)
 	m.world.set_block(floor_cell, Blocks.DIRT)
 	var r := arena_rat(m, 0, "scout")
@@ -3602,33 +3602,44 @@ func test_moves_and_blasts() -> void:
 		rat.jump_pressed = true
 		m.step(DT)
 		rat.jump_pressed = false
+	var slam := func(rat: Rat) -> void:
+		double_jump.call(rat)
+		for i in 6:
+			m.step(DT)
+		rat.jump_pressed = true
+		m.step(DT)
+		rat.jump_pressed = false
 	kinds.clear()
 	double_jump.call(r)
 	run(m, 1.2)
-	check(kinds.has("pound") and kinds.has("hit") and int(m.world.damage.get(floor_cell, 0)) == 1, "a full double jump landed flat gives the dirt below a dig hit (%s)" % str(kinds))
+	check(not kinds.has("pound") and int(m.world.damage.get(floor_cell, 0)) == 0, "a double jump alone (two presses) is no slam (%s)" % str(kinds))
+	r.stamina = r.max_stamina()
+	kinds.clear()
+	slam.call(r)
+	check(r.slamming and r.vel.y <= -Config.SLAM_SPEED + 0.01, "the third press starts a slam, heading down fast (%.1f)" % r.vel.y)
+	run(m, 1.2)
+	check(kinds.has("pound") and kinds.has("hit") and int(m.world.damage.get(floor_cell, 0)) == 1, "jump, double jump, jump: the slam gives the dirt below a dig hit (%s)" % str(kinds))
+	check(not r.slamming, "and the slam ends on landing")
 	m.world.set_block(floor_cell, Blocks.STONE)
 	r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
 	r.vel = Vector3.ZERO
 	r.stamina = r.max_stamina()
 	run(m, 1.0)
 	kinds.clear()
-	double_jump.call(r)
+	slam.call(r)
 	run(m, 1.2)
 	check(kinds.has("pound") and int(m.world.damage.get(floor_cell, 0)) == 1 and m.world.get_cell(floor_cell) == Blocks.STONE, "on stone it lands one dig hit")
 	kinds.clear()
 	r.jump_pressed = true
 	m.step(DT)
 	r.jump_pressed = false
+	for i in 8:
+		m.step(DT)
+	r.jump_pressed = true    # (a second press: the double jump)
+	m.step(DT)
+	r.jump_pressed = false
 	run(m, 1.2)
-	check(not kinds.has("pound"), "a single jump does nothing to the floor")
-	m.world.set_block(ARENA + Vector3i(0, 3, 0), Blocks.STONE)    # a low ceiling
-	r.stamina = r.max_stamina()
-	run(m, 0.6)
-	kinds.clear()
-	double_jump.call(r)
-	run(m, 1.2)
-	check(not kinds.has("pound"), "a double jump cut short by the ceiling doesn't pound")
-	m.world.set_block(ARENA + Vector3i(0, 3, 0), Blocks.AIR)
+	check(not kinds.has("pound"), "a single jump and a double jump do nothing to the floor")
 	# the jetpack lifts half as high with cheese aboard
 	var light := arena_rat(m, 0, "scout", Vector3(-4, 0, -4))
 	var heavy := arena_rat(m, 1, "scout", Vector3(4, 0, 4))
@@ -11405,7 +11416,7 @@ func test_moon_banking() -> void:
 
 func test_moon_idle_fade() -> void:
 	## A moon cheese no gizmo touches crumbles away 30 s after landing (and
-	## flickers for the last 5); the first gizmo cancels that for good. The
+	## fades calmly for the last 5, no blinking); the first gizmo cancels that for good. The
 	## timer reaches the other players.
 	var m := moon_match()
 	var faded := []
@@ -11415,9 +11426,18 @@ func test_moon_idle_fade() -> void:
 	var p := m.moon.drop(1)
 	var fall: float = m.moon.drop_from[1] / Config.MOON_FALL_SPEED
 	check(is_equal_approx(p.moon_idle, Config.MOON_IDLE + fall), "it gets 30 s from the moment it lands (%.1f)" % p.moon_idle)
-	run(m, fall + Config.MOON_IDLE - Config.MOON_FLICKER + 0.5)
-	check(m.pickups.has(p) and p.moon_idle > 0.0 and p.moon_idle < Config.MOON_FLICKER, "in its last 5 s it is still there, flickering (%.1f left)" % p.moon_idle)
-	run(m, Config.MOON_FLICKER)
+	run(m, fall + Config.MOON_IDLE - Config.MOON_FADE + 0.5)
+	check(m.pickups.has(p) and p.moon_idle > 0.0 and p.moon_idle < Config.MOON_FADE, "in its last 5 s it is still there, fading calmly (%.1f left)" % p.moon_idle)
+	# a calm, steady fade: it only ever dims (never blinks back), and its look keeps it shown
+	var prev := 2.0
+	var steady := true
+	for i in 20:
+		run(m, 0.2)
+		var f := MatchView.moon_fade(p)
+		steady = steady and f <= prev + 0.0001 and f >= 0.0
+		prev = f
+	check(steady and prev < 0.3, "it fades steadily, never flashing back (%.2f left of its glow)" % prev)
+	run(m, 1.0)
 	check(not m.pickups.has(p) and faded.size() == 1, "untouched, it crumbles away")
 	# a gizmo saves it
 	var q := m.moon.drop(2)
@@ -11453,7 +11473,7 @@ func test_moon_idle_fade() -> void:
 
 
 func test_moon_extras_toggle() -> void:
-	## The Extras checkbox is on by default; off, nothing drops all match.
+	## The Modifiers checkbox is on by default; off, nothing drops all match.
 	check(bool(Config.DEFAULTS["moon_cheese"]), "Moon Cheese is ticked by default")
 	check(MoonCheese.enabled({"mode": "race"}) and MoonCheese.enabled({"mode": "scrap"}), "on by default in Cheese Race and Scrap Race")
 	var off := moon_match({"moon_cheese": false})
@@ -12034,9 +12054,28 @@ func test_crumple_overlay() -> void:
 	view.rebuild()
 	check(view.cells.size() == 2 and view.multimesh.instance_count == 2 and view.visible, "two damaged cells, two crumpled skins")
 	check(view.multimesh.use_custom_data and is_equal_approx(float(view.cells[c]), 0.5), "each skin carries its cell's damage ratio")
+	var seeds_ok := true
+	for i in view.multimesh.instance_count:
+		var cd := view.multimesh.get_instance_custom_data(i)
+		seeds_ok = seeds_ok and cd.g >= 0.0 and cd.g <= 1.0
+	check(seeds_ok, "and a seed between 0 and 1 (large seeds streak the pattern)")
 	view.set_ratio(c, 0.75)
 	view.rebuild()
 	check(view.cells.size() == 2 and is_equal_approx(float(view.cells[c]), 0.75), "more damage deepens the folds, no new skin")
+	var whole := view.cell_box(c)
+	check(whole.position == Vector3.ZERO and whole.size == Vector3.ONE, "a plain block's skin covers the whole block")
+	var carved := c + Vector3i(1, 0, 0)
+	for y in Blocks.MICRO:
+		for z in Blocks.MICRO:
+			for x in range(4, Blocks.MICRO):
+				m.world.set_micro(carved, Vector3i(x, y, z), false)
+	var cb := view.cell_box(carved)
+	check(is_equal_approx(cb.size.x, 4.0 / 7.0) and is_equal_approx(cb.size.y, 1.0) and cb.position.x == 0.0,
+		"a carved block's skin hugs what's left of it (%s)" % str(cb))
+	check(view.cells.has(carved), "carving a crumpled block keeps (and refits) its skin")
+	var sh := load("res://assets/shaders/crumple.gdshader") as Shader
+	check(sh != null and sh.code.contains("onorm = NORMAL") and not sh.code.contains("TIME"),
+		"the crumple pattern is pinned to the block's own faces and never animates")
 	m.world.set_block(c, Blocks.AIR)
 	view.rebuild()
 	check(view.cells.size() == 1 and not view.cells.has(c), "the block broke: its skin is gone")
@@ -12181,3 +12220,28 @@ func test_magnet_gear() -> void:
 	mm_m.step(DT)
 	check(boss.vel.x > 1.0 and boss.vel.x < 5.0, "a boss is tugged half as hard (vx %.1f)" % boss.vel.x)
 	end(mm_m)
+
+
+func test_ground_slam_splash() -> void:
+	## Ground Slam in the Menagerie: the landing hurts and shoves machines
+	## round the rat (full damage at the centre, half at the rim); machines
+	## farther away are untouched, and a double jump alone splashes nothing.
+	var m := mm_match()
+	var mm := m.menagerie
+	flat_arena(m, ARENA, 10)
+	var r := arena_rat(m, 0, "digger")
+	r.mm_grace = 0.0
+	run(m, 0.4)
+	var near := mm.spawn("hound", ARENA)
+	near.position = r.position + Vector3(1.5, 0, 0)
+	var far := mm.spawn("hound", ARENA)
+	far.position = r.position + Vector3(0, 0, -6)
+	var hp0 := [near.hp, far.hp]
+	var x0 := near.position.x
+	m.ground_pound(r, Vector3i(floori(r.position.x), floori(r.position.y - 0.1), floori(r.position.z)))
+	check(near.hp < hp0[0] and hp0[0] - near.hp >= Config.SLAM_DAMAGE * 0.5 - 0.01, "a slam hurts the machine beside you (%.0f -> %.0f)" % [hp0[0], near.hp])
+	check(near.vel.x > 0.5, "and shoves it away (%.1f)" % near.vel.x)
+	check(is_equal_approx(far.hp, hp0[1]), "a machine 6 blocks off is untouched")
+	run(m, 0.3)
+	check(near.position.x > x0, "it slides off from the landing")
+	end(m)

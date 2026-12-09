@@ -265,8 +265,9 @@ with their own route field, so it changes the moment you build or dig (0.4 s
 after you stop). Cream chalk in the open: it hugs the ground, steps up single
 blocks, curves round corners, and draws a small down arrow where the route
 drops two to four blocks. In a tunnel or a cave the dashes run along the
-tunnel floor, and a faint see-through dotted line at the surface, with an
-arrow at the tunnel mouth, shows surface rats where it runs underground.
+tunnel floor, and a faint see-through dotted line at the surface shows
+surface rats where it runs underground (it simply ends; there is no arrow
+or ring at the tunnel mouth).
 The chalk crosses traps, sticky paper, squeakers and pitfalls, and turns
 **gold** there: the machines don't avoid them, so a gold stretch means your
 killbox is on their way. Wall every way in and the chalk turns **red**: it

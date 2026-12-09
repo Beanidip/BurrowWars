@@ -620,9 +620,23 @@ func _run() -> void:
 			var inside := panel.get_global_rect().grow(-4.0)
 			check(start_btn != null and inside.encloses(start_btn.get_global_rect()) and lowest <= inside.end.y,
 				"setup page (%s%s) fits its panel, start button included (bottom %d, panel %d)" % [mode, ", hosting" if hosting else "", lowest, inside.end.y])
+	# Celestial Moon Cheese sits under Modifiers (not Extras), ticked by default, solo and hosting
+	for hosting: bool in [false, true]:
+		menu._mode = "race"
+		menu._hosting = hosting
+		menu._setup_page()
+		await frames(2)
+		var moon_box := menu._page.find_child("MoonCheese", true, false) as CheckBox
+		var row_words: Array[String] = []
+		if moon_box != null:
+			for l: Node in moon_box.get_parent().get_parent().find_children("*", "Label", true, false):
+				row_words.append((l as Label).text)
+		check(moon_box != null and row_words.has("Modifiers") and not row_words.has("Extras") and moon_box.button_pressed == bool(Config.get_value("moon_cheese")) and bool(Config.DEFAULTS["moon_cheese"]),
+			"Moon Cheese is a Modifiers option, on by default%s (%s)" % [" (hosting)" if hosting else "", ", ".join(row_words)])
 	menu._mode = "menagerie"
 	menu._hosting = false
 	menu._setup_page()
+	check(menu._page.find_child("MoonCheese", true, false) == null, "and isn't offered in the Menagerie")
 	check(menu._map_pick.get_item_text(0).begins_with("Cavern Fields") and menu._map_pick.get_item_text(1).begins_with("Island") and menu._selected_map() == "" and menu._selected_arena() == "",
 		"in the Menagerie the one map dropdown offers the Cavern Fields and the Island first")
 	menu._map_pick.select(2)

@@ -171,8 +171,11 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `15.5` | `SPRING_SPEED` | about 5.0 blocks up | How hard a Spring launches whoever lands on it. | `scripts/actors/rat.gd:16` |
 | `12.0` | `SPRING_SIDE_SPEED` | about 3.0 blocks up | Springs also fling anything standing right next to them, this hard. | `scripts/core/config.gd:27` |
 | `13.0` | `WALL_SPRING_SPEED` |  | How hard a Wall Spring shoves anyone within a block of it. | `scripts/core/config.gd:28` |
-| `0.85` | `POUND_HEIGHT` |  | Ground pound: a double jump landed flat thumps the block below if you got at least this share of its full height. | `scripts/core/config.gd:100` |
-| `0.6` | `POUND_COOLDOWN` |  | Seconds between ground pounds. | `scripts/core/config.gd:101` |
+| `0.6` | `POUND_COOLDOWN` |  | Seconds between Ground Slams that count. | `scripts/core/config.gd:100` |
+| `12.0` | `SLAM_SPEED` |  | Ground Slam (jump, double jump, third press in mid-air): the drop starts at least this fast. | `scripts/core/config.gd:101` |
+| `1.5` | `SLAM_GRAVITY` |  | A slam falls this many times harder than a plain fall. | `scripts/core/config.gd:102` |
+| `2.5` | `SLAM_RADIUS` |  | Blocks: Menagerie machines this close to a slam's landing take the splash. | `scripts/core/config.gd:103` |
+| `20.0` | `SLAM_DAMAGE` |  | Slam splash damage at the centre, falling to half at the rim; machines are knocked back (bosses barely). | `scripts/core/config.gd:104` |
 
 ## Digging and building
 
@@ -208,7 +211,7 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `1` / `1.5` | `MOON_SIDE_POINTS` / `MOON_SIDE_MULT` |  | Side Moon Cheese: cheese / Express multiplier. | `scripts/core/config.gd` |
 | `22` / `14` / `6` | `MOON_BASE_CLEAR` / `MOON_MID_CLEAR` / `MOON_SIDE_HEIGHT` |  | Side spot: blocks from the base / from the centre / preferred height range from the base level. | `scripts/core/config.gd` |
 | `11` / `2.5` | `MOON_LAVA_UP` / `MOON_LAVA_SIDE` |  | Lava throws a moon cheese back up / sideways this fast. | `scripts/core/config.gd` |
-| `30` / `5` | `MOON_IDLE` / `MOON_FLICKER` |  | Seconds an untouched moon cheese lasts after landing / of flicker at the end (a gizmo cancels it). | `scripts/core/config.gd` |
+| `30` / `5` | `MOON_IDLE` / `MOON_FADE` |  | Seconds an untouched moon cheese lasts after landing / of calm fading at the end (shrinks and dims, never blinks; a gizmo cancels it). | `scripts/core/config.gd` |
 | `1.2` | `MOON_HOT_EVERY` |  | Seconds between `HOT!` puffs for one rat. | `scripts/core/config.gd` |
 | `8` / `7` | `MOON_BLAST_PUSH` / `MOON_BLAST_LIFT` |  | A TNT blast throws a moon cheese away / up this fast. | `scripts/core/config.gd` |
 | `3` / `10` | `CTC_GOAL` / `CTC_GOAL_MAX` |  | Capture the Cheese: default and highest captures to win. | `scripts/core/config.gd` |

@@ -2250,6 +2250,24 @@ func on_blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
 		damage_auto(a, 30.0 * power * k, m.rat_by_id(by))
 
 
+func on_slam(at: Vector3, by: Rat) -> void:
+	## A Ground Slam's splash: machines around the landing take damage (full
+	## at the centre, half at the rim) and are shoved away. Bosses barely budge.
+	if not on:
+		return
+	for a: Automaton in autos.duplicate():
+		var d := a.center().distance_to(at + Vector3(0, 0.5, 0))
+		if d > Config.SLAM_RADIUS:
+			continue
+		var k := 1.0 - 0.5 * d / Config.SLAM_RADIUS
+		var away := Vector3(a.center().x - at.x, 0.0, a.center().z - at.z)
+		away = away.normalized() if away.length() > 0.05 else Vector3.FORWARD
+		var shove := 0.25 if a.is_boss() else 1.0
+		a.vel = away * 6.0 * k * shove + Vector3(0, 4.0 * k * shove, 0)
+		a.knock = 0.4
+		damage_auto(a, Config.SLAM_DAMAGE * k, by)
+
+
 # ---------------------------------------------------------------- the colony's tools
 
 func use_wrench(rat: Rat, look: Vector3, fix := false) -> String:

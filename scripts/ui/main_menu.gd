@@ -17,7 +17,7 @@ SPRINT  Caps Lock (a tap of the left stick) toggles sprinting. Auto-Sprint (off 
 
 BONK  Left-click an enemy rat to bonk it: nobody gets hurt, but they drop a cheese and can't grab it back for 2 seconds. A Rat Knight Shield (gear: Tab raises it) raised for 5 s makes you bonk-proof.
 
-GROUND POUND  A full double jump landed flat thumps the block under you like a dig.
+GROUND SLAM  Jump, double jump, then press jump a third time in mid-air (Space, Space, Space / A, A, A): you drop fast and slam down. The block under you takes a dig hit, and machines within 2.5 blocks are hurt and knocked back.
 
 SNEAKY STUFF  Bubble Shoes (gear: Tab) switch on, and stepping off an edge blows a bubble to stand on (2 scrap each, pops after 10 s). Cheese Decoy: looks just like cheese to the other team and dazes whoever digs it. Squeaker Pad: squeaks and marks the spot for your team when an enemy steps on it (three times). Wind-up Decoy: a clockwork you with a cheese, marching off and dropping crumbs - enemies who bonk it get a TNT blast, and it goes off by itself after 20 s. Anyone carrying cheese leaves a crumb trail. Impulse Grenade: sticks where it lands (springs bounce it, conveyors carry it) and throws everyone near it away - no damage; Ctrl + right mouse at your feet launches you. Teleporter Set: right mouse puts down an entrance, again an exit - your team stands on the entrance for a moment and pops out at the exit (one way, no cheese, one set each).
 
@@ -319,18 +319,20 @@ func _setup_page() -> void:
 		CaptureSystem.MODE: "Steal their Giant Cheese Wheel and haul it home together, while yours stays safe.",
 		"menagerie": "Mechanical Menagerie: co-op vs machines, build by day, defend by night."}[_mode], 14, UiKit.INK_MUTED))
 	_section("Mode", "pad", mode_box)
-	var extras := VBoxContainer.new()
-	extras.add_theme_constant_override("separation", 6)
-	extras.add_child(_option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any."))
+	_section("Extras", "star", _option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any."))
+	var mods := VBoxContainer.new()
+	mods.add_theme_constant_override("separation", 6)
+	mods.add_child(_option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any."))
 	if _mode == "race" or _mode == "scrap":
+		# (on by default; remembered with the other setup choices as "moon_cheese")
 		var moon := CheckBox.new()
+		moon.name = "MoonCheese"
 		moon.text = "Celestial Moon Cheese (sizzling sky drops only gizmos can move)"
 		moon.tooltip_text = "Every minute moon cheese falls in the middle and on each side. Paws can't hold it: send it home with springs, belts, cannons or blasts for extra points and scrap."
 		moon.button_pressed = _moon
 		moon.toggled.connect(func(on: bool) -> void: _moon = on)
-		extras.add_child(moon)
-	_section("Extras", "star", extras)
-	_section("Modifiers", "gear", _option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any."))
+		mods.add_child(moon)
+	_section("Modifiers", "gear", mods)
 	# team (the Menagerie is everyone together: one colony)
 	var teams := HBoxContainer.new()
 	teams.add_theme_constant_override("separation", 10)

@@ -152,7 +152,7 @@ func _express_look(node: MeshInstance3D, p: Match.Pickup) -> void:
 		deco = _make_express_deco()
 		node.add_child(deco)
 		node.material_override = express_material()
-	node.scale = Vector3.ONE * (1.15 + 0.08 * sin(_t * 9.0))
+	node.scale = Vector3.ONE * (1.15 + 0.05 * sin(_t * 2.5))   # (a slow breath, never a flash)
 	var tag := deco.get_node("Tag") as Label3D
 	tag.text = CheeseExpress.tag(p.express_dist, p.express_n)
 
@@ -251,23 +251,35 @@ func _gallery_label(at: Vector3, text: String, font_size: int) -> void:
 
 
 func _moon_look(node: MeshInstance3D, p: Match.Pickup) -> void:
-	## Celestial Moon Cheese: it tumbles slowly and throbs with light; once a
+	## Celestial Moon Cheese: it tumbles slowly and breathes gently; once a
 	## gizmo has it, the Express tag shows the distance and the gizmo count.
+	## Nothing on any cheese blinks or strobes (seizure safety): the last
+	## seconds of an untouched moon are a calm, steady fade - it shrinks, its
+	## halo dims and its marker greys - then it crumbles.
 	node.rotation = Vector3(_t * 0.7 + p.uid, _t * 0.9, 0.0)
-	node.scale = Vector3.ONE * (1.0 + 0.06 * sin(_t * 5.0 + p.uid))
+	var fade := moon_fade(p)
+	node.scale = Vector3.ONE * (1.0 + 0.04 * sin(_t * 2.0 + p.uid)) * lerpf(0.5, 1.0, fade)
 	var deco := node.get_node("Moon") as Node3D
 	deco.global_rotation = Vector3.ZERO   # (the marker and tag stay upright while the cheese tumbles)
-	# the last seconds of its 30 s untouched: it flickers faster and faster, then crumbles
-	var left := p.moon_idle
-	if left >= 0.0 and left < Config.MOON_FLICKER and not p.express:
-		var rate := lerpf(16.0, 5.0, left / Config.MOON_FLICKER)
-		node.visible = sin(_t * rate) > -0.35
-	else:
-		node.visible = true
+	var halo := deco.get_node_or_null("Halo") as MeshInstance3D
+	if halo != null:
+		(halo.material_override as StandardMaterial3D).albedo_color.a = fade
+	var mark := deco.get_node_or_null("Marker") as Label3D
+	if mark != null:
+		mark.modulate.a = lerpf(0.35, 1.0, fade)
+		mark.outline_modulate.a = lerpf(0.35, 1.0, fade)
 	var tag := deco.get_node("Tag") as Label3D
 	tag.visible = p.express
 	if p.express:
 		tag.text = CheeseExpress.tag(p.express_dist, p.express_n)
+
+
+static func moon_fade(p: Match.Pickup) -> float:
+	## 1 = whole; falls steadily to 0 over the last MOON_FADE s of an untouched
+	## moon (never oscillates). A gizmo's touch (Express) keeps it whole.
+	if p.express or p.moon_idle < 0.0 or p.moon_idle >= Config.MOON_FADE:
+		return 1.0
+	return clampf(p.moon_idle / Config.MOON_FADE, 0.0, 1.0)
 
 
 static var _moon_mats: Dictionary = {}   # "big" / "side" / "crater" -> material
@@ -315,6 +327,7 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 	deco.name = "Moon"
 	node.add_child(deco)
 	var halo := MeshInstance3D.new()
+	halo.name = "Halo"
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * (2.6 if big else 1.8)
 	halo.mesh = quad
@@ -855,8 +868,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			Sfx.play("sizzle", -2.0, 2.6, 0.0)
 			Sfx.play("pop", -4.0, 0.5, 0.0)
 		"shroom":
-			_sound("pop", pos, 1.6, -2.0)
-			_float_text(pos + Vector3(0, 1.4, 0), "SHROOM BOOST!", Color(1.0, 0.55, 0.6), 1.2)
+			_sound("pop", pos, 1.6, -2.0)   # (no popup text or ping for anyone's boost: the HUD badge shows your own)
 		"setup_tick":
 			Sfx.play("tick", -2.0, 1.0, 0.0)
 		"setup_end":

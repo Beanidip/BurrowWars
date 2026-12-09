@@ -272,7 +272,7 @@ Phase the wall's invisible ceiling still stops a launched rat. Numbers: `Config.
 
 12 scrap. **Two states, switched with Tab: open and closed.** Open, every fall glides: the fall is caught
 and held to a slow sink (2.4 blocks/s) while you sail forward at 9 blocks/s or more, banking toward where
-you look. Closed, a fall is an ordinary fall (and jumping and the ground pound work as usual). It's bought
+you look. Closed, a fall is an ordinary fall (and jumping and the Ground Slam work as usual). It's bought
 closed, and other gear puts it away. Leap off a peak, a kitchen counter or a pinball bumper with it open
 and cross the arena. **Carrying cheese steepens the
 glide** (x2.3 with one, x3 with two, x3.8 with three or more) - good for an escape, not for crossing the
@@ -559,9 +559,11 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
 - **Squeaker Pad** (trap, 15 scrap): a floor pad. An enemy stepping on it squeaks for everyone
   nearby and drops a beacon only its team sees (8 s). At most one squeak per 2 s; the third
   spends it. Like other placed traps: 5 digs for its team, 15 for anyone else.
-- **Ground pound**: a double jump taken (nearly) to its full height and landed flat gives the
-  block underfoot one dig hit (dirt cracks, a second pound or a dig breaks it; TNT lights).
-  Ceilings, ladders, water, springs and jetpacks spoil it.
+- **Ground Slam**: jump, double jump, then press jump a third time in mid-air. The rat drops
+  fast (at least 12 blocks/s, 1.5x gravity) and the landing gives the block underfoot one dig
+  hit (dirt cracks, a second slam or a dig breaks it; TNT lights). In the Menagerie the landing
+  also splashes machines within 2.5 blocks (20 damage at the centre, half at the rim) and knocks
+  them back. Ladders, water, springs and jetpacks call it off; the glider stays shut while slamming.
 - **TNT vs team gadgets**: a blast breaks Team Blocks (either team's) and takes half a Team
   Gate's strength, with cracks showing; two blasts break a gate.
 - **Placed traps** (mouse trap, sticky, pitfall, wall spring) take 5 digs for the team that

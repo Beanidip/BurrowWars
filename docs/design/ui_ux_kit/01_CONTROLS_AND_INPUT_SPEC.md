@@ -41,7 +41,7 @@ Reference mockup: `images/08_controller_layout_diagram.jpg` and `images/02_hud_c
 | | Jump / Double Jump / Climb Up / Glide | `jump` | `Space` (hold: climb/glide) | `A` (hold: climb/glide) | Hold while falling with Paper Airplane to glide |
 | | Dash | `dash` | `Shift` | `B` (tap) | Burst speed; weakened when carrying cheese |
 | | Climb Down / Swim Down / Dive / Gentle Place | `down_mod` | `Ctrl` (hold) | `B` (hold) | Hold with `RMB`/`LT` to place gadget gently at feet |
-| | Ground Pound | *(derived)* | Land full double-jump flat | Same | 1 dig hit on block underfoot |
+| | Ground Slam | `jump` (3rd press) | `Space` after a double jump | `A` after a double jump | Fast drop; 1 dig hit underfoot + splash on machines within 2.5 blocks |
 | | First / Third Person | `camera_toggle` | `V` | `R3` | |
 | | Camera Distance | `camera_zoom` | `Alt + Mouse Wheel` | — | |
 | | Respawn at Base | `respawn` | `Ctrl + K` | Pause Menu | |

@@ -76,8 +76,8 @@ func text_for(i: int) -> String:
 	match STEPS[clampi(i, 0, STEPS.size() - 1)]:
 		"move":
 			if Inputs.using_pad:
-				return "Walk with the left stick and look around with the right stick. %s jumps; press it again in the air to double jump." % k.call("jump")
-			return "Look around with the mouse and walk with %s %s %s %s. %s jumps; press it again in the air to double jump." % [
+				return "Walk with the left stick and look around with the right stick. %s jumps; press it again in the air to double jump, and a third time to Ground Slam." % k.call("jump")
+			return "Look around with the mouse and walk with %s %s %s %s. %s jumps; press it again in the air to double jump, and a third time to Ground Slam." % [
 				k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right"), k.call("jump")]
 		"shop":
 			return "Back on your base, press %s for the Workshop and buy a Spring." % k.call("workshop")
