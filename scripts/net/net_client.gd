@@ -361,6 +361,7 @@ func on_private(p: Dictionary) -> void:
 	r.mats = p.get("mats", r.mats)
 	r.gadgets = p.get("gadgets", r.gadgets)
 	r.scrap = int(p.get("scrap", r.scrap))
+	r.is_admin = bool(p.get("ad", r.is_admin))
 	r.equipped = String(p.get("eq", r.equipped))
 	r.micro_bank = p.get("mb", r.micro_bank)
 	var acd: Array = p.get("acd", r.ability_cd)

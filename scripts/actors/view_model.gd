@@ -50,7 +50,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var rat := ctl.rat
-	var show := ctl.first_person and ctl.machine() == null and not ctl.ui_open and rat.stun <= 0.0
+	var show := ctl.first_person and ctl.machine() == null and not ctl.ui_open and rat.stun <= 0.0 and not ctl.spec.active()
 	visible = show
 	if not show:
 		return

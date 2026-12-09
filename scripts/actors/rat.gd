@@ -86,6 +86,7 @@ var gear_pressed := false
 # networking (see scripts/net): on the server, the peer that drives this rat
 # (0 = local player or bot); on a client, true for the one rat it controls
 var net_peer := 0
+var is_admin := false          # a client's own rat: the server says it may use the admin panel (AdminTools)
 var net_local := false
 var net_pre: Array = []           # server: movement state before this tick, to spot authority changes
 var net_dirty := false            # server: the authority moved this remote player between ticks

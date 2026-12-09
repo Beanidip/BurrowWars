@@ -113,6 +113,7 @@ var team_bank: Array[Dictionary] = [{"scrap": 0, "dirt": 0, "stone": 0, "ice": 0
 var lava: LiquidFlow
 var water: LiquidFlow
 var over := false
+var bots_paused := false            # the admin panel froze the bots (AdminTools "bots")
 var winner := -1
 var next_in := -1.0             # seconds until the server starts the next round (-1: when the host says)
 var time := 0.0
@@ -655,9 +656,15 @@ func _tick(dt: float) -> void:
 				r.net_dirty = true
 			r.step_timers(dt)
 			r.net_pre = net_state(r)
-	if not over:
+	if not over and not bots_paused:
 		for b in bots:
 			b.think(dt)
+	elif bots_paused:
+		for b in bots:   # (frozen where they stand)
+			b.rat.wish = Vector3.ZERO
+			b.rat.jump_held = false
+			b.rat.down_held = false
+			b.rat.sprint_held = false
 	for r in rats:
 		if r.net_peer == 0:
 			_simulate_rat(r, dt)   # (a remote player's own game moves theirs)

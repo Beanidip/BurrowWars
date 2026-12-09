@@ -36,6 +36,9 @@ const KEYS := {
 	"save_map": [KEY_F5, "Free Build: save map"],
 	"load_map": [KEY_F9, "Free Build: load map"],
 	"start_match": [KEY_ENTER, "Lobby: start the match (host)"],
+	"spectate": [KEY_F6, "Spectator camera: follow a rat, then free camera (offline, host, admins)"],
+	"hide_hud": [KEY_F1, "Hide the HUD (screenshots and trailers)"],
+	"admin_panel": [KEY_F7, "Admin panel (kick, teams, bots, free camera)"],
 	"pause": [KEY_ESCAPE, "Pause"],
 }
 

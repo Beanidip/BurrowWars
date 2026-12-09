@@ -101,6 +101,8 @@ var _ghost_for: Blueprint
 var _shake := 0.0
 var comms: CommsInput              # Squeak Ping and emotes (taps, hold-for-wheel)
 var _adopt_view := false   # asked to operate a machine online: face where it faces once the host says we're on
+var spec := SpectatorCam.new()     # the spectator camera (F6): follow another rat, or fly freely
+var _spec_hid: Node3D              # the followed rat's sprite, hidden while the camera is in its eyes
 
 
 func _ready() -> void:
@@ -211,6 +213,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var dy := mm.relative.y * sens
 		pitch = clampf(pitch + (dy if bool(Config.get_value("invert_y")) else -dy), -1.5, 1.5)
 		return
+	if event.is_action_pressed("spectate"):
+		say_ping(cycle_spectate())
+		return
+	if spec.active():
+		_spectate_event(event)
+		return
 	if event is InputEventMouseButton and event.is_pressed():
 		var mb := event as InputEventMouseButton
 		var wheel := 0
@@ -300,6 +308,163 @@ func _unhandled_input(event: InputEvent) -> void:
 		if bool(rat.cls["fly"]):
 			rat.flying = not rat.flying
 			_say("Flight ON - Space up, Ctrl down" if rat.flying else "Flight off")
+
+
+# ---------------------------------------------------------------- spectator camera
+
+func can_free_cam() -> bool:
+	## Free camera (and following anyone): offline, the host, or an admin.
+	## A client without admin rights may only follow teammates.
+	return not m.replica or rat.is_admin
+
+
+func spectate(which: String) -> String:
+	## "" back to your rat, "follow" another rat, "free" fly. Returns what to say.
+	spec.auto = false
+	if which == "":
+		if spec.active():
+			spec.mode = ""
+			return "Back to your rat"
+		return ""
+	if which == "free" and not can_free_cam():
+		return "Free camera is for offline games, the host and admins (online it would show you the whole map)."
+	cancel_holds()
+	if which == "follow":
+		if spec.step_target(m, rat, can_free_cam(), 1) == null:
+			return "Nobody to follow"
+		spec.mode = "follow"
+		return "Following %s" % spec.followed(m).display_name
+	spec.pos = cam.global_position if cam != null else rat.position + Vector3(0, 2, 0)
+	spec.mode = "free"
+	return "Free camera"
+
+
+func follow(rat_id: int) -> String:
+	## Watch one rat (the admin panel's Follow). Not a teammate: free camera rules.
+	var r := m.rat_by_id(rat_id)
+	if r == null or r == rat:
+		return "Nobody to follow"
+	if r.team != rat.team and not can_free_cam():
+		return "You can only follow your own team."
+	cancel_holds()
+	spec.auto = false
+	spec.target = rat_id
+	spec.mode = "follow"
+	return "Following %s" % r.display_name
+
+
+func cycle_spectate() -> String:
+	## F6: your rat -> follow -> free camera (if allowed) -> your rat.
+	match spec.mode:
+		"":
+			return spectate("follow")
+		"follow":
+			return spectate("free") if can_free_cam() else spectate("")
+	return spectate("")
+
+
+func _spectate_event(event: InputEvent) -> void:
+	## Input while spectating: look around, pick who to follow, free camera speed.
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var mm := event as InputEventMouseMotion
+		var sens := float(Config.get_value("mouse_sensitivity"))
+		yaw -= mm.relative.x * sens
+		var dy := mm.relative.y * sens
+		pitch = clampf(pitch + (dy if bool(Config.get_value("invert_y")) else -dy), -1.5, 1.5)
+		return
+	if event is InputEventMouseButton and event.is_pressed() and spec.mode == "free":
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			spec.change_speed(1)
+			say_ping("Camera speed %d" % int(spec.speed()))
+			return
+		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			spec.change_speed(-1)
+			say_ping("Camera speed %d" % int(spec.speed()))
+			return
+	if spec.mode == "follow":
+		var step := 0
+		if event.is_action_pressed("dig") or event.is_action_pressed("pocket_next"):
+			step = 1
+		elif event.is_action_pressed("place") or event.is_action_pressed("pocket_prev"):
+			step = -1
+		if step != 0:
+			var r := spec.step_target(m, rat, can_free_cam(), step)
+			if r != null:
+				say_ping("Following %s" % r.display_name)
+
+
+func _auto_spectate() -> void:
+	## Knocked out in the Menagerie: watch a teammate until you're back.
+	var down := m.menagerie.on and m.menagerie.downed.has(rat.id)
+	if down and not spec.active():
+		if spec.step_target(m, rat, can_free_cam(), 1) != null:
+			spec.mode = "follow"
+			spec.auto = true
+	elif not down and spec.auto:
+		spec.mode = ""
+		spec.auto = false
+	if spec.mode == "free" and not can_free_cam():
+		spec.mode = ""   # (admin rights taken away)
+
+
+func _spectate_camera(delta: float) -> void:
+	aim = {}
+	_update_tool_visuals()
+	var sprite := rat.get_node_or_null("Sprite") as Node3D
+	if sprite != null:
+		sprite.visible = true   # (your own rat, standing where you left it)
+	if spec.mode == "free":
+		var input := Vector2.ZERO
+		var up := 0.0
+		if not ui_open:
+			input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+			up = (1.0 if Input.is_action_pressed("jump") else 0.0) - (1.0 if Input.is_action_pressed("descend") else 0.0)
+		var fast := (Input.is_action_pressed("dash") and not Inputs.using_pad) or Input.is_action_pressed("drop_cheese")   # (Shift / L3: B is down on a pad)
+		spec.fly(delta, yaw, pitch, input, up, fast)
+		cam.position = spec.pos
+		cam.rotation = Vector3(pitch, yaw, 0)
+		return
+	var r := spec.followed(m)
+	if r == null or not is_instance_valid(r):
+		r = spec.step_target(m, rat, can_free_cam(), 1)
+		if r == null:
+			spec.mode = ""
+			return
+	var pivot := r.position + Vector3(0, 0.9, 0)
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
+	var back := (-fwd * cos(pitch) + Vector3(0, -sin(pitch), 0) + Vector3(0, 0.15, 0)).normalized()
+	var dist := _spec_room(pivot, back)
+	if dist < 1.2:
+		# no room for the orbit: chase it from behind, down the tunnel it came along
+		var chase := (Vector3(sin(r.yaw), 0, cos(r.yaw)) + Vector3(0, 0.25, 0)).normalized()
+		var d2 := _spec_room(pivot, chase)
+		if d2 > dist:
+			back = chase
+			dist = d2
+	if dist < 1.2:
+		# no room behind (a tunnel): look out of its eyes instead
+		_spec_show(r.get_node_or_null("Sprite") as Node3D)
+		cam.position = r.position + Vector3(0, 0.72, 0)
+		cam.rotation = Vector3(-0.12, r.yaw, 0)   # (where it faces; the mouse turns the orbit, not its head)
+		return
+	cam.position = pivot + back * dist
+	cam.look_at(pivot, Vector3.UP)
+
+
+func _spec_room(pivot: Vector3, dir: Vector3) -> float:
+	## How far the follow camera can sit from the rat that way (up to FOLLOW_DIST).
+	var hit := m.world.raycast(pivot, dir, SpectatorCam.FOLLOW_DIST + 0.3, true)
+	return SpectatorCam.FOLLOW_DIST if hit.is_empty() else float(hit["dist"]) - 0.3
+
+
+func _spec_show(hide: Node3D) -> void:
+	## Puts back the sprite last hidden for an eyes view, and hides `hide`.
+	if _spec_hid != null and is_instance_valid(_spec_hid) and _spec_hid != hide:
+		_spec_hid.visible = true
+	_spec_hid = hide
+	if hide != null:
+		hide.visible = false
 
 
 func _comms_event(event: InputEvent) -> bool:
@@ -1206,6 +1371,13 @@ func _physics_process(_delta: float) -> void:
 		rat.down_held = false
 		rat.sprint_held = false
 		return
+	if spec.active():
+		rat.wish = Vector3.ZERO   # (spectating: your rat stands still)
+		rat.jump_held = false
+		rat.down_held = false
+		rat.sprint_held = false
+		pad_sprint = false
+		return
 	_pad_triggers()
 	var firing := Input.is_action_pressed("dig") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if rat.operating != -1:
@@ -1374,6 +1546,11 @@ func _process(delta: float) -> void:
 			_say(m.grapple.throw_held(rat, forward(), charge))
 		else:
 			rat.grab_charge = minf(1.0, rat.grab_charge + delta / Config.THROW_CHARGE_TIME)
+	_auto_spectate()
+	_spec_show(null)
+	if spec.active():
+		_spectate_camera(delta)
+		return
 	var fwd := forward()
 	var pivot := rat.position + Vector3(0, 0.72, 0)
 	var dist := 0.0

@@ -329,14 +329,15 @@ func _process(delta: float) -> void:
 		return
 	_tag_t = 0.1
 	var eye := ctl.cam.global_position
+	var clean := hud != null and hud.hud_hidden
 	for r in m.rats:
 		var s := r.get_node_or_null("Sprite") as RatSprite
 		if s != null:
-			s.tag_shown = name_visible(m.world, eye, player.team, r)
+			s.tag_shown = name_visible(m.world, eye, player.team, r) and not clean   # (F1: clean shots, no names)
 	for w in m.windup.walkers:
 		var s := w.body.get_node_or_null("Sprite") as RatSprite
 		if s != null:
-			s.tag_shown = name_visible(m.world, eye, player.team, w.body)
+			s.tag_shown = name_visible(m.world, eye, player.team, w.body) and not clean
 
 
 static func name_visible(world: VoxelWorld, eye: Vector3, viewer_team: int, r: Rat) -> bool:
@@ -386,4 +387,5 @@ func _celebrate(team: int) -> void:
 
 func _exit_tree() -> void:
 	get_tree().paused = false
+	Engine.time_scale = 1.0   # (the admin panel's slow motion ends with the match)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

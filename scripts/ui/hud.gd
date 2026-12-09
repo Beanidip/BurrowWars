@@ -14,6 +14,9 @@ const MAT_SHORT := ["Dirt", "Stone", "Ice", "Obsid."]
 var m: Match
 var rat: Rat
 var ctl: PlayerController
+var hud_hidden := false            # F1 (or the admin panel): the whole HUD hidden, for screenshots and trailers
+var _spec_tag: PanelContainer      # "Spectating ..." under the scoreboard while the spectator camera is on
+var _spec_text: Label
 
 var _root: Control
 var _score_labels: Array[Label] = []   # the ribbon's two chips: BLUE n, RED n (Menagerie: the vault, the machines)
@@ -1309,6 +1312,8 @@ func _process(_delta: float) -> void:
 		var secs := ceili(m.setup_phase.left)
 		_countdown.visible = m.setup_phase.active and secs <= Config.SETUP_COUNTDOWN and secs > 0
 		_countdown.text = str(secs)
+	visible = not hud_hidden or _dialog != null   # (a menu still shows over a hidden HUD)
+	_sync_spectate()
 	_fit_bottom()
 	comms_wheel.sync(ctl.comms if _dialog == null else null)
 	_fit_side_panels()
@@ -1738,6 +1743,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _dialog != null and UiKit.is_pad_nav(event) and get_viewport().gui_get_focus_owner() == null:
 		get_viewport().set_input_as_handled()   # a controller picked up mid-dialog: land on a button
 		UiKit.focus_first(_dialog, _focus_pick)
+	elif event.is_action_pressed("hide_hud"):
+		hud_hidden = not hud_hidden
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("admin_panel"):
+		_toggle("admin")
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("workshop"):
 		_toggle("workshop")
 	elif event.is_action_pressed("inventory"):
@@ -1749,6 +1760,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		quick_save()
 	elif m.free_mode and not m.lobby and event.is_action_pressed("load_map"):
 		quick_load()
+
+
+func _sync_spectate() -> void:
+	## A small sticky note under the scoreboard while the spectator camera is
+	## on: who you're watching and how to change it (the centre stays clear).
+	var on := ctl.spec.active() and _dialog == null
+	if _spec_tag == null:
+		if not on:
+			return
+		_spec_tag = PanelContainer.new()
+		_spec_tag.add_theme_stylebox_override("panel", UiKit.paper("sticky", 14, 6))
+		_spec_text = UiKit.label("", 15)
+		_spec_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_spec_tag.add_child(_spec_text)
+		_spec_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(_spec_tag)
+	_spec_tag.visible = on
+	if not on:
+		return
+	var key := Inputs.key_name("spectate")
+	if ctl.spec.mode == "free":
+		_spec_text.text = "FREE CAMERA  -  speed %d  -  [%s] back to your rat" % [int(ctl.spec.speed()), key]
+	else:
+		var r := ctl.spec.followed(m)
+		var next := "%s / %s" % [Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER)] if Inputs.using_pad else "Left / right click"
+		_spec_text.text = "WATCHING %s  -  %s: next rat  -  [%s] %s" % [r.display_name.to_upper() if r != null else "...",
+			next, key, "free camera" if ctl.can_free_cam() else "back"]
+		if ctl.spec.auto:
+			_spec_text.text = "KNOCKED OUT - WATCHING %s  -  %s: next rat" % [r.display_name.to_upper() if r != null else "...", next]
+	var sz := _spec_tag.get_combined_minimum_size()
+	_spec_tag.size = sz
+	_spec_tag.position = Vector2((_root.size.x - sz.x) * 0.5, 78.0)
 
 
 func quick_save() -> void:
@@ -1871,6 +1914,9 @@ func open_dialog(kind: String) -> void:
 		"blueprint":
 			v = UiKit.center_panel(_root, 760, 260)
 			_fill_blueprint(v)
+		"admin":
+			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
+			AdminPanel.fill(v, self)
 		"pause":
 			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			_fill_pause(v)
@@ -3028,6 +3074,11 @@ func _fill_pause(v: VBoxContainer) -> void:
 			rat.flying = not rat.flying
 			close_dialog()
 			_push_toast("Flight ON" if rat.flying else "Flight off", UiKit.AMBER), Vector2(170, 40)))
+	acts.add_child(UiKit.button("Spectate", func() -> void:
+		close_dialog()
+		_push_toast(ctl.cycle_spectate() if not ctl.spec.active() else ctl.spectate(""), UiKit.INK), Vector2(150, 40)))
+	if AdminTools.is_admin(m, rat) or AdminTools.can_login(m):
+		acts.add_child(UiKit.button("Admin", open_dialog.bind("admin"), Vector2(120, 40)))
 	if m.free_mode and not m.lobby:
 		acts.add_child(UiKit.button("Quick save", func() -> void:
 			close_dialog()

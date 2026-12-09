@@ -43,6 +43,10 @@ var role := Role.OFFLINE
 var server: NetServer                  # set by the active NetServer
 var client: NetClient                  # set by the active NetClient
 var hellos: Dictionary = {}            # server: peer id -> the hello it sent (survives new rounds)
+var admins: Dictionary = {}            # server: peer id -> true for players with admin rights (survives new rounds; AdminTools)
+var banned: Dictionary = {}            # server: address -> player name, refused until the server stops (AdminTools)
+var admin_password := ""               # dedicated server: --admin-password / BW_ADMIN_PASSWORD ("" = no admin login)
+var _admin_fails: Dictionary = {}      # server: peer id -> wrong admin passwords so far
 var player_name := ""
 var _hello := {}
 var _refused := false
@@ -195,6 +199,9 @@ func close() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	role = Role.OFFLINE
 	hellos.clear()
+	admins.clear()
+	banned.clear()
+	_admin_fails.clear()
 	_world_out.clear()
 	_world_in = {}
 	_stall.clear()
@@ -248,6 +255,36 @@ func is_open(id: int) -> bool:
 		var wp := (multiplayer.multiplayer_peer as WebSocketMultiplayerPeer).get_peer(id)
 		return wp != null and wp.get_ready_state() == WebSocketPeer.STATE_OPEN
 	return true
+
+
+func peer_address(id: int) -> String:
+	## Server: a connected player's IP address ("" if unknown), for bans.
+	var mp := multiplayer.multiplayer_peer
+	if mp is ENetMultiplayerPeer:
+		var ep := (mp as ENetMultiplayerPeer).get_peer(id)
+		return ep.get_remote_address() if ep != null else ""
+	if mp is WebSocketMultiplayerPeer:
+		return (mp as WebSocketMultiplayerPeer).get_peer_address(id)
+	return ""
+
+
+func admin_login(id: int, password: String) -> String:
+	## Server: a player asks for admin rights with the server's password.
+	## Five wrong tries and they're disconnected.
+	if admin_password == "":
+		return "This server has no admin password. Only the host can use the admin panel."
+	if admins.has(id):
+		return "You are already an admin."
+	if password.sha256_text() == admin_password.sha256_text():
+		admins[id] = true
+		_admin_fails.erase(id)
+		Log.info("net: peer %d logged in as admin" % id)
+		return ""
+	_admin_fails[id] = int(_admin_fails.get(id, 0)) + 1
+	Log.info("net: peer %d gave a wrong admin password (%d)" % [id, _admin_fails[id]])
+	if int(_admin_fails[id]) >= 5:
+		drop_peer(id, "Too many wrong admin passwords.")
+	return "Wrong admin password."
 
 
 func drop_peer(id: int, reason: String) -> void:
@@ -314,6 +351,8 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	Log.info("net: peer %d left" % id)
 	hellos.erase(id)
+	admins.erase(id)
+	_admin_fails.erase(id)
 	if server != null:
 		server.on_peer_left(id)
 

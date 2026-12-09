@@ -180,6 +180,7 @@ BurrowWars.exe --headless -- --server        # from an exported build
 | `--status-port` | HTTP `/status` for the server list (default port + 1) |
 | `--no-status` | No status page (flag) |
 | `--log-every` | Seconds between health lines (default 60) |
+| `--admin-password` | Lets players log in to the admin panel (`Net.admin_password`); the `BW_ADMIN_PASSWORD` environment variable does the same without showing in a process list. No password: no admin login |
 
 Capacity: `Net.MAX_CLIENTS` = 31 (16v16 dedicated), `Net.HOST_MAX_CLIENTS` = 15 (8v8 hosted from
 the menu), `NetServer.MAX_RATS` = 32. Hosting a VPS, Caddy and systemd: `docs/MULTIPLAYER.md`.
@@ -538,7 +539,7 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
   `try_place_paint`, `try_use_equipped`, `try_chisel_remove`, `try_chisel_add`, `try_paste`,
   `drop_cheese`, `respawn`, `use_ability`, `try_buy`, `try_change_class`, `stash_move`,
   `set_equipped`, `grab`, `throw`, `break_free`, `eat_shroom`, `barrel_in`, `barrel_out`,
-  `operate`, `release`, `turn_machine`, `fire`.
+  `operate`, `release`, `turn_machine`, `fire`, `admin` (`[op, rat id, text]`, see 4.9).
 - **RPCs** (all on the `Net` autoload, so their path `/root/Net` is the same on every peer):
 
   | RPC | Direction | Mode |
@@ -796,6 +797,37 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   replica, lobby or Free Build); `ribbons_packed()` / `apply_ribbons()` send them to clients;
   `ResultsScreen` shows `Ribbons.title` / `Ribbons.blurb`.
 
+### 4.9 Spectator camera and admin panel
+
+**Spectator camera** (`scripts/actors/spectator_cam.gd`, `SpectatorCam`, held by
+`PlayerController.spec`). Presentation only: it moves `ctl.cam`, never the rat (while
+`spec.active()`, `_physics_process` zeroes the rat's wish and `_unhandled_input` routes to
+`_spectate_event`). Modes `""`, `"follow"` (orbit `SpectatorCam.FOLLOW_DIST` 4.5; if blocked, a
+chase view along the rat's back, then its eyes via `_spec_show`, which hides that sprite),
+`"free"` (`SpectatorCam.fly`, `SPEEDS` 2..32, `FAST` x3, kept within `MARGIN` 24 of the map).
+API: `ctl.spectate(mode)`, `ctl.cycle_spectate()` (F6, action `spectate`), `ctl.follow(rat_id)`,
+`ctl.can_free_cam()` (= `not m.replica or rat.is_admin`; others follow teammates only),
+`_auto_spectate()` (Menagerie `downed`: follows a teammate, `spec.auto`). `ViewModel` hides
+while spectating. The HUD's `_sync_spectate()` draws a sticky note under the scoreboard
+(`_spec_tag`). `Hud.hud_hidden` (F1, action `hide_hud`) hides the CanvasLayer unless a dialog is
+open; `GameSession` hides name tags with it. Tests `spectator_cam`; screenshots
+`tests/dev/admin_shot.tscn`.
+
+**Admin powers** (`scripts/net/admin.gd`, `AdminTools`, all static, run on the authority).
+`AdminTools.OPS`: `login`, `kick`, `ban`, `unban_all`, `team`, `home`, `end`, `bots`, `say`,
+`grant`. `is_admin(m, rat)`: offline / the host's rat (`net_peer == 0`) always; remote players
+if `Net.admins.has(net_peer)`; a client reads `rat.is_admin` (private packet key `"ad"`).
+`request()` sends `m.remote.act("admin", [op, target, text])` from a client, else calls `run()`.
+`NetServer.on_act("admin")` type-checks and calls `run()` for that player's own rat, so `run()`
+is the only gate. State on the `Net` autoload (survives rounds, cleared by `Net.close()`):
+`admins` (peer -> true), `banned` (address -> name; `NetServer.on_hello` refuses them),
+`admin_password`, `_admin_fails` (5 -> `drop_peer`). `Net.peer_address(id)` for ENet and
+WebSocket. `Match.bots_paused` stops `BotBrain.think` and zeroes bot input. `switch_team()`
+releases machines / grips, drops cheese, flips `team` and respawns. `end_match()` refuses a
+tie and the Menagerie / lobby / Free Build. Slow motion is `Engine.time_scale` (offline only;
+`GameSession._exit_tree` resets it). UI: `scripts/ui/admin_panel.gd` (`AdminPanel.fill`, dialog
+kind `"admin"`, F7 action `admin_panel`, Pause > Admin). Test `admin_tools`.
+
 ### 4.8 Sound and music
 
 `Sfx` playlists: `TITLE_THEME`, `GAME_PLAYLIST`, `DAY_PLAYLIST`, `NIGHT_PLAYLIST` (Menagerie).
@@ -994,6 +1026,7 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 | Change | Where | Commit |
 |---|---|---|
+| Spectator camera (F6 follow / free, auto-follow when knocked out), F1 hide HUD, admin panel (F7: kick, ban, team, home, end match, pause bots, message, make admin, server password) | `SpectatorCam`, `PlayerController.spectate`, `AdminTools`, `AdminPanel`, `Net.admins/banned/admin_password`; tests `spectator_cam`, `admin_tools` | (this commit) |
 | Colony bots repair and upgrade sentries and buy their own tool upgrades; machine hp x 0.9, speed x 0.7 (`MM_AUTO_SPEED`) | `BotBrain` (`tinker`, `_shop`), `Config.BOT_MM_*`, `MM_HP_MULT`; test `menagerie_bots_tinker` | (this commit) |
 | `CLAUDE.md` (rules; points here) | `CLAUDE.md` | `72b600f` |
 | Match-point music (Cheese Race within 3, Scrap Race last 10%) | `Match.match_point`, `Sfx.hurry`, `Config.HURRY_*`; test `music_hurry` | `a03b5b8` |

@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -7864,6 +7864,126 @@ func test_menagerie_tool_upgrades() -> void:
 	check(t_hp - target.hp > Config.MM_WRENCH_DAMAGE + 10.0, "Wrench Swing 3 hits harder (%.0f damage)" % (t_hp - target.hp))
 	check(beside.hp < b_hp and beside.vel.length() > 6.0, "and the machine beside it is hit and thrown back (%.0f damage)" % (b_hp - beside.hp))
 	end(m)
+
+
+func test_admin_tools() -> void:
+	## The admin panel's powers (AdminTools): offline you're the admin; online
+	## only the host, players the host promotes, or who log in with the
+	## server's password - and the server checks every request itself.
+	var m := new_match({"goal": 8})
+	var me := m.spawn_rat(0, "digger", false)
+	var red := m.spawn_rat(1, "digger", true)
+	m.spawn_rat(0, "scout", true)
+	check(AdminTools.is_admin(m, me), "offline: you are the admin")
+	check(AdminTools.run(m, me, "nonsense") == "Unknown admin action.", "unknown actions are refused")
+	check(AdminTools.run(m, me, "kick", red.id).contains("bot"), "bots can't be kicked")
+	red.carried = 1
+	check(AdminTools.run(m, me, "team", red.id) == "" and red.team == 0 and red.carried == 0,
+		"Team moves a rat to the other side (dropping its cheese)")
+	check(m.in_base(red), "and sends it to its new base")
+	AdminTools.run(m, me, "team", red.id)
+	check(red.team == 1, "and back again")
+	check(AdminTools.run(m, me, "home", red.id).begins_with("Sent"), "Home sends a rat to base")
+	check(AdminTools.run(m, me, "end").contains("level") and not m.over, "End match needs a team ahead")
+	check(AdminTools.run(m, me, "bots") == "" and m.bots_paused, "Pause the bots")
+	var bot := m.bots[0].rat
+	run(m, 0.5)
+	check(bot.wish == Vector3.ZERO, "paused bots stand still")
+	AdminTools.run(m, me, "bots")
+	check(not m.bots_paused, "and wake them again")
+	check(AdminTools.clean_say("hi\nthere  ") == "hi there", "messages are one tidy line")
+	check(AdminTools.clean_say("x".repeat(500)).length() == AdminTools.SAY_MAX, "and kept short")
+	m.scores[0] = 3
+	check(AdminTools.run(m, me, "end") == "" and m.over and m.winner == 0, "End match: the team ahead wins")
+	m.free()
+	# online: the server checks the player's rights itself
+	var h := new_match({"goal": 8})
+	var host := h.spawn_rat(0, "digger", false)
+	var guest := h.spawn_rat(1, "digger", true)
+	h.spawn_rat(1, "scout", true)
+	h.make_player(guest, 5, "Guest")
+	var ns := NetServer.new()
+	ns.m = h
+	ns.seats[5] = guest
+	h.scores[1] = 2
+	check(not AdminTools.is_admin(h, guest), "a joining player is not an admin")
+	ns.on_act(5, "admin", ["end", -1, ""])
+	check(not h.over, "so the server refuses their End match")
+	ns.on_act(5, "admin", ["bots", 7, 7])
+	check(not h.bots_paused, "and junk arguments are ignored")
+	check(AdminTools.run(h, host, "grant", guest.id) == "Guest is now an admin." and Net.admins.has(5), "the host makes them an admin")
+	check(bool(ns._private(guest)["ad"]), "which their game is told")
+	ns.on_act(5, "admin", ["bots", -1, ""])
+	check(h.bots_paused, "now the server does what they ask")
+	check(AdminTools.run(h, guest, "grant", host.id).contains("Only the host"), "but only the host hands out admin")
+	check(AdminTools.run(h, guest, "kick", host.id).contains("host"), "and nobody kicks the host")
+	AdminTools.run(h, host, "grant", guest.id)
+	check(not Net.admins.has(5), "the host can take it back")
+	Net.admin_password = "cheddar"
+	check(AdminTools.run(h, guest, "login", -1, "brie") == "Wrong admin password." and not Net.admins.has(5), "a wrong password is refused")
+	check(AdminTools.run(h, guest, "login", -1, "cheddar") == "" and Net.admins.has(5), "the server's password makes you an admin")
+	check(AdminTools.run(h, host, "login", -1, "x").contains("already"), "the host never needs one")
+	Net.admin_password = ""
+	Net.admins.clear()
+	Net._admin_fails.clear()
+	ns.free()
+	h.free()
+
+
+func test_spectator_cam() -> void:
+	## The spectator camera never moves your rat; following other teams and the
+	## free camera are for offline games, the host and admins only.
+	var m := new_match({"goal": 8})
+	var me := m.spawn_rat(0, "digger", false)
+	m.spawn_rat(0, "scout", true)
+	m.spawn_rat(1, "digger", true)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = me
+	add_child(ctl)
+	check(ctl.can_free_cam(), "offline: free camera allowed")
+	check(ctl.cycle_spectate().begins_with("Following") and ctl.spec.mode == "follow", "F6: follow a rat")
+	check(ctl.cycle_spectate() == "Free camera" and ctl.spec.mode == "free", "again: the free camera")
+	var start := me.position
+	Input.action_press("move_forward")
+	for i in 10:
+		ctl._physics_process(DT)
+		m.step(DT)
+	check(me.wish == Vector3.ZERO and me.position.distance_to(start) < 0.3, "your rat stands still meanwhile")
+	Input.action_release("move_forward")
+	ctl.spec.pos = Vector3(10, 30, 10)
+	ctl.spec.fly(1.0, 0.0, 0.0, Vector2(0, -1), 0.0, false)
+	check(is_equal_approx(ctl.spec.pos.z, 10.0 - ctl.spec.speed()), "the free camera flies where you look")
+	ctl.spec.fly(1000.0, 0.0, 0.0, Vector2(0, -1), 0.0, true)
+	check(ctl.spec.pos.z >= -SpectatorCam.MARGIN, "but not off into nowhere")
+	check(ctl.cycle_spectate() == "Back to your rat" and not ctl.spec.active(), "again: back to your rat")
+	# a client without admin rights: teammates only, no free camera
+	m.replica = true
+	check(not ctl.can_free_cam(), "online, not an admin: no free camera")
+	check(ctl.spectate("free").begins_with("Free camera is for"), "asking for it says why")
+	ctl.spectate("follow")
+	check(ctl.spec.followed(m) != null and ctl.spec.followed(m).team == me.team, "and you follow your own team")
+	var enemy: Rat = null
+	for r in m.rats:
+		if r.team != me.team:
+			enemy = r
+	check(ctl.follow(enemy.id).contains("own team"), "not the other one")
+	me.is_admin = true
+	check(ctl.follow(enemy.id).begins_with("Following"), "an admin may follow anyone")
+	me.is_admin = false
+	m.replica = false
+	ctl.spectate("")
+	# knocked out in the Menagerie: watch a teammate until you're back
+	m.menagerie.on = true
+	m.menagerie.downed[me.id] = 5.0
+	ctl._auto_spectate()
+	check(ctl.spec.mode == "follow" and ctl.spec.auto, "knocked out: watching a teammate")
+	m.menagerie.downed.erase(me.id)
+	ctl._auto_spectate()
+	check(not ctl.spec.active(), "and back to your rat when you return")
+	m.menagerie.on = false
+	ctl.free()
+	m.free()
 
 
 func test_music_hurry() -> void:

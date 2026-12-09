@@ -52,7 +52,7 @@ static func parse_args() -> Dictionary:
 			if key in ["server", "free", "no-status"]:
 				out[key] = true
 			elif key in ["mode", "mutators", "port", "name", "goal", "team-size", "skill", "seed", "round-break", "lobby", "map",
-					"transport", "tls-cert", "tls-key", "status-port", "log-every"] and i + 1 < args.size():
+					"transport", "tls-cert", "tls-key", "status-port", "log-every", "admin-password"] and i + 1 < args.size():
 				out[key] = args[i + 1]
 				i += 1
 		i += 1
@@ -69,6 +69,10 @@ func _ready() -> void:
 		Log.warn("dedicated server: " + err)
 		get_tree().quit(1)
 		return
+	# admin login (the in-game admin panel): the flag, or the environment (which a process list doesn't show)
+	Net.admin_password = String(options.get("admin-password", OS.get_environment("BW_ADMIN_PASSWORD")))
+	if Net.admin_password != "":
+		Log.info("dedicated server: admin login enabled")
 	var ws := Net.transport == Net.Transport.WEBSOCKET
 	Log.info("dedicated server '%s' listening on %s %d%s" % [_server_name(), "TCP (WebSocket)" if ws else "UDP", port,
 		" with TLS (wss://)" if ws and String(options.get("tls-cert", "")) != "" else ""])

@@ -50,6 +50,23 @@ match.
 Players must run the same version. A different version is refused with a message saying which
 version the server runs.
 
+## Admins: kicking, banning and the free camera
+
+The in-game **admin panel** (F7, or Pause > Admin; `docs/CONTROLS.md`) kicks and bans players,
+moves them between teams, sends them home, pauses the bots, ends the match, sends a message to
+everyone and unlocks the free camera.
+
+- **A game you host from the menu**: you are the admin. In the panel's player list,
+  **Make admin** gives a connected player the same powers (except making more admins).
+- **A dedicated server**: start it with `--admin-password <password>` (or set the
+  `BW_ADMIN_PASSWORD` environment variable, which a process list doesn't show). A player types
+  the password into the admin panel to log in. Five wrong tries and they're disconnected.
+  Without a password nobody can log in.
+- **Bans** are by IP address and last until the server stops (or the panel's **Lift all bans**).
+  A kick just disconnects; they may rejoin.
+- Admin rights last across rounds and end when the player leaves. Every admin request is
+  checked again on the server (`AdminTools.run`), so a modified client gains nothing.
+
 ## Public servers (always on, anyone can join)
 
 A **dedicated server** is the same game started headless with `--server`: no window, no local

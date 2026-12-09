@@ -289,7 +289,47 @@ cannon or a cliff for the longest flights.
   all buttons**, **Reset buttons to default**).
 - **How to Play**: the rules of the current mode.
 
-At the bottom: **Respawn at base**, **Resume**, **Export map**, **Quit to menu** and **Quit game**.
+At the bottom: **Respawn at base**, **Spectate**, **Admin** (when you can use it), **Resume**,
+**Export map**, **Quit to menu** and **Quit game**.
+
+## Spectator camera, hiding the HUD, and the admin panel
+
+![The admin panel](img/controls/14_admin_panel.jpg)
+
+**F6** (or **Pause > Spectate**) cycles the camera: your rat > **follow** another rat > **free
+camera** > back to your rat. Your rat stands still where you left it while you watch.
+
+- **Follow**: the camera orbits the rat you're watching (the mouse turns it). Left / right
+  click (RB / LB) picks the next / previous rat. In a tunnel with no room behind, it chases
+  from behind down the tunnel, or looks out of the rat's own eyes. A sticky note under the
+  scoreboard says who you're watching.
+- **Free camera**: fly anywhere. WASD (left stick) moves along the view, Space (A) up, Ctrl (B)
+  down, Shift (L3) faster, the mouse wheel sets the speed (2 to 32 blocks a second).
+- Knocked out in the **Mechanical Menagerie**, the camera follows a teammate by itself until
+  you're back.
+- **Who may do what**: offline and as the host, everything. Online, other players may follow
+  their own team only; following the other team and the free camera are for admins (they'd show
+  you the whole map).
+
+![The free camera with the HUD hidden (F1)](img/controls/15_free_camera.jpg)
+
+**F1** hides the whole HUD, name tags included, for screenshots and trailers (F1 again, or the
+admin panel, brings it back; menus still show).
+
+**F7** (or **Pause > Admin**) opens the **admin panel**:
+
+- **Camera**: Follow a rat, Free camera, Back to my rat, Hide HUD, and offline **Speed** (1x,
+  0.5x, 0.25x slow motion).
+- **Match**: **End match now** (the team ahead wins; not while the scores are level), **Pause
+  the bots** / **Wake the bots** (they freeze where they stand), a **message to everyone**
+  (online), **Lift all bans** (the host).
+- **Players**: every rat with **Follow**, **Team** (to the other side, back at its new base,
+  dropping its cheese), **Home** (back to base), and for connected players **Kick**, **Ban** (by
+  address, until the server stops) and, for the host, **Make admin** / **Remove admin**.
+
+Who's an admin: you, in your own game; the host, and anyone the host makes admin; on a
+dedicated server, anyone who types the server's admin password into the panel (see
+`docs/MULTIPLAYER.md`). Five wrong passwords and you're disconnected.
 
 ### Controller Layout
 
@@ -386,6 +426,9 @@ Raid the enemy vault by standing in their base for 3 seconds.
 | Star / unstar an item for Favorites (in Manage Pockets or the Workshop) | click its star, or right-click it | Y |
 | Pause, settings, key rebinding, the Controller Layout | Esc | Start |
 | Lobby: start the match (host) | Enter | - |
+| Spectator camera: follow > free camera > your rat | F6 | Pause > Spectate (RB / LB: next / previous rat) |
+| Hide the HUD (screenshots, trailers) | F1 | the admin panel |
+| Admin panel | F7 | Pause > Admin |
 | Menagerie by day: vote for night | F (with no machine in sight) | X with no machine or gear, or the pause menu |
 
 ### Free Build

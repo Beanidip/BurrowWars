@@ -72,6 +72,11 @@ func player_count() -> int:
 func on_hello(id: int, hello: Dictionary) -> void:
 	if seats.has(id):
 		return
+	var addr := Net.peer_address(id)
+	if addr != "" and Net.banned.has(addr):
+		Log.info("net: peer %d refused: banned (%s)" % [id, addr])
+		Net.drop_peer(id, "You are banned from this server until it restarts.")
+		return
 	if seats.size() >= max_players:
 		if Net.connected(id):
 			Net._s_refuse.rpc_id(id, "The server is full (%d players)." % max_players)
@@ -443,6 +448,13 @@ func on_act(id: int, method: String, a: Array) -> void:
 				res = m.siege.turn(rat, clampi(a[0], -1, 1))
 		"fire":
 			res = m.siege.fire(rat)
+		"admin":
+			if _ok(a, [TYPE_STRING, TYPE_INT, TYPE_STRING]) and (a[2] as String).length() <= 200:
+				res = AdminTools.run(m, rat, a[0], a[1], a[2])
+				if res == "" and a[0] in ["login", "grant", "kick", "ban", "unban_all", "bots", "end"]:
+					res = "Done."
+				for pid: int in seats:   # (admin rights may have changed)
+					_dirty_private[pid] = true
 	if res is String and res != "" and res != "wait" and Net.connected(id):
 		Net._s_notice.rpc_id(id, res)
 	_dirty_private[id] = true
@@ -615,7 +627,7 @@ func _snapshot(with_names := false) -> Dictionary:
 
 
 func _private(r: Rat) -> Dictionary:
-	return {"mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
+	return {"ad": Net.admins.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "ho": [r.held_obj, r.held_uid],
 		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades}
