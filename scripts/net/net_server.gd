@@ -581,6 +581,8 @@ func _snapshot(with_names := false) -> Dictionary:
 	for p in m.pickups:
 		if p.express:
 			picks.append([p.uid, p.kind, p.pos, p.express_n, p.express_dist])   # (Cheese Express: glow + combo tag)
+		elif p.moon_idle >= 0.0:
+			picks.append([p.uid, p.kind, p.pos, snappedf(p.moon_idle, 0.1)])   # (Moon Cheese: its fade timer)
 		else:
 			picks.append([p.uid, p.kind, p.pos])
 	var machines: Array = []

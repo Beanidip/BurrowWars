@@ -231,11 +231,14 @@ in the Menagerie the colony vault is the only base. Numbers: `Config.EXPRESS_*`.
 
 ## Celestial Moon Cheese
 
-On by default in **Cheese Race** and **Scrap Race** (Setup page Extras checkbox; never in Capture the
+On by default in **Cheese Race** and **Scrap Race** (untick it under Setup > Extras, which remembers the choice; never in Capture the
 Cheese, the Menagerie or Free Build). Sizzling cheese falls from the sky like a meteor - no blast, just a
 3 s golden landing ring, a whistle, a starry streak and `CELESTIAL MOON CHEESE INBOUND!`.
 
-- **Main Celestial Cheese:** always at the dead centre of the map, every map and arena (under a roof it
+Every drop lands on the **centre of one block**, so a single conveyor or spring built on that block
+carries or launches it; dig and build around whatever is there.
+
+- **Main Celestial Cheese:** always on the middle block of the map, (63.5, 63.5), every map and arena (under a roof it
   comes through a glowing skylight ring). Bigger and brighter, with a marker both teams see through walls.
   Banked, it is worth **2 cheese** (2 points, or +2 vault cheese in Scrap Race) and **2×** its Cheese
   Express bonus scrap.
@@ -244,6 +247,8 @@ Cheese, the Menagerie or Free Build). Sizzling cheese falls from the sky like a 
   Express bonus.
 - **When:** the first drop 45 s in (or 30 s after a Setup Phase), then every 60 s. A spot that still has
   its moon cheese gets no new one.
+- **Use it or lose it:** a moon cheese no gizmo has touched 30 s after landing crumbles away (it flickers
+  for the last 5 s). Once a gizmo has it (Express State) it stays as long as it takes.
 - **Gizmos only.** It's too hot for paws: walking into it gives a `HOT!` steam puff (no damage). Grapple
   Gloves can't grab it and bonks don't move it. Springs, wall springs, conveyors, Impulse Grenades, TNT
   blasts (they throw it without harming it) and cannons can.

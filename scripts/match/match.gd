@@ -80,6 +80,7 @@ class Pickup:
 	# Celestial Moon Cheese (MoonCheese): kind "moon_big" / "moon"; only gizmos move it
 	var moon_spot := -1        # (authority) the drop spot it fell on (0 = the centre)
 	var hot_until: Dictionary = {}   # (authority) rat id -> m.time its next "HOT!" puff may show
+	var moon_idle := -1.0      # seconds until an untouched moon cheese crumbles (-1: never; sent to clients)
 
 
 var world: VoxelWorld
@@ -2380,6 +2381,9 @@ func _step_pickups(dt: float) -> void:
 				here = world.block_at(p.pos)
 			elif moon.out_of_bounds(p):
 				moon.redrop(p)
+				continue
+			if moon.idle_out(p, dt):
+				pickups.remove_at(i)   # (no gizmo touched it in time: it crumbled away)
 				continue
 		if here == Blocks.LAVA and p.vel.y < -3.0:
 			fx.emit("sizzle", p.pos, 0.5)     # it lands in lava and pops back up on top

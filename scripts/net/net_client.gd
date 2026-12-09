@@ -268,6 +268,7 @@ func _apply_pickups(list: Array) -> void:
 		p.express = e.size() >= 5
 		p.express_n = int(e[3]) if p.express else 0
 		p.express_dist = int(e[4]) if p.express else 0
+		p.moon_idle = float(e[3]) if e.size() == 4 else -1.0
 		out.append(p)
 	m.pickups = out
 

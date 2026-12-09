@@ -3,14 +3,17 @@ extends RefCounted
 ## Celestial Moon Cheese: sizzling cheese that falls from the sky and can only
 ## be moved by gizmos, built on Cheese Express.
 ##
-## Three drop spots: the Main Celestial Cheese always lands dead centre of the
-## map (spot 0, worth 2 cheese and 2x the Express bonus), and each team's half
+## Every drop lands on the centre of one voxel column (x + 0.5, z + 0.5), so a
+## single conveyor or spring built there takes it. Three drop spots: the Main
+## Celestial Cheese always lands on the middle column, (63.5, 63.5) (spot 0, worth 2 cheese and 2x the Express bonus), and each team's half
 ## gets one Side Moon Cheese (spots 1 and 2, worth 1 cheese and 1.5x), picked
 ## from open ground by the match seed and mirrored 180 degrees, so both sides
 ## are always fair. The first drop comes MOON_FIRST s in (or MOON_AFTER_SETUP s
 ## after a Setup Phase), then every MOON_EVERY s; a spot whose moon cheese is
 ## still about gets no second one. Each drop is announced MOON_WARN s ahead
-## with a golden landing ring.
+## with a golden landing ring. One no gizmo touches within MOON_IDLE s of
+## landing crumbles away (flickering for the last MOON_FLICKER s); the first
+## gizmo puts it in Express State, which cancels that for good.
 ##
 ## A moon cheese is a `Match.Pickup` of kind "moon_big" (centre) or "moon"
 ## (side). Paws, gloves, magnets and bots ignore it (walking into it only puffs
@@ -73,7 +76,14 @@ func prepare() -> void:
 # ------------------------------------------------------------------ spots
 
 static func center_xz() -> Vector2:
-	return Vector2(MapGenerator.HALF, MapGenerator.MID_Z)
+	## The centre of the middle voxel column, (63.5, 63.5): every drop lands
+	## on the middle of one block, so a single conveyor or spring there takes it.
+	return Vector2(MapGenerator.HALF - 0.5, MapGenerator.MID_Z - 0.5)
+
+
+static func snap(at: Vector3) -> Vector3:
+	## The centre of the voxel column `at` is in.
+	return Vector3(floorf(at.x) + 0.5, at.y, floorf(at.z) + 0.5)
 
 
 func _find_spots() -> void:
@@ -153,7 +163,8 @@ func _pick_side_spot() -> Vector3:
 			return at
 	if fallback != Vector3.ZERO:
 		return fallback
-	return Vector3(base.x + 20.0, floor_y(m.world, base.x + 20.0, base.z + 20.0), base.z + 20.0)
+	var c2 := snap(Vector3(base.x + 20.0, 0.0, base.z + 20.0))
+	return Vector3(c2.x, floor_y(m.world, c2.x, c2.z), c2.z)
 
 
 # ------------------------------------------------------------------ drops
@@ -200,8 +211,30 @@ func drop(spot: int) -> Match.Pickup:
 	## A moon cheese falls onto `spot` (it lands MOON_FALL_SPEED fast; no blast).
 	var p := m.spawn_pickup(BIG if spot == CENTER else SIDE, spots[spot] + Vector3(0, drop_from[spot], 0), Vector3(0, -Config.MOON_FALL_SPEED, 0))
 	p.moon_spot = spot
+	p.moon_idle = _idle_budget(spot)
 	m.fx.emit("moon_fall", p.pos, spot == CENTER)
 	return p
+
+
+func _idle_budget(spot: int) -> float:
+	## MOON_IDLE seconds from the moment it lands (the fall is added on).
+	return Config.MOON_IDLE + drop_from[spot] / Config.MOON_FALL_SPEED
+
+
+func idle_out(p: Match.Pickup, dt: float) -> bool:
+	## (authority, each step) The 30 s untouched timer. A gizmo puts the cheese
+	## in Express State, which cancels it for good; true when it has run out
+	## (the caller removes the pickup).
+	if p.express:
+		p.moon_idle = -1.0
+		return false
+	if p.moon_idle < 0.0:
+		return false
+	p.moon_idle -= dt
+	if p.moon_idle > 0.0:
+		return false
+	m.fx.emit("moon_fade", p.pos, p.kind == BIG)
+	return true
 
 
 # ------------------------------------------------------------------ physics hooks (Match._step_pickups)
@@ -224,6 +257,7 @@ func redrop(p: Match.Pickup) -> void:
 	CheeseExpress.clear(p)
 	p.pos = spots[spot] + Vector3(0, drop_from[spot], 0)
 	p.vel = Vector3(0, -Config.MOON_FALL_SPEED, 0)
+	p.moon_idle = _idle_budget(spot)
 	m.fx.emit("moon_fall", p.pos, spot == CENTER)
 
 

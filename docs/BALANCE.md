@@ -208,6 +208,7 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `1` / `1.5` | `MOON_SIDE_POINTS` / `MOON_SIDE_MULT` |  | Side Moon Cheese: cheese / Express multiplier. | `scripts/core/config.gd` |
 | `22` / `14` / `6` | `MOON_BASE_CLEAR` / `MOON_MID_CLEAR` / `MOON_SIDE_HEIGHT` |  | Side spot: blocks from the base / from the centre / preferred height range from the base level. | `scripts/core/config.gd` |
 | `11` / `2.5` | `MOON_LAVA_UP` / `MOON_LAVA_SIDE` |  | Lava throws a moon cheese back up / sideways this fast. | `scripts/core/config.gd` |
+| `30` / `5` | `MOON_IDLE` / `MOON_FLICKER` |  | Seconds an untouched moon cheese lasts after landing / of flicker at the end (a gizmo cancels it). | `scripts/core/config.gd` |
 | `1.2` | `MOON_HOT_EVERY` |  | Seconds between `HOT!` puffs for one rat. | `scripts/core/config.gd` |
 | `8` / `7` | `MOON_BLAST_PUSH` / `MOON_BLAST_LIFT` |  | A TNT blast throws a moon cheese away / up this fast. | `scripts/core/config.gd` |
 | `3` / `10` | `CTC_GOAL` / `CTC_GOAL_MAX` |  | Capture the Cheese: default and highest captures to win. | `scripts/core/config.gd` |

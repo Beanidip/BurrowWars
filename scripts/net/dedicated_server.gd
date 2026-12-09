@@ -9,7 +9,8 @@ extends Node
 ##         [--mode scrap]                (Scrap Race: --goal is then the scrap goal; default 300)
 ##         [--mode capture_the_cheese]   (Capture the Cheese, alias ctc: --goal is then captures to win, 1-10; default 3)
 ##         [--mutators meteors]          (match options, comma-separated: see Mutators.LIST)
-##         [--no-moon]                   (no Celestial Moon Cheese drops in Cheese Race / Scrap Race)
+##         [--no-moon]                   (no Celestial Moon Cheese drops in Cheese Race / Scrap Race;
+##                                        also `--mutators no_moon`)
 ##         [--lobby 30]                  (seconds in the playground before each round; 0 = none)
 ##         [--map path/to/saved.bwmap]   (every round then starts on that map)
 ##         [--transport ws]              (WebSocket on TCP instead of ENet on UDP:
@@ -202,7 +203,7 @@ func _settings() -> Dictionary:
 		"team_size": clampi(int(options.get("team-size", 4)), 1, 16),
 		"bot_rest": [7.0, 3.0, 0.0][skill],
 		"server_name": _server_name(),
-		"moon_cheese": not bool(options.get("no-moon", false)),
+		"moon_cheese": not bool(options.get("no-moon", false)) and not ("no_moon" in String(options.get("mutators", "")).split(",", false)),
 	}
 
 

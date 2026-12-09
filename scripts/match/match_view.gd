@@ -229,6 +229,13 @@ func _moon_look(node: MeshInstance3D, p: Match.Pickup) -> void:
 	node.scale = Vector3.ONE * (1.0 + 0.06 * sin(_t * 5.0 + p.uid))
 	var deco := node.get_node("Moon") as Node3D
 	deco.global_rotation = Vector3.ZERO   # (the marker and tag stay upright while the cheese tumbles)
+	# the last seconds of its 30 s untouched: it flickers faster and faster, then crumbles
+	var left := p.moon_idle
+	if left >= 0.0 and left < Config.MOON_FLICKER and not p.express:
+		var rate := lerpf(16.0, 5.0, left / Config.MOON_FLICKER)
+		node.visible = sin(_t * rate) > -0.35
+	else:
+		node.visible = true
 	var tag := deco.get_node("Tag") as Label3D
 	tag.visible = p.express
 	if p.express:
@@ -772,6 +779,10 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"moon_fall":
 			_sound("siege_grind", pos, 2.8, 0.0, 0.25)
 			_burst(pos, Color(1.0, 0.95, 0.75), 18 if bool(data) else 10, 4.0, 0.6)
+		"moon_fade":   # nobody's gizmo came for it: it crumbles to amber crumbs
+			_sound("sizzle", pos, 1.1, -10.0)
+			_burst(pos + Vector3(0, 0.3, 0), Color(1.0, 0.76, 0.2), 16 if bool(data) else 10, 2.2, 0.8)
+			_burst(pos + Vector3(0, 0.5, 0), Color(0.95, 0.95, 0.95), 6, 1.6, 0.9)
 		"moon_hot":   # walked into: too hot to hold
 			_sound("sizzle", pos, 1.6, -8.0)
 			_burst(pos + Vector3(0, 0.4, 0), Color(0.95, 0.95, 0.95), 8, 2.5, 0.7)
