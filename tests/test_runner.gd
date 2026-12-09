@@ -8634,7 +8634,7 @@ func test_menagerie_loose_cheese_and_heat() -> void:
 	check(int(r.mats["dirt"]) >= Config.MM_START_DIRT and int(r.mats["stone"]) >= Config.MM_START_STONE, "rats start with 50 dirt and 20 stone")
 	r.position = MapGenerator.base_center(0) + Vector3(0, 40, 0)
 	var h := mm.spawn("hound", mm.nests.keys()[0])
-	check(is_equal_approx(h.move_speed(), Config.BASE_SPEED * 1.05 * 0.8), "machines are a fifth slower (%.2f)" % h.move_speed())
+	check(is_equal_approx(h.move_speed(), Config.BASE_SPEED * 1.05 * Config.MM_AUTO_SPEED) and Config.MM_AUTO_SPEED <= 0.7, "machines move at %.0f%% of their roster speed (%.2f)" % [Config.MM_AUTO_SPEED * 100.0, h.move_speed()])
 	# loose cheese
 	var home := MapGenerator.base_center(0)
 	var at := Vector3(home.x + 30, 0, home.z + 4)

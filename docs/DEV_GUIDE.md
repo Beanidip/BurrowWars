@@ -994,7 +994,7 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 | Change | Where | Commit |
 |---|---|---|
-| Colony bots repair and upgrade sentries and buy their own tool upgrades; machine hp x 0.9 | `BotBrain` (`tinker`, `_shop`), `Config.BOT_MM_*`, `MM_HP_MULT`; test `menagerie_bots_tinker` | (this commit) |
+| Colony bots repair and upgrade sentries and buy their own tool upgrades; machine hp x 0.9, speed x 0.7 (`MM_AUTO_SPEED`) | `BotBrain` (`tinker`, `_shop`), `Config.BOT_MM_*`, `MM_HP_MULT`; test `menagerie_bots_tinker` | (this commit) |
 | `CLAUDE.md` (rules; points here) | `CLAUDE.md` | `72b600f` |
 | Match-point music (Cheese Race within 3, Scrap Race last 10%) | `Match.match_point`, `Sfx.hurry`, `Config.HURRY_*`; test `music_hurry` | `a03b5b8` |
 | Pop-out warm rim light on rats and loose cheese | `rat_rim.gdshader`, `warm_rim_shell.gdshader`, `RatSprite`, `MatchView.cheese_material` | `a02e6b0` |

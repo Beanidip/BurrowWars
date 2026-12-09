@@ -252,7 +252,7 @@ Colony bots fight at night with the wrench and Pump Gun, and in between:
 
 ## Walls, routes and breachers
 
-All machines move at 80% of their roster speed (`MM_AUTO_SPEED`).
+All machines move at 70% of their roster speed (`MM_AUTO_SPEED`; it was 80%).
 
 **Death heat map.** The machines remember where their kind died in the last
 half minute (`MM_HEAT_WINDOW`, 30 s). Each death heats its 4×4-block patch of
