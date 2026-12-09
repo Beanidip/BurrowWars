@@ -244,6 +244,7 @@ func _ready() -> void:
 	hud.m = m
 	hud.rat = player
 	hud.ctl = ctl
+	hud.under_cover = loading != null   # (the loading screen's diorama shows the world: no HUD over it)
 	add_child(hud)
 	if net is NetClient:
 		(net as NetClient).notice.connect(func(text: String) -> void: ctl.notice.emit(text))
@@ -268,10 +269,26 @@ func _ready() -> void:
 		# behind the loading screen: the match waits while every core meshes the world
 		m.auto_step = false
 		m.world.prebuilt.connect(_on_prebuilt, CONNECT_ONE_SHOT)
-		m.world.start_prebuild(player.position)
+		# the middle of the map first: the loading screen's diorama looks at it
+		var centre := diorama_focus(m.world)
+		loading.show_world(m.world, ctl.cam, centre)
+		loading.lifted.connect(func() -> void:
+			if hud != null and is_instance_valid(hud):
+				hud.under_cover = false)
+		m.world.start_prebuild(centre)
 	else:
 		m.world.rebuild_near(player.position, 56.0)   # the rest of this big map streams in over the next frames
 		loaded = true
+
+
+static func diorama_focus(world: VoxelWorld) -> Vector3:
+	## The loading screen's landmark: the top of the middle of the map (an
+	## average over the 9 x 9 columns round it, so one spire doesn't take it).
+	var sum := 0.0
+	for x in range(60, 69):
+		for z in range(60, 69):
+			sum += world.surface_y(x, z)
+	return Vector3(64.0, clampf(sum / 81.0, 8.0, 58.0), 64.0)
 
 
 func _on_prebuilt() -> void:
@@ -324,6 +341,7 @@ var _tag_t := 0.0
 func _process(delta: float) -> void:
 	if loading != null and is_instance_valid(loading) and m != null:
 		loading.progress = 0.3 + 0.7 * m.world.prebuild_progress
+		loading.stage = "Syncing..." if net is NetClient else "Folding the Paper..."
 		_make_sheets(12)
 	if m != null and not m.over:
 		Sfx.hurry(m.match_point())   # (the music keeps its pace through the results)

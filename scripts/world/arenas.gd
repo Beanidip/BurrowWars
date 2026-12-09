@@ -121,11 +121,14 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 	world.gates.clear()
 	world.points_of_interest.clear()
 	kit.box(0, 0, 0, ArenaKit.HALF - 1, 0, ArenaKit.SZ - 1, Blocks.BEDROCK)
+	MapGenerator.build_stage = 0
 	kit.build()
+	MapGenerator.build_stage = 1
 	kit.underground()   # (caves, ladder shafts, riches in the cave walls, small mushrooms)
 	MapGenerator._base(world)
 	_top_up(kit, Blocks.CHEESE, (cheese_at_least + 1) / 2)
 	_top_up(kit, Blocks.SCRAP, MIN_SCRAP_HALF)
+	MapGenerator.build_stage = 2
 	MapGenerator._rotate_copy(world)
 	MapGenerator._seal_liquids(world)
 	world.reindex()

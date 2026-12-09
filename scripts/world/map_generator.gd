@@ -33,6 +33,10 @@ const CAVE_ENTRANCES := 3          # tunnels per half that climb out to the surf
 const CAVE_LAVA_Y := 4             # cave cells this deep fill with lava
 
 static var _cache: Dictionary = {}   # seed -> [data, points of interest]
+## How far a map being built has got, for the loading screen's card (written by the
+## worker thread, read by the main one): see STAGES. It only goes up while building.
+static var build_stage := 0
+const STAGES := ["Building Arena...", "Carving Caves...", "Mirroring World..."]
 
 
 static func clear_cache() -> void:
@@ -124,7 +128,9 @@ static func generate(world: VoxelWorld, map_seed: int, cheese_at_least := 0) -> 
 	world.micro.clear()
 	world.gates.clear()
 	world.points_of_interest.clear()
+	build_stage = 0
 	var heights := _terrain(world, map_seed)
+	build_stage = 1
 	_caves(world, map_seed, heights)
 	_landmarks(world, rng, heights)
 	_resources(world, rng, heights)
@@ -132,6 +138,7 @@ static func generate(world: VoxelWorld, map_seed: int, cheese_at_least := 0) -> 
 	_surface(world, rng, heights)
 	_base(world)
 	_more_cheese(world, rng, heights, (cheese_at_least + 1) / 2)
+	build_stage = 2
 	_rotate_copy(world)
 	_seal_liquids(world)
 	world.reindex()

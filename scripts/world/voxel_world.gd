@@ -637,6 +637,17 @@ func start_prebuild(centre: Vector3) -> void:
 	_pre_task = WorkerThreadPool.add_group_task(_prebuild_one.bind(_pre_keys.duplicate(), _pre_snap), _pre_keys.size(), -1, true)
 
 
+func prebuild_ready_near(at: Vector3, radius: float) -> bool:
+	## Have all the chunks within `radius` of `at` been placed yet? (`at` should
+	## be the centre start_prebuild was given: the chunks go in nearest first.)
+	if prebuild_progress >= 1.0 or _pre_keys.is_empty():
+		return true
+	var n := 0
+	while n < _pre_keys.size() and (Vector3(_pre_keys[n]) * CHUNK).distance_to(at) <= radius:
+		n += 1
+	return _pre_next >= n
+
+
 func _prebuild_one(i: int, keys: Array[Vector3i], snap: VoxelWorld) -> void:
 	var surfaces := ChunkMesher.build_arrays(snap, keys[i])
 	_pre_lock.lock()

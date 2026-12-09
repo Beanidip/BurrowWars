@@ -54,7 +54,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -11073,6 +11073,77 @@ func moon_match(extra: Dictionary = {}) -> Match:
 	var s := {"moon_cheese": true, "goal": 20}
 	s.merge(extra, true)
 	return new_match(s)
+
+
+func test_loading_diorama() -> void:
+	## The loading screen: the tilt-shift follows the Graphics level, the card
+	## names the map, the middle of the screen stays clear, the world goes live
+	## through a narrow camera looking down at the landmark, and nothing of it
+	## is left once it hands the screen back to the player's camera.
+	var was := String(Config.get_value("graphics"))
+	var want := {"high": 9, "lite": 5, "medium": 5, "low": 0}
+	for g: String in want:
+		Config.set_value("graphics", g)
+		check(LoadingScreen.taps() == int(want[g]), "%s: a %d-tap tilt-shift blur" % [g, want[g]])
+	Config.set_value("graphics", was)
+	# the map is built in stages the card can show
+	var w := VoxelWorld.new()
+	w.visual = false
+	MapGenerator._cache.clear()
+	MapGenerator.generate(w, 4242)
+	check(MapGenerator.build_stage == 2 and MapGenerator.STAGES.size() == 3, "a generated map goes through building, caves and mirroring")
+	var focus := GameSession.diorama_focus(w)
+	check(focus.x == 64.0 and focus.z == 64.0 and focus.y >= 8.0 and focus.y <= 58.0, "the diorama looks at the middle of the map (%s)" % focus)
+	var holder := Node3D.new()
+	add_child(holder)
+	holder.add_child(w)
+	var player_cam := Camera3D.new()
+	holder.add_child(player_cam)
+	player_cam.position = Vector3(12, 40, 12)
+	player_cam.make_current()
+	var cover := LoadingScreen.new()
+	add_child(cover)
+	cover.setup({"mode": "race", "seed": 77, "arena": "rat_metropolis"})
+	check((cover.find_child("Title", true, false) as Label).text == "Rat Metropolis", "the card names the arena")
+	check((cover.find_child("Sub", true, false) as Label).text.contains("Seed 77") and (cover.find_child("Sub", true, false) as Label).text.contains("Cheese Race"), "with its seed and mode")
+	cover.setup({"mode": "scrap", "seed": 5})
+	check((cover.find_child("Title", true, false) as Label).text == "Random Burrows" and cover.find_child("GraphPaper", true, false) != null, "a generated map: graph paper first")
+	cover.setup({"mode": "race", "seed": 5, "net": "client"})
+	check(cover.stage == "Syncing...", "a player joining online sees the map syncing")
+	# the corners only: the card bottom left, the note bottom right, the middle clear
+	var view := Vector2(1280, 720)
+	var card: Control = cover.find_child("Card", true, false)
+	var note: Control = cover.find_child("Note", true, false)
+	var card_r := Rect2(Vector2(card.offset_left, view.y + card.offset_top), Vector2(card.offset_right - card.offset_left, card.offset_bottom - card.offset_top))
+	var note_r := Rect2(Vector2(view.x + note.offset_left, view.y + note.offset_top), Vector2(note.offset_right - note.offset_left, note.offset_bottom - note.offset_top))
+	var middle := Rect2(view * 0.3, view * 0.4)
+	check(card.anchor_left == 0.0 and card.anchor_top == 1.0 and note.anchor_left == 1.0 and note.anchor_top == 1.0, "the card hangs bottom left, the note bottom right")
+	check(not card_r.intersects(middle) and not note_r.intersects(middle), "the middle of the screen stays clear")
+	check(absf(note.rotation_degrees) > 1.0, "the sticky note is a little tilted")
+	check(cover.find_child("TiltShift", true, false) != null, "the tilt-shift is over the picture")
+	# live: once the middle of the map is meshed (all of it, here)
+	cover.show_world(w, player_cam, focus)
+	for i in LoadingScreen.WARM_FRAMES + 1:
+		cover._process(0.016)
+	check(cover.is_live(), "the world goes live once the middle is in")
+	var dio: Camera3D = w.get_node_or_null("DioramaCamera")
+	check(dio != null and is_equal_approx(dio.fov, 26.0), "through a narrow 26-degree camera")
+	if dio != null:
+		var down := rad_to_deg(asin(-(-dio.global_transform.basis.z).y))
+		check(absf(down - 40.0) < 3.0, "looking about 40 degrees down (%.1f)" % down)
+		var flat := Vector2(dio.global_position.x - 64.0, dio.global_position.z - 64.0)
+		check(flat.length() > 20.0 and absf(dio.global_position.y - focus.y) > 20.0, "from well above and off to the side of the landmark")
+		check(get_viewport().get_camera_3d() == dio, "it is the camera drawing the screen")
+	var lifted := [false]
+	cover.lifted.connect(func() -> void: lifted[0] = true)
+	cover._done()
+	check(lifted[0], "lifting it says so")
+	check(get_viewport().get_camera_3d() == player_cam, "the player's own camera has the screen back")
+	check(dio == null or dio.is_queued_for_deletion(), "the diorama camera goes")
+	check(cover.is_queued_for_deletion() and not (cover.find_child("TiltShift", true, false) as CanvasItem).visible, "and so does the tilt-shift")
+	check(LoadingScreen.preview_path("garden").begins_with("user://previews/garden-"), "an arena's picture is kept per game version")
+	cover.free()
+	holder.free()
 
 
 func test_moon_spots() -> void:

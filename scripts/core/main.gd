@@ -72,7 +72,7 @@ func _launch(settings: Dictionary) -> void:
 	_clear()
 	Sfx.game_music()   # (from the loading screen on)
 	var me := _launches
-	var cover := _show_cover()
+	var cover := _show_cover(settings)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await _warm_map(settings, cover)
@@ -88,9 +88,10 @@ func _launch(settings: Dictionary) -> void:
 	_cover = null             # the session owns it now and lifts it when the world is ready
 
 
-func _show_cover() -> LoadingScreen:
+func _show_cover(settings: Dictionary) -> LoadingScreen:
 	var cover := LoadingScreen.new()
 	add_child(cover)
+	cover.setup(settings)
 	_cover = cover
 	return cover
 
@@ -107,13 +108,14 @@ func _warm_map(settings: Dictionary, cover: LoadingScreen) -> void:
 		job = Arenas.warm.bind(arena, int(settings.get("seed", 1)), need, mode == "menagerie", mode != "free")
 	elif mode == "menagerie" and String(settings.get("mm_map", "cavern")) == "cavern":
 		return   # (the Cavern Fields is quick to build in the match itself)
+	MapGenerator.build_stage = 0
 	var task := WorkerThreadPool.add_task(job, true)
 	var t := 0.0
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		if is_instance_valid(cover):
-			cover.progress = 0.3 * (1.0 - exp(-t * 1.5))
+			cover.progress = maxf(0.3 * (1.0 - exp(-t * 1.5)), [0.0, 0.1, 0.22][clampi(MapGenerator.build_stage, 0, 2)])
 	WorkerThreadPool.wait_for_task_completion(task)
 
 
@@ -138,7 +140,7 @@ func _on_joined(info: Dictionary) -> void:
 	session = GameSession.new()
 	session.settings = s
 	session.net_info = info
-	session.loading = _show_cover()
+	session.loading = _show_cover(s)
 	_cover = null
 	session.exit_requested.connect(show_menu.bind(""), CONNECT_DEFERRED)
 	add_child(session)

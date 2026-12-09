@@ -15,6 +15,7 @@ var m: Match
 var rat: Rat
 var ctl: PlayerController
 var hud_hidden := false            # F1 (or the admin panel): the whole HUD hidden, for screenshots and trailers
+var under_cover := false           # the loading screen is still up (its diorama shows the world)
 var _spec_tag: PanelContainer      # "Spectating ..." under the scoreboard while the spectator camera is on
 var _spec_text: Label
 
@@ -1316,7 +1317,7 @@ func _process(_delta: float) -> void:
 		var secs := ceili(m.setup_phase.left)
 		_countdown.visible = m.setup_phase.active and secs <= Config.SETUP_COUNTDOWN and secs > 0
 		_countdown.text = str(secs)
-	visible = not hud_hidden or _dialog != null   # (a menu still shows over a hidden HUD)
+	visible = (not hud_hidden or _dialog != null) and not under_cover   # (a menu still shows over a hidden HUD)
 	_sync_spectate()
 	_fit_bottom()
 	comms_wheel.sync(ctl.comms if _dialog == null else null)
