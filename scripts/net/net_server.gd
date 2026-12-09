@@ -51,6 +51,7 @@ func _ready() -> void:
 	m.world.gate_layer_changed.connect(func(c: Vector3i) -> void: _gates[c] = true)
 	m.fx.connect(func(kind: String, pos: Vector3, data: Variant) -> void: _fx.append([kind, pos, data]))
 	m.toast.connect(func(text: String, team: int) -> void: _toasts.append([text, team]))
+	m.notice.connect(_send_notice)
 	m.won.connect(func(team: int) -> void: _won = team)
 	Net.server = self
 	# a new round: everyone already connected gets a seat in the new match
@@ -122,7 +123,7 @@ func on_hello(id: int, hello: Dictionary) -> void:
 	Net.send_welcome(id, {
 		"settings": m.settings,
 		"rat": rat.id,
-		"snap": _snapshot(true),
+		"snap": team_only(_snapshot(true), rat.team),
 		"private": _private(rat),
 		"kick": rat.net_kick,
 		"server": String(m.settings.get("server_name", "")),
@@ -506,10 +507,13 @@ func _send_tick() -> void:
 	if not seats.is_empty():
 		_flush_events(peers)
 		if _frame % SNAP_EVERY == 0:
-			var snap := var_to_bytes(_snapshot())   # encoded once, sent to every seat as-is
+			# encoded once per team: each team's copy carries only its own
+			# markers (pings, scout traps), so an enemy's game never gets them
+			var whole := _snapshot()
+			var snaps := [var_to_bytes(team_only(whole, 0)), var_to_bytes(team_only(whole, 1))]
 			for id: int in seats:
 				if peers.has(id) and Net.is_open(id) and not Net.backed_up(id):   # (a backed-up WebSocket skips one; the next replaces it)
-					Net._s_snap.rpc_id(id, snap)
+					Net._s_snap.rpc_id(id, snaps[_team_of(id)])
 		for id: int in seats:
 			if (_frame % PRIVATE_EVERY == 0 or _dirty_private.has(id)) and peers.has(id) and Net.is_open(id):
 				Net._s_private.rpc_id(id, _private(seats[id]))
@@ -543,12 +547,19 @@ func _flush_events(peers: Dictionary) -> void:
 		ev["ss"] = m.stats_packed()
 		ev["rb"] = m.ribbons_packed()
 		ev["sc"] = [m.scores[0], m.scores[1]]
+		ev["en"] = m.end_note
 		if m.menagerie.on:
 			ev["mm"] = m.menagerie.snapshot()
-	var pkt := var_to_bytes(ev)
+	# one packet per team: team-only toasts are left out of the other team's
+	# (filtered here, on the server, not just hidden by the client)
+	var pkts: Array = []
+	for t in 2:
+		var e := ev.duplicate()
+		e["to"] = _toasts.filter(func(to: Array) -> bool: return int(to[1]) < 0 or int(to[1]) == t)
+		pkts.append(var_to_bytes(e))
 	for id: int in seats:
 		if peers.has(id) and Net.is_open(id):   # (it may have closed during this tick)
-			Net._s_events.rpc_id(id, pkt)
+			Net._s_events.rpc_id(id, pkts[_team_of(id)])
 	_blocks = PackedInt32Array()
 	_micro = {}
 	_gates = {}
@@ -562,6 +573,27 @@ func roster() -> Dictionary:
 	for r in m.rats:
 		names[r.id] = r.display_name
 	return names
+
+
+func _send_notice(rat_id: int, text: String) -> void:
+	## A personal message goes to that rat's seat alone (its hand note).
+	for pid: int in seats:
+		var seat: Variant = seats[pid]
+		if is_instance_valid(seat) and (seat as Rat).id == rat_id and Net.connected(pid):
+			Net._s_notice.rpc_id(pid, text)
+
+
+func _team_of(id: int) -> int:
+	var seat: Variant = seats.get(id)
+	return clampi((seat as Rat).team, 0, 1) if is_instance_valid(seat) else 0
+
+
+static func team_only(snap: Dictionary, team: int) -> Dictionary:
+	## A copy of a snapshot with only the markers `team` may see (its own, and
+	## any meant for everyone).
+	var out := snap.duplicate()
+	out["mk"] = (snap.get("mk", []) as Array).filter(func(mk: Dictionary) -> bool: return int(mk.get("team", -1)) < 0 or int(mk["team"]) == team)
+	return out
 
 
 func _snapshot(with_names := false) -> Dictionary:

@@ -1,9 +1,23 @@
-# Top-right sticky note: every message
+# Messages the player sees
 
-The pinned sticky note in the top-right corner shows the last 4 event messages (each fades after
-a few seconds) and, in some modes, one standing status line. This is every text that can appear
-there, grouped by when it shows. `<name>` is a rat, `<team>` Blue / Red, `<key>` the bound key.
-The how-to notes above the pockets are separate (see **Quick tips** in `CONTROLS.md`).
+Checked against the code on 2026-12-09 after the notification cleanup (see
+`docs/NOTIFICATION_AND_PING_AUDIT.md` for what was cut and why).
+
+There are three places text can show up, and each has its own rule:
+
+| Place | What goes there | Code |
+|---|---|---|
+| **Top-right sticky note** | Events the whole team (or everyone) can act on. Last 4 lines, each fades after a few seconds, plus one standing status line in some modes. | `Match.toast(text, team)` → `hud.gd` `_push_toast`; online the server sends each team only its own lines (`net_server.gd`) |
+| **Hand note** (under the crosshair) | Things only you need to know: a refusal, a warning about your own rat, a pause-menu result. | `Match.tell(rat, text)` → `Match.notice` → `hud.gd` `_say_note`; online `Net._s_notice` to that player only |
+| **Results screen** | Anything that happens as the match ends: how a Menagerie match ended, an admin ending it, new unlocks. | `Match.end_note`, `Match.unlocked` → `results_screen.gd` `extra_line()` |
+
+**No floating words in the world.** Bonks, springs, traps, banks, teleporters, combos and the
+like play a sound and a small paper effect instead. The only floating text left is the red `!!`
+over a lit TNT fuse or a Wind-up Decoy about to pop. It hides behind walls and past 28 blocks
+(`MatchView.FLOAT_RANGE`). The Cheese Express combo tag (`48m × 4`) also hides behind walls.
+
+`<name>` is a rat, `<team>` Blue / Red, `<key>` the bound key. The how-to notes above the
+pockets are separate (see **Quick tips** in `CONTROLS.md`).
 
 ## Standing status line (always there while it applies)
 
@@ -15,90 +29,85 @@ The how-to notes above the pockets are separate (see **Quick tips** in `CONTROLS
 | Menagerie, themed night | the night's theme name | same |
 | Free Build | `colour: X - copy AxBxC / no copy yet - <key>: fly` | same |
 
-## Match start (one or more, at the start of every match)
+## Match start (one line for the mode, then at most two more)
 
 | Text | When |
 |---|---|
-| Dig for golden cheese and carry it back to your base. First to N wins! | Cheese race |
-| SCRAP RACE: mine orange scrap and carry it home to bank it. First to N scrap wins! Cheese you bank makes your team's scrap worth more. | Scrap Race |
-| MECHANICAL MENAGERIE: everyone is one colony. By day gather scrap, build sentries (...) and wreck the machines' nests; by night guard the vault. Your Tools pocket (...) holds the Tinker Wrench (...) and the Pump Gun (...). | Menagerie (HUD) |
-| MECHANICAL MENAGERIE: the machines raid at night. Gather and build by day, hunt their nests, guard the vault! | Menagerie (match, also sent to clients) |
-| The playground! Everything is free and you wear a jetpack (...). Man a cannon (...) and fling your friends at the bullseye. | Hosted lobby |
-| Free Build: <key> toggles flight, <key> saves the map, <key> loads it. Everything is free. | Free Build |
-| METEOR SHOWER: when a red ring appears, get out of it! Each meteor leaves scrap in its crater. | Extra on |
-| LAVA RISE: from 1 minute in, lava climbs up from the bottom of the map. Don't dig too deep for too long! | Extra on |
-| FLASH FREEZE: at 45 seconds every drop of water turns to ice. | Extra on |
-| CAT ATTACK: when a paw's shadow grows over you, RUN - or get squished and sent home. | Extra on |
-| FUNGAL OUTBREAK: giant mushrooms will sprout across the battlefield. | Extra on |
-| MODIFIERS: a, b, c | Other extras on |
-| SETUP PHASE: N seconds to build on your side of the wall, and N scrap each to spend on highways, springs and traps. No cheese yet. N s in, Scouts can slip through to lay traps - bonk any that get across! | Setup Phase |
+| CHEESE RACE: dig up cheese and carry it home. First to N! | Cheese Race |
+| SCRAP RACE: mine scrap and bank it at home. First to N! | Scrap Race |
+| CAPTURE THE CHEESE: bring their wheel home while yours is safe. First to N! | Capture the Cheese |
+| MECHANICAL MENAGERIE: gather and build by day, guard the vault by night. | Menagerie |
+| The playground: everything is free. Fly with <key>, man a cannon with <key>. | Hosted lobby |
+| Free Build: <key> flies, <key> saves, <key> loads. | Free Build |
+| MODIFIERS: Meteor Shower, Cat Attack, ... | Any extras on (all of them on one line) |
+| SETUP PHASE: N s to build behind the wall. No cheese yet. | Setup Phase |
 | CHEAT CODE: infinite scrap, materials and gadgets for everyone this match! | Cheat match |
 
 ## Score and carrying
 
-| Text | When |
+| Text | Who sees it |
 |---|---|
-| +N cheese banked - <team> N / goal | Your team scores (race) |
-| +N scrap banked - <team> N / goal | Your team scores (Scrap Race) |
-| <name> banked N cheese for <team>! (scrap xM) | Anyone banks cheese (Scrap Race) |
-| <name> banked N scrap for <team>! | Anyone banks scrap |
-| <name> brought N cheese home to the vault (N). | Menagerie |
-| Paws full (N/N) - take it home! | Your paws fill up |
-| ALARM! <name> is raiding the <team> vault! | A raider reaches a vault |
-| <name> stole a cheese from the <team> vault! | Each theft |
-| BULLSEYE! <name> | Cannon target hit (lobby) |
-| EXPRESS DELIVERY! +N SCRAP | A Cheese Express (1-2 gizmos) banks itself |
-| TRICK SHOT! (Dm × M) +N SCRAP | ...3-4 gizmos (vault confetti) |
-| RUBE GOLDBERG! (Dm × M) +N SCRAP | ...5+ gizmos (mini fanfare) |
-| PIPELINE HIJACKED! +N SCRAP | The other team's Express cheese lands in a base |
-| CELESTIAL MOON CHEESE INBOUND! | 3 s before Moon Cheese falls (Cheese Race, Scrap Race) |
-| CELESTIAL MOON CHEESE! +2 PTS • +N SCRAP | The centre's Moon Cheese banks itself |
-| MOON CHEESE BANKED! +1 PT • +N SCRAP | A side Moon Cheese banks itself |
-| MOON CHEESE HIJACKED! +1 PT • +N SCRAP | The other side's Moon Cheese lands in your base |
-| <Team> took <Team>'s wheel! | Capture the Cheese: a rat grabs the enemy wheel |
-| <Team> dropped <Team>'s wheel! | The carrier is bonked, trapped, blasted or burned |
-| <Team>'s wheel is home. | A defender returns it, or 20 s pass untouched |
-| <Team> CAPTURED <Team>'s wheel for <Team>!  (B-R) | A capture scores |
-| Get your own wheel back to score! | Carrier at home while their own wheel is away (every 4 s) |
-| STALEMATE! Both wheels light up and dash is gone | Both wheels held for 45 s |
-| <name> was knocked about once too often and lost <Team>'s wheel! | A wheel carrier takes a 4th enemy Impulse Grenade knock in 10 s |
-| No Giant Cheese Wheels through teleporters! | A carrier steps on a teleporter |
+| <name> banked N cheese for <team>!  (scrap xM) | Everyone (Scrap Race cheese) |
+| <name> banked N scrap for <team>! | Everyone |
+| <name> brought N cheese home to the vault (N). | Everyone (Menagerie) |
+| ALARM! <name> is raiding the <team> vault! | Everyone |
+| <name> stole a cheese from the <team> vault! | Everyone |
+| BULLSEYE! <name> | The shooter's team (lobby cannon target) |
+| TRICK SHOT! (Dm × M) +N SCRAP | Everyone: a Cheese Express with 3-4 gizmos banks (vault confetti) |
+| RUBE GOLDBERG! (Dm × M) +N SCRAP | Everyone: 5+ gizmos (mini fanfare) |
+| PIPELINE HIJACKED! +N SCRAP | Everyone: the other team's Express cheese lands in a base |
+| CELESTIAL MOON CHEESE INBOUND! | Everyone, 3 s before Moon Cheese falls |
+| CELESTIAL MOON CHEESE! +2 PTS • +N SCRAP | Everyone: the centre's Moon Cheese banks itself |
+| MOON CHEESE BANKED! +1 PT • +N SCRAP | Everyone: a side Moon Cheese banks itself |
+| MOON CHEESE HIJACKED! +1 PT • +N SCRAP | Everyone: the other side's Moon Cheese lands in your base |
 
-## Hazards and knockouts
+A 1-2 gizmo Express bank (EXPRESS DELIVERY) only plays its chime; your own bank shows on the
+scoreboard, so there is no "+N banked" or "Paws full" line any more.
 
-| Text | When |
+## Capture the Cheese
+
+| Text | Who sees it |
 |---|---|
-| Ouch! <name> bounced off the lava. Touch it again and it's back to base. | Your team |
-| <name> got a hot tail and dropped everything! | Your team |
-| <name> is back at base, nursing a hot tail. | Your team |
-| SNAP! <name> stepped on a mouse trap. | Anyone |
-| A squeaker pad caught <name>! | The pad's team |
-| <name> dug into a Cheese Decoy. Pee-yew! | Anyone |
-| A <team> team stash was blown apart! (The team's pool is safe.) | Anyone |
-| SQUISH! The cat got <name>. | Cat Attack |
-| SQUISH! <name> walked under a paperweight. | Anyone |
-| FIXED xN (over the splash) | A White-Out canister bursts |
-| Back at base. Your cheese and materials stayed behind. | You respawn (pause menu) |
+| <Team> took <Team>'s wheel! | Everyone: a wheel leaves its pedestal |
+| <name> picked up <Team>'s wheel! | Everyone: a dropped wheel is picked up |
+| <name> dropped <Team>'s wheel! | Everyone: the carrier is bonked, trapped, blasted or burned |
+| <name> snapped <Team>'s wheel back home! / <Team>'s wheel rolled back home. | Everyone |
+| <name> CAPTURED <Team>'s wheel for <Team>!  (B-R) | Everyone |
+| Your own wheel has to be home before you can score! | The carrier's team, once each time the carrier reaches home |
+| You've got the wheel! It's heavy: teammates close by help you haul it. <key>: Heavy Shove. | You, the first time you carry a wheel in a match |
+| STALEMATE! Both wheels are spotlighted through walls, and carriers can't dash. | Everyone, after both wheels are held for 45 s |
+| <name> was knocked about once too often and lost <Team>'s wheel! | Everyone: a carrier takes a 4th enemy Impulse Grenade knock in 10 s |
+
+## Hazards
+
+| Text | Who sees it |
+|---|---|
+| <name> got a hot tail and dropped everything! | That rat's team (second lava touch) |
+| <name> dug into your Cheese Decoy. Pee-yew! | The decoy's team only |
+| Your team stash was blown apart! (The team's pool is safe.) | The stash's team only |
+
+The cat paw, meteors, mouse traps, squeaker pads, paperweights and White-Out canisters show
+only their own ground ring, shadow or splash and play a sound. They put nothing on the sticky
+note and no arrow at the screen edge.
 
 ## Extras (mutators)
 
 | Text |
 |---|
-| CLASS ROULETTE! Everyone is a new class. Next spin in N s. |
-| Cheese is falling from the sky! |
+| CLASS ROULETTE! Everyone is a new class. Next spin in N s. (one chime) |
+| Cheese is falling from the sky! / Scrap is falling from the sky! (Capture the Cheese) |
 | LAVA RISE: the lava is coming up from below - it climbs N blocks a minute! |
-| The lava has stopped rising, just under the bases. |
 | The lava is rising again! (N blocks under the bases) |
 | FLASH FREEZE: a cold snap is coming - all the water is about to freeze! Get out of it! |
-| FLASH FREEZE! Every drop of water is ice now. Mind your footing. |
 
 ## Setup Phase
 
-| Text |
-|---|
-| ALERT! An enemy Scout has crossed onto our side - bonk it to send it home! |
-| <name> caught the enemy Scout <name> and sent it home! |
-| GO! The wall is down - the cheese is out there. Normal rules from now on! |
+| Text | Who sees it |
+|---|---|
+| ALERT! An enemy Scout has crossed onto our side - bonk it to send it home! | The side being scouted |
+| GO! The wall is down - the cheese is out there. Normal rules from now on! | Everyone (any `Trap!` markers clear at the same time) |
+
+The big centre countdown shows only the last 3 seconds (`3, 2, 1`).
 
 ## Mechanical Menagerie
 
@@ -107,51 +116,73 @@ The how-to notes above the pockets are separate (see **Quick tips** in `CONTROLS
 | NIGHT N: the machines are coming! (theme!) (Something BIG is stirring...) |
 | NIGHT N: not a single nest left - a peaceful night! |
 | MIDNIGHT SIEGE: the specialists and breakers are coming for the walls! |
-| FINAL FRENZY: one last rush before sunrise! |
 | DAY N: the machines wind down at sunrise. A new nest has appeared. |
-| <name> is ready for nightfall (N/M) - press <key> to vote |
-| The whole colony is ready - night falls! |
 | The vault is empty - nothing left to steal, so the machines are coming for YOU! |
 | A <machine> grabbed N cheese from the vault! Stop it before it reaches a nest! |
 | A <machine> snatched up loose cheese! Stop it before it reaches a nest! |
 | A <machine> got N cheese back to its nest - stolen for good! It's coming back for more. |
-| The stolen cheese is loose - take it back to the vault! |
-| <name> bonked the cheese loose from a <machine> - grab it! |
-| <MACHINE> is scrap! |
+| Cheese knocked loose - get it back to the vault! (bonked, scrapped or thrown: one line, `MenagerieSystem.LOOSE_LINE`) |
+| <BOSS> is scrap! |
 | An automaton nest is wrecked! (N left) |
 | <boss> has woken up! Pump it, wrench it, blow it up! / It eats what you build - keep it off your walls! |
 | <name> took one knock too many from a <machine> - back to base! |
-| <name> upgraded a <kind> sentry to tier N! |
 | A sentry is wrecked! Fix it with the Tinker Wrench. |
-| The colony survived N nights! The machines wind down for good. |
-| The machines carried off the last of the cheese. The colony has fallen. |
-| (Ready for night button refused: the reason, e.g. already voted) |
 
-## Online
+When you're knocked out, the spectator tag at the top reads `KNOCKED OUT - BACK IN N s -
+WATCHING <name>` (no centre banner), and while you're protected after coming back a small
+shield shows next to your ID card. Ready votes show only in the status line (`Ready N/M`).
+
+## Online and admin
 
 | Text |
 |---|
 | <name> joined the <team> team |
 | <name> left. A bot takes their place. |
+| <name> was kicked by an admin. / <name> was banned by an admin. |
+| <name> moved to the <team> team. |
+| An admin paused the bots. / An admin woke up the bots. |
+| Admin: <message> |
 
-## Unlocks
+## Hand notes (only you see these)
 
-| Text |
-|---|
-| New hat unlocked: <hat>! (Customize Rat) |
-| New Paper Stock unlocked: <stock>! (Customize Rat) |
+| Text | When |
+|---|---|
+| Ouch! Touch the lava again and it's back to base. | Your first lava touch |
+| That machine is jammed / That's the other team's machine - blow up its conveyors instead / Someone is operating it / You can't carry another one | Digging a machine you can't pick up |
+| (why a teleporter refused you, e.g. No cheese through teleporters, No Giant Cheese Wheels through teleporters) / The exit is blocked | Stepping on a teleporter |
+| Back at base. Your cheese and materials stayed behind. | Pause menu: Respawn |
+| Flight ON - Space up, Ctrl down / Flight off | Pause menu: Flight |
+| (the spectate target) | Pause menu: Spectate |
+| (why Ready was refused, e.g. already voted) | Pause menu: Ready for night |
+
+## Results screen
+
+| Text | When |
+|---|---|
+| The colony survived N nights! The machines wind down for good. | Menagerie win |
+| The machines carried off the last of the cheese. The colony has fallen. | Menagerie loss |
+| An admin ended the match. | Admin ended it |
+| Unlocked: New hat: <hat>, New Paper Stock: <stock> (Customize Rat) | Career unlocks earned this match |
 
 ## Your own actions (menus and tools)
 
 | Text | When |
 |---|---|
-| <item> starred - also in Favorites (<key>) / <item> unstarred | Star toggle |
-| <item> -> <pocket> pocket | Manage Pockets pick |
-| (the reason a pick was refused) | Manage Pockets |
-| Painting in <colour>: right mouse places a block; with the chisel it adds a microvoxel | Colour picked |
-| (the reason a machine can't be picked up: That machine is jammed / That's the other team's machine - blow up its conveyors instead / Someone is operating it / You can't carry another one) | Digging a machine |
-| Flight ON / Flight off | Pause menu flight button |
 | CHEAT CODE! The next match gives everyone infinite resources. / Cheat code off: the next match is a normal one. / Nice try - only the host knows that one. | Lobby cheat code |
 | Map saved to ... / Map save failed - see log | Free Build |
 | Map loaded / Loading a map is only possible offline / No valid saved map found (<key> saves one) | Free Build |
 | Exported <file> - pick it under Map when you set up a game / ... it's in your downloads ... / Export failed - see the log | Free Build export |
+
+Starring an item, Manage Pockets picks and picking a paint colour no longer post a line: the
+star, the pocket card and the colour swatch already show the change.
+
+## Markers and pings
+
+- **Squeak pings** show once, as the 3D paper teardrop pin (`ping_view.gd`); there's no second
+  arrow at the screen edge. An `Enemy Spotted!` pin stops following the enemy as soon as no
+  one on the pinning team can see it (`Pings.seen_by_team`, 40 blocks).
+- **Moon Cheese** shows a small icon that stays visible through walls: a full gold disc with
+  stars for the 2-point centre cheese, a crescent for a 1-point side cheese
+  (`MatchView.moon_icon`). It grows a little with distance so it stays readable.
+- **Markers the server sends** (`mk` in the snapshot) are filtered per team before sending
+  (`NetServer.team_only`), so a team-only marker never reaches the other team's game.

@@ -39,7 +39,9 @@ const EYE_LIGHT_RANGE := 4.5
 const EYE_LIGHT_REACH := 35.0      # machines further from the camera than this don't get one
 var _models: Dictionary = {}       # automaton uid -> Node3D
 var _seen_hp: Dictionary = {}      # uid -> hp last frame (to flash on a hit)
-var _flash: Dictionary = {}        # uid -> seconds of hit flash left
+var _flash: Dictionary = {}        # uid -> _t when its last hit squash started
+const HIT_SQUASH := 0.3            # seconds a hit squash takes to ease out
+const HIT_SQUASH_GAP := 1.25       # a new squash at most this often (<= 0.8 Hz: a volley never flickers)
 var _sentries: Dictionary = {}     # cell -> Node3D
 var _sentry_sig: Dictionary = {}   # cell -> "kind:tier:broken" (rebuild when it changes)
 var _pools: Array[MeshInstance3D] = []
@@ -726,15 +728,23 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 		staple.visible = near
 	elif staple != null:
 		staple.queue_free()
-	# hit flash
+	# hit: a small squash that eases out (no flash; a volley of sentry shots
+	# starts at most one squash every HIT_SQUASH_GAP s, so nothing strobes)
 	var last: float = _seen_hp.get(a.uid, a.hp)
-	if a.hp < last - 0.5:
-		_flash[a.uid] = 0.12
+	if a.hp < last - 0.5 and _t - float(_flash.get(a.uid, -99.0)) >= HIT_SQUASH_GAP:
+		_flash[a.uid] = _t
 	_seen_hp[a.uid] = a.hp
-	var f := float(_flash.get(a.uid, 0.0))
-	if f > 0.0:
-		_flash[a.uid] = f - dt
-	rig.scale *= 1.0 + (0.12 if f > 0.0 else 0.0)
+	var k := hit_squash(_t - float(_flash.get(a.uid, -99.0)))
+	if k > 0.0:
+		rig.scale *= Vector3(1.0 + 0.06 * k, 1.0 - 0.08 * k, 1.0 + 0.06 * k)
+
+
+static func hit_squash(since: float) -> float:
+	## 1 at the hit, easing smoothly to 0 over HIT_SQUASH s (never oscillates).
+	if since < 0.0 or since >= HIT_SQUASH:
+		return 0.0
+	var k := 1.0 - since / HIT_SQUASH
+	return k * k
 
 
 func _sentry_model(s: MenagerieSystem.Sentry) -> Node3D:

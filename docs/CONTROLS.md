@@ -279,7 +279,7 @@ cannon or a cliff for the longest flights.
 - **Controls**: mouse sensitivity, camera distance, invert look, **Auto-Sprint**, **Button
   prompts**, the **Controller Layout** button, and every key (click a key, then press the new
   one).
-- **Video**: window mode, V-Sync, event alerts, **Quick tips**, frame rate limit, graphics
+- **Video**: window mode, V-Sync, **Quick tips**, frame rate limit, graphics
   quality (Potato to Papercraft), 3D resolution and field of view. **Quick tips** (on by
   default) are the how-to notes above the pockets (what's in hand and how to work it, the
   controls of a machine you climb into) and the just-in-time hints (Open Workshop, pass the

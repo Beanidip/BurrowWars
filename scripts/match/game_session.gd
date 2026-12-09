@@ -391,11 +391,11 @@ func _celebrate(team: int) -> void:
 	# lifetime totals (Achievements) and any hats they unlock
 	if player != null and not _recorded and not m.lobby and not bool(settings.get("tutorial", false)):
 		_recorded = true
-		for id in Career.record(player, won):
+		for id in Career.record(player, won):   # (shown on the results screen, not as hidden toasts)
 			if id.begins_with("stock:"):
-				m.toast.emit("New Paper Stock unlocked: %s! (Customize Rat)" % PaperStocks.NAMES[id.substr(6)], -1)
+				m.unlocked.append("New Paper Stock: %s" % PaperStocks.NAMES[id.substr(6)])
 			else:
-				m.toast.emit("New hat unlocked: %s! (Customize Rat)" % Hats.NAMES[id], -1)
+				m.unlocked.append("New hat: %s" % Hats.NAMES[id])
 	for r in m.rats:
 		var s := r.get_node_or_null("Sprite") as RatSprite
 		if s != null and r.team == team:

@@ -9,6 +9,7 @@ extends Node3D
 signal world_replaced          # the whole grid was swapped (a quick-load): views re-read it
 signal score_changed
 signal toast(text: String, team: int)          # team -1 = everyone
+signal notice(rat_id: int, text: String)       # a note for one rat's player only (their hand note under the crosshair)
 signal fx(kind: String, pos: Vector3, data: Variant)
 signal won(team: int)
 signal rat_spawned(rat: Rat)
@@ -133,6 +134,8 @@ var water: LiquidFlow
 var over := false
 var bots_paused := false            # the admin panel froze the bots (AdminTools "bots")
 var winner := -1
+var end_note := ""                  # why it ended, for the results screen ("An admin ended the match.", the Menagerie's last word)
+var unlocked: Array[String] = []    # (this game only) hats / Paper Stocks the player unlocked this match, shown on the results screen
 var next_in := -1.0             # seconds until the server starts the next round (-1: when the host says)
 var time := 0.0
 var auto_step := true
@@ -890,7 +893,7 @@ func _lava_touch(r: Rat) -> void:
 	if r.lava_strikes == 0:
 		r.lava_strikes = 1
 		r.lava_reset = 8.0
-		toast.emit("Ouch! %s bounced off the lava. Touch it again and it's back to base." % r.display_name, r.team)
+		tell(r, "Ouch! Touch the lava again and it's back to base.")
 		return
 	r.lava_strikes = 0
 	drop_everything(r)
@@ -906,7 +909,6 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 		r.lava_home -= dt
 		if r.lava_home < 0.0:
 			respawn(r)
-			toast.emit("%s is back at base, nursing a hot tail." % r.display_name, r.team)
 			return
 	r.lava_grace = maxf(0.0, r.lava_grace - dt)
 	r.lava_reset = maxf(0.0, r.lava_reset - dt)
@@ -928,7 +930,6 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 			r.vel = Vector3(0, 4.0, 0)
 			knock_loose(r)
 			fx.emit("trap", r.position, null)
-			toast.emit("SNAP! %s stepped on a mouse trap." % r.display_name, -1)
 	if r.carried > 0 and not free_mode and not capture.on and in_base(r):
 		_deposit(r)
 	if scrap_race and r.scrap_held > 0 and in_base(r) and not setup_phase.active:
@@ -1091,7 +1092,7 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 	if Blocks.is_machine(id):
 		var why := siege.try_pickup(rat, cell)
 		if why != "":
-			toast.emit(why, rat.team)
+			tell(rat, why)   # (the digger's own hand note, not the whole team's)
 			fx.emit("clang", Vector3(cell), id)
 			return false
 		return true
@@ -1580,7 +1581,8 @@ func _tele_check(r: Rat, dt: float) -> void:
 		why = "No Giant Cheese Wheels through teleporters!"
 	if why != "":
 		_tele_wait[r.id] = -1.0
-		fx.emit("tele_no", spot, why)
+		fx.emit("tele_no", spot, null)
+		tell(r, why)
 		return
 	if float(tele_charge.get(cell, 0.0)) > 0.0:
 		return            # still recharging: wait on it
@@ -1591,7 +1593,8 @@ func _tele_check(r: Rat, dt: float) -> void:
 	var to := Vector3(exit) + Vector3(0.5, 0.02, 0.5)
 	if r.blocked_at(to):
 		_tele_wait[r.id] = -1.0
-		fx.emit("tele_no", spot, "The exit is blocked")
+		fx.emit("tele_no", spot, null)
+		tell(r, "The exit is blocked")
 		return
 	siege.release(r)
 	fx.emit("tele_go", r.position, r.team)
@@ -2211,7 +2214,7 @@ func _dig_decoy(rat: Rat, cell: Vector3i, id: int) -> void:
 	count(placer, "baited")
 	rat.vel = Vector3(rat.vel.x * 0.2, 3.5, rat.vel.z * 0.2)
 	fx.emit("decoy", Vector3(cell), null)
-	toast.emit("%s dug into a Cheese Decoy. Pee-yew!" % rat.display_name, -1)
+	toast.emit("%s dug into your Cheese Decoy. Pee-yew!" % rat.display_name, Blocks.trap_team(id))   # (the decoy's own team only)
 
 
 func squeak(r: Rat, cell: Vector3i, id: int) -> void:
@@ -2226,7 +2229,6 @@ func squeak(r: Rat, cell: Vector3i, id: int) -> void:
 	var spot := Vector3(cell) + Vector3(0.5, 0.2, 0.5)
 	add_marker(spot, "SQUEAK! %s" % r.display_name, owner, Config.SQUEAKER_MARK)
 	fx.emit("squeak", spot, owner)
-	toast.emit("A squeaker pad caught %s!" % r.display_name, owner)
 	if left <= 0:
 		squeaks.erase(cell)
 		squeak_rest.erase(cell)
@@ -2851,6 +2853,13 @@ func use_ability(rat: Rat, slot: int, aim: Dictionary = {}) -> String:
 	return ""
 
 
+func tell(r: Rat, text: String) -> void:
+	## A personal message: only that rat's player sees it, as a hand note (the
+	## server sends it to that seat alone; nobody else's sticky note gets it).
+	if r != null and text != "":
+		notice.emit(r.id, text)
+
+
 func add_marker(pos: Vector3, text: String, team: int, ttl: float) -> void:
 	markers.append({"pos": pos, "text": text, "team": team, "ttl": ttl})
 
@@ -3018,7 +3027,7 @@ func hit_stash(cell: Vector3i) -> void:
 		return
 	world.set_block(cell, Blocks.AIR)
 	fx.emit("break", Vector3(cell), id)
-	toast.emit("A %s team stash was blown apart! (The team's pool is safe.)" % TEAM_NAMES[Blocks.stash_team(id)], -1)
+	toast.emit("Your team stash was blown apart! (The team's pool is safe.)", Blocks.stash_team(id))   # (the owners only)
 
 
 func try_buy(rat: Rat, item_id: String) -> String:

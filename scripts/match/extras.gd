@@ -90,7 +90,8 @@ func roulette() -> void:
 		r.ability_cd = [2.0, 2.0]
 		if r.carried > r.capacity():
 			m.drop_carried(r, r.carried - r.capacity(), 0.5)
-		m.fx.emit("ability", r.position, "class")
+		m.fx.emit("poof", r.position, null)   # (a puff on each rat; one chime below, not one per rat)
+	m.fx.emit("roulette", Vector3.ZERO, null)
 	m.toast.emit("CLASS ROULETTE! Everyone is a new class. Next spin in %d s." % int(Config.ROULETTE_EVERY), -1)
 
 
@@ -151,7 +152,7 @@ func _lava_step(_dt: float) -> void:
 		_lava_queue = _air_at(lava_level)
 		_lava_rate = maxi(1, ceili(float(_lava_queue.size()) / (60.0 / float(Config.LAVA_RISE_STEP) * 60.0 * 0.85)))
 		if lava_level == Config.LAVA_RISE_MAX:
-			m.toast.emit("The lava has stopped rising, just under the bases.", -1)
+			pass   # (it stops just under the bases: no toast)
 		elif lava_level > lava_floor and (lava_level - lava_floor) % Config.LAVA_RISE_STEP == 0:
 			m.toast.emit("The lava is rising again! (%d blocks under the bases)" % (Config.LAVA_RISE_MAX - lava_level + 1), -1)
 	var n := 0
@@ -201,7 +202,6 @@ func _freeze_step() -> void:
 		frozen = true
 		_freeze_queue = m.find_blocks(Blocks.WATER)
 		m.water.active.clear()
-		m.toast.emit("FLASH FREEZE! Every drop of water is ice now. Mind your footing.", -1)
 		m.fx.emit("freeze", Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND, VoxelWorld.SZ * 0.5), _freeze_queue.size())
 	var n := 0
 	while not _freeze_queue.is_empty() and n < Config.FREEZE_PER_TICK:

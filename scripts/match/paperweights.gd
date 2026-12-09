@@ -186,7 +186,6 @@ func _squish(w: Weight, r: Rat) -> void:
 	m.fx.emit("paperweight_hit", r.center(), "rat")
 	if placer != null:
 		m.tally(placer, "traps")
-	m.toast.emit("SQUISH! %s walked under a paperweight." % r.display_name, -1)
 
 
 # ---------------------------------------------------------------- online

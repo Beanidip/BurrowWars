@@ -166,6 +166,9 @@ func send(rat: Rat, kind: String, pos: Vector3, follow := -1) -> String:
 	return ""
 
 
+const SIGHT_RANGE := 40.0   # how far a team can keep an Enemy Spotted pin on a rat in plain sight
+
+
 func clear(owner: int) -> void:
 	for i in range(m.markers.size() - 1, -1, -1):
 		if int(m.markers[i].get("owner", -2)) == owner and m.markers[i].has("ping"):
@@ -181,8 +184,22 @@ func step(dt: float) -> void:
 		if f < 0:
 			continue
 		var r := m.rat_by_id(f)
-		if r != null:
-			mk["pos"] = r.center() + Vector3(0, 1.4, 0)
+		if r == null:
+			continue
+		if r.team != int(mk["team"]) and not seen_by_team(r, int(mk["team"])):
+			mk["follow"] = -1   # (out of sight: the pin stays where it was last seen)
+			continue
+		mk["pos"] = r.center() + Vector3(0, 1.4, 0)
+
+
+func seen_by_team(r: Rat, team: int) -> bool:
+	## Can any rat of `team` see `r` (a clear line within SIGHT_RANGE blocks)?
+	for o in m.rats:
+		if o.team != team or o.eye().distance_to(r.center()) > SIGHT_RANGE:
+			continue
+		if m.world.line_of_sight(o.eye(), r.center()):
+			return true
+	return false
 
 
 func _call_bots(rat: Rat, kind: String) -> void:

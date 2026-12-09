@@ -72,7 +72,7 @@ func try_throw(rat: Rat, look: Vector3, gentle: bool, kind := "dynamite") -> Str
 	s.impulse = kind == "impulse"
 	s.whiteout = kind == "whiteout"
 	rat.play_action("use", 0.3)
-	m.fx.emit("throw", start, null)
+	m.fx.emit("tnt_toss", start, null)
 	return ""
 
 

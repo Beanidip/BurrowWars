@@ -172,7 +172,8 @@ static func bank(m: Match, p: Match.Pickup, team: int) -> int:
 		m.toast.emit(MoonCheese.callout(p.kind, scrap, hijack), -1)
 	else:
 		m.fx.emit("express_bank", p.pos, {"tier": int(t), "team": team, "scrap": scrap})
-		m.toast.emit(callout(gizmos, roundi(dist), scrap, hijack), -1)
+		if tier(gizmos, hijack) != Tier.EXPRESS:   # (a plain 1-2 gizmo delivery is sound only: no toast)
+			m.toast.emit(callout(gizmos, roundi(dist), scrap, hijack), -1)
 	Log.info("express: %s banked by %s, %d gizmos, %.0fm, +%d scrap%s" % [
 		p.kind, Match.TEAM_NAMES[team], gizmos, dist, scrap, " (hijack)" if hijack else ""])
 	m._check_win(team)

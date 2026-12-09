@@ -2,13 +2,12 @@ class_name CaptureView
 extends Node3D
 ## Capture the Cheese, presentation only: the two kraft-paper pedestals, the
 ## Giant Cheese Wheels (a paper-cut wheel with its team's wax rind and
-## ribbon), the "x2 PAWS" badge and helper lines while a wheel is hauled, the
+## ribbon), the helper lines while a wheel is hauled (Team Haul), the
 ## pulsing marker, a confetti trail, and the stalemate spotlight that shows
 ## through walls. Reads CaptureSystem, never writes it.
 
 var m: Match
 var _wheels: Array[Node3D] = []
-var _badges: Array[Label3D] = []
 var _spots: Array[Node3D] = []
 var _trails: Array[CPUParticles3D] = []
 var _lines: MeshInstance3D
@@ -27,18 +26,6 @@ func _ready() -> void:
 		var w := _make_wheel(t)
 		add_child(w)
 		_wheels.append(w)
-		var badge := Label3D.new()
-		badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		badge.fixed_size = true
-		badge.pixel_size = 0.0016
-		badge.font_size = 30
-		badge.outline_size = 14
-		badge.modulate = UiKit.INK
-		badge.outline_modulate = Color(0.99, 0.95, 0.82)
-		badge.no_depth_test = true
-		badge.visible = false
-		add_child(badge)
-		_badges.append(badge)
 		var spot := _make_spotlight(t)
 		spot.visible = false
 		add_child(spot)
@@ -78,14 +65,9 @@ func _process(delta: float) -> void:
 		else:
 			node.position = target + Vector3(0, sin(_t * 1.6 + t) * 0.05, 0)
 			node.rotation = Vector3(0, _t * 0.6, 0)   # (turns slowly on its pedestal)
-		# Team Haul badge: x2 PAWS, x3 PAWS...
-		var badge := _badges[t]
+		# (no "x2 PAWS" badge: it showed the carrier through walls; the helper
+		# lines below show Team Haul to whoever can see the wheel)
 		var lit := cap.spotlight and w.state != CaptureSystem.HOME
-		badge.visible = carrier != null and w.paws >= 2 and not lit   # (in a stalemate the spotlight's label says it)
-		if badge.visible:
-			badge.text = "x%d PAWS" % w.paws
-			badge.position = node.position + Vector3(0, 0.75, 0)
-			badge.modulate = UiKit.team_ink(1 - w.team)
 		# helper lines from the wheel to each teammate taking some of the weight
 		if carrier != null:
 			for hid: int in w.helpers:
@@ -110,7 +92,7 @@ func _process(delta: float) -> void:
 			var icon := _spots[t].get_node("Icon") as Label3D
 			icon.modulate.a = 0.9
 			var who := "%s WHEEL" % String(Match.TEAM_NAMES[w.team]).to_upper()
-			icon.text = who + ("  x%d PAWS" % w.paws if carrier != null and w.paws >= 2 else "")
+			icon.text = who
 	if drew:
 		_line_mesh.surface_end()
 	for i in range(_pulses.size() - 1, -1, -1):

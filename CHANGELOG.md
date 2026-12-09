@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased - Notification and ping cleanup (`a1-sauce`)
+
+From the marked-up `docs/NOTIFICATION_AND_PING_AUDIT.md`. Full list of what is left in `docs/HUD_MESSAGES.md`.
+
+| Change | Files |
+|---|---|
+| **No floating words in the world**: RELAY!, +N scrap, HOT!, SNAP!, SQUEAK!, DECOY!, BONK!, BLOCKED!, BOING!, WHEE!, FIXED, SQUISH!, teleporter Entrance/Exit, CAT!, METEOR!, the moon and Express bank numbers, the Express ×N, WHEEL!, KNOCK n/4 and (hoarse...) are now a sound plus a small paper effect. Only the `!!` over a lit TNT fuse or Wind-up Decoy is left, and it hides behind walls and past 28 blocks. The Express combo tag hides behind walls too | `scripts/match/match_view.gd` |
+| TNT tosses no longer play the gloves' WHEE (the duplicate `throw` branch is now `tnt_toss`); a cannon BULLSEYE plays a cheerful chime with confetti; Class Roulette plays one chime instead of one per rat | `scripts/match/match_view.gd`, `scripts/match/dynamite.gd`, `scripts/match/extras.gd` |
+| Capture the Cheese: the through-wall `x2 PAWS` badge and the `WHEEL TAKEN!` marker are gone (the helper lines show Team Haul); "Your own wheel has to be home" shows once each time the carrier gets home, "You've got the wheel!" once per match | `scripts/match/capture_view.gd`, `scripts/match/capture.gd`, `scripts/ui/hud.gd` |
+| Cat Attack and Meteor Shower warn only with their shadow or red ring and a sound: no `CAT!` / `METEOR!` edge arrows, no map-wide SQUISH lines (cat or paperweight) | `scripts/match/cat_attack.gd`, `scripts/match/meteors.gd`, `scripts/match/paperweights.gd` |
+| **Moon Cheese icons**: a small gold disc with stars for the 2-point centre cheese and a crescent for a side cheese replace the floating text labels; they grow a little with distance | `scripts/match/match_view.gd` |
+| **Squeak pings** show once (the 3D paper pin; the extra HUD edge arrow is gone), and `Enemy Spotted!` stops following the enemy once no one on the pinning team can see it | `scripts/ui/hud.gd`, `scripts/match/pings.gd` |
+| **Calmer motion** (seizure safety): the meteor ring eases in instead of jittering at ~3 Hz, the Moon Cheese landing ring settles once instead of pulsing at 2 Hz, and a machine that is hit squashes briefly instead of flashing white | `scripts/match/contraption_view.gd`, `scripts/match/match_view.gd`, `scripts/match/menagerie_view.gd` |
+| **Clear centre**: the Setup countdown shows only 3, 2, 1; Menagerie's KNOCKED BACK TO BASE banner moved into the spectator tag (`KNOCKED OUT - BACK IN N s`), and "Protected for N s" is a small shield by the ID card | `scripts/ui/hud.gd` |
+| **Shorter match start**: one line per mode, all extras on one `MODIFIERS:` line, a one-line Setup Phase note; the server's second Menagerie intro is gone | `scripts/ui/hud.gd`, `scripts/match/menagerie.gd` |
+| **Fewer sticky-note lines**: cut "+N banked", "Paws full", the "Carrying cheese" context text, pocket-switch tips, star / pocket / paint lines, EXPRESS DELIVERY (1-2 gizmos: chime only), the lava/trap/squeaker/scout-caught/ready-vote/colony-ready/FINAL FRENZY/sentry-upgrade/lava-stopped/FLASH FREEZE! lines; the three Menagerie loose-cheese lines are one; decoy and stash lines go to the owning team only. The Settings > Video "Event alerts" box is gone (nothing left for it to hide) | `scripts/match/*.gd`, `scripts/ui/hud.gd`, `scripts/ui/settings_panel.gd`, `scripts/core/config.gd`, `scripts/actors/player_controller.gd` |
+| **Personal messages go to your hand note**: `Match.tell(rat, text)` / `Match.notice` (online `_s_notice` to that player only) for the first lava touch, teleporter and machine refusals, and the pause menu's Respawn / Flight / Spectate / Ready results | `scripts/match/match.gd`, `scripts/net/net_server.gd`, `scripts/net/net_client.gd`, `scripts/ui/hud.gd` |
+| **End-of-match text on the Results screen**: how a Menagerie match ended, "An admin ended the match." and new hats and Paper Stocks (`Match.end_note`, `Match.unlocked`) instead of toasts hidden behind it | `scripts/ui/results_screen.gd`, `scripts/match/game_session.gd`, `scripts/match/menagerie.gd`, `scripts/net/admin.gd` |
+| **Team-only stays team-only online**: the server sends each team only its own toasts and markers (`NetServer.team_only`); Setup `Trap!` markers clear when the wall drops | `scripts/net/net_server.gd`, `scripts/match/setup_phase.gd` |
+| Tests: `notification_cleanup` (new: hand notes, team filtering, ping sight, no hazard markers, Trap! cleared at GO, the once-per-visit wheel hint, the squash, moon icons, float range); `meteor_shower`, `cat_attack`, `teleporters` updated | `tests/test_runner.gd` |
+
 ## Unreleased - Safety fixes, Ground Slam and the notification audit (`a1-sauce`)
 
 | Change | Files |

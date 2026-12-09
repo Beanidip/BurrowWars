@@ -731,7 +731,7 @@ Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
   `paws` = 1 + helpers; `Rat.haul = haul_speed(paws)` from `CTC_HAUL` [0.45, 0.65, 0.80, 0.92];
   fx `wheel_pulse` every `CTC_PULSE` 2.5 s; scoring (`_score`): carrier `in_base(r, r.team)` with
   its own wheel HOME -> `scores` +1, tally `captures`, fx `wheel_capture`, the wheel back on its own
-  pedestal, `_check_win`. Own wheel away: a team toast every 4 s. Grabbed by gloves or climbing into
+  pedestal, `_check_win`. Own wheel away: a team toast once each time the carrier reaches home (`_hinted`). Grabbed by gloves or climbing into
   a cannon drops it. `_step_loose` - point physics like loose cheese (gravity, springs with a
   sideways nudge, side springs, wall springs, conveyors, ice, water floats, one-block steps); lava,
   y < -4 or `CTC_RETURN_TIME` 20 s untouched -> home. Stalemate: both wheels away from home for
@@ -1004,6 +1004,22 @@ swaps key names for buttons.
 - **Quick Tips** (`Config` key `quick_tips`, default true; Settings > Video): off hides the how-to
   notes and JIT hints; feedback ("not enough scrap", "recharging") always shows.
 - The layout is checked by the smoke test (fixed corner clusters, context card size, sticky note).
+- **Where text goes** (full list in `docs/HUD_MESSAGES.md`):
+  - Team or everyone: `Match.toast(text, team)` -> the sticky note. Online the server packs each
+    team only its own lines and markers (`NetServer.team_only` filters the `mk` snapshot list).
+  - One player: `Match.tell(rat, text)` -> `Match.notice(rat_id, text)` -> `_say_note` (the hand
+    note under the crosshair); online `Net._s_notice.rpc_id(peer, text)`. Use it for refusals and
+    warnings about your own rat.
+  - Match end: set `Match.end_note` / append to `Match.unlocked`; `results_screen.gd`
+    `extra_line()` shows them (`end_note` is in the win event as `en`).
+  - No floating words in the world: `MatchView._float_text` is only for the `!!` danger fuses
+    (TNT, Wind-up Decoy), depth-tested and hidden past `FLOAT_RANGE` (28 blocks). Every other
+    event gets a sound and a small paper effect.
+  - Nothing may blink or strobe: pulses stay at or below about 0.8 Hz (seizure safety). Hits on
+    machines squash briefly (`MenagerieView.hit_squash`) instead of flashing.
+- Centre of the screen: the Setup countdown shows only its last 3 s (`CENTRE_COUNTDOWN`); a
+  knocked-out Menagerie rat sees `KNOCKED OUT - BACK IN N s` in the spectator tag and a shield
+  icon by the ID card while protected (`_shield_icon`).
 
 ### 4.3 Graphics levels
 
@@ -1214,8 +1230,9 @@ A new **building material** (like ice) also needs `ClassDefs.MATS` / `MAT_BLOCK`
    inside `Match` (see `super_springs`, `low_gravity`, `tnt_madness`, `scrap_rush`,
    `fragile_world`). Tuning constants in `Config`.
 3. Prefer plain block changes, `fx` and `toast`: then clients follow with nothing new on the wire.
-4. HUD event alert (`event_alerts` setting) in `hud.gd` beside the `meteors` / `lava_rise` /
-   `flash_freeze` / `fungal` / `cat_attack` checks; messages in `docs/HUD_MESSAGES.md`.
+4. Its start-of-match name joins the single `MODIFIERS: ...` line in `hud.gd` automatically
+   (built from `Mutators.NAMES`); don't add a separate intro toast. Warn with a ground ring or
+   shadow plus a sound, not a HUD edge marker. Messages in `docs/HUD_MESSAGES.md`.
 5. Tests: `modifiers`, `lava_freeze_fungus`, `meteor_shower`, `cat_attack`, `setup_phase` show
    the pattern. Docs: `GAME_DESIGN.md` "Extras" / "Modifiers".
 

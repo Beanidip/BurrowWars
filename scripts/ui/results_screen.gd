@@ -37,7 +37,9 @@ var _quit: Button
 var _refresh_t := 0.0
 var _scroll: ScrollContainer
 var _my_card: Control
-var _shown_sig := ""             # the tallies last drawn (they can arrive after the screen opens)
+var _shown_sig := ""
+var _extra: Label                 # the ending's sentence and anything unlocked this match
+var _extra_sig := ""             # the tallies last drawn (they can arrive after the screen opens)
 
 
 func _ready() -> void:
@@ -107,6 +109,11 @@ func _ready() -> void:
 	var how := UiKit.label(objective_line(), 16, UiKit.INK)
 	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top_v.add_child(how)
+	_extra = UiKit.label("", 15, UiKit.STAMP.darkened(0.2))
+	_extra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_extra.visible = false
+	top_v.add_child(_extra)
+	_sync_extra()
 	var part := my_part()
 	if part != "":
 		var pl := UiKit.label(part, 15, UiKit.STAMP.darkened(0.2))
@@ -153,6 +160,25 @@ func _ready() -> void:
 	_buttons(h)
 	_refresh(true)
 	_show_mine.call_deferred()
+
+
+func extra_line() -> String:
+	## Why it ended (an admin, the Menagerie's last word) and what was
+	## unlocked - things a toast would have said under this screen.
+	var bits: Array[String] = []
+	if m.end_note != "":
+		bits.append(m.end_note)
+	if not m.unlocked.is_empty():
+		bits.append("Unlocked: " + ", ".join(m.unlocked) + " (Customize Rat)")
+	return "   ".join(bits)
+
+
+func _sync_extra() -> void:
+	var text := extra_line()   # (the unlocks are recorded as the screen opens, so it's checked again)
+	if text != _extra_sig:
+		_extra_sig = text
+		_extra.text = text
+		_extra.visible = text != ""
 
 
 func objective_line() -> String:
@@ -438,6 +464,7 @@ func _process(delta: float) -> void:
 	if _refresh_t <= 0.0:
 		_refresh_t = 0.25
 		_refresh()
+		_sync_extra()
 		_status.text = status_text()
 		_hint.text = emote_hint()
 	for id: int in _cards:

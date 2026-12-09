@@ -113,9 +113,7 @@ func swipe(at: Vector3) -> Paw:
 	p.target = Vector3(at.x, m.meteors.surface(floori(at.x), floori(at.z), floori(at.y) + 1), at.z)
 	list.append(p)
 	swipes += 1
-	m.fx.emit("cat_warn", p.target, Config.CAT_WARN)
-	for team in 2:
-		m.add_marker(p.target + Vector3(0, 2.0, 0), "CAT!", team, Config.CAT_WARN)
+	m.fx.emit("cat_warn", p.target, Config.CAT_WARN)   # (the growing shadow and the mrrow are the warning: no HUD marker)
 	return p
 
 
@@ -144,7 +142,6 @@ func squish(r: Rat) -> void:
 	m.tally(r, "bonked")
 	m.count(r, "squished")
 	m.fx.emit("squish", r.position, r.id)
-	m.toast.emit("SQUISH! The cat got %s." % r.display_name, -1)
 
 
 func is_squished(r: Rat) -> bool:

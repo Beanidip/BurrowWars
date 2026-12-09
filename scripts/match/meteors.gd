@@ -77,9 +77,7 @@ func launch(at := Vector3.INF) -> Meteor:
 	var drift := Vector3(_rng.randf_range(-1.0, 1.0), 0.0, _rng.randf_range(-1.0, 1.0)).normalized() * 14.0
 	mt.start = target + drift + Vector3(0, Config.METEOR_HEIGHT, 0)
 	list.append(mt)
-	m.fx.emit("meteor_warn", target, Config.METEOR_WARN)
-	for team in 2:
-		m.add_marker(target + Vector3(0, 2.0, 0), "METEOR!", team, Config.METEOR_WARN)
+	m.fx.emit("meteor_warn", target, Config.METEOR_WARN)   # (the red ring and the whistle are the warning: no HUD marker)
 	return mt
 
 

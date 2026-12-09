@@ -148,6 +148,10 @@ func finish() -> void:
 	for r in m.rats:
 		if r.blocked():
 			r.unstick()   # (standing where a stretch of ground came back)
+	# the Scouts' "Trap!" markers were for the setup only: they go with the wall
+	for k in range(m.markers.size() - 1, -1, -1):
+		if String(m.markers[k].get("text", "")) == "Trap!":
+			m.markers.remove_at(k)
 	m.fx.emit("setup_end", Vector3.ZERO, null)
 	m.toast.emit("GO! The wall is down - the cheese is out there. Normal rules from now on!", -1)
 
@@ -184,7 +188,6 @@ func catch_scout(rat: Rat, scout: Rat) -> void:
 	m.fx.emit("bonk", caught_at, null)
 	m.tally(rat, "bonks")
 	m.tally(scout, "bonked")
-	m.toast.emit("%s caught the enemy Scout %s and sent it home!" % [rat.display_name, scout.display_name], -1)
 
 
 func on_trap_placed(rat: Rat, cell: Vector3i) -> void:

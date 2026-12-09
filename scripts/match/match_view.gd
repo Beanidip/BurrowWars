@@ -219,7 +219,7 @@ func _make_express_deco() -> Node3D:
 	tag.modulate = UiKit.INK
 	tag.outline_modulate = Color(0.99, 0.95, 0.82)
 	tag.position = Vector3(0, 0.62, 0)
-	tag.no_depth_test = true
+	tag.no_depth_test = false   # (a wall hides it: no clutter across the map)
 	deco.add_child(tag)
 	return deco
 
@@ -264,10 +264,12 @@ func _moon_look(node: MeshInstance3D, p: Match.Pickup) -> void:
 	var halo := deco.get_node_or_null("Halo") as MeshInstance3D
 	if halo != null:
 		(halo.material_override as StandardMaterial3D).albedo_color.a = fade
-	var mark := deco.get_node_or_null("Marker") as Label3D
+	var mark := deco.get_node_or_null("Marker") as Sprite3D
 	if mark != null:
 		mark.modulate.a = lerpf(0.35, 1.0, fade)
-		mark.outline_modulate.a = lerpf(0.35, 1.0, fade)
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if cam != null:   # (gently smaller on screen the further away it is)
+			mark.scale = Vector3.ONE * moon_icon_scale(cam.global_position.distance_to(mark.global_position))
 	var tag := deco.get_node("Tag") as Label3D
 	tag.visible = p.express
 	if p.express:
@@ -280,6 +282,60 @@ static func moon_fade(p: Match.Pickup) -> float:
 	if p.express or p.moon_idle < 0.0 or p.moon_idle >= Config.MOON_FADE:
 		return 1.0
 	return clampf(p.moon_idle / Config.MOON_FADE, 0.0, 1.0)
+
+
+const MOON_ICON_PX := 64
+const MOON_ICON_SIZE := 0.5   # (world size of the icon up close)
+static var _moon_icons: Dictionary = {}   # big (bool) -> ImageTexture
+
+
+static func moon_icon_scale(dist: float) -> float:
+	## The marker grows a little with distance so it stays findable, but more
+	## slowly than distance shrinks it: far moons read smaller than near ones.
+	return clampf(0.8 + dist * 0.06, 0.8, 4.0)
+
+
+static func moon_icon(big: bool) -> ImageTexture:
+	## A paper token drawn once: amber-gold with a dark ink edge and a cream
+	## paper rim. Big = full moon with craters and four stars around it
+	## (the centre 2x cheese); side = a plain crescent (1x).
+	if _moon_icons.has(big):
+		return _moon_icons[big]
+	var n := MOON_ICON_PX
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var gold := Color(1.0, 0.78, 0.22)
+	var crater := Color(0.86, 0.55, 0.12)
+	var ink := Color(0.24, 0.15, 0.05)
+	var paper := Color(0.99, 0.95, 0.82)
+	var mid := Vector2(n, n) * 0.5
+	var rad := 21.0 if big else 24.0
+	var stars: Array[Vector2] = [Vector2(32, 4), Vector2(60, 32), Vector2(32, 60), Vector2(4, 32)]
+	for y in n:
+		for x in n:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var sd := p.distance_to(mid) - rad   # signed distance to the shape (<0 inside)
+			if not big:   # the crescent: the disc minus a disc nudged up and right
+				sd = maxf(sd, -(p.distance_to(mid + Vector2(10, -7)) - rad * 0.86))
+			var col := Color(0, 0, 0, 0)
+			if sd < -3.0:
+				col = gold
+				if big:
+					for cr: Vector3 in [Vector3(25, 26, 5.0), Vector3(39, 36, 6.5), Vector3(29, 41, 3.5)]:
+						if p.distance_to(Vector2(cr.x, cr.y)) < cr.z:
+							col = crater
+			elif sd < 0.0:
+				col = ink
+			elif sd < 2.5:
+				col = paper
+			if big and col.a == 0.0:
+				for st: Vector2 in stars:   # four-point stars: |dx| * |dy| small near the axes
+					var d := (p - st).abs()
+					if d.x + d.y < 4.5 or (d.x < 1.2 and d.y < 4.0) or (d.y < 1.2 and d.x < 4.0):
+						col = ink if d.x + d.y > 3.0 else gold
+			img.set_pixel(x, y, col)
+	var tex := ImageTexture.create_from_image(img)
+	_moon_icons[big] = tex
+	return tex
 
 
 static var _moon_mats: Dictionary = {}   # "big" / "side" / "crater" -> material
@@ -378,19 +434,19 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 	trail.color_ramp = sg
 	trail.emitting = true
 	deco.add_child(trail)
-	# the through-wall marker: both teams always know where it is
-	var mark := Label3D.new()
+	# the through-wall marker: a small paper icon both teams can always see -
+	# a full cratered moon ringed with stars for the centre (2x) cheese, a
+	# crescent for a side (1x) one. No words.
+	var mark := Sprite3D.new()
 	mark.name = "Marker"
-	mark.text = "CELESTIAL MOON CHEESE" if big else "MOON CHEESE"
+	mark.texture = moon_icon(big)
 	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	mark.no_depth_test = true
-	mark.fixed_size = true
-	mark.pixel_size = 0.0013
-	mark.font_size = 28
-	mark.outline_size = 14
-	mark.modulate = Color(0.55, 0.3, 0.02)
-	mark.outline_modulate = Color(1.0, 0.92, 0.6)
-	mark.position = Vector3(0, r + 0.7, 0)
+	mark.render_priority = 2
+	mark.shaded = false
+	mark.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	mark.pixel_size = MOON_ICON_SIZE / float(MOON_ICON_PX)
+	mark.position = Vector3(0, r + 0.8, 0)
 	deco.add_child(mark)
 	var tag := Label3D.new()
 	tag.name = "Tag"
@@ -424,10 +480,13 @@ func _moon_ring(at: Vector3, big: bool, seconds: float) -> void:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.position = at + Vector3(0, 0.08, 0)
 	add_child(ring)
+	# calm, never a pulse (seizure safety): it settles in once from a little
+	# wider while it fades up, then holds steady until the cheese lands
+	ring.scale = Vector3.ONE * 1.3
+	mat.albedo_color.a = 0.0
 	var tw := create_tween()
-	tw.set_loops(int(seconds / 0.5))
-	tw.tween_property(ring, "scale", Vector3.ONE * 0.75, 0.25)
-	tw.tween_property(ring, "scale", Vector3.ONE, 0.25)
+	tw.tween_property(ring, "scale", Vector3.ONE, minf(seconds, 2.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mat, "albedo_color:a", 0.9, 0.8)
 	get_tree().create_timer(seconds + 0.3).timeout.connect(ring.queue_free)
 
 
@@ -622,13 +681,11 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"wheel_grab":   # (Capture the Cheese) hoisted overhead: a paper-horn sting
 			Sfx.play("toot", -1.0, 0.85, 0.0)
 			_burst(pos, UiKit.TEAM[int(data)], 16, 5.0)
-			_float_text(pos + Vector3(0, 0.8, 0), "WHEEL!", UiKit.team_ink(int(data)), 1.2)
 		"wheel_drop":
 			_sound("bonk", pos, 0.7, 2.0)
 			_burst(pos, Color(1.0, 0.85, 0.3), 12, 4.0)
 		"wheel_knock":   # (Capture the Cheese) an enemy Impulse Grenade rattles a wheel carrier
 			_sound("bonk", pos, 0.5, 4.0)
-			_float_text(pos, "KNOCK %d/%d" % [int(data), Config.CTC_KNOCKS_DROP], Color(0.55, 0.15, 0.1), 0.9)
 		"wheel_shove":
 			_sound("siege_grind", pos, 0.8, 0.0)
 			_burst(pos, Color(0.85, 0.75, 0.55), 8, 3.0)
@@ -671,11 +728,9 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			var dazed := _nearest_rat(pos)
 			if dazed != null:   # stars and birds circling the bonked rat's head
 				_sprite("dizzy", Vector3.ZERO, 0.85, dazed, 1.4, Color(0, 0, 0, 0), false, true)
-			_float_text(pos + Vector3(0, 1.4, 0), "BONK!", Color(1, 0.95, 0.5))
 		"trap":
 			_sound("bonk", pos, 1.5, 2.0)
 			_sprite("break_wood", pos, 0.6)
-			_float_text(pos + Vector3(0, 1.4, 0), "SNAP!", Color(1, 0.6, 0.5))
 		"paperweight_drop":
 			_sound("tick", pos, 0.7, 2.0)   # the catch lets go
 		"paperweight_land":
@@ -685,7 +740,6 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_burst(pos, Color(0.6, 0.62, 0.7), 8, 3.0)
 			if data is String and data != "rat":
 				_sound("mm_bonked", pos, 1.1, 0.0)
-				_float_text(pos + Vector3(0, 0.8, 0), "SQUISH!", Color(1.0, 0.6, 0.75))
 		"paperweight_wind":
 			# a soft, crisp click, then the whir of it winding back up to the ceiling
 			_sound("tick", pos, 1.4, -2.0)
@@ -697,7 +751,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_burst(pos, Color(0.85, 0.9, 0.96), 6, 1.6)
 			crumple.clear_around(Vector3i(pos.floor()))
 			if data is int and int(data) > 0:
-				_float_text(pos + Vector3(0, 0.6, 0), "FIXED x%d" % int(data), Color(0.95, 0.95, 0.9))
+				_sound("discovery_chime", pos, 1.5, -8.0)   # (it mended something)
 		"magnet":
 			_sound("mm_pump", pos, 1.6, -6.0)
 			_sound("tick", pos, 0.8, -4.0)
@@ -730,11 +784,9 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"decoy":
 			_sound("toot", c, 1.0, 2.0)
 			_sprite("poof", c - Vector3(0, 0.5, 0), 0.8, null, -1.0, Color(0.55, 0.75, 0.2))   # a green stink cloud
-			_float_text(c + Vector3(0, 0.6, 0), "DECOY!", Color(0.75, 0.95, 0.35))
 		"squeak":
 			_sound("squeak", pos, 1.0, 4.0)
 			_sprite("collect", pos, 0.4)
-			_float_text(pos + Vector3(0, 0.9, 0), "SQUEAK!", Color(1.0, 0.9, 0.4))
 		"ping":
 			# a Squeak Ping: a bright two-note squeak, heard by the pinger's team only
 			var pd: Dictionary = data if data is Dictionary else {}
@@ -744,14 +796,12 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"ping_hoarse":
 			if listener != null and int(data) == listener.team:
 				_sound("squeak", pos, 0.6, -6.0)   # a croak: too hoarse to squeak
-				_float_text(pos + Vector3(0, 1.0, 0), "(hoarse...)", Color(0.8, 0.75, 0.65))
 		"ping_salute":
 			# Squeak! from the wheel: a class-pitched squeak and music notes, for everyone near
 			var pitch := {"scout": 1.35, "digger": 0.85, "builder": 1.0, "saboteur": 1.15}.get(String(data), 1.0) as float
 			_sound("squeak", pos, pitch, 4.0)
 			_sprite("collect", pos + Vector3(0, 0.6, 0), 0.4)
 			_sprite("collect", pos + Vector3(0.4, 1.2, 0), 0.3)
-			_float_text(pos + Vector3(0.35, 1.4, 0), "SQUEAK!", Color(1.0, 0.9, 0.4), 1.1)
 		"poof":
 			_sprite("poof", pos - Vector3(0, 0.2, 0), 0.5)
 		"shield":
@@ -762,7 +812,6 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"shield_block":
 			_sound("mine_obsidian", pos, 1.25, 3.0)
 			_sprite("shield_block", pos, 0.85, null, -1.0, Color(0, 0, 0, 0), false, true)
-			_float_text(pos + Vector3(0, 1.3, 0), "BLOCKED!", Color(0.6, 0.85, 1.0))
 		"pound":
 			_sound("siege_impact", pos, 0.9, -16.0)
 			_sprite("pound", pos, 0.32)
@@ -776,13 +825,12 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("sizzle", pos, 1.0, 0.0)
 			_sound("tnt_pop", pos, 1.6, -6.0)
 			_sprite("splash_lava", surface(pos, Blocks.LAVA), 0.85)
-			_float_text(pos + Vector3(0, 1.2, 0), "HOT!", Color(1.0, 0.55, 0.2))
 		"sizzle":
 			_sound("sizzle", pos, 1.3, -6.0)
 			_sprite("splash_lava", surface(pos, Blocks.LAVA), 0.85 * size)
 		"spring":
 			_sound("block_place", pos, 1.8, 2.0)
-			_float_text(pos + Vector3(0, 0.6, 0), "BOING!", Color(0.7, 1.0, 0.6))
+			_sprite("dust", pos, 0.35)
 		"pickup":
 			_sound("cheese_munch", pos)
 			_sprite("collect", pos, 0.55)
@@ -791,7 +839,6 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			var n := int(data) if data is int else 1
 			_sound("discovery_chime", pos, pow(2.0, float(mini(n - 1, 9)) * 2.0 / 12.0), 1.0, 0.4)
 			_burst(pos, Color(1.0, 0.85, 0.3), 6, 2.5, 0.8)
-			_float_text(pos + Vector3(0, 0.9, 0), "×%d" % n, Color(1.0, 0.82, 0.25), 0.7)
 		"express_bank":
 			var info: Dictionary = data if data is Dictionary else {}
 			var tier := int(info.get("tier", 0))
@@ -799,7 +846,6 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			Sfx.play("cheese_deposit_fanfare", -2.0, 1.1, 0.0)
 			_sprite("collect", pos, 0.6)
 			_burst(pos + Vector3(0, 0.5, 0), Color(1.0, 0.85, 0.3), 14, 5.0)
-			_float_text(pos + Vector3(0, 1.3, 0), "+%d SCRAP" % int(info.get("scrap", 0)), Color(1.0, 0.82, 0.25), 1.4)
 			if tier >= CheeseExpress.Tier.TRICK:
 				# vault confetti: paper bits of every colour thrown up over the base
 				var spot := CheeseExpress.base_spot(team) + Vector3(0, 2.0, 0)
@@ -827,7 +873,6 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"moon_hot":   # walked into: too hot to hold
 			_sound("sizzle", pos, 1.6, -8.0)
 			_burst(pos + Vector3(0, 0.4, 0), Color(0.95, 0.95, 0.95), 8, 2.5, 0.7)
-			_float_text(pos + Vector3(0, 0.9, 0), "HOT!", Color(0.85, 0.3, 0.1), 0.8)
 		"moon_bank":   # a cosmic fanfare, vault confetti and the points
 			var info: Dictionary = data if data is Dictionary else {}
 			var team := clampi(int(info.get("team", 0)), 0, 1)
@@ -839,8 +884,6 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 				_burst(spot, col, 14 if big else 9, 8.0)
 			_burst(spot, Color(1.0, 0.95, 0.75), 24, 6.0, 0.6)
 			_sprite("firework", spot + Vector3(0, 1.0, 0), 1.0 if big else 0.8)
-			_float_text(pos + Vector3(0, 1.6, 0), ("+%d PTS" % Config.MOON_BIG_POINTS) if big else ("+%d PT" % Config.MOON_SIDE_POINTS), Color(1.0, 0.82, 0.25), 1.6)
-			_float_text(pos + Vector3(0, 1.1, 0), "+%d SCRAP" % int(info.get("scrap", 0)), Color(1.0, 0.82, 0.25), 1.4)
 			if bool(info.get("hijack", false)):
 				Sfx.play("alarm", -8.0, 1.3, 0.0)
 		"relay_toss":
@@ -849,7 +892,6 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			# a crisp pop, a burst of cheese crumbs and the word, in the catcher's team colour
 			_sound("pop", pos, 1.7, 3.0, 0.4)
 			_burst(pos, Color(1.0, 0.85, 0.3), 12, 3.0)
-			_float_text(pos + Vector3(0, 0.9, 0), "RELAY!", UiKit.TEAM[clampi(int(data), 0, 1)].lightened(0.35) if data is int else Color(1.0, 0.85, 0.3))
 		"pickup_stash":
 			_sound("block_place", pos, 1.3)
 			_sprite("collect", pos, 0.45)
@@ -862,6 +904,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("pop", pos, 0.55, 2.0, 0.4)
 			_burst(pos + Vector3(0, 0.5, 0), Color(0.85, 0.3, 0.3), 16, 3.0)
 			_burst(pos + Vector3(0, 0.5, 0), Color(0.95, 0.9, 0.8), 10, 2.5)
+		"roulette":   # (Class Roulette) one chime for everyone, however many rats spun
+			Sfx.play("discovery_chime", -3.0, 1.2, 0.0)
 		"freeze_warn":
 			Sfx.play("sizzle", -6.0, 1.8, 0.0)
 		"freeze":
@@ -882,29 +926,24 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"grab":
 			_sound("squeak", pos, 1.4, -2.0)
 			_sound("block_place", pos, 0.8, -4.0)
-		"throw":
+		"throw":   # (Grapple Gloves) a squeak and a whoosh as it leaves the paws
 			_sound("squeak", pos, 1.8, 0.0)
-			_float_text(pos + Vector3(0, 1.0, 0), "WHEE!", Color(0.7, 0.9, 1.0))
+			_sprite("dash", pos, 0.35)
 		"break_free":
 			_sound("pop", pos, 1.3, -2.0)
 		"cat_warn":
 			_sound("squeak", pos, 0.55, 6.0, 0.25)   # (a big cat's mrrow, until it has its own sound)
-			if bool(Config.get_value("event_alerts")):
-				_float_text(pos + Vector3(0, 1.5, 0), "CAT!", Color(1.0, 0.7, 0.35), 1.2)
 		"cat_slam":
 			_sound("siege_impact", pos, 0.5, 6.0, 0.3)
 			_burst(pos + Vector3(0, 0.3, 0), Color(0.75, 0.68, 0.55), 26, 7.0)
 		"squish":
 			_sound("pop", pos, 0.5, 4.0)
 			_sound("squeak", pos, 1.6, 0.0)
-			_float_text(pos + Vector3(0, 0.8, 0), "SQUISH!", Color(1.0, 0.6, 0.75))
 			var who := m.rat_by_id(int(data)) if data is int else null
 			if who != null and who.get_node_or_null("Sprite") is RatSprite:
 				(who.get_node("Sprite") as RatSprite).flatten(Config.CAT_SQUISH)
 		"meteor_warn":
 			_sound("siege_grind", pos, 2.2, 4.0, 0.25)   # a rising whistle, heard from far off
-			if bool(Config.get_value("event_alerts")):
-				_float_text(pos + Vector3(0, 1.5, 0), "METEOR!", Color(1.0, 0.35, 0.2), 1.2)
 		"meteor":
 			_sound("tnt_pop", pos, 0.7, 9.0, 0.3)
 			_sound("siege_impact", pos, 0.6, 8.0, 0.3)
@@ -917,7 +956,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_burst(pos + Vector3(0, 1.0, 0), Color(0.93, 0.5, 0.16), 14, 6.0)
 		"scrap":
 			_sound("discovery_chime", c, 1.2, -4.0)
-			_float_text(c + Vector3(0, 0.4, 0), "+%d scrap" % int(data), Color(1.0, 0.75, 0.4))
+			_burst(c, Color(0.93, 0.5, 0.16), 5, 2.0, 0.5)
 		"deposit":
 			Sfx.play("cheese_deposit_fanfare", -2.0, 1.0, 0.0)
 			_sprite("firework", pos + Vector3(0, 2.4, 0), 0.6)
@@ -934,7 +973,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"chip":
 			_dig_sound("mine_" + _material_sound(int(data)), pos, 1.7, -8.0)
 			_burst(pos + Vector3.ONE * 0.07, paper_color(int(data)), 3, 1.5, 0.45)
-		"throw":
+		"tnt_toss":
 			_sound("block_place", pos, 1.5)
 		"impulse_stick":
 			_sound("mine_wood", pos, 2.2, -4.0)
@@ -950,17 +989,21 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			crumbs.add(pos)
 		"tele_place":
 			_sound("block_place", c, 0.8)
-			_float_text(c + Vector3(0, 0.4, 0), String(data), Color(0.75, 0.9, 1.0))
+			_sprite("poof", c - Vector3(0, 0.3, 0), 0.35)
 		"tele_go", "tele_arrive":
 			var team_col: Color = UiKit.TEAM[clampi(int(data), 0, 1)]
 			_sound("teleport", pos, 1.0 if kind == "tele_go" else 1.25, -2.0)
 			_sprite("tele_beam", pos, 0.55, null, -1.0, team_col, false, false, 0.85)
 		"tele_no":
 			_sound("mine_obsidian", pos, 0.8, -4.0)
-			_float_text(pos + Vector3(0, 0.9, 0), String(data), Color(1.0, 0.6, 0.45), 1.3)
 		"windup":
 			_sound("windup", pos, 1.0, -4.0)
 			_sprite("dust", pos, 0.45)
+		"bullseye":   # (lobby playground) a cheerful ding and a burst of confetti
+			Sfx.play("discovery_chime", -2.0, 1.5, 0.0)
+			_sound("pop", pos, 1.4, 0.0)
+			for col: Color in CONFETTI:
+				_burst(pos, col, 6, 5.0)
 		"cheat":
 			# heard by everyone in the playground: on is a fanfare, off a sad little drop
 			if int(data) == 1:
@@ -983,12 +1026,10 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("pop", pos, 0.6, -4.0)
 			_sprite("poof", pos + Vector3(0, 0.6, 0), 0.4)
 		"rat_launch":
-			var d: Dictionary = data
 			_sound("siege_cannon", pos, 1.25, 4.0)
 			_sound("pop", pos, 0.5, 0.0)
 			_sprite("poof", pos - Vector3(0, 0.3, 0), 0.7)
 			_smoke(pos, 1.2)
-			_float_text(pos + Vector3(0, 1.2, 0), "WHEEE!", UiKit.TEAM[clampi(int(d["team"]), 0, 1)].lightened(0.35))
 		"impact":
 			_sound("siege_impact", pos, 1.1, 3.0)
 			_burst(pos, Blocks.COLOR[int(data)], 12, 6.0)
@@ -1150,11 +1191,20 @@ func _burst_one(pos: Vector3, color: Color, amount: int, speed: float, size: flo
 	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
 
+const FLOAT_RANGE := 28.0   # floating words further than this from the camera are not drawn
+
+
 func _float_text(pos: Vector3, text: String, color: Color, life := 0.9) -> void:
+	## Only the danger fuses ("!!" on lit TNT and a winding-up decoy) still
+	## float words. They are depth-tested (a wall hides them) and never drawn
+	## more than FLOAT_RANGE blocks from the camera.
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null and cam.global_position.distance_to(pos) > FLOAT_RANGE:
+		return
 	var l := Label3D.new()
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
+	l.no_depth_test = false
 	l.fixed_size = true
 	l.pixel_size = 0.0016
 	l.font_size = 30

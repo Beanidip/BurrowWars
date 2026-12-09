@@ -90,7 +90,8 @@ var _ability_ids: Array = []
 var _stash_labels: Dictionary = {}   # resource -> Label in the stash section
 var _status: Label
 var _cheese_row: HBoxContainer
-var _mm_banner: Label            # Menagerie: knocked out / protected countdowns, mid-screen
+var _shield_icon: TextureRect    # Menagerie: a small shield by the ID card while you're protected after a respawn
+const CENTRE_COUNTDOWN := 3      # the Setup Phase's big number shows for the last 3 seconds only
 var _mm_down_t := -1.0           # seconds left knocked out (the colony's own count, sent to players' games)
 var _bottom: VBoxContainer      # target line, stamina and the hotbar, centred at the bottom
 var _hotbar: HBoxContainer
@@ -140,8 +141,7 @@ var _click_hint: Label          # (browser) "Click to play" while the page has t
 var _objective: Label           # top centre: what this mode asks of you right now
 var _knock_row: HBoxContainer   # (Menagerie) four knock marks by the portrait
 var _cross_hint: Label          # under the crosshair: what the place trigger does there, or why it can't
-var _seen_score := [-1, -1]     # (deposit confirmations)
-var _was_full := false          # (the "paws full" cue fires once per load)
+var _told_wheel := false        # (Capture the Cheese: "You've got the wheel!" once per match)
 var _was_hauling := false       # (Capture the Cheese: carrying a wheel, last frame)
 var _closing_hold := false      # a menu just closed: the game waits for its button to come up
 var _code := CheatCode.new()    # Up Up Down Down Left Right Left Right B A, in the playground
@@ -192,47 +192,36 @@ func _ready() -> void:
 		_click_hint.visible = false
 		_root.add_child(_click_hint)
 	m.toast.connect(_on_toast)
+	m.notice.connect(func(rat_id: int, text: String) -> void:   # (a personal message for this rat: its hand note)
+		if rat != null and rat_id == rat.id:
+			_say_note(text))
 	m.won.connect(_on_won)
 	if m.over:
 		_on_won.call_deferred(m.winner)   # (joined during the results: the ending came before we did)
 	ctl.notice.connect(_say_note)   # (the hand's own messages: under the crosshair, not in the event toasts)
 	ctl.config_requested.connect(_on_tool_config)
 	_capture(true)
+	# one crisp line per mode, then one MODIFIERS line for everything that's on
 	if m.lobby:
-		_push_toast("The playground! Everything is free and you wear a jetpack (%s). Man a cannon (%s) and fling your friends at the bullseye." % [
-			Inputs.key_name("gear"), Inputs.key_name("interact")], UiKit.AMBER)
+		_push_toast("The playground: everything is free. Fly with %s, man a cannon with %s." % [Inputs.key_name("gear"), Inputs.key_name("interact")], UiKit.AMBER)
 	elif m.free_mode:
-		_push_toast("Free Build: %s toggles flight, %s saves the map, %s loads it. Everything is free." % [
-			Inputs.key_name("fly"), Inputs.key_name("save_map"), Inputs.key_name("load_map")], UiKit.AMBER)
+		_push_toast("Free Build: %s flies, %s saves, %s loads." % [Inputs.key_name("fly"), Inputs.key_name("save_map"), Inputs.key_name("load_map")], UiKit.AMBER)
 	elif m.menagerie.on:
-		_push_toast("MECHANICAL MENAGERIE: everyone is one colony. By day gather scrap, build sentries (%s) and wreck the machines' nests; by night guard the vault. Your Tools pocket (%s) holds the Tinker Wrench (%s whacks, %s repairs / upgrades) and the Pump Gun (%s pumps a machine till it bursts)." % [
-			Inputs.key_name("workshop"), Inputs.key_name("pocket_1"), Inputs.key_name("dig"), Inputs.key_name("place"), Inputs.key_name("dig")], UiKit.AMBER)
+		_push_toast("MECHANICAL MENAGERIE: gather and build by day, guard the vault by night.", UiKit.AMBER)
 	elif m.capture.on:
-		_push_toast("CAPTURE THE CHEESE: touch the enemy's Giant Cheese Wheel to hoist it, and bring it to your own pedestal while yours is home. It's heavy: teammates close by help you haul it. %s shoves it forward. First to %d captures wins!" % [
-			Inputs.key_name("drop_cheese"), m.goal], UiKit.AMBER)
+		_push_toast("CAPTURE THE CHEESE: bring their wheel home while yours is safe. First to %d!" % m.goal, UiKit.AMBER)
 	elif m.scrap_race:
-		_push_toast("SCRAP RACE: mine orange scrap and carry it home to bank it. First to %d scrap wins! Cheese you bank makes your team's scrap worth more." % m.goal, UiKit.AMBER)
+		_push_toast("SCRAP RACE: mine scrap and bank it at home. First to %d!" % m.goal, UiKit.AMBER)
 	else:
-		_push_toast("Dig for golden cheese and carry it back to your base. First to %d wins!" % m.goal, UiKit.AMBER)
-	if m.has_mutator("meteors") and not m.free_mode:
-		_push_toast("METEOR SHOWER: when a red ring appears, get out of it! Each meteor leaves scrap in its crater.", Color(1.0, 0.55, 0.3))
-	if m.has_mutator("lava_rise") and not m.free_mode:
-		_push_toast("LAVA RISE: from 1 minute in, lava climbs up from the bottom of the map. Don't dig too deep for too long!", Color(1.0, 0.45, 0.2))
-	if m.has_mutator("flash_freeze") and not m.free_mode:
-		_push_toast("FLASH FREEZE: at 45 seconds every drop of water turns to ice.", Color(0.6, 0.85, 1.0))
+		_push_toast("CHEESE RACE: dig up cheese and carry it home. First to %d!" % m.goal, UiKit.AMBER)
 	var mods: Array[String] = []
-	for id: String in Mutators.MODIFIERS:
+	for id: String in Mutators.LIST:
 		if m.has_mutator(id) and not m.free_mode and id != "setup_phase":   # (setup has its own note)
 			mods.append(String(Mutators.NAMES[id]))
 	if not mods.is_empty():
 		_push_toast("MODIFIERS: " + ", ".join(mods), Color(0.75, 0.9, 1.0))
 	if m.setup_phase.enabled():
-		_push_toast("SETUP PHASE: %d seconds to build on your side of the wall, and %d scrap each to spend on highways, springs and traps. No cheese yet. %d s in, Scouts can slip through to lay traps - bonk any that get across!" % [
-			int(Config.SETUP_TIME), Config.SETUP_STIPEND, int(Config.SETUP_SCOUT_AT)], Color(0.85, 0.87, 0.92))
-	if m.has_mutator("cat_attack") and not m.free_mode:
-		_push_toast("CAT ATTACK: when a paw's shadow grows over you, RUN - or get squished and sent home.", Color(1.0, 0.7, 0.4))
-	if m.has_mutator("fungal") and not m.free_mode:
-		_push_toast("FUNGAL OUTBREAK: giant mushrooms will sprout across the battlefield.", Color(0.95, 0.5, 0.5))
+		_push_toast("SETUP PHASE: %d s to build behind the wall. No cheese yet." % int(Config.SETUP_TIME), Color(0.85, 0.87, 0.92))
 	if m.infinite:
 		_push_toast("CHEAT CODE: infinite scrap, materials and gadgets for everyone this match!", Color(1.0, 0.85, 0.3))
 
@@ -375,16 +364,6 @@ func _build_top() -> void:
 		_countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_countdown.visible = false
 		_root.add_child(_countdown)
-	if m.menagerie.on:
-		_mm_banner = UiKit.heading("", 30, Color(1.0, 0.8, 0.92))
-		_mm_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		_mm_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_mm_banner.offset_top = 60
-		_mm_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_mm_banner.add_theme_constant_override("outline_size", 8)
-		_mm_banner.add_theme_color_override("font_outline_color", UiKit.INK)
-		_mm_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(_mm_banner)
 	# the notes: a small yellow sticky note pinned in the top right corner, its
 	# bottom corner curling up - the match's status line over the latest
 	# messages. It grows down as messages come, never over the middle of the
@@ -659,6 +638,12 @@ func _build_bottom() -> void:
 	_cheese_row.add_theme_constant_override("separation", 0)
 	who.add_child(_cheese_row)
 	row.add_child(who)
+	if m.menagerie.on:
+		_shield_icon = Icons.rect("shield", 22)
+		_shield_icon.tooltip_text = "Protected: no fighting for a moment after you respawn"
+		_shield_icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_shield_icon.visible = false
+		row.add_child(_shield_icon)
 	UiKit.tape(_id_card, Vector2(0.0, 0.0), Vector2(58, 20), -32.0)
 	# the scrap chit: a cream tag paperclipped onto the card's right end, the
 	# scrap icon over the count (and a small second line: the colony pool,
@@ -1314,20 +1299,19 @@ func _process(_delta: float) -> void:
 		_setup_banner_box.visible = m.setup_phase.active
 		_setup_banner.text = setup_text()
 		var secs := ceili(m.setup_phase.left)
-		_countdown.visible = m.setup_phase.active and secs <= Config.SETUP_COUNTDOWN and secs > 0
+		_countdown.visible = m.setup_phase.active and secs <= CENTRE_COUNTDOWN and secs > 0   # (the centre stays clear until 3, 2, 1)
 		_countdown.text = str(secs)
 	visible = not hud_hidden or _dialog != null   # (a menu still shows over a hidden HUD)
 	_sync_spectate()
 	_fit_bottom()
 	comms_wheel.sync(ctl.comms if _dialog == null else null)
 	_fit_side_panels()
-	if _mm_banner != null:
-		if m.menagerie.downed.has(rat.id):
-			_mm_down_t = maxf(0.0, float(m.menagerie.downed[rat.id]))   # (the server's own count, also for a player who just joined)
-			_mm_banner.text = "KNOCKED BACK TO BASE - back in %d s" % ceili(_mm_down_t)
-		else:
-			_mm_down_t = -1.0
-			_mm_banner.text = ("Protected for %d s - no fighting" % ceili(rat.mm_grace)) if rat.mm_grace > 0.0 else ""
+	if m.menagerie.on:
+		# knocked out: the seconds ride in the spectator tag; protected: a small
+		# shield by the ID card (nothing in the middle of the screen)
+		_mm_down_t = maxf(0.0, float(m.menagerie.downed[rat.id])) if m.menagerie.downed.has(rat.id) else -1.0   # (the server's own count, also for a player who just joined)
+		if _shield_icon != null:
+			_shield_icon.visible = rat.mm_grace > 0.0 and _mm_down_t < 0.0
 	_sync_ribbon()
 	_sync_notes()
 	_mult2.text = ""
@@ -1421,8 +1405,6 @@ func _process(_delta: float) -> void:
 				shown = Blocks.block_name(Blocks.CHEESE)      # the other team sees Golden Cheese
 				extra = "  -  %d / %d hits" % [0, int(Blocks.HITS[Blocks.CHEESE])] if not m.free_mode else ""
 		_target.text = shown + extra
-	if rat.carried > 0 and not m.free_mode:
-		_target.text += ("   |   " if _target.text != "" else "") + "Carrying cheese: get to your base!"
 	if rat.in_barrel >= 0:
 		_target.text = "In the cannon's barrel - waiting to be fired  (%s / %s climbs out)" % [Inputs.key_name("interact"), Inputs.key_name("jump")]
 	elif rat.operating != -1 and ctl.machine() != null and ctl.machine().passenger != -1:
@@ -1600,21 +1582,14 @@ func _sync_jit(dt: float) -> void:
 
 
 func _match_cues() -> void:
-	## Deposits confirmed with the team's new score; paws full cues the trip home.
+	## Capture the Cheese: the first time you hoist a wheel, how to haul it.
+	## (Banks and full paws have no toast: the scoreboard, the server's deposit
+	## line, the ID card's cheese row and the pulsing Home marker say them.)
 	if m.free_mode or m.lobby:
 		return
-	var t := 0 if m.menagerie.on else rat.team
-	var now := int(m.scores[t])
-	if _seen_score[t] >= 0 and now > _seen_score[t] and not m.menagerie.on and not m.capture.on:
-		var unit := "scrap" if m.scrap_race else "cheese"
-		_push_toast("+%d %s banked  -  %s %d / %d" % [now - _seen_score[t], unit, Match.TEAM_NAMES[t], now, m.goal], UiKit.team_ink(t))
-	_seen_score[t] = now
-	var full := rat.carried > 0 and rat.carried >= rat.capacity()
-	if full and not _was_full:
-		_push_toast("Paws full (%d/%d) - take it home!" % [rat.carried, rat.capacity()], C_GOLD)
-	_was_full = full
 	var hauling := m.capture.carrying(rat)
-	if hauling and not _was_hauling:
+	if hauling and not _was_hauling and not _told_wheel:
+		_told_wheel = true
 		_push_toast("You've got the wheel! It's heavy: teammates close by help you haul it. %s: Heavy Shove." % Inputs.key_name("drop_cheese"), C_GOLD)
 	_was_hauling = hauling
 
@@ -1658,14 +1633,14 @@ func _update_markers() -> void:
 	var cam := ctl.cam
 	var shown := 0
 	var list: Array[Dictionary] = []
-	var alerts := bool(Config.get_value("event_alerts"))
 	for mk in m.markers:
-		if int(mk["team"]) == rat.team and (alerts or not String(mk["text"]) in ["CAT!", "METEOR!"]):
+		# (Squeak Pings are not drawn here: their 3D paper pin is the one visual)
+		if int(mk["team"]) == rat.team and String(mk.get("ping", "")) == "":
 			list.append(mk)
 	if not m.free_mode:
 		var zone := MapGenerator.base_zone(rat.team)
 		list.append({"pos": zone.position + Vector3(zone.size.x * 0.5, 4.5, zone.size.z * 0.5), "text": "Home", "team": rat.team})
-	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)   # (~0.6 Hz: slow, never a flash)
 	for mk in list:
 		var pos: Vector3 = mk["pos"]
 		var home := String(mk["text"]) == "Home"
@@ -1823,7 +1798,8 @@ func _sync_spectate() -> void:
 		_spec_text.text = "WATCHING %s  -  %s: next rat  -  [%s] %s" % [r.display_name.to_upper() if r != null else "...",
 			next, key, "free camera" if ctl.can_free_cam() else "back"]
 		if ctl.spec.auto:
-			_spec_text.text = "KNOCKED OUT - WATCHING %s  -  %s: next rat" % [r.display_name.to_upper() if r != null else "...", next]
+			var back := ("BACK IN %d s  -  " % ceili(_mm_down_t)) if _mm_down_t >= 0.0 else ""
+			_spec_text.text = "KNOCKED OUT - %sWATCHING %s  -  %s: next rat" % [back, r.display_name.to_upper() if r != null else "...", next]
 	var sz := _spec_tag.get_combined_minimum_size()
 	_spec_tag.size = sz
 	_spec_tag.position = Vector2((_root.size.x - sz.x) * 0.5, 78.0)
@@ -2700,8 +2676,7 @@ func pick_color(k: int) -> void:
 	ctl.selected_color = clampi(k, 0, Blocks.PALETTE_SIZE - 1)
 	if ctl.tool != PlayerController.Tool.BRUSH and ctl.tool != PlayerController.Tool.CHISEL:
 		ctl.select("blocks", "paint")      # (blocks: switch to painted blocks; brush and chisel keep going)
-	close_dialog()
-	_push_toast("Painting in %s: right mouse places a block; with the chisel it adds a microvoxel" % Blocks.PALETTE_NAMES[k], Blocks.paint_color(k).lightened(0.2))
+	close_dialog()   # (the hand note "Colour: X" says it: no toast)
 
 
 func _fill_inventory(v: VBoxContainer) -> void:
@@ -2919,9 +2894,8 @@ func toggle_star(id: String) -> void:
 	## own pocket. Saved per class.
 	if ctl == null or not PlayerController.can_star(id):
 		return
-	var on := ctl.toggle_star(id)
-	var nm := ctl.item_name(id)
-	_push_toast("%s starred - also in Favorites (%s)" % [nm, Inputs.key_name("pocket_2")] if on else "%s unstarred" % nm, SLOT_GOLD)
+	ctl.toggle_star(id)
+	# (no toast: the star button shows it, and a toast would sit under the dialog)
 	_sync_stars()
 	_sync_belt()
 	if _dialog_kind == "workshop" and _shop_detail != null and is_instance_valid(_shop_detail):
@@ -2960,11 +2934,9 @@ func pack_choose(it: String) -> void:
 	_pack_hl = it
 	var why := ctl.set_pick(it)
 	if why != "":
-		_pack_error = why
-		_push_toast(why, UiKit.team_ink(1))
+		_pack_error = why   # (the Pack's own info line shows it: a toast would sit unseen under the dialog)
 	else:
 		_pack_error = ""
-		_push_toast("%s -> %s pocket" % [ctl.item_name(it), PlayerController.POCKET_NAME[PlayerController.role_of(it)]], SLOT_GOLD)
 	_pack_refresh()
 	_sync_belt()
 
@@ -3103,15 +3075,15 @@ func _fill_pause(v: VBoxContainer) -> void:
 			var why := m.menagerie.vote_ready(rat)
 			close_dialog()
 			if why != "":
-				_push_toast(why, UiKit.INK), Vector2(170, 40)))
+				_say_note(why), Vector2(170, 40)))
 	if bool(rat.cls["fly"]):
 		acts.add_child(UiKit.button("Flight on / off", func() -> void:
 			rat.flying = not rat.flying
 			close_dialog()
-			_push_toast("Flight ON" if rat.flying else "Flight off", UiKit.AMBER), Vector2(170, 40)))
+			_say_note("Flight ON - Space up, Ctrl down" if rat.flying else "Flight off"), Vector2(170, 40)))
 	acts.add_child(UiKit.button("Spectate", func() -> void:
 		close_dialog()
-		_push_toast(ctl.cycle_spectate() if not ctl.spec.active() else ctl.spectate(""), UiKit.INK), Vector2(150, 40)))
+		_say_note(ctl.cycle_spectate() if not ctl.spec.active() else ctl.spectate("")), Vector2(150, 40)))
 	if AdminTools.is_admin(m, rat) or AdminTools.can_login(m):
 		acts.add_child(UiKit.button("Admin", open_dialog.bind("admin"), Vector2(120, 40)))
 	if m.free_mode and not m.lobby:
@@ -3185,7 +3157,7 @@ func pause_respawn(button: Button = null) -> void:
 		return
 	close_dialog()
 	m.respawn(rat)
-	_push_toast("Back at base. Your cheese and materials stayed behind.", UiKit.INK)
+	_say_note("Back at base. Your cheese and materials stayed behind.")
 
 
 func _quit_pressed(button: Button) -> void:

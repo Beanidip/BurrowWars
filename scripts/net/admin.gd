@@ -149,6 +149,6 @@ static func end_match(m: Match) -> String:
 	var team := 0 if m.scores[0] > m.scores[1] else 1
 	m.over = true
 	m.winner = team
-	m.toast.emit("An admin ended the match.", -1)
+	m.end_note = "An admin ended the match."   # (on the results screen)
 	m.won.emit(team)
 	return ""

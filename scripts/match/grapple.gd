@@ -265,7 +265,7 @@ func _grab_thing(rat: Rat, thing: Variant) -> String:
 		au.provoked_t = m.time
 		if au.cheese > 0:
 			m.menagerie.drop_cheese(au)
-			m.toast.emit("%s grabbed a %s - its cheese is loose!" % [rat.display_name, String(au.def["name"])], -1)
+			m.toast.emit(MenagerieSystem.LOOSE_LINE, -1)
 		rat.held_obj = "mob"
 		rat.held_uid = au.uid
 	else:

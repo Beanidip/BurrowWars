@@ -356,6 +356,7 @@ func on_events(e: Dictionary) -> void:
 			m.scores[1] = int(sc[1])
 		if e.has("mm"):
 			m.menagerie.apply(e["mm"])
+		m.end_note = String(e.get("en", ""))
 		m.over = true
 		m.winner = won
 		m.won.emit(won)

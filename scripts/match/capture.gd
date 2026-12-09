@@ -38,7 +38,7 @@ var on := false
 var wheels: Array[Wheel] = []
 var stalemate_t := 0.0         # seconds both wheels have been away from home
 var spotlight := false         # the stalemate rule fired: both wheels show through walls for good
-var _hint_t: Array[float] = [0.0, 0.0]   # (authority) seconds before a team is told again "your own wheel is away"
+var _hinted: Array[bool] = [false, false]   # (authority) told "your own wheel has to be home" on this visit home
 var _knocks := {}               # (authority) carrier rat id -> times of enemy Impulse Grenade knocks (the Menagerie's knock counter)
 
 
@@ -94,8 +94,6 @@ func home(team: int) -> bool:
 func step(dt: float) -> void:
 	if not on or m.replica:
 		return
-	for t in 2:
-		_hint_t[t] = maxf(0.0, _hint_t[t] - dt)
 	_step_knocks()
 	for w in wheels:
 		w.lock_t = maxf(0.0, w.lock_t - dt)
@@ -152,9 +150,11 @@ func _step_carried(w: Wheel, dt: float) -> void:
 	if m.in_base(r, r.team) and not m.setup_phase.active:
 		if wheels[r.team].state == HOME:
 			_score(w, r)
-		elif _hint_t[r.team] <= 0.0:
-			_hint_t[r.team] = 4.0
+		elif not _hinted[r.team]:
+			_hinted[r.team] = true   # (once per visit home, not every few seconds)
 			m.toast.emit("Your own wheel has to be home before you can score!", r.team)
+	else:
+		_hinted[r.team] = false
 
 
 func _step_loose(w: Wheel, dt: float) -> void:
@@ -277,8 +277,6 @@ func grab(w: Wheel, r: Rat) -> void:
 	m.fx.emit("wheel_grab", w.pos, r.team)
 	if from_home:
 		m.toast.emit("%s took %s's wheel!" % [Match.TEAM_NAMES[r.team], Match.TEAM_NAMES[w.team]], -1)
-		var c := home_spot(w.team)
-		m.add_marker(c + Vector3(0, 1.5, 0), "WHEEL TAKEN!", w.team, 6.0)
 	else:
 		m.toast.emit("%s picked up %s's wheel!" % [r.display_name, Match.TEAM_NAMES[w.team]], -1)
 	m.score_changed.emit()

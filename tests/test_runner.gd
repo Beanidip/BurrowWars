@@ -54,7 +54,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -4393,10 +4393,10 @@ func test_teleporters() -> void:
 	flat_arena(m, ARENA, 8)
 	var kinds: Array[String] = []
 	var said: Array[String] = []
-	m.fx.connect(func(kind: String, _p: Vector3, d: Variant) -> void:
-		kinds.append(kind)
-		if kind == "tele_no":
-			said.append(String(d)))
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		kinds.append(kind))
+	m.notice.connect(func(_id: int, text: String) -> void:   # (a refusal is a hand note for that rat only)
+		said.append(text))
 	var eng := arena_rat(m, 0, "builder")
 	var mate := arena_rat(m, 0, "scout", Vector3(0, 0, 3))
 	var foe := arena_rat(m, 1, "digger", Vector3(0, 0, -3))
@@ -6791,7 +6791,7 @@ func test_meteor_shower() -> void:
 	var warned := false
 	for mk in m.markers:
 		warned = warned or String(mk["text"]) == "METEOR!"
-	check(warned and mt.pos().y > target.y + 30.0, "the spot is marked while it is still high up (%.0f blocks)" % (mt.pos().y - target.y))
+	check(not warned and mt.pos().y > target.y + 30.0, "no HUD marker (the red ring warns) while it is still high up (%.0f blocks)" % (mt.pos().y - target.y))
 	var t := 0.0
 	while not m.meteors.list.is_empty() and t < 10.0:
 		m.step(DT)
@@ -7133,7 +7133,7 @@ func test_cat_attack() -> void:
 	var marked := false
 	for mk in m.markers:
 		marked = marked or String(mk["text"]) == "CAT!"
-	check(marked, "and a CAT! marker")
+	check(not marked, "no CAT! HUD marker: the shadow is the warning")
 	var t := 0.0
 	while not paw.slammed and t < 10.0:
 		m.cats.step(DT)
@@ -12245,3 +12245,74 @@ func test_ground_slam_splash() -> void:
 	run(m, 0.3)
 	check(near.position.x > x0, "it slides off from the landing")
 	end(m)
+
+
+func test_notification_cleanup() -> void:
+	## The clutter cleanup: personal notes go to one rat, team-only markers
+	## and toasts are filtered by the server, enemy pins stop at line of
+	## sight, setup trap markers go at GO, the wheel hint is said once per
+	## visit home, and the calm visuals never oscillate fast.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var a := arena_rat(m, 0, "digger")
+	var b := arena_rat(m, 1, "digger", Vector3(4, 0, 0))
+	var notes: Array = []
+	m.notice.connect(func(id: int, text: String) -> void: notes.append([id, text]))
+	m.tell(a, "hello")
+	check(notes.size() == 1 and int(notes[0][0]) == a.id, "a personal note is for one rat")
+	# the server keeps team-only markers out of the other team's snapshot
+	var snap := {"mk": [{"team": 0, "text": "x"}, {"team": 1, "text": "y"}, {"team": -1, "text": "z"}]}
+	var t0 := NetServer.team_only(snap, 0)
+	check((t0["mk"] as Array).size() == 2 and (snap["mk"] as Array).size() == 3, "team 0 gets its own and everyone's markers, not team 1's")
+	# Enemy Spotted follows only while someone on the team can see it
+	m.markers.append({"pos": b.center(), "text": "Enemy Spotted!", "team": 0, "ttl": 9.0, "ping": "enemy", "owner": a.id, "follow": b.id})
+	m.pings.step(DT)
+	check(int(m.markers[-1]["follow"]) == b.id and m.pings.seen_by_team(b, 0), "in plain sight: the pin rides the enemy")
+	for y in range(0, 4):
+		for z in range(-3, 4):
+			m.world.set_block(ARENA + Vector3i(2, y, z), Blocks.STONE)
+	m.pings.step(DT)
+	check(not m.pings.seen_by_team(b, 0) and int(m.markers[-1]["follow"]) == -1, "behind a wall: the pin stays where it was last seen")
+	# no CAT! / METEOR! HUD markers
+	m.meteors.next_in = 999.0
+	m.meteors.launch(Vector3(ARENA) + Vector3(0.5, 0, 0.5))
+	check(m.markers.filter(func(mk: Dictionary) -> bool: return String(mk["text"]) in ["CAT!", "METEOR!"]).is_empty(), "no hazard edge markers")
+	end(m)
+	# setup trap markers go with the wall
+	var s := new_match({"mutators": ["setup_phase"]})
+	s.markers.append({"pos": Vector3.ZERO, "text": "Trap!", "team": 0, "ttl": 9999.0, "cell": Vector3i.ZERO})
+	s.setup_phase.finish()
+	check(s.markers.filter(func(mk: Dictionary) -> bool: return String(mk["text"]) == "Trap!").is_empty(), "GO clears the scouts' Trap! markers")
+	end(s)
+	# Capture the Cheese: "your own wheel has to be home" once per visit
+	var c := ctc_match()
+	var said := [0]
+	c.toast.connect(func(t: String, _team: int) -> void:
+		if t.begins_with("Your own wheel has to be home"):
+			said[0] += 1)
+	var thief := c.spawn_rat(0, "digger", false)
+	thief.position = CaptureSystem.home_spot(1) - Vector3(0, 1.3, 0)
+	c.step(DT)
+	check(c.capture.carrying(thief), "Blue hoisted Red's wheel")
+	check(c.markers.filter(func(mk: Dictionary) -> bool: return String(mk["text"]) == "WHEEL TAKEN!").is_empty(), "no WHEEL TAKEN! marker")
+	var own: CaptureSystem.Wheel = c.capture.wheels[0]
+	own.state = CaptureSystem.LOOSE
+	own.pos = Vector3(30, 40, 100)   # (well away from where the thief steps out: touching it would send it home)
+	for i in 3:
+		thief.position = MapGenerator.spawn_point(0)
+		for k in 60:
+			own.loose_t = 0.0
+			c.step(DT)
+		check(said[0] == i + 1, "visit %d home: told once (%d)" % [i + 1, said[0]])
+		thief.position = Vector3(64, MapGenerator.GROUND + 1, 64)
+		c.step(DT)
+		check(c.capture.carrying(thief) and not c.in_base(thief, 0), "out of base, still carrying (%s, hinted %s)" % [str(c.capture.carrying(thief)), str(c.capture._hinted)])
+	end(c)
+	# calm visuals: the hit squash eases out and can't restart fast
+	check(is_equal_approx(MenagerieView.hit_squash(0.0), 1.0) and MenagerieView.hit_squash(MenagerieView.HIT_SQUASH) == 0.0
+		and MenagerieView.hit_squash(0.1) > MenagerieView.hit_squash(0.2), "a hit squash eases out smoothly")
+	check(1.0 / MenagerieView.HIT_SQUASH_GAP <= 0.8, "a volley squashes a machine at most 0.8 times a second")
+	check(MatchView.moon_icon_scale(40.0) / 40.0 < MatchView.moon_icon_scale(5.0) / 5.0 and MatchView.moon_icon_scale(40.0) > MatchView.moon_icon_scale(5.0),
+		"the moon icon grows a little with distance but reads smaller far away")
+	check(MatchView.moon_icon(true) != MatchView.moon_icon(false) and MatchView.moon_icon(true).get_width() == MatchView.MOON_ICON_PX, "two distinct moon icons")
+	check(MatchView.FLOAT_RANGE <= 28.0, "floating words never show beyond 28 blocks")

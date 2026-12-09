@@ -213,7 +213,8 @@ func _sync_meteors(delta: float) -> void:
 		tail.quaternion = Quaternion(Vector3.UP, -fall)   # (streaming out behind it)
 		ring.position = mt.target + Vector3(0, 0.08, 0)
 		var k := 1.0 - mt.left() / maxf(mt.time, 0.01)
-		ring.scale = Vector3.ONE * lerpf(1.35, 1.0, k) * (1.0 + 0.06 * sin(_t * 18.0))
+		# a smooth, slow close-in to the impact spot (no jitter: seizure safety)
+		ring.scale = Vector3.ONE * lerpf(1.35, 1.0, smoothstep(0.0, 1.0, k))
 	for uid: int in _meteors.keys():
 		if not alive.has(uid):
 			for node: Node in _meteors[uid]:

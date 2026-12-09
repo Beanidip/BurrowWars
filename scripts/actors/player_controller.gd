@@ -819,8 +819,7 @@ func pick_pocket(p: int) -> void:
 	sel = p
 	hand = ""
 	_apply()
-	_save_layout()
-	_tip(_pocket_say(p))
+	_save_layout()   # (no hand note: the "X IN HAND" label shows it)
 
 
 func cycle_pocket(step: int) -> void:
@@ -829,7 +828,6 @@ func cycle_pocket(step: int) -> void:
 	hand = ""
 	_apply()
 	_save_layout()
-	_tip(_pocket_say(sel))
 
 
 func _pocket_say(p: int) -> String:
@@ -866,7 +864,6 @@ func flip(step: int) -> void:
 	flipped_t = Time.get_ticks_msec() / 1000.0
 	_apply()
 	_save_layout()
-	_tip(item_name(nx))
 
 
 func set_pick(it: String, take := true) -> String:

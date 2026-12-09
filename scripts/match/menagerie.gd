@@ -19,6 +19,7 @@ class_name MenagerieSystem
 # ---------------------------------------------------------------- the roster
 # hp, speed (x rat base speed), damage, reach, attack cooldown, body radius /
 # height, role, extra scrap, first night it can appear, how common, abilities.
+const LOOSE_LINE := "Cheese knocked loose - get it back to the vault!"   # (one line for any cheese a machine lets go of)
 const ROSTER := {
 	# followers: most of every raid
 	"hound": {"name": "Hound", "hp": 40, "speed": 1.05, "dmg": 9, "reach": 1.2, "cd": 0.9, "r": 0.3, "h": 0.7, "role": "hunter",
@@ -418,7 +419,6 @@ func begin() -> void:
 	heat.fill(0.0)
 	for i in maxi(0, Config.MM_SPAWNERS - nests.size()):   # (an imported map's own nests count)
 		_new_nest()
-	m.toast.emit("MECHANICAL MENAGERIE: the machines raid at night. Gather and build by day, hunt their nests, guard the vault!", -1)
 
 
 func index_world() -> void:
@@ -747,7 +747,7 @@ func bonk_auto(rat: Rat, a: Automaton) -> bool:
 	a.wish = Vector3.ZERO
 	if a.cheese > 0:
 		drop_cheese(a)
-		m.toast.emit("%s bonked the cheese loose from a %s - grab it!" % [rat.display_name, String(a.def["name"])], -1)
+		m.toast.emit(LOOSE_LINE, -1)
 	m.fx.emit("mm_bonked", a.center(), a.kind)
 	damage_auto(a, Config.MM_BONK_DAMAGE, rat)   # (last: a dent can scrap a Clamper)
 	return true
@@ -825,9 +825,7 @@ func vote_ready(rat: Rat) -> String:
 		ready_votes.erase(rat.id)
 	else:
 		ready_votes[rat.id] = true
-	var count := _check_ready()
-	if count.x > 0 and ready_votes.has(rat.id) and count.y < count.x:
-		m.toast.emit("%s is ready for nightfall (%d/%d) - press %s to vote" % [rat.display_name, count.y, count.x, Inputs.key_name("interact")], -1)
+	_check_ready()   # (no toast per vote: the status line shows Ready n/m)
 	return ""
 
 
@@ -849,8 +847,7 @@ func _check_ready() -> Vector2i:
 			if ready_votes.has(r.id):
 				have += 1
 	if need > 0 and have >= need and phase_t > Config.MM_READY_DUSK:
-		phase_t = Config.MM_READY_DUSK
-		m.toast.emit("The whole colony is ready - night falls!", -1)
+		phase_t = Config.MM_READY_DUSK   # (the NIGHT line follows at once)
 	return Vector2i(need, have)
 
 
@@ -890,7 +887,7 @@ func _finish(team: int, text: String) -> void:
 		return   # (one ending only)
 	m.over = true
 	m.winner = team
-	m.toast.emit(text, -1)
+	m.end_note = text   # (on the results screen: a toast would be hidden under it)
 	m.won.emit(team)
 	Log.info("menagerie over: %s after %d nights, %d machines scrapped" % ["won" if team == 0 else "lost", nights_done, killed])
 
@@ -1092,7 +1089,7 @@ func _step_nests(_dt: float) -> void:
 		m.fx.emit("mm_phase", Vector3.ZERO, wave)
 		match wave:
 			"siege": m.toast.emit("MIDNIGHT SIEGE: the specialists and breakers are coming for the walls!", -1)
-			"frenzy": m.toast.emit("FINAL FRENZY: one last rush before sunrise!", -1)
+			"frenzy": pass   # (the wave's sound says it)
 	for c: Vector3i in queue.keys():
 		if not nests.has(c):
 			# wrecked: the rest of its share never comes
@@ -2155,7 +2152,7 @@ func _kill(a: Automaton, by: Rat, loot_mult: float) -> void:
 		p.earned = true
 	if a.cheese > 0:
 		drop_cheese(a)
-		m.toast.emit("The stolen cheese is loose - take it back to the vault!", -1)
+		m.toast.emit(LOOSE_LINE, -1)
 	m.fx.emit("mm_scrapped", a.center(), a.kind)
 	if a.is_boss():
 		m.toast.emit("%s is scrap!" % String(a.def["name"]).to_upper(), -1)
@@ -2335,7 +2332,6 @@ func use_wrench(rat: Rat, look: Vector3, fix := false) -> String:
 		return "Upgrading costs %d scrap" % cost
 	s.tier += 1
 	m.fx.emit("mm_upgrade", Vector3(s.cell) + Vector3(0.5, 1.0, 0.5), s.tier)
-	m.toast.emit("%s upgraded a %s sentry to tier %d!" % [rat.display_name, s.kind.capitalize(), s.tier], -1)
 	return ""
 
 

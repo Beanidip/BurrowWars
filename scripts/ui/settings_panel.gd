@@ -68,7 +68,6 @@ func _video(headed: bool) -> void:
 	if Config.display_supported():
 		_choice_row("Window", "window_mode", Config.WINDOW_MODES, ["Windowed", "Fullscreen", "Exclusive fullscreen"])
 		_check("V-Sync (no tearing; caps the frame rate at the screen's)", "vsync")
-	_check("Event alerts: show CAT! and METEOR! warnings on screen (the shadows still show)", "event_alerts")
 	_check("Quick tips: how-to notes above the pockets (what's in hand and how to use it, Open Workshop, pass the cheese)", "quick_tips")
 	var fps_names: Array = []
 	for cap: int in Config.FPS_CAPS:
