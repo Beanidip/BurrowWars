@@ -9,6 +9,7 @@
 | Merge: White-Out canisters and Impulse Grenades share the dynamite fuse code (an Impulse Grenade still counts for Cheese Express); `Net.PROTOCOL` 19 | `scripts/match/dynamite.gd`, `scripts/match/match.gd`, `scripts/net/net.gd` |
 | A **Paperweight** squish knocks a Giant Cheese Wheel loose in Capture the Cheese; test `ctc_paperweight_drops_wheel` | `scripts/match/paperweights.gd`, `tests/test_runner.gd` |
 | **Every hit knocks cheese loose**: `Match.knock_loose(r)` is the one rule (one cheese, plus a Giant Wheel in Capture the Cheese) for enemy bonks, mouse traps, Paperweights, blasts, cannonballs, the wrecking ball and machine hits, and now also a Cheese Decoy's stink and a Scrap Cannon splash; test `hits_knock_cheese_loose` | `scripts/match/match.gd`, `scripts/match/siege.gd`, `scripts/match/paperweights.gd`, `scripts/match/menagerie.gd` |
+| Capture the Cheese **knock counter**: an enemy Impulse Grenade adds a knock to a wheel carrier ("Knocks n/4" on the ID card, "KNOCK 2/4" over their head); 4 inside 10 s shake the wheel loose. Own-team grenades don't count. **Lava** keeps the wheel on the first bounce and spills it on the second touch, like cheese; test `ctc_impulse_knocks_and_lava` | `scripts/match/capture.gd`, `scripts/match/match.gd`, `scripts/ui/hud.gd`, `scripts/match/match_view.gd`, `scripts/core/config.gd` |
 
 ## Unreleased - Capture the Cheese (branch `feat/capture-the-cheese`)
 

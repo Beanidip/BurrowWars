@@ -57,6 +57,7 @@ The how-to notes above the pockets are separate (see **Quick tips** in `CONTROLS
 | <Team> CAPTURED <Team>'s wheel for <Team>!  (B-R) | A capture scores |
 | Get your own wheel back to score! | Carrier at home while their own wheel is away (every 4 s) |
 | STALEMATE! Both wheels light up and dash is gone | Both wheels held for 45 s |
+| <name> was knocked about once too often and lost <Team>'s wheel! | A wheel carrier takes a 4th enemy Impulse Grenade knock in 10 s |
 | No Giant Cheese Wheels through teleporters! | A carrier steps on a teleporter |
 
 ## Hazards and knockouts

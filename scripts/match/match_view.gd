@@ -411,6 +411,9 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"wheel_drop":
 			_sound("bonk", pos, 0.7, 2.0)
 			_burst(pos, Color(1.0, 0.85, 0.3), 12, 4.0)
+		"wheel_knock":   # (Capture the Cheese) an enemy Impulse Grenade rattles a wheel carrier
+			_sound("bonk", pos, 0.5, 4.0)
+			_float_text(pos, "KNOCK %d/%d" % [int(data), Config.CTC_KNOCKS_DROP], Color(0.55, 0.15, 0.1), 0.9)
 		"wheel_shove":
 			_sound("siege_grind", pos, 0.8, 0.0)
 			_burst(pos, Color(0.85, 0.75, 0.55), 8, 3.0)

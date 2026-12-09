@@ -1363,7 +1363,12 @@ func _process(_delta: float) -> void:
 		_status.text = cls_name
 		_status.add_theme_font_size_override("font_size", 19 if cls_name.length() <= 7 else (16 if cls_name.length() <= 10 else 13))   # (Chisel Maestro fits too)
 	_class_icon.texture = Icons.class_tex(rat.class_id)
-	_team_label.text = (("Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  CLAMPED x%d!" % rat.mites if rat.mites > 0 else ""]) if m.menagerie.on else Match.TEAM_NAMES[rat.team] + " Team")
+	if m.menagerie.on:
+		_team_label.text = "Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  CLAMPED x%d!" % rat.mites if rat.mites > 0 else ""]
+	elif m.capture.on and rat.haul > 0.0:
+		_team_label.text = "Knocks %d/%d" % [rat.mm_hits, Config.CTC_KNOCKS_DROP]   # (carrying a wheel: enemy Impulse Grenades)
+	else:
+		_team_label.text = Match.TEAM_NAMES[rat.team] + " Team"
 	if _knock_row != null:
 		for i in _knock_row.get_child_count():
 			var pip := _knock_row.get_child(i) as Control

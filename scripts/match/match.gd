@@ -869,7 +869,6 @@ func _lava_touch(r: Rat) -> void:
 	## Lava: the first touch bounces you out. A second touch soon after
 	## bounces you again, spills what you carry right there, and sends you home.
 	siege.release(r)
-	capture.drop(r)   # (Capture the Cheese: lava knocks a carried wheel loose)
 	count(r, "osha")
 	var away := Vector3(r.vel.x, 0, r.vel.z)
 	away = -away.normalized() * 3.0 if away.length() > 0.2 else Vector3.ZERO
@@ -2724,7 +2723,8 @@ func impulse_blast(origin: Vector3, by := -1, key := "") -> void:
 	## Impulse Grenade: it damages nothing at all (terrain, gadgets, TNT and
 	## cheese are left alone). It only shoves: every rat near it, thrower and
 	## teammates included, plus Menagerie machines, loose cheese, dynamite and wind-ups, is thrown
-	## away from it, hardest right beside it. Carriers keep their cheese.
+	## away from it, hardest right beside it. Carriers keep their cheese (a Giant
+	## Wheel carrier takes a knock instead: CaptureSystem.impulse_knock).
 	## `by` / `key`: the thrower and a unique id for this grenade (Cheese Express).
 	fx.emit("impulse", origin, null)
 	var radius := Config.IMPULSE_RADIUS
@@ -2741,6 +2741,8 @@ func impulse_blast(origin: Vector3, by := -1, key := "") -> void:
 		r.knock = 0.45
 		r.on_floor = false
 		siege.release(r)
+		var thrower := rat_by_id(by)
+		capture.impulse_knock(r, thrower.team if thrower != null else -1)
 	for p in pickups:
 		var k := _impulse_k(p.pos - origin, radius)
 		if k > 0.0:

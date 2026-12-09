@@ -629,10 +629,13 @@ Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
   cheese out (`drop_carried`) plus `CaptureSystem.drop(r)` (2 s `CTC_DROP_LOCK` for that rat). That
   covers a bonk (`try_bonk`), mouse trap, Cheese Decoy stink, Paperweight, cannonball and its splash,
   wrecking ball, machine hits and TNT blast. The spill-everything cases call `capture.drop`
-  directly: lava (`_lava_touch`; the first bounce keeps your cheese), `drop_everything` (respawn,
-  falls), rat removal, the cat paw (`cat_attack.gd`) and an admin team switch. The Impulse
-  Grenade is a shove, not a hit: carriers keep their cheese. New hazards that hurt rats should
-  call `knock_loose`.
+  directly: lava (the first bounce keeps cheese and wheel; the second touch's `drop_everything`
+  spills both), `drop_everything` (respawn, falls), rat removal, the cat paw (`cat_attack.gd`) and
+  an admin team switch. The Impulse Grenade is a shove, not a hit: carriers keep their cheese, but
+  an enemy grenade adds a knock to a wheel carrier's counter (`CaptureSystem.impulse_knock`; the
+  Menagerie's `Rat.mm_hits`, shown on the ID card as "Knocks n/4"): `CTC_KNOCKS_DROP` 4 inside
+  `CTC_KNOCK_WINDOW` 10 s shake the wheel loose. New hazards that hurt rats should call
+  `knock_loose`.
 - **Heavy Shove:** `Match.drop_cheese` (G / hold L3) calls `capture.shove(r, look)` first when the
   rat carries a wheel: speed `CTC_SHOVE_SPEED` 5.5 + lift `CTC_SHOVE_LIFT` 3.0, ground friction
   `CTC_ROLL_FRICTION` 6 -> about 5.5 blocks; the shover is locked out `CTC_SHOVE_LOCK` 0.8 s, so a

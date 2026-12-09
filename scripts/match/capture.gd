@@ -39,6 +39,7 @@ var wheels: Array[Wheel] = []
 var stalemate_t := 0.0         # seconds both wheels have been away from home
 var spotlight := false         # the stalemate rule fired: both wheels show through walls for good
 var _hint_t: Array[float] = [0.0, 0.0]   # (authority) seconds before a team is told again "your own wheel is away"
+var _knocks := {}               # (authority) carrier rat id -> times of enemy Impulse Grenade knocks (the Menagerie's knock counter)
 
 
 func _init(match_ref: Match) -> void:
@@ -95,6 +96,7 @@ func step(dt: float) -> void:
 		return
 	for t in 2:
 		_hint_t[t] = maxf(0.0, _hint_t[t] - dt)
+	_step_knocks()
 	for w in wheels:
 		w.lock_t = maxf(0.0, w.lock_t - dt)
 		match w.state:
@@ -280,6 +282,43 @@ func grab(w: Wheel, r: Rat) -> void:
 	else:
 		m.toast.emit("%s picked up %s's wheel!" % [r.display_name, Match.TEAM_NAMES[w.team]], -1)
 	m.score_changed.emit()
+
+
+func impulse_knock(r: Rat, by_team: int) -> void:
+	## An enemy Impulse Grenade shoves a wheel carrier: a shove, not a hit, so
+	## the wheel stays put - but it counts on the carrier's knock counter (the
+	## Menagerie's, shown as "Knocks n/4"). CTC_KNOCKS_DROP knocks inside
+	## CTC_KNOCK_WINDOW s shake the wheel loose. Your own team's grenades
+	## (boosting the carrier along) never count.
+	if not on or m.replica or not carrying(r) or by_team < 0 or by_team == r.team:
+		return
+	var hits: Array = _live_knocks(r.id)
+	hits.append(m.time)
+	_knocks[r.id] = hits
+	r.mm_hits = hits.size()
+	m.fx.emit("wheel_knock", r.center() + Vector3(0, 1.2, 0), hits.size())
+	if hits.size() >= Config.CTC_KNOCKS_DROP:
+		m.toast.emit("%s was knocked about once too often and lost %s's wheel!" % [r.display_name, Match.TEAM_NAMES[wheel_of(r).team]], -1)
+		drop(r)
+		_knocks.erase(r.id)
+		r.mm_hits = 0
+
+
+func _live_knocks(id: int) -> Array:
+	var hits: Array = _knocks.get(id, [])
+	return hits.filter(func(t: float) -> bool: return m.time - t < Config.CTC_KNOCK_WINDOW)
+
+
+func _step_knocks() -> void:
+	## Old knocks fall out of the window; a rat without a wheel has none.
+	for r in m.rats:
+		if carrying(r):
+			var hits := _live_knocks(r.id)
+			_knocks[r.id] = hits
+			r.mm_hits = hits.size()
+		else:
+			_knocks.erase(r.id)
+			r.mm_hits = 0
 
 
 func drop(r: Rat) -> void:

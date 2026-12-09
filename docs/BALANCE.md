@@ -209,6 +209,7 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `20.0` | `CTC_RETURN_TIME` |  | Seconds an untouched dropped wheel waits before going home. | `scripts/core/config.gd` |
 | `45.0` | `CTC_STALEMATE` |  | Seconds both wheels are held before the spotlight and no-dash rule. | `scripts/core/config.gd` |
 | `5.5` / `3.0` | `CTC_SHOVE_SPEED` / `CTC_SHOVE_LIFT` |  | Heavy Shove launch (about 5-6 blocks of roll). | `scripts/core/config.gd` |
+| `4` / `10.0` | `CTC_KNOCKS_DROP` / `CTC_KNOCK_WINDOW` |  | Enemy Impulse Grenade knocks on a wheel carrier, inside this many seconds, that shake the wheel loose. | `scripts/core/config.gd` |
 | `8` | `CTC_RAIN_SCRAP` |  | Scrap per pickup when Cheese Rain falls in Capture the Cheese. | `scripts/core/config.gd` |
 
 ## Traps and tricks
