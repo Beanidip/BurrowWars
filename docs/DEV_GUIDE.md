@@ -192,7 +192,8 @@ All test scenes run headless. **Do not run Godot while another Godot process is 
 project's scripts or running a test** (see gotchas).
 
 ```bash
-tools/check.sh /path/to/godot          # the whole gate; exit 0 = all passed
+tools/check.sh --fast /path/to/godot   # the inner loop: the FAST unit subset, about 11 s; exit 0 = passed
+tools/check.sh /path/to/godot          # the whole gate before a branch is done; exit 0 = all passed
 
 # individual steps (what check.sh runs)
 godot --headless --path . --editor --quit                       # import + editor validation
@@ -214,6 +215,21 @@ BW_TEST=menagerie_tool_upgrades,paw_props godot --headless --path . res://tests/
 | Net | `tools/net_check.sh` + `tests/net_client_test.tscn`, `tests/net_host_test.tscn` | Env: `BW_PORT`, `BW_URL`, `BW_NET_TEST` (`round`, `lobby`, `join`, `browser`), `BW_EXPECT_BOTS`, `BW_EXPECT_RATS`, `BW_EXPECT_MODE`, `BW_TLS_UNSAFE`, `BW_SERVER_LIST`. The wss case needs `openssl`. |
 | Soak | `tests/soak_client.tscn`, `tools/soak_test.py` | `BW_URL`, `BW_SOAK_ID`, `BW_SOAK_SECONDS`. (The scene's comment says `tools/soak_test.sh`; the file is `soak_test.py`.) |
 
+**Two tiers.** Iterate with `tools/check.sh --fast`: it runs only `FAST`, the list near the top
+of `tests/test_runner.gd` (70 quick, deterministic cases over the core systems: world, movement,
+digging, pathing, gizmos and traps, saves and the wire, balance tables, pockets, props, input,
+audio, theme; about 1,100 checks in 11 s headless, no display, no xvfb, no smoke, no
+multiplayer). Before calling a branch done, always run the whole gate, `tools/check.sh`, which
+is unchanged (import, boot, smoke, the full suite, the controller run, the nine multiplayer
+steps; several minutes). Both print `==== FAST|FULL gate: PASS|FAIL (N s) ====` last and exit
+non-zero on any failure; an unknown flag prints the usage and exits 2. The Godot binary is the
+first non-flag argument, else `$BW_GODOT`, else `godot` on the path. A new core unit test goes
+in `FAST` as well as the registry; `_registry_ok()` refuses a `FAST` name that is not a test,
+and the runner exits 1 when `BW_TEST` names a test that does not exist (nothing runs), so a
+renamed or removed case fails the fast gate instead of thinning it. `BW_TEST=@fast` is what
+`--fast` sets. Keep `FAST` to cases under about a second: nothing that plays a whole match or
+generates every arena.
+
 **The test registry.** The list of names in `tests/test_runner.gd` `_ready()` *is* the registry.
 `_registry_ok()` refuses to start (prints `REGISTRY: ...` and quits with 1) if a `test_` func is
 missing from the list, a name is listed twice, or a listed name has no func. So: write
@@ -223,7 +239,8 @@ missing from the list, a name is listed twice, or a listed name has no func. So:
 The test runners set `PlayerController.loadouts_on = false` and
 `Career.reset_for_tests("user://test_career.cfg")`, so your own saves are never touched.
 
-`check.sh` time limits: `BW_SUITE_TIMEOUT` (default 3600 s) and `BW_STEP_TIMEOUT` (default 300 s).
+`check.sh` time limits: `BW_SUITE_TIMEOUT` (default 3600 s; 300 s for `--fast`) and
+`BW_STEP_TIMEOUT` (default 300 s).
 A step fails on any `SCRIPT ERROR`, `Parse Error`, `Failed to load` or `ERROR:` line (leak notices
 at exit are ignored), or on a non-zero exit code.
 
@@ -1205,9 +1222,9 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 ### 6.1 Branches and git
 
-- **Newest feature branch: `feat/celestial-moon-cheese`** (Celestial Moon Cheese), cut from
-  `a1-sauce`; merge it back into `a1-sauce` when it's accepted.
-- **Working branch: `a1-sauce`**: `feat/capture-the-cheese` (Capture the Cheese, cut from
+- `feat/celestial-moon-cheese` (Celestial Moon Cheese) and `chore/fast-check-gate`
+  (`tools/check.sh --fast`) are merged into `a1-sauce`.
+- **Working branch: `a1-sauce`** (`Net.PROTOCOL` 20): `feat/capture-the-cheese` (Capture the Cheese, cut from
   `feat/cheese-express`, itself cut from `feat/paper-office-ui-theme` at `2f35e57`) with
   `feat/menagerie-chalk-pathing` (chalk pathing, Paperweight, White-Out, crumple overlay, Stapler
   Sentry, Magnet) merged in. Every one of these branches is pushed to origin; `a1-sauce` is the
@@ -1305,9 +1322,10 @@ Also:
 - **Last full gate (2026-12-09, `tools/check.sh` at `31f8b8e`, every step):** import, boot, smoke
   (219 checks, 3 skipped headless, 0 failed), unit suite (174 tests, 2,719 checks, 0 failed,
   278 s on 4 cores), controller run, and all nine multiplayer steps including `wss://`. Exit 0.
-  After the five new toys (same day): unit suite 180 tests, 2,798 checks, 0 failed; smoke 0
-  failed; the multiplayer steps not re-run (the Magnet's input bit and the `pw` snapshot key
-  are covered by unit tests only).
+  After the five new toys and the fast tier (same day, `tools/check.sh` at `358d687`, every
+  step): import, boot, smoke (0 failed), unit suite (180 tests, 2,798 checks, 0 failed, 281 s),
+  controller run, all nine multiplayer steps including `wss://`. Exit 0 in 473 s.
+  `tools/check.sh --fast` at the same commit: 70 cases, 1,105 checks, 0 failed, 11 s.
 - Large files: `scripts/ui/hud.gd` 3154 lines, `scripts/match/match.gd` 2956,
   `scripts/match/menagerie.gd` 2628 (`tests/test_runner.gd` 10307). Split plan in
   `docs/CODE_REVIEW.md`; one file per branch, full gate each time.
@@ -1324,8 +1342,10 @@ Also:
 
 ### 6.6 Next steps (in order)
 
-1. The whole gate passes (see 6.5). Before any push of a big change, run it again:
+1. The whole gate passes (see 6.5). Iterate with the fast tier; before any push of a big
+   change, run the whole gate again:
    ```bash
+   tools/check.sh --fast /path/to/godot   # the FAST unit subset, about 11 s
    tools/check.sh /path/to/godot          # everything, including multiplayer
    ```
 2. Playtest the Menagerie nights 3-6 (about 42 machines with four rats on night 3) and the

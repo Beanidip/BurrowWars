@@ -7,6 +7,8 @@ last version the developer asked to publish, and `legacy-build` the one before i
 
 1. `tools/check.sh /path/to/godot` - must be green before touching anything (about 10
    minutes headless; it includes multiplayer tests with real server and client processes).
+   While working, `tools/check.sh --fast /path/to/godot` runs the core unit subset in about
+   11 s; the whole gate again before the branch is done.
 2. Read `docs/KNOWN_ISSUES.md` and `docs/RELEASE_PLAN.md` (Phase 1 is the itch alpha).
 
 ## Where things stand

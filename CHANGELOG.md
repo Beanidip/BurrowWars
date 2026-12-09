@@ -2,7 +2,7 @@
 
 ## Unreleased - Celestial Moon Cheese (branch `feat/celestial-moon-cheese`)
 
-Cut from `a1-sauce`. `Net.PROTOCOL` 20.
+Cut from `a1-sauce` and merged back into it, with `chore/fast-check-gate`. `Net.PROTOCOL` 20.
 
 | Change | Files |
 |---|---|
@@ -48,6 +48,12 @@ Cut from `a1-sauce`. `Net.PROTOCOL` 20.
 | **CHEESE ENGINEER** ribbon (top priority): the most Express bonus scrap for your own team, 10 or more | `scripts/match/ribbons.gd`, `docs/CONTROLS.md` |
 | Online: express pickups carry their gizmo count and distance in the snapshot; `Net.PROTOCOL` 17 | `scripts/net/net_server.gd`, `scripts/net/net_client.gd`, `scripts/net/net.gd` |
 | Tests `express_math`, `express_gizmos`, `express_bank_and_hijack`, `express_reset_and_sync`; screenshot rig `tests/dev/express_shot.tscn`; a loading-screen tip | `tests/`, `scripts/ui/loading_screen.gd`, `docs/GAME_DESIGN.md`, `docs/BALANCE.md`, `docs/DEV_GUIDE.md` |
+
+## Unreleased - fast check gate (branch `chore/fast-check-gate`)
+
+| Change | Files |
+|---|---|
+| `tools/check.sh --fast`: the inner-loop tier. Runs only `FAST`, a list of 70 quick, deterministic unit cases over the core systems (about 1,100 checks in 11 s, headless, no xvfb, no smoke, no multiplayer). The default `tools/check.sh` is unchanged. Both end with `==== FAST\|FULL gate: PASS\|FAIL (N s) ====`; an unknown flag prints the usage and exits 2; the Godot path is the first non-flag argument, `$BW_GODOT` or `godot`. The runner now refuses a `FAST` name that is not a registered test and exits 1 when `BW_TEST` names a test that does not exist, so a renamed case fails the fast gate loudly | `tools/check.sh`, `tests/test_runner.gd` (`FAST`, `BW_TEST=@fast`), `docs/DEV_GUIDE.md` |
 
 ## Unreleased - Menagerie chalk pathing (branch `feat/menagerie-chalk-pathing`)
 
