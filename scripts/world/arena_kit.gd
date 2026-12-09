@@ -119,6 +119,54 @@ func prop_fits(prop_id: String, origin: Vector3i, rotation_steps := 0) -> bool:
 	return origin.x + size.x <= HALF if half_only else true
 
 
+const PROP_RESERVE := 3           # kept back for the settlement's shrine and its arches
+
+func stamp_ok(prop_id: String, origin: Vector3i, rotation_steps := 0) -> bool:
+	return props.size() < PROPS_PER_HALF and prop_fits(prop_id, origin, rotation_steps)
+
+
+func dress(prop_id: String, origin: Vector3i, rotation_steps := 0, reserve := PROP_RESERVE) -> bool:
+	## Stamp a prop if it fits (air, solid floor) and the half has room for it
+	## (keeping `reserve` back for the props placed later).
+	if props.size() >= PROPS_PER_HALF - reserve or not prop_fits(prop_id, origin, rotation_steps):
+		return false
+	return stamp_microvoxel_prop(prop_id, origin, rotation_steps)
+
+
+func dress_wall(prop_id: String, c: Vector3i) -> bool:
+	## A 1 x 1 x 1 piece hung on a wall (a gargoyle bracket): c must be air
+	## with solid ground beside it and two blocks of headroom left under it.
+	if props.size() >= PROPS_PER_HALF - PROP_RESERVE or at(c.x, c.y, c.z) != Blocks.AIR or at(c.x, c.y - 1, c.z) != Blocks.AIR or at(c.x, c.y - 2, c.z) != Blocks.AIR:
+		return false
+	for d: Vector2i in DIRS4:
+		if cave_ground().has(at(c.x + d.x, c.y, c.z + d.y)):
+			return stamp_microvoxel_prop(prop_id, c)
+	return false
+
+
+func dress_floor(prop_id: String, c: Vector3i) -> bool:
+	## A 1 x 1 x 1 piece set into the floor (a mosaic tile) at c, a block of
+	## natural ground with open air over it.
+	if props.size() >= PROPS_PER_HALF - PROP_RESERVE or not cave_ground().has(at(c.x, c.y, c.z)) or at(c.x, c.y + 1, c.z) != Blocks.AIR:
+		return false
+	return stamp_microvoxel_prop(prop_id, c)
+
+
+func furnish(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int) -> void:
+	## Carved furniture for a den or hideout (x0..x1, z0..z1 inside, y0 where
+	## a rat stands): a chair, stool or workbench by a wall, a gargoyle over
+	## the room, a mosaic tile in the floor - as far as the prop budget goes.
+	var piece: String = pick(["armchair", "stool", "anvil_bench", "table_mug"])
+	for corner: Vector3i in pick_n([Vector3i(x0, y0, z0), Vector3i(x1, y0, z0), Vector3i(x0, y0, z1), Vector3i(x1 - 1, y0, z1)], 4):
+		if dress(piece, corner):
+			break
+	if y1 - y0 >= 2:
+		for c: Vector3i in pick_n([Vector3i(x0, y0 + 2, (z0 + z1) / 2), Vector3i(x1, y0 + 2, (z0 + z1) / 2), Vector3i((x0 + x1) / 2, y0 + 2, z0), Vector3i((x0 + x1) / 2, y0 + 2, z1)], 4):
+			if dress_wall("gargoyle", c):
+				break
+	dress_floor("floor_mosaic", Vector3i((x0 + x1) / 2, y0 - 1, (z0 + z1) / 2))
+
+
 # ---------------------------------------------------------------- writing
 
 func put(x: int, y: int, z: int, id: int) -> void:
@@ -454,6 +502,7 @@ func underground() -> void:
 	small_mushrooms(8, F - 2, F + 2)
 	small_mushrooms(6, 3, cave_top())
 	rat_secrets()
+	_dress_caverns()
 
 
 func _far_from_base(x: float, z: float, r: float) -> bool:
@@ -737,6 +786,8 @@ func _cave_doors() -> void:
 			put(s.x + 2, s.y + 1, s.z + 2, Blocks.GLOW)
 			put(s.x + 1, s.y - 1, s.z + 1, Blocks.AIR)
 			put(s.x + 1, bottom - 1, s.z + 1, Blocks.GLOW)   # (a lamp in the shaft's floor)
+			if doors.size() < 3:   # (the first few framed by a lantern arch on the ladder side)
+				dress("beveled_arch_lantern", Vector3i(s.x - 1, s.y, s.z - 1), 1)
 			poi(s.x, s.y, s.z)
 			doors.append(s)
 			cave_feet.append(Vector3(s.x + 0.5, bottom, s.z + 0.5))
@@ -767,6 +818,32 @@ func _biomes() -> void:
 			"magma": _biome_magma(room, ground)
 	for a: Array in cave_arteries:
 		_timber_frames(a[0], a[1], ground)
+
+
+const PROPS_AT_LEAST := 8
+
+
+func _dress_caverns() -> void:
+	## Top the half up to PROPS_AT_LEAST carved props: a cheese-king statue or
+	## a furniture set by the wall of the mid caverns (geodes and mines first).
+	var rooms := _caverns.filter(func(r: Array) -> bool: return r[4] == "mid")
+	rooms.sort_custom(func(a: Array, b: Array) -> bool: return int(a[3] in ["geode", "mine"]) > int(b[3] in ["geode", "mine"]))
+	for room: Array in rooms:
+		if props.size() >= PROPS_AT_LEAST:
+			return
+		var c: Vector3 = room[0]
+		var r: float = room[1]
+		var fy := floori(c.y)
+		for id: String in ["cheese_king_statue", "rat_furniture_set", "trim_gargoyle_mosaic"]:
+			var placed := false
+			for k in 16:
+				var a := TAU * k / 16.0
+				var o := Vector3i(floori(c.x + cos(a) * r * 0.55), fy, floori(c.z + sin(a) * r * 0.55))
+				if dress(id, o, k % 4, 0):
+					placed = true
+					break
+			if placed:
+				break
 
 
 func _floor_cells(room: Array, frac := 1.0) -> Array[Vector3i]:
@@ -1462,6 +1539,11 @@ func den(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, theme: String, ex
 	chew(x0 - 1, y0, z0 - 1, x1 + 1, y1 + 1, z1 + 1, 4, PEACH)
 	if rng.randf() < curio_odds and x1 - x0 >= 4 and z1 - z0 >= 4:
 		curio(pick([x0 + 1, x1 - 1]), y0, pick([z0 + 1, z1 - 1]))
+	if props.size() < 4:   # (the first few dens get a carved piece too)
+		var piece: String = pick(["armchair", "stool", "table_mug", "anvil_bench"])
+		for corner: Vector3i in pick_n([Vector3i(x0, y0, z0), Vector3i(x1, y0, z1), Vector3i(x0, y0, z1), Vector3i(x1, y0, z0)], 4):
+			if dress(piece, corner):
+				break
 	secrets.append(["den", _open_spot(x0, y0, z0, x1, z1)])
 
 
@@ -1623,6 +1705,7 @@ func _try_secret(kind: String, s: Vector3i, dir: Vector2i) -> bool:
 			var room := _room(end, dir, 5, 5, 3)
 			den(room[0].x, room[0].y, room[0].z, room[1].x, room[1].y, room[1].z, pick(["paper", "fabric", "junk"]), 0, 1.0)
 			secrets.pop_back()   # (recorded as the hideout instead)
+			furnish(room[0].x, room[0].y, room[0].z, room[1].x, room[1].y, room[1].z)
 			# a little table: a matchstick leg under a bottle-cap top
 			var t := Vector3i((room[0].x + room[1].x) / 2, room[0].y, (room[0].z + room[1].z) / 2) + Vector3i(dir.x, 0, dir.y)
 			if at(t.x, t.y, t.z) == Blocks.AIR and at(t.x, t.y + 1, t.z) == Blocks.AIR:
@@ -1659,6 +1742,7 @@ func _try_secret(kind: String, s: Vector3i, dir: Vector2i) -> bool:
 					continue
 				_ramp(s, dir, to_y, 4)
 				walk_tunnel(Vector3(end), mid, 2, 0)
+				_frame(s, dir)
 				# a smuggler's cubby halfway: dropped goods
 				var half := (Vector3(end) + mid) * 0.5
 				var c := Vector3i(floori(half.x), to_y, floori(half.z) + 1)
@@ -1670,6 +1754,14 @@ func _try_secret(kind: String, s: Vector3i, dir: Vector2i) -> bool:
 				return true
 			return false
 	return false
+
+
+func _frame(s: Vector3i, dir: Vector2i) -> bool:
+	## A lantern arch over a secret's way in at s (the stair going off along dir):
+	## three wide across the way, the rat walking through its middle.
+	if dir.x != 0:
+		return dress("beveled_arch_lantern", Vector3i(s.x, s.y, s.z - 1), 1)
+	return dress("beveled_arch_lantern", Vector3i(s.x - 1, s.y, s.z), 0)
 
 
 func _ramp_cells(s: Vector3i, dir: Vector2i, to_y: int) -> Array:
@@ -1853,7 +1945,17 @@ func _settlement() -> void:
 				walk_tunnel(Vector3(x1, y, (z0 + z1) / 2.0), foot, 2, 0)
 				break
 		box(x0 + 1, y, z0 + 4, x1 - 4, y + 4, z1 - 4, Blocks.AIR)   # (the square, clear of the roads' leftovers)
-		curio((x0 + x1) / 2, y, (z0 + z1) / 2, "shrine")
+		# the shrine at its head: the carved altar between two lantern arches
+		# (the old matchbox altar if there's no room for it)
+		var sx := (x0 + x1) / 2
+		var sz := (z0 + z1) / 2
+		if stamp_ok("cheese_shrine_altar", Vector3i(sx - 1, y, sz)):
+			stamp_microvoxel_prop("cheese_shrine_altar", Vector3i(sx - 1, y, sz))
+			for ax: int in [sx - 5, sx + 3]:
+				if stamp_ok("beveled_arch_lantern", Vector3i(ax, y, sz + 1)):
+					stamp_microvoxel_prop("beveled_arch_lantern", Vector3i(ax, y, sz + 1))
+		else:
+			curio(sx, y, sz, "shrine")
 		box(chimney.x, y, chimney.z, chimney.x + 1, chimney.y - 2, chimney.z + 1, Blocks.AIR)
 		ladder(chimney.x, chimney.z, y, chimney.y - 2)
 		box(chimney.x, chimney.y - 1, chimney.z, chimney.x + 1, chimney.y - 1, chimney.z + 1, Blocks.DIRT)
