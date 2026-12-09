@@ -1,16 +1,19 @@
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never, depth_test_default, blend_mix, shadows_disabled, fog_disabled;
-// Crumpled-paper damage overlay (CrumpleView): a see-through sheet of
-// crumpled paper laid over every damaged block, a hair bigger than the block
-// (or than a carved block's remaining shape). INSTANCE_CUSTOM.x is how close
-// the block is to breaking (0..1), .y a random seed.
+// Crumpled-paper damage overlay (CrumpleView): a see-through sheet of soft
+// white crumpled paper laid over every damaged block, a hair bigger than the
+// block (or than a carved block's remaining shape). INSTANCE_CUSTOM.x is how
+// close the block is to breaking (0..1), .y a random 0..1 seed.
 //
-// The paper is a field of flat facets (a Voronoi pattern): each facet tilted
-// its own way and lit from one fixed direction, with a sharp crease where two
-// facets meet - which is what crumpled paper looks like. As the damage mounts
-// there are more, smaller, steeper facets and the sheet gets less see-through,
-// so a block goes from lightly creased to a crumpled ball just before it
-// breaks. Nothing animates: no flicker, no shimmer.
+// The look follows a photo of crumpled white paper: long, mostly diagonal
+// flat facets meeting at crisp creases, with a soft waviness across them,
+// lit softly so the sheet stays bright white with pale grey shadows and no
+// dark outlines. Each facet's tilt gives a normal, lit from one fixed
+// direction. As the damage mounts the facets get smaller and steeper, a
+// finer crumple appears inside them, and the sheet gets less see-through,
+// so a block goes from
+// a faint white wrinkle to wrapped in crumpled paper just before it breaks.
+// Nothing animates: no flicker, no shimmer.
 //
 // Each face gets its 2d coordinates from the MODEL-space normal (passed from
 // the vertex stage), so the pattern is pinned to the block and never swims
@@ -18,10 +21,27 @@ render_mode unshaded, cull_back, depth_draw_never, depth_test_default, blend_mix
 
 varying vec3 lp;
 varying vec3 onorm;
-varying float dmg;
-varying float seed;
+varying flat float dmg;    // (flat: per block, never interpolated)
+varying flat float seed;   // (flat: an interpolated seed wobbles in its last bits and fract() jumps -> streaks)
 
 const float GROW = 1.016;
+
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = hash12(i);
+	float b = hash12(i + vec2(1.0, 0.0));
+	float c = hash12(i + vec2(0.0, 1.0));
+	float d = hash12(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
 
 vec2 hash22(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -29,28 +49,32 @@ vec2 hash22(vec2 p) {
 	return fract((p3.xx + p3.yz) * p3.zy);
 }
 
-// nearest and second-nearest facet centres: x = F1, y = F2, zw = the nearest cell's id
-vec4 facets(vec2 p) {
+// Crumpled paper is flat facets meeting at crisp straight creases. A Voronoi
+// pattern on a squashed, turned grid gives long diagonal facets; each facet
+// gets its own tilt. Returns that tilt (the slope of the facet the point is
+// on); `tilt` scales how steep the facets are.
+vec2 facet_slope(vec2 uv, float density, float ang, float tilt, float s) {
+	mat2 rot = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang)));
+	vec2 p = rot * uv * density;
+	p.x *= 0.5;                                   // facets twice as long as they are wide
+	p += vec2(s, s * 0.73);
 	vec2 ip = floor(p);
 	vec2 fp = fract(p);
-	float f1 = 8.0;
-	float f2 = 8.0;
+	float best = 8.0;
 	vec2 id = vec2(0.0);
 	for (int j = -1; j <= 1; j++) {
 		for (int i = -1; i <= 1; i++) {
 			vec2 g = vec2(float(i), float(j));
-			vec2 o = hash22(ip + g) * 0.85 + 0.075;
+			vec2 o = hash22(ip + g) * 0.8 + 0.1;
 			float d = length(g + o - fp);
-			if (d < f1) {
-				f2 = f1;
-				f1 = d;
+			if (d < best) {
+				best = d;
 				id = ip + g;
-			} else if (d < f2) {
-				f2 = d;
 			}
 		}
 	}
-	return vec4(f1, f2, id);
+	vec2 h = hash22(id + 0.37) - 0.5;
+	return h * 2.0 * tilt;
 }
 
 void vertex() {
@@ -75,36 +99,22 @@ void fragment() {
 		face = onorm.z > 0.0 ? 5.0 : 6.0;
 	}
 	uv += 0.5;
-	vec2 off = vec2(seed + face * 13.7, seed * 0.37 + face * 7.1);
-	// more, smaller facets the worse the damage
-	float density = mix(2.2, 5.5, dmg);
-	vec4 f = facets(uv * density + off);
-	vec2 h = hash22(f.zw + face);
-	float tilt = mix(0.35, 1.0, dmg);
-	vec3 fn = normalize(vec3((h - 0.5) * 2.0 * tilt, 1.0));
-	vec3 L = normalize(vec3(-0.45, 0.55, 0.7));
-	float lit = clamp(dot(fn, L), 0.0, 1.0);
-	// a second, finer crumple on top once it's badly hurt
-	float fine = 0.0;
-	if (dmg > 0.45) {
-		vec4 f2 = facets(uv * density * 2.3 + off.yx + 3.1);
-		vec2 h2 = hash22(f2.zw + face * 3.0);
-		fine = (h2.x - 0.5) * 0.35 * smoothstep(0.45, 0.9, dmg);
-		lit += fine;
-		float crease2 = 1.0 - smoothstep(0.0, 0.035, f2.y - f2.x);
-		lit -= crease2 * 0.18 * smoothstep(0.45, 0.9, dmg);
-	}
-	// the crease where two facets meet: a thin dark fold with a pale ridge beside it
-	float edge = f.y - f.x;
-	float fold = 1.0 - smoothstep(0.0, mix(0.035, 0.05, dmg), edge);
-	float ridge = (1.0 - smoothstep(0.03, 0.08, edge)) - fold;
-	vec3 paper = vec3(0.97, 0.94, 0.87);
-	vec3 shadow = vec3(0.42, 0.37, 0.31);
-	vec3 col = mix(shadow, paper, clamp(0.35 + 0.75 * lit, 0.0, 1.0));
-	col = mix(col, shadow * 0.7, fold * 0.85);
-	col = mix(col, vec3(1.0, 0.99, 0.95), clamp(ridge, 0.0, 1.0) * 0.5);
+	float s = fract(seed * 0.37 + face * 0.137) * 8.0;   // (small: keeps the hash exact on every GPU)
+	float ang = 0.785 + (fract(s * 0.31) - 0.5) * 0.9;   // mostly diagonal folds, turned a little per face
+	float tilt = mix(0.3, 0.7, dmg);
+	vec2 g = facet_slope(uv, mix(2.2, 3.6, dmg), ang, tilt, s);
+	g += facet_slope(uv, mix(4.5, 7.5, dmg), ang + 0.5, tilt * 0.45, s + 2.3) * smoothstep(0.2, 0.6, dmg);   // a finer crumple inside, once it's battered
+	// a soft waviness across the facets, so they aren't perfectly flat
+	g += vec2(vnoise(uv * 2.5 + s) - 0.5, vnoise(uv * 2.5 + s + 3.7) - 0.5) * 0.35;
+	vec3 fn = normalize(vec3(-g, 1.0));
+	vec3 L = normalize(vec3(-0.5, 0.6, 0.62));
+	float lit = clamp(dot(fn, L) * 0.7 + 0.4, 0.0, 1.0);   // (wrapped: soft, mostly bright)
+	// bright white paper, soft cool-grey shadows (no dark ink)
+	vec3 shadow = vec3(0.76, 0.77, 0.80);
+	vec3 paper = vec3(1.0, 0.995, 0.985);
+	vec3 col = mix(shadow, paper, smoothstep(0.35, 0.9, lit));
 	ALBEDO = col;
-	// see-through: barely there on a first knock, most of the way opaque on a last one
-	float a = mix(0.16, 0.62, dmg) + fold * mix(0.25, 0.3, dmg) + (1.0 - lit) * 0.12;
-	ALPHA = clamp(a, 0.0, 0.85) * smoothstep(0.0, 0.05, dmg);
+	// see-through: a faint veil on a first knock, mostly paper on a last one
+	float a = mix(0.28, 0.68, dmg) + (1.0 - lit) * mix(0.05, 0.12, dmg);
+	ALPHA = clamp(a, 0.0, 0.82) * smoothstep(0.0, 0.05, dmg);
 }

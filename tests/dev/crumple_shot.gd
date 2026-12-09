@@ -38,9 +38,10 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 40
 	add_child(cam)
-	for shot: Array in [["above", Vector3(4.5, 4.0, 6.5)], ["below", Vector3(4.5, -3.5, -5.5)]]:
+	for shot: Array in [["above", Vector3(4.5, 4.0, 6.5), Vector3(4.5, 0.5, 0.5)], ["below", Vector3(4.5, -3.5, -5.5), Vector3(4.5, 0.5, 0.5)],
+			["close", Vector3(9.6, 1.6, 2.1), Vector3(8.5, 0.5, 0.5)], ["close_light", Vector3(3.4, 1.4, 1.9), Vector3(2.5, 0.5, 0.5)]]:
 		cam.position = shot[1]
-		cam.look_at(Vector3(4.5, 0.5, 0.5))
+		cam.look_at(shot[2])
 		for f in 8:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("%s/crumple_%s.png" % [dir, shot[0]])
