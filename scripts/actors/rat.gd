@@ -66,6 +66,8 @@ var slow := 0.0
 var knock := 0.0
 var shrooms := 0                  # mushrooms in the Mushroom Bag (gear)
 var shroom_t := 0.0               # a mushroom boost: seconds left of faster running and stamina refill
+var haul := 0.0                  # Capture the Cheese: carrying a Giant Cheese Wheel overhead, this share of full speed (0 = not carrying one)
+var haul_tired := false           # ...and the stalemate spotlight is on: no dash stamina while you carry it
 var relay_t := 0.0                # a Relay Boost (caught a teammate's pass): seconds left of faster running
 var dash_t := 0.0
 var dash_glide := false          # a dash's extra speed still bleeding off (fast: Config.DASH_DRAG)
@@ -251,6 +253,8 @@ func move_speed() -> float:
 		s *= 1.6
 	if holding >= 0:
 		s *= Config.GLOVES_CARRY_SPEED   # (a teammate overhead)
+	if haul > 0.0:
+		s *= haul                        # (a Giant Cheese Wheel overhead: Team Haul sets the share)
 	if shroom_t > 0.0:
 		s *= Config.SHROOM_SPEED          # (a mushroom boost)
 	if relay_t > 0.0:
@@ -468,11 +472,15 @@ func _step_motion(dt: float) -> void:
 		on_ladder = false
 		jumps_left = 1
 
-	var dash_cost := Config.DASH_CARRY_COST if carried > 0 else Config.DASH_COST
+	var dash_cost := Config.DASH_CARRY_COST if carried > 0 or haul > 0.0 else Config.DASH_COST
+	if haul > 0.0 and haul_tired:
+		stamina = 0.0   # (Capture the Cheese stalemate: a wheel carrier can't dash)
 	if dash_pressed and dash_cd <= 0.0 and stamina >= dash_cost:
 		var dir := w.normalized() if w.length() > 0.1 else Vector3(-sin(yaw), 0, -cos(yaw))
 		# hauling cheese: a weaker burst the more you carry, and it costs more
 		var burst := DASH_SPEED * float(Config.DASH_CARRY[mini(carried, Config.DASH_CARRY.size() - 1)])
+		if haul > 0.0:
+			burst *= Config.CTC_DASH   # (a Giant Cheese Wheel: a weak shuffle of a dash)
 		# additive: the burst goes on top of the speed you already have (whatever
 		# part of it runs the other way is lost, so a dash can still turn you)
 		var along := maxf(0.0, Vector3(vel.x, 0, vel.z).dot(dir)) * Config.DASH_KEEP

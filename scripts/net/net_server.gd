@@ -596,6 +596,8 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["ca"] = m.cats.snapshot()
 	if m.menagerie.on:
 		snap["mm"] = m.menagerie.snapshot()
+	if m.capture.on:
+		snap["cw"] = m.capture.snapshot()   # (Capture the Cheese: the two wheels)
 	if m.setup_phase.enabled():
 		snap["su"] = m.setup_phase.left   # (Setup Phase: seconds left; 0 once it's over)
 	if with_names:
@@ -633,4 +635,5 @@ func _private(r: Rat) -> Dictionary:
 	return {"ad": Net.admins.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "ho": [r.held_obj, r.held_uid],
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades}
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
+		"hl": [r.haul, r.haul_tired]}

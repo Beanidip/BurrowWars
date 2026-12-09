@@ -8,7 +8,7 @@ func _ready() -> void:
 	for i in 10:
 		await get_tree().process_frame
 	var menu: MainMenu = main.menu
-	for shot: String in ["race", "scrap", "menagerie", "host_race", "host_menagerie"]:
+	for shot: String in ["race", "scrap", "capture_the_cheese", "menagerie", "host_race", "host_capture_the_cheese", "host_menagerie"]:
 		var mode := shot.trim_prefix("host_")
 		menu._mode = mode
 		menu._hosting = shot.begins_with("host_")

@@ -82,6 +82,8 @@ func _ready() -> void:
 	top_v.add_child(title)
 	var mine := me != null and me.team == m.winner
 	var cheer := "The scrap heap is yours. Squeak with pride!" if m.scrap_race else "The golden cheese is yours. Squeak with pride!"
+	if m.capture.on:
+		cheer = "Both wheels, one pedestal. Squeak with pride!"
 	if mm:
 		mine = m.winner == 0
 		cheer = "The colony held out against the machines. Squeak with pride!"
@@ -93,6 +95,9 @@ func _ready() -> void:
 	if mm:
 		line = "Nights survived %d        Machines scrapped %d        Cheese left %d        Match time %d:%02d" % [
 			m.menagerie.nights_done, m.menagerie.killed, m.scores[0], int(m.time) / 60, int(m.time) % 60]
+	elif m.capture.on:
+		line = "CAPTURE THE CHEESE   Blue %d  -  %d Red wheels captured        Match time %d:%02d" % [
+			m.scores[0], m.scores[1], int(m.time) / 60, int(m.time) % 60]
 	elif m.scrap_race:
 		line = "SCRAP RACE   Blue %d  -  %d Red scrap        Cheese banked %d - %d (scrap value x%.2f / x%.2f)        Match time %d:%02d" % [
 			m.scores[0], m.scores[1], m.vault[0], m.vault[1], m.multiplier(0), m.multiplier(1), int(m.time) / 60, int(m.time) % 60]
@@ -158,6 +163,8 @@ func objective_line() -> String:
 			else "The machines emptied the vault on night %d" % maxi(1, m.menagerie.day)
 	if m.scrap_race:
 		return "%s banked %d scrap first (goal %d)" % [Match.TEAM_NAMES[team], m.scores[team], m.goal]
+	if m.capture.on:
+		return "%s captured the enemy wheel %d time%s first (goal %d)" % [Match.TEAM_NAMES[team], m.scores[team], "" if m.scores[team] == 1 else "s", m.goal]
 	return "%s banked %d cheese first (goal %d)" % [Match.TEAM_NAMES[team], m.scores[team], m.goal]
 
 
@@ -166,7 +173,10 @@ func my_part() -> String:
 	if me == null:
 		return ""
 	var bits: Array[String] = []
-	for k: String in (["machines", "scrap", "bonks"] if m.menagerie.on else (["scrapbank", "banked", "bonks", "blocks"] if m.scrap_race else ["banked", "mined", "bonks", "blocks"])):
+	var keys: Array = ["machines", "scrap", "bonks"] if m.menagerie.on else (["scrapbank", "banked", "bonks", "blocks"] if m.scrap_race else ["banked", "mined", "bonks", "blocks"])
+	if m.capture.on:
+		keys = ["captures", "returns", "bonks", "blocks"]
+	for k: String in keys:
 		var n := int(me.stats.get(k, 0))
 		if n > 0:
 			bits.append("%s %d" % [String(Match.STAT_NAMES[k]), n])
@@ -349,6 +359,8 @@ func _card(r: Rat, winners: bool) -> Control:
 		if Match.SCRAP_RACE_ONLY.has(k) and not m.scrap_race:
 			continue
 		if Match.MENAGERIE_ONLY.has(k) and not m.menagerie.on:
+			continue
+		if (Match.CAPTURE_ONLY.has(k) and not m.capture.on) or (Match.NOT_IN_CAPTURE.has(k) and m.capture.on):
 			continue
 		var n := UiKit.label(String(Match.STAT_NAMES[k]), 12, UiKit.INK_MUTED)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL

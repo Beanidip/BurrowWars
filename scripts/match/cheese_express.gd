@@ -71,7 +71,7 @@ static func base_spot(team: int) -> Vector3:
 
 
 static func live(m: Match) -> bool:
-	return not m.replica and not m.lobby and not m.free_mode and not m.over
+	return not m.replica and not m.lobby and not m.free_mode and not m.over and not m.capture.on
 
 
 static func touch(m: Match, p: Match.Pickup, key: Variant, team := -1, by := -1) -> void:

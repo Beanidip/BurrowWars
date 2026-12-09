@@ -153,7 +153,7 @@ Parsed by `DedicatedServer.parse_args()` (`scripts/net/dedicated_server.gd`); ar
 
 ```bash
 godot --headless --path . -- --server [--port 24565] [--name "My Server"] \
-      [--mode race|scrap] [--goal N] [--team-size N] [--skill 0|1|2] [--seed N] \
+      [--mode race|scrap|capture_the_cheese] [--goal N] [--team-size N] [--skill 0|1|2] [--seed N] \
       [--mutators meteors,low_gravity] [--free] [--round-break 15] [--lobby 30] \
       [--map path/to/saved.bwmap] [--transport ws] [--tls-cert cert.pem --tls-key key.pem] \
       [--status-port N] [--no-status] [--log-every 60]
@@ -165,9 +165,9 @@ BurrowWars.exe --headless -- --server        # from an exported build
 | `--server` | Run headless as a dedicated server (flag) |
 | `--port` | Default `Net.DEFAULT_PORT` = 24565 |
 | `--name` | Server name (cleaned by `Net.clean_name`); default "Burrow Wars server" |
-| `--mode` | Only `race` or `scrap`. Anything else (including `menagerie`) logs a warning and runs Cheese Races. Dedicated servers do not run the Menagerie or themed arenas. |
+| `--mode` | `race`, `scrap` or `capture_the_cheese` (aliases `ctc`, `capture`). Anything else (including `menagerie`) logs a warning and runs Cheese Races. Dedicated servers do not run the Menagerie or themed arenas. |
 | `--free` | Free Build (flag); overrides `--mode`, no lobby |
-| `--goal` | Cheese goal clamped 1..250 (default 10); Scrap Race 10..100000 (default `Config.SCRAP_GOAL` = 300) |
+| `--goal` | Cheese goal clamped 1..250 (default 10); Scrap Race 10..100000 (default `Config.SCRAP_GOAL` = 300); Capture the Cheese captures 1..10 (`CTC_GOAL_MAX`, default `Config.CTC_GOAL` = 3) |
 | `--team-size` | 1..16 (default 4); bots fill empty seats, joining players take a bot's seat |
 | `--skill` | 0..2 -> `bot_rest` 7.0 / 3.0 / 0.0 (default 1) |
 | `--seed` | Fixes the first map only |
@@ -408,19 +408,21 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 |---|---|---|---|
 | Cheese Race | `race` | First team to `goal` banked cheese (`Match._check_win`) | `Match` |
 | Scrap Race | `scrap` | First to the scrap goal (default `SCRAP_GOAL` 300); banked cheese raises the team's scrap value (`SCRAP_CHEESE_REF` 8, `GROWTH_BONUS` 1.5) | `Match._bank_scrap`, `Match.vault` |
+| Capture the Cheese | `capture_the_cheese` (`CaptureSystem.MODE`) | First to `goal` captures (default `CTC_GOAL` 3, 1-10): the enemy's Giant Cheese Wheel onto your pedestal while yours is home | `CaptureSystem` (`scripts/match/capture.gd`) |
 | Mechanical Menagerie | `menagerie` | Survive `mm_days` nights (default `MM_DAYS` 5; 0 = endless); lose when the vault hits 0 | `MenagerieSystem` |
 | Free Build | `free` | None; class `maestro` (flight, unlimited) | `Match.free_mode` |
 | Lobby playground | `lobby` | None; before a hosted / dedicated round (`Match.lobby_settings`) | `Match.lobby` |
 | Learn to Play | `race` + `tutorial: true` | Goal 1 | `TutorialGuide` (`scripts/match/tutorial.gd`) |
 
-`Match.mode_name()` returns `lobby`, `free`, `menagerie`, `scrap` or `race`
-(`ServerList.MODES` has display names). Raid rule (race and scrap): stand in the enemy base
+`Match.mode_name()` returns `lobby`, `free`, `menagerie`, `capture_the_cheese`, `scrap` or `race`
+(`ServerList.MODES` has display names). Raid rule (race and scrap; off in Capture the Cheese,
+where `cheese_in_vault` is always 0): stand in the enemy base
 `RAID_TIME` = 3.0 s to lift a banked cheese; a defender at home locks the vault.
 
 **Match-point music (newest, committed in `a03b5b8`; verify in play).** `Match.match_point()` is
 true when a team is within `Config.HURRY_POINTS` = 3 cheese of the goal (Cheese Race) or within
-`HURRY_SCRAP_SHARE` = 0.1 of the scrap goal (Scrap Race); never in the Menagerie, lobby or Free
-Build. `GameSession._process` calls `Sfx.hurry(m.match_point())`, which tweens the music's
+`HURRY_SCRAP_SHARE` = 0.1 of the scrap goal (Scrap Race) or one capture from the goal (Capture
+the Cheese); never in the Menagerie, lobby or Free Build. `GameSession._process` calls `Sfx.hurry(m.match_point())`, which tweens the music's
 `pitch_scale` to `HURRY_PITCH` = 1.1. Test: `music_hurry`.
 
 ### 2.9 Mechanical Menagerie (`scripts/match/menagerie.gd`)
@@ -495,7 +497,8 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 | Teleporters | `Match._place_teleporter`, `tele_*` dictionaries | One set per rat |
 | Crumb trail | `crumb_trail.gd` | Cheese carriers drop crumbs |
 | Cheat code | `cheat_code.gd` | Typed in the playground: infinite materials for the next match |
-| Cheese Express | `cheese_express.gd` (`CheeseExpress`, static) | Loose cheese sent home by gizmos; see below |
+| Cheese Express | `cheese_express.gd` (`CheeseExpress`, static) | Loose cheese sent home by gizmos; see below (off in Capture the Cheese) |
+| Capture the Cheese | `capture.gd` (`CaptureSystem`, `Match.capture`), `capture_view.gd` (`CaptureView`) | The Giant Cheese Wheels; see below |
 
 **Cheese Express** (`scripts/match/cheese_express.gd`; branch `feat/cheese-express`). Player rules in
 `docs/GAME_DESIGN.md` "Cheese Express".
@@ -537,6 +540,79 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 - **Ribbon:** `engineer` / `CHEESE ENGINEER` is first in `Ribbons.LIST` (threshold 10).
 - **Tests:** `express_math`, `express_gizmos`, `express_bank_and_hijack`, `express_reset_and_sync`.
 - **Not done:** bots don't build Express contraptions on purpose (they only benefit by accident).
+
+**Capture the Cheese** (`scripts/match/capture.gd`, `CaptureSystem`; branch `feat/capture-the-cheese`).
+Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
+
+- **Switching it on:** `settings.mode == "capture_the_cheese"` (not in the lobby) sets
+  `Match.capture.on`; `Match.capture` exists in every mode (`on` false, `wheels` empty), so callers
+  just test `m.capture.on` / `m.capture.carrying(r)`. `Match.cheese_needed` returns 0 and
+  `Match._clear_cheese()` turns every `world.cheese_cells` block to dirt after the map is built
+  (arenas and imported maps too). `cheese_in_vault` is 0 (no raids), `_deposit` is skipped,
+  `CheeseExpress.live` is false, and Cheese Rain drops `CTC_RAIN_SCRAP` 8 scrap instead
+  (`ExtrasSystem.rain_cheese`).
+- **State:** `wheels[team]` (`CaptureSystem.Wheel`: `state` HOME / CARRIED / LOOSE, `carrier`,
+  `pos`, `vel`, `loose_t`, `lock_id` / `lock_t`, `paws`, `helpers`, `pulse_t`, `shoved`),
+  `stalemate_t`, `spotlight`. On a rat: `Rat.haul` (speed share while carrying a wheel; 0 = not
+  carrying, multiplied in `Rat.move_speed`) and `Rat.haul_tired` (stalemate: stamina is zeroed
+  every step, so no dash). A wheel carrier's dash costs `DASH_CARRY_COST` and bursts at
+  `CTC_DASH` 0.5.
+- **Rules (authority, `CaptureSystem.step`, called from `Match._tick` after the Menagerie):**
+  `_touches` - an enemy within `CTC_GRAB_RADIUS` 1.6 of a HOME or LOOSE wheel takes it (`grab`: not
+  during the Setup Phase, not while stunned / knocked / held / in a barrel / holding a rat; fx
+  `wheel_grab`, toast "Blue took Red's wheel!"); its own team touching a LOOSE wheel snaps it home
+  (`_return_home`, tally `returns`). `_step_carried` - the wheel rides 1.7 above the carrier;
+  teammates within `CTC_HAUL_RADIUS` 3.5 (not stunned, held or in a barrel) are `helpers`;
+  `paws` = 1 + helpers; `Rat.haul = haul_speed(paws)` from `CTC_HAUL` [0.45, 0.65, 0.80, 0.92];
+  fx `wheel_pulse` every `CTC_PULSE` 2.5 s; scoring (`_score`): carrier `in_base(r, r.team)` with
+  its own wheel HOME -> `scores` +1, tally `captures`, fx `wheel_capture`, the wheel back on its own
+  pedestal, `_check_win`. Own wheel away: a team toast every 4 s. Grabbed by gloves or climbing into
+  a cannon drops it. `_step_loose` - point physics like loose cheese (gravity, springs with a
+  sideways nudge, side springs, wall springs, conveyors, ice, water floats, one-block steps); lava,
+  y < -4 or `CTC_RETURN_TIME` 20 s untouched -> home. Stalemate: both wheels away from home for
+  `CTC_STALEMATE` 45 s -> `spotlight` true for the rest of the match, carriers `haul_tired`.
+- **Knocked loose:** `CaptureSystem.drop(r)` (2 s `CTC_DROP_LOCK` for that rat) is called beside
+  every `drop_carried` on a bonk (`try_bonk`), trap, TNT blast, lava touch (`_lava_touch`),
+  `drop_everything` (respawn, falls), rat removal, the cat paw (`cat_attack.gd`), crane / cannon
+  hits (`siege.gd`) and an admin team switch. There is no "Paperweight" item in the game; the
+  cat paw and blasts are the heavy hits.
+- **Heavy Shove:** `Match.drop_cheese` (G / hold L3) calls `capture.shove(r, look)` first when the
+  rat carries a wheel: speed `CTC_SHOVE_SPEED` 5.5 + lift `CTC_SHOVE_LIFT` 3.0, ground friction
+  `CTC_ROLL_FRICTION` 6 -> about 5.5 blocks; the shover is locked out `CTC_SHOVE_LOCK` 0.8 s, so a
+  teammate it rolls into catches it. On a replica the same call goes over the wire as the existing
+  `drop_cheese` action.
+- **Refusals:** teleporters ("No Giant Cheese Wheels through teleporters!", `_tele_check`), and the
+  crumb trail drops crumbs behind a wheel carrier.
+- **Wire (`Net.PROTOCOL` 18):** snapshot key `cw` = `CaptureSystem.snapshot()` (per wheel `[team,
+  state, carrier, x, y, z, paws, helpers, loose_t]`, then `[stalemate_t, spotlight]`), read by
+  `NetClient.on_snap` -> `CaptureSystem.apply` (which also sets `haul` on other rats for the look).
+  Private packet `hl` = `[haul, haul_tired]` so the carrier's own game moves at the haul speed.
+  Effects and toasts use the normal event stream. Stats `captures` / `returns` are in
+  `Match.STATS` (so `stats_packed` grew by two).
+- **Look:** `CaptureView` (made by `MatchView._ready` when `m.capture.on`): kraft drum pedestals
+  with a team-colour top, the wheel (cheese cylinder on its edge, wax rind band and ribbon in team
+  colour, a bow), a `x2 PAWS` `Label3D` badge, helper lines (`ImmediateMesh`), a confetti trail
+  while it is away, the pulse ring (no-depth billboard, from fx `wheel_pulse`) and the stalemate
+  spotlight (additive beam + no-depth "RED WHEEL" label, which also shows the PAWS count).
+  `MatchView._on_fx`: `wheel_grab` (the `toot` paper horn), `wheel_drop`, `wheel_shove`,
+  `wheel_return`, `wheel_capture` (`team_victory_fanfare`, firework), `stalemate` (soft alarm).
+  Shots: `tests/dev/capture_shot.tscn`.
+- **UI:** Game Setup has a fourth mode button (`MainMenu._ctc_goal`, saved as `ctc_goal`; the mode
+  description sits under the buttons); the HUD's intro toast, `Hud.capture_line()` (the line under
+  the scoreboard: "Our wheel: home - Their wheel: x2 PAWS", `STALEMATE`), a "You've got the wheel!"
+  cue; the results screen shows Wheels captured / Wheels returned (`Match.CAPTURE_ONLY`) and hides
+  cheese banked / mined / stolen (`NOT_IN_CAPTURE`).
+- **Bots** (`BotBrain._capture_retarget`, roles from `_capture_role`: about a third of each team's
+  bots on Defense when there are three or more): carrier -> `_head_home()`; our wheel taken ->
+  Defense (and anyone near, or everyone once our own carrier is home waiting) chases the thief
+  (`mode = "chase"`, `_chase_rat`); our wheel loose -> touch it home; a teammate carrying ->
+  Escort: bonk any enemy within `BOT_CTC_INTERCEPT` 9 of the carrier, else stay just behind it
+  (inside the Team Haul radius); otherwise Offense goes for the enemy wheel (bonking a guard near
+  their pedestal first) and Defense stands by our pedestal. Bots-only games are defensive: about
+  one capture every 5-8 simulated minutes on the default map.
+- **Tests:** `ctc_setup`, `ctc_grab_and_team_haul`, `ctc_setup_phase_blocks_grab`,
+  `ctc_heavy_shove`, `ctc_drop_and_return`, `ctc_scoring`, `ctc_stalemate`, `ctc_net_sync`,
+  `ctc_bots_play`.
 
 ### 2.12 Bots
 
@@ -616,7 +692,7 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
   `DEFAULT_URL` (the repo's `main` branch on GitHub), the `burrow_wars/server_list_url` project
   setting, or `BW_SERVER_LIST`. Each server's `StatusServer` answers `GET /status` with JSON
   (`DedicatedServer.status()`). The list is empty today.
-- `Net.PROTOCOL` = 17 (16 before Cheese Express): bump it whenever the wire format or block ids change.
+- `Net.PROTOCOL` = 18 (17 after Cheese Express, 18 with Capture the Cheese): bump it whenever the wire format or block ids change.
 
 ---
 
@@ -1017,9 +1093,10 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 ### 6.1 Branches and git
 
-- **Working branch: `feat/cheese-express`** (Cheese Express), cut from `feat/paper-office-ui-theme`
-  at `2f35e57`; both are pushed to origin. Merge it back into `feat/paper-office-ui-theme` when the
-  user is happy with it.
+- **Working branch: `feat/capture-the-cheese`** (Capture the Cheese), cut from
+  `feat/cheese-express` (Cheese Express, itself cut from `feat/paper-office-ui-theme` at `2f35e57`);
+  all three are pushed to origin. Merge them back into `feat/paper-office-ui-theme` when the user
+  is happy with them.
 - `origin/main` is at `119f2d9` "Windows build: stamp version 2.3.0" - the v2.3.0 exe build - and
   is behind the working branch. The local `main` ref in this clone is older still (`d92fd47`);
   fetch before comparing.
@@ -1070,6 +1147,7 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 
 | Change | Where | Commit |
 |---|---|---|
+| **Capture the Cheese** (branch `feat/capture-the-cheese`): a fourth mode - steal the enemy's Giant Cheese Wheel and bring it to your pedestal while yours is home; Team Haul speeds (45/65/80/92%), Heavy Shove, drops on bonks / traps / lava, instant return and 20 s auto-return, 45 s stalemate spotlight; setup page, `--mode capture_the_cheese`, HUD line, results tallies, bots with Offense / Escort / Defense roles | `CaptureSystem`, `CaptureView`, `Rat.haul`, `Config.CTC_*`, `BotBrain._capture_retarget`; `Net.PROTOCOL` 18; tests `ctc_*` | (this commit) |
 | **Cheese Express** (branch `feat/cheese-express`): loose cheese moved by springs, wall springs, conveyors, Impulse Grenades or a cannon glows and banks itself in any base, with bonus scrap (net distance x unique gizmos) to that team's pool; callouts, hijacks, CHEESE ENGINEER ribbon | `CheeseExpress`, `Match._step_pickups`, `Match.gizmo_team`, `SiegeSystem.barrel_cheese`, `MatchView._express_look`; `Net.PROTOCOL` 17; tests `express_*` | (this commit) |
 | Spectator camera (F6 follow / free, auto-follow when knocked out), F1 hide HUD, admin panel (F7: kick, ban, team, home, end match, pause bots, message, make admin, server password) | `SpectatorCam`, `PlayerController.spectate`, `AdminTools`, `AdminPanel`, `Net.admins/banned/admin_password`; tests `spectator_cam`, `admin_tools` | (this commit) |
 | Colony bots repair and upgrade sentries and buy their own tool upgrades; machine hp x 0.9, speed x 0.7 (`MM_AUTO_SPEED`) | `BotBrain` (`tinker`, `_shop`), `Config.BOT_MM_*`, `MM_HP_MULT`; test `menagerie_bots_tinker` | (this commit) |

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - Capture the Cheese (branch `feat/capture-the-cheese`)
+
+| Change | Files |
+|---|---|
+| **Capture the Cheese**, a fifth mode: each base pedestal holds a Giant Cheese Wheel with a team-colour wax rind. Touch the enemy wheel to hoist it, carry it onto your own pedestal while your wheel is home to score. First to 3 (1-10). No loose cheese spawns; scrap still funds defences and breach tools | `scripts/match/capture.gd` (new), `scripts/match/capture_view.gd` (new), `scripts/match/match.gd`, `scripts/core/config.gd` (`CTC_*`) |
+| **Team Haul**: a carrier moves at 45% alone, 65% / 80% / 92% with 2 / 3 / 4+ rats within 3.5 blocks; half-strength dash, crumb and confetti trail, a pulsing marker every 2.5 s, an `x2 PAWS` badge with helper lines; no teleporters | `scripts/match/capture.gd`, `scripts/actors/rat.gd` |
+| **Heavy Shove** (G / hold L3 while carrying): rolls the wheel 5-6 blocks forward onto springs, conveyors or a teammate | `scripts/match/capture.gd` |
+| **Drops and returns**: bonks, traps, blasts, the cat paw, siege hits and lava knock the wheel loose (2 s lockout for the old carrier). A defender touching their dropped wheel snaps it home; untouched it returns after 20 s | `scripts/match/capture.gd`, `scripts/match/match.gd`, `scripts/match/cat_attack.gd`, `scripts/match/siege.gd` |
+| **Anti-stalemate**: when both wheels have been held for 45 s, both get a through-wall spotlight and carriers lose dash stamina | `scripts/match/capture.gd`, `scripts/match/capture_view.gd` |
+| **Bots** split into offense, escort (hug the carrier, intercept chasers) and defense (guard the pedestal, return the wheel) | `scripts/bots/bot_brain.gd` |
+| Setup page mode button, `--mode capture_the_cheese` on dedicated servers, server list, scoreboard and ribbon line, results tallies (Wheels captured / returned), Cheese Rain drops scrap in this mode; `Net.PROTOCOL` 18 | `scripts/ui/main_menu.gd`, `scripts/net/dedicated_server.gd`, `scripts/ui/server_list.gd`, `scripts/ui/hud.gd`, `scripts/ui/results_screen.gd`, `scripts/match/extras.gd`, `scripts/net/` |
+| Tests `ctc_setup`, `ctc_grab_and_team_haul`, `ctc_setup_phase_blocks_grab`, `ctc_heavy_shove`, `ctc_drop_and_return`, `ctc_scoring`, `ctc_stalemate`, `ctc_net_sync`, `ctc_bots_play`; screenshot rig `tests/dev/capture_shot.tscn` | `tests/`, `docs/` |
+
 ## Unreleased - Cheese Express (branch `feat/cheese-express`)
 
 | Change | Files |

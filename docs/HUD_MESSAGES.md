@@ -51,6 +51,13 @@ The how-to notes above the pockets are separate (see **Quick tips** in `CONTROLS
 | TRICK SHOT! (Dm × M) +N SCRAP | ...3-4 gizmos (vault confetti) |
 | RUBE GOLDBERG! (Dm × M) +N SCRAP | ...5+ gizmos (mini fanfare) |
 | PIPELINE HIJACKED! +N SCRAP | The other team's Express cheese lands in a base |
+| <Team> took <Team>'s wheel! | Capture the Cheese: a rat grabs the enemy wheel |
+| <Team> dropped <Team>'s wheel! | The carrier is bonked, trapped, blasted or burned |
+| <Team>'s wheel is home. | A defender returns it, or 20 s pass untouched |
+| <Team> CAPTURED <Team>'s wheel for <Team>!  (B-R) | A capture scores |
+| Get your own wheel back to score! | Carrier at home while their own wheel is away (every 4 s) |
+| STALEMATE! Both wheels light up and dash is gone | Both wheels held for 45 s |
+| No Giant Cheese Wheels through teleporters! | A carrier steps on a teleporter |
 
 ## Hazards and knockouts
 

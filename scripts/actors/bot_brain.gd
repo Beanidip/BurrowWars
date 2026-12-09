@@ -21,6 +21,7 @@ var errand_t := 0.0
 var errand_rat := -1
 var target := Vector3.ZERO
 var target_cell := Vector3i(-1, -1, -1)
+var _chase_rat := -1             # Capture the Cheese: the rat a "chase" is after
 var retarget_t := 0.0
 var detour_t := 0.0
 var detour_dir := Vector3i(1, 0, 0)
@@ -98,7 +99,11 @@ func think(dt: float) -> void:
 	if retarget_t <= 0.0:
 		retarget_t = 0.8 + rng.randf() * 0.4
 		_retarget()
-	if mode == "chase":
+	if mode == "chase" and m.capture.on:
+		var prey := m.rat_by_id(_chase_rat)   # (Capture the Cheese: whoever we went after)
+		if prey != null:
+			target = prey.position
+	elif mode == "chase":
 		var carrier: Variant = _pick_carrier()   # keep up with it between retargets
 		if carrier != null:
 			target = carrier
@@ -183,6 +188,9 @@ func _retarget() -> void:
 			mode = "defend"
 			target = home + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
 			return
+	if m.capture.on and not m.free_mode:
+		_capture_retarget()
+		return
 	var enemy := 1 - rat.team
 	if not m.free_mode and rat.carried == 0:
 		# defend: someone is in our vault and we are close enough to matter
@@ -214,21 +222,7 @@ func _retarget() -> void:
 	var far := cheese == null or (cheese as Vector3).distance_to(rat.position) > 12.0
 	var hauling := m.scrap_race and rat.scrap_held >= Config.BOT_SCRAP_HAUL   # Scrap Race: time to bank it
 	if (rat.carried > 0 and (full or far or mode == "raid")) or hauling:
-		mode = "home"
-		var zone := MapGenerator.base_zone(rat.team)
-		var gate := MapGenerator.approach_point(rat.team)
-		# front edge of the platform: the first spot that counts as "home"
-		var door := Vector3(clampf(gate.x, zone.position.x + 0.5, zone.end.x - 0.5), zone.position.y,
-			clampf(gate.z, zone.position.z + 0.5, zone.end.z - 0.5))
-		var flat := Vector2(rat.position.x - gate.x, rat.position.z - gate.z).length()
-		var to_door := Vector2(rat.position.x - door.x, rat.position.z - door.z).length()
-		if not final_run and flat < 1.5 and rat.position.y > MapGenerator.GROUND - 0.5:
-			final_run = true
-		elif final_run and rat.position.y < MapGenerator.GROUND - 1.5 and to_door > 5.0:
-			final_run = false   # fell into a hole far from home: regroup at the gate
-		# (fallen in close to the door, e.g. a moat dug around the base: keep
-		# heading for the door and build, jump or jet up out of it)
-		target = door if final_run else gate
+		_head_home()
 		return
 	final_run = false
 	var cheese_cell := target_cell
@@ -243,6 +237,133 @@ func _retarget() -> void:
 		target = cheese
 	else:
 		target = Vector3(VoxelWorld.SX * 0.5, 20.0, VoxelWorld.SZ * 0.5)
+
+
+func _head_home() -> void:
+	## Carrying something home: to the gate in front of our base, then
+	## straight onto the platform.
+	mode = "home"
+	var zone := MapGenerator.base_zone(rat.team)
+	var gate := MapGenerator.approach_point(rat.team)
+	# front edge of the platform: the first spot that counts as "home"
+	var door := Vector3(clampf(gate.x, zone.position.x + 0.5, zone.end.x - 0.5), zone.position.y,
+		clampf(gate.z, zone.position.z + 0.5, zone.end.z - 0.5))
+	var flat := Vector2(rat.position.x - gate.x, rat.position.z - gate.z).length()
+	var to_door := Vector2(rat.position.x - door.x, rat.position.z - door.z).length()
+	if not final_run and flat < 1.5 and rat.position.y > MapGenerator.GROUND - 0.5:
+		final_run = true
+	elif final_run and rat.position.y < MapGenerator.GROUND - 1.5 and to_door > 5.0:
+		final_run = false   # fell into a hole far from home: regroup at the gate
+	# (fallen in close to the door, e.g. a moat dug around the base: keep
+	# heading for the door and build, jump or jet up out of it)
+	target = door if final_run else gate
+
+
+func _capture_retarget() -> void:
+	## Capture the Cheese: every bot takes a role each retarget, from where
+	## the two wheels are.
+	##  - Carrying the enemy wheel: home (it scores on our pedestal).
+	##  - Our wheel taken: Defense chases its carrier down; our wheel loose:
+	##    the nearest go and touch it (it snaps home).
+	##  - A teammate hauling theirs: the nearest go Escort (close enough to
+	##    count for Team Haul, bonking chasers on the way).
+	##  - Otherwise Offense goes for the enemy wheel (on its pedestal: a run at
+	##    their base; loose: grab it), and Defense guards our pedestal.
+	var cap := m.capture
+	var enemy := 1 - rat.team
+	var ours: CaptureSystem.Wheel = cap.wheels[rat.team]
+	var theirs: CaptureSystem.Wheel = cap.wheels[enemy]
+	if cap.carrying(rat):
+		_head_home()
+		return
+	final_run = false
+	var role := _capture_role()
+	if ours.state == CaptureSystem.CARRIED:
+		var thief := m.rat_by_id(ours.carrier)
+		# (our carrier already home, waiting for our wheel: everyone goes to get it back)
+		var waiting := theirs.state == CaptureSystem.CARRIED and m.rat_by_id(theirs.carrier) != null \
+			and m.in_base(m.rat_by_id(theirs.carrier), rat.team)
+		if thief != null and (role != "offense" or waiting or thief.position.distance_to(rat.position) < 20.0):
+			mode = "chase"
+			_chase_rat = thief.id
+			target = thief.position
+			return
+	if ours.state == CaptureSystem.LOOSE and (role != "offense" or ours.pos.distance_to(rat.position) < 25.0):
+		mode = "seek"
+		target = ours.pos
+		return
+	if theirs.state == CaptureSystem.CARRIED:
+		var mate := m.rat_by_id(theirs.carrier)
+		if mate != null and role != "defense":
+			# Escort: bonk anyone closing in on the carrier first...
+			var chaser := _capture_foe_near(mate.position, Config.BOT_CTC_INTERCEPT)
+			if chaser != null:
+				mode = "chase"
+				_chase_rat = chaser.id
+				target = chaser.position
+				return
+			# ...else hug the carrier (just behind, a little to one side)
+			mode = "defend"
+			var back := Vector3(sin(mate.yaw), 0.0, cos(mate.yaw)) * 1.6
+			var side := Vector3(-back.z, 0.0, back.x) * (0.6 if rat.id % 2 == 0 else -0.6)
+			target = mate.position + back + side
+			return
+	if role == "defense":
+		mode = "defend"
+		var c := MapGenerator.base_center(rat.team)
+		target = c + Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3))
+		return
+	# Offense: go and take their wheel
+	if theirs.state == CaptureSystem.LOOSE:
+		mode = "seek"
+		target = theirs.pos
+		return
+	if theirs.state == CaptureSystem.HOME:
+		var zone := MapGenerator.base_zone(enemy)
+		# a guard on their pedestal: bonk it out of the way first (a stunned
+		# guard can't snap the wheel back)
+		var guard := _capture_foe_near(theirs.pos, Config.BOT_CTC_INTERCEPT * 0.6)
+		if guard != null and guard.position.distance_to(rat.position) < 14.0:
+			mode = "chase"
+			_chase_rat = guard.id
+			target = guard.position
+			return
+		if zone.grow(0.5).has_point(rat.position + Vector3(0, 0.3, 0)):
+			mode = "defend"   # (in their base: straight at the pedestal)
+		else:
+			mode = "raid"
+		target = CaptureSystem.home_spot(enemy) - Vector3(0, 1.0, 0)
+		return
+	mode = "defend"
+	target = MapGenerator.base_center(rat.team)
+
+
+func _capture_foe_near(p: Vector3, radius: float) -> Rat:
+	## The nearest enemy on its feet within `radius` of p (not stunned).
+	var best: Rat = null
+	var bd := radius
+	for o in m.rats:
+		if o.team == rat.team or o.stun > 0.0 or o.knock > 0.0:
+			continue
+		var d := o.position.distance_to(p)
+		if d < bd:
+			bd = d
+			best = o
+	return best
+
+
+func _capture_role() -> String:
+	## About a third of the team (at least one, when there are three or more)
+	## stays back on Defense; the rest play Offense (and Escort a carrier).
+	var mates: Array[int] = []
+	for o in m.rats:
+		if o.team == rat.team and o.is_bot:
+			mates.append(o.id)
+	mates.sort()
+	var i := mates.find(rat.id)
+	var n := mates.size()
+	var defenders := 0 if n < 3 else maxi(1, n / 3)
+	return "defense" if i >= n - defenders else "offense"
 
 
 var _build_t := 0.0
@@ -335,7 +456,7 @@ func _pick_carrier() -> Variant:
 	var best_d := Config.WINDUP_CHASE
 	var spots: Array[Vector3] = []
 	for other in m.rats:
-		if other.team != rat.team and other.carried > 0:
+		if other.team != rat.team and (other.carried > 0 or m.capture.carrying(other)):
 			spots.append(other.position)
 	for w in m.windup.walkers:
 		if w.team != rat.team:

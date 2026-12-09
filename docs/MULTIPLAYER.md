@@ -90,9 +90,9 @@ On Windows: `BurrowWars.exe --headless -- --server`.
 |---|---|---|
 | `--port N` | 24565 | UDP port. Run several servers on one machine with different ports. |
 | `--name "..."` | Burrow Wars server | Shown to players (16 characters max). |
-| `--mode scrap` | race | Scrap Race instead of a Cheese Race: teams race to bank scrap. Any other mode name (the Menagerie is not a server mode) is reported in the log once, and the server runs Cheese Races. |
+| `--mode scrap` | race | Scrap Race instead of a Cheese Race: teams race to bank scrap. `--mode capture_the_cheese` (or `ctc`, `capture`) runs Capture the Cheese. Any other mode name (the Menagerie is not a server mode) is reported in the log once, and the server runs Cheese Races. |
 | `--mutators meteors,lava_rise` | none | Match options, comma-separated. Extras: `meteors` (Meteor Shower), `lava_rise`, `flash_freeze`, `fungal` (Fungal Outbreak), `cat_attack`. Modifiers: `setup_phase`, `super_springs`, `low_gravity`, `tnt_madness`, `class_roulette`, `scrap_rush`, `fragile_world`, `cheese_rain`. |
-| `--goal N` | 10 | Cheese to win a round (1-250). The map always holds at least 2.5x the goal. With `--mode scrap`, the scrap goal (default 300). |
+| `--goal N` | 10 | Cheese to win a round (1-250). The map always holds at least 2.5x the goal. With `--mode scrap`, the scrap goal (default 300). With `--mode capture_the_cheese`, captures to win (default 3, 1-10). |
 | `--team-size N` | 4 | Seats per team, bots included (1-16). |
 | `--skill 0/1/2` | 1 | Bot skill: relaxed, normal, fierce. |
 | `--round-break S` | 15 | Seconds between a win and the next map. |

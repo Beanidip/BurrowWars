@@ -174,6 +174,8 @@ func on_snap(s: Dictionary) -> void:
 	m.cats.apply(s.get("ca", []))
 	if s.has("mm"):
 		m.menagerie.apply(s["mm"])
+	if s.has("cw"):
+		m.capture.apply(s["cw"])
 	if s.get("su") is float:
 		m.setup_phase.apply_remote(s["su"])
 	var pads: Variant = s.get("tp", [])
@@ -381,6 +383,10 @@ func on_private(p: Dictionary) -> void:
 	r.shrooms = int(p.get("bag", r.shrooms))
 	r.mm_hits = int(p.get("mh", r.mm_hits))
 	r.mm_grace = float(p.get("mg", r.mm_grace))
+	var hl: Variant = p.get("hl")
+	if hl is Array and (hl as Array).size() == 2:
+		r.haul = float(hl[0])        # (Capture the Cheese: our own game moves us at the haul speed)
+		r.haul_tired = bool(hl[1])
 	r.upgrades = p.get("up", r.upgrades)   # (Menagerie tool upgrades: the Workshop shows their tiers)
 	if r.gear == "gloves" and float(p.get("gc", -1.0)) >= 0.0:
 		r.gear_cd = float(p["gc"])   # (the gloves' cooldown is the server's: a drop or break-free starts it there)

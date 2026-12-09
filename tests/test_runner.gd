@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -10710,3 +10710,277 @@ func test_express_reset_and_sync() -> void:
 	rep.free()
 	end(m)
 
+
+
+# ================================================================== Capture the Cheese
+
+func ctc_match(extra: Dictionary = {}) -> Match:
+	var s := {"mode": CaptureSystem.MODE, "goal": 3}
+	s.merge(extra, true)
+	return new_match(s)
+
+
+func test_ctc_setup() -> void:
+	## The mode: two wheels on their pedestals, no loose cheese anywhere, no
+	## vault to raid, and the one name everything shares.
+	var m := ctc_match()
+	check(m.capture.on and m.mode_name() == "capture_the_cheese", "Capture the Cheese is on (%s)" % m.mode_name())
+	check(m.world.cheese_cells.is_empty(), "no cheese on the map (%d)" % m.world.cheese_cells.size())
+	check(Match.cheese_needed({"mode": CaptureSystem.MODE, "goal": 3}) == 0, "the map needs no cheese")
+	check(m.capture.wheels.size() == 2, "two wheels")
+	for t in 2:
+		var w: CaptureSystem.Wheel = m.capture.wheels[t]
+		check(w.team == t and w.state == CaptureSystem.HOME and w.pos == CaptureSystem.home_spot(t), "team %d's wheel waits on its pedestal" % t)
+		check(m.cheese_in_vault(t) == 0, "nothing for a vault raid")
+	check(ServerList.describe({"players": 2, "max_players": 8, "mode": "capture_the_cheese", "score": [1, 0], "goal": 3}).contains("Capture the Cheese 1-0 (to 3)"),
+		"the server list names it")
+	var other := new_match()
+	check(not other.capture.on and other.capture.wheels.is_empty(), "off in a Cheese Race")
+	end(other)
+	end(m)
+
+
+func test_ctc_grab_and_team_haul() -> void:
+	## Touching the enemy wheel hoists it (and tells everyone); the carrier
+	## runs at 45% alone, 65 / 80 / 92% with 1 / 2 / 3+ teammates close by.
+	check(is_equal_approx(CaptureSystem.haul_speed(1), 0.45) and is_equal_approx(CaptureSystem.haul_speed(2), 0.65)
+		and is_equal_approx(CaptureSystem.haul_speed(3), 0.80) and is_equal_approx(CaptureSystem.haul_speed(4), 0.92)
+		and is_equal_approx(CaptureSystem.haul_speed(7), 0.92), "the Team Haul table")
+	var m := ctc_match()
+	var notes: Array[String] = []
+	m.toast.connect(func(t: String, _team: int) -> void: notes.append(t))
+	var thief := m.spawn_rat(0, "digger", false)
+	thief.position = CaptureSystem.home_spot(1) - Vector3(0, 1.3, 0)   # (Blue, on Red's pedestal)
+	var free := thief.move_speed()
+	m.step(DT)
+	var w: CaptureSystem.Wheel = m.capture.wheels[1]
+	check(w.state == CaptureSystem.CARRIED and w.carrier == thief.id and m.capture.carrying(thief), "Blue hoisted Red's wheel")
+	check(notes.has("Blue took Red's wheel!"), "the sticky-note alert (%s)" % ", ".join(notes))
+	check(w.paws == 1 and is_equal_approx(thief.move_speed(), free * 0.45), "alone: 45%% speed (%.2f of %.2f)" % [thief.move_speed(), free])
+	# a Red rat touching its own wheel on Blue's head does nothing; Red's home wheel stays put for Red
+	var mates: Array[Rat] = []
+	for i in 4:
+		var mate := m.spawn_rat(0, "digger", false)
+		mate.position = thief.position + Vector3(1.0 + i * 0.5, 0, 0)
+		mates.append(mate)
+	mates[3].position = thief.position + Vector3(Config.CTC_HAUL_RADIUS + 1.5, 0, 0)   # (too far to help)
+	m.step(DT)
+	check(w.paws == 4 and w.helpers.size() == 3, "three teammates close by: x4 PAWS (%d)" % w.paws)
+	check(is_equal_approx(thief.move_speed(), free * 0.92), "92%% speed (%.2f)" % thief.move_speed())
+	mates[2].position = thief.position + Vector3(10, 0, 0)
+	m.step(DT)
+	check(w.paws == 3 and is_equal_approx(thief.move_speed(), free * 0.80), "one walks off: x3, 80%%")
+	mates[1].stun = 1.0
+	m.step(DT)
+	check(w.paws == 2 and is_equal_approx(thief.move_speed(), free * 0.65), "a stunned helper doesn't count: x2, 65%%")
+	# a wheel carrier can't take a teleporter, and its dash is weak
+	check(m.capture.wheel_of(mates[0]) == null, "only the carrier has it")
+	end(m)
+
+
+func test_ctc_setup_phase_blocks_grab() -> void:
+	var m := ctc_match({"mutators": ["setup_phase"]})
+	check(m.setup_phase.active, "the setup phase is on")
+	var thief := m.spawn_rat(0, "scout", false)
+	thief.position = CaptureSystem.home_spot(1) - Vector3(0, 1.3, 0)
+	m.step(DT)
+	check(m.capture.wheels[1].state == CaptureSystem.HOME, "no stealing before the setup phase ends")
+	end(m)
+
+
+func test_ctc_heavy_shove() -> void:
+	## G (or hold L3) with the wheel: a short heavy roll 5-6 blocks forward,
+	## and the shover can't catch it straight back.
+	var m := ctc_match()
+	flat_arena(m, ARENA, 10)
+	var r := arena_rat(m, 0, "digger")
+	m.step(DT)
+	var w: CaptureSystem.Wheel = m.capture.wheels[1]
+	m.capture.grab(w, r)
+	r.yaw = -PI * 0.5   # (facing +x)
+	var start := r.position
+	check(m.drop_cheese(r, {}, Vector3(1, 0, 0)), "G shoves the wheel")
+	check(w.state == CaptureSystem.LOOSE and w.shoved and not m.capture.carrying(r) and r.haul == 0.0, "it's rolling, not carried")
+	r.position += Vector3(0, 0, -3)   # (step aside so we don't block it)
+	run(m, 2.5)
+	var dist := Vector2(w.pos.x - start.x, w.pos.z - start.z).length()
+	check(dist >= 5.0 and dist <= 6.5, "it rolled %.2f blocks (5-6)" % dist)
+	check(w.vel.length() < 0.1 and w.state == CaptureSystem.LOOSE, "and came to rest")
+	# a teammate it rolls into catches it
+	m.capture.grab(w, r)
+	r.position = start
+	var mate := arena_rat(m, 0, "digger", Vector3(5.5, 0, 0))
+	m.drop_cheese(r, {}, Vector3(1, 0, 0))
+	run(m, 1.5)
+	check(w.state == CaptureSystem.CARRIED and w.carrier == mate.id, "shoved into a teammate's paws")
+	end(m)
+
+
+func test_ctc_drop_and_return() -> void:
+	## A bonk knocks the wheel loose (2 s lockout for the carrier); a defender
+	## touching it snaps it home at once; left alone it rolls home after 20 s.
+	var m := ctc_match()
+	flat_arena(m, ARENA, 8)
+	var thief := arena_rat(m, 0, "digger")
+	var foe := arena_rat(m, 1, "digger", Vector3(1.0, 0, 0))
+	foe.position.z += 6.0
+	m.step(DT)
+	var w: CaptureSystem.Wheel = m.capture.wheels[1]
+	m.capture.grab(w, thief)
+	foe.position = thief.position + Vector3(1.0, 0, 0)
+	foe.bonk_cd = 0.0
+	m.try_bonk(foe, thief)
+	check(w.state == CaptureSystem.LOOSE and thief.haul == 0.0, "the bonk knocked it loose")
+	check(w.lock_id == thief.id and is_equal_approx(w.lock_t, Config.CTC_DROP_LOCK), "2 s before the carrier can take it back")
+	foe.position = thief.position + Vector3(0, 0, 7)   # (out of reach for now)
+	thief.stun = 0.0
+	thief.knock = 0.0
+	thief.position = w.pos - Vector3(0, 0.6, 0)
+	run(m, 0.5)
+	check(w.state == CaptureSystem.LOOSE, "the carrier can't snatch it straight back")
+	# a Red defender touching it: home at once
+	foe.stun = 0.0
+	foe.knock = 0.0
+	thief.position += Vector3(0, 0, -6)
+	foe.position = w.pos - Vector3(0, 0.6, 0)
+	m.step(DT)
+	check(w.state == CaptureSystem.HOME and w.pos == CaptureSystem.home_spot(1), "Red's touch snapped it home")
+	check(int(foe.stats.get("returns", 0)) == 1, "a return for the results screen")
+	# dropped and left alone: home by itself after 20 s
+	m.capture.grab(w, thief)
+	thief.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	foe.position = thief.position + Vector3(0, 0, 7)
+	m.step(DT)
+	m.capture.drop(thief)
+	thief.position += Vector3(0, 0, -7)
+	run(m, Config.CTC_RETURN_TIME - 1.0)
+	check(w.state == CaptureSystem.LOOSE, "still out after 19 s")
+	run(m, 1.5)
+	check(w.state == CaptureSystem.HOME, "home after 20 s untouched")
+	# lava, traps and the cat paw knock it loose too; a respawn leaves it behind
+	m.capture.grab(w, thief)
+	m.respawn(thief)
+	check(w.state == CaptureSystem.LOOSE, "a respawn drops it")
+	end(m)
+
+
+func test_ctc_scoring() -> void:
+	## Score by bringing the enemy wheel onto your pedestal while your own
+	## wheel is home; the captured wheel goes back on its own pedestal.
+	var m := ctc_match({"goal": 2})
+	var blue := m.spawn_rat(0, "digger", false)
+	var red := m.spawn_rat(1, "digger", false)
+	red.position = m.spawn_point(1, 3) + Vector3(0, 0, 3)
+	blue.position = Vector3(VoxelWorld.SX * 0.5, 30, VoxelWorld.SZ * 0.5)
+	m.step(DT)
+	var theirs: CaptureSystem.Wheel = m.capture.wheels[1]
+	var ours: CaptureSystem.Wheel = m.capture.wheels[0]
+	m.capture.grab(theirs, blue)
+	m.capture.grab(ours, red)   # (Red has ours)
+	red.position = Vector3(VoxelWorld.SX * 0.5, 30, VoxelWorld.SZ * 0.5 + 6)
+	blue.position = m.spawn_point(0, 0)
+	m.step(DT)
+	check(m.in_base(blue, 0) and m.scores[0] == 0 and theirs.state == CaptureSystem.CARRIED, "no score while our own wheel is away")
+	# our wheel comes home (a Blue touch after Red drops it)
+	m.capture.drop(red)
+	var guard := m.spawn_rat(0, "digger", false)
+	guard.position = ours.pos - Vector3(0, 0.6, 0)
+	run(m, 0.1)
+	check(ours.state == CaptureSystem.HOME, "our wheel is home again")
+	guard.position = Vector3(VoxelWorld.SX * 0.5, 30, 3)
+	m.step(DT)
+	check(m.scores[0] == 1 and int(blue.stats.get("captures", 0)) == 1, "a capture (%d)" % m.scores[0])
+	check(theirs.state == CaptureSystem.HOME and theirs.pos == CaptureSystem.home_spot(1) and not m.capture.carrying(blue), "their wheel is back on its own pedestal")
+	check(not m.over, "not over at 1 of 2")
+	# the second capture wins
+	blue.position = Vector3(VoxelWorld.SX * 0.5, 30, VoxelWorld.SZ * 0.5)
+	m.step(DT)
+	m.capture.grab(theirs, blue)
+	blue.position = m.spawn_point(0, 1)
+	m.step(DT)
+	check(m.over and m.winner == 0 and m.scores[0] == 2, "first to 2 wins")
+	end(m)
+
+
+func test_ctc_stalemate() -> void:
+	## Both wheels held away from home for 45 s: both get the spotlight for
+	## good, and carriers have no dash stamina.
+	var m := ctc_match()
+	flat_arena(m, ARENA, 8)
+	var blue := arena_rat(m, 0, "digger")
+	var red := arena_rat(m, 1, "digger", Vector3(0, 0, 6))
+	m.step(DT)
+	m.capture.grab(m.capture.wheels[1], blue)
+	run(m, 2.0)
+	check(m.capture.stalemate_t == 0.0, "one wheel out: no stalemate clock")
+	m.capture.grab(m.capture.wheels[0], red)
+	run(m, Config.CTC_STALEMATE - 1.0)
+	check(not m.capture.spotlight and blue.stamina > 0.0, "not yet at 44 s")
+	run(m, 1.5)
+	check(m.capture.spotlight, "the spotlight is on after 45 s")
+	check(blue.haul_tired and red.haul_tired and blue.stamina < Config.DASH_CARRY_COST and red.stamina < Config.DASH_CARRY_COST,
+		"carriers can't dash (stamina %.1f / %.1f)" % [blue.stamina, red.stamina])
+	m.capture.drop(blue)
+	blue.position += Vector3(0, 0, -6)   # (walks off and leaves it)
+	run(m, Config.CTC_RETURN_TIME + 1.0)
+	check(m.capture.wheels[1].state == CaptureSystem.HOME and m.capture.spotlight, "the spotlight stays on for good")
+	check(not blue.haul_tired, "a rat without a wheel is not tired")
+	end(m)
+
+
+func test_ctc_net_sync() -> void:
+	## The wheels travel in the snapshot, and a carrier's own game learns its
+	## haul speed from the private packet.
+	var m := ctc_match()
+	flat_arena(m, ARENA, 6)
+	var blue := arena_rat(m, 0, "digger")
+	var mate := arena_rat(m, 0, "digger", Vector3(1, 0, 0))
+	m.step(DT)
+	m.capture.grab(m.capture.wheels[1], blue)
+	m.step(DT)
+	var data := m.capture.snapshot()
+	var rep := Match.new()
+	rep.auto_step = false
+	add_child(rep)
+	rep.setup({"mode": CaptureSystem.MODE, "seed": 4242, "goal": 3}, false, true)
+	for r in m.rats:
+		var c := rep.spawn_rat(r.team, r.class_id, false, r.id)
+		c.position = r.position
+	rep.capture.apply(data)
+	var rw: CaptureSystem.Wheel = rep.capture.wheels[1]
+	check(rw.state == CaptureSystem.CARRIED and rw.carrier == blue.id and rw.paws == 2 and rw.helpers == [mate.id], "the replica sees the haul (x%d)" % rw.paws)
+	check(rep.capture.carrying(rep.rat_by_id(blue.id)), "and who is carrying")
+	check(rep.mode_name() == "capture_the_cheese", "the replica is in the mode too")
+	var srv := NetServer.new()
+	srv.m = m
+	var priv: Dictionary = srv._private(blue)
+	check(priv.has("hl") and is_equal_approx(float(priv["hl"][0]), 0.65), "the private packet carries the haul speed")
+	srv.free()
+	remove_child(rep)
+	rep.free()
+	end(m)
+
+
+func test_ctc_bots_play() -> void:
+	## Bots-only: offense takes the enemy wheel, escorts haul it home, and a
+	## capture is scored.
+	var m := ctc_match({"goal": 1, "seed": 7})
+	for team in 2:
+		m.spawn_rat(team, "digger", true)
+		m.spawn_rat(team, "scout", true)
+	var dt := 1.0 / 30.0
+	var grabbed := -1.0
+	var escorted := false
+	while not m.over and m.time < 8.0 * 60.0:
+		m.step(dt)
+		for w in m.capture.wheels:
+			if w.state == CaptureSystem.CARRIED:
+				if grabbed < 0.0:
+					grabbed = m.time
+				if w.paws >= 2:
+					escorted = true
+	print("    ctc bots: over=%s winner=%d score=%d-%d first grab=%.0fs escorted=%s t=%.0fs" % [m.over, m.winner, m.scores[0], m.scores[1], grabbed, escorted, m.time])
+	check(grabbed >= 0.0, "a bot took the enemy wheel")
+	check(escorted, "teammates escorted a carrier (Team Haul)")
+	check(m.over and m.scores[m.winner] == 1, "a bots-only match ends with a capture within 8 minutes")
+	end(m)

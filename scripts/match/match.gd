@@ -17,11 +17,13 @@ signal windup_spawned(body: Rat)   # a Wind-up Decoy's body, for a sprite
 
 const TEAM_NAMES := ["Blue", "Red"]
 ## What the results screen tallies for every rat, in the order it lists them.
-const STATS := ["scrapbank", "machines", "banked", "mined", "stolen", "bonks", "bonked", "blocks", "tnt", "traps", "scrap", "placed"]
+const STATS := ["scrapbank", "machines", "captures", "returns", "banked", "mined", "stolen", "bonks", "bonked", "blocks", "tnt", "traps", "scrap", "placed"]
 const HIDDEN_STATS := ["placed"]           # counted (career totals: Paper Stocks), not shown on the results screen
 const SCRAP_RACE_ONLY := ["scrapbank"]   # tallies the results screen shows only in a Scrap Race
 const MENAGERIE_ONLY := ["machines"]     # ...and only in the Mechanical Menagerie
-const STAT_NAMES := {"scrapbank": "Scrap banked", "machines": "Machines scrapped", "banked": "Cheese banked", "mined": "Cheese mined", "stolen": "Cheese stolen", "bonks": "Bonks landed",
+const CAPTURE_ONLY := ["captures", "returns"]   # ...and only in Capture the Cheese
+const NOT_IN_CAPTURE := ["banked", "mined", "stolen"]   # (Capture the Cheese has no loose cheese to bank, mine or steal)
+const STAT_NAMES := {"scrapbank": "Scrap banked", "machines": "Machines scrapped", "captures": "Wheels captured", "returns": "Wheels returned", "banked": "Cheese banked", "mined": "Cheese mined", "stolen": "Cheese stolen", "bonks": "Bonks landed",
 	"bonked": "Times bonked", "blocks": "Blocks broken", "tnt": "TNT set off", "traps": "Traps placed", "scrap": "Scrap earned", "placed": "Blocks placed"}
 const TRAP_GADGETS := ["trap", "sticky", "pitfall", "decoy", "squeaker"]   # (and the Wind-up Decoy)
 ## Emotes on the results screen: one per movement key, plus jump.
@@ -150,6 +152,7 @@ var ribbons: Dictionary = {}         # rat id -> Ribbons id, awarded when the ma
 var setup_phase: SetupPhase
 var extras: ExtrasSystem
 var menagerie: MenagerieSystem      # Mechanical Menagerie (co-op PvE mode)
+var capture: CaptureSystem          # Capture the Cheese (the Giant Cheese Wheels)
 
 var _next_uid := 1
 var _rng := RandomNumberGenerator.new()
@@ -189,6 +192,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	setup_phase = SetupPhase.new(self)
 	extras = ExtrasSystem.new(self)
 	menagerie = MenagerieSystem.new(self)
+	capture = CaptureSystem.new(self)
 	lava = LiquidFlow.lava(self)
 	water = LiquidFlow.water(self)
 	if not replica:   # a replica only mirrors the server's terrain changes
@@ -228,6 +232,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		menagerie.cave_slots = CavernFields.generate(world, map_seed)
 	else:
 		MapGenerator.generate(world, map_seed, need)
+	if capture.on and not replica:
+		_clear_cheese()   # (Capture the Cheese: the wheels are the only cheese there is)
 	index_world()
 	if setup_phase.enabled() and not replica:
 		setup_phase.begin()
@@ -237,6 +243,13 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		world.mark_original()   # (the map as made: what dug faces are told apart from)
 	Log.info("match setup: mode=%s seed=%d goal=%d cheese_on_map=%d" % [
 		settings.get("mode", "race"), map_seed, goal, world.cheese_cells.size()])
+
+
+func _clear_cheese() -> void:
+	## Capture the Cheese: no loose cheese on the map (a themed arena or an
+	## imported map may have some); every cheese block turns back to dirt.
+	for c: Vector3i in world.cheese_cells.keys():
+		world.set_block(c, Blocks.DIRT)
 
 
 func index_world() -> void:
@@ -450,6 +463,7 @@ func make_player(rat: Rat, peer: int, player_name: String) -> void:
 func remove_rat(rat: Rat) -> void:
 	siege.release(rat)
 	release_grip(rat)
+	capture.drop(rat)   # (Capture the Cheese: a carried wheel falls too)
 	if rat.carried > 0:
 		drop_carried(rat, rat.carried, 0.0)
 	for i in range(bots.size() - 1, -1, -1):
@@ -549,6 +563,8 @@ func meteor_strike(at: Vector3) -> void:
 func cheese_in_vault(team: int) -> int:
 	## Banked cheese a raid could take: the score in a Cheese Race, the vault
 	## in a Scrap Race.
+	if capture.on:
+		return 0   # (Capture the Cheese: a vault raid has nothing to take; steal the wheel)
 	return vault[team] if scrap_race else scores[team]
 
 
@@ -559,6 +575,8 @@ static func cheese_needed(s: Dictionary) -> int:
 			return 0
 		"scrap":
 			return MapGenerator.min_cheese(Config.SCRAP_CHEESE_REF * 2)
+		CaptureSystem.MODE:
+			return 0   # (no loose cheese: the Giant Cheese Wheels on the pedestals)
 	return MapGenerator.min_cheese(int(s.get("goal", 8)))
 
 
@@ -710,6 +728,7 @@ func _tick(dt: float) -> void:
 	_drop_crumbs()
 	siege.step(dt)
 	menagerie.step(dt)
+	capture.step(dt)
 	lava.step(dt)
 	water.step(dt)
 	pings.step(dt)
@@ -755,7 +774,7 @@ func _drop_crumbs() -> void:
 	## Wind-up Decoys and Menagerie machines carrying cheese leave one too.
 	## (The view draws them; they're cosmetic.)
 	for r in rats:
-		_crumb(r.id, r, r.carried > 0 and not r.flying)
+		_crumb(r.id, r, (r.carried > 0 or capture.carrying(r)) and not r.flying)
 	for w in windup.walkers:
 		_crumb(-w.uid, w.body, true)
 	if menagerie.on:
@@ -841,6 +860,7 @@ func _lava_touch(r: Rat) -> void:
 	## Lava: the first touch bounces you out. A second touch soon after
 	## bounces you again, spills what you carry right there, and sends you home.
 	siege.release(r)
+	capture.drop(r)   # (Capture the Cheese: lava knocks a carried wheel loose)
 	count(r, "osha")
 	var away := Vector3(r.vel.x, 0, r.vel.z)
 	away = -away.normalized() * 3.0 if away.length() > 0.2 else Vector3.ZERO
@@ -888,11 +908,12 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 			world.set_block(Vector3i(floori(r.position.x), floori(r.position.y + 0.2), floori(r.position.z)), Blocks.AIR)
 			r.stun = 1.5
 			r.vel = Vector3(0, 4.0, 0)
+			capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
 			if r.carried > 0:
 				drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
 			fx.emit("trap", r.position, null)
 			toast.emit("SNAP! %s stepped on a mouse trap." % r.display_name, -1)
-	if r.carried > 0 and not free_mode and in_base(r):
+	if r.carried > 0 and not free_mode and not capture.on and in_base(r):
 		_deposit(r)
 	if scrap_race and r.scrap_held > 0 and in_base(r) and not setup_phase.active:
 		_bank_scrap(r)
@@ -975,6 +996,8 @@ func match_point() -> bool:
 	if best <= 0:
 		return false
 	var near := ceili(goal * Config.HURRY_SCRAP_SHARE) if scrap_race else Config.HURRY_POINTS
+	if capture.on:
+		near = 1   # (Capture the Cheese: one capture from the win)
 	return goal - best <= near
 
 
@@ -1534,6 +1557,8 @@ func _tele_check(r: Rat, dt: float) -> void:
 		why = "Not across the wall during setup!"
 	elif r.carried > 0 or (r.holding >= 0 and rat_by_id(r.holding) != null and rat_by_id(r.holding).carried > 0):
 		why = "No cheese through teleporters!"
+	elif capture.carrying(r):
+		why = "No Giant Cheese Wheels through teleporters!"
 	if why != "":
 		_tele_wait[r.id] = -1.0
 		fx.emit("tele_no", spot, why)
@@ -1804,7 +1829,9 @@ func drop_carried(rat: Rat, how_many: int, lock_seconds: float) -> void:
 func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 	## G: put one cheese down where you are looking (the open cell in front of
 	## the aimed face), or toss it forward when you are not aiming at anything
-	## in reach.
+	## in reach. (Capture the Cheese, carrying a Giant Cheese Wheel: a Heavy Shove.)
+	if capture.carrying(rat):
+		return capture.shove(rat, look)
 	if rat.carried <= 0:
 		return false
 	if remote != null:
@@ -1914,6 +1941,7 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		target.emote_t = 0.0
 	target.knock = 0.4
 	target.on_floor = false
+	capture.drop(target)   # (Capture the Cheese: a carried wheel falls too)
 	if target.carried > 0:
 		drop_carried(target, 1, Config.BONK_PICKUP_LOCK)
 	if scrap_race and target.scrap_held > 0:
@@ -2127,6 +2155,8 @@ func mode_name() -> String:
 		return "free"
 	if menagerie.on:
 		return "menagerie"
+	if capture.on:
+		return CaptureSystem.MODE
 	return "scrap" if scrap_race else "race"
 
 
@@ -2271,6 +2301,7 @@ func drop_everything(rat: Rat, with_gadgets := false) -> void:
 	## Carried cheese and the material stash fall where the rat stands, as
 	## pickups (moved, never copied). `with_gadgets`: its gadgets go in the
 	## stash too (a Scout caught during the Setup Phase).
+	capture.drop(rat)   # (Capture the Cheese: a carried wheel falls too)
 	if rat.carried > 0:
 		drop_carried(rat, rat.carried, 1.0)
 	if scrap_race and rat.scrap_held > 0:
@@ -2595,6 +2626,7 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 			r.knock = 0.5
 			r.on_floor = false
 			siege.release(r)
+			capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
 			if r.carried > 0:
 				drop_carried(r, 1, 1.0)
 	for p in pickups:

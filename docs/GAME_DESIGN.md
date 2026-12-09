@@ -118,6 +118,39 @@ traps is in the next three blocks.
 
 Dedicated servers run it with `--mode scrap` (`--goal` is then the scrap goal).
 
+## Capture the Cheese
+
+Each base has a pedestal holding one **Giant Cheese Wheel** (a paper-cut wheel with a blue or
+red wax rind and ribbon). Steal theirs, bring it home, and set it on your own pedestal while
+yours is still there. First to 3 captures wins (1-10 on the setup page). No loose cheese is on
+the map: scrap veins pay for your defences and breaching tools, and Cheese Rain drops scrap.
+
+- **Grabbing:** touch the enemy wheel to hoist it overhead (a paper-horn sting, and everyone's
+  sticky note reads "Blue took Red's wheel!"). Not during the Setup Phase.
+- **Team Haul ("Many Paws"):** a wheel is heavy. Alone you move at **45%** speed with a weak dash,
+  leave a crumb and confetti trail, pulse a marker every 2.5 s that everyone sees, and can't use
+  teleporters. Each teammate within 3.5 blocks helps: **2 rats 65%, 3 rats 80%, 4 or more 92%**.
+  A floating `x2 PAWS` / `x3 PAWS` badge and faint helper lines show who is hauling.
+- **Heavy Shove (G / hold L3):** roll the wheel 5-6 blocks forward: onto a spring or conveyor, or
+  into a teammate's paws. You can't catch your own shove for a moment.
+- **Knocked loose:** bonks, traps, blasts, the cat paw and lava knock the wheel off (the carrier
+  can't take it back for 2 s). Respawning or being grabbed by Grapple Gloves drops it too.
+- **Returning:** a defender who touches their own dropped wheel snaps it straight home; one left
+  alone rolls home after 20 s (at once if it falls in lava or off the world).
+- **Scoring:** carry the enemy wheel into your base while **your own wheel is home**. The captured
+  wheel goes back on its own pedestal, ready to be stolen again.
+- **Anti-stalemate:** if both wheels stay away from home for 45 s, both get a spotlight that shows
+  through walls for the rest of the match, and their carriers have no dash stamina, so nobody can
+  hide in a cave.
+- Vault raids are off. The results screen counts **Wheels captured** and **Wheels returned**.
+- **Bots** split up each second: Offense (go and take their wheel, bonking a guard on the
+  pedestal first), Escort (stay within the haul radius of a carrier and bonk anyone closing in)
+  and Defense (about a third: guard the pedestal, chase a thief, touch a dropped wheel home).
+  Bots-only games are defensive: about one capture every 5-8 minutes on the default map.
+
+Dedicated servers run it with `--mode capture_the_cheese` (or `ctc`); `--goal` is then the
+captures to win, 1-10.
+
 ## Momentum
 
 Speed adds up. Springs, conveyors, highways and dashes add to a rat's velocity instead of replacing it,

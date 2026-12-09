@@ -195,6 +195,15 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `2` / `60` | `EXPRESS_MIN` / `EXPRESS_MAX` |  | Cheese Express: bonus scrap at least / at most. | `scripts/core/config.gd` |
 | `3` / `5` | `EXPRESS_TRICK` / `EXPRESS_RUBE` |  | Cheese Express: unique gizmos for a TRICK SHOT / RUBE GOLDBERG callout. | `scripts/core/config.gd` |
 | `20.0` | `EXPRESS_CANNON_SPEED` |  | Speed of a loose cheese fired from a cannon barrel. | `scripts/core/config.gd` |
+| `3` / `10` | `CTC_GOAL` / `CTC_GOAL_MAX` |  | Capture the Cheese: default and highest captures to win. | `scripts/core/config.gd` |
+| `0.45/0.65/0.80/0.92` | `CTC_HAUL` |  | Wheel carrier speed with 1 / 2 / 3 / 4+ rats hauling (Team Haul). | `scripts/core/config.gd` |
+| `3.5` | `CTC_HAUL_RADIUS` |  | Blocks a teammate must be within to count as hauling. | `scripts/core/config.gd` |
+| `0.5` | `CTC_DASH` |  | Dash strength while carrying a wheel. | `scripts/core/config.gd` |
+| `2.0` | `CTC_DROP_LOCK` |  | Seconds a dropped carrier can't regrab the wheel. | `scripts/core/config.gd` |
+| `20.0` | `CTC_RETURN_TIME` |  | Seconds an untouched dropped wheel waits before going home. | `scripts/core/config.gd` |
+| `45.0` | `CTC_STALEMATE` |  | Seconds both wheels are held before the spotlight and no-dash rule. | `scripts/core/config.gd` |
+| `5.5` / `3.0` | `CTC_SHOVE_SPEED` / `CTC_SHOVE_LIFT` |  | Heavy Shove launch (about 5-6 blocks of roll). | `scripts/core/config.gd` |
+| `8` | `CTC_RAIN_SCRAP` |  | Scrap per pickup when Cheese Rain falls in Capture the Cheese. | `scripts/core/config.gd` |
 
 ## Traps and tricks
 

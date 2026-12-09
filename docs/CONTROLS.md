@@ -399,6 +399,7 @@ Whatever is in your hand decides what the two hands do:
 |---|---|---|
 | Pick up cheese | walk over it | same |
 | Drop / toss one cheese | G | hold L3 |
+| **Heavy Shove** (Capture the Cheese: roll the Giant Wheel 5-6 blocks forward) | G while carrying a wheel | hold L3 |
 | **Relay pass** (a curving lob; the catcher gets a 1.5 s speed boost) | G while looking at a teammate ahead (up to 16 blocks) | hold L3 the same way |
 | Take the controls of your team's machine | F, looking right at it | X |
 | Fire the cannon / pump the crane / push the dozer blade | Left mouse | RT |

@@ -7,6 +7,7 @@ extends Node
 ##   godot --headless --path . -- --server [--port 24565] [--name "My Server"]
 ##         [--goal 10] [--team-size 4] [--skill 1] [--free] [--round-break 15]
 ##         [--mode scrap]                (Scrap Race: --goal is then the scrap goal; default 300)
+##         [--mode capture_the_cheese]   (Capture the Cheese, alias ctc: --goal is then captures to win, 1-10; default 3)
 ##         [--mutators meteors]          (match options, comma-separated: see Mutators.LIST)
 ##         [--lobby 30]                  (seconds in the playground before each round; 0 = none)
 ##         [--map path/to/saved.bwmap]   (every round then starts on that map)
@@ -142,14 +143,17 @@ func _server_name() -> String:
 
 
 func _mode() -> String:
-	## A dedicated server runs Cheese Races, Scrap Races or Free Build.
+	## A dedicated server runs Cheese Races, Scrap Races, Capture the Cheese
+	## (--mode capture_the_cheese, or ctc) or Free Build.
 	if bool(options.get("free", false)):
 		return "free"
 	var want := String(options.get("mode", "race"))
-	if want != "race" and want != "scrap":
+	if want == "ctc" or want == "capture":
+		want = CaptureSystem.MODE
+	if want != "race" and want != "scrap" and want != CaptureSystem.MODE:
 		if not _warned_mode:
 			_warned_mode = true
-			Log.warn("--mode %s isn't a dedicated-server mode (race or scrap; --free for Free Build): running Cheese Races" % want)
+			Log.warn("--mode %s isn't a dedicated-server mode (race, scrap or capture_the_cheese; --free for Free Build): running Cheese Races" % want)
 		return "race"
 	return want
 
@@ -160,6 +164,8 @@ func _goal() -> int:
 			return 9999
 		"scrap":
 			return clampi(int(options.get("goal", Config.SCRAP_GOAL)), 10, 100000)
+		CaptureSystem.MODE:
+			return clampi(int(options.get("goal", Config.CTC_GOAL)), 1, Config.CTC_GOAL_MAX)
 	return clampi(int(options.get("goal", 10)), 1, 250)
 
 

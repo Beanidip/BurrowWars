@@ -19,6 +19,7 @@ var crumbs: CrumbTrail
 var teleporters: TeleporterView
 var pings: PingView                # Squeak Ping pins (your team's)
 var crystals: CrystalGlow          # real light from the glow crystals nearest the camera
+var capture: CaptureView           # Capture the Cheese: pedestals, wheels, PAWS badges, spotlights (null in other modes)
 
 
 func _ready() -> void:
@@ -39,6 +40,11 @@ func _ready() -> void:
 	crystals.name = "Crystals"
 	crystals.m = m
 	add_child(crystals)
+	if m.capture.on:
+		capture = CaptureView.new()
+		capture.name = "Capture"
+		capture.m = m
+		add_child(capture)
 	for i in 6:
 		var cm := StandardMaterial3D.new()
 		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -411,6 +417,30 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 	var c := pos + Vector3(0.5, 0.5, 0.5)
 	var size := 1.0 if data == null or not (data is float or data is int) else float(data)
 	match kind:
+		"wheel_grab":   # (Capture the Cheese) hoisted overhead: a paper-horn sting
+			Sfx.play("toot", -1.0, 0.85, 0.0)
+			_burst(pos, UiKit.TEAM[int(data)], 16, 5.0)
+			_float_text(pos + Vector3(0, 0.8, 0), "WHEEL!", UiKit.team_ink(int(data)), 1.2)
+		"wheel_drop":
+			_sound("bonk", pos, 0.7, 2.0)
+			_burst(pos, Color(1.0, 0.85, 0.3), 12, 4.0)
+		"wheel_shove":
+			_sound("siege_grind", pos, 0.8, 0.0)
+			_burst(pos, Color(0.85, 0.75, 0.55), 8, 3.0)
+		"wheel_return":
+			_sound("discovery_chime", pos, 0.8, 2.0, 0.3)
+			_sprite("poof", pos, 0.6)
+			_burst(pos, UiKit.TEAM[int(data)], 14, 4.0)
+		"wheel_capture":
+			Sfx.play("team_victory_fanfare", -2.0, 1.0, 0.0)
+			_sprite("firework", pos + Vector3(0, 2.4, 0), 0.7)
+			_burst(pos + Vector3(0, 1.0, 0), UiKit.TEAM[int(data)], 30, 8.0)
+			_burst(pos + Vector3(0, 1.4, 0), Color(1.0, 0.85, 0.3), 20, 6.0)
+		"wheel_pulse":
+			if capture != null:
+				capture.pulse(pos, int(data))
+		"stalemate":
+			Sfx.play("alarm", -4.0, 0.8, 0.0)
 		"hit":
 			var id := int(data["id"])
 			_dig_sound("mine_" + _material_sound(id), c)

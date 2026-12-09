@@ -593,6 +593,7 @@ func _swing(mc: Machine, dt: float) -> void:
 					r.vel = (tangent * minf(speed, 9.0) + Vector3(0, 5.0, 0)) * m.launch_power()
 					r.knock = 0.5
 					r.on_floor = false
+					m.capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
 					if r.carried > 0:
 						m.drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
 					m.fx.emit("bonk", r.position, null)
@@ -619,6 +620,7 @@ func _fly(s: Shot, dt: float) -> bool:
 				r.vel = (s.vel.normalized() * Config.CANNON_PUSH + Vector3(0, Config.CANNON_LIFT, 0)) * m.launch_power()
 				r.knock = 0.6
 				r.on_floor = false
+				m.capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
 				if r.carried > 0:
 					m.drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
 				m.fx.emit("bonk", r.position, null)

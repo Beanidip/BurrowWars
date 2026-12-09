@@ -126,6 +126,7 @@ static func switch_team(m: Match, r: Rat) -> String:
 	if r.in_barrel != -1:
 		m.siege.climb_out(r)
 	m.release_grip(r)
+	m.capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
 	if r.carried > 0:
 		m.drop_carried(r, r.carried, 0.0)
 	r.team = 1 - r.team

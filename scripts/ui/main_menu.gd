@@ -47,6 +47,7 @@ var _class := "digger"
 var _goal := 8
 var _mode := "race"                 # the setup page: "race" (Cheese Race) or "scrap" (Scrap Race)
 var _scrap_goal := Config.SCRAP_GOAL
+var _ctc_goal := Config.CTC_GOAL       # Capture the Cheese: captures to win (1-10)
 var _mutators: Array[String] = []   # the setup page's Extras (Mutators.LIST)
 var _team_size := 2
 var _skill := 1
@@ -99,8 +100,9 @@ func _ready() -> void:
 		_class = "digger"
 	_goal = int(Config.get_value("goal"))
 	var last := String(Config.get_value("last_mode"))
-	_mode = last if last in ["scrap", "menagerie"] else "race"
+	_mode = last if last in ["scrap", "menagerie", CaptureSystem.MODE] else "race"
 	_scrap_goal = int(Config.get_value("scrap_goal"))
+	_ctc_goal = clampi(int(Config.get_value("ctc_goal")), 1, Config.CTC_GOAL_MAX)
 	_mutators = Mutators.clean(Config.get_value("mutators"))
 	_team_size = int(Config.get_value("team_size"))
 	_skill = clampi(int(Config.get_value("bot_skill")), 0, 2)
@@ -294,23 +296,27 @@ func _setup_page() -> void:
 	# mode
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 10)
-	var mode_names := {"race": "Cheese Race", "scrap": "Scrap Race", "menagerie": "Mechanical Menagerie"}
-	var mode_icons := {"race": "cheese", "scrap": "scrap", "menagerie": "nest"}
-	for mode: String in ["race", "scrap", "menagerie"]:
+	var mode_names := {"race": "Cheese Race", "scrap": "Scrap Race", CaptureSystem.MODE: "Capture the Cheese", "menagerie": "Menagerie"}
+	var mode_icons := {"race": "cheese", "scrap": "scrap", CaptureSystem.MODE: "cheese", "menagerie": "nest"}
+	for mode: String in ["race", "scrap", CaptureSystem.MODE, "menagerie"]:
 		var mb := Icons.on_button(UiKit.button(mode_names[mode], func() -> void:
 			if _mode != mode:
 				_mode = mode
 				_setup_page()
-				_focus_mode(), Vector2(260 if mode == "menagerie" else 170, 42)), mode_icons[mode])
+				_focus_mode(), Vector2(225 if mode == CaptureSystem.MODE else (165 if mode == "menagerie" else 160), 42)), mode_icons[mode])
 		mb.toggle_mode = true
 		mb.button_pressed = mode == _mode
 		mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mb.set_meta("mode", mode)
 		modes.add_child(mb)
-	modes.add_child(VSeparator.new())
-	modes.add_child(UiKit.wrapped({"race": "Bank the most golden cheese.", "scrap": "Bank scrap; cheese makes yours worth more.",
-		"menagerie": "Co-op vs machines: build by day, defend by night."}[_mode], 15, UiKit.INK_MUTED))
-	_section("Mode", "pad", modes)
+	# (the four buttons fill the row: what the mode is goes on a line under them)
+	var mode_box := VBoxContainer.new()
+	mode_box.add_theme_constant_override("separation", 2)
+	mode_box.add_child(modes)
+	mode_box.add_child(UiKit.label({"race": "Bank the most golden cheese.", "scrap": "Bank scrap; cheese makes yours worth more.",
+		CaptureSystem.MODE: "Steal their Giant Cheese Wheel and haul it home together, while yours stays safe.",
+		"menagerie": "Mechanical Menagerie: co-op vs machines, build by day, defend by night."}[_mode], 14, UiKit.INK_MUTED))
+	_section("Mode", "pad", mode_box)
 	_section("Extras", "star", _option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any."))
 	_section("Modifiers", "gear", _option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any."))
 	# team (the Menagerie is everyone together: one colony)
@@ -354,6 +360,11 @@ func _setup_page() -> void:
 	elif _mode == "scrap":
 		goal_slider = UiKit.slider(50, 3000, 50, _scrap_goal, func(v: float) -> void:
 			_scrap_goal = int(v)
+			goal_label.text = _goal_text()
+		)
+	elif _mode == CaptureSystem.MODE:
+		goal_slider = UiKit.slider(1, Config.CTC_GOAL_MAX, 1, _ctc_goal, func(v: float) -> void:
+			_ctc_goal = int(v)
 			goal_label.text = _goal_text()
 		)
 	else:
@@ -473,6 +484,8 @@ func _goal_text() -> String:
 		return "Nights to survive: endless" if _mm_days <= 0 else "Nights to survive: %d" % _mm_days
 	if _mode == "scrap":
 		return "Scrap goal: %d  (%d scrap blocks at the starting value)" % [_scrap_goal, ceili(_scrap_goal / float(Config.BASE_SCRAP_PER_BLOCK))]
+	if _mode == CaptureSystem.MODE:
+		return "Captures to win: %d" % _ctc_goal
 	return "Cheese goal: %d  (map holds %d+ cheese)" % [_goal, MapGenerator.min_cheese(_goal)]
 
 
@@ -639,12 +652,13 @@ func _start_race() -> void:
 	Config.set_value("last_class", _class)
 	Config.set_value("goal", _goal)
 	Config.set_value("scrap_goal", _scrap_goal)
+	Config.set_value("ctc_goal", _ctc_goal)
 	Config.set_value("last_mode", _mode)
 	Config.set_value("mutators", _mutators)
 	Config.set_value("team_size", _team_size)
 	Config.set_value("bot_skill", _skill)
 	Config.save()
-	var s := {"mode": _mode, "mutators": _mutators.duplicate(), "seed": _seed(), "goal": _scrap_goal if _mode == "scrap" else _goal, "team": _team, "class": _class, "team_size": _team_size,
+	var s := {"mode": _mode, "mutators": _mutators.duplicate(), "seed": _seed(), "goal": _scrap_goal if _mode == "scrap" else (_ctc_goal if _mode == CaptureSystem.MODE else _goal), "team": _team, "class": _class, "team_size": _team_size,
 		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map}
 	if _mode == "menagerie":
 		s["team"] = 0

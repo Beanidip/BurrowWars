@@ -134,6 +134,7 @@ func squish(r: Rat) -> void:
 	## Flattened: the cheese stays where it happened, and the rat goes home
 	## after lying flat for a moment.
 	m.siege.release(r)
+	m.capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
 	if r.carried > 0:
 		m.drop_carried(r, r.carried, 1.0)
 	r.vel = Vector3.ZERO

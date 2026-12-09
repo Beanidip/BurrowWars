@@ -157,11 +157,28 @@ const EXPRESS_MAX := 60            # ...and at most
 const EXPRESS_TRICK := 3           # unique gizmos for a TRICK SHOT callout (vault confetti)
 const EXPRESS_RUBE := 5            # ...and for a RUBE GOLDBERG (plus a mini fanfare)
 const EXPRESS_CANNON_SPEED := 20.0 # a loose cheese fired out of a cannon barrel
+# Capture the Cheese (CaptureSystem): steal the enemy's Giant Cheese Wheel, bring it to your pedestal
+const CTC_GOAL := 3                # default captures to win (the setup page and --goal offer 1-10)
+const CTC_GOAL_MAX := 10
+const CTC_HAUL := [0.45, 0.65, 0.80, 0.92]   # carrier speed share with 1, 2, 3, 4+ rats hauling (the carrier counts)
+const CTC_HAUL_RADIUS := 3.5       # teammates this close to the carrier help haul
+const CTC_DASH := 0.5              # a wheel carrier's dash burst is this share of a normal one
+const CTC_GRAB_RADIUS := 1.6       # touching a wheel: this far from its centre
+const CTC_DROP_LOCK := 2.0         # a rat that drops the wheel can't pick it back up for this long
+const CTC_RETURN_TIME := 20.0      # an untouched dropped wheel rolls home after this long
+const CTC_STALEMATE := 45.0        # both wheels away from home this long: spotlights for good, carriers can't dash
+const CTC_SHOVE_SPEED := 5.5       # Heavy Shove: forward speed of the roll...
+const CTC_SHOVE_LIFT := 3.0        # ...its little hop...
+const CTC_ROLL_FRICTION := 6.0     # ...and how fast it slows on the ground (about 5-6 blocks in all)
+const CTC_SHOVE_LOCK := 0.8        # the shover can't catch their own shove for this long
+const CTC_RAIN_SCRAP := 8         # Cheese Rain in Capture the Cheese drops this much scrap instead
+const CTC_PULSE := 2.5             # seconds between the carried wheel's pulsing marker
 const SCRAP_GOAL := 300            # default goal (the setup page offers 50-3000)
 const SCRAP_CHEESE_REF := 8        # banked cheese that adds GROWTH_BONUS to a team's scrap value (8 cheese: x2.5)
 const SCRAP_BONK_SHARE := 0.5      # a bonk knocks loose this share of the scrap you haven't banked yet
 const SCRAP_DROP_MIN := 4          # ...but at least this much (or all of it, if less)
 const BOT_SCRAP_HAUL := 30
+const BOT_CTC_INTERCEPT := 9.0      # Capture the Cheese: escorts bonk enemies this close to their carrier; raiders bonk guards near the pedestal
 const BOT_MM_RESERVE := 10          # Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each)
 const BOT_MM_POOL_KEEP := 100       # Menagerie: a bot upgrading a sentry never draws the colony's shared pool below this
 ## Meteor Shower (a match option): timing, warning and the blast.
@@ -356,6 +373,7 @@ const DEFAULTS := {
 	"camera_distance": 4.0,
 	"goal": 8,
 	"scrap_goal": 300,               # Scrap Race (Config.SCRAP_GOAL)
+	"ctc_goal": 3,                   # Capture the Cheese (Config.CTC_GOAL): captures to win
 	"last_mode": "race",
 	"mutators": [],                  # the setup page's Extras (Mutators.LIST)             # the setup page's mode: race | scrap
 	"team_size": 2,

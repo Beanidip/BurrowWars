@@ -142,6 +142,7 @@ var _knock_row: HBoxContainer   # (Menagerie) four knock marks by the portrait
 var _cross_hint: Label          # under the crosshair: what the place trigger does there, or why it can't
 var _seen_score := [-1, -1]     # (deposit confirmations)
 var _was_full := false          # (the "paws full" cue fires once per load)
+var _was_hauling := false       # (Capture the Cheese: carrying a wheel, last frame)
 var _closing_hold := false      # a menu just closed: the game waits for its button to come up
 var _code := CheatCode.new()    # Up Up Down Down Left Right Left Right B A, in the playground
 
@@ -206,6 +207,9 @@ func _ready() -> void:
 	elif m.menagerie.on:
 		_push_toast("MECHANICAL MENAGERIE: everyone is one colony. By day gather scrap, build sentries (%s) and wreck the machines' nests; by night guard the vault. Your Tools pocket (%s) holds the Tinker Wrench (%s whacks, %s repairs / upgrades) and the Pump Gun (%s pumps a machine till it bursts)." % [
 			Inputs.key_name("workshop"), Inputs.key_name("pocket_1"), Inputs.key_name("dig"), Inputs.key_name("place"), Inputs.key_name("dig")], UiKit.AMBER)
+	elif m.capture.on:
+		_push_toast("CAPTURE THE CHEESE: touch the enemy's Giant Cheese Wheel to hoist it, and bring it to your own pedestal while yours is home. It's heavy: teammates close by help you haul it. %s shoves it forward. First to %d captures wins!" % [
+			Inputs.key_name("drop_cheese"), m.goal], UiKit.AMBER)
 	elif m.scrap_race:
 		_push_toast("SCRAP RACE: mine orange scrap and carry it home to bank it. First to %d scrap wins! Cheese you bank makes your team's scrap worth more." % m.goal, UiKit.AMBER)
 	else:
@@ -1492,7 +1496,29 @@ func ribbon_text() -> Array:
 		var sub2 := ("bank now: +%d" % bank) if bank > 0 else "mine scrap, bring it home"
 		return ["%s  %d" % [names[0], m.scores[0]], "FIRST TO %d SCRAP" % m.goal, "%s  %d" % [names[1], m.scores[1]],
 			"%s  -  value x%.2f" % [sub2, m.multiplier(rat.team)]]
+	if m.capture.on:
+		return ["%s  %d" % [names[0], m.scores[0]], "FIRST TO %d" % m.goal, "%s  %d" % [names[1], m.scores[1]], capture_line()]
 	return ["%s  %d" % [names[0], m.scores[0]], "FIRST TO %d" % m.goal, "%s  %d" % [names[1], m.scores[1]], ""]
+
+
+func capture_line() -> String:
+	## Capture the Cheese, under the scoreboard: where both wheels are, from
+	## your team's side ("Our wheel: home  -  Their wheel: x2 PAWS").
+	var cap := m.capture
+	var bits: Array[String] = []
+	for t in [rat.team, 1 - rat.team]:
+		var w: CaptureSystem.Wheel = cap.wheels[t]
+		var who := "Our wheel" if t == rat.team else "Their wheel"
+		var where := "home"
+		if w.state == CaptureSystem.CARRIED:
+			where = "taken!" if t == rat.team else ("you have it" if w.carrier == rat.id else "ours, x%d PAWS" % w.paws)
+		elif w.state == CaptureSystem.LOOSE:
+			where = "dropped (%ds)" % ceili(Config.CTC_RETURN_TIME - w.loose_t)
+		bits.append("%s: %s" % [who, where])
+	var line := "  -  ".join(bits)
+	if cap.spotlight:
+		line += "  -  STALEMATE"
+	return line
 
 
 func objective_text() -> String:
@@ -1574,7 +1600,7 @@ func _match_cues() -> void:
 		return
 	var t := 0 if m.menagerie.on else rat.team
 	var now := int(m.scores[t])
-	if _seen_score[t] >= 0 and now > _seen_score[t] and not m.menagerie.on:
+	if _seen_score[t] >= 0 and now > _seen_score[t] and not m.menagerie.on and not m.capture.on:
 		var unit := "scrap" if m.scrap_race else "cheese"
 		_push_toast("+%d %s banked  -  %s %d / %d" % [now - _seen_score[t], unit, Match.TEAM_NAMES[t], now, m.goal], UiKit.team_ink(t))
 	_seen_score[t] = now
@@ -1582,6 +1608,10 @@ func _match_cues() -> void:
 	if full and not _was_full:
 		_push_toast("Paws full (%d/%d) - take it home!" % [rat.carried, rat.capacity()], C_GOLD)
 	_was_full = full
+	var hauling := m.capture.carrying(rat)
+	if hauling and not _was_hauling:
+		_push_toast("You've got the wheel! It's heavy: teammates close by help you haul it. %s: Heavy Shove." % Inputs.key_name("drop_cheese"), C_GOLD)
+	_was_hauling = hauling
 
 
 func sentry_text(cell: Vector3i) -> String:

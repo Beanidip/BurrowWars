@@ -105,15 +105,21 @@ func rain_cheese() -> int:
 			if _near_base(x, z):
 				continue
 			var ground := m.meteors.surface(x, z)
-			m.spawn_pickup("cheese", Vector3(x + 0.5, VoxelWorld.SY - 2, z + 0.5), Vector3.ZERO)
+			if m.capture.on:
+				# (Capture the Cheese has no loose cheese: it rains scrap instead)
+				var pk := m.spawn_pickup("scrap", Vector3(x + 0.5, VoxelWorld.SY - 2, z + 0.5), Vector3.ZERO)
+				pk.mats["scrap"] = Config.CTC_RAIN_SCRAP
+				pk.earned = true
+			else:
+				m.spawn_pickup("cheese", Vector3(x + 0.5, VoxelWorld.SY - 2, z + 0.5), Vector3.ZERO)
 			for team in 2:
-				m.add_marker(Vector3(x + 0.5, ground + 1.5, z + 0.5), "Cheese!", team, 8.0)
+				m.add_marker(Vector3(x + 0.5, ground + 1.5, z + 0.5), "Scrap!" if m.capture.on else "Cheese!", team, 8.0)
 			m.fx.emit("cheese_rain", Vector3(x + 0.5, ground, z + 0.5), null)
 			dropped += 1
 			break
 	cheese_rained += dropped
 	if dropped > 0:
-		m.toast.emit("Cheese is falling from the sky!", -1)
+		m.toast.emit("Scrap is falling from the sky!" if m.capture.on else "Cheese is falling from the sky!", -1)
 	return dropped
 
 
