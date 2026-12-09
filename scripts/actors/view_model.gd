@@ -3,7 +3,11 @@ extends Node3D
 ## First-person hands, on the camera: two rat paws with claws that scratch at
 ## the ground while you dig, and - in the Mechanical Menagerie - the Pump Gun
 ## held two-handed (the pump strokes with every press) or the Tinker Wrench
-## (swung in an arc). Presentation only. Shown in first person only.
+## (swung in an arc). Anything else in hand rides in the right paw as a little
+## papercraft prop (PawProps: a cardboard mallet for Bonk, a folded cube in the
+## block's colour, a coiled spring, a sizzling TNT stick...): it dips in when
+## you switch, swings or kicks back with each action and bobs as you walk.
+## Presentation only. Shown in first person only.
 
 var ctl: PlayerController
 var _paws: Array[Node3D] = []
@@ -13,6 +17,13 @@ var _t := 0.0
 var _swing := 0.0          # seconds into a tool swing / pump (counts down)
 var _last_action := ""
 var _last_action_t := 0.0
+var _prop: Node3D          # the papercraft prop in the right paw (PawProps), or null
+var _prop_key := ""        # what it was made for (item + colour), to remake it on a change
+var _equip := 0.0          # seconds left of the switch-in dip
+var _spark: Node3D         # a TNT stick's fizzing fuse tip
+
+const EQUIP_TIME := 0.22
+const PROP_SCALE := 0.62     # (props are built at a size that reads in third person too)
 
 const FUR := Color(0.58, 0.5, 0.46)
 const PAD := Color(0.93, 0.62, 0.66)
@@ -47,6 +58,10 @@ func _process(delta: float) -> void:
 	var moving := Vector2(rat.vel.x, rat.vel.z).length()
 	var bob := sin(_t * 9.0) * 0.012 * minf(moving / 4.0, 1.0)
 	var tool := rat.equipped if ctl.m.menagerie.on and (rat.equipped == "pumpgun" or rat.equipped == "wrench") else ""
+	_update_prop(rat, tool)
+	_equip = maxf(0.0, _equip - delta)
+	var dip := sin(_equip / EQUIP_TIME * PI * 0.5)   # 1 -> 0: comes up from below on a switch
+	var sway := sin(_t * 4.5) * 0.008 * minf(moving / 4.0, 1.0)
 	# a new action starts the swing / pump / scratch
 	if rat.anim_action_t > 0.0 and (rat.anim_action != _last_action or rat.anim_action_t > _last_action_t + 0.01):
 		_swing = 0.3
@@ -68,6 +83,17 @@ func _process(delta: float) -> void:
 			rot = Vector3(0.0, 0.0, 0.0)
 		elif tool == "wrench" and side > 0.0:
 			base = Vector3(0.21, -0.2 + bob, -0.4)
+		elif _prop != null and side > 0.0 and not digging:
+			# the prop held up in the right paw: a snappy action swing / recoil
+			base = Vector3(0.22 + sway, -0.22 + bob - dip * 0.22, -0.44)
+			rot = Vector3(0.1, -0.15, 0.08)
+			if _swing > 0.0:
+				if _prop_kind() == "mallet" or rat.anim_action == "attack":
+					rot.x -= arc * 1.3                         # chopped forward and down
+					base += Vector3(-arc * 0.04, arc * 0.03, -arc * 0.06)
+				else:
+					base += Vector3(0, arc * 0.02, -arc * 0.07)   # pushed out to place / use, then back
+					rot.x += arc * 0.35
 		elif digging:
 			# scratching: the paws rake down in turn
 			var phase := _t * 22.0 + (0.0 if side > 0.0 else PI)
@@ -76,6 +102,9 @@ func _process(delta: float) -> void:
 			rot.x = -0.6 + rake * 0.9
 		paw.position = paw.position.lerp(base, minf(1.0, delta * 20.0))
 		paw.rotation = rot
+	if _spark != null:
+		_spark.scale = Vector3.ONE * (0.7 + 0.6 * absf(sin(_t * 37.0)) * (0.6 + 0.4 * sin(_t * 11.0)))
+		_spark.rotation.y = _t * 9.0
 	if tool == "pumpgun":
 		_gun.position = Vector3(0.14, -0.13 + bob, -0.5 + arc * 0.03)
 		_gun.rotation = Vector3(0.05 + arc * 0.06, 0.1, 0.0)    # angled in toward the crosshair
@@ -86,3 +115,35 @@ func _process(delta: float) -> void:
 		# held up and back; the swing chops forward and down across the view
 		_wrench.position = Vector3(0.2 - arc * 0.08, -0.16 + bob + arc * 0.03, -0.42)
 		_wrench.rotation = Vector3(1.1 - swing, 0.3 - arc * 0.6, -0.35 - arc * 0.25)
+
+
+func _prop_kind() -> String:
+	return PawProps.kind_of(_prop_key.get_slice("|", 0))
+
+
+func _update_prop(rat: Rat, tool: String) -> void:
+	## Remake the right paw's prop when what's in hand (or its colour) changes.
+	var it := "" if tool != "" else ctl.current()
+	if rat.hands_full():
+		it = ""   # (Grapple Gloves full: both paws are busy)
+	var paint := Blocks.paint_color(ctl.selected_color)
+	var key := "%s|%s" % [it, PawProps.colour_of(it, rat.team, paint).to_html()] if PawProps.kind_of(it) != "" else ""
+	if key == _prop_key:
+		return
+	_prop_key = key
+	if _prop != null:
+		_prop.queue_free()
+		_prop = null
+		_spark = null
+	if key == "":
+		return
+	_prop = PawProps.make(it, rat.team, paint)
+	if _prop == null:
+		return
+	# gripped in the right paw, standing up out of it and leaning in a little
+	_prop.position = Vector3(0.0, 0.03, -0.05)
+	_prop.rotation = Vector3(-0.25, 0.0, 0.12)
+	_prop.scale = Vector3.ONE * PROP_SCALE
+	_paws[1].add_child(_prop)
+	_spark = PawProps.spark(_prop)
+	_equip = EQUIP_TIME

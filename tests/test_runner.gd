@@ -22,7 +22,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "gloves_throw_machines", "paw_props", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -7866,6 +7866,55 @@ func test_menagerie_tool_upgrades() -> void:
 	end(m)
 
 
+func test_paw_props() -> void:
+	## Whatever is in hand shows as a papercraft prop in the first-person right
+	## paw: every pocket entry has one (the Pump Gun and wrench have their own
+	## two-handed models), cubes take the block's colour, the TNT fizzes, and
+	## the view model swaps the prop when the hand changes.
+	for p: String in PlayerController.POCKET_ORDER:
+		for it: String in PlayerController.POCKET_ORDER[p]:
+			var prop := PawProps.make(it, 0, Color.RED)
+			if it == "pumpgun" or it == "wrench":
+				check(prop == null, "%s: its own model, no paw prop" % it)
+				continue
+			check(prop != null and prop.get_child_count() > 0, "%s has a paw prop (%s)" % [it, PawProps.kind_of(it)])
+			if prop != null:
+				prop.free()
+	check(PawProps.kind_of("bonk") == "mallet" and PawProps.kind_of("dirt") == "cube" and PawProps.kind_of("spring") == "spring"
+		and PawProps.kind_of("dynamite") == "tnt", "Bonk a mallet, dirt a cube, a spring a coil, Mobile TNT a fizzing stick")
+	var kinds := {}
+	for it: String in PlayerController.GIZMOS:
+		var k := PawProps.kind_of(it)
+		check(k != "gadget" and not kinds.has(k), "%s has a prop of its own (%s)" % [it, k])
+		kinds[k] = true
+	check(PawProps.colour_of("stone", 0, Color.RED) == Blocks.DEFS[Blocks.STONE][2] and PawProps.colour_of("teamblock", 1, Color.RED) == UiKit.team_ink(1),
+		"a cube takes its block's colour (team blocks the team's)")
+	var tnt := PawProps.make("dynamite", 0, Color.RED)
+	check(PawProps.spark(tnt) != null, "the Mobile TNT stick has a fizzing spark")
+	tnt.free()
+	var m := new_match()
+	var r := m.spawn_rat(0, "digger", false)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	var vm := ViewModel.new()
+	vm.ctl = ctl
+	add_child(vm)
+	vm.set_process(false)   # (only the prop logic here, no frames)
+	ctl.hand = "spring"
+	vm._update_prop(r, "")
+	check(vm._prop != null and vm._prop.get_parent() == vm._paws[1] and vm._prop_kind() == "spring", "the spring rides in the right paw")
+	var was := vm._prop
+	ctl.hand = "bonk"
+	vm._update_prop(r, "")
+	check(vm._prop != was and vm._prop_kind() == "mallet" and vm._equip > 0.0, "switching to Bonk swaps in the mallet, with a dip")
+	vm._update_prop(r, "wrench")
+	check(vm._prop == null, "the Menagerie wrench: its own model, the paw prop goes")
+	vm.free()
+	ctl.free()
+	end(m)
+
+
 func test_gloves_throw_machines() -> void:
 	## In the Menagerie the Grapple Gloves pick up a machine (never a boss):
 	## its cheese falls loose, it can't fight while held, it wriggles free
@@ -8022,11 +8071,8 @@ func test_menagerie_vault_raids() -> void:
 	mm.nights_done = Config.MM_GRACE_DAYS
 	t.position = MapGenerator.spawn_point(0)
 	run(m, MenagerieSystem.GRAB_TIME + 0.2)
-	check(m.scores[0] == 0 and t.cheese == 1 and not m.over, "after that the vault can be emptied - but while it's carried off it can be won back")
-	t.position = Vector3(nest) + Vector3(0.5, 1.05, 0.5)
 	m.step(DT)
-	m.step(DT)
-	check(m.over and m.winner == 1, "once the last cheese reaches a nest, the colony has lost")
+	check(m.scores[0] == 0 and t.cheese == 1 and m.over and m.winner == 1, "after that the vault can be emptied - and an empty vault is game over at once")
 	end(m)
 
 
@@ -9508,44 +9554,32 @@ func test_review_fixes_menagerie() -> void:
 	mm.step(DT)
 	check(m.over and m.winner == 0 and wins == [0], "the last sunrise wins it, once, even with the last cheese at a nest that tick (%s)" % [wins])
 	end(m)
-	# a scrapped thief drops the last vault cheese: not lost - and still not lost in a rat's arms
+	# the vault at 0 is game over at once, even with its last cheese still out on a machine
 	m = mm_match()
 	mm = m.menagerie
 	flat_arena(m, ARENA, 8)
 	r = arena_rat(m, 0, "digger")
 	mm.nights_done = Config.MM_GRACE_DAYS
+	m.scores[0] = 1
+	mm.step(DT)
+	check(not m.over, "one cheese left: still going")
 	m.scores[0] = 0
 	var h := mm.spawn("hound", ARENA)
 	h.position = r.position + Vector3(4, 0, 0)
 	h.cheese = 1
 	h.vault_cheese = 1
-	mm.damage_auto(h, h.hp + 1.0, r)
 	mm.step(DT)
-	check(not m.over and mm.vault_cheese_out() == 1, "the last vault cheese, dropped, can still be won back")
-	var loose: Array = m.pickups.filter(func(p: Match.Pickup) -> bool: return p.kind == "cheese")
-	check(loose.size() == 1, "it lies there as a pickup")
-	if loose.size() == 1:
-		var pk: Match.Pickup = loose[0]
-		pk.pos = r.center()
-		pk.vel = Vector3.ZERO
-		pk.lock_t = 0.0
-		m.step(DT)
-	check(r.carried == 1 and r.vault_cheese == 1 and not m.over, "picked up by a rat, it is still the colony's (no defeat)")
-	m.respawn(r)
-	m.step(DT)
-	check(not m.over and mm.vault_cheese_out() == 1, "dropped again by the rat: still out, still recoverable")
-	m._deposit(r)   # (nothing carried now: the vault stays empty)
-	for p in m.pickups:
-		if p.kind == "cheese":
-			r.carried += 1
-			r.vault_cheese += 1 if p.vault else 0
-	m.pickups = m.pickups.filter(func(p: Match.Pickup) -> bool: return p.kind != "cheese")
-	m._deposit(r)
-	check(m.scores[0] == 1 and mm.vault_cheese_out() == 0 and not m.over, "home in the vault again")
+	check(m.over and m.winner == 1, "the vault at 0: the colony falls, even with the cheese still on a machine")
+	end(m)
+	# but not on the first night: the protected last cheese can't be taken
+	m = mm_match()
+	mm = m.menagerie
+	flat_arena(m, ARENA, 8)
+	r = arena_rat(m, 0, "digger")
+	mm.nights_done = 0
 	m.scores[0] = 0
-	m.spawn_pickup("cheese", r.position + Vector3(6, 1, 0), Vector3.ZERO)   # (an ordinary loose cheese doesn't hold off defeat)
 	mm.step(DT)
-	check(m.over and m.winner == 1, "with the vault empty and no vault cheese out, the colony falls")
+	check(not m.over, "before the first night is over the colony can't fall")
 	end(m)
 	# the population cap
 	m = mm_match()

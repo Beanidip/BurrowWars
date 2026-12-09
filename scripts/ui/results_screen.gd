@@ -85,7 +85,7 @@ func _ready() -> void:
 	if mm:
 		mine = m.winner == 0
 		cheer = "The colony held out against the machines. Squeak with pride!"
-	var sub := UiKit.label(cheer if mine else ("The machines carried off the last of the cheese." if mm else "Out-burrowed this time. Dig faster, bonk harder!"), 17)
+	var sub := UiKit.label(cheer if mine else ("The machines emptied the vault." if mm else "Out-burrowed this time. Dig faster, bonk harder!"), 17)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top_v.add_child(sub)
 	var line := "Blue %d  -  %d Red        Match time %d:%02d        Final scrap value x%.2f" % [

@@ -871,8 +871,10 @@ func _dawn() -> void:
 
 
 func _check_end() -> void:
-	if m.scores[0] <= 0 and vault_cheese_out() == 0 and nights_done >= Config.MM_GRACE_DAYS:
-		_finish(1, "The machines carried off the last of the cheese. The colony has fallen.")
+	## The vault at 0 is the end, even with stolen cheese still on its way to
+	## a nest (the first night's protected last cheese can't be taken).
+	if m.scores[0] <= 0 and nights_done >= Config.MM_GRACE_DAYS:
+		_finish(1, "The machines emptied the vault. The colony has fallen.")
 
 
 func _finish(team: int, text: String) -> void:
