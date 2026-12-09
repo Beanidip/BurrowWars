@@ -61,7 +61,7 @@ pocket (`PlayerController.shop_category`). Tool upgrades list their three tier p
 | Glue Sentry | gizmos (Menagerie) | 50 | 1 | 50.0 | 3 | Sprays glue that slows automatons down. Upgrade with the Tinker Wrench: a wide spray (16 scrap), then glue that pools on the ground and keeps slowing everything that walks through (28 scrap). | 90 |
 | Paperweight x2 | gizmos | 7 | 2 | 3.5 | - | A glass paperweight hung from a ceiling: aim at the underside of a block. An enemy rat or an automaton walking under it brings it down, up to 4 blocks, and is squished flat for 1.5 s: enemy rats drop a cheese, machines take a hit. It winds back up to the ceiling over 10 s and waits again. Your own team walks under it safely. | 100 |
 | White-Out x2 | gizmos | 6 | 2 | 3.0 | - | A bottle of correction fluid. {place} throws it; where it splashes, every cracked block and Team Gate in a 3x3x3 patch is as good as new, and a battered sentry gets 60 hp back. | 102 |
-| Cheese Decoy | gizmos | 12 | 1 | 12.0 | - | Looks exactly like Golden Cheese - even its name, to the other team. An enemy who digs it gets a face full of stink and is dazed. Single use. Dig your own to take it back. | 110 |
+| Cheese Decoy | gizmos | 12 | 1 | 12.0 | - | Looks exactly like Golden Cheese - even its name, to the other team. An enemy who digs it gets a face full of stink, is dazed and drops a cheese. Single use. Dig your own to take it back. | 110 |
 | Teleporter Set | gizmos | 16 | 2 | 8.0 | 2 | A one-way pair of pads. {place} puts down the entrance, then {place} again the exit. Your team stands on the entrance for half a second and pops out at the exit; then it recharges for 6 s. Cheese can't go through. One set per rat: dig a pad of yours to pick it up and move it; if one gets broken, buying tops you up for half price. | 112 |
 | Wind-up Decoy | gizmos | 14 | 1 | 14.0 | - | A clockwork rat in your colours, wearing your name and holding a Golden Cheese high. {place} sets it marching the way you face: it hops up steps, turns at walls and drops crumbs like a real carrier. An enemy who bonks it gets a TNT blast. Left alone it goes off after 20 s. | 114 |
 | Squeaker Pad | gizmos | 15 | 1 | 15.0 | - | An alarm on the floor: when an enemy steps on it, it squeaks for everyone nearby and drops a beacon your team sees for 8 s. Three squeaks, then it's spent. | 116 |
@@ -276,7 +276,7 @@ One piece worn at a time; the gear button (J) uses it.
 | `3` | `CANNON_HIT` |  | Scrap Cannon: dig hits on the struck block; the six touching it take 2, the rest of the 3x3x3 take 1. | `scripts/core/config.gd:328` |
 | `13.0` | `CANNON_PUSH` |  | Scrap Cannon: speed a direct hit throws a rat at. | `scripts/core/config.gd:333` |
 | `7.0` | `CANNON_LIFT` |  | Scrap Cannon: the upward part of that throw. | `scripts/core/config.gd:334` |
-| `2.6` | `CANNON_SPLASH` |  | Scrap Cannon: blocks from the impact the blast still shoves enemy rats. | `scripts/core/config.gd:335` |
+| `2.6` | `CANNON_SPLASH` |  | Scrap Cannon: blocks from the impact the blast still shoves enemy rats (and knocks a cheese loose). | `scripts/core/config.gd:335` |
 | `2.4` | `CRANE_MIN_SPEED` |  | Wrecking Crane: the ball must swing at least this fast (blocks/s) to do damage. | `scripts/core/config.gd:13` |
 | `0.85` | `BALL_KEEP_BROKE` |  | Wrecking Crane: share of its speed the ball keeps after smashing a block to pieces. | `scripts/match/siege.gd:505` |
 | `0.6` | `BALL_KEEP_HELD` |  | Wrecking Crane: share it keeps after hitting a block that held (it still goes through). | `scripts/match/siege.gd:506` |

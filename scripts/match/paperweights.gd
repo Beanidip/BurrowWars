@@ -180,9 +180,8 @@ func _squish(w: Weight, r: Rat) -> void:
 		return
 	r.stun = maxf(r.stun, Config.PAPERWEIGHT_STUN)
 	r.vel = Vector3(0, minf(r.vel.y, 0.0), 0)
-	if r.carried > 0 and not m.menagerie.on:
-		m.drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
-	m.capture.drop(r)     # Capture the Cheese: a squish knocks the Giant Wheel loose
+	if not m.menagerie.on:
+		m.knock_loose(r)   # (one cheese, or the Giant Wheel, squished loose)
 	m.fx.emit("squish", r.position, r.id)     # (the Cat Attack's flat squish: the sprite lies flat)
 	m.fx.emit("paperweight_hit", r.center(), "rat")
 	if placer != null:

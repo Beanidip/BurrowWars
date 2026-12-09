@@ -593,9 +593,7 @@ func _swing(mc: Machine, dt: float) -> void:
 					r.vel = (tangent * minf(speed, 9.0) + Vector3(0, 5.0, 0)) * m.launch_power()
 					r.knock = 0.5
 					r.on_floor = false
-					m.capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
-					if r.carried > 0:
-						m.drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
+					m.knock_loose(r)
 					m.fx.emit("bonk", r.position, null)
 
 
@@ -620,9 +618,7 @@ func _fly(s: Shot, dt: float) -> bool:
 				r.vel = (s.vel.normalized() * Config.CANNON_PUSH + Vector3(0, Config.CANNON_LIFT, 0)) * m.launch_power()
 				r.knock = 0.6
 				r.on_floor = false
-				m.capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
-				if r.carried > 0:
-					m.drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
+				m.knock_loose(r)
 				m.fx.emit("bonk", r.position, null)
 				return true
 		if m.menagerie.on:
@@ -670,6 +666,7 @@ func _impact(s: Shot) -> void:
 		r.vel = (away * Config.CANNON_PUSH * 0.75 + Vector3(0, Config.CANNON_LIFT, 0)) * f * m.launch_power()
 		r.knock = maxf(r.knock, 0.4)
 		r.on_floor = false
+		m.knock_loose(r)   # (the splash bonks: one cheese, or the wheel, flies loose)
 		m.fx.emit("bonk", r.position, null)
 
 

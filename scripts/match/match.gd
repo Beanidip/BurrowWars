@@ -917,9 +917,7 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 			world.set_block(Vector3i(floori(r.position.x), floori(r.position.y + 0.2), floori(r.position.z)), Blocks.AIR)
 			r.stun = 1.5
 			r.vel = Vector3(0, 4.0, 0)
-			capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
-			if r.carried > 0:
-				drop_carried(r, 1, Config.BONK_PICKUP_LOCK)
+			knock_loose(r)
 			fx.emit("trap", r.position, null)
 			toast.emit("SNAP! %s stepped on a mouse trap." % r.display_name, -1)
 	if r.carried > 0 and not free_mode and not capture.on and in_base(r):
@@ -1838,6 +1836,15 @@ func drop_carried(rat: Rat, how_many: int, lock_seconds: float) -> void:
 		rat.vault_cheese = maxi(rat.vault_cheese - 1, 0)
 
 
+func knock_loose(r: Rat, lock_seconds := Config.BONK_PICKUP_LOCK) -> void:
+	## A hit that damages or bonks a rat (an enemy bonk, a trap, a squish, a
+	## cannonball, a blast...) knocks one cheese out of its paws, and in
+	## Capture the Cheese the Giant Wheel too. One place, so every hit agrees.
+	capture.drop(r)
+	if r.carried > 0:
+		drop_carried(r, 1, lock_seconds)
+
+
 func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 	## G: put one cheese down where you are looking (the open cell in front of
 	## the aimed face), or toss it forward when you are not aiming at anything
@@ -1953,9 +1960,7 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		target.emote_t = 0.0
 	target.knock = 0.4
 	target.on_floor = false
-	capture.drop(target)   # (Capture the Cheese: a carried wheel falls too)
-	if target.carried > 0:
-		drop_carried(target, 1, Config.BONK_PICKUP_LOCK)
+	knock_loose(target)
 	if scrap_race and target.scrap_held > 0:
 		var n := mini(target.scrap_held, maxi(Config.SCRAP_DROP_MIN, ceili(target.scrap_held * Config.SCRAP_BONK_SHARE)))
 		drop_scrap(target, n, Config.BONK_PICKUP_LOCK)
@@ -2193,6 +2198,7 @@ func _dig_decoy(rat: Rat, cell: Vector3i, id: int) -> void:
 		fx.emit("break", Vector3(cell), id)
 		return
 	rat.stun = maxf(rat.stun, Config.DECOY_STUN)
+	knock_loose(rat)   # (the stink makes you drop what you carry)
 	count(placer, "baited")
 	rat.vel = Vector3(rat.vel.x * 0.2, 3.5, rat.vel.z * 0.2)
 	fx.emit("decoy", Vector3(cell), null)
@@ -2638,9 +2644,7 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 			r.knock = 0.5
 			r.on_floor = false
 			siege.release(r)
-			capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
-			if r.carried > 0:
-				drop_carried(r, 1, 1.0)
+			knock_loose(r, 1.0)
 	for p in pickups:
 		var pd := p.pos - origin
 		if pd.length() < radius + 1.0:

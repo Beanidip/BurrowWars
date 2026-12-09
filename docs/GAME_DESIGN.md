@@ -492,7 +492,7 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   dig one. With less than 2 scrap the next step off an edge is a plain fall. Online the server
   makes each bubble.
 - **Cheese Decoy** (trap, 12 scrap, single use): looks exactly like Golden Cheese, and the other
-  team's aim label even calls it that. An enemy who digs it is dazed for 1.5 s in a stink cloud
+  team's aim label even calls it that. An enemy who digs it is dazed for 1.5 s in a stink cloud and drops a cheese
   and it's gone; your own team digs it back into the pack. Blasts just destroy it. Bots fall for
   the other team's decoys too.
 - **Wind-up Decoy** (trap, 14 scrap, single use): a clockwork rat in your team's colours, with

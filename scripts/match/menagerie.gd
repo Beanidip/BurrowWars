@@ -1857,8 +1857,7 @@ func hit_rat(r: Rat, from: Vector3, kind: String, dir := Vector3.ZERO) -> bool:
 	if fx.has("slow"):
 		r.slow = maxf(r.slow, float(fx["slow"]))
 	r.mm_immune = Config.MM_HIT_IMMUNE
-	if r.carried > 0:
-		m.drop_carried(r, 1, Config.BONK_PICKUP_LOCK)   # (one cheese knocked loose)
+	m.knock_loose(r)   # (one cheese knocked loose)
 	var hits: Array = recent_hits.get(r.id, [])
 	hits = hits.filter(func(t: float) -> bool: return m.time - t < Config.MM_HIT_WINDOW)
 	hits.append(m.time)

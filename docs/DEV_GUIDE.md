@@ -625,10 +625,14 @@ Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
   sideways nudge, side springs, wall springs, conveyors, ice, water floats, one-block steps); lava,
   y < -4 or `CTC_RETURN_TIME` 20 s untouched -> home. Stalemate: both wheels away from home for
   `CTC_STALEMATE` 45 s -> `spotlight` true for the rest of the match, carriers `haul_tired`.
-- **Knocked loose:** `CaptureSystem.drop(r)` (2 s `CTC_DROP_LOCK` for that rat) is called beside
-  every `drop_carried` on a bonk (`try_bonk`), trap, TNT blast, lava touch (`_lava_touch`),
-  `drop_everything` (respawn, falls), rat removal, the cat paw (`cat_attack.gd`), crane / cannon
-  hits (`siege.gd`), a Paperweight squish (`paperweights.gd` `_squish`) and an admin team switch.
+- **Knocked loose:** every hit that damages or bonks a rat calls `Match.knock_loose(r)`: one
+  cheese out (`drop_carried`) plus `CaptureSystem.drop(r)` (2 s `CTC_DROP_LOCK` for that rat). That
+  covers a bonk (`try_bonk`), mouse trap, Cheese Decoy stink, Paperweight, cannonball and its splash,
+  wrecking ball, machine hits and TNT blast. The spill-everything cases call `capture.drop`
+  directly: lava (`_lava_touch`; the first bounce keeps your cheese), `drop_everything` (respawn,
+  falls), rat removal, the cat paw (`cat_attack.gd`) and an admin team switch. The Impulse
+  Grenade is a shove, not a hit: carriers keep their cheese. New hazards that hurt rats should
+  call `knock_loose`.
 - **Heavy Shove:** `Match.drop_cheese` (G / hold L3) calls `capture.shove(r, look)` first when the
   rat carries a wheel: speed `CTC_SHOVE_SPEED` 5.5 + lift `CTC_SHOVE_LIFT` 3.0, ground friction
   `CTC_ROLL_FRICTION` 6 -> about 5.5 blocks; the shover is locked out `CTC_SHOVE_LOCK` 0.8 s, so a
