@@ -12,8 +12,7 @@ var ctl: PlayerController     # where our crosshair is (dig sparks fly from ther
 var _pickups: Dictionary = {}       # uid -> MeshInstance3D
 var _particle_mat: StandardMaterial3D
 var _chip_mats: Array[StandardMaterial3D] = []   # papercraft: torn card and paper chips for bursts
-var _crack: MeshInstance3D
-var _crack_t := 0.0
+var crumple: CrumpleView          # the crumpled-paper damage overlay (one box per damaged cell)
 var _t := 0.0
 var crumbs: CrumbTrail
 var teleporters: TeleporterView
@@ -51,24 +50,12 @@ func _ready() -> void:
 	_particle_mat = StandardMaterial3D.new()
 	_particle_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_particle_mat.vertex_color_use_as_albedo = true
-	_crack = MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3.ONE * 1.02
-	_crack.mesh = box
-	var cm := StandardMaterial3D.new()
-	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cm.albedo_color = Color(0, 0, 0, 0.3)
-	_crack.material_override = cm
-	_crack.visible = false
-	add_child(_crack)
+	crumple = CrumpleView.new(m)
+	add_child(crumple)
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	_crack_t -= delta
-	if _crack_t <= 0.0:
-		_crack.visible = false
 	# sync pickup visuals with authoritative pickups
 	var alive := {}
 	for p in m.pickups:
@@ -310,10 +297,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			var spot := _spark_spot(c)
 			_burst(spot, paper_color(id), 5, 2.5)
 			_sprite("hit", spot, 0.3, null, -1.0, Blocks.COLOR[id], false, false, 0.85)
-			_crack.visible = true
-			_crack.position = c
-			_crack_t = 2.5
-			(_crack.material_override as StandardMaterial3D).albedo_color = Color(0, 0, 0, 0.12 + 0.45 * float(data["ratio"]))
+			crumple.set_ratio(Vector3i(pos.round()), float(data["ratio"]))
 		"break":
 			var bid := int(data)
 			_dig_sound("break_" + _material_sound(bid), c)
@@ -321,8 +305,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_burst(c, Color(0.96, 0.93, 0.86), 4, 2.0)     # a puff of paper scraps
 			# the shards take the block's own colour: the material's sheet, hue-shifted to the block
 			_shards(bid, c - Vector3(0, 0.45, 0), 0.7)
-			if _crack.position.distance_to(c) < 0.1:
-				_crack.visible = false
+			crumple.erase(Vector3i(pos.round()))
 		"clang":
 			_sound("mine_obsidian", c, 1.4)
 		"place":
@@ -337,6 +320,33 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("bonk", pos, 1.5, 2.0)
 			_sprite("break_wood", pos, 0.6)
 			_float_text(pos + Vector3(0, 1.4, 0), "SNAP!", Color(1, 0.6, 0.5))
+		"paperweight_drop":
+			_sound("tick", pos, 0.7, 2.0)   # the catch lets go
+		"paperweight_land":
+			_sound("siege_impact", pos, 1.3, -2.0, 0.4)
+			_burst(pos - Vector3(0, 0.4, 0), Color(0.75, 0.68, 0.55), 12, 3.5)
+		"paperweight_hit":
+			_burst(pos, Color(0.6, 0.62, 0.7), 8, 3.0)
+			if data is String and data != "rat":
+				_sound("mm_bonked", pos, 1.1, 0.0)
+				_float_text(pos + Vector3(0, 0.8, 0), "SQUISH!", Color(1.0, 0.6, 0.75))
+		"paperweight_wind":
+			# a soft, crisp click, then the whir of it winding back up to the ceiling
+			_sound("tick", pos, 1.4, -2.0)
+			_sound("windup", pos, 0.55, -10.0, 0.5)
+		"whiteout":
+			_sound("splash", pos, 1.5, -2.0)
+			_sound("pop", pos, 0.8, -6.0)
+			_burst(pos, Color(0.98, 0.98, 0.96), 16, 3.2)
+			_burst(pos, Color(0.85, 0.9, 0.96), 6, 1.6)
+			crumple.clear_around(Vector3i(pos.floor()))
+			if data is int and int(data) > 0:
+				_float_text(pos + Vector3(0, 0.6, 0), "FIXED x%d" % int(data), Color(0.95, 0.95, 0.9))
+		"magnet":
+			_sound("mm_pump", pos, 1.6, -6.0)
+			_sound("tick", pos, 0.8, -4.0)
+			_burst(pos + Vector3(0, 0.6, 0), Color(0.85, 0.25, 0.2), 6, 2.2)
+			_burst(pos + Vector3(0, 0.6, 0), Color(0.8, 0.82, 0.88), 6, 2.2)
 		"quench":
 			_sound("sizzle", c, 1.2, -2.0)
 			_sprite("poof", c - Vector3(0, 0.3, 0), 0.5)

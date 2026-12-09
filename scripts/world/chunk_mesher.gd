@@ -396,9 +396,9 @@ static func paper_code(id: int) -> int:
 	# gadgets and traps: craft sticks for anything wooden, poster-painted card
 	# for the rest, cellophane for the bubble (see docs/papercraft/STYLE_GUIDE.md)
 	match id:
-		Blocks.LADDER, Blocks.STASH_BLUE, Blocks.STASH_RED, Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE:
+		Blocks.LADDER, Blocks.STASH_BLUE, Blocks.STASH_RED, Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE, Blocks.SENTRY_STAPLER:
 			return PAPER_STICKS
-		Blocks.BUBBLE:
+		Blocks.BUBBLE, Blocks.PAPERWEIGHT_BLUE, Blocks.PAPERWEIGHT_RED:
 			return PAPER_CELLOPHANE
 		Blocks.HIGHWAY, Blocks.SPRING, Blocks.WALL_SPRING, Blocks.TRAP_BLUE, Blocks.TRAP_RED, \
 				Blocks.CONV_XP, Blocks.CONV_XN, Blocks.CONV_ZP, Blocks.CONV_ZN, Blocks.GATE_BLUE, Blocks.GATE_RED, \

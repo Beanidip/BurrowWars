@@ -33,9 +33,9 @@ const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
 const TOOLS := ["bonk", "wrench", "pumpgun"]
 const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
-const GIZMOS := ["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "teleporter",
-	"trap", "sticky", "pitfall", "squeaker", "decoy", "windup", "tnt", "dynamite",
-	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry"]
+const GIZMOS := ["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter",
+	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
+	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]
 const POCKET_ORDER := {"tools": TOOLS, "blocks": BLOCKS, "gizmos": GIZMOS}
 ## Each class's starting stars (until the player changes them): what it
 ## starts with or buys first, and one thing it always has, so Favorites is
@@ -544,6 +544,7 @@ func short_name(it: String) -> String:
 		"paintbrush": return "Brush"
 		"scrap_sentry": return "Scrap Sentry"
 		"glue_sentry": return "Glue Sentry"
+		"stapler_sentry": return "Stapler"
 		"wrench": return "Wrench"
 		"teamblock": return "Team"
 	return item_name(it)
@@ -928,7 +929,7 @@ func trigger_verbs() -> Array:
 		Tool.BRUSH: return ["Paint", "Sample"]
 	match cat:
 		"blocks": return ["Dig", "Paint" if painting() else "Place"]
-		"gadgets": return ["Dig", "Throw" if it in ["impulse", "dynamite"] else "Deploy"]
+		"gadgets": return ["Dig", "Throw" if it in ["impulse", "dynamite", "whiteout"] else "Deploy"]
 		"abilities": return ["Use", "Use other"]
 		"bonk": return ["Bonk", "-"]
 		"resources": return ["Dig", "Drop one" if it == "cheese" else "-"]

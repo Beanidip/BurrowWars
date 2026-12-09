@@ -57,6 +57,14 @@ const GLUE_TIERS := [
 	{"range": 10.0, "rate": 0.4, "glue": 3.0, "spray": 2.2, "pool": 0.0},
 	{"range": 11.0, "rate": 0.4, "glue": 3.5, "spray": 2.6, "pool": 6.0},
 ]
+## Stapler Sentry: metal staples that pin a lightweight machine (Automaton.is_light)
+## to the spot for `pin` seconds (stunned as long); heavy ones only take the
+## damage. Tiers: one staple -> twin staples -> a staple storm (three targets, 2 s).
+const STAPLE_TIERS := [
+	{"dmg": 4.0, "range": 9.0, "rate": 0.7, "pin": 1.5, "targets": 1},
+	{"dmg": 5.0, "range": 10.0, "rate": 0.8, "pin": 1.5, "targets": 2},
+	{"dmg": 6.0, "range": 11.0, "rate": 1.0, "pin": 2.0, "targets": 3},
+]
 ## The three kinds of machine a raid is made of. Followers keep to the
 ## routes (so mazes, trenches and kill zones work on them); specialists
 ## steal and disrupt; breachers tear through or get round walls.
@@ -104,7 +112,7 @@ const GRAB_TIME := 0.5               # seconds a machine at the vault takes to p
 
 class Sentry:
 	var cell := Vector3i.ZERO
-	var kind := "scrap"          # "scrap" | "glue"
+	var kind := "scrap"          # "scrap" | "glue" | "stapler"
 	var tier := 1
 	var hp := Config.MM_SENTRY_HP
 	var cd := 0.0
@@ -423,11 +431,11 @@ func index_world() -> void:
 	for c: Vector3i in m.find_blocks(Blocks.SPAWNER):
 		nests[c] = 0.0
 		wrecked.erase(c)
-	for id: int in [Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE]:
+	for id: int in [Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE, Blocks.SENTRY_STAPLER]:
 		for c: Vector3i in m.find_blocks(id):
 			var s := Sentry.new()
 			s.cell = c
-			s.kind = "scrap" if id == Blocks.SENTRY_SCRAP else "glue"
+			s.kind = sentry_kind(id)
 			sentries[c] = s
 	if nav != null:
 		nav.dirty = true
@@ -1059,10 +1067,10 @@ func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 	elif new_id == Blocks.SPAWNER:
 		nests[cell] = 0.0
 		wrecked.erase(cell)
-	if Blocks.SENTRY_SCRAP == new_id or Blocks.SENTRY_GLUE == new_id:
+	if Blocks.is_sentry(new_id):
 		var s := Sentry.new()
 		s.cell = cell
-		s.kind = "scrap" if new_id == Blocks.SENTRY_SCRAP else "glue"
+		s.kind = sentry_kind(new_id)
 		sentries[cell] = s
 	elif sentries.has(cell) and new_id != old_id:
 		sentries.erase(cell)
@@ -2436,6 +2444,21 @@ func available(rat: Rat) -> int:
 
 # ---------------------------------------------------------------- sentries
 
+static func sentry_kind(id: int) -> String:
+	match id:
+		Blocks.SENTRY_SCRAP: return "scrap"
+		Blocks.SENTRY_GLUE: return "glue"
+		Blocks.SENTRY_STAPLER: return "stapler"
+	return ""
+
+
+static func sentry_tiers(kind: String) -> Array:
+	match kind:
+		"glue": return GLUE_TIERS
+		"stapler": return STAPLE_TIERS
+	return SCRAP_TIERS
+
+
 func _step_sentries(dt: float) -> void:
 	for s: Sentry in sentries.values():
 		s.jammed = maxf(0.0, s.jammed - dt)
@@ -2445,8 +2468,11 @@ func _step_sentries(dt: float) -> void:
 		s.cd -= dt * (1.0 - 0.18 * s.mites)
 		if s.cd > 0.0:
 			continue
-		var st: Dictionary = (SCRAP_TIERS if s.kind == "scrap" else GLUE_TIERS)[s.tier - 1]
+		var st: Dictionary = sentry_tiers(s.kind)[s.tier - 1]
 		var muzzle := Vector3(s.cell) + Vector3(0.5, 0.85, 0.5)
+		if s.kind == "stapler":
+			_fire_staples(s, st, muzzle)
+			continue
 		var target: Automaton = null
 		var bd := float(st["range"])
 		for a in autos:
@@ -2473,6 +2499,39 @@ func _step_sentries(dt: float) -> void:
 					a.glued = maxf(a.glued, float(st["glue"]))
 			if float(st["pool"]) > 0.0:
 				glue_pools.append([target.position, 2.4, float(st["pool"])])
+
+
+func _fire_staples(s: Sentry, st: Dictionary, muzzle: Vector3) -> void:
+	## The Stapler Sentry: up to `targets` machines in range and sight, the
+	## lightweights it hasn't pinned yet first, then the rest by distance.
+	var cands: Array[Automaton] = []
+	var dist := {}
+	for a in autos:
+		var d := a.center().distance_to(muzzle)
+		if d < float(st["range"]) and m.world.line_of_sight(muzzle, a.center()):
+			cands.append(a)
+			dist[a] = d
+	if cands.is_empty():
+		return
+	cands.sort_custom(func(x: Automaton, y: Automaton) -> bool:
+		var xl := x.is_light() and x.pinned <= 0.0
+		var yl := y.is_light() and y.pinned <= 0.0
+		if xl != yl:
+			return xl
+		return float(dist[x]) < float(dist[y]))
+	s.cd = 1.0 / float(st["rate"])
+	s.fired = 0.0
+	var first := cands[0].center() - muzzle
+	s.yaw = atan2(-first.x, -first.z)
+	var owner := m.rat_by_id(s.owner)
+	for i in mini(int(st["targets"]), cands.size()):
+		var a := cands[i]
+		m.fx.emit("mm_staple", muzzle, [a.center(), s.tier])
+		if a.is_light():
+			a.pinned = maxf(a.pinned, float(st["pin"]))
+			a.stun = maxf(a.stun, float(st["pin"]))
+			a.vel = Vector3(0, minf(a.vel.y, 0.0), 0)
+		damage_auto(a, float(st["dmg"]), owner)
 
 
 func _hit_sentry(a: Automaton, s: Sentry, mult := 1.0) -> void:
@@ -2540,7 +2599,8 @@ func _nearest_sentry(p: Vector3, radius: float) -> Sentry:
 func snapshot() -> Dictionary:
 	var al: Array = []
 	for a in autos:
-		al.append([a.uid, a.kind, a.position, a.yaw, a.hp / a.max_hp, a.state, a.pumps / a.pumps_needed(), a.vel, a.cheese, snappedf(maxf(a.stun, 0.0), 0.05)])
+		al.append([a.uid, a.kind, a.position, a.yaw, a.hp / a.max_hp, a.state, a.pumps / a.pumps_needed(), a.vel, a.cheese, snappedf(maxf(a.stun, 0.0), 0.05),
+			snappedf(a.pinned, 0.05)])
 	var sl: Array = []
 	for s: Sentry in sentries.values():
 		sl.append([s.cell, s.kind, s.tier, s.hp, s.jammed, s.yaw, s.mites, s.fired])
@@ -2590,6 +2650,7 @@ func apply(raw: Variant) -> void:
 		a.cheese = int(e[8])
 		a.carrying = a.cheese > 0
 		a.stun = float(e[9]) if (e as Array).size() > 9 else 0.0
+		a.pinned = float(e[10]) if (e as Array).size() > 10 else 0.0
 		keep.append(a)
 	for a: Automaton in by.values():
 		a.free()
@@ -2625,4 +2686,5 @@ func glide(dt: float) -> void:
 		return
 	phase_t = maxf(0.0, phase_t - dt)
 	for a in autos:
+		a.pinned = maxf(0.0, a.pinned - dt)
 		a.position += Vector3(a.vel.x, 0, a.vel.z) * dt

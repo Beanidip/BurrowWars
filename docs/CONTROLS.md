@@ -65,12 +65,12 @@ What goes in each pocket is sorted for you:
 | 1 Tools | Bonk, Tinker Wrench, Pump Gun |
 | 2 Favorites ★ | A copy of everything you've starred and own (any pocket's items; never gear) |
 | 3 Blocks | Dirt, stone, ice, obsidian, team blocks, team gates, painted blocks, plus the block tools: Chisel, Pantograph, Colour Brush |
-| 4 Gizmos | Ladders, springs, wall springs, highways, conveyors, Impulse Grenades, teleporters, traps, Squeaker Pads, decoys, TNT, team stashes, siege machines, sentries |
+| 4 Gizmos | Ladders, springs, wall springs, highways, conveyors, Impulse Grenades, White-Out canisters, teleporters, traps, sticky paper, pitfalls, paperweights, Squeaker Pads, decoys, TNT, team stashes, siege machines, sentries |
 
 Anything new you buy or pick up goes into its home pocket. It becomes that pocket's item if the
 pocket was empty. When an item runs out, the pocket shows the next one, and the item comes back
 when you have more. Gear (Jetpack, Shield, Paper Airplane, Bubble Shoes, Grapple Gloves, Mushroom
-Bag) never goes in a pocket; it sits on the Gear badge.
+Bag, Magnet) never goes in a pocket; it sits on the Gear badge.
 
 **Favorites ★ (pocket 2).** Star an item and it also shows in pocket 2, without leaving its home
 pocket. That puts the things you reach for most on one key. To star an item:

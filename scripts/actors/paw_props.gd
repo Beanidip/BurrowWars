@@ -29,7 +29,8 @@ const KIND := {
 	"trap": "trap", "sticky": "sticky", "pitfall": "pitfall", "squeaker": "squeaker",
 	"decoy": "cheese", "windup": "windup", "stash": "stash",
 	"cannon": "cannon", "crane": "crane", "dozer": "dozer",
-	"scrap_sentry": "sentry", "glue_sentry": "glue_sentry",
+	"scrap_sentry": "sentry", "glue_sentry": "glue_sentry", "stapler_sentry": "stapler",
+	"paperweight": "paperweight", "whiteout": "whiteout",
 }
 
 
@@ -50,6 +51,7 @@ static func colour_of(it: String, team: int, paint: Color) -> Color:
 		"paint", "paintbrush": return paint
 		"teamblock", "gate": return UiKit.team_ink(team)
 		"impulse": return Color(0.3, 0.55, 0.95)
+		"whiteout": return Color(0.97, 0.97, 0.95)
 		"dynamite": return Color(0.85, 0.25, 0.18)
 		"tnt": return Color(0.78, 0.18, 0.14)
 		"sticky": return Color(0.95, 0.85, 0.3)
@@ -94,6 +96,9 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"dozer": _dozer(root)
 		"sentry": _sentry(root, false)
 		"glue_sentry": _sentry(root, true)
+		"stapler": _stapler(root)
+		"paperweight": _paperweight(root)
+		"whiteout": _whiteout(root)
 		_: _gadget(root, c)
 	return root
 
@@ -361,6 +366,31 @@ static func _dozer(r: Node3D) -> void:
 	for x in [-0.042, 0.042]:
 		ToolModels.box(r, Vector3(0.018, 0.025, 0.1), Vector3(x, 0.013, 0.01), INK)
 	ToolModels.box(r, Vector3(0.1, 0.04, 0.008), Vector3(0, 0.025, -0.05), STEEL)
+
+
+static func _stapler(r: Node3D) -> void:
+	# a desk stapler: a dark base, a grey hinged arm up at the back, a red button on top
+	ToolModels.box(r, Vector3(0.05, 0.02, 0.12), Vector3(0, 0.01, 0), Color(0.22, 0.22, 0.26))
+	ToolModels.box(r, Vector3(0.045, 0.025, 0.11), Vector3(0, 0.045, -0.01), STEEL, Vector3(-0.35, 0, 0))
+	ToolModels.box(r, Vector3(0.03, 0.015, 0.03), Vector3(0, 0.075, 0.03), Color(0.85, 0.25, 0.2))
+	ToolModels.box(r, Vector3(0.03, 0.008, 0.02), Vector3(0, 0.017, -0.05), Color(0.9, 0.9, 0.95))   # a staple showing
+
+
+static func _paperweight(r: Node3D) -> void:
+	# a glass dome on a stone disc, a string looped round the finger
+	ToolModels.cyl(r, 0.055, 0.02, Vector3(0, 0.01, 0), Color(0.56, 0.6, 0.68))
+	ToolModels.cyl(r, 0.045, 0.045, Vector3(0, 0.042, 0), Color(0.8, 0.92, 1.0, 0.45))
+	ToolModels.cyl(r, 0.03, 0.015, Vector3(0, 0.072, 0), Color(0.8, 0.92, 1.0, 0.45))
+	ToolModels.box(r, Vector3(0.012, 0.03, 0.012), Vector3(0, 0.09, 0), Color(0.85, 0.68, 0.3))
+	ToolModels.box(r, Vector3(0.006, 0.08, 0.006), Vector3(0, 0.14, 0), TAPE)
+
+
+static func _whiteout(r: Node3D) -> void:
+	# a squat white bottle of correction fluid with a black cap and a pale label
+	ToolModels.cyl(r, 0.03, 0.09, Vector3(0, 0.045, 0), Color(0.97, 0.97, 0.95))
+	ToolModels.cyl(r, 0.018, 0.03, Vector3(0, 0.105, 0), INK)
+	ToolModels.box(r, Vector3(0.04, 0.035, 0.062), Vector3(0, 0.045, 0), Color(0.75, 0.86, 0.95))
+	ToolModels.box(r, Vector3(0.03, 0.006, 0.065), Vector3(0, 0.045, 0), Color(0.85, 0.25, 0.2))
 
 
 static func _sentry(r: Node3D, glue: bool) -> void:

@@ -91,7 +91,7 @@ func _physics_process(_delta: float) -> void:
 	if r == null or Net.role != Net.Role.CLIENT or _frame % INPUT_EVERY != 0:
 		return
 	var f := (1 if r.on_floor else 0) | (2 if r.on_ladder else 0) | (4 if r.in_water else 0) | (8 if r.flying else 0) \
-		| (16 if r.gliding else 0) | (32 if r.glider_open else 0)
+		| (16 if r.gliding else 0) | (32 if r.glider_open else 0) | (64 if r.magnet_t > 0.0 else 0)
 	var pkt := {"k": _kick, "p": r.position, "v": r.vel, "y": r.yaw, "f": f, "s": r.stamina}
 	# share a freshly started swing / build animation so others see it
 	if r.anim_action_t > _sent_action_t + 0.01:
@@ -170,6 +170,7 @@ func on_snap(s: Dictionary) -> void:
 	_apply_shots(s.get("sh", []))
 	_apply_sticks(s.get("st", []))
 	m.windup.apply(s.get("wd", []))
+	m.paperweights.apply(s.get("pw", []))
 	m.meteors.apply(s.get("mt", []))
 	m.cats.apply(s.get("ca", []))
 	if s.has("mm"):
@@ -317,6 +318,8 @@ func _apply_sticks(list: Array) -> void:
 		if e.size() > 6:
 			s.impulse = bool(e[5])
 			s.stuck = bool(e[6])
+		if e.size() > 7:
+			s.whiteout = bool(e[7])
 		out.append(s)
 	m.dynamite.sticks = out
 

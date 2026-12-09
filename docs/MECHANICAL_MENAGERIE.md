@@ -140,6 +140,10 @@ joins one **magenta colony** against clockwork automatons.
     takes half damage from the front.
   - At a damaged sentry it repairs 25 hp for 1 scrap.
   - At a sentry in full repair it **upgrades** it, for 75 then 150 scrap.
+- **Magnet** (gear, 12 scrap): press it and every loose scrap and dropped cheese within 6
+  blocks flies straight to you, and the machines near you are tugged a step toward you and
+  knocked off balance (a boss half as far). Pull a machine onto a pitfall or under a
+  paperweight. Recharges in 5 s.
 - **Rat Grapple Gloves** (gear): pick up any machine but a boss (its cheese falls loose, and it can't
   fight while held; it wriggles free after 3 s) and throw it. Where it lands, hits a wall or hits
   another machine, it takes 30 damage and every machine within 2 blocks takes 18 and is bowled over.
@@ -323,6 +327,11 @@ Team Blocks and Gates are walls you control.
 |---|---|---|---|
 | **Scrap Sentry** (50 scrap) | single barrel, 9 dmg, range 10, 0.55/s | twin barrel, 2×9 dmg, range 12, 0.85/s | rotary cannon, 6 dmg, range 14, 3/s |
 | **Glue Sentry** (50 scrap) | single target, slows 2.5 s, 0.35/s | wide spray (2.2 radius), 3 s, 0.4/s | spray plus glue pools that linger 6 s, 0.4/s |
+| **Stapler Sentry** (45 scrap) | one staple, 4 dmg, range 9, 0.7/s, pins a light machine 1.5 s | two staples a volley, 5 dmg, range 10, 0.8/s, pins 1.5 s | three staples, 6 dmg, range 11, 1/s, pins 2 s |
+
+A pinned machine (clampers, hounds, pouncers, cheese foxes, inklings and clockwork rats; never
+the tigers, rhinos or bosses) stands stapled to the floor, a sitting duck. Heavy machines only
+take the staple's damage.
 
 Upgrades: tier 2 costs 75 scrap, tier 3 costs 150.
 
@@ -342,6 +351,11 @@ Everything else in the game works on machines too:
 - lava burns them
 - TNT, Mobile TNT and Scrap Cannon blasts hurt and throw them
 - Team Blocks and Team Gates are walls to them (breakers chew through)
+- **Paperweights** hung under a ceiling block drop on any machine that walks under them (up to 4
+  blocks): 40 damage, a 1.5 s stun, and the trapper gets the kill. A hound (40 hp) dies under
+  one; a tiger shrugs it off. The weight rests a moment, then winds back up over 10 s
+- a thrown **White-Out canister** mends every cracked block and gate in a 3x3x3 patch and gives a
+  battered sentry 60 hp back
 
 ## The roster
 

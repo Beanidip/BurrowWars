@@ -23,7 +23,7 @@ const SCRAP_RACE_ONLY := ["scrapbank"]   # tallies the results screen shows only
 const MENAGERIE_ONLY := ["machines"]     # ...and only in the Mechanical Menagerie
 const STAT_NAMES := {"scrapbank": "Scrap banked", "machines": "Machines scrapped", "banked": "Cheese banked", "mined": "Cheese mined", "stolen": "Cheese stolen", "bonks": "Bonks landed",
 	"bonked": "Times bonked", "blocks": "Blocks broken", "tnt": "TNT set off", "traps": "Traps placed", "scrap": "Scrap earned", "placed": "Blocks placed"}
-const TRAP_GADGETS := ["trap", "sticky", "pitfall", "decoy", "squeaker"]   # (and the Wind-up Decoy)
+const TRAP_GADGETS := ["trap", "sticky", "pitfall", "decoy", "squeaker", "paperweight"]   # (and the Wind-up Decoy)
 ## Emotes on the results screen: one per movement key, plus jump.
 const EMOTES := ["cheer", "dance", "taunt", "flop", "flip"]
 const EMOTE_TIME := 1.6
@@ -127,6 +127,7 @@ var remote: Object = null       # NetClient on a replica, else null
 var networked := false          # true on a server or a client (never pauses)
 
 var dynamite: DynamiteSystem
+var paperweights: PaperweightSystem   # the Paperweight Ceiling Traps (scripts/match/paperweights.gd)
 var windup: WindupSystem
 var siege: SiegeSystem
 var meteors: MeteorSystem
@@ -165,6 +166,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	world.name = "World"
 	add_child(world)
 	dynamite = DynamiteSystem.new(self)
+	paperweights = PaperweightSystem.new(self)
 	windup = WindupSystem.new(self)
 	siege = SiegeSystem.new(self)
 	meteors = MeteorSystem.new(self)
@@ -246,6 +248,7 @@ func index_world() -> void:
 		for cell: Vector3i in find_blocks(id):
 			decoys[cell] = Blocks.trap_team(id)
 	_load_teleporters(world.loaded_extra.get("teleporters", []))
+	paperweights.index_world()
 	menagerie.index_world()
 	world_replaced.emit()
 
@@ -585,6 +588,9 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		r.wish = Vector3.ZERO
 		if not replica:
 			r.step_timers(dt)
+			if r.magnet_t > 0.0:   # (an online player's Magnet: the press came in on the input flags)
+				_magnet(r, dt)
+				r.magnet_fired = false
 		return
 	if r.held_by >= 0:
 		# carried: jumping is for breaking free; an online player rides over the carrier
@@ -611,6 +617,8 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 	for kind: String in _motion_fx(r):
 		fx.emit(kind, r.position, null)
 		menagerie.on_motion(r, kind)
+	if r.magnet_t > 0.0:
+		_magnet(r, dt)
 	if r.pounded:
 		ground_pound(r, r.pound_cell)
 	if r.wants_bubble:
@@ -681,6 +689,7 @@ func _tick(dt: float) -> void:
 	_step_pickups(dt)
 	_step_tnt(dt)
 	dynamite.step(dt)
+	paperweights.step(dt)
 	windup.step(dt)
 	if not setup_phase.active:   # (the match's events wait for the setup phase to end)
 		meteors.step(dt)
@@ -1331,7 +1340,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	var g := gadget if gadget != "" else rat.equipped
 	if g == "" or not ClassDefs.GADGET_NAME.has(g):
 		return "Nothing equipped - buy gadgets at the workshop (B)"
-	if g == "dynamite" or g == "impulse":
+	if g == "dynamite" or g == "impulse" or g == "whiteout":
 		return "%s is thrown, not placed" % ClassDefs.GADGET_NAME[g]
 	if g == "windup":
 		return "A Wind-up Decoy is set down with Q"
@@ -1348,6 +1357,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	var old := world.get_cell(cell)
 	if block == Blocks.HIGHWAY and Blocks.SOLID[world.get_cell(cell + Vector3i(0, -1, 0))] == 0:
 		return "A highway needs a floor to lie on"
+	if Blocks.is_paperweight(block) and Blocks.SOLID[world.get_cell(cell + Vector3i(0, 1, 0))] == 0:
+		return "A paperweight hangs from a ceiling: aim at the underside of a block"
 	if replace and not _is_floor_material(cell):
 		return "Can't lay that into %s" % Blocks.block_name(old)
 	if into_gate:
@@ -1374,6 +1385,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		trap_placer[cell] = rat.id
 	if menagerie.sentries.has(cell):
 		menagerie.sentries[cell].owner = rat.id   # (its kills are this rat's)
+	paperweights.set_owner(cell, rat.id)
 	if g == "spring" or g == "highway" or g == "conveyor":
 		count(rat, "road")
 	if TRAP_GADGETS.has(g):
@@ -1395,7 +1407,7 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 		return menagerie.use_wrench(rat, look, gentle)   # (gentle: right click - repair / upgrade only)
 	if rat.equipped == "pumpgun" and menagerie.on:
 		return menagerie.use_pump(rat, look, gentle)     # (gentle: right click - hook on / let go)
-	if rat.equipped == "dynamite" or rat.equipped == "impulse":
+	if rat.equipped == "dynamite" or rat.equipped == "impulse" or rat.equipped == "whiteout":
 		return dynamite.try_throw(rat, look, gentle, rat.equipped)
 	if rat.equipped == "windup":
 		var why := windup.try_place(rat, look)
@@ -2563,6 +2575,73 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 			p.vel = pd.normalized() * 5.0 + Vector3(0, 5.0, 0)
 	dynamite.on_blast(origin, radius)
 	windup.on_blast(origin, radius)
+
+
+func _magnet(r: Rat, _dt: float) -> void:
+	## The Magnet (gear): while it pulls, every loose scrap and dropped cheese
+	## within MAGNET_RANGE flies straight to the rat (the usual pickup rule
+	## collects it when it arrives), and on the press the machines near it
+	## are tugged off balance toward it (a boss half as much).
+	var c := r.center()
+	if r.magnet_fired:
+		fx.emit("magnet", r.position, r.id)
+	for p in pickups:
+		if p.kind != "cheese" and p.kind != "scrap":
+			continue
+		if p.lock_id == r.id and p.lock_t > 0.0:
+			continue   # (your own dropped cheese: the lock holds)
+		var to := c - p.pos
+		var d := to.length()
+		if d > Config.MAGNET_RANGE or d < 0.3:
+			continue
+		p.vel = to.normalized() * Config.MAGNET_PULL + Vector3(0, 1.5, 0)
+		p.lock_t = 0.0
+		if p.kind == "cheese":
+			p.yank = true   # (it is coming to you: no Relay Boost)
+			p.relay_to = r.id
+	if r.magnet_fired and menagerie.on:
+		for a in menagerie.autos:
+			if a.held_by >= 0:
+				continue
+			var to := c - a.center()
+			var d := to.length()
+			if d > Config.MAGNET_RANGE or d < 0.8:
+				continue
+			var tug := Config.MAGNET_TUG * (0.5 if a.is_boss() else 1.0)
+			a.vel = Vector3(to.x, 0, to.z).normalized() * tug + Vector3(0, 2.5, 0)
+			a.knock = 0.3
+			a.provoked_by = r.id
+			a.provoked_t = time
+			fx.emit("mm_whack", a.center(), a.kind)
+
+
+func whiteout_splash(pos: Vector3, owner_id: int) -> void:
+	## A White-Out canister bursts: every cracked block and Team Gate in the
+	## 3x3x3 patch round it is as good as new, a battered sentry there gets
+	## WHITEOUT_SENTRY_REPAIR hp back. Repairs only: it never builds.
+	var centre := Vector3i(pos.floor())
+	var fixed := 0
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			for dz in range(-1, 2):
+				var c := centre + Vector3i(dx, dy, dz)
+				if world.damage.has(c):
+					world.damage.erase(c)
+					fixed += 1
+				if gate_damage.has(c):
+					gate_damage.erase(c)
+					fixed += 1
+				if stash_hits.has(c):
+					stash_hits.erase(c)
+					fixed += 1
+				if menagerie.sentries.has(c):
+					var st: MenagerieSystem.Sentry = menagerie.sentries[c]
+					if st.hp < Config.MM_SENTRY_HP:
+						st.hp = minf(Config.MM_SENTRY_HP, st.hp + Config.WHITEOUT_SENTRY_REPAIR)
+						fixed += 1
+						fx.emit("mm_repair", Vector3(c) + Vector3(0.5, 0.8, 0.5), null)
+	fx.emit("whiteout", pos, fixed)
+	tally(rat_by_id(owner_id), "repairs", fixed)
 
 
 func impulse_blast(origin: Vector3) -> void:

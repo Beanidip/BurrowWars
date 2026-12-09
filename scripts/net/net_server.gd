@@ -227,6 +227,11 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	rat.in_water = (f & 4) != 0
 	rat.flying = (f & 8) != 0 and bool(rat.cls["fly"])
 	rat.glider_open = (f & 32) != 0 and rat.gear == "glider"
+	if (f & 64) != 0 and rat.gear == "magnet" and rat.magnet_t <= 0.0 and rat.gear_cd <= 0.0:
+		# the Magnet press (the client keeps the bit up while its pull runs; one press a cooldown)
+		rat.magnet_t = Config.MAGNET_TIME
+		rat.gear_cd = Config.MAGNET_TIME + Config.MAGNET_COOLDOWN
+		rat.magnet_fired = true
 	rat.gliding = (f & 16) != 0 and rat.glider_open and not rat.on_floor
 	if pkt.get("a") is String and String(pkt["a"]) != "":
 		rat.play_action(String(pkt["a"]), 0.3)
@@ -572,9 +577,11 @@ func _snapshot(with_names := false) -> Dictionary:
 		shots.append([s.uid, s.pos, s.vel, s.team])
 	var sticks: Array = []
 	for s in m.dynamite.sticks:
-		sticks.append([s.uid, s.pos, s.vel, s.fuse, s.resting, s.impulse, s.stuck])
+		sticks.append([s.uid, s.pos, s.vel, s.fuse, s.resting, s.impulse, s.stuck, s.whiteout])
 	var snap := {"t": m.time, "sc": [m.scores[0], m.scores[1]], "va": [m.vault[0], m.vault[1]], "o": m.over, "w": m.winner, "r": NetCodec.encode_rats(m.rats), "p": picks,
 		"mk": m.markers, "mc": machines, "sh": shots, "st": sticks, "wd": m.windup.snapshot(), "tp": m.tele_pads(), "lt": m.lobby_left}
+	if not m.paperweights.list.is_empty():
+		snap["pw"] = m.paperweights.snapshot()
 	if not m.meteors.list.is_empty():
 		snap["mt"] = m.meteors.snapshot()
 	if not m.cats.list.is_empty():
