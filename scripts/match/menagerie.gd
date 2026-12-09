@@ -552,8 +552,10 @@ func _dusk() -> void:
 	if day >= 3 and not boss_tonight and _rng.randf() < 0.3:
 		theme = String(THEMES.keys()[_rng.randi() % THEMES.size()])
 	# each nest sends its own share, in three waves through the night
-	var share := nest_share(nests.size())
+	var ni := 0
 	for c: Vector3i in nests:
+		var share := nest_share(nests.size(), ni)
+		ni += 1
 		var times: Array = []
 		for i in share:
 			var roll := _rng.randf()
@@ -784,15 +786,24 @@ func raid_size() -> float:
 	return (Config.MM_WAVE_BASE + Config.MM_WAVE_PER_DAY * (day - 1)) * difficulty * crowd
 
 
-func nest_share(count: int) -> int:
-	## How many machines each of `count` nests sends tonight. Up to three
-	## nests each send a third of raid_size() (wreck one, the raid shrinks);
-	## the nests that turn up every dawn beyond those add only
-	## MM_WAVE_PER_NEST each to the whole, shared out among them all - a new
-	## nest is another way in, not another whole raid on top.
+func raid_total(count: int) -> int:
+	## How many machines `count` nests send tonight between them. Up to
+	## MM_SPAWNERS nests each send an equal part of raid_size() (wreck one,
+	## the raid shrinks); the nests that turn up every dawn beyond those add
+	## only MM_WAVE_PER_NEST each to the whole - a new nest is another way in,
+	## not another whole raid on top. At least one machine a nest.
 	var spawners := float(Config.MM_SPAWNERS)
 	var total := raid_size() * (minf(count, spawners) / spawners) * (1.0 + Config.MM_WAVE_PER_NEST * maxf(0.0, count - spawners))
-	return maxi(1, roundi(total / maxf(count, 1.0)))
+	return maxi(count, roundi(total))
+
+
+func nest_share(count: int, i := 0) -> int:
+	## The machines nest `i` of `count` sends: raid_total() shared out evenly,
+	## the first few nests taking one more for the remainder (rounded once, so
+	## the raid still grows a little every night).
+	var total := raid_total(count)
+	var c := maxi(count, 1)
+	return total / c + (1 if i < total % c else 0)
 
 
 func vote_ready(rat: Rat) -> String:

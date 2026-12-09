@@ -5483,8 +5483,8 @@ func test_workshop_categories() -> void:
 	var items := ClassDefs.shop_in_order()
 	var mm_only := ClassDefs.SHOP.filter(func(it: Dictionary) -> bool: return bool(it.get("menagerie", false))).size()
 	check(items.size() == ClassDefs.SHOP.size() - mm_only, "every item is still for sale (%d)" % items.size())
-	check(ClassDefs.shop_in_order(true).size() == ClassDefs.SHOP.size() and mm_only == 2,
-		"the Mechanical Menagerie adds its two sentries to the workshop")
+	check(ClassDefs.shop_in_order(true).size() == ClassDefs.SHOP.size() and mm_only == 2 + ClassDefs.UPGRADES.size(),
+		"the Mechanical Menagerie adds its two sentries and the tool upgrades to the workshop")
 	check(ClassDefs.SHOP_CATS == ["tools", "blocks", "gizmos", "gear"], "the categories: Tools, Blocks, Gizmos, Gear")
 	var seen: Array[String] = []
 	for item: Dictionary in items:
@@ -5497,6 +5497,8 @@ func test_workshop_categories() -> void:
 		var id := String(item["id"])
 		if item["kind"] == "gear":
 			check(ClassDefs.category(id) == "gear", "%s (gear) is under Gear" % item["name"])
+		elif item["kind"] == "upgrade":
+			check(ClassDefs.category(id) == "tools", "%s (an upgrade) is under Tools" % item["name"])
 		else:
 			check(ClassDefs.category(id) == PlayerController.role_of(id) and PlayerController.pocket_of(id) >= 0,
 				"%s is under its pocket, %s" % [item["name"], ClassDefs.category(id)])
@@ -8429,7 +8431,8 @@ func test_menagerie_raids_v3() -> void:
 	run(m, Config.MM_READY_DUSK + 0.1)
 	check(mm.night and mm.ready_votes.is_empty(), "night: the votes are cleared")
 	var share: int = (mm.queue[mm.queue.keys()[0]] as Array).size() if not mm.queue.is_empty() else 0
-	check(share > 0 and mm.wave_left == share * mm.nests.size(), "each nest has its own share of the raid (%d each)" % share)
+	check(share > 0 and absi(mm.wave_left - share * mm.nests.size()) < mm.nests.size() and mm.wave_left == mm.raid_total(mm.nests.size()),
+		"each nest has its own (near-equal) share of the raid (%d each)" % share)
 	var c: Vector3i = mm.queue.keys()[0]
 	var left := mm.wave_left
 	m.world.set_block(c, Blocks.AIR)
@@ -8891,6 +8894,9 @@ func test_smart_pockets() -> void:
 	for it: String in ["bonk", "wrench", "pumpgun"]:
 		check(PlayerController.role_of(it) == "tools", "%s sorts into Tools" % it)
 	for it: String in ClassDefs.SHOP.map(func(x: Dictionary) -> String: return String(x["id"])):
+		if ClassDefs.UPGRADES.has(it):
+			check(PlayerController.pocket_of(it) < 0, "%s: an upgrade, never in a pocket" % it)
+			continue
 		check(ClassDefs.GEAR.has(it) != (PlayerController.pocket_of(it) >= 0), "%s: a pocket of its own, or gear" % it)
 	check(PlayerController.pocket_of("jetpack") == -1 and PlayerController.pocket_of("ability_1") == -1 and PlayerController.pocket_of("scrap") == -1,
 		"gear, abilities and scrap are off the pockets")
@@ -9915,8 +9921,8 @@ func test_menagerie_traps_hit_machines() -> void:
 
 func test_menagerie_raid_curve() -> void:
 	## The raid grows night by night, but the nest that turns up every dawn
-	## adds a little to it rather than a whole share of its own: night 4 (six
-	## nests, one rat) is about 70 machines, not about 140.
+	## adds a little to it rather than a whole share of its own: night 4
+	## (seven nests, one rat) is about 36 machines, not about 140.
 	var m := mm_match()
 	var mm := m.menagerie
 	m.spawn_rat(0, "digger", false)
@@ -9924,15 +9930,19 @@ func test_menagerie_raid_curve() -> void:
 	for night in range(1, 6):
 		mm.day = night
 		var nests := Config.MM_SPAWNERS + night - 1
-		totals.append(mm.nest_share(nests) * nests)
-	check(totals[0] >= 28 and totals[0] <= 32, "night 1, %d nests: about 30 machines (%d)" % [Config.MM_SPAWNERS, totals[0]])
-	check(totals[3] >= 65 and totals[3] <= 80, "night 4, %d nests: about 72, not 144 (%d)" % [Config.MM_SPAWNERS + 3, totals[3]])
+		var sum := 0
+		for i in nests:
+			sum += mm.nest_share(nests, i)
+		check(sum == mm.raid_total(nests), "night %d: the nests' shares add up to the raid" % night)
+		totals.append(sum)
+	check(totals[0] >= 24 and totals[0] <= 28, "night 1, %d nests: about 26 machines (%d)" % [Config.MM_SPAWNERS, totals[0]])
+	check(totals[3] >= 32 and totals[3] <= 40, "night 4, %d nests: about 36, not 144 (%d)" % [Config.MM_SPAWNERS + 3, totals[3]])
 	var rising := true
 	for i in range(1, totals.size()):
 		rising = rising and totals[i] > totals[i - 1]
 	check(rising, "still more every night %s" % [totals])
 	mm.day = 2
-	check(mm.nest_share(2) * 2 < mm.nest_share(3) * 3, "wrecking a nest still shrinks the raid (%d vs %d)" % [mm.nest_share(2) * 2, mm.nest_share(3) * 3])
+	check(mm.raid_total(2) < mm.raid_total(3), "wrecking a nest still shrinks the raid (%d vs %d)" % [mm.raid_total(2), mm.raid_total(3)])
 	end(m)
 
 
