@@ -30,10 +30,16 @@ func _ready() -> void:
 	visible = bool(Config.get_value("perf_readout"))
 
 
+var _last_us := 0
+
+
 func _process(delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	var gap := (now - _last_us) / 1000.0 if _last_us > 0 else delta * 1000.0
+	_last_us = now
 	if not visible:
 		return
-	_worst = maxf(_worst, delta * 1000.0)
+	_worst = maxf(_worst, gap)   # (the real gap: Godot's delta is smoothed and hides long stalls)
 	_t -= delta
 	_count_t -= delta
 	if _count_t <= 0.0:

@@ -19,6 +19,7 @@ var _load_worst := 0.0         # the longest of them, in seconds
 var _load_hitches: Array[String] = []   # the first dozen of those slow frames: "340 ms at 12%"
 var _sheets_ms := 0            # time spent cutting the rats' shared sheets while loading
 var _load_t0 := 0              # msec the loading screen's world build began
+var _load_last_us := 0         # the previous loading frame's clock
 var m: Match
 var net: Node                   # NetServer when hosting, NetClient when joined
 var player: Rat
@@ -495,11 +496,14 @@ func _process(delta: float) -> void:
 func _process_body(delta: float) -> void:
 	if loading != null and is_instance_valid(loading) and m != null:
 		_load_frames += 1
-		if delta > 0.1:
+		var now := Time.get_ticks_usec()
+		var gap := (now - _load_last_us) / 1000000.0 if _load_last_us > 0 else delta
+		_load_last_us = now   # (the real gap: Godot's delta is smoothed and hides long stalls)
+		if gap > 0.1:
 			_load_slow += 1
 			if _load_hitches.size() < 12:
-				_load_hitches.append("%d ms at %d%%" % [roundi(delta * 1000.0), roundi(m.world.prebuild_progress * 100.0)])
-		_load_worst = maxf(_load_worst, delta)
+				_load_hitches.append("%d ms at %d%%" % [roundi(gap * 1000.0), roundi(m.world.prebuild_progress * 100.0)])
+		_load_worst = maxf(_load_worst, gap)
 		loading.progress = 0.3 + 0.7 * m.world.prebuild_progress
 		loading.stage = "Syncing..." if net is NetClient else "Folding the Paper..."
 		_make_sheets(12)
