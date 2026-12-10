@@ -512,3 +512,33 @@ bots.
 "Frame recorder") writes the same kind of measurements to a log file, with the graphics card's
 own time per frame, so a player's log shows whether a hitch is the CPU (and which section) or
 the card.
+
+## 10. Visual switches and the visual benchmark
+
+To measure what each visual feature costs on real hardware:
+
+- **Shift+F3** in a match opens a hidden card with one tick box per costly
+  feature (`scripts/core/visual_switches.gd`, `VisualSwitches.LIST`): sun
+  shadows, paper terrain detail, corner shading and fold lines, the long draw
+  distance, the backdrop, flowers and tufts, clouds and banners, the painted
+  sky, paper water and lava, the paper sea, break effects, the crumpled-paper
+  skin, rim light, colour grading and haze. Unticking one switches it off at
+  once (on top of the Graphics level); F3 shows the fps and draw calls, F4
+  records a frame log. Nothing is saved.
+- **The visual benchmark** (`scripts/ui/visual_bench.gd`): the same race,
+  seed 4242, three fixed camera views (surface, base, tunnel), a paper burst
+  every 0.2 s, V-Sync and the frame limit off. For each view it measures all
+  on, then each switch off on its own, then all off; then every Graphics level
+  with all on. Each run settles 0.8 s and measures 3 s: average fps, 1% low,
+  median and average frame ms, GPU ms (where the driver reports it), draw
+  calls, primitives, VRAM, texture memory and RAM. The log goes to
+  `user://bench/bench_<date>.txt`.
+  - In a match: Shift+F3 > "Run the visual benchmark" (a few minutes).
+  - From the command line (quits when done):
+    `BurrowWars.exe -- --bench` (every switch, your level),
+    `-- --bench --bench-quick` (the levels only, about a minute),
+    `--bench-level=high|lite|medium|low`, `--bench-map=<arena id>`.
+
+Branch `a2-sauce` holds the game before the "keep the look, cut the cost"
+optimizations, with these switches and the benchmark, so the same benchmark
+gives a Before and an After on the same machine.

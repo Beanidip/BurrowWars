@@ -29,6 +29,7 @@ var _warm_frame := 0
 var _props: Node3D
 var _backdrop: Node3D
 var _env: Environment
+var _sea: MeshInstance3D
 var _blobs: BlobShadows
 
 
@@ -111,6 +112,44 @@ func apply_graphics() -> void:
 	MenagerieView.model_range = float(Graphics.profile()["model_range"])
 	MenagerieView.eye_lights = int(Graphics.profile()["eye_lights"])
 	CrystalGlow.lights = int(Graphics.profile().get("crystal_lights", 4))
+	_apply_switches()
+
+
+func _apply_switches() -> void:
+	## The hidden debug switches (VisualSwitches, Shift+F3, the visual
+	## benchmark): each takes one costly feature away on top of the level.
+	var vs := VisualSwitches
+	if _sun != null and not vs.on("shadows"):
+		_sun.shadow_enabled = false
+	if m != null and m.world != null:
+		var tm := m.world.terrain_material()
+		if tm != null:
+			if not vs.on("terrain_detail"):
+				tm.set_shader_parameter("detail_scale", 0.0)
+			if not vs.on("terrain_grid"):
+				tm.set_shader_parameter("near_grid", 0.0)
+			tm.set_shader_parameter("saturation", 1.15 if vs.on("grading") else 1.0)
+		if m.world.paper_water != vs.on("water"):
+			m.world.paper_water = vs.on("water")
+			m.world.set_look(Graphics.look())
+	if ctl != null and ctl.cam != null and not vs.on("far"):
+		ctl.cam.far = minf(ctl.cam.far, 85.0)
+	if _backdrop != null and not vs.on("backdrop"):
+		_backdrop.visible = false
+	if _props is PaperProps:
+		(_props as PaperProps).show_parts(vs.on("flowers"), vs.on("clouds"))
+	if _env != null:
+		_env.background_mode = Environment.BG_SKY if vs.on("sky") else Environment.BG_COLOR
+		_env.background_color = Color(0.5, 0.68, 0.92)
+		if not vs.on("grading"):
+			_env.fog_enabled = false
+		else:
+			_env.fog_enabled = true
+	if _sea != null:
+		_sea.visible = vs.on("sea")
+	MatchView.set_rim(vs.on("rim"))
+	if _view != null and _view.crumple != null:
+		_view.crumple.visible = vs.on("crumple")
 
 
 static func _night_look(e: Environment, sun: DirectionalLight3D, sky_mat: ShaderMaterial) -> void:
@@ -195,6 +234,7 @@ func _ready() -> void:
 	sea.material_override = sea_mat
 	sea.position = Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND - 3.4, VoxelWorld.SZ * 0.5)
 	add_child(sea)
+	_sea = sea
 	var backdrop := PaperBackdrop.new()  # rings of card hills, forest and mountains round the set
 	backdrop.name = "PaperBackdrop"
 	add_child(backdrop)
@@ -346,6 +386,23 @@ func _on_prebuilt() -> void:
 	loading = null
 	if hud != null and is_instance_valid(hud):
 		hud.recorder.match_ready()   # (records the match if Settings > Video > Record every match is on)
+	if bool(settings.get("bench", false)):
+		run_bench(bench_opts)
+
+
+var bench_opts: Dictionary = {}   # (-- --bench: VisualBench.cmdline())
+
+
+func run_bench(opts: Dictionary) -> VisualBench:
+	## The visual benchmark (VisualBench): this match, fixed views, each
+	## visual switch off in turn. From the command line it quits when done.
+	var b := VisualBench.new()
+	b.session = self
+	b.quick = bool(opts.get("quick", false))
+	b.level_only = String(opts.get("level", ""))
+	b.quit_after = bool(opts.get("quit", false))
+	add_child(b)
+	return b
 
 
 func _settle() -> void:

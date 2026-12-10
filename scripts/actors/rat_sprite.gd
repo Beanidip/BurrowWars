@@ -80,6 +80,7 @@ const SQUASH_BACK := 9.0         # how fast squash and stretch spring back
 static var _shadow_mat: StandardMaterial3D
 static var _rim_shader: Shader
 var _rim: ShaderMaterial          # the cut-out's own material: flat, plus a warm rim light
+var _rim_seen := true             # (VisualSwitches "rim", via MatchView.rim_on)
 const RIM_STRENGTH := 0.55
 
 
@@ -288,6 +289,9 @@ func _process(delta: float) -> void:
 	if tex != texture:
 		texture = tex
 		_rim.set_shader_parameter("tex", tex)
+	if _rim_seen != MatchView.rim_on:
+		_rim_seen = MatchView.rim_on
+		_rim.set_shader_parameter("strength", RIM_STRENGTH if _rim_seen else 0.0)
 	_paper(delta, side)
 	for i in _cheese.size():
 		_cheese[i].visible = i < rat.carried

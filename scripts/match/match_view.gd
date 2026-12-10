@@ -117,6 +117,15 @@ func warmup_effects(at: Vector3) -> void:
 
 
 static var _cheese_mats: Dictionary = {}   # PaperKit.look -> the loose-cheese material
+static var _cheese_shell: ShaderMaterial    # its warm rim-light shell (dropped while VisualSwitches "rim" is off)
+static var rim_on := true
+
+
+static func set_rim(on: bool) -> void:
+	## VisualSwitches "rim": the rats' rim light and the loose cheese's shell.
+	rim_on = on
+	for mat: ShaderMaterial in _cheese_mats.values():
+		mat.next_pass = _cheese_shell if on else null
 
 
 static func cheese_material() -> Material:
@@ -124,9 +133,10 @@ static func cheese_material() -> Material:
 	## one per paper look (the Graphics level swaps PaperKit's shader).
 	if not _cheese_mats.has(PaperKit.look):
 		var card := (PaperKit.mat(Color(1.0, 0.82, 0.18), PaperKit.CARD, false, 3.0) as ShaderMaterial).duplicate() as ShaderMaterial
-		var shell := ShaderMaterial.new()
-		shell.shader = load("res://assets/shaders/warm_rim_shell.gdshader")
-		card.next_pass = shell
+		if _cheese_shell == null:
+			_cheese_shell = ShaderMaterial.new()
+			_cheese_shell.shader = load("res://assets/shaders/warm_rim_shell.gdshader")
+		card.next_pass = _cheese_shell if rim_on else null
 		_cheese_mats[PaperKit.look] = card
 	return _cheese_mats[PaperKit.look]
 
@@ -1117,6 +1127,8 @@ func _shockwave(pos: Vector3, radius: float, color: Color) -> void:
 
 func _smoke(pos: Vector3, size: float) -> void:
 	## A few slow grey puffs that drift up and fade.
+	if not VisualSwitches.on("fx"):
+		return
 	if listener != null and listener.position.distance_to(pos) > 45.0:
 		return
 	var p := CPUParticles3D.new()
@@ -1190,6 +1202,8 @@ func _burst(pos: Vector3, color: Color, amount: int, speed: float, size := 1.0) 
 
 
 func _burst_one(pos: Vector3, color: Color, amount: int, speed: float, size: float, kind: int) -> void:
+	if not VisualSwitches.on("fx"):
+		return
 	var p := CPUParticles3D.new()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var key := "%d|%.2f" % [kind, size]

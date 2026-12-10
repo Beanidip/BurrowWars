@@ -1793,6 +1793,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if recorder.recording:
 			_push_toast("Recording frame times: play as usual, F4 again to stop and save", UiKit.INK)
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
+			and (event as InputEventKey).keycode == KEY_F3 and (event as InputEventKey).shift_pressed:
+		_toggle("visuals")   # (hidden: the visual switches, VisualSwitchPanel)
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("perf_readout"):
 		Config.set_value("perf_readout", not bool(Config.get_value("perf_readout")))
 		Config.save()
@@ -1969,6 +1973,9 @@ func open_dialog(kind: String) -> void:
 		"admin":
 			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			AdminPanel.fill(v, self)
+		"visuals":
+			v = UiKit.center_panel(_root, 640, 600)
+			VisualSwitchPanel.fill(v, self)
 		"pause":
 			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			_fill_pause(v)

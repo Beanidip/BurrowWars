@@ -116,6 +116,8 @@ func _scatter() -> void:
 		card.offset = Vector2(0, 64)
 		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		card.position = Vector3(x + rng.randf_range(0.2, 0.8), y, zz + rng.randf_range(0.2, 0.8))
+		card.set_meta("flower", true)
+		card.visible = _flowers_on
 		add_child(card)
 		for c: Vector3i in [under, under + Vector3i.UP]:
 			if not _decor.has(c):
@@ -132,6 +134,19 @@ func _on_block(cell: Vector3i, _old: int, _new: int) -> void:
 		if is_instance_valid(card):
 			(card as Node).queue_free()
 	_decor.erase(cell)
+
+
+var _flowers_on := true
+var _rigging_on := true
+
+
+func show_parts(flowers: bool, rigging: bool) -> void:
+	## VisualSwitches: the flowers and tufts; the clouds, strings and banners.
+	_flowers_on = flowers
+	_rigging_on = rigging
+	for c in get_children():
+		if c is Node3D:
+			(c as Node3D).visible = flowers if c.has_meta("flower") else rigging
 
 
 func _process(_delta: float) -> void:

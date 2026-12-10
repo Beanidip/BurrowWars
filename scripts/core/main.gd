@@ -24,7 +24,16 @@ func _ready() -> void:
 		dedicated.options = args
 		add_child(dedicated)
 		return
+	var bench := VisualBench.cmdline()
+	if not bench.is_empty():   # (-- --bench: the visual benchmark, then quit)
+		bench["quit"] = true
+		_bench_opts = bench
+		start_match(VisualBench.match_settings(String(bench.get("map", ""))))
+		return
 	show_menu()
+
+
+var _bench_opts: Dictionary = {}
 
 
 func _exit_tree() -> void:
@@ -80,6 +89,7 @@ func _launch(settings: Dictionary) -> void:
 		return                # something newer started (or we went back to the menu) meanwhile
 	session = GameSession.new()
 	session.settings = settings
+	session.bench_opts = _bench_opts
 	session.loading = cover
 	session.exit_requested.connect(show_menu.bind(""), CONNECT_DEFERRED)
 	session.rematch_requested.connect(_rematch, CONNECT_DEFERRED)

@@ -81,6 +81,7 @@ const SMOOTH_WATER := preload("res://assets/shaders/water_smooth.gdshader")
 const LITE_SHADER := preload("res://assets/shaders/terrain_lite.gdshader")
 const LITE_WATER := preload("res://assets/shaders/water_lite.gdshader")
 var look := "paper"                # "paper" (Papercraft), "lite" (Papercraft Lite) or "smooth" (Smooth, Potato)
+var paper_water := true            # (VisualSwitches "water": off draws Papercraft's water and lava with the smooth shader)
 var smooth := false               # any look but "paper": no block grid needed on the GPU
 var orig_data := PackedByteArray()   # the map as it was made (meshing marks dug-open faces from it)
 var edited: Dictionary = {}          # cell index -> the block it held when the match began (since mark_original)
@@ -95,7 +96,7 @@ func set_look(which: String) -> void:
 	smooth = which != "paper"
 	if _mat_opaque != null:
 		_mat_opaque.shader = {"paper": TERRAIN_SHADER, "lite": LITE_SHADER}.get(which, SMOOTH_SHADER)
-		_mat_trans.shader = {"paper": WATER_SHADER, "lite": LITE_WATER}.get(which, SMOOTH_WATER)
+		_mat_trans.shader = {"paper": WATER_SHADER if paper_water else SMOOTH_WATER, "lite": LITE_WATER}.get(which, SMOOTH_WATER)
 		if which == "lite":
 			for mat: ShaderMaterial in [_mat_opaque, _mat_trans]:
 				mat.set_shader_parameter("atlas", PaperLite.atlas())
