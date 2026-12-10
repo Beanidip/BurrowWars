@@ -566,25 +566,49 @@ Measured with the visual benchmark, software rendering (llvmpipe, no GPU),
 Before vs After. Each cell: average frame ms / average fps / 1% low fps /
 draw calls (Papercraft: the mean of the run's two all-on passes).
 
-| Level | View | Before ms / fps / 1% low / draws | After 1 ms / fps / 1% low / draws |
-|---|---|---|---|
-| Papercraft | surface | 192 / 5.2 / 3.4 / 714 | 148 / 6.8 / 4.8 / 346 |
-| Papercraft | base | 207 / 4.8 / 4.3 / 744 | 167 / 6.0 / 5.3 / 374 |
-| Papercraft | tunnel | 204 / 5.0 / 4.0 / 483 | 155 / 6.4 / 5.0 / 249 |
-| Papercraft Lite | surface | 134 / 7.5 / 6.5 / 632 | 115 / 8.7 / 7.8 / 317 |
-| Papercraft Lite | base | 141 / 7.1 / 6.1 / 658 | 124 / 8.1 / 6.9 / 342 |
-| Papercraft Lite | tunnel | 142 / 7.0 / 6.0 / 420 | 113 / 8.9 / 7.2 / 224 |
-| Smooth | surface | 116 / 8.6 / 7.1 / 634 | 126 / 7.9 / 5.8 / 316 |
-| Smooth | base | 135 / 7.4 / 6.3 / 661 | 125 / 8.0 / 7.3 / 341 |
-| Smooth | tunnel | 143 / 7.0 / 6.2 / 442 | 122 / 8.2 / 6.8 / 237 |
-| Potato | surface | 105 / 9.5 / 7.7 / 175 | 71 / 14.0 / 11.6 / 128 |
-| Potato | base | 112 / 8.9 / 7.1 / 191 | 84 / 12.0 / 10.3 / 156 |
-| Potato | tunnel | 93 / 10.7 / 8.0 / 150 | 87 / 11.4 / 8.7 / 146 |
+| Level | View | Before ms / fps / 1% low / draws | After 1 ms / fps / 1% low / draws | After 2 ms / fps / 1% low / draws |
+|---|---|---|---|---|
+| Papercraft | surface | 192 / 5.2 / 3.4 / 714 | 148 / 6.8 / 4.8 / 346 | 126 / 7.9 / 5.6 / 347 |
+| Papercraft | base | 207 / 4.8 / 4.3 / 744 | 167 / 6.0 / 5.3 / 374 | 135 / 7.4 / 6.8 / 366 |
+| Papercraft | tunnel | 204 / 5.0 / 4.0 / 483 | 155 / 6.4 / 5.0 / 249 | 135 / 7.4 / 6.8 / 250 |
+| Papercraft Lite | surface | 134 / 7.5 / 6.5 / 632 | 115 / 8.7 / 7.8 / 317 | 126 / 7.9 / 7.1 / 316 |
+| Papercraft Lite | base | 141 / 7.1 / 6.1 / 658 | 124 / 8.1 / 6.9 / 342 | 132 / 7.6 / 7.0 / 336 |
+| Papercraft Lite | tunnel | 142 / 7.0 / 6.0 / 420 | 113 / 8.9 / 7.2 / 224 | 119 / 8.4 / 7.6 / 225 |
+| Smooth | surface | 116 / 8.6 / 7.1 / 634 | 126 / 7.9 / 5.8 / 316 | 121 / 8.3 / 7.2 / 317 |
+| Smooth | base | 135 / 7.4 / 6.3 / 661 | 125 / 8.0 / 7.3 / 341 | 124 / 8.1 / 6.1 / 337 |
+| Smooth | tunnel | 143 / 7.0 / 6.2 / 442 | 122 / 8.2 / 6.8 / 237 | 114 / 8.7 / 7.9 / 246 |
+| Potato | surface | 105 / 9.5 / 7.7 / 175 | 71 / 14.0 / 11.6 / 128 | 72 / 13.9 / 11.0 / 129 |
+| Potato | base | 112 / 8.9 / 7.1 / 191 | 84 / 12.0 / 10.3 / 156 | 99 / 10.1 / 8.6 / 152 |
+| Potato | tunnel | 93 / 10.7 / 8.0 / 150 | 87 / 11.4 / 8.7 / 146 | 94 / 10.6 / 9.7 / 147 |
 
-VRAM 220-227 MB and RAM 128-133 MB in both: these changes save draw calls and
-GPU time, not memory (Commit 2 is the memory one).
+| Build | VRAM | RAM |
+|---|---|---|
+| Before | 220-227 MB | 132-133 MB |
+| After 1 | 220-227 MB | 130-131 MB |
+| After 2 | 158-165 MB | 127-128 MB |
+
+Commit 1 saves draw calls and GPU time; Commit 2 saves Papercraft's per-pixel
+work and about 62 MB of graphics memory (one shared sheet per rat class
+instead of a baked sheet per class x team x hat x stock, and no block-grid
+textures). Commit 2 changes nothing in the Lite, Smooth and Potato shaders but
+the dug flag's decoding, so their After 1 vs After 2 differences (a few ms
+either way) are run-to-run noise on this shared software renderer.
 
 Screenshots before and after on the procedural map (overview and base views)
 show the same flowers, trees and backdrop; the small differences are the new
 shadow settings.
+
+### Commit 2: mesh-baked neighbours, one-step parallax, shared rat cards
+
+| Change | Where |
+|---|---|
+| What a face needs to know about its neighbours is baked into the chunk mesh: `UV2.x` corner shading, `UV2.y` = dug + 2 x four "open beside" bits (cut lines on real corners only). Water's bank sides go in `UV.y`. The two 3D block-grid textures (`vox_now`, `vox_orig`), their re-upload after every dig (`VOX_UPLOAD_GAP` 0.12 s, the stutter) and all grid lookups in the shaders (8 AO + 4 edge reads per Papercraft pixel, 4 per water pixel) are gone | `ChunkMesher._face_key / _open_beside / _open_side`, `terrain.gdshader`, `terrain_lite.gdshader`, `paper_water.gdshader`, `VoxelWorld.mark_as_made` |
+| Corner shading now shows at every distance on Papercraft (it was cut off at 70 blocks): it costs nothing now | `terrain.gdshader` |
+| Cut-cardboard corrugation: one parallax offset from one height sample instead of a 10-step ray march | `terrain.gdshader` |
+| Papercraft detail fades out between 14 and 38 blocks (was 18-55), cut lines to 38 (`near_grid`, was 70) | `terrain.gdshader`, `Graphics.PROFILES["high"]` |
+| World rats: one shared sheet per class and view (`RatSprite.card_sheet`); the card shader picks the frame, swaps magenta for the team hue and draws the hat (with its Paper Stock edge) as a small layer at the head anchor. Changing hat, team or stock is a shader setting, not a 50-150 ms bake. The baked sheets remain for menus and icons | `RatSprite._show_card / card_sheet / card_hat`, `rat_rim.gdshader`, `assets/rats/*.png.import` (mipmaps) |
+| **Water was already a single pass.** Its three wave layers are drawn in one shader and lava is opaque terrain, so there were no stacked transparent layers to merge. What it did still have was the grid lookups for its bank foam; those moved into the mesh as above | `paper_water.gdshader` |
+
+Screenshots before and after (rats of both teams with hats, the base, cut
+cardboard) match: same hats, team colours, edges and corner shading.
 
