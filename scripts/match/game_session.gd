@@ -269,6 +269,7 @@ func _ready() -> void:
 	hud.rat = player
 	hud.ctl = ctl
 	add_child(hud)
+	hud.recorder.settings = settings
 	if net is NetClient:
 		(net as NetClient).notice.connect(func(text: String) -> void: ctl.notice.emit(text))
 	hud.exit_requested.connect(func() -> void: exit_requested.emit())
@@ -299,6 +300,7 @@ func _ready() -> void:
 	else:
 		m.world.rebuild_near(player.position, 56.0)   # the rest of this big map streams in over the next frames
 		loaded = true
+		hud.recorder.match_ready.call_deferred()
 
 
 static func diorama_focus(world: VoxelWorld) -> Vector3:
@@ -327,6 +329,8 @@ func _on_prebuilt() -> void:
 	if loading != null and is_instance_valid(loading):
 		loading.finish()
 	loading = null
+	if hud != null and is_instance_valid(hud):
+		hud.recorder.match_ready()   # (records the match if Settings > Video > Record every match is on)
 
 
 func _settle() -> void:

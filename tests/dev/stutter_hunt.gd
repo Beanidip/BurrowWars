@@ -7,6 +7,7 @@ extends Node
 ##   2. Spikes: every frame slower than SPIKE_MS (default 3x the median, at
 ##      least 25 ms), with what ran in it: the Prof sections, physics ticks,
 ##      match events, new nodes, remesh queue.
+## RECORD=1: let the in-game frame recorder (F4) measure instead, and print its log's path.
 ## Env: MODE=race|scrap|menagerie|capture_the_cheese, SECS=90, SIZE=4 (per team),
 ##      LEVEL=low|medium|lite|high, MAP=<arena id>, SEED=4242, MAX_FPS=144.
 ## Run headless for CPU spikes, or under xvfb with --rendering-driver opengl3
@@ -62,9 +63,17 @@ func _run() -> void:
 	s.ctl.set_physics_process(false)   # (a bot drives the player's rat; the camera follows it as in play)
 	s.ctl.first_person = false
 	m.make_bot(s.player)
+	var secs := float(_env("SECS", "90"))
+	if _env("RECORD", "") != "":   # RECORD=1: let the in-game frame recorder (F4) do it, and print where its log went
+		s.hud.recorder.start()
+		var t_rec := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t_rec < secs * 1000.0 and not m.over:
+			await get_tree().process_frame
+		print("HUNT frame log: ", s.hud.recorder.stop())
+		get_tree().quit()
+		return
 	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void: events.append(kind))
 	Prof.on = true
-	var secs := float(_env("SECS", "90"))
 	var frames: Array[float] = []
 	var steps: Array[float] = []        # camera travel per frame / frame time (speed seen on screen)
 	var still := 0

@@ -508,3 +508,7 @@ next one run two physics ticks. Route planning (`BotPath`, `BOT_PLAN_SLICE` 240 
 peaks at 5-10 ms here and is the next thing to look at if real machines still hitch with many
 bots.
 
+**For stutter reports from real machines:** the in-game frame recorder (F4, see DEV_GUIDE
+"Frame recorder") writes the same kind of measurements to a log file, with the graphics card's
+own time per frame, so a player's log shows whether a hitch is the CPU (and which section) or
+the card.

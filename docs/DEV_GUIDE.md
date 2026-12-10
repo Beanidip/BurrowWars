@@ -286,7 +286,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | Scene | What it does | Env |
 |---|---|---|
 | `guide_shots` | The 13 shots in `docs/CONTROLS.md` | `OUT` |
-| `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `SIZES`, `STRESS`, `TAG`, `WIDTH` |
+| `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
 | `rim_shot` | Rats and loose cheese with and without the warm rim | `OUT` |
@@ -298,7 +298,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `chalk_shot` | Menagerie chalk pathing: overview, a route, a tunnel, a trap (gold), the colony walled in (red, breach X), dusk fade; prints the frame cost of walling in | `OUT` |
 | `newgizmos_shot` | Paperweights hung under a slab (one armed, one down), the three sentries, a cracked wall wearing the crumple overlay, pinned machines, a White-Out bottle in flight and its splash, the Magnet's pull, and the new paw props | `OUT` |
 | `arena_shot` | An arena overview and its views | `ARENA`, `OUT`, `MODE`, `SEED`, `SHOTS` |
-| `stutter_hunt` | Headless: plays a match with your rat on a bot, times every frame and prints frame-time percentiles, a judder score (how far rats move on screen per frame against their true speed) and each spike over `SPIKE_MS` with the `Prof` sections that cost the most. `NO_SMOOTH=1` turns off drawing between ticks to compare | `MODE`, `SECS`, `SIZE`, `LEVEL`, `MAP`, `SEED`, `MAX_FPS`, `SPIKE_MS`, `NO_SMOOTH`, `DEBUG` |
+| `stutter_hunt` | Headless: plays a match with your rat on a bot, times every frame and prints frame-time percentiles, a judder score (how far rats move on screen per frame against their true speed) and each spike over `SPIKE_MS` with the `Prof` sections that cost the most. `NO_SMOOTH=1` turns off drawing between ticks to compare | `MODE`, `SECS`, `SIZE`, `LEVEL`, `MAP`, `SEED`, `MAX_FPS`, `SPIKE_MS`, `NO_SMOOTH`, `DEBUG`, `RECORD` (the in-game frame recorder writes the log instead) |
 | `export_art_slots` | Renders every block art slot into `art/blocks/` | - |
 | `arena_check`, `arena_secrets`, `arena_stats` (headless) | Arena fairness, routes, secrets, resources | `ARENAS`, `SEED` |
 | `arena_bot` | Traces a cheese-carrying bot on an arena | `ARENA`, `SECS`, `EVERY` |
@@ -1048,6 +1048,25 @@ applies all of it live (`Config` `setting_changed("graphics")`): `VoxelWorld.set
 top-left corner (the one free HUD corner), toggled by F3 (`perf_readout` action) or Settings >
 Video; setting `perf_readout` (default off). Every 0.5 s: level, fps, ms (and worst), draw calls,
 objects, visible lights, shadow casters, 3D scale, CPU and physics ms. Use it to compare levels.
+
+**Frame recorder** (`FrameRecorder`, `scripts/ui/frame_recorder.gd`, made by the HUD as
+`hud.recorder`): F4 (`record_frames` action) starts and stops it; setting `frame_record_auto`
+(Settings > Video > "Record every match") starts it when the loading screen lifts
+(`GameSession` calls `recorder.match_ready()`). It runs last in every frame
+(`process_priority` 1,000,000), turns `Prof` on, keeps every frame time, the renderer's CPU and
+GPU times (`viewport_set_measure_render_time`), a line a second, and each hitch (over 25 ms and
+2.5x the median of the last 120 frames) with its biggest `Prof` sections, the match events of
+that frame (`m.fx`), physics ticks, nodes added, chunks waiting and draw calls. A red "REC"
+card sits under the F3 card. On F4, at the end of the match, after two hours or on leaving, it
+writes `user://frame_logs/frames_<date>.txt` (the newest 20 kept; Settings > Video > "Open frame
+logs" opens the folder, whose path is shown there) and says so on the sticky note. The log starts
+with a summary (percentiles, slow-frame counts, whether the graphics card or the CPU is the
+bottleneck, how often the player's rat was drawn standing still), then the computer, renderer
+and settings, the time per section, the hitches, the seconds and recent warnings. In the browser
+build the file downloads instead. Players send this file in when they report stutter; read it
+with section 6.2's `Prof` names (`m.*` match tick, `p.*` physics, `v.*` views and HUD, `fx.*`
+event handlers, `sprite.*` rat sheets). Test `frame_recorder`; `stutter_hunt` with `RECORD=1`
+makes one from a bot match.
 
 **Sound caps**: `Sfx.allowed(sound, stream, now_ms)` drops a repeat of the same sound within
 `COOLDOWN` (0.05 s) and a fourth copy while `VOICES` (3) are still playing (`Sfx.dropped` counts

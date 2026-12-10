@@ -34,6 +34,9 @@ func _ready() -> void:
 		r.equipped = "scrap_sentry" if mode == "menagerie" else "teleporter"
 		main.session.m.scores[0] = 9999
 		main.session.m.team_bank[0]["scrap"] = 99999
+	if OS.get_environment("REC") != "":   # REC=1: the F3 card and the frame recorder's REC card (top left)
+		Config.set_value("perf_readout", true)
+		main.session.hud.recorder.start()
 	if OS.get_environment("PACK") != "":
 		main.session.hud.open_dialog("inventory")
 	if OS.get_environment("WIDTH") != "":

@@ -408,6 +408,7 @@ const DEFAULTS := {
 	"window_mode": "fullscreen",     # windowed | fullscreen (borderless) | exclusive
 	"vsync": true,
 	"perf_readout": false,           # the small fps / draw-call card top left (F3)
+	"frame_record_auto": false,      # record every match's frame times to user://frame_logs (FrameRecorder; F4 by hand)
 	"quick_tips": true,              # how-to notes: under the crosshair (what's in hand, how to work it) and the just-in-time hints
 	"max_fps": 0,                    # 0 = no cap
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics

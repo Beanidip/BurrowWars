@@ -70,6 +70,18 @@ func _video(headed: bool) -> void:
 		_check("V-Sync (no tearing; caps the frame rate at the screen's)", "vsync")
 	_check("Quick tips: how-to notes above the pockets (what's in hand and how to use it, Open Workshop, pass the cheese)", "quick_tips")
 	_check("Performance readout: fps, frame time, draw calls and lights in the top-left corner (F3)", "perf_readout")
+	_check("Record every match: frame times and hitches to a log file you can send in (F4 starts and stops it by hand)", "frame_record_auto")
+	if not OS.has_feature("web"):   # (in the browser the log downloads instead)
+		var logs := HBoxContainer.new()
+		logs.add_theme_constant_override("separation", 12)
+		logs.add_child(UiKit.button("Open frame logs", func() -> void:
+			DirAccess.make_dir_recursive_absolute(FrameRecorder.DIR)
+			OS.shell_open(FrameRecorder.folder()), Vector2(200, 36)))
+		var where := UiKit.label(FrameRecorder.folder(), 13, UiKit.INK)
+		where.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		logs.add_child(where)
+		add_child(logs)
 	var fps_names: Array = []
 	for cap: int in Config.FPS_CAPS:
 		fps_names.append("No limit" if cap == 0 else "%d fps" % cap)

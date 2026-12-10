@@ -50,7 +50,7 @@ func _ready() -> void:
 	var only := OS.get_environment("BW_TEST")
 	var tests: Array[String] = [
 		"map_is_mirrored_and_deterministic", "raycast", "spawn_and_settle", "movement_and_walls",
-		"carry_slowdown", "rats_drawn_between_ticks", "rat_sheets_off_thread", "dig_durability_and_rate", "placement_rules", "cheese_loop_and_capacity",
+		"carry_slowdown", "rats_drawn_between_ticks", "rat_sheets_off_thread", "frame_recorder", "dig_durability_and_rate", "placement_rules", "cheese_loop_and_capacity",
 		"bonk_rules", "respawn_conserves_cheese", "economy_multiplier", "workshop_rules",
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
@@ -12482,3 +12482,39 @@ func test_rat_sheets_off_thread() -> void:
 	RatSprite.sheet_soon("scout", 0, "side", "crown", "")
 	check(RatSprite.sheet_texture("scout", 0, "side", "crown", "") != null and RatSprite._baking.is_empty(), "a sheet asked for on the spot while baking waits for the bake")
 	RatSprite.build_async = false
+
+
+func test_frame_recorder() -> void:
+	## F4: frame times to a log file - hitches listed with what ran in them.
+	var m := new_match()
+	var rec := FrameRecorder.new()
+	rec.m = m
+	rec.settings = {"mode": "race", "seed": 4242}
+	add_child(rec)
+	rec.start()
+	check(rec.recording and Prof.on, "recording turns the section timer on")
+	for i in 130:
+		OS.delay_msec(2)
+		rec._process(0.002)
+	m.fx.emit("break", Vector3.ZERO, null)
+	Prof.frame["m.bots"] = 31000   # (as if the bots took 31 ms this frame)
+	OS.delay_msec(45)
+	rec._process(0.045)
+	for i in 20:
+		OS.delay_msec(2)
+		rec._process(0.002)
+	var path := rec.stop()
+	check(not rec.recording and not Prof.on, "stopping turns it off")
+	check(path != "" and FileAccess.file_exists(path), "and writes a log file (%s)" % path)
+	var text := FileAccess.get_file_as_string(path)
+	check("== Summary" in text and "graphics card" in text and "== Every second" in text, "with a summary, the computer's details and a line a second")
+	check("hitches          1 " in text, "the one slow frame is counted as a hitch")
+	var hitch := ""
+	for line in text.split("\n"):
+		if " ms  gpu " in line:
+			hitch = line
+	check("m.bots 31.0" in hitch and "break" in hitch, "listed with what ran in it and that frame's events (%s)" % hitch)
+	check(rec.stop() == "", "stopping again does nothing")
+	DirAccess.remove_absolute(path)
+	rec.queue_free()
+	m.queue_free()

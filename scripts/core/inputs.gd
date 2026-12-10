@@ -40,6 +40,7 @@ const KEYS := {
 	"hide_hud": [KEY_F1, "Hide the HUD (screenshots and trailers)"],
 	"admin_panel": [KEY_F7, "Admin panel (kick, teams, bots, free camera)"],
 	"perf_readout": [KEY_F3, "Performance readout (fps, draw calls, lights) on / off"],
+	"record_frames": [KEY_F4, "Frame recorder: start / stop a frame-time log to send in"],
 	"pause": [KEY_ESCAPE, "Pause"],
 }
 

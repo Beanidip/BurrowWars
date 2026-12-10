@@ -10,7 +10,8 @@ Measured with `tests/dev/stutter_hunt.tscn`; numbers in `docs/PERF_AUDIT.md` sec
 | **Rat sprite sheets needed mid-match are made on a worker thread** (a 50-150 ms hitch each before) | `scripts/actors/rat_sprite.gd`, `scripts/actors/hats.gd` |
 | Bots look for a nearby stash a few times a second instead of every tick | `scripts/actors/bot_brain.gd` |
 | Dev: `Prof` section timer and the `stutter_hunt` rig | `scripts/core/prof.gd` (new), `tests/dev/stutter_hunt.*` (new), `_process` / `_on_fx` wrappers in the views, HUD, world and controller |
-| Tests `rats_drawn_between_ticks`, `rat_sheets_off_thread` | `tests/test_runner.gd` |
+| **Frame recorder** (F4, or Settings > Video > Record every match): records every frame's time, the graphics card's time and each hitch with what ran in it, then writes a text log to the frame logs folder (Settings > Video > Open frame logs; a download in the browser) to send in with a stutter report | `scripts/ui/frame_recorder.gd` (new), `scripts/ui/hud.gd`, `scripts/core/inputs.gd`, `scripts/core/config.gd`, `scripts/ui/settings_panel.gd`, `scripts/match/game_session.gd` |
+| Tests `rats_drawn_between_ticks`, `rat_sheets_off_thread`, `frame_recorder` | `tests/test_runner.gd` |
 
 ## Unreleased - Performance pass and a hardened Potato level (`a1-sauce`)
 

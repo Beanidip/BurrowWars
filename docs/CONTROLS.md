@@ -431,6 +431,7 @@ Raid the enemy vault by standing in their base for 3 seconds.
 | Spectator camera: follow > free camera > your rat | F6 | Pause > Spectate (RB / LB: next / previous rat) |
 | Hide the HUD (screenshots, trailers) | F1 | the admin panel |
 | Performance readout (fps, frame time, draw calls, lights) | F3 | Settings > Video |
+| Frame recorder: start / stop a frame-time log to send in (`user://frame_logs`) | F4 | Settings > Video > Record every match |
 | Admin panel | F7 | Pause > Admin |
 | Menagerie by day: vote for night | F (with no machine in sight) | X with no machine or gear, or the pause menu |
 

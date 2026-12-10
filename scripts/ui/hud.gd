@@ -15,6 +15,7 @@ var m: Match
 var rat: Rat
 var ctl: PlayerController
 var perf: PerfReadout              # the F3 performance card (top left)
+var recorder: FrameRecorder       # F4: records frame times to a log file (its REC card sits under the F3 card)
 var hud_hidden := false            # F1 (or the admin panel): the whole HUD hidden, for screenshots and trailers
 var _spec_tag: PanelContainer      # "Spectating ..." under the scoreboard while the spectator camera is on
 var _spec_text: Label
@@ -171,6 +172,13 @@ func _ready() -> void:
 	add_child(_root)
 	perf = PerfReadout.new()   # (top left, the HUD's one free corner; F3 or Settings > Video)
 	_root.add_child(perf)
+	recorder = FrameRecorder.new()
+	recorder.m = m
+	recorder.rat = rat
+	recorder.perf = perf
+	recorder.saved.connect(func(path: String) -> void:
+		_push_toast("Frame log saved: %s  (Settings > Video > Open frame logs)" % path.get_file(), UiKit.INK))
+	_root.add_child(recorder)
 	Config.setting_changed.connect(func(key: String) -> void:
 		if key == "perf_readout" and is_instance_valid(perf):
 			perf.visible = bool(Config.get_value("perf_readout")))
@@ -1779,6 +1787,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		UiKit.focus_first(_dialog, _focus_pick)
 	elif event.is_action_pressed("hide_hud"):
 		hud_hidden = not hud_hidden
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("record_frames"):
+		recorder.toggle()
+		if recorder.recording:
+			_push_toast("Recording frame times: play as usual, F4 again to stop and save", UiKit.INK)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("perf_readout"):
 		Config.set_value("perf_readout", not bool(Config.get_value("perf_readout")))
