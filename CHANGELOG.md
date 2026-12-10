@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Blade-Rat City (`a1-sauce`)
+
+| Change | Files |
+|---|---|
+| **Blade-Rat City**, the 15th themed arena (Game Setup > Map, Free Build, Menagerie, online): dark brutalist tenements (roofs up to y 57) on two avenues, two cross streets and tight neon alleys; skywalks on three tiers; the open-sky **Moon Cheese Drop Well** in the middle with four street exits; a level 3 x 3 cyber-sewer under the main avenue with storm-grate ramps and a ladder grate; a checkpoint wall with two wide gates round each base; the full cave pass (15 networks, five biomes, 5 shafts) | `scripts/world/arenas/blade_rat_city.gd` (new), `scripts/world/arenas.gd`, `scripts/world/arena_kit.gd` (biome weights, glass palette names) |
+| **Four cyber props** (7 x 7 x 7 microvoxel carvings, Pantograph-sized, mirrored exactly): `vertical_neon_sign`, `cyber_spinner_car`, `noodle_kiosk_vending`, `ac_pipe_cluster`; nine of them dress each half of Blade-Rat City | `scripts/world/microvoxel_props.gd` |
+| **Lobby gallery cyber wing**: the four cyber props on pedestals behind the Chisel Art Gallery | `scripts/world/map_generator.gd` |
+| **Night arenas** (`Arenas.NIGHT`): indigo sky with the cheese moon, teal haze, moonlight; colours only, no extra lights, so Potato pays nothing. The Menagerie keeps a night arena's sky by day | `scripts/match/game_session.gd`, `scripts/match/menagerie_view.gd` |
+| Tests: fifteen arenas; the prop library checks the cyber props and that the lobby shows every signature and cyber prop. Dev: `arena_shot` views for the city, `hud_shot` `LOOK=x,y,z,tx,ty,tz` | `tests/test_runner.gd`, `tests/smoke_runner.gd`, `tests/dev/arena_shot.gd`, `tests/dev/hud_shot.gd` |
+
 ## Unreleased - Stutter fixes (`a1-sauce`)
 
 Measured with `tests/dev/stutter_hunt.tscn`; numbers in `docs/PERF_AUDIT.md` section 9.

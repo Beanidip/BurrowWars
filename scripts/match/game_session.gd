@@ -113,6 +113,19 @@ func apply_graphics() -> void:
 	CrystalGlow.lights = int(Graphics.profile().get("crystal_lights", 4))
 
 
+static func _night_look(e: Environment, sun: DirectionalLight3D, sky_mat: ShaderMaterial) -> void:
+	## A night arena (Arenas.night: Blade-Rat City): the paper sky turns
+	## indigo with the cheese moon up, the haze goes teal, the sun becomes
+	## cool moonlight and the shade leans blue. Colours only (no extra
+	## lights or post-processing), so it costs nothing on Potato; the
+	## neon comes from the arena's glow crystals and painted signs.
+	sky_mat.set_shader_parameter("night", 0.9)
+	e.ambient_light_color = Color(0.46, 0.5, 0.86)
+	e.fog_light_color = Color(0.2, 0.32, 0.42)
+	sun.light_color = Color(0.64, 0.74, 1.0)
+	sun.light_energy = 0.46
+
+
 func _ready() -> void:
 	_built_at = Time.get_ticks_msec()
 	var magenta := String(settings.get("mode", "")) == "menagerie"
@@ -154,6 +167,8 @@ func _ready() -> void:
 	sun.shadow_normal_bias = 1.2
 	add_child(sun)
 	_sun = sun
+	if Arenas.night(String(settings.get("arena", ""))):
+		_night_look(e, sun, sky_mat)
 
 	# a calm sea around the island so the world edge never shows a void
 	# (a frame around the island, not a sheet through it: underground you

@@ -1,5 +1,5 @@
 class_name Arenas
-## The themed arenas picked from the map dropdown (Game Setup > Map): fourteen
+## The themed arenas picked from the map dropdown (Game Setup > Map): fifteen
 ## handmade settings at rat scale, playable in every mode. Each is built by a
 ## script in scripts/world/arenas/ (an ArenaKit) and run through generate():
 ##
@@ -34,7 +34,9 @@ const LIST := [
 	["cheese_moon", "The Cheese Moon", preload("res://scripts/world/arenas/cheese_moon.gd")],
 	["the_bedroom", "The Bedroom", preload("res://scripts/world/arenas/the_bedroom.gd")],
 	["the_office_desk", "The Office Desk", preload("res://scripts/world/arenas/the_office_desk.gd")],
+	["blade_rat_city", "Blade-Rat City", preload("res://scripts/world/arenas/blade_rat_city.gd")],
 ]
+const NIGHT := ["blade_rat_city"]   # arenas played at night (GameSession: indigo sky, teal haze, moonlight)
 
 const MIN_SCRAP_HALF := 60          # scrap blocks per half at least (a Scrap Race needs plenty)
 const NEST_SLOTS := 10              # Menagerie: nest sites offered round the far base
@@ -57,6 +59,10 @@ static func name_of(id: String) -> String:
 		if a[0] == id:
 			return String(a[1])
 	return ""
+
+
+static func night(id: String) -> bool:
+	return NIGHT.has(id)
 
 
 static func has(id: String) -> bool:

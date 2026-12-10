@@ -9612,7 +9612,7 @@ func _arena_world(id: String, map_seed := 4242, mm := false, routes := false) ->
 func test_arenas_fair_and_connected() -> void:
 	var sx := VoxelWorld.SX
 	var sz := VoxelWorld.SZ
-	check(Arenas.ids().size() == 14, "fourteen themed arenas")
+	check(Arenas.ids().size() == 15, "fifteen themed arenas")
 	for id: String in Arenas.ids():
 		var made := _arena_world(id)
 		var w: VoxelWorld = made[0]
@@ -9653,6 +9653,12 @@ func test_microvoxel_prop_library() -> void:
 	## small enough for the Pantograph (9 x 9 x 9) whichever way it is turned,
 	## each stamping genuine carved blocks.
 	check(MicroProps.SIGNATURE.size() == 6, "six signature props")
+	check(MicroProps.CYBER.size() == 4, "four cyber props")
+	for id: String in MicroProps.SIGNATURE + MicroProps.CYBER:
+		check(MicroProps.LIST.has(id), "%s is in the library" % id)
+	var shown := MapGenerator.LOBBY_GALLERY.map(func(e: Array) -> String: return String(e[0]))
+	for id: String in MicroProps.SIGNATURE + MicroProps.CYBER:
+		check(shown.has(id), "the lobby gallery shows %s" % id)
 	for id: String in MicroProps.LIST:
 		for rot in 4:
 			var size := MicroProps.size_of(id, rot)

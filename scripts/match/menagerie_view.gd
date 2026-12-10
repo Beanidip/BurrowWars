@@ -15,6 +15,7 @@ var _day_sun_e := 1.0
 var _day_amb := Color.WHITE
 var _day_amb_e := 1.0
 var _day_fog := Color.WHITE
+var _day_sky_night := 0.0   # (a night arena, Blade-Rat City, keeps its night sky by day)
 var _glow_mat: StandardMaterial3D
 var _music_night := -1             # which playlist is on (-1: not yet chosen)
 var _cam_pos := Vector3.ZERO      # this frame's camera (looked up once, not per machine)
@@ -89,6 +90,8 @@ func _ready() -> void:
 		_day_amb = env.ambient_light_color
 		_day_amb_e = env.ambient_light_energy
 		_day_fog = env.fog_light_color
+		if env.sky != null and env.sky.sky_material is ShaderMaterial:
+			_day_sky_night = float((env.sky.sky_material as ShaderMaterial).get_shader_parameter("night"))
 	if sun != null:
 		_day_sun = sun.light_color
 		_day_sun_e = sun.light_energy
@@ -862,7 +865,7 @@ func _process_body(dt: float) -> void:
 		sun.light_color = _day_sun.lerp(MOON, n)
 		sun.light_energy = lerpf(_day_sun_e, _day_sun_e * 0.45, n)
 	if env != null and env.sky != null and env.sky.sky_material is ShaderMaterial:
-		(env.sky.sky_material as ShaderMaterial).set_shader_parameter("night", n)   # (the sun gives way to the cheese moon)
+		(env.sky.sky_material as ShaderMaterial).set_shader_parameter("night", maxf(n, _day_sky_night))   # (the sun gives way to the cheese moon)
 	if env != null:
 		env.background_color = _day_bg.lerp(NIGHT_SKY, n)
 		env.ambient_light_color = _day_amb.lerp(NIGHT_AMBIENT, n)

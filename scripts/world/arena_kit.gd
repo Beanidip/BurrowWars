@@ -53,8 +53,13 @@ const MAGENTA := 24
 const BROWN := 25
 const GLASS := 26
 const SMOKE_GLASS := 27
+const RED_GLASS := 28
+const YELLOW_GLASS := 30
 const GREEN_GLASS := 31
 const CYAN_GLASS := 32
+const BLUE_GLASS := 33
+const PURPLE_GLASS := 34
+const PINK_GLASS := 35
 
 var w: VoxelWorld
 var rng := RandomNumberGenerator.new()
@@ -467,6 +472,7 @@ const BIOME_WEIGHTS := {        # arena id -> biome weights (others: even)
 	"cheese_moon": {"geode": 4, "magma": 3},
 	"the_bedroom": {"grotto": 2, "mine": 2},
 	"the_office_desk": {"mine": 3, "geode": 2},
+	"blade_rat_city": {"cistern": 3, "mine": 3, "geode": 2},
 }
 
 var arena_id := ""

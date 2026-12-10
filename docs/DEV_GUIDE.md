@@ -15,7 +15,7 @@ Other docs, linked rather than copied here:
 | `docs/CONTROLS.md` | Every control, the HUD explained, with screenshots from `tests/dev/guide_shots.gd` |
 | `docs/GAME_DESIGN.md` | Rules as implemented: modes, Extras, Modifiers, hats, results screen, gear |
 | `docs/MECHANICAL_MENAGERIE.md` | The co-op mode in full: roster, raids, tools, sentries, architecture |
-| `docs/ARENAS.md` | The fourteen themed arenas, how they are built and checked |
+| `docs/ARENAS.md` | The fifteen themed arenas, how they are built and checked |
 | `docs/BALANCE.md` / `docs/balance.csv` | Every tunable number and where it lives |
 | `docs/HUD_MESSAGES.md` | Every text that can appear on the top-right sticky note |
 | `docs/KNOWN_ISSUES.md` | Honest list of rough edges |
@@ -439,12 +439,14 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 - Themed arenas: `Arenas.LIST` (`scripts/world/arenas.gd`) maps an id to a name and a script in
   `scripts/world/arenas/`: `house`, `garden`, `sewer`, `ocean`, `dumpster`, `kitchen`, `basement`,
   `cabin`, `mushroom`, `pinball`, `rat_metropolis`, `cheese_moon`, `the_bedroom`,
-  `the_office_desk` (14). Each script `extends ArenaKit` and overrides `build()` (team 0's
+  `the_office_desk`, `blade_rat_city` (15). Each script `extends ArenaKit` and overrides `build()` (team 0's
   half only; writes at `x >= HALF` are ignored) and optionally `extra_resources()`,
   `cave_top()`, `cave_links()`. `Arenas.generate` then stamps the bases, tops up cheese and scrap,
   mirrors the half, seals liquids and (Menagerie) picks the colony corner and up to
   `NEST_SLOTS` = 10 nest sites. Randomness only via the kit's `rng` (seeded from the match seed)
-  and `pick` / `pick_n`. Details: `docs/ARENAS.md`.
+  and `pick` / `pick_n`. Arenas in `Arenas.NIGHT` (Blade-Rat City) are played at night:
+  `GameSession._night_look` sets the sky's `night`, an indigo ambient, teal fog and moonlight
+  (colours only; `MenagerieView` keeps that sky by day). Details: `docs/ARENAS.md`.
 - Shared underground pass (`ArenaKit.underground`, after `build()`): `_caves` (15 networks per
   half on three tiers - 5 upper crawlspaces, 6 mid caverns looped by 3 x 3 tunnels with 1-2
   level **arteries**, 4 deep rooms; `tiers()`), `_cave_doors` (4-5 marked ladder shafts, or the
@@ -454,11 +456,13 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
   `arteries`, `shafts`, `props`, `centre_pad` and `moon_pads` (only the reachable pads when the
   bots' walking field is built) alongside `nests`, `secrets` and `routes`.
 - **Carved props** (`MicroProps`, `scripts/world/microvoxel_props.gd`): six signature 7x7x7
-  chisel-art props (`MicroProps.SIGNATURE`) plus their modular pieces, each within 9 x 9 x 9.
+  chisel-art props (`MicroProps.SIGNATURE`) plus their modular pieces, and four cyber props
+  (`MicroProps.CYBER`: neon sign, spinner car, noodle kiosk, AC unit), each within 9 x 9 x 9.
   Stamp with `ArenaKit.stamp_microvoxel_prop(id, origin, rotation_steps)`, or `dress` /
   `dress_wall` / `dress_floor` / `furnish`; capped at `PROPS_PER_HALF` = 12. The half copy turns
   carvings with `MapGenerator.rotate_mask` ((mx, my, mz) -> (6 - mx, my, 6 - mz)). The lobby's
-  Chisel Art Gallery shows all six.
+  Chisel Art Gallery shows all six, its cyber wing the four cyber props
+  (`MapGenerator.LOBBY_GALLERY`).
 - **Moon pads:** `centre_pad` (open sky at (63, 63), a pad laid over liquid) and up to
   `MOON_PADS` = 4 level open-sky 3 x 3 side pads per half; `Match` hands them to
   `MoonCheese.pads`, which picks the seeded side spot from them (`MoonCheese.pad_y` for the
@@ -1414,6 +1418,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Blade-Rat City** (15th arena): a night megacity of dark tenements, neon alleys, three tiers of skywalks, the open-sky Moon Cheese Drop Well with four exits, a level 3 x 3 cyber-sewer; four new cyber props (`vertical_neon_sign`, `cyber_spinner_car`, `noodle_kiosk_vending`, `ac_pipe_cluster`) and a cyber wing in the lobby gallery; night arenas (`Arenas.NIGHT`) | `scripts/world/arenas/blade_rat_city.gd`, `MicroProps.CYBER`, `MapGenerator.LOBBY_GALLERY`, `GameSession._night_look` | `a1-sauce` |
 | **Performance pass + hardened Potato** (`docs/PERF_AUDIT.md`): shadows off on particles, trails, smoke, tracers, crater bits and ping cards; omni lights fade out with distance; shared meshes and materials for smoke, chips, tracers, carried cheese and tinted FX; crumb trail walks only live crumbs; crystal lights re-sort only when a glow block changes; finished chunks are placed a few a frame; staggered machine re-routing and idle sentry scans. **Potato**: 0.75 render scale (HUD native), no sun shadows, depth fog and far plane at 85 blocks, no backdrop, blob shadows, particles at 25%, no star trails, MSAA off, remesh 4 / place 2. **F3 perf readout**; **sound caps** (0.05 s, 3 voices); mipmaps on prop cut-outs and the logo | `Graphics.PROFILES` (`fx`, `trails`, `render_scale`, `far`, `backdrop`, `blobs`, `remesh_*`), `BlobShadows`, `PerfReadout`, `Sfx.allowed`, `VoxelWorld._place_queue`, `GameSession.apply_graphics`; test `perf_levels` | (this commit) |
 | **Notification and ping cleanup** per the marked-up audit (see `CHANGELOG.md`) | `MatchView`, `HUD`, `Match.tell`, `NetServer.team_only`, `ResultsScreen` | `d0fafd8` |
 | **Safety and clean-up pass**: no cheese blinks any more (Moon Cheese fades calmly by shrinking and dimming, `MatchView.moon_fade`; Express and Capture pulses slowed to steady); **Ground Slam** is the third jump press after a double jump (fast drop, dig hit, Menagerie splash 20 dmg in 2.5 blocks with knockback); the mushroom boost's floating "SHROOM BOOST!" text is gone for everyone; Celestial Moon Cheese moved from Extras to **Modifiers** on Game Setup (still on by default); the chalk path's tunnel-mouth arrow and dotted ring removed; the **crumpled-paper damage skin** rewritten (model-space faces, Voronoi facets, see-through, fits carved blocks, seed precedence bug fixed); `docs/NOTIFICATION_AND_PING_AUDIT.md` lists every popup, ping and sticky-note line for review | `MatchView`, `CaptureView`, `Rat`, `Match.ground_pound`, `MenagerieSystem.on_slam`, `MainMenu`, `ChalkView`, `CrumpleView`, `crumple.gdshader`, `Config.SLAM_*` / `MOON_FADE` | (this commit) |

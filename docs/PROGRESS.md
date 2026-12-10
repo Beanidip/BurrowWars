@@ -9,7 +9,7 @@ gate passes (`docs/TEST_RESULTS.md`).
 | Area | Status |
 |---|---|
 | Modes | Cheese Race (team vs team), Scrap Race, the **Mechanical Menagerie** (co-op, day / night raids, bosses), Free Build, and a guided tutorial |
-| World | Voxel terrain with digging, building, chiselling and copying; water and lava; **fourteen themed arenas** with caves, rat dens and secrets; papercraft look with Papercraft, Smooth and Potato graphics levels |
+| World | Voxel terrain with digging, building, chiselling and copying; water and lava; **fifteen themed arenas** with caves, rat dens and secrets; papercraft look with Papercraft, Smooth and Potato graphics levels |
 | Rats | Four classes with abilities, stamina, sprint, dash, Ground Slam, cheese passing, rat cannons |
 | Workshop | Gadgets, traps, gear (jetpack, Bubble Shoes, Knight Shield, Grapple Gloves, Paper Airplane), siege machines, Menagerie sentries and tool upgrades |
 | Multiplayer | Hosted (ENet, up to 8v8) and dedicated servers (ENet or WebSocket / `wss://`, up to 16v16), server list with live status, anti-cheat, browser clients |

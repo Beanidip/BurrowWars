@@ -30,6 +30,7 @@ const GREEN := 4
 const TEAL := 5
 const SKY := 6
 const BLUE := 7
+const PURPLE := 8
 const PINK := 9
 const WHITE := 10
 const CHARCOAL := 11
@@ -41,18 +42,26 @@ const MAROON := 16
 const CORAL := 17
 const PEACH := 18
 const GOLD := 19
+const MINT := 21
 const NAVY := 22
+const LAVENDER := 23
+const MAGENTA := 24
 const BROWN := 25
+const SMOKE_GLASS := 27
+const RED_GLASS := 28
 const YELLOW_GLASS := 30
 const CYAN_GLASS := 32
 const BLUE_GLASS := 33
+const PURPLE_GLASS := 34
+const PINK_GLASS := 35
 
 # What a material looks like painted (when it shares a block with another).
 const LOOKS := {Blocks.STONE: LGREY, Blocks.OBSIDIAN: CHARCOAL, Blocks.BRICK: MAROON, Blocks.DIRT: BROWN,
 	Blocks.GRASS: GREEN, Blocks.ICE: SKY}
 
 ## id -> [title, size in blocks (Vector3i)] (sculpt() builds each). The six
-## signature props first, then the single pieces the sets are made of.
+## signature props first, then the single pieces the sets are made of, then
+## the four cyber props (Blade-Rat City).
 const LIST := {
 	"cheese_king_statue": ["Heroic Cheese-King Rat Statue", Vector3i(2, 3, 2)],
 	"cheese_shrine_altar": ["Cheese Shrine & Altar", Vector3i(3, 3, 2)],
@@ -70,9 +79,14 @@ const LIST := {
 	"gargoyle": ["Rat Gargoyle Bracket", Vector3i(1, 1, 1)],
 	"window_frame": ["Chamfered Window Frame", Vector3i(1, 1, 1)],
 	"floor_mosaic": ["Inlaid Floor Mosaic", Vector3i(1, 1, 1)],
+	"vertical_neon_sign": ["Vertical Neon Sign", Vector3i(1, 3, 1)],
+	"cyber_spinner_car": ["Cyber Spinner Car", Vector3i(2, 1, 3)],
+	"noodle_kiosk_vending": ["Noodle Kiosk & Vending", Vector3i(2, 2, 2)],
+	"ac_pipe_cluster": ["AC Unit & Pipe Cluster", Vector3i(1, 2, 1)],
 }
 const SIGNATURE: Array[String] = ["cheese_king_statue", "cheese_shrine_altar", "beveled_arch_lantern",
 	"rat_furniture_set", "cheese_fountain_signpost", "trim_gargoyle_mosaic"]
+const CYBER: Array[String] = ["vertical_neon_sign", "cyber_spinner_car", "noodle_kiosk_vending", "ac_pipe_cluster"]
 
 static var _cache: Dictionary = {}   # "id:rot" -> blocks() result
 static var _lock := Mutex.new()
@@ -155,6 +169,10 @@ static func sculpt(id: String) -> Canvas:
 		"gargoyle": _gargoyle(cv, 0)
 		"window_frame": _window(cv, 0)
 		"floor_mosaic": _mosaic(cv, 0)
+		"vertical_neon_sign": _neon_sign(cv)
+		"cyber_spinner_car": _spinner_car(cv)
+		"noodle_kiosk_vending": _noodle_kiosk(cv)
+		"ac_pipe_cluster": _ac_pipes(cv)
 	return cv
 
 
@@ -582,3 +600,142 @@ static func _mosaic(cv: Canvas, ox: int) -> void:
 	cv.put(ox + 4, 1, 4, paint(GOLD))             # the cheese
 	cv.put(ox + 5, 1, 4, paint(GOLD))
 	cv.put(ox + 5, 1, 5, paint(YELLOW))
+
+
+# ---------------------------------------------------------------- the cyber props (Blade-Rat City)
+# Each one's back (canvas z = 0) goes against a wall or the kerb; turn them
+# with rot like the rest.
+
+static func _neon_sign(cv: Canvas) -> void:
+	## A tall neon sign that juts out from a wall on two charcoal brackets: a
+	## navy panel edged in magenta neon, cyan glyphs down both faces. The
+	## panel stands edge-on to the wall, so it reads from both ends of an
+	## alley. 7 x 21 x 7.
+	var ob := mat(Blocks.OBSIDIAN)
+	cv.fill(2, 1, 0, 4, 4, 0, ob)                     # wall plates
+	cv.fill(2, 16, 0, 4, 19, 0, ob)
+	cv.fill(3, 2, 0, 3, 3, 2, paint(CHARCOAL))        # the brackets
+	cv.fill(3, 17, 0, 3, 18, 2, paint(CHARCOAL))
+	cv.fill(2, 0, 2, 4, 20, 6, paint(NAVY))           # the panel
+	for x: int in [2, 4]:
+		for y in range(0, 21):
+			cv.put(x, y, 2, paint(MAGENTA))
+			cv.put(x, y, 6, paint(MAGENTA))
+		for z in range(2, 7):
+			cv.put(x, 0, z, paint(MAGENTA))
+			cv.put(x, 20, z, paint(MAGENTA))
+		# four glyphs a face, each a different stroke pattern
+		for g in 4:
+			var y0 := 2 + g * 4 + (1 if g > 1 else 0)
+			cv.fill(x, y0 + 2, 3, x, y0 + 2, 5, paint(CYAN_GLASS))   # (top stroke)
+			match g:
+				0:
+					cv.fill(x, y0, 4, x, y0 + 2, 4, paint(CYAN_GLASS))
+				1:
+					cv.fill(x, y0, 3, x, y0 + 1, 3, paint(CYAN_GLASS))
+					cv.fill(x, y0, 5, x, y0 + 1, 5, paint(CYAN_GLASS))
+				2:
+					cv.fill(x, y0, 3, x, y0, 5, paint(CYAN_GLASS))
+					cv.put(x, y0 + 1, 4, paint(PINK_GLASS))
+				3:
+					cv.fill(x, y0, 3, x, y0 + 1, 3, paint(CYAN_GLASS))
+					cv.fill(x, y0, 4, x, y0, 5, paint(CYAN_GLASS))
+	cv.fill(3, 20, 3, 3, 20, 5, paint(PINK_GLASS))       # (a glowing cap)
+
+
+static func _spinner_car(cv: Canvas) -> void:
+	## A wedge-shaped hover car, nose to +z: an obsidian hull that tapers to
+	## a sharp front, a smoked-glass canopy, cyan headlights, crimson
+	## taillights, magenta skirt neon and cyan thruster glow underneath.
+	## 14 x 7 x 21.
+	var ob := mat(Blocks.OBSIDIAN)
+	for z in range(1, 20):
+		var top := 4 if z <= 12 else 4 - (z - 12) * 2 / 7    # (the wedge: 4 high, down to 2 at the nose)
+		var inset := 0 if z > 2 else 1
+		cv.fill(1 + inset, 1, z, 12 - inset, top, z, ob)
+		cv.fill(2, top, z, 11, top, z, ob)
+		cv.put(1, top, z, 0)                              # (chamfered top edges)
+		cv.put(12, top, z, 0)
+	for p: Vector2i in [Vector2i(1, 2), Vector2i(10, 2), Vector2i(1, 16), Vector2i(10, 16)]:
+		cv.fill(p.x, 0, p.y, p.x + 2, 0, p.y + 2, paint(BLACK))       # thruster pods
+		cv.put(p.x + 1, 0, p.y + 1, paint(CYAN_GLASS))
+	cv.fill(5, 0, 7, 8, 0, 13, paint(CYAN_GLASS))                     # the belly glow
+	cv.fill(3, 5, 6, 10, 5, 13, paint(SMOKE_GLASS))                   # the canopy
+	cv.fill(4, 6, 8, 9, 6, 12, paint(SMOKE_GLASS))
+	cv.fill(4, 6, 7, 5, 6, 7, paint(RED_GLASS))                       # the roof light bar
+	cv.fill(8, 6, 7, 9, 6, 7, paint(BLUE_GLASS))
+	cv.fill(1, 1, 20, 3, 2, 20, paint(CYAN_GLASS))                    # headlights
+	cv.fill(10, 1, 20, 12, 2, 20, paint(CYAN_GLASS))
+	cv.fill(4, 1, 20, 9, 1, 20, paint(CHARCOAL))                      # (the grille)
+	cv.fill(1, 2, 0, 4, 3, 0, paint(RED_GLASS))                       # taillights
+	cv.fill(9, 2, 0, 12, 3, 0, paint(RED_GLASS))
+	for x: int in [0, 13]:                                            # skirt neon
+		cv.fill(x, 2, 3, x, 2, 17, paint(MAGENTA))
+	cv.fill(2, 4, 3, 11, 4, 3, paint(MAGENTA))                        # (a tail stripe)
+
+
+static func _noodle_kiosk(cv: Canvas) -> void:
+	## A street noodle bar: brick back wall and booth, a counter with two
+	## steaming bowls and a stock pot, a striped awning with a pink neon
+	## RAMEN strip, paper lanterns, a vending machine with a glowing cyan
+	## screen, and two stools out front. 14 x 14 x 14, open to +z.
+	var br := mat(Blocks.BRICK)
+	var st := mat(Blocks.STONE)
+	cv.fill(0, 0, 0, 13, 10, 1, br)                    # back wall
+	cv.fill(0, 0, 2, 1, 10, 8, br)                     # side wall
+	cv.fill(0, 11, 0, 13, 11, 9, paint(CHARCOAL))     # the roof
+	for z in range(9, 14):                             # the striped awning, sloping down
+		var y := 11 - (z - 9) / 2
+		for x in 14:
+			cv.put(x, y, z, paint(RED if (x / 2) % 2 == 0 else WHITE))
+	cv.fill(2, 12, 13, 11, 13, 13, paint(PINK_GLASS))  # RAMEN in pink neon
+	for x: int in [3, 5, 8, 10]:
+		cv.put(x, 13, 13, paint(MAGENTA))
+	# the counter, its top and two bowls of noodles
+	cv.fill(2, 0, 6, 9, 3, 8, st)
+	cv.fill(2, 4, 6, 9, 4, 8, paint(LGREY))
+	for bx: int in [3, 6]:
+		cv.fill(bx, 5, 6, bx + 1, 5, 7, paint(WHITE))
+		cv.put(bx, 6, 6, paint(YELLOW))
+		cv.put(bx + 1, 6, 7, paint(YELLOW))
+		cv.line(Vector3(bx + 1.5, 6.5, 6.5), Vector3(bx + 2.5, 8.5, 5.5), 0.3, paint(BROWN))   # chopsticks
+	# the stock pot behind the counter
+	cv.cyl(5.0, 3.5, 1.6, 0, 5, paint(GREY))
+	cv.cyl(5.0, 3.5, 1.0, 5, 5, paint(GOLD))
+	# the vending machine: a navy box, the glowing screen, buttons, a slot
+	cv.fill(10, 0, 2, 13, 10, 8, paint(NAVY))
+	cv.fill(11, 5, 8, 12, 8, 8, paint(CYAN_GLASS))
+	cv.put(11, 3, 8, paint(MAGENTA))
+	cv.put(12, 3, 8, paint(LIME))
+	cv.fill(11, 1, 8, 12, 1, 8, paint(BLACK))
+	cv.fill(10, 10, 2, 13, 10, 8, paint(PURPLE))       # (its lit top edge)
+	# two paper lanterns hanging from the awning
+	for lx: int in [1, 12]:
+		cv.fill(lx, 9, 12, lx, 9, 12, paint(CHARCOAL))
+		cv.fill(lx, 6, 12, lx, 8, 12, paint(RED_GLASS))
+		cv.put(lx, 5, 12, paint(GOLD))
+	# two stools out front
+	for sx: float in [3.5, 7.5]:
+		cv.cyl(sx, 11.0, 1.4, 3, 3, paint(RED))
+		cv.fill(int(sx), 0, 11, int(sx), 2, 11, paint(CHARCOAL))
+
+
+static func _ac_pipes(cv: Canvas) -> void:
+	## A wall-hung air-conditioning unit (stone casing, louvred vents, a fan
+	## grille) over a cluster of pipes running up the wall, with brackets, an
+	## elbow from the unit and a drip of condensate. 7 x 14 x 7, against -z.
+	var st := mat(Blocks.STONE)
+	cv.fill(0, 0, 0, 1, 13, 1, paint(GREY))           # pipes up the wall
+	cv.fill(5, 0, 0, 6, 13, 1, paint(DGREY))
+	cv.fill(3, 0, 0, 3, 6, 0, paint(LGREY))
+	for y: int in [2, 12]:                             # brackets
+		cv.fill(0, y, 0, 6, y, 0, paint(CHARCOAL))
+	cv.fill(3, 6, 1, 3, 6, 2, paint(LGREY))            # the elbow up into the unit
+	cv.fill(0, 7, 0, 6, 11, 4, st)                     # the unit
+	for y: int in [8, 10]:                             # louvres
+		cv.fill(1, y, 4, 5, y, 4, 0)
+		cv.fill(1, y, 3, 5, y, 3, paint(DGREY))
+	cv.ellipsoid(Vector3(3.5, 9.5, 4.5), Vector3(1.6, 1.6, 0.6), paint(CHARCOAL))   # the fan grille
+	cv.put(3, 9, 4, paint(LGREY))
+	cv.fill(0, 11, 0, 6, 11, 4, paint(LGREY))          # (the lid)
+	cv.put(5, 6, 3, paint(SKY))                        # a drip

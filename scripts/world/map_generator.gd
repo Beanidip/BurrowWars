@@ -480,8 +480,10 @@ static func lobby(world: VoxelWorld) -> Dictionary:
 
 ## The lobby's Chisel Art Gallery: every signature chisel-art prop on a
 ## pedestal ([prop id, origin offset from LOBBY_CENTER, quarter turns]), on a
-## brick terrace off the island's north-west shore. MatchView puts a label
-## over each; the heap of stone beside it is free to dig for carving.
+## brick terrace off the island's north-west shore, and the four cyber props
+## in the cyber wing behind it (a dark floor with neon trim against a back
+## wall). MatchView puts a label over each; the heap of stone beside it is
+## free to dig for carving.
 const LOBBY_GALLERY := [
 	["cheese_king_statue", Vector3i(-20, 1, 14), 2],
 	["cheese_shrine_altar", Vector3i(-17, 1, 14), 2],
@@ -489,7 +491,12 @@ const LOBBY_GALLERY := [
 	["cheese_fountain_signpost", Vector3i(-9, 1, 13), 2],
 	["rat_furniture_set", Vector3i(-20, 1, 9), 2],
 	["trim_gargoyle_mosaic", Vector3i(-14, 1, 9), 2],
+	["vertical_neon_sign", Vector3i(-21, 1, 22), 2],
+	["cyber_spinner_car", Vector3i(-18, 1, 19), 2],
+	["noodle_kiosk_vending", Vector3i(-14, 1, 20), 2],
+	["ac_pipe_cluster", Vector3i(-10, 1, 22), 2],
 ]
+const LOBBY_CYBER_WING := [18, 23]   # (the cyber wing's dz range: its back wall stands on the last row)
 const LOBBY_FREE_STONE := Vector3i(-6, 0, 9)   # (offset of the heap's corner: free carving stone)
 
 
@@ -498,7 +505,7 @@ static func _lobby_gallery(world: VoxelWorld, props: Dictionary) -> void:
 	var g := GROUND
 	# the terrace: brick floor over stone, out over the lake
 	for dx in range(-22, -3):
-		for dz in range(7, 18):
+		for dz in range(7, int(LOBBY_CYBER_WING[1]) + 1):
 			var x := c.x + dx
 			var z := c.z + dz
 			for y in range(1, g - 1):
@@ -510,6 +517,14 @@ static func _lobby_gallery(world: VoxelWorld, props: Dictionary) -> void:
 			for y in range(g, g + 6):
 				if world.get_block(x, y, z) != Blocks.AIR:
 					world.set_raw(x, y, z, Blocks.AIR)
+	# the cyber wing: a dark floor with a cyan kerb line, a back wall with neon trim
+	for dx in range(-22, -3):
+		for dz in range(int(LOBBY_CYBER_WING[0]), int(LOBBY_CYBER_WING[1])):
+			world.set_raw(c.x + dx, g - 1, c.z + dz, Blocks.PAINT_0 + (5 if dz == LOBBY_CYBER_WING[0] else 11))
+		var bz := c.z + int(LOBBY_CYBER_WING[1])
+		for y in range(g - 1, g + 4):
+			world.set_raw(c.x + dx, y, bz, Blocks.PAINT_0 + (24 if y == g + 3 else 22))
+			props[Vector3i(c.x + dx, y, bz)] = true
 	# a pedestal under each prop, then the prop
 	for e: Array in LOBBY_GALLERY:
 		var id := String(e[0])

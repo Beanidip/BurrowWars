@@ -48,6 +48,20 @@ func _ready() -> void:
 		main.session.player.gear = OS.get_environment("GEAR")   # (GEAR=jetpack: the gear slot filled)
 		for i in 10:
 			await get_tree().process_frame
+	if OS.get_environment("LOOK") != "":   # LOOK=x,y,z,tx,ty,tz: fly the camera there, looking at the target (e.g. the lobby gallery)
+		var v := OS.get_environment("LOOK").split_floats(",")
+		var ctl: PlayerController = main.session.ctl
+		var from := Vector3(v[0], v[1], v[2])
+		var d := Vector3(v[3], v[4], v[5]) - (from + Vector3(0, 0.72, 0))
+		main.session.player.flying = true
+		main.session.player.position = from
+		ctl.yaw = atan2(-d.x, -d.z)
+		ctl.pitch = asin(clampf(d.normalized().y, -1.0, 1.0))
+		ctl.first_person = true
+		for i in 20:
+			main.session.player.position = from
+			main.session.player.vel = Vector3.ZERO
+			await get_tree().process_frame
 	if OS.get_environment("PAUSE") != "":
 		main.session.hud.open_dialog("pause")
 		for i in 10:
