@@ -163,6 +163,12 @@ static func _clear_mat(color: Color) -> StandardMaterial3D:
 
 
 func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
+	var pt := Prof.t()   # (dev stutter hunt)
+	_on_fx_body(kind, pos, data)
+	Prof.lap("fx.ctl." + kind if Prof.on else "", pt)
+
+
+func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	if kind == "boom":
 		var d := pos.distance_to(rat.position)
 		_shake = maxf(_shake, clampf(1.0 - d / (float(data) * 6.0), 0.0, 1.0) * 0.5)
@@ -431,7 +437,7 @@ func _spectate_camera(delta: float) -> void:
 		if r == null:
 			spec.mode = ""
 			return
-	var pivot := r.position + Vector3(0, 0.9, 0)
+	var pivot := r.draw_pos() + Vector3(0, 0.9, 0)
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	var back := (-fwd * cos(pitch) + Vector3(0, -sin(pitch), 0) + Vector3(0, 0.15, 0)).normalized()
 	var dist := _spec_room(pivot, back)
@@ -445,7 +451,7 @@ func _spectate_camera(delta: float) -> void:
 	if dist < 1.2:
 		# no room behind (a tunnel): look out of its eyes instead
 		_spec_show(r.get_node_or_null("Sprite") as Node3D)
-		cam.position = r.position + Vector3(0, 0.72, 0)
+		cam.position = r.draw_pos() + Vector3(0, 0.72, 0)
 		cam.rotation = Vector3(-0.12, r.yaw, 0)   # (where it faces; the mouse turns the orbit, not its head)
 		return
 	cam.position = pivot + back * dist
@@ -1362,7 +1368,13 @@ func _tip(text: String, short := "") -> void:
 	_say(text if bool(Config.get_value("quick_tips")) else short)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	var pt := Prof.t()
+	_physics_body(delta)
+	Prof.lap("p.controller", pt)
+
+
+func _physics_body(_delta: float) -> void:
 	if ui_open or m.over:
 		rat.wish = Vector3.ZERO
 		rat.jump_held = false
@@ -1515,6 +1527,12 @@ func _swing() -> void:
 
 
 func _process(delta: float) -> void:
+	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	_process_body(delta)
+	Prof.lap("v.controller", pt)
+
+
+func _process_body(delta: float) -> void:
 	if rat == null:
 		return
 	if ui_open or m.over:
@@ -1550,7 +1568,7 @@ func _process(delta: float) -> void:
 		_spectate_camera(delta)
 		return
 	var fwd := forward()
-	var pivot := rat.position + Vector3(0, 0.72, 0)
+	var pivot := rat.draw_pos() + Vector3(0, 0.72, 0)   # (between ticks: no judder above 60 Hz)
 	var dist := 0.0
 	var mc := machine()
 	cam.rotation = Vector3(pitch, yaw, 0)

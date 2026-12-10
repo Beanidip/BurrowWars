@@ -25,6 +25,12 @@ var display_name := "Rat"
 
 # authoritative state
 var vel := Vector3.ZERO
+# drawing between physics ticks: the match moves rats 60 times a second, the
+# screen may show 144 frames (or a 60 Hz frame that drifts against the tick);
+# drawn straight at `position` the rat and the camera judder. Match._tick keeps
+# where the last tick left each rat; views draw at draw_pos().
+var prev_pos := Vector3.ZERO
+var smooth_draw := false   # moved by this game's ticks (not by network packets): drawn in between
 var yaw := 0.0
 var on_floor := false
 var on_ladder := false
@@ -226,6 +232,22 @@ func capacity() -> int:
 
 func eye() -> Vector3:
 	return position + Vector3(0, 0.7, 0)
+
+
+static var interpolate := true   # (off only to measure the difference: tests/dev/stutter_hunt NO_SMOOTH=1)
+const DRAW_SNAP := 3.0   # a jump further than this in one tick (respawn, teleporter) is drawn at once, not slid
+
+
+func draw_pos() -> Vector3:
+	## Where to draw this rat this frame: between the last two ticks by how far
+	## the frame is into the next one (one tick behind, never ahead). Gameplay
+	## always uses `position`.
+	if not smooth_draw or not interpolate:
+		return position
+	var d := position - prev_pos
+	if d.length_squared() > DRAW_SNAP * DRAW_SNAP:
+		return position
+	return prev_pos + d * clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 
 
 func center() -> Vector3:

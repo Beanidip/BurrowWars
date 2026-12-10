@@ -100,6 +100,12 @@ func _on_block_changed(cell: Vector3i, old: int, id: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	_process_body(delta)
+	Prof.lap("v.crystal", pt)
+
+
+func _process_body(delta: float) -> void:
 	_t += delta
 	_wait -= delta
 	if _wait <= 0.0:

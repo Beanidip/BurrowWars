@@ -827,6 +827,12 @@ func _sentry_model(s: MenagerieSystem.Sentry) -> Node3D:
 # ---------------------------------------------------------------- per frame
 
 func _process(dt: float) -> void:
+	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	_process_body(dt)
+	Prof.lap("v.menagerie_view", pt)
+
+
+func _process_body(dt: float) -> void:
 	if m == null or not m.menagerie.on:
 		return
 	_t += dt
@@ -971,7 +977,7 @@ func _draw_mites(_mm: MenagerieSystem) -> void:
 		for i in r.mites:
 			var ang := _t * 3.0 + TAU * i / maxf(r.mites, 1)
 			_mites[k].visible = true
-			_mites[k].position = r.position + Vector3(cos(ang) * 0.28, 0.3 + 0.12 * sin(_t * 9.0 + i), sin(ang) * 0.28)
+			_mites[k].position = r.draw_pos() + Vector3(cos(ang) * 0.28, 0.3 + 0.12 * sin(_t * 9.0 + i), sin(ang) * 0.28)
 			_mites[k].rotation.y = -ang
 			k += 1
 	for i in range(k, _mites.size()):
@@ -989,7 +995,7 @@ func _draw_tethers(mm: MenagerieSystem) -> void:
 		var a := mm.by_uid(int(mm.tethers[rid]))
 		if r == null or a == null:
 			continue
-		var from := r.position + Vector3(0, 0.55, 0)
+		var from := r.draw_pos() + Vector3(0, 0.55, 0)
 		var to := a.center()
 		var steps := 8
 		for i in steps:
@@ -1112,6 +1118,12 @@ func _tracer(a: Vector3, b: Vector3, c: Color) -> void:
 
 
 func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
+	var pt := Prof.t()   # (dev stutter hunt)
+	_on_fx_body(kind, pos, data)
+	Prof.lap("fx.mm." + kind if Prof.on else "", pt)
+
+
+func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	if not kind.begins_with("mm_"):
 		return
 	match kind:

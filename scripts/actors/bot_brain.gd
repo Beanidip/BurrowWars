@@ -36,6 +36,7 @@ var rest_t := 0.0
 var last_carried := 0
 var last_scrap := -1
 var mined := 0                    # scrap dug since the last visit to a stash or base
+var _bank_at := 0.0               # (looking for a stash nearby means searching ~700 cells: a few times a second is plenty)
 var on_route := false             # carrying home along an arena's walking route (Match.home_field)
 # a planned route (BotPath) round walls and traps: asked for when the simple
 # way gets nowhere, or an enemy trap lies ahead
@@ -581,8 +582,13 @@ func _count_scrap() -> void:
 
 func _bank_scrap() -> void:
 	## At base or beside a team stash: half of what we mined goes to the team.
-	if mined < 2 or not m.can_use_stash(rat) or m.scrap_race:
+	if mined < 2 or m.scrap_race:
 		return   # (in a Scrap Race it all goes on the scoreboard instead)
+	if m.time < _bank_at:
+		return
+	_bank_at = m.time + 0.3 + 0.02 * float(rat.id % 5)   # (spread out, so the bots don't all look on the same tick)
+	if not m.can_use_stash(rat):
+		return
 	var put := mini(mined / 2, rat.scrap)
 	mined = 0
 	if put > 0 and m.stash_move(rat, "scrap", put) == "":

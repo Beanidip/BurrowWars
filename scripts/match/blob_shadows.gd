@@ -89,10 +89,11 @@ func _process(_delta: float) -> void:
 			break
 		if not is_instance_valid(r) or not r.visible:
 			continue
-		var g := ground_below(r.position)
+		var at := r.draw_pos()
+		var g := ground_below(at)
 		if is_nan(g):
 			continue
-		var height := r.position.y - g
+		var height := at.y - g
 		var k := clampf(1.0 - height / 4.0, 0.0, 1.0)   # (fades out by 4 blocks up)
 		if k <= 0.02:
 			continue
@@ -100,8 +101,8 @@ func _process(_delta: float) -> void:
 		if r is Automaton:
 			w = maxf(SIZE, (r as Automaton).body_r * 2.6)
 		var s := w * (0.6 + 0.4 * k)
-		multimesh.set_instance_transform(n, Transform3D(Basis().scaled(Vector3(s, 1.0, s)), Vector3(r.position.x, g + LIFT, r.position.z)))
+		multimesh.set_instance_transform(n, Transform3D(Basis().scaled(Vector3(s, 1.0, s)), Vector3(at.x, g + LIFT, at.z)))
 		multimesh.set_instance_color(n, Color(1, 1, 1, k))
-		placed.append(Vector3(r.position.x, g + LIFT, r.position.z))
+		placed.append(Vector3(at.x, g + LIFT, at.z))
 		n += 1
 	multimesh.visible_instance_count = n

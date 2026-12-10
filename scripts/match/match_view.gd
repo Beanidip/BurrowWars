@@ -63,6 +63,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	_process_body(delta)
+	Prof.lap("v.match_view", pt)
+
+
+func _process_body(delta: float) -> void:
 	_t += delta
 	# sync pickup visuals with authoritative pickups
 	var alive := {}
@@ -686,6 +692,12 @@ func _rumble(kind: String, pos: Vector3) -> void:
 
 
 func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
+	var pt := Prof.t()   # (dev stutter hunt)
+	_on_fx_body(kind, pos, data)
+	Prof.lap("fx.view." + kind if Prof.on else "", pt)
+
+
+func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	_rumble(kind, pos)
 	var c := pos + Vector3(0.5, 0.5, 0.5)
 	var size := 1.0 if data == null or not (data is float or data is int) else float(data)

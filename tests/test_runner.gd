@@ -46,10 +46,11 @@ var _current := ""
 func _ready() -> void:
 	PlayerController.loadouts_on = false   # (a saved loadout from play must not change what the tests expect)
 	Career.reset_for_tests("user://test_career.cfg")   # (never the player's own totals)
+	RatSprite.build_async = false   # (the tests read frames straight after making a rat; rat_sheets_off_thread turns it on)
 	var only := OS.get_environment("BW_TEST")
 	var tests: Array[String] = [
 		"map_is_mirrored_and_deterministic", "raycast", "spawn_and_settle", "movement_and_walls",
-		"carry_slowdown", "dig_durability_and_rate", "placement_rules", "cheese_loop_and_capacity",
+		"carry_slowdown", "rats_drawn_between_ticks", "rat_sheets_off_thread", "dig_durability_and_rate", "placement_rules", "cheese_loop_and_capacity",
 		"bonk_rules", "respawn_conserves_cheese", "economy_multiplier", "workshop_rules",
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
@@ -12418,3 +12419,66 @@ func test_perf_levels() -> void:
 	end(m)
 	Config.set_value("graphics", was)
 	Config.set_value("render_scale", scale_was)
+
+
+func test_rats_drawn_between_ticks() -> void:
+	## Physics runs at 60 Hz, the screen often faster: a rat moved by this
+	## game's ticks is drawn between where the last two ticks left it, so it
+	## glides instead of stepping (gameplay still uses position).
+	var r := Rat.new()
+	r.prev_pos = Vector3(0, 0, 0)
+	r.position = Vector3(0.2, 0, 0)
+	r.smooth_draw = true
+	var d := r.draw_pos()
+	check(d.x >= 0.0 and d.x <= 0.2 and is_zero_approx(d.y) and is_zero_approx(d.z), "a ticked rat is drawn between its last two ticks")
+	r.position = Vector3(5, 0, 0)
+	check(r.draw_pos() == r.position, "a jump of more than 3 blocks (respawn, teleporter) is drawn at once, not slid")
+	r.position = Vector3(0.2, 0, 0)
+	r.smooth_draw = false
+	check(r.draw_pos() == r.position, "a rat moved by network packets is drawn where it is")
+	r.smooth_draw = true
+	Rat.interpolate = false
+	check(r.draw_pos() == r.position, "smoothing can be switched off (to measure it)")
+	Rat.interpolate = true
+	r.free()
+	var m := new_match()
+	flat_arena(m, ARENA, 10)
+	var a := arena_rat(m, 0, "digger", Vector3(-8, 0, 0))
+	a.net_peer = 3   # (another computer's rat, on the server)
+	run(m, 0.1)
+	check(not a.smooth_draw, "on the server, a remote player's rat isn't smoothed (its packets move it)")
+	var b := arena_rat(m, 0, "scout", Vector3(-4, 0, 0))
+	b.wish = Vector3(1, 0, 0)
+	run(m, 0.3)
+	var before := b.position
+	m._tick(1.0 / 60.0)
+	check(b.smooth_draw and b.prev_pos == before and b.position != before, "each tick keeps where the last one left the rat")
+	m.queue_free()
+
+
+func test_rat_sheets_off_thread() -> void:
+	## A rat sheet first needed mid-match is made on a worker thread (made on
+	## the spot, it stalls a frame for 50-150 ms); the result is the same.
+	RatSprite.clear_caches()
+	RatSprite.build_async = false
+	var sync_tex := RatSprite.sheet_texture("scout", 1, "front", "viking", "")
+	var want := sync_tex.get_image().get_data()
+	RatSprite.clear_caches()
+	RatSprite.build_async = true
+	var first := RatSprite.sheet_soon("scout", 1, "front", "viking", "")
+	check(first == null, "the first ask returns at once with nothing (no stall)")
+	check(RatSprite._frame("scout", 1, "idle", 0, "front", "viking", "", true) == null
+		and not RatSprite._cache.has("scout:1:idle:0:front:viking:"), "a frame of a sheet still being made isn't cached as empty")
+	var got: Texture2D = null
+	var t0 := Time.get_ticks_msec()
+	while got == null and Time.get_ticks_msec() - t0 < 10000:
+		OS.delay_msec(5)
+		got = RatSprite.sheet_soon("scout", 1, "front", "viking", "")
+	check(got != null, "the worker finishes the sheet")
+	check(got != null and got.get_image().get_data() == want, "and it's the same sheet as one made on the spot")
+	check(RatSprite._frame("scout", 1, "idle", 0, "front", "viking", "", true) != null, "then its frames are there")
+	# asking for it the old way while a worker is on it waits rather than making it twice
+	RatSprite.clear_caches()
+	RatSprite.sheet_soon("scout", 0, "side", "crown", "")
+	check(RatSprite.sheet_texture("scout", 0, "side", "crown", "") != null and RatSprite._baking.is_empty(), "a sheet asked for on the spot while baking waits for the bake")
+	RatSprite.build_async = false

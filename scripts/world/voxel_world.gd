@@ -505,7 +505,13 @@ func rebuild_dirty(budget: int) -> void:
 			return
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	_process_body(delta)
+	Prof.lap("v.world", pt)
+
+
+func _process_body(_delta: float) -> void:
 	if _pre_task >= 0:
 		_prebuild_place()
 		return

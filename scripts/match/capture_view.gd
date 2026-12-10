@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 		var target := w.pos
 		var carrier: Rat = m.rat_by_id(w.carrier) if w.state == CaptureSystem.CARRIED else null
 		if carrier != null:
-			target = carrier.position + Vector3(0, 1.7, 0)   # (rides the carrier's drawn body: no lag behind it)
+			target = carrier.draw_pos() + Vector3(0, 1.7, 0)   # (rides the carrier's drawn body: no lag behind it)
 			node.position = target
 			node.rotation = Vector3(0, carrier.yaw, sin(_t * 6.0) * 0.08)   # a little wobble overhead
 		elif w.state == CaptureSystem.LOOSE:

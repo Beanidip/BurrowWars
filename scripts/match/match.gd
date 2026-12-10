@@ -671,6 +671,9 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 
 func _tick(dt: float) -> void:
 	time += dt
+	for r in rats:   # (drawn between this tick and the last: Rat.draw_pos)
+		r.prev_pos = r.position
+		r.smooth_draw = r.net_local if replica else r.net_peer == 0
 	if not replica:
 		setup_phase.step(dt)
 	var crossing := setup_phase.scouts_cross()
@@ -707,21 +710,26 @@ func _tick(dt: float) -> void:
 				r.net_dirty = true
 			r.step_timers(dt)
 			r.net_pre = net_state(r)
+	var pt := Prof.t()
 	if not over and not bots_paused:
 		for b in bots:
+			var bt := Prof.t()
 			b.think(dt)
+			Prof.peak("bot_worst", Prof.t() - bt)
 	elif bots_paused:
 		for b in bots:   # (frozen where they stand)
 			b.rat.wish = Vector3.ZERO
 			b.rat.jump_held = false
 			b.rat.down_held = false
 			b.rat.sprint_held = false
+	pt = Prof.lap("m.bots", pt)
 	for r in rats:
 		if r.net_peer == 0:
 			_simulate_rat(r, dt)   # (a remote player's own game moves theirs)
 		_check_rat_hazards(r, dt)
 		_tele_check(r, dt)
 		_check_raid(r, dt)
+	pt = Prof.lap("m.rats", pt)
 	if lobby:
 		_lobby_step(dt)
 	for t in 2:
@@ -737,10 +745,12 @@ func _tick(dt: float) -> void:
 	for cell: Vector3i in squeak_rest.keys():
 		squeak_rest[cell] = maxf(0.0, float(squeak_rest[cell]) - dt)
 	_step_pickups(dt)
+	pt = Prof.lap("m.pickups", pt)
 	_step_tnt(dt)
 	dynamite.step(dt)
 	paperweights.step(dt)
 	windup.step(dt)
+	pt = Prof.lap("m.tnt", pt)
 	if not setup_phase.active:   # (the match's events wait for the setup phase to end)
 		meteors.step(dt)
 		cats.step(dt)
@@ -748,12 +758,17 @@ func _tick(dt: float) -> void:
 	extras.step(dt)
 	_drop_crumbs()
 	siege.step(dt)
+	pt = Prof.lap("m.misc", pt)
 	menagerie.step(dt)
+	pt = Prof.lap("m.menagerie", pt)
 	capture.step(dt)
 	moon.step(dt)
+	pt = Prof.lap("m.capture_moon", pt)
 	lava.step(dt)
 	water.step(dt)
+	pt = Prof.lap("m.liquids", pt)
 	pings.step(dt)
+	Prof.lap("m.pings", pt)
 	for i in range(markers.size() - 1, -1, -1):
 		markers[i]["ttl"] = float(markers[i]["ttl"]) - dt
 		if float(markers[i]["ttl"]) <= 0.0:

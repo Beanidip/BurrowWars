@@ -208,6 +208,8 @@ func _load(path: String) -> AudioStream:
 		_missing[path] = true
 		Log.warn("missing audio asset: " + path)
 		return null
+	var pt := Prof.t()
 	var s: AudioStream = load(path)
 	_cache[path] = s
+	Prof.lap("sfx.load", pt)
 	return s

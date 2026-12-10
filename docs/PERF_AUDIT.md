@@ -488,3 +488,23 @@ compression for clouds, trees and the logo (item 12; never the pixel-art FX shee
 the remaining warm-up gaps (ping pin, chalk, capture view, paper plane). Most textures are
 over the 256-512 px budget the request named (21 over 512 px: rat sheets 576x1296, FX
 sheets up to 1512x1610, the logo); shrinking them is an art decision for the redraw.
+
+## 9. Stutter hunt (2026-12-10)
+
+A player reported stutter after section 8. `tests/dev/stutter_hunt.tscn` (headless, 144 fps
+cap, your rat on a bot, `Prof` sections on) found three causes:
+
+| Cause | Before | After |
+|---|---|---|
+| **Rats drawn only at physics ticks.** Ticks are 60 Hz, frames faster; rats and the camera jumped every second or third frame | 58% of running frames drew the rat standing still; 2% within 25% of its true speed | 0% standing still; on-screen speed median 1.00x (the rest of the spread is headless frame pacing) |
+| **Rat sprite sheets made on the main thread mid-match** (a bot taking a seat, a joiner, a hat change): load 7 ms, `Hats.dress` up to 28 ms, team tint scan ~40 ms, mipmaps 3 ms | 50-78 ms hitch per sheet, 3 sheets (side, front, back) per rat | made on a worker thread (`RatSprite.sheet_soon`); the main thread spends at most ~5 ms (fetching the source image from the renderer) |
+| **Bots looking for a stash every tick** (`Match.near_stash` scans 729 cells) whenever they carried mined scrap | 0.18 ms a frame on average, the most frequent bot spike | a look every 0.3-0.4 s, staggered by rat id; bots' total 2.2 -> 0.6 ms a frame (16 bots) |
+
+16-bot race (`SIZE=8`), 90 s, same machine: worst frame 40-86 ms -> 25 ms, p99 18 -> 14 ms.
+Menagerie (`SIZE=4`): worst 79 -> 19 ms. What is left over 18 ms on this 4-core VM is mostly
+the scheduler: single bot steps of exactly 4, 8 or 12 ms in tiny functions are the main thread
+being preempted (250 Hz time slices) while the chunk meshers run, and a slow frame makes the
+next one run two physics ticks. Route planning (`BotPath`, `BOT_PLAN_SLICE` 240 cells a tick)
+peaks at 5-10 ms here and is the next thing to look at if real machines still hitch with many
+bots.
+

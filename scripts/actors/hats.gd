@@ -143,12 +143,23 @@ static func dress(sheet: Image, hat: String, cell: int, sheet_path := "", stock 
 	## The sheet with ROOM free pixels above every frame, and the hat (if any)
 	## on every frame that has a rat in it, its edges trimmed with the Paper
 	## Stock (PaperStocks.edge). Frames become cell x (cell + ROOM).
+	return dress_with(sheet, trimmed(hat, stock) if hat != "" else null, cell, anchors_of(sheet, cell, sheet_path))
+
+
+static func cached_anchors(sheet_path: String) -> Variant:
+	return _anchors.get(sheet_path)
+
+
+static func keep_anchors(sheet_path: String, anchors: Dictionary) -> void:
+	_anchors[sheet_path] = anchors
+
+
+static func dress_with(sheet: Image, hat_img: Image, cell: int, anchors: Dictionary) -> Image:
+	## dress's work, touching no cache (RatSprite makes sheets on a worker thread).
 	var cols := sheet.get_width() / cell
 	var rows := sheet.get_height() / cell
 	var tall := cell + ROOM
 	var out := Image.create(cols * cell, rows * tall, false, Image.FORMAT_RGBA8)
-	var hat_img := trimmed(hat, stock) if hat != "" else null
-	var anchors := anchors_of(sheet, cell, sheet_path)
 	for row in rows:
 		for col in cols:
 			var at := Vector2i(col, row)

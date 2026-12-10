@@ -298,6 +298,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `chalk_shot` | Menagerie chalk pathing: overview, a route, a tunnel, a trap (gold), the colony walled in (red, breach X), dusk fade; prints the frame cost of walling in | `OUT` |
 | `newgizmos_shot` | Paperweights hung under a slab (one armed, one down), the three sentries, a cracked wall wearing the crumple overlay, pinned machines, a White-Out bottle in flight and its splash, the Magnet's pull, and the new paw props | `OUT` |
 | `arena_shot` | An arena overview and its views | `ARENA`, `OUT`, `MODE`, `SEED`, `SHOTS` |
+| `stutter_hunt` | Headless: plays a match with your rat on a bot, times every frame and prints frame-time percentiles, a judder score (how far rats move on screen per frame against their true speed) and each spike over `SPIKE_MS` with the `Prof` sections that cost the most. `NO_SMOOTH=1` turns off drawing between ticks to compare | `MODE`, `SECS`, `SIZE`, `LEVEL`, `MAP`, `SEED`, `MAX_FPS`, `SPIKE_MS`, `NO_SMOOTH`, `DEBUG` |
 | `export_art_slots` | Renders every block art slot into `art/blocks/` | - |
 | `arena_check`, `arena_secrets`, `arena_stats` (headless) | Arena fairness, routes, secrets, resources | `ARENAS`, `SEED` |
 | `arena_bot` | Traces a cheese-carrying bot on an arena | `ARENA`, `SECS`, `EVERY` |
@@ -1339,6 +1340,25 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 ### 6.2 Gotchas
 
+- **Draw rats at `Rat.draw_pos()`, move them with `position`.** Physics ticks at 60 Hz with no
+  engine interpolation; the screen often runs faster. `Match._tick` keeps each rat's last
+  position (`prev_pos`) and whether this game's ticks move it (`smooth_draw`: the authority's own
+  and bots' rats, a client's own predicted rat; not rats moved by network packets).
+  `draw_pos()` blends the two by `Engine.get_physics_interpolation_fraction()` and snaps on a jump
+  of more than 3 blocks. Anything that draws at or follows a rat (sprite, camera, spectator
+  camera, blob shadow, carried wheel) uses `draw_pos()`; gameplay, sight and sync keep using
+  `position`. Drawing at `position` makes rats stutter (on a 144 Hz screen 58% of frames showed a
+  running rat standing still).
+- **Rat sprite sheets are made off the main thread mid-match.** Making one (load, `Hats.dress`,
+  team tint, mipmaps) costs 50-150 ms. The loading screen makes every sheet the match's rats need
+  (`RatSprite.sheet_jobs`); one first needed later (a joiner, a hat change, a bot taking a seat)
+  goes through `RatSprite.sheet_soon`, which hands it to `WorkerThreadPool` and returns null until
+  it's done (the rat keeps its last frame meanwhile). `_bake` must touch only its job: everything
+  from shared caches or the renderer is gathered first in `_bake_job`, and the results are stored
+  on the main thread in `_take_bake`. The unit tests set `RatSprite.build_async = false`.
+- **`Prof` (dev timing).** `var t := Prof.t()` ... `Prof.lap("section", t)` or `Prof.peak(...)`:
+  one bool check when off. The big `_process` and `_on_fx` handlers are wrapped in laps; the
+  stutter hunt turns it on.
 - **Warnings.** Treat GDScript warnings as errors (house rule in `CLAUDE.md`). `project.godot`
   does not set "treat warnings as errors"; only the warnings listed in 1.1 are switched off. Some
   warnings are errors by default in Godot 4 (e.g. inferring a type with `:=` from a `Variant`),

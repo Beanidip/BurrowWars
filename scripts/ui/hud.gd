@@ -1294,7 +1294,13 @@ func lobby_text() -> String:
 	return "PLAYGROUND  -  %s  -  waiting for the host to start the match" % here
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	_process_body(delta)
+	Prof.lap("v.hud", pt)
+
+
+func _process_body(_delta: float) -> void:
 	if rat == null:
 		return
 	_web_capture()

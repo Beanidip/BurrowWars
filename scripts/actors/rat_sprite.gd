@@ -40,9 +40,18 @@ static var _cache: Dictionary = {}
 static var _sheets: Dictionary = {}   # "path:team" -> team-coloured sheet
 static var _filled: Dictionary = {}   # path -> {Vector2i(column, row): true} for cells with something drawn
 static var _keyed: Dictionary = {}    # "path:hat" -> byte offsets of the team-colour pixels (found once per sheet)
+## A sheet first needed mid-match (a rat joins, changes hat, a bot takes a
+## seat) is made on a worker thread: made on the spot it stalls the frame for
+## 50-150 ms. Until it's ready the rat keeps the frame it had. (Off in the
+## unit tests, which read frames straight after making a rat.)
+static var build_async := true
+static var _baking: Dictionary = {}   # sheet key -> job (see _start_bake), while a worker makes it
 
 
 static func clear_caches() -> void:
+	for key: String in _baking:   # (a job still on a worker: let it finish first)
+		WorkerThreadPool.wait_for_task_completion(int((_baking[key] as Dictionary).task))
+	_baking.clear()
 	_cache.clear()
 	_sheets.clear()
 	_filled.clear()
@@ -172,7 +181,7 @@ func _update_held(_delta: float) -> void:
 	var acting := rat.anim_action_t > 0.0 and (rat.anim_action == "attack" or rat.anim_action == "use")
 	var k := clampf(1.0 - rat.anim_action_t / 0.3, 0.0, 1.0) if acting else 0.0
 	var arc := sin(k * PI)
-	_held.global_position = rat.position + Vector3(0, 0.5, 0) + right * 0.34 + face * 0.2
+	_held.global_position = rat.draw_pos() + Vector3(0, 0.5, 0) + right * 0.34 + face * 0.2
 	_held.global_rotation = Vector3(0, rat.yaw, 0)
 	if kind == "wrench":
 		_held.global_rotation.x = 0.4 - arc * 1.8
@@ -221,12 +230,12 @@ func _update_plane() -> void:
 	_plane.visible = visible
 	if not rat.gliding:
 		# held up, ready: level, the way the rat faces
-		_plane.global_position = rat.position + Vector3(0, 1.2, 0)
+		_plane.global_position = rat.draw_pos() + Vector3(0, 1.2, 0)
 		_plane.global_rotation = Vector3(0.0, rat.yaw, 0.0)
 		return
 	var h := Vector2(rat.vel.x, rat.vel.z)
 	var heading := atan2(-h.x, -h.y) if h.length() > 0.5 else rat.yaw
-	_plane.global_position = rat.position + Vector3(0, 1.25, 0)
+	_plane.global_position = rat.draw_pos() + Vector3(0, 1.25, 0)
 	_plane.global_rotation = Vector3(-0.12, heading, sin(Time.get_ticks_msec() / 400.0) * 0.08)   # (nose a touch down, a gentle wobble)
 
 
@@ -238,6 +247,7 @@ func flatten(seconds: float) -> void:
 func _process(delta: float) -> void:
 	if rat == null:
 		return
+	position = rat.draw_pos() - rat.position   # (the rat node moves per tick; its picture glides between ticks)
 	if _flat_t > 0.0:
 		_flat_t -= delta
 	var a := "idle"
@@ -269,10 +279,12 @@ func _process(delta: float) -> void:
 	_update_plane()
 	var tex: Texture2D = null
 	if view != "side":
-		tex = _frame(rat.class_id, rat.team, a, frame, view, rat.hat, rat.stock)
+		tex = _frame(rat.class_id, rat.team, a, frame, view, rat.hat, rat.stock, true)
 	var side := tex == null
 	if side:
-		tex = _frame(rat.class_id, rat.team, a, frame, "side", rat.hat, rat.stock)
+		tex = _frame(rat.class_id, rat.team, a, frame, "side", rat.hat, rat.stock, true)
+	if tex == null and texture != null:
+		tex = texture   # (its sheet is still being made: keep the last frame)
 	if tex != texture:
 		texture = tex
 		_rim.set_shader_parameter("tex", tex)
@@ -321,7 +333,7 @@ func _paper(delta: float, side: bool) -> void:
 	scale = Vector3(sx, sy, sx)
 	# contact shadow: stays on the floor, fades and shrinks with height
 	if rat.on_floor:
-		_ground_y = rat.position.y
+		_ground_y = rat.draw_pos().y
 	var h := maxf(global_position.y - _ground_y, 0.0)
 	_shadow.visible = visible and h < 6.0
 	var g := clampf(1.0 - h / 6.0, 0.25, 1.0)
@@ -369,37 +381,115 @@ static func sheet_path(class_id: String, v := "side") -> String:
 	return "res://assets/rats/%s.png" % art
 
 
+static func sheet_key(class_id: String, team: int, v := "side", hat := "", stock := "") -> String:
+	return "%s:%d:%s:%s" % [sheet_path(class_id, v), team, hat, stock if hat != "" else ""]
+
+
 static func sheet_texture(class_id: String, team: int, v := "side", hat := "", stock := "") -> Texture2D:
 	## A class's sheet in a team's colours, wearing a hat and cut from a
 	## Paper Stock (made once, then cached). Its frames are CELL x CELL_H:
 	## room for the hat above each.
-	var path := sheet_path(class_id, v)
-	if hat == "":
-		stock = ""   # (the stock only trims a hat: no hat, the plain sheet)
-	var key := "%s:%d:%s:%s" % [path, team, hat, stock]
+	var key := sheet_key(class_id, team, v, hat, stock)
 	if _sheets.has(key):
 		return _sheets[key]
-	var tex: Texture2D = null
-	if ResourceLoader.exists(path):
-		var img := (load(path) as Texture2D).get_image()
-		if img.is_compressed():
-			img.decompress()
-		img.convert(Image.FORMAT_RGBA8)
-		if not _filled.has(path):
-			var cells := {}
-			for row in img.get_height() / CELL:
-				for col in img.get_width() / CELL:
-					if not img.get_region(Rect2i(col * CELL, row * CELL, CELL, CELL)).is_invisible():
-						cells[Vector2i(col, row)] = true
-			_filled[path] = cells
-		img = Hats.dress(img, hat, CELL, path, stock)   # (before tinting, so a hat's magenta takes the team colour too; the stock trims the hat)
-		var dyed := tint(img, team_hue(team), "%s:%s" % [path, hat])   # (the colony's magenta in the Menagerie)
-		dyed.generate_mipmaps()   # (the cut-outs are drawn smooth and filtered, so they stay clean far away)
-		tex = ImageTexture.create_from_image(dyed)
-	elif v == "side":
-		Log.warn("missing rat sprite sheet: " + path)
-	_sheets[key] = tex
-	return tex
+	if _baking.has(key):   # (already on a worker: wait for it rather than make it twice)
+		_finish_bake(key)
+		return _sheets[key]
+	var pt := Prof.t()
+	var job := _bake_job(class_id, team, v, hat, stock)
+	if job.is_empty():
+		_sheets[key] = null
+	else:
+		_bake(job)
+		_take_bake(key, job)
+	Prof.lap("sprite.sheet_build", pt)
+	return _sheets[key]
+
+
+static func sheet_soon(class_id: String, team: int, v := "side", hat := "", stock := "") -> Texture2D:
+	## The sheet if it's made; if not, null now and it's made on a worker
+	## thread (ready a few frames later). Never stalls the frame.
+	var key := sheet_key(class_id, team, v, hat, stock)
+	if _sheets.has(key):
+		return _sheets[key]
+	if not build_async:
+		return sheet_texture(class_id, team, v, hat, stock)
+	if _baking.has(key):
+		if WorkerThreadPool.is_task_completed(int((_baking[key] as Dictionary).task)):
+			_finish_bake(key)
+			return _sheets[key]
+		return null
+	var pt := Prof.t()
+	var job := _bake_job(class_id, team, v, hat, stock)
+	if job.is_empty():
+		_sheets[key] = null
+		return null
+	job.task = WorkerThreadPool.add_task(_bake.bind(job), false, "rat sheet")
+	_baking[key] = job
+	Prof.lap("sprite.sheet_start", pt)
+	return null
+
+
+static func _bake_job(class_id: String, team: int, v: String, hat: String, stock: String) -> Dictionary:
+	## Everything a sheet needs that lives in shared caches or the renderer,
+	## gathered on the main thread, so _bake can run anywhere.
+	var path := sheet_path(class_id, v)
+	if not ResourceLoader.exists(path):
+		if v == "side":
+			Log.warn("missing rat sprite sheet: " + path)
+		return {}
+	if hat == "":
+		stock = ""   # (the stock only trims a hat: no hat, the plain sheet)
+	var keyed := "%s:%s" % [path, hat]
+	return {
+		"path": path,
+		"src": (load(path) as Texture2D).get_image(),   # (from the renderer: main thread only)
+		"hue": team_hue(team),
+		"hat_img": Hats.trimmed(hat, stock) if hat != "" else null,
+		"filled": _filled.get(path),
+		"anchors": Hats.cached_anchors(path),
+		"keyed_name": keyed,
+		"keyed": _keyed.get(keyed),
+	}
+
+
+static func _bake(job: Dictionary) -> void:
+	## Make one sheet from a job (_bake_job). Reads and writes only the job,
+	## so it's safe on a worker thread.
+	var img: Image = job.src
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	if job.filled == null:
+		var cells := {}
+		for row in img.get_height() / CELL:
+			for col in img.get_width() / CELL:
+				if not img.get_region(Rect2i(col * CELL, row * CELL, CELL, CELL)).is_invisible():
+					cells[Vector2i(col, row)] = true
+		job.filled = cells
+	if job.anchors == null:
+		job.anchors = Hats.anchors_of(img, CELL)
+	img = Hats.dress_with(img, job.hat_img, CELL, job.anchors)   # (before tinting, so a hat's magenta takes the team colour too)
+	var dyed := _dye(img, job.hue, job.keyed)
+	job.keyed = dyed[1]
+	var out: Image = dyed[0]
+	out.generate_mipmaps()   # (the cut-outs are drawn smooth and filtered, so they stay clean far away)
+	job.image = out
+
+
+static func _take_bake(key: String, job: Dictionary) -> void:
+	## Main thread: keep what a bake found and make its texture.
+	_filled[job.path] = job.filled
+	Hats.keep_anchors(job.path, job.anchors)
+	_keyed[job.keyed_name] = job.keyed
+	_sheets[key] = ImageTexture.create_from_image(job.image)
+
+
+static func _finish_bake(key: String) -> void:
+	var job: Dictionary = _baking[key]
+	_baking.erase(key)
+	WorkerThreadPool.wait_for_task_completion(int(job.task))
+	_take_bake(key, job)
 
 
 static var colony_magenta := false   # Mechanical Menagerie: the one colony team wears magenta
@@ -416,15 +506,24 @@ static func tint(img: Image, hue: float, key := "") -> Image:
 	## With a `key`, where the team-colour pixels are is remembered, so the
 	## next team's copy of the same sheet only visits those (a sheet is ~750k
 	## pixels, a few percent of them team colour).
+	var dyed := _dye(img, hue, _keyed.get(key) if key != "" else null)
+	if key != "":
+		_keyed[key] = dyed[1]
+	return dyed[0]
+
+
+static func _dye(img: Image, hue: float, known: Variant) -> Array:
+	## tint's work, touching no cache: [the dyed image, the team-colour
+	## offsets]. `known`: those offsets from before (PackedInt32Array) or null.
 	var data := img.get_data()
-	if key != "" and _keyed.has(key):
-		for i: int in _keyed[key]:
+	if known != null:
+		for i: int in known:
 			var c := Color8(data[i], data[i + 1], data[i + 2])
 			var t := Color.from_hsv(hue, c.s, c.v)
 			data[i] = t.r8
 			data[i + 1] = t.g8
 			data[i + 2] = t.b8
-		return Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
+		return [Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data), known]
 	var found := PackedInt32Array()
 	for i in range(0, data.size(), 4):
 		if data[i + 3] == 0:
@@ -442,9 +541,7 @@ static func tint(img: Image, hue: float, key := "") -> Image:
 		data[i] = t.r8
 		data[i + 1] = t.g8
 		data[i + 2] = t.b8
-	if key != "":
-		_keyed[key] = found
-	return Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
+	return [Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data), found]
 
 
 static func sheet_jobs(rats: Array) -> Array:
@@ -456,20 +553,22 @@ static func sheet_jobs(rats: Array) -> Array:
 		for v: String in VIEWS:
 			var stock := r.stock if r.hat != "" else ""   # (the stock only trims a hat)
 			var key := "%s:%d:%s:%s:%s" % [r.class_id, r.team, v, r.hat, stock]
-			if not seen.has(key) and not _sheets.has("%s:%d:%s:%s" % [sheet_path(r.class_id, v), r.team, r.hat, stock]):
+			if not seen.has(key) and not _sheets.has(sheet_key(r.class_id, r.team, v, r.hat, stock)):
 				seen[key] = true
 				out.append([r.class_id, r.team, v, r.hat, stock])
 	return out
 
 
-static func _frame(class_id: String, team: int, anim: String, frame: int, v := "side", hat := "", stock := "") -> Texture2D:
+static func _frame(class_id: String, team: int, anim: String, frame: int, v := "side", hat := "", stock := "", soon := false) -> Texture2D:
 	## One frame of a class's team-coloured sheet (with a hat, in a Paper
 	## Stock), cut out once and cached. null for a front or back cell that
 	## was left empty.
 	var key := "%s:%d:%s:%d:%s:%s:%s" % [class_id, team, anim, frame, v, hat, stock]
 	if _cache.has(key):
 		return _cache[key]
-	var sheet := sheet_texture(class_id, team, v, hat, stock)
+	var sheet := sheet_soon(class_id, team, v, hat, stock) if soon else sheet_texture(class_id, team, v, hat, stock)
+	if sheet == null and soon and not _sheets.has(sheet_key(class_id, team, v, hat, stock)):
+		return null   # (still being made: not cached as empty)
 	var tex: AtlasTexture = null
 	var cell := Vector2i(frame, ANIMS.find(anim))
 	if sheet != null and (v == "side" or (_filled.get(sheet_path(class_id, v), {}) as Dictionary).has(cell)):

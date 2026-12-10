@@ -359,6 +359,12 @@ var _tag_t := 0.0
 
 
 func _process(delta: float) -> void:
+	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	_process_body(delta)
+	Prof.lap("v.session", pt)
+
+
+func _process_body(delta: float) -> void:
 	if loading != null and is_instance_valid(loading) and m != null:
 		loading.progress = 0.3 + 0.7 * m.world.prebuild_progress
 		loading.stage = "Syncing..." if net is NetClient else "Folding the Paper..."

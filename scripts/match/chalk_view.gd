@@ -53,6 +53,12 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
+	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	_process_body(dt)
+	Prof.lap("v.chalk", pt)
+
+
+func _process_body(dt: float) -> void:
 	if paths == null:
 		return
 	var want_shown := paths.active and not paths.routes.is_empty()

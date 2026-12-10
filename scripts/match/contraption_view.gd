@@ -127,6 +127,12 @@ func _build(mc: SiegeSystem.Machine) -> Dictionary:
 
 
 func _process(delta: float) -> void:
+	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	_process_body(delta)
+	Prof.lap("v.contraptions", pt)
+
+
+func _process_body(delta: float) -> void:
 	_t += delta
 	var alive := {}
 	for mc: SiegeSystem.Machine in m.siege.machines.values():
