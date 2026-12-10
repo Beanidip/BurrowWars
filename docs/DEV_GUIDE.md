@@ -381,8 +381,13 @@ and listen to signals.
   grid (`_frozen_copy`), then placed on the main thread. With it off, 6 chunks a frame on the main
   thread. `start_prebuild(centre)` meshes the whole map behind the loading screen and emits
   `prebuilt`. Tests: `threaded_remesh`, `chisel_during_remesh`, `merged_terrain_faces`.
-- Papercraft (Graphics "high") also uploads the block grid to the GPU as 3D textures
-  (`build_vox_textures`, `_vox_upload`, `VOX_UPLOAD_GAP` = 0.12 s).
+- **No block grid on the GPU.** What a face needs to know about its neighbours is baked into the
+  chunk mesh by `ChunkMesher._face_key`: `UV2.x` the corner shading (`AO_CURVE`), `UV2.y` = dug
+  + 2 x four "open beside" bits (the blocks left / right / below / above the face in its own
+  plane, for the Papercraft cut lines). Water gets its bank sides in `UV.y` (bits +x, -x, +z, -z,
+  `_open_side`). So a dug block only re-meshes its chunk; nothing is uploaded (the old 3D grid
+  textures and their 0.12 s re-upload stutter are gone). `VoxelWorld.mark_as_made()` keeps
+  `orig_data`, the map as made, which tells dug faces from natural ones.
 
 ### 2.3 Blocks
 
@@ -1083,7 +1088,7 @@ Measurements, findings and what is still open: `docs/PERF_AUDIT.md`.
 
 | Shader | Used for |
 |---|---|
-| `terrain.gdshader` / `terrain_lite` / `terrain_smooth` | Terrain per look (Papercraft reads the block grid textures) |
+| `terrain.gdshader` / `terrain_lite` / `terrain_smooth` | Terrain per look. All read neighbours from the mesh (`UV2`), never a texture of the grid. Papercraft: corrugation on cut faces is one parallax step (no ray march), cut lines and detail fade by 38 blocks (`near_grid`) |
 | `paper_water.gdshader` / `water_lite` / `water_smooth` | Water and cellophane per look |
 | `paper_card.gdshader` / `card_lite` / `card_smooth` | `PaperKit` materials for code-built models (machines, tools, gadgets, pickups) |
 | `paper_sky.gdshader` | The painted sky (`GameSession`) |
@@ -1101,6 +1106,13 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
 
 ### 4.5 Rats, team colour, hats and Paper Stocks
 
+- **World rats are cards cut from one shared sheet per class and view** (`RatSprite.card_sheet`,
+  cached in `_cards`): the card's shader (`rat_rim.gdshader`) picks the frame (`frame_px`), swaps
+  magenta for the team hue (`team_hue`, -1 = none) and draws the hat as a small separate layer
+  (`hat_tex`, `hat_rect` from the sheet's head anchors, `card_hat` adds the Paper Stock edge).
+  So there is no baked sheet per class x team x hat x stock in a match; changing hat or team
+  only changes shader settings. The baked path (`sheet_texture`, `_frame`, `_bake`) remains for
+  menus, the results screen and icons. Test: `rat_cards_shared`.
 - `RatSprite` (`scripts/actors/rat_sprite.gd`, extends `Sprite3D`): presentation only. Sheets
   `assets/rats/<class>.png` (side), `<class>_front.png`, `<class>_back.png`; `CELL` 144 px, rows
   `ANIMS` (idle, run, jump, dig, attack, hurt, build, use, down). (README's "72x72" is out of date.)
@@ -1373,9 +1385,9 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
   camera, blob shadow, carried wheel) uses `draw_pos()`; gameplay, sight and sync keep using
   `position`. Drawing at `position` makes rats stutter (on a 144 Hz screen 58% of frames showed a
   running rat standing still).
-- **Rat sprite sheets are made off the main thread mid-match.** Making one (load, `Hats.dress`,
-  team tint, mipmaps) costs 50-150 ms. The loading screen makes every sheet the match's rats need
-  (`RatSprite.sheet_jobs`); one first needed later (a joiner, a hat change, a bot taking a seat)
+- **Rat sprite sheets are made off the main thread mid-match** (menus and icons; world rats read
+  the shared class sheets, `RatSprite.card_jobs`, read during loading). Baking one (load,
+  `Hats.dress`, team tint, mipmaps) costs 50-150 ms; one first needed later (a joiner, a hat change, a bot taking a seat)
   goes through `RatSprite.sheet_soon`, which hands it to `WorkerThreadPool` and returns null until
   it's done (the rat keeps its last frame meanwhile). `_bake` must touch only its job: everything
   from shared caches or the renderer is gathered first in `_bake_job`, and the results are stored
@@ -1419,7 +1431,8 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
-| **Keep the look, cut the cost, commit 1** (`docs/PERF_AUDIT.md` §11): visual switches (Shift+F3) and the visual benchmark (`-- --bench`); flowers/tufts and backdrop trees batched into MultiMeshes (`PaperProps.card_batch`); terrain to 165 blocks; Papercraft shadows 2048 / 48; buried chunks cast no shadow; pooled, merged paper bursts. `a2-sauce` = the Before build | `VisualSwitches`, `VisualBench`, `VisualSwitchPanel`, `PaperProps`, `PaperBackdrop`, `VoxelWorld.lidded / set_terrain_far`, `MatchView._burst_one`; tests `visual_switches`, `render_budget` | (this commit) |
+| **Keep the look, cut the cost, commit 1** (`docs/PERF_AUDIT.md` §11): visual switches (Shift+F3) and the visual benchmark (`-- --bench`); flowers/tufts and backdrop trees batched into MultiMeshes (`PaperProps.card_batch`); terrain to 165 blocks; Papercraft shadows 2048 / 48; buried chunks cast no shadow; pooled, merged paper bursts. `a2-sauce` = the Before build | `VisualSwitches`, `VisualBench`, `VisualSwitchPanel`, `PaperProps`, `PaperBackdrop`, `VoxelWorld.lidded / set_terrain_far`, `MatchView._burst_one`; tests `visual_switches`, `render_budget` | `ff67e06` |
+| **Keep the look, cut the cost, commit 2** (`docs/PERF_AUDIT.md` §11): neighbours (corner shading, dug flag, cut-line bits, water banks) baked into the mesh, the 3D block-grid textures and their re-upload removed; one parallax step instead of a 10-step ray march; Papercraft detail and cut lines to 38 blocks; world rats cut from one shared sheet per class with team hue, Paper Stock and hat applied by the card shader | `ChunkMesher._face_key / _open_side`, `terrain.gdshader`, `terrain_lite.gdshader`, `paper_water.gdshader`, `VoxelWorld.mark_as_made`, `RatSprite.card_sheet / card_hat / _show_card`, `rat_rim.gdshader`; tests `terrain_baked_neighbours`, `rat_cards_shared` | (this commit) |
 | **Blade-Rat City** (15th arena): a night megacity of dark tenements, neon alleys, three tiers of skywalks, the open-sky Moon Cheese Drop Well with four exits, a level 3 x 3 cyber-sewer; four new cyber props (`vertical_neon_sign`, `cyber_spinner_car`, `noodle_kiosk_vending`, `ac_pipe_cluster`) and a cyber wing in the lobby gallery; night arenas (`Arenas.NIGHT`) | `scripts/world/arenas/blade_rat_city.gd`, `MicroProps.CYBER`, `MapGenerator.LOBBY_GALLERY`, `GameSession._night_look` | `a1-sauce` |
 | **Performance pass + hardened Potato** (`docs/PERF_AUDIT.md`): shadows off on particles, trails, smoke, tracers, crater bits and ping cards; omni lights fade out with distance; shared meshes and materials for smoke, chips, tracers, carried cheese and tinted FX; crumb trail walks only live crumbs; crystal lights re-sort only when a glow block changes; finished chunks are placed a few a frame; staggered machine re-routing and idle sentry scans. **Potato**: 0.75 render scale (HUD native), no sun shadows, depth fog and far plane at 85 blocks, no backdrop, blob shadows, particles at 25%, no star trails, MSAA off, remesh 4 / place 2. **F3 perf readout**; **sound caps** (0.05 s, 3 voices); mipmaps on prop cut-outs and the logo | `Graphics.PROFILES` (`fx`, `trails`, `render_scale`, `far`, `backdrop`, `blobs`, `remesh_*`), `BlobShadows`, `PerfReadout`, `Sfx.allowed`, `VoxelWorld._place_queue`, `GameSession.apply_graphics`; test `perf_levels` | (this commit) |
 | **Notification and ping cleanup** per the marked-up audit (see `CHANGELOG.md`) | `MatchView`, `HUD`, `Match.tell`, `NetServer.team_only`, `ResultsScreen` | `d0fafd8` |
@@ -1500,9 +1513,7 @@ Also:
    tools/check.sh /path/to/godot          # everything, including multiplayer
    ```
 2. Perf items that change the look or need measuring on real GPUs (`docs/PERF_AUDIT.md` §5):
-   flowers and backdrop trees as MultiMesh (~280 draw calls), the Papercraft terrain shader
-   budget (`near_grid`, POM range), Menagerie `_think` at 20 Hz, bots off the main thread,
-   merged machine models, a particle pool, shader warm-up for crumple / moon / express /
+   Menagerie `_think` at 20 Hz, bots off the main thread, merged machine models, shader warm-up for crumple / moon / express /
    ping / chalk. Check Potato on a real integrated GPU with F3.
 3. Playtest the four new arenas (Rat Metropolis, The Cheese Moon, The Bedroom, The Office
    Desk) in a race, a Scrap Race and the Menagerie: route lengths, how often the Moon Cheese

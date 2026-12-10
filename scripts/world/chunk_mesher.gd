@@ -163,7 +163,13 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 						if is_lava:
 							o_tags.append(Vector3i(l0, ov.size(), PAPER_LAVA))
 						else:
-							t_tags.append(Vector3i(l0, tv.size(), PAPER_WATER))
+							# (+ which sides are bank, for paper_water's foam)
+							var bank := 0
+							if not _open_side(d, opaque, x + 1, y, z): bank |= 1
+							if not _open_side(d, opaque, x - 1, y, z): bank |= 2
+							if not _open_side(d, opaque, x, y, z + 1): bank |= 4
+							if not _open_side(d, opaque, x, y, z - 1): bank |= 8
+							t_tags.append(Vector3i(l0, tv.size(), PAPER_WATER | bank << 8))
 					Blocks.GATE_BLUE, Blocks.GATE_RED:
 						var w1 := tv.size()
 						_box(tv, tc, mn + Vector3(0.01, 0.01, 0.01), mn + Vector3(0.99, 0.99, 0.99), col)
@@ -231,7 +237,7 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 	tu.resize(tv.size())
 	for t in t_tags:
 		for i in range(t.x, mini(t.y, tv.size())):
-			tu[i] = Vector2(t.z, 0)
+			tu[i] = Vector2(t.z & 255, t.z >> 8)   # (UV.y: water's bank sides)
 	var out: Array = []
 	if not ov.is_empty():
 		out.append([ov, oc, ou, -1, face_normals(ov), o2])
@@ -437,9 +443,12 @@ static func _solid(d: PackedByteArray, opaque: PackedByteArray, x: int, y: int, 
 static func _face_key(d: PackedByteArray, opaque: PackedByteArray, orig: PackedByteArray, id: int, f: int,
 		ax: int, ay: int, az: int) -> int:
 	## A merged face's key: the block id (bits 0-7), dug open (bit 8: the open
-	## cell in front of it was solid when the map was made) and the corner
+	## cell in front of it was solid when the map was made), the corner
 	## shading at its four corners (bits 9-16, two bits each: how many of the
-	## three cells round that corner, in front of the face, are solid).
+	## three cells round that corner, in front of the face, are solid), and
+	## which of the four blocks beside it in its own plane are open (bits
+	## 17-20: -a, +a, -b, +b; Papercraft draws a cut edge there and, on a side
+	## face open above, the felt / box lip).
 	## Corners run (-a,-b), (+a,-b), (-a,+b), (+a,+b) in _emit_merged's a/b axes.
 	var t1 := Vector3i(0, 0, 1) if f < 2 else Vector3i(1, 0, 0)
 	var t2 := Vector3i(0, 0, 1) if f == 2 or f == 3 else Vector3i(0, 1, 0)
@@ -457,7 +466,34 @@ static func _face_key(d: PackedByteArray, opaque: PackedByteArray, orig: PackedB
 				lvl = int(s1) + int(s2) + int(_solid(d, opaque, ax + t1.x * sa + t2.x * sb, ay + t1.y * sa + t2.y * sb, az + t1.z * sa + t2.z * sb))
 			key |= lvl << (9 + 2 * i)
 			i += 1
+	var bx := ax - int(NX[f])
+	var by := ay - int(NY[f])
+	var bz := az - int(NZ[f])
+	if _open_beside(d, opaque, bx - t1.x, by - t1.y, bz - t1.z):
+		key |= 1 << 17
+	if _open_beside(d, opaque, bx + t1.x, by + t1.y, bz + t1.z):
+		key |= 1 << 18
+	if _open_beside(d, opaque, bx - t2.x, by - t2.y, bz - t2.z):
+		key |= 1 << 19
+	if _open_beside(d, opaque, bx + t2.x, by + t2.y, bz + t2.z):
+		key |= 1 << 20
 	return key
+
+
+static func _open_beside(d: PackedByteArray, opaque: PackedByteArray, x: int, y: int, z: int) -> bool:
+	## A block beside a face is open: air above the world, never off its sides or bottom.
+	if y >= VoxelWorld.SY:
+		return true
+	if y < 0 or x < 0 or z < 0 or x >= VoxelWorld.SX or z >= VoxelWorld.SZ:
+		return false
+	return opaque[d[x + VoxelWorld.SX * (z + VoxelWorld.SZ * y)]] == 0
+
+
+static func _open_side(d: PackedByteArray, opaque: PackedByteArray, x: int, y: int, z: int) -> bool:
+	## The block beside a water cell is open (off the map counts as a bank).
+	if x < 0 or z < 0 or x >= VoxelWorld.SX or z >= VoxelWorld.SZ:
+		return false
+	return opaque[d[x + VoxelWorld.SX * (z + VoxelWorld.SZ * y)]] == 0
 
 
 static func _emit_merged(gm: PackedInt32Array, v: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array,
@@ -502,8 +538,9 @@ static func _emit_merged(gm: PackedInt32Array, v: PackedVector3Array, c: PackedC
 					var id := (key & 255) - 1
 					var first := v.size()
 					_face(v, c, mn, mx, f, _shade(colors[id], SHADE[f]))
-					# corner shading and the dug flag per vertex (UV2), from the key
-					var dug := float((key >> 8) & 1)
+					# corner shading and the dug flag per vertex (UV2), from the key;
+					# UV2.y = dug + 2 x the four open-beside bits (terrain.gdshader)
+					var dug := float((key >> 8) & 1) + 2.0 * float((key >> 17) & 15)
 					var ia := 2 if f < 2 else 0      # the a axis: z for x faces, else x
 					var ib := 2 if f == 2 or f == 3 else 1
 					for vi in range(first, v.size()):

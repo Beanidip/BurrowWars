@@ -21,9 +21,13 @@ extends Sprite3D
 ## (rats show their side while digging, bonking and so on).
 ##
 ## Team colour: anything painted MAGENTA (hue roughly 275-325 degrees, any
-## shade) is team colour. When a sheet is first needed the game makes a Blue
-## and a Red copy by swapping that hue for the team's (UiKit.TEAM), keeping
-## every pixel's shading. Keep other parts of the rat out of that hue range.
+## shade) is team colour. Keep other parts of the rat out of that hue range.
+## In the world every rat of a class shares the one sheet: the card's shader
+## (assets/shaders/rat_rim.gdshader) cuts out the frame, lays the hat on the
+## head (at Hats' anchor for that frame) and swaps the magenta for the team's
+## hue (UiKit.TEAM), so nothing is baked per team, hat or Paper Stock. The
+## menus' pictures (customize, results, icons) still bake a sheet with the
+## hat drawn in and the colour swapped (sheet_texture / _frame).
 const CELL := 144
 const CELL_H := CELL + Hats.ROOM   # frames as the game uses them: room for a hat above (see Hats)
 const ANIMS := ["idle", "run", "jump", "dig", "attack", "hurt", "build", "use", "down"]
@@ -45,6 +49,8 @@ static var _keyed: Dictionary = {}    # "path:hat" -> byte offsets of the team-c
 ## 50-150 ms. Until it's ready the rat keeps the frame it had. (Off in the
 ## unit tests, which read frames straight after making a rat.)
 static var build_async := true
+static var _cards: Dictionary = {}     # sheet path -> {"tex", "filled", "anchors"}: the shared sheets the world's cards cut from (card_sheet)
+static var _hat_texs: Dictionary = {}  # "hat|stock" -> the hat as a texture (ImageTexture, mipmapped), for the cards
 static var _baking: Dictionary = {}   # sheet key -> job (see _start_bake), while a worker makes it
 
 
@@ -52,6 +58,8 @@ static func clear_caches() -> void:
 	for key: String in _baking:   # (a job still on a worker: let it finish first)
 		WorkerThreadPool.wait_for_task_completion(int((_baking[key] as Dictionary).task))
 	_baking.clear()
+	_cards.clear()
+	_hat_texs.clear()
 	_cache.clear()
 	_sheets.clear()
 	_filled.clear()
@@ -91,13 +99,17 @@ func _ready() -> void:
 	shaded = false
 	pixel_size = 1.25 / float(CELL)
 	centered = true
-	offset = Vector2(0, 30.0 * CELL / 72.0 + Hats.ROOM / 2)   # (the frames have room for a hat on top)
+	offset = Vector2(0, 30.0 * CELL / 72.0 + Hats.ROOM / 2)   # (the card has room for a hat on top)
+	region_enabled = true
+	region_rect = Rect2(0, 0, CELL, CELL_H)   # (the card's size: the shader cuts the frame out of the sheet)
 	# pop-out lighting: the same flat card with a slight warm rim along its edge
 	if _rim_shader == null:
 		_rim_shader = load("res://assets/shaders/rat_rim.gdshader")
 	_rim = ShaderMaterial.new()
 	_rim.shader = _rim_shader
 	_rim.set_shader_parameter("strength", RIM_STRENGTH)
+	_rim.set_shader_parameter("cell", float(CELL))
+	_rim.set_shader_parameter("room", float(Hats.ROOM))
 	material_override = _rim
 	if _cheese_box == null:   # (one box and one material for every carried cheese of every rat)
 		_cheese_box = BoxMesh.new()
@@ -278,17 +290,7 @@ func _process(delta: float) -> void:
 		_flip = int(_t * 2.5) % 2 == 0   # (dancing: side to side)
 	_update_held(delta)
 	_update_plane()
-	var tex: Texture2D = null
-	if view != "side":
-		tex = _frame(rat.class_id, rat.team, a, frame, view, rat.hat, rat.stock, true)
-	var side := tex == null
-	if side:
-		tex = _frame(rat.class_id, rat.team, a, frame, "side", rat.hat, rat.stock, true)
-	if tex == null and texture != null:
-		tex = texture   # (its sheet is still being made: keep the last frame)
-	if tex != texture:
-		texture = tex
-		_rim.set_shader_parameter("tex", tex)
+	var side := _show_card(a, frame)
 	if _rim_seen != MatchView.rim_on:
 		_rim_seen = MatchView.rim_on
 		_rim.set_shader_parameter("strength", RIM_STRENGTH if _rim_seen else 0.0)
@@ -302,6 +304,108 @@ func _process(delta: float) -> void:
 
 
 var _flip := false
+var shown_path := ""             # the sheet the card is cut from now (side, front or back view)
+var _shown_key := ""             # what the card's shader was last set to show
+
+
+func _show_card(anim: String, frame: int) -> bool:
+	## Point the card's shader at this frame of the class's shared sheet (the
+	## front or back view if that cell is drawn, else the side), with the hat
+	## and team hue. Returns true when it shows the side view.
+	var cell := Vector2i(frame, ANIMS.find(anim))
+	var info: Dictionary = {}
+	var side := true
+	if view != "side":
+		info = card_sheet(sheet_path(rat.class_id, view))
+		side = info.is_empty() or not (info.filled as Dictionary).has(cell)
+	if side:
+		info = card_sheet(sheet_path(rat.class_id, "side"))
+	if info.is_empty():
+		return side
+	var hat := rat.hat
+	var stock := rat.stock if hat != "" else ""
+	var hue := team_hue(rat.team)
+	var key := "%s|%s|%s|%s|%.3f" % [info.path, cell, hat, stock, hue]
+	if key == _shown_key:
+		return side
+	_shown_key = key
+	shown_path = info.path
+	if texture != info.tex:
+		texture = info.tex
+		_rim.set_shader_parameter("tex", info.tex)
+	_rim.set_shader_parameter("frame_px", Vector2(cell.x * CELL, cell.y * CELL))
+	_rim.set_shader_parameter("team_hue", hue)
+	var hat_tex := card_hat(hat, stock)
+	var anchors: Dictionary = info.anchors
+	if hat_tex == null or not anchors.has(cell):
+		_rim.set_shader_parameter("hat_rect", Vector4.ZERO)
+	else:
+		var a: Vector2i = anchors[cell]
+		var hw := hat_tex.get_width()
+		var hh := hat_tex.get_height()
+		var x := clampi(a.x - hw / 2, 0, CELL - hw)   # (as Hats.dress_with: never into the next frame)
+		_rim.set_shader_parameter("hat_tex", hat_tex)
+		_rim.set_shader_parameter("hat_rect", Vector4(x, Hats.ROOM + a.y - hh + Hats.SINK, hw, hh))
+	return side
+
+
+static func card_sheet(path: String) -> Dictionary:
+	## The shared sheet the world's rat cards are cut from, with which of its
+	## cells are drawn and where each frame's head is (for the hat). Made
+	## once per sheet (a dozen in the game); {} if the art is missing.
+	if _cards.has(path):
+		return _cards[path]
+	var out: Dictionary = {}
+	if ResourceLoader.exists(path):
+		var pt := Prof.t()
+		var tex: Texture2D = load(path)
+		var img := tex.get_image()
+		if img.is_compressed():
+			img.decompress()
+		if img.has_mipmaps():
+			img.clear_mipmaps()
+		img.convert(Image.FORMAT_RGBA8)
+		if not _filled.has(path):
+			var cells := {}
+			for row in img.get_height() / CELL:
+				for col in img.get_width() / CELL:
+					if not img.get_region(Rect2i(col * CELL, row * CELL, CELL, CELL)).is_invisible():
+						cells[Vector2i(col, row)] = true
+			_filled[path] = cells
+		out = {"path": path, "tex": tex, "filled": _filled[path], "anchors": Hats.anchors_of(img, CELL, path)}
+		Prof.lap("sprite.card_sheet", pt)
+	_cards[path] = out
+	return out
+
+
+static func card_hat(hat: String, stock: String) -> Texture2D:
+	## A hat (edged in its Paper Stock) as a small texture for the cards.
+	if hat == "":
+		return null
+	var key := "%s|%s" % [hat, stock]
+	if not _hat_texs.has(key):
+		var img := Hats.trimmed(hat, stock)
+		var tex: ImageTexture = null
+		if img != null:
+			var copy := img.duplicate() as Image
+			copy.generate_mipmaps()
+			tex = ImageTexture.create_from_image(copy)
+		_hat_texs[key] = tex
+	return _hat_texs[key]
+
+
+static func card_jobs(rats: Array) -> Array:
+	## The shared sheets these rats' cards need (each class, each view), to
+	## read while loading.
+	var out := []
+	for r: Rat in rats:
+		for v: String in VIEWS:
+			var path := sheet_path(r.class_id, v)
+			if not out.has(path) and not _cards.has(path):
+				out.append(path)
+	return out
+
+
 ## How each emote plays on the rat in the world.
 const EMOTE_ANIM := {"cheer": "jump", "dance": "run", "taunt": "attack", "flop": "down", "flip": "jump"}
 
@@ -463,6 +567,8 @@ static func _bake(job: Dictionary) -> void:
 	var img: Image = job.src
 	if img.is_compressed():
 		img.decompress()
+	if img.has_mipmaps():
+		img.clear_mipmaps()   # (the sheets are imported mipmapped for the world's cards)
 	img.convert(Image.FORMAT_RGBA8)
 	if job.filled == null:
 		var cells := {}
@@ -546,21 +652,6 @@ static func _dye(img: Image, hue: float, known: Variant) -> Array:
 		data[i + 1] = t.g8
 		data[i + 2] = t.b8
 	return [Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data), found]
-
-
-static func sheet_jobs(rats: Array) -> Array:
-	## Every sheet these rats can show (each view), to make while loading:
-	## made on first sight instead, each costs a hitch of 50-150 ms.
-	var out := []
-	var seen := {}
-	for r: Rat in rats:
-		for v: String in VIEWS:
-			var stock := r.stock if r.hat != "" else ""   # (the stock only trims a hat)
-			var key := "%s:%d:%s:%s:%s" % [r.class_id, r.team, v, r.hat, stock]
-			if not seen.has(key) and not _sheets.has(sheet_key(r.class_id, r.team, v, r.hat, stock)):
-				seen[key] = true
-				out.append([r.class_id, r.team, v, r.hat, stock])
-	return out
 
 
 static func _frame(class_id: String, team: int, anim: String, frame: int, v := "side", hat := "", stock := "", soon := false) -> Texture2D:

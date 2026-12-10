@@ -60,7 +60,7 @@ void fragment() {
 	int code = int(UV.x + 0.5);
 	int flags = int(UV.y + 0.5);
 	float ao = UV2.x > 0.0 ? UV2.x : 1.0;
-	bool dug = UV2.y > 0.5;
+	bool dug = mod(UV2.y, 2.0) > 0.5;   // (UV2.y = dug + 2 x the open-beside bits, ChunkMesher._face_key)
 	vec3 n = world_n;
 	bool side = abs(n.y) < 0.5;
 	bool top = n.y > 0.5;

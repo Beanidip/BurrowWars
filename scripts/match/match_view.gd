@@ -1275,7 +1275,8 @@ func _emit_burst(pos: Vector3, color: Color, amount: int, speed: float, size: fl
 	p.initial_velocity_max = speed
 	p.color = Color(color.r, color.g, color.b, 1.0)
 	p.position = pos
-	p.restart()
+	if p.is_inside_tree():   # (a view outside the scene, as in tests, only queues)
+		p.restart()
 
 
 var _chip_meshes: Dictionary = {}    # "kind|size" -> QuadMesh, shared by every burst

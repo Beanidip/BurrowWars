@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "render_budget", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -4411,7 +4411,7 @@ func test_rat_views() -> void:
 	r.yaw = 0.0
 	r.play_action("dig", 0.3)
 	sprite._process(0.02)
-	check(sprite.view == "front" and sprite.texture == RatSprite._frame("digger", 0, "dig", 0),
+	check(sprite.view == "front" and sprite.shown_path == RatSprite.sheet_path("digger"),
 		"digging toward you: the side art (no front dig drawn)")
 	cam.queue_free()
 	end(m)
@@ -12523,6 +12523,87 @@ func test_rat_sheets_off_thread() -> void:
 	RatSprite.sheet_soon("scout", 0, "side", "crown", "")
 	check(RatSprite.sheet_texture("scout", 0, "side", "crown", "") != null and RatSprite._baking.is_empty(), "a sheet asked for on the spot while baking waits for the bake")
 	RatSprite.build_async = false
+
+
+func test_terrain_baked_neighbours() -> void:
+	## The terrain shaders read nothing from the block grid: what a face needs to
+	## know about its neighbours is baked into the mesh (no texture re-upload
+	## when a block is dug - the old 0.12 s stutter).
+	var w := VoxelWorld.new()
+	for x in range(3, 6):
+		w.set_raw(x, 3, 3, Blocks.STONE)        # a row of three stones
+	w.set_raw(10, 3, 10, Blocks.WATER)         # a puddle walled on three sides, open to +x
+	w.set_raw(9, 3, 10, Blocks.STONE)
+	w.set_raw(10, 3, 9, Blocks.STONE)
+	w.set_raw(10, 3, 11, Blocks.STONE)
+	w.set_raw(10, 2, 10, Blocks.STONE)
+	var edges := {}
+	var bank := -1
+	for surf: Array in ChunkMesher.build_arrays(w, Vector3i.ZERO):
+		var v: PackedVector3Array = surf[0]
+		if int(surf[3]) == -1:
+			var uv2: PackedVector2Array = surf[5]
+			for i in range(0, v.size(), 3):
+				var lo := v[i].min(v[i + 1]).min(v[i + 2])
+				var hi := v[i].max(v[i + 1]).max(v[i + 2])
+				if is_equal_approx(lo.y, 4.0) and is_equal_approx(hi.y, 4.0) and is_equal_approx(lo.z, 3.0) and lo.x >= 3.0 and lo.x < 6.0:
+					edges[int(lo.x)] = int(round(uv2[i].y))   # (a top face of one of the stones)
+		elif int(surf[3]) == -2:
+			var uv: PackedVector2Array = surf[2]
+			for i in uv.size():
+				if int(uv[i].x) == ChunkMesher.PAPER_WATER:
+					bank = int(round(uv[i].y))
+	# top face: bit 1 open to -x, 2 open to +x, 4 open to -z, 8 open to +z; UV2.y = dug + 2 x bits
+	check(edges.get(3, -1) == 2 * (1 | 4 | 8), "the first stone's top knows its -x, -z and +z sides are open (%s)" % edges)
+	check(edges.get(4, -1) == 2 * (4 | 8), "the middle one only its -z and +z sides (no line between the stones)")
+	check(edges.get(5, -1) == 2 * (2 | 4 | 8), "the last its +x, -z and +z sides")
+	check(bank == (2 | 4 | 8), "water knows its bank sides (-x, +z, -z), not the open +x (%d)" % bank)
+	check(not ("_vox_now" in w) and not ("_vox_dirty" in w), "the world keeps no block-grid textures to upload")
+	var sh: String = (load("res://assets/shaders/terrain.gdshader") as Shader).code
+	var ws: String = (load("res://assets/shaders/paper_water.gdshader") as Shader).code
+	check(not ("sampler2DArray" in sh) and not ("sampler2DArray" in ws), "neither shader samples a block grid")
+	check(not ("STEPS" in sh), "the cut-cardboard corrugation is one parallax step, not a ray march")
+	w.free()
+
+
+func test_rat_cards_shared() -> void:
+	## World rats are cut from one shared sheet per class; team colour, Paper
+	## Stock and hat are applied by the card's shader (no sheet per team x hat).
+	var m := new_match()
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	var a := arena_rat(m, 0, "scout")
+	var b := arena_rat(m, 1, "scout")
+	a.hat = "viking"
+	b.hat = ""
+	var sa := RatSprite.new()
+	sa.rat = a
+	a.add_child(sa)
+	var sb := RatSprite.new()
+	sb.rat = b
+	b.add_child(sb)
+	for r: Rat in [a, b]:
+		r.yaw = PI / 2.0
+	cam.global_position = a.position + Vector3(5, 1, 0)
+	cam.look_at(a.position)
+	sa._process(0.02)
+	sb._process(0.02)
+	check(sa.texture != null and sa.texture == sb.texture, "two scouts on different teams share one sheet")
+	var mat_a: ShaderMaterial = sa.material_override
+	var mat_b: ShaderMaterial = sb.material_override
+	check(mat_a != null and mat_b != null and float(mat_a.get_shader_parameter("team_hue")) != float(mat_b.get_shader_parameter("team_hue")),
+		"their team colour is a shader setting")
+	var ra: Vector4 = mat_a.get_shader_parameter("hat_rect")
+	var rb: Vector4 = mat_b.get_shader_parameter("hat_rect")
+	check(ra.z > 0.0 and ra.w > 0.0 and ra.y >= 0.0 and ra.x + ra.z <= RatSprite.CELL, "the hat is a small layer drawn on the head (%s)" % ra)
+	check(rb.z == 0.0, "no hat, no layer")
+	var before := RatSprite._cards.size()
+	a.hat = "crown"
+	sa._process(0.02)
+	check(RatSprite._cards.size() == before, "changing hat makes no new sheet")
+	cam.queue_free()
+	end(m)
 
 
 func test_frame_recorder() -> void:

@@ -86,13 +86,9 @@ func _shot(slot_name: String, id: int, face: String) -> void:
 				extra.append(Vector3i(x, 10, z))
 	for c in extra:
 		w.set_raw(c.x, c.y, c.z, id)
-	w.build_vox_textures()               # "as made" includes the extra layer...
+	w.mark_as_made()                     # "as made" includes the extra layer...
 	for c in extra:                        # ...which is then dug away
 		w.set_raw(c.x, c.y, c.z, Blocks.AIR)
-	for y in VoxelWorld.SY:
-		w._vox_layers[y] = w._vox_layer(y)
-	for y in w._vox_layers.size():
-		w._vox_now.update_layer(w._vox_layers[y], y)
 	mi.mesh = ChunkMesher.build(w, Vector3i.ZERO, w._mat_opaque, w._mat_trans)
 	var light := DirectionalLight3D.new()
 	light.light_energy = 0.55

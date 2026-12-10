@@ -7,10 +7,13 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 // paper skin (kraft liner, green paper sheets, painted card); wherever a rat
 // has dug, the cut exposes the cardboard's corrugated inside and torn liner.
 //
-// The block grid itself never shows as lines: VoxelWorld hands the shader the
-// grid as 3D textures (vox_now / vox_orig, raw block ids), so a face knows its
-// neighbours. Edge lines appear only on real convex corners, inside corners
-// get soft ambient occlusion, and coplanar blocks read as one surface.
+// The block grid itself never shows as lines: ChunkMesher bakes what a face
+// needs to know about its neighbours into the mesh (UV2, see _face_key): the
+// corner shading at each corner (UV2.x), whether the face was dug open, and
+// which blocks beside it in its own plane are open (UV2.y = dug + 2 x those
+// four bits). Edge lines appear only on real convex corners, inside corners
+// get soft ambient occlusion, and coplanar blocks read as one surface. No
+// texture reads for any of it, and nothing to upload when blocks change.
 //
 // ChunkMesher tags each vertex: UV.x = paper material (PAPER_* below),
 // UV.y = how much of the old per-block shading to add (0 none: the colour is
@@ -48,14 +51,10 @@ uniform float bump_strength = 1.0;
 uniform float bounce_strength = 0.34;           // warm light bounced off the table, cool fill from the sky
 uniform vec3 bounce_color = vec3(0.95, 0.72, 0.50);
 uniform vec3 sky_fill = vec3(0.62, 0.74, 0.98);
-uniform float near_grid = 70.0;                // (Graphics setting) corner occlusion and cut lines only this close
+uniform float near_grid = 38.0;                // (Graphics setting) cut lines and box edges only this close
 uniform float detail_scale = 1.0;               // (Graphics setting) 0 = no fluting / fibres / relief at all
 uniform float saturation = 1.15;
 uniform sampler2D scrap_tex : source_color, filter_linear_mipmap;
-uniform sampler2DArray vox_now : filter_nearest;
-uniform sampler2DArray vox_orig : filter_nearest;
-uniform float opaque_lut[128];
-uniform vec3 world_size = vec3(128.0, 64.0, 128.0);
 
 varying vec3 world_pos;
 
@@ -120,14 +119,6 @@ vec3 corrugated(vec3 col, vec2 g, float layers, float detail) {
 	col = mix(col, col * 1.3, medium * detail);
 	col = mix(col, col * 1.1, liner);
 	return col;
-}
-
-// 1 if the cell holds an opaque cube (in the map now, or as it was made)
-float solid_in(sampler2DArray t, ivec3 c) {
-	if (c.y >= int(world_size.y)) return 0.0;
-	if (c.x < 0 || c.z < 0 || c.y < 0 || c.x >= int(world_size.x) || c.z >= int(world_size.z)) return 1.0;
-	int id = int(texelFetch(t, ivec3(c.x, c.z, c.y), 0).r * 255.0 + 0.5);
-	return opaque_lut[clamp(id, 0, 127)];
 }
 
 // overlapping sheets of construction paper laid over the ground: which sheet
@@ -276,33 +267,22 @@ void fragment() {
 	vec2 p = side ? vec2(abs(n.x) > 0.5 ? loc.z : loc.x, loc.y) : loc.xz;
 	float bh = hash13(cell);                        // one random number per block
 
-	// the neighbourhood, from the block grid
-	ivec3 ci = ivec3(cell);
-	ivec3 ai = ci + ivec3(n);                       // the open cell this face looks into
-	ivec3 t1 = side ? (abs(n.x) > 0.5 ? ivec3(0, 0, 1) : ivec3(1, 0, 0)) : ivec3(1, 0, 0);
-	ivec3 t2 = side ? ivec3(0, 1, 0) : ivec3(0, 0, 1);
-	float dug = solid_in(vox_orig, ai);             // it was solid when the map was made: a cut face
-	// (beyond NEAR_GRID the lookups are skipped: corners are too small to see there)
-	float ao = 1.0;
+	// the neighbourhood, baked into the mesh (ChunkMesher._face_key)
+	vec3 t1 = side ? (abs(n.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)) : vec3(1.0, 0.0, 0.0);
+	vec3 t2 = side ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+	int nbits = int(UV2.y + 0.5);
+	float dug = float(nbits & 1);                      // it was solid when the map was made: a cut face
+	// soft occlusion where this face meets other blocks: the mesh's corner
+	// shading (1 where a face has none: carvings, boxes, liquids)
+	float ao = UV2.x > 0.0 ? mix(1.0, UV2.x, ao_strength / 0.55) : 1.0;
+	// (beyond NEAR_GRID the cut lines are left off: too small to see there)
 	float corner_d = 9.0;
 	float lip_open = 0.0;                           // the block above this side face is open: the lip shows
 	float open_l = 0.0, open_r = 0.0;               // side faces: the blocks left / right are open (a vertical corner)
 	if (length(to_cam) < near_grid) {
-		// soft occlusion where this face meets other blocks (per corner, blended)
-		float sl = solid_in(vox_now, ai - t1), sr = solid_in(vox_now, ai + t1);
-		float sd = solid_in(vox_now, ai - t2), su = solid_in(vox_now, ai + t2);
-		float cld = solid_in(vox_now, ai - t1 - t2), crd = solid_in(vox_now, ai + t1 - t2);
-		float clu = solid_in(vox_now, ai - t1 + t2), cru = solid_in(vox_now, ai + t1 + t2);
-		float o_ld = sl * sd > 0.5 ? 3.0 : sl + sd + cld;
-		float o_rd = sr * sd > 0.5 ? 3.0 : sr + sd + crd;
-		float o_lu = sl * su > 0.5 ? 3.0 : sl + su + clu;
-		float o_ru = sr * su > 0.5 ? 3.0 : sr + su + cru;
-		vec2 sp = smoothstep(0.0, 1.0, p);
-		float occ = mix(mix(o_ld, o_rd, sp.x), mix(o_lu, o_ru, sp.x), sp.y) / 3.0;
-		ao = 1.0 - ao_strength * occ * occ * (2.0 - occ);
 		// convex corners: the face ends where the block beside it is open
-		float el = 1.0 - solid_in(vox_now, ci - t1), er = 1.0 - solid_in(vox_now, ci + t1);
-		float ed = 1.0 - solid_in(vox_now, ci - t2), eu = 1.0 - solid_in(vox_now, ci + t2);
+		float el = float((nbits >> 1) & 1), er = float((nbits >> 2) & 1);
+		float ed = float((nbits >> 3) & 1), eu = float((nbits >> 4) & 1);
 		corner_d = min(min(mix(9.0, p.x, el), mix(9.0, 1.0 - p.x, er)), min(mix(9.0, p.y, ed), mix(9.0, 1.0 - p.y, eu)));
 		lip_open = side ? eu : 0.0;
 		open_l = side ? el : 0.0;
@@ -310,30 +290,21 @@ void fragment() {
 	}
 	// fine detail (fluting, fibres) fades out with distance, so far terrain
 	// stays calm instead of shimmering
-	float detail = (1.0 - smoothstep(18.0, 55.0, length(to_cam))) * detail_scale;
+	float detail = (1.0 - smoothstep(14.0, 38.0, length(to_cam))) * detail_scale;
 	float height = 0.0;                             // paper relief, in world units: shaded by the bump step
 	vec3 facet_n = vec3(0.0);                       // a folded facet's own normal (leaves), if set
-	// a cut face: parallax-trace the corrugation so its hollows sink into the board
+	// a cut face: the corrugation's hollows sink into the board (one parallax
+	// offset step from a single height sample, not a ray march)
 	float pom_depth = 0.0;
 	if (dug > 0.5 && side && detail > 0.2 && flags != 0 && (code == CARDBOARD || code == GRASS || code == STONE)) {
 		float layers = code == STONE ? 2.0 : 3.0;
 		vec3 V = normalize(to_cam);
-		vec3 vt = vec3(dot(V, vec3(t1)), dot(V, vec3(t2)), dot(V, n));
-		const int STEPS = 10;
-		vec2 delta = -vt.xy / max(vt.z, 0.3) * 0.07 / float(STEPS);
-		float level = 1.0;
-		vec2 off = vec2(0.0);
-		float hcur = corr_h(g, layers);
-		for (int i = 0; i < STEPS; i++) {
-			if (hcur >= level) break;
-			level -= 1.0 / float(STEPS);
-			off += delta;
-			hcur = corr_h(g + off, layers);
-		}
-		off *= detail;
+		vec3 vt = vec3(dot(V, t1), dot(V, t2), dot(V, n));
+		float depth = 1.0 - corr_h(g, layers);
+		vec2 off = -vt.xy / max(vt.z, 0.3) * 0.07 * depth * detail;
 		g += off;
 		p += off;
-		pom_depth = (1.0 - level) * detail;
+		pom_depth = depth * detail;
 	}
 	vec3 col = base;
 	if (flags > 0) {

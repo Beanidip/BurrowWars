@@ -347,7 +347,7 @@ func _ready() -> void:
 		m.fx.connect(guide.on_fx)
 	_warm_shaders()
 	Sfx.preload_sounds()
-	_sheet_jobs = RatSprite.sheet_jobs(m.rats)
+	_sheet_jobs = RatSprite.card_jobs(m.rats)
 	if loading != null:
 		# behind the loading screen: the match waits while every core meshes the world
 		m.auto_step = false
@@ -427,12 +427,11 @@ func _settle() -> void:
 
 
 func _make_sheets(budget_ms: int) -> void:
-	## Rat sprite sheets for every rat in the match, a few each frame while
-	## the loading screen is up.
+	## The shared rat sheets every rat in the match is cut from (RatSprite.
+	## card_sheet), a few each frame while the loading screen is up.
 	var t0 := Time.get_ticks_msec()
 	while not _sheet_jobs.is_empty() and Time.get_ticks_msec() - t0 < budget_ms:
-		var j: Array = _sheet_jobs.pop_back()
-		RatSprite.sheet_texture(j[0], j[1], j[2], j[3], j[4])
+		RatSprite.card_sheet(String(_sheet_jobs.pop_back()))
 
 
 var _tag_t := 0.0

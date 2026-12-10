@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Keep the look, cut the cost: commit 2 (`a1-sauce`)
+
+| Change | Files |
+|---|---|
+| Terrain neighbours baked into the mesh: corner shading, dug flag and four "open beside" bits (cut lines) in `UV2`, water's bank sides in `UV.y`. The 3D block-grid textures, their per-dig re-upload (the 0.12 s stutter) and every grid lookup in the shaders are gone | `scripts/world/chunk_mesher.gd`, `scripts/world/voxel_world.gd`, `assets/shaders/terrain.gdshader`, `terrain_lite.gdshader`, `paper_water.gdshader` |
+| Papercraft cut-cardboard corrugation: one parallax step from one height sample instead of a 10-step ray march; detail and cut lines fade by 38 blocks (was 55 / 70) | `assets/shaders/terrain.gdshader`, `scripts/core/graphics.gd` |
+| World rats cut from one shared sheet per class and view; team colour, Paper Stock and hat applied by the card shader (hat as a small layer on the head). No baked sheet per class x team x hat x stock | `scripts/actors/rat_sprite.gd`, `assets/shaders/rat_rim.gdshader`, `scripts/match/game_session.gd`, `assets/rats/*.png.import` (mipmaps) |
+| Water was already one pass (three wave layers in one shader, lava opaque): its remaining grid reads moved into the mesh instead | `assets/shaders/paper_water.gdshader` |
+| Tests `terrain_baked_neighbours`, `rat_cards_shared`; `rat_views` updated; `render_budget` no longer starts emitters outside the scene | `tests/test_runner.gd`, `scripts/match/match_view.gd` |
+
 ## Unreleased - Keep the look, cut the cost: commit 1 (`a1-sauce`)
 
 Before / After numbers: `docs/PERF_AUDIT.md` section 11. `a2-sauce` is the Before build.
