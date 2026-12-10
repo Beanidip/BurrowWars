@@ -94,6 +94,28 @@ func _run() -> void:
 				break
 		look(Vector3(tm) + Vector3(0.5, 3.0, 0.5) + Vector3(2, 0, 3), Vector3(tm) + Vector3(0.5, 0, 0.5), true)
 		await snap("03_trap_gold", 4)
+		# a stretch of route under a roof (a tunnel): from the sky it must not show
+		# through the ground; from inside the tunnel it does
+		for rr: ChalkPaths.Route in view.chalk.routes.values():
+			var ki := -1
+			for j in rr.cells.size():
+				if j < rr.flags.size() and (int(rr.flags[j]) & ChalkPaths.F_ROOF) != 0 and j > 2:
+					ki = j
+					break
+			if ki < 0:
+				continue
+			var tc := Vector3(rr.cells[ki]) + Vector3(0.5, 0, 0.5)
+			var top := tc.y
+			for y in range(int(tc.y) + 1, 63):
+				if Blocks.SOLID[m.world.get_block(int(tc.x), y, int(tc.z))] != 0:
+					top = float(y + 1)
+			look(Vector3(tc.x + 6.0, maxf(top, tc.y) + 10.0, tc.z + 6.0), tc, false)
+			await snap("08_tunnel_route_from_above", 6)
+			var tn := Vector3(rr.cells[mini(ki + 4, rr.cells.size() - 1)]) + Vector3(0.5, 0, 0.5)
+			look(tc + Vector3(0, 0.2, 0) - (tn - tc).normalized() * 0.6, tn, true)
+			await snap("09_tunnel_route_inside", 6)
+			print("tunnel cell %s depth below surface %.1f" % [rr.cells[ki], top - tc.y])
+			break
 	# wall the vault in: red chalk, breach X
 	var zone := MapGenerator.base_zone(0)
 	var x0 := int(zone.position.x) - 2

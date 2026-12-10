@@ -54,7 +54,7 @@ const GRAB_BREAK_PRESSES := 3      # jump presses that break free...
 const GRAB_BREAK_WINDOW := 1.0     # ...within this many seconds
 const BOT_BREAK_FREE := 3.0        # seconds before a carried bot wriggles free
 const BOT_STAIR_DIRT := 12          # dirt a bot always carries, for building stairs out of pits
-const BOT_PLAN_SLICE := 240       # bots looking for a way round: cells searched per tick, shared by all of them (about 4 ms)
+const BOT_PLAN_SLICE := 120       # bots looking for a way round: cells searched per tick, shared by all of them (about 2 ms; was 240)
 ## Additive momentum: springs, conveyors, highways and dashes add to a rat's
 ## speed instead of replacing it, and speed above walking pace bleeds off
 ## gradually instead of stopping dead.
@@ -236,6 +236,12 @@ const FUNGUS_HEIGHT_MAX := 9
 const FUNGUS_MAX := 30             # at most this many per match
 ## Cat Attack (a match option)
 # Mechanical Menagerie (co-op PvE mode; MenagerieSystem). Balance knobs.
+## Big Menagerie nights think in thirds: with MM_THINK_STAGGER_MIN machines or
+## more, each machine decides every MM_THINK_EVERY ticks (20 Hz) while its body
+## still moves every tick; Hound packs are counted every MM_PACK_EVERY s.
+const MM_THINK_EVERY := 3
+const MM_THINK_STAGGER_MIN := 16
+const MM_PACK_EVERY := 0.25
 const MM_DAY := 180.0               # seconds of daylight (gather, build, hunt spawners)
 const MM_NIGHT := 120.0             # seconds of the first night (the raid); later nights grow
 const MM_NIGHT_GROWTH := 30.0       # each night after that lasts this much longer

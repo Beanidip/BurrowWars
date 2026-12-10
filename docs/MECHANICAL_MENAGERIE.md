@@ -447,7 +447,8 @@ make good chokepoints, and smugglers' runs under the middle, worth guarding once
   `NavField` from the vault (so it works on clients too), one route a nest
   traced with the machines' own moves, redone 0.4 s after the last block
   change, a slice of the field and one nest a frame; one `ArrayMesh` of chalk
-  dashes (`assets/shaders/chalk.gdshader`, `chalk_ghost.gdshader`). Never
+  dashes (`assets/shaders/chalk.gdshader`, depth-tested: underground chalk is
+  hidden by the ground over it). Never
   writes gameplay state. See the developer guide, 2.9.
 - **`scripts/actors/automaton.gd` (`Automaton extends Rat`)**:
   - It is a Rat body with its own size and speed rules.

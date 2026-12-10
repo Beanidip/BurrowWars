@@ -73,8 +73,15 @@ func pin_count() -> int:
 
 
 func _make(kind: String, text: String) -> Dictionary:
-	var root := Node3D.new()
+	var root := build_pin(kind, text)
 	add_child(root)
+	return {"node": root, "kind": kind, "t": 0.0, "fold": false, "ttl": 0.0}
+
+
+static func build_pin(kind: String, text: String) -> Node3D:
+	## The paper teardrop pin, its icon and its label (also drawn once behind
+	## the loading screen, so its materials don't compile mid-match).
+	var root := Node3D.new()
 	var card := MeshInstance3D.new()
 	card.mesh = teardrop()
 	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -108,7 +115,7 @@ func _make(kind: String, text: String) -> Dictionary:
 	label.render_priority = 3
 	label.position = Vector3(0, HEIGHT + 0.35, 0)
 	root.add_child(label)
-	return {"node": root, "kind": kind, "t": 0.0, "fold": false, "ttl": 0.0}
+	return root
 
 
 static func teardrop() -> ArrayMesh:

@@ -24,30 +24,50 @@ var _wait := 0.0
 var _t := 0.0
 
 
+static var _halo_mat: StandardMaterial3D
+
+
+static func halo_material() -> StandardMaterial3D:
+	## The soft added-light card round a glow crystal (shared; also drawn by
+	## the shader warm-up behind the loading screen).
+	if _halo_mat == null:
+		_halo_mat = StandardMaterial3D.new()
+		_halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_halo_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_halo_mat.no_depth_test = false
+		_halo_mat.albedo_color = Color(COLOR, 0.55)
+		var grad := Gradient.new()
+		grad.set_color(0, Color(1, 1, 1, 1))
+		grad.set_color(1, Color(1, 1, 1, 0))
+		grad.add_point(0.35, Color(1, 1, 1, 0.35))
+		var tex := GradientTexture2D.new()
+		tex.gradient = grad
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(0.5, 0.0)
+		tex.width = 64
+		tex.height = 64
+		_halo_mat.albedo_texture = tex
+	return _halo_mat
+
+
+static func warm_halo() -> Node3D:
+	var mi := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 0.5
+	mi.mesh = quad
+	mi.material_override = halo_material()
+	return mi
+
+
 func _ready() -> void:
 	var w := m.world
 	_index()
 	w.block_changed.connect(_on_block_changed)
 	m.world_replaced.connect(_index)   # (a quick-load swaps the whole grid)
-	var halo_mat := StandardMaterial3D.new()
-	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	halo_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	halo_mat.no_depth_test = false
-	halo_mat.albedo_color = Color(COLOR, 0.55)
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1, 1, 1, 1))
-	grad.set_color(1, Color(1, 1, 1, 0))
-	grad.add_point(0.35, Color(1, 1, 1, 0.35))
-	var tex := GradientTexture2D.new()
-	tex.gradient = grad
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(0.5, 0.0)
-	tex.width = 64
-	tex.height = 64
-	halo_mat.albedo_texture = tex
+	var halo_mat := halo_material()
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * HALO_SIZE
 	for i in maxi(MAX_LIGHTS, 6):

@@ -23,6 +23,13 @@ var _cam_yaw := 0.0
 var _builds_left := 0              # machine models still allowed to be built this frame (spread a big spawn out)
 var _fx_budget := 0.0              # spawn puffs / sounds allowed right now (refills over time)
 var _blob_mat: StandardMaterial3D
+var _halos: MultiMeshInstance3D       # every eye halo (one draw call)
+var _blobs: MultiMeshInstance3D       # every contact blob (one draw call)
+var glows_drawn := Vector2i.ZERO      # halos, blobs placed last frame (tests)
+const HALO_CAP := 256
+const HALO_REACH := 25.0              # halos only this close to the camera
+const BLOB_CAP := 160
+const BLOB_REACH := 40.0
 var _puff_meshes: Dictionary = {}
 var _confetti_mesh: QuadMesh
 var _confetti_ramp: Gradient
@@ -104,6 +111,70 @@ func _ready() -> void:
 	_glow_mat.albedo_color = Color(1.0, 0.4, 0.2, 0.3)
 	_glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_glow_mat.no_depth_test = false
+	# every machine's eye halos, and every machine's soft contact blob: one
+	# MultiMesh each (one draw call each, not one per machine)
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 8
+	sm.rings = 4
+	_halos = _multi(sm, _glow_mat, HALO_CAP)
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.0
+	disc.bottom_radius = 1.0
+	disc.height = 0.01
+	disc.radial_segments = 10
+	disc.rings = 1
+	_blobs = _multi(disc, _blob(), BLOB_CAP)
+
+
+func _multi(mesh: Mesh, mat: Material, cap: int) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = cap
+	mm.visible_instance_count = 0
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+	return mmi
+
+
+func _batch_glows() -> void:
+	## Places this frame's eye halos (only close to the camera: see-through
+	## spheres cost the most) and contact blobs (not on Potato: BlobShadows
+	## already puts one under every machine there).
+	var cam := get_viewport().get_camera_3d()
+	var eye_at := cam.global_position if cam != null else Vector3.ZERO
+	var nh := 0
+	var nb := 0
+	var want_blobs := not bool(Graphics.profile().get("blobs", false))
+	for root: Node3D in _models.values():
+		if not is_instance_valid(root) or not root.visible:
+			continue
+		var d2 := root.global_position.distance_squared_to(eye_at)
+		if want_blobs and nb < BLOB_CAP and d2 < BLOB_REACH * BLOB_REACH:
+			var r := float(root.get_meta("blob_r", 0.3))
+			_blobs.multimesh.set_instance_transform(nb, Transform3D(Basis.from_scale(Vector3(r, 1.0, r)),
+					root.global_position + Vector3(0, 0.03, 0)))
+			nb += 1
+		if d2 > (HALO_REACH + 2.0) * (HALO_REACH + 2.0):
+			continue
+		for ev: Variant in root.get_meta("eyes", []):
+			var e := ev as Node3D
+			if nh >= HALO_CAP or not is_instance_valid(e) or not e.is_visible_in_tree():
+				continue
+			var xf := e.global_transform
+			if xf.origin.distance_squared_to(eye_at) > HALO_REACH * HALO_REACH:
+				continue
+			var r := float(e.get_meta("halo_r", 0.06))
+			_halos.multimesh.set_instance_transform(nh, Transform3D(xf.basis * Basis.from_scale(Vector3.ONE * r), xf.origin))
+			nh += 1
+	_halos.multimesh.visible_instance_count = nh
+	_blobs.multimesh.visible_instance_count = nb
+	glows_drawn = Vector2i(nh, nb)
 
 
 func _mat(c: Color, glow := false) -> Material:
@@ -134,17 +205,7 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, c: Color, rot := Vector3.
 		mi.material_override = _mat(EYE, true)
 		mi.add_to_group("mm_eye")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var halo := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = maxf(size.x, size.y) * 1.25
-		sm.height = sm.radius * 2.0
-		sm.radial_segments = 8
-		sm.rings = 4
-		halo.mesh = sm
-		halo.material_override = _glow_mat
-		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		halo.visibility_range_end = 25.0   # (see-through spheres cost the most: only close up)
-		mi.add_child(halo)
+		mi.set_meta("halo_r", maxf(size.x, size.y) * 1.25)   # (its halo: one shared MultiMesh, _batch_glows)
 	mi.position = pos
 	mi.rotation = rot
 	parent.add_child(mi)
@@ -420,65 +481,72 @@ func _build(a: Automaton) -> Node3D:
 			g.visibility_range_end = model_range
 		g.visibility_range_end_margin = 6.0
 		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-	var blob := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = maxf(0.2, a.body_r * 1.5)
-	disc.bottom_radius = disc.top_radius
-	disc.height = 0.01
-	disc.radial_segments = 10
-	disc.rings = 1
-	blob.mesh = disc
-	blob.material_override = _blob()
-	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	blob.position = Vector3(0, 0.03, 0)
-	blob.visibility_range_end = 40.0
-	blob.name = "Blob"
-	root.add_child(blob)
+	root.set_meta("blob_r", maxf(0.2, a.body_r * 1.5))   # (its contact blob: one shared MultiMesh, _batch_glows)
 	add_child(root)
 	return root
 
 
 func _merge_boxes(parent: Node3D) -> void:
-	## The plain paper boxes directly under parent become one mesh (vertex
-	## colours, the same paper material): far fewer draw calls. Eyes (they
-	## glow), see-through parts and named parts the animation moves stay apart.
-	var parts: Array[MeshInstance3D] = []
+	## The plain paper boxes and cylinders directly under parent become one
+	## mesh (vertex colours, the same paper material; the boxes in a surface
+	## with cut card edges, the cylinders in their own without): far fewer
+	## draw calls. Eyes (they glow), see-through parts and named parts the
+	## animation moves stay apart.
+	var boxes: Array[MeshInstance3D] = []
+	var cyls: Array[MeshInstance3D] = []
 	for c in parent.get_children():
 		var mi := c as MeshInstance3D
-		if mi == null or not (mi.mesh is BoxMesh) or mi.get_child_count() > 0 or mi.is_in_group("mm_eye") \
+		if mi == null or mi.get_child_count() > 0 or mi.is_in_group("mm_eye") \
 				or not (mi.material_override is ShaderMaterial) or not String(mi.name).begins_with("@"):
 			continue
 		var tint: Color = (mi.material_override as ShaderMaterial).get_shader_parameter("tint")
 		if tint.a < 0.999:
 			continue
-		parts.append(mi)
-	if parts.size() < 2:
+		if mi.mesh is BoxMesh:
+			boxes.append(mi)
+		elif mi.mesh is CylinderMesh:
+			cyls.append(mi)
+	if boxes.size() + cyls.size() < 2:
 		return
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for mi in parts:
-		var tint: Color = (mi.material_override as ShaderMaterial).get_shader_parameter("tint")
-		var arr := mi.mesh.surface_get_arrays(0)
-		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
-		var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var xf := mi.transform
-		var nxf := xf.basis.inverse().transposed()   # (normals turn with the part, and stay square to a stretched face)
-		for k in idx:
-			st.set_color(tint)
-			st.set_uv(uvs[k])
-			if k < normals.size():
-				st.set_normal((nxf * normals[k]).normalized())   # (the Lite and Smooth looks light by them)
-			st.add_vertex(xf * verts[k])
-		parent.remove_child(mi)
-		mi.free()
+	var mesh := ArrayMesh.new()
+	for gi in 2:
+		var group: Array[MeshInstance3D] = boxes if gi == 0 else cyls
+		if group.is_empty():
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for mi in group:
+			_bake_part(st, mi)
+			parent.remove_child(mi)
+			mi.free()
+		st.commit(mesh)
+		# (boxes: cut card edges; cylinders: plain, the rim is for box UVs)
+		mesh.surface_set_material(mesh.get_surface_count() - 1,
+				PaperKit.mat(Color.WHITE, PaperKit.AUTO, gi == 0, 2.5))
 	var merged := MeshInstance3D.new()
 	merged.name = "Merged"
-	merged.mesh = st.commit()
-	merged.material_override = PaperKit.mat(Color.WHITE, PaperKit.AUTO, true, 2.5)
+	merged.mesh = mesh
 	merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(merged)
+
+
+static func _bake_part(st: SurfaceTool, mi: MeshInstance3D) -> void:
+	## One part's triangles into st, moved into its parent's space and coloured
+	## by its paper tint.
+	var tint: Color = (mi.material_override as ShaderMaterial).get_shader_parameter("tint")
+	var arr := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var xf := mi.transform
+	var nxf := xf.basis.inverse().transposed()   # (normals turn with the part, and stay square to a stretched face)
+	for k in idx:
+		st.set_color(tint)
+		st.set_uv(uvs[k])
+		if k < normals.size():
+			st.set_normal((nxf * normals[k]).normalized())   # (the Lite and Smooth looks light by them)
+		st.add_vertex(xf * verts[k])
 
 
 func _eye_lights(dt: float, night: float) -> void:
@@ -761,7 +829,7 @@ func _sentry_model(s: MenagerieSystem.Sentry) -> Node3D:
 	var broken := s.hp <= 0.0
 	var wood := Color(0.52, 0.38, 0.24) if not broken else Color(0.3, 0.28, 0.26)
 	var metal := Color(0.66, 0.66, 0.7) if not broken else Color(0.36, 0.36, 0.38)
-	_box(root, Vector3(0.86, 0.3, 0.86), Vector3(0, 0.15, 0), wood)                    # crate base
+	_box(root, Vector3(0.86, 0.3, 0.86), Vector3(0, 0.15, 0), wood).name = "Base"     # crate base (keeps its shadow)
 	_box(root, Vector3(0.9, 0.06, 0.06), Vector3(0, 0.15, 0.42), wood.darkened(0.3))
 	_box(root, Vector3(0.9, 0.06, 0.06), Vector3(0, 0.15, -0.42), wood.darkened(0.3))
 	_cyl(root, 0.12, 0.3, Vector3(0, 0.42, 0), metal)                                 # the post
@@ -822,6 +890,16 @@ func _sentry_model(s: MenagerieSystem.Sentry) -> Node3D:
 			_cyl(head, 0.13, 0.3, Vector3(-0.24, 0.02, 0.1), tank.darkened(0.1))
 	for i in s.tier:
 		_box(root, Vector3(0.08, 0.08, 0.02), Vector3(-0.2 + i * 0.12, 0.2, -0.44), Color(1.0, 0.86, 0.3))   # tier pips
+	# a handful of draw calls, not 10-20: the plain parts of the post, the
+	# head and the drum each become one mesh (no shadow; the crate base keeps one)
+	_merge_boxes(root)
+	_merge_boxes(head)
+	var drum_node := head.get_node_or_null("Drum") as Node3D
+	if drum_node != null:
+		_merge_boxes(drum_node)
+	for g in root.find_children("*", "GeometryInstance3D", true, false):
+		if g.name != "Base":
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if broken:
 		root.rotation.z = 0.25
 	add_child(root)
@@ -892,6 +970,7 @@ func _process_body(dt: float) -> void:
 			_models[a.uid] = root
 		_animate(a, root, dt)
 	_eye_lights(dt, n)
+	_batch_glows()
 	for uid: int in _models.keys():
 		if not alive.has(uid):
 			(_models[uid] as Node3D).queue_free()

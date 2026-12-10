@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased - Chalk depth test, Menagerie night budget, warm-ups (`a1-sauce`)
+
+Before / After numbers: `docs/PERF_AUDIT.md` section 12.
+
+| Change | Files |
+|---|---|
+| Chalk routes are depth-tested only: the see-through tunnel ghost line and its red X copy are gone (`chalk_ghost.gdshader` deleted), so underground chalk never shows on top of a mountain | `scripts/match/chalk_view.gd`, `assets/shaders/chalk_ghost.gdshader` (removed) |
+| Big Menagerie nights (16+ machines) think in thirds: each machine runs `_think` every 3rd tick (20 Hz) with its timers caught up, bodies still move every tick; Hound packs counted together every 0.25 s; glue pools look up machines in a 4-block grid | `scripts/match/menagerie.gd`, `scripts/core/config.gd` (`MM_THINK_EVERY`, `MM_THINK_STAGGER_MIN`, `MM_PACK_EVERY`) |
+| Machine parts: cylinders merge too (their own plain surface); sentry models merged (only the crate base casts a shadow); every eye halo and every contact blob drawn by one shared MultiMesh each | `scripts/match/menagerie_view.gd` |
+| Bots' route search: 120 cells a tick shared by all bots (was 240) | `scripts/core/config.gd` |
+| Shader warm-up also draws a Squeak Ping pin, a chalk quad, the Capture the Cheese pedestal / wheel / spotlight / trail, the Paper Airplane, a crystal halo and four 3D label variants | `scripts/match/game_session.gd` (`warm_extras`), `ping_view.gd` (`build_pin`), `chalk_view.gd`, `rat_sprite.gd`, `crystal_glow.gd` |
+| No positional shadow atlas (no lamp casts a shadow), `max_lights_per_object` 16, Papercraft 6 crystal lights and 8 eye lights | `project.godot`, `scripts/ui/loading_screen.gd`, `scripts/core/graphics.gd` |
+| Crumpled-paper overlay updated in place (cell -> slot, swap-remove): a hit writes one instance, not the whole overlay | `scripts/match/crumple_view.gd` |
+| Clouds, backdrop trees and the logo are VRAM-compressed; pixel-art FX sheets stay lossless | `assets/props/cloud_*.png.import`, `tree_*.png.import`, `assets/ui/logo.png.import` |
+| Tests `menagerie_night_budget` (new), `crumple_overlay`, `menagerie_chalk_paths` extended; chalk rig shoots a tunnel route from above and inside | `tests/test_runner.gd`, `tests/dev/chalk_shot.gd` |
+
 ## Unreleased - Keep the look, cut the cost: commit 2 (`a1-sauce`)
 
 | Change | Files |

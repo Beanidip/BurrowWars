@@ -60,7 +60,7 @@ func _ready() -> void:
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
-		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
+		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -10408,6 +10408,114 @@ func test_review_fixes_workshop() -> void:
 	view.free()
 
 
+func test_menagerie_night_budget() -> void:
+	## A big night stays cheap: the machines think in thirds (20 Hz) while
+	## their bodies still move every tick, Hound packs are counted together,
+	## glue pools only look in nearby grid cells, sentries and machine parts
+	## merge into a few meshes, and every eye halo and contact blob is drawn
+	## by one shared MultiMesh.
+	var m := mm_match()
+	var mm := m.menagerie
+	flat_arena(m, ARENA, 8)
+	var hounds: Array[Automaton] = []
+	for i in Config.MM_THINK_STAGGER_MIN + 2:
+		var a := mm.spawn("hound", ARENA)
+		a.position = Vector3(ARENA) + Vector3(-6.5 + (i % 6) * 2.0, 0.0, -6.5 + (i / 6) * 4.0)
+		a.attack_cd = 5.0
+		hounds.append(a)
+	mm.step(DT)
+	var thought := 0
+	for a in hounds:
+		if a.attack_cd < 5.0:
+			thought += 1
+			check(is_equal_approx(a.attack_cd, 5.0 - DT * Config.MM_THINK_EVERY), "a machine that thinks catches up the ticks it skipped")
+	check(thought > 0 and thought <= ceili(hounds.size() / float(Config.MM_THINK_EVERY)) + 1,
+		"a big night: only about a third of the machines think each tick (%d of %d)" % [thought, hounds.size()])
+	for k in Config.MM_THINK_EVERY - 1:
+		mm.step(DT)
+	var all_did := true
+	for a in hounds:
+		all_did = all_did and is_equal_approx(a.attack_cd, 5.0 - DT * Config.MM_THINK_EVERY)
+	check(all_did, "and every machine has thought once every %d ticks" % Config.MM_THINK_EVERY)
+	# Hound packs: counted for every Hound together
+	for a in hounds:
+		a.position = Vector3(ARENA) + Vector3(40, 0, 40)   # (far away)
+	hounds[0].position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	hounds[1].position = Vector3(ARENA) + Vector3(2.5, 0, 0.5)
+	hounds[2].position = Vector3(ARENA) + Vector3(0.5, 0, 3.5)
+	mm._count_packs()
+	check(hounds[0].pack == 2 and hounds[1].pack == 2 and hounds[2].pack == 2, "three Hounds close together each count two pack-mates")
+	check(hounds[5].pack == hounds.size() - 4, "the far-off pack counts its own (%d)" % hounds[5].pack)
+	# glue pools: the bucket grid still finds every machine in the circle, and only those
+	for a in hounds:
+		a.glued = 0.0
+	mm.glue_pools = [[Vector3(ARENA) + Vector3(0.5, 0, 0.5), 2.4, 5.0]]
+	mm._step_autos(DT)
+	check(hounds[0].glued > 0.0 and hounds[1].glued > 0.0, "a glue pool sticks the machines inside it, across grid cells")
+	check(hounds[2].glued == 0.0 and hounds[5].glued == 0.0, "and not the ones outside it")
+	mm.glue_pools = []
+	# merged parts: boxes and cylinders, each in their own surface
+	var view := MenagerieView.new()
+	view.m = m
+	var body := Node3D.new()
+	view._box(body, Vector3(0.4, 0.2, 0.3), Vector3.ZERO, Color(0.7, 0.4, 0.2))
+	view._box(body, Vector3(0.2, 0.2, 0.2), Vector3(0.4, 0, 0), Color(0.5, 0.5, 0.5))
+	view._cyl(body, 0.1, 0.4, Vector3(0, 0.3, 0), Color(0.6, 0.6, 0.66))
+	view._cyl(body, 0.1, 0.4, Vector3(0, -0.3, 0), Color(0.6, 0.6, 0.66), Vector3(PI / 2, 0, 0))
+	view._merge_boxes(body)
+	var merged := body.get_node_or_null("Merged") as MeshInstance3D
+	check(body.get_child_count() == 1 and merged != null and merged.mesh.get_surface_count() == 2,
+		"two boxes and two cylinders become one mesh with two surfaces")
+	if merged != null and merged.mesh.get_surface_count() == 2:
+		var rim0: Variant = (merged.mesh.surface_get_material(0) as ShaderMaterial).get_shader_parameter("rim")
+		var rim1: Variant = (merged.mesh.surface_get_material(1) as ShaderMaterial).get_shader_parameter("rim")
+		check(float(rim0) == 1.0 and float(rim1) == 0.0, "the boxes keep their cut card edges, the cylinders don't (%s, %s)" % [rim0, rim1])
+	body.free()
+	# sentries: a handful of meshes, only the crate base casts a shadow
+	for kind in ["scrap", "glue", "stapler"]:
+		for tier in [1, 3]:
+			var s := MenagerieSystem.Sentry.new()
+			s.kind = kind
+			s.tier = tier
+			var root := view._sentry_model(s)
+			var geo := root.find_children("*", "GeometryInstance3D", true, false)
+			var shadows := 0
+			for g in geo:
+				if (g as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+					shadows += 1
+			check(geo.size() <= 5 and shadows == 1, "a tier %d %s sentry: %d meshes, %d casting a shadow" % [tier, kind, geo.size(), shadows])
+			root.free()
+	view.free()
+	# halos and blobs: one MultiMesh each, filled from the models
+	var v2 := MenagerieView.new()
+	v2.m = m
+	add_child(v2)
+	var model := Node3D.new()
+	v2.add_child(model)
+	var cam3 := get_viewport().get_camera_3d()
+	if cam3 != null:   # (an earlier test's camera may still be current: stand in front of it)
+		model.global_position = cam3.global_position + Vector3(0, 0, -3)
+	model.set_meta("blob_r", 0.5)
+	var eyes: Array = []
+	for sx in [-1.0, 1.0]:
+		var e := v2._box(model, Vector3(0.05, 0.05, 0.02), Vector3(sx * 0.07, 0.5, -0.1), MenagerieView.EYE)
+		check(e.get_child_count() == 0 and e.has_meta("halo_r"), "an eye has no halo of its own")
+		eyes.append(e)
+	model.set_meta("eyes", eyes)
+	v2._models[999] = model
+	v2._batch_glows()
+	var want_blobs := not bool(Graphics.profile().get("blobs", false))
+	check(v2.glows_drawn.x == 2 and v2.glows_drawn.y == (1 if want_blobs else 0),
+		"two eye halos and %d blob drawn by the shared MultiMeshes (%s)" % [1 if want_blobs else 0, v2.glows_drawn])
+	eyes[0].visible = false
+	v2._batch_glows()
+	check(v2.glows_drawn.x == 1, "an eye that has gone out loses its halo")
+	v2._models.clear()
+	remove_child(v2)
+	v2.free()
+	end(m)
+
+
 func test_menagerie_traps_hit_machines() -> void:
 	## Every trap that catches a rat of the other team catches a machine too:
 	## mouse traps snap, sticky traps slow, pitfalls drop, Squeaker Pads
@@ -11918,6 +12026,21 @@ func test_menagerie_chalk_paths() -> void:
 	worst = chalk_settle(cp, 12.0)
 	check(worst < 12.0 and not cp.pending(), "...and it settles after (worst %.2f ms)" % worst)
 	print("    chalk: worst step while spamming blocks %.2f ms, settling %.2f ms" % [spam_worst, worst])
+	# the chalk is drawn depth-tested only: no see-through ghost pass, so a
+	# route underground never shows on top of a mountain
+	var cv := ChalkView.new(cp)
+	add_child(cv)
+	cv._rebuild()
+	var cmesh := cv._mi.mesh
+	check(cmesh != null and cmesh.get_surface_count() == 1, "the chalk is one mesh, one surface (no ghost copy)")
+	var chalk_sh := load("res://assets/shaders/chalk.gdshader") as Shader
+	check(chalk_sh != null and not chalk_sh.code.contains("depth_test_disabled") and not ResourceLoader.exists("res://assets/shaders/chalk_ghost.gdshader"),
+		"the chalk shader is depth-tested and the ghost shader is gone")
+	if cmesh != null:
+		var mat := cmesh.surface_get_material(0) as ShaderMaterial
+		check(mat != null and mat.shader == chalk_sh, "lines, drop arrows and red X's all use the depth-tested chalk")
+	remove_child(cv)
+	cv.free()
 	cp.close()
 	end(m)
 
@@ -12094,16 +12217,36 @@ func test_crumple_overlay() -> void:
 	view.set_ratio(c, 0.5)
 	view.set_ratio(c + Vector3i(1, 0, 0), 0.9)
 	view.rebuild()
-	check(view.cells.size() == 2 and view.multimesh.instance_count == 2 and view.visible, "two damaged cells, two crumpled skins")
+	check(view.cells.size() == 2 and view.multimesh.visible_instance_count == 2 and view.visible, "two damaged cells, two crumpled skins")
 	check(view.multimesh.use_custom_data and is_equal_approx(float(view.cells[c]), 0.5), "each skin carries its cell's damage ratio")
 	var seeds_ok := true
-	for i in view.multimesh.instance_count:
+	for i in view.multimesh.visible_instance_count:
 		var cd := view.multimesh.get_instance_custom_data(i)
 		seeds_ok = seeds_ok and cd.g >= 0.0 and cd.g <= 1.0
 	check(seeds_ok, "and a seed between 0 and 1 (large seeds streak the pattern)")
+	var w0 := view.writes
 	view.set_ratio(c, 0.75)
-	view.rebuild()
-	check(view.cells.size() == 2 and is_equal_approx(float(view.cells[c]), 0.75), "more damage deepens the folds, no new skin")
+	check(view.cells.size() == 2 and is_equal_approx(float(view.cells[c]), 0.75) and view.writes == w0 + 1,
+		"more damage deepens the folds, no new skin: one write, not a rebuild")
+	# a TNT blast's worth of damaged cells, then one more hit: only that cell is written
+	var blast: Array[Vector3i] = []
+	for i in 80:
+		blast.append(ARENA + Vector3i(-4 + i % 9, -3 - i / 27, -4 + (i / 9) % 3))
+		view.set_ratio(blast[-1], 0.3)
+	check(view.multimesh.visible_instance_count == 82 and view.multimesh.instance_count >= 82, "the overlay grows to fit a blast (%d slots)" % view.multimesh.instance_count)
+	w0 = view.writes
+	view.set_ratio(blast[40], 0.6)
+	check(view.writes == w0 + 1, "a hit after a blast writes one slot, not %d" % view.cells.size())
+	w0 = view.writes
+	view.erase(blast[10])
+	check(view.writes <= w0 + 1 and view.multimesh.visible_instance_count == 81, "clearing one cell moves the last into its slot (swap-remove)")
+	var slots_ok := true
+	for i in view._order.size():
+		slots_ok = slots_ok and int(view._slot[view._order[i]]) == i and view.cells.has(view._order[i])
+	check(slots_ok and view._order.size() == view.cells.size(), "every damaged cell still owns exactly one slot")
+	for b in blast:
+		view.erase(b)
+	check(view.cells.size() == 2 and view.multimesh.visible_instance_count == 2, "and the blast's cells clear cleanly")
 	var whole := view.cell_box(c)
 	check(whole.position == Vector3.ZERO and whole.size == Vector3.ONE, "a plain block's skin covers the whole block")
 	var carved := c + Vector3i(1, 0, 0)

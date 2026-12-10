@@ -206,6 +206,26 @@ func _update_held(_delta: float) -> void:
 var _plane: MeshInstance3D       # Paper Airplane: the folded plane held overhead while gliding
 
 
+static var _plane_mat: StandardMaterial3D
+
+
+static func plane_material() -> StandardMaterial3D:
+	## The Paper Airplane's paper: one material for every rat.
+	if _plane_mat == null:
+		_plane_mat = StandardMaterial3D.new()
+		_plane_mat.albedo_color = Color(0.97, 0.94, 0.86)
+		_plane_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_plane_mat.roughness = 1.0
+	return _plane_mat
+
+
+static func warm_plane() -> Node3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = paper_plane_mesh()
+	mi.material_override = plane_material()
+	return mi
+
+
 static func paper_plane_mesh() -> ArrayMesh:
 	## A folded paper airplane, nose toward -Z: two wings and a keel crease.
 	var st := SurfaceTool.new()
@@ -233,11 +253,7 @@ func _update_plane() -> void:
 	if _plane == null:
 		_plane = MeshInstance3D.new()
 		_plane.mesh = paper_plane_mesh()
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.97, 0.94, 0.86)
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.roughness = 1.0
-		_plane.material_override = mat
+		_plane.material_override = plane_material()
 		_plane.top_level = true
 		add_child(_plane)
 	_plane.visible = visible

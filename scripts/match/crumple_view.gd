@@ -17,7 +17,12 @@ const GROW := 1.016   # (must match GROW in crumple.gdshader: 0.008 clear of eac
 
 var m: Match
 var cells: Dictionary = {}      # Vector3i -> ratio (0..1)
-var _dirty := false
+## Updated in place: each damaged cell keeps its own instance slot (a TNT
+## blast touches only the cells it hit, not the whole overlay); a cleared
+## cell's slot is filled by the last one (swap-remove).
+var _slot: Dictionary = {}      # Vector3i -> instance index
+var _order: Array[Vector3i] = []   # instance index -> cell
+var writes := 0                 # instance writes so far (tests)
 
 
 func _init(p_match: Match) -> void:
@@ -25,6 +30,9 @@ func _init(p_match: Match) -> void:
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
+	multimesh.instance_count = 64
+	multimesh.visible_instance_count = 0
+	visible = false
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE * GROW
 	multimesh.mesh = box
@@ -39,12 +47,30 @@ func _init(p_match: Match) -> void:
 
 func set_ratio(cell: Vector3i, ratio: float) -> void:
 	cells[cell] = clampf(ratio, 0.0, 1.0)
-	_dirty = true
+	if _slot.has(cell):
+		_write_data(int(_slot[cell]), cell)   # (deeper folds: only its ratio changes)
+		return
+	if _order.size() >= multimesh.instance_count:
+		_grow()
+	_slot[cell] = _order.size()
+	_order.append(cell)
+	_write(_order.size() - 1, cell)
+	multimesh.visible_instance_count = _order.size()
+	visible = true
 
 
 func erase(cell: Vector3i) -> void:
-	if cells.erase(cell):
-		_dirty = true
+	if not cells.erase(cell):
+		return
+	var i := int(_slot[cell])
+	_slot.erase(cell)
+	var last: Vector3i = _order.pop_back()
+	if last != cell:
+		_order[i] = last
+		_slot[last] = i
+		_write(i, last)
+	multimesh.visible_instance_count = _order.size()
+	visible = not _order.is_empty()
 
 
 func clear_around(cell: Vector3i, r := 1) -> void:
@@ -60,8 +86,8 @@ func _on_block_changed(cell: Vector3i, _old: int, _new: int) -> void:
 
 
 func _on_micro_changed(cell: Vector3i) -> void:
-	if cells.has(cell):
-		_dirty = true   # (the carving changed: refit its skin)
+	if _slot.has(cell):
+		_write(int(_slot[cell]), cell)   # (the carving changed: refit its skin)
 
 
 func cell_box(c: Vector3i) -> AABB:
@@ -85,19 +111,28 @@ func cell_box(c: Vector3i) -> AABB:
 	return AABB(Vector3(lo) / float(n), Vector3(hi - lo + Vector3i.ONE) / float(n))
 
 
-func _process(_dt: float) -> void:
-	if _dirty:
-		rebuild()
+func _write(i: int, c: Vector3i) -> void:
+	var box := cell_box(c)
+	multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(box.size), Vector3(c) + box.get_center()))
+	_write_data(i, c)
+
+
+func _write_data(i: int, c: Vector3i) -> void:
+	var seed := float(((c.x * 73856093) ^ (c.y * 19349663) ^ (c.z * 83492791)) & 1023) / 1023.0   # (0..1: the shader's hash needs small numbers)
+	multimesh.set_instance_custom_data(i, Color(float(cells[c]), seed, 0.0, 0.0))
+	writes += 1
+
+
+func _grow() -> void:
+	## More room (doubled): a new instance count clears the buffer, so every
+	## slot is written again (rare: 64, 128, 256... damaged cells).
+	multimesh.instance_count = maxi(64, multimesh.instance_count * 2)
+	rebuild()
 
 
 func rebuild() -> void:
-	_dirty = false
-	multimesh.instance_count = cells.size()
-	var i := 0
-	for c: Vector3i in cells:
-		var box := cell_box(c)
-		multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(box.size), Vector3(c) + box.get_center()))
-		var seed := float(((c.x * 73856093) ^ (c.y * 19349663) ^ (c.z * 83492791)) & 1023) / 1023.0   # (0..1: the shader's hash needs small numbers)
-		multimesh.set_instance_custom_data(i, Color(float(cells[c]), seed, 0.0, 0.0))
-		i += 1
-	visible = i > 0
+	## Every slot written again (after a resize).
+	for i in _order.size():
+		_write(i, _order[i])
+	multimesh.visible_instance_count = _order.size()
+	visible = not _order.is_empty()

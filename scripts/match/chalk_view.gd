@@ -5,12 +5,12 @@ extends Node3D
 ## lying just above the floor. Cream chalk in the open; warm gold where the
 ## route crosses a trap (the killbox works); red for a sealed route, with a red
 ## X on the block the machines chew first; a small down arrow where the route
-## drops two to four blocks; in a tunnel, the dashes on the tunnel floor and a
-## faint see-through dotted line at the surface above, so a rat on the
-## surface can tell where they run underground. (No arrow or ring at the
-## tunnel mouth: it cluttered the view; the dotted line simply ends.)
-## One ArrayMesh (two surfaces: the chalk, depth-tested, and the ghost line,
-## drawn through the ground), rebuilt only when ChalkPaths.version changes.
+## drops two to four blocks; in a tunnel, the dashes on the tunnel floor.
+## Everything is depth-tested: chalk underground is hidden by the ground over
+## it (no see-through copy above a tunnel or of the X), and shows only where
+## you can see the floor or wall it is drawn on. HOVER lifts it just off
+## that surface so it never fights it.
+## One ArrayMesh, rebuilt only when ChalkPaths.version changes.
 ## When night falls (or the match ends) the chalk blows away like dust: the
 ## shaders' `fade` lifts and scatters the strokes over FADE_T seconds.
 
@@ -22,18 +22,14 @@ const FADE_T := 1.2           # seconds the chalk takes to blow away
 const CREAM := Color(0.96, 0.94, 0.86, 0.95)
 const GOLD := Color(0.98, 0.78, 0.3, 0.95)
 const RED := Color(0.9, 0.22, 0.18, 0.95)
-const GHOST := Color(0.96, 0.94, 0.86, 0.42)
-const GHOST_RED := Color(0.9, 0.22, 0.18, 0.5)
 
 var paths: ChalkPaths
 var _mi: MeshInstance3D
 var _chalk_mat: ShaderMaterial
-var _ghost_mat: ShaderMaterial
 var _version := -1
 var _fade := 1.0              # 1: gone; 0: fully drawn
 var _rng := RandomNumberGenerator.new()
 var _chalk: SurfaceTool
-var _ghost: SurfaceTool
 var _quads := 0               # strokes in the current mesh (tests, perf)
 
 
@@ -41,13 +37,29 @@ func _init(p_paths: ChalkPaths) -> void:
 	paths = p_paths
 
 
+static func warm_model() -> Node3D:
+	## One chalk quad with the chalk shader and the same vertex layout
+	## (colour, UV, UV2): the shader warm-up draws it behind the loading screen.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color.WHITE)
+	st.set_uv2(Vector2(0.5, 0.5))
+	for v: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
+		st.set_uv(v)
+		st.add_vertex(Vector3(v.x - 0.5, v.y - 0.5, 0) * 0.4)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/chalk.gdshader")
+	mi.material_override = mat
+	return mi
+
+
 func _ready() -> void:
 	_mi = MeshInstance3D.new()
 	_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_chalk_mat = ShaderMaterial.new()
 	_chalk_mat.shader = load("res://assets/shaders/chalk.gdshader")
-	_ghost_mat = ShaderMaterial.new()
-	_ghost_mat.shader = load("res://assets/shaders/chalk_ghost.gdshader")
 	add_child(_mi)
 	_mi.visible = false
 
@@ -72,7 +84,6 @@ func _process_body(dt: float) -> void:
 	_mi.visible = not gone and _mi.mesh != null
 	if _mi.visible:
 		_chalk_mat.set_shader_parameter("fade", _fade)
-		_ghost_mat.set_shader_parameter("fade", _fade)
 	elif gone and not want_shown and _mi.mesh != null:
 		_mi.mesh = null   # blown away: drop the geometry; a new day rebuilds it
 		_version = -1
@@ -86,21 +97,14 @@ func _rebuild() -> void:
 	_rng.seed = 7
 	_chalk = SurfaceTool.new()
 	_chalk.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_ghost = SurfaceTool.new()
-	_ghost.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r: ChalkPaths.Route in paths.routes.values():
 		_draw_route(r)
 	var mesh := ArrayMesh.new()
 	if _quads > 0:
 		_chalk.commit(mesh)
 		mesh.surface_set_material(0, _chalk_mat)
-		var g := _ghost.commit()
-		if g != null and g.get_surface_count() > 0:
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g.surface_get_arrays(0))
-			mesh.surface_set_material(1, _ghost_mat)
 	_mi.mesh = mesh if _quads > 0 else null
 	_chalk = null
-	_ghost = null
 
 
 func _draw_route(r: ChalkPaths.Route) -> void:
@@ -111,9 +115,6 @@ func _draw_route(r: ChalkPaths.Route) -> void:
 	# the polyline: cell centres, corners rounded with a midpoint curve
 	var pts: Array[Vector3] = []
 	var cols: Array[Color] = []
-	var ghost_pts: Array[Vector3] = []
-	var ghost_cols: Array[Color] = []
-	var roofed := false
 	for i in r.cells.size():
 		var c := r.cells[i]
 		var f := r.flag(i)
@@ -142,32 +143,14 @@ func _draw_route(r: ChalkPaths.Route) -> void:
 				cols.append(col)
 				pts.append(mid_b)
 				cols.append(col)
-				_ghost_point(ghost_pts, ghost_cols, c, f, col, roofed)
-				roofed = (f & ChalkPaths.F_ROOF) != 0
 				continue
 		pts.append(p)
 		cols.append(col)
 		if f & ChalkPaths.F_DROP and i > 0:
 			_drop_arrow(r.cells[i - 1], c, col)
-		_ghost_point(ghost_pts, ghost_cols, c, f, col, roofed)
-		roofed = (f & ChalkPaths.F_ROOF) != 0
 	_dashes(_chalk, pts, cols, DASH, GAP, WIDTH)
-	if ghost_pts.size() >= 2:
-		_dashes(_ghost, ghost_pts, ghost_cols, 0.22, 0.3, 0.1)
 	if r.sealed and r.breach.y >= 0:
 		_breach_x(r.breach)
-
-
-func _ghost_point(pts: Array[Vector3], cols: Array[Color], c: Vector3i, f: int, col: Color, was_roofed: bool) -> void:
-	## Under a roof the ghost line runs at the surface above the cell; the
-	## first cell back in the open ends the run with a break in the line.
-	if f & ChalkPaths.F_ROOF:
-		var sy := paths.m.world.surface_y(c.x, c.z)
-		pts.append(Vector3(c.x + 0.5, sy + 1.0 + HOVER, c.z + 0.5))
-		cols.append(GHOST_RED if (f & ChalkPaths.F_SEALED) else GHOST)
-	elif was_roofed and not pts.is_empty():
-		pts.append(pts[-1])   # (a doubled point: the dash loop skips zero-length runs)
-		cols.append(Color(col, 0.0))
 
 
 func _dashes(st: SurfaceTool, pts: Array[Vector3], cols: Array[Color], dash: float, gap: float, width: float) -> void:
@@ -247,8 +230,8 @@ func _drop_arrow(from: Vector3i, to: Vector3i, col: Color) -> void:
 
 func _breach_x(c: Vector3i) -> void:
 	## A red chalk X on the block the machines chew first: on its top and on
-	## each side face, so it reads from wherever the colony looks at its wall,
-	## and a see-through copy for when it is out of sight.
+	## each side face, so it reads from wherever the colony looks at its wall
+	## (depth-tested like all the chalk: out of sight is out of sight).
 	var centre := Vector3(c) + Vector3(0.5, 0.5, 0.5)
 	var col := RED
 	var faces := [
@@ -263,11 +246,9 @@ func _breach_x(c: Vector3i) -> void:
 		var u: Vector3 = f[1]
 		var v: Vector3 = f[2]
 		var o := centre + n * (0.5 + HOVER)
-		for st: SurfaceTool in [_chalk, _ghost]:
-			var cc := col if st == _chalk else GHOST_RED
-			for sgn: float in [1.0, -1.0]:
-				var a := o + (u * sgn + v) * 0.42
-				var b := o - (u * sgn + v) * 0.42
-				var d := (b - a).normalized()
-				var s := d.cross(n).normalized() * 0.08
-				_quad(st, a - s, a + s, b + s, b - s, cc, Vector2(_rng.randf(), _rng.randf()))
+		for sgn: float in [1.0, -1.0]:
+			var a := o + (u * sgn + v) * 0.42
+			var b := o - (u * sgn + v) * 0.42
+			var d := (b - a).normalized()
+			var s := d.cross(n).normalized() * 0.08
+			_quad(_chalk, a - s, a + s, b + s, b - s, col, Vector2(_rng.randf(), _rng.randf()))

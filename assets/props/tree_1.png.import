@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cilmw8ucboomw"
-path="res://.godot/imported/tree_1.png-915fc56984f45a3c895dd16199f8b4a7.ctex"
+path.s3tc="res://.godot/imported/tree_1.png-915fc56984f45a3c895dd16199f8b4a7.s3tc.ctex"
+path.etc2="res://.godot/imported/tree_1.png-915fc56984f45a3c895dd16199f8b4a7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/tree_1.png"
-dest_files=["res://.godot/imported/tree_1.png-915fc56984f45a3c895dd16199f8b4a7.ctex"]
+dest_files=["res://.godot/imported/tree_1.png-915fc56984f45a3c895dd16199f8b4a7.s3tc.ctex", "res://.godot/imported/tree_1.png-915fc56984f45a3c895dd16199f8b4a7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -219,6 +219,7 @@ func _go_live() -> void:
 	_view.world_3d = get_viewport().world_3d
 	_view.size = Vector2i(get_viewport().get_visible_rect().size)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_view.positional_shadow_atlas_size = 0   # (no lamp or crystal light casts a shadow: no atlas to allocate)
 	add_child(_view)
 	_cam = Camera3D.new()
 	_cam.name = "DioramaCamera"

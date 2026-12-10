@@ -331,6 +331,9 @@ var nests: Dictionary = {}           # Vector3i -> seconds before it can send th
 var cave_slots: Array[Vector3i] = []  # The Cavern Fields: nest spots deep in the caves (filled first)
 var wrecked: Dictionary = {}         # Vector3i -> (0.0) where a nest was wrecked: no new nest goes there
 var sentries: Dictionary = {}        # Vector3i -> Sentry
+var _tick := 0                        # server ticks, for the staggered thinking
+var _pack_t := 0.0                    # until the Hound packs are counted again
+const GLUE_GRID := 4.0                # cell size of the glue-pool bucket grid
 var glue_pools: Array = []           # [pos: Vector3, radius: float, seconds left]
 var tethers: Dictionary = {}         # rat id -> automaton uid on the end of its Pump Gun
 var recent_hits: Dictionary = {}     # rat id -> match times of the machines' recent hits on it
@@ -520,9 +523,18 @@ func step(dt: float) -> void:
 	_step_nests(dt)
 	_step_rats(dt)
 	var t1 := Time.get_ticks_usec()
+	_tick += 1
+	_pack_t -= dt
+	if _pack_t <= 0.0:
+		_pack_t = Config.MM_PACK_EVERY
+		_count_packs()
+	# A big night thinks in thirds: each machine decides every
+	# MM_THINK_EVERY ticks (20 Hz) with its timers advanced by the time it
+	# skipped, while _step_autos still moves every body every tick (60 Hz).
+	var every := Config.MM_THINK_EVERY if autos.size() >= Config.MM_THINK_STAGGER_MIN else 1
 	for a: Automaton in autos.duplicate():
-		if a.hp > 0.0:   # (still about: _remove zeroes hp - cheaper than searching the list)
-			_think(a, dt)
+		if a.hp > 0.0 and (every == 1 or (a.uid + _tick) % every == 0):   # (_remove zeroes hp - cheaper than searching the list)
+			_think(a, dt * float(every))
 	var t2 := Time.get_ticks_usec()
 	perf[2] += t2 - t1
 	_step_autos(dt)
@@ -538,6 +550,23 @@ func step(dt: float) -> void:
 	_check_end()
 	_bury()
 	perf[0] += Time.get_ticks_usec() - t0
+
+
+func _count_packs() -> void:
+	## Hounds hunt in packs: each pack-mate within 6 blocks makes them faster.
+	## Counted for every Hound together a few times a second, not per Hound
+	## per tick (that was N squared on a big night).
+	var hounds: Array[Automaton] = []
+	for a in autos:
+		if a.kind == "hound" and a.hp > 0.0:
+			hounds.append(a)
+	for a in hounds:
+		a.pack = 0
+	for i in hounds.size():
+		for j in range(i + 1, hounds.size()):
+			if hounds[i].position.distance_to(hounds[j].position) < 6.0:
+				hounds[i].pack += 1
+				hounds[j].pack += 1
 
 
 func _dusk() -> void:
@@ -1211,11 +1240,7 @@ func _think(a: Automaton, dt: float) -> void:
 	var goal: Variant = null      # where it is heading
 	var target: Rat = null
 	# Hounds hunt in packs: each pack-mate nearby makes them faster
-	if a.kind == "hound":
-		a.pack = 0
-		for o in autos:
-			if o != a and o.kind == "hound" and o.position.distance_to(a.position) < 6.0:
-				a.pack += 1
+	# (a.pack is counted for every Hound at once by _count_packs, every MM_PACK_EVERY)
 	# The vault comes first; a rat is only worth going after for a reason
 	# (see _pick_target): it carries cheese, it hit this machine, it is
 	# wrecking a nest - or the machine is a Hound or Pouncer, which hunt anyone.
@@ -2075,11 +2100,24 @@ func _step_autos(dt: float) -> void:
 			m.squeak(a, Vector3i((a.position + Vector3(0, 0.2, 0)).floor()), here)   # (the colony hears it coming)
 		if a.position.y < -4.0:
 			_remove(a, false)
-	# glue pools
-	for g: Array in glue_pools:
+	# glue pools: the machines are bucketed into GRID-block cells once, and
+	# each pool only looks in the cells its circle touches
+	if not glue_pools.is_empty():
+		var grid := {}
 		for a in autos:
-			if a.position.distance_to(g[0]) < float(g[1]):
-				a.glued = maxf(a.glued, 0.4)
+			var k := Vector2i(floori(a.position.x / GLUE_GRID), floori(a.position.z / GLUE_GRID))
+			if grid.has(k):
+				grid[k].append(a)
+			else:
+				grid[k] = [a]
+		for g: Array in glue_pools:
+			var c: Vector3 = g[0]
+			var r := float(g[1])
+			for gx in range(floori((c.x - r) / GLUE_GRID), floori((c.x + r) / GLUE_GRID) + 1):
+				for gz in range(floori((c.z - r) / GLUE_GRID), floori((c.z + r) / GLUE_GRID) + 1):
+					for a: Automaton in grid.get(Vector2i(gx, gz), []):
+						if a.position.distance_to(c) < r:
+							a.glued = maxf(a.glued, 0.4)
 
 
 func _step_thrown(a: Automaton, dt: float) -> void:

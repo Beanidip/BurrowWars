@@ -56,6 +56,7 @@ func _warm_shaders() -> void:
 		models.append_array(_view.warmup_models())
 	models.append(ToolModels.pump_gun())
 	models.append(ToolModels.wrench())
+	models.append_array(warm_extras())
 	for k in models.size():
 		var n := models[k]
 		if n.get_parent() != null:
@@ -73,6 +74,37 @@ func _warm_shaders() -> void:
 	_warm_frame = Engine.get_process_frames()
 	if loading == null:
 		_drop_warm()
+
+
+static func warm_extras() -> Array[Node3D]:
+	## The rest of what a match can first draw mid-game: a Squeak Ping pin, a
+	## chalk quad, the Capture the Cheese pedestal, wheel, spotlight and trail,
+	## the Paper Airplane, a glow crystal's halo, and the 3D label variants
+	## (through walls or not, fixed on screen or not).
+	var out: Array[Node3D] = []
+	out.append(PingView.build_pin("enemy", "Warm"))
+	out.append(ChalkView.warm_model())
+	var cv := CaptureView.new()
+	out.append(cv._make_pedestal(0))
+	out.append(cv._make_wheel(1))
+	var spot := cv._make_spotlight(0)
+	spot.visible = true
+	out.append(spot)
+	out.append(cv._make_trail())
+	cv.free()
+	out.append(RatSprite.warm_plane())
+	out.append(CrystalGlow.warm_halo())
+	for through in [true, false]:
+		for fixed in [true, false]:
+			var l := Label3D.new()
+			l.text = "Warm"
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.no_depth_test = through
+			l.fixed_size = fixed
+			l.outline_size = 10
+			l.pixel_size = 0.004
+			out.append(l)
+	return out
 
 
 func _drop_warm() -> void:

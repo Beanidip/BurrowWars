@@ -508,6 +508,16 @@ Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
   (`menagerie.on`). Machines are `Automaton` (`scripts/actors/automaton.gd`, extends `Rat`) and are
   **not** in `Match.rats`. Navigation is one flow field (`NavField`) from the vault, rebuilt a slice
   at a time. View: `MenagerieView` (`scripts/match/menagerie_view.gd`).
+- **Night budget:** with `Config.MM_THINK_STAGGER_MIN` (16) machines or more, each machine runs
+  `_think` every `MM_THINK_EVERY` (3) ticks, on `(uid + _tick) % 3 == 0`, with `dt * 3` so its
+  timers catch up; `_step_autos` still moves every body every tick. Hound packs are counted for all
+  Hounds together every `MM_PACK_EVERY` 0.25 s (`_count_packs`); glue pools bucket the machines
+  into a 4-block grid once a tick and only look in the cells their circle touches. In the view,
+  `_merge_boxes` merges plain box parts (cut-edge surface) and cylinder parts (plain surface) into
+  one two-surface mesh per moving piece; sentry models merge too (`root`, `Head`, `Drum`; only the
+  crate `Base` casts a shadow); every eye halo and every contact blob is one shared
+  `MultiMeshInstance3D` each (`_batch_glows`: halos within 25 blocks, blobs within 40 and not on
+  Potato, where `BlobShadows` already draws them). Test `menagerie_night_budget`.
 - Clock: `MM_DAY` 180 s; first night `MM_NIGHT` 120 s, +`MM_NIGHT_GROWTH` 30 a night up to
   `MM_NIGHT_MAX` 420. The colony votes Ready by day (`vote_ready`, F / X) to bring dusk to
   `MM_READY_DUSK` 3 s. `_dawn()` adds a nest every dawn (`MM_SPAWNERS` 4 at start, up to
@@ -583,8 +593,9 @@ Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
     block, a gate or a sentry) - or, with none of theirs on it, the first solid block at all.
     Past the breach the route rejoins the field if it is within `RESUME_LOOK` 8 cells.
   - `ChalkView` builds **one `ArrayMesh`** from `routes` when `version` changes: surface 0 the
-    dashes (`chalk.gdshader`, depth-tested, `HOVER` 0.05 above the cell), surface 1 the ghost
-    line and a copy of the breach X (no tunnel-mouth arrow or ring: removed as clutter) (`chalk_ghost.gdshader`, no depth test).
+    dashes, drop arrows and breach X (`chalk.gdshader`, depth-tested, `HOVER` 0.05 off the
+    surface they lie on). Nothing is drawn through the ground: chalk in a tunnel shows only
+    when you can see that tunnel floor (the see-through ghost line was removed as clutter).
     Corners curve through midpoints; dashes `DASH` 0.5 / `GAP` 0.35, width 0.13 jittered;
     vertex colour is the chalk, `UV2` a random pair a stroke that the shaders scatter with the
     `fade` uniform, so at dusk (`FADE_T` 1.2 s) the chalk lifts and blows away like dust and
@@ -804,8 +815,9 @@ Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
 - `BotPath` (`scripts/actors/bot_path.gd`): a bounded A* over the grid with a rat's moves, avoiding
   enemy traps (`TRAP_COST` 60), wall springs, own-team-built blocks and recently stuck cells.
   **Sliced:** `begin(from, goal, budget)` then `advance(slice)` each tick; the match shares
-  `Config.BOT_PLAN_SLICE` = 240 cells a tick among all bots (`BotBrain` caps one bot at half), then
-  `route()`.
+  `Config.BOT_PLAN_SLICE` = 120 cells a tick among all bots (was 240; `BotBrain` caps one bot at half), then
+  `route()`. (The search stays on the main thread: it reads live traps, gates and team blocks, so
+  a frozen-grid worker copy was judged a sync risk; the smaller slice keeps host ticks flat instead.)
 - **Reacting to Squeak Pings:** an **Escort** ping makes the nearest free bot teammate
   `start_errand("escort", BOT_ESCORT_TIME 15 s, rat.id)`; **Defend** sends one bot
   `start_errand("home", ...)` (`Pings`, lines around 200-218). Bots also chase Wind-up Decoys
@@ -1097,8 +1109,8 @@ Measurements, findings and what is still open: `docs/PERF_AUDIT.md`.
 | `fx_hue.gdshader` | `FxSprite` recolouring |
 | `rat_rim.gdshader` (new) | `RatSprite.material_override`: unshaded billboard (fixed-Y) cut-out with a warm rim light, strongest on the top edge. `RatSprite` sets uniform `tex` whenever the frame texture changes (`_rim.set_shader_parameter("tex", tex)`); `RIM_STRENGTH` 0.55. |
 | `warm_rim_shell.gdshader` (new) | `next_pass` on loose cheese: an inside-out, 12% bigger warm shell. Built by `MatchView.cheese_material()`, cached per `PaperKit.look`. |
-| `crumple.gdshader` (new) | `CrumpleView` (`scripts/match/crumple_view.gd`, a `MultiMeshInstance3D` owned by `MatchView`): one box skin per damaged block, cracked gate or blasted stash, `GROW` 1.016 (0.008 clear of each face: no z-fighting; must match the shader's `GROW`); a carved block's box hugs its remaining microvoxels (`cell_box`, refitted on `micro_changed`). The shader draws see-through soft white crumpled paper (modelled on a photo of crumpled white paper): long diagonal flat facets (a Voronoi pattern on a squashed, turned grid) meeting at crisp creases, a soft waviness across them, lit from a fixed direction in white and pale grey with no dark outlines; smaller, steeper facets, a second finer crumple and less see-through (alpha ~0.28 to ~0.75) as `INSTANCE_CUSTOM.x` (the damage ratio the `"hit"` fx carries) rises; `.y` is a 0..1 per-cell seed. `dmg` and `seed` are `flat` varyings (an interpolated seed wobbles in its last bits and `fract()` jumps, which streaked the pattern) and the hash inputs are kept small. Face coordinates come from the MODEL-space normal (a varying), never the view-space `NORMAL`, so the pattern is pinned to the block on all six faces; nothing animates. Dev shot `tests/dev/crumple_shot.tscn`. Fed by `MatchView` on `"hit"`, cleared on `"break"`, on any block change (`VoxelWorld.block_changed`) and by a White-Out splash (`clear_around`). Replaces the old flat crack box. |
-| `chalk.gdshader`, `chalk_ghost.gdshader` (new) | `ChalkView`: the Menagerie's day-phase chalk routes. Unshaded, vertex-coloured dashes; `fade` 0-1 scatters the strokes by `UV2` and thins them (blown chalk dust). The ghost variant has no depth test (the dotted line over a tunnel, the breach X through a wall). |
+| `crumple.gdshader` (new) | `CrumpleView` (`scripts/match/crumple_view.gd`, a `MultiMeshInstance3D` owned by `MatchView`): one box skin per damaged block, cracked gate or blasted stash, `GROW` 1.016 (0.008 clear of each face: no z-fighting; must match the shader's `GROW`); a carved block's box hugs its remaining microvoxels (`cell_box`, refitted on `micro_changed`). The shader draws see-through soft white crumpled paper (modelled on a photo of crumpled white paper): long diagonal flat facets (a Voronoi pattern on a squashed, turned grid) meeting at crisp creases, a soft waviness across them, lit from a fixed direction in white and pale grey with no dark outlines; smaller, steeper facets, a second finer crumple and less see-through (alpha ~0.28 to ~0.75) as `INSTANCE_CUSTOM.x` (the damage ratio the `"hit"` fx carries) rises; `.y` is a 0..1 per-cell seed. `dmg` and `seed` are `flat` varyings (an interpolated seed wobbles in its last bits and `fract()` jumps, which streaked the pattern) and the hash inputs are kept small. Face coordinates come from the MODEL-space normal (a varying), never the view-space `NORMAL`, so the pattern is pinned to the block on all six faces; nothing animates. Dev shot `tests/dev/crumple_shot.tscn`. Fed by `MatchView` on `"hit"`, cleared on `"break"`, on any block change (`VoxelWorld.block_changed`) and by a White-Out splash (`clear_around`). Updated in place: each damaged cell owns one instance slot (`_slot` cell -> index, `_order` index -> cell); a new hit writes one slot, a cleared cell is swap-removed (the last slot moves into its place), and the buffer doubles from 64 when full; so a TNT blast never rebuilds the whole overlay. Replaces the old flat crack box. |
+| `chalk.gdshader` | `ChalkView`: the Menagerie's day-phase chalk routes. Unshaded, vertex-coloured dashes, depth-tested (never seen through the ground); `fade` 0-1 scatters the strokes by `UV2` and thins them (blown chalk dust). |
 
 `PaperKit.mat(color, kind, rim, grain)` returns a **cached, shared** `ShaderMaterial` keyed by its
 arguments: **never change one in place** (`.duplicate()` first, as `cheese_material()` does).
@@ -1513,8 +1525,8 @@ Also:
    tools/check.sh /path/to/godot          # everything, including multiplayer
    ```
 2. Perf items that change the look or need measuring on real GPUs (`docs/PERF_AUDIT.md` §5):
-   Menagerie `_think` at 20 Hz, bots off the main thread, merged machine models, shader warm-up for crumple / moon / express /
-   ping / chalk. Check Potato on a real integrated GPU with F3.
+   bots off the main thread (only the slice was halved so far), flowers and backdrop batching
+   already done; check Potato on a real integrated GPU with F3.
 3. Playtest the four new arenas (Rat Metropolis, The Cheese Moon, The Bedroom, The Office
    Desk) in a race, a Scrap Race and the Menagerie: route lengths, how often the Moon Cheese
    side pads get contested, whether the Cheese Moon's crater (ramps only) is too much of a
