@@ -84,6 +84,8 @@ var _squash := 0.0               # >0 squashed (landing), <0 stretched (take-off
 var _was_floor := true
 var _ground_y := 0.0             # where the contact shadow sits (the last floor under the rat)
 const FLIP_TIME := 0.16
+const SMACK_SQUASH := 0.34       # how flat a bonk smacks the card
+var _was_knocked := false
 const SQUASH_BACK := 9.0         # how fast squash and stretch spring back
 static var _shadow_mat: StandardMaterial3D
 static var _rim_shader: Shader
@@ -448,6 +450,11 @@ func _paper(delta: float, side: bool) -> void:
 	elif not floor_now and _was_floor and rat.vel.y > 1.0:
 		_squash = -0.16
 	_was_floor = floor_now
+	# smacked: a bonk (or any knock) flattens the card for a beat, then it springs back out
+	var knocked := rat.knock > 0.0
+	if knocked and not _was_knocked:
+		_squash = SMACK_SQUASH
+	_was_knocked = knocked
 	_squash = move_toward(_squash, 0.0, delta * SQUASH_BACK * maxf(absf(_squash), 0.05))
 	var sx := (1.0 + _squash * 0.8) * turn
 	var sy := 1.0 - _squash

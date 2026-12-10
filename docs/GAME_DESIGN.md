@@ -330,6 +330,8 @@ A second drop-down, **Modifiers**, changes the rules for the whole match (same p
 | Scrap Rush | `scrap_rush` | Each scrap block is worth 3x |
 | Fragile World | `fragile_world` | Every block breaks in one hit (bases and bedrock still don't) |
 | Cheese Rain | `cheese_rain` | Every 15-30 s one or two cheese fall from the sky at random spots away from the bases, with a marker where they'll land |
+| Home Run Bonks | `home_run` | Bonks, cannonballs and wrecking balls knock rats 2.5 times as hard (`HOME_RUN_LAUNCH`): off ledges, across the map, into the lava |
+| Cluster TNT | `cluster_tnt` | Every TNT block that goes off throws out three lit sticks of Mobile TNT, evenly round it (they are ordinary sticks: no second split, and never more than 16 in the air). Chains with other TNT; glorious with TNT Madness |
 
 **Setup Phase** (`setup_phase`) opens the match with 75 seconds of building (a match runs 4-8 minutes, so
 setup stays short), and every rat is handed a **20-scrap setup stipend** so the team starts laying highways,

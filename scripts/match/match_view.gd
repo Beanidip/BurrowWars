@@ -18,6 +18,7 @@ var crumbs: CrumbTrail
 var teleporters: TeleporterView
 var pings: PingView                # Squeak Ping pins (your team's)
 var crystals: CrystalGlow          # real light from the glow crystals nearest the camera
+var debris: DebrisView             # tumbling card chunks from broken blocks (presentation only)
 var capture: CaptureView           # Capture the Cheese: pedestals, wheels, PAWS badges, spotlights (null in other modes)
 
 
@@ -58,8 +59,27 @@ func _ready() -> void:
 	_particle_mat.vertex_color_use_as_albedo = true
 	crumple = CrumpleView.new(m)
 	add_child(crumple)
+	debris = DebrisView.new(m.world)
+	debris.name = "Debris"
+	add_child(debris)
+	Config.setting_changed.connect(_on_setting)
+	m.world.block_changed.connect(_debris_from_blast)
 	if m.lobby:
 		_gallery_labels()
+
+
+func _debris_from_blast(cell: Vector3i, old_id: int, new_id: int) -> void:
+	## A blast breaks its blocks without a "break" effect each (there can be
+	## dozens): the debris reads them straight off the grid instead, for the
+	## moment after a "boom", in the colour of what was there.
+	if new_id == Blocks.AIR and Blocks.SOLID[old_id] != 0 and debris.blasting(cell):
+		debris.listener = listener
+		debris.block_break(Vector3(cell) + Vector3(0.5, 0.5, 0.5), paper_color(old_id))
+
+
+func _on_setting(key: String) -> void:
+	if key == "graphics" and is_instance_valid(debris):
+		debris.set_cap(int(DebrisView.CAPS.get(String(Config.get_value("graphics")), 160)))
 
 
 func _process(delta: float) -> void:
@@ -752,6 +772,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_burst(c, Color(0.96, 0.93, 0.86), 4, 2.0)     # a puff of paper scraps
 			# the shards take the block's own colour: the material's sheet, hue-shifted to the block
 			_shards(bid, c - Vector3(0, 0.45, 0), 0.7)
+			debris.listener = listener
+			debris.block_break(c, paper_color(bid))   # chunky card cubes that tumble, bounce and roll
 			crumple.erase(Vector3i(pos.round()))
 		"clang":
 			_sound("mine_obsidian", c, 1.4)
@@ -999,6 +1021,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("siege_grind", c, 1.6)
 			_float_text(c + Vector3(0, 0.8, 0), "!!", Color(1, 0.3, 0.2), maxf(float(data), 0.4))
 		"boom":
+			debris.boom(pos, size)   # (the blocks it breaks next are thrown outward from here)
 			_sound("tnt_pop", pos, 1.0, 6.0)
 			_sound("siege_impact", pos, 1.0, 3.0)
 			_burst(pos, Color(0.3, 0.28, 0.28), 16, 6.0)

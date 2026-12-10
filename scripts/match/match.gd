@@ -2319,7 +2319,9 @@ func spawn_point(team: int, slot := 0) -> Vector3:
 
 func launch_power() -> float:
 	## Knockback from bonks and cannonballs: a lot more in the playground.
-	return Config.LOBBY_LAUNCH if lobby else 1.0
+	if lobby:
+		return Config.LOBBY_LAUNCH
+	return Config.HOME_RUN_LAUNCH if has_mutator("home_run") and not free_mode else 1.0
 
 
 func _lobby_step(dt: float) -> void:
@@ -2589,7 +2591,26 @@ func _explode(cell: Vector3i) -> void:
 	tally(rat_by_id(owner), "tnt")
 	tnt.erase(cell)
 	world.set_block(cell, Blocks.AIR)
-	blast(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS, Config.TNT_POWER, owner, entry.get("cells", []))
+	var centre := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
+	blast(centre, Config.TNT_RADIUS, Config.TNT_POWER, owner, entry.get("cells", []))
+	if has_mutator("cluster_tnt") and not free_mode:
+		_cluster(centre, owner, cell)
+
+
+func _cluster(centre: Vector3, owner: int, cell: Vector3i) -> void:
+	## Cluster TNT: a TNT block that went off throws out lit Mobile TNT, evenly
+	## round it from an angle the cell fixes (no randomness: a replay matches).
+	## The sticks are ordinary Mobile TNT (they don't split again), and the
+	## usual cap on dynamite in the air holds.
+	var turn := float(posmod(cell.x * 7 + cell.y * 13 + cell.z * 5, 12)) / 12.0 * TAU
+	for i in Config.CLUSTER_STICKS:
+		if dynamite.sticks.size() >= Config.DYNAMITE_MAX_ACTIVE:
+			return
+		var a := turn + TAU * float(i) / float(Config.CLUSTER_STICKS)
+		var vel := Vector3(cos(a), 0.0, sin(a)) * Config.CLUSTER_SPEED + Vector3(0, Config.CLUSTER_LIFT, 0)
+		dynamite.spawn(centre + Vector3(0, 0.3, 0), vel, owner, Config.CLUSTER_FUSE + 0.15 * float(i))
+		fx.emit("tnt_toss", centre, null)
+
 
 
 static var _shapes: Dictionary = {}   # "radius:power:offset" -> [[Vector3i offset, falloff 0..1], ...]

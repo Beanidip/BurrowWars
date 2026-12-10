@@ -89,6 +89,7 @@ func _video(headed: bool) -> void:
 	_choice_row("Graphics (lower is faster)", "graphics", Config.GRAPHICS, ["Potato", "Smooth", "Paper Lite", "Papercraft"])
 	_slider_row("3D resolution (lower is faster; the HUD stays sharp)", "render_scale", 0.5, 1.0, 0.05)
 	_slider_row("Field of view", "fov", 60.0, 110.0, 1.0)
+	_slider_row("Screen shake and camera motion (0% = a still camera)", "screen_shake", 0.0, 1.5, 0.05)
 	if headed:
 		return
 	# on its own page: how the game is actually running
@@ -302,7 +303,7 @@ func _slider_row(text: String, key: String, lo: float, hi: float, step: float) -
 static func shown_value(key: String, v: float) -> String:
 	## How a slider's value reads next to it.
 	match key:
-		"master_volume", "music_volume", "sfx_volume", "render_scale":
+		"master_volume", "music_volume", "sfx_volume", "render_scale", "screen_shake":
 			return "%d%%" % roundi(v * 100.0)
 		"fov":
 			return "%d deg" % roundi(v)

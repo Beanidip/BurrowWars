@@ -68,14 +68,14 @@ scripts/world/              blocks.gd (Blocks), voxel_world.gd (VoxelWorld), chu
                             paper_kit.gd (PaperKit), paper_lite.gd (PaperLite), block_textures.gd
 scripts/actors/             rat.gd (Rat), rat_sprite.gd (RatSprite), player_controller.gd (PlayerController),
                             bot_brain.gd (BotBrain), bot_path.gd (BotPath), automaton.gd (Automaton),
-                            comms_input.gd, hats.gd (Hats), paper_stocks.gd (PaperStocks),
+                            comms_input.gd, camera_feel.gd (CameraFeel), hats.gd (Hats), paper_stocks.gd (PaperStocks),
                             paw_props.gd (PawProps), view_model.gd (ViewModel), tool_models.gd (ToolModels)
 scripts/match/              match.gd (Match = THE AUTHORITY), game_session.gd (GameSession), class_defs.gd (ClassDefs),
                             menagerie.gd (MenagerieSystem), grapple.gd, siege.gd, dynamite.gd, windup.gd,
                             meteors.gd, cat_attack.gd, extras.gd, setup_phase.gd, mutators.gd, pings.gd,
                             ribbons.gd, liquid_flow.gd, blueprint.gd, tutorial.gd, cheat_code.gd,
                             views: match_view.gd, menagerie_view.gd, contraption_view.gd, ping_view.gd,
-                            teleporter_view.gd, paper_props.gd, paper_backdrop.gd, crystal_glow.gd, crumb_trail.gd, fx_*.gd
+                            teleporter_view.gd, paper_props.gd, paper_backdrop.gd, crystal_glow.gd, crumb_trail.gd, debris.gd (DebrisView), fx_*.gd
 scripts/net/                net.gd (autoload), net_server.gd, net_client.gd, net_codec.gd, anti_cheat.gd,
                             dedicated_server.gd, server_list.gd, status_server.gd
 scripts/ui/                 ui_kit.gd (UiKit), hud.gd (Hud), main_menu.gd, settings_panel.gd, results_screen.gd,
@@ -234,14 +234,14 @@ BW_TEST=menagerie_tool_upgrades,paw_props godot --headless --path . res://tests/
 
 | Step | File | Notes |
 |---|---|---|
-| Unit suite | `tests/test_runner.gd` / `.tscn` | 174 `test_*` funcs, about 2,700 checks. About 6 minutes headless per `docs/TEST_RESULTS.md`; the comment in `tools/check.sh` says up to 25 on a slow machine. Prints `RUN <name>` before each case, `PASS`/`FAIL` after, then `---- N checks, M failed ----`. |
+| Unit suite | `tests/test_runner.gd` / `.tscn` | 177 `test_*` funcs, about 2,750 checks. About 6 minutes headless per `docs/TEST_RESULTS.md`; the comment in `tools/check.sh` says up to 25 on a slow machine. Prints `RUN <name>` before each case, `PASS`/`FAIL` after, then `---- N checks, M failed ----`. |
 | Smoke | `tests/smoke_runner.gd` | Menu -> every page -> Cheese Race -> play -> dialogs -> win -> results -> rematch -> Free Build. `BW_SHOTS=dir` (with a display) saves screenshots; `BW_SIZE=WxH` sets the window. Mouse-capture checks are skipped headless (run under `xvfb-run` to include them). |
 | Pad | `tests/pad_runner.gd` | Every page reachable with a pad at 1280x800, min text 12 px. `BW_SHOTS=dir`. |
 | Net | `tools/net_check.sh` + `tests/net_client_test.tscn`, `tests/net_host_test.tscn` | Env: `BW_PORT`, `BW_URL`, `BW_NET_TEST` (`round`, `lobby`, `join`, `browser`), `BW_EXPECT_BOTS`, `BW_EXPECT_RATS`, `BW_EXPECT_MODE`, `BW_TLS_UNSAFE`, `BW_SERVER_LIST`. The wss case needs `openssl`. |
 | Soak | `tests/soak_client.tscn`, `tools/soak_test.py` | `BW_URL`, `BW_SOAK_ID`, `BW_SOAK_SECONDS`. (The scene's comment says `tools/soak_test.sh`; the file is `soak_test.py`.) |
 
 **Two tiers.** Iterate with `tools/check.sh --fast`: it runs only `FAST`, the list near the top
-of `tests/test_runner.gd` (70 quick, deterministic cases over the core systems: world, movement,
+of `tests/test_runner.gd` (73 quick, deterministic cases over the core systems: world, movement,
 digging, pathing, gizmos and traps, saves and the wire, balance tables, pockets, props, input,
 audio, theme; about 1,100 checks in 11 s headless, no display, no xvfb, no smoke, no
 multiplayer). Before calling a branch done, always run the whole gate, `tools/check.sh`, which
@@ -306,6 +306,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `menagerie_soak` | Whole Menagerie of bots, headless | `DAYS`, `DIFF`, `MODE`, `SIZE`, `STEPS` |
 | `mm_net_host` + `mm_net_client` | Menagerie over the network | - |
 | `play_check` | Rendered play-through hunting script errors | `MODE`, `SECS` |
+| `juice_shot` | A Cluster TNT blast in front of the player: debris, shake and FOV numbers, six shots | `OUT` |
 | `perf_bench`, `tnt_bench`, `load_lag` | Frame-cost benches | `MACHINES`, `QUALITY`, `BREAKDOWN` / `N` / `MODE`, `SECS` |
 
 ### 1.9 Export and release
@@ -1182,6 +1183,45 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   replica, lobby or Free Build); `ribbons_packed()` / `apply_ribbons()` send them to clients;
   `ResultsScreen` shows `Ribbons.title` / `Ribbons.blurb`.
 
+### 4.10 Game feel: camera juice and paper debris (presentation only)
+
+Both are local and cosmetic: no gameplay state, nothing on the wire, the same on a host and a client.
+
+- **`CameraFeel`** (`scripts/actors/camera_feel.gd`, a `RefCounted` held as `PlayerController.feel`).
+  The controller places the camera as before, then calls `feel.step(delta, on_floor, vel, strafe,
+  steady)` and adds `feel.offset` (in the camera's own axes), `feel.rot` (pitch, yaw, roll) and
+  `feel.fov_add` on top (`cam.fov = _base_fov + feel.fov_add`; nothing else may set the play
+  camera's `fov`). Inputs: `add_trauma(0..1)` (shake = trauma squared on simplex noise, decaying
+  `TRAUMA_DECAY` 1.25 a second), `kick(pitch, roll)` (a damped spring), `punch_fov(degrees)`,
+  and landings read from the rat's own motion inside `step` (a fall faster than `DIP_FROM` 7
+  dips the view up to `DIP_MAX` 0.32). Lean `LEAN` 0.022 rad into a strafe; FOV opens
+  `FOV_PER_SPEED` 0.75 degrees per block/s past `FOV_FROM` 7.5 up to `FOV_MAX` 11. `steady`
+  (at a machine's controls, a menu open) keeps the shake only. The spectator camera is untouched.
+- **What feeds it:** `PlayerController._on_fx_body` (one `match` on the fx kind, by distance from
+  the rat with `CameraFeel.falloff`): `boom`, `meteor`, `cat_slam`, `mm_slam`, `impact`, `thud`,
+  `paperweight_land`, `cannon`, `impulse`, `pound`, `bonk` (on us: a reel; ours landing: a
+  nod), `squish`, our own `hit` / `break` (told apart by `_dug_t`, stamped when this player
+  swings), `dash`, `spring`, `rat_launch`. A new hazard that should rattle the view gets a line
+  there.
+- **Setting:** `screen_shake` (0..1.5, default 1.0; Settings > "Screen shake and camera motion").
+  It scales every part; 0 is a perfectly still camera. `apply_settings` reads it live.
+- **Bonk smack:** `RatSprite._paper` sets `_squash = SMACK_SQUASH` (0.34) the frame `rat.knock`
+  starts.
+- **`DebrisView`** (`scripts/match/debris.gd`, made by `MatchView._ready` as `debris`): card
+  cubes from broken blocks. `block_break(centre, colour)` queues a break (from the `"break"` fx),
+  `boom(origin, radius)` marks a blast; for `BLAST_WINDOW` 0.12 s after it,
+  `MatchView._debris_from_blast` (on `world.block_changed`) feeds every solid block that turns to
+  air within the radius, because `Match.blast` breaks blocks without a `"break"` fx each.
+  `flush()` (deferred, once a frame) throws `PER_BREAK` 4 chunks a block (2 when many broke),
+  at most `FRAME_BUDGET` 36 a frame, thinned evenly; blast chunks fly outward at `BLAST_THROW`.
+  Each chunk is a point with a size: gravity, one `VoxelWorld.solid_point` probe per moving axis,
+  `BOUNCE` 0.42, rest below `REST_SPEED`, falls again if its floor is dug away, shrinks out over
+  `FADE`. One `MultiMesh` of unit cubes, a ring of `cap` chunks (`CAPS`: 220 Papercraft / 160
+  Paper Lite / 120 Smooth / 0 Potato, re-read when the graphics setting changes), nothing beyond
+  `RANGE` 42 blocks of the listener, off with the `fx` visual switch.
+- **Tests:** `camera_feel`, `debris_chunks` (both in `FAST`). **Rig:** `tests/dev/juice_shot.tscn`
+  (a Cluster TNT blast in front of the player; prints trauma, FOV and the live chunk count).
+
 ### 4.9 Spectator camera and admin panel
 
 **Spectator camera** (`scripts/actors/spectator_cam.gd`, `SpectatorCam`, held by
@@ -1302,7 +1342,7 @@ A new **building material** (like ice) also needs `ClassDefs.MATS` / `MAT_BLOCK`
 2. Act where it applies with `m.has_mutator(id)`: timed events in `ExtrasSystem.step` (its
    `on(id)` helper) or their own system (`MeteorSystem`, `CatSystem`, `SetupPhase`), rule changes
    inside `Match` (see `super_springs`, `low_gravity`, `tnt_madness`, `scrap_rush`,
-   `fragile_world`). Tuning constants in `Config`.
+   `fragile_world`, `home_run` in `launch_power`, `cluster_tnt` in `_explode` / `_cluster`). Tuning constants in `Config`.
 3. Prefer plain block changes, `fx` and `toast`: then clients follow with nothing new on the wire.
 4. Its start-of-match name joins the single `MODIFIERS: ...` line in `hud.gd` automatically
    (built from `Mutators.NAMES`); don't add a separate intro toast. Warn with a ground ring or
@@ -1443,6 +1483,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Creative prototype pass** (branch `exp/creative-prototype-pass`, cut from `a1-sauce`; section 4.10): camera feel (`CameraFeel`, the `screen_shake` setting), the bonk smack, tumbling paper debris (`DebrisView`), modifiers Home Run Bonks and Cluster TNT. Nothing new on the wire | `scripts/actors/camera_feel.gd`, `scripts/match/debris.gd`, `PlayerController._on_fx_body`, `MatchView`, `Match.launch_power / _cluster`, `Mutators`; tests `camera_feel`, `debris_chunks`, `chaos_modifiers`; rig `juice_shot` | (this commit) |
 | **Keep the look, cut the cost, commit 1** (`docs/PERF_AUDIT.md` §11): visual switches (Shift+F3) and the visual benchmark (`-- --bench`); flowers/tufts and backdrop trees batched into MultiMeshes (`PaperProps.card_batch`); terrain to 165 blocks; Papercraft shadows 2048 / 48; buried chunks cast no shadow; pooled, merged paper bursts. `a2-sauce` = the Before build | `VisualSwitches`, `VisualBench`, `VisualSwitchPanel`, `PaperProps`, `PaperBackdrop`, `VoxelWorld.lidded / set_terrain_far`, `MatchView._burst_one`; tests `visual_switches`, `render_budget` | `ff67e06` |
 | **Keep the look, cut the cost, commit 2** (`docs/PERF_AUDIT.md` §11): neighbours (corner shading, dug flag, cut-line bits, water banks) baked into the mesh, the 3D block-grid textures and their re-upload removed; one parallax step instead of a 10-step ray march; Papercraft detail and cut lines to 38 blocks; world rats cut from one shared sheet per class with team hue, Paper Stock and hat applied by the card shader | `ChunkMesher._face_key / _open_side`, `terrain.gdshader`, `terrain_lite.gdshader`, `paper_water.gdshader`, `VoxelWorld.mark_as_made`, `RatSprite.card_sheet / card_hat / _show_card`, `rat_rim.gdshader`; tests `terrain_baked_neighbours`, `rat_cards_shared` | (this commit) |
 | **Blade-Rat City** (15th arena): a night megacity of dark tenements, neon alleys, three tiers of skywalks, the open-sky Moon Cheese Drop Well with four exits, a level 3 x 3 cyber-sewer; four new cyber props (`vertical_neon_sign`, `cyber_spinner_car`, `noodle_kiosk_vending`, `ac_pipe_cluster`) and a cyber wing in the lobby gallery; night arenas (`Arenas.NIGHT`) | `scripts/world/arenas/blade_rat_city.gd`, `MicroProps.CYBER`, `MapGenerator.LOBBY_GALLERY`, `GameSession._night_look` | `a1-sauce` |

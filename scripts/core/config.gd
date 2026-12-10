@@ -360,6 +360,11 @@ const CAT_SQUISH := 1.5            # seconds a squished rat lies flat before goi
 ## Modifiers (match options that change the rules for the whole match)
 const SUPER_SPRING := 1.7320508    # Super Springs: spring launch speed x this (x sqrt 3 = three times as high)
 const LOW_GRAVITY := 0.4           # Low Gravity: gravity x this for rats, pickups, TNT and siege shots
+const HOME_RUN_LAUNCH := 2.5       # Home Run Bonks: knockback from bonks and cannonballs x this
+const CLUSTER_STICKS := 3          # Cluster TNT: lit Mobile TNT sticks a TNT block throws out when it goes off...
+const CLUSTER_SPEED := 6.5         # ...this fast outward (plus CLUSTER_LIFT up)...
+const CLUSTER_LIFT := 7.0
+const CLUSTER_FUSE := 1.1          # ...going off after about this long (each a little apart)
 const TNT_MADNESS_PRICE := 0.25    # TNT Madness: TNT and Mobile TNT cost this share of the price (at least 1)
 const ROULETTE_EVERY := 120.0      # Class Roulette: seconds between everyone's class changes
 const SCRAP_RUSH := 3              # Scrap Rush: scrap from each block x this
@@ -409,6 +414,7 @@ const DEFAULTS := {
 	"auto_sprint": false,            # on: moving forward sprints while there's stamina and your paws are empty (off: Caps Lock / L3 toggles sprint)
 	"invert_y": false,
 	"fov": 80.0,
+	"screen_shake": 1.0,             # camera shake, kicks, landing dip, strafe lean and speed FOV (CameraFeel): 0 = a still camera .. 1.5
 	"master_volume": 0.8,
 	"music_volume": 0.45,
 	"sfx_volume": 0.9,

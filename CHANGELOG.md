@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - Creative prototype pass (`exp/creative-prototype-pass`, cut from `a1-sauce`)
+
+Game feel and sandbox chaos. Nothing new on the wire (`Net.PROTOCOL` unchanged), no new HUD text.
+
+| Change | Files |
+|---|---|
+| **Camera feel**: the old random-jitter shake is replaced by `CameraFeel` - trauma-squared shake on smooth noise (it turns the view more than it moves it), a nod on your own dig hits and a harder one when the block gives way, a reel when you are bonked, a landing dip after long falls, a slight roll into strafes, and a field of view that opens with speed (dash, springs, cannon flights) and punches on blasts. Blasts, meteors, the cat's paw, Iron Tom's slam, cannon fire, paperweights, Impulse Grenades and Ground Slams all feed it by distance. New setting **Screen shake and camera motion** (0-150%, default 100%; 0% is a perfectly still camera) | `scripts/actors/camera_feel.gd` (new), `scripts/actors/player_controller.gd`, `scripts/core/config.gd` (`screen_shake`), `scripts/ui/settings_panel.gd` |
+| **Bonk smack**: a knocked rat's card is smacked flat for a beat and springs back | `scripts/actors/rat_sprite.gd` (`SMACK_SQUASH`) |
+| **Tumbling paper debris**: a broken block throws chunky card cubes in its own colour that bounce off the terrain, roll to a stop and shrink away; a blast throws the chunks of everything it breaks outward from its centre (read off the grid's `block_changed`, since blasts break quietly). One MultiMesh, a fixed ring (220 Papercraft / 160 Paper Lite / 120 Smooth / none on Potato), 36 chunks a frame at most, nothing beyond 42 blocks | `scripts/match/debris.gd` (new, `DebrisView`), `scripts/match/match_view.gd` |
+| **Modifier: Home Run Bonks** (`home_run`): bonks, cannonballs and wrecking balls knock rats 2.5 times as hard | `scripts/match/mutators.gd`, `scripts/match/match.gd` (`launch_power`), `scripts/core/config.gd` (`HOME_RUN_LAUNCH`) |
+| **Modifier: Cluster TNT** (`cluster_tnt`): every TNT block that goes off throws out three lit sticks of Mobile TNT (ordinary sticks: they don't split again, and the 16-in-the-air cap holds) | `scripts/match/mutators.gd`, `scripts/match/match.gd` (`_cluster`), `scripts/core/config.gd` (`CLUSTER_*`) |
+| Tests `camera_feel`, `debris_chunks`, `chaos_modifiers` (all in `FAST`); `modifiers` counts ten. Rig `tests/dev/juice_shot.tscn` shoots a Cluster TNT blast | `tests/test_runner.gd`, `tests/dev/juice_shot.gd` |
+
 ## Unreleased - Chalk depth test, Menagerie night budget, warm-ups (`a1-sauce`)
 
 Before / After numbers: `docs/PERF_AUDIT.md` section 12.

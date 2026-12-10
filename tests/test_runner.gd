@@ -16,6 +16,7 @@ const DT := 1.0 / 60.0
 ## registry in _ready(); _registry_ok() refuses a name that is not a test.
 const FAST: Array[String] = [
 	# world, movement, digging and building
+	"camera_feel", "debris_chunks", "chaos_modifiers",
 	"raycast", "movement_and_walls", "spawn_and_settle", "carry_slowdown", "placement_rules", "bonk_rules",
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
@@ -55,7 +56,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels", "camera_feel", "debris_chunks", "chaos_modifiers",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -181,6 +182,212 @@ func arena_rat(m: Match, team: int, cls: String, offset := Vector3.ZERO) -> Rat:
 
 
 # ------------------------------------------------------------------ tests
+
+func test_camera_feel() -> void:
+	## CameraFeel: the local camera's shake, kicks, landing dip, lean and speed FOV.
+	var f := CameraFeel.new()
+	f.scale = 1.0
+	for i in 30:
+		f.step(DT, true, Vector3.ZERO, 0.0)
+	check(f.still(), "a camera nothing has happened to adds nothing")
+	# shake: grows with the square of trauma, decays to nothing, never leaves its bounds
+	f.add_trauma(0.5)
+	var small := 0.0
+	for i in 12:
+		f.step(DT, true, Vector3.ZERO, 0.0)
+		small = maxf(small, f.rot.length())
+	f.trauma = 0.0
+	f.add_trauma(5.0)
+	check(is_equal_approx(f.trauma, 1.0), "trauma is held to 1")
+	var big := 0.0
+	var worst_roll := 0.0
+	var worst_move := 0.0
+	for i in 12:
+		f.step(DT, true, Vector3.ZERO, 0.0)
+		big = maxf(big, f.rot.length())
+		worst_roll = maxf(worst_roll, absf(f.rot.z))
+		worst_move = maxf(worst_move, f.offset.length())
+	check(big > small * 1.8 and small > 0.0, "a big blast shakes far more than a small knock (%.4f vs %.4f)" % [big, small])
+	check(worst_roll <= CameraFeel.SHAKE_ROLL + 0.001 and worst_move <= CameraFeel.SHAKE_MOVE * 1.5, "and stays inside its limits")
+	for i in 120:
+		f.step(DT, true, Vector3.ZERO, 0.0)
+	check(f.still() and f.trauma == 0.0, "the shake dies away within 2 s")
+	# a landing dips the view and it comes back; a small hop does not
+	f.step(DT, false, Vector3(0, -3.0, 0), 0.0)
+	f.step(DT, true, Vector3.ZERO, 0.0)
+	check(absf(f.offset.y) < 0.002, "a small hop does not dip the view")
+	f.step(DT, false, Vector3(0, -18.0, 0), 0.0)
+	var lowest := 0.0
+	for i in 40:
+		f.step(DT, true, Vector3.ZERO, 0.0)
+		lowest = minf(lowest, f.offset.y)
+	check(lowest < -0.05 and lowest >= -CameraFeel.DIP_MAX - 0.001, "a long fall sinks the view on landing (%.3f)" % lowest)
+	for i in 90:
+		f.step(DT, true, Vector3.ZERO, 0.0)
+	check(f.still(), "and it settles back")
+	# a kick springs back; lean follows the strafe; speed opens the view
+	f.kick(1.0)
+	var nod := 0.0
+	for i in 20:
+		f.step(DT, true, Vector3.ZERO, 0.0)
+		nod = maxf(nod, f.rot.x)
+	check(nod > 0.01 and nod <= CameraFeel.KICK_MAX + 0.001, "a dig hit nods the view (%.3f rad)" % nod)
+	for i in 60:
+		f.step(DT, true, Vector3.ZERO, 1.0)
+	check(f.rot.z < -CameraFeel.LEAN * 0.8 and absf(f.rot.x) < 0.001, "strafing right rolls the view right, and the nod is gone")
+	for i in 60:
+		f.step(DT, true, Vector3(20.0, 0, 0), 0.0)
+	check(f.fov_add > CameraFeel.FOV_MAX * 0.8 and f.fov_add <= CameraFeel.FOV_MAX + 0.01, "a dash-fast rat's view opens up (+%.1f deg)" % f.fov_add)
+	for i in 90:
+		f.step(DT, true, Vector3(5.0, 0, 0), 0.0)
+	check(f.fov_add < 0.05, "and closes again at a run")
+	f.punch_fov(6.0)
+	f.step(DT, true, Vector3.ZERO, 0.0)
+	check(f.fov_add > 4.0, "a punch opens it at once")
+	# steady (a machine's controls): shake only
+	var g := CameraFeel.new()
+	g.scale = 1.0
+	for i in 30:
+		g.step(DT, true, Vector3(20.0, 0, 0), 1.0, true)
+	check(g.still(), "at a machine's controls there is no lean or speed FOV")
+	# the setting: 0 is a still camera whatever happens
+	var off := CameraFeel.new()
+	off.scale = 0.0
+	off.add_trauma(1.0)
+	off.kick(3.0, 3.0)
+	off.punch_fov(8.0)
+	off.step(DT, false, Vector3(20.0, -30.0, 0), 1.0)
+	off.step(DT, true, Vector3(20.0, 0, 0), 1.0)
+	check(off.still(), "Screen shake 0%: nothing moves the camera")
+	check(Config.DEFAULTS.has("screen_shake") and SettingsPanel.shown_value("screen_shake", 0.5) == "50%", "the setting exists and reads as a percentage")
+	check(is_equal_approx(CameraFeel.falloff(0.0, 10.0), 1.0) and CameraFeel.falloff(12.0, 10.0) == 0.0, "falloff runs 1 to 0 over its reach")
+
+
+func test_debris_chunks() -> void:
+	## DebrisView: card chunks from broken blocks tumble, land on the floor and expire.
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var d := DebrisView.new(m.world, 24)
+	add_child(d)
+	var centre := Vector3(ARENA) + Vector3(0.5, 2.5, 0.5)
+	d.block_break(centre, Color(0.8, 0.6, 0.4))
+	d.flush()
+	check(d.live == DebrisView.PER_BREAK, "one broken block throws %d chunks" % DebrisView.PER_BREAK)
+	var floor_y := float(ARENA.y)
+	var inside := 0
+	for i in 110:
+		d.step(DT)
+		for c in d.chunks:
+			if c.life > 0.0 and m.world.solid_point(c.pos):
+				inside += 1
+	var rested := 0
+	var low := 0
+	for c in d.chunks:
+		if c.life > 0.0:
+			if c.resting:
+				rested += 1
+			if c.pos.y < floor_y:
+				low += 1
+	check(inside == 0 and low == 0, "no chunk ever sinks into the ground")
+	check(rested >= DebrisView.PER_BREAK - 1, "after two seconds they have rolled to a stop (%d of %d)" % [rested, d.live])
+	# dig the floor out from under a resting chunk: it falls again
+	var sitter: DebrisView.Chunk = null
+	for c in d.chunks:
+		if c.life > 0.3 and c.resting:
+			sitter = c
+			break
+	if sitter != null:
+		m.world.set_block(Vector3i(sitter.pos.floor()) + Vector3i(0, -1, 0), Blocks.AIR)
+		d.step(DT)
+		check(not sitter.resting, "a chunk whose floor is dug away falls again")
+	for i in 260:
+		d.step(DT)
+	check(d.live == 0, "every chunk is gone within its life")
+	# a blast: the chunks fly outward from it, and a big blast stays inside the frame budget and the ring
+	d.boom(centre, 3.0)
+	d.block_break(centre + Vector3(2, 0, 0), Color.GRAY)
+	d.flush()
+	var outward := 0
+	for c in d.chunks:
+		if c.life > 0.0 and c.vel.x > 1.5:
+			outward += 1
+	check(outward == d.live and d.live > 0, "a blast throws its chunks away from its centre")
+	check(d.blasting(Vector3i(centre) + Vector3i(2, 0, 0)) and not d.blasting(Vector3i(centre) + Vector3i(9, 0, 0)), "blocks that vanish beside a fresh blast are its doing; far ones are not")
+	for i in 12:
+		d.step(DT)
+	check(not d.blasting(Vector3i(centre)), "and only for a moment after it")
+	d.boom(centre, 3.0)
+	for i in 60:
+		d.block_break(centre + Vector3(i % 3, 0, i % 5), Color.GRAY)
+	d.flush()
+	check(d.live <= 24, "never more chunks than the ring holds (%d)" % d.live)
+	# far from the listener, or with the cap at 0 (Potato): nothing
+	var far := DebrisView.new(m.world, 24)
+	add_child(far)
+	far.listener = arena_rat(m, 0, "digger", Vector3(60, 0, 60))
+	far.block_break(centre, Color.GRAY)
+	far.flush()
+	check(far.live == 0, "a break far from the player throws nothing")
+	far.set_cap(0)
+	far.listener = null
+	far.block_break(centre, Color.GRAY)
+	far.flush()
+	far.step(DT)
+	check(far.live == 0 and far.chunks.is_empty(), "and at a cap of 0 (Potato) there is no debris at all")
+	check(int(DebrisView.CAPS["low"]) == 0 and int(DebrisView.CAPS["high"]) > int(DebrisView.CAPS["medium"]), "the cap follows the graphics level")
+	d.queue_free()
+	far.queue_free()
+	m.queue_free()
+
+
+func test_chaos_modifiers() -> void:
+	## Home Run Bonks and Cluster TNT.
+	check(Mutators.MODIFIERS.has("home_run") and Mutators.MODIFIERS.has("cluster_tnt") and Mutators.BLURBS.has("home_run") and Mutators.BLURBS.has("cluster_tnt"),
+		"both are in the Modifiers list with a description")
+	var speeds: Array[float] = []
+	for muts: Array in [[], ["home_run"]]:
+		var m := new_match({"mutators": muts})
+		flat_arena(m, ARENA, 6)
+		var a := arena_rat(m, 0, "digger")
+		var b := arena_rat(m, 1, "digger", Vector3(1.2, 0, 0))
+		check(m.try_bonk(a, b), "the bonk lands")
+		speeds.append(b.vel.length())
+		m.queue_free()
+	check(is_equal_approx(speeds[1], speeds[0] * Config.HOME_RUN_LAUNCH), "Home Run Bonks: knocked %.1f times as hard" % (speeds[1] / speeds[0]))
+	var free := new_match({"mode": "free", "mutators": ["home_run", "cluster_tnt"]})
+	check(is_equal_approx(free.launch_power(), 1.0), "not in Free Build")
+	free.queue_free()
+	# Cluster TNT
+	var plain := new_match()
+	flat_arena(plain, ARENA, 6)
+	plain.world.set_block(ARENA, Blocks.TNT)
+	plain.light_tnt(ARENA, 0.1)
+	run(plain, 0.3)
+	check(plain.dynamite.sticks.is_empty() and plain.world.get_cell(ARENA) == Blocks.AIR, "plain TNT throws nothing out")
+	plain.queue_free()
+	var c := new_match({"mutators": ["cluster_tnt"]})
+	flat_arena(c, ARENA, 6)
+	c.world.set_block(ARENA, Blocks.TNT)
+	c.light_tnt(ARENA, 0.1)
+	run(c, 0.3)
+	check(c.dynamite.sticks.size() == Config.CLUSTER_STICKS, "Cluster TNT: %d lit sticks fly out" % Config.CLUSTER_STICKS)
+	var apart := true
+	for i in c.dynamite.sticks.size():
+		for j in range(i + 1, c.dynamite.sticks.size()):
+			if c.dynamite.sticks[i].vel.normalized().dot(c.dynamite.sticks[j].vel.normalized()) > 0.9:
+				apart = false
+	check(apart, "each in its own direction")
+	run(c, Config.CLUSTER_FUSE + 1.0)
+	check(c.dynamite.sticks.is_empty(), "they go off, and their blasts do not split again")
+	# the cap on dynamite in the air holds
+	for i in Config.DYNAMITE_MAX_ACTIVE - 1:
+		c.dynamite.spawn(Vector3(ARENA) + Vector3(0.5, 3.0, 0.5), Vector3.ZERO, -1, 30.0)
+	c.world.set_block(ARENA + Vector3i(4, 0, 4), Blocks.TNT)
+	c.light_tnt(ARENA + Vector3i(4, 0, 4), 0.05)
+	run(c, 0.15)
+	check(c.dynamite.sticks.size() <= Config.DYNAMITE_MAX_ACTIVE, "never more dynamite in the air than the cap (%d)" % c.dynamite.sticks.size())
+	c.queue_free()
+
 
 func test_map_is_mirrored_and_deterministic() -> void:
 	var a := new_match()
@@ -7044,8 +7251,8 @@ func jump_height(m: Match) -> float:
 
 func test_modifiers() -> void:
 	## The Modifiers drop-down: rule changes for the whole match.
-	check(Mutators.MODIFIERS.size() == 8 and Mutators.LIST.size() == Mutators.EXTRAS.size() + 8 and Mutators.MODIFIERS.has("setup_phase"),
-		"eight modifiers (Setup Phase included), in their own list")
+	check(Mutators.MODIFIERS.size() == 10 and Mutators.LIST.size() == Mutators.EXTRAS.size() + 10 and Mutators.MODIFIERS.has("setup_phase"),
+		"ten modifiers (Setup Phase included), in their own list")
 	var plain := new_match()
 	flat_arena(plain, ARENA, 6)
 	var base_jump := jump_height(plain)

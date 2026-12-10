@@ -98,7 +98,9 @@ var _select_box: MeshInstance3D
 var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_for: Blueprint
-var _shake := 0.0
+var feel := CameraFeel.new()      # camera juice: shake, kicks, landing dip, strafe lean, speed FOV (presentation only)
+var _base_fov := 80.0              # the "fov" setting; feel.fov_add goes on top
+var _dug_t := -10.0                # when this player last swung at a block (their own hits nod the view)
 var comms: CommsInput              # Squeak Ping and emotes (taps, hold-for-wheel)
 var _adopt_view := false   # asked to operate a machine online: face where it faces once the host says we're on
 var spec := SpectatorCam.new()     # the spectator camera (F6): follow another rat, or fly freely
@@ -169,17 +171,55 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 
 
 func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
-	if kind == "boom":
-		var d := pos.distance_to(rat.position)
-		_shake = maxf(_shake, clampf(1.0 - d / (float(data) * 6.0), 0.0, 1.0) * 0.5)
-	elif kind == "cat_slam":
-		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 14.0, 0.0, 1.0) * 0.4)
-	elif kind == "impact" or kind == "thud":
-		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 10.0, 0.0, 1.0) * 0.15)
+	## What the local player feels of an effect: all of it through CameraFeel.
+	var d := pos.distance_to(rat.position)
+	match kind:
+		"boom":
+			feel.add_trauma(CameraFeel.falloff(d, float(data) * 7.0) * 0.85)
+			feel.punch_fov(CameraFeel.falloff(d, float(data) * 4.0) * 5.0)
+		"meteor", "cat_slam", "mm_slam":
+			feel.add_trauma(CameraFeel.falloff(d, 16.0) * 0.7)
+		"impact", "thud", "paperweight_land", "cannon":
+			feel.add_trauma(CameraFeel.falloff(d, 10.0) * 0.4)
+		"impulse":
+			feel.add_trauma(CameraFeel.falloff(d, 7.0) * 0.45)
+		"pound":
+			feel.add_trauma(CameraFeel.falloff(d, 6.0) * 0.5)
+		"bonk":
+			if d < 0.6:   # that was us: the view reels
+				feel.add_trauma(0.6)
+				feel.kick(-1.6, 2.4 if randf() < 0.5 else -2.4)
+			elif _dug_t > _now() - 0.4 and d < Config.BONK_RANGE + 1.5:   # our bonk landed
+				feel.add_trauma(0.3)
+				feel.kick(1.3)
+		"squish":
+			if d < 1.0:
+				feel.add_trauma(0.8)
+		"hit", "break":
+			# our own swing connecting: a nod, harder when the block gives way
+			if _dug_t > _now() - 0.4 and (pos + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) < Config.DIG_REACH + 1.2:
+				if kind == "break":
+					feel.kick(0.9, randf_range(-0.5, 0.5))
+					feel.add_trauma(0.16)
+				else:
+					feel.kick(0.55)
+		"dash":
+			if d < 0.8:
+				feel.punch_fov(6.0)
+		"spring", "rat_launch":
+			if d < 1.2:
+				feel.punch_fov(7.0)
+				feel.kick(-1.0)
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 func apply_settings() -> void:
-	cam.fov = float(Config.get_value("fov"))
+	_base_fov = float(Config.get_value("fov"))
+	cam.fov = _base_fov
+	feel.scale = clampf(float(Config.get_value("screen_shake")), 0.0, 1.5)
 	cam_dist = float(Config.get_value("camera_distance"))
 
 
@@ -1518,8 +1558,10 @@ func _swing() -> void:
 			return
 	if best != null and rat.bonk_cd <= 0.0:
 		if m.try_bonk(rat, best):
+			_dug_t = _now()
 			return
 	if not aim.is_empty():
+		_dug_t = _now()
 		m.try_dig(rat, aim["cell"])
 	else:
 		rat.dig_cd = rat.dig_interval()
@@ -1591,9 +1633,13 @@ func _process_body(delta: float) -> void:
 		cam.position = pivot + back * dist
 	else:
 		cam.position = pivot
-	if _shake > 0.0:
-		_shake = maxf(0.0, _shake - delta * 1.6)
-		cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.25
+	# camera juice on top of the placed camera (first and third person alike)
+	var wish := Vector3(rat.wish.x, 0.0, rat.wish.z)
+	var strafe := wish.normalized().dot(Vector3(cos(yaw), 0.0, -sin(yaw))) if wish.length() > 0.01 else 0.0
+	feel.step(delta, rat.on_floor or rat.on_ladder or rat.in_water or rat.flying, rat.vel, strafe, mc != null or ui_open)
+	cam.position += cam.basis * feel.offset
+	cam.rotation += feel.rot
+	cam.fov = _base_fov + feel.fov_add
 	var sprite := rat.get_node_or_null("Sprite") as Node3D
 	if sprite != null:
 		sprite.visible = dist > 0.9

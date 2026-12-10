@@ -7,11 +7,12 @@ class_name Mutators
 ## it acts.
 
 const EXTRAS := ["meteors", "lava_rise", "flash_freeze", "fungal", "cat_attack"]
-const MODIFIERS := ["setup_phase", "super_springs", "low_gravity", "tnt_madness", "class_roulette", "scrap_rush", "fragile_world", "cheese_rain"]
+const MODIFIERS := ["setup_phase", "super_springs", "low_gravity", "tnt_madness", "class_roulette", "scrap_rush", "fragile_world", "cheese_rain", "home_run", "cluster_tnt"]
 const LIST := EXTRAS + MODIFIERS
 const NAMES := {"meteors": "Meteor Shower", "lava_rise": "Lava Rise", "flash_freeze": "Flash Freeze", "fungal": "Fungal Outbreak", "cat_attack": "Cat Attack",
 	"setup_phase": "Setup Phase", "super_springs": "Super Springs", "low_gravity": "Low Gravity", "tnt_madness": "TNT Madness", "class_roulette": "Class Roulette",
-	"scrap_rush": "Scrap Rush", "fragile_world": "Fragile World", "cheese_rain": "Cheese Rain"}
+	"scrap_rush": "Scrap Rush", "fragile_world": "Fragile World", "cheese_rain": "Cheese Rain",
+	"home_run": "Home Run Bonks", "cluster_tnt": "Cluster TNT"}
 const BLURBS := {
 	"meteors": "Meteors fall at random through the match: a red ring warns where, then the blast digs a crater, bonks anyone caught in it, and leaves a chunk of scrap.",
 	"lava_rise": "Lava creeps up from the bottom of the map, 5 blocks a minute from 1 minute in, until it's just under the bases.",
@@ -26,6 +27,8 @@ const BLURBS := {
 	"scrap_rush": "Every scrap block is worth three times as much.",
 	"fragile_world": "Every block breaks in one hit.",
 	"cheese_rain": "Cheese falls from the sky at random every so often.",
+	"home_run": "Bonks, cannonballs and wrecking balls send rats flying two and a half times as hard. Mind the edge.",
+	"cluster_tnt": "Every TNT block that goes off throws out three lit sticks of Mobile TNT.",
 }
 
 
