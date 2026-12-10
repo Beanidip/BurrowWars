@@ -8,7 +8,8 @@ extends Node3D
 
 var world: VoxelWorld
 const FLOWERS := 260
-var _decor: Dictionary = {}       # Vector3i (supporting block or the cell it stands in) -> [Sprite3D, ...]
+var _decor: Dictionary = {}       # Vector3i (supporting block or the cell it stands in) -> [[MultiMesh, index], ...]
+var _flower_mms: Array[MultiMeshInstance3D] = []   # one batch per flower / tuft texture (7 draw calls, not 260)
 var _scattered := false
 
 const CLOUDS := 16
@@ -93,6 +94,14 @@ func _scatter() -> void:
 	_scattered = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9091
+	var textures: Array[Texture2D] = []
+	for i in 4:
+		textures.append(load("res://assets/props/flower_%d.png" % i))
+	for i in 3:
+		textures.append(load("res://assets/props/tuft_%d.png" % i))
+	var spots: Array = []        # per texture: [[Transform3D, under], ...]
+	for i in textures.size():
+		spots.append([])
 	var placed := 0
 	var tries := 0
 	while placed < FLOWERS and tries < FLOWERS * 8:
@@ -106,33 +115,74 @@ func _scatter() -> void:
 		if MapGenerator.in_any_base(under + Vector3i.UP, 2.0):
 			continue
 		var kind := rng.randf()
-		var card := Sprite3D.new()
-		card.texture = load(("res://assets/props/flower_%d.png" % rng.randi_range(0, 3)) if kind < 0.45 else ("res://assets/props/tuft_%d.png" % rng.randi_range(0, 2)))
-		card.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		card.shaded = true
-		card.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		card.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		card.pixel_size = rng.randf_range(0.0036, 0.005)
-		card.offset = Vector2(0, 64)
-		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		card.position = Vector3(x + rng.randf_range(0.2, 0.8), y, zz + rng.randf_range(0.2, 0.8))
-		card.set_meta("flower", true)
-		card.visible = _flowers_on
-		add_child(card)
-		for c: Vector3i in [under, under + Vector3i.UP]:
-			if not _decor.has(c):
-				_decor[c] = []
-			(_decor[c] as Array).append(card)
+		var tex := rng.randi_range(0, 3) if kind < 0.45 else 4 + rng.randi_range(0, 2)
+		var size := 128.0 * rng.randf_range(0.0036, 0.005)          # (the old Sprite3D: 128 px x pixel_size)
+		var pos := Vector3(x + rng.randf_range(0.2, 0.8), y, zz + rng.randf_range(0.2, 0.8))
+		(spots[tex] as Array).append([Transform3D(Basis.from_scale(Vector3.ONE * size), pos), under])
 		placed += 1
+	for t in textures.size():
+		var list: Array = spots[t]
+		if list.is_empty():
+			continue
+		var mmi := card_batch(textures[t], true, true, list.size())
+		mmi.set_meta("flower", true)
+		mmi.visible = _flowers_on
+		add_child(mmi)
+		_flower_mms.append(mmi)
+		for i in list.size():
+			mmi.multimesh.set_instance_transform(i, list[i][0])
+			var under: Vector3i = list[i][1]
+			for c: Vector3i in [under, under + Vector3i.UP]:
+				if not _decor.has(c):
+					_decor[c] = []
+				(_decor[c] as Array).append([mmi.multimesh, i])
+
+
+static var _card_mats: Dictionary = {}    # [texture path, shaded] -> StandardMaterial3D (shared by every batch)
+static var _card_quads: Dictionary = {}   # foot at the bottom or centred -> QuadMesh
+
+
+static func card_batch(tex: Texture2D, shaded: bool, foot: bool, count: int) -> MultiMeshInstance3D:
+	## A batch of paper cards in one draw call: a MultiMesh of unit quads,
+	## each turned to the camera about the vertical (like a Y-billboard
+	## Sprite3D), sized by its instance scale, alpha cut, mipmapped, no shadow.
+	## `foot`: the card stands on its instance origin (else centred on it).
+	var key := [tex.resource_path, shaded]
+	var mat: StandardMaterial3D = _card_mats.get(key)
+	if mat == null:
+		mat = StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL if shaded else BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.alpha_scissor_threshold = 0.5
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		mat.billboard_keep_scale = true
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_card_mats[key] = mat
+	var quad: QuadMesh = _card_quads.get(foot)
+	if quad == null:
+		quad = QuadMesh.new()
+		quad.size = Vector2.ONE
+		quad.center_offset = Vector3(0, 0.5, 0) if foot else Vector3.ZERO
+		_card_quads[foot] = quad
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = quad
+	mm.instance_count = count
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi
 
 
 func _on_block(cell: Vector3i, _old: int, _new: int) -> void:
 	## Dug out from under, or built over: the paper flower goes.
 	if not _decor.has(cell):
 		return
-	for card: Variant in _decor[cell]:      # (untyped: a card may already be freed by its other cell)
-		if is_instance_valid(card):
-			(card as Node).queue_free()
+	for e: Array in _decor[cell]:            # (its other cell may already have hidden it: harmless)
+		(e[0] as MultiMesh).set_instance_transform(int(e[1]), Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 	_decor.erase(cell)
 
 

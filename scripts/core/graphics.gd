@@ -16,7 +16,7 @@ class_name Graphics
 ## Only "high" sends the block grid to the GPU.
 ##
 ##            look     shadows                 shadow map   flowers   machines drawn to   eye lights
-##   high     paper    2 splits, 70 blocks     4096         yes       70 blocks           12
+##   high     paper    2 splits, 48 blocks     2048         yes       70 blocks           12
 ##   lite     lite     1 split, 40 blocks      2048         yes       55 blocks           4
 ##   medium   smooth   1 split, 40 blocks      2048         yes       55 blocks           4
 ##   low      smooth   off                     -            no        40 blocks           0
@@ -27,12 +27,16 @@ class_name Graphics
 ## slider can only lower it), "far" 85 with depth fog closing in from 50, no
 ## paper backdrop, flat "blobs" under rats and machines instead of sun shadows,
 ## and "remesh_batch" 4 / "remesh_place" 2 chunks a frame.
+## "terrain_far": how far terrain chunks draw (165 blocks; Potato 85). The
+## camera's far plane ("far") stays 340 on the other levels so the paper
+## backdrop rings (up to 178 from the middle) and the sea still reach the
+## horizon; only the terrain stops at 165 (where the haze is already thick).
 
 const PROFILES := {
-	"high": {"look": "paper", "shadows": 2, "shadow_dist": 70.0, "shadow_map": 4096, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0, "eye_lights": 12, "crystal_lights": 8, "tilt_taps": 9, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
-	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
-	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
-	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0, "crystal_lights": 0, "tilt_taps": 0, "fx": 0.25, "trails": false, "render_scale": 0.75, "far": 85.0, "backdrop": false, "blobs": true, "remesh_batch": 4, "remesh_place": 2},
+	"high": {"look": "paper", "shadows": 2, "shadow_dist": 48.0, "shadow_map": 2048, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0, "eye_lights": 12, "crystal_lights": 8, "tilt_taps": 9, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
+	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
+	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
+	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0, "crystal_lights": 0, "tilt_taps": 0, "fx": 0.25, "trails": false, "render_scale": 0.75, "far": 85.0, "terrain_far": 85.0, "backdrop": false, "blobs": true, "remesh_batch": 4, "remesh_place": 2},
 }
 
 
@@ -58,6 +62,11 @@ static func render_scale() -> float:
 static func far() -> float:
 	## The camera's far plane (Potato 85; the rest 340, past the backdrop rings).
 	return float(profile().get("far", 340.0))
+
+
+static func terrain_far() -> float:
+	## How far terrain chunks draw (see "terrain_far" above).
+	return float(profile().get("terrain_far", far()))
 
 
 static func apply_fog(e: Environment) -> void:

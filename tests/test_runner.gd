@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "render_budget", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -8649,11 +8649,12 @@ func test_paper_props_dig() -> void:
 		if m.world.get_cell(c) == Blocks.GRASS:
 			under = c
 			break
-	for card: Node in props._decor[under]:
-		card.free()                          # (as if a frame passed after an earlier dig freed it)
+	check(props._decor[under][0][0] is MultiMesh, "a flower card is an instance in a batch")
+	check(props._flower_mms.size() <= 7, "the flowers and tufts draw in one batch per texture (%d)" % props._flower_mms.size())
 	m.world.set_block(under + Vector3i.UP, Blocks.DIRT)
 	m.world.set_block(under, Blocks.AIR)
-	check(not props._decor.has(under) and not props._decor.has(under + Vector3i.UP), "dug out from under, the flower goes, and its other cell is cleared safely")
+	check(not props._decor.has(under) and not props._decor.has(under + Vector3i.UP), "dug out from under, the flower goes, and its other cell is cleared safely")   # (the headless renderer keeps no instance transforms to read back)
+
 	props.queue_free()
 	end(m)
 
@@ -12558,3 +12559,46 @@ func test_frame_recorder() -> void:
 	DirAccess.remove_absolute(path)
 	rec.queue_free()
 	m.queue_free()
+
+
+func test_render_budget() -> void:
+	## Keep-the-look, cut-the-cost (docs/PERF_AUDIT.md section 11): bursts in
+	## one frame and cell merge and reuse a fixed ring of emitters; buried
+	## chunks cast no sun shadow; terrain stops drawing at 165 blocks while
+	## the camera still reaches the backdrop; the backdrop trees are batched.
+	var view := MatchView.new()
+	for i in 6:
+		view._chip_mats.append(StandardMaterial3D.new())
+	for i in 12:                                     # a TNT blast breaking a dozen blocks side by side
+		view._burst_one(Vector3(20.2 + 0.1 * i, 30.5, 20.4), Color.SADDLE_BROWN, 14, 6.0, 1.0, 1)
+	check(view._burst_pending.size() == 1, "a dozen bursts of one kind in one cell merge into one (%d)" % view._burst_pending.size())
+	check(int(view._burst_pending.values()[0][3]) <= MatchView.BURST_MAX, "and the merged burst throws at most %d scraps" % MatchView.BURST_MAX)
+	view._flush_bursts()
+	for i in 40:                                     # forty far-apart bursts
+		view._burst_one(Vector3(4.0 * i, 30.5, 8.0), Color.GRAY, 10, 6.0, 1.0, 0)
+	view._flush_bursts()
+	check(view._burst_pool.size() == MatchView.BURST_POOL, "forty bursts reuse a ring of %d emitters (%d made)" % [MatchView.BURST_POOL, view._burst_pool.size()])
+	view.free()
+	var m := new_match()
+	var w := m.world
+	var deep := Vector3i(2, 0, 2)                    # bedrock-deep under the middle of the map
+	check(w.lidded(deep), "a buried chunk casts no sun shadow")
+	check(not w.lidded(Vector3i(2, VoxelWorld.SY / VoxelWorld.CHUNK - 1, 2)), "the top chunk does")
+	end(m)
+	var keep: String = Config.get_value("graphics")
+	Config.set_value("graphics", "high")
+	check(Graphics.terrain_far() == 165.0 and Graphics.far() >= 178.0, "Papercraft: terrain to 165 blocks, the camera past the backdrop rings (%.0f / %.0f)" % [Graphics.terrain_far(), Graphics.far()])
+	check(int(Graphics.profile()["shadow_map"]) == 2048 and float(Graphics.profile()["shadow_dist"]) == 48.0, "Papercraft sun shadows: 2048 map, 48 blocks")
+	Config.set_value("graphics", keep)
+	var back := PaperBackdrop.new()
+	add_child(back)
+	var batches := 0
+	var sprites := 0
+	for c in back.get_children():
+		if c is MultiMeshInstance3D:
+			batches += 1
+		elif c is Sprite3D:
+			sprites += 1
+	check(batches <= 4 and sprites == 0, "the backdrop's %d trees draw in %d batches" % [PaperBackdrop.TREES, batches])
+	back.queue_free()
+

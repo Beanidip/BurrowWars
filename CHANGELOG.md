@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - Keep the look, cut the cost: commit 1 (`a1-sauce`)
+
+Before / After numbers: `docs/PERF_AUDIT.md` section 11. `a2-sauce` is the Before build.
+
+| Change | Files |
+|---|---|
+| **Visual switches** (Shift+F3) and the **visual benchmark** (`-- --bench`, or the button on the switches card): avg fps, 1% low, frame ms, GPU ms, draw calls, VRAM per view, per switch and per Graphics level, logged to `user://bench/` | `scripts/core/visual_switches.gd`, `scripts/ui/visual_bench.gd`, `scripts/ui/visual_switch_panel.gd` (new), `game_session.gd`, `main.gd`, `hud.gd` |
+| Flowers and tufts (260) and backdrop trees (140) drawn as batched MultiMeshes: about 340 fewer draw calls, same look | `scripts/match/paper_props.gd`, `scripts/match/paper_backdrop.gd` |
+| Terrain draws to 165 blocks (the camera still reaches the backdrop and sea) | `scripts/core/graphics.gd`, `scripts/world/voxel_world.gd`, `scripts/match/game_session.gd` |
+| Papercraft sun shadows 2048 / 48 blocks; buried chunks cast no shadow | `scripts/core/graphics.gd`, `scripts/world/voxel_world.gd` |
+| Paper-break bursts pooled (20 emitters) and merged per frame and cell | `scripts/match/match_view.gd` |
+| Tests `visual_switches`, `render_budget`; `paper_props_dig` updated | `tests/test_runner.gd` |
+
 ## Unreleased - Blade-Rat City (`a1-sauce`)
 
 - Teammates' name tags now show only within 20 blocks (`Config.TEAM_NAME_RANGE`), so distant names no longer clutter the view. Pings still find far-off teammates.

@@ -103,6 +103,8 @@ func apply_graphics() -> void:
 		_blobs.apply()
 	if ctl != null and ctl.cam != null:
 		ctl.cam.far = Graphics.far()
+	if m != null and m.world != null:
+		m.world.set_terrain_far(Graphics.terrain_far())
 	if is_inside_tree():
 		get_tree().root.scaling_3d_scale = Graphics.render_scale()
 		get_tree().root.msaa_3d = Viewport.MSAA_DISABLED   # (no MSAA, FXAA or TAA on any level: the paper look doesn't need it)
@@ -134,6 +136,8 @@ func _apply_switches() -> void:
 			m.world.set_look(Graphics.look())
 	if ctl != null and ctl.cam != null and not vs.on("far"):
 		ctl.cam.far = minf(ctl.cam.far, 85.0)
+	if m != null and m.world != null and not vs.on("far"):
+		m.world.set_terrain_far(minf(Graphics.terrain_far(), 85.0))
 	if _backdrop != null and not vs.on("backdrop"):
 		_backdrop.visible = false
 	if _props is PaperProps:

@@ -102,16 +102,19 @@ func _forest(radius: float, ring: int) -> void:
 	var textures: Array[Texture2D] = []
 	for i in 4:
 		textures.append(load("res://assets/props/tree_%d.png" % i))
+	var spots: Array = [[], [], [], []]
 	for i in TREES:
 		var t := rng.randf() * TAU
 		var hill := skyline(t, float(r[1]), float(r[2]), float(r[3]), ring, false)
-		var card := Sprite3D.new()
-		card.texture = textures[rng.randi_range(0, 3)]
-		card.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		card.shaded = false
-		card.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		card.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		card.pixel_size = rng.randf_range(0.032, 0.05)
-		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		card.position = centre + Vector3(cos(t), 0, sin(t)) * (radius - rng.randf_range(0.0, 3.0)) + Vector3(0, hill + 128.0 * card.pixel_size * 0.55, 0)
-		add_child(card)
+		var tex := rng.randi_range(0, 3)
+		var ps := rng.randf_range(0.032, 0.05)
+		var pos := centre + Vector3(cos(t), 0, sin(t)) * (radius - rng.randf_range(0.0, 3.0)) + Vector3(0, hill + 128.0 * ps * 0.55, 0)
+		(spots[tex] as Array).append(Transform3D(Basis.from_scale(Vector3.ONE * 256.0 * ps), pos))   # (256 px cards)
+	for k in 4:
+		var list: Array = spots[k]
+		if list.is_empty():
+			continue
+		var mmi := PaperProps.card_batch(textures[k], false, false, list.size())   # one draw call per tree card
+		for i in list.size():
+			mmi.multimesh.set_instance_transform(i, list[i])
+		add_child(mmi)

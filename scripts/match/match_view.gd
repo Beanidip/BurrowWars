@@ -1201,11 +1201,67 @@ func _burst(pos: Vector3, color: Color, amount: int, speed: float, size := 1.0) 
 	_burst_one(pos, color, Graphics.fx_amount(amount), speed, size, randi() % 4)
 
 
+const BURST_POOL := 20       # paper-break emitters, reused round a ring (no node made per burst)
+const BURST_MERGE := 2.0     # bursts of one kind landing in the same 2-block cell in one frame go off as one
+const BURST_MAX := 48        # the most scraps one merged burst throws
+var _burst_pool: Array[CPUParticles3D] = []
+var _burst_next := 0
+var _burst_pending: Dictionary = {}   # merge key -> [pos sum, count, color, amount, speed, size, kind]
+var _burst_flush_queued := false
+
+
 func _burst_one(pos: Vector3, color: Color, amount: int, speed: float, size: float, kind: int) -> void:
+	## Queue a burst; every burst of a frame goes off at the end of it, those
+	## of one kind and colour in the same small cell (a TNT blast breaking a
+	## dozen blocks) merged into one emitter, from the ring of BURST_POOL.
 	if not VisualSwitches.on("fx"):
 		return
-	var p := CPUParticles3D.new()
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cell := Vector3i((pos / BURST_MERGE).floor())
+	var key := "%d|%.2f|%s|%s" % [kind, size, color.to_html(false), cell]
+	if _burst_pending.has(key):
+		var e: Array = _burst_pending[key]
+		e[0] = (e[0] as Vector3) + pos
+		e[1] = int(e[1]) + 1
+		e[3] = mini(BURST_MAX, int(e[3]) + maxi(1, amount / 2))
+		e[4] = maxf(float(e[4]), speed)
+	else:
+		_burst_pending[key] = [pos, 1, color, amount, speed, size, kind]
+	if not _burst_flush_queued:
+		_burst_flush_queued = true
+		_flush_bursts.call_deferred()
+
+
+func _flush_bursts() -> void:
+	_burst_flush_queued = false
+	for e: Array in _burst_pending.values():
+		_emit_burst((e[0] as Vector3) / float(e[1]), e[2], int(e[3]), float(e[4]), float(e[5]), int(e[6]))
+	_burst_pending.clear()
+
+
+func _emit_burst(pos: Vector3, color: Color, amount: int, speed: float, size: float, kind: int) -> void:
+	var p: CPUParticles3D
+	if _burst_pool.size() < BURST_POOL:
+		p = CPUParticles3D.new()
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.one_shot = true
+		p.explosiveness = 1.0
+		p.lifetime = 1.1
+		p.direction = Vector3.UP
+		p.spread = 180.0
+		p.gravity = Vector3(0, -11, 0)
+		p.damping_min = 1.5
+		p.damping_max = 3.5
+		p.angle_min = 0.0
+		p.angle_max = 360.0
+		p.angular_velocity_min = -540.0
+		p.angular_velocity_max = 540.0
+		p.scale_amount_min = 0.5
+		p.scale_amount_max = 1.3
+		add_child(p)
+		_burst_pool.append(p)
+	else:
+		p = _burst_pool[_burst_next]
+		_burst_next = (_burst_next + 1) % BURST_POOL
 	var key := "%d|%.2f" % [kind, size]
 	if not _chip_meshes.has(key):   # (one mesh per scrap kind and size, shared by every burst)
 		var mesh := QuadMesh.new()
@@ -1213,28 +1269,13 @@ func _burst_one(pos: Vector3, color: Color, amount: int, speed: float, size: flo
 		mesh.material = _chip_mats[kind]
 		_chip_meshes[key] = mesh
 	p.mesh = _chip_meshes[key]
-	p.amount = amount
-	p.one_shot = true
-	p.explosiveness = 1.0
-	p.lifetime = 1.1
-	p.direction = Vector3.UP
-	p.spread = 180.0
+	if p.amount != amount:
+		p.amount = amount
 	p.initial_velocity_min = speed * 0.4
 	p.initial_velocity_max = speed
-	p.gravity = Vector3(0, -11, 0)
-	p.damping_min = 1.5
-	p.damping_max = 3.5
-	p.angle_min = 0.0
-	p.angle_max = 360.0
-	p.angular_velocity_min = -540.0
-	p.angular_velocity_max = 540.0
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.3
 	p.color = Color(color.r, color.g, color.b, 1.0)
 	p.position = pos
-	add_child(p)
-	p.emitting = true
-	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+	p.restart()
 
 
 var _chip_meshes: Dictionary = {}    # "kind|size" -> QuadMesh, shared by every burst

@@ -632,10 +632,54 @@ func _place_chunk(k: Vector3i, surfaces: Array) -> void:
 	var mi: MeshInstance3D = _chunks.get(k)
 	if mi == null:
 		mi = MeshInstance3D.new()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # (the paper sun casts soft shadows)
 		add_child(mi)
 		_chunks[k] = mi
+	# (the paper sun casts soft shadows; a chunk buried under a lid of ground
+	# casts none: the ground above already shades everything under it, and
+	# the shadow pass skips the whole chunk)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if lidded(k) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	mi.mesh = ChunkMesher.make_mesh(surfaces, _mat_opaque, _mat_trans)
+	mi.visibility_range_end = _chunk_far()
+
+
+var terrain_far := 0.0   # Graphics.terrain_far(): chunks further than this stop drawing (0: no limit)
+
+
+func set_terrain_far(d: float) -> void:
+	if is_equal_approx(d, terrain_far):
+		return
+	terrain_far = d
+	for mi: MeshInstance3D in _chunks.values():
+		mi.visibility_range_end = _chunk_far()
+
+
+func _chunk_far() -> float:
+	## (measured to the chunk's middle: half a chunk more, so a chunk any of
+	## which is inside the range still draws)
+	return terrain_far + CHUNK * 0.5 if terrain_far > 0.0 else 0.0
+
+
+const LID_MARGIN := 4   # columns round a chunk that must be roofed too (the sun comes in at a slant)
+
+
+func lidded(k: Vector3i) -> bool:
+	## Underground: every column over the chunk (and LID_MARGIN round it) has
+	## solid ground somewhere above the chunk's top. Stops at the first open
+	## column, so a surface chunk costs a read or two; a buried one about a
+	## read per column (the rock is right on top of it).
+	var top := (k.y + 1) * CHUNK
+	if top >= SY:
+		return false
+	for x in range(maxi(0, k.x * CHUNK - LID_MARGIN), mini(SX, (k.x + 1) * CHUNK + LID_MARGIN)):
+		for z in range(maxi(0, k.z * CHUNK - LID_MARGIN), mini(SZ, (k.z + 1) * CHUNK + LID_MARGIN)):
+			var roofed := false
+			for y in range(top, SY):
+				if Blocks.SOLID[data[x + SX * (z + SZ * y)]] == 1:
+					roofed = true
+					break
+			if not roofed:
+				return false
+	return true
 
 
 # ---------------------------------------------------------------- loading

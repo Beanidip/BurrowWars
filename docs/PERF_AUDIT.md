@@ -542,3 +542,49 @@ To measure what each visual feature costs on real hardware:
 Branch `a2-sauce` holds the game before the "keep the look, cut the cost"
 optimizations, with these switches and the benchmark, so the same benchmark
 gives a Before and an After on the same machine.
+
+## 11. Keep the look, cut the cost (2026-12-10)
+
+Branch `a2-sauce` is the **Before** build: the game as it was, plus the visual
+switches and benchmark (section 10). `a1-sauce` takes the changes below in two
+commits, so the same `-- --bench` gives Before, After 1 and After 2 on one
+machine.
+
+### Commit 1: batching, terrain draw distance, shadow trim, burst pool
+
+| Change | Where |
+|---|---|
+| The 260 felt flowers and grass tufts draw as one `MultiMeshInstance3D` per texture (7 draw calls instead of 260); a dug-out flower's instance is scaled to nothing | `PaperProps._scatter`, `PaperProps.card_batch` (shared `StandardMaterial3D`: Y-billboard, alpha cut, mipmaps, no shadow) |
+| The 140 backdrop trees likewise (4 draw calls instead of 140); same placement, size and look | `PaperBackdrop._forest` |
+| Terrain stops drawing at **165 blocks** (`Graphics.terrain_far`, per-chunk `visibility_range_end`, measured to the chunk's middle plus half a chunk). The camera's far plane stays 340 on the non-Potato levels so the backdrop rings (up to 178 from the middle) and the sea still reach the horizon, unclipped and hazed as before. On a 128-block map this only trims far corners seen from the opposite corner | `Graphics.PROFILES` `terrain_far`, `VoxelWorld.set_terrain_far` |
+| Papercraft sun shadows: **2048** map (was 4096), **48 blocks** (was 70) | `Graphics.PROFILES["high"]` |
+| A chunk buried under a roof of ground (every column over it, and 4 round it, has solid ground above) casts no sun shadow: the ground above already shades it | `VoxelWorld.lidded`, `_place_chunk` |
+| Paper-break bursts reuse a ring of **20** emitters instead of making and freeing a node each; bursts of one kind and colour in the same 2-block cell in one frame (a TNT blast) go off as one, up to 48 scraps | `MatchView._burst_one / _flush_bursts / _emit_burst` |
+
+Measured with the visual benchmark, software rendering (llvmpipe, no GPU),
+1280 x 720. Treat the numbers as relative: the same machine, the same views,
+Before vs After. Each cell: average frame ms / average fps / 1% low fps /
+draw calls (Papercraft: the mean of the run's two all-on passes).
+
+| Level | View | Before ms / fps / 1% low / draws | After 1 ms / fps / 1% low / draws |
+|---|---|---|---|
+| Papercraft | surface | 192 / 5.2 / 3.4 / 714 | 148 / 6.8 / 4.8 / 346 |
+| Papercraft | base | 207 / 4.8 / 4.3 / 744 | 167 / 6.0 / 5.3 / 374 |
+| Papercraft | tunnel | 204 / 5.0 / 4.0 / 483 | 155 / 6.4 / 5.0 / 249 |
+| Papercraft Lite | surface | 134 / 7.5 / 6.5 / 632 | 115 / 8.7 / 7.8 / 317 |
+| Papercraft Lite | base | 141 / 7.1 / 6.1 / 658 | 124 / 8.1 / 6.9 / 342 |
+| Papercraft Lite | tunnel | 142 / 7.0 / 6.0 / 420 | 113 / 8.9 / 7.2 / 224 |
+| Smooth | surface | 116 / 8.6 / 7.1 / 634 | 126 / 7.9 / 5.8 / 316 |
+| Smooth | base | 135 / 7.4 / 6.3 / 661 | 125 / 8.0 / 7.3 / 341 |
+| Smooth | tunnel | 143 / 7.0 / 6.2 / 442 | 122 / 8.2 / 6.8 / 237 |
+| Potato | surface | 105 / 9.5 / 7.7 / 175 | 71 / 14.0 / 11.6 / 128 |
+| Potato | base | 112 / 8.9 / 7.1 / 191 | 84 / 12.0 / 10.3 / 156 |
+| Potato | tunnel | 93 / 10.7 / 8.0 / 150 | 87 / 11.4 / 8.7 / 146 |
+
+VRAM 220-227 MB and RAM 128-133 MB in both: these changes save draw calls and
+GPU time, not memory (Commit 2 is the memory one).
+
+Screenshots before and after on the procedural map (overview and base views)
+show the same flowers, trees and backdrop; the small differences are the new
+shadow settings.
+
