@@ -537,6 +537,9 @@ To measure what each visual feature costs on real hardware:
   - From the command line (quits when done):
     `BurrowWars.exe -- --bench` (every switch, your level),
     `-- --bench --bench-quick` (the levels only, about a minute),
+    (in Windows PowerShell: `.\BurrowWars.exe '--' --bench --bench-quick`; the
+    `.\` is needed to run a program from the current folder, and current
+    builds also find `--bench` if PowerShell drops the bare `--`),
     `--bench-level=high|lite|medium|low`, `--bench-map=<arena id>`.
 
 Branch `a2-sauce` holds the game before the "keep the look, cut the cost"

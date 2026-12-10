@@ -54,8 +54,13 @@ var _start_level := ""
 
 
 static func cmdline() -> Dictionary:
-	## {} unless the game was started with -- --bench.
-	var args := OS.get_cmdline_user_args()
+	## {} unless the game was started with -- --bench. Windows PowerShell 5.1
+	## can drop a bare "--" on the way to the game, which leaves --bench among
+	## the engine's own arguments, so both lists are read.
+	return parse_args(OS.get_cmdline_user_args() + OS.get_cmdline_args())
+
+
+static func parse_args(args: PackedStringArray) -> Dictionary:
 	if not args.has("--bench"):
 		return {}
 	var out := {"quick": args.has("--bench-quick"), "level": "", "map": ""}

@@ -1875,6 +1875,8 @@ func test_visual_switches() -> void:
 	VisualSwitches.reset()
 	check(VisualSwitches.off_list().is_empty(), "reset turns every switch back on")
 	check(VisualBench.cmdline().is_empty(), "no --bench on the command line: no benchmark")
+	check(VisualBench.parse_args(PackedStringArray(["--bench", "--bench-quick"])).get("quick", false), "--bench works even when PowerShell drops the -- before it")
+	check(VisualBench.parse_args(PackedStringArray(["--bench", "--bench-map=bedroom", "--bench-level=low"])) == {"quick": false, "level": "low", "map": "bedroom"}, "map and level options are read")
 	check(bool(VisualBench.match_settings("bedroom")["bench"]) and VisualBench.match_settings("bedroom")["arena"] == "bedroom", "the benchmark match is fixed, with the map asked for")
 	check(VisualBench.ram_mb() > 0.0, "the benchmark reads a real memory figure (debug count, or the process on Linux)")
 	check(VisualBench._mb(-1.0) == "-" and VisualBench._mb(12.34) == "12.3", "memory it can't read shows as -, not 0")
