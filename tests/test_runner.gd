@@ -1876,6 +1876,11 @@ func test_enemy_names_need_sight() -> void:
 			m.world.set_block(ARENA + Vector3i(3, dy, dz), Blocks.STONE)
 	check(not GameSession.name_visible(m.world, eye, 0, foe), "an enemy behind a wall does not")
 	check(GameSession.name_visible(m.world, eye, 0, friend), "teammates always show, even behind a wall")
+	check(GameSession.tag_visible(m.world, eye, 0, friend), "a teammate close by wears their name tag")
+	friend.position.x += Config.TEAM_NAME_RANGE + 2.0
+	check(not GameSession.tag_visible(m.world, eye, 0, friend), "a teammate further than TEAM_NAME_RANGE does not")
+	check(GameSession.name_visible(m.world, eye, 0, friend), "but pings still find them")
+	friend.position.x -= Config.TEAM_NAME_RANGE + 2.0
 	# glass, team gates and a chiselled window let you see through
 	for dy in range(0, 3):
 		for dz in range(-2, 5):

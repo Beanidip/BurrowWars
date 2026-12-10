@@ -575,7 +575,7 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
 
 ## Hazards and safety valves
 
-Carrying cheese weakens your dash (50% / 40% / 30% of the normal burst with 1 / 2 / 3+ cheese) and makes it cost 40 stamina instead of 25, on top of the carry slowdown (`Config.DASH_CARRY`, `Config.DASH_CARRY_COST`). Enemy name tags only show while you can see that rat.
+Carrying cheese weakens your dash (50% / 40% / 30% of the normal burst with 1 / 2 / 3+ cheese) and makes it cost 40 stamina instead of 25, on top of the carry slowdown (`Config.DASH_CARRY`, `Config.DASH_CARRY_COST`). Enemy name tags only show while you can see that rat; teammates' show within 20 blocks (`Config.TEAM_NAME_RANGE`).
 
 **Cheese crumbs:** anyone carrying cheese drops a little pile of crumbs on the ground every
 1.4 blocks (`Config.CRUMB_EVERY`). Everyone sees them, so a trail leads straight to the

@@ -2,6 +2,8 @@
 
 ## Unreleased - Blade-Rat City (`a1-sauce`)
 
+- Teammates' name tags now show only within 20 blocks (`Config.TEAM_NAME_RANGE`), so distant names no longer clutter the view. Pings still find far-off teammates.
+
 | Change | Files |
 |---|---|
 | **Blade-Rat City**, the 15th themed arena (Game Setup > Map, Free Build, Menagerie, online): dark brutalist tenements (roofs up to y 57) on two avenues, two cross streets and tight neon alleys; skywalks on three tiers; the open-sky **Moon Cheese Drop Well** in the middle with four street exits; a level 3 x 3 cyber-sewer under the main avenue with storm-grate ramps and a ladder grate; a checkpoint wall with two wide gates round each base; the full cave pass (15 networks, five biomes, 5 shafts) | `scripts/world/arenas/blade_rat_city.gd` (new), `scripts/world/arenas.gd`, `scripts/world/arena_kit.gd` (biome weights, glass palette names) |

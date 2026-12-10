@@ -399,11 +399,20 @@ func _process_body(delta: float) -> void:
 	for r in m.rats:
 		var s := r.get_node_or_null("Sprite") as RatSprite
 		if s != null:
-			s.tag_shown = name_visible(m.world, eye, player.team, r) and not clean   # (F1: clean shots, no names)
+			s.tag_shown = tag_visible(m.world, eye, player.team, r) and not clean   # (F1: clean shots, no names)
 	for w in m.windup.walkers:
 		var s := w.body.get_node_or_null("Sprite") as RatSprite
 		if s != null:
-			s.tag_shown = name_visible(m.world, eye, player.team, w.body) and not clean
+			s.tag_shown = tag_visible(m.world, eye, player.team, w.body) and not clean
+
+
+static func tag_visible(world: VoxelWorld, eye: Vector3, viewer_team: int, r: Rat) -> bool:
+	## Whether a rat's name tag floats over them for this viewer: an enemy's
+	## while you can see them, a teammate's only within TEAM_NAME_RANGE (so far
+	## names don't litter the screen; pings still find them, see name_visible).
+	if r.team == viewer_team and eye.distance_to(r.center()) > Config.TEAM_NAME_RANGE:
+		return false
+	return name_visible(world, eye, viewer_team, r)
 
 
 static func name_visible(world: VoxelWorld, eye: Vector3, viewer_team: int, r: Rat) -> bool:

@@ -218,7 +218,7 @@ How the channels behave (the "Duration" column uses these):
 | **ABILITY MARKERS AND LABELS** | | | | | | |
 | Sniff ability finds cheese | Edge Icon (own team) | - (cheese icon + distance) | 14 s | Yes: discovery_chime (`ability`) | match.gd:2835 -> :2861 | Keep |
 | Beacon ability | Edge Icon (own team) | - (beacon icon + distance) | 120 s | Yes: discovery_chime | match.gd:2837 | Keep |
-| Rat name tags (enemies only while in sight) | 3D Ping (Label3D over each rat) | <player name> / Wind-up Decoy (to its own team) | permanent | No | rat_sprite.gd:104/280; game_session.gd:353/382 | Keep |
+| Rat name tags (enemies only while in sight, teammates within 20 blocks) | 3D Ping (Label3D over each rat) | <player name> / Wind-up Decoy (to its own team) | permanent | No | rat_sprite.gd:104/280; game_session.gd:353/382 | Keep |
 | **LOBBY, FREE BUILD, TUTORIAL** | | | | | | |
 | Playground status | Banner Text (top centre) | PLAYGROUND  -  %s  -  the match starts in %d s / press %s to start the match / waiting for the host to start the match  (+  -  CHEAT: infinite resources) | while in the lobby | No | hud.gd:1293 | Keep |
 | Chisel Art Gallery signs | 3D Ping (static Label3D) | <prop title> / CHISEL ART GALLERY ... | permanent (lobby) | No | match_view.gd:237 | Keep |

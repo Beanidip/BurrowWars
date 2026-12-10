@@ -128,6 +128,7 @@ const INPUT_TAP_MAX_S := 0.22        # let go before this: a tap (quick ping, re
 const INPUT_WHEEL_HOLD_S := 0.24     # held past this: the radial wheel opens
 const INPUT_CHEESE_HOLD_S := 0.30    # L3 held this long drops / relay-passes a cheese
 const RADIAL_DEADZONE := 0.35        # stick (or mouse, as a fraction of the wheel's radius) off-centre to pick a slice
+const TEAM_NAME_RANGE := 20.0     # teammates' name tags show only this close (blocks); enemies need sight
 const PING_MAX_BURST := 3            # pings allowed inside PING_WINDOW_S...
 const PING_WINDOW_S := 5.0
 const PING_COOLDOWN_S := 3.0         # ...then this long hoarse (a cough-squeak, no ping)
