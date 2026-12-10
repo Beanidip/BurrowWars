@@ -747,3 +747,33 @@ The shadow step costs almost nothing here; the lamp step is a full second
 compile of each shader. On the AMD laptop the probe will show whether the
 terrain shader is the one taking 15-19 s, whether the compile-friendly
 version helps, and whether the driver lets Godot save its cache.
+
+### Probe results from the AMD laptop
+
+| Shader (first draw, ms) | Native OpenGL colour + lamp | ANGLE (D3D11) colour + lamp |
+|---|---|---|
+| terrain, compile-friendly | 1855 + 546 | 9614 + 2454 |
+| terrain, before | 3023 + 566 | 2434 + 2409 |
+| paper_card | 1388 + 115 | 216 + 258 |
+| standard material | 946 + 237 | 141 + 248 |
+| chalk (smallest) | 491 + 57 | 54 + 37 |
+| all shaders | 19.7 s | 22.0 s |
+
+- Native OpenGL takes about half a second for even the smallest shader. The
+  load is many of those added up, not one bad shader.
+- The compile-friendly terrain shader is faster on native OpenGL (2.4 s vs
+  3.6 s) and much slower on ANGLE (12.1 s vs 4.8 s). Native is the default,
+  so it stays.
+- The cache already held 435 files, yet shaders the game had drawn before
+  still took 0.5 s: either loading from Godot's cache is slow on this driver,
+  or the cache misses. A second native run will tell.
+- The shadow pass costs nothing on either; the lamp pass is a second compile.
+
+### Warm-up one step a frame
+
+`GameSession._warm_shaders` used to add every model at once, then the lamp:
+one frame compiled everything, then the lamp forced a second round. Now the
+lamp goes first and one model (or one effect group) is added per frame, so a
+slow driver shows a moving loading screen, and the loading log lists the
+slowest steps by name and shader (`warm-up: 21 steps in N ms; slowest: ...`).
+The cover waits until the last step has drawn.

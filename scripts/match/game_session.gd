@@ -34,6 +34,9 @@ var _warm: Node3D
 var _recorded := false             # this match's haul is in the career totals
 var _sheet_jobs: Array = []        # rat sprite sheets still to make behind the loading screen
 var _warm_frame := 0
+var _warming := false              # the warm-up is still adding things, one a frame
+var _warm_costs: Array = []        # [label, ms] per warm-up step (the loading log lists the slowest)
+var _warm_ms := 0
 var _props: Node3D
 var _backdrop: Node3D
 var _env: Environment
@@ -63,25 +66,106 @@ func _warm_shaders() -> void:
 	if _view != null:
 		models.append_array(_view.warmup_models())
 	models.append(ToolModels.pump_gun())
+	models[-1].name = "Pump gun"
 	models.append(ToolModels.wrench())
+	models[-1].name = "Wrench"
 	models.append_array(warm_extras())
-	for k in models.size():
-		var n := models[k]
-		if n.get_parent() != null:
-			n.get_parent().remove_child(n)
-		_warm.add_child(n)
-		n.position = Vector3((k % 8) * 0.5 - 1.75, (k / 8) * 0.5 - 0.75, 0)
-	var at := _warm.global_position
-	var lamp := OmniLight3D.new()   # (lit-by-a-lamp variants too: the machines' eye lights)
+	# The lamp goes in first, so each model compiles its lit-by-a-lamp
+	# variant in the same frame as its plain one (the machines' eye lights).
+	var lamp := OmniLight3D.new()
 	lamp.omni_range = 4.0
 	_warm.add_child(lamp)
+	# One thing a frame: a driver that takes half a second per shader (AMD's
+	# OpenGL) then shows a moving loading screen instead of one frozen frame
+	# for 20 s, and the log can say what each one cost.
+	_warming = true
+	_warm_costs.clear()
+	var t_all := Time.get_ticks_msec()
+	var at := _warm.global_position
+	var steps: Array = []
+	for k in models.size():
+		steps.append(models[k])
 	if _mview != null:
-		_mview.warmup_effects(at)
+		steps.append("menagerie effects")
 	if _view != null:
-		_view.warmup_effects(at)
+		steps.append("match effects")
+	for k in steps.size():
+		if not is_instance_valid(_warm):
+			break
+		var step = steps[k]
+		var label := ""
+		if step is Node3D:
+			var n: Node3D = step
+			if n.get_parent() != null:
+				n.get_parent().remove_child(n)
+			_warm.add_child(n)
+			n.position = Vector3((k % 8) * 0.5 - 1.75, (k / 8) * 0.5 - 0.75, 0)
+			label = warm_label(n)
+		elif step == "menagerie effects":
+			_mview.warmup_effects(at)
+			label = step
+		else:
+			_view.warmup_effects(at)
+			label = step
+		var t0 := Time.get_ticks_usec()
+		await get_tree().process_frame
+		_warm_costs.append([label, (Time.get_ticks_usec() - t0) / 1000.0])
+	for k in steps.size():   # (anything not added because the warm-up was cut short)
+		if steps[k] is Node3D and is_instance_valid(steps[k]) and steps[k].get_parent() == null:
+			steps[k].free()
+	_warm_ms = Time.get_ticks_msec() - t_all
+	_warming = false
 	_warm_frame = Engine.get_process_frames()
 	if loading == null:
 		_drop_warm()
+
+
+static func warm_label(n: Node) -> String:
+	## A warm-up step's name for the loading log: the node's name and the
+	## shaders its meshes use ("standard" for Godot's own material).
+	var shaders := {}
+	var stack: Array[Node] = [n]
+	while not stack.is_empty() and shaders.size() < 4:
+		var c: Node = stack.pop_back()
+		stack.append_array(c.get_children())
+		var mats: Array = []
+		var mesh: Mesh = null
+		if c is GeometryInstance3D:
+			mats.append((c as GeometryInstance3D).material_override)
+		if c is MeshInstance3D:
+			mesh = (c as MeshInstance3D).mesh
+		elif c is MultiMeshInstance3D and (c as MultiMeshInstance3D).multimesh != null:
+			mesh = (c as MultiMeshInstance3D).multimesh.mesh
+		elif c is CPUParticles3D:
+			mesh = (c as CPUParticles3D).mesh
+		if mesh != null:
+			for i in mesh.get_surface_count():
+				mats.append(mesh.surface_get_material(i))
+		if c is MeshInstance3D and mesh != null:
+			for i in mesh.get_surface_count():
+				mats.append((c as MeshInstance3D).get_surface_override_material(i))
+		if c is Label3D:
+			shaders["label"] = true
+		elif c is SpriteBase3D:
+			shaders["sprite"] = true
+		for mat in mats:
+			if mat is ShaderMaterial and (mat as ShaderMaterial).shader != null:
+				var f := (mat as ShaderMaterial).shader.resource_path.get_file().get_basename()
+				shaders[f if f != "" else "shader in code"] = true
+			elif mat is BaseMaterial3D:
+				shaders["standard"] = true
+	var tag := ",".join(PackedStringArray(shaders.keys()))
+	return "%s (%s)" % [n.name, tag] if tag != "" else String(n.name)
+
+
+static func warm_summary(costs: Array, total_ms: int, top := 12) -> String:
+	## "warm-up: 41 steps in 9310 ms; slowest: wheel (paper_card) 912 ms, ..."
+	var sorted := costs.duplicate()
+	sorted.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
+	var parts: Array[String] = []
+	for i in mini(top, sorted.size()):
+		parts.append("%s %d ms" % [sorted[i][0], roundi(float(sorted[i][1]))])
+	return "warm-up: %d steps in %d ms; slowest: %s" % [costs.size(), total_ms, ", ".join(parts)]
 
 
 static func warm_extras() -> Array[Node3D]:
@@ -102,6 +186,9 @@ static func warm_extras() -> Array[Node3D]:
 	cv.free()
 	out.append(RatSprite.warm_plane())
 	out.append(CrystalGlow.warm_halo())
+	var names := ["Ping pin", "Chalk", "Wheel pedestal", "Wheel", "Wheel spotlight", "Wheel trail", "Paper airplane", "Crystal halo"]
+	for i in names.size():
+		out[i].name = names[i]
 	for through in [true, false]:
 		for fixed in [true, false]:
 			var l := Label3D.new()
@@ -111,12 +198,15 @@ static func warm_extras() -> Array[Node3D]:
 			l.fixed_size = fixed
 			l.outline_size = 10
 			l.pixel_size = 0.004
+			l.name = "Label%s%s" % [" through walls" if through else "", " fixed size" if fixed else ""]
 			out.append(l)
 	return out
 
 
 func _drop_warm() -> void:
-	## Remove the warm-up once it has drawn (a few frames).
+	## Remove the warm-up once it has drawn (a few frames), after the last step.
+	while _warming:
+		await get_tree().process_frame
 	while Engine.get_process_frames() < _warm_frame + 3:
 		await get_tree().process_frame
 	if is_instance_valid(_warm):
@@ -430,6 +520,8 @@ func _on_prebuilt() -> void:
 	Log.info("loading: done at %d ms; %d frames drawn, %d over 100 ms, worst %d ms%s" % [
 		_meshed_ms, _load_frames, _load_slow, roundi(_load_worst * 1000.0),
 		("; slow frames: " + ", ".join(_load_hitches)) if not _load_hitches.is_empty() else ""])
+	if not _warm_costs.is_empty():
+		Log.info(warm_summary(_warm_costs, _warm_ms))
 	# A short buffer: the match is already running behind the cover, which
 	# lifts once frames have been steady for a moment (the first frames of a
 	# match draw everything for the first time).

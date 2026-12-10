@@ -666,6 +666,7 @@ func warmup_models() -> Array[Node3D]:
 		a.kind = kind
 		a.body_r = float(MenagerieSystem.ROSTER[kind].get("r", 0.3))
 		out.append(_build(a))
+		out[-1].name = "Machine %s" % kind
 		a.free()
 	for kind: String in ["scrap", "glue", "stapler"]:
 		for tier in [1, 2, 3]:
@@ -673,9 +674,11 @@ func warmup_models() -> Array[Node3D]:
 			st.kind = kind
 			st.tier = tier
 			out.append(_sentry_model(st))
+			out[-1].name = "Sentry %s %d" % [kind, tier]
 	var glass := MeshInstance3D.new()
 	glass.mesh = BoxMesh.new()
 	glass.material_override = PaperKit.mat(Color(0.6, 0.8, 1.0, 0.5))   # (the see-through paper variant)
+	glass.name = "See-through paper"
 	out.append(glass)
 	return out
 

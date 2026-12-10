@@ -1888,6 +1888,25 @@ func test_shader_probe() -> void:
 	check(text.contains("1736.0"), "the total adds every step: %s" % text)
 	check(text.contains("let Godot save"), "a growing cache is reported")
 	check(ShaderProbe.report(rows, 16.0, 26, 26).contains("nothing new saved"), "and a cache that didn't grow")
+	# The loading warm-up adds one thing a frame and logs the slowest steps.
+	var box := MeshInstance3D.new()
+	box.name = "Box"
+	box.mesh = BoxMesh.new()
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shaders/chalk.gdshader")
+	box.material_override = sm
+	var holder := Node3D.new()
+	holder.name = "Holder"
+	holder.add_child(box)
+	var plain := MeshInstance3D.new()
+	plain.mesh = BoxMesh.new()
+	plain.material_override = StandardMaterial3D.new()
+	holder.add_child(plain)
+	var lbl := GameSession.warm_label(holder)
+	check(lbl.begins_with("Holder (") and lbl.contains("chalk") and lbl.contains("standard"), "a warm-up step names its shaders: %s" % lbl)
+	holder.free()
+	var sum := GameSession.warm_summary([["a", 5.0], ["b", 900.4], ["c", 40.0]], 1000, 2)
+	check(sum == "warm-up: 3 steps in 1000 ms; slowest: b 900 ms, c 40 ms", "the summary lists the slowest first: %s" % sum)
 
 
 func test_visual_switches() -> void:

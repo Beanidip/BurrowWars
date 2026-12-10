@@ -95,7 +95,9 @@ func warmup_models() -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for kind: String in ["cheese", "scrap", "stash", MoonCheese.BIG, MoonCheese.SIDE]:
 		out.append(_make_pickup(kind))   # (the moons bring their halo, star trail and marker)
+		out[-1].name = "Pickup %s" % kind
 	out.append(_make_express_deco())
+	out[-1].name = "Express tag"
 	return out
 
 
