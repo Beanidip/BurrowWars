@@ -12,6 +12,10 @@ var net_info: Dictionary = {}   # online client: the server's welcome
 var loading: LoadingScreen      # Main's loading screen, lifted once the world is meshed (null: mesh near the player now)
 var loaded := false             # the world is meshed and the match running
 var _built_at := 0             # msec the session started building (for the log)
+var _meshed_ms := -1           # msec after _built_at when every chunk was placed (for the log)
+var _load_frames := 0          # frames drawn behind the loading screen (for the log)
+var _load_slow := 0            # of those, frames over 100 ms (shader compiles, big uploads)
+var _load_worst := 0.0         # the longest of them, in seconds
 var m: Match
 var net: Node                   # NetServer when hosting, NetClient when joined
 var player: Rat
@@ -405,6 +409,7 @@ static func diorama_focus(world: VoxelWorld) -> Vector3:
 
 
 func _on_prebuilt() -> void:
+	_meshed_ms = Time.get_ticks_msec() - _built_at
 	_make_sheets(1000000)   # (any left)
 	m.auto_step = true
 	loaded = true
@@ -413,6 +418,8 @@ func _on_prebuilt() -> void:
 	else:
 		_warm_frame = -1
 	Log.info("match ready: %s, %d rats, map built in %d ms" % [String(settings.get("mode", "race")), m.rats.size(), Time.get_ticks_msec() - _built_at])
+	Log.info("loading: chunks placed by %d ms; %d frames drawn, %d over 100 ms, worst %d ms" % [
+		_meshed_ms, _load_frames, _load_slow, roundi(_load_worst * 1000.0)])
 	# A short buffer: the match is already running behind the cover, which
 	# lifts once frames have been steady for a moment (the first frames of a
 	# match draw everything for the first time).
@@ -477,6 +484,10 @@ func _process(delta: float) -> void:
 
 func _process_body(delta: float) -> void:
 	if loading != null and is_instance_valid(loading) and m != null:
+		_load_frames += 1
+		if delta > 0.1:
+			_load_slow += 1
+		_load_worst = maxf(_load_worst, delta)
 		loading.progress = 0.3 + 0.7 * m.world.prebuild_progress
 		loading.stage = "Syncing..." if net is NetClient else "Folding the Paper..."
 		_make_sheets(12)
