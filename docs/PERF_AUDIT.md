@@ -612,3 +612,73 @@ shadow settings.
 Screenshots before and after (rats of both teams with hats, the base, cut
 cardboard) match: same hats, team colours, edges and corner shading.
 
+
+## 12. Chalk depth test, Menagerie night budget, warm-ups (2026-12-10)
+
+Same machine and software renderer as section 11, so compare columns, not
+absolute frame rates. Before = `6c8ef2e`, After = `6b731de`, both run twice,
+alternating.
+
+### Menagerie night, 60 machines (`tests/dev/perf_bench.tscn`, `MACHINES=60 KEEP=1`, Papercraft)
+
+`KEEP=1` heals the machines every frame so both builds measure the same crowd
+(53-57 alive). Without it the numbers can't be compared: the builds kill
+machines at different rates, so one ends with 3 alive and the other with 24.
+
+| Per frame | Before (2 runs) | After (2 runs) |
+|---|---|---|
+| Machine thinking (`minds`) | 16.1 / 17.1 ms | 5.7 / 6.7 ms |
+| Machine bodies (movement) | 23.3 / 23.1 ms | 21.7 / 23.1 ms |
+| Whole Menagerie step | 52.2 / 52.8 ms | 39.3 / 43.1 ms |
+| Physics | 11.0 / 10.9 ms | 8.7 / 9.5 ms |
+| Draw calls | 845 / 891 | 728 / 717 |
+| Objects drawn | 1115 / 1157 | 1008 / 1001 |
+| Frame (software renderer) | 165.4 / 165.3 ms | 147.2 / 158.7 ms |
+| Day, no machines: draw calls | 296 / 303 | 300 / 300 |
+
+Thinking costs about a third (20 Hz staggering); bodies still move every tick,
+so they barely change. About 120-170 fewer draw calls at night come from the
+batched eye halos and contact blobs and the merged sentry and cylinder parts.
+The day scene is unchanged, as expected.
+
+### 16-bot race (`tests/dev/stutter_hunt.tscn`, `MODE=race SIZE=8 SECS=60`, Papercraft)
+
+| | Before (2 runs) | After (2 runs) |
+|---|---|---|
+| Frame p95 | 11.3 / 10.5 ms | 10.8 / 11.4 ms |
+| Frame p99 | 15.0 / 13.3 ms | 12.8 / 14.0 ms |
+| Worst single bot in one frame | 16.0 / 13.7 ms | 6.7 / 9.1 ms |
+| All bots, worst frame | 17.2 / 15.7 ms | 11.0 / 26.9 ms |
+| All bots, average | 0.60 / 0.53 ms | 0.57 / 0.65 ms |
+
+Halving `BOT_PLAN_SLICE` (240 -> 120 cells a tick) roughly halves the worst
+single-bot spike. The worst all-bots frame is mixed: one After run had a 26.9
+ms frame, which this shared machine can produce on its own. Route search was
+not moved to a worker thread: `BotPath` reads the live world, and a frozen
+snapshot of a 128 x 64 x 128 grid per search would cost more than the slice it
+saves. Revisit if real-hardware logs still show bot spikes.
+
+### Chalk check (`tests/dev/chalk_shot.tscn`, shots 08 and 09)
+
+From above, an underground route is hidden by the ground over it; inside the
+tunnel its dashes show on the floor. No chalk draws through terrain.
+
+### Other changes in this round (not separately measured)
+
+- `_warm_shaders` also draws a ping pin, a chalk quad, the Capture the Cheese
+  pedestal, wheel, spotlight and trail, the paper airplane, a crystal halo and
+  four Label3D variants while the loading screen is up.
+- Positional shadow atlas 0 (no omni or spot light casts shadows), also on the
+  loading screen's diorama view; `max_lights_per_object` 16; Papercraft
+  `crystal_lights` 6, `eye_lights` 8.
+- The crumpled-paper overlay updates only the blocks that change: an 80-block
+  TNT blast writes 80 slots instead of rebuilding every damaged block.
+- Clouds, backdrop trees and the logo are VRAM-compressed (DXT5/ETC2 with
+  mipmaps); the pixel-art effect sheets stay lossless.
+
+### Benchmark from an exported build
+
+`BurrowWars.x86_64 -- --bench --bench-quick` from a Linux release export runs
+all four levels and writes `user://bench/bench_<date>.txt`. Release builds
+don't count Godot's own memory, so the RAM column now shows the process's
+resident memory on Linux and "-" on Windows and macOS instead of 0.

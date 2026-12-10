@@ -215,11 +215,11 @@ func _record() -> void:
 		"draws": _draws / n, "prims": _prims / n,
 		"vram": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		"tex": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
-		"ram": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		"ram": ram_mb(),
 	}
 	_results.append(r)
-	print("VBENCH view=%s level=%s off=%s fps=%.1f low1=%.1f ms=%.2f median=%.2f gpu=%.2f draws=%d prims=%d vram=%.1f tex=%.1f ram=%.1f" % [
-		r.view, r.level, r.off if r.off != "" else "-", r.fps, r.low1, r.ms, r.median, r.gpu, roundi(r.draws), roundi(r.prims), r.vram, r.tex, r.ram])
+	print("VBENCH view=%s level=%s off=%s fps=%.1f low1=%.1f ms=%.2f median=%.2f gpu=%.2f draws=%d prims=%d vram=%.1f tex=%.1f ram=%s" % [
+		r.view, r.level, r.off if r.off != "" else "-", r.fps, r.low1, r.ms, r.median, r.gpu, roundi(r.draws), roundi(r.prims), r.vram, r.tex, _mb(r.ram)])
 
 
 func report() -> String:
@@ -244,9 +244,9 @@ func report() -> String:
 			if r.off == "" and r != base:
 				continue
 			var name := "all on" if r.off == "" else ("all switches off" if r.off == "*" else "off: " + VisualSwitches.label(r.off))
-			out.append("%-48s %8.1f %8.1f %8.2f %8s %8s %7d %7s %8.1f %8.1f" % [name.left(48), r.fps, r.low1, r.ms,
+			out.append("%-48s %8.1f %8.1f %8.2f %8s %8s %7d %7s %8.1f %8s" % [name.left(48), r.fps, r.low1, r.ms,
 				"" if r == base else "%+.2f" % (base.ms - r.ms), "%.2f" % r.gpu if r.gpu >= 0.0 else "-",
-				roundi(r.draws), "" if r == base else "%+d" % roundi(base.draws - r.draws), r.vram, r.ram])
+				roundi(r.draws), "" if r == base else "%+d" % roundi(base.draws - r.draws), r.vram, _mb(r.ram)])
 	out.append("")
 	out.append("Graphics levels, every switch on")
 	out.append("%-10s %-12s %8s %8s %8s %8s %7s %9s %8s %8s" % ["view", "level", "avg fps", "1% low", "ms", "gpu ms", "draws", "prims", "VRAM MB", "RAM MB"])
@@ -255,8 +255,10 @@ func report() -> String:
 			var r := _find(String(v[0]), lv, "", true)
 			if r.is_empty():
 				continue
-			out.append("%-10s %-12s %8.1f %8.1f %8.2f %8s %7d %9d %8.1f %8.1f" % [r.view, FrameRecorder.LEVEL_NAMES.get(lv, lv), r.fps, r.low1, r.ms,
-				"%.2f" % r.gpu if r.gpu >= 0.0 else "-", roundi(r.draws), roundi(r.prims), r.vram, r.ram])
+			out.append("%-10s %-12s %8.1f %8.1f %8.2f %8s %7d %9d %8.1f %8s" % [r.view, FrameRecorder.LEVEL_NAMES.get(lv, lv), r.fps, r.low1, r.ms,
+				"%.2f" % r.gpu if r.gpu >= 0.0 else "-", roundi(r.draws), roundi(r.prims), r.vram, _mb(r.ram)])
+	out.append("")
+	out.append("RAM MB is Godot's own count in debug builds and the whole process (resident) in release builds on Linux; \"-\" where neither is available.")
 	return "\n".join(out) + "\n"
 
 
@@ -315,3 +317,22 @@ func _finish() -> void:
 		get_tree().quit()
 	else:
 		queue_free()
+
+
+## Memory in MB: Godot's static count (debug builds track it; release
+## builds report 0), else the process's resident memory on Linux, else -1.
+static func ram_mb() -> float:
+	var st := Performance.get_monitor(Performance.MEMORY_STATIC)
+	if st > 0.0:
+		return st / 1048576.0
+	if OS.get_name() == "Linux":
+		var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+		if f:
+			for line in f.get_as_text().split("\n"):
+				if line.begins_with("VmRSS:"):
+					return float(line.substr(6).strip_edges().split(" ")[0]) / 1024.0
+	return -1.0
+
+
+static func _mb(v: float) -> String:
+	return "%.1f" % v if v >= 0.0 else "-"
