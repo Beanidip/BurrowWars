@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - Shader compile probe, compile-friendly terrain shader (`a1-sauce`)
+
+Why: 23-35 s loads on an AMD Radeon 890M (Windows, OpenGL and ANGLE); see `docs/PERF_AUDIT.md` section 13.
+
+| Change | Files |
+|---|---|
+| `-- --shader-probe`: times each shader's first draw (colour, shadow and lamp passes), counts the shader cache, writes `user://bench/probe_<date>.txt` and quits | `scripts/ui/shader_probe.gd` (new), `scripts/core/main.gd` |
+| Terrain shader: no derivatives inside per-pixel branches (line width worked out once, bump derivatives taken before the detail branch); looks the same | `assets/shaders/terrain.gdshader`; the old one kept for the probe as `assets/shaders/probe/terrain_before.gdshader` |
+| Loading stats and the F3 readout use the real clock (Godot's smoothed delta hid multi-second frames); the log lists each loading stage | `scripts/match/game_session.gd`, `scripts/world/voxel_world.gd`, `scripts/ui/perf_readout.gd` |
+| Test `shader_probe` | `tests/test_runner.gd` |
+
 ## Unreleased - Chalk depth test, Menagerie night budget, warm-ups (`a1-sauce`)
 
 Before / After numbers: `docs/PERF_AUDIT.md` section 12.

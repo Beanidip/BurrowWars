@@ -98,8 +98,10 @@ float seg(vec2 p, vec2 a, vec2 b) {
 }
 
 // a soft line mask: 1 on the line, 0 away from it
-float line_mask(float d, float w) {
-	float aa = fwidth(d) + 0.002;
+float line_mask(float d, float w, float aa) {
+	// (aa: the pixel footprint, measured once at the top of fragment(): a
+	// derivative here, inside the per-block branches, makes Direct3D's and
+	// AMD's shader compilers flatten every branch, a 15-20 s compile)
 	return 1.0 - smoothstep(w, w + aa, d);
 }
 
@@ -108,12 +110,12 @@ const vec3 KRAFT = vec3(1.62, 1.74, 1.66);   // dirt colour -> a tan kraft board
 
 // a cut edge of corrugated card: flat liner sheets with the wavy fluted
 // medium running between them, layers rows to a block
-vec3 corrugated(vec3 col, vec2 g, float layers, float detail) {
+vec3 corrugated(vec3 col, vec2 g, float layers, float detail, float aa) {
 	float row = floor(g.y * layers);
 	float ly = fract(g.y * layers);
-	float liner = line_mask(min(ly, 1.0 - ly), 0.09);
+	float liner = line_mask(min(ly, 1.0 - ly), 0.09, aa);
 	float wave = 0.5 + 0.36 * sin((g.x + 0.37 * row) * 6.2831 * 6.0);
-	float medium = line_mask(abs(ly - wave), 0.05);
+	float medium = line_mask(abs(ly - wave), 0.05, aa);
 	float hollow = 0.66 + 0.26 * smoothstep(0.0, 0.5, abs(ly - wave));   // the shadowy flutes either side
 	col *= mix(0.93, hollow, detail);
 	col = mix(col, col * 1.3, medium * detail);
@@ -193,7 +195,7 @@ float corr_h(vec2 g, float layers) {
 
 // a face of corrugated card: as made, the smooth kraft liner (soft long
 // wrinkles); cut open, the fluted inside - and round a cut, the torn liner
-vec3 card_face(vec3 col, vec2 g, vec2 p, bool side, float dug, float corner_d, float layers, float detail, float bh, inout float height) {
+vec3 card_face(vec3 col, vec2 g, vec2 p, bool side, float dug, float corner_d, float layers, float detail, float bh, inout float height, float aa) {
 	if (dug < 0.5) {
 		// the board's outer skin: kraft liner with soft fibres and the odd
 		// crease (warmer on the cliff sides, sun-bleached on top); each box a
@@ -204,12 +206,12 @@ vec3 card_face(vec3 col, vec2 g, vec2 p, bool side, float dug, float corner_d, f
 		float fib = fbm(vec2(g.x * 3.0 + g.y * 9.0, g.y * 40.0));
 		height += (fib - 0.5) * 0.008;
 		col *= 0.97 + 0.06 * fib;                   // fibrous, not smooth plastic
-		float crease = line_mask(abs(fbm(g * 0.6 + bh * 7.0) - 0.5), 0.015);
+		float crease = line_mask(abs(fbm(g * 0.6 + bh * 7.0) - 0.5), 0.015, aa);
 		height -= crease * 0.003;
 		return col;
 	}
 	if (side) {
-		col = corrugated(col, g, layers, detail);
+		col = corrugated(col, g, layers, detail, aa);
 		height += (corr_h(g, layers) - 1.0) * 0.05 * detail;
 	} else {
 		// looking down on the flutes where the liner has been peeled away
@@ -227,7 +229,7 @@ vec3 card_face(vec3 col, vec2 g, vec2 p, bool side, float dug, float corner_d, f
 }
 
 // now and then a block is patched with an X of masking tape
-vec3 tape_patch(vec3 col, vec2 p, float bh, float detail, inout float tape_h) {
+vec3 tape_patch(vec3 col, vec2 p, float bh, float detail, inout float tape_h, float aa) {
 	if (bh < 0.965 || detail < 0.05) return col;
 	float k = fract(bh * 37.0);
 	vec2 c = vec2(0.35 + 0.3 * k, 0.4 + 0.25 * fract(bh * 91.0));
@@ -237,11 +239,11 @@ vec3 tape_patch(vec3 col, vec2 p, float bh, float detail, inout float tape_h) {
 	float t1 = seg(p, c - d1, c + d1);
 	float t2 = seg(p, c - d2, c + d2);
 	float t = min(t1, t2);
-	float on = line_mask(t, 0.055);
+	float on = line_mask(t, 0.055, aa);
 	vec3 tape = vec3(0.93, 0.86, 0.66) * (0.96 + 0.06 * vnoise(p * 40.0));
 	tape_h += on * 0.012;
 	col = mix(col, tape, on * 0.9 * detail);
-	col *= 1.0 - 0.18 * line_mask(abs(t - 0.055), 0.008);   // its edges
+	col *= 1.0 - 0.18 * line_mask(abs(t - 0.055), 0.008, aa);   // its edges
 	return col;
 }
 
@@ -266,6 +268,7 @@ void fragment() {
 	vec2 g = side ? vec2(abs(n.x) > 0.5 ? world_pos.z : world_pos.x, world_pos.y) : world_pos.xz;
 	vec2 p = side ? vec2(abs(n.x) > 0.5 ? loc.z : loc.x, loc.y) : loc.xz;
 	float bh = hash13(cell);                        // one random number per block
+	float aa = 0.002 + 0.75 * length(fwidth(g));    // the pixel's footprint, for line_mask
 
 	// the neighbourhood, baked into the mesh (ChunkMesher._face_key)
 	vec3 t1 = side ? (abs(n.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)) : vec3(1.0, 0.0, 0.0);
@@ -321,12 +324,12 @@ void fragment() {
 
 	if (code == CARDBOARD || code == BEDROCK || code == WALL) {
 		if (code == CARDBOARD) col *= KRAFT;
-		col = card_face(col, g, p, side, dug, corner_d, code == BEDROCK ? 2.0 : 3.0, detail, bh, height);
-		if (code == CARDBOARD && dug < 0.5) col = tape_patch(col, p, bh, detail, height);
+		col = card_face(col, g, p, side, dug, corner_d, code == BEDROCK ? 2.0 : 3.0, detail, bh, height, aa);
+		if (code == CARDBOARD && dug < 0.5) col = tape_patch(col, p, bh, detail, height, aa);
 		if (side && dug < 0.5 && code != BEDROCK) col = box_edges(col, g, p, lip_open, open_l, open_r, detail, height);
 		if (code == WALL) {
-			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.15, 0.85)), 0.045);   // split-pin fasteners
-			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.85, 0.15)), 0.045);
+			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.15, 0.85)), 0.045, aa);   // split-pin fasteners
+			col *= 1.0 - 0.35 * line_mask(length(p - vec2(0.85, 0.15)), 0.045, aa);
 		}
 		if (code == BEDROCK) outline = 0.4;
 	} else if (code == GRASS) {
@@ -339,7 +342,7 @@ void fragment() {
 			float sc = sqrt(max(0.0, 1.0 - pow(2.0 * fu - 1.0, 2.0)));
 			float cut = (lip_open > 0.5 ? 0.80 : 0.84) - 0.12 * sc;
 			if (dug > 0.5) cut = 0.9 - 0.05 * sc;     // a cut through grass leaves just a thin green skin
-			vec3 dirt = card_face(vec3(0.47, 0.31, 0.20) * KRAFT * (dot(base, vec3(0.333)) / 0.423), g, p, true, dug, corner_d, 3.0, detail, bh, height);
+			vec3 dirt = card_face(vec3(0.47, 0.31, 0.20) * KRAFT * (dot(base, vec3(0.333)) / 0.423), g, p, true, dug, corner_d, 3.0, detail, bh, height, aa);
 			if (flags == 1) dirt *= clamp(0.62 + 0.38 * cell.y / 28.0, 0.62, 1.0);
 			if (dug < 0.5) dirt = box_edges(dirt, g, p, 0.0, open_l, open_r, detail, height);
 			float on_felt = smoothstep(cut - 0.004, cut + 0.004, p.y);
@@ -365,7 +368,7 @@ void fragment() {
 		// grey painted card: dry-brush strokes and pencilled cracks; cut open,
 		// it is grey board with the same fluted inside
 		if (dug > 0.5) {
-			col = card_face(col * 0.95, g, p, side, 1.0, corner_d, 2.0, detail, bh, height);
+			col = card_face(col * 0.95, g, p, side, 1.0, corner_d, 2.0, detail, bh, height, aa);
 		}
 		col *= 0.9 + 0.16 * fbm(vec2(g.x * 3.0 + g.y * 5.0, g.y * 1.5));
 		if (bh > 0.35) {
@@ -374,8 +377,8 @@ void fragment() {
 			vec2 c = vec2(0.85 - 0.2 * fract(bh * 13.0), 0.12);
 			float crack = min(seg(p, a, b), seg(p, b, c));
 			crack = min(crack, seg(p, b, b + vec2(0.25, 0.08)));
-			col *= 1.0 - 0.45 * line_mask(crack, 0.012);
-			height -= 0.012 * line_mask(crack, 0.02);
+			col *= 1.0 - 0.45 * line_mask(crack, 0.012, aa);
+			height -= 0.012 * line_mask(crack, 0.02, aa);
 		}
 	} else if (code == FOIL) {
 		// scrap: the original scrap picture remade as cut paper and foil pieces
@@ -398,19 +401,19 @@ void fragment() {
 		// dark folded cardstock: one crease across each face
 		float diag = bh > 0.5 ? p.x - p.y : p.x + p.y - 1.0;
 		col *= diag > 0.0 ? 1.25 : 0.85;
-		col += vec3(0.08, 0.05, 0.12) * line_mask(abs(diag), 0.015);
+		col += vec3(0.08, 0.05, 0.12) * line_mask(abs(diag), 0.015, aa);
 	} else if (code == STICKS) {
 		// painted craft sticks, side by side
 		float across = side ? g.x : g.y + g.x * 0.0;
 		float k = fract(across * 3.0);
 		float idx = floor(across * 3.0);
 		col *= 0.9 + 0.18 * hash12(vec2(idx, cell.y));
-		col *= 1.0 - 0.45 * line_mask(min(k, 1.0 - k), 0.045);
+		col *= 1.0 - 0.45 * line_mask(min(k, 1.0 - k), 0.045, aa);
 		col *= 0.95 + 0.08 * sin((side ? g.y : g.x) * 40.0 + idx * 3.0);   // wood grain
 		outline = 0.3;
 	} else if (code == CELLOPHANE) {
 		// glossy cellophane: bright streaks and a clear edge
-		float streak = line_mask(abs(fract((g.x + g.y) * 1.2 + bh) - 0.5), 0.06);
+		float streak = line_mask(abs(fract((g.x + g.y) * 1.2 + bh) - 0.5), 0.06, aa);
 		col = mix(col, vec3(1.0), 0.35 * streak);
 		col *= 1.0 + 0.25 * (1.0 - smoothstep(0.0, 0.12, edge));
 		outline = 0.08;
@@ -457,7 +460,7 @@ void fragment() {
 			float r = 0.08 + 0.08 * hash13(cell + float(i) * 9.3);
 			float d = length(p - c);
 			col *= d < r ? 0.72 + 0.2 * smoothstep(r * 0.2, r, length(p - c - vec2(0.03, -0.03))) : 1.0;
-			col *= 1.0 - 0.4 * line_mask(abs(d - r), 0.008);
+			col *= 1.0 - 0.4 * line_mask(abs(d - r), 0.008, aa);
 		}
 		emit = col * 0.18;
 		outline = 0.3;
@@ -476,9 +479,9 @@ void fragment() {
 		// paper bricks, chalk mortar
 		float row = floor(g.y * 4.0);
 		float bx = g.x * 2.0 + (mod(row, 2.0) * 0.5);
-		float mortar = min(line_mask(min(fract(g.y * 4.0), 1.0 - fract(g.y * 4.0)), 0.06),
+		float mortar = min(line_mask(min(fract(g.y * 4.0), 1.0 - fract(g.y * 4.0)), 0.06, aa),
 				1.0);
-		mortar = max(mortar, side ? line_mask(min(fract(bx), 1.0 - fract(bx)), 0.03) : 0.0);
+		mortar = max(mortar, side ? line_mask(min(fract(bx), 1.0 - fract(bx)), 0.03, aa) : 0.0);
 		col *= 0.92 + 0.16 * hash12(vec2(floor(bx), row));
 		col = mix(col, vec3(0.92, 0.88, 0.80), 0.75 * mortar);
 		height -= 0.015 * mortar;
@@ -492,7 +495,7 @@ void fragment() {
 		facet_n = normalize(n + tdir * (0.32 + 0.2 * bh));
 		vec3 pal = bh < 0.34 ? vec3(0.38, 0.60, 0.26) : (bh < 0.67 ? vec3(0.56, 0.66, 0.24) : vec3(0.24, 0.50, 0.32));
 		col = mix(col, pal * (dot(base, vec3(0.333)) / 0.32), 0.75);
-		col *= 1.0 - 0.28 * line_mask(abs(abs(d.x) - abs(d.y)), 0.01) * detail;   // the folds
+		col *= 1.0 - 0.28 * line_mask(abs(abs(d.x) - abs(d.y)), 0.01, aa) * detail;   // the folds
 		outline = 0.3;
 	} else if (code == SHROOM_CAP) {
 		// painted cap with white dots
@@ -501,7 +504,7 @@ void fragment() {
 			float d = length(p - c);
 			float r = 0.12 + 0.06 * hash13(cell * 1.3 + float(i));
 			col = mix(col, vec3(0.98, 0.95, 0.88), step(d, r));
-			col *= 1.0 - 0.35 * line_mask(abs(d - r), 0.008);
+			col *= 1.0 - 0.35 * line_mask(abs(d - r), 0.008, aa);
 		}
 	} else if (code == SHROOM_STEM) {
 		// rolled paper: soft stripes
@@ -510,14 +513,14 @@ void fragment() {
 		// cut-paper crystal facets, glowing
 		float facet = step(p.x, p.y) + step(1.0 - p.x, p.y) * 0.5;
 		col *= 0.8 + 0.3 * facet;
-		col *= 1.0 - 0.3 * line_mask(min(abs(p.x - p.y), abs(1.0 - p.x - p.y)), 0.012);
+		col *= 1.0 - 0.3 * line_mask(min(abs(p.x - p.y), abs(1.0 - p.x - p.y)), 0.012, aa);
 		emit = col * (0.8 + 0.18 * sin(TIME * 2.2 + world_pos.x * 0.8 + world_pos.z * 0.6 + world_pos.y * 0.5));   // (a slow shimmer)
 	} else if (code == TNT) {
 		// red paper wrap with a cream label round the middle
 		if (side) {
 			float band = step(0.38, p.y) * step(p.y, 0.62);
 			col = mix(col, vec3(0.95, 0.9, 0.78), band);
-			col *= 1.0 - 0.4 * line_mask(min(abs(p.y - 0.38), abs(p.y - 0.62)), 0.012);
+			col *= 1.0 - 0.4 * line_mask(min(abs(p.y - 0.38), abs(p.y - 0.62)), 0.012, aa);
 		}
 	} else if (code == PAPER) {
 		// construction paper: fibres and nothing else
@@ -529,21 +532,24 @@ void fragment() {
 	col *= 1.0 - grain + 2.0 * grain * vnoise(world_pos.xz * 31.0 + world_pos.y * 17.0);
 	// real corners only: a crisp cut line with a lighter worn band inside it
 	if (code != PLAIN && flags != 0) {
-		col *= 1.0 + 0.1 * line_mask(abs(corner_d - 0.04), 0.025) * detail;
-		col *= 1.0 - outline * line_mask(corner_d, 0.018);
+		col *= 1.0 + 0.1 * line_mask(abs(corner_d - 0.04), 0.025, aa) * detail;
+		col *= 1.0 - outline * line_mask(corner_d, 0.018, aa);
 	}
 	col *= ao;
 	col *= 1.0 - 0.4 * pom_depth;                   // deep in the flutes it is dark
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 	// bump: the paper's relief shades it (surface-gradient bump mapping, no tangents needed)
 	vec3 nb = n;
+	// (derivatives outside the branch, for the same reason as line_mask's aa)
+	vec3 dpdx = dFdx(world_pos);
+	vec3 dpdy = dFdy(world_pos);
+	float dhx = dFdx(height);
+	float dhy = dFdy(height);
 	if (detail > 0.01 && flags != 0) {
-		vec3 dpdx = dFdx(world_pos);
-		vec3 dpdy = dFdy(world_pos);
 		vec3 r1 = cross(dpdy, n);
 		vec3 r2 = cross(n, dpdx);
 		float det = dot(dpdx, r1);
-		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+		vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
 		nb = normalize(abs(det) * n - grad * bump_strength * detail);
 	}
 	if (facet_n != vec3(0.0)) nb = facet_n;

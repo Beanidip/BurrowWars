@@ -24,6 +24,9 @@ func _ready() -> void:
 		dedicated.options = args
 		add_child(dedicated)
 		return
+	if ShaderProbe.wanted():   # (-- --shader-probe: time each shader's compile, then quit)
+		add_child(ShaderProbe.new())
+		return
 	var bench := VisualBench.cmdline()
 	if not bench.is_empty():   # (-- --bench: the visual benchmark, then quit)
 		bench["quit"] = true

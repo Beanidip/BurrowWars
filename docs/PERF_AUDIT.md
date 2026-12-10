@@ -685,3 +685,65 @@ tunnel its dashes show on the floor. No chalk draws through terrain.
 all four levels and writes `user://bench/bench_<date>.txt`. Release builds
 don't count Godot's own memory, so the RAM column now shows the process's
 resident memory on Linux and "-" on Windows and macOS instead of 0.
+
+## 13. Slow loads on AMD's OpenGL driver; the shader probe (2026-12-10)
+
+### What the user's laptop showed
+
+Windows, Ryzen AI 9 HX 370, Radeon 890M, AMD OpenGL driver 26.11.2. The
+benchmark race took 23-24 s to load, the same on a second run, and switching
+to Smooth froze for 250-320 ms. The loading log (`GameSession` "loading:"
+lines) split it up:
+
+| Stage | Time |
+|---|---|
+| Scene set-up | 0.2 s |
+| 256 chunks meshed on 12 worker threads | 0.5 s |
+| Meshes added to the world | 0.08 s |
+| Rat sheets | 0.2 s |
+| **Frames drawn while loading** | **9 frames in 23 s** |
+
+Through ANGLE (`--rendering-driver opengl3_angle`, GL on Direct3D 11) the load
+was 35 s, almost all of it two frames: 19.4 s at 6 % and 14.8 s at 30 %. The
+game's own work takes under a second; the rest is the driver compiling
+shaders the first time they're drawn (the Compatibility renderer compiles on
+first draw). Godot keeps compiled shaders in `user://shader_cache`, but the
+second run was no faster, so on that machine the cache isn't helping.
+
+The loading stats used Godot's smoothed `delta`, which hid the 2-s frames
+(worst reported 131 ms). They and the F3 readout now use the real clock.
+
+### Suspect: the Papercraft terrain shader
+
+`terrain.gdshader` is 565 lines with four loops, three times the next shader.
+Its anti-aliased line helper called `fwidth` inside per-pixel branches (22
+calls), and the bump step called `dFdx`/`dFdy` inside the detail branch.
+Derivatives inside branches that differ per pixel force the D3D compiler
+(ANGLE's fxc) to flatten every branch, and can do the same to other drivers.
+The shader now works out the line width once at the top of the fragment and
+passes it down, and takes the bump derivatives before the branch. Screenshots
+of all 12 `paper_showcase` views match the old shader apart from edge
+anti-aliasing and animation. The old shader ships as
+`assets/shaders/probe/terrain_before.gdshader`, used only by the probe.
+
+### The shader probe
+
+`BurrowWars -- --shader-probe` skips the menu, draws each of the game's shaders
+on a box (plus the sky and the tilt-shift), and times the first frame of each
+of three steps: colour pass, shadow pass, and lit by a lamp (each is a
+separate compile in the Compatibility renderer). It counts the shader cache's
+files before and after, writes `user://bench/probe_<date>.txt`, and quits.
+
+This machine (llvmpipe, software GL), first run then second:
+
+| | First run | Second run |
+|---|---|---|
+| Shader cache files | 4 -> 26 | 26 -> 26 |
+| All shaders, total | 9.1 s | 3.0 s |
+| Terrain (now / before) | 1.3 / 1.2 s | |
+| Standard material | 0.7 s | |
+
+The shadow step costs almost nothing here; the lamp step is a full second
+compile of each shader. On the AMD laptop the probe will show whether the
+terrain shader is the one taking 15-19 s, whether the compile-friendly
+version helps, and whether the driver lets Godot save its cache.
