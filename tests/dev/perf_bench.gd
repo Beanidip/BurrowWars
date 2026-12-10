@@ -3,6 +3,7 @@ extends Node
 ## ARENA=<id> picks a themed arena, LEVEL=low|medium|lite|high the graphics level. Prints per scenario: frame ms, process ms, physics ms, draw calls, primitives,
 ## objects, and the Menagerie's own step cost.
 ##   MACHINES=80  QUALITY=high|medium|low (if the setting exists)
+##   KEEP=1: machines are healed every frame, so the count holds through the measurement
 
 var s: GameSession
 var main: Node
@@ -21,8 +22,13 @@ func measure(label: String, frames := 240) -> void:
 	var mm0: int = mm.perf[0]
 	var think0: int = mm.perf[2]
 	var body0: int = mm.perf[3]
+	var keep := OS.get_environment("KEEP") != ""   # (KEEP=1: machines can't be destroyed, so the count holds for a fair before/after)
 	for i in frames:
 		await get_tree().process_frame
+		if keep:
+			for a: Automaton in mm.autos:
+				a.hp = a.max_hp
+				a.pumps = 0.0
 		proc += Performance.get_monitor(Performance.TIME_PROCESS)
 		phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
 		draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
