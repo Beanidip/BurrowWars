@@ -45,6 +45,12 @@ var _pre_lock: Mutex
 var _pre_task := -1
 var _pre_snap: VoxelWorld
 var _pre_next := 0
+var _pre_done := 0
+## Loading-screen timings for the log: chunk count, when the workers finished
+## meshing and the last chunk went in (msec since start_prebuild), the time
+## spent placing chunks on the main thread, the slowest one, and how many
+## frames found the next chunk not meshed yet.
+var pre_stats := {}
 # runtime re-meshing after edits: batches of dirty chunks meshed on worker threads
 static var remesh_batch := 12     # dirty chunks meshed per worker batch (Graphics "remesh_batch")
 static var remesh_place := 12     # finished chunk meshes put in per frame (Graphics "remesh_place": 2 on Potato)
@@ -661,6 +667,9 @@ func start_prebuild(centre: Vector3) -> void:
 	_pre_results.resize(_pre_keys.size())
 	_pre_lock = Mutex.new()
 	_pre_next = 0
+	_pre_done = 0
+	pre_stats = {"chunks": _pre_keys.size(), "t0": Time.get_ticks_msec(), "meshed": -1, "placed": -1,
+		"place_ms": 0, "worst_chunk": 0, "waits": 0}
 	prebuild_progress = 0.0
 	# high priority: Godot runs low-priority tasks on only about a third of its threads
 	_pre_task = WorkerThreadPool.add_group_task(_prebuild_one.bind(_pre_keys.duplicate(), _pre_snap), _pre_keys.size(), -1, true)
@@ -681,6 +690,9 @@ func _prebuild_one(i: int, keys: Array[Vector3i], snap: VoxelWorld) -> void:
 	var surfaces := ChunkMesher.build_arrays(snap, keys[i])
 	_pre_lock.lock()
 	_pre_results[i] = surfaces
+	_pre_done += 1
+	if _pre_done == keys.size():
+		pre_stats["meshed"] = Time.get_ticks_msec() - int(pre_stats.get("t0", 0))
 	_pre_lock.unlock()
 
 
@@ -692,11 +704,17 @@ func _prebuild_place() -> void:
 		_pre_results[_pre_next] = null
 		_pre_lock.unlock()
 		if surfaces == null:
+			pre_stats["waits"] = int(pre_stats.get("waits", 0)) + 1
 			break             # the workers haven't got to this one yet
+		var c0 := Time.get_ticks_msec()
 		_place_chunk(_pre_keys[_pre_next], surfaces)
+		var took := Time.get_ticks_msec() - c0
+		pre_stats["place_ms"] = int(pre_stats.get("place_ms", 0)) + took
+		pre_stats["worst_chunk"] = maxi(int(pre_stats.get("worst_chunk", 0)), took)
 		_pre_next += 1
 	prebuild_progress = float(_pre_next) / float(_pre_keys.size())
 	if _pre_next >= _pre_keys.size():
+		pre_stats["placed"] = Time.get_ticks_msec() - int(pre_stats.get("t0", 0))
 		_end_prebuild()
 		prebuilt.emit()
 

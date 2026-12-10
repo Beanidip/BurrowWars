@@ -16,6 +16,9 @@ var _meshed_ms := -1           # msec after _built_at when every chunk was place
 var _load_frames := 0          # frames drawn behind the loading screen (for the log)
 var _load_slow := 0            # of those, frames over 100 ms (shader compiles, big uploads)
 var _load_worst := 0.0         # the longest of them, in seconds
+var _load_hitches: Array[String] = []   # the first dozen of those slow frames: "340 ms at 12%"
+var _sheets_ms := 0            # time spent cutting the rats' shared sheets while loading
+var _load_t0 := 0              # msec the loading screen's world build began
 var m: Match
 var net: Node                   # NetServer when hosting, NetClient when joined
 var player: Rat
@@ -391,6 +394,7 @@ func _ready() -> void:
 		# the middle of the map first: the loading screen's diorama looks at it
 		var centre := diorama_focus(m.world)
 		loading.show_world(m.world, ctl.cam, centre)
+		_load_t0 = Time.get_ticks_msec() - _built_at
 		m.world.start_prebuild(centre)
 	else:
 		m.world.rebuild_near(player.position, 56.0)   # the rest of this big map streams in over the next frames
@@ -418,8 +422,13 @@ func _on_prebuilt() -> void:
 	else:
 		_warm_frame = -1
 	Log.info("match ready: %s, %d rats, map built in %d ms" % [String(settings.get("mode", "race")), m.rats.size(), Time.get_ticks_msec() - _built_at])
-	Log.info("loading: chunks placed by %d ms; %d frames drawn, %d over 100 ms, worst %d ms" % [
-		_meshed_ms, _load_frames, _load_slow, roundi(_load_worst * 1000.0)])
+	var ps: Dictionary = m.world.pre_stats
+	Log.info("loading: scene set up in %d ms; %d chunks meshed by the workers at +%d ms and placed by +%d ms (placing %d ms in all, slowest chunk %d ms, %d frames waited on the workers); rat sheets %d ms" % [
+		_load_t0, int(ps.get("chunks", 0)), int(ps.get("meshed", -1)), int(ps.get("placed", -1)),
+		int(ps.get("place_ms", 0)), int(ps.get("worst_chunk", 0)), int(ps.get("waits", 0)), _sheets_ms])
+	Log.info("loading: done at %d ms; %d frames drawn, %d over 100 ms, worst %d ms%s" % [
+		_meshed_ms, _load_frames, _load_slow, roundi(_load_worst * 1000.0),
+		("; slow frames: " + ", ".join(_load_hitches)) if not _load_hitches.is_empty() else ""])
 	# A short buffer: the match is already running behind the cover, which
 	# lifts once frames have been steady for a moment (the first frames of a
 	# match draw everything for the first time).
@@ -471,6 +480,7 @@ func _make_sheets(budget_ms: int) -> void:
 	var t0 := Time.get_ticks_msec()
 	while not _sheet_jobs.is_empty() and Time.get_ticks_msec() - t0 < budget_ms:
 		RatSprite.card_sheet(String(_sheet_jobs.pop_back()))
+	_sheets_ms += Time.get_ticks_msec() - t0
 
 
 var _tag_t := 0.0
@@ -487,6 +497,8 @@ func _process_body(delta: float) -> void:
 		_load_frames += 1
 		if delta > 0.1:
 			_load_slow += 1
+			if _load_hitches.size() < 12:
+				_load_hitches.append("%d ms at %d%%" % [roundi(delta * 1000.0), roundi(m.world.prebuild_progress * 100.0)])
 		_load_worst = maxf(_load_worst, delta)
 		loading.progress = 0.3 + 0.7 * m.world.prebuild_progress
 		loading.stage = "Syncing..." if net is NetClient else "Folding the Paper..."
