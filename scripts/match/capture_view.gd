@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 				_line_mesh.surface_add_vertex(h.position + Vector3(0, 0.6, 0))
 		# confetti trail while it travels
 		_trails[t].position = node.position
-		_trails[t].emitting = w.state != CaptureSystem.HOME
+		_trails[t].emitting = w.state != CaptureSystem.HOME and Graphics.trails()
 		# the stalemate spotlight (through walls) for good
 		_spots[t].visible = lit
 		if lit:
@@ -282,6 +282,7 @@ func _make_spotlight(team: int) -> Node3D:
 
 func _make_trail() -> CPUParticles3D:
 	var trail := CPUParticles3D.new()
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var chip := QuadMesh.new()
 	chip.size = Vector2.ONE * 0.14
 	var cm := StandardMaterial3D.new()

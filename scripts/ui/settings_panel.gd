@@ -69,6 +69,7 @@ func _video(headed: bool) -> void:
 		_choice_row("Window", "window_mode", Config.WINDOW_MODES, ["Windowed", "Fullscreen", "Exclusive fullscreen"])
 		_check("V-Sync (no tearing; caps the frame rate at the screen's)", "vsync")
 	_check("Quick tips: how-to notes above the pockets (what's in hand and how to use it, Open Workshop, pass the cheese)", "quick_tips")
+	_check("Performance readout: fps, frame time, draw calls and lights in the top-left corner (F3)", "perf_readout")
 	var fps_names: Array = []
 	for cap: int in Config.FPS_CAPS:
 		fps_names.append("No limit" if cap == 0 else "%d fps" % cap)

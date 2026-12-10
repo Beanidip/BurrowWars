@@ -46,11 +46,42 @@ func _exit_tree() -> void:
 	_cache.clear()
 
 
+const COOLDOWN := 0.05   # the same sound again within this many seconds is dropped (a volley of sentries, a big blast)
+const VOICES := 3        # at most this many copies of one sound at once
+
+var _last_at: Dictionary = {}   # sound -> when it last started (msec)
+var dropped := 0                # plays skipped by the cooldown or the voice cap (tests, perf readout)
+
+
+func allowed(sound: String, stream: AudioStream, now_ms: int) -> bool:
+	## The cooldown and the voice cap: lots of the same sound in one moment
+	## crackles and costs CPU on a weak machine, and adds nothing you can hear.
+	if now_ms - int(_last_at.get(sound, -100000)) < int(COOLDOWN * 1000.0):
+		return false
+	var playing := 0
+	for q in _players:
+		if q.playing and q.stream == stream:
+			playing += 1
+	return playing < VOICES
+
+
 func play(sound: String, volume_db := 0.0, pitch := 1.0, jitter := 0.08) -> void:
 	var stream := _load(DIR + sound + ".wav")
 	if stream == null:
 		return
+	var now := Time.get_ticks_msec()
+	if not allowed(sound, stream, now):
+		dropped += 1
+		return
+	_last_at[sound] = now
+	# a free player if there is one, else the oldest (round robin)
 	var p := _players[_next]
+	for k in POOL:
+		var q := _players[(_next + k) % POOL]
+		if not q.playing:
+			p = q
+			_next = (_next + k) % POOL
+			break
 	_next = (_next + 1) % POOL
 	p.stream = stream
 	p.volume_db = volume_db

@@ -427,3 +427,64 @@ already drops < -50 dB at `match_view.gd:536`).
 | No props | Yes: flowers hidden (`game_session.gd:93`) | Backdrop trees (140 `Sprite3D`) and clouds still drawn | Hide `PaperBackdrop` trees on Potato or make them a MultiMesh |
 | Machines drawn to | 40 blocks (`graphics.gd:29`) | - | - |
 | Tilt-shift blur | 0 taps on Potato | - | - |
+
+## 8. Applied (2026-12-10)
+
+What this pass changed, and what it measured. Same rig as section 1's timing run (llvmpipe
+software GL under xvfb, 1280x720, race, seed 4242, `tests/dev/look_shot.tscn`), so the
+numbers compare levels and before/after, not real hardware.
+
+| Level | Before: avg / worst ms, draws | After: avg / worst ms, draws |
+|---|---|---|
+| Papercraft (`high`) | 193.4 / 209.4, 664 | 192.1 / 228.1, 660 |
+| Paper Lite (`lite`) | 147.0 / 180.7, 600 | 139.0 / 151.7, 594 |
+| Smooth (`medium`) | 144.6 / 164.2, 601 | 133.8 / 151.5, 594 |
+| Potato (`low`) | 128.1 / 318.3, 361 | 104-118 / 117-157, 206-228 |
+| Potato, Menagerie day | - | 51.4 / 67.1, 155 (Papercraft: 134.9, 524) |
+
+The "worst" spikes of 300-730 ms on the old build (and on this build before the warm-up fix)
+were the first Moon Cheese drop at 45 s compiling the moon, ring and trail shaders mid-match.
+Fixed by adding them to the warm-up (below); five Potato windows in a row through that drop
+now peak at 157 ms. Screenshots of every level under `--rendering-driver opengl3`: no black
+screens, no missing materials, the HUD sharp at 0.75 render scale.
+
+**Every level (no visual change):** items 4.1 (shadows off on particles, smoke, trails,
+tracers, moon craters, staples, clip model, ping cards), 4.2 (crystal and machine-eye omni
+lights fade out over their last 6 blocks; none cast shadows), 4.3 (crystal lights keep their
+0.2 s re-sort, and now re-sort at once only when a glow block is added or removed), 4.4
+(cached smoke boxes, chip quads, one tracer mesh, one carried-cheese box, `FxSprite` tinted
+materials cached), 4.5 (HUD multiplier and target texts rebuilt only when they change;
+theme colour overrides only when different); section 5 items 6 (finished chunks go to
+`VoxelWorld._place_queue` and `remesh_place` are placed a frame; the next job waits),
+8 in part (machine re-routing staggered by uid; idle sentries retry after 0.1 s instead of
+every tick), 9 (crumb trail skips crumbs already gone) and 10 in part (warm-up now draws
+both moon cheeses with halo, trail and marker, the landing ring, the Express decoration and
+one crumpled-paper cell). Item 12 in part: mipmaps on the prop cut-outs (banners, clouds,
+flowers, trees, tufts) and the logo, whose materials already sampled with mipmaps.
+
+**Potato** (`Graphics.PROFILES["low"]`, all live-switchable): `render_scale` 0.75 (bilinear,
+3D only; the lower of this and the player's 3D resolution slider), sun `shadow_enabled =
+false` (no shadow pass at all) with ambient lifted to 0.56, no omni lights (unchanged),
+`BlobShadows` discs under rats and machines, depth fog and camera far plane at 85 blocks,
+no `PaperBackdrop`, `fx` 0.25 (particle amounts; no secondary scrap bursts), no star or
+wheel trails, MSAA and screen-space AA off, `remesh_batch` 4 and `remesh_place` 2. The
+lightweight `smooth` look was already Potato's.
+
+**Readout and caps:** F3 / Settings > Video "Performance readout" (`PerfReadout`): fps,
+frame ms, worst ms, draw calls, objects, lights, shadow casters, 3D scale, CPU and physics
+ms. `Sfx`: 0.05 s per-sound cooldown and at most 3 voices of one stream.
+
+**Checked, already fine:** Compatibility renderer everywhere (`project.godot`), FPS cap
+(0/30/60/90/120/144/165/240) and V-Sync in Settings > Display and saved; no post-processing
+exists to disable; crumb trail already one shadowless `MultiMeshInstance3D`; chalk routes
+already debounced, sliced and batched.
+
+**Left for review (changes the look or needs real-GPU numbers):** flowers and backdrop
+trees as MultiMesh (section 5 item 1, the biggest draw-call win on Papercraft), the
+Papercraft terrain shader budget (item 2), shadow atlas trims (item 3), merged machine
+models (item 4), a particle pool (item 5), Menagerie thinking at 20 Hz and the Hound O(N^2)
+count (item 8), bots off the main thread (item 7), indexed chunk meshes (item 11), VRAM
+compression for clouds, trees and the logo (item 12; never the pixel-art FX sheets), and
+the remaining warm-up gaps (ping pin, chalk, capture view, paper plane). Most textures are
+over the 256-512 px budget the request named (21 over 512 px: rat sheets 576x1296, FX
+sheets up to 1512x1610, the logo); shrinking them is an art decision for the redraw.

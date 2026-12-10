@@ -490,6 +490,9 @@ func _eye_lights(dt: float, night: float) -> void:
 		l.omni_range = EYE_LIGHT_RANGE
 		l.omni_attenuation = 1.6
 		l.shadow_enabled = false
+		l.distance_fade_enabled = true   # (fades out before it is dropped, and the renderer can skip it early)
+		l.distance_fade_begin = EYE_LIGHT_REACH - 6.0
+		l.distance_fade_length = 6.0
 		l.light_specular = 0.2
 		l.visible = false
 		add_child(l)
@@ -724,6 +727,7 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 			_box(staple, Vector3(w + 0.1, 0.05, 0.05), Vector3(0, h, 0), steel)
 			_box(staple, Vector3(0.05, h, 0.05), Vector3(-w * 0.5, h * 0.5, 0), steel)
 			_box(staple, Vector3(0.05, h, 0.05), Vector3(w * 0.5, h * 0.5, 0), steel)
+			_no_shadows(staple)
 			root.add_child(staple)
 		staple.visible = near
 	elif staple != null:
@@ -944,7 +948,16 @@ func _clip_model() -> Node3D:
 	_box(n, Vector3(0.01, 0.1, 0.01), Vector3(-0.04, 0.08, 0), Color(0.82, 0.82, 0.86))
 	_box(n, Vector3(0.01, 0.1, 0.01), Vector3(0.04, 0.08, 0), Color(0.82, 0.82, 0.86))
 	_box(n, Vector3(0.09, 0.01, 0.01), Vector3(0, 0.13, 0), Color(0.82, 0.82, 0.86))
+	_no_shadows(n)
 	return n
+
+
+static func _no_shadows(n: Node) -> void:
+	## Tiny parts (a clip, a staple) cast no shadow: nobody can see it, and it
+	## saves a draw in the shadow pass.
+	for c in n.get_children():
+		if c is GeometryInstance3D:
+			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _draw_mites(_mm: MenagerieSystem) -> void:
@@ -1009,6 +1022,7 @@ func _puff(pos: Vector3, c: Color, amount := 10, speed := 3.0, size := 0.12) -> 
 	if listener_far(pos):
 		return
 	var p := CPUParticles3D.new()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var key := "%s|%.2f" % [c.to_html(), size]
 	if not _puff_meshes.has(key):   # (one mesh per colour and size, shared by every puff)
 		var b := BoxMesh.new()
@@ -1016,7 +1030,7 @@ func _puff(pos: Vector3, c: Color, amount := 10, speed := 3.0, size := 0.12) -> 
 		b.material = _mat(c)
 		_puff_meshes[key] = b
 	p.mesh = _puff_meshes[key]
-	p.amount = amount
+	p.amount = Graphics.fx_amount(amount)
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.lifetime = 0.7
@@ -1051,7 +1065,8 @@ func _confetti(pos: Vector3) -> void:
 			_confetti_ramp.add_point(float(i) / float(CONFETTI.size() - 1), CONFETTI[i])
 		_confetti_ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
 	p.mesh = _confetti_mesh
-	p.amount = 46
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.amount = Graphics.fx_amount(46)
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.lifetime = 1.8
@@ -1075,19 +1090,24 @@ func _confetti(pos: Vector3) -> void:
 	get_tree().create_timer(2.2).timeout.connect(p.queue_free)
 
 
+var _tracer_mesh: BoxMesh
+
+
 func listener_far(pos: Vector3) -> bool:
 	return _cam_pos != Vector3.ZERO and _cam_pos.distance_to(pos) > 60.0
 
 
 func _tracer(a: Vector3, b: Vector3, c: Color) -> void:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	var len := a.distance_to(b)
-	bm.size = Vector3(0.05, 0.05, len)
-	mi.mesh = bm
+	if _tracer_mesh == null:   # (one unit-long box, stretched along z per shot)
+		_tracer_mesh = BoxMesh.new()
+		_tracer_mesh.size = Vector3(0.05, 0.05, 1.0)
+	mi.mesh = _tracer_mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = _mat(c, true)
 	add_child(mi)
 	mi.look_at_from_position((a + b) * 0.5, b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
+	mi.scale = Vector3(1.0, 1.0, maxf(a.distance_to(b), 0.01))
 	get_tree().create_timer(0.07).timeout.connect(mi.queue_free)
 
 

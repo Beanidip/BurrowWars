@@ -21,17 +21,68 @@ class_name Graphics
 ##   medium   smooth   1 split, 40 blocks      2048         yes       55 blocks           4
 ##   low      smooth   off                     -            no        40 blocks           0
 ## "tilt_taps": the loading screen's tilt-shift blur (9 / 5 / 5 / 0 taps; 0 = no blur).
+## Potato also (docs/PERF_AUDIT.md section 7): "fx" 0.25 (a quarter of each
+## burst's bits, no secondary debris), "trails" off (no confetti or star
+## trails), "render_scale" 0.75 (3D only; the HUD stays sharp; the player's
+## slider can only lower it), "far" 85 with depth fog closing in from 50, no
+## paper backdrop, flat "blobs" under rats and machines instead of sun shadows,
+## and "remesh_batch" 4 / "remesh_place" 2 chunks a frame.
 
 const PROFILES := {
-	"high": {"look": "paper", "shadows": 2, "shadow_dist": 70.0, "shadow_map": 4096, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0, "eye_lights": 12, "crystal_lights": 8, "tilt_taps": 9},
-	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5},
-	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5},
-	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0, "crystal_lights": 0, "tilt_taps": 0},
+	"high": {"look": "paper", "shadows": 2, "shadow_dist": 70.0, "shadow_map": 4096, "detail": 1.0, "near_grid": 70.0, "props": true, "model_range": 70.0, "eye_lights": 12, "crystal_lights": 8, "tilt_taps": 9, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
+	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
+	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
+	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0, "crystal_lights": 0, "tilt_taps": 0, "fx": 0.25, "trails": false, "render_scale": 0.75, "far": 85.0, "backdrop": false, "blobs": true, "remesh_batch": 4, "remesh_place": 2},
 }
 
 
 static func profile() -> Dictionary:
 	return PROFILES.get(String(Config.get_value("graphics")), PROFILES["medium"])
+
+
+static func fx() -> float:
+	## How many bits a burst, puff or confetti pop throws (1.0 = all of them).
+	return float(profile().get("fx", 1.0))
+
+
+static func fx_amount(n: int) -> int:
+	return maxi(1, roundi(n * fx()))
+
+
+static func render_scale() -> float:
+	## The 3D resolution: the player's slider, but never above the level's cap
+	## (Potato 0.75). The HUD is 2D and always full resolution.
+	return clampf(minf(float(Config.get_value("render_scale")), float(profile().get("render_scale", 1.0))), 0.5, 1.0)
+
+
+static func far() -> float:
+	## The camera's far plane (Potato 85; the rest 340, past the backdrop rings).
+	return float(profile().get("far", 340.0))
+
+
+static func apply_fog(e: Environment) -> void:
+	## Potato: plain depth fog that closes in from 50 to the 85-block far
+	## plane (nothing pops at the edge); the rest: the soft haze.
+	if far() < 200.0:
+		e.fog_mode = Environment.FOG_MODE_DEPTH
+		e.fog_depth_begin = far() - 35.0
+		e.fog_depth_end = far() - 1.0
+		e.fog_depth_curve = 1.0
+		e.fog_density = 1.0
+		e.ambient_light_energy = POTATO_AMBIENT   # (no shadow pass: Compatibility lights the far terrain a little dimmer)
+	else:
+		e.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+		e.fog_density = 0.0055
+		e.ambient_light_energy = AMBIENT
+
+
+const AMBIENT := 0.46
+const POTATO_AMBIENT := 0.56
+
+
+static func trails() -> bool:
+	## Confetti and star trails behind travelling cheese.
+	return bool(profile().get("trails", true))
 
 
 static func look() -> String:
@@ -46,11 +97,10 @@ static func smooth() -> bool:
 static func apply_sun(sun: DirectionalLight3D) -> void:
 	var p := profile()
 	var on := int(p["shadows"]) > 0
-	# Shadows off (Potato) still leaves the sun's shadows "on", but invisible
-	# and only 2 blocks deep, so the shadow pass draws next to nothing: with
-	# them really off, the Compatibility renderer lights distant terrain about
-	# a third dimmer, and the Potato look came out murky.
-	sun.shadow_enabled = true
+	# Potato turns the sun's shadows really off. The Compatibility renderer
+	# then lights distant terrain dimmer, so GameSession.apply_graphics lifts
+	# the ambient light a little on Potato to keep the look bright.
+	sun.shadow_enabled = on   # Potato: no shadow pass at all (the blob shadows stand in)
 	sun.shadow_opacity = 0.86 if on else 0.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if int(p["shadows"]) >= 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = float(p["shadow_dist"]) if on else 2.0

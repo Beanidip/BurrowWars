@@ -46,7 +46,9 @@ var _pre_task := -1
 var _pre_snap: VoxelWorld
 var _pre_next := 0
 # runtime re-meshing after edits: batches of dirty chunks meshed on worker threads
-const REMESH_BATCH := 12
+static var remesh_batch := 12     # dirty chunks meshed per worker batch (Graphics "remesh_batch")
+static var remesh_place := 12     # finished chunk meshes put in per frame (Graphics "remesh_place": 2 on Potato)
+var _place_queue: Array = []      # [chunk key, surfaces] finished by the workers, waiting to go in
 var threaded_remesh := true        # false: mesh dirty chunks on the main thread, 6 a frame (as before)
 var _job := -1                     # WorkerThreadPool group task, or -1
 var _job_keys: Array[Vector3i] = []
@@ -510,10 +512,20 @@ func _process(_delta: float) -> void:
 	if not visual:
 		return
 	_vox_upload(_delta)
+	# finished meshes go in a few a frame (a TNT blast or a big paste can
+	# finish a dozen at once); the next batch starts only when they are all in,
+	# so an older mesh never lands on top of a newer one
+	if not _place_queue.is_empty():
+		_drain_places(remesh_place)
+		if not _place_queue.is_empty():
+			return
 	if _job >= 0:
 		if not WorkerThreadPool.is_group_task_completed(_job):
 			return
-		_finish_job()
+		_finish_job(true)
+		_drain_places(remesh_place)
+		if not _place_queue.is_empty():
+			return
 	if not _dirty.is_empty():
 		if threaded_remesh:
 			_start_job()
@@ -523,7 +535,7 @@ func _process(_delta: float) -> void:
 
 func remesh_busy() -> bool:
 	## Chunks waiting for (or getting) a new mesh.
-	return _job >= 0 or not _dirty.is_empty()
+	return _job >= 0 or not _dirty.is_empty() or not _place_queue.is_empty()
 
 
 func _start_job() -> void:
@@ -540,12 +552,12 @@ func _start_job() -> void:
 	if keys.is_empty():
 		return
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam != null and keys.size() > REMESH_BATCH:
+	if cam != null and keys.size() > remesh_batch:
 		var eye := cam.global_position
 		keys.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
 			return ((Vector3(a) + Vector3(0.5, 0.5, 0.5)) * CHUNK).distance_squared_to(eye) \
 				< ((Vector3(b) + Vector3(0.5, 0.5, 0.5)) * CHUNK).distance_squared_to(eye))
-	keys.resize(mini(keys.size(), REMESH_BATCH))
+	keys.resize(mini(keys.size(), maxi(1, remesh_batch)))
 	for k in keys:
 		_dirty.erase(k)
 	_job_snap = _frozen_copy()
@@ -562,19 +574,31 @@ func _remesh_one(i: int, keys: Array[Vector3i], snap: VoxelWorld) -> void:
 	_job_lock.unlock()
 
 
-func _finish_job() -> void:
-	if _job < 0:
-		return
-	WorkerThreadPool.wait_for_group_task_completion(_job)
-	_job = -1
-	for i in _job_keys.size():
-		if _job_results[i] != null:
-			_place_chunk(_job_keys[i], _job_results[i])
+func _finish_job(queue_only := false) -> void:
+	## The batch's meshes: into the place queue (queue_only: put in a few a
+	## frame by _process), or all of them now.
+	if _job >= 0:
+		WorkerThreadPool.wait_for_group_task_completion(_job)
+		_job = -1
+		for i in _job_keys.size():
+			if _job_results[i] != null:
+				_place_queue.append([_job_keys[i], _job_results[i]])
+	if not queue_only:
+		_drain_places(-1)
 	_job_keys = []
 	_job_results = []
 	if _job_snap != null:
 		_job_snap.free()
 		_job_snap = null
+
+
+func _drain_places(most: int) -> void:
+	## Put in up to `most` finished meshes (-1: all of them), oldest first.
+	var n := 0
+	while not _place_queue.is_empty() and (most < 0 or n < maxi(1, most)):
+		var e: Array = _place_queue.pop_front()
+		_place_chunk(e[0], e[1])
+		n += 1
 
 
 func _frozen_copy() -> VoxelWorld:
@@ -592,6 +616,8 @@ func _frozen_copy() -> VoxelWorld:
 
 
 func _rebuild_chunk(k: Vector3i) -> void:
+	if not _place_queue.is_empty():   # (an older queued mesh of this chunk must not land on top later)
+		_place_queue = _place_queue.filter(func(e: Array) -> bool: return e[0] != k)
 	_place_chunk(k, ChunkMesher.build_arrays(self, k))
 
 

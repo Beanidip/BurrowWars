@@ -27,6 +27,9 @@ var _recorded := false             # this match's haul is in the career totals
 var _sheet_jobs: Array = []        # rat sprite sheets still to make behind the loading screen
 var _warm_frame := 0
 var _props: Node3D
+var _backdrop: Node3D
+var _env: Environment
+var _blobs: BlobShadows
 
 
 func _warm_shaders() -> void:
@@ -91,6 +94,20 @@ func apply_graphics() -> void:
 	PaperKit.set_look(Graphics.look())
 	if _props != null:
 		_props.visible = bool(Graphics.profile()["props"])
+	if _backdrop != null:
+		_backdrop.visible = bool(Graphics.profile().get("backdrop", true))   # (Potato: past its 85-block far plane anyway)
+	if _env != null:
+		Graphics.apply_fog(_env)
+	if _blobs != null:
+		_blobs.apply()
+	if ctl != null and ctl.cam != null:
+		ctl.cam.far = Graphics.far()
+	if is_inside_tree():
+		get_tree().root.scaling_3d_scale = Graphics.render_scale()
+		get_tree().root.msaa_3d = Viewport.MSAA_DISABLED   # (no MSAA, FXAA or TAA on any level: the paper look doesn't need it)
+		get_tree().root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	VoxelWorld.remesh_batch = int(Graphics.profile().get("remesh_batch", 12))
+	VoxelWorld.remesh_place = int(Graphics.profile().get("remesh_place", 12))
 	MenagerieView.model_range = float(Graphics.profile()["model_range"])
 	MenagerieView.eye_lights = int(Graphics.profile()["eye_lights"])
 	CrystalGlow.lights = int(Graphics.profile().get("crystal_lights", 4))
@@ -113,7 +130,7 @@ func _ready() -> void:
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.68, 0.68, 0.86)   # (shade leans cool lavender, like an ink wash)
-	e.ambient_light_energy = 0.46   # (the terrain adds its own warm-bounce / sky-fill ambient)
+	e.ambient_light_energy = Graphics.AMBIENT   # (the terrain adds its own warm-bounce / sky-fill ambient)
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.74, 0.84, 0.95)
 	e.fog_density = 0.0055
@@ -121,6 +138,7 @@ func _ready() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment = e
 	add_child(env)
+	_env = e
 	# the sun: warm, low enough for long soft shadows across the craft table
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
@@ -165,6 +183,7 @@ func _ready() -> void:
 	var backdrop := PaperBackdrop.new()  # rings of card hills, forest and mountains round the set
 	backdrop.name = "PaperBackdrop"
 	add_child(backdrop)
+	_backdrop = backdrop
 
 	m = Match.new()
 	m.name = "Match"
@@ -176,6 +195,11 @@ func _ready() -> void:
 	props.world = m.world
 	add_child(props)
 	_props = props
+	var blobs := BlobShadows.new()     # Potato's flat shadows under rats and machines
+	blobs.name = "BlobShadows"
+	blobs.m = m
+	add_child(blobs)
+	_blobs = blobs
 	apply_graphics()
 	Config.setting_changed.connect(func(key: String) -> void:
 		if key == "graphics":

@@ -39,6 +39,7 @@ const KEYS := {
 	"spectate": [KEY_F6, "Spectator camera: follow a rat, then free camera (offline, host, admins)"],
 	"hide_hud": [KEY_F1, "Hide the HUD (screenshots and trailers)"],
 	"admin_panel": [KEY_F7, "Admin panel (kick, teams, bots, free camera)"],
+	"perf_readout": [KEY_F3, "Performance readout (fps, draw calls, lights) on / off"],
 	"pause": [KEY_ESCAPE, "Pause"],
 }
 

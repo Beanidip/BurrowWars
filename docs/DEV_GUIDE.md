@@ -1026,8 +1026,33 @@ swaps key names for buttons.
 `Graphics.PROFILES` (`scripts/core/graphics.gd`); setting `graphics` (default `"lite"`), labels in
 `SettingsPanel`: `low` "Potato", `medium` "Smooth", `lite` "Paper Lite" (Papercraft Lite), `high`
 "Papercraft". Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
-range, eye lights. `GameSession.apply_graphics()` applies it live: `VoxelWorld.set_look(...)` and
-`PaperKit.set_look(...)`.
+range, eye lights, plus the budget keys:
+
+| Key | Papercraft / Lite / Smooth | Potato | Read by |
+|---|---|---|---|
+| `fx` | 1.0 | 0.25 | `Graphics.fx_amount(n)`: particle counts in `MatchView._burst/_smoke`, `MenagerieView._puff/_confetti`; below 1.0 the secondary scrap bursts are skipped |
+| `trails` | true | false | `Graphics.trails()`: Express / moon star trails, Capture wheel trail |
+| `render_scale` | 1.0 | 0.75 | `Graphics.render_scale()` (the lower of this and the `render_scale` setting), bilinear `scaling_3d`; the HUD stays at native resolution |
+| `far` | 340 | 85 | `Graphics.far()`: camera far plane; `Graphics.apply_fog(env)` uses depth fog ending there (begin `far - 35`) and lifts ambient to `POTATO_AMBIENT` 0.56 when `far < 200` |
+| `backdrop` | true | false | the `PaperBackdrop` rings |
+| `blobs` | false | true | `BlobShadows` (`scripts/match/blob_shadows.gd`): one `MultiMeshInstance3D` of soft discs under rats and machines, up to `CAP` 160, fading by height (gone 4 blocks up) |
+| `remesh_batch` / `remesh_place` | 12 / 12 | 4 / 2 | `VoxelWorld.remesh_batch` (chunks per threaded job) and `remesh_place` (finished chunks placed per frame from `_place_queue`; a new job waits until the queue is empty) |
+
+Potato also turns the sun's shadows off for real (`apply_sun` sets `shadow_enabled`), has no
+omni lights, and `apply_graphics` forces MSAA and screen-space AA off. `GameSession.apply_graphics()`
+applies all of it live (`Config` `setting_changed("graphics")`): `VoxelWorld.set_look(...)`,
+`PaperKit.set_look(...)`, fog, far plane, backdrop, blobs, render scale and remesh budget.
+
+**Perf readout** (`PerfReadout`, `scripts/ui/perf_readout.gd`): a graph-paper card in the
+top-left corner (the one free HUD corner), toggled by F3 (`perf_readout` action) or Settings >
+Video; setting `perf_readout` (default off). Every 0.5 s: level, fps, ms (and worst), draw calls,
+objects, visible lights, shadow casters, 3D scale, CPU and physics ms. Use it to compare levels.
+
+**Sound caps**: `Sfx.allowed(sound, stream, now_ms)` drops a repeat of the same sound within
+`COOLDOWN` (0.05 s) and a fourth copy while `VOICES` (3) are still playing (`Sfx.dropped` counts
+them), so sentry volleys, TNT chains and Class Roulette cannot stack dozens of voices.
+
+Measurements, findings and what is still open: `docs/PERF_AUDIT.md`.
 
 ### 4.4 Shaders (`assets/shaders/`)
 
@@ -1346,10 +1371,12 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 - README's controls section (9-slot hotbar) and rat cell size (72 px) are out of date;
   `docs/CONTROLS.md` and `RatSprite.CELL` (144) are current.
 
-### 6.3 Done this session (2026-12-09, most recent first)
+### 6.3 Done this session (2026-12-09 to 12-10, most recent first)
 
 | Change | Where | Commit |
 |---|---|---|
+| **Performance pass + hardened Potato** (`docs/PERF_AUDIT.md`): shadows off on particles, trails, smoke, tracers, crater bits and ping cards; omni lights fade out with distance; shared meshes and materials for smoke, chips, tracers, carried cheese and tinted FX; crumb trail walks only live crumbs; crystal lights re-sort only when a glow block changes; finished chunks are placed a few a frame; staggered machine re-routing and idle sentry scans. **Potato**: 0.75 render scale (HUD native), no sun shadows, depth fog and far plane at 85 blocks, no backdrop, blob shadows, particles at 25%, no star trails, MSAA off, remesh 4 / place 2. **F3 perf readout**; **sound caps** (0.05 s, 3 voices); mipmaps on prop cut-outs and the logo | `Graphics.PROFILES` (`fx`, `trails`, `render_scale`, `far`, `backdrop`, `blobs`, `remesh_*`), `BlobShadows`, `PerfReadout`, `Sfx.allowed`, `VoxelWorld._place_queue`, `GameSession.apply_graphics`; test `perf_levels` | (this commit) |
+| **Notification and ping cleanup** per the marked-up audit (see `CHANGELOG.md`) | `MatchView`, `HUD`, `Match.tell`, `NetServer.team_only`, `ResultsScreen` | `d0fafd8` |
 | **Safety and clean-up pass**: no cheese blinks any more (Moon Cheese fades calmly by shrinking and dimming, `MatchView.moon_fade`; Express and Capture pulses slowed to steady); **Ground Slam** is the third jump press after a double jump (fast drop, dig hit, Menagerie splash 20 dmg in 2.5 blocks with knockback); the mushroom boost's floating "SHROOM BOOST!" text is gone for everyone; Celestial Moon Cheese moved from Extras to **Modifiers** on Game Setup (still on by default); the chalk path's tunnel-mouth arrow and dotted ring removed; the **crumpled-paper damage skin** rewritten (model-space faces, Voronoi facets, see-through, fits carved blocks, seed precedence bug fixed); `docs/NOTIFICATION_AND_PING_AUDIT.md` lists every popup, ping and sticky-note line for review | `MatchView`, `CaptureView`, `Rat`, `Match.ground_pound`, `MenagerieSystem.on_slam`, `MainMenu`, `ChalkView`, `CrumpleView`, `crumple.gdshader`, `Config.SLAM_*` / `MOON_FADE` | (this commit) |
 | **Tilt-shift diorama loading screen**: the arena's kept picture or graph paper, then a live miniature camera gliding round the middle of the map (meshed first), a tilt-shift shader by Graphics level (9 / 5 / 0 taps), a taped index card (map, seed, mode, stage, progress) and a tilted tip note; flies down into the player's camera | `loading_screen.gd`, `tilt_shift_diorama.gdshader`, `Graphics.PROFILES` `tilt_taps`, `MapGenerator.build_stage`, `VoxelWorld.prebuild_ready_near`, `GameSession.diorama_focus`; test `loading_diorama`; `tests/dev/loading_shot` | (this commit) |
 | **Four new arenas**: Rat Metropolis (boulevards, tenements, skybridges, Grand Cheese Plaza, storm drains, tin-can citadels), The Cheese Moon (terraced impact crater with two ramps, Swiss craters and sinkholes, mesas, canyon, moonbase, wrecks), The Bedroom (giant bed with blanket ramp, stepped dresser drawers, lamp overlook, books, toy blocks, rug, joist crawlspace), The Office Desk (boxes, monitor riser, keyboard keycaps, mug, file organizer, cable-tray highways, cutting mat, grommets); 14 arenas in all | `scripts/world/arenas/{rat_metropolis,cheese_moon,the_bedroom,the_office_desk}.gd`, `Arenas.LIST`, `arena_shot.gd` `VIEWS`; tests `arena_cave_networks`, `arena_microvoxel_props`, `arena_moon_pads`, `microvoxel_prop_library` | `61db385` |
@@ -1426,15 +1453,20 @@ Also:
    tools/check.sh --fast /path/to/godot   # the FAST unit subset, about 11 s
    tools/check.sh /path/to/godot          # everything, including multiplayer
    ```
-2. Playtest the four new arenas (Rat Metropolis, The Cheese Moon, The Bedroom, The Office
+2. Perf items that change the look or need measuring on real GPUs (`docs/PERF_AUDIT.md` §5):
+   flowers and backdrop trees as MultiMesh (~280 draw calls), the Papercraft terrain shader
+   budget (`near_grid`, POM range), Menagerie `_think` at 20 Hz, bots off the main thread,
+   merged machine models, a particle pool, shader warm-up for crumple / moon / express /
+   ping / chalk. Check Potato on a real integrated GPU with F3.
+3. Playtest the four new arenas (Rat Metropolis, The Cheese Moon, The Bedroom, The Office
    Desk) in a race, a Scrap Race and the Menagerie: route lengths, how often the Moon Cheese
    side pads get contested, whether the Cheese Moon's crater (ramps only) is too much of a
    trap, and the new cave biomes' lighting on the Potato graphics level.
-3. Playtest the Menagerie nights 3-6 (about 42 machines with four rats on night 3) and the
+4. Playtest the Menagerie nights 3-6 (about 42 machines with four rats on night 3) and the
    upgrade prices (25 / 50 / 90); check the bosses still threaten with upgrades bought; is a
    3 s raid (`Config.RAID_TIME`) too fast alone on defence?
-4. When the user asks: rebuild the Windows exe (bump `config/version`), then update `main`.
-5. Then the brainstorm items (pending; not yet written down in the repo). Standing candidates from
+5. When the user asks: rebuild the Windows exe (bump `config/version`), then update `main`.
+6. Then the brainstorm items (pending; not yet written down in the repo). Standing candidates from
    `docs/NEXT_SESSION.md`: a "Report a bug" link and the log location in the menu, one public
    `wss://` server in `servers.json`, bots using abilities / machines / Mobile TNT, Steam
    (GodotSteam), and splitting the big files.

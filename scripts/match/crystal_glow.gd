@@ -64,6 +64,9 @@ func _ready() -> void:
 			l.omni_range = RANGE
 			l.omni_attenuation = 1.4
 			l.shadow_enabled = false
+			l.distance_fade_enabled = true   # (fades out before the pool moves it on)
+			l.distance_fade_begin = REACH - 6.0
+			l.distance_fade_length = 6.0
 			l.light_specular = 0.1
 			l.visible = false
 			add_child(l)
@@ -85,12 +88,15 @@ func crystal_count() -> int:
 	return _cells.size()
 
 
-func _on_block_changed(cell: Vector3i, _old: int, id: int) -> void:
+func _on_block_changed(cell: Vector3i, old: int, id: int) -> void:
+	## Only a crystal coming or going re-picks the lights at once: ordinary
+	## digging used to re-sort every crystal every frame.
 	if id == Blocks.GLOW:
 		_cells[cell] = true
-	else:
+		_wait = 0.0
+	elif old == Blocks.GLOW:
 		_cells.erase(cell)
-	_wait = 0.0
+		_wait = 0.0
 
 
 func _process(delta: float) -> void:

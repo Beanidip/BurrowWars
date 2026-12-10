@@ -58,6 +58,7 @@ var _flat_t := 0.0               # Cat Attack: seconds left squished flat
 var _t := 0.0
 var _anim := "idle"
 var _cheese: Array[MeshInstance3D] = []
+static var _cheese_box: BoxMesh
 var _tag: Label3D
 var _shadow: MeshInstance3D
 var _flip_t := 0.0               # seconds into a card flip (FLIP_TIME long); the art swaps sides halfway
@@ -88,15 +89,16 @@ func _ready() -> void:
 	_rim.shader = _rim_shader
 	_rim.set_shader_parameter("strength", RIM_STRENGTH)
 	material_override = _rim
-	for i in 6:
-		var m := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.26, 0.2, 0.26)
-		m.mesh = box
+	if _cheese_box == null:   # (one box and one material for every carried cheese of every rat)
+		_cheese_box = BoxMesh.new()
+		_cheese_box.size = Vector3(0.26, 0.2, 0.26)
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = Color(1.0, 0.82, 0.18)
-		m.material_override = mat
+		_cheese_box.material = mat
+	for i in 6:
+		var m := MeshInstance3D.new()
+		m.mesh = _cheese_box
 		m.position = Vector3(0, 1.15 + 0.22 * i, 0)
 		m.visible = false
 		add_child(m)

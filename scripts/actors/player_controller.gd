@@ -110,7 +110,7 @@ func _ready() -> void:
 	comms = CommsInput.new(self)
 	cam = Camera3D.new()
 	cam.near = 0.08
-	cam.far = 340.0   # (the papercraft backdrop rings stand up to 178 from the middle)
+	cam.far = Graphics.far()   # (340: the papercraft backdrop rings stand up to 178 from the middle; Potato 85 with fog)
 	add_child(cam)
 	cam.make_current()
 	var vm := ViewModel.new()   # first-person paws and tools

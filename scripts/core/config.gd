@@ -407,6 +407,7 @@ const DEFAULTS := {
 	"sfx_volume": 0.9,
 	"window_mode": "fullscreen",     # windowed | fullscreen (borderless) | exclusive
 	"vsync": true,
+	"perf_readout": false,           # the small fps / draw-call card top left (F3)
 	"quick_tips": true,              # how-to notes: under the crosshair (what's in hand, how to work it) and the just-in-time hints
 	"max_fps": 0,                    # 0 = no cap
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics
@@ -571,7 +572,8 @@ const BACKGROUND_FPS := 30   # frame cap while the window is in the background
 func apply_display() -> void:
 	Engine.max_fps = _fps_cap()
 	if is_inside_tree():
-		get_tree().root.scaling_3d_scale = clampf(float(get_value("render_scale")), 0.5, 1.0)
+		get_tree().root.scaling_3d_scale = Graphics.render_scale()   # (the slider, capped by the Graphics level: Potato 0.75)
+		get_tree().root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	if not display_supported():
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(get_value("vsync")) else DisplayServer.VSYNC_DISABLED)

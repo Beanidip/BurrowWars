@@ -22,6 +22,7 @@ const SHADES := [Color(1.0, 0.84, 0.25), Color(0.98, 0.74, 0.16), Color(1.0, 0.9
 var _born := PackedFloat32Array()    # per slot: when it landed (-1 = empty)
 var _place: Array[Transform3D] = []  # per slot: its full-size transform
 var _next := 0
+var _tail := 0      # the oldest crumb (in drop order) that may still be on the ground
 var _t := 0.0
 
 
@@ -66,16 +67,25 @@ func count() -> int:
 func _process(delta: float) -> void:
 	_t += delta
 	var fade_from := Config.CRUMB_TIME - FADE
-	for i in mini(_next, CAP):
+	# Crumbs land in order, so only the oldest few can be fading: walk from
+	# the oldest and stop at the first one still fresh (instead of touching
+	# all 1024 slots every frame).
+	_tail = maxi(_tail, _next - CAP)
+	for n in range(_tail, _next):
+		var i := n % CAP
 		var born := _born[i]
 		if born < 0.0:
+			if n == _tail:
+				_tail += 1
 			continue
 		var age := _t - born
 		if age < fade_from:
-			continue
+			break
 		var xf := _place[i]
 		if age >= Config.CRUMB_TIME:
 			_born[i] = -1.0
+			if n == _tail:
+				_tail += 1
 			xf.basis = xf.basis.scaled(Vector3.ZERO)
 		else:
 			xf.basis = xf.basis.scaled(Vector3.ONE * ((Config.CRUMB_TIME - age) / FADE))

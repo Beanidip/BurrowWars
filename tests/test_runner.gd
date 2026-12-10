@@ -54,7 +54,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -12316,3 +12316,105 @@ func test_notification_cleanup() -> void:
 		"the moon icon grows a little with distance but reads smaller far away")
 	check(MatchView.moon_icon(true) != MatchView.moon_icon(false) and MatchView.moon_icon(true).get_width() == MatchView.MOON_ICON_PX, "two distinct moon icons")
 	check(MatchView.FLOAT_RANGE <= 28.0, "floating words never show beyond 28 blocks")
+
+
+func test_perf_levels() -> void:
+	## The Graphics levels' budgets (docs/PERF_AUDIT.md): Potato's quarter
+	## bursts, no trails, 0.75 3D scale, 85-block view with fog, no real
+	## shadows, blob shadows, 2 chunk meshes a frame; the sound cooldown and
+	## voice cap; the cheaper crumb loop, crystal re-sort and place queue.
+	var was: Variant = Config.get_value("graphics")
+	var scale_was: Variant = Config.get_value("render_scale")
+	Config.set_value("render_scale", 1.0)
+	for level: String in ["high", "lite", "medium"]:
+		Config.set_value("graphics", level)
+		check(Graphics.fx() == 1.0 and Graphics.trails() and Graphics.render_scale() == 1.0 and Graphics.far() > 300.0
+			and not bool(Graphics.profile()["blobs"]), "%s: every burst bit, trails, full 3D resolution, the long view" % level)
+	Config.set_value("graphics", "low")
+	check(Graphics.fx_amount(40) == 10 and Graphics.fx_amount(2) == 1 and not Graphics.trails(), "Potato: a quarter of each burst, no trails")
+	check(is_equal_approx(Graphics.render_scale(), 0.75), "Potato: 3D at 75%% (%.2f)" % Graphics.render_scale())
+	Config.set_value("render_scale", 0.6)
+	check(is_equal_approx(Graphics.render_scale(), 0.6), "a lower slider still wins")
+	Config.set_value("render_scale", 1.0)
+	check(Graphics.far() <= 85.0 and int(Graphics.profile()["remesh_place"]) <= 2, "Potato: an 85-block view, 2 chunk meshes a frame")
+	var e := Environment.new()
+	Graphics.apply_fog(e)
+	check(e.fog_mode == Environment.FOG_MODE_DEPTH and e.fog_depth_end <= Graphics.far() and e.fog_depth_begin < e.fog_depth_end,
+		"Potato: depth fog closes in before the far plane (%d-%d)" % [e.fog_depth_begin, e.fog_depth_end])
+	var sun := DirectionalLight3D.new()
+	Graphics.apply_sun(sun)
+	check(not sun.shadow_enabled, "Potato: the sun casts no shadows at all")
+	Config.set_value("graphics", "high")
+	Graphics.apply_sun(sun)
+	Graphics.apply_fog(e)
+	check(sun.shadow_enabled and e.fog_mode == Environment.FOG_MODE_EXPONENTIAL, "and back on Papercraft, live")
+	sun.free()
+	# blob shadows: one MultiMesh, only on Potato, under each rat on the ground
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var r := arena_rat(m, 0, "digger")
+	run(m, 0.5)
+	var blobs := BlobShadows.new()
+	blobs.m = m
+	m.add_child(blobs)
+	blobs._process(0.016)
+	check(not blobs.visible and blobs.multimesh.visible_instance_count == 0, "no blob shadows on Papercraft")
+	Config.set_value("graphics", "low")
+	blobs.apply()
+	blobs._process(0.016)
+	check(blobs.visible and blobs.multimesh.visible_instance_count >= 1 and blobs.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"Potato: a blob shadow under the rat (%d)" % blobs.multimesh.visible_instance_count)
+	var under := blobs.placed[0]
+	check(absf(under.x - r.position.x) < 0.01 and absf(under.y - (floorf(r.position.y + 0.05) + BlobShadows.LIFT)) < 0.05,
+		"on the floor right under its feet (%s vs rat %s)" % [under, r.position])
+	r.position.y += 10.0
+	blobs._process(0.016)
+	check(blobs.multimesh.visible_instance_count == 0, "and gone when it is far off the ground")
+	Config.set_value("graphics", "high")
+	blobs.apply()
+	# sounds: one copy of the same sound per 50 ms, at most 3 at once
+	var stream := AudioStreamWAV.new()
+	var now := 100000
+	Sfx._last_at.erase("perf_test")
+	check(Sfx.allowed("perf_test", stream, now), "a new sound plays")
+	Sfx._last_at["perf_test"] = now
+	check(not Sfx.allowed("perf_test", stream, now + 20), "the same sound 20 ms later is dropped")
+	check(Sfx.allowed("perf_test", stream, now + 60), "60 ms later it plays again")
+	check(Sfx.COOLDOWN >= 0.04 and Sfx.COOLDOWN <= 0.06 and Sfx.VOICES >= 2 and Sfx.VOICES <= 3, "cooldown %.2f s, %d voices" % [Sfx.COOLDOWN, Sfx.VOICES])
+	Sfx._last_at.erase("perf_test")
+	# crumbs: the fade loop walks from the oldest and stops at the first fresh one
+	var trail := CrumbTrail.new()
+	add_child(trail)
+	for i in 5:
+		trail.add(Vector3(i, 40, 0))
+	trail._process(Config.CRUMB_TIME + 0.1)
+	check(trail.count() == 0 and trail._tail == 5, "old crumbs go, and the loop's start moves past them")
+	trail.add(Vector3(0, 40, 0))
+	trail._process(0.1)
+	check(trail.count() == 1 and trail._tail == 5, "a fresh crumb stays")
+	trail.queue_free()
+	# crystal glow: ordinary digging doesn't force a re-sort every frame
+	var glow := CrystalGlow.new()
+	glow.m = m
+	add_child(glow)
+	glow._wait = 0.15
+	glow._on_block_changed(Vector3i(ARENA) + Vector3i(2, 0, 2), Blocks.DIRT, Blocks.AIR)
+	check(is_equal_approx(glow._wait, 0.15), "digging dirt leaves the light pool's timer alone")
+	glow._on_block_changed(Vector3i(ARENA) + Vector3i(2, 0, 2), Blocks.AIR, Blocks.GLOW)
+	check(glow._wait == 0.0 and glow.crystal_count() >= 1, "a new crystal re-picks the lights at once")
+	for l in glow.get_children():
+		if l is OmniLight3D:
+			check(not (l as OmniLight3D).shadow_enabled and (l as OmniLight3D).distance_fade_enabled, "crystal lights: no shadows, distance fade")
+			break
+	glow.queue_free()
+	# the place queue: finished meshes go in a few a frame, and a sync rebuild drops a queued older one
+	var k := Vector3i(ARENA) / VoxelWorld.CHUNK
+	m.world._place_queue = [[k, []], [k + Vector3i(1, 0, 0), []], [k + Vector3i(0, 0, 1), []]]
+	m.world._drain_places(2)
+	check(m.world._place_queue.size() == 1 and m.world.remesh_busy(), "2 a frame: one still waiting, so the world is still busy")
+	m.world._place_queue = [[k, []]]
+	m.world._rebuild_chunk(k)
+	check(m.world._place_queue.is_empty(), "a chunk rebuilt now drops its older queued mesh")
+	end(m)
+	Config.set_value("graphics", was)
+	Config.set_value("render_scale", scale_was)

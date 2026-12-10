@@ -77,6 +77,7 @@ func _make(kind: String, text: String) -> Dictionary:
 	add_child(root)
 	var card := MeshInstance3D.new()
 	card.mesh = teardrop()
+	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Pings.COLOR.get(kind, Color.WHITE)
 	mat.roughness = 1.0

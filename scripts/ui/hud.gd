@@ -14,6 +14,7 @@ const MAT_SHORT := ["Dirt", "Stone", "Ice", "Obsid."]
 var m: Match
 var rat: Rat
 var ctl: PlayerController
+var perf: PerfReadout              # the F3 performance card (top left)
 var hud_hidden := false            # F1 (or the admin panel): the whole HUD hidden, for screenshots and trailers
 var _spec_tag: PanelContainer      # "Spectating ..." under the scoreboard while the spectator camera is on
 var _spec_text: Label
@@ -168,6 +169,11 @@ func _ready() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	perf = PerfReadout.new()   # (top left, the HUD's one free corner; F3 or Settings > Video)
+	_root.add_child(perf)
+	Config.setting_changed.connect(func(key: String) -> void:
+		if key == "perf_readout" and is_instance_valid(perf):
+			perf.visible = bool(Config.get_value("perf_readout")))
 	if ResourceLoader.exists("res://assets/ui/burrow_cheese_small.png"):
 		_cheese_tex = load("res://assets/ui/burrow_cheese_small.png")
 	# the pocket cards: kraft while put away, the Favorites pocket a yellow
@@ -1171,7 +1177,9 @@ func _sync_center(dt: float) -> void:
 		_pill_key.visible = String(pill[0]) != ""
 		if _pill_text.text != String(pill[1]):
 			_pill_text.text = String(pill[1])
-		_pill_text.add_theme_color_override("font_color", UiKit.STICKER if bool(pill[2]) else UiKit.INK)
+		var pc := UiKit.STICKER if bool(pill[2]) else UiKit.INK
+		if _pill_text.get_theme_color("font_color") != pc:
+			_pill_text.add_theme_color_override("font_color", pc)
 	# a special tool just taken up: its two verbs for VERB_HINT_TIME, then a fade
 	var it := ctl.current() if ctl.hand == "" else ctl.hand
 	if it != _verb_for:
@@ -1314,14 +1322,15 @@ func _process(_delta: float) -> void:
 			_shield_icon.visible = rat.mm_grace > 0.0 and _mm_down_t < 0.0
 	_sync_ribbon()
 	_sync_notes()
-	_mult2.text = ""
+	var mt := ""
+	var mt2 := ""
 	if m.menagerie.on:
 		# left: the clock; right: the goal, and any cheese on its way out
 		# (the vault and the machines are already on the score strip)
 		var mm2 := m.menagerie
-		_mult.text = "%s %d   %d:%02d" % ["NIGHT" if mm2.night else "DAY", mm2.day, int(mm2.phase_t) / 60, int(mm2.phase_t) % 60]
+		mt = "%s %d   %d:%02d" % ["NIGHT" if mm2.night else "DAY", mm2.day, int(mm2.phase_t) / 60, int(mm2.phase_t) % 60]
 		var gone := mm2.in_transit()
-		_mult2.text = ("%d cheese being carried off!" % gone) if gone > 0 else ("Endless" if mm2.days_goal <= 0 else "Survive %d nights" % mm2.days_goal)
+		mt2 = ("%d cheese being carried off!" % gone) if gone > 0 else ("Endless" if mm2.days_goal <= 0 else "Survive %d nights" % mm2.days_goal)
 		if not mm2.night:
 			var need := 0
 			var have := 0
@@ -1330,16 +1339,21 @@ func _process(_delta: float) -> void:
 					need += 1
 					if mm2.ready_votes.has(r2.id):
 						have += 1
-			_mult2.text = "Ready %d/%d (%s)  -  %s" % [have, need, _ready_key(), _mult2.text]
+			mt2 = "Ready %d/%d (%s)  -  %s" % [have, need, _ready_key(), mt2]
 		elif mm2.theme != "" and gone == 0:
-			_mult2.text = String(MenagerieSystem.THEMES[mm2.theme][0])   # (cheese being carried off comes first)
+			mt2 = String(MenagerieSystem.THEMES[mm2.theme][0])   # (cheese being carried off comes first)
 	elif m.scrap_race:
-		_mult.text = "Your scrap value x%.2f" % m.multiplier(rat.team)
-		_mult2.text = "Theirs x%.2f" % m.multiplier(1 - rat.team)
+		mt = "Your scrap value x%.2f" % m.multiplier(rat.team)
+		mt2 = "Theirs x%.2f" % m.multiplier(1 - rat.team)
 	else:
-		_mult.text = "Scrap value x%.2f" % m.multiplier()
-	if _mult2.text == "":
-		_mult2.text = _mult.text
+		mt = "Scrap value x%.2f" % m.multiplier()
+	if mt2 == "":
+		mt2 = mt
+	# (assigned only when the words change: a Label re-lays itself out on every set)
+	if _mult.text != mt:
+		_mult.text = mt
+	if _mult2.text != mt2:
+		_mult2.text = mt2
 	_sync_center(get_process_delta_time())
 	_sync_belt()
 	var cls_name := String(rat.cls["name"])
@@ -1368,9 +1382,9 @@ func _process(_delta: float) -> void:
 		_scrap_extra.text = more
 	_sync_cheese()
 	_sync_jit(get_process_delta_time())
-	_target.text = ""
+	var tt := ""
 	if ctl.tool_text != "" and _dialog == null:
-		_target.text = ctl.tool_text
+		tt = ctl.tool_text
 	elif not ctl.aim.is_empty() and _dialog == null:
 		var id := int(ctl.aim["id"])
 		var hits := int(Blocks.HITS[id])
@@ -1404,24 +1418,26 @@ func _process(_delta: float) -> void:
 			else:
 				shown = Blocks.block_name(Blocks.CHEESE)      # the other team sees Golden Cheese
 				extra = "  -  %d / %d hits" % [0, int(Blocks.HITS[Blocks.CHEESE])] if not m.free_mode else ""
-		_target.text = shown + extra
+		tt = shown + extra
 	if rat.in_barrel >= 0:
-		_target.text = "In the cannon's barrel - waiting to be fired  (%s / %s climbs out)" % [Inputs.key_name("interact"), Inputs.key_name("jump")]
+		tt = "In the cannon's barrel - waiting to be fired  (%s / %s climbs out)" % [Inputs.key_name("interact"), Inputs.key_name("jump")]
 	elif rat.operating != -1 and ctl.machine() != null and ctl.machine().passenger != -1:
 		var rider := m.rat_by_id(ctl.machine().passenger)
-		_target.text = "%s is in the barrel - aim and fire to launch them!" % (rider.display_name if rider != null else "A teammate")
+		tt = "%s is in the barrel - aim and fire to launch them!" % (rider.display_name if rider != null else "A teammate")
 	if rat.held_by >= 0:
-		_target.text = "You're being carried!  Press %s 3 times fast to break free" % Inputs.key_name("jump")
+		tt = "You're being carried!  Press %s 3 times fast to break free" % Inputs.key_name("jump")
 	elif rat.hands_full():
 		var what := "a teammate" if rat.holding >= 0 else {"tnt": "a lit stick of TNT!", "mob": "a machine - throw it at the others!"}.get(rat.held_obj, "a ticking Wind-up!") as String
-		_target.text = ("Throw power %d%%  -  let go of %s to throw" % [int(rat.grab_charge * 100.0), Inputs.key_name("place")]) if rat.grab_charge >= 0.0 \
+		tt = ("Throw power %d%%  -  let go of %s to throw" % [int(rat.grab_charge * 100.0), Inputs.key_name("place")]) if rat.grab_charge >= 0.0 \
 			else "Carrying %s  -  hold %s to charge a throw" % [what, Inputs.key_name("place")]
 	if rat.raid_t > 0.0:
-		_target.text = "Raiding the vault...  %d%%" % int(100.0 * rat.raid_t / Config.RAID_TIME)
+		tt = "Raiding the vault...  %d%%" % int(100.0 * rat.raid_t / Config.RAID_TIME)
 	elif not m.free_mode and m.in_base(rat, 1 - rat.team) and m.cheese_in_vault(1 - rat.team) > 0 and rat.carried < rat.capacity():
-		_target.text = "A defender is home - the vault is locked while they stand in it"
-	if _target.text.length() > TARGET_MAX:
-		_target.text = _target.text.substr(0, TARGET_MAX - 3).strip_edges() + "..."
+		tt = "A defender is home - the vault is locked while they stand in it"
+	if tt.length() > TARGET_MAX:
+		tt = tt.substr(0, TARGET_MAX - 3).strip_edges() + "..."
+	if _target.text != tt:
+		_target.text = tt
 	_crosshair.visible = _dialog == null
 	_update_markers()
 	for ol in _owned_labels:
@@ -1671,7 +1687,9 @@ func _update_markers() -> void:
 		var ic := box.get_child(0) as TextureRect
 		var label := box.get_child(1) as Label
 		# a Squeak Ping wears its kind's colour; the rest the team's
-		label.add_theme_color_override("font_color", Pings.COLOR[ping] if ping != "" else UiKit.team_ink(rat.team))
+		var lc: Color = Pings.COLOR[ping] if ping != "" else UiKit.team_ink(rat.team)
+		if label.get_theme_color("font_color") != lc:
+			label.add_theme_color_override("font_color", lc)
 		ic.modulate = (Pings.COLOR[ping] as Color).lightened(0.3) if ping != "" else Color.WHITE
 		var dist := int(pos.distance_to(rat.position))
 		ic.visible = icon != ""
@@ -1755,6 +1773,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		UiKit.focus_first(_dialog, _focus_pick)
 	elif event.is_action_pressed("hide_hud"):
 		hud_hidden = not hud_hidden
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("perf_readout"):
+		Config.set_value("perf_readout", not bool(Config.get_value("perf_readout")))
+		Config.save()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("admin_panel"):
 		_toggle("admin")

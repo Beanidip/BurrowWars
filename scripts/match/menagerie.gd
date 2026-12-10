@@ -647,7 +647,8 @@ func _reroute(a: Automaton, field: NavField, feet: Vector3i, dt: float) -> void:
 	a.reroute_t -= dt
 	if a.reroute_t > 0.0 or a.detour_goal_t > 0.0 or field == null or not field.ready or not _heat_any:
 		return
-	a.reroute_t = 0.5
+	# 0.4-0.6 s, spread by machine so a crowd doesn't all look ahead on the same tick
+	a.reroute_t = 0.4 + 0.2 * fposmod(a.uid * 0.618, 1.0)
 	var c: Variant = feet
 	var hot := 0.0
 	var hot_cell := feet
@@ -2472,6 +2473,9 @@ static func sentry_tiers(kind: String) -> Array:
 	return SCRAP_TIERS
 
 
+const SENTRY_IDLE_RETRY := 0.1   # an idle sentry looks for a target this often (seconds), not every tick
+
+
 func _step_sentries(dt: float) -> void:
 	for s: Sentry in sentries.values():
 		s.jammed = maxf(0.0, s.jammed - dt)
@@ -2496,6 +2500,7 @@ func _step_sentries(dt: float) -> void:
 				bd = d
 				target = a
 		if target == null:
+			s.cd = SENTRY_IDLE_RETRY   # (nothing in sight: look again shortly, not every tick)
 			continue
 		s.cd = 1.0 / float(st["rate"])
 		s.fired = 0.0
@@ -2525,6 +2530,7 @@ func _fire_staples(s: Sentry, st: Dictionary, muzzle: Vector3) -> void:
 			cands.append(a)
 			dist[a] = d
 	if cands.is_empty():
+		s.cd = SENTRY_IDLE_RETRY
 		return
 	cands.sort_custom(func(x: Automaton, y: Automaton) -> bool:
 		var xl := x.is_light() and x.pinned <= 0.0

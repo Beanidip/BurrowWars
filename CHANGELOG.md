@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - Performance pass and a hardened Potato level (`a1-sauce`)
+
+Findings, per-level targets and what is still open: `docs/PERF_AUDIT.md`.
+
+| Change | Files |
+|---|---|
+| **Potato for simple hardware**: 3D drawn at 75% and scaled up (the HUD stays sharp), no sun shadows at all, soft blob shadows under rats and machines instead, depth fog and a far plane at 85 blocks, no paper backdrop, particle bursts at 25% with no secondary scraps or star trails, MSAA off, smaller remesh batches placed 2 chunks a frame. All live-switchable | `scripts/core/graphics.gd`, `scripts/match/blob_shadows.gd` (new), `scripts/match/game_session.gd`, `scripts/core/config.gd`, `scripts/actors/player_controller.gd`, `scripts/world/voxel_world.gd` |
+| **Every level, no visual change**: shadows off on particles, smoke, trails, tracers, moon craters, staples and ping cards; crystal and machine-eye lights fade out with distance (still no shadows); shared meshes and materials for smoke, chips, tracers, carried cheese and tinted effects; finished chunks placed a few per frame instead of all at once; the crumb trail skips crumbs already gone; crystal lights re-sort only when a glow block changes; machines re-route at staggered times and idle sentries scan 10 times a second instead of every tick | `scripts/match/match_view.gd`, `menagerie_view.gd`, `menagerie.gd`, `capture_view.gd`, `ping_view.gd`, `crystal_glow.gd`, `crumb_trail.gd`, `fx_sprite.gd`, `scripts/actors/rat_sprite.gd`, `scripts/world/voxel_world.gd` |
+| **Performance readout** (F3, or Settings > Video): fps, frame time, worst frame, draw calls, objects, lights, shadow casters and 3D scale in the top-left corner | `scripts/ui/perf_readout.gd` (new), `scripts/ui/hud.gd`, `scripts/core/inputs.gd`, `scripts/ui/settings_panel.gd` |
+| **Sound caps**: the same sound can't restart within 0.05 s or play more than 3 copies at once, so sentry volleys and TNT chains don't crackle | `scripts/core/sfx.gd` |
+| HUD texts rebuilt only when they change; mipmaps on the paper prop cut-outs and the logo (their materials already asked for them) | `scripts/ui/hud.gd`, `assets/props/*.png.import`, `assets/ui/logo.png.import` |
+| Test `perf_levels` | `tests/test_runner.gd` |
+
 ## Unreleased - Notification and ping cleanup (`a1-sauce`)
 
 From the marked-up `docs/NOTIFICATION_AND_PING_AUDIT.md`. Full list of what is left in `docs/HUD_MESSAGES.md`.

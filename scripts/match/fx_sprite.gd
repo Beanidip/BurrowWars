@@ -29,6 +29,9 @@ var _t := 0.0
 var _frame := -1
 
 
+static var _tinted: Dictionary = {}   # look key -> ShaderMaterial (capped at 256 looks)
+
+
 static func play(parent: Node, fx_name: String, at: Vector3, scale_by := 1.0, follow_node: Node3D = null, seconds := -1.0,
 		tint := Color(0, 0, 0, 0), flip := false, in_front := false, colorize := 0.0, shade := Vector2(0.45, 1.3)) -> FxSprite:
 	if not FxSheets.SHEETS.has(fx_name) or parent == null or not parent.is_inside_tree():
@@ -41,14 +44,22 @@ static func play(parent: Node, fx_name: String, at: Vector3, scale_by := 1.0, fo
 	s.texture = base
 	s.region_enabled = true
 	if tint.a > 0.0:
-		var mat := ShaderMaterial.new()
-		mat.shader = HUE_SHADER
-		mat.set_shader_parameter("tex", base)
-		mat.set_shader_parameter("hue", tint.h)
-		mat.set_shader_parameter("sat", tint.s)
-		mat.set_shader_parameter("block_rgb", Vector3(tint.r, tint.g, tint.b))
-		mat.set_shader_parameter("colorize", colorize)
-		mat.set_shader_parameter("shade", shade)
+		# one material per look, shared by every sprite that wants it (a new
+		# ShaderMaterial for every tinted dig spark was churn for nothing)
+		var key := "%s|%s|%.2f|%s" % [fx_name, tint.to_html(false), colorize, shade]
+		var mat: ShaderMaterial = _tinted.get(key)
+		if mat == null:
+			if _tinted.size() >= 256:
+				_tinted.clear()
+			mat = ShaderMaterial.new()
+			mat.shader = HUE_SHADER
+			mat.set_shader_parameter("tex", base)
+			mat.set_shader_parameter("hue", tint.h)
+			mat.set_shader_parameter("sat", tint.s)
+			mat.set_shader_parameter("block_rgb", Vector3(tint.r, tint.g, tint.b))
+			mat.set_shader_parameter("colorize", colorize)
+			mat.set_shader_parameter("shade", shade)
+			_tinted[key] = mat
 		s.material_override = mat
 	s.pixel_size = PX * scale_by
 	s.duration = seconds

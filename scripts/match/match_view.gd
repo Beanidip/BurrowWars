@@ -87,8 +87,9 @@ func _process(delta: float) -> void:
 func warmup_models() -> Array[Node3D]:
 	## Pickups, for the shader warm-up (GameSession).
 	var out: Array[Node3D] = []
-	for kind: String in ["cheese", "scrap", "stash"]:
-		out.append(_make_pickup(kind))
+	for kind: String in ["cheese", "scrap", "stash", MoonCheese.BIG, MoonCheese.SIDE]:
+		out.append(_make_pickup(kind))   # (the moons bring their halo, star trail and marker)
+	out.append(_make_express_deco())
 	return out
 
 
@@ -101,6 +102,12 @@ func warmup_effects(at: Vector3) -> void:
 	_burst(at, Color(0.7, 0.5, 0.3), 4, 1.0)
 	_smoke(at, 1.0)
 	_shockwave(at, 1.0, Color(1, 0.8, 0.4))
+	_moon_ring(at, true, 0.2)
+	# the crumpled-paper skin: the first dig hit of a match otherwise compiles it mid-swing
+	var cell := Vector3i(at.round())
+	if not crumple.cells.has(cell):
+		crumple.set_ratio(cell, 0.5)
+		get_tree().create_timer(0.3).timeout.connect(crumple.erase.bind(cell))
 
 
 static var _cheese_mats: Dictionary = {}   # PaperKit.look -> the loose-cheese material
@@ -206,7 +213,9 @@ func _make_express_deco() -> Node3D:
 	cg.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
 	cg.colors = PackedColorArray(CONFETTI)
 	trail.color_initial_ramp = cg
-	trail.emitting = true
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trail.emitting = Graphics.trails()
+	trail.visible = Graphics.trails()
 	deco.add_child(trail)
 	# the combo tag: a scrap of paper with the distance and the gizmo count
 	var tag := Label3D.new()
@@ -374,6 +383,7 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 		dent.radius = r * (0.22 + 0.06 * (i % 3))
 		dent.height = dent.radius * 0.8
 		crater.mesh = dent
+		crater.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		crater.material_override = moon_material("crater")
 		var dir := Vector3(cos(i * 2.4), sin(i * 1.7) * 0.8, sin(i * 2.4)).normalized()
 		crater.position = dir * r * 0.86
@@ -432,7 +442,9 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 	sg.set_color(0, Color(1.0, 1.0, 0.92, 1.0))
 	sg.set_color(1, Color(1.0, 0.7, 0.2, 0.0))
 	trail.color_ramp = sg
-	trail.emitting = true
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trail.emitting = Graphics.trails()
+	trail.visible = Graphics.trails()
 	deco.add_child(trail)
 	# the through-wall marker: a small paper icon both teams can always see -
 	# a full cratered moon ringed with stars for the centre (2x) cheese, a
@@ -1096,11 +1108,15 @@ func _smoke(pos: Vector3, size: float) -> void:
 	if listener != null and listener.position.distance_to(pos) > 45.0:
 		return
 	var p := CPUParticles3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3.ONE * 0.4 * clampf(size * 0.5, 0.6, 1.6)
-	mesh.material = _particle_mat
-	p.mesh = mesh
-	p.amount = 12
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var side := snappedf(0.4 * clampf(size * 0.5, 0.6, 1.6), 0.05)
+	if not _smoke_meshes.has(side):   # (one mesh per size, shared by every puff of smoke)
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3.ONE * side
+		mesh.material = _particle_mat
+		_smoke_meshes[side] = mesh
+	p.mesh = _smoke_meshes[side]
+	p.amount = Graphics.fx_amount(12)
 	p.one_shot = true
 	p.explosiveness = 0.9
 	p.lifetime = 1.4
@@ -1156,17 +1172,21 @@ func _burst(pos: Vector3, color: Color, amount: int, speed: float, size := 1.0) 
 	## down; with a bigger burst, a few curled scraps and torn fibres too.
 	if listener != null and listener.position.distance_to(pos) > 45.0:
 		return
-	if amount >= 6:
+	if amount >= 6 and Graphics.fx() >= 1.0:   # (the curled scraps and fibres: not on Potato)
 		_burst_one(pos, color.lightened(0.15), maxi(2, amount / 3), speed * 0.7, size * 0.9, 4 + randi() % 2)
-	_burst_one(pos, color, amount, speed, size, randi() % 4)
+	_burst_one(pos, color, Graphics.fx_amount(amount), speed, size, randi() % 4)
 
 
 func _burst_one(pos: Vector3, color: Color, amount: int, speed: float, size: float, kind: int) -> void:
 	var p := CPUParticles3D.new()
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2.ONE * 0.22 * size
-	mesh.material = _chip_mats[kind]
-	p.mesh = mesh
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var key := "%d|%.2f" % [kind, size]
+	if not _chip_meshes.has(key):   # (one mesh per scrap kind and size, shared by every burst)
+		var mesh := QuadMesh.new()
+		mesh.size = Vector2.ONE * 0.22 * size
+		mesh.material = _chip_mats[kind]
+		_chip_meshes[key] = mesh
+	p.mesh = _chip_meshes[key]
 	p.amount = amount
 	p.one_shot = true
 	p.explosiveness = 1.0
@@ -1190,6 +1210,9 @@ func _burst_one(pos: Vector3, color: Color, amount: int, speed: float, size: flo
 	p.emitting = true
 	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
+
+var _chip_meshes: Dictionary = {}    # "kind|size" -> QuadMesh, shared by every burst
+var _smoke_meshes: Dictionary = {}   # size -> BoxMesh, shared by every puff of smoke
 
 const FLOAT_RANGE := 28.0   # floating words further than this from the camera are not drawn
 
