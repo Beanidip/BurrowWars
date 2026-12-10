@@ -1,6 +1,6 @@
 extends Node
 ## Frame-cost benchmark (run under xvfb; numbers are relative - software GL).
-## Prints per scenario: frame ms, process ms, physics ms, draw calls, primitives,
+## ARENA=<id> picks a themed arena, LEVEL=low|medium|lite|high the graphics level. Prints per scenario: frame ms, process ms, physics ms, draw calls, primitives,
 ## objects, and the Menagerie's own step cost.
 ##   MACHINES=80  QUALITY=high|medium|low (if the setting exists)
 
@@ -70,10 +70,13 @@ func _ready() -> void:
 	add_child(main)
 	for i in 5:
 		await get_tree().process_frame
-	var q := OS.get_environment("QUALITY")
-	if q != "" and Config.DEFAULTS.has("quality"):
-		Config.set_value("quality", q)
-	main.start_match({"mode": "menagerie", "seed": 4242, "team": 0, "class": "builder", "team_size": 3, "mm_day_len": 900.0, "mm_night_len": 900.0})
+	var q := OS.get_environment("LEVEL")   # (low = Potato, medium = Smooth, lite, high = Papercraft)
+	if q != "":
+		Config.set_value("graphics", q)
+	var opts := {"mode": "menagerie", "seed": 4242, "team": 0, "class": "builder", "team_size": 3, "mm_day_len": 900.0, "mm_night_len": 900.0}
+	if OS.get_environment("ARENA") != "":
+		opts["arena"] = OS.get_environment("ARENA")   # (ARENA=blade_rat_city ...)
+	main.start_match(opts)
 	for i in 1800:
 		if main.session != null and main.session.loaded:
 			break

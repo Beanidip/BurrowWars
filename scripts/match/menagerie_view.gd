@@ -91,7 +91,8 @@ func _ready() -> void:
 		_day_amb_e = env.ambient_light_energy
 		_day_fog = env.fog_light_color
 		if env.sky != null and env.sky.sky_material is ShaderMaterial:
-			_day_sky_night = float((env.sky.sky_material as ShaderMaterial).get_shader_parameter("night"))
+			var sky_night: Variant = (env.sky.sky_material as ShaderMaterial).get_shader_parameter("night")
+			_day_sky_night = float(sky_night) if sky_night is float or sky_night is int else 0.0   # (unset reads as null)
 	if sun != null:
 		_day_sun = sun.light_color
 		_day_sun_e = sun.light_energy
