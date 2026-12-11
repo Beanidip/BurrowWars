@@ -299,6 +299,16 @@ def _(i):
     i.rect(14, 12, 15, 12, WHITE)      # paper in the feed tray
     i.rect(14, 13, 15, 13, KR_D)
 
+@icon("zipline")
+def _(i):
+    # a line of twine between two red pushpins, a clothespin hanging a cheese from it
+    i.line(2, 4, 13, 8, WOOD_L)
+    i.rect(1, 2, 3, 4, RED)
+    i.rect(12, 6, 14, 8, RED)
+    i.rect(7, 5, 8, 9, WOOD)
+    i.rect(6, 10, 9, 13, YEL)
+    i.pts([(7, 11), (9, 12)], YEL_D)
+
 @icon("windup")
 def _(i):
     # a clockwork mouse with a brass key in its back

@@ -305,6 +305,8 @@ func _in_zone(a: Arm, p: Vector3) -> bool:
 func _hold(a: Arm, p: Match.Pickup) -> void:
 	a.pick = p
 	a.from = p.pos
+	if p.zip >= 0:
+		m.zip.snatch(p)   # (plucked off a Clothespin Zip-Line's pin)
 	p.rig = true
 	p.vel = Vector3.ZERO
 	p.relay_to = -1
@@ -388,7 +390,7 @@ func _step_hand(a: Arm, dt: float) -> void:
 				return
 			for r in m.rats:
 				# rats too, either team - but only ones in the air (jumping or falling past)
-				if r.on_floor or r.on_ladder or r.in_water or r.flying or r.held_by >= 0 or r.in_barrel >= 0 \
+				if r.on_floor or r.on_ladder or r.in_water or r.flying or r.held_by >= 0 or r.in_barrel >= 0 or r.zip >= 0 \
 						or r.operating != -1 or float(a.busy.get("r%d" % r.id, 0.0)) > m.time or not _in_zone(a, r.center()):
 					continue
 				a.rat = r.id

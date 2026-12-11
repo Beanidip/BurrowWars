@@ -1032,6 +1032,27 @@ func _run() -> void:
 	await wait(Config.DYNAMITE_FUSE)
 	check(s.m.dynamite.sticks.is_empty(), "it explodes when the fuse runs out")
 	check(s.player.position.y > -4.0 and not s.m.over, "the blast hurts nobody")
+	# the Clothesline: the first click sticks a pin in, another hand puts it away
+	s.ctl.first_person = true
+	s.player.position = Vector3(pad) + Vector3(0.5, 0, 0.5)
+	s.player.vel = Vector3.ZERO
+	look_at(s, Vector3(pad) + Vector3(2.5, 0.0, 0.5))
+	await frames(4)
+	s.player.gadgets["zipline"] = 1
+	s.ctl.select("gadgets", "zipline")
+	await frames(2)
+	check(s.ctl.place_hint().ends_with("Pin the start"), "Clothesline in hand: the card says to pin the start (%s)" % s.ctl.place_hint())
+	await press("place")
+	await frames(2)
+	var pinned: bool = s.m.zip.pending.has(s.player.id)
+	var pin_cell: Vector3i = s.m.zip.pending[s.player.id]["cell"] if pinned else Vector3i.ZERO
+	check(pinned and w.get_cell(pin_cell) == Blocks.ZIP_ANCHOR, "right mouse sticks the first pin in the face aimed at (%s)" % str(s.ctl.aim))
+	check(int(s.player.gadgets.get("zipline", 0)) == 1, "nothing spent yet")
+	await shot("18b_clothesline_first_pin")
+	s.ctl.select("blocks", "dirt")
+	await frames(3)
+	check(s.m.zip.pending.is_empty() and w.get_cell(pin_cell) == Blocks.AIR, "switching to another item puts the lone pin away")
+	s.ctl.first_person = false
 	# siege machines: place, man with R, aim, work, leave
 	for dz in range(-5, 6):
 		for dy in 4:

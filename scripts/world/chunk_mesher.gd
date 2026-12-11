@@ -79,8 +79,8 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 		for z in range(z0, z0 + VoxelWorld.CHUNK):
 			for x in range(x0, x0 + VoxelWorld.CHUNK):
 				var id := d[x + sx * (z + sz * y)]
-				if id == Blocks.AIR:
-					continue
+				if id == Blocks.AIR or id == Blocks.ZIP_ANCHOR:
+					continue   # (a Zip-Line's pin is drawn by ZiplineView)
 				var mn := Vector3(x, y, z)
 				var col: Color = colors[id]
 				var tint: float = 0.93 + 0.14 * float((x * 73856093 ^ y * 19349663 ^ z * 83492791) & 255) / 255.0

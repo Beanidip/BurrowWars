@@ -48,8 +48,12 @@ const BLOCK_OF := {             # gizmo id -> the block a team-0 rat would put d
 	"scrap_sentry": Blocks.SENTRY_SCRAP, "glue_sentry": Blocks.SENTRY_GLUE, "stapler_sentry": Blocks.SENTRY_STAPLER,
 	"cannon": Blocks.CANNON, "crane": Blocks.CRANE, "dozer": Blocks.DOZER,
 	"aspring": Blocks.ASPRING_XN, "fan": Blocks.FAN_XN, "grabber": Blocks.GRAB_XN, "stickyhand": Blocks.HAND_XN,
+	"zipline": Blocks.ZIP_ANCHOR,
 }
 const MACHINES := ["cannon", "crane", "dozer"]
+const ZIP_AT := Vector3i(57, 0, 64)   # the Clothesline's start post (x, z): it runs along the hall's east edge to z ZIP_END
+const ZIP_END := 87
+const ZIP_OWNER := -9100        # the fixed lines' "owner" (team t: ZIP_OWNER - t)
 const TELE_OWNER := -9000       # the fixed pair's "owner" (team t: TELE_OWNER - t); no rat has this id
 
 
@@ -73,6 +77,7 @@ static func exhibits() -> Array:
 		var id := String(e[1])
 		out.append({"t": "gizmo", "id": id, "at": Vector3i(X0 - 1, F, int(e[0])), "name": _gizmo_name(id),
 			"h": 2.2 if id == "aspring" else (4.2 if id == "fan" else 5.2)})
+	out.append({"t": "gizmo", "id": "zipline", "at": Vector3i(ZIP_AT.x, F, ZIP_AT.z), "name": "Clothespin Zip-Line (Clothesline)", "h": 6.4})
 	for i in TOOLS.size():
 		var id := String(TOOLS[i])
 		out.append({"t": "model", "id": id, "at": Vector3i(X0 + i * 3, F, 68), "name": String(TOOL_NAME.get(id, ClassDefs.GADGET_NAME.get(id, id))), "h": 2.9})
@@ -118,7 +123,8 @@ static func turned_cell(c: Vector3i) -> Vector3i:
 
 static func fixtures() -> Dictionary:
 	## What Match registers beside the blocks, for both halves:
-	## {"machines": [[cell, block id, yaw, team]], "teleporters": [{owner, in, out}]}.
+	## {"machines": [[cell, block id, yaw, team]], "teleporters": [{owner, in, out}],
+	##  "lines": [[start pin, the block it is pinned to, end pin, its block, team, owner]]}.
 	var machines: Array = []
 	var tele_in := Vector3i.ZERO
 	var tele_out := Vector3i.ZERO
@@ -133,9 +139,16 @@ static func fixtures() -> Dictionary:
 			tele_in = c
 		elif e["id"] == "teleporter_out":
 			tele_out = c
+	# the Clothesline: pinned high on the start post, running down to the end post
+	var za := Vector3i(ZIP_AT.x, F + 4, ZIP_AT.z + 1)
+	var zb := Vector3i(ZIP_AT.x, F + 2, ZIP_END - 1)
+	var zas := za + Vector3i(0, 0, -1)
+	var zbs := zb + Vector3i(0, 0, 1)
 	return {"machines": machines, "teleporters": [
 		{"owner": TELE_OWNER, "in": tele_in, "out": tele_out},
-		{"owner": TELE_OWNER - 1, "in": turned_cell(tele_in), "out": turned_cell(tele_out)}]}
+		{"owner": TELE_OWNER - 1, "in": turned_cell(tele_in), "out": turned_cell(tele_out)}],
+		"lines": [[za, zas, zb, zbs, 0, ZIP_OWNER],
+			[turned_cell(za), turned_cell(zas), turned_cell(zb), turned_cell(zbs), 1, ZIP_OWNER - 1]]}
 
 
 # ---------------------------------------------------------------- the arena
@@ -242,5 +255,12 @@ func _show_gizmo(c: Vector3i, id: String) -> void:
 				box(c.x + 1, F + 3, c.z, c.x + 4, F + 3, c.z, Blocks.CONV_XP)
 			put(c.x - 2, F, c.z, Blocks.SPRING)
 			stairs(c.x + 2, F, c.z + 1, 1, 0, 3, 1, Blocks.STONE, F)    # (steps up beside it)
+		"zipline":
+			# a tall start post with steps up to a boarding platform beside it,
+			# and a low end post (Match pins the line on: a map can't hold one)
+			box(c.x, F, c.z, c.x, F + 4, c.z, Blocks.WOOD)
+			box(c.x - 1, F, c.z - 1, c.x - 1, F + 2, c.z + 1, Blocks.STONE)
+			stairs(c.x - 1, F, c.z - 3, 0, 1, 2, 1, Blocks.STONE, F)
+			box(c.x, F, ZIP_END, c.x, F + 2, ZIP_END, Blocks.WOOD)
 		_:
 			put(c.x, F, c.z, block)

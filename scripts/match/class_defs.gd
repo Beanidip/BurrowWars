@@ -119,6 +119,8 @@ const SHOP := [
 		"desc": "Looks exactly like Golden Cheese - even its name, to the other team. An enemy who digs it gets a face full of stink and is dazed. Single use. Dig your own to take it back."},
 	{"id": "teleporter", "name": "Teleporter Set", "kind": "gadget", "qty": 2, "cost": 16, "max": 2,
 		"desc": "A one-way pair of pads. {place} puts down the entrance, then {place} again the exit. Your team stands on the entrance for half a second and pops out at the exit; then it recharges for 6 s. Cheese can't go through. One set per rat: dig a pad of yours to pick it up and move it; if one gets broken, buying tops you up for half price."},
+	{"id": "zipline", "name": "Clothesline", "kind": "gadget", "qty": 1, "cost": 10, "max": 3,
+		"desc": "A clothespin zip-line. {place} sticks the first pushpin in a block face, then {place} again the far end, up to 28 blocks away with a clear run between. Loose cheese that touches the first pin or the twine is pinched and carried along; rats jump into the twine (or press {interact} at the first pin) to ride, and let go with Jump. Downhill is fast; flat or a little uphill a spool winds you along. One Cheese Express gizmo. Break either pin and everything on the line drops."},
 	{"id": "windup", "name": "Wind-up Decoy", "kind": "gadget", "qty": 1, "cost": 14,
 		"desc": "A clockwork rat in your colours, wearing your name and holding a Golden Cheese high. {place} sets it marching the way you face: it hops up steps, turns at walls and drops crumbs like a real carrier. An enemy who bonks it gets a TNT blast. Left alone it goes off after 20 s."},
 	{"id": "squeaker", "name": "Squeaker Pad", "kind": "gadget", "qty": 1, "cost": 15,
@@ -166,7 +168,7 @@ static func shop_in_order(menagerie := false) -> Array:
 	return out
 
 
-const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry", "fan", "grabber", "stickyhand"]
+const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "zipline", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry", "fan", "grabber", "stickyhand"]
 const GADGET_NAME := {
 	"ladder": "Ladder", "spring": "Spring", "aspring": "Angle Spring", "highway": "Highway", "conveyor": "Conveyor",
 	"fan": "Desk Fan", "grabber": "Scissor Grabber", "stickyhand": "Sticky Hand",
@@ -176,6 +178,7 @@ const GADGET_NAME := {
 	"decoy": "Cheese Decoy", "squeaker": "Squeaker Pad", "windup": "Wind-up Decoy", "teleporter": "Teleporter",
 	"scrap_sentry": "Scrap Sentry", "glue_sentry": "Glue Sentry", "wrench": "Tinker Wrench", "pumpgun": "Pump Gun",
 	"paperweight": "Paperweight", "whiteout": "White-Out", "stapler_sentry": "Stapler Sentry",
+	"zipline": "Clothesline",
 }
 
 
@@ -218,6 +221,7 @@ static func shop_item(id: String) -> Dictionary:
 static func gadget_block(id: String, team: int, facing: Vector3) -> int:
 	match id:
 		"ladder": return Blocks.LADDER
+		"zipline": return Blocks.ZIP_ANCHOR
 		"spring": return Blocks.SPRING
 		"highway": return Blocks.HIGHWAY
 		"tnt": return Blocks.TNT

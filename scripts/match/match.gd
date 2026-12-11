@@ -87,6 +87,10 @@ class Pickup:
 	# the transport gizmos (RubeSystem)
 	var rig := false           # (authority) a Scissor Grabber or Sticky Hand holds it: no physics, nobody collects it
 	var fan := Vector3i(-9999, 0, 0)   # (authority) the Desk Fan whose stream it is in
+	# Clothespin Zip-Line (ZiplineSystem)
+	var zip := -1              # (authority) id of the line whose clothespin it hangs on
+	var zip_last := -1         # (authority) the line it last left...
+	var zip_until := 0.0       # ...which may not catch it again before this match time
 
 
 var world: VoxelWorld
@@ -154,6 +158,7 @@ var remote: Object = null       # NetClient on a replica, else null
 var networked := false          # true on a server or a client (never pauses)
 
 var dynamite: DynamiteSystem
+var zip: ZiplineSystem              # the Clothespin Zip-Lines (scripts/match/ziplines.gd)
 var paperweights: PaperweightSystem   # the Paperweight Ceiling Traps (scripts/match/paperweights.gd)
 var rube: RubeSystem                  # the Desk Fans, Scissor Grabbers and Sticky Hands (scripts/match/rube.gd)
 var windup: WindupSystem
@@ -198,6 +203,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	dynamite = DynamiteSystem.new(self)
 	paperweights = PaperweightSystem.new(self)
 	rube = RubeSystem.new(self)
+	zip = ZiplineSystem.new(self)
 	windup = WindupSystem.new(self)
 	siege = SiegeSystem.new(self)
 	meteors = MeteorSystem.new(self)
@@ -218,6 +224,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		world.block_changed.connect(water.on_block_changed)
 		world.block_changed.connect(_on_block_changed)
 		world.block_changed.connect(siege.on_block_changed)
+		world.block_changed.connect(zip.on_block_changed)
 		world.block_changed.connect(menagerie.on_block_changed)
 	var need := cheese_needed(settings)
 	var map_file := String(settings.get("map_file", ""))
@@ -256,6 +263,9 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	if (capture.on or not map_cheese()) and not replica:
 		_clear_cheese()   # (Capture the Cheese: the wheels are the only cheese there is; or a Moon-Cheese-only game)
 	index_world()
+	if String(settings.get("arena", "")) == Showroom.ID and Arenas.has(Showroom.ID) and not lobby and not imported:
+		for e: Array in Showroom.fixtures()["lines"]:   # (after index_world(): it clears every pin a map brings)
+			zip.add_fixed(e[0], e[1], e[2], e[3], int(e[4]), int(e[5]))
 	if not replica:
 		moon.prepare()   # (Celestial Moon Cheese: the drop spots, now the map exists)
 	if setup_phase.enabled() and not replica:
@@ -271,7 +281,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 func _showroom_fixtures() -> void:
 	## The Showroom's exhibits that are more than a block: its siege machines
 	## (each side's belong to that side's team) and its teleporter pair
-	## (index_world() reads the pairs back from loaded_extra).
+	## (index_world() reads the pairs back from loaded_extra). Its two
+	## Clotheslines are pinned on in setup(), after index_world().
 	var fixed: Dictionary = Showroom.fixtures()
 	for e: Array in fixed["machines"]:
 		var mc := siege.add_fixed(e[0], int(e[1]), float(e[2]))
@@ -326,6 +337,9 @@ func index_world() -> void:
 	_load_teleporters(world.loaded_extra.get("teleporters", []))
 	paperweights.index_world()
 	menagerie.index_world()
+	zip.clear_orphans()
+	for cell: Vector3i in find_blocks(Blocks.ZIP_ANCHOR):
+		world.set_block(cell, Blocks.AIR)   # (a loaded map's pins belong to no line)
 	world_replaced.emit()
 
 
@@ -686,6 +700,18 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		else:
 			r.step_timers(dt)
 		return
+	if r.zip >= 0:
+		# riding a Clothespin Zip-Line: the pin carries us; Jump lets go
+		if replica:
+			zip.pin(r)
+		if r.jump_pressed and not over:
+			zip.dismount(r)
+		r.jump_pressed = false
+		r.dash_pressed = false
+		r.wish = Vector3.ZERO
+		if not replica:
+			r.step_timers(dt)
+		return
 	if r.held_by >= 0:
 		# carried: jumping is for breaking free; an online player rides over the carrier
 		if replica:
@@ -744,6 +770,7 @@ func _tick(dt: float) -> void:
 		meteors.glide(dt)   # (the server's meteors keep falling between snapshots)
 		cats.glide(dt)
 		menagerie.glide(dt)
+		zip.glide(dt)
 	if replica:
 		# Only our own rat is simulated here; the server sends the rest.
 		for r in rats:
@@ -789,6 +816,7 @@ func _tick(dt: float) -> void:
 				guarded = true
 				break
 		guard_t[t] = guard_t[t] + dt if guarded else 0.0
+	zip.step(dt)
 	_step_bubbles(dt)
 	for cell: Vector3i in tele_charge.keys():
 		tele_charge[cell] = maxf(0.0, float(tele_charge[cell]) - dt)
@@ -1138,6 +1166,10 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 		return true
 	if Blocks.is_decoy(id):
 		_dig_decoy(rat, cell, id)
+		return true
+	if id == Blocks.ZIP_ANCHOR and zip.owner_of(cell) == rat.id:
+		zip.take_back(rat, cell)   # your own pin: the line goes back in your pack
+		fx.emit("break", Vector3(cell), id)
 		return true
 	if Blocks.is_teleporter(id) and int(tele_owner.get(cell, -1)) == rat.id:
 		world.set_block(cell, Blocks.AIR)    # your own pad: straight back into your pack
@@ -1532,6 +1564,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		return "A Wind-up Decoy is set down with Q"
 	if g == "teleporter":
 		return _place_teleporter(rat, cell, reach)
+	if g == "zipline":
+		return "A Clothesline is pinned to a block face: aim at one"
 	if g == "wrench" or g == "pumpgun":
 		return "The %s is a tool: Q uses it" % ClassDefs.GADGET_NAME[g]
 	if not unlimited() and int(rat.gadgets.get(g, 0)) <= 0:
@@ -1617,6 +1651,8 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	var aimed := Vector3i(aim["cell"])
 	var normal := Vector3i(aim["normal"])
 	var g := rat.equipped
+	if g == "zipline":
+		return zip.try_place(rat, aimed, normal)
 	# Ladder aimed at a ladder: extend that stack, upward from its top half,
 	# downward from its bottom half.
 	if g == "ladder" and world.get_cell(aimed) == Blocks.LADDER:
@@ -2564,6 +2600,7 @@ func _step_pickups(dt: float) -> void:
 			continue   # (a Scissor Grabber or Sticky Hand has it: the arm moves it)
 		# tiny point-physics: fall, rest on solids, ride conveyors, float out of lava
 		var here := world.block_at(p.pos)
+		var hung := p.zip >= 0   # on a Clothespin Zip-Line: ZiplineSystem moves it
 		if MoonCheese.is_moon(p.kind):
 			if here == Blocks.LAVA:
 				moon.lava_bounce(p)   # (already piping hot: lava throws it back out)
@@ -2581,7 +2618,9 @@ func _step_pickups(dt: float) -> void:
 		elif here != Blocks.WATER and p.wet and p.vel.y > 3.0:
 			fx.emit("splash_out", p.pos, 0.5)
 		p.wet = here == Blocks.WATER
-		if here == Blocks.LAVA or world.solid_point(p.pos):
+		if hung:
+			pass
+		elif here == Blocks.LAVA or world.solid_point(p.pos):
 			p.pos.y = floorf(p.pos.y) + 1.15
 			p.vel = Vector3.ZERO
 		elif here == Blocks.WATER:
@@ -2697,6 +2736,10 @@ func _step_pickups(dt: float) -> void:
 			var pass_for_me := p.relay_to == r.id
 			if r.center().distance_to(p.pos) > (Config.RELAY_CATCH if pass_for_me else 0.95):
 				continue
+			if p.zip >= 0:
+				if not zip.enemy_of(p, r):
+					continue   # its own team's delivery stays on its pin
+				zip.snatch(p)  # an enemy jumped into it: off the pin (and into their paws, if they can hold it)
 			if MoonCheese.is_moon(p.kind):
 				moon.too_hot(p, r)   # paws can't hold it: a puff of steam, nothing else
 				continue

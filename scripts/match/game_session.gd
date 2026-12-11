@@ -190,11 +190,12 @@ static func warm_extras() -> Array[Node3D]:
 	out.append(RatSprite.warm_origami())   # (the printer's origami fold: the card shader, folded)
 	out.append_array(GizmoJuice.warm())   # (the gizmo juice: glow rings, ripples, foil shells)
 	out.append_array(RubeView.warm_models())   # (the transport gizmos' arms and streams)
+	out.append(ZiplineView.warm_model())
 	var key := MeshInstance3D.new()   # (a Wind-up Decoy's brass key)
 	key.mesh = BoxMesh.new()
 	key.material_override = WindKeyView.material()
 	out.append(key)
-	var names := ["Ping pin", "Chalk", "Wheel pedestal", "Wheel", "Wheel spotlight", "Wheel trail", "Paper airplane", "Crystal halo"]
+	var names := ["Ping pin", "Chalk", "Wheel pedestal", "Wheel", "Wheel spotlight", "Wheel trail", "Paper airplane", "Crystal halo", "Clothesline"]
 	for i in names.size():
 		out[i].name = names[i]
 	for through in [true, false]:
@@ -460,6 +461,11 @@ func _ready() -> void:
 	var weights := PaperweightView.new()   # the Paperweight Ceiling Traps
 	weights.m = m
 	add_child(weights)
+	var ziplines := ZiplineView.new()      # the Clothespin Zip-Lines
+	ziplines.name = "Ziplines"
+	ziplines.m = m
+	ziplines.ctl = ctl
+	add_child(ziplines)
 
 	hud = Hud.new()
 	hud.m = m

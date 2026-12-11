@@ -179,6 +179,9 @@ func _unique(pname: String) -> String:
 	return out
 
 
+var _zip_told: Dictionary = {}   # peer id -> the Zip-Line its rat was last told it is riding
+
+
 # ---------------------------------------------------------------- movement
 
 func on_input(id: int, pkt: Dictionary) -> void:
@@ -188,8 +191,8 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	if not ac.allow(id, "input"):
 		inputs["dropped"] += 1
 		return
-	if rat.held_by >= 0 or rat.in_barrel >= 0 or rat.printing > 0.0:
-		return   # going through a printer, carried (Grapple Gloves) or in a cannon's barrel: the server moves this rat, whatever its game says
+	if rat.held_by >= 0 or rat.in_barrel >= 0 or rat.printing > 0.0 or rat.zip >= 0:
+		return   # going through a printer, carried (Grapple Gloves), in a cannon's barrel or on a Zip-Line: the server moves this rat, whatever its game says
 	if int(pkt.get("k", -1)) != rat.net_kick:
 		inputs["stale"] += 1
 		return   # sent before the player saw our last correction: stale
@@ -265,7 +268,7 @@ func _send_kick(id: int, rat: Rat) -> void:
 	ac.reset(id, rat)   # wherever the server put the rat is legal, at the speed it gave it
 	if Net.connected(id):
 		Net._s_kick.rpc_id(id, {"k": rat.net_kick, "p": rat.position, "v": rat.vel, "st": rat.stun, "kn": rat.knock,
-			"sl": rat.slow, "sa": rat.stamina, "fl": rat.flying, "ib": rat.in_barrel, "pr": rat.printing})
+			"sl": rat.slow, "sa": rat.stamina, "fl": rat.flying, "ib": rat.in_barrel, "pr": rat.printing, "zp": rat.zip})
 
 
 static func max_speed(rat: Rat) -> float:
@@ -444,6 +447,13 @@ func on_act(id: int, method: String, a: Array) -> void:
 				res = m.siege.try_climb_in(rat, a[0])
 		"barrel_out":
 			m.siege.climb_out(rat)
+		"zip_cancel":
+			m.zip.cancel(rat)
+		"zip_board":
+			res = m.zip.try_board(rat)
+		"zip_off":
+			if rat.zip >= 0:
+				m.zip.dismount(rat)
 		"operate":
 			if _ok(a, [TYPE_VECTOR3I]):
 				res = m.siege.try_operate(rat, a[0])
@@ -500,6 +510,15 @@ func _send_tick() -> void:
 			rat.net_dirty = false
 			rat.net_pre = Match.net_state(rat)   # carried: its game pins it over the carrier by itself
 			continue
+		if rat.zip >= 0:
+			# on a Zip-Line: told once (the kick carries the line), then its game rides the pin by itself
+			if int(_zip_told.get(id, -1)) != rat.zip:
+				_zip_told[id] = rat.zip
+				_send_kick(id, rat)
+			rat.net_dirty = false
+			rat.net_pre = Match.net_state(rat)
+			continue
+		_zip_told.erase(id)
 		if rat.net_dirty or Match.net_state(rat) != rat.net_pre:
 			rat.net_dirty = false
 			_send_kick(id, rat)
@@ -631,6 +650,8 @@ func _snapshot(with_names := false) -> Dictionary:
 		"mk": m.markers, "mc": machines, "sh": shots, "st": sticks, "wd": m.windup.snapshot(), "tp": m.tele_pads(), "lt": m.lobby_left}
 	if not m.paperweights.list.is_empty():
 		snap["pw"] = m.paperweights.snapshot()
+	if not m.zip.lines.is_empty() or not m.zip.pending.is_empty():
+		snap["zp"] = m.zip.snapshot()
 	if not m.meteors.list.is_empty():
 		snap["mt"] = m.meteors.snapshot()
 	if not m.cats.list.is_empty():
@@ -675,6 +696,6 @@ func _snapshot(with_names := false) -> Dictionary:
 func _private(r: Rat) -> Dictionary:
 	return {"ad": Net.admins.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
-		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "pr": r.printing, "ho": [r.held_obj, r.held_uid],
+		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "pr": r.printing, "zp": r.zip, "ho": [r.held_obj, r.held_uid],
 		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
 		"hl": [r.haul, r.haul_tired]}

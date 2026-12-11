@@ -33,7 +33,7 @@ const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
 const TOOLS := ["bonk", "wrench", "pumpgun"]
 const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
-const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "impulse", "whiteout", "teleporter",
+const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "impulse", "whiteout", "teleporter", "zipline",
 	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
 	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]
 const POCKET_ORDER := {"tools": TOOLS, "blocks": BLOCKS, "gizmos": GIZMOS}
@@ -1037,6 +1037,8 @@ func _apply() -> void:
 		m.set_equipped(rat, "")   # (put the Menagerie tools away)
 	if was == Tool.PANTOGRAPH and tool != Tool.PANTOGRAPH:
 		corner_set = false
+	if it != "zipline" and m.zip.pending.has(rat.id):
+		m.zip.cancel(rat)   # (a Clothesline's lone first pin: put away with the line)
 
 
 func cancel_holds() -> void:
@@ -1089,8 +1091,23 @@ func place_hint() -> String:
 				return "None left - buy more (%s)" % Inputs.key_name("workshop")
 			if it == "teleporter" and m.tele_next(rat) == "":
 				return "Both pads are out"
+			if it == "zipline":
+				return zip_hint()
 			return "%s  %s %s" % [key, trigger_verbs()[1], short_name(it)]
 	return ""
+
+
+func zip_hint() -> String:
+	## The Clothesline in hand: what the next click does (and why the far end
+	## can't go where the crosshair is). ZiplineView draws the same answer.
+	var key := Inputs.key_name("place")
+	var start: Variant = m.zip.pending.get(rat.id)
+	if start == null:
+		return "%s  Pin the start" % key
+	if Vector3i(aim["cell"]) == Vector3i(start["cell"]):
+		return "%s  Put the line away" % key
+	var why := ZiplineSystem.check(m.world, start["cell"], _place_cell())
+	return why if why != "" else "%s  Pin the far end" % key
 
 
 func trigger_verbs() -> Array:
@@ -1240,6 +1257,12 @@ func _interact() -> void:
 			why = "In the barrel! Wait for %s to fire you  -  %s climbs out" % [
 				gunner.display_name if gunner != null else "the gunner", Inputs.key_name("interact")]
 		_say(why)
+		return
+	if rat.zip != -1:
+		m.zip.dismount(rat)   # (riding a Clothesline: let go)
+		return
+	if (aim.is_empty() or not Blocks.is_machine(int(aim["id"]))) and m.zip.start_near(rat) != null:
+		_say(m.zip.try_board(rat))
 		return
 	if not aim.is_empty() and Blocks.is_machine(int(aim["id"])):
 		var why := m.siege.try_operate(rat, aim["cell"])

@@ -172,6 +172,7 @@ func on_snap(s: Dictionary) -> void:
 	_apply_sticks(s.get("st", []))
 	m.windup.apply(s.get("wd", []))
 	m.paperweights.apply(s.get("pw", []))
+	m.zip.apply(s.get("zp"))
 	m.meteors.apply(s.get("mt", []))
 	m.cats.apply(s.get("ca", []))
 	if s.has("mm"):
@@ -399,6 +400,7 @@ func on_private(p: Dictionary) -> void:
 	r.held_by = int(p.get("hb", r.held_by))
 	r.in_barrel = int(p.get("ib", r.in_barrel))
 	r.printing = float(p.get("pr", r.printing))
+	r.zip = int(p.get("zp", r.zip))
 	var ho: Variant = p.get("ho")
 	if ho is Array and (ho as Array).size() == 2:
 		r.held_obj = str(ho[0])
@@ -423,6 +425,7 @@ func on_kick(k: Dictionary) -> void:
 	r.flying = bool(k["fl"])
 	r.in_barrel = int(k.get("ib", r.in_barrel))
 	r.printing = float(k.get("pr", r.printing))
+	r.zip = int(k.get("zp", r.zip))
 	if r.knock > 0.0 or r.stun > 0.0:
 		r.on_floor = false
 

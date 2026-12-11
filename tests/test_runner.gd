@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -7439,6 +7439,336 @@ func test_lava_freeze_fungus() -> void:
 var _cached: Match = null
 
 
+# ------------------------------------------------------------------ Clothespin Zip-Line
+
+const ZIP_A := ARENA + Vector3i(-6, 0, 0)    # the post the Start Anchor is pinned to...
+const ZIP_B := ARENA + Vector3i(14, 0, 0)    # ...and the End Anchor's
+
+
+func zip_yard(m: Match) -> void:
+	## A long flat yard with a post at each end (and one too far away).
+	for dx: int in [0, 12, 24]:
+		flat_arena(m, ARENA + Vector3i(dx, 0, 0), 8)
+	for post: Vector3i in [ZIP_A, ZIP_B, ARENA + Vector3i(26, 0, 0)]:
+		for dy in 5:
+			m.world.set_block(post + Vector3i(0, dy, 0), Blocks.STONE)
+
+
+func zip_click(m: Match, r: Rat, aimed: Vector3i, normal: Vector3i) -> String:
+	## One click with the Clothesline, standing next to the face.
+	r.position = Vector3(aimed + normal * 2) + Vector3(0.5, 0.0, 0.5)
+	r.position.y = float(ARENA.y)
+	r.vel = Vector3.ZERO
+	r.equipped = "zipline"
+	return m.try_use_equipped(r, {"cell": aimed, "normal": normal, "id": m.world.get_cell(aimed)}, Vector3.FORWARD, false)
+
+
+func zip_line(m: Match, r: Rat) -> ZiplineSystem.Line:
+	## The standard test line: 18 blocks, dropping two (downhill from start to end).
+	r.gadgets["zipline"] = int(r.gadgets.get("zipline", 0)) + 1
+	var a := zip_click(m, r, ZIP_A + Vector3i(0, 3, 0), Vector3i(1, 0, 0))
+	var b := zip_click(m, r, ZIP_B + Vector3i(0, 1, 0), Vector3i(-1, 0, 0))
+	check(a == "" and b == "", "the test line goes up (%s / %s)" % [a, b])
+	for line: ZiplineSystem.Line in m.zip.lines.values():
+		if line.owner == r.id:
+			return line
+	return null
+
+
+func test_zipline_placing() -> void:
+	## Two clicks: the Start Anchor on a block face, then the End Anchor, with
+	## range, slope and line-of-sight rules; a lone first pin can be put away.
+	var m := new_match()
+	zip_yard(m)
+	var r := arena_rat(m, 0, "scout")
+	var fx: Array[String] = []
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		if kind.begins_with("zip_"):
+			fx.append(kind))
+	check(zip_click(m, r, ZIP_A + Vector3i(0, 3, 0), Vector3i(1, 0, 0)) == "Out of Clotheslines", "none in the pack: refused")
+	r.gadgets["zipline"] = 2
+	check(zip_click(m, r, ZIP_A + Vector3i(3, 3, 0), Vector3i(1, 0, 0)) != "", "a pin needs a solid block to stick in")
+	check(m.zip.pending.is_empty(), "nothing was started")
+	var from := ZIP_A + Vector3i(1, 3, 0)
+	check(zip_click(m, r, ZIP_A + Vector3i(0, 3, 0), Vector3i(1, 0, 0)) == "", "click 1 sticks the Start Anchor in the face aimed at")
+	check(m.world.get_cell(from) == Blocks.ZIP_ANCHOR and m.zip.pending.has(r.id) and fx == ["zip_pin"], "the pin is in the cell in front of the face, waiting for its far end")
+	check(int(r.gadgets["zipline"]) == 2 and m.zip.lines.is_empty(), "nothing is spent until the line is up")
+	check(Blocks.SOLID[Blocks.ZIP_ANCHOR] == 0 and Blocks.TARGETABLE[Blocks.ZIP_ANCHOR] == 1, "rats pass a pin; a dig can hit it")
+	# the rules for the far end (the preview asks the same question)
+	check(ZiplineSystem.check(m.world, from, from + Vector3i(2, 0, 0)).begins_with("Too short"), "too short")
+	check(ZiplineSystem.check(m.world, from, from + Vector3i(4, 4, 0)).begins_with("Too steep"), "too steep uphill for the spool")
+	check(ZiplineSystem.check(m.world, from, from + Vector3i(1, -6, 0)).begins_with("Too steep"), "nearly straight down")
+	check(ZiplineSystem.check(m.world, from, from + Vector3i(8, 2, 0)) == "", "a gentle rise is fine: the spool pulls it")
+	check(zip_click(m, r, ARENA + Vector3i(26, 3, 0), Vector3i(-1, 0, 0)).begins_with("Too far"), "over %d blocks: out of range" % int(Config.ZIP_MAX_SPAN))
+	for dy in 6:
+		m.world.set_block(ARENA + Vector3i(4, dy, 0), Blocks.STONE)
+	check(zip_click(m, r, ZIP_B + Vector3i(0, 1, 0), Vector3i(-1, 0, 0)).begins_with("Twine is blocked"), "terrain between the pins: blocked")
+	check(m.zip.lines.is_empty() and m.zip.pending.has(r.id) and m.world.get_cell(ZIP_B + Vector3i(-1, 1, 0)) == Blocks.AIR, "a refused far end changes nothing")
+	for dy in 6:
+		m.world.set_block(ARENA + Vector3i(4, dy, 0), Blocks.AIR)
+	# putting the lone pin away: cancel, clicking it again, leaving it too long
+	m.zip.cancel(r)
+	check(m.world.get_cell(from) == Blocks.AIR and m.zip.pending.is_empty(), "cancel takes the first pin back")
+	zip_click(m, r, ZIP_A + Vector3i(0, 3, 0), Vector3i(1, 0, 0))
+	r.position = Vector3(from) + Vector3(1.5, -2.0, 0.5)
+	check(m.try_use_equipped(r, {"cell": from, "normal": Vector3i(1, 0, 0), "id": Blocks.ZIP_ANCHOR}, Vector3.FORWARD, false) == "Clothesline put away"
+		and m.zip.pending.is_empty() and m.world.get_cell(from) == Blocks.AIR, "clicking the first pin again puts the line away")
+	zip_click(m, r, ZIP_A + Vector3i(0, 3, 0), Vector3i(1, 0, 0))
+	m.zip.pending[r.id]["t"] = 0.1
+	run(m, 0.3)
+	check(m.zip.pending.is_empty() and m.world.get_cell(from) == Blocks.AIR and int(r.gadgets["zipline"]) == 2, "a first pin left alone is taken back, nothing spent")
+	# click 2
+	fx.clear()
+	zip_click(m, r, ZIP_A + Vector3i(0, 3, 0), Vector3i(1, 0, 0))
+	check(zip_click(m, r, ZIP_B + Vector3i(0, 1, 0), Vector3i(-1, 0, 0)) == "", "click 2 plants the End Anchor")
+	check(m.zip.lines.size() == 1 and m.zip.pending.is_empty() and int(r.gadgets["zipline"]) == 1 and fx == ["zip_pin", "zip_twang"], "the line is up, one Clothesline spent (%s)" % str(fx))
+	var line: ZiplineSystem.Line = m.zip.lines.values()[0]
+	check(line.a_cell == from and line.b_cell == ZIP_B + Vector3i(-1, 1, 0) and line.team == 0 and line.owner == r.id, "it runs from the first pin to the second")
+	check(m.world.get_cell(line.b_cell) == Blocks.ZIP_ANCHOR and line.pull() > 0.0, "downhill from start to end")
+	# your own pin dug up: the whole line comes back
+	r.position = Vector3(line.a_cell) + Vector3(1.5, -2.0, 0.5)
+	r.dig_cd = 0.0
+	check(m.try_dig(r, line.a_cell) and m.zip.lines.is_empty() and int(r.gadgets["zipline"]) == 2, "digging your own pin puts the line back in your pack")
+	check(m.world.get_cell(from) == Blocks.AIR and m.world.get_cell(ZIP_B + Vector3i(-1, 1, 0)) == Blocks.AIR, "both pins are gone")
+	check(ClassDefs.GADGETS.has("zipline") and PlayerController.GIZMOS.has("zipline") and ClassDefs.gadget_block("zipline", 0, Vector3.ZERO) == Blocks.ZIP_ANCHOR
+		and IconSheet.IDS.has("zipline"), "the Clothesline is a Gizmos-pocket item with an icon")
+	end(m)
+
+
+func test_zipline_cheese() -> void:
+	## Cheese is pinched at the Start Anchor or mid-span, hangs under the
+	## twine, speeds up downhill, keeps its spacing, is handed on at the End
+	## Anchor, counts as one Express gizmo and resets a moon cheese's timer.
+	var m := new_match()
+	zip_yard(m)
+	var r := arena_rat(m, 0, "scout")
+	var line := zip_line(m, r)
+	r.position = Vector3(ARENA) + Vector3(0.5, 0, 6.5)   # (out of the way)
+	var fx: Array[String] = []
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		if kind.begins_with("zip_"):
+			fx.append(kind))
+	var p := m.spawn_pickup("cheese", line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+	m.step(DT)
+	check(p.zip == line.id and line.riders.size() == 1 and fx == ["zip_catch"], "cheese that meets the Start Anchor is pinched by a clothespin")
+	check(p.express and p.express_n == 1 and p.express_team == 0 and p.express_rat == r.id, "the line is a Cheese Express gizmo, its builder's delivery")
+	var q := m.spawn_pickup("cheese", line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+	m.step(DT)
+	check(q.zip == -1, "the next piece waits: the pin ahead is still too close")
+	run(m, 0.4)
+	q.pos = line.a() + Vector3(0.4, -0.3, 0)   # (it fell; here it comes again, with room now)
+	q.vel = Vector3.ZERO
+	run(m, 0.6)
+	var rd := line.riders[0] if line.riders[0].pick == p.uid else line.riders[1]
+	check(rd.v > Config.ZIP_SPOOL_SPEED + 0.5 and rd.v <= Config.ZIP_MAX_SPEED, "downhill it picks up speed (%.1f)" % rd.v)
+	var under := line.point(rd.s) - Vector3(0, Config.ZIP_HANG, 0)
+	check(absf(p.pos.y - under.y) < 0.01 and Vector2(p.pos.x - under.x, p.pos.z - under.z).length() <= Config.ZIP_SWAY * 1.7 and p.pos.x > line.a().x + 5.0,
+		"it hangs under the twine, swinging a little, well along the line")
+	check(q.zip == line.id and line.riders.size() == 2, "the second piece is on the line now")
+	var gap := 99.0
+	for i in 60:
+		m.step(DT)
+		if line.riders.size() == 2:
+			gap = minf(gap, absf(line.riders[0].s - line.riders[1].s))
+	check(gap >= Config.ZIP_SPACING - 0.01, "two pins keep %.0f blocks apart (%.2f)" % [Config.ZIP_SPACING, gap])
+	fx.clear()
+	var steps := 0
+	while p.zip >= 0 and steps < 400:
+		m.step(DT)
+		steps += 1
+	check(p.zip == -1 and fx.has("zip_release") and p.pos.distance_to(line.b()) < 1.2, "the End Anchor's stopper pops the pin open")
+	check(p.vel.x > 1.0 and p.vel.x <= Config.ZIP_HANDOFF + 0.01 and absf(p.vel.z) < 0.01 and p.express_n == 1, "handed on with a little forward speed, still one gizmo")
+	run(m, 2.0)
+	check(q.zip == -1 and p.zip == -1 and p.pos.y < float(ARENA.y) + 1.3, "both pieces end up on the floor by the far post, not back on the line")
+	# mid-span: launched up into the twine (a spring, a cannon)
+	var mid := line.point(9.0)
+	var t := m.spawn_pickup("cheese", mid - Vector3(0, 1.5, 0), Vector3(0, 9.0, 0))
+	run(m, 0.3)
+	check(t.zip == line.id, "cheese thrown up into the twine is caught mid-span")
+	var trd: ZiplineSystem.Rider = null
+	for x in line.riders:
+		if x.pick == t.uid:
+			trd = x
+	check(trd != null and trd.s > 8.0 and trd.s < 12.0, "where it met the line")
+	# counterplay: a teammate leaves it, an enemy jumping into it snatches it
+	var mate := arena_rat(m, 0, "scout")
+	mate.position = t.pos - Vector3(0, 0.45, 0)
+	mate.zip_until = 99999.0
+	m.step(DT)
+	check(t.zip == line.id and mate.carried == 0, "its own team leaves the delivery on its pin")
+	mate.position = Vector3(ARENA) + Vector3(2.5, 0, 6.5)
+	var foe := arena_rat(m, 1, "scout")
+	foe.zip_until = 99999.0
+	foe.position = t.pos - Vector3(0, 0.45, 0)
+	fx.clear()
+	m.step(DT)
+	check(t.zip == -1 and foe.carried == 1 and not m.pickups.has(t) and fx.has("zip_knock"), "an enemy who jumps into it snatches it off the pin")
+	foe.position = Vector3(ARENA) + Vector3(4.5, 0, 6.5)
+	# a blast or a shot knocks it off; so do Grapple Gloves
+	var k := m.spawn_pickup("cheese", line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+	run(m, 0.5)
+	check(k.zip == line.id, "another piece on the line")
+	k.vel += Vector3(0, 5.0, 4.0)
+	m.step(DT)
+	check(k.zip == -1 and k.vel.z > 3.0, "a shove (a blast, a shot) knocks it off, going where it was sent")
+	var g := m.spawn_pickup("cheese", line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+	run(m, 0.5)
+	g.yank = true
+	g.relay_to = foe.id
+	m.step(DT)
+	check(g.zip == -1, "Grapple Gloves pull it off the pin")
+	m.pickups.erase(g)
+	m.pickups.erase(k)
+	foe.carried = 0
+	# Celestial Moon Cheese: only gizmos move it, and this is one
+	for kind: String in [MoonCheese.SIDE, MoonCheese.BIG]:
+		var mc := m.spawn_pickup(kind, line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+		mc.moon_idle = 4.0
+		run(m, 0.6)
+		check(mc.zip == line.id and mc.express and mc.moon_idle < 0.0, "%s rides the line: Express State, its 30 s timer cancelled" % kind)
+		foe.position = mc.pos - Vector3(0, 0.45, 0)
+		m.step(DT)
+		check(mc.zip == -1 and m.pickups.has(mc) and foe.carried == 0, "an enemy knocks %s off the pin but can't hold it" % kind)
+		foe.position = Vector3(ARENA) + Vector3(4.5, 0, 6.5)
+		m.pickups.erase(mc)
+	# where the Express isn't running (Free Build), the catch still restarts the 30 s
+	m.free_mode = true
+	var idle := m.spawn_pickup(MoonCheese.SIDE, line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+	idle.moon_idle = 4.0
+	m.step(DT)
+	check(idle.zip == line.id and not idle.express and idle.moon_idle > Config.MOON_IDLE - 0.5, "a catch restarts the moon cheese's untouched timer (%.1f)" % idle.moon_idle)
+	idle.moon_idle = 4.0
+	var n := 0
+	while idle.zip >= 0 and n < 400:
+		m.step(DT)
+		n += 1
+	check(idle.zip == -1 and idle.moon_idle > Config.MOON_IDLE - 0.5, "so does the handoff at the End Anchor (%.1f)" % idle.moon_idle)
+	end(m)
+
+
+func test_zipline_rats() -> void:
+	## Rats hook on at the Start Anchor or by jumping into the twine, let go
+	## with Jump keeping their speed, keep their spacing; breaking an anchor
+	## (or the block it is pinned to) drops everything with its momentum.
+	var m := new_match()
+	zip_yard(m)
+	var r := arena_rat(m, 0, "scout")
+	var line := zip_line(m, r)
+	var fx: Array[String] = []
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		if kind.begins_with("zip_"):
+			fx.append(kind))
+	r.position = Vector3(ARENA) + Vector3(0.5, 0, 6.5)
+	check(m.zip.start_near(r) == null and m.zip.try_board(r) != "" and r.zip == -1, "Interact far from the first pin: nothing to hook on to")
+	r.position = line.a() + Vector3(0.8, -1.6, 0)
+	check(m.zip.start_near(r) == line and m.zip.try_board(r) == "" and r.zip == line.id and fx == ["zip_catch"], "Interact at the Start Anchor hooks on")
+	var mate := arena_rat(m, 0, "scout")
+	mate.position = line.a() + Vector3(0.8, -1.6, 0.4)
+	check(m.zip.try_board(mate) != "" and mate.zip == -1, "the next rat waits for the pin ahead to move on")
+	run(m, 0.5)
+	var rd := m.zip.rider_of(r)
+	check(rd != null and rd.s > 2.5 and absf(r.position.y - (line.point(rd.s).y - Config.ZIP_RAT_HANG)) < 0.001 and r.vel.x > Config.ZIP_SPOOL_SPEED * 0.9,
+		"the rat hangs under its pin and slides along")
+	mate.position = line.a() + Vector3(0.8, -1.6, 0.4)
+	mate.vel = Vector3.ZERO
+	check(m.zip.try_board(mate) == "" and mate.zip == line.id, "now there is room for a second rider")
+	run(m, 0.4)
+	check(m.zip.rider_of(r).s - m.zip.rider_of(mate).s >= Config.ZIP_SPACING - 0.01, "riders keep their distance")
+	# Jump lets go, keeping the speed along the line; then double jump, then a Ground Slam
+	var v := m.zip.rider_of(r).v
+	r.stamina = 100.0
+	r.jump_pressed = true
+	fx.clear()
+	m.step(DT)
+	check(r.zip == -1 and fx.has("zip_release") and r.vel.x > v * 0.9 and r.vel.y > 1.5 and r.jumps_left == 1, "Jump lets go with the forward speed and a little hop (%.1f of %.1f)" % [r.vel.x, v])
+	r.jump_pressed = true
+	m.step(DT)
+	check(r.double_jumped and r.zip == -1, "a second press is a double jump (not straight back on the line)")
+	r.jump_pressed = true
+	m.step(DT)
+	check(r.slamming, "and a third is a Ground Slam")
+	# jumping into the twine mid-span
+	run(m, 1.5)
+	r.slamming = false
+	r.zip_until = 0.0
+	r.position = line.point(7.0) - Vector3(0, Rat.HEIGHT + 0.3, 0)
+	r.vel = Vector3(0, 4.0, 0)
+	r.on_floor = false
+	run(m, 0.15)
+	check(r.zip == line.id and m.zip.rider_of(r) != null and m.zip.rider_of(r).s > 6.0, "a rat that jumps into the twine grabs a pin there")
+	# a bonk knocks a rider off
+	r.stun = 1.0
+	m.step(DT)
+	check(r.zip == -1, "a stunned rider falls off")
+	r.stun = 0.0
+	# the end of the line
+	var n := 0
+	while mate.zip >= 0 and n < 600:
+		m.step(DT)
+		n += 1
+	check(mate.zip == -1 and mate.position.distance_to(line.b()) < 3.0, "the End Anchor lets the rider go")
+	# break an anchor: the line is gone, everything on it keeps its momentum
+	run(m, 1.2)
+	r.zip_until = 0.0
+	r.position = line.a() + Vector3(0.8, -1.6, 0)
+	check(m.zip.try_board(r) == "", "back on at the start")
+	run(m, 0.4)
+	var p := m.spawn_pickup("cheese", line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+	run(m, 0.3)
+	check(p.zip == line.id and r.zip == line.id, "a rat and a cheese on the line")
+	fx.clear()
+	m.world.set_block(line.b_cell, Blocks.AIR)
+	check(m.zip.lines.is_empty() and r.zip == -1 and p.zip == -1 and fx.has("zip_snap"), "breaking an anchor snaps the line and lets everything go")
+	check(r.vel.x >= Config.ZIP_SPOOL_SPEED - 0.01 and p.vel.x >= Config.ZIP_SPOOL_SPEED - 0.01, "they keep the speed they had (%.1f, %.1f)" % [r.vel.x, p.vel.x])
+	check(m.world.get_cell(line.a_cell) == Blocks.AIR and m.world.get_cell(line.b_cell) == Blocks.AIR, "the other pin goes with it")
+	run(m, 1.0)
+	# the block a pin is stuck in: gone, and so is the line
+	r.zip_until = 0.0
+	var again := zip_line(m, r)
+	check(again != null and m.zip.lines.size() == 1, "a new line")
+	m.world.set_block(ZIP_A + Vector3i(0, 3, 0), Blocks.AIR)
+	check(m.zip.lines.is_empty() and again != null and m.world.get_cell(again.a_cell) == Blocks.AIR and m.world.get_cell(again.b_cell) == Blocks.AIR, "destroying the block an anchor is pinned to destroys the line")
+	end(m)
+
+
+func test_zipline_sync() -> void:
+	## Online: lines, riders and lone first pins travel in the snapshot; a
+	## replica slides its pins between snapshots and rides its own rat.
+	var m := new_match()
+	zip_yard(m)
+	var r := arena_rat(m, 0, "scout")
+	var line := zip_line(m, r)
+	r.gadgets["zipline"] = 1
+	zip_click(m, r, ZIP_B + Vector3i(0, 3, 0), Vector3i(0, 0, 1))
+	r.zip_until = 0.0
+	r.position = line.a() + Vector3(0.8, -1.6, 0)
+	m.zip.try_board(r)
+	run(m, 0.4)
+	var p := m.spawn_pickup("cheese", line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+	run(m, 0.2)
+	check(p.zip == line.id and r.zip == line.id, "a rat and a cheese ride the server's line")
+	var wire: Variant = bytes_to_var(var_to_bytes(m.zip.snapshot()))
+	var c := new_match()
+	c.replica = true
+	var cr := c.spawn_rat(0, "scout", false)
+	cr.id = r.id
+	cr.net_local = true
+	cr.zip = line.id   # (our own rat's line comes with the server's kick)
+	c.zip.apply(wire)
+	var cl: ZiplineSystem.Line = c.zip.lines.get(line.id)
+	check(cl != null and cl.a_cell == line.a_cell and cl.b_cell == line.b_cell and cl.a_n == line.a_n and cl.team == 0 and cl.owner == r.id, "the line arrives as it is")
+	check(cl != null and cl.riders.size() == 2 and c.zip.pending.has(r.id) and Vector3i(c.zip.pending[r.id]["cell"]) == ZIP_B + Vector3i(0, 3, 1), "with its riders, and the lone first pin")
+	var rd := c.zip.rider_of(cr)
+	var s0 := rd.s if rd != null else -1.0
+	c.zip.glide(0.1)
+	c.zip.pin(cr)
+	check(rd != null and absf(rd.s - s0 - rd.v * 0.1) < 0.001 and absf(cr.position.x - cl.point(rd.s).x) < 0.001, "between snapshots the replica keeps its pins sliding and its own rat under one")
+	c.zip.apply(null)
+	check(c.zip.lines.is_empty() and c.zip.pending.is_empty(), "no lines in a snapshot: none here either")
+	end(c)
+	end(m)
+
+
 func new_match_cached() -> Match:
 	## (an untouched copy of the default test map, for comparisons)
 	if _cached == null:
@@ -13637,6 +13967,24 @@ func test_showroom() -> void:
 	var r := m.spawn_rat(0, "scout", false)
 	stand_on(m, r, pad["in"], Config.TELE_WAIT + 0.2 + Config.TELE_FOLD + Config.TELE_PRINT)
 	check(r.position.distance_to(Vector3(pad["out"] as Vector3i) + Vector3(0.5, 0, 0.5)) < 2.0, "the teleporter exhibit works: in at the entrance, out at the exit (%s)" % [r.position])
+	# the Clothesline: one live line a side, and a rat hooked on at the start post rides it to the far end
+	var zteams: Array = []
+	for line: ZiplineSystem.Line in m.zip.lines.values():
+		zteams.append(line.team)
+	zteams.sort()
+	check(zteams == [0, 1], "a Clothesline pinned up for each team (%s)" % [zteams])
+	var zl: Array = (fixed["lines"] as Array)[0]
+	var zr := m.spawn_rat(0, "scout", false)
+	zr.position = Vector3(zl[0] as Vector3i) + Vector3(-0.5, -1.0, 0.5)   # (on the boarding platform)
+	zr.vel = Vector3.ZERO
+	check(m.zip.start_near(zr) != null, "the boarding platform is within reach of the start pin")
+	m.zip.try_board(zr)
+	check(zr.zip >= 0, "Interact on the platform hooks a rat onto the line")
+	var zt := 0.0
+	while zr.zip >= 0 and zt < 8.0:
+		m.step(0.05)
+		zt += 0.05
+	check(zr.zip < 0 and zr.position.distance_to(Vector3(zl[2] as Vector3i) + Vector3(0.5, 0, 0.5)) < 3.5, "and is let go at the end post (%s after %.1f s)" % [zr.position, zt])
 	# the labels and the models that aren't blocks
 	var view := MatchView.new()
 	view.m = m

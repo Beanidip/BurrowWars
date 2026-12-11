@@ -558,6 +558,22 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   can't go down. If one of yours is broken, buying tops you up to a full set at the price per
   missing pad (8 scrap; in the Menagerie the colony pool pays like it does for everything else).
   With no exit placed, or the exit blocked, the entrance says so.
+- **Clothesline** (construction, 10 scrap, up to 3): a
+  zip-line of twine between two pushpins. Right mouse on a block face pins the start; a dotted
+  preview then follows the crosshair (twine-coloured when the far end is allowed, red with the
+  reason when it isn't: 3 to 28 blocks, not too steep, nothing in the way); right mouse again
+  pins the far end and little flags in your team's colour show which way it runs. Downhill,
+  things speed up; on the flat or a gentle climb a wind-up spool pulls them along at walking pace.
+  **Cheese** (ordinary or Moon Cheese) that touches the first pin, or is thrown into the twine
+  anywhere along it, is pinched by a clothespin, carried to the far end and dropped there with
+  a little forward speed, onto a conveyor or into a vault. The line counts as one Cheese Express
+  gizmo and restarts a Moon Cheese's 30 s timer. **Rats** hook on with Interact at the first pin
+  or by jumping into the twine; Jump lets go and keeps your speed (then double jump, glide or
+  Ground Slam as usual). Pins keep 2 blocks apart. Anyone can ride any line. An enemy who jumps
+  into a hanging cheese takes it; a blast, a shot or Grapple Gloves knock it off. Dig either pin
+  (one hit), or the block it is stuck in, and the whole line falls, dropping whatever was on it.
+  Digging your own pin puts the line back in your pack. Switching to another item before the
+  second click puts the first pin away. Not inside bases.
 - **Squeaker Pad** (trap, 15 scrap): a floor pad. An enemy stepping on it squeaks for everyone
   nearby and drops a beacon only its team sees (8 s). At most one squeak per 2 s; the third
   spends it. Like other placed traps: 5 digs for its team, 15 for anyone else.

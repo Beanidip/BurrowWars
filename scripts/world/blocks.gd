@@ -17,7 +17,7 @@ enum {
 	ASPRING_XP, ASPRING_XN, ASPRING_ZP, ASPRING_ZN,
 	FAN_XP, FAN_XN, FAN_ZP, FAN_ZN, FAN_UP,
 	GRAB_XP, GRAB_XN, GRAB_ZP, GRAB_ZN,
-	HAND_XP, HAND_XN, HAND_ZP, HAND_ZN, COUNT
+	HAND_XP, HAND_XN, HAND_ZP, HAND_ZN, ZIP_ANCHOR, COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -155,6 +155,8 @@ const DEFS := [
 	["Sticky Hand", 2, Color(0.35, 0.92, 0.45), true, false, "item:stickyhand"],
 	["Sticky Hand", 2, Color(0.35, 0.92, 0.45), true, false, "item:stickyhand"],
 	["Sticky Hand", 2, Color(0.35, 0.92, 0.45), true, false, "item:stickyhand"],
+	# a Clothespin Zip-Line's pushpin anchor (ZiplineSystem): nobody collides with it; ZiplineView draws it
+	["Clothesline Pin", 1, Color(0.86, 0.30, 0.26), false, false, ""],
 ]
 
 const PALETTE_SIZE := 36

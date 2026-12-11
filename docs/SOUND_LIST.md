@@ -105,6 +105,12 @@ own; send any of these (same format) and I'll switch them over.
 | Throwing dynamite or a grenade | `block_place` | `throw.wav` | Quick whoosh |
 | Respawning at base | `block_place` | `respawn.wav` | Little "pop in" / poof |
 | Placing a teleporter pad | `block_place` | `tele_place.wav` | Small electric hum on |
+| Clothesline: first pin (`zip_pin`) | `tick` | `zip_pin.wav` | Thumbtack "thunk" into cork |
+| Clothesline: line pulled taut (`zip_twang`) | `spring`, pitched up | `zip_twang.wav` | Taut string "twang" |
+| Clothesline: a pin bites cheese or a rat (`zip_catch`) | `tick`, pitched down | `zip_clack.wav` | Crisp wooden "clack" |
+| Clothesline: riding (`ZiplineView.hum_pitch()`) | none yet | `zip_hum.wav` (loop) | Soft "zzzzip", pitch follows speed |
+| Clothesline: let go at the far end (`zip_release`) | `tick`, pitched up | `zip_ping.wav` | Clothespin "ping" |
+| Clothesline: cheese knocked off / line snaps (`zip_knock`, `zip_snap`) | `bonk` / `spring`, pitched down | `zip_snap.wav` | String snapping, pins clattering |
 | Picking up a dropped stash | `block_place` | `stash_pickup.wav` | Rummage / bag grab |
 | Dash | `jetratpack_flame` | `dash.wav` | Short fast swish |
 | Landing from a jump (jumping itself is silent) | `mine_dirt` | `land.wav` (and `jump.wav`) | Soft landing thump; a light hop |
