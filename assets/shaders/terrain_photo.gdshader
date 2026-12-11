@@ -154,7 +154,7 @@ void fragment() {
 		float pool = 0.0;
 		if (top) {
 			float lay = texture(tex_a, vec3(world_pos.xz * 0.11, float(L_STONE))).a;
-			pool = smoothstep(0.5 + 0.16 * wet, 0.4 + 0.06 * wet, ta.a * 0.55 + lay * 0.6) * wet;   // (about a third of a soaked street lies under water)
+			pool = smoothstep(0.5 + 0.16 * wet, 0.4 + 0.06 * wet, ta.a * 0.25 + lay * 0.9) * wet;   // broad sheets of water (about a third of a soaked street), not just the gaps between the stones
 		}
 		col *= mix(1.0, 0.62, damp * 0.8);
 		rough = mix(rough * mix(1.0, 0.55, damp), 0.04, pool);

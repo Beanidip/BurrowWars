@@ -62,7 +62,7 @@ const MOODS := {
 	# a rain-soaked neon night
 	"neon": {"sun": [Color(0.5, 0.62, 1.0), 0.55, -58.0, -30.0], "room": 0.0,
 		"top": Color(0.012, 0.016, 0.05), "horizon": Color(0.1, 0.05, 0.17), "ground": Color(0.02, 0.015, 0.03),
-		"fill": Color(0.34, 0.26, 0.6), "street_glow": 0.9,
+		"fill": Color(0.34, 0.26, 0.6), "street_glow": 0.55,
 		"clouds": 0.8, "storm": 1.0, "cloud": Color(0.07, 0.06, 0.12), "sky_glow": [Color(0.9, 0.2, 0.5), 0.5],
 		"sky_energy": 2.2, "ambient": 1.0, "fog": [0.024, Color(0.45, 0.4, 0.85), 0.7], "exposure": 1.9,
 		"floor": [Color(0.05, 0.05, 0.06), PhotoTex.COBBLE, 0.12, 1.0], "wet": 1.0, "glow": 2.2, "rain": true,

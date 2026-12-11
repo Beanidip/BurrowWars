@@ -57,7 +57,16 @@ To run the old renderer: `--rendering-method gl_compatibility`.
 
 `PhotoLook.ARENA_MOOD` maps an arena id to a mood; `PhotoLook.MOODS` holds each mood's numbers
 (sun colour, energy and angle, ambient, fog, exposure, sky colours, `wet`, `glow`, `gi`,
-`paint_glow`, weather flags, and per-mood material overrides in `layers`).
+`paint_glow`, weather flags, and per-mood material overrides in `layers`). The city moods add:
+
+| Key | What it does |
+|---|---|
+| `fill` | a flat ambient colour in place of sky light (a night sky is black, so it would light nothing) |
+| `paint_glow` / `paint_warm` | painted **wall** faces with a saturated colour glow as signs; `paint_warm = 1` keeps only warm paint (awnings, lanterns) |
+| `paint_top` | painted **floor** faces take this layer (wet cobbles) with a faded colour instead of flat paint |
+| `lamp` | the colour glow crystals burn (and their lights and halos): street lamps |
+| `windows` | colour x strength for clear and smoked glass panes on walls: two in three are lit, steadily |
+| `street_glow` | how strongly puddles at a low angle carry the signs' colours (SSR only reflects what is on screen) |
 
 | Mood | Arenas | Look |
 |---|---|---|
@@ -86,9 +95,9 @@ obsidian, concrete. `PhotoTex.a()` / `.b()` cut the strips into `Texture2DArray`
 | Shader | Draws | Notes |
 |---|---|---|
 | `terrain_photo.gdshader` | every block | reads the chunk mesh's paper code (`UV.x`) and maps it to a layer through the `layer_of[32]` uniform (a mood can re-map: the desk turns paint blocks into the cutting mat). Block colour is the albedo tint. Adds two larger scales of wear, flutes on cardboard sides, printed grid on the mat, lava crust, crystal and cheese glow with backlight, neon paint (`paint_glow`), rain damp and puddles with ripple rings (`wet`), conveyor chevrons |
-| `water_photo.gdshader` | water, cellophane, ice | scrolling normal ripples, fresnel |
+| `water_photo.gdshader` | water, cellophane, ice, glass | scrolling normal ripples, fresnel; lit windows (`window_glow`) |
 | `card_photo.gdshader` | every `PaperKit` prop (gizmo parts, machines, tools, siege) | same uniforms as `paper_card`, so no model code changed; picks cardboard, brass / tin or cheese from the tint |
-| `moon_cheese.gdshader` | Moon Cheese | craters lit from inside, backlight |
+| `moon_cheese.gdshader` | Moon Cheese | pits lit from inside, backlight. `MatchView._make_moon` adds a real lamp (masked off the cheese itself so it cannot wash itself out) and a scorch `Decal` on the floor under it |
 | `photo_floor.gdshader`, `photo_sky.gdshader` | the set's surroundings | |
 
 All photo shaders include `res://assets/shaders/photo_common.gdshaderinc` by **absolute** path
@@ -106,7 +115,9 @@ to nothing and adds a `RatBody` sibling: a procedural quadruped built once and s
   (magenta for the colony in Menagerie), a canvas pack and bedroll.
 - `_process` follows the sprite: yaw, walk gait, pitch in the air and on ladders, roll when
   stunned, breathing.
-- First person: `ViewModel` swaps its paper sleeve for a fur sleeve (`RatBody.arm_mesh`).
+- First person: `ViewModel` swaps its paper sleeve for a fur sleeve (`RatBody.arm_mesh`) and its
+  felt block paws for soft pink paws with four toes and claws (`ViewModel._photo_paw`); the paws
+  breathe slowly when idle.
 
 Hats stand on the head as a paper cut-out (the same art and Paper Stock edge as the card wears)
 that turns to face the viewer. Paper Stocks do not change the 3D body.
@@ -143,8 +154,8 @@ Standing ones:
 
 1. **Blocks.** The set is cubes; the references are free-form models. Not planned to change.
 2. **Textures are generated**, 256 px a layer: convincing at mid distance, soft close up.
-3. **Rats** are procedural: right proportions and a real coat, but no sculpted face and no toes;
-   hats are flat paper cut-outs, and all players share one body shape.
+3. **Rats** are procedural: right proportions and a real coat, but no sculpted face, and only the
+   first-person paws have toes; hats are flat paper cut-outs, and all players share one body shape.
 4. **Props** keep their box-built craft models, now with PBR surfaces; they are not re-modelled.
 5. **Speed is unmeasured on real hardware.** SDFGI, SSIL, SSR, volumetric fog, a 4096 shadow
    atlas and shell fur are all on. Expect to need a mid-range discrete card at 1080p; the other
