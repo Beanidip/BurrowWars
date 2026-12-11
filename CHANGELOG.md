@@ -11,6 +11,7 @@ Why: 23-35 s loads on an AMD Radeon 890M (Windows, OpenGL and ANGLE); see `docs/
 | Loading stats and the F3 readout use the real clock (Godot's smoothed delta hid multi-second frames); the log lists each loading stage | `scripts/match/game_session.gd`, `scripts/world/voxel_world.gd`, `scripts/ui/perf_readout.gd` |
 | Loading warm-up adds the lamp first, then one model or effect group per frame, and logs the slowest steps by name and shader; the loading screen keeps moving on slow drivers | `scripts/match/game_session.gd` (`warm_label`, `warm_summary`), names on the warm-up models in `match_view.gd`, `menagerie_view.gd` |
 | Test `shader_probe` | `tests/test_runner.gd` |
+| **Windows uses the Vulkan (Mobile) renderer**: no more 20-s loads and shader freezes on AMD's OpenGL driver; falls back to OpenGL where Vulkan is missing; Linux, macOS and web unchanged | `project.godot` (`renderer/rendering_method.windows`) |
 
 ## Unreleased - Chalk depth test, Menagerie night budget, warm-ups (`a1-sauce`)
 

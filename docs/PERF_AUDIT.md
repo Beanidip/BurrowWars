@@ -794,3 +794,17 @@ with ubershaders and keeps a pipeline cache. The latter can be tried with no
 code change: `BurrowWars.exe --rendering-method mobile` (this machine has no
 Vulkan, so the look under it is unchecked). The probe now prints the renderer
 that is actually running, not the project setting.
+
+### Fix: Vulkan on Windows
+
+A 316-s Menagerie match on the laptop with `--rendering-method mobile`
+(Vulkan 1.4): 59.8 fps on average (60 fps cap), median frame 16.7 ms, p99
+20.2 ms, one frame over 100 ms (206 ms, the match's own Menagerie tick, not a
+shader), no shader freezes. Godot's Vulkan renderer compiles pipelines in the
+background and keeps a cache, so AMD's slow first draw no longer stalls a
+frame. `project.godot` now sets `rendering_method.windows="mobile"`; Linux,
+macOS and the web stay on the Compatibility renderer (tested there and fine).
+A Windows PC without Vulkan falls back to OpenGL on its own
+(`rendering_device/fallback_to_opengl3`, on by default; checked here with a
+Linux override on a machine without Vulkan). `--rendering-method
+gl_compatibility` starts the old renderer on Windows.

@@ -33,7 +33,7 @@ Other docs, linked rather than copied here:
 
 ### 1.1 Engine and project
 
-- **Godot 4.7.2**, GDScript only, **Compatibility renderer** (`renderer/rendering_method="gl_compatibility"`).
+- **Godot 4.7.2**, GDScript only, **Compatibility renderer** (`renderer/rendering_method="gl_compatibility"`) on Linux, macOS and web; **Mobile renderer (Vulkan) on Windows** (`rendering_method.windows="mobile"`, falls back to OpenGL by itself; see `docs/PERF_AUDIT.md` §13). Tests and screenshots here run on the Compatibility renderer.
   No plugins, no addons, no C#.
 - Main scene: `res://scenes/main.tscn` (one `Node` named `Main` with `scripts/core/main.gd`).
   Almost every other node is built in code; there are no gameplay `.tscn` files besides the test
@@ -1443,6 +1443,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Windows renders with Vulkan** (`docs/PERF_AUDIT.md` §13): `rendering_method.windows="mobile"`, OpenGL fallback automatic; AMD's OpenGL driver took 0.35-4 s per shader on first draw (cache or not), Vulkan compiles in the background | `project.godot` | (this commit) |
 | **Shader compile probe** (`docs/PERF_AUDIT.md` §13): `-- --shader-probe` times each shader's first-draw compile (colour, shadow, lamp) and checks the shader cache; the terrain shader no longer takes derivatives inside per-pixel branches; loading stats on the real clock | `ShaderProbe`, `terrain.gdshader` (old copy in `assets/shaders/probe/`), `GameSession` "loading:" log lines, `VoxelWorld.pre_stats`; test `shader_probe` | (this commit) |
 | **Keep the look, cut the cost, commit 1** (`docs/PERF_AUDIT.md` §11): visual switches (Shift+F3) and the visual benchmark (`-- --bench`); flowers/tufts and backdrop trees batched into MultiMeshes (`PaperProps.card_batch`); terrain to 165 blocks; Papercraft shadows 2048 / 48; buried chunks cast no shadow; pooled, merged paper bursts. `a2-sauce` = the Before build | `VisualSwitches`, `VisualBench`, `VisualSwitchPanel`, `PaperProps`, `PaperBackdrop`, `VoxelWorld.lidded / set_terrain_far`, `MatchView._burst_one`; tests `visual_switches`, `render_budget` | `ff67e06` |
 | **Keep the look, cut the cost, commit 2** (`docs/PERF_AUDIT.md` §11): neighbours (corner shading, dug flag, cut-line bits, water banks) baked into the mesh, the 3D block-grid textures and their re-upload removed; one parallax step instead of a 10-step ray march; Papercraft detail and cut lines to 38 blocks; world rats cut from one shared sheet per class with team hue, Paper Stock and hat applied by the card shader | `ChunkMesher._face_key / _open_side`, `terrain.gdshader`, `terrain_lite.gdshader`, `paper_water.gdshader`, `VoxelWorld.mark_as_made`, `RatSprite.card_sheet / card_hat / _show_card`, `rat_rim.gdshader`; tests `terrain_baked_neighbours`, `rat_cards_shared` | (this commit) |
