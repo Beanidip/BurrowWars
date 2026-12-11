@@ -6011,7 +6011,7 @@ func test_workshop_categories() -> void:
 	check(items.size() == ClassDefs.SHOP.size() - mm_only, "every item is still for sale (%d)" % items.size())
 	check(ClassDefs.shop_in_order(true).size() == ClassDefs.SHOP.size() and mm_only == 3 + ClassDefs.UPGRADES.size(),
 		"the Mechanical Menagerie adds its three sentries and the tool upgrades to the workshop")
-	check(ClassDefs.SHOP_CATS == ["tools", "blocks", "gizmos", "gear"], "the categories: Tools, Blocks, Gizmos, Gear")
+	check(ClassDefs.SHOP_CATS == ["tools", "blocks", "gizmos", "gear", "sandbox"], "the categories: Tools, Blocks, Gizmos, Gear (and Free Build's Sandbox)")
 	var seen: Array[String] = []
 	for item: Dictionary in items:
 		var cat := ClassDefs.category(String(item["id"]))

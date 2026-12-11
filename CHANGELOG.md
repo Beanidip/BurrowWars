@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Free Build Sandbox (`printer`)
+
+| Change | Files |
+|---|---|
+| **Sandbox tab in the Workshop** (Free Build only, everything free): the ten Menagerie machines (Clampers come three at a time), Clear Machines, the Tinker Wrench and Pump Gun; blocks a rat can't normally place (grass, brick, wood, leaves, bedrock, scrap vein, cheese block, glow crystal, mushroom cap and stem, water, lava, red team block and gate, machine nest); loose cheese, a scrap pile, Moon Cheese and Celestial Moon Cheese (they never fade here); a cat's paw and a meteor on call; and every carved prop. One list (`Sandbox.items()`) drives the tab, the hand item and the server | `scripts/match/sandbox.gd`, `scripts/match/class_defs.gd`, `scripts/ui/hud.gd` |
+| **Sandbox Stamp**: taking a Sandbox item puts it on the Stamp in the Tools pocket; the place button spawns, places, drops, calls or stamps it where you aim (props face you, centred on the aim). Holding the button keeps placing blocks. No new network actions: the existing `set_equipped` and `try_use_equipped` carry it | `scripts/actors/player_controller.gd`, `scripts/match/match.gd`, `scripts/ui/icons.gd` |
+| **Machines live in Free Build**: `MenagerieSystem.live()` (`on` or `sandbox`) runs machines, sentries, nests and glue pools; the night, music, chalk, vault, day clock and match end stay Menagerie-only. With no vault to raid, machines hunt rats. Nests send a machine every `SANDBOX_NEST_EVERY` (10 s); at most `SANDBOX_MAX_MOBS` (40) at once; `SANDBOX_MAX_PICKUPS` (80) loose things. The Menagerie items (sentries, wrench and Pump Gun upgrades) are in the Free Build Workshop too | `scripts/match/menagerie.gd`, `scripts/match/menagerie_view.gd`, `scripts/core/config.gd` and the systems that check for machines |
+| A paw or meteor already on its way lands even when its mutator is off; a Moon Cheese with no drop spot falls back over the map's middle when knocked off | `scripts/match/cat_attack.gd`, `scripts/match/meteors.gd`, `scripts/match/moon_cheese.gd` |
+| Test `sandbox_free_build` (tab only in Free Build, icons and text, spawn, hunt, group spawn, tools, clear, blocks, nest, pickups, Moon Cheese stays and falls back, cat and meteor, a prop block for block, the Stamp in the Tools pocket, refused in a race) | `tests/test_runner.gd` |
+
 ## Unreleased - Clothespin Zip-Line (`printer`; first built on `feat/clothespin-zipline`)
 
 | Change | Files |

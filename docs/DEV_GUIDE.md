@@ -496,7 +496,7 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 | Scrap Race | `scrap` | First to the scrap goal (default `SCRAP_GOAL` 300); banked cheese raises the team's scrap value (`SCRAP_CHEESE_REF` 8, `GROWTH_BONUS` 1.5) | `Match._bank_scrap`, `Match.vault` |
 | Capture the Cheese | `capture_the_cheese` (`CaptureSystem.MODE`) | First to `goal` captures (default `CTC_GOAL` 3, 1-10): the enemy's Giant Cheese Wheel onto your pedestal while yours is home | `CaptureSystem` (`scripts/match/capture.gd`) |
 | Mechanical Menagerie | `menagerie` | Survive `mm_days` nights (default `MM_DAYS` 5; 0 = endless); lose when the vault hits 0 | `MenagerieSystem` |
-| Free Build | `free` | None; class `maestro` (flight, unlimited) | `Match.free_mode` |
+| Free Build | `free` | None; class `maestro` (flight, unlimited); the Workshop's Sandbox tab adds machines, special blocks, pickups, events and props (`Sandbox`, `scripts/match/sandbox.gd`) | `Match.free_mode`, `MenagerieSystem.sandbox` |
 | Lobby playground | `lobby` | None; before a hosted / dedicated round (`Match.lobby_settings`) | `Match.lobby` |
 | Learn to Play | `race` + `tutorial: true` | Goal 1 | `TutorialGuide` (`scripts/match/tutorial.gd`) |
 
@@ -516,7 +516,14 @@ the Cheese); never in the Menagerie, lobby or Free Build. `GameSession._process`
 Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
 
 - `MenagerieSystem` is held as `Match.menagerie` and is inert unless `mode == "menagerie"`
-  (`menagerie.on`). Machines are `Automaton` (`scripts/actors/automaton.gd`, extends `Rat`) and are
+  (`menagerie.on`) or Free Build (`menagerie.sandbox`, not the tutorial). **Check `live()`
+  (`on or sandbox`) for anything about machines, sentries or nests; check `on` only for the
+  Menagerie match itself** (night, music, chalk, vault, day clock, ready vote, match end). In
+  Free Build `step()` does nothing until something exists, builds the nav fields lazily, and nests
+  send one machine every `SANDBOX_NEST_EVERY` up to `SANDBOX_MAX_MOBS`. The Sandbox:
+  `scripts/match/sandbox.gd` (`Sandbox.items()` is the one list: Workshop tab, the Sandbox Stamp
+  hand item `"sandbox"` holding `PlayerController.sandbox_pick`, and `Sandbox.use()` on the
+  server via `Match.try_use_equipped`). Machines are `Automaton` (`scripts/actors/automaton.gd`, extends `Rat`) and are
   **not** in `Match.rats`. Navigation is one flow field (`NavField`) from the vault, rebuilt a slice
   at a time. View: `MenagerieView` (`scripts/match/menagerie_view.gd`).
 - **Night budget:** with `Config.MM_THINK_STAGGER_MIN` (16) machines or more, each machine runs
@@ -1017,7 +1024,7 @@ Workshop all read these; never copy item lists into UI code.**
 |---|---|
 | `POCKETS` | `["tools", "favorites", "blocks", "gizmos"]` (keys 1-4) |
 | `FAV` | 1 (the Favorites pocket index) |
-| `TOOLS` | `["bonk", "wrench", "pumpgun"]` |
+| `TOOLS` | `["bonk", "wrench", "pumpgun", "sandbox"]` (`sandbox`: Free Build's Sandbox Stamp, holding `sandbox_pick`) |
 | `BLOCKS` | `["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]` |
 | `GIZMOS` | `["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "impulse", "whiteout", "teleporter", "zipline", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
 | `POCKET_ORDER` | `{tools: TOOLS, blocks: BLOCKS, gizmos: GIZMOS}`: home pocket and flip order |
@@ -1519,6 +1526,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Free Build Sandbox** (`printer`): a Sandbox Workshop tab and the Sandbox Stamp - machines, nests, special blocks, pickups, a cat's paw, a meteor and the carved props; machines run in Free Build (`MenagerieSystem.live()`). Test `sandbox_free_build`. Not checked by hand in multiplayer | `sandbox.gd`, `menagerie.gd`, `class_defs.gd`, `hud.gd`, `player_controller.gd` | this commit |
 | **Transport gizmos** (`printer`): Desk Fan (wind tunnel for cheese, gliders and rats), Scissor Grabber (catches cheese in front, sets it down behind), Sticky Hand (slaps cheese and airborne rats onto its ledge); all Cheese Express gizmos that reset the Moon Cheese idle timer. `RubeSystem` / `RubeView`, section 2.11b. `Net.PROTOCOL` 22 | `rube.gd`, `rube_view.gd`, `blocks.gd`, `rat.gd`, `match.gd`, `gizmo_models.gd`, `config.gd` (`FAN_*`, `CLAW_*`, `HAND_*`) | this commit |
 | **Thin belts, Angle Springs, guard bots, surface-first loading** (`printer`): a conveyor is a thin belt (`Blocks.BELT_H` = 0.08) lying on the floor of its own, open cell - not a solid block - so it works in a tunnel one block tall. Only the code that asks sees the strip: `Rat.blocked_at`, `VoxelWorld.solid_point / top_of / belt_under / is_belt`, both raycasts (a ray has to dip into the strip; the belt you stand on can be aimed at). Inside a team gate the cell is still a full block with the belt as its top. The **Angle Spring** (`ASPRING_XP..ZN`, `Blocks.angle_spring_dir`, item `aspring`) throws rats, pickups, the wheel and TNT up and out toward the edge it was aimed at (`Config.ANGLE_SPRING_*`). Enemy name tags need `Config.ENEMY_NAME_RANGE` (10). Bots leave Moon Cheese and their own team's Express parcels alone, mine scrap when there is no cheese, and guard friendly parcels (`BotBrain.delivery`, `_guard_delivery`). `VoxelWorld.start_prebuild(centre, view_radius)` meshes the seen-from-above chunks in the diorama's view first (`surface_spans`); `LoadingScreen.MIN_LIVE` keeps the live diorama up 2 s. The live diorama is kept up at least `MIN_LIVE` before `finish()` flies down | `blocks.gd`, `voxel_world.gd`, `rat.gd`, `match.gd`, `dynamite.gd`, `capture.gd`, `siege.gd`, `chunk_mesher.gd`, `gizmo_models.gd`, `class_defs.gd`, `bot_brain.gd`, `game_session.gd`, `loading_screen.gd`; tests `thin_belt_in_low_tunnel`, `angle_spring`, `bots_guard_deliveries`, `loading_surface_first` | this commit |
 | **Style pass, whole game** (`printer` branch, per `docs/STYLE_GUIDE.md`): craft models for block gizmos (`GizmoModels`), kraft conveyors that snap into lines, `GizmoJuice` (pops, rings, ripples, craft sounds, Express marimba, Team Stash heap), cannon/crane/dozer and sentries in kraft and balsa, brass wind-up keys on machines and Wind-up Decoys, craft Pump Gun and Wrench, held gizmos built from the placed models, TNT camera punch, paper-tube first-person arms, a wind-up key in every bot's back, taped gates, tape-cornered team blocks and twine-lashed ladders | `gizmo_models.gd`, `gizmo_juice.gd`, `wind_key_view.gd`, `chunk_mesher.gd`, `contraption_view.gd`, `menagerie_view.gd`, `tool_models.gd`, `paw_props.gd`, `view_model.gd`; test `gizmo_style` | `20bdcf2`, `731123a`, `99a6217`, `1ea9508`, this commit |

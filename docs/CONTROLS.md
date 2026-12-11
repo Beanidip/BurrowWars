@@ -122,7 +122,11 @@ then **LB / RB** to switch tabs. It has three tabs:
   1. A **Recommended for your class** strip sits at the top.
   2. Under it are the category chips: **All**, **Tools**, **Blocks**, **Gizmos** and **Gear**.
      They match the pockets, so an item's chip is the pocket it lands in. A chip with nothing for
-     sale is hidden; Tools only shows when the mode sells a tool.
+     sale is hidden; Tools only shows when the mode sells a tool. **Free Build** adds a
+     **Sandbox** chip: machines, special blocks, pickups, a cat's paw, a meteor and the carved
+     props, all free. Taking one (**TAKE IN HAND**) puts it on the **Sandbox Stamp** in your
+     Tools pocket; the place button (right mouse / LT) puts it down where you aim, and holding it
+     keeps placing blocks. **Clear Machines** puts every machine away.
   3. Below the chips is a grid of cards showing each item's icon, name and cost. The star in a
      card's corner (or a right click, or Y on a controller) stars it for Favorites.
   4. Pick a card and the graph-paper footer gives a one-line description, an arrow to the pocket it goes to (`→ [4] Gizmos`) and a green rubber-stamp **BUY - n SCRAP**
