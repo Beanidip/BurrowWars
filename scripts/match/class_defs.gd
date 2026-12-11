@@ -86,7 +86,7 @@ const SHOP := [
 	{"id": "pitfall", "name": "Pitfall x2", "kind": "gadget", "qty": 2, "cost": 5,
 		"desc": "Fake turf. Solid for your team, a hole for everyone and everything else."},
 	{"id": "wallspring", "name": "Wall Spring", "kind": "gadget", "qty": 1, "cost": 6,
-		"desc": "Sideways bumper block. Shoves away any rat that comes within a block of it, and flings back dynamite that runs into it."},
+		"desc": "Sideways bumper block. Its four sides (north, south, east, west) shove away any rat or cheese beside them, and fling back dynamite that runs into it. Its corners do nothing."},
 	{"id": "cannon", "name": "Scrap Cannon", "kind": "gadget", "qty": 1, "cost": 26, "max": 2,
 		"desc": "{interact} to pilot it, mouse to aim, {dig} to fire (2 scrap a shot). Blasts a 3x3x3 hole - 3 dig hits in the middle - and throws enemies near it."},
 	{"id": "crane", "name": "Wrecking Crane", "kind": "gadget", "qty": 1, "cost": 30, "max": 2,

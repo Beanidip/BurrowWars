@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Wall Spring: four sides only (`printer`)
+
+| Change | Files |
+|---|---|
+| A Wall Spring now pushes only from its four sides (north, south, east, west), straight out of the side you are beside. Standing at one of its corners does nothing (it used to shove diagonally too). Same for rats and loose cheese; dynamite, grenades and wheels already bounced off the sides only. New `Blocks.SIDES` | `scripts/actors/rat.gd`, `scripts/match/match.gd`, `scripts/world/blocks.gd`, `scripts/match/class_defs.gd` (shop text), `docs/GAME_DESIGN.md` |
+| Test `pools_springs_raids_sparks`: a rat east and a rat north are pushed straight out; a rat at a corner is not | `tests/test_runner.gd` |
+
 ## Unreleased - Free Build Sandbox (`printer`)
 
 | Change | Files |

@@ -650,34 +650,30 @@ func _splash_check(fall_speed: float, dt: float) -> void:
 
 
 func _spring_sides() -> void:
-	## A wall spring shoves anyone within a block of it, standing or not,
-	## hard and straight away from it. (A plain spring only bounces rats that
+	## A wall spring shoves anyone beside one of its four side faces (north,
+	## south, east or west: never across a corner), standing or not, hard and
+	## straight out from that face. (A plain spring only bounces rats that
 	## land on top of it: see _move.)
 	if flying:
 		return
 	var f := feet_cell()
 	if _wall_cd <= 0.0:
 		for dy in 2:
-			for dz in range(-1, 2):
-				for dx in range(-1, 2):
-					if dx == 0 and dz == 0:
-						continue
-					var w := f + Vector3i(dx, dy, dz)
-					if _world.get_cell(w) != Blocks.WALL_SPRING:
-						continue
-					var push := position - (Vector3(w) + Vector3(0.5, 0.0, 0.5))
-					push.y = 0.0
-					push = push.normalized() if push.length() > 0.05 else Vector3(-dx, 0, -dz).normalized()
-					var into := maxf(0.0, -Vector3(vel.x, 0, vel.z).dot(push))   # speed coming at the spring
-					var keep := Vector3(vel.x, 0, vel.z) + push * into           # the rest of the motion carries on
-					var rising := maxf(vel.y, 0.0)
-					vel = keep + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
-					vel.y = rising + 5.5
-					knock = 0.35
-					on_floor = false
-					landed_on_spring = true
-					_wall_cd = 0.5
-					return
+			for side: Vector3i in Blocks.SIDES:
+				var w := f + Vector3i(side.x, dy, side.z)
+				if _world.get_cell(w) != Blocks.WALL_SPRING:
+					continue
+				var push := Vector3(-side.x, 0, -side.z)   # straight out of the face we are beside
+				var into := maxf(0.0, -Vector3(vel.x, 0, vel.z).dot(push))   # speed coming at the spring
+				var keep := Vector3(vel.x, 0, vel.z) + push * into           # the rest of the motion carries on
+				var rising := maxf(vel.y, 0.0)
+				vel = keep + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
+				vel.y = rising + 5.5
+				knock = 0.35
+				on_floor = false
+				landed_on_spring = true
+				_wall_cd = 0.5
+				return
 
 
 func _clear_edges() -> void:

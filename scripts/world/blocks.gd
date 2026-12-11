@@ -160,6 +160,7 @@ const DEFS := [
 ]
 
 const PALETTE_SIZE := 36
+const SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]   # east, west, south, north
 const PALETTE_SOLID := 26          # palette entries before this are opaque; the rest are glass
 const PALETTE_NAMES := ["Red", "Orange", "Yellow", "Lime", "Green", "Teal", "Sky", "Blue", "Purple", "Pink", "White", "Charcoal", "Light Grey", "Grey", "Dark Grey", "Black", "Maroon", "Coral", "Peach", "Gold", "Olive", "Mint", "Navy", "Lavender", "Magenta", "Brown", "Clear Glass", "Smoke Glass", "Red Glass", "Orange Glass", "Yellow Glass", "Green Glass", "Cyan Glass", "Blue Glass", "Purple Glass", "Pink Glass"]
 

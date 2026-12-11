@@ -4473,17 +4473,19 @@ func test_pools_springs_raids_sparks() -> void:
 				i = g.data.find(liquid, i + 1)
 		check(open == 0, "seed %d: generated water and lava never face open air (%d)" % [seed_n, open])
 		g.free()
-	# a wall spring shoves anyone who comes within a block of it
+	# a wall spring shoves anyone beside one of its four sides - never across a corner
 	var m := new_match()
 	flat_arena(m, ARENA, 8)
 	var wall := ARENA + Vector3i(0, 0, 0)
 	m.world.set_block(wall, Blocks.WALL_SPRING)
-	var beside := arena_rat(m, 0, "scout", Vector3(1.0, 0, 0))       # standing in the cell next to it
+	var beside := arena_rat(m, 0, "scout", Vector3(1.0, 0, 0))       # standing in the cell east of it
+	var north := arena_rat(m, 1, "scout", Vector3(0.3, 0, -1.0))     # north of it, a little off-centre
 	var corner := arena_rat(m, 1, "digger", Vector3(-1.0, 0, -1.0))  # diagonal
 	var far := arena_rat(m, 0, "builder", Vector3(2.6, 0, 3.0))      # two blocks off
 	m.step(DT)
-	check(beside.vel.x > Config.WALL_SPRING_SPEED * 0.8, "standing right next to a wall spring shoves you away (%s)" % str(beside.vel))
-	check(corner.vel.x < -5.0 and corner.vel.z < -5.0, "diagonally too, either team")
+	check(beside.vel.x > Config.WALL_SPRING_SPEED * 0.8 and absf(beside.vel.z) < 1.0, "standing beside a wall spring's side shoves you straight away (%s)" % str(beside.vel))
+	check(north.vel.z < -Config.WALL_SPRING_SPEED * 0.8 and absf(north.vel.x) < 1.0, "each of the four sides pushes straight out of itself, either team (%s)" % str(north.vel))
+	check(Vector3(corner.vel.x, 0, corner.vel.z).length() < 1.0, "a corner does nothing (%s)" % str(corner.vel))
 	check(far.vel.length() < 1.0, "two blocks away is out of its reach")
 	run(m, 1.5)
 	check(beside.position.distance_to(Vector3(wall) + Vector3(0.5, 0, 0.5)) > 2.0, "and the shove carries you clear")

@@ -1265,30 +1265,25 @@ func _steer_pass(p: Pickup, dt: float) -> void:
 
 
 func _pickup_wall_springs(p: Pickup) -> void:
-	## A wall spring shoves a loose pickup lying or passing within a block of
-	## it, the same way it shoves rats (Rat._spring_sides): straight away from
-	## the spring, keeping the rest of its motion, plus a hop.
+	## A wall spring shoves a loose pickup lying or passing beside one of its
+	## four side faces, the same way it shoves rats (Rat._spring_sides):
+	## straight out of that face, keeping the rest of its motion, plus a hop.
 	if p.wall_cd > 0.0:
 		return
 	var c := Vector3i(p.pos.floor())
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			if dx == 0 and dz == 0:
-				continue
-			var w := c + Vector3i(dx, 0, dz)
-			if world.get_cell(w) != Blocks.WALL_SPRING:
-				continue
-			var push := p.pos - (Vector3(w) + Vector3(0.5, 0.0, 0.5))
-			push.y = 0.0
-			push = push.normalized() if push.length() > 0.05 else Vector3(-dx, 0, -dz).normalized()
-			var hv := Vector3(p.vel.x, 0, p.vel.z)
-			var into := maxf(0.0, -hv.dot(push))   # speed coming at the spring
-			var out := hv + push * into + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
-			p.vel = Vector3(out.x, maxf(p.vel.y, 0.0) + 5.5, out.z)
-			p.wall_cd = 0.5
-			fx.emit("spring", p.pos, null)
-			CheeseExpress.touch(self, p, w, int(gizmo_team.get(w, -1)))
-			return
+	for side: Vector3i in Blocks.SIDES:
+		var w := c + side
+		if world.get_cell(w) != Blocks.WALL_SPRING:
+			continue
+		var push := Vector3(-side.x, 0, -side.z)   # straight out of the face it is beside
+		var hv := Vector3(p.vel.x, 0, p.vel.z)
+		var into := maxf(0.0, -hv.dot(push))   # speed coming at the spring
+		var out := hv + push * into + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
+		p.vel = Vector3(out.x, maxf(p.vel.y, 0.0) + 5.5, out.z)
+		p.wall_cd = 0.5
+		fx.emit("spring", p.pos, null)
+		CheeseExpress.touch(self, p, w, int(gizmo_team.get(w, -1)))
+		return
 
 
 func _spring_beside(cell: Vector3i) -> Variant:

@@ -588,8 +588,9 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
 - **Placed traps** (mouse trap, sticky, pitfall, wall spring) take 5 digs for the team that
   placed them and 15 for anyone else (blasts count as anyone else).
 - **Springs** bounce rats that land on top of them (never from the side); loose cheese lying right beside one is flung too.
-- **Wall springs** shove any rat within a block of them (sides or diagonals, at foot or head
-  height, either team) straight away, as well as flinging back what runs into them.
+- **Wall springs** shove any rat or loose cheese beside one of their four sides (north, south,
+  east or west, at foot or head height, either team) straight out of that side, as well as
+  flinging back what runs into them. Their corners do nothing.
 - **Team gates** cost 7 scrap; Builders pay 3.
 
 ## Hazards and safety valves
