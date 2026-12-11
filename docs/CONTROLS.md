@@ -365,6 +365,7 @@ button list.
 |---|---|---|
 | Dig / bonk / fire a machine / carve / paint | Left mouse | RT |
 | Place / throw / grab / add / pick up a colour (with Ctrl: set a gadget down gently) | Right mouse | LT (hold B: gently) |
+| **Hold to repeat**: hold right to keep placing blocks, adding chisel bits or repairing with the wrench; hold left to keep pumping the Pump Gun or whacking a machine (digging always repeated). Throws, gizmos, gear and abilities stay one per click | hold Left / Right mouse | hold RT / LT |
 | Pick a pocket (1 Tools, 2 Favorites ★, 3 Blocks, 4 Gizmos) | 1-4 or mouse wheel | LB / RB |
 | Flip to the previous / next item in the pocket | Q / E (or the pocket's number again) | D-pad Left / Right |
 | Class ability 1 / 2 | T / X | D-pad Up / Down |

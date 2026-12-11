@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Hand-drawn crumple sheets; hold to repeat (`a1-sauce`)
+
+| Change | Files |
+|---|---|
+| **Damage skin from four hand-drawn crumpled-paper sheets**: each damage step shows the next, more crumpled sheet (blended between steps), drawn straight on the block's faces so the creases look part of the block and shade its own colour (multiplied, not laid over). The sheets are packed at 256 px, one per colour channel, from the source images by `tools/make_crumple_sheets.py`; each face picks a turn, mirror and shift from the block's seed so neighbours don't match; fades out past 45 blocks. No box grown round the block any more, so no dark fringe against the sky | `assets/fx/crumple_sheets.png`, `assets/shaders/crumple.gdshader`, `scripts/match/crumple_view.gd`, `tools/make_crumple_sheets.py` |
+| **Hold to repeat**: hold right mouse (LT) to keep placing blocks (one every 0.22 s), adding chisel bits, or repairing / upgrading with the wrench; hold left (RT) to keep pumping the Pump Gun or whacking a machine with the wrench, each at its own cooldown. Repeats start after 0.3 s and stop after any refusal ("no dirt left") until the button is let go. Digging already repeated; throws, gizmos, gear, abilities and the pantograph stay one per click | `scripts/actors/player_controller.gd` (`_hold_repeat`, `hold_repeat_kind`, `hold_repeat_every`), `Config.HOLD_REPEAT_DELAY`, `HOLD_PLACE_EVERY` |
+| Tests `hold_to_repeat` (new), `crumple_overlay` (sheet texture) | `tests/test_runner.gd` |
+
 ## Unreleased - Game Setup: Starting scrap slider, Cheese in the ground (`a1-sauce`)
 
 | Change | Files |

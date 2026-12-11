@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -12616,6 +12616,9 @@ func test_crumple_overlay() -> void:
 	var sh := load("res://assets/shaders/crumple.gdshader") as Shader
 	check(sh != null and sh.code.contains("onorm = NORMAL") and not sh.code.contains("TIME"),
 		"the crumple pattern is pinned to the block's own faces and never animates")
+	var sheets := (view.material_override as ShaderMaterial).get_shader_parameter("sheets") as Texture2D
+	check(sheets != null and sheets.get_width() == 256 and sh.code.contains("blend_mul") and sh.code.contains("dot(st, w)"),
+		"the skin shades the block with the four crumpled-paper sheets (256 px, packed R..A, picked by damage)")
 	m.world.set_block(c, Blocks.AIR)
 	view.rebuild()
 	check(view.cells.size() == 1 and not view.cells.has(c), "the block broke: its skin is gone")
@@ -13233,3 +13236,77 @@ func add_rats(m: Match) -> void:
 	m.spawn_rat(0, "digger", false)
 	m.spawn_rat(0, "scout", true)
 	m.spawn_rat(other, "builder", true)
+
+
+func test_hold_to_repeat() -> void:
+	## Holding a mouse button (or trigger) keeps the item in hand working at
+	## its own pace: placing blocks, chisel adds, the Pump Gun and the wrench.
+	var m := new_match()
+	add_rats(m)
+	var me: Rat = m.rats[0]
+	flat_arena(m, ARENA)
+	me.position = Vector3(ARENA) + Vector3(0.5, 0.05, 0.5)
+	me.mats["dirt"] = 20
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = me
+	ctl.tool = PlayerController.Tool.DIG
+	ctl.cat = "blocks"
+	ctl.selected_mat = ClassDefs.MATS.find("dirt")
+	check(ctl.hold_repeat_kind("place") == "place" and ctl.hold_repeat_kind("dig") == "",
+		"holding right places blocks; holding left with blocks out does nothing extra (left already digs)")
+	ctl.cat = "gadgets"
+	check(ctl.hold_repeat_kind("place") == "", "gizmos stay one per click")
+	ctl.cat = "blocks"
+	ctl.tool = PlayerController.Tool.CHISEL
+	check(ctl.hold_repeat_kind("place") == "chisel" and is_equal_approx(ctl.hold_repeat_every("chisel"), 1.0 / Config.CHISEL_RATE),
+		"holding right with the chisel adds bits at the chisel's own rate")
+	ctl.tool = PlayerController.Tool.DIG
+	# hold right for 2 s, aiming at the floor two blocks ahead: one block now and then, never faster than the cooldown
+	var was := int(me.mats["dirt"])
+	var placed := 0
+	var was_pad := Inputs.using_pad
+	Inputs.using_pad = true
+	Input.action_press("place")
+	for i in 120:
+		var cell := ARENA + Vector3i(2, -1 + placed, 0)
+		ctl.aim = {"cell": cell, "normal": Vector3i(0, 1, 0)}
+		ctl._hold_repeat(1.0 / 60.0)
+		run(m, 1.0 / 60.0)
+		placed = was - int(me.mats["dirt"])
+	Input.action_release("place")
+	ctl._hold_repeat(1.0 / 60.0)
+	Inputs.using_pad = was_pad
+	check(placed >= 6 and placed <= 9, "about one block every %.2f s after a short hold (%d placed in 2 s)" % [Config.HOLD_PLACE_EVERY, placed])
+	check(m.world.get_cell(ARENA + Vector3i(2, 0, 0)) != Blocks.AIR, "and they really went in, one on top of the next")
+	# a refusal stops the repeating until the button is let go
+	me.mats["dirt"] = 0
+	me.mats["stone"] = 0
+	var said := []
+	ctl.notice.connect(func(t: String) -> void: said.append(t))
+	Inputs.using_pad = true
+	Input.action_press("place")
+	for i in 90:
+		ctl.aim = {"cell": ARENA + Vector3i(-2, -1, 0), "normal": Vector3i(0, 1, 0)}
+		ctl._hold_repeat(1.0 / 60.0)
+	Input.action_release("place")
+	ctl._hold_repeat(1.0 / 60.0)
+	Inputs.using_pad = was_pad
+	check(said.size() == 1, "out of dirt: said once, not again and again (%d)" % said.size())
+	ctl.free()
+	end(m)
+	# the Pump Gun and the wrench repeat while left is held
+	var mm := new_match({"mode": "menagerie"})
+	add_rats(mm)
+	var r: Rat = mm.rats[0]
+	var c2 := PlayerController.new()
+	c2.m = mm
+	c2.rat = r
+	c2.tool = PlayerController.Tool.DIG
+	check(is_equal_approx(c2.hold_repeat_every("pump"), float(Config.MM_UP_PUMP_CD[0]) + 0.02),
+		"holding left pumps the Pump Gun, a hair slower than its cooldown")
+	r.upgrades["pump_speed"] = 3
+	check(is_equal_approx(c2.hold_repeat_every("pump"), float(Config.MM_UP_PUMP_CD[3]) + 0.02), "faster with Pump Speed upgrades")
+	check(is_equal_approx(c2.hold_repeat_every("fix"), Config.MM_WRENCH_CD + 0.02), "the wrench repeats at its own swing rate")
+	c2.free()
+	end(mm)

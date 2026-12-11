@@ -1359,6 +1359,8 @@ func _drop_one() -> void:
 func _say(text: String) -> void:
 	if text != "" and text != "wait":
 		notice.emit(text)
+		if _saying:
+			_said = true   # (a held button stops repeating after a refusal - "no dirt left" - instead of saying it again and again)
 
 
 func _tip(text: String, short := "") -> void:
@@ -1374,7 +1376,7 @@ func _physics_process(delta: float) -> void:
 	Prof.lap("p.controller", pt)
 
 
-func _physics_body(_delta: float) -> void:
+func _physics_body(delta: float) -> void:
 	if ui_open or m.over:
 		rat.wish = Vector3.ZERO
 		rat.jump_held = false
@@ -1437,6 +1439,7 @@ func _physics_body(_delta: float) -> void:
 		rat.sprint_held = input.y < -0.5 and rat.carried == 0
 	else:
 		rat.sprint_held = pad_sprint
+	_hold_repeat(delta)
 	if not firing:
 		return
 	if _lmb_digs() and rat.dig_cd <= 0.0:
@@ -1474,6 +1477,78 @@ func _stick_look(delta: float) -> void:
 	yaw -= curve.x * s * delta
 	var dy := curve.y * s * 0.75 * delta
 	pitch = clampf(pitch + (dy if bool(Config.get_value("invert_y")) else -dy), -1.5, 1.5)
+
+
+# ---- hold to repeat: keep a button (or trigger) down and the item in hand keeps
+# working at its own pace. Digging and chiselling already repeat (above); these
+# are the click actions that now repeat too. Throwing, placing gizmos, gear,
+# abilities and the pantograph stay one per click.
+var _held := {"dig": 0.0, "place": 0.0}    # seconds each button has been held
+var _next := {"dig": 0.0, "place": 0.0}    # when it next repeats (seconds held)
+var _said := false                         # a repeat said something (a refusal): stop until let go
+
+
+func hold_repeat_kind(action: String) -> String:
+	## What holding this button repeats with the item in hand ("" = nothing).
+	var it := current()
+	if action == "dig":
+		if tool == Tool.DIG and it == "pumpgun" and m.menagerie.on:
+			return "pump"
+		if tool == Tool.DIG and it == "wrench" and m.menagerie.on and not _lmb_digs():
+			return "whack"
+		return ""
+	match tool:
+		Tool.DIG:
+			if cat == "blocks":
+				return "place"
+			if cat == "equipment" and it == "wrench" and m.menagerie.on:
+				return "fix"
+		Tool.CHISEL:
+			return "chisel"
+	return ""
+
+
+func hold_repeat_every(kind: String) -> float:
+	## Seconds between repeats: the tool's own cooldown (a hair over), so a
+	## held button is never slower than clicking and never spams the server.
+	match kind:
+		"pump":
+			return float(Config.MM_UP_PUMP_CD[rat.up("pump_speed")]) + 0.02
+		"whack", "fix":
+			return Config.MM_WRENCH_CD + 0.02
+		"chisel":
+			return 1.0 / Config.CHISEL_RATE
+	return Config.HOLD_PLACE_EVERY
+
+
+func _hold_repeat(dt: float) -> void:
+	var live := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Inputs.using_pad
+	for action: String in ["dig", "place"]:
+		if not live or not Input.is_action_pressed(action):
+			_held[action] = 0.0
+			if action == "place":
+				_said = false
+			continue
+		var kind := hold_repeat_kind(action)
+		var was := float(_held[action])
+		_held[action] = was + dt
+		if was == 0.0:
+			_next[action] = Config.HOLD_REPEAT_DELAY   # (the press itself acted; repeats start after a short hold)
+			if action == "dig":
+				_said = false
+			continue
+		if kind == "" or _said or float(_held[action]) < float(_next[action]):
+			continue
+		_next[action] = float(_held[action]) + hold_repeat_every(kind)
+		_saying = true
+		if action == "dig":
+			_primary_press()
+		else:
+			_secondary()
+		_saying = false
+
+
+var _saying := false   # (inside a repeat: a message stops the repeating)
 
 
 func _swing() -> void:

@@ -3,7 +3,7 @@ extends MultiMeshInstance3D
 ## The crumpled-paper damage overlay: every damaged block (a dig, a blast, a
 ## machine's chewing, a cracked Team Gate) wears a crumpled-paper skin that
 ## folds deeper the closer it is to breaking, so block health reads at a
-## glance. One MultiMesh of slightly-enlarged boxes, one per damaged cell
+## glance. One MultiMesh of block-sized boxes (drawn on the faces themselves), one per damaged cell
 ## (a carved block's box hugs the microvoxels it has left, so the skin sits
 ## on the carving instead of floating round a whole cube); the damage ratio
 ## and a seed go in each instance's custom data for
@@ -13,7 +13,7 @@ extends MultiMeshInstance3D
 ## changes (dug, broken, built over) or a White-Out splash repairs it.
 ## Presentation only: it never reads or writes gameplay damage.
 
-const GROW := 1.016   # (must match GROW in crumple.gdshader: 0.008 clear of each face, no z-fighting)
+const GROW := 1.0     # (must match GROW in crumple.gdshader: the skin lies on the faces; the shader pulls it toward the camera, so no z-fighting)
 
 var m: Match
 var cells: Dictionary = {}      # Vector3i -> ratio (0..1)
@@ -38,6 +38,7 @@ func _init(p_match: Match) -> void:
 	multimesh.mesh = box
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/crumple.gdshader")
+	mat.set_shader_parameter("sheets", load("res://assets/fx/crumple_sheets.png"))   # (tools/make_crumple_sheets.py)
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if m != null and m.world != null:
