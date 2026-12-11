@@ -13,7 +13,7 @@ enum {
 	PAINT_24, PAINT_25, PAINT_26, PAINT_27, PAINT_28, PAINT_29, PAINT_30, PAINT_31, PAINT_32, PAINT_33, PAINT_34, PAINT_35,
 	STASH_BLUE, STASH_RED, BUBBLE, DECOY_BLUE, DECOY_RED, SQUEAK_BLUE, SQUEAK_RED,
 	TELE_IN_BLUE, TELE_IN_RED, TELE_OUT_BLUE, TELE_OUT_RED, SETUP_WALL,
-	SPAWNER, SENTRY_SCRAP, SENTRY_GLUE, PAPERWEIGHT_BLUE, PAPERWEIGHT_RED, SENTRY_STAPLER, COUNT
+	SPAWNER, SENTRY_SCRAP, SENTRY_GLUE, PAPERWEIGHT_BLUE, PAPERWEIGHT_RED, SENTRY_STAPLER, ZIP_ANCHOR, COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -131,6 +131,8 @@ const DEFS := [
 	["Paperweight", 1, Color(0.56, 0.60, 0.68), false, false, "item:paperweight"],
 	# the colony's third sentry (Menagerie): staples that pin lightweight machines
 	["Stapler Sentry", 3, Color(0.50, 0.52, 0.58), true, false, "item:stapler_sentry"],
+	# a Clothespin Zip-Line's pushpin anchor (ZiplineSystem): nobody collides with it; ZiplineView draws it
+	["Clothesline Pin", 1, Color(0.86, 0.30, 0.26), false, false, ""],
 ]
 
 const PALETTE_SIZE := 36

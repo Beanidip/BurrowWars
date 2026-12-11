@@ -186,7 +186,8 @@ static func warm_extras() -> Array[Node3D]:
 	cv.free()
 	out.append(RatSprite.warm_plane())
 	out.append(CrystalGlow.warm_halo())
-	var names := ["Ping pin", "Chalk", "Wheel pedestal", "Wheel", "Wheel spotlight", "Wheel trail", "Paper airplane", "Crystal halo"]
+	out.append(ZiplineView.warm_model())
+	var names := ["Ping pin", "Chalk", "Wheel pedestal", "Wheel", "Wheel spotlight", "Wheel trail", "Paper airplane", "Crystal halo", "Clothesline"]
 	for i in names.size():
 		out[i].name = names[i]
 	for through in [true, false]:
@@ -452,6 +453,11 @@ func _ready() -> void:
 	var weights := PaperweightView.new()   # the Paperweight Ceiling Traps
 	weights.m = m
 	add_child(weights)
+	var ziplines := ZiplineView.new()      # the Clothespin Zip-Lines
+	ziplines.name = "Ziplines"
+	ziplines.m = m
+	ziplines.ctl = ctl
+	add_child(ziplines)
 
 	hud = Hud.new()
 	hud.m = m

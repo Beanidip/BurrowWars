@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Clothespin Zip-Line (`feat/clothespin-zipline`, not merged)
+
+| Change | Files |
+|---|---|
+| **Clothesline gizmo** (Gizmos pocket, 10 scrap, up to 3): two clicks pin a twine zip-line between two block faces, with a dotted preview that turns red and says why when the far end is too far, too steep or blocked. Carries cheese (caught at the first pin or anywhere on the twine, dropped at the far end) and rats (Interact at the first pin or jump into the twine; Jump lets go with your speed). Speeds up downhill, a spool pulls on the flat. One Cheese Express gizmo per line; restarts a Moon Cheese's 30 s timer. Enemies snatch or knock cheese off; breaking either pin drops the line | `scripts/match/ziplines.gd`, `zipline_view.gd` (new), `match.gd`, `class_defs.gd`, `blocks.gd`, `config.gd`, `rat.gd`, `chunk_mesher.gd`, `player_controller.gd`, `paw_props.gd`, `game_session.gd`, `net_server.gd`, `net_client.gd`, `tools/make_icons.py` |
+| Tests `zipline_placing`, `zipline_cheese`, `zipline_rats`, `zipline_sync`; a smoke check; `tests/dev/zip_shot` | `tests/` |
+
 ## Unreleased - Hand-drawn crumple sheets; hold to repeat (`a1-sauce`)
 
 | Change | Files |

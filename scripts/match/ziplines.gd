@@ -1,0 +1,589 @@
+class_name ZiplineSystem
+extends RefCounted
+## Clothespin Zip-Lines (Clotheslines): a length of twine between two
+## pushpin anchors (Blocks.ZIP_ANCHOR), placed with two clicks. Loose cheese
+## that meets the Start Anchor or the twine is pinched by a wooden
+## clothespin and carried to the End Anchor; rats that jump into the twine
+## (or press Interact at the start) ride it and let go with Jump.
+##
+## Downhill the pins pick up speed; flat or a little uphill a wind-up spool
+## on the anchor pulls them at a steady pace. A line counts as one Cheese
+## Express gizmo. Break either anchor, or the block it is pinned to, and the
+## line is gone and everything on it falls with the speed it had.
+##
+## Rules only; ZiplineView draws it. Tunables: Config.ZIP_*.
+
+class Rider:
+	var rat := -1                  # the rat riding (its id), or
+	var pick := -1                 # the loose cheese hanging here (its uid)
+	var s := 0.0                   # blocks along the line from the Start Anchor
+	var v := 0.0                   # blocks/s along it
+	var set_vel := Vector3.ZERO    # (authority) the velocity we last gave the cheese: anything else moved it since -> knocked off
+
+
+class Line:
+	var id := 0
+	var a_cell := Vector3i.ZERO    # the Start Anchor's cell (a ZIP_ANCHOR block)...
+	var b_cell := Vector3i.ZERO    # ...and the End Anchor's
+	var a_n := Vector3i.UP         # which way each pin sticks out of the block it is pinned to
+	var b_n := Vector3i.UP
+	var team := -1
+	var owner := -1
+	var riders: Array[Rider] = []
+
+	func a() -> Vector3:
+		return ZiplineSystem.tie(a_cell)
+
+	func b() -> Vector3:
+		return ZiplineSystem.tie(b_cell)
+
+	func length() -> float:
+		return a().distance_to(b())
+
+	func dir() -> Vector3:
+		return (b() - a()).normalized()
+
+	func point(s: float) -> Vector3:
+		return a() + dir() * clampf(s, 0.0, length())
+
+	func side() -> Vector3:
+		var d := dir().cross(Vector3.UP)
+		return d.normalized() if d.length() > 0.05 else Vector3.RIGHT
+
+	func pull() -> float:
+		## Gravity's pull along the line (blocks/s^2; negative uphill).
+		return Config.ZIP_GRAVITY * (a().y - b().y) / maxf(length(), 0.01)
+
+
+const STOP := 0.35                 # riders are let go this far short of the End Anchor
+
+var m: Match
+var lines: Dictionary = {}         # line id -> Line
+var pending: Dictionary = {}       # rat id -> {"cell": Vector3i, "n": Vector3i, "t": float}: a Start Anchor waiting for its end
+var _by_anchor: Dictionary = {}    # anchor cell -> line id
+var _support: Dictionary = {}      # anchor cell -> the block it is pinned to
+var _next := 1
+
+
+func _init(p_match: Match) -> void:
+	m = p_match
+
+
+static func tie(cell: Vector3i) -> Vector3:
+	## Where the twine is tied on: the middle of the anchor's cell.
+	return Vector3(cell) + Vector3(0.5, 0.5, 0.5)
+
+
+# ---------------------------------------------------------------- placing
+
+static func check(world: VoxelWorld, from: Vector3i, to: Vector3i) -> String:
+	## Whether twine can run from one anchor cell to another: "" or why not.
+	## The placement preview and the server both ask this.
+	if from == to:
+		return "Pick a second spot for the far end"
+	var a := tie(from)
+	var b := tie(to)
+	var span := a.distance_to(b)
+	if span > Config.ZIP_MAX_SPAN:
+		return "Too far: %d blocks at most" % int(Config.ZIP_MAX_SPAN)
+	if span < Config.ZIP_MIN_SPAN:
+		return "Too short for a clothesline"
+	var run := Vector2(b.x - a.x, b.z - a.z).length()
+	var rise := b.y - a.y
+	if rise > run * Config.ZIP_MAX_RISE + 0.01:
+		return "Too steep to pull uphill"
+	if -rise > run * Config.ZIP_MAX_DROP + 0.01:
+		return "Too steep going down"
+	var d := (b - a) / span
+	var s := 0.6
+	while s < span - 0.6:
+		if world.solid_point(a + d * s):
+			return "Twine is blocked"
+		s += 0.2
+	return ""
+
+
+func try_place(rat: Rat, aimed: Vector3i, normal: Vector3i) -> String:
+	## A click with the Clothesline in hand: the first plants the Start
+	## Anchor on the face aimed at, the second the End Anchor.
+	if not m.unlimited() and int(rat.gadgets.get("zipline", 0)) <= 0:
+		return "Out of Clotheslines"
+	var start: Variant = pending.get(rat.id)
+	if start != null and aimed == Vector3i(start["cell"]):
+		cancel(rat)
+		return "Clothesline put away"
+	if Blocks.SOLID[m.world.get_cell(aimed)] == 0:
+		return "A clothesline pin needs a solid block to stick in"
+	var cell := aimed + normal
+	var why := m.can_place_at(rat, cell, Blocks.ZIP_ANCHOR)
+	if why != "":
+		return why
+	if start == null:
+		m.world.set_block(cell, Blocks.ZIP_ANCHOR)
+		_support[cell] = aimed
+		pending[rat.id] = {"cell": cell, "n": normal, "t": Config.ZIP_PENDING}
+		rat.play_action("build", 0.3)
+		m.fx.emit("zip_pin", tie(cell), null)
+		return ""
+	var from := Vector3i(start["cell"])
+	why = check(m.world, from, cell)
+	if why != "":
+		return why
+	if not m.unlimited():
+		rat.gadgets["zipline"] = int(rat.gadgets["zipline"]) - 1
+	m.world.set_block(cell, Blocks.ZIP_ANCHOR)
+	_support[cell] = aimed
+	pending.erase(rat.id)
+	var line := Line.new()
+	line.id = _next
+	_next += 1
+	line.a_cell = from
+	line.b_cell = cell
+	line.a_n = Vector3i(start["n"])
+	line.b_n = normal
+	line.team = rat.team
+	line.owner = rat.id
+	lines[line.id] = line
+	_by_anchor[from] = line.id
+	_by_anchor[cell] = line.id
+	m.gizmo_team[from] = rat.team   # (Cheese Express: whose contraption it is)
+	rat.play_action("build", 0.3)
+	m.tally(rat, "placed")
+	m.count(rat, "road")
+	m.fx.emit("zip_twang", (line.a() + line.b()) * 0.5, line.id)
+	return ""
+
+
+func cancel(rat: Rat) -> void:
+	## Take a lone Start Anchor back (nothing was spent on it yet).
+	if m.remote != null:
+		m.remote.act("zip_cancel", [])
+		return
+	_cancel_id(rat.id)
+
+
+func _cancel_id(rat_id: int) -> void:
+	var start: Variant = pending.get(rat_id)
+	if start == null:
+		return
+	pending.erase(rat_id)
+	var cell := Vector3i(start["cell"])
+	_support.erase(cell)
+	if m.world.get_cell(cell) == Blocks.ZIP_ANCHOR:
+		m.world.set_block(cell, Blocks.AIR)
+
+
+func owner_of(cell: Vector3i) -> int:
+	## Whose anchor this is (a line's, or one still waiting for its end): -1 for nobody's.
+	var line: Line = lines.get(int(_by_anchor.get(cell, -1)))
+	if line != null:
+		return line.owner
+	for id: int in pending:
+		if Vector3i(pending[id]["cell"]) == cell:
+			return id
+	return -1
+
+
+func take_back(rat: Rat, cell: Vector3i) -> void:
+	## The owner digs up one of their own anchors: the line goes back in the pack.
+	var whole := _by_anchor.has(cell)
+	m.world.set_block(cell, Blocks.AIR)   # (on_block_changed lets everything go)
+	if whole:
+		m._give_gadget(rat, "zipline", 1)
+
+
+func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
+	if m.replica:
+		return
+	if old_id == Blocks.ZIP_ANCHOR and new_id != Blocks.ZIP_ANCHOR:
+		_support.erase(cell)
+		for id: int in pending.keys():
+			if Vector3i(pending[id]["cell"]) == cell:
+				pending.erase(id)
+		var line: Line = lines.get(int(_by_anchor.get(cell, -1)))
+		if line != null:
+			_snap(line)
+	if Blocks.SOLID[new_id] == 0 and Blocks.SOLID[old_id] == 1:
+		# the block a pin was stuck in is gone: so is the pin
+		for anchor: Vector3i in _support.keys():
+			if _support.get(anchor) == cell and m.world.get_cell(anchor) == Blocks.ZIP_ANCHOR:
+				m.world.set_block(anchor, Blocks.AIR)
+
+
+func _snap(line: Line) -> void:
+	## An anchor broke: the twine falls and everything on it drops, keeping its speed.
+	lines.erase(line.id)
+	_by_anchor.erase(line.a_cell)
+	_by_anchor.erase(line.b_cell)
+	m.gizmo_team.erase(line.a_cell)
+	var picks := _picks()
+	for rd in line.riders:
+		if rd.rat >= 0:
+			var r := m.rat_by_id(rd.rat)
+			if r != null and r.zip == line.id:
+				_let_go_rat(line, rd, r, 0.0)
+		else:
+			var p: Match.Pickup = picks.get(rd.pick)
+			if p != null and p.zip == line.id:
+				_let_go_pick(line, rd, p, line.dir() * rd.v)
+	line.riders.clear()
+	m.fx.emit("zip_snap", (line.a() + line.b()) * 0.5, line.id)
+	for cell: Vector3i in [line.a_cell, line.b_cell]:
+		_support.erase(cell)
+		if m.world.get_cell(cell) == Blocks.ZIP_ANCHOR:
+			m.world.set_block(cell, Blocks.AIR)
+
+
+func clear_orphans() -> void:
+	## (match start) Anchor blocks left in a loaded map belong to no line.
+	lines.clear()
+	pending.clear()
+	_by_anchor.clear()
+	_support.clear()
+
+
+# ---------------------------------------------------------------- riding
+
+func _picks() -> Dictionary:
+	var out := {}
+	for p in m.pickups:
+		out[p.uid] = p
+	return out
+
+
+func step(dt: float) -> void:
+	## (authority) Lone Start Anchors time out; riders move; cheese and rats are caught.
+	for id: int in pending.keys():
+		var e: Dictionary = pending[id]
+		e["t"] = float(e["t"]) - dt
+		var r := m.rat_by_id(id)
+		if float(e["t"]) <= 0.0 or r == null or m.over \
+				or r.center().distance_to(tie(e["cell"])) > Config.ZIP_MAX_SPAN + 10.0:
+			_cancel_id(id)
+	if lines.is_empty():
+		return
+	var picks := _picks()
+	for line: Line in lines.values():
+		_step_line(line, picks, dt)
+	_catch_cheese()
+	_catch_rats()
+
+
+func _step_line(line: Line, picks: Dictionary, dt: float) -> void:
+	if line.riders.is_empty():
+		return
+	line.riders.sort_custom(func(x: Rider, y: Rider) -> bool: return x.s > y.s)   # (front first)
+	var d := line.dir()
+	var total := line.length()
+	var pull := line.pull()
+	var ahead: Rider = null
+	var i := 0
+	while i < line.riders.size():
+		var rd := line.riders[i]
+		var r: Rat = m.rat_by_id(rd.rat) if rd.rat >= 0 else null
+		var p: Match.Pickup = picks.get(rd.pick) if rd.pick >= 0 else null
+		# gone, bonked, grabbed or blown off since last step?
+		var off := false
+		if rd.rat >= 0:
+			if r == null or r.zip != line.id:
+				off = true
+			elif r.stun > 0.0 or r.held_by >= 0 or m.over:
+				_let_go_rat(line, rd, r, 0.0)
+				off = true
+		elif p == null or p.zip != line.id:
+			off = true
+		elif p.yank or p.relay_to >= 0 or p.vel.distance_to(rd.set_vel) > Config.ZIP_KNOCK:
+			_let_go_pick(line, rd, p, p.vel)   # (Grapple Gloves, a blast, a shot: it goes where that sent it)
+			m.fx.emit("zip_knock", p.pos, line.id)
+			off = true
+		if off:
+			line.riders.remove_at(i)
+			continue
+		rd.v = clampf(rd.v + pull * dt, Config.ZIP_SPOOL_SPEED, Config.ZIP_MAX_SPEED)
+		var to := rd.s + rd.v * dt
+		if ahead != null and to > ahead.s - Config.ZIP_SPACING:
+			to = maxf(rd.s, ahead.s - Config.ZIP_SPACING)   # (keeps its place behind the pin in front)
+			rd.v = minf(rd.v, ahead.v)
+		rd.s = to
+		if rd.s >= total - STOP:
+			# the End Anchor's stopper: the pin pops open
+			rd.s = total - STOP
+			if r != null:
+				_place_rat(line, rd, r)
+				_let_go_rat(line, rd, r, 0.0)
+			else:
+				_place_pick(line, rd, p)
+				var out := Vector3(d.x, 0.0, d.z)
+				out = out.normalized() if out.length() > 0.05 else Vector3.ZERO
+				_let_go_pick(line, rd, p, out * Config.ZIP_HANDOFF)
+				_touched(line, p)
+			m.fx.emit("zip_release", line.point(rd.s), line.id)
+			line.riders.remove_at(i)
+			continue
+		if r != null:
+			_place_rat(line, rd, r)
+		else:
+			_place_pick(line, rd, p)
+		ahead = rd
+		i += 1
+
+
+func _place_rat(line: Line, rd: Rider, r: Rat) -> void:
+	r.position = line.point(rd.s) - Vector3(0, Config.ZIP_RAT_HANG, 0)
+	r.vel = line.dir() * rd.v
+	r.on_floor = false
+	r.slamming = false
+	r.gliding = false
+
+
+func _place_pick(line: Line, rd: Rider, p: Match.Pickup) -> void:
+	# it dangles under the pin and swings a little, more the faster it goes
+	var sway := sin(m.time * 3.1 + float(p.uid) * 1.7) * Config.ZIP_SWAY * clampf(rd.v / Config.ZIP_SPOOL_SPEED, 0.5, 1.6)
+	p.pos = line.point(rd.s) - Vector3(0, Config.ZIP_HANG, 0) + line.side() * sway
+	p.vel = line.dir() * rd.v
+	rd.set_vel = p.vel
+
+
+func _let_go_rat(line: Line, rd: Rider, r: Rat, hop: float) -> void:
+	r.zip = -1
+	r.zip_until = m.time + Config.ZIP_RECATCH
+	r.vel = line.dir() * rd.v + Vector3(0, hop, 0)
+	r.on_floor = false
+	r.jumps_left = 1      # (a double jump is still to come; after it, Jump again is a Ground Slam)
+	r.net_dirty = true
+
+
+func _let_go_pick(line: Line, _rd: Rider, p: Match.Pickup, vel: Vector3) -> void:
+	p.zip = -1
+	p.zip_last = line.id
+	p.zip_until = m.time + Config.ZIP_RECATCH
+	p.vel = vel
+
+
+func _touched(line: Line, p: Match.Pickup) -> void:
+	## Caught or handed on: one more Cheese Express gizmo, and a moon cheese's
+	## 30 s untouched timer starts over (Express State then cancels it).
+	if p.moon_idle >= 0.0:
+		p.moon_idle = Config.MOON_IDLE
+	CheeseExpress.touch(m, p, line.a_cell, line.team, line.owner)
+
+
+func _room(line: Line, s: float) -> bool:
+	for rd in line.riders:
+		if absf(rd.s - s) < Config.ZIP_SPACING:
+			return false
+	return true
+
+
+func _near(line: Line, at: Vector3, reach: float) -> float:
+	## How far along the line `at` touches the twine (within `reach`), or -1.
+	var a := line.a()
+	var total := line.length()
+	var s := clampf((at - a).dot(line.dir()), 0.0, total)
+	if line.point(s).distance_to(at) > reach:
+		return -1.0
+	return s
+
+
+func _catch_cheese() -> void:
+	for p in m.pickups:
+		if p.zip >= 0 or p.yank or p.relay_to >= 0 or not CheeseExpress.expressable(p):
+			continue
+		for line: Line in lines.values():
+			if p.zip_last == line.id and m.time < p.zip_until:
+				continue
+			var s := _near(line, p.pos, Config.ZIP_CATCH)
+			if s < 0.0 and p.pos.distance_to(line.a()) <= Config.ZIP_ANCHOR_CATCH:
+				s = 0.0    # (it met the Start Anchor itself)
+			if s < 0.0 or s > line.length() - STOP - 0.6 or not _room(line, s):
+				continue
+			var rd := Rider.new()
+			rd.pick = p.uid
+			rd.s = s
+			rd.v = clampf(p.vel.dot(line.dir()), Config.ZIP_SPOOL_SPEED, Config.ZIP_MAX_SPEED)
+			line.riders.append(rd)
+			p.zip = line.id
+			_place_pick(line, rd, p)
+			_touched(line, p)
+			m.fx.emit("zip_catch", line.point(s), line.id)
+			break
+
+
+func _can_ride(r: Rat) -> bool:
+	return r.zip < 0 and m.time >= r.zip_until and r.stun <= 0.0 and r.held_by < 0 and r.in_barrel < 0 \
+		and r.operating < 0 and not r.flying and not m.over and not m.capture.carrying(r)
+
+
+func _catch_rats() -> void:
+	## A rat that jumps into the twine grabs a pin.
+	for r in m.rats:
+		if r.on_floor or not _can_ride(r):
+			continue
+		var paws := r.position + Vector3(0, Rat.HEIGHT, 0)
+		for line: Line in lines.values():
+			var s := _near(line, paws, Config.ZIP_CATCH_RAT)
+			if s < 0.0 or s > line.length() - STOP - 1.0 or not _room(line, s):
+				continue
+			_mount(line, r, s)
+			break
+
+
+func start_near(rat: Rat) -> Line:
+	## The line whose Start Anchor this rat is standing at (Interact hooks on), or null.
+	var best: Line = null
+	var best_d := Config.ZIP_BOARD_REACH
+	for line: Line in lines.values():
+		var d := rat.center().distance_to(line.a())
+		if d < best_d:
+			best_d = d
+			best = line
+	return best
+
+
+func try_board(rat: Rat) -> String:
+	## Interact at a Start Anchor: hook on at the very start.
+	if m.remote != null:
+		return m.remote.act("zip_board", [])
+	var line := start_near(rat)
+	if line == null:
+		return "Stand at a clothesline's first pin to hook on"
+	if m.capture.carrying(rat):
+		return "The Giant Cheese Wheel is too heavy for a clothespin"
+	if not _can_ride(rat):
+		return ""
+	if not _room(line, 0.0):
+		return "Wait for the pin ahead to move on"
+	_mount(line, rat, 0.0)
+	return ""
+
+
+func _mount(line: Line, r: Rat, s: float) -> void:
+	var rd := Rider.new()
+	rd.rat = r.id
+	rd.s = s
+	rd.v = clampf(r.vel.dot(line.dir()), Config.ZIP_SPOOL_SPEED, Config.ZIP_MAX_SPEED)
+	line.riders.append(rd)
+	r.zip = line.id
+	r.net_dirty = true
+	_place_rat(line, rd, r)
+	m.fx.emit("zip_catch", line.point(s), line.id)
+
+
+func dismount(rat: Rat) -> void:
+	## Jump: let go where you are, keeping your speed along the line.
+	if m.remote != null:
+		m.remote.act("zip_off", [])
+		return
+	var line: Line = lines.get(rat.zip)
+	if line == null:
+		rat.zip = -1
+		return
+	for i in line.riders.size():
+		var rd := line.riders[i]
+		if rd.rat == rat.id:
+			_let_go_rat(line, rd, rat, Config.ZIP_HOP)
+			line.riders.remove_at(i)
+			m.fx.emit("zip_release", line.point(rd.s), line.id)
+			return
+	rat.zip = -1
+
+
+func rider_of(rat: Rat) -> Rider:
+	var line: Line = lines.get(rat.zip)
+	if line != null:
+		for rd in line.riders:
+			if rd.rat == rat.id:
+				return rd
+	return null
+
+
+func enemy_of(p: Match.Pickup, r: Rat) -> bool:
+	## Whether `r` may snatch (or knock down) the cheese hanging on a pin:
+	## the line's own team leaves its delivery alone.
+	var line: Line = lines.get(p.zip)
+	return line == null or line.team != r.team
+
+
+func snatch(p: Match.Pickup) -> void:
+	## (authority) A rat got hold of dangling cheese: it is off the pin.
+	var line: Line = lines.get(p.zip)
+	p.zip = -1
+	if line == null:
+		return
+	p.zip_last = line.id
+	p.zip_until = m.time + Config.ZIP_RECATCH
+	for i in line.riders.size():
+		if line.riders[i].pick == p.uid:
+			line.riders.remove_at(i)
+			break
+	m.fx.emit("zip_knock", p.pos, line.id)
+
+
+# ---------------------------------------------------------------- online
+
+func snapshot() -> Dictionary:
+	var ls: Array = []
+	for line: Line in lines.values():
+		var rs: Array = []
+		for rd in line.riders:
+			rs.append([rd.rat, rd.pick, snappedf(rd.s, 0.01), snappedf(rd.v, 0.01)])
+		ls.append([line.id, line.a_cell, line.a_n, line.b_cell, line.b_n, line.team, line.owner, rs])
+	var ps: Array = []
+	for id: int in pending:
+		ps.append([id, pending[id]["cell"], pending[id]["n"]])
+	return {"l": ls, "p": ps}
+
+
+func apply(raw: Variant) -> void:
+	## A replica: the server's lines, who is on them, and the lone Start Anchors.
+	var fresh := {}
+	var wait := {}
+	var riding := {}
+	if raw is Dictionary:
+		for e: Variant in (raw as Dictionary).get("l", []):
+			if not (e is Array) or (e as Array).size() < 8 or not (e[1] is Vector3i) or not (e[3] is Vector3i):
+				continue
+			var line := Line.new()
+			line.id = int(e[0])
+			line.a_cell = e[1]
+			line.a_n = e[2] if e[2] is Vector3i else Vector3i.UP
+			line.b_cell = e[3]
+			line.b_n = e[4] if e[4] is Vector3i else Vector3i.UP
+			line.team = int(e[5])
+			line.owner = int(e[6])
+			if e[7] is Array:
+				for q: Variant in e[7]:
+					if q is Array and (q as Array).size() >= 4:
+						var rd := Rider.new()
+						rd.rat = int(q[0])
+						rd.pick = int(q[1])
+						rd.s = float(q[2])
+						rd.v = float(q[3])
+						line.riders.append(rd)
+						if rd.rat >= 0:
+							riding[rd.rat] = line.id
+			fresh[line.id] = line
+		for e: Variant in (raw as Dictionary).get("p", []):
+			if e is Array and (e as Array).size() >= 3 and e[1] is Vector3i:
+				wait[int(e[0])] = {"cell": e[1], "n": e[2] if e[2] is Vector3i else Vector3i.UP, "t": 1.0}
+	lines = fresh
+	pending = wait
+	for r in m.rats:
+		if not r.net_local:
+			r.zip = int(riding.get(r.id, -1))   # (our own rat's comes with the server's corrections)
+
+
+func glide(dt: float) -> void:
+	## A replica, between snapshots: pins keep sliding at the speed they had.
+	for line: Line in lines.values():
+		var stop := line.length() - STOP
+		for rd in line.riders:
+			rd.s = minf(rd.s + rd.v * dt, stop)
+
+
+func pin(r: Rat) -> void:
+	## Our own rat, on a replica or the authority alike: under its pin.
+	var line: Line = lines.get(r.zip)
+	var rd := rider_of(r)
+	if line != null and rd != null:
+		_place_rat(line, rd, r)

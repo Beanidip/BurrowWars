@@ -65,7 +65,7 @@ What goes in each pocket is sorted for you:
 | 1 Tools | Bonk, Tinker Wrench, Pump Gun |
 | 2 Favorites ★ | A copy of everything you've starred and own (any pocket's items; never gear) |
 | 3 Blocks | Dirt, stone, ice, obsidian, team blocks, team gates, painted blocks, plus the block tools: Chisel, Pantograph, Colour Brush |
-| 4 Gizmos | Ladders, springs, wall springs, highways, conveyors, Impulse Grenades, White-Out canisters, teleporters, traps, sticky paper, pitfalls, paperweights, Squeaker Pads, decoys, TNT, team stashes, siege machines, sentries |
+| 4 Gizmos | Ladders, springs, wall springs, highways, conveyors, Impulse Grenades, White-Out canisters, teleporters, clotheslines (on the `feat/clothespin-zipline` branch), traps, sticky paper, pitfalls, paperweights, Squeaker Pads, decoys, TNT, team stashes, siege machines, sentries |
 
 Anything new you buy or pick up goes into its home pocket. It becomes that pocket's item if the
 pocket was empty. When an item runs out, the pocket shows the next one, and the item comes back

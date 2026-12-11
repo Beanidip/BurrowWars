@@ -624,3 +624,25 @@ func apply_display() -> void:
 		size = Vector2i(mini(size.x, screen.size.x), mini(size.y, screen.size.y))
 		DisplayServer.window_set_size(size)
 		DisplayServer.window_set_position(screen.position + (screen.size - size) / 2)
+
+# Clothespin Zip-Line (ZiplineSystem): twine between two pushpin anchors
+const ZIP_MAX_SPAN := 28.0         # blocks of twine at most...
+const ZIP_MIN_SPAN := 3.0          # ...and at least
+const ZIP_MAX_RISE := 0.6          # uphill: blocks up per block along the ground the spool can still pull
+const ZIP_MAX_DROP := 1.6          # downhill: steeper than this is nearly a plumb line
+const ZIP_SPOOL_SPEED := 6.0       # blocks/s the wind-up spool pulls a pin (flat, uphill, and the least anything goes)
+const ZIP_MAX_SPEED := 16.0        # blocks/s the fastest a pin slides downhill
+const ZIP_GRAVITY := 14.0          # how hard a downhill line speeds its pins up (blocks/s^2 on a plumb drop)
+const ZIP_SPACING := 2.0           # blocks kept between two pins on one line
+const ZIP_CATCH := 0.6             # loose cheese this near the twine is pinched...
+const ZIP_ANCHOR_CATCH := 0.95     # ...or this near the Start Anchor
+const ZIP_CATCH_RAT := 0.75        # a jumping rat's paws this near the twine grab a pin
+const ZIP_BOARD_REACH := 2.2       # Interact hooks on from this near the Start Anchor
+const ZIP_HANG := 0.55             # cheese hangs this far under the twine...
+const ZIP_RAT_HANG := 1.05         # ...and a rat's feet this far
+const ZIP_SWAY := 0.07             # how far dangling cheese swings to each side (blocks)
+const ZIP_HANDOFF := 3.0           # blocks/s forward the End Anchor's stopper flicks cheese on with
+const ZIP_HOP := 3.0               # the little hop of a rat letting go with Jump
+const ZIP_RECATCH := 1.0           # seconds before the line just left can catch the same thing again
+const ZIP_KNOCK := 1.5             # a shove this big (blocks/s: a blast, a shot) knocks cheese off its pin
+const ZIP_PENDING := 40.0          # a lone Start Anchor is taken back after this long

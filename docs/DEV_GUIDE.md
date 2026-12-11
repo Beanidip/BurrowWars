@@ -287,6 +287,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 
 | Scene | What it does | Env |
 |---|---|---|
+| `zip_shot` (on `feat/clothespin-zipline`) | A clothesline with its pennants, a rat and cheese riding it, and the placing preview, good and refused | `OUT`, `LEVEL` (`low` for Potato) |
 | `guide_shots` | The 13 shots in `docs/CONTROLS.md` | `OUT` |
 | `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
@@ -634,6 +635,7 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 | Lava Rise, Flash Freeze, Fungal Outbreak, Class Roulette, Cheese Rain | `extras.gd` (`ExtrasSystem`) | Pure block changes, effects and toasts: nothing new on the wire |
 | Setup Phase | `setup_phase.gd` | `SETUP_TIME` 75 s, `SETUP_SCOUT_AT` 30, `SETUP_STIPEND` 20 scrap |
 | Teleporters | `Match._place_teleporter`, `tele_*` dictionaries | One set per rat |
+| Clothespin Zip-Line (`feat/clothespin-zipline` only) | `ziplines.gd` (`ZiplineSystem`, `m.zip`), `zipline_view.gd` (`ZiplineView`) | Two clicks with the Clothesline gizmo: each puts a `Blocks.ZIP_ANCHOR` block (not solid, targetable, 1 hit, never meshed) in the cell in front of the face aimed at. `ZiplineSystem.check(world, from, to)` is the one rule for the far end (span `ZIP_MIN_SPAN` 3 to `ZIP_MAX_SPAN` 28, rise at most 0.6 per block, drop at most 1.6, clear line of sight) and is what the dotted preview and the context card ask too. A lone first pin lives in `pending` and is taken back (nothing spent) when the hand changes, it is clicked again, 40 s pass or its owner walks off. Riders are `{rat or pickup, s, v}` on a `Line`: `ZIP_SPOOL_SPEED` 6 on the flat or uphill, gravity adds speed downhill up to `ZIP_MAX_SPEED` 16, `ZIP_SPACING` 2 blocks between pins. Cheese is caught at the Start Anchor or anywhere on the twine (`_catch_cheese`), hangs `ZIP_HANG` under it, and is dropped at the End Anchor with `ZIP_HANDOFF` forward speed; every catch and handoff calls `_touched` (Moon Cheese idle timer reset, then `CheeseExpress.touch` keyed on the Start Anchor's cell: one unique gizmo per line). Rats board with Interact at the Start Anchor or by jumping into the twine; Jump lets go keeping the speed (`dismount`); a stunned or held rider falls off. Enemy rats touching a hanging cheese snatch it (`snatch`); any other change of its velocity over `ZIP_KNOCK` (a blast, a shot, Grapple Gloves) knocks it off. Either anchor, or the block it is pinned to, gone: `_snap` lets everything go with its speed. On the wire: `snap["zp"]` (`snapshot()` / `apply()`), `"zp"` in kicks and private state for the rider's own line, acts `zip_cancel` / `zip_board` / `zip_off`; replicas `glide()` pins between snapshots and `pin()` their own rat. Effects (`m.fx`): `zip_pin`, `zip_twang`, `zip_catch`, `zip_release`, `zip_knock`, `zip_snap`; `ZiplineView._on_fx` plays placeholder sounds for them and `hum_pitch()` is the transit-hum hook. Lines are not saved with a map |
 | Crumb trail | `crumb_trail.gd` | Cheese carriers drop crumbs |
 | Cheat code | `cheat_code.gd` | Typed in the playground: infinite materials for the next match |
 | Cheese Express | `cheese_express.gd` (`CheeseExpress`, static) | Loose cheese sent home by gizmos; see below (off in Capture the Cheese) |
@@ -973,7 +975,7 @@ Workshop all read these; never copy item lists into UI code.**
 | `FAV` | 1 (the Favorites pocket index) |
 | `TOOLS` | `["bonk", "wrench", "pumpgun"]` |
 | `BLOCKS` | `["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]` |
-| `GIZMOS` | `["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
+| `GIZMOS` | `["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter", "zipline" (on `feat/clothespin-zipline`), "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
 | `POCKET_ORDER` | `{tools: TOOLS, blocks: BLOCKS, gizmos: GIZMOS}`: home pocket and flip order |
 | `DEFAULT_STARS` | per class: digger dynamite/ladder/chisel; scout spring/trap/bonk; builder teamblock/gate/spring; saboteur tnt/dynamite/trap; maestro chisel/pantograph/paintbrush |
 | `role_of(it)`, `pocket_of(it)` | Home pocket name / index (never Favorites; "" / -1 for gear, abilities, cheese, scrap, upgrades) |
@@ -1174,7 +1176,7 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   0.22 s, swing / recoil on each action, walk bob, `PROP_SCALE` 0.62. First person only.
 - `PawProps.KIND` (`scripts/actors/paw_props.gd`) maps every Tools / Blocks / Gizmos entry to a
   prop kind (`mallet`, `cube`, `gate`, `chisel`, `brush`, `pantograph`, `ladder`, `spring`,
-  `wallspring`, `highway`, `conveyor`, `teleporter`, `grenade`, `tnt`, `tnt_crate`, `trap`,
+  `wallspring`, `highway`, `conveyor`, `teleporter`, `zipline` (on `feat/clothespin-zipline`), `grenade`, `tnt`, `tnt_crate`, `trap`,
   `sticky`, `pitfall`, `squeaker`, `cheese`, `windup`, `stash`, `cannon`, `crane`, `dozer`,
   `sentry`, `glue_sentry`, `stapler`, `paperweight`, `whiteout`); `kind_of` returns "" for `pumpgun` / `wrench`, `"gadget"` (a folded box)
   for anything unlisted. `colour_of` gives cubes their block's colour. Test `paw_props` requires
@@ -1390,6 +1392,9 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 - `feat/celestial-moon-cheese` (Celestial Moon Cheese) and `chore/fast-check-gate`
   (`tools/check.sh --fast`) are merged into `a1-sauce`.
+- **`feat/clothespin-zipline`** (cut from `a1-sauce` at `a763358`, pushed, not merged anywhere):
+  the Clothespin Zip-Line gizmo (§2.11), `Net.PROTOCOL` 21 (a new block id and snapshot key).
+  Merge it only when asked.
 - **Working branch: `a1-sauce`** (`Net.PROTOCOL` 20): `feat/capture-the-cheese` (Capture the Cheese, cut from
   `feat/cheese-express`, itself cut from `feat/paper-office-ui-theme` at `2f35e57`) with
   `feat/menagerie-chalk-pathing` (chalk pathing, Paperweight, White-Out, crumple overlay, Stapler
@@ -1464,6 +1469,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Clothespin Zip-Line** (prototype, on `feat/clothespin-zipline` only): two-click twine between two pins; carries cheese and rats; a Cheese Express gizmo; snaps when an anchor breaks | §2.11; `ziplines.gd`, `zipline_view.gd`; tests `zipline_placing`, `zipline_cheese`, `zipline_rats`, `zipline_sync` | this branch |
 | **Windows renders with Vulkan** (`docs/PERF_AUDIT.md` §13): `rendering_method.windows="mobile"`, OpenGL fallback automatic; AMD's OpenGL driver took 0.35-4 s per shader on first draw (cache or not), Vulkan compiles in the background | `project.godot` | (this commit) |
 | **Shader compile probe** (`docs/PERF_AUDIT.md` §13): `-- --shader-probe` times each shader's first-draw compile (colour, shadow, lamp) and checks the shader cache; the terrain shader no longer takes derivatives inside per-pixel branches; loading stats on the real clock | `ShaderProbe`, `terrain.gdshader` (old copy in `assets/shaders/probe/`), `GameSession` "loading:" log lines, `VoxelWorld.pre_stats`; test `shader_probe` | (this commit) |
 | **Keep the look, cut the cost, commit 1** (`docs/PERF_AUDIT.md` §11): visual switches (Shift+F3) and the visual benchmark (`-- --bench`); flowers/tufts and backdrop trees batched into MultiMeshes (`PaperProps.card_batch`); terrain to 165 blocks; Papercraft shadows 2048 / 48; buried chunks cast no shadow; pooled, merged paper bursts. `a2-sauce` = the Before build | `VisualSwitches`, `VisualBench`, `VisualSwitchPanel`, `PaperProps`, `PaperBackdrop`, `VoxelWorld.lidded / set_terrain_far`, `MatchView._burst_one`; tests `visual_switches`, `render_budget` | `ff67e06` |

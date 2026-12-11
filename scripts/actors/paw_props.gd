@@ -30,7 +30,7 @@ const KIND := {
 	"decoy": "cheese", "windup": "windup", "stash": "stash",
 	"cannon": "cannon", "crane": "crane", "dozer": "dozer",
 	"scrap_sentry": "sentry", "glue_sentry": "glue_sentry", "stapler_sentry": "stapler",
-	"paperweight": "paperweight", "whiteout": "whiteout",
+	"paperweight": "paperweight", "whiteout": "whiteout", "zipline": "zipline",
 }
 
 
@@ -99,6 +99,7 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"stapler": _stapler(root)
 		"paperweight": _paperweight(root)
 		"whiteout": _whiteout(root)
+		"zipline": _zipline(root)
 		_: _gadget(root, c)
 	return root
 
@@ -197,6 +198,16 @@ static func _brush(r: Node3D, c: Color) -> void:
 	ToolModels.cyl(r, 0.012, 0.16, Vector3(0, 0.08, 0), Color(0.85, 0.7, 0.4))
 	ToolModels.cyl(r, 0.015, 0.03, Vector3(0, 0.17, 0), STEEL)
 	ToolModels.box(r, Vector3(0.026, 0.05, 0.016), Vector3(0, 0.21, 0), c)
+
+
+static func _zipline(r: Node3D) -> void:
+	# a spool of twine with a red pushpin stuck in it and a clothespin clipped on
+	ToolModels.cyl(r, 0.04, 0.07, Vector3(0, 0.05, 0), Color(0.86, 0.78, 0.60))
+	ToolModels.cyl(r, 0.05, 0.008, Vector3(0, 0.087, 0), KRAFT)
+	ToolModels.cyl(r, 0.05, 0.008, Vector3(0, 0.013, 0), KRAFT)
+	ToolModels.cyl(r, 0.006, 0.05, Vector3(0.02, 0.11, 0), INK)
+	ToolModels.box(r, Vector3(0.03, 0.02, 0.03), Vector3(0.02, 0.14, 0), Color(0.84, 0.26, 0.22))
+	ToolModels.box(r, Vector3(0.016, 0.07, 0.022), Vector3(-0.045, 0.06, 0), Color(0.80, 0.62, 0.38))
 
 
 static func _gadget(r: Node3D, c: Color) -> void:

@@ -291,6 +291,16 @@ def _(i):
     i.rect(6, 2, 9, 10, WHITE)
     i.pts([(3, 6), (12, 4), (2, 9), (13, 8), (4, 2), (11, 1)], BLUE_L)
 
+@icon("zipline")
+def _(i):
+    # a line of twine between two red pushpins, a clothespin hanging a cheese from it
+    i.line(2, 4, 13, 8, WOOD_L)
+    i.rect(1, 2, 3, 4, RED)
+    i.rect(12, 6, 14, 8, RED)
+    i.rect(7, 5, 8, 9, WOOD)
+    i.rect(6, 10, 9, 13, YEL)
+    i.pts([(7, 11), (9, 12)], YEL_D)
+
 @icon("windup")
 def _(i):
     # a clockwork mouse with a brass key in its back
