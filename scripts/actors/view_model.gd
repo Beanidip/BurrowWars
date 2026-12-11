@@ -47,17 +47,21 @@ func _ready() -> void:
 		var tube := ToolModels.cyl(arm, 0.05, 0.34, Vector3.ZERO, FUR, Vector3(PI / 2, 0, 0))
 		((tube.mesh as CylinderMesh)).radial_segments = 6
 		(tube.mesh as CylinderMesh).bottom_radius = 0.056   # (a touch wider at the shoulder)
-		ToolModels.box(arm, Vector3(0.012, 0.008, 0.32), Vector3(0, 0.047, 0), FUR.darkened(0.18))   # the fold
+		var fold := ToolModels.box(arm, Vector3(0.012, 0.008, 0.32), Vector3(0, 0.047, 0), FUR.darkened(0.18))   # the fold
 		var cuff := ToolModels.cyl(arm, 0.056, 0.05, Vector3(0, 0, -0.13), TAPE, Vector3(PI / 2, 0, 0))
 		(cuff.mesh as CylinderMesh).radial_segments = 6
 		var stripe := ToolModels.box(arm, Vector3(0.05, 0.012, 0.018), Vector3(0, 0.054, -0.13), Color(0.3, 0.5, 0.9))
 		_stripes.append(stripe)
-		ToolModels.box(paw, Vector3(0.12, 0.07, 0.1), Vector3(0, 0, -0.02), PAD)
-		for k in 3:
-			var claw := ToolModels.box(paw, Vector3(0.022, 0.022, 0.07), Vector3(-0.035 + k * 0.035, 0.005, -0.09), CLAW)
-			claw.rotation.x = -0.35
-			ToolModels.box(paw, Vector3(0.026, 0.012, 0.026), Vector3(-0.035 + k * 0.035, 0.034, -0.05), BEAN)   # a toe bean
+		if PhotoLook.on():
+			_photo_paw(paw)
+		else:
+			ToolModels.box(paw, Vector3(0.12, 0.07, 0.1), Vector3(0, 0, -0.02), PAD)
+			for k in 3:
+				var claw := ToolModels.box(paw, Vector3(0.022, 0.022, 0.07), Vector3(-0.035 + k * 0.035, 0.005, -0.09), CLAW)
+				claw.rotation.x = -0.35
+				ToolModels.box(paw, Vector3(0.026, 0.012, 0.026), Vector3(-0.035 + k * 0.035, 0.034, -0.05), BEAN)   # a toe bean
 		if PhotoLook.on():   # Photo level: a real furry forearm over the paper tube
+			fold.visible = false
 			var sleeve := MeshInstance3D.new()
 			sleeve.mesh = RatBody._split(RatBody.arm_mesh(), 1)
 			sleeve.material_override = RatBody.fur_material(RatBody.coat_of(ctl.rat.class_id if ctl != null and ctl.rat != null else "digger"))
@@ -73,6 +77,50 @@ func _ready() -> void:
 	add_child(_wrench)
 
 
+static func _photo_paw(paw: Node3D) -> void:
+	## Photo level: a soft pink rat paw in place of the felt block - a rounded
+	## palm, four slim toes that curl a little, and small pale claws.
+	var skin := RatBody.skin_material("paw")
+	var palm := MeshInstance3D.new()
+	var pm := SphereMesh.new()
+	pm.radius = 0.058
+	pm.height = 0.116
+	pm.radial_segments = 20
+	pm.rings = 10
+	palm.mesh = pm
+	palm.scale = Vector3(1.0, 0.6, 0.95)
+	palm.position = Vector3(0, 0, -0.015)
+	palm.material_override = skin
+	palm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	paw.add_child(palm)
+	for k in 4:
+		var x := -0.039 + k * 0.026
+		var toe := MeshInstance3D.new()
+		var tm := CapsuleMesh.new()
+		tm.radius = 0.0125
+		tm.height = 0.07 if k == 1 or k == 2 else 0.06
+		tm.radial_segments = 10
+		tm.rings = 4
+		toe.mesh = tm
+		toe.material_override = skin
+		toe.position = Vector3(x, -0.004, -0.078)
+		toe.rotation = Vector3(PI / 2 - 0.3, 0, (1.5 - k) * 0.1)
+		toe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		paw.add_child(toe)
+		var claw := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = 0.007
+		cm.height = 0.03
+		cm.radial_segments = 8
+		claw.mesh = cm
+		claw.material_override = RatBody.std("claw", Color(0.9, 0.86, 0.78), 0.35)
+		claw.position = Vector3(x + (k - 1.5) * 0.004, -0.02, -0.116)
+		claw.rotation = Vector3(-PI / 2 - 0.5, 0, 0)
+		claw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		paw.add_child(claw)
+
+
 func _process(delta: float) -> void:
 	var rat := ctl.rat
 	var show := ctl.first_person and ctl.machine() == null and not ctl.ui_open and rat.stun <= 0.0 and not ctl.spec.active()
@@ -86,6 +134,7 @@ func _process(delta: float) -> void:
 			st.material_override = PaperKit.mat(UiKit.team_ink(rat.team), PaperKit.AUTO, true, 4.0)
 	var moving := Vector2(rat.vel.x, rat.vel.z).length()
 	var bob := sin(_t * 9.0) * 0.012 * minf(moving / 4.0, 1.0)
+	bob += sin(_t * 1.7) * 0.0035   # (a slow idle breath, so held paws are never dead still)
 	var tool := rat.equipped if ctl.m.menagerie.on and (rat.equipped == "pumpgun" or rat.equipped == "wrench") else ""
 	_update_prop(rat, tool)
 	_equip = maxf(0.0, _equip - delta)

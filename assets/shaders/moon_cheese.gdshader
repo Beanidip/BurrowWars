@@ -28,14 +28,14 @@ void fragment() {
 	vec4 b = texture(tex_b, vec3(lp.zy * s, float(L_CHEESE))) * w.x + texture(tex_b, vec3(lp.xz * s, float(L_CHEESE))) * w.y + texture(tex_b, vec3(lp.xy * s, float(L_CHEESE))) * w.z;
 	float hole = smoothstep(0.62, 0.25, a.a);
 	float pulse = 0.9 + 0.1 * sin(TIME * 1.3);
-	ALBEDO = rind * a.rgb * 2.0 * mix(1.0, 0.5, hole);
+	ALBEDO = rind * a.rgb * 1.5 * mix(1.0, 0.35, hole);   // (pits are dark where they are not glowing)
 	ROUGHNESS = mix(0.38, 0.6, hole);
 	SPECULAR = 0.5;
 	AO = b.a;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 	// the rind only smoulders; the craters are where the heat shows, so the
 	// ball keeps its shape and its pitted skin instead of blooming to a blob
-	EMISSION = core * heat * pulse * (0.05 + 1.5 * hole * hole + 0.12 * fres);
-	BACKLIGHT = rind * 0.6;
-	RIM = 0.4;
+	EMISSION = core * heat * pulse * (0.03 + 0.55 * hole * hole + 0.08 * fres);
+	BACKLIGHT = rind * 0.3;
+	RIM = 0.25;
 }

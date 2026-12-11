@@ -293,17 +293,63 @@ func _moon_look(node: MeshInstance3D, p: Match.Pickup) -> void:
 	deco.global_rotation = Vector3.ZERO   # (the marker and tag stay upright while the cheese tumbles)
 	var halo := deco.get_node_or_null("Halo") as MeshInstance3D
 	if halo != null:
-		(halo.material_override as StandardMaterial3D).albedo_color.a = fade
+		# (Photo has real bloom: the added card would only wash the cheese out)
+		(halo.material_override as StandardMaterial3D).albedo_color.a = fade * (0.1 if PhotoLook.on() else 1.0)
 	var mark := deco.get_node_or_null("Marker") as Sprite3D
 	if mark != null:
 		mark.modulate.a = lerpf(0.35, 1.0, fade)
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		if cam != null:   # (gently smaller on screen the further away it is)
-			mark.scale = Vector3.ONE * moon_icon_scale(cam.global_position.distance_to(mark.global_position))
+			var far := cam.global_position.distance_to(mark.global_position)
+			mark.scale = Vector3.ONE * moon_icon_scale(far)
+			if PhotoLook.on():   # (up close the cheese itself is the marker)
+				mark.modulate.a *= smoothstep(4.0, 10.0, far)
 	var tag := deco.get_node("Tag") as Label3D
 	tag.visible = p.express
 	if p.express:
 		tag.text = CheeseExpress.tag(p.express_dist, p.express_n)
+
+
+static var _scorch_tex: Array = []   # [soot, embers]
+
+
+static func _moon_scorch(r: float) -> Decal:
+	## Photo level: the ground under a Moon Cheese is scorched - a soot patch
+	## with a faint ring of embers, projected onto whatever it rests on.
+	if _scorch_tex.is_empty():
+		for ember in [false, true]:
+			var g := Gradient.new()
+			if ember:
+				g.offsets = PackedFloat32Array([0.0, 0.45, 0.62, 0.8, 1.0])
+				g.colors = PackedColorArray([Color(0, 0, 0, 1), Color(0, 0, 0, 1), Color(1.0, 0.36, 0.06, 1),
+					Color(0.2, 0.04, 0.0, 1), Color(0, 0, 0, 1)])
+			else:
+				g.offsets = PackedFloat32Array([0.0, 0.5, 0.8, 1.0])
+				g.colors = PackedColorArray([Color(0.02, 0.015, 0.01, 0.92), Color(0.03, 0.02, 0.015, 0.8),
+					Color(0.05, 0.035, 0.02, 0.3), Color(0.05, 0.035, 0.02, 0.0)])
+			var t := GradientTexture2D.new()
+			t.gradient = g
+			t.width = 128
+			t.height = 128
+			t.fill = GradientTexture2D.FILL_RADIAL
+			t.fill_from = Vector2(0.5, 0.5)
+			t.fill_to = Vector2(0.5, 0.0)
+			_scorch_tex.append(t)
+	var d := Decal.new()
+	d.name = "Scorch"
+	d.texture_albedo = _scorch_tex[0]
+	d.texture_emission = _scorch_tex[1]
+	d.emission_energy = 0.5
+	d.size = Vector3(r * 5.0, 1.8, r * 5.0)
+	d.position = Vector3(0, -r - 0.15, 0)   # (the floor it rests on sits in the middle of the box)
+	d.upper_fade = 0.02
+	d.lower_fade = 0.02
+	d.normal_fade = 0.5       # (floors only: not smeared down walls)
+	d.cull_mask = 1           # (the set, not the cheese itself)
+	d.distance_fade_enabled = true
+	d.distance_fade_begin = 30.0
+	d.distance_fade_length = 10.0
+	return d
 
 
 static func moon_fade(p: Match.Pickup) -> float:
@@ -380,7 +426,7 @@ static func moon_material(which: String) -> Material:
 			var pm := ShaderMaterial.new()
 			pm.shader = load("res://assets/shaders/moon_cheese.gdshader")
 			PhotoTex.dress(pm)
-			pm.set_shader_parameter("heat", 3.2 if which == "big" else (2.0 if which == "side" else 5.0))
+			pm.set_shader_parameter("heat", 2.4 if which == "big" else (1.8 if which == "side" else 4.0))
 			if which == "crater":
 				pm.set_shader_parameter("rind", Color(0.75, 0.4, 0.08))
 			_moon_mats[key] = pm
@@ -413,11 +459,13 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 		ball.rings = 20
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color(1.0, 0.62, 0.2)
-		lamp.light_energy = 3.0 if big else 1.6
+		lamp.light_energy = 2.4 if big else 1.4
 		lamp.omni_range = 9.0 if big else 6.0
 		lamp.omni_attenuation = 1.6
 		lamp.shadow_enabled = false
-		lamp.light_volumetric_fog_energy = 2.0
+		lamp.light_volumetric_fog_energy = 0.4   # (a faint haze: more and the cheese is lost in its own glow)
+		lamp.light_cull_mask = 0xFFFFF & ~(1 << 5)        # (it lights the set, not the cheese it sits in)
+		node.layers = 1 << 5
 		node.add_child(lamp)
 	node.mesh = ball
 	node.material_override = moon_material("big" if big else "side")
@@ -429,6 +477,7 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 		crater.mesh = dent
 		crater.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		crater.material_override = moon_material("crater")
+		crater.layers = node.layers
 		var dir := Vector3(cos(i * 2.4), sin(i * 1.7) * 0.8, sin(i * 2.4)).normalized()
 		crater.position = dir * r * 0.86
 		crater.basis = Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT)
@@ -458,6 +507,8 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 	halo.material_override = hm
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	deco.add_child(halo)
+	if PhotoLook.on():
+		deco.add_child(_moon_scorch(r))
 	# the starry trail: little white-gold stars and paper bits hanging in the air behind it
 	var trail := CPUParticles3D.new()
 	var star := QuadMesh.new()

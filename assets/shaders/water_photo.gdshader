@@ -7,6 +7,8 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque;
 
 #include "res://assets/shaders/photo_common.gdshaderinc"
 
+uniform vec3 window_glow = vec3(0.0);   // dusk and night: lamp light behind glass panes (colour x strength)
+
 varying vec3 world_pos;
 varying vec3 world_n;
 
@@ -40,6 +42,19 @@ void fragment() {
 		SPECULAR = 0.7;
 	} else {
 		ROUGHNESS = 0.3;
+	}
+	float hi = max(COLOR.r, max(COLOR.g, COLOR.b));
+	float lo = min(COLOR.r, min(COLOR.g, COLOR.b));
+	if (code != 19 && abs(n.y) < 0.5 && hi - lo < 0.16 && window_glow.r + window_glow.g + window_glow.b > 0.0) {
+		// clear and smoked panes are windows: about two in three have a lamp
+		// on behind them (steady: nothing flickers). Team gates and stained
+		// glass keep their own colour.
+		vec3 cell = floor(world_pos - normalize(world_n) * 0.5);
+		float lit = step(0.36, hash13(cell * vec3(1.0, 0.37, 1.0) + 11.0));
+		float warm = 0.75 + 0.25 * hash13(cell + 5.0);
+		EMISSION = window_glow * lit * warm;
+		a = max(a, 0.9 * lit);
+		col = mix(col, vec3(0.9, 0.7, 0.4), 0.7 * lit);
 	}
 	vec3 wn = normalize(t * nm.x + b * nm.y + n);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);

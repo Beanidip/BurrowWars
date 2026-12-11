@@ -67,6 +67,10 @@ var _mat_trans: ShaderMaterial
 const WATER_SHADER := preload("res://assets/shaders/paper_water.gdshader")
 
 
+func water_material() -> ShaderMaterial:
+	return _mat_trans
+
+
 func terrain_material() -> ShaderMaterial:
 	return _mat_opaque
 

@@ -43,6 +43,10 @@ static func _mat(key: String) -> Material:
 			if k == "scan":
 				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			if PhotoLook.on() and (k == "ready" or k == "exit" or k == "scan"):
+				# Photo level: the LEDs and the scan bar are real light sources (bright enough to bloom)
+				var c := mat.albedo_color
+				mat.albedo_color = Color(c.r * 2.6, c.g * 2.6, c.b * 2.6, c.a)
 			_mats[k] = mat
 		_led_mesh = BoxMesh.new()
 		_led_mesh.size = Vector3(0.06, 0.03, 0.035)

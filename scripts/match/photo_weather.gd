@@ -29,6 +29,10 @@ func _quad(size: Vector2, color: Color, add: bool) -> QuadMesh:
 	m.billboard_keep_scale = true
 	if add:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	else:   # (rain: a drop right in front of the lens would be a fat white bar)
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		m.distance_fade_min_distance = 1.5
+		m.distance_fade_max_distance = 5.0
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	q.material = m
 	return q

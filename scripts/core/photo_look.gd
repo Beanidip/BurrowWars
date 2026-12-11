@@ -54,17 +54,19 @@ const MOODS := {
 	"twilight": {"sun": [Color(1.0, 0.66, 0.46), 1.1, -16.0, -62.0], "room": 0.0,
 		"top": Color(0.04, 0.07, 0.3), "horizon": Color(0.42, 0.3, 0.46), "ground": Color(0.04, 0.035, 0.05),
 		"clouds": 0.55, "storm": 0.5, "cloud": Color(0.2, 0.25, 0.46), "sky_glow": [Color(1.0, 0.5, 0.25), 0.45],
-		"sky_energy": 1.0, "ambient": 1.3, "gi": 1.6, "paint_glow": 1.6, "paint_top": PhotoTex.COBBLE, "lamp": Color(1.0, 0.62, 0.3),
+		"sky_energy": 1.0, "ambient": 1.3, "gi": 1.6, "paint_glow": 1.2, "paint_warm": 1.0, "paint_top": PhotoTex.COBBLE, "lamp": Color(1.0, 0.62, 0.3),
+		"windows": Color(2.4, 1.5, 0.6),
 		"fog": [0.016, Color(0.6, 0.5, 0.8), 0.6], "exposure": 1.25,
 		"floor": [Color(0.12, 0.12, 0.13), PhotoTex.COBBLE, 0.12, 1.0], "wet": 0.7, "glow": 1.8, "lightning": true,
 		"layers": {3: PhotoTex.COBBLE, 1: PhotoTex.SOIL, 20: PhotoTex.BRICK}},
 	# a rain-soaked neon night
 	"neon": {"sun": [Color(0.5, 0.62, 1.0), 0.55, -58.0, -30.0], "room": 0.0,
-		"top": Color(0.006, 0.01, 0.03), "horizon": Color(0.05, 0.03, 0.09), "ground": Color(0.01, 0.01, 0.015),
+		"top": Color(0.012, 0.016, 0.05), "horizon": Color(0.1, 0.05, 0.17), "ground": Color(0.02, 0.015, 0.03),
+		"fill": Color(0.34, 0.26, 0.6), "street_glow": 0.9,
 		"clouds": 0.8, "storm": 1.0, "cloud": Color(0.07, 0.06, 0.12), "sky_glow": [Color(0.9, 0.2, 0.5), 0.5],
-		"sky_energy": 2.2, "ambient": 2.6, "fog": [0.024, Color(0.45, 0.4, 0.85), 0.7], "exposure": 1.9,
+		"sky_energy": 2.2, "ambient": 1.0, "fog": [0.024, Color(0.45, 0.4, 0.85), 0.7], "exposure": 1.9,
 		"floor": [Color(0.05, 0.05, 0.06), PhotoTex.COBBLE, 0.12, 1.0], "wet": 1.0, "glow": 2.2, "rain": true,
-		"gi": 2.5, "paint_glow": 2.4, "paint_top": PhotoTex.COBBLE,
+		"gi": 2.5, "paint_glow": 2.4, "paint_top": PhotoTex.COBBLE, "windows": Color(1.6, 1.2, 0.7),
 		"layers": {3: PhotoTex.COBBLE, 1: PhotoTex.COBBLE, 20: PhotoTex.BRICK, 0: PhotoTex.CONCRETE}},
 }
 
@@ -133,6 +135,9 @@ static func apply(e: Environment, sun: DirectionalLight3D, cam: Camera3D, sea: M
 	e.background_mode = Environment.BG_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_sky_contribution = 1.0
+	if mood.has("fill"):   # a night city: the glow of a thousand signs fills the shadows, not the black sky
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = mood["fill"]
 	e.ambient_light_energy = float(mood["ambient"])
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 
@@ -239,6 +244,9 @@ static func apply(e: Environment, sun: DirectionalLight3D, cam: Camera3D, sea: M
 		mat.set_shader_parameter("paint_top_layer", int(mood.get("paint_top", -1)))
 		mat.set_shader_parameter("lamp_tint", mood.get("lamp", Color.WHITE))
 		mat.set_shader_parameter("lamp_mix", 1.0 if mood.has("lamp") else 0.0)
+		mat.set_shader_parameter("paint_warm", float(mood.get("paint_warm", 0.0)))
+		mat.set_shader_parameter("street_glow", float(mood.get("street_glow", 0.0)))
+		world.water_material().set_shader_parameter("window_glow", mood.get("windows", Color.BLACK))
 
 
 static func lens(cam: Camera3D) -> void:

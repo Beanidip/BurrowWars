@@ -22,6 +22,8 @@ uniform float wear = 1.0;                 // scuffs and handling marks
 uniform float glow = 1.0;                 // crystal, lava and cheese emission
 uniform int paint_top_layer = -1;         // city moods: painted floors are painted paving, not plaster
 uniform vec3 lamp_tint : source_color = vec3(1.0);   // what colour glow blocks burn (street lamps at dusk)
+uniform float street_glow = 0.0;          // night city: how strongly puddles carry the signs' colours
+uniform float paint_warm = 0.0;           // 1 = only warm paint glows (lit awnings and lanterns at dusk)
 uniform float lamp_mix = 0.0;             // 0 = the crystal's own colour .. 1 = lamp_tint
 uniform float paint_glow = 0.0;           // neon arenas: bright painted blocks are lit signs
 uniform float block_tint = 0.06;
@@ -31,7 +33,7 @@ const float METAL_OF[16] = float[](0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 
 // how many times finer than `tile` each layer repeats, and how deep its relief
 // is: corrugated flutes and wood grain are small against a rat (a block is
 // about a rat long), so they must not read as wicker or planks a block wide
-const float FINE_OF[16] = float[](1.0, 3.0, 1.0, 1.0, 1.5, 2.0, 1.0, 2.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
+const float FINE_OF[16] = float[](1.0, 3.0, 1.0, 1.5, 1.5, 2.0, 1.0, 2.0, 1.0, 1.5, 1.0, 1.0, 1.0, 1.0, 1.6, 1.0);
 const float BUMP_OF[16] = float[](0.7, 0.45, 1.0, 1.0, 0.5, 0.5, 0.8, 0.8, 1.0, 1.0, 0.6, 0.8, 1.0, 0.6, 0.7, 0.8);
 const float SPEC_OF[16] = float[](0.4, 0.35, 0.3, 0.45, 0.6, 0.45, 0.55, 0.15, 0.4, 0.5, 0.5, 0.9, 0.2, 0.5, 0.9, 0.4);
 
@@ -136,7 +138,9 @@ void fragment() {
 		float hi = max(col.r, max(col.g, col.b));
 		float lo = min(col.r, min(col.g, col.b));
 		float neon = smoothstep(0.45, 0.8, (hi - lo) / max(hi, 0.001)) * smoothstep(0.12, 0.4, hi);
-		emit = col / max(hi, 0.05) * paint_glow * neon * (0.93 + 0.07 * sin(TIME * 2.5 + cell.x + cell.y * 3.0));
+		neon *= mix(1.0, smoothstep(0.0, 0.25, col.r - max(col.g * 0.8, col.b)), paint_warm);
+		// (the tube's colour pushed toward pure so bloom stays coloured instead of going white)
+		emit = pow(col / max(hi, 0.05), vec3(1.7)) * paint_glow * 0.75 * neon * (0.93 + 0.07 * sin(TIME * 2.5 + cell.x + cell.y * 3.0));
 		col *= 1.0 - 0.6 * neon;
 		rough = mix(rough, 0.15, neon);
 	} else if (code == 7) {     // cellophane / ice: clear and slick
@@ -150,12 +154,22 @@ void fragment() {
 		float pool = 0.0;
 		if (top) {
 			float lay = texture(tex_a, vec3(world_pos.xz * 0.11, float(L_STONE))).a;
-			pool = smoothstep(0.62 - 0.3 * wet, 0.42 - 0.3 * wet, ta.a * 0.55 + lay * 0.6) * wet;
+			pool = smoothstep(0.5 + 0.16 * wet, 0.4 + 0.06 * wet, ta.a * 0.55 + lay * 0.6) * wet;   // (about a third of a soaked street lies under water)
 		}
 		col *= mix(1.0, 0.62, damp * 0.8);
 		rough = mix(rough * mix(1.0, 0.55, damp), 0.04, pool);
 		spec = mix(spec, 0.6, damp);
 		nm *= 1.0 - pool;
+		if (pool > 0.01 && street_glow > 0.0) {
+			// standing water at a low angle carries the colours of the signs
+			// above it (screen-space reflections only find what is on screen)
+			vec3 vw = normalize(CAMERA_POSITION_WORLD - world_pos);
+			float graze = pow(1.0 - clamp(vw.y, 0.0, 1.0), 3.0);
+			float which = texture(tex_a, vec3(world_pos.xz * 0.043 + 0.2, float(L_SOIL))).a;
+			vec3 sign_col = mix(vec3(1.0, 0.12, 0.55), vec3(0.08, 0.75, 1.0), smoothstep(0.42, 0.58, which));
+			float streak = 0.6 + 0.4 * texture(tex_a, vec3(world_pos.xz * vec2(0.9, 0.12), float(L_METAL))).a;
+			emit += sign_col * street_glow * pool * graze * streak;
+		}
 		if (pool > 0.01) {      // rain rings on the puddles
 			vec2 q = world_pos.xz * 1.7;
 			vec2 g = floor(q);

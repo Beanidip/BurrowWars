@@ -99,9 +99,10 @@ def soil():
 
 def stone():
     d1, gap, v = voronoi(5, 30)
-    crack = sstep(0.07, 0.0, gap)
+    crack = sstep(0.1, 0.0, gap)
     rough_n = fnoise(1.9, 31)
-    h = np.clip(0.55 * rough_n + 0.35 * fnoise(1.0, 32) + 0.12 * v - 0.5 * crack, 0, 1)
+    # (shallow, soft-edged cracks: deep ones light up like chalk lines when a lamp grazes a wall)
+    h = np.clip(0.55 * rough_n + 0.35 * fnoise(1.0, 32) + 0.12 * v - 0.22 * crack, 0, 1)
     moss = sstep(0.55, 0.8, fnoise(2.3, 33)) * sstep(0.6, 0.3, h)
     m = grey(0.8 + 0.3 * rough_n + 0.12 * (v - 0.5) - 0.3 * crack)
     m = m * (1 - moss[..., None]) + tint(moss * 0.8, (0.62, 0.95, 0.42))
@@ -216,7 +217,8 @@ def obsidian():
     chip = sstep(0.0, 0.6, d1) * 0.5 + 0.5 * fnoise(2.6, 141)
     edge = sstep(0.06, 0.0, gap)
     h = np.clip(chip - 0.15 * edge, 0, 1)
-    return grey(0.9 + 0.2 * fnoise(2.0, 142) + 0.5 * edge), h, 0.1 + 0.2 * fnoise(1.5, 143) + 0.3 * edge, 0.9
+    # (chipped edges catch a little light; anything stronger reads as chalk lines on a dark wall)
+    return grey(0.9 + 0.2 * fnoise(2.0, 142) + 0.1 * edge), h, 0.1 + 0.2 * fnoise(1.5, 143) + 0.3 * edge, 0.9
 
 
 def concrete():

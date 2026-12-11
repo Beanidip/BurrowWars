@@ -113,9 +113,12 @@ func _floor(c: Vector3i) -> Vector3i:
 	return Vector3i(c.x, -1, c.z)
 
 
+var _keep_clear := Vector3.INF   # nothing is staged within 3.5 blocks of this (the cave camera)
+
+
 func _put(c: Vector3i, id: int) -> void:
 	var f := _floor(c)
-	if f.y > 0:
+	if f.y > 0 and Vector3(f).distance_to(_keep_clear) > 3.5:
 		s.m.world.set_block(f, id)
 
 
@@ -195,10 +198,11 @@ func _ready() -> void:
 			if cave.is_empty():
 				print("no cave found")
 				continue
-			_from = cave[0]
-			_at = cave[1]
+			_from = cave[0] + Vector3(0, 0.7, 0)
+			_at = cave[1] + Vector3(0, -0.8, 0)
 			if OS.get_environment("STAGE") == "cave":
-				_stage(_from.lerp(_at, 0.6))
+				_keep_clear = _from
+				_stage(cave[0].lerp(cave[1], 0.7))
 		else:
 			_from = _vec(p[1])
 			_at = _vec(p[2])
