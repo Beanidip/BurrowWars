@@ -14,6 +14,9 @@ every gizmo action has an anticipation, a pop and a settle with a craft sound.
 | **Wind-up keys**: every Menagerie machine has a turning brass key and a masking-tape seam (it spins fast while winding up or charging); a Wind-up Decoy carries a key only its own team sees, spinning faster as the fuse runs down | `menagerie_view.gd` (`_wind_key`), `scripts/match/wind_key_view.gd` (new) |
 | **Team Stash heap**: your team's stashes wear brass scrap and tin gears that grow LOW, MID, FULL with the team pool (never shown on enemy stashes) | `gizmo_juice.gd` (`_stash_fill`) |
 | **Tools**: Pump Gun (kraft tube, brass rings, straw barrel, bottle-cap muzzle, balsa pump) and Tinker Wrench (balsa stick, tape wraps, tin jaw); held gizmos built from the same parts as the placed block, flat pads tipped toward you | `scripts/actors/tool_models.gd`, `paw_props.gd` (`_model`) |
+| **First-person arms**: paper tubes folded into facets, with a cream masking-tape cuff, your team's colour as a tape stripe on it, and pink toe beans | `scripts/actors/view_model.gd` |
+| **Bot rats are clockwork**: every bot wears a brass wind-up key in its back, turning slowly; players don't. One merged mesh a key, on every graphics level | `wind_key_view.gd` (`follow`), `game_session.gd` (`_attach_sprite`) |
+| **Team gates taped up**: a cream masking-tape band round the top edge of each gate (the plastic wrap still shows through); **ladders** get twine lashings where the middle rungs cross the rails. Both in the chunk mesh | `chunk_mesher.gd` |
 | 11 craft sounds | `tools/make_sfx.py`, `assets/sfx/` (`belt_snap`, `belt_roll`, `boing`, `cannon_load`, `cannon_fuse`, `trap_clack`, `thud_squish`, `splat`, `shell_tink`, `marimba`, `desk_bell`) |
 | New materials compiled during loading; Potato skips the extras (shells, confetti, keys, heap); test `gizmo_style`; dev shot `tests/dev/style_shot.tscn` | `game_session.gd`, `tests/test_runner.gd`, `tests/dev/style_shot.gd` |
 

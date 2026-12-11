@@ -13496,6 +13496,20 @@ func test_gizmo_style() -> void:
 		and GizmoJuice.stash_level(GizmoJuice.STASH_FULL) == 3, "the Team Stash heap goes empty, LOW, MID, FULL")
 	check(WindKeyView.spin_speed(Config.WINDUP_FUSE, Config.WINDUP_FUSE) < WindKeyView.spin_speed(5.0, Config.WINDUP_FUSE)
 		and WindKeyView.spin_speed(5.0, Config.WINDUP_FUSE) < WindKeyView.spin_speed(0.0, Config.WINDUP_FUSE), "a Wind-up Decoy's key spins faster as its fuse runs down")
+	# a bot rat wears the brass key in its back; a player does not
+	var kr := Rat.new()
+	kr.is_bot = true
+	kr.yaw = 0.0
+	var key := WindKeyView.new()
+	key.follow = kr
+	add_child(key)
+	key._process(0.1)
+	check(key.visible and key.position.z > 0.1 and absf(key.position.x) < 0.01, "a bot's key shows, in the middle of its back")
+	kr.is_bot = false
+	key._process(0.1)
+	check(not key.visible, "a player has no key")
+	key.queue_free()
+	kr.free()
 	# conveyors snap onto the line they are laid onto
 	var m := new_match()
 	flat_arena(m, ARENA, 6)

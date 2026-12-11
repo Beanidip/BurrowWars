@@ -131,7 +131,9 @@ grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
 | Juice: spring pad squash, squeak rings, white-out splats, paperclip shells, decoy blush, belt ripple and hum, Express marimba and desk bell, the Team Stash heap | `scripts/match/gizmo_juice.gd` (`GizmoJuice`, pooled, warmed in `_warm_shaders`) |
 | Cannon, crane, dozer in kraft, balsa, brass and twine | `scripts/match/contraption_view.gd` |
 | Sentries on taped balsa tripods; every machine's brass wind-up key and tape seam | `scripts/match/menagerie_view.gd` (`_sentry_model`, `_wind_key`) |
-| The Wind-up Decoy's key (own team only) | `scripts/match/wind_key_view.gd` |
+| The Wind-up Decoy's key (own team only), and the slow key in every bot rat's back (`follow`) | `scripts/match/wind_key_view.gd` |
+| First-person paper-tube arms, tape cuff, team stripe, toe beans | `scripts/actors/view_model.gd` |
+| Tape band on team gates, twine lashings on ladders | `ChunkMesher` (`GATE_TAPE`, `LADDER_TWINE`) |
 | Pump Gun and Tinker Wrench | `scripts/actors/tool_models.gd` |
 | TNT camera punch (40 ms) | `PlayerController` (`PUNCH_TIME`) |
 | The printer teleporter | `scripts/world/printer_model.gd`, `teleporter_view.gd` |

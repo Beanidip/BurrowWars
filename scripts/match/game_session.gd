@@ -646,6 +646,10 @@ func _attach_sprite(rat: Rat) -> void:
 	sprite.name = "Sprite"
 	sprite.rat = rat
 	rat.add_child(sprite)
+	var key := WindKeyView.new()   # (the brass key in a bot's back; hidden for players)
+	key.name = "BotKey"
+	key.follow = rat
+	sprite.add_child(key)
 
 
 func _attach_windup(body: Rat) -> void:

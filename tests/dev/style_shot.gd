@@ -10,6 +10,8 @@ var s: GameSession
 var only: PackedStringArray = []
 var _from := Vector3.ZERO
 var _at := Vector3.ZERO
+var _pinned: Rat = null   # (the team-mate bot, held still side-on: its wind-up key shows)
+var _pin_at := Vector3.ZERO
 
 
 func snap(n: String, out: String, frames := 20) -> void:
@@ -48,6 +50,10 @@ func _aim() -> void:
 	s.ctl.yaw = atan2(-d.x, -d.z)
 	s.ctl.pitch = asin(clampf(d.normalized().y, -1.0, 1.0))
 	s.ctl.first_person = true
+	if _pinned != null:
+		_pinned.position = _pin_at
+		_pinned.vel = Vector3.ZERO
+		_pinned.yaw = -PI / 2
 
 
 func _ready() -> void:
@@ -136,6 +142,9 @@ func _ready() -> void:
 		if r != s.player:
 			r.position = Vector3(x0 + 20.5, gy, z0 + 14.5)
 			r.vel = Vector3.ZERO
+			if r.is_bot and _pinned == null:
+				_pinned = r
+				_pin_at = r.position
 	s.player.equipped = "bonk"
 	paws(false)
 	look(Vector3(x0 + 12.5, gy + 13.0, z0 + 24.0), Vector3(x0 + 12.5, gy, z0 + 8.0))

@@ -165,6 +165,14 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 						var w1 := tv.size()
 						_box(tv, tc, mn + Vector3(0.01, 0.01, 0.01), mn + Vector3(0.99, 0.99, 0.99), col)
 						t_tags.append(Vector3i(w1, tv.size(), PAPER_CELLOPHANE))   # (plastic wrap)
+						# taped up along its top edge (STYLE_GUIDE: cream masking tape on seams)
+						var above := d[x + VoxelWorld.SX * (z + VoxelWorld.SZ * (y + 1))] if y + 1 < VoxelWorld.SY else 0
+						if above != Blocks.GATE_BLUE and above != Blocks.GATE_RED:
+							var tape := GATE_TAPE * depth   # (a band round the edge: the wrap still shows through the top)
+							_box(ov, oc, mn + Vector3(-0.015, 0.86, -0.015), mn + Vector3(1.015, 1.0, 0.02), tape)
+							_box(ov, oc, mn + Vector3(-0.015, 0.86, 0.98), mn + Vector3(1.015, 1.0, 1.015), tape)
+							_box(ov, oc, mn + Vector3(-0.015, 0.86, 0.02), mn + Vector3(0.02, 1.0, 0.98), tape)
+							_box(ov, oc, mn + Vector3(0.98, 0.86, 0.02), mn + Vector3(1.015, 1.0, 0.98), tape)
 					Blocks.LADDER:
 						var wood := col * depth
 						o_tags.append(Vector3i(ov.size(), ov.size() + 36 * 4 + 36 * 6, PAPER_STICKS))   # (craft sticks)
@@ -176,6 +184,12 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 							var ry := 0.18 + 0.32 * r
 							_box(ov, oc, mn + Vector3(0.12, ry, 0.46), mn + Vector3(0.88, ry + 0.08, 0.54), wood * 1.15)
 							_box(ov, oc, mn + Vector3(0.46, ry, 0.12), mn + Vector3(0.54, ry + 0.08, 0.88), wood * 1.15)
+						# twine lashings where the middle rungs cross the rails
+						var tw := LADDER_TWINE * depth
+						_box(ov, oc, mn + Vector3(0.105, 0.48, 0.425), mn + Vector3(0.235, 0.6, 0.575), tw)
+						_box(ov, oc, mn + Vector3(0.765, 0.48, 0.425), mn + Vector3(0.895, 0.6, 0.575), tw)
+						_box(ov, oc, mn + Vector3(0.425, 0.48, 0.105), mn + Vector3(0.575, 0.6, 0.235), tw)
+						_box(ov, oc, mn + Vector3(0.425, 0.48, 0.765), mn + Vector3(0.575, 0.6, 0.895), tw)
 					Blocks.PIT_BLUE, Blocks.PIT_RED:
 						# looks like turf from above; a small team pip warns its owners
 						_box(ov, oc, mn + Vector3(0, 0.9, 0), mn + Vector3(1, 1, 1), Blocks.COLOR[Blocks.GRASS] * tint * 0.97)
@@ -455,6 +469,10 @@ static func _open_beside(d: PackedByteArray, opaque: PackedByteArray, x: int, y:
 	if y < 0 or x < 0 or z < 0 or x >= VoxelWorld.SX or z >= VoxelWorld.SZ:
 		return false
 	return opaque[d[x + VoxelWorld.SX * (z + VoxelWorld.SZ * y)]] == 0
+
+
+const GATE_TAPE := Color(0.93, 0.87, 0.7)
+const LADDER_TWINE := Color(0.76, 0.64, 0.44)
 
 
 static func _open_side(d: PackedByteArray, opaque: PackedByteArray, x: int, y: int, z: int) -> bool:

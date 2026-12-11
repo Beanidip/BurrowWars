@@ -4,14 +4,20 @@ extends Node3D
 ## and faster as the fuse runs down, into the "!!"). Shown only to the decoy's
 ## own team, so it never gives the disguise away. It counts its own age, so it
 ## needs nothing from the network: replicas start it when the decoy appears.
+##
+## The same key, turning slowly, sticks out of the back of every bot rat
+## (`follow`): clockwork rats, readable at a glance. It is one merged mesh,
+## one draw call a key.
 
 const BRASS := Color(0.86, 0.66, 0.3)
 
 static var _mat: StandardMaterial3D
+static var _mesh: ArrayMesh
 
 var age := 0.0
 var _pivot := Node3D.new()
 var fuse := Config.WINDUP_FUSE
+var follow: Rat = null    # (a bot's key: shown while the rat is a bot, in its back)
 
 
 static func material() -> StandardMaterial3D:
@@ -23,21 +29,38 @@ static func material() -> StandardMaterial3D:
 	return _mat
 
 
+static func mesh() -> ArrayMesh:
+	## The shaft and the two-winged bow, as one mesh.
+	if _mesh == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for part in [[Vector3(0.035, 0.12, 0.035), Vector3(0, 0.06, 0)],
+				[Vector3(0.1, 0.1, 0.025), Vector3(-0.06, 0.16, 0)],
+				[Vector3(0.1, 0.1, 0.025), Vector3(0.06, 0.16, 0)]]:
+			var bm := BoxMesh.new()
+			bm.size = part[0]
+			st.append_from(bm, 0, Transform3D(Basis(), part[1]))
+		_mesh = st.commit()
+	return _mesh
+
+
 func _ready() -> void:
 	position = Vector3(0, 0.62, 0.22)
 	rotation.x = PI / 2   # (sticking out of its back; the pivot turns about the shaft)
 	add_child(_pivot)
-	for part in [[Vector3(0.035, 0.12, 0.035), Vector3(0, 0.06, 0)],
-			[Vector3(0.1, 0.1, 0.025), Vector3(-0.06, 0.16, 0)],
-			[Vector3(0.1, 0.1, 0.025), Vector3(0.06, 0.16, 0)]]:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = part[0]
-		mi.mesh = bm
-		mi.position = part[1]
-		mi.material_override = material()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_pivot.add_child(mi)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh()
+	mi.material_override = material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pivot.add_child(mi)
+	if follow != null:
+		visible = false
+		scale = Vector3.ONE * 1.5   # (a bigger key: it has to read at a distance)
+
+
+const BOT_BACK := 0.24     # (how far behind the card's middle the key sits)
+const BOT_HEIGHT := 0.42
+const BOT_SPIN := 2.5
 
 
 static func spin_speed(left: float, total: float) -> float:
@@ -48,4 +71,14 @@ static func spin_speed(left: float, total: float) -> float:
 
 func _process(delta: float) -> void:
 	age += delta
+	if follow != null:
+		# a bot's key: in the middle of its back, turning lazily
+		visible = follow.is_bot
+		if not visible:
+			return
+		var back := Vector3(sin(follow.yaw), 0, cos(follow.yaw))
+		position = back * BOT_BACK + Vector3(0, BOT_HEIGHT, 0)
+		rotation = Vector3(PI / 2, follow.yaw, 0)
+		_pivot.rotation.y += delta * BOT_SPIN
+		return
 	_pivot.rotation.y += delta * spin_speed(fuse - age, fuse)
