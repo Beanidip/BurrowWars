@@ -957,41 +957,43 @@ func _process(dt: float) -> void:
 
 
 func _process_body(dt: float) -> void:
-	if m == null or not m.menagerie.on:
+	if m == null or not m.menagerie.live():
 		return
 	_t += dt
 	var mm := m.menagerie
-	chalk.step(dt)
+	if mm.on:
+		chalk.step(dt)
 	# night
 	var n := mm.night_amount()
 	# moonlight: the sun turns blue-white and dim, the shade goes cool blue, and
 	# a light blue wash darkens the painted sky; unlit things (the machines'
 	# glowing eyes) stay bright against it
-	_night.color = Color.WHITE.lerp(NIGHT_TINT, n * 0.55)
-	# music: Rat Grass Valley and Sprinkle Ring by day, Ratcano Run and Mr Bones for the raids
-	var want := 1 if mm.night else 0
-	if want != _music_night and not m.over:
-		_music_night = want
-		if mm.night:
-			Sfx.night_music()
-		else:
-			Sfx.day_music()
+	if mm.on:   # (Free Build's Sandbox has machines but no night: the sky, the light and the music stay as they are)
+		_night.color = Color.WHITE.lerp(NIGHT_TINT, n * 0.55)
+		# music: Rat Grass Valley and Sprinkle Ring by day, Ratcano Run and Mr Bones for the raids
+		var want := 1 if mm.night else 0
+		if want != _music_night and not m.over:
+			_music_night = want
+			if mm.night:
+				Sfx.night_music()
+			else:
+				Sfx.day_music()
+		if sun != null:
+			sun.light_color = _day_sun.lerp(MOON, n)
+			sun.light_energy = lerpf(_day_sun_e, _day_sun_e * 0.45, n)
+		if env != null and env.sky != null and env.sky.sky_material is ShaderMaterial:
+			(env.sky.sky_material as ShaderMaterial).set_shader_parameter("night", maxf(n, _day_sky_night))   # (the sun gives way to the cheese moon)
+		if env != null:
+			env.background_color = _day_bg.lerp(NIGHT_SKY, n)
+			env.ambient_light_color = _day_amb.lerp(NIGHT_AMBIENT, n)
+			env.ambient_light_energy = lerpf(_day_amb_e, _day_amb_e * 0.7, n)
+			env.fog_light_color = _day_fog.lerp(Color(0.32, 0.4, 0.62), n)
 	_builds_left = BUILDS_PER_FRAME
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
 		_cam_pos = cam.global_position
 		_cam_yaw = cam.global_rotation.y
 	_fx_budget = minf(6.0, _fx_budget + dt * 8.0)
-	if sun != null:
-		sun.light_color = _day_sun.lerp(MOON, n)
-		sun.light_energy = lerpf(_day_sun_e, _day_sun_e * 0.45, n)
-	if env != null and env.sky != null and env.sky.sky_material is ShaderMaterial:
-		(env.sky.sky_material as ShaderMaterial).set_shader_parameter("night", maxf(n, _day_sky_night))   # (the sun gives way to the cheese moon)
-	if env != null:
-		env.background_color = _day_bg.lerp(NIGHT_SKY, n)
-		env.ambient_light_color = _day_amb.lerp(NIGHT_AMBIENT, n)
-		env.ambient_light_energy = lerpf(_day_amb_e, _day_amb_e * 0.7, n)
-		env.fog_light_color = _day_fog.lerp(Color(0.32, 0.4, 0.62), n)
 	# automatons
 	var alive := {}
 	for a in mm.autos:

@@ -567,7 +567,7 @@ func _flush_events(peers: Dictionary) -> void:
 		ev["rb"] = m.ribbons_packed()
 		ev["sc"] = [m.scores[0], m.scores[1]]
 		ev["en"] = m.end_note
-		if m.menagerie.on:
+		if m.menagerie.live():
 			ev["mm"] = m.menagerie.snapshot()
 	# one packet per team: team-only toasts are left out of the other team's
 	# (filtered here, on the server, not just hidden by the client)
@@ -656,7 +656,7 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["mt"] = m.meteors.snapshot()
 	if not m.cats.list.is_empty():
 		snap["ca"] = m.cats.snapshot()
-	if m.menagerie.on:
+	if m.menagerie.live():
 		snap["mm"] = m.menagerie.snapshot()
 	if m.capture.on:
 		snap["cw"] = m.capture.snapshot()   # (Capture the Cheese: the two wheels)

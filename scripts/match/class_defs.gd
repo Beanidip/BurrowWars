@@ -144,20 +144,23 @@ const GATE_GADGETS := ["ladder", "spring", "highway", "conveyor", "wallspring"]
 ## The Workshop's and the Pack's categories, in this order: an item's
 ## category is its home pocket on the HUD, or Gear (PlayerController.shop_category,
 ## the one mapping everything uses).
-const SHOP_CATS := ["tools", "blocks", "gizmos", "gear"]
-const CAT_NAMES := {"all": "All", "tools": "Tools", "blocks": "Blocks", "gizmos": "Gizmos", "gear": "Gear"}
+const SHOP_CATS := ["tools", "blocks", "gizmos", "gear", "sandbox"]   # ("sandbox": Free Build only, see Sandbox)
+const CAT_NAMES := {"all": "All", "tools": "Tools", "blocks": "Blocks", "gizmos": "Gizmos", "gear": "Gear", "sandbox": "Sandbox"}
 
 
 static func category(id: String) -> String:
 	return PlayerController.shop_category(id)
 
 
-static func shop_in_order(menagerie := false) -> Array:
+static func shop_in_order(menagerie := false, sandbox := false) -> Array:
 	## SHOP grouped by category (SHOP_CATS order), items keeping their order
 	## within a category; anything with no category comes last.
-	## Mechanical Menagerie items only show in that mode.
+	## Mechanical Menagerie items only show in that mode; Free Build
+	## (sandbox) also has them, and the Sandbox's own list after everything.
 	var out: Array = []
-	var sold := SHOP.filter(func(it: Dictionary) -> bool: return not it.has("menagerie") or bool(it["menagerie"]) == menagerie)
+	var sold := SHOP.filter(func(it: Dictionary) -> bool: return not it.has("menagerie") or bool(it["menagerie"]) == (menagerie or sandbox))
+	if sandbox:
+		sold = sold + Sandbox.items()
 	for cat: String in SHOP_CATS:
 		for item: Dictionary in sold:
 			if category(String(item["id"])) == cat:
@@ -215,7 +218,7 @@ static func shop_item(id: String) -> Dictionary:
 	for item: Dictionary in SHOP:
 		if item["id"] == id:
 			return item
-	return {}
+	return Sandbox.item(id) if Sandbox.is_entry(id) else {}
 
 
 static func gadget_block(id: String, team: int, facing: Vector3) -> int:

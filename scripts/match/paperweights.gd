@@ -107,7 +107,7 @@ func _victims(w: Weight) -> Array[Rat]:
 			continue
 		if _under(w, r, reach):
 			out.append(r)
-	if m.menagerie.on:
+	if m.menagerie.live():
 		for a in m.menagerie.autos:
 			if a.hp <= 0.0 or a.held_by >= 0 or w.hit.has(a.id):
 				continue

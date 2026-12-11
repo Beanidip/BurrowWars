@@ -664,6 +664,10 @@ const HAND_TARGET_CD := 1.5        # seconds before it can grab the same cheese 
 const HAND_REST := 0.3             # seconds between grabs
 
 # Clothespin Zip-Line (ZiplineSystem): twine between two pushpin anchors
+const SANDBOX_MAX_MOBS := 40         # Free Build: machines alive at once (the Sandbox Stamp and its nests)
+const SANDBOX_NEST_EVERY := 10.0     # seconds between the machines a Free Build nest sends
+const SANDBOX_MAX_PICKUPS := 80      # loose things on the ground before the Sandbox Stamp stops dropping more
+const SANDBOX_SCRAP := 5             # scrap in a pile the Sandbox Stamp drops
 const ZIP_MAX_SPAN := 28.0         # blocks of twine at most...
 const ZIP_MIN_SPAN := 3.0          # ...and at least
 const ZIP_MAX_RISE := 0.6          # uphill: blocks up per block along the ground the spool can still pull

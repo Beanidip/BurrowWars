@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 			st.material_override = PaperKit.mat(UiKit.team_ink(rat.team), PaperKit.AUTO, true, 4.0)
 	var moving := Vector2(rat.vel.x, rat.vel.z).length()
 	var bob := sin(_t * 9.0) * 0.012 * minf(moving / 4.0, 1.0)
-	var tool := rat.equipped if ctl.m.menagerie.on and (rat.equipped == "pumpgun" or rat.equipped == "wrench") else ""
+	var tool := rat.equipped if ctl.m.menagerie.live() and (rat.equipped == "pumpgun" or rat.equipped == "wrench") else ""
 	_update_prop(rat, tool)
 	_equip = maxf(0.0, _equip - delta)
 	var dip := sin(_equip / EQUIP_TIME * PI * 0.5)   # 1 -> 0: comes up from below on a switch

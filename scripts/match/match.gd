@@ -968,7 +968,7 @@ func set_equipped(rat: Rat, gadget: String) -> void:
 		rat.equipped = gadget
 		remote.act("set_equipped", [gadget])
 		return
-	if gadget == "" or ClassDefs.GADGET_NAME.has(gadget):
+	if gadget == "" or ClassDefs.GADGET_NAME.has(gadget) or (menagerie.sandbox and Sandbox.is_entry(gadget)):
 		rat.equipped = gadget
 
 
@@ -1635,9 +1635,11 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	## The Q key: throw Mobile TNT, or place the equipped gadget at the aim.
 	if remote != null:
 		return remote.act("try_use_equipped", [wire_aim(aim), look, gentle, dir])
-	if rat.equipped == "wrench" and menagerie.on:
+	if Sandbox.is_entry(rat.equipped):
+		return Sandbox.use(self, rat, rat.equipped, aim, look)   # (Free Build's Sandbox Stamp)
+	if rat.equipped == "wrench" and menagerie.live():
 		return menagerie.use_wrench(rat, look, gentle)   # (gentle: right click - repair / upgrade only)
-	if rat.equipped == "pumpgun" and menagerie.on:
+	if rat.equipped == "pumpgun" and menagerie.live():
 		return menagerie.use_pump(rat, look, gentle)     # (gentle: right click - hook on / let go)
 	if rat.equipped == "dynamite" or rat.equipped == "impulse" or rat.equipped == "whiteout":
 		return dynamite.try_throw(rat, look, gentle, rat.equipped)
@@ -3294,8 +3296,10 @@ func try_buy(rat: Rat, item_id: String) -> String:
 		return "Match is over"
 	if not can_shop(rat):
 		return "Return to your base to use the workshop"
-	if bool(item.get("menagerie", false)) != menagerie.on and item.has("menagerie"):
+	if item.has("menagerie") and bool(item["menagerie"]) != menagerie.on and not menagerie.sandbox:
 		return "That's only sold in the Mechanical Menagerie"
+	if item["kind"] == "sandbox":
+		return Sandbox.take(self, rat, item_id)
 	var q := buy_quote(rat, item_id)
 	if q.why != "":
 		return q.why
@@ -3362,6 +3366,9 @@ func buy_quote(rat: Rat, item_id: String) -> BuyQuote:
 		fit = bundle - int(rat.gadgets.get("teleporter", 0)) - out
 		if fit <= 0:
 			why = "You already have a set of teleporters"
+	elif item["kind"] == "sandbox":
+		if not menagerie.sandbox:
+			why = "The Sandbox is only open in Free Build"
 	elif item["kind"] == "gadget":
 		var cap := int(item.get("max", Config.STACK_MAX))
 		fit = mini(bundle, cap - int(rat.gadgets.get(item_id, 0)))

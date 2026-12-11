@@ -319,6 +319,8 @@ class NavField:
 
 var m: Match
 var on := false
+var sandbox := false                 # Free Build: no day or night, no vault - only what the Sandbox Stamp puts down (Sandbox)
+var _sandbox_nest_t := 0.0           # (sandbox) until the nests each send their next machine
 var day := 1
 var night := false
 var phase_t := Config.MM_DAY         # seconds left in this day or night
@@ -368,6 +370,7 @@ var _rng := RandomNumberGenerator.new()
 func _init(p_match: Match) -> void:
 	m = p_match
 	on = String(m.settings.get("mode", "")) == "menagerie"
+	sandbox = String(m.settings.get("mode", "")) == "free" and not bool(m.settings.get("tutorial", false))
 	Rat.carry_ease = Config.MM_CARRY_EASE if on else 1.0   # (host and players alike, so movement agrees)
 	_rng.seed = int(m.settings.get("seed", 1)) * 131 + 7
 	days_goal = int(m.settings.get("mm_days", Config.MM_DAYS))
@@ -403,6 +406,12 @@ static func solid_to_autos(id: int) -> bool:
 	return Blocks.solid_for(id, Automaton.TEAM)
 
 
+func live() -> bool:
+	## Whether machines, nests and sentries can exist in this match: the
+	## Mechanical Menagerie, and Free Build (its Sandbox).
+	return on or sandbox
+
+
 func begin() -> void:
 	## The authority, once the map exists: the colony vault's opening stock,
 	## the first nests, and the flow field toward the vault.
@@ -410,6 +419,13 @@ func begin() -> void:
 		return
 	m.scores[0] = Config.MM_START_CHEESE
 	m.goal = 9999
+	_begin_fields()
+	for i in maxi(0, Config.MM_SPAWNERS - nests.size()):   # (an imported map's own nests count)
+		_new_nest()
+
+
+func _begin_fields() -> void:
+	## The flow fields the machines walk by (toward the base, the nests and the approach gates).
 	nav = NavField.new(m.world)
 	var z := MapGenerator.base_zone(0)
 	for x in range(int(z.position.x), int(z.end.x)):
@@ -419,14 +435,12 @@ func begin() -> void:
 	_make_gates()
 	heat.resize((VoxelWorld.SX / HEAT_CELL) * (VoxelWorld.SZ / HEAT_CELL))
 	heat.fill(0.0)
-	for i in maxi(0, Config.MM_SPAWNERS - nests.size()):   # (an imported map's own nests count)
-		_new_nest()
 
 
 func index_world() -> void:
 	## Nests and sentries straight from the terrain (an imported map, a
 	## quick-load: a whole-world load sends no block change per cell).
-	if not on:
+	if not live():
 		return
 	nests.clear()
 	sentries.clear()
@@ -487,26 +501,33 @@ func status_text() -> String:
 # ---------------------------------------------------------------- the clock
 
 func step(dt: float) -> void:
-	if not on or m.replica:
+	if not live() or m.replica:
 		return
 	if m.over:
 		_bury()
 		return
-	phase_t -= dt
-	if phase_t <= 0.0:
-		if night:
-			_dawn()
-			if m.over:   # (the last sunrise ends it: nothing else happens this tick)
-				_bury()
-				return
-		else:
-			_dusk()
-	if vault_empty():
-		if night and not _empty_warned:
-			_empty_warned = true
-			m.toast.emit("The vault is empty - nothing left to steal, so the machines are coming for YOU!", -1)
+	if sandbox:
+		# Free Build: nothing to do until something is put down
+		if autos.is_empty() and nests.is_empty() and sentries.is_empty() and glue_pools.is_empty() and downed.is_empty() and _dead.is_empty():
+			return
+		if nav == null:
+			_begin_fields()
 	else:
-		_empty_warned = false
+		phase_t -= dt
+		if phase_t <= 0.0:
+			if night:
+				_dawn()
+				if m.over:   # (the last sunrise ends it: nothing else happens this tick)
+					_bury()
+					return
+			else:
+				_dusk()
+		if vault_empty():
+			if night and not _empty_warned:
+				_empty_warned = true
+				m.toast.emit("The vault is empty - nothing left to steal, so the machines are coming for YOU!", -1)
+		else:
+			_empty_warned = false
 	var t0 := Time.get_ticks_usec()
 	# the two flow fields never rebuild in the same tick (each is a few ms of work)
 	_nav_turn = not _nav_turn
@@ -519,7 +540,10 @@ func step(dt: float) -> void:
 		nest_nav.step(dt)
 	_step_approach(dt, want_nest)
 	perf[1] += Time.get_ticks_usec() - t0
-	_step_nests(dt)
+	if sandbox:
+		_sandbox_nests(dt)
+	else:
+		_step_nests(dt)
 	_step_rats(dt)
 	var t1 := Time.get_ticks_usec()
 	_tick += 1
@@ -546,7 +570,8 @@ func step(dt: float) -> void:
 				_remove(a, false)
 	_step_sentries(dt)
 	_step_pools(dt)
-	_check_end()
+	if on:
+		_check_end()
 	_bury()
 	perf[0] += Time.get_ticks_usec() - t0
 
@@ -1068,7 +1093,7 @@ func _flank_for(a: Automaton, k: int) -> int:
 
 
 func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
-	if not on:
+	if not live():
 		return
 	if nav != null and MenagerieSystem.solid_to_autos(old_id) != MenagerieSystem.solid_to_autos(new_id):
 		nav.dirty = true            # (the way round has changed: rebuild the fields when next due)
@@ -1100,6 +1125,47 @@ func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 		sentries[cell] = s
 	elif sentries.has(cell) and new_id != old_id:
 		sentries.erase(cell)
+
+
+func _sandbox_nests(dt: float) -> void:
+	## Free Build: every nest put down sends one machine of the ordinary
+	## raid mix every SANDBOX_NEST_EVERY seconds, while there is room.
+	if nests.is_empty():
+		return
+	_sandbox_nest_t -= dt
+	if _sandbox_nest_t > 0.0:
+		return
+	_sandbox_nest_t = Config.SANDBOX_NEST_EVERY
+	for c: Vector3i in nests.keys():
+		if autos.size() >= Config.SANDBOX_MAX_MOBS:
+			return
+		var kinds: Array = ROSTER.keys().filter(func(k: String) -> bool: return not bool(ROSTER[k].get("boss", false)))
+		spawn(String(kinds[_rng.randi() % kinds.size()]), c)
+
+
+func spawn_at(kind: String, feet: Vector3) -> Automaton:
+	## (the Sandbox) One machine standing at `feet`; null at the sandbox's cap.
+	if not ROSTER.has(kind) or autos.size() >= Config.SANDBOX_MAX_MOBS:
+		return null
+	if nav == null:
+		_begin_fields()
+	var cell := Vector3i(floori(feet.x), floori(feet.y) - 1, floori(feet.z))
+	var a := spawn(kind, cell, true)
+	if a != null:
+		a.position = feet + Vector3(0, 0.05, 0)
+		a.unstick()
+	return a
+
+
+func clear_machines() -> int:
+	## (the Sandbox) Every machine wound down and put away; how many there were.
+	var n := 0
+	for a: Automaton in autos.duplicate():
+		if a.hp > 0.0:
+			_remove(a, false)
+			n += 1
+	tethers.clear()
+	return n
 
 
 func _step_nests(_dt: float) -> void:
@@ -1912,7 +1978,7 @@ func _send_home(r: Rat, from: Vector3) -> void:
 
 func nest_hit(r: Rat, cell: Vector3i) -> void:
 	## A rat is hitting a nest: the machines near it come to defend it.
-	if on and not m.replica:
+	if live() and not m.replica:
 		nest_threat[r.id] = [cell, m.time]
 
 
@@ -2284,7 +2350,7 @@ func teardown() -> void:
 
 func on_blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
 	## TNT, Mobile TNT, cannonballs: blasts hurt automatons (never rats) and throw them.
-	if not on:
+	if not live():
 		return
 	for a: Automaton in autos.duplicate():
 		var d := a.center().distance_to(origin)
@@ -2301,7 +2367,7 @@ func on_blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
 func on_slam(at: Vector3, by: Rat) -> void:
 	## A Ground Slam's splash: machines around the landing take damage (full
 	## at the centre, half at the rim) and are shoved away. Bosses barely budge.
-	if not on:
+	if not live():
 		return
 	for a: Automaton in autos.duplicate():
 		var d := a.center().distance_to(at + Vector3(0, 0.5, 0))
@@ -2751,7 +2817,7 @@ func apply(raw: Variant) -> void:
 
 func glide(dt: float) -> void:
 	## Between snapshots, players' games slide the automatons along.
-	if not on:
+	if not live():
 		return
 	phase_t = maxf(0.0, phase_t - dt)
 	for a in autos:

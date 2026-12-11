@@ -50,10 +50,11 @@ func enabled() -> bool:
 
 
 func step(dt: float) -> void:
-	## Authority only.
-	if not enabled():
+	## Authority only. (A paw already on its way lands whether or not the
+	## mutator is on: Free Build's Sandbox calls one down with swipe().)
+	if not enabled() and list.is_empty() and _squished.is_empty():
 		return
-	if not m.over:
+	if enabled() and not m.over:
 		next_in -= dt
 		if next_in <= 0.0:
 			next_in = _rng.randf_range(Config.CAT_GAP_MIN, Config.CAT_GAP_MAX)

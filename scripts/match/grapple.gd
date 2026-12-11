@@ -180,7 +180,7 @@ func _nearest_thing(rat: Rat, face: Vector3) -> Variant:
 		if d <= Config.GRAB_ITEM_REACH and d < best_d and _in_front(rat, face, w.body.center()):
 			best = w
 			best_d = d
-	if m.menagerie != null and m.menagerie.on:
+	if m.menagerie != null and m.menagerie.live():
 		for au in m.menagerie.autos:
 			if not grabbable(au):
 				continue

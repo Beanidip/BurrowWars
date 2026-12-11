@@ -2072,7 +2072,7 @@ func _dialog_tabs(v: BoxContainer) -> void:
 
 
 ## The category chips' icons (the same as the pockets').
-const CAT_ICONS := {"all": "pack", "tools": "hammer", "blocks": "dirt", "gizmos": "spring", "gear": "jetpack"}
+const CAT_ICONS := {"all": "pack", "tools": "hammer", "blocks": "dirt", "gizmos": "spring", "gear": "jetpack", "sandbox": "sandbox"}
 const PACK_CATS := ["tools", "blocks", "gizmos"]   # the Pack's chips after All (gear has its own badge)
 
 
@@ -2141,7 +2141,7 @@ func _inset() -> PanelContainer:
 
 func recommended() -> Array:
 	## The class's three starters that this shop sells.
-	var sold: Array = ClassDefs.shop_in_order(m.menagerie.on).map(func(it: Dictionary) -> String: return String(it["id"]))
+	var sold: Array = ClassDefs.shop_in_order(m.menagerie.on, m.menagerie.sandbox).map(func(it: Dictionary) -> String: return String(it["id"]))
 	return (RECOMMENDED.get(rat.class_id, []) as Array).filter(func(id: String) -> bool: return sold.has(id))
 
 
@@ -2232,7 +2232,7 @@ static func shop_pages(items: Array) -> Array:
 func _fill_shop_list(right: VBoxContainer) -> void:
 	_shop_rows.clear()
 	_star_buttons.clear()
-	var items: Array = ClassDefs.shop_in_order(m.menagerie.on)
+	var items: Array = ClassDefs.shop_in_order(m.menagerie.on, m.menagerie.sandbox)
 	var all_ids: Array = items.map(func(it: Dictionary) -> String: return String(it["id"]))
 	# the class's Recommended strip
 	var recs := recommended()
@@ -2565,6 +2565,8 @@ func _maxed(id: String) -> bool:
 
 func _buy_text(id: String) -> String:
 	## "BUY — 8 SCRAP", or "BUY 1 — 2 SCRAP" when only part of a bundle fits.
+	if Sandbox.is_entry(id):
+		return "TAKE - FREE" if String(ClassDefs.shop_item(id)["do"]) == "give" else "TAKE IN HAND"
 	var q := m.buy_quote(rat, id)
 	if _maxed(id):
 		return "FULLY UPGRADED"
@@ -2580,6 +2582,8 @@ func shop_detail(id: String) -> String:
 	var item := ClassDefs.shop_item(id)
 	if item.is_empty():
 		return ""
+	if Sandbox.is_entry(id):
+		return "Free Build only  -  free, as many as you like  -  held as the Sandbox Stamp in Tools (%s)" % Inputs.key_name("pocket_1")
 	var q := m.buy_quote(rat, id)
 	var bundle := maxi(1, int(item.get("qty", 1)))
 	var have := m.menagerie.available(rat)
@@ -2604,6 +2608,14 @@ func _buy(item_id: String) -> void:
 	## its pair full, "Spring added to Pack" and an Assign button. Gear goes
 	## on at once; shortcuts the player set stay as they are.
 	var item := ClassDefs.shop_item(item_id)
+	if Sandbox.is_entry(item_id) and String(item["do"]) != "give":
+		# (nothing to buy: the Sandbox Stamp now holds it, and the Stamp is in hand)
+		ctl.sandbox_pick = item_id
+		ctl.hold(Sandbox.HAND)
+		_sync_belt()
+		_say("%s on your Sandbox Stamp, in your Tools pocket (%s): %s %ss it where you aim." % [item["name"],
+			Inputs.key_name("pocket_1"), Inputs.key_name("place"), String(item["verb"]).to_lower()], false)
+		return
 	var q := m.buy_quote(rat, item_id)
 	var before := m.menagerie.available(rat)
 	var tier_was := rat.up(item_id)   # (online, the new tier arrives with the next snapshot)

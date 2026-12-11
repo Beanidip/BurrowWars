@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -7475,6 +7475,138 @@ func zip_line(m: Match, r: Rat) -> ZiplineSystem.Line:
 	return null
 
 
+func test_sandbox_free_build() -> void:
+	## Free Build's Sandbox: a Workshop category of its own (only there) with
+	## the machines, the blocks a rat can't normally place, loose cheese and
+	## scrap, a cat's paw, a meteor, the carved props and the Menagerie tools.
+	## The Sandbox Stamp puts down whatever was taken; nothing of it works in
+	## any other mode.
+	var m := new_match({"mode": "free", "seed": 7})
+	check(m.menagerie.sandbox and m.menagerie.live() and not m.menagerie.on, "Free Build runs machines without being a Menagerie match")
+	var r := m.spawn_rat(0, "maestro", false)
+	var gy := m.world.surface_y(44, 64)
+	r.position = Vector3(44.5, gy + 1, 62.5)
+	r.flying = true
+	var up := Vector3i(0, 1, 0)
+	var look := Vector3(0, 0, 1)
+	# one list for the Workshop: a Sandbox tab in Free Build only
+	var items: Array = ClassDefs.shop_in_order(false, true)
+	var ids: Array = items.map(func(it: Dictionary) -> String: return String(it["id"]))
+	check(Hud.shop_pages(items).has("sandbox"), "the Workshop has a Sandbox tab in Free Build")
+	check(not Hud.shop_pages(ClassDefs.shop_in_order(false)).has("sandbox") and not Hud.shop_pages(ClassDefs.shop_in_order(true)).has("sandbox"),
+		"and in no other mode")
+	check(ids.has("sb_mob_hound") and ids.has("sb_mob_iron_tom") and ids.has("sb_block_lava") and ids.has("sb_block_nest") and ids.has("scrap_sentry"),
+		"it lists the machines, special blocks and nests; the sentries are for sale too")
+	var bad: Array = Sandbox.items().filter(func(it: Dictionary) -> bool:
+		return Icons.tex(String(it["id"])) == null or String(it["name"]) == "" or ClassDefs.describe(String(it["id"])).contains("{") \
+			or ClassDefs.category(String(it["id"])) != "sandbox")
+	check(bad.is_empty() and Sandbox.items().size() >= MenagerieSystem.ROSTER.size() + Sandbox.BLOCKS.size(),
+		"every Sandbox item has an icon, a name, filled-in text and the Sandbox category (%d bad)" % bad.size())
+	# machines
+	m.set_equipped(r, "sb_mob_hound")
+	check(r.equipped == "sb_mob_hound", "the Stamp's item is what the server uses")
+	check(m.try_use_equipped(r, {"cell": Vector3i(44, gy, 64), "normal": up}, look, false) == "" and m.menagerie.autos.size() == 1,
+		"a click spawns a Hound where you aim")
+	var hound: Automaton = m.menagerie.autos[0]
+	check(hound.kind == "hound" and hound.position.distance_to(Vector3(44.5, gy + 1, 64.5)) < 1.5, "it stands on the aimed block")
+	r.flying = false
+	r.position = Vector3(44.5, gy + 1, 60.5)
+	var far := hound.position.distance_to(r.position)
+	run(m, 3.0)
+	check(m.menagerie.autos.has(hound) and (hound.position.distance_to(r.position) < far - 0.5 or r.stun > 0.0 or m.menagerie.downed.has(r.id)),
+		"with no vault to raid it comes for the rat")
+	r.flying = true
+	r.position = Vector3(44.5, gy + 1, 62.5)
+	m.set_equipped(r, "sb_mob_clamper")
+	var before := m.menagerie.autos.size()
+	check(m.try_use_equipped(r, {"cell": Vector3i(45, gy, 64), "normal": up}, look, false) == "" and m.menagerie.autos.size() == before + 3,
+		"Clampers come three at a time")
+	# the wrench and the Pump Gun
+	check(m.try_buy(r, "sb_tool_wrench") == "" and m.try_buy(r, "sb_tool_pumpgun") == "" and int(r.gadgets.get("wrench", 0)) == 1
+		and int(r.gadgets.get("pumpgun", 0)) == 1, "the Menagerie's two tools are free to take")
+	m.set_equipped(r, "sb_clear")
+	check(m.try_use_equipped(r, {}, look, false) == "" and m.menagerie.autos.is_empty(), "Clear Machines puts every machine away")
+	# special blocks
+	var at := Vector3i(40, m.world.surface_y(40, 64), 64)
+	r.position = Vector3(40.5, at.y + 1, 62.5)
+	for pair: Array in [["sb_block_brick", Blocks.BRICK], ["sb_block_bedrock", Blocks.BEDROCK], ["sb_block_redblock", Blocks.TEAM_RED]]:
+		m.set_equipped(r, String(pair[0]))
+		at += up
+		check(m.try_use_equipped(r, {"cell": at - up, "normal": up}, look, false) == "" and m.world.get_cell(at) == int(pair[1]),
+			"%s goes down" % String(Sandbox.item(String(pair[0]))["name"]))
+	# a nest keeps sending machines
+	var nat := Vector3i(48, m.world.surface_y(48, 66) + 1, 66)
+	r.position = Vector3(48.5, nat.y, 64.5)
+	m.set_equipped(r, "sb_block_nest")
+	check(m.try_use_equipped(r, {"cell": nat - up, "normal": up}, look, false) == "" and m.world.get_cell(nat) == Blocks.SPAWNER
+		and m.menagerie.nests.size() == 1, "a Machine Nest is a real nest")
+	run(m, Config.SANDBOX_NEST_EVERY * 2.0 + 1.0)
+	check(m.menagerie.autos.size() >= 1 and m.menagerie.autos.size() <= 3, "it sends a machine every %d s (%d out)" % [int(Config.SANDBOX_NEST_EVERY), m.menagerie.autos.size()])
+	check(not m.over, "and nothing ends the match")
+	m.world.set_block(nat, Blocks.AIR)
+	m.menagerie.clear_machines()
+	run(m, 0.2)
+	check(m.menagerie.nests.is_empty(), "dug out, the nest is gone")
+	# loose things
+	var pat := Vector3i(40, m.world.surface_y(40, 70), 70)
+	r.position = Vector3(40.5, pat.y + 1, 68.5)
+	var n0 := m.pickups.size()
+	for id: String in ["sb_drop_cheese", "sb_drop_scrap", "sb_drop_moon", "sb_drop_bigmoon"]:
+		m.set_equipped(r, id)
+		check(m.try_use_equipped(r, {"cell": pat, "normal": up}, look, false) == "", "%s drops" % String(Sandbox.item(id)["name"]))
+	check(m.pickups.size() == n0 + 4, "four things lie there")
+	var moon: Match.Pickup = m.pickups[m.pickups.size() - 2]
+	run(m, 1.0)
+	check(m.pickups.has(moon) and moon.kind == MoonCheese.SIDE and moon.moon_idle < 0.0, "a Sandbox Moon Cheese never fades")
+	moon.pos = Vector3(-20, 10, 64)
+	run(m, 0.3)
+	check(m.pickups.has(moon) and moon.pos.x > 0.0, "knocked off the map, it falls back in")
+	# the cat and the sky, on call
+	m.set_equipped(r, "sb_event_cat")
+	check(m.try_use_equipped(r, {"cell": pat, "normal": up}, look, false) == "" and m.cats.list.size() == 1, "a cat's paw is on its way")
+	m.set_equipped(r, "sb_event_meteor")
+	check(m.try_use_equipped(r, {"cell": pat, "normal": up}, look, false) == "" and m.meteors.list.size() == 1, "and a meteor")
+	r.position = Vector3(20.5, 50, 100.5)
+	run(m, 14.0)
+	check(m.cats.list.is_empty() and m.meteors.list.is_empty(), "both land, though neither mutator is on")
+	# a carved prop
+	var prop_at := Vector3i(36, m.world.surface_y(36, 80), 80)
+	r.position = Vector3(36.5, prop_at.y + 1, 77.5)
+	m.set_equipped(r, "sb_prop_cheese_king_statue")
+	check(m.try_use_equipped(r, {"cell": prop_at, "normal": up}, look, false) == "", "a carved prop stamps down")
+	var rot := Sandbox.prop_rot(look)
+	var origin := Sandbox.prop_origin("cheese_king_statue", prop_at + up, rot)
+	var cs := MicroProps.cells("cheese_king_statue", rot)
+	var wrong := 0
+	for off: Vector3i in cs:
+		if m.world.get_cell(origin + off) != int(cs[off][0]):
+			wrong += 1
+	check(wrong == 0 and cs.size() > 3, "every block of it is there (%d wrong of %d)" % [wrong, cs.size()])
+	# the player's side: the Stamp lives in the Tools pocket
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	check(not ctl.has_entry("sandbox"), "no Stamp before something is taken")
+	ctl.sandbox_pick = "sb_mob_rhino"
+	ctl.hold("sandbox")
+	check(ctl.current() == "sandbox" and ctl.pocket_items(0).has("sandbox") and r.equipped == "sb_mob_rhino", "taking an item puts the Stamp in hand, in Tools")
+	check(ctl.item_name("sandbox") == String(MenagerieSystem.ROSTER["rhino"]["name"]) and ctl.trigger_verbs()[1] == "Spawn", "it is named for what it holds")
+	ctl.sandbox_pick = "sb_block_water"
+	ctl.hold("sandbox")
+	check(ctl.hold_repeat_kind("place") == "place" and r.equipped == "sb_block_water", "a held button keeps placing blocks")
+	check(PawProps.make("sandbox", 0, Color.RED) != null, "the Stamp shows in the paw")
+	ctl.queue_free()
+	# nowhere else
+	var race := new_match({"seed": 7})
+	var o := race.spawn_rat(0, "digger", false)
+	o.position = r.position
+	check(not race.menagerie.sandbox and not race.menagerie.live(), "a race has no Sandbox")
+	race.set_equipped(o, "sb_mob_hound")
+	check(o.equipped != "sb_mob_hound" and race.try_buy(o, "sb_tool_wrench") != "" and int(o.gadgets.get("wrench", 0)) == 0, "its items can't be taken there")
+	check(Sandbox.use(race, o, "sb_mob_hound", {"cell": prop_at, "normal": up}, look) != "" and race.menagerie.autos.is_empty(), "or used")
+
+
 func test_zipline_placing() -> void:
 	## Two clicks: the Start Anchor on a block face, then the End Anchor, with
 	## range, slope and line-of-sight rules; a lone first pin can be put away.
@@ -13918,7 +14050,7 @@ func test_showroom() -> void:
 	want.append_array(MenagerieSystem.ROSTER.keys())
 	want.append_array(MicroProps.SIGNATURE)
 	want.append_array(MicroProps.CYBER)
-	var missing: Array = want.filter(func(id: String) -> bool: return not shown.has(id) and id != "gate" and id != "teamblock")
+	var missing: Array = want.filter(func(id: String) -> bool: return not shown.has(id) and id != "gate" and id != "teamblock" and id != "sandbox")
 	check(missing.is_empty(), "every gizmo, tool, gear piece, carved prop and machine is on show (missing: %s)" % [missing])
 	var bad: Array = []
 	for e: Dictionary in ex:

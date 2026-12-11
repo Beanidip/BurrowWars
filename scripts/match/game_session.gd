@@ -439,7 +439,7 @@ func _ready() -> void:
 	ctl.save_loadout = not m.lobby and not bool(settings.get("tutorial", false))   # (the tutorial teaches the default kit)
 	add_child(ctl)
 
-	if m.menagerie.on:
+	if m.menagerie.live():
 		var mv := MenagerieView.new()   # the automatons, sentries, nests and night
 		_mview = mv
 		mv.m = m

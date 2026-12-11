@@ -21,6 +21,8 @@ static func clear_cache() -> void:
 static func tex(id: String) -> Texture2D:
 	if id == "":
 		return null
+	if id == Sandbox.HAND or Sandbox.is_entry(id):
+		return Sandbox.icon(id)   # (Free Build's Sandbox draws its own)
 	id = String(ALIAS.get(id, id))
 	if _cache.has(id):
 		return _cache[id]

@@ -42,10 +42,11 @@ func enabled() -> bool:
 
 
 func step(dt: float) -> void:
-	## Authority only.
-	if not enabled():
+	## Authority only. (A meteor already falling lands whether or not the
+	## mutator is on: Free Build's Sandbox calls one down with launch().)
+	if not enabled() and list.is_empty():
 		return
-	if not m.over:
+	if enabled() and not m.over:
 		next_in -= dt
 		if next_in <= 0.0:
 			next_in = _rng.randf_range(Config.METEOR_GAP_MIN, Config.METEOR_GAP_MAX)

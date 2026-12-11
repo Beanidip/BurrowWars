@@ -579,7 +579,7 @@ func _swing(mc: Machine, dt: float) -> void:
 			m.fx.emit("thud", ball, speed)
 			mc.omega *= BALL_KEEP_BROKE if broke else BALL_KEEP_HELD
 			speed = absf(mc.omega) * CRANE_CABLE
-		if speed > 2.5 and m.menagerie.on:
+		if speed > 2.5 and m.menagerie.live():
 			# the wrecking ball through a pack of machines
 			for a: Automaton in m.menagerie.autos.duplicate():
 				if a.knock <= 0.0 and a.center().distance_to(ball) < BALL_RADIUS + a.body_r + 0.2:
@@ -621,7 +621,7 @@ func _fly(s: Shot, dt: float) -> bool:
 				m.knock_loose(r)
 				m.fx.emit("bonk", r.position, null)
 				return true
-		if m.menagerie.on:
+		if m.menagerie.live():
 			# Mechanical Menagerie: a cannonball that hits a machine hurts it
 			for a: Automaton in m.menagerie.autos:
 				if a.center().distance_to(s.pos) < a.body_r + 0.45:

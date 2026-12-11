@@ -81,7 +81,7 @@ func _process(_delta: float) -> void:
 	var actors: Array = []
 	for r in m.rats:
 		actors.append(r)
-	if m.menagerie != null and m.menagerie.on:
+	if m.menagerie != null and m.menagerie.live():
 		for a in m.menagerie.autos:
 			actors.append(a)
 	for r: Rat in actors:

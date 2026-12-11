@@ -31,7 +31,7 @@ const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"favorites": "anything you've starred (it stays in its own pocket too)",
 	"blocks": "dirt, stone, ice, obsidian, team blocks and gates, painted blocks, the Chisel, Pantograph and Colour Brush",
 	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
-const TOOLS := ["bonk", "wrench", "pumpgun"]
+const TOOLS := ["bonk", "wrench", "pumpgun", "sandbox"]   # ("sandbox": Free Build's Sandbox Stamp, holding sandbox_pick)
 const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
 const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "impulse", "whiteout", "teleporter", "zipline",
 	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
@@ -54,6 +54,7 @@ const BRUSH_REACH := 6.0
 const PUNCH_TIME := 0.04
 var picks: Array[String] = ["", "", "", ""]   # each pocket's chosen item ("" = the first it has)
 var sel := 0                       # the pocket in hand (0-3)
+var sandbox_pick := ""             # Free Build: the Sandbox item on the Stamp ("" = none taken yet)
 var hand := ""                     # the Grapple Gloves, taken in hand by the gear key ("" = the pocket's item)
 var cat := ""                      # what kind of entry is in hand: blocks, gadgets, equipment, bonk ("" empty)
 var _gear_key := ""                # the action holding hold-to-use gear down ("place": the right mouse / LT)
@@ -408,7 +409,7 @@ func _spectate_event(event: InputEvent) -> void:
 
 func _auto_spectate() -> void:
 	## Knocked out in the Menagerie: watch a teammate until you're back.
-	var down := m.menagerie.on and m.menagerie.downed.has(rat.id)
+	var down := m.menagerie.live() and m.menagerie.downed.has(rat.id)
 	if down and not spec.active():
 		if spec.step_target(m, rat, can_free_cam(), 1) != null:
 			spec.mode = "follow"
@@ -528,6 +529,8 @@ static func kind_of(it: String) -> String:
 		return "abilities"
 	if it == "bonk":
 		return "bonk"
+	if it == Sandbox.HAND:
+		return "sandbox"
 	if it == "wrench" or it == "pumpgun" or ClassDefs.GEAR.has(it):
 		return "equipment"
 	if it == "cheese" or it == "scrap":
@@ -557,6 +560,9 @@ static func can_star(it: String) -> bool:
 static func shop_category(id: String) -> String:
 	## The one category list the Pack and the Workshop share: the item's home
 	## pocket ("tools", "blocks", "gizmos") or "gear" ("" = none of them).
+	## Free Build's Sandbox items have a category of their own.
+	if Sandbox.is_entry(id):
+		return Sandbox.CATEGORY
 	if ClassDefs.GEAR.has(id):
 		return "gear"
 	if ClassDefs.UPGRADES.has(id):
@@ -655,6 +661,7 @@ func has_entry(it: String) -> bool:
 		return m.unlimited() or int(rat.mats.get(it, 0)) > 0
 	match kind_of(it):
 		"": return false
+		"sandbox": return m.menagerie.sandbox and sandbox_pick != ""
 		"gadgets": return m.unlimited() or int(rat.gadgets.get(it, 0)) > 0
 		"equipment": return it == rat.gear or int(rat.gadgets.get(it, 0)) > 0
 		"abilities": return int(it.substr(8)) - 1 < (rat.cls["abilities"] as Array).size()
@@ -703,6 +710,7 @@ func item_name(it: String) -> String:
 		"pantograph": return "Pantograph"
 		"paintbrush": return "Colour Brush (%s)" % Blocks.PALETTE_NAMES[selected_color]
 		"bonk": return "Bonk"
+		"sandbox": return String(Sandbox.item(sandbox_pick).get("name", "Sandbox Stamp"))
 		"cheese": return "Cheese"
 		"scrap": return "Scrap"
 		"ability_1", "ability_2":
@@ -1033,6 +1041,9 @@ func _apply() -> void:
 		"equipment":
 			if (it == "wrench" or it == "pumpgun") and rat.equipped != it:
 				m.set_equipped(rat, it)
+		"sandbox":
+			if rat.equipped != sandbox_pick:
+				m.set_equipped(rat, sandbox_pick)   # (the Stamp: the server puts down what it holds)
 	if cat != "equipment" and (rat.equipped == "wrench" or rat.equipped == "pumpgun"):
 		m.set_equipped(rat, "")   # (put the Menagerie tools away)
 	if was == Tool.PANTOGRAPH and tool != Tool.PANTOGRAPH:
@@ -1056,7 +1067,7 @@ func _notification(what: int) -> void:
 
 func _machine_ahead(reach: float) -> bool:
 	## A machine close in front (the wrench whacks it rather than digging).
-	if not m.menagerie.on:
+	if not m.menagerie.live():
 		return false
 	var fwd := forward()
 	for a in m.menagerie.autos:
@@ -1094,6 +1105,8 @@ func place_hint() -> String:
 			if it == "zipline":
 				return zip_hint()
 			return "%s  %s %s" % [key, trigger_verbs()[1], short_name(it)]
+		"sandbox":
+			return "%s  %s %s" % [key, Sandbox.verb(sandbox_pick), short_name(current())]
 	return ""
 
 
@@ -1123,6 +1136,7 @@ func trigger_verbs() -> Array:
 		"gadgets": return ["Dig", "Throw" if it in ["impulse", "dynamite", "whiteout"] else "Deploy"]
 		"abilities": return ["Use", "Use other"]
 		"bonk": return ["Bonk", "-"]
+		"sandbox": return ["Dig", Sandbox.verb(sandbox_pick)]
 		"resources": return ["Dig", "Drop one" if it == "cheese" else "-"]
 		"equipment":
 			if it == "wrench":
@@ -1155,10 +1169,10 @@ func _primary_press() -> void:
 		_brush_paint()
 	elif cat == "abilities" and it != "":
 		_say(m.use_ability(rat, int(it.substr(8)) - 1, aim))
-	elif it == "wrench" and m.menagerie.on and _machine_ahead(Config.MM_WRENCH_REACH + 0.4):
+	elif it == "wrench" and m.menagerie.live() and _machine_ahead(Config.MM_WRENCH_REACH + 0.4):
 		rat.play_action("attack", 0.3)    # (the swing shows at once, online too)
 		_say(m.try_use_equipped(rat, aim, forward(), false, edge_dir))
-	elif it == "pumpgun" and m.menagerie.on:
+	elif it == "pumpgun" and m.menagerie.live():
 		rat.play_action("use", 0.25)
 		_say(m.try_use_equipped(rat, aim, forward(), false, edge_dir))
 
@@ -1303,7 +1317,7 @@ func _secondary() -> void:
 							_say(m.try_place_paint(rat, _place_cell(), selected_color))
 						else:
 							_say(m.try_place_mat(rat, _place_cell(), ClassDefs.MATS[selected_mat]))
-				"gadgets":
+				"gadgets", "sandbox":
 					_say(m.try_use_equipped(rat, aim, forward(), Input.is_action_pressed("descend"), edge_dir))
 				"resources":
 					if it == "cheese":
@@ -1521,16 +1535,16 @@ func hold_repeat_kind(action: String) -> String:
 	## What holding this button repeats with the item in hand ("" = nothing).
 	var it := current()
 	if action == "dig":
-		if tool == Tool.DIG and it == "pumpgun" and m.menagerie.on:
+		if tool == Tool.DIG and it == "pumpgun" and m.menagerie.live():
 			return "pump"
-		if tool == Tool.DIG and it == "wrench" and m.menagerie.on and not _lmb_digs():
+		if tool == Tool.DIG and it == "wrench" and m.menagerie.live() and not _lmb_digs():
 			return "whack"
 		return ""
 	match tool:
 		Tool.DIG:
-			if cat == "blocks":
+			if cat == "blocks" or (cat == "sandbox" and Sandbox.repeats(sandbox_pick)):
 				return "place"
-			if cat == "equipment" and it == "wrench" and m.menagerie.on:
+			if cat == "equipment" and it == "wrench" and m.menagerie.live():
 				return "fix"
 		Tool.CHISEL:
 			return "chisel"
@@ -1605,7 +1619,7 @@ func _swing() -> void:
 			decoy = w
 	# ...or a machine (Mechanical Menagerie): shoved back
 	var machine: Automaton = null
-	if m.menagerie.on:
+	if m.menagerie.live():
 		for a in m.menagerie.autos:
 			var to := a.center() - rat.eye()
 			var d := to.length() - a.body_r

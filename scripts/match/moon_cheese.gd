@@ -277,6 +277,11 @@ func redrop(p: Match.Pickup) -> void:
 	## Knocked off the map: it falls again at its own spot, a fresh start.
 	var spot := maxi(p.moon_spot, CENTER)
 	CheeseExpress.clear(p)
+	if spot >= spots.size():
+		# (no drop spots: a Moon Cheese from Free Build's Sandbox. Back over the middle of the map.)
+		p.pos = Vector3(VoxelWorld.SX * 0.5, 60.0, VoxelWorld.SZ * 0.5)
+		p.vel = Vector3(0, -Config.MOON_FALL_SPEED, 0)
+		return
 	p.pos = spots[spot] + Vector3(0, drop_from[spot], 0)
 	p.vel = Vector3(0, -Config.MOON_FALL_SPEED, 0)
 	p.moon_idle = _idle_budget(spot)
