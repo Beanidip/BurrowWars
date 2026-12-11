@@ -129,6 +129,7 @@ var emote_t := 0.0
 var anim_action := ""
 var anim_action_t := 0.0
 var landed_on_spring := false
+var spring_skid := false   # thrown by an Angle Spring: brake hard on landing (a short skid, not a long slide)
 var gear_fired := false           # this step started a jetpack burst
 var magnet_t := 0.0               # Magnet (gear): seconds of pull left after a press
 var magnet_fired := false         # this step started a magnet pull (Match tugs the machines once)
@@ -431,6 +432,8 @@ func _step_motion(dt: float) -> void:
 		if ice_t > 0.0:
 			drag *= Config.ICE_DRAG   # ice barely slows a slide
 			turn = Config.ICE_TURN
+		elif spring_skid and on_floor:
+			drag = maxf(drag, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid
 		var keep := maxf(pace, hv.length() - drag * dt)
 		var aim := goal.normalized() if goal.length() > 0.1 else hv.normalized()
 		hv = hv.normalized().slerp(aim, minf(1.0, turn * dt)) * keep
@@ -440,6 +443,8 @@ func _step_motion(dt: float) -> void:
 		hv = hv.move_toward(goal, accel * dt)
 	vel.x = hv.x
 	vel.z = hv.z
+	if spring_skid and on_floor and hv.length() <= pace:
+		spring_skid = false   # (skid over: back to ordinary running)
 	if gliding and wind.y < 0.5:   # (in an upward stream the wings only lift: ordinary steering, so you can ride it straight up)
 		_glide_steer(dt)
 		if wind != Vector3.ZERO:
@@ -557,6 +562,7 @@ func _step_motion(dt: float) -> void:
 		stamina -= dash_cost
 		dash_t = 0.16
 		dash_cd = 0.6
+		spring_skid = false
 		dash_glide = true
 		dashed = true
 	elif dash_t <= 0.0 and not sprinting:
@@ -673,6 +679,7 @@ func _spring_sides() -> void:
 				on_floor = false
 				landed_on_spring = true
 				_wall_cd = 0.5
+				spring_skid = false   # (a wall spring's shove is its own: no skid braking on it)
 				return
 
 
@@ -709,6 +716,7 @@ func _move(motion: Vector3) -> void:
 					part.z = 0.0
 					knock = maxf(knock, 0.3)   # (a moment without steering, so the throw carries)
 					landed_on_spring = true
+					spring_skid = true
 					on_floor = false
 					jumps_left = 1
 				elif pad == Blocks.SPRING:

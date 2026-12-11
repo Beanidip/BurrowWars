@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Angle Spring: short skid on landing (`printer`)
+
+| Change | Files |
+|---|---|
+| After an Angle Spring throw, whatever it threw brakes hard when it lands: a skid of about a block and a half at most, instead of a long slide. It works the same for rats, Menagerie machines (they share the rat's movement code), loose cheese and Moon Cheese (they share the loose-pickup code). A rat holding forward just goes back to running speed; ice still lets things glide; a dash or a wall spring's shove ends the skid. New tunable `ANGLE_SPRING_SKID` (34 blocks/s each second) | `scripts/core/config.gd`, `scripts/actors/rat.gd`, `scripts/match/match.gd` |
+| Test `angle_spring`: a rat with no input, a rat holding forward, a machine, loose cheese and Moon Cheese all stop (or are back to running speed) within a block and a half of where they land | `tests/test_runner.gd` |
+| The Wall Spring's four-sides change below applies the same way to rats, machines, loose cheese and Moon Cheese | |
+
 ## Unreleased - Wall Spring: four sides only (`printer`)
 
 | Change | Files |

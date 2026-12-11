@@ -84,6 +84,7 @@ class Pickup:
 	var hot_until: Dictionary = {}   # (authority) rat id -> m.time its next "HOT!" puff may show
 	var moon_idle := -1.0      # seconds until an untouched moon cheese crumbles (-1: never; sent to clients)
 	var wall_cd := 0.0         # (authority) a wall spring just shoved it: not again for a moment
+	var skid := false          # (authority) thrown by an Angle Spring: brakes hard when it lands
 	# the transport gizmos (RubeSystem)
 	var rig := false           # (authority) a Scissor Grabber or Sticky Hand holds it: no physics, nobody collects it
 	var fan := Vector3i(-9999, 0, 0)   # (authority) the Desk Fan whose stream it is in
@@ -1281,6 +1282,7 @@ func _pickup_wall_springs(p: Pickup) -> void:
 		var out := hv + push * into + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
 		p.vel = Vector3(out.x, maxf(p.vel.y, 0.0) + 5.5, out.z)
 		p.wall_cd = 0.5
+		p.skid = false
 		fx.emit("spring", p.pos, null)
 		CheeseExpress.touch(self, p, w, int(gizmo_team.get(w, -1)))
 		return
@@ -2648,6 +2650,7 @@ func _step_pickups(dt: float) -> void:
 				# an Angle Spring: up and out, the way it was aimed
 				p.vel = Blocks.angle_spring_dir(below) * Config.ANGLE_SPRING_OUT \
 					+ Vector3(0, Config.ANGLE_SPRING_UP * (Config.SUPER_SPRING if has_mutator("super_springs") else 1.0), 0)
+				p.skid = true
 				var ac := Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
 				np.y = p.pos.y
 				fx.emit("spring", p.pos, null)
@@ -2677,9 +2680,13 @@ func _step_pickups(dt: float) -> void:
 					CheeseExpress.touch_belt(self, p, under, int(gizmo_team.get(under, -1)))
 				else:
 					var grip := Config.ICE_GRIP if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end
+					if p.skid and below != Blocks.ICE:
+						grip = maxf(grip, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid, like rats
 					var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2.ZERO, grip * dt)
 					p.vel.x = hv.x
 					p.vel.z = hv.y
+					if hv.length() < 0.05:
+						p.skid = false
 				# a spring right beside it flings it up and away, like it does rats
 				var beside: Variant = _spring_beside(Vector3i(floori(p.pos.x), floori(np.y), floori(p.pos.z)))
 				if beside != null:
@@ -2695,6 +2702,7 @@ func _step_pickups(dt: float) -> void:
 					p.vel.x = -signf(np.x - p.pos.x) * (Config.WALL_SPRING_SPEED + absf(p.vel.x) * Config.WALL_SPRING_KEEP)
 					p.vel.y = maxf(p.vel.y, 5.5)
 					p.wall_cd = 0.5
+					p.skid = false
 					fx.emit("spring", p.pos, null)
 					var wx := Vector3i(Vector3(np.x, np.y, p.pos.z).floor())
 					CheeseExpress.touch(self, p, wx, int(gizmo_team.get(wx, -1)))
@@ -2706,6 +2714,7 @@ func _step_pickups(dt: float) -> void:
 					p.vel.z = -signf(np.z - p.pos.z) * (Config.WALL_SPRING_SPEED + absf(p.vel.z) * Config.WALL_SPRING_KEEP)
 					p.vel.y = maxf(p.vel.y, 5.5)
 					p.wall_cd = 0.5
+					p.skid = false
 					fx.emit("spring", p.pos, null)
 					var wz := Vector3i(Vector3(np.x, np.y, np.z).floor())
 					CheeseExpress.touch(self, p, wz, int(gizmo_team.get(wz, -1)))

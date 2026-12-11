@@ -1175,6 +1175,54 @@ func test_angle_spring() -> void:
 			break
 	check(top > 2.0 and top < 4.5, "it throws a rat up (%.1f blocks)" % top)
 	check(landed_x > 5.0 and landed_x < 13.0 and absf(r.position.z - (pad.z + 0.5)) < 0.6, "and out along its direction (%.1f blocks, %.2f off line)" % [landed_x, r.position.z - (pad.z + 0.5)])
+	# landing: a short skid (about a block and a half at most), not a long slide;
+	# the same for a rat holding forward (only the speed over running bleeds off),
+	# a machine, loose cheese and Moon Cheese
+	run(m, 1.0)
+	var skid := r.position.x - (pad.x + 0.5) - landed_x
+	check(skid < 1.5 and Vector3(r.vel.x, 0, r.vel.z).length() < 0.1, "a rat skids to a stop (%.2f blocks)" % skid)
+	r.position = Vector3(pad) + Vector3(0.5, 1.6, 0.5)
+	r.vel = Vector3.ZERO
+	r.wish = Vector3(1, 0, 0)
+	var run_land := -1.0
+	var run_skid := -1.0
+	for i in 240:
+		m.step(DT)
+		if i > 30 and r.on_floor and run_land < 0.0:
+			run_land = r.position.x
+		if run_land >= 0.0 and Vector3(r.vel.x, 0, r.vel.z).length() <= r.move_speed() + 0.6:
+			run_skid = r.position.x - run_land
+			break
+	check(run_skid >= 0.0 and run_skid < 1.5, "holding forward, it is back to running speed within a block and a half (%.2f)" % run_skid)
+	r.wish = Vector3.ZERO
+	r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)
+	r.vel = Vector3.ZERO
+	var mob := Automaton.new()
+	mob.setup_auto(m.world, 7, MenagerieSystem.ROSTER.keys()[0])
+	mob.position = Vector3(pad) + Vector3(0.5, 1.6, 0.5)
+	var mob_land := -1.0
+	var mob_skid := -1.0
+	for i in 300:
+		mob.step(DT)
+		if i > 30 and mob.on_floor and mob_land < 0.0:
+			mob_land = mob.position.x
+		if mob_land >= 0.0 and Vector3(mob.vel.x, 0, mob.vel.z).length() <= mob.move_speed() + 0.6:
+			mob_skid = mob.position.x - mob_land
+			break
+	check(mob_land > pad.x + 5.0 and mob_skid >= 0.0 and mob_skid < 1.5, "a machine is thrown too, and skids just as short (%.2f)" % mob_skid)
+	for kind: String in ["cheese", "moon"]:
+		var sk := m.spawn_pickup(kind, Vector3(pad) + Vector3(0.5, 1.6, 0.5), Vector3.ZERO)
+		sk.lock_id = r.id
+		sk.lock_t = 99.0
+		var sl := -1.0
+		for i in 300:
+			m.step(DT)
+			if i > 20 and sl < 0.0 and absf(sk.vel.y) < 0.2 and sk.pos.y < pad.y + 0.6:
+				sl = sk.pos.x
+			if sl >= 0.0 and Vector3(sk.vel.x, 0, sk.vel.z).length() < 0.1:
+				break
+		check(sl > pad.x + 5.0 and sk.pos.x - sl < 1.6, "%s skids to a stop within a block and a half (%.2f)" % [kind, sk.pos.x - sl])
+		m.pickups.erase(sk)
 	# loose cheese: thrown the same way, and it starts a Cheese Express run
 	var c := m.spawn_pickup("cheese", Vector3(pad) + Vector3(0.5, 1.6, 0.5), Vector3.ZERO)
 	c.lock_id = r.id

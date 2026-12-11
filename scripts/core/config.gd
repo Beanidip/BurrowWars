@@ -28,6 +28,7 @@ const SPRING_SIDE_SPEED := 12.0   # springs fling loose cheese lying right next 
 const ANGLE_SPRING_UP := 12.0     # an Angle Spring throws what lands on it up this fast (x Super Springs)...
 const ANGLE_SPRING_OUT := 10.0    # ...and this fast toward the edge it was aimed at (about 9 blocks out, 3 up)
 const ANGLE_SPRING_KEEP := 0.5    # share of the speed you already had that way it adds on top
+const ANGLE_SPRING_SKID := 34.0   # after an Angle Spring throw: how hard rats, machines and loose cheese brake on landing (blocks/s each second; about a block and a half of skid)
 const WALL_SPRING_SPEED := 13.0   # a wall spring shoves anyone within a block of it this hard
 ## Setup Phase (a modifier)
 const SETUP_TIME := 75.0           # seconds of setup before the wall comes down (a match runs 4-8 minutes)
