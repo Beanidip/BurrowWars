@@ -92,26 +92,29 @@ func _ready() -> void:
 		await snap("before_fold", out, 20)
 		Engine.time_scale = 0.0
 		view.fold(a, sprite)
-		sprite.visible = false   # (the real rat is already at the exit)
 		var i := 0
-		for dt: float in [0.05, 0.07, 0.07, 0.1]:
-			view._step_anims(dt)
+		var prev := 0.0
+		for k: float in [0.07, 0.24, 0.4, 0.55, 0.62, 0.78, 0.9]:
+			sprite._fold_t = k * Config.TELE_FOLD
+			view._step_anims(k * Config.TELE_FOLD - prev)
+			prev = k * Config.TELE_FOLD
 			i += 1
 			await snap("fold_%d" % i, out, 3)
-		view._step_anims(0.3)
+		view._step_anims(1.0)
+		sprite._fold_t = -1.0
 		Engine.time_scale = 1.0
 		mate.position = Vector3(b) + Vector3(0.5, 0, 0.5)
 		look(Vector3(x0 + 0.5, gy + 1.3, z0 + 5.6), Vector3(x0 + 0.5, gy + 0.45, z0 + 3.5))
 		await snap("before_print", out, 20)
 		Engine.time_scale = 0.0
-		sprite.visible = true
 		view.print_out(b)
 		sprite.unfold()
 		i = 0
-		for dt: float in [0.06, 0.06, 0.07, 0.07, 0.1]:
-			view._step_anims(dt)
-			sprite._unfold_t = maxf(sprite._unfold_t - dt, 0.0001)
-			sprite._process(0.0)
+		prev = 0.0
+		for k: float in [0.15, 0.3, 0.4, 0.5, 0.6, 0.72, 0.85]:
+			sprite._unfold_t = k * Config.TELE_PRINT
+			view._step_anims(k * Config.TELE_PRINT - prev)
+			prev = k * Config.TELE_PRINT
 			i += 1
 			await snap("print_%d" % i, out, 3)
 		Engine.time_scale = 1.0

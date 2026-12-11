@@ -462,29 +462,49 @@ def mm_slam(rng: random.Random) -> np.ndarray:
 
 # ---------------------------------------------------------------- the office-printer teleporter
 
+def _crease(rng: random.Random, dur: float = 0.06) -> np.ndarray:
+    """One crisp paper fold: a short bright crinkle with a soft thump."""
+    m = int(dur * RATE)
+    tt = np.arange(m) / RATE
+    crinkle = highpass(noise(rng, m), 3000) * np.exp(-tt / 0.012) * 0.7
+    thump = lowpass(noise(rng, m), 400) * np.exp(-tt / 0.02) * 0.5
+    return crinkle + thump
+
+
 def printer_scan(rng: random.Random) -> np.ndarray:
-    """The entrance printer takes a folded rat: two fax beeps over a paper-feed whir."""
-    n = int(0.42 * RATE)
+    """The entrance printer takes the rat: three crisp paper folds, two fax
+    beeps, then the paper-feed whir as the envelope slips into the slot."""
+    n = int(0.85 * RATE)
     t = np.arange(n) / RATE
     out = np.zeros(n)
-    for at, f in ((0.0, 1400.0), (0.09, 2100.0)):
-        b = tone(f, 0.07, "square") * env_ad(0.07, 0.004, 0.02) * 0.35
+    for at in (0.11, 0.26, 0.39):
+        place(out, _crease(rng), at, 1.0)
+    for at, f in ((0.3, 1400.0), (0.39, 2100.0)):
+        b = tone(f, 0.07, "square") * env_ad(0.07, 0.004, 0.02) * 0.3
         place(out, lowpass(b, 5000), at, 1.0)
     whir = lowpass(noise(rng, n), 900) * (0.6 + 0.4 * np.sin(2 * math.pi * 38 * t)) * 0.9
-    motor = tone(140.0 + 60.0 * np.clip((t - 0.12) / 0.2, 0, 1), 0.42, "saw") * 0.18
-    env = np.clip((t - 0.1) / 0.04, 0, 1) * np.clip((0.42 - t) / 0.08, 0, 1)
+    motor = tone(140.0 + 60.0 * np.clip((t - 0.5) / 0.2, 0, 1), 0.85, "saw") * 0.18
+    env = np.clip((t - 0.48) / 0.05, 0, 1) * np.clip((0.85 - t) / 0.1, 0, 1)
     return out + (lowpass(motor, 1200) + whir) * env
 
 
 def printer_out(rng: random.Random) -> np.ndarray:
-    """The exit printer hands the rat out: a quick zip of paper and a tray clack."""
-    n = int(0.32 * RATE)
+    """The exit printer hands the rat out: a motor chug, a zip of paper and a
+    tray clack, then the envelope unfolds (two creases) with a springy pop."""
+    n = int(0.75 * RATE)
     t = np.arange(n) / RATE
-    zip_env = np.clip(t / 0.01, 0, 1) * np.clip((0.16 - t) / 0.04, 0, 1)
-    zipper = highpass(noise(rng, n), 2500) * (0.5 + 0.5 * np.sin(2 * math.pi * (60 + 240 * t) * t)) * zip_env * 0.8
-    out = zipper
+    out = np.zeros(n)
+    chug = lowpass(noise(rng, n), 700) * (0.5 + 0.5 * np.sign(np.sin(2 * math.pi * 14 * t))) * 0.5
+    out += chug * np.clip(t / 0.02, 0, 1) * np.clip((0.22 - t) / 0.04, 0, 1)
+    zip_env = np.clip((t - 0.1) / 0.01, 0, 1) * np.clip((0.24 - t) / 0.04, 0, 1)
+    out += highpass(noise(rng, n), 2500) * (0.5 + 0.5 * np.sin(2 * math.pi * (60 + 240 * t) * t)) * zip_env * 0.8
     clack = metal(900.0, 0.12, 0.03) * 0.5 + lowpass(noise(rng, int(0.12 * RATE)), 2000) * np.exp(-np.arange(int(0.12 * RATE)) / RATE / 0.012)
-    place(out, clack, 0.17, 1.0)
+    place(out, clack, 0.22, 1.0)
+    for at in (0.27, 0.37):
+        place(out, _crease(rng) * 0.8, at, 1.0)
+    tt = np.arange(int(0.2 * RATE)) / RATE
+    pop = tone(330.0 + 260.0 * np.exp(-tt / 0.03), 0.2) * np.exp(-tt / 0.06) * 0.5
+    place(out, pop, 0.46, 1.0)
     return out
 
 

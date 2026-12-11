@@ -13,9 +13,9 @@ extends Node3D
 ## the tele_* fx (MatchView). Presentation only. Nothing strobes: the jam
 ## pulse is under 1 Hz.
 
-const FOLD_TIME := 0.35        # the entrance: fold, fold, slip in
-const SCAN_TIME := 0.15        # the scan bar's sweep across the glass
-const SLIDE_TIME := 0.12       # the exit: the folded sheet slides out (then the rat unfolds, RatSprite.UNFOLD_TIME)
+const SCAN_FROM := 0.38        # the entrance: the scan bar starts this far into the fold (share of Config.TELE_FOLD)...
+const SCAN_TIME := 0.36        # ...and sweeps the glass and back in this long
+const SLIDE_SHARE := 0.3       # the exit: the folded sheet slides out over this share of Config.TELE_PRINT (then the rat unfolds: RatSprite.unfold)
 const JAM_TIME := 1.8          # the red LED after a paper jam
 const JAM_HZ := 0.7            # (a slow, calm pulse)
 
@@ -125,11 +125,13 @@ func jam(cell: Vector3i) -> void:
 
 
 func fold(cell: Vector3i, sprite: RatSprite) -> void:
-	## The entrance: the rat's card folds in two, then in from the sides, and
-	## slips into the printer; a scan bar sweeps the glass meanwhile.
+	## The entrance: the rat's own card folds up like origami and slips into
+	## the slot (RatSprite.fold); a green scan bar sweeps the glass and back
+	## once it's folded.
+	if sprite != null and is_instance_valid(sprite):
+		sprite.fold()
 	var f := PrinterModel.facing(cell)
 	var base := Vector3(cell)
-	# the scan bar, front of the glass to the back
 	var bar := MeshInstance3D.new()
 	bar.mesh = _bar_mesh
 	bar.material_override = _mat("scan")
@@ -138,30 +140,10 @@ func fold(cell: Vector3i, sprite: RatSprite) -> void:
 	var from := base + PrinterModel.turn(Vector3(0.5, y, PrinterModel.GLASS_MIN.z), f)
 	var to := base + PrinterModel.turn(Vector3(0.5, y, PrinterModel.GLASS_MAX.z), f)
 	bar.rotation.y = -f * PI / 2.0
+	bar.scale = Vector3.ONE * 0.001
 	add_child(bar)
 	bar.position = from
-	_anims.append(["scan", bar, 0.0, from, to, null])
-	# the folding card: a copy of the rat's card as it looked a moment ago
-	if sprite == null or not is_instance_valid(sprite) or sprite.texture == null:
-		return
-	var card := Sprite3D.new()
-	card.billboard = sprite.billboard
-	card.texture_filter = sprite.texture_filter
-	card.alpha_cut = sprite.alpha_cut
-	card.shaded = false
-	card.pixel_size = sprite.pixel_size
-	card.centered = true
-	card.offset = sprite.offset
-	card.region_enabled = true
-	card.region_rect = sprite.region_rect
-	card.texture = sprite.texture
-	card.flip_h = sprite.flip_h
-	if sprite.material_override != null:
-		card.material_override = sprite.material_override.duplicate()   # (same shader: no compile; frozen on this frame)
-	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(card)
-	card.position = base + Vector3(0.5, PrinterModel.TOP, 0.5)
-	_anims.append(["fold", card, 0.0, card.position, null, null])
+	_anims.append(["scan", bar, -SCAN_FROM * Config.TELE_FOLD, from, to, null])   # (waits its turn)
 
 
 func print_out(cell: Vector3i) -> void:
@@ -191,24 +173,20 @@ func _step_anims(delta: float) -> void:
 		if not done:
 			match String(a[0]):
 				"scan":
-					var k := clampf(t / SCAN_TIME, 0.0, 1.0)
-					node.position = (a[3] as Vector3).lerp(a[4], k)
-					node.scale = Vector3.ONE * (1.0 - smoothstep(SCAN_TIME, SCAN_TIME + 0.08, t) * 0.99)
-					done = t >= SCAN_TIME + 0.08
-				"fold":
-					# 1: folds in two (top down to the feet), 2: the sides fold in,
-					# 3: the folded packet slips down into the slot
-					var c1 := smoothstep(0.0, 0.1, t)
-					var c2 := smoothstep(0.1, 0.2, t)
-					var c3 := smoothstep(0.2, FOLD_TIME, t)
-					node.scale = Vector3(1.0 - 0.65 * c2 - 0.3 * c3, 1.0 - 0.55 * c1 - 0.4 * c3, 1.0)
-					node.position = (a[3] as Vector3) - Vector3(0, 0.22 * c3, 0)
-					done = t >= FOLD_TIME
+					if t < 0.0:
+						node.scale = Vector3.ONE * 0.001
+					else:
+						var k := clampf(t / SCAN_TIME, 0.0, 1.0)
+						node.position = (a[3] as Vector3).lerp(a[4], sin(k * PI))   # (across the glass and back)
+						node.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(SCAN_TIME, SCAN_TIME + 0.06, t)), 0.001)
+					done = t >= SCAN_TIME + 0.06
 				"slide":
-					var k := smoothstep(0.0, SLIDE_TIME, t)
+					var slide := SLIDE_SHARE * Config.TELE_PRINT
+					var k := smoothstep(0.0, slide, t)
 					node.position = (a[3] as Vector3).lerp(a[4], k)
-					node.scale = Vector3.ONE * (1.0 - smoothstep(SLIDE_TIME, SLIDE_TIME + 0.06, t) * 0.99)
-					done = t >= SLIDE_TIME + 0.06
+					node.position.y += sin(clampf(t / slide, 0.0, 1.0) * PI * 6.0) * 0.006 * (1.0 - k)   # (the printer chugs it out)
+					node.scale = Vector3.ONE * maxf(1.0 - smoothstep(slide, slide + 0.06, t), 0.001)
+					done = t >= slide + 0.06
 		if done:
 			if is_instance_valid(node):
 				node.queue_free()

@@ -188,8 +188,8 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	if not ac.allow(id, "input"):
 		inputs["dropped"] += 1
 		return
-	if rat.held_by >= 0 or rat.in_barrel >= 0:
-		return   # carried (Grapple Gloves) or in a cannon's barrel: the server moves this rat, whatever its game says
+	if rat.held_by >= 0 or rat.in_barrel >= 0 or rat.printing > 0.0:
+		return   # going through a printer, carried (Grapple Gloves) or in a cannon's barrel: the server moves this rat, whatever its game says
 	if int(pkt.get("k", -1)) != rat.net_kick:
 		inputs["stale"] += 1
 		return   # sent before the player saw our last correction: stale
@@ -265,7 +265,7 @@ func _send_kick(id: int, rat: Rat) -> void:
 	ac.reset(id, rat)   # wherever the server put the rat is legal, at the speed it gave it
 	if Net.connected(id):
 		Net._s_kick.rpc_id(id, {"k": rat.net_kick, "p": rat.position, "v": rat.vel, "st": rat.stun, "kn": rat.knock,
-			"sl": rat.slow, "sa": rat.stamina, "fl": rat.flying, "ib": rat.in_barrel})
+			"sl": rat.slow, "sa": rat.stamina, "fl": rat.flying, "ib": rat.in_barrel, "pr": rat.printing})
 
 
 static func max_speed(rat: Rat) -> float:
@@ -675,6 +675,6 @@ func _snapshot(with_names := false) -> Dictionary:
 func _private(r: Rat) -> Dictionary:
 	return {"ad": Net.admins.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
-		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "ho": [r.held_obj, r.held_uid],
+		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "pr": r.printing, "ho": [r.held_obj, r.held_uid],
 		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
 		"hl": [r.haul, r.haul_tired]}

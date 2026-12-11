@@ -654,6 +654,17 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 				_magnet(r, dt)
 				r.magnet_fired = false
 		return
+	if r.printing > 0.0:
+		# going through a printer (teleporter): held still until printed out
+		r.jump_pressed = false
+		r.dash_pressed = false
+		r.wish = Vector3.ZERO
+		r.vel = Vector3.ZERO
+		if replica:
+			r.printing = maxf(0.0, r.printing - dt)   # (our own game counts down too; the server's word comes in a kick)
+		else:
+			r.step_timers(dt)
+		return
 	if r.held_by >= 0:
 		# carried: jumping is for breaking free; an online player rides over the carrier
 		if replica:
@@ -1620,6 +1631,11 @@ func tele_pads() -> Array:
 func _tele_check(r: Rat, dt: float) -> void:
 	## Stand still on a charged entrance of your team for Config.TELE_WAIT s
 	## and you're sent to its owner's exit. One way; cheese can't come along.
+	## The trip takes a moment: folded into the scanner (TELE_FOLD), then
+	## printed out of the exit (TELE_PRINT), held still for both.
+	if r.printing > 0.0:
+		_tele_trip(r, dt)
+		return
 	var cell := Vector3i(floori(r.position.x), floori(r.position.y + 0.2), floori(r.position.z))
 	var id := world.get_cell(cell)
 	if over or r.flying or r.held_by >= 0 or not Blocks.is_tele_in(id) or Blocks.tele_team(id) != r.team or not tele_owner.has(cell):
@@ -1657,14 +1673,37 @@ func _tele_check(r: Rat, dt: float) -> void:
 		tell(r, "The exit is blocked")
 		return
 	siege.release(r)
-	fx.emit("tele_go", r.position, [r.team, r.id, cell])   # (the view folds that rat's card into the printer)
-	r.position = to
+	r.position = Vector3(cell.x + 0.5, r.position.y, cell.z + 0.5)   # (onto the middle of the glass)
 	r.vel = Vector3.ZERO
 	r.knock = 0.0
-	r.on_floor = false
+	r.printing = Config.TELE_FOLD + Config.TELE_PRINT
+	r.print_from = cell
+	r.print_exit = Vector3i(exit)
+	r.net_dirty = true
 	tele_charge[cell] = Config.TELE_CHARGE
 	_tele_wait[r.id] = -1.0          # step off and back on for the next trip
-	fx.emit("tele_arrive", to, [r.team, r.id, Vector3i(exit)])
+	fx.emit("tele_go", r.position, [r.team, r.id, cell])   # (the view folds that rat's card into the printer)
+
+
+func _tele_trip(r: Rat, dt: float) -> void:
+	## A rat on its way through a printer: still while it folds into the
+	## scanner, then moved to the exit and still while it's printed out.
+	var before := r.printing
+	r.printing = maxf(0.0, r.printing - dt)
+	r.vel = Vector3.ZERO
+	if before > Config.TELE_PRINT and r.printing <= Config.TELE_PRINT:
+		var to := Vector3(r.print_exit) + Vector3(0.5, 0.02, 0.5)
+		var out := r.print_exit
+		if not tele_owner.has(r.print_exit) or r.blocked_at(to):
+			out = r.print_from     # the exit was dug up or filled in meanwhile: back out of the scanner
+			tell(r, "The exit is blocked")
+		else:
+			r.position = to
+			r.on_floor = false
+		r.net_dirty = true
+		fx.emit("tele_arrive", r.position, [r.team, r.id, out])
+	if r.printing <= 0.0:
+		r.net_dirty = true         # (free to move: its player's game is told)
 
 
 func _is_floor_material(cell: Vector3i) -> bool:
@@ -2173,6 +2212,7 @@ func respawn(rat: Rat) -> void:
 		return
 	if menagerie.downed.has(rat.id):
 		return
+	rat.printing = 0.0   # (a trip through a printer ends here)
 	siege.release(rat)
 	release_grip(rat)
 	drop_everything(rat)
@@ -2203,6 +2243,7 @@ func release_grip(rat: Rat) -> void:
 func send_home(rat: Rat) -> void:
 	## Back to base, keeping everything (the Cat Attack: the cheese already
 	## fell where the rat was squished).
+	rat.printing = 0.0
 	siege.release(rat)
 	release_grip(rat)
 	rat.position = spawn_point(rat.team, rat.id % 16)

@@ -4685,8 +4685,14 @@ func test_teleporters() -> void:
 	stand_on(m, mate, a, 0.2)
 	check(mate.position.distance_to(Vector3(a) + Vector3(0.5, 0, 0.5)) < 0.2, "not at once: you stand on it a moment")
 	run(m, Config.TELE_WAIT)
-	check(mate.position.distance_to(Vector3(b) + Vector3(0.5, 0, 0.5)) < 0.3 and kinds.has("tele_go") and kinds.has("tele_arrive"),
-		"a teammate on the entrance pops out at the exit")
+	check(mate.printing > Config.TELE_PRINT and mate.position.distance_to(Vector3(a) + Vector3(0.5, 0, 0.5)) < 0.2 and kinds.has("tele_go"),
+		"then it takes you in: held on the glass while you fold up (%.2f s left)" % mate.printing)
+	mate.wish = Vector3(1, 0, 0)
+	run(m, Config.TELE_FOLD)
+	check(mate.position.distance_to(Vector3(b) + Vector3(0.5, 0, 0.5)) < 0.3 and kinds.has("tele_arrive") and mate.printing > 0.0,
+		"a teammate on the entrance comes out at the exit, still being printed")
+	run(m, Config.TELE_PRINT)
+	check(mate.printing == 0.0 and mate.position.distance_to(Vector3(b) + Vector3(0.5, 0, 0.5)) < 0.3, "then free to go")
 	run(m, 1.0)
 	check(mate.position.distance_to(Vector3(b) + Vector3(0.5, 0, 0.5)) < 0.3, "one way: the exit sends nobody back")
 	# it recharges
@@ -4698,7 +4704,7 @@ func test_teleporters() -> void:
 	check(not ready_pad.call(), "the entrance recharges after a trip")
 	stand_on(m, mate, a, Config.TELE_WAIT + 0.5)
 	check(mate.position.distance_to(Vector3(a) + Vector3(0.5, 0, 0.5)) < 0.3, "and sends nobody while it does")
-	run(m, Config.TELE_CHARGE)
+	run(m, Config.TELE_CHARGE + Config.TELE_FOLD + Config.TELE_PRINT)
 	check(not ready_pad.call() and mate.position.distance_to(Vector3(b) + Vector3(0.5, 0, 0.5)) < 0.3, "once charged it sends whoever waits on it")
 	# the owner uses it too; the other team can't
 	stand_on(m, foe, a, Config.TELE_CHARGE + 1.0)
@@ -4713,7 +4719,7 @@ func test_teleporters() -> void:
 	mate.carried = 0
 	mate.position = Vector3(ARENA) + Vector3(6.5, 0, -6.5)
 	run(m, 0.1)
-	stand_on(m, mate, a, Config.TELE_WAIT + 0.2)
+	stand_on(m, mate, a, Config.TELE_WAIT + 0.2 + Config.TELE_FOLD + Config.TELE_PRINT)
 	check(mate.position.distance_to(Vector3(b) + Vector3(0.5, 0, 0.5)) < 0.3, "without it, off you go")
 	# a blocked exit
 	m.world.set_block(b + Vector3i(0, 1, 0), Blocks.STONE)
@@ -4761,13 +4767,16 @@ func test_teleporters() -> void:
 	mate.position = Vector3(a) + Vector3(0.5, 0, 0.5)
 	mate.vel = Vector3.ZERO
 	var moved := false
-	for i in int((Config.TELE_WAIT + 0.3) / DT):
+	for i in int((Config.TELE_WAIT + 0.3 + Config.TELE_FOLD) / DT):
 		m.step(DT)
-		if Match.net_state(mate) != mate.net_pre:
-			moved = true
+		if mate.position.distance_to(Vector3(b) + Vector3(0.5, 0, 0.5)) < 0.3:
+			moved = mate.net_dirty or Match.net_state(mate) != mate.net_pre
 			break
-		mate.position = Vector3(a) + Vector3(0.5, 0, 0.5)   # (their game keeps them standing there)
+		if mate.printing <= 0.0:
+			mate.position = Vector3(a) + Vector3(0.5, 0, 0.5)   # (their game keeps them standing there)
 	check(moved and mate.position.distance_to(Vector3(b) + Vector3(0.5, 0, 0.5)) < 0.3, "a remote player is sent too, and told so")
+	run(m, Config.TELE_PRINT + 0.1)
+	check(mate.printing == 0.0, "and let go on the server once it's printed out")
 	mate.net_peer = 0
 	var ns := NetServer.new()
 	ns.m = m
@@ -13358,7 +13367,7 @@ func test_printer_teleporter() -> void:
 	add_child(view)
 	view._process(0.2)
 	check(view.led_state(a) == "ready" and view.led_state(b) == "exit", "a charged entrance's LED is cyan, the exit's warm (%s, %s)" % [view.led_state(a), view.led_state(b)])
-	stand_on(m, mate, a, Config.TELE_WAIT + 0.1)
+	stand_on(m, mate, a, Config.TELE_WAIT + 0.1 + Config.TELE_FOLD + Config.TELE_PRINT)
 	var go: Array = []
 	var arrive: Array = []
 	for e: Array in events:
@@ -13376,21 +13385,35 @@ func test_printer_teleporter() -> void:
 	sprite.texture = PlaceholderTexture2D.new()
 	view.fold(a, sprite)
 	view.print_out(b)
-	check(view.busy() == 3, "a fold, a scan bar and a sheet sliding out (%d)" % view.busy())
-	for i in 30:
+	check(view.busy() == 2 and sprite.folding(), "the card folds, a scan bar waits its turn, a sheet slides out (%d)" % view.busy())
+	for i in int((Config.TELE_FOLD + 0.2) / (1.0 / 60.0)):
 		view._process(1.0 / 60.0)
-	check(view.busy() == 0, "all done in half a second: nothing left behind")
-	sprite.unfold()
-	var first := sprite.unfold_scale()
+	check(view.busy() == 0, "all done once the fold is: nothing left behind")
+	# the fold: a hop, three creases, gone into the slot
+	var hop := RatSprite.fold_scale(Config.TELE_FOLD * 0.07)
+	var creased := RatSprite.fold_scale(Config.TELE_FOLD * 0.55)
+	var gone := RatSprite.fold_scale(Config.TELE_FOLD)
+	check(hop.y > 1.05 and creased.x < 0.5 and creased.y < 0.5 and gone.x < 0.1 and gone.y < 0.01 and gone.z < -0.2,
+		"the card hops up, creases small and slips down into the slot (%s %s %s)" % [hop, creased, gone])
+	var steps := 0
+	var last := RatSprite.fold_scale(0.0)
+	for i in 50:
+		var f := RatSprite.fold_scale(Config.TELE_FOLD * i / 49.0)
+		if f.x * f.y < last.x * last.y - 0.04:
+			steps += 1
+		last = f
+	check(steps >= 6, "it takes its time: shrinks over many frames, not all at once (%d)" % steps)
+	# the print-out: hidden in the tray, pops up, opens past full size, settles
+	var first := RatSprite.unfold_scale(0.0)
 	var biggest := 0.0
 	var t := 0.0
-	while t < RatSprite.UNFOLD_TIME + 0.05:
-		sprite._unfold_t = maxf(RatSprite.UNFOLD_TIME - t, 0.0)
-		biggest = maxf(biggest, sprite.unfold_scale().x)
+	while t < Config.TELE_PRINT:
+		biggest = maxf(biggest, RatSprite.unfold_scale(t).y)
 		t += 1.0 / 60.0
-	sprite._unfold_t = 0.0
-	check(first.x < 0.4 and first.y < 0.2 and biggest > 1.05 and sprite.unfold_scale() == Vector2.ONE,
-		"the rat comes out folded small, pops a touch past full size, and ends exactly full size")
+	var end_s := RatSprite.unfold_scale(Config.TELE_PRINT)
+	check(first.x < 0.01 and biggest > 1.08 and absf(end_s.x - 1.0) < 0.02 and absf(end_s.y - 1.0) < 0.02 and absf(end_s.z) < 0.01,
+		"the rat comes out of the tray folded, springs past full size, and ends exactly full size (%.2f, %s)" % [biggest, end_s])
+	check(Config.TELE_FOLD + Config.TELE_PRINT >= 1.2, "a trip takes a little while (%.1f s)" % (Config.TELE_FOLD + Config.TELE_PRINT))
 	# cheese jams the printer
 	events.clear()
 	mate.carried = 1

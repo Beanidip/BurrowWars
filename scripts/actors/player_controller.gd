@@ -252,6 +252,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if rat.operating != -1:
 		return   # at the controls: only aim, fire (polled) and leave
+	if rat.printing > 0.0:
+		return   # going through a printer: just look around
 	if rat.in_barrel != -1:
 		if event.is_action_pressed("jump"):
 			rat.jump_pressed = true   # (climbs out)
@@ -1413,7 +1415,7 @@ func _physics_body(delta: float) -> void:
 		if firing:
 			m.siege.fire(rat)
 		return
-	if rat.in_barrel != -1:
+	if rat.in_barrel != -1 or rat.printing > 0.0:
 		rat.wish = Vector3.ZERO
 		rat.jump_held = false
 		rat.down_held = false

@@ -397,6 +397,7 @@ func on_private(p: Dictionary) -> void:
 		r.gear_cd = float(p["gc"])   # (the gloves' cooldown is the server's: a drop or break-free starts it there)
 	r.held_by = int(p.get("hb", r.held_by))
 	r.in_barrel = int(p.get("ib", r.in_barrel))
+	r.printing = float(p.get("pr", r.printing))
 	var ho: Variant = p.get("ho")
 	if ho is Array and (ho as Array).size() == 2:
 		r.held_obj = str(ho[0])
@@ -420,6 +421,7 @@ func on_kick(k: Dictionary) -> void:
 	r.stamina = float(k["sa"])
 	r.flying = bool(k["fl"])
 	r.in_barrel = int(k.get("ib", r.in_barrel))
+	r.printing = float(k.get("pr", r.printing))
 	if r.knock > 0.0 or r.stun > 0.0:
 		r.on_floor = false
 

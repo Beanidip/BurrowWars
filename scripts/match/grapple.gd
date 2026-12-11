@@ -74,7 +74,7 @@ func try_grab(rat: Rat) -> String:
 	if thing != null:
 		best_d = minf(best_d, rat.center().distance_to(_thing_pos(thing)))
 	for t in m.rats:
-		if t == rat or t.team != rat.team or t.held_by >= 0 or t.holding >= 0 or t.operating != -1:
+		if t == rat or t.team != rat.team or t.held_by >= 0 or t.holding >= 0 or t.operating != -1 or t.printing > 0.0:
 			continue
 		var to := t.center() - rat.center()
 		var d := to.length()

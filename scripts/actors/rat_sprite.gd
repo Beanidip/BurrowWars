@@ -268,29 +268,66 @@ func _update_plane() -> void:
 	_plane.global_rotation = Vector3(-0.12, heading, sin(Time.get_ticks_msec() / 400.0) * 0.08)   # (nose a touch down, a gentle wobble)
 
 
-var _unfold_t := 0.0             # seconds left of coming out of a printer (folded, then unfolding)
-const UNFOLD_TIME := 0.30         # (the first SLIDE part is the folded sheet sliding out of the tray: TeleporterView)
-const UNFOLD_SLIDE := 0.12
+var _fold_t := -1.0               # seconds into folding up into a printer (-1: not folding)
+var _unfold_t := -1.0             # seconds into being printed out of one (-1: not)
+var _sink := 0.0                  # (the card's drop into the slot / rise out of the tray)
+var _inside_t := 0.0              # folded away inside a printer, waiting to be printed out
+
+
+func fold() -> void:
+	## Stepped onto a printer entrance: the card hops, creases three times
+	## like origami (top down, sides in, tucked into a little envelope) and
+	## slips into the slot (Config.TELE_FOLD in all).
+	_fold_t = 0.0
+	_unfold_t = -1.0
 
 
 func unfold() -> void:
-	## Printed out at a teleporter exit: the card starts folded small, opens
-	## up in two creases and pops to full size (moving all the while).
-	_unfold_t = UNFOLD_TIME
+	## Printed out of an exit: hidden while the sheet slides out of the tray,
+	## then the folded envelope pops up and opens crease by crease, springing
+	## past full size and wobbling still (Config.TELE_PRINT in all).
+	_unfold_t = 0.0
+	_fold_t = -1.0
+	_inside_t = 0.0
 
 
-func unfold_scale() -> Vector2:
-	## The card's (x, y) scale from the print-out right now (1, 1 when done).
-	if _unfold_t <= 0.0:
-		return Vector2.ONE
-	var t := UNFOLD_TIME - _unfold_t
-	if t < UNFOLD_SLIDE:
-		return Vector2(0.3, 0.12)                          # still folded, in the tray
-	var k := (t - UNFOLD_SLIDE) / (UNFOLD_TIME - UNFOLD_SLIDE)
-	var c1 := smoothstep(0.0, 0.45, k)                     # crease 1: opens upward
-	var c2 := smoothstep(0.35, 0.85, k)                    # crease 2: the sides open out
-	var pop := sin(clampf((k - 0.7) / 0.3, 0.0, 1.0) * PI) * 0.12   # a playful pop past full size
-	return Vector2(0.3 + 0.7 * c2 + pop, 0.12 + 0.88 * c1 + pop * 0.6)
+static func _ease(x: float) -> float:
+	## A crisp crease: quick, with a small overshoot past the fold.
+	x = clampf(x, 0.0, 1.0)
+	return x + sin(x * PI) * 0.18 * (1.0 - x)
+
+
+static func fold_scale(t: float) -> Vector3:
+	## (x scale, y scale, sink) of the card t seconds into folding up.
+	var k := t / Config.TELE_FOLD
+	var hop := sin(clampf(k / 0.14, 0.0, 1.0) * PI)                # anticipation: a little stretch up
+	var c1 := _ease((k - 0.14) / 0.18)                              # crease 1: the top folds down
+	var c2 := _ease((k - 0.32) / 0.16)                              # crease 2: the sides fold in
+	var c3 := _ease((k - 0.48) / 0.14)                              # crease 3: tucked into an envelope
+	var slip := smoothstep(0.66, 1.0, k)                           # into the slot
+	var sx := (1.0 - 0.08 * hop) * (1.0 - 0.58 * c2 - 0.14 * c3) * (1.0 - 0.85 * slip)
+	var sy := (1.0 + 0.16 * hop) * (1.0 - 0.52 * c1 - 0.22 * c3) * (1.0 - slip)
+	return Vector3(maxf(sx, 0.001), maxf(sy, 0.001), -0.35 * slip)
+
+
+static func unfold_scale(t: float) -> Vector3:
+	## (x scale, y scale, sink) of the card t seconds into being printed out.
+	var k := t / Config.TELE_PRINT
+	if k < 0.3:
+		return Vector3(0.001, 0.001, 0.0)                          # still inside: the sheet slides out of the tray
+	var rise := sin(clampf((k - 0.3) / 0.2, 0.0, 1.0) * PI) * 0.22   # the envelope hops up off the tray
+	var c1 := _ease((k - 0.32) / 0.14)                              # crease 1: the sides open
+	var c2 := _ease((k - 0.46) / 0.16)                              # crease 2: the top flips up
+	var settle := clampf((k - 0.62) / 0.38, 0.0, 1.0)
+	var pop := sin(settle * PI * 2.5) * 0.2 * (1.0 - settle)        # springs past full size, wobbles still
+	var sx := 0.22 + 0.5 * c1 + 0.28 * c2 + pop * 0.6
+	var sy := 0.2 + 0.8 * c2 + pop
+	return Vector3(sx, sy, rise)
+
+
+func folding() -> bool:
+	## The card is mid-fold or mid-print (tests).
+	return _fold_t >= 0.0 or _unfold_t >= 0.0
 
 
 func bounce() -> void:
@@ -484,11 +521,29 @@ func _paper(delta: float, side: bool) -> void:
 	if _flat_t > 0.0:
 		sx = 1.5
 		sy = 0.18   # (squished flat by the cat; scaled about the feet, it lies on the ground)
-	if _unfold_t > 0.0:
-		_unfold_t -= delta
-		var u := unfold_scale()
+	_sink = 0.0
+	if _fold_t >= 0.0:
+		_fold_t += delta
+		var f := fold_scale(_fold_t)
+		sx *= f.x
+		sy *= f.y
+		_sink = f.z
+		if _fold_t >= Config.TELE_FOLD:
+			_fold_t = -1.0
+			_inside_t = 0.6   # (inside the printer until it's printed out; a lost print-out gives up after a moment)
+	elif _unfold_t >= 0.0:
+		_unfold_t += delta
+		var u := unfold_scale(_unfold_t)
 		sx *= u.x
 		sy *= u.y
+		_sink = u.z
+		if _unfold_t >= Config.TELE_PRINT:
+			_unfold_t = -1.0
+	elif _inside_t > 0.0:
+		_inside_t -= delta
+		sx = 0.001
+		sy = 0.001
+	position.y += _sink
 	scale = Vector3(sx, sy, sx)
 	# contact shadow: stays on the floor, fades and shrinks with height
 	if rat.on_floor:
