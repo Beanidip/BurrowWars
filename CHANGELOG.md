@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - Office-printer teleporters (`printer`)
+
+| Change | Files |
+|---|---|
+| **Teleporters are now little office printers**: the entrance is a scanner (lid propped open, dark glass, feed tray), the exit a printer (output chute and tray with a printed sheet). Cardboard body, team tape, control panel; each pad faces one of four ways (from its cell). Drawn in the chunk mesh, so no extra draw calls | `scripts/world/printer_model.gd` (new), `scripts/world/chunk_mesher.gd` |
+| **Status LED** per printer: cyan on a charged entrance, dim while it recharges, magenta-amber on an exit, a calm red pulse (0.7 Hz) after a paper jam. Emissive only, no lights | `scripts/match/teleporter_view.gd` |
+| **Fold, scan, print**: stepping on an entrance folds the rat's card in two, then in from the sides, and slips it into the slot (0.35 s) while a green scan bar sweeps the glass (0.15 s), with a fax beep and feed whir. At the exit a folded sheet slides out of the tray (0.12 s) with a zip-clack and 4 paper scraps (none on Potato), and the rat unfolds from it with a pop (0.3 s). Visual only: the trip is still instant on the server | `teleporter_view.gd` (`fold`, `print_out`), `scripts/actors/rat_sprite.gd` (`unfold`), `scripts/match/match_view.gd` (`tele_go`, `tele_arrive`, `tele_no`) |
+| **Paper jam**: carrying cheese or a Giant Cheese Wheel onto an entrance shows "PAPER JAM! No cheese in the printer!" (or "...No Giant Cheese Wheels in the printer!") in your hand note, turns the LED red, plays a jam buzzer and bounces your card | `scripts/match/match.gd` (`_tele_check`), `match_view.gd` |
+| Printer icon and held model; sounds `printer_scan`, `printer_out`, `printer_jam`; the printer materials are compiled during loading | `tools/make_icons.py`, `assets/icons/icons.png`, `scripts/actors/paw_props.gd`, `tools/make_sfx.py`, `assets/sfx/printer_*.wav`, `game_session.gd` `_warm_shaders` |
+| Test `printer_teleporter`; dev shot `tests/dev/printer_shot.tscn` | `tests/test_runner.gd`, `tests/dev/printer_shot.gd` |
+
 ## Unreleased - Hand-drawn crumple sheets; hold to repeat (`a1-sauce`)
 
 | Change | Files |

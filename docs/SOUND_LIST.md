@@ -60,7 +60,9 @@ synthesised placeholder made by `tools/make_sfx.py` (replace when you can).
 | `splash.wav` | Going into or out of water | 0.55 s | Synth | Splash |
 | `sizzle.wav` | Touching lava; lava and water meeting | 0.70 s | Synth | Hiss and sizzle |
 | `pop.wav` | A Bubble Shoes bubble appearing or popping | 0.12 s | Synth | Soap-bubble pop |
-| `teleport.wav` | A teleporter trip (played at both pads) | 0.70 s | Synth | Sci-fi warp "vwoom" |
+| `printer_scan.wav` | Stepping on a teleporter entrance (the scanner) | 0.42 s | Synth | Two fax beeps and a paper-feed whir |
+| `printer_out.wav` | Coming out of a teleporter exit (the printer) | 0.32 s | Synth | Paper zip and a plastic clack |
+| `printer_jam.wav` | Cheese refused by a teleporter (paper jam) | 0.60 s | Synth | Low jam buzzer and a rubbery boing |
 | `impulse.wav` | An Impulse Grenade bursting | 0.75 s | Synth | Air-pressure "fwump", no explosion |
 | `tnt_pop.wav` | TNT and Mobile TNT exploding (layered with `siege_impact`) | 0.56 s | Old | Cartoon explosion: punchy pop |
 
@@ -98,7 +100,6 @@ own; send any of these (same format) and I'll switch them over.
 | Raising the Rat Knight Shield | `mine_obsidian` | `shield_up.wav` | Shield clank up |
 | A hit bouncing off the shield | `mine_obsidian` | `shield_block.wav` | Ringing metal deflect |
 | A Team Gate taking a hit | `mine_obsidian` | `gate_hit.wav` | Heavy door thud |
-| "Can't teleport with cheese" | `mine_obsidian` | `denied.wav` | Short buzzer "nope" (also useful for any refused action) |
 | Impulse Grenade sticking | `mine_wood` | `stick.wav` | Sticky "thwap" |
 | Placed TNT lit / Mobile TNT ticking | `siege_grind` / `mine_wood` | `fuse.wav`, `tick.wav` | Hissing fuse; a clockwork tick |
 | Bulldozer turning | `siege_grind` | `dozer_turn.wav` | Treads squeaking round |

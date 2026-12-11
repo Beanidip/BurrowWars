@@ -69,6 +69,7 @@ func _warm_shaders() -> void:
 	models[-1].name = "Pump gun"
 	models.append(ToolModels.wrench())
 	models[-1].name = "Wrench"
+	models.append_array(TeleporterView.warmup_models())   # (the printer's LEDs, scan bar and paper)
 	models.append_array(warm_extras())
 	# The lamp goes in first, so each model compiles its lit-by-a-lamp
 	# variant in the same frame as its plain one (the machines' eye lights).

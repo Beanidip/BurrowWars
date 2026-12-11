@@ -283,13 +283,21 @@ def _(i):
 
 @icon("teleporter")
 def _(i):
-    # a round pad with a beam of light rising off it
-    i.rect(2, 12, 13, 14, STEEL_D)
-    i.rect(3, 12, 12, 12, STEEL)
-    i.rect(4, 11, 11, 11, BLUE)
-    i.rect(5, 3, 10, 10, BLUE_L)
-    i.rect(6, 2, 9, 10, WHITE)
-    i.pts([(3, 6), (12, 4), (2, 9), (13, 8), (4, 2), (11, 1)], BLUE_L)
+    # a little cardboard office printer: scanner lid propped open, dark glass,
+    # a green scan bar, a cyan LED and a sheet of paper in its tray
+    KR = (208, 178, 132); KR_D = (160, 128, 90); KR_L = (230, 208, 166)
+    i.rect(3, 2, 12, 6, KR)            # the lid, standing up at the back
+    i.rect(4, 3, 11, 5, KR_D)
+    i.rect(2, 7, 13, 9, (38, 48, 58))  # the glass bed
+    i.rect(2, 8, 13, 8, (120, 230, 120))   # the scan bar
+    i.rect(1, 10, 14, 14, KR)          # the body
+    i.rect(1, 10, 14, 10, KR_L)
+    i.rect(2, 13, 13, 13, KR_D)        # the drawer line
+    i.rect(6, 11, 9, 11, (118, 184, 178))  # the little screen
+    i.put(3, 11, (110, 240, 250))      # the LED
+    i.rect(11, 11, 13, 11, (110, 92, 72))  # the keys
+    i.rect(14, 12, 15, 12, WHITE)      # paper in the feed tray
+    i.rect(14, 13, 15, 13, KR_D)
 
 @icon("windup")
 def _(i):

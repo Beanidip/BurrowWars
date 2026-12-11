@@ -460,6 +460,47 @@ def mm_slam(rng: random.Random) -> np.ndarray:
     return thud * 1.5 + lowpass(noise(rng, n), 300) * np.exp(-t / 0.35) * 1.2 + metal(300.0, 0.9, 0.1) * 0.4
 
 
+# ---------------------------------------------------------------- the office-printer teleporter
+
+def printer_scan(rng: random.Random) -> np.ndarray:
+    """The entrance printer takes a folded rat: two fax beeps over a paper-feed whir."""
+    n = int(0.42 * RATE)
+    t = np.arange(n) / RATE
+    out = np.zeros(n)
+    for at, f in ((0.0, 1400.0), (0.09, 2100.0)):
+        b = tone(f, 0.07, "square") * env_ad(0.07, 0.004, 0.02) * 0.35
+        place(out, lowpass(b, 5000), at, 1.0)
+    whir = lowpass(noise(rng, n), 900) * (0.6 + 0.4 * np.sin(2 * math.pi * 38 * t)) * 0.9
+    motor = tone(140.0 + 60.0 * np.clip((t - 0.12) / 0.2, 0, 1), 0.42, "saw") * 0.18
+    env = np.clip((t - 0.1) / 0.04, 0, 1) * np.clip((0.42 - t) / 0.08, 0, 1)
+    return out + (lowpass(motor, 1200) + whir) * env
+
+
+def printer_out(rng: random.Random) -> np.ndarray:
+    """The exit printer hands the rat out: a quick zip of paper and a tray clack."""
+    n = int(0.32 * RATE)
+    t = np.arange(n) / RATE
+    zip_env = np.clip(t / 0.01, 0, 1) * np.clip((0.16 - t) / 0.04, 0, 1)
+    zipper = highpass(noise(rng, n), 2500) * (0.5 + 0.5 * np.sin(2 * math.pi * (60 + 240 * t) * t)) * zip_env * 0.8
+    out = zipper
+    clack = metal(900.0, 0.12, 0.03) * 0.5 + lowpass(noise(rng, int(0.12 * RATE)), 2000) * np.exp(-np.arange(int(0.12 * RATE)) / RATE / 0.012)
+    place(out, clack, 0.17, 1.0)
+    return out
+
+
+def printer_jam(rng: random.Random) -> np.ndarray:
+    """PAPER JAM: a cross little buzzer and a rubbery boing."""
+    n = int(0.6 * RATE)
+    out = np.zeros(n)
+    for at in (0.0, 0.16):
+        b = tone(180.0, 0.12, "square") * env_ad(0.12, 0.004, 0.03) * 0.45
+        place(out, lowpass(b, 2400), at, 1.0)
+    tt = np.arange(int(0.3 * RATE)) / RATE
+    boing = tone(220.0 + 140.0 * np.sin(2 * math.pi * 9 * tt) * np.exp(-tt / 0.12), 0.3) * np.exp(-tt / 0.14) * 0.7
+    place(out, boing, 0.3, 1.0)
+    return out
+
+
 def save(name: str, x: np.ndarray) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
     fade = min(len(x), int(0.01 * RATE))
@@ -481,7 +522,8 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "mm_stolen": (mm_stolen, 61), "mm_pump": (mm_pump, 67), "mm_pop": (mm_pop, 71), "mm_scrapped": (mm_scrapped, 73),
           "mm_hurt": (mm_hurt, 79), "mm_down": (mm_down, 83), "mm_shot": (mm_shot, 89), "mm_nest_down": (mm_nest_down, 97),
           "mm_upgrade": (mm_upgrade, 101), "mm_repair": (mm_repair, 103), "mm_decoyed": (mm_decoyed, 107),
-          "mm_bonked": (mm_bonked, 109), "mm_wave": (mm_wave, 113), "mm_slam": (mm_slam, 127)}
+          "mm_bonked": (mm_bonked, 109), "mm_wave": (mm_wave, 113), "mm_slam": (mm_slam, 127),
+          "printer_scan": (printer_scan, 131), "printer_out": (printer_out, 137), "printer_jam": (printer_jam, 139)}
 
 if __name__ == "__main__":
     import sys

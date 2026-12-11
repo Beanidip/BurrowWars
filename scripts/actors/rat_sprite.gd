@@ -268,6 +268,36 @@ func _update_plane() -> void:
 	_plane.global_rotation = Vector3(-0.12, heading, sin(Time.get_ticks_msec() / 400.0) * 0.08)   # (nose a touch down, a gentle wobble)
 
 
+var _unfold_t := 0.0             # seconds left of coming out of a printer (folded, then unfolding)
+const UNFOLD_TIME := 0.30         # (the first SLIDE part is the folded sheet sliding out of the tray: TeleporterView)
+const UNFOLD_SLIDE := 0.12
+
+
+func unfold() -> void:
+	## Printed out at a teleporter exit: the card starts folded small, opens
+	## up in two creases and pops to full size (moving all the while).
+	_unfold_t = UNFOLD_TIME
+
+
+func unfold_scale() -> Vector2:
+	## The card's (x, y) scale from the print-out right now (1, 1 when done).
+	if _unfold_t <= 0.0:
+		return Vector2.ONE
+	var t := UNFOLD_TIME - _unfold_t
+	if t < UNFOLD_SLIDE:
+		return Vector2(0.3, 0.12)                          # still folded, in the tray
+	var k := (t - UNFOLD_SLIDE) / (UNFOLD_TIME - UNFOLD_SLIDE)
+	var c1 := smoothstep(0.0, 0.45, k)                     # crease 1: opens upward
+	var c2 := smoothstep(0.35, 0.85, k)                    # crease 2: the sides open out
+	var pop := sin(clampf((k - 0.7) / 0.3, 0.0, 1.0) * PI) * 0.12   # a playful pop past full size
+	return Vector2(0.3 + 0.7 * c2 + pop, 0.12 + 0.88 * c1 + pop * 0.6)
+
+
+func bounce() -> void:
+	## A rubbery boing (the printer jammed on its cheese): squash, then spring back.
+	_squash = 0.3
+
+
 func flatten(seconds: float) -> void:
 	## Squished flat (Cat Attack) for a moment.
 	_flat_t = seconds
@@ -454,6 +484,11 @@ func _paper(delta: float, side: bool) -> void:
 	if _flat_t > 0.0:
 		sx = 1.5
 		sy = 0.18   # (squished flat by the cat; scaled about the feet, it lies on the ground)
+	if _unfold_t > 0.0:
+		_unfold_t -= delta
+		var u := unfold_scale()
+		sx *= u.x
+		sy *= u.y
 	scale = Vector3(sx, sy, sx)
 	# contact shadow: stays on the floor, fades and shrinks with height
 	if rat.on_floor:

@@ -325,10 +325,13 @@ static func _conveyor(r: Node3D) -> void:
 
 
 static func _teleporter(r: Node3D, team: int) -> void:
-	# a round pad with a glowing ring in the team's colour
-	ToolModels.cyl(r, 0.055, 0.015, Vector3(0, 0.008, 0), Color(0.3, 0.3, 0.36))
-	_ring(r, 0.034, 0.046, Vector3(0, 0.018, 0), UiKit.team_ink(team).lightened(0.35), Vector3.ZERO, true)
-	_sphere(r, 0.012, Vector3(0, 0.03, 0), Color(0.75, 0.95, 1.0), 1.0, true)
+	# a little cardboard office printer (the entrance scanner, PrinterModel), its LED lit
+	const S := 0.13
+	for bx: Array in PrinterModel.parts(false):
+		var a: Vector3 = bx[0]
+		var b: Vector3 = bx[1]
+		ToolModels.box(r, (b - a) * S, ((a + b) * 0.5 - Vector3(0.5, 0, 0.5)) * S, PrinterModel.color(bx[2], team))
+	_sphere(r, 0.006, (PrinterModel.LED - Vector3(0.5, 0, 0.5)) * S, Color(0.45, 1.0, 1.0), 1.0, true)
 
 
 static func _stash(r: Node3D, team: int) -> void:

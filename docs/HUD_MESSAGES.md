@@ -149,7 +149,7 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 |---|---|
 | Ouch! Touch the lava again and it's back to base. | Your first lava touch |
 | That machine is jammed / That's the other team's machine - blow up its conveyors instead / Someone is operating it / You can't carry another one | Digging a machine you can't pick up |
-| (why a teleporter refused you, e.g. No cheese through teleporters, No Giant Cheese Wheels through teleporters) / The exit is blocked | Stepping on a teleporter |
+| (why a teleporter refused you, e.g. PAPER JAM! No cheese in the printer!, PAPER JAM! No Giant Cheese Wheels in the printer!) / The exit is blocked | Stepping on a teleporter |
 | Back at base. Your cheese and materials stayed behind. | Pause menu: Respawn |
 | Flight ON - Space up, Ctrl down / Flight off | Pause menu: Flight |
 | (the spectate target) | Pause menu: Spectate |

@@ -633,7 +633,7 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 | Meteors / Cat Attack | `meteors.gd`, `cat_attack.gd` | Extras |
 | Lava Rise, Flash Freeze, Fungal Outbreak, Class Roulette, Cheese Rain | `extras.gd` (`ExtrasSystem`) | Pure block changes, effects and toasts: nothing new on the wire |
 | Setup Phase | `setup_phase.gd` | `SETUP_TIME` 75 s, `SETUP_SCOUT_AT` 30, `SETUP_STIPEND` 20 scrap |
-| Teleporters | `Match._place_teleporter`, `tele_*` dictionaries | One set per rat |
+| Teleporters | `Match._place_teleporter`, `tele_*` dictionaries | One set per rat. Drawn as office printers: `PrinterModel` (chunk mesh, 4 facings from the cell), `TeleporterView` (LEDs, scan bar, fold / print-out; `tele_go` / `tele_arrive` / `tele_no` fx carry `[team, rat id, cell]`), `RatSprite.unfold()` |
 | Crumb trail | `crumb_trail.gd` | Cheese carriers drop crumbs |
 | Cheat code | `cheat_code.gd` | Typed in the playground: infinite materials for the next match |
 | Cheese Express | `cheese_express.gd` (`CheeseExpress`, static) | Loose cheese sent home by gizmos; see below (off in Capture the Cheese) |
@@ -781,7 +781,7 @@ Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
   `CTC_ROLL_FRICTION` 6 -> about 5.5 blocks; the shover is locked out `CTC_SHOVE_LOCK` 0.8 s, so a
   teammate it rolls into catches it. On a replica the same call goes over the wire as the existing
   `drop_cheese` action.
-- **Refusals:** teleporters ("No Giant Cheese Wheels through teleporters!", `_tele_check`), and the
+- **Refusals:** teleporters ("PAPER JAM! No Giant Cheese Wheels in the printer!", `_tele_check`), and the
   crumb trail drops crumbs behind a wheel carrier.
 - **Wire (`Net.PROTOCOL` 18; 19 on `a1-sauce`):** snapshot key `cw` = `CaptureSystem.snapshot()` (per wheel `[team,
   state, carrier, x, y, z, paws, helpers, loose_t]`, then `[stalemate_t, spotlight]`), read by

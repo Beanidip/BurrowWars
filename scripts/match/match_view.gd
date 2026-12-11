@@ -1026,12 +1026,34 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		"tele_place":
 			_sound("block_place", c, 0.8)
 			_sprite("poof", c - Vector3(0, 0.3, 0), 0.35)
-		"tele_go", "tele_arrive":
-			var team_col: Color = UiKit.TEAM[clampi(int(data), 0, 1)]
-			_sound("teleport", pos, 1.0 if kind == "tele_go" else 1.25, -2.0)
-			_sprite("tele_beam", pos, 0.55, null, -1.0, team_col, false, false, 0.85)
+		"tele_go":   # into the entrance printer: the card folds up, the glass is scanned
+			var info: Array = data if data is Array else [data, -1, Vector3i(pos.floor())]
+			var r := m.rat_by_id(int(info[1])) if info.size() > 1 else null
+			var sprite: RatSprite = r.get_node_or_null("Sprite") as RatSprite if r != null else null
+			teleporters.fold(info[2] if info.size() > 2 else Vector3i(pos.floor()), sprite)
+			_sound("printer_scan", pos, 1.0, -2.0)
+		"tele_arrive":   # out of the exit printer: a folded sheet slides out, the rat unfolds with a pop
+			var info: Array = data if data is Array else [data, -1, Vector3i(pos.floor())]
+			var cell: Vector3i = info[2] if info.size() > 2 else Vector3i(pos.floor())
+			teleporters.print_out(cell)
+			var r := m.rat_by_id(int(info[1])) if info.size() > 1 else null
+			var sprite: RatSprite = r.get_node_or_null("Sprite") as RatSprite if r != null else null
+			if sprite != null:
+				sprite.unfold()
+			_sound("printer_out", pos, 1.0, -2.0)
+			if Graphics.fx() >= 1.0:   # (a few paper scraps; not on Potato)
+				_burst(Vector3(cell) + Vector3(0.5, 0.3, 0.5) + PrinterModel.front(PrinterModel.facing(cell)) * 0.3,
+					PrinterModel.PAPER, 4, 2.0, 0.8)
 		"tele_no":
-			_sound("mine_obsidian", pos, 0.8, -4.0)
+			if data is Array and String(data[0]) == "jam":   # cheese in the printer: PAPER JAM (red LED, buzzer, a rubbery bounce)
+				teleporters.jam(Vector3i(pos.floor()))
+				_sound("printer_jam", pos, 1.0, -3.0)
+				var r := m.rat_by_id(int(data[1]))
+				var sprite: RatSprite = r.get_node_or_null("Sprite") as RatSprite if r != null else null
+				if sprite != null:
+					sprite.bounce()
+			else:
+				_sound("mine_obsidian", pos, 0.8, -4.0)
 		"windup":
 			_sound("windup", pos, 1.0, -4.0)
 			_sprite("dust", pos, 0.45)

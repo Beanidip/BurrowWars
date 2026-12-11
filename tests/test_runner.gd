@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "impulse_grenade", "impulse_springs_belts",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "impulse_grenade", "impulse_springs_belts",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -13310,3 +13310,107 @@ func test_hold_to_repeat() -> void:
 	check(is_equal_approx(c2.hold_repeat_every("fix"), Config.MM_WRENCH_CD + 0.02), "the wrench repeats at its own swing rate")
 	c2.free()
 	end(mm)
+
+
+func test_printer_teleporter() -> void:
+	## The teleporter is a little office printer: a scanner entrance, a printer
+	## exit, an LED each; a trip folds the rat's card in and prints it out;
+	## cheese jams it.
+	# the model fits its block, low enough to walk onto, in all four facings
+	var fits := true
+	for exit: bool in [false, true]:
+		for f in 4:
+			for bx: Array in PrinterModel.boxes(exit, f):
+				var a: Vector3 = bx[0]
+				var b: Vector3 = bx[1]
+				fits = fits and a.x >= -0.001 and a.z >= -0.001 and b.x <= 1.001 and b.z <= 1.001 and a.y >= 0.0 and b.y <= 0.65 \
+					and a.x <= b.x and a.y <= b.y and a.z <= b.z
+	check(fits, "every printer part stays inside its block and below 0.65 high, turned any way")
+	var faces := {}
+	for x in 4:
+		faces[PrinterModel.facing(Vector3i(x, 0, 0))] = true
+	check(faces.size() >= 3, "printers in a row face different ways")
+	check(PrinterModel.front(0).is_equal_approx(Vector3(0, 0, -1)) and PrinterModel.front(1).length() > 0.99, "a printer knows which way its tray faces")
+	# a set placed, a trip, a jam
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var events: Array = []
+	m.fx.connect(func(kind: String, _p: Vector3, d: Variant) -> void:
+		if kind.begins_with("tele"):
+			events.append([kind, d]))
+	var eng := arena_rat(m, 0, "builder")
+	var mate := arena_rat(m, 0, "scout", Vector3(0, 0, 3))
+	eng.position = MapGenerator.spawn_point(0)
+	run(m, 0.3)
+	eng.scrap = 40
+	m.try_buy(eng, "teleporter")
+	m.set_equipped(eng, "teleporter")
+	var a := ARENA + Vector3i(-3, 0, 0)
+	var b := ARENA + Vector3i(5, 0, 5)
+	eng.position = Vector3(ARENA) + Vector3(-4.5, 0, 0.5)
+	run(m, 0.2)
+	m.try_use_equipped(eng, {"cell": a + Vector3i(0, -1, 0), "normal": Vector3i(0, 1, 0)}, Vector3(1, 0, 0), false)
+	eng.position = Vector3(b) + Vector3(-1.5, 0, 0.5)
+	run(m, 0.2)
+	m.try_use_equipped(eng, {"cell": b + Vector3i(0, -1, 0), "normal": Vector3i(0, 1, 0)}, Vector3(1, 0, 0), false)
+	var view := TeleporterView.new()
+	view.m = m
+	add_child(view)
+	view._process(0.2)
+	check(view.led_state(a) == "ready" and view.led_state(b) == "exit", "a charged entrance's LED is cyan, the exit's warm (%s, %s)" % [view.led_state(a), view.led_state(b)])
+	stand_on(m, mate, a, Config.TELE_WAIT + 0.1)
+	var go: Array = []
+	var arrive: Array = []
+	for e: Array in events:
+		if e[0] == "tele_go":
+			go = e[1]
+		elif e[0] == "tele_arrive":
+			arrive = e[1]
+	check(go.size() == 3 and int(go[1]) == mate.id and go[2] == a and arrive.size() == 3 and arrive[2] == b,
+		"the trip names the rat and both printers (%s / %s)" % [str(go), str(arrive)])
+	view._process(0.2)
+	check(view.led_state(a) == "idle", "the entrance's LED dims while it recharges")
+	var sprite := RatSprite.new()
+	sprite.rat = mate
+	mate.add_child(sprite)
+	sprite.texture = PlaceholderTexture2D.new()
+	view.fold(a, sprite)
+	view.print_out(b)
+	check(view.busy() == 3, "a fold, a scan bar and a sheet sliding out (%d)" % view.busy())
+	for i in 30:
+		view._process(1.0 / 60.0)
+	check(view.busy() == 0, "all done in half a second: nothing left behind")
+	sprite.unfold()
+	var first := sprite.unfold_scale()
+	var biggest := 0.0
+	var t := 0.0
+	while t < RatSprite.UNFOLD_TIME + 0.05:
+		sprite._unfold_t = maxf(RatSprite.UNFOLD_TIME - t, 0.0)
+		biggest = maxf(biggest, sprite.unfold_scale().x)
+		t += 1.0 / 60.0
+	sprite._unfold_t = 0.0
+	check(first.x < 0.4 and first.y < 0.2 and biggest > 1.05 and sprite.unfold_scale() == Vector2.ONE,
+		"the rat comes out folded small, pops a touch past full size, and ends exactly full size")
+	# cheese jams the printer
+	events.clear()
+	mate.carried = 1
+	m.tele_charge.clear()
+	stand_on(m, mate, a, 0.5)
+	var jam: Variant = null
+	for e: Array in events:
+		if e[0] == "tele_no":
+			jam = e[1]
+	check(jam is Array and String(jam[0]) == "jam" and int(jam[1]) == mate.id and mate.carried == 1, "cheese in the printer: a paper jam, and the cheese stays")
+	view.jam(a)
+	view._process(0.2)
+	check(view.led_state(a) == "jam", "the LED goes red")
+	for i in int((TeleporterView.JAM_TIME + 0.3) / 0.1):
+		view._process(0.1)
+	check(view.led_state(a) == "ready", "and calms back to cyan after a while")
+	check(TeleporterView.JAM_HZ < 1.0, "the red pulse is slow (no strobe)")
+	var warm := TeleporterView.warmup_models()
+	check(warm.size() == 6, "its materials are warmed up while loading")
+	for n: Node in warm:
+		n.free()
+	view.free()
+	end(m)

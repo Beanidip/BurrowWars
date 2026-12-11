@@ -1636,12 +1636,12 @@ func _tele_check(r: Rat, dt: float) -> void:
 	elif not setup_phase.teleport_ok(cell, exit):
 		why = "Not across the wall during setup!"
 	elif r.carried > 0 or (r.holding >= 0 and rat_by_id(r.holding) != null and rat_by_id(r.holding).carried > 0):
-		why = "No cheese through teleporters!"
+		why = "PAPER JAM! No cheese in the printer!"
 	elif capture.carrying(r):
-		why = "No Giant Cheese Wheels through teleporters!"
+		why = "PAPER JAM! No Giant Cheese Wheels in the printer!"
 	if why != "":
 		_tele_wait[r.id] = -1.0
-		fx.emit("tele_no", spot, null)
+		fx.emit("tele_no", spot, ["jam", r.id] if why.begins_with("PAPER JAM") else null)   # (cheese: the printer jams)
 		tell(r, why)
 		return
 	if float(tele_charge.get(cell, 0.0)) > 0.0:
@@ -1657,14 +1657,14 @@ func _tele_check(r: Rat, dt: float) -> void:
 		tell(r, "The exit is blocked")
 		return
 	siege.release(r)
-	fx.emit("tele_go", r.position, r.team)
+	fx.emit("tele_go", r.position, [r.team, r.id, cell])   # (the view folds that rat's card into the printer)
 	r.position = to
 	r.vel = Vector3.ZERO
 	r.knock = 0.0
 	r.on_floor = false
 	tele_charge[cell] = Config.TELE_CHARGE
 	_tele_wait[r.id] = -1.0          # step off and back on for the next trip
-	fx.emit("tele_arrive", to, r.team)
+	fx.emit("tele_arrive", to, [r.team, r.id, Vector3i(exit)])
 
 
 func _is_floor_material(cell: Vector3i) -> bool:
