@@ -21,6 +21,8 @@ var _prop: Node3D          # the papercraft prop in the right paw (PawProps), or
 var _prop_key := ""        # what it was made for (item + colour), to remake it on a change
 var _equip := 0.0          # seconds left of the switch-in dip
 var _spark: Node3D         # a TNT stick's fizzing fuse tip
+var _stripes: Array[MeshInstance3D] = []   # the team tape on each wrist cuff
+var _stripe_team := -1
 
 const EQUIP_TIME := 0.22
 const PROP_SCALE := 0.62     # (props are built at a size that reads in third person too)
@@ -28,17 +30,33 @@ const PROP_SCALE := 0.62     # (props are built at a size that reads in third pe
 const FUR := Color(0.58, 0.5, 0.46)
 const PAD := Color(0.93, 0.62, 0.66)
 const CLAW := Color(0.94, 0.92, 0.86)
+const TAPE := Color(0.93, 0.88, 0.72)
+const BEAN := Color(0.84, 0.48, 0.54)
 
 
 func _ready() -> void:
 	for side in [-1.0, 1.0]:
 		var paw := Node3D.new()
-		var arm := ToolModels.box(paw, Vector3(0.09, 0.09, 0.34), Vector3(0, -0.02, 0.16), FUR)
+		# a rolled-paper arm (six folded facets, a crease along the top), a
+		# masking-tape cuff at the wrist with a strip of team tape, and a felt
+		# paw with toe beans and card claws (docs/STYLE_GUIDE.md)
+		var arm := Node3D.new()
 		arm.rotation.x = 0.15
+		arm.position = Vector3(0, -0.02, 0.16)
+		paw.add_child(arm)
+		var tube := ToolModels.cyl(arm, 0.05, 0.34, Vector3.ZERO, FUR, Vector3(PI / 2, 0, 0))
+		((tube.mesh as CylinderMesh)).radial_segments = 6
+		(tube.mesh as CylinderMesh).bottom_radius = 0.056   # (a touch wider at the shoulder)
+		ToolModels.box(arm, Vector3(0.012, 0.008, 0.32), Vector3(0, 0.047, 0), FUR.darkened(0.18))   # the fold
+		var cuff := ToolModels.cyl(arm, 0.056, 0.05, Vector3(0, 0, -0.13), TAPE, Vector3(PI / 2, 0, 0))
+		(cuff.mesh as CylinderMesh).radial_segments = 6
+		var stripe := ToolModels.box(arm, Vector3(0.05, 0.012, 0.018), Vector3(0, 0.054, -0.13), Color(0.3, 0.5, 0.9))
+		_stripes.append(stripe)
 		ToolModels.box(paw, Vector3(0.12, 0.07, 0.1), Vector3(0, 0, -0.02), PAD)
 		for k in 3:
 			var claw := ToolModels.box(paw, Vector3(0.022, 0.022, 0.07), Vector3(-0.035 + k * 0.035, 0.005, -0.09), CLAW)
 			claw.rotation.x = -0.35
+			ToolModels.box(paw, Vector3(0.026, 0.012, 0.026), Vector3(-0.035 + k * 0.035, 0.034, -0.05), BEAN)   # a toe bean
 		paw.set_meta("side", side)
 		add_child(paw)
 		_paws.append(paw)
@@ -55,6 +73,10 @@ func _process(delta: float) -> void:
 	if not show:
 		return
 	_t += delta
+	if rat.team != _stripe_team:
+		_stripe_team = rat.team
+		for st in _stripes:
+			st.material_override = PaperKit.mat(UiKit.team_ink(rat.team), PaperKit.AUTO, true, 4.0)
 	var moving := Vector2(rat.vel.x, rat.vel.z).length()
 	var bob := sin(_t * 9.0) * 0.012 * minf(moving / 4.0, 1.0)
 	var tool := rat.equipped if ctl.m.menagerie.on and (rat.equipped == "pumpgun" or rat.equipped == "wrench") else ""
