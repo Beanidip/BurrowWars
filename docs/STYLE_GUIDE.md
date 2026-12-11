@@ -1,0 +1,131 @@
+# Burrow Wars style guide: look, juice, accessibility, budget
+
+These rules apply to every branch. Read this before adding a gizmo, a prop, an
+effect or a screen. Terrain and paper materials are covered in more depth in
+`docs/papercraft/STYLE_GUIDE.md`, and asset sizes in `docs/ART_SPEC.md`. If the
+code and this guide disagree, the code wins: fix the guide.
+
+## 1. North star: desk-drawer papercraft, rat-scale invention
+
+Every tool, gizmo, prop and panel should look like clever rats raided an art
+studio, a craft drawer and a jar of hardware, then built it themselves:
+
+| Material | Where it shows up |
+|---|---|
+| Corrugated kraft cardboard, fluted edges showing | Crates, printer bodies, cannon barrels, sentry heads, conveyor frames |
+| Torn cream masking tape | Corners, seams, repairs, the snap tabs between conveyor segments |
+| Balsa and popsicle-stick wood | Trap bases, spring pads, dowel wheels and rollers, tripods |
+| Twine | Bindings on TNT and cannon barrels |
+| Paperclips, brass fasteners, brass rings | Trap bars, sentry shell casings, cannon bands, the wind-up key |
+| Rubber (bands, squeaker domes) | Squeaker Pads, future bumpers |
+| Bottle caps, tin cans | Lids, buckets, small machine parts |
+
+Rules of thumb:
+
+- **One silhouette per gizmo.** You should be able to tell a printer from a
+  trap from a spring by outline alone, at 20 blocks, on Potato.
+- **Team colour is an accent, not a coat of paint**: a tape strip, an LED, a
+  ring on the target. The body stays craft material.
+- **Chunky, not fiddly.** Parts are boxes and simple cylinders, merged into
+  the chunk mesh or a shared `MultiMesh`. No per-gizmo nodes for decoration.
+
+## 2. Colour and UI
+
+| Role | Colour |
+|---|---|
+| Ink (all text and outlines) | `#241C15`, dark warm brown-black |
+| Paper (index cards, panels) | `#FAF5E8` |
+| Sticky note | `#FFF394` |
+| Cutting-mat teal (accents, the Office Desk) | `#2A7E78` |
+
+- Dark ink on light paper, everywhere. No dark wooden panels, no light text
+  on dark backgrounds. Every screen uses `res://assets/ui/paper_office_theme.tres`
+  and the `UiKit` presets.
+- Warm, sunlit saturation: the colour grade boosts saturation (1.15 today in
+  `game_session.gd`; keep it at or below about 1.22).
+- **Clear centre screen.** The middle of the screen holds only the white
+  crosshair: no centre banners, no stamina rings, no floating words through
+  walls. The fixed HUD corners are described in `CLAUDE.md` and
+  `docs/HUD_MESSAGES.md`.
+
+## 3. Juice grammar: three beats
+
+Every gizmo action should have these three beats, in this order:
+
+1. **Anticipation** (1–3 frames, 0.05–0.20 s). A coil squashes, a crease
+   tucks, a fuse sizzles, a scanner bar sweeps, a rubber band stretches. It
+   tells the player something is about to happen.
+2. **Snappy action pop.** Squash and stretch, an origami unfold, a barrel
+   recoil. Heavy impacts get 30–50 ms of hitstop or a camera punch of about
+   the same length.
+3. **Tactile settle and Foley.** 3–6 pooled paper scraps or a dust ring, and a
+   sound you could only get from craft material: paper and tape, wood and
+   cardboard, springs and rubber, brass and tin.
+
+Keep each beat short. If the gizmo fires often (conveyors, sentries), the pop
+and the settle get smaller and the sound gets quieter.
+
+## 4. Photosensitivity and readability
+
+- **No rapid blinking or strobing.** Anything that pulses does so at 1 Hz or
+  slower, as a smooth fade or "breath". A warning that must be urgent gets
+  louder or bigger, not faster.
+- **World markers and chalk lines are depth-tested.** Nothing draws through
+  walls except the few markers that are meant to (listed in
+  `docs/NOTIFICATION_AND_PING_AUDIT.md`).
+- **Floating text (`MatchView._float_text`) is only for imminent danger**: the
+  `!!` over a lit TNT or Wind-up Decoy fuse. It is depth-tested and capped at
+  28 blocks. Everything else is a sound plus a local effect.
+
+## 5. Performance budget (Potato is the floor)
+
+Potato must stay smooth on integrated graphics. Its values live in
+`scripts/core/graphics.gd` (`LEVELS["low"]`):
+
+| Setting | Potato |
+|---|---|
+| 3D render scale | 0.75 (the 2D HUD stays at full resolution) |
+| Sun shadows | none: baked corner shading and flat blob shadows instead |
+| Dynamic `OmniLight3D`s | 0 (glows are unshaded halos) |
+| Far plane / fog | 85 blocks, plain depth fog from 50 |
+| Particles | 25% (`Graphics.fx()` is 0.25); trails off |
+| Chunk remeshing | `remesh_batch` 4, `remesh_place` 2 per frame |
+
+For every preset:
+
+- **Shaders** must compile under the Compatibility renderer
+  (`--rendering-driver opengl3`) and be warmed up in
+  `GameSession._warm_shaders`, so nothing compiles mid-match. Prefer uniforms
+  over new shader files: a branch on a uniform costs no extra compile.
+- **`cast_shadow = OFF`** on every particle, smoke puff, shell casing, ring,
+  label and small decal.
+- **Sounds** go through `Sfx`, which drops repeats within 0.05 s
+  (`Sfx.COOLDOWN`) and caps each sound at 3 voices (`Sfx.VOICES`). Looping or
+  frequent sounds are distance-attenuated.
+- **Textures**: craft textures 256–512 px, VRAM-compressed, mipmapped. Pixel
+  art effect sheets stay lossless with nearest filtering.
+- **Pooling**: paper bursts use the 20-emitter pool in `MatchView`. Extra
+  confetti, scraps and shell casings are skipped on Potato
+  (`Graphics.fx() < 1.0`).
+
+## 6. Next-wave gizmos (design only, not built yet)
+
+These are ideas for the next batch of Rube Goldberg gizmos. Each must stay
+grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
+`OmniLight3D`.
+
+| Gizmo | Look | Does | Sound |
+|---|---|---|---|
+| Pneumatic Bendy-Straw Tube | Clear bendy straw with taped hex flanges | Sucks cheese and items in at one end and shoots them out of the other | *FWOOP!* |
+| Clothespin Zip-Line | A wooden clothespin riding a sewing-spool thread | Carries a rat or cheese along a line between two posts | Spool whirr |
+| Rubber-Band Pinball Bumper | A thumbtack ringed with rubber bands | Bounces anything that hits it back out faster | *TWANG!* |
+| Paper-Cup Catcher Funnel | A 3x3 wide-mouth paper-cup hopper | Catches flying cheese and drops it neatly into the cell below | Papery *thup* |
+
+## 7. Checklist for a new gizmo
+
+- [ ] Reads by silhouette; built from the craft materials above; team colour as an accent only
+- [ ] Anticipation, pop, settle, each with a craft sound (`tools/make_sfx.py`)
+- [ ] Nothing blinks faster than 1 Hz; markers depth-tested
+- [ ] Drawn in the chunk mesh or a shared pool; shadows off on small parts
+- [ ] New materials warmed up in `_warm_shaders`; Potato skips the extras
+- [ ] Listed in `docs/SOUND_LIST.md`, `CHANGELOG.md` and `docs/DEV_GUIDE.md`

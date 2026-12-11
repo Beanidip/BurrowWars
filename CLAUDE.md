@@ -9,7 +9,7 @@ recipes, invariants and current status. Code wins over docs; if they disagree, f
 - **Art & Office-Supply UI.** Every screen uses the global theme
   `res://assets/ui/paper_office_theme.tres` and the `UiKit` presets (`scripts/ui/ui_kit.gd`):
   dark ink on light paper (cream, manila, sticky yellow), tape, clips, stickers. No dark wooden
-  panels, no light-on-dark text. See `docs/papercraft/STYLE_GUIDE.md` and `docs/ART_SPEC.md`.
+  panels, no light-on-dark text. See `docs/STYLE_GUIDE.md` (look, three-beat juice, photosensitivity, Potato budget: read it before adding a gizmo, prop or effect), `docs/papercraft/STYLE_GUIDE.md` and `docs/ART_SPEC.md`.
 - **Clear-centre HUD.** The middle of the screen holds only the crosshair. Top centre:
   scoreboard. Top right: the small pinned sticky note (status + messages). Bottom left: class ID
   card, scrap chit, T / Tab coasters. Bottom centre: stamina bar, the four pockets, the item in

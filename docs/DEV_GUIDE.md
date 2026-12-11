@@ -22,6 +22,7 @@ Other docs, linked rather than copied here:
 | `docs/NEXT_SESSION.md`, `docs/PROGRESS.md` | Short status and handoff |
 | `docs/TEST_RESULTS.md` | What was actually run, and when |
 | `docs/RELEASE_PLAN.md`, `docs/ITCH.md` | Release phases (itch alpha, Steam Playtest), browser build |
+| `docs/STYLE_GUIDE.md` | The house style for every gizmo, prop and effect: craft materials, colours, the three-beat juice grammar, photosensitivity rules, the Potato budget, the next-wave gizmo ideas, a new-gizmo checklist |
 | `docs/papercraft/STYLE_GUIDE.md`, `docs/ART_SPEC.md`, `docs/ART_TO_MAKE.md`, `docs/SOUND_LIST.md` | Art direction, asset sizes and layouts, what still needs redrawing |
 | `docs/CODE_REVIEW.md` | Plan for splitting the big files |
 | `CHANGELOG.md` | Every change, newest first |
