@@ -13492,6 +13492,10 @@ func test_gizmo_style() -> void:
 	check(absf(rest.x) < 0.03 and absf(rest.y - 1.0) < 0.06, "and wobbles back to rest")
 	check(is_equal_approx(GizmoJuice.scale_pitch(1), 1.0) and is_equal_approx(GizmoJuice.scale_pitch(3), pow(2.0, 4.0 / 12.0))
 		and GizmoJuice.scale_pitch(5) > GizmoJuice.scale_pitch(4) and GizmoJuice.scale_pitch(99) <= 2.6, "the Express marimba climbs a major scale")
+	check(GizmoJuice.stash_level(0) == 0 and GizmoJuice.stash_level(1) == 1 and GizmoJuice.stash_level(GizmoJuice.STASH_MID) == 2
+		and GizmoJuice.stash_level(GizmoJuice.STASH_FULL) == 3, "the Team Stash heap goes empty, LOW, MID, FULL")
+	check(WindKeyView.spin_speed(Config.WINDUP_FUSE, Config.WINDUP_FUSE) < WindKeyView.spin_speed(5.0, Config.WINDUP_FUSE)
+		and WindKeyView.spin_speed(5.0, Config.WINDUP_FUSE) < WindKeyView.spin_speed(0.0, Config.WINDUP_FUSE), "a Wind-up Decoy's key spins faster as its fuse runs down")
 	# conveyors snap onto the line they are laid onto
 	var m := new_match()
 	flat_arena(m, ARENA, 6)

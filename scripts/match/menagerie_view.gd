@@ -244,6 +244,8 @@ const LOOK := {
 }
 
 const PAPER := Color(0.97, 0.96, 0.92)
+const BRASS := Color(0.86, 0.66, 0.3)
+const TAPE := Color(0.93, 0.88, 0.72)
 const INK := Color(0.12, 0.16, 0.42)
 
 
@@ -258,6 +260,23 @@ func _leg(rig: Node3D, pos: Vector3, size: Vector3, col: Color, foot: Vector3, f
 		_box(leg, foot, Vector3(0, -size.y, -0.02), foot_col)
 	legs.append(leg)
 	return leg
+
+
+func _wind_key(rig: Node3D, pos: Vector3) -> void:
+	## A brass wind-up key standing out of a machine's back (STYLE_GUIDE: every
+	## machine is a wind-up toy). Boxes only, so it merges into one mesh; it
+	## turns slowly, and fast while the machine winds up or charges. Skipped
+	## on Potato.
+	if Graphics.fx() < 1.0:
+		return
+	var key := Node3D.new()
+	key.name = "WindKey"
+	key.position = pos
+	rig.add_child(key)
+	_box(key, Vector3(0.035, 0.12, 0.035), Vector3(0, 0.06, 0), BRASS.darkened(0.15))   # the shaft
+	for sx in [-1.0, 1.0]:
+		_box(key, Vector3(0.1, 0.1, 0.025), Vector3(sx * 0.06, 0.16, 0), BRASS)            # the bow
+	_box(key, Vector3(0.05, 0.05, 0.03), Vector3(0, 0.14, 0), BRASS.darkened(0.25))
 
 
 func _build(a: Automaton) -> Node3D:
@@ -290,6 +309,10 @@ func _build(a: Automaton) -> Node3D:
 			else:
 				_box(rig, Vector3(wide + 0.02, 0.08, long * 0.7), Vector3(0, 0.53, 0), plate)       # armour plate
 			_cyl(rig, 0.07, 0.04, Vector3(wide * 0.5 + 0.02, 0.4, 0.05), metal if shape != "rhino" else body.darkened(0.3), Vector3(0, 0, PI / 2))  # a gear on the flank
+			if shape != "tiger" and shape != "rhino":
+				_box(rig, Vector3(wide + 0.035, tall + 0.03, 0.07), Vector3(0, 0.38, long * 0.22), TAPE)   # a masking-tape seam round the body
+			if a.kind != "clock_rat":
+				_wind_key(rig, Vector3(0, (0.65 if shape == "rhino" else 0.57), long * 0.18))
 			var head := Node3D.new()
 			head.name = "Head"
 			head.position = Vector3(0, 0.56 if shape != "rhino" else 0.5, -long * 0.55)
@@ -413,6 +436,8 @@ func _build(a: Automaton) -> Node3D:
 			tail.position = Vector3(0, 0.26, 0.22)
 			rig.add_child(tail)
 			_box(tail, Vector3(0.18, 0.16, 0.16), Vector3(0, 0.02, 0.04), plate)   # the ink sac
+			_box(rig, Vector3(0.375, 0.155, 0.06), Vector3(0, 0.22, 0.12), TAPE)   # a tape seam
+			_wind_key(rig, Vector3(0, 0.33, -0.06))
 			var angs := [0.6, 1.2, 1.9, 2.6]
 			var p := Vector3(0, 0.08, 0.08)
 			for i in angs.size():
@@ -429,6 +454,8 @@ func _build(a: Automaton) -> Node3D:
 			# for a mouth (spinning teeth, strips of paper hanging off it)
 			_box(rig, Vector3(0.66, 0.5, 0.5), Vector3(0, 0.42, 0.04), plate)                      # the bin
 			_box(rig, Vector3(0.6, 0.06, 0.06), Vector3(0, 0.3, -0.22), plate.darkened(0.2))
+			_box(rig, Vector3(0.68, 0.08, 0.52), Vector3(0, 0.56, 0.04), TAPE)   # a masking-tape band round the bin
+			_wind_key(rig, Vector3(0, 0.88, 0.2))
 			var head := Node3D.new()
 			head.name = "Head"
 			head.position = Vector3(0, 0.78, -0.02)
@@ -704,7 +731,7 @@ func _parts(root: Node3D) -> Dictionary:
 	var rig := root.get_node("Rig") as Node3D
 	var bar := root.get_node("Bar") as Node3D
 	var parts := {"rig": rig, "tail": rig.get_node_or_null("Tail"), "jaw": rig.get_node_or_null("Head/Jaw"),
-		"spin": rig.get_node_or_null("Head/Spin"), "key": rig.get_node_or_null("Key"),
+		"spin": rig.get_node_or_null("Head/Spin"), "key": rig.get_node_or_null("Key"), "wkey": rig.get_node_or_null("WindKey"),
 		"cheese": root.get_node("Cheese"), "bar": bar, "fill": bar.get_node("Fill"), "legs": root.get_meta("legs", []),
 		"scale": float(LOOK.get(String(root.get_meta("kind", "hound")), LOOK["hound"])[3])}
 	root.set_meta("parts", parts)
@@ -738,6 +765,9 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 		var key: Node3D = parts["key"]
 		if key != null:
 			key.rotation.x += dt * (14.0 if a.state == "windup" else 2.0)   # (the Clockwork Rat's key)
+		var wkey: Node3D = parts["wkey"]
+		if wkey != null:
+			wkey.rotation.y += dt * (12.0 if a.state == "windup" or a.state == "charge" else 1.6)   # (the brass key on its back)
 	# inflated by the Pump Gun: puffs up and wobbles
 	var puff := a.pumps / maxf(a.pumps_needed(), 1.0)
 	var s := 1.0 + puff * 1.6   # (fully pumped: well over twice its size)

@@ -27,6 +27,16 @@ const SPLAT_TIME := 1.4
 const BLUSH_TIME := 0.7
 const MAJOR := [0, 2, 4, 5, 7, 9, 11, 12, 14, 16]   # semitones up the scale, note by note
 
+const STASH_MAX := 6        # stashes near you that show a heap
+const STASH_SCAN := 10      # blocks around you to look for them
+const STASH_MID := 20       # team pool scrap for the MID heap
+const STASH_FULL := 60      # ... and for FULL
+const BRASS := Color(0.86, 0.66, 0.3)
+const TIN := Color(0.66, 0.67, 0.72)
+const PILE := [Vector3(-0.2, 0.0, -0.15), Vector3(0.18, 0.0, 0.12), Vector3(0.0, 0.0, 0.0),
+	Vector3(-0.12, 0.0, 0.22), Vector3(0.22, 0.0, -0.2), Vector3(-0.05, 0.08, -0.06),
+	Vector3(0.1, 0.08, 0.06), Vector3(-0.14, 0.08, 0.1), Vector3(0.02, 0.16, 0.0)]
+
 var view: MatchView
 var _t := 0.0
 var _ripples: Array = []         # [cell Vector3, start time]
@@ -37,6 +47,9 @@ var _splats: Array = []          # [MeshInstance3D, start time]
 var _shells: Array = []          # [MeshInstance3D, velocity, start time]
 var _blush: Dictionary = {}      # RatSprite -> start time
 var _hum_t := 0.0
+var _stash_mm: MultiMeshInstance3D   # brass scrap and gears heaped on your team's stashes
+var _stash_t := 0.0
+var _stash_cells: Array[Vector3i] = []
 var _ring_mat: StandardMaterial3D
 var _splat_mat: StandardMaterial3D
 
@@ -60,6 +73,23 @@ func _ready() -> void:
 	_ripple_mm.material_override = _glow_mat(Color(1, 1, 1, 1))
 	_ripple_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ripple_mm)
+	_stash_mm = MultiMeshInstance3D.new()
+	var smm := MultiMesh.new()
+	smm.transform_format = MultiMesh.TRANSFORM_3D
+	smm.use_colors = true
+	var piece := BoxMesh.new()
+	piece.size = Vector3(0.18, 0.08, 0.18)
+	smm.mesh = piece
+	smm.instance_count = STASH_MAX * PILE.size()
+	smm.visible_instance_count = 0
+	_stash_mm.multimesh = smm
+	var pile_mat := StandardMaterial3D.new()
+	pile_mat.vertex_color_use_as_albedo = true
+	pile_mat.roughness = 0.5
+	pile_mat.metallic = 0.3
+	_stash_mm.material_override = pile_mat
+	_stash_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_stash_mm)
 	_ring_mat = _glow_mat(Color(1.0, 0.86, 0.3, 0.7))
 	_splat_mat = _glow_mat(Color(1.0, 1.0, 0.98, 0.9))
 	for i in 6:
@@ -304,6 +334,51 @@ func _process(delta: float) -> void:
 		else:
 			rs.modulate = Color.WHITE.lerp(Color(0.62, 0.95, 0.45), sin(k * PI) * 0.8)
 	_belt_hum(delta)
+	_stash_fill(delta)
+
+
+static func stash_level(scrap: int) -> int:
+	## The Team Stash's look: 0 empty, 1 LOW, 2 MID, 3 FULL.
+	if scrap <= 0:
+		return 0
+	if scrap < STASH_MID:
+		return 1
+	return 2 if scrap < STASH_FULL else 3
+
+
+func _stash_fill(delta: float) -> void:
+	## Your own team's stashes (never the enemy's: their pool is hidden) wear a
+	## heap of brass scrap and tin gears on the lid: a couple of pieces when the
+	## pool is LOW, a pile at MID, a tall heap when FULL. Rescanned once a
+	## half second around you; nothing on Potato.
+	_stash_t -= delta
+	if _stash_t > 0.0:
+		return
+	_stash_t = 0.5
+	var mm := _stash_mm.multimesh
+	var me := view.listener
+	if me == null or view.m == null or Graphics.fx() < 1.0 or not VisualSwitches.on("fx"):
+		mm.visible_instance_count = 0
+		return
+	var own := Blocks.STASH_BLUE if me.team == 0 else Blocks.STASH_RED
+	var at := Vector3i(me.position.floor())
+	_stash_cells.clear()
+	for y in range(at.y - 4, at.y + 5):
+		for z in range(at.z - STASH_SCAN, at.z + STASH_SCAN + 1):
+			for x in range(at.x - STASH_SCAN, at.x + STASH_SCAN + 1):
+				if _stash_cells.size() < STASH_MAX and view.m.world.get_block(x, y, z) == own and view.m.world.get_block(x, y + 1, z) == Blocks.AIR:
+					_stash_cells.append(Vector3i(x, y, z))
+	var bank: Dictionary = view.m.team_bank[me.team] if me.team < view.m.team_bank.size() else {}
+	var n: int = [0, 2, 5, PILE.size()][stash_level(int(bank.get("scrap", 0)))]
+	var shown := 0
+	for c in _stash_cells:
+		for i in n:
+			var pp: Vector3 = PILE[i]
+			var basis := Basis(Vector3.UP, pp.x * 7.0 + pp.z * 3.0)
+			mm.set_instance_transform(shown, Transform3D(basis, Vector3(c) + Vector3(0.5 + pp.x, 1.04 + pp.y, 0.5 + pp.z)))
+			mm.set_instance_color(shown, BRASS if i % 3 != 1 else TIN)
+			shown += 1
+	mm.visible_instance_count = shown
 
 
 func _belt_hum(delta: float) -> void:

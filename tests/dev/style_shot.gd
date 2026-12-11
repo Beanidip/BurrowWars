@@ -75,6 +75,7 @@ func _ready() -> void:
 			break
 	s = main.session
 	s.hud.hud_hidden = true
+	s.m.team_bank[s.player.team]["scrap"] = 80   # (a FULL heap on our stashes)
 	var m := s.m
 	var w := m.world
 	var home := MapGenerator.spawn_point(0)
@@ -160,7 +161,7 @@ func _ready() -> void:
 		await snap("c_gizmo_%02d" % i, out, 8)
 	for i in team.size():
 		look(Vector3(x0 + i * 2 + 0.5, gy + 1.8, z0 + 8.6), Vector3(x0 + i * 2 + 0.5, gy + 0.5, z0 + 6.5))
-		await snap("c_team_%02d" % i, out, 8)
+		await snap("c_team_%02d" % i, out, 70)   # (long enough for the stash heap rescan)
 	paws(true)
 	for tool: String in ["pumpgun", "wrench"]:
 		s.player.equipped = tool

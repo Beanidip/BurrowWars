@@ -186,9 +186,13 @@ static func warm_extras() -> Array[Node3D]:
 	out.append(cv._make_trail())
 	cv.free()
 	out.append(RatSprite.warm_plane())
-	out.append(RatSprite.warm_origami())
-	out.append_array(GizmoJuice.warm())   # (the gizmo juice: glow rings, ripples, foil shells)   # (the printer's origami fold: the card shader, folded)
 	out.append(CrystalGlow.warm_halo())
+	out.append(RatSprite.warm_origami())   # (the printer's origami fold: the card shader, folded)
+	out.append_array(GizmoJuice.warm())   # (the gizmo juice: glow rings, ripples, foil shells)
+	var key := MeshInstance3D.new()   # (a Wind-up Decoy's brass key)
+	key.mesh = BoxMesh.new()
+	key.material_override = WindKeyView.material()
+	out.append(key)
 	var names := ["Ping pin", "Chalk", "Wheel pedestal", "Wheel", "Wheel spotlight", "Wheel trail", "Paper airplane", "Crystal halo"]
 	for i in names.size():
 		out[i].name = names[i]
@@ -652,6 +656,7 @@ func _attach_windup(body: Rat) -> void:
 	sprite.rat = body
 	if player != null and body.team == player.team:
 		sprite.tag_text = "Wind-up Decoy"
+		body.add_child(WindKeyView.new())   # (its key, which only its own team sees)
 	body.add_child(sprite)
 
 
