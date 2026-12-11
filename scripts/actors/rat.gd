@@ -399,7 +399,7 @@ func _step_motion(dt: float) -> void:
 	if knock > 0.0 or dash_t > 0.0:
 		accel = 2.0
 	elif ice_t > 0.0:
-		accel = 5.0     # on ice, and for a moment after sliding off its end
+		accel = Config.ICE_ACCEL   # on ice, and for a moment after sliding off its end: little grip, so you glide
 	elif not on_floor and not on_ladder and not in_water:
 		accel = 22.0
 	if Blocks.is_conveyor(floor_id):
@@ -416,11 +416,15 @@ func _step_motion(dt: float) -> void:
 		var drag := Config.MOMENTUM_GROUND_DRAG if on_floor else Config.MOMENTUM_AIR_DRAG
 		if dash_glide and dash_t <= 0.0:
 			drag = maxf(drag, Config.DASH_DRAG)   # a dash is a burst, not a glide
+		var turn := 1.5
 		if ice_t > 0.0:
-			drag *= 0.3
+			drag *= Config.ICE_DRAG   # ice barely slows a slide
+			turn = Config.ICE_TURN
 		var keep := maxf(pace, hv.length() - drag * dt)
 		var aim := goal.normalized() if goal.length() > 0.1 else hv.normalized()
-		hv = hv.normalized().slerp(aim, minf(1.0, 1.5 * dt)) * keep
+		hv = hv.normalized().slerp(aim, minf(1.0, turn * dt)) * keep
+	elif ice_t > 0.0 and goal.length() < 0.1 and knock <= 0.0 and dash_t <= 0.0:
+		hv = hv.move_toward(Vector3.ZERO, Config.ICE_GLIDE * dt)   # let go on ice: you keep gliding
 	else:
 		hv = hv.move_toward(goal, accel * dt)
 	vel.x = hv.x

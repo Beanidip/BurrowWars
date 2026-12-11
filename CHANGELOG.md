@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Moon Cheese bounces off every spring and belt; slippery ice (`a1-sauce`)
+
+| Change | Files |
+|---|---|
+| Loose pickups (cheese, scrap, stashes, Moon Cheese) beside a wall spring are batted away like rats, with a hop, and it counts as an Express gizmo; one flying into a wall spring bounces back faster than it came (13 + half its speed, was a flat 9) | `scripts/match/match.gd` (`_pickup_wall_springs`, `Pickup.wall_cd`) |
+| Conveyors give loose pickups real velocity (up to belt speed, `CONVEYOR_GRIP`) instead of nudging their position, so they keep it off the end | `scripts/match/match.gd`, `Config.CONVEYOR_GRIP`, `PICKUP_GRIP` |
+| Ice: loose pickups keep nearly all their speed (`ICE_GRIP` 0.25 blocks/s each second); rats that let go glide (`ICE_GLIDE` 0.6), fast slides keep 90% more of their speed (`ICE_DRAG` 0.1) and bend more slowly (`ICE_TURN`) | `scripts/actors/rat.gd`, `scripts/core/config.gd` |
+| Test `moon_springs_belts_ice` | `tests/test_runner.gd` |
+
 ## Unreleased - Shader compile probe, compile-friendly terrain shader (`a1-sauce`)
 
 Why: 23-35 s loads on an AMD Radeon 890M (Windows, OpenGL and ANGLE); see `docs/PERF_AUDIT.md` section 13.

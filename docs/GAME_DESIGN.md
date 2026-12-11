@@ -251,7 +251,9 @@ carries or launches it; dig and build around whatever is there.
   for the last 5 s). Once a gizmo has it (Express State) it stays as long as it takes.
 - **Gizmos only.** It's too hot for paws: walking into it gives a `HOT!` steam puff (no damage). Grapple
   Gloves can't grab it and bonks don't move it. Springs, wall springs, conveyors, Impulse Grenades, TNT
-  blasts (they throw it without harming it) and cannons can.
+  blasts (they throw it without harming it) and cannons can. A spring under it launches it; a wall spring
+  beside it bats it away, and one it flies into sends it back faster than it came; a conveyor brings it
+  up to belt speed and it keeps that speed rolling off the end (a long way, onto ice).
 - **Banking:** the first gizmo puts it in Cheese Express; it banks itself in **either** base, scoring for
   that base's team: `CELESTIAL MOON CHEESE! +2 PTS • +N SCRAP`, `MOON CHEESE BANKED! +1 PT • +N SCRAP`, or
   `MOON CHEESE HIJACKED! ...` when you land the other side's moon cheese in your base.
@@ -650,7 +652,7 @@ wall spring (flings back whatever runs into it).
 - **Builder:** Highway ability removed (highways are still sold). Team gates are free. Team Block moved from an ability to a gadget (v1.8).
 - **Team block:** solid only for its own team. Enemies and loose objects pass through; enemies cannot dig it; its team removes it in one hit; explosions destroy it.
 - **Team gate** is a plain see-through coloured block (centre rod removed).
-- **Ice:** rats keep sliding for a moment after the ice ends; dropped cheese and stashes slide across and off it.
+- **Ice:** almost no friction. A rat that lets go glides on (it slows by only 0.6 blocks/s each second), a fast slide keeps nearly all its speed, and it keeps sliding for a moment after the ice ends. Dropped cheese, stashes and Moon Cheese keep nearly all their speed across ice and slide off the end (`Config.ICE_GRIP`, `ICE_ACCEL`, `ICE_GLIDE`, `ICE_DRAG`, `ICE_TURN`).
 - **Scrap:** 15 deposits per side instead of 8 - about 870 scrap blocks per map.
 
 ## v1.3 changes

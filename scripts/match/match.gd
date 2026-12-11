@@ -82,6 +82,7 @@ class Pickup:
 	var moon_spot := -1        # (authority) the drop spot it fell on (0 = the centre)
 	var hot_until: Dictionary = {}   # (authority) rat id -> m.time its next "HOT!" puff may show
 	var moon_idle := -1.0      # seconds until an untouched moon cheese crumbles (-1: never; sent to clients)
+	var wall_cd := 0.0         # (authority) a wall spring just shoved it: not again for a moment
 
 
 var world: VoxelWorld
@@ -1179,6 +1180,33 @@ func _steer_pass(p: Pickup, dt: float) -> void:
 	p.vel.z = hv.y
 	if to.y > 0.5 and p.vel.y < 0.0 and flat.length() < 3.0:
 		p.vel.y += Config.RELAY_ASSIST * 2.0 * dt   # (a catcher up on a spring: it floats up to meet them)
+
+
+func _pickup_wall_springs(p: Pickup) -> void:
+	## A wall spring shoves a loose pickup lying or passing within a block of
+	## it, the same way it shoves rats (Rat._spring_sides): straight away from
+	## the spring, keeping the rest of its motion, plus a hop.
+	if p.wall_cd > 0.0:
+		return
+	var c := Vector3i(p.pos.floor())
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if dx == 0 and dz == 0:
+				continue
+			var w := c + Vector3i(dx, 0, dz)
+			if world.get_cell(w) != Blocks.WALL_SPRING:
+				continue
+			var push := p.pos - (Vector3(w) + Vector3(0.5, 0.0, 0.5))
+			push.y = 0.0
+			push = push.normalized() if push.length() > 0.05 else Vector3(-dx, 0, -dz).normalized()
+			var hv := Vector3(p.vel.x, 0, p.vel.z)
+			var into := maxf(0.0, -hv.dot(push))   # speed coming at the spring
+			var out := hv + push * into + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
+			p.vel = Vector3(out.x, maxf(p.vel.y, 0.0) + 5.5, out.z)
+			p.wall_cd = 0.5
+			fx.emit("spring", p.pos, null)
+			CheeseExpress.touch(self, p, w, int(gizmo_team.get(w, -1)))
+			return
 
 
 func _spring_beside(cell: Vector3i) -> Variant:
@@ -2394,6 +2422,7 @@ func _step_pickups(dt: float) -> void:
 	for i in range(pickups.size() - 1, -1, -1):
 		var p := pickups[i]
 		p.lock_t = maxf(0.0, p.lock_t - dt)
+		p.wall_cd = maxf(0.0, p.wall_cd - dt)
 		# tiny point-physics: fall, rest on solids, ride conveyors, float out of lava
 		var here := world.block_at(p.pos)
 		if MoonCheese.is_moon(p.kind):
@@ -2432,6 +2461,7 @@ func _step_pickups(dt: float) -> void:
 		else:
 			if p.relay_to >= 0:
 				_steer_pass(p, dt)
+			_pickup_wall_springs(p)
 			p.vel.y = maxf(p.vel.y - 20.0 * gravity() * dt, -20.0)
 			var np := p.pos + p.vel * dt
 			var below := world.block_at(Vector3(p.pos.x, np.y - 0.15, p.pos.z))
@@ -2449,14 +2479,20 @@ func _step_pickups(dt: float) -> void:
 				var under := Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
 				np.y = p.pos.y if world.has_micro(under) else floorf(np.y - 0.15) + 1.15
 				p.vel.y = 0.0
-				var grip := 0.6 if below == Blocks.ICE else 12.0   # loose things slide across ice and off its end
-				p.vel.x = move_toward(p.vel.x, 0.0, grip * dt)
-				p.vel.z = move_toward(p.vel.z, 0.0, grip * dt)
 				if Blocks.is_conveyor(below):
-					var push := Blocks.conveyor_dir(below) * 3.0 * dt
-					np.x += push.x
-					np.z += push.z
+					# a belt brings it up to the belt's speed: real momentum, kept
+					# as it rolls off the end (and a long way, onto ice)
+					var hv := Vector2(p.vel.x, p.vel.z)
+					var belt := Blocks.conveyor_dir(below) * Config.CONVEYOR_SPEED
+					hv = hv.move_toward(Vector2(belt.x, belt.z), Config.CONVEYOR_GRIP * dt)
+					p.vel.x = hv.x
+					p.vel.z = hv.y
 					CheeseExpress.touch_belt(self, p, under, int(gizmo_team.get(under, -1)))
+				else:
+					var grip := Config.ICE_GRIP if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end
+					var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2.ZERO, grip * dt)
+					p.vel.x = hv.x
+					p.vel.z = hv.y
 				# a spring right beside it flings it up and away, like it does rats
 				var beside: Variant = _spring_beside(Vector3i(floori(p.pos.x), floori(np.y), floori(p.pos.z)))
 				if beside != null:
@@ -2468,8 +2504,10 @@ func _step_pickups(dt: float) -> void:
 					CheeseExpress.touch(self, p, bc, int(gizmo_team.get(bc, -1)))
 			if world.solid_point(Vector3(np.x, np.y, p.pos.z)):
 				if world.block_at(Vector3(np.x, np.y, p.pos.z)) == Blocks.WALL_SPRING:
-					p.vel.x = -signf(np.x - p.pos.x) * 9.0   # wall springs bat it back
-					p.vel.y = maxf(p.vel.y, 5.0)
+					# wall springs bat it back, harder the faster it came in
+					p.vel.x = -signf(np.x - p.pos.x) * (Config.WALL_SPRING_SPEED + absf(p.vel.x) * Config.WALL_SPRING_KEEP)
+					p.vel.y = maxf(p.vel.y, 5.5)
+					p.wall_cd = 0.5
 					fx.emit("spring", p.pos, null)
 					var wx := Vector3i(Vector3(np.x, np.y, p.pos.z).floor())
 					CheeseExpress.touch(self, p, wx, int(gizmo_team.get(wx, -1)))
@@ -2478,8 +2516,9 @@ func _step_pickups(dt: float) -> void:
 				np.x = p.pos.x
 			if world.solid_point(Vector3(np.x, np.y, np.z)):
 				if world.block_at(Vector3(np.x, np.y, np.z)) == Blocks.WALL_SPRING:
-					p.vel.z = -signf(np.z - p.pos.z) * 9.0
-					p.vel.y = maxf(p.vel.y, 5.0)
+					p.vel.z = -signf(np.z - p.pos.z) * (Config.WALL_SPRING_SPEED + absf(p.vel.z) * Config.WALL_SPRING_KEEP)
+					p.vel.y = maxf(p.vel.y, 5.5)
+					p.wall_cd = 0.5
 					fx.emit("spring", p.pos, null)
 					var wz := Vector3i(Vector3(np.x, np.y, np.z).floor())
 					CheeseExpress.touch(self, p, wz, int(gizmo_team.get(wz, -1)))
