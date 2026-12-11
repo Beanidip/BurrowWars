@@ -272,20 +272,26 @@ var _fold_t := -1.0               # seconds into folding up into a printer (-1: 
 var _unfold_t := -1.0             # seconds into being printed out of one (-1: not)
 var _sink := 0.0                  # (the card's drop into the slot / rise out of the tray)
 var _inside_t := 0.0              # folded away inside a printer, waiting to be printed out
+var _origami: MeshInstance3D      # the card's foldable copy, shown while it folds or unfolds
+var _origami_mat: ShaderMaterial
+static var _origami_mesh: ArrayMesh
+const ORIGAMI_GRID := 8           # squares a side: every crease is on a grid line
+const ORIGAMI_PARAMS := ["tex", "frame_px", "team_hue", "hat_tex", "hat_rect", "cell", "room"]
 
 
 func fold() -> void:
-	## Stepped onto a printer entrance: the card hops, creases three times
-	## like origami (top down, sides in, tucked into a little envelope) and
-	## slips into the slot (Config.TELE_FOLD in all).
+	## Stepped onto a printer entrance: the card hops, turns into a printed
+	## sheet and folds like origami (top half down, left half over, bottom
+	## up into a little packet), then slips into the slot (Config.TELE_FOLD).
 	_fold_t = 0.0
 	_unfold_t = -1.0
 
 
 func unfold() -> void:
 	## Printed out of an exit: hidden while the sheet slides out of the tray,
-	## then the folded envelope pops up and opens crease by crease, springing
-	## past full size and wobbling still (Config.TELE_PRINT in all).
+	## then the packet hops up and opens crease by crease, the paper round
+	## the rat falls away and the rat springs past full size and wobbles
+	## still (Config.TELE_PRINT).
 	_unfold_t = 0.0
 	_fold_t = -1.0
 	_inside_t = 0.0
@@ -297,32 +303,134 @@ static func _ease(x: float) -> float:
 	return x + sin(x * PI) * 0.18 * (1.0 - x)
 
 
-static func fold_scale(t: float) -> Vector3:
-	## (x scale, y scale, sink) of the card t seconds into folding up.
+static func _crease(k: float, from: float, span: float) -> float:
+	## How far one crease has folded (radians, 0 flat, PI folded flat) at k:
+	## eased in and out, so the flap swings over rather than snapping.
+	return smoothstep(0.0, 1.0, clampf((k - from) / span, 0.0, 1.0)) * PI
+
+
+static func fold_angles(t: float) -> Vector3:
+	## The three creases t seconds into folding up: top down, left over, bottom up.
 	var k := t / Config.TELE_FOLD
-	var hop := sin(clampf(k / 0.14, 0.0, 1.0) * PI)                # anticipation: a little stretch up
-	var c1 := _ease((k - 0.14) / 0.18)                              # crease 1: the top folds down
-	var c2 := _ease((k - 0.32) / 0.16)                              # crease 2: the sides fold in
-	var c3 := _ease((k - 0.48) / 0.14)                              # crease 3: tucked into an envelope
-	var slip := smoothstep(0.66, 1.0, k)                           # into the slot
-	var sx := (1.0 - 0.08 * hop) * (1.0 - 0.58 * c2 - 0.14 * c3) * (1.0 - 0.85 * slip)
-	var sy := (1.0 + 0.16 * hop) * (1.0 - 0.52 * c1 - 0.22 * c3) * (1.0 - slip)
-	return Vector3(maxf(sx, 0.001), maxf(sy, 0.001), -0.35 * slip)
+	return Vector3(_crease(k, 0.14, 0.2), _crease(k, 0.36, 0.17), _crease(k, 0.55, 0.13))
+
+
+static func fold_scale(t: float) -> Vector3:
+	## (x scale, y scale, sink) of the card t seconds into folding up: a hop
+	## (a stretch up) first, then, once it is a packet, down into the slot.
+	var k := t / Config.TELE_FOLD
+	var hop := sin(clampf(k / 0.14, 0.0, 1.0) * PI)
+	var slip := smoothstep(0.7, 1.0, k)
+	var sx := (1.0 - 0.08 * hop) * (1.0 - 0.95 * slip)
+	var sy := (1.0 + 0.16 * hop) * (1.0 - slip)
+	return Vector3(maxf(sx, 0.001), maxf(sy, 0.001), -0.35 * slip + 0.06 * hop)
+
+
+static func fold_sheet(t: float) -> float:
+	## How much of the card is a printed sheet (0: just the rat): it turns to
+	## paper during the hop, before the first crease.
+	return smoothstep(0.02, 0.12, t / Config.TELE_FOLD)
+
+
+const UNFOLD_SHOW := 0.3          # (share of TELE_PRINT the sheet spends sliding out of the tray)
+const UNFOLD_OPEN := 0.74         # (by here the creases are open and the paper has fallen away)
+
+
+static func unfold_angles(t: float) -> Vector3:
+	## The creases t seconds into being printed out, opening in reverse.
+	var k := t / Config.TELE_PRINT
+	return Vector3(PI - _crease(k, 0.58, 0.14), PI - _crease(k, 0.45, 0.13), PI - _crease(k, 0.34, 0.11))
+
+
+static func unfold_sheet(t: float) -> float:
+	return 1.0 - smoothstep(0.7, UNFOLD_OPEN, t / Config.TELE_PRINT)
 
 
 static func unfold_scale(t: float) -> Vector3:
 	## (x scale, y scale, sink) of the card t seconds into being printed out.
 	var k := t / Config.TELE_PRINT
-	if k < 0.3:
+	if k < UNFOLD_SHOW:
 		return Vector3(0.001, 0.001, 0.0)                          # still inside: the sheet slides out of the tray
-	var rise := sin(clampf((k - 0.3) / 0.2, 0.0, 1.0) * PI) * 0.22   # the envelope hops up off the tray
-	var c1 := _ease((k - 0.32) / 0.14)                              # crease 1: the sides open
-	var c2 := _ease((k - 0.46) / 0.16)                              # crease 2: the top flips up
-	var settle := clampf((k - 0.62) / 0.38, 0.0, 1.0)
+	var rise := sin(clampf((k - UNFOLD_SHOW) / 0.2, 0.0, 1.0) * PI) * 0.22   # the packet hops up off the tray
+	var grow := smoothstep(UNFOLD_SHOW, 0.4, k)                    # (out of the slot)
+	var settle := clampf((k - UNFOLD_OPEN) / (1.0 - UNFOLD_OPEN), 0.0, 1.0)
 	var pop := sin(settle * PI * 2.5) * 0.2 * (1.0 - settle)        # springs past full size, wobbles still
-	var sx := 0.22 + 0.5 * c1 + 0.28 * c2 + pop * 0.6
-	var sy := 0.2 + 0.8 * c2 + pop
-	return Vector3(sx, sy, rise)
+	return Vector3(maxf(grow, 0.001) + pop * 0.6, maxf(grow, 0.001) + pop, rise)
+
+
+static func origami_mesh(sprite_offset: Vector2, px: float) -> ArrayMesh:
+	## The card as an ORIGAMI_GRID x ORIGAMI_GRID sheet of squares, the same
+	## size and place as the Sprite3D's quad, UV 0-1 from the top left.
+	if _origami_mesh != null:
+		return _origami_mesh
+	var w := float(CELL) * px
+	var h := float(CELL_H) * px
+	var x0 := -w * 0.5
+	var y0 := sprite_offset.y * px - h * 0.5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := ORIGAMI_GRID
+	for j in n:
+		for i in n:
+			var quad: Array = []
+			for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var u := float(i + c.x) / n
+				var v := float(j + c.y) / n
+				quad.append([Vector3(x0 + u * w, y0 + (1.0 - v) * h, 0.0), Vector2(u, v)])
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				st.set_uv(quad[k][1])
+				st.set_normal(Vector3(0, 0, 1))
+				st.add_vertex(quad[k][0])
+	_origami_mesh = st.commit()
+	return _origami_mesh
+
+
+func origami_lines() -> Vector4:
+	## Where the creases are in the card's own space: the middle across, the
+	## middle up and down, a quarter up from the bottom (+ half the width).
+	var h := float(CELL_H) * pixel_size
+	var y0 := offset.y * pixel_size - h * 0.5
+	return Vector4(y0 + h * 0.5, 0.0, y0 + h * 0.25, float(CELL) * pixel_size * 0.5)
+
+
+func _show_origami(on: bool, angles := Vector3.ZERO, sheet := 0.0, s := Vector3.ONE) -> void:
+	## Show the folding copy (and hide the flat card) or put it away.
+	if not on:
+		if _origami != null:
+			_origami.visible = false
+		return
+	if _origami == null:
+		_origami = MeshInstance3D.new()
+		_origami.mesh = origami_mesh(offset, pixel_size)
+		_origami.top_level = true
+		_origami.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_origami_mat = ShaderMaterial.new()
+		_origami_mat.shader = _rim.shader
+		_origami_mat.set_shader_parameter("card_uv", true)
+		_origami_mat.set_shader_parameter("strength", 0.0)
+		_origami_mat.set_shader_parameter("fold_lines", origami_lines())
+		_origami.material_override = _origami_mat
+		add_child(_origami)
+	for p: String in ORIGAMI_PARAMS:
+		_origami_mat.set_shader_parameter(p, _rim.get_shader_parameter(p))
+	_origami_mat.set_shader_parameter("flip", flip_h)
+	_origami_mat.set_shader_parameter("fold_a", angles)
+	_origami_mat.set_shader_parameter("as_sheet", sheet)
+	_origami.visible = true
+	_origami.global_position = global_position
+	_origami.scale = s
+
+
+static func warm_origami() -> Node3D:
+	## One folding card for the shader warm-up (the same shader as the card).
+	var mi := MeshInstance3D.new()
+	mi.mesh = origami_mesh(Vector2(0, 30.0 * CELL / 72.0 + Hats.ROOM / 2), 1.25 / float(CELL))
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/rat_rim.gdshader")
+	mat.set_shader_parameter("card_uv", true)
+	mat.set_shader_parameter("fold_a", Vector3(1.0, 1.0, 1.0))
+	mi.material_override = mat
+	return mi
 
 
 func folding() -> bool:
@@ -522,27 +630,38 @@ func _paper(delta: float, side: bool) -> void:
 		sx = 1.5
 		sy = 0.18   # (squished flat by the cat; scaled about the feet, it lies on the ground)
 	_sink = 0.0
+	var fold_on := false
 	if _fold_t >= 0.0:
 		_fold_t += delta
 		var f := fold_scale(_fold_t)
-		sx *= f.x
-		sy *= f.y
 		_sink = f.z
+		fold_on = true
+		_show_origami(true, fold_angles(_fold_t), fold_sheet(_fold_t), Vector3(f.x * sx, f.y * sy, 1.0))
 		if _fold_t >= Config.TELE_FOLD:
 			_fold_t = -1.0
 			_inside_t = 0.6   # (inside the printer until it's printed out; a lost print-out gives up after a moment)
+			fold_on = false
 	elif _unfold_t >= 0.0:
 		_unfold_t += delta
 		var u := unfold_scale(_unfold_t)
-		sx *= u.x
-		sy *= u.y
 		_sink = u.z
+		if _unfold_t < Config.TELE_PRINT * UNFOLD_OPEN:
+			fold_on = true   # (the packet opening; after this the flat card springs and settles)
+			_show_origami(true, unfold_angles(_unfold_t), unfold_sheet(_unfold_t), Vector3(u.x * sx, u.y * sy, 1.0))
+		else:
+			sx *= u.x
+			sy *= u.y
 		if _unfold_t >= Config.TELE_PRINT:
 			_unfold_t = -1.0
 	elif _inside_t > 0.0:
 		_inside_t -= delta
 		sx = 0.001
 		sy = 0.001
+	if fold_on:
+		sx = 0.001   # (the flat card hides while its copy folds)
+		sy = 0.001
+	else:
+		_show_origami(false)
 	position.y += _sink
 	scale = Vector3(sx, sy, sx)
 	# contact shadow: stays on the floor, fades and shrinks with height

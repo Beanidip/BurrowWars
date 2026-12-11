@@ -22,8 +22,45 @@ uniform float team_hue = -1.0;           // the magenta becomes this hue (below 
 uniform vec3 rim_color : source_color = vec3(1.0, 0.78, 0.45);
 uniform float strength = 0.55;           // 0: no rim
 uniform float width = 3.0;               // card pixels
+// Origami (RatSprite's fold copy, a subdivided card): the printer folds the
+// card like a sheet of paper. UV is then the card itself (0-1, top left),
+// the see-through part fills in as a printed sheet (`as_sheet`), and three
+// creases fold it: the top half down over the bottom, the left half over
+// the right, the bottom quarter up (`fold_a`, radians, 0 flat, PI folded).
+uniform bool card_uv = false;
+uniform bool flip = false;               // (the card's flip_h)
+uniform float as_sheet = 0.0;              // 0: just the rat, 1: a whole sheet of paper
+uniform vec3 fold_a = vec3(0.0);
+uniform vec4 fold_lines = vec4(0.0);     // y of crease 1, x of crease 2, y of crease 3, half the card's width (card units)
+uniform vec3 paper_color : source_color = vec3(0.97, 0.94, 0.86);
+
+vec3 origami(vec3 p) {
+	float e = 0.006;   // (paper thickness: every layer sits just in front of the one it folds onto)
+	if (p.y > fold_lines.x) {          // 1: the top half folds down, toward the camera
+		float d = p.y - fold_lines.x;
+		p.y = fold_lines.x + d * cos(fold_a.x);
+		p.z = d * sin(fold_a.x) + e * smoothstep(0.0, PI, fold_a.x);
+	}
+	if (p.x < fold_lines.y) {          // 2: the left half folds over the right
+		float dx = p.x - fold_lines.y;
+		float z = p.z;
+		p.x = fold_lines.y + dx * cos(fold_a.y) + z * sin(fold_a.y);
+		p.z = -dx * sin(fold_a.y) + z * cos(fold_a.y) + 3.0 * e * smoothstep(0.0, PI, fold_a.y);
+	}
+	p.x -= fold_lines.w * 0.5 * smoothstep(0.0, PI, fold_a.y);   // (the half-width packet slides back to the middle)
+	if (p.y < fold_lines.z) {          // 3: the bottom folds up over the rest
+		float dy = p.y - fold_lines.z;
+		float z = p.z;
+		p.y = fold_lines.z + dy * cos(fold_a.z) + z * sin(fold_a.z);
+		p.z = -dy * sin(fold_a.z) + z * cos(fold_a.z) + 7.0 * e * smoothstep(0.0, PI, fold_a.z);
+	}
+	return p;
+}
 
 void vertex() {
+	if (card_uv) {
+		VERTEX = origami(VERTEX);
+	}
 	// Billboard about the vertical axis (BILLBOARD_FIXED_Y), keeping the
 	// node's scale (the card flip, squash and stretch).
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
@@ -84,8 +121,24 @@ vec3 dye(vec3 c) {
 void fragment() {
 	vec2 sheet = vec2(textureSize(tex, 0));
 	vec2 lp = UV * sheet;
+	if (card_uv) {
+		lp = vec2(flip ? 1.0 - UV.x : UV.x, UV.y) * vec2(cell, cell + room);
+	}
 	vec4 c = card_at(lp, sheet) * COLOR;
 	c.rgb = dye(c.rgb);
+	if (card_uv) {
+		// a printed sheet: the rat on paper, a pencilled edge, faint creases;
+		// its back is plain paper
+		vec2 k = min(UV, 1.0 - UV);
+		float edge = 1.0 - smoothstep(0.0, 0.025, min(k.x, k.y * (cell + room) / cell));
+		float crease = (1.0 - smoothstep(0.0, 0.012, abs(UV.y - 0.5))) * step(0.01, fold_a.x)
+				+ (1.0 - smoothstep(0.0, 0.012, abs(UV.x - 0.5))) * step(0.01, fold_a.y)
+				+ (1.0 - smoothstep(0.0, 0.012, abs(UV.y - 0.75))) * step(0.01, fold_a.z);
+		vec3 paper = paper_color * (1.0 - 0.25 * edge - 0.12 * min(crease, 1.0));
+		vec3 front = mix(paper, c.rgb, c.a);
+		ALBEDO = FRONT_FACING ? front : paper * 0.93;
+		ALPHA = max(c.a, as_sheet);
+	} else {
 	// how much of the cut-out's edge is next to this pixel: above it (the
 	// main light) and all round (a fainter halo)
 	float rim = 0.0;
@@ -96,5 +149,6 @@ void fragment() {
 	}
 	ALBEDO = mix(c.rgb, max(c.rgb, rim_color), rim) + rim_color * rim * 0.18;
 	ALPHA = c.a;
+	}
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

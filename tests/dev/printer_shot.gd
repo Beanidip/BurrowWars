@@ -94,7 +94,7 @@ func _ready() -> void:
 		view.fold(a, sprite)
 		var i := 0
 		var prev := 0.0
-		for k: float in [0.07, 0.24, 0.4, 0.55, 0.62, 0.78, 0.9]:
+		for k: float in [0.1, 0.22, 0.3, 0.42, 0.5, 0.6, 0.66, 0.85]:
 			sprite._fold_t = k * Config.TELE_FOLD
 			view._step_anims(k * Config.TELE_FOLD - prev)
 			prev = k * Config.TELE_FOLD
@@ -111,7 +111,7 @@ func _ready() -> void:
 		sprite.unfold()
 		i = 0
 		prev = 0.0
-		for k: float in [0.15, 0.3, 0.4, 0.5, 0.6, 0.72, 0.85]:
+		for k: float in [0.32, 0.38, 0.44, 0.5, 0.56, 0.64, 0.7, 0.82]:
 			sprite._unfold_t = k * Config.TELE_PRINT
 			view._step_anims(k * Config.TELE_PRINT - prev)
 			prev = k * Config.TELE_PRINT

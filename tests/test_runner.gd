@@ -13389,22 +13389,38 @@ func test_printer_teleporter() -> void:
 	for i in int((Config.TELE_FOLD + 0.2) / (1.0 / 60.0)):
 		view._process(1.0 / 60.0)
 	check(view.busy() == 0, "all done once the fold is: nothing left behind")
-	# the fold: a hop, three creases, gone into the slot
+	# the fold: a hop, the card turns into a sheet, three origami creases in
+	# turn, gone into the slot
 	var hop := RatSprite.fold_scale(Config.TELE_FOLD * 0.07)
-	var creased := RatSprite.fold_scale(Config.TELE_FOLD * 0.55)
 	var gone := RatSprite.fold_scale(Config.TELE_FOLD)
-	check(hop.y > 1.05 and creased.x < 0.5 and creased.y < 0.5 and gone.x < 0.1 and gone.y < 0.01 and gone.z < -0.2,
-		"the card hops up, creases small and slips down into the slot (%s %s %s)" % [hop, creased, gone])
+	check(hop.y > 1.05 and gone.x < 0.1 and gone.y < 0.01 and gone.z < -0.2,
+		"the card hops up, then slips down into the slot (%s %s)" % [hop, gone])
+	check(RatSprite.fold_sheet(0.0) < 0.01 and RatSprite.fold_sheet(Config.TELE_FOLD * 0.14) > 0.99,
+		"it turns into a printed sheet before the first crease")
+	var a1 := RatSprite.fold_angles(Config.TELE_FOLD * 0.36)
+	var a2 := RatSprite.fold_angles(Config.TELE_FOLD * 0.55)
+	var a3 := RatSprite.fold_angles(Config.TELE_FOLD * 0.7)
+	check(is_equal_approx(a1.x, PI) and a1.y < 0.01 and is_equal_approx(a2.y, PI) and a2.z < 0.01 and is_equal_approx(a3.z, PI),
+		"three creases, one after another: top down, left over, bottom up (%s %s %s)" % [a1, a2, a3])
 	var steps := 0
-	var last := RatSprite.fold_scale(0.0)
+	var last := RatSprite.fold_angles(0.0)
 	for i in 50:
-		var f := RatSprite.fold_scale(Config.TELE_FOLD * i / 49.0)
-		if f.x * f.y < last.x * last.y - 0.04:
+		var f := RatSprite.fold_angles(Config.TELE_FOLD * i / 49.0)
+		if f.x + f.y + f.z > last.x + last.y + last.z + 0.05:
 			steps += 1
 		last = f
-	check(steps >= 6, "it takes its time: shrinks over many frames, not all at once (%d)" % steps)
-	# the print-out: hidden in the tray, pops up, opens past full size, settles
+	check(steps >= 12, "each flap swings over across many frames, not all at once (%d)" % steps)
+	check(sprite.origami_lines().x > sprite.origami_lines().z, "the bottom crease is below the middle one")
+	# the print-out: hidden in the tray, the packet hops up and opens in
+	# reverse, the paper falls away, the rat springs past full size and settles
 	var first := RatSprite.unfold_scale(0.0)
+	var packet := RatSprite.unfold_angles(Config.TELE_PRINT * 0.33)
+	var opened := RatSprite.unfold_angles(Config.TELE_PRINT * RatSprite.UNFOLD_OPEN)
+	var mid := RatSprite.unfold_angles(Config.TELE_PRINT * 0.5)
+	check(is_equal_approx(packet.x, PI) and is_equal_approx(packet.z, PI) and opened.length() < 0.01 and mid.z < 0.01 and mid.x > 3.0,
+		"it comes out a folded packet and opens bottom first, top last (%s %s)" % [packet, mid])
+	check(RatSprite.unfold_sheet(Config.TELE_PRINT * 0.5) > 0.99 and RatSprite.unfold_sheet(Config.TELE_PRINT * RatSprite.UNFOLD_OPEN) < 0.01,
+		"the paper round the rat falls away once it is open")
 	var biggest := 0.0
 	var t := 0.0
 	while t < Config.TELE_PRINT:
@@ -13413,6 +13429,18 @@ func test_printer_teleporter() -> void:
 	var end_s := RatSprite.unfold_scale(Config.TELE_PRINT)
 	check(first.x < 0.01 and biggest > 1.08 and absf(end_s.x - 1.0) < 0.02 and absf(end_s.y - 1.0) < 0.02 and absf(end_s.z) < 0.01,
 		"the rat comes out of the tray folded, springs past full size, and ends exactly full size (%.2f, %s)" % [biggest, end_s])
+	# the sprite really folds a copy of the card
+	sprite.fold()
+	sprite._paper(Config.TELE_FOLD * 0.5, true)
+	check(sprite._origami != null and sprite._origami.visible and sprite.scale.x < 0.01,
+		"mid-fold the folding copy shows and the flat card hides")
+	sprite._paper(Config.TELE_FOLD * 0.6, true)
+	check(not sprite._origami.visible, "folded away: the copy goes too")
+	sprite.unfold()
+	sprite._paper(Config.TELE_PRINT * 0.5, true)
+	check(sprite._origami.visible, "printing out: the packet opens")
+	sprite._paper(Config.TELE_PRINT * 0.4, true)
+	check(not sprite._origami.visible and sprite.scale.x > 0.5, "open: the flat card is back")
 	check(Config.TELE_FOLD + Config.TELE_PRINT >= 1.2, "a trip takes a little while (%.1f s)" % (Config.TELE_FOLD + Config.TELE_PRINT))
 	# cheese jams the printer
 	events.clear()
