@@ -135,6 +135,8 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 							# grass sides are dirt, so they merge with dirt
 							var key_id: int = id   # (grass sides stay grass: they get the cut-paper fringe)
 							gm[_gidx(f, x - x0, y - y0, z - z0)] = _face_key(d, opaque, orig, key_id, f, ax, ay, az)
+					if Blocks.is_team_block(id):
+						_team_corners(d, opaque, ov, oc, mn, x, y, z, GATE_TAPE * depth)
 					if Blocks.is_conveyor(id):
 						var belt := _conveyor_belt(ov, oc, mn, Blocks.conveyor_dir(id), depth)
 						o_tags.append(Vector3i(belt.x, belt.y, PAPER_BELT + belt_code(id)))   # (the chevrons scroll in the shader)
@@ -473,6 +475,27 @@ static func _open_beside(d: PackedByteArray, opaque: PackedByteArray, x: int, y:
 
 const GATE_TAPE := Color(0.93, 0.87, 0.7)
 const LADDER_TWINE := Color(0.76, 0.64, 0.44)
+
+
+static func _team_corners(d: PackedByteArray, opaque: PackedByteArray, v: PackedVector3Array, c: PackedColorArray,
+		mn: Vector3, x: int, y: int, z: int, tape: Color) -> void:
+	## Masking tape folded round each outer corner of a team block, like a
+	## taped-up box (STYLE_GUIDE: team colour stays the body, tape on the seams).
+	## Only corners open on both sides get it, so a wall is taped at its ends.
+	for cx in 2:
+		for cz in 2:
+			if not _open_side(d, opaque, x + cx * 2 - 1, y, z) or not _open_side(d, opaque, x, y, z + cz * 2 - 1):
+				continue
+			var xa := -0.015 if cx == 0 else 0.9
+			var xb := 0.1 if cx == 0 else 1.015
+			var za := -0.015 if cz == 0 else 0.98
+			var zb := 0.02 if cz == 0 else 1.015
+			_box(v, c, mn + Vector3(xa, 0, za), mn + Vector3(xb, 1, zb), tape)   # (on the face across z)
+			xa = -0.015 if cx == 0 else 0.98
+			xb = 0.02 if cx == 0 else 1.015
+			za = -0.015 if cz == 0 else 0.9
+			zb = 0.1 if cz == 0 else 1.015
+			_box(v, c, mn + Vector3(xa, 0, za), mn + Vector3(xb, 1, zb), tape)   # (on the face across x)
 
 
 static func _open_side(d: PackedByteArray, opaque: PackedByteArray, x: int, y: int, z: int) -> bool:

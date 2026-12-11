@@ -133,7 +133,7 @@ grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
 | Sentries on taped balsa tripods; every machine's brass wind-up key and tape seam | `scripts/match/menagerie_view.gd` (`_sentry_model`, `_wind_key`) |
 | The Wind-up Decoy's key (own team only), and the slow key in every bot rat's back (`follow`) | `scripts/match/wind_key_view.gd` |
 | First-person paper-tube arms, tape cuff, team stripe, toe beans | `scripts/actors/view_model.gd` |
-| Tape band on team gates, twine lashings on ladders | `ChunkMesher` (`GATE_TAPE`, `LADDER_TWINE`) |
+| Tape band on team gates, tape on team blocks' outer corners, twine lashings on ladders | `ChunkMesher` (`GATE_TAPE`, `_team_corners`, `LADDER_TWINE`) |
 | Pump Gun and Tinker Wrench | `scripts/actors/tool_models.gd` |
 | TNT camera punch (40 ms) | `PlayerController` (`PUNCH_TIME`) |
 | The printer teleporter | `scripts/world/printer_model.gd`, `teleporter_view.gd` |
