@@ -1554,7 +1554,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	paperweights.set_owner(cell, rat.id)
 	if g == "spring" or g == "highway" or g == "conveyor":
 		count(rat, "road")
-	if g == "spring" or g == "conveyor" or g == "wallspring":
+	if g == "spring" or g == "aspring" or g == "conveyor" or g == "wallspring":
 		gizmo_team[cell] = rat.team   # (Cheese Express: whose contraption it is)
 	if g == "conveyor":
 		var line := belt_line(cell)
@@ -1613,10 +1613,11 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	if Blocks.is_gate(aimed_id) and Blocks.gate_team(aimed_id) == rat.team and ClassDefs.GATE_GADGETS.has(g) \
 			and not (g == "highway" and normal.y == 1):
 		return try_place_gadget(rat, aimed, g, dir, -1.0, false, true)
-	# Conveyors are laid INTO the floor block you point at. (Highways are a
-	# thin layer that lies on top of the face instead.)
-	if g == "conveyor" and normal.y == 1 and _is_floor_material(aimed):
-		return try_place_gadget(rat, aimed, g, dir, -1.0, true)
+	# A conveyor is a thin belt that lies ON the face you point at, like a
+	# highway (it used to be a full block laid into the floor). Pointing at a
+	# belt with one in hand never stacks another above it.
+	if g == "conveyor" and Blocks.is_conveyor(aimed_id) and normal.y == 1:
+		return "Space is occupied"
 	return try_place_gadget(rat, aimed + normal, g, dir)
 
 
@@ -2571,7 +2572,18 @@ func _step_pickups(dt: float) -> void:
 			p.vel.y = maxf(p.vel.y - 20.0 * gravity() * dt, -20.0)
 			var np := p.pos + p.vel * dt
 			var below := world.block_at(Vector3(p.pos.x, np.y - 0.15, p.pos.z))
-			if below == Blocks.SPRING and p.vel.y <= 0.0:
+			var belt_c := world.belt_under(Vector3(p.pos.x, np.y - 0.15, p.pos.z))   # (a belt lying in its own cell)
+			if belt_c.y >= 0:
+				below = world.get_cell(belt_c)
+			if Blocks.is_angle_spring(below) and p.vel.y <= 0.0:
+				# an Angle Spring: up and out, the way it was aimed
+				p.vel = Blocks.angle_spring_dir(below) * Config.ANGLE_SPRING_OUT \
+					+ Vector3(0, Config.ANGLE_SPRING_UP * (Config.SUPER_SPRING if has_mutator("super_springs") else 1.0), 0)
+				var ac := Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
+				np.y = p.pos.y
+				fx.emit("spring", p.pos, null)
+				CheeseExpress.touch(self, p, ac, int(gizmo_team.get(ac, -1)))
+			elif below == Blocks.SPRING and p.vel.y <= 0.0:
 				p.vel.y = 13.0 * (Config.SUPER_SPRING if has_mutator("super_springs") else 1.0)   # springs launch loose cheese too...
 				if Vector2(p.vel.x, p.vel.z).length() < 1.5:
 					var ang := _rng.randf() * TAU   # ...and nudge it sideways, so it hops off rather than bouncing forever
@@ -2581,9 +2593,9 @@ func _step_pickups(dt: float) -> void:
 				np.y = p.pos.y
 				fx.emit("spring", p.pos, null)
 				CheeseExpress.touch(self, p, sc, int(gizmo_team.get(sc, -1)))
-			elif world.solid_point(Vector3(p.pos.x, np.y - 0.15, p.pos.z)) and p.vel.y <= 0.0:
-				var under := Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
-				np.y = p.pos.y if world.has_micro(under) else floorf(np.y - 0.15) + 1.15
+			elif (belt_c.y >= 0 or world.solid_point(Vector3(p.pos.x, np.y - 0.15, p.pos.z))) and p.vel.y <= 0.0:
+				var under := belt_c if belt_c.y >= 0 else Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
+				np.y = p.pos.y if world.has_micro(under) else world.top_of(under) + 0.15
 				p.vel.y = 0.0
 				if Blocks.is_conveyor(below):
 					# a belt brings it up to the belt's speed: real momentum, kept
@@ -2658,6 +2670,8 @@ func _step_pickups(dt: float) -> void:
 			if p.kind == "cheese":
 				if r.carried >= r.capacity():
 					continue
+				if r.is_bot and p.express and p.express_team == r.team:
+					continue   # (a bot never ends its own team's Express run by brushing past it)
 				r.carried += 1
 				if pass_for_me and not p.yank:
 					r.relay_t = Config.RELAY_BOOST_TIME   # a Relay Boost: off you go

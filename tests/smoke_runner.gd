@@ -1077,7 +1077,7 @@ func _run() -> void:
 	s.ctl.cam_dist = 6.0
 	await frames(10)
 	await shot("22_siege_yard")
-	# --- v1.2: target outline, floor-laid conveyor, key swap, team blocks, water, lava ---
+	# --- v1.2: target outline, the thin belt laid on a floor, key swap, team blocks, water, lava ---
 	check(Inputs.KEYS["pocket_flip_prev"][0] == KEY_Q and Inputs.KEYS["pocket_flip_next"][0] == KEY_E and not Inputs.KEYS.has("weapon")
 		and Inputs.KEYS["quick_ability_1"][0] == KEY_T and Inputs.KEYS["interact"][0] == KEY_F, "Q / E flip a pocket, no R, T the ability, F pilots siege machines")
 	s.ctl.first_person = true
@@ -1099,11 +1099,11 @@ func _run() -> void:
 	check(s.ctl._highlight.visible and s.ctl.edge_dir.is_equal_approx(Vector3(1, 0, 0)), "the bright edge of the target square is the one nearest the crosshair (%s)" % str(s.ctl.edge_dir))
 	await shot("23_target_outline")
 	await press("place")
-	check(w.get_cell(floor_cell) == Blocks.CONV_XP and w.get_cell(floor_cell + Vector3i(0, 1, 0)) == Blocks.AIR, "Q lays the conveyor into the floor, running toward the bright edge")
-	look_at(s, Vector3(floor_cell) + Vector3(1.5, 1.0, 0.15))      # next block, near its -Z edge
+	check(w.get_cell(floor_cell + Vector3i(0, 1, 0)) == Blocks.CONV_XP and w.get_cell(floor_cell) != Blocks.CONV_XP, "Q lays the thin belt on the floor, running toward the bright edge")
+	look_at(s, Vector3(floor_cell) + Vector3(-0.5, 1.0, 0.15))     # the block before it (not behind the belt), near its -Z edge
 	await frames(6)
 	await press("place")
-	check(w.get_cell(floor_cell + Vector3i(1, 0, 0)) == Blocks.CONV_ZN, "a different edge gives a different direction")
+	check(w.get_cell(floor_cell + Vector3i(-1, 1, 0)) == Blocks.CONV_ZN, "a different edge gives a different direction (%d)" % w.get_cell(floor_cell + Vector3i(-1, 1, 0)))
 	# ladder stack via the real aim point
 	var lad := pad + Vector3i(-2, 0, -3)
 	w.set_block(lad, Blocks.LADDER)

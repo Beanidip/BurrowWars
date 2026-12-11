@@ -407,10 +407,10 @@ static func lobby(world: VoxelWorld) -> Dictionary:
 	put.call(c + Vector3i(0, -1, 0), Blocks.GLOW)
 	# a conveyor loop round the plaza, clockwise seen from above
 	for k in range(-6, 7):
-		put.call(c + Vector3i(k, -1, -6), Blocks.CONV_XP if k < 6 else Blocks.CONV_ZP)
-		put.call(c + Vector3i(6, -1, k), Blocks.CONV_ZP if k < 6 else Blocks.CONV_XN)
-		put.call(c + Vector3i(-k, -1, 6), Blocks.CONV_XN if k < 6 else Blocks.CONV_ZN)
-		put.call(c + Vector3i(-6, -1, -k), Blocks.CONV_ZN if k < 6 else Blocks.CONV_XP)
+		put.call(c + Vector3i(k, 0, -6), Blocks.CONV_XP if k < 6 else Blocks.CONV_ZP)
+		put.call(c + Vector3i(6, 0, k), Blocks.CONV_ZP if k < 6 else Blocks.CONV_XN)
+		put.call(c + Vector3i(-k, 0, 6), Blocks.CONV_XN if k < 6 else Blocks.CONV_ZN)
+		put.call(c + Vector3i(-6, 0, -k), Blocks.CONV_ZN if k < 6 else Blocks.CONV_XP)
 	# trampoline park: a checkerboard of springs
 	for dx in range(-13, -6):
 		for dz in range(-13, -6):
@@ -419,7 +419,7 @@ static func lobby(world: VoxelWorld) -> Dictionary:
 	# launch lane towards the bullseye: conveyors, then a row of springs
 	for dx in range(8, 13):
 		for dz in range(-1, 2):
-			put.call(c + Vector3i(dx, -1, dz), Blocks.CONV_XP)
+			put.call(c + Vector3i(dx, 0, dz), Blocks.CONV_XP)
 	for dz in range(-1, 2):
 		put.call(c + Vector3i(13, -1, dz), Blocks.SPRING)
 	# the bullseye wall
@@ -1071,8 +1071,8 @@ static func _ruin(world: VoxelWorld, rng: RandomNumberGenerator, c: Vector3i, la
 		world.set_raw(c.x + s.x, c.y + s.y, c.z + s.z, Blocks.CHEESE)
 	world.set_raw(c.x, c.y + 1, c.z, Blocks.TNT if lab else Blocks.GLOW)
 	if lab:
-		world.set_raw(c.x - 1, c.y, c.z, Blocks.CONV_XP)
-		world.set_raw(c.x + 1, c.y, c.z, Blocks.CONV_XN)
+		world.set_raw(c.x - 1, c.y + 1, c.z, Blocks.CONV_XP)   # (thin belts lying on the lab's floor)
+		world.set_raw(c.x + 1, c.y + 1, c.z, Blocks.CONV_XN)
 
 
 static func _house(world: VoxelWorld, cx: int, cz: int) -> void:

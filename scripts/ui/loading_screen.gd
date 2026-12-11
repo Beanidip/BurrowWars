@@ -47,7 +47,9 @@ const FOV := 26.0                # the miniature camera: narrow...
 const PITCH := 40.0              # ...looking this far down...
 const DISTANCE := 54.0           # ...from this far off the landmark
 const ORBIT := 0.045             # radians a second
-const READY_RADIUS := 56.0       # go live once the chunks this close to the landmark are in
+const READY_RADIUS := 56.0       # (with no view radius given to the world: go live once the chunks this close are in)
+const VIEW_RADIUS := 44.0        # the ground the diorama camera can see, at any turn of its orbit (FOV, PITCH, DISTANCE): built first
+const MIN_LIVE := 2.0            # the live diorama is shown at least this long before the cover lifts
 const CROSSFADE := 0.8
 const WARM_FRAMES := 8           # (GameSession._warm_shaders draws one of everything in front of the player's camera)
 const FLY := 1.0                 # the hand-over to the player's camera
@@ -74,6 +76,7 @@ var _tip_i := 0
 var _tip_t := 0.0
 var _t := 0.0
 var _closing := false
+var _finish_due := false         # finish() was called before the diorama had its MIN_LIVE
 
 var _world: Node3D               # the match's world (show_world)
 var _player_cam: Camera3D
@@ -184,6 +187,8 @@ func _process(delta: float) -> void:
 			_go_live()
 	if _live:
 		_live_t += delta
+		if _finish_due and _live_t >= MIN_LIVE:
+			finish()
 		if _fly < 0.0:
 			_place_cam(_live_t)
 		if not _kept and _live_t > CROSSFADE + 0.6:
@@ -268,6 +273,11 @@ func finish() -> void:
 	## the world never went live), then go.
 	if _closing:
 		return
+	if _live and _live_t < MIN_LIVE and DisplayServer.get_name() != "headless":
+		_finish_due = true   # (a moment more of the diorama first: _process calls back)
+		_bar.value = 100.0
+		return
+	_finish_due = false
 	_closing = true
 	_bar.value = 100.0
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE

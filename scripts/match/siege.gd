@@ -476,7 +476,7 @@ func _transport(mc: Machine) -> void:
 	var w := m.world
 	var below := w.get_cell(mc.cell + Vector3i(0, -1, 0))
 	# gravity first: a machine with nothing under it drops a block
-	if Blocks.SOLID[below] == 0 and mc.cell.y > 1:
+	if Blocks.SOLID[below] == 0 and not Blocks.is_conveyor(below) and mc.cell.y > 1:
 		if _relocate(mc, mc.cell + Vector3i(0, -1, 0), 0.12):
 			mc.slide = Vector3i.ZERO
 		return

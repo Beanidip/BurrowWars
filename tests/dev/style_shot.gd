@@ -3,7 +3,7 @@ extends Node
 ## block, terrain block, siege machine, Menagerie machine, sentry, pickup and
 ## rat lined up on a cleared lawn, then close-ups of each row and the tools in
 ## the first-person paws. Waits for the loading cover to lift first.
-## Shots: overview, gizmos_a, gizmos_b, conveyor_paperweight, team_colony, terrain, siege, machines, rat, pickups, c_gizmo_NN, c_team_NN, fp_pumpgun, fp_wrench.
+## Shots: overview, gizmos_a, gizmos_b, conveyor_paperweight, angle_springs, belt_tunnel, team_colony, terrain, siege, machines, rat, pickups, c_gizmo_NN, c_team_NN, fp_pumpgun, fp_wrench.
 ##   OUT=dir [GFX=high|lite|medium|low] [ONLY=name,name] xvfb-run -a -s "-screen 0 1280x720x24" \
 ##     $G --rendering-driver opengl3 --path . res://tests/dev/style_shot.tscn
 
@@ -104,6 +104,15 @@ func _ready() -> void:
 		w.set_block(Vector3i(x0 + i, gy, z0 + 2), Blocks.CONV_XP)
 	w.set_block(Vector3i(x0 + 4, gy, z0 + 2), Blocks.CONV_ZP)
 	w.set_block(Vector3i(x0 + 4, gy, z0 + 3), Blocks.CONV_ZP)
+	# the four Angle Springs (each leans the way it throws) and a belt in a tunnel one block tall
+	for i in 4:
+		w.set_block(Vector3i(x0 + 12 + i * 2, gy, z0 + 3), [Blocks.ASPRING_XP, Blocks.ASPRING_XN, Blocks.ASPRING_ZP, Blocks.ASPRING_ZN][i])
+	for i in 5:
+		w.set_block(Vector3i(x0 + 20 + i, gy, z0 + 3), Blocks.CONV_XP)
+		w.set_block(Vector3i(x0 + 20 + i, gy, z0 + 2), Blocks.STONE)
+		if i > 0 and i < 4:
+			w.set_block(Vector3i(x0 + 20 + i, gy + 1, z0 + 3), Blocks.STONE)
+			w.set_block(Vector3i(x0 + 20 + i, gy + 1, z0 + 2), Blocks.STONE)
 	# a hanging paperweight under a stone lintel
 	w.set_block(Vector3i(x0 + 8, gy + 3, z0 + 2), Blocks.STONE)
 	w.set_block(Vector3i(x0 + 8, gy + 2, z0 + 2), Blocks.PAPERWEIGHT_BLUE)
@@ -156,6 +165,10 @@ func _ready() -> void:
 	await snap("gizmos_b", out)
 	look(Vector3(x0 + 3.5, gy + 3.5, z0 + 6.5), Vector3(x0 + 4.5, gy, z0 + 2.5))
 	await snap("conveyor_paperweight", out)
+	look(Vector3(x0 + 15.5, gy + 2.6, z0 + 7.0), Vector3(x0 + 15.5, gy + 0.3, z0 + 3.5))
+	await snap("angle_springs", out)
+	look(Vector3(x0 + 22.5, gy + 1.3, z0 + 6.6), Vector3(x0 + 22.5, gy + 0.4, z0 + 3.5))
+	await snap("belt_tunnel", out)
 	look(Vector3(x0 + 8.5, gy + 3.2, z0 + 10.5), Vector3(x0 + 8.5, gy, z0 + 6.0))
 	await snap("team_colony", out)
 	look(Vector3(x0 + 12.5, gy + 3.5, z0 + 15.0), Vector3(x0 + 12.5, gy + 0.5, z0 + 10.0))

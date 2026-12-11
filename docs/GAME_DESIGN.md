@@ -646,8 +646,9 @@ wall spring (flings back whatever runs into it).
 - **Loose cheese** is put down where you look (G), or tossed forward. Springs launch it and wall springs bat it back.
 - **Water flows** the same way, faster and further: dig into the pond or the sewer channel and it pours into your tunnels (tick 0.25 s, reach 5, cap 2500 blocks). Lava that touches water hardens into stone, so a bucket-less player can still cap a lava basin by flooding it. Liquids never flow into a base. Constants live in `LiquidFlow` (lava: tick 0.45 s, reach 3, cap 1200).
 - **Ladders:** right mouse while aiming at a ladder extends that stack - upward from its top half, downward from its bottom half - even when the end of the stack is out of normal reach.
-- **Highways and conveyors** are laid into the floor block you aim at (dirt, grass, stone, wood, brick, ice); the block you swap out goes to your stash. Aimed at a wall they go beside it as before.
-- **Target square:** a see-through team-colour outline on the aimed face. The edge nearest the crosshair is solid, and a conveyor runs toward it.
+- **Highways and conveyors** are thin layers that lie ON the floor block you aim at; nothing is dug out. A conveyor belt is only 0.08 of a block high, so it works in a tunnel one block tall: rats, loose cheese and Mobile TNT ride it there. Aimed at a wall they go in the cell beside it (a belt with nothing under it is a thin plank you can ride across a gap).
+- **Angle Spring:** a launch ramp. It throws whatever lands on it up and out - about 9 blocks out and 3 up - toward the bright edge of the square you aimed at when you placed it. It counts as a Cheese Express gizmo.
+- **Target square:** a see-through team-colour outline on the aimed face. The edge nearest the crosshair is solid: a conveyor runs toward it and an Angle Spring throws toward it.
 - **Keys:** F pilots siege machines (it was T before the quick keys; T is now class ability 1).
 - **Digger:** Burrow Sense removed. Default dig is the same as every class; Super Dig (T) is the old big dig.
 - **Builder:** Highway ability removed (highways are still sold). Team gates are free. Team Block moved from an ability to a gadget (v1.8).
@@ -661,6 +662,6 @@ wall spring (flings back whatever runs into it).
 - **Painted blocks.** Twelve colours. C opens the colour picker; with Painted blocks in a block slot (1-2, from the Pack), right mouse places a full painted block. A painted block is dyed stone: it costs one stone, takes 4 hits, and gives the stone back.
 - **Painted microvoxels.** With the chisel out and Paint selected, right mouse adds a microvoxel in the picked colour, onto any chiselable block or into thin air. It is charged to the block's own material like any other chisel add.
 - **Highway** is a plank layer lying on the face of the block under it. Rats walk through it on the real floor and get the +60% speed. It needs a floor, goes when that floor is dug out, and can be picked up by digging it.
-- **Conveyors and siege.** A machine is moved by a conveyor under it, beside it at the same level, or laid into the floor beside it.
+- **Conveyors and siege.** A machine is moved by a conveyor beside it at the same level (the usual way: lay the belt along the machine's path), or by one in the cell under it.
 - **Wrecking ball** (must be moving at 2.4 or faster to count): dirt and other soft blocks 1 hit, stone / brick / scrap 2, obsidian 4, team gates 10 (`Config.GATE_HP`). A TNT blast is worth 5 gate hits.
 - **Bonked pilots** are thrown off their machine and knocked back; teammates cannot knock you off.

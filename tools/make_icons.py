@@ -537,6 +537,18 @@ COLS = 8
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 
+@icon("aspring")
+def _(i):
+    # a launch ramp: a tilted green pad on a tall and a short coil, an arrow up and out
+    i.rect(2, 13, 13, 14, STEEL_D)
+    for k, y in enumerate(range(7, 13)):
+        i.rect(3 if k % 2 == 0 else 5, y, (3 if k % 2 == 0 else 5) + 1, y, STEEL)
+    for k, y in enumerate(range(10, 13)):
+        i.rect(10 if k % 2 == 0 else 12, y, (10 if k % 2 == 0 else 12) + 1, y, STEEL)
+    i.line(2, 5, 13, 9, GREEN); i.line(2, 6, 13, 10, GREEN); i.line(2, 7, 13, 11, GREEN_D)
+    i.line(8, 5, 13, 1, YEL); i.pts([(11, 1), (12, 1), (13, 2), (13, 3)], YEL)
+
+
 def main() -> int:
     from PIL import ImageDraw
     os.makedirs(OUT, exist_ok=True)

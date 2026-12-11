@@ -184,7 +184,16 @@ func _step_loose(w: Wheel, dt: float) -> void:
 	w.vel.y = maxf(w.vel.y - 20.0 * m.gravity() * dt, -20.0)
 	var np := w.pos + w.vel * dt
 	var below := world.block_at(Vector3(w.pos.x, np.y - 0.15, w.pos.z))
-	if below == Blocks.SPRING and w.vel.y <= 0.0:
+	var belt_c := world.belt_under(Vector3(w.pos.x, np.y - 0.15, w.pos.z))   # (a belt lying in its own cell)
+	if belt_c.y >= 0:
+		below = world.get_cell(belt_c)
+	if Blocks.is_angle_spring(below) and w.vel.y <= 0.0:
+		# (heavy: a shorter throw than loose cheese)
+		w.vel = Blocks.angle_spring_dir(below) * Config.ANGLE_SPRING_OUT * 0.8 \
+			+ Vector3(0, 10.0 * (Config.SUPER_SPRING if m.has_mutator("super_springs") else 1.0), 0)
+		np.y = w.pos.y
+		m.fx.emit("spring", w.pos, null)
+	elif below == Blocks.SPRING and w.vel.y <= 0.0:
 		w.vel.y = 11.0 * (Config.SUPER_SPRING if m.has_mutator("super_springs") else 1.0)   # (heavy: a lower bounce than loose cheese)
 		if Vector2(w.vel.x, w.vel.z).length() < 1.5:
 			var ang := m._rng.randf() * TAU   # (nudged sideways, so it hops off rather than bouncing forever)
@@ -192,9 +201,9 @@ func _step_loose(w: Wheel, dt: float) -> void:
 			w.vel.z = sin(ang) * 2.0
 		np.y = w.pos.y
 		m.fx.emit("spring", w.pos, null)
-	elif world.solid_point(Vector3(w.pos.x, np.y - 0.15, w.pos.z)) and w.vel.y <= 0.0:
-		var under := Vector3i(floori(w.pos.x), floori(np.y - 0.15), floori(w.pos.z))
-		np.y = w.pos.y if world.has_micro(under) else floorf(np.y - 0.15) + 1.15
+	elif (belt_c.y >= 0 or world.solid_point(Vector3(w.pos.x, np.y - 0.15, w.pos.z))) and w.vel.y <= 0.0:
+		var under := belt_c if belt_c.y >= 0 else Vector3i(floori(w.pos.x), floori(np.y - 0.15), floori(w.pos.z))
+		np.y = w.pos.y if world.has_micro(under) else world.top_of(under) + 0.15
 		w.vel.y = 0.0
 		var grip := 0.6 if below == Blocks.ICE else Config.CTC_ROLL_FRICTION
 		var flat := Vector2(w.vel.x, w.vel.z)

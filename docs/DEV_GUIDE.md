@@ -133,8 +133,11 @@ generated or arrives: the arena's kept picture (`LoadingScreen.preview_path(id)`
 `MapGenerator.build_stage` (`STAGES`: "Building Arena...", "Carving Caves...", "Mirroring
 World...", set by the worker thread in `MapGenerator.generate` and `Arenas._build`), then
 `stage` ("Folding the Paper..." while meshing, "Syncing..." for a client). Step 2:
-`GameSession` meshes the map from the middle out (`start_prebuild(diorama_focus(world))`) and
-calls `show_world(world, ctl.cam, centre)`; once `VoxelWorld.prebuild_ready_near(centre, 56)`
+`GameSession` meshes what the diorama camera sees first - the chunks that hold the map's surface
+within `LoadingScreen.VIEW_RADIUS` (44) of the middle, from the middle out; the caves, the ground
+under the hills and the far corners follow (`start_prebuild(diorama_focus(world), VIEW_RADIUS)`,
+`VoxelWorld.surface_spans`) - and
+calls `show_world(world, ctl.cam, centre)`; once that front group is placed (`VoxelWorld.prebuild_ready_near`)
 (and `WARM_FRAMES` after, so the shader warm-up is drawn first) the preview crossfades into the
 live diorama: a `SubViewport` ("Diorama") of the same `World3D` with its own `DioramaCamera`
 (FOV 26, 40 degrees down, 54 off, gliding round the landmark, starting on the player's side),
@@ -383,8 +386,9 @@ and listen to signals.
 - **Threaded remesh.** `VoxelWorld.threaded_remesh` (default true): dirty chunks are meshed in
   batches of `REMESH_BATCH` = 12 on a `WorkerThreadPool` group task against a frozen copy of the
   grid (`_frozen_copy`), then placed on the main thread. With it off, 6 chunks a frame on the main
-  thread. `start_prebuild(centre)` meshes the whole map behind the loading screen and emits
-  `prebuilt`. Tests: `threaded_remesh`, `chisel_during_remesh`, `merged_terrain_faces`.
+  thread. `start_prebuild(centre, view_radius)` meshes the whole map behind the loading screen
+  (seen-from-above chunks in view first) and emits `prebuilt`. Tests: `threaded_remesh`,
+  `chisel_during_remesh`, `merged_terrain_faces`, `loading_surface_first`.
 - **No block grid on the GPU.** What a face needs to know about its neighbours is baked into the
   chunk mesh by `ChunkMesher._face_key`: `UV2.x` the corner shading (`AO_CURVE`), `UV2.y` = dug
   + 2 x four "open beside" bits (the blocks left / right / below / above the face in its own
@@ -975,7 +979,7 @@ Workshop all read these; never copy item lists into UI code.**
 | `FAV` | 1 (the Favorites pocket index) |
 | `TOOLS` | `["bonk", "wrench", "pumpgun"]` |
 | `BLOCKS` | `["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]` |
-| `GIZMOS` | `["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
+| `GIZMOS` | `["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
 | `POCKET_ORDER` | `{tools: TOOLS, blocks: BLOCKS, gizmos: GIZMOS}`: home pocket and flip order |
 | `DEFAULT_STARS` | per class: digger dynamite/ladder/chisel; scout spring/trap/bonk; builder teamblock/gate/spring; saboteur tnt/dynamite/trap; maestro chisel/pantograph/paintbrush |
 | `role_of(it)`, `pocket_of(it)` | Home pocket name / index (never Favorites; "" / -1 for gear, abilities, cheese, scrap, upgrades) |
@@ -1471,6 +1475,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Thin belts, Angle Springs, guard bots, surface-first loading** (`printer`): a conveyor is a thin belt (`Blocks.BELT_H` = 0.08) lying on the floor of its own, open cell - not a solid block - so it works in a tunnel one block tall. Only the code that asks sees the strip: `Rat.blocked_at`, `VoxelWorld.solid_point / top_of / belt_under / is_belt`, both raycasts (a ray has to dip into the strip; the belt you stand on can be aimed at). Inside a team gate the cell is still a full block with the belt as its top. The **Angle Spring** (`ASPRING_XP..ZN`, `Blocks.angle_spring_dir`, item `aspring`) throws rats, pickups, the wheel and TNT up and out toward the edge it was aimed at (`Config.ANGLE_SPRING_*`). Enemy name tags need `Config.ENEMY_NAME_RANGE` (10). Bots leave Moon Cheese and their own team's Express parcels alone, mine scrap when there is no cheese, and guard friendly parcels (`BotBrain.delivery`, `_guard_delivery`). `VoxelWorld.start_prebuild(centre, view_radius)` meshes the seen-from-above chunks in the diorama's view first (`surface_spans`); `LoadingScreen.MIN_LIVE` keeps the live diorama up 2 s. The live diorama is kept up at least `MIN_LIVE` before `finish()` flies down | `blocks.gd`, `voxel_world.gd`, `rat.gd`, `match.gd`, `dynamite.gd`, `capture.gd`, `siege.gd`, `chunk_mesher.gd`, `gizmo_models.gd`, `class_defs.gd`, `bot_brain.gd`, `game_session.gd`, `loading_screen.gd`; tests `thin_belt_in_low_tunnel`, `angle_spring`, `bots_guard_deliveries`, `loading_surface_first` | this commit |
 | **Style pass, whole game** (`printer` branch, per `docs/STYLE_GUIDE.md`): craft models for block gizmos (`GizmoModels`), kraft conveyors that snap into lines, `GizmoJuice` (pops, rings, ripples, craft sounds, Express marimba, Team Stash heap), cannon/crane/dozer and sentries in kraft and balsa, brass wind-up keys on machines and Wind-up Decoys, craft Pump Gun and Wrench, held gizmos built from the placed models, TNT camera punch, paper-tube first-person arms, a wind-up key in every bot's back, taped gates, tape-cornered team blocks and twine-lashed ladders | `gizmo_models.gd`, `gizmo_juice.gd`, `wind_key_view.gd`, `chunk_mesher.gd`, `contraption_view.gd`, `menagerie_view.gd`, `tool_models.gd`, `paw_props.gd`, `view_model.gd`; test `gizmo_style` | `20bdcf2`, `731123a`, `99a6217`, `1ea9508`, this commit |
 | **Windows renders with Vulkan** (`docs/PERF_AUDIT.md` §13): `rendering_method.windows="mobile"`, OpenGL fallback automatic; AMD's OpenGL driver took 0.35-4 s per shader on first draw (cache or not), Vulkan compiles in the background | `project.godot` | (this commit) |
 | **Shader compile probe** (`docs/PERF_AUDIT.md` §13): `-- --shader-probe` times each shader's first-draw compile (colour, shadow, lamp) and checks the shader cache; the terrain shader no longer takes derivatives inside per-pixel branches; loading stats on the real clock | `ShaderProbe`, `terrain.gdshader` (old copy in `assets/shaders/probe/`), `GameSession` "loading:" log lines, `VoxelWorld.pre_stats`; test `shader_probe` | (this commit) |

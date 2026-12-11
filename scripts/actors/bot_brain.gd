@@ -22,6 +22,7 @@ var errand_rat := -1
 var target := Vector3.ZERO
 var target_cell := Vector3i(-1, -1, -1)
 var _chase_rat := -1             # Capture the Cheese: the rat a "chase" is after
+var _guarding := false           # standing guard over our team's cheese on its gizmos (a "chase" is then after _chase_rat too)
 var retarget_t := 0.0
 var detour_t := 0.0
 var detour_dir := Vector3i(1, 0, 0)
@@ -111,8 +112,8 @@ func think(dt: float) -> void:
 	if retarget_t <= 0.0:
 		retarget_t = 0.8 + rng.randf() * 0.4
 		_retarget()
-	if mode == "chase" and m.capture.on:
-		var prey := m.rat_by_id(_chase_rat)   # (Capture the Cheese: whoever we went after)
+	if mode == "chase" and (m.capture.on or _guarding):
+		var prey := m.rat_by_id(_chase_rat)   # (Capture the Cheese, or guarding a delivery: whoever we went after)
 		if prey != null:
 			target = prey.position
 	elif mode == "chase":
@@ -159,6 +160,7 @@ func think(dt: float) -> void:
 
 func _retarget() -> void:
 	target_cell = Vector3i(-1, -1, -1)
+	_guarding = false
 	if errand_t > 0.0 and rat.carried == 0:
 		# a teammate pinged for help: stay close behind them, or guard home
 		var who: Rat = m.rat_by_id(errand_rat) if errand == "escort" else null
@@ -218,6 +220,10 @@ func _retarget() -> void:
 			mode = "chase"
 			target = carrier
 			return
+	# guard: our team's cheese is riding its gizmos home (Cheese Express, or a
+	# Moon Cheese on its way): see it in, and bonk whoever comes for it
+	if not m.free_mode and rat.carried == 0 and _guard_delivery():
+		return
 	# raid: when clearly behind, half the team goes for the enemy vault instead of digging -
 	# unless someone has been standing guard in it for a while: then it's not worth it
 	var behind := m.scores[enemy] - m.scores[rat.team]
@@ -250,8 +256,17 @@ func _retarget() -> void:
 	mode = "seek"
 	if cheese != null:
 		target = cheese
-	else:
-		target = Vector3(VoxelWorld.SX * 0.5, 20.0, VoxelWorld.SZ * 0.5)
+		return
+	# nothing to fetch by paw (a Moon Cheese only moves by gizmo, and is never
+	# a bot's target): mine scrap for the team instead, wherever it is
+	if rat.carried == 0 and not m.unlimited():
+		var ore: Variant = _nearest_scrap()
+		if ore != null:
+			mode = "scrap"
+			target = ore
+			return
+	# (nothing at all: mill about our own side, never on the Moon Cheese pad in the middle)
+	target = MapGenerator.approach_point(rat.team) + Vector3(rng.randf_range(-5, 5), 0, rng.randf_range(-5, 5))
 
 
 func _head_home() -> void:
@@ -425,7 +440,7 @@ func _setup_build(dt: float) -> void:
 			var zone := MapGenerator.base_zone(rat.team)
 			var home := zone.position + zone.size * 0.5 - rat.position
 			home.y = 0.0
-			m.try_place_gadget(rat, under, "conveyor", home.normalized(), -1.0, true)   # (a belt that helps carry cheese home)
+			m.try_place_gadget(rat, rat.feet_cell(), "conveyor", home.normalized())   # (a belt on the floor here, that helps carry cheese home)
 		"spring":
 			var side := Vector3(-dir.z, 0, dir.x) * (2.0 if rng.randf() < 0.5 else -2.0)
 			m.try_place_gadget(rat, rat.feet_cell() + Vector3i(roundi(side.x), 0, roundi(side.z)), "spring")
@@ -484,12 +499,67 @@ func _pick_carrier() -> Variant:
 	return best
 
 
+func delivery() -> Match.Pickup:
+	## The nearest cheese of ours that is riding gizmos home (in Express
+	## State, credited to our team) within Config.BOT_GUARD_RANGE, or null.
+	var best: Match.Pickup = null
+	var best_d := Config.BOT_GUARD_RANGE
+	for p in m.pickups:
+		if not p.express or p.express_team != rat.team:
+			continue
+		var d := p.pos.distance_to(rat.position)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
+func _guard_delivery() -> bool:
+	## Stand guard over our team's cheese on its gizmos: two bots in three
+	## (the rest keep fetching and mining), and anyone right beside it. Bonk
+	## an enemy who comes near it; else keep a couple of blocks off (never on
+	## the belt: a paw on the cheese would end its Express run).
+	var p := delivery()
+	if p == null:
+		return false
+	if rat.id % 3 == 0 and p.pos.distance_to(rat.position) > 8.0:
+		return false
+	_guarding = true
+	var foe: Rat = null
+	var foe_d := Config.BOT_GUARD_FOE
+	for other in m.rats:
+		if other.team == rat.team or other.stun > 0.0:
+			continue
+		var d := other.position.distance_to(p.pos)
+		if d < foe_d and other.position.distance_to(rat.position) < Config.BOT_GUARD_RANGE:
+			foe_d = d
+			foe = other
+	if foe != null:
+		mode = "chase"
+		_chase_rat = foe.id
+		target = foe.position
+		return true
+	mode = "defend"
+	var side := Vector3(p.vel.z, 0.0, -p.vel.x)   # beside its path, not in it
+	if side.length() < 0.2:
+		side = rat.position - p.pos
+		side.y = 0.0
+	if side.length() < 0.2:
+		side = Vector3(1, 0, 0)
+	if side.dot(rat.position - p.pos) < 0.0:
+		side = -side
+	target = p.pos + side.normalized() * Config.BOT_GUARD_STANDOFF
+	return true
+
+
 func _pick_cheese() -> Variant:
 	var best: Variant = null
 	var best_cost := INF
 	for p in m.pickups:
 		if p.kind != "cheese" or (p.lock_id == rat.id and p.lock_t > 0.0):
 			continue
+		if p.express and p.express_team == rat.team:
+			continue   # (our own delivery, riding its gizmos: hands off)
 		var d := p.pos.distance_to(rat.position)
 		if d < 22.0 and d < best_cost:
 			best_cost = d

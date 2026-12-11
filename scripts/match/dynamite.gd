@@ -168,13 +168,18 @@ func _spring_off(s: Stick, lead: Vector3) -> bool:
 	var id := m.world.block_at(lead)
 	var here := Vector3i(floori(s.pos.x), floori(s.pos.y), floori(s.pos.z))
 	var hit := Vector3i(floori(lead.x), floori(lead.y), floori(lead.z))
+	if Blocks.is_angle_spring(id) and hit.y < here.y and s.spring_cd <= 0.0:
+		s.vel = Blocks.angle_spring_dir(id) * Config.ANGLE_SPRING_OUT + Vector3(0, Config.ANGLE_SPRING_UP, 0)
+		s.spring_cd = 0.25
+		m.fx.emit("spring", s.pos, null)
+		return true
 	if id == Blocks.SPRING and hit.y < here.y and s.spring_cd <= 0.0:
 		s.vel.y = 13.0
 		s.spring_cd = 0.25
 		m.fx.emit("spring", s.pos, null)
 		return true
-	if Blocks.is_conveyor(id) and hit.y < here.y:
-		var top := float(hit.y + 1) + RADIUS
+	if Blocks.is_conveyor(id) and lead.y < s.pos.y:
+		var top := m.world.top_of(hit) + RADIUS
 		s.pos.y = maxf(s.pos.y, top)
 		# it's sticky: it grips the belt and goes at the belt's speed
 		s.vel = Blocks.conveyor_dir(id) * 3.0
@@ -254,6 +259,12 @@ func _simulate(s: Stick, dt: float) -> void:
 
 
 func _touch_ground(s: Stick, floor_id: int, h: float) -> void:
+	if Blocks.is_angle_spring(floor_id) and s.spring_cd <= 0.0:
+		s.vel = Blocks.angle_spring_dir(floor_id) * Config.ANGLE_SPRING_OUT + Vector3(0, Config.ANGLE_SPRING_UP, 0)
+		s.spring_cd = 0.25
+		s.resting = false
+		m.fx.emit("spring", s.pos, null)
+		return
 	if floor_id == Blocks.SPRING and s.spring_cd <= 0.0:
 		s.vel.y = 13.0
 		s.spring_cd = 0.25

@@ -137,12 +137,16 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 							gm[_gidx(f, x - x0, y - y0, z - z0)] = _face_key(d, opaque, orig, key_id, f, ax, ay, az)
 					if Blocks.is_team_block(id):
 						_team_corners(d, opaque, ov, oc, mn, x, y, z, GATE_TAPE * depth)
-					if Blocks.is_conveyor(id):
-						var belt := _conveyor_belt(ov, oc, mn, Blocks.conveyor_dir(id), depth)
-						o_tags.append(Vector3i(belt.x, belt.y, PAPER_BELT + belt_code(id)))   # (the chevrons scroll in the shader)
-						o_tags.append(Vector3i(belt.y, ov.size(), PAPER_CARDBOARD))
-					elif GizmoModels.has(id):
+					if GizmoModels.has(id):
 						_gizmo(ov, oc, o_tags, mn, id, depth)
+					continue
+				if Blocks.is_conveyor(id):
+					# (a thin belt on the floor of its own, open cell)
+					# (inside a team gate the cell is a full block and the belt is its top)
+					var lift := 1.0 - Blocks.BELT_H - 0.05 if layered and world.gates.has(Vector3i(x, y, z)) else 0.0
+					var belt := _conveyor_belt(ov, oc, mn + Vector3(0, lift, 0), Blocks.conveyor_dir(id), depth)
+					o_tags.append(Vector3i(belt.x, belt.y, PAPER_BELT + belt_code(id)))   # (the chevrons scroll in the shader)
+					o_tags.append(Vector3i(belt.y, ov.size(), PAPER_CARDBOARD))
 					continue
 				if GizmoModels.has(id):
 					_gizmo(ov, oc, o_tags, mn, id, depth)
@@ -390,7 +394,8 @@ static func paper_code(id: int) -> int:
 			return PAPER_CARDBOARD
 		Blocks.BUBBLE, Blocks.PAPERWEIGHT_BLUE, Blocks.PAPERWEIGHT_RED:
 			return PAPER_CELLOPHANE
-		Blocks.HIGHWAY, Blocks.SPRING, Blocks.WALL_SPRING, Blocks.TRAP_BLUE, Blocks.TRAP_RED, \
+		Blocks.HIGHWAY, Blocks.SPRING, Blocks.ASPRING_XP, Blocks.ASPRING_XN, Blocks.ASPRING_ZP, Blocks.ASPRING_ZN, \
+				Blocks.WALL_SPRING, Blocks.TRAP_BLUE, Blocks.TRAP_RED, \
 				Blocks.CONV_XP, Blocks.CONV_XN, Blocks.CONV_ZP, Blocks.CONV_ZN, Blocks.GATE_BLUE, Blocks.GATE_RED, \
 				Blocks.STICKY_BLUE, Blocks.STICKY_RED, Blocks.PIT_BLUE, Blocks.PIT_RED, Blocks.SQUEAK_BLUE, Blocks.SQUEAK_RED, \
 				Blocks.TELE_IN_BLUE, Blocks.TELE_IN_RED, Blocks.TELE_OUT_BLUE, Blocks.TELE_OUT_RED, Blocks.SPAWNER, \
@@ -608,30 +613,32 @@ static func belt_code(id: int) -> int:
 
 
 static func _conveyor_belt(v: PackedVector3Array, c: PackedColorArray, mn: Vector3, dir: Vector3, depth: float) -> Vector2i:
-	## A craft-drawer conveyor on top of the block: a cream paper belt (the
-	## terrain shaders scroll ink chevrons along it), corrugated cardboard
-	## side rails, a wooden dowel roller at each end and a cardboard drive
-	## gear on one side. Returns the belt's vertex range; the rest follows it.
+	## A craft-drawer conveyor, a thin strip on the floor of its cell
+	## (Blocks.BELT_H high, so it fits a tunnel one block tall): a cream paper
+	## belt (the terrain shaders scroll ink chevrons along it), corrugated
+	## cardboard side rails, a wooden dowel roller at each end and a cardboard
+	## drive gear on one side. Returns the belt's vertex range; the rest follows it.
 	var side := Vector3(dir.z, 0, dir.x).abs()
 	var along := dir.abs()
-	var ctr := mn + Vector3(0.5, 1.0, 0.5)
+	var ctr := mn + Vector3(0.5, 0.0, 0.5)
+	var h := Blocks.BELT_H
 	var b0 := v.size()
 	var bh := along * 0.5 + side * 0.36
-	_box(v, c, ctr - bh, ctr + bh + Vector3(0, 0.05, 0), Color(0.96, 0.92, 0.82) * depth)   # the belt
+	_box(v, c, ctr - bh + Vector3(0, 0.004, 0), ctr + bh + Vector3(0, h, 0), Color(0.96, 0.92, 0.82) * depth)   # the belt
 	var b1 := v.size()
 	var kraft := Color(0.74, 0.55, 0.34) * depth
 	for sgn: float in [-1.0, 1.0]:
 		var rc := ctr + side * 0.43 * sgn
 		var rh := along * 0.5 + side * 0.07
-		_box(v, c, rc - rh, rc + rh + Vector3(0, 0.14, 0), kraft)                       # side rail
+		_box(v, c, rc - rh, rc + rh + Vector3(0, h + 0.045, 0), kraft)                    # side rail
 	var wood := Color(0.86, 0.7, 0.48) * depth
 	for sgn: float in [-1.0, 1.0]:
 		var oc := ctr + along * 0.44 * sgn
 		var oh := along * 0.05 + side * 0.4
-		_box(v, c, oc - oh + Vector3(0, 0.01, 0), oc + oh + Vector3(0, 0.08, 0), wood)  # dowel roller
+		_box(v, c, oc - oh + Vector3(0, 0.01, 0), oc + oh + Vector3(0, h + 0.012, 0), wood)   # dowel roller
 	var gc := ctr + side * 0.51 + along * 0.2
-	var gh := along * 0.13 + side * 0.02
-	_box(v, c, gc - gh + Vector3(0, -0.12, 0), gc + gh + Vector3(0, 0.12, 0), kraft * 0.85)   # drive gear
+	var gh := along * 0.11 + side * 0.02
+	_box(v, c, gc - gh, gc + gh + Vector3(0, h + 0.1, 0), kraft * 0.85)                # drive gear
 	return Vector2i(b0, b1)
 
 

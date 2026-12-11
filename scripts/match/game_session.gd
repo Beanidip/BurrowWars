@@ -489,11 +489,12 @@ func _ready() -> void:
 		# behind the loading screen: the match waits while every core meshes the world
 		m.auto_step = false
 		m.world.prebuilt.connect(_on_prebuilt, CONNECT_ONE_SHOT)
-		# the middle of the map first: the loading screen's diorama looks at it
+		# what the loading screen's diorama looks at first: the surface round
+		# the middle of the map. The caves and the far corners build behind it.
 		var centre := diorama_focus(m.world)
 		loading.show_world(m.world, ctl.cam, centre)
 		_load_t0 = Time.get_ticks_msec() - _built_at
-		m.world.start_prebuild(centre)
+		m.world.start_prebuild(centre, LoadingScreen.VIEW_RADIUS)
 	else:
 		m.world.rebuild_near(player.position, 56.0)   # the rest of this big map streams in over the next frames
 		loaded = true
@@ -521,6 +522,7 @@ func _on_prebuilt() -> void:
 		_warm_frame = -1
 	Log.info("match ready: %s, %d rats, map built in %d ms" % [String(settings.get("mode", "race")), m.rats.size(), Time.get_ticks_msec() - _built_at])
 	var ps: Dictionary = m.world.pre_stats
+	Log.info("loading: the diorama's view (%d surface chunks) was in place at +%d ms" % [int(ps.get("front", 0)), int(ps.get("front_ms", -1))])
 	Log.info("loading: scene set up in %d ms; %d chunks meshed by the workers at +%d ms and placed by +%d ms (placing %d ms in all, slowest chunk %d ms, %d frames waited on the workers); rat sheets %d ms" % [
 		_load_t0, int(ps.get("chunks", 0)), int(ps.get("meshed", -1)), int(ps.get("placed", -1)),
 		int(ps.get("place_ms", 0)), int(ps.get("worst_chunk", 0)), int(ps.get("waits", 0)), _sheets_ms])
@@ -628,7 +630,8 @@ static func tag_visible(world: VoxelWorld, eye: Vector3, viewer_team: int, r: Ra
 	## Whether a rat's name tag floats over them for this viewer: an enemy's
 	## while you can see them, a teammate's only within TEAM_NAME_RANGE (so far
 	## names don't litter the screen; pings still find them, see name_visible).
-	if r.team == viewer_team and eye.distance_to(r.center()) > Config.TEAM_NAME_RANGE:
+	var limit := Config.TEAM_NAME_RANGE if r.team == viewer_team else Config.ENEMY_NAME_RANGE
+	if eye.distance_to(r.center()) > limit:
 		return false
 	return name_visible(world, eye, viewer_team, r)
 

@@ -13,7 +13,8 @@ enum {
 	PAINT_24, PAINT_25, PAINT_26, PAINT_27, PAINT_28, PAINT_29, PAINT_30, PAINT_31, PAINT_32, PAINT_33, PAINT_34, PAINT_35,
 	STASH_BLUE, STASH_RED, BUBBLE, DECOY_BLUE, DECOY_RED, SQUEAK_BLUE, SQUEAK_RED,
 	TELE_IN_BLUE, TELE_IN_RED, TELE_OUT_BLUE, TELE_OUT_RED, SETUP_WALL,
-	SPAWNER, SENTRY_SCRAP, SENTRY_GLUE, PAPERWEIGHT_BLUE, PAPERWEIGHT_RED, SENTRY_STAPLER, COUNT
+	SPAWNER, SENTRY_SCRAP, SENTRY_GLUE, PAPERWEIGHT_BLUE, PAPERWEIGHT_RED, SENTRY_STAPLER,
+	ASPRING_XP, ASPRING_XN, ASPRING_ZP, ASPRING_ZN, COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -48,10 +49,10 @@ const DEFS := [
 	["TNT", 1, Color(0.85, 0.16, 0.14), true, true, ""],
 	["Mouse Trap", 1, Color(0.30, 0.50, 0.90), false, false, "item:trap"],
 	["Mouse Trap", 1, Color(0.90, 0.32, 0.28), false, false, "item:trap"],
-	["Conveyor", 2, Color(0.62, 0.46, 0.3), true, true, "item:conveyor"],
-	["Conveyor", 2, Color(0.62, 0.46, 0.3), true, true, "item:conveyor"],
-	["Conveyor", 2, Color(0.62, 0.46, 0.3), true, true, "item:conveyor"],
-	["Conveyor", 2, Color(0.62, 0.46, 0.3), true, true, "item:conveyor"],
+	["Conveyor", 2, Color(0.62, 0.46, 0.3), false, false, "item:conveyor"],
+	["Conveyor", 2, Color(0.62, 0.46, 0.3), false, false, "item:conveyor"],
+	["Conveyor", 2, Color(0.62, 0.46, 0.3), false, false, "item:conveyor"],
+	["Conveyor", 2, Color(0.62, 0.46, 0.3), false, false, "item:conveyor"],
 	["Team Gate", 0, Color(0.30, 0.52, 0.95, 0.42), true, false, "item:gate"],
 	["Team Gate", 0, Color(0.95, 0.34, 0.30, 0.42), true, false, "item:gate"],
 	["Sticky Trap", 1, Color(0.35, 0.55, 0.85), false, false, "item:sticky"],
@@ -131,6 +132,11 @@ const DEFS := [
 	["Paperweight", 1, Color(0.56, 0.60, 0.68), false, false, "item:paperweight"],
 	# the colony's third sentry (Menagerie): staples that pin lightweight machines
 	["Stapler Sentry", 3, Color(0.50, 0.52, 0.58), true, false, "item:stapler_sentry"],
+	# Angle Springs: a tilted launch pad, one block per direction (angle_spring_dir)
+	["Angle Spring", 2, Color(0.55, 0.78, 0.35), true, false, "item:aspring"],
+	["Angle Spring", 2, Color(0.55, 0.78, 0.35), true, false, "item:aspring"],
+	["Angle Spring", 2, Color(0.55, 0.78, 0.35), true, false, "item:aspring"],
+	["Angle Spring", 2, Color(0.55, 0.78, 0.35), true, false, "item:aspring"],
 ]
 
 const PALETTE_SIZE := 36
@@ -185,6 +191,28 @@ static func gate_team(id: int) -> int:
 
 static func is_trap(id: int) -> bool:
 	return id == TRAP_BLUE or id == TRAP_RED
+
+
+static func is_angle_spring(id: int) -> bool:
+	return id >= ASPRING_XP and id <= ASPRING_ZN
+
+
+static func angle_spring_dir(id: int) -> Vector3:
+	## The level direction an Angle Spring throws things in (it throws them up as well).
+	match id:
+		ASPRING_XP: return Vector3(1, 0, 0)
+		ASPRING_XN: return Vector3(-1, 0, 0)
+		ASPRING_ZP: return Vector3(0, 0, 1)
+		ASPRING_ZN: return Vector3(0, 0, -1)
+	return Vector3.ZERO
+
+
+## A conveyor is a thin belt lying on the floor of its own cell (the cell
+## itself is open: a rat rides the belt inside it, so a belt works in a tunnel
+## one block tall). Only its bottom BELT_H is solid, and only to the things
+## that test for it: Rat.blocked_at, VoxelWorld.solid_point / top_of, the
+## raycasts.
+const BELT_H := 0.08
 
 
 static func is_conveyor(id: int) -> bool:
@@ -305,6 +333,10 @@ static func rotate180(id: int) -> int:
 		CONV_XN: return CONV_XP
 		CONV_ZP: return CONV_ZN
 		CONV_ZN: return CONV_ZP
+		ASPRING_XP: return ASPRING_XN
+		ASPRING_XN: return ASPRING_XP
+		ASPRING_ZP: return ASPRING_ZN
+		ASPRING_ZN: return ASPRING_ZP
 		TRAP_BLUE: return TRAP_RED
 		GATE_BLUE: return GATE_RED
 		STICKY_BLUE: return STICKY_RED

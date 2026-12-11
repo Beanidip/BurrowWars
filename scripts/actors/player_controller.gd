@@ -33,7 +33,7 @@ const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
 const TOOLS := ["bonk", "wrench", "pumpgun"]
 const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
-const GIZMOS := ["ladder", "spring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter",
+const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter",
 	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
 	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]
 const POCKET_ORDER := {"tools": TOOLS, "blocks": BLOCKS, "gizmos": GIZMOS}
@@ -1764,6 +1764,8 @@ func _update_tool_visuals() -> void:
 	edge_dir = world_dir.normalized() if absf(world_dir.normalized().y) < 0.5 else Vector3.ZERO
 	if tool == Tool.DIG and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
 		tool_text = "Conveyor will run toward the bright edge   [%s]" % Inputs.key_name("place")
+	elif tool == Tool.DIG and rat.equipped == "aspring" and edge_dir != Vector3.ZERO:
+		tool_text = "Angle Spring will launch toward the bright edge   [%s]" % Inputs.key_name("place")
 
 
 func _update_pantograph() -> void:

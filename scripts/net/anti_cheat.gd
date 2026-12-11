@@ -280,7 +280,7 @@ func _boost_near(rat: Rat, pos: Vector3) -> float:
 		for dz in range(-1, 2):
 			for dx in range(-1, 2):
 				var id := w.get_cell(f + Vector3i(dx, dy, dz))
-				if id == Blocks.SPRING:
+				if id == Blocks.SPRING or Blocks.is_angle_spring(id):
 					return spring_rise(rat)
 				if id == Blocks.WALL_SPRING:
 					best = JUMP_RISE + 1.0

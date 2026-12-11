@@ -202,7 +202,7 @@ func on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 	var fancy := Graphics.fx() >= 1.0 and VisualSwitches.on("fx")
 	match kind:
 		"belt_snap":
-			view._sound("belt_snap", pos + Vector3(0.5, 1.0, 0.5), 1.0, -2.0)
+			view._sound("belt_snap", pos + Vector3(0.5, 0.1, 0.5), 1.0, -2.0)
 			if data is Array:
 				var i := 0
 				for cell: Variant in data:
@@ -282,7 +282,7 @@ func _process(delta: float) -> void:
 			continue
 		var k := age / RIPPLE_TIME
 		var cell: Vector3 = r[0]
-		mm.set_instance_transform(shown, Transform3D(Basis(), cell + Vector3(0.5, 1.07 + 0.04 * sin(k * PI), 0.5)))
+		mm.set_instance_transform(shown, Transform3D(Basis(), cell + Vector3(0.5, Blocks.BELT_H + 0.07 + 0.04 * sin(k * PI), 0.5)))
 		mm.set_instance_color(shown, Color(1.0, 0.82, 0.3, 0.75 * sin(k * PI)))
 		shown += 1
 	_ripples = keep
@@ -390,7 +390,7 @@ func _belt_hum(delta: float) -> void:
 	var best := 99.0
 	var at := Vector3.ZERO
 	for p: Match.Pickup in view.m.pickups:
-		var under := Vector3i((p.pos - Vector3(0, 0.6, 0)).floor())
+		var under := Vector3i((p.pos - Vector3(0, 0.2, 0)).floor())   # (the belt lies in the pickup's own cell)
 		if not Blocks.is_conveyor(view.m.world.get_block(under.x, under.y, under.z)):
 			continue
 		var d := p.pos.distance_to(view.listener.position)

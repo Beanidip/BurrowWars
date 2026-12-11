@@ -371,7 +371,8 @@ func _step_motion(dt: float) -> void:
 	# feet in water but chest out: at the surface, able to hop onto the bank
 	var wading := not in_water and _world.block_at(position + Vector3(0, 0.1, 0)) == Blocks.WATER
 	on_ladder = not flying and (body_id == Blocks.LADDER or _world.block_at(position + Vector3(0, 0.1, 0)) == Blocks.LADDER)
-	var floor_id := _world.block_at(position - Vector3(0, 0.1, 0)) if on_floor else Blocks.AIR
+	# (0.05 down: the block we stand on, or the conveyor belt lying in our own cell)
+	var floor_id := _world.block_at(position - Vector3(0, 0.05, 0)) if on_floor else Blocks.AIR
 	var speed := move_speed()
 	# sprinting: faster on your feet (and through the jump after), costs stamina
 	if winded and (stamina >= Config.SPRINT_RESUME or not sprint_held):
@@ -680,7 +681,20 @@ func _move(motion: Vector3) -> void:
 			if part.y <= 0.0:
 				on_floor = true
 				grounded = true
-				if _world.block_at(position - Vector3(0, 0.1, 0)) == Blocks.SPRING:
+				var pad := _world.block_at(position - Vector3(0, 0.1, 0))
+				if Blocks.is_angle_spring(pad):
+					# up and out, toward the edge it was aimed at when it was placed
+					var out := Blocks.angle_spring_dir(pad)
+					var along := maxf(0.0, Vector3(vel.x, 0, vel.z).dot(out))
+					vel = out * minf(Config.ANGLE_SPRING_OUT + along * Config.ANGLE_SPRING_KEEP, Config.MAX_RUN_SPEED) \
+						+ Vector3(0, Config.ANGLE_SPRING_UP * spring_scale, 0)
+					part.x = 0.0
+					part.z = 0.0
+					knock = maxf(knock, 0.3)   # (a moment without steering, so the throw carries)
+					landed_on_spring = true
+					on_floor = false
+					jumps_left = 1
+				elif pad == Blocks.SPRING:
 					vel.y = spring_launch(vel.y, Vector3(vel.x, 0, vel.z).length(), spring_scale)
 					landed_on_spring = true
 					on_floor = false
@@ -738,6 +752,10 @@ func _settle(axis: int, good: float, bad: float) -> float:
 
 func _step_up() -> bool:
 	## Automatic climb over ledges up to four microvoxels (4/7 of a block).
+	# (first, just onto a conveyor belt: in a tunnel one block tall there is no room for more)
+	if not blocked_at(position + Vector3(0, Blocks.BELT_H + 0.005, 0)):
+		position.y += Blocks.BELT_H + 0.005
+		return true
 	for k in range(1, 5):
 		var lift := float(k) / float(Blocks.MICRO) + 0.01
 		if not blocked_at(position + Vector3(0, lift, 0)):
@@ -762,6 +780,10 @@ func blocked_at(p: Vector3) -> bool:
 				if layered and int(_world.gates.get(Vector3i(x, y, z), team)) != team:
 					return true   # the other team's gate, with a gadget inside it
 				var bid := _world.get_block(x, y, z)
+				if Blocks.is_conveyor(bid) and not (layered and _world.gates.has(Vector3i(x, y, z))):
+					if mn.y < float(y) + Blocks.BELT_H:
+						return true   # (the belt: a thin strip on the floor of its cell)
+					continue
 				if not Blocks.solid_for(bid, team) or (bid == Blocks.SETUP_WALL and wall_pass):
 					continue
 				var c := Vector3i(x, y, z)
@@ -783,6 +805,11 @@ func unstick() -> void:
 	## is free, rise to the first free spot above (in a tunnel under a hill
 	## that could be the hilltop, so it's the last resort).
 	if not blocked():
+		return
+	# a conveyor belt laid in our own cell: just stand on it
+	var belt_top := floorf(position.y + 0.02) + Blocks.BELT_H + 0.005
+	if belt_top > position.y and belt_top - position.y < 0.2 and not blocked_at(Vector3(position.x, belt_top, position.z)):
+		position.y = belt_top
 		return
 	var base := position
 	var onto := floorf(base.y) + 1.0 - base.y   # stand on top of the block at our feet

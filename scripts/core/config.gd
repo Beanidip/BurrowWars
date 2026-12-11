@@ -25,6 +25,9 @@ const STASH_BLASTS := 5           # TNT blasts that break a team stash
 const STASH_REACH := 3.5          # how close to a stash you must stand to use it
 const STASH_KEYS := ["scrap", "dirt", "stone", "ice", "obsidian"]
 const SPRING_SIDE_SPEED := 12.0   # springs fling loose cheese lying right next to them (rats only bounce off the top)
+const ANGLE_SPRING_UP := 12.0     # an Angle Spring throws what lands on it up this fast (x Super Springs)...
+const ANGLE_SPRING_OUT := 10.0    # ...and this fast toward the edge it was aimed at (about 9 blocks out, 3 up)
+const ANGLE_SPRING_KEEP := 0.5    # share of the speed you already had that way it adds on top
 const WALL_SPRING_SPEED := 13.0   # a wall spring shoves anyone within a block of it this hard
 ## Setup Phase (a modifier)
 const SETUP_TIME := 75.0           # seconds of setup before the wall comes down (a match runs 4-8 minutes)
@@ -142,6 +145,7 @@ const INPUT_WHEEL_HOLD_S := 0.24     # held past this: the radial wheel opens
 const INPUT_CHEESE_HOLD_S := 0.30    # L3 held this long drops / relay-passes a cheese
 const RADIAL_DEADZONE := 0.35        # stick (or mouse, as a fraction of the wheel's radius) off-centre to pick a slice
 const TEAM_NAME_RANGE := 20.0     # teammates' name tags show only this close (blocks); enemies need sight
+const ENEMY_NAME_RANGE := 10.0    # an enemy's name tag shows only this close (and in sight): flanks stay quiet, the screen stays clear
 const PING_MAX_BURST := 3            # pings allowed inside PING_WINDOW_S...
 const PING_WINDOW_S := 5.0
 const PING_COOLDOWN_S := 3.0         # ...then this long hoarse (a cough-squeak, no ping)
@@ -219,6 +223,9 @@ const SCRAP_BONK_SHARE := 0.5      # a bonk knocks loose this share of the scrap
 const SCRAP_DROP_MIN := 4          # ...but at least this much (or all of it, if less)
 const BOT_SCRAP_HAUL := 30
 const BOT_CTC_INTERCEPT := 9.0      # Capture the Cheese: escorts bonk enemies this close to their carrier; raiders bonk guards near the pedestal
+const BOT_GUARD_RANGE := 26.0       # bots guard a cheese of their team's that is riding gizmos home (Cheese Express) from this far
+const BOT_GUARD_FOE := 9.0          # ...and go for an enemy this close to it
+const BOT_GUARD_STANDOFF := 2.6     # ...else stand this far off it (a paw on the cheese would end its run)
 const BOT_MM_RESERVE := 10          # Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each)
 const BOT_MM_POOL_KEEP := 100       # Menagerie: a bot upgrading a sentry never draws the colony's shared pool below this
 ## Meteor Shower (a match option): timing, warning and the blast.

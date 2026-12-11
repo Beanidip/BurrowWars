@@ -23,7 +23,7 @@ const KIND := {
 	"bonk": "mallet",
 	"dirt": "cube", "stone": "cube", "ice": "cube", "obsidian": "cube", "teamblock": "cube", "gate": "gate", "paint": "cube",
 	"chisel": "chisel", "paintbrush": "brush", "pantograph": "pantograph",
-	"ladder": "ladder", "spring": "spring", "wallspring": "wallspring",
+	"ladder": "ladder", "spring": "spring", "aspring": "aspring", "wallspring": "wallspring",
 	"highway": "highway", "conveyor": "conveyor", "teleporter": "teleporter",
 	"impulse": "grenade", "dynamite": "tnt", "tnt": "tnt_crate",
 	"trap": "trap", "sticky": "sticky", "pitfall": "pitfall", "squeaker": "squeaker",
@@ -73,6 +73,7 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"cube": _cube(root, c, false)
 		"gate": _cube(root, c, true)
 		"spring": _model(root, Blocks.SPRING)
+		"aspring": _model(root, Blocks.ASPRING_ZN)
 		"wallspring": _model(root, Blocks.WALL_SPRING)
 		"tnt": _tnt(root, c)
 		"tnt_crate": _model(root, Blocks.TNT)

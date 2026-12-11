@@ -625,7 +625,7 @@ func _dig_sound(sound: String, c: Vector3, pitch := 1.0, gain := 0.0) -> void:
 static func _material_sound(id: int) -> String:
 	match id:
 		Blocks.STONE, Blocks.BRICK, Blocks.ICE, Blocks.GLOW: return "stone"
-		Blocks.SCRAP, Blocks.SPRING, Blocks.CONV_XP, Blocks.CONV_XN, Blocks.CONV_ZP, Blocks.CONV_ZN: return "scrap"
+		Blocks.SCRAP, Blocks.SPRING, Blocks.ASPRING_XP, Blocks.ASPRING_XN, Blocks.ASPRING_ZP, Blocks.ASPRING_ZN, Blocks.CONV_XP, Blocks.CONV_XN, Blocks.CONV_ZP, Blocks.CONV_ZN: return "scrap"
 		Blocks.OBSIDIAN, Blocks.BEDROCK, Blocks.BASE_BLUE, Blocks.BASE_RED, Blocks.GATE_BLUE, Blocks.GATE_RED: return "obsidian"
 		Blocks.WOOD, Blocks.LADDER, Blocks.HIGHWAY, Blocks.SHROOM_STEM, Blocks.TRAP_BLUE, Blocks.TRAP_RED: return "wood"
 	return "dirt"

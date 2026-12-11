@@ -27,7 +27,7 @@ const FELT := ChunkMesher.PAPER_FELT
 
 
 static func has(id: int) -> bool:
-	return id == Blocks.SPRING or id == Blocks.WALL_SPRING or id == Blocks.TNT or id == Blocks.HIGHWAY \
+	return id == Blocks.SPRING or Blocks.is_angle_spring(id) or id == Blocks.WALL_SPRING or id == Blocks.TNT or id == Blocks.HIGHWAY \
 		or id == Blocks.TRAP_BLUE or id == Blocks.TRAP_RED or id == Blocks.SQUEAK_BLUE or id == Blocks.SQUEAK_RED \
 		or id == Blocks.STICKY_BLUE or id == Blocks.STICKY_RED or id == Blocks.STASH_BLUE or id == Blocks.STASH_RED \
 		or id == Blocks.SPAWNER
@@ -50,6 +50,8 @@ static func boxes(id: int) -> Array:
 	match id:
 		Blocks.SPRING:
 			_spring(out)
+		Blocks.ASPRING_XP, Blocks.ASPRING_XN, Blocks.ASPRING_ZP, Blocks.ASPRING_ZN:
+			_angle_spring(out, Blocks.angle_spring_dir(id))
 		Blocks.WALL_SPRING:
 			_wall_spring(out)
 		Blocks.TNT:
@@ -101,6 +103,48 @@ static func _spring(out: Array) -> void:
 	_b(out, Vector3(0.05, 0.84, 0.05), Vector3(0.95, 1.0, 0.95), KRAFT, CARD)
 	_ring(out, c, 0.33, 0.07, 1.0, 1.012, TARGET, PLAIN)
 	_b(out, Vector3(0.43, 1.0, 0.43), Vector3(0.57, 1.012, 0.57), TARGET, PLAIN)
+
+
+static func _angle_spring(out: Array, dir: Vector3) -> void:
+	## A launch ramp: a balsa square, two brass coils (a tall one at the back,
+	## a short one at the front) and a stepped kraft pad that leans toward the
+	## way it throws, with a red arrow painted down it. Built facing +X, then
+	## turned to face `dir`.
+	var parts: Array = []
+	_b(parts, Vector3(0.08, 0.0, 0.08), Vector3(0.92, 0.14, 0.92), BALSA, STICKS)
+	_tape_corners(parts, 0.14, 0.08, 0.16)
+	for k in 3:
+		_ring(parts, Vector3(0.24, 0, 0.5), 0.17, 0.05, 0.18 + 0.2 * k, 0.25 + 0.2 * k, BRASS, FOIL)    # the tall coil
+	_ring(parts, Vector3(0.76, 0, 0.5), 0.17, 0.05, 0.18, 0.25, BRASS, FOIL)                              # the short one
+	_ring(parts, Vector3(0.76, 0, 0.5), 0.17, 0.05, 0.36, 0.43, BRASS, FOIL)
+	_b(parts, Vector3(0.21, 0.14, 0.47), Vector3(0.27, 0.86, 0.53), BRASS * 0.85, FOIL)
+	_b(parts, Vector3(0.73, 0.14, 0.47), Vector3(0.79, 0.6, 0.53), BRASS * 0.85, FOIL)
+	for i in 4:
+		var x0 := 0.05 + 0.225 * i
+		var top := 1.0 - 0.09 * i
+		_b(parts, Vector3(x0, top - 0.13, 0.05), Vector3(x0 + 0.225, top, 0.95), KRAFT if i % 2 == 0 else KRAFT * 0.93, CARD)
+		# the arrow: a red stripe that narrows to a point at the front
+		var half := 0.07 if i < 3 else 0.0
+		var head := [0.0, 0.0, 0.3, 0.12][i] as float
+		var w := maxf(half, head)
+		_b(parts, Vector3(x0 + 0.02, top, 0.5 - w), Vector3(x0 + 0.205, top + 0.012, 0.5 + w), TARGET, PLAIN)
+	for b: Array in parts:
+		var a := _turn(b[0], dir)
+		var c := _turn(b[1], dir)
+		out.append([Vector3(minf(a.x, c.x), a.y, minf(a.z, c.z)), Vector3(maxf(a.x, c.x), c.y, maxf(a.z, c.z)), b[2], b[3]])
+
+
+static func _turn(p: Vector3, dir: Vector3) -> Vector3:
+	## Turn a point of a model built facing +X about the cell's middle, to face `dir`.
+	var u := p.x - 0.5
+	var v := p.z - 0.5
+	if dir.x < -0.5:
+		return Vector3(0.5 - u, p.y, 0.5 - v)
+	if dir.z > 0.5:
+		return Vector3(0.5 - v, p.y, 0.5 + u)
+	if dir.z < -0.5:
+		return Vector3(0.5 + v, p.y, 0.5 - u)
+	return p
 
 
 static func _wall_spring(out: Array) -> void:

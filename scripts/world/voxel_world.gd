@@ -45,6 +45,7 @@ var _pre_lock: Mutex
 var _pre_task := -1
 var _pre_snap: VoxelWorld
 var _pre_next := 0
+var _pre_front := 0               # how many of _pre_keys are the front group (seen from above, in view)
 var _pre_done := 0
 ## Loading-screen timings for the log: chunk count, when the workers finished
 ## meshing and the last chunk went in (msec since start_prebuild), the time
@@ -228,10 +229,24 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float, solid_only := false
 			t_delta[a] = absf(1.0 / d[a])
 	var normal := Vector3i.ZERO
 	var t := 0.0
+	if not solid_only and d.y < -0.0001 and is_belt(cell):
+		# the belt we stand on: it lies in our own cell, so look down at it
+		var t_belt := (float(cell.y) + Blocks.BELT_H - origin.y) / d.y
+		if t_belt >= 0.0 and t_belt <= max_dist and t_belt <= minf(t_max.x, t_max.z):
+			return {"cell": cell, "normal": Vector3i(0, 1, 0), "id": get_cell(cell), "dist": t_belt}
 	for i in 200:
 		if i > 0:
 			var id := get_cell(cell)
 			var hit := (Blocks.SOLID[id] == 1 or (not gates.is_empty() and gates.has(cell))) if solid_only else (Blocks.TARGETABLE[id] == 1)
+			if hit and Blocks.is_conveyor(id) and not gates.has(cell):
+				# a belt is only the thin strip on its cell's floor: the ray has
+				# to dip into it (a little slack, so it is easy to point at)
+				var y_in := origin.y + d.y * t
+				var y_out := origin.y + d.y * minf(t_max.x, minf(t_max.y, t_max.z))
+				var top := float(cell.y) + Blocks.BELT_H + 0.06
+				hit = minf(y_in, y_out) < top
+				if hit and y_in > top:
+					normal = Vector3i(0, 1, 0)   # (it came down onto the belt from above)
 			if hit:
 				return {"cell": cell, "normal": normal, "id": id, "dist": t}
 		var axis := 0
@@ -340,12 +355,35 @@ func clear_micro(c: Vector3i) -> void:
 	micro_changed.emit(c)
 
 
+func top_of(c: Vector3i) -> float:
+	## The height something resting on block c rests at: a full block's top,
+	## or the top of a conveyor belt lying on the floor of its cell.
+	return float(c.y) + (Blocks.BELT_H if is_belt(c) else 1.0)
+
+
+func is_belt(c: Vector3i) -> bool:
+	## A thin conveyor belt lying in cell c (a conveyor inside a team gate is
+	## the gate's top instead: that cell is a full block).
+	return Blocks.is_conveyor(get_cell(c)) and not (not gates.is_empty() and gates.has(c))
+
+
+func belt_under(p: Vector3, slack := 0.06) -> Vector3i:
+	## The conveyor cell whose belt a thing resting at point p stands on (p
+	## within `slack` of the belt's top), or (-1, -1, -1).
+	var c := Vector3i(floori(p.x), floori(p.y + 0.02), floori(p.z))
+	if p.y - float(c.y) <= Blocks.BELT_H + slack and is_belt(c):
+		return c
+	return Vector3i(-1, -1, -1)
+
+
 func solid_point(p: Vector3) -> bool:
 	## Point test against solid terrain, honouring carved blocks.
 	var c := Vector3i(floori(p.x), floori(p.y), floori(p.z))
 	var id := get_cell(c)
 	if Blocks.SOLID[id] == 0:
-		return not gates.is_empty() and gates.has(c)   # a gate holding a ladder or highway is still a wall to loose things
+		if not gates.is_empty() and gates.has(c):
+			return true   # a gate holding a ladder or highway is still a wall to loose things
+		return Blocks.is_conveyor(id) and p.y - float(c.y) < Blocks.BELT_H   # (a belt: only the thin strip on the cell's floor)
 	if not has_micro(c):
 		return true
 	var mx := clampi(int((p.x - c.x) * M), 0, M - 1)
@@ -401,7 +439,9 @@ func raycast_micro(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary
 			var id := get_cell(c)
 			if Blocks.TARGETABLE[id] == 1:
 				var mv := g - c * M
-				if not has_micro(c) or (micro[c] as PackedByteArray)[mv.x + M * (mv.z + M * mv.y)] != 0:
+				if Blocks.is_conveyor(id) and mv.y > 0 and not gates.has(c):
+					pass   # (a belt: only the bottom layer of its cell)
+				elif not has_micro(c) or (micro[c] as PackedByteArray)[mv.x + M * (mv.z + M * mv.y)] != 0:
 					if normal != Vector3i.ZERO:
 						return {"cell": c, "micro": mv, "normal": normal, "id": id, "dist": t / float(M)}
 		var axis := 0
@@ -642,11 +682,16 @@ func lidded(k: Vector3i) -> bool:
 
 # ---------------------------------------------------------------- loading
 
-func start_prebuild(centre: Vector3) -> void:
-	## Mesh every waiting chunk on all CPU cores, nearest to `centre` first,
-	## while a loading screen is up. Workers read a frozen copy of the world
-	## (edits meanwhile are safe: they mark chunks dirty again for later);
-	## finished meshes go in a few at a time each frame; then `prebuilt`.
+func start_prebuild(centre: Vector3, view_radius := 0.0) -> void:
+	## Mesh every waiting chunk on all CPU cores while a loading screen is up.
+	## What a camera above `centre` can see goes first: the chunks that hold
+	## the map's surface within `view_radius` of it, the middle first (the
+	## loading screen's diorama shows as soon as those are in, see
+	## prebuild_ready_near). The buried chunks - caves, the ground under the
+	## hills - and the rest of the map follow, nearest first. Workers read a
+	## frozen copy of the world (edits meanwhile are safe: they mark chunks
+	## dirty again for later); finished meshes go in a few at a time each
+	## frame; then `prebuilt`.
 	BlockTextures.flags()            # its lazy set-up must not race on the workers
 	mark_as_made()
 	_finish_job()
@@ -659,9 +704,24 @@ func start_prebuild(centre: Vector3) -> void:
 		prebuild_progress = 1.0
 		prebuilt.emit.call_deferred()
 		return
-	var near := func(a: Vector3i, b: Vector3i) -> bool:
-		return (Vector3(a) * CHUNK).distance_squared_to(centre) < (Vector3(b) * CHUNK).distance_squared_to(centre)
-	_pre_keys.sort_custom(near)
+	# each chunk's place in the queue: seen-from-above chunks in view, by how
+	# far out they are; then everything else, by distance
+	var span := surface_spans() if view_radius > 0.0 else {}
+	var rank := {}
+	_pre_front = 0
+	for k: Vector3i in _pre_keys:
+		var mid := (Vector3(k) + Vector3(0.5, 0.5, 0.5)) * CHUNK
+		var flat := Vector2(mid.x - centre.x, mid.z - centre.z).length()
+		var lo_hi: Vector2i = span.get(Vector2i(k.x, k.z), Vector2i(0, -1))
+		var seen := (k.y + 1) * CHUNK > lo_hi.x and k.y * CHUNK <= lo_hi.y
+		if seen and flat - CHUNK * 0.71 <= view_radius:
+			rank[k] = flat
+			_pre_front += 1
+		else:
+			rank[k] = 100000.0 + mid.distance_to(centre) + (0.0 if seen else 1000.0)
+	var first := func(a: Vector3i, b: Vector3i) -> bool:
+		return float(rank[a]) < float(rank[b])
+	_pre_keys.sort_custom(first)
 	_pre_snap = _frozen_copy()
 	_pre_results = []
 	_pre_results.resize(_pre_keys.size())
@@ -669,21 +729,52 @@ func start_prebuild(centre: Vector3) -> void:
 	_pre_next = 0
 	_pre_done = 0
 	pre_stats = {"chunks": _pre_keys.size(), "t0": Time.get_ticks_msec(), "meshed": -1, "placed": -1,
-		"place_ms": 0, "worst_chunk": 0, "waits": 0}
+		"place_ms": 0, "worst_chunk": 0, "waits": 0, "front": _pre_front, "front_ms": -1}
 	prebuild_progress = 0.0
 	# high priority: Godot runs low-priority tasks on only about a third of its threads
 	_pre_task = WorkerThreadPool.add_group_task(_prebuild_one.bind(_pre_keys.duplicate(), _pre_snap), _pre_keys.size(), -1, true)
 
 
 func prebuild_ready_near(at: Vector3, radius: float) -> bool:
-	## Have all the chunks within `radius` of `at` been placed yet? (`at` should
-	## be the centre start_prebuild was given: the chunks go in nearest first.)
+	## Is what a camera above the map's middle sees in place yet? With a
+	## view radius given to start_prebuild that is its front group (the
+	## surface chunks in view); without one, every chunk within `radius` of
+	## `at` (which should be the centre start_prebuild was given).
 	if prebuild_progress >= 1.0 or _pre_keys.is_empty():
 		return true
+	if _pre_front > 0:
+		return _pre_next >= _pre_front
 	var n := 0
 	while n < _pre_keys.size() and (Vector3(_pre_keys[n]) * CHUNK).distance_to(at) <= radius:
 		n += 1
 	return _pre_next >= n
+
+
+func surface_spans() -> Dictionary:
+	## For each chunk column (Vector2i chunk x, z): the heights (lowest,
+	## highest) between which something can be seen from above - from the
+	## lowest ground in or right beside the column (a cliff next to a valley
+	## shows down to the valley floor) up to its highest block. Every other
+	## column is sampled, plus the column's edges.
+	var heights := PackedInt32Array()
+	var n := SX / 2
+	heights.resize(n * (SZ / 2))
+	for hz in SZ / 2:
+		for hx in n:
+			heights[hx + n * hz] = surface_y(hx * 2, hz * 2)
+	var out := {}
+	var per := CHUNK / 2
+	for cz in SZ / CHUNK:
+		for cx in SX / CHUNK:
+			var lo := SY
+			var hi := 0
+			for hz in range(maxi(0, cz * per - 1), mini(SZ / 2, (cz + 1) * per + 1)):
+				for hx in range(maxi(0, cx * per - 1), mini(n, (cx + 1) * per + 1)):
+					var h := heights[hx + n * hz]
+					lo = mini(lo, h)
+					hi = maxi(hi, h)
+			out[Vector2i(cx, cz)] = Vector2i(lo - 2, hi)
+	return out
 
 
 func _prebuild_one(i: int, keys: Array[Vector3i], snap: VoxelWorld) -> void:
@@ -712,6 +803,8 @@ func _prebuild_place() -> void:
 		pre_stats["place_ms"] = int(pre_stats.get("place_ms", 0)) + took
 		pre_stats["worst_chunk"] = maxi(int(pre_stats.get("worst_chunk", 0)), took)
 		_pre_next += 1
+		if _pre_next == _pre_front:
+			pre_stats["front_ms"] = Time.get_ticks_msec() - int(pre_stats.get("t0", 0))
 	prebuild_progress = float(_pre_next) / float(_pre_keys.size())
 	if _pre_next >= _pre_keys.size():
 		pre_stats["placed"] = Time.get_ticks_msec() - int(pre_stats.get("t0", 0))

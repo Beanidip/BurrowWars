@@ -55,10 +55,12 @@ const SHOP := [
 		"desc": "Climb with {jump}, descend with {descend}. Aim at a ladder's top or bottom half and press {place} to extend the stack that way."},
 	{"id": "spring", "name": "Spring", "kind": "gadget", "qty": 1, "cost": 6,
 		"desc": "Trampoline. Launches anything that lands on it - friend or foe."},
+	{"id": "aspring", "name": "Angle Spring", "kind": "gadget", "qty": 1, "cost": 7,
+		"desc": "Launch ramp. Throws anything that lands on it up and forward, toward the bright edge of the square you aim at when you place it."},
 	{"id": "highway", "name": "Highway x4", "kind": "gadget", "qty": 4, "cost": 5,
 		"desc": "Plank road, laid into the floor you aim at. Rats run 60% faster on it, even hauling cheese."},
 	{"id": "conveyor", "name": "Conveyor x3", "kind": "gadget", "qty": 3, "cost": 6,
-		"desc": "Laid into the floor you aim at. Runs toward the bright edge of your target square."},
+		"desc": "A thin belt laid on the floor you aim at: low enough to work in a tunnel one block tall. Runs toward the bright edge of your target square."},
 	{"id": "trap", "name": "Mouse Trap", "kind": "gadget", "qty": 1, "cost": 5,
 		"desc": "Snaps on enemy rats: short stun and they drop a cheese."},
 	{"id": "tnt", "name": "TNT", "kind": "gadget", "qty": 1, "cost": 8,
@@ -158,9 +160,9 @@ static func shop_in_order(menagerie := false) -> Array:
 	return out
 
 
-const GADGETS := ["ladder", "spring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry"]
+const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry"]
 const GADGET_NAME := {
-	"ladder": "Ladder", "spring": "Spring", "highway": "Highway", "conveyor": "Conveyor",
+	"ladder": "Ladder", "spring": "Spring", "aspring": "Angle Spring", "highway": "Highway", "conveyor": "Conveyor",
 	"trap": "Mouse Trap", "tnt": "TNT", "gate": "Team Gate",
 	"dynamite": "Mobile TNT", "impulse": "Impulse Grenade", "sticky": "Sticky Trap", "pitfall": "Pitfall", "wallspring": "Wall Spring",
 	"cannon": "Scrap Cannon", "crane": "Wrecking Crane", "dozer": "Bulldozer", "teamblock": "Team Block", "stash": "Team Stash",
@@ -232,4 +234,8 @@ static func gadget_block(id: String, team: int, facing: Vector3) -> int:
 			if absf(facing.x) >= absf(facing.z):
 				return Blocks.CONV_XP if facing.x >= 0.0 else Blocks.CONV_XN
 			return Blocks.CONV_ZP if facing.z >= 0.0 else Blocks.CONV_ZN
+		"aspring":
+			if absf(facing.x) >= absf(facing.z):
+				return Blocks.ASPRING_XP if facing.x >= 0.0 else Blocks.ASPRING_XN
+			return Blocks.ASPRING_ZP if facing.z >= 0.0 else Blocks.ASPRING_ZN
 	return Blocks.AIR
