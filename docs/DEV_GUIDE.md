@@ -292,6 +292,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
+| `style_shot` | The style pass: every gizmo, team block, terrain block, siege machine and Menagerie machine on a lawn, close-ups, Pump Gun and Wrench in hand | `OUT`, `ONLY`, `GFX` |
 | `rim_shot` | Rats and loose cheese with and without the warm rim | `OUT` |
 | `hands_shot` | Menagerie tools in first and third person | `OUT` |
 | `gadget_shot` | Every trap, gadget, Menagerie block and machine in a row | `OUT`, `NIGHT` |
@@ -1179,7 +1180,10 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   `sticky`, `pitfall`, `squeaker`, `cheese`, `windup`, `stash`, `cannon`, `crane`, `dozer`,
   `sentry`, `glue_sentry`, `stapler`, `paperweight`, `whiteout`); `kind_of` returns "" for `pumpgun` / `wrench`, `"gadget"` (a folded box)
   for anything unlisted. `colour_of` gives cubes their block's colour. Test `paw_props` requires
-  **every gizmo to have its own unique kind**.
+  **every gizmo to have its own unique kind**. Block gizmos with a craft model (spring, wall
+  spring, TNT crate, highway, trap, flypaper, squeaker, stash) are built by `PawProps._model`
+  from the same `GizmoModels.boxes` parts as the placed block; flat pads are tipped up toward
+  the camera.
 
 ### 4.7 Squeak Ping, emotes, career, results ribbons
 
@@ -1267,8 +1271,10 @@ relevant doc and `CHANGELOG.md`.
    `try_use_equipped` for thrown / marching things) and any per-cell state (see `trap_owner`,
    `squeaks`, `tele_*`) plus `index_world()` / `_on_block_changed` upkeep. If it is a trap, add it
    to `Match.TRAP_GADGETS` and make `BotPath.enemy_trap` avoid it.
-5. **Look** - `ChunkMesher.paper_code(id)` (test `paper_gadgets` wants a craft material) and any
-   model in `ChunkMesher` / `ContraptionView`; sound in `MatchView._material_sound`; first-person
+5. **Look** - follow `docs/STYLE_GUIDE.md` (craft materials, three-beat juice, Potato budget).
+   `ChunkMesher.paper_code(id)` (test `paper_gadgets` wants a craft material); a craft model as
+   tagged boxes in `GizmoModels.boxes` (plus the id in `GizmoModels.has`; test `gizmo_style`
+   checks it stays in its block) or a model in `ContraptionView`; juice in `GizmoJuice.on_fx`; sound in `MatchView._material_sound`; first-person
    prop: `PawProps.KIND[id]` **plus** a builder func and a `match` case in `PawProps.make` (a
    unique kind, or `test_paw_props` fails).
 6. **Icon** - add the id to `tools/make_icons.py` and regenerate `assets/icons/icons.png` +
@@ -1465,6 +1471,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Style pass, whole game** (`printer` branch, per `docs/STYLE_GUIDE.md`): craft models for block gizmos (`GizmoModels`), kraft conveyors that snap into lines, `GizmoJuice` (pops, rings, ripples, craft sounds, Express marimba, Team Stash heap), cannon/crane/dozer and sentries in kraft and balsa, brass wind-up keys on machines and Wind-up Decoys, craft Pump Gun and Wrench, held gizmos built from the placed models, TNT camera punch | `gizmo_models.gd`, `gizmo_juice.gd`, `wind_key_view.gd`, `chunk_mesher.gd`, `contraption_view.gd`, `menagerie_view.gd`, `tool_models.gd`, `paw_props.gd`; test `gizmo_style` | `20bdcf2`, `731123a`, `99a6217` |
 | **Windows renders with Vulkan** (`docs/PERF_AUDIT.md` §13): `rendering_method.windows="mobile"`, OpenGL fallback automatic; AMD's OpenGL driver took 0.35-4 s per shader on first draw (cache or not), Vulkan compiles in the background | `project.godot` | (this commit) |
 | **Shader compile probe** (`docs/PERF_AUDIT.md` §13): `-- --shader-probe` times each shader's first-draw compile (colour, shadow, lamp) and checks the shader cache; the terrain shader no longer takes derivatives inside per-pixel branches; loading stats on the real clock | `ShaderProbe`, `terrain.gdshader` (old copy in `assets/shaders/probe/`), `GameSession` "loading:" log lines, `VoxelWorld.pre_stats`; test `shader_probe` | (this commit) |
 | **Keep the look, cut the cost, commit 1** (`docs/PERF_AUDIT.md` §11): visual switches (Shift+F3) and the visual benchmark (`-- --bench`); flowers/tufts and backdrop trees batched into MultiMeshes (`PaperProps.card_batch`); terrain to 165 blocks; Papercraft shadows 2048 / 48; buried chunks cast no shadow; pooled, merged paper bursts. `a2-sauce` = the Before build | `VisualSwitches`, `VisualBench`, `VisualSwitchPanel`, `PaperProps`, `PaperBackdrop`, `VoxelWorld.lidded / set_terrain_far`, `MatchView._burst_one`; tests `visual_switches`, `render_budget` | `ff67e06` |

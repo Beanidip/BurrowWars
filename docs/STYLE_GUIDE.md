@@ -121,11 +121,29 @@ grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
 | Rubber-Band Pinball Bumper | A thumbtack ringed with rubber bands | Bounces anything that hits it back out faster | *TWANG!* |
 | Paper-Cup Catcher Funnel | A 3x3 wide-mouth paper-cup hopper | Catches flying cheese and drops it neatly into the cell below | Papery *thup* |
 
+## 6a. Where the look lives in code
+
+| What | Where |
+|---|---|
+| Craft models of block gizmos (springs, wall springs, TNT, highways, traps, squeakers, flypaper, stashes, nests): tagged boxes merged into the chunk mesh | `scripts/world/gizmo_models.gd` (`GizmoModels.boxes`), drawn by `ChunkMesher._gizmo` |
+| The held (first-person) versions: the same parts, shrunk | `PawProps._model` |
+| Conveyor kraft belt and ink chevrons; snapping onto a line | terrain shaders (`belt_ink`), `Match.snap_conveyor` / `belt_line` |
+| Juice: spring pad squash, squeak rings, white-out splats, paperclip shells, decoy blush, belt ripple and hum, Express marimba and desk bell, the Team Stash heap | `scripts/match/gizmo_juice.gd` (`GizmoJuice`, pooled, warmed in `_warm_shaders`) |
+| Cannon, crane, dozer in kraft, balsa, brass and twine | `scripts/match/contraption_view.gd` |
+| Sentries on taped balsa tripods; every machine's brass wind-up key and tape seam | `scripts/match/menagerie_view.gd` (`_sentry_model`, `_wind_key`) |
+| The Wind-up Decoy's key (own team only) | `scripts/match/wind_key_view.gd` |
+| Pump Gun and Tinker Wrench | `scripts/actors/tool_models.gd` |
+| TNT camera punch (40 ms) | `PlayerController` (`PUNCH_TIME`) |
+| The printer teleporter | `scripts/world/printer_model.gd`, `teleporter_view.gd` |
+
+The printer keeps a 1.5 s trip (slower than the 0.35 s first asked for) so the
+origami fold and the print-out can be seen.
+
 ## 7. Checklist for a new gizmo
 
 - [ ] Reads by silhouette; built from the craft materials above; team colour as an accent only
 - [ ] Anticipation, pop, settle, each with a craft sound (`tools/make_sfx.py`)
 - [ ] Nothing blinks faster than 1 Hz; markers depth-tested
-- [ ] Drawn in the chunk mesh or a shared pool; shadows off on small parts
+- [ ] Drawn in the chunk mesh (a `GizmoModels` model) or a shared pool; shadows off on small parts
 - [ ] New materials warmed up in `_warm_shaders`; Potato skips the extras
 - [ ] Listed in `docs/SOUND_LIST.md`, `CHANGELOG.md` and `docs/DEV_GUIDE.md`

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased - Style pass: the craft drawer look everywhere (`printer`)
+
+Following `docs/STYLE_GUIDE.md`: everything looks like rats built it from a craft drawer, and
+every gizmo action has an anticipation, a pop and a settle with a craft sound.
+
+| Change | Files |
+|---|---|
+| **Craft models for block gizmos**: springs (brass coil on balsa, red target on the pad), wall springs (brass frame, rubber pads), TNT (twine bands, cardboard clock, twisted fuse), highways (balsa planks, tape), mouse traps (balsa, paperclip bar, brass spring, bait), Squeaker Pads (kraft base, rubber dome), flypaper, stashes (team tape, brass corners) and nests. Tagged boxes merged into the chunk mesh: no extra draw calls | `scripts/world/gizmo_models.gd` (new), `scripts/world/chunk_mesher.gd` (`_gizmo`) |
+| **Conveyors**: kraft belts with ink chevrons; a new belt snaps to the line it touches (turns, feeds, head-on), with a cardboard THWIP and a gold ripple along the line; a quiet roller hum near things riding one | terrain shaders (`belt_ink`), `Match.snap_conveyor`, `belt_line`, `gizmo_juice.gd` |
+| **Gizmo juice** (`GizmoJuice`, pooled): springs squash and pop with a BOING; traps CLACK and leave dizzy stars; Squeaker Pads send out a calm ring; decoyed rats blush green; Paperweights THUD-squish their victim flat; White-Out splats; sentries spit paperclip shells; each new gizmo in a Cheese Express run plays the next marimba note up a scale, and a RUBE GOLDBERG bank rings a desk bell with golden confetti; TNT gives a 40 ms camera punch | `scripts/match/gizmo_juice.gd` (new), `match_view.gd`, `player_controller.gd` |
+| **Siege machines and sentries in craft**: cannon (kraft barrel, twine, brass rings, dowel wheels), crane (balsa mast, hazard tape), dozer (kraft tracks, brass ram); sentries on taped balsa tripods | `contraption_view.gd`, `menagerie_view.gd` (`_sentry_model`) |
+| **Wind-up keys**: every Menagerie machine has a turning brass key and a masking-tape seam (it spins fast while winding up or charging); a Wind-up Decoy carries a key only its own team sees, spinning faster as the fuse runs down | `menagerie_view.gd` (`_wind_key`), `scripts/match/wind_key_view.gd` (new) |
+| **Team Stash heap**: your team's stashes wear brass scrap and tin gears that grow LOW, MID, FULL with the team pool (never shown on enemy stashes) | `gizmo_juice.gd` (`_stash_fill`) |
+| **Tools**: Pump Gun (kraft tube, brass rings, straw barrel, bottle-cap muzzle, balsa pump) and Tinker Wrench (balsa stick, tape wraps, tin jaw); held gizmos built from the same parts as the placed block, flat pads tipped toward you | `scripts/actors/tool_models.gd`, `paw_props.gd` (`_model`) |
+| 11 craft sounds | `tools/make_sfx.py`, `assets/sfx/` (`belt_snap`, `belt_roll`, `boing`, `cannon_load`, `cannon_fuse`, `trap_clack`, `thud_squish`, `splat`, `shell_tink`, `marimba`, `desk_bell`) |
+| New materials compiled during loading; Potato skips the extras (shells, confetti, keys, heap); test `gizmo_style`; dev shot `tests/dev/style_shot.tscn` | `game_session.gd`, `tests/test_runner.gd`, `tests/dev/style_shot.gd` |
+
 ## Unreleased - Office-printer teleporters (`printer`)
 
 | Change | Files |

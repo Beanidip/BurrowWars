@@ -20,7 +20,7 @@ yet; send me those files and I'll hook them up.
 **Status** today: **Old** = from earlier versions (free-licence or AI-made: replace). **Synth** =
 synthesised placeholder made by `tools/make_sfx.py` (replace when you can).
 
-## 1. Sound effects: `assets/sfx/` (30 files)
+## 1. Sound effects: `assets/sfx/` (67 files)
 
 ### Digging and building
 
@@ -63,6 +63,17 @@ synthesised placeholder made by `tools/make_sfx.py` (replace when you can).
 | `printer_scan.wav` | Stepping on a teleporter entrance (the scanner) | 0.42 s | Synth | Two fax beeps and a paper-feed whir |
 | `printer_out.wav` | Coming out of a teleporter exit (the printer) | 0.32 s | Synth | Paper zip and a plastic clack |
 | `printer_jam.wav` | Cheese refused by a teleporter (paper jam) | 0.60 s | Synth | Low jam buzzer and a rubbery boing |
+| `belt_snap.wav` | A conveyor snapping onto a line | 0.28 s | Synth | Crisp cardboard tab "THWIP" |
+| `belt_roll.wav` | Near something riding a conveyor (every 0.32 s, quiet) | 0.34 s | Synth | Soft wooden-roller hum |
+| `boing.wav` | A spring launching | 0.60 s | Synth | Brass coil "BOING" |
+| `cannon_load.wav` | A rat climbing into a cannon | 0.35 s | Synth | Cardboard tube "thunk" |
+| `cannon_fuse.wav` | A cannon firing (before the blast) | 0.22 s | Synth | Short fuse sizzle |
+| `trap_clack.wav` | A mouse trap snapping | 0.30 s | Synth | Wooden "CLACK" |
+| `thud_squish.wav` | A Paperweight landing on a rat | 0.55 s | Synth | Heavy thud and a squish |
+| `splat.wav` | A White-Out canister bursting | 0.40 s | Synth | Wet glossy splat |
+| `shell_tink.wav` | A sentry shot (paperclip shells) | 0.12 s | Synth | Tiny tin "tink" |
+| `marimba.wav` | Each new gizmo in a Cheese Express run (pitched up a major scale) | 0.60 s | Synth | One wooden marimba note |
+| `desk_bell.wav` | A RUBE GOLDBERG bank (5+ gizmos) | 1.20 s | Synth | Desk bell "DING" |
 | `impulse.wav` | An Impulse Grenade bursting | 0.75 s | Synth | Air-pressure "fwump", no explosion |
 | `tnt_pop.wav` | TNT and Mobile TNT exploding (layered with `siege_impact`) | 0.56 s | Old | Cartoon explosion: punchy pop |
 
