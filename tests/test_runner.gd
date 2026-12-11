@@ -11597,6 +11597,34 @@ func test_moon_springs_belts_ice() -> void:
 	m.step(DT)
 	run(m, 0.5)
 	check(r.vel.x > 12.0, "a fast slide on ice keeps nearly all its speed (%.1f of 14)" % r.vel.x)
+	# the same rules for the Celestial Moon Cheese and ordinary loose cheese
+	r.position = Vector3(ARENA) + Vector3(8.5, 0, 8.5)
+	r.vel = Vector3.ZERO
+	m.world.set_block(ws, Blocks.WALL_SPRING)
+	m.world.set_block(sp, Blocks.SPRING)
+	for kind in [MoonCheese.BIG, "cheese"]:
+		var q := m.spawn_pickup(kind, Vector3(ws + Vector3i(1, 0, 0)) + Vector3(0.5, 0.15, 0.5), Vector3.ZERO)
+		m.step(DT)
+		check(q.vel.x > Config.WALL_SPRING_SPEED * 0.9 and q.vel.y > 3.0, "%s: a wall spring beside it bats it away (%.1f)" % [kind, q.vel.x])
+		m.pickups.erase(q)
+		q = m.spawn_pickup(kind, Vector3(ws + Vector3i(3, 0, 0)) + Vector3(0.5, 0.55, 0.5), Vector3(-8.0, 0, 0))
+		var b := 0.0
+		for i in int(0.5 / DT):
+			m.step(DT)
+			b = maxf(b, q.vel.x)
+		check(b > Config.WALL_SPRING_SPEED, "%s: thrown at a wall spring it bounces back harder (%.1f)" % [kind, b])
+		m.pickups.erase(q)
+		q = m.spawn_pickup(kind, Vector3(sp + Vector3i.UP) + Vector3(0.5, 0.15, 0.5), Vector3.ZERO)
+		var u := 0.0
+		for i in int(0.4 / DT):
+			m.step(DT)
+			u = maxf(u, q.vel.y)
+		check(u > 10.0, "%s: a spring under it launches it (%.1f up)" % [kind, u])
+		m.pickups.erase(q)
+		q = m.spawn_pickup(kind, Vector3(ARENA + Vector3i(-8, 0, -2)) + Vector3(0.5, 0.15, 0.5), Vector3.ZERO)
+		run(m, 2.6)
+		check(q.pos.x > ARENA.x - 1.0 and q.vel.x > Config.CONVEYOR_SPEED * 0.75, "%s: off a belt onto ice it slides on (x %.1f, %.1f)" % [kind, q.pos.x - ARENA.x, q.vel.x])
+		m.pickups.erase(q)
 	end(m)
 
 
