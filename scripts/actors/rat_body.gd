@@ -1,0 +1,400 @@
+class_name RatBody
+extends Node3D
+## Photo level (docs/PHOTOREALISM.md): a furry 3D rat on all fours in place of
+## the flat card. Built in code: the body and head are one lofted skin wearing
+## a shell-fur coat (rat_fur.gdshader); bare-skin tail, ears, paws and nose
+## (rat_skin.gdshader); glossy eyes, whiskers; brass goggles, a canvas pack
+## and a harness strap in the team's colour, so teams still read at a glance.
+## It only reads the rat (and the card's squash and fold state): the card
+## keeps the name tag, the carried cheese, held tools and the origami fold.
+## The model faces -Z; one rat is about a block long, nose to rump.
+
+const SHELLS := 14
+const RINGS := 34
+const SEGS := 18
+# the spine, nose to rump: [z, centre height, half width, half height, fur length 0..1]
+const SPINE := [
+	[-0.50, 0.200, 0.012, 0.012, 0.0], [-0.47, 0.204, 0.034, 0.030, 0.12], [-0.41, 0.218, 0.056, 0.052, 0.3],
+	[-0.34, 0.246, 0.084, 0.080, 0.5], [-0.27, 0.268, 0.102, 0.098, 0.65], [-0.20, 0.274, 0.100, 0.100, 0.8],
+	[-0.13, 0.262, 0.104, 0.104, 0.9], [-0.04, 0.252, 0.136, 0.132, 1.0], [0.07, 0.252, 0.162, 0.152, 1.0],
+	[0.19, 0.256, 0.180, 0.166, 1.0], [0.30, 0.250, 0.176, 0.162, 1.0], [0.38, 0.226, 0.124, 0.122, 0.9],
+	[0.43, 0.196, 0.046, 0.046, 0.4]]
+const FURS := [   # [undercoat, tips, belly] by coat
+	[Color(0.36, 0.25, 0.15), Color(0.68, 0.54, 0.37), Color(0.84, 0.77, 0.66)],   # agouti brown
+	[Color(0.30, 0.29, 0.29), Color(0.60, 0.58, 0.56), Color(0.82, 0.80, 0.78)],   # grey
+	[Color(0.42, 0.30, 0.17), Color(0.78, 0.62, 0.40), Color(0.90, 0.84, 0.72)],   # sandy
+	[Color(0.20, 0.16, 0.14), Color(0.44, 0.38, 0.33), Color(0.66, 0.62, 0.58)],   # dark (a true black coat is a hole in the frame)
+	[Color(0.36, 0.22, 0.13), Color(0.70, 0.42, 0.24), Color(0.88, 0.78, 0.66)],   # russet
+]
+const SKIN := Color(0.80, 0.52, 0.48)
+
+static var _coat: ArrayMesh
+static var _leg_coat: ArrayMesh
+static var _tail: ArrayMesh
+static var _whiskers: ArrayMesh
+static var _mats: Dictionary = {}
+
+var rat: Rat
+var sprite: RatSprite
+var _legs: Array[Node3D] = []
+var _body: Node3D
+var _gait := 0.0
+var _roll := 0.0
+var _pitch := 0.0
+var _yaw := 0.0
+var _yaw_set := false
+
+
+static func _spine(t: float) -> Array:
+	## The spine at t (0 nose .. 1 rump), Catmull-Rom through SPINE.
+	var n := SPINE.size() - 1
+	var f := clampf(t, 0.0, 1.0) * n
+	var i := mini(int(f), n - 1)
+	var u := f - i
+	var out := []
+	for k in 5:
+		var p0: float = SPINE[maxi(i - 1, 0)][k]
+		var p1: float = SPINE[i][k]
+		var p2: float = SPINE[i + 1][k]
+		var p3: float = SPINE[mini(i + 2, n)][k]
+		out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u * u + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u * u * u))
+	return out
+
+
+static func _skin_point(t: float, a: float) -> Vector3:
+	var s := _spine(t)
+	# (a touch flatter underneath, like a real animal's belly)
+	var ry: float = float(s[3]) * (1.0 if sin(a) > 0.0 else 0.86)
+	return Vector3(cos(a) * float(s[2]), float(s[1]) + sin(a) * ry, float(s[0]))
+
+
+static func _shells(point: Callable, fur: Callable, rings: int, segs: int, shells: int) -> ArrayMesh:
+	## A lofted skin (point(t, angle)) stacked `shells` times for rat_fur:
+	## surface 0 is the skin itself (it alone casts the shadow), surface 1 the
+	## hair shells above it.
+	var mesh := ArrayMesh.new()
+	_shell_range(mesh, point, fur, rings, segs, shells, 0, 1)
+	_shell_range(mesh, point, fur, rings, segs, shells, 1, shells)
+	return mesh
+
+
+static func _shell_range(mesh: ArrayMesh, point: Callable, fur: Callable, rings: int, segs: int, shells: int, from: int, to: int) -> void:
+	var v := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for s in range(from, to):
+		var h := float(s) / float(maxi(shells - 1, 1))
+		var first := v.size()
+		for r in rings + 1:
+			var t := float(r) / float(rings)
+			for g in segs + 1:
+				var a := TAU * float(g) / float(segs)
+				var p: Vector3 = point.call(t, a)
+				var dt: Vector3 = point.call(minf(t + 0.01, 1.0), a) - point.call(maxf(t - 0.01, 0.0), a)
+				var da: Vector3 = point.call(t, a + 0.05) - point.call(t, a - 0.05)
+				var n := da.cross(dt).normalized()
+				if n.length() < 0.5:
+					n = Vector3(cos(a), sin(a), 0.0)
+				v.append(p)
+				nrm.append(n)
+				uv.append(Vector2(float(g) / float(segs), t))
+				uv2.append(Vector2(h, float(fur.call(t))))
+		for r in rings:
+			for g in segs:
+				var i0 := first + r * (segs + 1) + g
+				var i1 := i0 + 1
+				var i2 := i0 + segs + 1
+				var i3 := i2 + 1
+				idx.append_array([i0, i1, i2, i1, i3, i2])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
+	arr[Mesh.ARRAY_INDEX] = idx
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+
+
+static func coat_mesh() -> ArrayMesh:
+	if _coat == null:
+		_coat = _shells(_skin_point, func(t: float) -> float: return float(_spine(t)[4]), RINGS, SEGS, SHELLS)
+	return _coat
+
+
+static func _leg_point(t: float, a: float) -> Vector3:
+	## A leg hanging from its hip (origin), t 0 hip .. 1 ankle.
+	var r := lerpf(0.058, 0.022, t) * (1.0 - 0.9 * maxf(0.0, (t - 0.94) / 0.06))
+	return Vector3(cos(a) * r, -t * 0.2, sin(a) * r * 1.2 - 0.02 * sin(t * PI))
+
+
+static func leg_mesh() -> ArrayMesh:
+	if _leg_coat == null:
+		_leg_coat = _shells(_leg_point, func(t: float) -> float: return lerpf(0.75, 0.2, t), 8, 10, 8)
+	return _leg_coat
+
+
+static var _arm_coat: ArrayMesh
+
+
+static func arm_mesh() -> ArrayMesh:
+	## The first-person forearm (ViewModel): a tube along z from the wrist
+	## (-0.15) to the elbow (0.19), a little thicker toward the elbow.
+	if _arm_coat == null:
+		_arm_coat = _shells(func(t: float, a: float) -> Vector3:
+			var r := lerpf(0.046, 0.058, t)
+			return Vector3(cos(a) * r, sin(a) * r, lerpf(-0.15, 0.19, t)),
+			func(t: float) -> float: return lerpf(0.45, 0.8, t), 8, 14, 12)
+	return _arm_coat
+
+
+static func tail_mesh() -> ArrayMesh:
+	## A long tapering tail that curls along the ground behind (UV.y 0 root .. 1 tip).
+	if _tail == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rings := 26
+		var segs := 8
+		for r in rings + 1:
+			var t := float(r) / float(rings)
+			var c := Vector3(sin(t * 2.4) * 0.16, 0.19 - 0.16 * sin(minf(t * 2.2, 1.0) * PI * 0.5) + 0.03 * t * t, 0.43 + t * 0.72)
+			var rad := lerpf(0.034, 0.006, t)
+			for g in segs + 1:
+				var a := TAU * float(g) / float(segs)
+				var n := Vector3(cos(a), sin(a), 0.0)
+				st.set_normal(n)
+				st.set_uv(Vector2(float(g) / float(segs), t))
+				st.add_vertex(c + n * rad)
+		for r in rings:
+			for g in segs:
+				var i0 := r * (segs + 1) + g
+				st.add_index(i0); st.add_index(i0 + segs + 1); st.add_index(i0 + 1)
+				st.add_index(i0 + 1); st.add_index(i0 + segs + 1); st.add_index(i0 + segs + 2)
+		_tail = st.commit()
+	return _tail
+
+
+static func whisker_mesh() -> ArrayMesh:
+	if _whiskers == null:
+		var v := PackedVector3Array()
+		for side: float in [-1.0, 1.0]:
+			for i in 6:
+				var root := Vector3(side * 0.045, 0.2 + 0.012 * (i % 3), -0.43 + 0.012 * (i / 3))
+				var tip := root + Vector3(side * (0.13 + 0.02 * (i % 3)), 0.03 * ((i % 3) - 1) - 0.01, -0.03 + 0.05 * (i / 3))
+				var mid := (root + tip) * 0.5 + Vector3(0, -0.012, -0.01)
+				v.append_array([root, mid, mid, tip])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		_whiskers = ArrayMesh.new()
+		_whiskers.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arr)
+	return _whiskers
+
+
+static func fur_material(coat: int) -> ShaderMaterial:
+	var key := "fur%d" % coat
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/rat_fur.gdshader")
+		var c: Array = FURS[coat % FURS.size()]
+		m.set_shader_parameter("fur_color", c[0])
+		m.set_shader_parameter("tip_color", c[1])
+		m.set_shader_parameter("belly_color", c[2])
+		_mats[key] = m
+	return _mats[key]
+
+
+static func skin_material(kind: String) -> ShaderMaterial:
+	if not _mats.has(kind):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/rat_skin.gdshader")
+		m.set_shader_parameter("skin_color", SKIN if kind != "tail" else SKIN.darkened(0.12))
+		m.set_shader_parameter("rings", 60.0 if kind == "tail" else 0.0)
+		m.set_shader_parameter("sway", 0.09 if kind == "tail" else 0.0)
+		m.set_shader_parameter("through", 0.55 if kind == "ear" else 0.25)
+		_mats[kind] = m
+	return _mats[kind]
+
+
+static func std(key: String, color: Color, rough: float, metal := 0.0) -> StandardMaterial3D:
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.roughness = rough
+		m.metallic = metal
+		m.metallic_specular = 0.6
+		_mats[key] = m
+	return _mats[key]
+
+
+static func coat_of(class_id: String) -> int:
+	return absi(class_id.hash()) % FURS.size()
+
+
+func _part(mesh: Mesh, mat: Material, pos: Vector3, parent: Node3D = null, shadow := true) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	if not shadow:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(parent if parent != null else _body).add_child(mi)
+	return mi
+
+
+func _furred(mesh: ArrayMesh, fur: Material, parent: Node3D = null) -> void:
+	## A shell-fur mesh as two instances: the skin (casts the shadow) and the
+	## hair above it (too fine to shadow anything).
+	for surface in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _split(mesh, surface)
+		mi.material_override = fur
+		if surface == 1:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(parent if parent != null else _body).add_child(mi)
+
+
+static var _splits: Dictionary = {}
+
+
+static func _split(mesh: ArrayMesh, surface: int) -> ArrayMesh:
+	var key := "%d|%d" % [mesh.get_instance_id(), surface]
+	if not _splits.has(key):
+		var one := ArrayMesh.new()
+		one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(surface))
+		_splits[key] = one
+	return _splits[key]
+
+
+func _ball(r: float) -> SphereMesh:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	s.radial_segments = 12
+	s.rings = 6
+	return s
+
+
+func _ready() -> void:
+	_body = Node3D.new()
+	add_child(_body)
+	var coat := coat_of(rat.class_id if rat != null else "digger")
+	var fur := fur_material(coat)
+	_furred(coat_mesh(), fur)
+	_part(tail_mesh(), skin_material("tail"), Vector3.ZERO)
+	# legs: [x, z of the hip], front pair then back pair
+	for hip: Vector2 in [Vector2(-0.1, -0.02), Vector2(0.1, -0.02), Vector2(-0.13, 0.27), Vector2(0.13, 0.27)]:
+		var leg := Node3D.new()
+		leg.position = Vector3(hip.x, 0.2, hip.y)
+		_body.add_child(leg)
+		_furred(leg_mesh(), fur, leg)
+		var paw := _part(_ball(0.03), skin_material("paw"), Vector3(0, -0.2, -0.035), leg)
+		paw.scale = Vector3(1.0, 0.5, 1.7)
+		_legs.append(leg)
+	# the face
+	for side: float in [-1.0, 1.0]:
+		var ear := _part(_ball(0.062), skin_material("ear"), Vector3(side * 0.082, 0.37, -0.2))
+		ear.scale = Vector3(1.0, 1.0, 0.16)
+		ear.rotation = Vector3(-0.25, side * -0.5, side * -0.35)
+		_part(_ball(0.021), std("eye", Color(0.01, 0.008, 0.008), 0.04), Vector3(side * 0.078, 0.3, -0.305))
+	_part(_ball(0.017), skin_material("nose"), Vector3(0, 0.205, -0.5))
+	var wm := StandardMaterial3D.new()
+	wm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wm.albedo_color = Color(0.92, 0.9, 0.84)
+	_part(whisker_mesh(), wm, Vector3.ZERO, null, false)
+	# gear: brass goggles pushed up on the brow, a canvas pack, the team's harness
+	var team_col := Color(0.12, 0.3, 0.85) if rat == null or rat.team == 0 else Color(0.85, 0.14, 0.1)
+	if RatSprite.colony_magenta and rat != null and rat.team == 0:
+		team_col = Color(0.8, 0.15, 0.6)
+	var brass := std("brass", Color(0.78, 0.57, 0.2), 0.32, 1.0)
+	var leather := std("leather", Color(0.2, 0.12, 0.07), 0.65)
+	var glass := std("lens", Color(0.03, 0.05, 0.06), 0.05)
+	for side: float in [-1.0, 1.0]:
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.024
+		ring.outer_radius = 0.036
+		ring.rings = 14
+		ring.ring_segments = 6
+		var g := _part(ring, brass, Vector3(side * 0.05, 0.385, -0.25))
+		g.rotation = Vector3(PI * 0.5 - 0.5, side * -0.35, 0.0)
+		var lens := _part(_ball(0.026), glass, g.position)
+		lens.scale = Vector3(1.0, 1.0, 0.3)
+		lens.rotation = Vector3(-0.5, side * -0.35, 0.0)
+	var band := TorusMesh.new()
+	band.inner_radius = 0.098
+	band.outer_radius = 0.112
+	band.rings = 20
+	band.ring_segments = 5
+	var strap := _part(band, leather, Vector3(0, 0.285, -0.225))
+	strap.rotation = Vector3(0.25, 0, 0)
+	strap.scale = Vector3(1.0, 1.9, 1.0)
+	var team_mat := std("team%s" % team_col.to_html(), team_col, 0.82)
+	var harness := TorusMesh.new()
+	harness.inner_radius = 0.168
+	harness.outer_radius = 0.2
+	harness.rings = 22
+	harness.ring_segments = 6
+	var hn := _part(harness, team_mat, Vector3(0, 0.25, 0.06))
+	hn.rotation = Vector3(PI * 0.5, 0, 0)
+	hn.scale = Vector3(1.0, 1.3, 0.95)
+	var pack := BoxMesh.new()
+	pack.size = Vector3(0.2, 0.11, 0.24)
+	var canvas := std("canvas", Color(0.5, 0.44, 0.3), 0.95)
+	_part(pack, canvas, Vector3(0, 0.455, 0.16))
+	var flap := BoxMesh.new()
+	flap.size = Vector3(0.21, 0.03, 0.16)
+	_part(flap, team_mat, Vector3(0, 0.52, 0.13))
+	var roll := CylinderMesh.new()
+	roll.top_radius = 0.035
+	roll.bottom_radius = 0.035
+	roll.height = 0.24
+	roll.radial_segments = 10
+	var bed := _part(roll, std("bedroll", Color(0.33, 0.36, 0.26), 0.95), Vector3(0, 0.47, 0.305))
+	bed.rotation = Vector3(0, 0, PI * 0.5)
+	_part(_ball(0.014), brass, Vector3(0, 0.5, 0.04))
+
+
+func _process(delta: float) -> void:
+	if rat == null:
+		return
+	var squash := Vector3.ONE
+	if sprite != null:
+		position = sprite.position
+		squash = sprite.scale
+		visible = sprite.visible and squash.x > 0.01   # (folded into a printer: only the paper shows)
+	if not _yaw_set:
+		_yaw = rat.yaw
+		_yaw_set = true
+	_yaw = lerp_angle(_yaw, rat.yaw, clampf(delta * 12.0, 0.0, 1.0))
+	rotation.y = _yaw
+	var flat := Vector2(rat.vel.x, rat.vel.z).length()
+	var air := not rat.on_floor and not rat.on_ladder and not rat.in_water
+	var down := rat.stun > 0.0 or (rat.emote_t > 0.0 and rat.emote == "flop")
+	var acting := rat.anim_action_t > 0.0
+	_gait += delta * (4.0 + flat * 3.2) * (1.0 if flat > 0.6 or acting else 0.0)
+	var stride := clampf(flat / 3.0, 0.0, 1.0) * 0.75
+	var want_pitch := 0.0
+	if air:
+		want_pitch = clampf(rat.vel.y * 0.05, -0.5, 0.5)
+	elif acting or rat.carried > 0 and flat < 0.6:
+		want_pitch = 0.42   # reared up on the haunches: digging, building, bonking
+	if rat.on_ladder:
+		want_pitch = 1.2
+	_pitch = lerpf(_pitch, want_pitch, clampf(delta * 10.0, 0.0, 1.0))
+	_roll = lerpf(_roll, PI * 0.5 if down else 0.0, clampf(delta * 9.0, 0.0, 1.0))
+	_body.rotation = Vector3(_pitch, 0, _roll)
+	_body.position = Vector3(0, absf(sin(_gait)) * 0.016 * stride + sin(_roll) * 0.16 + sin(_pitch) * 0.1, 0)
+	for i in _legs.size():
+		var front := i < 2
+		var ph := _gait + (0.0 if i == 0 or i == 3 else PI)
+		var sw := sin(ph) * stride
+		if air:
+			sw = -0.9 if front else 0.9
+		elif acting and front:
+			sw = -0.9 + sin(_gait * 2.4 + i * PI) * 0.6
+		_legs[i].rotation.x = sw - (_pitch if not front else 0.0)
+	# breathing, and the card's squash and stretch
+	var breath := 1.0 + sin(Time.get_ticks_msec() * 0.004 + float(get_instance_id() % 7)) * 0.012
+	scale = Vector3(squash.x * breath, squash.y, squash.z * breath) if squash.x > 0.01 else Vector3.ONE

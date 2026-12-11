@@ -75,6 +75,8 @@ const SMOOTH_SHADER := preload("res://assets/shaders/terrain_smooth.gdshader")
 const SMOOTH_WATER := preload("res://assets/shaders/water_smooth.gdshader")
 const LITE_SHADER := preload("res://assets/shaders/terrain_lite.gdshader")
 const LITE_WATER := preload("res://assets/shaders/water_lite.gdshader")
+const PHOTO_SHADER := "res://assets/shaders/terrain_photo.gdshader"   # (loaded on demand: Forward+ only)
+const PHOTO_WATER := "res://assets/shaders/water_photo.gdshader"
 var look := "paper"                # "paper" (Papercraft), "lite" (Papercraft Lite) or "smooth" (Smooth, Potato)
 var paper_water := true            # (VisualSwitches "water": off draws Papercraft's water and lava with the smooth shader)
 var smooth := false               # any look but "paper": no block grid needed on the GPU
@@ -89,7 +91,13 @@ func set_look(which: String) -> void:
 	## up for when it's back).
 	look = which
 	smooth = which != "paper"
-	if _mat_opaque != null:
+	if _mat_opaque != null and which == "photo":
+		_mat_opaque.shader = load(PHOTO_SHADER)
+		_mat_trans.shader = load(PHOTO_WATER)
+		for mat: ShaderMaterial in [_mat_opaque, _mat_trans]:
+			PhotoTex.dress(mat)
+		_mat_opaque.set_shader_parameter("layer_of", PackedInt32Array(PhotoLook.BASE_LAYERS))
+	elif _mat_opaque != null:
 		_mat_opaque.shader = {"paper": TERRAIN_SHADER, "lite": LITE_SHADER}.get(which, SMOOTH_SHADER)
 		_mat_trans.shader = {"paper": WATER_SHADER if paper_water else SMOOTH_WATER, "lite": LITE_WATER}.get(which, SMOOTH_WATER)
 		if which == "lite":

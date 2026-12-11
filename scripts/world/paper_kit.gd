@@ -14,7 +14,8 @@ static var _shaders: Dictionary = {}   # look -> [solid, clear]
 static var _cache: Dictionary = {}
 static var look := "paper"             # "paper" (paper_card), "lite" (card_lite, the baked atlas) or "smooth" (card_smooth)
 const SHADER_PATHS := {"paper": "res://assets/shaders/paper_card.gdshader",
-	"lite": "res://assets/shaders/card_lite.gdshader", "smooth": "res://assets/shaders/card_smooth.gdshader"}
+	"lite": "res://assets/shaders/card_lite.gdshader", "smooth": "res://assets/shaders/card_smooth.gdshader",
+	"photo": "res://assets/shaders/card_photo.gdshader"}
 
 
 static func _shader(clear: bool) -> Shader:
@@ -44,6 +45,8 @@ static func _dress(m: ShaderMaterial) -> void:
 	m.shader = _shader((m.get_shader_parameter("tint") as Color).a < 0.999)
 	if look == "lite":
 		m.set_shader_parameter("atlas", PaperLite.atlas())
+	elif look == "photo":
+		PhotoTex.dress(m)
 
 
 static func mat(c: Color, kind := AUTO, rim := true, grain := 1.0) -> ShaderMaterial:

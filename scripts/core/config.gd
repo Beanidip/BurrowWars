@@ -436,7 +436,8 @@ const DEFAULTS := {
 	"frame_record_auto": false,      # record every match's frame times to user://frame_logs (FrameRecorder; F4 by hand)
 	"quick_tips": true,              # how-to notes: under the crosshair (what's in hand, how to work it) and the just-in-time hints
 	"max_fps": 0,                    # 0 = no cap
-	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics
+	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft) | "photo" (Forward+ only): see Graphics
+	"photo_offered": false,          # this build switched to "photo" once on its first run (Main._ready); after that the player's choice stands
 	"render_scale": 1.0,             # 3D resolution, 0.5..1.0 (the HUD stays sharp)
 	"camera_distance": 4.0,
 	"goal": 8,
@@ -460,7 +461,7 @@ const DEFAULTS := {
 }
 
 const WINDOW_MODES := ["windowed", "fullscreen", "exclusive"]
-const GRAPHICS := ["low", "medium", "lite", "high"]
+const GRAPHICS := ["low", "medium", "lite", "high", "photo"]
 const FPS_CAPS := [0, 30, 60, 90, 120, 144, 165, 240]
 const AUDIO_BUSES := ["Music", "SFX"]
 

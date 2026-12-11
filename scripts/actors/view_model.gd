@@ -57,6 +57,13 @@ func _ready() -> void:
 			var claw := ToolModels.box(paw, Vector3(0.022, 0.022, 0.07), Vector3(-0.035 + k * 0.035, 0.005, -0.09), CLAW)
 			claw.rotation.x = -0.35
 			ToolModels.box(paw, Vector3(0.026, 0.012, 0.026), Vector3(-0.035 + k * 0.035, 0.034, -0.05), BEAN)   # a toe bean
+		if PhotoLook.on():   # Photo level: a real furry forearm over the paper tube
+			var sleeve := MeshInstance3D.new()
+			sleeve.mesh = RatBody._split(RatBody.arm_mesh(), 1)
+			sleeve.material_override = RatBody.fur_material(RatBody.coat_of(ctl.rat.class_id if ctl != null and ctl.rat != null else "digger"))
+			sleeve.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			arm.add_child(sleeve)
+			tube.visible = false
 		paw.set_meta("side", side)
 		add_child(paw)
 		_paws.append(paw)

@@ -371,8 +371,20 @@ static func moon_icon(big: bool) -> ImageTexture:
 static var _moon_mats: Dictionary = {}   # "big" / "side" / "crater" -> material
 
 
-static func moon_material(which: String) -> StandardMaterial3D:
+static func moon_material(which: String) -> Material:
 	## Amber-gold card that glows from inside (it is piping hot); the craters darker.
+	## Photo level: real waxy cheese lit from within (moon_cheese.gdshader).
+	if PhotoLook.on():
+		var key := "photo_" + which
+		if not _moon_mats.has(key):
+			var pm := ShaderMaterial.new()
+			pm.shader = load("res://assets/shaders/moon_cheese.gdshader")
+			PhotoTex.dress(pm)
+			pm.set_shader_parameter("heat", 3.2 if which == "big" else (2.0 if which == "side" else 5.0))
+			if which == "crater":
+				pm.set_shader_parameter("rind", Color(0.75, 0.4, 0.08))
+			_moon_mats[key] = pm
+		return _moon_mats[key]
 	if not _moon_mats.has(which):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(1.0, 0.76, 0.2) if which != "crater" else Color(0.86, 0.55, 0.12)
@@ -396,6 +408,17 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 	ball.height = r * 2.0
 	ball.radial_segments = 14
 	ball.rings = 8
+	if PhotoLook.on():   # (a rounder ball, and it really lights what's around it)
+		ball.radial_segments = 40
+		ball.rings = 20
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.62, 0.2)
+		lamp.light_energy = 3.0 if big else 1.6
+		lamp.omni_range = 9.0 if big else 6.0
+		lamp.omni_attenuation = 1.6
+		lamp.shadow_enabled = false
+		lamp.light_volumetric_fog_energy = 2.0
+		node.add_child(lamp)
 	node.mesh = ball
 	node.material_override = moon_material("big" if big else "side")
 	for i in 6:

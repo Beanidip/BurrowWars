@@ -30,6 +30,7 @@ extends Sprite3D
 ## hat drawn in and the colour swapped (sheet_texture / _frame).
 const CELL := 144
 const CELL_H := CELL + Hats.ROOM   # frames as the game uses them: room for a hat above (see Hats)
+const PX := 1.25 / float(CELL)   # the card's size: metres a pixel
 const ANIMS := ["idle", "run", "jump", "dig", "attack", "hurt", "build", "use", "down"]
 const KEY_HUE_MIN := 0.76
 const KEY_HUE_MAX := 0.90
@@ -97,7 +98,7 @@ func _ready() -> void:
 	texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	shaded = false
-	pixel_size = 1.25 / float(CELL)
+	pixel_size = PX
 	centered = true
 	offset = Vector2(0, 30.0 * CELL / 72.0 + Hats.ROOM / 2)   # (the card has room for a hat on top)
 	region_enabled = true
@@ -388,9 +389,9 @@ static func origami_mesh(sprite_offset: Vector2, px: float) -> ArrayMesh:
 func origami_lines() -> Vector4:
 	## Where the creases are in the card's own space: the middle across, the
 	## middle up and down, a quarter up from the bottom (+ half the width).
-	var h := float(CELL_H) * pixel_size
-	var y0 := offset.y * pixel_size - h * 0.5
-	return Vector4(y0 + h * 0.5, 0.0, y0 + h * 0.25, float(CELL) * pixel_size * 0.5)
+	var h := float(CELL_H) * PX
+	var y0 := offset.y * PX - h * 0.5
+	return Vector4(y0 + h * 0.5, 0.0, y0 + h * 0.25, float(CELL) * PX * 0.5)
 
 
 func _show_origami(on: bool, angles := Vector3.ZERO, sheet := 0.0, s := Vector3.ONE) -> void:
@@ -401,7 +402,7 @@ func _show_origami(on: bool, angles := Vector3.ZERO, sheet := 0.0, s := Vector3.
 		return
 	if _origami == null:
 		_origami = MeshInstance3D.new()
-		_origami.mesh = origami_mesh(offset, pixel_size)
+		_origami.mesh = origami_mesh(offset, PX)
 		_origami.top_level = true
 		_origami.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_origami_mat = ShaderMaterial.new()
@@ -476,6 +477,7 @@ func _process(delta: float) -> void:
 	var frame := int(_t * float(FPS[a])) % int(FRAMES[a])
 	if rat.emote_t > 0.0 and rat.emote == "flop" and a == "down":
 		frame = mini(int(_t * float(FPS[a])), int(FRAMES[a]) - 1)   # flop over and stay down
+	_photo_body()
 	_face_camera()
 	if rat.emote_t > 0.0 and rat.emote == "dance" and a == "run":
 		_flip = int(_t * 2.5) % 2 == 0   # (dancing: side to side)
@@ -599,6 +601,40 @@ static func card_jobs(rats: Array) -> Array:
 
 ## How each emote plays on the rat in the world.
 const EMOTE_ANIM := {"cheer": "jump", "dance": "run", "taunt": "attack", "flop": "down", "flip": "jump"}
+
+
+var body: RatBody                 # Photo level: the furry 3D rat that stands in for the card
+
+
+func _photo_body() -> void:
+	## Photo level: the card gives way to a 3D rat (RatBody); the card keeps
+	## its name tag, carried cheese, held tools and the origami fold. Any other
+	## level: the card as ever.
+	var want := PhotoLook.on()
+	if want and body == null and rat != null:
+		body = RatBody.new()
+		body.name = "Body3D"
+		body.rat = rat
+		body.sprite = self
+		get_parent().add_child(body)
+		pixel_size = 0.00001          # (the flat card shrinks to nothing; its children stay)
+		_shadow.material_override = null
+		_shadow.mesh = null           # (the real shadow does this job)
+		for i in _cheese.size():
+			_cheese[i].position = Vector3(0, 0.62 + 0.2 * i, 0.12)
+	elif not want and body != null:
+		body.queue_free()
+		body = null
+		pixel_size = PX
+		var q := QuadMesh.new()
+		q.size = Vector2(0.8, 0.62)
+		q.orientation = PlaneMesh.FACE_Y
+		_shadow.mesh = q
+		_shadow.material_override = shadow_material()
+		for i in _cheese.size():
+			_cheese[i].position = Vector3(0, 1.15 + 0.22 * i, 0)
+	if body != null:
+		_tag.position.y = 0.8
 
 
 func _paper(delta: float, side: bool) -> void:

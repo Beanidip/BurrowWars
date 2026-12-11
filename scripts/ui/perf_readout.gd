@@ -10,7 +10,7 @@ extends PanelContainer
 
 const EVERY := 0.5         # seconds between refreshes of the frame numbers
 const COUNT_EVERY := 1.0   # seconds between scene walks for lights and casters
-const LEVEL_NAMES := {"low": "Potato", "medium": "Smooth", "lite": "Paper Lite", "high": "Papercraft"}
+const LEVEL_NAMES := {"low": "Potato", "medium": "Smooth", "lite": "Paper Lite", "high": "Papercraft", "photo": "Photo"}
 
 var _text: Label
 var _t := 0.0

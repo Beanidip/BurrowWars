@@ -992,6 +992,7 @@ func _process_body(dt: float) -> void:
 		env.ambient_light_color = _day_amb.lerp(NIGHT_AMBIENT, n)
 		env.ambient_light_energy = lerpf(_day_amb_e, _day_amb_e * 0.7, n)
 		env.fog_light_color = _day_fog.lerp(Color(0.32, 0.4, 0.62), n)
+		PhotoLook.night(env, n)
 	# automatons
 	var alive := {}
 	for a in mm.autos:

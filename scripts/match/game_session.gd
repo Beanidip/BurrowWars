@@ -252,6 +252,8 @@ func apply_graphics() -> void:
 	MenagerieView.eye_lights = int(Graphics.profile()["eye_lights"])
 	CrystalGlow.lights = int(Graphics.profile().get("crystal_lights", 4))
 	_apply_switches()
+	PhotoLook.apply(_env, _sun, ctl.cam if ctl != null else null, _sea, m.world if m != null else null,
+		String(settings.get("arena", "")), get_tree() if is_inside_tree() else null)
 
 
 func _apply_switches() -> void:
@@ -282,7 +284,7 @@ func _apply_switches() -> void:
 	if _env != null:
 		_env.background_mode = Environment.BG_SKY if vs.on("sky") else Environment.BG_COLOR
 		_env.background_color = Color(0.5, 0.68, 0.92)
-		if not vs.on("grading"):
+		if not vs.on("grading") or PhotoLook.on():   # (Photo: volumetric air instead of the haze)
 			_env.fog_enabled = false
 		else:
 			_env.fog_enabled = true
@@ -396,6 +398,9 @@ func _ready() -> void:
 	blobs.m = m
 	add_child(blobs)
 	_blobs = blobs
+	var weather := PhotoWeather.new()   # Photo level: rain, dust in the light, cloud lightning
+	weather.name = "PhotoWeather"
+	add_child(weather)
 	apply_graphics()
 	Config.setting_changed.connect(func(key: String) -> void:
 		if key == "graphics":
@@ -436,6 +441,7 @@ func _ready() -> void:
 	ctl.rat = player
 	ctl.save_loadout = not m.lobby and not bool(settings.get("tutorial", false))   # (the tutorial teaches the default kit)
 	add_child(ctl)
+	PhotoLook.lens(ctl.cam)
 
 	if m.menagerie.on:
 		var mv := MenagerieView.new()   # the automatons, sentries, nests and night

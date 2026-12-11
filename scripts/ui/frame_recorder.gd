@@ -17,7 +17,7 @@ const SPIKE_X_MEDIAN := 2.5     # ...and than this many times the recent median 
 const MAX_SPIKES := 400
 const MAX_SECONDS := 7200.0     # stops and saves by itself after two hours
 const RECENT := 120             # frames the median is taken over
-const LEVEL_NAMES := {"low": "Potato", "medium": "Smooth", "lite": "Paper Lite", "high": "Papercraft"}
+const LEVEL_NAMES := {"low": "Potato", "medium": "Smooth", "lite": "Paper Lite", "high": "Papercraft", "photo": "Photo"}
 
 signal saved(path: String)      # the absolute path of the log just written
 

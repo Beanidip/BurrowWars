@@ -24,6 +24,11 @@ func _ready() -> void:
 		dedicated.options = args
 		add_child(dedicated)
 		return
+	if DisplayServer.get_name() != "headless" and PhotoLook.available() and not bool(Config.get_value("photo_offered")):
+		# the photorealism build opens on its Photo level the first time (Settings > Display changes it back)
+		Config.set_value("photo_offered", true)
+		Config.set_value("graphics", "photo")
+		Config.save()
 	if ShaderProbe.wanted():   # (-- --shader-probe: time each shader's compile, then quit)
 		add_child(ShaderProbe.new())
 		return

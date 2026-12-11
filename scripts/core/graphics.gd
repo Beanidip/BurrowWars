@@ -11,6 +11,9 @@ class_name Graphics
 ##           water_lite).
 ##   medium  "Smooth": smooth flat colours and plain lighting (terrain_smooth /
 ##           water_smooth / card_smooth).
+##   photo   "Photo": physically lit, filmic (PhotoLook; Forward+ only, falls
+##           back to "high" elsewhere): PBR terrain and props, bounce light,
+##           reflections, volumetric air, depth of field. docs/PHOTOREALISM.md.
 ##   low     "Potato": the smooth look with no shadows, no eye lights, no
 ##           paper flowers and a shorter draw distance for machines.
 ## Only "high" sends the block grid to the GPU.
@@ -33,6 +36,7 @@ class_name Graphics
 ## horizon; only the terrain stops at 165 (where the haze is already thick).
 
 const PROFILES := {
+	"photo": {"look": "photo", "shadows": 4, "shadow_dist": 110.0, "shadow_map": 4096, "detail": 1.0, "near_grid": 0.0, "props": false, "model_range": 90.0, "eye_lights": 12, "crystal_lights": 12, "tilt_taps": 9, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 200.0, "backdrop": false, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
 	"high": {"look": "paper", "shadows": 2, "shadow_dist": 48.0, "shadow_map": 2048, "detail": 1.0, "near_grid": 38.0, "props": true, "model_range": 70.0, "eye_lights": 8, "crystal_lights": 6, "tilt_taps": 9, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
 	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
 	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
@@ -41,7 +45,10 @@ const PROFILES := {
 
 
 static func profile() -> Dictionary:
-	return PROFILES.get(String(Config.get_value("graphics")), PROFILES["medium"])
+	var level := String(Config.get_value("graphics"))
+	if level == "photo" and not PhotoLook.available():
+		level = "high"   # (Photo needs Forward+; on the OpenGL fallback it plays as Papercraft)
+	return PROFILES.get(level, PROFILES["medium"])
 
 
 static func fx() -> float:
@@ -72,6 +79,8 @@ static func terrain_far() -> float:
 static func apply_fog(e: Environment) -> void:
 	## Potato: plain depth fog that closes in from 50 to the 85-block far
 	## plane (nothing pops at the edge); the rest: the soft haze.
+	if look() == "photo":
+		return   # (PhotoLook: volumetric air instead of the haze)
 	if far() < 200.0:
 		e.fog_mode = Environment.FOG_MODE_DEPTH
 		e.fog_depth_begin = far() - 35.0
@@ -105,6 +114,8 @@ static func smooth() -> bool:
 
 static func apply_sun(sun: DirectionalLight3D) -> void:
 	var p := profile()
+	if String(p["look"]) == "photo":
+		return   # (PhotoLook.apply sets the sun for its mood)
 	var on := int(p["shadows"]) > 0
 	# Potato turns the sun's shadows really off. The Compatibility renderer
 	# then lights distant terrain dimmer, so GameSession.apply_graphics lifts
