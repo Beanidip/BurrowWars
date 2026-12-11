@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "impulse_grenade", "impulse_springs_belts",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -13464,4 +13464,50 @@ func test_printer_teleporter() -> void:
 	for n: Node in warm:
 		n.free()
 	view.free()
+	end(m)
+
+
+func test_gizmo_style() -> void:
+	## The craft-drawer gizmos (docs/STYLE_GUIDE.md): every model stays in (or
+	## on) its block, made of tagged craft parts; conveyors snap onto a line;
+	## the juice maths (spring squash, Express scale) behave.
+	for id: int in [Blocks.SPRING, Blocks.WALL_SPRING, Blocks.TNT, Blocks.HIGHWAY, Blocks.TRAP_BLUE, Blocks.TRAP_RED,
+			Blocks.SQUEAK_BLUE, Blocks.SQUEAK_RED, Blocks.STICKY_BLUE, Blocks.STASH_RED, Blocks.SPAWNER]:
+		var bxs := GizmoModels.boxes(id)
+		var ok := GizmoModels.has(id) and bxs.size() >= 3
+		for bx: Array in bxs:
+			var a: Vector3 = bx[0]
+			var b: Vector3 = bx[1]
+			ok = ok and a.x <= b.x and a.y <= b.y and a.z <= b.z and a.x >= -0.06 and a.z >= -0.06 and b.x <= 1.06 and b.z <= 1.06 \
+				and a.y >= 0.0 and b.y <= 1.3 and bx[2] is Color and bx[3] is int
+		check(ok, "%s: a craft model of %d tagged parts, inside its block" % [Blocks.DEFS[id][0], bxs.size()])
+	check(GizmoModels.accent(Blocks.TRAP_RED) != GizmoModels.accent(Blocks.TRAP_BLUE), "the team shows as an accent")
+	check(not GizmoModels.has(Blocks.DIRT) and not GizmoModels.has(Blocks.LADDER), "terrain and ladders keep their own looks")
+	# spring: dips first (anticipation), stretches up (pop), settles back to rest
+	var dip := GizmoJuice.spring_squash(0.12)
+	var pop := GizmoJuice.spring_squash(0.2)
+	var rest := GizmoJuice.spring_squash(1.0)
+	check(dip.x < 0.0 and dip.y < 1.0, "a spring's pad dips and squashes first")
+	check(pop.x > 0.05 and pop.y > 1.1, "then it stretches up")
+	check(absf(rest.x) < 0.03 and absf(rest.y - 1.0) < 0.06, "and wobbles back to rest")
+	check(is_equal_approx(GizmoJuice.scale_pitch(1), 1.0) and is_equal_approx(GizmoJuice.scale_pitch(3), pow(2.0, 4.0 / 12.0))
+		and GizmoJuice.scale_pitch(5) > GizmoJuice.scale_pitch(4) and GizmoJuice.scale_pitch(99) <= 2.6, "the Express marimba climbs a major scale")
+	# conveyors snap onto the line they are laid onto
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var a := ARENA
+	m.world.set_block(a, Blocks.CONV_XP)
+	m.world.set_block(a + Vector3i(1, 0, 0), Blocks.CONV_XP)
+	var next := a + Vector3i(2, 0, 0)
+	check(m.snap_conveyor(next, Vector3(-1, 0, 0)) == Vector3(1, 0, 0), "laid facing back into a belt, a conveyor carries on its way")
+	check(m.snap_conveyor(next, Vector3(0, 0, 1)) == Vector3(0, 0, 1), "laid sideways it makes a clean turn")
+	check(m.snap_conveyor(a - Vector3i(1, 0, 0), Vector3(1, 0, 0)) == Vector3(1, 0, 0), "laid behind a belt it feeds it")
+	var lone := a + Vector3i(0, 0, 4)
+	m.world.set_block(lone + Vector3i(1, 0, 0), Blocks.CONV_XN)
+	check(m.snap_conveyor(lone, Vector3(1, 0, 0)) == Vector3(-1, 0, 0), "laid head-on into a belt's end, it runs the same way")
+	m.world.set_block(next, Blocks.CONV_ZP)
+	var line := m.belt_line(a)
+	check(line.size() == 3 and line[0] == a and line[2] == next, "the line runs from the first belt through the turn")
+	m.world.set_block(next, Blocks.CONV_XN)   # a loop back: the line stops rather than going round for ever
+	check(m.belt_line(a).size() <= 3, "a belt line that loops back on itself ends")
 	end(m)

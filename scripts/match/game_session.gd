@@ -186,7 +186,8 @@ static func warm_extras() -> Array[Node3D]:
 	out.append(cv._make_trail())
 	cv.free()
 	out.append(RatSprite.warm_plane())
-	out.append(RatSprite.warm_origami())   # (the printer's origami fold: the card shader, folded)
+	out.append(RatSprite.warm_origami())
+	out.append_array(GizmoJuice.warm())   # (the gizmo juice: glow rings, ripples, foil shells)   # (the printer's origami fold: the card shader, folded)
 	out.append(CrystalGlow.warm_halo())
 	var names := ["Ping pin", "Chalk", "Wheel pedestal", "Wheel", "Wheel spotlight", "Wheel trail", "Paper airplane", "Crystal halo"]
 	for i in names.size():

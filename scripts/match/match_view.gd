@@ -13,6 +13,7 @@ var _pickups: Dictionary = {}       # uid -> MeshInstance3D
 var _particle_mat: StandardMaterial3D
 var _chip_mats: Array[StandardMaterial3D] = []   # papercraft: torn card and paper chips for bursts
 var crumple: CrumpleView          # the crumpled-paper damage overlay (one box per damaged cell)
+var juice: GizmoJuice             # the gizmos' three-beat juice (pops, rings, ripples, craft sounds)
 var _t := 0.0
 var crumbs: CrumbTrail
 var teleporters: TeleporterView
@@ -58,6 +59,8 @@ func _ready() -> void:
 	_particle_mat.vertex_color_use_as_albedo = true
 	crumple = CrumpleView.new(m)
 	add_child(crumple)
+	juice = GizmoJuice.new(self)
+	add_child(juice)
 	if m.lobby:
 		_gallery_labels()
 
@@ -711,6 +714,8 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 
 func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	_rumble(kind, pos)
+	if juice != null:
+		juice.on_fx(kind, pos, data)
 	var c := pos + Vector3(0.5, 0.5, 0.5)
 	var size := 1.0 if data == null or not (data is float or data is int) else float(data)
 	match kind:
@@ -765,8 +770,10 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			if dazed != null:   # stars and birds circling the bonked rat's head
 				_sprite("dizzy", Vector3.ZERO, 0.85, dazed, 1.4, Color(0, 0, 0, 0), false, true)
 		"trap":
-			_sound("bonk", pos, 1.5, 2.0)
 			_sprite("break_wood", pos, 0.6)
+			var caught := _nearest_rat(pos)
+			if caught != null and caught.position.distance_to(pos) < 2.0:   # spinning paper stars
+				_sprite("dizzy", Vector3.ZERO, 0.85, caught, 1.4, Color(0, 0, 0, 0), false, true)
 		"paperweight_drop":
 			_sound("tick", pos, 0.7, 2.0)   # the catch lets go
 		"paperweight_land":
@@ -781,7 +788,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("tick", pos, 1.4, -2.0)
 			_sound("windup", pos, 0.55, -10.0, 0.5)
 		"whiteout":
-			_sound("splash", pos, 1.5, -2.0)
+			_sound("splash", pos, 1.5, -6.0)
 			_sound("pop", pos, 0.8, -6.0)
 			_burst(pos, Color(0.98, 0.98, 0.96), 16, 3.2)
 			_burst(pos, Color(0.85, 0.9, 0.96), 6, 1.6)
@@ -821,8 +828,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("toot", c, 1.0, 2.0)
 			_sprite("poof", c - Vector3(0, 0.5, 0), 0.8, null, -1.0, Color(0.55, 0.75, 0.2))   # a green stink cloud
 		"squeak":
-			_sound("squeak", pos, 1.0, 4.0)
-			_sprite("collect", pos, 0.4)
+			_sound("squeak", pos, 1.0, 4.0)   # (a rubber-ducky squeak; GizmoJuice spreads a calm ring)
 		"ping":
 			# a Squeak Ping: a bright two-note squeak, heard by the pinger's team only
 			var pd: Dictionary = data if data is Dictionary else {}
@@ -865,15 +871,14 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("sizzle", pos, 1.3, -6.0)
 			_sprite("splash_lava", surface(pos, Blocks.LAVA), 0.85 * size)
 		"spring":
-			_sound("block_place", pos, 1.8, 2.0)
-			_sprite("dust", pos, 0.35)
+			_sprite("dust", pos, 0.35)   # (GizmoJuice: the pad's squash and the boing)
 		"pickup":
 			_sound("cheese_munch", pos)
 			_sprite("collect", pos, 0.55)
 		"express":
 			# a new gizmo in the chain: a chime that climbs a whole tone each time
 			var n := int(data) if data is int else 1
-			_sound("discovery_chime", pos, pow(2.0, float(mini(n - 1, 9)) * 2.0 / 12.0), 1.0, 0.4)
+			_sound("discovery_chime", pos, pow(2.0, float(mini(n - 1, 9)) * 2.0 / 12.0), -8.0, 0.4)   # (under GizmoJuice's marimba)
 			_burst(pos, Color(1.0, 0.85, 0.3), 6, 2.5, 0.8)
 		"express_bank":
 			var info: Dictionary = data if data is Dictionary else {}

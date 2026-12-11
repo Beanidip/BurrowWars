@@ -521,6 +521,120 @@ def printer_jam(rng: random.Random) -> np.ndarray:
     return out
 
 
+
+# ---------------------------------------------------------------- gizmo juice (docs/STYLE_GUIDE.md)
+
+def belt_snap(rng: random.Random) -> np.ndarray:
+    """A conveyor snaps onto the line: masking tape torn and pressed, THWIP."""
+    n = int(0.28 * RATE)
+    t = np.arange(n) / RATE
+    rip = highpass(noise(rng, n), 1800) * (0.55 + 0.45 * np.sin(2 * math.pi * (90 + 500 * t) * t))
+    rip *= np.clip(t / 0.01, 0, 1) * np.clip((0.16 - t) / 0.05, 0, 1)
+    out = rip * 0.8
+    tt = np.arange(int(0.1 * RATE)) / RATE
+    press = lowpass(noise(rng, len(tt)), 600) * np.exp(-tt / 0.02) * 0.9 + tone(180.0, 0.1) * np.exp(-tt / 0.03) * 0.4
+    place(out, press, 0.16, 1.0)
+    return out
+
+
+def belt_roll(rng: random.Random) -> np.ndarray:
+    """Wooden rollers turning under a load: a soft, rhythmic knock and rumble."""
+    n = int(0.34 * RATE)
+    t = np.arange(n) / RATE
+    rumble = lowpass(noise(rng, n), 260) * 0.7 * np.clip(t / 0.03, 0, 1) * np.clip((0.34 - t) / 0.08, 0, 1)
+    out = rumble
+    for at in (0.02, 0.17):
+        tt = np.arange(int(0.07 * RATE)) / RATE
+        knock = tone(310.0, 0.07) * np.exp(-tt / 0.018) * 0.6 + lowpass(noise(rng, len(tt)), 1200) * np.exp(-tt / 0.01) * 0.4
+        place(out, knock, at, 1.0)
+    return out
+
+
+def boing(rng: random.Random) -> np.ndarray:
+    """A spring pad going off: BOI-OI-OING, a twang whose pitch wobbles down."""
+    n = int(0.6 * RATE)
+    t = np.arange(n) / RATE
+    f = 260.0 + 170.0 * np.exp(-t / 0.25) + 60.0 * np.sin(2 * math.pi * 11.0 * t) * np.exp(-t / 0.2)
+    ph = 2 * math.pi * np.cumsum(f) / RATE
+    twang = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)) * np.exp(-t / 0.22)
+    tt = np.arange(int(0.05 * RATE)) / RATE
+    out = twang * np.clip(t / 0.004, 0, 1)
+    place(out, lowpass(noise(rng, len(tt)), 900) * np.exp(-tt / 0.01), 0.0, 0.8)   # (the coil squashing)
+    return out
+
+
+def cannon_load(rng: random.Random) -> np.ndarray:
+    """Something dropped down a cardboard barrel: a heavy, hollow THUNK."""
+    n = int(0.35 * RATE)
+    t = np.arange(n) / RATE
+    f = 120.0 * np.exp(-t / 0.05) + 70.0
+    thunk = np.sin(2 * math.pi * np.cumsum(f) / RATE) * np.exp(-t / 0.09)
+    box = lowpass(noise(rng, n), 700) * np.exp(-t / 0.04) * 0.7
+    return thunk * 1.2 + box
+
+
+def cannon_fuse(rng: random.Random) -> np.ndarray:
+    """A paper fuse catching: a quick crackling sizzle."""
+    n = int(0.22 * RATE)
+    t = np.arange(n) / RATE
+    hiss = highpass(noise(rng, n), 3500) * (0.5 + 0.5 * (np.array([rng.random() for _ in range(n)]) > 0.93))
+    return hiss * np.clip(t / 0.01, 0, 1) * np.clip((0.22 - t) / 0.05, 0, 1)
+
+
+def trap_clack(rng: random.Random) -> np.ndarray:
+    """A balsa snap trap going off: a hard, dry wooden CLACK and a wire buzz."""
+    n = int(0.3 * RATE)
+    t = np.arange(n) / RATE
+    clack = (tone(1150.0, 0.3) * 0.7 + tone(640.0, 0.3) * 0.5) * np.exp(-t / 0.018)
+    crack = highpass(noise(rng, n), 2000) * np.exp(-t / 0.006)
+    buzz = tone(95.0, 0.3, "saw") * np.exp(-t / 0.09) * 0.25
+    return clack + crack + lowpass(buzz, 900)
+
+
+def thud_squish(rng: random.Random) -> np.ndarray:
+    """A paperweight lands on someone: a heavy THUD and a squelchy squish."""
+    n = int(0.55 * RATE)
+    t = np.arange(n) / RATE
+    f = 85.0 * np.exp(-t / 0.08) + 45.0
+    thud = np.sin(2 * math.pi * np.cumsum(f) / RATE) * np.exp(-t / 0.14) * 1.3
+    sq_env = np.clip((t - 0.08) / 0.03, 0, 1) * np.clip((0.45 - t) / 0.15, 0, 1)
+    fs = 420.0 - 260.0 * np.clip((t - 0.08) / 0.35, 0, 1)
+    squish = lowpass(np.sin(2 * math.pi * np.cumsum(fs) / RATE) * (0.6 + 0.4 * noise(rng, n)), 1500) * sq_env * 0.5
+    return thud + squish
+
+
+def splat(rng: random.Random) -> np.ndarray:
+    """White-Out landing: a wet, glossy SPLAT with a little drip."""
+    n = int(0.4 * RATE)
+    t = np.arange(n) / RATE
+    wet = lowpass(noise(rng, n), 2200) * np.exp(-t / 0.05) * np.clip(t / 0.003, 0, 1)
+    tt = np.arange(int(0.08 * RATE)) / RATE
+    out = wet
+    place(out, chirp(tt, 700, 1500, 0.08) * 0.35, 0.22, 1.0)   # (a drip)
+    return out
+
+
+def shell_tink(_rng: random.Random) -> np.ndarray:
+    """A paperclip casing landing: a tiny bright metal tink."""
+    return metal(4200.0, 0.12, 0.025) * 0.6 + metal(6100.0, 0.12, 0.015) * 0.3
+
+
+def marimba(_rng: random.Random) -> np.ndarray:
+    """One marimba bar (C5): a warm wooden note; the game pitches it up a scale."""
+    t = np.arange(int(0.6 * RATE)) / RATE
+    f = 523.25
+    body = np.sin(2 * math.pi * f * t) * np.exp(-t / 0.28) + 0.35 * np.sin(2 * math.pi * f * 4.0 * t) * np.exp(-t / 0.05)
+    return body * np.clip(t / 0.002, 0, 1)
+
+
+def desk_bell(_rng: random.Random) -> np.ndarray:
+    """A brass desk bell: DING!"""
+    t = np.arange(int(1.2 * RATE)) / RATE
+    out = np.zeros_like(t)
+    for ratio, amp, decay in ((1.0, 1.0, 0.9), (2.32, 0.5, 0.5), (4.25, 0.3, 0.25), (6.8, 0.15, 0.12)):
+        out += amp * np.sin(2 * math.pi * 1760.0 * ratio * t) * np.exp(-t / decay)
+    return out * np.clip(t / 0.002, 0, 1)
+
 def save(name: str, x: np.ndarray) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
     fade = min(len(x), int(0.01 * RATE))
@@ -543,7 +657,11 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "mm_hurt": (mm_hurt, 79), "mm_down": (mm_down, 83), "mm_shot": (mm_shot, 89), "mm_nest_down": (mm_nest_down, 97),
           "mm_upgrade": (mm_upgrade, 101), "mm_repair": (mm_repair, 103), "mm_decoyed": (mm_decoyed, 107),
           "mm_bonked": (mm_bonked, 109), "mm_wave": (mm_wave, 113), "mm_slam": (mm_slam, 127),
-          "printer_scan": (printer_scan, 131), "printer_out": (printer_out, 137), "printer_jam": (printer_jam, 139)}
+          "printer_scan": (printer_scan, 131), "printer_out": (printer_out, 137), "printer_jam": (printer_jam, 139),
+          "belt_snap": (belt_snap, 149), "belt_roll": (belt_roll, 151), "boing": (boing, 157),
+          "cannon_load": (cannon_load, 163), "cannon_fuse": (cannon_fuse, 167), "trap_clack": (trap_clack, 173),
+          "thud_squish": (thud_squish, 179), "splat": (splat, 181), "shell_tink": (shell_tink, 191),
+          "marimba": (marimba, 193), "desk_bell": (desk_bell, 197)}
 
 if __name__ == "__main__":
     import sys

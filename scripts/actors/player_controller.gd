@@ -51,6 +51,7 @@ const LOADOUT_VERSION := 2          # 2: Tools / Favorites / Blocks / Gizmos
 static var loadout_path := "user://loadouts.cfg"   # (tests point it elsewhere)
 static var loadouts_on := true     # (the test runners switch saved loadouts off)
 const BRUSH_REACH := 6.0
+const PUNCH_TIME := 0.04
 var picks: Array[String] = ["", "", "", ""]   # each pocket's chosen item ("" = the first it has)
 var sel := 0                       # the pocket in hand (0-3)
 var hand := ""                     # the Grapple Gloves, taken in hand by the gear key ("" = the pocket's item)
@@ -99,6 +100,7 @@ var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_for: Blueprint
 var _shake := 0.0
+var _punch := 0.0          # a TNT blast nearby: a 40 ms camera punch (docs/STYLE_GUIDE.md: heavy impacts)
 var comms: CommsInput              # Squeak Ping and emotes (taps, hold-for-wheel)
 var _adopt_view := false   # asked to operate a machine online: face where it faces once the host says we're on
 var spec := SpectatorCam.new()     # the spectator camera (F6): follow another rat, or fly freely
@@ -172,6 +174,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	if kind == "boom":
 		var d := pos.distance_to(rat.position)
 		_shake = maxf(_shake, clampf(1.0 - d / (float(data) * 6.0), 0.0, 1.0) * 0.5)
+		if d < float(data) * 4.0:
+			_punch = PUNCH_TIME
 	elif kind == "cat_slam":
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 14.0, 0.0, 1.0) * 0.4)
 	elif kind == "impact" or kind == "thud":
@@ -1668,6 +1672,9 @@ func _process_body(delta: float) -> void:
 		cam.position = pivot + back * dist
 	else:
 		cam.position = pivot
+	if _punch > 0.0:
+		_punch = maxf(0.0, _punch - delta)
+		cam.position += cam.basis.z * 0.14 * (_punch / PUNCH_TIME)   # knocked back a hair, then straight back
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 1.6)
 		cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.25

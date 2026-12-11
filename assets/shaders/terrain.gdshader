@@ -247,6 +247,19 @@ vec3 tape_patch(vec3 col, vec2 p, float bh, float detail, inout float tape_h, fl
 	return col;
 }
 
+// Conveyor belts (ChunkMesher.PAPER_BELT + way: 21 +X, 22 -X, 23 +Z, 24 -Z):
+// dark ink chevrons, pointing the way it runs, scroll along the belt at the
+// belt's speed (Config.CONVEYOR_SPEED, 3 blocks a second).
+vec3 belt_ink(vec3 col, vec3 wp, int code, bool is_top) {
+	if (!is_top) return col;
+	vec2 d = code == 21 ? vec2(1.0, 0.0) : (code == 22 ? vec2(-1.0, 0.0) : (code == 23 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)));
+	vec2 pp = vec2(-d.y, d.x);
+	float across = fract(dot(wp.xz, pp)) - 0.5;
+	float v = fract(2.0 * (dot(wp.xz, d) - TIME * 3.0) + abs(across) * 1.6);
+	float m = (1.0 - smoothstep(0.24, 0.3, v)) * smoothstep(0.0, 0.04, v) * (1.0 - smoothstep(0.26, 0.31, abs(across)));
+	return mix(col, vec3(0.14, 0.11, 0.08), m * 0.85);
+}
+
 void fragment() {
 	int code = int(UV.x + 0.5);
 	int flags = int(UV.y + 0.5);
@@ -260,6 +273,10 @@ void fragment() {
 	vec3 n = ad.x > ad.y && ad.x > ad.z ? vec3(sign(dn.x), 0.0, 0.0) : (ad.y > ad.z ? vec3(0.0, sign(dn.y), 0.0) : vec3(0.0, 0.0, sign(dn.z)));
 	bool side = abs(n.y) < 0.5;
 	bool top = n.y > 0.5;
+	if (code >= 21 && code <= 24) {
+		base = belt_ink(base, world_pos, code, top);
+		code = 0;
+	}
 
 	vec3 inside = world_pos - n * 0.002;
 	vec3 cell = floor(inside);

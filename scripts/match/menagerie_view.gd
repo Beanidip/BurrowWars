@@ -830,19 +830,28 @@ func _sentry_model(s: MenagerieSystem.Sentry) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(s.cell) + Vector3(0.5, 0, 0.5)
 	var broken := s.hp <= 0.0
-	var wood := Color(0.52, 0.38, 0.24) if not broken else Color(0.3, 0.28, 0.26)
-	var metal := Color(0.66, 0.66, 0.7) if not broken else Color(0.36, 0.36, 0.38)
-	_box(root, Vector3(0.86, 0.3, 0.86), Vector3(0, 0.15, 0), wood).name = "Base"     # crate base (keeps its shadow)
-	_box(root, Vector3(0.9, 0.06, 0.06), Vector3(0, 0.15, 0.42), wood.darkened(0.3))
-	_box(root, Vector3(0.9, 0.06, 0.06), Vector3(0, 0.15, -0.42), wood.darkened(0.3))
-	_cyl(root, 0.12, 0.3, Vector3(0, 0.42, 0), metal)                                 # the post
+	# craft-drawer sentries (docs/STYLE_GUIDE.md): a balsa tripod taped to a
+	# kraft foot plate, a kraft cardboard post, tin-can barrels
+	var wood := Color(0.86, 0.73, 0.5) if not broken else Color(0.36, 0.33, 0.3)
+	var kraft := Color(0.71, 0.53, 0.33) if not broken else Color(0.34, 0.3, 0.27)
+	var metal := Color(0.74, 0.75, 0.8) if not broken else Color(0.36, 0.36, 0.38)
+	var tape := Color(0.94, 0.88, 0.68) if not broken else Color(0.42, 0.4, 0.36)
+	_box(root, Vector3(0.86, 0.1, 0.86), Vector3(0, 0.05, 0), kraft).name = "Base"     # foot plate (keeps its shadow)
+	for i in 3:
+		var ang := TAU * i / 3.0 + 0.5
+		var foot := Vector3(cos(ang), 0, sin(ang)) * 0.3
+		_box(root, Vector3(0.07, 0.46, 0.07), foot * 0.55 + Vector3(0, 0.32, 0), wood, Vector3(sin(ang) * 0.38, 0, -cos(ang) * 0.38))   # tripod leg
+		_box(root, Vector3(0.14, 0.03, 0.14), foot + Vector3(0, 0.11, 0), tape)                          # tape on its foot
+	_cyl(root, 0.11, 0.3, Vector3(0, 0.42, 0), kraft)                                 # the post
+	_cyl(root, 0.115, 0.05, Vector3(0, 0.5, 0), tape)
 	var head := Node3D.new()
 	head.name = "Head"
 	head.position = Vector3(0, 0.66, 0)
 	root.add_child(head)
 	if s.kind == "scrap":
-		var red := Color(0.72, 0.2, 0.16) if not broken else Color(0.34, 0.2, 0.18)
+		var red := Color(0.71, 0.53, 0.33) if not broken else Color(0.34, 0.3, 0.27)   # (a corrugated kraft gun box)
 		_box(head, Vector3(0.36, 0.26, 0.4), Vector3.ZERO, red)
+		_box(head, Vector3(0.37, 0.05, 0.41), Vector3(0, 0.06, 0), Color(0.86, 0.22, 0.2) if not broken else Color(0.3, 0.2, 0.18))   # red tape band
 		match s.tier:
 			1:
 				_cyl(head, 0.06, 0.5, Vector3(0, 0, -0.42), metal, Vector3(PI / 2, 0, 0))

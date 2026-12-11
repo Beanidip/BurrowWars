@@ -135,24 +135,15 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 							# grass sides are dirt, so they merge with dirt
 							var key_id: int = id   # (grass sides stay grass: they get the cut-paper fringe)
 							gm[_gidx(f, x - x0, y - y0, z - z0)] = _face_key(d, opaque, orig, key_id, f, ax, ay, az)
-					if id == Blocks.WALL_SPRING:
-						for wf in [0, 1, 4, 5]:
-							var o: Vector3 = Vector3(NX[wf], 0, NZ[wf]) * 0.045
-							_box(ov, oc, mn + Vector3(0.2, 0.2, 0.2) + o * 6.0, mn + Vector3(0.8, 0.8, 0.8) + o * 6.0, Color(0.8, 0.8, 0.85))
 					if Blocks.is_conveyor(id):
-						_conveyor_arrow(ov, oc, mn, Blocks.conveyor_dir(id))
-					elif id == Blocks.SPAWNER:
-						# an automaton nest: a cardboard kennel with a glowing red slit and a gear on top
-						for gf in [0, 1, 4, 5]:
-							var o: Vector3 = Vector3(NX[gf], 0, NZ[gf]) * 0.51
-							var w: Vector3 = Vector3(0.36, 0.1, 0.02) if NZ[gf] != 0 else Vector3(0.02, 0.1, 0.36)
-							_box(ov, oc, mn + Vector3(0.5, 0.62, 0.5) + o - w * 0.5, mn + Vector3(0.5, 0.62, 0.5) + o + w * 0.5, Color(1.0, 0.16, 0.08))
-						_box(ov, oc, mn + Vector3(0.28, 1.0, 0.28), mn + Vector3(0.72, 1.12, 0.72), Color(0.62, 0.62, 0.66))
-						_box(ov, oc, mn + Vector3(0.44, 1.12, 0.2), mn + Vector3(0.56, 1.2, 0.8), Color(0.62, 0.62, 0.66))
-						_box(ov, oc, mn + Vector3(0.2, 1.12, 0.44), mn + Vector3(0.8, 1.2, 0.56), Color(0.62, 0.62, 0.66))
-					elif id == Blocks.TNT:
-						_box(ov, oc, mn + Vector3(0.42, 1.0, 0.42), mn + Vector3(0.58, 1.22, 0.58), Color(0.95, 0.9, 0.7))
-						_box(ov, oc, mn + Vector3(-0.01, 0.4, -0.01), mn + Vector3(1.01, 0.6, 1.01), Color(0.95, 0.9, 0.8))
+						var belt := _conveyor_belt(ov, oc, mn, Blocks.conveyor_dir(id), depth)
+						o_tags.append(Vector3i(belt.x, belt.y, PAPER_BELT + belt_code(id)))   # (the chevrons scroll in the shader)
+						o_tags.append(Vector3i(belt.y, ov.size(), PAPER_CARDBOARD))
+					elif GizmoModels.has(id):
+						_gizmo(ov, oc, o_tags, mn, id, depth)
+					continue
+				if GizmoModels.has(id):
+					_gizmo(ov, oc, o_tags, mn, id, depth)
 					continue
 				match id:
 					Blocks.WATER, Blocks.LAVA:
@@ -185,31 +176,11 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 							var ry := 0.18 + 0.32 * r
 							_box(ov, oc, mn + Vector3(0.12, ry, 0.46), mn + Vector3(0.88, ry + 0.08, 0.54), wood * 1.15)
 							_box(ov, oc, mn + Vector3(0.46, ry, 0.12), mn + Vector3(0.54, ry + 0.08, 0.88), wood * 1.15)
-					Blocks.SPRING:
-						_box(ov, oc, mn + Vector3(0.1, 0, 0.1), mn + Vector3(0.9, 0.2, 0.9), Color(0.35, 0.3, 0.28))
-						_box(ov, oc, mn + Vector3(0.35, 0.2, 0.35), mn + Vector3(0.65, 0.78, 0.65), Color(0.75, 0.75, 0.8))
-						_box(ov, oc, mn + Vector3(0.04, 0.78, 0.04), mn + Vector3(0.96, 1.0, 0.96), col)
-					Blocks.HIGHWAY:
-						# a plank road lying on the face of the block below
-						_box(ov, oc, mn + Vector3(0.0, 0.0, 0.0), mn + Vector3(1.0, 0.06, 1.0), col * depth)
-						for pl in 3:
-							var px := 0.06 + 0.32 * pl
-							_box(ov, oc, mn + Vector3(px, 0.06, 0.03), mn + Vector3(px + 0.24, 0.085, 0.97), col * depth * (1.12 if pl != 1 else 0.92))
-					Blocks.STICKY_BLUE, Blocks.STICKY_RED:
-						_box(ov, oc, mn + Vector3(0.05, 0, 0.05), mn + Vector3(0.95, 0.05, 0.95), Color(0.62, 0.72, 0.2))
-						_box(ov, oc, mn + Vector3(0.25, 0.05, 0.3), mn + Vector3(0.6, 0.1, 0.7), Color(0.75, 0.85, 0.3))
-						_box(ov, oc, mn + Vector3(0.42, 0.05, 0.42), mn + Vector3(0.58, 0.14, 0.58), col)
 					Blocks.PIT_BLUE, Blocks.PIT_RED:
 						# looks like turf from above; a small team pip warns its owners
 						_box(ov, oc, mn + Vector3(0, 0.9, 0), mn + Vector3(1, 1, 1), Blocks.COLOR[Blocks.GRASS] * tint * 0.97)
 						var pip: Color = Blocks.COLOR[Blocks.BASE_BLUE if id == Blocks.PIT_BLUE else Blocks.BASE_RED]
 						_box(ov, oc, mn + Vector3(0.44, 1.0, 0.44), mn + Vector3(0.56, 1.02, 0.56), pip)
-					Blocks.SQUEAK_BLUE, Blocks.SQUEAK_RED:
-						# a rubber pad with a squeaky bulb in the middle
-						_box(ov, oc, mn + Vector3(0.1, 0, 0.1), mn + Vector3(0.9, 0.07, 0.9), col * 0.85)
-						_box(ov, oc, mn + Vector3(0.18, 0.07, 0.18), mn + Vector3(0.82, 0.1, 0.82), col)
-						_box(ov, oc, mn + Vector3(0.38, 0.1, 0.38), mn + Vector3(0.62, 0.24, 0.62), Color(1.0, 0.88, 0.3))
-						_box(ov, oc, mn + Vector3(0.44, 0.24, 0.44), mn + Vector3(0.56, 0.28, 0.56), Color(1.0, 0.96, 0.7))
 					Blocks.TELE_IN_BLUE, Blocks.TELE_IN_RED, Blocks.TELE_OUT_BLUE, Blocks.TELE_OUT_RED:
 						# a little cardboard office printer (PrinterModel): a scanner
 						# for the entrance, a printer for the exit; its LED, scan bar
@@ -217,10 +188,6 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 						var team := Blocks.tele_team(id)
 						for bx: Array in PrinterModel.boxes(not Blocks.is_tele_in(id), PrinterModel.facing(Vector3i(x, y, z))):
 							_box(ov, oc, mn + (bx[0] as Vector3), mn + (bx[1] as Vector3), PrinterModel.color(bx[2], team) * depth)
-					Blocks.TRAP_BLUE, Blocks.TRAP_RED:
-						_box(ov, oc, mn + Vector3(0.12, 0, 0.12), mn + Vector3(0.88, 0.08, 0.88), Color(0.78, 0.62, 0.38))
-						_box(ov, oc, mn + Vector3(0.2, 0.08, 0.42), mn + Vector3(0.8, 0.16, 0.58), col)
-						_box(ov, oc, mn + Vector3(0.42, 0.08, 0.6), mn + Vector3(0.58, 0.2, 0.76), Color(1.0, 0.85, 0.2))
 	var ou := PackedVector2Array()
 	ou.resize(ov.size())          # everything so far is shaded as given (plain paper)
 	for t in o_tags:
@@ -371,6 +338,7 @@ const PAPER_PAPER := 17
 const PAPER_TNT := 18
 const PAPER_WATER := 19
 const PAPER_WALL := 20
+const PAPER_BELT := 21            # 21-24: a conveyor's belt, by the way it runs (belt_code): ink chevrons scroll along it
 
 
 static func paper_code(id: int) -> int:
@@ -399,8 +367,11 @@ static func paper_code(id: int) -> int:
 	# gadgets and traps: craft sticks for anything wooden, poster-painted card
 	# for the rest, cellophane for the bubble (see docs/papercraft/STYLE_GUIDE.md)
 	match id:
-		Blocks.LADDER, Blocks.STASH_BLUE, Blocks.STASH_RED, Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE, Blocks.SENTRY_STAPLER:
+		Blocks.LADDER, Blocks.STASH_BLUE, Blocks.STASH_RED, Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE, Blocks.SENTRY_STAPLER, \
+				Blocks.WALL_SPRING:
 			return PAPER_STICKS
+		Blocks.CONV_XP, Blocks.CONV_XN, Blocks.CONV_ZP, Blocks.CONV_ZN, Blocks.SPAWNER:
+			return PAPER_CARDBOARD
 		Blocks.BUBBLE, Blocks.PAPERWEIGHT_BLUE, Blocks.PAPERWEIGHT_RED:
 			return PAPER_CELLOPHANE
 		Blocks.HIGHWAY, Blocks.SPRING, Blocks.WALL_SPRING, Blocks.TRAP_BLUE, Blocks.TRAP_RED, \
@@ -573,23 +544,54 @@ static func _commit(mesh: ArrayMesh, v: PackedVector3Array, c: PackedColorArray,
 	mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 
 
+static func _gizmo(v: PackedVector3Array, c: PackedColorArray, tags: Array, mn: Vector3, id: int, depth: float) -> void:
+	## A craft gizmo's boxes (GizmoModels), each tagged with its own paper.
+	for bx: Array in GizmoModels.boxes(id):
+		var s0 := v.size()
+		_box(v, c, mn + (bx[0] as Vector3), mn + (bx[1] as Vector3), (bx[2] as Color) * depth)
+		tags.append(Vector3i(s0, v.size(), int(bx[3])))
+
+
 static func _box(v: PackedVector3Array, c: PackedColorArray, mn: Vector3, mx: Vector3, col: Color) -> void:
 	for f in 6:
 		_face(v, c, mn, mx, f, _shade(col, SHADE[f]))
 
 
-static func _conveyor_arrow(v: PackedVector3Array, c: PackedColorArray, mn: Vector3, dir: Vector3) -> void:
-	var yellow := Color(1.0, 0.82, 0.2)
-	var ctr := mn + Vector3(0.5, 1.0, 0.5)
+static func belt_code(id: int) -> int:
+	## 0-3: which way a conveyor runs (+X, -X, +Z, -Z), added to PAPER_BELT.
+	match id:
+		Blocks.CONV_XN: return 1
+		Blocks.CONV_ZP: return 2
+		Blocks.CONV_ZN: return 3
+	return 0
+
+
+static func _conveyor_belt(v: PackedVector3Array, c: PackedColorArray, mn: Vector3, dir: Vector3, depth: float) -> Vector2i:
+	## A craft-drawer conveyor on top of the block: a cream paper belt (the
+	## terrain shaders scroll ink chevrons along it), corrugated cardboard
+	## side rails, a wooden dowel roller at each end and a cardboard drive
+	## gear on one side. Returns the belt's vertex range; the rest follows it.
 	var side := Vector3(dir.z, 0, dir.x).abs()
 	var along := dir.abs()
-	# shaft
-	var h := along * 0.3 + side * 0.07
-	_box(v, c, ctr - h, ctr + h + Vector3(0, 0.05, 0), yellow)
-	# head, pushed toward the travel direction
-	var hc := ctr + dir * 0.3
-	var hh := along * 0.09 + side * 0.24
-	_box(v, c, hc - hh, hc + hh + Vector3(0, 0.07, 0), yellow)
+	var ctr := mn + Vector3(0.5, 1.0, 0.5)
+	var b0 := v.size()
+	var bh := along * 0.5 + side * 0.36
+	_box(v, c, ctr - bh, ctr + bh + Vector3(0, 0.05, 0), Color(0.96, 0.92, 0.82) * depth)   # the belt
+	var b1 := v.size()
+	var kraft := Color(0.74, 0.55, 0.34) * depth
+	for sgn: float in [-1.0, 1.0]:
+		var rc := ctr + side * 0.43 * sgn
+		var rh := along * 0.5 + side * 0.07
+		_box(v, c, rc - rh, rc + rh + Vector3(0, 0.14, 0), kraft)                       # side rail
+	var wood := Color(0.86, 0.7, 0.48) * depth
+	for sgn: float in [-1.0, 1.0]:
+		var oc := ctr + along * 0.44 * sgn
+		var oh := along * 0.05 + side * 0.4
+		_box(v, c, oc - oh + Vector3(0, 0.01, 0), oc + oh + Vector3(0, 0.08, 0), wood)  # dowel roller
+	var gc := ctr + side * 0.51 + along * 0.2
+	var gh := along * 0.13 + side * 0.02
+	_box(v, c, gc - gh + Vector3(0, -0.12, 0), gc + gh + Vector3(0, 0.12, 0), kraft * 0.85)   # drive gear
+	return Vector2i(b0, b1)
 
 
 static func _face(v: PackedVector3Array, c: PackedColorArray, mn: Vector3, mx: Vector3, f: int, col: Color) -> void:

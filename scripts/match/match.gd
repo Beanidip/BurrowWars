@@ -1454,6 +1454,48 @@ func hit_gate(cell: Vector3i, amount: int) -> void:
 		fx.emit("break", Vector3(cell), id)
 
 
+static func _flat(v: Vector3) -> Vector3i:
+	## The nearest of the four flat directions.
+	if absf(v.x) >= absf(v.z):
+		return Vector3i(1 if v.x >= 0.0 else -1, 0, 0)
+	return Vector3i(0, 0, 1 if v.z >= 0.0 else -1)
+
+
+func _belt_feeder(cell: Vector3i) -> Vector3i:
+	## The way a neighbouring conveyor runs into `cell` (zero if none does).
+	for h: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		var id := world.get_cell(cell - h)
+		if Blocks.is_conveyor(id) and Vector3i(Blocks.conveyor_dir(id)) == h:
+			return h
+	return Vector3i.ZERO
+
+
+func snap_conveyor(cell: Vector3i, facing: Vector3) -> Vector3:
+	## A new conveyor joins the line it is laid onto: if a belt already runs
+	## into this cell, the new one never points straight back at it (it
+	## carries on that way; a sideways one makes a clean 90° turn); laid
+	## head-on into the end of a belt that runs toward it, it turns to run
+	## the same way as that belt.
+	var f := _flat(facing)
+	var feed := _belt_feeder(cell)
+	if feed != Vector3i.ZERO and f == -feed:
+		return Vector3(feed)
+	var ahead := world.get_cell(cell + f)
+	if feed == Vector3i.ZERO and Blocks.is_conveyor(ahead) and Vector3i(Blocks.conveyor_dir(ahead)) == -f:
+		return Vector3(-f)
+	return Vector3(f)
+
+
+func belt_line(cell: Vector3i, most := 16) -> Array:
+	## The conveyor cells from `cell` on, in the order things ride them.
+	var out: Array = []
+	var c := cell
+	while out.size() < most and Blocks.is_conveyor(world.get_cell(c)) and not out.has(c):
+		out.append(c)
+		c += Vector3i(Blocks.conveyor_dir(world.get_cell(c)))
+	return out
+
+
 func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vector3.ZERO, reach := -1.0, replace := false,
 		into_gate := false) -> String:
 	## `dir` (optional) is the direction a conveyor should run; default is the
@@ -1475,6 +1517,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	var facing := Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
 	if absf(dir.x) + absf(dir.z) > 0.5:
 		facing = Vector3(dir.x, 0, dir.z)
+	if g == "conveyor":
+		facing = snap_conveyor(cell, facing)
 	var block := ClassDefs.gadget_block(g, rat.team, facing)
 	var old := world.get_cell(cell)
 	if block == Blocks.HIGHWAY and Blocks.SOLID[world.get_cell(cell + Vector3i(0, -1, 0))] == 0:
@@ -1512,6 +1556,10 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		count(rat, "road")
 	if g == "spring" or g == "conveyor" or g == "wallspring":
 		gizmo_team[cell] = rat.team   # (Cheese Express: whose contraption it is)
+	if g == "conveyor":
+		var line := belt_line(cell)
+		if line.size() > 1 or _belt_feeder(cell) != Vector3i.ZERO:
+			fx.emit("belt_snap", Vector3(cell), line)   # (a THWIP and a gold ripple down the line)
 	if TRAP_GADGETS.has(g):
 		tally(rat, "traps")
 		setup_phase.on_trap_placed(rat, cell)

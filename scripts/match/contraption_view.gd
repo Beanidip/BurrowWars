@@ -4,10 +4,15 @@ extends Node3D
 ## the cannon's aiming arc and the bulldozer's blade footprint. Reads
 ## SiegeSystem / DynamiteSystem state every frame; changes nothing.
 
-const WOOD := Color(0.55, 0.38, 0.22)
-const IRON := Color(0.25, 0.25, 0.29)
-const BRASS := Color(0.85, 0.65, 0.25)
-const HAZARD := Color(0.95, 0.75, 0.15)
+# craft-drawer materials (docs/STYLE_GUIDE.md): balsa carriages, kraft tube
+# barrels bound with twine and brass rings, tin-can blades, tape stripes
+const WOOD := Color(0.86, 0.73, 0.5)       # balsa
+const KRAFT := Color(0.71, 0.53, 0.33)
+const IRON := Color(0.62, 0.63, 0.68)      # tin
+const BRASS := Color(0.88, 0.68, 0.27)
+const TWINE := Color(0.8, 0.68, 0.46)
+const TAPE := Color(0.94, 0.88, 0.68)
+const HAZARD := Color(0.97, 0.8, 0.26)     # yellow poster card
 
 var m: Match
 var ctl: PlayerController
@@ -69,32 +74,50 @@ func _build(mc: SiegeSystem.Machine) -> Dictionary:
 	var parts := {"root": root}
 	match mc.kind:
 		Blocks.CANNON:
-			root.add_child(_part([
-				[Vector3(0.08, 0, 0.08), Vector3(0.92, 0.45, 0.92), WOOD],
-				[Vector3(0.0, 0.05, 0.2), Vector3(0.08, 0.6, 0.8), IRON], [Vector3(0.92, 0.05, 0.2), Vector3(1.0, 0.6, 0.8), IRON],
-				[Vector3(0.2, 0.45, 0.2), Vector3(0.8, 0.55, 0.8), team]]))
+			# a balsa carriage on dowel-slice wheels, team tape on the deck
+			var deck: Array = [[Vector3(0.1, 0.12, 0.1), Vector3(0.9, 0.42, 0.9), WOOD],
+				[Vector3(0.1, 0.42, 0.1), Vector3(0.9, 0.46, 0.2), team], [Vector3(0.1, 0.42, 0.8), Vector3(0.9, 0.46, 0.9), team]]
+			for wz: float in [0.16, 0.66]:
+				for wx: Array in [[-0.02, 0.1], [0.9, 1.02]]:
+					deck.append([Vector3(wx[0], 0.0, wz), Vector3(wx[1], 0.36, wz + 0.18), Color(0.8, 0.64, 0.42)])   # wheel
+					deck.append([Vector3(wx[0] - 0.01, 0.14, wz + 0.06), Vector3(wx[1] + 0.01, 0.22, wz + 0.12), BRASS])   # hub
+			root.add_child(_part(deck))
 			var turret := Node3D.new()
-			turret.position = Vector3(0.5, 0.55, 0.5)
+			turret.position = Vector3(0.5, 0.46, 0.5)
 			root.add_child(turret)
-			turret.add_child(_part([[Vector3(-0.3, 0, -0.3), Vector3(0.3, 0.5, 0.3), BRASS]]))
+			turret.add_child(_part([[Vector3(-0.28, 0, -0.28), Vector3(0.28, 0.42, 0.28), KRAFT],
+				[Vector3(-0.3, 0.3, -0.3), Vector3(0.3, 0.36, 0.3), TWINE]]))
+			# a corrugated kraft tube bound with twine and brass rings, a paper fuse at the back
 			var barrel := _part([
-				[Vector3(-0.2, -0.2, -1.25), Vector3(0.2, 0.2, 0.35), IRON],
-				[Vector3(-0.26, -0.26, -1.3), Vector3(0.26, 0.26, -1.05), BRASS]])
-			barrel.position = Vector3(0, 0.7, 0)
+				[Vector3(-0.21, -0.21, -1.2), Vector3(0.21, 0.21, 0.35), KRAFT],
+				[Vector3(-0.23, -0.23, -0.7), Vector3(0.23, 0.23, -0.6), TWINE],
+				[Vector3(-0.23, -0.23, -0.1), Vector3(0.23, 0.23, 0.0), TWINE],
+				[Vector3(-0.26, -0.26, -1.3), Vector3(0.26, 0.26, -1.12), BRASS],
+				[Vector3(-0.24, -0.24, 0.22), Vector3(0.24, 0.24, 0.32), BRASS],
+				[Vector3(-0.03, 0.2, 0.24), Vector3(0.03, 0.34, 0.3), TAPE],
+				[Vector3(-0.02, 0.34, 0.26), Vector3(0.04, 0.42, 0.32), TAPE]])
+			barrel.position = Vector3(0, 0.62, 0)
 			turret.add_child(barrel)
 			parts["turret"] = turret
 			parts["barrel"] = barrel
 		Blocks.CRANE:
 			root.add_child(_part([
-				[Vector3(0.05, 0, 0.05), Vector3(0.95, 0.5, 0.95), HAZARD],
-				[Vector3(0.36, 0.5, 0.36), Vector3(0.64, SiegeSystem.CRANE_MAST, 0.64), IRON],
+				[Vector3(0.05, 0, 0.05), Vector3(0.95, 0.5, 0.95), KRAFT],
+				[Vector3(0.05, 0.2, 0.05), Vector3(0.95, 0.3, 0.95), HAZARD],
+				[Vector3(0.36, 0.5, 0.36), Vector3(0.44, SiegeSystem.CRANE_MAST, 0.44), WOOD],
+				[Vector3(0.56, 0.5, 0.36), Vector3(0.64, SiegeSystem.CRANE_MAST, 0.44), WOOD],
+				[Vector3(0.36, 0.5, 0.56), Vector3(0.44, SiegeSystem.CRANE_MAST, 0.64), WOOD],
+				[Vector3(0.56, 0.5, 0.56), Vector3(0.64, SiegeSystem.CRANE_MAST, 0.64), WOOD],
+				[Vector3(0.34, SiegeSystem.CRANE_MAST * 0.5, 0.34), Vector3(0.66, SiegeSystem.CRANE_MAST * 0.5 + 0.08, 0.66), TWINE],
 				[Vector3(0.2, 0.5, 0.2), Vector3(0.8, 0.62, 0.8), team]]))
 			var top := Node3D.new()
 			top.position = Vector3(0.5, SiegeSystem.CRANE_MAST, 0.5)
 			root.add_child(top)
 			top.add_child(_part([
-				[Vector3(-0.12, -0.1, -SiegeSystem.CRANE_REACH), Vector3(0.12, 0.12, 0.9), HAZARD],
-				[Vector3(-0.3, -0.35, 0.5), Vector3(0.3, 0.2, 1.0), IRON]]))
+				[Vector3(-0.12, -0.1, -SiegeSystem.CRANE_REACH), Vector3(0.12, 0.12, 0.9), WOOD],
+				[Vector3(-0.13, 0.12, -SiegeSystem.CRANE_REACH * 0.6), Vector3(0.13, 0.14, -SiegeSystem.CRANE_REACH * 0.4), HAZARD],
+				[Vector3(-0.3, -0.35, 0.5), Vector3(0.3, 0.2, 1.0), KRAFT],
+				[Vector3(-0.31, -0.1, 0.5), Vector3(0.31, -0.02, 1.01), TWINE]]))
 			parts["turret"] = top
 			var cable := _part([[Vector3(-0.03, -0.5, -0.03), Vector3(0.03, 0.5, 0.03), IRON]])
 			add_child(cable)
@@ -108,14 +131,18 @@ func _build(mc: SiegeSystem.Machine) -> Dictionary:
 			add_child(ball)
 			parts["ball"] = ball
 		_:
-			root.add_child(_part([[Vector3(0.0, 0.0, 0.0), Vector3(1.0, 0.18, 1.0), IRON]]))
+			root.add_child(_part([[Vector3(0.0, 0.0, 0.0), Vector3(1.0, 0.18, 1.0), KRAFT * 0.8],
+				[Vector3(-0.01, 0.04, -0.01), Vector3(1.01, 0.12, 1.01), Color(0.3, 0.28, 0.27)]]))   # rubber-band tracks
 			var body := Node3D.new()
 			body.position = Vector3(0.5, 0, 0.5)
 			root.add_child(body)
 			body.add_child(_part([
-				[Vector3(-0.42, 0.18, -0.3), Vector3(0.42, 0.75, 0.46), HAZARD],
-				[Vector3(-0.3, 0.75, 0.0), Vector3(0.3, 1.2, 0.42), team],
-				[Vector3(-0.1, 0.3, -0.5), Vector3(0.1, 0.5, -0.3), IRON]]))
+				[Vector3(-0.42, 0.18, -0.3), Vector3(0.42, 0.75, 0.46), KRAFT],
+				[Vector3(-0.43, 0.42, -0.31), Vector3(0.43, 0.52, 0.47), HAZARD],
+				[Vector3(-0.3, 0.75, 0.0), Vector3(0.3, 1.2, 0.42), KRAFT * 1.08],
+				[Vector3(-0.31, 1.1, -0.01), Vector3(0.31, 1.16, 0.43), team],
+				[Vector3(-0.22, 0.86, -0.01), Vector3(0.22, 1.06, 0.0), Color(0.6, 0.82, 0.95)],
+				[Vector3(-0.1, 0.3, -0.5), Vector3(0.1, 0.5, -0.3), BRASS]]))
 			var blade := _part([
 				[Vector3(-1.48, 0.02, -0.14), Vector3(1.48, 1.7, 0.0), Color(0.72, 0.74, 0.78)],
 				[Vector3(-1.48, 0.02, -0.26), Vector3(1.48, 0.3, -0.14), Color(0.55, 0.57, 0.62)]])
