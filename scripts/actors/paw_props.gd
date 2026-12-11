@@ -72,25 +72,25 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"mallet": _mallet(root)
 		"cube": _cube(root, c, false)
 		"gate": _cube(root, c, true)
-		"spring": _spring(root, false)
-		"wallspring": _wallspring(root)
+		"spring": _model(root, Blocks.SPRING)
+		"wallspring": _model(root, Blocks.WALL_SPRING)
 		"tnt": _tnt(root, c)
-		"tnt_crate": _tnt_crate(root)
+		"tnt_crate": _model(root, Blocks.TNT)
 		"grenade": _grenade(root, c)
 		"ladder": _ladder(root)
-		"trap": _trap(root, c)
-		"sticky": _sticky(root, team)
+		"trap": _model(root, Blocks.TRAP_BLUE if team == 0 else Blocks.TRAP_RED)
+		"sticky": _model(root, Blocks.STICKY_BLUE if team == 0 else Blocks.STICKY_RED)
 		"pitfall": _pitfall(root, team)
-		"squeaker": _squeaker(root)
+		"squeaker": _model(root, Blocks.SQUEAK_BLUE if team == 0 else Blocks.SQUEAK_RED)
 		"cheese": _cheese(root)
 		"windup": _windup(root)
 		"chisel": _chisel(root)
 		"brush": _brush(root, c)
 		"pantograph": _pantograph(root)
-		"highway": _highway(root)
+		"highway": _model(root, Blocks.HIGHWAY)
 		"conveyor": _conveyor(root)
 		"teleporter": _teleporter(root, team)
-		"stash": _stash(root, team)
+		"stash": _model(root, Blocks.STASH_BLUE if team == 0 else Blocks.STASH_RED)
 		"cannon": _cannon(root)
 		"crane": _crane(root)
 		"dozer": _dozer(root)
@@ -101,6 +101,31 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"whiteout": _whiteout(root)
 		_: _gadget(root, c)
 	return root
+
+
+static func _model(r: Node3D, id: int, size := 0.12) -> void:
+	## The same craft model the placed block wears (GizmoModels), shrunk into
+	## the paw: what you hold is exactly what you'll put down. A solid block
+	## (TNT, a stash, a wall spring) gets its cube under the parts.
+	var half := Vector3(0.5, 0.0, 0.5)
+	var top := 0.0
+	for bx: Array in GizmoModels.boxes(id):
+		top = maxf(top, (bx[1] as Vector3).y)
+	if not bool(Blocks.DEFS[id][4]) and top < 0.4:
+		# a flat pad (trap, flypaper, squeaker, highway): a bit bigger, and
+		# tipped up toward you so you see its face rather than its edge
+		var tip := Node3D.new()
+		tip.rotation.x = 1.0
+		tip.position.y = 0.03
+		r.add_child(tip)
+		r = tip
+		size = 0.16
+	if bool(Blocks.DEFS[id][4]):
+		ToolModels.box(r, Vector3.ONE * size, Vector3(0, size * 0.5, 0), Blocks.DEFS[id][2])
+	for bx: Array in GizmoModels.boxes(id):
+		var a: Vector3 = bx[0]
+		var b: Vector3 = bx[1]
+		ToolModels.box(r, (b - a) * size, ((a + b) * 0.5 - half) * size, bx[2])
 
 
 static func spark(prop: Node3D) -> Node3D:
@@ -128,25 +153,6 @@ static func _cube(r: Node3D, c: Color, gate: bool) -> void:
 			ToolModels.box(r, Vector3(0.012, s * 0.8, 0.004), Vector3(-0.035 + k * 0.035, s * 0.5 + 0.01, -s * 0.5 - 0.003), INK)
 
 
-static func _spring(r: Node3D, wall: bool) -> void:
-	# a coil of paper-wrapped wire on a little cardboard foot
-	ToolModels.box(r, Vector3(0.09, 0.015, 0.09), Vector3(0, 0.008, 0), KRAFT_DARK)
-	var steel := STEEL if not wall else Color(0.95, 0.75, 0.3)
-	for i in 5:
-		var ring := MeshInstance3D.new()
-		var t := TorusMesh.new()
-		t.inner_radius = 0.026
-		t.outer_radius = 0.036
-		t.rings = 12
-		t.ring_segments = 6
-		ring.mesh = t
-		ring.material_override = PaperKit.mat(steel, PaperKit.AUTO, false, 4.0)
-		ring.position = Vector3(0, 0.03 + i * 0.026, 0)
-		ring.rotation = Vector3(0.18 if i % 2 == 0 else -0.18, 0, 0)   # (tilted: it reads as a coil)
-		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		ring.name = "Coil%d" % i
-		r.add_child(ring)
-	ToolModels.box(r, Vector3(0.08, 0.012, 0.08), Vector3(0, 0.16, 0), Color(0.85, 0.25, 0.2))   # the pad on top
 
 
 static func _tnt(r: Node3D, c: Color) -> void:
@@ -166,11 +172,6 @@ static func _ladder(r: Node3D) -> void:
 		ToolModels.box(r, Vector3(0.07, 0.01, 0.01), Vector3(0, 0.035 + k * 0.05, 0), KRAFT_DARK)
 
 
-static func _trap(r: Node3D, c: Color) -> void:
-	# a cardboard board with a wire snap bar and a coloured trigger
-	ToolModels.box(r, Vector3(0.11, 0.015, 0.07), Vector3(0, 0.01, 0), KRAFT)
-	ToolModels.box(r, Vector3(0.1, 0.008, 0.008), Vector3(0, 0.03, 0.025), STEEL, Vector3(0.6, 0, 0))
-	ToolModels.box(r, Vector3(0.03, 0.008, 0.03), Vector3(0, 0.022, -0.01), c)
 
 
 static func _cheese(r: Node3D) -> void:
@@ -237,20 +238,8 @@ static func _ring(r: Node3D, inner: float, outer: float, pos: Vector3, c: Color,
 	return mi
 
 
-static func _wallspring(r: Node3D) -> void:
-	# a coil lying on its side, fixed to an upright board: it shoves sideways
-	ToolModels.box(r, Vector3(0.015, 0.12, 0.1), Vector3(-0.07, 0.06, 0), KRAFT_DARK)
-	for i in 4:
-		_ring(r, 0.024, 0.033, Vector3(-0.05 + i * 0.024, 0.06, 0), Color(0.95, 0.75, 0.3), Vector3(0, 0, PI / 2 + (0.18 if i % 2 == 0 else -0.18)))
-	ToolModels.box(r, Vector3(0.012, 0.075, 0.075), Vector3(0.05, 0.06, 0), Color(0.85, 0.25, 0.2))
 
 
-static func _tnt_crate(r: Node3D) -> void:
-	# the TNT block: a red paper crate with a cream band and a fuse
-	ToolModels.box(r, Vector3(0.1, 0.1, 0.1), Vector3(0, 0.06, 0), Color(0.78, 0.18, 0.14))
-	ToolModels.box(r, Vector3(0.102, 0.03, 0.102), Vector3(0, 0.06, 0), CREAM)
-	ToolModels.box(r, Vector3(0.05, 0.008, 0.004), Vector3(0, 0.06, -0.052), INK)   # ("TNT")
-	ToolModels.cyl(r, 0.005, 0.04, Vector3(0, 0.13, 0), INK)
 
 
 static func _grenade(r: Node3D, c: Color) -> void:
@@ -264,11 +253,6 @@ static func _grenade(r: Node3D, c: Color) -> void:
 	spark.name = "Spark"
 
 
-static func _sticky(r: Node3D, team: int) -> void:
-	# a board with a shiny blob of glue on it
-	ToolModels.box(r, Vector3(0.11, 0.012, 0.09), Vector3(0, 0.006, 0), UiKit.team_ink(team))
-	_sphere(r, 0.045, Vector3(0, 0.022, 0), Color(0.98, 0.86, 0.3), 0.35)
-	_sphere(r, 0.015, Vector3(0.02, 0.035, -0.01), Color(1.0, 0.97, 0.8), 0.6)
 
 
 static func _pitfall(r: Node3D, team: int) -> void:
@@ -278,10 +262,6 @@ static func _pitfall(r: Node3D, team: int) -> void:
 	ToolModels.box(r, Vector3(0.012, 0.012, 0.09), Vector3(-0.046, 0.012, 0), UiKit.team_ink(team))
 
 
-static func _squeaker(r: Node3D) -> void:
-	# a rubber squeaky pad with a bump to step on
-	ToolModels.box(r, Vector3(0.1, 0.015, 0.1), Vector3(0, 0.008, 0), Color(0.95, 0.6, 0.7))
-	_sphere(r, 0.035, Vector3(0, 0.02, 0), Color(0.98, 0.72, 0.8), 0.6)
 
 
 static func _windup(r: Node3D) -> void:
@@ -307,21 +287,18 @@ static func _pantograph(r: Node3D) -> void:
 	ToolModels.box(r, Vector3(0.006, 0.03, 0.006), Vector3(0.03, 0.18, 0), INK)   # (the tracing pen)
 
 
-static func _highway(r: Node3D) -> void:
-	# a strip of grey road with a dashed yellow centre line
-	ToolModels.box(r, Vector3(0.08, 0.012, 0.15), Vector3(0, 0.006, 0), Color(0.35, 0.36, 0.4))
-	for k in 3:
-		ToolModels.box(r, Vector3(0.008, 0.004, 0.025), Vector3(0, 0.014, -0.05 + k * 0.05), Color(1.0, 0.85, 0.25))
 
 
 static func _conveyor(r: Node3D) -> void:
-	# a dark belt round two rollers, with chevrons showing which way it runs
-	ToolModels.box(r, Vector3(0.08, 0.02, 0.14), Vector3(0, 0.02, 0), Color(0.22, 0.22, 0.25))
+	# a kraft cardboard belt round two balsa rollers, ink chevrons showing which
+	# way it runs, and a strip of masking tape at each end (like the placed one)
+	ToolModels.box(r, Vector3(0.08, 0.02, 0.14), Vector3(0, 0.02, 0), Blocks.DEFS[Blocks.CONV_ZN][2])
 	for z in [-0.07, 0.07]:
-		ToolModels.cyl(r, 0.014, 0.09, Vector3(0, 0.02, z), STEEL, Vector3(0, 0, PI / 2))
+		ToolModels.cyl(r, 0.014, 0.09, Vector3(0, 0.02, z), Color(0.86, 0.73, 0.5), Vector3(0, 0, PI / 2))
+		ToolModels.box(r, Vector3(0.082, 0.004, 0.016), Vector3(0, 0.031, z * 0.8), TAPE)
 	for k in 2:
-		ToolModels.box(r, Vector3(0.035, 0.004, 0.008), Vector3(-0.012, 0.032, -0.02 + k * 0.04), Color(1.0, 0.85, 0.25), Vector3(0, 0.6, 0))
-		ToolModels.box(r, Vector3(0.035, 0.004, 0.008), Vector3(0.012, 0.032, -0.02 + k * 0.04), Color(1.0, 0.85, 0.25), Vector3(0, -0.6, 0))
+		ToolModels.box(r, Vector3(0.035, 0.004, 0.008), Vector3(-0.012, 0.032, -0.02 + k * 0.04), INK, Vector3(0, 0.6, 0))
+		ToolModels.box(r, Vector3(0.035, 0.004, 0.008), Vector3(0.012, 0.032, -0.02 + k * 0.04), INK, Vector3(0, -0.6, 0))
 
 
 static func _teleporter(r: Node3D, team: int) -> void:
@@ -334,12 +311,6 @@ static func _teleporter(r: Node3D, team: int) -> void:
 	_sphere(r, 0.006, (PrinterModel.LED - Vector3(0.5, 0, 0.5)) * S, Color(0.45, 1.0, 1.0), 1.0, true)
 
 
-static func _stash(r: Node3D, team: int) -> void:
-	# a little chest: a kraft box, a lid, and a team-coloured strap and latch
-	ToolModels.box(r, Vector3(0.1, 0.06, 0.07), Vector3(0, 0.035, 0), KRAFT)
-	ToolModels.box(r, Vector3(0.104, 0.025, 0.074), Vector3(0, 0.077, 0), KRAFT_DARK)
-	ToolModels.box(r, Vector3(0.015, 0.09, 0.076), Vector3(0, 0.05, 0), UiKit.team_ink(team))
-	ToolModels.box(r, Vector3(0.02, 0.02, 0.006), Vector3(0, 0.06, -0.04), Color(0.9, 0.75, 0.3))
 
 
 static func _cannon(r: Node3D) -> void:
