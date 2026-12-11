@@ -537,19 +537,62 @@ func _make_pickup(kind: String) -> MeshInstance3D:
 		node.mesh = wedge
 		mat = cheese_material()   # (a folded yellow card wedge, with a warm rim)
 	elif kind == "scrap":
-		# knocked-loose scrap (Scrap Race): a little orange heap of bits
+		# knocked-loose scrap (Scrap Race): a crumpled twist of brass foil with
+		# a tin gear on top, like the Team Stash heap (STYLE_GUIDE)
 		var bits := BoxMesh.new()
-		bits.size = Vector3(0.34, 0.22, 0.34)
+		bits.size = Vector3(0.32, 0.18, 0.32)
 		node.mesh = bits
-		mat = PaperKit.mat(Color(0.93, 0.5, 0.16), PaperKit.FOIL, true, 3.0)   # (a twist of coloured foil)
+		mat = PaperKit.mat(PICKUP_BRASS, PaperKit.FOIL, true, 3.0)
+		if Graphics.fx() >= 1.0:
+			_pickup_part(node, _gear_mesh(), PaperKit.mat(PICKUP_TIN, PaperKit.FOIL, false, 3.0), Vector3(0.03, 0.12, 0.02), Vector3(0, 0, 0.35))
 	else:
 		var sack := BoxMesh.new()
 		sack.size = Vector3(0.4, 0.4, 0.4)
 		node.mesh = sack
 		mat = PaperKit.mat(Color(0.62, 0.45, 0.28), PaperKit.KRAFT, true, 3.0)   # (a kraft-paper parcel)
+		if Graphics.fx() >= 1.0:   # (tied up with twine, both ways)
+			var twine := PaperKit.mat(PICKUP_TWINE, PaperKit.AUTO, true, 2.0)
+			_pickup_part(node, _band_mesh(), twine, Vector3.ZERO, Vector3.ZERO)
+			_pickup_part(node, _band_mesh(), twine, Vector3.ZERO, Vector3(0, PI / 2, 0))
 	node.material_override = mat
 	add_child(node)
 	return node
+
+
+const PICKUP_BRASS := Color(0.86, 0.64, 0.3)
+const PICKUP_TIN := Color(0.74, 0.76, 0.78)
+const PICKUP_TWINE := Color(0.78, 0.66, 0.46)
+static var _gear: CylinderMesh
+static var _band: BoxMesh
+
+
+static func _gear_mesh() -> CylinderMesh:
+	if _gear == null:
+		_gear = CylinderMesh.new()
+		_gear.top_radius = 0.12
+		_gear.bottom_radius = 0.12
+		_gear.height = 0.05
+		_gear.radial_segments = 8   # (eight flats read as gear teeth at this size)
+		_gear.rings = 1
+	return _gear
+
+
+static func _band_mesh() -> BoxMesh:
+	if _band == null:
+		_band = BoxMesh.new()
+		_band.size = Vector3(0.05, 0.42, 0.42)
+	return _band
+
+
+static func _pickup_part(node: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot: Vector3) -> void:
+	## A small shared part on a pickup (no shadow: they are small and bob).
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(mi)
 
 
 const OTHERS_DIG_GAIN := -9.0     # dB: someone else digging, quieter than your own paws

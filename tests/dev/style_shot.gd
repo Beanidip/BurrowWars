@@ -3,6 +3,7 @@ extends Node
 ## block, terrain block, siege machine, Menagerie machine, sentry, pickup and
 ## rat lined up on a cleared lawn, then close-ups of each row and the tools in
 ## the first-person paws. Waits for the loading cover to lift first.
+## Shots: overview, gizmos_a, gizmos_b, conveyor_paperweight, team_colony, terrain, siege, machines, rat, pickups, c_gizmo_NN, c_team_NN, fp_pumpgun, fp_wrench.
 ##   OUT=dir [GFX=high|lite|medium|low] [ONLY=name,name] xvfb-run -a -s "-screen 0 1280x720x24" \
 ##     $G --rendering-driver opengl3 --path . res://tests/dev/style_shot.tscn
 
@@ -165,6 +166,8 @@ func _ready() -> void:
 	await snap("machines", out)
 	look(Vector3(x0 + 20.5, gy + 1.6, z0 + 18.0), Vector3(x0 + 20.5, gy + 0.6, z0 + 14.5))
 	await snap("rat", out)
+	look(Vector3(x0 + 19.9, gy + 1.5, z0 + 20.6), Vector3(x0 + 19.9, gy + 0.3, z0 + 18.0))
+	await snap("pickups", out)
 	for i in gizmos.size():
 		look(Vector3(x0 + i * 2 + 0.5, gy + 1.5, z0 + 2.3), Vector3(x0 + i * 2 + 0.5, gy + 0.35, z0 + 0.5))
 		await snap("c_gizmo_%02d" % i, out, 8)
