@@ -1,0 +1,465 @@
+class_name RubeSystem
+extends RefCounted
+## The transport gizmos: the Desk Fan (a wind tunnel), the Scissor Grabber
+## (an accordion claw that takes cheese out of the air and sets it down
+## behind itself) and the Sticky Hand (slaps onto cheese and rats passing its
+## front and reels them in).
+##
+## Each is a block (Blocks.FAN_* / GRAB_* / HAND_*, one per direction), so
+## where they are and which way they face travels with the world. This keeps
+## a list of them (rescan / on_block_changed, on servers and replicas alike),
+## measures every fan's stream, and on the authority runs the arms.
+##
+## Fans move rats inside Rat.step (every Rat holds `winds`, so an online
+## player's own game predicts it) and loose cheese in blow(), called from
+## Match._step_pickups. Whatever an arm holds has `rig` set: no physics, and
+## nobody picks it up, until the arm lets go.
+##
+## Effects (m.fx), which are also the audio hooks: "fan_boost", "scissor_extend",
+## "scissor_clack", "scissor_drop", "sticky_whip", "sticky_schlack",
+## "sticky_reel", "sticky_flick". RubeView animates the arms from them.
+
+const KINDS := ["fan", "grabber", "stickyhand"]
+const NONE := Vector3i(-9999, 0, 0)
+const UP_ZONE := 0.22          # aim this close to the middle of a floor square: the fan blows straight up
+const MID := Vector3(0.5, 0.5, 0.5)
+
+
+class Arm:
+	var kind := ""
+	var cell := Vector3i.ZERO
+	var dir := Vector3i.ZERO
+	var cd := 0.0
+	var phase := ""                    # "" waiting; "out" / "in" (grabber); "whip" / "reel" (sticky hand)
+	var t := 0.0
+	var pick: Match.Pickup = null      # the cheese it holds
+	var rat := -1                      # (sticky hand) the rat it has slapped onto
+	var from := Vector3.ZERO           # where it caught its target
+	var reel := 0.3                    # (sticky hand) seconds this reel takes (a rat's: the time to the top of its yank)
+	var busy: Dictionary = {}          # (sticky hand) target -> m.time it may be grabbed again
+
+
+var m: Match
+var winds: Array = []          # every fan's stream: [origin, way it blows, reach, cell]; every Rat holds this same Array
+var fans: Dictionary = {}      # cell -> Vector3i, the way it blows
+var grabbers: Dictionary = {}  # cell -> Arm
+var hands: Dictionary = {}     # cell -> Arm
+var _wind_t := 0.0
+var _boosted: Dictionary = {}  # rat id -> true while its Paper Airplane is in a stream (one "fan_boost" per visit)
+
+
+func _init(match_: Match) -> void:
+	m = match_
+	m.world.block_changed.connect(on_block_changed)
+
+
+# ---------------------------------------------------------------- placing
+
+static func facing(kind: String, aim: Dictionary, edge: Vector3, look: Vector3) -> Vector3:
+	## Which way a gizmo placed at this aim will face: out from a wall; on a
+	## floor or under a ceiling, toward the bright edge of the square (as
+	## conveyors do); and a fan aimed at the middle of a floor square blows
+	## straight up. The preview, the context card and the server all ask here.
+	var n := Vector3(Vector3i(aim.get("normal", Vector3i.UP)))
+	if absf(n.y) < 0.5:
+		return n
+	if kind == "fan" and n.y > 0.5 and aim.has("point"):
+		var off := Vector3(aim["point"]) - (Vector3(Vector3i(aim["cell"])) + Vector3(0.5, 0.0, 0.5))
+		if maxf(absf(off.x), absf(off.z)) < UP_ZONE:
+			return Vector3.UP
+	var flat := Vector3(edge.x, 0, edge.z)
+	if flat.length() < 0.5:
+		flat = Vector3(look.x, 0, look.z)
+	if absf(flat.x) >= absf(flat.z):
+		return Vector3(1 if flat.x >= 0.0 else -1, 0, 0)
+	return Vector3(0, 0, 1 if flat.z >= 0.0 else -1)
+
+
+static func reach_from(world: VoxelWorld, cell: Vector3i, dir: Vector3i) -> float:
+	## How far a fan in `cell` blowing along `dir` reaches: to the far side of
+	## the last open block before solid ground, FAN_LEN blocks at most. 0 when
+	## the block right in front of it is solid.
+	var open := 0
+	for i in range(1, Config.FAN_LEN + 1):
+		if Blocks.SOLID[world.get_cell(cell + dir * i)] == 1:
+			break
+		open = i
+	return float(open) + 0.5 if open > 0 else 0.0
+
+
+static func stream_at(ws: Array, p: Vector3) -> int:
+	## Which fan's stream `p` is in (an index into `ws`; -1: none). Where two
+	## streams cross, the nearer fan wins: that is how one fan hands on to the next.
+	var best := -1
+	var best_f := INF
+	for i in ws.size():
+		var w: Array = ws[i]
+		var far: float = w[2]
+		if far <= 0.0:
+			continue
+		var rel: Vector3 = p - (w[0] as Vector3)
+		var d: Vector3 = w[1]
+		var f := rel.dot(d)
+		if f < 0.3 or f > far or f >= best_f:
+			continue
+		if (rel - d * f).length_squared() > Config.FAN_RADIUS * Config.FAN_RADIUS:
+			continue
+		best = i
+		best_f = f
+	return best
+
+
+static func wind_at(ws: Array, p: Vector3) -> Vector3:
+	## The way the air blows at `p` (zero outside every fan's stream).
+	if ws.is_empty():
+		return Vector3.ZERO
+	var i := stream_at(ws, p)
+	return ws[i][1] if i >= 0 else Vector3.ZERO
+
+
+static func zone_box(cell: Vector3i, dir: Vector3i) -> AABB:
+	## A grabber's sensor zone / a sticky hand's strike zone, as a box (for the preview).
+	var d := Vector3(dir)
+	var side := Vector3(-d.z, 0, d.x)
+	var c := Vector3(cell) + MID
+	var a := c + d * Config.CLAW_NEAR - side * Config.CLAW_SIDE + Vector3(0, Config.CLAW_LOW, 0)
+	var b := c + d * Config.CLAW_FAR + side * Config.CLAW_SIDE + Vector3(0, Config.CLAW_HIGH, 0)
+	return AABB(a, Vector3.ZERO).expand(b)
+
+
+static func drop_cell(world: VoxelWorld, cell: Vector3i, dir: Vector3i) -> Vector3i:
+	## Where a Scissor Grabber sets cheese down: the block behind it; if that
+	## is solid, on top of it; if that is solid too, on top of the grabber.
+	var rear := cell - dir
+	if Blocks.SOLID[world.get_cell(rear)] == 0:
+		return rear
+	if Blocks.SOLID[world.get_cell(rear + Vector3i.UP)] == 0:
+		return rear + Vector3i.UP
+	return cell + Vector3i.UP
+
+
+static func drop_point(world: VoxelWorld, cell: Vector3i, dir: Vector3i) -> Vector3:
+	return Vector3(drop_cell(world, cell, dir)) + Vector3(0.5, 0.45, 0.5)
+
+
+# ---------------------------------------------------------------- the list
+
+func rescan() -> void:
+	## Find every transport gizmo in the world (a new map, a loaded one, a
+	## world that just arrived from the server).
+	for a: Arm in grabbers.values() + hands.values():
+		_let_go(a)
+	fans.clear()
+	grabbers.clear()
+	hands.clear()
+	var data := m.world.data
+	for id in range(Blocks.FAN_XP, Blocks.HAND_ZN + 1):
+		var i := data.find(id)
+		while i >= 0:
+			var x := i % VoxelWorld.SX
+			var rest := i / VoxelWorld.SX
+			_add(Vector3i(x, rest / VoxelWorld.SZ, rest % VoxelWorld.SZ), id)
+			i = data.find(id, i + 1)
+	_measure()
+
+
+func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
+	if Blocks.is_rube(old_id):
+		_forget(cell)
+	if Blocks.is_rube(new_id):
+		_add(cell, new_id)
+	if Blocks.is_fan(old_id) or Blocks.is_fan(new_id):
+		_measure()
+	elif not fans.is_empty():
+		_wind_t = 0.0   # (the ground changed: the streams are measured again next step)
+
+
+func _add(cell: Vector3i, id: int) -> void:
+	var dir := Blocks.rube_dir(id)
+	if Blocks.is_fan(id):
+		fans[cell] = dir
+		return
+	var a := Arm.new()
+	a.kind = Blocks.rube_kind(id)
+	a.cell = cell
+	a.dir = dir
+	if a.kind == "grabber":
+		grabbers[cell] = a
+	else:
+		hands[cell] = a
+
+
+func _forget(cell: Vector3i) -> void:
+	fans.erase(cell)
+	for book: Dictionary in [grabbers, hands]:
+		if book.has(cell):
+			_let_go(book[cell])
+			book.erase(cell)
+
+
+func _let_go(a: Arm) -> void:
+	## Whatever the arm holds falls from where it is.
+	if a.pick != null:
+		a.pick.rig = false
+		a.pick = null
+	a.rat = -1
+	a.phase = ""
+	a.t = 0.0
+
+
+func _measure() -> void:
+	## Every fan's stream, cut short by solid ground. `winds` is refilled in
+	## place: the rats hold this very Array.
+	winds.clear()
+	for cell: Vector3i in fans:
+		var dir: Vector3i = fans[cell]
+		winds.append([Vector3(cell) + MID, Vector3(dir), reach_from(m.world, cell, dir), cell])
+
+
+func reach(cell: Vector3i) -> float:
+	for w: Array in winds:
+		if Vector3i(w[3]) == cell:
+			return w[2]
+	return 0.0
+
+
+# ---------------------------------------------------------------- each step
+
+func step(dt: float) -> void:
+	_wind_t -= dt
+	if _wind_t <= 0.0:
+		_wind_t = 0.25
+		if not fans.is_empty():
+			_measure()
+	if m.replica:
+		return
+	for a: Arm in grabbers.values():
+		_step_grabber(a, dt)
+	for a: Arm in hands.values():
+		_step_hand(a, dt)
+	if fans.is_empty():
+		_boosted.clear()
+		return
+	for r in m.rats:
+		# a Paper Airplane sailing into a stream: the whoosh, once per visit
+		var wind := Vector3.ZERO
+		if r.gear == "glider" and r.glider_open and not r.on_floor:
+			wind = wind_at(winds, r.center())
+		if wind != Vector3.ZERO:
+			if not _boosted.has(r.id):
+				_boosted[r.id] = true
+				m.fx.emit("fan_boost", r.center(), wind)
+		else:
+			_boosted.erase(r.id)
+
+
+func blow(p: Match.Pickup, dt: float) -> bool:
+	## Loose cheese (anything loose) in a fan's stream is carried along it at a
+	## steady speed and drawn to its middle line: it hovers across a gap or up
+	## a shaft, with no gravity while it is in there. True when `p` is in one.
+	if winds.is_empty():
+		return false
+	var i := stream_at(winds, p.pos)
+	if i < 0:
+		p.fan = NONE
+		return false
+	var w: Array = winds[i]
+	var rel: Vector3 = p.pos - (w[0] as Vector3)
+	var d: Vector3 = w[1]
+	var lat := rel - d * rel.dot(d)
+	p.vel = p.vel.move_toward(d * Config.FAN_CARRY - lat * Config.FAN_CENTER, Config.FAN_GRIP * dt)
+	var cell: Vector3i = w[3]
+	if p.fan != cell:
+		p.fan = cell
+		m.fx.emit("fan_boost", p.pos, d)
+	_touched(p, cell)
+	return true
+
+
+func _touched(p: Match.Pickup, cell: Vector3i) -> void:
+	## A transport gizmo handled this cheese: one more Cheese Express gizmo
+	## (once each), and a Moon Cheese's 30 s untouched timer starts over.
+	if MoonCheese.is_moon(p.kind) and p.moon_idle >= 0.0:
+		p.moon_idle = Config.MOON_IDLE
+	CheeseExpress.touch(m, p, cell, int(m.gizmo_team.get(cell, -1)))
+
+
+func _in_zone(a: Arm, p: Vector3) -> bool:
+	## Is `p` in the two blocks in front of the arm, with nothing solid between?
+	var d := Vector3(a.dir)
+	var rel := p - (Vector3(a.cell) + MID)
+	var f := rel.dot(d)
+	if f < Config.CLAW_NEAR or f > Config.CLAW_FAR:
+		return false
+	if rel.y < Config.CLAW_LOW or rel.y > Config.CLAW_HIGH:
+		return false
+	if absf(rel.dot(Vector3(-d.z, 0, d.x))) > Config.CLAW_SIDE:
+		return false
+	if Blocks.SOLID[m.world.get_cell(a.cell + a.dir)] == 1:
+		return false
+	if f > 1.5 and Blocks.SOLID[m.world.get_cell(a.cell + a.dir * 2)] == 1:
+		return false
+	return true
+
+
+func _hold(a: Arm, p: Match.Pickup) -> void:
+	a.pick = p
+	a.from = p.pos
+	p.rig = true
+	p.vel = Vector3.ZERO
+	p.relay_to = -1
+	p.fan = NONE
+
+
+func _holding(a: Arm) -> bool:
+	## Still got it? (Banked, eaten by lava or scored while it hung there: no.)
+	if a.pick != null and m.pickups.has(a.pick):
+		return true
+	_let_go(a)
+	return false
+
+
+func grab_path(a: Arm, k: float) -> Vector3:
+	## Where the grabber's claw is, `k` (0..1) of the way through folding back:
+	## from the catch, up over its base, down to the drop behind.
+	var over := Vector3(a.cell) + Vector3(0.5, 1.2, 0.5)
+	if k < 0.7:
+		return a.from.lerp(over, k / 0.7)
+	return over.lerp(drop_point(m.world, a.cell, a.dir), (k - 0.7) / 0.3)
+
+
+func _step_grabber(a: Arm, dt: float) -> void:
+	match a.phase:
+		"":
+			a.cd = maxf(0.0, a.cd - dt)
+			if a.cd > 0.0:
+				return
+			for p in m.pickups:
+				# cheese only: a rat in the zone is none of its business
+				if p.rig or p.yank or not CheeseExpress.expressable(p) or not _in_zone(a, p.pos):
+					continue
+				_hold(a, p)   # (whatever speed it came in at is gone)
+				a.phase = "out"
+				a.t = 0.0
+				_touched(p, a.cell)
+				m.fx.emit("scissor_extend", Vector3(a.cell) + MID, [a.cell, a.from])
+				return
+		"out":
+			if not _holding(a):
+				return
+			a.t += dt
+			a.pick.pos = a.from
+			a.pick.vel = Vector3.ZERO
+			if a.t >= Config.CLAW_OUT:
+				a.phase = "in"
+				a.t = 0.0
+				m.fx.emit("scissor_clack", a.from, a.cell)
+		"in":
+			if not _holding(a):
+				return
+			a.t += dt
+			var k := minf(a.t / Config.CLAW_IN, 1.0)
+			a.pick.pos = grab_path(a, k)
+			a.pick.vel = Vector3.ZERO
+			if k >= 1.0:
+				var p := a.pick
+				_touched(p, a.cell)
+				m.fx.emit("scissor_drop", p.pos, a.cell)
+				_let_go(a)
+				a.cd = Config.CLAW_COOLDOWN
+
+
+func _step_hand(a: Arm, dt: float) -> void:
+	var d := Vector3(a.dir)
+	match a.phase:
+		"":
+			a.cd = maxf(0.0, a.cd - dt)
+			if a.cd > 0.0:
+				return
+			for p in m.pickups:
+				if p.rig or p.yank or not CheeseExpress.expressable(p) or float(a.busy.get(p.uid, 0.0)) > m.time \
+						or not _in_zone(a, p.pos):
+					continue
+				_hold(a, p)
+				a.phase = "whip"
+				a.t = 0.0
+				_touched(p, a.cell)
+				m.fx.emit("sticky_whip", Vector3(a.cell) + MID, [a.cell, a.from, -1])
+				return
+			for r in m.rats:
+				# rats too, either team - but only ones in the air (jumping or falling past)
+				if r.on_floor or r.on_ladder or r.in_water or r.flying or r.held_by >= 0 or r.in_barrel >= 0 \
+						or r.operating != -1 or float(a.busy.get("r%d" % r.id, 0.0)) > m.time or not _in_zone(a, r.center()):
+					continue
+				a.rat = r.id
+				a.from = r.center()
+				a.phase = "whip"
+				a.t = 0.0
+				m.fx.emit("sticky_whip", Vector3(a.cell) + MID, [a.cell, a.from, r.id])
+				return
+		"whip":
+			a.t += dt
+			if a.rat < 0:
+				if not _holding(a):
+					return
+				a.pick.pos = a.from
+				a.pick.vel = Vector3.ZERO
+			if a.t < Config.HAND_WHIP:
+				return
+			a.phase = "reel"
+			a.t = 0.0
+			if a.rat >= 0:
+				var r := m.rat_by_id(a.rat)
+				if r == null or r.held_by >= 0 or r.in_barrel >= 0:
+					_let_go(a)
+					a.cd = Config.HAND_REST
+					return
+				# the yank: up, to just over the top of the spool, and in toward it -
+				# slowly enough to clear its edge on the way (the flick comes at the top)
+				var rise := maxf(0.0, float(a.cell.y) + 1.15 - r.position.y) + Config.HAND_YANK_RISE
+				var g := Rat.GRAVITY * r.gravity_scale
+				var up := sqrt(2.0 * g * rise)
+				a.reel = clampf(up / g, 0.12, 0.5)
+				var edge := maxf(0.05, (r.center() - (Vector3(a.cell) + MID)).dot(d) - 0.5 - Rat.RADIUS)
+				r.vel = -d * clampf(edge / (a.reel * 0.7), 2.5, Config.HAND_YANK) + Vector3(0, up, 0)
+				r.knock = a.reel + 0.3
+				r.on_floor = false
+				r.slamming = false
+				r.net_dirty = true
+				a.busy["r%d" % r.id] = m.time + Config.HAND_TARGET_CD
+				m.fx.emit("sticky_schlack", r.center(), a.cell)
+				m.fx.emit("sticky_reel", Vector3(a.cell) + MID, [a.cell, r.id])
+			else:
+				m.fx.emit("sticky_schlack", a.from, a.cell)
+				m.fx.emit("sticky_reel", Vector3(a.cell) + MID, [a.cell, -1])
+		"reel":
+			a.t += dt
+			var k := minf(a.t / (Config.HAND_REEL if a.rat < 0 else a.reel), 1.0)
+			if a.rat < 0:
+				if not _holding(a):
+					return
+				a.pick.pos = a.from.lerp(Vector3(a.cell) + Vector3(0.5, 1.35, 0.5), k)
+				a.pick.vel = Vector3.ZERO
+			if k < 1.0:
+				return
+			if a.rat < 0:
+				# the flick: a light toss back over the spool
+				var p := a.pick
+				a.busy[p.uid] = m.time + Config.HAND_TARGET_CD
+				_touched(p, a.cell)
+				_let_go(a)
+				p.vel = -d * Config.HAND_FLICK + Vector3(0, Config.HAND_FLICK_UP, 0)
+				m.fx.emit("sticky_flick", p.pos, a.cell)
+			else:
+				# a rat at the top of its yank: flicked on across the spool, onto the ledge behind
+				var r := m.rat_by_id(a.rat)
+				if r != null and r.held_by < 0 and r.in_barrel < 0 and not r.on_floor:
+					r.vel = -d * Config.HAND_YANK_OVER + Vector3(0, maxf(r.vel.y, 1.0), 0)
+					r.knock = 0.3
+					r.net_dirty = true
+					m.fx.emit("sticky_flick", r.center(), a.cell)
+				_let_go(a)
+			a.cd = Config.HAND_REST
+			for key: Variant in a.busy.keys():
+				if float(a.busy[key]) <= m.time:
+					a.busy.erase(key)

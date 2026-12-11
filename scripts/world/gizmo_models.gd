@@ -30,7 +30,7 @@ static func has(id: int) -> bool:
 	return id == Blocks.SPRING or Blocks.is_angle_spring(id) or id == Blocks.WALL_SPRING or id == Blocks.TNT or id == Blocks.HIGHWAY \
 		or id == Blocks.TRAP_BLUE or id == Blocks.TRAP_RED or id == Blocks.SQUEAK_BLUE or id == Blocks.SQUEAK_RED \
 		or id == Blocks.STICKY_BLUE or id == Blocks.STICKY_RED or id == Blocks.STASH_BLUE or id == Blocks.STASH_RED \
-		or id == Blocks.SPAWNER
+		or id == Blocks.SPAWNER or Blocks.is_rube(id)
 
 
 static func team_of(id: int) -> int:
@@ -68,6 +68,15 @@ static func boxes(id: int) -> Array:
 			_stash(out, accent(id))
 		Blocks.SPAWNER:
 			_nest(out)
+		Blocks.FAN_UP:
+			_fan_up(out)
+		_:
+			if Blocks.is_fan(id):
+				_turned(out, _fan(), Vector3(Blocks.rube_dir(id)))
+			elif Blocks.is_grabber(id):
+				_turned(out, _grabber(), Vector3(Blocks.rube_dir(id)))
+			elif Blocks.is_hand(id):
+				_turned(out, _hand(), Vector3(Blocks.rube_dir(id)))
 	return out
 
 
@@ -128,10 +137,95 @@ static func _angle_spring(out: Array, dir: Vector3) -> void:
 		var head := [0.0, 0.0, 0.3, 0.12][i] as float
 		var w := maxf(half, head)
 		_b(parts, Vector3(x0 + 0.02, top, 0.5 - w), Vector3(x0 + 0.205, top + 0.012, 0.5 + w), TARGET, PLAIN)
+	_turned(out, parts, dir)
+
+
+static func _turned(out: Array, parts: Array, dir: Vector3) -> void:
+	## Add `parts` (a model built facing +X), turned to face `dir`.
 	for b: Array in parts:
 		var a := _turn(b[0], dir)
 		var c := _turn(b[1], dir)
 		out.append([Vector3(minf(a.x, c.x), a.y, minf(a.z, c.z)), Vector3(maxf(a.x, c.x), c.y, maxf(a.z, c.z)), b[2], b[3]])
+
+
+# ---- the transport gizmos (RubeSystem). What moves - the blades, the
+# accordion arm and its claw, the rubber hand and its tether - is drawn by
+# RubeView; these are the parts that stay put.
+
+const MINT := Color(0.56, 0.78, 0.72)      # the desk fan's enamel
+const NEON := Color(0.35, 0.95, 0.45)      # the sticky hand's rubber
+
+
+static func _fan() -> Array:
+	## A little retro desk fan blowing +X: a weighted card foot, a brass neck,
+	## a mint motor drum and a square wire cage round where the blades spin.
+	var p: Array = []
+	_b(p, Vector3(0.14, 0.0, 0.22), Vector3(0.62, 0.07, 0.78), MINT * 0.9, CARD)
+	_b(p, Vector3(0.2, 0.07, 0.3), Vector3(0.54, 0.11, 0.7), MINT, CARD)
+	_b(p, Vector3(0.33, 0.11, 0.45), Vector3(0.43, 0.36, 0.55), BRASS, FOIL)
+	_b(p, Vector3(0.22, 0.34, 0.36), Vector3(0.56, 0.68, 0.64), MINT, CARD)          # the motor
+	_b(p, Vector3(0.17, 0.42, 0.43), Vector3(0.22, 0.6, 0.57), MINT * 0.85, CARD)    # its back cap
+	_b(p, Vector3(0.24, 0.68, 0.46), Vector3(0.36, 0.72, 0.54), TARGET, PLAIN)       # the switch
+	# the cage: a square of wire front and back, tied by four bars
+	for x: float in [0.6, 0.86]:
+		_b(p, Vector3(x, 0.1, 0.1), Vector3(x + 0.03, 0.13, 0.9), STEEL, FOIL)
+		_b(p, Vector3(x, 0.89, 0.1), Vector3(x + 0.03, 0.92, 0.9), STEEL, FOIL)
+		_b(p, Vector3(x, 0.13, 0.1), Vector3(x + 0.03, 0.89, 0.13), STEEL, FOIL)
+		_b(p, Vector3(x, 0.13, 0.87), Vector3(x + 0.03, 0.89, 0.9), STEEL, FOIL)
+	for yz: Array in [[0.1, 0.1], [0.1, 0.87], [0.89, 0.1], [0.89, 0.87]]:
+		_b(p, Vector3(0.63, yz[0], yz[1]), Vector3(0.86, float(yz[0]) + 0.03, float(yz[1]) + 0.03), STEEL, FOIL)
+	_b(p, Vector3(0.87, 0.49, 0.13), Vector3(0.89, 0.52, 0.87), STEEL, FOIL)         # the front cross wires
+	_b(p, Vector3(0.87, 0.13, 0.49), Vector3(0.89, 0.89, 0.52), STEEL, FOIL)
+	for a: float in [0.3, 0.67]:                                                       # an inner square of guard wire
+		_b(p, Vector3(0.87, a, 0.3), Vector3(0.89, a + 0.03, 0.7), STEEL, FOIL)
+		_b(p, Vector3(0.87, 0.3, a), Vector3(0.89, 0.7, a + 0.03), STEEL, FOIL)
+	_b(p, Vector3(0.86, 0.44, 0.44), Vector3(0.91, 0.57, 0.57), BRASS, FOIL)         # the badge
+	return p
+
+
+static func _fan_up(out: Array) -> void:
+	## The same fan laid on its back: it blows straight up.
+	_b(out, Vector3(0.2, 0.0, 0.2), Vector3(0.8, 0.07, 0.8), MINT * 0.9, CARD)
+	_tape_corners(out, 0.07, 0.2, 0.12)
+	_b(out, Vector3(0.36, 0.07, 0.36), Vector3(0.64, 0.42, 0.64), MINT, CARD)        # the motor
+	_b(out, Vector3(0.45, 0.42, 0.45), Vector3(0.55, 0.5, 0.55), BRASS, FOIL)
+	for y: float in [0.56, 0.84]:
+		_ring(out, Vector3(0.5, 0, 0.5), 0.4, 0.03, y, y + 0.03, STEEL, FOIL)
+	for xz: Array in [[0.1, 0.1], [0.1, 0.87], [0.87, 0.1], [0.87, 0.87]]:
+		_b(out, Vector3(xz[0], 0.07, xz[1]), Vector3(float(xz[0]) + 0.03, 0.84, float(xz[1]) + 0.03), STEEL, FOIL)
+	_b(out, Vector3(0.13, 0.85, 0.485), Vector3(0.87, 0.87, 0.515), STEEL, FOIL)     # the top cross wires
+	_b(out, Vector3(0.485, 0.85, 0.13), Vector3(0.515, 0.87, 0.87), STEEL, FOIL)
+	_ring(out, Vector3(0.5, 0, 0.5), 0.2, 0.03, 0.85, 0.87, STEEL, FOIL)
+
+
+static func _grabber() -> Array:
+	## The Scissor Grabber's base, facing +X: a taped cardboard box with a
+	## balsa post the popsicle-stick arm is bolted to, and a paper arrow on
+	## its back edge pointing at where the cheese is set down.
+	var p: Array = []
+	_b(p, Vector3(0.08, 0.0, 0.16), Vector3(0.78, 0.26, 0.84), KRAFT, CARD)
+	_b(p, Vector3(0.08, 0.26, 0.16), Vector3(0.78, 0.28, 0.84), KRAFT * 0.93, CARD)
+	_b(p, Vector3(0.1, 0.28, 0.44), Vector3(0.76, 0.295, 0.56), TAPE, PLAIN)         # a strip of tape along the lid
+	_b(p, Vector3(0.3, 0.28, 0.4), Vector3(0.46, 0.7, 0.6), BALSA, STICKS)           # the post
+	_b(p, Vector3(0.34, 0.56, 0.37), Vector3(0.42, 0.64, 0.63), BRASS, FOIL)         # the bolt through it
+	_b(p, Vector3(0.1, 0.28, 0.24), Vector3(0.24, 0.3, 0.36), TARGET, PLAIN)         # the arrow: drop it back here
+	_b(p, Vector3(0.1, 0.28, 0.64), Vector3(0.24, 0.3, 0.76), TARGET, PLAIN)
+	_b(p, Vector3(0.78, 0.04, 0.3), Vector3(0.82, 0.2, 0.7), INK, PLAIN)             # the sensor's dark window, in front
+	return p
+
+
+static func _hand() -> Array:
+	## The Sticky Hand's spool, facing +X: a cardboard tape dispenser - two
+	## cheeks, a roll of tape between them, a steel cutting edge in front.
+	var p: Array = []
+	_b(p, Vector3(0.12, 0.0, 0.26), Vector3(0.88, 0.2, 0.74), KRAFT, CARD)
+	_b(p, Vector3(0.14, 0.2, 0.26), Vector3(0.7, 0.62, 0.32), KRAFT * 0.93, CARD)    # the cheeks
+	_b(p, Vector3(0.14, 0.2, 0.68), Vector3(0.7, 0.62, 0.74), KRAFT * 0.93, CARD)
+	_b(p, Vector3(0.24, 0.24, 0.32), Vector3(0.6, 0.6, 0.68), TAPE, PLAIN)           # the roll
+	_b(p, Vector3(0.36, 0.36, 0.3), Vector3(0.48, 0.48, 0.7), INK, PLAIN)            # its core
+	_b(p, Vector3(0.84, 0.2, 0.28), Vector3(0.9, 0.34, 0.72), STEEL, FOIL)           # the cutting edge
+	_b(p, Vector3(0.6, 0.2, 0.4), Vector3(0.86, 0.24, 0.6), NEON * 0.8, PLAIN)       # a tongue of rubber out to the edge
+	return p
 
 
 static func _turn(p: Vector3, dir: Vector3) -> Vector3:

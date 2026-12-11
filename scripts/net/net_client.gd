@@ -32,6 +32,7 @@ func _init(p_match: Match, info: Dictionary) -> void:
 	m.networked = true
 	if not m.world.apply_snapshot(info["world"]):
 		Log.warn("net: the server sent a world snapshot we could not read")
+	m.rube.rescan()   # (the fans, grabbers and sticky hands in the world that just arrived)
 	on_snap(info["snap"])
 	on_private(info["private"])
 	if me() != null:

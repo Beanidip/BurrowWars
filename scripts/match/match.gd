@@ -83,6 +83,9 @@ class Pickup:
 	var hot_until: Dictionary = {}   # (authority) rat id -> m.time its next "HOT!" puff may show
 	var moon_idle := -1.0      # seconds until an untouched moon cheese crumbles (-1: never; sent to clients)
 	var wall_cd := 0.0         # (authority) a wall spring just shoved it: not again for a moment
+	# the transport gizmos (RubeSystem)
+	var rig := false           # (authority) a Scissor Grabber or Sticky Hand holds it: no physics, nobody collects it
+	var fan := Vector3i(-9999, 0, 0)   # (authority) the Desk Fan whose stream it is in
 
 
 var world: VoxelWorld
@@ -151,6 +154,7 @@ var networked := false          # true on a server or a client (never pauses)
 
 var dynamite: DynamiteSystem
 var paperweights: PaperweightSystem   # the Paperweight Ceiling Traps (scripts/match/paperweights.gd)
+var rube: RubeSystem                  # the Desk Fans, Scissor Grabbers and Sticky Hands (scripts/match/rube.gd)
 var windup: WindupSystem
 var siege: SiegeSystem
 var meteors: MeteorSystem
@@ -192,6 +196,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	add_child(world)
 	dynamite = DynamiteSystem.new(self)
 	paperweights = PaperweightSystem.new(self)
+	rube = RubeSystem.new(self)
 	windup = WindupSystem.new(self)
 	siege = SiegeSystem.new(self)
 	meteors = MeteorSystem.new(self)
@@ -292,6 +297,7 @@ func index_world() -> void:
 	tnt.clear()
 	for cell: Vector3i in find_blocks(Blocks.TNT):
 		tnt[cell] = _tnt_entry(cell, -1)
+	rube.rescan()
 	scrap_cells.clear()
 	if scrap_race and not replica:
 		for cell: Vector3i in find_blocks(Blocks.SCRAP):
@@ -412,6 +418,7 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 		for r in rats:
 			new_id = maxi(new_id, r.id + 1)
 	rat.setup(world, new_id, team, class_id, is_bot)
+	rat.winds = rube.winds   # (the Desk Fans' streams: the very list RubeSystem keeps)
 	var slot := 0
 	for r in rats:
 		if r.team == team:
@@ -778,6 +785,7 @@ func _tick(dt: float) -> void:
 	_step_tnt(dt)
 	dynamite.step(dt)
 	paperweights.step(dt)
+	rube.step(dt)
 	windup.step(dt)
 	pt = Prof.lap("m.tnt", pt)
 	if not setup_phase.active:   # (the match's events wait for the setup phase to end)
@@ -1517,6 +1525,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	var facing := Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
 	if absf(dir.x) + absf(dir.z) > 0.5:
 		facing = Vector3(dir.x, 0, dir.z)
+	elif g == "fan" and dir.y > 0.5:
+		facing = Vector3.UP   # (a fan on the middle of a floor square blows straight up)
 	if g == "conveyor":
 		facing = snap_conveyor(cell, facing)
 	var block := ClassDefs.gadget_block(g, rat.team, facing)
@@ -1554,7 +1564,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	paperweights.set_owner(cell, rat.id)
 	if g == "spring" or g == "highway" or g == "conveyor":
 		count(rat, "road")
-	if g == "spring" or g == "aspring" or g == "conveyor" or g == "wallspring":
+	if g == "spring" or g == "aspring" or g == "conveyor" or g == "wallspring" or RubeSystem.KINDS.has(g):
 		gizmo_team[cell] = rat.team   # (Cheese Express: whose contraption it is)
 	if g == "conveyor":
 		var line := belt_line(cell)
@@ -1568,6 +1578,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	rat.play_action("build", 0.3)
 	tally(rat, "placed")
 	fx.emit("place", Vector3(cell), block)
+	if RubeSystem.KINDS.has(g):
+		fx.emit("rube_place", Vector3(cell) + Vector3(0.5, 0.5, 0.5), g)
 	return ""
 
 
@@ -1618,6 +1630,10 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	# belt with one in hand never stacks another above it.
 	if g == "conveyor" and Blocks.is_conveyor(aimed_id) and normal.y == 1:
 		return "Space is occupied"
+	if RubeSystem.KINDS.has(g):
+		# a Desk Fan, Scissor Grabber or Sticky Hand faces out from a wall, or
+		# toward the bright edge of a floor square (a fan on its middle blows up)
+		return try_place_gadget(rat, aimed + normal, g, RubeSystem.facing(g, aim, dir, look))
 	return try_place_gadget(rat, aimed + normal, g, dir)
 
 
@@ -2530,6 +2546,8 @@ func _step_pickups(dt: float) -> void:
 		var p := pickups[i]
 		p.lock_t = maxf(0.0, p.lock_t - dt)
 		p.wall_cd = maxf(0.0, p.wall_cd - dt)
+		if p.rig:
+			continue   # (a Scissor Grabber or Sticky Hand has it: the arm moves it)
 		# tiny point-physics: fall, rest on solids, ride conveyors, float out of lava
 		var here := world.block_at(p.pos)
 		if MoonCheese.is_moon(p.kind):
@@ -2569,7 +2587,8 @@ func _step_pickups(dt: float) -> void:
 			if p.relay_to >= 0:
 				_steer_pass(p, dt)
 			_pickup_wall_springs(p)
-			p.vel.y = maxf(p.vel.y - 20.0 * gravity() * dt, -20.0)
+			if not rube.blow(p, dt):   # (a Desk Fan's stream carries it: no falling in there)
+				p.vel.y = maxf(p.vel.y - 20.0 * gravity() * dt, -20.0)
 			var np := p.pos + p.vel * dt
 			var below := world.block_at(Vector3(p.pos.x, np.y - 0.15, p.pos.z))
 			var belt_c := world.belt_under(Vector3(p.pos.x, np.y - 0.15, p.pos.z))   # (a belt lying in its own cell)

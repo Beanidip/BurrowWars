@@ -189,6 +189,7 @@ static func warm_extras() -> Array[Node3D]:
 	out.append(CrystalGlow.warm_halo())
 	out.append(RatSprite.warm_origami())   # (the printer's origami fold: the card shader, folded)
 	out.append_array(GizmoJuice.warm())   # (the gizmo juice: glow rings, ripples, foil shells)
+	out.append_array(RubeView.warm_models())   # (the transport gizmos' arms and streams)
 	var key := MeshInstance3D.new()   # (a Wind-up Decoy's brass key)
 	key.mesh = BoxMesh.new()
 	key.material_override = WindKeyView.material()

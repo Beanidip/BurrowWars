@@ -14,7 +14,10 @@ enum {
 	STASH_BLUE, STASH_RED, BUBBLE, DECOY_BLUE, DECOY_RED, SQUEAK_BLUE, SQUEAK_RED,
 	TELE_IN_BLUE, TELE_IN_RED, TELE_OUT_BLUE, TELE_OUT_RED, SETUP_WALL,
 	SPAWNER, SENTRY_SCRAP, SENTRY_GLUE, PAPERWEIGHT_BLUE, PAPERWEIGHT_RED, SENTRY_STAPLER,
-	ASPRING_XP, ASPRING_XN, ASPRING_ZP, ASPRING_ZN, COUNT
+	ASPRING_XP, ASPRING_XN, ASPRING_ZP, ASPRING_ZN,
+	FAN_XP, FAN_XN, FAN_ZP, FAN_ZN, FAN_UP,
+	GRAB_XP, GRAB_XN, GRAB_ZP, GRAB_ZN,
+	HAND_XP, HAND_XN, HAND_ZP, HAND_ZN, COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -137,6 +140,21 @@ const DEFS := [
 	["Angle Spring", 2, Color(0.55, 0.78, 0.35), true, false, "item:aspring"],
 	["Angle Spring", 2, Color(0.55, 0.78, 0.35), true, false, "item:aspring"],
 	["Angle Spring", 2, Color(0.55, 0.78, 0.35), true, false, "item:aspring"],
+	# The transport gizmos (RubeSystem): a Desk Fan (one block per way it blows, and one blowing up),
+	# a Scissor Grabber and a Sticky Hand (one block per way each faces)
+	["Desk Fan", 2, Color(0.90, 0.88, 0.80), true, false, "item:fan"],
+	["Desk Fan", 2, Color(0.90, 0.88, 0.80), true, false, "item:fan"],
+	["Desk Fan", 2, Color(0.90, 0.88, 0.80), true, false, "item:fan"],
+	["Desk Fan", 2, Color(0.90, 0.88, 0.80), true, false, "item:fan"],
+	["Desk Fan", 2, Color(0.90, 0.88, 0.80), true, false, "item:fan"],
+	["Scissor Grabber", 2, Color(0.80, 0.62, 0.38), true, false, "item:grabber"],
+	["Scissor Grabber", 2, Color(0.80, 0.62, 0.38), true, false, "item:grabber"],
+	["Scissor Grabber", 2, Color(0.80, 0.62, 0.38), true, false, "item:grabber"],
+	["Scissor Grabber", 2, Color(0.80, 0.62, 0.38), true, false, "item:grabber"],
+	["Sticky Hand", 2, Color(0.35, 0.92, 0.45), true, false, "item:stickyhand"],
+	["Sticky Hand", 2, Color(0.35, 0.92, 0.45), true, false, "item:stickyhand"],
+	["Sticky Hand", 2, Color(0.35, 0.92, 0.45), true, false, "item:stickyhand"],
+	["Sticky Hand", 2, Color(0.35, 0.92, 0.45), true, false, "item:stickyhand"],
 ]
 
 const PALETTE_SIZE := 36
@@ -195,6 +213,47 @@ static func is_trap(id: int) -> bool:
 
 static func is_angle_spring(id: int) -> bool:
 	return id >= ASPRING_XP and id <= ASPRING_ZN
+
+
+static func is_fan(id: int) -> bool:
+	return id >= FAN_XP and id <= FAN_UP
+
+
+static func is_grabber(id: int) -> bool:
+	return id >= GRAB_XP and id <= GRAB_ZN
+
+
+static func is_hand(id: int) -> bool:
+	return id >= HAND_XP and id <= HAND_ZN
+
+
+static func is_rube(id: int) -> bool:
+	## The transport gizmos RubeSystem runs: Desk Fan, Scissor Grabber, Sticky Hand.
+	return id >= FAN_XP and id <= HAND_ZN
+
+
+static func rube_kind(id: int) -> String:
+	return "fan" if is_fan(id) else ("grabber" if is_grabber(id) else ("stickyhand" if is_hand(id) else ""))
+
+
+static func rube_dir(id: int) -> Vector3i:
+	## The way a Desk Fan blows, or a Scissor Grabber or Sticky Hand faces.
+	if id == FAN_UP:
+		return Vector3i(0, 1, 0)
+	if not is_rube(id):
+		return Vector3i.ZERO
+	var first := FAN_XP if is_fan(id) else (GRAB_XP if is_grabber(id) else HAND_XP)
+	return [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)][id - first]
+
+
+static func rube_block(kind: String, dir: Vector3) -> int:
+	## The block for a transport gizmo facing `dir` (a fan may face straight up).
+	if kind == "fan" and dir.y > 0.5:
+		return FAN_UP
+	var first := FAN_XP if kind == "fan" else (GRAB_XP if kind == "grabber" else HAND_XP)
+	if absf(dir.x) >= absf(dir.z):
+		return first + (0 if dir.x >= 0.0 else 1)
+	return first + (2 if dir.z >= 0.0 else 3)
 
 
 static func angle_spring_dir(id: int) -> Vector3:
@@ -337,6 +396,18 @@ static func rotate180(id: int) -> int:
 		ASPRING_XN: return ASPRING_XP
 		ASPRING_ZP: return ASPRING_ZN
 		ASPRING_ZN: return ASPRING_ZP
+		FAN_XP: return FAN_XN
+		FAN_XN: return FAN_XP
+		FAN_ZP: return FAN_ZN
+		FAN_ZN: return FAN_ZP
+		GRAB_XP: return GRAB_XN
+		GRAB_XN: return GRAB_XP
+		GRAB_ZP: return GRAB_ZN
+		GRAB_ZN: return GRAB_ZP
+		HAND_XP: return HAND_XN
+		HAND_XN: return HAND_XP
+		HAND_ZP: return HAND_ZN
+		HAND_ZN: return HAND_ZP
 		TRAP_BLUE: return TRAP_RED
 		GATE_BLUE: return GATE_RED
 		STICKY_BLUE: return STICKY_RED

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased - Transport gizmos: Desk Fan, Scissor Grabber, Sticky Hand (`printer`)
+
+Three Rube Goldberg movers for the Gizmos pocket (prototype pass: procedural craft models, placeholder sounds). All three count as a Cheese Express gizmo (once each per run) and put a Moon Cheese's 30 s idle timer back to full whenever they handle it.
+
+| Change | Files |
+|---|---|
+| **Desk Fan** (9 scrap). Blows a stream 7 blocks long and about 2 wide the way it faces; solid blocks cut it short (re-measured 4 times a second). Aim at the middle of a floor square and it lies on its back and blows straight up; aim near an edge (or at a wall) and it blows toward the bright edge. Loose cheese, Moon Cheese, Mobile TNT and grenades are centred in the stream and carried at 5 blocks/s across gaps and up shafts, and handed on to a belt, a funnel or the next fan (where two streams cross, the nearer fan wins). An open Paper Airplane rides an upward stream at 7 blocks/s and is pushed along a level one up to 16 blocks/s; rats on foot or in the air are pushed at 4 blocks/s, and fall more softly over an upward fan | `rube.gd` (`RubeSystem.reach_from`, `stream_at`, `wind_at`, `blow`), `rat.gd`, `match.gd`, `anti_cheat.gd`, `config.gd` (`FAN_*`) |
+| **Scissor Grabber** (9 scrap). Watches a forgiving zone 1-2 blocks in front of it (1.6 wide, about 2 high). The moment cheese enters - however fast, even off-centre off a Spring - the popsicle-stick arm shoots out (0.12 s), the clothespin shuts, the cheese loses all its speed, and the arm folds back (0.35 s) and sets it down on the block behind the grabber (a belt there carries it off; with a wall behind, it goes on top of the wall). Re-arms after 0.7 s. Cheese only: rats are ignored | `rube.gd` (`_step_grabber`, `zone_box`, `drop_point`), `config.gd` (`CLAW_*`) |
+| **Sticky Hand** (8 scrap). Same strike zone. Slaps cheese passing through, reels it onto the ledge and flicks it lightly out the back. Also slaps RATS of either team that jump or fall past (never one standing on the ground): they are popped up over the spool and flicked across it, so a team-mate climbing a shaft is helped onto the ledge and an enemy mid-jump is pulled off course. One target at a time, and the same rat or cheese can't be slapped again for 1.5 s | `rube.gd` (`_step_hand`), `config.gd` (`HAND_*`) |
+| Placement preview for all three (depth-tested, no blinking): the fan's stream as a faint tube with drifting chevrons, the strike zone as a yellow box, and the grabber's drop tile in red; the context card says which way it will face | `rube_view.gd` (`RubeView._preview`), `player_controller.gd` |
+| Look: craft models in the chunk mesh (`GizmoModels._fan`, `_fan_up`, `_grabber`, `_hand`); the moving parts - blades, air chevrons, accordion arm and clothespin, tether and neon hand - are one MultiMesh of paper boxes and one immediate mesh for every gizmo on the map (2 draw calls; Potato draws the chevrons of the 3 nearest fans only). Blades turn slowly when the fan is boxed in and spin down when it is broken. Icons, paw props, shop entries | `rube_view.gd`, `gizmo_models.gd`, `paw_props.gd`, `class_defs.gd`, `tools/make_icons.py` |
+| Audio hooks (placeholder samples, table `RubeView.HOOKS`): `rube_place`, `fan_idle_loop`, `fan_boost`, `scissor_extend`, `scissor_clack`, `scissor_drop`, `sticky_whip`, `sticky_schlack`, `sticky_reel`, `sticky_flick` | `rube_view.gd`, `docs/SOUND_LIST.md` |
+| Multiplayer: 13 new block ids, so `Net.PROTOCOL` is 22. Gizmos travel as blocks; a client rebuilds its fan streams from the snapshot (`rube.rescan()`), cheese in an arm travels as an ordinary pickup, a yanked rat gets a server kick, and every hook is an event | `blocks.gd`, `net.gd`, `net_client.gd` |
+| Tests `desk_fan`, `scissor_grabber`, `sticky_hand`, `rube_sync`; smoke check; dev rig `tests/dev/rube_shot.tscn` | `tests/` |
+
 ## Unreleased - Thin belts, Angle Springs, quieter name tags, guard bots, surface-first loading (`printer`)
 
 | Change | Files |

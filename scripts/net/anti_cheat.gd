@@ -234,6 +234,8 @@ func check_move(id: int, rat: Rat, pos: Vector3, now: int = -1) -> String:
 		_support(st, rat, pos, now, boost)
 	elif _supported(rat, pos):
 		_support(st, rat, pos, now, JUMP_RISE)
+	elif not rat.winds.is_empty() and RubeSystem.wind_at(rat.winds, pos + Vector3(0, Rat.HEIGHT * 0.5, 0)).y > 0.5:
+		_support(st, rat, pos, now, JUMP_RISE + 2.0)   # (a Desk Fan blowing up: it may be riding the stream)
 	else:
 		var top := ceiling(st, now)
 		if pos.y > top:

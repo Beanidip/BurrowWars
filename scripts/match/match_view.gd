@@ -17,6 +17,7 @@ var juice: GizmoJuice             # the gizmos' three-beat juice (pops, rings, r
 var _t := 0.0
 var crumbs: CrumbTrail
 var teleporters: TeleporterView
+var rube: RubeView                 # the Desk Fans' blades and streams, the grabbers' arms, the sticky hands
 var pings: PingView                # Squeak Ping pins (your team's)
 var crystals: CrystalGlow          # real light from the glow crystals nearest the camera
 var capture: CaptureView           # Capture the Cheese: pedestals, wheels, PAWS badges, spotlights (null in other modes)
@@ -31,6 +32,11 @@ func _ready() -> void:
 	teleporters.name = "Teleporters"
 	teleporters.m = m
 	add_child(teleporters)
+	rube = RubeView.new()
+	rube.name = "Transport gizmos"
+	rube.m = m
+	rube.view = self
+	add_child(rube)
 	pings = PingView.new()
 	pings.name = "Pings"
 	pings.m = m
@@ -756,6 +762,9 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 
 
 func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
+	if RubeView.HOOKS.has(kind):
+		rube.on_fx(kind, pos, data)   # (the transport gizmos: their sounds and moving parts)
+		return
 	_rumble(kind, pos)
 	if juice != null:
 		juice.on_fx(kind, pos, data)

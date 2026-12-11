@@ -549,6 +549,39 @@ def _(i):
     i.line(8, 5, 13, 1, YEL); i.pts([(11, 1), (12, 1), (13, 2), (13, 3)], YEL)
 
 
+@icon("fan")
+def _(i):
+    # a desk fan: a wire cage, three blades on a brass hub, a mint foot, puffs of air
+    MINT = (140, 200, 184); MINT_D = (96, 150, 136)
+    i.rect(4, 13, 10, 14, MINT_D); i.rect(6, 11, 8, 12, MINT_D)
+    i.rect(3, 3, 11, 9, MINT)
+    i.rect(3, 2, 11, 2, STEEL); i.rect(3, 10, 11, 10, STEEL); i.rect(2, 3, 2, 9, STEEL); i.rect(12, 3, 12, 9, STEEL)
+    i.line(7, 6, 4, 3, WHITE); i.line(7, 6, 11, 5, WHITE); i.line(7, 6, 6, 9, WHITE)
+    i.put(7, 6, YEL)
+    i.pts([(14, 3), (15, 4), (14, 6), (15, 7), (14, 9)], WHITE)
+
+
+@icon("grabber")
+def _(i):
+    # a popsicle-stick accordion arm out of a cardboard box, a claw on a piece of cheese
+    i.rect(0, 9, 3, 14, WOOD); i.rect(0, 9, 3, 9, WOOD_L)
+    for x in (3, 6, 9):
+        i.line(x, 5, x + 3, 9, WOOD_L); i.line(x, 9, x + 3, 5, WOOD_D)
+    i.line(12, 5, 15, 4, STEEL); i.line(12, 9, 15, 10, STEEL)
+    i.rect(13, 6, 14, 8, YEL); i.put(14, 7, YEL_D)
+
+
+@icon("stickyhand")
+def _(i):
+    # a rubbery green hand on its tether, out of a tape spool
+    i.rect(0, 10, 6, 14, WOOD); i.rect(0, 10, 6, 10, WOOD_L)
+    i.rect(2, 7, 5, 10, WHITE); i.put(3, 8, O); i.put(4, 9, O)
+    i.line(5, 8, 10, 6, GOO)
+    i.rect(10, 4, 12, 8, GOO_L)
+    i.rect(13, 3, 14, 3, GOO_L); i.rect(13, 5, 15, 5, GOO_L); i.rect(13, 7, 15, 7, GOO_L); i.rect(13, 9, 14, 9, GOO)
+    i.pts([(10, 3), (11, 2)], GOO)
+
+
 def main() -> int:
     from PIL import ImageDraw
     os.makedirs(OUT, exist_ok=True)

@@ -295,6 +295,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
+| `rube_shot` | The transport gizmos: fans with their streams, the grabber and the sticky hand at rest and mid-move, close-ups, and the three placement previews with the HUD (`GFX`, `ONLY`) |
 | `style_shot` | The style pass: every gizmo, team block, terrain block, siege machine and Menagerie machine on a lawn, close-ups, Pump Gun and Wrench in hand | `OUT`, `ONLY`, `GFX` |
 | `rim_shot` | Rats and loose cheese with and without the warm rim | `OUT` |
 | `hands_shot` | Menagerie tools in first and third person | `OUT` |
@@ -820,6 +821,42 @@ Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
   `ctc_heavy_shove`, `ctc_drop_and_return`, `ctc_scoring`, `ctc_stalemate`, `ctc_net_sync`,
   `ctc_bots_play`.
 
+### 2.11b Transport gizmos (`scripts/match/rube.gd`, `RubeSystem`; `rube_view.gd`, `RubeView`)
+
+Desk Fan, Scissor Grabber, Sticky Hand (`printer`; `RubeSystem.KINDS`). All three are block-id
+gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Blocks.rube_kind`,
+`rube_dir`, `rube_block`), solid, not opaque, dropped as `item:<id>`.
+
+- **Facing:** `RubeSystem.facing(kind, aim, edge, look)` - a wall face gives its normal; a fan aimed
+  within `UP_ZONE` (0.22) of the middle of a floor square gives `Vector3.UP`; otherwise the bright
+  edge of the aimed square (as for conveyors), else the look direction snapped to an axis.
+  `Match.try_use_equipped` passes it to `try_place_gadget`.
+- **Registry:** `m.rube` keeps `fans`, `grabbers`, `hands` (cell -> `Arm`) from `world.block_changed`
+  and `rescan()` (called by `index_world()` and by `NetClient` after a snapshot).
+- **Fan streams:** `winds` is one Array of `[origin, dir, reach, cell]`, refilled IN PLACE every
+  0.25 s (`_measure`, `reach_from`: open cells up to `FAN_LEN`) and shared with every `Rat`
+  (`rat.winds`, set in `spawn_rat`), so rat motion reads it with no lookup. `stream_at(ws, p)` -
+  the nearest fan whose tube (`FAN_RADIUS`) holds `p` - is the one answer for rats and pickups.
+- **Pickups:** `Match._step_pickups` calls `rube.blow(p, dt)` in place of gravity while a pickup is
+  in a stream (velocity eased to `dir * FAN_CARRY` minus the sideways offset x `FAN_CENTER`);
+  a pickup held by an arm has `p.rig = true` and is skipped entirely.
+- **Rats:** `Rat._step_motion` adds a level stream to the walk target (`FAN_RAT_SPEED`), pushes a
+  glider up to `FAN_GLIDE_MAX`, and in an upward stream lifts an open Paper Airplane to
+  `FAN_GLIDE_LIFT` (glide steering is skipped there so it rides straight up) or gives back
+  `FAN_RAT_LIFT` of gravity. `AntiCheat.check_move` treats a rat in an upward stream as supported.
+- **Arms:** `_step_grabber` / `_step_hand` run on the authority only: phases, `_hold` moves the
+  pickup, `drop_point` (rear cell; else rear + up; else on top of the gizmo). The hand's rat yank
+  is two server kicks (`net_dirty`): a pop up sized to clear the spool, then `-dir * HAND_YANK_OVER`.
+- **Scoring:** `_touched(p, cell)` = Moon Cheese idle timer back to `MOON_IDLE` + `CheeseExpress.touch`
+  (unique per gizmo cell), at every catch, drop, flick and on entering a fan's stream.
+- **View:** `RubeView` (child of `MatchView`, `view.rube`) - one MultiMesh of paper boxes
+  (`MAX_BOXES`) and one `ImmediateMesh`; `on_fx` plays `HOOKS[kind]` and starts arm animations;
+  `static aim_preview` is set by `PlayerController._update_highlight`. `speed` (dev shots) scales
+  its clock. Static models: `GizmoModels._fan`, `_fan_up`, `_grabber`, `_hand` (`_turned` turns a
+  +X model to any facing).
+- **Wire:** blocks + events only; `Net.PROTOCOL` 22 (13 new block ids).
+- Tests `desk_fan`, `scissor_grabber`, `sticky_hand`, `rube_sync`; rig `tests/dev/rube_shot.tscn`.
+
 ### 2.12 Bots
 
 - `BotBrain` (`scripts/actors/bot_brain.gd`): looks at the cells around its feet and picks a move
@@ -979,7 +1016,7 @@ Workshop all read these; never copy item lists into UI code.**
 | `FAV` | 1 (the Favorites pocket index) |
 | `TOOLS` | `["bonk", "wrench", "pumpgun"]` |
 | `BLOCKS` | `["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]` |
-| `GIZMOS` | `["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
+| `GIZMOS` | `["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "impulse", "whiteout", "teleporter", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
 | `POCKET_ORDER` | `{tools: TOOLS, blocks: BLOCKS, gizmos: GIZMOS}`: home pocket and flip order |
 | `DEFAULT_STARS` | per class: digger dynamite/ladder/chisel; scout spring/trap/bonk; builder teamblock/gate/spring; saboteur tnt/dynamite/trap; maestro chisel/pantograph/paintbrush |
 | `role_of(it)`, `pocket_of(it)` | Home pocket name / index (never Favorites; "" / -1 for gear, abilities, cheese, scrap, upgrades) |
@@ -1182,7 +1219,7 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   prop kind (`mallet`, `cube`, `gate`, `chisel`, `brush`, `pantograph`, `ladder`, `spring`,
   `wallspring`, `highway`, `conveyor`, `teleporter`, `grenade`, `tnt`, `tnt_crate`, `trap`,
   `sticky`, `pitfall`, `squeaker`, `cheese`, `windup`, `stash`, `cannon`, `crane`, `dozer`,
-  `sentry`, `glue_sentry`, `stapler`, `paperweight`, `whiteout`); `kind_of` returns "" for `pumpgun` / `wrench`, `"gadget"` (a folded box)
+  `sentry`, `glue_sentry`, `stapler`, `paperweight`, `whiteout`, `fan`, `grabber`, `stickyhand`); `kind_of` returns "" for `pumpgun` / `wrench`, `"gadget"` (a folded box)
   for anything unlisted. `colour_of` gives cubes their block's colour. Test `paw_props` requires
   **every gizmo to have its own unique kind**. Block gizmos with a craft model (spring, wall
   spring, TNT crate, highway, trap, flypaper, squeaker, stash) are built by `PawProps._model`
@@ -1475,6 +1512,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Transport gizmos** (`printer`): Desk Fan (wind tunnel for cheese, gliders and rats), Scissor Grabber (catches cheese in front, sets it down behind), Sticky Hand (slaps cheese and airborne rats onto its ledge); all Cheese Express gizmos that reset the Moon Cheese idle timer. `RubeSystem` / `RubeView`, section 2.11b. `Net.PROTOCOL` 22 | `rube.gd`, `rube_view.gd`, `blocks.gd`, `rat.gd`, `match.gd`, `gizmo_models.gd`, `config.gd` (`FAN_*`, `CLAW_*`, `HAND_*`) | this commit |
 | **Thin belts, Angle Springs, guard bots, surface-first loading** (`printer`): a conveyor is a thin belt (`Blocks.BELT_H` = 0.08) lying on the floor of its own, open cell - not a solid block - so it works in a tunnel one block tall. Only the code that asks sees the strip: `Rat.blocked_at`, `VoxelWorld.solid_point / top_of / belt_under / is_belt`, both raycasts (a ray has to dip into the strip; the belt you stand on can be aimed at). Inside a team gate the cell is still a full block with the belt as its top. The **Angle Spring** (`ASPRING_XP..ZN`, `Blocks.angle_spring_dir`, item `aspring`) throws rats, pickups, the wheel and TNT up and out toward the edge it was aimed at (`Config.ANGLE_SPRING_*`). Enemy name tags need `Config.ENEMY_NAME_RANGE` (10). Bots leave Moon Cheese and their own team's Express parcels alone, mine scrap when there is no cheese, and guard friendly parcels (`BotBrain.delivery`, `_guard_delivery`). `VoxelWorld.start_prebuild(centre, view_radius)` meshes the seen-from-above chunks in the diorama's view first (`surface_spans`); `LoadingScreen.MIN_LIVE` keeps the live diorama up 2 s. The live diorama is kept up at least `MIN_LIVE` before `finish()` flies down | `blocks.gd`, `voxel_world.gd`, `rat.gd`, `match.gd`, `dynamite.gd`, `capture.gd`, `siege.gd`, `chunk_mesher.gd`, `gizmo_models.gd`, `class_defs.gd`, `bot_brain.gd`, `game_session.gd`, `loading_screen.gd`; tests `thin_belt_in_low_tunnel`, `angle_spring`, `bots_guard_deliveries`, `loading_surface_first` | this commit |
 | **Style pass, whole game** (`printer` branch, per `docs/STYLE_GUIDE.md`): craft models for block gizmos (`GizmoModels`), kraft conveyors that snap into lines, `GizmoJuice` (pops, rings, ripples, craft sounds, Express marimba, Team Stash heap), cannon/crane/dozer and sentries in kraft and balsa, brass wind-up keys on machines and Wind-up Decoys, craft Pump Gun and Wrench, held gizmos built from the placed models, TNT camera punch, paper-tube first-person arms, a wind-up key in every bot's back, taped gates, tape-cornered team blocks and twine-lashed ladders | `gizmo_models.gd`, `gizmo_juice.gd`, `wind_key_view.gd`, `chunk_mesher.gd`, `contraption_view.gd`, `menagerie_view.gd`, `tool_models.gd`, `paw_props.gd`, `view_model.gd`; test `gizmo_style` | `20bdcf2`, `731123a`, `99a6217`, `1ea9508`, this commit |
 | **Windows renders with Vulkan** (`docs/PERF_AUDIT.md` §13): `rendering_method.windows="mobile"`, OpenGL fallback automatic; AMD's OpenGL driver took 0.35-4 s per shader on first draw (cache or not), Vulkan compiles in the background | `project.godot` | (this commit) |

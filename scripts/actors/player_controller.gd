@@ -33,7 +33,7 @@ const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
 const TOOLS := ["bonk", "wrench", "pumpgun"]
 const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
-const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "impulse", "whiteout", "teleporter",
+const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "impulse", "whiteout", "teleporter",
 	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
 	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]
 const POCKET_ORDER := {"tools": TOOLS, "blocks": BLOCKS, "gizmos": GIZMOS}
@@ -1706,6 +1706,7 @@ func _update_aim(eye: Vector3, fwd: Vector3, operating: bool) -> void:
 func _update_tool_visuals() -> void:
 	tool_text = ""
 	edge_dir = Vector3.ZERO
+	RubeView.aim_preview = {}
 	_highlight.visible = false
 	_select_box.visible = false
 	_ghost.visible = false
@@ -1766,6 +1767,18 @@ func _update_tool_visuals() -> void:
 		tool_text = "Conveyor will run toward the bright edge   [%s]" % Inputs.key_name("place")
 	elif tool == Tool.DIG and rat.equipped == "aspring" and edge_dir != Vector3.ZERO:
 		tool_text = "Angle Spring will launch toward the bright edge   [%s]" % Inputs.key_name("place")
+	elif tool == Tool.DIG and RubeSystem.KINDS.has(rat.equipped):
+		# a Desk Fan, Scissor Grabber or Sticky Hand: show what it would do from here
+		var face := RubeSystem.facing(rat.equipped, aim, edge_dir, forward())
+		RubeView.aim_preview = {"kind": rat.equipped, "cell": Vector3i(aim["cell"]) + Vector3i(aim["normal"]), "dir": Vector3i(face)}
+		var way := "straight up" if face.y > 0.5 else ("out from the wall" if absf(n.y) < 0.5 else "toward the bright edge")
+		match rat.equipped:
+			"fan":
+				tool_text = "Fan will blow %s%s   [%s]" % [way, "  (aim at the middle to blow up)" if n.y > 0.5 and face.y < 0.5 else "", Inputs.key_name("place")]
+			"grabber":
+				tool_text = "Grabber will reach %s and drop cheese behind it   [%s]" % [way, Inputs.key_name("place")]
+			_:
+				tool_text = "Sticky Hand will strike %s   [%s]" % [way, Inputs.key_name("place")]
 
 
 func _update_pantograph() -> void:

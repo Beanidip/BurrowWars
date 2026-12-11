@@ -116,6 +116,23 @@ own; send any of these (same format) and I'll switch them over.
 | Bulldozer turning | `siege_grind` | `dozer_turn.wav` | Treads squeaking round |
 | Cheat code entered (lobby) | `team_victory_fanfare` / `discovery_chime` | `cheat_on.wav`, `cheat_off.wav` | Retro arcade power-up; and a sad descending blip |
 
+### Transport gizmo hooks (table `RubeView.HOOKS` in `scripts/match/rube_view.gd`)
+
+Each hook is an event name with a placeholder sample; to give one its own sound, add the file and change its row in `HOOKS`.
+
+| Hook | Plays when | Borrows now | What it should be |
+|---|---|---|---|
+| `rube_place` | A Desk Fan, Scissor Grabber or Sticky Hand is put down | `tick` | A light plastic click / tape rip |
+| `fan_idle_loop` | Near a working fan (repeats every 0.55 s, quiet) | `belt_roll` | A soft seamless fan hum, loopable |
+| `fan_boost` | Cheese or a Paper Airplane enters a fan's stream | `jetratpack_flame` | A gentle rising whoosh |
+| `scissor_extend` | The grabber's arm shoots out | `belt_snap` | A rapid ratchety zip, "THWIP" |
+| `scissor_clack` | The clothespin shuts on the cheese | `trap_clack` | A crisp wooden clack |
+| `scissor_drop` | The grabber sets the cheese down | `tick` | A soft release click |
+| `sticky_whip` | The sticky hand lashes out | `belt_snap` | An elastic whip snap |
+| `sticky_schlack` | It lands on cheese or a rat | `splat` | A wet rubbery slap, "SCHLACK" |
+| `sticky_reel` | It reels its catch in | `windup` | A stretchy rubber-band reel |
+| `sticky_flick` | It flicks the catch loose | `pop` | A quick flick / pop |
+
 ## 3. Sounds the game doesn't have yet
 
 | Suggested file | Would play when | Notes |

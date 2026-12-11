@@ -31,6 +31,7 @@ const KIND := {
 	"cannon": "cannon", "crane": "crane", "dozer": "dozer",
 	"scrap_sentry": "sentry", "glue_sentry": "glue_sentry", "stapler_sentry": "stapler",
 	"paperweight": "paperweight", "whiteout": "whiteout",
+	"fan": "fan", "grabber": "grabber", "stickyhand": "stickyhand",
 }
 
 
@@ -74,6 +75,9 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"gate": _cube(root, c, true)
 		"spring": _model(root, Blocks.SPRING)
 		"aspring": _model(root, Blocks.ASPRING_ZN)
+		"fan": _model(root, Blocks.FAN_ZN)
+		"grabber": _model(root, Blocks.GRAB_ZN)
+		"stickyhand": _model(root, Blocks.HAND_ZN)
 		"wallspring": _model(root, Blocks.WALL_SPRING)
 		"tnt": _tnt(root, c)
 		"tnt_crate": _model(root, Blocks.TNT)

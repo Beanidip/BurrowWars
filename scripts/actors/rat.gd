@@ -101,6 +101,7 @@ var is_admin := false          # a client's own rat: the server says it may use 
 var net_local := false
 var net_pre: Array = []           # server: movement state before this tick, to spot authority changes
 var net_dirty := false            # server: the authority moved this remote player between ticks
+var winds: Array = []             # the Desk Fans' streams (RubeSystem.winds, the same Array): see RubeSystem.wind_at
 var net_kick := 0                 # server: bumped whenever the authority moved this rat itself
 
 # presentation hooks (read by RatSprite)
@@ -408,6 +409,10 @@ func _step_motion(dt: float) -> void:
 		accel = 22.0
 	if Blocks.is_conveyor(floor_id):
 		target += Blocks.conveyor_dir(floor_id) * Config.CONVEYOR_SPEED   # (the belt's speed is momentum you keep stepping off)
+	# a Desk Fan's stream: a steady push along it, on the ground or in the air
+	var wind := Vector3.ZERO if winds.is_empty() or held_by >= 0 or in_barrel >= 0 else RubeSystem.wind_at(winds, center())
+	if wind != Vector3.ZERO and absf(wind.y) < 0.5:
+		target += wind * Config.FAN_RAT_SPEED
 	var goal := target * (0.6 if on_ladder else 1.0)
 	var hv := Vector3(vel.x, 0, vel.z)
 	var pace := maxf(speed, goal.length()) + 0.5   # (walking speed and below: ordinary control)
@@ -433,8 +438,15 @@ func _step_motion(dt: float) -> void:
 		hv = hv.move_toward(goal, accel * dt)
 	vel.x = hv.x
 	vel.z = hv.z
-	if gliding:
+	if gliding and wind.y < 0.5:   # (in an upward stream the wings only lift: ordinary steering, so you can ride it straight up)
 		_glide_steer(dt)
+		if wind != Vector3.ZERO:
+			# a Paper Airplane in a level stream: blown along it, well past gliding speed
+			var along := vel.dot(wind)
+			if along < Config.FAN_GLIDE_MAX:
+				var add := minf(Config.FAN_GLIDE_PUSH * dt, Config.FAN_GLIDE_MAX - along)
+				vel.x += wind.x * add
+				vel.z += wind.z * add
 
 	# vertical control
 	if on_ladder:
@@ -484,6 +496,13 @@ func _step_motion(dt: float) -> void:
 		var sink := glide_sink()
 		if vel.y < -sink:
 			vel.y = minf(-sink, vel.y + (GRAVITY * gravity_scale + Config.GLIDER_CATCH) * dt)   # (lift beats gravity, then eases the fall in)
+	if wind.y > 0.5 and not on_floor and not on_ladder and not in_water and not slamming:
+		# an upward stream: an open Paper Airplane rides it up; anyone else falls softly through it
+		if gear == "glider" and glider_open and gear_t <= 0.0 and stun <= 0.0:
+			vel.y = move_toward(vel.y, Config.FAN_GLIDE_LIFT, (GRAVITY * gravity_scale + 30.0) * dt)
+			gliding = true
+		else:
+			vel.y += GRAVITY * gravity_scale * Config.FAN_RAT_LIFT * dt
 
 	# dash: a burst along the wish direction (or facing when standing still)
 	# gear: the jetpack lifts you for a moment, then needs to cool down

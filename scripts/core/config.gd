@@ -633,3 +633,32 @@ func apply_display() -> void:
 		size = Vector2i(mini(size.x, screen.size.x), mini(size.y, screen.size.y))
 		DisplayServer.window_set_size(size)
 		DisplayServer.window_set_position(screen.position + (screen.size - size) / 2)
+
+# --- Transport gizmos (RubeSystem): Desk Fan, Scissor Grabber, Sticky Hand ---
+const FAN_LEN := 7                 # blocks of open air a Desk Fan's stream reaches (cut short by solid ground)
+const FAN_RADIUS := 0.95           # the stream is a tube this far round its middle line (1.9 blocks wide)
+const FAN_CARRY := 5.0             # blocks/s loose cheese is carried along the stream
+const FAN_CENTER := 4.0            # 1/s: how hard the stream pulls cheese to its middle line
+const FAN_GRIP := 60.0             # blocks/s^2: how fast cheese takes up the stream's speed
+const FAN_RAT_SPEED := 4.0         # blocks/s a level stream pushes a rat (walking into it is slow going)
+const FAN_RAT_LIFT := 0.55         # share of gravity an upward stream takes off a falling rat
+const FAN_GLIDE_LIFT := 7.0        # blocks/s an upward stream lifts an open Paper Airplane
+const FAN_GLIDE_PUSH := 30.0       # blocks/s^2 a level stream adds to a gliding rat...
+const FAN_GLIDE_MAX := 16.0        # ...up to this speed
+const CLAW_NEAR := 0.5             # a Scissor Grabber's sensor zone: this far in front of its middle...
+const CLAW_FAR := 2.5              # ...to this far (two blocks)
+const CLAW_SIDE := 0.8             # half its width
+const CLAW_LOW := -0.7             # from this far below the grabber's middle...
+const CLAW_HIGH := 1.2             # ...to this far above
+const CLAW_OUT := 0.12             # seconds the arm takes to shoot out
+const CLAW_IN := 0.35              # seconds to fold back with the cheese
+const CLAW_COOLDOWN := 0.7         # seconds before it arms again
+const HAND_WHIP := 0.08            # seconds a Sticky Hand takes to slap on
+const HAND_REEL := 0.3             # seconds to reel cheese in
+const HAND_FLICK := 3.0            # blocks/s it tosses cheese back over the spool...
+const HAND_FLICK_UP := 3.5         # ...and up
+const HAND_YANK := 9.0             # blocks/s at most a rat is yanked in toward the spool (slower when it must clear the edge)...
+const HAND_YANK_RISE := 0.5        # ...and up to this far above the top of the spool...
+const HAND_YANK_OVER := 4.5        # ...where it is flicked on across it at this speed
+const HAND_TARGET_CD := 1.5        # seconds before it can grab the same cheese or rat again
+const HAND_REST := 0.3             # seconds between grabs

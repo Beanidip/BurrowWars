@@ -708,6 +708,25 @@ func _run() -> void:
 	for p: Control in s.hud._side_panels:
 		clear = clear and not p.get_global_rect().intersects(s.hud._hotbar.get_global_rect())
 	check(clear, "HUD corner panels don't overlap the pockets")
+	# the transport gizmos: one of each goes down next to the player and is drawn
+	var rube_at := Vector3i(s.player.position.floor()) + Vector3i(2, 0, 0)
+	var rube_n := 0
+	for g: String in RubeSystem.KINDS:
+		s.player.gadgets[g] = 1
+		var cell := rube_at + Vector3i(0, 0, rube_n * 2 - 2)
+		s.m.world.set_block(cell, Blocks.AIR)
+		s.m.world.set_block(cell + Vector3i.DOWN, Blocks.STONE)
+		if s.m.try_place_gadget(s.player, cell, g, Vector3(1, 0, 0), 8.0) == "":
+			rube_n += 1
+	await frames(6)
+	check(rube_n == 3 and s.m.rube.fans.size() == 1 and s.m.rube.grabbers.size() == 1 and s.m.rube.hands.size() == 1,
+		"a Desk Fan, a Scissor Grabber and a Sticky Hand go down (%d placed)" % rube_n)
+	check(s._view.rube != null and s._view.rube._boxes.multimesh.visible_instance_count > 0,
+		"and their moving parts are drawn (%d boxes)" % (s._view.rube._boxes.multimesh.visible_instance_count if s._view.rube != null else -1))
+	for i in 3:
+		s.m.world.set_block(rube_at + Vector3i(0, 0, i * 2 - 2), Blocks.AIR)
+	await frames(2)
+	check(s.m.rube.fans.is_empty() and s.m.rube.grabbers.is_empty() and s.m.rube.hands.is_empty(), "and are forgotten when their blocks go")
 	check(s.hud.match_info().contains("Scrap value"), "the scrap value is in the Esc menu (%s)" % s.hud.match_info())
 	check(s.hud._ribbon != null and s.hud._ribbon.is_visible_in_tree() and fits(s.hud._ribbon) and s.hud._ribbon.get_global_rect().position.y < 40.0,
 		"one scoreboard ribbon, top centre")

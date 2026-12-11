@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -13774,4 +13774,465 @@ func test_gizmo_style() -> void:
 	check(line.size() == 3 and line[0] == a and line[2] == next, "the line runs from the first belt through the turn")
 	m.world.set_block(next, Blocks.CONV_XN)   # a loop back: the line stops rather than going round for ever
 	check(m.belt_line(a).size() <= 3, "a belt line that loops back on itself ends")
+	end(m)
+
+
+# ------------------------------------------------------------------ the transport gizmos (RubeSystem)
+
+func rube_fx(m: Match) -> Array:
+	## Every effect the match emits from now on, by name.
+	var seen: Array = []
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		seen.append(kind))
+	return seen
+
+
+func rube_ledge(m: Match) -> Vector3i:
+	## A pillar three blocks high in the middle of the arena, with a shelf
+	## running back from its top (toward -X). Returns the cell on top of the
+	## pillar: where a gizmo facing +X looks out over the drop.
+	for dy in 3:
+		m.world.set_block(ARENA + Vector3i(0, dy, 0), Blocks.STONE)
+	for dx in range(-6, 0):
+		m.world.set_block(ARENA + Vector3i(dx, 2, 0), Blocks.STONE)
+	return ARENA + Vector3i(0, 3, 0)
+
+
+func rube_place(m: Match, r: Rat, kind: String, on: Vector3i, edge: Vector3) -> String:
+	## Place `kind` on top of the block `on`, aimed at the edge toward `edge`.
+	r.gadgets[kind] = int(r.gadgets.get(kind, 0)) + 1
+	r.equipped = kind
+	return m.try_use_equipped(r, {"cell": on, "normal": Vector3i(0, 1, 0), "point": Vector3(on) + Vector3(0.5, 1.0, 0.5) + edge * 0.4},
+		Vector3(0, -0.5, -1).normalized(), false, edge)
+
+
+func test_desk_fan() -> void:
+	## The Desk Fan: a stream of air 7 blocks long that solid ground cuts
+	## short. It carries loose cheese along its middle line (across a gap, up a
+	## shaft, into the next fan), pushes rats, and lifts or speeds up a Paper
+	## Airplane. An Express gizmo; it starts a Moon Cheese's timer over.
+	var m := new_match()
+	flat_arena(m, ARENA, 14)
+	var r := arena_rat(m, 0, "scout")
+	var seen := rube_fx(m)
+	check(ClassDefs.GADGETS.has("fan") and PlayerController.GIZMOS.has("fan") and not ClassDefs.shop_item("fan").is_empty(), "the Desk Fan is in the Workshop and the Gizmos pocket")
+	check(Blocks.COUNT <= 256, "block ids still fit a byte (%d)" % Blocks.COUNT)
+	# placing: toward the bright edge of a floor square; the middle of the square blows straight up; a wall face blows out from it
+	var look := Vector3(0, -0.5, -1).normalized()
+	var floor_cell := ARENA + Vector3i(0, -1, 2)
+	var spot := floor_cell + Vector3i(0, 1, 0)
+	for pair: Array in [[Vector3(1, 0, 0), Blocks.FAN_XP], [Vector3(-1, 0, 0), Blocks.FAN_XN], [Vector3(0, 0, 1), Blocks.FAN_ZP], [Vector3(0, 0, -1), Blocks.FAN_ZN]]:
+		m.world.set_block(spot, Blocks.AIR)
+		check(rube_place(m, r, "fan", floor_cell, pair[0]) == "" and m.world.get_cell(spot) == int(pair[1]), "a fan blows toward the chosen edge %s" % str(pair[0]))
+		check(Vector3(Blocks.rube_dir(int(pair[1]))) == pair[0] and Vector3(Blocks.rube_dir(Blocks.rotate180(int(pair[1])))) == -(pair[0] as Vector3), "and its block knows that direction (and turns with the map)")
+	m.world.set_block(spot, Blocks.AIR)
+	r.gadgets["fan"] = 3
+	check(m.try_use_equipped(r, {"cell": floor_cell, "normal": Vector3i(0, 1, 0), "point": Vector3(floor_cell) + Vector3(0.5, 1.0, 0.55)}, look, false, Vector3(1, 0, 0)) == ""
+		and m.world.get_cell(spot) == Blocks.FAN_UP, "aimed at the middle of a floor square, it blows straight up")
+	check(int(m.gizmo_team.get(spot, -1)) == 0 and m.rube.fans.has(spot), "it is its team's contraption, and the match knows it is there")
+	m.world.set_block(spot, Blocks.AIR)
+	check(not m.rube.fans.has(spot) and m.rube.winds.is_empty(), "dug up, its stream is gone")
+	m.world.set_block(spot + Vector3i(-1, 0, 0), Blocks.STONE)
+	check(m.try_use_equipped(r, {"cell": spot + Vector3i(-1, 0, 0), "normal": Vector3i(1, 0, 0)}, look, false, Vector3.ZERO) == ""
+		and m.world.get_cell(spot) == Blocks.FAN_XP, "on a wall it blows out from the wall")
+	m.world.set_block(spot, Blocks.AIR)
+	m.world.set_block(spot + Vector3i(-1, 0, 0), Blocks.AIR)
+	r.position = Vector3(ARENA) + Vector3(10.5, 0, 10.5)   # (out of the way)
+	# the stream: 7 blocks of open air, cut short by solid ground
+	var f := ARENA + Vector3i(-6, 2, 0)
+	m.world.set_block(f + Vector3i(0, -1, 0), Blocks.STONE)
+	m.world.set_block(f + Vector3i(0, -2, 0), Blocks.STONE)
+	m.world.set_block(f, Blocks.FAN_XP)
+	check(is_equal_approx(m.rube.reach(f), Config.FAN_LEN + 0.5), "in the open the stream reaches %d blocks (%.1f)" % [Config.FAN_LEN, m.rube.reach(f)])
+	m.world.set_block(f + Vector3i(4, 0, 0), Blocks.STONE)
+	run(m, 0.3)
+	check(is_equal_approx(m.rube.reach(f), 3.5), "a block in the way cuts it short (%.1f)" % m.rube.reach(f))
+	check(RubeSystem.wind_at(m.rube.winds, Vector3(f) + Vector3(2.5, 0.5, 0.5)) == Vector3(1, 0, 0)
+		and RubeSystem.wind_at(m.rube.winds, Vector3(f) + Vector3(5.5, 0.5, 0.5)) == Vector3.ZERO, "there is wind before the block and none behind it")
+	m.world.set_block(f + Vector3i(1, 0, 0), Blocks.STONE)
+	run(m, 0.3)
+	check(m.rube.reach(f) == 0.0, "boxed in, it moves no air at all")
+	m.world.set_block(f + Vector3i(1, 0, 0), Blocks.AIR)
+	m.world.set_block(f + Vector3i(4, 0, 0), Blocks.AIR)
+	run(m, 0.3)
+	check(is_equal_approx(m.rube.reach(f), Config.FAN_LEN + 0.5), "cleared, it reaches all the way again")
+	# loose cheese: taken up to speed, drawn to the middle line, no falling in the stream (two and a half blocks up here)
+	var c := m.spawn_pickup("cheese", Vector3(f) + Vector3(1.5, 0.5, 1.1), Vector3.ZERO)
+	run(m, 0.5)
+	check(absf(c.vel.x - Config.FAN_CARRY) < 0.5, "cheese in the stream is carried at a steady speed (%.1f)" % c.vel.x)
+	check(absf(c.pos.y - (f.y + 0.5)) < 0.25 and absf(c.pos.z - (f.z + 0.5)) < 0.35, "it hovers along the middle of the stream (y %.2f, %.2f off line)" % [c.pos.y - f.y, c.pos.z - f.z - 0.5])
+	check(c.express and c.express_n == 1 and seen.has("fan_boost"), "that is an Express gizmo touch, with the whoosh")
+	run(m, 1.6)
+	check(c.pos.x > f.x + 7.5 and c.pos.y < f.y, "past the end of the stream it flies on and falls (x +%.1f)" % (c.pos.x - f.x))
+	check(c.express_n == 1, "one fan counts once however long the cheese is in it")
+	m.pickups.erase(c)
+	# Moon Cheese rides it too, and its untouched timer starts over
+	var moon := m.spawn_pickup("moon_big", Vector3(f) + Vector3(1.5, 0.5, 0.5), Vector3.ZERO)
+	moon.moon_idle = 3.0
+	run(m, 0.2)
+	check(moon.vel.x > 1.0 and (moon.moon_idle < 0.0 or moon.moon_idle > Config.MOON_IDLE - 1.0), "Moon Cheese is carried, and its 30 s timer starts over (%.1f)" % moon.moon_idle)
+	m.pickups.erase(moon)
+	# up a shaft, then into a second fan across the top
+	var u := ARENA + Vector3i(6, 0, 5)
+	m.world.set_block(u, Blocks.FAN_UP)
+	var c2 := m.spawn_pickup("cheese", Vector3(u) + Vector3(0.5, 1.2, 0.5), Vector3.ZERO)
+	run(m, 2.0)
+	check(c2.pos.y > u.y + 3.5, "an upward fan lifts cheese up a shaft and holds it there (%.1f blocks up)" % (c2.pos.y - u.y))
+	m.world.set_block(u + Vector3i(-1, 3, 0), Blocks.FAN_XP)
+	c2.pos = Vector3(u) + Vector3(0.5, 1.2, 0.5)
+	c2.vel = Vector3.ZERO
+	run(m, 2.5)
+	check(c2.pos.x > u.x + 4.0 and c2.express_n == 2, "a second fan across the shaft takes it from the first (x +%.1f, %d gizmos)" % [c2.pos.x - u.x, c2.express_n])
+	m.pickups.erase(c2)
+	m.world.set_block(u + Vector3i(-1, 3, 0), Blocks.AIR)
+	# rats: a steady push along a level stream, on the ground and in the air
+	var g := ARENA + Vector3i(-6, 0, -4)
+	m.world.set_block(g, Blocks.FAN_XP)
+	var a := arena_rat(m, 1, "scout", Vector3(-3, 0, -4))
+	a.wish = Vector3.ZERO
+	var x0 := a.position.x
+	run(m, 1.0)
+	check(a.position.x - x0 > 2.5, "a rat standing in the stream is pushed along it (%.1f blocks in a second)" % (a.position.x - x0))
+	var b := arena_rat(m, 1, "scout", Vector3(8, 0, 8))
+	b.wish = Vector3(-1, 0, 0)
+	a.position = Vector3(ARENA) + Vector3(-1.5, 0, -3.5)
+	a.vel = Vector3.ZERO
+	a.wish = Vector3(-1, 0, 0)
+	var ax := a.position.x
+	var bx := b.position.x
+	run(m, 0.8)
+	var into := ax - a.position.x
+	var free := bx - b.position.x
+	check(free > 2.0 and into < free * 0.5, "walking into the wind is slow going (%.1f blocks against %.1f)" % [into, free])
+	a.wish = Vector3.ZERO
+	b.wish = Vector3.ZERO
+	a.position = Vector3(ARENA) + Vector3(-3.5, 0.3, -3.5)
+	a.vel = Vector3(0, 3, 0)
+	a.on_floor = false
+	var blown := 0.0
+	for i in 12:
+		m.step(DT)
+		if not a.on_floor:
+			blown = maxf(blown, a.vel.x)
+	check(blown > 1.5, "a rat in the air is pushed too (%.1f)" % blown)
+	# an upward stream: an open Paper Airplane rides it up; anyone else falls softly through it
+	a.gear = "glider"
+	a.glider_open = true
+	a.position = Vector3(u) + Vector3(0.5, 2.0, 0.5)
+	a.vel = Vector3(0, -1, 0)
+	a.on_floor = false
+	var ac := AntiCheat.new()
+	ac.log_violations = false
+	var clock := [100000]
+	ac.reset(7, a, clock[0])
+	var y0 := a.position.y
+	var bad: Array = []
+	for i in 24:
+		m.step(DT)
+		if i % 2 == 1:
+			clock[0] += 33
+			var v := ac.check_move(7, a, a.position, clock[0])
+			if v != "":
+				bad.append(v)
+	check(a.position.y - y0 > 1.5 and a.vel.y > 4.0, "an open Paper Airplane rides an upward stream up (%.1f blocks, %.1f/s)" % [a.position.y - y0, a.vel.y])
+	check(bad.is_empty(), "and the server's movement checks allow it (%s)" % str(bad))
+	b.position = Vector3(u) + Vector3(0.5, 4.0, 0.5)
+	b.vel = Vector3.ZERO
+	b.on_floor = false
+	a.gear = ""
+	a.glider_open = false
+	a.position = Vector3(ARENA) + Vector3(10.5, 4.0, -8.5)
+	a.vel = Vector3.ZERO
+	a.on_floor = false
+	var by := b.position.y
+	var ay := a.position.y
+	run(m, 0.35)
+	check(by - b.position.y < (ay - a.position.y) * 0.7 and by > b.position.y, "a rat without one falls through it softly (%.2f against %.2f)" % [by - b.position.y, ay - a.position.y])
+	# a level stream speeds a glide up
+	a.gear = "glider"
+	a.glider_open = true
+	a.yaw = -PI / 2.0   # (facing +X)
+	a.position = Vector3(f) + Vector3(1.5, 0.45, 0.5)
+	a.vel = Vector3(Config.GLIDER_SPEED, -1.0, 0)
+	a.on_floor = false
+	seen.clear()
+	var fastest := 0.0
+	for i in 18:
+		m.step(DT)
+		fastest = maxf(fastest, a.vel.x)
+	check(fastest > Config.GLIDER_SPEED + 3.0 and fastest <= Config.FAN_GLIDE_MAX + 0.1, "a level stream blows a gliding rat along faster (%.1f against %.1f)" % [fastest, Config.GLIDER_SPEED])
+	check(seen.count("fan_boost") == 1, "with one whoosh as it sails in (%d)" % seen.count("fan_boost"))
+	# the model and the preview
+	var boxes := GizmoModels.boxes(Blocks.FAN_XP)
+	var inside := boxes.size() > 6 and GizmoModels.has(Blocks.FAN_UP) and GizmoModels.boxes(Blocks.FAN_ZN).size() == boxes.size()
+	for bxs: Array in boxes + GizmoModels.boxes(Blocks.FAN_UP):
+		var lo: Vector3 = bxs[0]
+		var hi: Vector3 = bxs[1]
+		inside = inside and minf(lo.x, minf(lo.y, lo.z)) >= -0.001 and maxf(hi.x, maxf(hi.y, hi.z)) <= 1.001
+	check(inside, "the fan's model is built of craft boxes inside its block (%d)" % boxes.size())
+	check(not ClassDefs.shop_item("fan").is_empty() and IconSheet.IDS.has("fan") and PawProps.KIND.has("fan"), "it has an icon and shows in the paw")
+	end(m)
+
+
+func test_scissor_grabber() -> void:
+	## The Scissor Grabber: cheese that enters the two blocks in front of it -
+	## however fast, wherever in the zone - is taken, stopped dead, folded back
+	## over the base and set down on the block behind. Cheese only.
+	var m := new_match()
+	flat_arena(m, ARENA, 14)
+	var r := arena_rat(m, 0, "scout", Vector3(-1, 3, 0))
+	var seen := rube_fx(m)
+	var g := rube_ledge(m)
+	var rear := g + Vector3i(-1, 0, 0)
+	check(ClassDefs.GADGETS.has("grabber") and PlayerController.GIZMOS.has("grabber") and not ClassDefs.shop_item("grabber").is_empty(), "the Scissor Grabber is in the Workshop and the Gizmos pocket")
+	check(rube_place(m, r, "grabber", g + Vector3i(0, -1, 0), Vector3(1, 0, 0)) == "" and m.world.get_cell(g) == Blocks.GRAB_XP, "placed on a ledge, it faces out over the drop")
+	check(m.rube.grabbers.has(g) and int(m.gizmo_team.get(g, -1)) == 0, "the match knows it, and whose it is")
+	check(RubeSystem.drop_cell(m.world, g, Vector3i(1, 0, 0)) == rear, "it sets cheese down on the block behind it")
+	var zone := RubeSystem.zone_box(g, Vector3i(1, 0, 0))
+	check(zone.has_point(Vector3(g) + Vector3(2.5, 0.5, 0.5)) and not zone.has_point(Vector3(g) + Vector3(3.6, 0.5, 0.5)) and not zone.has_point(Vector3(g) + Vector3(-0.5, 0.5, 0.5)),
+		"its sensor zone is the two blocks in front")
+	r.position = Vector3(ARENA) + Vector3(10.5, 0, 10.5)
+	# cheese shot up past it by a spring below, fast and off to one side
+	var spring := ARENA + Vector3i(2, -1, 0)
+	m.world.set_block(spring, Blocks.SPRING)
+	m.gizmo_team[spring] = 0
+	var c := m.spawn_pickup("cheese", Vector3(spring) + Vector3(0.2, 1.6, 0.25), Vector3(1.2, 0, 1.0))
+	var speed_in := 0.0
+	var caught_at := Vector3.ZERO
+	for i in 60:
+		var before := c.vel
+		m.step(DT)
+		if c.rig:
+			speed_in = before.length()
+			caught_at = c.pos
+			break
+	check(c.rig and speed_in > 5.0, "cheese flying up past it is caught, however fast (%.1f blocks/s)" % speed_in)
+	check(absf(caught_at.z - (g.z + 0.5)) > 0.05 and caught_at.x > g.x + 1.0, "off the middle line too (%.2f to one side, %.1f out)" % [caught_at.z - g.z - 0.5, caught_at.x - g.x - 0.5])
+	check(c.vel == Vector3.ZERO and seen.has("scissor_extend"), "its speed is gone the moment the claw has it")
+	run(m, Config.CLAW_OUT + Config.CLAW_IN + 0.05)
+	check(not c.rig and seen.has("scissor_clack") and seen.has("scissor_drop"), "the arm folds back and lets go")
+	check(Vector3i(c.pos.floor()) == rear and Vector2(c.vel.x, c.vel.z).length() < 0.01 and absf(c.vel.y) < 1.5, "over the block behind it, with no sideways speed left (%s)" % str(c.pos - Vector3(g)))
+	# a moment to re-arm, so one piece is never taken twice
+	var hold := Vector3(g) + Vector3(2.0, 0.6, 0.5)
+	var c2 := m.spawn_pickup("cheese", hold, Vector3.ZERO)
+	run(m, 0.1)
+	check(not c2.rig, "it needs a moment to arm again (%.1f s)" % Config.CLAW_COOLDOWN)
+	check(Vector3i(c.pos.floor()) == rear, "the first piece stays where it was put")
+	check(c.express and c.express_n == 2, "spring, then grabber: two Express gizmos (%d)" % c.express_n)
+	m.pickups.erase(c)
+	for i in int(Config.CLAW_COOLDOWN / DT) + 4:
+		if not c2.rig:
+			c2.pos = hold
+			c2.vel = Vector3.ZERO
+		m.step(DT)
+	check(c2.rig, "then it takes the next piece")
+	# broken while it holds cheese: the cheese falls free
+	m.world.set_block(g, Blocks.AIR)
+	check(not c2.rig and m.rube.grabbers.is_empty(), "broken mid-grab, it drops what it held")
+	m.pickups.erase(c2)
+	# onto a conveyor behind it: the hand-off of a vertical run to a level one
+	m.world.set_block(g, Blocks.GRAB_XP)
+	m.gizmo_team[g] = 0
+	var belt := ClassDefs.gadget_block("conveyor", 0, Vector3(-1, 0, 0))
+	for dx in range(-4, 0):
+		m.world.set_block(g + Vector3i(dx, 0, 0), belt)
+		m.gizmo_team[g + Vector3i(dx, 0, 0)] = 0
+	var c3 := m.spawn_pickup("cheese", Vector3(spring) + Vector3(0.2, 1.6, 0.25), Vector3(1.2, 0, 1.0))
+	run(m, 2.0)
+	check(c3.pos.x < rear.x - 0.5 and c3.pos.y > g.y, "set down on a conveyor behind it, the cheese rides away (x %.1f)" % (c3.pos.x - g.x))
+	check(c3.express_n == 3, "spring, grabber, belt: three gizmos (%d)" % c3.express_n)
+	m.pickups.erase(c3)
+	# Moon Cheese is cheese; its timer starts over
+	run(m, Config.CLAW_COOLDOWN)
+	var moon := m.spawn_pickup("moon", hold, Vector3.ZERO)
+	moon.moon_idle = 3.0
+	run(m, 0.1)
+	check(moon.rig and (moon.moon_idle < 0.0 or moon.moon_idle > Config.MOON_IDLE - 1.0), "Moon Cheese is grabbed too, and its timer starts over (%.1f)" % moon.moon_idle)
+	run(m, 1.0)
+	m.pickups.erase(moon)
+	# rats are none of its business
+	var a := arena_rat(m, 1, "scout")
+	seen.clear()
+	a.position = Vector3(g) + Vector3(2.0, 0.2, 0.5)
+	a.vel = Vector3(0, 3, 0)
+	a.on_floor = false
+	run(m, 0.25)
+	check(not seen.has("scissor_extend") and absf(a.vel.x) < 0.01 and (m.rube.grabbers[g] as RubeSystem.Arm).phase == "", "a rat jumping through the zone is ignored")
+	# nothing behind but a wall: it sets the cheese on top of that
+	m.world.set_block(rear, Blocks.STONE)
+	check(RubeSystem.drop_cell(m.world, g, Vector3i(1, 0, 0)) == rear + Vector3i(0, 1, 0), "a wall behind it: the cheese goes on top of the wall")
+	var boxes := GizmoModels.boxes(Blocks.GRAB_XP)
+	check(boxes.size() > 4 and GizmoModels.boxes(Blocks.GRAB_ZN).size() == boxes.size() and IconSheet.IDS.has("grabber") and PawProps.KIND.has("grabber"), "it has a model, an icon and a paw prop")
+	end(m)
+
+
+func test_sticky_hand() -> void:
+	## The Sticky Hand: slaps onto cheese passing its front, reels it in and
+	## flicks it back over the spool. Rats in the air get yanked the same way.
+	## One target is left alone for 1.5 s after each grab.
+	var m := new_match()
+	flat_arena(m, ARENA, 14)
+	var r := arena_rat(m, 0, "scout", Vector3(-1, 3, 0))
+	var seen := rube_fx(m)
+	var h := rube_ledge(m)
+	check(ClassDefs.GADGETS.has("stickyhand") and PlayerController.GIZMOS.has("stickyhand") and not ClassDefs.shop_item("stickyhand").is_empty(), "the Sticky Hand is in the Workshop and the Gizmos pocket")
+	check(rube_place(m, r, "stickyhand", h + Vector3i(0, -1, 0), Vector3(1, 0, 0)) == "" and m.world.get_cell(h) == Blocks.HAND_XP, "placed on a ledge, it faces out over the drop")
+	check(m.rube.hands.has(h) and int(m.gizmo_team.get(h, -1)) == 0, "the match knows it, and whose it is")
+	r.position = Vector3(ARENA) + Vector3(10.5, 0, 10.5)
+	var arm: RubeSystem.Arm = m.rube.hands[h]
+	# cheese falling past the ledge
+	var c := m.spawn_pickup("cheese", Vector3(h) + Vector3(2.0, 2.6, 0.7), Vector3.ZERO)
+	for i in 60:
+		m.step(DT)
+		if c.rig:
+			break
+	check(c.rig and seen.has("sticky_whip"), "cheese falling past is slapped onto")
+	run(m, Config.HAND_WHIP + Config.HAND_REEL + 0.05)
+	check(not c.rig and c.vel.x < -1.0 and c.vel.y > 0.0, "reeled in over the spool and flicked back (%s)" % str(c.vel))
+	check(seen.has("sticky_schlack") and seen.has("sticky_reel") and seen.has("sticky_flick"), "with its slap, reel and flick")
+	run(m, 1.0)
+	check(c.pos.x < h.x and absf(c.pos.y - (h.y + 0.15)) < 0.1, "it lands on the ledge behind the spool (x %.1f)" % (c.pos.x - h.x))
+	check(c.express and c.express_n == 1, "an Express gizmo touch")
+	# the same piece is left alone for a moment; another one is not
+	var hold := Vector3(h) + Vector3(2.0, 0.6, 0.5)
+	seen.clear()
+	for i in 24:
+		c.pos = hold
+		c.vel = Vector3.ZERO
+		m.step(DT)
+	check(not c.rig and not seen.has("sticky_whip"), "the piece it just threw is left alone (%.1f s)" % Config.HAND_TARGET_CD)
+	var c2 := m.spawn_pickup("cheese", hold + Vector3(0, 0, 0.3), Vector3.ZERO)
+	for i in 6:
+		if not c.rig:
+			c.pos = hold
+			c.vel = Vector3.ZERO
+		m.step(DT)
+	check(c2.rig and not c.rig, "a different piece is taken straight away")
+	run(m, 1.0)
+	m.pickups.erase(c2)
+	for i in 45:
+		if not c.rig:
+			c.pos = hold
+			c.vel = Vector3.ZERO
+		m.step(DT)
+		if c.rig:
+			break
+	check(c.rig, "and the first again once its time is up")
+	run(m, 1.0)
+	m.pickups.erase(c)
+	# Moon Cheese
+	run(m, Config.HAND_REST)
+	var moon := m.spawn_pickup("moon_big", hold, Vector3.ZERO)
+	moon.moon_idle = 3.0
+	run(m, 0.1)
+	check(moon.rig and (moon.moon_idle < 0.0 or moon.moon_idle > Config.MOON_IDLE - 1.0), "Moon Cheese is reeled in too, and its timer starts over (%.1f)" % moon.moon_idle)
+	run(m, 1.0)
+	m.pickups.erase(moon)
+	# a rat falling past: yanked sideways toward the spool - the other team's...
+	var e := arena_rat(m, 1, "scout")
+	seen.clear()
+	e.position = Vector3(h) + Vector3(2.0, 0.6, 0.5)
+	e.vel = Vector3(0, -3, 0)
+	e.on_floor = false
+	var x0 := e.position.x
+	var pulled := 0.0
+	for i in 12:
+		m.step(DT)
+		pulled = minf(pulled, e.vel.x)
+	check(seen.count("sticky_whip") == 1 and pulled < -2.0 and e.knock > 0.0, "a rat falling past is yanked up and in toward the spool (%.1f blocks/s)" % pulled)
+	run(m, 0.9)
+	check(e.position.x < h.x + 1.0 and e.on_floor and e.position.y > h.y + 0.9, "and lands up on the ledge (%.1f blocks sideways, %.1f up)" % [x0 - e.position.x, e.position.y - h.y])
+	# ...no stun-lock: the same rat is left alone for a moment
+	seen.clear()
+	for i in 18:
+		e.position = Vector3(h) + Vector3(2.0, 0.6, 0.5)
+		e.vel = Vector3.ZERO
+		e.on_floor = false
+		m.step(DT)
+	check(not seen.has("sticky_whip"), "the same rat is not grabbed again straight away")
+	for i in 60:
+		e.position = Vector3(h) + Vector3(2.0, 0.6, 0.5)
+		e.vel = Vector3.ZERO
+		e.on_floor = false
+		m.step(DT)
+		if seen.has("sticky_whip"):
+			break
+	check(seen.has("sticky_whip") and m.time > 0.0, "but is once %.1f s have passed" % Config.HAND_TARGET_CD)
+	e.position = Vector3(ARENA) + Vector3(-10.5, 0, 10.5)
+	run(m, 0.6)
+	# ...and its own team's (a hand up a shaft). A rat standing in front of it is left alone.
+	m.world.set_block(h + Vector3i(2, -1, 0), Blocks.STONE)
+	var t := arena_rat(m, 0, "scout")
+	t.position = Vector3(h) + Vector3(2.5, 0, 0.5)
+	t.vel = Vector3.ZERO
+	seen.clear()
+	run(m, 0.5)
+	check(t.on_floor and not seen.has("sticky_whip"), "a rat standing in front of it is left alone")
+	t.jump_pressed = true
+	m.step(DT)
+	t.jump_pressed = false
+	run(m, 0.3)
+	check(seen.has("sticky_whip") and t.vel.x < -2.0, "a teammate jumping past is yanked as well (%.1f)" % t.vel.x)
+	# broken while it holds cheese
+	run(m, 2.0)
+	var c3 := m.spawn_pickup("cheese", hold, Vector3.ZERO)
+	for i in 6:
+		m.step(DT)
+		if c3.rig:
+			break
+	m.world.set_block(h, Blocks.AIR)
+	check(not c3.rig and m.rube.hands.is_empty(), "broken mid-grab, it drops what it held")
+	var boxes := GizmoModels.boxes(Blocks.HAND_XP)
+	check(boxes.size() > 3 and GizmoModels.boxes(Blocks.HAND_ZN).size() == boxes.size() and IconSheet.IDS.has("stickyhand") and PawProps.KIND.has("stickyhand"), "it has a model, an icon and a paw prop")
+	end(m)
+
+
+func test_rube_sync() -> void:
+	## Online: the gizmos are blocks, so they arrive with the world; a player's
+	## game finds them (the fans push its own rat there), runs none of the
+	## arms itself, and hears every effect.
+	var m := new_match()
+	flat_arena(m, ARENA, 14)
+	var f := ARENA + Vector3i(-6, 0, 0)
+	m.world.set_block(f, Blocks.FAN_XP)
+	var g := rube_ledge(m)
+	m.world.set_block(g, Blocks.GRAB_XP)
+	m.world.set_block(g + Vector3i(0, 0, 4), Blocks.STONE)
+	m.world.set_block(g + Vector3i(0, 1, 4), Blocks.HAND_ZN)
+	var rep := Match.new()
+	rep.auto_step = false
+	add_child(rep)
+	rep.setup({"mode": "race", "seed": 4242, "goal": 3}, false, true)
+	run(m, 0.05)
+	check(rep.world.apply_snapshot(m.world.snapshot()), "the world goes to a joining player")
+	rep.rube.rescan()
+	check(rep.rube.fans.has(f) and rep.rube.grabbers.has(g) and rep.rube.hands.has(g + Vector3i(0, 1, 4)), "their game finds every fan, grabber and sticky hand in it")
+	check(is_equal_approx(rep.rube.reach(f), m.rube.reach(f)) and rep.rube.reach(f) > 3.0, "and measures the same streams (%.1f)" % rep.rube.reach(f))
+	var mine := rep.spawn_rat(0, "scout", false)
+	check(mine.winds == rep.rube.winds and not mine.winds.is_empty(), "their own rat feels the wind (its game predicts the push)")
+	mine.position = Vector3(f) + Vector3(3.5, 0, 0.5)
+	var x0 := mine.position.x
+	for i in 30:
+		mine.step(DT)
+	check(mine.position.x - x0 > 1.0, "and is pushed along (%.1f blocks)" % (mine.position.x - x0))
+	# a block change from the server: one placed later, one dug up
+	var late := ARENA + Vector3i(4, 0, 4)
+	rep.world.set_block(late, Blocks.FAN_UP)
+	rep.world.set_block(f, Blocks.AIR)
+	check(rep.rube.fans.has(late) and not rep.rube.fans.has(f), "gizmos placed and dug up later are picked up as the blocks change")
+	# a replica never runs the arms: cheese in front of its grabber stays put
+	var p := Match.Pickup.new()
+	p.kind = "cheese"
+	p.pos = Vector3(g) + Vector3(2.0, 0.6, 0.5)
+	rep.pickups.append(p)
+	rep.replica = true
+	rep.rube.step(0.2)
+	check(not p.rig and (rep.rube.grabbers[g] as RubeSystem.Arm).phase == "", "a player's game runs none of the arms itself")
+	rep.pickups.clear()
+	# every effect is one the players' games know how to show
+	for kind: String in ["fan_boost", "scissor_extend", "scissor_clack", "scissor_drop", "sticky_whip", "sticky_schlack", "sticky_reel", "sticky_flick"]:
+		check(RubeView.HOOKS.has(kind), "there is a sound hook for \"%s\"" % kind)
+	check(RubeView.HOOKS.has("fan_idle_loop") and RubeView.HOOKS.has("rube_place"), "and for the fan's hum and for placing one")
+	check(Net.PROTOCOL >= 22, "the network version is new (the block ids changed)")
+	end(rep)
 	end(m)
