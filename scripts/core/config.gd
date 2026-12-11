@@ -53,6 +53,10 @@ const GLOVES_CARRY_SPEED := 0.8    # the carrier walks at this share of its spee
 const GRAB_BREAK_PRESSES := 3      # jump presses that break free...
 const GRAB_BREAK_WINDOW := 1.0     # ...within this many seconds
 const BOT_BREAK_FREE := 3.0        # seconds before a carried bot wriggles free
+const BOT_SPRINGS := 2              # springs a bot keeps in its pack (bought once its gear is paid for; not in a Scrap Race)
+const BOT_SPRING_RESERVE := 10      # ...as long as it keeps this much scrap back
+const BOT_SPRING_RISE := 5          # the highest ledge a bot trusts one spring bounce to reach
+const BOT_GLIDE_MIN := 6.0          # a bot only glides off an edge toward somewhere at least this far away
 const BOT_STAIR_DIRT := 12          # dirt a bot always carries, for building stairs out of pits
 const BOT_PLAN_SLICE := 120       # bots looking for a way round: cells searched per tick, shared by all of them (about 2 ms; was 240)
 ## Additive momentum: springs, conveyors, highways and dashes add to a rat's

@@ -19,8 +19,22 @@ const AVOID_COST := 25.0    # a cell it got stuck at lately
 const DIG_COST := 3.0       # digging through a block (plus its toughness)
 const PILLAR_COST := 3.5    # building straight up on dirt (out of a hole, up a cliff)
 const BRIDGE_COST := 2.5    # a dirt block laid over a gap to walk across
+const SPRING_RIDE_COST := 2.0    # bouncing off a spring already there up onto a ledge
+const SPRING_LAY_COST := 6.0     # laying its own spring into the floor to bounce up a cliff
+const GLIDE_COST := 0.6          # each block flown on the Paper Airplane
+const GLIDE_MAX := 28            # the longest glide it plans (blocks forward)
+const TELE_COST := 3.0           # stepping through one of its team's teleporters
 
 var builds := true          # it carries dirt to pillar and bridge with (bots always do)
+# what else this bot can get about with (set before each search by BotBrain)
+var springs := 0            # springs it carries: lays one into the floor to bounce up a cliff
+var glide_ratio := 0.0      # Paper Airplane: blocks forward per block down (0: no airplane)
+var carrying := false       # cheese in its paws: teleporters won't take it
+var spring_rise := 5        # the highest ledge it trusts a spring to throw it onto
+
+# how the route gets into each special cell (spring, lay_spring, glide, tele);
+# ordinary steps are left out
+var kinds: Array[String] = []
 
 static var stats := [0, 0]   # (searches finished, microseconds spent: for perf checks)
 
@@ -50,11 +64,26 @@ var _lut_solid := PackedByteArray()   # 1: solid to this team's rats
 var _lut_cost := PackedFloat32Array() # stepping into it: an enemy trap
 var _lut_pad := PackedFloat32Array()  # standing on it: an enemy sticky pad
 var _gates := false                   # gates holding gadgets about (rare: then the slow test)
+var _tele := {}                       # this team's teleporter entrances -> their exits (pads are thin: a rat stands in the pad's cell)
 
 
 func _prep() -> void:
 	_data = m.world.data
 	_gates = not m.world.gates.is_empty()
+	_tele.clear()
+	if not carrying:
+		var ins := {}
+		var outs := {}
+		for pad: Array in m.tele_pads():
+			if int(pad[2]) != team:
+				continue
+			if bool(pad[1]):
+				outs[int(pad[4])] = pad[0]
+			else:
+				ins[int(pad[4])] = pad[0]
+		for owner: int in ins:
+			if outs.has(owner):
+				_tele[ins[owner]] = Vector3i(outs[owner])   # (a rat stands in the pad's cell)
 	if _lut_team == team:
 		return
 	_lut_team = team
@@ -159,6 +188,7 @@ var _best := Vector3i.ZERO
 var _best_h := 0.0
 var _expanded := 0
 var _budget := 0
+var _how := {}             # cell -> how the best way found so far gets into it (special moves only)
 var searching := false
 var done := false
 var _reached := false
@@ -180,6 +210,7 @@ func begin(from: Vector3i, goal: AABB, budget := 1500) -> void:
 	_goal = goal
 	_g = {from: 0.0}
 	_came = {}
+	_how = {}
 	_closed = {}
 	_heap = []
 	_seq = 0
@@ -230,6 +261,7 @@ func advance(slice: int) -> bool:
 				_relax(c, c + UP, gcur + 1.2)
 			elif builds and _solid(c + DOWN):
 				_relax(c, c + UP, gcur + PILLAR_COST)
+		_special_moves(c, gcur)
 	stats[1] += Time.get_ticks_usec() - t0
 	if _reached or _heap.is_empty() or _expanded >= _budget:
 		done = true
@@ -238,13 +270,64 @@ func advance(slice: int) -> bool:
 	return done
 
 
-func _relax(c: Vector3i, nb: Vector3i, base: float) -> void:
+func _special_moves(c: Vector3i, gcur: float) -> void:
+	## The ways on that take a gizmo or gear: bounce off a spring (one already
+	## there, or one it lays into the floor) up onto a ledge, glide off an
+	## edge on the Paper Airplane, or step through a teleporter of its team's.
+	var floor_id := _id(c + DOWN)
+	var on_spring := floor_id == Blocks.SPRING
+	if on_spring or (springs > 0 and builds and _layable(c + DOWN)):
+		for d: Vector3i in DIRS:
+			if not on_spring and not (_solid(c + d) and _solid(c + d + UP)):
+				continue   # (laying a spring only pays at a cliff: two blocks or more)
+			for h in range(2, spring_rise + 1):
+				if not _clear(c + UP * h):
+					break
+				var t := c + d + UP * h
+				if _clear(t) and _clear(t + UP) and _solid(t + DOWN):
+					if on_spring:
+						_relax(c, t, gcur + SPRING_RIDE_COST + 0.3 * h, "spring")
+					else:
+						_relax(c, t, gcur + SPRING_LAY_COST + 0.3 * h, "lay_spring")
+					break
+	if glide_ratio > 0.0:
+		for d: Vector3i in DIRS:
+			var n := c + d
+			if not _clear(n) or _held(n) or not _clear(n + UP):
+				continue   # (only off an edge)
+			for k in range(2, GLIDE_MAX + 1):
+				var x := c + d * k
+				x.y = c.y - int(float(k) / glide_ratio)
+				if x.y < 1 or not VoxelWorld.in_bounds(x) or not _clear(x) or not _clear(x + UP):
+					break   # (flown into something: no landing this way)
+				if _solid(x + DOWN):
+					if k >= 3:
+						_relax(c, x, gcur + 2.0 + GLIDE_COST * k, "glide")
+					break
+	if _tele.has(c):
+		var out: Vector3i = _tele[c]
+		if VoxelWorld.in_bounds(out) and _clear(out):
+			_relax(c, out, gcur + TELE_COST, "tele")
+
+
+func _layable(c: Vector3i) -> bool:
+	## A floor block a spring can be laid into (as Match allows), outside a base.
+	var id := _id(c)
+	return (id == Blocks.DIRT or id == Blocks.GRASS or id == Blocks.STONE or id == Blocks.BRICK or id == Blocks.ICE) \
+		and not m.world.has_micro(c) and not MapGenerator.in_any_base(c, 0.5)
+
+
+func _relax(c: Vector3i, nb: Vector3i, base: float, how := "") -> void:
 	if _closed.has(nb):
 		return
 	var ng := base + _penalty(nb)
 	if ng < float(_g.get(nb, 1e18)):
 		_g[nb] = ng
 		_came[nb] = c
+		if how != "":
+			_how[nb] = how
+		else:
+			_how.erase(nb)
 		_seq += 1
 		_push(_heap, [ng + _h(nb, _goal) * 1.2, _seq, nb])
 
@@ -253,11 +336,13 @@ func route() -> Array[Vector3i]:
 	## The finished search's route: into the goal, or (out of budget) to the
 	## cell it got nearest the goal. Empty: nowhere better to go.
 	var out: Array[Vector3i] = []
+	kinds.clear()
 	if _best == _from:
 		return out
 	var c2: Vector3i = _best
 	while c2 != _from:
 		out.push_front(c2)
+		kinds.push_front(String(_how.get(c2, "")))
 		c2 = _came[c2]
 	return out
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Bots use springs, the Paper Airplane and teleporters (`a1-sauce`)
+
+| Change | Files |
+|---|---|
+| Route finder: bounce off springs in the world, lay a spring at the foot of a 2-5 high cliff, glide off edges on the Paper Airplane, step through the team's teleporters (not with cheese) | `scripts/actors/bot_path.gd` (`_special_moves`, `kinds`) |
+| Bots follow those moves; without a plan they lay a spring at a tall wall instead of pillaring, and glide off lava, chasms and long drops when there is somewhere to land | `scripts/actors/bot_brain.gd` (`_follow_special`, `_spring_up`, `_glide_off`, `_wings`) |
+| Bots save for a jetpack or a Paper Airplane (half each) and keep 2 springs (not in a Scrap Race or the Menagerie) | `bot_brain.gd` `_shop`, `Config.BOT_SPRINGS`, `BOT_SPRING_RESERVE`, `BOT_SPRING_RISE`, `BOT_GLIDE_MIN` |
+| Tests `bots_plan_with_gizmos`, `bots_use_springs_and_airplane` | `tests/test_runner.gd` |
+
 ## Unreleased - Moon Cheese bounces off every spring and belt; slippery ice (`a1-sauce`)
 
 | Change | Files |

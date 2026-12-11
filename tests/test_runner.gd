@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -1620,10 +1620,170 @@ func test_bots_find_a_way_home() -> void:
 		end(m)
 
 
+func brain_of(m: Match, r: Rat) -> BotBrain:
+	for b: BotBrain in m.bots:
+		if b.rat == r:
+			return b
+	return null
+
+
+func gizmo_yard(m: Match) -> void:
+	## A walled yard high above the map to plan routes in: stone floor at y 39,
+	## air above it, bedrock round the edge.
+	for x in range(18, 62):
+		for z in range(4, 17):
+			m.world.set_block(Vector3i(x, 39, z), Blocks.STONE)
+			for y in range(40, 58):
+				var edge := x == 18 or x == 61 or z == 4 or z == 16
+				m.world.set_block(Vector3i(x, y, z), Blocks.BEDROCK if edge else Blocks.AIR)
+
+
+func test_bots_plan_with_gizmos() -> void:
+	## The route finder bounces off springs (one there, or one it lays),
+	## glides on the Paper Airplane and steps through its team's teleporters.
+	var m := new_match({"seed": 4242})
+	var p := BotPath.new(m, 0)
+	p.builds = false
+	var goal := AABB(Vector3(40, 44, 9), Vector3(3, 2, 3))
+	# a bedrock plateau 4 high: no way up without a spring
+	var plateau := func() -> void:
+		gizmo_yard(m)
+		for x in range(36, 50):
+			for z in range(5, 16):
+				for y in range(40, 44):
+					m.world.set_block(Vector3i(x, y, z), Blocks.BEDROCK)
+	plateau.call()
+	var r := p.find(Vector3i(30, 40, 10), goal, 6000)
+	check(not goal.has_point(Vector3(r[-1]) + Vector3(0.5, 0.3, 0.5)) if not r.is_empty() else true, "no spring, no dirt: it can't get up the plateau")
+	m.world.set_block(Vector3i(35, 39, 10), Blocks.SPRING)
+	r = p.find(Vector3i(30, 40, 10), goal, 6000)
+	check(not r.is_empty() and goal.has_point(Vector3(r[-1]) + Vector3(0.5, 0.3, 0.5)) and p.kinds.has("spring"), "a spring at the foot: it plans to bounce up (%s)" % str(p.kinds))
+	m.world.set_block(Vector3i(35, 39, 10), Blocks.STONE)
+	p.builds = true
+	p.springs = 1
+	r = p.find(Vector3i(30, 40, 10), goal, 6000)
+	check(p.kinds.has("lay_spring"), "carrying a spring: it plans to lay one rather than pillar up (%s)" % str(p.kinds))
+	p.springs = 0
+	r = p.find(Vector3i(30, 40, 10), goal, 6000)
+	check(not p.kinds.has("lay_spring") and not r.is_empty(), "without one it pillars up as before")
+	# a ledge 6 up, a long drop and the goal far off: the airplane
+	gizmo_yard(m)
+	for x in range(19, 31):
+		for y in range(40, 46):
+			m.world.set_block(Vector3i(x, y, 10), Blocks.BEDROCK)
+	p.builds = false
+	var far := AABB(Vector3(44, 40, 9), Vector3(6, 2, 3))
+	r = p.find(Vector3i(29, 46, 10), far, 6000)
+	check(not p.kinds.has("glide"), "no airplane: no glide")
+	p.glide_ratio = 3.0
+	r = p.find(Vector3i(29, 46, 10), far, 6000)
+	check(p.kinds.has("glide") and far.has_point(Vector3(r[-1]) + Vector3(0.5, 0.3, 0.5)) or p.kinds.has("glide") and r[-1].x > 40, "with one it glides off the ledge (%s, to %s)" % [str(p.kinds), str(r[-1]) if not r.is_empty() else "-"])
+	p.glide_ratio = 0.0
+	# teleporters: a bedrock wall all the way across, a team set either side
+	gizmo_yard(m)
+	for z in range(5, 16):
+		for y in range(40, 57):
+			m.world.set_block(Vector3i(40, y, z), Blocks.BEDROCK)
+	var tr := m.spawn_rat(0, "builder", false)
+	tr.gadgets["teleporter"] = 2
+	tr.position = Vector3(33.5, 40, 10.5)
+	check(m.try_place_gadget(tr, Vector3i(34, 40, 10), "teleporter") == "", "entrance placed")
+	tr.position = Vector3(45.5, 40, 10.5)
+	check(m.try_place_gadget(tr, Vector3i(46, 40, 10), "teleporter") == "", "exit placed")
+	var over := AABB(Vector3(48, 40, 9), Vector3(3, 2, 3))
+	r = p.find(Vector3i(30, 40, 10), over, 6000)
+	check(p.kinds.has("tele") and over.has_point(Vector3(r[-1]) + Vector3(0.5, 0.3, 0.5)), "through the team's teleporter (%s)" % str(p.kinds))
+	p.carrying = true
+	r = p.find(Vector3i(30, 40, 10), over, 6000)
+	check(not p.kinds.has("tele"), "but never with cheese in its paws")
+	var foe := BotPath.new(m, 1)
+	foe.builds = false
+	r = foe.find(Vector3i(30, 40, 10), over, 6000)
+	check(not foe.kinds.has("tele"), "and never through the other team's")
+	# a bot walks that route: onto the pad, waits, comes out the far side
+	var bot := m.spawn_rat(0, "scout", true)
+	bot.gear = "shield"
+	bot.position = Vector3(31.5, 40, 10.5)
+	var b := brain_of(m, bot)
+	p.carrying = false
+	b.path = p.find(Vector3i(31, 40, 10), over, 6000)
+	b.path_kinds = p.kinds.duplicate()
+	b.path_i = 0
+	b.path_mode = b.mode
+	b.retarget_t = 99.0
+	var crossed := false
+	for i in int(5.0 / DT):
+		m.step(DT)
+		crossed = crossed or bot.position.x > 41.0
+	check(crossed, "a bot following it steps through the teleporter (at %s)" % str(bot.position.floor()))
+	end(m)
+
+
+func test_bots_use_springs_and_airplane() -> void:
+	## A bot really does it: bounces out of a pit off a spring it lays, and
+	## glides home over a deep moat on its Paper Airplane.
+	var m := new_match({"seed": 4242})
+	var ap := Vector3i(MapGenerator.approach_point(0).floor())
+	var g := MapGenerator.GROUND
+	# a pit 4 deep with bedrock sides, a stone floor, just outside the base
+	var pit := ap + Vector3i(8, 0, 0)
+	for x in range(pit.x - 1, pit.x + 2):
+		for z in range(pit.z - 1, pit.z + 2):
+			for y in range(g - 5, g + 3):
+				var side := x != pit.x or z != pit.z
+				var id := Blocks.AIR
+				if y == g - 5:
+					id = Blocks.STONE
+				elif side and y < g:
+					id = Blocks.BEDROCK
+				m.world.set_block(Vector3i(x, y, z), id)
+	var bot := m.spawn_rat(0, "scout", true)
+	bot.gear = "shield"   # (no jetpack to fly out with)
+	bot.gadgets["spring"] = 1
+	bot.position = Vector3(pit.x + 0.5, g - 4, pit.z + 0.5)
+	bot.carried = 1
+	var start := m.scores[0]
+	var sprung := false
+	var t := 0.0
+	while t < 30.0 and m.scores[0] == start:
+		m.step(DT)
+		t += DT
+		sprung = sprung or m.world.get_cell(Vector3i(pit.x, g - 5, pit.z)) == Blocks.SPRING
+	check(sprung and int(bot.gadgets.get("spring", 0)) == 0, "it lays its spring in the pit floor")
+	check(m.scores[0] > start, "bounces out and banks the cheese (%.0f s, at %s)" % [t, str(bot.position.floor())])
+	end(m)
+	# on top of a tall tower out in the open, with a Paper Airplane: it glides down toward home
+	m = new_match({"seed": 4242})
+	var tw := ap + Vector3i(18, 0, 0)
+	for x in range(tw.x - 1, tw.x + 2):
+		for z in range(tw.z - 1, tw.z + 2):
+			for y in range(g, g + 12):
+				m.world.set_block(Vector3i(x, y, z), Blocks.BEDROCK)
+			for y in range(g + 12, g + 15):
+				m.world.set_block(Vector3i(x, y, z), Blocks.AIR)
+	bot = m.spawn_rat(0, "scout", true)
+	bot.gear = "glider"
+	bot.position = Vector3(tw.x + 0.5, g + 12, tw.z + 0.5)
+	bot.carried = 1
+	start = m.scores[0]
+	var glided := false
+	var dirt_before := int(bot.mats["dirt"])
+	t = 0.0
+	while t < 40.0 and m.scores[0] == start:
+		m.step(DT)
+		t += DT
+		glided = glided or bot.gliding
+	check(glided, "it glides over the moat")
+	check(m.scores[0] > start, "and banks the cheese (%.0f s)" % t)
+	check(not bot.glider_open or not bot.on_floor, "the wings fold once it has landed")
+	end(m)
+
+
 func test_bot_gear_and_dash() -> void:
 	var m := new_match({"seed": 4242})
 	var bot := m.spawn_rat(0, "digger", true)
 	bot.scrap = 20
+	brain_of(m, bot).pref_gear = "jetpack"
 	run(m, 0.5)
 	check(bot.gear == "jetpack" and bot.scrap == 20 - ClassDefs.price(bot.cls, "jetpack", false), "a bot at base with enough scrap buys a jetpack")
 	# dropped into a deep shaft next to home while carrying cheese, it jets out

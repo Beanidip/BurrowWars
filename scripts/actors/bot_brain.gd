@@ -53,6 +53,11 @@ var plan_cd := 0.0
 var _prog_t := 0.0
 var _prog_pos := Vector3.ZERO
 var _dug := false                 # dug something since the last progress check (that's progress too)
+var path_kinds: Array[String] = []   # how each cell of the route is reached ("" walking; spring, lay_spring, glide, tele)
+var pref_gear := "jetpack"        # the gear it saves up for: half the bots fly a jetpack, half a Paper Airplane
+var _spring_t := 0.0              # just bounced off a spring: steer onto the ledge, don't pillar
+var _glide_t := 0.0               # gliding on purpose: wings open until it has landed
+var _glide_dir := Vector3.ZERO
 
 
 func _init(p_match: Match, p_rat: Rat, p_seed: int) -> void:
@@ -62,6 +67,7 @@ func _init(p_match: Match, p_rat: Rat, p_seed: int) -> void:
 	jitter = rng.randf_range(0.0, 1000.0)
 	stuck_pos = rat.position
 	planner = BotPath.new(m, rat.team)
+	pref_gear = "glider" if rng.randf() < 0.5 else "jetpack"
 
 
 func start_errand(kind: String, seconds: float, who: int) -> void:
@@ -77,7 +83,12 @@ func think(dt: float) -> void:
 	rat.wish = Vector3.ZERO
 	rat.jump_held = false
 	rat.down_held = false
+	_spring_t = maxf(0.0, _spring_t - dt)
+	_wings(dt)
 	if rat.stun > 0.0 or rat.knock > 0.0:
+		return
+	if _glide_t > 0.0 and not rat.on_floor:
+		_steer_glide()
 		return
 	if _dodge_meteor():
 		return
@@ -601,9 +612,14 @@ func _shop() -> void:
 	## out of their own pocket - the shared pool is left to the players.
 	if m.free_mode or not m.can_shop(rat):
 		return
-	if rat.gear == "" and rat.scrap >= m.price(rat, "jetpack"):
-		m.try_buy(rat, "jetpack")
+	if rat.gear == "" and rat.scrap >= m.price(rat, pref_gear):
+		m.try_buy(rat, pref_gear)
 		return
+	# a couple of springs to bounce up cliffs with (never out of a Scrap
+	# Race's points or a colony's tool money, and only once the gear is paid for)
+	if rat.gear != "" and not m.scrap_race and not m.menagerie.on and int(rat.gadgets.get("spring", 0)) < Config.BOT_SPRINGS \
+			and rat.scrap >= m.price(rat, "spring") + Config.BOT_SPRING_RESERVE:
+		m.try_buy(rat, "spring")
 	if m.menagerie.on:
 		var want := _next_upgrade()
 		if want != "" and rat.scrap >= m.price(rat, want) + Config.BOT_MM_RESERVE:
@@ -856,7 +872,10 @@ func _climb(c: Vector3i, dir: Vector3i) -> bool:
 			rat.jump_pressed = true
 		_walk(dir)
 		return true
-	# taller: build up under itself (jump, then dirt into the cell it left)
+	# taller: bounce up it off a spring if it carries one, else build up
+	# under itself (jump, then dirt into the cell it left)
+	if _spring_up(c, dir):
+		return true
 	if rat.on_floor:
 		rat.jump_pressed = true
 	elif rat.vel.y < 2.0 and not _solid(c + DOWN) and absf(rat.position.y - floorf(rat.position.y)) > 0.05:
@@ -897,6 +916,8 @@ func _step_down(c: Vector3i, dir: Vector3i) -> void:
 		_dig(ahead)
 		return
 	var lower := ahead + DOWN
+	if rat.on_floor and not _solid(lower) and not _solid(lower + DOWN * 2) and not _solid(lower + DOWN * 4) and _glide_off(dir):
+		return   # (a long way down and further on: glide it)
 	if _is_lava(lower) or _is_lava(lower + DOWN):
 		_step_level(dir)
 		return
@@ -921,6 +942,8 @@ func _step_level(dir: Vector3i) -> void:
 	var chasm := not _solid(below) and not _solid(below + DOWN) and not _solid(below + DOWN * 2)
 	# carrying cheese home, any gap is worth bridging rather than dropping into
 	var gap := mode == "home" and not _solid(below) and rat.feet_cell().y >= MapGenerator.GROUND - 1
+	if (_is_lava(below) or chasm) and rat.on_floor and _glide_off(dir, true):
+		return   # (a long way to go and a drop or lava ahead: fly over it)
 	if _is_lava(below) or ((chasm or gap) and rat.on_floor):
 		m.try_place_mat(rat, below, "dirt")   # bridge hazards, holes and deep drops
 	# a long clear run: dash (bots manage stamina like anyone)
@@ -1035,6 +1058,10 @@ func _plan() -> void:
 	## replanning at once never stall a frame). It keeps going the simple way
 	## meanwhile.
 	if not planner.searching:
+		planner.springs = int(rat.gadgets.get("spring", 0))
+		planner.glide_ratio = _glide_ratio()
+		planner.carrying = rat.carried > 0
+		planner.spring_rise = Config.BOT_SPRING_RISE
 		planner.begin(rat.feet_cell(), _goal_zone())
 		path_mode = mode
 	var share: Array = m.get_meta("bot_plan_share", [-1.0, 0])
@@ -1052,6 +1079,7 @@ func _plan() -> void:
 	if path_mode != mode:
 		return   # (its errand changed while it looked: never mind)
 	path = planner.route()
+	path_kinds = planner.kinds.duplicate()
 	path_i = 0
 	path_stuck = 0.0
 	if path.is_empty():
@@ -1126,6 +1154,9 @@ func _follow_path(dt: float) -> bool:
 		path.clear()
 		return false
 	var w := path[path_i]
+	var how := path_kinds[path_i] if path_i < path_kinds.size() else ""
+	if how != "":
+		return _follow_special(how, c, w, dt)
 	if absi(c.x - w.x) + absi(c.z - w.z) > 2 or c.y - w.y > BotPath.MAX_DROP + 1 or w.y - c.y > 2:
 		path.clear()      # knocked off it: plan again
 		want_plan = true
@@ -1165,3 +1196,181 @@ func _follow_path(dt: float) -> bool:
 	else:
 		_step_level(dir)
 	return true
+
+
+# ---------------------------------------------------------------- gizmos and gear on the way
+
+func _glide_ratio() -> float:
+	## Blocks a Paper Airplane flies forward for each block it sinks, with a
+	## margin (0: no airplane).
+	if rat.gear != "glider":
+		return 0.0
+	return Config.GLIDER_SPEED / maxf(0.1, rat.glide_sink()) * 0.8
+
+
+func _wings(dt: float) -> void:
+	## The Paper Airplane opens only for a glide it means to take, and folds
+	## once it has landed (open, every hop would turn into a glide).
+	if rat.gear != "glider":
+		_glide_t = 0.0
+		return
+	if _glide_t > 0.0 and rat.on_floor:
+		_glide_t = maxf(0.0, _glide_t - dt)
+	var want := _glide_t > 0.0
+	if rat.glider_open != want:
+		rat.gear_pressed = true
+
+
+func _glide_off(dir: Vector3i, level := false) -> bool:
+	## At an edge (a long drop, or lava): fly off it when it is going a fair
+	## way and the glide lands somewhere (`level`: across a gap, landing no
+	## lower than it could step down). false: no airplane, or not worth it.
+	if rat.gear != "glider":
+		return false
+	var goal := target
+	if mode == "home" or mode == "raid":
+		goal = MapGenerator.base_zone(rat.team if mode == "home" else 1 - rat.team).get_center()
+	var d := goal - rat.position
+	if Vector2(d.x, d.z).length() < Config.BOT_GLIDE_MIN or d.y > 0.5:
+		return false
+	var land := _glide_landing(dir)
+	if land.y < 0 or (level and land.y < rat.feet_cell().y - BotPath.MAX_DROP):
+		return false
+	_start_glide(Vector3(dir))
+	return true
+
+
+func _glide_landing(dir: Vector3i) -> Vector3i:
+	## Where a glide straight off along dir comes down (y < 0: it would fly
+	## into something first).
+	var ratio := _glide_ratio()
+	if ratio <= 0.0:
+		return Vector3i(-1, -1, -1)
+	var c := rat.feet_cell()
+	for k in range(1, BotPath.GLIDE_MAX + 1):
+		var x := c + dir * k
+		x.y = c.y - int(float(k) / ratio)
+		if not VoxelWorld.in_bounds(x) or _solid(x) or _solid(x + UP):
+			return Vector3i(-1, -1, -1)
+		if _solid(x + DOWN):
+			return x if k >= 2 else Vector3i(-1, -1, -1)
+	return Vector3i(-1, -1, -1)
+
+
+func _start_glide(dir: Vector3) -> void:
+	_glide_t = 0.5
+	_glide_dir = dir.normalized()
+	rat.wish = _glide_dir
+	_face(_glide_dir)
+	if rat.on_floor:
+		rat.jump_pressed = true   # (a hop off the edge: the wings catch the fall)
+
+
+func _steer_glide() -> void:
+	## In the air on the airplane: bank toward the target, or along the
+	## planned line if there's one.
+	var to := target - rat.position
+	var flat := Vector3(to.x, 0.0, to.z)
+	var aim := flat.normalized() if flat.length() > 1.0 else _glide_dir
+	if aim.length() < 0.1:
+		aim = Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
+	rat.wish = aim
+	_face(aim)
+
+
+func _spring_up(c: Vector3i, dir: Vector3i) -> bool:
+	## A cliff too tall to hop: lay a spring into the floor and bounce up it
+	## (then keep pushing at the ledge). false: no spring, or the floor won't take one.
+	if m.world.get_cell(c + DOWN) == Blocks.SPRING or _spring_t > 0.0:
+		_spring_t = maxf(_spring_t, 0.2)
+		_walk(dir)
+		if rat.on_floor:
+			rat.jump_pressed = true   # (hop: the landing on the spring throws us up)
+		return true
+	if int(rat.gadgets.get("spring", 0)) <= 0 or not rat.on_floor:
+		return false
+	var h := 0
+	while h < Config.BOT_SPRING_RISE + 1 and _solid(c + dir + UP * (h + 1)):
+		h += 1
+	if h > Config.BOT_SPRING_RISE:
+		return false   # (too tall for one bounce)
+	if m.try_place_gadget(rat, c + DOWN, "spring", Vector3(dir), -1.0, true) != "":
+		return false
+	_spring_t = 1.5
+	_walk(dir)
+	rat.jump_pressed = true
+	return true
+
+
+func _follow_special(how: String, c: Vector3i, w: Vector3i, dt: float) -> bool:
+	## The route's next cell needs a gizmo or gear: a spring (one there, or one
+	## we lay), a glide, or a teleporter.
+	target = Vector3(w) + Vector3(0.5, 0.0, 0.5)
+	var from := path[path_i - 1] if path_i > 0 else c
+	var flat := Vector3(w.x - from.x, 0, w.z - from.z)
+	var dir := Vector3i(signi(int(flat.x)), 0, signi(int(flat.z)))
+	match how:
+		"spring", "lay_spring":
+			if c.y >= w.y - 0.5 and absi(c.x - w.x) + absi(c.z - w.z) <= 1 and rat.on_floor:
+				path_i += 1   # (up there)
+				return true
+			if rat.on_floor and c == from and m.world.get_cell(c + DOWN) != Blocks.SPRING:
+				if how == "spring" or not _spring_up(c, dir):
+					_give_up_on(w)
+					return false
+				path_stuck = 0.0
+				return true
+			if rat.on_floor and c != from and c.y < w.y - 1:
+				target = Vector3(from) + Vector3(0.5, 0.0, 0.5)   # (fell off it: back to the spring)
+				_step_level(Vector3i(signi(from.x - c.x), 0, signi(from.z - c.z)) if from.x != c.x else Vector3i(0, 0, signi(from.z - c.z)))
+				path_stuck += dt
+				if path_stuck > 4.0:
+					_give_up_on(w)
+				return true
+			_spring_t = maxf(_spring_t, 0.3)
+			_walk(dir)
+			if rat.on_floor:
+				rat.jump_pressed = true
+			return true
+		"glide":
+			if rat.on_floor and _glide_t <= 0.0 and c == from:
+				_start_glide(Vector3(dir))
+				return true
+			if rat.on_floor and c != from:
+				# landed: near enough the planned spot, carry on from there
+				for k in range(path_i, mini(path.size(), path_i + 6)):
+					if absi(path[k].x - c.x) + absi(path[k].z - c.z) <= 3 and absi(path[k].y - c.y) <= 2:
+						path_i = k + 1
+						path_stuck = 0.0
+						return true
+				path.clear()
+				want_plan = true
+				return false
+			if not rat.on_floor:
+				path_stuck = 0.0
+				_steer_glide()
+				return true
+			_walk(dir)
+			return true
+		"tele":
+			if c == w:
+				path_i += 1
+				return true
+			if c == from:
+				rat.wish = Vector3.ZERO   # (on the entrance pad: wait to be sent)
+				path_stuck = minf(path_stuck, 2.0) if path_stuck < 8.0 else path_stuck
+				path_stuck += dt
+				if path_stuck > 8.0:
+					_give_up_on(w)
+				return true
+			target = Vector3(from) + Vector3(0.5, 0.0, 0.5)
+			var to := Vector3(from) - Vector3(c)
+			_step_level(Vector3i(signi(int(to.x)), 0, 0) if to.x != 0 else Vector3i(0, 0, signi(int(to.z))))
+			return true
+	return false
+
+
+func _give_up_on(w: Vector3i) -> void:
+	planner.avoid[w] = 20.0
+	path.clear()
+	want_plan = true

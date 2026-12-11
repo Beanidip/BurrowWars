@@ -822,6 +822,19 @@ Player rules in `docs/GAME_DESIGN.md` "Capture the Cheese".
   `start_errand("escort", BOT_ESCORT_TIME 15 s, rat.id)`; **Defend** sends one bot
   `start_errand("home", ...)` (`Pings`, lines around 200-218). Bots also chase Wind-up Decoys
   (`WINDUP_CHASE`), fall for Cheese Decoys and use the Setup Phase kit (`SETUP_BOT_KIT`).
+- **Gizmos and gear on the way** (`BotPath._special_moves`, `BotBrain._follow_special`): the
+  route finder also bounces off a spring already in the world (`"spring"`), lays one of its own into
+  a stone/dirt/grass/brick/ice floor at the foot of a cliff 2-`BOT_SPRING_RISE` (5) high
+  (`"lay_spring"`, cheaper than pillaring), glides off an edge on the Paper Airplane
+  (`"glide"`, a straight line at `glide_ratio` blocks forward per block down, up to `GLIDE_MAX`
+  28) and steps through its team's teleporters (`"tele"`, never while carrying cheese).
+  `BotPath.kinds` runs parallel to the route. Without a plan, `_climb` lays a spring
+  (`_spring_up`) before pillaring, and `_step_level` / `_step_down` glide off a lava pool, a
+  chasm or a long drop when `_glide_landing` finds somewhere to land and home is at least
+  `BOT_GLIDE_MIN` (6) away. The wings open only for a glide it means (`_wings`). Shopping: each bot
+  saves for a jetpack or a Paper Airplane (`pref_gear`, half each), then keeps `BOT_SPRINGS` (2)
+  springs while it has `BOT_SPRING_RESERVE` (10) scrap left over (not in a Scrap Race or the
+  Menagerie). Tests `bots_plan_with_gizmos`, `bots_use_springs_and_airplane`.
 - Bots do **not** use class abilities, siege machines, Mobile TNT, the chisel or the pantograph
   (`docs/KNOWN_ISSUES.md`). Menagerie bots fight with the wrench and Pump Gun
   (`MenagerieSystem._bot_fight`, run from the Menagerie's step whenever a machine is within 9
