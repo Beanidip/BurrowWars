@@ -98,6 +98,8 @@ On Windows: `BurrowWars.exe --headless -- --server`.
 | `--round-break S` | 15 | Seconds between a win and the next map. |
 | `--lobby S` | 30 | Seconds in the playground before each round (the countdown only runs while someone is connected). `0` = no lobby. Ignored with `--free`. |
 | `--no-moon` | off | No Celestial Moon Cheese drops (on by default in Cheese Race and Scrap Race). `--mutators no_moon` does the same. |
+| `--no-map-cheese` | off | No cheese blocks in the ground, so Moon Cheese is the only cheese (Cheese Race / Scrap Race; ignored when Moon Cheese is off). |
+| `--start-scrap N` | 6 | Scrap each rat starts with (0-300). |
 | `--seed N` | random | Fix the first map (later rounds are random). |
 | `--free` | off | Run Free Build instead of Cheese Race. |
 | `--map FILE` | none | Start every round on a saved/exported `.bwmap` (from Esc > Export map) instead of a new map. |

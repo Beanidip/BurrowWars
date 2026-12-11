@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Game Setup: Starting scrap slider, Cheese in the ground (`a1-sauce`)
+
+| Change | Files |
+|---|---|
+| **Starting scrap** slider on the setup page (beside Bot skill): 0-300 scrap for every rat, bots and late joiners too, remembered per mode (default 6; Menagerie 50) | `main_menu.gd` (`StartScrap`, `start_scrap`, `_setting_pair`), `Match.start_scrap()`, `Config.START_SCRAP`, `START_SCRAP_MAX`, `start_scrap_default`, `menagerie.gd` `kit` |
+| **Cheese in the ground** tick box beside Moon Cheese (Cheese Race, Scrap Race): untick it for a game where Moon Cheese is the only cheese. One of the two always stays ticked | `main_menu.gd` (`MapCheese`), `Match.map_cheese()`, `Match.setup` |
+| Dedicated server flags `--start-scrap N`, `--no-map-cheese` | `scripts/net/dedicated_server.gd`, `docs/MULTIPLAYER.md` |
+| Tests: `setup_cheese_and_scrap`; setup-page checks in the smoke test | `tests/test_runner.gd`, `tests/smoke_runner.gd` |
+
 ## Unreleased - Shorter machine sight; Mobile TNT spares team walls (`a1-sauce`)
 
 | Change | Files |

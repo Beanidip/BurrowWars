@@ -11,6 +11,9 @@ extends Node
 ##         [--mutators meteors]          (match options, comma-separated: see Mutators.LIST)
 ##         [--no-moon]                   (no Celestial Moon Cheese drops in Cheese Race / Scrap Race;
 ##                                        also `--mutators no_moon`)
+##         [--no-map-cheese]             (no cheese blocks in the ground: a Moon-Cheese-only game;
+##                                        ignored when Moon Cheese is off)
+##         [--start-scrap 6]             (scrap each rat starts with, 0-300; default 6)
 ##         [--lobby 30]                  (seconds in the playground before each round; 0 = none)
 ##         [--map path/to/saved.bwmap]   (every round then starts on that map)
 ##         [--transport ws]              (WebSocket on TCP instead of ENet on UDP:
@@ -52,10 +55,10 @@ static func parse_args() -> Dictionary:
 		var a: String = args[i]
 		if a.begins_with("--") and a.length() > 2:
 			var key := a.substr(2)
-			if key in ["server", "free", "no-status", "no-moon"]:
+			if key in ["server", "free", "no-status", "no-moon", "no-map-cheese"]:
 				out[key] = true
 			elif key in ["mode", "mutators", "port", "name", "goal", "team-size", "skill", "seed", "round-break", "lobby", "map",
-					"transport", "tls-cert", "tls-key", "status-port", "log-every", "admin-password"] and i + 1 < args.size():
+					"transport", "tls-cert", "tls-key", "status-port", "log-every", "admin-password", "start-scrap"] and i + 1 < args.size():
 				out[key] = args[i + 1]
 				i += 1
 		i += 1
@@ -204,6 +207,8 @@ func _settings() -> Dictionary:
 		"bot_rest": [7.0, 3.0, 0.0][skill],
 		"server_name": _server_name(),
 		"moon_cheese": not bool(options.get("no-moon", false)) and not ("no_moon" in String(options.get("mutators", "")).split(",", false)),
+		"map_cheese": not bool(options.get("no-map-cheese", false)),
+		"start_scrap": clampi(int(options.get("start-scrap", Config.START_SCRAP)), 0, Config.START_SCRAP_MAX),
 	}
 
 

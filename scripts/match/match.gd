@@ -245,8 +245,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		menagerie.cave_slots = CavernFields.generate(world, map_seed)
 	else:
 		MapGenerator.generate(world, map_seed, need)
-	if capture.on and not replica:
-		_clear_cheese()   # (Capture the Cheese: the wheels are the only cheese there is)
+	if (capture.on or not map_cheese()) and not replica:
+		_clear_cheese()   # (Capture the Cheese: the wheels are the only cheese there is; or a Moon-Cheese-only game)
 	index_world()
 	if not replica:
 		moon.prepare()   # (Celestial Moon Cheese: the drop spots, now the map exists)
@@ -260,9 +260,26 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		settings.get("mode", "race"), map_seed, goal, world.cheese_cells.size()])
 
 
+func start_scrap() -> int:
+	## Scrap each rat starts with: the setup page's choice, else the mode's usual amount.
+	var mode := "menagerie" if menagerie.on else String(settings.get("mode", "race"))
+	if free_mode or lobby:
+		return Config.START_SCRAP
+	return clampi(int(settings.get("start_scrap", Config.start_scrap_default(mode))), 0, Config.START_SCRAP_MAX)
+
+
+func map_cheese() -> bool:
+	## Cheese blocks in the ground (off: a Moon-Cheese-only game). Only Cheese
+	## Race and Scrap Race offer the choice; never off without Moon Cheese.
+	var mode := String(settings.get("mode", "race"))
+	if mode != "race" and mode != "scrap":
+		return true
+	return bool(settings.get("map_cheese", true)) or not moon.on
+
+
 func _clear_cheese() -> void:
-	## Capture the Cheese: no loose cheese on the map (a themed arena or an
-	## imported map may have some); every cheese block turns back to dirt.
+	## Capture the Cheese, or "Cheese in the ground" unticked: no cheese blocks
+	## on the map; every cheese block turns back to dirt.
 	for c: Vector3i in world.cheese_cells.keys():
 		world.set_block(c, Blocks.DIRT)
 
@@ -405,7 +422,7 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 	if is_bot:
 		rat.hat = bot_hat(rat)
 	rat.name = "Rat%d" % rat.id
-	rat.scrap = 6
+	rat.scrap = start_scrap()
 	if free_mode:
 		rat.flying = false
 		rat.free_build = true

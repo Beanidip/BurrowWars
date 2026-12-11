@@ -193,6 +193,8 @@ BurrowWars.exe --headless -- --server        # from an exported build
 | `--mode` | `race`, `scrap` or `capture_the_cheese` (aliases `ctc`, `capture`). Anything else (including `menagerie`) logs a warning and runs Cheese Races. Dedicated servers do not run the Menagerie or themed arenas. |
 | `--free` | Free Build (flag); overrides `--mode`, no lobby |
 | `--no-moon` | No Celestial Moon Cheese drops (they're on by default in Cheese Race and Scrap Race); `--mutators no_moon` does the same |
+| `--no-map-cheese` | No cheese blocks in the ground: a Moon-Cheese-only Cheese Race / Scrap Race (ignored when Moon Cheese is off) |
+| `--start-scrap N` | Scrap each rat starts with, 0-300 (default 6) |
 | `--goal` | Cheese goal clamped 1..250 (default 10); Scrap Race 10..100000 (default `Config.SCRAP_GOAL` = 300); Capture the Cheese captures 1..10 (`CTC_GOAL_MAX`, default `Config.CTC_GOAL` = 3) |
 | `--team-size` | 1..16 (default 4); bots fill empty seats, joining players take a bot's seat |
 | `--skill` | 0..2 -> `bot_rest` 7.0 / 3.0 / 0.0 (default 1) |
@@ -683,7 +685,13 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 "Celestial Moon Cheese".
 
 - **When it is on:** `MoonCheese.enabled(settings)` - Cheese Race or Scrap Race, setting
-  `moon_cheese` (default true; the Setup page **Modifiers** checkbox `MoonCheese` (moved out of Extras), remembered in `Config`; the dedicated server's `--no-moon` or `--mutators no_moon`),
+  `moon_cheese` (default true; the Setup page **Modifiers** checkbox `MoonCheese` (moved out of Extras), remembered in `Config`; the dedicated server's `--no-moon` or `--mutators no_moon`).
+  Beside it, **Cheese in the ground** (`MapCheese`, setting `map_cheese`, default true): unticked,
+  `Match.setup` runs `_clear_cheese()` for a Moon-Cheese-only game. `Match.map_cheese()` keeps the
+  ground cheese whenever Moon Cheese is off, and the two boxes re-tick each other so one is always on.
+  **Starting scrap** (`StartScrap` slider on the bot-skill row, setting `start_scrap`, remembered per
+  mode in `Config "start_scrap"`; `Match.start_scrap()` in `spawn_rat`, default `Config.START_SCRAP` 6,
+  the Menagerie `MM_START_SCRAP` 50; server `--start-scrap`; test `setup_cheese_and_scrap`),
   never in the tutorial, lobby, Free Build, Capture the Cheese or the Menagerie.
 - **Spots:** `MoonCheese.spots` = `[centre, team 0's side, team 1's side]`, worked out in
   `prepare()`, which `Match.setup` calls **after** `index_world()` (the world must exist). Every

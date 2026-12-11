@@ -629,14 +629,38 @@ func _run() -> void:
 		var moon_box := menu._page.find_child("MoonCheese", true, false) as CheckBox
 		var row_words: Array[String] = []
 		if moon_box != null:
-			for l: Node in moon_box.get_parent().get_parent().find_children("*", "Label", true, false):
+			for l: Node in moon_box.get_parent().get_parent().get_parent().find_children("*", "Label", true, false):
 				row_words.append((l as Label).text)
 		check(moon_box != null and row_words.has("Modifiers") and not row_words.has("Extras") and moon_box.button_pressed == bool(Config.get_value("moon_cheese")) and bool(Config.DEFAULTS["moon_cheese"]),
 			"Moon Cheese is a Modifiers option, on by default%s (%s)" % [" (hosting)" if hosting else "", ", ".join(row_words)])
+	# "Cheese in the ground" sits beside it (on by default); unticking both ticks the other back
+	var dig_box := menu._page.find_child("MapCheese", true, false) as CheckBox
+	var moon_tick := menu._page.find_child("MoonCheese", true, false) as CheckBox
+	check(dig_box != null and dig_box.get_parent() == moon_tick.get_parent() and bool(Config.DEFAULTS["map_cheese"]),
+		"Cheese in the ground is a tick box beside Moon Cheese, on by default")
+	if dig_box != null:
+		moon_tick.button_pressed = true
+		dig_box.button_pressed = false
+		check(not menu._map_cheese and menu._moon, "unticking it leaves a Moon-Cheese-only game")
+		moon_tick.button_pressed = false
+		check(dig_box.button_pressed and menu._map_cheese and not menu._moon, "and unticking Moon Cheese too ticks the ground cheese back (some cheese is always there)")
+		moon_tick.button_pressed = true
+		dig_box.button_pressed = true
+	# Starting scrap: a slider on the bot-skill row, its own value per mode
+	var scrap_slider := menu._page.find_child("StartScrap", true, false) as HSlider
+	check(scrap_slider != null and int(scrap_slider.value) == menu.start_scrap("race"),
+		"Starting scrap is a slider on the setup page (race: %d)" % menu.start_scrap("race"))
+	var saved_scrap := menu._start_scrap.duplicate()
+	if scrap_slider != null:
+		scrap_slider.value = 40
+		check(menu.start_scrap("race") == 40 and menu.start_scrap("menagerie") == int(saved_scrap.get("menagerie", Config.MM_START_SCRAP)),
+			"dragging it sets the race's starting scrap only (40; the Menagerie keeps %d)" % menu.start_scrap("menagerie"))
+	menu._start_scrap = saved_scrap
 	menu._mode = "menagerie"
 	menu._hosting = false
 	menu._setup_page()
-	check(menu._page.find_child("MoonCheese", true, false) == null, "and isn't offered in the Menagerie")
+	check(menu._page.find_child("MoonCheese", true, false) == null and menu._page.find_child("MapCheese", true, false) == null, "and neither is offered in the Menagerie")
+	check(menu._page.find_child("StartScrap", true, false) != null, "the Menagerie has its own starting scrap slider")
 	check(menu._map_pick.get_item_text(0).begins_with("Cavern Fields") and menu._map_pick.get_item_text(1).begins_with("Island") and menu._selected_map() == "" and menu._selected_arena() == "",
 		"in the Menagerie the one map dropdown offers the Cavern Fields and the Island first")
 	menu._map_pick.select(2)

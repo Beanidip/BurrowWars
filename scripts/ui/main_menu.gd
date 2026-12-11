@@ -71,6 +71,8 @@ var _map_key := "new"               # the dropdown's pick, kept while the setup 
 var _free_hosting := false
 var _lobby_check: CheckBox
 var _moon := true                      # Celestial Moon Cheese (Cheese Race and Scrap Race)
+var _map_cheese := true                # cheese in the ground to dig out (Cheese Race and Scrap Race)
+var _start_scrap: Dictionary = {}      # mode -> scrap each rat starts with (Config "start_scrap")
 var _status: Label
 var _back := Callable()   # where B / Esc goes from this page (nowhere on the home page)
 
@@ -105,6 +107,9 @@ func _ready() -> void:
 	_scrap_goal = int(Config.get_value("scrap_goal"))
 	_ctc_goal = clampi(int(Config.get_value("ctc_goal")), 1, Config.CTC_GOAL_MAX)
 	_moon = bool(Config.get_value("moon_cheese"))
+	_map_cheese = bool(Config.get_value("map_cheese"))
+	var saved: Variant = Config.get_value("start_scrap")
+	_start_scrap = (saved as Dictionary).duplicate() if saved is Dictionary else {}
 	_mutators = Mutators.clean(Config.get_value("mutators"))
 	_team_size = int(Config.get_value("team_size"))
 	_skill = clampi(int(Config.get_value("bot_skill")), 0, 2)
@@ -324,14 +329,34 @@ func _setup_page() -> void:
 	mods.add_theme_constant_override("separation", 6)
 	mods.add_child(_option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any."))
 	if _mode == "race" or _mode == "scrap":
-		# (on by default; remembered with the other setup choices as "moon_cheese")
+		# (both on by default; remembered with the other setup choices as
+		# "map_cheese" and "moon_cheese". At least one stays ticked: with
+		# neither there would be no cheese to win with.)
+		var ticks := HBoxContainer.new()
+		ticks.add_theme_constant_override("separation", 22)
+		var dig := CheckBox.new()
+		dig.name = "MapCheese"
+		dig.text = "Cheese in the ground"
+		dig.tooltip_text = "Cheese blocks buried round the map to dig out. Untick for a game with only Celestial Moon Cheese."
+		dig.button_pressed = _map_cheese
 		var moon := CheckBox.new()
 		moon.name = "MoonCheese"
-		moon.text = "Celestial Moon Cheese (sizzling sky drops only gizmos can move)"
+		moon.text = "Celestial Moon Cheese (sky drops only gizmos can move)"
 		moon.tooltip_text = "Every minute moon cheese falls in the middle and on each side. Paws can't hold it: send it home with springs, belts, cannons or blasts for extra points and scrap."
 		moon.button_pressed = _moon
-		moon.toggled.connect(func(on: bool) -> void: _moon = on)
-		mods.add_child(moon)
+		dig.toggled.connect(func(on: bool) -> void:
+			_map_cheese = on
+			if not on and not _moon:
+				moon.button_pressed = true   # (some cheese has to be there)
+		)
+		moon.toggled.connect(func(on: bool) -> void:
+			_moon = on
+			if not on and not _map_cheese:
+				dig.button_pressed = true
+		)
+		ticks.add_child(dig)
+		ticks.add_child(moon)
+		mods.add_child(ticks)
 	_section("Modifiers", "gear", mods)
 	# team (the Menagerie is everyone together: one colony)
 	var teams := HBoxContainer.new()
@@ -409,7 +434,15 @@ func _setup_page() -> void:
 		_skill = int(v)
 		skill_label.text = "Bot skill: " + skill_names[_skill]
 	)
-	_setting("bot", skill_label, skill_slider)
+	# starting scrap shares the bot-skill row (the page has to fit a 720p screen)
+	var scrap_label := UiKit.label("", 17)
+	var scrap_slider := UiKit.slider(0, Config.START_SCRAP_MAX, 1, start_scrap(_mode), func(v: float) -> void:
+		_start_scrap[_mode] = int(v)
+		scrap_label.text = "Starting scrap: %d" % int(v)
+	)
+	scrap_slider.name = "StartScrap"
+	scrap_label.text = "Starting scrap: %d" % start_scrap(_mode)
+	_setting_pair("bot", skill_label, skill_slider, "scrap", scrap_label, scrap_slider)
 	_page.add_child(_map_row(_mode == "menagerie", true))   # (the map and its seed share a row, so the page fits a 720p screen)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -470,6 +503,27 @@ func _setting(icon: String, left: Control, right: Control) -> void:
 		right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(right)
 	_page.add_child(h)
+
+
+func _setting_pair(icon_a: String, left_a: Control, right_a: Control, icon_b: String, left_b: Control, right_b: Control) -> void:
+	## Two slider settings side by side on one row.
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	for part: Array in [[icon_a, left_a, right_a], [icon_b, left_b, right_b]]:
+		h.add_child(Icons.rect(part[0], 26))
+		(part[1] as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(part[1])
+		var sl := part[2] as Control
+		sl.custom_minimum_size = Vector2(220, 24)
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(sl)
+	_page.add_child(h)
+
+
+func start_scrap(mode: String) -> int:
+	## The scrap each rat starts with in this mode: what was last chosen,
+	## else the mode's usual amount.
+	return clampi(int(_start_scrap.get(mode, Config.start_scrap_default(mode))), 0, Config.START_SCRAP_MAX)
 
 
 func _size_text() -> String:
@@ -668,6 +722,8 @@ func _start_race() -> void:
 	Config.set_value("scrap_goal", _scrap_goal)
 	Config.set_value("ctc_goal", _ctc_goal)
 	Config.set_value("moon_cheese", _moon)
+	Config.set_value("map_cheese", _map_cheese)
+	Config.set_value("start_scrap", _start_scrap.duplicate())
 	Config.set_value("last_mode", _mode)
 	Config.set_value("mutators", _mutators)
 	Config.set_value("team_size", _team_size)
@@ -675,7 +731,7 @@ func _start_race() -> void:
 	Config.save()
 	var s := {"mode": _mode, "mutators": _mutators.duplicate(), "seed": _seed(), "goal": _scrap_goal if _mode == "scrap" else (_ctc_goal if _mode == CaptureSystem.MODE else _goal), "team": _team, "class": _class, "team_size": _team_size,
 		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map,
-		"moon_cheese": _moon}
+		"moon_cheese": _moon, "map_cheese": _map_cheese or not _moon, "start_scrap": start_scrap(_mode)}
 	if _mode == "menagerie":
 		s["team"] = 0
 	if _selected_arena() != "":

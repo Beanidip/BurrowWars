@@ -454,8 +454,8 @@ func kit(rat: Rat) -> void:
 	rat.gadgets["wrench"] = 1
 	rat.equipped = "pumpgun"
 	rat.mm_hits = 0
-	if rat.scrap < Config.MM_START_SCRAP:
-		rat.scrap = Config.MM_START_SCRAP
+	if not m.settings.has("start_scrap") and rat.scrap < Config.MM_START_SCRAP:
+		rat.scrap = Config.MM_START_SCRAP   # (the setup page's starting scrap, when chosen, is set in Match.spawn_rat)
 	rat.mats["dirt"] = maxi(int(rat.mats.get("dirt", 0)), Config.MM_START_DIRT)
 	rat.mats["stone"] = maxi(int(rat.mats.get("stone", 0)), Config.MM_START_STONE)
 

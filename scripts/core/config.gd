@@ -269,6 +269,8 @@ const MM_RETALIATE := 6.0           # seconds a machine goes after the rat that 
 const MM_NEST_DEFEND := 8.0         # seconds machines near a nest go after the rat that hit it
 const MM_GRACE := 3.0              # seconds after respawning: machines can't hurt you, you can't hurt them
 const MM_START_SCRAP := 50
+const START_SCRAP := 6           # scrap each rat starts with (Cheese Race, Scrap Race, Capture the Cheese); the setup page can change it
+const START_SCRAP_MAX := 300     # the setup page's starting-scrap slider goes up to this
 const MM_START_DIRT := 50          # Menagerie: dirt and stone in every rat's pack at the start
 const MM_START_STONE := 20
 const MM_CANNON_DMG := 45.0        # a Scrap Cannon ball hitting a machine square on (plus its blast)
@@ -437,6 +439,8 @@ const DEFAULTS := {
 	"scrap_goal": 300,               # Scrap Race (Config.SCRAP_GOAL)
 	"ctc_goal": 3,                   # Capture the Cheese (Config.CTC_GOAL): captures to win
 	"moon_cheese": true,             # Celestial Moon Cheese drops in Cheese Race and Scrap Race
+	"map_cheese": true,              # cheese blocks in the ground (Cheese Race and Scrap Race; off = Moon Cheese only)
+	"start_scrap": {},               # mode -> scrap each rat starts with (missing = start_scrap_default)
 	"last_mode": "race",
 	"mutators": [],                  # the setup page's Extras (Mutators.LIST)             # the setup page's mode: race | scrap
 	"team_size": 2,
@@ -480,6 +484,11 @@ func _input(event: InputEvent) -> void:
 		set_value("window_mode", "windowed" if String(get_value("window_mode")) != "windowed" else "fullscreen")
 		save()
 		apply_display()
+
+
+func start_scrap_default(mode: String) -> int:
+	## The usual starting scrap for a mode (the setup page's slider starts here).
+	return MM_START_SCRAP if mode == "menagerie" else START_SCRAP
 
 
 func get_value(key: String) -> Variant:
