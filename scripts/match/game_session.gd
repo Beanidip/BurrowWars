@@ -71,6 +71,8 @@ func _warm_shaders() -> void:
 	models[-1].name = "Wrench"
 	models.append_array(TeleporterView.warmup_models())   # (the printer's LEDs, scan bar and paper)
 	models.append_array(warm_extras())
+	if PhotoLook.on():
+		models.append_array(RatBody.warm_models())   # (fur shells, skin: the Photo level's rats)
 	# The lamp goes in first, so each model compiles its lit-by-a-lamp
 	# variant in the same frame as its plain one (the machines' eye lights).
 	var lamp := OmniLight3D.new()

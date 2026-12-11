@@ -20,11 +20,19 @@ uniform float tile = 0.5;                 // tiles per block
 uniform float bump = 1.5;
 uniform float wear = 1.0;                 // scuffs and handling marks
 uniform float glow = 1.0;                 // crystal, lava and cheese emission
+uniform int paint_top_layer = -1;         // city moods: painted floors are painted paving, not plaster
+uniform vec3 lamp_tint : source_color = vec3(1.0);   // what colour glow blocks burn (street lamps at dusk)
+uniform float lamp_mix = 0.0;             // 0 = the crystal's own colour .. 1 = lamp_tint
 uniform float paint_glow = 0.0;           // neon arenas: bright painted blocks are lit signs
 uniform float block_tint = 0.06;
 uniform vec3 grade : source_color = vec3(1.0);
 
 const float METAL_OF[16] = float[](0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+// how many times finer than `tile` each layer repeats, and how deep its relief
+// is: corrugated flutes and wood grain are small against a rat (a block is
+// about a rat long), so they must not read as wicker or planks a block wide
+const float FINE_OF[16] = float[](1.0, 3.0, 1.0, 1.0, 1.5, 2.0, 1.0, 2.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
+const float BUMP_OF[16] = float[](0.7, 0.45, 1.0, 1.0, 0.5, 0.5, 0.8, 0.8, 1.0, 1.0, 0.6, 0.8, 1.0, 0.6, 0.7, 0.8);
 const float SPEC_OF[16] = float[](0.4, 0.35, 0.3, 0.45, 0.6, 0.45, 0.55, 0.15, 0.4, 0.5, 0.5, 0.9, 0.2, 0.5, 0.9, 0.4);
 
 varying vec3 world_pos;
@@ -55,6 +63,10 @@ void fragment() {
 	bool side = abs(n.y) < 0.5;
 	bool belt = code >= 21 && code <= 24;
 	int layer = layer_of[clamp(belt ? 1 : code, 0, 31)];
+	if (code == 17 && top && paint_top_layer >= 0) {
+		layer = paint_top_layer;
+		col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))), 0.35) * 0.7;   // road paint: worn, a little faded
+	}
 	if (code == 2 && side && fract(world_pos.y) < 0.8 && flags != 0) {
 		// the side of a grass block: turf over the earth
 		layer = layer_of[1];
@@ -70,7 +82,7 @@ void fragment() {
 		uv = uv.yx;   // flutes run across a box's side, as on a real carton
 		vec3 sw = t; t = b; b = sw;
 	}
-	vec3 at = vec3(uv * tile, float(layer));
+	vec3 at = vec3(uv * tile * FINE_OF[layer], float(layer));
 	vec4 ta = texture(tex_a, at);
 	vec4 tb = texture(tex_b, at);
 	// wear at two larger scales, so a surface is never one flat colour or one
@@ -85,11 +97,22 @@ void fragment() {
 	if (belt) {
 		col = belt_ink(col, world_pos, code, top);
 	}
+	if (layer == L_MAT && top && col.g > col.r * 1.4) {
+		// a self-healing cutting mat: the printed measuring grid (fine lines
+		// every quarter block, a heavier one on each block), fading with
+		// distance before it can shimmer
+		vec2 g4 = abs(fract(world_pos.xz * 4.0 + 0.5) - 0.5) / (fwidth(world_pos.xz * 4.0) + 1e-5);
+		vec2 g1 = abs(fract(world_pos.xz + 0.5) - 0.5) / (fwidth(world_pos.xz) + 1e-5);
+		float far = length(fwidth(world_pos.xz));
+		float fine = (1.0 - clamp(min(g4.x, g4.y) - 0.2, 0.0, 1.0)) * (1.0 - smoothstep(0.02, 0.07, far));
+		float bold = (1.0 - clamp(min(g1.x, g1.y) - 0.7, 0.0, 1.0)) * (1.0 - smoothstep(0.08, 0.3, far));
+		col = mix(col, col * 1.5 + vec3(0.05, 0.09, 0.08), max(fine * 0.35, bold * 0.6));
+	}
 
 	float rough = clamp(tb.b + (mid_a.a - 0.5) * 0.3 + (1.0 - scuff) * 0.25 * wear, 0.04, 1.0);
 	float metal = METAL_OF[layer];
 	float spec = SPEC_OF[layer];
-	vec2 nm = (tb.rg * 2.0 - 1.0) * bump + (mid_b.rg * 2.0 - 1.0) * 0.5 * bump;   // fine grain + broad dents
+	vec2 nm = (tb.rg * 2.0 - 1.0) * bump * BUMP_OF[layer] + (mid_b.rg * 2.0 - 1.0) * 0.4 * bump;   // fine grain + broad dents
 	float ao = tb.a;
 	vec3 emit = vec3(0.0);
 
@@ -101,15 +124,20 @@ void fragment() {
 		rough = mix(0.9, 0.35, crust);
 	} else if (code == 16) {    // glow crystal: light from inside, glassy faces
 		float pulse = 0.85 + 0.15 * sin(TIME * 2.2 + world_pos.x * 0.8 + world_pos.z * 0.6 + world_pos.y * 0.5);
-		emit = col * (1.6 + 2.2 * ta.a) * pulse * glow;
+		float lum = max(col.r, max(col.g, col.b));
+		col = mix(col, lamp_tint * lum, lamp_mix);
+		// keep the glow saturated so bloom reads as colour, not a white block
+		vec3 hue = pow(col / max(lum, 0.05), vec3(1.8)) * lum;
+		emit = hue * (1.0 + 1.4 * ta.a) * pulse * min(glow, 1.5);
 		col *= 0.5;
 	} else if (code == 9) {     // cheese: waxy, a little light gets through
 		emit = col * 0.06 * glow;
-	} else if (code == 17 && paint_glow > 0.0) {   // painted signs and trim: neon tubes behind glass
+	} else if (code == 17 && paint_glow > 0.0 && !top) {   // painted signs, windows and trim on walls: neon behind glass
 		float hi = max(col.r, max(col.g, col.b));
 		float lo = min(col.r, min(col.g, col.b));
 		float neon = smoothstep(0.45, 0.8, (hi - lo) / max(hi, 0.001)) * smoothstep(0.12, 0.4, hi);
-		emit = col * paint_glow * neon * (0.9 + 0.1 * sin(TIME * 9.0 + cell.x + cell.y * 3.0));
+		emit = col / max(hi, 0.05) * paint_glow * neon * (0.93 + 0.07 * sin(TIME * 2.5 + cell.x + cell.y * 3.0));
+		col *= 1.0 - 0.6 * neon;
 		rough = mix(rough, 0.15, neon);
 	} else if (code == 7) {     // cellophane / ice: clear and slick
 		rough = 0.08;

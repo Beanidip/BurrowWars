@@ -3,6 +3,9 @@ extends Node
 ## saved as PNGs (the verification loop in docs/PHOTOREALISM.md).
 ##   OUT=dir NAME=prefix ARENA=id [MODE=race|menagerie|capture] [GFX=photo|high|...]
 ##   SHOTS="name:fx,fy,fz:ax,ay,az;name2:..." [PAWS=1] [HUD=1] [WAIT=frames] [ITEM=pocket item]
+##   [RAT=yaw] a bot posed at the look-at point; [STAGE=x,z] a hero set laid out
+##   round that column (conveyor, spring, printer, Moon Cheese, cheese; in
+##   Menagerie a sentry and four machines too)
 ##   xvfb-run -a -s "-screen 0 1280x720x24" $G --rendering-method forward_plus --rendering-driver vulkan \
 ##     --path . res://tests/dev/photo_shot.tscn
 ## A mark's numbers are blocks; "c" in place of a number means the map's middle
@@ -50,6 +53,105 @@ func _vec(t: String) -> Vector3:
 	return Vector3(x, _num(p[1], 1, x, z), z)
 
 
+func _clear(a: Vector3, b: Vector3) -> bool:
+	var w := s.m.world
+	var n := int(a.distance_to(b) * 3.0)
+	for i in range(1, n):
+		var p := a.lerp(b, float(i) / n)
+		if w.get_block(int(p.x), int(p.y), int(p.z)) != Blocks.AIR:
+			return false
+	return true
+
+
+func _find_cave() -> Array:
+	## The roomiest crystal-lit cave on our half: [camera position, look-at].
+	## (A mark named "cave" in SHOTS uses it in place of its own numbers.)
+	var w := s.m.world
+	var best := []
+	var best_room := 0
+	var top := _ground(VoxelWorld.SX / 2, VoxelWorld.SZ / 2) - 6
+	for x in range(8, VoxelWorld.SX - 8, 1):
+		for z in range(8, VoxelWorld.SZ - 8, 1):
+			for y in range(4, top):
+				if w.get_block(x, y, z) != Blocks.GLOW or w.get_block(x + 1, y, z) != Blocks.AIR:
+					continue
+				var start := Vector3i(x + 1, y, z)
+				var seen := {start: true}
+				var todo: Array[Vector3i] = [start]
+				var i := 0
+				while i < todo.size() and todo.size() < 700:
+					var c := todo[i]
+					i += 1
+					for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
+						var q := c + d
+						if not seen.has(q) and w.get_block(q.x, q.y, q.z) == Blocks.AIR and absi(q.x - x) < 14 and absi(q.z - z) < 14 and absi(q.y - y) < 5:
+							seen[q] = true
+							todo.append(q)
+				if todo.size() <= best_room:
+					continue
+				var at := Vector3(x + 0.5, y + 0.5, z + 0.5)
+				var cam := Vector3.ZERO
+				var far := 0.0
+				for c: Vector3i in todo:
+					var p := Vector3(c) + Vector3(0.5, 0.2, 0.5)
+					var dist := p.distance_to(at)
+					if dist > far and dist < 11.0 and w.get_block(c.x, c.y - 1, c.z) != Blocks.AIR and w.get_block(c.x, c.y + 1, c.z) == Blocks.AIR and _clear(p + Vector3(0, 0.7, 0), at + Vector3(0.6, 0, 0)):
+						far = dist
+						cam = p
+				if far > 5.0:
+					best_room = todo.size()
+					best = [cam, at]
+	return best
+
+
+func _floor(c: Vector3i) -> Vector3i:
+	## The standing cell in this column nearest c.y (air over something solid).
+	var w := s.m.world
+	for dy: int in [0, -1, 1, -2, 2, -3, 3]:
+		if w.get_block(c.x, c.y + dy, c.z) == Blocks.AIR and w.get_block(c.x, c.y + dy - 1, c.z) != Blocks.AIR:
+			return Vector3i(c.x, c.y + dy, c.z)
+	return Vector3i(c.x, -1, c.z)
+
+
+func _put(c: Vector3i, id: int) -> void:
+	var f := _floor(c)
+	if f.y > 0:
+		s.m.world.set_block(f, id)
+
+
+func _stage(at: Vector3) -> void:
+	## The hero props the references show, side by side on the floor at `at`
+	## (at.y 0 = on the surface; in a cave, each lands on the floor near at.y).
+	var m := s.m
+	var c := Vector3i(int(at.x), int(at.y), int(at.z))
+	if at.y < 0.5:
+		c.y = _ground(c.x, c.z)
+	for i in 3:
+		_put(c + Vector3i(2 + i, 0, 1), Blocks.CONV_XP)
+	_put(c + Vector3i(-2, 0, 1), Blocks.SPRING)
+	_put(c + Vector3i(3, 0, -1), Blocks.TELE_IN_BLUE)
+	_put(c + Vector3i(-3, 0, -2), Blocks.STASH_BLUE)
+	var mf := _floor(c)
+	if mf.y > 0:
+		var moon := m.spawn_pickup(MoonCheese.BIG, Vector3(mf) + Vector3(0.5, 0.6, 0.5), Vector3.ZERO)
+		moon.moon_idle = 9999.0
+	for i in 3:
+		var cf := _floor(c + Vector3i(-1 + i, 0, -2))
+		if cf.y > 0:
+			m.spawn_pickup("cheese", Vector3(cf) + Vector3(0.5, 0.4, 0.5), Vector3.ZERO)
+	if m.menagerie.on:
+		_put(c + Vector3i(-2, 0, -1), Blocks.SENTRY_SCRAP)
+		var kinds := ["hound", "inkling", "clock_rat", "clamper"]
+		for i in kinds.size():
+			var af := _floor(c + Vector3i(1 + i, 0, -3))
+			if af.y < 0:
+				continue
+			var a := m.menagerie.spawn(kinds[i], af + Vector3i(0, -1, 0), true)
+			if a != null:
+				a.position = Vector3(af) + Vector3(0.5, 0, 0.5)
+				a.yaw = PI * 0.9
+
+
 func _ready() -> void:
 	var out := OS.get_environment("OUT")
 	var prefix := OS.get_environment("NAME")
@@ -80,11 +182,26 @@ func _ready() -> void:
 	if OS.get_environment("HUD") != "1" and s.hud != null:
 		s.hud.process_mode = Node.PROCESS_MODE_DISABLED
 		s.hud.visible = false
+	if OS.get_environment("STAGE") != "" and OS.get_environment("STAGE") != "cave":
+		var st := OS.get_environment("STAGE").split(",")
+		_stage(Vector3(_num(st[0], 0, 0, 0), 0, _num(st[1], 2, 0, 0)))
+		for i in 30:
+			await get_tree().process_frame
 	var wait := int(OS.get_environment("WAIT")) if OS.get_environment("WAIT") != "" else 24
 	for shot: String in OS.get_environment("SHOTS").split(";", false):
 		var p := shot.split(":")
-		_from = _vec(p[1])
-		_at = _vec(p[2])
+		if p[0].begins_with("cave"):
+			var cave := _find_cave()
+			if cave.is_empty():
+				print("no cave found")
+				continue
+			_from = cave[0]
+			_at = cave[1]
+			if OS.get_environment("STAGE") == "cave":
+				_stage(_from.lerp(_at, 0.6))
+		else:
+			_from = _vec(p[1])
+			_at = _vec(p[2])
 		if OS.get_environment("RAT") != "":   # a bot posed side-on at the look-at point (RAT=<facing in degrees>)
 			_model = s.m.rats[1]
 			_model_at = _at

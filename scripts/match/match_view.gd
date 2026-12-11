@@ -129,8 +129,8 @@ static var rim_on := true
 static func set_rim(on: bool) -> void:
 	## VisualSwitches "rim": the rats' rim light and the loose cheese's shell.
 	rim_on = on
-	for mat: ShaderMaterial in _cheese_mats.values():
-		mat.next_pass = _cheese_shell if on else null
+	for look_id: String in _cheese_mats:
+		(_cheese_mats[look_id] as ShaderMaterial).next_pass = _cheese_shell if on and look_id != "photo" else null
 
 
 static func cheese_material() -> Material:
@@ -141,7 +141,7 @@ static func cheese_material() -> Material:
 		if _cheese_shell == null:
 			_cheese_shell = ShaderMaterial.new()
 			_cheese_shell.shader = load("res://assets/shaders/warm_rim_shell.gdshader")
-		card.next_pass = _cheese_shell if rim_on else null
+		card.next_pass = _cheese_shell if rim_on and PaperKit.look != "photo" else null   # (Photo: real light does it)
 		_cheese_mats[PaperKit.look] = card
 	return _cheese_mats[PaperKit.look]
 
@@ -153,7 +153,7 @@ static func express_material() -> Material:
 	## Cheese Express: the same yellow card with a wide golden glow round it.
 	if not _express_mats.has(PaperKit.look):
 		var card := (cheese_material() as ShaderMaterial).duplicate() as ShaderMaterial
-		var shell := (card.next_pass as ShaderMaterial).duplicate() as ShaderMaterial
+		var shell := _cheese_shell.duplicate() as ShaderMaterial   # (the Express glow stays on every level)
 		shell.set_shader_parameter("rim_color", Color(1.0, 0.84, 0.22))
 		shell.set_shader_parameter("grow", 0.4)
 		shell.set_shader_parameter("strength", 1.0)

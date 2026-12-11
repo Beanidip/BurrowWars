@@ -9,7 +9,7 @@ render_mode cull_back, diffuse_burley;
 
 uniform vec3 rind : source_color = vec3(1.0, 0.72, 0.2);
 uniform vec3 core : source_color = vec3(1.0, 0.5, 0.08);
-uniform float heat = 2.5;
+uniform float heat = 2.0;
 
 varying vec3 lp;
 varying vec3 ln;
@@ -33,7 +33,9 @@ void fragment() {
 	SPECULAR = 0.5;
 	AO = b.a;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	EMISSION = core * heat * pulse * (0.35 + 2.4 * hole + 0.5 * fres);
+	// the rind only smoulders; the craters are where the heat shows, so the
+	// ball keeps its shape and its pitted skin instead of blooming to a blob
+	EMISSION = core * heat * pulse * (0.05 + 1.5 * hole * hole + 0.12 * fres);
 	BACKLIGHT = rind * 0.6;
 	RIM = 0.4;
 }

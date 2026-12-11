@@ -622,6 +622,7 @@ func _photo_body() -> void:
 		_shadow.mesh = null           # (the real shadow does this job)
 		for i in _cheese.size():
 			_cheese[i].position = Vector3(0, 0.62 + 0.2 * i, 0.12)
+			_cheese[i].material_override = MatchView.cheese_material()   # (lit, waxy: not the flat card yellow)
 	elif not want and body != null:
 		body.queue_free()
 		body = null
@@ -633,6 +634,7 @@ func _photo_body() -> void:
 		_shadow.material_override = shadow_material()
 		for i in _cheese.size():
 			_cheese[i].position = Vector3(0, 1.15 + 0.22 * i, 0)
+			_cheese[i].material_override = null
 	if body != null:
 		_tag.position.y = 0.8
 

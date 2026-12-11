@@ -132,8 +132,16 @@ func _process_body(delta: float) -> void:
 		_wait = EVERY
 		_place()
 	var pulse := 1.0 + 0.12 * sin(_t * 2.2)
+	# Photo: a mood can burn the crystals another colour (street lamps at dusk),
+	# and the light carries further because nothing else lights a cave there
+	var photo := PhotoLook.on()
+	var tint: Color = (PhotoLook.mood_now.get("lamp", COLOR) as Color) if photo else COLOR
 	for l in _lights:
-		l.light_energy = ENERGY * pulse
+		l.light_energy = ENERGY * pulse * (2.2 if photo else 1.0)
+		l.light_color = tint
+		l.light_specular = 0.6 if photo else 0.1
+	if _halo_mat != null:   # (Photo has real bloom: the added card only hints)
+		_halo_mat.albedo_color = Color(tint, 0.2 if photo else 0.55)
 	for h in _halos:
 		h.scale = Vector3.ONE * (0.95 + 0.08 * sin(_t * 2.2 + h.position.x))
 

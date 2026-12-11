@@ -40,11 +40,12 @@ void fragment() {
 	}
 	vec2 uv; vec3 t; vec3 b;
 	face_axes(local_pos, normalize(local_n), uv, t, b);
-	vec3 at = vec3(uv * 1.1 * max(grain, 0.25) + 0.13, float(layer));
+	float fine = layer == L_CARDBOARD ? 2.6 : 1.1;   // flutes are small against a rat
+	vec3 at = vec3(uv * fine * max(grain, 0.25) + 0.13, float(layer));
 	vec4 ta = texture(tex_a, at);
 	vec4 tb = texture(tex_b, at);
 	vec3 col = base.rgb * ta.rgb * 2.0;
-	vec2 nm = (tb.rg * 2.0 - 1.0) * (foil ? 0.5 : 0.9);
+	vec2 nm = (tb.rg * 2.0 - 1.0) * (foil ? 0.5 : (layer == L_CARDBOARD ? 0.45 : 0.8));
 	// (model-space tangent frame -> view space)
 	vec3 ln = normalize(local_n);
 	vec3 mn = normalize(t * nm.x + b * nm.y + ln * sqrt(max(1.0 - dot(nm, nm), 0.05)));

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased - Photo graphics level (`photorealism`)
+
+A sixth graphics level that renders the same game through Godot's Forward+ renderer with
+physically based materials, filmic light and 3D furry rats. The other five levels are unchanged.
+Full notes, the verification rig and the list of what still differs from the reference pictures:
+`docs/PHOTOREALISM.md`.
+
+| Change | Files |
+|---|---|
+| **Renderer**: Forward+ is the project default (web and mobile stay on Compatibility; `--rendering-method gl_compatibility` anywhere). Photo plays as Papercraft when Forward+ is not running. A Forward+ build opens on Photo once, then the choice is the player's | `project.godot`, `scripts/core/graphics.gd`, `scripts/core/main.gd`, `scripts/core/config.gd`, `scripts/ui/settings_panel.gd` |
+| **Filmic environment per arena mood** (desk, cellar, day, moon, twilight, neon): ACES, SSAO, SSIL, SDFGI bounce light, screen-space reflections, volumetric fog, a 4-split soft sun, far-only depth of field, bloom on true emitters only; an out-of-focus room with window blinds or a storm sky; the set stands on a desk top, concrete, cobbles or water | `scripts/core/photo_look.gd` (new), `assets/shaders/photo_sky.gdshader`, `photo_floor.gdshader` (new) |
+| **PBR materials**: 16 generated tileable layers (cardboard, soil, stone, metal, wood, cheese, felt, brick, cobble, cutting mat, crystal, moss ...) as albedo / height / normal / roughness / AO arrays; terrain, water and every `PaperKit` prop read them. Cardboard flutes, a printed grid on the cutting mat, lava crust, crystals and cheese lit from inside, neon signs and lit windows on walls, rain-damp streets with puddles and ripple rings, warm street lamps at dusk | `tools/make_pbr_textures.py`, `assets/photo/`, `scripts/world/photo_tex.gd`, `assets/shaders/terrain_photo.gdshader`, `water_photo.gdshader`, `card_photo.gdshader`, `photo_common.gdshaderinc` (all new), `scripts/world/voxel_world.gd`, `paper_kit.gd`, `scripts/match/crystal_glow.gd` |
+| **3D rats**: a procedural quadruped with 14 shells of fur, five coats, bare ringed tail, ears that let light through, glossy eyes, whiskers, brass goggles, a harness in the team's colour, canvas pack and bedroll; walks, rears up to work, pitches in the air, rolls over when stunned, breathes. Hats stand on the head as paper cut-outs. First person gets a fur sleeve | `scripts/actors/rat_body.gd`, `assets/shaders/rat_fur.gdshader`, `rat_skin.gdshader` (new), `scripts/actors/rat_sprite.gd`, `view_model.gd` |
+| **Moon Cheese** with craters lit from inside and a warm light; **weather**: rain that stops at roofs, dust motes in sunbeams, cloud lightning as one slow swell every 9 to 16 s (never a strobe) | `assets/shaders/moon_cheese.gdshader`, `scripts/match/photo_weather.gd` (new), `scripts/match/match_view.gd` |
+| Test `photo_level`; rig `tests/dev/photo_shot.tscn`; progress shots per pass in `artifacts/photorealism_progress/` | `tests/test_runner.gd`, `tests/dev/photo_shot.gd` |
+
 ## Unreleased - Style pass: the craft drawer look everywhere (`printer`)
 
 Following `docs/STYLE_GUIDE.md`: everything looks like rats built it from a craft drawer, and

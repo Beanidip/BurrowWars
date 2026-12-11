@@ -24,7 +24,9 @@ recipes, invariants and current status. Code wins over docs; if they disagree, f
   changes (commands in the guide).
 - **Git.** Work on the current feature branch (`a1-sauce` as of 2026-12-09: Capture the Cheese, Celestial Moon Cheese,
   Cheese Express and `feat/menagerie-chalk-pathing` merged together, all cut from
-  `feat/paper-office-ui-theme`).
+  `feat/paper-office-ui-theme`). Two branches sit on top of it and are **not** merged back: `printer`
+  (the craft style pass) and, cut from it, `photorealism` (the Photo graphics level on the
+  Forward+ renderer: read `docs/PHOTOREALISM.md` before touching it).
   Never push to `main` unless the user asks; `legacy-build` is a backup of the old main.
 
 ## At the end of a major milestone

@@ -34,7 +34,7 @@ Other docs, linked rather than copied here:
 
 ### 1.1 Engine and project
 
-- **Godot 4.7.2**, GDScript only, **Compatibility renderer** (`renderer/rendering_method="gl_compatibility"`) on Linux, macOS and web; **Mobile renderer (Vulkan) on Windows** (`rendering_method.windows="mobile"`, falls back to OpenGL by itself; see `docs/PERF_AUDIT.md` §13). Tests and screenshots here run on the Compatibility renderer.
+- **Godot 4.7.2**, GDScript only. On the `photorealism` branch the default renderer is **Forward+** (`renderer/rendering_method="forward_plus"`: Vulkan, Direct3D 12 or Metal), which the **Photo** graphics level needs (`docs/PHOTOREALISM.md`); web and mobile stay on the **Compatibility renderer** (`rendering_method.web` / `.mobile`), and `--rendering-method gl_compatibility` runs it anywhere. The five older graphics levels look the same on either. Unit tests run headless; the older screenshot rigs run on the Compatibility renderer (`--rendering-driver opengl3`), the Photo rig on software Vulkan.
   No plugins, no addons, no C#.
 - Main scene: `res://scenes/main.tscn` (one `Node` named `Main` with `scripts/core/main.gd`).
   Almost every other node is built in code; there are no gameplay `.tscn` files besides the test
@@ -298,6 +298,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `gadget_shot` | Every trap, gadget, Menagerie block and machine in a row | `OUT`, `NIGHT` |
 | `paper_showcase` | Fixed set of papercraft shots | `OUT`, `SEED`, `CLS`, `STOP` |
 | `look_shot` | Graphics levels side by side with frame times | `OUT`, `MODE`, `LEVELS` |
+| `photo_shot` | The Photo level's verification rig (Forward+ on Vulkan): camera marks in an arena, a posed rat, a hero-prop stage, a cave finder | `OUT`, `NAME`, `ARENA`, `MODE`, `GFX`, `SHOTS`, `RAT`, `STAGE`, `PAWS`, `HUD`, `ITEM`, `WAIT` (see `docs/PHOTOREALISM.md` §7) |
 | `menagerie_showcase`, `moon_shot`, `eye_lights_shot` | Menagerie rig, day/night sky, machine eye lights | `OUT` (`GRAPHICS`, `LIGHTS`) |
 | `chalk_shot` | Menagerie chalk pathing: overview, a route, a tunnel, a trap (gold), the colony walled in (red, breach X), dusk fade; prints the frame cost of walling in | `OUT` |
 | `newgizmos_shot` | Paperweights hung under a slab (one armed, one down), the three sentries, a cracked wall wearing the crumple overlay, pinned machines, a White-Out bottle in flight and its splash, the Magnet's pull, and the new paw props | `OUT` |
@@ -1070,7 +1071,10 @@ swaps key names for buttons.
 
 `Graphics.PROFILES` (`scripts/core/graphics.gd`); setting `graphics` (default `"lite"`), labels in
 `SettingsPanel`: `low` "Potato", `medium` "Smooth", `lite` "Paper Lite" (Papercraft Lite), `high`
-"Papercraft". Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
+"Papercraft", `photo` "Photo" (`photorealism` branch: look `photo`, Forward+ only, plays as
+`high` elsewhere; PBR terrain and props, filmic environment per arena mood, 3D fur rats, weather.
+Everything about it is in `docs/PHOTOREALISM.md`: `PhotoLook`, `PhotoTex`, `PhotoWeather`,
+`RatBody`, the `*_photo` shaders and `tools/make_pbr_textures.py`). Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
 range, eye lights, plus the budget keys:
 
 | Key | Papercraft / Lite / Smooth | Potato | Read by |
@@ -1395,6 +1399,10 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 ### 6.1 Branches and git
 
+- **`photorealism`** (cut from `printer` at `c1c7fce`, 2026-12-11): the Photo graphics level and
+  the Forward+ default renderer (`docs/PHOTOREALISM.md`). Not merged anywhere; `printer` (the
+  style pass, cut from `a1-sauce`) is not merged into `a1-sauce` either, by the owner's choice.
+
 - `feat/celestial-moon-cheese` (Celestial Moon Cheese) and `chore/fast-check-gate`
   (`tools/check.sh --fast`) are merged into `a1-sauce`.
 - **Working branch: `a1-sauce`** (`Net.PROTOCOL` 20): `feat/capture-the-cheese` (Capture the Cheese, cut from
@@ -1471,6 +1479,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Photo graphics level** (`photorealism` branch): Forward+ default renderer; `PhotoLook` (ACES, SSAO, SSIL, SDFGI, SSR, volumetric fog, 4-split sun, far depth of field, a sky or room per arena mood); PBR terrain, water and prop shaders over generated texture arrays; `RatBody` 3D shell-fur rats with goggles, harness, pack and paper hats; Moon Cheese lit from inside; rain, dust and slow cloud lightning; cutting-mat grid, neon signs, wet paving and warm street lamps by mood; test `photo_level`; rig `tests/dev/photo_shot` | `docs/PHOTOREALISM.md` | (this branch) |
 | **Style pass, whole game** (`printer` branch, per `docs/STYLE_GUIDE.md`): craft models for block gizmos (`GizmoModels`), kraft conveyors that snap into lines, `GizmoJuice` (pops, rings, ripples, craft sounds, Express marimba, Team Stash heap), cannon/crane/dozer and sentries in kraft and balsa, brass wind-up keys on machines and Wind-up Decoys, craft Pump Gun and Wrench, held gizmos built from the placed models, TNT camera punch, paper-tube first-person arms, a wind-up key in every bot's back, taped gates, tape-cornered team blocks and twine-lashed ladders | `gizmo_models.gd`, `gizmo_juice.gd`, `wind_key_view.gd`, `chunk_mesher.gd`, `contraption_view.gd`, `menagerie_view.gd`, `tool_models.gd`, `paw_props.gd`, `view_model.gd`; test `gizmo_style` | `20bdcf2`, `731123a`, `99a6217`, `1ea9508`, this commit |
 | **Windows renders with Vulkan** (`docs/PERF_AUDIT.md` §13): `rendering_method.windows="mobile"`, OpenGL fallback automatic; AMD's OpenGL driver took 0.35-4 s per shader on first draw (cache or not), Vulkan compiles in the background | `project.godot` | (this commit) |
 | **Shader compile probe** (`docs/PERF_AUDIT.md` §13): `-- --shader-probe` times each shader's first-draw compile (colour, shadow, lamp) and checks the shader cache; the terrain shader no longer takes derivatives inside per-pixel branches; loading stats on the real clock | `ShaderProbe`, `terrain.gdshader` (old copy in `assets/shaders/probe/`), `GameSession` "loading:" log lines, `VoxelWorld.pre_stats`; test `shader_probe` | (this commit) |

@@ -23,10 +23,12 @@ const FURS := [   # [undercoat, tips, belly] by coat
 	[Color(0.36, 0.25, 0.15), Color(0.68, 0.54, 0.37), Color(0.84, 0.77, 0.66)],   # agouti brown
 	[Color(0.30, 0.29, 0.29), Color(0.60, 0.58, 0.56), Color(0.82, 0.80, 0.78)],   # grey
 	[Color(0.42, 0.30, 0.17), Color(0.78, 0.62, 0.40), Color(0.90, 0.84, 0.72)],   # sandy
-	[Color(0.20, 0.16, 0.14), Color(0.44, 0.38, 0.33), Color(0.66, 0.62, 0.58)],   # dark (a true black coat is a hole in the frame)
+	[Color(0.27, 0.22, 0.19), Color(0.55, 0.48, 0.41), Color(0.72, 0.67, 0.62)],   # dark (a true black coat is a hole in the frame)
 	[Color(0.36, 0.22, 0.13), Color(0.70, 0.42, 0.24), Color(0.88, 0.78, 0.66)],   # russet
 ]
-const SKIN := Color(0.80, 0.52, 0.48)
+const SKIN := Color(0.76, 0.56, 0.53)
+
+const HAT_PX := 0.0105              # blocks a hat pixel (the 3D head is about 20 of them wide)
 
 static var _coat: ArrayMesh
 static var _leg_coat: ArrayMesh
@@ -43,6 +45,8 @@ var _roll := 0.0
 var _pitch := 0.0
 var _yaw := 0.0
 var _yaw_set := false
+var _hat: MeshInstance3D
+var _hat_key := "?"
 
 
 static func _spine(t: float) -> Array:
@@ -159,8 +163,8 @@ static func tail_mesh() -> ArrayMesh:
 		var segs := 8
 		for r in rings + 1:
 			var t := float(r) / float(rings)
-			var c := Vector3(sin(t * 2.4) * 0.16, 0.19 - 0.16 * sin(minf(t * 2.2, 1.0) * PI * 0.5) + 0.03 * t * t, 0.43 + t * 0.72)
-			var rad := lerpf(0.034, 0.006, t)
+			var c := Vector3(sin(t * 2.4) * 0.16, 0.19 - 0.16 * sin(minf(t * 2.2, 1.0) * PI * 0.5) + 0.03 * t * t, 0.43 + t * 0.56)
+			var rad := lerpf(0.042, 0.009, sqrt(t))
 			for g in segs + 1:
 				var a := TAU * float(g) / float(segs)
 				var n := Vector3(cos(a), sin(a), 0.0)
@@ -210,10 +214,10 @@ static func skin_material(kind: String) -> ShaderMaterial:
 	if not _mats.has(kind):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/rat_skin.gdshader")
-		m.set_shader_parameter("skin_color", SKIN if kind != "tail" else SKIN.darkened(0.12))
+		m.set_shader_parameter("skin_color", SKIN if kind != "tail" else Color(0.6, 0.46, 0.43))
 		m.set_shader_parameter("rings", 60.0 if kind == "tail" else 0.0)
 		m.set_shader_parameter("sway", 0.09 if kind == "tail" else 0.0)
-		m.set_shader_parameter("through", 0.55 if kind == "ear" else 0.25)
+		m.set_shader_parameter("through", 0.3 if kind == "ear" else 0.12)
 		_mats[kind] = m
 	return _mats[kind]
 
@@ -227,6 +231,20 @@ static func std(key: String, color: Color, rough: float, metal := 0.0) -> Standa
 		m.metallic_specular = 0.6
 		_mats[key] = m
 	return _mats[key]
+
+
+static func warm_models() -> Array[Node3D]:
+	## One of each Photo rat material, for the shader warm-up behind the loading screen.
+	var out: Array[Node3D] = []
+	for pair: Array in [[_split(coat_mesh(), 1), fur_material(0), "Rat fur"], [tail_mesh(), skin_material("tail"), "Rat tail"],
+			[_split(coat_mesh(), 0), skin_material("ear"), "Rat skin"]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = pair[0]
+		mi.material_override = pair[1]
+		mi.name = pair[2]
+		mi.scale = Vector3.ONE * 0.5
+		out.append(mi)
+	return out
 
 
 static func coat_of(class_id: String) -> int:
@@ -356,9 +374,37 @@ func _ready() -> void:
 	_part(_ball(0.014), brass, Vector3(0, 0.5, 0.04))
 
 
+func _wear_hat() -> void:
+	## The rat's hat as a little paper cut-out standing on its head (the same
+	## art, edged in its Paper Stock, as the card wears on the other levels);
+	## it turns to face whoever is looking, as a card hat would.
+	if _hat != null:
+		_hat.queue_free()
+		_hat = null
+	var tex := RatSprite.card_hat(rat.hat, rat.stock if rat.hat != "" else "")
+	if tex == null:
+		return
+	var q := QuadMesh.new()
+	q.size = Vector2(tex.get_width(), tex.get_height()) * HAT_PX
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.billboard_keep_scale = true
+	m.roughness = 0.9
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	_hat = _part(q, m, Vector3(0, 0.385 + q.size.y * 0.5, -0.23))
+
+
 func _process(delta: float) -> void:
 	if rat == null:
 		return
+	var hat_key := rat.hat + "|" + rat.stock
+	if hat_key != _hat_key:
+		_hat_key = hat_key
+		_wear_hat()
 	var squash := Vector3.ONE
 	if sprite != null:
 		position = sprite.position
