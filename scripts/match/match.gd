@@ -16,6 +16,7 @@ signal rat_spawned(rat: Rat)
 @warning_ignore("unused_signal")   # (WindupSystem emits it)
 signal windup_spawned(body: Rat)   # a Wind-up Decoy's body, for a sprite
 
+const Showroom := preload("res://scripts/world/arenas/showroom.gd")
 const TEAM_NAMES := ["Blue", "Red"]
 ## What the results screen tallies for every rat, in the order it lists them.
 const STATS := ["scrapbank", "machines", "captures", "returns", "banked", "mined", "stolen", "bonks", "bonked", "blocks", "tnt", "traps", "scrap", "placed"]
@@ -246,6 +247,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 			menagerie.cave_slots.assign(built["nests"])
 		home_field = built.get("routes", PackedInt32Array())
 		moon.pads.assign(built.get("moon_pads", []))
+		if String(settings["arena"]) == Showroom.ID:
+			_showroom_fixtures()
 	elif menagerie.on and menagerie.cavern():
 		menagerie.cave_slots = CavernFields.generate(world, map_seed)
 	else:
@@ -263,6 +266,17 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		world.mark_original()   # (the map as made: what dug faces are told apart from)
 	Log.info("match setup: mode=%s seed=%d goal=%d cheese_on_map=%d" % [
 		settings.get("mode", "race"), map_seed, goal, world.cheese_cells.size()])
+
+
+func _showroom_fixtures() -> void:
+	## The Showroom's exhibits that are more than a block: its siege machines
+	## (each side's belong to that side's team) and its teleporter pair
+	## (index_world() reads the pairs back from loaded_extra).
+	var fixed: Dictionary = Showroom.fixtures()
+	for e: Array in fixed["machines"]:
+		var mc := siege.add_fixed(e[0], int(e[1]), float(e[2]))
+		mc.team = int(e[3])
+	world.loaded_extra["teleporters"] = fixed["teleporters"]
 
 
 func start_scrap() -> int:

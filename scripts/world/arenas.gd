@@ -1,6 +1,7 @@
 class_name Arenas
 ## The themed arenas picked from the map dropdown (Game Setup > Map): fifteen
-## handmade settings at rat scale, playable in every mode. Each is built by a
+## handmade settings at rat scale and the Showroom (a labelled catalogue of
+## every block, gizmo, machine, tool and prop), playable in every mode. Each is built by a
 ## script in scripts/world/arenas/ (an ArenaKit) and run through generate():
 ##
 ##   1. the arena builds team 0's half; its rng (from the match seed) picks
@@ -35,6 +36,7 @@ const LIST := [
 	["the_bedroom", "The Bedroom", preload("res://scripts/world/arenas/the_bedroom.gd")],
 	["the_office_desk", "The Office Desk", preload("res://scripts/world/arenas/the_office_desk.gd")],
 	["blade_rat_city", "Blade-Rat City", preload("res://scripts/world/arenas/blade_rat_city.gd")],
+	["showroom", "The Showroom (one of everything)", preload("res://scripts/world/arenas/showroom.gd")],
 ]
 const NIGHT := ["blade_rat_city"]   # arenas played at night (GameSession: indigo sky, teal haze, moonlight)
 

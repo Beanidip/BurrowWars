@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -10092,7 +10092,7 @@ func _arena_world(id: String, map_seed := 4242, mm := false, routes := false) ->
 func test_arenas_fair_and_connected() -> void:
 	var sx := VoxelWorld.SX
 	var sz := VoxelWorld.SZ
-	check(Arenas.ids().size() == 15, "fifteen themed arenas")
+	check(Arenas.ids().size() == 16, "fifteen themed arenas and the Showroom")
 	for id: String in Arenas.ids():
 		var made := _arena_world(id)
 		var w: VoxelWorld = made[0]
@@ -13565,6 +13565,89 @@ func test_hold_to_repeat() -> void:
 	check(is_equal_approx(c2.hold_repeat_every("fix"), Config.MM_WRENCH_CD + 0.02), "the wrench repeats at its own swing rate")
 	c2.free()
 	end(mm)
+
+
+func test_showroom() -> void:
+	## The Showroom: one of every block, gizmo, tool, gear piece, carved prop
+	## and Menagerie machine, each where exhibits() says and again, turned
+	## round, in the other team's half; what a map can't hold in blocks (the
+	## siege machines, the teleporter pair) is registered; the labels and
+	## models are built.
+	var Show := preload("res://scripts/world/arenas/showroom.gd")
+	var m := new_match({"arena": "showroom", "seed": 4242})
+	var w := m.world
+	var ex: Array = Show.exhibits()
+	var shown := {}
+	for e: Dictionary in ex:
+		shown[str(e["id"])] = String(e["t"])
+	var want: Array = []
+	want.append_array(PlayerController.GIZMOS)
+	want.append_array(PlayerController.TOOLS)
+	want.append_array(["chisel", "pantograph", "paintbrush"])
+	want.append_array(ClassDefs.GEAR.keys())
+	want.append_array(MenagerieSystem.ROSTER.keys())
+	want.append_array(MicroProps.SIGNATURE)
+	want.append_array(MicroProps.CYBER)
+	var missing: Array = want.filter(func(id: String) -> bool: return not shown.has(id) and id != "gate" and id != "teamblock")
+	check(missing.is_empty(), "every gizmo, tool, gear piece, carved prop and machine is on show (missing: %s)" % [missing])
+	var bad: Array = []
+	for e: Dictionary in ex:
+		var c: Vector3i = e["at"]
+		match String(e["t"]):
+			"block":
+				var id := int(e["id"])
+				var cell := c if id == Blocks.WATER or id == Blocks.LAVA else c + Vector3i(0, 1, 0)
+				if w.get_cell(cell) != id or w.get_cell(Show.turned_cell(cell)) != Blocks.rotate180(id):
+					bad.append(e["name"])
+			"gizmo":
+				var block := int(Show.BLOCK_OF.get(e["id"], -1))
+				var here := block < 0
+				var there := block < 0
+				for dy in range(0, 5):
+					for dz in range(-1, 2):
+						for dx in range(-1, 2):
+							var cell := c + Vector3i(dx, dy, dz)
+							here = here or w.get_cell(cell) == block
+							there = there or w.get_cell(Show.turned_cell(cell)) == Blocks.rotate180(block)
+				if not here or not there:
+					bad.append(e["name"])
+			"model", "gear", "mob":
+				if Blocks.SOLID[w.get_cell(c)] != 1 or w.get_cell(c + Vector3i(0, 1, 0)) != Blocks.AIR:
+					bad.append(e["name"])
+			"prop":
+				var size := MicroProps.size_of(String(e["id"]), 0)
+				var some := false
+				for dy in size.y:
+					for dz in size.z:
+						for dx in size.x:
+							some = some or w.get_cell(c + Vector3i(dx, dy, dz)) != Blocks.AIR
+				if not some:
+					bad.append(e["name"])
+	check(bad.is_empty(), "each exhibit stands where the list says, in both halves (%s)" % [bad])
+	check(w.get_cell(Vector3i(Show.X0 + 11, MapGenerator.GROUND + 2, 22)) != Blocks.AIR and w.get_cell(Vector3i(Show.X0, MapGenerator.GROUND, 22)) != Blocks.AIR,
+		"the paint wall is twelve colours wide and three high")
+	# what the blocks alone can't say
+	var teams := [0, 0]
+	for cell: Vector3i in m.siege.machines:
+		teams[(m.siege.machines[cell] as SiegeSystem.Machine).team] += 1
+	check(teams == [3, 3], "a cannon, a crane and a bulldozer for each team (%s)" % [teams])
+	var fixed: Dictionary = Show.fixtures()
+	var pad: Dictionary = (fixed["teleporters"] as Array)[0]
+	check(m.tele_owner.has(pad["in"]) and m.tele_owner.has(pad["out"]) and m.tele_owner.size() == 4, "both teleporter pairs are registered (%d pads)" % m.tele_owner.size())
+	var r := m.spawn_rat(0, "scout", false)
+	stand_on(m, r, pad["in"], Config.TELE_WAIT + 0.2 + Config.TELE_FOLD + Config.TELE_PRINT)
+	check(r.position.distance_to(Vector3(pad["out"] as Vector3i) + Vector3(0.5, 0, 0.5)) < 2.0, "the teleporter exhibit works: in at the entrance, out at the exit (%s)" % [r.position])
+	# the labels and the models that aren't blocks
+	var view := MatchView.new()
+	view.m = m
+	view._showroom()
+	var hall := view.get_node("Showroom")
+	var labels := hall.find_children("*", "Label3D", true, false).size()
+	var models := ex.filter(func(e: Dictionary) -> bool: return e["t"] in ["model", "gear", "mob"]).size()
+	check(labels == ex.size() * 2, "a label over every exhibit on both sides (%d for %d)" % [labels, ex.size()])
+	check(hall.get_child_count() == (ex.size() + models) * 2, "and a model for every tool, gear piece and machine (%d)" % (hall.get_child_count() - labels))
+	view.free()
+	end(m)
 
 
 func test_printer_teleporter() -> void:

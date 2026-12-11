@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - The Showroom: a map with one of everything (`printer`)
+
+| Change | Files |
+|---|---|
+| **The Showroom** in the map list ("The Showroom (one of everything)"). A flat lawn with a bright exhibition hall on each team's side. In rows, each under a paper label: every block (water and lava in glass tanks), the 36 paint colours, every placed gizmo, a launch bay for the Angle Spring, Desk Fan, Scissor Grabber and Sticky Hand, every tool and thrown gizmo, every gear piece, the ten carved props and the ten Menagerie machines (as statues). The teleporter pair works and each team has a cannon, a crane and a bulldozer to drive. Caves, secrets, dens (two keepers' huts) and Moon Cheese pads as on any arena. | `scripts/world/arenas/showroom.gd`, `scripts/world/arenas.gd`, `Match._showroom_fixtures`, `MatchView._showroom` |
+| Test `showroom` (every pocket item, gear piece, prop and machine is on show; each exhibit stands where the list says in both halves; machines and teleporters registered; a trip through the teleporter; labels and models built). The arena tests now cover 16 maps. Rig `tests/dev/showroom_shot.tscn`. | `tests/test_runner.gd`, `tests/dev/showroom_shot.gd` |
+
 ## Unreleased - Transport gizmos: Desk Fan, Scissor Grabber, Sticky Hand (`printer`)
 
 Three Rube Goldberg movers for the Gizmos pocket (prototype pass: procedural craft models, placeholder sounds). All three count as a Cheese Express gizmo (once each per run) and put a Moon Cheese's 30 s idle timer back to full whenever they handle it.

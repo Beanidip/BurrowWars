@@ -69,6 +69,8 @@ func _ready() -> void:
 	add_child(juice)
 	if m.lobby:
 		_gallery_labels()
+	elif String(m.settings.get("arena", "")) == Showroom.ID and String(m.settings.get("map_file", "")) == "":
+		_showroom()
 
 
 func _process(delta: float) -> void:
@@ -168,6 +170,7 @@ static func express_material() -> Material:
 	return _express_mats[PaperKit.look]
 
 
+const Showroom := preload("res://scripts/world/arenas/showroom.gd")
 const CONFETTI := [Color(0.95, 0.35, 0.55), Color(0.3, 0.75, 0.95), Color(1.0, 0.85, 0.25), Color(0.45, 0.85, 0.45), Color(0.98, 0.98, 0.94)]
 
 
@@ -273,7 +276,7 @@ func _gallery_labels() -> void:
 	_gallery_label(h, "CHISEL ART GALLERY\nFree carving stone - dig it!\nEvery rat has the Chisel and the Pantograph (Blocks):\ncopy any prop whole, then carve your own.", 30)
 
 
-func _gallery_label(at: Vector3, text: String, font_size: int) -> void:
+func _gallery_label(at: Vector3, text: String, font_size: int, far := 0.0, parent: Node3D = null) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = font_size
@@ -283,7 +286,86 @@ func _gallery_label(at: Vector3, text: String, font_size: int) -> void:
 	l.outline_modulate = Color(0.98, 0.95, 0.85)   # (...on cream paper)
 	l.outline_size = 14
 	l.position = at
-	add_child(l)
+	if far > 0.0:
+		l.visibility_range_end = far               # (a hall of them: only the near ones are drawn)
+	(parent if parent != null else self).add_child(l)
+
+
+func _showroom() -> void:
+	## The Showroom arena: a paper label over every exhibit, and the exhibits
+	## that are not blocks - the tools and thrown gizmos (their paw props,
+	## blown up), the gear (its icon on a card) and the Menagerie machines
+	## (their models, standing still). Both halves: the other team's side is
+	## the same turned round. Nothing here moves or is lit; the labels and
+	## models are only drawn from near by.
+	var hall := Node3D.new()
+	hall.name = "Showroom"
+	add_child(hall)
+	var machines := MenagerieView.new()   # (never in the tree: only its model builder is used)
+	var icons: Texture2D = load("res://assets/icons/icons.png")
+	for e: Dictionary in Showroom.exhibits():
+		for side in 2:
+			var at: Vector3 = Showroom.label_at(e)
+			var stand: Vector3 = Showroom.stand_at(e)
+			if side == 1:
+				at = Showroom.turned(at)
+				stand = Showroom.turned(stand)
+			_gallery_label(at, String(e["name"]), 30, Showroom.LABEL_FAR, hall)
+			var model: Node3D = null
+			match String(e["t"]):
+				"model":
+					model = _showroom_tool(String(e["id"]), side)
+				"gear":
+					var card := Sprite3D.new()
+					card.texture = icons
+					card.region_enabled = true
+					var i := IconSheet.IDS.find(String(e["id"]))
+					card.region_rect = Rect2((i % IconSheet.COLS) * IconSheet.CELL, (i / IconSheet.COLS) * IconSheet.CELL, IconSheet.CELL, IconSheet.CELL)
+					card.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					card.pixel_size = 0.9 / IconSheet.CELL
+					card.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+					card.position = Vector3(0, 0.55, 0)
+					card.visible = i >= 0
+					model = Node3D.new()
+					model.add_child(card)
+				"mob":
+					var a := Automaton.new()
+					a.kind = String(e["id"])
+					a.def = MenagerieSystem.ROSTER[a.kind]
+					model = machines._build(a)
+					if model.get_parent() != null:
+						model.get_parent().remove_child(model)
+			if model == null:
+				continue
+			model.position = stand
+			model.rotation.y = PI * side + 0.5
+			hall.add_child(model)
+			for mi: Node in model.find_children("*", "GeometryInstance3D", true, false):
+				(mi as GeometryInstance3D).visibility_range_end = Showroom.LABEL_FAR * 2.0
+				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	machines.free()
+
+
+func _showroom_tool(id: String, team: int) -> Node3D:
+	## A tool or thrown gizmo as an exhibit: the model a rat holds, at about
+	## two thirds of a block.
+	var root := Node3D.new()
+	var prop: Node3D = null
+	match id:
+		"wrench":
+			prop = ToolModels.wrench(2.6)
+		"pumpgun":
+			prop = ToolModels.pump_gun(2.6)
+		_:
+			prop = PawProps.make(id, team, UiKit.team_ink(team))
+			if prop != null:
+				prop.scale = Vector3.ONE * 4.5
+	if prop == null:
+		root.free()
+		return null
+	prop.position = Vector3(0, 0.4, 0)
+	root.add_child(prop)
+	return root
 
 
 func _moon_look(node: MeshInstance3D, p: Match.Pickup) -> void:
