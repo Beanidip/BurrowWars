@@ -119,7 +119,10 @@ SECTIONS = [
         ("rat", "SPRING_SPEED", "How hard a Spring launches whoever lands on it."),
         ("cfg", "SPRING_SIDE_SPEED", "Springs also fling anything standing right next to them, this hard."),
         ("cfg", "WALL_SPRING_SPEED", "How hard a Wall Spring shoves anyone within a block of it."),
-        ("cfg", "POUND_HEIGHT", "Ground pound: a double jump landed flat thumps the block below if you got at least this share of its full height."),
+        ("cfg", "SLAM_SPEED", "Ground Slam (jump, double jump, jump again in mid-air): the drop starts at least this fast."),
+        ("cfg", "SLAM_GRAVITY", "Ground Slam: falls this many times harder than a plain fall."),
+        ("cfg", "SLAM_RADIUS", "Ground Slam: machines within this many blocks of the landing take the splash."),
+        ("cfg", "SLAM_DAMAGE", "Ground Slam: splash damage at the centre (half at the rim)."),
         ("cfg", "POUND_COOLDOWN", "Seconds between ground pounds."),
     ]),
     ("Digging and building", "", [

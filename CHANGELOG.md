@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Shorter machine sight; Mobile TNT spares team walls (`a1-sauce`)
+
+| Change | Files |
+|---|---|
+| Menagerie machines notice a rat only within 5 blocks (Hounds 7), and keep chasing to 9; the empty-vault hunt (40) and payback on a rat that hit them (14) are unchanged | `Config.MM_SIGHT`, `MM_SIGHT_KEEP` (replace `MM_PREY_RANGE`, `HUNT_RANGE`), `menagerie.gd` `_sight`, `_pick_target` |
+| Mobile TNT and the Wind-up Decoy's blast no longer break Team Blocks or damage Team Gates; only placed TNT does | `match.gd` `blast(..., spare_team)`, `dynamite.gd`, `windup.gd`, shop text in `class_defs.gd` |
+| Balance chart script works again (Ground Slam settings) | `tools/balance_sheet.py`, `docs/BALANCE.md`, `docs/balance.csv` |
+| Tests: sight checks in the Menagerie knockback test, Mobile TNT checks in `moves_and_blasts` | `tests/test_runner.gd` |
+
 ## Unreleased - Bots use springs, the Paper Airplane and teleporters (`a1-sauce`)
 
 | Change | Files |

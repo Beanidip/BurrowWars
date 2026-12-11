@@ -566,8 +566,9 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   hit (dirt cracks, a second slam or a dig breaks it; TNT lights). In the Menagerie the landing
   also splashes machines within 2.5 blocks (20 damage at the centre, half at the rim) and knocks
   them back. Ladders, water, springs and jetpacks call it off; the glider stays shut while slamming.
-- **TNT vs team gadgets**: a blast breaks Team Blocks (either team's) and takes half a Team
-  Gate's strength, with cracks showing; two blasts break a gate.
+- **TNT vs team gadgets**: a placed TNT blast breaks Team Blocks (either team's) and takes half
+  a Team Gate's strength, with cracks showing; two blasts break a gate. Mobile TNT and the
+  Wind-up Decoy's blast leave Team Blocks and Gates alone.
 - **Placed traps** (mouse trap, sticky, pitfall, wall spring) take 5 digs for the team that
   placed them and 15 for anyone else (blasts count as anyone else).
 - **Springs** bounce rats that land on top of them (never from the side); loose cheese lying right beside one is flung too.

@@ -3922,6 +3922,16 @@ func test_moves_and_blasts() -> void:
 	m.blast(Vector3(o) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS, Config.TNT_POWER)
 	check(m.world.get_cell(o + Vector3i(0, 0, 1)) == Blocks.AIR, "a second blast breaks the gate")
 	check(String(ClassDefs.shop_item("tnt")["desc"]).contains("Team Blocks") and String(ClassDefs.shop_item("teamblock")["desc"]).contains("TNT"), "the workshop says so")
+	# Mobile TNT (and a Wind-up Decoy's blast) leaves team blocks and gates alone
+	m.world.set_block(o + Vector3i(1, 0, 0), Blocks.TEAM_RED)
+	m.world.set_block(o + Vector3i(0, 0, 1), Blocks.GATE_RED)
+	m.world.set_block(o + Vector3i(0, 0, -1), Blocks.DIRT)
+	m.blast(Vector3(o) + Vector3(0.5, 0.5, 0.5), Config.DYNAMITE_RADIUS, Config.DYNAMITE_POWER, -1, {}, true)
+	check(m.world.get_cell(o + Vector3i(1, 0, 0)) == Blocks.TEAM_RED and m.world.get_cell(o + Vector3i(0, 0, 1)) == Blocks.GATE_RED
+		and m.world.get_cell(o + Vector3i(0, 0, -1)) == Blocks.AIR, "a Mobile TNT blast breaks the dirt but not a Team Block or gate")
+	m.blast(Vector3(o) + Vector3(0.5, 0.5, 0.5), Config.DYNAMITE_RADIUS, Config.DYNAMITE_POWER, -1, {}, true)
+	check(m.world.get_cell(o + Vector3i(0, 0, 1)) == Blocks.GATE_RED, "not even two of them")
+	check(String(ClassDefs.shop_item("dynamite")["desc"]).contains("only placed TNT"), "the Mobile TNT card says so")
 	end(m)
 	# hit sparks take the block's colour
 	var holder := Node3D.new()
@@ -9501,6 +9511,23 @@ func test_menagerie_knockback_combat() -> void:
 	r.dig_cd = 0.0
 	m.try_dig(r, nest)
 	check(mm._pick_target(guard) == r, "dig at a nest and the machines round it defend it")
+	# sight: a machine only notices a rat a few blocks off, and keeps after one a little further
+	r.position = at
+	r.carried = 1
+	claw.target_rat = -1
+	claw.position = at + Vector3(Config.MM_SIGHT + 1.0, 0, 0)
+	check(mm._pick_target(claw) == null, "a cheese carrier %.0f blocks off goes unnoticed" % (Config.MM_SIGHT + 1.0))
+	claw.position = at + Vector3(Config.MM_SIGHT - 1.0, 0, 0)
+	check(mm._pick_target(claw) == r, "...but not %.0f blocks off" % (Config.MM_SIGHT - 1.0))
+	claw.target_rat = r.id
+	claw.position = at + Vector3(Config.MM_SIGHT_KEEP - 1.0, 0, 0)
+	check(mm._pick_target(claw) == r, "once after it, the machine keeps chasing to %.0f blocks" % (Config.MM_SIGHT_KEEP - 1.0))
+	claw.position = at + Vector3(Config.MM_SIGHT_KEEP + 1.0, 0, 0)
+	check(mm._pick_target(claw) == null, "and loses it beyond that")
+	r.carried = 0
+	hound.target_rat = -1
+	hound.position = at + Vector3(Config.MM_SIGHT * 1.4 + 1.0, 0, 0)
+	check(mm._pick_target(hound) == null, "even a Hound doesn't see a rat across the field")
 	end(m)
 
 

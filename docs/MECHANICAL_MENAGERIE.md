@@ -111,6 +111,10 @@ joins one **magenta colony** against clockwork automatons.
   - a rat building or **repairing a sentry**, or otherwise minding its own
     business, is left alone;
   - except by **Hounds, Pouncer Cats, Clampers and the bosses**, which hunt any rat.
+  - **Short sight:** a machine only notices a rat within `MM_SIGHT` (5) blocks
+    (Hounds 7). Once it is after one, it keeps chasing until that rat is
+    `MM_SIGHT_KEEP` (9) away. Two things reach further: rats near an empty
+    vault (`MM_EMPTY_HUNT`, 40) and a rat that hit the machine (14).
 - **No harm between rats.** Bonks between rats work exactly as in the other
   modes.
 
@@ -471,7 +475,7 @@ make good chokepoints, and smugglers' runs under the middle, worth guarding once
   - While the field rebuilds, a blocked next step is still taken (it hops
     and chews) instead of turning back.
   - In deep water it swims up towards the bank when the way on is up.
-  - Hunters steer straight at rats within 16 blocks.
+  - Hunters steer straight at rats they can see (5 blocks, Hounds 7; 9 to keep a chase).
   - Anything stuck hops, climbs (climbers) or chews through the block in
     front (breakers in 0.6 s, others in 2 s).
 - **Authority.** The server, or a hosted game, runs everything. Players'

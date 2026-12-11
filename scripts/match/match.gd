@@ -2686,8 +2686,10 @@ func _tnt_entry(cell: Vector3i, owner: int) -> Dictionary:
 	return {"owner": owner, "fuse": -1.0, "cells": blast_cells(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS)}
 
 
-func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictionary = {}) -> void:
+func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictionary = {}, spare_team := false) -> void:
 	## The one explosion rule, shared by stationary TNT and Mobile TNT.
+	## `spare_team`: Team Blocks and team gates come through untouched (Mobile
+	## TNT and Wind-up Decoys: only placed TNT breaks those).
 	## Damage is `power` dig hits at the centre, fading to zero at `radius`,
 	## and is applied through the normal durability table: dirt vanishes,
 	## stone cracks at the edges, obsidian only chips. Never hurts a rat.
@@ -2706,6 +2708,8 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 			light_tnt(c, 0.25)   # chain reaction
 		elif Blocks.is_stash(id):
 			hit_stash(c)
+		elif spare_team and (world.gate_at(c) >= 0 or Blocks.is_team_block(id)):
+			continue   # (Mobile TNT bounces off a team's walls)
 		elif world.gate_at(c) >= 0:
 			hit_gate(c, (Config.GATE_HP + 1) / 2)    # team gates: two blasts
 		elif Blocks.is_team_block(id):

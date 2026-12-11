@@ -107,7 +107,6 @@ const ATTACKS := {
 	"shove": {"knock": 4.0, "lift": 2.0, "stun": 0.1},                       # a rat in the way, knocked aside
 }
 const DIFFICULTY := {"easy": 0.7, "normal": 1.0, "hard": 1.45}
-const HUNT_RANGE := 16.0             # hunters go for a rat this close (else the vault)
 const GRAB_TIME := 0.5               # seconds a machine at the vault takes to prise its cheese loose
 
 
@@ -1245,6 +1244,7 @@ func _think(a: Automaton, dt: float) -> void:
 	# (see _pick_target): it carries cheese, it hit this machine, it is
 	# wrecking a nest - or the machine is a Hound or Pouncer, which hunt anyone.
 	target = _pick_target(a)
+	a.target_rat = target.id if target != null else -1
 	if role == "disruptor" and a.cheese == 0:
 		# the Inkling goes for the colony's sentries: close enough to squirt
 		var ts := _nearest_sentry(a.position, Config.MM_INK_SEEK)
@@ -1932,13 +1932,12 @@ func _pick_target(a: Automaton) -> Rat:
 		var anyone := _nearest_rat(a.position, Config.MM_EMPTY_HUNT)
 		if anyone != null:
 			return anyone
-	var reach := Config.MM_PREY_RANGE * (1.4 if a.kind == "hound" else 1.0)
 	var best: Rat = null
-	var bd := reach
+	var bd := INF
 	for r in m.rats:
 		if r.carried > 0 and _targetable(r):
 			var d := r.position.distance_to(a.position)
-			if d < bd:
+			if d < _sight(a, r) and d < bd:
 				bd = d
 				best = r
 	if best != null:
@@ -1954,11 +1953,24 @@ func _pick_target(a: Automaton) -> Rat:
 			continue
 		var nc := Vector3(e[0] as Vector3i)
 		var foe := m.rat_by_id(rid)
-		if foe != null and _targetable(foe) and a.position.distance_to(nc) < 16.0 and foe.position.distance_to(nc) < 12.0:
+		if foe != null and _targetable(foe) and foe.position.distance_to(nc) < 12.0 \
+				and foe.position.distance_to(a.position) < _sight(a, foe):
 			return foe
 	if a.kind == "hound" or a.kind == "pouncer" or a.kind == "clamper" or a.is_boss():
-		return _nearest_rat(a.position, HUNT_RANGE)
+		for r in m.rats:
+			var d := r.position.distance_to(a.position)
+			if _targetable(r) and d < _sight(a, r) and d < bd:
+				bd = d
+				best = r
+		return best
 	return null
+
+
+func _sight(a: Automaton, r: Rat) -> float:
+	## How close a machine notices rat r: MM_SIGHT (Hounds see a little
+	## further), or MM_SIGHT_KEEP for the rat it is already after.
+	var s := Config.MM_SIGHT * (1.4 if a.kind == "hound" else 1.0)
+	return maxf(s, Config.MM_SIGHT_KEEP) if r.id == a.target_rat else s
 
 
 func a_name_near(p: Vector3) -> String:

@@ -132,7 +132,7 @@ func explode(w: Walker) -> void:
 	var at := w.body.center()
 	var by := w.owner
 	remove(w)
-	m.blast(at, Config.TNT_RADIUS, Config.TNT_POWER, by)
+	m.blast(at, Config.TNT_RADIUS, Config.TNT_POWER, by, {}, true)   # (team blocks and gates: only placed TNT)
 
 
 func on_blast(origin: Vector3, radius: float) -> void:
