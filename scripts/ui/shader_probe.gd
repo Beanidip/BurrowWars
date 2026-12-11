@@ -211,7 +211,7 @@ static func _system() -> String:
 	return "%s, %s\n%s (%s)\n%s %s" % [
 		OS.get_name(), OS.get_processor_name(),
 		RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor(),
-		ProjectSettings.get_setting("rendering/renderer/rendering_method"),
+		"%s, %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name()],
 		RenderingServer.get_video_adapter_api_version()]
 
 

@@ -777,3 +777,20 @@ lamp goes first and one model (or one effect group) is added per frame, so a
 slow driver shows a moving loading screen, and the loading log lists the
 slowest steps by name and shader (`warm-up: 21 steps in N ms; slowest: ...`).
 The cover waits until the last step has drawn.
+
+### Second and third native runs: the cache doesn't help
+
+Both runs started and ended with 497 cached files, so Godot read every
+shader from its cache, yet each still took 0.35-4 s to first draw (all
+shaders: 21.2 s, then 14.2 s; terrain 4.0 s, then 2.5 s; chalk 0.54 s, then
+0.34 s). On this AMD driver the cost is at first draw, not in compiling the
+program, so neither the cache nor a precompile pass can remove it under
+OpenGL. The lamp step now reads 0: those variants were cached in the first
+run and cost nothing to load, unlike the colour pass.
+
+What is left: fewer distinct shaders under OpenGL, or Godot's Vulkan /
+Direct3D 12 renderer on Windows, which compiles pipelines in the background
+with ubershaders and keeps a pipeline cache. The latter can be tried with no
+code change: `BurrowWars.exe --rendering-method mobile` (this machine has no
+Vulkan, so the look under it is unchecked). The probe now prints the renderer
+that is actually running, not the project setting.
