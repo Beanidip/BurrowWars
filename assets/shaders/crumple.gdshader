@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_back, depth_draw_never, depth_test_default, blend_mul, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_back, depth_draw_never, depth_test_default, blend_mix, shadows_disabled, fog_disabled;
 // Crumpled-paper damage overlay (CrumpleView): every damaged block wears a
 // skin of crumpled-paper creases, a hair bigger than the block (or than a
 // carved block's remaining shape). INSTANCE_CUSTOM.x is how close the block
@@ -10,8 +10,11 @@ render_mode unshaded, cull_back, depth_draw_never, depth_test_default, blend_mul
 // -> assets/fx/crumple_sheets.png; each channel is crease darkness). The
 // damage picks the sheet, blending smoothly from one to the next, so a block
 // goes from a few faint folds to crumpled all over just before it breaks.
-// It multiplies the block's own colour (blend_mul): the creases shade the
-// block, the flat paper between them leaves it as it was. Nothing animates.
+// Only the creases are drawn: a dark fold colour whose opacity is the crease
+// darkness, so the flat paper between the folds is fully see-through and the
+// block keeps its own colour there. (Plain alpha blending on purpose: a
+// multiply blend darkens the whole block on the Vulkan renderers, whose colour
+// buffer does not store white as 1.) Nothing animates.
 //
 // Each face gets its 2d coordinates from the MODEL-space normal (passed from
 // the vertex stage), so the pattern is pinned to the block and never swims
@@ -27,6 +30,7 @@ varying flat float dmg;    // (flat: per block, never interpolated)
 varying flat float seed;   // (flat: an interpolated seed wobbles in its last bits and fract() jumps -> streaks)
 
 const float GROW = 1.0;   // (the skin lies right on the block's faces; see vertex())
+const float FLOOR = 0.12; // crease darkness below this is treated as clean paper (fully transparent)
 const float PULL = 0.998; // the skin is drawn this share of the way to the camera: in front of its own face, never z-fighting it
 
 void vertex() {
@@ -69,9 +73,17 @@ void fragment() {
 	// which sheet: 0 = a first knock .. 3 = about to break, blended between
 	float t = clamp(dmg, 0.0, 1.0) * 3.0;
 	vec4 w = clamp(1.0 - abs(vec4(t) - vec4(0.0, 1.0, 2.0, 3.0)), 0.0, 1.0);
-	float crease = dot(st, w);
+	// the sheets' faint all-over paper grain is dropped: only real folds show
+	float crease = clamp((dot(st, w) - FLOOR) / (1.0 - FLOOR), 0.0, 1.0);
 	float strength = mix(0.6, 0.95, dmg) * smoothstep(0.0, 0.05, dmg)
 		* (1.0 - smoothstep(fade_far * 0.6, fade_far, length(VERTEX)));
-	// (a warm grey, like a pencil shadow in a fold: never pure black)
-	ALBEDO = vec3(1.0) - crease * strength * vec3(0.72, 0.73, 0.76);
+	// (a pencil shadow in a fold: dark, never opaque black)
+	ALBEDO = vec3(0.05, 0.045, 0.035);
+	float a = crease * strength * 0.78;
+	if (!OUTPUT_IS_SRGB) {
+		// the Vulkan renderers blend in linear light, where the same opacity
+		// darkens far less: this gives the folds the same depth on every renderer
+		a = 1.0 - pow(1.0 - a, 2.2);
+	}
+	ALPHA = a;
 }

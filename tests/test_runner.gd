@@ -12626,7 +12626,7 @@ func test_crumple_overlay() -> void:
 	check(sh != null and sh.code.contains("onorm = NORMAL") and not sh.code.contains("TIME"),
 		"the crumple pattern is pinned to the block's own faces and never animates")
 	var sheets := (view.material_override as ShaderMaterial).get_shader_parameter("sheets") as Texture2D
-	check(sheets != null and sheets.get_width() == 256 and sh.code.contains("blend_mul") and sh.code.contains("dot(st, w)"),
+	check(sheets != null and sheets.get_width() == 256 and sh.code.contains("blend_mix") and not sh.code.contains("blend_mul") and sh.code.contains("ALPHA") and sh.code.contains("dot(st, w)"),
 		"the skin shades the block with the four crumpled-paper sheets (256 px, packed R..A, picked by damage)")
 	m.world.set_block(c, Blocks.AIR)
 	view.rebuild()
