@@ -10,6 +10,7 @@ Other docs, linked rather than copied here:
 | Doc | What it holds |
 |---|---|
 | `README.md` | Player-facing overview (modes, controls by Smart Pocket), art file table, credits. `docs/CONTROLS.md` has every key and the HUD in detail. |
+| `docs/PLAYER_TEXT.md` | Every piece of text a player can see (2,116 entries, by screen), each with its `file:line`, for the developer to edit and hand back. Regenerate with `python3 tools/extract_player_text.py` (`--dropped` lists what it skipped) before applying edits, since line numbers move. |
 | `docs/GAME_DESIGN_CONTEXT.md` | One-file briefing on the whole game (pitch, modes, Workshop, numbers, open questions, brainstorm prompts) to paste into another AI. Written from the code on 2026-12-12; refresh it after big design changes. |
 | `docs/ARCHITECTURE.md` | The one rule (Match is the authority), state vs presentation, terrain, movement, bots |
 | `docs/MULTIPLAYER.md` | Playing online, hosting, public servers (Caddy, systemd), soak test, netcode summary |
