@@ -1,0 +1,276 @@
+class_name GizmoArcs
+## Gizmo paths: where a gizmo that moves things (springs, angle springs, wall
+## springs, conveyors, cannons, Desk Fans, Scissor Grabbers, Sticky Hands,
+## teleporters) will send a rat, a mob or a cheese. GizmoArcView draws them in
+## rainbow chalk: bright while you place one (and while you aim a cannon),
+## softer for every placed gizmo near you while the paths are on (R, or hold
+## Back on a controller; Settings > Show gizmo paths).
+##
+## A rat's path is not worked out with a formula: a hidden "ghost" rat is
+## dropped onto the gizmo and run through the real Rat movement code (the same
+## springs, air drag, fans and walls a real rat meets), so the chalk can't
+## drift away from what actually happens. Mobs follow the same path. Loose
+## cheese falls a little differently (lighter gravity, no air steering), so
+## where it would land is marked with a cheese-coloured dot when that is more
+## than a block from the rat's landing.
+##
+## Everything here only READS the world. A preview of a gizmo you haven't
+## placed yet writes its block into the world data for the length of one call
+## (no signals, no remesh) and puts the old byte back before returning.
+
+const STEP := 1.0 / 60.0      # the match's tick
+const RECORD_EVERY := 2       # a path point every 2 ticks (30 a second)
+const MAX_TIME := 4.0         # seconds a ghost is followed at most
+const BELT_MOST := 48         # belt cells followed along one line
+const CHEESE_GAP := 1.0       # blocks between the rat's and the cheese's landing before the dot shows
+const LIFT := 0.12            # the chalk runs this far above a rat's feet (it lands ON the floor)
+
+const GHOST_ID := -999
+
+
+static func is_mover(id: int) -> bool:
+	## Does a block of this id move rats, mobs or cheese (a gizmo with a path)?
+	return id == Blocks.SPRING or id == Blocks.WALL_SPRING or Blocks.is_angle_spring(id) \
+		or Blocks.is_conveyor(id) or Blocks.is_rube(id)
+
+
+static func has_preview(gadget: String) -> bool:
+	## Gadgets in hand that get a placing preview (the cannon's arc shows while you aim it).
+	return gadget in ["spring", "aspring", "wallspring", "conveyor", "fan", "grabber", "stickyhand"]
+
+
+# ---------------------------------------------------------------- paths
+
+static func path_for(m: Match, cell: Vector3i, team := 0) -> Dictionary:
+	## The path of the gizmo in `cell` (as the world has it now). Returns
+	## {"lines": [PackedVector3Array, ...], "cheese": Vector3 or null, "end": bool};
+	## empty for a block that moves nothing. "end" marks the last point of the
+	## first line as a landing (a small chalk ring is drawn there).
+	var id := m.world.get_cell(cell)
+	var top := Vector3(cell) + Vector3(0.5, 1.0, 0.5)
+	if id == Blocks.SPRING:
+		# dropped straight onto it: the rise to the top of the bounce
+		var pts := ghost_run(m, top + Vector3(0, 0.02, 0), Vector3(0, -1.0, 0), 0.0, Vector3.ZERO, team, true)
+		return {"lines": [_apex_only(pts)], "cheese": null, "end": false}
+	if Blocks.is_angle_spring(id):
+		var out := Blocks.angle_spring_dir(id)
+		var pts := ghost_run(m, top + Vector3(0, 0.02, 0), Vector3(0, -1.0, 0), 0.0, out, team)
+		var dot: Variant = cheese_run(m, top + Vector3(0, 0.15, 0),
+			out * Config.ANGLE_SPRING_OUT + Vector3(0, Config.ANGLE_SPRING_UP * _super(m), 0))
+		return {"lines": [pts], "cheese": _far_dot(pts, dot), "end": true}
+	if id == Blocks.WALL_SPRING:
+		# one shove out of each open side a rat can stand beside
+		var lines: Array = []
+		for side: Vector3i in Blocks.SIDES:
+			var c := cell + side
+			if Blocks.SOLID[m.world.get_cell(c)] == 1 or Blocks.SOLID[m.world.get_cell(c + Vector3i.UP)] == 1:
+				continue
+			var push := Vector3(side)
+			var start := Vector3(cell) + Vector3(0.5, 0.0, 0.5) + push * (0.5 + Rat.RADIUS + 0.02)
+			start.y = m.world.top_of(c + Vector3i.DOWN) if Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] == 1 else float(cell.y)
+			var pts := ghost_run(m, start, -push * 0.5, 0.0, push, team)
+			if pts.size() >= 2:
+				lines.append(pts)
+		return {"lines": lines, "cheese": null, "end": lines.size() == 1}
+	if Blocks.is_conveyor(id):
+		return _belt_path(m, cell, team)
+	if Blocks.is_fan(id):
+		var d := Blocks.rube_dir(id)
+		var reach := RubeSystem.reach_from(m.world, cell, d)
+		if reach <= 0.0:
+			return {}
+		var mid := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
+		return {"lines": [PackedVector3Array([mid + Vector3(d) * 0.55, mid + Vector3(d) * reach])], "cheese": null, "end": false}
+	if Blocks.is_grabber(id) or Blocks.is_hand(id):
+		var d := Blocks.rube_dir(id)
+		var zone := RubeSystem.zone_box(cell, d)
+		var from := zone.get_center()
+		var to: Vector3
+		if Blocks.is_grabber(id):
+			if RubeSystem.drop_cell(m.world, cell, d) == RubeSystem.NONE:
+				return {}
+			to = RubeSystem.drop_point(m.world, cell, d)
+		else:
+			to = Vector3(cell) + Vector3(0.5, 1.35, 0.5) - Vector3(d) * 0.6   # reeled over the spool, flicked back
+		return {"lines": [_curve(from, to, 0.9)], "cheese": null, "end": true}
+	return {}
+
+
+static func cannon_path(m: Match, mc: SiegeSystem.Machine, team := 0) -> Dictionary:
+	## Where a rat fired from this cannon at its current aim comes down.
+	var d := SiegeSystem.aim_dir(mc)
+	var start := SiegeSystem.muzzle(mc) - Vector3(0, Rat.HEIGHT * 0.5, 0)
+	var flat := Vector3(d.x, 0, d.z)
+	var pts := ghost_run(m, start, SiegeSystem.launch_velocity(mc), Config.CANNON_RAT_KNOCK,
+		flat.normalized() if flat.length() > 0.05 else Vector3.ZERO, team, false, true)
+	return {"lines": [pts], "cheese": null, "end": true}
+
+
+static func tele_paths(m: Match, team: int) -> Array:
+	## [entrance, exit] pairs of `team`'s printers (each rat's own set).
+	var ins := {}
+	var outs := {}
+	for p: Array in m.tele_pads():
+		if int(p[2]) != team:
+			continue
+		if bool(p[1]):
+			outs[int(p[4])] = Vector3i(p[0])
+		else:
+			ins[int(p[4])] = Vector3i(p[0])
+	var out: Array = []
+	for owner: int in ins:
+		if outs.has(owner):
+			out.append([Vector3(ins[owner]) + Vector3(0.5, 1.1, 0.5), Vector3(outs[owner]) + Vector3(0.5, 1.1, 0.5)])
+	return out
+
+
+static func preview(m: Match, cell: Vector3i, block: int, team := 0) -> Dictionary:
+	## The path a gizmo would have if `block` were placed in `cell` now. The
+	## block goes into the world data for this call only (no signal, no remesh)
+	## and the old byte is put back before returning.
+	if not VoxelWorld.in_bounds(cell) or not is_mover(block):
+		return {}
+	var i := cell.x + VoxelWorld.SX * (cell.z + VoxelWorld.SZ * cell.y)
+	var old := m.world.data[i]
+	m.world.data[i] = block
+	var out := path_for(m, cell, team)
+	m.world.data[i] = old
+	return out
+
+
+# ---------------------------------------------------------------- the ghosts
+
+static func ghost_run(m: Match, start: Vector3, vel: Vector3, knock: float, steer: Vector3, team: int,
+		up_only := false, launched := false) -> PackedVector3Array:
+	## Follow a hidden rat from `start` (its feet) with `vel`, holding `steer`
+	## (a rat keeps running the way it was thrown). Stops when it lands after
+	## its launch, meets a second launcher, stops dead, drowns, falls in lava or
+	## leaves the map. `up_only`: a plain spring, stop at the top of the bounce.
+	var g := Rat.new()
+	g.setup(m.world, GHOST_ID, team, "scout", true)
+	g.position = start
+	if g.blocked():
+		g.unstick()   # (as a cannon does with a rat it fires)
+	g.vel = vel
+	g.knock = knock
+	g.wish = steer
+	g.winds = m.rube.winds if m.rube != null else []
+	g.gravity_scale = m.gravity()
+	g.spring_scale = _super(m)
+	var pts := PackedVector3Array()
+	pts.append(start + Vector3(0, LIFT, 0))
+	var springs := 0
+	var air := false   # (been off the ground since the start: a belt's rider falling off its end)
+	var still := 0.0
+	var t := 0.0
+	var n := 0
+	while t < MAX_TIME:
+		var was_up := g.vel.y
+		g.step(STEP)
+		t += STEP
+		n += 1
+		if g.landed_on_spring:
+			springs += 1
+			launched = true
+			if springs >= 2:
+				pts.append(g.position + Vector3(0, LIFT, 0))
+				break   # (on to the next launcher: that one draws its own path)
+		if n % RECORD_EVERY == 0:
+			pts.append(g.position + Vector3(0, LIFT, 0))
+		if up_only and launched and was_up > 0.0 and g.vel.y <= 0.0:
+			pts.append(g.position + Vector3(0, LIFT, 0))
+			break   # (the top of a plain spring's bounce)
+		if not g.on_floor:
+			air = true
+		if (launched or air) and g.on_floor and not g.landed_on_spring:
+			pts.append(g.position + Vector3(0, LIFT, 0))
+			break   # (landed)
+		still = still + STEP if g.vel.length() < 0.3 else 0.0
+		if still > 0.3 or g.in_water or g.position.y < 1.0 or not VoxelWorld.in_bounds(g.feet_cell()) \
+				or m.world.block_at(g.position - Vector3(0, 0.1, 0)) == Blocks.LAVA:
+			pts.append(g.position + Vector3(0, LIFT, 0))
+			break
+	g.free()
+	return pts
+
+
+static func cheese_run(m: Match, start: Vector3, vel: Vector3) -> Variant:
+	## Where a loose cheese thrown from `start` with `vel` first comes to rest
+	## on something (Match._step_pickups' gravity and walls); null if it leaves the map.
+	var p := start
+	var v := vel
+	var t := 0.0
+	var gr := 20.0 * m.gravity()
+	while t < MAX_TIME:
+		v.y = maxf(v.y - gr * STEP, -20.0)
+		var np := p + v * STEP
+		if v.y > 0.0 and m.world.solid_point(Vector3(p.x, np.y, p.z)):
+			np.y = p.y
+			v.y = 0.0
+		if v.y <= 0.0 and m.world.solid_point(Vector3(p.x, np.y - 0.15, p.z)):
+			return Vector3(p.x, np.y, p.z)
+		if m.world.solid_point(Vector3(np.x, np.y, p.z)):
+			np.x = p.x
+			v.x = 0.0
+		if m.world.solid_point(Vector3(np.x, np.y, np.z)):
+			np.z = p.z
+			v.z = 0.0
+		p = np
+		t += STEP
+		if p.y < 1.0 or not VoxelWorld.in_bounds(Vector3i(p.floor())):
+			return null
+	return null
+
+
+# ---------------------------------------------------------------- helpers
+
+static func _belt_path(m: Match, cell: Vector3i, team: int) -> Dictionary:
+	## Along the belt line from `cell`, then off its far end.
+	var line := m.belt_line(cell, BELT_MOST)
+	if line.is_empty():
+		return {}
+	var pts := PackedVector3Array()
+	for c: Vector3i in line:
+		pts.append(Vector3(c) + Vector3(0.5, Blocks.BELT_H + LIFT, 0.5))
+	var last: Vector3i = line[line.size() - 1]
+	var d := Blocks.conveyor_dir(m.world.get_cell(last))
+	var start := Vector3(last) + Vector3(0.5, Blocks.BELT_H + 0.01, 0.5) + d * 0.45
+	var off := ghost_run(m, start, d * Config.CONVEYOR_SPEED, 0.0, Vector3.ZERO, team)
+	var airborne := false
+	for i in range(1, off.size()):
+		if absf(off[i].y - off[0].y) > 0.05:
+			airborne = true
+		pts.append(off[i])
+	return {"lines": [pts], "cheese": null, "end": airborne}
+
+
+static func _apex_only(pts: PackedVector3Array) -> PackedVector3Array:
+	## A plain spring's column: straight up from the pad to the top of the bounce.
+	if pts.size() < 2:
+		return pts
+	var top := pts[0]
+	for p: Vector3 in pts:
+		if p.y > top.y:
+			top = p
+	return PackedVector3Array([pts[0], Vector3(pts[0].x, top.y, pts[0].z)])
+
+
+static func _far_dot(pts: PackedVector3Array, dot: Variant) -> Variant:
+	if dot == null or pts.is_empty():
+		return null
+	var land := pts[pts.size() - 1]
+	return dot if Vector2(land.x, land.z).distance_to(Vector2((dot as Vector3).x, (dot as Vector3).z)) > CHEESE_GAP else null
+
+
+static func _curve(a: Vector3, b: Vector3, lift: float) -> PackedVector3Array:
+	## A soft arc from a to b, lifted in the middle.
+	var out := PackedVector3Array()
+	var mid := (a + b) * 0.5 + Vector3(0, lift, 0)
+	for i in 13:
+		var k := float(i) / 12.0
+		out.append(a.lerp(mid, k).lerp(mid.lerp(b, k), k))
+	return out
+
+
+static func _super(m: Match) -> float:
+	return Config.SUPER_SPRING if m.has_mutator("super_springs") and not m.free_mode else 1.0

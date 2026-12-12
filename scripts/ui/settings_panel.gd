@@ -69,6 +69,7 @@ func _video(headed: bool) -> void:
 		_choice_row("Window", "window_mode", Config.WINDOW_MODES, ["Windowed", "Fullscreen", "Exclusive fullscreen"])
 		_check("V-Sync (no tearing; caps the frame rate at the screen's)", "vsync")
 	_check("Quick tips: how-to notes above the pockets (what's in hand and how to use it, Open Workshop, pass the cheese)", "quick_tips")
+	_check("Show gizmo paths: rainbow chalk showing where every spring, belt, cannon and fan near you sends things (R; controller: hold Back)", "gizmo_paths")
 	_check("Performance readout: fps, frame time, draw calls and lights in the top-left corner (F3)", "perf_readout")
 	_check("Record every match: frame times and hitches to a log file you can send in (F4 starts and stops it by hand)", "frame_record_auto")
 	if not OS.has_feature("web"):   # (in the browser the log downloads instead)

@@ -1744,6 +1744,7 @@ func _update_tool_visuals() -> void:
 	tool_text = ""
 	edge_dir = Vector3.ZERO
 	RubeView.aim_preview = {}
+	GizmoArcView.preview = {}
 	_highlight.visible = false
 	_select_box.visible = false
 	_ghost.visible = false
@@ -1800,6 +1801,8 @@ func _update_tool_visuals() -> void:
 		_edges[i].material_override = _edge_strong if i == strong else _edge_weak
 	var world_dir: Vector3 = _highlight.transform.basis * [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN][strong]
 	edge_dir = world_dir.normalized() if absf(world_dir.normalized().y) < 0.5 else Vector3.ZERO
+	if tool == Tool.DIG and GizmoArcs.has_preview(rat.equipped):
+		_preview_path()
 	if tool == Tool.DIG and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
 		tool_text = "Conveyor will run toward the bright edge   [%s]" % Inputs.key_name("place")
 	elif tool == Tool.DIG and rat.equipped == "aspring" and edge_dir != Vector3.ZERO:
@@ -1816,6 +1819,30 @@ func _update_tool_visuals() -> void:
 				tool_text = "Grabber will reach %s and drop cheese behind it   [%s]" % [way, Inputs.key_name("place")]
 			_:
 				tool_text = "Sticky Hand will strike %s   [%s]" % [way, Inputs.key_name("place")]
+
+
+func _preview_path() -> void:
+	## The gizmo in hand, as Match.try_use_equipped would place it here: its
+	## rainbow chalk path (GizmoArcView), drawn before you click.
+	var g := rat.equipped
+	var aimed := Vector3i(aim["cell"])
+	var normal := Vector3i(aim["normal"])
+	var aimed_id := m.world.get_cell(aimed)
+	var cell := aimed + normal
+	if Blocks.is_gate(aimed_id) and Blocks.gate_team(aimed_id) == rat.team and ClassDefs.GATE_GADGETS.has(g):
+		cell = aimed   # (it goes inside your own gate)
+	elif m.world.get_cell(cell) != Blocks.AIR or (g == "conveyor" and Blocks.is_conveyor(aimed_id) and normal.y == 1):
+		return
+	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
+	if absf(edge_dir.x) + absf(edge_dir.z) > 0.5:
+		facing = Vector3(edge_dir.x, 0, edge_dir.z)
+	if RubeSystem.KINDS.has(g):
+		facing = RubeSystem.facing(g, aim, edge_dir, forward())
+	elif g == "conveyor":
+		facing = m.snap_conveyor(cell, facing)
+	var block := ClassDefs.gadget_block(g, rat.team, facing)
+	if GizmoArcs.is_mover(block):
+		GizmoArcView.preview = {"cell": cell, "block": block}
 
 
 func _update_pantograph() -> void:

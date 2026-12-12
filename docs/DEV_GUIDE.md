@@ -297,6 +297,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
 | `showroom_shot` | The Showroom arena: 17 shots along the hall (blocks, paint wall, gizmos, machines, launch bay, the Clothesline, tools, gear, props, Menagerie machines, the other team's side) (`GFX`) |
+| `arc_shot` | The gizmo paths: an angle spring, a spring, a wall spring and a belt off a ledge with the paths on, and the Angle Spring in hand | `OUT`, `GFX` |
 | `rube_shot` | The transport gizmos: fans with their streams, the grabber and the sticky hand at rest and mid-move, close-ups, and the three placement previews with the HUD (`GFX`, `ONLY`) |
 | `style_shot` | The style pass: every gizmo, team block, terrain block, siege machine and Menagerie machine on a lawn, close-ups, Pump Gun and Wrench in hand | `OUT`, `ONLY`, `GFX` |
 | `rim_shot` | Rats and loose cheese with and without the warm rim | `OUT` |
@@ -871,6 +872,39 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
 - **Wire:** blocks + events only; `Net.PROTOCOL` 22 (13 new block ids; 23 on `printer` now the Zip-Line's anchor block and `zp` snapshot key are in too).
 - Tests `desk_fan`, `scissor_grabber`, `sticky_hand`, `rube_sync`; rig `tests/dev/rube_shot.tscn`.
 
+### 2.11c Gizmo paths: rainbow chalk (`scripts/match/gizmo_arcs.gd`, `GizmoArcs`; `gizmo_arc_view.gd`, `GizmoArcView`)
+
+Where a gizmo that moves things sends a rat, a mob or a cheese, drawn as rainbow chalk (red at the
+gizmo, violet where it lands).
+- **Prediction (`GizmoArcs`, static, read-only):** a rat's path is a hidden ghost `Rat`
+  (`GHOST_ID`, never in the tree, freed after) run through the real `Rat.step` at the match tick,
+  holding the way it was thrown, until it lands, meets a second launcher, stops, drowns, hits
+  lava or leaves the map (`MAX_TIME` 4 s). So the chalk can't drift from the real physics: test
+  `gizmo_arcs_match_physics` lands a real rat and a real cheese within 0.75 block of it. Per
+  block: Spring (column to the top of the bounce), Angle Spring (arc + a cheese dot when loose
+  cheese lands over `CHEESE_GAP` from the rat), Wall Spring (one shove per open side), belt line
+  (along `Match.belt_line`, then off the end), Desk Fan (its stream to `RubeSystem.reach_from`),
+  Grabber / Sticky Hand (a curve from the zone to the drop), cannon (`cannon_path`, the real
+  `SiegeSystem` muzzle and launch), printers (`tele_paths`, own team only). `preview()` writes
+  the would-be block into `world.data` for one call (no signal, no remesh) and puts the byte back.
+- **View (`GizmoArcView`, child of `MatchView`, `view.arcs`):** two meshes, depth-tested,
+  `rainbow_chalk.gdshader` (unshaded, hue along UV.x drifting at 0.1 Hz, still on Potato:
+  `Graphics.trails()`). `static preview` is set every frame by
+  `PlayerController._preview_path` (the gizmo in hand, placed exactly as `try_use_equipped`
+  would; bright, `WIDE`). With Config `gizmo_paths` on: an index of every mover block
+  (`rescan` by `PackedByteArray.find`, kept current by `world.block_changed`; one entry per belt
+  LINE), the `MAX_PATHS` nearest within `RANGE`, one new path worked out a frame (`PER_FRAME`;
+  about 1-2 ms each in a debug build), a path redone when a block changes in its grown box,
+  cannons redone only when their aim or the world changed (one per `CANNON_EVERY`). Nothing goes
+  over the network: each game draws from its own world.
+- **Toggle:** action `gizmo_paths` (R); on a controller hold View for `Hud.BACK_HOLD` (0.4 s; a
+  tap still opens the Workshop on release); Settings > Show gizmo paths. `Hud.toggle_gizmo_paths`
+  flips and saves Config and shows the hand note "Gizmo paths: on / off".
+- A cannon you are aiming keeps its own dots (`ContraptionView`, `SiegeSystem.predict`); the
+  chalk only marks placed cannons. Highways, ladders and zip-lines draw nothing (a highway only
+  speeds a running rat; a clothesline is its own line).
+- Tests `gizmo_arcs_match_physics`, `gizmo_paths_toggle` (FAST); rig `tests/dev/arc_shot.tscn`.
+
 ### 2.12 Bots
 
 - `BotBrain` (`scripts/actors/bot_brain.gd`): looks at the cells around its feet and picks a move
@@ -1006,13 +1040,13 @@ Player-facing reference: `docs/CONTROLS.md`.
   `dash` Shift, `camera_toggle` V, `pocket_1`..`pocket_4` 1-4, `pocket_flip_prev` Q,
   `pocket_flip_next` E, `quick_ability_1` T, `quick_ability_2` X, `gear` Tab, `tool_config` C,
   `interact` F, `drop_cheese` G, `comms_ping` Z, `emote_wheel` H, `sprint` Caps Lock, `workshop`
-  B, `inventory` I, `respawn` K (with Ctrl), `fly` N, `save_map` F5, `load_map` F9, `start_match`
+  B, `gizmo_paths` R, `inventory` I, `respawn` K (with Ctrl), `fly` N, `save_map` F5, `load_map` F9, `start_match`
   Enter, `pause` Esc.
 - `Inputs.MOUSE`: `dig` left, `place` right, `comms_ping` middle.
 - `Inputs.PAD`: Xbox-named controller layout (`["b", button]` or `["a", axis, dir]`), plus
   pad-only actions `look_*`, `pocket_next` (RB), `pocket_prev` (LB). D-pad Up/Down =
   `quick_ability_1/2`, Left/Right = flip; X = `interact`; Y = `comms_ping` and `tool_config`;
-  View = `workshop`; L3 = `drop_cheese` (hold) / sprint toggle (tap); R3 = camera.
+  View = `workshop` (a tap; held 0.4 s it toggles the gizmo paths, handled in `Hud._unhandled_input`); L3 = `drop_cheese` (hold) / sprint toggle (tap); R3 = camera.
   `PAD_LINKED` keeps `dash`+`descend` and `comms_ping`+`tool_config` on one button.
   `PAD_REMAP` is the order of the "Remap all" walk. `MIGRATE` carries saved bindings over from old
   action names (`item_1` -> `pocket_1`, ...).
@@ -1575,6 +1609,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Gizmo paths in rainbow chalk** (`printer2`, Phase A of the "knowing what to do" plan): the path of the gizmo in hand before you place it, and with R (hold View) the paths of every placed spring, angle spring, wall spring, belt line, cannon, fan, grabber, sticky hand and your team's printers near you; predicted by a ghost rat through the real movement code | `gizmo_arcs.gd`, `gizmo_arc_view.gd`, `rainbow_chalk.gdshader`, `player_controller.gd`, `hud.gd`, `inputs.gd`, `settings_panel.gd`, tests `gizmo_arcs_match_physics`, `gizmo_paths_toggle` | this commit |
 | **Bots that don't wreck their team's builds, and walk straight** (`printer2`): `Match.bot_spares` (builds, their supports and fixings, pins, machines, sentries) used by digging, the wide dig, spring laying and both planners; teammates' dug holes left open unless stuck; straight runs across open ground on planned routes | `match.gd`, `ziplines.gd`, `bot_path.gd`, `bot_brain.gd`, tests `bots_spare_teammates`, `bots_walk_straight` | this commit |
 | **Review fixes and bots on clotheslines** (`printer2`): 22 findings from three reviews of what `printer` added (zip-line riders and twine, fan/arm walls and ceilings, client fan streams, line cap, guard bots, calmer effects, cheaper views), each with a failing-first test; bots ride their team's clotheslines | `docs/CODE_REVIEW_PRINTER.md` | `0bc5efd`..`e50a9e3` |
 | **Free Build Sandbox** (`printer`): a Sandbox Workshop tab and the Sandbox Stamp - machines, nests, special blocks, pickups, a cat's paw, a meteor and the carved props; machines run in Free Build (`MenagerieSystem.live()`). Test `sandbox_free_build`. Not checked by hand in multiplayer | `sandbox.gd`, `menagerie.gd`, `class_defs.gd`, `hud.gd`, `player_controller.gd` | this commit |

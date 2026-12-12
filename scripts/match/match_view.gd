@@ -17,6 +17,7 @@ var juice: GizmoJuice             # the gizmos' three-beat juice (pops, rings, r
 var _t := 0.0
 var crumbs: CrumbTrail
 var teleporters: TeleporterView
+var arcs: GizmoArcView              # the rainbow chalk gizmo paths (R)
 var rube: RubeView                 # the Desk Fans' blades and streams, the grabbers' arms, the sticky hands
 var pings: PingView                # Squeak Ping pins (your team's)
 var crystals: CrystalGlow          # real light from the glow crystals nearest the camera
@@ -37,6 +38,11 @@ func _ready() -> void:
 	rube.m = m
 	rube.view = self
 	add_child(rube)
+	arcs = GizmoArcView.new()
+	arcs.name = "Gizmo paths"
+	arcs.m = m
+	arcs.view = self
+	add_child(arcs)
 	pings = PingView.new()
 	pings.name = "Pings"
 	pings.m = m

@@ -115,8 +115,8 @@ Open it with **I**, or with the small **Manage Pockets** button in the Workshop.
 
 ![The Workshop](img/controls/04_workshop.jpg)
 
-The Workshop opens at your base; a Builder can open it anywhere. On a controller press **View**,
-then **LB / RB** to switch tabs. It has three tabs:
+The Workshop opens at your base; a Builder can open it anywhere. On a controller tap **View**
+(holding it turns the gizmo paths on or off instead), then **LB / RB** to switch tabs. It has three tabs:
 
 - **SHOP**:
   1. A **Recommended for your class** strip sits at the top.
@@ -373,6 +373,7 @@ button list.
 | Pick a pocket (1 Tools, 2 Favorites ★, 3 Blocks, 4 Gizmos) | 1-4 or mouse wheel | LB / RB |
 | Flip to the previous / next item in the pocket | Q / E (or the pocket's number again) | D-pad Left / Right |
 | Class ability 1 / 2 | T / X | D-pad Up / Down |
+| **Gizmo paths** on / off: rainbow chalk showing where every spring, angle spring, wall spring, belt, cannon, fan, grabber and sticky hand near you sends a rat, a mob or a cheese (also Settings > Show gizmo paths). A gizmo in hand always shows its path, brighter, before you place it | R | hold View (a tap still opens the Workshop) |
 | Use or toggle your gear | Tab | X (when not aiming right at a machine) |
 | Tool settings (paint colours; turn / mirror / flip a blueprint) | C | Y (with the Colour Brush or Pantograph in hand) |
 

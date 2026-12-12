@@ -14,6 +14,10 @@ const MAT_SHORT := ["Dirt", "Stone", "Ice", "Obsid."]
 var m: Match
 var rat: Rat
 var ctl: PlayerController
+const BACK_HOLD := 0.4   # s: controller Back held this long turns the gizmo paths on / off (a tap: the Workshop)
+var _back_down := false
+var _back_t := 0.0
+var _back_used := false
 var perf: PerfReadout              # the F3 performance card (top left)
 var recorder: FrameRecorder       # F4: records frame times to a log file (its REC card sits under the F3 card)
 var hud_hidden := false            # F1 (or the admin panel): the whole HUD hidden, for screenshots and trailers
@@ -1304,6 +1308,11 @@ func lobby_text() -> String:
 
 func _process(delta: float) -> void:
 	var pt := Prof.t()   # (dev stutter hunt: tests/dev/stutter_hunt)
+	if _back_down and not _back_used:
+		_back_t += delta
+		if _back_t >= BACK_HOLD:
+			_back_used = true
+			toggle_gizmo_paths()
 	_process_body(delta)
 	Prof.lap("v.hud", pt)
 
@@ -1804,6 +1813,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("admin_panel"):
 		_toggle("admin")
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("gizmo_paths"):
+		toggle_gizmo_paths()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton and event.is_action("workshop") and _dialog == null:
+		# controller Back: a tap opens the Workshop (on letting go); held
+		# BACK_HOLD s it turns the gizmo paths on or off instead
+		get_viewport().set_input_as_handled()
+		if event.is_pressed() and not event.is_echo():
+			_back_t = 0.0
+			_back_down = true
+			_back_used = false
+		elif not event.is_pressed() and _back_down:
+			_back_down = false
+			if not _back_used:
+				_toggle("workshop")
 	elif event.is_action_pressed("workshop"):
 		_toggle("workshop")
 	elif event.is_action_pressed("inventory"):
@@ -1900,6 +1924,15 @@ func tab_access(kind: String) -> String:
 			if not m.in_base(rat) and not m.lobby:
 				return "Class changes happen at your base."
 	return ""
+
+
+func toggle_gizmo_paths() -> void:
+	## R (or Back held on a controller): the rainbow chalk paths on every placed
+	## gizmo near you, on or off (Settings > Show gizmo paths; GizmoArcView).
+	var now := not bool(Config.get_value("gizmo_paths"))
+	Config.set_value("gizmo_paths", now)
+	Config.save()
+	_say_note("Gizmo paths: %s" % ("on" if now else "off"))
 
 
 func _toggle(kind: String) -> void:

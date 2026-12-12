@@ -30,6 +30,7 @@ const KEYS := {
 	"emote_wheel": [KEY_H, "Emotes (hold: the emote wheel; tap: the last emote again)"],
 	"sprint": [KEY_CAPSLOCK, "Sprint on / off (Auto-Sprint is off by default)"],
 	"workshop": [KEY_B, "Workshop"],
+	"gizmo_paths": [KEY_R, "Gizmo paths: where springs, belts, cannons and fans send things, on / off (controller: hold Back)"],
 	"inventory": [KEY_I, "Manage Pockets (choose each pocket's item)"],
 	"respawn": [KEY_K, "Respawn at base (with Ctrl)"],
 	"fly": [KEY_N, "Free Build: toggle flight"],
@@ -97,7 +98,7 @@ const PAD_LABELS := {"move_forward": "Move (auto-sprint)", "look_left": "Look", 
 	"dig": "Dig / bonk / fire", "place": "Place / throw / grab", "pocket_next": "Next pocket", "pocket_prev": "Previous pocket",
 	"quick_ability_1": "Class ability 1", "quick_ability_2": "Class ability 2", "pocket_flip_prev": "Flip the pocket: previous item",
 	"pocket_flip_next": "Flip the pocket: next item", "drop_cheese": "Hold: drop / relay-pass a cheese", "camera_toggle": "First / third person",
-	"pause": "Menu", "workshop": "Workshop"}
+	"pause": "Menu", "workshop": "Tap: Workshop. Hold: gizmo paths on / off"}
 
 signal device_changed(pad: bool)
 signal input_glyph_mode_changed(mode: String)   # "kbm", "xbox" or "playstation": every prompt swaps its icons
