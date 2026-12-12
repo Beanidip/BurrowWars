@@ -335,6 +335,8 @@ A second drop-down, **Modifiers**, changes the rules for the whole match (same p
 | Scrap Rush | `scrap_rush` | Each scrap block is worth 3x |
 | Fragile World | `fragile_world` | Every block breaks in one hit (bases and bedrock still don't) |
 | Cheese Rain | `cheese_rain` | Every 15-30 s one or two cheese fall from the sky at random spots away from the bases, with a marker where they'll land |
+| Underdog | `underdog` | A team 3 or more points behind (Scrap Race: also at least a tenth of the goal) gets +1 scrap per rat every 10 s, to build its way back. Off by default |
+| Cheese Rush | `cheese_rush` | At 2:30 and 5:30, for 30 s, every cheese banked counts double (a fanfare and a toast for both teams). Off by default |
 
 **Setup Phase** (`setup_phase`) opens the match with 75 seconds of building (a match runs 4-8 minutes, so
 setup stays short), and every rat is handed a **20-scrap setup stipend** so the team starts laying highways,

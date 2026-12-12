@@ -48,7 +48,8 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
   Cat Attack.
 - **Modifiers** (rule changes): Setup Phase (75 seconds of building behind a wall with 20 scrap
   each to spend, Scouts sneaking across from 30 s in to lay traps), Super Springs, Low Gravity, TNT Madness, Class Roulette,
-  Scrap Rush, Fragile World, Cheese Rain.
+  Scrap Rush, Fragile World, Cheese Rain, Underdog (a team well behind earns scrap to catch up),
+  Cheese Rush (twice a match, banked cheese counts double for 30 s).
 - After each match, a **results screen** tallies everyone's stats (cheese banked, mined and
   stolen, bonks, blocks, TNT, traps, scrap) with an MVP; emote with the movement keys while the
   host picks the next game or the lobby.

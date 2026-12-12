@@ -958,6 +958,31 @@ prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
   scrabble and dust; on `NetServer.CLIENT_FX`).
 - Tests: `jump_grace`, `mantle_ledges`; `anti_cheat_honest_play` covers the validation.
 
+### 2.11g Undo, starter goals, Underdog and Cheese Rush
+
+- **Undo a placement:** `Match._note_undo` records a player's newest placement (`_last_place`: cell,
+  block, "mat" / "gadget", item, time) from `try_place_mat`, `try_place_paint` and `try_place_gadget`
+  (not bots, not the lobby, not a gadget laid into a floor or a gate, not machines). `try_dig` calls
+  `try_undo` after the TNT, decoy, pad and gate rules: digging that same cell within
+  `Config.UNDO_TIME` (3 s), while it still holds the same block (and it is a block a dig could break at all: not a Team
+  Stash), removes it at once and refunds it
+  (fx `undo`: a pop and a puff). One undo per placement; the first placement of a match gets the hand
+  note "Wrong spot? Dig it within 3 s...". No new input and nothing new on the wire.
+- **Starter goals:** `Career.STARTER` (bank a cheese, place something, bonk an enemy) are offered
+  while `Career.starter_offered()` (fewer than `STARTER_GAMES` 3 finished matches and not all done).
+  `Career.record` marks each one done from the rat's stats and returns `"sticker:starter"` once when
+  the last is done. `GameSession` shows `Career.starter_line()` as a hand note when the loading cover
+  lifts and on the Results screen; `Hud` puts a gold star sticker on the ID card when
+  `Career.has_sticker()`.
+- **Underdog** (`underdog`) and **Cheese Rush** (`cheese_rush`) are Modifiers in `Mutators` (off by
+  default, chosen in Game Setup). `ExtrasSystem.pay_underdog()` every `UNDERDOG_EVERY` 10 s pays
+  `UNDERDOG_SCRAP` to each rat of `underdog_team()` (behind by `UNDERDOG_GAP` 3, or a tenth of the
+  goal in a Scrap Race); not in the Menagerie or Capture the Cheese. A Cheese Rush starts at each
+  `RUSH_AT` match time for `RUSH_TIME` 30 s (`rush_t`; fx `rush` / `rush_end`, toasts);
+  `Match._deposit` doubles the cheese banked while `extras.rush_on()`. Both run on the server only;
+  clients learn of them from toasts and scores.
+- Tests: `undo_last_place`, `starter_goals`, `underdog_bonus`, `cheese_rush`.
+
 ### 2.12 Bots
 
 - `BotBrain` (`scripts/actors/bot_brain.gd`): looks at the cells around its feet and picks a move

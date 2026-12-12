@@ -46,6 +46,12 @@ var _roulette_next := Config.ROULETTE_EVERY
 var cheese_rained := 0
 var _rain_next := -1.0
 
+# underdog, cheese rush
+var _underdog_t := 0.0
+var underdog_paid := 0
+var rushes := 0
+var rush_t := 0.0                  # seconds left of the Cheese Rush under way
+
 
 func _init(p_match: Match) -> void:
 	m = p_match
@@ -70,6 +76,22 @@ func step(dt: float) -> void:
 		if _roulette_next <= 0.0:
 			_roulette_next = Config.ROULETTE_EVERY
 			roulette()
+	if on("underdog") and not m.over and not m.menagerie.on and not m.capture.on:
+		_underdog_t += dt
+		if _underdog_t >= Config.UNDERDOG_EVERY:
+			_underdog_t = 0.0
+			pay_underdog()
+	if on("cheese_rush") and not m.over:
+		if rush_t > 0.0:
+			rush_t = maxf(0.0, rush_t - dt)
+			if rush_t <= 0.0:
+				m.fx.emit("rush_end", Vector3.ZERO, null)
+				m.toast.emit("The Cheese Rush is over.", -1)
+		elif rushes < Config.RUSH_AT.size() and m.time >= Config.RUSH_AT[rushes]:
+			rushes += 1
+			rush_t = Config.RUSH_TIME
+			m.fx.emit("rush", Vector3.ZERO, null)
+			m.toast.emit("CHEESE RUSH! For %d s every cheese banked counts double." % int(Config.RUSH_TIME), -1)
 	if on("cheese_rain") and not m.over:
 		if _rain_next < 0.0:
 			_rain_next = _rng.randf_range(Config.CHEESE_RAIN_MIN, Config.CHEESE_RAIN_MAX)
@@ -77,6 +99,42 @@ func step(dt: float) -> void:
 		if _rain_next <= 0.0:
 			_rain_next = _rng.randf_range(Config.CHEESE_RAIN_MIN, Config.CHEESE_RAIN_MAX)
 			rain_cheese()
+
+
+# ---------------------------------------------------------------- underdog, cheese rush
+
+func rush_on() -> bool:
+	return rush_t > 0.0 and on("cheese_rush") and not m.over
+
+
+func underdog_team() -> int:
+	## The team at least UNDERDOG_GAP behind (Scrap Race: in scrap, a tenth of the
+	## goal or more), or -1 when the score is close.
+	var gap := Config.UNDERDOG_GAP
+	var a := m.scores[0]
+	var b := m.scores[1]
+	if m.scrap_race:
+		gap = maxi(gap, floori(m.goal * 0.1))
+	if b - a >= gap:
+		return 0
+	if a - b >= gap:
+		return 1
+	return -1
+
+
+func pay_underdog() -> int:
+	## +UNDERDOG_SCRAP to each rat of the team behind. Returns that team or -1.
+	var t := underdog_team()
+	if t < 0:
+		return -1
+	underdog_paid += 1
+	if not m.unlimited():
+		for r in m.rats:
+			if r.team == t:
+				r.scrap += Config.UNDERDOG_SCRAP
+	if underdog_paid == 1 or underdog_paid % 6 == 0:
+		m.toast.emit("Underdog bonus: +%d scrap each every %d s while you're behind." % [Config.UNDERDOG_SCRAP, int(Config.UNDERDOG_EVERY)], t)
+	return t
 
 
 # ---------------------------------------------------------------- class roulette, cheese rain

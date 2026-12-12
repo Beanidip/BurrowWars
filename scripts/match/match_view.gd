@@ -1186,6 +1186,16 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_burst(pos + Vector3(0, 0.5, 0), Color(0.95, 0.9, 0.8), 10, 2.5)
 		"roulette":   # (Class Roulette) one chime for everyone, however many rats spun
 			Sfx.play("discovery_chime", -3.0, 1.2, 0.0)
+		"rush":       # (Cheese Rush starts) a bright fanfare for everyone
+			Sfx.play("win_fanfare", -6.0, 1.25, 0.0)
+		"rush_end":
+			Sfx.play("discovery_chime", -8.0, 0.8, 0.0)
+		"undo":       # a piece taken straight back: a soft pop and a puff where it was
+			_sound("pop", c, 1.3, -6.0)
+			var tint := Color(0.9, 0.85, 0.7)
+			if data is int and int(data) >= 0 and int(data) < Blocks.COLOR.size():
+				tint = Blocks.COLOR[int(data)]
+			_sprite("poof", c - Vector3(0, 0.4, 0), 0.4, null, -1.0, tint)
 		"freeze_warn":
 			Sfx.play("sizzle", -6.0, 1.8, 0.0)
 		"freeze":

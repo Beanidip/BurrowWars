@@ -549,6 +549,9 @@ func _on_prebuilt() -> void:
 	if loading != null and is_instance_valid(loading):
 		loading.finish()
 	loading = null
+	if player != null and not m.lobby and not m.free_mode and not bool(settings.get("tutorial", false)) \
+			and Career.starter_offered():
+		m.notice.emit(player.id, Career.starter_line())   # (a new player's first matches: what to try)
 	if hud != null and is_instance_valid(hud):
 		hud.recorder.match_ready()   # (records the match if Settings > Video > Record every match is on)
 	if bool(settings.get("bench", false)):
@@ -686,11 +689,16 @@ func _celebrate(team: int) -> void:
 	# lifetime totals (Achievements) and any hats they unlock
 	if player != null and not _recorded and not m.lobby and not bool(settings.get("tutorial", false)):
 		_recorded = true
+		var starter := Career.starter_offered()
 		for id in Career.record(player, won):   # (shown on the results screen, not as hidden toasts)
-			if id.begins_with("stock:"):
+			if id == "sticker:starter":
+				m.unlocked.append("Starter Rat sticker for your ID card: every starter goal done!")
+			elif id.begins_with("stock:"):
 				m.unlocked.append("New Paper Stock: %s" % PaperStocks.NAMES[id.substr(6)])
 			else:
 				m.unlocked.append("New hat: %s" % Hats.NAMES[id])
+		if starter and not Career.has_sticker():
+			m.unlocked.append(Career.starter_line())
 	for r in m.rats:
 		var s := r.get_node_or_null("Sprite") as RatSprite
 		if s != null and r.team == team:

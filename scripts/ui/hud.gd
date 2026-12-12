@@ -670,6 +670,8 @@ func _build_bottom() -> void:
 		_shield_icon.visible = false
 		row.add_child(_shield_icon)
 	UiKit.tape(_id_card, Vector2(0.0, 0.0), Vector2(58, 20), -32.0)
+	if Career.has_sticker():
+		UiKit.deco(_id_card, "star_gold.png", Vector2(0.0, 1.0), Vector2(22, 22), 14.0, Vector2(12, -9))   # (the Starter Rat sticker)
 	# the scrap chit: a cream tag paperclipped onto the card's right end, the
 	# scrap icon over the count (and a small second line: the colony pool,
 	# scrap not banked yet)

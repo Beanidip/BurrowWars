@@ -25,6 +25,13 @@ const MANTLE_LIP := 0.25          # how far above the ledge the pull lifts you
 const MANTLE_PUSH := 2.5          # forward speed onto the ledge
 const MANTLE_MAX_RISE := 3.0      # only once the jump has slowed to this (near the top of it)
 const MANTLE_CD := 0.25
+const UNDO_TIME := 3.0            # dig the piece you just placed within this long: it comes straight back
+# Underdog and Cheese Rush (Game Setup Modifiers, off by default)
+const UNDERDOG_EVERY := 10.0      # seconds between Underdog payments
+const UNDERDOG_GAP := 3           # points behind (Cheese Race) before a team counts as the underdog
+const UNDERDOG_SCRAP := 1         # scrap per rat per payment
+const RUSH_AT: Array[float] = [150.0, 330.0]   # match seconds a Cheese Rush starts
+const RUSH_TIME := 30.0           # how long a Cheese Rush lasts
 const BONK_RANGE := 2.4
 const LOBBY_LAUNCH := 2.0          # bonks and cannonballs fling rats this much harder in the lobby playground
 const BONK_PICKUP_LOCK := 2.0

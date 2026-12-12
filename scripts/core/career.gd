@@ -24,6 +24,12 @@ const ACHIEVEMENTS := [
 	["Bonk Master", "Land 100 bonks", "bonks", 100],
 ]
 
+## Starter goals: offered over a new player's first STARTER_GAMES matches.
+## [rat stat key, what to do]. Doing all of them (in any of those matches)
+## earns the Starter Rat sticker on the HUD's ID card.
+const STARTER := [["banked", "Bank a cheese at your base"], ["placed", "Place a block or gizmo"], ["bonks", "Bonk an enemy rat"]]
+const STARTER_GAMES := 3
+
 static var _cfg: ConfigFile
 static var path := PATH          # (tests point this elsewhere)
 
@@ -50,6 +56,12 @@ static func record(rat: Rat, won: bool) -> Array[String]:
 	var add := {"games": 1, "wins": 1 if won else 0, "cheese": mine.call("banked"),
 		"scrap": mine.call("scrap"), "machines": mine.call("machines"), "bonks": mine.call("bonks"), "placed": mine.call("placed")}
 	var f := _file()
+	var offered := starter_offered()   # (before this match counts as one of the first three)
+	var had_sticker := has_sticker()
+	if offered:
+		for g: Array in STARTER:
+			if mine.call(String(g[0])) > 0:
+				f.set_value("starter", String(g[0]), true)
 	for k: String in add:
 		f.set_value("totals", k, total(k) + int(add[k]))
 	var err := Config.write_atomic(path, func(tmp: String) -> int: return f.save(tmp))
@@ -62,7 +74,38 @@ static func record(rat: Rat, won: bool) -> Array[String]:
 	for id in PaperStocks.unlocked_list():
 		if not stocks_before.has(id):
 			fresh.append("stock:" + id)
+	if has_sticker() and not had_sticker:
+		fresh.append("sticker:starter")
 	return fresh
+
+
+static func starter_done(key: String) -> bool:
+	return bool(_file().get_value("starter", key, false))
+
+
+static func has_sticker() -> bool:
+	## All the starter goals done: the Starter Rat sticker on the ID card.
+	for g: Array in STARTER:
+		if not starter_done(String(g[0])):
+			return false
+	return true
+
+
+static func starter_offered() -> bool:
+	## The starter goals are shown during a new player's first matches until done.
+	return total("games") < STARTER_GAMES and not has_sticker()
+
+
+static func starter_line() -> String:
+	## "Starter goals (2 of 3): [x] Bank a cheese at your base  [ ] ..." for the
+	## match-start hand note and the Results screen.
+	var parts: Array[String] = []
+	var n := 0
+	for g: Array in STARTER:
+		var done := starter_done(String(g[0]))
+		n += 1 if done else 0
+		parts.append(("[x] " if done else "[ ] ") + String(g[1]))
+	return "Starter goals (%d of %d): %s" % [n, STARTER.size(), "   ".join(parts)]
 
 
 static func hint_uses(id: String) -> int:

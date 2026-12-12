@@ -97,6 +97,8 @@ note and no arrow at the screen edge.
 |---|
 | CLASS ROULETTE! Everyone is a new class. Next spin in N s. (one chime) |
 | Cheese is falling from the sky! / Scrap is falling from the sky! (Capture the Cheese) |
+| CHEESE RUSH! For 30 s every cheese banked counts double. / The Cheese Rush is over. (Cheese Rush) |
+| Underdog bonus: +1 scrap each every 10 s while you're behind. (Underdog; the team behind only, its first payment and every sixth) |
 | LAVA RISE: the lava is coming up from below - it climbs N blocks a minute! |
 | The lava is rising again! (N blocks under the bases) |
 | FLASH FREEZE: a cold snap is coming - all the water is about to freeze! Get out of it! |
@@ -156,6 +158,8 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 | (the spectate target) | Pause menu: Spectate |
 | (why Ready was refused, e.g. already voted) | Pause menu: Ready for night |
 | DELIVERY STREAK! 3 banks in a row: +3 scrap | You banked 3 times within 20 s |
+| Wrong spot? Dig it within 3 s to get it straight back | Your first placement in a match |
+| Starter goals (N of 3): [x] Bank a cheese at your base   [ ] Place a block or gizmo   [ ] Bonk an enemy rat | Match start, in your first 3 matches until all three are done (also on the Results screen) |
 | Bonked by <name>! / Snap Trap! / Sticky Trap! / Cheese Decoy! / Paperweight! / Cat paw!  -  (a one-line tip) | You were caught (`Match.got_you`; one per 3 s, never to bots) |
 
 ## Results screen

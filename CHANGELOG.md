@@ -6,6 +6,9 @@ Full list with reasons: `docs/CODE_REVIEW_PRINTER.md`.
 
 | Change | Files |
 |---|---|
+| Undo: dig the block or gizmo you just placed within 3 s and it comes straight back, fully refunded | `scripts/match/match.gd`, `scripts/match/match_view.gd`, `scripts/core/config.gd` |
+| Starter goals for a new player's first 3 matches (bank, place, bonk), shown at match start and on Results; doing all three puts a gold star sticker on the ID card | `scripts/core/career.gd`, `scripts/match/game_session.gd`, `scripts/ui/hud.gd` |
+| New Modifiers, off by default: Underdog (a team 3+ behind earns +1 scrap each every 10 s) and Cheese Rush (twice a match, banked cheese counts double for 30 s) | `scripts/match/mutators.gd`, `scripts/match/extras.gd`, `scripts/match/match.gd` |
 | Coyote time: a jump pressed up to 0.1 s after running off an edge is still a ground jump | `scripts/actors/rat.gd`, `scripts/core/config.gd` |
 | Jump buffer: a jump pressed up to 0.12 s before landing goes off on landing | `scripts/actors/rat.gd`, `scripts/core/config.gd` |
 | Mantle: jumping into a ledge up to about 2 blocks high with jump held pulls you up onto it; stays inside the anti-cheat jump allowance | `scripts/actors/rat.gd`, `scripts/match/match.gd`, `scripts/match/match_view.gd`, `scripts/net/net_server.gd` |
