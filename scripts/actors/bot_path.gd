@@ -24,15 +24,18 @@ const SPRING_LAY_COST := 6.0     # laying its own spring into the floor to bounc
 const GLIDE_COST := 0.6          # each block flown on the Paper Airplane
 const GLIDE_MAX := 28            # the longest glide it plans (blocks forward)
 const TELE_COST := 3.0           # stepping through one of its team's teleporters
+const ZIP_COST := 3.0            # hooking on to one of its team's clotheslines...
+const ZIP_BLOCK_COST := 0.25     # ...and each block of twine ridden (quicker than running)
 
 var builds := true          # it carries dirt to pillar and bridge with (bots always do)
 # what else this bot can get about with (set before each search by BotBrain)
 var springs := 0            # springs it carries: lays one into the floor to bounce up a cliff
 var glide_ratio := 0.0      # Paper Airplane: blocks forward per block down (0: no airplane)
 var carrying := false       # cheese in its paws: teleporters won't take it
+var heavy := false          # the Giant Cheese Wheel: no clothespin holds it
 var spring_rise := 5        # the highest ledge it trusts a spring to throw it onto
 
-# how the route gets into each special cell (spring, lay_spring, glide, tele);
+# how the route gets into each special cell (spring, lay_spring, glide, tele, zip);
 # ordinary steps are left out
 var kinds: Array[String] = []
 
@@ -65,6 +68,7 @@ var _lut_cost := PackedFloat32Array() # stepping into it: an enemy trap
 var _lut_pad := PackedFloat32Array()  # standing on it: an enemy sticky pad
 var _gates := false                   # gates holding gadgets about (rare: then the slow test)
 var _tele := {}                       # this team's teleporter entrances -> their exits (pads are thin: a rat stands in the pad's cell)
+var _zips := {}                       # this team's clotheslines: a cell to hook on from -> [where it lets go and lands, cost]
 
 
 func _prep() -> void:
@@ -84,6 +88,15 @@ func _prep() -> void:
 		for owner: int in ins:
 			if outs.has(owner):
 				_tele[ins[owner]] = Vector3i(outs[owner])   # (a rat stands in the pad's cell)
+	_prep_lut()
+	_zips.clear()
+	if not heavy and m.zip != null:
+		for line: ZiplineSystem.Line in m.zip.lines.values():
+			if line.team == team:
+				_add_zip(line)   # (after the lookups: it tests cells)
+
+
+func _prep_lut() -> void:
 	if _lut_team == team:
 		return
 	_lut_team = team
@@ -273,7 +286,8 @@ func advance(slice: int) -> bool:
 func _special_moves(c: Vector3i, gcur: float) -> void:
 	## The ways on that take a gizmo or gear: bounce off a spring (one already
 	## there, or one it lays into the floor) up onto a ledge, glide off an
-	## edge on the Paper Airplane, or step through a teleporter of its team's.
+	## edge on the Paper Airplane, step through a teleporter of its team's, or
+	## ride one of its team's clotheslines.
 	var floor_id := _id(c + DOWN)
 	var on_spring := floor_id == Blocks.SPRING
 	if on_spring or (springs > 0 and builds and _layable(c + DOWN)):
@@ -308,6 +322,50 @@ func _special_moves(c: Vector3i, gcur: float) -> void:
 		var out: Vector3i = _tele[c]
 		if VoxelWorld.in_bounds(out) and _clear(out):
 			_relax(c, out, gcur + TELE_COST, "tele")
+	if _zips.has(c):
+		var ride: Array = _zips[c]
+		_relax(c, ride[0], gcur + float(ride[1]), "zip")
+
+
+func _add_zip(line: ZiplineSystem.Line) -> void:
+	## Where a rat can stand to hook on (within reach of the Start Anchor), and
+	## where it comes down after the pin lets it go just short of the End
+	## Anchor (carried on a little the way the line runs, then dropped).
+	var a := line.a()
+	var board := Vector3i(-1, -1, -1)
+	var best := Config.ZIP_BOARD_REACH - 0.3
+	var ac := Vector3i(a.floor())
+	for dy in range(-3, 1):
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				var c := ac + Vector3i(dx, dy, dz)
+				if not VoxelWorld.in_bounds(c) or not _clear(c) or not _clear(c + UP) or not _solid(c + DOWN):
+					continue
+				var d := (Vector3(c) + Vector3(0.5, Rat.HEIGHT * 0.5, 0.5)).distance_to(a)
+				if d < best:
+					best = d
+					board = c
+	if board.y < 0:
+		return
+	var dir := line.dir()
+	var flat := Vector3(dir.x, 0, dir.z).normalized() if Vector2(dir.x, dir.z).length() > 0.05 else Vector3.ZERO
+	var land := Vector3i(-1, -1, -1)
+	for ahead: float in [1.2, 0.4]:
+		var c := Vector3i((line.b() - dir * ZiplineSystem.STOP + flat * ahead + Vector3(0, -Rat.HEIGHT, 0)).floor())
+		if not VoxelWorld.in_bounds(c) or not _clear(c):
+			continue
+		for i in 16:
+			if not _clear(c + DOWN) or c.y <= 1:
+				break
+			c += DOWN
+		if _clear(c) and _clear(c + UP) and _solid(c + DOWN):
+			land = c
+			break
+	if land.y < 0 or land == board:
+		return
+	var cost := ZIP_COST + ZIP_BLOCK_COST * line.length()
+	if not _zips.has(board) or float(_zips[board][1]) > cost:
+		_zips[board] = [land, cost]
 
 
 func _layable(c: Vector3i) -> bool:

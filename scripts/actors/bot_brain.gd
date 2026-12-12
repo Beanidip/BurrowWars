@@ -58,6 +58,7 @@ var path_kinds: Array[String] = []   # how each cell of the route is reached (""
 var pref_gear := "jetpack"        # the gear it saves up for: half the bots fly a jetpack, half a Paper Airplane
 var _spring_t := 0.0              # just bounced off a spring: steer onto the ledge, don't pillar
 var _glide_t := 0.0               # gliding on purpose: wings open until it has landed
+var _zip_rode := false            # hung on a clothesline this route step (let go: carry on from where it lands)
 var _glide_dir := Vector3.ZERO
 
 
@@ -87,6 +88,9 @@ func think(dt: float) -> void:
 	_spring_t = maxf(0.0, _spring_t - dt)
 	_wings(dt)
 	if rat.stun > 0.0 or rat.knock > 0.0:
+		return
+	if rat.zip >= 0:
+		_zip_rode = true   # riding a clothesline: hang on (Jump would let go) until it sets us down
 		return
 	if _glide_t > 0.0 and not rat.on_floor:
 		_steer_glide()
@@ -1133,6 +1137,7 @@ func _plan() -> void:
 		planner.springs = int(rat.gadgets.get("spring", 0))
 		planner.glide_ratio = _glide_ratio()
 		planner.carrying = rat.carried > 0
+		planner.heavy = m.capture.carrying(rat)
 		planner.spring_rise = Config.BOT_SPRING_RISE
 		planner.begin(rat.feet_cell(), _goal_zone())
 		path_mode = mode
@@ -1376,7 +1381,7 @@ func _spring_up(c: Vector3i, dir: Vector3i) -> bool:
 
 func _follow_special(how: String, c: Vector3i, w: Vector3i, dt: float) -> bool:
 	## The route's next cell needs a gizmo or gear: a spring (one there, or one
-	## we lay), a glide, or a teleporter.
+	## we lay), a glide, a teleporter or a clothesline.
 	target = Vector3(w) + Vector3(0.5, 0.0, 0.5)
 	var from := path[path_i - 1] if path_i > 0 else c
 	var flat := Vector3(w.x - from.x, 0, w.z - from.z)
@@ -1438,6 +1443,38 @@ func _follow_special(how: String, c: Vector3i, w: Vector3i, dt: float) -> bool:
 			target = Vector3(from) + Vector3(0.5, 0.0, 0.5)
 			var to := Vector3(from) - Vector3(c)
 			_step_level(Vector3i(signi(int(to.x)), 0, 0) if to.x != 0 else Vector3i(0, 0, signi(int(to.z))))
+			return true
+		"zip":
+			if _zip_rode:
+				if not rat.on_floor:
+					return true   # (let go: still coming down)
+				_zip_rode = false
+				# set down: near enough the planned spot, carry on from there
+				for k in range(path_i, mini(path.size(), path_i + 6)):
+					if absi(path[k].x - c.x) + absi(path[k].z - c.z) <= 3 and absi(path[k].y - c.y) <= 2:
+						path_i = k + 1
+						path_stuck = 0.0
+						return true
+				path.clear()
+				want_plan = true
+				return false
+			if c == from and rat.on_floor:
+				rat.wish = Vector3.ZERO   # (at the Start Anchor: hook on)
+				m.zip.try_board(rat)
+				path_stuck += dt
+				if path_stuck > 3.0:
+					_give_up_on(w)
+				return true
+			if absi(c.x - from.x) + absi(c.z - from.z) > 3 or absi(c.y - from.y) > 2:
+				path.clear()   # (knocked away from the pin: plan again)
+				want_plan = true
+				return false
+			target = Vector3(from) + Vector3(0.5, 0.0, 0.5)
+			var tf := Vector3(from) - Vector3(c)
+			_step_level(Vector3i(signi(int(tf.x)), 0, 0) if tf.x != 0 else Vector3i(0, 0, signi(int(tf.z))))
+			path_stuck += dt
+			if path_stuck > 4.0:
+				_give_up_on(w)
 			return true
 	return false
 
