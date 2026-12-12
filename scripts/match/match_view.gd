@@ -824,24 +824,108 @@ func _nearest_rat(pos: Vector3) -> Rat:
 	return best
 
 
-func _rumble(kind: String, pos: Vector3) -> void:
-	## Things that happen to us buzz the controller (if the player wants that).
+func _rumble(kind: String, pos: Vector3, data: Variant = null) -> void:
+	## Things that happen to us buzz the controller (if the player wants that:
+	## Inputs.rumble checks the Vibration setting and that a pad is in use).
 	if listener == null:
 		return
-	var d := listener.position.distance_to(pos)
+	var mine := false
+	if kind == "hit_from" and data is Array and (data as Array).size() > 0:
+		mine = int(data[0]) == listener.id
+	elif kind == "squish" and (data is int or data is float):
+		mine = int(data) == listener.id
+	if kind == "break" and (data is int or data is float) and int(data) == Blocks.CHEESE:
+		kind = "cheese_out"   # (the last hit on a cheese block: a tiny tick)
+	var r := rumble_for(kind, listener.position.distance_to(pos), mine)
+	if r.z > 0.0:
+		Inputs.rumble(r.x, r.y, r.z)
+
+
+static func rumble_for(kind: String, d: float, mine := false) -> Vector3:
+	## (weak, strong, seconds) for an fx `d` blocks from us; zero: no buzz.
+	## `mine`: the fx names us (a hit on us, our squish).
 	match kind:
 		"bonk":
 			if d < 1.0:
-				Inputs.rumble(0.5, 0.6, 0.25)
+				return Vector3(0.5, 0.6, 0.25)
+		"hit_from":
+			if mine:
+				return Vector3(0.45, 0.55, 0.2)
 		"boom":
 			if d < 8.0:
-				Inputs.rumble(0.6, 1.0 - d / 10.0, 0.35)
+				return Vector3(0.6, 1.0 - d / 10.0, 0.35)
 		"impulse":
 			if d < 5.0:
-				Inputs.rumble(0.5, 0.7, 0.25)
+				return Vector3(0.5, 0.7, 0.25)
 		"land", "pound":
 			if d < 0.5:
-				Inputs.rumble(0.2, 0.35, 0.12)
+				return Vector3(0.2, 0.35, 0.12)
+		"trap":
+			if d < 1.5:
+				return Vector3(0.6, 0.5, 0.2)
+		"squish":
+			if mine:
+				return Vector3(0.7, 0.9, 0.4)
+		"deposit":
+			if d < 1.5:
+				return Vector3(0.25, 0.4, 0.18)   # a happy little thump as it banks
+		"streak":
+			if d < 1.5:
+				return Vector3(0.35, 0.5, 0.3)
+		"cheese_out":
+			if d < Config.DIG_REACH + 1.0:
+				return Vector3(0.15, 0.25, 0.1)
+	return Vector3.ZERO
+
+
+const BANK_CHIPS := 6          # cheese chips that arc into the vault when you bank (Potato: 2)
+const BANK_ARC_TIME := 0.45
+
+
+func _bank_chips(from: Vector3, team: int) -> void:
+	## Banking: a few cheese chips hop from the rat into the vault.
+	var to := MapGenerator.base_center(team) + Vector3(0, 0.6, 0)
+	var n := BANK_CHIPS if Graphics.trails() else 2
+	for i in n:
+		var chip := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE * 0.16
+		chip.mesh = bm
+		chip.material_override = cheese_material()
+		chip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(chip)
+		var a := from + Vector3(randf_range(-0.3, 0.3), 1.0, randf_range(-0.3, 0.3))
+		chip.position = a
+		var tw := chip.create_tween()
+		tw.tween_interval(0.05 * i)
+		tw.tween_method(func(t: float) -> void:
+			chip.position = a.lerp(to, t) + Vector3(0, sin(t * PI) * 1.2, 0)
+			chip.rotation = Vector3(t * 6.0, t * 4.0, 0), 0.0, 1.0, BANK_ARC_TIME)
+		tw.tween_callback(chip.queue_free)
+
+
+func _cheese_hop(c: Vector3) -> void:
+	## The last hit on a cheese block: the cheese pops out and hops into the
+	## paws of the rat that's digging it (when that's us).
+	if listener == null or listener.eye().distance_to(c) > Config.DIG_REACH + 1.2:
+		return
+	var w := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.32, 0.22, 0.32)
+	w.mesh = bm
+	w.material_override = cheese_material()
+	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(w)
+	w.position = c
+	var who := listener
+	var tw := w.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		if not is_instance_valid(who):
+			return
+		var to := who.position + Vector3(0, 0.6, 0)
+		w.position = c.lerp(to, t) + Vector3(0, sin(t * PI) * 0.8, 0)
+		w.scale = Vector3.ONE * lerpf(1.0, 0.5, t), 0.0, 1.0, 0.28)
+	tw.tween_callback(w.queue_free)
 
 
 func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
@@ -854,7 +938,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	if RubeView.HOOKS.has(kind):
 		rube.on_fx(kind, pos, data)   # (the transport gizmos: their sounds and moving parts)
 		return
-	_rumble(kind, pos)
+	_rumble(kind, pos, data)
 	if juice != null:
 		juice.on_fx(kind, pos, data)
 	var c := pos + Vector3(0.5, 0.5, 0.5)
@@ -887,7 +971,9 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			Sfx.play("alarm", -4.0, 0.8, 0.0)
 		"hit":
 			var id := int(data["id"])
-			_dig_sound("mine_" + _material_sound(id), c)
+			# each hit rings a little higher as the block gives way (cheese most of all)
+			var lift := (0.45 if id == Blocks.CHEESE else 0.15) * clampf(float(data["ratio"]), 0.0, 1.0)
+			_dig_sound("mine_" + _material_sound(id), c, 1.0 + lift)
 			# sparks and chips fly from around the crosshair, in the block's colour
 			var spot := _spark_spot(c)
 			_burst(spot, paper_color(id), 5, 2.5)
@@ -901,6 +987,9 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			# the shards take the block's own colour: the material's sheet, hue-shifted to the block
 			_shards(bid, c - Vector3(0, 0.45, 0), 0.7)
 			crumple.erase(Vector3i(pos.round()))
+			if bid == Blocks.CHEESE:   # the last hit: a pop, and the cheese hops into your paws
+				_dig_sound("pop", c, 1.25, 2.0)
+				_cheese_hop(c)
 		"clang":
 			_sound("mine_obsidian", c, 1.4)
 		"place":
@@ -1149,6 +1238,11 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			Sfx.play("cheese_deposit_fanfare", -2.0, 1.0, 0.0)
 			_sprite("firework", pos + Vector3(0, 2.4, 0), 0.6)
 			_burst(pos + Vector3(0, 1.0, 0), UiKit.TEAM[int(data)], 20, 7.0)
+			_bank_chips(pos, int(data))
+		"streak":
+			Sfx.play("win_fanfare", -6.0, 1.3, 0.0)
+			_sprite("firework", pos + Vector3(0, 2.8, 0), 0.8)
+			_burst(pos + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.3), 24, 7.0)
 		"fuse":
 			_sound("siege_grind", c, 1.6)
 			_float_text(c + Vector3(0, 0.8, 0), "!!", Color(1, 0.3, 0.2), maxf(float(data), 0.4))

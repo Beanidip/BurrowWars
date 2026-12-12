@@ -6,6 +6,11 @@ Full list with reasons: `docs/CODE_REVIEW_PRINTER.md`.
 
 | Change | Files |
 |---|---|
+| Banking juice: cheese chips arc into the vault, the scoreboard chip pops with a "+N" stamp, a tiny camera punch and pad thump | `scripts/match/match_view.gd`, `scripts/ui/hud.gd`, `scripts/actors/player_controller.gd` |
+| Digging: hits ring higher as a block gives way; freeing a cheese pops it into your paws | `scripts/match/match_view.gd` |
+| Delivery streak: 3 banks within 20 s earn 3 spending scrap, a fanfare and a note | `scripts/match/match.gd`, `scripts/core/config.gd` |
+| Rumble for traps, squishes, hits on you, banks, streaks and freeing a cheese (one table, Vibration setting respected) | `scripts/match/match_view.gd` |
+| Tests: `bank_juice_fx`, `delivery_streak`, `rumble_events` | `tests/test_runner.gd` |
 | "Next: ..." on the context card when you aim at nothing: the next useful thing to do in this mode (off with Quick Tips) | `scripts/ui/goal_hint.gd`, `scripts/ui/hud.gd` |
 | A soft gold box round your team's machines you can operate | `scripts/actors/player_controller.gd` |
 | "What got you" hand note when you're bonked, trapped, glued, stunk, squished or pawed, with a tip (one per 3 s, players only) | `scripts/match/match.gd`, `cat_attack.gd`, `paperweights.gd`, `config.gd` |

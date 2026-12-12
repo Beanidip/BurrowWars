@@ -150,6 +150,7 @@ var team_bank: Array[Dictionary] = [{"scrap": 0, "dirt": 0, "stone": 0, "ice": 0
 var lava: LiquidFlow
 var water: LiquidFlow
 var over := false
+var _banks := {}                   # (authority) rat id -> match times of its recent banks (the delivery streak)
 var _got_t := {}                   # (authority) rat id -> match time of its last "what got you" note
 var bots_paused := false            # the admin panel froze the bots (AdminTools "bots")
 var winner := -1
@@ -1091,11 +1092,30 @@ func _deposit(r: Rat) -> void:
 		scores[r.team] += n
 	score_changed.emit()
 	fx.emit("deposit", r.position, r.team)
+	_count_streak(r)
 	if menagerie.on:
 		toast.emit("%s brought %d cheese home to the vault (%d)." % [r.display_name, n, scores[0]], -1)
 	else:
 		toast.emit("%s banked %d cheese for %s!  (scrap x%.2f)" % [r.display_name, n, TEAM_NAMES[r.team], multiplier(r.team)], -1)
 	_check_win(r.team)
+
+
+func _count_streak(r: Rat) -> void:
+	## A delivery streak: STREAK_COUNT banks inside STREAK_WINDOW seconds earn
+	## STREAK_SCRAP spending scrap (never score), a fanfare and a hand note.
+	if replica or lobby or free_mode or over:
+		return
+	var times: Array = _banks.get(r.id, [])
+	times = times.filter(func(t: float) -> bool: return time - t <= Config.STREAK_WINDOW)
+	times.append(time)
+	if times.size() >= Config.STREAK_COUNT:
+		times.clear()
+		if not unlimited():
+			r.scrap += Config.STREAK_SCRAP
+		count(r, "streaks")
+		fx.emit("streak", r.position, r.team)
+		tell(r, "DELIVERY STREAK! %d banks in a row: +%d scrap" % [Config.STREAK_COUNT, Config.STREAK_SCRAP])
+	_banks[r.id] = times
 
 
 func _bank_scrap(r: Rat) -> void:

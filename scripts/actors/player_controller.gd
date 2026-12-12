@@ -189,6 +189,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 14.0, 0.0, 1.0) * 0.4)
 	elif kind == "impact" or kind == "thud":
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 10.0, 0.0, 1.0) * 0.15)
+	elif (kind == "deposit" or kind == "streak") and pos.distance_to(rat.position) < 1.5:
+		_punch = PUNCH_TIME   # (you banked: a tiny camera punch, the same 40 ms as a blast)
 
 
 func apply_settings() -> void:

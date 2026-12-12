@@ -923,6 +923,23 @@ gizmo, violet where it lands).
   3 left), fading smoothly over `HIT_TEAR_TIME` (0.6 s), no flash.
 - Tests `goal_hint_lines`, `got_you_card`, `hit_direction_side` (FAST).
 
+### 2.11e Juice: banking, digging, rumble, streaks
+
+- **Banking:** fx `deposit` throws `MatchView.BANK_CHIPS` cheese chips (2 on Potato) in an arc into
+  the vault (`_bank_chips`, tweened, freed when they land), punches the banker's camera
+  (`PlayerController`, 40 ms like a blast) and buzzes their pad. `Hud._on_score_changed` pops the
+  scoring team's chip and floats a "+N" stamp off it (one pop, then a fade; no flashing).
+- **Digging:** each `hit` rings a little higher as the block gives way (cheese +45 % at the last
+  hit, others +15 %); the `break` of a cheese block pops and the cheese hops into the digger's
+  paws (`_cheese_hop`, only within reach of us).
+- **Rumble:** `MatchView.rumble_for(kind, distance, mine)` is the one table of what buzzes the
+  pad (bonk, hit on you, blast, impulse, landing, trap, squish, your bank, streak, freeing a
+  cheese). `Inputs.rumble` checks the Vibration setting and that a pad is in use.
+- **Delivery streak** (authority, `Match._count_streak`): `Config.STREAK_COUNT` banks inside
+  `STREAK_WINDOW` seconds give `STREAK_SCRAP` spending scrap (never score), fx `streak`, a hand
+  note, and ribbon counter `streaks`; then it counts afresh.
+- Tests `bank_juice_fx`, `delivery_streak`, `rumble_events` (FAST).
+
 ### 2.12 Bots
 
 - `BotBrain` (`scripts/actors/bot_brain.gd`): looks at the cells around its feet and picks a move

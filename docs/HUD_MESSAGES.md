@@ -155,6 +155,7 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 | Flight ON - Space up, Ctrl down / Flight off | Pause menu: Flight |
 | (the spectate target) | Pause menu: Spectate |
 | (why Ready was refused, e.g. already voted) | Pause menu: Ready for night |
+| DELIVERY STREAK! 3 banks in a row: +3 scrap | You banked 3 times within 20 s |
 | Bonked by <name>! / Snap Trap! / Sticky Trap! / Cheese Decoy! / Paperweight! / Cat paw!  -  (a one-line tip) | You were caught (`Match.got_you`; one per 3 s, never to bots) |
 
 ## Results screen

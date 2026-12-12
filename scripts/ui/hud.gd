@@ -121,6 +121,7 @@ var _shop_detail: Label
 var _crosshair: Control
 var _tear: TextureRect             # hit from off to the side: a torn-paper edge on that side, fading (HIT_TEAR_TIME)
 var _tear_t := 0.0
+var _seen_scores: Array[int] = [0, 0]   # the scores last drawn: a rise pops that team's chip and stamps "+N"
 var _style_slot: StyleBox
 var _style_slot_on: StyleBox
 var _cheese_tex: Texture2D
@@ -213,6 +214,8 @@ func _ready() -> void:
 		_root.add_child(_click_hint)
 	m.toast.connect(_on_toast)
 	m.fx.connect(_on_hit_fx)
+	_seen_scores = [m.scores[0], m.scores[1]]
+	m.score_changed.connect(_on_score_changed)
 	_build_tear()
 	m.notice.connect(func(rat_id: int, text: String) -> void:   # (a personal message for this rat: its hand note)
 		if rat != null and rat_id == rat.id:
@@ -980,6 +983,35 @@ func _on_hit_fx(kind: String, _pos: Vector3, data: Variant) -> void:
 	_tear_t = HIT_TEAR_TIME
 	_tear.visible = true
 	_tear.modulate.a = 1.0
+
+
+func _on_score_changed() -> void:
+	## A team scored: its chip on the scoreboard pops and a "+N" stamp floats
+	## up off it and fades (calm: one pop, no flashing).
+	for t in 2:
+		var gain := m.scores[t] - _seen_scores[t]
+		_seen_scores[t] = m.scores[t]
+		if gain <= 0 or t >= _score_labels.size() or not _score_labels[t].is_inside_tree():
+			continue
+		var l := _score_labels[t]
+		l.pivot_offset = l.size * 0.5
+		var tw := l.create_tween()
+		tw.tween_property(l, "scale", Vector2.ONE * 1.25, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(l, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE)
+		var col: Color = UiKit.INK
+		if not m.menagerie.on:
+			col = UiKit.TEAM[t]
+		var stamp := UiKit.heading("+%d" % gain, 22, col)
+		stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(stamp)
+		var at := l.get_global_rect()
+		stamp.position = Vector2(at.get_center().x - 14.0, at.end.y + 4.0)
+		stamp.rotation = -0.12
+		var st := stamp.create_tween()
+		st.set_parallel(true)
+		st.tween_property(stamp, "position:y", stamp.position.y + 26.0, 0.8).set_ease(Tween.EASE_OUT)
+		st.tween_property(stamp, "modulate:a", 0.0, 0.8).set_delay(0.25)
+		st.chain().tween_callback(stamp.queue_free)
 
 
 func _ready_key() -> String:
