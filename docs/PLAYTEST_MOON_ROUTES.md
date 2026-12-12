@@ -243,11 +243,8 @@ Red one would pay 120.
 
 Still open:
 
-- **The TNT block is still a poor launcher.** In line with the cheese 3.5 blocks away (a
-  test run) it didn't reach the cheese at all. Placed diagonally 3.2 blocks away it pushed
-  the cheese 3.3 blocks, sideways off the belt. Closer than that it wrecks the belt. This
-  is fine if the TNT block is meant as a weapon; Impulse Grenades and Mobile TNT are the
-  launchers.
+- **The TNT block is a weapon, not a launcher** (by design). It pushes a cheese only a few
+  blocks and wrecks belts near it; Impulse Grenades and Mobile TNT are the launchers.
 - **The highway in the belt gap still carries rats, not cheese** (by design). A broken
   route now costs one drop instead of the rest of the match.
 
