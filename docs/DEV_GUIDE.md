@@ -902,6 +902,10 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   saves for a jetpack or a Paper Airplane (`pref_gear`, half each), then keeps `BOT_SPRINGS` (2)
   springs while it has `BOT_SPRING_RESERVE` (10) scrap left over (not in a Scrap Race or the
   Menagerie). Tests `bots_plan_with_gizmos`, `bots_use_springs_and_airplane`, `bots_ride_ziplines`.
+- **Recast / navmesh:** looked into on `printer2` and not adopted. A navmesh can't express digging,
+  building, team-only passages or one-way drops, and the planners are sliced and cheap. Findings,
+  measurements and the options worth trying first: `docs/NAVIGATION_RECAST.md` (rig
+  `tests/dev/nav_probe.tscn`).
 - Bots do **not** use class abilities, siege machines, Mobile TNT, the chisel or the pantograph
   (`docs/KNOWN_ISSUES.md`). Menagerie bots fight with the wrench and Pump Gun
   (`MenagerieSystem._bot_fight`, run from the Menagerie's step whenever a machine is within 9
