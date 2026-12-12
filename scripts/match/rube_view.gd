@@ -49,6 +49,7 @@ const NEON := Color(0.35, 0.95, 0.45)
 const AIR := Color(1.0, 1.0, 1.0, 0.3)
 const OK_COL := Color(1.0, 0.86, 0.3, 0.26)
 const DROP_COL := Color(0.86, 0.22, 0.2, 0.5)
+const DEAD_COL := Color(0.45, 0.45, 0.48, 0.3)   # a zone that would catch no cheese (walled in: nowhere to put it)
 
 ## What the local player's held gizmo would do where they aim:
 ## {"kind", "cell", "dir": Vector3i} or empty (PlayerController sets it).
@@ -402,10 +403,11 @@ func _preview() -> void:
 				_quad(a + off - wide, a + off + wide, b + off + wide, b + off - wide, col)
 			_stream(origin, Vector3(dir), reach, 1.6)
 		return
-	_zone(RubeSystem.zone_box(cell, dir), OK_COL)
-	if kind == "grabber":
+	var drop := RubeSystem.drop_cell(m.world, cell, dir) if kind == "grabber" else cell
+	var dead := drop == RubeSystem.NONE or (kind == "stickyhand" and RubeSystem.walled(m.world, cell + Vector3i.UP))
+	_zone(RubeSystem.zone_box(cell, dir), DEAD_COL if dead else OK_COL)   # (grey: it would catch no cheese here)
+	if kind == "grabber" and not dead:
 		# the tile it sets cheese down on
-		var drop := RubeSystem.drop_cell(m.world, cell, dir)
 		var y := float(drop.y) + 0.03
 		_quad(Vector3(drop.x + 0.1, y, drop.z + 0.1), Vector3(drop.x + 0.9, y, drop.z + 0.1),
 			Vector3(drop.x + 0.9, y, drop.z + 0.9), Vector3(drop.x + 0.1, y, drop.z + 0.9), DROP_COL)

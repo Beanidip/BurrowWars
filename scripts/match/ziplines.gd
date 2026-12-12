@@ -548,6 +548,7 @@ func _mount(line: Line, r: Rat, s: float) -> void:
 	rd.v = clampf(r.vel.dot(line.dir()), Config.ZIP_SPOOL_SPEED, Config.ZIP_MAX_SPEED)
 	line.riders.append(rd)
 	r.zip = line.id
+	r.spring_skid = false   # (an Angle Spring's throw ends here: no skid braking when it lets go)
 	r.net_dirty = true
 	_place_rat(line, rd, r)
 	m.fx.emit("zip_catch", line.point(s), line.id)

@@ -75,13 +75,19 @@ static func facing(kind: String, aim: Dictionary, edge: Vector3, look: Vector3) 
 	return Vector3(0, 0, 1 if flat.z >= 0.0 else -1)
 
 
+static func walled(world: VoxelWorld, c: Vector3i) -> bool:
+	## Is `c` a wall to air and to an arm: solid ground, or a Team Gate (even
+	## one holding a ladder or a belt; a gate is a wall to anything loose).
+	return Blocks.SOLID[world.get_cell(c)] == 1 or world.gate_at(c) >= 0
+
+
 static func reach_from(world: VoxelWorld, cell: Vector3i, dir: Vector3i) -> float:
 	## How far a fan in `cell` blowing along `dir` reaches: to the far side of
-	## the last open block before solid ground, FAN_LEN blocks at most. 0 when
-	## the block right in front of it is solid.
+	## the last open block before solid ground or a gate, FAN_LEN blocks at
+	## most. 0 when the block right in front of it is one.
 	var open := 0
 	for i in range(1, Config.FAN_LEN + 1):
-		if Blocks.SOLID[world.get_cell(cell + dir * i)] == 1:
+		if walled(world, cell + dir * i):
 			break
 		open = i
 	return float(open) + 0.5 if open > 0 else 0.0
@@ -129,13 +135,14 @@ static func zone_box(cell: Vector3i, dir: Vector3i) -> AABB:
 
 static func drop_cell(world: VoxelWorld, cell: Vector3i, dir: Vector3i) -> Vector3i:
 	## Where a Scissor Grabber sets cheese down: the block behind it; if that
-	## is solid, on top of it; if that is solid too, on top of the grabber.
+	## is walled, on top of it; if that is walled too, on top of the grabber.
+	## NONE when all three are (it then leaves cheese alone: set down inside a
+	## block, the cheese would pop out through its top).
 	var rear := cell - dir
-	if Blocks.SOLID[world.get_cell(rear)] == 0:
-		return rear
-	if Blocks.SOLID[world.get_cell(rear + Vector3i.UP)] == 0:
-		return rear + Vector3i.UP
-	return cell + Vector3i.UP
+	for c: Vector3i in [rear, rear + Vector3i.UP, cell + Vector3i.UP]:
+		if not walled(world, c):
+			return c
+	return NONE
 
 
 static func drop_point(world: VoxelWorld, cell: Vector3i, dir: Vector3i) -> Vector3:
@@ -279,8 +286,8 @@ func blow(p: Match.Pickup, dt: float) -> bool:
 func _touched(p: Match.Pickup, cell: Vector3i) -> void:
 	## A transport gizmo handled this cheese: one more Cheese Express gizmo
 	## (once each), and a Moon Cheese's 30 s untouched timer starts over.
-	if MoonCheese.is_moon(p.kind) and p.moon_idle >= 0.0:
-		p.moon_idle = Config.MOON_IDLE
+	if MoonCheese.is_moon(p.kind) and p.moon_idle >= 0.0 and not p.express:
+		p.moon_idle = Config.MOON_IDLE   # (in Express, MoonCheese.idle_out owns the timer: its stall fade must show)
 	CheeseExpress.touch(m, p, cell, int(m.gizmo_team.get(cell, -1)))
 
 
@@ -295,9 +302,9 @@ func _in_zone(a: Arm, p: Vector3) -> bool:
 		return false
 	if absf(rel.dot(Vector3(-d.z, 0, d.x))) > Config.CLAW_SIDE:
 		return false
-	if Blocks.SOLID[m.world.get_cell(a.cell + a.dir)] == 1:
+	if walled(m.world, a.cell + a.dir):
 		return false
-	if f > 1.5 and Blocks.SOLID[m.world.get_cell(a.cell + a.dir * 2)] == 1:
+	if f > 1.5 and walled(m.world, a.cell + a.dir * 2):
 		return false
 	return true
 
@@ -334,7 +341,7 @@ func _step_grabber(a: Arm, dt: float) -> void:
 	match a.phase:
 		"":
 			a.cd = maxf(0.0, a.cd - dt)
-			if a.cd > 0.0:
+			if a.cd > 0.0 or drop_cell(m.world, a.cell, a.dir) == NONE:
 				return
 			for p in m.pickups:
 				# cheese only: a rat in the zone is none of its business
@@ -378,8 +385,9 @@ func _step_hand(a: Arm, dt: float) -> void:
 			a.cd = maxf(0.0, a.cd - dt)
 			if a.cd > 0.0:
 				return
+			var roofed := walled(m.world, a.cell + Vector3i.UP)   # (no room over the spool to reel cheese up to)
 			for p in m.pickups:
-				if p.rig or p.yank or not CheeseExpress.expressable(p) or float(a.busy.get(p.uid, 0.0)) > m.time \
+				if roofed or p.rig or p.yank or not CheeseExpress.expressable(p) or float(a.busy.get(p.uid, 0.0)) > m.time \
 						or not _in_zone(a, p.pos):
 					continue
 				_hold(a, p)

@@ -782,6 +782,7 @@ func _tick(dt: float) -> void:
 		cats.glide(dt)
 		menagerie.glide(dt)
 		zip.glide(dt)
+		rube.step(dt)   # (only measures the fans' streams here: the ground may have changed)
 	if replica:
 		# Only our own rat is simulated here; the server sends the rest.
 		for r in rats:
@@ -2677,6 +2678,9 @@ func _step_pickups(dt: float) -> void:
 			if not rube.blow(p, dt):   # (a Desk Fan's stream carries it: no falling in there)
 				p.vel.y = maxf(p.vel.y - 20.0 * gravity() * dt, -20.0)
 			var np := p.pos + p.vel * dt
+			if p.vel.y > 0.0 and world.solid_point(Vector3(p.pos.x, np.y, p.pos.z)):
+				np.y = p.pos.y   # a ceiling stops it (inside the block, the "stuck" rule above would lift it out through the top)
+				p.vel.y = 0.0
 			var below := world.block_at(Vector3(p.pos.x, np.y - 0.15, p.pos.z))
 			var belt_c := world.belt_under(Vector3(p.pos.x, np.y - 0.15, p.pos.z))   # (a belt lying in its own cell)
 			if belt_c.y >= 0:
@@ -2685,11 +2689,11 @@ func _step_pickups(dt: float) -> void:
 				# an Angle Spring: up and out, the way it was aimed
 				p.vel = Blocks.angle_spring_dir(below) * Config.ANGLE_SPRING_OUT \
 					+ Vector3(0, Config.ANGLE_SPRING_UP * (Config.SUPER_SPRING if has_mutator("super_springs") else 1.0), 0)
-				p.skid = true
 				var ac := Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
 				np.y = p.pos.y
 				fx.emit("spring", p.pos, null)
 				CheeseExpress.touch(self, p, ac, int(gizmo_team.get(ac, -1)))
+				p.skid = true   # (after the touch, which ends any earlier throw's skid)
 			elif below == Blocks.SPRING and p.vel.y <= 0.0:
 				p.vel.y = 13.0 * (Config.SUPER_SPRING if has_mutator("super_springs") else 1.0)   # springs launch loose cheese too...
 				if Vector2(p.vel.x, p.vel.z).length() < 1.5:
@@ -2969,7 +2973,7 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 			knock_loose(r, 1.0)
 	for p in pickups:
 		var pd := p.pos - origin
-		if pd.length() < radius + 1.0:
+		if pd.length() < radius + 1.0 and not p.rig:   # (an arm holding it holds on)
 			p.vel = pd.normalized() * 5.0 + Vector3(0, 5.0, 0)
 			if MoonCheese.is_moon(p.kind):
 				# a blast launches a moon cheese (it is never destroyed) and counts as a
@@ -3078,7 +3082,7 @@ func impulse_blast(origin: Vector3, by := -1, key := "") -> void:
 		capture.impulse_knock(r, thrower.team if thrower != null else -1)
 	for p in pickups:
 		var k := _impulse_k(p.pos - origin, radius)
-		if k > 0.0:
+		if k > 0.0 and not p.rig:
 			p.vel = _impulse_dir(p.pos - origin) * 9.0 * k + Vector3(0, 5.0 * k, 0)
 			var thrower := rat_by_id(by)
 			CheeseExpress.touch(self, p, key if key != "" else "i%v" % origin, thrower.team if thrower != null else -1, by)

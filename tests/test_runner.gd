@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -15090,4 +15090,190 @@ func test_rube_sync() -> void:
 	check(RubeView.HOOKS.has("fan_idle_loop") and RubeView.HOOKS.has("rube_place"), "and for the fan's hum and for placing one")
 	check(Net.PROTOCOL >= 22, "the network version is new (the block ids changed)")
 	end(rep)
+	end(m)
+
+
+func test_rube_rules_hold() -> void:
+	## Review fixes for the Desk Fan, the Scissor Grabber and the Sticky Hand:
+	## cheese never goes up through a ceiling; a gate is a wall to them; an arm
+	## with nowhere to set cheese down leaves it alone; cheese in an arm's grip
+	## is nobody else's; a stalled Moon Cheese's fade shows (online too); and a
+	## player's game measures the streams again when the ground changes.
+	var m := new_match({"moon_cheese": true, "goal": 20})
+	flat_arena(m, ARENA, 14)
+	arena_rat(m, 0, "scout", Vector3(11, 0, 11))
+	# thrown up under a ceiling, cheese stays under it
+	var lid := ARENA + Vector3i(8, 3, -8)
+	m.world.set_block(lid, Blocks.STONE)
+	var c := m.spawn_pickup("cheese", Vector3(lid) + Vector3(0.5, -2.0, 0.5), Vector3(0, 12, 0))
+	var top := 0.0
+	for i in 90:
+		m.step(DT)
+		top = maxf(top, c.pos.y)
+	check(top < float(lid.y) and c.pos.y < float(ARENA.y) + 0.5, "cheese thrown up at a ceiling drops back down (it got to %.2f under a lid at %d)" % [top, lid.y])
+	# a fan blowing up under a ceiling holds it there
+	var fu := ARENA + Vector3i(8, 0, -4)
+	m.world.set_block(fu, Blocks.FAN_UP)
+	m.world.set_block(fu + Vector3i(0, 4, 0), Blocks.STONE)
+	run(m, 0.3)
+	var c2 := m.spawn_pickup("cheese", Vector3(fu) + Vector3(0.5, 1.5, 0.5), Vector3.ZERO)
+	top = 0.0
+	for i in 180:
+		m.step(DT)
+		top = maxf(top, c2.pos.y)
+	check(top < float(fu.y + 4), "a fan blowing up under a ceiling never pushes cheese through it (%.2f, ceiling at %d)" % [top, fu.y + 4])
+	m.world.set_block(fu, Blocks.AIR)
+	# a Sticky Hand with a block right over its spool has nowhere to reel cheese to
+	var hp := ARENA + Vector3i(-8, 3, -8)
+	for dy in 3:
+		m.world.set_block(ARENA + Vector3i(-8, dy, -8), Blocks.STONE)
+	m.world.set_block(hp, Blocks.HAND_XP)
+	m.world.set_block(hp + Vector3i(0, 1, 0), Blocks.STONE)
+	var c3 := m.spawn_pickup("cheese", Vector3(hp) + Vector3(2.0, 2.6, 0.5), Vector3.ZERO)
+	top = 0.0
+	var held := false
+	for i in 150:
+		m.step(DT)
+		held = held or c3.rig
+		if i > 100:
+			top = maxf(top, c3.pos.y)
+	check(not held and top < float(ARENA.y) + 0.5, "a Sticky Hand under a ceiling leaves cheese alone (it never ends up on top of the ceiling: %.2f)" % top)
+	# a Scissor Grabber walled in behind and above has nowhere to set cheese down
+	var gp := ARENA + Vector3i(-8, 3, 0)
+	for dy in 3:
+		m.world.set_block(ARENA + Vector3i(-8, dy, 0), Blocks.STONE)
+	m.world.set_block(gp, Blocks.GRAB_XP)
+	for cell: Vector3i in [gp + Vector3i(-1, 0, 0), gp + Vector3i(-1, 1, 0), gp + Vector3i(0, 1, 0)]:
+		m.world.set_block(cell, Blocks.STONE)
+	check(RubeSystem.drop_cell(m.world, gp, Vector3i(1, 0, 0)) == RubeSystem.NONE, "walled in behind and above, a grabber has nowhere to set cheese down")
+	var c4 := m.spawn_pickup("cheese", Vector3(gp) + Vector3(2.0, 2.6, 0.5), Vector3.ZERO)
+	held = false
+	for i in 120:
+		m.step(DT)
+		held = held or c4.rig
+	check(not held and c4.pos.y < float(ARENA.y) + 0.5, "so it lets the cheese fall past")
+	m.world.set_block(gp + Vector3i(0, 1, 0), Blocks.AIR)
+	check(RubeSystem.drop_cell(m.world, gp, Vector3i(1, 0, 0)) == gp + Vector3i(0, 1, 0), "with room on top of it, that is where the cheese goes")
+	# a gate (even one holding a ladder) is a wall to a stream and to an arm
+	var f := ARENA + Vector3i(-6, 0, 4)
+	m.world.set_block(f, Blocks.FAN_XP)
+	check(is_equal_approx(RubeSystem.reach_from(m.world, f, Vector3i(1, 0, 0)), float(Config.FAN_LEN) + 0.5), "an open stream runs its full length")
+	var gate := f + Vector3i(3, 0, 0)
+	m.world.set_block(gate, Blocks.LADDER)
+	m.world.set_gate_layer(gate, 1)
+	check(is_equal_approx(RubeSystem.reach_from(m.world, f, Vector3i(1, 0, 0)), 2.5), "a gate holding a ladder stops a fan's stream (%.1f)" % RubeSystem.reach_from(m.world, f, Vector3i(1, 0, 0)))
+	var arm: RubeSystem.Arm = m.rube.grabbers[gp]
+	var before := m.rube._in_zone(arm, Vector3(gp) + Vector3(2.0, 0.5, 0.5))
+	m.world.set_block(gp + Vector3i(1, 0, 0), Blocks.LADDER)
+	m.world.set_gate_layer(gp + Vector3i(1, 0, 0), 1)
+	check(before and not m.rube._in_zone(arm, Vector3(gp) + Vector3(2.0, 0.5, 0.5)), "and an arm cannot reach through one")
+	m.world.set_gate_layer(gp + Vector3i(1, 0, 0), -1)
+	m.world.set_block(gp + Vector3i(1, 0, 0), Blocks.AIR)
+	m.world.set_gate_layer(gate, -1)
+	m.world.set_block(gate, Blocks.AIR)
+	m.world.set_block(f, Blocks.AIR)
+	# cheese in an arm's grip: a cannon does not fire it, a blast does not count as a gizmo
+	var mc := SiegeSystem.Machine.new()
+	mc.cell = ARENA + Vector3i(4, 0, -8)
+	var loose := m.spawn_pickup("cheese", Vector3(mc.cell) + Vector3(0.5, 0.6, 0.5), Vector3.ZERO)
+	check(m.siege.barrel_cheese(mc).has(loose), "loose cheese in a cannon's barrel is fired")
+	loose.rig = true
+	check(m.siege.barrel_cheese(mc).is_empty(), "cheese an arm is holding over the barrel is not")
+	var mh := m.spawn_pickup(MoonCheese.SIDE, Vector3(mc.cell) + Vector3(3.5, 0.6, 0.5), Vector3.ZERO)
+	mh.moon_spot = 1
+	mh.rig = true
+	m.blast(mh.pos + Vector3(1, 0, 0), 2.0, 0.0)
+	m.impulse_blast(mh.pos + Vector3(1, 0, 0))
+	check(not mh.express and mh.express_n == 0 and mh.vel == Vector3.ZERO, "a blast beside a held Moon Cheese is no Express gizmo (%d)" % mh.express_n)
+	m.pickups.erase(loose)
+	m.pickups.erase(mh)
+	# a Moon Cheese stalled in a fan's stream still fades before it crumbles
+	var f2 := ARENA + Vector3i(-6, 0, 8)
+	m.world.set_block(f2, Blocks.FAN_XP)
+	m.world.set_block(f2 + Vector3i(4, 0, 0), Blocks.STONE)
+	m.world.set_block(f2 + Vector3i(4, 1, 0), Blocks.STONE)
+	run(m, 0.3)
+	var q := m.spawn_pickup(MoonCheese.SIDE, Vector3(f2) + Vector3(2.5, 0.5, 0.5), Vector3.ZERO)
+	q.moon_spot = 1
+	q.moon_idle = Config.MOON_IDLE
+	run(m, 2.0)
+	check(q.express and q.fan == f2 and m.pickups.has(q), "a Moon Cheese blown against a wall sits in the stream, in Express")
+	q.moon_stall = Config.MOON_STALL - 3.0
+	run(m, 0.5)
+	check(q.moon_idle > 0.0 and q.moon_idle < Config.MOON_FADE, "stalled there, it fades in its last seconds (%.1f on its timer)" % q.moon_idle)
+	# ...and a player's game is told
+	var ns := NetServer.new()
+	ns.m = m
+	var snap: Dictionary = ns._snapshot()
+	ns.free()
+	var rep := Match.new()
+	rep.auto_step = false
+	add_child(rep)
+	rep.setup({"mode": "race", "seed": 4242, "goal": 20, "moon_cheese": true}, false, true)
+	var nc := NetClient.new(rep, {"rat": -99, "snap": snap, "world": m.world.snapshot(), "private": {}})
+	var seen: Match.Pickup = null
+	for e in rep.pickups:
+		if e.uid == q.uid:
+			seen = e
+	check(seen != null and seen.express and absf(seen.moon_idle - q.moon_idle) < 0.11, "a player's game sees an Express Moon Cheese fading (%.1f)" % (seen.moon_idle if seen else -9.0))
+	var plain := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(5.5, 0.2, 5.5), Vector3.ZERO)
+	CheeseExpress.touch(m, plain, Vector3i(9, 9, 9))
+	var ns2 := NetServer.new()
+	ns2.m = m
+	nc.on_snap(ns2._snapshot())
+	ns2.free()
+	for e in rep.pickups:
+		if e.uid == plain.uid:
+			check(e.express and e.moon_idle < 0.0, "ordinary Express cheese has no fade timer there")
+	# a player's game measures the streams again when the ground changes
+	rep.replica = true
+	rep.rube.rescan()
+	check(is_equal_approx(rep.rube.reach(f2), 3.5), "a player's game measures the stream (%.1f)" % rep.rube.reach(f2))
+	rep.world.set_block(f2 + Vector3i(2, 0, 0), Blocks.STONE)
+	for i in 30:
+		rep.step(DT)
+	check(is_equal_approx(rep.rube.reach(f2), 1.5), "and measures it again when a block lands in it (%.1f)" % rep.rube.reach(f2))
+	nc.free()
+	end(rep)
+	end(m)
+
+
+func test_skid_ends_at_the_next_gizmo() -> void:
+	## An Angle Spring's throw ends in a short skid. Once another gizmo takes
+	## the cheese (or the rat) on, that throw is over: no skid braking after it.
+	var m := new_match()
+	flat_arena(m, ARENA, 14)
+	arena_rat(m, 0, "scout", Vector3(11, 0, 11))
+	# two cheeses on two belts, side by side; one still carries an Angle Spring's skid
+	for z: int in [0, 3]:
+		for i in 4:
+			m.world.set_block(ARENA + Vector3i(-8 + i, 0, z), Blocks.CONV_XP)
+	var a := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-7.5, 0.3, 0.5), Vector3.ZERO)
+	var b := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-7.5, 0.3, 3.5), Vector3.ZERO)
+	b.skid = true
+	run(m, 4.0)
+	check(a.pos.x > float(ARENA.x) - 3.5, "a belt rolls cheese off its end with its speed (%.1f past the belt)" % (a.pos.x - (ARENA.x - 4.0)))
+	check(absf(a.pos.x - b.pos.x) < 0.1 and not b.skid, "cheese that came off an Angle Spring earlier rolls just as far (%.2f against %.2f)" % [b.pos.x - (ARENA.x - 4.0), a.pos.x - (ARENA.x - 4.0)])
+	# every other gizmo ends the throw too
+	var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(6.5, 0.3, -6.5), Vector3.ZERO)
+	c.skid = true
+	CheeseExpress.touch(m, c, Vector3i(9, 9, 9))
+	check(not c.skid, "any gizmo that takes cheese on ends its skid")
+	# the Angle Spring itself still gives one
+	var sp := ARENA + Vector3i(6, 0, 6)
+	m.world.set_block(sp, Blocks.ASPRING_XP)
+	var d := m.spawn_pickup("cheese", Vector3(sp) + Vector3(0.5, 1.2, 0.5), Vector3.ZERO)
+	var sprung := false
+	for i in 60:
+		m.step(DT)
+		sprung = sprung or d.skid
+	check(sprung, "an Angle Spring's own throw still skids short")
+	# a rat thrown by one, then riding a Clothespin Zip-Line: the skid is over
+	zip_yard(m)
+	var r := arena_rat(m, 0, "scout", Vector3(-6, 6, 0))
+	var line := zip_line(m, r)
+	r.position = line.a() + Vector3(0.8, -1.6, 0)
+	r.vel = Vector3.ZERO
+	r.spring_skid = true
+	check(m.zip.try_board(r) == "" and r.zip == line.id and not r.spring_skid, "boarding a Zip-Line ends a rat's skid")
 	end(m)

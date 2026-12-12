@@ -192,6 +192,7 @@ func try_climb_in(rat: Rat, cell: Vector3i) -> String:
 	release(rat)
 	mc.passenger = rat.id
 	rat.in_barrel = mc.uid
+	rat.spring_skid = false
 	rat.vel = Vector3.ZERO
 	pin_passenger(mc, rat)
 	m.fx.emit("barrel_in", barrel_seat(mc), rat.team)
@@ -377,7 +378,7 @@ func barrel_cheese(mc: Machine) -> Array[Match.Pickup]:
 	var out: Array[Match.Pickup] = []
 	var c := Vector3(mc.cell) + Vector3(0.5, 0.0, 0.5)
 	for p in m.pickups:
-		if not CheeseExpress.expressable(p) or p.relay_to >= 0 or out.size() >= Config.BARREL_MAX_CHEESE:
+		if not CheeseExpress.expressable(p) or p.relay_to >= 0 or p.rig or p.zip >= 0 or out.size() >= Config.BARREL_MAX_CHEESE:
 			continue
 		var dy := p.pos.y - c.y
 		if Vector2(p.pos.x - c.x, p.pos.z - c.z).length() < 0.75 and dy > -0.2 and dy < 1.8:

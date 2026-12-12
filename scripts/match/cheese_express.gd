@@ -83,6 +83,7 @@ static func touch(m: Match, p: Match.Pickup, key: Variant, team := -1, by := -1)
 	## `p` met a mobility gizmo (`key`: a cell, or a string id for a grenade or a
 	## cannon shot). The first one starts Express State; each new one counts.
 	## `team` / `by`: who built or used the gizmo (-1 when nobody knows).
+	p.skid = false   # (an Angle Spring's throw is over once any gizmo takes it on; the spring sets it again after this call)
 	if not expressable(p) or p.yank or not live(m):
 		return
 	if not p.express:
@@ -106,6 +107,7 @@ static func touch(m: Match, p: Match.Pickup, key: Variant, team := -1, by := -1)
 static func touch_belt(m: Match, p: Match.Pickup, cell: Vector3i, team := -1) -> void:
 	## A conveyor cell. A whole connected run of belt is one gizmo: a cell
 	## touching one it has already ridden joins that run instead of counting.
+	p.skid = false   # (a belt's speed is kept as it rolls off: no Angle Spring skid braking after it)
 	if not expressable(p) or p.yank or not live(m):
 		return
 	if p.express and p.express_belts.has(cell):
