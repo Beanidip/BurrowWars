@@ -2358,6 +2358,7 @@ func respawn(rat: Rat) -> void:
 	if menagerie.downed.has(rat.id):
 		return
 	rat.printing = 0.0   # (a trip through a printer ends here)
+	zip.drop(rat)        # (...and a ride on a clothesline)
 	siege.release(rat)
 	release_grip(rat)
 	drop_everything(rat)
@@ -2389,6 +2390,7 @@ func send_home(rat: Rat) -> void:
 	## Back to base, keeping everything (the Cat Attack: the cheese already
 	## fell where the rat was squished).
 	rat.printing = 0.0
+	zip.drop(rat)
 	siege.release(rat)
 	release_grip(rat)
 	rat.position = spawn_point(rat.team, rat.id % 16)

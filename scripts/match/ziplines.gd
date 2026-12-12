@@ -56,6 +56,7 @@ class Line:
 
 
 const STOP := 0.35                 # riders are let go this far short of the End Anchor
+const BLOCK_AHEAD := 0.5           # a pin jams this far short of a block built across the twine
 
 var m: Match
 var lines: Dictionary = {}         # line id -> Line
@@ -114,6 +115,9 @@ func try_place(rat: Rat, aimed: Vector3i, normal: Vector3i) -> String:
 		return "Clothesline put away"
 	if Blocks.SOLID[m.world.get_cell(aimed)] == 0:
 		return "A clothesline pin needs a solid block to stick in"
+	var most := Config.ZIP_MAX_LINES_FREE if m.unlimited() else Config.ZIP_MAX_LINES
+	if lines_of(rat.id) >= most:
+		return "You have %d clotheslines up: take one back first" % most
 	var cell := aimed + normal
 	var why := m.can_place_at(rat, cell, Blocks.ZIP_ANCHOR)
 	if why != "":
@@ -178,6 +182,15 @@ func add_fixed(a_cell: Vector3i, a_support: Vector3i, b_cell: Vector3i, b_suppor
 	_by_anchor[b_cell] = line.id
 	m.gizmo_team[a_cell] = team
 	return line
+
+
+func lines_of(rat_id: int) -> int:
+	## How many lines this rat has up (Config.ZIP_MAX_LINES).
+	var n := 0
+	for line: Line in lines.values():
+		if line.owner == rat_id:
+			n += 1
+	return n
 
 
 func cancel(rat: Rat) -> void:
@@ -261,7 +274,14 @@ func _snap(line: Line) -> void:
 
 
 func clear_orphans() -> void:
-	## (match start) Anchor blocks left in a loaded map belong to no line.
+	## (match start, a map loaded mid-game) Anchor blocks left in a loaded map
+	## belong to no line, and nothing is left hanging from the old ones.
+	for r in m.rats:
+		if r.zip >= 0:
+			r.zip = -1
+			r.net_dirty = true
+	for p in m.pickups:
+		p.zip = -1
 	lines.clear()
 	pending.clear()
 	_by_anchor.clear()
@@ -313,8 +333,8 @@ func _step_line(line: Line, picks: Dictionary, dt: float) -> void:
 		if rd.rat >= 0:
 			if r == null or r.zip != line.id:
 				off = true
-			elif r.stun > 0.0 or r.held_by >= 0 or m.over:
-				_let_go_rat(line, rd, r, 0.0)
+			elif r.stun > 0.0 or r.held_by >= 0 or m.over or r.in_barrel >= 0 or r.printing > 0.0 or m.capture.carrying(r):
+				_let_go_rat(line, rd, r, 0.0)   # (bonked, grabbed, or holding what no pin can carry)
 				off = true
 		elif p == null or p.zip != line.id:
 			off = true
@@ -330,6 +350,16 @@ func _step_line(line: Line, picks: Dictionary, dt: float) -> void:
 		if ahead != null and to > ahead.s - Config.ZIP_SPACING:
 			to = maxf(rd.s, ahead.s - Config.ZIP_SPACING)   # (keeps its place behind the pin in front)
 			rd.v = minf(rd.v, ahead.v)
+		if _blocked(line, to, r):
+			# something was built across the twine after it was strung: the pin
+			# jams there and lets go (dig the block out and the line runs again)
+			if r != null:
+				_let_go_rat(line, rd, r, 0.0)
+			else:
+				_let_go_pick(line, rd, p, Vector3.ZERO)
+			m.fx.emit("zip_release", line.point(rd.s), line.id)
+			line.riders.remove_at(i)
+			continue
 		rd.s = to
 		if rd.s >= total - STOP:
 			# the End Anchor's stopper: the pin pops open
@@ -353,6 +383,15 @@ func _step_line(line: Line, picks: Dictionary, dt: float) -> void:
 			_place_pick(line, rd, p)
 		ahead = rd
 		i += 1
+
+
+func _blocked(line: Line, s: float, r: Rat) -> bool:
+	## Whether the twine just ahead of `s` runs into a block (check() only
+	## looks when the line is strung). A rat's own Team Gate lets it through.
+	var at := line.point(minf(s + BLOCK_AHEAD, line.length() - STOP))
+	if not m.world.solid_point(at):
+		return false
+	return r == null or m.world.gate_at(Vector3i(at.floor())) != r.team
 
 
 func _place_rat(line: Line, rd: Rider, r: Rat) -> void:
@@ -438,8 +477,8 @@ func _catch_cheese() -> void:
 			var s := _near(line, p.pos, Config.ZIP_CATCH)
 			if s < 0.0 and p.pos.distance_to(line.a()) <= Config.ZIP_ANCHOR_CATCH:
 				s = 0.0    # (it met the Start Anchor itself)
-			if s < 0.0 or s > line.length() - STOP - 0.6 or not _room(line, s):
-				continue
+			if s < 0.0 or s > line.length() - STOP - 0.6 or not _room(line, s) or _blocked(line, s + 0.3, null):
+				continue   # (...or it would be let go again at once: a block right ahead)
 			var rd := Rider.new()
 			rd.pick = p.uid
 			rd.s = s
@@ -454,7 +493,7 @@ func _catch_cheese() -> void:
 
 func _can_ride(r: Rat) -> bool:
 	return r.zip < 0 and m.time >= r.zip_until and r.stun <= 0.0 and r.held_by < 0 and r.in_barrel < 0 \
-		and r.operating < 0 and not r.flying and not m.over and not m.capture.carrying(r)
+		and r.operating < 0 and not r.flying and not m.over and not m.capture.carrying(r) and r.printing <= 0.0
 
 
 func _catch_rats() -> void:
@@ -465,7 +504,7 @@ func _catch_rats() -> void:
 		var paws := r.position + Vector3(0, Rat.HEIGHT, 0)
 		for line: Line in lines.values():
 			var s := _near(line, paws, Config.ZIP_CATCH_RAT)
-			if s < 0.0 or s > line.length() - STOP - 1.0 or not _room(line, s):
+			if s < 0.0 or s > line.length() - STOP - 1.0 or not _room(line, s) or _blocked(line, s + 0.3, r):
 				continue
 			_mount(line, r, s)
 			break
@@ -496,6 +535,8 @@ func try_board(rat: Rat) -> String:
 		return ""
 	if not _room(line, 0.0):
 		return "Wait for the pin ahead to move on"
+	if _blocked(line, 0.3, rat):
+		return "The twine is blocked right ahead"
 	_mount(line, rat, 0.0)
 	return ""
 
@@ -529,6 +570,33 @@ func dismount(rat: Rat) -> void:
 			m.fx.emit("zip_release", line.point(rd.s), line.id)
 			return
 	rat.zip = -1
+
+
+func drop(rat: Rat) -> void:
+	## (authority) Off the line with no hop: the rat is being put somewhere
+	## else (a respawn, sent home). Without this the next step would set it
+	## straight back under its pin.
+	if rat.zip < 0:
+		return
+	var line: Line = lines.get(rat.zip)
+	if line != null:
+		for i in line.riders.size():
+			if line.riders[i].rat == rat.id:
+				line.riders.remove_at(i)
+				break
+	rat.zip = -1
+	rat.zip_until = m.time + Config.ZIP_RECATCH
+	rat.net_dirty = true
+
+
+func told(r: Rat, line_id: int) -> void:
+	## (replica) The server says which line our own rat is on (-1: none). Let
+	## go of one, it has what the host's rat gets in _let_go_rat: a double
+	## jump still to come, and no Ground Slam carried over.
+	if r.zip >= 0 and line_id < 0:
+		r.jumps_left = 1
+		r.slamming = false
+	r.zip = line_id
 
 
 func rider_of(rat: Rat) -> Rider:

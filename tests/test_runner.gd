@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -7961,6 +7961,108 @@ func test_zipline_rats() -> void:
 	end(m)
 
 
+func test_zipline_rules_hold() -> void:
+	## A rider's rules hold for the whole ride, not only at the first pin: a
+	## respawn or a trip home takes the rat off its line; nobody rides while
+	## printing, in a barrel or with the Giant Wheel; a block built across the
+	## twine stops riders there (the line stays); a reloaded map lets every
+	## rider go; and a rat keeps only so many lines up.
+	var m := new_match()
+	zip_yard(m)
+	var r := arena_rat(m, 0, "scout")
+	var line := zip_line(m, r)
+	var board := func(mm: Match, who: Rat, on: ZiplineSystem.Line) -> void:
+		who.zip_until = 0.0
+		who.stun = 0.0
+		who.position = on.a() + Vector3(0.8, -1.6, 0)
+		who.vel = Vector3.ZERO
+		mm.zip.try_board(who)
+	board.call(m, r, line)
+	run(m, 0.3)
+	check(r.zip == line.id, "(riding)")
+	m.respawn(r)
+	var home := r.position
+	run(m, 0.3)
+	check(r.zip == -1 and line.riders.is_empty() and r.position.distance_to(home) < 2.5, "a respawn takes the rat off its line (and it stays home: %.1f away)" % r.position.distance_to(home))
+	board.call(m, r, line)
+	run(m, 0.3)
+	m.send_home(r)
+	run(m, 0.3)
+	check(r.zip == -1 and line.riders.is_empty() and r.position.distance_to(home) < 2.5, "so does being sent home")
+	# no boarding mid-print, no climbing into a cannon from a pin
+	r.zip_until = 0.0
+	r.position = line.point(7.0) - Vector3(0, Rat.HEIGHT + 0.3, 0)
+	r.vel = Vector3(0, 4.0, 0)
+	r.on_floor = false
+	r.printing = 0.5
+	m.zip._catch_rats()
+	check(r.zip == -1, "a rat still coming out of a printer grabs no pin")
+	r.printing = 0.0
+	board.call(m, r, line)
+	check(r.zip == line.id and m.siege.try_climb_in(r, Vector3i.ZERO).contains("clothesline") and r.in_barrel < 0, "a rider can't climb into a cannon")
+	# a block built across the twine: riders are let go in front of it, the line stays
+	var wall := Vector3i(line.point(9.0).floor())
+	m.world.set_block(wall, Blocks.STONE)
+	check(m.zip.lines.has(line.id), "a block across the twine does not snap the line")
+	var n := 0
+	while r.zip >= 0 and n < 600:
+		m.step(DT)
+		n += 1
+	check(r.zip == -1 and r.position.x < float(wall.x) and not m.world.solid_point(r.center()), "the rider is let go in front of it (x %.1f, wall at %d)" % [r.position.x, wall.x])
+	var p := m.spawn_pickup("cheese", line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+	n = 0
+	var rode := false
+	while n < 600 and (p.zip >= 0 or not rode):
+		m.step(DT)
+		rode = rode or p.zip >= 0
+		n += 1
+	check(rode and p.zip == -1 and p.pos.x < float(wall.x) and not m.world.solid_point(p.pos), "and so is cheese (x %.1f)" % p.pos.x)
+	m.pickups.erase(p)
+	m.world.set_block(wall, Blocks.AIR)
+	run(m, 1.2)
+	board.call(m, r, line)
+	n = 0
+	while r.zip >= 0 and n < 600:
+		m.step(DT)
+		n += 1
+	check(r.position.distance_to(line.b()) < 3.0, "with the block dug out the line runs to its end again")
+	# a reloaded map: the lines are gone, and nobody is left hanging
+	run(m, 1.2)
+	board.call(m, r, line)
+	run(m, 0.4)
+	var q := m.spawn_pickup("cheese", line.a() + Vector3(0.4, -0.3, 0), Vector3.ZERO)
+	run(m, 0.3)
+	check(r.zip == line.id and q.zip == line.id, "(a rat and a cheese riding)")
+	m.zip.clear_orphans()
+	check(m.zip.lines.is_empty() and r.zip == -1 and q.zip == -1, "clearing the lines lets every rider go")
+	# only so many lines up per rat
+	r.gadgets["zipline"] = 9
+	var faces := [[Vector3i(0, 0, 1), 1], [Vector3i(0, 0, 1), 2], [Vector3i(0, 0, 1), 3], [Vector3i(0, 0, -1), 2], [Vector3i(0, 0, -1), 3]]
+	var said := ""
+	for f: Array in faces:
+		said = zip_click(m, r, ZIP_A + Vector3i(0, int(f[1]), 0), f[0])
+		if said != "":
+			break
+		said = zip_click(m, r, ZIP_B + Vector3i(0, int(f[1]), 0), f[0])
+		if said != "":
+			break
+	check(m.zip.lines.size() == Config.ZIP_MAX_LINES and said.contains("%d" % Config.ZIP_MAX_LINES) and not m.zip.pending.has(r.id),
+		"a rat keeps %d lines up at most (%d up; \"%s\")" % [Config.ZIP_MAX_LINES, m.zip.lines.size(), said])
+	end(m)
+	# Capture the Cheese: the Giant Wheel is too heavy for a pin, however you got on
+	var c := ctc_match()
+	zip_yard(c)
+	var cr := arena_rat(c, 0, "scout")
+	var cl := zip_line(c, cr)
+	board.call(c, cr, cl)
+	run(c, 0.2)
+	check(cr.zip == cl.id, "(riding in Capture the Cheese)")
+	c.capture.grab(c.capture.wheels[1], cr)
+	c.step(DT)
+	check(cr.zip == -1 and c.capture.carrying(cr), "a rider who takes the Giant Wheel drops off the line with it")
+	end(c)
+
+
 func test_zipline_sync() -> void:
 	## Online: lines, riders and lone first pins travel in the snapshot; a
 	## replica slides its pins between snapshots and rides its own rat.
@@ -7993,6 +8095,12 @@ func test_zipline_sync() -> void:
 	c.zip.glide(0.1)
 	c.zip.pin(cr)
 	check(rd != null and absf(rd.s - s0 - rd.v * 0.1) < 0.001 and absf(cr.position.x - cl.point(rd.s).x) < 0.001, "between snapshots the replica keeps its pins sliding and its own rat under one")
+	cr.jumps_left = 0
+	cr.slamming = true
+	c.zip.told(cr, -1)
+	check(cr.zip == -1 and cr.jumps_left == 1 and not cr.slamming, "told by the server it has let go, our rat has its double jump back (as on the host)")
+	c.zip.told(cr, line.id)
+	check(cr.zip == line.id, "(and told it is on again)")
 	c.zip.apply(null)
 	check(c.zip.lines.is_empty() and c.zip.pending.is_empty(), "no lines in a snapshot: none here either")
 	end(c)

@@ -1964,6 +1964,7 @@ func _send_home(r: Rat, from: Vector3) -> void:
 	recent_hits.erase(r.id)
 	r.mm_hits = 0
 	downed[r.id] = Config.MM_RESPAWN
+	m.zip.drop(r)
 	m.siege.release(r)
 	m.release_grip(r)
 	if r.carried > 0:

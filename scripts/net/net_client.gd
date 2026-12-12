@@ -425,7 +425,7 @@ func on_kick(k: Dictionary) -> void:
 	r.flying = bool(k["fl"])
 	r.in_barrel = int(k.get("ib", r.in_barrel))
 	r.printing = float(k.get("pr", r.printing))
-	r.zip = int(k.get("zp", r.zip))
+	m.zip.told(r, int(k.get("zp", r.zip)))
 	if r.knock > 0.0 or r.stun > 0.0:
 		r.on_floor = false
 

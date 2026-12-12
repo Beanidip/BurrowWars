@@ -170,6 +170,8 @@ func try_climb_in(rat: Rat, cell: Vector3i) -> String:
 	## most) so a teammate at the controls can fire you across the map.
 	if m.remote != null:
 		return m.remote.act("barrel_in", [cell])
+	if rat.zip >= 0:
+		return "Let go of the clothesline first"
 	var mc: Machine = machines.get(cell)
 	if mc == null or mc.kind != Blocks.CANNON:
 		return "Only a Scrap Cannon has a barrel to climb into"
