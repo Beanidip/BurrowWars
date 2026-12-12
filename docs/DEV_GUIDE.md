@@ -298,7 +298,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `gadget_shot` | Every trap, gadget, Menagerie block and machine in a row | `OUT`, `NIGHT` |
 | `paper_showcase` | Fixed set of papercraft shots | `OUT`, `SEED`, `CLS`, `STOP` |
 | `look_shot` | Graphics levels side by side with frame times | `OUT`, `MODE`, `LEVELS` |
-| `photo_shot` | The Photo level's verification rig (Forward+ on Vulkan): camera marks in an arena, a posed rat, a hero-prop stage, a cave finder | `OUT`, `NAME`, `ARENA`, `MODE`, `GFX`, `SHOTS`, `RAT`, `STAGE`, `PAWS`, `HUD`, `ITEM`, `POCKET`, `WAIT` (see `docs/PHOTOREALISM.md` §7) |
+| `photo_shot` | The Photo level's verification rig (Forward+ on Vulkan): camera marks in an arena, a posed rat, a hero-prop stage, a cave finder, a dug tunnel (the darkest view: shoot it when lighting changes), Menagerie held at night | `OUT`, `NAME`, `ARENA`, `MODE`, `GFX`, `SHOTS` (marks `cave`, `tunnel`), `RAT`, `STAGE`, `PAWS`, `HUD`, `ITEM`, `POCKET`, `WAIT`, `NIGHT` (see `docs/PHOTOREALISM.md` §7) |
 | `menagerie_showcase`, `moon_shot`, `eye_lights_shot` | Menagerie rig, day/night sky, machine eye lights | `OUT` (`GRAPHICS`, `LIGHTS`) |
 | `chalk_shot` | Menagerie chalk pathing: overview, a route, a tunnel, a trap (gold), the colony walled in (red, breach X), dusk fade; prints the frame cost of walling in | `OUT` |
 | `newgizmos_shot` | Paperweights hung under a slab (one armed, one down), the three sentries, a cracked wall wearing the crumple overlay, pinned machines, a White-Out bottle in flight and its splash, the Magnet's pull, and the new paw props | `OUT` |
@@ -1081,7 +1081,10 @@ Spring on its blocks; the first-person hands are `PhotoHands`: sculpted from a r
 textured with it, one mesh whose fingers move by blend shapes (`CHAINS`: `grip`, `gripw`, `hold`,
 plus `cock`), fine strand fur on the forearm (`rat_fur_fine.gdshader`), the pick or worn-brass
 wrench in the right fist, and a flip lighter in the left on **L** (`lighter` action, client-side
-and for show; the thumb strikes the wheel). Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
+and for show; the thumb strikes the wheel). Photo's shade is kept readable by three shadowless
+helper lights in `PhotoLook` (a `fill` and a `bounce` per mood beside the sun, and an eye light on
+the player's camera): a new mood needs both keys, and a lighting change is judged with the rig's
+`tunnel` mark and brightness numbers (`docs/PHOTOREALISM.md` §3 "Readable shade", §7). Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
 range, eye lights, plus the budget keys:
 
 | Key | Papercraft / Lite / Smooth | Potato | Read by |

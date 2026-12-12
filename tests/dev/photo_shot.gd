@@ -3,6 +3,9 @@ extends Node
 ## saved as PNGs (the verification loop in docs/PHOTOREALISM.md).
 ##   OUT=dir NAME=prefix ARENA=id [MODE=race|menagerie|capture] [GFX=photo|high|...]
 ##   SHOTS="name:fx,fy,fz:ax,ay,az;name2:..." [PAWS=1] [HUD=1] [WAIT=frames] [ITEM=pocket item] [POCKET=0..3] [PICK=item the pocket is flipped to] [LIGHTER=1]
+##   [NIGHT=1] Menagerie: the dead of night. A mark named "cave" finds a crystal-lit cave;
+##   a mark named "tunnel" digs a bent 1-wide tunnel five blocks down and looks along it
+##   (no sky, no crystals: what a player sees in their own dig)
 ##   [RAT=yaw] a bot posed at the look-at point; [STAGE=x,z] a hero set laid out
 ##   round that column (conveyor, spring, printer, Moon Cheese, cheese; in
 ##   Menagerie a sentry and four machines too)
@@ -113,6 +116,24 @@ func _floor(c: Vector3i) -> Vector3i:
 	return Vector3i(c.x, -1, c.z)
 
 
+func _dig_tunnel() -> Array:
+	## A player's dig: steps down from the surface, a level run, a bend. [feet, look-at]
+	var w := s.m.world
+	var x0 := VoxelWorld.SX / 2 + 14
+	var z0 := VoxelWorld.SZ / 2 + 5
+	var y0 := maxi(4, _ground(x0, z0) - 5)
+	for i in 5:
+		for dy in 3:
+			w.set_block(Vector3i(x0 + i, y0 + 4 - i + dy, z0), Blocks.AIR)
+	for i in range(5, 15):
+		for dy in 2:
+			w.set_block(Vector3i(x0 + i, y0 + dy, z0), Blocks.AIR)
+	for j in range(1, 7):
+		for dy in 2:
+			w.set_block(Vector3i(x0 + 14, y0 + dy, z0 + j), Blocks.AIR)
+	return [Vector3(x0 + 8.5, y0, z0 + 0.5), Vector3(x0 + 14.5, y0 + 0.8, z0 + 0.5)]
+
+
 var _keep_clear := Vector3.INF   # nothing is staged within 3.5 blocks of this (the cave camera)
 
 
@@ -209,6 +230,10 @@ func _ready() -> void:
 			if OS.get_environment("STAGE") == "cave":
 				_keep_clear = _from
 				_stage(cave[0].lerp(cave[1], 0.7))
+		elif p[0].begins_with("tunnel"):
+			var dig := _dig_tunnel()
+			_from = dig[0]
+			_at = dig[1]
 		else:
 			_from = _vec(p[1])
 			_at = _vec(p[2])
@@ -217,6 +242,9 @@ func _ready() -> void:
 			_model_at = _at
 		for i in wait:
 			_aim()
+			if OS.get_environment("NIGHT") == "1" and s.m.menagerie.on:
+				s.m.menagerie.night = true
+				s.m.menagerie.phase_t = maxf(s.m.menagerie.phase_t, 30.0)
 			await get_tree().process_frame
 		_aim()
 		await RenderingServer.frame_post_draw

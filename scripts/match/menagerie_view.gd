@@ -967,7 +967,7 @@ func _process_body(dt: float) -> void:
 	# moonlight: the sun turns blue-white and dim, the shade goes cool blue, and
 	# a light blue wash darkens the painted sky; unlit things (the machines'
 	# glowing eyes) stay bright against it
-	_night.color = Color.WHITE.lerp(NIGHT_TINT, n * 0.55)
+	_night.color = Color.WHITE.lerp(NIGHT_TINT, n * (PhotoLook.NIGHT_WASH if PhotoLook.on() else 0.55))   # (Photo dims its real lights: a lighter wash)
 	# music: Rat Grass Valley and Sprinkle Ring by day, Ratcano Run and Mr Bones for the raids
 	var want := 1 if mm.night else 0
 	if want != _music_night and not m.over:

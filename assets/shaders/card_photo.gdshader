@@ -55,7 +55,7 @@ void fragment() {
 	METALLIC = foil ? 1.0 : 0.0;
 	SPECULAR = foil ? 0.7 : 0.4;
 	AO = tb.a;
-	AO_LIGHT_AFFECT = 0.3;
+	AO_LIGHT_AFFECT = 0.1;
 	if (cheesy) {
 		ROUGHNESS = 0.4;
 		SPECULAR = 0.5;

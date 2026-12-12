@@ -183,9 +183,9 @@ void fragment() {
 
 	float corner = UV2.x > 0.0 ? UV2.x : 1.0;   // the corner shading baked into the mesh
 	if (flags == 1) {
-		col *= clamp(0.8 + 0.2 * cell.y / 28.0, 0.8, 1.0);
+		col *= clamp(0.9 + 0.1 * cell.y / 28.0, 0.9, 1.0);
 	}
-	col *= mix(1.0, corner, 0.55);
+	col *= mix(1.0, corner, 0.3);
 	vec3 wn = normalize(t * nm.x + b * nm.y + n * sqrt(max(1.0 - dot(nm, nm), 0.05)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	ALBEDO = col * grade;
@@ -193,7 +193,7 @@ void fragment() {
 	METALLIC = metal;
 	SPECULAR = spec;
 	AO = ao * corner;
-	AO_LIGHT_AFFECT = 0.35;
+	AO_LIGHT_AFFECT = 0.12;
 	EMISSION = emit;
 	if (code == 9 || code == 16) {
 		BACKLIGHT = col * 0.5;

@@ -44,24 +44,59 @@ To run the old renderer: `--rendering-method gl_compatibility`.
 - **Sky** `photo_sky.gdshader`: either an out-of-focus room with a slatted window on the sun's side
   (`room = 1`: desk and cellar moods) or a gradient sky with a sun disc, clouds, a storm amount and
   a city glow. Sky drives ambient light and reflections.
-- **SSAO**, **SSIL**, **SDFGI** (bounce light; energy from the mood's `gi`), **SSR** (puddles,
-  polished floors), **volumetric fog** (sun shafts, mist), **glow** with a high threshold (only
-  true emitters bloom), a light colour grade.
+- **SSAO** as contact shadow only (radius 1.0, intensity 1.3, power 1.2, no effect on direct
+  light), **SSIL**, **SDFGI** (bounce light; energy from the mood's `gi`, 1.25 by default),
+  **SSR** (puddles, polished floors), **volumetric fog** (sun shafts, mist), **glow** with a high
+  threshold (only true emitters bloom), a light colour grade (no added contrast: ACES is steep
+  enough).
 - **Sun**: 4 shadow splits to 110 blocks, 4096 atlas, soft penumbra (`light_angular_distance`).
+- **Fill and bounce** (`PhotoLook._fill_lights`): two shadowless directional lights beside the sun
+  (`PhotoFill`, `PhotoBounce`), so nothing the sun misses goes black. See "Readable shade" below.
 - **Lens** (`PhotoLook.lens(cam)`): far-only depth of field (starts 48 blocks out), so the aim point
-  is always sharp. FXAA + TAA + debanding.
+  is always sharp. FXAA + TAA + debanding. It also hangs the **eye light** on the camera.
 - **Floor**: the plane the set stands on becomes a desk top, concrete, cobbles or water
   (`photo_floor.gdshader`).
+
+### Readable shade
+
+The first Photo passes lit a set like a film still: one sun with full-strength shadows, and only
+the sky and SDFGI in the shade. In play that left sun-away faces, cast shadows, caves and above all
+dug tunnels close to black (a tunnel measured 0.000 average brightness). Three things fix it, all
+in `photo_look.gd`:
+
+| Light | What it is | What it reaches |
+|---|---|---|
+| `PhotoFill` | directional, no shadow; comes down at `FILL_PITCH` (-35 deg) from the side **away** from the sun; colour and energy from the mood's `fill` | tops, and the two block sides the sun never touches |
+| `PhotoBounce` | directional, no shadow; comes **up** at `BOUNCE_PITCH` (35 deg) along the sun's own heading; the mood's `bounce` | ceilings, undersides, and sun-side walls standing in a cast shadow |
+| `PhotoEye` | omni on the player's camera, no shadow, `EYE_RANGE` 10 blocks, nearly flat falloff; `EYE_ENERGY` or the mood's `eye` | the few blocks around the player, in every direction (a tunnel's four walls) |
+
+Because none of the three casts a shadow, they pass through rock: a tunnel or a cave is lit like
+deep shade, not left black. The fill and bounce have no specular (one highlight: the sun's), are
+`SKY_MODE_LIGHT_ONLY` (the sky shader still sees one sun) and do not light the fog (the shafts stay
+the sun's). The eye light has a little specular, because metal in the hand has no diffuse colour and
+shows only by its highlight.
+
+The terrain and card shaders were also darkening shade three times over (corner shading in the
+colour, in `AO`, and in `AO_LIGHT_AFFECT`); that is now one soft pass (`terrain_photo.gdshader`:
+colour x0.3 of the corner term, `AO_LIGHT_AFFECT` 0.12; dug faces darken by at most 10 %).
+
+Checked by rendering: the `desk` mood, Menagerie's night on it, and `neon` (pass 7 notes have the
+before and after numbers). The `day`, `cellar`, `twilight` and `moon` moods got the same recipe,
+scaled from the desk's, but have **not** been rendered since: look at them before trusting them.
+
+Rule when adding a mood: give it a `fill` and a `bounce`; under a daylight sun keep
+fill + bounce below `FILL_LIMIT` (0.8) of the sun's energy so the sun stays the key light.
+`test_photo_level` checks both.
 
 ### Moods
 
 `PhotoLook.ARENA_MOOD` maps an arena id to a mood; `PhotoLook.MOODS` holds each mood's numbers
-(sun colour, energy and angle, ambient, fog, exposure, sky colours, `wet`, `glow`, `gi`,
+(sun colour, energy and angle, ambient, `fill` and `bounce` (colour, energy), fog, exposure, sky colours, `wet`, `glow`, `gi`,
 `paint_glow`, weather flags, and per-mood material overrides in `layers`). The city moods add:
 
 | Key | What it does |
 |---|---|
-| `fill` | a flat ambient colour in place of sky light (a night sky is black, so it would light nothing) |
+| `ambient_color` | a flat ambient colour in place of sky light (a night sky is black, so it would light nothing) |
 | `paint_glow` / `paint_warm` | painted **wall** faces with a saturated colour glow as signs; `paint_warm = 1` keeps only warm paint (awnings, lanterns) |
 | `paint_top` | painted **floor** faces take this layer (wet cobbles) with a faded colour instead of flat paint |
 | `lamp` | the colour glow crystals burn (and their lights and halos): street lamps |
@@ -78,7 +113,10 @@ To run the old renderer: `--rendering-method gl_compatibility`.
 | `neon` | Blade-Rat City | night rain, deep fog, painted blocks glow as neon signs, puddles |
 
 Menagerie's day and night cycle keeps working: `menagerie_view.gd` calls `PhotoLook.night(env, n)`
-after its own tint.
+after its own tint. At night the room or sky keeps `NIGHT_SKY` (0.45) of its light, the fill turns
+to moonlight (`NIGHT_FILL`) at 0.8 strength, the bounce halves, and the view's blue screen wash is
+thinned to `NIGHT_WASH` (0.25; the paper looks use 0.55). The wash multiplies the whole picture, so
+a heavy one is what made caves and tunnels unreadable at night.
 
 ## 4. Materials
 
@@ -273,6 +311,15 @@ an offset: `c+3`, `g+1.5`), `WAIT` (frames before each shot), `PAWS=1`, `HUD=1`,
 item), `POCKET=0..3` (which pocket is in hand: 0 shows the pick), `RAT=<yaw>` (a bot posed at the look-at point), `STAGE=x,z` (a hero set: conveyor, spring,
 printer, stash, Moon Cheese, cheese; in Menagerie a sentry and four machines). A mark named
 `cave` finds the roomiest crystal-lit cave by itself; `STAGE=cave` lays the hero set inside it.
+A mark named `tunnel` digs a player's tunnel (steps down, a level run, a bend) and looks along it:
+the darkest thing a player sees, so shoot it whenever the lighting changes. `NIGHT=1` holds
+Menagerie at full night.
+
+Lighting is judged by numbers as well as by eye. For each shot take the luminance of rows 60 to 400
+(the scoreboard and the HUD row left out) and read the mean, the 10th percentile (how dark the
+shade is) and the share of pixels under 0.08 (near black). Pass 7's table in
+`artifacts/photorealism_progress/` is the reference: a tunnel should not fall back under a mean of
+about 0.1, nor a daylight view's 10th percentile under about 0.2.
 
 Progress shots are kept per pass in `artifacts/photorealism_progress/` (JPEG, with a `.gdignore`
 so Godot does not import them).

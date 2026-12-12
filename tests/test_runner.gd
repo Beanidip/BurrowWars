@@ -13682,10 +13682,18 @@ func test_photo_level() -> void:
 	for key: String in PhotoLook.MOODS:
 		var mood: Dictionary = PhotoLook.MOODS[key]
 		var ok := true
-		for need: String in ["sun", "room", "top", "horizon", "ground", "sky_energy", "ambient", "fog", "exposure", "floor", "wet", "glow"]:
+		for need: String in ["sun", "room", "top", "horizon", "ground", "sky_energy", "ambient", "fill", "bounce", "fog", "exposure", "floor", "wet", "glow"]:
 			ok = ok and mood.has(need)
 		check(ok and (mood["sun"] as Array).size() == 4 and (mood["fog"] as Array).size() == 3 and (mood["floor"] as Array).size() >= 4,
 			"mood %s has every number PhotoLook reads" % key)
+		# the shade stays readable: every mood has a fill and a bounce light, each weaker than its sun's key
+		var fill: Array = mood["fill"]
+		var bounce: Array = mood["bounce"]
+		check(fill.size() == 2 and bounce.size() == 2 and fill[0] is Color and bounce[0] is Color, "mood %s has a fill and a bounce light" % key)
+		check(float(fill[1]) > 0.0 and float(bounce[1]) > 0.0, "mood %s: both are on, so shade, tunnels and caves are never black" % key)
+		var key_e := float((mood["sun"] as Array)[1])   # (a dusk or night "sun" is weak on purpose: there the fill may lead)
+		check(key_e < 2.0 or float(fill[1]) + float(bounce[1]) < key_e * PhotoLook.FILL_LIMIT, "mood %s: .. and under a daylight sun they stay below it, so it is still the key light" % key)
+		check(float(fill[1]) <= 2.0 and float(bounce[1]) <= 2.0 and float(mood.get("eye", PhotoLook.EYE_ENERGY)) <= 1.0, "mood %s: none of the helper lights is strong enough to flatten the picture" % key)
 		var layers := PhotoLook.layers_for(mood)
 		var in_range := layers.size() == 32
 		for l in layers:
@@ -13693,6 +13701,44 @@ func test_photo_level() -> void:
 		check(in_range, "mood %s maps all 32 material codes to real layers" % key)
 		# photosensitivity: lightning is a slow swell, never on with rain's ripple at speed
 		check(float(mood["wet"]) >= 0.0 and float(mood["wet"]) <= 1.0, "mood %s wetness is 0..1" % key)
+	# the two shadowless lights (PhotoLook._fill_lights)
+	var rig := Node3D.new()
+	add_child(rig)
+	var key_light := DirectionalLight3D.new()
+	rig.add_child(key_light)
+	var desk: Dictionary = PhotoLook.MOODS["desk"]
+	PhotoLook._fill_lights(key_light, desk)
+	var fl := rig.get_node_or_null("PhotoFill") as DirectionalLight3D
+	var bl := rig.get_node_or_null("PhotoBounce") as DirectionalLight3D
+	check(fl != null and bl != null, "the fill and the bounce stand beside the sun")
+	if fl != null and bl != null:
+		check(not fl.shadow_enabled and not bl.shadow_enabled, "neither casts a shadow (so they reach tunnels and caves)")
+		check(is_zero_approx(fl.light_specular) and is_zero_approx(bl.light_specular), "neither adds a second highlight")
+		check(fl.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY and bl.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY, "the sky still sees one sun")
+		check(is_zero_approx(fl.light_volumetric_fog_energy) and is_zero_approx(bl.light_volumetric_fog_energy), "neither lights the air (the shafts stay the sun's)")
+		var sun_yaw := float((desk["sun"] as Array)[3])
+		check(is_equal_approx(fl.rotation_degrees.y, sun_yaw + 180.0) and fl.rotation_degrees.x < -30.0, "the fill comes down from the side away from the sun")
+		check(is_equal_approx(bl.rotation_degrees.y, sun_yaw) and bl.rotation_degrees.x > 30.0, "the bounce comes up along the sun's heading")
+		check(is_equal_approx(fl.light_energy, float((desk["fill"] as Array)[1])) and is_equal_approx(bl.light_energy, float((desk["bounce"] as Array)[1])), "at the mood's energies")
+		PhotoLook._fill_lights(key_light, PhotoLook.MOODS["neon"])
+		check(rig.get_child_count() == 3, "a change of mood re-uses the same two lights")
+	check(PhotoLook.NIGHT_SKY >= 0.3 and PhotoLook.NIGHT_WASH <= 0.3, "Menagerie's night keeps a good part of the room's light and only a thin wash")
+	# the eye light on the player's camera (PhotoLook.lens)
+	var was_gfx: Variant = Config.get_value("graphics")
+	var eye_cam := Camera3D.new()
+	rig.add_child(eye_cam)
+	Config.set_value("graphics", "photo")
+	if PhotoLook.on():
+		PhotoLook.lens(eye_cam)
+		PhotoLook.lens(eye_cam)
+		var eye := eye_cam.get_node_or_null("PhotoEye") as OmniLight3D
+		check(eye != null and eye_cam.get_child_count() == 1, "the camera carries one eye light, however often the lens is set")
+		if eye != null:
+			check(not eye.shadow_enabled and is_equal_approx(eye.omni_range, PhotoLook.EYE_RANGE) and eye.light_energy > 0.0, "shadowless, a few blocks' reach: it lights a tunnel's walls")
+	Config.set_value("graphics", was_gfx)
+	PhotoLook._fill = null
+	PhotoLook._bounce = null
+	rig.queue_free()
 	var ta := PhotoTex.a()
 	var tb := PhotoTex.b()
 	check(ta != null and tb != null and ta.get_layers() == PhotoTex.LAYERS and tb.get_layers() == PhotoTex.LAYERS,
