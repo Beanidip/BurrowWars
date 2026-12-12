@@ -6,6 +6,9 @@ Full list with reasons: `docs/CODE_REVIEW_PRINTER.md`.
 
 | Change | Files |
 |---|---|
+| Coyote time: a jump pressed up to 0.1 s after running off an edge is still a ground jump | `scripts/actors/rat.gd`, `scripts/core/config.gd` |
+| Jump buffer: a jump pressed up to 0.12 s before landing goes off on landing | `scripts/actors/rat.gd`, `scripts/core/config.gd` |
+| Mantle: jumping into a ledge up to about 2 blocks high with jump held pulls you up onto it; stays inside the anti-cheat jump allowance | `scripts/actors/rat.gd`, `scripts/match/match.gd`, `scripts/match/match_view.gd`, `scripts/net/net_server.gd` |
 | Banking juice: cheese chips arc into the vault, the scoreboard chip pops with a "+N" stamp, a tiny camera punch and pad thump | `scripts/match/match_view.gd`, `scripts/ui/hud.gd`, `scripts/actors/player_controller.gd` |
 | Digging: hits ring higher as a block gives way; freeing a cheese pops it into your paws | `scripts/match/match_view.gd` |
 | Delivery streak: 3 banks within 20 s earn 3 spending scrap, a fanfare and a note | `scripts/match/match.gd`, `scripts/core/config.gd` |

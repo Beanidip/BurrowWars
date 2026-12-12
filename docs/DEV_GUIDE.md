@@ -940,6 +940,24 @@ gizmo, violet where it lands).
   note, and ribbon counter `streaks`; then it counts afresh.
 - Tests `bank_juice_fx`, `delivery_streak`, `rumble_events` (FAST).
 
+### 2.11f Movement feel: coyote time, jump buffer, mantle
+
+All three live in `Rat._step_motion` (`scripts/actors/rat.gd`), so players, bots and online
+prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
+
+- **Coyote time:** `_coyote` is reset to `Config.COYOTE_TIME` (0.1 s) every step on the floor and
+  counts down in the air. A press while it lasts (falling, no double jump used) is a ground jump.
+- **Jump buffer:** a press in the air that does nothing (no double jump left, no slam to start)
+  sets `_jump_buf = Config.JUMP_BUFFER` (0.12 s); landing while it lasts jumps at once.
+- **Mantle:** `_mantle()` runs in the air with jump held and a wish into a wall.
+  `ledge_ahead(dir)` finds a block top 0.3..`MANTLE_REACH` (1.2) above the feet with room to stand
+  on it and no ceiling over the rat; the rat then gets just enough upward speed to clear it by
+  `MANTLE_LIP` and a forward push of `MANTLE_PUSH`. It never runs after a double jump, while
+  slamming, hauling a wheel or under knockback, so the most a jump + mantle rises (about 2.9) stays
+  inside `AntiCheat.JUMP_RISE` (3.4). The step event `mantled` becomes the fx `mantle` (a claw
+  scrabble and dust; on `NetServer.CLIENT_FX`).
+- Tests: `jump_grace`, `mantle_ledges`; `anti_cheat_honest_play` covers the validation.
+
 ### 2.12 Bots
 
 - `BotBrain` (`scripts/actors/bot_brain.gd`): looks at the cells around its feet and picks a move

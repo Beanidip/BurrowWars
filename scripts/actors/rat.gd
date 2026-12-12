@@ -160,6 +160,10 @@ var pound_cell := Vector3i.ZERO    # the block it landed on
 var pound_cd := 0.0                # (authority) seconds before another pound counts
 var slamming := false              # Ground Slam under way: jump, double jump, then jump again in mid-air
 var _air_dj := false               # a double jump has been used since we last stood on something
+var _coyote := 0.0                 # time left to jump after running off an edge (Config.COYOTE_TIME)
+var _jump_buf := 0.0               # a jump pressed just before landing, kept for Config.JUMP_BUFFER
+var _mantle_cd := 0.0
+var mantled := false               # this step pulled itself up onto a ledge (Config.MANTLE_REACH)
 var splashed_in := false          # this step dropped into water
 var splashed_out := false         # this step jumped up out of water
 var _was_wet := false
@@ -345,6 +349,7 @@ func _clear_motion_events() -> void:
 	dashed = false
 	jumped = false
 	double_jumped = false
+	mantled = false
 	landed_hard = false
 	pounded = false
 	shield_raised = false
@@ -470,16 +475,20 @@ func _step_motion(dt: float) -> void:
 			vel.y = JUMP_SPEED      # kick off just under the surface
 	else:
 		vel.y -= GRAVITY * gravity_scale * dt
+		# coyote time: a moment after running off an edge still counts as standing
+		var grounded := on_floor or (_coyote > 0.0 and vel.y <= 0.0 and not _air_dj)
 		if wading and (jump_pressed or jump_held) and vel.y < 3.7:
 			vel.y = JUMP_SPEED      # leap out of the water instead of bobbing at the surface
 			jumps_left = 1
 			jumped = true
-		elif jump_pressed:
-			if on_floor:
+		elif jump_pressed or (_jump_buf > 0.0 and on_floor):
+			if grounded:
 				vel.y = JUMP_SPEED
 				jumps_left = 1
 				on_floor = false
 				jumped = true
+				_coyote = 0.0
+				_jump_buf = 0.0
 			elif jumps_left > 0 and stamina >= Config.DOUBLE_JUMP_COST:
 				vel.y = DOUBLE_JUMP_SPEED
 				jumps_left -= 1
@@ -492,6 +501,9 @@ func _step_motion(dt: float) -> void:
 				slamming = true
 				vel.y = minf(vel.y, -Config.SLAM_SPEED)
 				play_action("jump", 0.3)
+			else:
+				_jump_buf = Config.JUMP_BUFFER   # (nothing to do in the air: jump the moment we land)
+		_mantle(w, dt)
 		if slamming:
 			vel.y -= GRAVITY * gravity_scale * (Config.SLAM_GRAVITY - 1.0) * dt   # (a slam falls faster than a fall)
 		vel.y = maxf(vel.y, -Config.MAX_FALL_SPEED)
@@ -573,6 +585,8 @@ func _step_motion(dt: float) -> void:
 		flat = flat.normalized() * Config.MAX_RUN_SPEED   # (and _move steps at most 0.3 of a block at a time: no tunnelling)
 		vel.x = flat.x
 		vel.z = flat.z
+	_coyote = Config.COYOTE_TIME if on_floor else maxf(0.0, _coyote - dt)
+	_jump_buf = maxf(0.0, _jump_buf - dt)
 	var motion := vel * dt
 	var was_airborne := not on_floor
 	var fall_speed := vel.y
@@ -585,6 +599,48 @@ func _step_motion(dt: float) -> void:
 	_splash_check(fall_speed, dt)
 	_spring_sides()
 	_clear_edges()
+
+
+func _mantle(w: Vector3, dt: float) -> void:
+	## Mantle: jumping at a wall with jump held, a ledge just out of reach
+	## (up to Config.MANTLE_REACH above the feet) pulls us up and over it.
+	## Never after a double jump, so the rise stays inside anti-cheat's
+	## JUMP_RISE (a jump of 1.4 plus a reach of 1.2 and a lip of 0.25).
+	_mantle_cd = maxf(0.0, _mantle_cd - dt)
+	if on_floor or not jump_held or _air_dj or slamming or knock > 0.0 or _mantle_cd > 0.0 \
+			or haul > 0.0 or gear_t > 0.0 or vel.y > Config.MANTLE_MAX_RISE or w.length() < 0.5:
+		return
+	var dir := w.normalized()
+	var top := ledge_ahead(dir)
+	if top < 0.0:
+		return
+	vel.y = maxf(vel.y, sqrt(2.0 * GRAVITY * gravity_scale * (top - position.y + Config.MANTLE_LIP)))
+	var along := Vector3(vel.x, 0, vel.z).dot(dir)
+	if along < Config.MANTLE_PUSH:
+		vel.x += dir.x * (Config.MANTLE_PUSH - along)
+		vel.z += dir.z * (Config.MANTLE_PUSH - along)
+	_mantle_cd = Config.MANTLE_CD
+	mantled = true
+	play_action("jump", 0.25)
+
+
+func ledge_ahead(dir: Vector3) -> float:
+	## The height of a ledge right in front of us we could pull ourselves onto:
+	## a solid block whose top is 0.3..MANTLE_REACH above our feet, with room
+	## to stand on it and headroom above us on the way up. -1 when there is none.
+	var front := position + dir * (RADIUS + 0.35)
+	for k in range(floori(position.y + 0.3), floori(position.y + Config.MANTLE_REACH) + 1):
+		var rise := float(k) - position.y
+		if rise <= 0.3 or rise > Config.MANTLE_REACH:
+			continue
+		if not Blocks.solid_for(_world.get_block(floori(front.x), k - 1, floori(front.z)), team):
+			continue
+		if blocked_at(Vector3(position.x, float(k) + 0.02, position.z)):
+			return -1.0   # (a ceiling over our heads: no room to climb)
+		if blocked_at(Vector3(front.x, float(k) + 0.02, front.z)):
+			continue      # (no room to stand on that ledge)
+		return float(k)
+	return -1.0
 
 
 func _bubble_check(was_on_floor: bool, y_before: float, dt: float) -> void:

@@ -39,7 +39,7 @@ var _roster_sig := ""              # rats' names as last sent
 var _roster_left := 0              # snapshots that still carry the names after a change
 var _snaps := 0
 var next_in := -1.0                # a dedicated server: seconds until its next round, shown on the results screen
-const CLIENT_FX := ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out", "shield", "double_jump", "glide"]
+const CLIENT_FX := ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out", "shield", "double_jump", "glide", "mantle"]
 
 
 func _ready() -> void:

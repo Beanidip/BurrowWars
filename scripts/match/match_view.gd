@@ -1046,6 +1046,9 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sprite("dash", pos, 0.42, null, -1.0, Color(0, 0, 0, 0), _moving_left(_nearest_rat(pos)))
 		"jump":
 			_sprite("dust", pos, 0.3)
+		"mantle":
+			_sound("mine_dirt", pos + Vector3(0, 1.0, 0), 1.4, -12.0)   # (a light scrabble of claws on the lip)
+			_sprite("dust", pos + Vector3(0, 1.0, 0), 0.35)
 		"land":
 			_sound("mine_dirt", pos, 0.6, -6.0)
 			_sprite("dust", pos, 0.7)

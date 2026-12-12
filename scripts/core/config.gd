@@ -17,6 +17,14 @@ const STREAK_COUNT := 3          # delivery streak: this many banks...
 const STREAK_WINDOW := 20.0      # ...within this many seconds...
 const STREAK_SCRAP := 3          # ...earns this much spending scrap (never score)
 const GOT_YOU_GAP := 3.0        # "what got you" hand notes: at most one per rat this often (seconds)
+# movement feel: forgiving jumps and climbing onto ledges
+const COYOTE_TIME := 0.1          # a jump still works this long after running off an edge
+const JUMP_BUFFER := 0.12         # a jump pressed this long before landing goes off on landing
+const MANTLE_REACH := 1.2         # jump at a wall holding jump: a ledge up to this far above the feet pulls you up
+const MANTLE_LIP := 0.25          # how far above the ledge the pull lifts you
+const MANTLE_PUSH := 2.5          # forward speed onto the ledge
+const MANTLE_MAX_RISE := 3.0      # only once the jump has slowed to this (near the top of it)
+const MANTLE_CD := 0.25
 const BONK_RANGE := 2.4
 const LOBBY_LAUNCH := 2.0          # bonks and cannonballs fling rats this much harder in the lobby playground
 const BONK_PICKUP_LOCK := 2.0

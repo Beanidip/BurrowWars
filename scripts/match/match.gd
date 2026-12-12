@@ -886,6 +886,8 @@ static func _motion_fx(r: Rat) -> Array[String]:
 		out.append("jump")
 	if r.double_jumped:
 		out.append("double_jump")
+	if r.mantled:
+		out.append("mantle")
 	if r.landed_hard:
 		out.append("land")
 	if r.splashed_in:

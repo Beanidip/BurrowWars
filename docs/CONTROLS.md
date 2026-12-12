@@ -353,12 +353,13 @@ button list.
 |---|---|---|
 | Move (with Auto-Sprint switched on in Settings, pushing forward sprints while there's stamina and your paws are empty) | W A S D | Left stick |
 | Look / aim | Mouse | Right stick |
-| Jump, double jump (stamina), climb up, swim up | Space | A |
+| Jump, double jump (stamina), climb up, swim up. A jump still works just after you run off an edge, and one pressed just before landing goes off when you land | Space | A |
 | Glide (Paper Airplane open, falling) | just fall | same |
 | Dash (stamina; weaker with cheese) | Shift | tap B |
 | Down: climb down, swim down, fly down, dive | hold Ctrl | hold B |
 | Sprint on / off (Auto-Sprint is off by default) | Caps Lock | tap L3 |
 | Ground Slam | Space, Space, Space: jump, double jump, then jump again in mid-air | A, A, A |
+| Climb onto a ledge (up to about 2 blocks) | Hold Space while jumping into it | Hold A |
 | First / third person | V | R3 |
 | Camera distance | Alt + mouse wheel | - |
 | Respawn at base | Ctrl + K | pause menu |
