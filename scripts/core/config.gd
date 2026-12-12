@@ -233,6 +233,9 @@ const BOT_CTC_INTERCEPT := 9.0      # Capture the Cheese: escorts bonk enemies t
 const BOT_GUARD_RANGE := 26.0       # bots guard a cheese of their team's that is riding gizmos home (Cheese Express) from this far
 const BOT_GUARD_FOE := 9.0          # ...and go for an enemy this close to it
 const BOT_GUARD_STANDOFF := 2.6     # ...else stand this far off it (a paw on the cheese would end its run)
+const BOT_GUARD_STEP := 1.2         # a guard keeps to its own level: a cheese further above or below than this is watched from where it stands
+const EXPRESS_STALL := 8.0          # an Express cheese that has sat still this long (no new gizmo, not moved MOON_STALL_MOVE)
+                                    # is stranded: bots stop guarding it and may carry it home (the run itself never times out)
 const BOT_MM_RESERVE := 10          # Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each)
 const BOT_MM_POOL_KEEP := 100       # Menagerie: a bot upgrading a sentry never draws the colony's shared pool below this
 ## Meteor Shower (a match option): timing, warning and the blast.

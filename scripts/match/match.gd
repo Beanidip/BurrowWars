@@ -79,6 +79,9 @@ class Pickup:
 	var express_rat := -1      # (authority) who gets the credit (ribbon)
 	var express_n := 0         # unique gizmos so far (sent to clients)
 	var express_dist := 0      # net blocks from where it started (sent to clients)
+	var express_still := 0.0   # (authority) seconds it has sat still in Express State (CheeseExpress.watch)...
+	var express_still_at := Vector3.ZERO   # ...measured from here...
+	var express_still_n := 0   # ...and this many gizmos
 	# Celestial Moon Cheese (MoonCheese): kind "moon_big" / "moon"; only gizmos move it
 	var moon_spot := -1        # (authority) the drop spot it fell on (0 = the centre)
 	var hot_until: Dictionary = {}   # (authority) rat id -> m.time its next "HOT!" puff may show
@@ -2623,6 +2626,8 @@ func _step_pickups(dt: float) -> void:
 		var p := pickups[i]
 		p.lock_t = maxf(0.0, p.lock_t - dt)
 		p.wall_cd = maxf(0.0, p.wall_cd - dt)
+		if p.express:
+			CheeseExpress.watch(p, dt)
 		if p.rig:
 			continue   # (a Scissor Grabber or Sticky Hand has it: the arm moves it)
 		# tiny point-physics: fall, rest on solids, ride conveyors, float out of lava
@@ -2780,8 +2785,8 @@ func _step_pickups(dt: float) -> void:
 			if p.kind == "cheese":
 				if r.carried >= r.capacity():
 					continue
-				if r.is_bot and p.express and p.express_team == r.team:
-					continue   # (a bot never ends its own team's Express run by brushing past it)
+				if r.is_bot and p.express and p.express_team == r.team and not CheeseExpress.stalled(p):
+					continue   # (a bot never ends its own team's Express run by brushing past it; a stranded one it carries home)
 				r.carried += 1
 				if pass_for_me and not p.yank:
 					r.relay_t = Config.RELAY_BOOST_TIME   # a Relay Boost: off you go

@@ -93,6 +93,9 @@ static func touch(m: Match, p: Match.Pickup, key: Variant, team := -1, by := -1)
 		p.express_gizmos = {}
 		p.express_belts = {}
 		p.express_dist = 0
+		p.express_still = 0.0
+		p.express_still_at = p.pos
+		p.express_still_n = 0
 	if p.express_gizmos.has(key):
 		return
 	p.express_gizmos[key] = true
@@ -116,9 +119,29 @@ static func touch_belt(m: Match, p: Match.Pickup, cell: Vector3i, team := -1) ->
 	p.express_belts[cell] = true
 
 
+static func watch(p: Match.Pickup, dt: float) -> void:
+	## (authority, each step) How long an Express cheese has sat still: no new
+	## gizmo, not on an arm or a pin, not moved Config.MOON_STALL_MOVE blocks.
+	## The run itself never times out (a gizmo can pick it up again whenever);
+	## this only tells the bots when a delivery has stopped being one.
+	if p.rig or p.zip >= 0 or p.express_n != p.express_still_n \
+			or p.pos.distance_to(p.express_still_at) > Config.MOON_STALL_MOVE:
+		p.express_still = 0.0
+		p.express_still_at = p.pos
+		p.express_still_n = p.express_n
+	else:
+		p.express_still += dt
+
+
+static func stalled(p: Match.Pickup) -> bool:
+	## Stranded off its route: in Express State but still for EXPRESS_STALL s.
+	return p.express and p.express_still >= Config.EXPRESS_STALL
+
+
 static func clear(p: Match.Pickup) -> void:
 	## A rat has it in its paws (or is yanking it there): the streak is over.
 	p.express = false
+	p.express_still = 0.0
 	p.express_gizmos = {}
 	p.express_belts = {}
 	p.express_n = 0

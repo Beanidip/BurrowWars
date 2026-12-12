@@ -333,6 +333,7 @@ func _showroom() -> void:
 					a.kind = String(e["id"])
 					a.def = MenagerieSystem.ROSTER[a.kind]
 					model = machines._build(a)
+					a.free()   # (only its kind was needed: the model keeps nothing of it)
 					if model.get_parent() != null:
 						model.get_parent().remove_child(model)
 			if model == null:

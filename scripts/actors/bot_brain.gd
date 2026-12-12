@@ -505,8 +505,8 @@ func delivery() -> Match.Pickup:
 	var best: Match.Pickup = null
 	var best_d := Config.BOT_GUARD_RANGE
 	for p in m.pickups:
-		if not p.express or p.express_team != rat.team:
-			continue
+		if not p.express or p.express_team != rat.team or CheeseExpress.stalled(p):
+			continue   # (a stranded one is no delivery: _pick_cheese fetches it)
 		var d := p.pos.distance_to(rat.position)
 		if d < best_d:
 			best_d = d
@@ -549,6 +549,8 @@ func _guard_delivery() -> bool:
 	if side.dot(rat.position - p.pos) < 0.0:
 		side = -side
 	target = p.pos + side.normalized() * Config.BOT_GUARD_STANDOFF
+	if absf(target.y - rat.position.y) > Config.BOT_GUARD_STEP:
+		target.y = rat.position.y   # (on a pin or a fan stream overhead, or in a tunnel below: no pillar, no shaft)
 	return true
 
 
@@ -558,8 +560,8 @@ func _pick_cheese() -> Variant:
 	for p in m.pickups:
 		if p.kind != "cheese" or (p.lock_id == rat.id and p.lock_t > 0.0):
 			continue
-		if p.express and p.express_team == rat.team:
-			continue   # (our own delivery, riding its gizmos: hands off)
+		if p.express and p.express_team == rat.team and not CheeseExpress.stalled(p):
+			continue   # (our own delivery, riding its gizmos: hands off; a stranded one is fetched by paw)
 		var d := p.pos.distance_to(rat.position)
 		if d < 22.0 and d < best_cost:
 			best_cost = d

@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -1876,6 +1876,54 @@ func test_bots_guard_deliveries() -> void:
 	foe.position = Vector3(ARENA) + Vector3(11, 0, 11)
 	check(b._pick_cheese() != null and b.delivery() == null, "the other team's Express cheese is fair game to fetch")
 	check(moon.kind == "moon_big" and m.pickups.has(moon), "(the Moon Cheese sat untouched throughout)")
+	end(m)
+
+
+func test_bots_leave_stranded_deliveries() -> void:
+	## A delivery that has stopped moving is no longer a delivery: after
+	## Config.EXPRESS_STALL seconds of sitting still the bots stop guarding
+	## it and may carry it home by paw. And a guard keeps to its own level:
+	## it never pillars up to (or digs down to) a cheese riding overhead.
+	var m := new_match()
+	flat_arena(m, ARENA, 12)
+	for c: Vector3i in m.world.cheese_cells.keys():
+		m.world.set_block(c, Blocks.AIR)
+	var bot := m.spawn_rat(0, "scout", true)
+	bot.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	var b := brain_of(m, bot)
+	var parcel := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(5.5, 0.4, 0.5), Vector3.ZERO)
+	parcel.from_team = 0
+	CheeseExpress.touch(m, parcel, Vector3i(1, 2, 3), 0)
+	run(m, 1.0)
+	check(parcel.express and not CheeseExpress.stalled(parcel) and b.delivery() == parcel, "a second after its gizmo it is still a delivery to guard")
+	# a guard stays on its own level under a cheese in the air
+	var up := parcel.pos
+	parcel.pos = up + Vector3(0, 5, 0)
+	check(b._guard_delivery() and absf(b.target.y - bot.position.y) < 0.1,
+		"guarding a cheese 5 blocks overhead, the bot stands under it (target %.1f above its feet)" % (b.target.y - bot.position.y))
+	parcel.pos = up
+	# it keeps moving: never stalled
+	for i in 12:
+		parcel.pos.x += 0.7 if i % 2 == 0 else -0.7
+		parcel.vel = Vector3.ZERO
+		run(m, 1.0)
+	check(not CheeseExpress.stalled(parcel), "a cheese that keeps moving is never stalled")
+	# a new gizmo restarts the count as well
+	bot.position = Vector3(ARENA) + Vector3(-9.5, 0, -9.5)
+	run(m, Config.EXPRESS_STALL - 1.0)
+	CheeseExpress.touch(m, parcel, Vector3i(4, 5, 6), 0)
+	run(m, 2.0)
+	check(parcel.express and not CheeseExpress.stalled(parcel), "a new gizmo restarts the count")
+	var waited := 0.0
+	while not CheeseExpress.stalled(parcel) and waited < Config.EXPRESS_STALL + 1.0:
+		m.step(DT)
+		waited += DT
+	check(parcel.express and CheeseExpress.stalled(parcel) and m.pickups.has(parcel) and absf(waited - (Config.EXPRESS_STALL - 2.0)) < 0.2,
+		"sat still for EXPRESS_STALL seconds: stalled, still in Express State for a gizmo to pick the run back up (%.1f s more)" % waited)
+	check(b.delivery() == null, "bots stop guarding a stalled delivery")
+	check(b._pick_cheese() != null, "...and it is theirs to fetch by paw")
+	run(m, 6.0)
+	check(bot.carried == 1 and not m.pickups.has(parcel), "the bot that was guarding it carries it home (carrying %d)" % bot.carried)
 	end(m)
 
 
@@ -14179,6 +14227,7 @@ func test_showroom() -> void:
 		zt += 0.05
 	check(zr.zip < 0 and zr.position.distance_to(Vector3(zl[2] as Vector3i) + Vector3(0.5, 0, 0.5)) < 3.5, "and is let go at the end post (%s after %.1f s)" % [zr.position, zt])
 	# the labels and the models that aren't blocks
+	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	var view := MatchView.new()
 	view.m = m
 	view._showroom()
@@ -14188,6 +14237,8 @@ func test_showroom() -> void:
 	check(labels == ex.size() * 2, "a label over every exhibit on both sides (%d for %d)" % [labels, ex.size()])
 	check(hall.get_child_count() == (ex.size() + models) * 2, "and a model for every tool, gear piece and machine (%d)" % (hall.get_child_count() - labels))
 	view.free()
+	var stray := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) - orphans
+	check(stray == 0, "the hall is freed with its view: no stray nodes left behind (%d)" % stray)
 	end(m)
 
 
@@ -14311,6 +14362,17 @@ func test_printer_teleporter() -> void:
 	check(sprite._origami.visible, "printing out: the packet opens")
 	sprite._paper(Config.TELE_PRINT * 0.4, true)
 	check(not sprite._origami.visible and sprite.scale.x > 0.5, "open: the flat card is back")
+	# ...and the copy takes the hop and the slip into the slot with it
+	var card_y := sprite.position.y
+	sprite.fold()
+	sprite._paper(Config.TELE_FOLD * 0.9, true)
+	check(sprite._sink < -0.1 and absf(sprite._origami.global_position.y - sprite.global_position.y) < 0.01,
+		"slipping into the slot, the folding copy sinks with the card (sink %.2f, copy %.2f off)" % [sprite._sink, sprite._origami.global_position.y - sprite.global_position.y])
+	sprite.position.y = card_y
+	sprite._paper(Config.TELE_FOLD * 0.2, true)
+	sprite.unfold()
+	sprite._paper(Config.TELE_PRINT + 0.1, true)
+	sprite.position.y = card_y
 	check(Config.TELE_FOLD + Config.TELE_PRINT >= 1.2, "a trip takes a little while (%.1f s)" % (Config.TELE_FOLD + Config.TELE_PRINT))
 	# cheese jams the printer
 	events.clear()
@@ -14334,6 +14396,67 @@ func test_printer_teleporter() -> void:
 	for n: Node in warm:
 		n.free()
 	view.free()
+	end(m)
+
+
+func test_gizmo_juice_calm() -> void:
+	## The juice keeps to docs/STYLE_GUIDE.md section 4: a spring's pop-up pad
+	## stays on its spring (and only a floor spring has one), and laying belts
+	## quickly never re-lights a belt cell more than once a second.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var mv := MatchView.new()
+	mv.m = m
+	add_child(mv)
+	var j: GizmoJuice = mv.juice
+	var sc := ARENA + Vector3i(2, 0, 0)
+	m.world.set_block(sc, Blocks.SPRING)
+	var shown := func() -> Array:
+		var out: Array = []
+		for e: Array in j._springs:
+			if (e[0] as MeshInstance3D).visible:
+				out.append(e[0])
+		return out
+	j.on_fx("spring", Vector3(sc) + Vector3(0.5, 1.0, 0.5), null)
+	var lo := INF
+	var hi := -INF
+	var seen := 0
+	for i in int(GizmoJuice.SPRING_TIME * 144.0) - 2:
+		j._process(1.0 / 144.0)
+		var pads: Array = shown.call()
+		seen = maxi(seen, pads.size())
+		for pad: MeshInstance3D in pads:
+			lo = minf(lo, pad.position.y)
+			hi = maxf(hi, pad.position.y)
+	check(seen == 1 and lo > float(sc.y) + 0.92 - 0.12 and hi < float(sc.y) + 0.92 + 0.18,
+		"the pad pops on its spring and stays there (%d shown, y %.2f to %.2f above the spring's floor)" % [seen, lo - sc.y, hi - sc.y])
+	j._process(GizmoJuice.SPRING_TIME)
+	check((shown.call() as Array).is_empty(), "and is put away after the pop")
+	j.on_fx("spring", Vector3(ARENA) + Vector3(-3.5, 1.4, 0.5), null)   # (a wall spring, a wheel bounce: no floor spring here)
+	j._process(0.05)
+	check((shown.call() as Array).is_empty(), "a bounce with no floor spring under it shows no pad")
+	# belts laid one after another, each feeding the line
+	var line: Array = []
+	for i in 6:
+		line.append(ARENA + Vector3i(-2 + i, 0, 4))
+	var lit := func(cell: Vector3i) -> int:
+		var n := 0
+		for r: Array in j._ripples:
+			if Vector3i(r[0] as Vector3) == cell:
+				n += 1
+		return n
+	j.on_fx("belt_snap", Vector3(line[2]), line.slice(2))
+	check(lit.call(line[5]) == 1, "a snapped belt lights its line")
+	var relit := 0
+	for k in 2:
+		j._process(Config.HOLD_PLACE_EVERY)
+		j.on_fx("belt_snap", Vector3(line[1 - k]), line.slice(1 - k))
+		relit = maxi(relit, lit.call(line[5]))
+	check(relit <= 1 and lit.call(line[0]) == 1, "the next belts light themselves, not the whole line again (the far cell is lit %d times)" % relit)
+	j._process(GizmoJuice.RIPPLE_GAP + 0.1)
+	j.on_fx("belt_snap", Vector3(line[2]), line.slice(2))
+	check(lit.call(line[5]) == 1, "a second later the line may ripple again")
+	mv.free()
 	end(m)
 
 

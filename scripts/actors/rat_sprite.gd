@@ -417,7 +417,7 @@ func _show_origami(on: bool, angles := Vector3.ZERO, sheet := 0.0, s := Vector3.
 	_origami_mat.set_shader_parameter("fold_a", angles)
 	_origami_mat.set_shader_parameter("as_sheet", sheet)
 	_origami.visible = true
-	_origami.global_position = global_position
+	_origami.global_position = global_position + Vector3(0, _sink, 0)   # (the card itself sinks after this, in _paper)
 	_origami.scale = s
 
 

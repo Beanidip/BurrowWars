@@ -21,6 +21,8 @@ extends Node3D
 
 const RIPPLE_STEP := 0.035      # s between cells of the gold ripple
 const RIPPLE_TIME := 0.35       # s each cell glows
+const RIPPLE_GAP := 1.0         # s before the same cell may glow again (docs/STYLE_GUIDE.md section 4: nothing pulses faster than 1 Hz)
+const RIPPLE_MAX := 32          # cells glowing at once
 const SPRING_TIME := 0.42
 const RING_TIME := 1.1
 const SPLAT_TIME := 1.4
@@ -40,8 +42,9 @@ const PILE := [Vector3(-0.2, 0.0, -0.15), Vector3(0.18, 0.0, 0.12), Vector3(0.0,
 var view: MatchView
 var _t := 0.0
 var _ripples: Array = []         # [cell Vector3, start time]
+var _ripple_lit: Dictionary = {} # cell Vector3 -> when it last started to glow (RIPPLE_GAP)
 var _ripple_mm: MultiMeshInstance3D
-var _springs: Array = []         # [MeshInstance3D, start time]
+var _springs: Array = []         # [MeshInstance3D, rest height, start time]
 var _rings: Array = []           # [MeshInstance3D, start time]
 var _splats: Array = []          # [MeshInstance3D, start time]
 var _shells: Array = []          # [MeshInstance3D, velocity, start time]
@@ -93,7 +96,7 @@ func _ready() -> void:
 	_ring_mat = _glow_mat(Color(1.0, 0.86, 0.3, 0.7))
 	_splat_mat = _glow_mat(Color(1.0, 1.0, 0.98, 0.9))
 	for i in 6:
-		_springs.append([_spring_pad(), -99.0])
+		_springs.append([_spring_pad(), 0.0, -99.0])
 	for i in 6:
 		_rings.append([_flat(TorusMesh.new(), _ring_mat), -99.0])
 	for i in 6:
@@ -204,18 +207,28 @@ func on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"belt_snap":
 			view._sound("belt_snap", pos + Vector3(0.5, 0.1, 0.5), 1.0, -2.0)
 			if data is Array:
+				# a cell that is glowing (or just did) is left alone: belts laid one after
+				# another light themselves, never the whole line again and again
 				var i := 0
 				for cell: Variant in data:
-					_ripples.append([Vector3(cell as Vector3i) if cell is Vector3i else (cell as Vector3), _t + i * RIPPLE_STEP])
+					var at := Vector3(cell as Vector3i) if cell is Vector3i else (cell as Vector3)
+					if _ripples.size() >= RIPPLE_MAX:
+						break
+					if _t - float(_ripple_lit.get(at, -99.0)) < RIPPLE_GAP:
+						continue
+					_ripple_lit[at] = _t
+					_ripples.append([at, _t + i * RIPPLE_STEP])
 					i += 1
-					if _ripples.size() > 32:
-						_ripples.pop_front()
 		"spring":
 			view._sound("boing", pos, randf_range(0.95, 1.08), -2.0)
-			var cell := Vector3((pos - Vector3(0, 0.1, 0)).floor())
-			var e := _free(_springs)
-			(e[0] as MeshInstance3D).position = cell + Vector3(0.5, 0.92, 0.5)
-			e[1] = _t
+			# the pop-up pad belongs to a floor spring (wall springs, angle springs and
+			# a bouncing wheel make the same sound and have no flat pad)
+			var cell := Vector3i((pos - Vector3(0, 0.1, 0)).floor())
+			if view.m != null and view.m.world.get_cell(cell) == Blocks.SPRING:
+				var e := _free(_springs)
+				(e[0] as MeshInstance3D).position = Vector3(cell) + Vector3(0.5, 0.92, 0.5)
+				e[1] = float(cell.y) + 0.92
+				e[2] = _t
 		"trap":
 			view._sound("trap_clack", pos, 1.0, 0.0)
 		"squeak":
@@ -286,14 +299,18 @@ func _process(delta: float) -> void:
 		mm.set_instance_color(shown, Color(1.0, 0.82, 0.3, 0.75 * sin(k * PI)))
 		shown += 1
 	_ripples = keep
+	if keep.is_empty() and not _ripple_lit.is_empty():
+		for at: Vector3 in _ripple_lit.keys():
+			if _t - float(_ripple_lit[at]) >= RIPPLE_GAP:
+				_ripple_lit.erase(at)
 	mm.visible_instance_count = shown
 	for e: Array in _springs:
 		var mi := e[0] as MeshInstance3D
-		var k := (_t - float(e[1])) / SPRING_TIME
+		var k := (_t - float(e[2])) / SPRING_TIME
 		mi.visible = k >= 0.0 and k < 1.0
 		if mi.visible:
 			var sq := spring_squash(k)
-			mi.position.y = floorf(mi.position.y) + 0.92 + sq.x
+			mi.position.y = float(e[1]) + sq.x
 			mi.scale = Vector3(1.0 + (1.0 - sq.y) * 0.3, sq.y, 1.0 + (1.0 - sq.y) * 0.3)
 	for e: Array in _rings:
 		var mi := e[0] as MeshInstance3D
