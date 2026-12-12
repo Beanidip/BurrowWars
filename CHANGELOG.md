@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased - review fixes and bots on clotheslines (`printer2`)
+
+Full list with reasons: `docs/CODE_REVIEW_PRINTER.md`.
+
+| Change | Files |
+|---|---|
+| Bots ride their own team's clotheslines when that is the quicker (or only) way; never the other team's, never with the Giant Cheese Wheel | `scripts/actors/bot_path.gd`, `scripts/actors/bot_brain.gd` |
+| Respawn, send-home and lava send-home take a rat off its line; rider rules are checked every tick (no wheel, no cannon, no printer while riding) | `scripts/match/match.gd`, `scripts/match/ziplines.gd`, `scripts/match/siege.gd` |
+| A block built across a twine jams the pins: riders and cheese drop there instead of passing through (a rat's own Team Gate lets it by) | `scripts/match/ziplines.gd` |
+| At most 3 clotheslines per rat (12 in Free Build); online players keep their double jump after letting go; quick-load lets riders go | `scripts/core/config.gd`, `scripts/match/ziplines.gd`, `scripts/net/net_client.gd` |
+| Cheese rising into a ceiling stops under it (fans, springs and tosses no longer post cheese through roofs) | `scripts/match/match.gd` |
+| Arms and fans stop at Team Gates; a walled-in Grabber or Sticky Hand leaves cheese alone and its preview greys out | `scripts/match/rube.gd`, `scripts/match/rube_view.gd` |
+| Cheese held by an arm is not fired by cannons or counted by blasts; clients re-measure fan streams when the ground changes; a stalled Express Moon Cheese fades for everyone | `scripts/match/siege.gd`, `scripts/match/match.gd`, `scripts/net/net_server.gd`, `scripts/net/net_client.gd` |
+| An Angle Spring's skid ends when the next gizmo takes over | `scripts/match/cheese_express.gd`, `scripts/match/ziplines.gd`, `scripts/match/siege.gd` |
+| Bots stop guarding an Express cheese that has sat still 8 s (`EXPRESS_STALL`) and may carry it home; guards keep to their own level | `scripts/actors/bot_brain.gd`, `scripts/match/cheese_express.gd` |
+| Calmer effects: belt ripple at most once a second, spring pad stays put, wind-up keys grow instead of spinning faster | `scripts/match/gizmo_juice.gd`, `scripts/match/wind_key_view.gd`, `scripts/match/menagerie_view.gd` |
+| Cheaper views: far clotheslines not drawn, stash sweep one layer at a time; Showroom no longer leaks 20 nodes; origami card slips into the printer | `scripts/match/zipline_view.gd`, `scripts/match/gizmo_juice.gd`, `scripts/match/match_view.gd`, `scripts/actors/rat_sprite.gd` |
+| Tests: `zipline_rules_hold`, `rube_rules_hold`, `skid_ends_at_the_next_gizmo`, `bots_leave_stranded_deliveries`, `gizmo_juice_calm`, `bots_ride_ziplines` | `tests/test_runner.gd` |
+
 ## Unreleased - Moon Cheese route fixes from the playtest (`printer`)
 
 | Change | Files |

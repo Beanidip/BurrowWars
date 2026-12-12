@@ -892,14 +892,16 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   a stone/dirt/grass/brick/ice floor at the foot of a cliff 2-`BOT_SPRING_RISE` (5) high
   (`"lay_spring"`, cheaper than pillaring), glides off an edge on the Paper Airplane
   (`"glide"`, a straight line at `glide_ratio` blocks forward per block down, up to `GLIDE_MAX`
-  28) and steps through its team's teleporters (`"tele"`, never while carrying cheese).
+  28), steps through its team's teleporters (`"tele"`, never while carrying cheese) and rides its
+  team's clotheslines (`"zip"`, `_zips` built in `_prep` from the cell under each friendly Start
+  Anchor to where a rider lands; never while `heavy`, i.e. hauling the Giant Cheese Wheel).
   `BotPath.kinds` runs parallel to the route. Without a plan, `_climb` lays a spring
   (`_spring_up`) before pillaring, and `_step_level` / `_step_down` glide off a lava pool, a
   chasm or a long drop when `_glide_landing` finds somewhere to land and home is at least
   `BOT_GLIDE_MIN` (6) away. The wings open only for a glide it means (`_wings`). Shopping: each bot
   saves for a jetpack or a Paper Airplane (`pref_gear`, half each), then keeps `BOT_SPRINGS` (2)
   springs while it has `BOT_SPRING_RESERVE` (10) scrap left over (not in a Scrap Race or the
-  Menagerie). Tests `bots_plan_with_gizmos`, `bots_use_springs_and_airplane`.
+  Menagerie). Tests `bots_plan_with_gizmos`, `bots_use_springs_and_airplane`, `bots_ride_ziplines`.
 - Bots do **not** use class abilities, siege machines, Mobile TNT, the chisel or the pantograph
   (`docs/KNOWN_ISSUES.md`). Menagerie bots fight with the wrench and Pump Gun
   (`MenagerieSystem._bot_fight`, run from the Menagerie's step whenever a machine is within 9
@@ -1450,6 +1452,9 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 ### 6.1 Branches and git
 
+- **`printer2`** (cut from `printer` at `e767287`): the review fixes listed in
+  `docs/CODE_REVIEW_PRINTER.md`, plus bots riding their team's clotheslines. `printer` itself is
+  unchanged. Merge `printer2` into `printer` only when asked.
 - `feat/celestial-moon-cheese` (Celestial Moon Cheese) and `chore/fast-check-gate`
   (`tools/check.sh --fast`) are merged into `a1-sauce`.
 - **`feat/clothespin-zipline`** (cut from `a1-sauce` at `a763358`): where the Clothespin Zip-Line
@@ -1475,6 +1480,22 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 ### 6.2 Gotchas
 
+- **Rules added on `printer2`** (see `docs/CODE_REVIEW_PRINTER.md`):
+  - Anything that moves a rat to base calls `zip.dismount(rat)` first. Zip rider rules are
+    checked every tick (`_step_line`), not only at boarding.
+  - Pins jam at a block across the twine (`ZiplineSystem._blocked`).
+  - A line cap of `ZIP_MAX_LINES` / `ZIP_MAX_LINES_FREE` per rat.
+  - Arms and fans treat a Team Gate as a wall: use `RubeSystem.walled(world, c)`, never raw
+    `Blocks.SOLID`.
+  - Rising loose cheese stops under a solid cell (`_step_pickups`).
+  - Held cheese (`p.rig`) is skipped by cannons and blasts.
+  - Every gizmo touch clears a skid (`CheeseExpress.touch` / `touch_belt`).
+  - An Express pickup with a fade running has a sixth snapshot field (`moon_idle`).
+  - An Express cheese still for `EXPRESS_STALL` is `CheeseExpress.stalled`: bots stop guarding
+    it and may carry it home.
+  - Things that warn may grow, never speed up (`WindKeyView.SPIN_MAX`).
+  - `BotPath` has a `"zip"` move (friendly lines only, not when `heavy`), and `BotBrain` hands
+    control to the line while `rat.zip >= 0`.
 - **Draw rats at `Rat.draw_pos()`, move them with `position`.** Physics ticks at 60 Hz with no
   engine interpolation; the screen often runs faster. `Match._tick` keeps each rat's last
   position (`prev_pos`) and whether this game's ticks move it (`smooth_draw`: the authority's own
@@ -1530,6 +1551,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Review fixes and bots on clotheslines** (`printer2`): 22 findings from three reviews of what `printer` added (zip-line riders and twine, fan/arm walls and ceilings, client fan streams, line cap, guard bots, calmer effects, cheaper views), each with a failing-first test; bots ride their team's clotheslines | `docs/CODE_REVIEW_PRINTER.md` | `0bc5efd`..`e50a9e3` |
 | **Free Build Sandbox** (`printer`): a Sandbox Workshop tab and the Sandbox Stamp - machines, nests, special blocks, pickups, a cat's paw, a meteor and the carved props; machines run in Free Build (`MenagerieSystem.live()`). Test `sandbox_free_build`. Not checked by hand in multiplayer | `sandbox.gd`, `menagerie.gd`, `class_defs.gd`, `hud.gd`, `player_controller.gd` | this commit |
 | **Transport gizmos** (`printer`): Desk Fan (wind tunnel for cheese, gliders and rats), Scissor Grabber (catches cheese in front, sets it down behind), Sticky Hand (slaps cheese and airborne rats onto its ledge); all Cheese Express gizmos that reset the Moon Cheese idle timer. `RubeSystem` / `RubeView`, section 2.11b. `Net.PROTOCOL` 22 | `rube.gd`, `rube_view.gd`, `blocks.gd`, `rat.gd`, `match.gd`, `gizmo_models.gd`, `config.gd` (`FAN_*`, `CLAW_*`, `HAND_*`) | this commit |
 | **Thin belts, Angle Springs, guard bots, surface-first loading** (`printer`): a conveyor is a thin belt (`Blocks.BELT_H` = 0.08) lying on the floor of its own, open cell - not a solid block - so it works in a tunnel one block tall. Only the code that asks sees the strip: `Rat.blocked_at`, `VoxelWorld.solid_point / top_of / belt_under / is_belt`, both raycasts (a ray has to dip into the strip; the belt you stand on can be aimed at). Inside a team gate the cell is still a full block with the belt as its top. The **Angle Spring** (`ASPRING_XP..ZN`, `Blocks.angle_spring_dir`, item `aspring`) throws rats, pickups, the wheel and TNT up and out toward the edge it was aimed at (`Config.ANGLE_SPRING_*`). Enemy name tags need `Config.ENEMY_NAME_RANGE` (10). Bots leave Moon Cheese and their own team's Express parcels alone, mine scrap when there is no cheese, and guard friendly parcels (`BotBrain.delivery`, `_guard_delivery`). `VoxelWorld.start_prebuild(centre, view_radius)` meshes the seen-from-above chunks in the diorama's view first (`surface_spans`); `LoadingScreen.MIN_LIVE` keeps the live diorama up 2 s. The live diorama is kept up at least `MIN_LIVE` before `finish()` flies down | `blocks.gd`, `voxel_world.gd`, `rat.gd`, `match.gd`, `dynamite.gd`, `capture.gd`, `siege.gd`, `chunk_mesher.gd`, `gizmo_models.gd`, `class_defs.gd`, `bot_brain.gd`, `game_session.gd`, `loading_screen.gd`; tests `thin_belt_in_low_tunnel`, `angle_spring`, `bots_guard_deliveries`, `loading_surface_first` | this commit |
