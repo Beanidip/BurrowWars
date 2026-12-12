@@ -74,8 +74,8 @@ joins one **magenta colony** against clockwork automatons.
 - **The clock.** The machines box at the bottom right of the screen shows
   the machine count and, under it, the day or night and the time left
   ("NIGHT 2 - 1:23 left").
-- **Winning and losing.** Survive the chosen number of nights to win (3 to
-  10, or endless). **You lose the moment the vault reaches 0 cheese**
+- **Winning and losing.** Survive the chosen number of nights to win (1 to
+  10, or 0 for endless). **You lose the moment the vault reaches 0 cheese**
   (cheese still on a machine's back doesn't save you). Starting protection:
   until the first night is over, the last cheese can't be taken.
 - **Knockback, not health.** Rats have no hp in this mode. A machine's
@@ -118,7 +118,7 @@ joins one **magenta colony** against clockwork automatons.
 - **No harm between rats.** Bonks between rats work exactly as in the other
   modes.
 
-## Tools (Q; J switches)
+## Tools (in the Tools pocket, 1)
 - **Pump Gun.**
   - The first press fires a tethered nozzle into the machine you aim at, up
     to 11 blocks away, and slows it to 40% speed (it keeps moving).
@@ -140,8 +140,7 @@ joins one **magenta colony** against clockwork automatons.
   `MM_BONK_DAMAGE`; a Clamper has 8 hp, a Hound 40). It knocks a
   Clockwork Rat off its building and the machine notices who did it.
 - **Tinker Wrench.**
-  - 22 damage plus knockback on machines. The Drill Serpent's armoured head
-    takes half damage from the front.
+  - 22 damage plus knockback on machines.
   - At a damaged sentry it repairs 25 hp for 1 scrap.
   - At a sentry in full repair it **upgrades** it, for 75 then 150 scrap.
 - **Magnet** (gear, 12 scrap): press it and every loose scrap and dropped cheese within 6
@@ -326,7 +325,7 @@ So: dirt is a cheap, disposable barrier; stone a reliable wall; scrap and
 obsidian hold out longest against breachers; ice makes slippery funnels;
 Team Blocks and Gates are walls you control.
 
-## Defences (workshop, Defense tab, Menagerie only)
+## Defences (Workshop, Gizmos pocket, Menagerie only)
 
 | Sentry | Tier 1 | Tier 2 | Tier 3 |
 |---|---|---|---|
@@ -511,7 +510,7 @@ full days and nights):
 - Worst tick **12 ms**.
 - Up to 26 machines alive at once.
 
-Machines are capped at `MM_MAX_ALIVE` (48).
+Machines are capped at `MM_MAX_ALIVE` (110).
 
 ## Tests
 - **Unit tests** (`tests/test_runner.tscn`):

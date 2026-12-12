@@ -156,7 +156,7 @@ const SHROOM_BAG_COST := 25        # Mushroom Bag (gear): scrap at the workshop.
 const SHROOM_BAG_MAX := 10         # ...holds this many mushrooms...
 const SHROOM_BAG_START := 5        # ...comes with this many...
 const SHROOM_EAT_CD := 0.6         # ...and one can be eaten every this many seconds (R) for the boost          # ...and stamina refilling x this (breaking more refreshes it, no stacking)
-const SPRINT_SPEED := 1.45        # sprinting (Ctrl, or tap L3): running speed x this
+const SPRINT_SPEED := 1.45        # sprinting (Caps Lock, or tap L3): running speed x this
 const SPRINT_STAMINA := 18.0      # stamina per second while sprinting (none refills meanwhile)
 const SPRINT_RESUME := 25.0       # run dry and you can't sprint again until stamina is back to this
 
@@ -448,7 +448,6 @@ const CANNON_SCRAP := 2           # scrap each shot costs the gunner (free in Fr
 const CANNON_PUSH := 13.0         # speed a direct hit throws a rat at
 const CANNON_LIFT := 7.0          # and the upward part of it
 const CANNON_SPLASH := 2.6        # blocks from the impact the blast still shoves rats
-const CRANE_MAX_HIT := 4
 const DOZER_COOLDOWN := 1.0
 const DOZER_HIT := 2
 const MACHINE_MOVE_TIME := 0.45   # seconds per block on a conveyor

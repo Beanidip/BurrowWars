@@ -12,7 +12,7 @@ machines), which has its own design document: [MECHANICAL_MENAGERIE.md](MECHANIC
 
 ## Cheese Race
 
-Two teams on a mirrored 128 x 64 x 128 map. Bases sit at the west (Blue) and east (Red) ends.
+Two teams on a mirrored 128 x 64 x 128 map. Bases sit in opposite corners.
 A team scores when a rat carrying cheese steps into its own base. First to the goal
 (up to 250, default 8) wins. The map always holds at least 2.5 cheese per point of goal, split evenly.
 
@@ -114,7 +114,7 @@ traps is in the next three blocks.
 - Cells it got stuck at are avoided for 15-20 s, so the next try goes a different way.
 - It walks the route a cell at a time and plans again if it is knocked off it, stuck for 3 s
   on one step, or its errand changes.
-- Searches are spread over ticks: the match shares out `BOT_PLAN_SLICE` (240) searched cells
+- Searches are spread over ticks: the match shares out `BOT_PLAN_SLICE` (120) searched cells
   a tick among the bots that are looking.
 
 Dedicated servers run it with `--mode scrap` (`--goal` is then the scrap goal).
@@ -232,7 +232,7 @@ in the Menagerie the colony vault is the only base. Numbers: `Config.EXPRESS_*`.
 
 ## Celestial Moon Cheese
 
-On by default in **Cheese Race** and **Scrap Race** (untick it under Setup > Extras, which remembers the choice; never in Capture the
+On by default in **Cheese Race** and **Scrap Race** (untick it under Game Setup > Modifiers, which remembers the choice; never in Capture the
 Cheese, the Menagerie or Free Build). Sizzling cheese falls from the sky like a meteor - no blast, just a
 3 s golden landing ring, a whistle, a starry streak and `CELESTIAL MOON CHEESE INBOUND!`.
 
@@ -370,49 +370,24 @@ To add another: a new id in `scripts/match/mutators.gd`, then `m.has_mutator(id)
 | Rule | Value |
 |---|---|
 | Dig rate | 3 swings / second |
-| Hits to break | dirt 2, stone 4, scrap 5, cheese 3, brick 4, wood 3, obsidian 14 |
+| Hits to break | dirt 2, stone 4, scrap 5, cheese 3, brick 4, wood 3, obsidian 12 |
 | Reach | 4.5 blocks |
-| Carry speed | 25% while holding any cheese |
+| Carry speed | 52% with 1 cheese, 40% with 2, 30% with 3 or more (`Config.CARRY_SPEED`) |
 | Bonk | range 2.4, cooldown 2 s, victim drops 1 cheese and is locked out of it for 2 s |
 | Dash | 25 stamina; double jump 10; regen 14 / s |
 | Scrap per block | 2 x multiplier |
 | Multiplier | 1 + (blue + red score) / goal x 1.5, applied to newly mined scrap only |
 
-## The hand, the bar and the quick keys (UI handoff)
+## The hand, the pockets and the quick keys
 
-The player should always be able to say what is in hand and what each trigger will do.
-
-| Does | Keyboard and mouse | Controller |
-|---|---|---|
-| Move, look | WASD, mouse | Left stick, right stick |
-| Jump, double jump, climb / swim up | Space | A |
-| Dash; held: climb / swim / fly down | Shift; Ctrl | B |
-| Dig, bonk, the tool's main job | Left mouse | RT |
-| Place, deploy, throw, the tool's second job | Right mouse | LT |
-| Step through the nine slots | Mouse wheel | LB / RB |
-| Pick a slot | 1-9 | - |
-| Swap the selected slot's item (previous / next of its kind) | Q / E | D-pad Left / Right |
-| Take up your last weapon (Bonk, Wrench, Pump Gun) | R | D-pad Down |
-| Class ability 1 / 2 | T / X | D-pad Up / - |
-| Use your gear (the Gloves: take them in hand) | Tab | X, when not at or looking at a machine |
-| Pack (everything you have) | I | View |
-| Workshop | B | View, then LB to its tab |
-| Tool settings (paint colour, turn / mirror a blueprint) | C | Y |
-| Use or pilot a machine; Menagerie by day: ready for night | F | X (machines first, then gear; Ready with no gear, or from the pause menu) |
-| Drop a cheese | G | Hold L3 (tap: sprint on / off) |
-| First / third person | V | R3 |
-| Respawn at base | Ctrl+K | Pause menu |
-| Pause | Esc | Menu |
-
-In the Pack, drag an entry onto the bar with the mouse, or point at it and press 1-9; on a
-controller, A opens Choose slot (LB / RB or the stick, A places, B cancels).
-
-- **Nine slots with jobs.** 1-2 blocks, 3-4 mobility, 5-6 traps and defense, 7-8 weapons and tools, 9 Flex. The jobs keep familiar items in familiar places; a wrong slot is refused with its reason. Empty slots and used-up stacks (0) keep their place. The wheel / LB RB move exactly one slot, wrapping.
-- **Four quick keys in a + (the D-pad).** Q / E (Left / Right) swap what is *in* the selected slot for the previous / next owned entry that fits its job, in Pack order, skipping entries on other slots; the slot keeps the new entry and the old one goes back to the Pack. This lets two slots per job reach everything owned without opening the Pack. R (Down) takes up the last weapon held (Bonk, Wrench, Pump Gun; Bonk when the last is no longer owned): its slot if it's on the bar, else held off the bar. T (Up) fires the first class ability without touching the hand; X fires the second.
-- **Gear has its own slot.** A rat wears one piece of gear at a time, so it gets a dedicated GEAR slot left of the + pad instead of a bar slot (the bar and the Pack refuse it, saying why). Tab - X on a controller, unless at or looking at a machine - fires gear that has a job of its own (Jetpack burst, Shield up, Bubble Shoes on / off, eat a mushroom) without touching the hand. The Grapple Gloves need aiming and a charge, so Tab takes them in hand instead (gold slot outline; the triggers read "Grab / throw") and Tab again puts them away. The slot shows the gear's state: ready, a cooldown (greyed), on / off, mushrooms left, or "none".
-- **Drag from the Pack.** Click and drag an entry: its icon follows the mouse, every slot it may go in glows gold and the rest dim; over a slot it outlines green (or red, with the reason in the inspector). Letting go on a gold slot places or swaps it exactly as 1-9 would; anywhere else changes nothing.
-- **Bindings are separate from ownership.** Owned counts, slot contents, the last numbered slot, the actual hand and the last weapon are kept apart; layouts save per class and mode, are checked when they load (legal slots kept, others moved to a free slot of their pair, the rest left in the Pack) and are rebuilt for a new class.
-- **One objective on screen.** Top centre names what the mode asks (race scores and goal; scrap "bank now"; Menagerie day / night, vault, machines, Ready votes; Free Build colour, copy, flight). Near the portrait: carried cheese pips, scrap, Menagerie knock marks. Near the crosshair: what the place trigger will do there, or why not.
+The player should always be able to say what is in hand and what each trigger will do. The
+nine-slot hotbar of earlier versions is gone: everything you own sorts into **four Smart
+Pockets** - **1 Tools**, **2 Favorites** (starred items), **3 Blocks**, **4 Gizmos** - with gear
+on its own button (**Tab**, X on a controller). 1-4, the mouse wheel or LB / RB pick a pocket;
+Q / E (D-pad Left / Right) or the pocket's number again flip to the next item in it. The
+Workshop (B), Manage Pockets (I) and the HUD all read the same lists
+(`PlayerController.TOOLS / BLOCKS / GIZMOS`). Every key and button, the HUD layout and how each
+tool behaves in hand: [CONTROLS.md](CONTROLS.md).
 
 ## Look: the paper world, day and night
 
@@ -433,7 +408,7 @@ so dawn reverses it (`assets/shaders/paper_sky.gdshader`, its `night` amount set
 |---|---|---|---|---|---|---|
 | Digger | 0.85 | 150 | 3 | Biggest hauler; digs 35% faster (about 4 swings a second against everyone's 3), each swing as hard as anyone's | Super Dig: 2 hits on the aimed block + 1 on the 3x3x3 around it (2.5 s, 12 stamina) | - |
 | Scout | 1.25 | 100 | 2 | Full speed in water | Sniff: marks nearest cheese within 30 | Beacon: team marker, 120 s |
-| Builder | 1.0 | 100 | 2 | Remote workshop, team gates free, starts with 6 ladders, spring, 4 gates, 6 team blocks | Patch: fills a 3x3 (5 s) | - (Team Block is now a gadget anyone can buy: 4 for 4 scrap) |
+| Builder | 1.0 | 100 | 2 | Remote workshop, team gates for 3 scrap, starts with 6 ladders, spring, 4 gates, 6 team blocks | Patch: fills a 3x3 (5 s) | - (Team Block is now a gadget anyone can buy: 4 for 4 scrap) |
 | Saboteur | 1.05 | 100 | 2 | Starts with 3 TNT + 2 traps | Detonate nearest own TNT | Plant TNT at crosshair |
 | Chisel Maestro | 1.3 | 1000 | 6 | Free Build only: flight, everything free | Detonate | Patch |
 
@@ -445,7 +420,7 @@ granted once per class per match so they cannot be farmed.
 Ladder (climb with Space/Ctrl, stays attached), spring (launches anything that lands on it),
 highway (+60% speed), conveyor (moves rats and loose cheese along the placer's facing),
 mouse trap (enemy only: 1.5 s stun, drops one cheese, consumed), TNT (hit it for a 2 s
-fuse; radius 2.6; chains; obsidian, bases and bedrock survive; cheese blocks pop out as
+fuse; radius 2.9; chains; obsidian, bases and bedrock survive; cheese blocks pop out as
 pickups), team gate (own team walks through; two blasts destroy it; owners can pick it up).
 Digging a gadget returns it to the digger's pack.
 
@@ -653,7 +628,7 @@ Bases cannot be dug or built in.
 
 ## Design review notes
 
-- The 25% carry speed is brutal on purpose; highways, springs, conveyors and dashing are the answer, and it makes escorting and bonking matter.
+- The carry speed (52% with one cheese, down to 30% with three or more) is brutal on purpose; highways, springs, conveyors and dashing are the answer, and it makes escorting and bonking matter.
 - Bots are honest: same dig rate, same rules. Skill only changes how long they pause after a pickup or deposit.
 - Open question for playtesting: is goal 8 the right default length? Bots at Fierce bank about 6 cheese in 2.5-4 minutes.
 
@@ -708,7 +683,7 @@ wall spring (flings back whatever runs into it).
 - **Target square:** a see-through team-colour outline on the aimed face. The edge nearest the crosshair is solid: a conveyor runs toward it and an Angle Spring throws toward it.
 - **Keys:** F pilots siege machines (it was T before the quick keys; T is now class ability 1).
 - **Digger:** Burrow Sense removed. Default dig is the same as every class; Super Dig (T) is the old big dig.
-- **Builder:** Highway ability removed (highways are still sold). Team gates are free. Team Block moved from an ability to a gadget (v1.8).
+- **Builder:** Highway ability removed (highways are still sold). Team gates cost Builders 3 scrap. Team Block moved from an ability to a gadget (v1.8).
 - **Team block:** solid only for its own team. Enemies and loose objects pass through; enemies cannot dig it; its team removes it in one hit; explosions destroy it.
 - **Team gate** is a plain see-through coloured block (centre rod removed).
 - **Ice:** almost no friction. A rat that lets go glides on (it slows by only 0.6 blocks/s each second), a fast slide keeps nearly all its speed, and it keeps sliding for a moment after the ice ends. Dropped cheese, stashes and Moon Cheese keep nearly all their speed across ice and slide off the end (`Config.ICE_GRIP`, `ICE_ACCEL`, `ICE_GLIDE`, `ICE_DRAG`, `ICE_TURN`).
@@ -716,7 +691,7 @@ wall spring (flings back whatever runs into it).
 
 ## v1.3 changes
 
-- **Painted blocks.** Twelve colours. C opens the colour picker; with Painted blocks in a block slot (1-2, from the Pack), right mouse places a full painted block. A painted block is dyed stone: it costs one stone, takes 4 hits, and gives the stone back.
+- **Painted blocks.** Twelve colours. C opens the colour picker; with Painted blocks in a block slot (1-2, from the Pack), right mouse places a full painted block. A painted block is dyed dirt: it costs one dirt (or one stone when you have no dirt), takes 2 hits, and gives a dirt back.
 - **Painted microvoxels.** With the chisel out and Paint selected, right mouse adds a microvoxel in the picked colour, onto any chiselable block or into thin air. It is charged to the block's own material like any other chisel add.
 - **Highway** is a plank layer lying on the face of the block under it. Rats walk through it on the real floor and get the +60% speed. It needs a floor, goes when that floor is dug out, and can be picked up by digging it.
 - **Conveyors and siege.** A machine is moved by a conveyor beside it at the same level (the usual way: lay the belt along the machine's path), or by one in the cell under it.

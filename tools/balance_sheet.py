@@ -171,7 +171,7 @@ SECTIONS = [
         ("cfg", "IMPULSE_CARRY", "Impulse Grenade: a cheese carrier is pushed this much as hard."),
         ("cfg", "GATE_HP", "Hits a Team Gate takes before breaking: wrecking ball hits count 1, a TNT blast 5."),
     ]),
-    ("Gear", "One piece worn at a time; the gear button (J) uses it.", [
+    ("Gear", "One piece worn at a time; the gear button (Tab; X on a controller) uses it.", [
         ("cfg", "JETPACK_TIME", "Jetpack: seconds of thrust per use."),
         ("cfg", "JETPACK_LIFT", "Jetpack: upward speed while thrusting."),
         ("cfg", "JETPACK_COOLDOWN", "Jetpack: seconds after the thrust ends before it can fire again."),
@@ -196,7 +196,6 @@ SECTIONS = [
         ("siege", "BALL_KEEP_HELD", "Wrecking Crane: share it keeps after hitting a block that held (it still goes through)."),
         ("siege", "CRANE_CABLE", "Wrecking Crane: cable length (longer = wider, slower swing)."),
         ("siege", "CRANE_REACH", "Wrecking Crane: boom length (how far out the ball hangs)."),
-        ("cfg", "CRANE_MAX_HIT", "Not used by the game any more (left over; safe to ignore)."),
         ("cfg", "DOZER_COOLDOWN", "Bulldozer: seconds between rams."),
         ("cfg", "DOZER_HIT", "Bulldozer: dig hits on each of the 6 blocks (3 wide, 2 high) in front of the blade."),
         ("cfg", "MACHINE_MOVE_TIME", "Seconds a machine takes to ride one block along a conveyor."),
@@ -267,10 +266,10 @@ SHOP_RE = re.compile(r'\{"id": "(\w+)", "name": "([^"]+)", "kind": "(\w+)", "qty
 
 
 def gd_list(rel, name):
-    """The string items of a one-line `const NAME := [...]` (or the keys of a one-line `{...}`)."""
+    """The string items of a `const NAME := [...]` (or the keys of a `{...}`), one line or several."""
     text = (ROOT / rel).read_text()
     m = re.search(r"const %s\s*:?=\s*[\[{](.*?)[\]}]" % name, text, re.S)
-    return re.findall(r'"(\w+)"(?=\s*[,:\]}])', m.group(1)) if m else []
+    return re.findall(r'"(\w+)"(?=\s*(?:[,:\]}]|$))', m.group(1)) if m else []
 
 
 def shop_categories():

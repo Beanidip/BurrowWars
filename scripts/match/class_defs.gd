@@ -94,11 +94,11 @@ const SHOP := [
 	{"id": "dozer", "name": "Bulldozer", "kind": "gadget", "qty": 1, "cost": 28, "max": 2,
 		"desc": "{interact} to pilot it, {left} / {right} to turn it, {dig} to ram the blade: 3 wide, 2 high. Has no engine - feed it conveyors."},
 	{"id": "scrap_sentry", "name": "Scrap Sentry", "kind": "gadget", "qty": 1, "cost": 50, "max": 3, "menagerie": true,
-		"desc": "An automatic turret that shoots scrap at automatons. Whack it with the Tinker Wrench to repair it (1 scrap) or, in full repair, upgrade it: twin barrels (16 scrap), then a rotary cannon (28 scrap)."},
+		"desc": "An automatic turret that shoots scrap at automatons. Whack it with the Tinker Wrench to repair it (1 scrap) or, in full repair, upgrade it: twin barrels (75 scrap), then a rotary cannon (150 scrap)."},
 	{"id": "glue_sentry", "name": "Glue Sentry", "kind": "gadget", "qty": 1, "cost": 50, "max": 3, "menagerie": true,
-		"desc": "Sprays glue that slows automatons down. Upgrade with the Tinker Wrench: a wide spray (16 scrap), then glue that pools on the ground and keeps slowing everything that walks through (28 scrap)."},
+		"desc": "Sprays glue that slows automatons down. Upgrade with the Tinker Wrench: a wide spray (75 scrap), then glue that pools on the ground and keeps slowing everything that walks through (150 scrap)."},
 	{"id": "stapler_sentry", "name": "Stapler Sentry", "kind": "gadget", "qty": 1, "cost": 45, "max": 3, "menagerie": true,
-		"desc": "Fires metal staples at automatons: a hit pins a lightweight machine (a Hound, Pouncer Cat, Cheese Fox, Clamper, Inkling or Clockwork Rat) to the spot for 1.5 s; heavy ones only take the hit. Whack it with the Tinker Wrench to repair it, or in full repair to upgrade it: twin staples, then a staple storm that pins three at once for 2 s."},
+		"desc": "Fires metal staples at automatons: a hit pins a lightweight machine (a Hound, Pouncer Cat, Cheese Fox, Clamper, Inkling or Clockwork Rat) to the spot for 1.5 s; heavy ones only take the hit. Whack it with the Tinker Wrench to repair it, or in full repair to upgrade it: twin staples (75 scrap), then a staple storm that pins three at once for 2 s (150 scrap)."},
 	{"id": "pump_speed", "name": "Pump Speed", "kind": "upgrade", "qty": 1, "cost": Config.MM_UP_COST[0], "tiers": Config.MM_UP_COST, "menagerie": true,
 		"desc": "Upgrades your Pump Gun, 3 tiers: each tier pumps faster and swells a machine more with every pump, so it bursts sooner - and a boss loses more hp each time you blow it up."},
 	{"id": "pump_blast", "name": "Burst Blast", "kind": "upgrade", "qty": 1, "cost": Config.MM_UP_COST[0], "tiers": Config.MM_UP_COST, "menagerie": true,
@@ -189,7 +189,7 @@ const GADGET_NAME := {
 const UPGRADES := {"pump_speed": "Pump Gun", "pump_blast": "Pump Gun", "wrench_swing": "Tinker Wrench"}
 const UPGRADE_TIERS := 3
 
-## Gear: one piece worn at a time in the gear slot (R uses it).
+## Gear: one piece worn at a time in the gear slot (Tab uses it; X on a controller).
 const GEAR := {"jetpack": "Jetpack", "shield": "Rat Knight Shield", "bubbles": "Bubble Shoes", "gloves": "Rat Grapple Gloves", "shroombag": "Mushroom Bag", "glider": "Paper Airplane", "magnet": "Magnet"}
 
 

@@ -6,6 +6,8 @@ Full list with reasons: `docs/CODE_REVIEW_PRINTER.md`.
 
 | Change | Files |
 |---|---|
+| Workshop text for the Scrap, Glue and Stapler Sentries gives the real upgrade prices (75, then 150 scrap; it said 16 and 28) | `scripts/match/class_defs.gd` |
+| Docs checked against the code for release: README, GAME_DESIGN, MECHANICAL_MENAGERIE, MULTIPLAYER, balance sheet; `docs/GAME_DESIGN_CONTEXT.md`, a one-file briefing for brainstorming with another AI | `docs/`, `tools/balance_sheet.py` |
 | Scoreboard numbers roll up to a new score (about 0.45 s, however big the jump) | `scripts/ui/hud.gd` |
 | Best Delivery card on Results: the match's best Cheese Express run drawn top-down in rainbow chalk, with who sent it, gizmos, distance and scrap (`Net.PROTOCOL` 24) | `scripts/match/cheese_express.gd`, `scripts/match/match.gd`, `scripts/ui/delivery_sketch.gd`, `scripts/ui/results_screen.gd`, `scripts/net/net_server.gd`, `scripts/net/net_client.gd`, `scripts/net/net.gd` |
 | Starter goals for a new player's first 3 matches (bank, place, bonk), shown at match start and on Results; doing all three puts a gold star sticker on the ID card | `scripts/core/career.gd`, `scripts/match/game_session.gd`, `scripts/ui/hud.gd` |

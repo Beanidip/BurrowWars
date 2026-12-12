@@ -9,7 +9,8 @@ Other docs, linked rather than copied here:
 
 | Doc | What it holds |
 |---|---|
-| `README.md` | Player-facing overview, art file table, credits. Its *Controls* section still describes the old 9-slot hotbar; `docs/CONTROLS.md` is current. |
+| `README.md` | Player-facing overview (modes, controls by Smart Pocket), art file table, credits. `docs/CONTROLS.md` has every key and the HUD in detail. |
+| `docs/GAME_DESIGN_CONTEXT.md` | One-file briefing on the whole game (pitch, modes, Workshop, numbers, open questions, brainstorm prompts) to paste into another AI. Written from the code on 2026-12-12; refresh it after big design changes. |
 | `docs/ARCHITECTURE.md` | The one rule (Match is the authority), state vs presentation, terrain, movement, bots |
 | `docs/MULTIPLAYER.md` | Playing online, hosting, public servers (Caddy, systemd), soak test, netcode summary |
 | `docs/CONTROLS.md` | Every control, the HUD explained, with screenshots from `tests/dev/guide_shots.gd` |

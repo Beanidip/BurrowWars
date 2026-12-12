@@ -286,7 +286,7 @@ The **Public servers** list in the menu is read from [`servers.json`](../servers
 - **Movement.** Your own rat moves locally for instant response and reports its state 30 times a
   second. The server checks every report (`scripts/net/anti_cheat.gd`) and puts the rat back where
   it last was legally if it fails:
-  - speed: at most 40 blocks/s;
+  - speed: at most 46 blocks/s (`NetServer.MAX_SPEED`; more while a spring's launch carries you up);
   - **walls**: a rat may not stand inside solid ground for more than 0.2 s (someone may just
     have built there), nor pass through more than 0.45 blocks of it between two reports;
   - **height**: since it last stood on something, a rat can rise only as high as a jump and a
