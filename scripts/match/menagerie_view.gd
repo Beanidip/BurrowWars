@@ -764,10 +764,10 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 			spin.rotation.x += dt * (26.0 if a.state == "shred" else 8.0)   # (The Shredder's cutters)
 		var key: Node3D = parts["key"]
 		if key != null:
-			key.rotation.x += dt * (14.0 if a.state == "windup" else 2.0)   # (the Clockwork Rat's key)
+			key.rotation.x += dt * (WindKeyView.SPIN_MAX if a.state == "windup" else 1.2)   # (the Clockwork Rat's key; never a blur)
 		var wkey: Node3D = parts["wkey"]
 		if wkey != null:
-			wkey.rotation.y += dt * (12.0 if a.state == "windup" or a.state == "charge" else 1.6)   # (the brass key on its back)
+			wkey.rotation.y += dt * (WindKeyView.SPIN_MAX if a.state == "windup" or a.state == "charge" else 1.2)   # (the brass key on its back)
 	# inflated by the Pump Gun: puffs up and wobbles
 	var puff := a.pumps / maxf(a.pumps_needed(), 1.0)
 	var s := 1.0 + puff * 1.6   # (fully pumped: well over twice its size)

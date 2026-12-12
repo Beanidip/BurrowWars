@@ -14564,6 +14564,37 @@ func test_gizmo_juice_calm() -> void:
 	j._process(GizmoJuice.RIPPLE_GAP + 0.1)
 	j.on_fx("belt_snap", Vector3(line[2]), line.slice(2))
 	check(lit.call(line[5]) == 1, "a second later the line may ripple again")
+	# urgency is size, never speed: a wind-up key's two-winged bow shows the same shape every half turn
+	var fastest := 0.0
+	for i in 41:
+		fastest = maxf(fastest, WindKeyView.spin_speed(Config.WINDUP_FUSE * (1.0 - i / 40.0), Config.WINDUP_FUSE))
+	check(fastest <= PI + 0.001 and WindKeyView.SPIN_MAX <= PI + 0.001, "a wind-up key never turns faster than half a turn a second (%.1f rad/s)" % fastest)
+	check(is_equal_approx(WindKeyView.key_scale(Config.WINDUP_FUSE, Config.WINDUP_FUSE), 1.0) and WindKeyView.key_scale(0.0, Config.WINDUP_FUSE) >= 1.4,
+		"it grows instead as the fuse runs down (to %.1fx)" % WindKeyView.key_scale(0.0, Config.WINDUP_FUSE))
+	# the Team Stash heaps: found by a sweep one layer at a time, never one big scan
+	var me := arena_rat(m, 0, "scout")
+	mv.listener = me
+	var stash := ARENA + Vector3i(3, 0, -3)
+	m.world.set_block(stash, Blocks.STASH_BLUE)
+	var most := 0
+	for i in 40:
+		j._stash_t = 0.0
+		j._stash_fill(0.016)
+		most = maxi(most, j.stash_looked)
+	var layer := (GizmoJuice.STASH_SCAN * 2 + 1) * (GizmoJuice.STASH_SCAN * 2 + 1)
+	check(most > 0 and most <= layer, "the stash sweep looks at one layer at a time (%d cells at most, a layer is %d)" % [most, layer])
+	check(j._stash_cells.has(stash), "and still finds the stash beside you")
+	m.world.set_block(stash, Blocks.AIR)
+	for i in 40:
+		j._stash_t = 0.0
+		j._stash_fill(0.016)
+	check(not j._stash_cells.has(stash), "a stash dug up loses its heap on the next sweep")
+	# a clothesline far from the camera is not drawn
+	var za := Vector3(10, 20, 10)
+	var zb := Vector3(40, 20, 10)
+	check(ZiplineView.in_view(za, zb, Vector3(25, 20, 30)) and ZiplineView.in_view(za, zb, Vector3(-20, 20, 10)), "a clothesline near the camera (anywhere along it) is drawn")
+	check(not ZiplineView.in_view(za, zb, Vector3(25, 20, 10 + ZiplineView.DRAW_FAR + 5.0)) and not ZiplineView.in_view(za, zb, Vector3(-ZiplineView.DRAW_FAR - 5.0, 20, 10)),
+		"one further than %d blocks away is not" % int(ZiplineView.DRAW_FAR))
 	mv.free()
 	end(m)
 
@@ -14595,8 +14626,8 @@ func test_gizmo_style() -> void:
 		and GizmoJuice.scale_pitch(5) > GizmoJuice.scale_pitch(4) and GizmoJuice.scale_pitch(99) <= 2.6, "the Express marimba climbs a major scale")
 	check(GizmoJuice.stash_level(0) == 0 and GizmoJuice.stash_level(1) == 1 and GizmoJuice.stash_level(GizmoJuice.STASH_MID) == 2
 		and GizmoJuice.stash_level(GizmoJuice.STASH_FULL) == 3, "the Team Stash heap goes empty, LOW, MID, FULL")
-	check(WindKeyView.spin_speed(Config.WINDUP_FUSE, Config.WINDUP_FUSE) < WindKeyView.spin_speed(5.0, Config.WINDUP_FUSE)
-		and WindKeyView.spin_speed(5.0, Config.WINDUP_FUSE) < WindKeyView.spin_speed(0.0, Config.WINDUP_FUSE), "a Wind-up Decoy's key spins faster as its fuse runs down")
+	check(WindKeyView.key_scale(Config.WINDUP_FUSE, Config.WINDUP_FUSE) < WindKeyView.key_scale(5.0, Config.WINDUP_FUSE)
+		and WindKeyView.key_scale(5.0, Config.WINDUP_FUSE) < WindKeyView.key_scale(0.0, Config.WINDUP_FUSE), "a Wind-up Decoy's key grows as its fuse runs down")
 	# a bot rat wears the brass key in its back; a player does not
 	var kr := Rat.new()
 	kr.is_bot = true

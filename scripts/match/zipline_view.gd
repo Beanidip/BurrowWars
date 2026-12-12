@@ -21,6 +21,7 @@ const BRASS := Color(0.86, 0.66, 0.26)
 const BAD := Color(0.90, 0.22, 0.18, 0.9)
 const GOOD := Color(0.98, 0.92, 0.70, 0.9)
 const SEGMENTS := 10
+const DRAW_FAR := 48.0   # blocks: a clothesline further than this from the camera is not drawn
 
 var m: Match
 var ctl: PlayerController
@@ -141,9 +142,13 @@ func _process(dt: float) -> void:
 		return
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var picks := {}
-	for p in m.pickups:
-		picks[p.uid] = p
+	var eye: Variant = ctl.cam.global_position if ctl != null and ctl.cam != null and ctl.cam.is_inside_tree() else null
 	for line: ZiplineSystem.Line in m.zip.lines.values():
+		if eye != null and not in_view(line.a(), line.b(), eye as Vector3):
+			continue
+		if picks.is_empty() and not m.pickups.is_empty():
+			for p in m.pickups:
+				picks[p.uid] = p
 		_anchor(line.a_cell, line.a_n, true)
 		_anchor(line.b_cell, line.b_n, false)
 		_twine(line)
@@ -160,6 +165,13 @@ func _process(dt: float) -> void:
 		_anchor(m.zip.pending[id]["cell"], m.zip.pending[id]["n"], true)
 	_mesh.surface_end()
 	_draw_preview()
+
+
+static func in_view(a: Vector3, b: Vector3, eye: Vector3) -> bool:
+	## Is any part of the line a..b within DRAW_FAR of the camera?
+	var ab := b - a
+	var t := clampf((eye - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+	return eye.distance_squared_to(a + ab * t) <= DRAW_FAR * DRAW_FAR
 
 
 # ---------------------------------------------------------------- parts

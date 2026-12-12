@@ -30,7 +30,8 @@ const BLUSH_TIME := 0.7
 const MAJOR := [0, 2, 4, 5, 7, 9, 11, 12, 14, 16]   # semitones up the scale, note by note
 
 const STASH_MAX := 6        # stashes near you that show a heap
-const STASH_SCAN := 10      # blocks around you to look for them
+const STASH_SCAN := 10      # blocks around you to look for them...
+const STASH_LAYERS := 9     # ...and this many layers, from 4 below you to 4 above (one layer a call)
 const STASH_MID := 20       # team pool scrap for the MID heap
 const STASH_FULL := 60      # ... and for FULL
 const BRASS := Color(0.86, 0.66, 0.3)
@@ -52,7 +53,11 @@ var _blush: Dictionary = {}      # RatSprite -> start time
 var _hum_t := 0.0
 var _stash_mm: MultiMeshInstance3D   # brass scrap and gears heaped on your team's stashes
 var _stash_t := 0.0
-var _stash_cells: Array[Vector3i] = []
+var _stash_cells: Array[Vector3i] = []   # the last full sweep's stashes (what wears a heap)
+var _stash_found: Array[Vector3i] = []   # the sweep in progress
+var _stash_layer := 0                    # which layer the sweep looks at next
+var _stash_at := Vector3i.ZERO           # where the sweep started (you, then)
+var stash_looked := 0                    # (tests) cells looked at by the last call
 var _ring_mat: StandardMaterial3D
 var _splat_mat: StandardMaterial3D
 
@@ -366,25 +371,34 @@ static func stash_level(scrap: int) -> int:
 func _stash_fill(delta: float) -> void:
 	## Your own team's stashes (never the enemy's: their pool is hidden) wear a
 	## heap of brass scrap and tin gears on the lid: a couple of pieces when the
-	## pool is LOW, a pile at MID, a tall heap when FULL. Rescanned once a
-	## half second around you; nothing on Potato.
+	## pool is LOW, a pile at MID, a tall heap when FULL. The blocks around you
+	## are swept one layer a call (STASH_LAYERS calls a sweep, about half a
+	## second), never all at once; nothing on Potato.
+	stash_looked = 0
 	_stash_t -= delta
 	if _stash_t > 0.0:
 		return
-	_stash_t = 0.5
+	_stash_t = 0.5 / STASH_LAYERS
 	var mm := _stash_mm.multimesh
 	var me := view.listener
 	if me == null or view.m == null or Graphics.fx() < 1.0 or not VisualSwitches.on("fx"):
 		mm.visible_instance_count = 0
 		return
 	var own := Blocks.STASH_BLUE if me.team == 0 else Blocks.STASH_RED
-	var at := Vector3i(me.position.floor())
-	_stash_cells.clear()
-	for y in range(at.y - 4, at.y + 5):
-		for z in range(at.z - STASH_SCAN, at.z + STASH_SCAN + 1):
-			for x in range(at.x - STASH_SCAN, at.x + STASH_SCAN + 1):
-				if _stash_cells.size() < STASH_MAX and view.m.world.get_block(x, y, z) == own and view.m.world.get_block(x, y + 1, z) == Blocks.AIR:
-					_stash_cells.append(Vector3i(x, y, z))
+	if _stash_layer == 0:
+		_stash_at = Vector3i(me.position.floor())
+		_stash_found.clear()
+	var y := _stash_at.y - STASH_LAYERS / 2 + _stash_layer
+	for z in range(_stash_at.z - STASH_SCAN, _stash_at.z + STASH_SCAN + 1):
+		for x in range(_stash_at.x - STASH_SCAN, _stash_at.x + STASH_SCAN + 1):
+			stash_looked += 1
+			if _stash_found.size() < STASH_MAX and view.m.world.get_block(x, y, z) == own and view.m.world.get_block(x, y + 1, z) == Blocks.AIR:
+				_stash_found.append(Vector3i(x, y, z))
+	_stash_layer += 1
+	if _stash_layer < STASH_LAYERS:
+		return
+	_stash_layer = 0
+	_stash_cells = _stash_found.duplicate()
 	var bank: Dictionary = view.m.team_bank[me.team] if me.team < view.m.team_bank.size() else {}
 	var n: int = [0, 2, 5, PILE.size()][stash_level(int(bank.get("scrap", 0)))]
 	var shown := 0

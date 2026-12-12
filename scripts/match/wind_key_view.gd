@@ -63,10 +63,21 @@ const BOT_HEIGHT := 0.42
 const BOT_SPIN := 2.5
 
 
+const SPIN_MAX := PI       # rad/s: half a turn a second at most (the two-winged bow repeats every half turn: 1 Hz)
+const GROW_MAX := 1.5      # how big the key gets as the fuse runs out
+
+
 static func spin_speed(left: float, total: float) -> float:
-	## Radians a second: a lazy turn at first, a blur by the end.
+	## Radians a second: a lazy turn at first, quicker toward the end, but never
+	## a blur (docs/STYLE_GUIDE.md section 4: urgency is size and sound, not speed).
 	var k := clampf(1.0 - left / maxf(total, 0.01), 0.0, 1.0)
-	return lerpf(2.0, 22.0, k * k)
+	return lerpf(1.2, SPIN_MAX, k * k)
+
+
+static func key_scale(left: float, total: float) -> float:
+	## The key swells as the fuse runs down: that is the warning.
+	var k := clampf(1.0 - left / maxf(total, 0.01), 0.0, 1.0)
+	return lerpf(1.0, GROW_MAX, k * k)
 
 
 func _process(delta: float) -> void:
@@ -82,3 +93,4 @@ func _process(delta: float) -> void:
 		_pivot.rotation.y += delta * BOT_SPIN
 		return
 	_pivot.rotation.y += delta * spin_speed(fuse - age, fuse)
+	_pivot.scale = Vector3.ONE * key_scale(fuse - age, fuse)
