@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased - review fixes and smarter bots (`printer2`)
+## Unreleased - review fixes and smarter bots (`printer2`, merged into `a1-sauce` 2026-12-12)
 
 Full list with reasons: `docs/CODE_REVIEW_PRINTER.md`.
 

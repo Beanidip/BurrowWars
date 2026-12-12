@@ -1111,7 +1111,7 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
   `DEFAULT_URL` (the repo's `main` branch on GitHub), the `burrow_wars/server_list_url` project
   setting, or `BW_SERVER_LIST`. Each server's `StatusServer` answers `GET /status` with JSON
   (`DedicatedServer.status()`). The list is empty today.
-- `Net.PROTOCOL` = 20 on `feat/celestial-moon-cheese` (19 on `a1-sauce`; 17 after Cheese Express or the chalk-pathing toys, 18 with Capture the Cheese, 19 once both met on `a1-sauce`): bump it whenever the wire format or block ids change.
+- `Net.PROTOCOL` = 24 on `a1-sauce` (from `printer2`; 20 on `feat/celestial-moon-cheese`, 19 on the earlier `a1-sauce`; 17 after Cheese Express or the chalk-pathing toys, 18 with Capture the Cheese, 19 once both met on `a1-sauce`): bump it whenever the wire format or block ids change.
 
 ---
 
@@ -1598,20 +1598,18 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 ### 6.1 Branches and git
 
-- **`printer2`** (cut from `printer` at `e767287`): the review fixes listed in
-  `docs/CODE_REVIEW_PRINTER.md`, plus bots riding their team's clotheslines, sparing their
-  teammates' work and walking straight across open ground. `printer` itself is unchanged. Merge `printer2` into `printer` only when asked.
-- `feat/celestial-moon-cheese` (Celestial Moon Cheese) and `chore/fast-check-gate`
-  (`tools/check.sh --fast`) are merged into `a1-sauce`.
-- **`feat/clothespin-zipline`** (cut from `a1-sauce` at `a763358`): where the Clothespin Zip-Line
-  gizmo (§2.11) was first built (`Net.PROTOCOL` 21 there). It has since been brought into
-  **`printer`** (cherry-picked on top of the transport gizmos and the Showroom; `Net.PROTOCOL` 23
-  there). It is not in `a1-sauce`; merge it there only when asked.
-- **Working branch: `a1-sauce`** (`Net.PROTOCOL` 20): `feat/capture-the-cheese` (Capture the Cheese, cut from
-  `feat/cheese-express`, itself cut from `feat/paper-office-ui-theme` at `2f35e57`) with
-  `feat/menagerie-chalk-pathing` (chalk pathing, Paperweight, White-Out, crumple overlay, Stapler
-  Sentry, Magnet) merged in. Every one of these branches is pushed to origin; `a1-sauce` is the
-  one that has everything.
+- **Working branch: `a1-sauce`** (`Net.PROTOCOL` 24). On 2026-12-12 `printer2` was merged in
+  (a fast-forward, so `a1-sauce` and `printer2` held the same commit at that point). It now has
+  everything: `feat/capture-the-cheese` and `feat/cheese-express` (cut from
+  `feat/paper-office-ui-theme` at `2f35e57`), `feat/menagerie-chalk-pathing` (chalk pathing,
+  Paperweight, White-Out, crumple overlay, Stapler Sentry, Magnet), `feat/celestial-moon-cheese`,
+  `chore/fast-check-gate`, then `printer` (printer teleporters, the style pass, transport gizmos,
+  the Clothespin Zip-Line, the Showroom, the Free Build Sandbox) and `printer2` (the fixes in
+  `docs/CODE_REVIEW_PRINTER.md`, bots that spare and ride their team's builds, the "knowing what
+  to do" Phases A-F).
+- **`printer`** (`Net.PROTOCOL` 23) and **`printer2`** stay on origin as they were; new work goes on
+  `a1-sauce`. `feat/clothespin-zipline` (where the Zip-Line was first built, `Net.PROTOCOL` 21) is
+  in `a1-sauce` through `printer`.
 - `origin/main` is at `119f2d9` "Windows build: stamp version 2.3.0" - the v2.3.0 exe build - and
   is behind the working branch. The local `main` ref in this clone is older still (`d92fd47`);
   fetch before comparing.

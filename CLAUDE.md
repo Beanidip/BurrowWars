@@ -22,9 +22,9 @@ recipes, invariants and current status. Code wins over docs; if they disagree, f
 - **Tests.** Treat GDScript warnings as errors (`tools/check.sh` fails on any `ERROR`, `Parse Error` or `SCRIPT ERROR` line). Register new `test_*` funcs in the list in
   `tests/test_runner.gd` `_ready()`. Run the unit suite and the smoke test before pushing big
   changes (commands in the guide).
-- **Git.** Work on the current feature branch (`a1-sauce` as of 2026-12-09: Capture the Cheese, Celestial Moon Cheese,
+- **Git.** Work on the current feature branch (`a1-sauce` as of 2026-12-12: Capture the Cheese, Celestial Moon Cheese,
   Cheese Express and `feat/menagerie-chalk-pathing` merged together, all cut from
-  `feat/paper-office-ui-theme`).
+  `feat/paper-office-ui-theme`, then `printer` and `printer2` merged in).
   Never push to `main` unless the user asks; `legacy-build` is a backup of the old main.
 
 ## At the end of a major milestone
