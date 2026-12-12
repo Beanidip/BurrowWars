@@ -2,7 +2,7 @@ extends Node
 ## Soak test player: joins a server, plays like a busy (honest) player -
 ## walks, turns, jumps, digs, places, bonks - for a random while, leaves,
 ## waits, and joins again, until BW_SOAK_SECONDS have passed. Run several at
-## once against one server (tools/soak_test.sh does). Everything goes through
+## once against one server (tools/soak_test.py does). Everything goes through
 ## the real game: the menu-less join, the replica match, the network.
 ##   BW_URL=ws://127.0.0.1:24580 BW_SOAK_ID=1 BW_SOAK_SECONDS=1800 \
 ##     godot --headless --path . res://tests/soak_client.tscn

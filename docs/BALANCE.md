@@ -36,43 +36,48 @@ pocket (`PlayerController.shop_category`). Tool upgrades list their three tier p
 
 | Item | Category | Cost | Qty | Scrap each | Max | What it does | Line |
 |---|---|---:|---:|---:|---:|---|---:|
-| Pump Speed | tools (Menagerie) | 25 / 50 / 90 | 1 | 25.0 | - | Upgrades your Pump Gun, 3 tiers: each tier pumps faster and swells a machine more with every pump, so it bursts sooner - and a boss loses more hp each time you blow it up. | 94 |
-| Burst Blast | tools (Menagerie) | 25 / 50 / 90 | 1 | 25.0 | - | Upgrades your Pump Gun, 3 tiers: a machine you pump till it bursts blasts a wider area round it (3.6 blocks, then 4.6, 5.6, 6.6) and hits harder each tier. | 96 |
-| Wrench Swing | tools (Menagerie) | 25 / 50 / 90 | 1 | 25.0 | - | Upgrades your Tinker Wrench, 3 tiers: every whack also hits the machines round the one you strike (a wider swing each tier), throws them all back harder and does more damage. | 98 |
-| Team Block x4 | blocks | 4 | 4 | 1.0 | - | A block in team colours: solid floor or wall for your team, thin air for enemies (and nothing they can dig). Placed TNT blows it up; Mobile TNT can't. Dig it to take it back. | 66 |
-| Team Gate | blocks | 7 | 1 | 7.0 | - | See-through door. Your team walks through. Two placed-TNT blasts (or ten wrecking-ball hits) break it - Mobile TNT can't; cracks show the damage. | 70 |
-| Ice x4 | blocks | 3 | 4 | 0.8 | - | Slippery block. Flip to it in your Blocks pocket (3), place with right mouse. | 104 |
+| Pump Speed | tools (Menagerie) | 25 / 50 / 90 | 1 | 25.0 | - | Upgrades your Pump Gun, 3 tiers: each tier pumps faster and swells a machine more with every pump, so it bursts sooner - and a boss loses more hp each time you blow it up. | 102 |
+| Burst Blast | tools (Menagerie) | 25 / 50 / 90 | 1 | 25.0 | - | Upgrades your Pump Gun, 3 tiers: a machine you pump till it bursts blasts a wider area round it (3.6 blocks, then 4.6, 5.6, 6.6) and hits harder each tier. | 104 |
+| Wrench Swing | tools (Menagerie) | 25 / 50 / 90 | 1 | 25.0 | - | Upgrades your Tinker Wrench, 3 tiers: every whack also hits the machines round the one you strike (a wider swing each tier), throws them all back harder and does more damage. | 106 |
+| Team Block x4 | blocks | 4 | 4 | 1.0 | - | A block in team colours: solid floor or wall for your team, thin air for enemies (and nothing they can dig). Placed TNT blows it up; Mobile TNT can't. Dig it to take it back. | 74 |
+| Team Gate | blocks | 7 | 1 | 7.0 | - | See-through door. Your team walks through. Two placed-TNT blasts (or ten wrecking-ball hits) break it - Mobile TNT can't; cracks show the damage. | 78 |
+| Ice x4 | blocks | 3 | 4 | 0.8 | - | Slippery block. Flip to it in your Blocks pocket (3), place with right mouse. | 112 |
 | Ladder x3 | gizmos | 4 | 3 | 1.3 | - | Climb with {jump}, descend with {descend}. Aim at a ladder's top or bottom half and press {place} to extend the stack that way. | 54 |
 | Spring | gizmos | 6 | 1 | 6.0 | - | Trampoline. Launches anything that lands on it - friend or foe. | 56 |
-| Highway x4 | gizmos | 5 | 4 | 1.2 | - | Plank road, laid into the floor you aim at. Rats run 60% faster on it, even hauling cheese. | 58 |
-| Conveyor x3 | gizmos | 6 | 3 | 2.0 | - | Laid into the floor you aim at. Runs toward the bright edge of your target square. | 60 |
-| Mouse Trap | gizmos | 5 | 1 | 5.0 | - | Snaps on enemy rats: short stun and they drop a cheese. | 62 |
-| TNT | gizmos | 8 | 1 | 8.0 | - | Hit it to light a 2 s fuse. Blows up Team Blocks and cracks Team Gates (two blasts break one). Saboteurs detonate remotely. Chains. | 64 |
-| Team Stash | gizmos | 12 | 1 | 12.0 | 2 | Place it anywhere outside the bases. Your team deposits and takes scrap, dirt, stone, ice and obsidian here (or at base) with B. Only 5 TNT blasts break it - and the shared pool survives. | 68 |
-| Mobile TNT x2 | gizmos | 7 | 2 | 3.5 | - | Bouncy dynamite stick, 3 s fuse: a TNT blast wherever it ends up (Team Blocks and Gates shrug it off: only placed TNT breaks those). {place} throws it, {descend} + {place} sets it down gently. Springs launch it, conveyors carry it, ice lets it slide. | 72 |
-| Impulse Grenade x2 | gizmos | 8 | 2 | 4.0 | - | {place} throws it; it sticks to whatever it hits - ground, wall or rat (springs and wall springs bounce it on, conveyors carry it along) - and a moment later bursts, throwing everyone near it away (you too), with loose cheese, dynamite and wind-ups. It damages nothing and nobody drops cheese. {descend} + {place} drops it at your feet: launch yourself. | 74 |
-| Sticky Trap x2 | gizmos | 4 | 2 | 2.0 | - | Glue pad. Enemy rats wade through at half speed; rolling dynamite stops dead. | 76 |
-| Pitfall x2 | gizmos | 5 | 2 | 2.5 | - | Fake turf. Solid for your team, a hole for everyone and everything else. | 78 |
-| Wall Spring | gizmos | 6 | 1 | 6.0 | - | Sideways bumper block. Shoves away any rat that comes within a block of it, and flings back dynamite that runs into it. | 80 |
-| Scrap Cannon | gizmos | 26 | 1 | 26.0 | 2 | {interact} to pilot it, mouse to aim, {dig} to fire (2 scrap a shot). Blasts a 3x3x3 hole - 3 dig hits in the middle - and throws enemies near it. | 82 |
-| Wrecking Crane | gizmos | 30 | 1 | 30.0 | 2 | {interact} to pilot it, mouse to turn, {dig} to pump the swing. The ball smashes through block after block; the faster it swings, the harder it hits. | 84 |
-| Bulldozer | gizmos | 28 | 1 | 28.0 | 2 | {interact} to pilot it, {left} / {right} to turn it, {dig} to ram the blade: 3 wide, 2 high. Has no engine - feed it conveyors. | 86 |
-| Scrap Sentry | gizmos (Menagerie) | 50 | 1 | 50.0 | 3 | An automatic turret that shoots scrap at automatons. Whack it with the Tinker Wrench to repair it (1 scrap) or, in full repair, upgrade it: twin barrels (16 scrap), then a rotary cannon (28 scrap). | 88 |
-| Glue Sentry | gizmos (Menagerie) | 50 | 1 | 50.0 | 3 | Sprays glue that slows automatons down. Upgrade with the Tinker Wrench: a wide spray (16 scrap), then glue that pools on the ground and keeps slowing everything that walks through (28 scrap). | 90 |
-| Paperweight x2 | gizmos | 7 | 2 | 3.5 | - | A glass paperweight hung from a ceiling: aim at the underside of a block. An enemy rat or an automaton walking under it brings it down, up to 4 blocks, and is squished flat for 1.5 s: enemy rats drop a cheese, machines take a hit. It winds back up to the ceiling over 10 s and waits again. Your own team walks under it safely. | 100 |
-| White-Out x2 | gizmos | 6 | 2 | 3.0 | - | A bottle of correction fluid. {place} throws it; where it splashes, every cracked block and Team Gate in a 3x3x3 patch is as good as new, and a battered sentry gets 60 hp back. | 102 |
-| Cheese Decoy | gizmos | 12 | 1 | 12.0 | - | Looks exactly like Golden Cheese - even its name, to the other team. An enemy who digs it gets a face full of stink and is dazed. Single use. Dig your own to take it back. | 110 |
-| Teleporter Set | gizmos | 16 | 2 | 8.0 | 2 | A one-way pair of pads. {place} puts down the entrance, then {place} again the exit. Your team stands on the entrance for half a second and pops out at the exit; then it recharges for 6 s. Cheese can't go through. One set per rat: dig a pad of yours to pick it up and move it; if one gets broken, buying tops you up for half price. | 112 |
-| Wind-up Decoy | gizmos | 14 | 1 | 14.0 | - | A clockwork rat in your colours, wearing your name and holding a Golden Cheese high. {place} sets it marching the way you face: it hops up steps, turns at walls and drops crumbs like a real carrier. An enemy who bonks it gets a TNT blast. Left alone it goes off after 20 s. | 114 |
-| Squeaker Pad | gizmos | 15 | 1 | 15.0 | - | An alarm on the floor: when an enemy steps on it, it squeaks for everyone nearby and drops a beacon your team sees for 8 s. Three squeaks, then it's spent. | 116 |
-| Jetpack | gear | 14 | 1 | 14.0 | - | Wear it, then press {gear}: a burst of thrust lifts you over trenches and up cliffs, half as high while you carry cheese. 5 s to cool down after each burst. One piece of gear at a time. | 106 |
-| Bubble Shoes | gear | 10 | 1 | 10.0 | - | Press {gear} to switch them on or off. While on, stepping off an edge blows a bubble under your feet instead of falling: a bridge as you walk, each bubble 2 scrap, popping after 10 s. Jump to drop off on purpose. One piece of gear at a time. | 108 |
-| Magnet | gear | 12 | 1 | 12.0 | - | An office horseshoe magnet. Press {gear}: for a moment every loose scrap and dropped cheese within 6 blocks flies straight to you, and the clockwork machines near you are tugged off balance toward you (onto your Pitfalls, under your Paperweights). 5 s to recharge. One piece of gear at a time. | 118 |
-| Mushroom Bag | gear | 25 | 1 | 25.0 | - | Comes with 5 mushrooms and holds up to 10. Breaking mushroom blocks fills it (instead of the boost there and then). Press {gear} to eat one: 6 s of faster running and quick stamina. One piece of gear at a time. | 120 |
-| Rat Grapple Gloves | gear | 12 | 1 | 12.0 | - | Press {gear} to take them in hand, then {place} beside a teammate picks them up (enemies can't be grabbed) - or a lit Mobile TNT stick, Impulse Grenade or Wind-up Decoy (anyone's: the fuse keeps burning), or yanks loose cheese, scrap or a stash up to 5 blocks off into your arms. Hold {place} to charge a throw - an arc shows where it'll land - and let go to throw. After letting go, 5 s before you can pick anyone up again. You walk a bit slower while carrying; they keep any cheese, and can break free by pressing jump three times quickly. One piece of gear at a time. | 122 |
-| Paper Airplane | gear | 12 | 1 | 12.0 | - | Folded from a map. Two states: press {gear} to OPEN it - every fall becomes a glide that you steer by looking - and {gear} again to CLOSE it for an ordinary fall (and your double jump). Leap off a peak, a counter or a bumper and sail across the arena. Carrying cheese makes the glide much steeper - good for an escape, not for crossing the map. Springs, cannons and Low Gravity send it further. One piece of gear at a time. | 124 |
-| Rat Knight Shield | gear | 12 | 1 | 12.0 | - | Wear it, then press {gear} to raise it for 5 s: bonks and cannonballs bounce off, so nobody knocks the cheese out of your paws. Hauling cheese behind it you move a quarter slower. 8 s to ready it again. One piece of gear at a time. | 126 |
-| Stapler Sentry | ? (Menagerie) | 45 | 1 | 45.0 | 3 | Fires metal staples at automatons: a hit pins a lightweight machine (a Hound, Pouncer Cat, Cheese Fox, Clamper, Inkling or Clockwork Rat) to the spot for 1.5 s; heavy ones only take the hit. Whack it with the Tinker Wrench to repair it, or in full repair to upgrade it: twin staples, then a staple storm that pins three at once for 2 s. | 92 |
+| Angle Spring | gizmos | 7 | 1 | 7.0 | - | Launch ramp. Throws anything that lands on it up and forward, toward the bright edge of the square you aim at when you place it. | 58 |
+| Desk Fan | gizmos | 9 | 1 | 9.0 | - | A wind tunnel 7 blocks long. Carries loose cheese along its stream, lifts a Paper Airplane and pushes rats back. Blows out from a wall, toward the bright edge of a floor square, or straight up when you aim at the square's middle. | 60 |
+| Scissor Grabber | gizmos | 9 | 1 | 9.0 | - | An accordion claw. Snatches any cheese that comes within 2 blocks of its front, however fast, and sets it down on the block behind it. Ignores rats. | 62 |
+| Sticky Hand | gizmos | 8 | 1 | 8.0 | - | A rubber hand on a spool. Slaps onto cheese passing within 2 blocks of its front and flicks it back over the spool - and yanks in any rat that jumps or falls past. | 64 |
+| Highway x4 | gizmos | 5 | 4 | 1.2 | - | Plank road, laid into the floor you aim at. Rats run 60% faster on it, even hauling cheese. | 66 |
+| Conveyor x3 | gizmos | 6 | 3 | 2.0 | - | A thin belt laid on the floor you aim at: low enough to work in a tunnel one block tall. Runs toward the bright edge of your target square. | 68 |
+| Mouse Trap | gizmos | 5 | 1 | 5.0 | - | Snaps on enemy rats: short stun and they drop a cheese. | 70 |
+| TNT | gizmos | 8 | 1 | 8.0 | - | Hit it to light a 2 s fuse. Blows up Team Blocks and cracks Team Gates (two blasts break one). Saboteurs detonate remotely. Chains. | 72 |
+| Team Stash | gizmos | 12 | 1 | 12.0 | 2 | Place it anywhere outside the bases. Your team deposits and takes scrap, dirt, stone, ice and obsidian here (or at base) with B. Only 5 TNT blasts break it - and the shared pool survives. | 76 |
+| Mobile TNT x2 | gizmos | 7 | 2 | 3.5 | - | Bouncy dynamite stick, 3 s fuse: a TNT blast wherever it ends up (Team Blocks and Gates shrug it off: only placed TNT breaks those). {place} throws it, {descend} + {place} sets it down gently. Springs launch it, conveyors carry it, ice lets it slide. | 80 |
+| Impulse Grenade x2 | gizmos | 8 | 2 | 4.0 | - | {place} throws it; it sticks to whatever it hits - ground, wall or rat (springs and wall springs bounce it on, conveyors carry it along) - and a moment later bursts, throwing everyone near it away (you too), with loose cheese, dynamite and wind-ups. It damages nothing and nobody drops cheese. {descend} + {place} drops it at your feet: launch yourself. | 82 |
+| Sticky Trap x2 | gizmos | 4 | 2 | 2.0 | - | Glue pad. Enemy rats wade through at half speed; rolling dynamite stops dead. | 84 |
+| Pitfall x2 | gizmos | 5 | 2 | 2.5 | - | Fake turf: lay it over a hole (dig one first). Solid for your team, a hole for everyone and everything else. | 86 |
+| Wall Spring | gizmos | 6 | 1 | 6.0 | - | Sideways bumper block. Its four sides (north, south, east, west) shove away any rat or cheese beside them, and fling back dynamite that runs into it. Its corners do nothing. | 88 |
+| Scrap Cannon | gizmos | 26 | 1 | 26.0 | 2 | {interact} to pilot it, mouse to aim, {dig} to fire (2 scrap a shot). Blasts a 3x3x3 hole - 3 dig hits in the middle - and throws enemies near it. | 90 |
+| Wrecking Crane | gizmos | 30 | 1 | 30.0 | 2 | {interact} to pilot it, mouse to turn, {dig} to pump the swing. The ball smashes through block after block; the faster it swings, the harder it hits. | 92 |
+| Bulldozer | gizmos | 28 | 1 | 28.0 | 2 | {interact} to pilot it, {left} / {right} to turn it, {dig} to ram the blade: 3 wide, 2 high. Has no engine - feed it conveyors. | 94 |
+| Scrap Sentry | gizmos (Menagerie) | 50 | 1 | 50.0 | 3 | An automatic turret that shoots scrap at automatons. Whack it with the Tinker Wrench to repair it (1 scrap) or, in full repair, upgrade it: twin barrels (16 scrap), then a rotary cannon (28 scrap). | 96 |
+| Glue Sentry | gizmos (Menagerie) | 50 | 1 | 50.0 | 3 | Sprays glue that slows automatons down. Upgrade with the Tinker Wrench: a wide spray (16 scrap), then glue that pools on the ground and keeps slowing everything that walks through (28 scrap). | 98 |
+| Paperweight x2 | gizmos | 7 | 2 | 3.5 | - | A glass paperweight hung from a ceiling: aim at the underside of a block. An enemy rat or an automaton walking under it brings it down, up to 4 blocks, and is squished flat for 1.5 s: enemy rats drop a cheese, machines take a hit. It winds back up to the ceiling over 10 s and waits again. Your own team walks under it safely. | 108 |
+| White-Out x2 | gizmos | 6 | 2 | 3.0 | - | A bottle of correction fluid. {place} throws it; where it splashes, every cracked block and Team Gate in a 3x3x3 patch is as good as new, and a battered sentry gets 60 hp back. | 110 |
+| Cheese Decoy | gizmos | 12 | 1 | 12.0 | - | Looks exactly like Golden Cheese - even its name, to the other team. An enemy who digs it gets a face full of stink and is dazed. Single use. Dig your own to take it back. | 118 |
+| Teleporter Set | gizmos | 16 | 2 | 8.0 | 2 | A one-way pair of pads. {place} puts down the entrance, then {place} again the exit. Your team stands on the entrance for half a second and pops out at the exit; then it recharges for 6 s. Cheese can't go through. One set per rat: dig a pad of yours to pick it up and move it; if one gets broken, buying tops you up for half price. | 120 |
+| Clothesline | gizmos | 10 | 1 | 10.0 | 3 | A clothespin zip-line. {place} sticks the first pushpin in a block face, then {place} again the far end, up to 28 blocks away with a clear run between. Loose cheese that touches the first pin or the twine is pinched and carried along; rats jump into the twine (or press {interact} at the first pin) to ride, and let go with Jump. Downhill is fast; flat or a little uphill a spool winds you along. One Cheese Express gizmo. Break either pin and everything on the line drops. | 122 |
+| Wind-up Decoy | gizmos | 14 | 1 | 14.0 | - | A clockwork rat in your colours, wearing your name and holding a Golden Cheese high. {place} sets it marching the way you face: it hops up steps, turns at walls and drops crumbs like a real carrier. An enemy who bonks it gets a TNT blast. Left alone it goes off after 20 s. | 124 |
+| Squeaker Pad | gizmos | 15 | 1 | 15.0 | - | An alarm on the floor: when an enemy steps on it, it squeaks for everyone nearby and drops a beacon your team sees for 8 s. Three squeaks, then it's spent. | 126 |
+| Jetpack | gear | 14 | 1 | 14.0 | - | Wear it, then press {gear}: a burst of thrust lifts you over trenches and up cliffs, half as high while you carry cheese. 5 s to cool down after each burst. One piece of gear at a time. | 114 |
+| Bubble Shoes | gear | 10 | 1 | 10.0 | - | Press {gear} to switch them on or off. While on, stepping off an edge blows a bubble under your feet instead of falling: a bridge as you walk, each bubble 2 scrap, popping after 10 s. Jump to drop off on purpose. One piece of gear at a time. | 116 |
+| Magnet | gear | 12 | 1 | 12.0 | - | An office horseshoe magnet. Press {gear}: for a moment every loose scrap and dropped cheese within 6 blocks flies straight to you, and the clockwork machines near you are tugged off balance toward you (onto your Pitfalls, under your Paperweights). 5 s to recharge. One piece of gear at a time. | 128 |
+| Mushroom Bag | gear | 25 | 1 | 25.0 | - | Comes with 5 mushrooms and holds up to 10. Breaking mushroom blocks fills it (instead of the boost there and then). Press {gear} to eat one: 6 s of faster running and quick stamina. One piece of gear at a time. | 130 |
+| Rat Grapple Gloves | gear | 12 | 1 | 12.0 | - | Press {gear} to take them in hand, then {place} beside a teammate picks them up (enemies can't be grabbed) - or a lit Mobile TNT stick, Impulse Grenade or Wind-up Decoy (anyone's: the fuse keeps burning), or yanks loose cheese, scrap or a stash up to 5 blocks off into your arms. Hold {place} to charge a throw - an arc shows where it'll land - and let go to throw. After letting go, 5 s before you can pick anyone up again. You walk a bit slower while carrying; they keep any cheese, and can break free by pressing jump three times quickly. One piece of gear at a time. | 132 |
+| Paper Airplane | gear | 12 | 1 | 12.0 | - | Folded from a map. Two states: press {gear} to OPEN it - every fall becomes a glide that you steer by looking - and {gear} again to CLOSE it for an ordinary fall (and your double jump). Leap off a peak, a counter or a bumper and sail across the arena. Carrying cheese makes the glide much steeper - good for an escape, not for crossing the map. Springs, cannons and Low Gravity send it further. One piece of gear at a time. | 134 |
+| Rat Knight Shield | gear | 12 | 1 | 12.0 | - | Wear it, then press {gear} to raise it for 5 s: bonks and cannonballs bounce off, so nobody knocks the cheese out of your paws. Hauling cheese behind it you move a quarter slower. 8 s to ready it again. One piece of gear at a time. | 136 |
+| Stapler Sentry | ? (Menagerie) | 45 | 1 | 45.0 | 3 | Fires metal staples at automatons: a hit pins a lightweight machine (a Hound, Pouncer Cat, Cheese Fox, Clamper, Inkling or Clockwork Rat) to the spot for 1.5 s; heavy ones only take the hit. Whack it with the Tinker Wrench to repair it, or in full repair to upgrade it: twin staples, then a staple storm that pins three at once for 2 s. | 100 |
 
 ## Classes
 
@@ -94,49 +99,54 @@ hits per blow come from its own rule (soft blocks in one blow, stone-like in two
 
 | Block | Dig hits | Dig time | Wrecking ball blows | Line |
 |---|---:|---:|---:|---:|
-| Dirt | 2 | 0.67 s | 1 | 27 |
-| Grass | 2 | 0.67 s | 1 | 28 |
-| Stone | 4 | 1.33 s | 2 | 29 |
-| Scrap | 5 | 1.67 s | 2 | 30 |
-| Obsidian | 12 | 4.00 s | 4 | 31 |
-| Wood | 3 | 1.00 s | 1 | 32 |
-| Ice | 2 | 0.67 s | 1 | 33 |
-| Water | can't be dug: liquid | - | - | 34 |
-| Lava | can't be dug: liquid (sends rats home) | - | - | 35 |
-| Golden Cheese | 3 | 1.00 s | 1 | 36 |
-| Bedrock | can't be dug: the map floor | - | - | 37 |
-| Blue Base | can't be dug: base platform | - | - | 38 |
-| Red Base | can't be dug: base platform | - | - | 39 |
-| Ruin Brick | 4 | 1.33 s | 2 | 40 |
-| Leaves | 1 | 0.33 s | 1 | 41 |
-| Mushroom Cap | 1 | 0.33 s | 1 | 42 |
-| Mushroom Stem | 1 | 0.33 s | 1 | 43 |
-| Glow Crystal | 3 | 1.00 s | 1 | 44 |
-| Highway | 2 | 0.67 s | 1 | 45 |
-| Ladder | 1 | 0.33 s | 1 | 46 |
-| Spring | 2 | 0.67 s | 1 | 47 |
-| TNT | 1 | 0.33 s | 1 | 48 |
-| Mouse Trap | 1 | 0.33 s | 1 | 49 |
-| Conveyor | 2 | 0.67 s | 1 | 51 |
-| Team Gate | can't be dug: broken by 10 wrecking-ball hits or 2 TNT blasts (GATE_HP) | - | - | 55 |
-| Sticky Trap | 1 | 0.33 s | 1 | 57 |
-| Pitfall | 1 | 0.33 s | 1 | 59 |
-| Wall Spring | 2 | 0.67 s | 1 | 61 |
-| Scrap Cannon | can't be dug: picked up by its owner, not dug | - | - | 62 |
-| Wrecking Crane | can't be dug: picked up by its owner, not dug | - | - | 63 |
-| Bulldozer | can't be dug: picked up by its owner, not dug | - | - | 64 |
-| Team Block | 1 | 0.33 s | 1 | 66 |
-| Team Stash | can't be dug: broken by 5 TNT blasts (STASH_BLASTS) | - | - | 108 |
-| Bubble | 1 | 0.33 s | 1 | 111 |
-| Cheese Decoy | 3 | 1.00 s | 1 | 113 |
-| Squeaker Pad | 1 | 0.33 s | 1 | 116 |
-| Teleporter Entrance | 1 | 0.33 s | 1 | 120 |
-| Teleporter Exit | 1 | 0.33 s | 1 | 122 |
-| Setup Wall | can't be dug: - | - | - | 124 |
-| Scrap Sentry | 3 | 1.00 s | 1 | 127 |
-| Glue Sentry | 3 | 1.00 s | 1 | 128 |
-| Paperweight | 1 | 0.33 s | 1 | 130 |
-| Stapler Sentry | 3 | 1.00 s | 1 | 133 |
+| Dirt | 2 | 0.67 s | 1 | 31 |
+| Grass | 2 | 0.67 s | 1 | 32 |
+| Stone | 4 | 1.33 s | 2 | 33 |
+| Scrap | 5 | 1.67 s | 2 | 34 |
+| Obsidian | 12 | 4.00 s | 4 | 35 |
+| Wood | 3 | 1.00 s | 1 | 36 |
+| Ice | 2 | 0.67 s | 1 | 37 |
+| Water | can't be dug: liquid | - | - | 38 |
+| Lava | can't be dug: liquid (sends rats home) | - | - | 39 |
+| Golden Cheese | 3 | 1.00 s | 1 | 40 |
+| Bedrock | can't be dug: the map floor | - | - | 41 |
+| Blue Base | can't be dug: base platform | - | - | 42 |
+| Red Base | can't be dug: base platform | - | - | 43 |
+| Ruin Brick | 4 | 1.33 s | 2 | 44 |
+| Leaves | 1 | 0.33 s | 1 | 45 |
+| Mushroom Cap | 1 | 0.33 s | 1 | 46 |
+| Mushroom Stem | 1 | 0.33 s | 1 | 47 |
+| Glow Crystal | 3 | 1.00 s | 1 | 48 |
+| Highway | 2 | 0.67 s | 1 | 49 |
+| Ladder | 1 | 0.33 s | 1 | 50 |
+| Spring | 2 | 0.67 s | 1 | 51 |
+| TNT | 1 | 0.33 s | 1 | 52 |
+| Mouse Trap | 1 | 0.33 s | 1 | 53 |
+| Conveyor | 2 | 0.67 s | 1 | 55 |
+| Team Gate | can't be dug: broken by 10 wrecking-ball hits or 2 TNT blasts (GATE_HP) | - | - | 59 |
+| Sticky Trap | 1 | 0.33 s | 1 | 61 |
+| Pitfall | 1 | 0.33 s | 1 | 63 |
+| Wall Spring | 2 | 0.67 s | 1 | 65 |
+| Scrap Cannon | can't be dug: picked up by its owner, not dug | - | - | 66 |
+| Wrecking Crane | can't be dug: picked up by its owner, not dug | - | - | 67 |
+| Bulldozer | can't be dug: picked up by its owner, not dug | - | - | 68 |
+| Team Block | 1 | 0.33 s | 1 | 70 |
+| Team Stash | can't be dug: broken by 5 TNT blasts (STASH_BLASTS) | - | - | 112 |
+| Bubble | 1 | 0.33 s | 1 | 115 |
+| Cheese Decoy | 3 | 1.00 s | 1 | 117 |
+| Squeaker Pad | 1 | 0.33 s | 1 | 120 |
+| Teleporter Entrance | 1 | 0.33 s | 1 | 124 |
+| Teleporter Exit | 1 | 0.33 s | 1 | 126 |
+| Setup Wall | can't be dug: - | - | - | 128 |
+| Scrap Sentry | 3 | 1.00 s | 1 | 131 |
+| Glue Sentry | 3 | 1.00 s | 1 | 132 |
+| Paperweight | 1 | 0.33 s | 1 | 134 |
+| Stapler Sentry | 3 | 1.00 s | 1 | 137 |
+| Angle Spring | 2 | 0.67 s | 1 | 139 |
+| Desk Fan | 2 | 0.67 s | 1 | 145 |
+| Scissor Grabber | 2 | 0.67 s | 1 | 150 |
+| Sticky Hand | 2 | 0.67 s | 1 | 154 |
+| Clothesline Pin | 1 | 0.33 s | 1 | 159 |
 
 ## Economy and scrap
 
@@ -144,11 +154,11 @@ Scrap is the money; cheese banked by either team makes every scrap block worth m
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `2` | `BASE_SCRAP_PER_BLOCK` |  | Scrap you get for mining one scrap block, before the multiplier. | `scripts/core/config.gd:158` |
-| `1.5` | `GROWTH_BONUS` |  | How fast scrap gains value as cheese is banked. Value = 1 + (cheese banked by both teams / goal) x this. At 1.5, scrap is worth 2.5x by the time a team wins. | `scripts/core/config.gd:381` |
-| `10` | `STACK_MAX` |  | Most of one gadget you can carry (a workshop item can set a lower 'max'). | `scripts/core/config.gd:382` |
-| `3.5` | `STASH_REACH` |  | How close (blocks) you must stand to a Team Stash to use it. | `scripts/core/config.gd:25` |
-| `5` | `STASH_BLASTS` |  | TNT blasts that break a Team Stash. | `scripts/core/config.gd:24` |
+| `2` | `BASE_SCRAP_PER_BLOCK` |  | Scrap you get for mining one scrap block, before the multiplier. | `scripts/core/config.gd:185` |
+| `1.5` | `GROWTH_BONUS` |  | How fast scrap gains value as cheese is banked. Value = 1 + (cheese banked by both teams / goal) x this. At 1.5, scrap is worth 2.5x by the time a team wins. | `scripts/core/config.gd:420` |
+| `10` | `STACK_MAX` |  | Most of one gadget you can carry (a workshop item can set a lower 'max'). | `scripts/core/config.gd:421` |
+| `3.5` | `STASH_REACH` |  | How close (blocks) you must stand to a Team Stash to use it. | `scripts/core/config.gd:43` |
+| `5` | `STASH_BLASTS` |  | TNT blasts that break a Team Stash. | `scripts/core/config.gd:42` |
 | `2.5` | `CHEESE_PER_GOAL` |  | A Cheese Race map always holds at least this many cheese per point of goal (goal 8 -> 20+ cheese). | `scripts/world/map_generator.gd:108` |
 
 ## Movement and stamina
@@ -162,20 +172,20 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `24.0` | `GRAVITY` |  | How fast everything falls (also sets jump heights). | `scripts/actors/rat.gd:12` |
 | `8.3` | `JUMP_SPEED` | jumps 1.4 blocks high | Upward speed of a jump. | `scripts/actors/rat.gd:13` |
 | `7.6` | `DOUBLE_JUMP_SPEED` | +1.2 blocks from the top of a jump | Upward speed of the double jump (costs stamina, see below). | `scripts/actors/rat.gd:14` |
-| `10.0` | `DOUBLE_JUMP_COST` |  | Stamina a double jump costs. | `scripts/core/config.gd:116` |
+| `10.0` | `DOUBLE_JUMP_COST` |  | Stamina a double jump costs. | `scripts/core/config.gd:142` |
 | `11.25` | `DASH_SPEED` |  | Speed of a dash burst. | `scripts/actors/rat.gd:15` |
-| `25.0` | `DASH_COST` | 4 dashes from a full 100 stamina (6 for the Digger's 150) | Stamina a dash costs when you carry no cheese. | `scripts/core/config.gd:19` |
-| `[1.0, 0.5, 0.4, 0.3]` | `DASH_CARRY` |  | Dash strength while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:20` |
-| `40.0` | `DASH_CARRY_COST` |  | Stamina a dash costs while carrying any cheese. | `scripts/core/config.gd:21` |
-| `14.0` | `STAMINA_REGEN` | a 100-stamina rat refills in 7 s | Stamina regained per second (not while dashing). | `scripts/core/config.gd:117` |
+| `25.0` | `DASH_COST` | 4 dashes from a full 100 stamina (6 for the Digger's 150) | Stamina a dash costs when you carry no cheese. | `scripts/core/config.gd:37` |
+| `[1.0, 0.5, 0.4, 0.3]` | `DASH_CARRY` |  | Dash strength while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:38` |
+| `40.0` | `DASH_CARRY_COST` |  | Stamina a dash costs while carrying any cheese. | `scripts/core/config.gd:39` |
+| `14.0` | `STAMINA_REGEN` | a 100-stamina rat refills in 7 s | Stamina regained per second (not while dashing). | `scripts/core/config.gd:143` |
 | `15.5` | `SPRING_SPEED` | about 5.0 blocks up | How hard a Spring launches whoever lands on it. | `scripts/actors/rat.gd:16` |
-| `12.0` | `SPRING_SIDE_SPEED` | about 3.0 blocks up | Springs also fling anything standing right next to them, this hard. | `scripts/core/config.gd:27` |
-| `13.0` | `WALL_SPRING_SPEED` |  | How hard a Wall Spring shoves anyone within a block of it. | `scripts/core/config.gd:28` |
-| `12.0` | `SLAM_SPEED` |  | Ground Slam (jump, double jump, jump again in mid-air): the drop starts at least this fast. | `scripts/core/config.gd:112` |
-| `1.5` | `SLAM_GRAVITY` |  | Ground Slam: falls this many times harder than a plain fall. | `scripts/core/config.gd:113` |
-| `2.5` | `SLAM_RADIUS` |  | Ground Slam: machines within this many blocks of the landing take the splash. | `scripts/core/config.gd:114` |
-| `20.0` | `SLAM_DAMAGE` |  | Ground Slam: splash damage at the centre (half at the rim). | `scripts/core/config.gd:115` |
-| `0.6` | `POUND_COOLDOWN` |  | Seconds between ground pounds. | `scripts/core/config.gd:111` |
+| `12.0` | `SPRING_SIDE_SPEED` | about 3.0 blocks up | Springs also fling anything standing right next to them, this hard. | `scripts/core/config.gd:45` |
+| `13.0` | `WALL_SPRING_SPEED` |  | How hard a Wall Spring shoves anyone within a block of it. | `scripts/core/config.gd:50` |
+| `12.0` | `SLAM_SPEED` |  | Ground Slam (jump, double jump, jump again in mid-air): the drop starts at least this fast. | `scripts/core/config.gd:138` |
+| `1.5` | `SLAM_GRAVITY` |  | Ground Slam: falls this many times harder than a plain fall. | `scripts/core/config.gd:139` |
+| `2.5` | `SLAM_RADIUS` |  | Ground Slam: machines within this many blocks of the landing take the splash. | `scripts/core/config.gd:140` |
+| `20.0` | `SLAM_DAMAGE` |  | Ground Slam: splash damage at the centre (half at the rim). | `scripts/core/config.gd:141` |
+| `0.6` | `POUND_COOLDOWN` |  | Seconds between ground pounds. | `scripts/core/config.gd:137` |
 
 ## Digging and building
 
@@ -183,37 +193,37 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 |---|---|---|---|---|
 | `3.0` | `DIG_RATE` | dirt in 0.67 s, stone in 1.33 s | Dig hits per second while holding dig. | `scripts/core/config.gd:8` |
 | `4.5` | `DIG_REACH` |  | How far (blocks) you can dig, build and bonk from your eyes. | `scripts/core/config.gd:9` |
-| `12` | `OBSIDIAN_HITS` |  | Dig hits to break obsidian (other blocks are in the block table below). | `scripts/world/blocks.gd:19` |
-| `4.0` | `CHISEL_RATE` |  | Chisel edits (one microvoxel each) per second. | `scripts/core/config.gd:383` |
-| `9` | `PANTOGRAPH_MAX` |  | Biggest blueprint the pantograph copies, in blocks per side. | `scripts/core/config.gd:414` |
+| `12` | `OBSIDIAN_HITS` |  | Dig hits to break obsidian (other blocks are in the block table below). | `scripts/world/blocks.gd:23` |
+| `4.0` | `CHISEL_RATE` |  | Chisel edits (one microvoxel each) per second. | `scripts/core/config.gd:424` |
+| `9` | `PANTOGRAPH_MAX` |  | Biggest blueprint the pantograph copies, in blocks per side. | `scripts/core/config.gd:455` |
 
 ## Cheese, bonks and raids
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
 | `2.0` | `BONK_COOLDOWN` |  | Seconds between your bonks. | `scripts/core/config.gd:15` |
-| `2.4` | `BONK_RANGE` |  | How close (blocks) a rat must be to bonk it. | `scripts/core/config.gd:16` |
-| `2.0` | `BONK_PICKUP_LOCK` |  | Seconds a bonked rat can't pick its dropped cheese back up. | `scripts/core/config.gd:18` |
+| `2.4` | `BONK_RANGE` |  | How close (blocks) a rat must be to bonk it. | `scripts/core/config.gd:34` |
+| `2.0` | `BONK_PICKUP_LOCK` |  | Seconds a bonked rat can't pick its dropped cheese back up. | `scripts/core/config.gd:36` |
 | `3.0` | `RAID_TIME` |  | Seconds you stand in the enemy base to steal one cheese they banked (a defender in their base stops it). | `scripts/core/config.gd:14` |
-| `2.0` | `LOBBY_LAUNCH` |  | In the playground lobby, bonks and cannonballs throw rats this many times harder. | `scripts/core/config.gd:17` |
-| `1.4` | `CRUMB_EVERY` |  | Blocks a cheese carrier walks between the crumbs they drop. | `scripts/core/config.gd:106` |
-| `25.0` | `CRUMB_TIME` |  | Seconds a crumb stays on the ground. | `scripts/core/config.gd:107` |
+| `2.0` | `LOBBY_LAUNCH` |  | In the playground lobby, bonks and cannonballs throw rats this many times harder. | `scripts/core/config.gd:35` |
+| `1.4` | `CRUMB_EVERY` |  | Blocks a cheese carrier walks between the crumbs they drop. | `scripts/core/config.gd:132` |
+| `25.0` | `CRUMB_TIME` |  | Seconds a crumb stays on the ground. | `scripts/core/config.gd:133` |
 
 ## Traps and tricks
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `5` | `TRAP_HITS_OWN` |  | Dig hits for a team to clear its own trap. | `scripts/core/config.gd:22` |
-| `15` | `TRAP_HITS_ENEMY` |  | Dig hits for the other team to clear a trap (a blast counts too). | `scripts/core/config.gd:23` |
-| `1.5` | `DECOY_STUN` |  | Seconds an enemy is dazed after digging a Cheese Decoy. | `scripts/core/config.gd:100` |
-| `3` | `SQUEAKER_USES` |  | Squeaks before a Squeaker Pad is spent. | `scripts/core/config.gd:101` |
-| `2.0` | `SQUEAKER_REST` |  | Seconds between squeaks from one pad. | `scripts/core/config.gd:102` |
-| `8.0` | `SQUEAKER_MARK` |  | Seconds the beacon a squeak drops for its team lasts. | `scripts/core/config.gd:103` |
-| `20.0` | `WINDUP_FUSE` |  | Seconds a Wind-up Decoy marches before going off by itself. | `scripts/core/config.gd:108` |
+| `5` | `TRAP_HITS_OWN` |  | Dig hits for a team to clear its own trap. | `scripts/core/config.gd:40` |
+| `15` | `TRAP_HITS_ENEMY` |  | Dig hits for the other team to clear a trap (a blast counts too). | `scripts/core/config.gd:41` |
+| `1.5` | `DECOY_STUN` |  | Seconds an enemy is dazed after digging a Cheese Decoy. | `scripts/core/config.gd:124` |
+| `3` | `SQUEAKER_USES` |  | Squeaks before a Squeaker Pad is spent. | `scripts/core/config.gd:125` |
+| `2.0` | `SQUEAKER_REST` |  | Seconds between squeaks from one pad. | `scripts/core/config.gd:126` |
+| `8.0` | `SQUEAKER_MARK` |  | Seconds the beacon a squeak drops for its team lasts. | `scripts/core/config.gd:127` |
+| `20.0` | `WINDUP_FUSE` |  | Seconds a Wind-up Decoy marches before going off by itself. | `scripts/core/config.gd:134` |
 | `1.5` | `BLINK` |  | Seconds of '!!' warning before a Wind-up goes off by itself. | `scripts/match/windup.gd:17` |
-| `8` | `WINDUP_MAX_ACTIVE` |  | Wind-ups marching at once (both teams). | `scripts/core/config.gd:109` |
-| `0.5` | `TELE_WAIT` |  | Seconds standing on a charged teleporter entrance before it sends you. | `scripts/core/config.gd:104` |
-| `6.0` | `TELE_CHARGE` | one trip every 6.5 s per entrance | Seconds an entrance recharges after each trip. | `scripts/core/config.gd:105` |
+| `8` | `WINDUP_MAX_ACTIVE` |  | Wind-ups marching at once (both teams). | `scripts/core/config.gd:135` |
+| `0.5` | `TELE_WAIT` |  | Seconds standing on a charged teleporter entrance before it sends you. | `scripts/core/config.gd:128` |
+| `6.0` | `TELE_CHARGE` | one trip every 6.5 s per entrance | Seconds an entrance recharges after each trip. | `scripts/core/config.gd:131` |
 
 ## Explosives
 
@@ -221,20 +231,20 @@ Blast power is in dig hits at the centre, falling to nothing at the radius.
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `2.9` | `TNT_RADIUS` |  | Placed TNT: blast radius in blocks. | `scripts/core/config.gd:386` |
-| `10.0` | `TNT_POWER` |  | Placed TNT: dig hits at the centre. | `scripts/core/config.gd:387` |
-| `2.4` | `DYNAMITE_RADIUS` |  | Mobile TNT: blast radius in blocks. | `scripts/core/config.gd:388` |
-| `6.5` | `DYNAMITE_POWER` |  | Mobile TNT: dig hits at the centre. | `scripts/core/config.gd:389` |
-| `3.0` | `DYNAMITE_FUSE` |  | Mobile TNT: seconds from throw to boom. | `scripts/core/config.gd:390` |
-| `12.0` | `DYNAMITE_THROW_SPEED` |  | Mobile TNT and Impulse Grenades: how hard they're thrown. | `scripts/core/config.gd:391` |
-| `16` | `DYNAMITE_MAX_ACTIVE` |  | Sticks and grenades in the air at once (everyone together). | `scripts/core/config.gd:392` |
-| `0.4` | `IMPULSE_FUSE` |  | Impulse Grenade: seconds from sticking to bursting. | `scripts/core/config.gd:393` |
-| `2.5` | `IMPULSE_FLIGHT` |  | Impulse Grenade: bursts in mid-air after this long if it hits nothing. | `scripts/core/config.gd:394` |
-| `4.0` | `IMPULSE_RADIUS` |  | Impulse Grenade: blocks it pushes things within. | `scripts/core/config.gd:395` |
-| `13.0` | `IMPULSE_PUSH` |  | Impulse Grenade: speed it throws a rat at right beside it (half at the edge). | `scripts/core/config.gd:396` |
-| `8.0` | `IMPULSE_LIFT` |  | Impulse Grenade: extra upward speed, scaled the same way. | `scripts/core/config.gd:397` |
-| `14.0` | `IMPULSE_MAX_UP` | about 4.1 blocks up at most | Impulse Grenade: the most upward speed it can give. | `scripts/core/config.gd:398` |
-| `0.6` | `IMPULSE_CARRY` |  | Impulse Grenade: a cheese carrier is pushed this much as hard. | `scripts/core/config.gd:399` |
+| `2.9` | `TNT_RADIUS` |  | Placed TNT: blast radius in blocks. | `scripts/core/config.gd:427` |
+| `10.0` | `TNT_POWER` |  | Placed TNT: dig hits at the centre. | `scripts/core/config.gd:428` |
+| `2.4` | `DYNAMITE_RADIUS` |  | Mobile TNT: blast radius in blocks. | `scripts/core/config.gd:429` |
+| `6.5` | `DYNAMITE_POWER` |  | Mobile TNT: dig hits at the centre. | `scripts/core/config.gd:430` |
+| `3.0` | `DYNAMITE_FUSE` |  | Mobile TNT: seconds from throw to boom. | `scripts/core/config.gd:431` |
+| `12.0` | `DYNAMITE_THROW_SPEED` |  | Mobile TNT and Impulse Grenades: how hard they're thrown. | `scripts/core/config.gd:432` |
+| `16` | `DYNAMITE_MAX_ACTIVE` |  | Sticks and grenades in the air at once (everyone together). | `scripts/core/config.gd:433` |
+| `0.4` | `IMPULSE_FUSE` |  | Impulse Grenade: seconds from sticking to bursting. | `scripts/core/config.gd:434` |
+| `2.5` | `IMPULSE_FLIGHT` |  | Impulse Grenade: bursts in mid-air after this long if it hits nothing. | `scripts/core/config.gd:435` |
+| `4.0` | `IMPULSE_RADIUS` |  | Impulse Grenade: blocks it pushes things within. | `scripts/core/config.gd:436` |
+| `13.0` | `IMPULSE_PUSH` |  | Impulse Grenade: speed it throws a rat at right beside it (half at the edge). | `scripts/core/config.gd:437` |
+| `8.0` | `IMPULSE_LIFT` |  | Impulse Grenade: extra upward speed, scaled the same way. | `scripts/core/config.gd:438` |
+| `14.0` | `IMPULSE_MAX_UP` | about 4.1 blocks up at most | Impulse Grenade: the most upward speed it can give. | `scripts/core/config.gd:439` |
+| `0.6` | `IMPULSE_CARRY` |  | Impulse Grenade: a cheese carrier is pushed this much as hard. | `scripts/core/config.gd:440` |
 | `10` | `GATE_HP` |  | Hits a Team Gate takes before breaking: wrecking ball hits count 1, a TNT blast 5. | `scripts/core/config.gd:12` |
 
 ## Gear
@@ -243,46 +253,46 @@ One piece worn at a time; the gear button (J) uses it.
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `1.1` | `JETPACK_TIME` |  | Jetpack: seconds of thrust per use. | `scripts/core/config.gd:84` |
-| `9.0` | `JETPACK_LIFT` | about 12 blocks of climb per burn | Jetpack: upward speed while thrusting. | `scripts/core/config.gd:85` |
-| `5.0` | `JETPACK_COOLDOWN` |  | Jetpack: seconds after the thrust ends before it can fire again. | `scripts/core/config.gd:86` |
-| `0.5` | `JETPACK_CARRY` |  | Jetpack: lift while carrying cheese (0.5 = half). | `scripts/core/config.gd:94` |
-| `5.0` | `SHIELD_TIME` |  | Rat Knight Shield: seconds it stays raised (bonks and cannonballs bounce off). | `scripts/core/config.gd:95` |
-| `8.0` | `SHIELD_COOLDOWN` |  | Rat Knight Shield: seconds after it drops before you can raise it again. | `scripts/core/config.gd:96` |
-| `0.75` | `SHIELD_CARRY_SPEED` |  | Rat Knight Shield: speed while raised and carrying cheese. | `scripts/core/config.gd:97` |
-| `2` | `BUBBLE_COST` | a 10-block bridge costs 20 scrap | Bubble Shoes: scrap per bubble you step onto. | `scripts/core/config.gd:98` |
-| `10.0` | `BUBBLE_TIME` |  | Bubble Shoes: seconds a bubble lasts before it pops. | `scripts/core/config.gd:99` |
+| `1.1` | `JETPACK_TIME` |  | Jetpack: seconds of thrust per use. | `scripts/core/config.gd:108` |
+| `9.0` | `JETPACK_LIFT` | about 12 blocks of climb per burn | Jetpack: upward speed while thrusting. | `scripts/core/config.gd:109` |
+| `5.0` | `JETPACK_COOLDOWN` |  | Jetpack: seconds after the thrust ends before it can fire again. | `scripts/core/config.gd:110` |
+| `0.5` | `JETPACK_CARRY` |  | Jetpack: lift while carrying cheese (0.5 = half). | `scripts/core/config.gd:118` |
+| `5.0` | `SHIELD_TIME` |  | Rat Knight Shield: seconds it stays raised (bonks and cannonballs bounce off). | `scripts/core/config.gd:119` |
+| `8.0` | `SHIELD_COOLDOWN` |  | Rat Knight Shield: seconds after it drops before you can raise it again. | `scripts/core/config.gd:120` |
+| `0.75` | `SHIELD_CARRY_SPEED` |  | Rat Knight Shield: speed while raised and carrying cheese. | `scripts/core/config.gd:121` |
+| `2` | `BUBBLE_COST` | a 10-block bridge costs 20 scrap | Bubble Shoes: scrap per bubble you step onto. | `scripts/core/config.gd:122` |
+| `10.0` | `BUBBLE_TIME` |  | Bubble Shoes: seconds a bubble lasts before it pops. | `scripts/core/config.gd:123` |
 
 ## Siege machines
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `2` | `CANNON_SCRAP` |  | Scrap Cannon: scrap each shot costs the gunner (free in Free Build and the playground). | `scripts/core/config.gd:406` |
-| `2.2` | `CANNON_COOLDOWN` | at most 27 shots a minute | Scrap Cannon: seconds between shots. | `scripts/core/config.gd:400` |
-| `24.0` | `CANNON_SPEED` |  | Scrap Cannon: speed of the cannonball (higher = flatter, longer shots). | `scripts/core/config.gd:401` |
+| `2` | `CANNON_SCRAP` |  | Scrap Cannon: scrap each shot costs the gunner (free in Free Build and the playground). | `scripts/core/config.gd:447` |
+| `2.2` | `CANNON_COOLDOWN` | at most 27 shots a minute | Scrap Cannon: seconds between shots. | `scripts/core/config.gd:441` |
+| `24.0` | `CANNON_SPEED` |  | Scrap Cannon: speed of the cannonball (higher = flatter, longer shots). | `scripts/core/config.gd:442` |
 | `14.0` | `SHOT_GRAVITY` |  | Scrap Cannon: how fast cannonballs drop. | `scripts/match/siege.gd:15` |
-| `3` | `CANNON_HIT` |  | Scrap Cannon: dig hits on the struck block; the six touching it take 2, the rest of the 3x3x3 take 1. | `scripts/core/config.gd:402` |
-| `13.0` | `CANNON_PUSH` |  | Scrap Cannon: speed a direct hit throws a rat at. | `scripts/core/config.gd:407` |
-| `7.0` | `CANNON_LIFT` |  | Scrap Cannon: the upward part of that throw. | `scripts/core/config.gd:408` |
-| `2.6` | `CANNON_SPLASH` |  | Scrap Cannon: blocks from the impact the blast still shoves enemy rats. | `scripts/core/config.gd:409` |
+| `3` | `CANNON_HIT` |  | Scrap Cannon: dig hits on the struck block; the six touching it take 2, the rest of the 3x3x3 take 1. | `scripts/core/config.gd:443` |
+| `13.0` | `CANNON_PUSH` |  | Scrap Cannon: speed a direct hit throws a rat at. | `scripts/core/config.gd:448` |
+| `7.0` | `CANNON_LIFT` |  | Scrap Cannon: the upward part of that throw. | `scripts/core/config.gd:449` |
+| `2.6` | `CANNON_SPLASH` |  | Scrap Cannon: blocks from the impact the blast still shoves enemy rats. | `scripts/core/config.gd:450` |
 | `2.4` | `CRANE_MIN_SPEED` |  | Wrecking Crane: the ball must swing at least this fast (blocks/s) to do damage. | `scripts/core/config.gd:13` |
-| `0.85` | `BALL_KEEP_BROKE` |  | Wrecking Crane: share of its speed the ball keeps after smashing a block to pieces. | `scripts/match/siege.gd:531` |
-| `0.6` | `BALL_KEEP_HELD` |  | Wrecking Crane: share it keeps after hitting a block that held (it still goes through). | `scripts/match/siege.gd:532` |
+| `0.85` | `BALL_KEEP_BROKE` |  | Wrecking Crane: share of its speed the ball keeps after smashing a block to pieces. | `scripts/match/siege.gd:534` |
+| `0.6` | `BALL_KEEP_HELD` |  | Wrecking Crane: share it keeps after hitting a block that held (it still goes through). | `scripts/match/siege.gd:535` |
 | `3.0` | `CRANE_CABLE` |  | Wrecking Crane: cable length (longer = wider, slower swing). | `scripts/match/siege.gd:13` |
 | `2.5` | `CRANE_REACH` |  | Wrecking Crane: boom length (how far out the ball hangs). | `scripts/match/siege.gd:12` |
-| `4` | `CRANE_MAX_HIT` |  | Not used by the game any more (left over; safe to ignore). | `scripts/core/config.gd:410` |
-| `1.0` | `DOZER_COOLDOWN` |  | Bulldozer: seconds between rams. | `scripts/core/config.gd:411` |
-| `2` | `DOZER_HIT` |  | Bulldozer: dig hits on each of the 6 blocks (3 wide, 2 high) in front of the blade. | `scripts/core/config.gd:412` |
-| `0.45` | `MACHINE_MOVE_TIME` |  | Seconds a machine takes to ride one block along a conveyor. | `scripts/core/config.gd:413` |
+| `4` | `CRANE_MAX_HIT` |  | Not used by the game any more (left over; safe to ignore). | `scripts/core/config.gd:451` |
+| `1.0` | `DOZER_COOLDOWN` |  | Bulldozer: seconds between rams. | `scripts/core/config.gd:452` |
+| `2` | `DOZER_HIT` |  | Bulldozer: dig hits on each of the 6 blocks (3 wide, 2 high) in front of the blade. | `scripts/core/config.gd:453` |
+| `0.45` | `MACHINE_MOVE_TIME` |  | Seconds a machine takes to ride one block along a conveyor. | `scripts/core/config.gd:454` |
 
 ## Bots
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `20.0` | `BOT_RAID_GUARDED` |  | Bots give up raiding a base its team has stood guard in for this many seconds. | `scripts/core/config.gd:83` |
-| `10` | `BOT_MM_RESERVE` |  | Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each). | `scripts/core/config.gd:220` |
-| `100` | `BOT_MM_POOL_KEEP` |  | Menagerie: a bot upgrading a sentry never draws the colony's shared scrap pool below this. | `scripts/core/config.gd:221` |
-| `10.0` | `WINDUP_CHASE` |  | Bots chase a cheese carrier (or a Wind-up that looks like one) within this many blocks. | `scripts/core/config.gd:110` |
+| `20.0` | `BOT_RAID_GUARDED` |  | Bots give up raiding a base its team has stood guard in for this many seconds. | `scripts/core/config.gd:107` |
+| `10` | `BOT_MM_RESERVE` |  | Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each). | `scripts/core/config.gd:257` |
+| `100` | `BOT_MM_POOL_KEEP` |  | Menagerie: a bot upgrading a sentry never draws the colony's shared scrap pool below this. | `scripts/core/config.gd:258` |
+| `10.0` | `WINDUP_CHASE` |  | Bots chase a cheese carrier (or a Wind-up that looks like one) within this many blocks. | `scripts/core/config.gd:136` |
 | `5` | `SCRAP_REACH` |  | How far (blocks) a bot looks for scrap to mine on the side. | `scripts/actors/bot_brain.gd:10` |
 | `40` | `SCRAP_ENOUGH` |  | A bot this rich stops making detours for scrap. | `scripts/actors/bot_brain.gd:11` |
 
@@ -318,9 +328,9 @@ turn any of them into a named setting.
 
 | Value | What | What it does | Where |
 |---|---|---|---|
-| `6` | Starting scrap | Scrap every rat starts a match with. | `scripts/match/match.gd:408` |
-| `7.0` | Bonk throw (sideways) | How hard a bonk shoves the bonked rat away. | `scripts/match/match.gd:2012` |
-| `[7.0, 3.0, 0.0]` | Bot rest times | Seconds bots pause between decisions for Relaxed, Normal and Fierce. | `scripts/ui/main_menu.gd:677` |
-| `8` | Default cheese goal | Goal offered in the Cheese Race setup the first time (players can change it, 3-250). | `scripts/core/config.gd:436` |
-| `1.6` | Highway speed boost | Speed multiplier while running on a Highway (1.6 = 60% faster). | `scripts/actors/rat.gd:277` |
-| `0.5` | Sticky Trap slow | Speed multiplier while stuck in an enemy Sticky Trap. | `scripts/actors/rat.gd:273` |
+| `6` | Starting scrap | Scrap every rat starts a Cheese Race, Scrap Race or Capture the Cheese with by default (Game Setup's slider changes it, up to START_SCRAP_MAX; the Menagerie uses MM_START_SCRAP). | `scripts/core/config.gd:309` |
+| `7.0` | Bonk throw (sideways) | How hard a bonk shoves the bonked rat away. | `scripts/match/match.gd:2295` |
+| `[7.0, 3.0, 0.0]` | Bot rest times | Seconds bots pause between decisions for Relaxed, Normal and Fierce. | `scripts/ui/main_menu.gd:733` |
+| `8` | Default cheese goal | Goal offered in the Cheese Race setup the first time (players can change it, 3-250). | `scripts/core/config.gd:478` |
+| `1.6` | Highway speed boost | Speed multiplier while running on a Highway (1.6 = 60% faster). | `scripts/actors/rat.gd:288` |
+| `0.5` | Sticky Trap slow | Speed multiplier while stuck in an enemy Sticky Trap. | `scripts/actors/rat.gd:284` |

@@ -1,15 +1,31 @@
 # Next session handoff
 
-Updated 2026-12-09 (v2.3.0). Work happens on `feat/paper-office-ui-theme`; `main` holds the
-last version the developer asked to publish, and `legacy-build` the one before it.
+Updated 2026-12-12 (v2.3.0, `Net.PROTOCOL` 24). Work happens on `a1-sauce` (everything:
+Capture the Cheese, Moon Cheese, Cheese Express, the Menagerie chalk paths, `printer` and
+`printer2`); `main` holds the last version the developer asked to publish, and `legacy-build`
+the one before it. The developer wants `a1-sauce` on `main` soon: see "Before the production
+push" below.
 
 ## Start here
 
-1. `tools/check.sh /path/to/godot` - must be green before touching anything (about 10
-   minutes headless; it includes multiplayer tests with real server and client processes).
-   While working, `tools/check.sh --fast /path/to/godot` runs the core unit subset in about
-   11 s; the whole gate again before the branch is done.
-2. Read `docs/KNOWN_ISSUES.md` and `docs/RELEASE_PLAN.md` (Phase 1 is the itch alpha).
+1. Read `docs/DEV_GUIDE.md` (the house rules are in `CLAUDE.md`).
+2. `tools/check.sh --fast /path/to/godot` - the core unit subset (103 cases); must be green
+   before touching anything. The whole gate, `tools/check.sh /path/to/godot`, takes about 19
+   minutes headless and includes multiplayer tests with real server and client processes: run
+   it before a big push, not on every change.
+3. Read `docs/KNOWN_ISSUES.md` and `docs/RELEASE_PLAN.md` (Phase 1 is the itch alpha).
+
+## Before the production push
+
+1. The whole gate on `a1-sauce` (not run since `printer2` was merged in; the fast subset and
+   the smoke test passed).
+2. Bump `config/version` in `project.godot` and `application/file_version` /
+   `product_version` in `export_presets.cfg` (the wire format changed, so older builds can't
+   join), and rename the CHANGELOG's "Unreleased" heading to that version.
+3. Playtest by hand what no test can judge: the goal hint, hit tear, "+N" stamp, star sticker,
+   mantle, Underdog and Cheese Rush; the Free Build Sandbox online.
+4. Back up `main` (as `legacy-build` was), then update `main` only when the developer says so,
+   and export the builds.
 
 ## Where things stand
 
@@ -23,7 +39,9 @@ last version the developer asked to publish, and `legacy-build` the one before i
 1. **Playtest feedback** from the developer (balance, HUD, Menagerie pacing).
 2. **Before the itch alpha:** a "Report a bug" link and the log-file location in the menu;
    one public `wss://` server listed in `servers.json`.
-3. **Bots:** class abilities, machines and Mobile TNT against gates.
+3. **Bots:** class abilities, machines and Mobile TNT against gates (they already use springs,
+   Paper Airplanes, jetpacks, their team's printers and clotheslines, and never wreck their
+   team's builds).
 4. **Steam** (Phase 2): GodotSteam, lobbies and invites, achievements, the Deck keyboard.
 5. **Code health:** split `hud.gd`, `match.gd` and `menagerie.gd` one at a time, each on its
    own branch with the full gate (`docs/CODE_REVIEW.md` has the plan).

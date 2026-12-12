@@ -223,7 +223,7 @@ All test scenes run headless. **Do not run Godot while another Godot process is 
 project's scripts or running a test** (see gotchas).
 
 ```bash
-tools/check.sh --fast /path/to/godot   # the inner loop: the FAST unit subset, about 11 s; exit 0 = passed
+tools/check.sh --fast /path/to/godot   # the inner loop: the FAST unit subset, about a minute; exit 0 = passed
 tools/check.sh /path/to/godot          # the whole gate before a branch is done; exit 0 = all passed
 
 # individual steps (what check.sh runs)
@@ -244,12 +244,12 @@ BW_TEST=menagerie_tool_upgrades,paw_props godot --headless --path . res://tests/
 | Smoke | `tests/smoke_runner.gd` | Menu -> every page -> Cheese Race -> play -> dialogs -> win -> results -> rematch -> Free Build. `BW_SHOTS=dir` (with a display) saves screenshots; `BW_SIZE=WxH` sets the window. Mouse-capture checks are skipped headless (run under `xvfb-run` to include them). |
 | Pad | `tests/pad_runner.gd` | Every page reachable with a pad at 1280x800, min text 12 px. `BW_SHOTS=dir`. |
 | Net | `tools/net_check.sh` + `tests/net_client_test.tscn`, `tests/net_host_test.tscn` | Env: `BW_PORT`, `BW_URL`, `BW_NET_TEST` (`round`, `lobby`, `join`, `browser`), `BW_EXPECT_BOTS`, `BW_EXPECT_RATS`, `BW_EXPECT_MODE`, `BW_TLS_UNSAFE`, `BW_SERVER_LIST`. The wss case needs `openssl`. |
-| Soak | `tests/soak_client.tscn`, `tools/soak_test.py` | `BW_URL`, `BW_SOAK_ID`, `BW_SOAK_SECONDS`. (The scene's comment says `tools/soak_test.sh`; the file is `soak_test.py`.) |
+| Soak | `tests/soak_client.tscn`, `tools/soak_test.py` | `BW_URL`, `BW_SOAK_ID`, `BW_SOAK_SECONDS`.  |
 
 **Two tiers.** Iterate with `tools/check.sh --fast`: it runs only `FAST`, the list near the top
 of `tests/test_runner.gd` (70 quick, deterministic cases over the core systems: world, movement,
 digging, pathing, gizmos and traps, saves and the wire, balance tables, pockets, props, input,
-audio, theme; about 1,100 checks in 11 s headless, no display, no xvfb, no smoke, no
+audio, theme; about 1,600 checks in about a minute headless, no display, no xvfb, no smoke, no
 multiplayer). Before calling a branch done, always run the whole gate, `tools/check.sh`, which
 is unchanged (import, boot, smoke, the full suite, the controller run, the nine multiplayer
 steps; several minutes). Both print `==== FAST|FULL gate: PASS|FAIL (N s) ====` last and exit
@@ -388,7 +388,7 @@ and listen to signals.
   faces culled, merged faces, corner shading (`AO_CURVE`), a paper material code per block
   (`paper_code`, `PAPER_*` constants) that the terrain shaders read.
 - **Threaded remesh.** `VoxelWorld.threaded_remesh` (default true): dirty chunks are meshed in
-  batches of `REMESH_BATCH` = 12 on a `WorkerThreadPool` group task against a frozen copy of the
+  batches of `VoxelWorld.remesh_batch` (12; 4 on Potato, from the Graphics profile) on a `WorkerThreadPool` group task against a frozen copy of the
   grid (`_frozen_copy`), then placed on the main thread. With it off, 6 chunks a frame on the main
   thread. `start_prebuild(centre, view_radius)` meshes the whole map behind the loading screen
   (seen-from-above chunks in view first) and emits `prebuilt`. Tests: `threaded_remesh`,
@@ -866,7 +866,7 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   (unique per gizmo cell), at every catch, drop, flick and on entering a fan's stream.
 - **View:** `RubeView` (child of `MatchView`, `view.rube`) - one MultiMesh of paper boxes
   (`MAX_BOXES`) and one `ImmediateMesh`; `on_fx` plays `HOOKS[kind]` and starts arm animations;
-  `static aim_preview` is set by `PlayerController._update_highlight`. `speed` (dev shots) scales
+  `static aim_preview` is set by `PlayerController._update_tool_visuals`. `speed` (dev shots) scales
   its clock. Static models: `GizmoModels._fan`, `_fan_up`, `_grabber`, `_hand` (`_turned` turns a
   +X model to any facing).
 - **Wire:** blocks + events only; `Net.PROTOCOL` 22 (13 new block ids; 23 on `printer` now the Zip-Line's anchor block and `zp` snapshot key are in too; 24 on `printer2` for the Best Delivery `bd` key).
@@ -1690,14 +1690,13 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 - **Block ids**: `Blocks` enum and `DEFS` rows in the same position; append before `COUNT`.
 - **`ClassDefs.ORDER[... % 4]`** is hard-coded in places (5.3).
 - **Rats are not physics bodies**: no Godot physics queries.
-- `tests/soak_client.gd` refers to `tools/soak_test.sh`; the real script is `tools/soak_test.py`.
-- README's controls section (9-slot hotbar) and rat cell size (72 px) are out of date;
-  `docs/CONTROLS.md` and `RatSprite.CELL` (144) are current.
 
-### 6.3 Done this session (2026-12-09 to 12-10, most recent first)
+### 6.3 Done this session (2026-12-09 to 12-12, most recent first)
 
 | Change | Where | Commit |
 |---|---|---|
+| **`printer2` merged into `a1-sauce`** (fast-forward) and the docs checked against the code for release: README (modes, controls, art), balance sheet regenerated (`tools/balance_sheet.py` reads `START_SCRAP` from `config.gd`), stale names fixed here | `README.md`, `docs/BALANCE.md`, `docs/balance.csv`, this guide | `86fdfbe`, this commit |
+| **"Knowing what to do" Phases B-F** (`printer2`): "Next: ..." goal hint, gold outline on your team's machines, "what got you" note, hit-direction tear; banking juice, final-dig ring, rumble table, delivery streak; coyote time, jump buffer, mantle; starter goals, Underdog and Cheese Rush Modifiers; the Best Delivery card on Results (`Net.PROTOCOL` 24); scoreboard numbers roll to a new score. Undo was built and then removed at the developer's request | `goal_hint.gd`, `hud.gd`, `match.gd`, `match_view.gd`, `rat.gd`, `career.gd`, `mutators.gd`, `extras.gd`, `delivery_sketch.gd`, `results_screen.gd`; sections 2.11g, 2.11h | `printer2` `..5a859aa` |
 | **Gizmo paths in rainbow chalk** (`printer2`, Phase A of the "knowing what to do" plan): the path of the gizmo in hand before you place it, and with R (hold View) the paths of every placed spring, angle spring, wall spring, belt line, cannon, fan, grabber, sticky hand and your team's printers near you; predicted by a ghost rat through the real movement code | `gizmo_arcs.gd`, `gizmo_arc_view.gd`, `rainbow_chalk.gdshader`, `player_controller.gd`, `hud.gd`, `inputs.gd`, `settings_panel.gd`, tests `gizmo_arcs_match_physics`, `gizmo_paths_toggle` | this commit |
 | **Bots that don't wreck their team's builds, and walk straight** (`printer2`): `Match.bot_spares` (builds, their supports and fixings, pins, machines, sentries) used by digging, the wide dig, spring laying and both planners; teammates' dug holes left open unless stuck; straight runs across open ground on planned routes | `match.gd`, `ziplines.gd`, `bot_path.gd`, `bot_brain.gd`, tests `bots_spare_teammates`, `bots_walk_straight` | this commit |
 | **Review fixes and bots on clotheslines** (`printer2`): 22 findings from three reviews of what `printer` added (zip-line riders and twine, fan/arm walls and ceilings, client fan streams, line cap, guard bots, calmer effects, cheaper views), each with a failing-first test; bots ride their team's clotheslines | `docs/CODE_REVIEW_PRINTER.md` | `0bc5efd`..`e50a9e3` |
@@ -1745,10 +1744,17 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 ### 6.4 In progress / verify
 
-- **Match-point music** was being added by a parallel session and is now committed (`a03b5b8`,
-  test `music_hurry`). Note the Scrap Race threshold is the last 10% of the goal, not 3 points.
-  Verify in play that the tempo change sounds right and resets between matches
-  (`Sfx.hurry(false)` / `game_music()`).
+- **Before the next production push** (the developer wants `a1-sauce` on `main` soon): the full
+  gate has not run on the merged `a1-sauce`. Only `tools/check.sh --fast` (1,626 checks, 0 failed)
+  and the smoke test ran after the merge. Run the whole gate once (about 19 minutes, includes the
+  multiplayer steps), then bump `config/version` in `project.godot` and both version fields in
+  `export_presets.cfg` (the wire format changed: `Net.PROTOCOL` 24, so older builds can't join),
+  and rename the CHANGELOG's "Unreleased" heading to that version.
+- Not yet played by hand: the Phase B-F features on `printer2` (goal hint, hit tear, stamp, star
+  sticker, mantle, Underdog / Cheese Rush) and the Free Build Sandbox in multiplayer.
+- **Match-point music:** verify in play that the tempo change sounds right and resets between
+  matches (`Sfx.hurry(false)` / `game_music()`). The Scrap Race threshold is the last 10% of the
+  goal, not 3 points.
 
 ### 6.5 Known rough edges
 
@@ -1769,11 +1775,12 @@ Also:
   step): import, boot, smoke (0 failed), unit suite (180 tests, 2,798 checks, 0 failed, 281 s),
   controller run, all nine multiplayer steps including `wss://`. Exit 0 in 473 s.
   `tools/check.sh --fast` at the same commit: 70 cases, 1,105 checks, 0 failed, 11 s.
-- Large files: `scripts/ui/hud.gd` 3154 lines, `scripts/match/match.gd` 2956,
-  `scripts/match/menagerie.gd` 2628 (`tests/test_runner.gd` 10307). Split plan in
+- Large files (2026-12-12): `scripts/match/match.gd` 3578 lines, `scripts/ui/hud.gd` 3443,
+  `scripts/match/menagerie.gd` 2827 (`tests/test_runner.gd` 16117, 266 tests). Split plan in
   `docs/CODE_REVIEW.md`; one file per branch, full gate each time.
 - Bots never use class abilities, siege machines, Mobile TNT, White-Out, paperweights, the
-  Magnet, the chisel or the pantograph, and don't buy sentries in the Menagerie (they do repair
+  Magnet, the chisel or the pantograph (they do use springs, Paper Airplanes, jetpacks, their
+  team's printers and clotheslines), and don't buy sentries in the Menagerie (they do repair
   and upgrade them, and buy their own tool upgrades). `BotPath` does not know paperweights hang
   overhead, and the chalk routes only tint floor traps gold, so a paperweight shows no gold.
 - Sentries, including the Stapler Sentry, pick targets by distance; a stapler prefers unpinned
@@ -1785,10 +1792,11 @@ Also:
 
 ### 6.6 Next steps (in order)
 
-1. The whole gate passes (see 6.5). Iterate with the fast tier; before any push of a big
-   change, run the whole gate again:
+1. Run the whole gate on the merged `a1-sauce` (not run since the merge, see 6.4), then the
+   release steps in 6.4. Iterate with the fast tier; before any push of a big change, run the
+   whole gate again:
    ```bash
-   tools/check.sh --fast /path/to/godot   # the FAST unit subset, about 11 s
+   tools/check.sh --fast /path/to/godot   # the FAST unit subset, about a minute
    tools/check.sh /path/to/godot          # everything, including multiplayer
    ```
 2. Perf items that change the look or need measuring on real GPUs (`docs/PERF_AUDIT.md` §5):

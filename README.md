@@ -28,13 +28,32 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 
 ## The game in one minute
 
+Four ways to play (Game Setup), against bots offline or with friends online, on any arena:
+
 - **Cheese Race:** dig (hold left mouse) to find **golden cheese** and carry it home. You crawl
   while carrying, so dash, build highways, or bring an escort. First team to the goal wins.
 - **Scrap Race:** mine orange **scrap** and carry it home to bank it; first to the scrap goal
   wins. Bonks knock unbanked scrap loose, and cheese you bank makes your team's scrap worth more.
+- **Capture the Cheese:** each base holds a **Giant Cheese Wheel**. Steal theirs and roll it
+  onto your pedestal while yours is home. Carrying it is slow on your own and faster the more
+  teammates walk beside you ("Many Paws"); G gives it a heavy shove.
+- **Mechanical Menagerie:** co-op against clockwork machines. Build and dig by day, defend the
+  cheese vault by night with the Tinker Wrench, the Pump Gun and sentries. Survive the nights.
+
+Everywhere:
+
 - **Bonk** enemy rats (left-click them): nobody is hurt, but they drop a cheese.
-- Spend scrap at the **workshop** (B, at your base) on ladders, springs, highways, conveyors,
-  teleporters, traps, decoys, TNT, gear (jetpack, shield, bubble shoes, grapple gloves, paper airplane) and team gates.
+- **Celestial Moon Cheese** (on by default in Cheese Race and Scrap Race) falls from the sky in
+  the middle of the map and on each side. Paws can't hold it; only gizmos can move it.
+- **Cheese Express:** cheese that gizmos carry into a base banks itself, with bonus scrap for the
+  distance and every different gizmo on the way. The best run of the match is drawn on the
+  results screen.
+- Spend scrap at the **Workshop** (B, at your base) on ladders, springs, angle springs, wall
+  springs, highways, conveyors, office-printer teleporters, desk fans, scissor grabbers, sticky
+  hands, clothesline zip-lines, traps, decoys, paperweights, TNT, team blocks and gates, siege
+  machines and gear (jetpack, shield, bubble shoes, grapple gloves, paper airplane, mushroom
+  bag, magnet). **R** shows in rainbow chalk where every spring, belt, cannon and fan near you
+  sends things.
 - **Raid** the enemy base: stand in it for 3 seconds to steal a banked cheese. A defender at
   home locks the vault.
 - Momentum stacks: springs, conveyors, highways and dashes add to your speed. **Rat Grapple Gloves**
@@ -44,125 +63,75 @@ See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
   1.5 s speed boost. Climb into a team **cannon's barrel** and a teammate can fire you across the map.
 - Build siege machines (cannon, crane with a wrecking ball, bulldozer), move them on conveyors,
   throw Mobile TNT and Impulse Grenades.
-- **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak,
-  Cat Attack.
-- **Modifiers** (rule changes): Setup Phase (75 seconds of building behind a wall with 20 scrap
-  each to spend, Scouts sneaking across from 30 s in to lay traps), Super Springs, Low Gravity, TNT Madness, Class Roulette,
-  Scrap Rush, Fragile World, Cheese Rain, Underdog (a team well behind earns scrap to catch up),
-  Cheese Rush (twice a match, banked cheese counts double for 30 s).
+- **Game Setup** also sets the goal, bot skill, the scrap each rat starts with, whether cheese is
+  buried in the ground at all, and:
+  - **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal
+    Outbreak, Cat Attack.
+  - **Modifiers** (rule changes): Setup Phase (75 seconds of building behind a wall with 20
+    scrap each, Scouts sneaking across from 30 s in to lay traps), Super Springs, Low Gravity,
+    TNT Madness, Class Roulette, Scrap Rush, Fragile World, Cheese Rain, Underdog (a team well
+    behind earns scrap to catch up), Cheese Rush (twice a match, banked cheese counts double for
+    30 s).
 - After each match, a **results screen** tallies everyone's stats (cheese banked, mined and
-  stolen, bonks, blocks, TNT, traps, scrap) with an MVP; emote with the movement keys while the
-  host picks the next game or the lobby.
-- **Customize Rat:** pick a hat; everyone sees it online. The party hat is free; the rest unlock
-  as your lifetime cheese banked and scrap earned add up (25 cheese for the Top Hat ... 1,000 of each
-  for the Crown).
+  stolen, bonks, blocks, TNT, traps, scrap) with an MVP, Silly Ribbons and the Best Delivery;
+  emote with the movement keys while the host picks the next game or the lobby.
+- **Customize Rat:** pick a hat, a Paper Stock and emotes; everyone sees them online. The party
+  hat is free; the rest unlock as your lifetime cheese banked and scrap earned add up (25 cheese
+  for the Top Hat ... 1,000 of each for the Crown). New players get three starter goals.
 - **Graphics** (Settings > Display): **Papercraft Lite** (the default: the paper look baked into
   textures, light and fast), **Smooth** (clean flat colours), **Potato** (for very slow machines:
   no shadows, shorter draw distance) or **Papercraft** (the full cardboard-and-paper look worked
-  out live). Switches live.
+  out live). Switches live. F3 shows a performance readout.
 - **Achievements:** your all-time totals over every finished match (games, wins, cheese, scrap,
   machines scrapped, bonks), twelve milestones, and how close each locked hat is
   (`user://career.cfg`, `scripts/core/career.gd`).
-- **Themed arenas** (Game Setup > Map): ten handmade maps at rat scale, in every mode - Inside a
-  House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant Kitchen, Stoner's
-  Basement, Cabin in the Woods, Mushroom Forest and Pinball Arcade. Landmarks stay put; tunnel
+- **Themed arenas** (Game Setup > Map): fifteen handmade maps at rat scale, in every mode -
+  Inside a House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant Kitchen,
+  Stoner's Basement, Cabin in the Woods, Mushroom Forest, Pinball Arcade, Rat Metropolis, The
+  Cheese Moon, The Bedroom, The Office Desk and Blade-Rat City (at night) - plus **The
+  Showroom**, with one of every block, gizmo and machine to try. Landmarks stay put; tunnel
   openings, deposits, clutter and smaller features are shuffled every match, always identically
-  for both teams. Caves with ladder shafts run under every arena, cheese, scrap and obsidian
-  show in the cave walls all over the map, and each team has a themed stash (the CRT TV, the
-  bunk mattresses, a toy chest...). The rats live there too: arcade cabinets, TVs, couches,
-  tables and mushrooms are hollowed into dens and nests with ladders between them, and a dirt
-  patch on the floor always hides something - a cache, a hideout, a shortcut to the caves, a
-  smugglers' run to the middle, an escape tunnel by the base, or a whole underground
-  settlement. See [docs/ARENAS.md](docs/ARENAS.md).
+  for both teams. Caves with ladder shafts run under every arena, and each team has a themed
+  stash. The rats live there too: dens, nests, carved microvoxel statues and furniture, and a
+  dirt patch on the floor always hides something. See [docs/ARENAS.md](docs/ARENAS.md).
 - **Free Build** is a creative sandbox with flight, a chisel for microvoxels, a copy/paste
-  pantograph, painted blocks and map saving.
+  pantograph, painted blocks, map saving and a Sandbox tab for spawning machines and events.
 
 ## Controls
 
 Every key can be rebound (Esc > Settings & Controls). A controller works everywhere, menus
-included; its layout is in the pause menu (Esc / Start) during a match. On the results screen, W A S D and Space emote.
-**The full guide, with screenshots of the screen, the Pack, the Workshop and the pause menu, and keyboard and controller side by side: [docs/CONTROLS.md](docs/CONTROLS.md).**
+included, and the prompts switch between keys and buttons by themselves.
+**The full guide, with screenshots and keyboard and controller side by side:
+[docs/CONTROLS.md](docs/CONTROLS.md).**
 
-**The hotbar and the quick keys.** Along the bottom: one bar of nine slots, and beside it four
-quick keys in a + shape, like a D-pad. Each pair of slots has a job, named above it:
+**Four Smart Pockets** along the bottom: **1 Tools**, **2 Favorites ★** (whatever you starred),
+**3 Blocks**, **4 Gizmos**. 1-4, the mouse wheel or LB / RB pick a pocket; Q / E (D-pad Left /
+Right), or the pocket's number again, flip to the next item in it. **I** opens Manage Pockets.
+Gear has its own badge and key, **Tab**.
 
-| Slots | Job | For example |
-|---|---|---|
-| 1-2 | Blocks | dirt, stone, ice, team blocks |
-| 3-4 | Mobility | ladders, springs, highways, conveyors |
-| 5-6 | Traps & defense | traps, TNT, gates, sentries |
-| 7-8 | Weapons & tools | the Wrench and Pump Gun (Menagerie), Pantograph and Colour Brush |
-| 9 | Flex | anything but gear: a spare block, a siege machine, the Chisel, a second ability |
-
-The mouse wheel (LB / RB on a controller) steps through the whole bar a slot at a time, wrapping
-from 9 to 1; 1-9 pick a slot directly. Selecting only takes the item in hand (gold outline). An
-empty slot keeps its job; a used-up stack stays where it is and reads 0. Above the bar: what's in
-hand and what each trigger does with it ("LMB Dig - RMB Deploy"); under the crosshair, what the
-place trigger would do there, or why it can't ("Occupied", "Need 1 stone").
-
-| Quick key | Key | Controller | Does |
-|---|---|---|---|
-| Left | Q | D-pad left | the selected slot takes the previous thing of its kind from your Pack |
-| Right | E | D-pad right | the selected slot takes the next thing of its kind from your Pack |
-| Down | R | D-pad down | your weapon: the last of Bonk, Wrench or Pump Gun you held (Bonk at first) |
-| Up | T | D-pad up | your class ability (X: the second one) |
-| Gear | Tab | X (when not at a machine) | the gear you wear: Jetpack burst, raise the Shield, Bubble Shoes on / off, eat a mushroom, open / close the Paper Airplane; the Grapple Gloves go in hand instead (right mouse grabs a teammate, lit TNT or a wind-up, or yanks loose cheese; hold to throw; Tab again puts them away) |
-
-Q and E change what's *in* the slot, and the slot keeps it: with Dirt in slot 1, E gives Stone,
-Ice, Obsidian, a painted block... in turn (skipping whatever is already on another slot), and the
-one it held goes back in the Pack. In a trap slot they step through your traps, in a tools slot
-through the tools. Their arms (teal) show what they'd swap in, and are dimmed when there's nothing
-else of that kind. R takes the weapon up and selects its slot, or holds it off the bar (the R arm
-outlined) until you pick a slot again. **Gear** has its own slot, labelled GEAR, left of the +:
-you wear one piece at a time, so it never takes a bar slot. Tab uses it straight away, whatever is
-in hand; on a controller X does, unless you're at or looking at a machine (with no gear worn, X
-still votes Ready in the Menagerie, which is also in the pause menu).
-
-**The Pack (I, or View on a controller - anywhere).** Everything you have: your class's
-abilities, Bonk and the Menagerie weapons, the gear you wear, traps and gadgets, every block, the
-Chisel, Pantograph and Colour Brush, and the cheese and scrap you carry. Point at an entry (or
-focus it with a controller): its legal slots light up, and an inspector says what it is and where
-it can go. Click and drag it onto the bar (the slots it fits glow gold while you drag), or press
-1-9 to put it in that slot (a slot of the wrong job says why and changes nothing; two items
-that both fit swap). On a controller, A opens **Choose slot**: LB / RB or the stick move, A places,
-B cancels. Workshop, Pack, Stash, Class and Colours always sit in the same tab positions; a tab you
-can't use here opens on why.
-
-Buying says where the item went: "Spring in slot 3. 6 scrap left", or "added to Pack" with an
-Assign button when its pair is full. New gadgets fill the first empty slot of their pair, never
-Flex. Your layout (and last weapon) is saved per class and mode (`user://loadouts.cfg`); a saved one is checked as it
-loads, so an item in a slot it no longer fits moves to a free slot of its pair or waits in the Pack.
-
-**The mouse does what the item in hand does.** Left digs and bonks unless the item has its own job:
-
-| In hand | Left mouse | Right mouse |
-|---|---|---|
-| A block | Dig / bonk | Place |
-| A gadget (trap, machine, TNT...) | Dig / bonk | Place / throw (Ctrl: set down gently) |
-| Chisel | Carve a microvoxel | Add one (in your selected block) |
-| Pantograph | Mark two corners to copy | Paste |
-| Paintbrush | Paint the block | Pick up its colour |
-| Grapple Gloves (after Tab) | Dig / bonk | Grab; hold to charge a throw |
-| Tinker Wrench | Whack a machine (else dig) | Repair / upgrade a sentry |
-| Pump Gun | Pump (hooks on first) | Hook on / let go |
-| Abilities | First ability | Second ability |
+**The mouse does what the item in hand does.** Left digs and bonks unless the item has its own
+job; right places, throws or grabs. Hold either to repeat.
 
 | Key | Action | Key | Action |
 |---|---|---|---|
-| WASD / mouse | Move / look | Space | Jump, double jump, climb, swim up |
-| Shift | Dash | Ctrl | Sprint; climb / fly down |
-| Mouse wheel | Step through the hotbar | Alt + wheel | Camera distance |
-| C | Tool settings: paint colours, or turn / mirror / flip / invert a blueprint | T / X | Class ability 1 / 2 |
-| F | Use / pilot a siege machine; climb into a cannon a teammate is manning (F or Space climbs out); Menagerie by day: vote for night | G | Drop one cheese; looking at a teammate: a relay pass |
-| B | Workshop (at base; Builder anywhere) / team stash | I | Pack |
-| V | First / third person | Ctrl+K | Respawn at base |
-| Esc | Pause, settings, key rebinding | N, F5, F9 | Free Build: fly, save map, load map |
+| WASD / mouse | Move / look | Space | Jump, double jump, climb, swim up; three presses: Ground Slam |
+| Shift | Dash | Ctrl | Climb / swim / fly down |
+| Caps Lock | Sprint on / off | V | First / third person |
+| 1-4, wheel | Pick a pocket | Q / E | Previous / next item in the pocket |
+| T / X | Class ability 1 / 2 | Tab | Use your gear |
+| F | Pilot a machine, hop in a cannon | G | Drop a cheese; at a teammate: relay pass |
+| B | Workshop (at base) | I | Manage Pockets |
+| R | Gizmo paths on / off | C | Tool settings (paint colours, blueprint) |
+| Z or middle mouse | Squeak Ping (hold: ping wheel) | H | Emotes (hold: emote wheel) |
+| Ctrl+K | Respawn at base | Esc | Pause, settings, key rebinding |
+| F1 / F3 / F4 | Hide HUD / performance / frame log | F6 / F7 | Spectator camera / admin panel |
+| N, F5, F9 | Free Build: fly, save map, load map | Enter | Lobby: start the match (host) |
 
-**Controller:** left stick moves, right stick looks; A jump, B dash (held: climb down), X gear
-(or a machine when you're at or looking at one), Y tool settings; RT and LT are left and right
-mouse; LB / RB step through the hotbar; the D-pad is the + of quick keys (Up ability, Left / Right
-swap the slot's item, Down weapon); L3 taps sprint on / off and held drops a cheese; R3 switches
-the camera; View opens the workshop and Start the menu.
+**Controller:** left stick moves, right stick looks; A jump, B dash (held: down), X gear (or a
+machine you are looking at), Y ping (hold: wheel); RT and LT are left and right mouse; LB / RB
+pick a pocket; the D-pad flips items (Left / Right) and uses abilities (Up / Down); L3 taps sprint
+and held drops a cheese; R3 switches the camera; View opens the Workshop (hold: gizmo paths) and
+Start the menu.
 
 ## Verify
 
@@ -170,10 +139,13 @@ the camera; View opens the workshop and Start the menu.
 tools/check.sh /path/to/godot
 ```
 
+`tools/check.sh --fast /path/to/godot` runs the quick subset (about a minute: import, boot and the
+fast unit cases); the whole gate below takes about 20 minutes.
+
 Runs editor validation, a boot test, an end-to-end smoke test of the real menu ->
 match -> results flow, the gameplay regression suite, and multiplayer tests that start
 real server and client processes on localhost. Exit code 0 means all passed. The
-gameplay suite simulates whole matches and takes minutes (about 6 headless on
+gameplay suite simulates whole matches and takes minutes (about 19 headless on
 a machine without a GPU); each step has its own time limit (`BW_SUITE_TIMEOUT`,
 `BW_STEP_TIMEOUT`), and a step that runs out of time names the case it was in.
 See `docs/TEST_RESULTS.md` for what was actually executed and what was not.
@@ -195,6 +167,9 @@ errors. `tools/check.sh` does this first. One case, or a comma list, runs with
 - `docs/ART_TO_MAKE.md`, `docs/SOUND_LIST.md` - every picture and sound in the game, to redo
 - `docs/ASSET_LICENSES.md`, `docs/ART_SPEC.md` - where each asset came from; sizes and formats
 - `docs/JAM_SCOPE.md` - the original jam scope (history)
+- `docs/CONTROLS.md` - the screen and every control, keyboard and controller
+- `docs/DEV_GUIDE.md` - the developer guide: layout, systems, recipes, invariants, status
+- `docs/STYLE_GUIDE.md` - the look, juice and photosensitivity rules
 - `docs/KNOWN_ISSUES.md`, `docs/NEXT_SESSION.md` - honest status and the next steps
 
 ## Art
@@ -203,10 +178,10 @@ All of the game's 2D art is a handful of PNGs you can paint over (Aseprite, Libr
 
 | File | What it is |
 |---|---|
-| `assets/rats/<class>.png` | One sprite sheet per class (digger, scout, builder, saboteur): 72x72 cells, 4 columns, one row per animation (idle, run, jump, dig, attack, hurt, build, use, down). Paint team-coloured parts in **magenta**: the game makes the Blue and Red rats from the one drawing. Layout: `docs/rat_sheet_layout.png`. This is the **side** view (turned to the right; mirrored for the left). |
+| `assets/rats/<class>.png` | One sprite sheet per class (digger, scout, builder, saboteur): 144x144 cells, 4 columns, one row per animation (idle, run, jump, dig, attack, hurt, build, use, down). Paint team-coloured parts in **magenta**: the game makes the Blue and Red rats from the one drawing. Layout: `docs/rat_sheet_layout.png`. This is the **side** view (turned to the right; mirrored for the left). |
 | `assets/rats/<class>_front.png`, `<class>_back.png` | The same rat facing you and facing away, same layout, so players can see whether they're being looked at. Drawn by `tools/rat_views.py` for idle, run and jump; any empty cell (digging, bonking...) shows the side view instead. Paint over them or fill in more rows. |
 | `assets/icons/icons.png` | Every gadget, trap, siege, gear, material, tool, ability and menu icon: 16x16 cells, 8 columns. Which icon is where: `docs/icon_sheet_layout.png`. A separate `assets/icons/<id>.png` overrides one icon. |
-| `assets/ui/panel_frame.png` | The menu panel (wood and the blue/red frame), a 9-slice: the outer 22 px on each side are frame and corners, the middle stretches. |
+| `assets/ui/paper_office_theme.tres`, `assets/ui/office_supply/` | The Office-Supply UI: one global theme (cream, manila and sticky-note paper, ink text, tape and clips) and its 9-slice textures. Look and rules: `docs/STYLE_GUIDE.md`, `docs/papercraft/STYLE_GUIDE.md`. |
 | `assets/ui/burrow_*.png` | The masthead and the original UI icons. |
 | `assets/blocks/<name>.png` | Block textures (32x32, tiling). Scrap has one; drop in `dirt.png`, `stone.png`... and list them in `scripts/world/block_textures.gd` to texture other blocks. Each face picks a random quarter-turn or mirror so runs of a block don't look stamped. `tools/make_block_textures.py` redraws scrap. |
 | `assets/hats/<id>.png` | The hats (Customize Rat), drawn facing you, up to 24x22; magenta takes the team colour. `tools/make_hats.py` draws the placeholders (`preview` shows every hat on every class). |
@@ -219,7 +194,7 @@ convert between sheets and single frames, `guide` redraws the layout picture) an
 `tools/import_fx.py /path/to/pixelfx` re-renders the effect sheets from the [pixelfx](https://github.com/patch-gg/pixelfx)
 library (needs Node 18+; edit its list to swap, recolour or add effects; it overwrites `assets/fx/`), and
 `tools/make_sfx.py` remakes the placeholder `splash`, `sizzle`, `squeak`, `pop` and `toot` sounds.
-Other blocks, gadgets and siege machines are still drawn in code from flat colours.
+Gizmos, machines and props are modelled in code from paper and cardboard parts (`scripts/world/gizmo_models.gd`, `scripts/actors/paw_props.gd`); blocks use the paper shaders.
 
 ## Credits
 

@@ -5,8 +5,9 @@ Authoritative source for numbers: `scripts/core/config.gd`, `scripts/world/block
 can be rebound in Settings, and a controller does the same through the buttons in the table
 under "The hand, the bar and the quick keys".
 
-Modes: **Cheese Race**, **Scrap Race**, **Free Build**, the **lobby playground**, the guided
-**tutorial**, and the co-op **Mechanical Menagerie** (build by day, defend by night against
+Modes: **Cheese Race**, **Scrap Race**, **Capture the Cheese**, **Free Build** (with a Sandbox
+Workshop tab), the **lobby playground**, the guided **tutorial**, and the co-op **Mechanical
+Menagerie** (build by day, defend by night against
 machines), which has its own design document: [MECHANICAL_MENAGERIE.md](MECHANICAL_MENAGERIE.md).
 
 ## Cheese Race
@@ -354,7 +355,7 @@ a rat joining during setup gets it too, once):
 - Teleporters can't carry anyone across the wall during setup.
 - Bots get a kit (12 highways, 6 conveyors, 3 springs) and roam their own half laying highways, conveyors
   pointing home, and springs beside the road.
-- The last 10 seconds count down big on screen with a tick each; at 0 a buzzer, the wall goes (the ground it
+- The last 10 seconds tick each second; the big centre number shows only 3, 2, 1. At 0 a buzzer, the wall goes (the ground it
   replaced comes back), the cheese appears and normal rules start.
 - Numbers: `Config.SETUP_*`.
 
@@ -471,9 +472,12 @@ placed within about 20 blocks of a base.
 
 ## Themed arenas
 
-Instead of a generated map, the Map dropdown offers ten handmade arenas built around a
+Instead of a generated map, the Map dropdown offers fifteen handmade arenas built around a
 one-block rat: Inside a House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant
-Kitchen, Stoner's Basement, Cabin in the Woods, Mushroom Forest and Pinball Arcade. Each keeps
+Kitchen, Stoner's Basement, Cabin in the Woods, Mushroom Forest, Pinball Arcade, Rat Metropolis,
+The Cheese Moon, The Bedroom, The Office Desk and Blade-Rat City (at night), plus **The
+Showroom**, a flat, bright exhibition hall with one of every block, paint colour, gizmo (working),
+tool, gear piece, carved prop and Menagerie machine under paper labels. Each keeps
 its bases, landmarks and main routes; tunnel openings, deposits, clutter, trees, mushrooms,
 puddles and lava pockets are shuffled by the match seed. Like the generated maps, each arena is
 one half turned 180 degrees onto the other, so resources, hazards and routes are identical for
@@ -552,8 +556,10 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   lift beside it, half that at the edge, never more than about 4 blocks of height); carriers are
   heavier and go 60% as far. Loose cheese, dynamite and wind-ups are pushed too. Ctrl + right mouse sets one
   at your feet to launch yourself about 4 blocks up. Shares Mobile TNT's 16-in-the-air limit.
-- **Teleporter Set** (construction, 16 scrap): a one-way pair of floor pads, in the spirit of
-  TF2's. Right mouse puts down the entrance, again the exit (each needs a floor; not inside bases).
+- **Teleporter Set** (construction, 16 scrap): a one-way pair of miniature office printers, in
+  the spirit of TF2's teleporters. The rat folds up like origami into the entrance's scanner
+  (`Config.TELE_FOLD`, 0.8 s) and is printed out of the exit and unfolds (`TELE_PRINT`, 0.7 s); a
+  cheese carrier gets a paper-jam buzz instead. Right mouse puts down the entrance, again the exit (each needs a floor; not inside bases).
   Anyone on the owner's team who stands on a charged entrance for 0.5 s (`Config.TELE_WAIT`)
   pops out at the exit, which never sends anyone back. Then the entrance recharges for 6 s
   (`Config.TELE_CHARGE`) and goes dark; a charged one glows with rings rising off it. Cheese
@@ -597,6 +603,32 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   east or west, at foot or head height, either team) straight out of that side, as well as
   flinging back what runs into them. Their corners do nothing.
 - **Team gates** cost 7 scrap; Builders pay 3.
+
+## Feel, and knowing what to do
+
+Added on `printer2` so a new player can read the game without a manual (numbers in
+`scripts/core/config.gd`):
+- **Forgiving jumps:** a jump still works 0.1 s after running off an edge (`COYOTE_TIME`), and one
+  pressed up to 0.12 s before landing goes off on landing (`JUMP_BUFFER`). Holding jump into a
+  ledge near the top of a jump pulls you up onto it (`MANTLE_*`), inside the server's jump
+  allowance.
+- **Gizmo paths:** a launcher or belt in hand draws where it will send a rat (and a cheese, where
+  that differs) in rainbow chalk before you place it; R (hold View on a controller) shows the
+  paths of every placed one near you.
+- **"Next: ..."** on the context card when you aim at nothing: the next useful thing in this
+  mode (off with Quick Tips). Your team's machines you can operate get a soft gold outline.
+- **What got you:** a hand note naming what bonked, trapped, glued, stunk, squished or pawed you,
+  with a tip; a hit tears the screen edge on the side it came from.
+- **Banking:** chips arc into the vault, the scoreboard number rolls up with a "+N" stamp;
+  3 banks within 20 s earn 3 spending scrap (`STREAK_*`). Rumble follows the same events.
+- **Starter goals:** for a player's first 3 matches (bank a cheese, place a block or gizmo,
+  bonk an enemy), shown at the start and on Results; all three earn a gold star sticker on the
+  ID card (`Career.STARTER`).
+- **Best Delivery:** Results shows the match's best Cheese Express run drawn from above in
+  rainbow chalk, with who sent it, how many gizmos, the distance and the scrap.
+- **Free Build Sandbox:** a Sandbox tab in the Workshop places machines, nests, special blocks,
+  pickups, a cat's paw, a meteor and the carved props, so builders can test against the real
+  thing.
 
 ## Hazards and safety valves
 

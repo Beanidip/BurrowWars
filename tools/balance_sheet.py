@@ -230,7 +230,7 @@ SECTIONS = [
 
 # numbers written straight into the game logic: (label, file, regex capturing the value, description)
 HARD_CODED = [
-    ("Starting scrap", "scripts/match/match.gd", r"rat\.scrap = (\d+)", "Scrap every rat starts a match with."),
+    ("Starting scrap", "scripts/core/config.gd", r"^const START_SCRAP := (\d+)", "Scrap every rat starts a Cheese Race, Scrap Race or Capture the Cheese with by default (Game Setup's slider changes it, up to START_SCRAP_MAX; the Menagerie uses MM_START_SCRAP)."),
     ("Bonk throw (sideways)", "scripts/match/match.gd", r"target\.vel = \(dir \* ([\d.]+)", "How hard a bonk shoves the bonked rat away."),
     ("Bot rest times", "scripts/ui/main_menu.gd", r'"bot_rest": (\[[^\]]+\])', "Seconds bots pause between decisions for Relaxed, Normal and Fierce."),
     ("Default cheese goal", "scripts/core/config.gd", r'"goal": (\d+)', "Goal offered in the Cheese Race setup the first time (players can change it, 3-250)."),
