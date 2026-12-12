@@ -6,8 +6,8 @@ Full list with reasons: `docs/CODE_REVIEW_PRINTER.md`.
 
 | Change | Files |
 |---|---|
+| Scoreboard numbers roll up to a new score (about 0.45 s, however big the jump) | `scripts/ui/hud.gd` |
 | Best Delivery card on Results: the match's best Cheese Express run drawn top-down in rainbow chalk, with who sent it, gizmos, distance and scrap (`Net.PROTOCOL` 24) | `scripts/match/cheese_express.gd`, `scripts/match/match.gd`, `scripts/ui/delivery_sketch.gd`, `scripts/ui/results_screen.gd`, `scripts/net/net_server.gd`, `scripts/net/net_client.gd`, `scripts/net/net.gd` |
-| Undo: dig the block or gizmo you just placed within 3 s and it comes straight back, fully refunded | `scripts/match/match.gd`, `scripts/match/match_view.gd`, `scripts/core/config.gd` |
 | Starter goals for a new player's first 3 matches (bank, place, bonk), shown at match start and on Results; doing all three puts a gold star sticker on the ID card | `scripts/core/career.gd`, `scripts/match/game_session.gd`, `scripts/ui/hud.gd` |
 | New Modifiers, off by default: Underdog (a team 3+ behind earns +1 scrap each every 10 s) and Cheese Rush (twice a match, banked cheese counts double for 30 s) | `scripts/match/mutators.gd`, `scripts/match/extras.gd`, `scripts/match/match.gd` |
 | Coyote time: a jump pressed up to 0.1 s after running off an edge is still a ground jump | `scripts/actors/rat.gd`, `scripts/core/config.gd` |

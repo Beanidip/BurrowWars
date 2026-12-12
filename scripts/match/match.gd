@@ -1171,44 +1171,6 @@ func _check_win(team: int) -> void:
 
 # ---------------------------------------------------------------- digging
 
-var _last_place := {}   # rat id -> [cell, block, "mat" / "gadget", item, time]: the piece it can take back
-
-
-func _note_undo(rat: Rat, cell: Vector3i, kind: String, item: String) -> void:
-	## A player's newest placement, which digging within Config.UNDO_TIME takes
-	## straight back for a full refund (only this one: a rat has one undo).
-	if rat == null or rat.is_bot or lobby:
-		return
-	_last_place[rat.id] = [cell, world.get_cell(cell), kind, item, time]
-	if not _undo_told.has(rat.id) and not free_mode:
-		_undo_told[rat.id] = true
-		tell(rat, "Wrong spot? Dig it within %d s to get it straight back" % int(Config.UNDO_TIME))
-
-
-var _undo_told := {}
-
-
-func try_undo(rat: Rat, cell: Vector3i) -> bool:
-	## Digging the piece you placed a moment ago: gone at once, back in your
-	## pack. Only while it is unchanged (same block, same cell) and in time.
-	var e: Array = _last_place.get(rat.id, [])
-	if e.is_empty() or Vector3i(e[0]) != cell or world.get_cell(cell) != int(e[1]) or time - float(e[4]) > Config.UNDO_TIME:
-		return false
-	if Blocks.HITS[int(e[1])] == 0:
-		return false   # (a piece no dig can break, like a Team Stash, keeps that rule)
-	_last_place.erase(rat.id)
-	world.set_block(cell, Blocks.AIR)
-	tnt.erase(cell)
-	if not unlimited():
-		if String(e[2]) == "gadget":
-			_give_gadget(rat, String(e[3]), 1)
-		else:
-			rat.mats[String(e[3])] = mini(int(rat.mats.get(String(e[3]), 0)) + 1, 99)
-	tally(rat, "placed", -1)
-	fx.emit("undo", Vector3(cell), int(e[1]))
-	return true
-
-
 func _mark_placed(rat: Rat, cell: Vector3i) -> void:
 	## A player built here: their team's bots leave it alone.
 	if rat != null and not rat.is_bot:
@@ -1309,8 +1271,6 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 			return true
 		fx.emit("clang", Vector3(cell), id)
 		return false
-	if try_undo(rat, cell):
-		return true   # (the piece you just placed: straight back. TNT, decoys and pads keep their own dig rules above)
 	if Blocks.is_team_block(id) and not Blocks.solid_for(id, rat.team):
 		fx.emit("clang", Vector3(cell), id)   # the other team's block: untouchable
 		return false
@@ -1540,7 +1500,6 @@ func try_place_mat(rat: Rat, cell: Vector3i, mat: String) -> String:
 		rat.mats[mat] = int(rat.mats[mat]) - 1
 	world.set_block(cell, block)
 	_mark_placed(rat, cell)
-	_note_undo(rat, cell, "mat", mat)
 	rat.play_action("build", 0.3)
 	tally(rat, "placed")
 	fx.emit("place", Vector3(cell), block)
@@ -1566,8 +1525,6 @@ func try_place_paint(rat: Rat, cell: Vector3i, color: int) -> String:
 		rat.mats[pay] = int(rat.mats[pay]) - 1
 	world.set_block(cell, block)
 	_mark_placed(rat, cell)
-	if pay != "":
-		_note_undo(rat, cell, "mat", pay)
 	rat.play_action("build", 0.3)
 	tally(rat, "placed")
 	fx.emit("place", Vector3(cell), block)
@@ -1738,8 +1695,6 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		world.set_gate_layer(cell, rat.team)
 	world.set_block(cell, block)
 	_mark_placed(rat, cell)
-	if not replace and not into_gate and not Blocks.is_machine(block):
-		_note_undo(rat, cell, "gadget", g)   # (a swapped-in floor or a gate's insides: no quick undo)
 	if block == Blocks.TNT:
 		tnt[cell] = _tnt_entry(cell, rat.id)
 	elif Blocks.is_placed_trap(block):

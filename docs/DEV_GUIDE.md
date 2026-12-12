@@ -929,6 +929,9 @@ gizmo, violet where it lands).
   the vault (`_bank_chips`, tweened, freed when they land), punches the banker's camera
   (`PlayerController`, 40 ms like a blast) and buzzes their pad. `Hud._on_score_changed` pops the
   scoring team's chip and floats a "+N" stamp off it (one pop, then a fade; no flashing).
+  The chip's number rolls up to the new score (`Hud.roll_scores`, `shown_score`): a steady pace
+  set at each change so any jump takes `Hud.ROLL_TIME` 0.45 s; it rolls down too (a raided vault).
+  Test `score_roll`.
 - **Digging:** each `hit` rings a little higher as the block gives way (cheese +45 % at the last
   hit, others +15 %); the `break` of a cheese block pops and the cheese hops into the digger's
   paws (`_cheese_hop`, only within reach of us).
@@ -958,16 +961,8 @@ prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
   scrabble and dust; on `NetServer.CLIENT_FX`).
 - Tests: `jump_grace`, `mantle_ledges`; `anti_cheat_honest_play` covers the validation.
 
-### 2.11g Undo, starter goals, Underdog and Cheese Rush
+### 2.11g Starter goals, Underdog and Cheese Rush
 
-- **Undo a placement:** `Match._note_undo` records a player's newest placement (`_last_place`: cell,
-  block, "mat" / "gadget", item, time) from `try_place_mat`, `try_place_paint` and `try_place_gadget`
-  (not bots, not the lobby, not a gadget laid into a floor or a gate, not machines). `try_dig` calls
-  `try_undo` after the TNT, decoy, pad and gate rules: digging that same cell within
-  `Config.UNDO_TIME` (3 s), while it still holds the same block (and it is a block a dig could break at all: not a Team
-  Stash), removes it at once and refunds it
-  (fx `undo`: a pop and a puff). One undo per placement; the first placement of a match gets the hand
-  note "Wrong spot? Dig it within 3 s...". No new input and nothing new on the wire.
 - **Starter goals:** `Career.STARTER` (bank a cheese, place something, bonk an enemy) are offered
   while `Career.starter_offered()` (fewer than `STARTER_GAMES` 3 finished matches and not all done).
   `Career.record` marks each one done from the rat's stats and returns `"sticker:starter"` once when
@@ -981,7 +976,7 @@ prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
   `RUSH_AT` match time for `RUSH_TIME` 30 s (`rush_t`; fx `rush` / `rush_end`, toasts);
   `Match._deposit` doubles the cheese banked while `extras.rush_on()`. Both run on the server only;
   clients learn of them from toasts and scores.
-- Tests: `undo_last_place`, `starter_goals`, `underdog_bonus`, `cheese_rush`.
+- Tests: `starter_goals`, `underdog_bonus`, `cheese_rush`.
 
 ### 2.11h Best Delivery card on Results
 

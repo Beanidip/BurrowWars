@@ -122,6 +122,10 @@ var _crosshair: Control
 var _tear: TextureRect             # hit from off to the side: a torn-paper edge on that side, fading (HIT_TEAR_TIME)
 var _tear_t := 0.0
 var _seen_scores: Array[int] = [0, 0]   # the scores last drawn: a rise pops that team's chip and stamps "+N"
+var _rolled: Array[float] = [0.0, 0.0]   # the numbers the scoreboard shows, counting up (or down) to the real scores
+var _roll_to: Array[float] = [0.0, 0.0]  # the score each roll is heading for
+var _roll_rate: Array[float] = [1.0, 1.0] # points per second for the current roll
+const ROLL_TIME := 0.45                  # a score change rolls over about this long, however big it is
 var _style_slot: StyleBox
 var _style_slot_on: StyleBox
 var _cheese_tex: Texture2D
@@ -215,6 +219,8 @@ func _ready() -> void:
 	m.toast.connect(_on_toast)
 	m.fx.connect(_on_hit_fx)
 	_seen_scores = [m.scores[0], m.scores[1]]
+	_rolled = [float(m.scores[0]), float(m.scores[1])]
+	_roll_to = _rolled.duplicate()
 	m.score_changed.connect(_on_score_changed)
 	_build_tear()
 	m.notice.connect(func(rat_id: int, text: String) -> void:   # (a personal message for this rat: its hand note)
@@ -1418,8 +1424,26 @@ func _process(delta: float) -> void:
 		if _back_t >= BACK_HOLD:
 			_back_used = true
 			toggle_gizmo_paths()
+	roll_scores(delta)
 	_process_body(delta)
 	Prof.lap("v.hud", pt)
+
+
+func roll_scores(delta: float) -> void:
+	## The scoreboard's numbers count up to a new score like an odometer, at a
+	## steady pace set when the score changes: a big Scrap Race bank takes the
+	## same ROLL_TIME as a single cheese.
+	for t in 2:
+		var goal := float(m.scores[t])
+		if goal != _roll_to[t]:
+			_roll_to[t] = goal
+			_roll_rate[t] = maxf(absf(goal - _rolled[t]) / ROLL_TIME, 1.0)
+		_rolled[t] = move_toward(_rolled[t], goal, _roll_rate[t] * delta)
+
+
+func shown_score(t: int) -> int:
+	## The number the scoreboard shows for team t right now (rolling toward m.scores[t]).
+	return roundi(_rolled[t])
 
 
 func _process_body(_delta: float) -> void:
@@ -1629,16 +1653,16 @@ func ribbon_text() -> Array:
 			sub = "Ready %d/%d (%s)" % [have, need, _ready_key()]
 		elif mm.theme != "":
 			sub = String(MenagerieSystem.THEMES[mm.theme][0])
-		return ["VAULT %d" % m.scores[0], clock_text(), "%d machines" % mm.autos.size(), sub]
+		return ["VAULT %d" % shown_score(0), clock_text(), "%d machines" % mm.autos.size(), sub]
 	var names: Array = [String(Match.TEAM_NAMES[0]).to_upper(), String(Match.TEAM_NAMES[1]).to_upper()]
 	if m.scrap_race:
 		var bank := mini(rat.scrap_held, rat.scrap) if not m.unlimited() else rat.scrap_held
 		var sub2 := ("bank now: +%d" % bank) if bank > 0 else "mine scrap, bring it home"
-		return ["%s  %d" % [names[0], m.scores[0]], "FIRST TO %d SCRAP" % m.goal, "%s  %d" % [names[1], m.scores[1]],
+		return ["%s  %d" % [names[0], shown_score(0)], "FIRST TO %d SCRAP" % m.goal, "%s  %d" % [names[1], shown_score(1)],
 			"%s  -  value x%.2f" % [sub2, m.multiplier(rat.team)]]
 	if m.capture.on:
-		return ["%s  %d" % [names[0], m.scores[0]], "FIRST TO %d" % m.goal, "%s  %d" % [names[1], m.scores[1]], capture_line()]
-	return ["%s  %d" % [names[0], m.scores[0]], "FIRST TO %d" % m.goal, "%s  %d" % [names[1], m.scores[1]], ""]
+		return ["%s  %d" % [names[0], shown_score(0)], "FIRST TO %d" % m.goal, "%s  %d" % [names[1], shown_score(1)], capture_line()]
+	return ["%s  %d" % [names[0], shown_score(0)], "FIRST TO %d" % m.goal, "%s  %d" % [names[1], shown_score(1)], ""]
 
 
 func capture_line() -> String:
