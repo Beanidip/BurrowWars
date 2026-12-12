@@ -124,6 +124,7 @@ func try_place(rat: Rat, aimed: Vector3i, normal: Vector3i) -> String:
 		return why
 	if start == null:
 		m.world.set_block(cell, Blocks.ZIP_ANCHOR)
+		m._mark_placed(rat, cell)   # (a player's pin: their team's bots leave it, and what it is stuck in, alone)
 		_support[cell] = aimed
 		pending[rat.id] = {"cell": cell, "n": normal, "t": Config.ZIP_PENDING}
 		rat.play_action("build", 0.3)
@@ -136,6 +137,7 @@ func try_place(rat: Rat, aimed: Vector3i, normal: Vector3i) -> String:
 	if not m.unlimited():
 		rat.gadgets["zipline"] = int(rat.gadgets["zipline"]) - 1
 	m.world.set_block(cell, Blocks.ZIP_ANCHOR)
+	m._mark_placed(rat, cell)
 	_support[cell] = aimed
 	pending.erase(rat.id)
 	var line := Line.new()

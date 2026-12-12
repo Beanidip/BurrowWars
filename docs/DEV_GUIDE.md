@@ -902,6 +902,23 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   saves for a jetpack or a Paper Airplane (`pref_gear`, half each), then keeps `BOT_SPRINGS` (2)
   springs while it has `BOT_SPRING_RESERVE` (10) scrap left over (not in a Scrap Race or the
   Menagerie). Tests `bots_plan_with_gizmos`, `bots_use_springs_and_airplane`, `bots_ride_ziplines`.
+- **Bots spare their teammates' work** (`printer2`): one rule, `Match.bot_spares(cell, team)`,
+  kept by `Match.try_dig` (bots only), the wide-dig `_brush`, `try_place_gadget(replace)` (no
+  spring laid into a teammate's floor), `BotPath.diggable` / `_layable` and
+  `BotBrain._diggable` / `_dig`. Spared: anything a teammate player built (`placed_team`, which
+  now includes clothesline pins); the block under it; the block a teammate's gizmo is fixed to
+  (any neighbour that is not a plain material or paint block, e.g. a wall spring, a pin, a
+  paperweight's ceiling); the team's machines; the colony's sentries. A plain wall does not guard
+  the ground beside it. Player paw digs are recorded in `Match.dug_team` (cleared when the cell is
+  filled); bots don't pillar, stair or bridge into a teammate's hole (`BotBrain._may_fill`)
+  unless they have been stuck there (`stuck_count >= 1`), and routes price it at
+  `BotPath.FILL_COST` (40). Test `bots_spare_teammates`.
+- **Straight runs** (`printer2`): `BotBrain._straighten` cuts the grid zig-zag out of a planned
+  route. Every 0.2 s on the ground it heads for the furthest waypoint (up to `STRAIGHT_AHEAD`, 10)
+  that is on its level, reached by plain walking, and in a straight line its body can sweep
+  (`_clear_run` → `BotPath.walk_cell`: open with headroom, a plain floor - no lava, gizmo, pad,
+  trap, water or ladder - and not on the avoid list). `_straight_i` exempts that waypoint from the
+  knocked-off check. Test `bots_walk_straight`.
 - **Recast / navmesh:** looked into on `printer2` and not adopted. A navmesh can't express digging,
   building, team-only passages or one-way drops, and the planners are sliced and cheap. Findings,
   measurements and the options worth trying first: `docs/NAVIGATION_RECAST.md` (rig
@@ -1457,8 +1474,8 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 ### 6.1 Branches and git
 
 - **`printer2`** (cut from `printer` at `e767287`): the review fixes listed in
-  `docs/CODE_REVIEW_PRINTER.md`, plus bots riding their team's clotheslines. `printer` itself is
-  unchanged. Merge `printer2` into `printer` only when asked.
+  `docs/CODE_REVIEW_PRINTER.md`, plus bots riding their team's clotheslines, sparing their
+  teammates' work and walking straight across open ground. `printer` itself is unchanged. Merge `printer2` into `printer` only when asked.
 - `feat/celestial-moon-cheese` (Celestial Moon Cheese) and `chore/fast-check-gate`
   (`tools/check.sh --fast`) are merged into `a1-sauce`.
 - **`feat/clothespin-zipline`** (cut from `a1-sauce` at `a763358`): where the Clothespin Zip-Line
@@ -1485,6 +1502,9 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 ### 6.2 Gotchas
 
 - **Rules added on `printer2`** (see `docs/CODE_REVIEW_PRINTER.md`):
+  - Bots never break, dig out or build over their teammates' work: ask `m.bot_spares(cell, team)`,
+    never `built_by_team` alone (it misses supports, pins, machines and sentries). A new way for
+    a player to put something in the world calls `_mark_placed(rat, cell)` after `set_block`.
   - Anything that moves a rat to base calls `zip.dismount(rat)` first. Zip rider rules are
     checked every tick (`_step_line`), not only at boarding.
   - Pins jam at a block across the twine (`ZiplineSystem._blocked`).
@@ -1555,6 +1575,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Bots that don't wreck their team's builds, and walk straight** (`printer2`): `Match.bot_spares` (builds, their supports and fixings, pins, machines, sentries) used by digging, the wide dig, spring laying and both planners; teammates' dug holes left open unless stuck; straight runs across open ground on planned routes | `match.gd`, `ziplines.gd`, `bot_path.gd`, `bot_brain.gd`, tests `bots_spare_teammates`, `bots_walk_straight` | this commit |
 | **Review fixes and bots on clotheslines** (`printer2`): 22 findings from three reviews of what `printer` added (zip-line riders and twine, fan/arm walls and ceilings, client fan streams, line cap, guard bots, calmer effects, cheaper views), each with a failing-first test; bots ride their team's clotheslines | `docs/CODE_REVIEW_PRINTER.md` | `0bc5efd`..`e50a9e3` |
 | **Free Build Sandbox** (`printer`): a Sandbox Workshop tab and the Sandbox Stamp - machines, nests, special blocks, pickups, a cat's paw, a meteor and the carved props; machines run in Free Build (`MenagerieSystem.live()`). Test `sandbox_free_build`. Not checked by hand in multiplayer | `sandbox.gd`, `menagerie.gd`, `class_defs.gd`, `hud.gd`, `player_controller.gd` | this commit |
 | **Transport gizmos** (`printer`): Desk Fan (wind tunnel for cheese, gliders and rats), Scissor Grabber (catches cheese in front, sets it down behind), Sticky Hand (slaps cheese and airborne rats onto its ledge); all Cheese Express gizmos that reset the Moon Cheese idle timer. `RubeSystem` / `RubeView`, section 2.11b. `Net.PROTOCOL` 22 | `rube.gd`, `rube_view.gd`, `blocks.gd`, `rat.gd`, `match.gd`, `gizmo_models.gd`, `config.gd` (`FAN_*`, `CLAW_*`, `HAND_*`) | this commit |

@@ -126,6 +126,7 @@ var gate_damage: Dictionary = {}
 var _route_alert_t: Dictionary = {}   # team -> match time its next "by your belt" alert may come
 var trap_owner: Dictionary = {}      # Vector3i -> team that placed the trap there
 var placed_team: Dictionary = {}     # Vector3i -> team of the player (not bot) who built the block there
+var dug_team: Dictionary = {}        # Vector3i -> team of the player (not bot) whose paws dug the cell open
 var gizmo_team: Dictionary = {}      # Vector3i -> team of the rat (player or bot) who built a spring / wall spring / conveyor there
 var express_scrap: Array[int] = [0, 0]   # Cheese Express bonus scrap each team has earned this match
 var trap_placer: Dictionary = {}     # Vector3i -> rat id that placed the trap there (who gets the credit)
@@ -407,6 +408,8 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 	trap_owner.erase(cell)
 	trap_placer.erase(cell)
 	placed_team.erase(cell)   # (re-marked straight after when a player built it)
+	if new_id != Blocks.AIR:
+		dug_team.erase(cell)  # (filled in again: nobody's hole any more)
 	gizmo_team.erase(cell)
 	if tele_owner.has(cell):   # a teleporter pad dug up, blown up or built over
 		var owner := int(tele_owner[cell])
@@ -1147,6 +1150,46 @@ func built_by_team(cell: Vector3i) -> int:
 	return int(placed_team.get(cell, -1))
 
 
+const _SIX: Array[Vector3i] = [Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+
+
+func bot_spares(cell: Vector3i, team: int) -> bool:
+	## Whether a bot on `team` must leave the block in `cell` alone - never
+	## break it, dig it out or build a gizmo over it - so players never find
+	## their own bots taking their work apart. That is: anything a teammate
+	## player built; the block anything of theirs rests on (the floor under
+	## their trap, belt, highway or wall); the block their wall-mounted gizmo,
+	## clothesline pin or paperweight hangs from; and the team's machines and
+	## sentries. The one rule BotBrain, BotPath and try_dig all keep.
+	if built_by_team(cell) == team:
+		return true
+	if not placed_team.is_empty():
+		for d: Vector3i in _SIX:
+			var n := cell + d
+			if built_by_team(n) != team:
+				continue
+			if d.y == 1:
+				return true   # (something of theirs stands on it)
+			var nid := world.get_cell(n)
+			if Blocks.mat_of(nid) == "" and not Blocks.is_paint(nid):
+				return true   # (a gizmo of theirs is fixed to it)
+	var mc: Variant = siege.machines.get(cell)
+	if mc != null and int(mc.team) == team:
+		return true
+	return menagerie.on and team == 0 and menagerie.sentries.has(cell)
+
+
+func teammate_dug(cell: Vector3i, team: int) -> bool:
+	## A hole a player on `team` dug on purpose (their shaft, moat or tunnel):
+	## their bots don't fill it in unless they are stuck in it.
+	return int(dug_team.get(cell, -1)) == team
+
+
+func _note_dug(rat: Rat, cell: Vector3i) -> void:
+	if rat != null and not rat.is_bot and world.get_cell(cell) == Blocks.AIR:
+		dug_team[cell] = rat.team
+
+
 func try_dig(rat: Rat, cell: Vector3i) -> bool:
 	if over or rat.stun > 0.0 or rat.dig_cd > cd_slack(rat):
 		return false
@@ -1162,8 +1205,8 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 	var id := world.get_cell(cell)
 	if Blocks.TARGETABLE[id] == 0:
 		return false
-	if rat.is_bot and built_by_team(cell) == rat.team:
-		return false   # (bots never break what their own team's players built)
+	if rat.is_bot and bot_spares(cell, rat.team):
+		return false   # (bots never break what their own team's players built, or what holds it up)
 	rat.dig_cd = rat.dig_interval()
 	rat.play_action("dig", 0.28)
 	if lobby and lobby_props.has(cell):
@@ -1210,7 +1253,8 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 		fx.emit("clang", Vector3(cell), id)
 		return false
 	var power := 99 if free_mode else 1
-	damage_block(rat, cell, power)
+	if damage_block(rat, cell, power):
+		_note_dug(rat, cell)
 	_brush(rat, cell, int(rat.cls["brush"]), power)
 	return true
 
@@ -1229,7 +1273,10 @@ func _brush(rat: Rat, cell: Vector3i, brush: int, power: int) -> void:
 					continue
 				var nid := world.get_cell(c)
 				if nid == Blocks.DIRT or nid == Blocks.GRASS or nid == Blocks.STONE or nid == Blocks.LEAVES:
-					damage_block(rat, c, power)
+					if rat.is_bot and bot_spares(c, rat.team):
+						continue   # (a bot's wide dig never chews a teammate's wall)
+					if damage_block(rat, c, power):
+						_note_dug(rat, c)
 
 
 func damage_block(rat: Rat, cell: Vector3i, power: int, quiet := false) -> bool:
@@ -1597,6 +1644,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		return "A paperweight hangs from a ceiling: aim at the underside of a block"
 	if replace and not _is_floor_material(cell):
 		return "Can't lay that into %s" % Blocks.block_name(old)
+	if replace and rat.is_bot and bot_spares(cell, rat.team):
+		return "A teammate built that"   # (a bot never lays a spring into a teammate's floor)
 	if into_gate:
 		if not Blocks.is_gate(old) or Blocks.gate_team(old) != rat.team:
 			return "Gadgets only go inside your own team's gate"

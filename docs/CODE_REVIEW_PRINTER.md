@@ -84,3 +84,21 @@ block of span. `BotBrain` walks there, hooks on with `try_board`, lets go of con
 `rat.zip >= 0` and picks its path back up on landing. A bot never boards the other team's line,
 and never while hauling the Giant Cheese Wheel (`heavy`). Test `bots_ride_ziplines`: a lava moat
 under the twine, the bot plans the ride, boards and lands past the moat.
+
+## Follow-up: bots that work with their team
+
+After the review, bots were made team-friendly and a little smarter:
+
+- **One rule for what a bot leaves alone:** `Match.bot_spares(cell, team)`. It covers anything a
+  teammate player built, the block it stands on, the block a gizmo or clothesline pin of theirs
+  is fixed to, the team's machines and the colony's sentries. Before this, only the built block
+  itself was spared. A bot could dig the floor out from under a teammate's trap or highway, chew
+  a teammate's wall with a wide dig, lay a spring into a teammate's floor, or break a clothesline
+  pin (pins weren't recorded as player-built at all).
+- **Teammates' holes stay open:** player paw digs are recorded (`Match.dug_team`). Bots don't
+  pillar, stair or bridge into them unless they are stuck there, and planned routes price
+  filling them at 40.
+- **Straight runs:** on a planned route over open ground a bot heads for the furthest waypoint it
+  can walk to in a straight line (up to 10 ahead) instead of stepping along the grid.
+- Tests: `bots_spare_teammates` (also in the fast gate), `bots_walk_straight`.
+

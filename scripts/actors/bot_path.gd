@@ -19,6 +19,7 @@ const AVOID_COST := 25.0    # a cell it got stuck at lately
 const DIG_COST := 3.0       # digging through a block (plus its toughness)
 const PILLAR_COST := 3.5    # building straight up on dirt (out of a hole, up a cliff)
 const BRIDGE_COST := 2.5    # a dirt block laid over a gap to walk across
+const FILL_COST := 40.0     # building into a hole a teammate player dug (their shaft or moat): a last resort
 const SPRING_RIDE_COST := 2.0    # bouncing off a spring already there up onto a ledge
 const SPRING_LAY_COST := 6.0     # laying its own spring into the floor to bounce up a cliff
 const GLIDE_COST := 0.6          # each block flown on the Paper Airplane
@@ -66,6 +67,7 @@ var _lut_team := -1
 var _lut_solid := PackedByteArray()   # 1: solid to this team's rats
 var _lut_cost := PackedFloat32Array() # stepping into it: an enemy trap
 var _lut_pad := PackedFloat32Array()  # standing on it: an enemy sticky pad
+var _lut_plain := PackedByteArray()   # 1: plain ground to walk across (no gizmo, pad or machine)
 var _gates := false                   # gates holding gadgets about (rare: then the slow test)
 var _tele := {}                       # this team's teleporter entrances -> their exits (pads are thin: a rat stands in the pad's cell)
 var _zips := {}                       # this team's clotheslines: a cell to hook on from -> [where it lets go and lands, cost]
@@ -103,12 +105,22 @@ func _prep_lut() -> void:
 	_lut_solid.resize(256)
 	_lut_cost.resize(256)
 	_lut_pad.resize(256)
+	_lut_plain.resize(256)
 	for id in 256:
 		var known := id < Blocks.SOLID.size()
 		_lut_solid[id] = 1 if (known and Blocks.solid_for(id, team)) or not known else 0
 		var trap := known and (Blocks.is_trap(id) or Blocks.is_sticky(id) or Blocks.is_squeaker(id)) and Blocks.trap_team(id) != team
 		_lut_cost[id] = TRAP_COST if trap else 0.0
 		_lut_pad[id] = TRAP_COST if known and Blocks.is_sticky(id) and Blocks.trap_team(id) != team else 0.0
+		_lut_plain[id] = 1 if known and Blocks.SOLID[id] == 1 and not String(Blocks.DEFS[id][5]).begins_with("item:") \
+			and not Blocks.is_machine(id) and id != Blocks.LAVA else 0
+
+
+func _fresh() -> void:
+	## The world's blocks as they are now, for a test made outside a search.
+	_data = m.world.data
+	_gates = not m.world.gates.is_empty()
+	_prep_lut()
 
 
 func _id(c: Vector3i) -> int:
@@ -140,13 +152,30 @@ func _held(c: Vector3i) -> bool:
 	return id == Blocks.LADDER or id == Blocks.WATER or _solid(c + DOWN)
 
 
+func walk_cell(c: Vector3i) -> bool:
+	## Whether a rat walking a straight line may cross c: open with headroom,
+	## plain ground under it (no lava, gizmo, pad or enemy trap), not water or
+	## a ladder, and not a cell it is keeping off.
+	_fresh()
+	if not _clear(c) or not _clear(c + UP) or c.y < 1:
+		return false
+	var id := _id(c)
+	if id != Blocks.AIR or _id(c + UP) == Blocks.WATER:
+		return false   # (anything in the cell itself: a pad, trap, ladder, water...)
+	if _lut_plain[_id(c + DOWN)] == 0:
+		return false
+	return avoid.is_empty() or not avoid.has(c)
+
+
 func diggable(c: Vector3i) -> bool:
 	## Whether this team's bot may dig through c (never a teammate's build).
 	if not VoxelWorld.in_bounds(c) or c.y <= 0:
 		return false
+	if not searching:
+		_fresh()   # (asked between searches: look at the world as it is now)
 	var id := _id(c)
-	if m.built_by_team(c) == team and not (Blocks.is_gate(id) and Blocks.gate_team(id) == team):
-		return false
+	if m.bot_spares(c, team):
+		return false   # (a teammate's build, or what holds one up)
 	if id == Blocks.LAVA or Blocks.HITS[id] <= 0:
 		return false
 	# (never dig open a pocket of lava)
@@ -273,7 +302,7 @@ func advance(slice: int) -> bool:
 			if id == Blocks.LADDER or id == Blocks.WATER:
 				_relax(c, c + UP, gcur + 1.2)
 			elif builds and _solid(c + DOWN):
-				_relax(c, c + UP, gcur + PILLAR_COST)
+				_relax(c, c + UP, gcur + PILLAR_COST + _fill(c))
 		_special_moves(c, gcur)
 	stats[1] += Time.get_ticks_usec() - t0
 	if _reached or _heap.is_empty() or _expanded >= _budget:
@@ -372,7 +401,13 @@ func _layable(c: Vector3i) -> bool:
 	## A floor block a spring can be laid into (as Match allows), outside a base.
 	var id := _id(c)
 	return (id == Blocks.DIRT or id == Blocks.GRASS or id == Blocks.STONE or id == Blocks.BRICK or id == Blocks.ICE) \
-		and not m.world.has_micro(c) and not MapGenerator.in_any_base(c, 0.5)
+		and not m.world.has_micro(c) and not MapGenerator.in_any_base(c, 0.5) and not m.bot_spares(c, team)
+
+
+func _fill(c: Vector3i) -> float:
+	## The extra a route pays to build dirt into c: a lot when a teammate
+	## player dug it open on purpose.
+	return FILL_COST if m.teammate_dug(c, team) else 0.0
 
 
 func _relax(c: Vector3i, nb: Vector3i, base: float, how := "") -> void:
@@ -417,7 +452,7 @@ func _move(c: Vector3i, d: Vector3i) -> Array:
 		if l.y >= 0:
 			return [l, 1.0 + 0.4 * (n.y - l.y)]
 		if builds:
-			return [n, BRIDGE_COST]     # (too far down, or lava: bridge it)
+			return [n, BRIDGE_COST + _fill(n + DOWN)]     # (too far down, or lava: bridge it)
 		return []
 	if _clear(c + UP) and _clear(n + UP) and _held(n + UP):
 		return [n + UP, 1.6]            # hop up a step

@@ -1,11 +1,15 @@
 # Changelog
 
-## Unreleased - review fixes and bots on clotheslines (`printer2`)
+## Unreleased - review fixes and smarter bots (`printer2`)
 
 Full list with reasons: `docs/CODE_REVIEW_PRINTER.md`.
 
 | Change | Files |
 |---|---|
+| Bots never take their team's builds apart: not what a teammate built, the block it stands on, the block a teammate's gizmo or clothesline pin is fixed to, the team's machines or the colony's sentries; their wide dig skips teammates' walls and they never lay a spring into a teammate's floor (one rule, `Match.bot_spares`) | `scripts/match/match.gd`, `scripts/match/ziplines.gd`, `scripts/actors/bot_path.gd`, `scripts/actors/bot_brain.gd` |
+| Bots don't fill in a hole a teammate dug (their shaft, moat or tunnel) unless they are stuck in it; routes avoid it | `scripts/match/match.gd`, `scripts/actors/bot_path.gd`, `scripts/actors/bot_brain.gd` |
+| Bots walk straight across open ground on a planned route instead of zig-zagging along the grid (never over lava, traps, gizmo pads or water) | `scripts/actors/bot_brain.gd`, `scripts/actors/bot_path.gd` |
+| Tests: `bots_spare_teammates`, `bots_walk_straight` | `tests/test_runner.gd` |
 | Bots ride their own team's clotheslines when that is the quicker (or only) way; never the other team's, never with the Giant Cheese Wheel | `scripts/actors/bot_path.gd`, `scripts/actors/bot_brain.gd` |
 | Respawn, send-home and lava send-home take a rat off its line; rider rules are checked every tick (no wheel, no cannon, no printer while riding) | `scripts/match/match.gd`, `scripts/match/ziplines.gd`, `scripts/match/siege.gd` |
 | A block built across a twine jams the pins: riders and cheese drop there instead of passing through (a rat's own Team Gate lets it by) | `scripts/match/ziplines.gd` |

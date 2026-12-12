@@ -49,6 +49,9 @@ var path: Array[Vector3i] = []
 var path_i := 0
 var path_mode := ""
 var path_stuck := 0.0             # seconds without reaching the next cell of the route
+var _straight_i := -1     # the waypoint a straight run across open ground is heading for (the grid zig-zag to it skipped)
+var _straight_t := 0.0    # till it looks for a longer straight run again
+const STRAIGHT_AHEAD := 10  # how many waypoints ahead a straight run may reach
 var want_plan := false
 var plan_cd := 0.0
 var _prog_t := 0.0
@@ -913,7 +916,7 @@ func _vertical(c: Vector3i, dy: float) -> void:
 			return
 		if rat.on_floor:
 			rat.jump_pressed = true
-		elif rat.vel.y < 2.0 and not _solid(c + DOWN) and absf(rat.position.y - floorf(rat.position.y)) > 0.05:
+		elif rat.vel.y < 2.0 and not _solid(c + DOWN) and absf(rat.position.y - floorf(rat.position.y)) > 0.05 and _may_fill(c + DOWN):
 			m.try_place_mat(rat, c + DOWN, "dirt")   # pillar up
 	elif dy < -0.6:
 		var below := c + DOWN
@@ -926,7 +929,7 @@ func _vertical(c: Vector3i, dy: float) -> void:
 func _diggable(c: Vector3i) -> bool:
 	## Whether this bot may dig its way through c (not a teammate's build, not unbreakable).
 	var id := m.world.get_cell(c)
-	if not VoxelWorld.in_bounds(c) or m.built_by_team(c) == rat.team:
+	if not VoxelWorld.in_bounds(c) or m.bot_spares(c, rat.team):
 		return false
 	var own_gate := Blocks.is_gate(id) and Blocks.gate_team(id) == rat.team
 	return Blocks.HITS[id] > 0 or own_gate or id == Blocks.TNT
@@ -955,8 +958,8 @@ func _climb(c: Vector3i, dir: Vector3i) -> bool:
 	if rat.on_floor:
 		rat.jump_pressed = true
 	elif rat.vel.y < 2.0 and not _solid(c + DOWN) and absf(rat.position.y - floorf(rat.position.y)) > 0.05:
-		if m.try_place_mat(rat, c + DOWN, "dirt") != "":
-			return false   # (out of dirt, or not allowed here)
+		if not _may_fill(c + DOWN) or m.try_place_mat(rat, c + DOWN, "dirt") != "":
+			return false   # (out of dirt, not allowed here, or a teammate's shaft)
 	rat.wish = Vector3.ZERO
 	_face(Vector3(dir))
 	return true
@@ -974,7 +977,7 @@ func _step_up(c: Vector3i, dir: Vector3i) -> void:
 			return
 		_dig(ahead + UP)
 		return
-	if not _solid(ahead) and rat.on_floor:
+	if not _solid(ahead) and rat.on_floor and _may_fill(ahead):
 		# nothing to climb onto: build a dirt stair (falls back to walking if refused)
 		if m.try_place_mat(rat, ahead, "dirt") == "":
 			return
@@ -1020,7 +1023,7 @@ func _step_level(dir: Vector3i) -> void:
 	var gap := mode == "home" and not _solid(below) and rat.feet_cell().y >= MapGenerator.GROUND - 1
 	if (_is_lava(below) or chasm) and rat.on_floor and _glide_off(dir, true):
 		return   # (a long way to go and a drop or lava ahead: fly over it)
-	if _is_lava(below) or ((chasm or gap) and rat.on_floor):
+	if _is_lava(below) or ((chasm or gap) and rat.on_floor and _may_fill(below)):
 		m.try_place_mat(rat, below, "dirt")   # bridge hazards, holes and deep drops
 	# a long clear run: dash (bots manage stamina like anyone)
 	var dist := Vector2(target.x - rat.position.x, target.z - rat.position.z).length()
@@ -1063,8 +1066,8 @@ func _dig(c: Vector3i) -> void:
 			if m.try_place_mat(rat, n, "dirt") == "":
 				return
 	var own_gate := Blocks.is_gate(id) and Blocks.gate_team(id) == rat.team
-	if m.built_by_team(c) == rat.team and not own_gate:
-		_start_detour()   # a teammate built that: go round, never through
+	if m.bot_spares(c, rat.team):
+		_start_detour()   # a teammate built that (or it holds their build up): go round, never through
 		return
 	if (Blocks.HITS[id] == 0 and not own_gate and id != Blocks.TNT) or not VoxelWorld.in_bounds(c):
 		_start_detour()
@@ -1072,6 +1075,13 @@ func _dig(c: Vector3i) -> void:
 	_face(Vector3(c) + Vector3(0.5, 0.5, 0.5) - rat.eye())
 	if m.try_dig(rat, c):
 		_dug = true
+
+
+func _may_fill(c: Vector3i) -> bool:
+	## Whether it may build dirt into c: never into a hole a teammate player dug
+	## on purpose (their shaft, moat or tunnel) - unless it has been stuck a
+	## while and that is the only way on.
+	return not m.teammate_dug(c, rat.team) or stuck_count >= 1
 
 
 func _start_detour() -> void:
@@ -1158,6 +1168,7 @@ func _plan() -> void:
 	path = planner.route()
 	path_kinds = planner.kinds.duplicate()
 	path_i = 0
+	_straight_i = -1
 	path_stuck = 0.0
 	if path.is_empty():
 		_random_detour()
@@ -1230,16 +1241,18 @@ func _follow_path(dt: float) -> bool:
 	if path_i >= path.size():
 		path.clear()
 		return false
+	_straighten(c, dt)
 	var w := path[path_i]
 	var how := path_kinds[path_i] if path_i < path_kinds.size() else ""
 	if how != "":
 		return _follow_special(how, c, w, dt)
-	if absi(c.x - w.x) + absi(c.z - w.z) > 2 or c.y - w.y > BotPath.MAX_DROP + 1 or w.y - c.y > 2:
+	var run := path_i == _straight_i
+	if (absi(c.x - w.x) + absi(c.z - w.z) > 2 and not run) or c.y - w.y > BotPath.MAX_DROP + 1 or w.y - c.y > 2:
 		path.clear()      # knocked off it: plan again
 		want_plan = true
 		return false
 	path_stuck += dt
-	if path_stuck > 3.0:
+	if path_stuck > 3.0 + (0.4 * Vector2(w.x - c.x, w.z - c.z).length() if run else 0.0):
 		planner.avoid[w] = 20.0
 		path.clear()
 		want_plan = true
@@ -1276,6 +1289,56 @@ func _follow_path(dt: float) -> bool:
 
 
 # ---------------------------------------------------------------- gizmos and gear on the way
+
+func _straighten(c: Vector3i, dt: float) -> void:
+	## A planned route steps a cell at a time along the grid, so across open
+	## ground it would zig-zag like a staircase. Instead head for the furthest
+	## waypoint ahead it can walk to in a straight line on the same level -
+	## plain floor all the way, nothing in the way, no lava, trap, pad or
+	## water - and walk (or run) there directly.
+	_straight_t -= dt
+	if _straight_t > 0.0 or not rat.on_floor or rat.in_water or rat.on_ladder:
+		return
+	_straight_t = 0.2
+	var last := mini(path.size() - 1, path_i + STRAIGHT_AHEAD)
+	var k := path_i - 1
+	while k + 1 <= last and path[k + 1].y == c.y and (k + 1 >= path_kinds.size() or path_kinds[k + 1] == ""):
+		k += 1
+	for j in range(k, path_i, -1):
+		if absi(path[j].x - c.x) + absi(path[j].z - c.z) < 2:
+			break   # (close enough already: the plain steps do it)
+		if _clear_run(path[j]):
+			path_i = j
+			_straight_i = j
+			path_stuck = 0.0
+			return
+
+
+func _clear_run(w: Vector3i) -> bool:
+	## Whether the rat's body can walk straight from where it stands to the
+	## middle of w: every cell its width sweeps over is open and plainly floored.
+	var a := Vector2(rat.position.x, rat.position.z)
+	var b := Vector2(w.x + 0.5, w.z + 0.5)
+	var d := b - a
+	var n := d.length()
+	if n < 0.01:
+		return true
+	var side := Vector2(-d.y, d.x) / n * (Rat.RADIUS + 0.05)
+	var seen := {}
+	var s := 0.0
+	while true:
+		var p := a + d * minf(s / n, 1.0)
+		for q: Vector2 in [p, p + side, p - side]:
+			var cell := Vector3i(floori(q.x), w.y, floori(q.y))
+			if not seen.has(cell):
+				seen[cell] = true
+				if not planner.walk_cell(cell):
+					return false
+		if s >= n:
+			break
+		s += 0.3
+	return true
+
 
 func _glide_ratio() -> float:
 	## Blocks a Paper Airplane flies forward for each block it sinks, with a

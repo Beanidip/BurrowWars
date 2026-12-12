@@ -20,7 +20,7 @@ const FAST: Array[String] = [
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
 	# pathing
-	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -15362,4 +15362,140 @@ func test_bots_ride_ziplines() -> void:
 			break
 	check(rode, "a bot following it hooks on")
 	check(bot.zip < 0 and bot.position.x > float(ZIP_B.x) - 4.0, "rides to the end and comes down there (x %.1f, the End Anchor at %d)" % [bot.position.x, ZIP_B.x])
+	end(m)
+
+
+func test_bots_spare_teammates() -> void:
+	## Bots never take their own team's players' work apart: not what a
+	## teammate built, not the block it stands on or is fixed to, not a
+	## clothesline pin or the block it is stuck in, not with a wide dig, not by
+	## laying a spring into a teammate's floor. They don't fill a hole a
+	## teammate dug on purpose unless they are stuck in it. Plain walls don't
+	## guard the ground beside them, and the other team's bots get no such
+	## courtesy.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var mate := arena_rat(m, 0, "builder", Vector3(0, 0, 0))
+	mate.gadgets["trap"] = 2
+	mate.mats["stone"] = 10
+	var bot := m.spawn_rat(0, "digger", true)
+	var b := brain_of(m, bot)
+	var foe := m.spawn_rat(1, "digger", true)
+	# the floor under a teammate's trap
+	var trap_at := ARENA + Vector3i(2, 0, 2)
+	check(m.try_place_gadget(mate, trap_at, "trap") == "", "a player sets a trap")
+	var under := trap_at + Vector3i(0, -1, 0)
+	check(m.bot_spares(trap_at, 0) and m.bot_spares(under, 0), "the trap and the floor under it are spared by their team's bots")
+	check(not m.bot_spares(under, 1), "but not by the other team's")
+	check(not b._diggable(under) and not b.planner.diggable(under), "the bot won't dig it, reactive or planned")
+	bot.position = Vector3(trap_at) + Vector3(0.5, 0, -1.5)
+	bot.dig_cd = 0.0
+	check(not m.try_dig(bot, under) and m.world.get_cell(under) == Blocks.STONE, "and Match refuses if it tries")
+	foe.position = bot.position
+	foe.dig_cd = 0.0
+	check(m.try_dig(foe, under), "while an enemy bot digs at it")
+	# a plain wall guards the block it stands on, not the ground beside it
+	var wall := ARENA + Vector3i(-4, 0, 0)
+	mate.position = Vector3(wall) + Vector3(0.5, 0, 2.5)
+	check(m.try_place_mat(mate, wall, "stone") == "", "a player builds a wall block")
+	m.world.set_block(wall + Vector3i(-1, 0, 0), Blocks.DIRT)
+	check(m.bot_spares(wall, 0) and m.bot_spares(wall + Vector3i(0, -1, 0), 0), "the wall and its footing are spared")
+	check(not m.bot_spares(wall + Vector3i(-1, 0, 0), 0), "the dirt beside it is not")
+	# a wide dig next to it leaves the wall alone
+	bot.cls = bot.cls.duplicate()
+	bot.cls["brush"] = 1
+	bot.position = Vector3(wall) + Vector3(-1.5, 0, 1.5)
+	bot.dig_cd = 0.0
+	m.try_dig(bot, wall + Vector3i(-1, 0, 0))
+	check(not m.world.damage.has(wall) and m.world.get_cell(wall) == Blocks.STONE, "a bot's wide dig never chews a teammate's wall")
+	# no spring laid into a teammate's floor
+	var floor_cell := ARENA + Vector3i(-2, -1, -4)
+	m.placed_team[floor_cell] = 0
+	bot.gadgets["spring"] = 1
+	bot.position = Vector3(floor_cell) + Vector3(0.5, 1.0, 0.5)
+	check(m.try_place_gadget(bot, floor_cell, "spring", Vector3(1, 0, 0), -1.0, true) != "" and m.world.get_cell(floor_cell) == Blocks.STONE,
+		"a bot never lays a spring into a teammate's floor")
+	check(not b.planner._layable(floor_cell), "and never plans to")
+	# a hole a teammate dug
+	var hole := ARENA + Vector3i(4, -1, -4)
+	mate.position = Vector3(hole) + Vector3(0.5, 1.0, 1.5)
+	for i in 10:
+		mate.dig_cd = 0.0
+		m.try_dig(mate, hole)
+	check(m.world.get_cell(hole) == Blocks.AIR, "a player digs a hole")
+	check(m.teammate_dug(hole, 0) and not m.teammate_dug(hole, 1), "it is their team's hole")
+	b.stuck_count = 0
+	check(not b._may_fill(hole) and b.planner._fill(hole) >= BotPath.FILL_COST, "their bots won't fill it, and routes price filling it high")
+	b.stuck_count = 1
+	check(b._may_fill(hole), "unless a bot is stuck in it")
+	b.stuck_count = 0
+	m.world.set_block(hole, Blocks.DIRT)
+	check(not m.teammate_dug(hole, 0), "filled in, it is nobody's hole any more")
+	end(m)
+	# a player's clothesline pins, and the blocks they are stuck in
+	m = new_match()
+	zip_yard(m)
+	var builder := arena_rat(m, 0, "scout", Vector3(-1, 0, 4))
+	var line := zip_line(m, builder)
+	for pin: Vector3i in [line.a_cell, line.b_cell]:
+		check(m.built_by_team(pin) == 0 and m.bot_spares(pin, 0), "a player's clothesline pin is theirs")
+	check(m.bot_spares(line.a_cell - line.a_n, 0) and m.bot_spares(line.b_cell - line.b_n, 0), "and so are the blocks the pins are stuck in")
+	check(not m.bot_spares(line.a_cell - line.a_n, 1), "(the other team's bots may still cut it down)")
+	end(m)
+
+
+func test_bots_walk_straight() -> void:
+	## On a planned route over open ground a bot heads straight for the
+	## furthest waypoint it can walk to in a line, instead of zig-zagging a
+	## cell at a time along the grid, and gets there sooner. It never cuts a
+	## corner across lava, an enemy trap, a gizmo pad or a wall.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var bot := m.spawn_rat(0, "scout", true)
+	bot.position = Vector3(ARENA) + Vector3(-5.5, 0, -5.5)
+	bot.gear = "shield"
+	var b := brain_of(m, bot)
+	b.retarget_t = 99.0
+	run(m, 0.3)
+	var goal_cell := ARENA + Vector3i(5, 0, 5)
+	var goal := AABB(Vector3(goal_cell), Vector3(1, 2, 1))
+	var p := BotPath.new(m, 0)
+	b.path = p.find(bot.feet_cell(), goal, 8000)
+	b.path_kinds = p.kinds.duplicate()
+	b.path_i = 0
+	b.path_mode = b.mode
+	b._straight_i = -1
+	b.want_plan = false
+	b.plan_cd = 99.0
+	check(b.path.size() >= 20, "a long diagonal route on the grid (%d steps)" % b.path.size())
+	var diagonal := false
+	var furthest := 0
+	var t := 0.0
+	while t < 8.0:
+		b.retarget_t = 99.0
+		b.plan_cd = 99.0
+		m.step(DT)
+		t += DT
+		diagonal = diagonal or (absf(bot.wish.x) > 0.4 and absf(bot.wish.z) > 0.4)
+		furthest = maxi(furthest, b._straight_i)
+		if goal.has_point(bot.position + Vector3(0, 0.3, 0)):
+			break
+	check(diagonal and furthest >= 6, "it walks the diagonal straight (looked %d waypoints ahead)" % furthest)
+	check(goal.has_point(bot.position + Vector3(0, 0.3, 0)) and t < 4.0, "and gets there in %.1f s" % t)
+	# what a straight run must not cross
+	bot.position = Vector3(ARENA) + Vector3(-5.5, 0, 0.5)
+	bot.vel = Vector3.ZERO
+	var to := ARENA + Vector3i(3, 0, 0)
+	check(b._clear_run(to), "open floor: clear")
+	m.world.set_block(ARENA + Vector3i(-1, -1, 0), Blocks.LAVA)
+	check(not b._clear_run(to), "not over lava")
+	m.world.set_block(ARENA + Vector3i(-1, -1, 0), Blocks.STONE)
+	m.world.set_block(ARENA + Vector3i(0, 0, 0), ClassDefs.gadget_block("trap", 1, Vector3.FORWARD))
+	check(not b._clear_run(to), "not through an enemy trap")
+	m.world.set_block(ARENA + Vector3i(0, 0, 0), Blocks.AIR)
+	m.world.set_block(ARENA + Vector3i(1, -1, 0), Blocks.SPRING)
+	check(not b._clear_run(to), "not over a spring")
+	m.world.set_block(ARENA + Vector3i(1, -1, 0), Blocks.STONE)
+	m.world.set_block(ARENA + Vector3i(2, 1, 0), Blocks.STONE)
+	check(not b._clear_run(to), "not under a low ceiling or into a wall")
 	end(m)
