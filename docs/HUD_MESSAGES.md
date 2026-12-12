@@ -155,6 +155,7 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 | Flight ON - Space up, Ctrl down / Flight off | Pause menu: Flight |
 | (the spectate target) | Pause menu: Spectate |
 | (why Ready was refused, e.g. already voted) | Pause menu: Ready for night |
+| Bonked by <name>! / Snap Trap! / Sticky Trap! / Cheese Decoy! / Paperweight! / Cat paw!  -  (a one-line tip) | You were caught (`Match.got_you`; one per 3 s, never to bots) |
 
 ## Results screen
 
@@ -176,6 +177,12 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 
 Starring an item, Manage Pockets picks and picking a paint colour no longer post a line: the
 star, the pocket card and the colour swatch already show the change.
+
+## Context card hint
+
+| Text | When |
+|---|---|
+| Next: (the next useful thing in this mode, e.g. take your cheese home, steal their wheel, defend the vault) | Aiming at nothing, Quick Tips on (`GoalHint.line`) |
 
 ## Markers and pings
 

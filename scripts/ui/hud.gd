@@ -119,6 +119,8 @@ var _buy_button: Button = null
 var _buy_id := ""
 var _shop_detail: Label
 var _crosshair: Control
+var _tear: TextureRect             # hit from off to the side: a torn-paper edge on that side, fading (HIT_TEAR_TIME)
+var _tear_t := 0.0
 var _style_slot: StyleBox
 var _style_slot_on: StyleBox
 var _cheese_tex: Texture2D
@@ -210,6 +212,8 @@ func _ready() -> void:
 		_click_hint.visible = false
 		_root.add_child(_click_hint)
 	m.toast.connect(_on_toast)
+	m.fx.connect(_on_hit_fx)
+	_build_tear()
 	m.notice.connect(func(rat_id: int, text: String) -> void:   # (a personal message for this rat: its hand note)
 		if rat != null and rat_id == rat.id:
 			_say_note(text))
@@ -911,6 +915,73 @@ func _sync_badges() -> void:
 		rat.gear_cd, lit, false, "", ("x%d" % rat.shrooms) if g == "shroombag" else "")
 
 
+const HIT_TEAR_TIME := 0.6
+
+
+static func hit_side(yaw: float, rel: Vector3) -> int:
+	## Which screen edge a hit from `rel` (attacker minus you) comes from:
+	## 0 ahead (top), 1 right, 2 behind (bottom), 3 left.
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var f := rel.dot(fwd)
+	var s := rel.dot(right)
+	if absf(s) > absf(f):
+		return 1 if s > 0.0 else 3
+	return 0 if f >= 0.0 else 2
+
+
+func _build_tear() -> void:
+	var g := Gradient.new()
+	g.set_color(0, Color(0.62, 0.16, 0.12, 0.55))
+	g.set_color(1, Color(0.62, 0.16, 0.12, 0.0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = 64
+	tex.height = 8
+	_tear = TextureRect.new()
+	_tear.texture = tex
+	_tear.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tear.stretch_mode = TextureRect.STRETCH_SCALE
+	_tear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tear.visible = false
+	_root.add_child(_tear)
+
+
+func _on_hit_fx(kind: String, _pos: Vector3, data: Variant) -> void:
+	## A hit with a source ("hit_from": [victim id, where it came from]) on
+	## this rat: tear the edge of the screen on that side.
+	if kind != "hit_from" or rat == null or not (data is Array) or (data as Array).size() < 2:
+		return
+	if int(data[0]) != rat.id or not (data[1] is Vector3):
+		return
+	var side := hit_side(ctl.yaw, Vector3(data[1]) - rat.position)
+	var vp := _root.size
+	var w := 90.0
+	# the gradient runs left to right (dark at the edge): rotate it to face inward
+	_tear.pivot_offset = Vector2.ZERO
+	match side:
+		3:
+			_tear.rotation = 0.0
+			_tear.position = Vector2(0, 0)
+			_tear.size = Vector2(w, vp.y)
+		1:
+			_tear.rotation = PI
+			_tear.position = Vector2(vp.x, vp.y)
+			_tear.size = Vector2(w, vp.y)
+		0:
+			_tear.rotation = PI / 2.0
+			_tear.position = Vector2(vp.x, 0)
+			_tear.size = Vector2(w, vp.x)
+		_:
+			_tear.rotation = -PI / 2.0
+			_tear.position = Vector2(0, vp.y)
+			_tear.size = Vector2(w, vp.x)
+	_tear.set_meta("side", side)
+	_tear_t = HIT_TEAR_TIME
+	_tear.visible = true
+	_tear.modulate.a = 1.0
+
+
 func _ready_key() -> String:
 	## How to vote Ready (the Menagerie): the use key, except on a controller
 	## with gear worn, where X is the gear and the vote is in the pause menu.
@@ -1378,6 +1449,10 @@ func _process_body(_delta: float) -> void:
 	if _mult2.text != mt2:
 		_mult2.text = mt2
 	_sync_center(get_process_delta_time())
+	if _tear != null and _tear_t > 0.0:
+		_tear_t = maxf(0.0, _tear_t - get_process_delta_time())
+		_tear.modulate.a = _tear_t / HIT_TEAR_TIME   # (a smooth fade, no flash)
+		_tear.visible = _tear_t > 0.0
 	_sync_belt()
 	var cls_name := String(rat.cls["name"])
 	if _status.text != cls_name:
@@ -1457,6 +1532,11 @@ func _process_body(_delta: float) -> void:
 		tt = "Raiding the vault...  %d%%" % int(100.0 * rat.raid_t / Config.RAID_TIME)
 	elif not m.free_mode and m.in_base(rat, 1 - rat.team) and m.cheese_in_vault(1 - rat.team) > 0 and rat.carried < rat.capacity():
 		tt = "A defender is home - the vault is locked while they stand in it"
+	# nothing aimed at: "Next: ..." - the next useful thing in this mode (Quick Tips)
+	var goal := tt == "" and bool(Config.get_value("quick_tips"))
+	if goal:
+		tt = GoalHint.line(m, rat)
+	_target.modulate.a = 0.72 if goal else 1.0
 	if tt.length() > TARGET_MAX:
 		tt = tt.substr(0, TARGET_MAX - 3).strip_edges() + "..."
 	if _target.text != tt:

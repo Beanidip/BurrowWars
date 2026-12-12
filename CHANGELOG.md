@@ -6,6 +6,11 @@ Full list with reasons: `docs/CODE_REVIEW_PRINTER.md`.
 
 | Change | Files |
 |---|---|
+| "Next: ..." on the context card when you aim at nothing: the next useful thing to do in this mode (off with Quick Tips) | `scripts/ui/goal_hint.gd`, `scripts/ui/hud.gd` |
+| A soft gold box round your team's machines you can operate | `scripts/actors/player_controller.gd` |
+| "What got you" hand note when you're bonked, trapped, glued, stunk, squished or pawed, with a tip (one per 3 s, players only) | `scripts/match/match.gd`, `cat_attack.gd`, `paperweights.gd`, `config.gd` |
+| Hit direction: a bonk or machine hit tears the edge of the screen on the side it came from, fading over 0.6 s | `scripts/ui/hud.gd`, `scripts/match/match.gd`, `menagerie.gd` |
+| Tests: `goal_hint_lines`, `got_you_card`, `hit_direction_side` | `tests/test_runner.gd` |
 | Gizmo paths in rainbow chalk: a gizmo in hand shows where it will send a rat (and where a cheese lands, when that differs) before you place it; R (hold View on a controller, or Settings > Show gizmo paths) shows the paths of every placed spring, angle spring, wall spring, belt line, cannon, fan, grabber, sticky hand and your team's printers near you. Worked out by a hidden rat run through the real movement code; depth-tested; drawn by each game from its own world (nothing new on the network) | `scripts/match/gizmo_arcs.gd`, `scripts/match/gizmo_arc_view.gd`, `assets/shaders/rainbow_chalk.gdshader`, `scripts/actors/player_controller.gd`, `scripts/ui/hud.gd`, `scripts/core/inputs.gd`, `scripts/core/config.gd`, `scripts/ui/settings_panel.gd`, `scripts/match/match_view.gd`, `scripts/match/game_session.gd` |
 | Tests: `gizmo_arcs_match_physics`, `gizmo_paths_toggle`; dev rig `tests/dev/arc_shot.tscn` | `tests/test_runner.gd`, `tests/dev/arc_shot.gd` |
 | Bots never take their team's builds apart: not what a teammate built, the block it stands on, the block a teammate's gizmo or clothesline pin is fixed to, the team's machines or the colony's sentries; their wide dig skips teammates' walls and they never lay a spring into a teammate's floor (one rule, `Match.bot_spares`) | `scripts/match/match.gd`, `scripts/match/ziplines.gd`, `scripts/actors/bot_path.gd`, `scripts/actors/bot_brain.gd` |

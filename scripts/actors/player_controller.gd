@@ -97,6 +97,7 @@ var _edges: Array[MeshInstance3D] = []   # +X, -X, +Y, -Y in the square's own pl
 var _edge_weak: StandardMaterial3D
 var _edge_strong: StandardMaterial3D
 var _select_box: MeshInstance3D
+var _use_box: MeshInstance3D       # a soft gold box round something the interact key works on
 var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_for: Blueprint
@@ -146,6 +147,13 @@ func _ready() -> void:
 	_select_box.material_override = _clear_mat(Color(tc.r, tc.g, tc.b, 0.22))
 	_select_box.visible = false
 	add_child(_select_box)
+	_use_box = MeshInstance3D.new()
+	_use_box.mesh = BoxMesh.new()
+	_use_box.material_override = _clear_mat(Color(1.0, 0.82, 0.3, 0.2))
+	_use_box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_use_box.scale = Vector3.ONE * 1.08
+	_use_box.visible = false
+	add_child(_use_box)
 	_ghost = MeshInstance3D.new()
 	_ghost_mat = _clear_mat(Color(0.5, 1.0, 0.5, 0.35))
 	_ghost.material_override = _ghost_mat
@@ -1254,6 +1262,15 @@ func painting() -> bool:
 	return selected_mat >= ClassDefs.MATS.size()
 
 
+func usable(at: Dictionary) -> bool:
+	## Does the interact key do something with this block? (one of your team's
+	## siege machines, to operate it or climb into its barrel)
+	if at.is_empty() or not Blocks.is_machine(int(at["id"])):
+		return false
+	var mc: Variant = m.siege.machines.get(Vector3i(at["cell"]))
+	return mc != null and ((mc as SiegeSystem.Machine).team == rat.team or m.lobby)
+
+
 func _interact() -> void:
 	if rat.operating != -1:
 		m.siege.release(rat)
@@ -1747,6 +1764,7 @@ func _update_tool_visuals() -> void:
 	GizmoArcView.preview = {}
 	_highlight.visible = false
 	_select_box.visible = false
+	_use_box.visible = false
 	_ghost.visible = false
 	var mc := machine()
 	if mc != null:
@@ -1774,6 +1792,9 @@ func _update_tool_visuals() -> void:
 			tool_text = "Chisel  -  LMB carve, RMB add %s  (%.2f blocks of it spare)" % [mat, float(m._micro_available(rat, mat)) / 343.0]
 	if aim.is_empty():
 		return
+	if usable(aim):
+		_use_box.visible = true
+		_use_box.position = Vector3(Vector3i(aim["cell"])) + Vector3(0.5, 0.5, 0.5)
 	# thin team-coloured square on the targeted face (microvoxel-sized for the chisel)
 	var n := Vector3(Vector3i(aim["normal"]))
 	var s := 1.0

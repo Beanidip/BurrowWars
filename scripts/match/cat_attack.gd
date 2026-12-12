@@ -143,6 +143,7 @@ func squish(r: Rat) -> void:
 	m.tally(r, "bonked")
 	m.count(r, "squished")
 	m.fx.emit("squish", r.position, r.id)
+	m.got_you(r, "Cat paw!", "run from the big shadow on the ground")
 
 
 func is_squished(r: Rat) -> bool:

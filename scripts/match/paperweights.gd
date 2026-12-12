@@ -183,6 +183,7 @@ func _squish(w: Weight, r: Rat) -> void:
 	if not m.menagerie.on:
 		m.knock_loose(r)   # (one cheese, or the Giant Wheel, squished loose)
 	m.fx.emit("squish", r.position, r.id)     # (the Cat Attack's flat squish: the sprite lies flat)
+	m.got_you(r, "Paperweight!", "look up: they hang under ceilings")
 	m.fx.emit("paperweight_hit", r.center(), "rat")
 	if placer != null:
 		m.tally(placer, "traps")

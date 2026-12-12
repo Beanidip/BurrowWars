@@ -13,6 +13,7 @@ const GATE_HP := 10              # wrecking-ball hits to break a team gate; a TN
 const CRANE_MIN_SPEED := 2.4     # the ball must be moving at least this fast to count as a hit
 const RAID_TIME := 3.0           # seconds inside the enemy base to lift one banked cheese
 const BONK_COOLDOWN := 2.0
+const GOT_YOU_GAP := 3.0        # "what got you" hand notes: at most one per rat this often (seconds)
 const BONK_RANGE := 2.4
 const LOBBY_LAUNCH := 2.0          # bonks and cannonballs fling rats this much harder in the lobby playground
 const BONK_PICKUP_LOCK := 2.0

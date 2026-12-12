@@ -150,6 +150,7 @@ var team_bank: Array[Dictionary] = [{"scrap": 0, "dirt": 0, "stone": 0, "ice": 0
 var lava: LiquidFlow
 var water: LiquidFlow
 var over := false
+var _got_t := {}                   # (authority) rat id -> match time of its last "what got you" note
 var bots_paused := false            # the admin panel froze the bots (AdminTools "bots")
 var winner := -1
 var end_note := ""                  # why it ended, for the results screen ("An admin ended the match.", the Menagerie's last word)
@@ -739,6 +740,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 	r.step(dt)
 	if not replica and was_slow <= 0.0 and r.slow > 0.0 and Blocks.is_sticky(world.block_at(r.position + Vector3(0, 0.2, 0))):
 		fx.emit("sticky_snag", r.position, r.id)   # (a wet splat: an enemy Sticky Trap has them)
+		got_you(r, "Sticky Trap!", "glue slows you: jump or dash out of it")
 	if replica:
 		if remote != null:   # the server plays these for everyone
 			for kind: String in _motion_fx(r):
@@ -1039,6 +1041,7 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 			r.vel = Vector3(0, 4.0, 0)
 			knock_loose(r)
 			fx.emit("trap", r.position, null)
+			got_you(r, "Snap Trap!", "watch for the little lids, or dig them out")
 	if r.carried > 0 and not free_mode and not capture.on and in_base(r):
 		_deposit(r)
 	if scrap_race and r.scrap_held > 0 and in_base(r) and not setup_phase.active:
@@ -2271,6 +2274,8 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		var n := mini(target.scrap_held, maxi(Config.SCRAP_DROP_MIN, ceili(target.scrap_held * Config.SCRAP_BONK_SHARE)))
 		drop_scrap(target, n, Config.BONK_PICKUP_LOCK)
 	fx.emit("bonk", target.position, null)
+	fx.emit("hit_from", target.position, [target.id, rat.position])
+	got_you(target, "Bonked by %s!" % rat.display_name, "bonk first, or dash away when they close in")
 	return true
 
 
@@ -2512,6 +2517,7 @@ func _dig_decoy(rat: Rat, cell: Vector3i, id: int) -> void:
 	count(placer, "baited")
 	rat.vel = Vector3(rat.vel.x * 0.2, 3.5, rat.vel.z * 0.2)
 	fx.emit("decoy", Vector3(cell), null)
+	got_you(rat, "Cheese Decoy!", "fake cheese in enemy ground: it shines a bit too much")
 	toast.emit("%s dug into your Cheese Decoy. Pee-yew!" % rat.display_name, Blocks.trap_team(id))   # (the decoy's own team only)
 
 
@@ -3204,6 +3210,18 @@ func use_ability(rat: Rat, slot: int, aim: Dictionary = {}) -> String:
 	rat.play_action("use", 0.4)
 	fx.emit("ability", rat.position, ab[0])
 	return ""
+
+
+func got_you(r: Rat, what: String, tip: String) -> void:
+	## "What got you": a hand note for the player who was just caught, naming
+	## what did it and how to avoid it next time. At most one every
+	## GOT_YOU_GAP seconds, so a pile-up reads as one note.
+	if r == null or r.is_bot or lobby or free_mode or over or r is Automaton:
+		return
+	if time - float(_got_t.get(r.id, -99.0)) < Config.GOT_YOU_GAP:
+		return
+	_got_t[r.id] = time
+	tell(r, "%s  -  %s" % [what, tip])
 
 
 func tell(r: Rat, text: String) -> void:

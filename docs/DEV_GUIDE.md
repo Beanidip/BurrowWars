@@ -905,6 +905,24 @@ gizmo, violet where it lands).
   speeds a running rat; a clothesline is its own line).
 - Tests `gizmo_arcs_match_physics`, `gizmo_paths_toggle` (FAST); rig `tests/dev/arc_shot.tscn`.
 
+### 2.11d Knowing what to do next (`scripts/ui/goal_hint.gd`, `GoalHint`)
+
+- **"Next: ..." on the context card:** when the crosshair is on nothing, `Hud` asks
+  `GoalHint.line(m, rat)` for the next useful thing in this mode (Cheese Race, Scrap Race, Capture
+  the Cheese, Menagerie day / night, the Setup Phase) and what you carry. Drawn a little faded so
+  it reads as a hint. Off with Quick Tips; none in Free Build, the lobby or the tutorial.
+- **Use box:** a soft gold box (`PlayerController._use_box`) round anything the interact key
+  works on (`PlayerController.usable`: your team's siege machines); the card's pill already names
+  the key.
+- **"What got you":** `Match.got_you(rat, what, tip)` sends the caught player a hand note naming
+  it and how to avoid it (bonk, Snap Trap, Sticky Trap, Cheese Decoy, Paperweight, cat paw). At
+  most one per `Config.GOT_YOU_GAP` seconds per rat; never to bots. Uses the existing personal
+  note path (`Match.tell`), so nothing new goes over the network.
+- **Hit direction:** a bonk or a machine's hit emits fx `hit_from` `[victim id, source]`; the
+  victim's `Hud` tears the screen edge on that side (`Hud.hit_side`, 0 ahead, 1 right, 2 behind,
+  3 left), fading smoothly over `HIT_TEAR_TIME` (0.6 s), no flash.
+- Tests `goal_hint_lines`, `got_you_card`, `hit_direction_side` (FAST).
+
 ### 2.12 Bots
 
 - `BotBrain` (`scripts/actors/bot_brain.gd`): looks at the cells around its feet and picks a move
