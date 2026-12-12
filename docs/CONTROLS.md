@@ -356,6 +356,7 @@ button list.
 | Sprint on / off (Auto-Sprint is off by default) | Caps Lock | tap L3 |
 | Ground Slam | Space, Space, Space: jump, double jump, then jump again in mid-air | A, A, A |
 | First / third person | V | R3 |
+| Lighter out / away (Photo graphics, first person; for show) | L | not bound (bind it in Esc > Controls) |
 | Camera distance | Alt + mouse wheel | - |
 | Respawn at base | Ctrl + K | pause menu |
 

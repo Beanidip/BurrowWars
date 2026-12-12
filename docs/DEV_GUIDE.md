@@ -1075,9 +1075,11 @@ swaps key names for buttons.
 `high` elsewhere; PBR terrain and props, filmic environment per arena mood, 3D fur rats, weather.
 Everything about it is in `docs/PHOTOREALISM.md`: `PhotoLook`, `PhotoTex`, `PhotoWeather`,
 `RatBody`, the `*_photo` shaders and `tools/make_pbr_textures.py`; the sculpted rat, hands, cheese,
-Moon Cheese, Spring and pick come from `tools/blender/make_photo_models.py` as
+Moon Cheese, Spring, pick, wrench and lighter come from `tools/blender/make_photo_models.py` as
 `assets/photo/models/*.glb`, read through `PhotoModels`, with `PhotoProps` standing the sculpted
-Spring on its blocks). Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
+Spring on its blocks; the first-person hands are `PhotoHands`: sculpted from a reference photo and
+textured with it, three poses, the pick or brass wrench in the right fist, and a flip lighter in
+the left on **L** (`lighter` action, client-side and for show). Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
 range, eye lights, plus the budget keys:
 
 | Key | Papercraft / Lite / Smooth | Potato | Read by |

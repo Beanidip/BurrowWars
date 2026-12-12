@@ -24,6 +24,9 @@ import bpy  # (first: it puts bmesh and mathutils on the path)
 import bmesh
 from mathutils import Matrix, Vector, noise
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hand_ref as H   # noqa: E402  (the first-person hand's landmarks, read off the reference photo)
+
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "assets/photo/models"
 PREVIEW = sys.argv[2] if len(sys.argv) > 2 else ""
 
@@ -403,59 +406,164 @@ def rat_eyes():
 
 # --------------------------------------------------------------------------- first-person hands
 
+HAND_POSES = {
+    # how far each finger bends at its knuckle and two joints (radians), flat on a table = 0
+    "hand": {"index": (0.16, 0.3, 0.2), "middle": (0.2, 0.34, 0.22), "ring": (0.22, 0.36, 0.24), "pinky": (0.26, 0.4, 0.26), "thumb": (0.1, 0.18, 0.12)},
+    # a fist round a handle (the pick, the wrench)
+    "hand_grip": {"index": (0.95, 1.3, 0.7), "middle": (1.0, 1.32, 0.72), "ring": (1.02, 1.34, 0.72), "pinky": (1.05, 1.36, 0.75), "thumb": (0.45, 0.6, 0.45)},
+    # wrapped round something flat that lies on the palm (the lighter)
+    "hand_hold": {"index": (0.3, 1.7, 1.0), "middle": (0.3, 1.75, 1.0), "ring": (0.32, 1.75, 1.0), "pinky": (0.36, 1.75, 1.0), "thumb": (0.3, 0.45, 0.3)},
+}
+
+
+def _finger(name):
+    pts, r0, r1 = H.FINGERS[name]
+    return [Vector((x, 0.0, z)) for (x, z) in (H.to_model(q) for q in pts)], r0 * H.SCALE, r1 * H.SCALE
+
+
+def curl(ob, pose):
+    """Bend a flat hand's fingers at their joints (pose: finger -> the three
+    angles). Every vertex follows the finger it lies along; the palm stays."""
+    fingers = []
+    for name in H.ORDER:
+        m, r0, _r1 = _finger(name)
+        seg = [m[i + 1] - m[i] for i in range(4)]
+        ln = [q.length for q in seg]
+        fingers.append((name, m, seg, ln, [0.0, ln[0], ln[0] + ln[1], ln[0] + ln[1] + ln[2]], r0))
+    up = Vector((0, 1, 0))
+    for v in ob.data.vertices:
+        p = Vector((v.co.x, v.co.z, -v.co.y))
+        q = Vector((p.x, 0.0, p.z))
+        best = None
+        for (name, m, seg, ln, cum, r0) in fingers:
+            for i in range(4):
+                k = (q - m[i]).dot(seg[i]) / (ln[i] * ln[i])
+                k = min(max(k, -1.0 if i == 0 else 0.0), 1.0 if i < 3 else 2.5)
+                d = (q - (m[i] + seg[i] * k)).length
+                if best is None or d < best[0]:
+                    best = (d, name, cum[i] + k * ln[i], m, seg, cum, r0)
+        d, name, t, m, seg, cum, r0 = best
+        if d > r0 * 1.7:
+            continue
+        ease = r0 * 0.9
+        for j in (2, 1, 0):
+            w = smoothstep(cum[j] - ease, cum[j] + ease, t)
+            if w > 0.0:
+                p = m[j] + Matrix.Rotation(pose[name][j] * w, 3, up.cross(seg[j].normalized())) @ (p - m[j])
+        v.co = (p.x, -p.z, p.y)
+    ob.data.update()
+
+
+def hand_uv(ob, palm_too=True):
+    """Wrap the photograph round the flat hand: looked at from above, every
+    point takes the photo's pixel over it (hand_ref.to_uv); faces that look
+    down take the palm half of the atlas instead."""
+    me = ob.data
+    uv = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        palm = palm_too and poly.normal.z < -0.3
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            u, w = H.to_uv(co.x, -co.y, palm)
+            uv.data[li].uv = (u, 1.0 - w)
+
+
+def clone(ob, name):
+    c = ob.copy()
+    c.data = ob.data.copy()
+    c.name = name
+    c.data.name = name
+    bpy.context.scene.collection.objects.link(c)
+    return c
+
+
 def rat_hand():
-    """The player's own right hand, as the first-person view holds it (the
-    paw's space: x across, y up, the fingers reach forward along -z; the left
-    hand is this one mirrored). A rat's hand: a narrow pink palm with pads
-    under it, four long knuckled fingers curled a little, a stub of a thumb
-    on the inside, small pale claws; short fur over the back of the hand
-    runs up into a furred forearm. Returns [hand, hand_claws, forearm]."""
+    """The player's own right hand, built over the reference photograph
+    (hand_ref.py: the same landmarks cut the texture, so the photo wraps it).
+    The paw's space: x across, y up, the fingers reach forward along -z, the
+    wrist at z = hand_ref.WRIST_Z; the left hand is this one mirrored.
+    Sculpted flat like the photo, given its UVs there, then bent into three
+    poses: `hand` (open, relaxed), `hand_grip` (a fist round a handle),
+    `hand_hold` (wrapped round something flat). Each has its nails
+    (`*_claws`); `forearm` carries on up the arm under shell fur."""
     bm = bmesh.new()
-    claws = bmesh.new()
-    ellipsoid(bm, (0, 0.0, -0.012), (0.049, 0.021, 0.05))               # palm
-    ellipsoid(bm, (0, -0.002, 0.04), (0.037, 0.025, 0.04))              # wrist
-    ellipsoid(bm, (0.0, 0.012, -0.03), (0.04, 0.012, 0.026))            # the knuckle ridge
-    for (x, z) in ((-0.026, -0.036), (0.0, -0.042), (0.026, -0.036), (-0.02, 0.012), (0.022, 0.014)):
-        ellipsoid(bm, (x, -0.018, z), (0.014, 0.01, 0.015), seg=10)     # palm pads
-    fingers = [(-0.034, -0.2, 0.07), (-0.0115, -0.06, 0.088), (0.0115, 0.06, 0.086), (0.034, 0.2, 0.068)]
-    for (x, splay, length) in fingers:
-        at = Vector((x, 0.004, -0.05))
-        curl = 0.12
-        rad = 0.0118
-        for j, part in enumerate((0.42, 0.33, 0.25)):
-            d = Vector((math.sin(splay) * math.cos(curl), -math.sin(curl), -math.cos(splay) * math.cos(curl)))
-            nxt = at + d * length * part
-            ellipsoid(bm, at, (rad * 1.08, rad * 1.08, rad * 1.08), seg=10)       # the knuckle
-            capsule(bm, at, nxt, rad, rad * 0.86, seg=10, rings=5)
-            at = nxt
-            rad *= 0.86
-            curl += 0.34 + 0.08 * j
-        d = Vector((math.sin(splay) * math.cos(curl), -math.sin(curl), -math.cos(splay) * math.cos(curl)))
-        ellipsoid(bm, at + Vector((0, -0.004, 0.002)), (rad * 1.1, rad * 0.9, rad * 1.25), seg=10)   # the fingertip pad
-        root = at + Vector((0, 0.0045, 0)) - d * 0.005                             # the nail bed, on top of the fingertip
-        mid = root + d * 0.017
-        d2 = Vector((d.x, d.y - 0.7, d.z)).normalized()
-        capsule(claws, root, mid, 0.0052, 0.0036, seg=8, rings=3)
-        capsule(claws, mid, mid + d2 * 0.014, 0.0036, 0.0008, seg=8, rings=3)       # (it hooks down to a point)
-    a = Vector((-0.046, -0.004, -0.008))
-    b = a + Vector((-0.55, -0.25, -0.75)).normalized() * 0.03
-    capsule(bm, a, b, 0.0115, 0.009, seg=10, rings=5)                    # the thumb: hardly more than a nub
-    td = (b - a).normalized()
-    capsule(claws, b + Vector((0, 0.003, 0)) - td * 0.003, b + Vector((0, 0.003, 0)) + td * 0.008, 0.0042, 0.0022, seg=8, rings=3)   # (with a flat little nail)
-    hand = fuse(new_obj("hand", bm), 0.0026, smooth=4, target=3000, factor=0.5)
-    for (x, splay, length) in fingers:                                   # the creases behind the knuckles
-        stroke(hand, (x, 0.017, -0.048), 0.008, 0.0015)
+    wx, wz = H.to_model(H.WRIST[0])
+    wr = H.WRIST[1] * H.SCALE
+    for name in H.ORDER:
+        m, r0, r1 = _finger(name)
+        for i in range(3):
+            ra = r0 + (r1 - r0) * i / 3.0
+            rb = r0 + (r1 - r0) * (i + 1) / 3.0
+            capsule(bm, m[i], m[i + 1], ra * 0.95, rb * 0.95, seg=12, rings=6)
+            if i > 0:
+                ellipsoid(bm, m[i] + Vector((0, ra * 0.14, 0)), (ra * 1.03, ra * 0.98, ra * 1.06), seg=12)   # a knuckle
+        back = (m[2] - m[3]).normalized()
+        ellipsoid(bm, m[3] + back * r1 * 0.5 + Vector((0, -r1 * 0.32, 0)), (r1 * 0.97, r1 * 0.8, r1 * 1.25), seg=12)   # the fingertip's pad
+        to = Vector(((m[0].x + 2.0 * wx) / 3.0, -0.003, (m[0].z + 2.0 * wz) / 3.0))
+        capsule(bm, m[0] + Vector((0, 0.002, 0)), to, r0 * 1.08, wr * 0.55, seg=12, rings=6)                  # its bone back to the wrist
+        ellipsoid(bm, m[0] + Vector((0, 0.004, 0)), (r0 * 1.15, r0 * 1.0, r0 * 1.22), seg=12)                # the big knuckle
+        if name != "thumb":
+            ellipsoid(bm, m[0] + Vector((0, -r0 * 1.0, 0.006)), (r0 * 1.0, r0 * 0.62, r0 * 1.15), seg=10)     # the pad under it
+    for (c, r) in H.PALM:
+        x, z = H.to_model(c)
+        ellipsoid(bm, (x, -0.003, z), (r * H.SCALE * 0.97, 0.017, r * H.SCALE * 0.97))
+    ax, az = H.to_model(H.ARM[1][0])
+    arm = (Vector((ax, 0.0, az)) - Vector((wx, 0.0, wz))).normalized()      # which way the arm leaves the wrist
+    a0 = Vector((wx, -0.004, wz))
+    capsule(bm, a0, a0 + arm * 0.075 + Vector((0, -0.01, 0)), wr * 0.95, wr * 1.04, seg=16, rings=6)
+    for (x, z) in ((wx - 0.018, wz - 0.012), (wx + 0.02, wz - 0.014)):
+        ellipsoid(bm, (x, -0.02, z), (0.017, 0.011, 0.02), seg=10)                                        # the heel pads
+    hand = fuse(new_obj("hand", bm), 0.0019, smooth=4, target=5600, factor=0.5)
+    for v in hand.data.vertices:                 # (a hand is flatter than it is wide; the fingers stay round)
+        z = -v.co.y
+        v.co.z *= 1.0 - 0.3 * smoothstep(-0.075, -0.035, z)
+    hand.data.update()
+    pads = [Vector((m.x, 0.0, m.z)) for m in (_finger(n)[0][3] for n in H.ORDER)] + [_finger(n)[0][0] + Vector((0, 0, 0.006)) for n in H.ORDER[:4]]
+    pads += [Vector((wx - 0.018, 0.0, wz - 0.012)), Vector((wx + 0.02, 0.0, wz - 0.014))]
+
+    def skin(p, n):
+        if n.y > -0.3:
+            return (1.0, 1.0, 1.0)
+        near = min((Vector((p.x, 0.0, p.z)) - q).length for q in pads)
+        k = 1.0 - smoothstep(0.004, 0.012, near)
+        return (1.0, 1.0 - 0.16 * k, 1.0 - 0.14 * k)      # (the pads: a deeper pink)
+
+    paint(hand, skin)
+    hand_uv(hand)
     give(hand, material("skin", (0.82, 0.6, 0.57), 0.5))
-    cl = new_obj("hand_claws", claws)
-    cl = fuse(cl, 0.0012, smooth=2, target=520, factor=0.5)
-    give(cl, material("claw", (0.9, 0.86, 0.78), 0.35))
+    nb = bmesh.new()
+    for (name, bed, tip, half) in H.nails():
+        m, r0, r1 = _finger(name)
+        b = H.to_model(bed)
+        t = H.to_model(tip)
+        n0 = len(nb.verts)
+        y0 = r1 * 0.5
+        capsule(nb, (b[0], y0, b[1]), (t[0], y0, t[1]), half * H.SCALE, half * H.SCALE * 0.42, seg=10, rings=6)
+        for v in list(nb.verts)[n0:]:            # (a nail is a curved plate, not a rod)
+            v.co.z = y0 + (v.co.z - y0) * 0.5
+    nails = new_obj("hand_claws", nb)
+    nails.modifiers.new("tri", "TRIANGULATE")
+    bake(nails)
+    for poly in nails.data.polygons:
+        poly.use_smooth = True
+    paint(nails, lambda p, n: (1.0, 1.0, 1.0))
+    hand_uv(nails, False)
+    give(nails, material("claw", (0.9, 0.86, 0.78), 0.35))
     fm = bmesh.new()
-    capsule(fm, (0, -0.004, 0.03), (0, -0.075, 0.42), 0.039, 0.062, seg=16, rings=10)
-    ellipsoid(fm, (0.0, 0.009, 0.004), (0.041, 0.014, 0.036))           # short fur over the back of the hand
-    arm = fuse(new_obj("forearm", fm), 0.006, smooth=8, target=520)
-    paint(arm, lambda p, n: (0.2 + 0.7 * smoothstep(0.0, 0.2, p.z), 0.0, 0.0))
-    give(arm, material("fur", (0.42, 0.31, 0.2), 0.8))
-    return [hand, cl, arm]
+    capsule(fm, a0 + arm * 0.004, Vector((wx + arm.x * 0.3, -0.07, wz + 0.4)), wr * 1.1, 0.054, seg=16, rings=10)   # (a touch wider than the hand's own wrist: the fur covers the join)
+    forearm = fuse(new_obj("forearm", fm), 0.006, smooth=8, target=520)
+    paint(forearm, lambda p, n: (0.22 + 0.68 * smoothstep(wz + 0.01, wz + 0.2, p.z), 0.0, 0.0))
+    give(forearm, material("fur", (0.6, 0.52, 0.45), 0.8))
+    out = []
+    for pose in ("hand_grip", "hand_hold"):
+        h2 = clone(hand, pose)
+        n2 = clone(nails, pose + "_claws")
+        curl(h2, HAND_POSES[pose])
+        curl(n2, HAND_POSES[pose])
+        out += [h2, n2]
+    curl(hand, HAND_POSES["hand"])
+    curl(nails, HAND_POSES["hand"])
+    return [hand, nails, forearm] + out
 
 
 # --------------------------------------------------------------------------- cheese
@@ -674,6 +782,90 @@ def pickaxe():
     return out
 
 
+OLD_BRASS = (0.7, 0.54, 0.25)
+STEEL = (0.66, 0.66, 0.64)
+
+
+def wrench():
+    """An adjustable wrench in old cast brass (origin = the grip, the handle
+    runs up +y, the broad face looks along z): a flanged handle with a hanging
+    ring, a head with a fixed hooked jaw, a sliding jaw and its worm screw."""
+    bm = bmesh.new()
+    t = 0.0062
+    box(bm, (-0.012, -0.105, -t * 0.55), (0.012, 0.125, t * 0.55), bevel=0.002)                               # the web
+    for sx in (-1.0, 1.0):                                                                                   # its two flanges, wider at the head
+        tube(bm, [(sx * (0.012 + 0.005 * k), -0.105 + 0.235 * k, 0.0) for k in (0.0, 0.25, 0.5, 0.75, 1.0)], t, seg=8)
+    tube(bm, [(0.019 * math.cos(i / 20 * math.tau), -0.123 + 0.019 * math.sin(i / 20 * math.tau), 0.0) for i in range(21)], t * 1.05, seg=8)   # the ring
+    box(bm, (-0.03, 0.116, -t), (0.036, 0.134, t), bevel=0.003)                                              # the head: under the worm
+    box(bm, (-0.03, 0.116, -t), (-0.018, 0.178, t), bevel=0.003)                                             # its left post
+    box(bm, (0.013, 0.116, -t * 1.12), (0.037, 0.25, t * 1.12), bevel=0.004)                                 # the fixed jaw's spine
+    box(bm, (-0.03, 0.166, -t), (0.036, 0.18, t), bevel=0.003)                                               # the slide the jaw rides on
+    tube(bm, [(0.027, 0.238, 0.0), (0.023, 0.262, 0.0), (0.009, 0.276, 0.0), (-0.004, 0.273, 0.0)], [0.0115, 0.0105, 0.0085, 0.0058], seg=8)   # the hook
+    box(bm, (-0.03, 0.178, -t * 0.9), (-0.008, 0.236, t * 0.9), bevel=0.003)                                 # the sliding jaw
+    tube(bm, [(-0.029, 0.192, 0.0), (-0.04, 0.192, 0.0)], 0.0042, seg=8)                                      # its pin
+    tube(bm, [(-0.002, 0.136 + 0.003 * i, 0.0) for i in range(11)], [0.0108 if i % 2 == 0 else 0.0074 for i in range(11)], seg=12)   # the worm
+    ob = fuse(new_obj("wrench", bm), 0.0015, smooth=2, target=5200, factor=0.4)
+
+    def patina(p, n):
+        k = 0.5 + 0.5 * noise.noise(p * 70.0)
+        worn = smoothstep(0.35, 0.8, k) * 0.5 + 0.5 * abs(n.z)       # the faces polish, the pits and edges stay dark
+        return tuple(OLD_BRASS[i] * (0.55 + 0.5 * worn) * (1.0, 0.98, 0.9)[i] for i in range(3))
+
+    return give(tint(ob, patina), material("brass_old", OLD_BRASS, 0.42, 1.0))
+
+
+LIGHTER_W = 0.0265      # half the lighter's width
+LIGHTER_D = 0.009       # half its depth
+LIGHTER_HINGE = (-LIGHTER_W, 0.021, 0.0)
+LIGHTER_WICK = (-0.003, 0.05, 0.0)
+
+
+def lighter():
+    """A flip-top lighter in brushed steel (origin = the middle of the grip, y
+    up, x across, the front looks along z): `lighter_body` the case,
+    `lighter_insert` the chimney with its holes, the flint wheel and the wick,
+    `lighter_lid` the cap (its origin is the hinge: turn it about z to open)."""
+    w, d = LIGHTER_W, LIGHTER_D
+    out = []
+    bm = bmesh.new()
+    box(bm, (-w, -0.038, -d), (w, 0.02, d), bevel=0.0035)
+    body = new_obj("lighter_body", bm)
+    bm = bmesh.new()
+    box(bm, (-w + 0.002, 0.012, -d + 0.0015), (w - 0.002, 0.0215, d - 0.0015), bevel=0.001)               # the insert, just proud of the case
+    box(bm, (-0.017, 0.02, -0.0062), (0.009, 0.045, 0.0062), bevel=0.0025)                                 # the chimney
+    for (x, y) in ((-0.012, 0.027), (-0.004, 0.027), (0.004, 0.027), (-0.008, 0.034), (0.0, 0.034), (-0.012, 0.041), (-0.004, 0.041), (0.004, 0.041)):
+        for sz in (-1.0, 1.0):
+            tube(bm, [(x, y, sz * 0.006), (x, y, sz * 0.00648)], 0.002, seg=8)                               # its holes
+    box(bm, (0.0105, 0.02, -0.0058), (0.021, 0.031, 0.0058), bevel=0.001)                                  # the wheel's bracket
+    tube(bm, [(0.0165, 0.035, -0.005), (0.0165, 0.035, 0.005)], 0.0068, seg=16)                             # the flint wheel
+    tube(bm, [(0.0165, 0.035, -0.0056), (0.0165, 0.035, 0.0056)], 0.0025, seg=8)                            # its rivet
+    tube(bm, [(LIGHTER_WICK[0], 0.04, 0.0), LIGHTER_WICK], 0.0022, seg=6)                                   # the wick
+    insert = new_obj("lighter_insert", bm)
+    bm = bmesh.new()
+    box(bm, (0.0, 0.0, -d), (2.0 * w, 0.03, d), bevel=0.0035)
+    tube(bm, [(-0.0012, 0.0, -0.0045), (-0.0012, 0.0, 0.0045)], 0.003, seg=8)                               # the hinge's barrel
+    lid = new_obj("lighter_lid", bm)
+
+    def steel(p, n):
+        return STEEL
+
+    def works(p, n):
+        if abs(p.z) > 0.00625 and p.y > 0.022 and p.x < 0.01:
+            return (0.03, 0.03, 0.03)                 # a hole
+        if p.y > 0.0455:
+            return (0.72, 0.62, 0.42)                 # the wick
+        if p.x > 0.0095 and p.y > 0.0275:
+            return (0.3, 0.3, 0.3)                    # the wheel: dark knurled steel
+        return (0.74, 0.74, 0.72)
+
+    for ob, fn in ((body, steel), (insert, works), (lid, steel)):
+        ob.modifiers.new("tri", "TRIANGULATE")
+        bake(ob)
+        sharpen(ob, 50.0)
+        out.append(give(tint(ob, fn), material("steel", STEEL, 0.38, 1.0)))
+    return out
+
+
 # --------------------------------------------------------------------------- export
 
 def export(path, objects):
@@ -703,7 +895,7 @@ def preview(path, groups):
         b = m.node_tree.nodes["Principled BSDF"]
         at = m.node_tree.nodes.new("ShaderNodeAttribute")
         at.attribute_name = "Col"
-        if m.name in ("wood", "wood_dark", "brass", "twine"):
+        if m.name in ("wood", "wood_dark", "brass", "twine", "brass_old", "steel"):
             m.node_tree.links.new(at.outputs["Color"], b.inputs["Base Color"])
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     sun.data.energy = 4.0
@@ -737,8 +929,12 @@ def preview(path, groups):
     root = os.path.splitext(path)[0]
     shoot(root + "_rat.png", Vector((0, 0.0, 0.22)), Vector((2.6, -3.4, 1.3)), 1.35, (1200, 800))
     shoot(root + "_rat_side.png", Vector((0, 0.0, 0.22)), Vector((-5.0, 0.0, 0.3)), 1.35, (1200, 700))
-    shoot(root + "_hand.png", Vector((1.5, 0.3, 0.5)), Vector((1.2, 2.2, 3.0)), 1.6, (1000, 800))
-    shoot(root + "_hand_under.png", Vector((1.5, 0.3, 0.5)), Vector((-1.0, 2.0, -2.6)), 1.6, (1000, 800))
+    for i, pose in enumerate(("open", "grip", "hold")):       # each hand pose: from above and behind, from the thumb's side, from below
+        mid = Vector((1.5 * (i + 1) - 0.03, 0.2, 0.47))
+        shoot("%s_hand_%s_top.png" % (root, pose), mid, Vector((0.0, -1.6, 3.0)), 0.85, (560, 560))
+        shoot("%s_hand_%s_side.png" % (root, pose), mid, Vector((-3.0, 0.6, 0.5)), 0.85, (560, 560))
+        shoot("%s_hand_%s_under.png" % (root, pose), mid, Vector((0.3, 1.2, -3.0)), 0.85, (560, 560))
+    shoot(root + "_tools.png", Vector((12.75, 0.0, 0.75)), Vector((1.0, -5.0, 1.2)), 3.2, (1600, 900))
 
 
 def main():
@@ -746,7 +942,7 @@ def main():
     reset()
     rat = [rat_body(), rat_leg(True), rat_leg(False)] + rat_foot(True) + rat_foot(False) + [rat_ear(), rat_nose(), rat_eyes(), rat_tail()] + rat_hand()
     export(os.path.join(OUT, "rat.glb"), rat)
-    props = [cheese_wedge(), moon_cheese()] + [crumb(i) for i in range(3)] + spring() + pickaxe()
+    props = [cheese_wedge(), moon_cheese()] + [crumb(i) for i in range(3)] + spring() + pickaxe() + [wrench()] + lighter()
     export(os.path.join(OUT, "props.glb"), props)
     if PREVIEW:
         by = {o.name: o for o in rat + props}
@@ -773,11 +969,34 @@ def main():
             by[n].location = gd(-0.5, 0, -0.5)
         for n in ("pick_haft", "pick_head", "pick_lash"):
             by[n].location = gd(0, 0.1, 0)
-        hands = [by["hand"], by["hand_claws"], by["forearm"]]
-        for o in hands:
-            o.scale = (3, 3, 3)
-            o.location = gd(0, 0.5, 0)
-        preview(PREVIEW, [[o for o in rat if o not in hands] + extra, hands, [by["cheese"]] + [by["crumb%d" % i] for i in range(3)], [by["moon"]],
-            [by["spring_base"], by["spring_coil"]], [by["pick_haft"], by["pick_head"], by["pick_lash"]]])
+        # the hand in its three poses, wearing the photograph (the exported file carries no texture: the game adds it)
+        tex = bpy.data.materials.new("skin_photo")
+        tex.use_nodes = True
+        img = tex.node_tree.nodes.new("ShaderNodeTexImage")
+        img.image = bpy.data.images.load(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "photo", "hand", "rat_hand_albedo.png")))
+        tex.node_tree.links.new(img.outputs["Color"], tex.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+        tex.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.5
+        poses = []
+        for pose in ("hand", "hand_grip", "hand_hold"):
+            arm = by["forearm"] if pose == "hand" else clone(by["forearm"], "forearm_" + pose)
+            give(by[pose], tex)
+            give(by[pose + "_claws"], tex)
+            group = [by[pose], by[pose + "_claws"], arm]
+            for o in group:
+                o.scale = (3, 3, 3)
+                o.location = gd(0, 0.5, 0)
+            poses.append(group)
+        by["wrench"].scale = (3, 3, 3)
+        by["wrench"].location = gd(0, 0.5, 0)
+        for n in ("lighter_body", "lighter_insert", "lighter_lid"):
+            by[n].scale = (5, 5, 5)
+            by[n].location = gd(0, 0.5, 0)
+        by["lighter_lid"].location = gd(LIGHTER_HINGE[0] * 5, 0.5 + LIGHTER_HINGE[1] * 5, 0)
+        by["lighter_lid"].rotation_euler = (0, -2.2, 0)      # (flipped open)
+        hands = [o for g in poses for o in g]
+        tools = [by["wrench"], by["lighter_body"], by["lighter_insert"], by["lighter_lid"]]
+        preview(PREVIEW, [[o for o in rat if o not in hands] + extra] + poses + [[by["cheese"]] + [by["crumb%d" % i] for i in range(3)], [by["moon"]],
+            [by["spring_base"], by["spring_coil"]], [by["pick_haft"], by["pick_head"], by["pick_lash"]], [by["wrench"]],
+            [by["lighter_body"], by["lighter_insert"], by["lighter_lid"]]])
 
 main()

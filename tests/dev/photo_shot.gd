@@ -2,7 +2,7 @@ extends Node
 ## Dev shot for the photorealism pass: one arena, one or more camera marks,
 ## saved as PNGs (the verification loop in docs/PHOTOREALISM.md).
 ##   OUT=dir NAME=prefix ARENA=id [MODE=race|menagerie|capture] [GFX=photo|high|...]
-##   SHOTS="name:fx,fy,fz:ax,ay,az;name2:..." [PAWS=1] [HUD=1] [WAIT=frames] [ITEM=pocket item] [POCKET=0..3]
+##   SHOTS="name:fx,fy,fz:ax,ay,az;name2:..." [PAWS=1] [HUD=1] [WAIT=frames] [ITEM=pocket item] [POCKET=0..3] [PICK=item the pocket is flipped to] [LIGHTER=1]
 ##   [RAT=yaw] a bot posed at the look-at point; [STAGE=x,z] a hero set laid out
 ##   round that column (conveyor, spring, printer, Moon Cheese, cheese; in
 ##   Menagerie a sentry and four machines too)
@@ -179,6 +179,10 @@ func _ready() -> void:
 		s.ctl.sel = int(OS.get_environment("POCKET"))
 	if OS.get_environment("ITEM") != "":
 		s.player.equipped = OS.get_environment("ITEM")
+	if OS.get_environment("PICK") != "":     # (which item the pocket in hand is flipped to, e.g. POCKET=0 PICK=wrench)
+		s.ctl.picks[s.ctl.sel] = OS.get_environment("PICK")
+	if OS.get_environment("LIGHTER") == "1":  # (the flip lighter out and lit in the left hand)
+		s.ctl.lighter_on = true
 	var paws := OS.get_environment("PAWS") == "1"
 	for c in s.ctl.cam.get_children():
 		if c is ViewModel and not paws:

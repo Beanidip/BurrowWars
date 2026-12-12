@@ -7,13 +7,21 @@ extends Node3D
 ## papercraft prop (PawProps: a cardboard mallet for Bonk, a folded cube in the
 ## block's colour, a coiled spring, a sizzling TNT stick...): it dips in when
 ## you switch, swings or kicks back with each action and bobs as you walk.
+## Photo level: the hands are PhotoHands (sculpted from a photo, three poses);
+## the right one closes round a sculpted pick or the brass Tinker Wrench, and
+## L brings a flip lighter out in the left (ctl.lighter_on: it drops out of
+## view, comes back up holding it, the lid flips, the flame catches).
 ## Presentation only. Shown in first person only.
 
 var ctl: PlayerController
 var _paws: Array[Node3D] = []
 var _gun: Node3D
 var _wrench: Node3D
-var _pick: Node3D               # Photo level: the digging pick in the right paw (sculpted, PhotoModels)
+var _pick: Node3D               # Photo level: the digging pick in the right fist (sculpted, PhotoHands)
+var _pwrench: Node3D            # Photo level: the brass Tinker Wrench, same fist
+var _lighter: Node3D            # Photo level: the flip lighter under the left palm
+var _glow: OmniLight3D          # its flame's light
+var _lit := 0.0                 # 0 put away .. 1 out, open and burning
 var _t := 0.0
 var _swing := 0.0          # seconds into a tool swing / pump (counts down)
 var _last_action := ""
@@ -26,6 +34,12 @@ var _stripes: Array[MeshInstance3D] = []   # the team tape on each wrist cuff
 var _stripe_team := -1
 
 const EQUIP_TIME := 0.22
+const LIGHTER_OUT := 0.95    # seconds to bring the lighter out and light it
+const LIGHTER_AWAY := 0.45   # and to snap it shut and put it away
+const HOLD_BASE := Vector3(0.27, -0.24, -0.5)     # Photo: the right fist holding a tool up
+const HOLD_ROT := Vector3(0.3, 0.12, 0.0)
+const LIGHTER_BASE := Vector3(-0.24, -0.2, -0.5)   # the left hand holding the lit lighter up
+const LIGHTER_ROT := Vector3(0.3, -0.75, 0.0)
 const PROP_SCALE := 0.62     # (props are built at a size that reads in third person too)
 
 const FUR := Color(0.58, 0.5, 0.46)
@@ -79,44 +93,39 @@ func _ready() -> void:
 	add_child(_gun)
 	_wrench = ToolModels.wrench(0.65)
 	add_child(_wrench)
-	if PhotoLook.on() and PhotoModels.has("props", "pick_head"):
-		# what a rat digs with: a wooden haft, a brass head, a twine lashing
-		_pick = Node3D.new()
-		_pick.add_child(PhotoModels.part("props", "pick_haft", PhotoProps.wood(), false))
-		_pick.add_child(PhotoModels.part("props", "pick_head", PhotoProps.brass(), false))
-		var twine := RatBody.std("photo_twine", Color(0.76, 0.66, 0.46), 0.92)
-		_pick.add_child(PhotoModels.part("props", "pick_lash", twine, false))
-		_pick.position = Vector3(0.0, 0.035, -0.045)
-		_pick.rotation = Vector3(-0.35, 0.5, 0.1)
-		_pick.scale = Vector3.ONE * 0.95
-		_pick.visible = false
-		_paws[1].add_child(_pick)
+	if PhotoLook.on() and PhotoHands.ready():
+		# what a rat digs with, the Tinker Wrench and a lighter: all sculpted, all held in a closed hand
+		var fist := PhotoHands.socket(_paws[1], "Fist")
+		if PhotoModels.has("props", "pick_head"):
+			_pick = PhotoHands.pick()
+			_pick.visible = false
+			fist.add_child(_pick)
+		if PhotoModels.has("props", "wrench"):
+			_pwrench = PhotoHands.wrench()
+			_pwrench.visible = false
+			fist.add_child(_pwrench)
+		if PhotoModels.has("props", "lighter_body"):
+			_lighter = PhotoHands.lighter()
+			_lighter.visible = false
+			PhotoHands.socket(_paws[0], "Palm").add_child(_lighter)
+			_glow = OmniLight3D.new()
+			_glow.light_color = Color(1.0, 0.7, 0.4)
+			_glow.omni_range = 3.2
+			_glow.omni_attenuation = 0.6   # (gentle falloff: the hand is centimetres from the flame and must not burn out)
+			_glow.shadow_enabled = false
+			_glow.visible = false
+			add_child(_glow)
 
 
 static func _photo_paw(paw: Node3D, side := 1.0, coat_id := 0) -> void:
-	## Photo level: the player's own hand in place of the felt block. Sculpted
-	## (PhotoModels, rat.glb): a narrow pink palm with pads, four long knuckled
-	## fingers, a stub of a thumb, pale claws, and a furred forearm; the left
-	## hand is the right one mirrored. Without the model file: a rounded palm,
-	## four slim toes that curl a little, and small claws, built in code.
-	var skin := RatBody.skin_material("paw")
-	if PhotoModels.has("rat", "hand"):
-		var hand := Node3D.new()
-		hand.name = "Hand"
-		hand.scale = Vector3(side, 1.0, 1.0)   # (a mirrored instance: the renderer flips its winding)
-		hand.add_child(PhotoModels.part("rat", "hand", skin, false))
-		hand.add_child(PhotoModels.part("rat", "hand_claws", RatBody.std("claw", Color(0.9, 0.86, 0.78), 0.35), false))
-		var coat := PhotoModels.fur_shells("rat", "forearm", 12)
-		var fur := RatBody.fur_material(coat_id, true)
-		for surface in 2:
-			var mi := MeshInstance3D.new()
-			mi.name = "Fur%d" % surface
-			mi.mesh = RatBody._split(coat, surface)
-			mi.material_override = fur
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			hand.add_child(mi)
-		paw.add_child(hand)
+	## Photo level: the player's own hand in place of the felt block: PhotoHands
+	## (sculpted from a photo, wearing it as its texture; the left hand is the
+	## right one mirrored). Without the model file: a rounded palm, four slim
+	## toes that curl a little, and small claws, built in code.
+	if PhotoHands.ready():
+		PhotoHands.build(paw, side, coat_id)
 		return
+	var skin := RatBody.skin_material("paw")
 	var palm := MeshInstance3D.new()
 	var pm := SphereMesh.new()
 	pm.radius = 0.058
@@ -185,12 +194,19 @@ func _process(delta: float) -> void:
 	var k := 1.0 - _swing / 0.3          # 0 -> 1 through the motion
 	var arc := sin(k * PI) if _swing > 0.0 else 0.0
 	_gun.visible = tool == "pumpgun"
-	_wrench.visible = tool == "wrench"
 	var digging := rat.anim_action == "dig" and rat.anim_action_t > 0.0
-	# (Photo: the pick stands in for the paper Bonk mallet too - it is the rat's one digging, bonking tool)
-	var pick := _pick != null and _prop == null and tool == "" and not rat.hands_full() and PhotoLook.on()
+	# Photo: what the right fist holds - the brass wrench, or the pick (which
+	# stands in for the paper Bonk mallet too: the rat's one digging, bonking tool)
+	var held := _held(rat, tool)
+	var pick := held != ""
 	if _pick != null:
-		_pick.visible = pick
+		_pick.visible = held == "pick"
+	if _pwrench != null:
+		_pwrench.visible = held == "wrench"
+	_wrench.visible = tool == "wrench" and held != "wrench"
+	if PhotoLook.on():
+		PhotoHands.set_pose(_paws[1], "grip" if pick else "open", pick, false, delta)
+	var flame := _lighter_step(rat, tool, delta)
 	for paw in _paws:
 		var side: float = paw.get_meta("side")
 		var base := Vector3(side * 0.22, -0.2 + bob, -0.46)
@@ -199,7 +215,14 @@ func _process(delta: float) -> void:
 			# both paws on the gun: right on the grip, left on the pump
 			base = Vector3(0.16, -0.18 + bob, -0.44) if side > 0.0 else Vector3(0.11, -0.16 + bob, -0.6 + arc * 0.05)
 			rot = Vector3(0.0, 0.0, 0.0)
-		elif tool == "wrench" and side > 0.0:
+		elif side < 0.0 and _lit > 0.0:
+			# the lighter: the hand drops out of sight, comes back up holding it
+			var up := smoothstep(0.3, 0.6, _lit)
+			var down := smoothstep(0.0, 0.26, _lit) * (1.0 - up)
+			base = base.lerp(LIGHTER_BASE + Vector3(0, bob, 0), up) + Vector3(0, -0.42 * down, 0)
+			if _lit > 0.28:
+				rot = LIGHTER_ROT
+		elif tool == "wrench" and side > 0.0 and not pick:
 			base = Vector3(0.21, -0.2 + bob, -0.4)
 		elif _prop != null and side > 0.0 and not digging:
 			# the prop held up in the right paw: a snappy action swing / recoil
@@ -214,15 +237,15 @@ func _process(delta: float) -> void:
 					rot.x += arc * 0.35
 		elif pick and side > 0.0:
 			# Photo: the pick held up in the right paw; digging chops it forward and down
-			base = Vector3(0.24 + sway, -0.2 + bob, -0.46)
-			rot = Vector3(0.1, -0.15, 0.08)
+			base = HOLD_BASE + Vector3(sway, bob, 0)
+			rot = HOLD_ROT
 			if digging:
 				var chop := 0.5 + 0.5 * sin(_t * 11.0)
-				rot.x -= chop * 1.0
-				base += Vector3(-chop * 0.04, chop * 0.03, -chop * 0.07)
-			elif _swing > 0.0:   # (a bonk: one hard chop forward and down)
-				rot.x -= arc * 1.3
-				base += Vector3(-arc * 0.04, arc * 0.03, -arc * 0.06)
+				rot.x -= chop * 0.9
+				base += Vector3(-chop * 0.04, chop * 0.05, -chop * 0.07)
+			elif _swing > 0.0:   # (a bonk, a wrench swing: one hard chop forward and down)
+				rot.x -= arc * 1.2
+				base += Vector3(-arc * 0.04, arc * 0.05, -arc * 0.06)
 		elif digging and not pick:
 			# scratching: the paws rake down in turn
 			var phase := _t * 22.0 + (0.0 if side > 0.0 else PI)
@@ -231,6 +254,11 @@ func _process(delta: float) -> void:
 			rot.x = -0.6 + rake * 0.9
 		paw.position = paw.position.lerp(base, minf(1.0, delta * 20.0))
 		paw.rotation = rot
+	if _glow != null:
+		_glow.visible = flame > 0.01
+		if _glow.visible:
+			_glow.global_position = (_lighter.get_node("Flame") as Node3D).global_position + Vector3(0, 0.05, 0)
+			_glow.light_energy = 0.3 * flame * (1.0 + 0.04 * sin(_t * 3.1))   # (steady: it breathes, it does not flicker)
 	if _spark != null:
 		_spark.scale = Vector3.ONE * (0.7 + 0.6 * absf(sin(_t * 37.0)) * (0.6 + 0.4 * sin(_t * 11.0)))
 		_spark.rotation.y = _t * 9.0
@@ -246,6 +274,37 @@ func _process(delta: float) -> void:
 		_wrench.rotation = Vector3(1.1 - swing, 0.3 - arc * 0.6, -0.35 - arc * 0.25)
 
 
+func _held(rat: Rat, tool: String) -> String:
+	## Photo level: the sculpted tool in the right fist ("" for none / a paper prop / bare paws).
+	if _pick == null or not PhotoLook.on() or rat.hands_full() or tool == "pumpgun":
+		return ""
+	if _pwrench != null and (tool == "wrench" or (tool == "" and ctl.current() == "wrench")):
+		return "wrench"
+	return "pick" if _prop == null and tool == "" else ""
+
+
+func _lighter_step(rat: Rat, tool: String, delta: float) -> float:
+	## The lighter's little performance, out and away again; returns how much flame (0..1).
+	if _lighter == null:
+		return 0.0
+	var want := ctl.lighter_on and PhotoLook.on() and tool != "pumpgun" and not rat.hands_full()
+	var was := _lit
+	_lit = move_toward(_lit, 1.0 if want else 0.0, delta / (LIGHTER_OUT if want else LIGHTER_AWAY))
+	var out := _lit > 0.28          # (swapped in while the hand is below the view)
+	_lighter.visible = out
+	PhotoHands.set_pose(_paws[0], "hold" if out else "open", out, true)
+	var lid := smoothstep(0.62, 0.8, _lit)
+	var flame := smoothstep(0.86, 1.0, _lit)
+	PhotoHands.set_lighter(_lighter, lid, flame)
+	if was < 0.62 and _lit >= 0.62:
+		Sfx.play("tick", -7.0, 1.5)      # the lid flips open
+	elif was < 0.86 and _lit >= 0.86:
+		Sfx.play("tick", -9.0, 0.75)     # the wheel strikes
+	elif was > 0.62 and _lit <= 0.62:
+		Sfx.play("tick", -6.0, 1.15)     # snapped shut
+	return flame
+
+
 func _prop_kind() -> String:
 	return PawProps.kind_of(_prop_key.get_slice("|", 0))
 
@@ -255,6 +314,8 @@ func _update_prop(rat: Rat, tool: String) -> void:
 	var it := "" if tool != "" else ctl.current()
 	if _pick != null and it == "bonk" and PhotoLook.on():
 		it = ""   # (Photo: the sculpted pick is the Bonk tool; no paper mallet)
+	if _pwrench != null and it == "wrench" and PhotoLook.on():
+		it = ""   # (and the brass wrench is the Tinker Wrench)
 	if rat.hands_full():
 		it = ""   # (Grapple Gloves full: both paws are busy)
 	var paint := Blocks.paint_color(ctl.selected_color)

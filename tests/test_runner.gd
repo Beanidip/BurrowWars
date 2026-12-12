@@ -23,7 +23,7 @@ const FAST: Array[String] = [
 	"bot_crosses_trench", "bots_find_a_way_home", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
-	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "gizmo_style", "photo_level", "impulse_grenade", "impulse_springs_belts",
+	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "printer_teleporter", "gizmo_style", "photo_level", "photo_hands", "impulse_grenade", "impulse_springs_belts",
 	"paper_gadgets", "gate_holds_gadgets", "team_stash", "decoy_and_squeaker",
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "gizmo_style", "photo_level", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "printer_teleporter", "gizmo_style", "photo_level", "photo_hands", "impulse_grenade", "impulse_springs_belts", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_use_springs_and_airplane", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -8395,7 +8395,7 @@ func test_paw_props() -> void:
 	ctl.hand = "bonk"
 	vm._update_prop(r, "")
 	if vm._pick != null and PhotoLook.on():   # (the Photo level's Bonk tool is the sculpted pick, not the paper mallet)
-		check(vm._prop == null and vm._pick.get_parent() == vm._paws[1], "on Photo, Bonk is the sculpted pick in the right paw")
+		check(vm._prop == null and vm._paws[1].is_ancestor_of(vm._pick) and vm._held(r, "") == "pick", "on Photo, Bonk is the sculpted pick in the right fist")
 	else:
 		check(vm._prop != was and vm._prop_kind() == "mallet" and vm._equip > 0.0, "switching to Bonk swaps in the mallet, with a dip")
 	vm._update_prop(r, "wrench")
@@ -13470,6 +13470,109 @@ func test_printer_teleporter() -> void:
 	end(m)
 
 
+func test_photo_hands() -> void:
+	## Photo level: the first-person hands are sculpted from a photo and wear
+	## it; the right one closes round the pick or the brass wrench; L brings a
+	## flip lighter out in the left, flips it open and lights it.
+	Config.set_value("graphics", "photo")
+	check(PhotoLook.on() and PhotoHands.ready(), "the Photo level has its sculpted hands")
+	var uv := PhotoModels.mesh("rat", "hand").surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	var back := 0
+	var palm := 0
+	var inside := uv != null and uv.size() > 1000
+	if uv != null:
+		for t: Vector2 in uv:
+			inside = inside and t.x >= 0.0 and t.x <= 1.0 and t.y >= 0.0 and t.y <= 1.0
+			if t.x < 0.5:
+				back += 1
+			else:
+				palm += 1
+	check(inside and back > 400 and palm > 400, "the hand is unwrapped onto the photo: its back on the left half, its palm on the right (%d / %d)" % [back, palm])
+	var skin := PhotoHands.skin()
+	check(skin.albedo_texture != null and skin.albedo_texture.get_width() == 1024 and skin.normal_texture != null and skin == PhotoHands.skin(),
+		"one shared skin material wearing the photo and its bumps")
+	for pose: String in ["hand", "hand_grip", "hand_hold"]:
+		var tris := (PhotoModels.mesh("rat", pose).surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		check(tris > 2000 and tris < 8000 and PhotoModels.mesh("rat", pose + "_claws").get_aabb().size.x > 0.05, "%s: a few thousand triangles (%d) and its own nails" % [pose, tris])
+	check(PhotoModels.mesh("rat", "hand_grip").get_aabb().size.z < PhotoModels.mesh("rat", "hand").get_aabb().size.z - 0.03, "the fist is shorter than the flat hand: the fingers curl under")
+	var paw := Node3D.new()
+	add_child(paw)
+	PhotoHands.build(paw, -1.0, 0)
+	var roll := paw.get_node("Hand/Roll") as Node3D
+	check((paw.get_node("Hand") as Node3D).scale.x < 0.0 and (roll.get_node("Open") as Node3D).visible and not (roll.get_node("Grip") as Node3D).visible,
+		"a left hand is the right one mirrored, and starts open")
+	PhotoHands.set_pose(paw, "grip", true, true)
+	check((roll.get_node("Grip") as Node3D).visible and not (roll.get_node("Open") as Node3D).visible and is_equal_approx(roll.rotation.z, PhotoHands.ROLL),
+		"gripping shows the fist and rolls it thumb-up")
+	PhotoHands.set_pose(paw, "open", false, false, 0.016)
+	check(roll.rotation.z < 0.0 and roll.rotation.z > PhotoHands.ROLL, "letting go turns the hand back over a few frames, not in one")
+	check(PhotoHands.socket(paw, "Fist") != null and PhotoHands.socket(paw, "Palm") != null, "a hand has a fist socket and a palm socket")
+	paw.free()
+	var w := PhotoModels.mesh("props", "wrench").get_aabb()
+	check(w.size.y > 0.3 and w.size.x < 0.12 and w.size.z < 0.04 and w.position.y < -0.1, "the wrench is a long flat bar with its grip at the origin")
+	var lid := PhotoModels.mesh("props", "lighter_lid").get_aabb()
+	check(lid.position.x > -0.01 and lid.position.y > -0.01, "the lighter's lid is modelled from its hinge")
+	var flame_code := (load("res://assets/shaders/photo_flame.gdshader") as Shader).code
+	check(not flame_code.substr(flame_code.find("void fragment")).contains("TIME"), "the flame's brightness never changes with time (only its shape sways)")
+	# in the first-person view
+	var m := new_match()
+	var r := m.spawn_rat(0, "digger", false)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	var vm := ViewModel.new()
+	vm.ctl = ctl
+	add_child(vm)
+	vm.set_process(false)
+	check(vm._pick != null and vm._pwrench != null and vm._lighter != null and vm._glow != null and not vm._glow.shadow_enabled,
+		"the view has the pick, the brass wrench, the lighter and its (shadowless) light")
+	ctl.hand = "wrench"
+	vm._update_prop(r, "")
+	check(vm._prop == null and vm._held(r, "") == "wrench", "the Tinker Wrench in hand is the brass one, not the paper prop")
+	check(vm._held(r, "wrench") == "wrench" and vm._held(r, "pumpgun") == "", "the Menagerie's wrench too; the Pump Gun keeps both paws")
+	ctl.hand = "spring"
+	vm._update_prop(r, "")
+	check(vm._prop != null and vm._held(r, "") == "", "a gizmo still rides in the paw as its prop")
+	ctl.hand = "bonk"
+	vm._update_prop(r, "")
+	check(Inputs.KEYS["lighter"][0] == KEY_L, "L is the lighter's key")
+	check(ctl.toggle_lighter() == "" and ctl.lighter_on, "L takes the lighter out")
+	var flame := 0.0
+	var mid_pose := ""
+	for i in 80:
+		flame = vm._lighter_step(r, "", 1.0 / 60.0)
+		if i == 8:
+			mid_pose = String(vm._paws[0].get_meta("pose"))
+	var lid_node := vm._lighter.get_node("Lid") as Node3D
+	check(mid_pose == "open", "first the empty hand drops out of view")
+	check(is_equal_approx(vm._lit, 1.0) and is_equal_approx(flame, 1.0) and vm._lighter.visible and vm._paws[0].get_meta("pose") == "hold"
+		and is_equal_approx(lid_node.rotation.z, PhotoHands.LID_OPEN) and (vm._lighter.get_node("Flame") as Node3D).visible,
+		"within a second and a bit it is out, flipped open and lit")
+	check(vm._lighter_step(r, "pumpgun", 1.0 / 60.0) < 1.0 and vm._lit < 1.0, "taking the Pump Gun in both paws puts it away")
+	check(ctl.toggle_lighter() == "" and not ctl.lighter_on, "L again puts it away")
+	for i in 40:
+		flame = vm._lighter_step(r, "", 1.0 / 60.0)
+	check(vm._lit == 0.0 and flame == 0.0 and not vm._lighter.visible and vm._paws[0].get_meta("pose") == "open" and is_zero_approx(lid_node.rotation.z),
+		"snapped shut and gone in under a second, the hand open again")
+	ctl.first_person = false
+	check(ctl.toggle_lighter() != "" and not ctl.lighter_on, "no lighter in third person: it says why")
+	ctl.first_person = true
+	vm.free()
+	Config.set_value("graphics", "high")
+	check(ctl.toggle_lighter() != "" and not ctl.lighter_on, "nor off the Photo level")
+	var plain := ViewModel.new()
+	plain.ctl = ctl
+	add_child(plain)
+	plain.set_process(false)
+	check(plain._pick == null and plain._lighter == null and plain._lighter_step(r, "", 0.1) == 0.0 and plain._held(r, "") == "", "off the Photo level the paper paws are as they were")
+	plain.free()
+	ctl.free()
+	var warm := PhotoHands.warm_models()
+	check(warm.size() == 3, "the hands, the brass and the lighter are warmed behind the loading screen")
+	for n in warm:
+		n.free()
+
+
 func test_photo_level() -> void:
 	## The Photo graphics level (docs/PHOTOREALISM.md): it is offered, it falls
 	## back to Papercraft where Forward+ is not running, every arena has a mood
@@ -13521,9 +13624,11 @@ func test_photo_level() -> void:
 	check(RatBody.fur_material(0) != RatBody.fur_material(1) and RatBody.fur_material(0) == RatBody.fur_material(0), "one shared fur material a coat")
 	check(RatBody.tail_mesh().get_aabb().size.z < 0.75, "the tail is about a body long")
 	# the sculpted models (tools/blender/make_photo_models.py -> assets/photo/models)
-	for part: String in ["body", "leg_f", "leg_b", "foot_f", "foot_b", "foot_f_nails", "foot_b_nails", "ear", "nose", "eyes", "tail", "hand", "hand_claws", "forearm"]:
+	for part: String in ["body", "leg_f", "leg_b", "foot_f", "foot_b", "foot_f_nails", "foot_b_nails", "ear", "nose", "eyes", "tail", "hand", "hand_claws", "forearm",
+			"hand_grip", "hand_grip_claws", "hand_hold", "hand_hold_claws"]:
 		check(PhotoModels.has("rat", part), "rat.glb has the sculpted %s" % part)
-	for part: String in ["cheese", "moon", "crumb0", "crumb1", "crumb2", "spring_base", "spring_coil", "pick_haft", "pick_head", "pick_lash"]:
+	for part: String in ["cheese", "moon", "crumb0", "crumb1", "crumb2", "spring_base", "spring_coil", "pick_haft", "pick_head", "pick_lash",
+			"wrench", "lighter_body", "lighter_insert", "lighter_lid"]:
 		check(PhotoModels.has("props", part), "props.glb has the sculpted %s" % part)
 	check(not PhotoModels.has("props", "no_such_part") and not PhotoModels.has("no_such_file", "body"), "a missing part or file is just missing")
 	check(RatBody.sculpted(), "the Photo rat is the sculpted one")

@@ -73,6 +73,7 @@ func _warm_shaders() -> void:
 	models.append_array(warm_extras())
 	if PhotoLook.on():
 		models.append_array(RatBody.warm_models())   # (fur shells, skin: the Photo level's rats)
+		models.append_array(PhotoHands.warm_models())   # (the first-person hands, brass, steel, the lighter's flame)
 	# The lamp goes in first, so each model compiles its lit-by-a-lamp
 	# variant in the same frame as its plain one (the machines' eye lights).
 	var lamp := OmniLight3D.new()

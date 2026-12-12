@@ -72,6 +72,7 @@ var cam: Camera3D
 var yaw := 0.0
 var pitch := -0.25
 var first_person := true          # the default view; V switches to third person and back
+var lighter_on := false       # Photo level, first person: the flip lighter is out (ViewModel plays it; cosmetic, never sent)
 var cam_dist := 4.0
 var selected_mat := 0            # 0..3 = stash materials, 4 = painted block
 var _applied := ""              # the entry _apply last put into effect (a pocket that flips by itself is re-applied)
@@ -286,6 +287,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_say(m.use_ability(rat, 0, aim))
 	elif event.is_action_pressed("camera_toggle"):
 		first_person = not first_person
+	elif event.is_action_pressed("lighter"):
+		_say(toggle_lighter())
 	elif event.is_action_pressed("dig"):
 		_primary_press()
 	elif event.is_action_pressed("place"):
@@ -684,6 +687,17 @@ func pocket_item(p: int) -> String:
 		return picks[p]
 	var list := pocket_items(p)
 	return String(list[0]) if not list.is_empty() else ""
+
+
+func toggle_lighter() -> String:
+	## L: the flip lighter in the left hand, out or away. For show - your own
+	## first-person view only (the Photo level's sculpted hands; ViewModel
+	## plays it), never sent to the server. Returns why not, if not.
+	if not PhotoLook.on() or not first_person:
+		lighter_on = false
+		return "The lighter needs Photo graphics and first person"
+	lighter_on = not lighter_on
+	return ""
 
 
 func current() -> String:

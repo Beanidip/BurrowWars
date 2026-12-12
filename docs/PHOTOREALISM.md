@@ -140,6 +140,7 @@ hand, so they can be rebuilt and changed like the generated textures:
 
 ```bash
 python3 -m venv /tmp/bvenv && /tmp/bvenv/bin/pip install bpy     # Blender as a Python module (Python 3.13)
+python3 tools/make_photo_hand_tex.py                             # the hand's photo texture (only when the landmarks change)
 /tmp/bvenv/bin/python tools/blender/make_photo_models.py assets/photo/models [preview.png]
 godot --headless --import --path .                               # re-import the two .glb files
 ```
@@ -150,8 +151,8 @@ writes two files; with a preview path it also renders Cycles check shots.
 
 | File | Parts (mesh names) | Used by |
 |---|---|---|
-| `assets/photo/models/rat.glb` (about 11,000 triangles) | `body`, `leg_f`, `leg_b`, `foot_f`, `foot_b`, `foot_f_nails`, `foot_b_nails`, `ear`, `nose`, `eyes`, `tail`, `hand`, `hand_claws`, `forearm` | `RatBody`, `ViewModel._photo_paw` |
-| `assets/photo/models/props.glb` (about 13,000 triangles) | `cheese` (a Swiss wedge with bored holes), `moon` (a cratered ball, radius 1), `crumb0..2`, `spring_base`, `spring_coil`, `pick_haft`, `pick_head`, `pick_lash` | `MatchView`, `PhotoProps`, `ViewModel` |
+| `assets/photo/models/rat.glb` (about 33,000 triangles, 25,000 of them the three first-person hand poses) | `body`, `leg_f`, `leg_b`, `foot_f`, `foot_b`, `foot_f_nails`, `foot_b_nails`, `ear`, `nose`, `eyes`, `tail`; the hands: `hand`, `hand_grip`, `hand_hold`, each with its `*_claws`, and `forearm` | `RatBody`, `PhotoHands` |
+| `assets/photo/models/props.glb` (about 13,000 triangles) | `cheese` (a Swiss wedge with bored holes), `moon` (a cratered ball, radius 1), `crumb0..2`, `spring_base`, `spring_coil`, `pick_haft`, `pick_head`, `pick_lash`, `wrench` (a brass adjustable wrench), `lighter_body`, `lighter_insert`, `lighter_lid` | `MatchView`, `PhotoProps`, `ViewModel` |
 
 Rules the script and the game share: game axes (x right, y up, -z forward; 1 unit = 1 block);
 each part's origin is where the game hangs it (a leg from its hip, the spring in its block's
@@ -171,6 +172,45 @@ shells. In the game:
   every Spring block, follows `block_changed`, and squashes the coil when the spring fires.
   `ChunkMesher._gizmo` leaves the Spring's boxes out while `PhotoProps.sculpted_springs()` is true.
 - Everything else (conveyor, printer, traps, sentries, machines...) is still box-built.
+
+## 5c. First-person hands, the wrench and the lighter (`scripts/actors/photo_hands.gd`)
+
+**The hands are built from a photo.** `tools/blender/ref/rat_hands.webp` is a reference picture of
+a rat's hands lying flat. `tools/blender/hand_ref.py` holds landmarks read off it (each finger's
+knuckle, joints, tip and nail, the palm, the wrist) and the mapping between photo pixels, the
+model's paw space and the texture. Two things use those same landmarks, so they always agree:
+
+- `tools/make_photo_hand_tex.py` cuts the hand out of the photo into
+  `assets/photo/hand/rat_hand_albedo.png` (1024 px: the back of the hand from the photo on the
+  left half; a palm made from the photo's skin tones on the right half, since the photo does not
+  show one), a normal map from the photo's fine light and shade, and a brushed-steel tile.
+- `make_photo_models.py` sculpts the hand flat, exactly over the photo, gives it planar UVs onto
+  that texture, then bends copies of it at the finger joints into three poses: `hand` (open),
+  `hand_grip` (a fist round a handle) and `hand_hold` (cupped over something small).
+
+`PhotoHands.build(paw, side, coat)` makes one hand: `Hand` (mirrored for the left, 1.45 times life
+size) > `Roll` (turns the fist thumb-up) > a node per pose, the forearm's shell fur (the photo's
+grey-beige with a little of the class's coat), and two sockets, `Fist` and `Palm`.
+`PhotoHands.set_pose` shows one pose. `ViewModel` drives it:
+
+| In hand | What shows (Photo level, first person) |
+|---|---|
+| Bonk, or nothing with a prop | The pick in the right fist. It chops when you dig or bonk. |
+| Tinker Wrench (only where the rat owns one: the Menagerie) | `PhotoHands.wrench()`: the sculpted brass adjustable wrench in the right fist, swung like the pick. The paper wrench is hidden. |
+| A block or gizmo | Its paper prop in the open right paw, as on the other levels. |
+| **L** (`lighter` action, `PlayerController.toggle_lighter`) | The left hand drops out of view, comes back up cupped round a brushed-steel flip lighter, the lid flips back on its hinge and the flame catches (0.95 s); L again snaps it shut and puts it away (0.45 s). Put away by itself while the Pump Gun or the Grapple Gloves need both paws. |
+
+The flame is a teardrop mesh with `assets/shaders/photo_flame.gdshader`: additive, a blue foot,
+orange skin and pale heart. Only its shape sways, slowly; its brightness never changes with time
+(the photosensitivity rule in `docs/STYLE_GUIDE.md`, checked by `test_photo_hands`). A warm
+shadowless `OmniLight3D` follows it, so the lighter does light a dark tunnel.
+
+The lighter is for show: it lives in your own first-person view only, is not sent to the server,
+and other players do not see it. It has no controller button by default (every button is taken);
+it can be bound in **Esc > Controls**.
+
+`tests/dev/hand_shot.tscn` renders just the hands (open, pick, wrench, lighter) in a few seconds,
+without a match: use it when changing poses, sockets or materials.
 
 ## 6. Weather (`scripts/match/photo_weather.gd`)
 
@@ -208,11 +248,15 @@ Standing ones:
    toes, nails, tail) but simple, the coat is shell fur and not groomed strands, limbs swing
    from the hip without knees or a skeleton, hats are flat paper cut-outs, clothes are still
    primitives (goggles, harness, pack), and all players share one body shape.
-4. **Props**: the cheese wedge, Moon Cheese, Spring and pick are sculpted; every other gizmo and
+4. **Hands**: sculpted from one reference photo and wearing it, in three fixed poses that swap
+   (no finger animation, no skeleton); the palm side is made up from the photo's skin tones; nails
+   are thin plates that only read close up; the arm is a furred tube with no elbow. The lighter
+   rests on the palm more than it is gripped, and the thumb does not strike the wheel.
+5. **Props**: the cheese wedge, Moon Cheese, Spring, pick, wrench and lighter are sculpted; every other gizmo and
    machine keeps its box-built craft model with PBR surfaces. The reference's clothespin zip-line
    is not on this branch at all (it lives on `printer`).
-5. **Speed is unmeasured on real hardware.** SDFGI, SSIL, SSR, volumetric fog, a 4096 shadow
+6. **Speed is unmeasured on real hardware.** SDFGI, SSIL, SSR, volumetric fog, a 4096 shadow
    atlas and shell fur are all on. Expect to need a mid-range discrete card at 1080p; the other
    levels remain for everything else.
-6. Screenshots here come from a software renderer at 960 x 540, so fine noise and TAA softness in
+7. Screenshots here come from a software renderer at 960 x 540, so fine noise and TAA softness in
    them are not what a real card shows.

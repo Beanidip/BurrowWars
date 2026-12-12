@@ -33,6 +33,7 @@ const KEYS := {
 	"inventory": [KEY_I, "Manage Pockets (choose each pocket's item)"],
 	"respawn": [KEY_K, "Respawn at base (with Ctrl)"],
 	"fly": [KEY_N, "Free Build: toggle flight"],
+	"lighter": [KEY_L, "Photo graphics: take out / put away the lighter (first person)"],
 	"save_map": [KEY_F5, "Free Build: save map"],
 	"load_map": [KEY_F9, "Free Build: load map"],
 	"start_match": [KEY_ENTER, "Lobby: start the match (host)"],

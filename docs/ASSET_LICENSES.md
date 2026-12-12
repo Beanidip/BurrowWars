@@ -35,6 +35,8 @@ Status key:
 | `assets/shaders/fx_hue.gdshader` | Project-made | This repository | Part of the game | No | Yes |
 | Default UI font | Third-party | Godot's built-in default font (bundled with the engine) | Covered by Godot's third-party notices (shown in Credits) | No | Yes |
 | Godot Engine and its third-party components | Third-party | godotengine.org | MIT plus the component licences (shown in Credits) | No | Yes |
+| `tools/blender/ref/rat_hands.webp` (reference photo of a rat's hands) and what is cut from it: `assets/photo/hand/rat_hand_albedo.png`, `rat_hand_normal.png` | Supplied by the project owner as a reference | **Source not recorded** | **Unknown: confirm the photo's licence (or replace it with one you own) before shipping the Photo level** | Not known | **No, until the licence is confirmed** |
+| `assets/photo/hand/steel_brushed.png`; `assets/photo/models/*.glb` (sculpted rat, hands, props) | Project-made | `tools/make_photo_hand_tex.py`, `tools/blender/make_photo_models.py` | Part of the game | No (procedural) | Yes |
 
 ## When you add an asset
 
