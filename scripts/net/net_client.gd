@@ -348,6 +348,8 @@ func on_events(e: Dictionary) -> void:
 		m.apply_stats(e["ss"])
 	if e.has("rb"):
 		m.apply_ribbons(e["rb"])
+	if e.has("bd"):
+		m.apply_best_delivery(e["bd"])
 	var won := int(e.get("won", -1))
 	if won >= 0 and not m.over:
 		# the final results come with the ending (whichever of it and the

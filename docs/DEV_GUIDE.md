@@ -869,7 +869,7 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   `static aim_preview` is set by `PlayerController._update_highlight`. `speed` (dev shots) scales
   its clock. Static models: `GizmoModels._fan`, `_fan_up`, `_grabber`, `_hand` (`_turned` turns a
   +X model to any facing).
-- **Wire:** blocks + events only; `Net.PROTOCOL` 22 (13 new block ids; 23 on `printer` now the Zip-Line's anchor block and `zp` snapshot key are in too).
+- **Wire:** blocks + events only; `Net.PROTOCOL` 22 (13 new block ids; 23 on `printer` now the Zip-Line's anchor block and `zp` snapshot key are in too; 24 on `printer2` for the Best Delivery `bd` key).
 - Tests `desk_fan`, `scissor_grabber`, `sticky_hand`, `rube_sync`; rig `tests/dev/rube_shot.tscn`.
 
 ### 2.11c Gizmo paths: rainbow chalk (`scripts/match/gizmo_arcs.gd`, `GizmoArcs`; `gizmo_arc_view.gd`, `GizmoArcView`)
@@ -982,6 +982,24 @@ prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
   `Match._deposit` doubles the cheese banked while `extras.rush_on()`. Both run on the server only;
   clients learn of them from toasts and scores.
 - Tests: `undo_last_place`, `starter_goals`, `underdog_bonus`, `cheese_rush`.
+
+### 2.11h Best Delivery card on Results
+
+- While a loose cheese (or Moon Cheese) is in Cheese Express state, `CheeseExpress.trail()` records
+  its top-down path in `Pickup.express_path` (a point every `PATH_EVERY` 0.25 s once it moved 0.3,
+  thinned to `PATH_MAX` 48 points). `CheeseExpress.clear()` empties it.
+- On each Express bank `CheeseExpress._note_best()` keeps the match's best delivery (most bonus
+  scrap; more gizmos breaks a tie) in `Match.best_delivery`: `{team, scrap, gizmos, dist, who, kind,
+  path}`. Server only.
+- Wire: the match-ending event carries it as `bd` (`net_server.gd`); `net_client.gd` passes it to
+  `Match.apply_best_delivery()`, which checks types and sizes and drops anything malformed.
+  `Net.PROTOCOL` 24.
+- `ResultsScreen.best_card()` puts a taped "BEST DELIVERY" card beside the top block: a
+  `DeliverySketch` (`scripts/ui/delivery_sketch.gd`, a 210x150 `_draw()` on graph paper: both base
+  zones, the path in rainbow chalk over an ink shadow, start dot, end star) and
+  `ResultsScreen.best_line()`. A still picture, no replay: costs nothing during the match.
+- Test `best_delivery_recorded`; rig `tests/dev/best_card_shot.tscn` (the card alone; `OUT=dir`),
+  and the `12_results_ribbon` guide shot now shows it.
 
 ### 2.12 Bots
 

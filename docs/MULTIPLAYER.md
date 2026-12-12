@@ -48,7 +48,7 @@ match.
 - Pausing (Esc) does not stop an online game. Quitting to the menu ends the game for everyone.
 
 Players must run the same version. A different version is refused with a message saying which
-version the server runs.
+version the server runs. The `printer2` build speaks network protocol 24 (the Results screen's Best Delivery card is new), so it cannot join older builds.
 
 ## Admins: kicking, banning and the free camera
 

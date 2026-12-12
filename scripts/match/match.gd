@@ -82,6 +82,8 @@ class Pickup:
 	var express_still := 0.0   # (authority) seconds it has sat still in Express State (CheeseExpress.watch)...
 	var express_still_at := Vector3.ZERO   # ...measured from here...
 	var express_still_n := 0   # ...and this many gizmos
+	var express_path := PackedVector2Array()   # (authority) where it went, x/z, sampled (the Results "Best Delivery" sketch)
+	var express_path_t := 0.0
 	# Celestial Moon Cheese (MoonCheese): kind "moon_big" / "moon"; only gizmos move it
 	var moon_spot := -1        # (authority) the drop spot it fell on (0 = the centre)
 	var hot_until: Dictionary = {}   # (authority) rat id -> m.time its next "HOT!" puff may show
@@ -129,6 +131,9 @@ var placed_team: Dictionary = {}     # Vector3i -> team of the player (not bot) 
 var dug_team: Dictionary = {}        # Vector3i -> team of the player (not bot) whose paws dug the cell open
 var gizmo_team: Dictionary = {}      # Vector3i -> team of the rat (player or bot) who built a spring / wall spring / conveyor there
 var express_scrap: Array[int] = [0, 0]   # Cheese Express bonus scrap each team has earned this match
+## The match's best Cheese Express delivery (most bonus scrap), for the Results
+## card: {team, scrap, gizmos, dist, who, kind, path (x/z points)}. Sent with the ending.
+var best_delivery: Dictionary = {}
 var trap_placer: Dictionary = {}     # Vector3i -> rat id that placed the trap there (who gets the credit)
 var stash_hits: Dictionary = {}      # Vector3i -> TNT blasts a team stash has taken
 var bubbles: Dictionary = {}         # Vector3i -> seconds before that Bubble Shoes bubble pops
@@ -2367,6 +2372,23 @@ func ribbons_packed() -> Array:
 		if r != null and not e.is_empty():
 			out.append([id, String(ribbons[id]), float(r.rib.get(String(e[1]), 0.0))])
 	return out
+
+
+func apply_best_delivery(v: Variant) -> void:
+	## (client) The best delivery from the server's ending message, checked.
+	best_delivery = {}
+	if not (v is Dictionary):
+		return
+	var d: Dictionary = v
+	var path: Variant = d.get("path")
+	if not (path is PackedVector2Array) or (path as PackedVector2Array).size() < 2 \
+			or (path as PackedVector2Array).size() > CheeseExpress.PATH_MAX + 2:
+		return
+	for k: String in ["team", "scrap", "gizmos", "dist"]:
+		if not (d.get(k) is int):
+			return
+	best_delivery = {"team": clampi(int(d["team"]), 0, 1), "scrap": int(d["scrap"]), "gizmos": int(d["gizmos"]),
+		"dist": int(d["dist"]), "who": String(d.get("who", "")).left(40), "kind": String(d.get("kind", "cheese")).left(16), "path": path}
 
 
 func apply_ribbons(list: Variant) -> void:

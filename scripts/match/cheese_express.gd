@@ -24,6 +24,10 @@ const NEAR := [
 enum Tier { EXPRESS, TRICK, RUBE, HIJACK }
 
 
+const PATH_MAX := 48        # points kept of an Express run's trail (thinned out past this)
+const PATH_EVERY := 0.25   # seconds between trail points
+
+
 static func mult(gizmos: int) -> float:
 	## 1 gizmo 1.5x, 2 gizmos 2.0x, 4 gizmos 3.0x; capped at EXPRESS_GIZMO_CAP (5.0x).
 	return 1.0 + float(mini(gizmos, Config.EXPRESS_GIZMO_CAP)) * Config.EXPRESS_GIZMO_STEP
@@ -97,6 +101,8 @@ static func touch(m: Match, p: Match.Pickup, key: Variant, team := -1, by := -1)
 		p.express_still = 0.0
 		p.express_still_at = p.pos
 		p.express_still_n = 0
+		p.express_path = PackedVector2Array([Vector2(p.pos.x, p.pos.z)])
+		p.express_path_t = 0.0
 	if p.express_gizmos.has(key):
 		return
 	p.express_gizmos[key] = true
@@ -126,6 +132,7 @@ static func watch(p: Match.Pickup, dt: float) -> void:
 	## gizmo, not on an arm or a pin, not moved Config.MOON_STALL_MOVE blocks.
 	## The run itself never times out (a gizmo can pick it up again whenever);
 	## this only tells the bots when a delivery has stopped being one.
+	trail(p, dt)
 	if p.rig or p.zip >= 0 or p.express_n != p.express_still_n \
 			or p.pos.distance_to(p.express_still_at) > Config.MOON_STALL_MOVE:
 		p.express_still = 0.0
@@ -133,6 +140,27 @@ static func watch(p: Match.Pickup, dt: float) -> void:
 		p.express_still_n = p.express_n
 	else:
 		p.express_still += dt
+
+
+static func trail(p: Match.Pickup, dt: float) -> void:
+	## A point of the run's trail every PATH_EVERY s once it has moved; past
+	## PATH_MAX points every other one is dropped (the shape stays).
+	if not p.express:
+		return
+	p.express_path_t += dt
+	if p.express_path_t < PATH_EVERY:
+		return
+	p.express_path_t = 0.0
+	var here := Vector2(p.pos.x, p.pos.z)
+	if not p.express_path.is_empty() and p.express_path[p.express_path.size() - 1].distance_to(here) < 0.3:
+		return
+	p.express_path.append(here)
+	if p.express_path.size() > PATH_MAX:
+		var thin := PackedVector2Array()
+		for k in p.express_path.size():
+			if k % 2 == 0 or k == p.express_path.size() - 1:
+				thin.append(p.express_path[k])
+		p.express_path = thin
 
 
 static func stalled(p: Match.Pickup) -> bool:
@@ -150,6 +178,7 @@ static func clear(p: Match.Pickup) -> void:
 	p.express_dist = 0
 	p.express_team = -1
 	p.express_rat = -1
+	p.express_path = PackedVector2Array()
 
 
 static func bank_team(m: Match, p: Match.Pickup) -> int:
@@ -161,6 +190,20 @@ static func bank_team(m: Match, p: Match.Pickup) -> int:
 		if MapGenerator.base_zone(t).grow(0.01).has_point(p.pos):
 			return t
 	return -1
+
+
+static func _note_best(m: Match, p: Match.Pickup, team: int, scrap: int, gizmos: int, dist: float) -> void:
+	## Keep the match's best delivery (most bonus scrap; more gizmos breaks a tie).
+	var best := m.best_delivery
+	if not best.is_empty() and (scrap < int(best["scrap"]) or (scrap == int(best["scrap"]) and gizmos <= int(best["gizmos"]))):
+		return
+	var path := p.express_path.duplicate()
+	if path.is_empty():
+		path.append(Vector2(p.express_start.x, p.express_start.z))
+	path.append(Vector2(p.pos.x, p.pos.z))
+	var r := m.rat_by_id(p.express_rat)
+	m.best_delivery = {"team": team, "scrap": scrap, "gizmos": gizmos, "dist": roundi(dist),
+		"who": r.display_name if r != null else "", "kind": p.kind, "path": path}
 
 
 static func bank(m: Match, p: Match.Pickup, team: int) -> int:
@@ -191,6 +234,7 @@ static func bank(m: Match, p: Match.Pickup, team: int) -> int:
 		m.tally(r, "banked")
 		m.count(r, "engineer", float(scrap))
 	m.score_changed.emit()
+	_note_best(m, p, team, scrap, gizmos, dist)
 	var t := tier(gizmos, hijack)
 	if moon:
 		m.fx.emit("moon_bank", p.pos, {"big": p.kind == MoonCheese.BIG, "team": team, "scrap": scrap, "hijack": hijack})

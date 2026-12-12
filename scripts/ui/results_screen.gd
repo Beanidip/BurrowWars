@@ -73,6 +73,9 @@ func _ready() -> void:
 	var top_v := VBoxContainer.new()
 	top_v.add_theme_constant_override("separation", 2)
 	head_card.add_child(top_v)
+	if not m.best_delivery.is_empty():
+		head_row.add_theme_constant_override("separation", 14)
+		head_row.add_child(best_card(m.best_delivery))
 
 	var team := maxi(m.winner, 0)
 	var mm := m.menagerie.on
@@ -160,6 +163,40 @@ func _ready() -> void:
 	_buttons(h)
 	_refresh(true)
 	_show_mine.call_deferred()
+
+
+static func best_line(d: Dictionary) -> String:
+	## "Squeakers' delivery: 4 gizmos, 48 m, +18 scrap"
+	var who := String(d.get("who", ""))
+	var head := ("%s's delivery" % who) if who != "" else "%s Team's delivery" % Match.TEAM_NAMES[clampi(int(d.get("team", 0)), 0, 1)]
+	return "%s: %d gizmo%s, %d\u00a0m, +%d\u00a0scrap" % [head, int(d["gizmos"]), "" if int(d["gizmos"]) == 1 else "s", int(d["dist"]), int(d["scrap"])]
+
+
+static func best_card(d: Dictionary) -> Control:
+	## BEST DELIVERY: a taped index card with the match's best Cheese Express
+	## run sketched top-down in rainbow chalk (DeliverySketch) and one line.
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.paper("card", 10, 8))
+	card.custom_minimum_size = Vector2(240, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.tape(card, Vector2(0.5, 0.02), Vector2(70, 22), 4.0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	card.add_child(v)
+	var title := UiKit.heading("BEST DELIVERY", 16, UiKit.STAMP.darkened(0.2))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	var sketch := DeliverySketch.new()
+	sketch.path = d["path"]
+	sketch.team = int(d.get("team", 0))
+	sketch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(sketch)
+	var line := UiKit.label(best_line(d), 13, UiKit.INK)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size = Vector2(220, 0)
+	v.add_child(line)
+	return card
 
 
 func extra_line() -> String:

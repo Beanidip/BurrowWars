@@ -189,6 +189,10 @@ func _ready() -> void:
 	await frames(10)
 	# a win, with a Silly Ribbon on the results card
 	s.m.count(p, "squished", 3)
+	var trail := PackedVector2Array()   # (a made-up Express run home, for the Best Delivery card)
+	for k in 14:
+		trail.append(Vector2(92.0 - k * 5.5, 70.0 - k * 3.6 + sin(k * 0.9) * 6.0))
+	s.m.best_delivery = {"team": p.team, "scrap": 18, "gizmos": 4, "dist": 48, "who": p.display_name, "kind": "cheese", "path": trail}
 	s.m.scores[p.team] = s.m.goal
 	s.m._check_win(p.team)
 	await frames(60)

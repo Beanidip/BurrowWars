@@ -567,6 +567,8 @@ func _flush_events(peers: Dictionary) -> void:
 		ev["rb"] = m.ribbons_packed()
 		ev["sc"] = [m.scores[0], m.scores[1]]
 		ev["en"] = m.end_note
+		if not m.best_delivery.is_empty():
+			ev["bd"] = m.best_delivery
 		if m.menagerie.live():
 			ev["mm"] = m.menagerie.snapshot()
 	# one packet per team: team-only toasts are left out of the other team's
