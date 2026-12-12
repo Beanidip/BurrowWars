@@ -13491,21 +13491,64 @@ func test_photo_hands() -> void:
 	var skin := PhotoHands.skin()
 	check(skin.albedo_texture != null and skin.albedo_texture.get_width() == 1024 and skin.normal_texture != null and skin == PhotoHands.skin(),
 		"one shared skin material wearing the photo and its bumps")
-	for pose: String in ["hand", "hand_grip", "hand_hold"]:
-		var tris := (PhotoModels.mesh("rat", pose).surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-		check(tris > 2000 and tris < 8000 and PhotoModels.mesh("rat", pose + "_claws").get_aabb().size.x > 0.05, "%s: a few thousand triangles (%d) and its own nails" % [pose, tris])
-	check(PhotoModels.mesh("rat", "hand_grip").get_aabb().size.z < PhotoModels.mesh("rat", "hand").get_aabb().size.z - 0.03, "the fist is shorter than the flat hand: the fingers curl under")
+	# one mesh: the skin and its nails, moved by blend shapes
+	var hand_mesh := PhotoModels.mesh("rat", "hand")
+	var tris := 0
+	for surface in hand_mesh.get_surface_count():
+		tris += (hand_mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	check(hand_mesh.get_surface_count() == 2 and tris > 4000 and tris < 12000, "the hand is one mesh, the skin and its nails: a few thousand triangles (%d)" % tris)
+	var shapes: Array[String] = []
+	for b in hand_mesh.get_blend_shape_count():
+		shapes.append(String(hand_mesh.get_blend_shape_name(b)))
+	var all_keys := shapes.has("cock")
+	for chain: String in PhotoHands.CHAINS:
+		for key: String in PhotoHands.CHAINS[chain]:
+			all_keys = all_keys and shapes.has(key)
+	check(all_keys and PhotoHands.CHAINS.size() == 3, "its blend shapes close it round the pick, the wrench and the lighter in steps, and lift the thumb (%d shapes)" % shapes.size())
+	var open_v := hand_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var reach := {"open": 0.0}
+	for v in open_v:
+		reach["open"] = minf(reach["open"], v.z)
+	var targets := hand_mesh.surface_get_blend_shape_arrays(0)
+	for key: String in ["g2", "grip", "hold"]:
+		var tv := (targets[shapes.find(key)] as Array)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		var far := 0.0
+		for i in tv.size():
+			far = minf(far, (tv[i] + open_v[i]).z if hand_mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE else tv[i].z)
+		reach[key] = far
+	check(reach["grip"] > reach["open"] + 0.03 and reach["g2"] > reach["open"] + 0.008 and reach["g2"] < reach["grip"] - 0.008,
+		"the fist is shorter than the flat hand, and half shut lies between: the fingers curl under (%.3f / %.3f / %.3f)" % [reach["open"], reach["g2"], reach["grip"]])
+	check(reach["hold"] < reach["grip"] - 0.02, "holding the lighter, the first finger stays out along it")
 	var paw := Node3D.new()
 	add_child(paw)
 	PhotoHands.build(paw, -1.0, 0)
 	var roll := paw.get_node("Hand/Roll") as Node3D
-	check((paw.get_node("Hand") as Node3D).scale.x < 0.0 and (roll.get_node("Open") as Node3D).visible and not (roll.get_node("Grip") as Node3D).visible,
+	var skin_mi := roll.get_node("Skin") as MeshInstance3D
+	var weight := func(key: String) -> float: return skin_mi.get_blend_shape_value(shapes.find(key))
+	var weights := func() -> float:
+		var sum := 0.0
+		for b in shapes.size():
+			sum += skin_mi.get_blend_shape_value(b)
+		return sum
+	check((paw.get_node("Hand") as Node3D).scale.x < 0.0 and PhotoHands.curl_of(paw) == 0.0 and is_zero_approx(weights.call()),
 		"a left hand is the right one mirrored, and starts open")
+	check(skin_mi.get_surface_override_material(0) == PhotoHands.skin() and skin_mi.get_surface_override_material(1) == PhotoHands.nail(), "skin on the hand, keratin on its nails")
+	for i in 4:
+		PhotoHands.set_pose(paw, "gripw", true, false, 1.0 / 60.0)
+	check(PhotoHands.curl_of(paw) > 0.3 and PhotoHands.curl_of(paw) < 0.6 and weight.call("g1") > 0.05 and weight.call("g2") > 0.05 and is_zero_approx(weight.call("gripw"))
+		and is_equal_approx(weights.call(), 1.0), "the fingers close over several frames, through the steps between open and shut")
 	PhotoHands.set_pose(paw, "grip", true, true)
-	check((roll.get_node("Grip") as Node3D).visible and not (roll.get_node("Open") as Node3D).visible and is_equal_approx(roll.rotation.z, PhotoHands.ROLL),
-		"gripping shows the fist and rolls it thumb-up")
+	check(is_equal_approx(weight.call("grip"), 1.0) and is_equal_approx(weights.call(), 1.0) and is_equal_approx(roll.rotation.z, PhotoHands.ROLL),
+		"gripping shuts the fist and rolls it thumb-up")
+	PhotoHands.set_pose(paw, "gripw", true, false, 1.0 / 60.0)
+	check(PhotoHands.curl_of(paw) == 1.0 and is_equal_approx(weight.call("gripw"), 1.0), "from the pick to the wrench the fist stays shut")
+	PhotoHands.set_pose(paw, "hold", true, false, 1.0 / 60.0)
+	check(PhotoHands.curl_of(paw) < 1.0 and is_zero_approx(weight.call("hold")), "but it opens before it closes round the lighter")
+	PhotoHands.set_pose(paw, "hold", true, true, 0.016, 1.0)
+	check(is_equal_approx(weight.call("cock"), 1.0) and is_zero_approx(weight.call("hold")), "cocked, the thumb is lifted off the wheel")
 	PhotoHands.set_pose(paw, "open", false, false, 0.016)
-	check(roll.rotation.z < 0.0 and roll.rotation.z > PhotoHands.ROLL, "letting go turns the hand back over a few frames, not in one")
+	check(roll.rotation.z < 0.0 and roll.rotation.z > PhotoHands.ROLL and PhotoHands.curl_of(paw) > 0.5 and PhotoHands.curl_of(paw) < 1.0,
+		"letting go opens the fingers and turns the hand back over a few frames, not in one")
 	check(PhotoHands.socket(paw, "Fist") != null and PhotoHands.socket(paw, "Palm") != null, "a hand has a fist socket and a palm socket")
 	paw.free()
 	var w := PhotoModels.mesh("props", "wrench").get_aabb()
@@ -13538,21 +13581,39 @@ func test_photo_hands() -> void:
 	check(Inputs.KEYS["lighter"][0] == KEY_L, "L is the lighter's key")
 	check(ctl.toggle_lighter() == "" and ctl.lighter_on, "L takes the lighter out")
 	var flame := 0.0
-	var mid_pose := ""
+	var mid_curl := -1.0
+	var left_mi := vm._paws[0].get_node("Hand/Roll/Skin") as MeshInstance3D
+	var spark := vm._lighter.get_node("Spark") as CPUParticles3D
+	var cocked := 0.0          # the most the thumb lifted
+	var cocked_at := 0.0       # .. and how far along the lid was then
+	var struck_at := -1.0      # the flame when the sparks first flew
+	var lid_node := vm._lighter.get_node("Lid") as Node3D
+	check(not spark.emitting and spark.one_shot and spark.amount <= 16 and spark.lifetime <= 0.3, "the flint's sparks are one small burst, waiting")
+	check((spark.mesh.surface_get_material(0) as StandardMaterial3D).cull_mode == BaseMaterial3D.CULL_DISABLED, "the sparks draw in the mirrored left hand (their quads are not culled as back faces)")
+	check(spark.position.y > 0.045 and spark.direction.y > 0.0, "the sparks start above the solid chimney and fly up, where they can be seen")
 	for i in 80:
 		flame = vm._lighter_step(r, "", 1.0 / 60.0)
 		if i == 8:
-			mid_pose = String(vm._paws[0].get_meta("pose"))
-	var lid_node := vm._lighter.get_node("Lid") as Node3D
-	check(mid_pose == "open", "first the empty hand drops out of view")
-	check(is_equal_approx(vm._lit, 1.0) and is_equal_approx(flame, 1.0) and vm._lighter.visible and vm._paws[0].get_meta("pose") == "hold"
+			mid_curl = PhotoHands.curl_of(vm._paws[0])
+		var c := left_mi.get_blend_shape_value(shapes.find("cock"))
+		if c > cocked:
+			cocked = c
+			cocked_at = lid_node.rotation.z / PhotoHands.LID_OPEN
+		if struck_at < 0.0 and spark.emitting:
+			struck_at = flame
+	check(mid_curl == 0.0, "first the empty hand drops out of view")
+	check(cocked > 0.9 and cocked_at > 0.9, "the lid goes back, and the thumb lifts off the wheel behind it (%.2f, lid %.2f)" % [cocked, cocked_at])
+	check(struck_at >= 0.0 and struck_at < 0.05, "the thumb comes down, the wheel sparks, and only then the flame grows (%.2f)" % struck_at)
+	check(is_equal_approx(vm._lit, 1.0) and is_equal_approx(flame, 1.0) and vm._lighter.visible and vm._paws[0].get_meta("chain") == "hold"
+		and PhotoHands.curl_of(vm._paws[0]) == 1.0 and is_equal_approx(left_mi.get_blend_shape_value(shapes.find("hold")), 1.0)
+		and is_zero_approx(left_mi.get_blend_shape_value(shapes.find("cock")))
 		and is_equal_approx(lid_node.rotation.z, PhotoHands.LID_OPEN) and (vm._lighter.get_node("Flame") as Node3D).visible,
-		"within a second and a bit it is out, flipped open and lit")
+		"within a second and a bit it is out, flipped open and lit, the fingers round it and the thumb back on the wheel")
 	check(vm._lighter_step(r, "pumpgun", 1.0 / 60.0) < 1.0 and vm._lit < 1.0, "taking the Pump Gun in both paws puts it away")
 	check(ctl.toggle_lighter() == "" and not ctl.lighter_on, "L again puts it away")
 	for i in 40:
 		flame = vm._lighter_step(r, "", 1.0 / 60.0)
-	check(vm._lit == 0.0 and flame == 0.0 and not vm._lighter.visible and vm._paws[0].get_meta("pose") == "open" and is_zero_approx(lid_node.rotation.z),
+	check(vm._lit == 0.0 and flame == 0.0 and not vm._lighter.visible and PhotoHands.curl_of(vm._paws[0]) == 0.0 and is_zero_approx(lid_node.rotation.z),
 		"snapped shut and gone in under a second, the hand open again")
 	ctl.first_person = false
 	check(ctl.toggle_lighter() != "" and not ctl.lighter_on, "no lighter in third person: it says why")
@@ -13567,6 +13628,33 @@ func test_photo_hands() -> void:
 	check(plain._pick == null and plain._lighter == null and plain._lighter_step(r, "", 0.1) == 0.0 and plain._held(r, "") == "", "off the Photo level the paper paws are as they were")
 	plain.free()
 	ctl.free()
+	# the forearm's fine fur and the tools' worn brass
+	var fur := PhotoHands.arm_fur(0)
+	var line := PhotoHands.arm_line()
+	var strands := fur.get_shader_parameter("strands") as Texture2D
+	check(fur.shader.resource_path.ends_with("rat_fur_fine.gdshader") and strands != null and strands.get_image().has_mipmaps() and fur == PhotoHands.arm_fur(0),
+		"the forearm wears the fine strand fur, its strand map filtered down with distance")
+	check(line.size() == 2 and line[1].z > line[0].z + 0.3 and line[1].y < line[0].y and (fur.get_shader_parameter("arm_a") as Vector3).is_equal_approx(line[0]),
+		"the strands wrap round the arm's own middle line, wrist to elbow")
+	var fur_paw := Node3D.new()
+	PhotoHands.build(fur_paw, 1.0, 0)
+	var shells := (fur_paw.get_node("Hand/Roll/Fur1") as MeshInstance3D).mesh
+	var arm_tris := (PhotoModels.mesh("rat", "forearm").surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	check((shells.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 == arm_tris * (PhotoHands.ARM_SHELLS - 1) and PhotoHands.ARM_SHELLS >= 24,
+		"in many thin layers (%d)" % PhotoHands.ARM_SHELLS)
+	fur_paw.free()
+	var fine := fur.shader.code
+	check(not fine.contains("TIME") and fine.contains("wrist_fade"), "the coat is still, and thins to loose strands at the wrist")
+	var brass := PhotoHands.brass_worn("brass_old", Color.WHITE)
+	var dull := PhotoHands.brass_worn("brass_pick", Color.WHITE)
+	check(brass.albedo_texture != null and brass.roughness_texture != null and brass.normal_texture != null and brass.uv1_triplanar and brass.metallic == 1.0,
+		"the wrench's brass is tarnished, pitted and scratched")
+	check(dull != brass and dull.roughness > brass.roughness, "the pick's head is the same worn brass, duller: it must not flash like a lamp")
+	var wr := PhotoHands.wrench()
+	var pk := PhotoHands.pick()
+	check((wr.get_child(0) as MeshInstance3D).material_override == brass and (pk.get_child(1) as MeshInstance3D).material_override == dull, "and both tools wear it")
+	wr.free()
+	pk.free()
 	var warm := PhotoHands.warm_models()
 	check(warm.size() == 3, "the hands, the brass and the lighter are warmed behind the loading screen")
 	for n in warm:
@@ -13624,8 +13712,7 @@ func test_photo_level() -> void:
 	check(RatBody.fur_material(0) != RatBody.fur_material(1) and RatBody.fur_material(0) == RatBody.fur_material(0), "one shared fur material a coat")
 	check(RatBody.tail_mesh().get_aabb().size.z < 0.75, "the tail is about a body long")
 	# the sculpted models (tools/blender/make_photo_models.py -> assets/photo/models)
-	for part: String in ["body", "leg_f", "leg_b", "foot_f", "foot_b", "foot_f_nails", "foot_b_nails", "ear", "nose", "eyes", "tail", "hand", "hand_claws", "forearm",
-			"hand_grip", "hand_grip_claws", "hand_hold", "hand_hold_claws"]:
+	for part: String in ["body", "leg_f", "leg_b", "foot_f", "foot_b", "foot_f_nails", "foot_b_nails", "ear", "nose", "eyes", "tail", "hand", "forearm"]:
 		check(PhotoModels.has("rat", part), "rat.glb has the sculpted %s" % part)
 	for part: String in ["cheese", "moon", "crumb0", "crumb1", "crumb2", "spring_base", "spring_coil", "pick_haft", "pick_head", "pick_lash",
 			"wrench", "lighter_body", "lighter_insert", "lighter_lid"]:

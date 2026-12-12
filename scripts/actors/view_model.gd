@@ -34,7 +34,7 @@ var _stripes: Array[MeshInstance3D] = []   # the team tape on each wrist cuff
 var _stripe_team := -1
 
 const EQUIP_TIME := 0.22
-const LIGHTER_OUT := 0.95    # seconds to bring the lighter out and light it
+const LIGHTER_OUT := 1.15    # seconds to bring the lighter out and light it
 const LIGHTER_AWAY := 0.45   # and to snap it shut and put it away
 const HOLD_BASE := Vector3(0.27, -0.24, -0.5)     # Photo: the right fist holding a tool up
 const HOLD_ROT := Vector3(0.3, 0.12, 0.0)
@@ -205,7 +205,7 @@ func _process(delta: float) -> void:
 		_pwrench.visible = held == "wrench"
 	_wrench.visible = tool == "wrench" and held != "wrench"
 	if PhotoLook.on():
-		PhotoHands.set_pose(_paws[1], "grip" if pick else "open", pick, false, delta)
+		PhotoHands.set_pose(_paws[1], ("gripw" if held == "wrench" else "grip") if pick else "open", pick, false, delta)
 	var flame := _lighter_step(rat, tool, delta)
 	for paw in _paws:
 		var side: float = paw.get_meta("side")
@@ -220,7 +220,7 @@ func _process(delta: float) -> void:
 			var up := smoothstep(0.3, 0.6, _lit)
 			var down := smoothstep(0.0, 0.26, _lit) * (1.0 - up)
 			base = base.lerp(LIGHTER_BASE + Vector3(0, bob, 0), up) + Vector3(0, -0.42 * down, 0)
-			if _lit > 0.28:
+			if _lit > 0.26:
 				rot = LIGHTER_ROT
 		elif tool == "wrench" and side > 0.0 and not pick:
 			base = Vector3(0.21, -0.2 + bob, -0.4)
@@ -290,17 +290,20 @@ func _lighter_step(rat: Rat, tool: String, delta: float) -> float:
 	var want := ctl.lighter_on and PhotoLook.on() and tool != "pumpgun" and not rat.hands_full()
 	var was := _lit
 	_lit = move_toward(_lit, 1.0 if want else 0.0, delta / (LIGHTER_OUT if want else LIGHTER_AWAY))
-	var out := _lit > 0.28          # (swapped in while the hand is below the view)
+	var out := _lit > 0.26          # (it appears, and the fingers close on it, while the hand is below the view)
 	_lighter.visible = out
-	PhotoHands.set_pose(_paws[0], "hold" if out else "open", out, true)
-	var lid := smoothstep(0.62, 0.8, _lit)
-	var flame := smoothstep(0.86, 1.0, _lit)
+	var lid := smoothstep(0.6, 0.74, _lit)
+	# the thumb lifts off the wheel as the lid goes back, then snaps down on it
+	var cock := smoothstep(0.66, 0.8, _lit) * (1.0 - smoothstep(0.84, 0.88, _lit)) if want else 0.0
+	PhotoHands.set_pose(_paws[0], "hold" if out else "open", out, false, delta, cock)
+	var flame := smoothstep(0.87, 1.0, _lit)
 	PhotoHands.set_lighter(_lighter, lid, flame)
-	if was < 0.62 and _lit >= 0.62:
+	if was < 0.6 and _lit >= 0.6:
 		Sfx.play("tick", -7.0, 1.5)      # the lid flips open
-	elif was < 0.86 and _lit >= 0.86:
+	elif was < 0.87 and _lit >= 0.87:
 		Sfx.play("tick", -9.0, 0.75)     # the wheel strikes
-	elif was > 0.62 and _lit <= 0.62:
+		PhotoHands.strike(_lighter)
+	elif was > 0.6 and _lit <= 0.6:
 		Sfx.play("tick", -6.0, 1.15)     # snapped shut
 	return flame
 

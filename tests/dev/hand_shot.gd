@@ -5,7 +5,8 @@ extends Node3D
 ## lighter flipped open and lit. Forward+ only:
 ##   OUT=/tmp/x xvfb-run -a -s "-screen 0 960x540x24" godot --rendering-method forward_plus \
 ##     --rendering-driver vulkan --resolution 960x540 --path . res://tests/dev/hand_shot.tscn
-## Optional: SHOTS=open,pick,wrench,lighter,lid,shut  FOV=80  LOOK=pitch,yaw (degrees)  DARK=1 (only the flame lights it)
+## Optional: SHOTS=open,half,pick,wrench,closing,shut,lid,cock,lighter  FOV=80  LOOK=pitch,yaw (degrees)
+##   EYE=x,y,z AT=x,y,z (stand the camera anywhere)  DARK=1 (only the flame lights it)
 
 var _paws: Array[Node3D] = []
 var _pick: Node3D
@@ -58,6 +59,10 @@ func _ready() -> void:
 	cam.near = 0.02
 	add_child(cam)
 	cam.make_current()
+	if OS.get_environment("EYE") != "":    # (or stand the camera anywhere and look at a point: EYE=x,y,z AT=x,y,z)
+		var e := OS.get_environment("EYE").split_floats(",")
+		var a := OS.get_environment("AT").split_floats(",")
+		cam.look_at_from_position(Vector3(e[0], e[1], e[2]), Vector3(a[0], a[1], a[2]))
 	var rig := Node3D.new()   # (the hands hang where the game's camera would hold them, whatever LOOK does)
 	add_child(rig)
 	for side: float in [-1.0, 1.0]:
@@ -81,18 +86,23 @@ func _ready() -> void:
 
 
 func _state(what: String) -> void:
-	var held := what == "pick" or what == "wrench"
-	_pick.visible = what == "pick"
+	## open | pick | half (the fist half shut on the pick) | wrench | lighter | lid | shut | cock (thumb lifted to strike) | strike (thumb down, the sparks flying) | closing (the lighter's hand half shut)
+	var held := what == "pick" or what == "wrench" or what == "half"
+	_pick.visible = what == "pick" or what == "half"
 	_wrench.visible = what == "wrench"
-	PhotoHands.set_pose(_paws[1], "grip" if held else "open", held, true)
+	PhotoHands.set_pose(_paws[1], ("gripw" if what == "wrench" else "grip") if held else "open", held, true)
+	if what == "half":
+		PhotoHands.pose_at(_paws[1], "grip", 0.5)
 	_paws[1].position = ViewModel.HOLD_BASE if held else Vector3(0.22, -0.2, -0.46)
 	_paws[1].rotation = ViewModel.HOLD_ROT if held else Vector3(0.35, -0.15, 0.1)
-	var lit := what == "lighter" or what == "lid" or what == "shut"
+	var lit := what == "lighter" or what == "lid" or what == "shut" or what == "cock" or what == "closing" or what == "strike"
 	_lighter.visible = lit
-	PhotoHands.set_pose(_paws[0], "hold" if lit else "open", lit, true)
+	PhotoHands.set_pose(_paws[0], "hold" if lit else "open", lit, true, 0.016, 1.0 if what == "cock" else 0.0)
+	if what == "closing":
+		PhotoHands.pose_at(_paws[0], "hold", 0.5)
 	_paws[0].position = ViewModel.LIGHTER_BASE if lit else Vector3(-0.22, -0.2, -0.46)
 	_paws[0].rotation = ViewModel.LIGHTER_ROT if lit else Vector3(0.35, 0.15, -0.1)
-	PhotoHands.set_lighter(_lighter, 0.0 if what == "shut" else (0.5 if what == "lid" else 1.0), 1.0 if what == "lighter" else 0.0)
+	PhotoHands.set_lighter(_lighter, 0.0 if what == "shut" or what == "closing" else (0.5 if what == "lid" else 1.0), 1.0 if what == "lighter" else 0.0)
 	_glow.visible = what == "lighter"
 	_glow.light_energy = 0.3
 
@@ -105,7 +115,12 @@ func _run() -> void:
 		for i in 6:
 			await get_tree().process_frame
 		_glow.global_position = (_lighter.get_node("Flame") as Node3D).global_position + Vector3(0, 0.05, 0)
-		for i in 4:
+		if what == "strike":
+			# the sparks live 0.2 s, less than one frame on a software renderer: slow them for the still
+			var spark := _lighter.get_node("Spark") as CPUParticles3D
+			spark.speed_scale = 0.2 / maxf(0.001, 2.2 * get_process_delta_time()) * 0.5
+			PhotoHands.strike(_lighter)
+		for i in (2 if what == "strike" else 4):
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/hand_%s.png" % [out, what])

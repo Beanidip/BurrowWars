@@ -140,10 +140,16 @@ hand, so they can be rebuilt and changed like the generated textures:
 
 ```bash
 python3 -m venv /tmp/bvenv && /tmp/bvenv/bin/pip install bpy     # Blender as a Python module (Python 3.13)
-python3 tools/make_photo_hand_tex.py                             # the hand's photo texture (only when the landmarks change)
 /tmp/bvenv/bin/python tools/blender/make_photo_models.py assets/photo/models [preview.png]
-godot --headless --import --path .                               # re-import the two .glb files
+python3 tools/make_photo_hand_tex.py                             # the hand's photo texture: AFTER the models (it reads the hand's outline from rat.glb)
+python3 tools/make_photo_fur_tex.py                              # the forearm's strand map (only when the coat changes)
+python3 tools/make_photo_metal_tex.py                            # the worn-brass maps (only when the wear changes)
+godot --headless --import --path .                               # re-import the .glb files and textures
 ```
+
+New textures under `assets/photo/hand/` must be imported with mipmaps (`mipmaps/generate=true` in
+the `.import` file; the brass normal map also `compress/normal_map=1`): Godot's default for a new
+PNG is no mipmaps, and the fur and the brass shimmer without them.
 
 It builds each model from primitives, fuses them with a voxel remesh, presses sculpt strokes in
 along the normals (eye sockets, lip line, knuckle creases, craters), decimates to a budget, and
@@ -151,8 +157,8 @@ writes two files; with a preview path it also renders Cycles check shots.
 
 | File | Parts (mesh names) | Used by |
 |---|---|---|
-| `assets/photo/models/rat.glb` (about 33,000 triangles, 25,000 of them the three first-person hand poses) | `body`, `leg_f`, `leg_b`, `foot_f`, `foot_b`, `foot_f_nails`, `foot_b_nails`, `ear`, `nose`, `eyes`, `tail`; the hands: `hand`, `hand_grip`, `hand_hold`, each with its `*_claws`, and `forearm` | `RatBody`, `PhotoHands` |
-| `assets/photo/models/props.glb` (about 13,000 triangles) | `cheese` (a Swiss wedge with bored holes), `moon` (a cratered ball, radius 1), `crumb0..2`, `spring_base`, `spring_coil`, `pick_haft`, `pick_head`, `pick_lash`, `wrench` (a brass adjustable wrench), `lighter_body`, `lighter_insert`, `lighter_lid` | `MatchView`, `PhotoProps`, `ViewModel` |
+| `assets/photo/models/rat.glb` (about 16,000 triangles, 8,400 of them the first-person hand) | `body`, `leg_f`, `leg_b`, `foot_f`, `foot_b`, `foot_f_nails`, `foot_b_nails`, `ear`, `nose`, `eyes`, `tail`; the hand: `hand` (one mesh, two surfaces: skin and nails, with ten blend shapes: see 5c) and `forearm` | `RatBody`, `PhotoHands` |
+| `assets/photo/models/props.glb` (about 19,000 triangles) | `cheese` (a Swiss wedge with bored holes), `moon` (a cratered ball, radius 1), `crumb0..2`, `spring_base`, `spring_coil`, `pick_haft`, `pick_head`, `pick_lash`, `wrench` (a brass adjustable wrench), `lighter_body`, `lighter_insert`, `lighter_lid` | `MatchView`, `PhotoProps`, `ViewModel` |
 
 Rules the script and the game share: game axes (x right, y up, -z forward; 1 unit = 1 block);
 each part's origin is where the game hangs it (a leg from its hip, the spring in its block's
@@ -184,33 +190,67 @@ model's paw space and the texture. Two things use those same landmarks, so they 
   `assets/photo/hand/rat_hand_albedo.png` (1024 px: the back of the hand from the photo on the
   left half; a palm made from the photo's skin tones on the right half, since the photo does not
   show one), a normal map from the photo's fine light and shade, and a brushed-steel tile.
-- `make_photo_models.py` sculpts the hand flat, exactly over the photo, gives it planar UVs onto
-  that texture, then bends copies of it at the finger joints into three poses: `hand` (open),
-  `hand_grip` (a fist round a handle) and `hand_hold` (cupped over something small).
+- `make_photo_models.py` sculpts the hand flat, exactly over the photo, and gives it planar UVs onto
+  that texture: each face takes the back half or the palm half by what it faces (ray casts up and
+  down through the hand, so the underside of a finger is always palm), and the seam lies on the
+  side walls. The texture maker reads that outline back from `rat.glb` and fades the photo to the
+  palm's colours along it, so the seam does not show.
 
-`PhotoHands.build(paw, side, coat)` makes one hand: `Hand` (mirrored for the left, 1.45 times life
-size) > `Roll` (turns the fist thumb-up) > a node per pose, the forearm's shell fur (the photo's
-grey-beige with a little of the class's coat), and two sockets, `Fist` and `Palm`.
-`PhotoHands.set_pose` shows one pose. `ViewModel` drives it:
+**The fingers move.** The hand is one mesh. The script bends it at the finger joints into poses
+and stores each as a blend shape (same vertices, moved), in chains the game plays in order:
+
+| Chain (`PhotoHands.CHAINS`) | Shapes, open to shut | Used for |
+|---|---|---|
+| `grip` | `g1`, `g2`, `g3`, `grip` | a fist round a handle (the pick) |
+| `gripw` | `g1`, `g2`, `g3`, `gripw` | the same fist, set for the wrench's bar |
+| `hold` | `h1`, `h2`, `h3`, `hold` | fingers wrapped round the lighter, thumb on top |
+| (single) | `cock` | the thumb lifted off the lighter's wheel, ready to strike |
+
+The in-between shapes are real bent poses, not straight-line blends, so fingers curl round their
+joints. `PhotoHands.build(paw, side, coat)` makes one hand: `Hand` (mirrored for the left, 1.45
+times life size) > `Roll` (turns the fist thumb-up) > the hand mesh, the forearm with its fur, and
+two sockets, `Fist` and `Palm`. `PhotoHands.set_pose(paw, pose, rolled, snap, delta, cock)` moves
+the fingers toward a pose over `CLOSE_TIME` (0.16 s), opening first when the chain changes;
+`pose_at` sets a point on a chain directly; `curl_of` reads how shut the hand is.
+
+**The forearm's fur** is `assets/shaders/rat_fur_fine.gdshader`: 28 thin shells that sample a
+mip-mapped strand map (`fur_strands.png`: red = how far out each hair reaches, green = its shade,
+blue = clumps) wrapped round the arm's own middle line (`PhotoHands.arm_line`), so hairs are fine
+and lie combed back along the arm. Toward the wrist the coat thins to its longest hairs, lies
+lower and lightens, so it fades into the hand's skin with no cuff. The body's coat is still the
+older `rat_fur.gdshader`.
+
+**Worn brass.** `PhotoHands.brass_worn(key, tint, rough)` is the wrench's and the pick head's
+metal: generated albedo, roughness and normal maps (`brass_worn_*.png`: fine scratches, dull
+tarnish in patches, a few pits), laid on triplanar so they need no UVs. The pick's head is rougher
+and darker so it does not bloom in sunlight.
+
+`ViewModel` drives the hands:
 
 | In hand | What shows (Photo level, first person) |
 |---|---|
 | Bonk, or nothing with a prop | The pick in the right fist. It chops when you dig or bonk. |
 | Tinker Wrench (only where the rat owns one: the Menagerie) | `PhotoHands.wrench()`: the sculpted brass adjustable wrench in the right fist, swung like the pick. The paper wrench is hidden. |
 | A block or gizmo | Its paper prop in the open right paw, as on the other levels. |
-| **L** (`lighter` action, `PlayerController.toggle_lighter`) | The left hand drops out of view, comes back up cupped round a brushed-steel flip lighter, the lid flips back on its hinge and the flame catches (0.95 s); L again snaps it shut and puts it away (0.45 s). Put away by itself while the Pump Gun or the Grapple Gloves need both paws. |
+| **L** (`lighter` action, `PlayerController.toggle_lighter`) | The left hand drops out of view and comes back up with its fingers wrapped round a brushed-steel flip lighter; the lid flips back on its hinge, the thumb lifts and comes down on the wheel, one small burst of sparks flies and the flame catches (1.15 s in all: `ViewModel._lighter_step`). L again snaps it shut and puts it away (0.45 s). Put away by itself while the Pump Gun or the Grapple Gloves need both paws. |
 
 The flame is a teardrop mesh with `assets/shaders/photo_flame.gdshader`: additive, a blue foot,
 orange skin and pale heart. Only its shape sways, slowly; its brightness never changes with time
-(the photosensitivity rule in `docs/STYLE_GUIDE.md`, checked by `test_photo_hands`). A warm
-shadowless `OmniLight3D` follows it, so the lighter does light a dark tunnel.
+(the photosensitivity rule in `docs/STYLE_GUIDE.md`, checked by `test_photo_hands`). The strike's
+sparks are one burst of at most 16 small particles lasting 0.2 s, once per lighting: never a
+repeating flash. Their material does not cull back faces (the lighter is in the mirrored left
+hand, where a quad faces away) and they start above the chimney, which is solid. A warm shadowless `OmniLight3D` follows the flame, so the lighter does light a
+dark tunnel.
 
 The lighter is for show: it lives in your own first-person view only, is not sent to the server,
 and other players do not see it. It has no controller button by default (every button is taken);
 it can be bound in **Esc > Controls**.
 
-`tests/dev/hand_shot.tscn` renders just the hands (open, pick, wrench, lighter) in a few seconds,
-without a match: use it when changing poses, sockets or materials.
+`tests/dev/hand_shot.tscn` renders just the hands in a few seconds, without a match: use it when
+changing poses, sockets or materials. `SHOTS` picks the states (`open`, `half`, `pick`, `wrench`,
+`closing`, `shut`, `lid`, `cock`, `strike`, `lighter`; `strike` slows the sparks so a still can
+catch them); `FOV`, `LOOK=pitch,yaw` or `EYE=x,y,z` with
+`AT=x,y,z` move the camera; `DARK=1` turns the room light off to see the flame's own light.
 
 ## 6. Weather (`scripts/match/photo_weather.gd`)
 
@@ -248,10 +288,12 @@ Standing ones:
    toes, nails, tail) but simple, the coat is shell fur and not groomed strands, limbs swing
    from the hip without knees or a skeleton, hats are flat paper cut-outs, clothes are still
    primitives (goggles, harness, pack), and all players share one body shape.
-4. **Hands**: sculpted from one reference photo and wearing it, in three fixed poses that swap
-   (no finger animation, no skeleton); the palm side is made up from the photo's skin tones; nails
-   are thin plates that only read close up; the arm is a furred tube with no elbow. The lighter
-   rests on the palm more than it is gripped, and the thumb does not strike the wheel.
+4. **Hands**: sculpted from one reference photo and wearing it. Fingers move by blend shapes
+   between sculpted poses, not by a skeleton, so there are only the poses the script makes (open,
+   two fists, the lighter hold, the cocked thumb) and no free finger motion. The palm side is made
+   up from the photo's skin tones; nails are thin plates that only read close up; the arm is a
+   furred tube with no elbow. The forearm's fur is fine shells, not groomed strands: at a grazing
+   angle the layers can show. The body's coat still uses the older, coarser fur.
 5. **Props**: the cheese wedge, Moon Cheese, Spring, pick, wrench and lighter are sculpted; every other gizmo and
    machine keeps its box-built craft model with PBR surfaces. The reference's clothespin zip-line
    is not on this branch at all (it lives on `printer`).

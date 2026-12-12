@@ -1078,8 +1078,10 @@ Everything about it is in `docs/PHOTOREALISM.md`: `PhotoLook`, `PhotoTex`, `Phot
 Moon Cheese, Spring, pick, wrench and lighter come from `tools/blender/make_photo_models.py` as
 `assets/photo/models/*.glb`, read through `PhotoModels`, with `PhotoProps` standing the sculpted
 Spring on its blocks; the first-person hands are `PhotoHands`: sculpted from a reference photo and
-textured with it, three poses, the pick or brass wrench in the right fist, and a flip lighter in
-the left on **L** (`lighter` action, client-side and for show). Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
+textured with it, one mesh whose fingers move by blend shapes (`CHAINS`: `grip`, `gripw`, `hold`,
+plus `cock`), fine strand fur on the forearm (`rat_fur_fine.gdshader`), the pick or worn-brass
+wrench in the right fist, and a flip lighter in the left on **L** (`lighter` action, client-side
+and for show; the thumb strikes the wheel). Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
 range, eye lights, plus the budget keys:
 
 | Key | Papercraft / Lite / Smooth | Potato | Read by |

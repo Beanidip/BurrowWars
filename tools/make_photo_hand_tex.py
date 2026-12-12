@@ -12,8 +12,16 @@ Writes assets/photo/hand/:
                        photo's skin tones with the fur and nails taken out
   rat_hand_normal.png  the fine creases, from the photo's light and dark
 
+The two halves meet along the hand's outline (the model's side walls), so the
+back half fades to the palm half's colours over its last few pixels there:
+the join cannot show, wherever the model's triangles put it. The outline is
+read from the model itself (assets/photo/models/rat.glb), so build the models
+first.
+
 Run: python3 tools/make_photo_hand_tex.py     (needs Pillow and numpy)"""
+import json
 import os
+import struct
 import sys
 
 import numpy as np
@@ -71,6 +79,36 @@ def to_window(img):
     return img.transform((w, h), Image.AFFINE, co, resample=Image.BICUBIC)
 
 
+def outline():
+    """The hand as the model covers one half of the atlas (1 inside, 0 out):
+    its own triangles, drawn at their UVs."""
+    path = os.path.join(HERE, "..", "assets", "photo", "models", "rat.glb")
+    assert os.path.exists(path), "build the models first (tools/blender/make_photo_models.py): the hand's outline comes from rat.glb"
+    glb = open(path, "rb").read()
+    n = struct.unpack("<I", glb[12:16])[0]
+    doc = json.loads(glb[20:20 + n])
+    data = glb[20 + n + 8:]
+
+    def read(i):
+        a = doc["accessors"][i]
+        view = doc["bufferViews"][a["bufferView"]]
+        width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]
+        kind = {5126: "<f4", 5123: "<u2", 5125: "<u4"}[a["componentType"]]
+        return np.frombuffer(data, kind, a["count"] * width, view.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, width)
+
+    hand = [m for m in doc["meshes"] if m["name"] == "hand"]
+    assert hand, "rat.glb has no hand"
+    w, h = HALF
+    big = Image.new("L", (w * 4, h * 4), 0)       # (drawn large, then shrunk: a soft edge)
+    d = ImageDraw.Draw(big)
+    for prim in hand[0]["primitives"]:
+        uv = read(prim["attributes"]["TEXCOORD_0"])
+        for tri in read(prim["indices"]).reshape(-1, 3):
+            q = uv[tri]
+            d.polygon([(float((a * 2.0 % 1.0) * w * 4), float(b * h * 4)) for a, b in q], fill=255)
+    return np.asarray(big.resize((w, h), Image.BOX), dtype=np.float32) / 255.0
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     photo = Image.open(os.path.join(HERE, "blender", "ref", "rat_hands.webp")).convert("RGB")
@@ -100,9 +138,18 @@ def main():
     grain = (rgb - blur(rgb, 5)) * skin[..., None]
     grain_all = fill_out(grain + 0.5, skin) - 0.5
     palm = np.clip(tone * np.array([1.0, 0.94, 0.94]) + grain_all * 0.8, 0, 1)
+    back_w = np.asarray(to_window(Image.fromarray((back * 255).astype(np.uint8))), dtype=np.float32) / 255.0
+    palm_w = np.asarray(to_window(Image.fromarray((palm * 255).astype(np.uint8))), dtype=np.float32) / 255.0
+    # the join: at the hand's outline (and outside it) the back half is the
+    # palm half, the photo coming in over the next few pixels
+    inside = outline()
+    edge = blur(inside, 3.0)
+    keep = np.clip((edge - 0.64) / (0.95 - 0.64), 0.0, 1.0)
+    keep = (keep * keep * (3.0 - 2.0 * keep))[..., None]
+    back_w = palm_w * (1.0 - keep) + back_w * keep
     atlas = Image.new("RGB", (HALF[0] * 2, HALF[1]))
-    atlas.paste(to_window(Image.fromarray((back * 255).astype(np.uint8))), (0, 0))
-    atlas.paste(to_window(Image.fromarray((palm * 255).astype(np.uint8))), (HALF[0], 0))
+    atlas.paste(Image.fromarray((back_w * 255).astype(np.uint8)), (0, 0))
+    atlas.paste(Image.fromarray((palm_w * 255).astype(np.uint8)), (HALF[0], 0))
     atlas.save(os.path.join(OUT, "rat_hand_albedo.png"))
     # creases: the picture's fine light and dark read as height
     g = np.asarray(atlas.convert("L"), dtype=np.float32) / 255.0
@@ -110,7 +157,11 @@ def main():
     gx = np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)
     gy = np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)
     k = 9.0
-    n = np.stack([-gx * k, -gy * k, np.ones_like(gx)], -1)
+    # (flat along the outline and outside it: on the model's side walls the
+    # picture is stretched thin, and creases there would read as stripes)
+    calm = np.clip((blur(inside, 4.0) - 0.7) / (0.98 - 0.7), 0.0, 1.0)
+    calm = np.concatenate([calm, calm], 1)
+    n = np.stack([-gx * k * calm, -gy * k * calm, np.ones_like(gx)], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     n[..., 1] = -n[..., 1]    # (OpenGL-style green: up)
     Image.fromarray(((n * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(OUT, "rat_hand_normal.png"))

@@ -23,6 +23,7 @@ import sys
 import bpy  # (first: it puts bmesh and mathutils on the path)
 import bmesh
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hand_ref as H   # noqa: E402  (the first-person hand's landmarks, read off the reference photo)
@@ -407,13 +408,27 @@ def rat_eyes():
 # --------------------------------------------------------------------------- first-person hands
 
 HAND_POSES = {
-    # how far each finger bends at its knuckle and two joints (radians), flat on a table = 0
-    "hand": {"index": (0.16, 0.3, 0.2), "middle": (0.2, 0.34, 0.22), "ring": (0.22, 0.36, 0.24), "pinky": (0.26, 0.4, 0.26), "thumb": (0.1, 0.18, 0.12)},
-    # a fist round a handle (the pick, the wrench)
-    "hand_grip": {"index": (0.95, 1.3, 0.7), "middle": (1.0, 1.32, 0.72), "ring": (1.02, 1.34, 0.72), "pinky": (1.05, 1.36, 0.75), "thumb": (0.45, 0.6, 0.45)},
-    # wrapped round something flat that lies on the palm (the lighter)
-    "hand_hold": {"index": (0.3, 1.7, 1.0), "middle": (0.3, 1.75, 1.0), "ring": (0.32, 1.75, 1.0), "pinky": (0.36, 1.75, 1.0), "thumb": (0.3, 0.45, 0.3)},
+    # How far each finger bends at its knuckle and its two joints (radians; flat
+    # on a table = 0), and how far it swings sideways at the knuckle (+ = toward
+    # the thumb's side). The held poses were solved against the tools
+    # themselves: each joint closes until its bone touches the handle.
+    "open": {"index": (0.16, 0.3, 0.2, 0.0), "middle": (0.2, 0.34, 0.22, 0.0), "ring": (0.22, 0.36, 0.24, 0.0), "pinky": (0.26, 0.4, 0.26, 0.0), "thumb": (0.1, 0.18, 0.12, 0.0)},
+    # a fist round the pick's haft: the fingers wrap it, the thumb lies along it
+    "grip": {"index": (0.78, 1.27, 1.3, 0.0), "middle": (1.22, 1.55, 0.95, 0.0), "ring": (1.05, 1.37, 0.87, 0.0), "pinky": (0.74, 0.96, 0.61, 0.0), "thumb": (0.18, 0.11, 0.07, -0.3)},
+    # the same fist round the wrench's flat bar
+    "gripw": {"index": (1.02, 1.33, 1.31, 0.0), "middle": (1.45, 1.55, 0.95, 0.0), "ring": (1.06, 1.38, 0.85, 0.0), "pinky": (0.78, 1.01, 0.66, 0.0), "thumb": (0.1, 0.06, 0.1, -0.3)},
+    # the lighter: it lies along the index finger (its lid flips back over that
+    # finger), the middle finger wraps its far edge, the ring and little finger
+    # curl under its base, the thumb's pad rests on the flint wheel
+    "hold": {"index": (0.09, 0.2, 0.15, 0.0), "middle": (0.16, 1.51, 1.3, 0.0), "ring": (0.5, 1.4, 1.1, 0.3), "pinky": (0.55, 1.3, 1.0, 0.3), "thumb": (0.33, 0.05, 0.05, -0.04)},
+    # ...and the thumb lifted off the wheel, about to strike it
+    "cock": {"index": (0.09, 0.2, 0.15, 0.0), "middle": (0.16, 1.51, 1.3, 0.0), "ring": (0.5, 1.4, 1.1, 0.3), "pinky": (0.55, 1.3, 1.0, 0.3), "thumb": (0.12, 0.0, 0.0, 0.22)},
 }
+# The hand's shape keys, in order: three steps on the way from the open hand to
+# each held pose (a finger swings round its joints; a straight blend from open
+# to shut would shrink it on the way), then the pose itself.
+HAND_KEYS = [("g1", "grip", 0.25), ("g2", "grip", 0.5), ("g3", "grip", 0.75), ("grip", "grip", 1.0), ("gripw", "gripw", 1.0),
+             ("h1", "hold", 0.25), ("h2", "hold", 0.5), ("h3", "hold", 0.75), ("hold", "hold", 1.0), ("cock", "cock", 1.0)]
 
 
 def _finger(name):
@@ -421,9 +436,11 @@ def _finger(name):
     return [Vector((x, 0.0, z)) for (x, z) in (H.to_model(q) for q in pts)], r0 * H.SCALE, r1 * H.SCALE
 
 
-def curl(ob, pose):
-    """Bend a flat hand's fingers at their joints (pose: finger -> the three
-    angles). Every vertex follows the finger it lies along; the palm stays."""
+def curled(flat, pose):
+    """Bend a flat hand's fingers at their joints. `flat`: the flat hand's
+    vertex positions (Blender's axes); pose: finger -> (knuckle, joint, joint,
+    sideways swing). Every vertex follows the finger it lies along; the palm
+    stays. Returns the bent positions."""
     fingers = []
     for name in H.ORDER:
         m, r0, _r1 = _finger(name)
@@ -431,8 +448,9 @@ def curl(ob, pose):
         ln = [q.length for q in seg]
         fingers.append((name, m, seg, ln, [0.0, ln[0], ln[0] + ln[1], ln[0] + ln[1] + ln[2]], r0))
     up = Vector((0, 1, 0))
-    for v in ob.data.vertices:
-        p = Vector((v.co.x, v.co.z, -v.co.y))
+    out = []
+    for co in flat:
+        p = Vector((co.x, co.z, -co.y))
         q = Vector((p.x, 0.0, p.z))
         best = None
         for (name, m, seg, ln, cum, r0) in fingers:
@@ -443,25 +461,46 @@ def curl(ob, pose):
                 if best is None or d < best[0]:
                     best = (d, name, cum[i] + k * ln[i], m, seg, cum, r0)
         d, name, t, m, seg, cum, r0 = best
-        if d > r0 * 1.7:
-            continue
-        ease = r0 * 0.9
-        for j in (2, 1, 0):
-            w = smoothstep(cum[j] - ease, cum[j] + ease, t)
-            if w > 0.0:
-                p = m[j] + Matrix.Rotation(pose[name][j] * w, 3, up.cross(seg[j].normalized())) @ (p - m[j])
-        v.co = (p.x, -p.z, p.y)
-    ob.data.update()
+        if d <= r0 * 1.7:
+            ease = r0 * 0.9
+            ang = pose[name]
+            for j in (2, 1, 0):
+                w = smoothstep(cum[j] - ease, cum[j] + ease, t)
+                if w > 0.0:
+                    p = m[j] + Matrix.Rotation(ang[j] * w, 3, up.cross(seg[j].normalized())) @ (p - m[j])
+            if len(ang) > 3 and ang[3] != 0.0:
+                w = smoothstep(-ease, ease, t)
+                if w > 0.0:
+                    p = m[0] + Matrix.Rotation(ang[3] * w, 3, up) @ (p - m[0])
+        out.append(Vector((p.x, -p.z, p.y)))
+    return out
+
+
+def blend_pose(a, b, k):
+    return {n: tuple(a[n][i] + (b[n][i] - a[n][i]) * k for i in range(4)) for n in a}
 
 
 def hand_uv(ob, palm_too=True):
     """Wrap the photograph round the flat hand: looked at from above, every
     point takes the photo's pixel over it (hand_ref.to_uv); faces that look
-    down take the palm half of the atlas instead."""
+    down take the palm half of the atlas instead. The two halves meet on the
+    side walls, at the hand's outline, where the texture makes them the same
+    colour (tools/make_photo_hand_tex.py): so a steep face on the underside
+    counts as palm too, or it would wear the photo's fur stretched thin."""
     me = ob.data
     uv = me.uv_layers.new(name="UVMap")
+    tree = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
     for poly in me.polygons:
-        palm = palm_too and poly.normal.z < -0.3
+        # which side of the hand is this face on? Look straight up and down
+        # from it: with the hand above and nothing below, it is underneath,
+        # whichever way it happens to tilt (a hollow between two pads)
+        start = poly.center + poly.normal * 0.0002
+        above = tree.ray_cast(start, Vector((0, 0, 1)))[0] is not None
+        below = tree.ray_cast(start, Vector((0, 0, -1)))[0] is not None
+        if above != below:
+            palm = palm_too and above
+        else:
+            palm = palm_too and (poly.normal.z < -0.3 or (poly.normal.z < 0.0 and poly.center.z < -0.002))
         for li in poly.loop_indices:
             co = me.vertices[me.loops[li].vertex_index].co
             u, w = H.to_uv(co.x, -co.y, palm)
@@ -482,10 +521,11 @@ def rat_hand():
     (hand_ref.py: the same landmarks cut the texture, so the photo wraps it).
     The paw's space: x across, y up, the fingers reach forward along -z, the
     wrist at z = hand_ref.WRIST_Z; the left hand is this one mirrored.
-    Sculpted flat like the photo, given its UVs there, then bent into three
-    poses: `hand` (open, relaxed), `hand_grip` (a fist round a handle),
-    `hand_hold` (wrapped round something flat). Each has its nails
-    (`*_claws`); `forearm` carries on up the arm under shell fur."""
+    Sculpted flat like the photo and given its UVs there; the nails are part
+    of the same mesh (its second material). `hand` rests open; its shape keys
+    (HAND_KEYS) close it round the pick, the wrench and the lighter, so the
+    game moves the fingers by blending them. `forearm` carries on up the arm
+    under shell fur."""
     bm = bmesh.new()
     wx, wz = H.to_model(H.WRIST[0])
     wr = H.WRIST[1] * H.SCALE
@@ -550,20 +590,32 @@ def rat_hand():
     hand_uv(nails, False)
     give(nails, material("claw", (0.9, 0.86, 0.78), 0.35))
     fm = bmesh.new()
-    capsule(fm, a0 + arm * 0.004, Vector((wx + arm.x * 0.3, -0.07, wz + 0.4)), wr * 1.1, 0.054, seg=16, rings=10)   # (a touch wider than the hand's own wrist: the fur covers the join)
-    forearm = fuse(new_obj("forearm", fm), 0.006, smooth=8, target=520)
+    # a touch wider than the hand's own wrist, and leaving it the same way
+    # before it turns for the elbow: the hand's stub of an arm stays inside
+    # the coat, which covers the join
+    turn = a0 + arm * 0.1 + Vector((0, -0.013, 0))
+    capsule(fm, a0 + arm * 0.004, turn, wr * 1.1, wr * 1.2, seg=16, rings=6)
+    capsule(fm, turn, Vector((wx + arm.x * 0.3, -0.07, wz + 0.4)), wr * 1.2, 0.054, seg=16, rings=10)
+    forearm = fuse(new_obj("forearm", fm), 0.006, smooth=8, target=640)
     paint(forearm, lambda p, n: (0.22 + 0.68 * smoothstep(wz + 0.01, wz + 0.2, p.z), 0.0, 0.0))
     give(forearm, material("fur", (0.6, 0.52, 0.45), 0.8))
-    out = []
-    for pose in ("hand_grip", "hand_hold"):
-        h2 = clone(hand, pose)
-        n2 = clone(nails, pose + "_claws")
-        curl(h2, HAND_POSES[pose])
-        curl(n2, HAND_POSES[pose])
-        out += [h2, n2]
-    curl(hand, HAND_POSES["hand"])
-    curl(nails, HAND_POSES["hand"])
-    return [hand, nails, forearm] + out
+    # one mesh: the skin, then the nails as its second material
+    with bpy.context.temp_override(active_object=hand, object=hand, selected_objects=[hand, nails], selected_editable_objects=[hand, nails]):
+        bpy.ops.object.join()
+    me = hand.data
+    assert len(me.materials) == 2 and me.uv_layers.get("UVMap") and me.color_attributes.get("Col"), "the nails did not join the hand cleanly"
+    for poly in me.polygons:
+        poly.use_smooth = True
+    flat = [v.co.copy() for v in me.vertices]
+    for v, co in zip(me.vertices, curled(flat, HAND_POSES["open"])):
+        v.co = co
+    me.update()
+    hand.shape_key_add(name="Basis")
+    for (key, pose, k) in HAND_KEYS:
+        sk = hand.shape_key_add(name=key)
+        for i, co in enumerate(curled(flat, blend_pose(HAND_POSES["open"], HAND_POSES[pose], k))):
+            sk.data[i].co = co
+    return [hand, forearm]
 
 
 # --------------------------------------------------------------------------- cheese
@@ -869,16 +921,22 @@ def lighter():
 # --------------------------------------------------------------------------- export
 
 def export(path, objects):
+    for o in objects:                       # (the exporter drops shape keys if it applies modifiers itself)
+        if len(o.modifiers) > 0:
+            assert o.data.shape_keys is None, o.name
+            bake(o)
     for o in bpy.context.scene.objects:
         o.select_set(o in objects)
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
-        export_yup=True, export_normals=True, export_tangents=False, export_materials="EXPORT",
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=False,
+        export_morph=True, export_morph_normal=True, export_morph_tangent=True,   # (the hand wears a normal map: its tangents must bend with its fingers)
+        export_yup=True, export_normals=True, export_tangents=True, export_materials="EXPORT",
         export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True,
         export_animations=False, export_cameras=False, export_lights=False)
     tris = sum(len(o.data.polygons) for o in objects)
     print("wrote %s: %d objects, %d triangles, %d bytes" % (path, len(objects), tris, os.path.getsize(path)))
     for o in objects:
-        print("   %-12s %5d verts %5d tris" % (o.name, len(o.data.vertices), len(o.data.polygons)))
+        keys = len(o.data.shape_keys.key_blocks) - 1 if o.data.shape_keys else 0
+        print("   %-12s %5d verts %5d tris%s" % (o.name, len(o.data.vertices), len(o.data.polygons), "  %d shape keys" % keys if keys else ""))
 
 
 def preview(path, groups):
@@ -977,11 +1035,14 @@ def main():
         tex.node_tree.links.new(img.outputs["Color"], tex.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
         tex.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.5
         poses = []
-        for pose in ("hand", "hand_grip", "hand_hold"):
-            arm = by["forearm"] if pose == "hand" else clone(by["forearm"], "forearm_" + pose)
-            give(by[pose], tex)
-            give(by[pose + "_claws"], tex)
-            group = [by[pose], by[pose + "_claws"], arm]
+        by["hand"].data.materials[0] = tex
+        by["hand"].data.materials[1] = tex
+        for pose in ("open", "grip", "hold"):
+            h2 = by["hand"] if pose == "open" else clone(by["hand"], "hand_" + pose)
+            arm = by["forearm"] if pose == "open" else clone(by["forearm"], "forearm_" + pose)
+            if pose != "open":
+                h2.data.shape_keys.key_blocks[pose].value = 1.0
+            group = [h2, arm]
             for o in group:
                 o.scale = (3, 3, 3)
                 o.location = gd(0, 0.5, 0)
