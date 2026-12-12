@@ -106,21 +106,71 @@ All photo shaders include `res://assets/shaders/photo_common.gdshaderinc` by **a
 ## 5. Rats (`scripts/actors/rat_body.gd`)
 
 On Photo, `RatSprite` keeps running (animation state, name tag, origami fold) but shrinks its card
-to nothing and adds a `RatBody` sibling: a procedural quadruped built once and shared.
+to nothing and adds a `RatBody` sibling: a quadruped assembled once from sculpted parts and shared.
 
-- Body: a swept spine profile; a skin surface (casts the shadow) and 14 fur shells
-  (`rat_fur.gdshader`: each shell keeps the strands that reach that high; no shadow).
+- The parts are sculpted in headless Blender (section 5b) and read from `rat.glb`: body and head
+  in one skin (muzzle, cheeks, brows, eye sockets, haunches), front and hind legs, bare feet with
+  four and five toes and a keratin nail on every toe, cupped ears, a nose with nostrils, eyes, a
+  long ringed tail. If `rat.glb` is missing, `RatBody` falls back to the old lofted skin built in
+  code.
+- Body and legs: the skin itself (casts the shadow) plus 14 fur shells stacked by
+  `PhotoModels.fur_shells` (`rat_fur.gdshader`: each shell keeps the strands that reach that
+  high; no shadow). The sculpt paints fur length into the vertex colour's red (short on the
+  muzzle and wrists, long on the back).
 - Five coats by class (`RatBody.FURS`, `coat_of`), bare tail with rings, ears that let light
   through, glossy eyes, whiskers, brass goggles on a leather strap, a harness in the team's colour
   (magenta for the colony in Menagerie), a canvas pack and bedroll.
 - `_process` follows the sprite: yaw, walk gait, pitch in the air and on ladders, roll when
   stunned, breathing.
-- First person: `ViewModel` swaps its paper sleeve for a fur sleeve (`RatBody.arm_mesh`) and its
-  felt block paws for soft pink paws with four toes and claws (`ViewModel._photo_paw`); the paws
-  breathe slowly when idle.
+- First person: `ViewModel._photo_paw` puts the sculpted hand on each wrist (the left is the right
+  mirrored): a narrow pink palm with pads, four knuckled fingers, a stub of a thumb, a hooked nail
+  on every finger, and a forearm with solid skin under finer, denser fur
+  (`RatBody.fur_material(coat, true)`). The paws breathe slowly when idle.
+- The sculpted pick (wooden haft, brass head, twine lashing) is the Photo level's Bonk tool: it
+  sits in the right hand whenever the Bonk mallet (or nothing) is in hand, chops when you dig and
+  swings when you bonk. Other items keep their own held models.
 
 Hats stand on the head as a paper cut-out (the same art and Paper Stock edge as the card wears)
 that turns to face the viewer. Paper Stocks do not change the 3D body.
+
+## 5b. Sculpted models (`tools/blender/make_photo_models.py`, `scripts/world/photo_models.gd`)
+
+The free-form models are made by a script in headless Blender (the `bpy` Python module), not by
+hand, so they can be rebuilt and changed like the generated textures:
+
+```bash
+python3 -m venv /tmp/bvenv && /tmp/bvenv/bin/pip install bpy     # Blender as a Python module (Python 3.13)
+/tmp/bvenv/bin/python tools/blender/make_photo_models.py assets/photo/models [preview.png]
+godot --headless --import --path .                               # re-import the two .glb files
+```
+
+It builds each model from primitives, fuses them with a voxel remesh, presses sculpt strokes in
+along the normals (eye sockets, lip line, knuckle creases, craters), decimates to a budget, and
+writes two files; with a preview path it also renders Cycles check shots.
+
+| File | Parts (mesh names) | Used by |
+|---|---|---|
+| `assets/photo/models/rat.glb` (about 11,000 triangles) | `body`, `leg_f`, `leg_b`, `foot_f`, `foot_b`, `foot_f_nails`, `foot_b_nails`, `ear`, `nose`, `eyes`, `tail`, `hand`, `hand_claws`, `forearm` | `RatBody`, `ViewModel._photo_paw` |
+| `assets/photo/models/props.glb` (about 13,000 triangles) | `cheese` (a Swiss wedge with bored holes), `moon` (a cratered ball, radius 1), `crumb0..2`, `spring_base`, `spring_coil`, `pick_haft`, `pick_head`, `pick_lash` | `MatchView`, `PhotoProps`, `ViewModel` |
+
+Rules the script and the game share: game axes (x right, y up, -z forward; 1 unit = 1 block);
+each part's origin is where the game hangs it (a leg from its hip, the spring in its block's
+corner, the pick at its grip); the vertex colour's red carries one number per vertex (fur length
+on furred parts, crater depth on the Moon Cheese, 1 inside the wedge's holes). The hip and ear
+positions are written twice, in the script and in `RatBody` (`FRONT_HIP`, `BACK_HIP`, `EAR_AT`,
+`EAR_TILT`): change both.
+
+`PhotoModels.mesh(file, part)` hands out a mesh by name (null if the file is not there, and
+every user falls back to its code-built shape); `PhotoModels.fur_shells` stacks a skin into fur
+shells. In the game:
+
+- **Loose cheese** is the sculpted wedge in waxy cheese (`moon_cheese.gdshader`, no heat; a little
+  heat in Cheese Express state). **Moon Cheese** is the cratered ball: the shader reads the
+  craters from the vertex colour, so they glow from inside; nine crumbs lie on the scorch mark.
+- **Spring**: `PhotoProps` (a child of `MatchView`) stands a plywood square and a brass coil on
+  every Spring block, follows `block_changed`, and squashes the coil when the spring fires.
+  `ChunkMesher._gizmo` leaves the Spring's boxes out while `PhotoProps.sculpted_springs()` is true.
+- Everything else (conveyor, printer, traps, sentries, machines...) is still box-built.
 
 ## 6. Weather (`scripts/match/photo_weather.gd`)
 
@@ -140,7 +190,7 @@ Environment: `OUT` (folder), `NAME` (file prefix), `ARENA`, `MODE` (`race`, `men
 `capture`), `GFX` (level, default `photo`), `SHOTS="name:fx,fy,fz:ax,ay,az;..."` (camera position
 and look-at in blocks; `c` = the map's middle on that axis, `g` = ground height there, both take
 an offset: `c+3`, `g+1.5`), `WAIT` (frames before each shot), `PAWS=1`, `HUD=1`, `ITEM` (held
-item), `RAT=<yaw>` (a bot posed at the look-at point), `STAGE=x,z` (a hero set: conveyor, spring,
+item), `POCKET=0..3` (which pocket is in hand: 0 shows the pick), `RAT=<yaw>` (a bot posed at the look-at point), `STAGE=x,z` (a hero set: conveyor, spring,
 printer, stash, Moon Cheese, cheese; in Menagerie a sentry and four machines). A mark named
 `cave` finds the roomiest crystal-lit cave by itself; `STAGE=cave` lays the hero set inside it.
 
@@ -154,9 +204,13 @@ Standing ones:
 
 1. **Blocks.** The set is cubes; the references are free-form models. Not planned to change.
 2. **Textures are generated**, 256 px a layer: convincing at mid distance, soft close up.
-3. **Rats** are procedural: right proportions and a real coat, but no sculpted face, and only the
-   first-person paws have toes; hats are flat paper cut-outs, and all players share one body shape.
-4. **Props** keep their box-built craft models, now with PBR surfaces; they are not re-modelled.
+3. **Rats** are sculpted by a script, not by an artist from scans: the shapes are right (face,
+   toes, nails, tail) but simple, the coat is shell fur and not groomed strands, limbs swing
+   from the hip without knees or a skeleton, hats are flat paper cut-outs, clothes are still
+   primitives (goggles, harness, pack), and all players share one body shape.
+4. **Props**: the cheese wedge, Moon Cheese, Spring and pick are sculpted; every other gizmo and
+   machine keeps its box-built craft model with PBR surfaces. The reference's clothespin zip-line
+   is not on this branch at all (it lives on `printer`).
 5. **Speed is unmeasured on real hardware.** SDFGI, SSIL, SSR, volumetric fog, a 4096 shadow
    atlas and shell fur are all on. Expect to need a mid-range discrete card at 1080p; the other
    levels remain for everything else.

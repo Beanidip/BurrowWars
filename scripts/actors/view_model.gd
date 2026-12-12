@@ -13,6 +13,7 @@ var ctl: PlayerController
 var _paws: Array[Node3D] = []
 var _gun: Node3D
 var _wrench: Node3D
+var _pick: Node3D               # Photo level: the digging pick in the right paw (sculpted, PhotoModels)
 var _t := 0.0
 var _swing := 0.0          # seconds into a tool swing / pump (counts down)
 var _last_action := ""
@@ -53,7 +54,7 @@ func _ready() -> void:
 		var stripe := ToolModels.box(arm, Vector3(0.05, 0.012, 0.018), Vector3(0, 0.054, -0.13), Color(0.3, 0.5, 0.9))
 		_stripes.append(stripe)
 		if PhotoLook.on():
-			_photo_paw(paw)
+			_photo_paw(paw, side, RatBody.coat_of(ctl.rat.class_id if ctl != null and ctl.rat != null else "digger"))
 		else:
 			ToolModels.box(paw, Vector3(0.12, 0.07, 0.1), Vector3(0, 0, -0.02), PAD)
 			for k in 3:
@@ -67,6 +68,9 @@ func _ready() -> void:
 			sleeve.material_override = RatBody.fur_material(RatBody.coat_of(ctl.rat.class_id if ctl != null and ctl.rat != null else "digger"))
 			sleeve.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			arm.add_child(sleeve)
+			sleeve.visible = not PhotoModels.has("rat", "hand")   # (the sculpted hand brings its own forearm)
+			cuff.visible = sleeve.visible
+			stripe.visible = sleeve.visible
 			tube.visible = false
 		paw.set_meta("side", side)
 		add_child(paw)
@@ -75,12 +79,44 @@ func _ready() -> void:
 	add_child(_gun)
 	_wrench = ToolModels.wrench(0.65)
 	add_child(_wrench)
+	if PhotoLook.on() and PhotoModels.has("props", "pick_head"):
+		# what a rat digs with: a wooden haft, a brass head, a twine lashing
+		_pick = Node3D.new()
+		_pick.add_child(PhotoModels.part("props", "pick_haft", PhotoProps.wood(), false))
+		_pick.add_child(PhotoModels.part("props", "pick_head", PhotoProps.brass(), false))
+		var twine := RatBody.std("photo_twine", Color(0.76, 0.66, 0.46), 0.92)
+		_pick.add_child(PhotoModels.part("props", "pick_lash", twine, false))
+		_pick.position = Vector3(0.0, 0.035, -0.045)
+		_pick.rotation = Vector3(-0.35, 0.5, 0.1)
+		_pick.scale = Vector3.ONE * 0.95
+		_pick.visible = false
+		_paws[1].add_child(_pick)
 
 
-static func _photo_paw(paw: Node3D) -> void:
-	## Photo level: a soft pink rat paw in place of the felt block - a rounded
-	## palm, four slim toes that curl a little, and small pale claws.
+static func _photo_paw(paw: Node3D, side := 1.0, coat_id := 0) -> void:
+	## Photo level: the player's own hand in place of the felt block. Sculpted
+	## (PhotoModels, rat.glb): a narrow pink palm with pads, four long knuckled
+	## fingers, a stub of a thumb, pale claws, and a furred forearm; the left
+	## hand is the right one mirrored. Without the model file: a rounded palm,
+	## four slim toes that curl a little, and small claws, built in code.
 	var skin := RatBody.skin_material("paw")
+	if PhotoModels.has("rat", "hand"):
+		var hand := Node3D.new()
+		hand.name = "Hand"
+		hand.scale = Vector3(side, 1.0, 1.0)   # (a mirrored instance: the renderer flips its winding)
+		hand.add_child(PhotoModels.part("rat", "hand", skin, false))
+		hand.add_child(PhotoModels.part("rat", "hand_claws", RatBody.std("claw", Color(0.9, 0.86, 0.78), 0.35), false))
+		var coat := PhotoModels.fur_shells("rat", "forearm", 12)
+		var fur := RatBody.fur_material(coat_id, true)
+		for surface in 2:
+			var mi := MeshInstance3D.new()
+			mi.name = "Fur%d" % surface
+			mi.mesh = RatBody._split(coat, surface)
+			mi.material_override = fur
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hand.add_child(mi)
+		paw.add_child(hand)
+		return
 	var palm := MeshInstance3D.new()
 	var pm := SphereMesh.new()
 	pm.radius = 0.058
@@ -151,6 +187,10 @@ func _process(delta: float) -> void:
 	_gun.visible = tool == "pumpgun"
 	_wrench.visible = tool == "wrench"
 	var digging := rat.anim_action == "dig" and rat.anim_action_t > 0.0
+	# (Photo: the pick stands in for the paper Bonk mallet too - it is the rat's one digging, bonking tool)
+	var pick := _pick != null and _prop == null and tool == "" and not rat.hands_full() and PhotoLook.on()
+	if _pick != null:
+		_pick.visible = pick
 	for paw in _paws:
 		var side: float = paw.get_meta("side")
 		var base := Vector3(side * 0.22, -0.2 + bob, -0.46)
@@ -172,7 +212,18 @@ func _process(delta: float) -> void:
 				else:
 					base += Vector3(0, arc * 0.02, -arc * 0.07)   # pushed out to place / use, then back
 					rot.x += arc * 0.35
-		elif digging:
+		elif pick and side > 0.0:
+			# Photo: the pick held up in the right paw; digging chops it forward and down
+			base = Vector3(0.24 + sway, -0.2 + bob, -0.46)
+			rot = Vector3(0.1, -0.15, 0.08)
+			if digging:
+				var chop := 0.5 + 0.5 * sin(_t * 11.0)
+				rot.x -= chop * 1.0
+				base += Vector3(-chop * 0.04, chop * 0.03, -chop * 0.07)
+			elif _swing > 0.0:   # (a bonk: one hard chop forward and down)
+				rot.x -= arc * 1.3
+				base += Vector3(-arc * 0.04, arc * 0.03, -arc * 0.06)
+		elif digging and not pick:
 			# scratching: the paws rake down in turn
 			var phase := _t * 22.0 + (0.0 if side > 0.0 else PI)
 			var rake := 0.5 + 0.5 * sin(phase)
@@ -202,6 +253,8 @@ func _prop_kind() -> String:
 func _update_prop(rat: Rat, tool: String) -> void:
 	## Remake the right paw's prop when what's in hand (or its colour) changes.
 	var it := "" if tool != "" else ctl.current()
+	if _pick != null and it == "bonk" and PhotoLook.on():
+		it = ""   # (Photo: the sculpted pick is the Bonk tool; no paper mallet)
 	if rat.hands_full():
 		it = ""   # (Grapple Gloves full: both paws are busy)
 	var paint := Blocks.paint_color(ctl.selected_color)

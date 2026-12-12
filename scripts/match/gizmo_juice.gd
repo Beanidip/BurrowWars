@@ -213,6 +213,9 @@ func on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"spring":
 			view._sound("boing", pos, randf_range(0.95, 1.08), -2.0)
 			var cell := Vector3((pos - Vector3(0, 0.1, 0)).floor())
+			if PhotoProps.sculpted_springs() and view.photo_props != null:
+				view.photo_props.bounce(Vector3i(cell))   # (Photo: the brass coil itself squashes)
+				return
 			var e := _free(_springs)
 			(e[0] as MeshInstance3D).position = cell + Vector3(0.5, 0.92, 0.5)
 			e[1] = _t

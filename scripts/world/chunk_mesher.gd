@@ -587,6 +587,8 @@ static func _commit(mesh: ArrayMesh, v: PackedVector3Array, c: PackedColorArray,
 
 static func _gizmo(v: PackedVector3Array, c: PackedColorArray, tags: Array, mn: Vector3, id: int, depth: float) -> void:
 	## A craft gizmo's boxes (GizmoModels), each tagged with its own paper.
+	if id == Blocks.SPRING and PhotoProps.sculpted_springs():
+		return   # (Photo level: PhotoProps stands a sculpted brass coil there instead)
 	for bx: Array in GizmoModels.boxes(id):
 		var s0 := v.size()
 		_box(v, c, mn + (bx[0] as Vector3), mn + (bx[1] as Vector3), (bx[2] as Color) * depth)

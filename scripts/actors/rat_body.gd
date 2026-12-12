@@ -1,9 +1,12 @@
 class_name RatBody
 extends Node3D
 ## Photo level (docs/PHOTOREALISM.md): a furry 3D rat on all fours in place of
-## the flat card. Built in code: the body and head are one lofted skin wearing
-## a shell-fur coat (rat_fur.gdshader); bare-skin tail, ears, paws and nose
-## (rat_skin.gdshader); glossy eyes, whiskers; brass goggles, a canvas pack
+## the flat card. The body, legs, toed feet, ears, nose and tail are sculpted
+## (tools/blender/make_photo_models.py -> assets/photo/models/rat.glb, read
+## through PhotoModels); the body and legs wear a shell-fur coat
+## (rat_fur.gdshader), the bare skin is rat_skin.gdshader. If the model file
+## is missing it falls back to a lofted skin built in code. On top: glossy
+## eyes, whiskers; brass goggles, a canvas pack
 ## and a harness strap in the team's colour, so teams still read at a glance.
 ## It only reads the rat (and the card's squash and fold state): the card
 ## keeps the name tag, the carried cheese, held tools and the origami fold.
@@ -27,6 +30,12 @@ const FURS := [   # [undercoat, tips, belly] by coat
 	[Color(0.36, 0.22, 0.13), Color(0.70, 0.42, 0.24), Color(0.88, 0.78, 0.66)],   # russet
 ]
 const SKIN := Color(0.76, 0.56, 0.53)
+
+# where the sculpted parts hang (the same numbers as the Blender script)
+const FRONT_HIP := Vector3(0.075, 0.2, -0.1)
+const BACK_HIP := Vector3(0.105, 0.2, 0.25)
+const EAR_AT := Vector3(0.056, 0.312, -0.262)
+const EAR_TILT := Vector3(-0.2, -0.55, -0.5)
 
 const HAT_PX := 0.0105              # blocks a hat pixel (the 3D head is about 20 of them wide)
 
@@ -122,7 +131,13 @@ static func _shell_range(mesh: ArrayMesh, point: Callable, fur: Callable, rings:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 
 
+static func sculpted() -> bool:
+	return PhotoModels.has("rat", "body")
+
+
 static func coat_mesh() -> ArrayMesh:
+	if sculpted():
+		return PhotoModels.fur_shells("rat", "body", SHELLS)
 	if _coat == null:
 		_coat = _shells(_skin_point, func(t: float) -> float: return float(_spine(t)[4]), RINGS, SEGS, SHELLS)
 	return _coat
@@ -134,7 +149,9 @@ static func _leg_point(t: float, a: float) -> Vector3:
 	return Vector3(cos(a) * r, -t * 0.2, sin(a) * r * 1.2 - 0.02 * sin(t * PI))
 
 
-static func leg_mesh() -> ArrayMesh:
+static func leg_mesh(front := true) -> ArrayMesh:
+	if sculpted():
+		return PhotoModels.fur_shells("rat", "leg_f" if front else "leg_b", 8)
 	if _leg_coat == null:
 		_leg_coat = _shells(_leg_point, func(t: float) -> float: return lerpf(0.75, 0.2, t), 8, 10, 8)
 	return _leg_coat
@@ -156,6 +173,8 @@ static func arm_mesh() -> ArrayMesh:
 
 static func tail_mesh() -> ArrayMesh:
 	## A long tapering tail that curls along the ground behind (UV.y 0 root .. 1 tip).
+	if sculpted() and PhotoModels.has("rat", "tail"):
+		return PhotoModels.mesh("rat", "tail")
 	if _tail == null:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -197,8 +216,10 @@ static func whisker_mesh() -> ArrayMesh:
 	return _whiskers
 
 
-static func fur_material(coat: int) -> ShaderMaterial:
-	var key := "fur%d" % coat
+static func fur_material(coat: int, fine := false) -> ShaderMaterial:
+	## A coat's fur. `fine`: the first-person forearm, seen from a hand's
+	## breadth away - finer, shorter, denser hair than the body needs.
+	var key := "fur%d%s" % [coat, "f" if fine else ""]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/rat_fur.gdshader")
@@ -206,6 +227,9 @@ static func fur_material(coat: int) -> ShaderMaterial:
 		m.set_shader_parameter("fur_color", c[0])
 		m.set_shader_parameter("tip_color", c[1])
 		m.set_shader_parameter("belly_color", c[2])
+		if fine:
+			m.set_shader_parameter("density", 520.0)
+			m.set_shader_parameter("fur_len", 0.022)
 		_mats[key] = m
 	return _mats[key]
 
@@ -302,22 +326,39 @@ func _ready() -> void:
 	var fur := fur_material(coat)
 	_furred(coat_mesh(), fur)
 	_part(tail_mesh(), skin_material("tail"), Vector3.ZERO)
-	# legs: [x, z of the hip], front pair then back pair
-	for hip: Vector2 in [Vector2(-0.1, -0.02), Vector2(0.1, -0.02), Vector2(-0.13, 0.27), Vector2(0.13, 0.27)]:
+	var model := sculpted()
+	# legs: front pair then back pair, each hanging from its hip
+	for i in 4:
+		var front := i < 2
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var hip := (FRONT_HIP if front else BACK_HIP) if model else (Vector3(0.1, 0.2, -0.02) if front else Vector3(0.13, 0.2, 0.27))
 		var leg := Node3D.new()
-		leg.position = Vector3(hip.x, 0.2, hip.y)
+		leg.position = Vector3(side * hip.x, hip.y, hip.z)
 		_body.add_child(leg)
-		_furred(leg_mesh(), fur, leg)
-		var paw := _part(_ball(0.03), skin_material("paw"), Vector3(0, -0.2, -0.035), leg)
-		paw.scale = Vector3(1.0, 0.5, 1.7)
+		_furred(leg_mesh(front), fur, leg)
+		if model:   # (a bare pink foot: pads, long toes, claws)
+			_part(PhotoModels.mesh("rat", "foot_f" if front else "foot_b"), skin_material("paw"), Vector3.ZERO, leg)
+			_part(PhotoModels.mesh("rat", "foot_f_nails" if front else "foot_b_nails"), std("claw", Color(0.9, 0.86, 0.78), 0.35), Vector3.ZERO, leg, false)   # a nail on every toe
+		else:
+			var paw := _part(_ball(0.03), skin_material("paw"), Vector3(0, -0.2, -0.035), leg)
+			paw.scale = Vector3(1.0, 0.5, 1.7)
 		_legs.append(leg)
 	# the face
+	var eye_mat := std("eye", Color(0.01, 0.008, 0.008), 0.04)
 	for side: float in [-1.0, 1.0]:
-		var ear := _part(_ball(0.062), skin_material("ear"), Vector3(side * 0.082, 0.37, -0.2))
-		ear.scale = Vector3(1.0, 1.0, 0.16)
-		ear.rotation = Vector3(-0.25, side * -0.5, side * -0.35)
-		_part(_ball(0.021), std("eye", Color(0.01, 0.008, 0.008), 0.04), Vector3(side * 0.078, 0.3, -0.305))
-	_part(_ball(0.017), skin_material("nose"), Vector3(0, 0.205, -0.5))
+		if model:
+			var cup := _part(PhotoModels.mesh("rat", "ear"), skin_material("ear"), Vector3(side * EAR_AT.x, EAR_AT.y, EAR_AT.z))
+			cup.rotation = Vector3(EAR_TILT.x, side * EAR_TILT.y, side * EAR_TILT.z)
+		else:
+			var ear := _part(_ball(0.062), skin_material("ear"), Vector3(side * 0.082, 0.37, -0.2))
+			ear.scale = Vector3(1.0, 1.0, 0.16)
+			ear.rotation = Vector3(-0.25, side * -0.5, side * -0.35)
+			_part(_ball(0.021), eye_mat, Vector3(side * 0.078, 0.3, -0.305))
+	if model:
+		_part(PhotoModels.mesh("rat", "eyes"), eye_mat, Vector3.ZERO)
+		_part(PhotoModels.mesh("rat", "nose"), skin_material("nose"), Vector3.ZERO)
+	else:
+		_part(_ball(0.017), skin_material("nose"), Vector3(0, 0.205, -0.5))
 	var wm := StandardMaterial3D.new()
 	wm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	wm.albedo_color = Color(0.92, 0.9, 0.84)
@@ -335,7 +376,7 @@ func _ready() -> void:
 		ring.outer_radius = 0.036
 		ring.rings = 14
 		ring.ring_segments = 6
-		var g := _part(ring, brass, Vector3(side * 0.05, 0.385, -0.25))
+		var g := _part(ring, brass, Vector3(side * 0.04, 0.352, -0.3) if model else Vector3(side * 0.05, 0.385, -0.25))
 		g.rotation = Vector3(PI * 0.5 - 0.5, side * -0.35, 0.0)
 		var lens := _part(_ball(0.026), glass, g.position)
 		lens.scale = Vector3(1.0, 1.0, 0.3)
@@ -348,6 +389,9 @@ func _ready() -> void:
 	var strap := _part(band, leather, Vector3(0, 0.285, -0.225))
 	strap.rotation = Vector3(0.25, 0, 0)
 	strap.scale = Vector3(1.0, 1.9, 1.0)
+	if model:
+		strap.position = Vector3(0, 0.3, -0.29)
+		strap.scale = Vector3(0.82, 1.5, 0.9)
 	var team_mat := std("team%s" % team_col.to_html(), team_col, 0.82)
 	var harness := TorusMesh.new()
 	harness.inner_radius = 0.168
@@ -357,21 +401,25 @@ func _ready() -> void:
 	var hn := _part(harness, team_mat, Vector3(0, 0.25, 0.06))
 	hn.rotation = Vector3(PI * 0.5, 0, 0)
 	hn.scale = Vector3(1.0, 1.3, 0.95)
+	if model:
+		hn.position = Vector3(0, 0.245, -0.03)
+		hn.scale = Vector3(0.74, 1.3, 0.76)
+	var lift := Vector3(0, -0.055, -0.02) if model else Vector3.ZERO   # (the pack rides a lower back)
 	var pack := BoxMesh.new()
-	pack.size = Vector3(0.2, 0.11, 0.24)
+	pack.size = Vector3(0.17, 0.1, 0.22) if model else Vector3(0.2, 0.11, 0.24)
 	var canvas := std("canvas", Color(0.5, 0.44, 0.3), 0.95)
-	_part(pack, canvas, Vector3(0, 0.455, 0.16))
+	_part(pack, canvas, Vector3(0, 0.455, 0.16) + lift)
 	var flap := BoxMesh.new()
-	flap.size = Vector3(0.21, 0.03, 0.16)
-	_part(flap, team_mat, Vector3(0, 0.52, 0.13))
+	flap.size = Vector3(0.18, 0.03, 0.15) if model else Vector3(0.21, 0.03, 0.16)
+	_part(flap, team_mat, Vector3(0, 0.515 if model else 0.52, 0.13) + lift)
 	var roll := CylinderMesh.new()
 	roll.top_radius = 0.035
 	roll.bottom_radius = 0.035
-	roll.height = 0.24
+	roll.height = 0.2 if model else 0.24
 	roll.radial_segments = 10
-	var bed := _part(roll, std("bedroll", Color(0.33, 0.36, 0.26), 0.95), Vector3(0, 0.47, 0.305))
+	var bed := _part(roll, std("bedroll", Color(0.33, 0.36, 0.26), 0.95), Vector3(0, 0.47, 0.29 if model else 0.305) + lift)
 	bed.rotation = Vector3(0, 0, PI * 0.5)
-	_part(_ball(0.014), brass, Vector3(0, 0.5, 0.04))
+	_part(_ball(0.014), brass, Vector3(0, 0.5, 0.045) + lift)
 
 
 func _wear_hat() -> void:
@@ -395,7 +443,7 @@ func _wear_hat() -> void:
 	m.billboard_keep_scale = true
 	m.roughness = 0.9
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	_hat = _part(q, m, Vector3(0, 0.385 + q.size.y * 0.5, -0.23))
+	_hat = _part(q, m, Vector3(0, (0.345 if sculpted() else 0.385) + q.size.y * 0.5, -0.29 if sculpted() else -0.23))
 
 
 func _process(delta: float) -> void:

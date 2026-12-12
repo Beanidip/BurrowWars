@@ -298,7 +298,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `gadget_shot` | Every trap, gadget, Menagerie block and machine in a row | `OUT`, `NIGHT` |
 | `paper_showcase` | Fixed set of papercraft shots | `OUT`, `SEED`, `CLS`, `STOP` |
 | `look_shot` | Graphics levels side by side with frame times | `OUT`, `MODE`, `LEVELS` |
-| `photo_shot` | The Photo level's verification rig (Forward+ on Vulkan): camera marks in an arena, a posed rat, a hero-prop stage, a cave finder | `OUT`, `NAME`, `ARENA`, `MODE`, `GFX`, `SHOTS`, `RAT`, `STAGE`, `PAWS`, `HUD`, `ITEM`, `WAIT` (see `docs/PHOTOREALISM.md` §7) |
+| `photo_shot` | The Photo level's verification rig (Forward+ on Vulkan): camera marks in an arena, a posed rat, a hero-prop stage, a cave finder | `OUT`, `NAME`, `ARENA`, `MODE`, `GFX`, `SHOTS`, `RAT`, `STAGE`, `PAWS`, `HUD`, `ITEM`, `POCKET`, `WAIT` (see `docs/PHOTOREALISM.md` §7) |
 | `menagerie_showcase`, `moon_shot`, `eye_lights_shot` | Menagerie rig, day/night sky, machine eye lights | `OUT` (`GRAPHICS`, `LIGHTS`) |
 | `chalk_shot` | Menagerie chalk pathing: overview, a route, a tunnel, a trap (gold), the colony walled in (red, breach X), dusk fade; prints the frame cost of walling in | `OUT` |
 | `newgizmos_shot` | Paperweights hung under a slab (one armed, one down), the three sentries, a cracked wall wearing the crumple overlay, pinned machines, a White-Out bottle in flight and its splash, the Magnet's pull, and the new paw props | `OUT` |
@@ -1074,7 +1074,10 @@ swaps key names for buttons.
 "Papercraft", `photo` "Photo" (`photorealism` branch: look `photo`, Forward+ only, plays as
 `high` elsewhere; PBR terrain and props, filmic environment per arena mood, 3D fur rats, weather.
 Everything about it is in `docs/PHOTOREALISM.md`: `PhotoLook`, `PhotoTex`, `PhotoWeather`,
-`RatBody`, the `*_photo` shaders and `tools/make_pbr_textures.py`). Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
+`RatBody`, the `*_photo` shaders and `tools/make_pbr_textures.py`; the sculpted rat, hands, cheese,
+Moon Cheese, Spring and pick come from `tools/blender/make_photo_models.py` as
+`assets/photo/models/*.glb`, read through `PhotoModels`, with `PhotoProps` standing the sculpted
+Spring on its blocks). Each sets `look` (`paper`, `lite`, `smooth`), shadows, shadow map, props, model
 range, eye lights, plus the budget keys:
 
 | Key | Papercraft / Lite / Smooth | Potato | Read by |

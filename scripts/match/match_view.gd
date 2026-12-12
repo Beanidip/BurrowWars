@@ -13,6 +13,7 @@ var _pickups: Dictionary = {}       # uid -> MeshInstance3D
 var _particle_mat: StandardMaterial3D
 var _chip_mats: Array[StandardMaterial3D] = []   # papercraft: torn card and paper chips for bursts
 var crumple: CrumpleView          # the crumpled-paper damage overlay (one box per damaged cell)
+var photo_props: PhotoProps       # Photo level: sculpted gizmos (the Spring's brass coil)
 var juice: GizmoJuice             # the gizmos' three-beat juice (pops, rings, ripples, craft sounds)
 var _t := 0.0
 var crumbs: CrumbTrail
@@ -59,6 +60,10 @@ func _ready() -> void:
 	_particle_mat.vertex_color_use_as_albedo = true
 	crumple = CrumpleView.new(m)
 	add_child(crumple)
+	photo_props = PhotoProps.new()
+	photo_props.name = "PhotoProps"
+	photo_props.m = m
+	add_child(photo_props)
 	juice = GizmoJuice.new(self)
 	add_child(juice)
 	if m.lobby:
@@ -165,6 +170,14 @@ static func express_material() -> Material:
 const CONFETTI := [Color(0.95, 0.35, 0.55), Color(0.3, 0.75, 0.95), Color(1.0, 0.85, 0.25), Color(0.45, 0.85, 0.45), Color(0.98, 0.98, 0.94)]
 
 
+static func _wedge_material(express: bool) -> Material:
+	## What a loose cheese wears: the card (golden in Express State), or on
+	## the Photo level the sculpted wedge's waxy cheese (warm inside in Express).
+	if PhotoLook.on() and PhotoModels.has("props", "cheese"):
+		return moon_material("express" if express else "wedge")
+	return express_material() if express else cheese_material()
+
+
 func _express_look(node: MeshInstance3D, p: Match.Pickup) -> void:
 	## A loose cheese in Express State: golden glow, a trail of paper
 	## confetti and a little paper tag reading "48m × 4" (CheeseExpress.tag).
@@ -173,13 +186,13 @@ func _express_look(node: MeshInstance3D, p: Match.Pickup) -> void:
 		if deco != null:
 			node.remove_child(deco)
 			deco.queue_free()
-			node.material_override = cheese_material()
+			node.material_override = _wedge_material(false)
 			node.scale = Vector3.ONE
 		return
 	if deco == null:
 		deco = _make_express_deco()
 		node.add_child(deco)
-		node.material_override = express_material()
+		node.material_override = _wedge_material(true)
 	node.scale = Vector3.ONE * (1.15 + 0.05 * sin(_t * 2.5))   # (a slow breath, never a flash)
 	var tag := deco.get_node("Tag") as Label3D
 	tag.text = CheeseExpress.tag(p.express_dist, p.express_n)
@@ -429,6 +442,12 @@ static func moon_material(which: String) -> Material:
 			pm.set_shader_parameter("heat", 2.4 if which == "big" else (1.8 if which == "side" else 4.0))
 			if which == "crater":
 				pm.set_shader_parameter("rind", Color(0.75, 0.4, 0.08))
+			elif which == "wedge" or which == "crumb" or which == "express":   # (plain cheese: the sculpted wedge and the crumbs, not hot)
+				pm.set_shader_parameter("heat", 0.0 if which == "wedge" else (0.25 if which == "crumb" else 0.9))
+				pm.set_shader_parameter("rind", Color(1.0, 0.74, 0.26) if which == "crumb" else Color(1.0, 0.86, 0.4))
+				pm.set_shader_parameter("pit_dark", 0.6)
+			if which != "crater" and which != "crumb":
+				pm.set_shader_parameter("sculpted", 1.0 if PhotoModels.has("props", "moon") else 0.0)
 			_moon_mats[key] = pm
 		return _moon_mats[key]
 	if not _moon_mats.has(which):
@@ -469,7 +488,16 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 		node.add_child(lamp)
 	node.mesh = ball
 	node.material_override = moon_material("big" if big else "side")
-	for i in 6:
+	# Photo: the sculpted, cratered ball (PhotoModels; it is 1 block in radius)
+	var carved := PhotoLook.on() and PhotoModels.has("props", "moon")
+	if carved:
+		node.mesh = null
+		var body := PhotoModels.part("props", "moon", moon_material("big" if big else "side"))
+		body.name = "Body"
+		body.scale = Vector3.ONE * r
+		body.layers = node.layers
+		node.add_child(body)
+	for i in (0 if carved else 6):
 		var crater := MeshInstance3D.new()
 		var dent := SphereMesh.new()
 		dent.radius = r * (0.22 + 0.06 * (i % 3))
@@ -509,6 +537,16 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 	deco.add_child(halo)
 	if PhotoLook.on():
 		deco.add_child(_moon_scorch(r))
+		if PhotoModels.has("props", "crumb0"):   # (bits it shed where it landed, lying on the scorch)
+			for i in 9:
+				var bit := PhotoModels.part("props", "crumb%d" % (i % 3), moon_material("crumb"), false)
+				var a := i * 2.4 + r * 7.0
+				var far := r * (1.25 + 0.75 * fposmod(i * 0.618, 1.0))
+				var size := 0.55 + 0.9 * fposmod(i * 0.37, 1.0)
+				bit.scale = Vector3.ONE * size
+				bit.position = Vector3(cos(a) * far, -r - 0.12 + 0.03 * size, sin(a) * far)
+				bit.rotation = Vector3(i * 1.3, i * 2.1, i * 0.7)
+				deco.add_child(bit)
 	# the starry trail: little white-gold stars and paper bits hanging in the air behind it
 	var trail := CPUParticles3D.new()
 	var star := QuadMesh.new()
@@ -610,6 +648,9 @@ func _make_pickup(kind: String) -> MeshInstance3D:
 		wedge.left_to_right = 0.0
 		node.mesh = wedge
 		mat = cheese_material()   # (a folded yellow card wedge, with a warm rim)
+		if PhotoLook.on() and PhotoModels.has("props", "cheese"):   # Photo: a sculpted Swiss wedge, holes and all
+			node.mesh = PhotoModels.mesh("props", "cheese")
+			mat = _wedge_material(false)
 	elif kind == "scrap":
 		# knocked-loose scrap (Scrap Race): a crumpled twist of brass foil with
 		# a tin gear on top, like the Team Stash heap (STYLE_GUIDE)

@@ -8394,7 +8394,10 @@ func test_paw_props() -> void:
 	var was := vm._prop
 	ctl.hand = "bonk"
 	vm._update_prop(r, "")
-	check(vm._prop != was and vm._prop_kind() == "mallet" and vm._equip > 0.0, "switching to Bonk swaps in the mallet, with a dip")
+	if vm._pick != null and PhotoLook.on():   # (the Photo level's Bonk tool is the sculpted pick, not the paper mallet)
+		check(vm._prop == null and vm._pick.get_parent() == vm._paws[1], "on Photo, Bonk is the sculpted pick in the right paw")
+	else:
+		check(vm._prop != was and vm._prop_kind() == "mallet" and vm._equip > 0.0, "switching to Bonk swaps in the mallet, with a dip")
 	vm._update_prop(r, "wrench")
 	check(vm._prop == null, "the Menagerie wrench: its own model, the paw prop goes")
 	vm.free()
@@ -13517,6 +13520,54 @@ func test_photo_level() -> void:
 		coats[c] = true
 	check(RatBody.fur_material(0) != RatBody.fur_material(1) and RatBody.fur_material(0) == RatBody.fur_material(0), "one shared fur material a coat")
 	check(RatBody.tail_mesh().get_aabb().size.z < 0.75, "the tail is about a body long")
+	# the sculpted models (tools/blender/make_photo_models.py -> assets/photo/models)
+	for part: String in ["body", "leg_f", "leg_b", "foot_f", "foot_b", "foot_f_nails", "foot_b_nails", "ear", "nose", "eyes", "tail", "hand", "hand_claws", "forearm"]:
+		check(PhotoModels.has("rat", part), "rat.glb has the sculpted %s" % part)
+	for part: String in ["cheese", "moon", "crumb0", "crumb1", "crumb2", "spring_base", "spring_coil", "pick_haft", "pick_head", "pick_lash"]:
+		check(PhotoModels.has("props", part), "props.glb has the sculpted %s" % part)
+	check(not PhotoModels.has("props", "no_such_part") and not PhotoModels.has("no_such_file", "body"), "a missing part or file is just missing")
+	check(RatBody.sculpted(), "the Photo rat is the sculpted one")
+	var body_tris := (PhotoModels.mesh("rat", "body").surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	check(body_tris > 800 and body_tris < 4000, "the sculpted body is a few thousand triangles (%d)" % body_tris)
+	var fur_len := hair[Mesh.ARRAY_TEX_UV2] as PackedVector2Array
+	var longest := 0.0
+	var shortest := 9.0
+	for uv: Vector2 in fur_len:
+		longest = maxf(longest, uv.y)
+		shortest = minf(shortest, uv.y)
+	check(longest > 0.8 and shortest < 0.4 and shortest > 0.0, "the sculpt paints the fur long on the back, short on the muzzle (%.2f .. %.2f)" % [shortest, longest])
+	var leg := RatBody.leg_mesh(false)
+	check(leg.get_surface_count() == 2 and leg.get_aabb().size.y < 0.4, "a furred hind leg hangs from its hip")
+	check(PhotoModels.mesh("rat", "foot_b").get_aabb().position.y > -0.215, "the feet end at the floor (hip height 0.2)")
+	var tail_uv := PhotoModels.mesh("rat", "tail").surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	check(tail_uv != null and tail_uv.size() > 0, "the tail carries the root-to-tip UV its sway reads")
+	check(PhotoModels.mesh("props", "moon").get_aabb().size.x > 1.8 and PhotoModels.mesh("props", "moon").get_aabb().size.x < 2.2,
+		"the Moon Cheese sculpt is one block in radius (the view scales it)")
+	var wedge := PhotoModels.mesh("props", "cheese").get_aabb()
+	check(wedge.size.x < 0.6 and wedge.size.y < 0.4 and wedge.size.z < 0.5, "the wedge is the size of the card one")
+	var coil := PhotoModels.mesh("props", "spring_coil").get_aabb()
+	check(coil.position.y > 0.1 and coil.end.y <= 1.0 and coil.position.x > 0.15 and coil.end.x < 0.85, "the brass coil stands inside its block")
+	Config.set_value("graphics", "high")   # (the rest is about leaving the Photo level)
+	check(not PhotoProps.sculpted_springs(), "off the Photo level the chunk mesh keeps the Spring's boxes")
+	var pm := new_match()
+	flat_arena(pm, ARENA, 4)
+	pm.world.set_block(ARENA + Vector3i(1, 0, 0), Blocks.SPRING)
+	var props := PhotoProps.new()
+	props.m = pm
+	add_child(props)
+	props._on = true
+	props._rebuild()
+	check(props._springs.has(ARENA + Vector3i(1, 0, 0)), "PhotoProps finds a Spring already in the world")
+	var before := props.count()
+	pm.world.set_block(ARENA + Vector3i(-1, 0, 0), Blocks.SPRING)
+	check(props.count() == before + 1, "a placed Spring gets its coil")
+	pm.world.set_block(ARENA + Vector3i(-1, 0, 0), Blocks.AIR)
+	check(props.count() == before, "a removed Spring loses it")
+	props.bounce(ARENA + Vector3i(1, 0, 0))
+	props._process(0.1)
+	check(props._on == false and props.count() == 0, "leaving the Photo level takes the coils away (the mesh draws the boxes again)")
+	props.queue_free()
+	pm.queue_free()
 
 
 func test_gizmo_style() -> void:

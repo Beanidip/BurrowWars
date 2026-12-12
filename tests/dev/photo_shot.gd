@@ -2,7 +2,7 @@ extends Node
 ## Dev shot for the photorealism pass: one arena, one or more camera marks,
 ## saved as PNGs (the verification loop in docs/PHOTOREALISM.md).
 ##   OUT=dir NAME=prefix ARENA=id [MODE=race|menagerie|capture] [GFX=photo|high|...]
-##   SHOTS="name:fx,fy,fz:ax,ay,az;name2:..." [PAWS=1] [HUD=1] [WAIT=frames] [ITEM=pocket item]
+##   SHOTS="name:fx,fy,fz:ax,ay,az;name2:..." [PAWS=1] [HUD=1] [WAIT=frames] [ITEM=pocket item] [POCKET=0..3]
 ##   [RAT=yaw] a bot posed at the look-at point; [STAGE=x,z] a hero set laid out
 ##   round that column (conveyor, spring, printer, Moon Cheese, cheese; in
 ##   Menagerie a sentry and four machines too)
@@ -175,6 +175,8 @@ func _ready() -> void:
 		if main.get_children().all(func(c: Node) -> bool: return not (c is LoadingScreen)):
 			break
 	s = main.session
+	if OS.get_environment("POCKET") != "":   # (which pocket is in hand: 0 Tools, 1 Favorites, 2 Blocks, 3 Gizmos)
+		s.ctl.sel = int(OS.get_environment("POCKET"))
 	if OS.get_environment("ITEM") != "":
 		s.player.equipped = OS.get_environment("ITEM")
 	var paws := OS.get_environment("PAWS") == "1"
