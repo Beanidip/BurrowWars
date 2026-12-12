@@ -30,6 +30,8 @@ const ANGLE_SPRING_OUT := 10.0    # ...and this fast toward the edge it was aime
 const ANGLE_SPRING_KEEP := 0.5    # share of the speed you already had that way it adds on top
 const ANGLE_SPRING_SKID := 34.0   # after an Angle Spring throw: how hard rats, machines and loose cheese brake on landing (blocks/s each second; about a block and a half of skid)
 const WALL_SPRING_SPEED := 13.0   # a wall spring shoves anyone within a block of it this hard
+const ROUTE_ALERT_EVERY := 10.0   # seconds between "<rat> put a <gizmo> by your belt!" alerts for one team
+const WALL_SPRING_PICK_SIDE := 0.2 # loose cheese it kicks keeps only this share of its sideways speed (lands in one lane)
 ## Setup Phase (a modifier)
 const SETUP_TIME := 75.0           # seconds of setup before the wall comes down (a match runs 4-8 minutes)
 const SETUP_SCOUT_AT := 30.0       # seconds into setup when Scouts can pass through the wall
@@ -197,9 +199,13 @@ const MOON_LAVA_UP := 11.0         # lava throws it back up this fast...
 const MOON_LAVA_SIDE := 2.5        # ...and this much sideways
 const MOON_IDLE := 30.0           # a moon cheese no gizmo has touched crumbles away this long after landing...
 const MOON_FADE := 5.0            # ...fading calmly (shrinks, dims; never blinks) for the last this-many seconds (a gizmo cancels it)
+const MOON_STALL := 20.0           # a moon cheese in Express State that has sat still this long (no new gizmo, not
+                                   # moved MOON_STALL_MOVE) crumbles too, freeing its drop spot for the next drop
+const MOON_STALL_MOVE := 0.5       # (blocks it must move to count as still travelling)
 const MOON_HOT_EVERY := 1.2        # seconds between "HOT!" puffs for one rat
 const MOON_BLAST_PUSH := 8.0       # a TNT blast throws a moon cheese away this fast...
-const MOON_BLAST_LIFT := 7.0       # ...and up
+const MOON_BLAST_LIFT := 7.0       # ...and up, right next to the blast...
+const MOON_BLAST_FAR := 0.45       # ...down to this share of both at the blast's edge (a gentle nudge from afar)
 # Capture the Cheese (CaptureSystem): steal the enemy's Giant Cheese Wheel, bring it to your pedestal
 const CTC_GOAL := 3                # default captures to win (the setup page and --goal offer 1-10)
 const CTC_GOAL_MAX := 10
@@ -684,7 +690,7 @@ const ZIP_BOARD_REACH := 2.2       # Interact hooks on from this near the Start 
 const ZIP_HANG := 0.55             # cheese hangs this far under the twine...
 const ZIP_RAT_HANG := 1.05         # ...and a rat's feet this far
 const ZIP_SWAY := 0.07             # how far dangling cheese swings to each side (blocks)
-const ZIP_HANDOFF := 3.0           # blocks/s forward the End Anchor's stopper flicks cheese on with
+const ZIP_HANDOFF := 1.0           # blocks/s forward the End Anchor's stopper flicks cheese on with
 const ZIP_HOP := 3.0               # the little hop of a rat letting go with Jump
 const ZIP_RECATCH := 1.0           # seconds before the line just left can catch the same thing again
 const ZIP_KNOCK := 1.5             # a shove this big (blocks/s: a blast, a shot) knocks cheese off its pin

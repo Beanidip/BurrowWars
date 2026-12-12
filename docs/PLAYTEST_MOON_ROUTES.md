@@ -1,7 +1,7 @@
 # Playtest: Moon Cheese delivery routes (The Office Desk)
 
-Date: 2026-12-12, branch `printer`. Report only: no game code, config or test was
-changed for this.
+Date: 2026-12-12, branch `printer`. The first run was report only. The fixes it
+suggested were then applied and the rig run again: see **After the fixes** below.
 
 ## How it was run
 
@@ -129,7 +129,7 @@ Notes on the runs:
 Optional gizmos (cannon, crane, dozer, the three sentries) were not used: none fit these
 routes.
 
-## Bugs found (suggested fixes are **not** applied)
+## Bugs found (all fixed since: see After the fixes)
 
 1. **A stranded Express Moon Cheese never goes away and blocks its drop spot, so Moon
    Cheese stops dropping for the rest of the match.** *(Biggest.)*
@@ -197,6 +197,59 @@ routes.
 7. **Pitfall placement:** accept a pitfall only as a floor replacement (or say "A pitfall
    is a fake floor: lay it over a hole"). On top of solid floor it silently does nothing.
 8. **Sticky trap feedback:** catching someone makes no sound and no effect.
+
+## After the fixes (second run, same rig and seed)
+
+What was changed:
+
+| Report item | Change | Where |
+|---|---|---|
+| Bug 1, suggestion 1 | An Express Moon Cheese that has not moved more than `MOON_STALL_MOVE` (0.5 block) or met a new gizmo for `MOON_STALL` (20 s) crumbles and frees its drop spot. It fades calmly in its last 5 s, like the idle crumble. Riding a zip-line or a rig never counts as stalled | `moon_cheese.gd` `idle_out`, `config.gd` |
+| Bug 2 | A blast pushes a Moon Cheese along the flat (x, z) direction away from it, with the lift on top, so it is never driven into the ground | `match.gd` `blast` |
+| Bug 3 | When a cheese drops, any hole blasted in the 3x3 floor under its pad is filled back with what was there (never on a rat; blocks players put there stay) | `moon_cheese.gd` `_mend_pad` |
+| Bug 4 | The zip-line lets go at `ZIP_HANDOFF` 1 block/s (was 3), so cheese lands in the cell under the end post | `config.gd` |
+| Bug 5 | A cheese let go inside the end anchor's own cell is set just past it, if that spot is clear | `ziplines.gd` `_clear_anchor` |
+| Suggestion 2 | A Wall Spring keeps only `WALL_SPRING_PICK_SIDE` (20 %) of a pickup's sideways speed, so its kick lands in one lane (rats are unchanged) | `match.gd` `_pickup_wall_springs` |
+| Suggestion 3 | An enemy gizmo placed beside your conveyor tells your team: `"<name> put a <gizmo> by your belt!"` plus a squeak (at most every `ROUTE_ALERT_EVERY` 10 s per team) | `match.gd` `_route_alert` |
+| Suggestion 4 | A blast's push on Moon Cheese falls off with distance to `MOON_BLAST_FAR` (45 %) at the edge | `match.gd` `blast` |
+| Suggestion 7 | The Pitfall's Workshop text says to lay it over a hole | `class_defs.gd` |
+| Suggestion 8 | A sticky trap catching a rat makes a splat and a lilac poof | `match.gd`, `match_view.gd` |
+
+Suggestion 6 is covered by bugs 4 and 5. Suggestion 5 needed no change: re-reading
+`CheeseExpress.bank`, the 60 cap already applies **before** the moon multiplier (so a
+Celestial can pay up to 120, a side cheese 90). The two paid the same because the hijacked
+side cheese's route was about 1.5 times as long as the Celestial's.
+
+Results (headless, deterministic, 292 s of match time):
+
+| Drop | Route | Before | After |
+|---|---|---|---|
+| 1 | 1 centre | Banked 23.8 s, 14 gizmos, +2 / +90 | Banked 24.1 s, 13 gizmos, +2 / +90 |
+| 1 | 2 side + Impulse Grenade | Banked 17.4 s, +1 / +20 | Same |
+| 1 | 3 red side, hijack | Banked 38.6 s, 15 gizmos, +1 / +90 | Banked 39.2 s, 14 gizmos, +1 / +90 |
+| 2 | 4 centre under raid | Banked 23.8 s | Banked 24.0 s. The raider's wall spring set off the new alert at once ("Raider put a Wall Spring by your belt!") |
+| 2 | 2 side + Mobile TNT | Banked 19.3 s | Banked 19.7 s |
+| 2 | 3 red side, hijack | Banked 38.7 s | Banked 39.2 s |
+| 3 | 2 side + TNT block | Thrown about 7 blocks, stranded **forever** | Pushed 3.3 blocks (gentler), short of the belt; **crumbled** 24 s after the drop |
+| 3 | 5 zip anchor dug out | Stranded forever in the belt gap | Stuck in the gap, **crumbled** after 41 s |
+| 3 | 3 red side, missing anchor | Stranded forever on the box top | Stuck, **crumbled** after 52 s |
+| 4 | – | **No drop** (every spot taken) | **Drops at 225 s and 285 s** on all three spots. The still-broken route (anchor gone, belt gap) strands them again and they crumble again |
+
+So the match no longer runs out of Moon Cheese. The routes that worked before still
+bank, a second or so slower in a few places because the wall spring kick and the zip-line
+hand-off are gentler. The payouts are unchanged: the Celestial's short route earns a base 45 (x2 = 90) and
+the long hijacked side route hits the 60 cap (x1.5 = 90). A Celestial route as long as the
+Red one would pay 120.
+
+Still open:
+
+- **The TNT block is still a poor launcher.** In line with the cheese 3.5 blocks away (a
+  test run) it didn't reach the cheese at all. Placed diagonally 3.2 blocks away it pushed
+  the cheese 3.3 blocks, sideways off the belt. Closer than that it wrecks the belt. This
+  is fine if the TNT block is meant as a weapon; Impulse Grenades and Mobile TNT are the
+  launchers.
+- **The highway in the belt gap still carries rats, not cheese** (by design). A broken
+  route now costs one drop instead of the rest of the match.
 
 ## Screenshots
 

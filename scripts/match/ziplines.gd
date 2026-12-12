@@ -341,6 +341,7 @@ func _step_line(line: Line, picks: Dictionary, dt: float) -> void:
 				_place_pick(line, rd, p)
 				var out := Vector3(d.x, 0.0, d.z)
 				out = out.normalized() if out.length() > 0.05 else Vector3.ZERO
+				_clear_anchor(line, p, out)
 				_let_go_pick(line, rd, p, out * Config.ZIP_HANDOFF)
 				_touched(line, p)
 			m.fx.emit("zip_release", line.point(rd.s), line.id)
@@ -377,6 +378,22 @@ func _let_go_rat(line: Line, rd: Rider, r: Rat, hop: float) -> void:
 	r.on_floor = false
 	r.jumps_left = 1      # (a double jump is still to come; after it, Jump again is a Ground Slam)
 	r.net_dirty = true
+
+
+func _clear_anchor(line: Line, p: Match.Pickup, out: Vector3) -> void:
+	## An End Anchor pinned to the floor: cheese let go under the pin would
+	## come to rest inside the anchor's own cell (it isn't solid) and sit
+	## there. Set it down just past the anchor, the way the line was going.
+	var c := Vector3i((p.pos + Vector3(0, 0.2, 0)).floor())
+	for i in 4:
+		if Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] != 0:
+			break
+		c += Vector3i.DOWN
+	if c != line.b_cell or out == Vector3.ZERO:
+		return
+	var past := Vector3(line.b_cell) + Vector3(0.5, 0.15, 0.5) + out * 0.9
+	if not m.world.solid_point(past) and not m.world.solid_point(past + Vector3(0, 0.5, 0)):
+		p.pos = past
 
 
 func _let_go_pick(line: Line, _rd: Rider, p: Match.Pickup, vel: Vector3) -> void:

@@ -34,6 +34,7 @@ var on := false
 var spots: Array[Vector3] = []     # landing points: [centre, team 0's side, team 1's side]
 var drop_from: Array[float] = []   # height above each spot it falls from (under a roof: just below it)
 var pads: Array[Vector3i] = []     # a themed arena's side pads in team 0's half (ArenaKit.moon_pads), standing cells
+var pad_floor: Array[Dictionary] = []   # (authority) per spot: the 3x3 floor under it at the start, cell -> block id
 var next_drop := 0.0               # (authority) m.time of the next drop warning
 var _pending := -1.0               # (authority) m.time the warned drop falls, or -1
 
@@ -98,6 +99,17 @@ func _find_spots() -> void:
 	spots.append(MapGenerator.rot_point(side))
 	for s in spots:
 		drop_from.append(_headroom(s))
+	pad_floor.clear()
+	for s in spots:
+		var under := {}
+		var mid := Vector3i(floori(s.x), floori(s.y) - 1, floori(s.z))
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var cell := mid + Vector3i(dx, 0, dz)
+				var id := m.world.get_cell(cell)
+				if Blocks.SOLID[id] != 0:
+					under[cell] = id
+		pad_floor.append(under)
 
 
 static func pad_y(world: VoxelWorld, x: float, z: float) -> float:
@@ -229,8 +241,24 @@ func _fall() -> void:
 			drop(i)
 
 
+func _mend_pad(spot: int) -> void:
+	## A blast cratered the drop pad: the floor under it comes back as the
+	## cheese falls, so it lands on the pad, not in a pit it can't leave.
+	## (Only holes; whatever a player put there stays. Never on a rat.)
+	if spot >= pad_floor.size():
+		return
+	for cell: Vector3i in pad_floor[spot]:
+		if m.world.get_cell(cell) != Blocks.AIR:
+			continue
+		var box := AABB(Vector3(cell), Vector3.ONE)
+		if m.rats.any(func(r: Rat) -> bool: return box.has_point(r.position) or box.has_point(r.position + Vector3(0, 0.5, 0))):
+			continue
+		m.world.set_block(cell, int(pad_floor[spot][cell]))
+
+
 func drop(spot: int) -> Match.Pickup:
 	## A moon cheese falls onto `spot` (it lands MOON_FALL_SPEED fast; no blast).
+	_mend_pad(spot)
 	var p := m.spawn_pickup(BIG if spot == CENTER else SIDE, spots[spot] + Vector3(0, drop_from[spot], 0), Vector3(0, -Config.MOON_FALL_SPEED, 0))
 	p.moon_spot = spot
 	p.moon_idle = _idle_budget(spot)
@@ -245,11 +273,24 @@ func _idle_budget(spot: int) -> float:
 
 func idle_out(p: Match.Pickup, dt: float) -> bool:
 	## (authority, each step) The 30 s untouched timer. A gizmo puts the cheese
-	## in Express State, which cancels it for good; true when it has run out
-	## (the caller removes the pickup).
+	## in Express State, which cancels it; true when it has run out (the caller
+	## removes the pickup). An Express cheese that then sits still for
+	## MOON_STALL s (stranded off its route) crumbles too, so its drop spot is
+	## free for the next drop. (A Sandbox cheese, from no spot, never does.)
 	if p.express:
-		p.moon_idle = -1.0
-		return false
+		if p.moon_spot < 0 or p.rig or p.zip >= 0 or p.express_n != p.moon_stall_n \
+				or p.pos.distance_to(p.moon_stall_at) > Config.MOON_STALL_MOVE:
+			p.moon_stall = 0.0
+			p.moon_stall_at = p.pos
+			p.moon_stall_n = p.express_n
+		else:
+			p.moon_stall += dt
+		var left := Config.MOON_STALL - p.moon_stall
+		p.moon_idle = left if left < Config.MOON_FADE else -1.0   # (clients fade it calmly over the last seconds)
+		if left > 0.0:
+			return false
+		m.fx.emit("moon_fade", p.pos, p.kind == BIG)
+		return true
 	if p.moon_idle < 0.0:
 		return false
 	p.moon_idle -= dt

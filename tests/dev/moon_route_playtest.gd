@@ -261,6 +261,7 @@ func _aim() -> void:
 	for c in s.ctl.cam.get_children():
 		if c is ViewModel:
 			c.visible = false
+			c.process_mode = Node.PROCESS_MODE_DISABLED
 	var d := _cam_at - (_cam_from + Vector3(0, 0.72, 0))
 	s.ctl.yaw = atan2(-d.x, -d.z)
 	s.ctl.pitch = asin(clampf(d.normalized().y, -1.0, 1.0))

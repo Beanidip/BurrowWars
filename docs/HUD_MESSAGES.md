@@ -60,6 +60,7 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | CELESTIAL MOON CHEESE! +2 PTS • +N SCRAP | Everyone: the centre's Moon Cheese banks itself |
 | MOON CHEESE BANKED! +1 PT • +N SCRAP | Everyone: a side Moon Cheese banks itself |
 | MOON CHEESE HIJACKED! +1 PT • +N SCRAP | Everyone: the other side's Moon Cheese lands in your base |
+| <name> put a <gizmo> by your belt! | Your team: an enemy places a gizmo touching one of your conveyors (with a squeak; at most every 10 s) |
 
 A 1-2 gizmo Express bank (EXPRESS DELIVERY) only plays its chime; your own bank shows on the
 scoreboard, so there is no "+N banked" or "Paws full" line any more.

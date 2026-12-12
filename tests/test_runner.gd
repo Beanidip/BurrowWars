@@ -7759,7 +7759,7 @@ func test_zipline_cheese() -> void:
 		m.step(DT)
 		steps += 1
 	check(p.zip == -1 and fx.has("zip_release") and p.pos.distance_to(line.b()) < 1.2, "the End Anchor's stopper pops the pin open")
-	check(p.vel.x > 1.0 and p.vel.x <= Config.ZIP_HANDOFF + 0.01 and absf(p.vel.z) < 0.01 and p.express_n == 1, "handed on with a little forward speed, still one gizmo")
+	check(p.vel.x > 0.3 and p.vel.x <= Config.ZIP_HANDOFF + 0.01 and absf(p.vel.z) < 0.01 and p.express_n == 1, "handed on with a little forward speed, still one gizmo")
 	run(m, 2.0)
 	check(q.zip == -1 and p.zip == -1 and p.pos.y < float(ARENA.y) + 1.3, "both pieces end up on the floor by the far post, not back on the line")
 	# mid-span: launched up into the twine (a spring, a cannon)
@@ -12717,11 +12717,22 @@ func test_moon_idle_fade() -> void:
 	CheeseExpress.touch(m, q, Vector3i(9, 9, 9))
 	run(m, 0.1)
 	check(q.express and q.moon_idle < 0.0, "the first gizmo puts it in Express and cancels the timer")
-	run(m, Config.MOON_IDLE * 2.0)
-	check(m.pickups.has(q), "then it stays as long as it takes (60 s later, still there)")
+	run(m, Config.MOON_STALL - 2.0)
+	check(m.pickups.has(q) and q.moon_idle > 0.0, "stuck where no gizmo moves it, it starts to fade near the end of its %d s stall time" % int(Config.MOON_STALL))
+	CheeseExpress.touch(m, q, Vector3i(8, 9, 9))
+	run(m, 0.1)
+	check(m.pickups.has(q) and q.moon_idle < 0.0, "a new gizmo starts the stall clock again")
+	run(m, Config.MOON_STALL - 2.0)
+	check(m.pickups.has(q), "so an Express route keeps it as long as something is moving it")
 	# knocked off the map: a fresh start, timer and all
 	m.moon.redrop(q)
 	check(not q.express and q.moon_idle > Config.MOON_IDLE, "out of bounds it drops again with a fresh 30 s")
+	# stranded for good: it crumbles and frees its drop spot
+	run(m, m.moon.drop_from[2] / Config.MOON_FALL_SPEED + 2.0)
+	CheeseExpress.touch(m, q, Vector3i(7, 9, 9))
+	run(m, Config.MOON_STALL + 1.0)
+	check(not m.pickups.has(q) and faded.size() >= 2, "a stranded Express cheese crumbles after %d s, freeing its spot" % int(Config.MOON_STALL))
+	check(not m.moon.active_on(2), "so the next cheese can fall there")
 	# the timer reaches a player's game
 	var r := m.moon.drop(0)
 	run(m, 3.0)

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - Moon Cheese route fixes from the playtest (`printer`)
+
+| Change | Files |
+|---|---|
+| A Moon Cheese in Express State that sits still 20 s with no new gizmo crumbles and frees its drop spot, so a broken route (or an enemy wall spring) no longer stops Moon Cheese for the rest of the match | `scripts/match/moon_cheese.gd`, `scripts/core/config.gd` (`MOON_STALL`, `MOON_STALL_MOVE`), `scripts/match/match_view.gd` |
+| A blast crater in a Moon drop pad is filled back in when the next cheese falls there | `scripts/match/moon_cheese.gd` (`_mend_pad`) |
+| Blasts push Moon Cheese flat away (never into the ground), weaker further out (`MOON_BLAST_FAR`) | `scripts/match/match.gd` |
+| The zip-line lets cheese go at 1 block/s (`ZIP_HANDOFF`, was 3), and never inside a floor end anchor's own cell | `scripts/core/config.gd`, `scripts/match/ziplines.gd` |
+| A Wall Spring keeps only 20 % of a pickup's sideways speed (`WALL_SPRING_PICK_SIDE`), so a kicked cheese lands in one lane | `scripts/match/match.gd` |
+| An enemy gizmo placed beside your conveyor tells your team ("X put a Wall Spring by your belt!" plus a squeak, `ROUTE_ALERT_EVERY` 10 s) | `scripts/match/match.gd`, `scripts/match/match_view.gd` |
+| A sticky trap catching a rat makes a splat and a poof | `scripts/match/match.gd`, `scripts/match/match_view.gd` |
+| Pitfall Workshop text: lay it over a hole | `scripts/match/class_defs.gd` |
+| Tests: `moon_idle_fade` covers the stall timer; `zipline_cheese` the slower hand-off. Playtest rerun: `docs/PLAYTEST_MOON_ROUTES.md` "After the fixes" | `tests/test_runner.gd`, `tests/dev/moon_route_playtest.gd` |
+
 ## Unreleased - Angle Spring: short skid on landing (`printer`)
 
 | Change | Files |

@@ -248,7 +248,10 @@ carries or launches it; dig and build around whatever is there.
 - **When:** the first drop 45 s in (or 30 s after a Setup Phase), then every 60 s. A spot that still has
   its moon cheese gets no new one.
 - **Use it or lose it:** a moon cheese no gizmo has touched 30 s after landing crumbles away (it flickers
-  for the last 5 s). Once a gizmo has it (Express State) it stays as long as it takes.
+  for the last 5 s). Once a gizmo has it (Express State) it stays as long as something keeps moving it:
+  if it sits still for 20 s with no new gizmo (a broken route, an enemy spring), it crumbles too, so its
+  drop spot frees up for the next one. A blast crater in a drop pad is filled back in when the next
+  cheese falls there.
 - **Gizmos only.** It's too hot for paws: walking into it gives a `HOT!` steam puff (no damage). Grapple
   Gloves can't grab it and bonks don't move it. Springs, wall springs, conveyors, Impulse Grenades, TNT
   blasts (they throw it without harming it) and cannons can. A spring under it launches it; a wall spring

@@ -83,6 +83,9 @@ class Pickup:
 	var moon_spot := -1        # (authority) the drop spot it fell on (0 = the centre)
 	var hot_until: Dictionary = {}   # (authority) rat id -> m.time its next "HOT!" puff may show
 	var moon_idle := -1.0      # seconds until an untouched moon cheese crumbles (-1: never; sent to clients)
+	var moon_stall := 0.0      # (authority) seconds an Express moon cheese has sat still (MOON_STALL)...
+	var moon_stall_at := Vector3.ZERO   # ...measured from here...
+	var moon_stall_n := 0      # ...and this many gizmos
 	var wall_cd := 0.0         # (authority) a wall spring just shoved it: not again for a moment
 	var skid := false          # (authority) thrown by an Angle Spring: brakes hard when it lands
 	# the transport gizmos (RubeSystem)
@@ -117,6 +120,7 @@ var pickups: Array[Pickup] = []
 var markers: Array[Dictionary] = []
 var tnt: Dictionary = {}        # Vector3i -> {"owner": rat id, "fuse": seconds or -1}
 var gate_damage: Dictionary = {}
+var _route_alert_t: Dictionary = {}   # team -> match time its next "by your belt" alert may come
 var trap_owner: Dictionary = {}      # Vector3i -> team that placed the trap there
 var placed_team: Dictionary = {}     # Vector3i -> team of the player (not bot) who built the block there
 var gizmo_team: Dictionary = {}      # Vector3i -> team of the rat (player or bot) who built a spring / wall spring / conveyor there
@@ -725,7 +729,10 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		if not replica:
 			r.step_timers(dt)   # (a replica's timers come from the server)
 		return
+	var was_slow := r.slow
 	r.step(dt)
+	if not replica and was_slow <= 0.0 and r.slow > 0.0 and Blocks.is_sticky(world.block_at(r.position + Vector3(0, 0.2, 0))):
+		fx.emit("sticky_snag", r.position, r.id)   # (a wet splat: an enemy Sticky Trap has them)
 	if replica:
 		if remote != null:   # the server plays these for everyone
 			for kind: String in _motion_fx(r):
@@ -1268,7 +1275,9 @@ func _steer_pass(p: Pickup, dt: float) -> void:
 func _pickup_wall_springs(p: Pickup) -> void:
 	## A wall spring shoves a loose pickup lying or passing beside one of its
 	## four side faces, the same way it shoves rats (Rat._spring_sides):
-	## straight out of that face, keeping the rest of its motion, plus a hop.
+	## straight out of that face, plus a hop. It keeps little of its sideways
+	## motion (WALL_SPRING_PICK_SIDE), so a kick off the end of a belt lands
+	## in one lane instead of drifting a block and a half.
 	if p.wall_cd > 0.0:
 		return
 	var c := Vector3i(p.pos.floor())
@@ -1279,7 +1288,9 @@ func _pickup_wall_springs(p: Pickup) -> void:
 		var push := Vector3(-side.x, 0, -side.z)   # straight out of the face it is beside
 		var hv := Vector3(p.vel.x, 0, p.vel.z)
 		var into := maxf(0.0, -hv.dot(push))   # speed coming at the spring
-		var out := hv + push * into + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
+		var along := hv.dot(push)
+		var across := (hv - push * along) * Config.WALL_SPRING_PICK_SIDE   # (mostly dropped: it lands in one lane)
+		var out := push * (maxf(along, 0.0) + Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP) + across
 		p.vel = Vector3(out.x, maxf(p.vel.y, 0.0) + 5.5, out.z)
 		p.wall_cd = 0.5
 		p.skid = false
@@ -1620,6 +1631,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		setup_phase.on_trap_placed(rat, cell)
 	elif Blocks.is_machine(block):
 		siege.register(cell, block, rat)
+	_route_alert(rat, cell, g)
 	rat.play_action("build", 0.3)
 	tally(rat, "placed")
 	fx.emit("place", Vector3(cell), block)
@@ -1684,6 +1696,22 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 		# toward the bright edge of a floor square (a fan on its middle blows up)
 		return try_place_gadget(rat, aimed + normal, g, RubeSystem.facing(g, aim, dir, look))
 	return try_place_gadget(rat, aimed + normal, g, dir)
+
+
+func _route_alert(rat: Rat, cell: Vector3i, g: String) -> void:
+	## An enemy gizmo put down right beside a team's conveyor belt (a wall
+	## spring there sends every passing cheese off the route): that team hears
+	## about it, at most once every ROUTE_ALERT_EVERY s.
+	for n: Vector3i in Blocks.SIDES + [Vector3i.UP, Vector3i.DOWN]:
+		var other := int(gizmo_team.get(cell + n, -1))
+		if other < 0 or other == rat.team or not Blocks.is_conveyor(world.get_cell(cell + n)):
+			continue
+		if time < float(_route_alert_t.get(other, -99.0)):
+			return
+		_route_alert_t[other] = time + Config.ROUTE_ALERT_EVERY
+		toast.emit("%s put a %s by your belt!" % [rat.display_name, ClassDefs.GADGET_NAME.get(g, g)], other)
+		fx.emit("route_alert", Vector3(cell), other)
+		return
 
 
 func _place_teleporter(rat: Rat, cell: Vector3i, reach := -1.0) -> String:
@@ -2937,8 +2965,13 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 		if pd.length() < radius + 1.0:
 			p.vel = pd.normalized() * 5.0 + Vector3(0, 5.0, 0)
 			if MoonCheese.is_moon(p.kind):
-				# a blast launches a moon cheese (it is never destroyed) and counts as a gizmo
-				p.vel = (pd.normalized() if pd.length() > 0.05 else Vector3.UP) * Config.MOON_BLAST_PUSH + Vector3(0, Config.MOON_BLAST_LIFT, 0)
+				# a blast launches a moon cheese (it is never destroyed) and counts as a
+				# gizmo: out along the ground (never down into it, even from a blast
+				# above it) and up, hardest right next to the blast
+				var flat := Vector3(pd.x, 0.0, pd.z)
+				var k := lerpf(1.0, Config.MOON_BLAST_FAR, clampf(pd.length() / (radius + 1.0), 0.0, 1.0))
+				p.vel = (flat.normalized() if flat.length() > 0.05 else Vector3.ZERO) * Config.MOON_BLAST_PUSH * k \
+					+ Vector3(0, Config.MOON_BLAST_LIFT * lerpf(1.0, 0.75, 1.0 - k), 0)
 				var blaster := rat_by_id(by)
 				CheeseExpress.touch(self, p, "t%v" % origin.snapped(Vector3.ONE * 0.1), blaster.team if blaster != null else -1, by)
 	dynamite.on_blast(origin, radius)

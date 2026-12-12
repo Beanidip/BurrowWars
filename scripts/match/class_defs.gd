@@ -84,7 +84,7 @@ const SHOP := [
 	{"id": "sticky", "name": "Sticky Trap x2", "kind": "gadget", "qty": 2, "cost": 4,
 		"desc": "Glue pad. Enemy rats wade through at half speed; rolling dynamite stops dead."},
 	{"id": "pitfall", "name": "Pitfall x2", "kind": "gadget", "qty": 2, "cost": 5,
-		"desc": "Fake turf. Solid for your team, a hole for everyone and everything else."},
+		"desc": "Fake turf: lay it over a hole (dig one first). Solid for your team, a hole for everyone and everything else."},
 	{"id": "wallspring", "name": "Wall Spring", "kind": "gadget", "qty": 1, "cost": 6,
 		"desc": "Sideways bumper block. Its four sides (north, south, east, west) shove away any rat or cheese beside them, and fling back dynamite that runs into it. Its corners do nothing."},
 	{"id": "cannon", "name": "Scrap Cannon", "kind": "gadget", "qty": 1, "cost": 26, "max": 2,

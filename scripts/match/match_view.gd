@@ -396,8 +396,8 @@ func _moon_look(node: MeshInstance3D, p: Match.Pickup) -> void:
 
 static func moon_fade(p: Match.Pickup) -> float:
 	## 1 = whole; falls steadily to 0 over the last MOON_FADE s of an untouched
-	## moon (never oscillates). A gizmo's touch (Express) keeps it whole.
-	if p.express or p.moon_idle < 0.0 or p.moon_idle >= Config.MOON_FADE:
+	## moon, or of an Express one stranded off its route (never oscillates).
+	if p.moon_idle < 0.0 or p.moon_idle >= Config.MOON_FADE:
 		return 1.0
 	return clampf(p.moon_idle / Config.MOON_FADE, 0.0, 1.0)
 
@@ -963,6 +963,12 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sprite("poof", c - Vector3(0, 0.5, 0), 0.8, null, -1.0, Color(0.55, 0.75, 0.2))   # a green stink cloud
 		"squeak":
 			_sound("squeak", pos, 1.0, 4.0)   # (a rubber-ducky squeak; GizmoJuice spreads a calm ring)
+		"sticky_snag":
+			_sound("splat", pos, 0.8, 1.5)   # a wet glue splat as a Sticky Trap grabs a paw
+			_sprite("poof", pos + Vector3(0, 0.1, 0), 0.4, null, -1.0, Color(0.75, 0.62, 0.95))
+		"route_alert":
+			if listener == null or listener.team == int(data):
+				Sfx.play("squeak", -6.0, 0.8)   # (only the team whose belt it is hears it)
 		"ping":
 			# a Squeak Ping: a bright two-note squeak, heard by the pinger's team only
 			var pd: Dictionary = data if data is Dictionary else {}
