@@ -9372,7 +9372,8 @@ func test_paw_props() -> void:
 		check(gk != "gadget" and not kinds.has(gk), "gear %s has a prop of its own (%s)" % [g, gk])
 		kinds[gk] = true
 		var gp := PawProps.make(g, 1, Color.WHITE)
-		check(gp != null and gp.get_child_count() >= 3, "gear %s builds a model (%d parts)" % [g, 0 if gp == null else gp.get_child_count()])
+		var parts := 0 if gp == null else gp.find_children("*", "MeshInstance3D", true, false).size()
+		check(parts >= 8, "gear %s builds a crafted model (%d parts)" % [g, parts])
 		if gp != null:
 			gp.free()
 	# the gear's use pop: wind-up dip, snap past rest, settle back to rest

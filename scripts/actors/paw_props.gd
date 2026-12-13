@@ -123,80 +123,148 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 
 
 # ---------------------------------------------------------------- gear
-# Each a real desk object at rat scale, grip at the origin, standing up +Y.
+# Each one improvised by a rat from office and art supplies: the parts are
+# held together with tape, rubber bands, twine and staples, sit a little
+# crooked, and carry a marker doodle in the team colour. Grip at the origin,
+# standing up +Y.
 
 const MARKER_RED := Color(0.86, 0.22, 0.18)
 const RUBBER_YELLOW := Color(0.98, 0.8, 0.22)
+const POPSICLE := Color(0.9, 0.78, 0.52)
+const TWINE := Color(0.72, 0.6, 0.42)
+const ERASER_PINK := Color(0.95, 0.6, 0.62)
+const BAND_TAN := Color(0.82, 0.6, 0.42)
+const TISSUE_ORANGE := Color(1.0, 0.6, 0.2)
+const TISSUE_YELLOW := Color(1.0, 0.86, 0.3)
+const GLUE_PURPLE := Color(0.56, 0.42, 0.78)
+const PLATE_WHITE := Color(0.97, 0.96, 0.92)
+const LINE_BLUE := Color(0.5, 0.66, 0.9)
+const PIPE_CLEANER := Color(0.4, 0.78, 0.95)
+
+
+static func _face_you(r: Node3D) -> Node3D:
+	## The decorated side of these props is built facing -Z; turn it round
+	## so the camera sees the doodles and tape, not the back.
+	var t := Node3D.new()
+	t.rotation.y = PI
+	r.add_child(t)
+	return t
+
+
+static func _strip(r: Node3D, size: Vector3, pos: Vector3, tilt := 0.0) -> void:
+	## A strip of masking tape stuck on slightly crooked.
+	ToolModels.box(r, size, pos, TAPE, Vector3(0, 0, tilt))
 
 
 static func _jetpack(r: Node3D, team: int) -> void:
-	# two fat marker pens strapped to a card back-plate with masking tape,
-	# their caps off and pointing down as the nozzles
-	ToolModels.box(r, Vector3(0.1, 0.13, 0.018), Vector3(0, 0.075, 0.02), KRAFT)
-	for x in [-0.026, 0.026]:
-		ToolModels.cyl(r, 0.02, 0.12, Vector3(x, 0.08, -0.004), CREAM)              # the barrel
-		ToolModels.cyl(r, 0.021, 0.03, Vector3(x, 0.15, -0.004), INK)               # the cap end
-		ToolModels.cyl(r, 0.014, 0.022, Vector3(x, 0.01, -0.004), MARKER_RED)       # the felt tip: the nozzle
-	for y in [0.05, 0.11]:
-		ToolModels.box(r, Vector3(0.108, 0.016, 0.05), Vector3(0, y, 0.004), TAPE)   # tape straps round both pens
-	ToolModels.box(r, Vector3(0.03, 0.016, 0.004), Vector3(0, 0.11, -0.022), UiKit.team_ink(team))   # team accent on the strap
+	# two glue sticks strapped to a torn cereal-box scrap with crossed rubber
+	# bands and popsicle-stick braces; paper cones at the bottom spit
+	# tissue-paper flames
+	r = _face_you(r)
+	ToolModels.box(r, Vector3(0.11, 0.14, 0.012), Vector3(0, 0.08, 0.022), KRAFT, Vector3(0, 0, 0.04))
+	ToolModels.box(r, Vector3(0.03, 0.02, 0.013), Vector3(0.035, 0.152, 0.022), KRAFT_DARK, Vector3(0, 0, 0.5))   # a torn corner
+	for x in [-0.027, 0.027]:
+		ToolModels.cyl(r, 0.019, 0.11, Vector3(x, 0.085, 0), GLUE_PURPLE)            # the glue stick
+		ToolModels.cyl(r, 0.02, 0.028, Vector3(x, 0.152, 0), PLATE_WHITE)              # its cap
+		ToolModels.cyl(r, 0.019, 0.026, Vector3(x, 0.018, 0), CREAM)                   # a paper cone nozzle
+		_sphere(r, 0.014, Vector3(x, -0.004, 0), TISSUE_ORANGE, 1.4)                   # tissue flame
+		_sphere(r, 0.008, Vector3(x, -0.016, 0), TISSUE_YELLOW, 1.4)
+	for t in [0.55, -0.55]:
+		ToolModels.box(r, Vector3(0.12, 0.007, 0.046), Vector3(0, 0.085, 0), BAND_TAN, Vector3(0, 0, t))   # crossed rubber bands
+	ToolModels.box(r, Vector3(0.012, 0.15, 0.006), Vector3(-0.05, 0.08, 0.03), POPSICLE)
+	ToolModels.box(r, Vector3(0.012, 0.15, 0.006), Vector3(0.05, 0.08, 0.03), POPSICLE)
+	_strip(r, Vector3(0.12, 0.014, 0.05), Vector3(0, 0.125, 0.004), 0.06)
+	ToolModels.box(r, Vector3(0.026, 0.026, 0.003), Vector3(0, 0.05, -0.024), UiKit.team_ink(team), Vector3(0, 0, 0.78))   # a marker doodle
 
 
 static func _bubbles(r: Node3D) -> void:
-	# a pair of bottle-cap soles with crimped rims, and a bubble-wand loop
-	for x in [-0.03, 0.03]:
-		ToolModels.cyl(r, 0.028, 0.012, Vector3(x, 0.006, 0), Color(0.82, 0.24, 0.22))
-		_ring(r, 0.026, 0.031, Vector3(x, 0.013, 0), STEEL)
-	ToolModels.cyl(r, 0.005, 0.1, Vector3(0.0, 0.06, 0.02), Color(0.4, 0.75, 0.95))   # the wand's stick
-	_ring(r, 0.016, 0.022, Vector3(0.0, 0.12, 0.02), Color(0.4, 0.75, 0.95), Vector3(PI / 2, 0, 0))
-	_sphere(r, 0.02, Vector3(0.02, 0.15, 0.02), Color(0.78, 0.9, 1.0))               # a bubble on its way
+	# two pink eraser soles held on with rubber bands, and a bent
+	# pipe-cleaner bubble wand with a bubble floating off it
+	for x in [-0.032, 0.032]:
+		ToolModels.box(r, Vector3(0.04, 0.02, 0.07), Vector3(x, 0.01, 0), ERASER_PINK, Vector3(0, x * 4.0, 0))
+		ToolModels.box(r, Vector3(0.044, 0.024, 0.008), Vector3(x, 0.012, 0.012), BAND_TAN, Vector3(0, x * 4.0, 0))
+		ToolModels.box(r, Vector3(0.044, 0.024, 0.008), Vector3(x, 0.012, -0.016), BAND_TAN, Vector3(0, x * 4.0, 0))
+	for i in 6:   # the pipe cleaner: fuzzy beads up the stick
+		_sphere(r, 0.006, Vector3(0.004, 0.03 + i * 0.016, 0.03), PIPE_CLEANER)
+	_ring(r, 0.014, 0.022, Vector3(0.004, 0.142, 0.03), PIPE_CLEANER, Vector3(PI / 2, 0, 0.3))
+	_sphere(r, 0.02, Vector3(0.03, 0.172, 0.03), Color(0.8, 0.92, 1.0))
 
 
 static func _magnet(r: Node3D) -> void:
-	# a red horseshoe magnet: two legs and a bend, steel tips, a tape grip
+	# a red horseshoe magnet taped to a pencil for a handle, two paperclips
+	# still clinging to its tips
+	ToolModels.cyl(r, 0.009, 0.08, Vector3(0, 0.03, 0), Color(0.98, 0.78, 0.2))      # the pencil
+	ToolModels.cyl(r, 0.0095, 0.012, Vector3(0, -0.012, 0), ERASER_PINK)             # its eraser
 	for x in [-0.03, 0.03]:
-		ToolModels.box(r, Vector3(0.024, 0.1, 0.024), Vector3(x, 0.08, 0), MARKER_RED)
-		ToolModels.box(r, Vector3(0.026, 0.025, 0.026), Vector3(x, 0.142, 0), STEEL)
-	ToolModels.box(r, Vector3(0.084, 0.026, 0.024), Vector3(0, 0.03, 0), MARKER_RED)
-	ToolModels.box(r, Vector3(0.09, 0.018, 0.03), Vector3(0, 0.03, 0), TAPE)
+		ToolModels.box(r, Vector3(0.024, 0.09, 0.024), Vector3(x, 0.11, 0), MARKER_RED)
+		ToolModels.box(r, Vector3(0.026, 0.022, 0.026), Vector3(x, 0.166, 0), STEEL)
+	ToolModels.box(r, Vector3(0.084, 0.026, 0.024), Vector3(0, 0.068, 0), MARKER_RED)
+	_strip(r, Vector3(0.03, 0.04, 0.034), Vector3(0, 0.06, 0), 0.2)
+	_ring(r, 0.006, 0.01, Vector3(-0.03, 0.188, 0.0), STEEL, Vector3(0, 0, 0.3))      # a clinging paperclip
+	_ring(r, 0.006, 0.01, Vector3(0.034, 0.19, 0.004), STEEL, Vector3(PI / 2, 0, -0.4))
 
 
 static func _shroombag(r: Node3D) -> void:
-	# a brown paper lunch bag, its top folded over, a red-capped mushroom peeking out
-	ToolModels.box(r, Vector3(0.08, 0.1, 0.06), Vector3(0, 0.05, 0), Color(0.78, 0.63, 0.43))
-	ToolModels.box(r, Vector3(0.082, 0.018, 0.062), Vector3(0, 0.1, 0), KRAFT_DARK)   # the folded lip
-	ToolModels.cyl(r, 0.011, 0.04, Vector3(0.012, 0.12, 0), CREAM)                    # the stem
-	_sphere(r, 0.03, Vector3(0.012, 0.145, 0), MARKER_RED, 0.6)                       # the cap
-	for d: Vector3 in [Vector3(0.0, 0.155, 0.02), Vector3(0.028, 0.152, 0.0), Vector3(0.0, 0.16, -0.015)]:
-		_sphere(r, 0.006, d, CREAM)
+	# a brown lunch bag, its top folded and stapled shut round a twine loop,
+	# a crayon mushroom drawn on the front and a real one poking out the side
+	r = _face_you(r)
+	ToolModels.box(r, Vector3(0.08, 0.1, 0.06), Vector3(0, 0.05, 0), Color(0.78, 0.63, 0.43), Vector3(0, 0, -0.05))
+	ToolModels.box(r, Vector3(0.082, 0.02, 0.064), Vector3(0, 0.104, 0), KRAFT_DARK, Vector3(0, 0, -0.05))
+	for x in [-0.02, 0.02]:
+		ToolModels.box(r, Vector3(0.014, 0.003, 0.002), Vector3(x, 0.104, -0.033), STEEL)   # staples
+	_ring(r, 0.012, 0.016, Vector3(0.004, 0.126, 0), TWINE, Vector3(PI / 2, 0, 0))
+	ToolModels.box(r, Vector3(0.036, 0.016, 0.002), Vector3(0, 0.06, -0.031), MARKER_RED)   # crayon doodle: cap
+	ToolModels.box(r, Vector3(0.01, 0.018, 0.002), Vector3(0, 0.045, -0.031), CREAM)        # and stem
+	ToolModels.cyl(r, 0.01, 0.03, Vector3(0.044, 0.09, 0), CREAM, Vector3(0, 0, -0.7))
+	_sphere(r, 0.024, Vector3(0.058, 0.104, 0), MARKER_RED, 0.6)
+	_sphere(r, 0.005, Vector3(0.058, 0.116, -0.012), CREAM)
 
 
 static func _gloves(r: Node3D, team: int) -> void:
-	# a yellow rubber dish glove: cuff, palm, four fingers and a thumb, a team tape band
+	# a yellow rubber dish glove with bent-paperclip hooks taped to the
+	# fingertips and a coil of twine wound round the cuff
 	ToolModels.cyl(r, 0.034, 0.05, Vector3(0, 0.025, 0), RUBBER_YELLOW)
 	ToolModels.box(r, Vector3(0.064, 0.06, 0.024), Vector3(0, 0.08, 0), RUBBER_YELLOW)
 	for i in 4:
-		ToolModels.cyl(r, 0.008, 0.045, Vector3(-0.024 + i * 0.016, 0.13, 0), RUBBER_YELLOW)
+		var x := -0.024 + i * 0.016
+		ToolModels.cyl(r, 0.008, 0.045, Vector3(x, 0.13, 0), RUBBER_YELLOW, Vector3(0, 0, (i - 1.5) * 0.08))
+		ToolModels.box(r, Vector3(0.004, 0.02, 0.004), Vector3(x, 0.162, -0.004), STEEL)   # paperclip hook
+		ToolModels.box(r, Vector3(0.012, 0.004, 0.004), Vector3(x + 0.004, 0.172, -0.004), STEEL)
+		ToolModels.box(r, Vector3(0.018, 0.008, 0.028), Vector3(x, 0.148, 0), TAPE)
 	ToolModels.cyl(r, 0.009, 0.04, Vector3(0.04, 0.085, 0), RUBBER_YELLOW, Vector3(0, 0, -0.8))
-	ToolModels.cyl(r, 0.036, 0.012, Vector3(0, 0.04, 0), UiKit.team_ink(team))
+	for y in [0.012, 0.022, 0.032]:
+		ToolModels.cyl(r, 0.037, 0.006, Vector3(0, y, 0), TWINE)                      # twine coil
+	ToolModels.cyl(r, 0.036, 0.01, Vector3(0, 0.05, 0), UiKit.team_ink(team))
 
 
 static func _glider(r: Node3D, team: int) -> void:
-	# a folded paper airplane, nose up: a keel and two creased wings, a team stripe
-	ToolModels.box(r, Vector3(0.008, 0.16, 0.03), Vector3(0, 0.08, 0), CREAM)
+	# a paper plane folded from a sheet of lined notebook paper: a paperclip
+	# on the nose for weight, a patch of tape on one wing, a doodled stripe
+	ToolModels.box(r, Vector3(0.008, 0.16, 0.03), Vector3(0, 0.08, 0), PLATE_WHITE)
 	for side in [-1.0, 1.0]:
-		ToolModels.box(r, Vector3(0.06, 0.14, 0.004), Vector3(side * 0.032, 0.075, 0.012), Color(0.98, 0.97, 0.93), Vector3(0, side * 0.25, 0))
+		var wing := Vector3(side * 0.032, 0.075, 0.012)
+		var turn := Vector3(0, side * 0.25, 0)
+		ToolModels.box(r, Vector3(0.06, 0.14, 0.004), wing, PLATE_WHITE, turn)
+		for k in 3:   # the ruled lines
+			ToolModels.box(r, Vector3(0.058, 0.002, 0.005), wing + Vector3(0, -0.04 + k * 0.035, 0), LINE_BLUE, turn)
+	ToolModels.box(r, Vector3(0.002, 0.14, 0.005), Vector3(-0.05, 0.075, 0.02), MARKER_RED, Vector3(0, -0.25, 0))   # the margin line
+	_ring(r, 0.008, 0.012, Vector3(0, 0.15, 0.0), STEEL, Vector3(0, PI / 2, 0))         # nose paperclip
+	_strip(r, Vector3(0.03, 0.02, 0.006), Vector3(0.04, 0.05, 0.02), 0.35)
 	ToolModels.box(r, Vector3(0.012, 0.03, 0.032), Vector3(0, 0.04, 0), UiKit.team_ink(team))
 
 
 static func _shield(r: Node3D, team: int) -> void:
-	# a jar lid shield: a steel disc with a rolled rim, an X of masking tape across
-	# its face and a team-colour tape strip
-	ToolModels.cyl(r, 0.07, 0.012, Vector3(0, 0.08, 0), STEEL, Vector3(PI / 2, 0, 0))
-	_ring(r, 0.066, 0.074, Vector3(0, 0.08, 0), Color(0.6, 0.6, 0.66), Vector3(PI / 2, 0, 0))
-	for a in [0.785, -0.785]:
-		ToolModels.box(r, Vector3(0.016, 0.12, 0.004), Vector3(0, 0.08, -0.008), TAPE, Vector3(0, 0, a))
-	ToolModels.box(r, Vector3(0.1, 0.014, 0.004), Vector3(0, 0.12, -0.009), UiKit.team_ink(team))
+	# a paper plate shield: a popsicle-stick cross braced on with tape, a brass
+	# fastener in the middle, and a team-colour marker stripe across the face
+	r = _face_you(r)
+	ToolModels.cyl(r, 0.072, 0.008, Vector3(0, 0.08, 0), PLATE_WHITE, Vector3(PI / 2, 0, 0))
+	_ring(r, 0.058, 0.074, Vector3(0, 0.08, -0.003), Color(0.9, 0.88, 0.82), Vector3(PI / 2, 0, 0))   # the fluted rim
+	for a in [0.0, PI / 2]:
+		ToolModels.box(r, Vector3(0.014, 0.13, 0.005), Vector3(0, 0.08, 0.007), POPSICLE, Vector3(0, 0, a + 0.1))
+	for p: Vector3 in [Vector3(0.05, 0.12, 0.009), Vector3(-0.05, 0.04, 0.009)]:
+		_strip(r, Vector3(0.024, 0.012, 0.004), p, 0.7)
+	ToolModels.box(r, Vector3(0.12, 0.018, 0.003), Vector3(0, 0.1, -0.006), UiKit.team_ink(team), Vector3(0, 0, -0.12))
+	ToolModels.cyl(r, 0.011, 0.008, Vector3(0, 0.08, -0.008), Color(0.85, 0.68, 0.3), Vector3(PI / 2, 0, 0))   # brass fastener
 
 
 static func _model(r: Node3D, id: int, size := 0.12) -> void:

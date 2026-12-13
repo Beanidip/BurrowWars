@@ -1470,9 +1470,12 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   from the same `GizmoModels.boxes` parts as the placed block; flat pads are tipped up toward
   the camera.
 - **Worn gear in the left paw** (`ViewModel._update_gear`): the gear you carry (Tab / X) shows as
-  its own `PawProps` model in the left paw (`jetpack` marker pens on a card plate, `bubbles`
-  bottle-cap soles and wand, `magnet` red horseshoe, `shroombag` paper bag, `gloves` yellow rubber
-  glove, `glider` folded plane, `shield` jar-lid disc), `GEAR_SCALE` 0.5. It is hidden while the
+  its own `PawProps` model in the left paw, each improvised from office and art supplies
+  (`jetpack` glue sticks rubber-banded to a cereal-box scrap with tissue-paper flames, `bubbles`
+  eraser soles and a pipe-cleaner wand, `magnet` horseshoe taped to a pencil with paperclips stuck
+  on, `shroombag` stapled lunch bag with a crayon doodle, `gloves` dish glove with paperclip hooks
+  and a twine coil, `glider` lined notebook-paper plane, `shield` paper plate with a popsicle-stick
+  brace and brass fastener). `_face_you` turns the decorated side toward the camera, `GEAR_SCALE` 0.5. It is hidden while the
   Pump Gun is out or the paws are full, and pops on use (`gear_pop`: dip, snap, settle over
   `GEAR_POP` 0.42 s). Gear is never drawn on the rat body. Rig `tests/dev/gear_shot.tscn`.
 
