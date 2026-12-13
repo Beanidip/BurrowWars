@@ -23,8 +23,13 @@ from dataclasses import dataclass, field
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "PLAYER_TEXT.md")
-BRANCH = "a1-sauce"
-DATE = "2026-12-12"
+try:
+    import subprocess
+    BRANCH = subprocess.run(["git", "-C", ROOT, "branch", "--show-current"],
+                            capture_output=True, text=True).stdout.strip() or "unknown"
+except OSError:
+    BRANCH = "unknown"
+DATE = datetime.date.today().isoformat()
 
 # ---------------------------------------------------------------------------------------
 # Sections, in document order.
