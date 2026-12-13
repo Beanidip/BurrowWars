@@ -336,7 +336,9 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 17) whenever the wire format or block ids change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 28) whenever the wire format or block ids change.
+  Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `tp`, `em`, `lt`, `bl`);
+  `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
 - `tools/make_paper_theme.tscn` regenerates `assets/ui/paper_office_theme.tres` from
   `UiKit.build_theme()`; the `paper_office_theme` test fails if the saved file and the code differ.
 
