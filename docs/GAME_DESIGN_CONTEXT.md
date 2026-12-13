@@ -264,11 +264,13 @@ Down Down Left Right Left Right B A) makes the next match free and unlimited for
 
 ### 3.7 The tutorial (Learn to Play)
 
-A quiet goal-1 Cheese Race, no bots playing, about five minutes. A taped sticky-note panel walks
-through nine steps, each ticking off when done: move (and jump, double jump, Ground Slam), buy a
+A quiet goal-2 Cheese Race, no bots playing, about five minutes. A taped sticky-note panel walks
+through ten steps, each ticking off when done: move (and jump, double jump, Ground Slam), buy a
 Spring at the Workshop, take it from the Gizmos pocket, deploy it, dig, flip the Blocks pocket to
 the Chisel, bonk a "Practice Rat" standing outside the base, find a cheese buried just past it,
-and bring it home (which wins and ends the tutorial). Key names follow the player's bindings.
+bring it home, then drop a second cheese on a ready-made conveyor belt that runs into the base:
+it rides home as Cheese Express and banks itself (which wins and ends the tutorial). Key names
+follow the player's bindings.
 
 ---
 
@@ -280,9 +282,9 @@ cooldown; starter kits are granted once per class per match.
 | Class | Speed | Walks | Stamina | Carry | Swim | Ability 1 (T) | Ability 2 (X) | Starts with | Identity |
 |---|---|---|---|---|---|---|---|---|---|
 | **Digger** | 0.85 | 4.7 | 150 | 3 | half | **Super Dig** (2.5 s, 12 stamina): 2 hits on the aimed block + 1 on the 26 around it | - | - | Biggest hauler; digs 35% faster (about 4 swings/s) |
-| **Scout** | 1.25 | 6.9 | 100 | 2 | full speed | **Sniff** (6 s, 15): marks the nearest cheese within 30 blocks | **Beacon** (10 s, 10): team marker for 120 s | - | Fast; full speed in water; walks through the Setup Phase wall to lay traps |
-| **Builder** | 1.0 | 5.5 | 100 | 2 | half | **Patch 3x3** (5 s, 25): fills a 3 x 3 of free dirt on the aimed face | - | 6 ladders, 1 spring, 4 gates, 6 team blocks | Opens the Workshop anywhere; team gates 3 scrap instead of 7 |
-| **Saboteur** | 1.05 | 5.8 | 100 | 2 | half | **Detonate** (1 s): sets off your nearest TNT | **Plant TNT** (0.5 s): places TNT at the crosshair | 3 TNT, 2 mouse traps, 2 Mobile TNT | Chains blasts remotely |
+| **Scout** | 1.25 | 6.9 | 100 | 2 | full speed | **Sniff** (6 s, 15): marks the nearest cheese within 30 blocks | **Beacon** (10 s, 10): team marker for 120 s | - | Fast; full speed in water; walks through the Setup Phase wall to lay traps; **Midair Catch**: snatching a loose cheese out of the air gives x1.25 speed for 2.5 s and 30 stamina |
+| **Builder** | 1.0 | 5.5 | 100 | 2 | half | **Patch 3x3** (5 s, 25): fills a 3 x 3 of free cells on the aimed face with stone | - | 6 ladders, 1 spring, 4 gates, 6 team blocks | Opens the Workshop anywhere; team gates 3 scrap instead of 7 |
+| **Saboteur** | 1.05 | 5.8 | 100 | 2 | half | **Detonate** (1 s): sets off your nearest TNT | **Free Mobile TNT** (13 s, 20): throws one without spending any | 3 TNT, 2 mouse traps, 2 Mobile TNT | Chains blasts remotely; buys TNT for 5, Impulse Grenades x2 for 5, mouse traps for 3 |
 | **Chisel Maestro** | 1.3 | 7.2 | 1000 | 6 | full | Detonate | Patch | - | **Free Build only**, never selectable elsewhere: flight, everything free |
 
 Carry speeds per class (1 / 2 / 3 cheese): Digger 2.4 / 1.9 / 1.4, Scout 3.6 / 2.8 / 2.1, Builder
@@ -322,6 +324,8 @@ lower max is shown. TNT Madness makes TNT and Mobile TNT cost a quarter. Items s
 | Scissor Grabber | 9 | On a ledge: snatches any cheese within 2 blocks of its front, however fast, and sets it on the block behind. Cheese only. |
 | Sticky Hand | 8 | Slaps cheese passing its front and flicks it back over the spool; also yanks in any rat of either team that jumps or falls past. |
 | Clothesline (zip-line) | 10, max 3 | Twine between two pushpins, 3-28 blocks apart, clear line, not too steep. Cheese touching the first pin or twine is pinched and carried; rats hop on and let go with Jump. Downhill speeds up to 16 blocks/s; flat or gently uphill a spool pulls at 6. Dig either pin and the whole line drops. |
+| Binder-Clip Catapult | 10, max 10 | Catches the first cheese, Moon Cheese, rat, Mobile TNT or small machine on it, holds it 1.2 s, then snaps it high and steep (21 up, 9 forward) over a wall or pit; a held rat can jump out; rests 0.8 s. |
+| Reinforcing Tape x4 | 4, max 16 | Tape round your own (or a neutral) gizmo: enemies need 3x the dig hits, blasts and machines 2.5x. Once per gizmo. |
 | Teleporter Set | 16 (2 pads), max 1 set | Office-printer pads: stand on the entrance 0.5 s, get folded origami-style and printed out at the exit (about 1.5 s); recharges 6 s. Own team only; cheese and the Giant Wheel can't go through ("PAPER JAM!"). Rebuying a broken pad costs 8. |
 | Impulse Grenade x2 | 8 | Thrown, sticks to the first thing it touches (including a rat), bursts 0.4 s later: no damage, nobody drops cheese, but every rat within 4 blocks (you too) is thrown away, and loose cheese / dynamite / wind-ups are pushed. Drop one at your feet to rocket-jump about 4 blocks. |
 
@@ -520,6 +524,7 @@ ticked; the choice is remembered. Free Build and the playground ignore them.
 | Cheese Rain | Cheese falls from the sky at random every so often. | Every 15-30 s, up to 2, marked; 8 scrap instead in Capture the Cheese. |
 | Underdog | A team 3 or more points behind gets +1 scrap each every 10 seconds, to build its way back. | Scrap Race: behind by a tenth of the goal. Off by default. |
 | Cheese Rush | Twice a match, for 30 seconds, every cheese banked counts double. | At 2:30 and 5:30. Off by default. |
+| Abandoned Gizmos | Pre-built, half-finished gizmo lines spawn across the map—discover them and plug in the missing pieces to complete a Cheese Express chain. | 2-4 seeded lines per half, mirrored; nobody's until taped. Cheese Race and Scrap Race. Off by default. |
 
 Also on the Modifiers side of Game Setup: **Celestial Moon Cheese** (on by default) and **Cheese in
 the ground** (untick for a Moon-Cheese-only game; one of the two is always on).
@@ -846,7 +851,7 @@ Questions worth asking the other assistant:
 4. **New gizmos:** propose five new gizmos that fit the desk-drawer papercraft theme (straws, rubber
    bands, paper cups, binder clips, push pins, staplers...), each with a clear silhouette, a
    three-beat juice description, a price, and how it interacts with Cheese Express and Moon Cheese.
-5. **Onboarding gaps:** given the tutorial (nine steps), starter goals, "Next:" hints, gizmo-path
+5. **Onboarding gaps:** given the tutorial (ten steps), starter goals, "Next:" hints, gizmo-path
    chalk and "what got you" notes, what will a brand-new player still not understand in their first
    three matches? What is missing between "I banked a cheese" and "I built a Rube Goldberg line"?
 6. **The Digger question:** with 3 carry, 150 stamina and 35% faster digging, is the Digger strictly

@@ -338,6 +338,7 @@ A second drop-down, **Modifiers**, changes the rules for the whole match (same p
 | Cheese Rain | `cheese_rain` | Every 15-30 s one or two cheese fall from the sky at random spots away from the bases, with a marker where they'll land |
 | Underdog | `underdog` | A team 3 or more points behind (Scrap Race: also at least a tenth of the goal) gets +1 scrap per rat every 10 s, to build its way back. Off by default |
 | Cheese Rush | `cheese_rush` | At 2:30 and 5:30, for 30 s, every cheese banked counts double (a fanfare and a toast for both teams). Off by default |
+| Abandoned Gizmos | `abandoned_gizmos` | 2-4 half-finished gizmo lines per half, from the match seed and turned 180 degrees onto the other half: a belt to an Angle Spring, a belt to a Binder-Clip Catapult, a fan across a gap, a belt to a Scissor Grabber, a long belt to an Angle Spring. Each has 1-2 pieces missing; plug the gaps to finish a Cheese Express run. On plain open ground with walkable ground both sides (never closing a path), clear of bases, liquids and Moon Cheese pads. Nobody's (weathered kraft tape, no team colour): either team uses them with no hijack callout; taping one claims it; bots leave them alone. Cheese Race and Scrap Race only. Off by default |
 
 **Setup Phase** (`setup_phase`) opens the match with 75 seconds of building (a match runs 4-8 minutes, so
 setup stays short), and every rat is handed a **20-scrap setup stipend** so the team starts laying highways,
@@ -407,9 +408,9 @@ so dawn reverses it (`assets/shaders/paper_sky.gdshader`, its `night` amount set
 | Class | Speed | Stamina | Carry | Identity | Ability 1 (T) | Ability 2 (X) |
 |---|---|---|---|---|---|---|
 | Digger | 0.85 | 150 | 3 | Biggest hauler; digs 35% faster (about 4 swings a second against everyone's 3), each swing as hard as anyone's | Super Dig: 2 hits on the aimed block + 1 on the 3x3x3 around it (2.5 s, 12 stamina) | - |
-| Scout | 1.25 | 100 | 2 | Full speed in water | Sniff: marks nearest cheese within 30 | Beacon: team marker, 120 s |
-| Builder | 1.0 | 100 | 2 | Remote workshop, team gates for 3 scrap, starts with 6 ladders, spring, 4 gates, 6 team blocks | Patch: fills a 3x3 (5 s) | - (Team Block is now a gadget anyone can buy: 4 for 4 scrap) |
-| Saboteur | 1.05 | 100 | 2 | Starts with 3 TNT + 2 traps | Detonate nearest own TNT | Plant TNT at crosshair |
+| Scout | 1.25 | 100 | 2 | Full speed in water. **Midair Catch:** picking up a loose cheese that is still in the air (thrown, relayed, or off a spring, catapult or fan) gives x1.25 speed for 2.5 s and 30 stamina back at once (no stacking with a Relay Boost: the bigger one counts; still under the speed cap) | Sniff: marks nearest cheese within 30 | Beacon: team marker, 120 s |
+| Builder | 1.0 | 100 | 2 | Remote workshop, team gates for 3 scrap, starts with 6 ladders, spring, 4 gates, 6 team blocks | Patch: fills a 3x3 with **stone** (5 s; not in bases, bedrock or filled cells) | - (Team Block is now a gadget anyone can buy: 4 for 4 scrap) |
+| Saboteur | 1.05 | 100 | 2 | Starts with 3 TNT + 2 traps + 2 Mobile TNT. Buys TNT for 5 scrap (8), Impulse Grenades x2 for 5 (8), mouse traps for 3 (5); TNT Madness quarters the discounted price (at least 1) | Detonate nearest own TNT | Free Mobile TNT: throws one without spending any (13 s cooldown, 20 stamina; counts toward the 16 sticks in the air) |
 | Chisel Maestro | 1.3 | 1000 | 6 | Free Build only: flight, everything free | Detonate | Patch |
 
 Class changes happen in the workshop, at base, with a 15 s cooldown. Starter kits are
@@ -578,6 +579,12 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   east or west, at foot or head height, either team) straight out of that side, as well as
   flinging back what runs into them. Their corners do nothing.
 - **Team gates** cost 7 scrap; Builders pay 3.
+- **Reinforcing Tape** (Workshop, Gizmos pocket: 4 strips for 4 scrap, up to 16). Aim at your own (or
+  nobody's) spring, angle or wall spring, belt, fan, grabber, sticky hand, Binder-Clip Catapult,
+  clothesline pin or teleporter pad and place: crossed cream masking tape goes round its base. Enemy rats
+  and bots then need 3x the dig hits, and blasts and Menagerie machines 2.5x; your team digs it as usual.
+  Once per gizmo; the tape goes when the gizmo does; taping a neutral gizmo makes it your team's. Enemy
+  bots plan round taped gizmos instead of chewing on them.
 
 ## Feel, and knowing what to do
 
@@ -679,6 +686,7 @@ wall spring (flings back whatever runs into it).
 - **Angle Spring:** a launch ramp. It throws whatever lands on it up and out - about 9 blocks out and 3 up - toward the bright edge of the square you aimed at when you placed it, then skids at most about a block and a half where it lands (rats, machines, cheese and Moon Cheese alike; ice still glides). It counts as a Cheese Express gizmo.
 - **Desk Fan:** blows a stream 7 blocks long (cut short by solid blocks). It carries loose cheese, Moon Cheese, Mobile TNT and grenades along its middle at a steady 5 blocks/s - across gaps, or straight up a shaft if you aim at the middle of a floor square so it lies on its back. It lifts an open Paper Airplane (up) or speeds it along (level), and pushes rats back. A Cheese Express gizmo.
 - **Scissor Grabber:** put it on a ledge facing a drop. Cheese that comes within 1-2 blocks of its front - even fast and off-centre off a Spring - is snatched, stopped dead and set down on the block behind it. Cheese only. A Cheese Express gizmo.
+- **Binder-Clip Catapult** (10 scrap, up to 10): a big black binder clip lying on its block, aimed at the bright edge. The first loose cheese, Moon Cheese, rat, Mobile TNT or small Menagerie machine to land on it is caught and held 1.2 s while the silver handles pull back, then SNAP: thrown high and steep (21 up, 9 forward, blocks/s; Super Springs scale it) to clear a wall or a pit. A held rat can jump out early. It rests 0.8 s before catching again. A Cheese Express gizmo; it restarts a Moon Cheese's idle timer; its arc shows in the rainbow chalk paths; it takes Reinforcing Tape.
 - **Sticky Hand:** the same strike zone, but it flicks cheese lightly out the back, and it also slaps rats of either team that jump or fall past, pulling them over its ledge. The same target can't be slapped twice within 1.5 s. A Cheese Express gizmo.
 - **Target square:** a see-through team-colour outline on the aimed face. The edge nearest the crosshair is solid: a conveyor runs toward it and an Angle Spring throws toward it.
 - **Keys:** F pilots siege machines (it was T before the quick keys; T is now class ability 1).

@@ -501,7 +501,7 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 | Mechanical Menagerie | `menagerie` | Survive `mm_days` nights (default `MM_DAYS` 5; 0 = endless); lose when the vault hits 0 | `MenagerieSystem` |
 | Free Build | `free` | None; class `maestro` (flight, unlimited); the Workshop's Sandbox tab adds machines, special blocks, pickups, events and props (`Sandbox`, `scripts/match/sandbox.gd`) | `Match.free_mode`, `MenagerieSystem.sandbox` |
 | Lobby playground | `lobby` | None; before a hosted / dedicated round (`Match.lobby_settings`) | `Match.lobby` |
-| Learn to Play | `race` + `tutorial: true` | Goal 1 | `TutorialGuide` (`scripts/match/tutorial.gd`) |
+| Learn to Play | `race` + `tutorial: true` | Goal 2 (ten steps; the last drops a cheese on a starter belt, `TutorialGuide._lay_belt`, that carries it home as Cheese Express) | `TutorialGuide` (`scripts/match/tutorial.gd`) |
 
 `Match.mode_name()` returns `lobby`, `free`, `menagerie`, `capture_the_cheese`, `scrap` or `race`
 (`ServerList.MODES` has display names). Raid rule (race and scrap; off in Capture the Cheese,
@@ -871,6 +871,16 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   `static aim_preview` is set by `PlayerController._update_tool_visuals`. `speed` (dev shots) scales
   its clock. Static models: `GizmoModels._fan`, `_fan_up`, `_grabber`, `_hand` (`_turned` turns a
   +X model to any facing).
+- **Binder-Clip Catapult** (`a1-sauce`, 2026-12-13): `Blocks.CLIP_XP..CLIP_ZN`, kind `catapult`,
+  kept in `m.rube.catapults`. `_step_catapult` phases "" -> `hold` (`CLIP_HOLD` 1.2 s; the held
+  thing sits at `clip_seat(cell)`: a pickup with `rig`, a rat with `clip_t` / `clip_at`, a Mobile
+  TNT `Stick.clip`, a machine with `Arm.auto`) -> `_clip_fire` (velocity `clip_launch(dir)` = up
+  `CLIP_UP` 21, out `CLIP_OUT` 9, x `SUPER_SPRING` under Super Springs) -> `settle` (`CLIP_RESET`
+  0.8 s). A held rat presses Jump: `Match.clip_off` (an act on clients; the server ignores its
+  movement input while `clip_t > 0`). Fx `clip_catch`, `clip_snap`, `clip_free` drive
+  `RubeView._catapult` (wire handles from `clip_angle`: pull back, flip, a 35 ms hold = the
+  hitstop, a damped swing) plus confetti and rumble. Model `GizmoModels._catapult`. Tested by
+  `binder_clip_catapult`.
 - **Wire:** blocks + events only; `Net.PROTOCOL` 22 (13 new block ids; 23 on `printer` now the Zip-Line's anchor block and `zp` snapshot key are in too; 24 on `printer2` for the Best Delivery `bd` key).
 - Tests `desk_fan`, `scissor_grabber`, `sticky_hand`, `rube_sync`; rig `tests/dev/rube_shot.tscn`.
 
@@ -906,6 +916,38 @@ gizmo, violet where it lands).
   chalk only marks placed cannons. Highways, ladders and zip-lines draw nothing (a highway only
   speeds a running rat; a clothesline is its own line).
 - Tests `gizmo_arcs_match_physics`, `gizmo_paths_toggle` (FAST); rig `tests/dev/arc_shot.tscn`.
+
+### 2.11c2 Reinforcing Tape, Abandoned Gizmos and the class balance pass (2026-12-13)
+
+- **Reinforcing Tape** (gadget `tape`, 4 for 4 scrap, Gizmos pocket). `Match.apply_tape(rat, cell)`
+  (from `try_use_equipped`) checks reach, `Blocks.tapeable(id)` via `tape_team(cell)` (-2 not a
+  gizmo, -1 nobody's, else the team: `gizmo_team`, `tele_team`, the zip-line owner), refuses an
+  enemy's or an already-taped gizmo, sets `Match.reinforced[cell] = team`, clears its cracks, claims a
+  neutral gizmo, and emits `tape_apply`. `Match.hits_for` multiplies the hits by `TAPE_ENEMY_MULT`
+  (3) for an enemy rat and `TAPE_BLAST_MULT` (2.5) for `rat == null` (blasts, machines); the owner's
+  team is unchanged. `_on_block_changed` drops the entry. `BotPath.diggable` and `BotBrain._dig`
+  go round taped cells. Snapshot key `rf` (`reinforced_packed` / `reinforced_apply`, which bumps
+  `reinforced_ver` only on a real change). View: `TapeView` (`scripts/match/tape_view.gd`, child of
+  `MatchView` as `view.tape`): one MultiMesh of `TapeView.PER` (8) paper boxes per gizmo, rebuilt
+  only when `reinforced_ver` changes or a strip is still slapping down; `tape_apply` plays a tear
+  (`belt_snap` 0.55), a dust puff and a 0.18 s squash. Test `reinforcing_tape`.
+- **Abandoned Gizmos** (Modifier `abandoned_gizmos`; `AbandonedGizmos`, `scripts/match/abandoned.gd`).
+  `Match.setup` calls `_place_abandoned(seed)` after `moon.prepare()` when `abandoned_on()` (race or
+  scrap; not free, lobby, Capture the Cheese or Menagerie). `AbandonedGizmos.plan(world, seed, pads)`
+  picks 2-4 `RECIPES` on team 0's half (x <= `X_MAX`), mostly pointed home; `_fit` keeps every cell
+  and its mirror on plain ground (`ground_ok`) with walkable ground both sides, away from bases
+  (`BASE_CLEAR`), liquids and drop pads (`PAD_CLEAR`); `mirror()` turns each line onto the other
+  half. The blocks are placed with no `gizmo_team` (nobody's: an Express run through them has
+  `express_team` -1, so no hijack). `Match.abandoned` (cell -> true), `abandoned_gaps`,
+  `abandoned_lines`; snapshot key `ab` once a second (with the names). `TapeView` draws them in
+  weathered kraft; taping one claims it and drops it from `abandoned`; bots go round them. Test
+  `abandoned_gizmos`.
+- **Classes:** Scout Midair Catch (`Rat.catch_t`; `SCOUT_CATCH_TIME` / `_SPEED` / `_STAMINA`; set
+  where a pickup is collected while airborne; private-snapshot key `cb`), Builder Patch fills with
+  stone, Saboteur `discount` (`tnt` 5, `impulse` 5, `trap` 3; `TNT Madness` quarters the discounted
+  price) and ability 2 `free_tnt` (`SABOTEUR_TNT_CD` 13 s, `SABOTEUR_TNT_STAMINA` 20; throws through
+  `m.dynamite.spawn` along the look, under the airborne cap). `Match.use_ability` takes the look
+  vector. Tests `scout_midair_catch`, `saboteur_prices_and_free_tnt`.
 
 ### 2.11d Knowing what to do next (`scripts/ui/goal_hint.gd`, `GoalHint`)
 
@@ -1113,7 +1155,7 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
   `DEFAULT_URL` (the repo's `main` branch on GitHub), the `burrow_wars/server_list_url` project
   setting, or `BW_SERVER_LIST`. Each server's `StatusServer` answers `GET /status` with JSON
   (`DedicatedServer.status()`). The list is empty today.
-- `Net.PROTOCOL` = 24 on `a1-sauce` (from `printer2`; 20 on `feat/celestial-moon-cheese`, 19 on the earlier `a1-sauce`; 17 after Cheese Express or the chalk-pathing toys, 18 with Capture the Cheese, 19 once both met on `a1-sauce`): bump it whenever the wire format or block ids change.
+- `Net.PROTOCOL` = 25 on `a1-sauce` (the catapult's block ids, the `cb` / `ct` / `cp` / `rf` / `ab` keys and the `use_ability` look argument; 24 came from `printer2`; 20 on `feat/celestial-moon-cheese`, 19 on the earlier `a1-sauce`; 17 after Cheese Express or the chalk-pathing toys, 18 with Capture the Cheese, 19 once both met on `a1-sauce`): bump it whenever the wire format or block ids change.
 
 ---
 
@@ -1600,7 +1642,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 ### 6.1 Branches and git
 
-- **Working branch: `a1-sauce`** (`Net.PROTOCOL` 24). On 2026-12-12 `printer2` was merged in
+- **Working branch: `a1-sauce`** (`Net.PROTOCOL` 25 since the 2026-12-13 feature pass). On 2026-12-12 `printer2` was merged in
   (a fast-forward, so `a1-sauce` and `printer2` held the same commit at that point). It now has
   everything: `feat/capture-the-cheese` and `feat/cheese-express` (cut from
   `feat/paper-office-ui-theme` at `2f35e57`), `feat/menagerie-chalk-pathing` (chalk pathing,
@@ -1697,6 +1739,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 | Change | Where | Commit |
 |---|---|---|
+| **Feature and balance pass** (2026-12-13): Scout Midair Catch, Builder stone Patch, Saboteur discounts + free Mobile TNT; the Binder-Clip Catapult; Reinforcing Tape; the Abandoned Gizmos modifier; a tenth tutorial step (Cheese Express on a starter belt, goal 2); `Net.PROTOCOL` 25 | see 2.11b, 2.11c2; `scripts/match/tutorial.gd` | `a1-sauce` |
 | **`printer2` merged into `a1-sauce`** (fast-forward) and the docs checked against the code for release: README (modes, controls, art), balance sheet regenerated (`tools/balance_sheet.py` reads `START_SCRAP` from `config.gd`), stale names fixed here | `README.md`, `docs/BALANCE.md`, `docs/balance.csv`, this guide | `86fdfbe`, this commit |
 | **"Knowing what to do" Phases B-F** (`printer2`): "Next: ..." goal hint, gold outline on your team's machines, "what got you" note, hit-direction tear; banking juice, final-dig ring, rumble table, delivery streak; coyote time, jump buffer, mantle; starter goals, Underdog and Cheese Rush Modifiers; the Best Delivery card on Results (`Net.PROTOCOL` 24); scoreboard numbers roll to a new score. Undo was built and then removed at the developer's request | `goal_hint.gd`, `hud.gd`, `match.gd`, `match_view.gd`, `rat.gd`, `career.gd`, `mutators.gd`, `extras.gd`, `delivery_sketch.gd`, `results_screen.gd`; sections 2.11g, 2.11h | `printer2` `..5a859aa` |
 | **Gizmo paths in rainbow chalk** (`printer2`, Phase A of the "knowing what to do" plan): the path of the gizmo in hand before you place it, and with R (hold View) the paths of every placed spring, angle spring, wall spring, belt line, cannon, fan, grabber, sticky hand and your team's printers near you; predicted by a ghost rat through the real movement code | `gizmo_arcs.gd`, `gizmo_arc_view.gd`, `rainbow_chalk.gdshader`, `player_controller.gd`, `hud.gd`, `inputs.gd`, `settings_panel.gd`, tests `gizmo_arcs_match_physics`, `gizmo_paths_toggle` | this commit |
@@ -1750,7 +1793,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
   gate has not run on the merged `a1-sauce`. Only `tools/check.sh --fast` (1,626 checks, 0 failed)
   and the smoke test ran after the merge. Run the whole gate once (about 19 minutes, includes the
   multiplayer steps), then bump `config/version` in `project.godot` and both version fields in
-  `export_presets.cfg` (the wire format changed: `Net.PROTOCOL` 24, so older builds can't join),
+  `export_presets.cfg` (the wire format changed: `Net.PROTOCOL` 25, so older builds can't join),
   and rename the CHANGELOG's "Unreleased" heading to that version.
 - Not yet played by hand: the Phase B-F features on `printer2` (goal hint, hit tear, stamp, star
   sticker, mantle, Underdog / Cheese Rush) and the Free Build Sandbox in multiplayer.

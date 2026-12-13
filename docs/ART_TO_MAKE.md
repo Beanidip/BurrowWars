@@ -105,7 +105,7 @@ and it wins over the sheet. `docs/icon_sheet_layout.png` shows the grid.
 | 15 | trap | Mouse Trap | 36 | beacon | Scout's Beacon |
 | 16 | tnt | TNT | 37 | patch | Builder's Patch 3x3 |
 | 17 | dynamite | Mobile TNT | 38 | detonate | Saboteur's Detonate |
-| 18 | impulse | Impulse Grenade | 39 | plant | Saboteur's Plant TNT |
+| 18 | impulse | Impulse Grenade | 39 | plant | Saboteur's Free Mobile TNT |
 | 19 | sticky | Sticky Trap | 40 | online | Play Online button |
 | 20 | pitfall | Pitfall | 41 | book | Learn to Play and Credits buttons |
 | 21 | wallspring | Wall Spring | 42 | door | Quit button |

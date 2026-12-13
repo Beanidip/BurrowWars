@@ -138,6 +138,10 @@ Each hook is an event name with a placeholder sample; to give one its own sound,
 | `sticky_schlack` | It lands on cheese or a rat | `splat` | A wet rubbery slap, "SCHLACK" |
 | `sticky_reel` | It reels its catch in | `windup` | A stretchy rubber-band reel |
 | `sticky_flick` | It flicks the catch loose | `pop` | A quick flick / pop |
+| `clip_catch` | The Binder-Clip Catapult catches something and winds up (1.2 s) | `windup` | A rising metallic creak of wire handles under tension |
+| `clip_snap` | The catapult throws | `trap_clack` | A sharp binder-clip SNAP |
+| `clip_free` | A held rat jumps free of the catapult | `tick` | A light clip release |
+| `tape_apply` | Reinforcing Tape is pressed onto a gizmo | `belt_snap` | Masking tape torn off a roll and slapped down |
 
 ## 3. Sounds the game doesn't have yet
 
