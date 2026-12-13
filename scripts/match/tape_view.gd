@@ -80,6 +80,10 @@ func _process(delta: float) -> void:
 func _strips(c: Vector3i, grow: float, n: int, col: Color) -> int:
 	## The band round the base (four strips just outside the block) and a
 	## cross of two strips over the middle of the band on two opposite sides.
+	## A thin conveyor gets a low band round its rails and a tab of tape
+	## folded over each corner instead (a full band would dwarf it).
+	if Blocks.is_conveyor(m.world.get_cell(c)):
+		return _belt_strips(c, grow, n, col)
 	var mid := Vector3(c) + Vector3(0.5, BAND_Y + BAND_H * 0.5, 0.5)
 	var half := 0.51 * grow
 	var h := BAND_H * grow
@@ -92,6 +96,23 @@ func _strips(c: Vector3i, grow: float, n: int, col: Color) -> int:
 		for tilt: float in [-0.6, 0.6]:
 			var b := Basis(Vector3(0, 0, 1), tilt).scaled(Vector3(0.42 * grow, 0.07, 0.025))
 			_put(mm, n, Transform3D(b, mid + Vector3(0, 0.04, s * (half + 0.01))), col)
+			n += 1
+	return n
+
+
+func _belt_strips(c: Vector3i, grow: float, n: int, col: Color) -> int:
+	var h := (Blocks.BELT_H + 0.03) * grow
+	var mid := Vector3(c) + Vector3(0.5, h * 0.5, 0.5)
+	var half := 0.51 * grow
+	var mm := _mm.multimesh
+	for s: float in [-1.0, 1.0]:
+		_put(mm, n, Transform3D(Basis.IDENTITY.scaled(Vector3(1.04 * grow, h, 0.02)), mid + Vector3(0, 0, s * half)), col)
+		_put(mm, n + 1, Transform3D(Basis.IDENTITY.scaled(Vector3(0.02, h, 1.04 * grow)), mid + Vector3(s * half, 0, 0)), col)
+		n += 2
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var b := Basis(Vector3.UP, PI * 0.25 * sx * sz).scaled(Vector3(0.28 * grow, 0.012, 0.07))
+			_put(mm, n, Transform3D(b, Vector3(c) + Vector3(0.5 + sx * 0.4, Blocks.BELT_H + 0.008, 0.5 + sz * 0.4)), col)
 			n += 1
 	return n
 

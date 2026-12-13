@@ -5,11 +5,13 @@ extends CanvasLayer
 ## past it. A panel walks you through moving, buying a Spring, taking it from
 ## the Gizmos pocket, deploying it, digging, flipping the Blocks pocket to the Chisel,
 ## Bonking the practice rat, finding cheese and bringing it home, then
-## dropping a second cheese on a ready-made conveyor belt that carries it into
-## the base on its own (a Cheese Express delivery); each step ticks off when you
-## have done it. The match is goal 2: the second cheese banked wins it, which
-## ends the tutorial. Key names come from Inputs, so they follow the player's
-## own bindings (and change with the device in hand).
+## a Moon Cheese that lands just past the end of a ready-made conveyor belt:
+## paws can't hold it, so you lay one free Conveyor under it and the belt
+## carries it into the base on its own (a Cheese Express delivery). Each step
+## ticks off when you have done it. The match is goal 2: the Moon Cheese is
+## worth 1, so banking it wins the match and ends the tutorial. Key names come
+## from Inputs, so they follow the player's own bindings (and change with the
+## device in hand).
 
 signal finished
 
@@ -25,7 +27,7 @@ var step := 0
 var dummy: Rat
 var cheese_cell := Vector3i(-1, -1, -1)
 var belt: Array[Vector3i] = []   # the starter conveyor line, base end first
-var express_cheese: Match.Pickup   # the second cheese, waiting by the belt
+var express_cheese: Match.Pickup   # the Moon Cheese, waiting just past the belt
 var _start := Vector3.ZERO
 var _scrap0 := 0
 var _mats0 := 0
@@ -79,6 +81,12 @@ func _lay_belt(out: Vector3) -> void:
 		m.world.set_block(c + Vector3i(0, 2, 0), Blocks.AIR)
 		m.world.set_block(c, id)
 		belt.append(c)
+	# one more levelled cell past the far end, left bare: the Moon Cheese lands on it and the player lays the last belt
+	var gap := moon_cell()
+	if Blocks.SOLID[m.world.get_cell(gap - Vector3i(0, 1, 0))] == 0:
+		m.world.set_block(gap - Vector3i(0, 1, 0), Blocks.DIRT)
+	for h in 3:
+		m.world.set_block(gap + Vector3i(0, h, 0), Blocks.AIR)
 
 
 func belt_start() -> Vector3i:
@@ -86,8 +94,16 @@ func belt_start() -> Vector3i:
 	return belt[belt.size() - 1] if not belt.is_empty() else Vector3i(MapGenerator.approach_point(rat.team))
 
 
-func _drop_keys() -> String:
-	return "hold %s" % Inputs.pad_name("drop_cheese") if Inputs.using_pad else "press %s" % Inputs.key_name("drop_cheese")
+func moon_cell() -> Vector3i:
+	## The bare cell just past the belt's far end: where the Moon Cheese waits
+	## and the player's own Conveyor goes.
+	var s := belt_start()
+	return s + (s - belt[0]).sign() if belt.size() > 1 else s + Vector3i(1, 0, 0)
+
+
+func belt_id() -> int:
+	## The starter belt's block (all of it runs toward the base).
+	return m.world.get_cell(belt[0]) if not belt.is_empty() else Blocks.CONV_XN
 
 
 func _ready() -> void:
@@ -142,11 +158,11 @@ func text_for(i: int) -> String:
 		"home":
 			return "Carry it home! Cheese slows you down, so keep away from enemies. Step onto your base to bank it."
 		"express":
-			if rat.carried > 0:
-				return "Now let a gizmo do the carrying: look at the conveyor belt (marked) and %s to drop the cheese on it." % _drop_keys()
 			if express_cheese != null and express_cheese.express:
 				return "Cheese Express! Gizmos carry it home on their own: it glows gold, and banks for bonus scrap. Chain more gizmos for a bigger bonus."
-			return "One more cheese is waiting by the end of the conveyor belt (marked). Walk into it to pick it up."
+			var four: String = "%s / %s to pocket 4" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_4"))
+			return "A Moon Cheese landed by the end of the conveyor belt (marked). It's too hot for paws: only gizmos move it. Here's a free Conveyor: press %s, aim at the ground under the Moon Cheese and press %s to lay it. The belt does the rest." % [
+				four, k.call("place")]
 	return ""
 
 
@@ -169,17 +185,20 @@ func _begin(i: int) -> void:
 			var zone := MapGenerator.base_zone(rat.team)
 			m.add_marker(zone.get_center() + Vector3(0, 1.0, 0), "Home", rat.team, MARK_TTL)
 		"express":
+			rat.gadgets["conveyor"] = int(rat.gadgets.get("conveyor", 0)) + 1   # (the free Conveyor)
 			_spawn_express_cheese()
-			m.add_marker(Vector3(belt_start()) + Vector3(0.5, 1.4, 0.5), "Drop it on the belt", rat.team, MARK_TTL)
+			m.add_marker(Vector3(moon_cell()) + Vector3(0.5, 1.4, 0.5), "Lay a Conveyor here", rat.team, MARK_TTL)
 	_refresh()
 
 
 func _spawn_express_cheese() -> void:
-	## The second cheese, just past the far end of the belt (not on it: the
-	## lesson is putting it there).
-	var s := belt_start()
-	var past := s + (s - belt[0]).sign() if belt.size() > 1 else s + Vector3i(1, 0, 0)
-	express_cheese = m.spawn_pickup("cheese", Vector3(past) + Vector3(0.5, 0.4, 0.5), Vector3.ZERO)
+	## A Moon Cheese, dropped on the bare cell just past the belt's far end (not
+	## on the belt: the lesson is laying the last piece under it). It never
+	## fades here, and has no drop spot of its own.
+	if express_cheese != null:
+		m.pickups.erase(express_cheese)
+	express_cheese = m.spawn_pickup(MoonCheese.SIDE, Vector3(moon_cell()) + Vector3(0.5, 1.2, 0.5), Vector3(0, -2.0, 0))
+	express_cheese.moon_idle = -1.0
 
 
 func _clear_markers() -> void:
@@ -244,17 +263,21 @@ func poll() -> void:
 				return
 		"express":
 			if m.scores[rat.team] >= 2:
-				ok = true   # (banked: by the belt, as the lesson goes, or carried home all the same)
+				ok = true   # (the Moon Cheese banked: by gizmo, the only way it can)
 			else:
-				if express_cheese == null or not m.pickups.has(express_cheese):
+				var gap := moon_cell()
+				var here := m.world.get_cell(gap)
+				if Blocks.is_conveyor(here) and here != belt_id():
+					m.world.set_block(gap, belt_id())   # (laid facing the wrong way: turn it toward the base)
+				if express_cheese == null or not m.pickups.has(express_cheese) \
+						or express_cheese.pos.distance_to(Vector3(gap) + Vector3(0.5, 0.5, 0.5)) > float(BELT_LEN) + 6.0:
 					express_cheese = null
-					for p: Match.Pickup in m.pickups:   # (dropped again: follow the new one)
-						if p.kind == "cheese":
-							express_cheese = p
-							break
-				if rat.carried == 0 and express_cheese == null:
-					_spawn_express_cheese()   # (it's gone - off the map, or eaten by lava: another waits by the belt)
-				_refresh()   # (the note follows along: pick it up, drop it on the belt, watch it go)
+					_spawn_express_cheese()   # (knocked away or gone: another lands by the belt)
+				else:
+					express_cheese.moon_idle = -1.0
+				if int(rat.gadgets.get("conveyor", 0)) == 0 and not Blocks.is_conveyor(m.world.get_cell(gap)):
+					rat.gadgets["conveyor"] = 1   # (used it somewhere else: here's another)
+				_refresh()
 	if not ok:
 		return
 	if step + 1 >= STEPS.size():

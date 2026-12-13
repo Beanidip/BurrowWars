@@ -21,14 +21,25 @@ const BASE_CLEAR := 15.0   # blocks (level) kept clear round each base's middle
 const PAD_CLEAR := 4.0     # ... and round each Moon Cheese drop spot
 const X_MAX := MapGenerator.HALF - 5   # (team 0's half, clear of the middle line and the Setup Phase wall)
 
-## The lines: [kind, offset along the line] for each piece; the offsets
-## missing from 0..length-1 are the gaps. "-dir" pieces face back down the line.
+## The lines: [kind, offset along the line(, sunk)] for each piece left
+## standing; "fill" is what finishes it (the missing pieces). A sunk piece
+## takes the ground block under its spot, its top flush with the floor, so a
+## belt runs a cheese straight onto it (a belt into the side of a full block
+## just stops). The offsets in neither are open ground the line throws or
+## blows over. "grabber-back" faces back down the line. "start" is where a
+## cheese goes in. test_abandoned_lines_work runs a cheese down every recipe,
+## finished (it goes all the way) and as left (it stops at a gap).
 const RECIPES := [
-	{"name": "belt to an angle spring", "len": 5, "parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["aspring", 4]]},
-	{"name": "belt to a catapult", "len": 5, "parts": [["conveyor", 0], ["conveyor", 1], ["catapult", 4]]},
-	{"name": "fan across a gap", "len": 6, "parts": [["fan", 0], ["conveyor", 3], ["conveyor", 4], ["conveyor", 5]]},
-	{"name": "belt to a grabber", "len": 6, "parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["conveyor", 3], ["grabber-back", 5]]},
-	{"name": "long belt to an angle spring", "len": 7, "parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["conveyor", 3], ["conveyor", 4], ["aspring", 6]]},
+	{"name": "belt to an angle spring", "len": 5, "start": 0,
+		"parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["aspring", 4, true]], "fill": [["conveyor", 3]]},
+	{"name": "belt to a catapult", "len": 5, "start": 0,
+		"parts": [["conveyor", 0], ["conveyor", 1], ["catapult", 4, true]], "fill": [["conveyor", 2], ["conveyor", 3]]},
+	{"name": "belts waiting for a fan", "len": 6, "start": 1,
+		"parts": [["conveyor", 3], ["conveyor", 4], ["conveyor", 5]], "fill": [["fan", 0]]},
+	{"name": "belt to a grabber", "len": 7, "start": 0,
+		"parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["conveyor", 4], ["grabber-back", 6]], "fill": [["conveyor", 3]]},
+	{"name": "long belt to an angle spring", "len": 7, "start": 0,
+		"parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["conveyor", 3], ["conveyor", 4], ["aspring", 6, true]], "fill": [["conveyor", 5]]},
 ]
 const DIRS := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 
@@ -47,6 +58,16 @@ static func block_for(kind: String, dir: Vector3i) -> int:
 		"aspring": return Blocks.ASPRING_XP + i
 		"grabber-back": return Blocks.rube_block("grabber", Vector3(-dir))   # (faces the cheese coming up the line; drops it behind)
 	return Blocks.rube_block(kind, Vector3(dir))
+
+
+static func pieces(r: Dictionary, line: Array, dir: Vector3i, finished: bool) -> Array:
+	## [[cell, block id]...] for recipe `r` laid on `line` (its cells in order):
+	## the pieces left standing, plus the missing ones when `finished`.
+	var out: Array = []
+	for part: Array in (r["parts"] as Array) + ((r["fill"] as Array) if finished else []):
+		var sunk := part.size() > 2 and bool(part[2])
+		out.append([Vector3i(line[int(part[1])]) - (Vector3i.UP if sunk else Vector3i.ZERO), block_for(String(part[0]), dir)])
+	return out
 
 
 static func plan(world: VoxelWorld, seed_: int, pads: Array) -> Array:
@@ -77,11 +98,9 @@ static func plan(world: VoxelWorld, seed_: int, pads: Array) -> Array:
 		var line := _fit(world, start, dir, int(r["len"]), used, pads)
 		if line.is_empty():
 			continue
-		var cells: Array = []
+		var cells := pieces(r, line, dir, false)
 		var filled: Dictionary = {}
 		for part: Array in r["parts"]:
-			var c: Vector3i = line[int(part[1])]
-			cells.append([c, block_for(String(part[0]), dir)])
 			filled[int(part[1])] = true
 		var gaps: Array = []
 		for i in line.size():

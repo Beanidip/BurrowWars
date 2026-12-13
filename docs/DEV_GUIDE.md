@@ -501,7 +501,7 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 | Mechanical Menagerie | `menagerie` | Survive `mm_days` nights (default `MM_DAYS` 5; 0 = endless); lose when the vault hits 0 | `MenagerieSystem` |
 | Free Build | `free` | None; class `maestro` (flight, unlimited); the Workshop's Sandbox tab adds machines, special blocks, pickups, events and props (`Sandbox`, `scripts/match/sandbox.gd`) | `Match.free_mode`, `MenagerieSystem.sandbox` |
 | Lobby playground | `lobby` | None; before a hosted / dedicated round (`Match.lobby_settings`) | `Match.lobby` |
-| Learn to Play | `race` + `tutorial: true` | Goal 2 (ten steps; the last drops a cheese on a starter belt, `TutorialGuide._lay_belt`, that carries it home as Cheese Express) | `TutorialGuide` (`scripts/match/tutorial.gd`) |
+| Learn to Play | `race` + `tutorial: true` | Goal 2, Moon Cheese drops off (ten steps; the last lands a Moon Cheese, which paws can't hold, on the bare cell `TutorialGuide.moon_cell()` just past a starter belt, `TutorialGuide._lay_belt`; the player lays a free Conveyor under it, turned toward the base if laid the wrong way, and the belt carries it home as Cheese Express; worth 1, it wins and finishes) | `TutorialGuide` (`scripts/match/tutorial.gd`) |
 
 `Match.mode_name()` returns `lobby`, `free`, `menagerie`, `capture_the_cheese`, `scrap` or `race`
 (`ServerList.MODES` has display names). Raid rule (race and scrap; off in Capture the Cheese,
@@ -878,9 +878,14 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   `CLIP_UP` 21, out `CLIP_OUT` 9, x `SUPER_SPRING` under Super Springs) -> `settle` (`CLIP_RESET`
   0.8 s). A held rat presses Jump: `Match.clip_off` (an act on clients; the server ignores its
   movement input while `clip_t > 0`). Fx `clip_catch`, `clip_snap`, `clip_free` drive
-  `RubeView._catapult` (wire handles from `clip_angle`: pull back, flip, a 35 ms hold = the
-  hitstop, a damped swing) plus confetti and rumble. Model `GizmoModels._catapult`. Tested by
-  `binder_clip_catapult`.
+  `RubeView._catapult` (wire handles from `clip_angle`: pull back, flip, a 35 ms hold, a damped
+  swing) plus confetti and rumble. The thrown player's camera holds still for `CLIP_HITSTOP`
+  (`PlayerController._hitstop`, on their own `clip_snap`). What it holds squashes as it winds up:
+  `RubeView.clip_squeeze(pos)` for loose cheese in `MatchView`, `rat.clip_t` in `RatSprite._paper`.
+  `RubeView` draws the builder's team colour as a band of tape round the plinth (`TEAM_TAPE`; a
+  nobody's catapult has none); clients learn each catapult's team from snapshot key `cq`
+  (`Match.catapult_teams_packed` / `_apply`, once a second). Model `GizmoModels._catapult`. Tested
+  by `binder_clip_catapult`, `catapult_juice`.
 - **Wire:** blocks + events only; `Net.PROTOCOL` 22 (13 new block ids; 23 on `printer` now the Zip-Line's anchor block and `zp` snapshot key are in too; 24 on `printer2` for the Best Delivery `bd` key).
 - Tests `desk_fan`, `scissor_grabber`, `sticky_hand`, `rube_sync`; rig `tests/dev/rube_shot.tscn`.
 
@@ -929,12 +934,18 @@ gizmo, violet where it lands).
   go round taped cells. Snapshot key `rf` (`reinforced_packed` / `reinforced_apply`, which bumps
   `reinforced_ver` only on a real change). View: `TapeView` (`scripts/match/tape_view.gd`, child of
   `MatchView` as `view.tape`): one MultiMesh of `TapeView.PER` (8) paper boxes per gizmo, rebuilt
-  only when `reinforced_ver` changes or a strip is still slapping down; `tape_apply` plays a tear
+  only when `reinforced_ver` changes or a strip is still slapping down (a thin conveyor gets a low
+  band round its rails and four corner tabs instead, `_belt_strips`); `tape_apply` plays a tear
   (`belt_snap` 0.55), a dust puff and a 0.18 s squash. Test `reinforcing_tape`.
 - **Abandoned Gizmos** (Modifier `abandoned_gizmos`; `AbandonedGizmos`, `scripts/match/abandoned.gd`).
   `Match.setup` calls `_place_abandoned(seed)` after `moon.prepare()` when `abandoned_on()` (race or
   scrap; not free, lobby, Capture the Cheese or Menagerie). `AbandonedGizmos.plan(world, seed, pads)`
-  picks 2-4 `RECIPES` on team 0's half (x <= `X_MAX`), mostly pointed home; `_fit` keeps every cell
+  picks 2-4 `RECIPES` on team 0's half (x <= `X_MAX`), mostly pointed home. Each recipe lists the
+  `parts` left standing and the `fill` that finishes it (`pieces(r, line, dir, finished)`); an
+  Angle Spring or catapult at the end is sunk into the ground, top flush, so the belt runs the cheese
+  onto it (a belt into the side of a full block just stops). `abandoned_lines_work` runs a cheese
+  down every recipe both ways: finished it goes all the way on an Express run, as left it stops at
+  the gap. `_fit` keeps every cell
   and its mirror on plain ground (`ground_ok`) with walkable ground both sides, away from bases
   (`BASE_CLEAR`), liquids and drop pads (`PAD_CLEAR`); `mirror()` turns each line onto the other
   half. The blocks are placed with no `gizmo_team` (nobody's: an Express run through them has

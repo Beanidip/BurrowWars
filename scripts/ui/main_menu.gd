@@ -793,7 +793,7 @@ func _start_free() -> void:
 
 func _start_tutorial() -> void:
 	start_requested.emit({"mode": "race", "seed": 4242, "goal": 2, "team": 0, "class": "digger", "team_size": 1,
-		"tutorial": true, "bot_rest": 0.0})
+		"tutorial": true, "bot_rest": 0.0, "moon_cheese": false})   # (no Moon Cheese of its own: the last step drops one)
 
 
 func _show_credits() -> void:

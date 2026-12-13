@@ -268,9 +268,10 @@ A quiet goal-2 Cheese Race, no bots playing, about five minutes. A taped sticky-
 through ten steps, each ticking off when done: move (and jump, double jump, Ground Slam), buy a
 Spring at the Workshop, take it from the Gizmos pocket, deploy it, dig, flip the Blocks pocket to
 the Chisel, bonk a "Practice Rat" standing outside the base, find a cheese buried just past it,
-bring it home, then drop a second cheese on a ready-made conveyor belt that runs into the base:
-it rides home as Cheese Express and banks itself (which wins and ends the tutorial). Key names
-follow the player's bindings.
+bring it home. Last, a Moon Cheese lands just past the end of a ready-made conveyor belt that runs
+into the base. Paws can't hold it, so the player lays a free Conveyor under it; it rides home as
+Cheese Express and banks itself (worth 1, which wins and ends the tutorial). Key names follow the
+player's bindings.
 
 ---
 

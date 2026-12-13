@@ -10,9 +10,12 @@
 | New gizmo **Binder-Clip Catapult** (10 scrap): catches a loose cheese, Moon Cheese, rat, Mobile TNT or small machine, holds it 1.2 s, then throws it high over walls; a held rat can jump free; counts for Cheese Express; in the Showroom and the chalk paths | `scripts/match/rube.gd`, `scripts/match/rube_view.gd`, `scripts/world/blocks.gd`, `scripts/match/class_defs.gd` |
 | New gadget **Reinforcing Tape** (4 for 4 scrap): tape your own gizmo so enemy rats need 3x the hits and blasts or machines 2.5x; friendly bots go round taped gizmos; cream tape strips drawn in one batched mesh | `scripts/match/tape_view.gd` (new), `scripts/match/match.gd`, `scripts/actors/bot_path.gd`, `scripts/actors/bot_brain.gd` |
 | New Modifier **Abandoned Gizmos** (Cheese Race and Scrap Race): 2-4 half-built, nobody's gizmo lines per half, picked by the seed and mirrored; finish them for an Express run | `scripts/match/abandoned.gd` (new), `scripts/match/mutators.gd`, `scripts/match/match.gd` |
-| Learn to Play has a tenth step: drop the second cheese on a starter conveyor and watch it ride home as a Cheese Express (goal 2) | `scripts/match/tutorial.gd`, `scripts/ui/main_menu.gd` |
-| `Net.PROTOCOL` 25 (snapshot keys `rf`, `ab`, `cb`; the catapult and ability changes) | `scripts/net/*.gd` |
-| Tests: `binder_clip_catapult`, `reinforcing_tape`, `abandoned_gizmos`, `scout_midair_catch`, `saboteur_prices_and_free_tnt`; `tutorial` and `modifiers` updated | `tests/test_runner.gd` |
+| Learn to Play has a tenth step: a Moon Cheese lands past a starter conveyor; paws can't hold it, so you lay a free Conveyor under it and it rides home as a Cheese Express (goal 2; the tutorial has no Moon Cheese drops of its own) | `scripts/match/tutorial.gd`, `scripts/ui/main_menu.gd` |
+| `Net.PROTOCOL` 25 (snapshot keys `rf`, `ab`, `cb`, `cq`; the catapult and ability changes) | `scripts/net/*.gd` |
+| Catapult juice: the thrown player's camera holds still 35 ms on the SNAP; what it holds squashes in the jaws as it winds up; a band of the builder's team colour tape round its plinth | `scripts/actors/player_controller.gd`, `scripts/actors/rat_sprite.gd`, `scripts/match/rube_view.gd`, `scripts/match/match_view.gd` |
+| Abandoned Gizmos lines are checked to work: finished, each carries a cheese all the way on an Express run; as left, it stops at the gap. Launchers at the end sit sunk, flush with the ground (a belt into the side of a full block stopped dead); the fan line now waits for its fan, the grabber line has a real gap | `scripts/match/abandoned.gd` |
+| Tape on a thin conveyor hugs it (a low band and corner tabs) | `scripts/match/tape_view.gd` |
+| Tests: `binder_clip_catapult`, `catapult_juice`, `reinforcing_tape`, `abandoned_gizmos`, `abandoned_lines_work`, `scout_midair_catch`, `saboteur_prices_and_free_tnt`; `tutorial` and `modifiers` updated | `tests/test_runner.gd` |
 
 ## Unreleased - review fixes and smarter bots (`printer2`, merged into `a1-sauce` 2026-12-12)
 
