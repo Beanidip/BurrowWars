@@ -8,6 +8,9 @@ extends Node3D
 ##   drifting along its stream;
 ## - a grabber's popsicle-stick accordion arm and clothespin claw;
 ## - a sticky hand's rubber hand and tether;
+## - a Binder-Clip Catapult's silver wire handles: lying back at rest,
+##   pulling back and down while it holds something (1.2 s), flipping over
+##   on the SNAP and swinging back to rest;
 ## - the placement preview: the stream a fan would blow, a grabber's sensor
 ##   zone and the tile it drops onto, a sticky hand's strike zone.
 ## Two draw calls: one MultiMesh of paper boxes, one unshaded mesh of faint
@@ -30,6 +33,9 @@ const HOOKS := {
 	"sticky_schlack": ["splat", 1.25, -3.0],
 	"sticky_reel": ["windup", 1.5, -8.0],
 	"sticky_flick": ["pop", 1.3, -4.0],
+	"clip_catch": ["windup", 0.7, -6.0],
+	"clip_snap": ["trap_clack", 0.9, 0.0],
+	"clip_free": ["tick", 1.1, -6.0],
 }
 
 const RANGE := 30.0            # blocks from the camera within which moving parts are drawn
@@ -50,6 +56,11 @@ const AIR := Color(1.0, 1.0, 1.0, 0.3)
 const OK_COL := Color(1.0, 0.86, 0.3, 0.26)
 const DROP_COL := Color(0.86, 0.22, 0.2, 0.5)
 const DEAD_COL := Color(0.45, 0.45, 0.48, 0.3)   # a zone that would catch no cheese (walled in: nowhere to put it)
+const WIRE := Color(0.8, 0.82, 0.86)
+const CLIP_REST := 0.35        # rad: the handles lie back this far above level
+const CLIP_PULL := 0.3         # ...and pull back this much lower while it holds something
+const CLIP_FLIP := 2.45        # ...and flip over to this on the SNAP
+const CLIP_FLIP_TIME := 0.07
 
 ## What the local player's held gizmo would do where they aim:
 ## {"kind", "cell", "dir": Vector3i} or empty (PlayerController sets it).
@@ -143,6 +154,21 @@ func on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"fan_boost":
 			if view != null and Graphics.fx() > 0.3:
 				view._sprite("dust", pos, 0.3)
+		"clip_catch":
+			var info: Array = data
+			_arms[Vector3i(info[0])] = ["clip_hold", 0.0, pos, int(info[1])]
+		"clip_snap":
+			var info: Array = data
+			_arms[Vector3i(info[0])] = ["clip_snap", 0.0, pos, int(info[1])]
+			if view != null:
+				if Graphics.fx() > 0.3:   # (a pop of paper confetti; none on Potato)
+					for c: Color in [Color(0.95, 0.85, 0.3), Color(0.9, 0.4, 0.35), Color(0.4, 0.7, 0.9)]:
+						view._burst(pos + Vector3(0, 0.2, 0), c, 4, 3.0, 0.7)
+				if view.listener != null and int(info[1]) == view.listener.id:
+					Inputs.rumble(0.5, 0.7, 0.2)   # (thrown: a buzz with the snap)
+		"clip_free":
+			var info: Array = data
+			_arms[Vector3i(info[0])] = ["clip_snap", 0.4, pos, -1]   # (handles fold back from where they lay)
 
 
 func _on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
@@ -168,6 +194,10 @@ func _process(delta: float) -> void:
 		var a: Array = _arms[cell]
 		a[1] = float(a[1]) + delta
 		var total := Config.CLAW_OUT + Config.CLAW_IN if a[0] == "grab" else Config.HAND_WHIP + Config.HAND_REEL
+		if a[0] == "clip_hold":
+			total = Config.CLIP_HOLD + 0.5   # (the SNAP replaces it; a held thing that left early gets "clip_free")
+		elif a[0] == "clip_snap":
+			total = Config.CLIP_RESET + 0.1
 		if float(a[1]) > total + 0.12:
 			_arms.erase(cell)
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -177,7 +207,7 @@ func _process(delta: float) -> void:
 	_im.clear_surfaces()
 	var rube := m.rube
 	var drawing := not rube.fans.is_empty() or not rube.grabbers.is_empty() or not rube.hands.is_empty() \
-		or not _dying.is_empty() or not aim_preview.is_empty()
+		or not rube.catapults.is_empty() or not _dying.is_empty() or not aim_preview.is_empty()
 	if not drawing:
 		_boxes.multimesh.visible_instance_count = 0
 		_air.visible = false
@@ -212,6 +242,9 @@ func _process(delta: float) -> void:
 	for a: RubeSystem.Arm in rube.hands.values():
 		if eye.distance_to(Vector3(a.cell)) <= RANGE:
 			_hand(a)
+	for a: RubeSystem.Arm in rube.catapults.values():
+		if eye.distance_to(Vector3(a.cell)) <= RANGE:
+			_catapult(a)
 	if not aim_preview.is_empty():
 		_preview()
 	if _quads > 0:
@@ -333,6 +366,42 @@ func _grabber(a: RubeSystem.Arm) -> void:
 	for s: float in [-1.0, 1.0]:
 		_stick(claw + across * s * 0.05, claw + across * s * open - Vector3(0, 0.3, 0), 0.07, 0.035, BALSA if s < 0.0 else WOOD, u)
 	_box(claw, Basis.IDENTITY, Vector3(0.09, 0.07, 0.09), BRASS)
+
+
+static func clip_angle(move: String, t: float) -> float:
+	## The catapult handles' lift (rad above level, leaning back) `t` s into a
+	## move: "" at rest, "clip_hold" pulling back, "clip_snap" flipped over and
+	## swinging home (a damped swing under 2 a second, then still).
+	match move:
+		"clip_hold":
+			return CLIP_REST - CLIP_PULL * ease(clampf(t / Config.CLIP_HOLD, 0.0, 1.0), 0.6)
+		"clip_snap":
+			if t < CLIP_FLIP_TIME:
+				return lerpf(CLIP_REST - CLIP_PULL, CLIP_FLIP, t / CLIP_FLIP_TIME)
+			var s := t - CLIP_FLIP_TIME - Config.CLIP_HITSTOP   # (held flipped for a beat: the hitstop)
+			if s < 0.0:
+				return CLIP_FLIP
+			return CLIP_REST + (CLIP_FLIP - CLIP_REST) * exp(-s * 5.0) * cos(s * 11.0)
+	return CLIP_REST
+
+
+func _catapult(a: RubeSystem.Arm) -> void:
+	## The two silver wire handles of the binder clip, hinged at the back of its jaws.
+	var d := Vector3(a.dir)
+	var across := d.cross(Vector3.UP)
+	var hinge := Vector3(a.cell) + Vector3(0.5, 0.98, 0.5) - d * 0.12
+	var lift := CLIP_REST
+	if _arms.has(a.cell):
+		var move: Array = _arms[a.cell]
+		lift = clip_angle(String(move[0]), float(move[1]))
+	var way := -d * cos(lift) + Vector3.UP * sin(lift)
+	for s: float in [-1.0, 1.0]:
+		var root := hinge + across * s * 0.2
+		var tip := root + way * 0.42 + across * s * 0.04
+		_stick(root - across * 0.07, tip - across * 0.06, 0.025, 0.025, WIRE)
+		_stick(root + across * 0.07, tip + across * 0.06, 0.025, 0.025, WIRE)
+		_stick(tip - across * 0.07, tip + across * 0.07, 0.025, 0.025, WIRE)
+	_stick(hinge - across * 0.32, hinge + across * 0.32, 0.04, 0.04, WIRE * 0.9)   # (the rolled hinge)
 
 
 func _hand(a: RubeSystem.Arm) -> void:

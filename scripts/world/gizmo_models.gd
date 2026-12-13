@@ -77,6 +77,8 @@ static func boxes(id: int) -> Array:
 				_turned(out, _grabber(), Vector3(Blocks.rube_dir(id)))
 			elif Blocks.is_hand(id):
 				_turned(out, _hand(), Vector3(Blocks.rube_dir(id)))
+			elif Blocks.is_catapult(id):
+				_turned(out, _catapult(), Vector3(Blocks.rube_dir(id)))
 	return out
 
 
@@ -154,6 +156,7 @@ static func _turned(out: Array, parts: Array, dir: Vector3) -> void:
 
 const MINT := Color(0.56, 0.78, 0.72)      # the desk fan's enamel
 const NEON := Color(0.35, 0.95, 0.45)      # the sticky hand's rubber
+const CLIP_BLACK := Color(0.13, 0.13, 0.15)   # the binder clip's matte black
 
 
 static func _fan() -> Array:
@@ -225,6 +228,26 @@ static func _hand() -> Array:
 	_b(p, Vector3(0.36, 0.36, 0.3), Vector3(0.48, 0.48, 0.7), INK, PLAIN)            # its core
 	_b(p, Vector3(0.84, 0.2, 0.28), Vector3(0.9, 0.34, 0.72), STEEL, FOIL)           # the cutting edge
 	_b(p, Vector3(0.6, 0.2, 0.4), Vector3(0.86, 0.24, 0.6), NEON * 0.8, PLAIN)       # a tongue of rubber out to the edge
+	return p
+
+
+static func _catapult() -> Array:
+	## The Binder-Clip Catapult, throwing +X: a corrugated card plinth with
+	## taped corners and an oversized matte-black binder clip lying on top,
+	## its jaws across the middle, a cream tape strip on its back and a red
+	## arrow on its front lip pointing the way it throws. Rats stand on y = 1.
+	## (Its silver wire handles move, so RubeView draws them.)
+	var p: Array = []
+	_b(p, Vector3(0.08, 0.0, 0.08), Vector3(0.92, 0.14, 0.92), BALSA, STICKS)
+	_b(p, Vector3(0.12, 0.14, 0.12), Vector3(0.88, 0.8, 0.88), KRAFT, CARD)
+	_tape_corners(p, 0.14, 0.08, 0.16)
+	_b(p, Vector3(0.06, 0.8, 0.1), Vector3(0.94, 0.88, 0.9), CLIP_BLACK, PLAIN)         # the lower jaw
+	_b(p, Vector3(0.1, 0.88, 0.12), Vector3(0.36, 0.98, 0.88), CLIP_BLACK * 1.15, PLAIN) # the spine, at the back
+	_b(p, Vector3(0.36, 0.88, 0.14), Vector3(0.9, 0.95, 0.86), CLIP_BLACK * 1.3, PLAIN)  # the upper jaw, sloping open
+	_b(p, Vector3(0.36, 0.95, 0.16), Vector3(0.62, 1.0, 0.84), CLIP_BLACK * 1.3, PLAIN)
+	_b(p, Vector3(0.12, 0.98, 0.3), Vector3(0.3, 1.0, 0.7), TAPE, PLAIN)                # a strip of masking tape
+	_b(p, Vector3(0.74, 0.95, 0.42), Vector3(0.88, 0.962, 0.58), TARGET, PLAIN)        # the arrow: it throws this way
+	_b(p, Vector3(0.66, 0.95, 0.46), Vector3(0.74, 0.962, 0.54), TARGET, PLAIN)
 	return p
 
 

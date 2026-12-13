@@ -718,6 +718,20 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		else:
 			r.step_timers(dt)
 		return
+	if r.clip_t > 0.0:
+		# in a Binder-Clip Catapult's jaws: held still until it throws; Jump breaks free
+		r.position = r.clip_at
+		r.vel = Vector3.ZERO
+		if r.jump_pressed and not over:
+			clip_off(r)
+		r.jump_pressed = false
+		r.dash_pressed = false
+		r.wish = Vector3.ZERO
+		if replica:
+			r.clip_t = maxf(0.0, r.clip_t - dt)   # (our own game counts down too; the throw comes in a kick)
+		else:
+			r.step_timers(dt)
+		return
 	if r.zip >= 0:
 		# riding a Clothespin Zip-Line: the pin carries us; Jump lets go
 		if replica:
@@ -2226,6 +2240,19 @@ func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 	rat.vault_cheese = maxi(rat.vault_cheese - 1, 0)
 	fx.emit("place", pk.pos - Vector3(0.5, 0.3, 0.5), Blocks.CHEESE)
 	return true
+
+
+func clip_off(r: Rat) -> void:
+	## A rat in a Binder-Clip Catapult's jaws pressed Jump: out, with a hop.
+	if r.clip_t <= 0.0:
+		return
+	r.clip_t = 0.0
+	r.vel = Vector3(0, 5.0, 0)
+	r.on_floor = false
+	if remote != null:
+		remote.act("clip_off", [])
+		return
+	r.net_dirty = true   # (the catapult lets go on its next step and folds its handles: "clip_free")
 
 
 func pickup_airborne(p: Pickup) -> bool:

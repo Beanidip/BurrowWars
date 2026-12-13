@@ -404,6 +404,9 @@ func on_private(p: Dictionary) -> void:
 	r.in_barrel = int(p.get("ib", r.in_barrel))
 	r.printing = float(p.get("pr", r.printing))
 	r.zip = int(p.get("zp", r.zip))
+	if p.has("ct"):   # (a Binder-Clip Catapult holding us)
+		r.clip_t = float(p["ct"])
+		r.clip_at = p.get("cp", r.clip_at)
 	var ho: Variant = p.get("ho")
 	if ho is Array and (ho as Array).size() == 2:
 		r.held_obj = str(ho[0])
@@ -428,6 +431,8 @@ func on_kick(k: Dictionary) -> void:
 	r.flying = bool(k["fl"])
 	r.in_barrel = int(k.get("ib", r.in_barrel))
 	r.printing = float(k.get("pr", r.printing))
+	r.clip_t = float(k.get("ct", r.clip_t))
+	r.clip_at = k.get("cp", r.clip_at)
 	m.zip.told(r, int(k.get("zp", r.zip)))
 	if r.knock > 0.0 or r.stun > 0.0:
 		r.on_floor = false

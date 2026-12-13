@@ -147,6 +147,8 @@ func rescan() -> void:
 		ids.append(id)
 	for id in range(Blocks.FAN_XP, Blocks.HAND_ZN + 1):
 		ids.append(id)
+	for id in range(Blocks.CLIP_XP, Blocks.CLIP_ZN + 1):
+		ids.append(id)
 	for id: int in ids:
 		var i := data.find(id)
 		while i >= 0:

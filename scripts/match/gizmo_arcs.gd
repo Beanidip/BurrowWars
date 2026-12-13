@@ -36,7 +36,7 @@ static func is_mover(id: int) -> bool:
 
 static func has_preview(gadget: String) -> bool:
 	## Gadgets in hand that get a placing preview (the cannon's arc shows while you aim it).
-	return gadget in ["spring", "aspring", "wallspring", "conveyor", "fan", "grabber", "stickyhand"]
+	return gadget in ["spring", "aspring", "wallspring", "conveyor", "fan", "grabber", "stickyhand", "catapult"]
 
 
 # ---------------------------------------------------------------- paths
@@ -81,6 +81,14 @@ static func path_for(m: Match, cell: Vector3i, team := 0) -> Dictionary:
 			return {}
 		var mid := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
 		return {"lines": [PackedVector3Array([mid + Vector3(d) * 0.55, mid + Vector3(d) * reach])], "cheese": null, "end": false}
+	if Blocks.is_catapult(id):
+		# the steep throw: a rat's arc, and where a cheese would come down
+		var out := Vector3(Blocks.rube_dir(id))
+		var v := m.rube.clip_launch(Blocks.rube_dir(id))
+		var seat := RubeSystem.clip_seat(cell)
+		var pts := ghost_run(m, seat + Vector3(0, 0.05, 0), v, 0.25, out, team)
+		var dot: Variant = cheese_run(m, seat + Vector3(0, 0.3, 0), v)
+		return {"lines": [pts], "cheese": _far_dot(pts, dot), "end": true}
 	if Blocks.is_grabber(id) or Blocks.is_hand(id):
 		var d := Blocks.rube_dir(id)
 		var zone := RubeSystem.zone_box(cell, d)

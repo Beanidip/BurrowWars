@@ -17,7 +17,8 @@ enum {
 	ASPRING_XP, ASPRING_XN, ASPRING_ZP, ASPRING_ZN,
 	FAN_XP, FAN_XN, FAN_ZP, FAN_ZN, FAN_UP,
 	GRAB_XP, GRAB_XN, GRAB_ZP, GRAB_ZN,
-	HAND_XP, HAND_XN, HAND_ZP, HAND_ZN, ZIP_ANCHOR, COUNT
+	HAND_XP, HAND_XN, HAND_ZP, HAND_ZN, ZIP_ANCHOR,
+	CLIP_XP, CLIP_XN, CLIP_ZP, CLIP_ZN, COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -157,6 +158,11 @@ const DEFS := [
 	["Sticky Hand", 2, Color(0.35, 0.92, 0.45), true, false, "item:stickyhand"],
 	# a Clothespin Zip-Line's pushpin anchor (ZiplineSystem): nobody collides with it; ZiplineView draws it
 	["Clothesline Pin", 1, Color(0.86, 0.30, 0.26), false, false, ""],
+	# the Binder-Clip Catapult (RubeSystem): one block per way it throws
+	["Binder-Clip Catapult", 2, Color(0.16, 0.16, 0.18), true, false, "item:catapult"],
+	["Binder-Clip Catapult", 2, Color(0.16, 0.16, 0.18), true, false, "item:catapult"],
+	["Binder-Clip Catapult", 2, Color(0.16, 0.16, 0.18), true, false, "item:catapult"],
+	["Binder-Clip Catapult", 2, Color(0.16, 0.16, 0.18), true, false, "item:catapult"],
 ]
 
 const PALETTE_SIZE := 36
@@ -230,13 +236,28 @@ static func is_hand(id: int) -> bool:
 	return id >= HAND_XP and id <= HAND_ZN
 
 
+static func is_catapult(id: int) -> bool:
+	return id >= CLIP_XP and id <= CLIP_ZN
+
+
 static func is_rube(id: int) -> bool:
-	## The transport gizmos RubeSystem runs: Desk Fan, Scissor Grabber, Sticky Hand.
-	return id >= FAN_XP and id <= HAND_ZN
+	## The transport gizmos RubeSystem runs: Desk Fan, Scissor Grabber, Sticky
+	## Hand, Binder-Clip Catapult.
+	return (id >= FAN_XP and id <= HAND_ZN) or is_catapult(id)
 
 
 static func rube_kind(id: int) -> String:
+	if is_catapult(id):
+		return "catapult"
 	return "fan" if is_fan(id) else ("grabber" if is_grabber(id) else ("stickyhand" if is_hand(id) else ""))
+
+
+static func _rube_first(kind: String) -> int:
+	match kind:
+		"fan": return FAN_XP
+		"grabber": return GRAB_XP
+		"catapult": return CLIP_XP
+	return HAND_XP
 
 
 static func rube_dir(id: int) -> Vector3i:
@@ -245,7 +266,7 @@ static func rube_dir(id: int) -> Vector3i:
 		return Vector3i(0, 1, 0)
 	if not is_rube(id):
 		return Vector3i.ZERO
-	var first := FAN_XP if is_fan(id) else (GRAB_XP if is_grabber(id) else HAND_XP)
+	var first := _rube_first(rube_kind(id))
 	return [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)][id - first]
 
 
@@ -253,7 +274,7 @@ static func rube_block(kind: String, dir: Vector3) -> int:
 	## The block for a transport gizmo facing `dir` (a fan may face straight up).
 	if kind == "fan" and dir.y > 0.5:
 		return FAN_UP
-	var first := FAN_XP if kind == "fan" else (GRAB_XP if kind == "grabber" else HAND_XP)
+	var first := _rube_first(kind)
 	if absf(dir.x) >= absf(dir.z):
 		return first + (0 if dir.x >= 0.0 else 1)
 	return first + (2 if dir.z >= 0.0 else 3)
@@ -411,6 +432,10 @@ static func rotate180(id: int) -> int:
 		HAND_XN: return HAND_XP
 		HAND_ZP: return HAND_ZN
 		HAND_ZN: return HAND_ZP
+		CLIP_XP: return CLIP_XN
+		CLIP_XN: return CLIP_XP
+		CLIP_ZP: return CLIP_ZN
+		CLIP_ZN: return CLIP_ZP
 		TRAP_BLUE: return TRAP_RED
 		GATE_BLUE: return GATE_RED
 		STICKY_BLUE: return STICKY_RED

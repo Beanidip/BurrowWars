@@ -33,7 +33,7 @@ const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
 const TOOLS := ["bonk", "wrench", "pumpgun", "sandbox"]   # ("sandbox": Free Build's Sandbox Stamp, holding sandbox_pick)
 const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
-const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "impulse", "whiteout", "teleporter", "zipline",
+const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "catapult", "impulse", "whiteout", "teleporter", "zipline",
 	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
 	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]
 const POCKET_ORDER := {"tools": TOOLS, "blocks": BLOCKS, "gizmos": GIZMOS}
@@ -1840,6 +1840,8 @@ func _update_tool_visuals() -> void:
 				tool_text = "Fan will blow %s%s   [%s]" % [way, "  (aim at the middle to blow up)" if n.y > 0.5 and face.y < 0.5 else "", Inputs.key_name("place")]
 			"grabber":
 				tool_text = "Grabber will reach %s and drop cheese behind it   [%s]" % [way, Inputs.key_name("place")]
+			"catapult":
+				tool_text = "Catapult will throw high toward the bright edge   [%s]" % Inputs.key_name("place")
 			_:
 				tool_text = "Sticky Hand will strike %s   [%s]" % [way, Inputs.key_name("place")]
 

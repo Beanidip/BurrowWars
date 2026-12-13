@@ -64,6 +64,8 @@ const SHOP := [
 		"desc": "An accordion claw. Snatches any cheese that comes within 2 blocks of its front, however fast, and sets it down on the block behind it. Ignores rats."},
 	{"id": "stickyhand", "name": "Sticky Hand", "kind": "gadget", "qty": 1, "cost": 8,
 		"desc": "A rubber hand on a spool. Slaps onto cheese passing within 2 blocks of its front and flicks it back over the spool - and yanks in any rat that jumps or falls past."},
+	{"id": "catapult", "name": "Binder-Clip Catapult", "kind": "gadget", "qty": 1, "cost": 10, "max": 10,
+		"desc": "A big binder clip. Catches the first cheese, Moon Cheese, rat, Mobile TNT or small machine that lands on it, holds it for 1.2 s, then SNAPs it high and steep toward the arrow - over walls and pits. A rat in its jaws can jump out."},
 	{"id": "highway", "name": "Highway x4", "kind": "gadget", "qty": 4, "cost": 5,
 		"desc": "Plank road, laid into the floor you aim at. Rats run 60% faster on it, even hauling cheese."},
 	{"id": "conveyor", "name": "Conveyor x3", "kind": "gadget", "qty": 3, "cost": 6,
@@ -172,10 +174,10 @@ static func shop_in_order(menagerie := false, sandbox := false) -> Array:
 	return out
 
 
-const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "zipline", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry", "fan", "grabber", "stickyhand"]
+const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "zipline", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry", "fan", "grabber", "stickyhand", "catapult"]
 const GADGET_NAME := {
 	"ladder": "Ladder", "spring": "Spring", "aspring": "Angle Spring", "highway": "Highway", "conveyor": "Conveyor",
-	"fan": "Desk Fan", "grabber": "Scissor Grabber", "stickyhand": "Sticky Hand",
+	"fan": "Desk Fan", "grabber": "Scissor Grabber", "stickyhand": "Sticky Hand", "catapult": "Binder-Clip Catapult",
 	"trap": "Mouse Trap", "tnt": "TNT", "gate": "Team Gate",
 	"dynamite": "Mobile TNT", "impulse": "Impulse Grenade", "sticky": "Sticky Trap", "pitfall": "Pitfall", "wallspring": "Wall Spring",
 	"cannon": "Scrap Cannon", "crane": "Wrecking Crane", "dozer": "Bulldozer", "teamblock": "Team Block", "stash": "Team Stash",
@@ -253,6 +255,6 @@ static func gadget_block(id: String, team: int, facing: Vector3) -> int:
 			if absf(facing.x) >= absf(facing.z):
 				return Blocks.ASPRING_XP if facing.x >= 0.0 else Blocks.ASPRING_XN
 			return Blocks.ASPRING_ZP if facing.z >= 0.0 else Blocks.ASPRING_ZN
-		"fan", "grabber", "stickyhand":
+		"fan", "grabber", "stickyhand", "catapult":
 			return Blocks.rube_block(id, facing)
 	return Blocks.AIR

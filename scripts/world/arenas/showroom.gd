@@ -34,7 +34,7 @@ const GIZMO_ROWS := [           # z, step along x, [gizmo id, ...]
 	[42, 5, ["scrap_sentry", "glue_sentry", "stapler_sentry", "cannon", "crane", "dozer"]],
 ]
 const BAY := [                  # the launch bay on the hall's west edge: these face out over the lawn
-	[48, "aspring"], [52, "fan"], [56, "grabber"], [61, "stickyhand"],
+	[48, "aspring"], [52, "fan"], [56, "grabber"], [61, "stickyhand"], [65, "catapult"],
 ]
 const TOOLS := ["bonk", "wrench", "pumpgun", "chisel", "pantograph", "paintbrush", "dynamite", "impulse", "whiteout", "windup"]
 const TOOL_NAME := {"bonk": "Bonk Mallet", "chisel": "Chisel", "pantograph": "Pantograph", "paintbrush": "Colour Brush"}
@@ -48,7 +48,7 @@ const BLOCK_OF := {             # gizmo id -> the block a team-0 rat would put d
 	"scrap_sentry": Blocks.SENTRY_SCRAP, "glue_sentry": Blocks.SENTRY_GLUE, "stapler_sentry": Blocks.SENTRY_STAPLER,
 	"cannon": Blocks.CANNON, "crane": Blocks.CRANE, "dozer": Blocks.DOZER,
 	"aspring": Blocks.ASPRING_XN, "fan": Blocks.FAN_XN, "grabber": Blocks.GRAB_XN, "stickyhand": Blocks.HAND_XN,
-	"zipline": Blocks.ZIP_ANCHOR,
+	"catapult": Blocks.CLIP_XN, "zipline": Blocks.ZIP_ANCHOR,
 }
 const MACHINES := ["cannon", "crane", "dozer"]
 const ZIP_AT := Vector3i(57, 0, 64)   # the Clothesline's start post (x, z): it runs along the hall's east edge to z ZIP_END
@@ -76,7 +76,7 @@ static func exhibits() -> Array:
 	for e: Array in BAY:
 		var id := String(e[1])
 		out.append({"t": "gizmo", "id": id, "at": Vector3i(X0 - 1, F, int(e[0])), "name": _gizmo_name(id),
-			"h": 2.2 if id == "aspring" else (4.2 if id == "fan" else 5.2)})
+			"h": 2.2 if id == "aspring" or id == "catapult" else (4.2 if id == "fan" else 5.2)})
 	out.append({"t": "gizmo", "id": "zipline", "at": Vector3i(ZIP_AT.x, F, ZIP_AT.z), "name": "Clothespin Zip-Line (Clothesline)", "h": 6.4})
 	for i in TOOLS.size():
 		var id := String(TOOLS[i])

@@ -695,6 +695,11 @@ const HAND_YANK_RISE := 0.5        # ...and up to this far above the top of the 
 const HAND_YANK_OVER := 4.5        # ...where it is flicked on across it at this speed
 const HAND_TARGET_CD := 1.5        # seconds before it can grab the same cheese or rat again
 const HAND_REST := 0.3             # seconds between grabs
+const CLIP_HOLD := 1.2             # Binder-Clip Catapult: seconds it holds what it caught, tensing...
+const CLIP_UP := 21.0              # ...then throws it up at this speed (blocks/s; x SUPER_SPRING under Super Springs)...
+const CLIP_OUT := 9.0              # ...and forward at this
+const CLIP_RESET := 0.8            # seconds before it catches again
+const CLIP_HITSTOP := 0.035        # the snap: this much of a freeze on the screen of a player it throws
 
 # Clothespin Zip-Line (ZiplineSystem): twine between two pushpin anchors
 const SANDBOX_MAX_MOBS := 40         # Free Build: machines alive at once (the Sandbox Stamp and its nests)

@@ -592,6 +592,16 @@ def _(i):
     i.pts([(10, 3), (11, 2)], GOO)
 
 
+@icon("catapult")
+def _(i):
+    # a big matte-black binder clip on a card plinth, its silver handles flipped up, an arc out of it
+    i.rect(1, 12, 12, 14, WOOD); i.rect(1, 12, 12, 12, WOOD_L)
+    i.rect(2, 9, 11, 11, BLACK); i.rect(2, 8, 5, 8, BLACK)
+    i.line(3, 8, 6, 2, STEEL_L); i.line(8, 8, 10, 2, STEEL_L); i.line(6, 2, 10, 2, STEEL)
+    i.rect(6, 10, 7, 10, WHITE)
+    i.pts([(12, 6), (13, 4), (14, 3), (15, 3)], YEL)
+
+
 def main() -> int:
     from PIL import ImageDraw
     os.makedirs(OUT, exist_ok=True)

@@ -2,8 +2,11 @@ class_name RubeSystem
 extends RefCounted
 ## The transport gizmos: the Desk Fan (a wind tunnel), the Scissor Grabber
 ## (an accordion claw that takes cheese out of the air and sets it down
-## behind itself) and the Sticky Hand (slaps onto cheese and rats passing its
-## front and reels them in).
+## behind itself), the Sticky Hand (slaps onto cheese and rats passing its
+## front and reels them in) and the Binder-Clip Catapult (catches the first
+## thing that lands on it - loose cheese, Moon Cheese, a rat, a lit Mobile
+## TNT stick or a light machine - holds it CLIP_HOLD s, tensing, then snaps
+## it up in a steep arc the way it faces).
 ##
 ## Each is a block (Blocks.FAN_* / GRAB_* / HAND_*, one per direction), so
 ## where they are and which way they face travels with the world. This keeps
@@ -17,9 +20,10 @@ extends RefCounted
 ##
 ## Effects (m.fx), which are also the audio hooks: "fan_boost", "scissor_extend",
 ## "scissor_clack", "scissor_drop", "sticky_whip", "sticky_schlack",
-## "sticky_reel", "sticky_flick". RubeView animates the arms from them.
+## "sticky_reel", "sticky_flick", "clip_catch", "clip_snap". RubeView animates
+## the arms from them.
 
-const KINDS := ["fan", "grabber", "stickyhand"]
+const KINDS := ["fan", "grabber", "stickyhand", "catapult"]
 const NONE := Vector3i(-9999, 0, 0)
 const UP_ZONE := 0.22          # aim this close to the middle of a floor square: the fan blows straight up
 const MID := Vector3(0.5, 0.5, 0.5)
@@ -37,6 +41,8 @@ class Arm:
 	var from := Vector3.ZERO           # where it caught its target
 	var reel := 0.3                    # (sticky hand) seconds this reel takes (a rat's: the time to the top of its yank)
 	var busy: Dictionary = {}          # (sticky hand) target -> m.time it may be grabbed again
+	var stick: DynamiteSystem.Stick = null   # (catapult) the lit Mobile TNT it holds
+	var auto: Automaton = null         # (catapult) the machine it holds
 
 
 var m: Match
@@ -44,6 +50,7 @@ var winds: Array = []          # every fan's stream: [origin, way it blows, reac
 var fans: Dictionary = {}      # cell -> Vector3i, the way it blows
 var grabbers: Dictionary = {}  # cell -> Arm
 var hands: Dictionary = {}     # cell -> Arm
+var catapults: Dictionary = {} # cell -> Arm
 var _wind_t := 0.0
 var _boosted: Dictionary = {}  # rat id -> true while its Paper Airplane is in a stream (one "fan_boost" per visit)
 
@@ -154,13 +161,14 @@ static func drop_point(world: VoxelWorld, cell: Vector3i, dir: Vector3i) -> Vect
 func rescan() -> void:
 	## Find every transport gizmo in the world (a new map, a loaded one, a
 	## world that just arrived from the server).
-	for a: Arm in grabbers.values() + hands.values():
+	for a: Arm in grabbers.values() + hands.values() + catapults.values():
 		_let_go(a)
 	fans.clear()
 	grabbers.clear()
 	hands.clear()
+	catapults.clear()
 	var data := m.world.data
-	for id in range(Blocks.FAN_XP, Blocks.HAND_ZN + 1):
+	for id in range(Blocks.FAN_XP, Blocks.HAND_ZN + 1) + range(Blocks.CLIP_XP, Blocks.CLIP_ZN + 1):
 		var i := data.find(id)
 		while i >= 0:
 			var x := i % VoxelWorld.SX
@@ -192,13 +200,15 @@ func _add(cell: Vector3i, id: int) -> void:
 	a.dir = dir
 	if a.kind == "grabber":
 		grabbers[cell] = a
+	elif a.kind == "catapult":
+		catapults[cell] = a
 	else:
 		hands[cell] = a
 
 
 func _forget(cell: Vector3i) -> void:
 	fans.erase(cell)
-	for book: Dictionary in [grabbers, hands]:
+	for book: Dictionary in [grabbers, hands, catapults]:
 		if book.has(cell):
 			_let_go(book[cell])
 			book.erase(cell)
@@ -209,6 +219,17 @@ func _let_go(a: Arm) -> void:
 	if a.pick != null:
 		a.pick.rig = false
 		a.pick = null
+	if a.stick != null:
+		a.stick.clip = false
+		a.stick = null
+	if a.auto != null:
+		a.auto.pinned = 0.0
+		a.auto = null
+	if a.rat >= 0 and a.kind == "catapult":
+		var r := m.rat_by_id(a.rat)
+		if r != null and r.clip_t > 0.0:
+			r.clip_t = 0.0
+			r.net_dirty = true
 	a.rat = -1
 	a.phase = ""
 	a.t = 0.0
@@ -244,6 +265,8 @@ func step(dt: float) -> void:
 		_step_grabber(a, dt)
 	for a: Arm in hands.values():
 		_step_hand(a, dt)
+	for a: Arm in catapults.values():
+		_step_catapult(a, dt)
 	if fans.is_empty():
 		_boosted.clear()
 		return
@@ -473,3 +496,173 @@ func _step_hand(a: Arm, dt: float) -> void:
 			for key: Variant in a.busy.keys():
 				if float(a.busy[key]) <= m.time:
 					a.busy.erase(key)
+
+
+# ---------------------------------------------------------------- the catapult
+
+static func clip_seat(cell: Vector3i) -> Vector3:
+	## Where a Binder-Clip Catapult holds what it caught: in its jaws, on top.
+	return Vector3(cell) + Vector3(0.5, 1.0, 0.5)
+
+
+static func on_clip(cell: Vector3i, p: Vector3) -> bool:
+	## Is `p` (a rat's feet, a cheese, a stick) resting on the catapult in `cell`?
+	var top := Vector3(cell) + Vector3(0.5, 1.0, 0.5)
+	return absf(p.x - top.x) < 0.55 and absf(p.z - top.z) < 0.55 and p.y > top.y - 0.15 and p.y < top.y + 0.75
+
+
+func clip_launch(dir: Vector3i) -> Vector3:
+	## The catapult's throw: steep, up and a little forward.
+	var up := Config.CLIP_UP * (Config.SUPER_SPRING if m.has_mutator("super_springs") else 1.0)
+	return Vector3(dir) * Config.CLIP_OUT + Vector3(0, up, 0)
+
+
+func _step_catapult(a: Arm, dt: float) -> void:
+	var seat := clip_seat(a.cell)
+	match a.phase:
+		"":
+			a.cd = maxf(0.0, a.cd - dt)
+			if a.cd > 0.0 or walled(m.world, a.cell + Vector3i.UP):
+				return
+			for p in m.pickups:
+				if p.rig or p.yank or p.vel.y > 1.0 or not CheeseExpress.expressable(p) or not on_clip(a.cell, p.pos):
+					continue
+				_hold(a, p)
+				_clip_caught(a, p.pos)
+				_touched(p, a.cell)
+				return
+			for r in m.rats:
+				if r is Automaton or r.held_by >= 0 or r.in_barrel >= 0 or r.zip >= 0 or r.operating != -1 or r.flying \
+						or r.printing > 0.0 or r.clip_t > 0.0 or r.vel.y > 1.0 or not on_clip(a.cell, r.position):
+					continue
+				a.rat = r.id
+				r.clip_t = Config.CLIP_HOLD
+				r.clip_at = seat
+				r.position = seat
+				r.vel = Vector3.ZERO
+				r.slamming = false
+				r.net_dirty = true
+				_clip_caught(a, seat)
+				return
+			for s: DynamiteSystem.Stick in m.dynamite.sticks:
+				if s.impulse or s.whiteout or s.held_by >= 0 or s.clip or s.vel.y > 1.0 or not on_clip(a.cell, s.pos):
+					continue
+				a.stick = s
+				s.clip = true
+				s.vel = Vector3.ZERO
+				s.resting = false
+				_clip_caught(a, seat)
+				return
+			if m.menagerie.live():
+				for au: Automaton in m.menagerie.autos:
+					if au.hp <= 0.0 or au.is_boss() or au.held_by >= 0 or au.vel.y > 1.0 or not on_clip(a.cell, au.position):
+						continue
+					a.auto = au
+					au.pinned = Config.CLIP_HOLD + 0.1
+					au.stun = maxf(au.stun, Config.CLIP_HOLD + 0.1)
+					au.vel = Vector3.ZERO
+					_clip_caught(a, seat)
+					return
+		"hold":
+			a.t += dt
+			# keep what it holds in its jaws (a rat that pressed Jump has broken free)
+			if a.pick != null:
+				if not _holding(a):
+					_clip_reset(a)
+					return
+				a.pick.pos = seat + Vector3(0, 0.15, 0)
+				a.pick.vel = Vector3.ZERO
+			elif a.rat >= 0:
+				var r := m.rat_by_id(a.rat)
+				if r == null or r.clip_t <= 0.0:
+					a.rat = -1
+					_clip_reset(a)
+					return
+				r.position = seat
+				r.vel = Vector3.ZERO
+			elif a.stick != null:
+				if not m.dynamite.sticks.has(a.stick):
+					a.stick = null
+					_clip_reset(a)
+					return
+				a.stick.pos = seat + Vector3(0, 0.12, 0)
+				a.stick.vel = Vector3.ZERO
+			elif a.auto != null:
+				if a.auto.hp <= 0.0 or not m.menagerie.autos.has(a.auto):
+					a.auto = null
+					_clip_reset(a)
+					return
+				a.auto.position = seat
+				a.auto.vel = Vector3.ZERO
+			else:
+				_clip_reset(a)
+				return
+			if a.t >= Config.CLIP_HOLD:
+				_clip_fire(a)
+		"settle":
+			a.t += dt
+			if a.t >= Config.CLIP_RESET:
+				a.phase = ""
+				a.t = 0.0
+
+
+func _clip_caught(a: Arm, at: Vector3) -> void:
+	a.phase = "hold"
+	a.t = 0.0
+	a.from = at
+	m.fx.emit("clip_catch", Vector3(a.cell) + MID, [a.cell, a.rat])
+
+
+func _clip_reset(a: Arm) -> void:
+	## Nothing left to throw (a rat jumped out, the cheese was banked...): the
+	## handles fold back, and it waits CLIP_RESET before catching again.
+	_let_go(a)
+	a.phase = "settle"
+	a.t = 0.0
+	a.cd = 0.0
+	m.fx.emit("clip_free", clip_seat(a.cell), [a.cell, -1])
+
+
+func _clip_fire(a: Arm) -> void:
+	var v := clip_launch(a.dir)
+	var seat := clip_seat(a.cell)
+	var who := -1
+	if a.pick != null:
+		var p := a.pick
+		_touched(p, a.cell)
+		a.pick.rig = false
+		a.pick = null
+		p.pos = seat + Vector3(0, 0.3, 0)
+		p.vel = v
+		p.skid = true
+	elif a.rat >= 0:
+		var r := m.rat_by_id(a.rat)
+		if r != null:
+			who = r.id
+			r.clip_t = 0.0
+			r.position = seat + Vector3(0, 0.05, 0)
+			r.vel = v
+			r.knock = 0.25
+			r.on_floor = false
+			r.jumps_left = 1   # (the double jump is still there at the top)
+			r.net_dirty = true
+		a.rat = -1
+	elif a.stick != null:
+		a.stick.clip = false
+		a.stick.pos = seat + Vector3(0, 0.3, 0)
+		a.stick.vel = v
+		a.stick.resting = false
+		a.stick.spring_cd = 0.3
+		a.stick = null
+	elif a.auto != null:
+		var au := a.auto
+		au.pinned = 0.0
+		au.stun = 0.0
+		au.position = seat + Vector3(0, 0.05, 0)
+		au.vel = v * 0.85
+		au.knock = 1.2
+		au.on_floor = false
+		a.auto = null
+	m.fx.emit("clip_snap", seat, [a.cell, who])
+	a.phase = "settle"
+	a.t = 0.0

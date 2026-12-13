@@ -33,6 +33,7 @@ class Stick:
 	var stuck_to: Rat = null   # (impulse, authority) the rat it stuck to
 	var stuck_at := Vector3.ZERO
 	var held_by := -1          # (authority) the rat holding it in Grapple Gloves: its fuse still burns
+	var clip := false          # (authority) in a Binder-Clip Catapult's jaws: RubeSystem holds it, its fuse still burns
 
 
 var m: Match
@@ -106,8 +107,8 @@ func step(dt: float) -> void:
 		s.fuse -= dt
 		s.age += dt
 		s.spring_cd = maxf(0.0, s.spring_cd - dt)
-		if s.held_by >= 0:
-			pass   # (in a rat's gloves: GrappleSystem carries it)
+		if s.held_by >= 0 or s.clip:
+			pass   # (in a rat's gloves, or a catapult's jaws: GrappleSystem / RubeSystem carries it)
 		elif s.impulse or s.whiteout:
 			_simulate_impulse(s, dt)
 		else:
