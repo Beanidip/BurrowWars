@@ -1906,6 +1906,26 @@ func abandoned_apply(packed: Variant) -> void:
 		reinforced_ver += 1
 
 
+func catapult_teams_packed() -> PackedInt32Array:
+	## Whose each Binder-Clip Catapult is (x, y, z, team, ...): its tape band.
+	var out := PackedInt32Array()
+	for c: Vector3i in rube.catapults:
+		if gizmo_team.has(c):
+			out.append_array([c.x, c.y, c.z, int(gizmo_team[c])])
+	return out
+
+
+func catapult_teams_apply(packed: Variant) -> void:
+	## (client) The catapults' teams, as the server has them.
+	if not (packed is PackedInt32Array or packed is Array):
+		return
+	for c: Vector3i in rube.catapults:
+		gizmo_team.erase(c)
+	var a: Array = Array(packed)
+	for i in range(0, a.size() - 3, 4):
+		gizmo_team[Vector3i(int(a[i]), int(a[i + 1]), int(a[i + 2]))] = int(a[i + 3])
+
+
 func reinforced_packed() -> PackedInt32Array:
 	## Every taped gizmo, for the snapshot: x, y, z, team, ...
 	var out := PackedInt32Array()

@@ -176,6 +176,8 @@ func on_snap(s: Dictionary) -> void:
 	m.reinforced_apply(s.get("rf", PackedInt32Array()))
 	if s.has("ab"):
 		m.abandoned_apply(s["ab"])
+	if s.has("cq"):
+		m.catapult_teams_apply(s["cq"])
 	m.meteors.apply(s.get("mt", []))
 	m.cats.apply(s.get("ca", []))
 	if s.has("mm"):

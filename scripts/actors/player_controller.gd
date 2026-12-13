@@ -102,6 +102,8 @@ var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_for: Blueprint
 var _shake := 0.0
+var _hitstop := 0.0                 # a Binder-Clip Catapult just threw you: the camera holds still this long
+var _hitstop_at := Vector3.ZERO
 var _punch := 0.0          # a TNT blast nearby: a 40 ms camera punch (docs/STYLE_GUIDE.md: heavy impacts)
 var comms: CommsInput              # Squeak Ping and emotes (taps, hold-for-wheel)
 var _adopt_view := false   # asked to operate a machine online: face where it faces once the host says we're on
@@ -189,6 +191,9 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 14.0, 0.0, 1.0) * 0.4)
 	elif kind == "impact" or kind == "thud":
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 10.0, 0.0, 1.0) * 0.15)
+	elif kind == "clip_snap" and data is Array and (data as Array).size() > 1 and int(data[1]) == rat.id:
+		_hitstop = Config.CLIP_HITSTOP   # (the SNAP: your view freezes a beat, then you fly)
+		_hitstop_at = cam.position
 	elif (kind == "deposit" or kind == "streak") and pos.distance_to(rat.position) < 1.5:
 		_punch = PUNCH_TIME   # (you banked: a tiny camera punch, the same 40 ms as a blast)
 
@@ -1734,6 +1739,9 @@ func _process_body(delta: float) -> void:
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 1.6)
 		cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.25
+	if _hitstop > 0.0:
+		_hitstop = maxf(0.0, _hitstop - delta)
+		cam.position = _hitstop_at
 	var sprite := rat.get_node_or_null("Sprite") as Node3D
 	if sprite != null:
 		sprite.visible = dist > 0.9

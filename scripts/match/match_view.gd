@@ -107,6 +107,18 @@ func _process_body(delta: float) -> void:
 			_express_look(node, p)
 		elif MoonCheese.is_moon(p.kind):
 			_moon_look(node, p)
+		var sq := rube.clip_squeeze(p.pos) if rube != null and not rube.catapults_idle() else -1.0
+		if sq >= 0.0:   # (in a Binder-Clip Catapult's jaws: still, and squashed as it winds up)
+			var held := sq * 0.35
+			if not (p.express or MoonCheese.is_moon(p.kind)):
+				node.scale = Vector3.ONE   # (those two set their own scale every frame)
+			node.scale *= Vector3(1.0 + held * 0.85, 1.0 - held, 1.0 + held * 0.85)
+			node.position = p.pos + Vector3(0, 0.12 - held * 0.1, 0)
+			node.set_meta("sq", true)
+		elif node.has_meta("sq"):
+			node.remove_meta("sq")
+			if not (p.express or MoonCheese.is_moon(p.kind)):
+				node.scale = Vector3.ONE
 	for uid: int in _pickups.keys():
 		if not alive.has(uid):
 			(_pickups[uid] as Node).queue_free()

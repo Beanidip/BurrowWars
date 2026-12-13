@@ -665,6 +665,8 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["rf"] = m.reinforced_packed()   # (Reinforcing Tape: which gizmos wear it)
 	if send_names and m.abandoned_on():
 		snap["ab"] = m.abandoned_packed()   # (Abandoned Gizmos still standing: once a second is plenty)
+	if send_names and not m.rube.catapults.is_empty():
+		snap["cq"] = m.catapult_teams_packed()   # (whose each catapult is: its tape band)
 	if not m.meteors.list.is_empty():
 		snap["mt"] = m.meteors.snapshot()
 	if not m.cats.list.is_empty():

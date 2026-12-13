@@ -57,6 +57,7 @@ const OK_COL := Color(1.0, 0.86, 0.3, 0.26)
 const DROP_COL := Color(0.86, 0.22, 0.2, 0.5)
 const DEAD_COL := Color(0.45, 0.45, 0.48, 0.3)   # a zone that would catch no cheese (walled in: nowhere to put it)
 const WIRE := Color(0.8, 0.82, 0.86)
+const TEAM_TAPE := [Color(0.36, 0.56, 0.95), Color(0.95, 0.40, 0.36)]   # (the catapult's band: blue, red)
 const CLIP_REST := 0.35        # rad: the handles lie back this far above level
 const CLIP_PULL := 0.3         # ...and pull back this much lower while it holds something
 const CLIP_FLIP := 2.45        # ...and flip over to this on the SNAP
@@ -385,8 +386,32 @@ static func clip_angle(move: String, t: float) -> float:
 	return CLIP_REST
 
 
+func catapults_idle() -> bool:
+	## Nothing is winding up (skip clip_squeeze for every pickup).
+	return _arms.is_empty()
+
+
+func clip_squeeze(p: Vector3) -> float:
+	## 0..1: how hard a catapult winding up squeezes a thing held at `p`
+	## (-1: nothing holds it). MatchView squashes loose cheese by it.
+	for cell: Vector3i in _arms:
+		var move: Array = _arms[cell]
+		if move[0] != "clip_hold":
+			continue
+		if p.distance_to(RubeSystem.clip_seat(cell)) < 0.6:
+			return clampf(float(move[1]) / Config.CLIP_HOLD, 0.0, 1.0)
+	return -1.0
+
+
 func _catapult(a: RubeSystem.Arm) -> void:
-	## The two silver wire handles of the binder clip, hinged at the back of its jaws.
+	## The two silver wire handles of the binder clip, hinged at the back of its
+	## jaws, and the builder's team colour as a band of tape round its plinth.
+	var team := int(m.gizmo_team.get(a.cell, -1))
+	if team >= 0:
+		var band := TEAM_TAPE[team] as Color
+		var mid := Vector3(a.cell) + Vector3(0.5, 0.5, 0.5)
+		for f: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			_box(mid + f * 0.386, Basis(f, Vector3.UP, f.cross(Vector3.UP)), Vector3(0.012, 0.1, 0.78), band)
 	var d := Vector3(a.dir)
 	var across := d.cross(Vector3.UP)
 	var hinge := Vector3(a.cell) + Vector3(0.5, 0.98, 0.5) - d * 0.12

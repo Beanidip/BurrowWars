@@ -623,6 +623,8 @@ func _paper(delta: float, side: bool) -> void:
 	elif not floor_now and _was_floor and rat.vel.y > 1.0:
 		_squash = -0.16
 	_was_floor = floor_now
+	if rat.clip_t > 0.0:   # (held in a Binder-Clip Catapult's jaws: squeezed tighter as it winds up)
+		_squash = maxf(_squash, 0.1 + 0.18 * clampf(1.0 - rat.clip_t / Config.CLIP_HOLD, 0.0, 1.0))
 	_squash = move_toward(_squash, 0.0, delta * SQUASH_BACK * maxf(absf(_squash), 0.05))
 	var sx := (1.0 + _squash * 0.8) * turn
 	var sy := 1.0 - _squash
