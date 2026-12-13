@@ -271,7 +271,67 @@ on every arena in 60 to 105 seconds, picking up more cheese on the way.
 | **The Office Desk** | A kraft-paper desktop. Each base is an inbox tray with two 10-wide gaps. Around it: stacked kraft boxes (dens, a ladder up through them to a lookout), a stapler and tape dispenser, a pencil cup, a monitor riser (an overpass on legs, Post-it note ramps up both ends), a giant keyboard whose keycaps are stepping stones, a hollow coffee mug (a den at the bottom, a ladder up to the rim), a file organizer whose slots are dens, binder-clip arches over a cable tray, and long flat rimmed cable-tray highways for conveyors. The teal cutting mat in the middle is left open. Desk grommets drop by ladder to crystal pockets in the under-desk caves. The props' insides are painted blocks you can dig and chisel. | Every prop, the trays, the mat | Which box floors and file slots are dens, paper balls and clips, cheese and scrap on the props |
 | **Blade-Rat City** | A rain-wet megacity **at night** (indigo sky, teal haze, moonlight; `Arenas.NIGHT`). Dark brutalist tenements three to five storeys tall (roofs at y 47 to 57, all standable) packed along two avenues, two cross streets and tight 3 to 4 wide alleys (a 4-wide alley runs down the middle). Every tenement has 3-wide doorways on its street sides, a ladder up through each floor, lit and smoked windows, neon strips and glow crystals up its street corners, and dens on some landings; its walls are stone behind a painted facade, so you can dig from building to building. **Skywalks** on three tiers (y F + 10, F + 15, and F + 20 or a roof) cross the avenues and one alley, 3 wide with neon rails and 3 blocks of headroom. In the middle the **Moon Cheese Drop Well**: an open-sky 14 x 14 courtyard of neon rings round a white pad, walled in by neon facades, with four street-level exits (west, east, north, south). Under the main avenue runs a dead-level 3 x 3 **cyber-sewer** (conveyor-ready), with storm-grate ramps from the street at each end, a ladder grate halfway and side passages into the caves. Nine cyber props a half: three neon signs over the avenues, two AC units on the facades, two spinner cars on corners, a noodle kiosk on the cross street and one in the well. Each base sits behind a checkpoint wall with two 8-wide gates (on to the avenue and the cross street). Lights are glow crystals (CrystalGlow's budgeted pool) and painted neon: no extra lights. | Street grid, tenements, skywalks, the well, the sewer, the props, the checkpoint | Which landings are dens, lit windows, cheese on roofs, streets and in the well, the street bin (scrap) |
 | **The Showroom** | Not a themed arena but a **catalogue**: a flat lawn with a white exhibition hall on each team's side (`x` 23-58, `z` 6-108 for team 0; the same turned round for team 1). Walking in from the base you pass, in rows: one of every block on a plinth (water and lava in glass tanks), the 36 paint colours as a wall, every placed gizmo (the teleporter pair works; each team has a cannon, a crane and a bulldozer to use; the three sentries are blocks only outside the Menagerie), a launch bay on the hall's west edge (Angle Spring, Desk Fan, and a Scissor Grabber and a Sticky Hand on ledges over a Spring so you can throw cheese past them), a working Clothesline along the hall's east edge (a tall start post with steps up to a boarding platform, a low end post; pinned on by `Match` after the map is indexed, since a map's blocks cannot hold a line), every tool and thrown gizmo as a model, every gear piece, the ten carved props, and the ten Menagerie machines as statues. Every exhibit has a paper label, drawn from within 18 blocks. Two keepers' huts behind the hall are the dens; the usual caves, secrets and Moon Cheese pads are underneath and around it. One list drives it all: `Showroom.exhibits()` in `scripts/world/arenas/showroom.gd`. |
+| **The Prop Gallery** | A second catalogue, for the map pack's carved props: a white hall on each team's side (`x` 23-56, `z` 22-108 for team 0) with one row per pack arena, a sign naming the arena at the head of the row and its ten props on obsidian plinths, each with a paper label (drawn from within 14 blocks). The props are real carved blocks: chisel them, paint them or copy them with the Pantograph. Two keepers' huts behind the hall are the dens; caves, secrets and Moon Cheese pads as usual. One list drives it: `PropGallery.exhibits()` in `scripts/world/arenas/prop_gallery.gd` (room for 11 rows; later batches of the pack add rows). | Everything but the caves | Caves, secrets |
 | **Pinball Arcade** | A carpeted floor with three tall arcade cabinets per team. Each cabinet has a coin door into a room of coins, a stool up to the control panel, and a glowing screen. The two-ended pinball table in the middle stands 13 blocks up, with ramps from the floor, flippers, a drain hole (a quick way down), bumpers (wall springs that shove you), slingshots, a raised lane and glass rails. A claw machine holds plush toys and cheese. | Cabinets, the pinball table and everything on it, ramps, claw machine | Steel balls on the playfield (scrap), popcorn, cabinet coins, a bucket of tokens (scrap, cheese), gum, soda puddles |
+
+## The map pack (70 maps, in batches)
+
+The mega pack adds arenas in batches of five on `feat/70-map-mega-pack`. Each pack arena
+extends `PackArena` (`scripts/world/arenas/pack/pack_arena.gd`, itself an `ArenaKit`), so it
+gets the same pipeline, caves, secrets, Moon pads, mirroring and checks as the handmade ones,
+plus its own set of ten carved props.
+
+**Pack props are data, not code.** `PackProps` (`scripts/world/pack_props.gd`) reads batch
+files in `scripts/world/props/` (`pack_props_01.gd`, ...). Each file holds two constants:
+
+- `DEFS`: `prop_id -> [title, Vector3i size in blocks, shapes]`.
+- `SETS`: `arena_id -> [ten prop ids]` (a prop may be shared by two sets, e.g. `coffee_mug`).
+
+A shape is an array in microvoxel units (7 per block, origin at the prop's lowest corner);
+colours are `ArenaKit.PALETTE_NAMES` lowercased with `_` for spaces, or a material (`stone`,
+`brick`, `obsidian`, `dirt`, `grass`, `ice`), or `air` to cut:
+
+| Shape | Fields |
+|---|---|
+| `box` | `x0, y0, z0, x1, y1, z1, colour` (inclusive) |
+| `cyl` | `cx, cz, r, y0, y1, colour` (upright) |
+| `tube` | `cx, cz, r_out, r_in, y0, y1, colour` (upright ring) |
+| `xcyl` / `zcyl` | `cy, cz, r, x0, x1, colour` / `cx, cy, r, z0, z1, colour` (lying along x / z) |
+| `ball` | `cx, cy, cz, rx, ry, rz, colour` (ellipsoid) |
+| `rod` | `ax, ay, az, bx, by, bz, r, colour` (a thick line) |
+
+`PackProps.sculpt(id)` draws the shapes in order into a `MicroProps.Canvas`, so a pack prop
+is stamped, mirrored, chiselled and Pantograph-copied exactly like a library prop
+(`MicroProps.has / title / size_of / sculpt` fall back to `PackProps`). Every pack prop is
+also in the Free Build Sandbox (`Sandbox.PREFIX + "prop_" + id`) and in the Prop Gallery.
+
+**PackArena helpers.** `floor_and_riches(top)` (the floor, worm tunnels, buried cheese and
+scrap), `surface_cheese(spots, n)`, `dress_set(8)` (stamps 8 of the arena's ten props on open
+floor away from the base and the centre, never blocking a path: each needs an air ring and a
+solid floor), and `burrow_dens(theme, 2)` (two side dens under the floor with a door up).
+Call `burrow_dens` after `dress_set`.
+
+**Arena rules.** `Arenas.RULES` forces modifiers on a pack arena (`inside_house_cat_attack`
+always has Cat Attack); `Match` adds them when the arena is picked (not for a saved map file).
+`Arenas.core_ids()` / `pack_ids()` / `is_pack(id)` split the list.
+
+**Batch 1** (all fixed except the caves, shuffled props and dens):
+
+| Arena | What's there | Props |
+|---|---|---|
+| **Kitchen Counter: Toaster Wars** (`giant_kitchen_toaster`) | Speckled granite floor and a tiled backsplash. A run of wood cabinets with a toe-kick tunnel and dirt-plugged cubbies, two raised counter lanes with stairs and a wood bridge, a sunken sink full of water with ladders, a toaster with a ladder inside and an Angle Spring on top, and a cutting board. | mini toaster, butter dish, salt shaker, spice jar, cheese grater, mug, wooden spoon, bread loaf, clothespin anchor, sponge |
+| **Under the Bed** (`bedroom_underbed`) | Lavender carpet. A bed on posts: slats overhead, a mattress you climb by a long ramp, a quilt, the dark under-bed. Shoeboxes (one dirt-plugged) and dust-bunny balls. | dust bunnies, lost sneaker, rolled sock, shoebox, bedpost, alarm clock, desk lamp, plush bear, spring mousetrap, pillow-fort block |
+| **Living Room: Cat Attack** (`inside_house_cat_attack`) | Planks and a rug. A sofa with a cushion tunnel (dirt-plugged doors) and stairs up, a coffee table with a ladder, a conveyor lane across the room. **Cat Attack is always on.** | TV remote, coasters, slipper, tissue box, yarn ball, mug, collar bell, magazines, throw pillow, potted fern |
+| **Garden: Gnome Cannons** (`garden_gnome_cannon`) | A lawn in a wood fence. Three grass terraces round the centre, a trench and a stepped mound to the centre pad, a hollow gnome tower with a ladder, a deck and an Angle Spring cannon, terracotta pots and a hose. | gnome, terracotta pot, trowel, watering can, tomato, acorns, fence post, snail shell, seed packet, hose nozzle |
+| **Office Desk: Printer Pads** (`office_desk_printer`) | A teal cutting mat with a mint grid. Book stacks with ladders at each end, yellow sticky-note bridges between them, and a printer with stairs and an Angle Spring on top. | printer, stapler, tape dispenser, sticky notes, mug, paperclip cup, binder clip, pencil sharpener, desk calendar, origami rat |
+
+**Checks.** `pack_props`: every set has ten props, each known to `MicroProps` and the
+Sandbox, filled enough to read, within the Pantograph's 9 x 9 x 9, and stamping carved blocks.
+`pack_arenas`: each pack arena stamps at least 8 of its own props a half, then the eight
+all-arena tests run over the pack (`BW_PACK=id,id` to run only some); about 3.5 minutes for
+five maps. The core all-arena tests cover only `Arenas.core_ids()`, so they don't slow down
+as the pack grows. Still to come: batches 2-14 and the shared hazard modules (updrafts, timed
+sweepers, low-friction zones, gravity flips, rafts, rising liquid, conveyor floors).
 
 ## Checks
 

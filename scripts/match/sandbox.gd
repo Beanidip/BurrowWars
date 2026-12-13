@@ -101,7 +101,7 @@ static func _build() -> void:
 	_add("drop_bigmoon", "Celestial Moon Cheese", "pickup", MoonCheese.BIG, "Drop", "The big centre Moon Cheese, worth two. {place} drops one where you aim.")
 	_add("event_cat", "Cat's Paw", "event", "cat", "Call", "A cat's paw comes down where you aim, as in a Cat Attack. Stand clear.")
 	_add("event_meteor", "Meteor", "event", "meteor", "Call", "A meteor strikes where you aim, as in a Meteor Shower: it leaves a crater.")
-	for id: String in MicroProps.LIST:
+	for id: String in MicroProps.LIST.keys() + PackProps.ids():
 		_add("prop_" + id, MicroProps.title(id), "prop", id, "Stamp",
 			"A carved prop, %s blocks. {place} stamps it down in front of you, facing the way you look; the Pantograph can copy it." % _size_text(MicroProps.size_of(id, 0)))
 
@@ -215,7 +215,7 @@ static func prop_rot(look: Vector3) -> int:
 
 
 static func _prop(m: Match, rat: Rat, id: String, cell: Vector3i, look: Vector3) -> String:
-	if not MicroProps.LIST.has(id):
+	if not MicroProps.has(id):
 		return "Unknown prop"
 	var rot := prop_rot(look)
 	var origin := prop_origin(id, cell, rot)

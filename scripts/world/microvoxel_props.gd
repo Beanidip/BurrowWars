@@ -92,13 +92,20 @@ static var _cache: Dictionary = {}   # "id:rot" -> blocks() result
 static var _lock := Mutex.new()
 
 
+static func has(id: String) -> bool:
+	## A prop in this library or in the map pack's (PackProps).
+	return LIST.has(id) or PackProps.has(id)
+
+
 static func title(id: String) -> String:
-	return String((LIST[id] as Array)[0]) if LIST.has(id) else id
+	if LIST.has(id):
+		return String((LIST[id] as Array)[0])
+	return PackProps.title(id) if PackProps.has(id) else id
 
 
 static func size_of(id: String, rot := 0) -> Vector3i:
 	## Footprint in blocks after `rot` quarter turns.
-	var s: Vector3i = (LIST[id] as Array)[1]
+	var s: Vector3i = (LIST[id] as Array)[1] if LIST.has(id) else PackProps.size(id)
 	return Vector3i(s.z, s.y, s.x) if rot % 2 == 1 else s
 
 
@@ -140,6 +147,8 @@ static func stamp(world: VoxelWorld, id: String, origin: Vector3i, rot := 0) -> 
 
 
 static func sculpt(id: String) -> Canvas:
+	if not LIST.has(id):
+		return PackProps.sculpt(id)
 	var s: Vector3i = (LIST[id] as Array)[1]
 	var cv := Canvas.new(s)
 	match id:

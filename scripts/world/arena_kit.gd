@@ -96,7 +96,7 @@ func stamp_microvoxel_prop(prop_id: String, origin: Vector3i, rotation_steps := 
 	## 6 - mz). False (and nothing written) when it would cross into the other
 	## half, leave the world, or go past PROPS_PER_HALF (`force` skips the cap,
 	## for the lobby gallery).
-	if not MicroProps.LIST.has(prop_id):
+	if not MicroProps.has(prop_id):
 		return false
 	if not force and props.size() >= PROPS_PER_HALF:
 		return false

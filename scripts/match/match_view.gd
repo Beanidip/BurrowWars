@@ -83,6 +83,8 @@ func _ready() -> void:
 		_gallery_labels()
 	elif String(m.settings.get("arena", "")) == Showroom.ID and String(m.settings.get("map_file", "")) == "":
 		_showroom()
+	elif String(m.settings.get("arena", "")) == PropGallery.ID and String(m.settings.get("map_file", "")) == "":
+		_prop_gallery()
 
 
 func _process(delta: float) -> void:
@@ -195,6 +197,7 @@ static func express_material() -> Material:
 
 
 const Showroom := preload("res://scripts/world/arenas/showroom.gd")
+const PropGallery := preload("res://scripts/world/arenas/prop_gallery.gd")
 const CONFETTI := [Color(0.95, 0.35, 0.55), Color(0.3, 0.75, 0.95), Color(1.0, 0.85, 0.25), Color(0.45, 0.85, 0.45), Color(0.98, 0.98, 0.94)]
 
 
@@ -369,6 +372,19 @@ func _showroom() -> void:
 				(mi as GeometryInstance3D).visibility_range_end = Showroom.LABEL_FAR * 2.0
 				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	machines.free()
+
+
+func _prop_gallery() -> void:
+	## The Prop Gallery arena: a paper label over every carved prop and a sign
+	## at the head of each arena's row, in both halves. The props themselves
+	## are blocks (stamped by the arena), so only the labels are added here.
+	var hall := Node3D.new()
+	hall.name = "PropGallery"
+	add_child(hall)
+	for e: Dictionary in PropGallery.exhibits():
+		var at: Vector3 = Showroom.label_at(e)
+		for side in 2:
+			_gallery_label(Showroom.turned(at) if side == 1 else at, String(e["name"]), 34 if e["t"] == "sign" else 30, PropGallery.LABEL_FAR, hall)
 
 
 func _showroom_tool(id: String, team: int) -> Node3D:

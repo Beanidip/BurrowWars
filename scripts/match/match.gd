@@ -212,6 +212,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	free_mode = settings.get("mode", "race") == "free" or lobby   # everything is free in the lobby too
 	scrap_race = settings.get("mode", "race") == "scrap"
 	mutators = Mutators.clean(settings.get("mutators", []))
+	if not lobby and Arenas.has(String(settings.get("arena", ""))) and String(settings.get("map_file", "")) == "":
+		mutators = Mutators.clean(mutators + Arenas.forced_mutators(String(settings["arena"])))   # (an arena's own rules)
 	infinite = bool(settings.get("infinite", false)) and not lobby
 	infinite_next = lobby and bool(settings.get("infinite", false))
 	goal = int(settings.get("goal", 8))

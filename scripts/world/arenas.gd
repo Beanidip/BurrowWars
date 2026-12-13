@@ -37,8 +37,20 @@ const LIST := [
 	["the_office_desk", "The Office Desk", preload("res://scripts/world/arenas/the_office_desk.gd")],
 	["blade_rat_city", "Blade-Rat City", preload("res://scripts/world/arenas/blade_rat_city.gd")],
 	["showroom", "The Showroom (one of everything)", preload("res://scripts/world/arenas/showroom.gd")],
+	["prop_gallery", "The Prop Gallery (every map-pack prop)", preload("res://scripts/world/arenas/prop_gallery.gd")],
+	# the map pack (scripts/world/arenas/pack/; their carved props: PackProps)
+	["giant_kitchen_toaster", "Kitchen Counter: Toaster Wars", preload("res://scripts/world/arenas/pack/giant_kitchen_toaster.gd")],
+	["bedroom_underbed", "Under the Bed", preload("res://scripts/world/arenas/pack/bedroom_underbed.gd")],
+	["inside_house_cat_attack", "Living Room: Cat Attack", preload("res://scripts/world/arenas/pack/inside_house_cat_attack.gd")],
+	["garden_gnome_cannon", "Garden: Gnome Cannons", preload("res://scripts/world/arenas/pack/garden_gnome_cannon.gd")],
+	["office_desk_printer", "Office Desk: Printer Pads", preload("res://scripts/world/arenas/pack/office_desk_printer.gd")],
 ]
 const NIGHT := ["blade_rat_city"]   # arenas played at night (GameSession: indigo sky, teal haze, moonlight)
+## Modifiers an arena always plays with, whatever was ticked in Game Setup
+## (Match.setup adds them).
+const RULES := {
+	"inside_house_cat_attack": ["cat_attack"],
+}
 
 const MIN_SCRAP_HALF := 60          # scrap blocks per half at least (a Scrap Race needs plenty)
 const NEST_SLOTS := 10              # Menagerie: nest sites offered round the far base
@@ -53,6 +65,33 @@ static func ids() -> Array[String]:
 	var out: Array[String] = []
 	for a: Array in LIST:
 		out.append(String(a[0]))
+	return out
+
+
+static func core_ids() -> Array[String]:
+	## The fifteen handmade arenas, the Showroom and the Prop Gallery (not the map pack).
+	var out: Array[String] = []
+	for id in ids():
+		if not is_pack(id):
+			out.append(id)
+	return out
+
+
+static func pack_ids() -> Array[String]:
+	var out: Array[String] = []
+	for id in ids():
+		if is_pack(id):
+			out.append(id)
+	return out
+
+
+static func is_pack(id: String) -> bool:
+	return not PackProps.set_of(id).is_empty()
+
+
+static func forced_mutators(id: String) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(RULES.get(id, []))
 	return out
 
 

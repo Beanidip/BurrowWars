@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - 70-map mega pack, batch 1 (`feat/70-map-mega-pack`, 2026-12-13)
+
+| Change | Files |
+|---|---|
+| Five new arenas: **Kitchen Counter: Toaster Wars**, **Under the Bed**, **Living Room: Cat Attack** (Cat Attack always on), **Garden: Gnome Cannons**, **Office Desk: Printer Pads**, each with ten carved props of its own (49 props, the mug shared) | `scripts/world/arenas/pack/*.gd`, `scripts/world/props/pack_props_01.gd`, `scripts/world/arenas.gd` |
+| Data-driven carved props: a prop is a list of shapes (box, cylinder, tube, ball, rod) in microvoxels, so the pack's 700 props need no code each; they stamp, mirror, chisel and copy like the library props and are in the Free Build Sandbox | `scripts/world/pack_props.gd`, `scripts/world/microvoxel_props.gd`, `scripts/world/arena_kit.gd`, `scripts/match/sandbox.gd` |
+| New arena **The Prop Gallery**: every map-pack prop on a labelled plinth, one row per arena | `scripts/world/arenas/prop_gallery.gd`, `scripts/match/match_view.gd` |
+| Arenas can force modifiers (`Arenas.RULES`) | `scripts/world/arenas.gd`, `scripts/match/match.gd` |
+| Tests: `pack_props`, `pack_arenas` (every all-arena check over the pack); the core arena tests now cover the 17 core arenas | `tests/test_runner.gd` |
+
 ## Unreleased - feature and balance pass (`a1-sauce`, 2026-12-13)
 
 | Change | Files |

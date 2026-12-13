@@ -17,7 +17,7 @@ Other docs, linked rather than copied here:
 | `docs/CONTROLS.md` | Every control, the HUD explained, with screenshots from `tests/dev/guide_shots.gd` |
 | `docs/GAME_DESIGN.md` | Rules as implemented: modes, Extras, Modifiers, hats, results screen, gear |
 | `docs/MECHANICAL_MENAGERIE.md` | The co-op mode in full: roster, raids, tools, sentries, architecture |
-| `docs/ARENAS.md` | The fifteen themed arenas and the Showroom, how they are built and checked |
+| `docs/ARENAS.md` | The fifteen themed arenas, the Showroom, the Prop Gallery and the map pack: how they are built and checked |
 | `docs/BALANCE.md` / `docs/balance.csv` | Every tunable number and where it lives |
 | `docs/HUD_MESSAGES.md` | Every text that can appear on the top-right sticky note |
 | `docs/KNOWN_ISSUES.md` | Honest list of rough edges |
@@ -458,7 +458,11 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 - Themed arenas: `Arenas.LIST` (`scripts/world/arenas.gd`) maps an id to a name and a script in
   `scripts/world/arenas/`: `house`, `garden`, `sewer`, `ocean`, `dumpster`, `kitchen`, `basement`,
   `cabin`, `mushroom`, `pinball`, `rat_metropolis`, `cheese_moon`, `the_bedroom`,
-  `the_office_desk`, `blade_rat_city`, `showroom` (16: fifteen themed arenas and the Showroom, see below). Each script `extends ArenaKit` and overrides `build()` (team 0's
+  `the_office_desk`, `blade_rat_city`, `showroom`, `prop_gallery` (17 core: fifteen themed arenas,
+  the Showroom and the Prop Gallery), then the **map pack** (`scripts/world/arenas/pack/`,
+  `PackArena`; batch 1: `giant_kitchen_toaster`, `bedroom_underbed`, `inside_house_cat_attack`,
+  `garden_gnome_cannon`, `office_desk_printer`). Pack props are data (`PackProps`,
+  `scripts/world/props/pack_props_NN.gd`); `Arenas.RULES` forces modifiers per arena. Each script `extends ArenaKit` and overrides `build()` (team 0's
   half only; writes at `x >= HALF` are ignored) and optionally `extra_resources()`,
   `cave_top()`, `cave_links()`. `Arenas.generate` then stamps the bases, tops up cheese and scrap,
   mirrors the half, seals liquids and (Menagerie) picks the colony corner and up to
@@ -1608,10 +1612,15 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 (`arenas_fair_and_connected`, `arenas_menagerie_both_bases`, `arenas_carriers_get_home`,
 `arenas_riches_and_caves`, `arenas_rat_secrets`, `arena_cave_networks`,
 `arena_microvoxel_props`, `arena_moon_pads`) pick it up; `arenas_fair_and_connected` also
-checks the count (`Arenas.ids().size()`), and the smoke test the dropdown. Leave the column at
+checks the core count (`Arenas.core_ids().size()`), and the smoke test the dropdown. Leave the column at
 (63, 63) open to the sky; name the arena's own drains or holes in `cave_links()`; give it a
 biome mix in `ArenaKit.BIOME_WEIGHTS`. Check with `arena_check`, `arena_secrets`, `arena_stats`
 and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
+**Map-pack arena:** extend `PackArena` in `scripts/world/arenas/pack/<id>.gd`, add its ten
+props to a `scripts/world/props/pack_props_NN.gd` (`DEFS` shapes + `SETS[id]`; a new file goes
+in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, call
+`dress_set()` then `burrow_dens()`, and run `pack_props` and `BW_PACK=<id>` `pack_arenas`
+(`docs/ARENAS.md` "The map pack"). Forced modifiers go in `Arenas.RULES`.
 **Carved prop:** sculpt it in `MicroProps.sculpt` (a `Canvas` of 7x7x7 cells per block), add
 `[title, size]` to `MicroProps.LIST` (keep it within 9 x 9 x 9), and place it with `dress`;
 `microvoxel_prop_library` and `arena_microvoxel_props` cover it.
@@ -1819,6 +1828,12 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 | Windows exe v2.3.0; `main` updated; `legacy-build` backup | `build/`, origin branches | `119f2d9` |
 
 ### 6.4 In progress / verify
+
+- **70-map mega pack** on `feat/70-map-mega-pack` (cut from `a1-sauce` at `69509b4`, not merged
+  back): batch 1 (five arenas, 49 props, the Prop Gallery) is done and checked with `pack_props`
+  and `pack_arenas`. Next: batches 2-14 (five maps each, a commit per batch), the shared hazard
+  modules, then a summary table of all 70. Spec: the user's pasted mega-pack prompt; see
+  `docs/ARENAS.md` "The map pack".
 
 - **Before the next production push** (the developer wants `a1-sauce` on `main` soon): the full
   gate has not run on the merged `a1-sauce`. Only `tools/check.sh --fast` (1,626 checks, 0 failed)
