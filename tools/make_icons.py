@@ -235,13 +235,13 @@ def _(i):
 
 @icon("impulse")
 def _(i):
-    # a blue grenade puck with rings of push coming off it
-    i.disc(8, 9, 4.2, BLUE)
-    i.rect(4, 8, 12, 9, BLUE_L)
-    i.disc(8, 4.5, 1.2, WHITE)
+    # a blue rubber bouncy ball with a band of tape and a paperclip pull ring, push rings off it
+    i.disc(8, 9.5, 4.4, BLUE); i.disc(7, 8.5, 1.6, BLUE_L)
+    i.rect(4, 9, 12, 10, (236, 222, 170))
+    i.rect(8, 4, 8, 5, STEEL); i.pts([(7, 2), (8, 2), (9, 2), (7, 3), (9, 3)], STEEL_L)
     i.pts([(1, 6), (0, 8), (0, 10), (1, 12)], BLUE_L)
     i.pts([(14, 6), (15, 8), (15, 10), (14, 12)], BLUE_L)
-    i.pts([(3, 2), (12, 2), (2, 15), (13, 15)], STEEL_L)
+
 
 @icon("sticky")
 def _(i):
@@ -341,70 +341,74 @@ def _(i):
 # ---------------------------------------------------------------- siege
 @icon("cannon")
 def _(i):
-    i.line(4, 9, 12, 3, STEEL_D); i.line(4, 8, 12, 2, STEEL); i.line(5, 9, 13, 3, STEEL_D)
-    i.rect(12, 1, 14, 3, STEEL_D)
-    i.rect(2, 9, 11, 11, WOOD)
-    i.disc(4.5, 12.5, 2.4, GREY); i.disc(10.5, 12.5, 2.4, GREY)
-    i.put(4, 12, STEEL_L); i.put(10, 12, STEEL_L)
+    # a paper-towel-tube barrel with rubber bands, on a red matchbox with bottle-cap wheels
+    TUBE = (204, 164, 112); TUBE_D = (164, 122, 76); BAND = (210, 106, 86)
+    i.line(4, 8, 12, 3, TUBE_D); i.line(4, 7, 12, 2, TUBE); i.line(5, 8, 13, 3, TUBE_D); i.line(5, 7, 13, 2, TUBE)
+    i.rect(12, 1, 14, 3, (236, 222, 170)); i.put(13, 2, O)
+    i.pts([(7, 5), (7, 6), (8, 5), (10, 3), (10, 4), (11, 3)], BAND)
+    i.pts([(3, 8), (3, 7), (2, 6)], WHITE); i.put(2, 5, RED)
+    i.rect(2, 9, 12, 11, RED); i.rect(4, 10, 10, 10, WHITE)
+    i.disc(4.5, 12.8, 2.2, STEEL_L); i.disc(4.5, 12.8, 1.4, GREEN_D)
+    i.disc(10.5, 12.8, 2.2, STEEL_L); i.disc(10.5, 12.8, 1.4, GREEN_D)
+
 
 @icon("crane")
 def _(i):
-    i.rect(3, 2, 4, 14, YEL_D)
-    i.line(4, 2, 12, 2, YEL)
-    i.rect(1, 13, 7, 14, WOOD_D)
-    i.line(12, 3, 12, 8, BLACK)
-    i.disc(12, 10.5, 2.4, STEEL_D)
-    i.put(11, 9, STEEL_L)
+    # a popsicle-stick crane on a cereal box, a binder clip at the tip, a foil ball
+    STICK = (230, 200, 134)
+    i.rect(3, 2, 4, 12, STICK)
+    i.pts([(5, 5), (5, 8), (5, 11)], RED)
+    i.line(3, 2, 12, 2, STICK); i.rect(1, 1, 2, 3, PINK)
+    i.rect(11, 2, 13, 4, BLACK); i.put(12, 1, STEEL_L)
+    i.line(12, 5, 12, 8, (200, 172, 118))
+    i.disc(12, 10.5, 2.4, STEEL); i.put(11, 9, STEEL_L)
+    i.rect(1, 12, 7, 14, YEL); i.rect(1, 13, 7, 13, RED)
+
 
 @icon("dozer")
 def _(i):
-    i.rect(4, 5, 11, 10, YEL)
-    i.rect(6, 3, 10, 5, YEL_D)
-    i.rect(7, 4, 9, 4, ICE)              # cab window
-    i.rect(3, 10, 12, 13, BLACK)
-    i.pts([(5, 11), (8, 11), (11, 11)], GREY)
-    i.rect(12, 5, 14, 13, STEEL)         # the blade
-    i.rect(14, 5, 14, 13, STEEL_D)
+    # a matchbox dozer with an eraser cab on rubber-band tracks, pushing a tin lid
+    i.rect(3, 6, 11, 10, RED); i.rect(5, 7, 9, 9, WHITE)
+    i.rect(5, 2, 9, 6, PINK); i.rect(6, 3, 8, 4, ICE)
+    i.rect(10, 1, 10, 5, WHITE); i.put(10, 3, RED)
+    i.rect(2, 10, 12, 13, (210, 106, 86))
+    i.pts([(4, 11), (7, 11), (10, 11)], STEEL_L)
+    i.rect(12, 4, 14, 13, STEEL); i.rect(14, 4, 14, 13, STEEL_D); i.rect(12, 4, 14, 4, (236, 222, 170))
+
 
 # ---------------------------------------------------------------- gear
 @icon("jetpack")
 def _(i):
-    i.rect(3, 2, 6, 10, STEEL)
-    i.rect(9, 2, 12, 10, STEEL)
-    i.rect(3, 2, 6, 3, RED); i.rect(9, 2, 12, 3, RED)
-    i.rect(7, 4, 8, 8, WOOD_D)           # straps
-    i.rect(4, 11, 5, 11, STEEL_D); i.rect(10, 11, 11, 11, STEEL_D)
-    i.pts([(4, 12), (5, 12), (10, 12), (11, 12), (4, 13), (11, 13)], ORANGE)
-    i.pts([(5, 13), (10, 13), (4, 14), (11, 14)], YEL)
+    # two purple glue sticks banded to a card scrap, tissue-paper flames
+    GLUE = (150, 112, 200); GLUE_D = (110, 80, 160); KR = (190, 146, 96)
+    i.rect(2, 2, 13, 11, KR)
+    i.rect(3, 3, 6, 10, GLUE); i.rect(9, 3, 12, 10, GLUE); i.rect(6, 3, 6, 10, GLUE_D); i.rect(12, 3, 12, 10, GLUE_D)
+    i.rect(3, 2, 6, 3, WHITE); i.rect(9, 2, 12, 3, WHITE)
+    i.line(2, 5, 13, 9, (210, 150, 110)); i.line(2, 9, 13, 5, (210, 150, 110))
+    i.rect(4, 11, 5, 12, WHITE); i.rect(10, 11, 11, 12, WHITE)
+    i.pts([(4, 13), (5, 13), (4, 14), (10, 13), (11, 13), (11, 14)], ORANGE); i.pts([(5, 14), (10, 14)], YEL)
+
 
 @icon("shield")
 def _(i):
-    # the Rat Knight Shield: a steel-rimmed heater shield with a cheese crest
-    rows = {2: (3, 12), 3: (3, 12), 4: (3, 12), 5: (3, 12), 6: (3, 12), 7: (3, 12), 8: (3, 12),
-            9: (4, 11), 10: (4, 11), 11: (5, 10), 12: (6, 9), 13: (7, 8)}
-    for y, (x0, x1) in rows.items():
-        i.rect(x0, y, x1, y, STEEL_D)
-        if x1 - x0 > 1 and 2 < y < 13:
-            i.rect(x0 + 1, y, x1 - 1, y, BLUE if y < 8 else BLUE_D)
-    i.rect(4, 3, 11, 3, STEEL_L)              # light along the top edge
-    i.rect(7, 3, 8, 12, STEEL)                # the centre band
-    i.rect(6, 5, 9, 7, YEL)                   # cheese crest
-    i.pts([(6, 5), (9, 7)], YEL_D)
-    i.pts([(7, 6)], YEL_D)
+    # a paper plate shield: fluted rim, a marker stripe, a brass fastener, tape patches
+    PLATE = (246, 244, 236); RIM = (214, 208, 192)
+    i.disc(8, 8, 7, RIM); i.disc(8, 8, 5.6, PLATE)
+    i.line(3, 6, 13, 5, BLUE); i.line(3, 7, 13, 6, BLUE)
+    i.disc(8, 8.5, 1.3, YEL_D)
+    i.pts([(4, 11), (5, 11), (11, 3), (12, 3)], (236, 222, 170))
+
 
 @icon("bubbles")
 def _(i):
-    # a shoe stepping onto a bubble
-    i.disc(8, 11.5, 3.6, BLUE_L)
-    i.disc(8, 11.5, 2.6, ICE_L)
-    i.pts([(6, 10), (7, 9)], WHITE)
-    i.rect(3, 4, 10, 7, RED)                   # the shoe
-    i.rect(3, 4, 5, 2, RED)
-    i.rect(3, 2, 5, 3, RED)
-    i.rect(3, 7, 11, 8, WHITE)                 # its sole
-    i.pts([(4, 5), (6, 5)], WHITE)             # laces
-    i.disc(13, 4, 1.4, BLUE_L); i.put(12, 3, WHITE)
-    i.disc(13.5, 8.5, 0.9, BLUE_L)
+    # pink eraser soles with rubber bands, a pipe-cleaner wand and a bubble
+    i.rect(1, 11, 6, 14, PINK); i.rect(9, 11, 14, 14, PINK)
+    i.rect(2, 11, 2, 14, (210, 150, 110)); i.rect(5, 11, 5, 14, (210, 150, 110))
+    i.rect(10, 11, 10, 14, (210, 150, 110)); i.rect(13, 11, 13, 14, (210, 150, 110))
+    i.pts([(7, 9), (7, 8), (8, 7), (8, 6)], BLUE_L)
+    i.pts([(7, 3), (8, 2), (9, 3), (9, 4), (8, 5), (7, 4)], BLUE_L)
+    i.disc(12.5, 3.5, 2.2, ICE); i.put(12, 2, ICE_L)
+
 
 # ---------------------------------------------------------------- tools
 @icon("chisel")
@@ -508,16 +512,13 @@ def _(i):
 
 @icon("magnet")
 def _(i):
-    # a red horseshoe magnet with steel tips, pulling a scrap flake
-    for x in (2, 3, 10, 11):
-        i.rect(x, 2, x, 9, RED)
-    i.rect(2, 9, 6, 12, RED); i.rect(8, 9, 11, 12, RED)
-    i.rect(3, 12, 5, 13, RED); i.rect(9, 12, 11, 13, RED)   # the bend
-    i.rect(4, 11, 10, 13, RED)
-    i.rect(2, 2, 3, 3, STEEL_L); i.rect(10, 2, 11, 3, STEEL_L)   # the poles
-    i.rect(2, 4, 3, 4, RED_D); i.rect(10, 4, 11, 4, RED_D)
-    i.pts([(6, 0), (7, 1), (6, 2)], SCRAP)       # a flake flying in
-    i.pts([(5, 1), (8, 1)], STEEL_L)
+    # a red horseshoe magnet taped to a pencil, paperclips stuck to its tips
+    i.rect(3, 2, 5, 9, RED); i.rect(10, 2, 12, 9, RED); i.rect(3, 8, 12, 10, RED)
+    i.rect(3, 1, 5, 2, STEEL_L); i.rect(10, 1, 12, 2, STEEL_L)
+    i.rect(7, 10, 8, 14, YEL); i.rect(7, 15, 8, 15, PINK)
+    i.rect(6, 10, 9, 11, (236, 222, 170))
+    i.pts([(1, 0), (2, 0), (1, 1), (13, 0), (14, 0), (14, 1)], STEEL)
+
 
 # ---------------------------------------------------------------- menu buttons
 @icon("online")

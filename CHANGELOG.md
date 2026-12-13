@@ -13,6 +13,12 @@
   blister-pack window, bent tin-lid blade), Impulse Grenade (blue rubber ball, tape band,
   paperclip pull ring), Mobile TNT (twine bands, paper wick), Scrap Sentry (tape dispenser),
   Glue Sentry (school glue bottle). Shapes and hitboxes are unchanged.
+- Held props: the Scissor Grabber shows its popsicle-stick accordion with brass pivots and a
+  binder-clip claw, the Sticky-Hand a twine spool and a pink rubber hand, the pitfall a
+  matchbox with its tray slid out.
+- Workshop and HUD icons redrawn to match: cannon, crane, bulldozer, Impulse Grenade, Scrap and
+  Glue Sentries, jetpack, shield, Bubble Shoes, Grapple Gloves, magnet
+  (`tools/make_icons.py`, `tools/make_mm_icons.py`).
 - Inventory and plan for the rest of the pass: `docs/PRINTER_STYLE_PASS.md`.
 
 ## Unreleased - speed-hack check (`fix/speed-budget`, 2026-12-13)

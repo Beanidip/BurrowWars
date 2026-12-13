@@ -146,9 +146,11 @@ into one mesh per mob as they are now. Eyes keep the current emissive glow, with
   and art supplies improvised diy stuff").
 - Gizmos: cannon, crane, dozer (`MachineModels`, shared world + paw), grenade, Mobile TNT
   stick, Scrap and Glue sentries: done in the same look.
-- Not done yet: moving the conveyor, ladder, white-out and wind-up shapes into shared lists;
-  the small touch-ups (grabber pivots, sticky-hand translucency, glue rim, squeaker felt,
-  pitfall matchbox prop); Workshop icons for the rebuilt gizmos.
+- Held grabber, sticky hand and pitfall props: done. Icons for every rebuilt gizmo and gear
+  item: done.
+- Not done yet: moving the conveyor, ladder, white-out and wind-up shapes into shared lists
+  (they already look right; this is only to stop the two copies drifting); the world-side
+  touch-ups (glue trap rim, squeaker felt pad). Mobs: on hold.
 
 ## Decisions (2026-12-13)
 

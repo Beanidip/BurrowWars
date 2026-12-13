@@ -80,8 +80,8 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"spring": _model(root, Blocks.SPRING)
 		"aspring": _model(root, Blocks.ASPRING_ZN)
 		"fan": _model(root, Blocks.FAN_ZN)
-		"grabber": _model(root, Blocks.GRAB_ZN)
-		"stickyhand": _model(root, Blocks.HAND_ZN)
+		"grabber": _grabber(root)
+		"stickyhand": _stickyhand(root)
 		"catapult": _model(root, Blocks.CLIP_ZN)
 		"tape": _tape(root)
 		"wallspring": _model(root, Blocks.WALL_SPRING)
@@ -428,13 +428,45 @@ static func _grenade(r: Node3D, c: Color) -> void:
 	spark.name = "Spark"
 
 
+static func _grabber(r: Node3D) -> void:
+	# the Scissor Grabber folded for carrying: a kraft base, a popsicle-stick
+	# accordion arm with brass-fastener pivots, a binder-clip claw on the end
+	ToolModels.box(r, Vector3(0.08, 0.025, 0.08), Vector3(0, 0.0125, 0), KRAFT)
+	for k in 4:
+		var y := 0.04 + k * 0.03
+		ToolModels.box(r, Vector3(0.008, 0.042, 0.01), Vector3(0, y, 0), MachineModels.POPSICLE, Vector3(0, 0, 0.75))
+		ToolModels.box(r, Vector3(0.008, 0.042, 0.01), Vector3(0, y, 0.006), MachineModels.POPSICLE, Vector3(0, 0, -0.75))
+		ToolModels.cyl(r, 0.006, 0.02, Vector3(0, y, 0.002), MachineModels.BRASS, Vector3(PI / 2, 0, 0))
+	ToolModels.box(r, Vector3(0.05, 0.03, 0.03), Vector3(0, 0.17, 0), MachineModels.CLIP_BLACK)
+	for x in [-0.02, 0.02]:
+		ToolModels.box(r, Vector3(0.004, 0.03, 0.004), Vector3(x, 0.2, 0), STEEL, Vector3(0, 0, x * 12.0))
+
+
+static func _stickyhand(r: Node3D) -> void:
+	# the Sticky-Hand Snatcher: a twine spool on a kraft base and a stretchy
+	# pink rubber hand flung out on its band
+	ToolModels.box(r, Vector3(0.08, 0.025, 0.08), Vector3(0, 0.0125, 0), KRAFT)
+	ToolModels.cyl(r, 0.03, 0.04, Vector3(0, 0.05, 0), MachineModels.TWINE, Vector3(0, 0, PI / 2))
+	ToolModels.cyl(r, 0.034, 0.006, Vector3(-0.022, 0.05, 0), KRAFT_DARK, Vector3(0, 0, PI / 2))
+	ToolModels.cyl(r, 0.034, 0.006, Vector3(0.022, 0.05, 0), KRAFT_DARK, Vector3(0, 0, PI / 2))
+	var pink := Color(1.0, 0.45, 0.62, 0.8)
+	ToolModels.box(r, Vector3(0.006, 0.08, 0.006), Vector3(0.0, 0.11, -0.01), pink, Vector3(-0.4, 0, 0))
+	ToolModels.box(r, Vector3(0.05, 0.04, 0.012), Vector3(0, 0.16, -0.03), pink)          # palm
+	for i in 4:
+		ToolModels.box(r, Vector3(0.009, 0.03, 0.01), Vector3(-0.018 + i * 0.012, 0.192, -0.03), pink, Vector3(0, 0, (i - 1.5) * 0.18))
+	ToolModels.box(r, Vector3(0.01, 0.025, 0.01), Vector3(0.032, 0.16, -0.03), pink, Vector3(0, 0, -0.9))
+
+
 static func _pitfall(r: Node3D, team: int) -> void:
-	# a trapdoor: a kraft lid with a hinge over a dark hole
-	ToolModels.box(r, Vector3(0.11, 0.01, 0.11), Vector3(0, 0.005, 0), INK)
-	ToolModels.box(r, Vector3(0.09, 0.008, 0.09), Vector3(0.006, 0.03, 0), KRAFT, Vector3(0, 0, 0.45))
-	ToolModels.box(r, Vector3(0.012, 0.012, 0.09), Vector3(-0.046, 0.012, 0), UiKit.team_ink(team))
-
-
+	# a matchbox trapdoor: the red sleeve with its label and brown striker, the
+	# tray slid half out to show the dark drop inside, a team tape tab to pull
+	r = _face_you(r)
+	ToolModels.box(r, Vector3(0.1, 0.03, 0.07), Vector3(0, 0.015, 0.02), MachineModels.MATCH_RED)
+	ToolModels.box(r, Vector3(0.07, 0.031, 0.04), Vector3(0, 0.015, 0.02), MachineModels.LABEL)
+	ToolModels.box(r, Vector3(0.101, 0.02, 0.012), Vector3(0, 0.015, 0.05), MachineModels.STRIKER)
+	ToolModels.box(r, Vector3(0.094, 0.026, 0.06), Vector3(0, 0.014, -0.04), KRAFT)   # the tray
+	ToolModels.box(r, Vector3(0.08, 0.004, 0.05), Vector3(0, 0.026, -0.04), INK)      # the dark hole
+	ToolModels.box(r, Vector3(0.03, 0.006, 0.02), Vector3(0, 0.02, -0.075), UiKit.team_ink(team))
 
 
 static func _windup(r: Node3D) -> void:
