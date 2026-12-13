@@ -2569,7 +2569,7 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 	if not lobby:
 		tally(rat, "bonks")
 		tally(target, "bonked")
-	target.vel = (dir * 7.0 + Vector3(0, 5.0, 0)) * launch_power()
+	target.vel = (dir * Config.BONK_PUSH + Vector3(0, Config.BONK_POP, 0)) * launch_power()
 	# a Vault Save: the raider caught mid-heist in your base flies twice as far
 	var save := not lobby and not free_mode and target.raid_t > 0.0 and in_base(target, rat.team)
 	if save:

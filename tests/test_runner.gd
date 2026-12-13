@@ -5943,6 +5943,15 @@ func test_sixteen_a_side() -> void:
 	var size := var_to_bytes(quiet).size()
 	check(not quiet.has("ro"), "names stay home while nobody changes")
 	check(size < 1400, "a 32-rat snapshot is small (%d bytes; it was about 4900)" % size)
+	for k: String in ["mk", "mc", "sh", "st", "wd", "tp", "em", "lt", "bl"]:
+		check(not quiet.has(k), "an empty or idle '%s' stays off the wire" % k)
+	m.bell_cd[1] = 4.0
+	m.markers.append({"pos": Vector3.ZERO, "text": "x", "team": 0, "ttl": 1.0})
+	var busy := ns._snapshot()
+	check(busy.has("bl") and busy.has("mk"), "a resting bell and a marker go out")
+	check(not NetServer.team_only(quiet, 1).has("mk"), "the team filter adds no empty marker list")
+	m.bell_cd[1] = 0.0
+	m.markers.clear()
 	m.rats[5].display_name = "Newcomer"
 	var changed := ns._snapshot()
 	check(changed.has("ro") and String(changed["ro"][m.rats[5].id]) == "Newcomer", "a new name goes out straight away")
@@ -16864,6 +16873,24 @@ func test_vault_bell() -> void:
 	var far := m.spawn_rat(1, "scout", false)
 	far.position = Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND + 8, VoxelWorld.SZ * 0.5)
 	check(m.bell_in_reach(d), "a defender beside the bell can reach it")
+	# the context card names it when you look at it
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = d
+	add_child(ctl)
+	var look := Match.bell_pos(0) + Vector3(0, 0.3, 0) - d.eye()
+	ctl.yaw = atan2(-look.x, -look.z)
+	ctl.pitch = asin(clampf(look.normalized().y, -1.0, 1.0))
+	ctl.aim = {}
+	var h := Hud.new()
+	h.m = m
+	h.rat = d
+	h.ctl = ctl
+	var pill := h.action_pill()
+	check(ctl.bell_ahead() and pill.size() == 3 and String(pill[1]) == "Ring the bell", "looking at it: the card says Ring the bell (%s)" % str(pill))
+	ctl.yaw += PI
+	check(not ctl.bell_ahead() and (h.action_pill().is_empty() or String(h.action_pill()[1]) != "Ring the bell"), "looking away: it doesn't")
+	ctl.yaw -= PI
 	check(m.ring_bell(d) == "" and seen.has("bell_ding") and not seen.has("bell_alarm"), "no enemy near: a ding")
 	check(m.bell_cd[0] == 0.0 and d.turf_t == 0.0 and m.markers.is_empty(), "a ding costs nothing and gives nothing")
 	# an enemy walks into the base
@@ -16881,6 +16908,8 @@ func test_vault_bell() -> void:
 	# again at once: a ding and a recharge note, nothing more
 	d.bonk_cd = 0.0
 	d.turf_t = 0.0
+	pill = h.action_pill()
+	check(pill.size() == 3 and String(pill[1]).begins_with("Bell resting"), "resting with an intruder about: the card says so (%s)" % str(pill))
 	check(m.ring_bell(d).begins_with("Bell recharging") and d.turf_t == 0.0, "a resting bell only dings")
 	for i in int((Config.BELL_COOLDOWN + 0.2) / DT):
 		m.step(DT)
@@ -16888,6 +16917,8 @@ func test_vault_bell() -> void:
 	# out of reach, and the other team's bell
 	d.position = a + Vector3(6, 0, 0)
 	check(not m.bell_in_reach(d), "too far to ring")
+	h.free()
+	ctl.queue_free()
 	var m2 := new_match({"mode": "menagerie"})
 	check(not m2.bells_on(), "no bells in the Menagerie")
 	m2.queue_free()
@@ -16975,6 +17006,23 @@ func test_paper_blizzard() -> void:
 			bad += 1
 	check(laid > 50 and bad == 0 and m.office.snow.size() <= Config.BLIZZARD_MAX, "a pass lays %d, never stacked or on bases and liquids" % laid)
 	check(m.world.get_cell(belt) == Blocks.CONV_XP, "the belt is still there")
+	# a real pass is spread over ticks: no single tick lays more than PER_TICK drifts
+	for cell: Vector3i in m.office.snow.keys():
+		m.world.set_block(cell, Blocks.AIR)
+	m.office.snow.clear()
+	m.office.start_blizzard()
+	var ticks := 0
+	var most := 0
+	var before := 0
+	for i in int((Config.BLIZZARD_WARN + 5.0) / DT):
+		m.office.step(DT)
+		var now := m.office.snow.size()
+		if now > before:
+			ticks += 1
+			most = maxi(most, now - before)
+		before = now
+	check(ticks >= 3 and most <= Config.BLIZZARD_PER_TICK * 4, "the snow settles over %d ticks, at most %d blocks a tick" % [ticks, most])
+	check(before > 50 and before <= Config.BLIZZARD_PER_PASS and not m.office.settling(), "the whole pass lands (%d)" % before)
 	m.world.set_block(belt + Vector3i(0, 1, 0), Blocks.PAPER_SNOW)
 	var r := arena_rat(m, 0, "digger", Vector3(-1, 0, 0))
 	r.position = Vector3(belt) + Vector3(-1.5, 0, 0.5)

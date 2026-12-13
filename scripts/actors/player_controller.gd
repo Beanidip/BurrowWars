@@ -1626,6 +1626,17 @@ func _hold_repeat(dt: float) -> void:
 var _saying := false   # (inside a repeat: a message stops the repeating)
 
 
+func bell_ahead() -> bool:
+	## Your base's Vault Alarm Bell is in reach, in front of you, and nearer
+	## than the block you aim at: a bonk rings it (and the context card says so).
+	if not m.bell_in_reach(rat):
+		return false
+	var tb := Match.bell_pos(rat.team) + Vector3(0, 0.3, 0) - rat.eye()
+	if tb.normalized().dot(forward()) <= 0.55:
+		return false
+	return aim.is_empty() or tb.length() < rat.eye().distance_to(Vector3(aim["cell"] as Vector3i) + Vector3(0.5, 0.5, 0.5))
+
+
 func _swing() -> void:
 	# An enemy rat in front of us takes priority over terrain: bonk!
 	var fwd := forward()
@@ -1670,13 +1681,11 @@ func _swing() -> void:
 		if m.try_bonk(rat, best):
 			return
 	# ...or your own base's desk bell, in front of you and in reach
-	if rat.bonk_cd <= 0.0 and m.bell_in_reach(rat):
-		var tb := Match.bell_pos(rat.team) + Vector3(0, 0.3, 0) - rat.eye()
-		if tb.normalized().dot(fwd) > 0.55 and (aim.is_empty() or tb.length() < rat.eye().distance_to(Vector3(aim["cell"] as Vector3i) + Vector3(0.5, 0.5, 0.5))):
-			var why := m.ring_bell(rat)
-			if why != "":
-				notice.emit(why)
-			return
+	if rat.bonk_cd <= 0.0 and bell_ahead():
+		var why := m.ring_bell(rat)
+		if why != "":
+			notice.emit(why)
+		return
 	if not aim.is_empty():
 		m.try_dig(rat, aim["cell"])
 	else:

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - quick wins (`fix/quick-wins`, 2026-12-13)
+
+| Change | Files |
+|---|---|
+| The context card shows **Ring the bell** (or **Bell resting (N s)**) when you look at your Vault Alarm Bell; the same check decides whether a swing rings it | `scripts/actors/player_controller.gd`, `scripts/ui/hud.gd` |
+| A Paper Shredder Blizzard pass now settles over several ticks (`Config.BLIZZARD_PER_TICK` drifts a tick) instead of all in one, so it no longer causes a hitch | `scripts/match/office_events.gd`, `scripts/core/config.gd` |
+| Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `tp`, `em`, `lt`, `bl`); the client reads a missing key as empty. `Net.PROTOCOL` 28 | `scripts/net/net_server.gd`, `scripts/net/net_client.gd`, `scripts/net/net.gd` |
+| Bonk knockback numbers moved to `Config.BONK_PUSH` / `BONK_POP`; the anti-cheat speed floor is now derived from `Config.MAX_RUN_SPEED` (same 46 blocks/s) | `scripts/core/config.gd`, `scripts/match/match.gd`, `scripts/net/net_server.gd` |
+
 ## Unreleased - office Extras (`a2-sauce`, 2026-12-13)
 
 | Change | Files |

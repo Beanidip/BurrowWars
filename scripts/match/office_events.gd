@@ -32,6 +32,9 @@ var blizzards := 0
 var _bliz_next := Config.BLIZZARD_FIRST
 var _bliz_warn := -1.0             # seconds until the snow settles (-1: not whirring)
 var snow: Dictionary = {}          # Vector3i -> true: Paper Snow laid (pruned when dug)
+var _snow_left := 0                # blocks the pass under way may still lay
+var _snow_tries := 0               # drifts it may still try
+var _snow_laid := 0                # blocks it has laid so far
 
 # dog sniff
 var sniffs := 0
@@ -80,10 +83,13 @@ func glide(dt: float) -> void:
 # ---------------------------------------------------------------- blizzard
 
 func _blizzard_step(dt: float) -> void:
+	if settling():
+		settle(Config.BLIZZARD_PER_TICK)
+		return
 	if _bliz_warn >= 0.0:
 		_bliz_warn -= dt
 		if _bliz_warn < 0.0:
-			lay_snow()
+			begin_snow()
 		return
 	_bliz_next -= dt
 	if _bliz_next <= 0.0:
@@ -127,19 +133,32 @@ func snow_cell(x: int, z: int) -> Vector3i:
 	return none
 
 
-func lay_snow() -> int:
-	## One pass: a layer over the open battlefield, a share of the columns,
-	## up to the cap. Returns how many blocks settled.
+func begin_snow() -> void:
+	## The snow starts to settle: the pass is spread over the next ticks
+	## (BLIZZARD_PER_TICK drifts each), so no single tick scans the whole map.
 	_prune()
-	var room := Config.BLIZZARD_MAX - snow.size()
+	_snow_left = mini(Config.BLIZZARD_MAX - snow.size(), Config.BLIZZARD_PER_PASS)
+	_snow_tries = Config.BLIZZARD_PER_PASS * 3
+	_snow_laid = 0
+	m.fx.emit("blizzard", Vector3(VoxelWorld.SX * 0.5, 0, VoxelWorld.SZ * 0.5), _snow_left)
+
+
+func settling() -> bool:
+	return _snow_left > 0 and _snow_tries > 0
+
+
+func settle(drifts: int) -> int:
+	## Lay up to `drifts` drifts of the pass under way (a column and its three
+	## neighbours each). Returns the blocks laid by this call.
 	var laid := 0
-	var tries := Config.BLIZZARD_PER_PASS * 3
-	while laid < mini(room, Config.BLIZZARD_PER_PASS) and tries > 0:
-		tries -= 1
+	while drifts > 0 and settling():
+		drifts -= 1
+		_snow_tries -= 1
 		var x := _rng.randi_range(2, VoxelWorld.SX - 3)
 		var z := _rng.randi_range(2, VoxelWorld.SZ - 3)
-		# drifts: a few neighbours with each column, so lanes really fill
-		for k in 4:
+		for k in 4:   # (drifts: a few neighbours with each column, so lanes really fill)
+			if _snow_left <= 0:
+				break
 			var cx := clampi(x + (k % 2), 1, VoxelWorld.SX - 2)
 			var cz := clampi(z + (k / 2), 1, VoxelWorld.SZ - 2)
 			var c := snow_cell(cx, cz)
@@ -147,9 +166,17 @@ func lay_snow() -> int:
 				continue
 			m.world.set_block(c, Blocks.PAPER_SNOW)
 			snow[c] = true
+			_snow_left -= 1
 			laid += 1
-	m.fx.emit("blizzard", Vector3(VoxelWorld.SX * 0.5, 0, VoxelWorld.SZ * 0.5), laid)
+	_snow_laid += laid
 	return laid
+
+
+func lay_snow() -> int:
+	## A whole pass at once (tests, Free Build): returns how many blocks settled.
+	begin_snow()
+	settle(1 << 30)
+	return _snow_laid
 
 
 func _rat_in(c: Vector3i) -> bool:

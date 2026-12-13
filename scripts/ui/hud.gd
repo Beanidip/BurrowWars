@@ -1282,6 +1282,11 @@ func action_pill() -> Array:
 		return [Inputs.key_name("interact"), "Hop in barrel!" if not JitHints.retired(JitHints.BARREL) else "Barrel", false]
 	if not ctl.aim.is_empty() and Blocks.is_machine(int(ctl.aim["id"])) and ctl.aimed_machine():
 		return [Inputs.key_name("interact"), "Pilot", false]
+	if ctl.bell_ahead():
+		var rest := m.bell_cd[rat.team] if rat.team >= 0 and rat.team < 2 else 0.0
+		if rest > 0.0 and not m.intruders(rat.team).is_empty():
+			return [Inputs.key_name("dig"), "Bell resting (%d s)" % ceili(rest), false]
+		return [Inputs.key_name("dig"), "Ring the bell", false]
 	var hint := ctl.place_hint()
 	if hint == "":
 		return []

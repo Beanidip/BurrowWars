@@ -128,6 +128,8 @@ func on_snap(s: Dictionary) -> void:
 	var bl: Variant = s.get("bl")
 	if bl is Array and (bl as Array).size() == 2:
 		m.bell_cd = [float(bl[0]), float(bl[1])]
+	else:
+		m.bell_cd = [0.0, 0.0]
 	if m.lobby:
 		m.infinite_next = bool(s.get("ix", false))
 	var va: Variant = s.get("va")

@@ -32,6 +32,8 @@ const UNDERDOG_SCRAP := 1         # scrap per rat per payment
 const RUSH_AT: Array[float] = [150.0, 330.0]   # match seconds a Cheese Rush starts
 const RUSH_TIME := 30.0           # how long a Cheese Rush lasts
 const BONK_RANGE := 2.4
+const BONK_PUSH := 7.0              # bonk knockback: speed away from the bonker (x Launch Power)
+const BONK_POP := 5.0               # bonk knockback: upward pop (x Launch Power)
 const LOBBY_LAUNCH := 2.0          # bonks and cannonballs fling rats this much harder in the lobby playground
 const BONK_PICKUP_LOCK := 2.0
 const DASH_COST := 25.0
@@ -752,6 +754,7 @@ const BLIZZARD_GAP_MAX := 65.0     # ...to this many seconds
 const BLIZZARD_WARN := 3.0         # the shredder's whirr before the snow settles
 const BLIZZARD_PER_PASS := 220     # Paper Snow blocks a pass lays (at most)
 const BLIZZARD_MAX := 900          # Paper Snow blocks lying about at once (at most)
+const BLIZZARD_PER_TICK := 12      # drifts (a column and its 3 neighbours) settled each server tick: a pass takes about 0.5-1 s
 const PAPERCLIP_CHANCE := 0.18     # a Paper Snow block broken has a stray paperclip in it this often (+1 scrap)
 
 # --- Dog Sniff (an Extra, OfficeEvents)

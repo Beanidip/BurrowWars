@@ -16,7 +16,7 @@ extends Node
 
 const SNAP_EVERY := 3          # physics frames per snapshot (60 Hz / 3 = 20 Hz)
 const PRIVATE_EVERY := 15      # 4 Hz
-const MAX_SPEED := 46.0        # blocks/s a rat may legitimately cover (Config.MAX_RUN_SPEED across, MAX_FALL_SPEED down, springs up)
+const MAX_SPEED := Config.MAX_RUN_SPEED + 6.0   # blocks/s a rat may legitimately cover (run cap plus slack; falls and springs are lower)
 const MAX_RATS := 32           # 16v16
 
 var m: Match
@@ -619,6 +619,8 @@ static func team_only(snap: Dictionary, team: int) -> Dictionary:
 	## A copy of a snapshot with only the markers `team` may see (its own, and
 	## any meant for everyone).
 	var out := snap.duplicate()
+	if not snap.has("mk"):
+		return out
 	out["mk"] = (snap.get("mk", []) as Array).filter(func(mk: Dictionary) -> bool: return int(mk.get("team", -1)) < 0 or int(mk["team"]) == team)
 	return out
 
@@ -657,8 +659,17 @@ func _snapshot(with_names := false) -> Dictionary:
 	var sticks: Array = []
 	for s in m.dynamite.sticks:
 		sticks.append([s.uid, s.pos, s.vel, s.fuse, s.resting, s.impulse, s.stuck, s.whiteout])
-	var snap := {"t": m.time, "sc": [m.scores[0], m.scores[1]], "va": [m.vault[0], m.vault[1]], "o": m.over, "w": m.winner, "r": NetCodec.encode_rats(m.rats), "p": picks,
-		"mk": m.markers, "mc": machines, "sh": shots, "st": sticks, "wd": m.windup.snapshot(), "tp": m.tele_pads(), "lt": m.lobby_left, "bl": m.bell_cd}
+	var snap := {"t": m.time, "sc": [m.scores[0], m.scores[1]], "va": [m.vault[0], m.vault[1]], "o": m.over, "w": m.winner, "r": NetCodec.encode_rats(m.rats), "p": picks}
+	# Lists and timers go only when they hold something: the client reads a
+	# missing key as empty (or "no countdown", or "bells ready").
+	var lists := {"mk": m.markers, "mc": machines, "sh": shots, "st": sticks, "wd": m.windup.snapshot(), "tp": m.tele_pads()}
+	for k: String in lists:
+		if not (lists[k] as Array).is_empty():
+			snap[k] = lists[k]
+	if m.lobby_left >= 0.0:
+		snap["lt"] = m.lobby_left
+	if m.bell_cd[0] > 0.0 or m.bell_cd[1] > 0.0:
+		snap["bl"] = m.bell_cd
 	if not m.paperweights.list.is_empty():
 		snap["pw"] = m.paperweights.snapshot()
 	if not m.zip.lines.is_empty() or not m.zip.pending.is_empty():
@@ -702,7 +713,8 @@ func _snapshot(with_names := false) -> Dictionary:
 	for r in m.rats:
 		if r.emote_t > 0.0:
 			em.append([r.id, r.emote, r.emote_t])
-	snap["em"] = em
+	if not em.is_empty():
+		snap["em"] = em
 	if m.over:
 		# the results screen: when the next round starts, and everyone's final
 		# tallies (in every one, so whichever reaches a player first carries them)
