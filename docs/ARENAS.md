@@ -311,6 +311,15 @@ floor away from the base and the centre, never blocking a path: each needs an ai
 solid floor), and `burrow_dens(theme, 2)` (two side dens under the floor with a door up).
 Call `burrow_dens` after `dress_set`.
 
+**Big objects are hollow.** Every object with room inside (sofa backs, ottomans, toasters,
+printers, book stacks, mattresses, counter lanes, pumpkins, the gnome) is a room to find:
+`hollow(a, b, out, theme)` turns a solid box into a room with walls and roof one thick, a
+floor one step up, a 2-high doorway mid-face toward `out` (or a roof hatch with a ladder),
+bedding, a glow crystal, a cheese and two scrap; a third of the doorways are packed with dirt.
+`hollow_segments(...)` puts several along a long object; `stock_room(a, b, cheese, scrap)`
+fills a room that is already hollow. Each is noted in `hollows`, and `pack_arenas` checks that
+every one has loot and a door reached on foot. Every new pack map should hollow its big objects.
+
 **Arena rules.** `Arenas.RULES` forces modifiers on a pack arena (`inside_house_cat_attack`
 always has Cat Attack); `Match` adds them when the arena is picked (not for a saved map file).
 `Arenas.core_ids()` / `pack_ids()` / `is_pack(id)` split the list.

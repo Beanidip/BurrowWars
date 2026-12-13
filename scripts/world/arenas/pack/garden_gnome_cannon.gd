@@ -22,6 +22,15 @@ func build() -> void:
 		put(p.x, F + 3, p.y, paint(pick([RED, YELLOW, PINK])))
 	hcyl("z", 30, 60, F + 0.5, 12.5, 0.8, paint(LIME))          # the hose along the fence
 	surface_cheese([Vector2i(22, 50), Vector2i(40, 34), Vector2i(34, 110), Vector2i(54, 30), Vector2i(18, 96)], 3)
+	stock_room(Vector3i(26, F, 94), Vector3i(31, F, 99), 1, 1)
+	for p: Vector2i in pick_n([Vector2i(40, 100), Vector2i(22, 60), Vector2i(48, 24)], 2):   # pumpkins, hollow
+		ball(p.x + 0.5, F + 2.5, p.y + 0.5, 3.6, paint(ORANGE))
+		ball(p.x + 0.5, F + 2.5, p.y + 0.5, 2.6, Blocks.AIR)
+		box(p.x - 3, F - 1, p.y - 3, p.x + 3, F - 1, p.y + 3, Blocks.GRASS)
+		box(p.x + 2, F, p.y, p.x + 4, F + 1, p.y, Blocks.AIR)
+		box(p.x, F + 6, p.y, p.x, F + 7, p.y, paint(GREEN))
+		stock_room(Vector3i(p.x - 1, F, p.y - 1), Vector3i(p.x + 1, F, p.y + 1), 1, 2)
+		hollows.append([Vector3i(p.x - 1, F, p.y - 1), Vector3i(p.x + 1, F + 2, p.y + 1), Vector3i(p.x + 3, F, p.y), Vector3i(p.x + 5, F, p.y), false])
 	dress_set()
 	burrow_dens("garden")
 

@@ -30,6 +30,7 @@ func build() -> void:
 		if absi(z - 61) > 4:
 			ball(x + 0.5, F + 0.5, z + 0.5, rng.randf_range(1.6, 2.4), paint(LGREY), 0.7, [Blocks.AIR])
 	surface_cheese([Vector2i(30, 34), Vector2i(44, 50), Vector2i(36, 90), Vector2i(52, 76), Vector2i(58, 112), Vector2i(26, 112)], 3)
+	hollow_segments(4, 14, F + 11, F + 15, [30, 70, 88], 9, Vector2i.ZERO, "fabric", 3)
 	dress_set()
 	burrow_dens("fabric")
 

@@ -26,6 +26,10 @@ func build() -> void:
 		put(x, F, 52, Blocks.CONV_XN)
 		put(x, F, 53, Blocks.CONV_XN)
 	surface_cheese([Vector2i(30, 30), Vector2i(50, 40), Vector2i(36, 112), Vector2i(56, 100), Vector2i(24, 70)], 3)
+	hollow_segments(2, 6, F + 8, F + 16, [36, 52, 70, 84], 7, Vector2i(1, 0), "fabric", 3)
+	box(42, F, 84, 49, F + 5, 91, paint(MAROON))                # an ottoman, hollow
+	box(42, F + 5, 84, 49, F + 5, 91, paint(PINK))
+	hollow(Vector3i(42, F, 84), Vector3i(49, F + 5, 91), Vector2i(-1, 0), "fabric")
 	dress_set()
 	burrow_dens("fabric")
 

@@ -37,6 +37,9 @@ func build() -> void:
 		var c := Vector2i(crumbs.x + rng.randi_range(-3, 3), crumbs.y + rng.randi_range(-3, 3))
 		if at(c.x, F, c.y) == Blocks.AIR:
 			put(c.x, F, c.y, paint(PEACH))
+	hollow_segments(26, 31, F, F + 5, [34, 76, 88], 7, Vector2i(1, 0), "kitchen", 2)
+	hollow_segments(40, 45, F, F + 5, [54, 70, 86], 7, Vector2i(-1, 0), "kitchen", 2)
+	stock_room(Vector3i(16, F, 81), Vector3i(23, F, 91), 1, 2)
 	dress_set()
 	burrow_dens("kitchen")
 

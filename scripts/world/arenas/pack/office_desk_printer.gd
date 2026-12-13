@@ -24,6 +24,11 @@ func build() -> void:
 	box(36, F + 11, 88, 43, F + 11, 90, paint(YELLOW))
 	_printer()
 	surface_cheese([Vector2i(24, 40), Vector2i(38, 64), Vector2i(52, 64), Vector2i(24, 112), Vector2i(56, 112), Vector2i(40, 116)], 3)
+	hollow_segments(30, 35, F, F + 11, [34, 44], 7, Vector2i(-1, 0), "paper", 1)
+	hollow_segments(30, 35, F, F + 11, [78, 88], 7, Vector2i(-1, 0), "paper", 1)
+	hollow_segments(44, 49, F, F + 11, [34, 40], 7, Vector2i(1, 0), "paper", 1)
+	hollow_segments(44, 49, F, F + 11, [82, 88], 7, Vector2i(1, 0), "paper", 1)
+	hollow(Vector3i(4, F, 56), Vector3i(14, F + 5, 70), Vector2i(0, -1), "paper", 2, 3)
 	dress_set()
 	burrow_dens("paper")
 

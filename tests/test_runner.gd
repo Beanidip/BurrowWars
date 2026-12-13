@@ -11223,7 +11223,25 @@ func test_pack_arenas() -> void:
 			if PackProps.set_of(id).has(String(pr[0])):
 				own += 1
 		check(own >= PackArena.SET_STAMPED, "%s: %d of its own props in a half" % [id, own])
-		(made[0] as VoxelWorld).free()
+		# big objects are hollow: rooms with cheese or scrap, their doors reached on foot
+		var w: VoxelWorld = made[0]
+		var hs: Array = made[1]["hollows"]
+		var both := Arenas.routes_home(w, Vector3i(MapGenerator.approach_point(0).floor()))
+		var bad: Array = []
+		for h: Array in hs:
+			var a: Vector3i = h[0]
+			var b: Vector3i = h[1]
+			var loot := 0
+			for y in range(a.y, b.y + 1):
+				for z in range(a.z, b.z + 1):
+					for x in range(a.x, b.x + 1):
+						var c := w.get_block(x, y, z)
+						loot += 1 if c == Blocks.CHEESE or c == Blocks.SCRAP else 0
+			var home := Arenas._settle(w, h[3])
+			if loot == 0 or home.y < 0 or both[Arenas._idx(home)] == 0:
+				bad.append([h[3], loot])
+		check(hs.size() >= 3 and bad.is_empty(), "%s: %d hollow objects with something inside, each door reachable (%s)" % [id, hs.size(), bad])
+		w.free()
 	test_arenas_fair_and_connected()
 	test_arena_microvoxel_props()
 	test_arena_cave_networks()
