@@ -181,7 +181,7 @@ func _step_loose(w: Wheel, dt: float) -> void:
 	if world.solid_point(w.pos):
 		w.pos.y = floorf(w.pos.y) + 1.15   # (pushed out of a block that grew round it)
 		w.vel = Vector3.ZERO
-	w.vel.y = maxf(w.vel.y - 20.0 * m.gravity() * dt, -20.0)
+	w.vel.y = maxf(w.vel.y - m.loose_gravity() * dt, -Config.MAX_FALL_SPEED)   # (falls like everything else; only its springs are weaker: it's heavy)
 	var np := w.pos + w.vel * dt
 	var below := world.block_at(Vector3(w.pos.x, np.y - 0.15, w.pos.z))
 	var belt_c := world.belt_under(Vector3(w.pos.x, np.y - 0.15, w.pos.z))   # (a belt lying in its own cell)
@@ -205,7 +205,7 @@ func _step_loose(w: Wheel, dt: float) -> void:
 		var under := belt_c if belt_c.y >= 0 else Vector3i(floori(w.pos.x), floori(np.y - 0.15), floori(w.pos.z))
 		np.y = w.pos.y if world.has_micro(under) else world.top_of(under) + 0.15
 		w.vel.y = 0.0
-		var grip := 0.6 if below == Blocks.ICE else Config.CTC_ROLL_FRICTION
+		var grip := Config.ICE_GLIDE if below == Blocks.ICE else Config.CTC_ROLL_FRICTION
 		var flat := Vector2(w.vel.x, w.vel.z)
 		flat = flat.move_toward(Vector2.ZERO, grip * dt)
 		w.vel.x = flat.x
@@ -216,12 +216,6 @@ func _step_loose(w: Wheel, dt: float) -> void:
 			var push := Blocks.conveyor_dir(below) * 3.0 * dt
 			np.x += push.x
 			np.z += push.z
-		var beside: Variant = m._spring_beside(Vector3i(floori(w.pos.x), floori(np.y), floori(w.pos.z)))
-		if beside != null:
-			var away := Vector3(w.pos.x, 0, w.pos.z) - Vector3((beside as Vector3).x, 0, (beside as Vector3).z)
-			away = away.normalized() if away.length() > 0.05 else Vector3(1, 0, 0)
-			w.vel = away * 3.5 + Vector3(0, Config.SPRING_SIDE_SPEED * 0.8, 0)
-			m.fx.emit("spring", w.pos, null)
 	for axis in [0, 2]:
 		var probe := Vector3(np.x, np.y, w.pos.z) if axis == 0 else np
 		if world.solid_point(probe):

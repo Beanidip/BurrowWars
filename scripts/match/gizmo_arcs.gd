@@ -54,9 +54,8 @@ static func path_for(m: Match, cell: Vector3i, team := 0) -> Dictionary:
 		return {"lines": [_apex_only(pts)], "cheese": null, "end": false}
 	if Blocks.is_angle_spring(id):
 		var out := Blocks.angle_spring_dir(id)
-		var pts := ghost_run(m, top + Vector3(0, 0.02, 0), Vector3(0, -1.0, 0), 0.0, out, team)
-		var dot: Variant = cheese_run(m, top + Vector3(0, 0.15, 0),
-			out * Config.ANGLE_SPRING_OUT + Vector3(0, Config.ANGLE_SPRING_UP * _super(m), 0))
+		var pts := ghost_run(m, top + Vector3(0, 0.02, 0), Vector3(0, -1.0, 0), 0.0, Vector3.ZERO, team)   # (a rat that doesn't steer: it flies as the cheese does)
+		var dot: Variant = cheese_run(m, top + Vector3(0, 0.15, 0), Rat.angle_launch(out, Vector3.ZERO, _super(m)))
 		return {"lines": [pts], "cheese": _far_dot(pts, dot), "end": true}
 	if id == Blocks.WALL_SPRING:
 		# one shove out of each open side a rat can stand beside
@@ -68,7 +67,7 @@ static func path_for(m: Match, cell: Vector3i, team := 0) -> Dictionary:
 			var push := Vector3(side)
 			var start := Vector3(cell) + Vector3(0.5, 0.0, 0.5) + push * (0.5 + Rat.RADIUS + 0.02)
 			start.y = m.world.top_of(c + Vector3i.DOWN) if Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] == 1 else float(cell.y)
-			var pts := ghost_run(m, start, -push * 0.5, 0.0, push, team)
+			var pts := ghost_run(m, start, -push * 0.5, 0.0, Vector3.ZERO, team)
 			if pts.size() >= 2:
 				lines.append(pts)
 		return {"lines": lines, "cheese": null, "end": lines.size() == 1}
@@ -83,10 +82,9 @@ static func path_for(m: Match, cell: Vector3i, team := 0) -> Dictionary:
 		return {"lines": [PackedVector3Array([mid + Vector3(d) * 0.55, mid + Vector3(d) * reach])], "cheese": null, "end": false}
 	if Blocks.is_catapult(id):
 		# the steep throw: a rat's arc, and where a cheese would come down
-		var out := Vector3(Blocks.rube_dir(id))
 		var v := m.rube.clip_launch(Blocks.rube_dir(id))
 		var seat := RubeSystem.clip_seat(cell)
-		var pts := ghost_run(m, seat + Vector3(0, 0.05, 0), v, 0.25, out, team)
+		var pts := ghost_run(m, seat + Vector3(0, 0.05, 0), v, 0.25, Vector3.ZERO, team, false, true)
 		var dot: Variant = cheese_run(m, seat + Vector3(0, 0.3, 0), v)
 		return {"lines": [pts], "cheese": _far_dot(pts, dot), "end": true}
 	if Blocks.is_grabber(id) or Blocks.is_hand(id):
@@ -161,6 +159,7 @@ static func ghost_run(m: Match, start: Vector3, vel: Vector3, knock: float, stee
 		g.unstick()   # (as a cannon does with a rat it fires)
 	g.vel = vel
 	g.knock = knock
+	g.flung = launched   # (thrown by a catapult: it coasts like the cheese does)
 	g.wish = steer
 	g.winds = m.rube.winds if m.rube != null else []
 	g.gravity_scale = m.gravity()
@@ -208,9 +207,9 @@ static func cheese_run(m: Match, start: Vector3, vel: Vector3) -> Variant:
 	var p := start
 	var v := vel
 	var t := 0.0
-	var gr := 20.0 * m.gravity()
+	var gr := m.loose_gravity()
 	while t < MAX_TIME:
-		v.y = maxf(v.y - gr * STEP, -20.0)
+		v.y = maxf(v.y - gr * STEP, -Config.MAX_FALL_SPEED)
 		var np := p + v * STEP
 		if v.y > 0.0 and m.world.solid_point(Vector3(p.x, np.y, p.z)):
 			np.y = p.y

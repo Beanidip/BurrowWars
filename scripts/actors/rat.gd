@@ -132,6 +132,8 @@ var emote_t := 0.0
 var anim_action := ""
 var anim_action_t := 0.0
 var landed_on_spring := false
+var flung := false         # thrown by a gizmo (a spring of any kind, a catapult, a fan): until it lands it keeps its sideways speed in the air, exactly like a loose cheese, unless it steers
+var fan_free := 0.0        # seconds left being let go of by a fan's stream (after jumping in it)
 var spring_skid := false   # thrown by an Angle Spring: brake hard on landing (a short skid, not a long slide)
 var gear_fired := false           # this step started a jetpack burst
 var magnet_t := 0.0               # Magnet (gear): seconds of pull left after a press
@@ -422,16 +424,24 @@ func _step_motion(dt: float) -> void:
 		accel = 22.0
 	if Blocks.is_conveyor(floor_id):
 		target += Blocks.conveyor_dir(floor_id) * Config.CONVEYOR_SPEED   # (the belt's speed is momentum you keep stepping off)
-	# a Desk Fan's stream: a steady push along it, on the ground or in the air
+	# a Desk Fan's stream (see _ride_stream: it carries rats as it carries cheese)
 	var wind := Vector3.ZERO if winds.is_empty() or held_by >= 0 or in_barrel >= 0 else RubeSystem.wind_at(winds, center())
-	if wind != Vector3.ZERO and absf(wind.y) < 0.5:
-		target += wind * Config.FAN_RAT_SPEED
+	if on_floor and not landed_on_spring:
+		flung = false   # (landed: a gizmo's throw is over)
 	var goal := target * (0.6 if on_ladder else 1.0)
 	var hv := Vector3(vel.x, 0, vel.z)
 	var pace := maxf(speed, goal.length()) + 0.5   # (walking speed and below: ordinary control)
 	if knock > 0.0 or hv.length() <= pace or on_ladder or in_water:
 		dash_glide = false   # (back to pace, or launched by something else since: that keeps its own glide)
-	if hv.length() > pace and not on_ladder and not in_water:
+	if wind != Vector3.ZERO and fan_free <= 0.0 and not on_ladder and not in_water and goal.length() < 0.1:
+		pass   # riding a fan's stream and not steering: the stream sets its speed (below), as it does a cheese's
+	elif flung and not on_floor and not on_ladder and not in_water and dash_t <= 0.0 and (goal.length() < 0.1 or knock > 0.0):
+		pass   # thrown by a gizmo and not steering: it keeps its sideways speed, like a loose cheese does
+	elif ice_t > 0.0 and on_floor and goal.length() < 0.1 and knock <= 0.0 and dash_t <= 0.0:
+		hv = hv.move_toward(Vector3.ZERO, Config.ICE_GLIDE * dt)   # let go on ice, at any speed: you keep gliding, as a loose cheese does
+	elif ice_t > 0.0 and not on_floor and goal.length() < 0.1 and knock <= 0.0 and dash_t <= 0.0 and hv.length() <= pace + 0.01:
+		hv = hv.move_toward(Vector3.ZERO, Config.ICE_GLIDE * dt)   # (just off its end: still gliding)
+	elif hv.length() > pace + 0.01 and not on_ladder and not in_water:   # (the margin: a slide that has bled down to `pace` hands back to ordinary grip, not stuck there by rounding)
 		# faster than a rat can run (thrown, dashed, sprung, off a highway or a
 		# belt): only the extra speed bleeds off, gradually, instead of being
 		# cancelled; steering still bends the path a little
@@ -447,8 +457,6 @@ func _step_motion(dt: float) -> void:
 		var keep := maxf(pace, hv.length() - drag * dt)
 		var aim := goal.normalized() if goal.length() > 0.1 else hv.normalized()
 		hv = hv.normalized().slerp(aim, minf(1.0, turn * dt)) * keep
-	elif ice_t > 0.0 and goal.length() < 0.1 and knock <= 0.0 and dash_t <= 0.0:
-		hv = hv.move_toward(Vector3.ZERO, Config.ICE_GLIDE * dt)   # let go on ice: you keep gliding
 	else:
 		hv = hv.move_toward(goal, accel * dt)
 	vel.x = hv.x
@@ -520,13 +528,30 @@ func _step_motion(dt: float) -> void:
 		var sink := glide_sink()
 		if vel.y < -sink:
 			vel.y = minf(-sink, vel.y + (GRAVITY * gravity_scale + Config.GLIDER_CATCH) * dt)   # (lift beats gravity, then eases the fall in)
-	if wind.y > 0.5 and not on_floor and not on_ladder and not in_water and not slamming:
-		# an upward stream: an open Paper Airplane rides it up; anyone else falls softly through it
-		if gear == "glider" and glider_open and gear_t <= 0.0 and stun <= 0.0:
-			vel.y = move_toward(vel.y, Config.FAN_GLIDE_LIFT, (GRAVITY * gravity_scale + 30.0) * dt)
-			gliding = true
-		else:
-			vel.y += GRAVITY * gravity_scale * Config.FAN_RAT_LIFT * dt
+	# a Desk Fan's stream. An open Paper Airplane rides it its own way (lifted
+	# up a shaft; blown fast along a level one, see above). Anything else in
+	# it - a rat, a bot, a machine - is carried exactly as a loose cheese is
+	# (RubeSystem.carry_at: along it at FAN_CARRY, drawn to its middle line,
+	# no gravity), so a contraption treats them all alike. Jumping lets go of
+	# it for FAN_JUMP_OUT, which is how a player climbs out.
+	if jumped:
+		fan_free = Config.FAN_JUMP_OUT
+	fan_free = maxf(0.0, fan_free - dt)
+	var wings := gear == "glider" and glider_open and gear_t <= 0.0 and stun <= 0.0
+	if wind.y > 0.5 and wings and not on_floor and not on_ladder and not in_water and not slamming:
+		vel.y = move_toward(vel.y, Config.FAN_GLIDE_LIFT, (GRAVITY * gravity_scale + 30.0) * dt)
+		gliding = true
+	elif wind != Vector3.ZERO and not gliding and fan_free <= 0.0 and not on_ladder and not in_water and not slamming:
+		var carry: Variant = RubeSystem.carry_at(winds, center())
+		if carry != null:
+			if goal.length() < 0.1:
+				vel = vel.move_toward(carry, Config.FAN_GRIP * dt)   # (after gravity: the stream takes it all back)
+			else:
+				# steering: only pushed along the stream, not held to its middle, so a
+				# player can always walk or climb out of one sideways
+				var along := vel.dot(wind)
+				vel += wind * (move_toward(along, Config.FAN_CARRY, Config.FAN_GRIP * dt) - along)
+			flung = true   # (and out of the end it flies on like the cheese does)
 
 	# dash: a burst along the wish direction (or facing when standing still)
 	# gear: the jetpack lifts you for a moment, then needs to cool down
@@ -730,12 +755,8 @@ func _spring_sides() -> void:
 				var w := f + Vector3i(side.x, dy, side.z)
 				if _world.get_cell(w) != Blocks.WALL_SPRING:
 					continue
-				var push := Vector3(-side.x, 0, -side.z)   # straight out of the face we are beside
-				var into := maxf(0.0, -Vector3(vel.x, 0, vel.z).dot(push))   # speed coming at the spring
-				var keep := Vector3(vel.x, 0, vel.z) + push * into           # the rest of the motion carries on
-				var rising := maxf(vel.y, 0.0)
-				vel = keep + push * (Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP)
-				vel.y = rising + 5.5
+				vel = wall_kick(vel, Vector3(-side.x, 0, -side.z))   # straight out of the face we are beside
+				flung = true
 				knock = 0.35
 				on_floor = false
 				landed_on_spring = true
@@ -769,10 +790,8 @@ func _move(motion: Vector3) -> void:
 				var pad := _world.block_at(position - Vector3(0, 0.1, 0))
 				if Blocks.is_angle_spring(pad):
 					# up and out, toward the edge it was aimed at when it was placed
-					var out := Blocks.angle_spring_dir(pad)
-					var along := maxf(0.0, Vector3(vel.x, 0, vel.z).dot(out))
-					vel = out * minf(Config.ANGLE_SPRING_OUT + along * Config.ANGLE_SPRING_KEEP, Config.MAX_RUN_SPEED) \
-						+ Vector3(0, Config.ANGLE_SPRING_UP * spring_scale, 0)
+					vel = angle_launch(Blocks.angle_spring_dir(pad), vel, spring_scale)
+					flung = true
 					part.x = 0.0
 					part.z = 0.0
 					knock = maxf(knock, 0.3)   # (a moment without steering, so the throw carries)
@@ -782,6 +801,7 @@ func _move(motion: Vector3) -> void:
 					jumps_left = 1
 				elif pad == Blocks.SPRING:
 					vel.y = spring_launch(vel.y, Vector3(vel.x, 0, vel.z).length(), spring_scale)
+					flung = true
 					landed_on_spring = true
 					on_floor = false
 					jumps_left = 1
@@ -806,13 +826,37 @@ func _move(motion: Vector3) -> void:
 			var probe := position
 			probe[axis] += dir * (RADIUS + 0.12)
 			if _world.block_at(probe + Vector3(0, 0.25, 0)) == Blocks.WALL_SPRING or _world.block_at(probe + Vector3(0, 0.75, 0)) == Blocks.WALL_SPRING:
-				vel[axis] = -dir * (Config.WALL_SPRING_SPEED + absf(vel[axis]) * Config.WALL_SPRING_KEEP)
-				vel.y = maxf(vel.y, 0.0) + 5.5
+				var push := Vector3.ZERO
+				push[axis] = -dir
+				vel = wall_kick(vel, push)   # (run into its face: batted straight back out, the same kick as beside it)
+				flung = true
 				knock = 0.35
 				landed_on_spring = true
 			else:
 				vel[axis] = 0.0
 			part[axis] = 0.0
+
+
+static func angle_launch(out: Vector3, v: Vector3, scale := 1.0) -> Vector3:
+	## An Angle Spring's throw for anything that lands on it (rat, bot,
+	## machine, loose cheese): up, and out toward the edge it was aimed at,
+	## plus a share of the speed it already had that way.
+	var along := maxf(0.0, Vector3(v.x, 0, v.z).dot(out))
+	return out * minf(Config.ANGLE_SPRING_OUT + along * Config.ANGLE_SPRING_KEEP, Config.MAX_RUN_SPEED) \
+		+ Vector3(0, Config.ANGLE_SPRING_UP * scale, 0)
+
+
+static func wall_kick(v: Vector3, push: Vector3) -> Vector3:
+	## A Wall Spring's kick for anything beside or running into one of its
+	## faces (rat, bot, machine, loose cheese): straight out of the face
+	## (`push`), harder the faster it came in, keeping only a little of its
+	## speed along the face (so it lands in one lane), popped up a little.
+	var hv := Vector3(v.x, 0, v.z)
+	var along := hv.dot(push)
+	var into := maxf(0.0, -along)   # speed coming at the spring
+	var across := (hv - push * along) * Config.WALL_SPRING_SIDE_KEEP
+	var out := push * (maxf(along, 0.0) + Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP) + across
+	return Vector3(out.x, maxf(v.y, 0.0) + Config.WALL_SPRING_HOP, out.z)
 
 
 static func spring_launch(fall_vy: float, run_speed: float, scale := 1.0) -> float:

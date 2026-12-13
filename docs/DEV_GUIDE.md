@@ -857,10 +857,13 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
 - **Pickups:** `Match._step_pickups` calls `rube.blow(p, dt)` in place of gravity while a pickup is
   in a stream (velocity eased to `dir * FAN_CARRY` minus the sideways offset x `FAN_CENTER`);
   a pickup held by an arm has `p.rig = true` and is skipped entirely.
-- **Rats:** `Rat._step_motion` adds a level stream to the walk target (`FAN_RAT_SPEED`), pushes a
-  glider up to `FAN_GLIDE_MAX`, and in an upward stream lifts an open Paper Airplane to
-  `FAN_GLIDE_LIFT` (glide steering is skipped there so it rides straight up) or gives back
-  `FAN_RAT_LIFT` of gravity. `AntiCheat.check_move` treats a rat in an upward stream as supported.
+- **Rats and machines:** `Rat._step_motion` (machines are Rats) uses the same `RubeSystem.carry_at`
+  a pickup does: anything not steering is eased to the stream's velocity (along it at `FAN_CARRY`,
+  drawn to its middle line, no gravity) with no ground friction, and leaves its end `flung`. A rat
+  that is steering is only pushed along the stream (no centring), so a player can always walk out
+  sideways; jumping lets go for `FAN_JUMP_OUT`. A glider is pushed up to `FAN_GLIDE_MAX`, and an
+  open Paper Airplane in an upward stream rises to `FAN_GLIDE_LIFT`. `AntiCheat.check_move` treats a
+  rat in any stream as supported.
 - **Arms:** `_step_grabber` / `_step_hand` run on the authority only: phases, `_hold` moves the
   pickup, `drop_point` (rear cell; else rear + up; else on top of the gizmo). The hand's rat yank
   is two server kicks (`net_dirty`): a pop up sized to clear the spool, then `-dir * HAND_YANK_OVER`.
@@ -1679,6 +1682,23 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 
 ### 6.2 Gotchas
 
+- **One physics for everything a gizmo moves** (so contraptions are predictable): rats, bots and
+  machines (`Automaton extends Rat`) and loose pickups (cheese, Moon Cheese, scrap) share the same
+  numbers and helpers. Change them in one place only:
+  - gravity `Rat.GRAVITY * m.gravity()` (`Match.loose_gravity()`), fall cap `Config.MAX_FALL_SPEED`;
+  - springs `Rat.spring_launch`, Angle Springs `Rat.angle_launch`, wall springs `Rat.wall_kick`
+    (`WALL_SPRING_SIDE_KEEP`, `WALL_SPRING_HOP`), Super Springs `Match.spring_scale()`;
+  - belts `CONVEYOR_SPEED` / `CONVEYOR_GRIP`, ice `ICE_GLIDE` at any speed when not steering;
+  - fans `RubeSystem.carry_at`; a catapult throw `rube.clip_launch`.
+  - A gizmo's throw sets `rat.flung` (it coasts in the air with no drag unless steering), as
+    every launcher does, the rat cannon included. Nothing is flung by standing next to a spring:
+    a pickup that rolls into its side hops on top (`Match._onto_spring`) and bounces, as a rat
+    steps up.
+  - Deliberate exceptions: the Giant Cheese Wheel is heavy (weaker springs), the Scissor Grabber
+    takes only cheese, the Sticky Hand treats rats and cheese differently, highways speed only
+    running rats, and Mobile TNT / impulse grenades are grid-stepped siege things.
+  - Test `same_gizmo_physics` checks a rat, a dazed machine, a cheese and a Moon Cheese side by
+    side on each gizmo and on ice; the chalk arcs (`GizmoArcs`) draw one path for all of them.
 - **Rules added on `printer2`** (see `docs/CODE_REVIEW_PRINTER.md`):
   - Bots never break, dig out or build over their teammates' work: ask `m.bot_spares(cell, team)`,
     never `built_by_team` alone (it misses supports, pins, machines and sentries). A new way for
@@ -1776,7 +1796,7 @@ and `arena_shot` (`ARENA=<id>`); add camera views to `arena_shot.gd` `VIEWS`.
 | **Carved props** in settlements (shrine + arches), dens, hideouts (furniture, gargoyle, mosaic), smugglers' runs and ladder shafts (lantern arches), caverns (statues) | `ArenaKit.dress*`, `furnish`, `_dress_caverns` | `2f9f888` |
 | **Cave overhaul**: 15 networks per half on three tiers, 3 x 3 loops and level arteries, 4-5 marked shafts, five biomes (geode, grotto, cistern, mine, magma); four dry undersea pockets on the Volcanic Ocean | `ArenaKit._caves`, `_cave_doors`, `_biomes`, `ocean.gd` | `e084961` |
 | **Microvoxel prop library** (six signature 7x7x7 chisel-art props, 9 x 9 x 9 max) and the lobby's Chisel Art Gallery; carvings mirror 180 degrees | `MicroProps`, `ArenaKit.stamp_microvoxel_prop`, `MapGenerator.rotate_mask`, lobby | `5410ea6` |
-| **Springs, belts and ice for loose things**: Moon Cheese and other pickups are batted by wall springs beside them and bounce back harder off one they hit; conveyors give them real velocity they keep off the end; ice barely slows pickups or coasting rats | `Match._pickup_wall_springs`, `_step_pickups` grounded branch, `Rat` ice branch; `Config.CONVEYOR_GRIP`, `PICKUP_GRIP`, `ICE_GRIP`, `ICE_ACCEL`, `ICE_GLIDE`, `ICE_DRAG`, `ICE_TURN`; test `moon_springs_belts_ice` | (this commit) |
+| **Springs, belts and ice for loose things**: Moon Cheese and other pickups are batted by wall springs beside them and bounce back harder off one they hit; conveyors give them real velocity they keep off the end; ice barely slows pickups or coasting rats | `Match._pickup_wall_springs`, `_step_pickups` grounded branch, `Rat` ice branch; `Config.CONVEYOR_GRIP`, `PICKUP_GRIP`, `ICE_ACCEL`, `ICE_GLIDE`, `ICE_DRAG`, `ICE_TURN`; test `moon_springs_belts_ice` | (this commit) |
 | **Celestial Moon Cheese** (branch `feat/celestial-moon-cheese`): gizmo-only sky drops in Cheese Race and Scrap Race - one at dead centre (2 cheese, 2x Express bonus), one per side on seed-varied 180-degree mirrored spots (1 cheese, 1.5x); every drop on the centre of one block; first at 45 s (30 s after Setup), then every 60 s; crumbles after 30 s untouched unless a gizmo gets it first; too hot for paws and gloves, moved by springs, conveyors, grenades, TNT and cannons; bounces out of lava, re-drops when out of bounds; Setup checkbox, `--no-moon` | `MoonCheese`, `Match.moon`, `CheeseExpress.expressable` / `bank`, `MatchView._make_moon`, `Config.MOON_*`; `Net.PROTOCOL` 20; tests `moon_*` | (this commit) |
 | **Capture the Cheese** (branch `feat/capture-the-cheese`): a fourth mode - steal the enemy's Giant Cheese Wheel and bring it to your pedestal while yours is home; Team Haul speeds (45/65/80/92%), Heavy Shove, drops on bonks / traps / lava, instant return and 20 s auto-return, 45 s stalemate spotlight; setup page, `--mode capture_the_cheese`, HUD line, results tallies, bots with Offense / Escort / Defense roles | `CaptureSystem`, `CaptureView`, `Rat.haul`, `Config.CTC_*`, `BotBrain._capture_retarget`; `Net.PROTOCOL` 18; tests `ctc_*` | (this commit) |
 | **Cheese Express** (branch `feat/cheese-express`): loose cheese moved by springs, wall springs, conveyors, Impulse Grenades or a cannon glows and banks itself in any base, with bonus scrap (net distance x unique gizmos) to that team's pool; callouts, hijacks, CHEESE ENGINEER ribbon | `CheeseExpress`, `Match._step_pickups`, `Match.gizmo_team`, `SiegeSystem.barrel_cheese`, `MatchView._express_look`; `Net.PROTOCOL` 17; tests `express_*` | (this commit) |

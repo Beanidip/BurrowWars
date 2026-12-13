@@ -1262,6 +1262,7 @@ func spawn(kind: String, at_nest: Vector3i, force := false) -> Automaton:
 		return null
 	var a := Automaton.new()
 	a.setup_auto(m.world, _uid, kind)
+	a.winds = m.rube.winds   # (Desk Fans carry machines as they carry rats and cheese)
 	_uid += 1
 	a.nest = at_nest
 	a.flank = _flank_for(a, 0)

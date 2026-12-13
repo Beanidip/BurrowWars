@@ -599,6 +599,17 @@ func has_mutator(id: String) -> bool:
 	return mutators.has(id)
 
 
+func loose_gravity() -> float:
+	## How hard loose things fall: a rat's own gravity (Rat.GRAVITY, x the
+	## Low Gravity modifier), so a cheese and a rat thrown alike land alike.
+	return Rat.GRAVITY * gravity()
+
+
+func spring_scale() -> float:
+	## Springs' strength for loose things (the Super Springs modifier), as rats get it.
+	return Config.SUPER_SPRING if has_mutator("super_springs") and not free_mode else 1.0
+
+
 func gravity() -> float:
 	## Low Gravity: everything falls slower (rats, pickups, TNT, siege shots).
 	return Config.LOW_GRAVITY if has_mutator("low_gravity") and not free_mode else 1.0
@@ -1382,10 +1393,9 @@ func _steer_pass(p: Pickup, dt: float) -> void:
 
 func _pickup_wall_springs(p: Pickup) -> void:
 	## A wall spring shoves a loose pickup lying or passing beside one of its
-	## four side faces, the same way it shoves rats (Rat._spring_sides):
-	## straight out of that face, plus a hop. It keeps little of its sideways
-	## motion (WALL_SPRING_PICK_SIDE), so a kick off the end of a belt lands
-	## in one lane instead of drifting a block and a half.
+	## four side faces with the very kick it gives rats (Rat.wall_kick):
+	## straight out of that face, plus a hop, keeping little of its motion
+	## along the face, so a kick off the end of a belt lands in one lane.
 	if p.wall_cd > 0.0:
 		return
 	var c := Vector3i(p.pos.floor())
@@ -1393,13 +1403,7 @@ func _pickup_wall_springs(p: Pickup) -> void:
 		var w := c + side
 		if world.get_cell(w) != Blocks.WALL_SPRING:
 			continue
-		var push := Vector3(-side.x, 0, -side.z)   # straight out of the face it is beside
-		var hv := Vector3(p.vel.x, 0, p.vel.z)
-		var into := maxf(0.0, -hv.dot(push))   # speed coming at the spring
-		var along := hv.dot(push)
-		var across := (hv - push * along) * Config.WALL_SPRING_PICK_SIDE   # (mostly dropped: it lands in one lane)
-		var out := push * (maxf(along, 0.0) + Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP) + across
-		p.vel = Vector3(out.x, maxf(p.vel.y, 0.0) + 5.5, out.z)
+		p.vel = Rat.wall_kick(p.vel, Vector3(-side.x, 0, -side.z))   # straight out of the face it is beside
 		p.wall_cd = 0.5
 		p.skid = false
 		fx.emit("spring", p.pos, null)
@@ -1407,13 +1411,18 @@ func _pickup_wall_springs(p: Pickup) -> void:
 		return
 
 
-func _spring_beside(cell: Vector3i) -> Variant:
-	## Centre of a spring in one of the 8 cells around `cell` (same level), or null.
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			if (dx != 0 or dz != 0) and world.get_cell(cell + Vector3i(dx, 0, dz)) == Blocks.SPRING:
-				return Vector3(cell + Vector3i(dx, 0, dz)) + Vector3(0.5, 0.0, 0.5)
-	return null
+func _onto_spring(p: Pickup, hit: Vector3) -> float:
+	## A loose pickup rolling along the ground into the side of a spring or an
+	## Angle Spring goes up onto it, the way a rat steps up onto one, keeping
+	## its speed; standing on it, it bounces next step (see the pickup loop).
+	## The height it goes up to, or -1 when `hit` is no such spring.
+	var c := Vector3i(hit.floor())
+	var id := world.get_cell(c)
+	if (id != Blocks.SPRING and not Blocks.is_angle_spring(id)) or p.vel.y > 0.5 or c.y != floori(p.pos.y - 0.1):
+		return -1.0
+	if world.solid_point(Vector3(hit.x, c.y + 1.2, hit.z)):
+		return -1.0   # (something on top of it: it's just a wall)
+	return c.y + 1.15
 
 
 func hits_for(rat: Rat, cell: Vector3i, id: int) -> int:
@@ -2449,7 +2458,7 @@ func relay_time(from: Vector3, to: Vector3) -> float:
 func relay_velocity(from: Vector3, to: Vector3) -> Vector3:
 	## A lob from `from` that comes down on `to`.
 	var t := relay_time(from, to)
-	var g := 20.0 * gravity()
+	var g := loose_gravity()
 	var v := (to - from) / t
 	v.y += 0.5 * g * t
 	return v
@@ -2971,7 +2980,7 @@ func _step_pickups(dt: float) -> void:
 				_steer_pass(p, dt)
 			_pickup_wall_springs(p)
 			if not rube.blow(p, dt):   # (a Desk Fan's stream carries it: no falling in there)
-				p.vel.y = maxf(p.vel.y - 20.0 * gravity() * dt, -20.0)
+				p.vel.y = maxf(p.vel.y - loose_gravity() * dt, -Config.MAX_FALL_SPEED)   # (a rat's own gravity and fall cap: thrown alike, they land alike)
 			var np := p.pos + p.vel * dt
 			if p.vel.y > 0.0 and world.solid_point(Vector3(p.pos.x, np.y, p.pos.z)):
 				np.y = p.pos.y   # a ceiling stops it (inside the block, the "stuck" rule above would lift it out through the top)
@@ -2981,16 +2990,15 @@ func _step_pickups(dt: float) -> void:
 			if belt_c.y >= 0:
 				below = world.get_cell(belt_c)
 			if Blocks.is_angle_spring(below) and p.vel.y <= 0.0:
-				# an Angle Spring: up and out, the way it was aimed
-				p.vel = Blocks.angle_spring_dir(below) * Config.ANGLE_SPRING_OUT \
-					+ Vector3(0, Config.ANGLE_SPRING_UP * (Config.SUPER_SPRING if has_mutator("super_springs") else 1.0), 0)
+				# an Angle Spring: up and out, the way it was aimed (the very throw a rat gets)
+				p.vel = Rat.angle_launch(Blocks.angle_spring_dir(below), p.vel, spring_scale())
 				var ac := Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
 				np.y = p.pos.y
 				fx.emit("spring", p.pos, null)
 				CheeseExpress.touch(self, p, ac, int(gizmo_team.get(ac, -1)))
 				p.skid = true   # (after the touch, which ends any earlier throw's skid)
 			elif below == Blocks.SPRING and p.vel.y <= 0.0:
-				p.vel.y = 13.0 * (Config.SUPER_SPRING if has_mutator("super_springs") else 1.0)   # springs launch loose cheese too...
+				p.vel.y = Rat.spring_launch(p.vel.y, Vector2(p.vel.x, p.vel.z).length(), spring_scale())   # the very bounce a rat gets...
 				if Vector2(p.vel.x, p.vel.z).length() < 1.5:
 					var ang := _rng.randf() * TAU   # ...and nudge it sideways, so it hops off rather than bouncing forever
 					p.vel.x = cos(ang) * 2.2
@@ -3013,7 +3021,7 @@ func _step_pickups(dt: float) -> void:
 					p.vel.z = hv.y
 					CheeseExpress.touch_belt(self, p, under, int(gizmo_team.get(under, -1)))
 				else:
-					var grip := Config.ICE_GRIP if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end
+					var grip := Config.ICE_GLIDE if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end, as rats do
 					if p.skid and below != Blocks.ICE:
 						grip = maxf(grip, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid, like rats
 					var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2.ZERO, grip * dt)
@@ -3021,20 +3029,13 @@ func _step_pickups(dt: float) -> void:
 					p.vel.z = hv.y
 					if hv.length() < 0.05:
 						p.skid = false
-				# a spring right beside it flings it up and away, like it does rats
-				var beside: Variant = _spring_beside(Vector3i(floori(p.pos.x), floori(np.y), floori(p.pos.z)))
-				if beside != null:
-					var away := Vector3(p.pos.x, 0, p.pos.z) - Vector3((beside as Vector3).x, 0, (beside as Vector3).z)
-					away = away.normalized() if away.length() > 0.05 else Vector3(1, 0, 0)
-					p.vel = away * 4.0 + Vector3(0, Config.SPRING_SIDE_SPEED * 0.9, 0)
-					fx.emit("spring", p.pos, null)
-					var bc := Vector3i((beside as Vector3).floor())
-					CheeseExpress.touch(self, p, bc, int(gizmo_team.get(bc, -1)))
-			if world.solid_point(Vector3(np.x, np.y, p.pos.z)):
+			var up := _onto_spring(p, Vector3(np.x, np.y, p.pos.z)) if world.solid_point(Vector3(np.x, np.y, p.pos.z)) else -1.0
+			if up >= 0.0:
+				np.y = up   # (rolled into a spring's side: up onto it, as a rat steps up; it bounces next step)
+			elif world.solid_point(Vector3(np.x, np.y, p.pos.z)):
 				if world.block_at(Vector3(np.x, np.y, p.pos.z)) == Blocks.WALL_SPRING:
-					# wall springs bat it back, harder the faster it came in
-					p.vel.x = -signf(np.x - p.pos.x) * (Config.WALL_SPRING_SPEED + absf(p.vel.x) * Config.WALL_SPRING_KEEP)
-					p.vel.y = maxf(p.vel.y, 5.5)
+					# wall springs bat it back, harder the faster it came in (the kick a rat gets)
+					p.vel = Rat.wall_kick(p.vel, Vector3(-signf(np.x - p.pos.x), 0, 0))
 					p.wall_cd = 0.5
 					p.skid = false
 					fx.emit("spring", p.pos, null)
@@ -3043,10 +3044,12 @@ func _step_pickups(dt: float) -> void:
 				else:
 					p.vel.x = 0.0
 				np.x = p.pos.x
-			if world.solid_point(Vector3(np.x, np.y, np.z)):
+			up = _onto_spring(p, Vector3(np.x, np.y, np.z)) if world.solid_point(Vector3(np.x, np.y, np.z)) else -1.0
+			if up >= 0.0:
+				np.y = up
+			elif world.solid_point(Vector3(np.x, np.y, np.z)):
 				if world.block_at(Vector3(np.x, np.y, np.z)) == Blocks.WALL_SPRING:
-					p.vel.z = -signf(np.z - p.pos.z) * (Config.WALL_SPRING_SPEED + absf(p.vel.z) * Config.WALL_SPRING_KEEP)
-					p.vel.y = maxf(p.vel.y, 5.5)
+					p.vel = Rat.wall_kick(p.vel, Vector3(0, 0, -signf(np.z - p.pos.z)))
 					p.wall_cd = 0.5
 					p.skid = false
 					fx.emit("spring", p.pos, null)

@@ -694,7 +694,7 @@ wall spring (flings back whatever runs into it).
 - **Builder:** Highway ability removed (highways are still sold). Team gates cost Builders 3 scrap. Team Block moved from an ability to a gadget (v1.8).
 - **Team block:** solid only for its own team. Enemies and loose objects pass through; enemies cannot dig it; its team removes it in one hit; explosions destroy it.
 - **Team gate** is a plain see-through coloured block (centre rod removed).
-- **Ice:** almost no friction. A rat that lets go glides on (it slows by only 0.6 blocks/s each second), a fast slide keeps nearly all its speed, and it keeps sliding for a moment after the ice ends. Dropped cheese, stashes and Moon Cheese keep nearly all their speed across ice and slide off the end (`Config.ICE_GRIP`, `ICE_ACCEL`, `ICE_GLIDE`, `ICE_DRAG`, `ICE_TURN`).
+- **Ice:** almost no friction. Anything coasting on it - a rat that lets go, a machine, dropped cheese, a stash, a Moon Cheese - slows by only 0.25 blocks/s each second at any speed, so they all glide on alike and slide off the end; a rat that keeps steering has little grip (`Config.ICE_GLIDE`, `ICE_ACCEL`, `ICE_DRAG`, `ICE_TURN`).
 - **Scrap:** 15 deposits per side instead of 8 - about 870 scrap blocks per map.
 
 ## v1.3 changes

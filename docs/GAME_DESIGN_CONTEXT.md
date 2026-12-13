@@ -35,6 +35,8 @@ included), against bots offline or with up to 16v16 online.
    scissor grabbers, sticky hands, clothesline zip-lines, cannons and Impulse Grenades can be
    chained so that loose cheese delivers itself ("Cheese Express"), paid by distance and the
    number of different gizmos used. The Celestial Moon Cheese can *only* be moved by gizmos.
+   A rat, bot, machine, cheese and Moon Cheese all meet a gizmo (and ice) with the same physics,
+   so a chain built for one works the same for the others.
 4. **Papercraft / office-supply art.** Corrugated kraft cardboard, cream masking tape, balsa and
    popsicle sticks, twine, paperclips and brass fasteners, rubber bands, bottle caps. Team colour
    is an accent (a tape strip, an LED), never a coat of paint. One silhouette per gizmo,
@@ -76,7 +78,7 @@ their vault.
   option can remove cheese from the ground entirely (then only Moon Cheese scores).
 - Liquids flow: open a lava basin and lava pours down and creeps up to 3 blocks sideways; water
   floods tunnels; lava meeting water hardens to stone. Water slows everyone but Scouts. Ice is
-  almost frictionless.
+  almost frictionless: anything coasting on it glides on alike.
 
 **Key verbs.**
 

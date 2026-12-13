@@ -122,6 +122,21 @@ static func stream_at(ws: Array, p: Vector3) -> int:
 	return best
 
 
+static func carry_at(ws: Array, p: Vector3) -> Variant:
+	## The velocity a fan's stream draws anything at `p` toward (along the
+	## stream at FAN_CARRY, pulled to its middle line), or null outside every
+	## stream. Loose cheese, rats and machines all use this, so they ride a
+	## stream alike: it hovers them across a gap or carries them up a shaft.
+	var i := stream_at(ws, p)
+	if i < 0:
+		return null
+	var w: Array = ws[i]
+	var rel: Vector3 = p - (w[0] as Vector3)
+	var d: Vector3 = w[1]
+	var lat := rel - d * rel.dot(d)
+	return d * Config.FAN_CARRY - lat * Config.FAN_CENTER
+
+
 static func wind_at(ws: Array, p: Vector3) -> Vector3:
 	## The way the air blows at `p` (zero outside every fan's stream).
 	if ws.is_empty():
@@ -294,10 +309,8 @@ func blow(p: Match.Pickup, dt: float) -> bool:
 		p.fan = NONE
 		return false
 	var w: Array = winds[i]
-	var rel: Vector3 = p.pos - (w[0] as Vector3)
 	var d: Vector3 = w[1]
-	var lat := rel - d * rel.dot(d)
-	p.vel = p.vel.move_toward(d * Config.FAN_CARRY - lat * Config.FAN_CENTER, Config.FAN_GRIP * dt)
+	p.vel = p.vel.move_toward(carry_at(winds, p.pos), Config.FAN_GRIP * dt)
 	var cell: Vector3i = w[3]
 	if p.fan != cell:
 		p.fan = cell
@@ -642,6 +655,8 @@ func _clip_fire(a: Arm) -> void:
 			r.clip_t = 0.0
 			r.position = seat + Vector3(0, 0.05, 0)
 			r.vel = v
+			r.flung = true        # (it flies like a thrown cheese: no air drag unless steered)
+			r.spring_skid = true  # (and skids to a stop on landing, as thrown cheese does)
 			r.knock = 0.25
 			r.on_floor = false
 			r.jumps_left = 1   # (the double jump is still there at the top)
@@ -659,7 +674,9 @@ func _clip_fire(a: Arm) -> void:
 		au.pinned = 0.0
 		au.stun = 0.0
 		au.position = seat + Vector3(0, 0.05, 0)
-		au.vel = v * 0.85
+		au.vel = v   # (the same throw as everything else)
+		au.flung = true
+		au.spring_skid = true
 		au.knock = 1.2
 		au.on_floor = false
 		a.auto = null
