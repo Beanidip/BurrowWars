@@ -23,6 +23,7 @@ func build() -> void:
 	hcyl("z", 30, 60, F + 0.5, 12.5, 0.8, paint(LIME))          # the hose along the fence
 	surface_cheese([Vector2i(22, 50), Vector2i(40, 34), Vector2i(34, 110), Vector2i(54, 30), Vector2i(18, 96)], 3)
 	stock_room(Vector3i(26, F, 94), Vector3i(31, F, 99), 1, 1)
+	hollows.append([Vector3i(25, F, 93), Vector3i(31, F + 11, 99), Vector3i(31, F, 96), Vector3i(32, F, 96), false])
 	for p: Vector2i in pick_n([Vector2i(40, 100), Vector2i(22, 60), Vector2i(48, 24)], 2):   # pumpkins, hollow
 		ball(p.x + 0.5, F + 2.5, p.y + 0.5, 3.6, paint(ORANGE))
 		ball(p.x + 0.5, F + 2.5, p.y + 0.5, 2.6, Blocks.AIR)

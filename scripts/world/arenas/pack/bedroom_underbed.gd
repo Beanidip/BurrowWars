@@ -49,7 +49,6 @@ func _bed() -> void:
 	for z in range(27, 104, 8):
 		box(2, F + 15, z, 22, F + 15, z, paint(BLUE))           # its stitching
 	stairs(38, F, 60, -1, 0, 16, 3, paint(BLUE), F)             # the quilt hanging down: a ramp up
-	box(23, F + 11, 59, 23, F + 15, 63, Blocks.AIR)
 	poi(12, F + 16, 61)
 
 
