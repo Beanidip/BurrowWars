@@ -4,6 +4,8 @@
 
 | Change | Files |
 |---|---|
+| Game Setup: a second **My Maps** dropdown beside Map, just for your own saved and exported maps (with the maps-folder button); a pick there plays instead of the Map pick, which dims. The Map dropdown keeps the seed maps and the arenas | `scripts/ui/main_menu.gd`, `tests/smoke_runner.gd` |
+| Smoke test: the transport-gizmo check counts the Binder-Clip Catapult too | `tests/smoke_runner.gd` |
 | Scout: catching a cheese in mid-air (springs, catapults, fans, a Relay pass) gives +25% speed for 2.5 s and +30 stamina; ground pickups don't | `scripts/actors/rat.gd`, `scripts/match/match.gd`, `scripts/core/config.gd` |
 | Builder: Patch 3x3 fills with stone instead of dirt | `scripts/match/match.gd`, `scripts/match/class_defs.gd` |
 | Saboteur: Workshop discounts (TNT 5, Impulse Grenade x2 5, Mouse Trap 3; TNT Madness quarters the discounted price, at least 1) and ability 2 is now **Free Mobile TNT** (throws one with no scrap; 13 s cooldown, 20 stamina, under the airborne cap) | `scripts/match/class_defs.gd`, `scripts/match/match.gd` |

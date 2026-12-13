@@ -7,7 +7,7 @@ signal start_requested(settings: Dictionary)
 const HELP := """CONTROLS  Along the bottom: your 4 Smart Pockets - 1 Tools (Bonk, and the Wrench and Pump Gun in the Menagerie), 2 Favorites (everything you starred), 3 Blocks (blocks plus the Chisel, Pantograph and Colour Brush), 4 Gizmos (springs, ladders, traps, TNT, decoys, stashes, siege machines, sentries). Everything you buy or pick up sorts itself into its pocket (and becomes the pocket's item when the pocket was empty). Star anything in Manage Pockets or the Workshop (the star in a card's corner, a right click, or Y) and it shows in Favorites too. 1-4 pick a pocket (LB / RB or the mouse wheel step between them); Q / E (D-pad Left / Right), or the pocket's number again, flip to the previous / next thing inside it - stacked card edges show when a pocket holds more than one. Under the pockets: what's in hand and what each mouse button does with it. On the right two round badges: your class ability (T, D-pad Up; X / D-pad Down fires the second) and your worn GEAR: Tab (X on a controller, unless the crosshair is right on a machine) uses it - a Jetpack burst, the Shield, Bubble Shoes on / off, the Paper Airplane open / closed, a mushroom - or takes the Grapple Gloves in hand, so right mouse grabs and throws. Left mouse digs and bonks (or does the tool's main job), right mouse places, deploys or does its second job. C sets the tool up (paint colours, turning a blueprint). F uses machines, G drops a cheese, B the workshop, V the camera, I Manage Pockets (optional). The prompts follow whatever you touched last, keyboard or controller.
 GOAL  Dig up golden cheese and carry it home. First team to the cheese goal wins. Goals go up to 250; the map always holds at least 2.5 cheese per point of goal.
 
-MAPS  Esc > Export map saves the current map. Pick it under Map when you set up a Cheese Race, a hosted game or Free Build. The Maps folder button opens the folder, so you can share .bwmap files.
+MAPS  Esc > Export map saves the current map. Pick it under My Maps, next to Map, when you set up a Cheese Race, a hosted game or Free Build. The Maps folder button opens the folder, so you can share .bwmap files.
 
 DIG  Hold left mouse. Dirt takes 2 hits, stone 4, scrap 5. Mined dirt, stone, ice and obsidian go into your stash; place them with right mouse (they're in your Blocks pocket: press 3, then Q / E to flip between materials). Wood is scenery: it breaks but gives nothing.
 
@@ -64,10 +64,11 @@ var _name_edit: LineEdit
 var _address_edit: LineEdit
 var _port_edit: LineEdit
 var _server_list: VBoxContainer
-var _map_pick: OptionButton
-var _map_paths: Array[String] = []
-var _map_keys: Array[String] = []   # per dropdown item: "new", "cavern", "island", "arena:<id>" or "file:<path>"
-var _map_key := "new"               # the dropdown's pick, kept while the setup page is rebuilt (mode changes)
+var _map_pick: OptionButton        # the game's own maps: a new one from the seed, or a themed arena
+var _my_pick: OptionButton         # the player's own maps (saved in Free Build or exported): item 0 is "none"
+var _map_paths: Array[String] = []   # per _my_pick item after "none": the .bwmap file
+var _map_keys: Array[String] = []   # per _map_pick item: "new", "cavern", "island" or "arena:<id>"
+var _map_key := "new"               # the pick, kept while the setup page is rebuilt (mode changes): a _map_keys entry or "file:<path>"
 var _free_hosting := false
 var _lobby_check: CheckBox
 var _moon := true                      # Celestial Moon Cheese (Cheese Race and Scrap Race)
@@ -611,12 +612,15 @@ func _focus_mode() -> void:
 
 
 func _map_row(menagerie := false, with_seed := false) -> Control:
-	## One dropdown for every map: a new one from the seed (in the Menagerie,
-	## the Cavern Fields or the Island), one of the themed arenas
-	## (Arenas.LIST), or a saved / exported map from the maps folder. With the
-	## seed box after it on the same row.
+	## Two dropdowns side by side. Map: a new one from the seed (in the
+	## Menagerie, the Cavern Fields or the Island) or one of the themed arenas
+	## (Arenas.LIST). My Maps: the player's own maps, saved in Free Build or
+	## exported, from the maps folder (with a button that opens it). Picking one
+	## of your own maps plays it instead of the Map pick, which dims; "None"
+	## goes back to it. With the seed box after them on the same row.
 	_map_pick = OptionButton.new()
-	_map_pick.custom_minimum_size = Vector2(330, 36)
+	_map_pick.name = "MapPick"
+	_map_pick.custom_minimum_size = Vector2(270, 36)
 	_map_pick.fit_to_longest_item = false
 	_map_pick.clip_text = true
 	_map_keys.clear()
@@ -631,21 +635,42 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 		add.call("new", "New map from the seed")
 	for a: Array in Arenas.LIST:
 		add.call("arena:" + String(a[0]), "Arena: " + String(a[1]))
+	_my_pick = OptionButton.new()
+	_my_pick.name = "MyMapPick"
+	_my_pick.custom_minimum_size = Vector2(220, 36)
+	_my_pick.fit_to_longest_item = false
+	_my_pick.clip_text = true
 	_map_paths = VoxelWorld.list_maps()
+	_my_pick.add_item("None" if not _map_paths.is_empty() else "None saved yet")
+	_my_pick.set_item_tooltip(0, "Play the map picked under Map")
 	for path in _map_paths:
-		add.call("file:" + path, "Import: " + path.get_file().get_basename())
+		_my_pick.add_item(path.get_file().get_basename())
+		_my_pick.set_item_tooltip(_my_pick.item_count - 1, ProjectSettings.globalize_path(path))
+	_my_pick.disabled = _map_paths.is_empty()
 	# keep the pick across modes: a new map is the island outside the Menagerie
 	var want := _map_key
-	if menagerie and want == "new":
+	var mine := _map_paths.find(want.trim_prefix("file:")) if want.begins_with("file:") else -1
+	if want.begins_with("file:"):
+		want = _mm_map if menagerie else "new"
+	elif menagerie and want == "new":
 		want = _mm_map
 	elif not menagerie and (want == "cavern" or want == "island"):
 		want = "new"
 	_map_pick.selected = maxi(0, _map_keys.find(want))
+	_my_pick.selected = mine + 1
 	_map_pick.item_selected.connect(_on_map_picked)
-	_on_map_picked(_map_pick.selected)
+	_my_pick.item_selected.connect(_on_my_map_picked)
+	if mine >= 0:
+		_on_my_map_picked(mine + 1)
+	else:
+		_on_map_picked(_map_pick.selected)
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.add_child(_map_pick)
+	var my_l := UiKit.label("My Maps")
+	my_l.tooltip_text = "Your own maps: saved with F5 in Free Build or with Export map in the Esc menu. Put .bwmap files from friends in the maps folder to play them."
+	box.add_child(my_l)
+	box.add_child(_my_pick)
 	if not OS.has_feature("web"):   # (a browser has no folder to open)
 		var folder := UiKit.button("", func() -> void:
 			DirAccess.make_dir_recursive_absolute(VoxelWorld.MAPS_DIR)
@@ -656,7 +681,7 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 		folder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		folder.tooltip_text = "Open the maps folder"
 		box.add_child(folder)
-	box.tooltip_text = "Maps saved with F5 in Free Build or with Export map in the Esc menu. Put .bwmap files from friends in the maps folder to import them."
+	_my_pick.tooltip_text = my_l.tooltip_text
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.add_child(Icons.rect("map", 26))
@@ -667,11 +692,11 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 	if with_seed:
 		_seed_edit = LineEdit.new()
 		_seed_edit.placeholder_text = "random"
-		_seed_edit.custom_minimum_size = Vector2(150, 36)
+		_seed_edit.custom_minimum_size = Vector2(130, 36)
 		_seed_edit.tooltip_text = "The map seed: the same seed builds the same map (and shuffles an arena the same way)"
 		var seed_l := Icons.with_icon("dice", UiKit.label("Seed"), 26)
 		seed_l.tooltip_text = _seed_edit.tooltip_text
-		var roll := UiKit.button("Reroll", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(120, 36))
+		var roll := UiKit.button("Reroll", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(110, 36))
 		roll.icon = Icons.tex("dice")
 		roll.expand_icon = true
 		roll.add_theme_constant_override("icon_max_width", 22)
@@ -685,24 +710,41 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 
 
 func _on_map_picked(i: int) -> void:
+	## A pick under Map: it plays (your own map, if one was picked, is set back to None).
 	if i < 0 or i >= _map_keys.size():
 		return
 	_map_key = _map_keys[i]
 	if _map_key == "cavern" or _map_key == "island":
 		_mm_map = _map_key
+	if _my_pick != null and is_instance_valid(_my_pick):
+		_my_pick.selected = 0
+	_map_pick.modulate = Color.WHITE
+
+
+func _on_my_map_picked(i: int) -> void:
+	## A pick under My Maps: your own map plays instead, and the Map dropdown
+	## dims to show it's set aside. "None" goes back to the Map pick.
+	if i <= 0 or i > _map_paths.size():
+		if _map_pick != null and is_instance_valid(_map_pick):
+			_on_map_picked(_map_pick.selected)
+		return
+	_map_key = "file:" + _map_paths[i - 1]
+	if _map_pick != null and is_instance_valid(_map_pick):
+		_map_pick.modulate = Color(1, 1, 1, 0.45)
+
+
+func _my_map_on() -> bool:
+	return _my_pick != null and is_instance_valid(_my_pick) and _my_pick.selected > 0 and _my_pick.selected <= _map_paths.size()
 
 
 func _selected_map() -> String:
-	## An imported map file ("" for a new map or an arena).
-	if _map_pick == null or not is_instance_valid(_map_pick) or _map_pick.selected < 0 or _map_pick.selected >= _map_keys.size():
-		return ""
-	var key := _map_keys[_map_pick.selected]
-	return key.trim_prefix("file:") if key.begins_with("file:") else ""
+	## Your own map file, picked under My Maps ("" for none: then the Map pick plays).
+	return _map_paths[_my_pick.selected - 1] if _my_map_on() else ""
 
 
 func _selected_arena() -> String:
-	## The themed arena picked in the dropdown ("" for none).
-	if _map_pick == null or not is_instance_valid(_map_pick) or _map_pick.selected < 0 or _map_pick.selected >= _map_keys.size():
+	## The themed arena picked under Map ("" for none, or when one of your own maps is picked).
+	if _my_map_on() or _map_pick == null or not is_instance_valid(_map_pick) or _map_pick.selected < 0 or _map_pick.selected >= _map_keys.size():
 		return ""
 	var key := _map_keys[_map_pick.selected]
 	return key.trim_prefix("arena:") if key.begins_with("arena:") else ""

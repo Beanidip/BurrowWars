@@ -416,8 +416,8 @@ online joins slower. The layout fits fine at this size:
 out in the open.
 
 In the Menagerie the setup page's one Map dropdown starts with "Cavern Fields (new)" and
-"Island (new)", built from the seed beside it, followed by the themed arenas and imported maps.
-An imported map plays like the Island, with nests in the open.
+"Island (new)", built from the seed beside it, followed by the themed arenas. Your own maps are in
+the My Maps dropdown next to it; one picked there plays like the Island, with nests in the open.
 
 **Themed arenas.** A themed arena picked in the Map dropdown (see [ARENAS.md](ARENAS.md))
 replaces both. The colony gets one of the arena's two bases at random, and the other base

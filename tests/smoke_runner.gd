@@ -603,6 +603,26 @@ func _run() -> void:
 	check(menu._selected_arena() == String(Arenas.LIST[2][0]) and menu._selected_map() == "", "picking an arena in the dropdown chooses it (%s)" % menu._selected_arena())
 	menu._map_pick.select(0)
 	check(menu._selected_arena() == "", "a new map from the seed is still the default")
+	# My Maps: a second dropdown beside Map, just for your own saved / exported maps
+	var mine: OptionButton = menu._my_pick
+	check(mine != null and mine.get_parent() == menu._map_pick.get_parent() and mine.get_item_text(0).begins_with("None")
+		and mine.item_count == menu._map_paths.size() + 1 and menu._selected_map() == "",
+		"a My Maps dropdown sits next to Map, set to None (%d of your maps)" % menu._map_paths.size())
+	var keep_paths: Array[String] = menu._map_paths.duplicate()
+	menu._map_paths.append("user://maps/smoke_test_map.bwmap")
+	mine.add_item("smoke_test_map")
+	menu._map_pick.select(3)
+	mine.select(mine.item_count - 1)
+	menu._on_my_map_picked(mine.item_count - 1)
+	check(menu._selected_map() == "user://maps/smoke_test_map.bwmap" and menu._selected_arena() == "" and menu._map_pick.modulate.a < 0.9,
+		"picking one of your own maps plays it instead of the Map pick, which dims")
+	menu._on_map_picked(3)
+	check(mine.selected == 0 and menu._selected_map() == "" and menu._selected_arena() == String(Arenas.LIST[2][0]) and menu._map_pick.modulate.a > 0.99,
+		"picking under Map again sets My Maps back to None")
+	mine.remove_item(mine.item_count - 1)
+	menu._map_paths = keep_paths
+	menu._map_pick.select(0)
+	menu._on_map_picked(0)
 	# every setup layout (each mode, playing and hosting) fits inside the panel, start button included
 	for hosting: bool in [false, true]:
 		for mode: String in ["race", "scrap", "menagerie"]:
@@ -719,8 +739,9 @@ func _run() -> void:
 		if s.m.try_place_gadget(s.player, cell, g, Vector3(1, 0, 0), 8.0) == "":
 			rube_n += 1
 	await frames(6)
-	check(rube_n == 3 and s.m.rube.fans.size() == 1 and s.m.rube.grabbers.size() == 1 and s.m.rube.hands.size() == 1,
-		"a Desk Fan, a Scissor Grabber and a Sticky Hand go down (%d placed)" % rube_n)
+	check(rube_n == RubeSystem.KINDS.size() and s.m.rube.fans.size() == 1 and s.m.rube.grabbers.size() == 1 and s.m.rube.hands.size() == 1
+		and s.m.rube.catapults.size() == 1,
+		"a Desk Fan, a Scissor Grabber, a Sticky Hand and a Binder-Clip Catapult go down (%d placed)" % rube_n)
 	check(s._view.rube != null and s._view.rube._boxes.multimesh.visible_instance_count > 0,
 		"and their moving parts are drawn (%d boxes)" % (s._view.rube._boxes.multimesh.visible_instance_count if s._view.rube != null else -1))
 	for i in 3:

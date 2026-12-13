@@ -2,8 +2,9 @@
 
 Fifteen handmade maps at rat scale, picked from **Game Setup > Map** (and the Free Build map row):
 "Arena: Inside a House" and so on, listed after "New map from the seed" (in the Menagerie,
-after "Cavern Fields (new)" and "Island (new)": one dropdown for every map, with the seed box
-beside it). They work in every
+after "Cavern Fields (new)" and "Island (new)", with the seed box beside it). Your own saved and
+exported maps are in a second dropdown, **My Maps**, next to it; picking one there plays it instead
+(the Map dropdown dims) and "None" goes back to the Map pick. They work in every
 mode: Cheese Race, Scrap Race, Mechanical Menagerie, Free Build, the tutorial-free practice
 modes, hosted online games and the playground lobby.
 

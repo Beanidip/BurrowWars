@@ -174,7 +174,7 @@ as its first step (`--editor --quit`); `godot --headless --path . --import` does
 
 User files (all under `user://`): `settings.cfg` (Config; sections `settings`, `keys`, `pad`,
 `meta`), `career.cfg` (Career totals, per-class stars, hint uses), `loadouts.cfg` (pocket layout per
-class and mode), `maps/` (`.bwmap` saves from Free Build F5 / Esc > Export map). Saves go through
+class and mode), `maps/` (`.bwmap` saves from Free Build F5 / Esc > Export map; Game Setup lists them in the **My Maps** dropdown, `MainMenu._my_pick`, beside the **Map** dropdown, `_map_pick`, which holds only the seed maps and arenas; a My Maps pick wins, see `_selected_map()` / `_selected_arena()`). Saves go through
 `Config.write_atomic` (write `.tmp`, then rename).
 
 ### 1.6 Dedicated server
