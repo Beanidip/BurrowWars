@@ -1166,6 +1166,11 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sprite("firework", spot + Vector3(0, 1.0, 0), 1.0 if big else 0.8)
 			if bool(info.get("hijack", false)):
 				Sfx.play("alarm", -8.0, 1.3, 0.0)
+		"scout_catch":
+			# a Scout's midair snatch: a whoosh and a wind streak (no flash)
+			_sound("pop", pos, 1.5, 0.0, 0.3)
+			_sprite("dash", pos, 0.4)
+			_burst(pos, Color(0.85, 0.95, 1.0), 10, 3.5, 0.5)
 		"relay_toss":
 			_sound("pop", pos, 0.8, -6.0)   # (a soft flick as it leaves the paw)
 		"relay_catch":

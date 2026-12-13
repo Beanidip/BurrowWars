@@ -80,6 +80,7 @@ var shroom_t := 0.0               # a mushroom boost: seconds left of faster run
 var haul := 0.0                  # Capture the Cheese: carrying a Giant Cheese Wheel overhead, this share of full speed (0 = not carrying one)
 var haul_tired := false           # ...and the stalemate spotlight is on: no dash stamina while you carry it
 var relay_t := 0.0                # a Relay Boost (caught a teammate's pass): seconds left of faster running
+var catch_t := 0.0                # a Scout's Midair Catch Boost: seconds left of faster running
 var dash_t := 0.0
 var dash_glide := false          # a dash's extra speed still bleeding off (fast: Config.DASH_DRAG)
 var dash_cd := 0.0
@@ -292,8 +293,9 @@ func move_speed() -> float:
 		s *= haul                        # (a Giant Cheese Wheel overhead: Team Haul sets the share)
 	if shroom_t > 0.0:
 		s *= Config.SHROOM_SPEED          # (a mushroom boost)
-	if relay_t > 0.0:
-		s *= Config.RELAY_SPEED           # (a Relay Boost: just caught a pass)
+	if relay_t > 0.0 or catch_t > 0.0:
+		# (a Relay Boost or a Scout's Midair Catch Boost: the bigger one counts, they never stack)
+		s *= maxf(Config.RELAY_SPEED if relay_t > 0.0 else 1.0, Config.SCOUT_CATCH_SPEED if catch_t > 0.0 else 1.0)
 	if mites > 0:
 		s *= 1.0 - 0.1 * mini(mites, 5)  # Clampers clipped on: up to half speed
 	return s
@@ -312,6 +314,7 @@ func step_timers(dt: float) -> void:
 	dig_cd = maxf(0.0, dig_cd - dt)
 	shroom_t = maxf(0.0, shroom_t - dt)
 	relay_t = maxf(0.0, relay_t - dt)
+	catch_t = maxf(0.0, catch_t - dt)
 	bonk_cd = maxf(0.0, bonk_cd - dt)
 	stun = maxf(0.0, stun - dt)
 	magnet_t = maxf(0.0, magnet_t - dt)

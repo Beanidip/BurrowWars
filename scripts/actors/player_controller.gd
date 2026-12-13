@@ -294,7 +294,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("pocket_flip_next"):
 		flip(1)
 	elif event.is_action_pressed("quick_ability_1"):
-		_say(m.use_ability(rat, 0, aim))
+		_say(m.use_ability(rat, 0, aim, forward()))
 	elif event.is_action_pressed("camera_toggle"):
 		first_person = not first_person
 	elif event.is_action_pressed("dig"):
@@ -308,7 +308,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("tool_config") and not (pad and not tool_settings_in_hand()):
 		config_requested.emit()   # (on a controller Y is also the ping: it's the settings only with paint or the pantograph out)
 	elif event.is_action_pressed("quick_ability_2"):
-		_say(m.use_ability(rat, 1, aim))
+		_say(m.use_ability(rat, 1, aim, forward()))
 	elif event is InputEventJoypadButton and event.is_action_released("drop_cheese"):
 		if _l3_down >= 0.0:
 			_l3_down = -1.0
@@ -1178,7 +1178,7 @@ func _primary_press() -> void:
 	elif tool == Tool.BRUSH:
 		_brush_paint()
 	elif cat == "abilities" and it != "":
-		_say(m.use_ability(rat, int(it.substr(8)) - 1, aim))
+		_say(m.use_ability(rat, int(it.substr(8)) - 1, aim, forward()))
 	elif it == "wrench" and m.menagerie.live() and _machine_ahead(Config.MM_WRENCH_REACH + 0.4):
 		rat.play_action("attack", 0.3)    # (the swing shows at once, online too)
 		_say(m.try_use_equipped(rat, aim, forward(), false, edge_dir))
@@ -1345,7 +1345,7 @@ func _secondary() -> void:
 					_say("An empty slot - open your Pack (%s) to fill it" % Inputs.key_name("inventory"))
 				"abilities":
 					if it != "":
-						_say(m.use_ability(rat, 1 if int(it.substr(8)) == 1 else 0, aim))   # (the other one)
+						_say(m.use_ability(rat, 1 if int(it.substr(8)) == 1 else 0, aim, forward()))   # (the other one)
 				"equipment":
 					if it == "wrench" or it == "pumpgun":
 						if it == "wrench":

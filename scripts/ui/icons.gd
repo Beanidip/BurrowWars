@@ -11,7 +11,7 @@ const DIR := "res://assets/icons/"
 const SHEET := "res://assets/icons/icons.png"
 static var _cache: Dictionary = {}
 ## Ids that borrow another's icon (the tool upgrades show their tool).
-const ALIAS := {"pump_speed": "pumpgun", "pump_blast": "pumpgun", "wrench_swing": "wrench"}
+const ALIAS := {"pump_speed": "pumpgun", "pump_blast": "pumpgun", "wrench_swing": "wrench", "free_tnt": "dynamite"}
 
 
 static func clear_cache() -> void:

@@ -416,10 +416,12 @@ func on_act(id: int, method: String, a: Array) -> void:
 		"respawn":
 			m.respawn(rat)
 		"use_ability":
-			if _ok(a, [TYPE_INT, TYPE_DICTIONARY]):
+			# (older clients send no look; a throwing ability then throws along the aim)
+			var look_ok := _ok(a, [TYPE_INT, TYPE_DICTIONARY, TYPE_VECTOR3]) and (a[2] as Vector3).is_finite()
+			if look_ok or _ok(a, [TYPE_INT, TYPE_DICTIONARY]):
 				var aim: Variant = _aim(a[1])
 				if aim != null:
-					res = m.use_ability(rat, a[0], aim)
+					res = m.use_ability(rat, a[0], aim, (a[2] as Vector3).limit_length(1.0) if look_ok else Vector3.ZERO)
 		"try_buy":
 			if _ok(a, [TYPE_STRING]):
 				res = m.try_buy(rat, a[0])
@@ -702,5 +704,5 @@ func _private(r: Rat) -> Dictionary:
 	return {"ad": Net.admins.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "pr": r.printing, "zp": r.zip, "ho": [r.held_obj, r.held_uid],
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "cb": r.catch_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
 		"hl": [r.haul, r.haul_tired]}

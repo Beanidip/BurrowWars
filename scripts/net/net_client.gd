@@ -389,6 +389,7 @@ func on_private(p: Dictionary) -> void:
 	r.holding = int(p.get("hd", r.holding))
 	r.shroom_t = float(p.get("sb", r.shroom_t))   # (a mushroom boost, from the server)
 	r.relay_t = float(p.get("rb", r.relay_t))     # (a Relay Boost, from the server)
+	r.catch_t = float(p.get("cb", r.catch_t))     # (a Scout's Midair Catch Boost)
 	r.shrooms = int(p.get("bag", r.shrooms))
 	r.mm_hits = int(p.get("mh", r.mm_hits))
 	r.mm_grace = float(p.get("mg", r.mm_grace))

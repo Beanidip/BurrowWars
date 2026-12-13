@@ -2228,6 +2228,24 @@ func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 	return true
 
 
+func pickup_airborne(p: Pickup) -> bool:
+	## A loose pickup in the air (thrown, launched, falling): not resting on a
+	## block, not floating, not pinned to a zip-line.
+	if p.zip >= 0 or p.wet:
+		return false
+	if world.solid_point(p.pos - Vector3(0, 0.45, 0)):
+		return false
+	return world.belt_under(p.pos - Vector3(0, 0.15, 0)).y < 0   # (riding a thin belt is resting too)
+
+
+func scout_catch(r: Rat, at: Vector3) -> void:
+	## A Scout snatched a cheese out of the air: a burst of speed and stamina.
+	r.catch_t = Config.SCOUT_CATCH_TIME
+	r.stamina = minf(r.max_stamina(), r.stamina + Config.SCOUT_CATCH_STAMINA)
+	fx.emit("scout_catch", at, r.team)
+	tell(r, "Midair catch! Speed and stamina boost")
+
+
 func relay_target(rat: Rat, look: Vector3) -> Rat:
 	## A cheese relay: the teammate a toss is meant for - in range, close to
 	## where you look, with room for it (the nearest to your aim wins).
@@ -2894,7 +2912,10 @@ func _step_pickups(dt: float) -> void:
 					continue
 				if r.is_bot and p.express and p.express_team == r.team and not CheeseExpress.stalled(p):
 					continue   # (a bot never ends its own team's Express run by brushing past it; a stranded one it carries home)
+				var midair := pickup_airborne(p)
 				r.carried += 1
+				if midair and r.class_id == "scout":
+					scout_catch(r, p.pos)
 				if pass_for_me and not p.yank:
 					r.relay_t = Config.RELAY_BOOST_TIME   # a Relay Boost: off you go
 					count(r, "air_mail")
@@ -3221,12 +3242,13 @@ static func _impulse_dir(d: Vector3) -> Vector3:
 
 # ---------------------------------------------------------------- abilities
 
-func use_ability(rat: Rat, slot: int, aim: Dictionary = {}) -> String:
-	## Returns "" on success or a reason string for the HUD.
+func use_ability(rat: Rat, slot: int, aim: Dictionary = {}, look := Vector3.ZERO) -> String:
+	## Returns "" on success or a reason string for the HUD. look: where the
+	## player looks (a throwing ability throws that way).
 	if over or rat.stun > 0.0:
 		return "Can't do that right now"
 	if remote != null:
-		return remote.act("use_ability", [slot, wire_aim(aim)])
+		return remote.act("use_ability", [slot, wire_aim(aim), look])
 	var list: Array = rat.cls["abilities"]
 	if slot < 0 or slot >= list.size():
 		return ""
@@ -3244,11 +3266,7 @@ func use_ability(rat: Rat, slot: int, aim: Dictionary = {}) -> String:
 			add_marker(rat.position + Vector3(0, 1, 0), "Beacon", rat.team, 120.0)
 		"patch": err = _ab_patch(rat, aim)
 		"detonate": err = _ab_detonate(rat, aim)
-		"plant":
-			if aim.is_empty():
-				err = "Aim at a surface"
-			else:
-				err = try_place_gadget(rat, Vector3i(aim["cell"]) + Vector3i(aim["normal"]), "tnt")
+		"free_tnt": err = dynamite.try_throw(rat, look_of(rat, aim, look), false, "dynamite", true)
 	if err != "":
 		return err
 	rat.stamina -= cost
@@ -3256,6 +3274,18 @@ func use_ability(rat: Rat, slot: int, aim: Dictionary = {}) -> String:
 	rat.play_action("use", 0.4)
 	fx.emit("ability", rat.position, ab[0])
 	return ""
+
+
+func look_of(rat: Rat, aim: Dictionary, look: Vector3) -> Vector3:
+	## Where a rat is looking: the look it sent, else toward its aim point,
+	## else straight ahead.
+	if look.length() > 0.01:
+		return look.normalized()
+	if aim.has("point"):
+		var d := Vector3(aim["point"]) - rat.eye()
+		if d.length() > 0.01:
+			return d.normalized()
+	return Vector3(-sin(rat.yaw), 0.15, -cos(rat.yaw)).normalized()
 
 
 func got_you(r: Rat, what: String, tip: String) -> void:
@@ -3328,12 +3358,12 @@ func _ab_patch(rat: Rat, aim: Dictionary) -> String:
 				off = Vector3i(0, a, b)
 			elif n.y != 0:
 				off = Vector3i(a, 0, b)
-			if can_place_at(rat, c + off, Blocks.DIRT) == "":
-				world.set_block(c + off, Blocks.DIRT)
+			if can_place_at(rat, c + off, Blocks.STONE) == "":
+				world.set_block(c + off, Blocks.STONE)   # (stone: a Builder's patch holds)
 				placed += 1
 	if placed == 0:
 		return "Nothing to patch there"
-	fx.emit("place", Vector3(c), Blocks.DIRT)
+	fx.emit("place", Vector3(c), Blocks.STONE)
 	return ""
 
 

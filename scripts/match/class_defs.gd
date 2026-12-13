@@ -18,14 +18,14 @@ const CLASSES := {
 	"scout": {
 		"name": "Scout", "speed": 1.25, "stamina": 100.0, "carry": 2, "brush": 0, "water": 1.0,
 		"remote_shop": false, "fly": false,
-		"blurb": "Fast, swims at full speed, sniffs out cheese and drops team beacons.",
+		"blurb": "Fast, swims at full speed, sniffs out cheese and drops team beacons. Snatching a loose cheese out of the air gives a burst of speed and stamina.",
 		"abilities": [["sniff", "Sniff", 6.0, 15.0], ["beacon", "Beacon", 10.0, 10.0]],
 		"kit": {},
 	},
 	"builder": {
 		"name": "Builder", "speed": 1.0, "stamina": 100.0, "carry": 2, "brush": 0, "water": 0.5,
 		"remote_shop": true, "fly": false,
-		"blurb": "Patches walls, starts with team blocks, buys team gates cheap and shops from anywhere.",
+		"blurb": "Patches walls in stone, starts with team blocks, buys team gates cheap and shops from anywhere.",
 		"abilities": [["patch", "Patch 3x3", 5.0, 25.0]],
 		"discount": {"gate": 3},
 		"kit": {"ladder": 6, "spring": 1, "gate": 4, "teamblock": 6},
@@ -33,8 +33,9 @@ const CLASSES := {
 	"saboteur": {
 		"name": "Saboteur", "speed": 1.05, "stamina": 100.0, "carry": 2, "brush": 0, "water": 0.5,
 		"remote_shop": false, "fly": false,
-		"blurb": "Plants TNT and mouse traps, then sets the whole chain off remotely.",
-		"abilities": [["detonate", "Detonate", 1.0, 0.0], ["plant", "Plant TNT", 0.5, 0.0]],
+		"blurb": "Throws a free Mobile TNT every few seconds, buys TNT, Impulse Grenades and mouse traps cheap, and sets the whole chain off remotely.",
+		"abilities": [["detonate", "Detonate", 1.0, 0.0], ["free_tnt", "Free Mobile TNT", Config.SABOTEUR_TNT_CD, Config.SABOTEUR_TNT_STAMINA]],
+		"discount": {"tnt": 5, "impulse": 5, "trap": 3},
 		"kit": {"tnt": 3, "trap": 2, "dynamite": 2},
 	},
 	# Free Build only: handed out by the host/authority, never selectable by a client.
