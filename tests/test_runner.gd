@@ -5447,7 +5447,7 @@ func test_safe_saves_and_exit() -> void:
 func test_tutorial() -> void:
 	## Learn to Play: each step ticks off when the player has really done it.
 	var keep := bool(Config.get_value("tutorial_done"))
-	var m := new_match({"goal": 1, "seed": 4242})
+	var m := new_match({"goal": 2, "seed": 4242})
 	var me := m.spawn_rat(0, "digger", false)
 	m.spawn_rat(1, "scout", true)
 	run(m, 0.3)
@@ -5465,6 +5465,13 @@ func test_tutorial() -> void:
 	check(m.bots.is_empty() and guide.dummy != null and guide.dummy.team == 1, "nobody else plays; the other rat is the practice rat")
 	check(m.world.get_cell(guide.cheese_cell) == Blocks.CHEESE, "a cheese is buried for the lesson")
 	check(Blocks.SOLID[m.world.get_cell(guide.cheese_cell + Vector3i(0, 1, 0))] == 1, "under one block of ground")
+	var zone := MapGenerator.base_zone(0)
+	var belt_ok := guide.belt.size() == TutorialGuide.BELT_LEN
+	for c: Vector3i in guide.belt:
+		belt_ok = belt_ok and Blocks.is_conveyor(m.world.get_cell(c)) and Blocks.SOLID[m.world.get_cell(c - Vector3i(0, 1, 0))] == 1
+	check(belt_ok and zone.has_point(Vector3(guide.belt[0]) + Vector3(0.5, 0.2, 0.5)) and not zone.has_point(Vector3(guide.belt_start()) + Vector3(0.5, 0.2, 0.5)),
+		"a starter conveyor line runs from outside the base into it")
+	check(TutorialGuide.STEPS.size() == 10 and TutorialGuide.STEPS[9] == "express", "ten steps, the last one Cheese Express")
 	check(guide.step == 0 and guide.text_for(0).contains(Inputs.key_name("move_forward")), "step 1 names your own keys")
 	# 1 move
 	guide.poll()
@@ -5556,14 +5563,48 @@ func test_tutorial() -> void:
 	run(m, 0.5)
 	guide.poll()
 	check(picked and me.carried > 0 and guide.step == 8, "pick it up again")
-	# 7 bank it
+	# 9 bank it
 	var done := [false]
 	guide.finished.connect(func() -> void: done[0] = true)
 	me.position = MapGenerator.spawn_point(0)
 	me.vel = Vector3.ZERO
 	run(m, 0.5)
 	guide.poll()
-	check(m.scores[0] >= 1 and m.over and done[0], "banking it wins the match and finishes the tutorial")
+	check(m.scores[0] == 1 and not m.over and guide.step == 9 and not done[0], "banking it ticks off step 9 (the match goes on)")
+	# 10 Cheese Express: the second cheese, dropped on the starter belt, rides home and banks itself
+	check(guide.express_cheese != null and m.markers.size() == 1 and String(m.markers[0]["text"]) == "Drop it on the belt", "a second cheese waits by the marked belt")
+	check(guide.text_for(9).contains("pick it up"), "the note says to pick it up")
+	me.position = guide.express_cheese.pos
+	me.vel = Vector3.ZERO
+	run(m, 0.5)
+	guide.poll()
+	check(me.carried > 0 and guide.text_for(9).contains(Inputs.key_name("drop_cheese")) and guide.step == 9, "holding it, the note names your drop key")
+	var aim_at := guide.belt[guide.belt.size() - 2]
+	me.position = Vector3(guide.belt_start()) + Vector3(1.5, 0, 0.5) + Vector3(guide.belt_start() - guide.belt[0]).sign()
+	run(m, 0.1)
+	check(m.drop_cheese(me, {"cell": aim_at, "normal": Vector3i(0, 1, 0)}), "drop it onto the belt")
+	# picking it straight back up doesn't lose the lesson
+	guide.poll()
+	var again: Match.Pickup = guide.express_cheese
+	me.position = again.pos
+	again.lock_t = 0.0
+	run(m, 0.3)
+	guide.poll()
+	check(me.carried > 0 and guide.step == 9 and guide.text_for(9).contains(Inputs.key_name("drop_cheese")), "picked back up by mistake: the note asks to drop it again")
+	me.position = Vector3(guide.belt_start()) + Vector3(1.5, 0, 0.5) + Vector3(guide.belt_start() - guide.belt[0]).sign()
+	run(m, 0.1)
+	m.drop_cheese(me, {"cell": aim_at, "normal": Vector3i(0, 1, 0)})
+	me.position = MapGenerator.approach_point(0) + Vector3(6, 0, 6)   # (out of the way)
+	var rode := false
+	for i in 400:
+		m.step(DT)
+		for p in m.pickups:
+			if p.kind == "cheese" and p.express:
+				rode = true
+		if m.scores[0] >= 2:
+			break
+	guide.poll()
+	check(rode and m.scores[0] >= 2 and m.over and done[0], "it rides the belt as Cheese Express, banks itself, wins and finishes the tutorial")
 	check(bool(Config.get_value("tutorial_done")), "and it's remembered")
 	Config.set_value("tutorial_done", keep)
 	Config.save()

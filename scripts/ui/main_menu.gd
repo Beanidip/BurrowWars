@@ -792,7 +792,7 @@ func _start_free() -> void:
 
 
 func _start_tutorial() -> void:
-	start_requested.emit({"mode": "race", "seed": 4242, "goal": 1, "team": 0, "class": "digger", "team_size": 1,
+	start_requested.emit({"mode": "race", "seed": 4242, "goal": 2, "team": 0, "class": "digger", "team_size": 1,
 		"tutorial": true, "bot_rest": 0.0})
 
 
