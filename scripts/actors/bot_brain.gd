@@ -1066,7 +1066,7 @@ func _dig(c: Vector3i) -> void:
 			if m.try_place_mat(rat, n, "dirt") == "":
 				return
 	var own_gate := Blocks.is_gate(id) and Blocks.gate_team(id) == rat.team
-	if m.bot_spares(c, rat.team) or m.reinforced.has(c):
+	if m.bot_spares(c, rat.team) or m.reinforced.has(c) or m.abandoned.has(c):
 		_start_detour()   # a teammate built that (or it holds their build up), or it is taped: go round, never through
 		return
 	if (Blocks.HITS[id] == 0 and not own_gate and id != Blocks.TNT) or not VoxelWorld.in_bounds(c):

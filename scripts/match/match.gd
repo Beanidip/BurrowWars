@@ -132,6 +132,9 @@ var dug_team: Dictionary = {}        # Vector3i -> team of the player (not bot) 
 var gizmo_team: Dictionary = {}      # Vector3i -> team of the rat (player or bot) who built a spring / wall spring / conveyor there
 var reinforced: Dictionary = {}      # Vector3i -> team whose Reinforcing Tape is round the gizmo there
 var reinforced_ver := 0              # (bumped whenever `reinforced` changes, so TapeView redraws only then)
+var abandoned: Dictionary = {}       # Vector3i -> true: a gizmo the Abandoned Gizmos modifier left out (nobody's yet)
+var abandoned_gaps: Array = []       # (authority) the cells those lines are missing, for the tests and the docs
+var abandoned_lines := 0             # (authority) how many lines on each half
 var express_scrap: Array[int] = [0, 0]   # Cheese Express bonus scrap each team has earned this match
 ## The match's best Cheese Express delivery (most bonus scrap), for the Results
 ## card: {team, scrap, gizmos, dist, who, kind, path (x/z points)}. Sent with the ending.
@@ -286,6 +289,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 			zip.add_fixed(e[0], e[1], e[2], e[3], int(e[4]), int(e[5]))
 	if not replica:
 		moon.prepare()   # (Celestial Moon Cheese: the drop spots, now the map exists)
+	if abandoned_on() and not replica:
+		_place_abandoned(map_seed)
 	if setup_phase.enabled() and not replica:
 		setup_phase.begin()
 	if menagerie.on and not replica:
@@ -422,6 +427,8 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 	gizmo_team.erase(cell)
 	if reinforced.erase(cell):   # (the tape goes with the gizmo)
 		reinforced_ver += 1
+	if abandoned.erase(cell):
+		reinforced_ver += 1   # (TapeView draws the weathered tape too)
 	if tele_owner.has(cell):   # a teleporter pad dug up, blown up or built over
 		var owner := int(tele_owner[cell])
 		tele_owner.erase(cell)
@@ -1838,6 +1845,7 @@ func apply_tape(rat: Rat, cell: Vector3i) -> String:
 	if reinforced.has(cell):
 		return "Already taped"
 	reinforced[cell] = rat.team
+	abandoned.erase(cell)   # (taped: it's that team's now, no longer abandoned)
 	reinforced_ver += 1
 	world.damage.erase(cell)   # (the tape holds the cracks together)
 	if t < 0:
@@ -1849,6 +1857,53 @@ func apply_tape(rat: Rat, cell: Vector3i) -> String:
 	rat.play_action("build", 0.3)
 	fx.emit("tape_apply", Vector3(cell), rat.team)
 	return ""
+
+
+func abandoned_on() -> bool:
+	## The Abandoned Gizmos modifier: a Cheese Race or Scrap Race only.
+	var mode := String(settings.get("mode", "race"))
+	return has_mutator(AbandonedGizmos.ID) and (mode == "race" or mode == "scrap") and not free_mode and not lobby \
+		and not capture.on and not menagerie.on
+
+
+func _place_abandoned(map_seed: int) -> void:
+	## (authority, setup) The half-finished gizmo lines, on both halves.
+	var pads: Array = []
+	for s: Vector3 in moon.spots:
+		pads.append(s)
+		pads.append(MapGenerator.rot_point(s))
+	pads.append(Vector3(MoonCheese.center_xz().x, 0, MoonCheese.center_xz().y))
+	abandoned.clear()
+	abandoned_gaps.clear()
+	var lines := AbandonedGizmos.plan(world, map_seed, pads)
+	abandoned_lines = lines.size()
+	for line: Dictionary in lines:
+		for half: Dictionary in [line, AbandonedGizmos.mirror(line)]:
+			for e: Array in half["cells"]:
+				world.set_block(e[0], int(e[1]))
+				gizmo_team.erase(e[0])   # (nobody's: either team may use or finish it)
+				abandoned[e[0]] = true
+			abandoned_gaps.append_array(half["gaps"])
+	reinforced_ver += 1
+
+
+func abandoned_packed() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for c: Vector3i in abandoned:
+		out.append_array([c.x, c.y, c.z])
+	return out
+
+
+func abandoned_apply(packed: Variant) -> void:
+	## (client) The abandoned gizmos still standing, as the server has them.
+	var now: Dictionary = {}
+	if packed is PackedInt32Array or packed is Array:
+		var a: Array = Array(packed)
+		for i in range(0, a.size() - 2, 3):
+			now[Vector3i(int(a[i]), int(a[i + 1]), int(a[i + 2]))] = true
+	if now != abandoned:
+		abandoned = now
+		reinforced_ver += 1
 
 
 func reinforced_packed() -> PackedInt32Array:

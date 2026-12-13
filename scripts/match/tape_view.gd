@@ -6,9 +6,12 @@ extends Node3D
 ## rebuilt only when the set of taped gizmos changes. Putting tape on plays a
 ## three-beat moment: a tear, the strips slapping down (they start a little
 ## big and settle), and a puff of dust. Presentation only (Match.reinforced).
+## The Abandoned Gizmos modifier's leftovers wear the same band in old,
+## weathered kraft (Match.abandoned): nobody's, no team colour.
 
 const HOOKS := {"tape_apply": ["belt_snap", 0.55, -4.0]}   # the tear (docs/SOUND_LIST.md)
 const CREAM := Color(0.95, 0.9, 0.74)
+const WEATHERED := Color(0.6, 0.48, 0.32)   # (old kraft tape, sun-faded)
 const PER := 8                 # boxes per taped gizmo
 const MAX := 512 * PER
 const SLAP := 0.18             # s the strips take to settle
@@ -65,11 +68,16 @@ func _process(delta: float) -> void:
 		var grow := 1.0
 		if _slaps.has(c):
 			grow = 1.0 + 0.3 * (1.0 - ease(float(_slaps[c]) / SLAP, 0.4))   # (slaps down a little big, settles)
-		n = _strips(c, grow, n)
+		n = _strips(c, grow, n, CREAM)
+	for c: Vector3i in m.abandoned:
+		if n + PER > MAX:
+			break
+		if not m.reinforced.has(c):
+			n = _strips(c, 1.0, n, WEATHERED)
 	_mm.multimesh.visible_instance_count = n
 
 
-func _strips(c: Vector3i, grow: float, n: int) -> int:
+func _strips(c: Vector3i, grow: float, n: int, col: Color) -> int:
 	## The band round the base (four strips just outside the block) and a
 	## cross of two strips over the middle of the band on two opposite sides.
 	var mid := Vector3(c) + Vector3(0.5, BAND_Y + BAND_H * 0.5, 0.5)
@@ -77,17 +85,17 @@ func _strips(c: Vector3i, grow: float, n: int) -> int:
 	var h := BAND_H * grow
 	var mm := _mm.multimesh
 	for s: float in [-1.0, 1.0]:
-		_put(mm, n, Transform3D(Basis.IDENTITY.scaled(Vector3(1.04 * grow, h, 0.02)), mid + Vector3(0, 0, s * half)))
-		_put(mm, n + 1, Transform3D(Basis.IDENTITY.scaled(Vector3(0.02, h, 1.04 * grow)), mid + Vector3(s * half, 0, 0)))
+		_put(mm, n, Transform3D(Basis.IDENTITY.scaled(Vector3(1.04 * grow, h, 0.02)), mid + Vector3(0, 0, s * half)), col)
+		_put(mm, n + 1, Transform3D(Basis.IDENTITY.scaled(Vector3(0.02, h, 1.04 * grow)), mid + Vector3(s * half, 0, 0)), col)
 		n += 2
 	for s: float in [-1.0, 1.0]:
 		for tilt: float in [-0.6, 0.6]:
 			var b := Basis(Vector3(0, 0, 1), tilt).scaled(Vector3(0.42 * grow, 0.07, 0.025))
-			_put(mm, n, Transform3D(b, mid + Vector3(0, 0.04, s * (half + 0.01))))
+			_put(mm, n, Transform3D(b, mid + Vector3(0, 0.04, s * (half + 0.01))), col)
 			n += 1
 	return n
 
 
-static func _put(mm: MultiMesh, i: int, t: Transform3D) -> void:
+static func _put(mm: MultiMesh, i: int, t: Transform3D, col: Color) -> void:
 	mm.set_instance_transform(i, t)
-	mm.set_instance_color(i, CREAM)
+	mm.set_instance_color(i, col)
