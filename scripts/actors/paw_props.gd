@@ -33,6 +33,9 @@ const KIND := {
 	"paperweight": "paperweight", "whiteout": "whiteout",
 	"fan": "fan", "grabber": "grabber", "stickyhand": "stickyhand", "catapult": "catapult",
 	"zipline": "zipline", "tape": "tape",
+	# gear (Tab / X): shown in the LEFT paw while worn (ViewModel), and in the Showroom
+	"jetpack": "jetpack", "bubbles": "bubbles", "magnet": "magnet", "shroombag": "shroombag",
+	"gloves": "gloves", "glider": "glider", "shield": "shield",
 }
 
 
@@ -108,8 +111,92 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"paperweight": _paperweight(root)
 		"whiteout": _whiteout(root)
 		"zipline": _zipline(root)
+		"jetpack": _jetpack(root, team)
+		"bubbles": _bubbles(root)
+		"magnet": _magnet(root)
+		"shroombag": _shroombag(root)
+		"gloves": _gloves(root, team)
+		"glider": _glider(root, team)
+		"shield": _shield(root, team)
 		_: _gadget(root, c)
 	return root
+
+
+# ---------------------------------------------------------------- gear
+# Each a real desk object at rat scale, grip at the origin, standing up +Y.
+
+const MARKER_RED := Color(0.86, 0.22, 0.18)
+const RUBBER_YELLOW := Color(0.98, 0.8, 0.22)
+
+
+static func _jetpack(r: Node3D, team: int) -> void:
+	# two fat marker pens strapped to a card back-plate with masking tape,
+	# their caps off and pointing down as the nozzles
+	ToolModels.box(r, Vector3(0.1, 0.13, 0.018), Vector3(0, 0.075, 0.02), KRAFT)
+	for x in [-0.026, 0.026]:
+		ToolModels.cyl(r, 0.02, 0.12, Vector3(x, 0.08, -0.004), CREAM)              # the barrel
+		ToolModels.cyl(r, 0.021, 0.03, Vector3(x, 0.15, -0.004), INK)               # the cap end
+		ToolModels.cyl(r, 0.014, 0.022, Vector3(x, 0.01, -0.004), MARKER_RED)       # the felt tip: the nozzle
+	for y in [0.05, 0.11]:
+		ToolModels.box(r, Vector3(0.108, 0.016, 0.05), Vector3(0, y, 0.004), TAPE)   # tape straps round both pens
+	ToolModels.box(r, Vector3(0.03, 0.016, 0.004), Vector3(0, 0.11, -0.022), UiKit.team_ink(team))   # team accent on the strap
+
+
+static func _bubbles(r: Node3D) -> void:
+	# a pair of bottle-cap soles with crimped rims, and a bubble-wand loop
+	for x in [-0.03, 0.03]:
+		ToolModels.cyl(r, 0.028, 0.012, Vector3(x, 0.006, 0), Color(0.82, 0.24, 0.22))
+		_ring(r, 0.026, 0.031, Vector3(x, 0.013, 0), STEEL)
+	ToolModels.cyl(r, 0.005, 0.1, Vector3(0.0, 0.06, 0.02), Color(0.4, 0.75, 0.95))   # the wand's stick
+	_ring(r, 0.016, 0.022, Vector3(0.0, 0.12, 0.02), Color(0.4, 0.75, 0.95), Vector3(PI / 2, 0, 0))
+	_sphere(r, 0.02, Vector3(0.02, 0.15, 0.02), Color(0.78, 0.9, 1.0))               # a bubble on its way
+
+
+static func _magnet(r: Node3D) -> void:
+	# a red horseshoe magnet: two legs and a bend, steel tips, a tape grip
+	for x in [-0.03, 0.03]:
+		ToolModels.box(r, Vector3(0.024, 0.1, 0.024), Vector3(x, 0.08, 0), MARKER_RED)
+		ToolModels.box(r, Vector3(0.026, 0.025, 0.026), Vector3(x, 0.142, 0), STEEL)
+	ToolModels.box(r, Vector3(0.084, 0.026, 0.024), Vector3(0, 0.03, 0), MARKER_RED)
+	ToolModels.box(r, Vector3(0.09, 0.018, 0.03), Vector3(0, 0.03, 0), TAPE)
+
+
+static func _shroombag(r: Node3D) -> void:
+	# a brown paper lunch bag, its top folded over, a red-capped mushroom peeking out
+	ToolModels.box(r, Vector3(0.08, 0.1, 0.06), Vector3(0, 0.05, 0), Color(0.78, 0.63, 0.43))
+	ToolModels.box(r, Vector3(0.082, 0.018, 0.062), Vector3(0, 0.1, 0), KRAFT_DARK)   # the folded lip
+	ToolModels.cyl(r, 0.011, 0.04, Vector3(0.012, 0.12, 0), CREAM)                    # the stem
+	_sphere(r, 0.03, Vector3(0.012, 0.145, 0), MARKER_RED, 0.6)                       # the cap
+	for d: Vector3 in [Vector3(0.0, 0.155, 0.02), Vector3(0.028, 0.152, 0.0), Vector3(0.0, 0.16, -0.015)]:
+		_sphere(r, 0.006, d, CREAM)
+
+
+static func _gloves(r: Node3D, team: int) -> void:
+	# a yellow rubber dish glove: cuff, palm, four fingers and a thumb, a team tape band
+	ToolModels.cyl(r, 0.034, 0.05, Vector3(0, 0.025, 0), RUBBER_YELLOW)
+	ToolModels.box(r, Vector3(0.064, 0.06, 0.024), Vector3(0, 0.08, 0), RUBBER_YELLOW)
+	for i in 4:
+		ToolModels.cyl(r, 0.008, 0.045, Vector3(-0.024 + i * 0.016, 0.13, 0), RUBBER_YELLOW)
+	ToolModels.cyl(r, 0.009, 0.04, Vector3(0.04, 0.085, 0), RUBBER_YELLOW, Vector3(0, 0, -0.8))
+	ToolModels.cyl(r, 0.036, 0.012, Vector3(0, 0.04, 0), UiKit.team_ink(team))
+
+
+static func _glider(r: Node3D, team: int) -> void:
+	# a folded paper airplane, nose up: a keel and two creased wings, a team stripe
+	ToolModels.box(r, Vector3(0.008, 0.16, 0.03), Vector3(0, 0.08, 0), CREAM)
+	for side in [-1.0, 1.0]:
+		ToolModels.box(r, Vector3(0.06, 0.14, 0.004), Vector3(side * 0.032, 0.075, 0.012), Color(0.98, 0.97, 0.93), Vector3(0, side * 0.25, 0))
+	ToolModels.box(r, Vector3(0.012, 0.03, 0.032), Vector3(0, 0.04, 0), UiKit.team_ink(team))
+
+
+static func _shield(r: Node3D, team: int) -> void:
+	# a jar lid shield: a steel disc with a rolled rim, an X of masking tape across
+	# its face and a team-colour tape strip
+	ToolModels.cyl(r, 0.07, 0.012, Vector3(0, 0.08, 0), STEEL, Vector3(PI / 2, 0, 0))
+	_ring(r, 0.066, 0.074, Vector3(0, 0.08, 0), Color(0.6, 0.6, 0.66), Vector3(PI / 2, 0, 0))
+	for a in [0.785, -0.785]:
+		ToolModels.box(r, Vector3(0.016, 0.12, 0.004), Vector3(0, 0.08, -0.008), TAPE, Vector3(0, 0, a))
+	ToolModels.box(r, Vector3(0.1, 0.014, 0.004), Vector3(0, 0.12, -0.009), UiKit.team_ink(team))
 
 
 static func _model(r: Node3D, id: int, size := 0.12) -> void:

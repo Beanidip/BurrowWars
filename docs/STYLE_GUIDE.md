@@ -136,6 +136,7 @@ grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
 | Loose scrap (brass foil and a tin gear) and twine-tied parcels | `MatchView._make_pickup` |
 | Tape band on team gates, tape on team blocks' outer corners, twine lashings on ladders | `ChunkMesher` (`GATE_TAPE`, `_team_corners`, `LADDER_TWINE`) |
 | Pump Gun and Tinker Wrench | `scripts/actors/tool_models.gd` |
+| Gear in the left paw (marker-pen jetpack, bottle-cap bubble shoes, red horseshoe magnet, paper mushroom bag, rubber glove, folded plane, jar-lid shield); shown only in first person, never worn on the rat | `PawProps` (`_jetpack` ... `_shield`), `ViewModel._update_gear` |
 | TNT camera punch (40 ms) | `PlayerController` (`PUNCH_TIME`) |
 | The printer teleporter | `scripts/world/printer_model.gd`, `teleporter_view.gd` |
 

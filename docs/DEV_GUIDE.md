@@ -1469,6 +1469,12 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   spring, TNT crate, highway, trap, flypaper, squeaker, stash) are built by `PawProps._model`
   from the same `GizmoModels.boxes` parts as the placed block; flat pads are tipped up toward
   the camera.
+- **Worn gear in the left paw** (`ViewModel._update_gear`): the gear you carry (Tab / X) shows as
+  its own `PawProps` model in the left paw (`jetpack` marker pens on a card plate, `bubbles`
+  bottle-cap soles and wand, `magnet` red horseshoe, `shroombag` paper bag, `gloves` yellow rubber
+  glove, `glider` folded plane, `shield` jar-lid disc), `GEAR_SCALE` 0.5. It is hidden while the
+  Pump Gun is out or the paws are full, and pops on use (`gear_pop`: dip, snap, settle over
+  `GEAR_POP` 0.42 s). Gear is never drawn on the rat body. Rig `tests/dev/gear_shot.tscn`.
 
 ### 4.7 Squeak Ping, emotes, career, results ribbons
 

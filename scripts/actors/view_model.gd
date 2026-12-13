@@ -21,10 +21,17 @@ var _prop: Node3D          # the papercraft prop in the right paw (PawProps), or
 var _prop_key := ""        # what it was made for (item + colour), to remake it on a change
 var _equip := 0.0          # seconds left of the switch-in dip
 var _spark: Node3D         # a TNT stick's fizzing fuse tip
+var _gear: Node3D          # the worn gear (PawProps) held in the LEFT paw, or null
+var _gear_id := ""
+var _gear_pop := 0.0       # seconds into the 3-beat "used it" pop (counts up; 0 = idle)
+var _gear_cd_last := 0.0
+var _glider_last := false
 var _stripes: Array[MeshInstance3D] = []   # the team tape on each wrist cuff
 var _stripe_team := -1
 
 const EQUIP_TIME := 0.22
+const GEAR_SCALE := 0.5      # the gear sits smaller in the off paw than a tool in the main one
+const GEAR_POP := 0.42       # the use pop: wind up (0-25%), snap (25-45%), settle (rest)
 const PROP_SCALE := 0.62     # (props are built at a size that reads in third person too)
 
 const FUR := Color(0.58, 0.5, 0.46)
@@ -81,6 +88,7 @@ func _process(delta: float) -> void:
 	var bob := sin(_t * 9.0) * 0.012 * minf(moving / 4.0, 1.0)
 	var tool := rat.equipped if ctl.m.menagerie.live() and (rat.equipped == "pumpgun" or rat.equipped == "wrench") else ""
 	_update_prop(rat, tool)
+	_update_gear(rat, tool, delta)
 	_equip = maxf(0.0, _equip - delta)
 	var dip := sin(_equip / EQUIP_TIME * PI * 0.5)   # 1 -> 0: comes up from below on a switch
 	var sway := sin(_t * 4.5) * 0.008 * minf(moving / 4.0, 1.0)
@@ -116,6 +124,13 @@ func _process(delta: float) -> void:
 				else:
 					base += Vector3(0, arc * 0.02, -arc * 0.07)   # pushed out to place / use, then back
 					rot.x += arc * 0.35
+		elif _gear != null and _gear.visible and side < 0.0 and not digging:
+			# the worn gear held low in the left paw; using it gives a 3-beat pop
+			base = Vector3(-0.24 - sway, -0.25 + bob, -0.46)
+			rot = Vector3(0.15, 0.2, -0.1)
+			var pop := gear_pop(_gear_pop / GEAR_POP) if _gear_pop > 0.0 else 0.0
+			base += Vector3(0, pop * 0.05, -pop * 0.04)
+			rot.x -= pop * 0.5
 		elif digging:
 			# scratching: the paws rake down in turn
 			var phase := _t * 22.0 + (0.0 if side > 0.0 else PI)
@@ -137,6 +152,51 @@ func _process(delta: float) -> void:
 		# held up and back; the swing chops forward and down across the view
 		_wrench.position = Vector3(0.2 - arc * 0.08, -0.16 + bob + arc * 0.03, -0.42)
 		_wrench.rotation = Vector3(1.1 - swing, 0.3 - arc * 0.6, -0.35 - arc * 0.25)
+
+
+static func gear_pop(k: float) -> float:
+	## The 3-beat use curve, k 0..1 -> offset: a small wind-up dip
+	## (anticipation), a quick lift past the rest pose (snap), an eased return
+	## (settle).
+	if k <= 0.0 or k >= 1.0:
+		return 0.0
+	if k < 0.25:
+		return -0.4 * sin(k / 0.25 * PI * 0.5)
+	if k < 0.45:
+		return lerpf(-0.4, 1.0, (k - 0.25) / 0.2)
+	var t := (k - 0.45) / 0.55
+	return 1.0 - t * t * (3.0 - 2.0 * t)
+
+
+func _update_gear(rat: Rat, tool: String, delta: float) -> void:
+	## The worn gear in the left paw: made when the gear changes, hidden while
+	## both paws are busy (the Pump Gun, a teammate in the Grapple Gloves),
+	## popped when it is used.
+	var want := rat.gear if PawProps.kind_of(rat.gear) != "gadget" else ""
+	if want != _gear_id:
+		_gear_id = want
+		if _gear != null:
+			_gear.queue_free()
+			_gear = null
+		if want != "":
+			_gear = PawProps.make(want, rat.team, Color.WHITE)
+			if _gear != null:
+				_gear.position = Vector3(0.0, 0.03, -0.05)
+				_gear.rotation = Vector3(-0.2, 0.0, -0.12)
+				_gear.scale = Vector3.ONE * GEAR_SCALE
+				_paws[0].add_child(_gear)
+	if _gear == null:
+		return
+	_gear.visible = tool != "pumpgun" and not rat.hands_full()
+	var used := rat.gear_fired or rat.gear_cd > _gear_cd_last + 0.05 or rat.glider_open != _glider_last
+	_gear_cd_last = rat.gear_cd
+	_glider_last = rat.glider_open
+	if used:
+		_gear_pop = 0.0001
+	elif _gear_pop > 0.0:
+		_gear_pop += delta
+		if _gear_pop >= GEAR_POP:
+			_gear_pop = 0.0
 
 
 func _prop_kind() -> String:

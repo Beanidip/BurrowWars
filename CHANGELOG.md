@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - printer-style pass, gear (`feat/printer-style-pass`, 2026-12-13)
+- Every piece of gear now has its own model in the left paw instead of a plain box: marker-pen
+  jetpack, bottle-cap bubble shoes, red horseshoe magnet, paper mushroom bag, yellow rubber
+  glove, folded paper plane, jar-lid shield. It pops when used (dip, snap, settle) and hides
+  while the Pump Gun is out. Gear is not drawn on the rat.
+- Inventory and plan for the rest of the pass: `docs/PRINTER_STYLE_PASS.md`.
+
 ## Unreleased - speed-hack check (`fix/speed-budget`, 2026-12-13)
 
 | Change | Files |

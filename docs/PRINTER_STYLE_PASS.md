@@ -140,11 +140,8 @@ into one mesh per mob as they are now. Eyes keep the current emissive glow, with
 - The pitfall's world look: it must stay hidden.
 - The photorealism branch: this pass is for the papercraft look only.
 
-## Questions before I build
+## Decisions (2026-12-13)
 
-1. Gear **worn on the rat** (jetpack on the back, gloves on the paws) adds up to about 30 small
-   draws in a full 16v16 game. Do you want it, or should gear show only when held in the paw?
-2. Should the **highway become a ruler**, or stay popsicle planks? It changes how it reads from
-   a distance.
-3. Do you want **mobs rebuilt** as tin toys and stationery, or should batch 3 only move them to
-   data with the same look?
+1. Gear shows **only in the paw**, not worn on the rat.
+2. The highway stays **popsicle planks**.
+3. **Mobs are on hold**: batch 3 is not done in this pass.

@@ -9366,6 +9366,18 @@ func test_paw_props() -> void:
 		kinds[k] = true
 	check(PawProps.colour_of("stone", 0, Color.RED) == Blocks.DEFS[Blocks.STONE][2] and PawProps.colour_of("teamblock", 1, Color.RED) == UiKit.team_ink(1),
 		"a cube takes its block's colour (team blocks the team's)")
+	# gear: a real object each (shown in the left paw while worn), no generic box
+	for g: String in ClassDefs.GEAR:
+		var gk := PawProps.kind_of(g)
+		check(gk != "gadget" and not kinds.has(gk), "gear %s has a prop of its own (%s)" % [g, gk])
+		kinds[gk] = true
+		var gp := PawProps.make(g, 1, Color.WHITE)
+		check(gp != null and gp.get_child_count() >= 3, "gear %s builds a model (%d parts)" % [g, 0 if gp == null else gp.get_child_count()])
+		if gp != null:
+			gp.free()
+	# the gear's use pop: wind-up dip, snap past rest, settle back to rest
+	check(ViewModel.gear_pop(0.12) < 0.0 and ViewModel.gear_pop(0.45) > 0.9 and absf(ViewModel.gear_pop(0.99)) < 0.05
+		and ViewModel.gear_pop(0.0) == 0.0 and ViewModel.gear_pop(1.0) == 0.0, "gear use pop: anticipation, snap, settle")
 	var tnt := PawProps.make("dynamite", 0, Color.RED)
 	check(PawProps.spark(tnt) != null, "the Mobile TNT stick has a fizzing spark")
 	tnt.free()
