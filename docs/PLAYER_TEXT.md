@@ -568,72 +568,72 @@ The same text appears once per place in the code that holds it, so a word used i
 ## HUD (scoreboard, context card, hints, prompts)
 
 <!-- scripts/actors/player_controller.gd -->
-- [scripts/actors/player_controller.gd:1111] (returned text) → Occupied
-- [scripts/actors/player_controller.gd:1113] (returned text) → %s  Place painted block
-- [scripts/actors/player_controller.gd:1116] (returned text) → Need 1 %s
-- [scripts/actors/player_controller.gd:1117] (returned text) → %s  Place %s
-- [scripts/actors/player_controller.gd:1121] (returned text) → None left - buy more (%s)
-- [scripts/actors/player_controller.gd:1123] (returned text) → Both pads are out
-- [scripts/actors/player_controller.gd:1138] (returned text) → %s  Pin the start
-- [scripts/actors/player_controller.gd:1140] (returned text) → %s  Put the line away
-- [scripts/actors/player_controller.gd:1142] (returned text) → %s  Pin the far end
-- [scripts/actors/player_controller.gd:1150] (returned text) → Dig
-- [scripts/actors/player_controller.gd:1150] (returned text) → Carve on
-- [scripts/actors/player_controller.gd:1151] (returned text) → Mark corner
-- [scripts/actors/player_controller.gd:1151] (returned text) → Paste
-- [scripts/actors/player_controller.gd:1151] (returned text) → Paste (copy first)
-- [scripts/actors/player_controller.gd:1152] (returned text) → Paint
-- [scripts/actors/player_controller.gd:1152] (returned text) → Sample
+- [scripts/actors/player_controller.gd:1115] (returned text) → Occupied
+- [scripts/actors/player_controller.gd:1117] (returned text) → %s  Place painted block
+- [scripts/actors/player_controller.gd:1120] (returned text) → Need 1 %s
+- [scripts/actors/player_controller.gd:1121] (returned text) → %s  Place %s
+- [scripts/actors/player_controller.gd:1125] (returned text) → None left - buy more (%s)
+- [scripts/actors/player_controller.gd:1127] (returned text) → Both pads are out
+- [scripts/actors/player_controller.gd:1142] (returned text) → %s  Pin the start
+- [scripts/actors/player_controller.gd:1144] (returned text) → %s  Put the line away
+- [scripts/actors/player_controller.gd:1146] (returned text) → %s  Pin the far end
 - [scripts/actors/player_controller.gd:1154] (returned text) → Dig
-- [scripts/actors/player_controller.gd:1154] (returned text) → Paint
-- [scripts/actors/player_controller.gd:1154] (returned text) → Place
-- [scripts/actors/player_controller.gd:1155] (returned text) → Dig
-- [scripts/actors/player_controller.gd:1155] (returned text) → Throw
-- [scripts/actors/player_controller.gd:1155] (returned text) → Deploy
-- [scripts/actors/player_controller.gd:1156] (returned text) → Use
-- [scripts/actors/player_controller.gd:1156] (returned text) → Use other
-- [scripts/actors/player_controller.gd:1157] (returned text) → Bonk
+- [scripts/actors/player_controller.gd:1154] (returned text) → Carve on
+- [scripts/actors/player_controller.gd:1155] (returned text) → Mark corner
+- [scripts/actors/player_controller.gd:1155] (returned text) → Paste
+- [scripts/actors/player_controller.gd:1155] (returned text) → Paste (copy first)
+- [scripts/actors/player_controller.gd:1156] (returned text) → Paint
+- [scripts/actors/player_controller.gd:1156] (returned text) → Sample
 - [scripts/actors/player_controller.gd:1158] (returned text) → Dig
+- [scripts/actors/player_controller.gd:1158] (returned text) → Paint
+- [scripts/actors/player_controller.gd:1158] (returned text) → Place
 - [scripts/actors/player_controller.gd:1159] (returned text) → Dig
-- [scripts/actors/player_controller.gd:1159] (returned text) → Drop one
-- [scripts/actors/player_controller.gd:1162] (returned text) → Hit
-- [scripts/actors/player_controller.gd:1162] (returned text) → Repair / upgrade
-- [scripts/actors/player_controller.gd:1164] (returned text) → Pump
-- [scripts/actors/player_controller.gd:1164] (returned text) → Attach / detach
-- [scripts/actors/player_controller.gd:1165] (returned text) → Dig
-- [scripts/actors/player_controller.gd:1165] (returned text) → Grab / throw
-- [scripts/actors/player_controller.gd:1165] (returned text) → Use gear
-- [scripts/actors/player_controller.gd:1166] (returned text) → Dig
-- [scripts/actors/player_controller.gd:1793] (text (names)) → Scrap Cannon
-- [scripts/actors/player_controller.gd:1793] (text (names)) → Wrecking Crane
-- [scripts/actors/player_controller.gd:1793] (text (names)) → Bulldozer
-- [scripts/actors/player_controller.gd:1796] (text (turn)) →    [%s / %s] turn
-- [scripts/actors/player_controller.gd:1796] (text (turn)) → Left stick
-- [scripts/actors/player_controller.gd:1798] (text (tool_text)) → %s  -  %s: %s%s   [%s] leave%s
-- [scripts/actors/player_controller.gd:1799] (text) → pump the swing
-- [scripts/actors/player_controller.gd:1799] (text) → ram the blade
-- [scripts/actors/player_controller.gd:1800] (text) →    (reloading %.1fs)
-- [scripts/actors/player_controller.gd:1807] (text (tool_text)) → Paintbrush (%s)  -  %s paint, %s pick up a colour, %s colours
-- [scripts/actors/player_controller.gd:1811] (text (tool_text)) → Chisel  -  LMB carve, RMB add %s paint  (made from dirt, else stone)
-- [scripts/actors/player_controller.gd:1814] (text (tool_text)) → Chisel  -  LMB carve, RMB add %s  (%.2f blocks of it spare)
-- [scripts/actors/player_controller.gd:1850] (text (tool_text)) → Conveyor will run toward the bright edge   [%s]
-- [scripts/actors/player_controller.gd:1852] (text (tool_text)) → Angle Spring will launch toward the bright edge   [%s]
-- [scripts/actors/player_controller.gd:1856] (text (tool_text)) → Already taped
-- [scripts/actors/player_controller.gd:1858] (text (tool_text)) → Aim at a gizmo to tape it
-- [scripts/actors/player_controller.gd:1860] (text (tool_text)) → That's the other team's gizmo
-- [scripts/actors/player_controller.gd:1862] (text (tool_text)) → Tape it: enemies need 3x the hits   [%s]
-- [scripts/actors/player_controller.gd:1867] (text (way)) → straight up
-- [scripts/actors/player_controller.gd:1867] (text (way)) → out from the wall
-- [scripts/actors/player_controller.gd:1867] (text (way)) → toward the bright edge
-- [scripts/actors/player_controller.gd:1870] (text (tool_text)) → Fan will blow %s%s   [%s]
-- [scripts/actors/player_controller.gd:1870] (text (tool_text)) →   (aim at the middle to blow up)
-- [scripts/actors/player_controller.gd:1872] (text (tool_text)) → Grabber will reach %s and drop cheese behind it   [%s]
-- [scripts/actors/player_controller.gd:1874] (text (tool_text)) → Catapult will throw high toward the bright edge   [%s]
-- [scripts/actors/player_controller.gd:1876] (text (tool_text)) → Sticky Hand will strike %s   [%s]
-- [scripts/actors/player_controller.gd:1911] (text (tool_text)) → Pantograph  -  selecting %dx%dx%d  (max %d). Click the opposite corner.
-- [scripts/actors/player_controller.gd:1914] (text (tool_text)) → Pantograph  -  left-click the first corner of what you want to copy
-- [scripts/actors/player_controller.gd:1916] (text (tool_text)) → Blueprint %dx%dx%d  needs %s  -  %s paste, %s turn / mirror / flip / invert, %s new copy
-- [scripts/actors/player_controller.gd:1930] (text (tool_text); assembled with other text) → Can't build here: 
+- [scripts/actors/player_controller.gd:1159] (returned text) → Throw
+- [scripts/actors/player_controller.gd:1159] (returned text) → Deploy
+- [scripts/actors/player_controller.gd:1160] (returned text) → Use
+- [scripts/actors/player_controller.gd:1160] (returned text) → Use other
+- [scripts/actors/player_controller.gd:1161] (returned text) → Bonk
+- [scripts/actors/player_controller.gd:1162] (returned text) → Dig
+- [scripts/actors/player_controller.gd:1163] (returned text) → Dig
+- [scripts/actors/player_controller.gd:1163] (returned text) → Drop one
+- [scripts/actors/player_controller.gd:1166] (returned text) → Hit
+- [scripts/actors/player_controller.gd:1166] (returned text) → Repair / upgrade
+- [scripts/actors/player_controller.gd:1168] (returned text) → Pump
+- [scripts/actors/player_controller.gd:1168] (returned text) → Attach / detach
+- [scripts/actors/player_controller.gd:1169] (returned text) → Dig
+- [scripts/actors/player_controller.gd:1169] (returned text) → Grab / throw
+- [scripts/actors/player_controller.gd:1169] (returned text) → Use gear
+- [scripts/actors/player_controller.gd:1170] (returned text) → Dig
+- [scripts/actors/player_controller.gd:1797] (text (names)) → Scrap Cannon
+- [scripts/actors/player_controller.gd:1797] (text (names)) → Wrecking Crane
+- [scripts/actors/player_controller.gd:1797] (text (names)) → Bulldozer
+- [scripts/actors/player_controller.gd:1800] (text (turn)) →    [%s / %s] turn
+- [scripts/actors/player_controller.gd:1800] (text (turn)) → Left stick
+- [scripts/actors/player_controller.gd:1802] (text (tool_text)) → %s  -  %s: %s%s   [%s] leave%s
+- [scripts/actors/player_controller.gd:1803] (text) → pump the swing
+- [scripts/actors/player_controller.gd:1803] (text) → ram the blade
+- [scripts/actors/player_controller.gd:1804] (text) →    (reloading %.1fs)
+- [scripts/actors/player_controller.gd:1811] (text (tool_text)) → Paintbrush (%s)  -  %s paint, %s pick up a colour, %s colours
+- [scripts/actors/player_controller.gd:1815] (text (tool_text)) → Chisel  -  LMB carve, RMB add %s paint  (made from dirt, else stone)
+- [scripts/actors/player_controller.gd:1818] (text (tool_text)) → Chisel  -  LMB carve, RMB add %s  (%.2f blocks of it spare)
+- [scripts/actors/player_controller.gd:1854] (text (tool_text)) → Conveyor will run toward the bright edge   [%s]
+- [scripts/actors/player_controller.gd:1856] (text (tool_text)) → Angle Spring will launch toward the bright edge   [%s]
+- [scripts/actors/player_controller.gd:1860] (text (tool_text)) → Already taped
+- [scripts/actors/player_controller.gd:1862] (text (tool_text)) → Aim at a gizmo to tape it
+- [scripts/actors/player_controller.gd:1864] (text (tool_text)) → That's the other team's gizmo
+- [scripts/actors/player_controller.gd:1866] (text (tool_text)) → Tape it: enemies need 3x the hits   [%s]
+- [scripts/actors/player_controller.gd:1871] (text (way)) → straight up
+- [scripts/actors/player_controller.gd:1871] (text (way)) → out from the wall
+- [scripts/actors/player_controller.gd:1871] (text (way)) → toward the bright edge
+- [scripts/actors/player_controller.gd:1874] (text (tool_text)) → Fan will blow %s%s   [%s]
+- [scripts/actors/player_controller.gd:1874] (text (tool_text)) →   (aim at the middle to blow up)
+- [scripts/actors/player_controller.gd:1876] (text (tool_text)) → Grabber will reach %s and drop cheese behind it   [%s]
+- [scripts/actors/player_controller.gd:1878] (text (tool_text)) → Catapult will throw high toward the bright edge   [%s]
+- [scripts/actors/player_controller.gd:1880] (text (tool_text)) → Sticky Hand will strike %s   [%s]
+- [scripts/actors/player_controller.gd:1915] (text (tool_text)) → Pantograph  -  selecting %dx%dx%d  (max %d). Click the opposite corner.
+- [scripts/actors/player_controller.gd:1918] (text (tool_text)) → Pantograph  -  left-click the first corner of what you want to copy
+- [scripts/actors/player_controller.gd:1920] (text (tool_text)) → Blueprint %dx%dx%d  needs %s  -  %s paste, %s turn / mirror / flip / invert, %s new copy
+- [scripts/actors/player_controller.gd:1934] (text (tool_text); assembled with other text) → Can't build here: 
 
 <!-- scripts/actors/rat.gd -->
 - [scripts/actors/rat.gd:24] (const display_name) → Rat
@@ -644,11 +644,11 @@ The same text appears once per place in the code that holds it, so a word used i
 <!-- scripts/match/match.gd -->
 - [scripts/match/match.gd:20] (list TEAM_NAMES) → Blue
 - [scripts/match/match.gd:20] (list TEAM_NAMES) → Red
-- [scripts/match/match.gd:488] (text (display_name)) → You
-- [scripts/match/match.gd:1117] (map marker) → RAID!
-- [scripts/match/match.gd:2525] (map marker) → INTRUDER!
-- [scripts/match/match.gd:2860] (map marker) → SQUEAK! %s
-- [scripts/match/match.gd:3522] (map marker) → Beacon
+- [scripts/match/match.gd:490] (text (display_name)) → You
+- [scripts/match/match.gd:1121] (map marker) → RAID!
+- [scripts/match/match.gd:2531] (map marker) → INTRUDER!
+- [scripts/match/match.gd:2866] (map marker) → SQUEAK! %s
+- [scripts/match/match.gd:3528] (map marker) → Beacon
 
 <!-- scripts/match/pings.gd -->
 - [scripts/match/pings.gd:20] (TEXT[enemy]) → Enemy Spotted!
@@ -876,20 +876,24 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/extras.gd:257] (toast) → FLASH FREEZE: a cold snap is coming - all the water is about to freeze! Get out of it!
 
 <!-- scripts/match/match.gd -->
-- [scripts/match/match.gd:1062] (toast) → %s got a hot tail and dropped everything!
-- [scripts/match/match.gd:1115] (toast) → ALARM! %s is raiding the %s vault!
-- [scripts/match/match.gd:1130] (toast) → %s stole a cheese from the %s vault!
-- [scripts/match/match.gd:1148] (toast) → %s brought %d cheese home to the vault (%d).
-- [scripts/match/match.gd:1150] (toast) → %s banked %d cheese for %s!  (scrap x%.2f)
-- [scripts/match/match.gd:1185] (toast) → %s banked %d scrap for %s!
-- [scripts/match/match.gd:1975] (toast) → %s put a %s by your belt!
-- [scripts/match/match.gd:2531] (toast) → %s rang the bell: intruder in the base!
-- [scripts/match/match.gd:2575] (toast) → VAULT SAVE! +%d SCRAP
-- [scripts/match/match.gd:2801] (toast) → CHEAT CODE! The next match gives everyone infinite resources.
-- [scripts/match/match.gd:2802] (toast) → Cheat code off: the next match is a normal one.
-- [scripts/match/match.gd:2847] (toast) → %s dug into your Cheese Decoy. Pee-yew!
-- [scripts/match/match.gd:2954] (toast) → BULLSEYE! %s
-- [scripts/match/match.gd:3733] (toast) → Your team stash was blown apart! (The team's pool is safe.)
+- [scripts/match/match.gd:1066] (toast) → %s got a hot tail and dropped everything!
+- [scripts/match/match.gd:1119] (toast) → ALARM! %s is raiding the %s vault!
+- [scripts/match/match.gd:1134] (toast) → %s stole a cheese from the %s vault!
+- [scripts/match/match.gd:1152] (toast) → %s brought %d cheese home to the vault (%d).
+- [scripts/match/match.gd:1154] (toast) → %s banked %d cheese for %s!  (scrap x%.2f)
+- [scripts/match/match.gd:1189] (toast) → %s banked %d scrap for %s!
+- [scripts/match/match.gd:1981] (toast) → %s put a %s by your belt!
+- [scripts/match/match.gd:2537] (toast) → %s rang the bell: intruder in the base!
+- [scripts/match/match.gd:2581] (toast) → VAULT SAVE! +%d SCRAP
+- [scripts/match/match.gd:2807] (toast) → CHEAT CODE! The next match gives everyone infinite resources.
+- [scripts/match/match.gd:2808] (toast) → Cheat code off: the next match is a normal one.
+- [scripts/match/match.gd:2853] (toast) → %s dug into your Cheese Decoy. Pee-yew!
+- [scripts/match/match.gd:2960] (toast) → BULLSEYE! %s
+- [scripts/match/match.gd:3739] (toast) → Your team stash was blown apart! (The team's pool is safe.)
+
+<!-- scripts/match/office_events.gd -->
+- [scripts/match/office_events.gd:98] (toast) → PAPER SHREDDER BLIZZARD! Lanes are about to be buried.
+- [scripts/match/office_events.gd:212] (toast) → GIANT DOG SNIFF INCOMING!
 
 <!-- scripts/match/setup_phase.gd -->
 - [scripts/match/setup_phase.gd:125] (toast) → ALERT! An enemy Scout has crossed onto our side - bonk it to send it home!
@@ -943,57 +947,57 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/actors/comms_input.gd:132] (hand note) → Can't emote right now
 
 <!-- scripts/actors/player_controller.gd -->
-- [scripts/actors/player_controller.gd:335] (hand note) → Knocked out: you're already on your way back to the colony.
-- [scripts/actors/player_controller.gd:338] (hand note) → Back at base. Your cheese and materials stayed behind.
-- [scripts/actors/player_controller.gd:342] (hand note) → Flight ON - Space up, Ctrl down
-- [scripts/actors/player_controller.gd:342] (hand note) → Flight off
-- [scripts/actors/player_controller.gd:411] (hand note) → Camera speed %d
+- [scripts/actors/player_controller.gd:339] (hand note) → Knocked out: you're already on your way back to the colony.
+- [scripts/actors/player_controller.gd:342] (hand note) → Back at base. Your cheese and materials stayed behind.
+- [scripts/actors/player_controller.gd:346] (hand note) → Flight ON - Space up, Ctrl down
+- [scripts/actors/player_controller.gd:346] (hand note) → Flight off
 - [scripts/actors/player_controller.gd:415] (hand note) → Camera speed %d
-- [scripts/actors/player_controller.gd:426] (hand note) → Following %s
-- [scripts/actors/player_controller.gd:875] (returned text) → Favorites pocket - empty: star things in the Pack (%s) or the Workshop
-- [scripts/actors/player_controller.gd:876] (returned text) → %s pocket - empty
-- [scripts/actors/player_controller.gd:897] (hand note) → Only %s in your %s pocket
-- [scripts/actors/player_controller.gd:898] (hand note) → Your %s pocket is empty
-- [scripts/actors/player_controller.gd:915] (returned text) → Scrap is spent at the Workshop - it isn't carried in a pocket
-- [scripts/actors/player_controller.gd:917] (returned text) → Gear has its own badge: %s uses it
-- [scripts/actors/player_controller.gd:919] (returned text) → Abilities fire from %s and %s
-- [scripts/actors/player_controller.gd:920] (returned text) → %s isn't carried in a pocket
-- [scripts/actors/player_controller.gd:975] (hand note) → Your gloves are full - hold %s to throw first
-- [scripts/actors/player_controller.gd:979] (hand note) → Grapple Gloves put away
-- [scripts/actors/player_controller.gd:982] (hand note) → Gloves in hand: %s grabs a teammate, lit TNT or loose cheese - hold to throw
-- [scripts/actors/player_controller.gd:1020] (hand note) → No gadgets yet - buy some at the workshop (%s)
-- [scripts/actors/player_controller.gd:1021] (hand note) → No gear yet - the workshop sells a Jetpack, a shield and more
-- [scripts/actors/player_controller.gd:1021] (text, get()) → Nothing here yet
-- [scripts/actors/player_controller.gd:1201] (hand note) → Aim at a block to paint it
-- [scripts/actors/player_controller.gd:1203] (hand note) → That can't be painted
-- [scripts/actors/player_controller.gd:1215] (hand note) → Colour: %s
-- [scripts/actors/player_controller.gd:1217] (hand note) → Not a painted block - %s opens the colours
-- [scripts/actors/player_controller.gd:1229] (hand note) → Grapple Gloves recharging (%.0f s)
-- [scripts/actors/player_controller.gd:1235] (hand note) → Paper Airplane CLOSED - you fall normally (%s opens it)
-- [scripts/actors/player_controller.gd:1236] (hand note) → Paper Airplane OPEN - every fall is a glide (%s closes it)
-- [scripts/actors/player_controller.gd:1237] (hand note) → Paper Airplane closed
-- [scripts/actors/player_controller.gd:1237] (hand note) → Paper Airplane open
-- [scripts/actors/player_controller.gd:1239] (hand note) → No gear yet - the workshop sells a Jetpack (Gear)
-- [scripts/actors/player_controller.gd:1241] (hand note) → %s recharging (%.0f s)
-- [scripts/actors/player_controller.gd:1257] (hand note) → Copy something first
-- [scripts/actors/player_controller.gd:1266] (hand note) → Inverting that would leave nothing to build
-- [scripts/actors/player_controller.gd:1269] (hand note) → Blueprint inverted: now needs %s
-- [scripts/actors/player_controller.gd:1288] (hand note) → You step away from the controls
-- [scripts/actors/player_controller.gd:1299] (text (why)) → In the barrel! Wait for %s to fire you  -  %s climbs out
-- [scripts/actors/player_controller.gd:1300] (text) → the gunner
-- [scripts/actors/player_controller.gd:1321] (hand note) → At the controls: %s / %s turn it, left mouse drives the blade, %s leaves
-- [scripts/actors/player_controller.gd:1322] (hand note) → At the controls
-- [scripts/actors/player_controller.gd:1324] (hand note) → At the controls: mouse aims, left mouse works it, %s leaves
-- [scripts/actors/player_controller.gd:1324] (hand note) → At the controls
-- [scripts/actors/player_controller.gd:1333] (hand note) → Look at one of your siege machines and press %s to operate it
-- [scripts/actors/player_controller.gd:1354] (hand note) → An empty slot - open your Pack (%s) to fill it
-- [scripts/actors/player_controller.gd:1377] (hand note) → Copy something first: left-click two corners
-- [scripts/actors/player_controller.gd:1380] (hand note) → Structure built
-- [scripts/actors/player_controller.gd:1385] (hand note) → Aim at a block to mark a corner
-- [scripts/actors/player_controller.gd:1390] (hand note) → First corner set. Click the opposite corner.
-- [scripts/actors/player_controller.gd:1398] (text (note)) →   (%d non-material blocks left out)
-- [scripts/actors/player_controller.gd:1399] (hand note) → Copied %dx%dx%d: needs %s%s
-- [scripts/actors/player_controller.gd:1427] (hand note) → You aren't carrying any cheese
+- [scripts/actors/player_controller.gd:419] (hand note) → Camera speed %d
+- [scripts/actors/player_controller.gd:430] (hand note) → Following %s
+- [scripts/actors/player_controller.gd:879] (returned text) → Favorites pocket - empty: star things in the Pack (%s) or the Workshop
+- [scripts/actors/player_controller.gd:880] (returned text) → %s pocket - empty
+- [scripts/actors/player_controller.gd:901] (hand note) → Only %s in your %s pocket
+- [scripts/actors/player_controller.gd:902] (hand note) → Your %s pocket is empty
+- [scripts/actors/player_controller.gd:919] (returned text) → Scrap is spent at the Workshop - it isn't carried in a pocket
+- [scripts/actors/player_controller.gd:921] (returned text) → Gear has its own badge: %s uses it
+- [scripts/actors/player_controller.gd:923] (returned text) → Abilities fire from %s and %s
+- [scripts/actors/player_controller.gd:924] (returned text) → %s isn't carried in a pocket
+- [scripts/actors/player_controller.gd:979] (hand note) → Your gloves are full - hold %s to throw first
+- [scripts/actors/player_controller.gd:983] (hand note) → Grapple Gloves put away
+- [scripts/actors/player_controller.gd:986] (hand note) → Gloves in hand: %s grabs a teammate, lit TNT or loose cheese - hold to throw
+- [scripts/actors/player_controller.gd:1024] (hand note) → No gadgets yet - buy some at the workshop (%s)
+- [scripts/actors/player_controller.gd:1025] (hand note) → No gear yet - the workshop sells a Jetpack, a shield and more
+- [scripts/actors/player_controller.gd:1025] (text, get()) → Nothing here yet
+- [scripts/actors/player_controller.gd:1205] (hand note) → Aim at a block to paint it
+- [scripts/actors/player_controller.gd:1207] (hand note) → That can't be painted
+- [scripts/actors/player_controller.gd:1219] (hand note) → Colour: %s
+- [scripts/actors/player_controller.gd:1221] (hand note) → Not a painted block - %s opens the colours
+- [scripts/actors/player_controller.gd:1233] (hand note) → Grapple Gloves recharging (%.0f s)
+- [scripts/actors/player_controller.gd:1239] (hand note) → Paper Airplane CLOSED - you fall normally (%s opens it)
+- [scripts/actors/player_controller.gd:1240] (hand note) → Paper Airplane OPEN - every fall is a glide (%s closes it)
+- [scripts/actors/player_controller.gd:1241] (hand note) → Paper Airplane closed
+- [scripts/actors/player_controller.gd:1241] (hand note) → Paper Airplane open
+- [scripts/actors/player_controller.gd:1243] (hand note) → No gear yet - the workshop sells a Jetpack (Gear)
+- [scripts/actors/player_controller.gd:1245] (hand note) → %s recharging (%.0f s)
+- [scripts/actors/player_controller.gd:1261] (hand note) → Copy something first
+- [scripts/actors/player_controller.gd:1270] (hand note) → Inverting that would leave nothing to build
+- [scripts/actors/player_controller.gd:1273] (hand note) → Blueprint inverted: now needs %s
+- [scripts/actors/player_controller.gd:1292] (hand note) → You step away from the controls
+- [scripts/actors/player_controller.gd:1303] (text (why)) → In the barrel! Wait for %s to fire you  -  %s climbs out
+- [scripts/actors/player_controller.gd:1304] (text) → the gunner
+- [scripts/actors/player_controller.gd:1325] (hand note) → At the controls: %s / %s turn it, left mouse drives the blade, %s leaves
+- [scripts/actors/player_controller.gd:1326] (hand note) → At the controls
+- [scripts/actors/player_controller.gd:1328] (hand note) → At the controls: mouse aims, left mouse works it, %s leaves
+- [scripts/actors/player_controller.gd:1328] (hand note) → At the controls
+- [scripts/actors/player_controller.gd:1337] (hand note) → Look at one of your siege machines and press %s to operate it
+- [scripts/actors/player_controller.gd:1358] (hand note) → An empty slot - open your Pack (%s) to fill it
+- [scripts/actors/player_controller.gd:1381] (hand note) → Copy something first: left-click two corners
+- [scripts/actors/player_controller.gd:1384] (hand note) → Structure built
+- [scripts/actors/player_controller.gd:1389] (hand note) → Aim at a block to mark a corner
+- [scripts/actors/player_controller.gd:1394] (hand note) → First corner set. Click the opposite corner.
+- [scripts/actors/player_controller.gd:1402] (text (note)) →   (%d non-material blocks left out)
+- [scripts/actors/player_controller.gd:1403] (hand note) → Copied %dx%dx%d: needs %s%s
+- [scripts/actors/player_controller.gd:1431] (hand note) → You aren't carrying any cheese
 
 <!-- scripts/match/cat_attack.gd -->
 - [scripts/match/cat_attack.gd:146] (hand note) → Cat paw!
@@ -1010,131 +1014,131 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/grapple.gd:90] (returned text) → Nothing close enough to grab (teammates, machines, lit TNT, wind-ups, loose cheese - never enemies)
 
 <!-- scripts/match/match.gd -->
-- [scripts/match/match.gd:788] (hand note) → Sticky Trap!
-- [scripts/match/match.gd:788] (hand note) → glue slows you: jump or dash out of it
-- [scripts/match/match.gd:990] (returned text) → You need the Mushroom Bag
-- [scripts/match/match.gd:992] (returned text) → Your Mushroom Bag is empty - break mushroom blocks to fill it
-- [scripts/match/match.gd:1057] (hand note) → Ouch! Touch the lava again and it's back to base.
-- [scripts/match/match.gd:1094] (hand note) → Snap Trap!
-- [scripts/match/match.gd:1094] (hand note) → watch for the little lids, or dig them out
-- [scripts/match/match.gd:1168] (hand note) → DELIVERY STREAK! %d banks in a row: +%d scrap
-- [scripts/match/match.gd:1514] (returned text) → Match is over
-- [scripts/match/match.gd:1516] (returned text) → Out of bounds
-- [scripts/match/match.gd:1518] (returned text) → Too far
-- [scripts/match/match.gd:1521] (returned text; also matched in code at scripts/match/match.gd:1811) → Space is occupied
-- [scripts/match/match.gd:1523] (returned text) → Bases are protected
-- [scripts/match/match.gd:1528] (returned text) → A rat is in the way
-- [scripts/match/match.gd:1536] (returned text) → Unknown material
-- [scripts/match/match.gd:1538] (returned text) → No %s left - dig some first
-- [scripts/match/match.gd:1560] (returned text) → Unknown colour
-- [scripts/match/match.gd:1563] (returned text) → Painted blocks are made from dirt or stone - dig some first
-- [scripts/match/match.gd:1585] (returned text) → That's part of the playground
-- [scripts/match/match.gd:1591] (returned text) → Unknown colour
-- [scripts/match/match.gd:1593] (returned text) → Too far
-- [scripts/match/match.gd:1596] (returned text) → Only dirt and painted blocks take paint
-- [scripts/match/match.gd:1596] (returned text) → Carved blocks keep their own colours - use the chisel to add paint
-- [scripts/match/match.gd:1598] (returned text) → Bases are protected
-- [scripts/match/match.gd:1600] (returned text) → That is inside a gate
-- [scripts/match/match.gd:1695] (returned text) → Nothing equipped - buy gadgets at the workshop (B)
-- [scripts/match/match.gd:1697] (returned text) → %s is thrown, not placed
-- [scripts/match/match.gd:1699] (returned text) → A Wind-up Decoy is set down with Q
-- [scripts/match/match.gd:1703] (returned text) → A Clothesline is pinned to a block face: aim at one
-- [scripts/match/match.gd:1705] (returned text) → The %s is a tool: Q uses it
-- [scripts/match/match.gd:1707] (returned text) → Out of %s
-- [scripts/match/match.gd:1718] (returned text) → A highway needs a floor to lie on
-- [scripts/match/match.gd:1720] (returned text) → A paperweight hangs from a ceiling: aim at the underside of a block
-- [scripts/match/match.gd:1722] (returned text) → Can't lay that into %s
-- [scripts/match/match.gd:1724] (returned text) → A teammate built that
-- [scripts/match/match.gd:1727] (returned text) → Gadgets only go inside your own team's gate
-- [scripts/match/match.gd:1729] (returned text) → %s can't go inside a gate
-- [scripts/match/match.gd:1790] (returned text) → Aim at a surface to place a gadget
-- [scripts/match/match.gd:1812] (returned text) → The ladder stack is blocked %s
-- [scripts/match/match.gd:1812] (returned text) → above
-- [scripts/match/match.gd:1812] (returned text) → below
-- [scripts/match/match.gd:1824] (returned text; also matched in code at scripts/match/match.gd:1811) → Space is occupied
-- [scripts/match/match.gd:1852] (returned text) → Out of Reinforcing Tape
-- [scripts/match/match.gd:1854] (returned text) → Too far
-- [scripts/match/match.gd:1857] (returned text) → Tape goes round a gizmo: a spring, belt, fan, grabber, sticky hand, catapult, clothesline pin or teleporter
-- [scripts/match/match.gd:1859] (returned text) → That's the other team's gizmo
-- [scripts/match/match.gd:1861] (returned text) → Already taped
-- [scripts/match/match.gd:1983] (returned text) → Out of Teleporters
-- [scripts/match/match.gd:1986] (returned text) → You already have a set of teleporters - dig one up to move it
-- [scripts/match/match.gd:1988] (returned text) → A teleporter needs a floor to stand on
-- [scripts/match/match.gd:2056] (text (why)) → No exit yet
-- [scripts/match/match.gd:2058] (text (why)) → Not across the wall during setup!
-- [scripts/match/match.gd:2060] (text (why)) → PAPER JAM! No cheese in the printer!
-- [scripts/match/match.gd:2062] (text (why)) → PAPER JAM! No Giant Cheese Wheels in the printer!
-- [scripts/match/match.gd:2078] (hand note) → The exit is blocked
-- [scripts/match/match.gd:2104] (hand note) → The exit is blocked
-- [scripts/match/match.gd:2155] (returned text) → Can't chisel right now
-- [scripts/match/match.gd:2159] (returned text) → Out of bounds
-- [scripts/match/match.gd:2161] (returned text) → That's part of the playground
-- [scripts/match/match.gd:2164] (returned text) → Too far
-- [scripts/match/match.gd:2182] (returned text) → Too tired to chisel - let your stamina refill
-- [scripts/match/match.gd:2189] (returned text) → %s can't be chiseled
-- [scripts/match/match.gd:2191] (returned text) → Nothing there to carve
-- [scripts/match/match.gd:2215] (returned text) → Unknown colour
-- [scripts/match/match.gd:2217] (returned text) → Glass comes in whole blocks only - place it with the Paint slot
-- [scripts/match/match.gd:2224] (returned text) → Pick a material (1-5) first
-- [scripts/match/match.gd:2228] (returned text) → Bases are protected
-- [scripts/match/match.gd:2230] (returned text) → Can't add to %s
-- [scripts/match/match.gd:2232] (returned text) → That spot is already filled
-- [scripts/match/match.gd:2239] (returned text) → A rat is in the way
-- [scripts/match/match.gd:2244] (returned text) → Paint is made from dirt or stone - dig some first
-- [scripts/match/match.gd:2246] (returned text) → No %s left to chisel with
-- [scripts/match/match.gd:2261] (error) → Selection is %dx%dx%d - the limit is %d on a side
-- [scripts/match/match.gd:2263] (error) → Selection leaves the map
-- [scripts/match/match.gd:2265] (error) → Selection is too far away
-- [scripts/match/match.gd:2268] (error) → Nothing copyable in that box (only building materials can be copied)
-- [scripts/match/match.gd:2277] (returned text) → Match is over
-- [scripts/match/match.gd:2279] (returned text) → Too far away to build that
-- [scripts/match/match.gd:2283] (returned text) → Blueprint would leave the map
-- [scripts/match/match.gd:2285] (returned text) → Something is in the way
-- [scripts/match/match.gd:2287] (returned text) → Bases are protected
-- [scripts/match/match.gd:2290] (returned text) → A rat is in the way
-- [scripts/match/match.gd:2295] (returned text) → Not enough %s: need %.1f blocks, have %.1f
-- [scripts/match/match.gd:2437] (hand note) → Midair catch! Speed and stamina boost
-- [scripts/match/match.gd:2515] (returned text) → Can't reach the bell
-- [scripts/match/match.gd:2522] (returned text) → Bell recharging (%d s)
-- [scripts/match/match.gd:2587] (hand note) → Bonked by %s!
-- [scripts/match/match.gd:2587] (hand note) → bonk first, or dash away when they close in
-- [scripts/match/match.gd:2798] (returned text) → Nice try - only the host knows that one.
-- [scripts/match/match.gd:2846] (hand note) → Cheese Decoy!
-- [scripts/match/match.gd:2846] (hand note) → fake cheese in enemy ground: it shines a bit too much
-- [scripts/match/match.gd:3505] (returned text) → Can't do that right now
-- [scripts/match/match.gd:3513] (returned text) → %s is recharging
-- [scripts/match/match.gd:3516] (returned text) → Not enough stamina
-- [scripts/match/match.gd:3520] (text (err)) → Cheese
-- [scripts/match/match.gd:3520] (text (err)) → No cheese scent within 30 blocks
-- [scripts/match/match.gd:3606] (returned text) → Aim at a surface to patch
-- [scripts/match/match.gd:3621] (returned text) → Nothing to patch there
-- [scripts/match/match.gd:3630] (returned text) → Aim at something to Super Dig
-- [scripts/match/match.gd:3633] (returned text) → Too far
-- [scripts/match/match.gd:3636] (returned text) → Super Dig needs something diggable
-- [scripts/match/match.gd:3660] (returned text) → No TNT of yours to detonate
-- [scripts/match/match.gd:3697] (returned text) → Stashes hold scrap, dirt, stone, ice and obsidian
-- [scripts/match/match.gd:3699] (returned text) → Match is over
-- [scripts/match/match.gd:3701] (returned text) → Stand at your base or next to one of your team stashes
-- [scripts/match/match.gd:3708] (returned text) → You have no %s to put in
-- [scripts/match/match.gd:3714] (returned text) → Nothing to take
-- [scripts/match/match.gd:3714] (returned text) → Your pack is full of %s
-- [scripts/match/match.gd:3741] (returned text) → Unknown item
-- [scripts/match/match.gd:3743] (returned text) → Match is over
-- [scripts/match/match.gd:3745] (returned text) → Return to your base to use the workshop
-- [scripts/match/match.gd:3747] (returned text) → That's only sold in the Mechanical Menagerie
-- [scripts/match/match.gd:3787] (returned text) → %d for %d%s
-- [scripts/match/match.gd:3797] (returned text) → Unknown item
-- [scripts/match/match.gd:3804] (text (why)) → You are already wearing the %s
-- [scripts/match/match.gd:3807] (text (why)) → %s is fully upgraded (tier %d)
-- [scripts/match/match.gd:3815] (text (why)) → You already have a set of teleporters
-- [scripts/match/match.gd:3818] (text (why)) → The Sandbox is only open in Free Build
-- [scripts/match/match.gd:3823] (text (why)) → Pack is full of %s (max %d)
-- [scripts/match/match.gd:3827] (text (why)) → Can't carry more %s
-- [scripts/match/match.gd:3831] (text (why)) → Need %d scrap (you have %d)
-- [scripts/match/match.gd:3848] (returned text) → Unknown class
-- [scripts/match/match.gd:3851] (returned text) → Chisel Maestro is only available in Free Build
-- [scripts/match/match.gd:3853] (returned text) → Change class at your base
-- [scripts/match/match.gd:3857] (returned text) → You can switch class again in %d s
+- [scripts/match/match.gd:790] (hand note) → Sticky Trap!
+- [scripts/match/match.gd:790] (hand note) → glue slows you: jump or dash out of it
+- [scripts/match/match.gd:994] (returned text) → You need the Mushroom Bag
+- [scripts/match/match.gd:996] (returned text) → Your Mushroom Bag is empty - break mushroom blocks to fill it
+- [scripts/match/match.gd:1061] (hand note) → Ouch! Touch the lava again and it's back to base.
+- [scripts/match/match.gd:1098] (hand note) → Snap Trap!
+- [scripts/match/match.gd:1098] (hand note) → watch for the little lids, or dig them out
+- [scripts/match/match.gd:1172] (hand note) → DELIVERY STREAK! %d banks in a row: +%d scrap
+- [scripts/match/match.gd:1520] (returned text) → Match is over
+- [scripts/match/match.gd:1522] (returned text) → Out of bounds
+- [scripts/match/match.gd:1524] (returned text) → Too far
+- [scripts/match/match.gd:1527] (returned text; also matched in code at scripts/match/match.gd:1817) → Space is occupied
+- [scripts/match/match.gd:1529] (returned text) → Bases are protected
+- [scripts/match/match.gd:1534] (returned text) → A rat is in the way
+- [scripts/match/match.gd:1542] (returned text) → Unknown material
+- [scripts/match/match.gd:1544] (returned text) → No %s left - dig some first
+- [scripts/match/match.gd:1566] (returned text) → Unknown colour
+- [scripts/match/match.gd:1569] (returned text) → Painted blocks are made from dirt or stone - dig some first
+- [scripts/match/match.gd:1591] (returned text) → That's part of the playground
+- [scripts/match/match.gd:1597] (returned text) → Unknown colour
+- [scripts/match/match.gd:1599] (returned text) → Too far
+- [scripts/match/match.gd:1602] (returned text) → Only dirt and painted blocks take paint
+- [scripts/match/match.gd:1602] (returned text) → Carved blocks keep their own colours - use the chisel to add paint
+- [scripts/match/match.gd:1604] (returned text) → Bases are protected
+- [scripts/match/match.gd:1606] (returned text) → That is inside a gate
+- [scripts/match/match.gd:1701] (returned text) → Nothing equipped - buy gadgets at the workshop (B)
+- [scripts/match/match.gd:1703] (returned text) → %s is thrown, not placed
+- [scripts/match/match.gd:1705] (returned text) → A Wind-up Decoy is set down with Q
+- [scripts/match/match.gd:1709] (returned text) → A Clothesline is pinned to a block face: aim at one
+- [scripts/match/match.gd:1711] (returned text) → The %s is a tool: Q uses it
+- [scripts/match/match.gd:1713] (returned text) → Out of %s
+- [scripts/match/match.gd:1724] (returned text) → A highway needs a floor to lie on
+- [scripts/match/match.gd:1726] (returned text) → A paperweight hangs from a ceiling: aim at the underside of a block
+- [scripts/match/match.gd:1728] (returned text) → Can't lay that into %s
+- [scripts/match/match.gd:1730] (returned text) → A teammate built that
+- [scripts/match/match.gd:1733] (returned text) → Gadgets only go inside your own team's gate
+- [scripts/match/match.gd:1735] (returned text) → %s can't go inside a gate
+- [scripts/match/match.gd:1796] (returned text) → Aim at a surface to place a gadget
+- [scripts/match/match.gd:1818] (returned text) → The ladder stack is blocked %s
+- [scripts/match/match.gd:1818] (returned text) → above
+- [scripts/match/match.gd:1818] (returned text) → below
+- [scripts/match/match.gd:1830] (returned text; also matched in code at scripts/match/match.gd:1817) → Space is occupied
+- [scripts/match/match.gd:1858] (returned text) → Out of Reinforcing Tape
+- [scripts/match/match.gd:1860] (returned text) → Too far
+- [scripts/match/match.gd:1863] (returned text) → Tape goes round a gizmo: a spring, belt, fan, grabber, sticky hand, catapult, clothesline pin or teleporter
+- [scripts/match/match.gd:1865] (returned text) → That's the other team's gizmo
+- [scripts/match/match.gd:1867] (returned text) → Already taped
+- [scripts/match/match.gd:1989] (returned text) → Out of Teleporters
+- [scripts/match/match.gd:1992] (returned text) → You already have a set of teleporters - dig one up to move it
+- [scripts/match/match.gd:1994] (returned text) → A teleporter needs a floor to stand on
+- [scripts/match/match.gd:2062] (text (why)) → No exit yet
+- [scripts/match/match.gd:2064] (text (why)) → Not across the wall during setup!
+- [scripts/match/match.gd:2066] (text (why)) → PAPER JAM! No cheese in the printer!
+- [scripts/match/match.gd:2068] (text (why)) → PAPER JAM! No Giant Cheese Wheels in the printer!
+- [scripts/match/match.gd:2084] (hand note) → The exit is blocked
+- [scripts/match/match.gd:2110] (hand note) → The exit is blocked
+- [scripts/match/match.gd:2161] (returned text) → Can't chisel right now
+- [scripts/match/match.gd:2165] (returned text) → Out of bounds
+- [scripts/match/match.gd:2167] (returned text) → That's part of the playground
+- [scripts/match/match.gd:2170] (returned text) → Too far
+- [scripts/match/match.gd:2188] (returned text) → Too tired to chisel - let your stamina refill
+- [scripts/match/match.gd:2195] (returned text) → %s can't be chiseled
+- [scripts/match/match.gd:2197] (returned text) → Nothing there to carve
+- [scripts/match/match.gd:2221] (returned text) → Unknown colour
+- [scripts/match/match.gd:2223] (returned text) → Glass comes in whole blocks only - place it with the Paint slot
+- [scripts/match/match.gd:2230] (returned text) → Pick a material (1-5) first
+- [scripts/match/match.gd:2234] (returned text) → Bases are protected
+- [scripts/match/match.gd:2236] (returned text) → Can't add to %s
+- [scripts/match/match.gd:2238] (returned text) → That spot is already filled
+- [scripts/match/match.gd:2245] (returned text) → A rat is in the way
+- [scripts/match/match.gd:2250] (returned text) → Paint is made from dirt or stone - dig some first
+- [scripts/match/match.gd:2252] (returned text) → No %s left to chisel with
+- [scripts/match/match.gd:2267] (error) → Selection is %dx%dx%d - the limit is %d on a side
+- [scripts/match/match.gd:2269] (error) → Selection leaves the map
+- [scripts/match/match.gd:2271] (error) → Selection is too far away
+- [scripts/match/match.gd:2274] (error) → Nothing copyable in that box (only building materials can be copied)
+- [scripts/match/match.gd:2283] (returned text) → Match is over
+- [scripts/match/match.gd:2285] (returned text) → Too far away to build that
+- [scripts/match/match.gd:2289] (returned text) → Blueprint would leave the map
+- [scripts/match/match.gd:2291] (returned text) → Something is in the way
+- [scripts/match/match.gd:2293] (returned text) → Bases are protected
+- [scripts/match/match.gd:2296] (returned text) → A rat is in the way
+- [scripts/match/match.gd:2301] (returned text) → Not enough %s: need %.1f blocks, have %.1f
+- [scripts/match/match.gd:2443] (hand note) → Midair catch! Speed and stamina boost
+- [scripts/match/match.gd:2521] (returned text) → Can't reach the bell
+- [scripts/match/match.gd:2528] (returned text) → Bell recharging (%d s)
+- [scripts/match/match.gd:2593] (hand note) → Bonked by %s!
+- [scripts/match/match.gd:2593] (hand note) → bonk first, or dash away when they close in
+- [scripts/match/match.gd:2804] (returned text) → Nice try - only the host knows that one.
+- [scripts/match/match.gd:2852] (hand note) → Cheese Decoy!
+- [scripts/match/match.gd:2852] (hand note) → fake cheese in enemy ground: it shines a bit too much
+- [scripts/match/match.gd:3511] (returned text) → Can't do that right now
+- [scripts/match/match.gd:3519] (returned text) → %s is recharging
+- [scripts/match/match.gd:3522] (returned text) → Not enough stamina
+- [scripts/match/match.gd:3526] (text (err)) → Cheese
+- [scripts/match/match.gd:3526] (text (err)) → No cheese scent within 30 blocks
+- [scripts/match/match.gd:3612] (returned text) → Aim at a surface to patch
+- [scripts/match/match.gd:3627] (returned text) → Nothing to patch there
+- [scripts/match/match.gd:3636] (returned text) → Aim at something to Super Dig
+- [scripts/match/match.gd:3639] (returned text) → Too far
+- [scripts/match/match.gd:3642] (returned text) → Super Dig needs something diggable
+- [scripts/match/match.gd:3666] (returned text) → No TNT of yours to detonate
+- [scripts/match/match.gd:3703] (returned text) → Stashes hold scrap, dirt, stone, ice and obsidian
+- [scripts/match/match.gd:3705] (returned text) → Match is over
+- [scripts/match/match.gd:3707] (returned text) → Stand at your base or next to one of your team stashes
+- [scripts/match/match.gd:3714] (returned text) → You have no %s to put in
+- [scripts/match/match.gd:3720] (returned text) → Nothing to take
+- [scripts/match/match.gd:3720] (returned text) → Your pack is full of %s
+- [scripts/match/match.gd:3747] (returned text) → Unknown item
+- [scripts/match/match.gd:3749] (returned text) → Match is over
+- [scripts/match/match.gd:3751] (returned text) → Return to your base to use the workshop
+- [scripts/match/match.gd:3753] (returned text) → That's only sold in the Mechanical Menagerie
+- [scripts/match/match.gd:3793] (returned text) → %d for %d%s
+- [scripts/match/match.gd:3803] (returned text) → Unknown item
+- [scripts/match/match.gd:3810] (text (why)) → You are already wearing the %s
+- [scripts/match/match.gd:3813] (text (why)) → %s is fully upgraded (tier %d)
+- [scripts/match/match.gd:3821] (text (why)) → You already have a set of teleporters
+- [scripts/match/match.gd:3824] (text (why)) → The Sandbox is only open in Free Build
+- [scripts/match/match.gd:3829] (text (why)) → Pack is full of %s (max %d)
+- [scripts/match/match.gd:3833] (text (why)) → Can't carry more %s
+- [scripts/match/match.gd:3837] (text (why)) → Need %d scrap (you have %d)
+- [scripts/match/match.gd:3854] (returned text) → Unknown class
+- [scripts/match/match.gd:3857] (returned text) → Chisel Maestro is only available in Free Build
+- [scripts/match/match.gd:3859] (returned text) → Change class at your base
+- [scripts/match/match.gd:3863] (returned text) → You can switch class again in %d s
 
 <!-- scripts/match/paperweights.gd -->
 - [scripts/match/paperweights.gd:186] (hand note) → Paperweight!
@@ -1222,25 +1226,25 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/actors/player_controller.gd:31] (POCKET_HINT[favorites]) → anything you've starred (it stays in its own pocket too)
 - [scripts/actors/player_controller.gd:32] (POCKET_HINT[blocks]) → dirt, stone, ice, obsidian, team blocks and gates, painted blocks, the Chisel, Pantograph and Colour Brush
 - [scripts/actors/player_controller.gd:33] (POCKET_HINT[gizmos]) → mobility, traps, decoys, TNT, team stashes, siege machines and sentries
-- [scripts/actors/player_controller.gd:596] (returned text) → -> [%s] Gear
-- [scripts/actors/player_controller.gd:598] (returned text) → -> upgrades your %s
-- [scripts/actors/player_controller.gd:657] (text, append()) → Gear, abilities and resources
-- [scripts/actors/player_controller.gd:726] (returned text) → Empty
-- [scripts/actors/player_controller.gd:727] (returned text) → Painted block (%s)
-- [scripts/actors/player_controller.gd:728] (returned text) → Chisel
-- [scripts/actors/player_controller.gd:729] (returned text) → Pantograph
-- [scripts/actors/player_controller.gd:730] (returned text) → Colour Brush (%s)
-- [scripts/actors/player_controller.gd:731] (returned text) → Bonk
-- [scripts/actors/player_controller.gd:732] (returned text) → Sandbox Stamp
-- [scripts/actors/player_controller.gd:733] (returned text) → Cheese
-- [scripts/actors/player_controller.gd:734] (returned text) → Scrap
-- [scripts/actors/player_controller.gd:747] (returned text) → Painted
-- [scripts/actors/player_controller.gd:748] (returned text) → Brush
-- [scripts/actors/player_controller.gd:749] (returned text) → Scrap Sentry
-- [scripts/actors/player_controller.gd:750] (returned text) → Glue Sentry
-- [scripts/actors/player_controller.gd:751] (returned text) → Stapler
-- [scripts/actors/player_controller.gd:752] (returned text) → Wrench
-- [scripts/actors/player_controller.gd:753] (returned text) → Team
+- [scripts/actors/player_controller.gd:600] (returned text) → -> [%s] Gear
+- [scripts/actors/player_controller.gd:602] (returned text) → -> upgrades your %s
+- [scripts/actors/player_controller.gd:661] (text, append()) → Gear, abilities and resources
+- [scripts/actors/player_controller.gd:730] (returned text) → Empty
+- [scripts/actors/player_controller.gd:731] (returned text) → Painted block (%s)
+- [scripts/actors/player_controller.gd:732] (returned text) → Chisel
+- [scripts/actors/player_controller.gd:733] (returned text) → Pantograph
+- [scripts/actors/player_controller.gd:734] (returned text) → Colour Brush (%s)
+- [scripts/actors/player_controller.gd:735] (returned text) → Bonk
+- [scripts/actors/player_controller.gd:736] (returned text) → Sandbox Stamp
+- [scripts/actors/player_controller.gd:737] (returned text) → Cheese
+- [scripts/actors/player_controller.gd:738] (returned text) → Scrap
+- [scripts/actors/player_controller.gd:751] (returned text) → Painted
+- [scripts/actors/player_controller.gd:752] (returned text) → Brush
+- [scripts/actors/player_controller.gd:753] (returned text) → Scrap Sentry
+- [scripts/actors/player_controller.gd:754] (returned text) → Glue Sentry
+- [scripts/actors/player_controller.gd:755] (returned text) → Stapler
+- [scripts/actors/player_controller.gd:756] (returned text) → Wrench
+- [scripts/actors/player_controller.gd:757] (returned text) → Team
 
 <!-- scripts/match/blueprint.gd -->
 - [scripts/match/blueprint.gd:155] (returned text) → Blueprint is larger than %d blocks on a side
@@ -1697,42 +1701,43 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/world/blocks.gd:163] (list DEFS) → Binder-Clip Catapult
 - [scripts/world/blocks.gd:164] (list DEFS) → Binder-Clip Catapult
 - [scripts/world/blocks.gd:165] (list DEFS) → Binder-Clip Catapult
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Red
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Orange
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Yellow
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Lime
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Green
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Teal
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Sky
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Blue
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Purple
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Pink
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → White
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Charcoal
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Light Grey
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Grey
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Dark Grey
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Black
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Maroon
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Coral
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Peach
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Gold
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Olive
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Mint
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Navy
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Lavender
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Magenta
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Brown
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Clear Glass
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Smoke Glass
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Red Glass
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Orange Glass
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Yellow Glass
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Green Glass
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Cyan Glass
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Blue Glass
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Purple Glass
-- [scripts/world/blocks.gd:171] (list PALETTE_NAMES) → Pink Glass
+- [scripts/world/blocks.gd:167] (list DEFS) → Paper Snow
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Red
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Orange
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Yellow
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Lime
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Green
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Teal
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Sky
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Blue
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Purple
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Pink
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → White
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Charcoal
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Light Grey
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Grey
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Dark Grey
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Black
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Maroon
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Coral
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Peach
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Gold
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Olive
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Mint
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Navy
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Lavender
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Magenta
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Brown
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Clear Glass
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Smoke Glass
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Red Glass
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Orange Glass
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Yellow Glass
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Green Glass
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Cyan Glass
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Blue Glass
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Purple Glass
+- [scripts/world/blocks.gd:173] (list PALETTE_NAMES) → Pink Glass
 
 <!-- scripts/world/microvoxel_props.gd -->
 - [scripts/world/microvoxel_props.gd:66] (list LIST) → Heroic Cheese-King Rat Statue
@@ -1790,6 +1795,8 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/mutators.gd:12] (NAMES[flash_freeze]) → Flash Freeze
 - [scripts/match/mutators.gd:12] (NAMES[fungal]) → Fungal Outbreak
 - [scripts/match/mutators.gd:12] (NAMES[cat_attack]) → Cat Attack
+- [scripts/match/mutators.gd:12] (NAMES[blizzard]) → Paper Shredder Blizzard
+- [scripts/match/mutators.gd:12] (NAMES[dog_sniff]) → Dog Sniff
 - [scripts/match/mutators.gd:13] (NAMES[setup_phase]) → Setup Phase
 - [scripts/match/mutators.gd:13] (NAMES[super_springs]) → Super Springs
 - [scripts/match/mutators.gd:13] (NAMES[low_gravity]) → Low Gravity
@@ -1806,17 +1813,19 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/mutators.gd:19] (BLURBS[flash_freeze]) → At 45 seconds a cold snap turns every drop of water on the map to ice.
 - [scripts/match/mutators.gd:20] (BLURBS[fungal]) → Giant mushrooms sprout across the battlefield through the match: new platforms, and new obstacles.
 - [scripts/match/mutators.gd:21] (BLURBS[cat_attack]) → A giant cat paw swipes down at rats out in the open: get out from under its shadow, or get squished flat, drop your cheese and go back to base.
-- [scripts/match/mutators.gd:22] (BLURBS[setup_phase]) → The match opens with 75 seconds of building behind a wall down the middle, and everyone gets 20 scrap to build with. No cheese until it drops. 30 s in, Scouts can slip through to lay traps on the other side.
-- [scripts/match/mutators.gd:23] (BLURBS[super_springs]) → Springs launch rats three times higher.
-- [scripts/match/mutators.gd:24] (BLURBS[low_gravity]) → Higher jumps, slower falls, and ridiculous siege physics.
-- [scripts/match/mutators.gd:25] (BLURBS[tnt_madness]) → TNT and Mobile TNT cost a quarter of the usual price.
-- [scripts/match/mutators.gd:26] (BLURBS[class_roulette]) → Every 2 minutes everyone becomes a random different class.
-- [scripts/match/mutators.gd:27] (BLURBS[scrap_rush]) → Every scrap block is worth three times as much.
-- [scripts/match/mutators.gd:28] (BLURBS[fragile_world]) → Every block breaks in one hit.
-- [scripts/match/mutators.gd:29] (BLURBS[cheese_rain]) → Cheese falls from the sky at random every so often.
-- [scripts/match/mutators.gd:30] (BLURBS[underdog]) → A team 3 or more points behind gets +1 scrap each every 10 seconds, to build its way back.
-- [scripts/match/mutators.gd:31] (BLURBS[cheese_rush]) → Twice a match, for 30 seconds, every cheese banked counts double.
-- [scripts/match/mutators.gd:32] (BLURBS[abandoned_gizmos]) → Pre-built, half-finished gizmo lines spawn across the map—discover them and plug in the missing pieces to complete a Cheese Express chain.
+- [scripts/match/mutators.gd:22] (BLURBS[blizzard]) → Shredded strips of office paper drift down across the arena, burying open lanes and traps under 1-hit paper snow. Dig through it to find stray paperclips (+1 scrap).
+- [scripts/match/mutators.gd:23] (BLURBS[dog_sniff]) → A giant dog nose pokes into the arena, inhaling loose cheese and nearby rats toward it before sneezing them all back out.
+- [scripts/match/mutators.gd:24] (BLURBS[setup_phase]) → The match opens with 75 seconds of building behind a wall down the middle, and everyone gets 20 scrap to build with. No cheese until it drops. 30 s in, Scouts can slip through to lay traps on the other side.
+- [scripts/match/mutators.gd:25] (BLURBS[super_springs]) → Springs launch rats three times higher.
+- [scripts/match/mutators.gd:26] (BLURBS[low_gravity]) → Higher jumps, slower falls, and ridiculous siege physics.
+- [scripts/match/mutators.gd:27] (BLURBS[tnt_madness]) → TNT and Mobile TNT cost a quarter of the usual price.
+- [scripts/match/mutators.gd:28] (BLURBS[class_roulette]) → Every 2 minutes everyone becomes a random different class.
+- [scripts/match/mutators.gd:29] (BLURBS[scrap_rush]) → Every scrap block is worth three times as much.
+- [scripts/match/mutators.gd:30] (BLURBS[fragile_world]) → Every block breaks in one hit.
+- [scripts/match/mutators.gd:31] (BLURBS[cheese_rain]) → Cheese falls from the sky at random every so often.
+- [scripts/match/mutators.gd:32] (BLURBS[underdog]) → A team 3 or more points behind gets +1 scrap each every 10 seconds, to build its way back.
+- [scripts/match/mutators.gd:33] (BLURBS[cheese_rush]) → Twice a match, for 30 seconds, every cheese banked counts double.
+- [scripts/match/mutators.gd:34] (BLURBS[abandoned_gizmos]) → Pre-built, half-finished gizmo lines spawn across the map—discover them and plug in the missing pieces to complete a Cheese Express chain.
 
 <!-- scripts/match/setup_phase.gd -->
 - [scripts/match/setup_phase.gd:196] (text) → Trap!
@@ -1824,7 +1833,7 @@ The same text appears once per place in the code that holds it, so a word used i
 ## Arenas
 
 <!-- scripts/match/match_view.gd -->
-- [scripts/match/match_view.gd:307] (text, _gallery_label()) → CHISEL ART GALLERY\nFree carving stone - dig it!\nEvery rat has the Chisel and the Pantograph (Blocks):\ncopy any prop whole, then carve your own.
+- [scripts/match/match_view.gd:311] (text, _gallery_label()) → CHISEL ART GALLERY\nFree carving stone - dig it!\nEvery rat has the Chisel and the Pantograph (Blocks):\ncopy any prop whole, then carve your own.
 
 <!-- scripts/world/arenas.gd -->
 - [scripts/world/arenas.gd:24] (list LIST) → Inside a House
@@ -1971,14 +1980,14 @@ The same text appears once per place in the code that holds it, so a word used i
 ## Pause menu, spectator & admin
 
 <!-- scripts/actors/player_controller.gd -->
-- [scripts/actors/player_controller.gd:359] (returned text) → Back to your rat
-- [scripts/actors/player_controller.gd:362] (returned text) → Free camera is for offline games, the host and admins (online it would show you the whole map).
-- [scripts/actors/player_controller.gd:366] (returned text) → Nobody to follow
-- [scripts/actors/player_controller.gd:368] (returned text) → Following %s
-- [scripts/actors/player_controller.gd:371] (returned text) → Free camera
-- [scripts/actors/player_controller.gd:378] (returned text) → Nobody to follow
-- [scripts/actors/player_controller.gd:380] (returned text) → You can only follow your own team.
-- [scripts/actors/player_controller.gd:385] (returned text) → Following %s
+- [scripts/actors/player_controller.gd:363] (returned text) → Back to your rat
+- [scripts/actors/player_controller.gd:366] (returned text) → Free camera is for offline games, the host and admins (online it would show you the whole map).
+- [scripts/actors/player_controller.gd:370] (returned text) → Nobody to follow
+- [scripts/actors/player_controller.gd:372] (returned text) → Following %s
+- [scripts/actors/player_controller.gd:375] (returned text) → Free camera
+- [scripts/actors/player_controller.gd:382] (returned text) → Nobody to follow
+- [scripts/actors/player_controller.gd:384] (returned text) → You can only follow your own team.
+- [scripts/actors/player_controller.gd:389] (returned text) → Following %s
 
 <!-- scripts/net/admin.gd -->
 - [scripts/net/admin.gd:46] (returned text) → Unknown admin action.
@@ -2458,11 +2467,11 @@ The same text appears once per place in the code that holds it, so a word used i
 | Loading screen | 23 |
 | Tutorial | 25 |
 | HUD (scoreboard, context card, hints, prompts) | 273 |
-| Sticky-note messages (toasts) | 58 |
+| Sticky-note messages (toasts) | 60 |
 | Hand notes (personal messages) | 247 |
-| Workshop, Pack & Manage Pockets (item names and descriptions) | 529 |
+| Workshop, Pack & Manage Pockets (item names and descriptions) | 530 |
 | Classes & abilities | 18 |
-| Extras & Modifiers | 35 |
+| Extras & Modifiers | 39 |
 | Arenas | 55 |
 | Modes (Capture the Cheese, Moon Cheese, Cheese Express, Menagerie) | 70 |
 | Pause menu, spectator & admin | 87 |
@@ -2471,4 +2480,4 @@ The same text appears once per place in the code that holds it, so a word used i
 | Credits | 37 |
 | Bot names (appendix) | 108 |
 | Other | 74 |
-| **Total** | **2209** |
+| **Total** | **2216** |

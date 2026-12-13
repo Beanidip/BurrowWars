@@ -878,6 +878,13 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   `static aim_preview` is set by `PlayerController._update_tool_visuals`. `speed` (dev shots) scales
   its clock. Static models: `GizmoModels._fan`, `_fan_up`, `_grabber`, `_hand` (`_turned` turns a
   +X model to any facing).
+- **Office Extras** (`a2-sauce`, 2026-12-13): `OfficeEvents` (`m.office`, stepped with the cats,
+  glided on clients) runs the `blizzard` and `dog_sniff` Extras. `Blocks.PAPER_SNOW` (the last id,
+  1 hit, no drop) is laid by `lay_snow()` via `snow_cell(x, z)`; `Match._break` calls
+  `office.paperclip(rat, cell)`. The sniff is a phase machine (`WARN`/`INHALE`/`SETTLE`), tugs every
+  `SNIFF_TUG_EVERY` with `net_dirty` (so players get kicks, which the anti-cheat accepts), snapshot
+  `ds`. `OfficeEventsView` draws the nose, its shadow and the blizzard strips (one particle node).
+  Tests `paper_blizzard`, `dog_sniff`.
 - **Vault Alarm Bell and Vault Save** (`a2-sauce`, 2026-12-13): `Match.bell_pos(team)` (base corner,
   mirrored), `bells_on()`, `bell_in_reach()`, `intruders()`, `ring_bell(rat)` (forwarded as act
   `ring_bell`), `bell_cd[2]` (snapshot `bl`), `Rat.turf_t` (snapshot `tf`, in the speed `maxf` with

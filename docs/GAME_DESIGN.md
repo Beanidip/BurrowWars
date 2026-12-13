@@ -341,6 +341,25 @@ the choice is remembered. Free Build and the playground ignore them.
 
 Numbers for all of them: `Config.METEOR_*`, `LAVA_RISE_*`, `FREEZE_*`, `FUNGUS_*`, `CAT_*`.
 
+### Paper Shredder Blizzard and Dog Sniff (Extras)
+
+Both run in Cheese Race and Scrap Race only (not Free Build, the lobby, the Menagerie or Capture the
+Cheese). Numbers are in `config.gd` (`BLIZZARD_*`, `PAPERCLIP_CHANCE`, `SNIFF_*`, `SNEEZE_*`).
+
+- **Paper Shredder Blizzard:** first at 40 s, then every 45-65 s. A 3 s shredder whirr and falling
+  paper strips, then up to 220 blocks of **Paper Snow** settle on open ground, one block deep, in the
+  air on top of whatever is there: a belt, trap or pad stays put underneath, buried. Never on a base,
+  a liquid or more Paper Snow, never inside a rat; at most 900 lie about at once. Paper Snow breaks
+  in one hit and gives nothing to build with; 18% of them hide a stray paperclip, +1 scrap.
+- **Dog Sniff:** first at 45 s, then every 35-55 s, over an open spot near loose cheese or a rat
+  (or mid-field), never near a base. A papercraft dog nose lowers for 2.5 s with a growing shadow
+  ("GIANT DOG SNIFF INCOMING!"), sniffs for 2.5 s (every 0.25 s, rats, loose cheese, Moon Cheese and
+  Mobile TNT in the open within 11 blocks get +3 speed toward it, up to 9: a dashing rat gets away;
+  anything under cover is safe), then ACHOO: everything caught flies out at 18 and up at 8, with a
+  35 ms freeze-frame for the rats. No damage; a rat within 2.5 blocks of the middle drops a cheese.
+  The nose rises away over 0.8 s. Sneezed things move by their normal stepped physics, so they
+  don't pass through walls and can land on gizmos (Express keeps going).
+
 ## Modifiers (match options)
 
 A second drop-down, **Modifiers**, changes the rules for the whole match (same places as Extras;

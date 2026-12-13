@@ -187,6 +187,7 @@ var windup: WindupSystem
 var siege: SiegeSystem
 var meteors: MeteorSystem
 var cats: CatSystem
+var office: OfficeEvents   # the Paper Shredder Blizzard and Dog Sniff Extras
 var grapple: GrappleSystem
 var pings: Pings
 var ribbons: Dictionary = {}         # rat id -> Ribbons id, awarded when the match ends
@@ -232,6 +233,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	siege = SiegeSystem.new(self)
 	meteors = MeteorSystem.new(self)
 	cats = CatSystem.new(self)
+	office = OfficeEvents.new(self)
 	grapple = GrappleSystem.new(self)
 	pings = Pings.new(self)
 	if not won.is_connected(_award_ribbons):
@@ -833,6 +835,7 @@ func _tick(dt: float) -> void:
 	if replica:
 		meteors.glide(dt)   # (the server's meteors keep falling between snapshots)
 		cats.glide(dt)
+		office.glide(dt)
 		menagerie.glide(dt)
 		zip.glide(dt)
 		rube.step(dt)   # (only measures the fans' streams here: the ground may have changed)
@@ -898,6 +901,7 @@ func _tick(dt: float) -> void:
 	if not setup_phase.active:   # (the match's events wait for the setup phase to end)
 		meteors.step(dt)
 		cats.step(dt)
+		office.step(dt)
 	grapple.step(dt)
 	extras.step(dt)
 	_drop_crumbs()
@@ -1467,6 +1471,8 @@ func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
 		tally(rat, "mined")
 	elif rat == null:
 		return
+	if id == Blocks.PAPER_SNOW:
+		office.paperclip(rat, cell)   # (a stray paperclip in the paper snow: +1 scrap, now and then)
 	if id == Blocks.SHROOM_CAP or id == Blocks.SHROOM_STEM:
 		if rat.gear == "shroombag":
 			# wearing the Mushroom Bag: it goes in the bag, to eat later

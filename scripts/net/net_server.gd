@@ -671,6 +671,8 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["cq"] = m.catapult_teams_packed()   # (whose each catapult is: its tape band)
 	if not m.meteors.list.is_empty():
 		snap["mt"] = m.meteors.snapshot()
+	if m.office.phase != OfficeEvents.IDLE:
+		snap["ds"] = m.office.snapshot()
 	if not m.cats.list.is_empty():
 		snap["ca"] = m.cats.snapshot()
 	if m.menagerie.live():

@@ -150,6 +150,7 @@ hits per blow come from its own rule (soft blocks in one blow, stone-like in two
 | Sticky Hand | 2 | 0.67 s | 1 | 155 |
 | Clothesline Pin | 1 | 0.33 s | 1 | 160 |
 | Binder-Clip Catapult | 2 | 0.67 s | 1 | 162 |
+| Paper Snow | 1 | 0.33 s | 1 | 167 |
 
 ## Economy and scrap
 
@@ -330,7 +331,7 @@ turn any of them into a named setting.
 | Value | What | What it does | Where |
 |---|---|---|---|
 | `6` | Starting scrap | Scrap every rat starts a Cheese Race, Scrap Race or Capture the Cheese with by default (Game Setup's slider changes it, up to START_SCRAP_MAX; the Menagerie uses MM_START_SCRAP). | `scripts/core/config.gd:313` |
-| `7.0` | Bonk throw (sideways) | How hard a bonk shoves the bonked rat away. | `scripts/match/match.gd:2566` |
+| `7.0` | Bonk throw (sideways) | How hard a bonk shoves the bonked rat away. | `scripts/match/match.gd:2572` |
 | `[7.0, 3.0, 0.0]` | Bot rest times | Seconds bots pause between decisions for Relaxed, Normal and Fierce. | `scripts/ui/main_menu.gd:775` |
 | `8` | Default cheese goal | Goal offered in the Cheese Race setup the first time (players can change it, 3-250). | `scripts/core/config.gd:481` |
 | `1.6` | Highway speed boost | Speed multiplier while running on a Highway (1.6 = 60% faster). | `scripts/actors/rat.gd:294` |

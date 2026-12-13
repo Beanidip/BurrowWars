@@ -6,6 +6,7 @@ extends Node3D
 ## plays identically.
 
 var bells: BellView   # the two Vault Alarm Bells
+var office: OfficeEventsView   # the Dog Sniff nose and the blizzard's paper strips
 var m: Match
 var listener: Rat
 var ctl: PlayerController     # where our crosshair is (dig sparks fly from there); may be null
@@ -83,6 +84,9 @@ func _ready() -> void:
 	bells = BellView.new()
 	add_child(bells)
 	bells.setup(m)
+	office = OfficeEventsView.new()
+	add_child(office)
+	office.setup(m)
 	if m.lobby:
 		_gallery_labels()
 	elif String(m.settings.get("arena", "")) == Showroom.ID and String(m.settings.get("map_file", "")) == "":
@@ -1044,6 +1048,23 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			bells.ring(int(data), true)
 		"vault_save":
 			_sound("boing", pos, 1.0, 4.0)
+		"blizzard_warn":
+			_sound("printer_scan", pos, 0.6, 6.0, 0.0)   # (the shredder's whirr, heard everywhere)
+			office.on_fx(kind, pos)
+		"blizzard":
+			_sound("printer_out", pos, 0.7, 2.0, 0.0)
+		"paperclip":
+			_sound("shell_tink", pos, 1.6, 0.0)
+			_burst(pos, Color(0.82, 0.84, 0.88), Graphics.fx_amount(8), 3.0, 0.6)   # (a silver glint; the scrap chit ticks +1)
+		"sniff_warn":
+			_sound("squeak", pos, 0.4, 6.0, 0.2)   # (sniff... sniff!)
+		"sniff_inhale":
+			_sound("siege_grind", pos, 1.6, 4.0, 0.3)
+		"sneeze":
+			_sound("toot", pos, 0.5, 10.0, 0.2)   # ACHOO
+			_sound("boing", pos, 0.7, 6.0, 0.3)
+			_burst(pos + Vector3(0, 2.0, 0), Color(0.95, 0.93, 0.86), Graphics.fx_amount(40), 9.0)
+			office.on_fx(kind, pos)
 		"bonk":
 			_sound("bonk", pos, 1.0, 3.0)
 			var dazed := _nearest_rat(pos)

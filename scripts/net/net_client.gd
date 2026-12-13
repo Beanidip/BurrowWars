@@ -183,6 +183,7 @@ func on_snap(s: Dictionary) -> void:
 		m.catapult_teams_apply(s["cq"])
 	m.meteors.apply(s.get("mt", []))
 	m.cats.apply(s.get("ca", []))
+	m.office.apply(s.get("ds", []))
 	if s.has("mm"):
 		m.menagerie.apply(s["mm"])
 	if s.has("cw"):

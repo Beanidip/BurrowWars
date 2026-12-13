@@ -743,3 +743,32 @@ const SAVE_KNOCK := 2.0            # Vault Save: bonk a raider mid-heist and the
 const SAVE_POP := 1.3              # ...and this much higher
 const SAVE_SCRAP := 2              # ...and your team's pool gets this much scrap
 const SAVE_HITSTOP := 0.035        # ...and the saver's view freezes this long
+
+
+# --- Paper Shredder Blizzard (an Extra, OfficeEvents)
+const BLIZZARD_FIRST := 40.0       # seconds into the match the first blizzard whirrs
+const BLIZZARD_GAP_MIN := 45.0     # then one every this...
+const BLIZZARD_GAP_MAX := 65.0     # ...to this many seconds
+const BLIZZARD_WARN := 3.0         # the shredder's whirr before the snow settles
+const BLIZZARD_PER_PASS := 220     # Paper Snow blocks a pass lays (at most)
+const BLIZZARD_MAX := 900          # Paper Snow blocks lying about at once (at most)
+const PAPERCLIP_CHANCE := 0.18     # a Paper Snow block broken has a stray paperclip in it this often (+1 scrap)
+
+# --- Dog Sniff (an Extra, OfficeEvents)
+const SNIFF_FIRST := 45.0          # seconds into the match of the first sniff
+const SNIFF_GAP_MIN := 35.0        # then one every this...
+const SNIFF_GAP_MAX := 55.0        # ...to this many seconds
+const SNIFF_WARN := 2.5            # the nose lowers (and its shadow grows) this long
+const SNIFF_INHALE := 2.5          # it sniffs this long
+const SNIFF_SETTLE := 0.8          # after the sneeze it rises away this long
+const SNIFF_RADIUS := 11.0         # it reaches things in the open this far from the spot under it
+const SNIFF_TUG_EVERY := 0.25      # the sniff tugs this often...
+const SNIFF_PULL := 3.0            # ...adding this much speed toward the nose each time...
+const SNIFF_PULL_MAX := 9.0        # ...up to this (a dashing rat outruns it)
+const SNIFF_LIFT := 1.2            # ...and a little lift off the ground
+const SNIFF_HIGH := 40.0           # the nose's height above the spot while far away
+const SNIFF_LOW := 4.0             # ...and while it sniffs
+const SNEEZE_SPEED := 18.0         # ACHOO: everything caught flies out this fast...
+const SNEEZE_POP := 8.0            # ...and up this fast (well under the 40 speed cap)
+const SNEEZE_DROP_RANGE := 2.5     # a rat this near the middle drops a cheese
+const SNEEZE_HITSTOP := 0.035      # rats caught in the sneeze: the view freezes this long

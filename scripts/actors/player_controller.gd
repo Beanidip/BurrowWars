@@ -191,6 +191,10 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 14.0, 0.0, 1.0) * 0.4)
 	elif kind == "impact" or kind == "thud":
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 10.0, 0.0, 1.0) * 0.15)
+	elif kind == "sneezed" and int(data) == rat.id:
+		_hitstop = Config.SNEEZE_HITSTOP   # (ACHOO: a beat of freeze, then you fly)
+		_hitstop_at = cam.position
+		_punch = PUNCH_TIME
 	elif kind == "vault_save" and int(data) == rat.id:
 		_hitstop = Config.SAVE_HITSTOP   # (your Vault Save: a beat of freeze and a punch)
 		_hitstop_at = cam.position

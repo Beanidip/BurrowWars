@@ -378,7 +378,7 @@ static func paper_code(id: int) -> int:
 		Blocks.BRICK: return PAPER_BRICK
 		Blocks.LEAVES: return PAPER_LEAVES
 		Blocks.SHROOM_CAP: return PAPER_CAP
-		Blocks.SHROOM_STEM: return PAPER_STEM
+		Blocks.SHROOM_STEM, Blocks.PAPER_SNOW: return PAPER_STEM
 		Blocks.GLOW: return PAPER_CRYSTAL
 		Blocks.TNT: return PAPER_TNT
 		Blocks.SETUP_WALL: return PAPER_WALL

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - office Extras (`a2-sauce`, 2026-12-13)
+
+| Change | Files |
+|---|---|
+| New Extra **Paper Shredder Blizzard**: one-deep Paper Snow (new 1-hit block) over open lanes and traps, a paperclip (+1 scrap) in some | `scripts/match/office_events.gd`, `scripts/world/blocks.gd`, `scripts/world/chunk_mesher.gd`, `scripts/match/match.gd` |
+| New Extra **Dog Sniff**: a paper dog nose sniffs rats, cheese, Moon Cheese and Mobile TNT in the open toward it, then sneezes them out | `scripts/match/office_events.gd`, `scripts/match/office_events_view.gd`, `scripts/actors/player_controller.gd` |
+| Both in the Extras list (`Mutators`); the nose in the snapshot (`ds`); `Net.PROTOCOL` 27 (new block id) | `scripts/match/mutators.gd`, `scripts/net/*.gd` |
+| Tests: `paper_blizzard`, `dog_sniff` (including anti-cheat) | `tests/test_runner.gd` |
+
 ## Unreleased - active vault defence (`a2-sauce`, 2026-12-13)
 
 | Change | Files |

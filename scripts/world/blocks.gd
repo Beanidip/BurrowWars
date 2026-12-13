@@ -18,7 +18,7 @@ enum {
 	FAN_XP, FAN_XN, FAN_ZP, FAN_ZN, FAN_UP,
 	GRAB_XP, GRAB_XN, GRAB_ZP, GRAB_ZN,
 	HAND_XP, HAND_XN, HAND_ZP, HAND_ZN, ZIP_ANCHOR,
-	CLIP_XP, CLIP_XN, CLIP_ZP, CLIP_ZN, COUNT
+	CLIP_XP, CLIP_XN, CLIP_ZP, CLIP_ZN, PAPER_SNOW, COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -163,6 +163,8 @@ const DEFS := [
 	["Binder-Clip Catapult", 2, Color(0.16, 0.16, 0.18), true, false, "item:catapult"],
 	["Binder-Clip Catapult", 2, Color(0.16, 0.16, 0.18), true, false, "item:catapult"],
 	["Binder-Clip Catapult", 2, Color(0.16, 0.16, 0.18), true, false, "item:catapult"],
+	# Paper Shredder Blizzard (OfficeEvents): shredded office paper, one hit, gives nothing to build with
+	["Paper Snow", 1, Color(0.96, 0.95, 0.90), true, true, ""],
 ]
 
 const PALETTE_SIZE := 36
