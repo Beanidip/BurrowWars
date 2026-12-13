@@ -602,6 +602,15 @@ def _(i):
     i.pts([(12, 6), (13, 4), (14, 3), (15, 3)], YEL)
 
 
+@icon("tape")
+def _(i):
+    # a roll of cream masking tape, its torn tail curling off
+    CR = (236, 222, 170); CR_D = (196, 178, 120)
+    i.disc(7.5, 7.5, 6.2, CR_D); i.disc(7.5, 7.2, 5.6, CR)
+    i.disc(7.5, 7.5, 2.8, WOOD_L); i.disc(7.5, 7.5, 1.6, None)
+    i.rect(11, 10, 14, 13, CR); i.pts([(14, 14), (12, 14)], CR_D)
+
+
 def main() -> int:
     from PIL import ImageDraw
     os.makedirs(OUT, exist_ok=True)

@@ -66,6 +66,8 @@ const SHOP := [
 		"desc": "A rubber hand on a spool. Slaps onto cheese passing within 2 blocks of its front and flicks it back over the spool - and yanks in any rat that jumps or falls past."},
 	{"id": "catapult", "name": "Binder-Clip Catapult", "kind": "gadget", "qty": 1, "cost": 10, "max": 10,
 		"desc": "A big binder clip. Catches the first cheese, Moon Cheese, rat, Mobile TNT or small machine that lands on it, holds it for 1.2 s, then SNAPs it high and steep toward the arrow - over walls and pits. A rat in its jaws can jump out."},
+	{"id": "tape", "name": "Reinforcing Tape x4", "kind": "gadget", "qty": 4, "cost": 4, "max": 16,
+		"desc": "Masking tape for your own gizmos (springs, belts, fans, grabbers, sticky hands, catapults, clotheslines, teleporters). Aim at one and use it: enemies need 3x the hits to break it, blasts and machines 2.5x. Once per gizmo."},
 	{"id": "highway", "name": "Highway x4", "kind": "gadget", "qty": 4, "cost": 5,
 		"desc": "Plank road, laid into the floor you aim at. Rats run 60% faster on it, even hauling cheese."},
 	{"id": "conveyor", "name": "Conveyor x3", "kind": "gadget", "qty": 3, "cost": 6,
@@ -174,10 +176,10 @@ static func shop_in_order(menagerie := false, sandbox := false) -> Array:
 	return out
 
 
-const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "zipline", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry", "fan", "grabber", "stickyhand", "catapult"]
+const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "zipline", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry", "fan", "grabber", "stickyhand", "catapult", "tape"]
 const GADGET_NAME := {
 	"ladder": "Ladder", "spring": "Spring", "aspring": "Angle Spring", "highway": "Highway", "conveyor": "Conveyor",
-	"fan": "Desk Fan", "grabber": "Scissor Grabber", "stickyhand": "Sticky Hand", "catapult": "Binder-Clip Catapult",
+	"fan": "Desk Fan", "grabber": "Scissor Grabber", "stickyhand": "Sticky Hand", "catapult": "Binder-Clip Catapult", "tape": "Reinforcing Tape",
 	"trap": "Mouse Trap", "tnt": "TNT", "gate": "Team Gate",
 	"dynamite": "Mobile TNT", "impulse": "Impulse Grenade", "sticky": "Sticky Trap", "pitfall": "Pitfall", "wallspring": "Wall Spring",
 	"cannon": "Scrap Cannon", "crane": "Wrecking Crane", "dozer": "Bulldozer", "teamblock": "Team Block", "stash": "Team Stash",

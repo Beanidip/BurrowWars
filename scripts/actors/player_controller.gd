@@ -33,7 +33,7 @@ const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
 const TOOLS := ["bonk", "wrench", "pumpgun", "sandbox"]   # ("sandbox": Free Build's Sandbox Stamp, holding sandbox_pick)
 const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
-const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "catapult", "impulse", "whiteout", "teleporter", "zipline",
+const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "catapult", "tape", "impulse", "whiteout", "teleporter", "zipline",
 	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
 	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]
 const POCKET_ORDER := {"tools": TOOLS, "blocks": BLOCKS, "gizmos": GIZMOS}
@@ -1830,6 +1830,16 @@ func _update_tool_visuals() -> void:
 		tool_text = "Conveyor will run toward the bright edge   [%s]" % Inputs.key_name("place")
 	elif tool == Tool.DIG and rat.equipped == "aspring" and edge_dir != Vector3.ZERO:
 		tool_text = "Angle Spring will launch toward the bright edge   [%s]" % Inputs.key_name("place")
+	elif tool == Tool.DIG and rat.equipped == "tape":
+		var tt := m.tape_team(Vector3i(aim["cell"]))
+		if m.reinforced.has(Vector3i(aim["cell"])):
+			tool_text = "Already taped"
+		elif tt == -2:
+			tool_text = "Aim at a gizmo to tape it"
+		elif tt >= 0 and tt != rat.team:
+			tool_text = "That's the other team's gizmo"
+		else:
+			tool_text = "Tape it: enemies need 3x the hits   [%s]" % Inputs.key_name("place")
 	elif tool == Tool.DIG and RubeSystem.KINDS.has(rat.equipped):
 		# a Desk Fan, Scissor Grabber or Sticky Hand: show what it would do from here
 		var face := RubeSystem.facing(rat.equipped, aim, edge_dir, forward())

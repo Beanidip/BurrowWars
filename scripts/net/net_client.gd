@@ -173,6 +173,7 @@ func on_snap(s: Dictionary) -> void:
 	m.windup.apply(s.get("wd", []))
 	m.paperweights.apply(s.get("pw", []))
 	m.zip.apply(s.get("zp"))
+	m.reinforced_apply(s.get("rf", PackedInt32Array()))
 	m.meteors.apply(s.get("mt", []))
 	m.cats.apply(s.get("ca", []))
 	if s.has("mm"):

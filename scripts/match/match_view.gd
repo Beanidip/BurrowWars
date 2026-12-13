@@ -19,6 +19,7 @@ var crumbs: CrumbTrail
 var teleporters: TeleporterView
 var arcs: GizmoArcView              # the rainbow chalk gizmo paths (R)
 var rube: RubeView                 # the Desk Fans' blades and streams, the grabbers' arms, the sticky hands
+var tape: TapeView                 # the cream masking tape round reinforced gizmos
 var pings: PingView                # Squeak Ping pins (your team's)
 var crystals: CrystalGlow          # real light from the glow crystals nearest the camera
 var capture: CaptureView           # Capture the Cheese: pedestals, wheels, PAWS badges, spotlights (null in other modes)
@@ -38,6 +39,11 @@ func _ready() -> void:
 	rube.m = m
 	rube.view = self
 	add_child(rube)
+	tape = TapeView.new()
+	tape.name = "Reinforcing tape"
+	tape.m = m
+	tape.view = self
+	add_child(tape)
 	arcs = GizmoArcView.new()
 	arcs.name = "Gizmo paths"
 	arcs.m = m
@@ -937,6 +943,9 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	if RubeView.HOOKS.has(kind):
 		rube.on_fx(kind, pos, data)   # (the transport gizmos: their sounds and moving parts)
+		return
+	if TapeView.HOOKS.has(kind):
+		tape.on_fx(kind, pos, data)   # (Reinforcing Tape going on: tear, slap, dust)
 		return
 	_rumble(kind, pos, data)
 	if juice != null:

@@ -260,6 +260,14 @@ static func _rube_first(kind: String) -> int:
 	return HAND_XP
 
 
+static func tapeable(id: int) -> bool:
+	## Gizmos Reinforcing Tape can go round: springs, angle and wall springs,
+	## belts, the transport gizmos (fan, grabber, sticky hand, catapult),
+	## clothesline pins and teleporter pads.
+	return id == SPRING or id == WALL_SPRING or is_angle_spring(id) or is_conveyor(id) or is_rube(id) \
+		or id == ZIP_ANCHOR or is_teleporter(id)
+
+
 static func rube_dir(id: int) -> Vector3i:
 	## The way a Desk Fan blows, or a Scissor Grabber or Sticky Hand faces.
 	if id == FAN_UP:

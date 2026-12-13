@@ -661,6 +661,8 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["pw"] = m.paperweights.snapshot()
 	if not m.zip.lines.is_empty() or not m.zip.pending.is_empty():
 		snap["zp"] = m.zip.snapshot()
+	if not m.reinforced.is_empty():
+		snap["rf"] = m.reinforced_packed()   # (Reinforcing Tape: which gizmos wear it)
 	if not m.meteors.list.is_empty():
 		snap["mt"] = m.meteors.snapshot()
 	if not m.cats.list.is_empty():

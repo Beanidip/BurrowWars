@@ -700,6 +700,9 @@ const CLIP_UP := 21.0              # ...then throws it up at this speed (blocks/
 const CLIP_OUT := 9.0              # ...and forward at this
 const CLIP_RESET := 0.8            # seconds before it catches again
 const CLIP_HITSTOP := 0.035        # the snap: this much of a freeze on the screen of a player it throws
+# Reinforcing Tape: a strip of masking tape round a gizmo's base
+const TAPE_ENEMY_MULT := 3.0      # an enemy rat or bot needs this many times the dig hits
+const TAPE_BLAST_MULT := 2.5      # ...and blasts and Menagerie machines this many times the damage
 
 # Clothespin Zip-Line (ZiplineSystem): twine between two pushpin anchors
 const SANDBOX_MAX_MOBS := 40         # Free Build: machines alive at once (the Sandbox Stamp and its nests)

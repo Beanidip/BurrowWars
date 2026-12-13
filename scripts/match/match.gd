@@ -130,6 +130,8 @@ var trap_owner: Dictionary = {}      # Vector3i -> team that placed the trap the
 var placed_team: Dictionary = {}     # Vector3i -> team of the player (not bot) who built the block there
 var dug_team: Dictionary = {}        # Vector3i -> team of the player (not bot) whose paws dug the cell open
 var gizmo_team: Dictionary = {}      # Vector3i -> team of the rat (player or bot) who built a spring / wall spring / conveyor there
+var reinforced: Dictionary = {}      # Vector3i -> team whose Reinforcing Tape is round the gizmo there
+var reinforced_ver := 0              # (bumped whenever `reinforced` changes, so TapeView redraws only then)
 var express_scrap: Array[int] = [0, 0]   # Cheese Express bonus scrap each team has earned this match
 ## The match's best Cheese Express delivery (most bonus scrap), for the Results
 ## card: {team, scrap, gizmos, dist, who, kind, path (x/z points)}. Sent with the ending.
@@ -418,6 +420,8 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 	if new_id != Blocks.AIR:
 		dug_team.erase(cell)  # (filled in again: nobody's hole any more)
 	gizmo_team.erase(cell)
+	if reinforced.erase(cell):   # (the tape goes with the gizmo)
+		reinforced_ver += 1
 	if tele_owner.has(cell):   # a teleporter pad dug up, blown up or built over
 		var owner := int(tele_owner[cell])
 		tele_owner.erase(cell)
@@ -1408,12 +1412,16 @@ func _spring_beside(cell: Vector3i) -> Variant:
 func hits_for(rat: Rat, cell: Vector3i, id: int) -> int:
 	## Dig hits a block takes from this rat (null = a blast or machine). Placed
 	## traps are quick for their own team to clear and tough for everyone else.
+	## Reinforcing Tape multiplies them for everyone but its own team.
+	var hits := int(Blocks.HITS[id])
 	if Blocks.is_placed_trap(id) or Blocks.is_teleporter(id):
 		var owner := int(trap_owner.get(cell, Blocks.tele_team(id) if Blocks.is_teleporter(id) else Blocks.trap_team(id)))
-		return Config.TRAP_HITS_OWN if rat != null and owner >= 0 and rat.team == owner else Config.TRAP_HITS_ENEMY
-	if has_mutator("fragile_world") and not free_mode and int(Blocks.HITS[id]) > 0:
-		return 1   # Fragile World: everything breaks in one hit (bases and bedrock still don't)
-	return int(Blocks.HITS[id])
+		hits = Config.TRAP_HITS_OWN if rat != null and owner >= 0 and rat.team == owner else Config.TRAP_HITS_ENEMY
+	elif has_mutator("fragile_world") and not free_mode and hits > 0:
+		hits = 1   # Fragile World: everything breaks in one hit (bases and bedrock still don't)
+	if hits > 0 and reinforced.has(cell) and (rat == null or rat.team != int(reinforced[cell])):
+		hits = ceili(hits * (Config.TAPE_BLAST_MULT if rat == null else Config.TAPE_ENEMY_MULT))
+	return hits
 
 
 func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
@@ -1763,6 +1771,8 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	var g := rat.equipped
 	if g == "zipline":
 		return zip.try_place(rat, aimed, normal)
+	if g == "tape":
+		return apply_tape(rat, aimed)
 	# Ladder aimed at a ladder: extend that stack, upward from its top half,
 	# downward from its bottom half.
 	if g == "ladder" and world.get_cell(aimed) == Blocks.LADDER:
@@ -1795,6 +1805,70 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 		# toward the bright edge of a floor square (a fan on its middle blows up)
 		return try_place_gadget(rat, aimed + normal, g, RubeSystem.facing(g, aim, dir, look))
 	return try_place_gadget(rat, aimed + normal, g, dir)
+
+
+func tape_team(cell: Vector3i) -> int:
+	## Whose gizmo this is, for Reinforcing Tape: a team, -1 for nobody's (an
+	## Abandoned Gizmo, or one built into the map), -2 for no gizmo at all.
+	var id := world.get_cell(cell)
+	if not Blocks.tapeable(id):
+		return -2
+	if Blocks.is_teleporter(id):
+		return Blocks.tele_team(id)
+	if gizmo_team.has(cell):
+		return int(gizmo_team[cell])
+	if id == Blocks.ZIP_ANCHOR:
+		var o := rat_by_id(zip.owner_of(cell))
+		return o.team if o != null else -1
+	return -1
+
+
+func apply_tape(rat: Rat, cell: Vector3i) -> String:
+	## Reinforcing Tape round the gizmo in `cell`: your team's, or nobody's
+	## (which makes it your team's to keep). Once per gizmo.
+	if not unlimited() and int(rat.gadgets.get("tape", 0)) <= 0:
+		return "Out of Reinforcing Tape"
+	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
+		return "Too far"
+	var t := tape_team(cell)
+	if t == -2:
+		return "Tape goes round a gizmo: a spring, belt, fan, grabber, sticky hand, catapult, clothesline pin or teleporter"
+	if t >= 0 and t != rat.team:
+		return "That's the other team's gizmo"
+	if reinforced.has(cell):
+		return "Already taped"
+	reinforced[cell] = rat.team
+	reinforced_ver += 1
+	world.damage.erase(cell)   # (the tape holds the cracks together)
+	if t < 0:
+		gizmo_team[cell] = rat.team
+	if not unlimited():
+		rat.gadgets["tape"] = int(rat.gadgets["tape"]) - 1
+		if int(rat.gadgets["tape"]) <= 0:
+			rat.gadgets.erase("tape")
+	rat.play_action("build", 0.3)
+	fx.emit("tape_apply", Vector3(cell), rat.team)
+	return ""
+
+
+func reinforced_packed() -> PackedInt32Array:
+	## Every taped gizmo, for the snapshot: x, y, z, team, ...
+	var out := PackedInt32Array()
+	for c: Vector3i in reinforced:
+		out.append_array([c.x, c.y, c.z, int(reinforced[c])])
+	return out
+
+
+func reinforced_apply(packed: Variant) -> void:
+	## (client) The taped gizmos as the server has them.
+	var now: Dictionary = {}
+	if packed is PackedInt32Array or packed is Array:
+		var a: Array = Array(packed)
+		for i in range(0, a.size() - 3, 4):
+			now[Vector3i(int(a[i]), int(a[i + 1]), int(a[i + 2]))] = int(a[i + 3])
+	if now != reinforced:
+		reinforced = now
+		reinforced_ver += 1
 
 
 func _route_alert(rat: Rat, cell: Vector3i, g: String) -> void:

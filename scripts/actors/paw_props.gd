@@ -32,7 +32,7 @@ const KIND := {
 	"scrap_sentry": "sentry", "glue_sentry": "glue_sentry", "stapler_sentry": "stapler",
 	"paperweight": "paperweight", "whiteout": "whiteout",
 	"fan": "fan", "grabber": "grabber", "stickyhand": "stickyhand", "catapult": "catapult",
-	"zipline": "zipline",
+	"zipline": "zipline", "tape": "tape",
 }
 
 
@@ -80,6 +80,7 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"grabber": _model(root, Blocks.GRAB_ZN)
 		"stickyhand": _model(root, Blocks.HAND_ZN)
 		"catapult": _model(root, Blocks.CLIP_ZN)
+		"tape": _tape(root)
 		"wallspring": _model(root, Blocks.WALL_SPRING)
 		"tnt": _tnt(root, c)
 		"tnt_crate": _model(root, Blocks.TNT)
@@ -293,6 +294,13 @@ static func _windup(r: Node3D) -> void:
 	ToolModels.cyl(r, 0.004, 0.03, Vector3(0.042, 0.045, 0.01), STEEL, Vector3(0, 0, PI / 2))
 	_ring(r, 0.008, 0.014, Vector3(0.062, 0.045, 0.0), Color(0.95, 0.8, 0.3), Vector3(0, PI / 2, 0))
 	_ring(r, 0.008, 0.014, Vector3(0.062, 0.045, 0.02), Color(0.95, 0.8, 0.3), Vector3(0, PI / 2, 0))
+
+
+static func _tape(r: Node3D) -> void:
+	# a fat roll of cream masking tape on its cardboard core, a torn tail hanging off
+	_ring(r, 0.026, 0.05, Vector3(0, 0.05, 0), TAPE, Vector3(PI / 2, 0, 0))
+	_ring(r, 0.02, 0.026, Vector3(0, 0.05, 0), KRAFT_DARK, Vector3(PI / 2, 0, 0))
+	ToolModels.box(r, Vector3(0.04, 0.035, 0.003), Vector3(0.018, 0.0, 0.0), TAPE, Vector3(0, 0, 0.25))
 
 
 static func _pantograph(r: Node3D) -> void:
