@@ -125,6 +125,9 @@ func _process(delta: float) -> void:
 func on_snap(s: Dictionary) -> void:
 	m.time = float(s.get("t", m.time))
 	m.lobby_left = float(s.get("lt", -1.0))
+	var bl: Variant = s.get("bl")
+	if bl is Array and (bl as Array).size() == 2:
+		m.bell_cd = [float(bl[0]), float(bl[1])]
 	if m.lobby:
 		m.infinite_next = bool(s.get("ix", false))
 	var va: Variant = s.get("va")
@@ -394,7 +397,8 @@ func on_private(p: Dictionary) -> void:
 	r.holding = int(p.get("hd", r.holding))
 	r.shroom_t = float(p.get("sb", r.shroom_t))   # (a mushroom boost, from the server)
 	r.relay_t = float(p.get("rb", r.relay_t))     # (a Relay Boost, from the server)
-	r.catch_t = float(p.get("cb", r.catch_t))     # (a Scout's Midair Catch Boost)
+	r.catch_t = float(p.get("cb", r.catch_t))
+	r.turf_t = float(p.get("tf", r.turf_t))      # (Home Turf, from the bell)     # (a Scout's Midair Catch Boost)
 	r.shrooms = int(p.get("bag", r.shrooms))
 	r.mm_hits = int(p.get("mh", r.mm_hits))
 	r.mm_grace = float(p.get("mg", r.mm_grace))

@@ -19,7 +19,7 @@ signal windup_spawned(body: Rat)   # a Wind-up Decoy's body, for a sprite
 const Showroom := preload("res://scripts/world/arenas/showroom.gd")
 const TEAM_NAMES := ["Blue", "Red"]
 ## What the results screen tallies for every rat, in the order it lists them.
-const STATS := ["scrapbank", "machines", "captures", "returns", "banked", "mined", "stolen", "bonks", "bonked", "blocks", "tnt", "traps", "scrap", "placed"]
+const STATS := ["scrapbank", "machines", "captures", "returns", "banked", "mined", "stolen", "bonks", "bonked", "blocks", "tnt", "traps", "scrap", "placed", "saves"]
 const HIDDEN_STATS := ["placed"]           # counted (career totals: Paper Stocks), not shown on the results screen
 const SCRAP_RACE_ONLY := ["scrapbank"]   # tallies the results screen shows only in a Scrap Race
 const MENAGERIE_ONLY := ["machines"]     # ...and only in the Mechanical Menagerie
@@ -123,6 +123,7 @@ var bots: Array[BotBrain] = []
 var home_field := PackedInt32Array()   # a themed arena: walking steps to team 0's door per cell (Arenas.routes_home; team 1 reads it turned round)
 var pickups: Array[Pickup] = []
 var markers: Array[Dictionary] = []
+var bell_cd: Array[float] = [0.0, 0.0]   # each base's Vault Alarm Bell: seconds until it can raise an alarm again
 var tnt: Dictionary = {}        # Vector3i -> {"owner": rat id, "fuse": seconds or -1}
 var gate_damage: Dictionary = {}
 var _route_alert_t: Dictionary = {}   # team -> match time its next "by your belt" alert may come
@@ -807,6 +808,9 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 
 func _tick(dt: float) -> void:
 	time += dt
+	if not replica:
+		for t in 2:
+			bell_cd[t] = maxf(0.0, bell_cd[t] - dt)
 	for r in rats:   # (drawn between this tick and the last: Rat.draw_pos)
 		r.prev_pos = r.position
 		r.smooth_draw = r.net_local if replica else r.net_peer == 0
@@ -2466,6 +2470,68 @@ func relay_velocity(from: Vector3, to: Vector3) -> Vector3:
 	return v
 
 
+static func bell_pos(team: int) -> Vector3:
+	## Where a base's Vault Alarm Bell stands (the floor under its middle):
+	## the base platform's corner nearest the map's side wall, turned round
+	## for the other team.
+	var p := Vector3(MapGenerator.BASE_MIN + 0.6, MapGenerator.GROUND, MapGenerator.BASE_MIN + MapGenerator.BASE_SIZE - 0.6)
+	return p if team == 0 else Vector3(VoxelWorld.SX - p.x, p.y, VoxelWorld.SZ - p.z)
+
+
+static func base_centre(team: int) -> Vector3:
+	var z := MapGenerator.base_zone(team)
+	return z.position + Vector3(z.size.x * 0.5, 0.0, z.size.z * 0.5)
+
+
+func bells_on() -> bool:
+	## The bells stand in every mode but the Menagerie and Capture the Cheese
+	## (no vault raids there). In the lobby and Free Build they only ding.
+	return not menagerie.on and not capture.on
+
+
+func bell_in_reach(rat: Rat) -> bool:
+	return bells_on() and rat.center().distance_to(bell_pos(rat.team) + Vector3(0, 0.4, 0)) <= Config.BELL_REACH + (0.7 if rat.net_peer != 0 else 0.0)
+
+
+func intruders(team: int) -> Array[Rat]:
+	## Enemy rats near a base: what turns a ring into an alarm.
+	var out: Array[Rat] = []
+	var c := base_centre(team)
+	for r in rats:
+		if r.team != team and r.team >= 0 and r.team < 2 and Vector2(r.position.x - c.x, r.position.z - c.z).length() <= Config.BELL_ALARM_RANGE:
+			out.append(r)
+	return out
+
+
+func ring_bell(rat: Rat) -> String:
+	## Bonk your base's desk bell. Nobody about: a harmless ding. An enemy
+	## near the base (a real match): the alarm - every intruder marked for
+	## your team, Home Turf for the defenders near the base, the bell rests.
+	if remote != null:
+		rat.bonk_cd = Config.BONK_COOLDOWN
+		rat.play_action("attack", 0.3)
+		return remote.act("ring_bell", [])
+	if over or rat.stun > 0.0 or not bell_in_reach(rat) or rat.bonk_cd > cd_slack(rat):
+		return "Can't reach the bell"
+	rat.bonk_cd = Config.BONK_COOLDOWN
+	rat.play_action("attack", 0.3)
+	var team := rat.team
+	var bad := intruders(team) if not (lobby or free_mode) else [] as Array[Rat]
+	if bad.is_empty() or bell_cd[team] > 0.0:
+		fx.emit("bell_ding", bell_pos(team), team)
+		return "" if bad.is_empty() else "Bell recharging (%d s)" % ceili(bell_cd[team])
+	bell_cd[team] = Config.BELL_COOLDOWN
+	for r in bad:
+		add_marker(r.position + Vector3(0, 1.6, 0), "INTRUDER!", team, Config.BELL_BEACON)
+	var c := base_centre(team)
+	for d in rats:
+		if d.team == team and Vector2(d.position.x - c.x, d.position.z - c.z).length() <= Config.BELL_TURF_RANGE:
+			d.turf_t = Config.BELL_TURF_TIME
+	fx.emit("bell_alarm", bell_pos(team), team)
+	toast.emit("%s rang the bell: intruder in the base!" % rat.display_name, team)
+	return ""
+
+
 func try_bonk(rat: Rat, target: Rat) -> bool:
 	if over or rat == target or target == null:
 		return false
@@ -2498,6 +2564,15 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		tally(rat, "bonks")
 		tally(target, "bonked")
 	target.vel = (dir * 7.0 + Vector3(0, 5.0, 0)) * launch_power()
+	# a Vault Save: the raider caught mid-heist in your base flies twice as far
+	var save := not lobby and not free_mode and target.raid_t > 0.0 and in_base(target, rat.team)
+	if save:
+		target.vel = Vector3(target.vel.x * Config.SAVE_KNOCK, target.vel.y * Config.SAVE_POP, target.vel.z * Config.SAVE_KNOCK)
+		target.raid_t = 0.0
+		team_bank[rat.team]["scrap"] = int(team_bank[rat.team]["scrap"]) + Config.SAVE_SCRAP
+		tally(rat, "saves")
+		fx.emit("vault_save", target.position, rat.id)
+		toast.emit("VAULT SAVE! +%d SCRAP" % Config.SAVE_SCRAP, rat.team)
 	if target.emote_t > 0.0 and not over:
 		target.vel *= Config.EMOTE_BONK_KNOCK   # caught showing off
 		target.emote_t = 0.0

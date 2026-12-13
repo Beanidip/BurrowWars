@@ -119,6 +119,25 @@ traps is in the next three blocks.
 
 Dedicated servers run it with `--mode scrap` (`--goal` is then the scrap goal).
 
+## Vault defence: the Alarm Bell and the Vault Save
+
+Each base has a brass desk bell on its corner (mirrored for the other team). It can't be dug or
+blasted. It stands in Cheese Race and Scrap Race; in the lobby and Free Build it only dings; the
+Menagerie and Capture the Cheese have none.
+
+- **Ring it:** bonk it from within 2.4 blocks (`Config.BELL_REACH`). With no enemy within 12
+  blocks of the base centre (`BELL_ALARM_RANGE`) it is a harmless ding: no cooldown, nothing else.
+- **The alarm:** with an enemy that close, every intruder is marked INTRUDER! for your team for
+  6 s (`BELL_BEACON`); teammates within 14 blocks of the base (`BELL_TURF_RANGE`) get Home Turf,
+  x1.2 running speed for 2 s (`BELL_TURF_SPEED`, `BELL_TURF_TIME`; like the Relay and Catch boosts
+  the biggest counts, they never stack); the bell then rests 10 s (`BELL_COOLDOWN`). Rung while
+  resting it only dings and your hand note says how long is left.
+- **Vault Save ("Hot Potato"):** bonk an enemy who is lifting a cheese in your base (`raid_t > 0`)
+  and they fly twice as far (`SAVE_KNOCK` 2.0) and higher (`SAVE_POP` 1.3), their raid starts over,
+  and your team pool gets +2 scrap (`SAVE_SCRAP`). The normal bonk still drops their cheese. The
+  saver gets a 35 ms freeze-frame and a camera punch; the team sees "VAULT SAVE! +2 SCRAP"; each
+  save counts toward the results screen's standout score.
+
 ## Capture the Cheese
 
 Each base has a pedestal holding one **Giant Cheese Wheel** (a paper-cut wheel with a blue or

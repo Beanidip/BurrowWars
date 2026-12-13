@@ -729,3 +729,17 @@ const ZIP_HOP := 3.0               # the little hop of a rat letting go with Jum
 const ZIP_RECATCH := 1.0           # seconds before the line just left can catch the same thing again
 const ZIP_KNOCK := 1.5             # a shove this big (blocks/s: a blast, a shot) knocks cheese off its pin
 const ZIP_PENDING := 40.0          # a lone Start Anchor is taken back after this long
+
+
+# --- Vault Alarm Bell and the Vault Save (active base defence)
+const BELL_REACH := 2.4            # a defender rings their own base's desk bell from this close (a bonk's reach)
+const BELL_ALARM_RANGE := 12.0     # an enemy rat this near the base centre turns a ring into an alarm
+const BELL_BEACON := 6.0           # ...each intruder there is marked for the team this long
+const BELL_TURF_RANGE := 14.0      # ...defenders this near the base centre get Home Turf:
+const BELL_TURF_SPEED := 1.2       # ...running speed x this (the biggest boost counts; they never stack)
+const BELL_TURF_TIME := 2.0        # ...for this long
+const BELL_COOLDOWN := 10.0        # a base's bell rests this long after an alarm (a plain ding costs nothing)
+const SAVE_KNOCK := 2.0            # Vault Save: bonk a raider mid-heist and they fly this many times as far...
+const SAVE_POP := 1.3              # ...and this much higher
+const SAVE_SCRAP := 2              # ...and your team's pool gets this much scrap
+const SAVE_HITSTOP := 0.035        # ...and the saver's view freezes this long

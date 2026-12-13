@@ -878,6 +878,13 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   `static aim_preview` is set by `PlayerController._update_tool_visuals`. `speed` (dev shots) scales
   its clock. Static models: `GizmoModels._fan`, `_fan_up`, `_grabber`, `_hand` (`_turned` turns a
   +X model to any facing).
+- **Vault Alarm Bell and Vault Save** (`a2-sauce`, 2026-12-13): `Match.bell_pos(team)` (base corner,
+  mirrored), `bells_on()`, `bell_in_reach()`, `intruders()`, `ring_bell(rat)` (forwarded as act
+  `ring_bell`), `bell_cd[2]` (snapshot `bl`), `Rat.turf_t` (snapshot `tf`, in the speed `maxf` with
+  relay/catch). The bell is a view only (`BellView`): no block, so nothing can dig it. The Vault Save
+  is a branch in `try_bonk` (`raid_t > 0` and `in_base(target, rat.team)`), fx `vault_save` gives the
+  saver `SAVE_HITSTOP`. PlayerController rings the bell when no rat target is chosen and it is in
+  front. Tests `vault_bell`, `vault_save`.
 - **Binder-Clip Catapult** (`a1-sauce`, 2026-12-13): `Blocks.CLIP_XP..CLIP_ZN`, kind `catapult`,
   kept in `m.rube.catapults`. `_step_catapult` phases "" -> `hold` (`CLIP_HOLD` 1.2 s; the held
   thing sits at `clip_seat(cell)`: a pickup with `rig`, a rat with `clip_t` / `clip_at`, a Mobile

@@ -367,6 +367,8 @@ func on_act(id: int, method: String, a: Array) -> void:
 				var target := m.rat_by_id(a[0])
 				if target != null:
 					m.try_bonk(rat, target)
+		"ring_bell":
+			res = m.ring_bell(rat)
 		"bonk_auto":
 			if _ok(a, [TYPE_INT]):
 				m.menagerie.bonk_auto(rat, m.menagerie.by_uid(a[0]))
@@ -656,7 +658,7 @@ func _snapshot(with_names := false) -> Dictionary:
 	for s in m.dynamite.sticks:
 		sticks.append([s.uid, s.pos, s.vel, s.fuse, s.resting, s.impulse, s.stuck, s.whiteout])
 	var snap := {"t": m.time, "sc": [m.scores[0], m.scores[1]], "va": [m.vault[0], m.vault[1]], "o": m.over, "w": m.winner, "r": NetCodec.encode_rats(m.rats), "p": picks,
-		"mk": m.markers, "mc": machines, "sh": shots, "st": sticks, "wd": m.windup.snapshot(), "tp": m.tele_pads(), "lt": m.lobby_left}
+		"mk": m.markers, "mc": machines, "sh": shots, "st": sticks, "wd": m.windup.snapshot(), "tp": m.tele_pads(), "lt": m.lobby_left, "bl": m.bell_cd}
 	if not m.paperweights.list.is_empty():
 		snap["pw"] = m.paperweights.snapshot()
 	if not m.zip.lines.is_empty() or not m.zip.pending.is_empty():
@@ -712,5 +714,5 @@ func _private(r: Rat) -> Dictionary:
 	return {"ad": Net.admins.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "pr": r.printing, "zp": r.zip, "ct": r.clip_t, "cp": r.clip_at, "ho": [r.held_obj, r.held_uid],
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "cb": r.catch_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "cb": r.catch_t, "tf": r.turf_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
 		"hl": [r.haul, r.haul_tired]}

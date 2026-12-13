@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - active vault defence (`a2-sauce`, 2026-12-13)
+
+| Change | Files |
+|---|---|
+| **Vault Alarm Bell** on each base corner: bonk it for a ding, or with an enemy near the base an alarm (intruders marked 6 s for your team, Home Turf x1.2 speed 2 s for defenders, 10 s rest) | `scripts/match/match.gd`, `scripts/match/bell_view.gd`, `scripts/actors/rat.gd`, `scripts/actors/player_controller.gd`, `scripts/match/match_view.gd` |
+| **Vault Save**: bonk a raider mid-heist in your base for 2x knockback, a reset raid and +2 team scrap, with a freeze-frame and a "VAULT SAVE!" note | `scripts/match/match.gd`, `scripts/actors/player_controller.gd` |
+| Network: `ring_bell` act, bell cooldowns and Home Turf in the snapshot; `Net.PROTOCOL` 26 | `scripts/net/*.gd` |
+| Tests: `vault_bell`, `vault_save` (including anti-cheat) | `tests/test_runner.gd` |
+
 ## Unreleased - 70-map mega pack, batch 1 (`feat/70-map-mega-pack`, 2026-12-13)
 
 | Change | Files |

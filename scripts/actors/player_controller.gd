@@ -191,6 +191,10 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 14.0, 0.0, 1.0) * 0.4)
 	elif kind == "impact" or kind == "thud":
 		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 10.0, 0.0, 1.0) * 0.15)
+	elif kind == "vault_save" and int(data) == rat.id:
+		_hitstop = Config.SAVE_HITSTOP   # (your Vault Save: a beat of freeze and a punch)
+		_hitstop_at = cam.position
+		_punch = PUNCH_TIME
 	elif kind == "clip_snap" and data is Array and (data as Array).size() > 1 and int(data[1]) == rat.id:
 		_hitstop = Config.CLIP_HITSTOP   # (the SNAP: your view freezes a beat, then you fly)
 		_hitstop_at = cam.position
@@ -1660,6 +1664,14 @@ func _swing() -> void:
 			return
 	if best != null and rat.bonk_cd <= 0.0:
 		if m.try_bonk(rat, best):
+			return
+	# ...or your own base's desk bell, in front of you and in reach
+	if rat.bonk_cd <= 0.0 and m.bell_in_reach(rat):
+		var tb := Match.bell_pos(rat.team) + Vector3(0, 0.3, 0) - rat.eye()
+		if tb.normalized().dot(fwd) > 0.55 and (aim.is_empty() or tb.length() < rat.eye().distance_to(Vector3(aim["cell"] as Vector3i) + Vector3(0.5, 0.5, 0.5))):
+			var why := m.ring_bell(rat)
+			if why != "":
+				notice.emit(why)
 			return
 	if not aim.is_empty():
 		m.try_dig(rat, aim["cell"])

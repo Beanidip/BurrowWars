@@ -5,6 +5,7 @@ extends Node3D
 ## reads state; it never changes gameplay. Delete this node and the match still
 ## plays identically.
 
+var bells: BellView   # the two Vault Alarm Bells
 var m: Match
 var listener: Rat
 var ctl: PlayerController     # where our crosshair is (dig sparks fly from there); may be null
@@ -79,6 +80,9 @@ func _ready() -> void:
 	add_child(crumple)
 	juice = GizmoJuice.new(self)
 	add_child(juice)
+	bells = BellView.new()
+	add_child(bells)
+	bells.setup(m)
 	if m.lobby:
 		_gallery_labels()
 	elif String(m.settings.get("arena", "")) == Showroom.ID and String(m.settings.get("map_file", "")) == "":
@@ -1031,6 +1035,15 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("mine_obsidian", c, 1.4)
 		"place":
 			_sound("block_place", c)
+		"bell_ding":
+			_sound("desk_bell", pos, 1.0, 0.0)
+			bells.ring(int(data), false)
+		"bell_alarm":
+			_sound("desk_bell", pos, 0.8, 8.0, 0.2)   # (loud: heard across the map)
+			_sound("alarm", pos, 1.0, 2.0, 0.2)
+			bells.ring(int(data), true)
+		"vault_save":
+			_sound("boing", pos, 1.0, 4.0)
 		"bonk":
 			_sound("bonk", pos, 1.0, 3.0)
 			var dazed := _nearest_rat(pos)
