@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - speed-hack check (`fix/speed-budget`, 2026-12-13)
+
+| Change | Files |
+|---|---|
+| The anti-cheat now checks sideways speed: a 16-block budget refills at the rat's fastest sprint (x1.25); springs, belts, highways, ice, fans, gliders, jetpacks and server pushes give 4 s of free movement. Catches a 2x speed hack within about 2 s | `scripts/net/anti_cheat.gd`, `tests/test_runner.gd` |
+| MULTIPLAYER.md had the inside-a-block grace at 0.2 s; it is 0.5 s | `docs/MULTIPLAYER.md` |
+
 ## Unreleased - quick wins (`fix/quick-wins`, 2026-12-13)
 
 | Change | Files |

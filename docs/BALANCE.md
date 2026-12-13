@@ -320,6 +320,9 @@ Generous on purpose: lag must never cost an honest player more than a rare corre
 | `3.4` | `JUMP_RISE` |  | Highest (blocks) a rat may rise since it last stood on something, from jumps. | `scripts/net/anti_cheat.gd:31` |
 | `6.8` | `SPRING_RISE` |  | ...near a spring. | `scripts/net/anti_cheat.gd:32` |
 | `11.8` | `JET_RISE` |  | ...extra when wearing a jetpack. | `scripts/net/anti_cheat.gd:33` |
+| `1.25` | `RUN_SLACK` |  | Sideways speed allowed, as a multiple of the rat's fastest sprint right now. | `scripts/net/anti_cheat.gd:41` |
+| `16.0` | `RUN_BURST` |  | Blocks of sideways movement banked for dashes and reports arriving in a bunch. | `scripts/net/anti_cheat.gd:42` |
+| `4.0` | `LAUNCH_GRACE` |  | Seconds after a spring, belt, highway, ice, fan or server push when sideways speed isn't checked. | `scripts/net/anti_cheat.gd:43` |
 | `0.5` | `INSIDE_GRACE` |  | Seconds a rat may report itself inside a block before it's put back. | `scripts/net/anti_cheat.gd:27` |
 | `8.0` | `STRIKE_LIMIT` |  | Strikes before a dedicated server removes a player. | `scripts/net/anti_cheat.gd:25` |
 | `30.0` | `STRIKE_FADE` |  | Seconds for one strike to be forgiven. | `scripts/net/anti_cheat.gd:26` |

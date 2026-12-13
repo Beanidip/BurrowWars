@@ -1178,10 +1178,14 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
   in solid ground beyond `INSIDE_GRACE` 0.5 s, no passing through more than `TUNNEL_RUN` 0.45
   blocks, rise limits `JUMP_RISE` 3.4 / `SPRING_RISE` 6.8 / `JET_RISE` 11.8 (+`RISE_SLACK` 0.8),
   `LAG_GRACE` 0.75 s, stamina regen check, token-bucket `RATES` (act 30/s burst 60, input and aim
-  45/s burst 90), `FRESH` 2.0 s grace for new blocks. `NetServer.MAX_SPEED` = 46 blocks/s. Each
-  failure is a strike; `STRIKE_FADE` 30 s; `STRIKE_LIMIT` 8 removes the player on a dedicated
-  server (hosted games only correct). (`docs/MULTIPLAYER.md` quotes 40 blocks/s and 0.2 s; the
-  code values above are current.)
+  45/s burst 90), `FRESH` 2.0 s grace for new blocks. `NetServer.MAX_SPEED` = `Config.MAX_RUN_SPEED` + 6 (46)
+  blocks/s. Sideways speed budget (`_run_check`): `RUN_BURST` 16 blocks refilling at
+  `run_cap(rat)` (move_speed x sprint x `RUN_SLACK` 1.25 + 1); a spring, belt, highway, ice,
+  cannon, fan, glider, jetpack or `reset()` opens `LAUNCH_GRACE` 4 s unchecked. A new way to
+  move a rat sideways fast must either go through `reset()` (server push) or be added to
+  `_momentum_near` / `_run_check`, or honest players get corrected. Each failure is a strike;
+  `STRIKE_FADE` 30 s; `STRIKE_LIMIT` 8 removes the player on a dedicated server (hosted games
+  only correct).
 - **Transports.** `Net.Transport.ENET` (UDP, hosted and direct-IP) and `Net.Transport.WEBSOCKET`
   (TCP; `ws://` / `wss://`; the only kind a browser can join). WebSocket buffers `WS_OUT` 1 MB,
   `WS_IN` 256 KB, `WS_STALL` 15 s.

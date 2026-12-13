@@ -286,8 +286,12 @@ The **Public servers** list in the menu is read from [`servers.json`](../servers
 - **Movement.** Your own rat moves locally for instant response and reports its state 30 times a
   second. The server checks every report (`scripts/net/anti_cheat.gd`) and puts the rat back where
   it last was legally if it fails:
-  - speed: at most 46 blocks/s (`NetServer.MAX_SPEED`; more while a spring's launch carries you up);
-  - **walls**: a rat may not stand inside solid ground for more than 0.2 s (someone may just
+  - speed: at most 46 blocks/s (`NetServer.MAX_SPEED` = `Config.MAX_RUN_SPEED` + 6; more while a spring's launch carries you up);
+  - **sideways speed** (speed hacks): a budget of blocks (`AntiCheat.RUN_BURST` 16) refills at the
+    fastest the rat could sprint right now (`AntiCheat.run_cap`: its class, cheese, mushroom, boosts,
+    x `RUN_SLACK` 1.25) and every reported move across spends it. Springs, belts, highways, ice,
+    fans, a glider, a jetpack or a push from the server open `LAUNCH_GRACE` 4 s of free movement;
+  - **walls**: a rat may not stand inside solid ground for more than 0.5 s (someone may just
     have built there), nor pass through more than 0.45 blocks of it between two reports;
   - **height**: since it last stood on something, a rat can rise only as high as a jump and a
     double jump (3.4 blocks), a spring (6.8) or a jetpack (11.8 more, if it wears one) carry it,

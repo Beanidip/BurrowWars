@@ -36,6 +36,11 @@ const SUPPORT_PROBE := 0.15
 const RATES := {"act": [30.0, 60.0], "input": [45.0, 90.0], "aim": [45.0, 90.0]}
 const FLOOD_STRIKE := 60           # dropped messages per strike
 const FRESH := 2.0                 # seconds a newly solid block is forgiven (it may not have reached a laggy player yet)
+# sideways speed (speed hacks): a budget of blocks that refills at the fastest
+# a rat can run right now and is spent by every reported move across
+const RUN_SLACK := 1.25            # x the rat's fastest sprint, for lag and rounding
+const RUN_BURST := 16.0            # blocks banked: dashes, step-ups, reports arriving in a bunch
+const LAUNCH_GRACE := 4.0          # seconds after a spring, belt, ice, fan or a server push when sideways speed isn't checked
 
 var kick_out := false              # remove players who reach STRIKE_LIMIT (dedicated servers)
 var log_violations := true
@@ -48,7 +53,7 @@ func _state(id: int, rat: Rat, now: int) -> Dictionary:
 	if not _peers.has(id):
 		_peers[id] = {"good": rat.position, "inside": 0.0, "last": now, "strikes": 0.0, "struck": now,
 			"base_y": rat.position.y, "base_t": now, "allow": JUMP_RISE, "jet": 0.0, "dropped": 0,
-			"buckets": {}, "log": []}
+			"buckets": {}, "log": [], "run": RUN_BURST, "launch": now}
 	return _peers[id]
 
 
@@ -180,6 +185,8 @@ func reset(id: int, rat: Rat, now: int = -1) -> void:
 		st.erase("fresh")
 	st["good"] = rat.position
 	st["inside"] = 0.0
+	st["run"] = RUN_BURST
+	st["launch"] = now   # (a bonk, a sneeze, a catapult: it may fly sideways for a while)
 	var up := maxf(0.0, rat.vel.y)
 	_support(st, rat, rat.position, now, up * up / (2.0 * Rat.GRAVITY) + JUMP_RISE)   # (_support scales it for Low Gravity)
 
@@ -230,6 +237,9 @@ func check_move(id: int, rat: Rat, pos: Vector3, now: int = -1) -> String:
 		_support(st, rat, pos, now, JUMP_RISE)
 		return ""
 	var boost := _boost_near(rat, pos)
+	var why := _run_check(st, rat, good, pos, dt, now, boost > 0.0)
+	if why != "":
+		return why
 	if boost > 0.0:
 		_support(st, rat, pos, now, boost)
 	elif _supported(rat, pos):
@@ -242,6 +252,48 @@ func check_move(id: int, rat: Rat, pos: Vector3, now: int = -1) -> String:
 			return "%.1f blocks higher than a rat can get there" % (pos.y - top)
 	st["good"] = pos
 	return ""
+
+
+func _run_check(st: Dictionary, rat: Rat, good: Vector3, pos: Vector3, dt: float, now: int, boosted: bool) -> String:
+	## Sideways distance against a budget that refills at the fastest this rat
+	## can run right now (its class, cheese, mushroom, Relay Boost... all known
+	## to the server). Anything that legitimately throws a rat faster - springs,
+	## belts, highways, ice, a fan, a glider, a jetpack, or a push from the
+	## server - opens LAUNCH_GRACE seconds where the budget just refills.
+	if boosted or rat.gear == "glider" or rat.gear == "jetpack" or _momentum_near(rat, pos) \
+			or (not rat.winds.is_empty() and RubeSystem.wind_at(rat.winds, pos + Vector3(0, Rat.HEIGHT * 0.5, 0)) != Vector3.ZERO):
+		st["launch"] = now
+	var cap := run_cap(rat)
+	var run := minf(RUN_BURST, float(st.get("run", RUN_BURST)) + cap * dt)
+	if float(now - int(st.get("launch", now))) / 1000.0 < LAUNCH_GRACE:
+		st["run"] = RUN_BURST
+		return ""
+	run -= Vector2(pos.x - good.x, pos.z - good.z).length()
+	if run < 0.0:
+		st["run"] = RUN_BURST   # (put back: start the next stretch with a full budget)
+		return "ran faster than a rat can (%.1f blocks over, at most %.1f blocks/s)" % [-run, cap]
+	st["run"] = run
+	return ""
+
+
+static func run_cap(rat: Rat) -> float:
+	## The fastest sideways speed a rat could hold on its own feet right now.
+	var s := maxf(rat.move_speed(), Config.BASE_SPEED * float(rat.cls["speed"]) * 0.5)
+	return s * Config.SPRINT_SPEED * RUN_SLACK + 1.0
+
+
+func _momentum_near(rat: Rat, pos: Vector3) -> bool:
+	## A belt, highway or ice under or beside the rat (they carry it faster
+	## than it runs, and it keeps that speed stepping off).
+	var w: VoxelWorld = rat._world
+	var f := Vector3i(floori(pos.x), floori(pos.y), floori(pos.z))
+	for dy in range(-2, 1):
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var id := w.get_cell(f + Vector3i(dx, dy, dz))
+				if Blocks.is_conveyor(id) or id == Blocks.HIGHWAY or id == Blocks.ICE or id == Blocks.CANNON:
+					return true
+	return false
 
 
 func ceiling(st: Dictionary, now: int) -> float:
