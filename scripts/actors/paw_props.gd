@@ -102,9 +102,9 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"conveyor": _conveyor(root)
 		"teleporter": _teleporter(root, team)
 		"stash": _model(root, Blocks.STASH_BLUE if team == 0 else Blocks.STASH_RED)
-		"cannon": _cannon(root)
-		"crane": _crane(root)
-		"dozer": _dozer(root)
+		"cannon": _cannon(root, team)
+		"crane": _crane(root, team)
+		"dozer": _dozer(root, team)
 		"sentry": _sentry(root, false)
 		"glue_sentry": _sentry(root, true)
 		"stapler": _stapler(root)
@@ -417,16 +417,15 @@ static func _ring(r: Node3D, inner: float, outer: float, pos: Vector3, c: Color,
 
 
 static func _grenade(r: Node3D, c: Color) -> void:
-	# the Impulse Grenade: a blue paper ball with a ring pull and a spark
+	# the Impulse Grenade: a blue rubber bouncy ball with a band of masking
+	# tape round it and a bent-paperclip pull ring on top
 	_sphere(r, 0.05, Vector3(0, 0.06, 0), c)
-	_ring(r, 0.048, 0.054, Vector3(0, 0.06, 0), CREAM, Vector3(PI / 2, 0, 0))
-	ToolModels.cyl(r, 0.012, 0.02, Vector3(0, 0.115, 0), STEEL)
-	_ring(r, 0.01, 0.016, Vector3(0.018, 0.13, 0), STEEL, Vector3(0, 0, PI / 2))
-	var spark := ToolModels.box(r, Vector3(0.018, 0.018, 0.018), Vector3(0, 0.14, 0), Color(0.6, 0.9, 1.0), Vector3(0.7, 0.7, 0))
+	_ring(r, 0.049, 0.056, Vector3(0, 0.06, 0), TAPE, Vector3(0.25, 0, 0.2))
+	ToolModels.box(r, Vector3(0.004, 0.02, 0.004), Vector3(0, 0.118, 0), STEEL)
+	_ring(r, 0.009, 0.014, Vector3(0, 0.138, 0), STEEL, Vector3(0, 0, PI / 2))
+	var spark := ToolModels.box(r, Vector3(0.016, 0.016, 0.016), Vector3(0.02, 0.15, 0), Color(0.6, 0.9, 1.0), Vector3(0.7, 0.7, 0))
 	spark.material_override = ToolModels.mat(Color(0.6, 0.9, 1.0))
 	spark.name = "Spark"
-
-
 
 
 static func _pitfall(r: Node3D, team: int) -> void:
@@ -494,33 +493,44 @@ static func _teleporter(r: Node3D, team: int) -> void:
 
 
 
-static func _cannon(r: Node3D) -> void:
-	# a stubby barrel on two cardboard wheels
-	ToolModels.cyl(r, 0.026, 0.13, Vector3(0, 0.05, -0.02), Color(0.3, 0.3, 0.34), Vector3(PI / 2 - 0.5, 0, 0))
-	ToolModels.cyl(r, 0.03, 0.01, Vector3(0, 0.083, -0.075), INK, Vector3(PI / 2 - 0.5, 0, 0))
-	for x in [-0.04, 0.04]:
-		ToolModels.cyl(r, 0.03, 0.012, Vector3(x, 0.03, 0.01), KRAFT_DARK, Vector3(0, 0, PI / 2))
+static func _boxes(r: Node3D, boxes: Array, k: float, at: Vector3) -> void:
+	## Shrinks a MachineModels [min, max, colour] list into the paw.
+	for bx: Array in boxes:
+		var lo: Vector3 = bx[0]
+		var hi: Vector3 = bx[1]
+		ToolModels.box(r, (hi - lo) * k, at + (lo + hi) * 0.5 * k, bx[2])
 
 
-static func _crane(r: Node3D) -> void:
-	# a yellow mast and jib with a wrecking ball on a thread
-	var yellow := Color(0.98, 0.78, 0.2)
-	ToolModels.box(r, Vector3(0.06, 0.02, 0.06), Vector3(0, 0.01, 0), Color(0.3, 0.3, 0.34))
-	ToolModels.box(r, Vector3(0.016, 0.16, 0.016), Vector3(0, 0.09, 0), yellow)
-	ToolModels.box(r, Vector3(0.016, 0.016, 0.12), Vector3(0, 0.165, -0.05), yellow)
-	ToolModels.cyl(r, 0.002, 0.06, Vector3(0, 0.135, -0.1), INK)
-	_sphere(r, 0.02, Vector3(0, 0.095, -0.1), Color(0.25, 0.25, 0.28))
+static func _cannon(r: Node3D, team: int) -> void:
+	# the placed cannon, shrunk: matchbox carriage on bottle caps, a
+	# paper-towel-tube barrel tipped up (MachineModels)
+	var k := 0.1
+	_boxes(r, MachineModels.cannon_deck(UiKit.team_ink(team)), k, Vector3(-0.05, 0, -0.05))
+	_boxes(r, MachineModels.cannon_turret(), k, Vector3(0, 0.046, 0))
+	var tilt := Node3D.new()
+	tilt.position = Vector3(0, 0.108, 0)
+	tilt.rotation.x = 0.45
+	r.add_child(tilt)
+	_boxes(tilt, MachineModels.cannon_barrel(), k, Vector3.ZERO)
 
 
-static func _dozer(r: Node3D) -> void:
-	# a little yellow bulldozer: cab, tracks and a blade in front
-	var yellow := Color(0.98, 0.78, 0.2)
-	ToolModels.box(r, Vector3(0.07, 0.04, 0.09), Vector3(0, 0.035, 0.01), yellow)
-	ToolModels.box(r, Vector3(0.05, 0.04, 0.04), Vector3(0, 0.075, 0.025), yellow.darkened(0.15))
-	ToolModels.box(r, Vector3(0.05, 0.03, 0.03), Vector3(0, 0.075, 0.025), Color(0.7, 0.88, 1.0, 0.8))
-	for x in [-0.042, 0.042]:
-		ToolModels.box(r, Vector3(0.018, 0.025, 0.1), Vector3(x, 0.013, 0.01), INK)
-	ToolModels.box(r, Vector3(0.1, 0.04, 0.008), Vector3(0, 0.025, -0.05), STEEL)
+static func _crane(r: Node3D, team: int) -> void:
+	# the placed crane, shrunk: cereal-box base, popsicle mast, binder-clip jib
+	var k := 0.045
+	_boxes(r, MachineModels.crane_base(UiKit.team_ink(team), SiegeSystem.CRANE_MAST), k, Vector3(-0.0225, 0, -0.0225))
+	_boxes(r, MachineModels.crane_jib(SiegeSystem.CRANE_REACH), k, Vector3(0, SiegeSystem.CRANE_MAST * k, 0))
+	var tip := Vector3(0, SiegeSystem.CRANE_MAST * k, -SiegeSystem.CRANE_REACH * k)
+	ToolModels.box(r, Vector3(0.003, 0.06, 0.003), tip + Vector3(0, -0.035, 0), MachineModels.TWINE)
+	_sphere(r, SiegeSystem.BALL_RADIUS * k, tip + Vector3(0, -0.07, 0), Color(0.62, 0.63, 0.68))
+
+
+static func _dozer(r: Node3D, team: int) -> void:
+	# the placed dozer, shrunk: matchbox on rubber-band tracks, eraser cab,
+	# tin-lid blade
+	var k := 0.075
+	_boxes(r, MachineModels.dozer_tracks(), k, Vector3(-0.0375, 0, -0.0375))
+	_boxes(r, MachineModels.dozer_body(UiKit.team_ink(team)), k, Vector3.ZERO)
+	_boxes(r, MachineModels.dozer_blade(), k * 0.5, Vector3(0, 0, -0.0375))
 
 
 static func _stapler(r: Node3D) -> void:
@@ -549,13 +559,16 @@ static func _whiteout(r: Node3D) -> void:
 
 
 static func _sentry(r: Node3D, glue: bool) -> void:
-	# a squat turret: a base, a swivel head and a barrel (or a glue nozzle and tank)
-	var body := Color(0.95, 0.85, 0.3) if glue else Color(0.9, 0.5, 0.2)
-	ToolModels.box(r, Vector3(0.08, 0.03, 0.08), Vector3(0, 0.015, 0), Color(0.3, 0.3, 0.34))
-	ToolModels.cyl(r, 0.035, 0.05, Vector3(0, 0.055, 0), body)
+	# matches the placed sentries: a tape-dispenser turret, or a school glue
+	# bottle with an orange nozzle, on a kraft post
+	ToolModels.box(r, Vector3(0.08, 0.02, 0.08), Vector3(0, 0.01, 0), KRAFT)
+	ToolModels.cyl(r, 0.014, 0.04, Vector3(0, 0.04, 0), KRAFT_DARK)
 	if glue:
-		ToolModels.cyl(r, 0.012, 0.06, Vector3(0, 0.06, -0.05), STEEL, Vector3(PI / 2, 0, 0))
-		_sphere(r, 0.022, Vector3(0, 0.1, 0.01), Color(1.0, 0.9, 0.4, 0.85))
+		ToolModels.cyl(r, 0.032, 0.07, Vector3(0, 0.085, 0.005), Color(0.96, 0.95, 0.9), Vector3(PI / 2, 0, 0))
+		ToolModels.cyl(r, 0.033, 0.025, Vector3(0, 0.085, 0.005), MARKER_RED, Vector3(PI / 2, 0, 0))
+		ToolModels.cyl(r, 0.01, 0.05, Vector3(0, 0.085, -0.05), Color(0.98, 0.55, 0.18), Vector3(PI / 2, 0, 0))
 	else:
-		ToolModels.cyl(r, 0.01, 0.08, Vector3(-0.012, 0.06, -0.055), INK, Vector3(PI / 2, 0, 0))
-		ToolModels.cyl(r, 0.01, 0.08, Vector3(0.012, 0.06, -0.055), INK, Vector3(PI / 2, 0, 0))
+		ToolModels.box(r, Vector3(0.07, 0.04, 0.09), Vector3(0, 0.075, 0), Color(0.2, 0.2, 0.23))
+		ToolModels.cyl(r, 0.03, 0.04, Vector3(0, 0.1, 0.012), TAPE, Vector3(0, 0, PI / 2))
+		ToolModels.box(r, Vector3(0.06, 0.01, 0.006), Vector3(0, 0.095, -0.045), STEEL)
+		ToolModels.cyl(r, 0.009, 0.06, Vector3(0, 0.075, -0.07), STEEL, Vector3(PI / 2, 0, 0))

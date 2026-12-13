@@ -129,8 +129,9 @@ grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
 | The held (first-person) versions: the same parts, shrunk | `PawProps._model` |
 | Conveyor kraft belt and ink chevrons; snapping onto a line | terrain shaders (`belt_ink`), `Match.snap_conveyor` / `belt_line` |
 | Juice: spring pad squash, squeak rings, white-out splats, paperclip shells, decoy blush, belt ripple and hum, Express marimba and desk bell, the Team Stash heap | `scripts/match/gizmo_juice.gd` (`GizmoJuice`, pooled, warmed in `_warm_shaders`) |
-| Cannon, crane, dozer in kraft, balsa, brass and twine | `scripts/match/contraption_view.gd` |
-| Sentries on taped balsa tripods; every machine's brass wind-up key and tape seam | `scripts/match/menagerie_view.gd` (`_sentry_model`, `_wind_key`) |
+| Cannon (matchbox carriage on bottle caps, paper-towel-tube barrel with rubber bands and a straw fuse), crane (cereal-box base, popsicle mast with matchstick rungs, binder-clip jib, eraser counterweight), dozer (matchbox on rubber-band tracks, eraser cab, tin-lid blade): one data list each, shared by the world and the paw | `scripts/world/machine_models.gd` (`MachineModels`), drawn by `ContraptionView._build` and `PawProps._cannon/_crane/_dozer` |
+| Thrown Impulse Grenade (blue rubber ball, tape band, paperclip pull ring) and Mobile TNT stick (twine bands, paper wick) | `ContraptionView._sync_sticks`, `PawProps._grenade` |
+| Sentries on taped balsa tripods (Scrap Sentry: a tape-dispenser turret; Glue Sentry: a school glue bottle with an orange nozzle; Stapler Sentry); every machine's brass wind-up key and tape seam | `scripts/match/menagerie_view.gd` (`_sentry_model`, `_wind_key`), `PawProps._sentry` |
 | The Wind-up Decoy's key (own team only), and the slow key in every bot rat's back (`follow`) | `scripts/match/wind_key_view.gd` |
 | First-person paper-tube arms, tape cuff, team stripe, toe beans | `scripts/actors/view_model.gd` |
 | Loose scrap (brass foil and a tin gear) and twine-tied parcels | `MatchView._make_pickup` |

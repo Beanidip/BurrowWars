@@ -6,6 +6,13 @@
   bubble shoes with a pipe-cleaner wand, a magnet taped to a pencil, a stapled lunch bag, a dish
   glove with paperclip hooks, a notebook-paper plane, a paper-plate shield. It pops when used (dip, snap, settle) and hides
   while the Pump Gun is out. Gear is not drawn on the rat.
+- Gizmos rebuilt in the same improvised DIY style, the same model in the world and in the paw:
+  cannon (matchbox carriage on bottle caps, paper-towel-tube barrel with rubber bands and a
+  straw fuse), crane (cereal-box base, popsicle-stick mast with matchstick rungs, binder-clip
+  jib, eraser counterweight), bulldozer (matchbox on rubber-band tracks, eraser cab with a
+  blister-pack window, bent tin-lid blade), Impulse Grenade (blue rubber ball, tape band,
+  paperclip pull ring), Mobile TNT (twine bands, paper wick), Scrap Sentry (tape dispenser),
+  Glue Sentry (school glue bottle). Shapes and hitboxes are unchanged.
 - Inventory and plan for the rest of the pass: `docs/PRINTER_STYLE_PASS.md`.
 
 ## Unreleased - speed-hack check (`fix/speed-budget`, 2026-12-13)

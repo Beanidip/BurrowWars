@@ -1,6 +1,7 @@
 extends Node3D
-## Dev shot: every gear prop (PawProps, the left paw while worn) in a row on
-## a cream card, lit like the game. OUT=dir xvfb-run -a -s "-screen 0 1280x720x24" \
+## Dev shot: held props (PawProps) in a row on a cream card, lit like the
+## game. Every gear item by default; ITEMS=a,b,c picks others, NAME names the
+## png. OUT=dir xvfb-run -a -s "-screen 0 1280x720x24" \
 ##   $G --rendering-driver opengl3 --path . res://tests/dev/gear_shot.tscn
 
 func _ready() -> void:
@@ -19,6 +20,9 @@ func _ready() -> void:
 	sun.rotation = Vector3(-0.9, 0.6, 0)
 	add_child(sun)
 	var ids: Array = ClassDefs.GEAR.keys()
+	if OS.get_environment("ITEMS") != "":
+		ids = Array(OS.get_environment("ITEMS").split(","))
+	var name := OS.get_environment("NAME") if OS.get_environment("NAME") != "" else "gear"
 	for i in ids.size():
 		var p := PawProps.make(String(ids[i]), i % 2, Color.WHITE)
 		p.scale = Vector3.ONE * 4.0
@@ -33,6 +37,6 @@ func _ready() -> void:
 	for i in 10:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out + "/gear.png")
-	print("shot gear")
+	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
+	print("shot ", name)
 	get_tree().quit()

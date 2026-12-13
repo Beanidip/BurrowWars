@@ -1468,7 +1468,9 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   **every gizmo to have its own unique kind**. Block gizmos with a craft model (spring, wall
   spring, TNT crate, highway, trap, flypaper, squeaker, stash) are built by `PawProps._model`
   from the same `GizmoModels.boxes` parts as the placed block; flat pads are tipped up toward
-  the camera.
+  the camera. The cannon, crane and dozer work the same way: `MachineModels`
+  (`scripts/world/machine_models.gd`) holds their [min, max, colour] box lists, `ContraptionView._build`
+  merges each into one mesh in the world, and `PawProps._boxes` shrinks the same lists into the paw.
 - **Worn gear in the left paw** (`ViewModel._update_gear`): the gear you carry (Tab / X) shows as
   its own `PawProps` model in the left paw, each improvised from office and art supplies
   (`jetpack` glue sticks rubber-banded to a cereal-box scrap with tissue-paper flames, `bubbles`

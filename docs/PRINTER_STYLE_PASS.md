@@ -140,6 +140,16 @@ into one mesh per mob as they are now. Eyes keep the current emissive glow, with
 - The pitfall's world look: it must stay hidden.
 - The photorealism branch: this pass is for the papercraft look only.
 
+## Progress (2026-12-13)
+
+- Gear in the left paw: done, in the improvised DIY look the user asked for ("office supplies
+  and art supplies improvised diy stuff").
+- Gizmos: cannon, crane, dozer (`MachineModels`, shared world + paw), grenade, Mobile TNT
+  stick, Scrap and Glue sentries: done in the same look.
+- Not done yet: moving the conveyor, ladder, white-out and wind-up shapes into shared lists;
+  the small touch-ups (grabber pivots, sticky-hand translucency, glue rim, squeaker felt,
+  pitfall matchbox prop); Workshop icons for the rebuilt gizmos.
+
 ## Decisions (2026-12-13)
 
 1. Gear shows **only in the paw**, not worn on the rat.

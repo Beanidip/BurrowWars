@@ -4,15 +4,8 @@ extends Node3D
 ## the cannon's aiming arc and the bulldozer's blade footprint. Reads
 ## SiegeSystem / DynamiteSystem state every frame; changes nothing.
 
-# craft-drawer materials (docs/STYLE_GUIDE.md): balsa carriages, kraft tube
-# barrels bound with twine and brass rings, tin-can blades, tape stripes
-const WOOD := Color(0.86, 0.73, 0.5)       # balsa
-const KRAFT := Color(0.71, 0.53, 0.33)
-const IRON := Color(0.62, 0.63, 0.68)      # tin
-const BRASS := Color(0.88, 0.68, 0.27)
-const TWINE := Color(0.8, 0.68, 0.46)
-const TAPE := Color(0.94, 0.88, 0.68)
-const HAZARD := Color(0.97, 0.8, 0.26)     # yellow poster card
+# the machines' shapes and colours live in MachineModels (shared with the paw)
+const IRON := Color(0.62, 0.63, 0.68)      # tin, for the foil wrecking ball
 
 var m: Match
 var ctl: PlayerController
@@ -74,52 +67,25 @@ func _build(mc: SiegeSystem.Machine) -> Dictionary:
 	var parts := {"root": root}
 	match mc.kind:
 		Blocks.CANNON:
-			# a balsa carriage on dowel-slice wheels, team tape on the deck
-			var deck: Array = [[Vector3(0.1, 0.12, 0.1), Vector3(0.9, 0.42, 0.9), WOOD],
-				[Vector3(0.1, 0.42, 0.1), Vector3(0.9, 0.46, 0.2), team], [Vector3(0.1, 0.42, 0.8), Vector3(0.9, 0.46, 0.9), team]]
-			for wz: float in [0.16, 0.66]:
-				for wx: Array in [[-0.02, 0.1], [0.9, 1.02]]:
-					deck.append([Vector3(wx[0], 0.0, wz), Vector3(wx[1], 0.36, wz + 0.18), Color(0.8, 0.64, 0.42)])   # wheel
-					deck.append([Vector3(wx[0] - 0.01, 0.14, wz + 0.06), Vector3(wx[1] + 0.01, 0.22, wz + 0.12), BRASS])   # hub
-			root.add_child(_part(deck))
+			# matchbox carriage on bottle caps, paper-towel-tube barrel (MachineModels)
+			root.add_child(_part(MachineModels.cannon_deck(team)))
 			var turret := Node3D.new()
 			turret.position = Vector3(0.5, 0.46, 0.5)
 			root.add_child(turret)
-			turret.add_child(_part([[Vector3(-0.28, 0, -0.28), Vector3(0.28, 0.42, 0.28), KRAFT],
-				[Vector3(-0.3, 0.3, -0.3), Vector3(0.3, 0.36, 0.3), TWINE]]))
-			# a corrugated kraft tube bound with twine and brass rings, a paper fuse at the back
-			var barrel := _part([
-				[Vector3(-0.21, -0.21, -1.2), Vector3(0.21, 0.21, 0.35), KRAFT],
-				[Vector3(-0.23, -0.23, -0.7), Vector3(0.23, 0.23, -0.6), TWINE],
-				[Vector3(-0.23, -0.23, -0.1), Vector3(0.23, 0.23, 0.0), TWINE],
-				[Vector3(-0.26, -0.26, -1.3), Vector3(0.26, 0.26, -1.12), BRASS],
-				[Vector3(-0.24, -0.24, 0.22), Vector3(0.24, 0.24, 0.32), BRASS],
-				[Vector3(-0.03, 0.2, 0.24), Vector3(0.03, 0.34, 0.3), TAPE],
-				[Vector3(-0.02, 0.34, 0.26), Vector3(0.04, 0.42, 0.32), TAPE]])
+			turret.add_child(_part(MachineModels.cannon_turret()))
+			var barrel := _part(MachineModels.cannon_barrel())
 			barrel.position = Vector3(0, 0.62, 0)
 			turret.add_child(barrel)
 			parts["turret"] = turret
 			parts["barrel"] = barrel
 		Blocks.CRANE:
-			root.add_child(_part([
-				[Vector3(0.05, 0, 0.05), Vector3(0.95, 0.5, 0.95), KRAFT],
-				[Vector3(0.05, 0.2, 0.05), Vector3(0.95, 0.3, 0.95), HAZARD],
-				[Vector3(0.36, 0.5, 0.36), Vector3(0.44, SiegeSystem.CRANE_MAST, 0.44), WOOD],
-				[Vector3(0.56, 0.5, 0.36), Vector3(0.64, SiegeSystem.CRANE_MAST, 0.44), WOOD],
-				[Vector3(0.36, 0.5, 0.56), Vector3(0.44, SiegeSystem.CRANE_MAST, 0.64), WOOD],
-				[Vector3(0.56, 0.5, 0.56), Vector3(0.64, SiegeSystem.CRANE_MAST, 0.64), WOOD],
-				[Vector3(0.34, SiegeSystem.CRANE_MAST * 0.5, 0.34), Vector3(0.66, SiegeSystem.CRANE_MAST * 0.5 + 0.08, 0.66), TWINE],
-				[Vector3(0.2, 0.5, 0.2), Vector3(0.8, 0.62, 0.8), team]]))
+			root.add_child(_part(MachineModels.crane_base(team, SiegeSystem.CRANE_MAST)))
 			var top := Node3D.new()
 			top.position = Vector3(0.5, SiegeSystem.CRANE_MAST, 0.5)
 			root.add_child(top)
-			top.add_child(_part([
-				[Vector3(-0.12, -0.1, -SiegeSystem.CRANE_REACH), Vector3(0.12, 0.12, 0.9), WOOD],
-				[Vector3(-0.13, 0.12, -SiegeSystem.CRANE_REACH * 0.6), Vector3(0.13, 0.14, -SiegeSystem.CRANE_REACH * 0.4), HAZARD],
-				[Vector3(-0.3, -0.35, 0.5), Vector3(0.3, 0.2, 1.0), KRAFT],
-				[Vector3(-0.31, -0.1, 0.5), Vector3(0.31, -0.02, 1.01), TWINE]]))
+			top.add_child(_part(MachineModels.crane_jib(SiegeSystem.CRANE_REACH)))
 			parts["turret"] = top
-			var cable := _part([[Vector3(-0.03, -0.5, -0.03), Vector3(0.03, 0.5, 0.03), IRON]])
+			var cable := _part(MachineModels.crane_cable())
 			add_child(cable)
 			parts["cable"] = cable
 			var ball := MeshInstance3D.new()
@@ -131,21 +97,12 @@ func _build(mc: SiegeSystem.Machine) -> Dictionary:
 			add_child(ball)
 			parts["ball"] = ball
 		_:
-			root.add_child(_part([[Vector3(0.0, 0.0, 0.0), Vector3(1.0, 0.18, 1.0), KRAFT * 0.8],
-				[Vector3(-0.01, 0.04, -0.01), Vector3(1.01, 0.12, 1.01), Color(0.3, 0.28, 0.27)]]))   # rubber-band tracks
+			root.add_child(_part(MachineModels.dozer_tracks()))
 			var body := Node3D.new()
 			body.position = Vector3(0.5, 0, 0.5)
 			root.add_child(body)
-			body.add_child(_part([
-				[Vector3(-0.42, 0.18, -0.3), Vector3(0.42, 0.75, 0.46), KRAFT],
-				[Vector3(-0.43, 0.42, -0.31), Vector3(0.43, 0.52, 0.47), HAZARD],
-				[Vector3(-0.3, 0.75, 0.0), Vector3(0.3, 1.2, 0.42), KRAFT * 1.08],
-				[Vector3(-0.31, 1.1, -0.01), Vector3(0.31, 1.16, 0.43), team],
-				[Vector3(-0.22, 0.86, -0.01), Vector3(0.22, 1.06, 0.0), Color(0.6, 0.82, 0.95)],
-				[Vector3(-0.1, 0.3, -0.5), Vector3(0.1, 0.5, -0.3), BRASS]]))
-			var blade := _part([
-				[Vector3(-1.48, 0.02, -0.14), Vector3(1.48, 1.7, 0.0), Color(0.72, 0.74, 0.78)],
-				[Vector3(-1.48, 0.02, -0.26), Vector3(1.48, 0.3, -0.14), Color(0.55, 0.57, 0.62)]])
+			body.add_child(_part(MachineModels.dozer_body(team)))
+			var blade := _part(MachineModels.dozer_blade())
 			blade.position = Vector3(0, 0, -0.5)
 			body.add_child(blade)
 			parts["turret"] = body
@@ -350,10 +307,20 @@ func _sync_sticks(delta: float) -> void:
 			node.rotation += Vector3(s.vel.z, 0, -s.vel.x) * delta * 2.2
 			continue
 		if node == null and s.impulse:
-			# an Impulse Grenade: a blue puck with a bright band and a light on top
+			# an Impulse Grenade: a blue rubber bouncy ball (three crossed slabs
+			# round it off), a band of masking tape, a bent-paperclip pull ring
+			var blue := Color(0.2, 0.42, 0.95)
 			node = _part([
-				[Vector3(-0.12, -0.09, -0.12), Vector3(0.12, 0.09, 0.12), Color(0.2, 0.42, 0.95)],
-				[Vector3(-0.13, -0.025, -0.13), Vector3(0.13, 0.025, 0.13), Color(0.75, 0.95, 1.0)]])
+				[Vector3(-0.1, -0.1, -0.1), Vector3(0.1, 0.1, 0.1), blue],
+				[Vector3(-0.13, -0.07, -0.07), Vector3(0.13, 0.07, 0.07), blue],
+				[Vector3(-0.07, -0.13, -0.07), Vector3(0.07, 0.13, 0.07), blue],
+				[Vector3(-0.07, -0.07, -0.13), Vector3(0.07, 0.07, 0.13), blue],
+				[Vector3(-0.135, -0.025, -0.075), Vector3(0.135, 0.025, 0.075), Color(0.94, 0.88, 0.68)],
+				[Vector3(-0.075, -0.025, -0.135), Vector3(0.075, 0.025, 0.135), Color(0.94, 0.88, 0.68)],
+				[Vector3(-0.01, 0.13, -0.01), Vector3(0.01, 0.17, 0.01), Color(0.74, 0.75, 0.8)],
+				[Vector3(-0.05, 0.17, -0.008), Vector3(0.05, 0.185, 0.008), Color(0.74, 0.75, 0.8)],
+				[Vector3(-0.05, 0.185, -0.008), Vector3(-0.035, 0.23, 0.008), Color(0.74, 0.75, 0.8)],
+				[Vector3(0.035, 0.185, -0.008), Vector3(0.05, 0.23, 0.008), Color(0.74, 0.75, 0.8)]])
 			var light := _part([[Vector3(-0.045, 0.09, -0.045), Vector3(0.045, 0.15, 0.045), Color(0.85, 1.0, 1.0)]])
 			light.name = "Spark"
 			node.add_child(light)
@@ -363,7 +330,9 @@ func _sync_sticks(delta: float) -> void:
 			node = _part([
 				[Vector3(-0.07, -0.17, -0.07), Vector3(0.07, 0.17, 0.07), Color(0.9, 0.14, 0.12)],
 				[Vector3(-0.075, -0.05, -0.075), Vector3(0.075, 0.05, 0.075), Color(0.98, 0.9, 0.75)],
-				[Vector3(-0.015, 0.17, -0.015), Vector3(0.015, 0.27, 0.015), Color(0.3, 0.25, 0.2)]])
+				[Vector3(-0.078, 0.1, -0.078), Vector3(0.078, 0.125, 0.078), Color(0.8, 0.68, 0.46)],    # twine band
+				[Vector3(-0.078, -0.125, -0.078), Vector3(0.078, -0.1, 0.078), Color(0.8, 0.68, 0.46)],
+				[Vector3(-0.015, 0.17, -0.015), Vector3(0.015, 0.27, 0.015), Color(0.96, 0.93, 0.84)]])   # twisted paper wick
 			var spark := _part([[Vector3(-0.05, 0.25, -0.05), Vector3(0.05, 0.35, 0.05), Color(1.0, 0.9, 0.3)]])
 			spark.name = "Spark"
 			node.add_child(spark)

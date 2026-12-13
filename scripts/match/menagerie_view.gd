@@ -879,9 +879,13 @@ func _sentry_model(s: MenagerieSystem.Sentry) -> Node3D:
 	head.position = Vector3(0, 0.66, 0)
 	root.add_child(head)
 	if s.kind == "scrap":
-		var red := Color(0.71, 0.53, 0.33) if not broken else Color(0.34, 0.3, 0.27)   # (a corrugated kraft gun box)
-		_box(head, Vector3(0.36, 0.26, 0.4), Vector3.ZERO, red)
-		_box(head, Vector3(0.37, 0.05, 0.41), Vector3(0, 0.06, 0), Color(0.86, 0.22, 0.2) if not broken else Color(0.3, 0.2, 0.18))   # red tape band
+		# a desk tape dispenser turned turret: a heavy dark body, a roll of
+		# masking tape on its spindle, steel cutter teeth at the front
+		var body := Color(0.2, 0.2, 0.23) if not broken else Color(0.18, 0.18, 0.18)
+		_box(head, Vector3(0.36, 0.22, 0.44), Vector3(0, -0.02, 0), body)
+		_cyl(head, 0.15, 0.2, Vector3(0, 0.12, 0.06), tape, Vector3(0, 0, PI / 2))         # the tape roll
+		_cyl(head, 0.07, 0.21, Vector3(0, 0.12, 0.06), Color(0.71, 0.53, 0.33) if not broken else Color(0.34, 0.3, 0.27), Vector3(0, 0, PI / 2))   # its card core
+		_box(head, Vector3(0.3, 0.05, 0.03), Vector3(0, 0.1, -0.2), metal)               # cutter teeth
 		match s.tier:
 			1:
 				_cyl(head, 0.06, 0.5, Vector3(0, 0, -0.42), metal, Vector3(PI / 2, 0, 0))
@@ -913,9 +917,13 @@ func _sentry_model(s: MenagerieSystem.Sentry) -> Node3D:
 		if s.tier >= 3:
 			_cyl(head, 0.14, 0.3, Vector3(0, 0.3, -0.05), Color(0.94, 0.76, 0.2), Vector3(0, 0, PI / 2))   # a drum of staples
 	else:
-		var tank := Color(0.92, 0.76, 0.24) if not broken else Color(0.4, 0.36, 0.26)
+		# a school glue bottle on its side: white body, a printed label band,
+		# an orange twist nozzle pointing out the front
+		var tank := Color(0.96, 0.95, 0.9) if not broken else Color(0.4, 0.38, 0.34)
+		var nozzle := Color(0.98, 0.55, 0.18) if not broken else Color(0.4, 0.3, 0.22)
 		_cyl(head, 0.16, 0.34, Vector3(0, 0.05, 0.05), tank)
-		_cyl(head, 0.05, 0.36, Vector3(0, 0, -0.26), metal, Vector3(PI / 2, 0, 0))
+		_cyl(head, 0.165, 0.12, Vector3(0, 0.05, 0.05), Color(0.86, 0.22, 0.2) if not broken else Color(0.3, 0.2, 0.18))   # the label
+		_cyl(head, 0.05, 0.36, Vector3(0, 0, -0.26), nozzle, Vector3(PI / 2, 0, 0))
 		if s.tier >= 2:
 			var cone := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
