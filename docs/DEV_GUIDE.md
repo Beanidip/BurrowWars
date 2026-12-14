@@ -287,6 +287,9 @@ OUT=/tmp/shots xvfb-run -a -s "-screen 0 1280x720x24" \
   godot --rendering-driver opengl3 --path . res://tests/dev/guide_shots.tscn
 ```
 
+`touch_shot` (`W`/`H`, default 2400x1080) shoots the menu, the HUD with the on-screen touch
+controls, two fingers down, and the pause menu at phone size (`docs/MOBILE.md`).
+
 `guide_shots` writes PNGs named `01_hud` ... `13_paper_stocks`; `docs/img/controls/` holds JPGs
 with the same names (the conversion step is not scripted in the repo). Rerun it whenever the HUD
 or menus change, and refresh `docs/CONTROLS.md`.
@@ -325,7 +328,8 @@ or menus change, and refresh `docs/CONTROLS.md`.
 
 - `export_presets.cfg`: **Windows Desktop** -> `build/BurrowWars.exe`, **Linux** ->
   `build/BurrowWars.x86_64`, **Web** -> `build/web/index.html`, **Web (no threads)** ->
-  `build/web-nothreads/index.html`, **macOS** -> `build/BurrowWars_macOS.zip`. All exclude
+  `build/web-nothreads/index.html`, **macOS** -> `build/BurrowWars_macOS.zip`, **Android** ->
+  `build/BurrowWars.apk` (arm64, landscape; setup and signing in `docs/MOBILE.md`). All exclude
   `tests/*, tools/*, docs/*` and include the pixelfx and Pixelify licences.
 - `tools/web_build.sh /path/to/godot [--no-test]` exports both web presets, zips them
   (`build/BurrowWars_web.zip`, `build/BurrowWars_web_nothreads.zip`) and boots each in headless
@@ -1251,6 +1255,15 @@ Player-facing reference: `docs/CONTROLS.md`.
 `device_changed(pad)` and `input_glyph_mode_changed(mode)` with `"kbm"`, `"xbox"` (Steam Deck too)
 or `"playstation"` (`glyph_mode()`). The `prompt_icons` setting (`auto` | `keyboard` |
 `controller`) pins it; tests use `set_controller_prompts(on)` / `release_prompts()`.
+
+**Touch (phones, `docs/MOBILE.md`).** A screen touch switches prompts to the on-screen buttons
+(`Inputs.using_touch`, `touch_on()`, labels from `TOUCH_LABELS`); a key, pad button or real mouse
+click switches back. Mouse events emulated from touch are ignored. `TouchControls`
+(`scripts/ui/touch_controls.gd`, under the HUD) presses the same input actions (parsed
+`InputEventAction`s, `Input.action_press` for the stick) and feeds look drags to
+`Inputs.add_touch_look()`, which `PlayerController._stick_look` applies. `Inputs.aim_live()` replaces
+"mouse captured" checks so held dig/place and the pump gun work without a captured mouse. Phone
+defaults: `Config.MOBILE_DEFAULTS` (Potato, 0.75 render scale, 60 fps, Auto-Sprint, full screen).
 
 ### 3.3 Auto-Sprint
 

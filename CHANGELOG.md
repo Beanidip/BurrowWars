@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - Android phones (`a1-mobile`, 2026-12-14)
+- Burrow Wars runs on Android phones: an **Android** export preset (`build/BurrowWars.apk`,
+  arm64, landscape, immersive, network permissions) and the steps to build and sign it
+  (`docs/MOBILE.md`).
+- On-screen touch controls: a floating move stick, drag-to-look, DIG / PLACE (hold to repeat,
+  drag to aim), JUMP, DASH, USE, GEAR, two SKILL buttons and a top-left row (MENU, SHOP, PACK,
+  PING, DROP, CAM, START in the lobby). Tap a pocket card to pick or flip it. Several fingers at
+  once. They press the game's own input actions, so everything else works unchanged.
+- Prompts name the on-screen buttons on touch; a controller still takes over when used.
+- New settings under Controls > Touch screen: **On-screen controls** (Auto / On / Off) and
+  **Touch look speed**.
+- Phone defaults: Potato graphics, 75% render scale, 60 fps cap, Auto-Sprint, full screen; the
+  screen stays awake; the Back button works like Esc.
+
 ## Unreleased - printer-style pass, gear (`feat/printer-style-pass`, 2026-12-13)
 - Drop-in placement: placed blocks, gizmos, Builder patches and machines fall a third of a block
   into place, land with a cardboard THOCK, squash and settle with a puff of chalk dust (under

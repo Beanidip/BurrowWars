@@ -104,6 +104,19 @@ signal device_changed(pad: bool)
 signal input_glyph_mode_changed(mode: String)   # "kbm", "xbox" or "playstation": every prompt swaps its icons
 
 var using_pad := false          # prompts show controller buttons (the last thing touched was a controller), not keys
+var using_touch := false        # the last thing touched was the screen: TouchControls show and prompts name its buttons
+var _touch_look := Vector2.ZERO # pixels dragged on the look side since the controller last turned the camera
+## What each action's on-screen button is called (TouchControls draws these;
+## prompts say "Hold PLACE to throw").
+const TOUCH_LABELS := {"dig": "DIG", "place": "PLACE", "jump": "JUMP", "dash": "DASH", "descend": "DASH",
+	"gear": "GEAR", "interact": "USE", "quick_ability_1": "SKILL", "quick_ability_2": "SKILL 2",
+	"workshop": "SHOP", "inventory": "PACK", "comms_ping": "PING", "tool_config": "PING", "drop_cheese": "DROP",
+	"camera_toggle": "CAM", "pause": "MENU", "gizmo_paths": "PATHS", "start_match": "START",
+	"pocket_1": "1", "pocket_2": "2", "pocket_3": "3", "pocket_4": "4",   # (tap the card)
+	"pocket_flip_next": ">", "pocket_flip_prev": "<", "pocket_next": "a pocket",
+	"pocket_prev": "a pocket", "move_forward": "the stick", "move_back": "the stick", "move_left": "the stick",
+	"move_right": "the stick", "sprint": "the stick (auto)", "emote_wheel": "PING", "respawn": "MENU",
+	"fly": "MENU", "save_map": "MENU", "load_map": "MENU"}
 var pad_device := 0
 var _forced := false            # a test (or the setting) pinned the prompts; touching a device doesn't swap them
 
@@ -112,6 +125,13 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var icons := String(Config.get_value("prompt_icons"))
 	using_pad = icons == "controller"
+	using_touch = Config.is_mobile() and not using_pad
+	if Config.is_mobile():
+		# the system Back button / gesture: the same as Esc (pause, close a menu)
+		get_tree().quit_on_go_back = false
+		# a match has long stretches with no touch (waiting to respawn, watching a
+		# contraption): keep the phone from dimming and locking mid-game
+		DisplayServer.screen_set_keep_on(true)
 	# (older settings: T used machines, but T is the class ability now - F uses them)
 	if Config.get_key("interact", KEY_F) == KEY_T and Config.get_key("quick_ability_1", -1) == -1:
 		Config.set_key("interact", KEY_F)
@@ -240,6 +260,14 @@ func _input(event: InputEvent) -> void:
 	## every prompt to that controller's buttons (Xbox / Steam Deck or
 	## PlayStation, by its name), a key or a mouse button swaps them back.
 	var pad := -1
+	if event is InputEventScreenTouch and event.is_pressed():
+		_show_touch(true)
+	elif (event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed():
+		_show_touch(false)
+	elif event is InputEventMouseButton and event.is_pressed() and event.device != InputEvent.DEVICE_ID_EMULATION:
+		_show_touch(false)   # (a real mouse; a finger's emulated click is not one)
+	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return   # (a tap: don't switch the prompts to the keyboard)
 	if event is InputEventJoypadButton and event.is_pressed():
 		pad_device = event.device
 		pad = 1
@@ -259,6 +287,59 @@ func _show_pad(on: bool) -> void:
 		device_changed.emit(on)
 	if glyph_mode() != was:
 		input_glyph_mode_changed.emit(glyph_mode())
+
+
+func _show_touch(on: bool) -> void:
+	if on == using_touch or _forced:
+		return
+	using_touch = on
+	if on and using_pad:
+		using_pad = false
+	device_changed.emit(using_pad)   # (the prompts redraw: they name the on-screen buttons now)
+
+
+func touch_on() -> bool:
+	## The on-screen controls are showing (Settings: Touch controls).
+	match String(Config.get_value("touch_controls")):
+		"on": return true
+		"off": return false
+	return using_touch
+
+
+func set_touch_prompts(on: bool) -> void:
+	## Tests and screenshots: pin the prompts (and TouchControls) to touch.
+	_forced = false
+	_show_touch(on)
+	_forced = true
+
+
+func add_touch_look(rel: Vector2) -> void:
+	_touch_look += rel
+
+
+func take_touch_look() -> Vector2:
+	## The drag since last frame, in pixels (PlayerController turns the camera by it).
+	var v := _touch_look
+	_touch_look = Vector2.ZERO
+	return v
+
+
+func aim_live() -> bool:
+	## In play with the crosshair live: the mouse captured, or a controller,
+	## or the on-screen controls (a phone never captures a mouse).
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or using_pad or touch_on()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		# Android Back: press and let go of Esc, so every menu and the pause
+		# menu treat it exactly as they treat Esc
+		for down: bool in [true, false]:
+			var k := InputEventKey.new()
+			k.keycode = KEY_ESCAPE
+			k.physical_keycode = KEY_ESCAPE
+			k.pressed = down
+			Input.parse_input_event(k)
 
 
 func glyph_mode() -> String:
@@ -405,6 +486,8 @@ func pad_help() -> String:
 
 func back_name() -> String:
 	## What backs out of a menu or dialog on the device in use.
+	if touch_on() and not using_pad:
+		return "Back"
 	return button_name(JOY_BUTTON_B) if using_pad else OS.get_keycode_string(KEY_ESCAPE)
 
 
@@ -453,6 +536,8 @@ func key_of(action: String) -> int:
 
 func key_name(action: String) -> String:
 	## What to press, on the device the player is using right now.
+	if touch_on() and not using_pad and TOUCH_LABELS.has(action):
+		return String(TOUCH_LABELS[action])
 	if using_pad and action == "gear":
 		return pad_name("interact")   # (X: gear, unless there's a machine to use)
 	if using_pad and PAD.has(action):

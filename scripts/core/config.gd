@@ -488,6 +488,8 @@ const DEFAULTS := {
 	"quick_tips": true,              # how-to notes: under the crosshair (what's in hand, how to work it) and the just-in-time hints
 	"reduced_motion": false,         # placed blocks and gizmos appear in place (no drop, squash or bounce; the sound stays)
 	"max_fps": 0,                    # 0 = no cap
+	"touch_controls": "auto",        # on-screen stick and buttons: auto (shown once the screen is touched) | on | off
+	"touch_sensitivity": 0.006,      # radians of turn per pixel dragged on the right side of the screen
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics
 	"render_scale": 1.0,             # 3D resolution, 0.5..1.0 (the HUD stays sharp)
 	"camera_distance": 4.0,
@@ -547,7 +549,25 @@ func start_scrap_default(mode: String) -> int:
 	return MM_START_SCRAP if mode == "menagerie" else START_SCRAP
 
 
+## Phones and tablets (Android): what a first run starts with instead of
+## DEFAULTS, for a small hot battery-powered GPU and a touch screen. Anything
+## the player changes is saved and wins, as everywhere else.
+const MOBILE_DEFAULTS := {
+	"graphics": "low",               # Potato
+	"render_scale": 0.75,
+	"max_fps": 60,
+	"auto_sprint": true,             # (no Caps Lock to toggle it)
+	"window_mode": "fullscreen",
+}
+
+
+static func is_mobile() -> bool:
+	return OS.has_feature("mobile")
+
+
 func get_value(key: String) -> Variant:
+	if is_mobile() and MOBILE_DEFAULTS.has(key):
+		return _cfg.get_value("settings", key, MOBILE_DEFAULTS[key])
 	return _cfg.get_value("settings", key, DEFAULTS.get(key))
 
 

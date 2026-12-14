@@ -21,6 +21,7 @@ var _back_used := false
 var perf: PerfReadout              # the F3 performance card (top left)
 var recorder: FrameRecorder       # F4: records frame times to a log file (its REC card sits under the F3 card)
 var hud_hidden := false            # F1 (or the admin panel): the whole HUD hidden, for screenshots and trailers
+var touch: TouchControls           # the on-screen stick and buttons (phones and tablets; Settings: Touch controls)
 var _spec_tag: PanelContainer      # "Spectating ..." under the scoreboard while the spectator camera is on
 var _spec_text: Label
 
@@ -207,6 +208,11 @@ func _ready() -> void:
 	_build_top()
 	_build_bottom()
 	_build_crosshair()
+	touch = TouchControls.new()
+	touch.name = "Touch controls"
+	touch.hud = self
+	touch.visible = false
+	_root.add_child(touch)
 	if OS.has_feature("web"):
 		_click_hint = UiKit.label("Click to play", 28, UiKit.INK)
 		_click_hint.add_theme_stylebox_override("normal", UiKit.paper("chip_sticky", 22, 12))
@@ -259,7 +265,37 @@ func _ready() -> void:
 
 func _capture(on: bool) -> void:
 	_want_capture = on
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+	# (a phone has no mouse to capture: the on-screen controls aim instead)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on and not Inputs.touch_on() else Input.MOUSE_MODE_VISIBLE
+
+
+func pocket_at(p: Vector2) -> String:
+	## The pocket action under a point on the screen ("": none): a tap on a
+	## Pocket Card picks it (again: flips it), a tap on its "<" / ">" tab
+	## flips it (TouchControls).
+	if _bottom == null or not _bottom.visible:
+		return ""
+	for i in _pockets.size():
+		var tabs: Array = _pockets[i]["tabs"]
+		for side in tabs.size():
+			var tab: Control = tabs[side]
+			if is_instance_valid(tab) and tab.is_visible_in_tree() and tab.get_global_rect().grow(6.0).has_point(p):
+				return "pocket_flip_prev" if side == 0 else "pocket_flip_next"
+		var card: Control = _pockets[i]["card"]
+		if is_instance_valid(card) and card.is_visible_in_tree() and card.get_global_rect().has_point(p):
+			return "pocket_%d" % (i + 1)
+	return ""
+
+
+func _sync_touch() -> void:
+	## The on-screen controls show in play on a touch screen, and hide under
+	## every menu (like the rest of the HUD). The HUD's own cards keep their
+	## places; the controls sit around them (TouchControls.BUTTONS).
+	var on := Inputs.touch_on() and _dialog == null and not m.over and not hud_hidden and rat != null
+	if touch.visible != on:
+		touch.visible = on
+	if on:
+		touch.queue_redraw()
 
 
 func _web_capture() -> void:
@@ -1377,6 +1413,10 @@ func _fit_bottom() -> void:
 		_jit_box.reset_size()
 		var card := _strip.get_global_rect()
 		_jit_box.position = Vector2(card.end.x - _jit_box.size.x, card.position.y - _jit_box.size.y - 8.0)
+		if touch != null and touch.visible:
+			# (the thumb buttons live over the context card: the note goes
+			# over the hand's notes in the middle instead)
+			_jit_box.position = Vector2((vp.x - _jit_box.size.x) * 0.5, over - _jit_box.size.y - 4.0)
 	if _gear_callout != null and _gear_callout.visible:
 		_gear_callout.reset_size()
 		var g := _gear_badge.get_global_rect()
@@ -1467,6 +1507,7 @@ func _process_body(_delta: float) -> void:
 		_countdown.visible = m.setup_phase.active and secs <= CENTRE_COUNTDOWN and secs > 0   # (the centre stays clear until 3, 2, 1)
 		_countdown.text = str(secs)
 	visible = not hud_hidden or _dialog != null   # (a menu still shows over a hidden HUD)
+	_sync_touch()
 	_sync_spectate()
 	_fit_bottom()
 	comms_wheel.sync(ctl.comms if _dialog == null else null)

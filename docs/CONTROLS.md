@@ -9,6 +9,10 @@ show controller buttons; touch a key or the mouse and they show keys. Xbox, Stea
 PlayStation names are all supported. To fix one set, use **Esc > Controls > Button prompts**
 (Automatic / Always keyboard / Always controller).
 
+On a phone the game shows on-screen controls instead (a stick under your left thumb, a look drag
+on the right, DIG / PLACE / JUMP and the rest as paper buttons) and the prompts name those
+buttons. See `docs/MOBILE.md`.
+
 The screenshots come from a real Cheese Race played by `tests/dev/guide_shots.gd`. Run it again
 whenever the interface changes.
 

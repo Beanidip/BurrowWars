@@ -147,6 +147,10 @@ func _controls(headed: bool) -> void:
 	_check("Auto-Sprint: pushing forward with empty paws sprints while you have stamina (off: Caps Lock / L3 toggles sprint)", "auto_sprint")
 	_choice_row("Button prompts", "prompt_icons", ["auto", "keyboard", "controller"],
 		["Automatic (whatever you touch last)", "Always keyboard keys", "Always controller buttons"])
+	_heading("Touch screen", headed)
+	_choice_row("On-screen controls", "touch_controls", ["auto", "on", "off"],
+		["Automatic (when you touch the screen)", "Always shown", "Never shown"])
+	_slider_row("Touch look speed", "touch_sensitivity", 0.002, 0.016, 0.0005)
 	# the Controller Layout diagram, a button away
 	var lay := HBoxContainer.new()
 	lay.add_theme_constant_override("separation", 10)
@@ -310,7 +314,7 @@ static func shown_value(key: String, v: float) -> String:
 			return "%d deg" % roundi(v)
 		"camera_distance":
 			return "%.1f" % v
-		"mouse_sensitivity":
+		"mouse_sensitivity", "touch_sensitivity":
 			return "%.1f" % (v * 1000.0)
 		"stick_sensitivity":
 			return "%.1f" % v

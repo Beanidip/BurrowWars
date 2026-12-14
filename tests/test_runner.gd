@@ -28,7 +28,7 @@ const FAST: Array[String] = [
 	"paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear",
 	"menagerie_sentries", "menagerie_traps_hit_machines",
 	# saves, snapshots and the wire
-	"save_load", "windup_replica", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list",
+	"save_load", "windup_replica", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "touch_controls", "sixteen_a_side", "server_list",
 	"map_in_parts", "saved_loadouts", "safe_saves_and_exit",
 	# balance tables and rules
 	"workshop_categories", "workshop_rules", "class_permissions", "class_abilities", "ability_cooldowns", "wrecking_ball_table",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "touch_controls", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -17252,3 +17252,71 @@ func test_drop_in_placement() -> void:
 	drops.queue_free()
 	view.free()
 	end(m)
+
+
+func test_touch_controls() -> void:
+	## Phones (docs/MOBILE.md): the on-screen controls press the game's own input
+	## actions, so everything downstream (PlayerController, prompts, menus) is
+	## the same code a keyboard or controller drives.
+	var was_pad: bool = Inputs.using_pad
+	var tc := TouchControls.new()
+	add_child(tc)
+	tc.size = Vector2(1600, 720)
+	Inputs.set_touch_prompts(true)
+	check(Inputs.touch_on() and Inputs.aim_live(), "touch on: the crosshair is live without a captured mouse")
+	check(Inputs.key_name("dig") == "DIG" and Inputs.key_name("pocket_2") == "2" and Inputs.key_name("workshop") == "SHOP",
+		"prompts name the on-screen buttons (%s / %s / %s)" % [Inputs.key_name("dig"), Inputs.key_name("pocket_2"), Inputs.key_name("workshop")])
+	# the stick: tilt sets the move strength; a small wobble is the dead zone
+	check(tc.touch_down(0, Vector2(300, 500)), "a thumb on the left half starts the stick")
+	tc.touch_drag(0, Vector2(300, 500 - TouchControls.STICK_R * 2.0), Vector2.ZERO)
+	check(Input.is_action_pressed("move_forward") and is_equal_approx(Input.get_action_strength("move_forward"), 1.0),
+		"stick pushed up (past the ring): move_forward at full strength")
+	tc.touch_drag(0, Vector2(300 + TouchControls.STICK_R * 0.5, 500), Vector2.ZERO)
+	check(is_equal_approx(Input.get_action_strength("move_right"), 0.5) and not Input.is_action_pressed("move_forward"),
+		"half right: move_right at 0.5 (%.2f)" % Input.get_action_strength("move_right"))
+	tc.touch_drag(0, Vector2(300 + TouchControls.STICK_R * 0.05, 500), Vector2.ZERO)
+	check(not Input.is_action_pressed("move_right") and not Input.is_action_pressed("move_forward"), "inside the dead zone nothing moves")
+	tc.touch_up(0)
+	# a button holds its action while the finger stays on it
+	var dig: Array = TouchControls.BUTTONS[0]
+	check(tc.touch_down(1, tc.button_center(dig)), "a finger on DIG is taken by the controls")
+	Input.flush_buffered_events()   # (parsed action events land on the next frame in play)
+	check(Input.is_action_pressed("dig") and tc.held("dig"), "DIG held: the dig action is pressed")
+	# a second finger looks while the first still digs
+	check(tc.touch_down(2, Vector2(1000, 200)), "a second finger on the right turns the camera")
+	Inputs.take_touch_look()
+	tc.touch_drag(2, Vector2(1030, 190), Vector2(30, -10))
+	tc.touch_drag(1, tc.button_center(dig) + Vector2(5, 0), Vector2(5, 0))
+	check(Inputs.take_touch_look() == Vector2(35, -10), "look drags add up, a drag on DIG too (aim while digging)")
+	check(Inputs.take_touch_look() == Vector2.ZERO, "and are used once")
+	tc.touch_up(1)
+	Input.flush_buffered_events()
+	check(not Input.is_action_pressed("dig"), "finger up: dig released")
+	tc.touch_up(2)
+	# the controls hiding (a menu opened) lets go of everything
+	tc.touch_down(3, Vector2(300, 500))
+	tc.touch_drag(3, Vector2(300 - TouchControls.STICK_R, 500), Vector2.ZERO)
+	var jump_b: Array = []
+	for b: Array in TouchControls.BUTTONS:
+		if String(b[0]) == "jump":
+			jump_b = b
+	tc.touch_down(4, tc.button_center(jump_b))
+	tc.visible = false
+	Input.flush_buffered_events()
+	check(not Input.is_action_pressed("move_left") and not Input.is_action_pressed("jump") and tc.stick() == Vector2.ZERO,
+		"hidden controls release the stick and every button")
+	# buttons don't overlap each other
+	var clear := true
+	for i in TouchControls.BUTTONS.size():
+		for j in range(i + 1, TouchControls.BUTTONS.size()):
+			var a: Array = TouchControls.BUTTONS[i]
+			var b2: Array = TouchControls.BUTTONS[j]
+			if tc.button_center(a).distance_to(tc.button_center(b2)) < float(a[5]) + float(b2[5]):
+				clear = false
+				print("  overlap: %s / %s" % [a[0], b2[0]])
+	check(clear, "no two buttons overlap")
+	tc.queue_free()
+	Inputs.set_touch_prompts(false)
+	Inputs._forced = false
+	Inputs.using_pad = was_pad
+	check(not Inputs.touch_on() or String(Config.get_value("touch_controls")) == "on", "prompts back to the desktop")

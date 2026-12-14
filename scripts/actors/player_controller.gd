@@ -235,6 +235,8 @@ func machine() -> SiegeSystem.Machine:
 func _unhandled_input(event: InputEvent) -> void:
 	if ui_open or m.over:
 		return
+	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION and Inputs.touch_on():
+		return   # (a finger's emulated mouse: the on-screen controls already turned it into actions)
 	if event is InputEventJoypadMotion:
 		return   # sticks are read every frame, triggers by their press (see _pad_triggers)
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and comms.wheel != "":
@@ -1466,7 +1468,7 @@ func _physics_body(delta: float) -> void:
 		pad_sprint = false
 		return
 	_pad_triggers()
-	var firing := Input.is_action_pressed("dig") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var firing := Input.is_action_pressed("dig") and Inputs.aim_live()
 	if rat.operating != -1:
 		rat.wish = Vector3.ZERO
 		rat.jump_held = false
@@ -1544,6 +1546,13 @@ func _pad_triggers() -> void:
 
 func _stick_look(delta: float) -> void:
 	## The right stick turns the camera; squared response for fine aiming.
+	## A drag on the touch screen's look side turns it by the pixels moved.
+	var drag := Inputs.take_touch_look()
+	if drag != Vector2.ZERO:
+		var ts := float(Config.get_value("touch_sensitivity"))
+		yaw -= drag.x * ts
+		var ty := drag.y * ts
+		pitch = clampf(pitch + (ty if bool(Config.get_value("invert_y")) else -ty), -1.5, 1.5)
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if look == Vector2.ZERO:
 		return
@@ -1597,7 +1606,7 @@ func hold_repeat_every(kind: String) -> float:
 
 
 func _hold_repeat(dt: float) -> void:
-	var live := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Inputs.using_pad
+	var live := Inputs.aim_live()
 	for action: String in ["dig", "place"]:
 		if not live or not Input.is_action_pressed(action):
 			_held[action] = 0.0
