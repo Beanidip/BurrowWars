@@ -19,9 +19,11 @@ const KNOB_R := 32.0
 const DEAD := 0.12             # stick dead zone (share of STICK_R)
 const HIT_SLOP := 1.18         # a button's touch area is this much bigger than its disc
 
-## id, actions pressed, label, corner (br = bottom right, tl = top left),
-## centre offset from that corner, radius, drag looks / drives a wheel
-## (the bottom-right ones sit above the HUD's context card, which keeps its place)
+## id, actions pressed, label, corner (br = bottom right, tl = top left,
+## bc = bottom centre), centre offset from that corner, radius, drag looks /
+## drives a wheel. Every controller button has one (test_touch_controls checks
+## Inputs.PAD against this list). The bottom-right ones sit above the HUD's
+## context card, the PREV / NEXT pocket buttons beside the pocket row.
 const BUTTONS := [
 	["dig", ["dig"], "DIG", "br", Vector2(-112, -180), 60.0, "look"],
 	["jump", ["jump"], "JUMP", "br", Vector2(-272, -168), 46.0, ""],
@@ -37,7 +39,13 @@ const BUTTONS := [
 	["ping", ["comms_ping", "tool_config"], "PING", "tl", Vector2(244, 42), 28.0, "wheel"],
 	["drop", ["drop_cheese"], "DROP", "tl", Vector2(310, 42), 28.0, ""],
 	["cam", ["camera_toggle"], "CAM", "tl", Vector2(376, 42), 28.0, ""],
-	["start", ["start_match"], "START", "tl", Vector2(452, 42), 34.0, ""],
+	["emote", ["emote_wheel"], "EMOTE", "tl", Vector2(46, 108), 28.0, "wheel"],
+	["paths", ["gizmo_paths"], "PATHS", "tl", Vector2(112, 108), 28.0, ""],
+	["start", ["start_match"], "START", "tl", Vector2(196, 112), 34.0, ""],
+	["prev", ["pocket_prev"], "PREV", "bc", Vector2(-262, -62), 26.0, ""],
+	["next", ["pocket_next"], "NEXT", "bc", Vector2(262, -62), 26.0, ""],
+	["flip_prev", ["pocket_flip_prev"], "<", "bc", Vector2(-262, -124), 24.0, ""],
+	["flip_next", ["pocket_flip_next"], ">", "bc", Vector2(262, -124), 24.0, ""],
 ]
 
 var hud: Hud
@@ -60,6 +68,7 @@ func button_center(b: Array) -> Vector2:
 	var inset := safe_inset()
 	match String(b[3]):
 		"br": return Vector2(size.x - inset.z, size.y - inset.w) + off
+		"bc": return Vector2((size.x + inset.x - inset.z) * 0.5, size.y - inset.w) + off
 		_: return Vector2(inset.x, inset.y) + off
 
 
@@ -263,6 +272,9 @@ func _draw() -> void:
 		var label := String(b[2])
 		var fs := 15 if r < 34.0 else (19 if r < 50.0 else 22)
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+		while w > r * 1.6 and fs > 10:   # (a long word on a small disc: smaller type, never past the rim)
+			fs -= 1
+			w = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 		draw_string(font, c + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, UiKit.INK)
 	if _has_kind("stick"):
 		draw_circle(_stick_origin, STICK_R, Color(UiKit.CREAM, 0.28))

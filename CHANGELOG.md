@@ -6,8 +6,9 @@
   (`docs/MOBILE.md`).
 - On-screen touch controls: a floating move stick, drag-to-look, DIG / PLACE (hold to repeat,
   drag to aim), JUMP, DASH, USE, GEAR, two SKILL buttons and a top-left row (MENU, SHOP, PACK,
-  PING, DROP, CAM, START in the lobby). Tap a pocket card to pick or flip it. Several fingers at
-  once. They press the game's own input actions, so everything else works unchanged.
+  PING, DROP, CAM, EMOTE, PATHS, START in the lobby), PREV / NEXT pocket and `<` / `>` flip
+  buttons beside the pocket row: every controller button has one. Tap a pocket card to pick or
+  flip it. Several fingers at once. They press the game's own input actions, so everything else works unchanged.
 - Prompts name the on-screen buttons on touch; a controller still takes over when used.
 - New settings under Controls > Touch screen: **On-screen controls** (Auto / On / Off) and
   **Touch look speed**.

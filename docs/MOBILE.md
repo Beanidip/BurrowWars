@@ -15,9 +15,13 @@ desktop build; a phone gets on-screen controls, phone-friendly defaults and an A
   slide your thumb while holding it to aim at the same time.
 - **JUMP, DASH, USE, GEAR, SKILL, SKILL 2** sit around them. DASH also climbs down ladders and
   sinks in water (like a controller's B).
-- **Top-left row:** MENU (pause), SHOP (Workshop), PACK, PING (hold and slide to pick a ping),
-  DROP (drop cheese), CAM (camera view). START appears there in the lobby for the host.
-- **Pockets:** tap a pocket card to pick it, tap it again (or its `<` `>` tabs) to flip through it.
+- **Top left:** MENU (pause), SHOP (Workshop), PACK, PING (hold and slide to pick a ping),
+  DROP (drop cheese), CAM (camera view); under them EMOTE (hold and slide for the emote wheel, tap
+  for your last emote) and PATHS (gizmo paths on / off). START appears there in the lobby for the host.
+- **Pockets:** PREV and NEXT beside the pocket row step through the pockets (NEXT also flips an
+  open ping wheel to emotes, like RB); `<` and `>` above them flip through the pocket in hand.
+  You can also tap a pocket card to pick it, and tap it again (or its tabs) to flip it.
+- Every controller button has an on-screen button (the test checks `Inputs.PAD` against the list).
 - **Menus** are plain taps; sliders drag. The phone's **Back** button or gesture works like Esc
   (pause, close a menu).
 - Prompts on screen name the on-screen buttons ("[SHOP] Open Workshop", "[PLACE] Deploy Team").

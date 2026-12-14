@@ -17315,6 +17315,22 @@ func test_touch_controls() -> void:
 				clear = false
 				print("  overlap: %s / %s" % [a[0], b2[0]])
 	check(clear, "no two buttons overlap")
+	# every controller button has an on-screen one (the sticks are the stick and the look drag)
+	var on_screen := {}
+	for b: Array in TouchControls.BUTTONS:
+		for a: String in b[1]:
+			on_screen[a] = true
+	var missing: Array = []
+	for a: String in Inputs.PAD:
+		if not a.begins_with("move_") and not a.begins_with("look_") and not on_screen.has(a):
+			missing.append(a)
+	check(missing.is_empty(), "every controller action is on screen (missing: %s)" % [missing])
+	for b: Array in TouchControls.BUTTONS:
+		var p := tc.button_center(b)
+		if p.x - float(b[5]) < 0.0 or p.y - float(b[5]) < 0.0 or p.x + float(b[5]) > tc.size.x or p.y + float(b[5]) > tc.size.y:
+			clear = false
+			print("  off screen: %s" % b[0])
+	check(clear, "every button is fully on screen")
 	tc.queue_free()
 	Inputs.set_touch_prompts(false)
 	Inputs._forced = false

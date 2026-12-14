@@ -113,9 +113,9 @@ const TOUCH_LABELS := {"dig": "DIG", "place": "PLACE", "jump": "JUMP", "dash": "
 	"workshop": "SHOP", "inventory": "PACK", "comms_ping": "PING", "tool_config": "PING", "drop_cheese": "DROP",
 	"camera_toggle": "CAM", "pause": "MENU", "gizmo_paths": "PATHS", "start_match": "START",
 	"pocket_1": "1", "pocket_2": "2", "pocket_3": "3", "pocket_4": "4",   # (tap the card)
-	"pocket_flip_next": ">", "pocket_flip_prev": "<", "pocket_next": "a pocket",
-	"pocket_prev": "a pocket", "move_forward": "the stick", "move_back": "the stick", "move_left": "the stick",
-	"move_right": "the stick", "sprint": "the stick (auto)", "emote_wheel": "PING", "respawn": "MENU",
+	"pocket_flip_next": ">", "pocket_flip_prev": "<", "pocket_next": "NEXT",
+	"pocket_prev": "PREV", "move_forward": "the stick", "move_back": "the stick", "move_left": "the stick",
+	"move_right": "the stick", "sprint": "the stick (auto)", "emote_wheel": "EMOTE", "respawn": "MENU",
 	"fly": "MENU", "save_map": "MENU", "load_map": "MENU"}
 var pad_device := 0
 var _forced := false            # a test (or the setting) pinned the prompts; touching a device doesn't swap them

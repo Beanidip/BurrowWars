@@ -257,12 +257,12 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/core/inputs.gd:114] (TOUCH_LABELS[pause]) → MENU
 - [scripts/core/inputs.gd:114] (TOUCH_LABELS[gizmo_paths]) → PATHS
 - [scripts/core/inputs.gd:114] (TOUCH_LABELS[start_match]) → START
-- [scripts/core/inputs.gd:116] (TOUCH_LABELS[pocket_next]) → a pocket
-- [scripts/core/inputs.gd:117] (TOUCH_LABELS[pocket_prev]) → a pocket
+- [scripts/core/inputs.gd:116] (TOUCH_LABELS[pocket_next]) → NEXT
+- [scripts/core/inputs.gd:117] (TOUCH_LABELS[pocket_prev]) → PREV
 - [scripts/core/inputs.gd:117] (TOUCH_LABELS[move_forward]) → the stick
 - [scripts/core/inputs.gd:118] (TOUCH_LABELS[move_right]) → the stick
 - [scripts/core/inputs.gd:118] (TOUCH_LABELS[sprint]) → the stick (auto)
-- [scripts/core/inputs.gd:118] (TOUCH_LABELS[emote_wheel]) → PING
+- [scripts/core/inputs.gd:118] (TOUCH_LABELS[emote_wheel]) → EMOTE
 - [scripts/core/inputs.gd:118] (TOUCH_LABELS[respawn]) → MENU
 - [scripts/core/inputs.gd:119] (TOUCH_LABELS[fly]) → MENU
 - [scripts/core/inputs.gd:445] (returned text) → Left stick
@@ -2431,21 +2431,25 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/abandoned.gd:41] (name) → long belt to an angle spring
 
 <!-- scripts/ui/touch_controls.gd -->
-- [scripts/ui/touch_controls.gd:26] (list BUTTONS) → DIG
-- [scripts/ui/touch_controls.gd:27] (list BUTTONS) → JUMP
-- [scripts/ui/touch_controls.gd:28] (list BUTTONS) → PLACE
-- [scripts/ui/touch_controls.gd:29] (list BUTTONS) → DASH
-- [scripts/ui/touch_controls.gd:30] (list BUTTONS) → GEAR
-- [scripts/ui/touch_controls.gd:31] (list BUTTONS) → USE
-- [scripts/ui/touch_controls.gd:32] (list BUTTONS) → SKILL
-- [scripts/ui/touch_controls.gd:33] (list BUTTONS) → SKILL 2
-- [scripts/ui/touch_controls.gd:34] (list BUTTONS) → MENU
-- [scripts/ui/touch_controls.gd:35] (list BUTTONS) → SHOP
-- [scripts/ui/touch_controls.gd:36] (list BUTTONS) → PACK
-- [scripts/ui/touch_controls.gd:37] (list BUTTONS) → PING
-- [scripts/ui/touch_controls.gd:38] (list BUTTONS) → DROP
-- [scripts/ui/touch_controls.gd:39] (list BUTTONS) → CAM
-- [scripts/ui/touch_controls.gd:40] (list BUTTONS) → START
+- [scripts/ui/touch_controls.gd:28] (list BUTTONS) → DIG
+- [scripts/ui/touch_controls.gd:29] (list BUTTONS) → JUMP
+- [scripts/ui/touch_controls.gd:30] (list BUTTONS) → PLACE
+- [scripts/ui/touch_controls.gd:31] (list BUTTONS) → DASH
+- [scripts/ui/touch_controls.gd:32] (list BUTTONS) → GEAR
+- [scripts/ui/touch_controls.gd:33] (list BUTTONS) → USE
+- [scripts/ui/touch_controls.gd:34] (list BUTTONS) → SKILL
+- [scripts/ui/touch_controls.gd:35] (list BUTTONS) → SKILL 2
+- [scripts/ui/touch_controls.gd:36] (list BUTTONS) → MENU
+- [scripts/ui/touch_controls.gd:37] (list BUTTONS) → SHOP
+- [scripts/ui/touch_controls.gd:38] (list BUTTONS) → PACK
+- [scripts/ui/touch_controls.gd:39] (list BUTTONS) → PING
+- [scripts/ui/touch_controls.gd:40] (list BUTTONS) → DROP
+- [scripts/ui/touch_controls.gd:41] (list BUTTONS) → CAM
+- [scripts/ui/touch_controls.gd:42] (list BUTTONS) → EMOTE
+- [scripts/ui/touch_controls.gd:43] (list BUTTONS) → PATHS
+- [scripts/ui/touch_controls.gd:44] (list BUTTONS) → START
+- [scripts/ui/touch_controls.gd:45] (list BUTTONS) → PREV
+- [scripts/ui/touch_controls.gd:46] (list BUTTONS) → NEXT
 
 <!-- scripts/ui/visual_switch_panel.gd -->
 - [scripts/ui/visual_switch_panel.gd:10] (heading) → Visual switches
@@ -2531,5 +2535,5 @@ The same text appears once per place in the code that holds it, so a word used i
 | Dialogs & errors | 26 |
 | Credits | 37 |
 | Bot names (appendix) | 108 |
-| Other | 89 |
-| **Total** | **2266** |
+| Other | 93 |
+| **Total** | **2270** |
