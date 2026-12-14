@@ -261,7 +261,7 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/core/inputs.gd:117] (TOUCH_LABELS[pocket_prev]) → PREV
 - [scripts/core/inputs.gd:117] (TOUCH_LABELS[move_forward]) → the stick
 - [scripts/core/inputs.gd:118] (TOUCH_LABELS[move_right]) → the stick
-- [scripts/core/inputs.gd:118] (TOUCH_LABELS[sprint]) → the stick (auto)
+- [scripts/core/inputs.gd:118] (TOUCH_LABELS[sprint]) → the stick, all the way forward
 - [scripts/core/inputs.gd:118] (TOUCH_LABELS[emote_wheel]) → EMOTE
 - [scripts/core/inputs.gd:118] (TOUCH_LABELS[respawn]) → MENU
 - [scripts/core/inputs.gd:119] (TOUCH_LABELS[fly]) → MENU
@@ -636,36 +636,36 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/actors/player_controller.gd:1171] (returned text) → Grab / throw
 - [scripts/actors/player_controller.gd:1171] (returned text) → Use gear
 - [scripts/actors/player_controller.gd:1172] (returned text) → Dig
-- [scripts/actors/player_controller.gd:1815] (text (names)) → Scrap Cannon
-- [scripts/actors/player_controller.gd:1815] (text (names)) → Wrecking Crane
-- [scripts/actors/player_controller.gd:1815] (text (names)) → Bulldozer
-- [scripts/actors/player_controller.gd:1818] (text (turn)) →    [%s / %s] turn
-- [scripts/actors/player_controller.gd:1818] (text (turn)) → Left stick
-- [scripts/actors/player_controller.gd:1820] (text (tool_text)) → %s  -  %s: %s%s   [%s] leave%s
-- [scripts/actors/player_controller.gd:1821] (text) → pump the swing
-- [scripts/actors/player_controller.gd:1821] (text) → ram the blade
-- [scripts/actors/player_controller.gd:1822] (text) →    (reloading %.1fs)
-- [scripts/actors/player_controller.gd:1829] (text (tool_text)) → Paintbrush (%s)  -  %s paint, %s pick up a colour, %s colours
-- [scripts/actors/player_controller.gd:1833] (text (tool_text)) → Chisel  -  LMB carve, RMB add %s paint  (made from dirt, else stone)
-- [scripts/actors/player_controller.gd:1836] (text (tool_text)) → Chisel  -  LMB carve, RMB add %s  (%.2f blocks of it spare)
-- [scripts/actors/player_controller.gd:1872] (text (tool_text)) → Conveyor will run toward the bright edge   [%s]
-- [scripts/actors/player_controller.gd:1874] (text (tool_text)) → Angle Spring will launch toward the bright edge   [%s]
-- [scripts/actors/player_controller.gd:1878] (text (tool_text)) → Already taped
-- [scripts/actors/player_controller.gd:1880] (text (tool_text)) → Aim at a gizmo to tape it
-- [scripts/actors/player_controller.gd:1882] (text (tool_text)) → That's the other team's gizmo
-- [scripts/actors/player_controller.gd:1884] (text (tool_text)) → Tape it: enemies need 3x the hits   [%s]
-- [scripts/actors/player_controller.gd:1889] (text (way)) → straight up
-- [scripts/actors/player_controller.gd:1889] (text (way)) → out from the wall
-- [scripts/actors/player_controller.gd:1889] (text (way)) → toward the bright edge
-- [scripts/actors/player_controller.gd:1892] (text (tool_text)) → Fan will blow %s%s   [%s]
-- [scripts/actors/player_controller.gd:1892] (text (tool_text)) →   (aim at the middle to blow up)
-- [scripts/actors/player_controller.gd:1894] (text (tool_text)) → Grabber will reach %s and drop cheese behind it   [%s]
-- [scripts/actors/player_controller.gd:1896] (text (tool_text)) → Catapult will throw high toward the bright edge   [%s]
-- [scripts/actors/player_controller.gd:1898] (text (tool_text)) → Sticky Hand will strike %s   [%s]
-- [scripts/actors/player_controller.gd:1933] (text (tool_text)) → Pantograph  -  selecting %dx%dx%d  (max %d). Click the opposite corner.
-- [scripts/actors/player_controller.gd:1936] (text (tool_text)) → Pantograph  -  left-click the first corner of what you want to copy
-- [scripts/actors/player_controller.gd:1938] (text (tool_text)) → Blueprint %dx%dx%d  needs %s  -  %s paste, %s turn / mirror / flip / invert, %s new copy
-- [scripts/actors/player_controller.gd:1952] (text (tool_text); assembled with other text) → Can't build here: 
+- [scripts/actors/player_controller.gd:1817] (text (names)) → Scrap Cannon
+- [scripts/actors/player_controller.gd:1817] (text (names)) → Wrecking Crane
+- [scripts/actors/player_controller.gd:1817] (text (names)) → Bulldozer
+- [scripts/actors/player_controller.gd:1820] (text (turn)) →    [%s / %s] turn
+- [scripts/actors/player_controller.gd:1820] (text (turn)) → Left stick
+- [scripts/actors/player_controller.gd:1822] (text (tool_text)) → %s  -  %s: %s%s   [%s] leave%s
+- [scripts/actors/player_controller.gd:1823] (text) → pump the swing
+- [scripts/actors/player_controller.gd:1823] (text) → ram the blade
+- [scripts/actors/player_controller.gd:1824] (text) →    (reloading %.1fs)
+- [scripts/actors/player_controller.gd:1831] (text (tool_text)) → Paintbrush (%s)  -  %s paint, %s pick up a colour, %s colours
+- [scripts/actors/player_controller.gd:1835] (text (tool_text)) → Chisel  -  LMB carve, RMB add %s paint  (made from dirt, else stone)
+- [scripts/actors/player_controller.gd:1838] (text (tool_text)) → Chisel  -  LMB carve, RMB add %s  (%.2f blocks of it spare)
+- [scripts/actors/player_controller.gd:1874] (text (tool_text)) → Conveyor will run toward the bright edge   [%s]
+- [scripts/actors/player_controller.gd:1876] (text (tool_text)) → Angle Spring will launch toward the bright edge   [%s]
+- [scripts/actors/player_controller.gd:1880] (text (tool_text)) → Already taped
+- [scripts/actors/player_controller.gd:1882] (text (tool_text)) → Aim at a gizmo to tape it
+- [scripts/actors/player_controller.gd:1884] (text (tool_text)) → That's the other team's gizmo
+- [scripts/actors/player_controller.gd:1886] (text (tool_text)) → Tape it: enemies need 3x the hits   [%s]
+- [scripts/actors/player_controller.gd:1891] (text (way)) → straight up
+- [scripts/actors/player_controller.gd:1891] (text (way)) → out from the wall
+- [scripts/actors/player_controller.gd:1891] (text (way)) → toward the bright edge
+- [scripts/actors/player_controller.gd:1894] (text (tool_text)) → Fan will blow %s%s   [%s]
+- [scripts/actors/player_controller.gd:1894] (text (tool_text)) →   (aim at the middle to blow up)
+- [scripts/actors/player_controller.gd:1896] (text (tool_text)) → Grabber will reach %s and drop cheese behind it   [%s]
+- [scripts/actors/player_controller.gd:1898] (text (tool_text)) → Catapult will throw high toward the bright edge   [%s]
+- [scripts/actors/player_controller.gd:1900] (text (tool_text)) → Sticky Hand will strike %s   [%s]
+- [scripts/actors/player_controller.gd:1935] (text (tool_text)) → Pantograph  -  selecting %dx%dx%d  (max %d). Click the opposite corner.
+- [scripts/actors/player_controller.gd:1938] (text (tool_text)) → Pantograph  -  left-click the first corner of what you want to copy
+- [scripts/actors/player_controller.gd:1940] (text (tool_text)) → Blueprint %dx%dx%d  needs %s  -  %s paste, %s turn / mirror / flip / invert, %s new copy
+- [scripts/actors/player_controller.gd:1954] (text (tool_text); assembled with other text) → Can't build here: 
 
 <!-- scripts/actors/rat.gd -->
 - [scripts/actors/rat.gd:24] (const display_name) → Rat
@@ -2431,25 +2431,25 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/abandoned.gd:41] (name) → long belt to an angle spring
 
 <!-- scripts/ui/touch_controls.gd -->
-- [scripts/ui/touch_controls.gd:28] (list BUTTONS) → DIG
-- [scripts/ui/touch_controls.gd:29] (list BUTTONS) → JUMP
-- [scripts/ui/touch_controls.gd:30] (list BUTTONS) → PLACE
-- [scripts/ui/touch_controls.gd:31] (list BUTTONS) → DASH
-- [scripts/ui/touch_controls.gd:32] (list BUTTONS) → GEAR
-- [scripts/ui/touch_controls.gd:33] (list BUTTONS) → USE
-- [scripts/ui/touch_controls.gd:34] (list BUTTONS) → SKILL
-- [scripts/ui/touch_controls.gd:35] (list BUTTONS) → SKILL 2
-- [scripts/ui/touch_controls.gd:36] (list BUTTONS) → MENU
-- [scripts/ui/touch_controls.gd:37] (list BUTTONS) → SHOP
-- [scripts/ui/touch_controls.gd:38] (list BUTTONS) → PACK
-- [scripts/ui/touch_controls.gd:39] (list BUTTONS) → PING
-- [scripts/ui/touch_controls.gd:40] (list BUTTONS) → DROP
-- [scripts/ui/touch_controls.gd:41] (list BUTTONS) → CAM
-- [scripts/ui/touch_controls.gd:42] (list BUTTONS) → EMOTE
-- [scripts/ui/touch_controls.gd:43] (list BUTTONS) → PATHS
-- [scripts/ui/touch_controls.gd:44] (list BUTTONS) → START
-- [scripts/ui/touch_controls.gd:45] (list BUTTONS) → PREV
-- [scripts/ui/touch_controls.gd:46] (list BUTTONS) → NEXT
+- [scripts/ui/touch_controls.gd:29] (list BUTTONS) → DIG
+- [scripts/ui/touch_controls.gd:30] (list BUTTONS) → JUMP
+- [scripts/ui/touch_controls.gd:31] (list BUTTONS) → PLACE
+- [scripts/ui/touch_controls.gd:32] (list BUTTONS) → DASH
+- [scripts/ui/touch_controls.gd:33] (list BUTTONS) → GEAR
+- [scripts/ui/touch_controls.gd:34] (list BUTTONS) → USE
+- [scripts/ui/touch_controls.gd:35] (list BUTTONS) → SKILL
+- [scripts/ui/touch_controls.gd:36] (list BUTTONS) → SKILL 2
+- [scripts/ui/touch_controls.gd:37] (list BUTTONS) → MENU
+- [scripts/ui/touch_controls.gd:38] (list BUTTONS) → SHOP
+- [scripts/ui/touch_controls.gd:39] (list BUTTONS) → PACK
+- [scripts/ui/touch_controls.gd:40] (list BUTTONS) → PING
+- [scripts/ui/touch_controls.gd:41] (list BUTTONS) → DROP
+- [scripts/ui/touch_controls.gd:42] (list BUTTONS) → CAM
+- [scripts/ui/touch_controls.gd:43] (list BUTTONS) → EMOTE
+- [scripts/ui/touch_controls.gd:44] (list BUTTONS) → PATHS
+- [scripts/ui/touch_controls.gd:45] (list BUTTONS) → START
+- [scripts/ui/touch_controls.gd:46] (list BUTTONS) → PREV
+- [scripts/ui/touch_controls.gd:47] (list BUTTONS) → NEXT
 
 <!-- scripts/ui/visual_switch_panel.gd -->
 - [scripts/ui/visual_switch_panel.gd:10] (heading) → Visual switches

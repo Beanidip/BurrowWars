@@ -1263,7 +1263,8 @@ click switches back. Mouse events emulated from touch are ignored. `TouchControl
 `InputEventAction`s, `Input.action_press` for the stick) and feeds look drags to
 `Inputs.add_touch_look()`, which `PlayerController._stick_look` applies. `Inputs.aim_live()` replaces
 "mouse captured" checks so held dig/place and the pump gun work without a captured mouse. Phone
-defaults: `Config.MOBILE_DEFAULTS` (Potato, 0.75 render scale, 60 fps, Auto-Sprint, full screen).
+defaults: `Config.MOBILE_DEFAULTS` (Potato, 0.75 render scale, 60 fps, full screen). On touch you sprint only with the stick pushed
+all the way forward (`TouchControls.sprinting`), whatever the Auto-Sprint setting.
 
 ### 3.3 Auto-Sprint
 

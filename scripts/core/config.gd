@@ -556,7 +556,6 @@ const MOBILE_DEFAULTS := {
 	"graphics": "low",               # Potato
 	"render_scale": 0.75,
 	"max_fps": 60,
-	"auto_sprint": true,             # (no Caps Lock to toggle it)
 	"window_mode": "fullscreen",
 }
 

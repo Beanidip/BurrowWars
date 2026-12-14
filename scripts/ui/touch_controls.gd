@@ -18,6 +18,7 @@ const STICK_R := 74.0          # how far the knob travels (logical px)
 const KNOB_R := 32.0
 const DEAD := 0.12             # stick dead zone (share of STICK_R)
 const HIT_SLOP := 1.18         # a button's touch area is this much bigger than its disc
+const SPRINT_PUSH := 0.92      # the stick pushed this far forward (to the rim) sprints
 
 ## id, actions pressed, label, corner (br = bottom right, tl = top left,
 ## bc = bottom centre), centre offset from that corner, radius, drag looks /
@@ -197,6 +198,13 @@ func stick() -> Vector2:
 	return _stick
 
 
+static func sprinting(move: Vector2) -> bool:
+	## On a phone you sprint by pushing the stick all the way forward (to the
+	## rim of its ring), and only then; ease off and you walk. (move: the
+	## move vector, -y forward.)
+	return move.y <= -SPRINT_PUSH
+
+
 func held(id: String) -> bool:
 	return _down.has(id)
 
@@ -280,7 +288,7 @@ func _draw() -> void:
 		draw_circle(_stick_origin, STICK_R, Color(UiKit.CREAM, 0.28))
 		draw_arc(_stick_origin, STICK_R, 0.0, TAU, 48, Color(UiKit.INK, 0.6), 2.0, true)
 		var k := _stick_origin + _stick * STICK_R
-		draw_circle(k, KNOB_R, Color(UiKit.CREAM, 0.85))
+		draw_circle(k, KNOB_R, Color(UiKit.STICKY, 0.92) if sprinting(_stick) else Color(UiKit.CREAM, 0.85))   # (yellow knob: sprinting)
 		draw_arc(k, KNOB_R, 0.0, TAU, 32, UiKit.INK, 2.5, true)
 	else:
 		# where the stick lives: a faint ring, so a new player knows

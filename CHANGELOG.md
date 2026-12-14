@@ -12,7 +12,8 @@
 - Prompts name the on-screen buttons on touch; a controller still takes over when used.
 - New settings under Controls > Touch screen: **On-screen controls** (Auto / On / Off) and
   **Touch look speed**.
-- Phone defaults: Potato graphics, 75% render scale, 60 fps cap, Auto-Sprint, full screen; the
+- Sprint on a phone: push the stick all the way forward (the knob turns yellow); only then.
+- Phone defaults: Potato graphics, 75% render scale, 60 fps cap, full screen; the
   screen stays awake; the Back button works like Esc.
 
 ## Unreleased - printer-style pass, gear (`feat/printer-style-pass`, 2026-12-13)

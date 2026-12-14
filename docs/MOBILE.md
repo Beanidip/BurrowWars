@@ -9,7 +9,8 @@ desktop build; a phone gets on-screen controls, phone-friendly defaults and an A
 
 - **Hold it sideways.** The game runs in landscape (either way up).
 - **Left thumb: move.** Put your thumb down anywhere on the lower-left of the screen and a stick
-  appears under it; push it to walk. A faint ring over the class card shows where it lives.
+  appears under it; push it to walk. Push it **all the way forward** to the rim to sprint (the
+  knob turns yellow); ease off and you walk. A faint ring over the class card shows where it lives.
 - **Right thumb: look.** Drag anywhere on the right half to turn the camera.
 - **DIG and PLACE** are the big buttons bottom right. Hold one to keep digging or placing, and
   slide your thumb while holding it to aim at the same time.
@@ -33,8 +34,8 @@ when the last thing you touched was the screen) and **Touch look speed**.
 
 ## Phone defaults
 
-On a phone the first run uses the Potato graphics level, 75% 3D render scale, a 60 fps cap,
-Auto-Sprint on and full screen (`Config.MOBILE_DEFAULTS`). Anything changed in Settings is kept as
+On a phone the first run uses the Potato graphics level, 75% 3D render scale, a 60 fps cap
+and full screen (`Config.MOBILE_DEFAULTS`). Anything changed in Settings is kept as
 usual. The screen stays awake during play.
 
 ## How it works (for developers)
@@ -56,6 +57,8 @@ usual. The screen stays awake during play.
   and shots, `aim_live()` (the crosshair is live: mouse captured, a controller, or touch),
   `TOUCH_LABELS` for prompts. Mouse events Godot emulates from touch are ignored, so they don't
   switch prompts to the keyboard or turn the camera twice. Android Back is turned into an Esc press.
+- Sprint on touch: `TouchControls.sprinting(move)` (the stick at `SPRINT_PUSH`, 0.92, forward);
+  `PlayerController` uses it instead of the Auto-Sprint / toggle rules while touch is on.
 - `Config.is_mobile()` is `OS.has_feature("mobile")`; `Config.get_value` falls back to
   `MOBILE_DEFAULTS` before `DEFAULTS` on a phone.
 - Test: `test_touch_controls` (stick strength and dead zone, a held button, two fingers at once,

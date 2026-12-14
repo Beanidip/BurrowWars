@@ -1512,7 +1512,9 @@ func _physics_body(delta: float) -> void:
 	# until you stop moving or run out of stamina
 	if pad_sprint and (input.length() < 0.2 or rat.winded):
 		pad_sprint = false
-	if auto_sprint():
+	if Inputs.touch_on() and not Inputs.using_pad:
+		rat.sprint_held = TouchControls.sprinting(input)   # (a phone: the stick pushed all the way forward)
+	elif auto_sprint():
 		rat.sprint_held = input.y < -0.5 and rat.carried == 0
 	else:
 		rat.sprint_held = pad_sprint

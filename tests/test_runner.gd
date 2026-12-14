@@ -17276,6 +17276,8 @@ func test_touch_controls() -> void:
 		"half right: move_right at 0.5 (%.2f)" % Input.get_action_strength("move_right"))
 	tc.touch_drag(0, Vector2(300 + TouchControls.STICK_R * 0.05, 500), Vector2.ZERO)
 	check(not Input.is_action_pressed("move_right") and not Input.is_action_pressed("move_forward"), "inside the dead zone nothing moves")
+	check(not TouchControls.sprinting(Vector2(0, -0.8)) and TouchControls.sprinting(Vector2(0, -1.0)) and not TouchControls.sprinting(Vector2(1.0, 0.0)),
+		"sprint only with the stick pushed all the way forward")
 	tc.touch_up(0)
 	# a button holds its action while the finger stays on it
 	var dig: Array = TouchControls.BUTTONS[0]
