@@ -1003,6 +1003,24 @@ gizmo, violet where it lands).
 
 ### 2.11e Juice: banking, digging, rumble, streaks
 
+- **Drop-in placement** (`scripts/match/drop_in_view.gd`, `DropInView`, a child of `MatchView`):
+  on fx `place`, `on_place(pos, id)` takes a pooled proxy mesh of the block or gizmo
+  (`GizmoModels.boxes`, `PrinterModel` for teleporters, a cube in `Blocks.COLOR`), drops it
+  through `DropInView.pose(t)` (lift, squash, settle; `Config.DROP_*`), THOCKs (`card_thock`) and
+  puffs on landing. Cells set in the same frame within 9 blocks join one group (one merged mesh,
+  one THOCK). Meanwhile `VoxelWorld.hold_remesh(cell, secs)` keeps those chunks from remeshing
+  (capped at 400 ms after the first hold) so the real block appears as the proxy lands; the proxy
+  waits on `chunk_waiting` before going back to the pool. Machines (`ContraptionView._drops`) and
+  sentries (`MenagerieView._sentry_drop`) apply the same pose to their own root. Off with the
+  **Reduced motion** setting (`Config` key `reduced_motion`, Settings): pieces appear in place,
+  the THOCK still plays. Results: `"drop"`, `"still"`, `"machine"`, `""` (nothing placed, e.g. a
+  cheese drop). Test `drop_in_placement`. Rig `tests/dev/diorama_shot.gd`.
+- **Stepped VFX** (`scripts/core/stepped_time.gd`, `SteppedTime`): `snap(t)`, `now()` and
+  `particles(p)` (sets `fixed_fps`) at `Config.VFX_STEP_FPS` 12 (0 = smooth). Used by the burst
+  pool and smoke puffs (`MatchView`), the blizzard strips (`OfficeEventsView`), the printer scan
+  and print-out (`TeleporterView._step_anims`, finish checks use real time) and the rat's fold
+  and unfold (`RatSprite`). See `docs/STYLE_GUIDE.md` 4b for what must not be stepped.
+
 - **Banking:** fx `deposit` throws `MatchView.BANK_CHIPS` cheese chips (2 on Potato) in an arc into
   the vault (`_bank_chips`, tweened, freed when they land), punches the banker's camera
   (`PlayerController`, 40 ms like a blast) and buzzes their pad. `Hud._on_score_changed` pops the

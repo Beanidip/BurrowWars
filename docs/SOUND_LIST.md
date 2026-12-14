@@ -74,6 +74,7 @@ synthesised placeholder made by `tools/make_sfx.py` (replace when you can).
 | `shell_tink.wav` | A sentry shot (paperclip shells) | 0.12 s | Synth | Tiny tin "tink" |
 | `marimba.wav` | Each new gizmo in a Cheese Express run (pitched up a major scale) | 0.60 s | Synth | One wooden marimba note |
 | `desk_bell.wav` | A RUBE GOLDBERG bank (5+ gizmos) | 1.20 s | Synth | Desk bell "DING" |
+| `card_thock.wav` | A placed block, gizmo or Builder patch landing (drop-in; one per group) | 0.25 s | Synth (placeholder) | Hollow cardboard "THOCK": low thump and a box ring |
 | `impulse.wav` | An Impulse Grenade bursting | 0.75 s | Synth | Air-pressure "fwump", no explosion |
 | `tnt_pop.wav` | TNT and Mobile TNT exploding (layered with `siege_impact`) | 0.56 s | Old | Cartoon explosion: punchy pop |
 

@@ -635,6 +635,17 @@ def desk_bell(_rng: random.Random) -> np.ndarray:
         out += amp * np.sin(2 * math.pi * 1760.0 * ratio * t) * np.exp(-t / decay)
     return out * np.clip(t / 0.002, 0, 1)
 
+
+def card_thock(rng: random.Random) -> np.ndarray:
+    """A gizmo or block dropping into place: a hollow cardboard THOCK (a low box thump
+    with a short boxy resonance and a dry paper scuff), not a click."""
+    n = int(0.22 * RATE)
+    t = np.arange(n) / RATE
+    body = np.sin(2 * math.pi * (95.0 + 60.0 * np.exp(-t / 0.02)) * t) * np.exp(-t / 0.045)
+    box = 0.45 * np.sin(2 * math.pi * 230.0 * t) * np.exp(-t / 0.03)   # (the hollow box ringing)
+    scuff = lowpass(noise(rng, n), 1800) * np.exp(-t / 0.012) * 0.5
+    return (body + box + scuff) * np.clip(t / 0.0015, 0, 1)
+
 def save(name: str, x: np.ndarray) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
     fade = min(len(x), int(0.01 * RATE))
@@ -661,7 +672,7 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "belt_snap": (belt_snap, 149), "belt_roll": (belt_roll, 151), "boing": (boing, 157),
           "cannon_load": (cannon_load, 163), "cannon_fuse": (cannon_fuse, 167), "trap_clack": (trap_clack, 173),
           "thud_squish": (thud_squish, 179), "splat": (splat, 181), "shell_tink": (shell_tink, 191),
-          "marimba": (marimba, 193), "desk_bell": (desk_bell, 197)}
+          "marimba": (marimba, 193), "desk_bell": (desk_bell, 197), "card_thock": (card_thock, 199)}
 
 if __name__ == "__main__":
     import sys

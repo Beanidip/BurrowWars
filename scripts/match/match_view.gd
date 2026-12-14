@@ -16,6 +16,7 @@ var _particle_mat: StandardMaterial3D
 var _chip_mats: Array[StandardMaterial3D] = []   # papercraft: torn card and paper chips for bursts
 var crumple: CrumpleView          # the crumpled-paper damage overlay (one box per damaged cell)
 var juice: GizmoJuice             # the gizmos' three-beat juice (pops, rings, ripples, craft sounds)
+var drops: DropInView             # placed blocks and gizmos drop into place (THOCK, squash, chalk puff)
 var _t := 0.0
 var crumbs: CrumbTrail
 var teleporters: TeleporterView
@@ -81,6 +82,10 @@ func _ready() -> void:
 	add_child(crumple)
 	juice = GizmoJuice.new(self)
 	add_child(juice)
+	drops = DropInView.new()
+	drops.name = "Drop-in placement"
+	drops.view = self
+	add_child(drops)
 	bells = BellView.new()
 	add_child(bells)
 	bells.setup(m)
@@ -1038,7 +1043,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		"clang":
 			_sound("mine_obsidian", c, 1.4)
 		"place":
-			_sound("block_place", c)
+			if drops.on_place(pos, int(data)) == "":
+				_sound("block_place", c)   # (no block there: a cheese put down)
 		"bell_ding":
 			_sound("desk_bell", pos, 1.0, 0.0)
 			bells.ring(int(data), false)
@@ -1509,6 +1515,7 @@ func _smoke(pos: Vector3, size: float) -> void:
 	ramp.set_color(1, Color(0.6, 0.6, 0.6, 0.0))
 	p.color_ramp = ramp
 	p.position = pos
+	SteppedTime.particles(p)
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
@@ -1610,6 +1617,7 @@ func _emit_burst(pos: Vector3, color: Color, amount: int, speed: float, size: fl
 		p.angular_velocity_max = 540.0
 		p.scale_amount_min = 0.5
 		p.scale_amount_max = 1.3
+		SteppedTime.particles(p)   # (hand-made effects move on twos: docs/STYLE_GUIDE.md 4b)
 		add_child(p)
 		_burst_pool.append(p)
 	else:

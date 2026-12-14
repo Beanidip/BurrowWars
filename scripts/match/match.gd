@@ -3253,7 +3253,7 @@ func _explode(cell: Vector3i) -> void:
 	tally(rat_by_id(owner), "tnt")
 	tnt.erase(cell)
 	world.set_block(cell, Blocks.AIR)
-	blast(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS, Config.TNT_POWER, owner, entry.get("cells", []))
+	blast(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS, Config.TNT_POWER, owner, entry.get("cells", {}))
 
 
 static var _shapes: Dictionary = {}   # "radius:power:offset" -> [[Vector3i offset, falloff 0..1], ...]

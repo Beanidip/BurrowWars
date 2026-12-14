@@ -38,6 +38,9 @@ signal prebuilt                   # start_prebuild finished: every chunk has its
 var prebuild_progress := 1.0       # 0..1 while start_prebuild is meshing the map
 
 var _dirty: Dictionary = {}
+var _held: Dictionary = {}        # chunk -> Vector2i(first hold, until) in msec: a placed piece is still dropping in (DropInView), so its chunk waits to remesh
+var _recent: Dictionary = {}      # cell -> true: cells changed this frame (DropInView drops a patch or a paste as one piece)
+var _recent_frame := -1
 var _chunks: Dictionary = {}
 var _pre_keys: Array[Vector3i] = []
 var _pre_results: Array = []
@@ -464,6 +467,11 @@ func raycast_micro(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary
 func _mark_dirty(c: Vector3i) -> void:
 	if not visual:
 		return
+	var f := Engine.get_process_frames()
+	if f != _recent_frame:
+		_recent.clear()
+		_recent_frame = f
+	_recent[c] = true
 	# every chunk that holds this cell or one of its 26 neighbours (liquid
 	# surfaces read their diagonal neighbours too)
 	for dy in range(-1, 2):
@@ -493,9 +501,67 @@ func rebuild_near(p: Vector3, radius: float) -> void:
 			_rebuild_chunk(k)
 
 
+const HOLD_MAX_MS := 400   # a chunk never waits longer than this from its first hold (steady building can't freeze it)
+
+
+func hold_remesh(cell: Vector3i, secs: float) -> void:
+	## View only (DropInView): the chunks round `cell` wait up to `secs` to
+	## remesh, so a stand-in can drop into the cell before the real block shows.
+	## The block is already in the world: only its drawing waits.
+	if not visual:
+		return
+	var now := Time.get_ticks_msec()
+	for k in _chunks_round(cell):
+		var h: Vector2i = _held.get(k, Vector2i(now, now))
+		h.y = mini(maxi(h.y, now + int(secs * 1000.0)), h.x + HOLD_MAX_MS)
+		_held[k] = h
+
+
+func _chunks_round(c: Vector3i) -> Array[Vector3i]:
+	## The chunks _mark_dirty touches for this cell.
+	var out: Array[Vector3i] = []
+	for dy in range(-1, 2):
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var n := c + Vector3i(dx, dy, dz)
+				if n.x >= 0 and n.y >= 0 and n.z >= 0:
+					var k := Vector3i(n.x / CHUNK, n.y / CHUNK, n.z / CHUNK)
+					if not out.has(k):
+						out.append(k)
+	return out
+
+
+func _held_now(k: Vector3i) -> bool:
+	if not _held.has(k):
+		return false
+	if Time.get_ticks_msec() < (_held[k] as Vector2i).y:
+		return true
+	_held.erase(k)
+	return false
+
+
+func chunk_waiting(cell: Vector3i) -> bool:
+	## The chunk drawing this cell has a new mesh still to come (held, dirty,
+	## being meshed or queued to go in).
+	var k := Vector3i(cell.x / CHUNK, cell.y / CHUNK, cell.z / CHUNK)
+	if _held_now(k) or _dirty.has(k) or _job_keys.has(k):
+		return true
+	for e: Array in _place_queue:
+		if e[0] == k:
+			return true
+	return false
+
+
+func changed_this_frame() -> Array:
+	## Cells set this frame (empty on another frame).
+	return _recent.keys() if _recent_frame == Engine.get_process_frames() else []
+
+
 func rebuild_dirty(budget: int) -> void:
 	var done := 0
 	for k: Vector3i in _dirty.keys():
+		if _held_now(k):
+			continue
 		_dirty.erase(k)
 		if k.x < 0 or k.y < 0 or k.z < 0 or k.x >= SX / CHUNK or k.y >= SY / CHUNK or k.z >= SZ / CHUNK:
 			continue
@@ -550,6 +616,8 @@ func _start_job() -> void:
 	## their chunks dirty again for the next batch, so nothing is lost.
 	var keys: Array[Vector3i] = []
 	for k: Vector3i in _dirty.keys():
+		if _held_now(k):
+			continue   # (a placed piece is still dropping in: DropInView)
 		if k.x >= 0 and k.y >= 0 and k.z >= 0 and k.x < SX / CHUNK and k.y < SY / CHUNK and k.z < SZ / CHUNK:
 			keys.append(k)
 		else:

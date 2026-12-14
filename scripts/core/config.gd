@@ -129,6 +129,16 @@ const SQUEAKER_MARK := 8.0        # seconds the beacon it drops for its team las
 const TELE_WAIT := 0.5            # seconds standing on a charged teleporter entrance before it sends you
 const TELE_FOLD := 0.8            # a teleporter trip: seconds folding up into the entrance (scanner)
 const TELE_PRINT := 0.7           # ...then seconds being printed out of the exit and unfolding (held still for both)
+
+# ---------------------------------------------------------------- living diorama (view only)
+const VFX_STEP_FPS := 12.0         # hand-made effects (bursts, puffs, blizzard strips, the printer's fold) move in steps this many a second (0: smooth). SteppedTime
+const DROP_LIFT := 0.35            # drop-in placement: a placed block or gizmo appears this far above its cell...
+const DROP_FALL := 0.08            # ...falls in for this long (ease-in)...
+const DROP_POP := 0.04             # ...THOCKs and holds its squash this long...
+const DROP_SETTLE := 0.12          # ...and springs back to shape over this long (one small overshoot). DropInView
+const DROP_SQUASH := Vector2(1.15, 0.85)   # the squash on landing: wide, tall
+const DROP_MAX := 12               # stand-ins dropping at once (more: they just appear)
+const DROP_GROUP_MAX := 96         # cells set together (a Builder patch, a paste) that drop as one piece
 const TELE_CHARGE := 6.0          # seconds an entrance recharges after each trip
 const CRUMB_EVERY := 1.4          # blocks a cheese carrier covers between the crumbs it drops
 const CRUMB_TIME := 25.0          # seconds a crumb lies on the ground
@@ -476,6 +486,7 @@ const DEFAULTS := {
 	"frame_record_auto": false,      # record every match's frame times to user://frame_logs (FrameRecorder; F4 by hand)
 	"gizmo_paths": false,            # rainbow chalk paths on every placed gizmo near you (R / hold Back)
 	"quick_tips": true,              # how-to notes: under the crosshair (what's in hand, how to work it) and the just-in-time hints
+	"reduced_motion": false,         # placed blocks and gizmos appear in place (no drop, squash or bounce; the sound stays)
 	"max_fps": 0,                    # 0 = no cap
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics
 	"render_scale": 1.0,             # 3D resolution, 0.5..1.0 (the HUD stays sharp)

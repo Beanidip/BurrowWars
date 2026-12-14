@@ -52,6 +52,7 @@ const HIT_SQUASH := 0.3            # seconds a hit squash takes to ease out
 const HIT_SQUASH_GAP := 1.25       # a new squash at most this often (<= 0.8 Hz: a volley never flickers)
 var _sentries: Dictionary = {}     # cell -> Node3D
 var _sentry_sig: Dictionary = {}   # cell -> "kind:tier:broken" (rebuild when it changes)
+var _sentry_drop: Dictionary = {}  # cell -> seconds since it was put down (drop-in placement: DropInView.pose)
 var _pools: Array[MeshInstance3D] = []
 var _mites: Array[Node3D] = []   # (Clampers latched on to rats)
 var chalk: ChalkPaths                   # the day's routes (one a nest) to the vault
@@ -1037,9 +1038,21 @@ func _process_body(dt: float) -> void:
 		if _sentry_sig.get(s.cell, "") != sig:
 			if _sentries.has(s.cell):
 				(_sentries[s.cell] as Node3D).queue_free()
+			elif _t > 1.0 and DropInView.enabled():   # (a new one put down mid-match: it drops in)
+				_sentry_drop[s.cell] = 0.0
 			_sentries[s.cell] = _sentry_model(s)
 			_sentry_sig[s.cell] = sig
 		var root := _sentries[s.cell] as Node3D
+		if _sentry_drop.has(s.cell):
+			var st: float = float(_sentry_drop[s.cell]) + dt
+			var pz := DropInView.pose(st)
+			root.position = Vector3(s.cell) + Vector3(0.5, float(pz[0]), 0.5)
+			root.scale = pz[1]
+			if st >= DropInView.duration():
+				root.scale = Vector3.ONE
+				_sentry_drop.erase(s.cell)
+			else:
+				_sentry_drop[s.cell] = st
 		var head := root.get_node("Head") as Node3D
 		head.rotation.y = lerp_angle(head.rotation.y, s.yaw, minf(1.0, dt * 12.0))
 		head.position.z = 0.06 if s.fired < 0.08 else 0.0       # recoil
@@ -1053,6 +1066,7 @@ func _process_body(dt: float) -> void:
 			(_sentries[c] as Node3D).queue_free()
 			_sentries.erase(c)
 			_sentry_sig.erase(c)
+			_sentry_drop.erase(c)
 	_draw_pools(mm)
 	_draw_mites(mm)
 	_draw_tethers(mm)

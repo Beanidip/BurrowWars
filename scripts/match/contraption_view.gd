@@ -10,6 +10,7 @@ const IRON := Color(0.62, 0.63, 0.68)      # tin, for the foil wrecking ball
 var m: Match
 var ctl: PlayerController
 
+var _drops: Dictionary = {}       # uid -> seconds since it was put down (drop-in placement: DropInView.pose)
 var _mat: Material
 var _machines: Dictionary = {}   # uid -> {root, turret, barrel, cable, ball, blade}
 var _sticks: Dictionary = {}     # uid -> Node3D
@@ -123,6 +124,8 @@ func _process_body(delta: float) -> void:
 		alive[mc.uid] = true
 		if not _machines.has(mc.uid):
 			_machines[mc.uid] = _build(mc)
+			if _t > 1.0 and DropInView.enabled():   # (put down mid-match, not there from the start)
+				_drops[mc.uid] = 0.0
 		var p: Dictionary = _machines[mc.uid]
 		var root: Node3D = p["root"]
 		var target := Vector3(mc.cell)
@@ -131,6 +134,16 @@ func _process_body(delta: float) -> void:
 			root.position = target
 		else:
 			root.position = root.position.move_toward(target, delta * (9.0 if absf(target.y - root.position.y) > 0.01 else 1.0 / Config.MACHINE_MOVE_TIME))
+		if _drops.has(mc.uid):
+			var dt_: float = float(_drops[mc.uid]) + delta
+			var pz := DropInView.pose(dt_)
+			root.position.y = target.y + float(pz[0])
+			root.scale = pz[1]
+			if dt_ >= DropInView.duration():
+				root.scale = Vector3.ONE
+				_drops.erase(mc.uid)
+			else:
+				_drops[mc.uid] = dt_
 		var lag := root.position - target
 		match mc.kind:
 			Blocks.CANNON:
@@ -159,6 +172,7 @@ func _process_body(delta: float) -> void:
 				if is_instance_valid(node) and not (node as Node).is_queued_for_deletion() and (node as Node).get_parent() == self:
 					(node as Node).queue_free()
 			_machines.erase(uid)
+			_drops.erase(uid)
 	_sync_shots()
 	_sync_sticks(delta)
 	_sync_meteors(delta)

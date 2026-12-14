@@ -168,8 +168,8 @@ func _step_anims(delta: float) -> void:
 		var a: Array = _anims[i]
 		var node: Node3D = a[1]
 		a[2] = float(a[2]) + delta
-		var t: float = a[2]
-		var done := not is_instance_valid(node)
+		var t: float = SteppedTime.snap(a[2])   # (drawn in stop-motion steps; the trip itself keeps its time)
+		var done := not is_instance_valid(node) or float(a[2]) >= _anim_end(String(a[0]))
 		if not done:
 			match String(a[0]):
 				"scan":
@@ -179,20 +179,23 @@ func _step_anims(delta: float) -> void:
 						var k := clampf(t / SCAN_TIME, 0.0, 1.0)
 						node.position = (a[3] as Vector3).lerp(a[4], sin(k * PI))   # (across the glass and back)
 						node.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(SCAN_TIME, SCAN_TIME + 0.06, t)), 0.001)
-					done = t >= SCAN_TIME + 0.06
 				"slide":
 					var slide := SLIDE_SHARE * Config.TELE_PRINT
 					var k := smoothstep(0.0, slide, t)
 					node.position = (a[3] as Vector3).lerp(a[4], k)
 					node.position.y += sin(clampf(t / slide, 0.0, 1.0) * PI * 6.0) * 0.006 * (1.0 - k)   # (the printer chugs it out)
 					node.scale = Vector3.ONE * maxf(1.0 - smoothstep(slide, slide + 0.06, t), 0.001)
-					done = t >= slide + 0.06
 		if done:
 			if is_instance_valid(node):
 				node.queue_free()
 			_anims.remove_at(i)
 		else:
 			i += 1
+
+
+func _anim_end(kind: String) -> float:
+	## Seconds an animation runs (on the real clock: stepping only changes the drawing).
+	return SCAN_TIME + 0.06 if kind == "scan" else SLIDE_SHARE * Config.TELE_PRINT + 0.06
 
 
 func busy() -> int:

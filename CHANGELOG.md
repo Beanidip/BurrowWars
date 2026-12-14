@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased - printer-style pass, gear (`feat/printer-style-pass`, 2026-12-13)
+- Drop-in placement: placed blocks, gizmos, Builder patches and machines fall a third of a block
+  into place, land with a cardboard THOCK, squash and settle with a puff of chalk dust (under
+  0.25 s; no puff on Potato). A 3x3 patch or a paste drops as one piece with one THOCK. New
+  **Reduced motion** setting turns the drop off and keeps the sound. Look only: the server places
+  the block at once.
+- Stepped VFX: paper bursts, TNT puffs, the Paper Shredder Blizzard strips and the printer's
+  fold, scan and print-out now animate at 12 fps like stop-motion, while rats, the camera,
+  cheese and the HUD stay smooth (`Config.VFX_STEP_FPS`, 0 = smooth).
+- Fix: a TNT block that exploded before its blast area was worked out crashed the blast.
 - Every piece of gear now has its own model in the left paw instead of a plain box, each one
   improvised from office and art supplies: glue-stick jetpack with tissue-paper flames, eraser
   bubble shoes with a pipe-cleaner wand, a magnet taped to a pencil, a stapled lunch bag, a dish

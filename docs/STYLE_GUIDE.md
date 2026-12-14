@@ -65,6 +65,36 @@ Every gizmo action should have these three beats, in this order:
 Keep each beat short. If the gizmo fires often (conveyors, sentries), the pop
 and the settle get smaller and the sound gets quieter.
 
+## 4a. Drop-in placement
+
+A placed block, gizmo, stone patch or paste lands instead of popping in, in under 0.25 s:
+it appears `Config.DROP_LIFT` (0.35 blocks) above its cell and falls (ease-in,
+`DROP_FALL` 0.08 s), lands with a cardboard **THOCK** (`card_thock`) and squashes to
+`DROP_SQUASH` (115% wide, 85% tall, `DROP_POP`), then settles back with one small overshoot
+(`DROP_SETTLE` 0.12 s) and a 4–6 chalk-dust puff from the burst pool (no puff on Potato).
+
+- Look only: the server sets the block at once; only the client's drawing waits.
+- A group placed in one frame (Builder `Patch 3x3`, a paste) drops as **one** piece with one
+  THOCK and one puff. At most `DROP_MAX` (12) drops at a time; past that, pieces appear in
+  place with the THOCK.
+- **Reduced motion** (Settings) turns the drop and squash off; the sound stays.
+
+## 4b. Stepped VFX ("on twos")
+
+Hand-made effects draw on a stepped clock, `Config.VFX_STEP_FPS` (12 fps; 0 = smooth), so
+they read like stop-motion against smooth gameplay. Every stepped effect reads its time
+through `SteppedTime` (`scripts/core/stepped_time.gd`); none keeps its own timer.
+
+| Stepped | Not stepped (stay smooth) |
+|---|---|
+| Burst pool (paper-break and cardboard puffs), TNT smoke puffs | Rats, camera, view model |
+| Paper Shredder Blizzard strips | Cheese, Moon Cheese, projectiles, machines' movement |
+| Printer teleporter: origami fold, scan bar, print-out slide, unfold | HUD, crosshair, chalk and gizmo-path previews |
+| | The drop-in itself (it is too short to step) |
+
+Only motion is stepped, never brightness: nothing may visibly change colour or light each
+step, so stepping cannot read as flicker.
+
 ## 4. Photosensitivity and readability
 
 - **No rapid blinking or strobing.** Anything that pulses does so at 1 Hz or
@@ -140,6 +170,8 @@ grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
 | Gear in the left paw, improvised DIY from office and art supplies: crooked parts held with tape, rubber bands, twine and staples, plus a team-colour marker doodle (glue-stick jetpack, eraser bubble shoes, pencil-handled magnet, stapled lunch bag, paperclip-hook glove, notebook-paper plane, paper-plate shield); shown only in first person, never worn on the rat | `PawProps` (`_jetpack` ... `_shield`), `ViewModel._update_gear` |
 | TNT camera punch (40 ms) | `PlayerController` (`PUNCH_TIME`) |
 | The printer teleporter | `scripts/world/printer_model.gd`, `teleporter_view.gd` |
+| Drop-in placement: pooled proxy meshes, the THOCK and puff, holding the chunk remesh until the proxy lands | `scripts/match/drop_in_view.gd` (`DropInView`), `VoxelWorld.hold_remesh` |
+| Stepped VFX clock | `scripts/core/stepped_time.gd` (`SteppedTime`) |
 
 The printer keeps a 1.5 s trip (slower than the 0.35 s first asked for) so the
 origami fold and the print-out can be seen.

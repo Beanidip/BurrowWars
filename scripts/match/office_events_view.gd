@@ -101,6 +101,7 @@ func _build_strips() -> void:
 	q.material = mt
 	_strips.mesh = q
 	_strips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	SteppedTime.particles(_strips)   # (stop-motion paper: docs/STYLE_GUIDE.md 4b)
 	add_child(_strips)
 
 

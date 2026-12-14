@@ -635,21 +635,23 @@ func _paper(delta: float, side: bool) -> void:
 	var fold_on := false
 	if _fold_t >= 0.0:
 		_fold_t += delta
-		var f := fold_scale(_fold_t)
+		var ft := SteppedTime.snap(_fold_t)   # (the folds click from pose to pose: docs/STYLE_GUIDE.md 4b)
+		var f := fold_scale(ft)
 		_sink = f.z
 		fold_on = true
-		_show_origami(true, fold_angles(_fold_t), fold_sheet(_fold_t), Vector3(f.x * sx, f.y * sy, 1.0))
+		_show_origami(true, fold_angles(ft), fold_sheet(ft), Vector3(f.x * sx, f.y * sy, 1.0))
 		if _fold_t >= Config.TELE_FOLD:
 			_fold_t = -1.0
 			_inside_t = 0.6   # (inside the printer until it's printed out; a lost print-out gives up after a moment)
 			fold_on = false
 	elif _unfold_t >= 0.0:
 		_unfold_t += delta
-		var u := unfold_scale(_unfold_t)
+		var ut := SteppedTime.snap(_unfold_t)
+		var u := unfold_scale(ut)
 		_sink = u.z
 		if _unfold_t < Config.TELE_PRINT * UNFOLD_OPEN:
 			fold_on = true   # (the packet opening; after this the flat card springs and settles)
-			_show_origami(true, unfold_angles(_unfold_t), unfold_sheet(_unfold_t), Vector3(u.x * sx, u.y * sy, 1.0))
+			_show_origami(true, unfold_angles(ut), unfold_sheet(ut), Vector3(u.x * sx, u.y * sy, 1.0))
 		else:
 			sx *= u.x
 			sy *= u.y
