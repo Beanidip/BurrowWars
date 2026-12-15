@@ -1,7 +1,7 @@
 # Themed arenas
 
 Fifteen handmade maps at rat scale, picked from **Game Setup > Map** (and the Free Build map row):
-"Arena: Inside a House" and so on, listed after "New map from the seed" (in the Menagerie,
+"Arena: Inside a House" and so on, listed after "New map from seed" (in the Menagerie,
 after "Cavern Fields (new)" and "Island (new)", with the seed box beside it). Your own saved and
 exported maps are in a second dropdown, **My Maps**, next to it; picking one there plays it instead
 (the Map dropdown dims) and "None" goes back to the Map pick. They work in every

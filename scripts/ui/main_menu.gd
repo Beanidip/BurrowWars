@@ -298,7 +298,7 @@ func _show_host_setup() -> void:
 
 func _setup_page() -> void:
 	_clear()
-	_page.add_theme_constant_override("separation", 6 if _hosting else 7)   # (a tall page: a little tighter)
+	_page.add_theme_constant_override("separation", 5 if _hosting else 7)   # (a tall page: a little tighter)
 	_page.alignment = BoxContainer.ALIGNMENT_BEGIN   # (from the top: the modes have different rows, and the title mustn't move)
 	_page.add_child(UiKit.title_plate("Host a Game" if _hosting else "Game Setup"))
 	# mode
@@ -620,7 +620,7 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 	## goes back to it. With the seed box after them on the same row.
 	_map_pick = OptionButton.new()
 	_map_pick.name = "MapPick"
-	_map_pick.custom_minimum_size = Vector2(270, 36)
+	_map_pick.custom_minimum_size = Vector2(240, 36)   # (the whole map row must fit the page: test setup_page_fits)
 	_map_pick.fit_to_longest_item = false
 	_map_pick.clip_text = true
 	_map_keys.clear()
@@ -632,12 +632,12 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 		add.call("cavern", "Cavern Fields (new)", "A new Cavern Fields map from the seed: the nests hide in caves round the edge")
 		add.call("island", "Island (new)", "A new Cheese Race island from the seed: the nests are out in the open")
 	else:
-		add.call("new", "New map from the seed")
+		add.call("new", "New map from seed", "A new map, built from the seed on the right")
 	for a: Array in Arenas.LIST:
 		add.call("arena:" + String(a[0]), "Arena: " + String(a[1]))
 	_my_pick = OptionButton.new()
 	_my_pick.name = "MyMapPick"
-	_my_pick.custom_minimum_size = Vector2(220, 36)
+	_my_pick.custom_minimum_size = Vector2(190, 36)
 	_my_pick.fit_to_longest_item = false
 	_my_pick.clip_text = true
 	_map_paths = VoxelWorld.list_maps()
@@ -696,12 +696,13 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 		_seed_edit.tooltip_text = "The map seed: the same seed builds the same map (and shuffles an arena the same way)"
 		var seed_l := Icons.with_icon("dice", UiKit.label("Seed"), 26)
 		seed_l.tooltip_text = _seed_edit.tooltip_text
-		var roll := UiKit.button("Reroll", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(110, 36))
+		var roll := UiKit.button("", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(44, 36))   # (just the dice: the row is full)
 		roll.icon = Icons.tex("dice")
 		roll.expand_icon = true
 		roll.add_theme_constant_override("icon_max_width", 22)
 		roll.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		roll.tooltip_text = "A new seed: a different variation of the chosen arena (its landmarks and bases stay), or a whole new generated map"
+		roll.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		roll.tooltip_text = "Reroll: a new seed: a different variation of the chosen arena (its landmarks and bases stay), or a whole new generated map"
 		h.add_child(VSeparator.new())
 		h.add_child(seed_l)
 		h.add_child(_seed_edit)

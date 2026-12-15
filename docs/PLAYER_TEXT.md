@@ -96,7 +96,8 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/main_menu.gd:632] (text, call()) → A new Cavern Fields map from the seed: the nests hide in caves round the edge
 - [scripts/ui/main_menu.gd:633] (text, call()) → Island (new)
 - [scripts/ui/main_menu.gd:633] (text, call()) → A new Cheese Race island from the seed: the nests are out in the open
-- [scripts/ui/main_menu.gd:635] (text, call()) → New map from the seed
+- [scripts/ui/main_menu.gd:635] (text, call()) → New map from seed
+- [scripts/ui/main_menu.gd:635] (text, call()) → A new map, built from the seed on the right
 - [scripts/ui/main_menu.gd:637] (text, call(); assembled with other text) → Arena: 
 - [scripts/ui/main_menu.gd:644] (option) → None
 - [scripts/ui/main_menu.gd:644] (option) → None saved yet
@@ -107,16 +108,15 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/main_menu.gd:694] (placeholder) → random
 - [scripts/ui/main_menu.gd:696] (tooltip) → The map seed: the same seed builds the same map (and shuffles an arena the same way)
 - [scripts/ui/main_menu.gd:697] (label) → Seed
-- [scripts/ui/main_menu.gd:699] (button) → Reroll
-- [scripts/ui/main_menu.gd:704] (tooltip) → A new seed: a different variation of the chosen arena (its landmarks and bases stay), or a whole new generated map
-- [scripts/ui/main_menu.gd:797] (heading) → Host Free Build
-- [scripts/ui/main_menu.gd:797] (heading) → Free Build
-- [scripts/ui/main_menu.gd:808] (text) → Everything is free
-- [scripts/ui/main_menu.gd:808] (text) → N: fly
-- [scripts/ui/main_menu.gd:808] (text) → F5 save  /  F9 load
-- [scripts/ui/main_menu.gd:816] (button) → Back
-- [scripts/ui/main_menu.gd:817] (button) → Open server & build
-- [scripts/ui/main_menu.gd:817] (button) → Start building
+- [scripts/ui/main_menu.gd:705] (tooltip) → Reroll: a new seed: a different variation of the chosen arena (its landmarks and bases stay), or a whole new generated map
+- [scripts/ui/main_menu.gd:798] (heading) → Host Free Build
+- [scripts/ui/main_menu.gd:798] (heading) → Free Build
+- [scripts/ui/main_menu.gd:809] (text) → Everything is free
+- [scripts/ui/main_menu.gd:809] (text) → N: fly
+- [scripts/ui/main_menu.gd:809] (text) → F5 save  /  F9 load
+- [scripts/ui/main_menu.gd:817] (button) → Back
+- [scripts/ui/main_menu.gd:818] (button) → Open server & build
+- [scripts/ui/main_menu.gd:818] (button) → Start building
 
 ## Online / hosting / server list
 
@@ -144,44 +144,44 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/net/server_list.gd:103] (returned text) → Full
 
 <!-- scripts/ui/main_menu.gd -->
-- [scripts/ui/main_menu.gd:1251] (heading) → Play Online
-- [scripts/ui/main_menu.gd:1254] (placeholder) → your rat's name
-- [scripts/ui/main_menu.gd:1259] (label) → Name
-- [scripts/ui/main_menu.gd:1270] (label) → Preferred team
-- [scripts/ui/main_menu.gd:1279] (label) → Class
-- [scripts/ui/main_menu.gd:1286] (heading) → Public servers
-- [scripts/ui/main_menu.gd:1289] (button) → Refresh
-- [scripts/ui/main_menu.gd:1299] (text) → Server
-- [scripts/ui/main_menu.gd:1299] (text) → Status
-- [scripts/ui/main_menu.gd:1299] (text) → Ping
-- [scripts/ui/main_menu.gd:1311] (label) → Looking for servers...
-- [scripts/ui/main_menu.gd:1315] (placeholder) → address, address:port or wss://...
-- [scripts/ui/main_menu.gd:1321] (button) → Join
-- [scripts/ui/main_menu.gd:1322] (label) → Join by address
-- [scripts/ui/main_menu.gd:1328] (button) → Back
-- [scripts/ui/main_menu.gd:1330] (button) → Host a Race...
-- [scripts/ui/main_menu.gd:1331] (button) → Host Free Build
-- [scripts/ui/main_menu.gd:1341] (text (PARTS)) → Whisker
-- [scripts/ui/main_menu.gd:1341] (text (PARTS)) → Nibbles
-- [scripts/ui/main_menu.gd:1341] (text (PARTS)) → Squeak
-- [scripts/ui/main_menu.gd:1341] (text (PARTS)) → Burrow
-- [scripts/ui/main_menu.gd:1341] (text (PARTS)) → Cheddar
-- [scripts/ui/main_menu.gd:1341] (text (PARTS)) → Scamper
-- [scripts/ui/main_menu.gd:1341] (text (PARTS)) → Gnaw
-- [scripts/ui/main_menu.gd:1341] (text (PARTS)) → Pip
-- [scripts/ui/main_menu.gd:1356] (label) → Pick a name first.
-- [scripts/ui/main_menu.gd:1390] (label) → Type the server's address (ask the host for it).
-- [scripts/ui/main_menu.gd:1399] (label) → Connecting to %s ...
-- [scripts/ui/main_menu.gd:1412] (label) → Joined - downloading the map... %d%%
-- [scripts/ui/main_menu.gd:1420] (label) → Looking for servers...
-- [scripts/ui/main_menu.gd:1454] (label) → checking...
-- [scripts/ui/main_menu.gd:1461] (button) → Join
-- [scripts/ui/main_menu.gd:1478] (heading) → No public servers right now
-- [scripts/ui/main_menu.gd:1481] (label) → Join a friend by address below, or host your own game.
-- [scripts/ui/main_menu.gd:1491] (label) → no status page
-- [scripts/ui/main_menu.gd:1503] (label) → not answering
-- [scripts/ui/main_menu.gd:1508] (label) → ~%d ms
-- [scripts/ui/main_menu.gd:1515] (label) → no status page
+- [scripts/ui/main_menu.gd:1252] (heading) → Play Online
+- [scripts/ui/main_menu.gd:1255] (placeholder) → your rat's name
+- [scripts/ui/main_menu.gd:1260] (label) → Name
+- [scripts/ui/main_menu.gd:1271] (label) → Preferred team
+- [scripts/ui/main_menu.gd:1280] (label) → Class
+- [scripts/ui/main_menu.gd:1287] (heading) → Public servers
+- [scripts/ui/main_menu.gd:1290] (button) → Refresh
+- [scripts/ui/main_menu.gd:1300] (text) → Server
+- [scripts/ui/main_menu.gd:1300] (text) → Status
+- [scripts/ui/main_menu.gd:1300] (text) → Ping
+- [scripts/ui/main_menu.gd:1312] (label) → Looking for servers...
+- [scripts/ui/main_menu.gd:1316] (placeholder) → address, address:port or wss://...
+- [scripts/ui/main_menu.gd:1322] (button) → Join
+- [scripts/ui/main_menu.gd:1323] (label) → Join by address
+- [scripts/ui/main_menu.gd:1329] (button) → Back
+- [scripts/ui/main_menu.gd:1331] (button) → Host a Race...
+- [scripts/ui/main_menu.gd:1332] (button) → Host Free Build
+- [scripts/ui/main_menu.gd:1342] (text (PARTS)) → Whisker
+- [scripts/ui/main_menu.gd:1342] (text (PARTS)) → Nibbles
+- [scripts/ui/main_menu.gd:1342] (text (PARTS)) → Squeak
+- [scripts/ui/main_menu.gd:1342] (text (PARTS)) → Burrow
+- [scripts/ui/main_menu.gd:1342] (text (PARTS)) → Cheddar
+- [scripts/ui/main_menu.gd:1342] (text (PARTS)) → Scamper
+- [scripts/ui/main_menu.gd:1342] (text (PARTS)) → Gnaw
+- [scripts/ui/main_menu.gd:1342] (text (PARTS)) → Pip
+- [scripts/ui/main_menu.gd:1357] (label) → Pick a name first.
+- [scripts/ui/main_menu.gd:1391] (label) → Type the server's address (ask the host for it).
+- [scripts/ui/main_menu.gd:1400] (label) → Connecting to %s ...
+- [scripts/ui/main_menu.gd:1413] (label) → Joined - downloading the map... %d%%
+- [scripts/ui/main_menu.gd:1421] (label) → Looking for servers...
+- [scripts/ui/main_menu.gd:1455] (label) → checking...
+- [scripts/ui/main_menu.gd:1462] (button) → Join
+- [scripts/ui/main_menu.gd:1479] (heading) → No public servers right now
+- [scripts/ui/main_menu.gd:1482] (label) → Join a friend by address below, or host your own game.
+- [scripts/ui/main_menu.gd:1492] (label) → no status page
+- [scripts/ui/main_menu.gd:1504] (label) → not answering
+- [scripts/ui/main_menu.gd:1509] (label) → ~%d ms
+- [scripts/ui/main_menu.gd:1516] (label) → no status page
 
 ## Settings & controls
 
@@ -326,14 +326,14 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/main_menu.gd:38] (const HELP, continued from line 7) → MOBILE TNT  Right mouse throws a bouncing dynamite stick (Ctrl + right mouse sets it down). Springs launch it, conveyors carry it, ice lets it slide, wall springs bat it back, glue stops it, pitfalls swallow it.
 - [scripts/ui/main_menu.gd:40] (const HELP, continued from line 7) → SIEGE  Buy a Scrap Cannon, Wrecking Crane or Bulldozer, place it with right mouse, look at it and press F. Mouse aims, left mouse works it, A / D turn the bulldozer, F leaves. Each cannon shot costs 2 scrap. Machines have no engines: put conveyors under or beside them. Stone shrugs off light hits; obsidian (12 hits) laughs at most things.
 - [scripts/ui/main_menu.gd:42] (const HELP, continued from line 7) → ALSO  V toggles first/third person. Enemy name tags only show while you can see that rat. Ctrl+K respawns at base (you leave your cheese and materials behind). Lava sends you home. Esc pauses.
-- [scripts/ui/main_menu.gd:867] (SETTINGS_TABS[controls]) → Controls
-- [scripts/ui/main_menu.gd:867] (SETTINGS_TABS[video]) → Video
-- [scripts/ui/main_menu.gd:867] (SETTINGS_TABS[sound]) → Sound
-- [scripts/ui/main_menu.gd:867] (SETTINGS_TABS[controller]) → Controller
-- [scripts/ui/main_menu.gd:868] (SETTINGS_TABS[help]) → How to Play
-- [scripts/ui/main_menu.gd:868] (SETTINGS_TABS[credits]) → Credits
-- [scripts/ui/main_menu.gd:876] (heading) → Settings & Controls
-- [scripts/ui/main_menu.gd:910] (button) → Back
+- [scripts/ui/main_menu.gd:868] (SETTINGS_TABS[controls]) → Controls
+- [scripts/ui/main_menu.gd:868] (SETTINGS_TABS[video]) → Video
+- [scripts/ui/main_menu.gd:868] (SETTINGS_TABS[sound]) → Sound
+- [scripts/ui/main_menu.gd:868] (SETTINGS_TABS[controller]) → Controller
+- [scripts/ui/main_menu.gd:869] (SETTINGS_TABS[help]) → How to Play
+- [scripts/ui/main_menu.gd:869] (SETTINGS_TABS[credits]) → Credits
+- [scripts/ui/main_menu.gd:877] (heading) → Settings & Controls
+- [scripts/ui/main_menu.gd:911] (button) → Back
 
 <!-- scripts/ui/settings_panel.gd -->
 - [scripts/ui/settings_panel.gd:67] (heading) → Display
@@ -486,27 +486,27 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/main_menu.gd:92] (CUSTOM_TAB_NAMES[hats]) → HATS
 - [scripts/ui/main_menu.gd:92] (CUSTOM_TAB_NAMES[stocks]) → PAPER STOCKS
 - [scripts/ui/main_menu.gd:92] (CUSTOM_TAB_NAMES[emotes]) → EMOTES
-- [scripts/ui/main_menu.gd:925] (heading) → Customize Rat
-- [scripts/ui/main_menu.gd:944] (button) → Turn around
-- [scripts/ui/main_menu.gd:952] (tooltip) → See it on a %s
-- [scripts/ui/main_menu.gd:961] (label) → Preview only: pick your class\nand team when you start a game.
-- [scripts/ui/main_menu.gd:985] (button) → Back
-- [scripts/ui/main_menu.gd:1022] (button; assembled with other text) → Locked\n
-- [scripts/ui/main_menu.gd:1027] (tooltip) → %s: unlocks at %s in total (Achievements shows how close you are)
-- [scripts/ui/main_menu.gd:1040] (label) → Bank cheese and earn scrap to unlock more. Everyone sees your hat online.
-- [scripts/ui/main_menu.gd:1058] (button; assembled with other text) → Locked\n
-- [scripts/ui/main_menu.gd:1072] (tooltip) → %s: unlocks at %s in total
-- [scripts/ui/main_menu.gd:1076] (label) → Your stock trims the edges of your hat (no hat, no trim - pick one under HATS).\nYour Wind-up Decoys wear it too. Unlock more by playing (Achievements shows the totals).
-- [scripts/ui/main_menu.gd:1083] (label) → In a match or the lobby: tap %s for your last emote, hold it for the emote wheel.\nController: hold Y for the ping wheel, then RB for emotes. Moving cancels an emote.
-- [scripts/ui/main_menu.gd:1092] (button; assembled with other text) → Try: 
-- [scripts/ui/main_menu.gd:1098] (label) → With cheese in your paws only Cheer and Taunt work. Bonked mid-emote? You fly 25% further.
-- [scripts/ui/main_menu.gd:1108] (heading) → Achievements
-- [scripts/ui/main_menu.gd:1117] (heading) → All-time totals
-- [scripts/ui/main_menu.gd:1128] (label) → Every finished match counts\n(not the lobby or Learn to Play).
-- [scripts/ui/main_menu.gd:1138] (heading) → Milestones  %d / %d
-- [scripts/ui/main_menu.gd:1158] (heading) → Hats
-- [scripts/ui/main_menu.gd:1174] (heading) → Unlocked
-- [scripts/ui/main_menu.gd:1187] (button) → Back
+- [scripts/ui/main_menu.gd:926] (heading) → Customize Rat
+- [scripts/ui/main_menu.gd:945] (button) → Turn around
+- [scripts/ui/main_menu.gd:953] (tooltip) → See it on a %s
+- [scripts/ui/main_menu.gd:962] (label) → Preview only: pick your class\nand team when you start a game.
+- [scripts/ui/main_menu.gd:986] (button) → Back
+- [scripts/ui/main_menu.gd:1023] (button; assembled with other text) → Locked\n
+- [scripts/ui/main_menu.gd:1028] (tooltip) → %s: unlocks at %s in total (Achievements shows how close you are)
+- [scripts/ui/main_menu.gd:1041] (label) → Bank cheese and earn scrap to unlock more. Everyone sees your hat online.
+- [scripts/ui/main_menu.gd:1059] (button; assembled with other text) → Locked\n
+- [scripts/ui/main_menu.gd:1073] (tooltip) → %s: unlocks at %s in total
+- [scripts/ui/main_menu.gd:1077] (label) → Your stock trims the edges of your hat (no hat, no trim - pick one under HATS).\nYour Wind-up Decoys wear it too. Unlock more by playing (Achievements shows the totals).
+- [scripts/ui/main_menu.gd:1084] (label) → In a match or the lobby: tap %s for your last emote, hold it for the emote wheel.\nController: hold Y for the ping wheel, then RB for emotes. Moving cancels an emote.
+- [scripts/ui/main_menu.gd:1093] (button; assembled with other text) → Try: 
+- [scripts/ui/main_menu.gd:1099] (label) → With cheese in your paws only Cheer and Taunt work. Bonked mid-emote? You fly 25% further.
+- [scripts/ui/main_menu.gd:1109] (heading) → Achievements
+- [scripts/ui/main_menu.gd:1118] (heading) → All-time totals
+- [scripts/ui/main_menu.gd:1129] (label) → Every finished match counts\n(not the lobby or Learn to Play).
+- [scripts/ui/main_menu.gd:1139] (heading) → Milestones  %d / %d
+- [scripts/ui/main_menu.gd:1159] (heading) → Hats
+- [scripts/ui/main_menu.gd:1175] (heading) → Unlocked
+- [scripts/ui/main_menu.gd:1188] (button) → Back
 
 ## Loading screen
 

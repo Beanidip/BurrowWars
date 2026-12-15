@@ -297,6 +297,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `guide_shots` | The 13 shots in `docs/CONTROLS.md` | `OUT` |
 | `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
+| `setup_fit_probe` | Prints each Game Setup / Host page's room and the width and height its rows want (run with xvfb so text lays out); the unit test `setup_page_fits` checks widths only | none |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
 | `showroom_shot` | The Showroom arena: 17 shots along the hall (blocks, paint wall, gizmos, machines, launch bay, the Clothesline, tools, gear, props, Menagerie machines, the other team's side) (`GFX`) |
 | `arc_shot` | The gizmo paths: an angle spring, a spring, a wall spring and a belt off a ledge with the paths on, and the Angle Spring in hand | `OUT`, `GFX` |

@@ -11,6 +11,10 @@
   it go. A pin near where a placed gizmo lands snaps onto that tile and faces the way things
   arrive, for chaining contraptions.
 - Network protocol 29 (new `try_place_pinned` action).
+- Fix: pinning a second ghost while one was pinned crashed the game.
+- Fix: the Game Setup page was wider than its board, so the right ends of the sliders and the
+  seed box were cut off. The map row is narrower now (Reroll is a dice button, shorter
+  dropdowns, "New map from seed") and the Host page a little tighter; test `setup_page_fits`.
 
 ## Unreleased - printer-style pass, gear (`feat/printer-style-pass`, 2026-12-13)
 - Drop-in placement: placed blocks, gizmos, Builder patches and machines fall a third of a block
