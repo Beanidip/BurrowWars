@@ -20,7 +20,7 @@
   **Pinwheel** (a thin floor piece that turns each cheese a quarter turn, left then right, so
   one feed splits into two lanes), and the **Long Sticky Hand** (reaches 5 blocks in any
   direction with a clear line, carries cheese over itself and sets it down in front moving the
-  way it faces; lobs rats in the air, and enemies on the ground, onto the square in front). All
+  way it faces; cheese only, it ignores rats). All
   three count for Cheese Express, show their rainbow chalk path, are in the Showroom and have
   icons and held models. Tests `paper_towel_elbow`, `pinwheel_splits`, `long_sticky_hand`.
 - Network protocol 30 (9 new block ids).

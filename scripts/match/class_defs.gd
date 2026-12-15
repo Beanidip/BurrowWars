@@ -71,7 +71,7 @@ const SHOP := [
 	{"id": "pinwheel", "name": "Pinwheel x2", "kind": "gadget", "qty": 2, "cost": 6,
 		"desc": "A paper pinwheel on the floor. Each cheese that rolls over it is turned 90 degrees, left then right then left: one feed splits into two lanes. Rats walk over it."},
 	{"id": "longhand", "name": "Long Sticky Hand", "kind": "gadget", "qty": 1, "cost": 10,
-		"desc": "A big sticky hand on a long rubber band. Reaches 5 blocks in any direction (it needs a clear line) to slap cheese, or a rat in the air, and sets it down just in front of itself, moving the way it faces. Enemy rats get yanked even on the ground."},
+		"desc": "A big sticky hand on a long rubber band. Reaches 5 blocks in any direction (it needs a clear line) to slap loose cheese or Moon Cheese and sets it down just in front of itself, moving the way it faces. Cheese only: it ignores rats."},
 	{"id": "tape", "name": "Reinforcing Tape x4", "kind": "gadget", "qty": 4, "cost": 4, "max": 16,
 		"desc": "Masking tape for your own gizmos (springs, belts, fans, grabbers, sticky hands, catapults, clotheslines, teleporters). Aim at one and use it: enemies need 3x the hits to break it, blasts and machines 2.5x. Once per gizmo."},
 	{"id": "highway", "name": "Highway x4", "kind": "gadget", "qty": 4, "cost": 5,

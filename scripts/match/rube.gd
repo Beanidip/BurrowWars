@@ -533,7 +533,6 @@ func _step_hand(a: Arm, dt: float) -> void:
 # ---------------------------------------------------------------- the long sticky hand
 
 const LONG_LIFT := 1.2    # how high the Long Sticky Hand lifts cheese over itself on the reel in
-const LONG_CLEAR := 0.6   # how far over its block a yanked rat's lob goes
 
 
 static func long_put_point(cell: Vector3i, dir: Vector3i) -> Vector3:
@@ -572,19 +571,9 @@ static func clear_line(world: VoxelWorld, from: Vector3, to: Vector3, skip: Vect
 	return true
 
 
-func _long_rat_ok(a: Arm, r: Rat) -> bool:
-	## Rats it may yank: an enemy of whoever built it whenever it is in reach;
-	## a teammate (or anyone, for a gizmo nobody owns) only while in the air,
-	## so it never drags your own side about as they walk past.
-	if r.held_by >= 0 or r.in_barrel >= 0 or r.zip >= 0 or r.operating != -1 or r.on_ladder or r.in_water:
-		return false
-	var team := int(m.gizmo_team.get(a.cell, -1))
-	if team < 0 or r.team == team:
-		return not r.on_floor
-	return true
-
-
 func _step_long(a: Arm, dt: float) -> void:
+	## The Long Sticky Hand (cheese only): slap the nearest cheese in reach,
+	## reel it up over the hand and let it go in front, moving the way it faces.
 	var d := Vector3(a.dir)
 	match a.phase:
 		"":
@@ -594,7 +583,6 @@ func _step_long(a: Arm, dt: float) -> void:
 			var mid := Vector3(a.cell) + MID
 			var best_d := INF
 			var best_p: Match.Pickup = null
-			var best_r: Rat = null
 			for p in m.pickups:
 				if p.rig or p.yank or not CheeseExpress.expressable(p) or float(a.busy.get(p.uid, 0.0)) > m.time:
 					continue
@@ -602,88 +590,44 @@ func _step_long(a: Arm, dt: float) -> void:
 				if dist < best_d and long_target_ok(a, p.pos):
 					best_d = dist
 					best_p = p
-			for r in m.rats:
-				if float(a.busy.get("r%d" % r.id, 0.0)) > m.time or not _long_rat_ok(a, r):
-					continue
-				var dist := mid.distance_to(r.center())
-				if dist < best_d and long_target_ok(a, r.center()):
-					best_d = dist
-					best_r = r
-					best_p = null
-			if best_r != null:
-				a.rat = best_r.id
-				a.from = best_r.center()
-			elif best_p != null:
-				_hold(a, best_p)
-				_touched(best_p, a.cell)
-			else:
+			if best_p == null:
 				return
+			_hold(a, best_p)
+			_touched(best_p, a.cell)
 			a.phase = "whip"
 			a.t = 0.0
 			a.reel = clampf(Config.LONG_HAND_REEL * best_d / Config.LONG_HAND_REACH, 0.18, Config.LONG_HAND_REEL)
-			m.fx.emit("long_whip", Vector3(a.cell) + MID, [a.cell, a.from, a.rat, a.reel])
+			m.fx.emit("long_whip", Vector3(a.cell) + MID, [a.cell, a.from, a.reel])
 		"whip":
 			a.t += dt
-			if a.rat < 0:
-				if not _holding(a):
-					return
-				a.pick.pos = a.from
-				a.pick.vel = Vector3.ZERO
+			if not _holding(a):
+				return
+			a.pick.pos = a.from
+			a.pick.vel = Vector3.ZERO
 			if a.t < Config.LONG_HAND_WHIP:
 				return
 			a.phase = "reel"
 			a.t = 0.0
-			if a.rat >= 0:
-				var r := m.rat_by_id(a.rat)
-				if r == null or r.held_by >= 0 or r.in_barrel >= 0:
-					_let_go(a)
-					a.cd = Config.LONG_HAND_REST
-					return
-				# the yank: a throw that lands it on the square in front of the hand,
-				# still moving the way the hand faces
-				var land := Vector3(a.cell + a.dir) + Vector3(0.5, 0.0, 0.5)
-				if walled(m.world, a.cell + a.dir):
-					land.y += 1.0   # (a block in front: onto it)
-				# (a lob high enough to clear the hand's own block on the way over)
-				var g := Rat.GRAVITY * r.gravity_scale
-				var apex := maxf(maxf(r.position.y, land.y), float(a.cell.y) + 1.0) + LONG_CLEAR
-				var vy := sqrt(2.0 * g * maxf(apex - r.position.y, 0.05))
-				var tt := vy / g + sqrt(2.0 * maxf(apex - land.y, 0.0) / g)
-				var flat := Vector3(land.x - r.position.x, 0, land.z - r.position.z) / tt
-				var v := flat + Vector3(0, vy, 0) + d * 1.0   # (still moving the way the hand faces as it lands)
-				r.vel = v.limit_length(Config.MAX_FALL_SPEED)
-				r.knock = tt + 0.15
-				r.on_floor = false
-				r.slamming = false
-				r.net_dirty = true
-				a.busy["r%d" % r.id] = m.time + Config.LONG_HAND_TARGET_CD
-				m.fx.emit("sticky_schlack", r.center(), a.cell)
-				m.fx.emit("long_reel", Vector3(a.cell) + MID, [a.cell, r.id])
-			else:
-				m.fx.emit("sticky_schlack", a.from, a.cell)
-				m.fx.emit("long_reel", Vector3(a.cell) + MID, [a.cell, -1])
+			m.fx.emit("sticky_schlack", a.from, a.cell)
+			m.fx.emit("long_reel", Vector3(a.cell) + MID, a.cell)
 		"reel":
 			a.t += dt
-			var k := minf(a.t / (a.reel if a.rat < 0 else Config.LONG_HAND_RAT_AIR), 1.0)
-			if a.rat < 0:
-				if not _holding(a):
-					return
-				var put := long_put_point(a.cell, a.dir)
-				var lift := Vector3(0, sin(k * PI) * LONG_LIFT, 0)   # (an arc up over the reel on the way in)
-				a.pick.pos = a.from.lerp(put, k) + lift
-				a.pick.vel = Vector3.ZERO
+			if not _holding(a):
+				return
+			var k := minf(a.t / a.reel, 1.0)
+			var put := long_put_point(a.cell, a.dir)
+			var lift := Vector3(0, sin(k * PI) * LONG_LIFT, 0)   # (an arc up over the reel on the way in)
+			a.pick.pos = a.from.lerp(put, k) + lift
+			a.pick.vel = Vector3.ZERO
 			if k < 1.0:
 				return
-			if a.rat < 0:
-				# set down at its front, moving the way it faces
-				var p := a.pick
-				a.busy[p.uid] = m.time + Config.LONG_HAND_TARGET_CD
-				_touched(p, a.cell)
-				_let_go(a)
-				p.vel = d * Config.LONG_HAND_PUT + Vector3(0, Config.LONG_HAND_PUT_UP, 0)
-				m.fx.emit("long_put", p.pos, a.cell)
-			else:
-				_let_go(a)
+			# set down at its front, moving the way it faces
+			var p := a.pick
+			a.busy[p.uid] = m.time + Config.LONG_HAND_TARGET_CD
+			_touched(p, a.cell)
+			_let_go(a)
+			p.vel = d * Config.LONG_HAND_PUT + Vector3(0, Config.LONG_HAND_PUT_UP, 0)
+			m.fx.emit("long_put", p.pos, a.cell)
 			a.cd = Config.LONG_HAND_REST
 			for key: Variant in a.busy.keys():
 				if float(a.busy[key]) <= m.time:

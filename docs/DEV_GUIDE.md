@@ -922,12 +922,10 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   Express touches. Rats: `Rat` adds `elbow_dir * CONVEYOR_SPEED` to a rat standing on an Elbow
   (anti-cheat allows it like a belt); a Pinwheel ignores rats. The Long Sticky Hand
   (`Blocks.LHAND_XP..LHAND_ZN`, kind `longhand`, `m.rube.longhands`) is an Arm:
-  `RubeSystem._step_long` takes the nearest cheese or rat within `LONG_HAND_REACH` (5) that
+  `RubeSystem._step_long` (cheese only) takes the nearest cheese within `LONG_HAND_REACH` (5) that
   `long_target_ok` allows (a `clear_line` of 0.25 steps, not its own front lane), whips
   (`LONG_HAND_WHIP`), then reels cheese along an arc `LONG_LIFT` high to `long_put_point` and
-  lets it go at `dir * LONG_HAND_PUT + up * LONG_HAND_PUT_UP`; a rat is lobbed `LONG_CLEAR` over
-  the hand onto the square in front. `_long_rat_ok`: enemies any time, teammates (or anyone, if
-  it's nobody's) only in the air. One target rests `LONG_HAND_TARGET_CD`. Fx `long_whip` /
+  lets it go at `dir * LONG_HAND_PUT + up * LONG_HAND_PUT_UP`. One cheese rests `LONG_HAND_TARGET_CD`. Fx `long_whip` /
   `long_reel` / `long_put`; `RubeView._long_hand` draws the band, `RubeView._pinwheel` the four
   turning blades (`rube.pinwheels`). Models `GizmoModels._elbow`, `_pinwheel`, `_long_hand`; paths
   in `GizmoArcs.path_for`. Tests `paper_towel_elbow`, `pinwheel_splits`, `long_sticky_hand`.

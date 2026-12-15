@@ -186,7 +186,7 @@ func on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_arms[Vector3i(info[0])] = ["clip_snap", 0.4, pos, -1]   # (handles fold back from where they lay)
 		"long_whip":
 			var info: Array = data
-			_arms[Vector3i(info[0])] = ["long", 0.0, Vector3(info[1]), int(info[2]), float(info[3])]
+			_arms[Vector3i(info[0])] = ["long", 0.0, Vector3(info[1]), -1, float(info[2])]
 		"pinwheel_spin":
 			var info: Array = data
 			var c := Vector3i(info[0])
@@ -220,7 +220,7 @@ func _process(delta: float) -> void:
 		a[1] = float(a[1]) + delta
 		var total := Config.CLAW_OUT + Config.CLAW_IN if a[0] == "grab" else Config.HAND_WHIP + Config.HAND_REEL
 		if a[0] == "long":
-			total = Config.LONG_HAND_WHIP + (float(a[4]) if int(a[3]) < 0 else Config.LONG_HAND_RAT_AIR) + 0.15
+			total = Config.LONG_HAND_WHIP + float(a[4]) + 0.15
 		elif a[0] == "clip_hold":
 			total = Config.CLIP_HOLD + 0.5   # (the SNAP replaces it; a held thing that left early gets "clip_free")
 		elif a[0] == "clip_snap":
@@ -516,12 +516,8 @@ func _long_hand(a: RubeSystem.Arm) -> void:
 		var move: Array = _arms[a.cell]
 		var t := float(move[1])
 		var target: Vector3 = move[2]
-		var r := m.rat_by_id(int(move[3])) if int(move[3]) >= 0 else null
 		if t < Config.LONG_HAND_WHIP:
 			palm = rest.lerp(target, t / Config.LONG_HAND_WHIP)
-		elif r != null:
-			var k := clampf((t - Config.LONG_HAND_WHIP) / Config.LONG_HAND_RAT_AIR, 0.0, 1.0)
-			palm = r.center().lerp(rest, smoothstep(0.3, 1.0, k))
 		else:
 			var k := clampf((t - Config.LONG_HAND_WHIP) / maxf(float(move[4]), 0.05), 0.0, 1.0)
 			var put := RubeSystem.long_put_point(a.cell, a.dir)

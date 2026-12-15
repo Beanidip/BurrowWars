@@ -1291,7 +1291,7 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/class_defs.gd:71] (name) → Pinwheel x2
 - [scripts/match/class_defs.gd:72] (description) → A paper pinwheel on the floor. Each cheese that rolls over it is turned 90 degrees, left then right then left: one feed splits into two lanes. Rats walk over it.
 - [scripts/match/class_defs.gd:73] (name) → Long Sticky Hand
-- [scripts/match/class_defs.gd:74] (description) → A big sticky hand on a long rubber band. Reaches 5 blocks in any direction (it needs a clear line) to slap cheese, or a rat in the air, and sets it down just in front of itself, moving the way it faces. Enemy rats get yanked even on the ground.
+- [scripts/match/class_defs.gd:74] (description) → A big sticky hand on a long rubber band. Reaches 5 blocks in any direction (it needs a clear line) to slap loose cheese or Moon Cheese and sets it down just in front of itself, moving the way it faces. Cheese only: it ignores rats.
 - [scripts/match/class_defs.gd:75] (name) → Reinforcing Tape x4
 - [scripts/match/class_defs.gd:76] (description) → Masking tape for your own gizmos (springs, belts, fans, grabbers, sticky hands, catapults, clotheslines, teleporters). Aim at one and use it: enemies need 3x the hits to break it, blasts and machines 2.5x. Once per gizmo.
 - [scripts/match/class_defs.gd:77] (name) → Highway x4

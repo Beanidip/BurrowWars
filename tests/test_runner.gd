@@ -17561,10 +17561,9 @@ func test_pinwheel_splits() -> void:
 
 func test_long_sticky_hand() -> void:
 	## The Long Sticky Hand: reaches up to 5 blocks in any direction (with a
-	## clear line) to take cheese, or a rat in the air, and sets it down just
-	## in front of itself moving the way it faces. Enemy rats are yanked even
-	## on the ground; a grounded teammate is left alone. Not through walls,
-	## not beyond its reach, and it never grabs from its own front lane.
+	## clear line) to take cheese and sets it down just in front of itself
+	## moving the way it faces. Cheese only: it ignores rats. Not through
+	## walls, not beyond its reach, and never from its own front lane.
 	var m := new_match()
 	flat_arena(m, ARENA, 12)
 	var r := arena_rat(m, 0, "scout", Vector3(-2, 0, -2))
@@ -17609,24 +17608,16 @@ func test_long_sticky_hand() -> void:
 	run(m, 0.6)
 	check(not lane.rig, "cheese in its own front lane is not taken back")
 	m.pickups.erase(lane)
-	# a grounded teammate is left alone; an enemy on the ground is yanked
-	var mate := arena_rat(m, 0, "scout")
-	mate.position = Vector3(ARENA) + Vector3(-2.5, 0, 0.5)
-	mate.vel = Vector3.ZERO
-	mate.on_floor = true
-	run(m, 0.5)
-	check(mate.knock <= 0.0 and absf(mate.position.x - (ARENA.x - 2.5)) < 0.2, "a teammate on the ground is left alone (knock %.2f, x %.2f, floor %s)" % [mate.knock, mate.position.x - ARENA.x, mate.on_floor])
-	mate.position = Vector3(ARENA) + Vector3(-6, 0, -6)
+	# cheese only: rats of either team, on the ground or in the air, are left alone
+	run(m, Config.LONG_HAND_REST + 0.1)
+	seen.clear()
 	var e := arena_rat(m, 1, "scout")
 	e.position = Vector3(ARENA) + Vector3(-2.5, 0, 0.5)
 	e.vel = Vector3.ZERO
-	var yanked := false
-	for i in 30:
-		m.step(DT)
-		if e.vel.x > 2.0:
-			yanked = true
-			break
-	check(yanked, "an enemy rat on the ground is yanked toward its front")
-	run(m, 1.2)
-	check(e.position.x > ARENA.x + 0.5, "and set down in front of it (x +%.1f)" % (e.position.x - ARENA.x))
+	var mate := arena_rat(m, 0, "scout")
+	mate.position = Vector3(ARENA) + Vector3(0.5, 2.0, 2.5)
+	mate.vel = Vector3.ZERO
+	mate.on_floor = false
+	run(m, 0.6)
+	check(not seen.has("long_whip") and e.knock <= 0.0 and mate.knock <= 0.0, "it never grabs a rat, enemy or teammate, grounded or in the air")
 	end(m)
