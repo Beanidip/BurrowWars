@@ -36,7 +36,17 @@ const HOOKS := {
 	"clip_catch": ["windup", 0.7, -6.0],
 	"clip_snap": ["trap_clack", 0.9, 0.0],
 	"clip_free": ["tick", 1.1, -6.0],
+	"elbow_turn": ["belt_roll", 1.3, -12.0],
+	"pinwheel_spin": ["tick", 1.6, -8.0],
+	"long_whip": ["belt_snap", 1.6, -4.0],
+	"long_reel": ["windup", 1.8, -8.0],
+	"long_put": ["pop", 1.1, -5.0],
 }
+
+## The Pinwheel's four paper blades (one colour each) and how fast they turn.
+const PINWHEEL_COLS := [Color(0.92, 0.36, 0.32), Color(0.98, 0.84, 0.3), Color(0.36, 0.62, 0.9), Color(0.45, 0.8, 0.5)]
+const PINWHEEL_IDLE := 0.8     # rad/s at rest
+const PINWHEEL_KICK := 0.25    # s a spin (a quarter turn) takes
 
 const RANGE := 30.0            # blocks from the camera within which moving parts are drawn
 const MAX_BOXES := 320
@@ -82,6 +92,9 @@ var _arms: Dictionary = {}     # cell -> [kind of move, seconds in, target point
 var _dying: Array = []         # broken fans: [cell, dir, seconds left]
 var _hum_t := 0.0
 var _hooked: VoxelWorld
+var _wheels: Dictionary = {}       # Pinwheel cell -> radians of spin still to turn
+var _wheel_angle: Dictionary = {}  # Pinwheel cell -> its turn so far
+var _idle_wheel := 0.0
 
 
 static func paper() -> ShaderMaterial:
@@ -111,6 +124,7 @@ static func warm_models() -> Array[Node3D]:
 	quad.name = "Gizmo stream"
 	out.append(quad)
 	return out
+
 
 
 func _ready() -> void:
@@ -170,6 +184,13 @@ func on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"clip_free":
 			var info: Array = data
 			_arms[Vector3i(info[0])] = ["clip_snap", 0.4, pos, -1]   # (handles fold back from where they lay)
+		"long_whip":
+			var info: Array = data
+			_arms[Vector3i(info[0])] = ["long", 0.0, Vector3(info[1]), int(info[2]), float(info[3])]
+		"pinwheel_spin":
+			var info: Array = data
+			var c := Vector3i(info[0])
+			_wheels[c] = float(_wheels.get(c, 0.0)) + PI * 0.5 * float(info[1])   # (a quarter turn, eased in _pinwheel)
 
 
 func _on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
@@ -177,6 +198,9 @@ func _on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 		_dying.append([cell, Blocks.rube_dir(old_id), SPIN_DOWN])   # (its blades turn a little longer)
 	if Blocks.is_rube(old_id):
 		_arms.erase(cell)
+	if old_id == Blocks.PINWHEEL:
+		_wheels.erase(cell)
+		_wheel_angle.erase(cell)
 
 
 # ---------------------------------------------------------------- drawing
@@ -195,7 +219,9 @@ func _process(delta: float) -> void:
 		var a: Array = _arms[cell]
 		a[1] = float(a[1]) + delta
 		var total := Config.CLAW_OUT + Config.CLAW_IN if a[0] == "grab" else Config.HAND_WHIP + Config.HAND_REEL
-		if a[0] == "clip_hold":
+		if a[0] == "long":
+			total = Config.LONG_HAND_WHIP + (float(a[4]) if int(a[3]) < 0 else Config.LONG_HAND_RAT_AIR) + 0.15
+		elif a[0] == "clip_hold":
 			total = Config.CLIP_HOLD + 0.5   # (the SNAP replaces it; a held thing that left early gets "clip_free")
 		elif a[0] == "clip_snap":
 			total = Config.CLIP_RESET + 0.1
@@ -208,7 +234,8 @@ func _process(delta: float) -> void:
 	_im.clear_surfaces()
 	var rube := m.rube
 	var drawing := not rube.fans.is_empty() or not rube.grabbers.is_empty() or not rube.hands.is_empty() \
-		or not rube.catapults.is_empty() or not _dying.is_empty() or not aim_preview.is_empty()
+		or not rube.catapults.is_empty() or not rube.longhands.is_empty() or not rube.pinwheels.is_empty() \
+		or not _dying.is_empty() or not aim_preview.is_empty()
 	if not drawing:
 		_boxes.multimesh.visible_instance_count = 0
 		_air.visible = false
@@ -246,6 +273,20 @@ func _process(delta: float) -> void:
 	for a: RubeSystem.Arm in rube.catapults.values():
 		if eye.distance_to(Vector3(a.cell)) <= RANGE:
 			_catapult(a)
+	for a: RubeSystem.Arm in rube.longhands.values():
+		if eye.distance_to(Vector3(a.cell)) <= RANGE:
+			_long_hand(a)
+	_idle_wheel = fmod(_idle_wheel + PINWHEEL_IDLE * delta, TAU)
+	for c: Vector3i in _wheels.keys():   # (each spin eases toward its quarter turn)
+		var left := float(_wheels[c])
+		var step := signf(left) * minf(absf(left), PI * 0.5 / PINWHEEL_KICK * delta)
+		_wheels[c] = left - step
+		_wheel_angle[c] = fmod(float(_wheel_angle.get(c, 0.0)) + step, TAU)
+		if absf(left - step) < 0.001:
+			_wheels.erase(c)
+	for c: Vector3i in rube.pinwheels:
+		if eye.distance_to(Vector3(c)) <= RANGE:
+			_pinwheel(c)
 	if not aim_preview.is_empty():
 		_preview()
 	if _quads > 0:
@@ -462,6 +503,53 @@ func _hand(a: RubeSystem.Arm) -> void:
 		var off := (float(i) - 1.5) * 0.05
 		_box(palm + u * 0.2 + across * off, Basis(u, up, across), Vector3(0.13, 0.04, 0.035), NEON)
 	_box(palm + u * 0.05 - across * 0.12, Basis(u, up, across), Vector3(0.07, 0.04, 0.06), NEON)   # the thumb
+
+
+func _long_hand(a: RubeSystem.Arm) -> void:
+	## The Long Sticky Hand: its band out to what it slapped, then the reel
+	## back in, carrying the cheese to its front (RubeSystem.long_put_point).
+	var d := Vector3(a.dir)
+	var spool := Vector3(a.cell) + Vector3(0.5, 0.3, 0.5) + d * 0.36   # (the brass fairlead)
+	var rest := spool + d * 0.12 + Vector3(0, 0.04, 0)
+	var palm := rest
+	if _arms.has(a.cell) and _arms[a.cell][0] == "long":
+		var move: Array = _arms[a.cell]
+		var t := float(move[1])
+		var target: Vector3 = move[2]
+		var r := m.rat_by_id(int(move[3])) if int(move[3]) >= 0 else null
+		if t < Config.LONG_HAND_WHIP:
+			palm = rest.lerp(target, t / Config.LONG_HAND_WHIP)
+		elif r != null:
+			var k := clampf((t - Config.LONG_HAND_WHIP) / Config.LONG_HAND_RAT_AIR, 0.0, 1.0)
+			palm = r.center().lerp(rest, smoothstep(0.3, 1.0, k))
+		else:
+			var k := clampf((t - Config.LONG_HAND_WHIP) / maxf(float(move[4]), 0.05), 0.0, 1.0)
+			var put := RubeSystem.long_put_point(a.cell, a.dir)
+			palm = target.lerp(put, k) + Vector3(0, sin(k * PI) * RubeSystem.LONG_LIFT, 0)
+			if k >= 1.0:
+				palm = put.lerp(rest, clampf((t - Config.LONG_HAND_WHIP - float(move[4])) / 0.15, 0.0, 1.0))
+	var reach := palm - spool
+	var u := reach.normalized() if reach.length() > 0.01 else d
+	_stick(spool, palm, 0.04, 0.025, NEON * 0.85)
+	var across := u.cross(Vector3.UP)
+	across = across.normalized() if across.length() > 0.05 else d.cross(Vector3.UP)
+	var up := across.cross(u)
+	_box(palm + u * 0.07, Basis(u, up, across), Vector3(0.2, 0.06, 0.22), NEON)
+	for i in 4:
+		var off := (float(i) - 1.5) * 0.06
+		_box(palm + u * 0.24 + across * off, Basis(u, up, across), Vector3(0.16, 0.05, 0.04), NEON)
+	_box(palm + u * 0.06 - across * 0.15, Basis(u, up, across), Vector3(0.08, 0.05, 0.07), NEON)   # the thumb
+
+
+func _pinwheel(c: Vector3i) -> void:
+	## A Pinwheel's four paper blades, flat over its base, turning slowly; a
+	## spin ("pinwheel_spin") adds a quick quarter turn the way it sent the cheese.
+	var centre := Vector3(c) + Vector3(0.5, Blocks.BELT_H * 0.8, 0.5)
+	var ang := _idle_wheel + float(_wheel_angle.get(c, 0.0))
+	for i in 4:
+		var a := ang + float(i) * PI * 0.5
+		var b := Basis(Vector3.UP, a)
+		_box(centre + b * Vector3(0.19, 0.0, 0.09), b, Vector3(0.32, 0.012, 0.18), PINWHEEL_COLS[i])
 
 
 func _zone(box: AABB, col: Color) -> void:

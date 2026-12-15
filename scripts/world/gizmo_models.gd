@@ -30,7 +30,7 @@ static func has(id: int) -> bool:
 	return id == Blocks.SPRING or Blocks.is_angle_spring(id) or id == Blocks.WALL_SPRING or id == Blocks.TNT or id == Blocks.HIGHWAY \
 		or id == Blocks.TRAP_BLUE or id == Blocks.TRAP_RED or id == Blocks.SQUEAK_BLUE or id == Blocks.SQUEAK_RED \
 		or id == Blocks.STICKY_BLUE or id == Blocks.STICKY_RED or id == Blocks.STASH_BLUE or id == Blocks.STASH_RED \
-		or id == Blocks.SPAWNER or Blocks.is_rube(id)
+		or id == Blocks.SPAWNER or Blocks.is_rube(id) or Blocks.is_elbow(id) or id == Blocks.PINWHEEL
 
 
 static func team_of(id: int) -> int:
@@ -79,6 +79,12 @@ static func boxes(id: int) -> Array:
 				_turned(out, _hand(), Vector3(Blocks.rube_dir(id)))
 			elif Blocks.is_catapult(id):
 				_turned(out, _catapult(), Vector3(Blocks.rube_dir(id)))
+			elif Blocks.is_long_hand(id):
+				_turned(out, _long_hand(), Vector3(Blocks.rube_dir(id)))
+			elif Blocks.is_elbow(id):
+				_turned(out, _elbow(), Vector3(Blocks.elbow_dir(id)))
+			elif id == Blocks.PINWHEEL:
+				_pinwheel(out)
 	return out
 
 
@@ -249,6 +255,53 @@ static func _catapult() -> Array:
 	_b(p, Vector3(0.74, 0.95, 0.42), Vector3(0.88, 0.962, 0.58), TARGET, PLAIN)        # the arrow: it throws this way
 	_b(p, Vector3(0.66, 0.95, 0.46), Vector3(0.74, 0.962, 0.54), TARGET, PLAIN)
 	return p
+
+
+static func _long_hand() -> Array:
+	## The Long Sticky Hand's reel, facing +X: a bigger tape dispenser on a
+	## balsa block, a fat coil of green rubber band on the roll, a brass
+	## fairlead at the front the band runs out through.
+	var p: Array = []
+	_b(p, Vector3(0.08, 0.0, 0.18), Vector3(0.92, 0.16, 0.82), BALSA, STICKS)
+	_b(p, Vector3(0.12, 0.16, 0.2), Vector3(0.74, 0.7, 0.27), KRAFT * 0.93, CARD)     # the cheeks
+	_b(p, Vector3(0.12, 0.16, 0.73), Vector3(0.74, 0.7, 0.8), KRAFT * 0.93, CARD)
+	_b(p, Vector3(0.2, 0.22, 0.27), Vector3(0.66, 0.66, 0.73), NEON * 0.75, PLAIN)    # the coiled band
+	_b(p, Vector3(0.24, 0.26, 0.26), Vector3(0.62, 0.62, 0.74), NEON * 0.62, PLAIN)
+	_b(p, Vector3(0.38, 0.4, 0.25), Vector3(0.48, 0.5, 0.75), INK, PLAIN)              # its axle
+	_b(p, Vector3(0.78, 0.16, 0.4), Vector3(0.9, 0.42, 0.6), BRASS, FOIL)              # the fairlead
+	_b(p, Vector3(0.62, 0.16, 0.46), Vector3(0.82, 0.22, 0.54), NEON * 0.8, PLAIN)
+	_tape_corners(p, 0.16, 0.08, 0.14)
+	return p
+
+
+static func _elbow() -> Array:
+	## The Paper-Towel Elbow, turning things out toward +X: half a cardboard
+	## tube flattened onto the floor - a cream paper strip with a kraft rim
+	## curling round the back corner, glue-line spirals and a red arrow. Thin
+	## (Blocks.BELT_H tall), so it fits in a 1-tall tunnel like a conveyor.
+	var p: Array = []
+	var h := Blocks.BELT_H
+	_b(p, Vector3(0.04, 0.0, 0.04), Vector3(0.96, h * 0.6, 0.96), KRAFT, CARD)          # the tube's flattened back
+	_b(p, Vector3(0.06, h * 0.6, 0.06), Vector3(0.94, h, 0.94), CREAM, PLAIN)          # the paper towel
+	_b(p, Vector3(0.02, 0.0, 0.02), Vector3(0.1, h * 1.6, 0.98), KRAFT * 0.9, CARD)     # the rim round the back...
+	_b(p, Vector3(0.1, 0.0, 0.02), Vector3(0.36, h * 1.6, 0.1), KRAFT * 0.9, CARD)      # ...curling round both corners
+	_b(p, Vector3(0.1, 0.0, 0.9), Vector3(0.36, h * 1.6, 0.98), KRAFT * 0.9, CARD)
+	for i in 3:   # the tube's spiral glue lines
+		var x := 0.24 + float(i) * 0.22
+		_b(p, Vector3(x, h, 0.12), Vector3(x + 0.03, h + 0.004, 0.88), KRAFT * 0.8, PLAIN)
+	_b(p, Vector3(0.66, h, 0.42), Vector3(0.86, h + 0.008, 0.58), TARGET, PLAIN)       # the arrow: out this way
+	_b(p, Vector3(0.58, h, 0.46), Vector3(0.66, h + 0.008, 0.54), TARGET, PLAIN)
+	return p
+
+
+static func _pinwheel(out: Array) -> void:
+	## The Pinwheel's base: a balsa disc on the floor with a brass pin. (Its
+	## four paper blades turn, so RubeView draws them.) Thin, like a belt.
+	var h := Blocks.BELT_H
+	_b(out, Vector3(0.12, 0.0, 0.12), Vector3(0.88, h * 0.5, 0.88), BALSA, STICKS)
+	_b(out, Vector3(0.2, 0.0, 0.06), Vector3(0.8, h * 0.5, 0.12), BALSA, STICKS)
+	_b(out, Vector3(0.2, 0.0, 0.88), Vector3(0.8, h * 0.5, 0.94), BALSA, STICKS)
+	_b(out, Vector3(0.44, 0.0, 0.44), Vector3(0.56, h * 1.8, 0.56), BRASS, FOIL)
 
 
 static func _turn(p: Vector3, dir: Vector3) -> Vector3:

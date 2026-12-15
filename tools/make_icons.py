@@ -612,6 +612,36 @@ def _(i):
     i.rect(11, 10, 14, 13, CR); i.pts([(14, 14), (12, 14)], CR_D)
 
 
+
+@icon("elbow")
+def _(i):
+    # half a paper-towel tube bent round a corner, a red arrow out of the bend
+    CR = (236, 228, 206); CR_D = (196, 184, 150)
+    i.rect(1, 9, 9, 13, WOOD); i.rect(1, 10, 8, 12, CR)
+    i.rect(5, 2, 9, 12, WOOD); i.rect(6, 2, 8, 11, CR)
+    i.line(2, 10, 2, 12, CR_D); i.line(6, 4, 8, 4, CR_D); i.line(6, 7, 8, 7, CR_D)
+    i.rect(10, 10, 13, 12, RED); i.pts([(14, 11), (13, 9), (13, 13)], RED)
+
+
+@icon("pinwheel")
+def _(i):
+    # a four-colour paper pinwheel lying flat, a brass pin in the middle
+    i.rect(2, 2, 7, 7, RED); i.rect(8, 2, 13, 7, YEL)
+    i.rect(8, 8, 13, 13, BLUE); i.rect(2, 8, 7, 13, GREEN)
+    i.line(2, 2, 7, 7, RED_D); i.line(13, 2, 8, 7, YEL_D); i.line(13, 13, 8, 8, BLUE_L); i.line(2, 13, 7, 8, GREEN_D)
+    i.rect(7, 7, 8, 8, YEL_D); i.put(7, 7, O)
+
+
+@icon("longhand")
+def _(i):
+    # a big green sticky hand at the end of a long band, out of a wooden reel
+    i.rect(0, 11, 5, 15, WOOD); i.rect(0, 11, 5, 11, WOOD_L)
+    i.disc(2.5, 12.5, 1.6, GOO)
+    i.line(4, 11, 10, 5, GOO); i.line(5, 11, 10, 6, GOO_L)
+    i.rect(10, 2, 13, 6, GOO_L)
+    i.pts([(14, 1), (14, 3), (15, 5), (14, 7)], GOO_L); i.pts([(10, 1), (11, 0)], GOO)
+
+
 def main() -> int:
     from PIL import ImageDraw
     os.makedirs(OUT, exist_ok=True)

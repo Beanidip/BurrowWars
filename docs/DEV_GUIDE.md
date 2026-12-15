@@ -272,7 +272,7 @@ missing from the list, a name is listed twice, or a listed name has no func. So:
 The test runners set `PlayerController.loadouts_on = false` and
 `Career.reset_for_tests("user://test_career.cfg")`, so your own saves are never touched.
 
-`check.sh` time limits: `BW_SUITE_TIMEOUT` (default 3600 s; 300 s for `--fast`) and
+`check.sh` time limits: `BW_SUITE_TIMEOUT` (default 3600 s; 420 s for `--fast`; the subset now takes about 280 s) and
 `BW_STEP_TIMEOUT` (default 300 s).
 A step fails on any `SCRIPT ERROR`, `Parse Error`, `Failed to load` or `ERROR:` line (leak notices
 at exit are ignored), or on a non-zero exit code.
@@ -337,7 +337,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 29) whenever the wire format or block ids change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 30) whenever the wire format or block ids change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `tp`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
 - `tools/make_paper_theme.tscn` regenerates `assets/ui/paper_office_theme.tres` from
@@ -910,6 +910,27 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   nobody's catapult has none); clients learn each catapult's team from snapshot key `cq`
   (`Match.catapult_teams_packed` / `_apply`, once a second). Model `GizmoModels._catapult`. Tested
   by `binder_clip_catapult`, `catapult_juice`.
+- **Paper-Towel Elbow, Pinwheel, Long Sticky Hand** (`a2-sauce`, 2026-12-15; `Net.PROTOCOL` 30 for
+  the 9 new block ids). The Elbow (`Blocks.ELBOW_XP..ELBOW_ZN`, `elbow_dir`) and the Pinwheel
+  (`Blocks.PINWHEEL`) are thin floor strips like a conveyor: `Blocks.is_strip` (conveyor, elbow,
+  pinwheel) is what `VoxelWorld.is_belt` / `solid_point` / both raycasts and `Rat.blocked_at` use,
+  so they fit a 1-tall tunnel; `Match.STRIPS` can't be laid on another strip and the two new ones
+  need a floor. Loose cheese on them goes through `Match._strip_turn` instead of grip: at the
+  square's middle an Elbow sets its velocity to `elbow_dir * max(speed, CONVEYOR_SPEED)` (centred
+  in the mouth, fx `elbow_turn`); a Pinwheel turns it a quarter turn once per visit
+  (`Pickup.wheel`), alternating with `Match.pinwheel_flip[cell]` (fx `pinwheel_spin`). Both are
+  Express touches. Rats: `Rat` adds `elbow_dir * CONVEYOR_SPEED` to a rat standing on an Elbow
+  (anti-cheat allows it like a belt); a Pinwheel ignores rats. The Long Sticky Hand
+  (`Blocks.LHAND_XP..LHAND_ZN`, kind `longhand`, `m.rube.longhands`) is an Arm:
+  `RubeSystem._step_long` takes the nearest cheese or rat within `LONG_HAND_REACH` (5) that
+  `long_target_ok` allows (a `clear_line` of 0.25 steps, not its own front lane), whips
+  (`LONG_HAND_WHIP`), then reels cheese along an arc `LONG_LIFT` high to `long_put_point` and
+  lets it go at `dir * LONG_HAND_PUT + up * LONG_HAND_PUT_UP`; a rat is lobbed `LONG_CLEAR` over
+  the hand onto the square in front. `_long_rat_ok`: enemies any time, teammates (or anyone, if
+  it's nobody's) only in the air. One target rests `LONG_HAND_TARGET_CD`. Fx `long_whip` /
+  `long_reel` / `long_put`; `RubeView._long_hand` draws the band, `RubeView._pinwheel` the four
+  turning blades (`rube.pinwheels`). Models `GizmoModels._elbow`, `_pinwheel`, `_long_hand`; paths
+  in `GizmoArcs.path_for`. Tests `paper_towel_elbow`, `pinwheel_splits`, `long_sticky_hand`.
 - **Wire:** blocks + events only; `Net.PROTOCOL` 22 (13 new block ids; 23 on `printer` now the Zip-Line's anchor block and `zp` snapshot key are in too; 24 on `printer2` for the Best Delivery `bd` key).
 - Tests `desk_fan`, `scissor_grabber`, `sticky_hand`, `rube_sync`; rig `tests/dev/rube_shot.tscn`.
 

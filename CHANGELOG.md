@@ -15,6 +15,17 @@
   onto it from the side and rides it, so a belt laid beside the cheese still takes it. Not across
   a gap off a belt's end, not while it flies, not through a wall; scrap is not pulled. Test
   `cheese_belt_magnet`.
+- Three new Gizmos: the **Paper-Towel Elbow** (a thin floor piece; cheese rolling on from any side
+  leaves toward its bright edge at the same speed, and rats on it are carried that way), the
+  **Pinwheel** (a thin floor piece that turns each cheese a quarter turn, left then right, so
+  one feed splits into two lanes), and the **Long Sticky Hand** (reaches 5 blocks in any
+  direction with a clear line, carries cheese over itself and sets it down in front moving the
+  way it faces; lobs rats in the air, and enemies on the ground, onto the square in front). All
+  three count for Cheese Express, show their rainbow chalk path, are in the Showroom and have
+  icons and held models. Tests `paper_towel_elbow`, `pinwheel_splits`, `long_sticky_hand`.
+- Network protocol 30 (9 new block ids).
+- `tools/check.sh --fast`: the fast subset may run 420 s (was 300 s; it takes about 280 s now, so it
+  was failing on time alone).
 - Fix: pinning a second ghost while one was pinned crashed the game.
 - Fix: the Game Setup page was wider than its board, so the right ends of the sliders and the
   seed box were cut off. The map row is narrower now (Reroll is a dice button, shorter

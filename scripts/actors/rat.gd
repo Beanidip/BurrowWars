@@ -427,6 +427,8 @@ func _step_motion(dt: float) -> void:
 		accel = 22.0
 	if Blocks.is_conveyor(floor_id):
 		target += Blocks.conveyor_dir(floor_id) * Config.CONVEYOR_SPEED   # (the belt's speed is momentum you keep stepping off)
+	elif Blocks.is_elbow(floor_id):
+		target += Blocks.elbow_dir(floor_id) * Config.CONVEYOR_SPEED   # (a Paper-Towel Elbow steers a rat out its way, as a belt would)
 	# a Desk Fan's stream (see _ride_stream: it carries rats as it carries cheese)
 	var wind := Vector3.ZERO if winds.is_empty() or held_by >= 0 or in_barrel >= 0 else RubeSystem.wind_at(winds, center())
 	if on_floor and not landed_on_spring:
@@ -913,7 +915,7 @@ func blocked_at(p: Vector3) -> bool:
 				if layered and int(_world.gates.get(Vector3i(x, y, z), team)) != team:
 					return true   # the other team's gate, with a gadget inside it
 				var bid := _world.get_block(x, y, z)
-				if Blocks.is_conveyor(bid) and not (layered and _world.gates.has(Vector3i(x, y, z))):
+				if Blocks.is_strip(bid) and not (layered and _world.gates.has(Vector3i(x, y, z))):
 					if mn.y < float(y) + Blocks.BELT_H:
 						return true   # (the belt: a thin strip on the floor of its cell)
 					continue

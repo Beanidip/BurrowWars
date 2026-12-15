@@ -66,6 +66,12 @@ const SHOP := [
 		"desc": "A rubber hand on a spool. Slaps onto cheese passing within 2 blocks of its front and flicks it back over the spool - and yanks in any rat that jumps or falls past."},
 	{"id": "catapult", "name": "Binder-Clip Catapult", "kind": "gadget", "qty": 1, "cost": 10, "max": 10,
 		"desc": "A big binder clip. Catches the first cheese, Moon Cheese, rat, Mobile TNT or small machine that lands on it, holds it for 1.2 s, then SNAPs it high and steep toward the arrow - over walls and pits. A rat in its jaws can jump out."},
+	{"id": "elbow", "name": "Paper-Towel Elbow x2", "kind": "gadget", "qty": 2, "cost": 6,
+		"desc": "Half a paper-towel tube laid on the floor. Cheese that rolls onto it, from any side, comes out toward the bright edge at the same speed - corners stop costing momentum. Rats riding it are steered the same way."},
+	{"id": "pinwheel", "name": "Pinwheel x2", "kind": "gadget", "qty": 2, "cost": 6,
+		"desc": "A paper pinwheel on the floor. Each cheese that rolls over it is turned 90 degrees, left then right then left: one feed splits into two lanes. Rats walk over it."},
+	{"id": "longhand", "name": "Long Sticky Hand", "kind": "gadget", "qty": 1, "cost": 10,
+		"desc": "A big sticky hand on a long rubber band. Reaches 5 blocks in any direction (it needs a clear line) to slap cheese, or a rat in the air, and sets it down just in front of itself, moving the way it faces. Enemy rats get yanked even on the ground."},
 	{"id": "tape", "name": "Reinforcing Tape x4", "kind": "gadget", "qty": 4, "cost": 4, "max": 16,
 		"desc": "Masking tape for your own gizmos (springs, belts, fans, grabbers, sticky hands, catapults, clotheslines, teleporters). Aim at one and use it: enemies need 3x the hits to break it, blasts and machines 2.5x. Once per gizmo."},
 	{"id": "highway", "name": "Highway x4", "kind": "gadget", "qty": 4, "cost": 5,
@@ -176,10 +182,11 @@ static func shop_in_order(menagerie := false, sandbox := false) -> Array:
 	return out
 
 
-const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "zipline", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry", "fan", "grabber", "stickyhand", "catapult", "tape"]
+const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "zipline", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry", "fan", "grabber", "stickyhand", "catapult", "elbow", "pinwheel", "longhand", "tape"]
 const GADGET_NAME := {
 	"ladder": "Ladder", "spring": "Spring", "aspring": "Angle Spring", "highway": "Highway", "conveyor": "Conveyor",
 	"fan": "Desk Fan", "grabber": "Scissor Grabber", "stickyhand": "Sticky Hand", "catapult": "Binder-Clip Catapult", "tape": "Reinforcing Tape",
+	"elbow": "Paper-Towel Elbow", "pinwheel": "Pinwheel", "longhand": "Long Sticky Hand",
 	"trap": "Mouse Trap", "tnt": "TNT", "gate": "Team Gate",
 	"dynamite": "Mobile TNT", "impulse": "Impulse Grenade", "sticky": "Sticky Trap", "pitfall": "Pitfall", "wallspring": "Wall Spring",
 	"cannon": "Scrap Cannon", "crane": "Wrecking Crane", "dozer": "Bulldozer", "teamblock": "Team Block", "stash": "Team Stash",
@@ -257,6 +264,10 @@ static func gadget_block(id: String, team: int, facing: Vector3) -> int:
 			if absf(facing.x) >= absf(facing.z):
 				return Blocks.ASPRING_XP if facing.x >= 0.0 else Blocks.ASPRING_XN
 			return Blocks.ASPRING_ZP if facing.z >= 0.0 else Blocks.ASPRING_ZN
-		"fan", "grabber", "stickyhand", "catapult":
+		"fan", "grabber", "stickyhand", "catapult", "longhand":
 			return Blocks.rube_block(id, facing)
+		"elbow":
+			return Blocks.elbow_block(facing)
+		"pinwheel":
+			return Blocks.PINWHEEL
 	return Blocks.AIR

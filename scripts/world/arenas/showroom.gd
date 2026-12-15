@@ -32,6 +32,7 @@ const GIZMO_ROWS := [           # z, step along x, [gizmo id, ...]
 	[30, 4, ["ladder", "spring", "wallspring", "highway", "conveyor", "teleporter", "teleporter_out", "stash"]],
 	[36, 4, ["trap", "sticky", "pitfall", "squeaker", "decoy", "paperweight", "tnt", "fan_up"]],
 	[42, 5, ["scrap_sentry", "glue_sentry", "stapler_sentry", "cannon", "crane", "dozer"]],
+	[46, 4, ["elbow", "pinwheel", "longhand"]],
 ]
 const BAY := [                  # the launch bay on the hall's west edge: these face out over the lawn
 	[48, "aspring"], [52, "fan"], [56, "grabber"], [61, "stickyhand"], [65, "catapult"],
@@ -49,6 +50,7 @@ const BLOCK_OF := {             # gizmo id -> the block a team-0 rat would put d
 	"cannon": Blocks.CANNON, "crane": Blocks.CRANE, "dozer": Blocks.DOZER,
 	"aspring": Blocks.ASPRING_XN, "fan": Blocks.FAN_XN, "grabber": Blocks.GRAB_XN, "stickyhand": Blocks.HAND_XN,
 	"catapult": Blocks.CLIP_XN, "zipline": Blocks.ZIP_ANCHOR,
+	"elbow": Blocks.ELBOW_XN, "pinwheel": Blocks.PINWHEEL, "longhand": Blocks.LHAND_XN,
 }
 const MACHINES := ["cannon", "crane", "dozer"]
 const ZIP_AT := Vector3i(57, 0, 64)   # the Clothesline's start post (x, z): it runs along the hall's east edge to z ZIP_END

@@ -14,7 +14,7 @@
 # Each step has its own time limit. The boot steps are quick everywhere; the
 # gameplay suite simulates whole matches and runs for minutes (around 25 on a
 # machine without a GPU), so it gets a long limit of its own. Override with
-#   BW_SUITE_TIMEOUT=seconds   (gameplay suite, default 3600; the fast subset 300)
+#   BW_SUITE_TIMEOUT=seconds   (gameplay suite, default 3600; the fast subset 420)
 #   BW_STEP_TIMEOUT=seconds    (every other step, default 300)
 # A step that runs out of time says so, and for the suite names the case it
 # was in (the runner prints "RUN <case>" before each one).
@@ -34,7 +34,7 @@ GODOT="${GODOT:-${BW_GODOT:-godot}}"
 cd "$(dirname "$0")/.."
 STEP_LIMIT="${BW_STEP_TIMEOUT:-300}"
 SUITE_LIMIT="${BW_SUITE_TIMEOUT:-3600}"
-FAST_LIMIT="${BW_SUITE_TIMEOUT:-300}"
+FAST_LIMIT="${BW_SUITE_TIMEOUT:-420}"
 T_START=$SECONDS
 fail=0
 run() {

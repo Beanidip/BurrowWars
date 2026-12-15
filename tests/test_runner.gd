@@ -20,7 +20,7 @@ const FAST: Array[String] = [
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
 	# pathing
-	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -17472,4 +17472,161 @@ func test_drop_in_placement() -> void:
 	Config.set_value("reduced_motion", was)
 	drops.queue_free()
 	view.free()
+	end(m)
+
+
+func test_paper_towel_elbow() -> void:
+	## The Paper-Towel Elbow: a thin floor piece that sends whatever rolls on
+	## from any side out the way it faces, keeping its speed (a belt's at
+	## least). Rats riding it are steered the same way. Bought, placed on a
+	## floor, an Express gizmo, can't be stacked on another strip.
+	var m := new_match()
+	flat_arena(m, ARENA, 10)
+	for dx in range(-10, 11):   # (an ice floor: cheese glides in and out at its own speed, as in a real contraption)
+		for dz in range(-10, 11):
+			m.world.set_block(ARENA + Vector3i(dx, -1, dz), Blocks.ICE)
+	var r := arena_rat(m, 0, "scout", Vector3(-4, 0, -4))
+	var seen := rube_fx(m)
+	check(ClassDefs.GADGETS.has("elbow") and PlayerController.GIZMOS.has("elbow") and not ClassDefs.shop_item("elbow").is_empty(), "the Elbow is in the Workshop and the Gizmos pocket")
+	var floor := ARENA + Vector3i(0, -1, 0)
+	check(rube_place(m, r, "elbow", floor, Vector3(1, 0, 0)) == "" and m.world.get_cell(ARENA) == Blocks.ELBOW_XP, "placed on a floor, it faces the bright edge")
+	check(rube_place(m, r, "elbow", ARENA, Vector3(1, 0, 0)) == "Space is occupied", "no strip on top of a strip")
+	check(int(m.gizmo_team.get(ARENA, -1)) == 0, "it is the team's contraption")
+	# cheese rolling in from the +Z side at a good clip comes out +X just as fast
+	var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 0.15, 3.5), Vector3(0, 0, -7.0))
+	var turned := false
+	for i in 60:
+		m.step(DT)
+		if c.vel.x > 3.0:
+			turned = true
+			break
+	check(turned and seen.has("elbow_turn"), "cheese coming in from the side is turned out (%s)" % str(c.vel))
+	check(Vector2(c.vel.x, c.vel.z).length() > 6.0 and absf(c.vel.z) < 0.01, "at the same speed, straight out (%s)" % str(c.vel))
+	check(c.express and c.express_n == 1, "an Express gizmo touch")
+	# slow cheese leaves at belt speed
+	m.pickups.erase(c)
+	var s := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-1.2, 0.15, 0.5), Vector3(1.5, 0, 0))
+	run(m, 1.6)
+	check(s.vel.x >= Config.CONVEYOR_SPEED - 0.3 or s.pos.x > ARENA.x + 1.5, "slow cheese leaves at a belt's speed at least (%s)" % str(s.vel))
+	m.pickups.erase(s)
+	# a rat standing on it is carried out the same way
+	r.position = Vector3(ARENA) + Vector3(0.5, Blocks.BELT_H, 0.5)
+	r.vel = Vector3.ZERO
+	var x0 := r.position.x
+	run(m, 0.25)
+	check(r.position.x > x0 + 0.15 and r.vel.x > 1.0, "a rat on it is carried out (+%.2f, %s)" % [r.position.x - x0, str(r.vel)])
+	# it needs a floor
+	r.position = Vector3(ARENA) + Vector3(3.5, 0, 2.5)
+	r.gadgets["elbow"] = 1
+	r.equipped = "elbow"
+	check(m.try_place_gadget(r, ARENA + Vector3i(4, 1, 0), "elbow", Vector3(1, 0, 0)).find("floor") >= 0, "it needs a floor to lie on")
+	end(m)
+
+
+func test_pinwheel_splits() -> void:
+	## The Pinwheel: each cheese that rolls over it is turned a quarter turn,
+	## left, then right, then left - one feed becomes two lanes. Keeps speed.
+	var m := new_match()
+	flat_arena(m, ARENA, 10)
+	for dx in range(-10, 11):   # (an ice floor: cheese glides in and out at its own speed, as in a real contraption)
+		for dz in range(-10, 11):
+			m.world.set_block(ARENA + Vector3i(dx, -1, dz), Blocks.ICE)
+	var r := arena_rat(m, 0, "scout", Vector3(-4, 0, -4))
+	var seen := rube_fx(m)
+	check(ClassDefs.GADGETS.has("pinwheel") and PlayerController.GIZMOS.has("pinwheel"), "the Pinwheel is in the Workshop and the Gizmos pocket")
+	check(rube_place(m, r, "pinwheel", ARENA + Vector3i(0, -1, 0), Vector3(1, 0, 0)) == "" and m.world.get_cell(ARENA) == Blocks.PINWHEEL, "placed on a floor")
+	check(m.rube.pinwheels.has(ARENA), "the match knows it")
+	var sides: Array = []
+	for n in 3:
+		var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-2.5, 0.15, 0.5), Vector3(6.0, 0, 0))
+		var went := 0.0
+		for i in 60:
+			m.step(DT)
+			if absf(c.vel.z) > 2.0:
+				went = signf(c.vel.z)
+				break
+		check(went != 0.0 and absf(c.vel.x) < 0.01 and absf(c.vel.z) > 5.5, "cheese %d is turned a quarter turn, keeping its speed (%s)" % [n + 1, str(c.vel)])
+		sides.append(went)
+		m.pickups.erase(c)
+	check(sides.size() == 3 and sides[0] != sides[1] and sides[0] == sides[2], "it alternates left and right (%s)" % str(sides))
+	check(seen.has("pinwheel_spin"), "with a spin")
+	# a rat walks over it unmoved
+	r.position = Vector3(ARENA) + Vector3(0.5, Blocks.BELT_H, 0.5)
+	r.vel = Vector3.ZERO
+	var p0 := r.position
+	run(m, 0.4)
+	check(Vector2(r.position.x - p0.x, r.position.z - p0.z).length() < 0.05, "a rat standing on it isn't moved")
+	end(m)
+
+
+func test_long_sticky_hand() -> void:
+	## The Long Sticky Hand: reaches up to 5 blocks in any direction (with a
+	## clear line) to take cheese, or a rat in the air, and sets it down just
+	## in front of itself moving the way it faces. Enemy rats are yanked even
+	## on the ground; a grounded teammate is left alone. Not through walls,
+	## not beyond its reach, and it never grabs from its own front lane.
+	var m := new_match()
+	flat_arena(m, ARENA, 12)
+	var r := arena_rat(m, 0, "scout", Vector3(-2, 0, -2))
+	var seen := rube_fx(m)
+	check(ClassDefs.GADGETS.has("longhand") and PlayerController.GIZMOS.has("longhand") and not ClassDefs.shop_item("longhand").is_empty(), "the Long Sticky Hand is in the Workshop and the Gizmos pocket")
+	var why := rube_place(m, r, "longhand", ARENA + Vector3i(0, -1, 0), Vector3(1, 0, 0))
+	check(why == "" and m.world.get_cell(ARENA) == Blocks.LHAND_XP, "placed facing the bright edge (%s, block %d)" % [why, m.world.get_cell(ARENA)])
+	check(m.rube.longhands.has(ARENA), "the match knows it")
+	r.position = Vector3(ARENA) + Vector3(-9.5, 0, -9.5)   # (out of its reach)
+	# cheese 4 blocks behind it: taken, set down in front, moving forward
+	var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-3.5, 0.15, 0.5), Vector3.ZERO)
+	for i in 30:
+		m.step(DT)
+		if c.rig:
+			break
+	check(c.rig and seen.has("long_whip"), "cheese 4 blocks behind it is taken")
+	run(m, Config.LONG_HAND_WHIP + Config.LONG_HAND_REEL + 0.1)
+	check(not c.rig and seen.has("long_put") and c.vel.x > 2.0, "set down in front, moving the way it faces (%s)" % str(c.vel))
+	run(m, 1.0)
+	check(c.pos.x > ARENA.x + 1.0, "and it rolls on away from the hand (x +%.1f)" % (c.pos.x - ARENA.x))
+	check(c.express and c.express_n >= 1, "an Express gizmo touch")
+	m.pickups.erase(c)
+	# beside it, 3 blocks off to the side
+	run(m, Config.LONG_HAND_REST + 0.1)
+	var c2 := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 0.15, 3.5), Vector3.ZERO)
+	run(m, 0.3)
+	check(c2.rig, "cheese beside it is taken too")
+	run(m, 1.5)
+	m.pickups.erase(c2)
+	# too far, or behind a wall: left alone
+	run(m, Config.LONG_HAND_REST + 0.1)
+	var far := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-6.5, 0.15, 0.5), Vector3.ZERO)
+	for dy in 3:
+		m.world.set_block(ARENA + Vector3i(0, dy, -2), Blocks.STONE)
+	var walled := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 0.15, -3.5), Vector3.ZERO)
+	run(m, 0.6)
+	check(not far.rig and not walled.rig, "nothing beyond 5 blocks, nothing behind a wall")
+	m.pickups.erase(far)
+	m.pickups.erase(walled)
+	# its own front lane is left alone (what it just set down rolls away)
+	var lane := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(3.5, 0.15, 0.5), Vector3.ZERO)
+	run(m, 0.6)
+	check(not lane.rig, "cheese in its own front lane is not taken back")
+	m.pickups.erase(lane)
+	# a grounded teammate is left alone; an enemy on the ground is yanked
+	var mate := arena_rat(m, 0, "scout")
+	mate.position = Vector3(ARENA) + Vector3(-2.5, 0, 0.5)
+	mate.vel = Vector3.ZERO
+	mate.on_floor = true
+	run(m, 0.5)
+	check(mate.knock <= 0.0 and absf(mate.position.x - (ARENA.x - 2.5)) < 0.2, "a teammate on the ground is left alone (knock %.2f, x %.2f, floor %s)" % [mate.knock, mate.position.x - ARENA.x, mate.on_floor])
+	mate.position = Vector3(ARENA) + Vector3(-6, 0, -6)
+	var e := arena_rat(m, 1, "scout")
+	e.position = Vector3(ARENA) + Vector3(-2.5, 0, 0.5)
+	e.vel = Vector3.ZERO
+	var yanked := false
+	for i in 30:
+		m.step(DT)
+		if e.vel.x > 2.0:
+			yanked = true
+			break
+	check(yanked, "an enemy rat on the ground is yanked toward its front")
+	run(m, 1.2)
+	check(e.position.x > ARENA.x + 0.5, "and set down in front of it (x +%.1f)" % (e.position.x - ARENA.x))
 	end(m)

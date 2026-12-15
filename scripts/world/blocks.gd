@@ -18,7 +18,9 @@ enum {
 	FAN_XP, FAN_XN, FAN_ZP, FAN_ZN, FAN_UP,
 	GRAB_XP, GRAB_XN, GRAB_ZP, GRAB_ZN,
 	HAND_XP, HAND_XN, HAND_ZP, HAND_ZN, ZIP_ANCHOR,
-	CLIP_XP, CLIP_XN, CLIP_ZP, CLIP_ZN, PAPER_SNOW, COUNT
+	CLIP_XP, CLIP_XN, CLIP_ZP, CLIP_ZN, PAPER_SNOW,
+	ELBOW_XP, ELBOW_XN, ELBOW_ZP, ELBOW_ZN, PINWHEEL,
+	LHAND_XP, LHAND_XN, LHAND_ZP, LHAND_ZN, COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -165,6 +167,19 @@ const DEFS := [
 	["Binder-Clip Catapult", 2, Color(0.16, 0.16, 0.18), true, false, "item:catapult"],
 	# Paper Shredder Blizzard (OfficeEvents): shredded office paper, one hit, gives nothing to build with
 	["Paper Snow", 1, Color(0.96, 0.95, 0.90), true, true, ""],
+	# floor strips (like a belt: a thin piece on the floor of an open cell). The Paper-Towel Elbow
+	# sends whatever crosses it out the way it faces, at the speed it came in; the Pinwheel turns
+	# loose cheese a quarter turn, left then right then left...
+	["Paper-Towel Elbow", 2, Color(0.93, 0.89, 0.80), false, false, "item:elbow"],
+	["Paper-Towel Elbow", 2, Color(0.93, 0.89, 0.80), false, false, "item:elbow"],
+	["Paper-Towel Elbow", 2, Color(0.93, 0.89, 0.80), false, false, "item:elbow"],
+	["Paper-Towel Elbow", 2, Color(0.93, 0.89, 0.80), false, false, "item:elbow"],
+	["Pinwheel", 2, Color(0.95, 0.55, 0.45), false, false, "item:pinwheel"],
+	# the Long Sticky Hand (RubeSystem): one block per way it sets things down
+	["Long Sticky Hand", 2, Color(0.30, 0.85, 0.70), true, false, "item:longhand"],
+	["Long Sticky Hand", 2, Color(0.30, 0.85, 0.70), true, false, "item:longhand"],
+	["Long Sticky Hand", 2, Color(0.30, 0.85, 0.70), true, false, "item:longhand"],
+	["Long Sticky Hand", 2, Color(0.30, 0.85, 0.70), true, false, "item:longhand"],
 ]
 
 const PALETTE_SIZE := 36
@@ -242,15 +257,47 @@ static func is_catapult(id: int) -> bool:
 	return id >= CLIP_XP and id <= CLIP_ZN
 
 
+static func is_long_hand(id: int) -> bool:
+	return id >= LHAND_XP and id <= LHAND_ZN
+
+
+static func is_elbow(id: int) -> bool:
+	return id >= ELBOW_XP and id <= ELBOW_ZN
+
+
+static func elbow_dir(id: int) -> Vector3:
+	## The way a Paper-Towel Elbow sends things out.
+	match id:
+		ELBOW_XP: return Vector3(1, 0, 0)
+		ELBOW_XN: return Vector3(-1, 0, 0)
+		ELBOW_ZP: return Vector3(0, 0, 1)
+		ELBOW_ZN: return Vector3(0, 0, -1)
+	return Vector3.ZERO
+
+
+static func elbow_block(dir: Vector3) -> int:
+	if absf(dir.x) >= absf(dir.z):
+		return ELBOW_XP if dir.x >= 0.0 else ELBOW_XN
+	return ELBOW_ZP if dir.z >= 0.0 else ELBOW_ZN
+
+
+static func is_strip(id: int) -> bool:
+	## A thin piece lying on the floor of its own, open cell: a conveyor belt,
+	## a Paper-Towel Elbow or a Pinwheel. Only its bottom BELT_H is solid.
+	return is_conveyor(id) or is_elbow(id) or id == PINWHEEL
+
+
 static func is_rube(id: int) -> bool:
 	## The transport gizmos RubeSystem runs: Desk Fan, Scissor Grabber, Sticky
 	## Hand, Binder-Clip Catapult.
-	return (id >= FAN_XP and id <= HAND_ZN) or is_catapult(id)
+	return (id >= FAN_XP and id <= HAND_ZN) or is_catapult(id) or is_long_hand(id)
 
 
 static func rube_kind(id: int) -> String:
 	if is_catapult(id):
 		return "catapult"
+	if is_long_hand(id):
+		return "longhand"
 	return "fan" if is_fan(id) else ("grabber" if is_grabber(id) else ("stickyhand" if is_hand(id) else ""))
 
 
@@ -259,6 +306,7 @@ static func _rube_first(kind: String) -> int:
 		"fan": return FAN_XP
 		"grabber": return GRAB_XP
 		"catapult": return CLIP_XP
+		"longhand": return LHAND_XP
 	return HAND_XP
 
 
@@ -266,7 +314,7 @@ static func tapeable(id: int) -> bool:
 	## Gizmos Reinforcing Tape can go round: springs, angle and wall springs,
 	## belts, the transport gizmos (fan, grabber, sticky hand, catapult),
 	## clothesline pins and teleporter pads.
-	return id == SPRING or id == WALL_SPRING or is_angle_spring(id) or is_conveyor(id) or is_rube(id) \
+	return id == SPRING or id == WALL_SPRING or is_angle_spring(id) or is_strip(id) or is_rube(id) \
 		or id == ZIP_ANCHOR or is_teleporter(id)
 
 
@@ -446,6 +494,14 @@ static func rotate180(id: int) -> int:
 		CLIP_XN: return CLIP_XP
 		CLIP_ZP: return CLIP_ZN
 		CLIP_ZN: return CLIP_ZP
+		LHAND_XP: return LHAND_XN
+		LHAND_XN: return LHAND_XP
+		LHAND_ZP: return LHAND_ZN
+		LHAND_ZN: return LHAND_ZP
+		ELBOW_XP: return ELBOW_XN
+		ELBOW_XN: return ELBOW_XP
+		ELBOW_ZP: return ELBOW_ZN
+		ELBOW_ZN: return ELBOW_ZP
 		TRAP_BLUE: return TRAP_RED
 		GATE_BLUE: return GATE_RED
 		STICKY_BLUE: return STICKY_RED

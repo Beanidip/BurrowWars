@@ -93,6 +93,7 @@ class Pickup:
 	var moon_stall_n := 0      # ...and this many gizmos
 	var wall_cd := 0.0         # (authority) a wall spring just shoved it: not again for a moment
 	var skid := false          # (authority) thrown by an Angle Spring: brakes hard when it lands
+	var wheel := Vector3i(-9999, 0, 0)   # (authority) the Pinwheel it is crossing, once turned (one turn a visit)
 	# the transport gizmos (RubeSystem)
 	var rig := false           # (authority) a Scissor Grabber or Sticky Hand holds it: no physics, nobody collects it
 	var fan := Vector3i(-9999, 0, 0)   # (authority) the Desk Fan whose stream it is in
@@ -130,6 +131,7 @@ var _route_alert_t: Dictionary = {}   # team -> match time its next "by your bel
 var trap_owner: Dictionary = {}      # Vector3i -> team that placed the trap there
 var placed_team: Dictionary = {}     # Vector3i -> team of the player (not bot) who built the block there
 var dug_team: Dictionary = {}        # Vector3i -> team of the player (not bot) whose paws dug the cell open
+var pinwheel_flip: Dictionary = {}   # Vector3i -> true when a Pinwheel's next turn is to the right (it alternates)
 var gizmo_team: Dictionary = {}      # Vector3i -> team of the rat (player or bot) who built a spring / wall spring / conveyor there
 var reinforced: Dictionary = {}      # Vector3i -> team whose Reinforcing Tape is round the gizmo there
 var reinforced_ver := 0              # (bumped whenever `reinforced` changes, so TapeView redraws only then)
@@ -1421,6 +1423,49 @@ func _pickup_wall_springs(p: Pickup) -> void:
 		return
 
 
+func _strip_turn(p: Pickup, cell: Vector3i, id: int) -> void:
+	## Loose cheese crossing a Paper-Towel Elbow or a Pinwheel. When it reaches
+	## the middle of the square it is turned, keeping its speed (at least a
+	## belt's): an elbow sends it out the way it faces, every time; a Pinwheel
+	## turns it a quarter turn, left then right then left (one turn a visit),
+	## so one feed splits into two lanes. Before the middle it rolls on freely.
+	var hv := Vector2(p.vel.x, p.vel.z)
+	var mid := Vector2(cell.x + 0.5, cell.z + 0.5)
+	var rel := Vector2(p.pos.x, p.pos.z) - mid
+	var speed := hv.length()
+	if speed > 0.3 and rel.dot(hv / speed) < -0.05:
+		return   # (not at the middle yet)
+	var team := int(gizmo_team.get(cell, -1))
+	if Blocks.is_elbow(id):
+		var out := Blocks.elbow_dir(id)
+		var o2 := Vector2(out.x, out.z)
+		var s := maxf(speed, Config.CONVEYOR_SPEED)
+		if hv.dot(o2) < s - 0.01:
+			fx.emit("elbow_turn", p.pos, out)
+		p.vel.x = out.x * s
+		p.vel.z = out.z * s
+		if absf(out.x) > 0.5:
+			p.pos.z = cell.z + 0.5   # (centred in the tube's mouth)
+		else:
+			p.pos.x = cell.x + 0.5
+		CheeseExpress.touch(self, p, cell, team)
+		return
+	if p.wheel == cell or speed <= 0.3:
+		return   # (turned once this visit; or sitting still, with no way to turn)
+	var d := Vector2(signf(hv.x), 0.0) if absf(hv.x) >= absf(hv.y) else Vector2(0.0, signf(hv.y))
+	var right := bool(pinwheel_flip.get(cell, false))
+	var turned := Vector2(-d.y, d.x) if right else Vector2(d.y, -d.x)
+	pinwheel_flip[cell] = not right
+	var s2 := maxf(speed, Config.CONVEYOR_SPEED)
+	p.vel.x = turned.x * s2
+	p.vel.z = turned.y * s2
+	p.pos.x = mid.x
+	p.pos.z = mid.y
+	p.wheel = cell
+	fx.emit("pinwheel_spin", Vector3(cell) + Vector3(0.5, 0.5, 0.5), [cell, 1 if right else -1])
+	CheeseExpress.touch(self, p, cell, team)
+
+
 func _belt_magnet(p: Pickup, dt: float) -> bool:
 	## Loose cheese (plain or Moon) resting or rolling slowly within CHEESE_BELT_REACH of a
 	## conveyor belt in its own layer drifts sideways onto the nearest one, so a
@@ -1446,7 +1491,7 @@ func _belt_magnet(p: Pickup, dt: float) -> bool:
 			if dx == 0 and dz == 0:
 				continue
 			var c := Vector3i(floori(p.pos.x) + dx, layer, floori(p.pos.z) + dz)
-			if not world.is_belt(c):
+			if not world.is_belt(c) or not Blocks.is_conveyor(world.get_cell(c)):
 				continue
 			var near := Vector2(clampf(p.pos.x, c.x, c.x + 1.0), clampf(p.pos.z, c.z, c.z + 1.0))
 			var d := near.distance_to(Vector2(p.pos.x, p.pos.z))
@@ -1740,6 +1785,10 @@ func belt_line(cell: Vector3i, most := 16) -> Array:
 	return out
 
 
+## Thin floor strips (Blocks.is_strip): one can't be laid on top of another.
+const STRIPS := ["conveyor", "elbow", "pinwheel"]
+
+
 func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vector3.ZERO, reach := -1.0, replace := false,
 		into_gate := false) -> String:
 	## `dir` (optional) is the direction a conveyor should run; default is the
@@ -1771,6 +1820,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	var old := world.get_cell(cell)
 	if block == Blocks.HIGHWAY and Blocks.SOLID[world.get_cell(cell + Vector3i(0, -1, 0))] == 0:
 		return "A highway needs a floor to lie on"
+	if (g == "elbow" or g == "pinwheel") and Blocks.SOLID[world.get_cell(cell + Vector3i(0, -1, 0))] == 0:
+		return "%s needs a floor to lie on" % ClassDefs.GADGET_NAME[g]
 	if Blocks.is_paperweight(block) and Blocks.SOLID[world.get_cell(cell + Vector3i(0, 1, 0))] == 0:
 		return "A paperweight hangs from a ceiling: aim at the underside of a block"
 	if replace and not _is_floor_material(cell):
@@ -1804,7 +1855,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	paperweights.set_owner(cell, rat.id)
 	if g == "spring" or g == "highway" or g == "conveyor":
 		count(rat, "road")
-	if g == "spring" or g == "aspring" or g == "conveyor" or g == "wallspring" or RubeSystem.KINDS.has(g):
+	if g == "spring" or g == "aspring" or g == "conveyor" or g == "wallspring" or g == "elbow" or g == "pinwheel" or RubeSystem.KINDS.has(g):
 		gizmo_team[cell] = rat.team   # (Cheese Express: whose contraption it is)
 	if g == "conveyor":
 		var line := belt_line(cell)
@@ -1875,7 +1926,7 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	# A conveyor is a thin belt that lies ON the face you point at, like a
 	# highway (it used to be a full block laid into the floor). Pointing at a
 	# belt with one in hand never stacks another above it.
-	if g == "conveyor" and Blocks.is_conveyor(aimed_id) and normal.y == 1:
+	if STRIPS.has(g) and Blocks.is_strip(aimed_id) and normal.y == 1:
 		return "Space is occupied"
 	if RubeSystem.KINDS.has(g):
 		# a Desk Fan, Scissor Grabber or Sticky Hand faces out from a wall, or
@@ -3164,7 +3215,9 @@ func _step_pickups(dt: float) -> void:
 				var under := belt_c if belt_c.y >= 0 else Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
 				np.y = p.pos.y if world.has_micro(under) else world.top_of(under) + 0.15
 				p.vel.y = 0.0
-				if Blocks.is_conveyor(below):
+				if Blocks.is_elbow(below) or below == Blocks.PINWHEEL:
+					_strip_turn(p, under, below)   # (a Paper-Towel Elbow or a Pinwheel steers it, keeping its speed)
+				elif Blocks.is_conveyor(below):
 					# a belt brings it up to the belt's speed: real momentum, kept
 					# as it rolls off the end (and a long way, onto ice)
 					var hv := Vector2(p.vel.x, p.vel.z)
@@ -3174,6 +3227,7 @@ func _step_pickups(dt: float) -> void:
 					p.vel.z = hv.y
 					CheeseExpress.touch_belt(self, p, under, int(gizmo_team.get(under, -1)))
 				else:
+					p.wheel = Vector3i(-9999, 0, 0)
 					var grip := Config.ICE_GLIDE if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end, as rats do
 					if p.skid and below != Blocks.ICE:
 						grip = maxf(grip, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid, like rats

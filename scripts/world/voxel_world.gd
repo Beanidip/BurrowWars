@@ -241,7 +241,7 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float, solid_only := false
 		if i > 0:
 			var id := get_cell(cell)
 			var hit := (Blocks.SOLID[id] == 1 or (not gates.is_empty() and gates.has(cell))) if solid_only else (Blocks.TARGETABLE[id] == 1)
-			if hit and Blocks.is_conveyor(id) and not gates.has(cell):
+			if hit and Blocks.is_strip(id) and not gates.has(cell):
 				# a belt is only the thin strip on its cell's floor: the ray has
 				# to dip into it (a little slack, so it is easy to point at)
 				var y_in := origin.y + d.y * t
@@ -367,7 +367,7 @@ func top_of(c: Vector3i) -> float:
 func is_belt(c: Vector3i) -> bool:
 	## A thin conveyor belt lying in cell c (a conveyor inside a team gate is
 	## the gate's top instead: that cell is a full block).
-	return Blocks.is_conveyor(get_cell(c)) and not (not gates.is_empty() and gates.has(c))
+	return Blocks.is_strip(get_cell(c)) and not (not gates.is_empty() and gates.has(c))
 
 
 func belt_under(p: Vector3, slack := 0.06) -> Vector3i:
@@ -386,7 +386,7 @@ func solid_point(p: Vector3) -> bool:
 	if Blocks.SOLID[id] == 0:
 		if not gates.is_empty() and gates.has(c):
 			return true   # a gate holding a ladder or highway is still a wall to loose things
-		return Blocks.is_conveyor(id) and p.y - float(c.y) < Blocks.BELT_H   # (a belt: only the thin strip on the cell's floor)
+		return Blocks.is_strip(id) and p.y - float(c.y) < Blocks.BELT_H   # (a belt, elbow or pinwheel: only the thin strip on the cell's floor)
 	if not has_micro(c):
 		return true
 	var mx := clampi(int((p.x - c.x) * M), 0, M - 1)
@@ -442,7 +442,7 @@ func raycast_micro(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary
 			var id := get_cell(c)
 			if Blocks.TARGETABLE[id] == 1:
 				var mv := g - c * M
-				if Blocks.is_conveyor(id) and mv.y > 0 and not gates.has(c):
+				if Blocks.is_strip(id) and mv.y > 0 and not gates.has(c):
 					pass   # (a belt: only the bottom layer of its cell)
 				elif not has_micro(c) or (micro[c] as PackedByteArray)[mv.x + M * (mv.z + M * mv.y)] != 0:
 					if normal != Vector3i.ZERO:

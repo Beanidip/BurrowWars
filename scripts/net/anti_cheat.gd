@@ -291,7 +291,7 @@ func _momentum_near(rat: Rat, pos: Vector3) -> bool:
 		for dz in range(-1, 2):
 			for dx in range(-1, 2):
 				var id := w.get_cell(f + Vector3i(dx, dy, dz))
-				if Blocks.is_conveyor(id) or id == Blocks.HIGHWAY or id == Blocks.ICE or id == Blocks.CANNON:
+				if Blocks.is_conveyor(id) or Blocks.is_elbow(id) or id == Blocks.HIGHWAY or id == Blocks.ICE or id == Blocks.CANNON:
 					return true
 	return false
 

@@ -31,12 +31,12 @@ const GHOST_ID := -999
 static func is_mover(id: int) -> bool:
 	## Does a block of this id move rats, mobs or cheese (a gizmo with a path)?
 	return id == Blocks.SPRING or id == Blocks.WALL_SPRING or Blocks.is_angle_spring(id) \
-		or Blocks.is_conveyor(id) or Blocks.is_rube(id)
+		or Blocks.is_conveyor(id) or Blocks.is_rube(id) or Blocks.is_elbow(id)
 
 
 static func has_preview(gadget: String) -> bool:
 	## Gadgets in hand that get a placing preview (the cannon's arc shows while you aim it).
-	return gadget in ["spring", "aspring", "wallspring", "conveyor", "fan", "grabber", "stickyhand", "catapult"]
+	return gadget in ["spring", "aspring", "wallspring", "conveyor", "fan", "grabber", "stickyhand", "catapult", "longhand", "elbow"]
 
 
 # ---------------------------------------------------------------- paths
@@ -87,6 +87,21 @@ static func path_for(m: Match, cell: Vector3i, team := 0) -> Dictionary:
 		var pts := ghost_run(m, seat + Vector3(0, 0.05, 0), v, 0.25, Vector3.ZERO, team, false, true)
 		var dot: Variant = cheese_run(m, seat + Vector3(0, 0.3, 0), v)
 		return {"lines": [pts], "cheese": _far_dot(pts, dot), "end": true}
+	if Blocks.is_elbow(id):
+		# whatever rolls on comes out this way, at its own speed
+		var out := Vector3(Blocks.elbow_dir(id))
+		var mid := Vector3(cell) + Vector3(0.5, Blocks.BELT_H + 0.05, 0.5)
+		return {"lines": [PackedVector3Array([mid, mid + out * 1.1])], "cheese": null, "end": false}
+	if Blocks.is_long_hand(id):
+		# set down at its front, moving the way it faces: where that cheese comes to rest
+		var d := Vector3(Blocks.rube_dir(id))
+		var put := RubeSystem.long_put_point(cell, Blocks.rube_dir(id))
+		var land: Variant = cheese_run(m, put, d * Config.LONG_HAND_PUT + Vector3(0, Config.LONG_HAND_PUT_UP, 0))
+		var mid := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
+		var lines: Array = [_curve(mid + d * 0.4, put, 0.3)]
+		if land != null:
+			lines[0] = _curve(put, Vector3(land), 0.5)
+		return {"lines": lines, "cheese": null, "end": land != null}
 	if Blocks.is_grabber(id) or Blocks.is_hand(id):
 		var d := Blocks.rube_dir(id)
 		var zone := RubeSystem.zone_box(cell, d)

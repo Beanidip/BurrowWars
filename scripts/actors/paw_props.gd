@@ -32,7 +32,7 @@ const KIND := {
 	"scrap_sentry": "sentry", "glue_sentry": "glue_sentry", "stapler_sentry": "stapler",
 	"paperweight": "paperweight", "whiteout": "whiteout",
 	"fan": "fan", "grabber": "grabber", "stickyhand": "stickyhand", "catapult": "catapult",
-	"zipline": "zipline", "tape": "tape",
+	"zipline": "zipline", "tape": "tape", "elbow": "elbow", "pinwheel": "pinwheel", "longhand": "longhand",
 	# gear (Tab / X): shown in the LEFT paw while worn (ViewModel), and in the Showroom
 	"jetpack": "jetpack", "bubbles": "bubbles", "magnet": "magnet", "shroombag": "shroombag",
 	"gloves": "gloves", "glider": "glider", "shield": "shield",
@@ -83,6 +83,9 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"grabber": _grabber(root)
 		"stickyhand": _stickyhand(root)
 		"catapult": _model(root, Blocks.CLIP_ZN)
+		"elbow": _model(root, Blocks.ELBOW_ZN)
+		"pinwheel": _model(root, Blocks.PINWHEEL)
+		"longhand": _model(root, Blocks.LHAND_ZN)
 		"tape": _tape(root)
 		"wallspring": _model(root, Blocks.WALL_SPRING)
 		"tnt": _tnt(root, c)
