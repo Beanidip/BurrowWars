@@ -1835,6 +1835,26 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	return try_place_gadget(rat, aimed + normal, g, dir)
 
 
+func try_place_pinned(rat: Rat, cell: Vector3i, facing: Vector3) -> String:
+	## Right click with a pinned ghost: build the mover gizmo in hand in the
+	## ghost's own cell, facing its way. The player may have walked round to
+	## watch it, so the reach is longer (Config.GHOST_PIN_REACH); every other
+	## rule is try_place_gadget's.
+	if remote != null:
+		return remote.act("try_place_pinned", [cell, facing])
+	var g := rat.equipped
+	if not GizmoArcs.has_preview(g):
+		return "Pin a ghost with a spring, belt, fan, grabber, hand or catapult in hand"
+	if not facing.is_finite() or not VoxelWorld.in_bounds(cell):
+		return "Can't build there"
+	var f := facing.round()
+	if absf(f.x) + absf(f.y) + absf(f.z) != 1.0 or f.y < 0.0 or (f.y > 0.0 and g != "fan"):
+		return "Can't face that way"
+	if world.get_cell(cell) != Blocks.AIR:
+		return "Space is occupied"
+	return try_place_gadget(rat, cell, g, f, Config.GHOST_PIN_REACH)
+
+
 func tape_team(cell: Vector3i) -> int:
 	## Whose gizmo this is, for Reinforcing Tape: a team, -1 for nobody's (an
 	## Abandoned Gizmo, or one built into the map), -2 for no gizmo at all.

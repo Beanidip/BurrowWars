@@ -375,6 +375,7 @@ button list.
 | Flip to the previous / next item in the pocket | Q / E (or the pocket's number again) | D-pad Left / Right |
 | Class ability 1 / 2 | T / X | D-pad Up / Down |
 | **Gizmo paths** on / off: rainbow chalk showing where every spring, angle spring, wall spring, belt, cannon, fan, grabber and sticky hand near you sends a rat, a mob or a cheese (also Settings > Show gizmo paths). A gizmo in hand always shows its path, brighter, before you place it | R | hold View (a tap still opens the Workshop) |
+| **Pin a ghost preview** with a spring, angle spring, wall spring, conveyor, fan, grabber, sticky hand or catapult in hand: a see-through gizmo stays where you clicked (nothing spent), a ghost cheese loops through it every 1.5 s and a gold square marks where it lands. Walk round to look, then **place** builds it there (from up to 10 blocks off). Click it again to let it go. Near where a placed gizmo lands, the pin snaps onto that tile | Left mouse (Right mouse builds it, C turns it) | RT (LT builds it, Y turns it) |
 | Use or toggle your gear | Tab | X (when not aiming right at a machine) |
 | Tool settings (paint colours; turn / mirror / flip a blueprint) | C | Y (with the Colour Brush or Pantograph in hand) |
 

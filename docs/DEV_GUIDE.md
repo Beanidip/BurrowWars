@@ -336,7 +336,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 28) whenever the wire format or block ids change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 29) whenever the wire format or block ids change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `tp`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
 - `tools/make_paper_theme.tscn` regenerates `assets/ui/paper_office_theme.tres` from
@@ -940,6 +940,24 @@ gizmo, violet where it lands).
 - **Toggle:** action `gizmo_paths` (R); on a controller hold View for `Hud.BACK_HOLD` (0.4 s; a
   tap still opens the Workshop on release); Settings > Show gizmo paths. `Hud.toggle_gizmo_paths`
   flips and saves Config and shows the hand note "Gizmo paths: on / off".
+- **Pinned ghost previews:** with a mover gizmo in hand (`GizmoArcs.has_preview`: spring, angle
+  spring, wall spring, conveyor, fan, grabber, sticky hand, catapult) left click / RT pins a
+  see-through ghost instead of digging (`PlayerController.pin`, client-side only:
+  `{gadget, cell, facing, block, incoming}`). It is placed as `_place_candidate()` (the same rule
+  as `try_use_equipped`), or snaps onto the nearest landing tile of a placed gizmo within
+  `Config.GHOST_SNAP` (`GizmoArcs.snap_to_landing` / `landings`), facing the way things arrive.
+  It stays put while you walk round it; C / Y turns it a quarter (`turn_pin`; not for springs and
+  wall springs); left click on it, on the sky, another pocket, its cell filling or walking past
+  `GHOST_KEEP` lets it go (`_check_pin`). An enemy rat or machine in bonk range still gets bonked
+  (`_foe_ahead`). Right click / LT builds it through `Match.try_place_pinned(rat, cell, facing)`
+  (net act `try_place_pinned`, `Net.PROTOCOL` 29): the normal `try_place_gadget` rules with reach
+  `GHOST_PIN_REACH` (10 blocks) instead of 6. The view draws it with `pin_material` (unshaded,
+  vertex colour, depth-tested, warmed in `_warm_shaders`): the gizmo's own `GizmoModels` boxes
+  (`ghost_mesh`, cached per id) at 45% alpha, the rat path blue, the cheese path gold with `>`
+  chevrons (`GizmoArcs.ghost_cheese_preview` / `cheese_line`), a gold 1 x 1 square and plumb line
+  where the cheese lands, and one pooled ghost-cheese ball that runs the loop (in along the
+  snapped path or a short drop, onto the gizmo, out) every `GHOST_LOOP` (1.5 s), fading at the
+  ends, while the ghost gizmo squashes and pops as it arrives. Test `ghost_pin`.
 - A cannon you are aiming keeps its own dots (`ContraptionView`, `SiegeSystem.predict`); the
   chalk only marks placed cannons. Highways, ladders and zip-lines draw nothing (a highway only
   speeds a running rat; a clothesline is its own line).

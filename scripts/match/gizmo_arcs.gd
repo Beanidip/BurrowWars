@@ -144,6 +144,122 @@ static func preview(m: Match, cell: Vector3i, block: int, team := 0) -> Dictiona
 	return out
 
 
+static func snap_to_landing(m: Match, at: Vector3, within: float, team := 0, scan := 12) -> Dictionary:
+	## Where a placed gizmo near `at` sends things: the landing tile nearest
+	## `at` (within `within` blocks), for a pinned ghost to snap onto. Returns
+	## {"cell": the air cell sitting on the landing face, "dir": the way things
+	## arrive there, "incoming": the last stretch of that path} or {}.
+	var best := {}
+	var best_d := within
+	var c0 := Vector3i(at.floor())
+	for y in range(maxi(1, c0.y - scan), mini(VoxelWorld.SY, c0.y + scan + 1)):
+		for z in range(maxi(0, c0.z - scan), mini(VoxelWorld.SZ, c0.z + scan + 1)):
+			for x in range(maxi(0, c0.x - scan), mini(VoxelWorld.SX, c0.x + scan + 1)):
+				var c := Vector3i(x, y, z)
+				if not is_mover(m.world.get_cell(c)):
+					continue
+				var res := path_for(m, c, team)
+				for land: Dictionary in landings(res):
+					var p: Vector3 = land["point"]
+					var d := p.distance_to(at)
+					if d < best_d:
+						best_d = d
+						best = {"cell": Vector3i((p + Vector3(0, 0.05, 0)).floor()), "dir": land["dir"], "incoming": land["incoming"]}
+	return best
+
+
+static func landings(res: Dictionary) -> Array:
+	## The places a path ends on a floor: the cheese's landing and the end of
+	## a landing line, each {"point", "dir" (arriving), "incoming" (its last
+	## few points)}.
+	var out: Array = []
+	if res.is_empty():
+		return out
+	var lines: Array = res["lines"]
+	var first: PackedVector3Array = lines[0] if not lines.is_empty() else PackedVector3Array()
+	if bool(res.get("end", false)) and first.size() >= 2:
+		out.append(_landing(first, first[first.size() - 1] - Vector3(0, LIFT, 0)))
+	if res.get("cheese") != null:
+		out.append(_landing(first, res["cheese"] as Vector3))
+	return out
+
+
+static func _landing(line: PackedVector3Array, point: Vector3) -> Dictionary:
+	var tail := PackedVector3Array()
+	for i in range(maxi(0, line.size() - 6), line.size()):
+		tail.append(line[i])
+	var dir := Vector3.ZERO
+	if tail.size() >= 2:
+		dir = (tail[tail.size() - 1] - tail[0]).normalized()
+	if tail.size() >= 1:
+		tail[tail.size() - 1] = point + Vector3(0, 0.25, 0)   # (it arrives at the landing itself)
+	return {"point": point, "dir": dir, "incoming": tail}
+
+
+static func cheese_line(m: Match, start: Vector3, vel: Vector3) -> PackedVector3Array:
+	## cheese_run's flight as points (a point every RECORD_EVERY ticks), for
+	## the pinned ghost's cheese to follow; ends where it comes to rest.
+	var pts := PackedVector3Array([start])
+	var p := start
+	var v := vel
+	var t := 0.0
+	var gr := m.loose_gravity()
+	var k := 0
+	while t < MAX_TIME:
+		v.y = maxf(v.y - gr * STEP, -Config.MAX_FALL_SPEED)
+		var np := p + v * STEP
+		if v.y > 0.0 and m.world.solid_point(Vector3(p.x, np.y, p.z)):
+			np.y = p.y
+			v.y = 0.0
+		if v.y <= 0.0 and m.world.solid_point(Vector3(p.x, np.y - 0.15, p.z)):
+			pts.append(Vector3(p.x, np.y, p.z))
+			return pts
+		if m.world.solid_point(Vector3(np.x, np.y, p.z)):
+			np.x = p.x
+			v.x = 0.0
+		if m.world.solid_point(Vector3(np.x, np.y, np.z)):
+			np.z = p.z
+			v.z = 0.0
+		p = np
+		t += STEP
+		k += 1
+		if k % RECORD_EVERY == 0:
+			pts.append(p)
+		if p.y < 1.0 or not VoxelWorld.in_bounds(Vector3i(p.floor())):
+			break
+	return pts
+
+
+static func ghost_cheese(m: Match, cell: Vector3i, team := 0) -> PackedVector3Array:
+	## Where a cheese dropped onto the gizmo in `cell` goes: the points of its
+	## run out of the gizmo (empty when the gizmo only moves rats). Used by the
+	## pinned ghost's looping cheese.
+	var id := m.world.get_cell(cell)
+	var top := Vector3(cell) + Vector3(0.5, 1.0, 0.5)
+	if id == Blocks.SPRING:
+		return cheese_line(m, top + Vector3(0, 0.15, 0), Vector3(0, Rat.spring_launch(-4.0, 0.0, m.spring_scale()), 0))
+	if Blocks.is_angle_spring(id):
+		return cheese_line(m, top + Vector3(0, 0.15, 0), Rat.angle_launch(Blocks.angle_spring_dir(id), Vector3.ZERO, _super(m)))
+	if Blocks.is_catapult(id):
+		return cheese_line(m, RubeSystem.clip_seat(cell) + Vector3(0, 0.3, 0), m.rube.clip_launch(Blocks.rube_dir(id)))
+	var res := path_for(m, cell, team)
+	if res.is_empty() or (res["lines"] as Array).is_empty():
+		return PackedVector3Array()
+	return (res["lines"] as Array)[0]   # (a belt, a fan, a grabber, a hand, a wall spring: it rides the path)
+
+
+static func ghost_cheese_preview(m: Match, cell: Vector3i, block: int, team := 0) -> PackedVector3Array:
+	## ghost_cheese as if `block` were in `cell` (the pinned ghost isn't built).
+	if not VoxelWorld.in_bounds(cell) or not is_mover(block):
+		return PackedVector3Array()
+	var i := cell.x + VoxelWorld.SX * (cell.z + VoxelWorld.SZ * cell.y)
+	var old := m.world.data[i]
+	m.world.data[i] = block
+	var out := ghost_cheese(m, cell, team)
+	m.world.data[i] = old
+	return out
+
+
 # ---------------------------------------------------------------- the ghosts
 
 static func ghost_run(m: Match, start: Vector3, vel: Vector3, knock: float, steer: Vector3, team: int,

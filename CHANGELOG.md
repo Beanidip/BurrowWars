@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased - pinned ghost previews (`a2-sauce`, 2026-12-15)
+- Left click with a spring, angle spring, wall spring, conveyor, desk fan, scissor grabber,
+  sticky hand or binder-clip catapult in hand now pins a see-through ghost of it where it would
+  go (nothing spent, nothing built; an enemy in your face still gets bonked). Walk round it: a
+  ghost cheese drops onto it every 1.5 s, the gizmo squashes and pops, and the cheese flies out
+  along a gold path with >>> chevrons to a gold square (with a plumb line) where it lands; the
+  rat's path shows in blue. C / Y turns it. Right click / LT builds it there, from up to 10
+  blocks away (the server checks). Click the ghost again, look at the sky or switch items to let
+  it go. A pin near where a placed gizmo lands snaps onto that tile and faces the way things
+  arrive, for chaining contraptions.
+- Network protocol 29 (new `try_place_pinned` action).
+
 ## Unreleased - printer-style pass, gear (`feat/printer-style-pass`, 2026-12-13)
 - Drop-in placement: placed blocks, gizmos, Builder patches and machines fall a third of a block
   into place, land with a cardboard THOCK, squash and settle with a puff of chalk dust (under

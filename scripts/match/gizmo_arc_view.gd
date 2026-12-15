@@ -52,6 +52,23 @@ var _edits := 0                # blocks changed so far (any change re-works the 
 var _cannons: Array = []       # [path dict, ...] for the cannons in range
 var _cannon_cache: Dictionary = {}   # machine uid -> [its aim and the world's edit count, its path]
 var _teles: Array = []
+# the pinned ghost (PlayerController.pin): a see-through gizmo, a ghost cheese
+# looping through it every Config.GHOST_LOOP s, gold cheese path with chevrons,
+# a blue rat path and a gold landing square. One of each node, reused.
+const PIN_GOLD := Color(1.0, 0.78, 0.12)
+const PIN_BLUE := Color(0.36, 0.62, 1.0)
+const PIN_CHEVRON_EVERY := 0.9   # blocks between >>> marks on the cheese path
+var _pin_lines: MeshInstance3D
+var _pin_gizmo: MeshInstance3D
+var _pin_cheese: MeshInstance3D
+var _pin_key := ""
+var _pin_run := PackedVector3Array()   # the ghost cheese's loop: in, onto the gizmo, out
+var _pin_len := PackedFloat32Array()   # distance along _pin_run to each point
+var _pin_hit := 0.0                    # share of the loop at which it reaches the gizmo
+var _pin_t := 0.0
+var _pin_pump := 0.0                   # >0: the gizmo is mid-actuation (s left)
+var pin_loops := 0                     # loops played (tests)
+static var _ghost_meshes: Dictionary = {}
 
 
 static func material() -> ShaderMaterial:
@@ -73,6 +90,39 @@ func _ready() -> void:
 		mi.top_level = true
 		add_child(mi)
 	m.world.block_changed.connect(_on_block_changed)
+	_pin_lines = MeshInstance3D.new()
+	_pin_lines.name = "Pinned ghost path"
+	_pin_lines.material_override = pin_material(1.0)
+	_pin_gizmo = MeshInstance3D.new()
+	_pin_gizmo.name = "Pinned ghost gizmo"
+	_pin_gizmo.material_override = pin_material(0.45)
+	_pin_cheese = MeshInstance3D.new()
+	_pin_cheese.name = "Ghost cheese"
+	var ball := SphereMesh.new()
+	ball.radius = 0.17
+	ball.height = 0.3
+	ball.radial_segments = 8
+	ball.rings = 4
+	_pin_cheese.mesh = ball
+	_pin_cheese.material_override = pin_material(0.75, PIN_GOLD)
+	for mi: MeshInstance3D in [_pin_lines, _pin_gizmo, _pin_cheese]:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.top_level = true
+		mi.visible = false
+		add_child(mi)
+
+
+static func pin_material(alpha: float, tint := Color.WHITE) -> StandardMaterial3D:
+	## Flat, unlit, see-through and depth-tested (hidden by terrain in front
+	## of it): the pinned ghost's chalk, gizmo and cheese. Vertex colours carry
+	## the gold / blue; `tint` and `alpha` multiply them.
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(tint, alpha)
+	return mat
 
 
 func _exit_tree() -> void:
@@ -94,6 +144,7 @@ func _eye() -> Vector3:
 
 func _process(dt: float) -> void:
 	_draw_preview()
+	_animate_pin(dt)
 	var is_on := on()
 	if is_on != _was_on:
 		_was_on = is_on
@@ -268,6 +319,17 @@ func _refresh_cannons_and_printers() -> void:
 # ---------------------------------------------------------------- the preview
 
 func _draw_preview() -> void:
+	var pinned := bool(preview.get("pinned", false))
+	if not pinned and _pin_key != "":
+		_pin_key = ""
+		for mi: MeshInstance3D in [_pin_lines, _pin_gizmo, _pin_cheese]:
+			mi.visible = false
+	if pinned:
+		if _live_key != "":
+			_live_key = ""
+			_live.mesh = null
+		_draw_pinned()
+		return
 	if preview.is_empty():
 		if _live_key != "":
 			_live_key = ""
@@ -283,6 +345,184 @@ func _draw_preview() -> void:
 	if not res.is_empty():
 		_add_path(st, res, WIDE, STRONG)
 	_live.mesh = _end(st)
+
+
+func _draw_pinned() -> void:
+	## Built again only when the ghost moves or turns, or the world changes.
+	var cell: Vector3i = preview["cell"]
+	var block := int(preview["block"])
+	var key := "%s:%d:%d" % [cell, block, _edits]
+	if key == _pin_key:
+		return
+	var restart := _pin_key == "" or not _pin_key.begins_with(str(cell))
+	_pin_key = key
+	var team := _team()
+	var res := GizmoArcs.preview(m, cell, block, team)
+	var out := GizmoArcs.ghost_cheese_preview(m, cell, block, team)
+	var inc: PackedVector3Array = preview.get("incoming", PackedVector3Array())
+	_pin_lines.mesh = _build_pin(res, out, inc)
+	_pin_lines.visible = _pin_lines.mesh != null
+	_pin_gizmo.mesh = ghost_mesh(block)
+	_pin_gizmo.position = Vector3(cell) + Vector3(0.5, 0.0, 0.5)
+	_pin_gizmo.visible = true
+	# the ghost cheese's loop: down the incoming path (or a short drop from
+	# above), onto the gizmo, then out along where a cheese would go
+	var top := Vector3(cell) + Vector3(0.5, 1.15, 0.5)
+	var run := PackedVector3Array()
+	if inc.size() >= 2:
+		run.append_array(inc)
+	else:
+		run.append(top + Vector3(0, 1.3, 0))
+	run.append(top)
+	var hit_i := run.size() - 1
+	for p: Vector3 in out:
+		run.append(p + Vector3(0, 0.15, 0))
+	_pin_run = run
+	_pin_len = PackedFloat32Array([0.0])
+	for i in range(1, run.size()):
+		_pin_len.append(_pin_len[i - 1] + run[i].distance_to(run[i - 1]))
+	var total := maxf(_pin_len[_pin_len.size() - 1], 0.001)
+	_pin_hit = _pin_len[hit_i] / total
+	if restart:
+		_pin_t = 0.0
+
+
+func _animate_pin(dt: float) -> void:
+	## One run every Config.GHOST_LOOP s at an even pace along the loop; it
+	## fades in and out at the ends (well under 1 Hz) and the gizmo squashes
+	## and pops as the cheese reaches it.
+	if _pin_key == "" or _pin_run.size() < 2:
+		_pin_cheese.visible = false
+		return
+	var was := _pin_t
+	_pin_t += dt / Config.GHOST_LOOP
+	if _pin_t >= 1.0:
+		_pin_t = fmod(_pin_t, 1.0)
+		was = 0.0
+		pin_loops += 1
+	if was < _pin_hit and _pin_t >= _pin_hit:
+		_pin_pump = 0.3
+	var total := _pin_len[_pin_len.size() - 1]
+	var d := _pin_t * total
+	var i := 1
+	while i < _pin_len.size() - 1 and _pin_len[i] < d:
+		i += 1
+	var seg := maxf(_pin_len[i] - _pin_len[i - 1], 0.0001)
+	_pin_cheese.position = _pin_run[i - 1].lerp(_pin_run[i], clampf((d - _pin_len[i - 1]) / seg, 0.0, 1.0))
+	var fade := clampf(minf(_pin_t, 1.0 - _pin_t) / 0.12, 0.0, 1.0)
+	(_pin_cheese.material_override as StandardMaterial3D).albedo_color.a = 0.75 * fade
+	_pin_cheese.visible = true
+	# the actuation: squash on contact, pop up tall, settle (three beats in 0.3 s)
+	var s := Vector3.ONE
+	if _pin_pump > 0.0:
+		_pin_pump = maxf(0.0, _pin_pump - dt)
+		var k := 1.0 - _pin_pump / 0.3
+		var y := 1.0 - 0.3 * sin(k * PI * 2.0) * (1.0 - k)
+		s = Vector3(1.0 + (1.0 - y) * 0.5, y, 1.0 + (1.0 - y) * 0.5)
+	_pin_gizmo.scale = s
+
+
+static func ghost_mesh(id: int) -> ArrayMesh:
+	## The gizmo's own craft model (GizmoModels, the chunk mesher's boxes) as
+	## one small mesh centred on x / z, cached per block id.
+	if _ghost_meshes.has(id):
+		return _ghost_meshes[id]
+	var parts: Array = GizmoModels.boxes(id)
+	var v := PackedVector3Array()
+	var col := PackedColorArray()
+	var off := Vector3(-0.5, 0.0, -0.5)
+	if parts.is_empty():
+		ChunkMesher._box(v, col, off, off + Vector3.ONE, Blocks.COLOR[id])
+	for bx: Array in parts:
+		ChunkMesher._box(v, col, off + (bx[0] as Vector3), off + (bx[1] as Vector3), bx[2])
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_COLOR] = col
+	var mesh := ArrayMesh.new()
+	if not v.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_ghost_meshes[id] = mesh
+	return mesh
+
+
+func _build_pin(res: Dictionary, out: PackedVector3Array, inc: PackedVector3Array) -> ArrayMesh:
+	## Gold for the cheese (its incoming stretch fainter, >>> marks along it),
+	## blue for the rat, a gold square on the face it lands on with a plumb line.
+	var st := _begin()
+	if not res.is_empty():
+		for line: PackedVector3Array in res["lines"]:
+			if line.size() >= 2:
+				_band(st, line, 0.09, Color(PIN_BLUE, 0.5))
+	if inc.size() >= 2:
+		_band(st, inc, 0.1, Color(PIN_GOLD, 0.45))
+	if out.size() >= 2:
+		var raised := PackedVector3Array()
+		for p: Vector3 in out:
+			raised.append(p + Vector3(0, 0.15, 0))
+		_band(st, raised, 0.13, Color(PIN_GOLD, 0.9))
+		_chevrons(st, raised)
+		var end := out[out.size() - 1]
+		if m.world.solid_point(end - Vector3(0, 0.3, 0)):
+			_stamp(st, end)
+	return _end(st)
+
+
+func _band(st: SurfaceTool, line: PackedVector3Array, width: float, col: Color) -> void:
+	## Two crossed strips along the line, in one colour (reads from any side).
+	for i in range(1, line.size()):
+		var a := line[i - 1]
+		var b := line[i]
+		if a.distance_to(b) < 0.001:
+			continue
+		var d := (b - a).normalized()
+		var side := d.cross(Vector3.UP)
+		side = side.normalized() if side.length() > 0.2 else Vector3.RIGHT
+		var up := side.cross(d).normalized()
+		for w: Vector3 in [side * width * 0.5, up * width * 0.5]:
+			_quad(st, a - w, b - w, b + w, a + w, Vector2.ZERO, Vector2.ONE, col, Vector2.ZERO)
+
+
+func _chevrons(st: SurfaceTool, line: PackedVector3Array) -> void:
+	## A small > every PIN_CHEVRON_EVERY blocks, pointing the way it goes.
+	var run := 0.0
+	var next := PIN_CHEVRON_EVERY * 0.5
+	for i in range(1, line.size()):
+		var a := line[i - 1]
+		var b := line[i]
+		var l := a.distance_to(b)
+		while l > 0.001 and run + l >= next:
+			var p := a.lerp(b, (next - run) / l)
+			var d := (b - a) / l
+			var side := d.cross(Vector3.UP)
+			side = side.normalized() if side.length() > 0.2 else Vector3.RIGHT
+			var tip := p + d * 0.12
+			for s: float in [-1.0, 1.0]:
+				var tail := p - d * 0.1 + side * 0.14 * s
+				var w := (tip - tail).cross(d.cross(side)).normalized() * 0.03
+				_quad(st, tail - w, tip - w, tip + w, tail + w, Vector2.ZERO, Vector2.ONE, Color(PIN_GOLD, 1.0), Vector2.ZERO)
+			next += PIN_CHEVRON_EVERY
+		run += l
+
+
+func _stamp(st: SurfaceTool, at: Vector3) -> void:
+	## The 1 x 1 gold square on the face the cheese lands on, and a thin
+	## plumb line up from it (where to look for it from afar).
+	var c := Vector3i((at + Vector3(0, 0.05, 0)).floor())
+	var y := m.world.top_of(c + Vector3i.DOWN) + 0.02 if Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] == 1 else at.y + 0.02
+	var lo := Vector3(c.x, y, c.z)
+	var w := 0.07
+	var gold := Color(PIN_GOLD, 0.95)
+	var corners := [lo, lo + Vector3(1, 0, 0), lo + Vector3(1, 0, 1), lo + Vector3(0, 0, 1)]
+	for k in 4:
+		var a: Vector3 = corners[k]
+		var b: Vector3 = corners[(k + 1) % 4]
+		var inward := ((lo + Vector3(0.5, 0, 0.5)) - (a + b) * 0.5).normalized() * w
+		_quad(st, a, b, b + inward, a + inward, Vector2.ZERO, Vector2.ONE, gold, Vector2.ZERO)
+	var mid := lo + Vector3(0.5, 0, 0.5)
+	for s: Vector3 in [Vector3(0.015, 0, 0), Vector3(0, 0, 0.015)]:
+		_quad(st, mid - s, mid + s, mid + s + Vector3(0, 1.4, 0), mid - s + Vector3(0, 1.4, 0),
+			Vector2.ZERO, Vector2.ONE, Color(PIN_GOLD, 0.45), Vector2.ZERO)
 
 
 # ---------------------------------------------------------------- the mesh

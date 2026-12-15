@@ -91,6 +91,10 @@ var blueprint: Blueprint
 var paste_error := ""
 
 var edge_dir := Vector3.ZERO   # world direction of the bright edge of the target square
+## The pinned ghost gizmo (left click with a mover gizmo in hand): client-side
+## only, nothing is placed until right click. {"gadget", "cell", "facing",
+## "block", "incoming" (the last stretch of a path it snapped onto, or empty)}.
+var pin: Dictionary = {}
 
 var _highlight: Node3D
 var _edges: Array[MeshInstance3D] = []   # +X, -X, +Y, -Y in the square's own plane
@@ -318,6 +322,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _gear_key == "place":
 			_gear_key = ""
 		_secondary_release()
+	elif event.is_action_pressed("tool_config") and pin_turnable():
+		turn_pin()
 	elif event.is_action_pressed("tool_config") and not (pad and not tool_settings_in_hand()):
 		config_requested.emit()   # (on a controller Y is also the ping: it's the settings only with paint or the pantograph out)
 	elif event.is_action_pressed("quick_ability_2"):
@@ -510,7 +516,7 @@ func _comms_event(event: InputEvent) -> bool:
 		comms.flip()
 		return true
 	for a: String in ["comms_ping", "emote_wheel"]:
-		if a == "comms_ping" and pad and tool_settings_in_hand():
+		if a == "comms_ping" and pad and (tool_settings_in_hand() or pin_turnable()):
 			continue   # (Y with paint or the pantograph out: their settings)
 		if event.is_action_pressed(a):
 			comms.press(a)
@@ -1178,6 +1184,8 @@ func _lmb_digs() -> bool:
 		return false
 	if cat == "abilities" or it == "pumpgun":
 		return false
+	if pin_hand():
+		return _foe_ahead()   # (left click pins a ghost; it still bonks a rat in your face)
 	if it == "wrench":
 		return not _machine_ahead(Config.MM_WRENCH_REACH + 0.4)
 	return true
@@ -1186,7 +1194,9 @@ func _lmb_digs() -> bool:
 func _primary_press() -> void:
 	## Left click (RT): the item's own left-hand action, if it has one (digging is held, below).
 	var it := current()
-	if tool == Tool.PANTOGRAPH:
+	if pin_hand() and not _foe_ahead():
+		_pin_press()
+	elif tool == Tool.PANTOGRAPH:
 		_pantograph_click()
 	elif tool == Tool.BRUSH:
 		_brush_paint()
@@ -1350,7 +1360,13 @@ func _secondary() -> void:
 						else:
 							_say(m.try_place_mat(rat, _place_cell(), ClassDefs.MATS[selected_mat]))
 				"gadgets", "sandbox":
-					_say(m.try_use_equipped(rat, aim, forward(), Input.is_action_pressed("descend"), edge_dir))
+					if not pin.is_empty() and pin_hand():
+						var why := m.try_place_pinned(rat, pin["cell"], pin["facing"])
+						_say(why)
+						if why == "":
+							clear_pin()
+					else:
+						_say(m.try_use_equipped(rat, aim, forward(), Input.is_action_pressed("descend"), edge_dir))
 				"resources":
 					if it == "cheese":
 						_drop_one()
@@ -1814,6 +1830,7 @@ func _update_tool_visuals() -> void:
 		return
 	if ui_open:
 		return
+	_check_pin()
 	if tool == Tool.PANTOGRAPH:
 		_update_pantograph()
 	elif tool == Tool.BRUSH:
@@ -1825,6 +1842,10 @@ func _update_tool_visuals() -> void:
 		else:
 			var mat := String(ClassDefs.MATS[selected_mat])
 			tool_text = "Chisel  -  LMB carve, RMB add %s  (%.2f blocks of it spare)" % [mat, float(m._micro_available(rat, mat)) / 343.0]
+	if not pin.is_empty():
+		tool_text = _pin_text()
+	elif pin_hand():
+		tool_text = "%s Pin ghost preview   %s Place" % [_k("dig"), _k("place")]
 	if aim.is_empty():
 		return
 	if usable(aim):
@@ -1857,6 +1878,8 @@ func _update_tool_visuals() -> void:
 		_edges[i].material_override = _edge_strong if i == strong else _edge_weak
 	var world_dir: Vector3 = _highlight.transform.basis * [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN][strong]
 	edge_dir = world_dir.normalized() if absf(world_dir.normalized().y) < 0.5 else Vector3.ZERO
+	if not pin.is_empty():
+		return   # (the pinned ghost has the card and the chalk)
 	if tool == Tool.DIG and GizmoArcs.has_preview(rat.equipped):
 		_preview_path()
 	if tool == Tool.DIG and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
@@ -1892,15 +1915,28 @@ func _update_tool_visuals() -> void:
 func _preview_path() -> void:
 	## The gizmo in hand, as Match.try_use_equipped would place it here: its
 	## rainbow chalk path (GizmoArcView), drawn before you click.
+	var c := _place_candidate()
+	if not c.is_empty():
+		GizmoArcView.preview = {"cell": c["cell"], "block": c["block"]}
+
+
+func _place_candidate(gate_ok := true) -> Dictionary:
+	## Where and which way the gizmo in hand would go at the aim, as
+	## Match.try_use_equipped would place it: {"cell", "facing", "block"}, or
+	## {} when it can't go there.
+	if aim.is_empty():
+		return {}
 	var g := rat.equipped
 	var aimed := Vector3i(aim["cell"])
 	var normal := Vector3i(aim["normal"])
 	var aimed_id := m.world.get_cell(aimed)
 	var cell := aimed + normal
 	if Blocks.is_gate(aimed_id) and Blocks.gate_team(aimed_id) == rat.team and ClassDefs.GATE_GADGETS.has(g):
+		if not gate_ok:
+			return {}
 		cell = aimed   # (it goes inside your own gate)
 	elif m.world.get_cell(cell) != Blocks.AIR or (g == "conveyor" and Blocks.is_conveyor(aimed_id) and normal.y == 1):
-		return
+		return {}
 	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
 	if absf(edge_dir.x) + absf(edge_dir.z) > 0.5:
 		facing = Vector3(edge_dir.x, 0, edge_dir.z)
@@ -1908,9 +1944,125 @@ func _preview_path() -> void:
 		facing = RubeSystem.facing(g, aim, edge_dir, forward())
 	elif g == "conveyor":
 		facing = m.snap_conveyor(cell, facing)
+	facing = _axis(facing)
 	var block := ClassDefs.gadget_block(g, rat.team, facing)
-	if GizmoArcs.is_mover(block):
-		GizmoArcView.preview = {"cell": cell, "block": block}
+	if not GizmoArcs.is_mover(block):
+		return {}
+	return {"cell": cell, "facing": facing, "block": block}
+
+
+static func _axis(v: Vector3) -> Vector3:
+	## The nearest of the six axis directions (a facing is always one).
+	if v.y > 0.5 and absf(v.y) >= absf(v.x) and absf(v.y) >= absf(v.z):
+		return Vector3.UP
+	if absf(v.x) >= absf(v.z):
+		return Vector3(1 if v.x >= 0.0 else -1, 0, 0)
+	return Vector3(0, 0, 1 if v.z >= 0.0 else -1)
+
+
+# ---- pinned ghost previews: left click pins a see-through gizmo where it
+# would go, you walk round to watch its looping ghost run, right click builds
+# it there. Client-side only: nothing reaches the server until the build.
+
+func pin_hand() -> bool:
+	## A mover gizmo in hand (the ones with a chalk path): left click pins.
+	return tool == Tool.DIG and cat == "gadgets" and GizmoArcs.has_preview(current()) and current() == rat.equipped
+
+
+func pin_turnable() -> bool:
+	## C / Y turns the pinned ghost (gizmos whose way matters).
+	return not pin.is_empty() and pin_hand() and not (String(pin["gadget"]) in ["spring", "wallspring"])
+
+
+func clear_pin() -> void:
+	pin = {}
+
+
+func _foe_ahead() -> bool:
+	## An enemy rat (or a machine) close in front: left click bonks it, not pins.
+	var fwd := forward()
+	for other in m.rats:
+		if other.team == rat.team:
+			continue
+		var to := other.center() - rat.eye()
+		if to.length() < Config.BONK_RANGE and to.normalized().dot(fwd) > 0.55:
+			return true
+	return m.menagerie.live() and _machine_ahead(Config.BONK_RANGE)
+
+
+func _pin_press() -> void:
+	var c := _place_candidate(false)
+	if not pin.is_empty() and (c.is_empty() or Vector3i(c["cell"]) == Vector3i(pin["cell"]) or _aims_at_pin()):
+		clear_pin()   # (clicking the pinned ghost, or the sky, unpins it)
+		Sfx.play("tick", -6.0, 0.8)
+		return
+	if c.is_empty():
+		_say("Aim at an open face to pin a ghost")
+		return
+	var snap := GizmoArcs.snap_to_landing(m, Vector3(aim.get("point", Vector3(Vector3i(aim["cell"])) + Vector3(0.5, 1, 0.5))),
+		Config.GHOST_SNAP, rat.team)
+	var incoming := PackedVector3Array()
+	if not snap.is_empty() and m.world.get_cell(snap["cell"]) == Blocks.AIR:
+		c["cell"] = snap["cell"]
+		var way: Vector3 = snap["dir"]
+		if pin_turns(rat.equipped) and absf(way.x) + absf(way.z) > 0.1:
+			c["facing"] = _axis(Vector3(way.x, 0, way.z))
+			if rat.equipped == "conveyor":
+				c["facing"] = m.snap_conveyor(c["cell"], c["facing"])
+		c["block"] = ClassDefs.gadget_block(rat.equipped, rat.team, c["facing"])
+		incoming = snap["incoming"]
+	pin = {"gadget": rat.equipped, "cell": Vector3i(c["cell"]), "facing": Vector3(c["facing"]),
+		"block": int(c["block"]), "incoming": incoming}
+	Sfx.play("tick", -4.0)
+
+
+static func pin_turns(g: String) -> bool:
+	return not (g in ["spring", "wallspring"])
+
+
+func _aims_at_pin() -> bool:
+	## Does the crosshair ray pass through the pinned ghost's cell (it is air,
+	## so the aim ray goes straight through it)?
+	var box := AABB(Vector3(Vector3i(pin["cell"])), Vector3.ONE)
+	var eye := rat.eye()
+	var far := eye + forward() * (Config.DIG_REACH + 2.0)
+	return box.intersects_segment(eye, far)
+
+
+func turn_pin() -> void:
+	## A quarter turn (clockwise from above); a fan pointing up tips over.
+	var f: Vector3 = pin["facing"]
+	f = Vector3(-f.z, 0, f.x) if absf(f.y) < 0.5 else Vector3(1, 0, 0)
+	if pin["gadget"] == "conveyor":
+		f = m.snap_conveyor(pin["cell"], f)
+	pin["facing"] = f
+	pin["block"] = ClassDefs.gadget_block(pin["gadget"], rat.team, f)
+	Sfx.play("tick", -4.0)
+
+
+func _check_pin() -> void:
+	## Every frame: drop a pin that can't stand any more (another item in
+	## hand, its cell filled, walked far off), else hand it to the chalk view.
+	if pin.is_empty():
+		return
+	var c: Vector3i = pin["cell"]
+	if not pin_hand() or current() != String(pin["gadget"]) or m.world.get_cell(c) != Blocks.AIR \
+			or rat.eye().distance_to(Vector3(c) + Vector3(0.5, 0.5, 0.5)) > Config.GHOST_KEEP:
+		clear_pin()
+		return
+	GizmoArcView.preview = {"cell": c, "block": int(pin["block"]), "pinned": true, "incoming": pin["incoming"]}
+
+
+func _pin_text() -> String:
+	var far := rat.eye().distance_to(Vector3(Vector3i(pin["cell"])) + Vector3(0.5, 0.5, 0.5)) > Config.GHOST_PIN_REACH
+	var s := "%s %s   %s Move / unpin" % [_k("place"), "Too far: walk closer" if far else "Confirm & place ghost", _k("dig")]
+	if pin_turnable():
+		s += "   %s Rotate" % _k("tool_config")
+	return s
+
+
+static func _k(action: String) -> String:
+	return "[%s]" % Inputs.key_name(action)
 
 
 func _update_pantograph() -> void:

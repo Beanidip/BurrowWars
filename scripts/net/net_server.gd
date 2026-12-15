@@ -392,6 +392,9 @@ func on_act(id: int, method: String, a: Array) -> void:
 				var look: Vector3 = a[1]
 				if aim != null and look.is_finite() and look.length() > 0.01 and (a[3] as Vector3).is_finite():
 					res = m.try_use_equipped(rat, aim, look.normalized(), a[2], a[3])
+		"try_place_pinned":
+			if _ok(a, [TYPE_VECTOR3I, TYPE_VECTOR3]) and (a[1] as Vector3).is_finite():
+				res = m.try_place_pinned(rat, a[0], a[1])
 		"try_chisel_remove":
 			if _ok(a, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
 				res = m.try_chisel_remove(rat, a[0], a[1])

@@ -635,6 +635,11 @@ Added on `printer2` so a new player can read the game without a manual (numbers 
 - **Gizmo paths:** a launcher or belt in hand draws where it will send a rat (and a cheese, where
   that differs) in rainbow chalk before you place it; R (hold View on a controller) shows the
   paths of every placed one near you.
+- **Pinned ghosts:** left click with a launcher or belt in hand pins a see-through copy instead of
+  digging; you can walk round it and watch a ghost cheese loop through it every 1.5 s (gold path
+  with chevrons, a gold square where it lands, the rat's path in blue), turn it with C, then
+  right click builds it there. A pin near where a placed gizmo lands snaps onto that tile, which
+  makes chaining a contraption a matter of click, look, build.
 - **"Next: ..."** on the context card when you aim at nothing: the next useful thing in this
   mode (off with Quick Tips). Your team's machines you can operate get a soft gold outline.
 - **What got you:** a hand note naming what bonked, trapped, glued, stunk, squished or pawed you,
