@@ -2026,7 +2026,7 @@ func _aims_at_pin() -> bool:
 	var box := AABB(Vector3(Vector3i(pin["cell"])), Vector3.ONE)
 	var eye := rat.eye()
 	var far := eye + forward() * (Config.DIG_REACH + 2.0)
-	return box.intersects_segment(eye, far)
+	return box.intersects_segment(eye, far) != null   # (the hit point, or null: not a bool)
 
 
 func turn_pin() -> void:

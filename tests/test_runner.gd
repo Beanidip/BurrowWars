@@ -16064,6 +16064,15 @@ func test_ghost_pin() -> void:
 	ctl.aim = {"cell": ARENA + Vector3i(-2, -1, 3), "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(ARENA) + Vector3(-1.5, 0, 3.5)}
 	ctl._primary_press()
 	check(not ctl.pin.is_empty(), "pin a second one")
+	var first_pin: Vector3i = ctl.pin["cell"]
+	ctl.yaw = PI   # (looking away from the ghost, so the aim ray misses its cell)
+	ctl.aim = {"cell": ARENA + Vector3i(-6, -1, -3), "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(ARENA) + Vector3(-5.5, 0, -2.5)}
+	check(not ctl._aims_at_pin(), "(an aim that misses the pinned ghost)")
+	ctl._primary_press()
+	check(not ctl.pin.is_empty() and Vector3i(ctl.pin["cell"]) != first_pin and Vector3i(ctl.pin["cell"]) == ARENA + Vector3i(-6, 0, -3),
+		"clicking somewhere else while a ghost is pinned moves the ghost there")
+	ctl.yaw = 0.0
+	ctl.aim = {"cell": ARENA + Vector3i(-6, -1, -3), "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(ARENA) + Vector3(-5.5, 0, -2.5)}
 	ctl._primary_press()
 	check(ctl.pin.is_empty(), "left click on the pinned ghost lets it go")
 	ctl._primary_press()
