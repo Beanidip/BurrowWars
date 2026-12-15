@@ -595,7 +595,7 @@ static func shop_category(id: String) -> String:
 	if ClassDefs.GEAR.has(id):
 		return "gear"
 	if ClassDefs.UPGRADES.has(id):
-		return "tools"   # (an upgrade for a tool: shown with the tools)
+		return "upgrades"   # (the Workshop's own Upgrades tab)
 	return role_of(id)
 
 
@@ -746,6 +746,8 @@ func item_name(it: String) -> String:
 			var list: Array = rat.cls["abilities"]
 			var k := int(it.substr(8)) - 1
 			return String(list[k][1]) if k < list.size() else it
+	if it == "bubbles" and rat.up("gate_shoes") > 0:
+		return "Gate Shoes"   # (Bubble Shoes with the upgrade)
 	if ClassDefs.GEAR.has(it):
 		return String(ClassDefs.GEAR[it])
 	return String(ClassDefs.GADGET_NAME.get(it, it))

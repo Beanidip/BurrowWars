@@ -566,8 +566,16 @@ Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
   **staplejaw 80**, **rhino 105**, clock_rat 40; bosses (one every third night, taking turns)
   **iron_tom 675**, **shredder 600**: all x `Config.MM_HP_MULT` = **0.9** (every machine carries
   90% of its table hp), then hp grows `MM_HP_GROWTH` 0.04 a night up to +0.4 (`hp_mult()`).
-- **Workshop tool upgrades** (Menagerie only; `ClassDefs.SHOP` kind `"upgrade"`, `tiers`
-  `Config.MM_UP_COST` = [25, 50, 90] scrap; stored per rat, read with `rat.up(id)`):
+- **Workshop Upgrades tab** (`ClassDefs.SHOP_CATS` "upgrades"; every `ClassDefs.UPGRADES` id
+  sorts there via `PlayerController.shop_category`). Each upgrade's tier count is its own
+  `tiers` list (`ClassDefs.tiers_of(id)`); stored per rat in `Rat.upgrades`, read with `rat.up(id)`.
+  - **Gate Shoes** (`gate_shoes`, every mode, `Config.GATE_SHOES_COST` = [25], one tier, needs the
+    Bubble Shoes worn): `Match.place_bubble` lays `ClassDefs.gadget_block("teamblock", team)`
+    instead of `Blocks.BUBBLE`, not added to `bubbles`, so it never pops (still `BUBBLE_COST` each).
+    Team Blocks, not Team Gates: a gate lets its own team through. The gear shows as "Gate Shoes".
+    Test: `gate_shoes`.
+- **Menagerie tool upgrades** (Menagerie only; `ClassDefs.SHOP` kind `"upgrade"`, `tiers`
+  `Config.MM_UP_COST` = [25, 50, 90] scrap):
 
   | id | Name | Tiered values (index 0 = not bought) |
   |---|---|---|
@@ -1321,7 +1329,7 @@ Workshop all read these; never copy item lists into UI code.**
 | `DEFAULT_STARS` | per class: digger dynamite/ladder/chisel; scout spring/trap/bonk; builder teamblock/gate/spring; saboteur tnt/dynamite/trap; maestro chisel/pantograph/paintbrush |
 | `role_of(it)`, `pocket_of(it)` | Home pocket name / index (never Favorites; "" / -1 for gear, abilities, cheese, scrap, upgrades) |
 | `can_star(it)` | Anything with a home pocket |
-| `shop_category(id)` | The one category mapping: home pocket, or `"gear"` for `ClassDefs.GEAR`, `"tools"` for `ClassDefs.UPGRADES`. `ClassDefs.category()` calls it. |
+| `shop_category(id)` | The one category mapping: home pocket, or `"gear"` for `ClassDefs.GEAR`, `"upgrades"` for `ClassDefs.UPGRADES`. `ClassDefs.category()` calls it. |
 | `destination(id)` | The Workshop's "-> [4] Gizmos" badge |
 | `pocket_items(p)`, `pocket_item(p)`, `current()` | What a pocket holds, its item, the item in hand (`hand` = gloves when taken up) |
 | `stars`, `set_star`, `toggle_star`, `load_stars` | Favorites; saved per class via `Career.stars` / `Career.set_stars` in `user://career.cfg` |

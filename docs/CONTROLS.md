@@ -396,7 +396,7 @@ Whatever is in your hand decides what the two hands do:
 |---|---|
 | Jetpack | A burst of lift (half as strong with cheese) |
 | Rat Knight Shield | Raise it for 5 s |
-| Bubble Shoes | On / off (on: stepping off an edge blows a bubble to stand on) |
+| Bubble Shoes | On / off (on: stepping off an edge blows a bubble to stand on; with the Gate Shoes upgrade, a Team Block that stays) |
 | Mushroom Bag | Eat a mushroom |
 | Rat Grapple Gloves | Take them in hand / put them away |
 | Paper Airplane | Open it (every fall glides) / close it (an ordinary fall) |

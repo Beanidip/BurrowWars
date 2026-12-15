@@ -1611,7 +1611,7 @@ func _process_body(_delta: float) -> void:
 		var have := 0 if m.unlimited() else _owned(it)
 		match String(it["kind"]):
 			"gear": ol.text = "worn" if have > 0 else ""
-			"upgrade": ol.text = "tier %d/%d" % [have, ClassDefs.UPGRADE_TIERS] if have > 0 else ""
+			"upgrade": ol.text = ("bought" if ClassDefs.tiers_of(String(it["id"])) == 1 else "tier %d/%d" % [have, ClassDefs.tiers_of(String(it["id"]))]) if have > 0 else ""
 			_: ol.text = "have %d" % have if have > 0 else ""
 	var bank: Dictionary = m.team_bank[rat.team]
 	for key: String in _stash_labels:
@@ -2248,7 +2248,7 @@ func _dialog_tabs(v: BoxContainer) -> void:
 
 
 ## The category chips' icons (the same as the pockets').
-const CAT_ICONS := {"all": "pack", "tools": "hammer", "blocks": "dirt", "gizmos": "spring", "gear": "jetpack", "sandbox": "sandbox"}
+const CAT_ICONS := {"all": "pack", "tools": "hammer", "blocks": "dirt", "gizmos": "spring", "gear": "jetpack", "upgrades": "wrench", "sandbox": "sandbox"}
 const PACK_CATS := ["tools", "blocks", "gizmos"]   # the Pack's chips after All (gear has its own badge)
 
 
@@ -2736,7 +2736,7 @@ func _price_text(id: String) -> String:
 
 func _maxed(id: String) -> bool:
 	## A tool upgrade with every tier bought.
-	return ClassDefs.UPGRADES.has(id) and rat.up(id) >= ClassDefs.UPGRADE_TIERS
+	return ClassDefs.UPGRADES.has(id) and rat.up(id) >= ClassDefs.tiers_of(id)
 
 
 func _buy_text(id: String) -> String:
@@ -2769,7 +2769,8 @@ func shop_detail(id: String) -> String:
 		parts.append("bundle of %d" % bundle)
 	if String(item["kind"]) == "upgrade":
 		var tier := rat.up(id)
-		parts.append("tier %d of %d" % [tier, ClassDefs.UPGRADE_TIERS] if tier < ClassDefs.UPGRADE_TIERS else "fully upgraded")
+		var tiers := ClassDefs.tiers_of(id)
+		parts.append("bought" if tier >= tiers and tiers == 1 else "tier %d of %d" % [tier, tiers] if tier < tiers else "fully upgraded")
 	else:
 		parts.append("you own %s" % ("unlimited" if m.unlimited() else str(_owned(item))))
 	if not m.unlimited():
@@ -2811,8 +2812,11 @@ func _buy(item_id: String) -> void:
 		_say("%s in your %s pocket (%s).%s%s" % [qty, PlayerController.POCKET_NAME[PlayerController.POCKETS[at]],
 			Inputs.key_name("pocket_%d" % (at + 1)), left, star], false)
 	elif String(item["kind"]) == "upgrade":
-		_say("%s tier %d of %d - your %s is stronger.%s" % [item["name"], tier_was + 1, ClassDefs.UPGRADE_TIERS,
-			ClassDefs.UPGRADES[item_id], left], false)
+		if ClassDefs.tiers_of(item_id) == 1:
+			_say("Bought the %s - your %s are upgraded.%s" % [item["name"], ClassDefs.UPGRADES[item_id], left], false)
+		else:
+			_say("%s tier %d of %d - your %s is stronger.%s" % [item["name"], tier_was + 1, ClassDefs.tiers_of(item_id),
+				ClassDefs.UPGRADES[item_id], left], false)
 	elif String(item["kind"]) == "gear":
 		var how := "takes them in hand to grab and throw" if item_id == "gloves" else "uses it"
 		_say("Now wearing the %s - it's on your Gear badge, %s %s.%s" % [nm, Inputs.key_name("gear"), how, left], false)

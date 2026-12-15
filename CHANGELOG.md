@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Upgrades tab and Gate Shoes (`a2-sauce`, 2026-12-15)
+- The Workshop has an Upgrades tab. All upgrades live there, including the Menagerie's Pump Gun
+  and Tinker Wrench tiers (they used to sit under Tools).
+- New upgrade, Gate Shoes (25 scrap, every mode, wear the Bubble Shoes to buy it): the shoes lay
+  your team's Team Blocks instead of bubbles, 2 scrap each. They are normal blocks that never
+  pop: solid for your team, thin air for enemies. (Team Blocks rather than Team Gates, because
+  your own team walks through a gate and would fall through the bridge.)
+- Upgrades can now have any number of tiers (`ClassDefs.tiers_of`).
+
 ## Unreleased - pinned ghost previews (`a2-sauce`, 2026-12-15)
 - Left click with a spring, angle spring, wall spring, conveyor, desk fan, scissor grabber,
   sticky hand or binder-clip catapult in hand now pins a see-through ghost of it where it would

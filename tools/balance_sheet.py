@@ -285,7 +285,7 @@ def shop_categories():
     for it in gd_list("scripts/match/class_defs.gd", "GEAR"):
         cats[it] = "gear"
     for it in gd_list("scripts/match/class_defs.gd", "UPGRADES"):
-        cats[it] = "tools"
+        cats[it] = "upgrades"
     return cats
 
 
