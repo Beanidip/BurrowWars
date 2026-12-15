@@ -1766,6 +1766,11 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
   - springs `Rat.spring_launch`, Angle Springs `Rat.angle_launch`, wall springs `Rat.wall_kick`
     (`WALL_SPRING_SIDE_KEEP`, `WALL_SPRING_HOP`), Super Springs `Match.spring_scale()`;
   - belts `CONVEYOR_SPEED` / `CONVEYOR_GRIP`, ice `ICE_GLIDE` at any speed when not steering;
+  - belt pull (`Match._belt_magnet`): loose cheese, plain or Moon, lying within
+    `CHEESE_BELT_REACH` (1 block) of a belt in its own layer drifts onto it (`CHEESE_BELT_PULL`,
+    `CHEESE_BELT_ACCEL`), from the belt's sides only (off either end is a gap in a line, which
+    stays a gap: `abandoned_lines_work`); never while thrown or falling, never through a wall;
+    scrap is not pulled;
   - fans `RubeSystem.carry_at`; a catapult throw `rube.clip_launch`.
   - A gizmo's throw sets `rat.flung` (it coasts in the air with no drag unless steering), as
     every launcher does, the rat cannon included. Nothing is flung by standing next to a spring:

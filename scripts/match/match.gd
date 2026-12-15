@@ -1421,6 +1421,55 @@ func _pickup_wall_springs(p: Pickup) -> void:
 		return
 
 
+func _belt_magnet(p: Pickup, dt: float) -> bool:
+	## Loose cheese (plain or Moon) resting or rolling slowly within CHEESE_BELT_REACH of a
+	## conveyor belt in its own layer drifts sideways onto the nearest one, so a
+	## belt laid beside it (not exactly under it) still takes it. Only from the
+	## belt's sides: never across a gap off either end (a gap in a line is the
+	## player's to fill), never through a wall, never while it flies.
+	## True while it is pulling.
+	if (p.kind != "cheese" and not MoonCheese.is_moon(p.kind)) or p.vel.y > 0.5:
+		return false
+	var hv := Vector2(p.vel.x, p.vel.z)
+	if hv.length() > Config.CONVEYOR_SPEED + 0.5:
+		return false   # (thrown or launched: it goes where it was sent)
+	var foot := Vector3(p.pos.x, p.pos.y - 0.15, p.pos.z)
+	if world.belt_under(foot).y >= 0:
+		return false   # (already on a belt: the belt moves it)
+	if not world.solid_point(foot - Vector3(0, 0.1, 0)):
+		return false   # (falling: only something lying on the ground is pulled)
+	var layer := floori(foot.y + 0.02)
+	var best := Vector3i(-1, -1, -1)
+	var best_d := INF
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			if dx == 0 and dz == 0:
+				continue
+			var c := Vector3i(floori(p.pos.x) + dx, layer, floori(p.pos.z) + dz)
+			if not world.is_belt(c):
+				continue
+			var near := Vector2(clampf(p.pos.x, c.x, c.x + 1.0), clampf(p.pos.z, c.z, c.z + 1.0))
+			var d := near.distance_to(Vector2(p.pos.x, p.pos.z))
+			if d > Config.CHEESE_BELT_REACH or d >= best_d:
+				continue
+			var dir := Blocks.conveyor_dir(world.get_cell(c))
+			var rel := Vector2(p.pos.x - (c.x + 0.5), p.pos.z - (c.z + 0.5))
+			if absf(rel.dot(Vector2(dir.x, dir.z))) > 0.5:
+				continue   # (only from the side: off either end it is a gap in a line, which a player fills)
+			if world.solid_point(Vector3((p.pos.x + c.x + 0.5) * 0.5, p.pos.y, (p.pos.z + c.z + 0.5) * 0.5)):
+				continue   # (a wall between them)
+			best = c
+			best_d = d
+	if best.y < 0:
+		return false
+	var to := Vector2(best.x + 0.5 - p.pos.x, best.z + 0.5 - p.pos.z)
+	var want := to.normalized() * minf(Config.CHEESE_BELT_PULL, maxf(to.length() * 6.0, 1.0))
+	hv = hv.move_toward(want, Config.CHEESE_BELT_ACCEL * dt)
+	p.vel.x = hv.x
+	p.vel.z = hv.y
+	return true
+
+
 func _onto_spring(p: Pickup, hit: Vector3) -> float:
 	## A loose pickup rolling along the ground into the side of a spring or an
 	## Angle Spring goes up onto it, the way a rat steps up onto one, keeping
@@ -3082,6 +3131,7 @@ func _step_pickups(dt: float) -> void:
 			if p.relay_to >= 0:
 				_steer_pass(p, dt)
 			_pickup_wall_springs(p)
+			var magnet := _belt_magnet(p, dt)   # (cheese next to a belt drifts onto it)
 			if not rube.blow(p, dt):   # (a Desk Fan's stream carries it: no falling in there)
 				p.vel.y = maxf(p.vel.y - loose_gravity() * dt, -Config.MAX_FALL_SPEED)   # (a rat's own gravity and fall cap: thrown alike, they land alike)
 			var np := p.pos + p.vel * dt
@@ -3127,6 +3177,8 @@ func _step_pickups(dt: float) -> void:
 					var grip := Config.ICE_GLIDE if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end, as rats do
 					if p.skid and below != Blocks.ICE:
 						grip = maxf(grip, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid, like rats
+					if magnet:
+						grip = 0.0   # (drifting onto a belt: the pull sets its speed)
 					var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2.ZERO, grip * dt)
 					p.vel.x = hv.x
 					p.vel.z = hv.y

@@ -11,6 +11,10 @@
   it go. A pin near where a placed gizmo lands snaps onto that tile and faces the way things
   arrive, for chaining contraptions.
 - Network protocol 29 (new `try_place_pinned` action).
+- Belt pull: loose cheese (plain, Moon and Celestial) lying within a block of a conveyor drifts
+  onto it from the side and rides it, so a belt laid beside the cheese still takes it. Not across
+  a gap off a belt's end, not while it flies, not through a wall; scrap is not pulled. Test
+  `cheese_belt_magnet`.
 - Fix: pinning a second ghost while one was pinned crashed the game.
 - Fix: the Game Setup page was wider than its board, so the right ends of the sliders and the
   seed box were cut off. The map row is narrower now (Reroll is a dice button, shorter
