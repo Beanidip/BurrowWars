@@ -1,7 +1,7 @@
 # Burrow Wars - developer guide
 
 The permanent handoff for anyone (human or AI) picking up this codebase with no memory of earlier
-sessions. Checked against the code on **2026-12-09** (version `2.3.0`, branch
+sessions. Checked against the code on **2026-12-16** (version `2.4.0`, branch
 `feat/paper-office-ui-theme`, HEAD `31f8b8e` and later). **Code wins over docs**: if this guide and the code
 disagree, trust the code and fix the guide.
 

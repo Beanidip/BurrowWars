@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.4.0 - release candidate (`a2-sauce`, 2026-12-16)
+
+Everything since the 2.3.0 build of 2026-12-08. The "Unreleased" sections below, down to
+"Paper & Office-Supply UI theme", are the detail; this is the short version.
+
+- **New modes:** Capture the Cheese (giant wheels, team haul) alongside Cheese Race, Scrap Race,
+  Mechanical Menagerie and Free Build.
+- **Cheese Express and Moon Cheese:** cheese delivered by gizmos alone pays bonus scrap; Moon
+  Cheese and the Celestial Moon Cheese drop from the sky and can only be moved by gizmos.
+- **New gizmos:** office-printer teleporters, thin conveyors, Angle Spring, Clothespin Zip-Line,
+  Desk Fan, Scissor Grabber, Sticky Hand, Long Sticky Hand, Binder-Clip Catapult, Paper-Towel
+  Elbow, Pinwheel, Reinforcing Tape, Paperweight trap, White-Out, Stapler Sentry.
+- **Building help:** rainbow chalk gizmo paths (R), pinned ghost previews (pin, walk round, then
+  place), drop-in placement.
+- **Workshop:** an Upgrades tab (Pump Gun, Tinker Wrench, Gate Shoes); Free Build Sandbox.
+- **Maps:** 15 handmade arenas with deeper caves and microvoxel props, the Showroom, the Prop
+  Gallery, the first five maps of the mega pack, My Maps in Game Setup.
+- **Extras and modifiers:** Paper Shredder Blizzard, Dog Sniff, Abandoned Gizmos, Underdog,
+  Cheese Rush, Starting scrap, Cheese in the ground on/off.
+- **Vault defence:** the Vault Alarm Bell and the Hot Potato counter-bonk.
+- **Look:** paper and office-supply UI, clear-centre HUD, craft-drawer models for gizmos, tools
+  and gear, tilt-shift loading screen, hand-drawn crumple damage.
+- **Bots:** use springs, the Paper Airplane, teleporters and zip-lines; spare teammates' builds.
+- **Performance:** hardened Potato level, batching, shader warm-ups, FPS cap and VSync settings,
+  frame log and benchmark tools.
+- **Multiplayer:** protocol 31 (older builds cannot join), server line-of-sight checks for digging
+  and bonking, smaller snapshots, spectator and admin panel.
+- **Fixed for this release:** the Results screen stopped with an error on every match since the
+  Vault Save tally was added (2026-12-13); it is now shown as "Vault saves".
+
 ## Unreleased - audit fixes and chalk-stripe gizmo paths (`a2-sauce`, 2026-12-16)
 - Gizmo paths (the gizmo in hand, and R for placed ones) are now rainbow chalk stripes: dashes
   with gaps, drawn like the Menagerie's chalk routes, and a little bolder. Printer links too.

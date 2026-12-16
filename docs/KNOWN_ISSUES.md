@@ -1,6 +1,6 @@
 # Known issues
 
-Checked against the code on 2026-12-09 (v2.3.0). None of these block finishing a match.
+Checked against the code on 2026-12-16 (v2.4.0). None of these block finishing a match.
 
 | Issue | How to see it | Notes |
 |---|---|---|
