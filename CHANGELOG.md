@@ -12,6 +12,9 @@
 - The "put a gizmo by your belt" alert effect is no longer sent to the other team.
 - Test `gizmos_work_unwatched`: a belt banks its cheese in the same time with no rat in the
   match, with every rat far away, and with a rat beside it.
+- Fixed: the Results screen stopped with an error on every match since the Vault Save tally was
+  added (2026-12-13): the tally had no name to show. It is now listed as "Vault saves". The smoke
+  test caught it, so the fast check now runs the smoke test too, and `results_stats_named` guards it.
 - Fast check: three slow all-arena tests moved to the full gate only (it had been 383 s; its
   limit is back to 300 s). A GitHub Action runs it on every push.
 - Code: `Rat.sprite` replaces 19 `get_node("Sprite")` lookups; `ToolModels.pump_of`; the blob

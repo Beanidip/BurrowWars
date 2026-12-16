@@ -63,10 +63,14 @@ summary() {
   echo "==== $1 gate: $verdict  ($((SECONDS - T_START)) s) ===="
 }
 if [ "$MODE" = fast ]; then
-  # The FAST subset of the unit suite: no display, no xvfb, no smoke, no
-  # multiplayer. The runner refuses a FAST name that is not a test and exits 1
+  # The FAST subset of the unit suite, then the smoke test: no display, no
+  # xvfb, no multiplayer. The runner refuses a FAST name that is not a test and exits 1
   # when nothing ran, so a renamed or removed case fails here, loudly.
   BW_TEST=@fast run "$FAST_LIMIT" "unit suite, FAST subset" "$GODOT" --headless --path . res://tests/test_runner.tscn
+  # ...and the smoke test (about 75 s): the real menu -> match -> results flow.
+  # It caught a results screen that stopped on an unnamed tally, which no unit
+  # test did, three days after the fast gate had been passing over it.
+  run "$STEP_LIMIT" "smoke: menu -> match -> pause -> results" "$GODOT" --headless --path . res://tests/smoke_runner.tscn
   summary FAST
   exit $fail
 fi

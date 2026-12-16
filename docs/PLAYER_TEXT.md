@@ -2151,6 +2151,7 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/match.gd:29] (STAT_NAMES[traps]) → Traps placed
 - [scripts/match/match.gd:29] (STAT_NAMES[scrap]) → Scrap earned
 - [scripts/match/match.gd:29] (STAT_NAMES[placed]) → Blocks placed
+- [scripts/match/match.gd:29] (STAT_NAMES[saves]) → Vault saves
 
 <!-- scripts/match/ribbons.gd -->
 - [scripts/match/ribbons.gd:11] (list LIST) → CHEESE ENGINEER
@@ -2521,9 +2522,9 @@ The same text appears once per place in the code that holds it, so a word used i
 | Arenas | 55 |
 | Modes (Capture the Cheese, Moon Cheese, Cheese Express, Menagerie) | 70 |
 | Pause menu, spectator & admin | 87 |
-| Results screen, ribbons & career | 96 |
+| Results screen, ribbons & career | 97 |
 | Dialogs & errors | 26 |
 | Credits | 37 |
 | Bot names (appendix) | 108 |
 | Other | 75 |
-| **Total** | **2260** |
+| **Total** | **2261** |

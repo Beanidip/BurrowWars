@@ -26,7 +26,7 @@ const MENAGERIE_ONLY := ["machines"]     # ...and only in the Mechanical Menager
 const CAPTURE_ONLY := ["captures", "returns"]   # ...and only in Capture the Cheese
 const NOT_IN_CAPTURE := ["banked", "mined", "stolen"]   # (Capture the Cheese has no loose cheese to bank, mine or steal)
 const STAT_NAMES := {"scrapbank": "Scrap banked", "machines": "Machines scrapped", "captures": "Wheels captured", "returns": "Wheels returned", "banked": "Cheese banked", "mined": "Cheese mined", "stolen": "Cheese stolen", "bonks": "Bonks landed",
-	"bonked": "Times bonked", "blocks": "Blocks broken", "tnt": "TNT set off", "traps": "Traps placed", "scrap": "Scrap earned", "placed": "Blocks placed"}
+	"bonked": "Times bonked", "blocks": "Blocks broken", "tnt": "TNT set off", "traps": "Traps placed", "scrap": "Scrap earned", "placed": "Blocks placed", "saves": "Vault saves"}
 const TRAP_GADGETS := ["trap", "sticky", "pitfall", "decoy", "squeaker", "paperweight"]   # (and the Wind-up Decoy)
 ## Emotes on the results screen: one per movement key, plus jump.
 const EMOTES := ["cheer", "dance", "taunt", "flop", "flip"]

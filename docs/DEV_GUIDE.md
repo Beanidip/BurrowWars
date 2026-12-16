@@ -225,7 +225,7 @@ All test scenes run headless. **Do not run Godot while another Godot process is 
 project's scripts or running a test** (see gotchas).
 
 ```bash
-tools/check.sh --fast /path/to/godot   # the inner loop: the FAST unit subset, about a minute; exit 0 = passed
+tools/check.sh --fast /path/to/godot   # the inner loop: the FAST unit subset + the smoke test, about 2.5 minutes; exit 0 = passed
 tools/check.sh /path/to/godot          # the whole gate before a branch is done; exit 0 = all passed
 
 # individual steps (what check.sh runs)
