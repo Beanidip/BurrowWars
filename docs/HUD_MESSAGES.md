@@ -1,7 +1,10 @@
 # Messages the player sees
 
-Checked against the code on 2026-12-09 after the notification cleanup (see
-`docs/NOTIFICATION_AND_PING_AUDIT.md` for what was cut and why).
+Checked against the code on 2026-12-16 (`a2-sauce`): every `toast.emit`, `tell`, `_say_note`
+and `_push_toast` in `scripts/` was compared with this list. The notification cleanup of
+2026-12-09 set the rules below (see `docs/NOTIFICATION_AND_PING_AUDIT.md` for what was cut and
+why). Every word the game can show, including menus, the Workshop and refusals when placing or
+buying, is in `docs/PLAYER_TEXT.md` (made by `tools/extract_player_text.py`).
 
 There are three places text can show up, and each has its own rule:
 
@@ -65,6 +68,13 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 A 1-2 gizmo Express bank (EXPRESS DELIVERY) only plays its chime; your own bank shows on the
 scoreboard, so there is no "+N banked" or "Paws full" line any more.
 
+## Defending the vault
+
+| Text | Who sees it |
+|---|---|
+| <name> rang the bell: intruder in the base! | The bell's team (an enemy was near the base; each intruder also gets an `INTRUDER!` marker for 6 s) |
+| VAULT SAVE! +2 SCRAP | The defender's team (a bonk on an enemy who was raiding the vault) |
+
 ## Capture the Cheese
 
 | Text | Who sees it |
@@ -99,6 +109,8 @@ note and no arrow at the screen edge.
 | Cheese is falling from the sky! / Scrap is falling from the sky! (Capture the Cheese) |
 | CHEESE RUSH! For 30 s every cheese banked counts double. / The Cheese Rush is over. (Cheese Rush) |
 | Underdog bonus: +1 scrap each every 10 s while you're behind. (Underdog; the team behind only, its first payment and every sixth) |
+| PAPER SHREDDER BLIZZARD! Lanes are about to be buried. (Paper Shredder Blizzard, everyone) |
+| GIANT DOG SNIFF INCOMING! (Dog Sniff, everyone) |
 | LAVA RISE: the lava is coming up from below - it climbs N blocks a minute! |
 | The lava is rising again! (N blocks under the bases) |
 | FLASH FREEZE: a cold snap is coming - all the water is about to freeze! Get out of it! |
@@ -158,6 +170,10 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 | (the spectate target) | Pause menu: Spectate |
 | (why Ready was refused, e.g. already voted) | Pause menu: Ready for night |
 | DELIVERY STREAK! 3 banks in a row: +3 scrap | You banked 3 times within 20 s |
+| Midair catch! Speed and stamina boost | Scout: you caught a cheese in the air |
+| Can't reach the bell / Bell recharging (N s) | Bonking your base's desk bell |
+| Gizmo paths: on / Gizmo paths: off | R (hold View on a controller) |
+| (why a block, gizmo or Workshop buy was refused, e.g. Wear the Bubble Shoes first) | Placing or buying; the full list is in `PLAYER_TEXT.md` |
 | Starter goals (N of 3): [x] Bank a cheese at your base   [ ] Place a block or gizmo   [ ] Bonk an enemy rat | Match start, in your first 3 matches until all three are done (also on the Results screen) |
 | Bonked by <name>! / Snap Trap! / Sticky Trap! / Cheese Decoy! / Paperweight! / Cat paw!  -  (a one-line tip) | You were caught (`Match.got_you`; one per 3 s, never to bots) |
 
@@ -179,6 +195,9 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 | Map loaded / Loading a map is only possible offline / No valid saved map found (<key> saves one) | Free Build |
 | Exported <file> - pick it under Map when you set up a game / ... it's in your downloads ... / Export failed - see the log | Free Build export |
 
+| Recording frame times: play as usual, F4 again to stop and save / Frame log saved: <file>  (Settings > Video > Open frame logs) | F4, the frame log |
+| Visual benchmark running (a few minutes): hands off, it moves the camera itself / Benchmark saved: <file> | The visual benchmark (the hidden switches panel) |
+
 Starring an item, Manage Pockets picks and picking a paint colour no longer post a line: the
 star, the pocket card and the colour swatch already show the change.
 
@@ -189,6 +208,11 @@ star, the pocket card and the colour swatch already show the change.
 | Next: (the next useful thing in this mode, e.g. take your cheese home, steal their wheel, defend the vault) | Aiming at nothing, Quick Tips on (`GoalHint.line`) |
 
 ## Markers and pings
+
+- **Gizmo paths** are rainbow chalk stripes: dashes like the Menagerie's chalk routes, red at
+  the gizmo and violet where things land. The gizmo in hand always shows its path; R shows the
+  paths of placed gizmos near you. A pinned ghost shows a gold cheese path and a blue rat path.
+  They hide behind walls and carry no text.
 
 - **Squeak pings** show once, as the 3D paper teardrop pin (`ping_view.gd`); there's no second
   arrow at the screen edge. An `Enemy Spotted!` pin stops following the enemy as soon as no
