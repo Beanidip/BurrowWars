@@ -374,6 +374,12 @@ func _run_browser() -> void:
 	## The server list (BW_SERVER_LIST, a local servers.json naming our test
 	## server) shows the server's live status and ping, and joins it.
 	var menu: MainMenu = main.menu
+	# the list asks each server once, so wait until ours has finished building its map
+	var status_url := ServerList.status_url_for(OS.get_environment("BW_URL"))
+	for _i: int in 30:
+		if int((await fetch(status_url))[0]) == 200:
+			break
+		await get_tree().create_timer(1.0).timeout
 	menu._show_online()
 	await wait_for(func() -> bool:
 		return menu._server_rows.size() == 1 and String((menu._server_rows[0][1] as Label).text).contains("players"), 8.0)
