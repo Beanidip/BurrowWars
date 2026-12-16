@@ -145,8 +145,9 @@ func _process(delta: float) -> void:
 	if tool == "pumpgun":
 		_gun.position = Vector3(0.14, -0.13 + bob, -0.5 + arc * 0.03)
 		_gun.rotation = Vector3(0.05 + arc * 0.06, 0.1, 0.0)    # angled in toward the crosshair
-		var pump := _gun.get_child(0).get_node("Pump") as Node3D
-		pump.position.z = -0.26 + arc * 0.12          # the pump strokes back
+		var pump := ToolModels.pump_of(_gun)
+		if pump != null:
+			pump.position.z = -0.26 + arc * 0.12          # the pump strokes back
 	elif tool == "wrench":
 		var swing := arc * 1.0
 		# held up and back; the swing chops forward and down across the view

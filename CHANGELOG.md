@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased - audit fixes and chalk-stripe gizmo paths (`a2-sauce`, 2026-12-16)
+- Gizmo paths (the gizmo in hand, and R for placed ones) are now rainbow chalk stripes: dashes
+  with gaps, drawn like the Menagerie's chalk routes, and a little bolder. Printer links too.
+- Online, the server now checks line of sight: a player can only dig a block they can see a
+  face of, and only bonk a rat they have a clear line to. Bots and solo play are unchanged.
+- A short camera hold (35 ms) on your own bonk hits, bonks you take, Ground Slams and the block
+  you were digging breaking.
+- Online traffic: printer pads, Reinforcing Tape and clotheslines are sent when they change and
+  once a second instead of 20 times a second. `Net.PROTOCOL` is 31: older builds can't join.
+- The "put a gizmo by your belt" alert effect is no longer sent to the other team.
+- Test `gizmos_work_unwatched`: a belt banks its cheese in the same time with no rat in the
+  match, with every rat far away, and with a rat beside it.
+- Fast check: three slow all-arena tests moved to the full gate only (it had been 383 s; its
+  limit is back to 300 s). A GitHub Action runs it on every push.
+- Code: `Rat.sprite` replaces 19 `get_node("Sprite")` lookups; `ToolModels.pump_of`; the blob
+  shadows and the HUD ribbon stop building a list and a text twice a frame.
+
 ## Unreleased - Upgrades tab and Gate Shoes (`a2-sauce`, 2026-12-15)
 - The Workshop has an Upgrades tab. All upgrades live there, including the Menagerie's Pump Gun
   and Tinker Wrench tiers (they used to sit under Tools).

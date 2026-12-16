@@ -199,8 +199,9 @@ func _update_held(_delta: float) -> void:
 	if kind == "wrench":
 		_held.global_rotation.x = 0.4 - arc * 1.8
 	else:
-		var pump := _held.get_child(0).get_node("Pump") as Node3D
-		pump.position.z = -0.26 + arc * 0.08
+		var pump := ToolModels.pump_of(_held)
+		if pump != null:
+			pump.position.z = -0.26 + arc * 0.08
 
 
 var _plane: MeshInstance3D       # Paper Airplane: the folded plane held overhead while gliding

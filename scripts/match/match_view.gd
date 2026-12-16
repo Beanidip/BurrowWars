@@ -1306,8 +1306,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("pop", pos, 0.5, 4.0)
 			_sound("squeak", pos, 1.6, 0.0)
 			var who := m.rat_by_id(int(data)) if data is int else null
-			if who != null and who.get_node_or_null("Sprite") is RatSprite:
-				(who.get_node("Sprite") as RatSprite).flatten(Config.CAT_SQUISH)
+			if who != null and who.sprite is RatSprite:
+				(who.sprite as RatSprite).flatten(Config.CAT_SQUISH)
 		"meteor_warn":
 			_sound("siege_grind", pos, 2.2, 4.0, 0.25)   # a rising whistle, heard from far off
 		"meteor":
@@ -1364,7 +1364,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		"tele_go":   # into the entrance printer: the card folds up, the glass is scanned
 			var info: Array = data if data is Array else [data, -1, Vector3i(pos.floor())]
 			var r := m.rat_by_id(int(info[1])) if info.size() > 1 else null
-			var sprite: RatSprite = r.get_node_or_null("Sprite") as RatSprite if r != null else null
+			var sprite: RatSprite = r.sprite as RatSprite if r != null else null
 			teleporters.fold(info[2] if info.size() > 2 else Vector3i(pos.floor()), sprite)
 			_sound("printer_scan", pos, 1.0, -2.0)
 		"tele_arrive":   # out of the exit printer: a folded sheet slides out, the rat unfolds with a pop
@@ -1372,7 +1372,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			var cell: Vector3i = info[2] if info.size() > 2 else Vector3i(pos.floor())
 			teleporters.print_out(cell)
 			var r := m.rat_by_id(int(info[1])) if info.size() > 1 else null
-			var sprite: RatSprite = r.get_node_or_null("Sprite") as RatSprite if r != null else null
+			var sprite: RatSprite = r.sprite as RatSprite if r != null else null
 			if sprite != null:
 				sprite.unfold()
 			_sound("printer_out", pos, 1.0, -2.0)
@@ -1384,7 +1384,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 				teleporters.jam(Vector3i(pos.floor()))
 				_sound("printer_jam", pos, 1.0, -3.0)
 				var r := m.rat_by_id(int(data[1]))
-				var sprite: RatSprite = r.get_node_or_null("Sprite") as RatSprite if r != null else null
+				var sprite: RatSprite = r.sprite as RatSprite if r != null else null
 				if sprite != null:
 					sprite.bounce()
 			else:

@@ -1285,6 +1285,8 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 	var id := world.get_cell(cell)
 	if Blocks.TARGETABLE[id] == 0:
 		return false
+	if rat.net_peer != 0 and not sees_cell(rat.eye(), cell):
+		return false   # (an online player's dig: the block has to be in view, not behind a wall)
 	if rat.is_bot and bot_spares(cell, rat.team):
 		return false   # (bots never break what their own team's players built, or what holds it up)
 	rat.dig_cd = rat.dig_interval()
@@ -1337,6 +1339,38 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 		_note_dug(rat, cell)
 	_brush(rat, cell, int(rat.cls["brush"]), power)
 	return true
+
+
+const SEE_SPOTS: Array[Vector2] = [Vector2.ZERO, Vector2(0.36, 0.36), Vector2(-0.36, 0.36), Vector2(0.36, -0.36), Vector2(-0.36, -0.36)]
+
+
+func sees_cell(eye: Vector3, cell: Vector3i) -> bool:
+	## Can a rat with its eye here see any face of this block? The server asks
+	## before an online player's dig lands, so a changed game cannot dig
+	## through walls. Five spots on each face turned toward the eye are tried
+	## (a block half behind a pillar still counts); glass, water, gadgets and
+	## chiselled holes do not hide it (VoxelWorld.line_of_sight). An eye inside
+	## the block's own cell (a ladder, a trap, a belt underfoot) always sees it.
+	var mid := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
+	var to_eye := eye - mid
+	if absf(to_eye.x) <= 0.5 and absf(to_eye.y) <= 0.5 and absf(to_eye.z) <= 0.5:
+		return true
+	for axis in 3:
+		if absf(to_eye[axis]) <= 0.5:
+			continue   # (this pair of faces is edge-on to the eye)
+		var n := Vector3.ZERO
+		n[axis] = signf(to_eye[axis])
+		var u := Vector3.ZERO
+		var v := Vector3.ZERO
+		u[(axis + 1) % 3] = 1.0
+		v[(axis + 2) % 3] = 1.0
+		var cover := world.get_cell(cell + Vector3i(n))
+		if Blocks.OPAQUE[cover] == 1 and not world.has_micro(cell + Vector3i(n)):
+			continue   # (this face is buried under another block)
+		for s: Vector2 in SEE_SPOTS:
+			if world.line_of_sight(eye, mid + n * 0.52 + u * s.x + v * s.y):
+				return true
+	return false
 
 
 func _brush(rat: Rat, cell: Vector3i, brush: int, power: int) -> void:
@@ -2665,6 +2699,8 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		return false
 	if rat.center().distance_to(target.center()) > Config.BONK_RANGE + (0.7 if rat.net_peer != 0 else 0.0):
 		return false
+	if rat.net_peer != 0 and not (world.line_of_sight(rat.eye(), target.center()) or world.line_of_sight(rat.eye(), target.eye())):
+		return false   # (an online player's bonk: no hitting through a wall)
 	var setup_rule := setup_phase.bonk_rule(rat, target)
 	if setup_rule == "no":
 		return false   # Setup Phase: Scouts don't attack, and only an enemy Scout on your side can be bonked

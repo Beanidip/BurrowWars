@@ -93,7 +93,7 @@ func _warm_shaders() -> void:
 	for k in steps.size():
 		if not is_instance_valid(_warm):
 			break
-		var step = steps[k]
+		var step: Variant = steps[k]
 		var label := ""
 		if step is Node3D:
 			var n: Node3D = step
@@ -635,11 +635,11 @@ func _process_body(delta: float) -> void:
 	var eye := ctl.cam.global_position
 	var clean := hud != null and hud.hud_hidden
 	for r in m.rats:
-		var s := r.get_node_or_null("Sprite") as RatSprite
+		var s := r.sprite as RatSprite
 		if s != null:
 			s.tag_shown = tag_visible(m.world, eye, player.team, r) and not clean   # (F1: clean shots, no names)
 	for w in m.windup.walkers:
-		var s := w.body.get_node_or_null("Sprite") as RatSprite
+		var s := w.body.sprite as RatSprite
 		if s != null:
 			s.tag_shown = tag_visible(m.world, eye, player.team, w.body) and not clean
 
@@ -667,6 +667,7 @@ func _attach_sprite(rat: Rat) -> void:
 	sprite.name = "Sprite"
 	sprite.rat = rat
 	rat.add_child(sprite)
+	rat.sprite = sprite
 	var key := WindKeyView.new()   # (the brass key in a bot's back; hidden for players)
 	key.name = "BotKey"
 	key.follow = rat
@@ -679,6 +680,7 @@ func _attach_windup(body: Rat) -> void:
 	var sprite := RatSprite.new()
 	sprite.name = "Sprite"
 	sprite.rat = body
+	body.sprite = sprite
 	if player != null and body.team == player.team:
 		sprite.tag_text = "Wind-up Decoy"
 		body.add_child(WindKeyView.new())   # (its key, which only its own team sees)
@@ -704,7 +706,7 @@ func _celebrate(team: int) -> void:
 		if starter and not Career.has_sticker():
 			m.unlocked.append(Career.starter_line())
 	for r in m.rats:
-		var s := r.get_node_or_null("Sprite") as RatSprite
+		var s := r.sprite as RatSprite
 		if s != null and r.team == team:
 			s.celebrate = true
 

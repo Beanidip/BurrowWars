@@ -86,7 +86,7 @@ func _ready() -> void:
 	# a trip, frozen (time_scale 0) and stepped by hand so each stage shows
 	if mate != null:
 		var view: TeleporterView = s._view.teleporters
-		var sprite := mate.get_node_or_null("Sprite") as RatSprite
+		var sprite := mate.sprite as RatSprite
 		mate.position = Vector3(a) + Vector3(0.5, 0, 0.5)
 		look(Vector3(x0 + 0.5, gy + 1.3, z0 + 2.4), Vector3(x0 + 0.5, gy + 0.45, z0 + 0.5))
 		await snap("before_fold", out, 20)

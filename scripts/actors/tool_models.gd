@@ -8,6 +8,14 @@ class_name ToolModels
 static var _mats: Dictionary = {}
 
 
+static func pump_of(holder: Node3D) -> Node3D:
+	## The Pump Gun's sliding handle inside `holder` (whose first child is the
+	## model pump_gun() built); null if it holds something else.
+	if holder == null or holder.get_child_count() == 0:
+		return null
+	return holder.get_child(0).get_node_or_null("Pump") as Node3D
+
+
 static func mat(c: Color) -> StandardMaterial3D:
 	var key := c.to_html()
 	if not _mats.has(key):

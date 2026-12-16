@@ -82,7 +82,7 @@ func _run() -> void:
 	var totals := {}
 	var peaks := {}
 	var last := Time.get_ticks_usec()
-	var sprite := s.player.get_node("Sprite") as Node3D
+	var sprite := s.player.sprite as Node3D
 	var cam_last := sprite.global_position
 	var phys_last := Engine.get_physics_frames()
 	var nodes_last := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
@@ -96,7 +96,7 @@ func _run() -> void:
 		var ms := (now - last) / 1000.0
 		last = now
 		if not is_instance_valid(sprite):
-			sprite = s.player.get_node("Sprite") as Node3D
+			sprite = s.player.sprite as Node3D
 		var cam := sprite.global_position   # (the rat as drawn: the camera rides on it)
 		var travel := Vector2(cam.x - cam_last.x, cam.z - cam_last.z).length()
 		cam_last = cam

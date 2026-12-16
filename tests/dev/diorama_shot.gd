@@ -123,7 +123,7 @@ func _ready() -> void:
 	bot.position = Vector3(pr) + Vector3(0.5, 0.3, 0.5)
 	look(Vector3(pr) + Vector3(2.2, 1.2, 2.2), Vector3(pr) + Vector3(0.5, 0.5, 0.5))
 	await settle(12)
-	var sprite := bot.get_node_or_null("Sprite") as RatSprite
+	var sprite := bot.sprite as RatSprite
 	sprite.set_process(false)
 	s._view.teleporters.fold(pr, sprite)
 	var step := Config.TELE_FOLD / 5.0

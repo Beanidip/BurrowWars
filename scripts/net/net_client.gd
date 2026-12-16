@@ -177,8 +177,12 @@ func on_snap(s: Dictionary) -> void:
 	_apply_sticks(s.get("st", []))
 	m.windup.apply(s.get("wd", []))
 	m.paperweights.apply(s.get("pw", []))
-	m.zip.apply(s.get("zp"))
-	m.reinforced_apply(s.get("rf", PackedInt32Array()))
+	# (pads, tape and clotheslines come only when they change and once a
+	# second: a snapshot without them means "as before", not "none")
+	if s.has("zp"):
+		m.zip.apply(s["zp"])
+	if s.has("rf"):
+		m.reinforced_apply(s["rf"])
 	if s.has("ab"):
 		m.abandoned_apply(s["ab"])
 	if s.has("cq"):
@@ -192,8 +196,8 @@ func on_snap(s: Dictionary) -> void:
 		m.capture.apply(s["cw"])
 	if s.get("su") is float:
 		m.setup_phase.apply_remote(s["su"])
-	var pads: Variant = s.get("tp", [])
-	m.tele_net = pads if pads is Array else []
+	if s.get("tp") is Array:
+		m.tele_net = s["tp"]
 	_apply_emotes(s.get("em", []))
 	# the ending last, once everything it shows (tallies, nights, kills) is in
 	if bool(s.get("o", false)) and not m.over:

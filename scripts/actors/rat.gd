@@ -61,6 +61,7 @@ var print_exit := Vector3i.ZERO   # (authority) ...the exit it comes out of
 var print_from := Vector3i.ZERO   # (authority) ...the entrance it went into
 var jumps_left := 1
 var gear := ""                    # the one piece of gear worn ("" or a ClassDefs.GEAR id)
+var sprite: Node3D = null          # this rat's RatSprite (GameSession attaches it); null on a server with no view
 var upgrades: Dictionary = {}     # Menagerie tool upgrades bought: id -> tier 1..3 (ClassDefs.UPGRADES)
 var gear_cd := 0.0
 var gear_t := 0.0                 # jetpack thrust time left

@@ -130,6 +130,7 @@ var _style_slot: StyleBox
 var _style_slot_on: StyleBox
 var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
+var _ribbon_now: Array = []      # this frame's ribbon_text()
 var shop_page := "all"           # the workshop category showing: "all" or one of ClassDefs.SHOP_CATS
 var pack_page := "all"           # the Pack's category showing: "all", "tools", "blocks" or "gizmos"
 var _star_buttons: Dictionary = {}   # item id -> its star buttons in the open Workshop / Pack
@@ -1705,6 +1706,7 @@ func _sync_ribbon() -> void:
 		return
 	_ribbon.visible = _dialog == null   # (a menu covers the middle of the screen; the ribbon would sit on its tabs)
 	var r := ribbon_text()
+	_ribbon_now = r   # (_sync_notes, right after, reads the same words: built once a frame)
 	if _score_labels[0].text != String(r[0]):
 		_score_labels[0].text = String(r[0])
 	if _objective.text != String(r[1]):
@@ -1717,7 +1719,7 @@ func _sync_notes() -> void:
 	## The sticky note, top right: the status line (the Menagerie's cheese on
 	## its way out or its Ready vote, the Scrap Race's bank, Free Build's
 	## tools) over the latest messages. Up only while it has something to say.
-	var sub := String(ribbon_text()[3]) if _ribbon != null else ""
+	var sub := String(_ribbon_now[3]) if _ribbon != null and _ribbon_now.size() > 3 else ""
 	if _ribbon_sub.text != sub:
 		_ribbon_sub.text = sub
 		_ribbon_sub.visible = sub != ""

@@ -1,0 +1,28 @@
+# The FAST gate on every push and pull request: import, then the FAST unit
+# subset (tools/check.sh --fast). Headless; no display needed. The full gate
+# (tools/check.sh) stays a manual run before a release.
+name: fast-check
+on:
+  push:
+    branches: [main, a1-sauce, a2-sauce, a1-mobile]
+  pull_request:
+permissions:
+  contents: read
+env:
+  GODOT_VERSION: 4.7.2
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+      - name: Import assets
+        run: timeout 600 "$RUNNER_TEMP/godot" --headless --import --path . || true
+      - name: Fast check
+        run: tools/check.sh --fast "$RUNNER_TEMP/godot"

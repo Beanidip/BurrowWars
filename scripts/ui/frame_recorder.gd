@@ -198,7 +198,7 @@ func _judder(ticks: int) -> void:
 	## Frames where the player's rat runs but is drawn where it was last frame.
 	if rat == null or not is_instance_valid(rat):
 		return
-	var sprite := rat.get_node_or_null("Sprite") as Node3D
+	var sprite := rat.sprite as Node3D
 	if sprite == null:
 		return
 	var at := sprite.global_position

@@ -243,15 +243,15 @@ func on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 		"decoy":
 			var who := view._nearest_rat(pos + Vector3(0.5, 0.5, 0.5))
 			if who != null and who.position.distance_to(pos + Vector3(0.5, 0.5, 0.5)) < 3.0:
-				var sp := who.get_node_or_null("Sprite") as RatSprite
+				var sp := who.sprite as RatSprite
 				if sp != null:
 					_blush[sp] = _t
 		"paperweight_hit":
 			if data is String and data == "rat":
 				view._sound("thud_squish", pos, 1.0, 2.0)
 				var who := view._nearest_rat(pos)
-				if who != null and who.get_node_or_null("Sprite") is RatSprite:
-					(who.get_node("Sprite") as RatSprite).flatten(0.6)
+				if who != null and who.sprite is RatSprite:
+					(who.sprite as RatSprite).flatten(0.6)
 		"whiteout":
 			view._sound("splat", pos, 1.0, 0.0)
 			var e := _free(_splats)

@@ -1,6 +1,8 @@
 class_name GizmoArcView
 extends Node3D
-## Gizmo paths in rainbow chalk (GizmoArcs works them out; this draws them).
+## Gizmo paths in rainbow chalk (GizmoArcs works them out; this draws them),
+## as hand-drawn dashes: the same stripes as the Menagerie's routes (ChalkView),
+## in rainbow so the colour shows which way things go.
 ##
 ## - While you place a gizmo that moves things, its path is drawn bright and
 ##   thick from the aimed spot (`preview`, set every frame by
@@ -23,8 +25,10 @@ const PER_FRAME := 1         # (about 1-2 ms each: the 64 nearest fill in within
 const PICK_EVERY := 0.5       # s between choosing which gizmos are near enough
 const CANNON_EVERY := 0.5
 const RESCAN_EVERY := 10.0    # s between full re-reads of the world (a safety net: block_changed keeps it current)
-const WIDE := 0.22            # ribbon width while placing
-const THIN := 0.13            # ribbon width for placed gizmos
+const WIDE := 0.3             # stroke width while placing
+const THIN := 0.2             # stroke width for placed gizmos
+const DASH := 0.5             # chalk dashes, as on the Menagerie's routes (ChalkView)
+const GAP := 0.3
 const STRONG := 0.95
 const SOFT := 0.65
 const CHEESE_COL := Color(1.0, 0.8, 0.22)
@@ -37,6 +41,7 @@ var view: MatchView
 var cells: Dictionary = {}     # every mover block in the world: Vector3i -> true
 var paths: Dictionary = {}     # Vector3i -> GizmoArcs.path_for result + "box": AABB
 var shown: Array = []          # the cells drawn now (nearest first)
+var strokes := 0               # chalk dashes drawn so far (tests)
 
 var _placed: MeshInstance3D
 var _live: MeshInstance3D
@@ -569,15 +574,21 @@ func _add_path(st: SurfaceTool, res: Dictionary, width: float, alpha: float) -> 
 
 
 func _ribbon(st: SurfaceTool, line: PackedVector3Array, width: float, alpha: float, seed: float) -> void:
-	## Two crossed strips along the line (a flat one and an upright one), so it
-	## reads from any side. UV.x runs 0 -> 1 along the whole path.
+	## Hand-drawn chalk dashes along the line, like the Menagerie's routes
+	## (ChalkView): DASH long with GAP between, each a little askew and of
+	## its own width. Each dash is two crossed strips (a flat one and an
+	## upright one), so an arc through the air reads from any side. The
+	## rainbow runs 0 -> 1 along the whole path. The wobble comes from the
+	## dash's number, not a random source: the same path always draws the same.
 	var total := 0.0
 	for i in range(1, line.size()):
 		total += line[i].distance_to(line[i - 1])
 	if total < 0.05:
 		return
 	var run := 0.0
-	var col := Color(1, 1, 1, alpha)
+	var left := 0.0          # distance into the current dash or gap
+	var inked := true
+	var n := 0               # dashes so far
 	for i in range(1, line.size()):
 		var a := line[i - 1]
 		var b := line[i]
@@ -586,16 +597,40 @@ func _ribbon(st: SurfaceTool, line: PackedVector3Array, width: float, alpha: flo
 		if l < 0.001:
 			continue
 		var d := seg / l
-		var side := d.cross(Vector3.UP)
-		if side.length() < 0.2:
-			side = Vector3.RIGHT
-		side = side.normalized()
-		var up := side.cross(d).normalized()
-		var u0 := run / total
+		var t := 0.0
+		while t < l - 0.0001:
+			var want := DASH if inked else GAP
+			var step := minf(want - left, l - t)
+			if inked:
+				_stroke(st, a + d * t, a + d * (t + step), d, width, alpha, (run + t + step * 0.5) / total, seed + float(n) * 0.173)
+			t += step
+			left += step
+			if left >= want - 0.0001:
+				left = 0.0
+				if inked:
+					n += 1
+				inked = not inked
 		run += l
-		var u1 := run / total
-		for w: Vector3 in [side * width * 0.5, up * width * 0.5]:
-			_quad(st, a - w, b - w, b + w, a + w, Vector2(u0, 0), Vector2(u1, 1), col, Vector2(0, seed))
+
+
+static func wobble(k: float) -> float:
+	## A steady 0..1 number for stroke number `k` (the GLSL-style sine hash).
+	return fposmod(sin(k * 127.1 + 31.7) * 43758.5453, 1.0)
+
+
+func _stroke(st: SurfaceTool, a: Vector3, b: Vector3, d: Vector3, width: float, alpha: float, u: float, seed: float) -> void:
+	## One chalk dash from a to b: slightly askew, its width its own.
+	var side := d.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.2 else Vector3.RIGHT
+	var up := side.cross(d).normalized()
+	var w := width * 0.5 * lerpf(0.82, 1.18, wobble(seed))
+	var skew := (wobble(seed + 5.3) - 0.5) * 0.5
+	var r := Vector2(u, fposmod(seed, 1.0))
+	strokes += 1
+	for axis: Vector3 in [side, up]:
+		var o := axis * w
+		var k := axis * w * skew
+		_quad(st, a - o + k, b - o - k, b + o - k, a + o + k, Vector2(0, 0), Vector2(1, 1), Color(1, 1, 1, alpha), r)
 
 
 func _ring(st: SurfaceTool, at: Vector3, radius: float, width: float, col: Color, solid: bool) -> void:
@@ -607,41 +642,15 @@ func _ring(st: SurfaceTool, at: Vector3, radius: float, width: float, col: Color
 		var a1 := TAU * float(i + 1) / float(n)
 		var o0 := Vector3(cos(a0), 0, sin(a0))
 		var o1 := Vector3(cos(a1), 0, sin(a1))
+		# (UV.x 0.5: no rounded ends between the ring's pieces; UV2.x 2: the cheese's own colour)
 		_quad(st, at + o0 * inner, at + o0 * radius, at + o1 * radius, at + o1 * inner,
-			Vector2(1.0, 0.0), Vector2(1.0, 1.0), col, Vector2(1.0 if solid else 0.0, 0.5))
+			Vector2(0.5, 0.0), Vector2(0.5, 1.0), col, Vector2(2.0 if solid else 1.0, 0.5))
 
 
 func _dashed(st: SurfaceTool, a: Vector3, b: Vector3, width: float, alpha: float) -> void:
-	## A printer's link: a lifted, dashed arc from its entrance to its exit.
+	## A printer's link: a lifted arc of chalk dashes from its entrance to its exit.
 	var lift := clampf(a.distance_to(b) * 0.25, 1.0, 6.0)
-	var arc := GizmoArcs._curve(a, b, lift)
-	var dense := PackedVector3Array()
-	for i in range(1, arc.size()):
-		for k in 4:
-			dense.append(arc[i - 1].lerp(arc[i], float(k) / 4.0))
-	dense.append(arc[arc.size() - 1])
-	var total := 0.0
-	for i in range(1, dense.size()):
-		total += dense[i].distance_to(dense[i - 1])
-	var run := 0.0
-	for i in range(1, dense.size()):
-		var l := dense[i].distance_to(dense[i - 1])
-		run += l
-		if fmod(run, 0.9) < 0.5:   # (dashes 0.5 long, gaps 0.4)
-			var piece := PackedVector3Array([dense[i - 1], dense[i]])
-			var u := run / maxf(total, 0.01)
-			_ribbon_piece(st, piece, width, alpha, u)
-
-
-func _ribbon_piece(st: SurfaceTool, piece: PackedVector3Array, width: float, alpha: float, u: float) -> void:
-	var a := piece[0]
-	var b := piece[1]
-	var d := (b - a).normalized()
-	var side := d.cross(Vector3.UP)
-	side = side.normalized() if side.length() > 0.2 else Vector3.RIGHT
-	var up := side.cross(d).normalized()
-	for w: Vector3 in [side * width * 0.5, up * width * 0.5]:
-		_quad(st, a - w, b - w, b + w, a + w, Vector2(u, 0), Vector2(u, 1), Color(1, 1, 1, alpha), Vector2(0, 0.7))
+	_ribbon(st, GizmoArcs._curve(a, b, lift), width, alpha, 0.7)
 
 
 func _quad(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, uv_lo: Vector2, uv_hi: Vector2,

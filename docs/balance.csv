@@ -219,5 +219,5 @@ Online: server checks (change with care),SNAP_EVERY,3,,Physics frames between wo
 Written into the code,Starting scrap,6,,"Scrap every rat starts a Cheese Race, Scrap Race or Capture the Cheese with by default (Game Setup's slider changes it, up to START_SCRAP_MAX; the Menagerie uses MM_START_SCRAP).",scripts/core/config.gd:334,
 Written into the code,Bot rest times,"[7.0, 3.0, 0.0]",,"Seconds bots pause between decisions for Relaxed, Normal and Fierce.",scripts/ui/main_menu.gd:776,
 Written into the code,Default cheese goal,8,,"Goal offered in the Cheese Race setup the first time (players can change it, 3-250).",scripts/core/config.gd:503,
-Written into the code,Highway speed boost,1.6,,Speed multiplier while running on a Highway (1.6 = 60% faster).,scripts/actors/rat.gd:294,
-Written into the code,Sticky Trap slow,0.5,,Speed multiplier while stuck in an enemy Sticky Trap.,scripts/actors/rat.gd:290,
+Written into the code,Highway speed boost,1.6,,Speed multiplier while running on a Highway (1.6 = 60% faster).,scripts/actors/rat.gd:295,
+Written into the code,Sticky Trap slow,0.5,,Speed multiplier while stuck in an enemy Sticky Trap.,scripts/actors/rat.gd:291,

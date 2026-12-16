@@ -191,7 +191,9 @@ sudo systemctl enable --now burrowwars
 **Bandwidth** (measured): each rat travels as a 27-byte record and names only when they change,
 so a snapshot of a full **16v16** match is about **1.1 KB** (it was about 4.9 KB), sent 20 times a
 second, plus about 0.4 KB of private inventory 4 times a second: roughly **24 KB/s per connected
-player**, about **6 Mbit/s** for a full server of 31. Joining sends the whole map once: about
+player**, about **6 Mbit/s** for a full server of 31. Printer pads, Reinforcing Tape and
+clotheslines are not in that every-tick figure: they go only when they change and once a second
+(a clothesline is about 100 bytes, so a dozen used to add over 20 KB/s per player). Joining sends the whole map once: about
 110 KB for a fresh map, more for a heavily carved one, in 48 KB parts.
 
 **CPU** (measured on the test machine): a 16v16 match with 30 bots takes about 6 ms per tick on

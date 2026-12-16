@@ -13,6 +13,7 @@ const LIFT := 0.03         # just above the floor, clear of z-fighting
 
 var m: Match
 var on := false
+var _actors: Array = []
 var placed := PackedVector3Array()   # where this frame's shadows went (tests; the headless renderer keeps no transforms)
 
 
@@ -78,13 +79,11 @@ func _process(_delta: float) -> void:
 		return
 	var n := 0
 	placed.clear()
-	var actors: Array = []
-	for r in m.rats:
-		actors.append(r)
+	_actors.clear()   # (one list kept between frames: nothing new to throw away 60 times a second)
+	_actors.append_array(m.rats)
 	if m.menagerie != null and m.menagerie.live():
-		for a in m.menagerie.autos:
-			actors.append(a)
-	for r: Rat in actors:
+		_actors.append_array(m.menagerie.autos)
+	for r: Rat in _actors:
 		if n >= CAP:
 			break
 		if not is_instance_valid(r) or not r.visible:

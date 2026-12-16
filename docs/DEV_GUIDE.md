@@ -260,8 +260,11 @@ first non-flag argument, else `$BW_GODOT`, else `godot` on the path. A new core 
 in `FAST` as well as the registry; `_registry_ok()` refuses a `FAST` name that is not a test,
 and the runner exits 1 when `BW_TEST` names a test that does not exist (nothing runs), so a
 renamed or removed case fails the fast gate instead of thinning it. `BW_TEST=@fast` is what
-`--fast` sets. Keep `FAST` to cases under about a second: nothing that plays a whole match or
-generates every arena.
+`--fast` sets. Keep `FAST` to cases under a few seconds: nothing that plays a whole match or
+generates every arena (`pack_arenas`, `abandoned_gizmos` and `sandbox_free_build` were taken out
+on 2026-12-16 for that reason: `pack_arenas` alone was 288 of the gate's 383 s; they still run in
+the full gate). The fast gate's own limit is 300 s. `.github/workflows/fast-check.yml` runs it on
+every push to `main`, `a1-sauce`, `a2-sauce` and `a1-mobile` and on pull requests.
 
 **The test registry.** The list of names in `tests/test_runner.gd` `_ready()` *is* the registry.
 `_registry_ok()` refuses to start (prints `REGISTRY: ...` and quits with 1) if a `test_` func is
@@ -337,9 +340,25 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 30) whenever the wire format or block ids change.
-  Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `tp`, `em`, `lt`, `bl`);
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 31) whenever the wire format or block ids change.
+  Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
+  **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `zp` clotheslines) are different:
+  `NetServer._slow_put` sends one only when its hash changes (then in the next `SLOW_REPEAT` 20
+  snapshots, as some may be lost), once a second, and in a welcome; for these a missing key means
+  "as before", and an emptied list is sent as an empty value. A line with a rider changes every
+  tick, so it still goes every tick. Add a list that sits still for minutes with `_slow_put`, and
+  read it on the client with `if s.has(key)`. Test `snapshot_slow_lists`.
+  Effects meant for one team (`route_alert`) are dropped from the other team's event packet by
+  `NetServer.fx_for_team`, next to the team-only toasts.
+- **Server line of sight (`Match.sees_cell`, 2026-12-16).** For a networked player (`net_peer != 0`)
+  `try_dig` needs a visible face of the block from the rat's eye (5 spots on each face turned to
+  the eye, a face under an opaque neighbour never counts) and `try_bonk` needs a clear line from
+  the eye to the target's middle or eye. The client already aims from the eye, so honest play
+  never fails it. Bots and offline players skip it. Test `server_line_of_sight`.
+- **A rat's sprite** is `Rat.sprite` (set by `GameSession._attach_sprite` / `_attach_windup`, null
+  on a server with no view). Use it, not `get_node("Sprite")`. A held Pump Gun's sliding handle
+  is `ToolModels.pump_of(holder)`.
 - `tools/make_paper_theme.tscn` regenerates `assets/ui/paper_office_theme.tres` from
   `UiKit.build_theme()`; the `paper_office_theme` test fails if the saved file and the code differ.
 
@@ -956,8 +975,14 @@ gizmo, violet where it lands).
   `SiegeSystem` muzzle and launch), printers (`tele_paths`, own team only). `preview()` writes
   the would-be block into `world.data` for one call (no signal, no remesh) and puts the byte back.
 - **View (`GizmoArcView`, child of `MatchView`, `view.arcs`):** two meshes, depth-tested,
-  `rainbow_chalk.gdshader` (unshaded, hue along UV.x drifting at 0.1 Hz, still on Potato:
-  `Graphics.trails()`). `static preview` is set every frame by
+  `rainbow_chalk.gdshader` (unshaded, the hue from UV2.x drifting at 0.1 Hz, still on Potato:
+  `Graphics.trails()`). The paths are **chalk stripes like the Menagerie's routes** (`ChalkView`,
+  same grain and rounded stroke ends): `_ribbon` lays `DASH` 0.5 dashes with `GAP` 0.3 between,
+  each two crossed strips, a little askew and of its own width. The wobble comes from the dash's
+  number (`wobble`), never a random source, so a rebuilt path draws the same strokes (no
+  shimmer). UV is per stroke, UV2.x where the stroke sits on the path (2 = the cheese dot's own
+  colour), UV2.y a number per stroke. Printer links use the same dashes. The pinned ghost keeps
+  its gold and blue bands. `static preview` is set every frame by
   `PlayerController._preview_path` (the gizmo in hand, placed exactly as `try_use_equipped`
   would; bright, `WIDE`). With Config `gizmo_paths` on: an index of every mover block
   (`rescan` by `PackedByteArray.find`, kept current by `world.block_changed`; one entry per belt

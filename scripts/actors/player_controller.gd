@@ -108,6 +108,8 @@ var _ghost_for: Blueprint
 var _shake := 0.0
 var _hitstop := 0.0                 # a Binder-Clip Catapult just threw you: the camera holds still this long
 var _hitstop_at := Vector3.ZERO
+var _dug_cell := Vector3i(-1, -1, -1)   # the block our last dig hit, and when (its breaking gets a beat of hitstop)
+var _dug_ms := 0
 var _punch := 0.0          # a TNT blast nearby: a 40 ms camera punch (docs/STYLE_GUIDE.md: heavy impacts)
 var comms: CommsInput              # Squeak Ping and emotes (taps, hold-for-wheel)
 var _adopt_view := false   # asked to operate a machine online: face where it faces once the host says we're on
@@ -206,8 +208,30 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	elif kind == "clip_snap" and data is Array and (data as Array).size() > 1 and int(data[1]) == rat.id:
 		_hitstop = Config.CLIP_HITSTOP   # (the SNAP: your view freezes a beat, then you fly)
 		_hitstop_at = cam.position
+	elif hit_beat_for(kind, pos, rat, _dug_cell, Time.get_ticks_msec() - _dug_ms):
+		_hitstop = Config.HIT_HITSTOP   # (our bonk, a bonk on us, our Ground Slam, the hit that breaks our block)
+		_hitstop_at = cam.position
+		_punch = PUNCH_TIME
 	elif (kind == "deposit" or kind == "streak") and pos.distance_to(rat.position) < 1.5:
 		_punch = PUNCH_TIME   # (you banked: a tiny camera punch, the same 40 ms as a blast)
+
+
+static func hit_beat_for(kind: String, pos: Vector3, who: Rat, dug: Vector3i, dug_ago_ms: int) -> bool:
+	## Does this effect earn `who`'s screen a beat of hitstop and a camera punch
+	## (docs/STYLE_GUIDE.md, three-beat juice)? A bonk that lands on us or that
+	## we just dealt, our own Ground Slam landing, and the hit that breaks the
+	## block we are digging. Other players' hits near us do not.
+	match kind:
+		"bonk":
+			var d := pos.distance_to(who.position)
+			if d < 1.0:
+				return true   # (it landed on us)
+			return d < Config.BONK_RANGE + 1.5 and who.bonk_cd > Config.BONK_COOLDOWN - 0.4   # (we swung a moment ago)
+		"pound":
+			return pos.distance_to(who.position) < 0.6
+		"break":
+			return dug_ago_ms < 400 and Vector3i(roundi(pos.x), roundi(pos.y), roundi(pos.z)) == dug
+	return false
 
 
 func apply_settings() -> void:
@@ -453,7 +477,7 @@ func _auto_spectate() -> void:
 func _spectate_camera(delta: float) -> void:
 	aim = {}
 	_update_tool_visuals()
-	var sprite := rat.get_node_or_null("Sprite") as Node3D
+	var sprite := rat.sprite as Node3D
 	if sprite != null:
 		sprite.visible = true   # (your own rat, standing where you left it)
 	if spec.mode == "free":
@@ -486,7 +510,7 @@ func _spectate_camera(delta: float) -> void:
 			dist = d2
 	if dist < 1.2:
 		# no room behind (a tunnel): look out of its eyes instead
-		_spec_show(r.get_node_or_null("Sprite") as Node3D)
+		_spec_show(r.sprite as Node3D)
 		cam.position = r.draw_pos() + Vector3(0, 0.72, 0)
 		cam.rotation = Vector3(-0.12, r.yaw, 0)   # (where it faces; the mouse turns the orbit, not its head)
 		return
@@ -1706,6 +1730,8 @@ func _swing() -> void:
 		return
 	if not aim.is_empty():
 		m.try_dig(rat, aim["cell"])
+		_dug_cell = aim["cell"]
+		_dug_ms = Time.get_ticks_msec()
 	else:
 		rat.dig_cd = rat.dig_interval()
 		rat.play_action("dig", 0.25)
@@ -1785,7 +1811,7 @@ func _process_body(delta: float) -> void:
 	if _hitstop > 0.0:
 		_hitstop = maxf(0.0, _hitstop - delta)
 		cam.position = _hitstop_at
-	var sprite := rat.get_node_or_null("Sprite") as Node3D
+	var sprite := rat.sprite as Node3D
 	if sprite != null:
 		sprite.visible = dist > 0.9
 	_update_aim(rat.position + Vector3(0, 0.72, 0), fwd, mc != null)

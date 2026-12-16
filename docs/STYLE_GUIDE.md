@@ -57,7 +57,10 @@ Every gizmo action should have these three beats, in this order:
    tells the player something is about to happen.
 2. **Snappy action pop.** Squash and stretch, an origami unfold, a barrel
    recoil. Heavy impacts get 30–50 ms of hitstop or a camera punch of about
-   the same length.
+   the same length. The three core hits have it too (`Config.HIT_HITSTOP`
+   35 ms, your own camera only): your bonk landing or one landing on you,
+   your Ground Slam, and the block you were digging breaking
+   (`PlayerController.hit_beat_for`).
 3. **Tactile settle and Foley.** 3–6 pooled paper scraps or a dust ring, and a
    sound you could only get from craft material: paper and tape, wood and
    cardboard, springs and rubber, brass and tin.

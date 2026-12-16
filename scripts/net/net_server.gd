@@ -30,6 +30,9 @@ var _won := -1
 var _frame := 0
 var _last_input: Dictionary = {}   # peer id -> msec of the last accepted input
 var _dirty_private: Dictionary = {}
+const SLOW_REPEAT := 20            # snapshots a changed slow list is repeated in (1 s)
+var _slow_sig: Dictionary = {}     # slow snapshot key -> hash of what was last sent
+var _slow_left: Dictionary = {}    # slow snapshot key -> snapshots it still goes in
 var _fx_t: Dictionary = {}         # "peer:kind" -> msec of the last effect that peer reported
 var ac := AntiCheat.new()          # movement checks, rate limits and strikes
 var perf := [0, 0, 0]              # _physics_process timing (corrections, events, snapshots): [usec total, worst, ticks]
@@ -586,6 +589,7 @@ func _flush_events(peers: Dictionary) -> void:
 	for t in 2:
 		var e := ev.duplicate()
 		e["to"] = _toasts.filter(func(to: Array) -> bool: return int(to[1]) < 0 or int(to[1]) == t)
+		e["fx"] = fx_for_team(_fx, t)
 		pkts.append(var_to_bytes(e))
 	for id: int in seats:
 		if peers.has(id) and Net.is_open(id):   # (it may have closed during this tick)
@@ -596,6 +600,25 @@ func _flush_events(peers: Dictionary) -> void:
 	_fx = []
 	_toasts = []
 	_won = -1
+
+
+func _slow_put(snap: Dictionary, key: String, value: Variant, always: bool) -> void:
+	## Put `value` in the snapshot under `key` only if it changed (then in the
+	## next SLOW_REPEAT snapshots too, as some may be lost) or `always`.
+	var h := hash(value)
+	if not _slow_sig.has(key) or int(_slow_sig[key]) != h:
+		_slow_sig[key] = h
+		_slow_left[key] = SLOW_REPEAT
+	var left := int(_slow_left.get(key, 0))
+	if always or left > 0:
+		snap[key] = value
+	_slow_left[key] = maxi(0, left - 1)
+
+
+static func fx_for_team(fx: Array, team: int) -> Array:
+	## The effects one team's players are sent: an effect meant for one team
+	## (a route alert names it) is left out of the other team's packet.
+	return fx.filter(func(f: Array) -> bool: return String(f[0]) != "route_alert" or int(f[2]) == team)
 
 
 func roster() -> Dictionary:
@@ -665,7 +688,7 @@ func _snapshot(with_names := false) -> Dictionary:
 	var snap := {"t": m.time, "sc": [m.scores[0], m.scores[1]], "va": [m.vault[0], m.vault[1]], "o": m.over, "w": m.winner, "r": NetCodec.encode_rats(m.rats), "p": picks}
 	# Lists and timers go only when they hold something: the client reads a
 	# missing key as empty (or "no countdown", or "bells ready").
-	var lists := {"mk": m.markers, "mc": machines, "sh": shots, "st": sticks, "wd": m.windup.snapshot(), "tp": m.tele_pads()}
+	var lists := {"mk": m.markers, "mc": machines, "sh": shots, "st": sticks, "wd": m.windup.snapshot()}
 	for k: String in lists:
 		if not (lists[k] as Array).is_empty():
 			snap[k] = lists[k]
@@ -675,10 +698,13 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["bl"] = m.bell_cd
 	if not m.paperweights.list.is_empty():
 		snap["pw"] = m.paperweights.snapshot()
-	if not m.zip.lines.is_empty() or not m.zip.pending.is_empty():
-		snap["zp"] = m.zip.snapshot()
-	if not m.reinforced.is_empty():
-		snap["rf"] = m.reinforced_packed()   # (Reinforcing Tape: which gizmos wear it)
+	# Things that sit still for minutes (printer pads, Reinforcing Tape,
+	# clotheslines) go only when they change and once a second, not 20 times
+	# a second: the client keeps what it last heard. A line with a rider on
+	# it changes every tick, so it still goes every tick.
+	_slow_put(snap, "tp", m.tele_pads(), send_names)
+	_slow_put(snap, "rf", m.reinforced_packed(), send_names)
+	_slow_put(snap, "zp", m.zip.snapshot(), send_names)
 	if send_names and m.abandoned_on():
 		snap["ab"] = m.abandoned_packed()   # (Abandoned Gizmos still standing: once a second is plenty)
 	if send_names and not m.rube.catapults.is_empty():
