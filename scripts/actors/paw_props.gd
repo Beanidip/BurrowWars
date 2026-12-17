@@ -30,7 +30,7 @@ const KIND := {
 	"decoy": "cheese", "windup": "windup", "stash": "stash",
 	"cannon": "cannon", "crane": "crane", "dozer": "dozer",
 	"scrap_sentry": "sentry", "glue_sentry": "glue_sentry", "stapler_sentry": "stapler",
-	"paperweight": "paperweight", "whiteout": "whiteout",
+	"paperweight": "paperweight", "whiteout": "whiteout", "jam": "jam",
 	"fan": "fan", "grabber": "grabber", "stickyhand": "stickyhand", "catapult": "catapult",
 	"zipline": "zipline", "tape": "tape", "elbow": "elbow", "pinwheel": "pinwheel", "longhand": "longhand",
 	# gear (Tab / X): shown in the LEFT paw while worn (ViewModel), and in the Showroom
@@ -57,6 +57,7 @@ static func colour_of(it: String, team: int, paint: Color) -> Color:
 		"teamblock", "gate": return UiKit.team_ink(team)
 		"impulse": return Color(0.3, 0.55, 0.95)
 		"whiteout": return Color(0.97, 0.97, 0.95)
+		"jam": return Color(0.55, 0.2, 0.75)
 		"dynamite": return Color(0.85, 0.25, 0.18)
 		"tnt": return Color(0.78, 0.18, 0.14)
 		"sticky": return Color(0.95, 0.85, 0.3)
@@ -113,6 +114,7 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"stapler": _stapler(root)
 		"paperweight": _paperweight(root)
 		"whiteout": _whiteout(root)
+		"jam": _jam(root)
 		"zipline": _zipline(root)
 		"jetpack": _jetpack(root, team)
 		"bubbles": _bubbles(root)
@@ -583,6 +585,19 @@ static func _paperweight(r: Node3D) -> void:
 	ToolModels.cyl(r, 0.03, 0.015, Vector3(0, 0.072, 0), Color(0.8, 0.92, 1.0, 0.45))
 	ToolModels.box(r, Vector3(0.012, 0.03, 0.012), Vector3(0, 0.09, 0), Color(0.85, 0.68, 0.3))
 	ToolModels.box(r, Vector3(0.006, 0.08, 0.006), Vector3(0, 0.14, 0), TAPE)
+
+
+static func _jam(r: Node3D) -> void:
+	# a little mason jar of grape jam: purple jelly behind glass, a gingham
+	# paper lid tied on with twine, a crooked "JAM" label
+	ToolModels.cyl(r, 0.034, 0.075, Vector3(0, 0.0375, 0), Color(0.55, 0.2, 0.75))
+	ToolModels.cyl(r, 0.036, 0.012, Vector3(0, 0.07, 0), Color(0.78, 0.6, 0.92))      # (the glass shoulder)
+	ToolModels.cyl(r, 0.04, 0.016, Vector3(0, 0.086, 0), Color(0.9, 0.3, 0.32))       # the gingham lid...
+	ToolModels.box(r, Vector3(0.082, 0.004, 0.02), Vector3(0, 0.095, 0), Color(0.97, 0.95, 0.9))
+	ToolModels.box(r, Vector3(0.02, 0.004, 0.082), Vector3(0, 0.0955, 0), Color(0.97, 0.95, 0.9))
+	ToolModels.cyl(r, 0.037, 0.006, Vector3(0, 0.076, 0), Color(0.72, 0.58, 0.36))    # ...tied on with twine
+	ToolModels.box(r, Vector3(0.045, 0.03, 0.004), Vector3(0, 0.04, 0.034), Color(0.97, 0.95, 0.88), Vector3(0, 0, 0.16))   # (stuck on crooked)
+	ToolModels.box(r, Vector3(0.03, 0.006, 0.005), Vector3(0, 0.04, 0.035), INK, Vector3(0, 0, 0.16))
 
 
 static func _whiteout(r: Node3D) -> void:

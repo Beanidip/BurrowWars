@@ -122,6 +122,8 @@ const SHOP := [
 		"desc": "A glass paperweight hung from a ceiling: aim at the underside of a block. An enemy rat or an automaton walking under it brings it down, up to 4 blocks, and is squished flat for 1.5 s: enemy rats drop a cheese, machines take a hit. It winds back up to the ceiling over 10 s and waits again. Your own team walks under it safely."},
 	{"id": "whiteout", "name": "White-Out x2", "kind": "gadget", "qty": 2, "cost": 6,
 		"desc": "A bottle of correction fluid. {place} throws it; where it splashes, every cracked block and Team Gate in a 3x3x3 patch is as good as new, and a battered sentry gets 60 hp back."},
+	{"id": "jam", "name": "Grape Jam Jar x2", "kind": "gadget", "qty": 2, "cost": 6,
+		"desc": "A little jar of grape jam. {place} throws it; it shatters on the first thing it hits and gums up every enemy gizmo within %d blocks for %d s: springs stick flat, belts stop, fans, arms and catapults hold still. They are not hurt, and one bonk from their own team wipes one clean. Enemy rats in the splash get sticky paws (slower for %d s)." % [int(Config.JAM_RADIUS), int(Config.JAM_TIME), int(Config.JAM_PAWS_TIME)]},
 	{"id": "ice", "name": "Ice x4", "kind": "mat", "qty": 4, "cost": 3,
 		"desc": "Slippery block. Flip to it in your Blocks pocket (3), place with right mouse."},
 	{"id": "jetpack", "name": "Jetpack", "kind": "gear", "qty": 1, "cost": 14,
@@ -184,7 +186,7 @@ static func shop_in_order(menagerie := false, sandbox := false) -> Array:
 	return out
 
 
-const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "zipline", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "stapler_sentry", "fan", "grabber", "stickyhand", "catapult", "elbow", "pinwheel", "longhand", "tape"]
+const GADGETS := ["ladder", "spring", "aspring", "highway", "conveyor", "trap", "tnt", "dynamite", "impulse", "sticky", "pitfall", "wallspring", "decoy", "windup", "squeaker", "gate", "teamblock", "stash", "teleporter", "zipline", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "wrench", "pumpgun", "paperweight", "whiteout", "jam", "stapler_sentry", "fan", "grabber", "stickyhand", "catapult", "elbow", "pinwheel", "longhand", "tape"]
 const GADGET_NAME := {
 	"ladder": "Ladder", "spring": "Spring", "aspring": "Angle Spring", "highway": "Highway", "conveyor": "Conveyor",
 	"fan": "Desk Fan", "grabber": "Scissor Grabber", "stickyhand": "Sticky Hand", "catapult": "Binder-Clip Catapult", "tape": "Reinforcing Tape",
@@ -194,7 +196,7 @@ const GADGET_NAME := {
 	"cannon": "Scrap Cannon", "crane": "Wrecking Crane", "dozer": "Bulldozer", "teamblock": "Team Block", "stash": "Team Stash",
 	"decoy": "Cheese Decoy", "squeaker": "Squeaker Pad", "windup": "Wind-up Decoy", "teleporter": "Teleporter",
 	"scrap_sentry": "Scrap Sentry", "glue_sentry": "Glue Sentry", "wrench": "Tinker Wrench", "pumpgun": "Pump Gun",
-	"paperweight": "Paperweight", "whiteout": "White-Out", "stapler_sentry": "Stapler Sentry",
+	"paperweight": "Paperweight", "whiteout": "White-Out", "jam": "Grape Jam Jar", "stapler_sentry": "Stapler Sentry",
 	"zipline": "Clothesline",
 }
 

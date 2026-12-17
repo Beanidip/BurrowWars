@@ -364,7 +364,7 @@ func fire(rat: Rat) -> String:
 			mc.recoil = 1.0
 			var hit := 0
 			for c in dozer_cells(mc):
-				if m.damage_block(rat, c, Config.DOZER_HIT, true):
+				if m.damage_block(rat, c, m.gizmo_hit(c, Config.DOZER_HIT, Config.DOZER_GIZMO_HIT), true):
 					hit += 1
 					m.fx.emit("break", Vector3(c), Blocks.DIRT)
 				elif m.world.damage.has(c):
@@ -575,7 +575,9 @@ func _swing(mc: Machine, dt: float) -> void:
 				m.hit_gate(cell, 1)   # the gate takes the blow, not whatever is inside it
 				m.fx.emit("clang", Vector3(cell), id)
 			elif ball_power(id) > 0:
-				broke = m.damage_block(m.rat_by_id(mc.owner), cell, ball_power(id), true)
+				# (a team's gizmo takes far more: CRANE_GIZMO_HIT, up to ..._MAX at a full swing)
+				var vs_gizmo := roundi(lerpf(Config.CRANE_GIZMO_HIT, Config.CRANE_GIZMO_HIT_MAX, clampf(inverse_lerp(Config.CRANE_MIN_SPEED, 3.4 * CRANE_CABLE, speed), 0.0, 1.0)))
+				broke = m.damage_block(m.rat_by_id(mc.owner), cell, m.gizmo_hit(cell, ball_power(id), vs_gizmo), true)
 				if broke:
 					m.fx.emit("break", Vector3(cell), id)
 				else:
@@ -648,13 +650,15 @@ func _impact(s: Shot) -> void:
 		m.bullseye(shooter)
 	# a 3x3x3 blast: the struck block takes CANNON_HIT dig hits, the six
 	# touching it two, the edges and corners one
-	m.damage_block(shooter, cell, Config.CANNON_HIT, true)
+	# (a team's gizmo anywhere in the splash takes CANNON_GIZMO_HIT instead)
+	m.damage_block(shooter, cell, m.gizmo_hit(cell, Config.CANNON_HIT, Config.CANNON_GIZMO_HIT), true)
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
 			for dz in range(-1, 2):
 				var n := absi(dx) + absi(dy) + absi(dz)
 				if n > 0:
-					m.damage_block(shooter, cell + Vector3i(dx, dy, dz), 2 if n == 1 else 1, true)
+					var near := cell + Vector3i(dx, dy, dz)
+					m.damage_block(shooter, near, m.gizmo_hit(near, 2 if n == 1 else 1, Config.CANNON_GIZMO_HIT), true)
 	# and it shoves the other team's rats near it away
 	var centre := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
 	m.menagerie.on_blast(centre, Config.CANNON_SPLASH, 0.8, s.owner)   # (machines nearby: hurt and thrown)

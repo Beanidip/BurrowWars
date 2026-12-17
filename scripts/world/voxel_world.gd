@@ -18,6 +18,7 @@ const M := Blocks.MICRO
 
 var data := PackedByteArray()
 var damage: Dictionary = {}        # Vector3i -> accumulated hits
+var jam: Dictionary = {}           # Vector3i -> match time the Grape Jam on the gizmo there peels off (a jammed gizmo does not act)
 var cheese_cells: Dictionary = {}  # Vector3i -> true (kept in sync by set_block)
 # Microvoxels: only chiseled blocks carry a 343-entry mask.
 # 0 = empty, 1 = the block's own material, 2 + k = painted in palette colour k.
@@ -69,6 +70,18 @@ const TERRAIN_SHADER := preload("res://assets/shaders/terrain.gdshader")
 var _mat_opaque: ShaderMaterial
 var _mat_trans: ShaderMaterial
 const WATER_SHADER := preload("res://assets/shaders/paper_water.gdshader")
+
+
+func live(cell: Vector3i) -> int:
+	## The block in `cell` as a gizmo: a gizmo gummed up with Grape Jam is
+	## just a block (plain stone) to whatever would have been moved by it.
+	if not jam.is_empty() and jam.has(cell):
+		return Blocks.STONE
+	return get_cell(cell)
+
+
+func live_at(p: Vector3) -> int:
+	return live(Vector3i(p.floor()))
 
 
 func terrain_material() -> ShaderMaterial:

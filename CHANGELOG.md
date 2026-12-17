@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased - gizmo durability, refunds, siege counterplay and the Grape Jam Jar (2026-12-17)
+
+- **Gizmos are tougher for the other team.** A team's transport gizmo takes enemy rats and bots 12 dig
+  hits (it was 1-2; 15 for a Wall Spring or teleporter pad), 24 with Reinforcing Tape (tape now doubles;
+  it tripled). Your own team still takes one back in the usual hit or two. A taped gizmo outlasts one
+  Mobile TNT; a bare one still goes in any blast.
+- **Enemy-break refund.** When the other side breaks a gizmo you built (rat, bot, blast, siege machine,
+  Menagerie machine) you get its whole scrap price back, with a *ka-ching* and
+  `+N SCRAP REFUNDED (GIZMO BROKEN)`. Never for your own team's digs or blasts.
+- **Siege machines wreck contraptions.** Against a team's gizmo: Scrap Cannon 12 (direct and splash),
+  Wrecking Crane 12-16, Bulldozer 8 a pulse.
+- **Grape Jam Jar** (new, Gizmos pocket, 2 for 6 scrap). Thrown; jams enemy gizmos within 2 blocks for
+  10 s (they stop working but are not hurt), one bonk from their own team wipes one clean. Enemy rats
+  in the splash are 30% slower for 4 s; a Menagerie breacher loses its wall-chewing wind-up. The jammed
+  team gets a team-only pin, a soft splat and `YOUR <GIZMO> WAS JAMMED!`, rate-limited.
+- New sound `kaching.wav` (placeholder synth), new icon `jam`, the jar is in The Showroom.
+  `Net.PROTOCOL` 33. Tests `gizmo_durability_and_refund`, `siege_vs_gizmos`, `grape_jam_jar`.
+
 ## Unreleased - springs follow their chalk paths (`a3-sauce`, 2026-12-17)
 
 A chain of springs built on the chalk never worked past the second spring: every spring added the

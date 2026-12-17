@@ -33,7 +33,7 @@ const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
 const TOOLS := ["bonk", "wrench", "pumpgun", "sandbox"]   # ("sandbox": Free Build's Sandbox Stamp, holding sandbox_pick)
 const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
-const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "catapult", "longhand", "elbow", "pinwheel", "tape", "impulse", "whiteout", "teleporter", "zipline",
+const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "catapult", "longhand", "elbow", "pinwheel", "tape", "impulse", "whiteout", "jam", "teleporter", "zipline",
 	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
 	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]
 const POCKET_ORDER := {"tools": TOOLS, "blocks": BLOCKS, "gizmos": GIZMOS}
@@ -1188,7 +1188,7 @@ func trigger_verbs() -> Array:
 		Tool.BRUSH: return ["Paint", "Sample"]
 	match cat:
 		"blocks": return ["Dig", "Paint" if painting() else "Place"]
-		"gadgets": return ["Dig", "Throw" if it in ["impulse", "dynamite", "whiteout"] else "Deploy"]
+		"gadgets": return ["Dig", "Throw" if it in ["impulse", "dynamite", "whiteout", "jam"] else "Deploy"]
 		"abilities": return ["Use", "Use other"]
 		"bonk": return ["Bonk", "-"]
 		"sandbox": return ["Dig", Sandbox.verb(sandbox_pick)]

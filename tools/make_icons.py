@@ -641,6 +641,19 @@ def _(i):
     i.rect(10, 2, 13, 6, GOO_L)
     i.pts([(14, 1), (14, 3), (15, 5), (14, 7)], GOO_L); i.pts([(10, 1), (11, 0)], GOO)
 
+@icon("jam")
+def _(i):
+    # a mason jar of grape jam: red gingham lid, twine, purple jelly, a crooked label
+    JAM = (140, 52, 192); JAM_L = (198, 150, 236); JAM_D = (98, 34, 150)
+    i.rect(4, 1, 11, 3, RED); i.pts([(5, 1), (7, 1), (9, 1), (11, 1), (4, 2), (6, 2), (8, 2), (10, 2)], WHITE)
+    i.rect(4, 4, 11, 4, WOOD_L)                  # the twine
+    i.rect(3, 5, 12, 14, JAM)
+    i.rect(3, 5, 3, 14, JAM_D); i.rect(12, 5, 12, 14, JAM_D); i.rect(4, 14, 11, 14, JAM_D)
+    i.rect(4, 5, 11, 5, JAM_L)                   # the glass shoulder
+    i.pts([(5, 7), (6, 7), (7, 8), (8, 8), (9, 9), (10, 9), (5, 8), (6, 8), (7, 9), (8, 9), (9, 10), (10, 10), (5, 9), (6, 9), (7, 10), (8, 10)], WHITE)   # the label, stuck on crooked
+    i.pts([(6, 8), (8, 9)], BLACK)
+    i.pts([(4, 12), (5, 13)], JAM_L)             # a glint
+
 
 def main() -> int:
     from PIL import ImageDraw

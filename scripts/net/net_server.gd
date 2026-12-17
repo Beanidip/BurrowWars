@@ -42,6 +42,7 @@ var _roster_sig := ""              # rats' names as last sent
 var _roster_left := 0              # snapshots that still carry the names after a change
 var _snaps := 0
 var next_in := -1.0                # a dedicated server: seconds until its next round, shown on the results screen
+const TEAM_FX := ["route_alert", "jam_alert"]   # effects for one team only (their data is that team): see fx_for_team
 const CLIENT_FX := ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out", "shield", "double_jump", "glide", "mantle"]
 
 
@@ -618,7 +619,7 @@ func _slow_put(snap: Dictionary, key: String, value: Variant, always: bool) -> v
 static func fx_for_team(fx: Array, team: int) -> Array:
 	## The effects one team's players are sent: an effect meant for one team
 	## (a route alert names it) is left out of the other team's packet.
-	return fx.filter(func(f: Array) -> bool: return String(f[0]) != "route_alert" or int(f[2]) == team)
+	return fx.filter(func(f: Array) -> bool: return not TEAM_FX.has(String(f[0])) or int(f[2]) == team)
 
 
 func roster() -> Dictionary:
@@ -684,7 +685,7 @@ func _snapshot(with_names := false) -> Dictionary:
 		shots.append([s.uid, s.pos, s.vel, s.team])
 	var sticks: Array = []
 	for s in m.dynamite.sticks:
-		sticks.append([s.uid, s.pos, s.vel, s.fuse, s.resting, s.impulse, s.stuck, s.whiteout])
+		sticks.append([s.uid, s.pos, s.vel, s.fuse, s.resting, s.impulse, s.stuck, s.whiteout, s.jam])
 	var snap := {"t": m.time, "sc": [m.scores[0], m.scores[1]], "va": [m.vault[0], m.vault[1]], "o": m.over, "w": m.winner, "r": NetCodec.encode_rats(m.rats), "p": picks}
 	# Lists and timers go only when they hold something: the client reads a
 	# missing key as empty (or "no countdown", or "bells ready").
@@ -704,6 +705,7 @@ func _snapshot(with_names := false) -> Dictionary:
 	# it changes every tick, so it still goes every tick.
 	_slow_put(snap, "tp", m.tele_pads(), send_names)
 	_slow_put(snap, "rf", m.reinforced_packed(), send_names)
+	_slow_put(snap, "jm", m.jam_packed(), send_names)   # (gizmos gummed up with Grape Jam: clients need them to predict movement)
 	_slow_put(snap, "zp", m.zip.snapshot(), send_names)
 	if send_names and m.abandoned_on():
 		snap["ab"] = m.abandoned_packed()   # (Abandoned Gizmos still standing: once a second is plenty)
@@ -757,5 +759,5 @@ func _private(r: Rat) -> Dictionary:
 	return {"ad": Net.admins.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "pr": r.printing, "zp": r.zip, "ct": r.clip_t, "cp": r.clip_at, "ho": [r.held_obj, r.held_uid],
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "cb": r.catch_t, "tf": r.turf_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "cb": r.catch_t, "tf": r.turf_t, "jp": r.jam_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
 		"hl": [r.haul, r.haul_tired]}

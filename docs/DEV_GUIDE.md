@@ -1,7 +1,7 @@
 # Burrow Wars - developer guide
 
 The permanent handoff for anyone (human or AI) picking up this codebase with no memory of earlier
-sessions. Checked against the code on **2026-12-16** (version `2.4.0`, branch
+sessions. Checked against the code on **2026-12-17** (version `2.4.0`, branch
 `feat/paper-office-ui-theme`, HEAD `31f8b8e` and later). **Code wins over docs**: if this guide and the code
 disagree, trust the code and fix the guide.
 
@@ -340,10 +340,10 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 32) whenever the wire format, block ids or shared movement rules change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 33) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
-  **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `zp` clotheslines) are different:
+  **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `jm` Grape Jam, `zp` clotheslines) are different:
   `NetServer._slow_put` sends one only when its hash changes (then in the next `SLOW_REPEAT` 20
   snapshots, as some may be lost), once a second, and in a welcome; for these a missing key means
   "as before", and an emptied list is sent as an empty value. A line with a rider changes every
@@ -1023,8 +1023,8 @@ gizmo, violet where it lands).
   gizmo, -1 nobody's, else the team: `gizmo_team`, `tele_team`, the zip-line owner), refuses an
   enemy's or an already-taped gizmo, sets `Match.reinforced[cell] = team`, clears its cracks, claims a
   neutral gizmo, and emits `tape_apply`. `Match.hits_for` multiplies the hits by `TAPE_ENEMY_MULT`
-  (3) for an enemy rat and `TAPE_BLAST_MULT` (2.5) for `rat == null` (blasts, machines); the owner's
-  team is unchanged. `_on_block_changed` drops the entry. `BotPath.diggable` and `BotBrain._dig`
+  (2: a team's gizmo is 12 for an enemy, so 24) and, for `rat == null` (blasts, machines), makes them
+  `max(GIZMO_TAPED_BLAST, hits x TAPE_BLAST_MULT)`; the owner's team is unchanged (see 2.11c3). `_on_block_changed` drops the entry. `BotPath.diggable` and `BotBrain._dig`
   go round taped cells. Snapshot key `rf` (`reinforced_packed` / `reinforced_apply`, which bumps
   `reinforced_ver` only on a real change). View: `TapeView` (`scripts/match/tape_view.gd`, child of
   `MatchView` as `view.tape`): one MultiMesh of `TapeView.PER` (8) paper boxes per gizmo, rebuilt
@@ -1053,6 +1053,42 @@ gizmo, violet where it lands).
   price) and ability 2 `free_tnt` (`SABOTEUR_TNT_CD` 13 s, `SABOTEUR_TNT_STAMINA` 20; throws through
   `m.dynamite.spawn` along the look, under the airborne cap). `Match.use_ability` takes the look
   vector. Tests `scout_midair_catch`, `saboteur_prices_and_free_tnt`.
+
+### 2.11c3 Gizmo durability, enemy-break refund, siege bonus and the Grape Jam Jar (2026-12-17)
+
+- **Durability** lives in `Match.hits_for(rat, cell, id)`. For a team's gizmo (`tape_team(cell) >= 0`,
+  i.e. `Blocks.tapeable` and owned): an enemy rat needs `GIZMO_HITS_ENEMY` (12), `x TAPE_ENEMY_MULT`
+  (24) taped; its own team the block's `HITS` (or `TRAP_HITS_OWN` for a Wall Spring / pad); a blast or
+  machine (`rat == null`) the block's `HITS` bare, `GIZMO_TAPED_BLAST` (8) taped. Fragile World skips
+  the rule. A Wall Spring and a teleporter pad are 12 for enemies now (they were `TRAP_HITS_ENEMY`, 15).
+- **Refund**: `Match.damage_block` asks `_refund_due(rat, cell, id)` before `_break` (breaking forgets
+  the owner). It pays `gizmo_price(id)` (`ClassDefs` cost / qty, at least 1) `x GIZMO_REFUND` to
+  `gizmo_builder(cell)` (`gizmo_owner[cell]`, set where `gizmo_team` is; the zip line's or pad's owner)
+  when the breaker's team is not the gizmo's. A blast's team is `Match.hit_team`, set inside `blast()`
+  from `by` (-1: nobody, a machine). Emits fx `refund` (data: the builder's id; `MatchView` plays
+  `kaching` for that player only) and `tell`s the builder. Off when `unlimited()` or in the lobby.
+- **Siege bonus**: `Match.gizmo_hit(cell, power, vs_gizmo)` returns `vs_gizmo` for a team's gizmo.
+  `SiegeSystem` uses it for the ball (`CANNON_GIZMO_HIT`, struck cell and splash), the crane
+  (`CRANE_GIZMO_HIT`..`_MAX` by swing speed) and the blade (`DOZER_GIZMO_HIT`).
+- **Grape Jam Jar** (gadget `jam`): a `DynamiteSystem.Stick` with `jam` (and `whiteout`, so it flies and
+  bursts as a bottle); it bursts into `Match.jam_splash(pos, owner_id)`. Jam state is
+  `VoxelWorld.jam` (cell -> match time it peels off; on a client just the set). **Everything that asks
+  "is there a gizmo here to move me" reads `world.live(cell)` / `live_at(pos)`**, which answers plain
+  stone for a jammed cell: `Rat._move`, `_wall_springs`, `_onto_spring`, the belt push, the pickup loop
+  in `Match`, `_pickup_wall_springs`, `_belt_magnet`, `DynamiteSystem`. `RubeSystem.step` skips jammed
+  arms, `_measure` skips jammed fans, `RubeSystem.jammed(cell)` drops what an arm held;
+  `ZiplineSystem.jammed(line)` stops new riders; `_tele_check` refuses. New gizmo code must do the same.
+  `Match._step_jam` expires it, `wipe_jam` (from `try_dig`, own team) clears it, `_on_block_changed`
+  drops it. `Rat.jam_t` is sticky paws (`move_speed`); `MenagerieSystem.jam_splash` resets a breacher's
+  `stuck_t`. The alert (`_jam_alert`): a `Pings` pin of kind `jam` (owner -1), a team toast and the
+  team-only fx `jam_alert` (`NetServer.TEAM_FX`), once per `JAM_PING_AREA` every `JAM_PING_GAP`.
+  Wire (`Net.PROTOCOL` 33): slow list `jm` (`jam_packed` / `jam_apply`), rat key `jp` (`jam_t`), a
+  ninth stick field. View: `TapeView` draws the jelly (`PER_JAM` boxes per gizmo, same MultiMesh, no
+  new material) and the pawprints; `MatchView` handles `jam_splat`, `jam_wipe`, `jam_peel`.
+- Tunables: `GIZMO_HITS_ENEMY`, `GIZMO_TAPED_BLAST`, `TAPE_ENEMY_MULT` (now 2), `GIZMO_REFUND`,
+  `CANNON_GIZMO_HIT`, `CRANE_GIZMO_HIT`, `CRANE_GIZMO_HIT_MAX`, `DOZER_GIZMO_HIT`, `JAM_RADIUS`,
+  `JAM_TIME`, `JAM_PAWS_TIME`, `JAM_PAWS_SPEED`, `JAM_BREACH_PAUSE`, `JAM_PING`, `JAM_PING_GAP`,
+  `JAM_PING_AREA`. Tests `gizmo_durability_and_refund`, `siege_vs_gizmos`, `grape_jam_jar`.
 
 ### 2.11d Knowing what to do next (`scripts/ui/goal_hint.gd`, `GoalHint`)
 

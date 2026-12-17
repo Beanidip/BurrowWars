@@ -724,8 +724,26 @@ const CLIP_RESET := 0.8            # seconds before it catches again
 const CLIP_HITSTOP := 0.035        # the snap: this much of a freeze on the screen of a player it throws
 const HIT_HITSTOP := 0.035         # the same beat for a bonk you deal or take, your Ground Slam landing and the hit that breaks your block
 # Reinforcing Tape: a strip of masking tape round a gizmo's base
-const TAPE_ENEMY_MULT := 3.0      # an enemy rat or bot needs this many times the dig hits
-const TAPE_BLAST_MULT := 2.5      # ...and blasts and Menagerie machines this many times the damage
+const TAPE_ENEMY_MULT := 2.0      # an enemy rat or bot needs this many times the dig hits (a gizmo: GIZMO_HITS_ENEMY x this = 24)
+const TAPE_BLAST_MULT := 2.5      # ...and blasts and Menagerie machines this many times the damage (a taped thing that is nobody's gizmo)
+# Gizmo durability (the transport gizmos tape goes round: Blocks.tapeable).
+const GIZMO_HITS_ENEMY := 12      # dig hits the other team needs on a team's gizmo (its own team: the block's usual 1-2)
+const GIZMO_TAPED_BLAST := 8      # blast damage a TAPED gizmo takes before it breaks: one Mobile TNT (6 at its centre) never does it, two do, one placed TNT (10) does
+# ...the three siege machines are the answer to a line of them (dig hits on a team's gizmo):
+const CANNON_GIZMO_HIT := 12      # a cannonball, on the struck gizmo and every gizmo in its 3x3x3 splash
+const CRANE_GIZMO_HIT := 12       # a wrecking-ball swing at CRANE_MIN_SPEED...
+const CRANE_GIZMO_HIT_MAX := 16   # ...rising to this at a full swing
+const DOZER_GIZMO_HIT := 8        # a Bulldozer's blade, each DOZER_COOLDOWN pulse
+const GIZMO_REFUND := 1.0         # share of a gizmo's scrap price its builder gets back when the other side breaks it
+# Grape Jam Jar (thrown like White-Out; ClassDefs has its price).
+const JAM_RADIUS := 2.0           # blocks: gizmos and rats this near the splash are jammed
+const JAM_TIME := 10.0            # s an enemy gizmo stays gummed up (one bonk from its own team wipes it off)
+const JAM_PAWS_TIME := 4.0        # s a splashed enemy rat has sticky paws...
+const JAM_PAWS_SPEED := 0.7       # ...running speed x this
+const JAM_BREACH_PAUSE := 1.5     # s a splashed Menagerie breacher waits before it can start chewing a wall again
+const JAM_PING := 6.0             # s the team-only marker stays over a jammed gizmo
+const JAM_PING_GAP := 8.0         # s before the same area (JAM_PING_AREA blocks) can raise another alert
+const JAM_PING_AREA := 6
 
 # Clothespin Zip-Line (ZiplineSystem): twine between two pushpin anchors
 const SANDBOX_MAX_MOBS := 40         # Free Build: machines alive at once (the Sandbox Stamp and its nests)

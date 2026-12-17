@@ -985,6 +985,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	if RubeView.HOOKS.has(kind):
 		rube.on_fx(kind, pos, data)   # (the transport gizmos: their sounds and moving parts)
 		return
+	if kind == "jam_splat":
+		tape.on_jam(pos)
 	if TapeView.HOOKS.has(kind):
 		tape.on_fx(kind, pos, data)   # (Reinforcing Tape going on: tear, slap, dust)
 		return
@@ -1094,6 +1096,23 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			# a soft, crisp click, then the whir of it winding back up to the ceiling
 			_sound("tick", pos, 1.4, -2.0)
 			_sound("windup", pos, 0.55, -10.0, 0.5)
+		"jam_splat":
+			# a Grape Jam Jar: the lid's cork pop, then a wet SPLAT and purple scraps
+			_sound("pop", pos, 0.7, -2.0)
+			_sound("splat", pos, 0.75, 2.0)
+			_burst(pos, Color(0.55, 0.2, 0.75), 14, 3.0)
+			_burst(pos, Color(0.8, 0.62, 0.95), 5, 1.6)
+		"jam_wipe":
+			_sound("squeak", pos, 1.3, -8.0)   # (wiped clean with one bonk)
+			_burst(pos, Color(0.55, 0.2, 0.75), 5, 1.6)
+		"jam_peel":
+			_sound("pop", pos, 1.3, -14.0)     # (the jelly peels off by itself)
+		"jam_alert":
+			if listener == null or listener.team == int(data):
+				Sfx.play("splat", -9.0, 1.25)    # (only the team whose gizmo it is hears it: a soft splat)
+		"refund":
+			if listener != null and listener.id == int(data):
+				Sfx.play("kaching", -4.0, 1.0)   # (your gizmo was broken by the other side: its price is back in your pocket)
 		"whiteout":
 			_sound("splash", pos, 1.5, -6.0)
 			_sound("pop", pos, 0.8, -6.0)

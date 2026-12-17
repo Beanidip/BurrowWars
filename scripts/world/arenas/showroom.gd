@@ -37,7 +37,7 @@ const GIZMO_ROWS := [           # z, step along x, [gizmo id, ...]
 const BAY := [                  # the launch bay on the hall's west edge: these face out over the lawn
 	[48, "aspring"], [52, "fan"], [56, "grabber"], [61, "stickyhand"], [65, "catapult"],
 ]
-const TOOLS := ["bonk", "wrench", "pumpgun", "chisel", "pantograph", "paintbrush", "dynamite", "impulse", "whiteout", "windup", "tape"]
+const TOOLS := ["bonk", "wrench", "pumpgun", "chisel", "pantograph", "paintbrush", "dynamite", "impulse", "whiteout", "jam", "windup", "tape"]
 const TOOL_NAME := {"bonk": "Bonk Mallet", "chisel": "Chisel", "pantograph": "Pantograph", "paintbrush": "Colour Brush"}
 const GIZMO_NAME := {"teleporter": "Teleporter: Entrance", "teleporter_out": "Teleporter: Exit", "fan_up": "Desk Fan (blowing up)",
 	"fan": "Desk Fan", "aspring": "Angle Spring"}

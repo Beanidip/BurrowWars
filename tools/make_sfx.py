@@ -646,6 +646,22 @@ def card_thock(rng: random.Random) -> np.ndarray:
     scuff = lowpass(noise(rng, n), 1800) * np.exp(-t / 0.012) * 0.5
     return (body + box + scuff) * np.clip(t / 0.0015, 0, 1)
 
+def kaching(rng: random.Random) -> np.ndarray:
+    """A shop till: the drawer's clack, then a bright two-bell KA-CHING (a scrap refund)."""
+    n = int(0.7 * RATE)
+    t = np.arange(n) / RATE
+    out = np.zeros(n)
+    clack = lowpass(noise(rng, int(0.05 * RATE)), 2600) * np.exp(-np.arange(int(0.05 * RATE)) / RATE / 0.012)
+    place(out, clack, 0.0, 0.7)
+    for at, f in ((0.07, 2093.0), (0.16, 2637.0)):
+        tt = np.arange(n - int(at * RATE)) / RATE
+        ring = np.zeros_like(tt)
+        for ratio, amp, decay in ((1.0, 1.0, 0.22), (2.76, 0.35, 0.1), (5.4, 0.15, 0.05)):
+            ring += amp * np.sin(2 * math.pi * f * ratio * tt) * np.exp(-tt / decay)
+        place(out, ring * np.clip(tt / 0.002, 0, 1), at, 0.6)
+    return out
+
+
 def save(name: str, x: np.ndarray) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
     fade = min(len(x), int(0.01 * RATE))
@@ -672,7 +688,8 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "belt_snap": (belt_snap, 149), "belt_roll": (belt_roll, 151), "boing": (boing, 157),
           "cannon_load": (cannon_load, 163), "cannon_fuse": (cannon_fuse, 167), "trap_clack": (trap_clack, 173),
           "thud_squish": (thud_squish, 179), "splat": (splat, 181), "shell_tink": (shell_tink, 191),
-          "marimba": (marimba, 193), "desk_bell": (desk_bell, 197), "card_thock": (card_thock, 199)}
+          "marimba": (marimba, 193), "desk_bell": (desk_bell, 197), "card_thock": (card_thock, 199),
+          "kaching": (kaching, 211)}
 
 if __name__ == "__main__":
     import sys

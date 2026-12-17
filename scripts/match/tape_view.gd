@@ -8,10 +8,18 @@ extends Node3D
 ## big and settle), and a puff of dust. Presentation only (Match.reinforced).
 ## The Abandoned Gizmos modifier's leftovers wear the same band in old,
 ## weathered kraft (Match.abandoned): nobody's, no team colour.
+## It also draws Grape Jam (world.jam): a chunky purple slab over the top of
+## every jammed gizmo with drips down its sides, in the same MultiMesh, and
+## the purple pawprints of rats with sticky paws (Rat.jam_t).
 
 const HOOKS := {"tape_apply": ["belt_snap", 0.55, -4.0]}   # the tear (docs/SOUND_LIST.md)
 const CREAM := Color(0.95, 0.9, 0.74)
 const WEATHERED := Color(0.6, 0.48, 0.32)   # (old kraft tape, sun-faded)
+const JELLY := Color(0.55, 0.2, 0.75)
+const JELLY_DARK := Color(0.4, 0.13, 0.6)
+const PER_JAM := 6             # boxes per jammed gizmo
+const SPLAT := 0.3             # s the jelly takes to settle
+const PAW_EVERY := 0.35        # s between a sticky-pawed rat's pawprints
 const PER := 8                 # boxes per taped gizmo
 const MAX := 512 * PER
 const SLAP := 0.18             # s the strips take to settle
@@ -23,6 +31,9 @@ var view: MatchView
 var _mm: MultiMeshInstance3D
 var _ver := -1
 var _slaps: Dictionary = {}    # cell -> seconds since its tape went on
+var _jam_ver := -1
+var _splat_t := 99.0           # seconds since the last Grape Jam splash (the jelly lands big and settles)
+var _paw_t := 0.0
 
 
 func _ready() -> void:
@@ -50,18 +61,42 @@ func on_fx(kind: String, pos: Vector3, _data: Variant) -> void:
 	_ver = -1
 
 
+func on_jam(_pos: Vector3) -> void:
+	_splat_t = 0.0
+
+
+func _pawprints(delta: float) -> void:
+	_paw_t -= delta
+	if _paw_t > 0.0:
+		return
+	_paw_t = PAW_EVERY
+	if view == null or Graphics.fx() <= 0.3:
+		return
+	for r in m.rats:
+		if r.jam_t > 0.0 and r.on_floor and Vector2(r.vel.x, r.vel.z).length() > 0.5:
+			view._sprite("poof", r.position + Vector3(0, 0.06, 0), 0.22, null, -1.0, JELLY)
+
+
 func _process(delta: float) -> void:
 	if m == null:
 		return
-	var moving := not _slaps.is_empty()
+	_pawprints(delta)
+	_splat_t += delta
+	var moving := not _slaps.is_empty() or _splat_t < SPLAT + delta
 	for c: Vector3i in _slaps.keys():
 		_slaps[c] = float(_slaps[c]) + delta
 		if float(_slaps[c]) > SLAP:
 			_slaps.erase(c)
-	if _ver == m.reinforced_ver and not moving:
+	if _ver == m.reinforced_ver and _jam_ver == m.jam_ver and not moving:
 		return
 	_ver = m.reinforced_ver
+	_jam_ver = m.jam_ver
 	var n := 0
+	var plop := 1.0 + 0.35 * (1.0 - ease(clampf(_splat_t / SPLAT, 0.0, 1.0), 0.4))   # (lands a little big, settles)
+	for c: Vector3i in m.world.jam:
+		if n + PER_JAM > MAX:
+			break
+		n = _jelly(c, plop, n)
 	for c: Vector3i in m.reinforced:
 		if n + PER > MAX:
 			break
@@ -97,6 +132,27 @@ func _strips(c: Vector3i, grow: float, n: int, col: Color) -> int:
 			var b := Basis(Vector3(0, 0, 1), tilt).scaled(Vector3(0.42 * grow, 0.07, 0.025))
 			_put(mm, n, Transform3D(b, mid + Vector3(0, 0.04, s * (half + 0.01))), col)
 			n += 1
+	return n
+
+
+func _jelly(c: Vector3i, grow: float, n: int) -> int:
+	## Grape Jam over a jammed gizmo: a slab sagging over its top, a lump on
+	## it and a drip down each side (lower on a thin belt).
+	var id := m.world.get_cell(c)
+	var top := (Blocks.BELT_H if Blocks.is_strip(id) else 1.0) + 0.012
+	var mm := _mm.multimesh
+	var mid := Vector3(c) + Vector3(0.5, top, 0.5)
+	_put(mm, n, Transform3D(Basis.IDENTITY.scaled(Vector3(0.9 * grow, 0.05, 0.84 * grow)), mid + Vector3(0, 0.025, 0)), JELLY)
+	_put(mm, n + 1, Transform3D(Basis(Vector3.UP, 0.5).scaled(Vector3(0.46 * grow, 0.07, 0.4 * grow)), mid + Vector3(0.08, 0.07, -0.05)), JELLY_DARK)
+	n += 2
+	var drop := minf(top, 0.42)
+	for k in 4:
+		var side: Vector3i = Blocks.SIDES[k]
+		var drip := drop * (0.55 + 0.15 * float((c.x * 3 + c.z * 5 + k * 7) % 4))   # (each drip its own length)
+		var size := Vector3(0.16 if side.x == 0 else 0.03, drip, 0.03 if side.x == 0 else 0.16)
+		var off := Vector3(side.x * 0.515, -drip * 0.5, side.z * 0.515) + Vector3(side.z, 0, side.x) * (0.18 - 0.12 * float(k % 3))
+		_put(mm, n, Transform3D(Basis.IDENTITY.scaled(size), mid + off), JELLY)
+		n += 1
 	return n
 
 

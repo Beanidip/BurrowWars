@@ -135,6 +135,10 @@ var pinwheel_flip: Dictionary = {}   # Vector3i -> true when a Pinwheel's next t
 var gizmo_team: Dictionary = {}      # Vector3i -> team of the rat (player or bot) who built a spring / wall spring / conveyor there
 var reinforced: Dictionary = {}      # Vector3i -> team whose Reinforcing Tape is round the gizmo there
 var reinforced_ver := 0              # (bumped whenever `reinforced` changes, so TapeView redraws only then)
+var gizmo_owner: Dictionary = {}     # Vector3i -> id of the rat who built the gizmo there (who is refunded when the other side breaks it)
+var jam_ver := 0                     # (bumped whenever world.jam changes, so JamView redraws only then)
+var hit_team := -1                   # (authority) the team behind the blast being worked out (-1: nobody's, or a Menagerie machine)
+var _jam_alerts: Dictionary = {}     # "team:area" -> match time of the last "YOUR GIZMO WAS JAMMED" alert there
 var abandoned: Dictionary = {}       # Vector3i -> true: a gizmo the Abandoned Gizmos modifier left out (nobody's yet)
 var abandoned_gaps: Array = []       # (authority) the cells those lines are missing, for the tests and the docs
 var abandoned_lines := 0             # (authority) how many lines on each half
@@ -432,6 +436,9 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 	if new_id != Blocks.AIR:
 		dug_team.erase(cell)  # (filled in again: nobody's hole any more)
 	gizmo_team.erase(cell)
+	gizmo_owner.erase(cell)
+	if world.jam.erase(cell):    # (so does any Grape Jam on it)
+		jam_ver += 1
 	if reinforced.erase(cell):   # (the tape goes with the gizmo)
 		reinforced_ver += 1
 	if abandoned.erase(cell):
@@ -813,6 +820,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 func _tick(dt: float) -> void:
 	time += dt
 	if not replica:
+		_step_jam()
 		for t in 2:
 			bell_cd[t] = maxf(0.0, bell_cd[t] - dt)
 	for r in rats:   # (drawn between this tick and the last: Rat.draw_pos)
@@ -1291,6 +1299,9 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 		return false   # (bots never break what their own team's players built, or what holds it up)
 	rat.dig_cd = rat.dig_interval()
 	rat.play_action("dig", 0.28)
+	if world.jam.has(cell) and tape_team(cell) == rat.team:
+		wipe_jam(cell)   # (one bonk from its own team wipes the Grape Jam off: the gizmo is not hurt)
+		return true
 	if lobby and lobby_props.has(cell):
 		fx.emit("clang", Vector3(cell), id)   # part of the playground
 		return false
@@ -1413,8 +1424,68 @@ func damage_block(rat: Rat, cell: Vector3i, power: int, quiet := false) -> bool:
 		if not quiet:
 			fx.emit("hit", Vector3(cell), {"id": id, "ratio": float(total) / float(hits)})
 		return false
+	var refund := _refund_due(rat, cell, id)   # (worked out first: breaking it forgets whose it was)
 	_break(rat, cell, id, quiet)
+	if not refund.is_empty():
+		var builder: Rat = refund[0]
+		builder.scrap += int(refund[1])
+		fx.emit("refund", Vector3(cell) + Vector3(0.5, 0.5, 0.5), builder.id)
+		tell(builder, "+%d SCRAP REFUNDED (GIZMO BROKEN)" % int(refund[1]))
 	return true
+
+
+static func gizmo_item(id: int) -> String:
+	## The Workshop item a gizmo block is ("" when it is no gizmo).
+	if not Blocks.tapeable(id):
+		return ""
+	if Blocks.is_teleporter(id):
+		return "teleporter"
+	if id == Blocks.ZIP_ANCHOR:
+		return "zipline"
+	var drop := Blocks.drop(id)
+	return drop.substr(5) if drop.begins_with("item:") else ""
+
+
+static func gizmo_price(id: int) -> int:
+	## What one of that gizmo costs at the Workshop (a pack's price shared out, at least 1).
+	var item := ClassDefs.shop_item(gizmo_item(id))
+	if item.is_empty():
+		return 0
+	return maxi(1, roundi(float(item["cost"]) / float(maxi(1, int(item.get("qty", 1))))))
+
+
+func gizmo_builder(cell: Vector3i) -> Rat:
+	## The rat who built the gizmo in `cell` (null: nobody still in the match).
+	var id := world.get_cell(cell)
+	if id == Blocks.ZIP_ANCHOR:
+		return rat_by_id(zip.owner_of(cell))
+	if Blocks.is_teleporter(id):
+		return rat_by_id(int(tele_owner.get(cell, -1)))
+	return rat_by_id(int(gizmo_owner.get(cell, -1)))
+
+
+func _refund_due(rat: Rat, cell: Vector3i, id: int) -> Array:
+	## [builder, scrap] when this break earns the gizmo's builder its price
+	## back: a team's gizmo broken by the other side (an enemy rat or bot,
+	## their blast or siege machine, a Menagerie machine). Never its own
+	## team's doing (they get the gizmo itself back), so it can't be farmed.
+	if unlimited() or lobby or over:
+		return []
+	var side := tape_team(cell)
+	if side < 0 or side == (rat.team if rat != null else hit_team):
+		return []
+	var builder := gizmo_builder(cell)
+	var price := roundi(gizmo_price(id) * Config.GIZMO_REFUND)
+	if builder == null or builder.team != side or price <= 0:
+		return []
+	return [builder, price]
+
+
+func gizmo_hit(cell: Vector3i, power: int, vs_gizmo: int) -> int:
+	## A siege machine's dig hits on `cell`: a team's gizmo takes `vs_gizmo`
+	## (the Scrap Cannon, Wrecking Crane and Bulldozer are what you bring to a
+	## line of 12- and 24-hit gizmos), anything else the usual `power`.
+	return maxi(power, vs_gizmo) if tape_team(cell) >= 0 else power
 
 
 func _steer_pass(p: Pickup, dt: float) -> void:
@@ -1447,7 +1518,7 @@ func _pickup_wall_springs(p: Pickup) -> void:
 	var c := Vector3i(p.pos.floor())
 	for side: Vector3i in Blocks.SIDES:
 		var w := c + side
-		if world.get_cell(w) != Blocks.WALL_SPRING:
+		if world.live(w) != Blocks.WALL_SPRING:
 			continue
 		p.vel = Rat.wall_kick(Vector3(-side.x, 0, -side.z))   # straight out of the face it is beside
 		p.wall_cd = 0.5
@@ -1525,8 +1596,8 @@ func _belt_magnet(p: Pickup, dt: float) -> bool:
 			if dx == 0 and dz == 0:
 				continue
 			var c := Vector3i(floori(p.pos.x) + dx, layer, floori(p.pos.z) + dz)
-			if not world.is_belt(c) or not Blocks.is_conveyor(world.get_cell(c)):
-				continue
+			if not world.is_belt(c) or not Blocks.is_conveyor(world.live(c)):
+				continue   # (no belt there, or one gummed up with Grape Jam)
 			var near := Vector2(clampf(p.pos.x, c.x, c.x + 1.0), clampf(p.pos.z, c.z, c.z + 1.0))
 			var d := near.distance_to(Vector2(p.pos.x, p.pos.z))
 			if d > Config.CHEESE_BELT_REACH or d >= best_d:
@@ -1555,7 +1626,7 @@ func _onto_spring(p: Pickup, hit: Vector3) -> float:
 	## its speed; standing on it, it bounces next step (see the pickup loop).
 	## The height it goes up to, or -1 when `hit` is no such spring.
 	var c := Vector3i(hit.floor())
-	var id := world.get_cell(c)
+	var id := world.live(c)
 	if (id != Blocks.SPRING and not Blocks.is_angle_spring(id)) or p.vel.y > 0.5 or c.y != floori(p.pos.y - 0.1):
 		return -1.0
 	if world.solid_point(Vector3(hit.x, c.y + 1.2, hit.z)):
@@ -1568,11 +1639,24 @@ func hits_for(rat: Rat, cell: Vector3i, id: int) -> int:
 	## traps are quick for their own team to clear and tough for everyone else.
 	## Reinforcing Tape multiplies them for everyone but its own team.
 	var hits := int(Blocks.HITS[id])
+	var fragile := has_mutator("fragile_world") and not free_mode
 	if Blocks.is_placed_trap(id) or Blocks.is_teleporter(id):
 		var owner := int(trap_owner.get(cell, Blocks.tele_team(id) if Blocks.is_teleporter(id) else Blocks.trap_team(id)))
 		hits = Config.TRAP_HITS_OWN if rat != null and owner >= 0 and rat.team == owner else Config.TRAP_HITS_ENEMY
-	elif has_mutator("fragile_world") and not free_mode and hits > 0:
+	elif fragile and hits > 0:
 		hits = 1   # Fragile World: everything breaks in one hit (bases and bedrock still don't)
+	var side := tape_team(cell) if hits > 0 and not fragile else -2
+	if side >= 0:
+		# a team's gizmo: GIZMO_HITS_ENEMY digs for the other team, twice
+		# that taped; its own team takes it back with the usual hit or two.
+		# Blasts and Menagerie machines break a bare one as they always did;
+		# tape makes it outlast one Mobile TNT.
+		var taped := reinforced.has(cell)
+		if rat != null and rat.team != side:
+			hits = ceili(Config.GIZMO_HITS_ENEMY * (Config.TAPE_ENEMY_MULT if taped else 1.0))
+		elif rat == null and taped:
+			hits = maxi(Config.GIZMO_TAPED_BLAST, ceili(hits * Config.TAPE_BLAST_MULT))
+		return hits
 	if hits > 0 and reinforced.has(cell) and (rat == null or rat.team != int(reinforced[cell])):
 		hits = ceili(hits * (Config.TAPE_BLAST_MULT if rat == null else Config.TAPE_ENEMY_MULT))
 	return hits
@@ -1831,7 +1915,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 	var g := gadget if gadget != "" else rat.equipped
 	if g == "" or not ClassDefs.GADGET_NAME.has(g):
 		return "Nothing equipped - buy gadgets at the workshop (B)"
-	if g == "dynamite" or g == "impulse" or g == "whiteout":
+	if g == "dynamite" or g == "impulse" or g == "whiteout" or g == "jam":
 		return "%s is thrown, not placed" % ClassDefs.GADGET_NAME[g]
 	if g == "windup":
 		return "A Wind-up Decoy is set down with Q"
@@ -1891,6 +1975,7 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		count(rat, "road")
 	if g == "spring" or g == "aspring" or g == "conveyor" or g == "wallspring" or g == "elbow" or g == "pinwheel" or RubeSystem.KINDS.has(g):
 		gizmo_team[cell] = rat.team   # (Cheese Express: whose contraption it is)
+		gizmo_owner[cell] = rat.id    # (and who is refunded if the other side breaks it)
 	if g == "conveyor":
 		var line := belt_line(cell)
 		if line.size() > 1 or _belt_feeder(cell) != Vector3i.ZERO:
@@ -1919,7 +2004,7 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 		return menagerie.use_wrench(rat, look, gentle)   # (gentle: right click - repair / upgrade only)
 	if rat.equipped == "pumpgun" and menagerie.live():
 		return menagerie.use_pump(rat, look, gentle)     # (gentle: right click - hook on / let go)
-	if rat.equipped == "dynamite" or rat.equipped == "impulse" or rat.equipped == "whiteout":
+	if rat.equipped == "dynamite" or rat.equipped == "impulse" or rat.equipped == "whiteout" or rat.equipped == "jam":
 		return dynamite.try_throw(rat, look, gentle, rat.equipped)
 	if rat.equipped == "windup":
 		var why := windup.try_place(rat, look)
@@ -2220,6 +2305,8 @@ func _tele_check(r: Rat, dt: float) -> void:
 		why = "PAPER JAM! No cheese in the printer!"
 	elif capture.carrying(r):
 		why = "PAPER JAM! No Giant Cheese Wheels in the printer!"
+	elif world.jam.has(cell) or (exit is Vector3i and world.jam.has(exit)):
+		why = "PAPER JAM! Grape jam in the printer: bonk it clean!"
 	if why != "":
 		_tele_wait[r.id] = -1.0
 		fx.emit("tele_no", spot, ["jam", r.id] if why.begins_with("PAPER JAM") else null)   # (cheese: the printer jams)
@@ -3232,10 +3319,10 @@ func _step_pickups(dt: float) -> void:
 			if p.vel.y > 0.0 and world.solid_point(Vector3(p.pos.x, np.y, p.pos.z)):
 				np.y = p.pos.y   # a ceiling stops it (inside the block, the "stuck" rule above would lift it out through the top)
 				p.vel.y = 0.0
-			var below := world.block_at(Vector3(p.pos.x, np.y - 0.15, p.pos.z))
+			var below := world.live_at(Vector3(p.pos.x, np.y - 0.15, p.pos.z))   # (a jammed gizmo is just a block)
 			var belt_c := world.belt_under(Vector3(p.pos.x, np.y - 0.15, p.pos.z))   # (a belt lying in its own cell)
 			if belt_c.y >= 0:
-				below = world.get_cell(belt_c)
+				below = world.live(belt_c)
 			if Blocks.is_angle_spring(below) and p.vel.y <= 0.0:
 				# an Angle Spring: up and out, the way it was aimed (the very throw a rat gets)
 				p.vel = Rat.angle_launch(Blocks.angle_spring_dir(below), spring_scale())
@@ -3288,7 +3375,7 @@ func _step_pickups(dt: float) -> void:
 			if up >= 0.0:
 				np.y = up   # (rolled into a spring's side: up onto it, as a rat steps up; it bounces next step)
 			elif world.solid_point(Vector3(np.x, np.y, p.pos.z)):
-				if world.block_at(Vector3(np.x, np.y, p.pos.z)) == Blocks.WALL_SPRING:
+				if world.live_at(Vector3(np.x, np.y, p.pos.z)) == Blocks.WALL_SPRING:
 					# wall springs bat it back, harder the faster it came in (the kick a rat gets)
 					p.vel = Rat.wall_kick(Vector3(-signf(np.x - p.pos.x), 0, 0))
 					p.wall_cd = 0.5
@@ -3303,7 +3390,7 @@ func _step_pickups(dt: float) -> void:
 			if up >= 0.0:
 				np.y = up
 			elif world.solid_point(Vector3(np.x, np.y, np.z)):
-				if world.block_at(Vector3(np.x, np.y, np.z)) == Blocks.WALL_SPRING:
+				if world.live_at(Vector3(np.x, np.y, np.z)) == Blocks.WALL_SPRING:
 					p.vel = Rat.wall_kick(Vector3(0, 0, -signf(np.z - p.pos.z)))
 					p.wall_cd = 0.5
 					p.skid = false
@@ -3496,6 +3583,8 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 	menagerie.on_blast(origin, radius, power, by)
 	if cells.is_empty():
 		cells = blast_cells(origin, radius)
+	var bomber_rat := rat_by_id(by)
+	hit_team = bomber_rat.team if bomber_rat != null else -1   # (whose blast: its own team's gizmos earn no refund)
 	for c: Vector3i in cells:
 		var falloff: float = cells[c]
 		var id := world.get_cell(c)
@@ -3515,6 +3604,7 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 		else:
 			# breaking goes through set_block, which also discards any carving
 			damage_block(null, c, int(power * falloff), true)
+	hit_team = -1
 	for r in rats:
 		var rd := r.center() - origin
 		if rd.length() < radius + 1.6:
@@ -3610,6 +3700,99 @@ func whiteout_splash(pos: Vector3, owner_id: int) -> void:
 						fx.emit("mm_repair", Vector3(c) + Vector3(0.5, 0.8, 0.5), null)
 	fx.emit("whiteout", pos, fixed)
 	tally(rat_by_id(owner_id), "repairs", fixed)
+
+
+func jam_splash(pos: Vector3, owner_id: int) -> void:
+	## A Grape Jam Jar shatters: every gizmo of another team within
+	## JAM_RADIUS is gummed up for JAM_TIME (it stays whole, it just does not
+	## act: world.jam), the other team's rats there get sticky paws, and a
+	## Menagerie breacher there loses its wall-chewing wind-up. The jammed
+	## team is told, once per area. It hurts nothing.
+	var thrower := rat_by_id(owner_id)
+	var team := thrower.team if thrower != null else -1
+	var reach := Config.JAM_RADIUS
+	var n := ceili(reach)
+	var centre := Vector3i(pos.floor())
+	var hit: Array[Vector3i] = []
+	if not lobby:
+		for dx in range(-n, n + 1):
+			for dy in range(-n, n + 1):
+				for dz in range(-n, n + 1):
+					var c := centre + Vector3i(dx, dy, dz)
+					if not VoxelWorld.in_bounds(c) or (Vector3(c) + Vector3(0.5, 0.5, 0.5)).distance_to(pos) > reach + 0.5:
+						continue
+					var side := tape_team(c)
+					if side < 0 or side == team:
+						continue   # (no gizmo, nobody's, or the thrower's own team's)
+					world.jam[c] = time + Config.JAM_TIME
+					rube.jammed(c)
+					hit.append(c)
+	if not hit.is_empty():
+		jam_ver += 1
+		_jam_alert(hit)
+	for r in rats:
+		if r.team != team and not r.flying and r.center().distance_to(pos) <= reach + 0.6:
+			r.jam_t = Config.JAM_PAWS_TIME
+			r.net_dirty = true
+	menagerie.jam_splash(pos, reach)
+	fx.emit("jam_splat", pos, hit.size())
+
+
+func _jam_alert(cells: Array[Vector3i]) -> void:
+	## The jammed team's alert: a marker over the gizmo and one callout, for
+	## that team only, at most once per JAM_PING_GAP for an area.
+	var called: Dictionary = {}
+	for c: Vector3i in cells:
+		var side := tape_team(c)
+		var key := "%d:%v" % [side, c / Config.JAM_PING_AREA]
+		if time - float(_jam_alerts.get(key, -999.0)) < Config.JAM_PING_GAP:
+			continue
+		_jam_alerts[key] = time
+		# (a paper pin in the world, like a Squeak Ping: depth-tested, its team's eyes only)
+		markers.append({"pos": Vector3(c) + Vector3(0.5, 1.3, 0.5), "text": String(Pings.TEXT["jam"]), "team": side,
+			"ttl": Config.JAM_PING, "ping": "jam", "owner": -1, "follow": -1})
+		fx.emit("jam_alert", Vector3(c) + Vector3(0.5, 0.5, 0.5), side)
+		if not called.has(side):
+			called[side] = true
+			var item := gizmo_item(world.get_cell(c))
+			toast.emit("YOUR %s WAS JAMMED!" % String(ClassDefs.GADGET_NAME.get(item, "gizmo")).to_upper(), side)
+
+
+func wipe_jam(cell: Vector3i) -> void:
+	if world.jam.erase(cell):
+		jam_ver += 1
+		fx.emit("jam_wipe", Vector3(cell) + Vector3(0.5, 0.5, 0.5), null)
+
+
+func _step_jam() -> void:
+	## (authority) Grape Jam peels off when its time is up.
+	if world.jam.is_empty():
+		return
+	for c: Vector3i in world.jam.keys():
+		if time >= float(world.jam[c]):
+			world.jam.erase(c)
+			jam_ver += 1
+			fx.emit("jam_peel", Vector3(c) + Vector3(0.5, 0.5, 0.5), null)
+
+
+func jam_packed() -> PackedInt32Array:
+	## Every jammed gizmo, for the snapshot: x, y, z, ...
+	var out := PackedInt32Array()
+	for c: Vector3i in world.jam:
+		out.append_array([c.x, c.y, c.z])
+	return out
+
+
+func jam_apply(packed: Variant) -> void:
+	## (client) The jammed gizmos as the server has them.
+	var now: Dictionary = {}
+	if packed is PackedInt32Array or packed is Array:
+		var a: Array = Array(packed)
+		for i in range(0, a.size() - 2, 3):
+			now[Vector3i(int(a[i]), int(a[i + 1]), int(a[i + 2]))] = 0.0
+	if now.keys() != world.jam.keys():
+		world.jam = now
+		jam_ver += 1
 
 
 func impulse_blast(origin: Vector3, by := -1, key := "") -> void:

@@ -74,6 +74,7 @@ scoreboard, so there is no "+N banked" or "Paws full" line any more.
 |---|---|
 | <name> rang the bell: intruder in the base! | The bell's team (an enemy was near the base; each intruder also gets an `INTRUDER!` marker for 6 s) |
 | VAULT SAVE! +2 SCRAP | The defender's team (a bonk on an enemy who was raiding the vault) |
+| YOUR <GIZMO> WAS JAMMED! (e.g. YOUR SPRING WAS JAMMED!) | The jammed gizmo's team (an enemy's Grape Jam Jar; once per area every 8 s, with a purple `Jammed!` pin for 6 s) |
 
 ## Capture the Cheese
 
@@ -172,6 +173,8 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 | DELIVERY STREAK! 3 banks in a row: +3 scrap | You banked 3 times within 20 s |
 | Midair catch! Speed and stamina boost | Scout: you caught a cheese in the air |
 | Can't reach the bell / Bell recharging (N s) | Bonking your base's desk bell |
+| +N SCRAP REFUNDED (GIZMO BROKEN) | The other side (a rat, a blast, a siege or Menagerie machine) broke a gizmo you built |
+| PAPER JAM! Grape jam in the printer: bonk it clean! | Stepping on a teleporter pad that is jammed (or whose exit is) |
 | Gizmo paths: on / Gizmo paths: off | R (hold View on a controller) |
 | (why a block, gizmo or Workshop buy was refused, e.g. Wear the Bubble Shoes first) | Placing or buying; the full list is in `PLAYER_TEXT.md` |
 | Starter goals (N of 3): [x] Bank a cheese at your base   [ ] Place a block or gizmo   [ ] Bonk an enemy rat | Match start, in your first 3 matches until all three are done (also on the Results screen) |
@@ -217,6 +220,8 @@ star, the pocket card and the colour swatch already show the change.
 - **Squeak pings** show once, as the 3D paper teardrop pin (`ping_view.gd`); there's no second
   arrow at the screen edge. An `Enemy Spotted!` pin stops following the enemy as soon as no
   one on the pinning team can see it (`Pings.seen_by_team`, 40 blocks).
+- **Jammed gizmos**: the jammed team sees a purple `Jammed!` paper pin over the gizmo for 6 s (the
+  same 3D pin as a Squeak Ping, so walls hide it). The other team never gets it.
 - **Moon Cheese** shows a small icon that stays visible through walls: a full gold disc with
   stars for the 2-point centre cheese, a crescent for a 1-point side cheese
   (`MatchView.moon_icon`). It grows a little with distance so it stays readable.

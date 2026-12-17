@@ -469,12 +469,18 @@ func _near(line: Line, at: Vector3, reach: float) -> float:
 	return s
 
 
+func jammed(line: Line) -> bool:
+	## Grape Jam on either pin: nothing new hooks on (riders already on it carry on).
+	var jam := m.world.jam
+	return not jam.is_empty() and (jam.has(line.a_cell) or jam.has(line.b_cell))
+
+
 func _catch_cheese() -> void:
 	for p in m.pickups:
 		if p.zip >= 0 or p.rig or p.yank or p.relay_to >= 0 or not CheeseExpress.expressable(p):
 			continue   # (on a pin already, in a Scissor Grabber's or Sticky Hand's grip, or on its way to a rat)
 		for line: Line in lines.values():
-			if p.zip_last == line.id and m.time < p.zip_until:
+			if (p.zip_last == line.id and m.time < p.zip_until) or jammed(line):
 				continue
 			var s := _near(line, p.pos, Config.ZIP_CATCH)
 			if s < 0.0 and p.pos.distance_to(line.a()) <= Config.ZIP_ANCHOR_CATCH:
@@ -506,7 +512,7 @@ func _catch_rats() -> void:
 		var paws := r.position + Vector3(0, Rat.HEIGHT, 0)
 		for line: Line in lines.values():
 			var s := _near(line, paws, Config.ZIP_CATCH_RAT)
-			if s < 0.0 or s > line.length() - STOP - 1.0 or not _room(line, s) or _blocked(line, s + 0.3, r):
+			if s < 0.0 or s > line.length() - STOP - 1.0 or not _room(line, s) or _blocked(line, s + 0.3, r) or jammed(line):
 				continue
 			_mount(line, r, s)
 			break
@@ -518,7 +524,7 @@ func start_near(rat: Rat) -> Line:
 	var best_d := Config.ZIP_BOARD_REACH
 	for line: Line in lines.values():
 		var d := rat.center().distance_to(line.a())
-		if d < best_d:
+		if d < best_d and not jammed(line):
 			best_d = d
 			best = line
 	return best

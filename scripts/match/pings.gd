@@ -19,15 +19,16 @@ const QUICK := ["enemy", "trap", "cheese", "defend", "escort", "go"]
 const WHEEL := ["build", "raid", "stash", "squeak", "defend", "escort"]
 const TEXT := {"enemy": "Enemy Spotted!", "trap": "Trap! Watch out!", "cheese": "Cheese here!",
 	"defend": "Defend the vault!", "escort": "Need escort!", "go": "Dig / Go here!",
-	"build": "Build here", "raid": "Raiding!", "stash": "Stash here", "squeak": "Squeak!"}
+	"build": "Build here", "raid": "Raiding!", "stash": "Stash here", "squeak": "Squeak!",
+	"jam": "Jammed!"}   # ("jam": not a player's ping; Match._jam_alert pins it on a team's jammed gizmo)
 const WHEEL_NAMES := {"build": "Build Here", "raid": "Raiding", "stash": "Stash", "squeak": "Squeak!",
 	"defend": "Defend", "escort": "Escort"}
 const ICON := {"enemy": "raid", "trap": "trap", "cheese": "cheese", "defend": "shield", "escort": "cheese",
-	"go": "beacon", "build": "teamblock", "raid": "raid", "stash": "stash", "squeak": "squeaker"}
+	"go": "beacon", "build": "teamblock", "raid": "raid", "stash": "stash", "squeak": "squeaker", "jam": "jam"}
 const COLOR := {"enemy": Color(1.0, 0.35, 0.3), "trap": Color(1.0, 0.6, 0.15), "cheese": Color(1.0, 0.83, 0.25),
 	"defend": Color(0.55, 0.8, 1.0), "escort": Color(1.0, 0.83, 0.25), "go": Color(0.95, 0.95, 0.9),
 	"build": Color(1.0, 0.83, 0.25), "raid": Color(1.0, 0.45, 0.4), "stash": Color(0.6, 0.9, 0.6),
-	"squeak": Color(1.0, 0.9, 0.5)}
+	"squeak": Color(1.0, 0.9, 0.5), "jam": Color(0.72, 0.45, 0.95)}
 
 var m: Match
 var _clock := 0.0

@@ -246,6 +246,16 @@ func _forget(cell: Vector3i) -> void:
 			book.erase(cell)
 
 
+func jammed(cell: Vector3i) -> void:
+	## Grape Jam just landed on the gizmo in `cell`: an arm drops what it
+	## holds, a fan's stream stops at once.
+	for arms: Dictionary in [grabbers, hands, catapults, longhands]:
+		if arms.has(cell):
+			_let_go(arms[cell])
+	if fans.has(cell):
+		_measure()
+
+
 func _let_go(a: Arm) -> void:
 	## Whatever the arm holds falls from where it is.
 	if a.pick != null:
@@ -272,6 +282,8 @@ func _measure() -> void:
 	## place: the rats hold this very Array.
 	winds.clear()
 	for cell: Vector3i in fans:
+		if m.world.jam.has(cell):
+			continue   # (a fan gummed up with Grape Jam blows nothing)
 		var dir: Vector3i = fans[cell]
 		winds.append([Vector3(cell) + MID, Vector3(dir), reach_from(m.world, cell, dir), cell])
 
@@ -293,14 +305,19 @@ func step(dt: float) -> void:
 			_measure()
 	if m.replica:
 		return
+	var jam := m.world.jam   # (an arm gummed up with Grape Jam holds still)
 	for a: Arm in grabbers.values():
-		_step_grabber(a, dt)
+		if not jam.has(a.cell):
+			_step_grabber(a, dt)
 	for a: Arm in hands.values():
-		_step_hand(a, dt)
+		if not jam.has(a.cell):
+			_step_hand(a, dt)
 	for a: Arm in catapults.values():
-		_step_catapult(a, dt)
+		if not jam.has(a.cell):
+			_step_catapult(a, dt)
 	for a: Arm in longhands.values():
-		_step_long(a, dt)
+		if not jam.has(a.cell):
+			_step_long(a, dt)
 	if fans.is_empty():
 		_boosted.clear()
 		return

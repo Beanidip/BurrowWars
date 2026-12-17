@@ -82,6 +82,7 @@ var haul := 0.0                  # Capture the Cheese: carrying a Giant Cheese W
 var haul_tired := false           # ...and the stalemate spotlight is on: no dash stamina while you carry it
 var relay_t := 0.0                # a Relay Boost (caught a teammate's pass): seconds left of faster running
 var catch_t := 0.0                # a Scout's Midair Catch Boost: seconds left of faster running
+var jam_t := 0.0                  # sticky paws (splashed by the other team's Grape Jam Jar): seconds left of slower running
 var turf_t := 0.0                 # Home Turf (your base's bell rang an alarm): seconds left of faster running
 var clip_t := 0.0                 # held in a Binder-Clip Catapult's jaws: seconds left before it throws (Jump breaks free)
 var clip_at := Vector3.ZERO       # ...where it holds us
@@ -305,6 +306,8 @@ func move_speed() -> float:
 			Config.BELL_TURF_SPEED if turf_t > 0.0 else 1.0)
 	if mites > 0:
 		s *= 1.0 - 0.1 * mini(mites, 5)  # Clampers clipped on: up to half speed
+	if jam_t > 0.0:
+		s *= Config.JAM_PAWS_SPEED       # (Grape Jam on its paws)
 	return s
 
 
@@ -323,6 +326,7 @@ func step_timers(dt: float) -> void:
 	relay_t = maxf(0.0, relay_t - dt)
 	catch_t = maxf(0.0, catch_t - dt)
 	turf_t = maxf(0.0, turf_t - dt)
+	jam_t = maxf(0.0, jam_t - dt)
 	bonk_cd = maxf(0.0, bonk_cd - dt)
 	stun = maxf(0.0, stun - dt)
 	magnet_t = maxf(0.0, magnet_t - dt)
@@ -426,7 +430,9 @@ func _step_motion(dt: float) -> void:
 		accel = Config.ICE_ACCEL   # on ice, and for a moment after sliding off its end: little grip, so you glide
 	elif not on_floor and not on_ladder and not in_water:
 		accel = 22.0
-	if Blocks.is_conveyor(floor_id):
+	if not _world.jam.is_empty() and _world.jam.has(Vector3i((position - Vector3(0, 0.05, 0)).floor())):
+		pass   # (a belt gummed up with Grape Jam carries nothing)
+	elif Blocks.is_conveyor(floor_id):
 		target += Blocks.conveyor_dir(floor_id) * Config.CONVEYOR_SPEED   # (the belt's speed is momentum you keep stepping off)
 	elif Blocks.is_elbow(floor_id):
 		target += Blocks.elbow_dir(floor_id) * Config.CONVEYOR_SPEED   # (a Paper-Towel Elbow steers a rat out its way, as a belt would)
@@ -759,7 +765,7 @@ func _spring_sides() -> void:
 		for dy in 2:
 			for side: Vector3i in Blocks.SIDES:
 				var w := f + Vector3i(side.x, dy, side.z)
-				if _world.get_cell(w) != Blocks.WALL_SPRING:
+				if _world.live(w) != Blocks.WALL_SPRING:
 					continue
 				vel = wall_kick(Vector3(-side.x, 0, -side.z))   # straight out of the face we are beside
 				flung = true
@@ -793,7 +799,7 @@ func _move(motion: Vector3) -> void:
 			if part.y <= 0.0:
 				on_floor = true
 				grounded = true
-				var pad := _world.block_at(position - Vector3(0, 0.1, 0))
+				var pad := _world.live_at(position - Vector3(0, 0.1, 0))   # (a jammed spring is just a block)
 				if Blocks.is_angle_spring(pad):
 					# up and out, toward the edge it was aimed at when it was placed
 					vel = angle_launch(Blocks.angle_spring_dir(pad), spring_scale)
@@ -836,7 +842,7 @@ func _move(motion: Vector3) -> void:
 			position[axis] = _settle(axis, old, position[axis])
 			var probe := position
 			probe[axis] += dir * (RADIUS + 0.12)
-			if _world.block_at(probe + Vector3(0, 0.25, 0)) == Blocks.WALL_SPRING or _world.block_at(probe + Vector3(0, 0.75, 0)) == Blocks.WALL_SPRING:
+			if _world.live_at(probe + Vector3(0, 0.25, 0)) == Blocks.WALL_SPRING or _world.live_at(probe + Vector3(0, 0.75, 0)) == Blocks.WALL_SPRING:
 				var push := Vector3.ZERO
 				push[axis] = -dir
 				vel = wall_kick(push)   # (run into its face: batted straight back out, the same kick as beside it)
@@ -905,7 +911,7 @@ func _onto_spring(axis: int, dir: float) -> bool:
 	var front := position + Vector3(0, 0.05, 0)
 	front[axis] += dir * RADIUS
 	var c := Vector3i(front.floor())
-	var id := _world.get_cell(c)
+	var id := _world.live(c)
 	if id != Blocks.SPRING and not Blocks.is_angle_spring(id):
 		return false
 	var on_top := Vector3(c.x + 0.5, c.y + 1.001, c.z + 0.5)

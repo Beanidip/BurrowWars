@@ -183,6 +183,8 @@ func on_snap(s: Dictionary) -> void:
 		m.zip.apply(s["zp"])
 	if s.has("rf"):
 		m.reinforced_apply(s["rf"])
+	if s.has("jm"):
+		m.jam_apply(s["jm"])
 	if s.has("ab"):
 		m.abandoned_apply(s["ab"])
 	if s.has("cq"):
@@ -343,6 +345,8 @@ func _apply_sticks(list: Array) -> void:
 			s.stuck = bool(e[6])
 		if e.size() > 7:
 			s.whiteout = bool(e[7])
+		if e.size() > 8:
+			s.jam = bool(e[8])
 		out.append(s)
 	m.dynamite.sticks = out
 
@@ -405,6 +409,7 @@ func on_private(p: Dictionary) -> void:
 	r.shroom_t = float(p.get("sb", r.shroom_t))   # (a mushroom boost, from the server)
 	r.relay_t = float(p.get("rb", r.relay_t))     # (a Relay Boost, from the server)
 	r.catch_t = float(p.get("cb", r.catch_t))
+	r.jam_t = float(p.get("jp", r.jam_t))        # (sticky paws, from a Grape Jam Jar)
 	r.turf_t = float(p.get("tf", r.turf_t))      # (Home Turf, from the bell)     # (a Scout's Midair Catch Boost)
 	r.shrooms = int(p.get("bag", r.shrooms))
 	r.mm_hits = int(p.get("mh", r.mm_hits))

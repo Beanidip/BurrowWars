@@ -2351,6 +2351,18 @@ func teardown() -> void:
 	_bury()
 
 
+func jam_splash(pos: Vector3, reach: float) -> void:
+	## A Grape Jam Jar bursts on the machines: a breacher there loses its
+	## wall-chewing wind-up and has to start it again.
+	if not on:
+		return
+	for a in autos:
+		if breacher(a) and a.center().distance_to(pos) <= reach + a.body_r:
+			a.stuck_t = 0.0
+			a.attack_cd = maxf(a.attack_cd, Config.JAM_BREACH_PAUSE)
+			m.fx.emit("mm_whack", a.center(), a.kind)
+
+
 func on_blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
 	## TNT, Mobile TNT, cannonballs: blasts hurt automatons (never rats) and throw them.
 	if not live():

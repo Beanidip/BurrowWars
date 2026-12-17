@@ -626,9 +626,46 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
 - **Reinforcing Tape** (Workshop, Gizmos pocket: 4 strips for 4 scrap, up to 16). Aim at your own (or
   nobody's) spring, angle or wall spring, belt, fan, grabber, sticky hand, Binder-Clip Catapult,
   clothesline pin or teleporter pad and place: crossed cream masking tape goes round its base. Enemy rats
-  and bots then need 3x the dig hits, and blasts and Menagerie machines 2.5x; your team digs it as usual.
+  and bots then need twice the dig hits (24 instead of 12), and it outlasts one Mobile TNT; your team
+  digs it as usual.
   Once per gizmo; the tape goes when the gizmo does; taping a neutral gizmo makes it your team's. Enemy
   bots plan round taped gizmos instead of chewing on them.
+
+### Gizmo durability, the refund and siege machines
+
+- **12 hits / 24 taped.** A team's transport gizmo (spring, angle or wall spring, belt, elbow, pinwheel,
+  fan, grabber, sticky hands, catapult, clothesline pin, teleporter pad) takes the other team's rats and
+  bots **12 dig hits** (4 s of digging), **24** with Reinforcing Tape round it. Its own team still takes
+  it back in the usual hit or two (5 for a Wall Spring or a pad). A gizmo that is nobody's (built into
+  the map, an Abandoned Gizmo) keeps its plain 1-2 hits. Fragile World still breaks everything in one.
+- **Blasts.** A bare gizmo goes in any blast, as before. A taped one takes 8 blast damage: one Mobile
+  TNT (6 at its very centre) never breaks it, a second does, and one placed TNT (10) does.
+- **Enemy-break refund.** When the other side breaks your gizmo (an enemy rat or bot, their TNT, their
+  siege machine, or a Menagerie machine) you get **its whole scrap price back** in your pocket (a pack's
+  price shared out per piece, at least 1), with a till's *ka-ching* and the hand note
+  `+N SCRAP REFUNDED (GIZMO BROKEN)`. Never when your own team digs or blows it up (they get the gizmo
+  itself back), so it can't be farmed. Nothing in Free Build or the lobby.
+- **Siege machines are the answer.** Against a team's gizmo a **Scrap Cannon** ball does 12 (the struck
+  gizmo and every gizmo in its 3x3x3 splash: a bare one in one shot, a taped one in two), a **Wrecking
+  Crane** swing 12 to 16 by its speed (one swing, two for taped), a **Bulldozer** blade 8 each 1 s pulse
+  (two pulses, three for taped). Terrain takes what it always did.
+
+### Grape Jam Jar (thrown, Gizmos pocket: 2 for 6 scrap, up to 10)
+
+A little mason jar of purple jelly with a gingham lid, twine and a crooked "JAM" label. Thrown like
+White-Out; it shatters on the first thing it hits (a purple puff, a cork pop and a wet splat).
+
+- **Jams enemy gizmos for 10 s.** Every gizmo of another team within 2 blocks wears a slab of jelly and
+  does nothing: springs and wall springs don't throw, belts stop, fans stop blowing, grabbers, sticky
+  hands and catapults hold still (and drop what they held), a clothesline takes no new riders, a printer
+  pad refuses the trip. The gizmo is not hurt. Your own team's gizmos and nobody's are never jammed.
+- **One bonk cleans it.** Any rat of the gizmo's team hits it once (left mouse) and the jelly is wiped
+  off, with no damage to the gizmo. Left alone it peels off after 10 s.
+- **Sticky paws.** Enemy rats in the splash run 30% slower for 4 s and leave purple pawprints.
+- **Menagerie.** A breacher in the splash loses its wall-chewing wind-up and waits 1.5 s before starting again.
+- **The alert.** The jammed team gets a purple pin over the gizmo for 6 s (a paper pin in the world, hidden
+  by walls like a Squeak Ping), a soft splat only they hear and the note `YOUR <GIZMO> WAS JAMMED!`.
+  One alert per 6-block area every 8 s, so a stack of jars can't spam it.
 
 ## Feel, and knowing what to do
 

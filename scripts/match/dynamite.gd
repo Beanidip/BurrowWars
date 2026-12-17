@@ -28,6 +28,7 @@ class Stick:
 	var spring_cd := 0.0
 	var impulse := false       # an Impulse Grenade
 	var whiteout := false      # a White-Out canister: flies like a grenade, splashes (Match.whiteout_splash) on the first thing it hits
+	var jam := false           # a Grape Jam Jar: a bottle like White-Out (`whiteout` is set too), it splashes Match.jam_splash
 	var stuck := false         # (impulse) stuck where it hit
 	var age := 0.0
 	var stuck_to: Rat = null   # (impulse, authority) the rat it stuck to
@@ -72,7 +73,8 @@ func try_throw(rat: Rat, look: Vector3, gentle: bool, kind := "dynamite", free :
 		vel = Vector3(0, -1.0, 0)
 	var s := spawn(start, vel, rat.id, Config.IMPULSE_FLIGHT if kind != "dynamite" else -1.0)
 	s.impulse = kind == "impulse"
-	s.whiteout = kind == "whiteout"
+	s.whiteout = kind == "whiteout" or kind == "jam"   # (a bottle: it bursts on the first thing it hits)
+	s.jam = kind == "jam"
 	rat.play_action("use", 0.3)
 	m.fx.emit("tnt_toss", start, null)
 	return ""
@@ -119,7 +121,9 @@ func step(dt: float) -> void:
 		sticks.erase(s)
 		if s.pos.y < -6.0:
 			continue
-		if s.whiteout:
+		if s.jam:
+			m.jam_splash(s.pos, s.owner)
+		elif s.whiteout:
 			m.whiteout_splash(s.pos, s.owner)
 		elif s.impulse:
 			m.impulse_blast(s.pos, s.owner, "i%d" % s.uid)
@@ -167,7 +171,7 @@ func _spring_off(s: Stick, lead: Vector3) -> bool:
 	## they do Mobile TNT: straight up off a spring, back out off a wall
 	## spring, and along a conveyor belt (it rides until it touches something
 	## else or its flight fuse runs out).
-	var id := m.world.block_at(lead)
+	var id := m.world.live_at(lead)   # (a jammed gizmo is just a block)
 	var here := Vector3i(floori(s.pos.x), floori(s.pos.y), floori(s.pos.z))
 	var hit := Vector3i(floori(lead.x), floori(lead.y), floori(lead.z))
 	if Blocks.is_angle_spring(id) and hit.y < here.y and s.spring_cd <= 0.0:
@@ -235,7 +239,7 @@ func _simulate(s: Stick, dt: float) -> void:
 		var foot := Vector3(s.pos.x, ny + (RADIUS if s.vel.y > 0.0 else -RADIUS), s.pos.z)
 		if w.solid_point(foot):
 			if s.vel.y < 0.0:
-				_touch_ground(s, w.block_at(foot), h)
+				_touch_ground(s, w.live_at(foot), h)
 			else:
 				s.vel.y = -s.vel.y * 0.3
 		else:
@@ -250,7 +254,7 @@ func _simulate(s: Stick, dt: float) -> void:
 			var lead := np
 			lead[axis] += signf(v) * RADIUS
 			if w.solid_point(lead):
-				if w.block_at(lead) == Blocks.WALL_SPRING:
+				if w.live_at(lead) == Blocks.WALL_SPRING:
 					s.vel[axis] = -signf(v) * 12.0
 					s.vel.y = maxf(s.vel.y, 4.5)
 					m.fx.emit("spring", s.pos, null)
