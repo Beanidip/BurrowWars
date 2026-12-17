@@ -660,11 +660,6 @@ A host's lobby lasts until the host presses Enter; a dedicated server's runs a c
   on a base that its team has stood guard in for 20 s. The **Rat Knight Shield** (12 scrap) is raised (Tab) for 5 s: bonks, cannonballs
   and wrecking balls bounce off, so nobody can knock cheese out of your paws, but hauling cheese
   behind it you move a quarter slower. 8 s to ready it again.
-- **Gate Shoes** (Upgrades tab, 25 scrap, one tier, every mode; needs the Bubble Shoes on):
-  the shoes lay your team's Team Blocks instead of bubbles, 2 scrap each. They are normal blocks
-  that never pop: solid for your team, thin air for enemies (like a Team Block bought in the
-  Workshop). A Team Gate was not used because your own team walks through gates, so you would
-  fall through your own bridge.
 - **Bubble Shoes** (gear, 10 scrap): Tab switches them on or off. While on, stepping off an edge
   (not jumping) blows a bubble block under your feet instead of falling, 2 scrap each, so
   walking out over a gap builds a bridge. Bubbles pop after 10 s; anyone can stand on them or

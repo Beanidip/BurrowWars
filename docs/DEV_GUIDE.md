@@ -342,7 +342,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 36) whenever the wire format, block ids or shared movement rules change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 37) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
   **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `jm` Grape Jam, `zp` clotheslines) are different:
@@ -590,11 +590,6 @@ Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
 - **Workshop Upgrades tab** (`ClassDefs.SHOP_CATS` "upgrades"; every `ClassDefs.UPGRADES` id
   sorts there via `PlayerController.shop_category`). Each upgrade's tier count is its own
   `tiers` list (`ClassDefs.tiers_of(id)`); stored per rat in `Rat.upgrades`, read with `rat.up(id)`.
-  - **Gate Shoes** (`gate_shoes`, every mode, `Config.GATE_SHOES_COST` = [25], one tier, needs the
-    Bubble Shoes worn): `Match.place_bubble` lays `ClassDefs.gadget_block("teamblock", team)`
-    instead of `Blocks.BUBBLE`, not added to `bubbles`, so it never pops (still `BUBBLE_COST` each).
-    Team Blocks, not Team Gates: a gate lets its own team through. The gear shows as "Gate Shoes".
-    Test: `gate_shoes`.
 - **Menagerie tool upgrades** (Menagerie only; `ClassDefs.SHOP` kind `"upgrade"`, `tiers`
   `Config.MM_UP_COST` = [25, 50, 90] scrap):
 
@@ -1146,7 +1141,7 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
   `settings["next_rulez"]` / `["next_mode"]` say what comes next (`Match.lobby_settings`); the owner
   changes them with the same admin action (pause menu > Rulez, `Hud.open_rulez`, which in the lobby
   ends in `Match.set_next_rulez`), and the slow snapshot key `rz` carries `[next_rulez, next_mode]`
-  to everyone. `Net.PROTOCOL` 36.
+  to everyone. `Net.PROTOCOL` 37 (36 came with the sliders and mid-match Rulez; 37 removed the Gate Shoes).
 - **Presets.** `Rulez.OFFICIAL` (six, read-only). Custom ones: `save_preset` / `load_presets` /
   `delete_preset` on `user://rule_presets/<sanitize(name)>.json` (`to_json` / `from_json`:
   `{name, description, version, overrides}`). Last used: `Rulez.remember` / `remembered`
@@ -1906,7 +1901,7 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 
 ### 6.1 Branches and git
 
-- **Working branch: `a3-sauce`** (`Net.PROTOCOL` 36 since the Rulez sliders and mid-match Rulez, 2026-12-17): `a2-sauce` plus
+- **Working branch: `a3-sauce`** (`Net.PROTOCOL` 37 since the Gate Shoes were removed, 2026-12-17): `a2-sauce` plus
   springs that follow their chalk paths, gizmo durability and the Grape Jam Jar, the sideways Pinwheel and
   Rulez (2.11c4). `a2-sauce` holds everything up to the Pinwheel change.
 - **`a1-sauce`** is the last fully playtested branch and is kept as it is (`Net.PROTOCOL` 25 since the 2026-12-13 feature pass). On 2026-12-12 `printer2` was merged in

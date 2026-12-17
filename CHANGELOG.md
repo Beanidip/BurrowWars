@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Gate Shoes removed (2026-12-17)
+
+- The **Gate Shoes** upgrade for the Bubble Shoes is gone: Bubble Shoes always blow bubbles again.
+  The Workshop's Upgrades tab stays for the Menagerie's Pump Gun and Tinker Wrench upgrades; modes
+  that sell no upgrade no longer show the tab. `Config.GATE_SHOES_COST` and the `gate_shoes` test
+  are removed. `Net.PROTOCOL` 37.
+
 ## Unreleased - Rulez sliders, and the owner changes them mid-match (2026-12-17)
 
 - **Every numbered rule is a slider now**, with lower and higher ends than the old fixed levels and

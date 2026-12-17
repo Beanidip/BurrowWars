@@ -116,8 +116,6 @@ const SHOP := [
 		"desc": "Upgrades your Pump Gun, 3 tiers: a machine you pump till it bursts blasts a wider area round it (3.6 blocks, then 4.6, 5.6, 6.6) and hits harder each tier."},
 	{"id": "wrench_swing", "name": "Wrench Swing", "kind": "upgrade", "qty": 1, "cost": Config.MM_UP_COST[0], "tiers": Config.MM_UP_COST, "menagerie": true,
 		"desc": "Upgrades your Tinker Wrench, 3 tiers: every whack also hits the machines round the one you strike (a wider swing each tier), throws them all back harder and does more damage."},
-	{"id": "gate_shoes", "name": "Gate Shoes", "kind": "upgrade", "qty": 1, "cost": Config.GATE_SHOES_COST[0], "tiers": Config.GATE_SHOES_COST,
-		"desc": "Upgrades your Bubble Shoes: instead of bubbles they lay Team Blocks under your feet as you walk off an edge, %d scrap each. They are normal blocks that never pop: solid for your team, thin air for enemies. Wear the Bubble Shoes to buy it." % Config.BUBBLE_COST},
 	{"id": "paperweight", "name": "Paperweight x2", "kind": "gadget", "qty": 2, "cost": 7,
 		"desc": "A glass paperweight hung from a ceiling: aim at the underside of a block. An enemy rat or an automaton walking under it brings it down, up to 4 blocks, and is squished flat for 1.5 s: enemy rats drop a cheese, machines take a hit. It winds back up to the ceiling over 10 s and waits again. Your own team walks under it safely."},
 	{"id": "whiteout", "name": "White-Out x2", "kind": "gadget", "qty": 2, "cost": 6,
@@ -202,7 +200,7 @@ const GADGET_NAME := {
 
 
 ## Upgrades (the Workshop's Upgrades tab): bought in tiers, kept for the match (Rat.upgrades). id -> the tool it upgrades.
-const UPGRADES := {"pump_speed": "Pump Gun", "pump_blast": "Pump Gun", "wrench_swing": "Tinker Wrench", "gate_shoes": "Bubble Shoes"}
+const UPGRADES := {"pump_speed": "Pump Gun", "pump_blast": "Pump Gun", "wrench_swing": "Tinker Wrench"}
 const UPGRADE_TIERS := 3   # (the Menagerie tool upgrades; each item's own count is tiers_of)
 
 

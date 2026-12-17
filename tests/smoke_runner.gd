@@ -231,7 +231,7 @@ func _workshop_layout(s: GameSession) -> void:
 	for b: Button in d.find_children("*", "Button", true, false):
 		if b.has_meta("shop_page"):
 			chips.append(String(b.get_meta("shop_page")))
-	check(chips == ["all", "blocks", "gizmos", "gear", "upgrades"], "the chips: All, Blocks, Gizmos, Gear, Upgrades - no Tools, none sold here (%s)" % str(chips))
+	check(chips == ["all", "blocks", "gizmos", "gear"], "the chips: All, Blocks, Gizmos, Gear - no Tools or Upgrades, none sold here (%s)" % str(chips))
 	s.hud._shop_row("spring")
 	await frames(2)
 	var dest := ""

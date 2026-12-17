@@ -3337,8 +3337,7 @@ func squeak(r: Rat, cell: Vector3i, id: int) -> void:
 
 func place_bubble(rat: Rat, cell: Vector3i) -> bool:
 	## Bubble Shoes: a bubble block right under the rat's feet, for scrap. Online
-	## the player's game asks; the cell must really be under them. With the
-	## Gate Shoes upgrade it is a Team Block instead, kept for good.
+	## the player's game asks; the cell must really be under them.
 	if rat.gear != "bubbles" or over or not VoxelWorld.in_bounds(cell) or world.get_cell(cell) != Blocks.AIR:
 		return false
 	var top := Vector3(cell) + Vector3(0.5, 1.0, 0.5)
@@ -3350,12 +3349,6 @@ func place_bubble(rat: Rat, cell: Vector3i) -> bool:
 		if rat.scrap < Config.BUBBLE_COST:
 			return false
 		rat.scrap -= Config.BUBBLE_COST
-	if rat.up("gate_shoes") > 0:
-		var block := ClassDefs.gadget_block("teamblock", rat.team, Vector3.ZERO)
-		world.set_block(cell, block)   # (a normal block: never pops)
-		_mark_placed(rat, cell)
-		fx.emit("place", Vector3(cell), block)
-		return true
 	world.set_block(cell, Blocks.BUBBLE)
 	bubbles[cell] = Config.BUBBLE_TIME
 	fx.emit("bubble", Vector3(cell), null)
@@ -4443,8 +4436,6 @@ func buy_quote(rat: Rat, item_id: String) -> BuyQuote:
 		if rat.up(item_id) >= ClassDefs.tiers_of(item_id):
 			why = ("You already have the %s" % item["name"]) if ClassDefs.tiers_of(item_id) == 1 \
 				else "%s is fully upgraded (tier %d)" % [item["name"], ClassDefs.tiers_of(item_id)]
-		elif item_id == "gate_shoes" and rat.gear != "bubbles":
-			why = "Wear the Bubble Shoes first"
 	elif item_id == "teleporter" and not free_mode:
 		var out := 0
 		for pad: Array in tele_pads():

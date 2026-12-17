@@ -125,7 +125,6 @@ const SHIELD_COOLDOWN := 8.0      # seconds after it drops before it can be rais
 const SHIELD_CARRY_SPEED := 0.75  # speed while it is raised and you carry cheese (a quarter slower)
 const BUBBLE_COST := 2            # scrap per Bubble Shoes bubble
 const BUBBLE_TIME := 10.0         # seconds a bubble lasts before it pops
-const GATE_SHOES_COST := [25]     # the Gate Shoes upgrade (one tier): Bubble Shoes lay Team Blocks for good
 const DECOY_STUN := 1.5           # seconds an enemy is dazed after digging a Cheese Decoy
 const SQUEAKER_USES := 3          # squeaks before a Squeaker Pad is spent
 const SQUEAKER_REST := 2.0        # seconds between squeaks from one pad

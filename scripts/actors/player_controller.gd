@@ -770,8 +770,6 @@ func item_name(it: String) -> String:
 			var list: Array = rat.cls["abilities"]
 			var k := int(it.substr(8)) - 1
 			return String(list[k][1]) if k < list.size() else it
-	if it == "bubbles" and rat.up("gate_shoes") > 0:
-		return "Gate Shoes"   # (Bubble Shoes with the upgrade)
 	if ClassDefs.GEAR.has(it):
 		return String(ClassDefs.GEAR[it])
 	return String(ClassDefs.GADGET_NAME.get(it, it))
