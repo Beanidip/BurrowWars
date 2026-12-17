@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased - Steam friends: host and invite (branch `feat/steam-friends`, 2026-12-17)
+
+- **A Steam build hosts for Steam friends.** The host page has a **Steam friends** tick (on by
+  default there): the game goes out over Steam's relay with no port to forward, behind a
+  friends-only lobby. **Pause > Invite friends** lists your Steam friends with Invite buttons and
+  opens Steam's own invite window when the overlay is on. Accepting an invite, pressing Join Game
+  on a friend, or launching from an invite joins that game; a game on another version is refused
+  before connecting.
+- New autoload `SteamLink` (`scripts/net/steam_link.gd`), `Net.Transport.STEAM`,
+  `Net.join_steam()`, `SteamFriendsPanel`, `Config.STEAM_APP_ID` (480, Valve's test app, until
+  the game has its own) and the `host_steam` setting. Test `steam_friends` drives it through a
+  stand-in (`tests/fake_steam.gd`).
+- **Not yet run against real Steam.** The GodotSteam add-on is not in the repository (it could not
+  be downloaded where this was built), so builds without it behave exactly as before. Setup and
+  the manual test list are in `docs/MULTIPLAYER.md` ("Steam builds").
+- Without the add-on nothing changes on the wire: `Net.PROTOCOL` stays 37.
+
 ## Unreleased - Gate Shoes removed (2026-12-17)
 
 - The **Gate Shoes** upgrade for the Bubble Shoes is gone: Bubble Shoes always blow bubbles again.

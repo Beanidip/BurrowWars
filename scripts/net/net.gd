@@ -11,12 +11,15 @@ extends Node
 ## identical on every peer. They only forward to the active NetServer or
 ## NetClient, which hold the logic.
 ##
-## Two transports carry the same RPCs:
+## Three transports carry the same RPCs:
 ## - ENet (UDP): player-hosted games and direct-IP / LAN play. "host:port".
 ## - WebSocket (TCP): public dedicated servers, the only kind a browser can
 ##   reach. "ws://host:port" or "wss://host[:port][/path]" (wss = TLS, which a
 ##   browser on an https page such as itch.io requires). A server runs one or
 ##   the other; desktop players can join both.
+## - Steam (a Steam build only): a game hosted for Steam friends. It travels
+##   over Steam's own relay, so nobody forwards a port; friends get in through
+##   an invite or "Join Game" (SteamLink, scripts/net/steam_link.gd).
 ## The map a joining player needs is sent in parts after the welcome, paced so
 ## a WebSocket's send buffer never overflows.
 
@@ -35,7 +38,7 @@ const WS_OUT := 1 << 20                # WebSocket send buffer per peer (server)
 const WS_IN := 256 * 1024              # WebSocket receive buffer per peer (server) / send buffer (client)
 const WS_STALL := 15.0                 # seconds a WebSocket peer may sit on a full buffer before it's dropped
 
-enum Transport { ENET, WEBSOCKET }
+enum Transport { ENET, WEBSOCKET, STEAM }
 
 enum Role { OFFLINE, SERVER, CLIENT }
 
@@ -108,11 +111,20 @@ func host(port: int, options: Dictionary = {}) -> String:
 	## Opens a server on this machine. Returns "" or an error for the player.
 	## options: "transport": "ws" for WebSocket (default ENet); "tls_cert" and
 	## "tls_key": PEM files, to serve wss:// directly instead of behind a proxy;
-	## "max_clients" (default HOST_MAX_CLIENTS).
+	## "max_clients" (default HOST_MAX_CLIENTS). "transport": "steam" hosts for
+	## Steam friends instead (no port; SteamLink opens the lobby they join by).
 	close()
-	var ws := String(options.get("transport", "enet")) in ["ws", "websocket", "wss"] or not enet_available()
+	var steam := String(options.get("transport", "enet")) == "steam"
+	var ws := not steam and (String(options.get("transport", "enet")) in ["ws", "websocket", "wss"] or not enet_available())
+	var seats := clampi(int(options.get("max_clients", HOST_MAX_CLIENTS)), 1, MAX_CLIENTS)
 	var peer: MultiplayerPeer
-	if ws:
+	if steam:
+		var made := SteamLink.host_peer()
+		if made[0] == null:
+			return String(made[1])
+		peer = made[0]
+		transport = Transport.STEAM
+	elif ws:
 		var tls: TLSOptions = null
 		if String(options.get("tls_cert", "")) != "":
 			var cert := X509Certificate.new()
@@ -131,7 +143,7 @@ func host(port: int, options: Dictionary = {}) -> String:
 		transport = Transport.WEBSOCKET
 	else:
 		var ep: MultiplayerPeer = ClassDB.instantiate("ENetMultiplayerPeer")
-		var err: int = ep.call("create_server", port, clampi(int(options.get("max_clients", HOST_MAX_CLIENTS)), 1, MAX_CLIENTS))
+		var err: int = ep.call("create_server", port, seats)
 		if err != OK:
 			return "Could not open port %d (error %d). Is another server already running?" % [port, err]
 		peer = ep
@@ -145,7 +157,11 @@ func host(port: int, options: Dictionary = {}) -> String:
 	hellos.clear()
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	Log.info("net: hosting on %s port %d" % ["WebSocket (TCP)" if ws else "ENet (UDP)", port])
+	if steam:
+		SteamLink.open_lobby(seats + 1)   # (the host has a seat in the lobby too)
+		Log.info("net: hosting for Steam friends")
+	else:
+		Log.info("net: hosting on %s port %d" % ["WebSocket (TCP)" if ws else "ENet (UDP)", port])
 	return ""
 
 
@@ -174,6 +190,24 @@ func join(address: String, port: int, hello: Dictionary) -> String:
 			return "Could not start connecting to %s:%d (error %d)" % [address, port, err]
 		peer = ep
 		transport = Transport.ENET
+	_begin_join(peer, hello, where)
+	return ""
+
+
+func join_steam(host_id: int, hello: Dictionary) -> String:
+	## Joins a friend's game by the host's Steam id (SteamLink has already put
+	## us in their lobby, which stays ours until we leave the game).
+	close(true)
+	var made := SteamLink.client_peer(host_id)
+	if made[0] == null:
+		SteamLink.leave()
+		return String(made[1])
+	transport = Transport.STEAM
+	_begin_join(made[0], hello, "a Steam friend's game")
+	return ""
+
+
+func _begin_join(peer: MultiplayerPeer, hello: Dictionary, where: String) -> void:
 	multiplayer.multiplayer_peer = peer
 	role = Role.CLIENT
 	_refused = false
@@ -185,10 +219,13 @@ func join(address: String, port: int, hello: Dictionary) -> String:
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 	Log.info("net: connecting to %s" % where)
-	return ""
 
 
-func close() -> void:
+func close(keep_lobby := false) -> void:
+	## keep_lobby: a Steam joiner has just entered the lobby it is about to
+	## connect through; everything else leaves any Steam lobby with the game.
+	if not keep_lobby:
+		SteamLink.leave()
 	for pair: Array in [[multiplayer.peer_connected, _on_peer_connected], [multiplayer.peer_disconnected, _on_peer_disconnected],
 			[multiplayer.connected_to_server, _on_connected], [multiplayer.connection_failed, _on_connection_failed],
 			[multiplayer.server_disconnected, _on_server_disconnected]]:
@@ -267,6 +304,9 @@ func peer_address(id: int) -> String:
 		return ep.get_remote_address() if ep != null else ""
 	if mp is WebSocketMultiplayerPeer:
 		return (mp as WebSocketMultiplayerPeer).get_peer_address(id)
+	if transport == Transport.STEAM:
+		var sid := SteamLink.peer_steam_id(mp, id)   # (a Steam game bans the account, not an address)
+		return "steam:%d" % sid if sid != 0 else ""
 	return ""
 
 
@@ -367,8 +407,11 @@ func _on_connected() -> void:
 
 func _on_connection_failed() -> void:
 	var ws := transport == Transport.WEBSOCKET
+	var steam := transport == Transport.STEAM
 	close()
-	if ws:
+	if steam:
+		join_failed.emit("Could not reach your friend's game through Steam. Ask them for a new invite.")
+	elif ws:
 		join_failed.emit("Could not reach the server. Check the address (ws:// or wss://), and that the server is running and its port is open.")
 	else:
 		join_failed.emit("Could not reach the server. Check the address and port, and that the host's firewall allows UDP %d." % DEFAULT_PORT)

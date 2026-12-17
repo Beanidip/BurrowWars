@@ -20,6 +20,7 @@ Config="*res://scripts/core/config.gd"
 Inputs="*res://scripts/core/inputs.gd"
 Sfx="*res://scripts/core/sfx.gd"
 Net="*res://scripts/net/net.gd"
+SteamLink="*res://scripts/net/steam_link.gd"
 
 [debug]
 

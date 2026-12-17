@@ -72,6 +72,7 @@ var _map_keys: Array[String] = []   # per _map_pick item: "new", "cavern", "isla
 var _map_key := "new"               # the pick, kept while the setup page is rebuilt (mode changes): a _map_keys entry or "file:<path>"
 var _free_hosting := false
 var _lobby_check: CheckBox
+var _steam_check: CheckBox          # host setup, Steam builds: host for Steam friends (off: by address)
 var _status: Label
 var _back := Callable()   # where B / Esc goes from this page (nowhere on the home page)
 
@@ -422,10 +423,27 @@ func _setup_page() -> void:
 		var host_row := HBoxContainer.new()
 		host_row.add_theme_constant_override("separation", 14)
 		host_row.add_child(_lobby_check)
-		host_row.add_child(UiKit.label("Port (UDP)"))
+		var port_name := UiKit.label("Port (UDP)")
+		host_row.add_child(port_name)
 		host_row.add_child(_port_edit)
+		_steam_check = null
+		if SteamLink.on:
+			# a Steam build: friends come in by invite, and the port is only for a game hosted by address
+			_steam_check = CheckBox.new()
+			_steam_check.name = "SteamFriends"
+			_steam_check.text = "Steam friends"
+			_steam_check.tooltip_text = "Friends join by Steam invite, with no port to forward. Untick to host by address (LAN or a forwarded port) instead."
+			_steam_check.button_pressed = bool(Config.get_value("host_steam"))
+			var port_parts: Array[Control] = [port_name, _port_edit]
+			var show_port := func(steam: bool) -> void:
+				for part in port_parts:
+					part.visible = not steam
+			_steam_check.toggled.connect(show_port)
+			show_port.call(_steam_check.button_pressed)
+			host_row.add_child(_steam_check)
+			host_row.move_child(_steam_check, 1)
 		var port_l := UiKit.label("")
-		port_l.tooltip_text = "Forward this UDP port on your router for internet play"
+		port_l.tooltip_text = "Steam friends join by invite. By address: forward this UDP port on your router for internet play" if SteamLink.on else "Forward this UDP port on your router for internet play"
 		_setting("online", port_l, host_row)
 		go.text = "Open lobby" if _lobby_check.button_pressed else "Open server & play"
 	_page.add_child(UiKit.divider())
@@ -734,6 +752,9 @@ func _start_race() -> void:
 		s["net"] = "host"
 		s["lobby"] = _lobby_check != null and is_instance_valid(_lobby_check) and _lobby_check.button_pressed
 		Config.set_value("host_lobby", s["lobby"])
+		if _steam_check != null and is_instance_valid(_steam_check):
+			Config.set_value("host_steam", _steam_check.button_pressed)
+		s["steam"] = host_on_steam()
 		Config.save()
 		var port_text := _port_edit.text.strip_edges() if _port_edit != null else ""
 		var port := port_text.to_int() if port_text.is_valid_int() else 0
@@ -771,6 +792,13 @@ func _show_free(hosting := false) -> void:
 	go.grab_focus()
 
 
+static func host_on_steam() -> bool:
+	## Does a game hosted from this menu go out to Steam friends? (A Steam
+	## build with "Steam friends" ticked on the host page; everywhere else a
+	## hosted game is reached by address.)
+	return SteamLink.on and bool(Config.get_value("host_steam"))
+
+
 func _start_free() -> void:
 	var s := {"mode": "free", "seed": randi_range(1, 999999), "goal": 9999, "team": 0, "class": "maestro", "team_size": 1}
 	if _selected_arena() != "":
@@ -780,6 +808,7 @@ func _start_free() -> void:
 	if _free_hosting:
 		s["net"] = "host"
 		s["port"] = Net.DEFAULT_PORT
+		s["steam"] = host_on_steam()
 	start_requested.emit(s)
 
 
@@ -1204,7 +1233,8 @@ func _show_online() -> void:
 	_name_edit.placeholder_text = "your rat's name"
 	_name_edit.text = String(Config.get_value("player_name"))
 	if _name_edit.text == "":
-		_name_edit.text = suggested_name()   # a ready-made name, so a controller never has to type one
+		# a ready-made name, so a controller never has to type one (on Steam: your Steam name)
+		_name_edit.text = SteamLink.persona if SteamLink.persona != "" else suggested_name()
 	_name_edit.custom_minimum_size = Vector2(260, 34)
 	_page.add_child(UiKit.row(UiKit.label("Name"), _name_edit))
 	var teams := HBoxContainer.new()
@@ -1270,6 +1300,10 @@ func _show_online() -> void:
 	join_row.add_child(_address_edit)
 	join_row.add_child(UiKit.primary(UiKit.button("Join", func() -> void: _join(_address_edit.text), Vector2(140, 40)), 20))
 	_page.add_child(UiKit.row(UiKit.label("Join by address"), join_row))
+	if SteamLink.present:
+		var steam_line := UiKit.wrapped(steam_line_text(), 14, UiKit.INK_MUTED)
+		steam_line.name = "SteamLine"
+		_page.add_child(steam_line)
 	_status = UiKit.wrapped("", 15, UiKit.INK)
 	_page.add_child(_status)
 	var buttons := HBoxContainer.new()
@@ -1285,6 +1319,13 @@ func _show_online() -> void:
 		_team_buttons[_team].grab_focus()   # typing needs the on-screen keyboard: start on the buttons
 	else:
 		_name_edit.grab_focus()
+
+
+static func steam_line_text() -> String:
+	## The Play Online page's line about Steam (Steam builds only).
+	if SteamLink.on:
+		return "Steam friends: host a game, then Pause > Invite friends. To join a friend, accept their invite or press Join Game on them in Steam."
+	return "Steam invites are off: %s" % (SteamLink.why if SteamLink.why != "" else "Steam isn't running.")
 
 
 static func suggested_name() -> String:

@@ -183,6 +183,8 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 | +N SCRAP REFUNDED (GIZMO BROKEN) | The other side (a rat, a blast, a siege or Menagerie machine) broke a gizmo you built |
 | PAPER JAM! Grape jam in the printer: bonk it clean! | Stepping on a teleporter pad that is jammed (or whose exit is) |
 | Gizmo paths: on / Gizmo paths: off | R (hold View on a controller) |
+| Friends can join through Steam: open the pause menu and press Invite friends. | A Steam build: your game hosted for Steam friends is up |
+| Steam couldn't open a lobby (code N), so friends can't be invited right now. Host again in a moment. | The same, when Steam refused the lobby |
 | (why a block, gizmo or Workshop buy was refused, e.g. Wear the Bubble Shoes first) | Placing or buying; the full list is in `PLAYER_TEXT.md` |
 | Starter goals (N of 3): [x] Bank a cheese at your base   [ ] Place a block or gizmo   [ ] Bonk an enemy rat | Match start, in your first 3 matches until all three are done (also on the Results screen) |
 | Bonked by <name>! / Snap Trap! / Sticky Trap! / Cheese Decoy! / Paperweight! / Cat paw!  -  (a one-line tip) | You were caught (`Match.got_you`; one per 3 s, never to bots) |

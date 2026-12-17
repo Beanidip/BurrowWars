@@ -434,6 +434,7 @@ const TNT_MADNESS_PRICE := 0.25    # TNT Madness: TNT and Mobile TNT cost this s
 const ROULETTE_EVERY := 120.0      # Class Roulette: seconds between everyone's class changes
 const SCRAP_RUSH := 3              # Scrap Rush: scrap from each block x this
 # ---- Rulez (Game Setup -> Rulez; the rules themselves and their defaults are Rulez.DEFS)
+const STEAM_APP_ID := 480           # the game's Steam app id. 480 is Valve's public test app ("Spacewar"): put the real id here before a Steam release
 const RULEZ_VERSION := 2           # written into saved preset files (1: fixed levels; 2: sliders)
 const FREE_GIZMO_CAP := 15         # "Free Gizmos": gizmos one rat may have standing by default (placing one more pops its oldest)
 const JAM_SPREAD := 3              # Grape Jam "Contagious": it creeps on to this many more joined gizmos by default
@@ -548,6 +549,7 @@ const DEFAULTS := {
 	"paper_stock": "",               # Customize Rat (PaperStocks.LIST)
 	"last_address": "",
 	"host_lobby": true,
+	"host_steam": true,              # a Steam build hosts for Steam friends (off: by address, as everywhere else)
 	"tutorial_done": false,
 }
 

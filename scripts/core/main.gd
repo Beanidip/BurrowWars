@@ -18,6 +18,9 @@ func _ready() -> void:
 	Net.joined.connect(_on_joined)
 	Net.join_failed.connect(_on_net_problem)
 	Net.disconnected.connect(_on_net_problem)
+	SteamLink.invite_accepted.connect(_on_steam_invite)
+	SteamLink.lobby_ready.connect(_on_steam_lobby)
+	SteamLink.lobby_failed.connect(_on_steam_failed)
 	var args := DedicatedServer.parse_args()
 	if args.has("server"):
 		dedicated = DedicatedServer.new()
@@ -34,6 +37,9 @@ func _ready() -> void:
 		start_match(VisualBench.match_settings(String(bench.get("map", ""))))
 		return
 	show_menu()
+	var invited := SteamLink.launch_lobby()   # (Steam started the game for an accepted invite)
+	if invited != 0:
+		_on_steam_invite(invited)
 
 
 var _bench_opts: Dictionary = {}
@@ -64,7 +70,7 @@ func show_menu(message := "") -> void:
 
 func start_match(settings: Dictionary) -> void:
 	if String(settings.get("net", "")) == "host" and Net.role != Net.Role.SERVER:
-		var err := Net.host(int(settings.get("port", Net.DEFAULT_PORT)))
+		var err := Net.host(int(settings.get("port", Net.DEFAULT_PORT)), {"transport": "steam"} if bool(settings.get("steam", false)) else {})
 		if err != "":
 			show_menu(err)
 			return
@@ -176,6 +182,36 @@ func _on_joined(info: Dictionary) -> void:
 	_cover = null
 	session.exit_requested.connect(show_menu.bind(""), CONNECT_DEFERRED)
 	add_child(session)
+
+
+func _on_steam_invite(lobby_id: int) -> void:
+	## The player accepted a friend's Steam invite (or pressed Join Game on
+	## them): leave whatever is running and go to that game.
+	if dedicated != null:
+		return
+	show_menu("Joining your friend's game through Steam ...")
+	SteamLink.join_lobby(lobby_id)
+
+
+func _on_steam_lobby(host_id: int) -> void:
+	## We are in the friend's lobby: connect to its host.
+	if dedicated != null:
+		return
+	if Net.player_name == "":
+		var saved := Net.clean_name(Config.get_value("player_name"))
+		Net.player_name = saved if saved != "" else (SteamLink.persona if SteamLink.persona != "" else MainMenu.suggested_name())
+	var err := Net.join_steam(host_id, {"name": Net.player_name, "team": int(Config.get_value("last_team")),
+		"class": String(Config.get_value("last_class")), "hat": Hats.worn(), "stock": PaperStocks.worn()})
+	if err != "":
+		show_menu(err)
+
+
+func _on_steam_failed(reason: String) -> void:
+	if dedicated != null:
+		return
+	if Net.role == Net.Role.SERVER:
+		return   # a host whose lobby wouldn't open: the game goes on, and the host is told why (SteamLink.host_line)
+	show_menu(reason)
 
 
 func _on_net_problem(reason: String) -> void:

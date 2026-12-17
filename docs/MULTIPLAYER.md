@@ -47,6 +47,26 @@ match.
   punch-through or relay yet, so without port forwarding only LAN play works.
 - Pausing (Esc) does not stop an online game. Quitting to the menu ends the game for everyone.
 
+**On Steam** (a Steam build only; built on `feat/steam-friends`, not yet tried against real Steam):
+a hosted game goes out to your **Steam friends** instead of an address. Nobody forwards a port:
+the game travels over Steam's own relay.
+- **Host:** **Play Online** > **Host a Race...** (or **Host Free Build**). The host page has a
+  **Steam friends** tick, on by default; with it on the port box is put away. Untick it to host by
+  address as described above (a game is one or the other, not both).
+- **Invite:** in the game, **Pause** > **Invite friends**. The page lists your Steam friends
+  (online first) with an **Invite** button each, and offers **Open Steam's invite window** when
+  the Steam overlay is on. You can also right-click a friend in Steam > Invite to Game. Guests
+  can invite too.
+- **Join:** accept the invite in Steam, or right-click a friend who is hosting > **Join Game**.
+  If the game is closed Steam starts it and you go straight in; if you are in another match you
+  leave it. You join with your saved name (your Steam name the first time), team and class.
+- The lobby is friends-only and holds 16 (the host and 15 guests). A game on another version is
+  refused before connecting, with both versions named.
+- Kick and ban work as in any hosted game; a ban is on the Steam account (when the add-on reports
+  it) until the host stops.
+- Setting a Steam build up (the add-on, the app id, how to test it): "Steam builds" under "How it
+  works", below.
+
 Players must run the same version. A different version is refused with a message saying which
 version the server runs. The `a1-sauce` build speaks network protocol 25 (Reinforcing Tape, Abandoned Gizmos, the Binder-Clip Catapult and the Scout's Midair Catch are new), so it cannot join older builds.
 
@@ -336,7 +356,48 @@ The **Public servers** list in the menu is read from [`servers.json`](../servers
   throwaway certificate, player-hosted game + client, and a dedicated server rolling a connected
   player onto a new map after a win.
 
+### Steam builds (friends and invites)
+
+All of it is in `scripts/net/steam_link.gd` (autoload `SteamLink`) plus `Net.Transport.STEAM`.
+The game reaches Steam through the **GodotSteam GDExtension** add-on, which is **not in the
+repository yet**: without it `SteamLink.on` is false and nothing changes (web, Android and plain
+desktop builds). Nothing here has run against real Steam: the automated test drives a stand-in
+(`tests/fake_steam.gd`).
+
+To make a Steam build:
+1. Install **GodotSteam GDExtension** for Godot 4.4+ (Godot's AssetLib tab, or GodotSteam's own
+   download page) so the project has `addons/godotsteam/` with its `.gdextension` file and the
+   Windows, Linux and macOS libraries, and commit that folder. It gives the engine the `Steam`
+   singleton and the `SteamMultiplayerPeer` class.
+2. Put the game's Steam app id in `Config.STEAM_APP_ID` (`scripts/core/config.gd`). It is `480`,
+   Valve's public test app ("Spacewar"), which is enough to try invites before the game has an id.
+3. Export as usual. The add-on's libraries (and Steam's own `steam_api` library) must sit beside
+   the executable; the export copies them.
+4. Try it with **two Steam accounts on two computers** (Steam does not let one account sit in a
+   lobby twice): host on one, Pause > Invite friends, accept on the other. Also try: accepting
+   while the game is closed, the friends list's Join Game, and a host who quits.
+
+How it works:
+- `SteamLink.start()` (at launch, never on a dedicated server) checks the add-on has every call
+  it needs, starts Steam under the app id and runs Steam's callbacks each frame itself. If Steam
+  isn't running, `SteamLink.why` says so and the Play Online page shows it.
+- **Host:** `Net.host(port, {"transport": "steam"})` makes a `SteamMultiplayerPeer` host and
+  `SteamLink.open_lobby()` opens a friends-only lobby stamped with `v` (`Net.PROTOCOL`), `gv` (the
+  game version) and `name`. `Net.close()` leaves the lobby.
+- **Join:** Steam's `join_requested` signal (an accepted invite, or Join Game), or a launch with
+  `+connect_lobby <id>`, reaches `Main._on_steam_invite` -> `SteamLink.join_lobby()`. Once in, the
+  lobby's `v` is checked and `lobby_ready(host's Steam id)` -> `Net.join_steam()` connects. From
+  there on it is the same hello, welcome, map and snapshots as any transport.
+- **Version drift in the add-on.** Steam is always called by method name, and the three calls
+  whose argument lists have changed between GodotSteam versions (`steamInitEx`,
+  `SteamMultiplayerPeer.create_host` / `create_client`) get their arguments built from the
+  add-on's own method list (`SteamLink.init_args`, `peer_args`). An add-on missing a needed call
+  leaves Steam off with the reason in the log (`steam: off: ...`).
+
 ## Limits (honest list)
+
+- Steam friends and invites are written against GodotSteam's documented calls but have not been
+  run against real Steam yet (the add-on could not be downloaded where this was built).
 
 - Hiding enemy names out of sight is done by each player's game; the server still sends every rat's position, so a modified client could show them.
 - Movement is checked against walls, height and speed (above), with generous margins so lag never
@@ -346,7 +407,8 @@ The **Public servers** list in the menu is read from [`servers.json`](../servers
 - Removed players are not banned: a public server sees every WebSocket player arrive from its
   proxy's address, so there is nothing reliable to ban by yet. Accounts (Steam) would fix that.
 - No accounts, kick or ban commands or chat yet.
-- Player-hosted games need port forwarding for internet play (no relay or NAT punch-through).
+- Player-hosted games need port forwarding for internet play (no relay or NAT punch-through),
+  except a Steam build's "Steam friends" game, which uses Steam's relay.
 - ENet and `ws://` traffic is not encrypted; `wss://` is. Nothing secret is sent either way.
 - WebSocket runs over TCP, so a lost packet holds up the ones behind it: on a bad connection
   other rats can stutter more than over ENet.
