@@ -327,7 +327,7 @@ const MM_NEST_DEFEND := 8.0         # seconds machines near a nest go after the 
 const MM_GRACE := 3.0              # seconds after respawning: machines can't hurt you, you can't hurt them
 const MM_START_SCRAP := 50
 const START_SCRAP := 6           # scrap each rat starts with (Cheese Race, Scrap Race, Capture the Cheese); the setup page can change it
-const START_SCRAP_MAX := 300     # the setup page's starting-scrap slider goes up to this
+const START_SCRAP_MAX := 500     # the Starting Scrap rule goes up to this
 const MM_START_DIRT := 50          # Menagerie: dirt and stone in every rat's pack at the start
 const MM_START_STONE := 20
 const MM_CANNON_DMG := 45.0        # a Scrap Cannon ball hitting a machine square on (plus its blast)
@@ -435,21 +435,40 @@ const TNT_MADNESS_PRICE := 0.25    # TNT Madness: TNT and Mobile TNT cost this s
 const ROULETTE_EVERY := 120.0      # Class Roulette: seconds between everyone's class changes
 const SCRAP_RUSH := 3              # Scrap Rush: scrap from each block x this
 # ---- Rulez (Game Setup -> Rulez; the rules themselves and their defaults are Rulez.DEFS)
-const RULEZ_VERSION := 1           # written into saved preset files
-const FREE_GIZMO_CAP := 15         # Workshop Sale "Free Gizmos": gizmos one rat may have standing (placing one more pops its oldest)
-const SALE_PRICE := {"standard": 1.0, "half": 0.5, "clearance": 0.25, "free": 1.0}   # Workshop Sale: share of the price (at least 1 scrap)
-const GIZMO_DURABILITY := {"fragile": 1, "standard": 12, "tough": 24, "indestructible": 0}   # enemy hits to break a gizmo (0 = can't; "standard" is GIZMO_HITS_ENEMY)
-const JAM_SPREAD := 3              # Grape Jam "Contagious": it creeps on to this many more joined gizmos
-const JAM_FLIP_TIME := 15.0        # Grape Jam "Jelly Flip": seconds a belt, elbow, angle spring or pinwheel runs backwards
+const RULEZ_VERSION := 2           # written into saved preset files (1: fixed levels; 2: sliders)
+const FREE_GIZMO_CAP := 15         # "Free Gizmos": gizmos one rat may have standing by default (placing one more pops its oldest)
+const JAM_SPREAD := 3              # Grape Jam "Contagious": it creeps on to this many more joined gizmos by default
+const JAM_FLIP_TIME := 15.0        # Grape Jam "Jelly Flip": seconds a belt, elbow, angle spring or pinwheel runs backwards by default
 const JAM_CHEAP_PRICE := 2         # "Cheap Grape Jam": what a Grape Jam Jar pack costs
-const HEAVY_GRAVITY := 1.3         # Gravity "Heavy": gravity x this
-const GRAVITY_RULE := {"low": LOW_GRAVITY, "normal": 1.0, "heavy": HEAVY_GRAVITY}
-const SPRING_RULE := {"normal": 1.0, "strong": 1.2247449, "super": SUPER_SPRING}   # launch speed x this (sqrt 1.5 and sqrt 3: 1.5 and 3 times as high)
-const CARRY_RULE := {"brutal": 0.75, "standard": 1.0, "light": 1.4, "none": 99.0}  # Carry Slowdown: the CARRY_SPEED / DASH_CARRY shares x this (capped at full speed)
-const KNOCKBACK_RULE := {"normal": 1.0, "strong": 1.5, "slapstick": 2.0}            # bonk, blast and cannonball knockback x this
-const PAPER_THIN := 0.5            # Terrain "Paper-Thin Walls": every block takes this share of its hits (at least 1)
-const EVENT_FREQ := {"chill": 1.5, "normal": 1.0, "chaos": 0.6}                     # Event Frequency: the gaps between Extras x this
+const SUPER_SPRING_HEIGHT := 3.0   # Spring Power at "Super Springs": springs throw this many times as high
+const JUMP_MIN_HEIGHT := 1.1       # whatever Gravity and Jump Height say, a rat's jump clears this many blocks (it can always hop one)
+const CARRY_SPEED_MIN := 0.15      # Carry Slowdown: a carrier never drops under this share of its speed
 const SETUP_SCOUT_SHARE := 0.4     # Scouts cross the setup wall this far into the Setup Phase (30 s of 75)
+# Each slider rule's [lowest, highest, step] on the Rulez screen (the defaults are in Rulez.DEFS)
+const RULEZ_RANGE := {
+	"start_scrap": [0, START_SCRAP_MAX, 1],      # scrap
+	"scrap_mult": [0.25, 10.0, 0.25],            # x scrap per block
+	"price_pct": [10, 300, 5],                   # % of every Workshop price
+	"free_gizmo_cap": [5, 50, 1],                # gizmos per rat
+	"gizmo_hits": [1, 100, 1],                   # enemy hits to break a gizmo
+	"refund_pct": [0, 200, 10],                  # % of the gizmo's price
+	"jam_time": [3, 60, 1],                      # seconds
+	"jam_spread": [1, 12, 1],                    # gizmos
+	"jam_flip_time": [5, 60, 1],                 # seconds
+	"gravity": [0.2, 2.5, 0.1],                  # x gravity
+	"spring_power": [0.5, 6.0, 0.25],            # x spring height
+	"jump_power": [0.75, 3.0, 0.25],             # x jump height
+	"run_speed": [0.5, 2.0, 0.1],                # x walking and sprinting speed
+	"carry_pct": [0, 200, 10],                   # % of the usual carrying slowdown
+	"knockback": [0.25, 4.0, 0.25],              # x bonk, blast and cannonball throws
+	"dig_speed": [0.5, 4.0, 0.25],               # x digging swings per second
+	"block_toughness": [10, 500, 10],            # % of every block's hits
+	"moon_interval": [10, 180, 5],               # seconds
+	"setup_phase": [0, 300, 15],                 # seconds (0 = off)
+	"setup_scrap": [0, 200, 5],                  # scrap
+	"roulette_every": [30, 300, 15],             # seconds
+	"event_gap": [0.2, 3.0, 0.1],                # x the gaps between Extras
+}
 const CHEESE_RAIN_MIN := 15.0      # Cheese Rain: seconds between drops, at random in this range
 const CHEESE_RAIN_MAX := 30.0
 const CHEESE_RAIN_COUNT := 2       # cheese per drop (at most)         # a bot heads home to bank once it carries this much

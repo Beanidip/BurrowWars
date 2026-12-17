@@ -42,7 +42,14 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | MECHANICAL MENAGERIE: gather and build by day, guard the vault by night. | Menagerie |
 | The playground: everything is free. Fly with <key>, man a cannon with <key>. | Hosted lobby |
 | Free Build: <key> flies, <key> saves, <key> loads. | Free Build |
-| RULEZ: Kitchen Chaos - Gravity: 0.4x (Low), ... | The match's rules differ from standard: the preset's name (or "Custom") and what differs, on one line |
+| RULEZ: Kitchen Chaos - Gravity: 0.4x, ... | The match's rules differ from standard: the preset's name (or "Custom") and what differs, on one line |
+| RULEZ changed: Gravity: 0.5x, Workshop Prices: 200%, Run Speed: 1.5x, +2 more | Everyone: the owner changed the rules while the match runs (up to three, then how many more) |
+| RULEZ: the next match starts with new rules. | Everyone: the owner changed only rules that count when a match starts |
+| The Rulez for the next match changed: Jam Factory. | Everyone in the lobby: the owner set the next match's rules (the preset, or what differs) |
+| Changed. Some of those rules only count when a match starts: they wait for the next one. | The owner only, after a mid-match change |
+| Those rules only count when a match starts: they are set for the next one. | The owner only |
+| Only the server's owner can change the Rulez. | An admin who is not the owner asked to change them |
+| The Rulez are already like that. / Those Rulez couldn't be read. / There are no Rulez to change here. | The owner only: nothing changed |
 | SETUP PHASE: N s to build behind the wall. No cheese yet. | Setup Phase |
 | CHEAT CODE: infinite scrap, materials and gadgets for everyone this match! | Cheat match |
 

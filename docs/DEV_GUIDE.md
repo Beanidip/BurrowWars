@@ -342,7 +342,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 35) whenever the wire format, block ids or shared movement rules change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 36) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
   **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `jm` Grape Jam, `zp` clotheslines) are different:
@@ -1103,7 +1103,11 @@ gizmo, violet where it lands).
 starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
 
 - **Data.** `Rulez.DEFS` is the list of rules: `id`, `tab` (`gizmos`, `movement`, `world`, `extras`),
-  `name`, `kind` (`bool`, `choice` with `opts`, `range` with `min` / `max`), `def`, `blurb`.
+  `name`, `kind` (`bool`, `choice` with `opts`, `range`: a slider whose `[lowest, highest, step]` is
+  `Config.RULEZ_RANGE[id]`, read with `Rulez.span(id)`; optional `unit` and `zero` word it,
+  `Rulez.number_text`), `def`, `blurb`, and `"when": "start"` on rules that only count when a match
+  starts (`Rulez.start_only()`). `Config.RULEZ_VERSION` is 2: first-version presets (fixed levels by
+  name) load through `Rulez.MIGRATE`. Numbers are compared with `Rulez.eq` (3 is 3.0).
   `Rulez.defaults()` is the full dictionary; `clean(v)` turns anything (a file, the wire, null) into a
   full, valid one (unknown ids dropped, bad values back to the default, JSON floats to ints, and some
   cheese always on); `overrides(r)` is the delta; `is_modified(r)`; `summary(r)` / `changes(r)` are
@@ -1114,8 +1118,23 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
   tutorial and the lobby use `Rulez.defaults()`. Helpers on `Match`: `gravity()`, `spring_scale()`,
   `knockback()`, `launch_power()`, `event_gap()`, `setup_time()`, `setup_scout_at()`, `moon_every()`,
   `free_gizmos()`, `match_cost(item, cost)` (called last by `price()`), `refund_price(id)`,
-  `hits_for(...)` (terrain and gizmo durability), `start_scrap()`, `map_cheese()`. `apply_modifiers`
-  gives each rat `gravity_scale`, `spring_scale` and `carry_scale`.
+  `hits_for(...)` (terrain and gizmo durability), `start_scrap()`, `map_cheese()`, `free_gizmo_cap()`,
+  `jam_time()`, `setup_scrap()`, `roulette_every()`. `apply_modifiers` gives each rat
+  `gravity_scale`, `spring_scale`, `carry_scale` (0 = no slowdown, 1 = usual; `Rat.carry_share`),
+  `jump_scale` (`Rat.jump_speed()`, never under a one-block hop: `Config.JUMP_MIN_HEIGHT`),
+  `speed_scale` and `dig_scale`.
+- **Changing them mid-match.** `Match.set_rulez(over)` (authority) applies everything but the
+  start-only rules at once (`_use_rulez`: `m.rulez`, `m.mutators`, `apply_modifiers` on every rat,
+  signal `rulez_applied` for views that build parts per rule, e.g. `OfficeEventsView`), stores the
+  whole choice in `m.next_rulez` / `settings["next_rulez"]` and rewrites `settings["rulez"]` so a
+  late joiner is built right. It is reached only through the admin action `"rulez"`
+  (`AdminTools.set_rulez`, owner only, text = JSON overrides, at most `AdminTools.RULEZ_MAX`
+  characters), which then emits `Match.rulez_changed(next overrides)`: `GameSession` passes it to
+  `Main._set_pending_rulez` (the rematch uses it) and `DedicatedServer` keeps it in `_owner_rulez`
+  for later rounds. Clients follow through the slow snapshot key `rl` = `[overrides now, next]`
+  (`Match.apply_rulez`). `Match.rulez_live()` is false in Free Build, the tutorial and the lobby.
+  So a rule must be read live (`m.rulez[id]` or a helper) where it acts, never copied at setup,
+  unless it is marked `"when": "start"`.
 - **Free Gizmos cap.** `Match.FREE_ITEMS` cost 0; `Match._free_cap(rat, cell)` keeps a per-rat list
   (`free_fifo`) of gizmos placed through the gadget-placement path and breaks the oldest past
   `Config.FREE_GIZMO_CAP` (fx `gizmo_pop`). Zip-lines and printers keep their own limits.
@@ -1124,20 +1143,25 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
   `Blocks.flipped(id)` for them (STONE for a plain jam). `jam_packed()` sends 4 ints per cell
   (x, y, z, flipped).
 - **Online.** The welcome sends `m.settings` whole, so a client builds the same rules. In the lobby
-  `settings["next_rulez"]` / `["next_mode"]` say what comes next (`Match.lobby_settings`); the host
-  changes them with `Match.set_next_rulez` (pause menu > Rulez, `Hud.open_rulez`, signal
-  `rulez_changed` -> `Main._set_pending_rulez`), and the slow snapshot key `rz` carries
-  `[next_rulez, next_mode]` to everyone. `Net.PROTOCOL` 35.
+  `settings["next_rulez"]` / `["next_mode"]` say what comes next (`Match.lobby_settings`); the owner
+  changes them with the same admin action (pause menu > Rulez, `Hud.open_rulez`, which in the lobby
+  ends in `Match.set_next_rulez`), and the slow snapshot key `rz` carries `[next_rulez, next_mode]`
+  to everyone. `Net.PROTOCOL` 36.
 - **Presets.** `Rulez.OFFICIAL` (six, read-only). Custom ones: `save_preset` / `load_presets` /
   `delete_preset` on `user://rule_presets/<sanitize(name)>.json` (`to_json` / `from_json`:
   `{name, description, version, overrides}`). Last used: `Rulez.remember` / `remembered`
   (`Config` keys `rulez`, `rulez_saved`; the first time, the old `mutators` / `moon_cheese` /
   `map_cheese` keys are carried over).
 - **Screen.** `RulezPanel` (a `UiKit.center_panel`, manila body, `UiKit.tab_button` tabs named
-  `Tab_<id>`, rows named `Rule_<id>` with a child `Pick`). `MainMenu._rulez_row()` puts the
+  `Tab_<id>`, rows named `Rule_<id>` with a child `Pick`; a slider row also has `Value`, `Less`
+  and `More`; `live = true` tags start-only rows with a `NextMatch` chip). `Hud.open_rulez()` opens
+  it for the owner in the lobby and mid-match (the admin panel's `AdminRulez` button,
+  `AdminTools.can_set_rulez`). `MainMenu._rulez_row()` puts the
   `RulezButton`, `RulezBadge` and `RulezSummary` on the setup page; `MainMenu.open_rulez()`.
 - **Tests:** `rulez_model`, `rulez_presets`, `rulez_free_gizmo_cap`, `rulez_jam_modes`,
-  `rulez_physics_anticheat`, `rulez_sync`, `rulez_panel`; the smoke test opens the folder from the
+  `rulez_physics_anticheat`, `rulez_sync`, `rulez_panel`, `rulez_wide_rules` (the slider-only rules
+  and the movement checks at both ends of the physics sliders), `rulez_live_change` (owner only,
+  what applies now and what waits, clients and late joiners); the smoke test opens the folder from the
   setup page.
 
 ### 2.11d Knowing what to do next (`scripts/ui/goal_hint.gd`, `GoalHint`)
@@ -1697,7 +1721,10 @@ open; `GameSession` hides name tags with it. Tests `spectator_cam`; screenshots
 
 **Admin powers** (`scripts/net/admin.gd`, `AdminTools`, all static, run on the authority).
 `AdminTools.OPS`: `login`, `kick`, `ban`, `unban_all`, `team`, `home`, `end`, `bots`, `say`,
-`grant`. `is_admin(m, rat)`: offline / the host's rat (`net_peer == 0`) always; remote players
+`grant`, `rulez` (owner only: change the Rulez in the lobby or mid-match, 2.11c4).
+`is_owner(m, rat)`: offline / the host's rat always; remote players only if `Net.owners.has(net_peer)`
+(set by a password login, never by `grant`); a client reads `rat.is_owner` (private packet key
+`"ow"`). `is_admin(m, rat)`: offline / the host's rat (`net_peer == 0`) always; remote players
 if `Net.admins.has(net_peer)`; a client reads `rat.is_admin` (private packet key `"ad"`).
 `request()` sends `m.remote.act("admin", [op, target, text])` from a client, else calls `run()`.
 `NetServer.on_act("admin")` type-checks and calls `run()` for that player's own rat, so `run()`
@@ -1796,15 +1823,20 @@ A new **building material** (like ice) also needs `ClassDefs.MATS` / `MAT_BLOCK`
 ### 5.4 A match rule (Rulez; what used to be an Extra or Modifier)
 
 1. `scripts/match/rulez.gd`: add a row to `Rulez.DEFS` (`id`, `tab`, `name`, `kind`, `def`, `opts`
-   for a choice, `blurb`). The Rulez screen, saved presets, the remembered choice, the lobby line
+   for a choice, `unit` / `zero` for a slider, `blurb`, and `"when": "start"` if it can only count
+   when a match starts). The Rulez screen, saved presets, the remembered choice, the lobby line
    and the network all pick it up; old preset files keep working because they store only overrides.
    The default must be the game as it is today.
-2. Numbers behind its levels go in `Config` (see `SALE_PRICE`, `GRAVITY_RULE`) and in the "Rulez"
-   section of `tools/balance_sheet.py`.
-3. Act where it applies by reading `m.rulez[id]` (or a small helper on `Match` like `knockback()`).
+2. A slider's `[lowest, highest, step]` goes in `Config.RULEZ_RANGE` (the balance chart's "Rulez
+   sliders" table reads it; `rulez_model` fails if a slider has no range). Other numbers go in
+   `Config` and in the "Rulez" section of `tools/balance_sheet.py`.
+3. Act where it applies by reading `m.rulez[id]` (or a small helper on `Match` like `knockback()`)
+   every time, not once at setup: the owner can change the rules while the match runs
+   (`Match.set_rulez`). A per-rat number is set in `Match.apply_modifiers`.
    Timed events live in `ExtrasSystem.step` or their own system and should multiply their random
    gaps by `m.event_gap()`. If the rule changes how rats move, make sure `AntiCheat` reads the same
-   number (it uses the rat's own scales) and add a case to `rulez_physics_anticheat`.
+   number (it uses the rat's own scales) and add a case to `rulez_wide_rules` at both ends of the
+   slider.
 4. An old-style id (`m.has_mutator(id)`) is only needed for code that already checks one: then add
    the id to `Mutators` and to `Rulez.LEGACY`.
 5. Prefer plain block changes, `fx` and `toast`: then clients follow with nothing new on the wire.
@@ -1874,7 +1906,7 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 
 ### 6.1 Branches and git
 
-- **Working branch: `a3-sauce`** (`Net.PROTOCOL` 35 since the Rulez system, 2026-12-17): `a2-sauce` plus
+- **Working branch: `a3-sauce`** (`Net.PROTOCOL` 36 since the Rulez sliders and mid-match Rulez, 2026-12-17): `a2-sauce` plus
   springs that follow their chalk paths, gizmo durability and the Grape Jam Jar, the sideways Pinwheel and
   Rulez (2.11c4). `a2-sauce` holds everything up to the Pinwheel change.
 - **`a1-sauce`** is the last fully playtested branch and is kept as it is (`Net.PROTOCOL` 25 since the 2026-12-13 feature pass). On 2026-12-12 `printer2` was merged in

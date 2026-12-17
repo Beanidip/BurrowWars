@@ -6,6 +6,9 @@ class_name AdminTools
 ##  - a game hosted from the menu: the host, plus anyone the host makes admin;
 ##  - a dedicated server: players who log in with the server's password
 ##    (`--admin-password`, or the BW_ADMIN_PASSWORD environment variable).
+## Only the game's OWNER may change its Rulez (the "rulez" action): you
+## offline, the host, or on a dedicated server whoever gave the server's
+## password (Net.owners). An admin the host made one can do the rest.
 ## Admin rights live on the Net autoload (Net.admins, by peer id), so they
 ## last across rounds; a client learns its own from the private packet ("ad").
 ##
@@ -13,8 +16,9 @@ class_name AdminTools
 ## NetServer.on_act("admin", [op, rat id, text]), which calls run() for the
 ## player's own rat, so the check in run() is the only gate.
 
-const OPS := ["login", "kick", "ban", "unban_all", "team", "home", "end", "bots", "say", "grant"]
+const OPS := ["login", "kick", "ban", "unban_all", "team", "home", "end", "bots", "say", "grant", "rulez"]
 const SAY_MAX := 120
+const RULEZ_MAX := 4096   # the longest "rulez" request (a JSON dictionary of overrides)
 
 
 static func is_admin(m: Match, rat: Rat) -> bool:
@@ -25,6 +29,63 @@ static func is_admin(m: Match, rat: Rat) -> bool:
 	if rat.net_peer == 0:
 		return true                    # offline, or the host's own rat
 	return Net.admins.has(rat.net_peer)
+
+
+static func is_owner(m: Match, rat: Rat) -> bool:
+	## The owner of this game, who alone may change its Rulez: you offline,
+	## the host of a game hosted from the menu, and on a dedicated server
+	## whoever logged in with the server's own password. An admin the host
+	## merely made one is not an owner.
+	if rat == null:
+		return false
+	if m.replica:
+		return rat.is_owner            # a client: what the server told us
+	if rat.net_peer == 0:
+		return true                    # offline, or the host's own rat
+	return Net.owners.has(rat.net_peer)
+
+
+static func can_set_rulez(m: Match, rat: Rat) -> bool:
+	## The Rulez button is offered: the owner, where the rules mean something
+	## (a match, or the lobby in front of one; not Free Build or the tutorial).
+	return is_owner(m, rat) and (m.lobby or m.rulez_live())
+
+
+static func set_rulez(m: Match, actor: Rat, text: String) -> String:
+	## The "rulez" action: `text` is a JSON dictionary of overrides. In the
+	## lobby it sets the match about to start; in a match it changes the rules
+	## as it runs (Match.set_rulez) and the next match starts with them.
+	if not is_owner(m, actor):
+		return "Only the server's owner can change the Rulez."
+	if not (m.lobby or m.rulez_live()):
+		return "There are no Rulez to change here."
+	var json := JSON.new()
+	if text.length() > RULEZ_MAX or json.parse(text) != OK or not (json.data is Dictionary):
+		return "Those Rulez couldn't be read."
+	var want := Rulez.clean(json.data)
+	var name := Rulez.preset_name(want)
+	if m.lobby:
+		if Rulez.overrides(want) == m.next_rulez:
+			return "The Rulez are already like that."
+		m.set_next_rulez(want)
+		m.rulez_changed.emit(m.next_rulez)
+		m.toast.emit("The Rulez for the next match changed: %s." % (name if name != "" else Rulez.summary(want, 3)), -1)
+		Log.info("admin: %s set the next match's Rulez: %s" % [actor.display_name, str(m.next_rulez)])
+		return ""
+	var before := m.next_rulez.duplicate()
+	var lines := m.set_rulez(want)
+	if lines.is_empty() and before == m.next_rulez:
+		return "The Rulez are already like that."
+	m.rulez_changed.emit(m.next_rulez)
+	Log.info("admin: %s changed the Rulez: %s" % [actor.display_name, str(m.next_rulez)])
+	if lines.is_empty():
+		m.toast.emit("RULEZ: the next match starts with new rules.", -1)
+		return "Those rules only count when a match starts: they are set for the next one."
+	var said := ", ".join(lines.slice(0, 3)) + (", +%d more" % (lines.size() - 3) if lines.size() > 3 else "")
+	m.toast.emit("RULEZ changed: %s" % said, -1)
+	if before != m.next_rulez and Rulez.overrides(m.rulez) != m.next_rulez:
+		return "Changed. Some of those rules only count when a match starts: they wait for the next one."
+	return ""
 
 
 static func can_login(m: Match) -> bool:
@@ -109,6 +170,8 @@ static func run(m: Match, actor: Rat, op: String, target_id := -1, text := "") -
 				return "%s is no longer an admin." % target.display_name
 			Net.admins[target.net_peer] = true
 			return "%s is now an admin." % target.display_name
+		"rulez":
+			return set_rulez(m, actor, text)
 	return ""
 
 

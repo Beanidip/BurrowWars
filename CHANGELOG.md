@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased - Rulez sliders, and the owner changes them mid-match (2026-12-17)
+
+- **Every numbered rule is a slider now**, with lower and higher ends than the old fixed levels and
+  - / + buttons to step it: Starting Scrap 0-500, Scrap Multiplier 0.25x-10x, Workshop Prices
+  10%-300%, Gizmo Durability 1-100 hits, Enemy-Break Scrap Refund Off-200%, Gravity 0.2x-2.5x, Spring
+  Power 0.5x-6x, Carry Slowdown None-200%, Bonk & Blast Knockback 0.25x-4x, Terrain Durability
+  10%-500%, Moon Cheese Drop Interval 10-180 s, Setup Phase Off-300 s, Time Between Events 0.2x-3x.
+- **New rules:** Jump Height (0.75x-3x), Run Speed (0.5x-2x), Dig Speed (0.5x-4x), Free Gizmo Limit
+  (5-50), Grape Jam Time (3-60 s), Contagious Jam Spread (1-12), Jelly Flip Time (5-60 s), Setup Phase
+  Scrap (0-200), Class Roulette Interval (30-300 s). Free Gizmos, Indestructible Gizmos and Fragile
+  World are their own ticks.
+- A jump always clears one block, however heavy the gravity (`Config.JUMP_MIN_HEIGHT`).
+- **Rulez in the admin panel.** The game's owner (offline: you; a hosted game: the host; a dedicated
+  server: whoever logged in with the server's password) can open the Rulez folder from the admin
+  panel while a match runs. Most rules change at once for everyone, with a note saying what changed;
+  Starting Scrap, Abandoned Gizmos, Cheese in Ground, Moon Cheese, Setup Phase and Setup Phase Scrap
+  are tagged NEXT MATCH and wait. The owner's rules stay for the following matches and rounds. An
+  admin the host promoted can't change the Rulez.
+- Presets saved before this (fixed levels) still load. The six official presets play as before.
+- The server's movement checks pass at both ends of every physics slider.
+- `Net.PROTOCOL` 36 (old clients can't join). Ranges are in `Config.RULEZ_RANGE` and charted in
+  `docs/BALANCE.md` "Rulez sliders". Removed `Config` tables: `SALE_PRICE`, `GIZMO_DURABILITY`,
+  `GRAVITY_RULE`, `SPRING_RULE`, `CARRY_RULE`, `KNOCKBACK_RULE`, `PAPER_THIN`, `EVENT_FREQ`.
+- Tests: `rulez_wide_rules`, `rulez_live_change`; the seven older Rulez tests updated.
+
 ## Unreleased - Rulez: one folder of match rules, presets you can save (2026-12-17)
 
 - **Rulez** replaces the Extras and Modifiers drop-downs, the two cheese ticks and the starting-scrap

@@ -109,6 +109,7 @@ var gear_pressed := false
 # (0 = local player or bot); on a client, true for the one rat it controls
 var net_peer := 0
 var is_admin := false          # a client's own rat: the server says it may use the admin panel (AdminTools)
+var is_owner := false          # ...and that it gave the server's own password: it may change the Rulez
 var net_local := false
 var net_pre: Array = []           # server: movement state before this tick, to spot authority changes
 var net_dirty := false            # server: the authority moved this remote player between ticks
@@ -127,7 +128,10 @@ var grab_charge := -1.0           # (our own game) a throw charging: 0..1, -1 wh
 var gravity_scale := 1.0          # Low Gravity (Match.apply_modifiers)
 var wall_pass := false            # Setup Phase: may cross the dividing wall (Scouts, from 1:00)
 var spring_scale := 1.0           # Super Springs
-var carry_scale := 1.0            # the Carry Slowdown rule (Match.apply_modifiers): the carrying shares x this
+var carry_scale := 1.0            # the Carry Slowdown rule (Match.apply_modifiers): 0 = cheese costs no speed, 1 = the usual, 2 = twice the slowdown
+var jump_scale := 1.0             # the Jump Height rule: jump and double-jump speed x this
+var speed_scale := 1.0            # the Run Speed rule
+var dig_scale := 1.0              # the Dig Speed rule: digging swings per second x this
 var scrap_held := 0               # Scrap Race: scrap mined (part of `scrap`) not yet banked at home
 var hat := ""                     # cosmetic (Hats.LIST); players choose theirs, bots wear none
 var stock := ""                   # cosmetic Paper Stock (PaperStocks.LIST): what the rat is cut from
@@ -192,10 +196,16 @@ func setup(world: VoxelWorld, rat_id: int, rat_team: int, rat_class: String, bot
 	set_class(rat_class, true)
 
 
+func jump_speed() -> float:
+	## How fast a jump leaves the ground: the Jump Height rule, and never so
+	## little (heavy gravity, a low jump) that a rat can't hop up one block.
+	return maxf(JUMP_SPEED * jump_scale, sqrt(2.0 * GRAVITY * gravity_scale * Config.JUMP_MIN_HEIGHT))
+
+
 func dig_interval() -> float:
 	## Seconds between digging swings: the class's share of Config.DIG_RATE
 	## (Diggers swing faster). Bonks, paint and building keep the base rate.
-	return 1.0 / (Config.DIG_RATE * float(cls.get("dig", 1.0)))
+	return 1.0 / (Config.DIG_RATE * float(cls.get("dig", 1.0)) * dig_scale)
 
 
 func set_class(new_class: String, give_kit: bool) -> void:
@@ -286,10 +296,16 @@ func play_action(action: String, time := 0.3) -> void:
 	anim_action_t = time
 
 
+func carry_share(share: float) -> float:
+	## A carrier's share of its speed under the Carry Slowdown rule: the usual
+	## slowdown (1 - share) scaled by carry_scale, never under CARRY_SPEED_MIN.
+	return clampf(1.0 - (1.0 - minf(1.0, share)) * carry_scale, Config.CARRY_SPEED_MIN, 1.0)
+
+
 func move_speed() -> float:
-	var s := Config.BASE_SPEED * float(cls["speed"])
+	var s := Config.BASE_SPEED * float(cls["speed"]) * speed_scale
 	if carried > 0:
-		s *= minf(1.0, float(Config.CARRY_SPEED[mini(carried, Config.CARRY_SPEED.size() - 1)]) * carry_ease * carry_scale)
+		s *= carry_share(float(Config.CARRY_SPEED[mini(carried, Config.CARRY_SPEED.size() - 1)]) * carry_ease)
 		if shield_t > 0.0:
 			s *= Config.SHIELD_CARRY_SPEED     # hauling cheese behind a raised shield
 	if slow > 0.0:
@@ -514,19 +530,19 @@ func _step_motion(dt: float) -> void:
 		# coyote time: a moment after running off an edge still counts as standing
 		var grounded := on_floor or (_coyote > 0.0 and vel.y <= 0.0 and not _air_dj)
 		if wading and (jump_pressed or jump_held) and vel.y < 3.7:
-			vel.y = JUMP_SPEED      # leap out of the water instead of bobbing at the surface
+			vel.y = jump_speed()      # leap out of the water instead of bobbing at the surface
 			jumps_left = 1
 			jumped = true
 		elif jump_pressed or (_jump_buf > 0.0 and on_floor):
 			if grounded:
-				vel.y = JUMP_SPEED
+				vel.y = jump_speed()
 				jumps_left = 1
 				on_floor = false
 				jumped = true
 				_coyote = 0.0
 				_jump_buf = 0.0
 			elif jumps_left > 0 and stamina >= Config.DOUBLE_JUMP_COST:
-				vel.y = DOUBLE_JUMP_SPEED
+				vel.y = DOUBLE_JUMP_SPEED * jump_scale
 				jumps_left -= 1
 				double_jumped = true
 				stamina -= Config.DOUBLE_JUMP_COST
@@ -615,7 +631,7 @@ func _step_motion(dt: float) -> void:
 	if dash_pressed and dash_cd <= 0.0 and stamina >= dash_cost:
 		var dir := w.normalized() if w.length() > 0.1 else Vector3(-sin(yaw), 0, -cos(yaw))
 		# hauling cheese: a weaker burst the more you carry, and it costs more
-		var burst := DASH_SPEED * minf(1.0, float(Config.DASH_CARRY[mini(carried, Config.DASH_CARRY.size() - 1)]) * carry_scale)
+		var burst := DASH_SPEED * carry_share(float(Config.DASH_CARRY[mini(carried, Config.DASH_CARRY.size() - 1)]))
 		if haul > 0.0:
 			burst *= Config.CTC_DASH   # (a Giant Cheese Wheel: a weak shuffle of a dash)
 		# additive: the burst goes on top of the speed you already have (whatever

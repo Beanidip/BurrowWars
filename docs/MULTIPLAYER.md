@@ -64,6 +64,12 @@ everyone and unlocks the free camera.
   Without a password nobody can log in.
 - **Bans** are by IP address and last until the server stops (or the panel's **Lift all bans**).
   A kick just disconnects; they may rejoin.
+- **Changing the Rulez** (the panel's **Rulez** button, in the lobby or while a match runs) is for
+  the game's **owner** only: the host of a game hosted from the menu, or on a dedicated server
+  whoever logged in with the server's password. An admin the host made with **Make admin** sees
+  the rules but can't change them. Most rules change at once for everyone; the ones tagged NEXT
+  MATCH wait, and the owner's rules stay for the following rounds
+  (`docs/GAME_DESIGN.md` "Rulez").
 - Admin rights last across rounds and end when the player leaves. Every admin request is
   checked again on the server (`AdminTools.run`), so a modified client gains nothing.
 

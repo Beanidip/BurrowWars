@@ -40,9 +40,14 @@ static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> 
 
 func setup(match_: Match) -> void:
 	m = match_
-	if m.has_mutator("dog_sniff"):
+	_build_for_rules()
+	m.rulez_applied.connect(_build_for_rules)   # (the owner can switch either on mid-match)
+
+
+func _build_for_rules() -> void:
+	if m.has_mutator("dog_sniff") and _nose == null:
 		_build_nose()
-	if m.has_mutator("blizzard"):
+	if m.has_mutator("blizzard") and _strips == null:
 		_build_strips()
 
 

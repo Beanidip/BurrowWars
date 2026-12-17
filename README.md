@@ -68,15 +68,18 @@ Everywhere:
   match rules on five tabs:
   - **Presets:** six official ones (Standard Burrow, Jam Factory, Express Engineers, Paper-Thin
     Siege, Kitchen Chaos, Clearance Bin) and any you save yourself.
-  - **Gizmos & Economy:** starting scrap, scrap multiplier, Workshop sale (down to free gizmos,
-    15 standing per rat), gizmo durability, the enemy-break refund, Grape Jam modes, Abandoned Gizmos.
-  - **Movement & Physics:** gravity, spring power, carry slowdown, bonk and blast knockback.
+  - **Gizmos & Economy:** starting scrap, scrap multiplier, Workshop prices and free gizmos (a set
+    number standing per rat), gizmo durability, the enemy-break refund, Grape Jam modes, Abandoned Gizmos.
+  - **Movement & Physics:** gravity, spring power, jump height, run speed, carry slowdown, bonk
+    and blast knockback, dig speed.
   - **World & Cheese:** terrain durability, cheese in the ground, Celestial Moon Cheese and how
-    often it drops, Setup Phase (45 or 75 seconds of building behind a wall), Class Roulette,
-    Cheese Rush, Underdog, TNT Madness, Cheese Rain.
+    often it drops, Setup Phase (up to 300 seconds of building behind a wall) and its scrap, Class
+    Roulette, Cheese Rush, Underdog, TNT Madness, Cheese Rain.
   - **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak,
     Cat Attack, Paper Shredder Blizzard, Dog Sniff, and how often they come.
-  Online, everyone plays by the host's Rulez and the lobby shows them.
+  Every number is a slider with wide ends (gravity 0.2x to 2.5x, prices 10% to 300%, and so on).
+  Online, everyone plays by the host's Rulez and the lobby shows them. The game's owner can also
+  change them while a match runs, from the admin panel (F7 > Rulez).
 - After each match, a **results screen** tallies everyone's stats (cheese banked, mined and
   stolen, bonks, blocks, TNT, traps, scrap) with an MVP, Silly Ribbons and the Best Delivery;
   emote with the movement keys while the host picks the next game or the lobby.

@@ -196,7 +196,9 @@ func _support(st: Dictionary, rat: Rat, pos: Vector3, now: int, allow: float) ->
 	st["base_t"] = now
 	var jet := rat.gear == "jetpack"
 	# (Low Gravity: everything rises higher and falls slower, in proportion)
-	var lift := 1.0 / maxf(rat.gravity_scale, 0.05)
+	# (heavier gravity shrinks it only so far: a mantle lifts a rat the same
+	# under any gravity; the Jump Height rule raises it by the height it adds)
+	var lift := maxf(1.0 / maxf(rat.gravity_scale, 0.05), 0.75) * maxf(1.0, rat.jump_scale * rat.jump_scale)
 	st["allow"] = (allow + (JET_RISE if jet else 0.0)) * lift
 	st["g"] = Rat.GRAVITY * rat.gravity_scale
 	st["jet"] = Config.JETPACK_TIME if jet else 0.0

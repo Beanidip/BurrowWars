@@ -7,7 +7,8 @@ class_name AdminPanel
 ##  - Camera: follow a rat, free camera, back to your rat, hide the HUD, slow
 ##    motion (offline only).
 ##  - Match: end it now (the team ahead wins), pause / wake the bots, a
-##    message to everyone, lift every ban.
+##    message to everyone, lift every ban; and for the game's OWNER the
+##    Rulez screen, which changes the rules as the match runs.
 ##  - Players: each rat with Follow, Team, Home, and for connected players
 ##    Kick, Ban and (the host) Make admin.
 ## Not an admin yet on someone else's server: a password box.
@@ -113,6 +114,21 @@ static func _match(body: VBoxContainer, hud: Hud) -> void:
 	if m.networked and not m.replica and not Net.banned.is_empty():
 		h.add_child(UiKit.button("Lift all bans (%d)" % Net.banned.size(), func() -> void:
 			_said(hud, AdminTools.request(m, hud.rat, "unban_all")), Vector2(170, 40)))
+	if m.lobby or m.rulez_live():
+		var rules := m.next_rulez if m.lobby else Rulez.overrides(m.rulez)
+		var z := _row(card)
+		if AdminTools.can_set_rulez(m, hud.rat):
+			var rz := UiKit.stamp(UiKit.button("Rulez", hud.open_rulez, Vector2(120, 40)), 18)
+			rz.name = "AdminRulez"
+			z.add_child(rz)
+		var preset := Rulez.preset_name(Rulez.clean(rules))
+		var now := UiKit.wrapped("%s%s%s" % ["Next match: " if m.lobby else "", preset if preset != "" else "Custom rules",
+			"" if rules.is_empty() else "  -  " + Rulez.summary(Rulez.clean(rules), 3)], 14, UiKit.INK_MUTED)
+		now.name = "RulezNow"
+		now.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		z.add_child(now)
+		if not AdminTools.is_owner(m, hud.rat):
+			card.add_child(UiKit.wrapped("Only the server's owner can change the Rulez.", 13, UiKit.INK_MUTED))
 	if m.networked:
 		var s := _row(card)
 		var msg := LineEdit.new()

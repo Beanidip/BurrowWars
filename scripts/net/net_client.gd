@@ -135,6 +135,10 @@ func on_snap(s: Dictionary) -> void:
 		var rz: Variant = s.get("rz")
 		if rz is Array and (rz as Array).size() == 2 and rz[0] is Dictionary:
 			m.set_next_rulez(rz[0], String(rz[1]))   # (cleaned there: nothing off the wire is trusted)
+	else:
+		var rl: Variant = s.get("rl")
+		if rl is Array and (rl as Array).size() == 2 and rl[0] is Dictionary and rl[1] is Dictionary:
+			m.apply_rulez(rl[0], rl[1])   # (the owner changed the rules mid-match: cleaned there too)
 	var va: Variant = s.get("va")
 	if va is Array and (va as Array).size() == 2:
 		m.vault[0] = int(va[0])
@@ -398,6 +402,7 @@ func on_private(p: Dictionary) -> void:
 	r.gadgets = p.get("gadgets", r.gadgets)
 	r.scrap = int(p.get("scrap", r.scrap))
 	r.is_admin = bool(p.get("ad", r.is_admin))
+	r.is_owner = bool(p.get("ow", r.is_owner))
 	r.equipped = String(p.get("eq", r.equipped))
 	r.micro_bank = p.get("mb", r.micro_bank)
 	var acd: Array = p.get("acd", r.ability_cd)

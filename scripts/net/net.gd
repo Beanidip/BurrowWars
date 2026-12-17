@@ -25,7 +25,7 @@ signal join_failed(reason: String)     # client: could not connect or was refuse
 signal disconnected(reason: String)    # client: lost the server mid-game
 
 const DEFAULT_PORT := 24565
-const PROTOCOL := 35                   # bump whenever the wire format, block ids or shared movement rules change
+const PROTOCOL := 36                   # bump whenever the wire format, block ids or shared movement rules change
 const MAX_CLIENTS := 31                # a dedicated server: 16v16 (every seat a player)
 const HOST_MAX_CLIENTS := 15           # a game hosted from the menu: 8v8 with the host
 const NAME_MAX := 16
@@ -44,6 +44,7 @@ var server: NetServer                  # set by the active NetServer
 var client: NetClient                  # set by the active NetClient
 var hellos: Dictionary = {}            # server: peer id -> the hello it sent (survives new rounds)
 var admins: Dictionary = {}            # server: peer id -> true for players with admin rights (survives new rounds; AdminTools)
+var owners: Dictionary = {}            # server: peer id -> true for players who gave the server's own password: they may change the Rulez (the host always may)
 var banned: Dictionary = {}            # server: address -> player name, refused until the server stops (AdminTools)
 var admin_password := ""               # dedicated server: --admin-password / BW_ADMIN_PASSWORD ("" = no admin login)
 var _admin_fails: Dictionary = {}      # server: peer id -> wrong admin passwords so far
@@ -200,6 +201,7 @@ func close() -> void:
 	role = Role.OFFLINE
 	hellos.clear()
 	admins.clear()
+	owners.clear()
 	banned.clear()
 	_admin_fails.clear()
 	_world_out.clear()
@@ -273,10 +275,11 @@ func admin_login(id: int, password: String) -> String:
 	## Five wrong tries and they're disconnected.
 	if admin_password == "":
 		return "This server has no admin password. Only the host can use the admin panel."
-	if admins.has(id):
+	if owners.has(id):
 		return "You are already an admin."
 	if password.sha256_text() == admin_password.sha256_text():
 		admins[id] = true
+		owners[id] = true   # (the server's own password: an owner, who may change the Rulez too)
 		_admin_fails.erase(id)
 		Log.info("net: peer %d logged in as admin" % id)
 		return ""
@@ -352,6 +355,7 @@ func _on_peer_disconnected(id: int) -> void:
 	Log.info("net: peer %d left" % id)
 	hellos.erase(id)
 	admins.erase(id)
+	owners.erase(id)
 	_admin_fails.erase(id)
 	if server != null:
 		server.on_peer_left(id)

@@ -213,9 +213,14 @@ func _settings() -> Dictionary:
 	}
 
 
+var _owner_rulez: Variant = null   # the rules an owner set from the admin panel (overrides), once one has: they replace the command line's
+
+
 func _rulez() -> Dictionary:
 	## The server's rules: the --rulez preset (if any), then every old flag
 	## that was given on top of it.
+	if _owner_rulez != null:
+		return Rulez.clean(_owner_rulez)
 	return rulez_from_options(options)
 
 
@@ -260,6 +265,7 @@ func _start(s: Dictionary) -> void:
 	m.name = "Match"
 	add_child(m)
 	m.setup(s, false)
+	m.rulez_changed.connect(func(over: Dictionary) -> void: _owner_rulez = over.duplicate())   # (later rounds keep them)
 	m.won.connect(func(team: int) -> void:
 		_restart_in = clampf(float(options.get("round-break", ROUND_BREAK)), 1.0, 300.0)
 		_prepare_next()

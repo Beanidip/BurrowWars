@@ -315,59 +315,79 @@ the starting-scrap slider used to be). Beside it a sticky note names the active 
 The button opens a manila folder with five tabs (LB / RB or Q / E switch tabs, X or R resets to
 standard, B or Esc is Done):
 
-| Tab | Rules (default first where it is a choice) |
+| Tab | Rules (the usual value in brackets) |
 |---|---|
 | **Presets** | The six official presets and your saved ones, each with a blurb and what it changes. Apply Preset, Save Current as Preset... (name and an optional note), Delete (your own only; press twice), Reset to Standard |
-| **Gizmos & Economy** | Starting Scrap (0-300, 6) - Scrap Multiplier (1x / 2x / 3x) - Workshop Sale (Standard 100% / Half-Off 50% / Clearance Bin 25% / Free Gizmos) - Gizmo Durability (Standard 12 / Fragile 1 hit / Tough 24 / Indestructible) - Enemy-Break Scrap Refund (on) - Grape Jam Mode (Standard 10 s / Contagious / Permanent Clog / Jelly Flip) - Cheap Grape Jam (off) - Abandoned Gizmos (off) |
-| **Movement & Physics** | Gravity (1.0x / 0.4x Low / 1.3x Heavy) - Spring Power (1.0x / 1.5x / 3.0x Super) - Carry Slowdown (Standard / Brutal / Light / None) - Bonk & Blast Knockback (1.0x / 1.5x / 2.0x Slapstick) |
-| **World & Cheese** | Terrain Durability (Standard / Paper-Thin Walls / Fragile World) - Cheese in Ground (on) - Celestial Moon Cheese (on) and its Drop Interval (60 s / 30 / 45 / 90) - Setup Phase (Off / 45 s / 75 s) - Class Roulette, Cheese Rush, Underdog, TNT Madness, Cheese Rain (all off) |
-| **Extras** | Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak, Cat Attack, Paper Shredder Blizzard, Dog Sniff (all off) - Event Frequency (Normal / Chill 1.5x gaps / Chaos 0.6x gaps) |
+| **Gizmos & Economy** | Starting Scrap 0-500 (6) - Scrap Multiplier 0.25x-10x (1x) - Workshop Prices 10%-300% (100%) - Free Gizmos (off) and Free Gizmo Limit 5-50 (15) - Gizmo Durability 1-100 hits (12) - Indestructible Gizmos (off) - Enemy-Break Scrap Refund Off-200% (100%) - Grape Jam Mode (Standard / Contagious / Permanent Clog / Jelly Flip) - Grape Jam Time 3-60 s (10) - Contagious Jam Spread 1-12 gizmos (3) - Jelly Flip Time 5-60 s (15) - Cheap Grape Jam (off) - Abandoned Gizmos (off) |
+| **Movement & Physics** | Gravity 0.2x-2.5x (1x) - Spring Power 0.5x-6x (1x) - Jump Height 0.75x-3x (1x) - Run Speed 0.5x-2x (1x) - Carry Slowdown None-200% (100%) - Bonk & Blast Knockback 0.25x-4x (1x) - Dig Speed 0.5x-4x (1x) |
+| **World & Cheese** | Terrain Durability 10%-500% (100%) - Fragile World (off) - Cheese in Ground (on) - Celestial Moon Cheese (on) and its Drop Interval 10-180 s (60) - Setup Phase Off-300 s (Off) and Setup Phase Scrap 0-200 (20) - Class Roulette (off) and its Interval 30-300 s (120) - Cheese Rush, Underdog, TNT Madness, Cheese Rain (all off) |
+| **Extras** | Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak, Cat Attack, Paper Shredder Blizzard, Dog Sniff (all off) - Time Between Events 0.2x-3x (1x) |
 
-What the new levels do:
+Every number is a **slider** with - and + buttons to step it (a controller steps the slider with
+left / right); the row says its value and marks the usual one "(standard)". The ends and steps are in
+`Config.RULEZ_RANGE` and charted in `docs/BALANCE.md` "Rulez sliders".
 
-- **Workshop Sale.** Every Workshop price times 1, 0.5 or 0.25 (never under 1 scrap; a Builder's or
-  Saboteur's own discount and TNT Madness still apply first). **Free Gizmos:** the cheese-moving
-  gizmos (springs, angle and wall springs, conveyors, highways, elbows, pinwheels, fans, grabbers,
-  sticky hands, catapults, zip-lines, printers, ladders: `Match.FREE_ITEMS`) cost 0, everything else
-  keeps its price, and each rat keeps at most **15** of them standing: placing a 16th pops that rat's
-  oldest with a soft paper pop (nothing is handed back). Zip-lines and printers keep their own limits
-  and don't count toward the 15.
-- **Gizmo Durability.** Hits the other team needs: 1, 12, 24, or it can't (Indestructible also shrugs
-  off blasts and siege machines). Reinforcing Tape still doubles it. The builder's own team always
-  takes a gizmo back at the usual speed.
-- **Enemy-Break Scrap Refund.** On: the builder is paid what the gizmo cost *in this match* (so half
-  under Half-Off, nothing when it was free). Off: nothing.
-- **Grape Jam Mode.** *Contagious:* after the splash, the jam creeps on to 3 more gizmos joined to
-  the ones it hit. *Permanent Clog:* no timer; it stays until a teammate bonks the gizmo clean or
-  splashes it with White-Out. *Jelly Flip:* belts, elbows, angle springs and pinwheels run backwards
-  for 15 s (a gizmo with no direction to reverse, like a plain spring or a fan, gets the standard
-  10 s jam). **Cheap Grape Jam** makes a jar cost 2 scrap.
+What the rules do:
+
+- **Workshop Prices.** Every Workshop price times the percentage (never under 1 scrap; a Builder's or
+  Saboteur's own discount and TNT Madness still apply first). 50% and 25% are the old Half-Off and
+  Clearance Bin.
+- **Free Gizmos.** The cheese-moving gizmos (springs, angle and wall springs, conveyors, highways,
+  elbows, pinwheels, fans, grabbers, sticky hands, catapults, zip-lines, printers, ladders:
+  `Match.FREE_ITEMS`) cost 0, everything else keeps its price, and each rat keeps at most the **Free
+  Gizmo Limit** (15) standing: placing one more pops that rat's oldest with a soft paper pop (nothing
+  is handed back). Zip-lines and printers keep their own limits and don't count toward it.
+- **Gizmo Durability.** Hits the other team needs (blasts and siege machines scale with it).
+  Reinforcing Tape still doubles it. **Indestructible Gizmos:** the other team, blasts and siege
+  machines can't break them at all. The builder's own team always takes a gizmo back at the usual
+  speed.
+- **Enemy-Break Scrap Refund.** The builder is paid this share of what the gizmo cost *in this match*
+  (so half under 50% prices, nothing when it was free). Off: nothing. 200%: twice the price.
+- **Grape Jam Mode.** *Contagious:* after the splash, the jam creeps on to more gizmos joined to the
+  ones it hit (**Contagious Jam Spread**, 3). *Permanent Clog:* no timer; it stays until a teammate
+  bonks the gizmo clean or splashes it with White-Out. *Jelly Flip:* belts, elbows, angle springs and
+  pinwheels run backwards for the **Jelly Flip Time** (15 s; a gizmo with no direction to reverse,
+  like a plain spring or a fan, gets the usual jam). **Grape Jam Time** is how long a jam lasts
+  (10 s). **Cheap Grape Jam** makes a jar cost 2 scrap.
 - **Gravity / Spring Power / Knockback.** Multipliers for every rat, pickup, TNT, cannonball and
-  wrecking ball; the server's movement checks follow the same numbers, so honest players are not
-  corrected.
-- **Carry Slowdown.** *Brutal* slows a carrier a quarter more, *Light* much less, *None* not at all.
-- **Paper-Thin Walls.** Every block takes half its hits (at least 1); bases and bedrock still can't
-  be dug.
-- **Setup Phase 45 s / 75 s.** The same phase, shorter or full length; Scouts cross the wall 40% of
-  the way in (18 s / 30 s).
-- **Event Frequency.** Stretches or shrinks the random gaps between meteors, cat paws, blizzards,
-  dog sniffs, mushrooms and cheese rain. Lava Rise and Flash Freeze keep their own timetable.
+  wrecking ball. Spring Power and **Jump Height** are multiples of *height*. The server's movement
+  checks follow the same numbers, so honest players are not corrected, at either end of every slider.
+- **Jump Height.** A rat's own jump and double jump. Whatever Gravity and Jump Height say, a jump
+  always clears one block (`Config.JUMP_MIN_HEIGHT`), so heavy gravity never traps a rat in a pit.
+- **Run Speed / Dig Speed.** Every rat's and bot's walking and sprinting speed, and digging swings
+  per second.
+- **Carry Slowdown.** A share of the usual slowdown for carrying cheese: None is no slowdown, 200% is
+  twice as much (a loaded rat never drops under 15% of its empty speed).
+- **Terrain Durability.** Every block takes this share of its hits (at least 1); 50% is the old
+  Paper-Thin Walls. Bases and bedrock still can't be dug. **Fragile World:** everything breaks in one
+  hit, gizmos too.
+- **Setup Phase.** Any length up to 300 s in 15 s steps; Scouts cross the wall 40% of the way in.
+  **Setup Phase Scrap** is what every rat is handed to build with (20).
+- **Class Roulette Interval.** Seconds between spins (120).
+- **Time Between Events.** Stretches or shrinks the random gaps between meteors, cat paws, blizzards,
+  dog sniffs, mushrooms and cheese rain (0.5x is twice as many). Lava Rise and Flash Freeze keep
+  their own timetable.
+
+Bots plan their routes for the usual jump and gravity, so with very heavy gravity or very high
+jumps they play worse than usual.
 
 **Official presets** (read-only):
 
 | Preset | What it changes |
 |---|---|
 | Standard Burrow | Nothing |
-| Jam Factory | Free Gizmos (15 each), Indestructible gizmos, Jelly Flip jam, Grape Jam at 2 scrap, Moon Cheese on |
-| Express Engineers | No cheese in the ground, Moon Cheese every 45 s, Abandoned Gizmos, Half-Off |
-| Paper-Thin Siege | Paper-Thin Walls, TNT Madness, 75 s Setup Phase, Half-Off |
-| Kitchen Chaos | Low gravity, Super springs, 2.0x knockback, Cat Attack, Dog Sniff and Paper Shredder Blizzard on Chaos |
-| Clearance Bin | Clearance Bin prices, 3x scrap, 50 starting scrap |
+| Jam Factory | Free Gizmos (15 each), Indestructible Gizmos, Jelly Flip jam, Grape Jam at 2 scrap, Moon Cheese on |
+| Express Engineers | No cheese in the ground, Moon Cheese every 45 s, Abandoned Gizmos, prices at 50% |
+| Paper-Thin Siege | Terrain Durability 50%, TNT Madness, 75 s Setup Phase, prices at 50% |
+| Kitchen Chaos | Gravity 0.4x, Spring Power 3x, Knockback 2x, Cat Attack, Dog Sniff and Paper Shredder Blizzard with 0.6x gaps |
+| Clearance Bin | Prices at 25%, 3x scrap, 50 starting scrap |
 
 **Saved presets** are small JSON files in `user://rule_presets/<name>.json` holding
 `{ name, description, version, overrides }`, where `overrides` is only what differs from standard, so
 an old file keeps working when rules are added. Saving a name that exists asks for a second press to
-replace it; a broken file is skipped. The last rules you played are remembered.
+replace it; a broken file is skipped. The last rules you played are remembered. A preset saved before
+the sliders (fixed levels such as "Half-Off" or "Low" gravity) still loads: `Rulez.MIGRATE` maps each
+old level onto today's number.
 
 **Where the Rulez apply.** Cheese Race, Scrap Race, Capture the Cheese and the Menagerie. Free Build,
 the tutorial and the lobby playground always play standard rules. Starting Scrap at its default (6)
@@ -376,14 +396,30 @@ Cheese in Ground and Moon Cheese off turns the other back on.
 
 **Online.** The host's rules travel to every player when they join, so everyone's game uses the same
 numbers. In the lobby a line under the banner reads `RULEZ: <preset or Custom> - <what differs>`; the
-host can change the rules there from the pause menu (**Rulez**), and everyone's line follows. A
+owner can change the rules there from the pause menu (**Rulez**), and everyone's line follows. A
 match opens with the same line as a note. Dedicated servers take `--rulez "<preset name or id>"`,
 with `--mutators`, `--no-moon`, `--no-map-cheese` and `--start-scrap` applied on top.
 
-Code: `scripts/match/rulez.gd` (`Rulez.DEFS`, `Rulez.OFFICIAL`), `scripts/ui/rulez_panel.gd`;
-numbers in `Config` (`FREE_GIZMO_CAP`, `SALE_PRICE`, `GIZMO_DURABILITY`, `JAM_SPREAD`,
-`JAM_FLIP_TIME`, `JAM_CHEAP_PRICE`, `GRAVITY_RULE`, `SPRING_RULE`, `CARRY_RULE`, `KNOCKBACK_RULE`,
-`PAPER_THIN`, `EVENT_FREQ`, `SETUP_SCOUT_SHARE`).
+**Changing the Rulez while a match runs.** The admin panel (F7, or Pause > Admin) has a **Rulez**
+button that opens the same folder over the game. Only the game's **owner** gets it:
+
+- offline, you;
+- in a game hosted from the menu, the host;
+- on a dedicated server, whoever logged in to the admin panel with the server's own password.
+
+An admin the host merely promoted can kick, ban and so on, but not change the Rulez (the panel shows
+them the rules and says why). Pressing **Done** applies the change for everyone at once: gravity,
+speeds, prices, durability, jam, events and the rest follow from the next moment, and a note tells
+every player `RULEZ changed: ...`. Six rules only count when a match starts and are tagged **NEXT
+MATCH** in the folder: Starting Scrap, Abandoned Gizmos, Cheese in Ground, Celestial Moon Cheese,
+Setup Phase and Setup Phase Scrap. Whatever the owner chose becomes the rules of the following
+matches too (the rematch, and a dedicated server's later rounds). Turning an event off mid-match
+stops new ones; lava that has already risen stays.
+
+Code: `scripts/match/rulez.gd` (`Rulez.DEFS`, `Rulez.OFFICIAL`, `Rulez.MIGRATE`),
+`scripts/ui/rulez_panel.gd`, `scripts/net/admin.gd` (`AdminTools.is_owner`, `set_rulez`),
+`Match.set_rulez`; numbers in `Config` (`RULEZ_RANGE`, `FREE_GIZMO_CAP`, `JAM_SPREAD`,
+`JAM_FLIP_TIME`, `JAM_CHEAP_PRICE`, `JUMP_MIN_HEIGHT`, `CARRY_SPEED_MIN`, `SETUP_SCOUT_SHARE`).
 
 ## Extras (match events)
 

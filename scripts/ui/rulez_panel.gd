@@ -4,12 +4,16 @@ extends Control
 ## Economy, Movement & Physics, World & Cheese, Extras) over everything else.
 ## It edits one Rulez dictionary (`rulez`, every rule) and hands it back with
 ## `closed` when the player is done. Game Setup opens it from its Rulez
-## button; the host can open it in the lobby from the pause menu.
+## button; the game's owner can open it in the lobby (pause menu) and while a
+## match runs (the admin panel), where `live` tags the rules that wait for
+## the next match.
 ##
-## Every row is built from Rulez.DEFS, so a new rule needs nothing here.
+## Every row is built from Rulez.DEFS, so a new rule needs nothing here: a
+## tick, a strip of choices, or a slider between the ends in
+## Config.RULEZ_RANGE (with - and + to step it).
 ## Mouse and keyboard, or a controller: LB / RB (Q / E) switch tabs, the stick
-## or D-pad moves between rows and along a row's choices, A picks, X (R)
-## resets to Standard, B (Esc) is Done.
+## or D-pad moves between rows and along a row's choices or slider, A picks,
+## X (R) resets to Standard, B (Esc) is Done.
 
 signal closed(rulez: Dictionary)
 
@@ -19,6 +23,7 @@ const BODY_H := 404.0
 
 var rulez: Dictionary = Rulez.defaults()
 var mode := "race"                 # the setup page's mode (what "standard" starting scrap is)
+var live := false                  # opened while a match runs: start-only rules are tagged NEXT MATCH
 var presets_dir := Rulez.DIR       # (tests point this somewhere else)
 var tab := "presets"
 var _tabs: Dictionary = {}         # tab id -> its button
@@ -48,7 +53,9 @@ func _ready() -> void:
 	head.add_theme_constant_override("separation", 14)
 	var title := UiKit.heading("Rulez", 30)
 	head.add_child(title)
-	var about := UiKit.label("The rules of the match. Everyone who joins plays by them.", 15, UiKit.INK_MUTED)
+	var about := UiKit.label("Changes count when you press Done. Rules tagged NEXT MATCH wait for the next one." if live
+		else "The rules of the match. Everyone who joins plays by them.", 15, UiKit.INK_MUTED)
+	about.name = "About"
 	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	about.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(about)
@@ -229,7 +236,18 @@ func _rule_row(id: String) -> Control:
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_child(UiKit.heading(String(d["name"]), 17))
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 8)
+	name_row.add_child(UiKit.heading(String(d["name"]), 17))
+	if live and String(d.get("when", "")) == "start":
+		# (a running match keeps what it started with)
+		var chip := PanelContainer.new()
+		chip.name = "NextMatch"
+		chip.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky", 8, 1))
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chip.add_child(UiKit.label("NEXT MATCH", 11))
+		name_row.add_child(chip)
+	words.add_child(name_row)
 	var blurb := UiKit.wrapped(String(d["blurb"]), 13, UiKit.INK_MUTED)
 	blurb.custom_minimum_size = Vector2(300, 0)
 	words.add_child(blurb)
@@ -247,21 +265,30 @@ func _rule_row(id: String) -> Control:
 				set_rule(id, on))
 			row.add_child(tick)
 		"range":
+			var sp := Rulez.span(id)
+			var step := float(sp[2])
 			var value := UiKit.label("", 16)
+			value.name = "Value"
 			value.custom_minimum_size = Vector2(150, 0)
 			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var say := func(n: int) -> void:
-				value.text = _range_text(id, n)
-			var slide := UiKit.slider(float(d["min"]), float(d["max"]), 1.0, float(rulez[id]), func(n: float) -> void:
-				say.call(int(n))
-				set_rule(id, int(n)))
+			var slide := UiKit.slider(float(sp[0]), float(sp[1]), step, float(rulez[id]), func(n: float) -> void:
+				set_rule(id, n)
+				value.text = _range_text(id, rulez[id]))
 			slide.name = "Pick"
-			slide.custom_minimum_size = Vector2(300, 28)
+			slide.custom_minimum_size = Vector2(250, 28)
 			slide.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			say.call(int(rulez[id]))
+			value.text = _range_text(id, rulez[id])
 			row.add_child(value)
-			row.add_child(slide)
+			# - and + step it once (a mouse's fine control; a controller steps the slider itself)
+			for dir: int in [-1, 1]:
+				var nudge := UiKit.button("-" if dir < 0 else "+", func() -> void: slide.value += step * dir, Vector2(34, 32))
+				nudge.name = "Less" if dir < 0 else "More"
+				nudge.focus_mode = Control.FOCUS_NONE
+				nudge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				if dir > 0:
+					row.add_child(slide)
+				row.add_child(nudge)
 		_:
 			var strip := HBoxContainer.new()
 			strip.name = "Pick"
@@ -281,10 +308,13 @@ func _rule_row(id: String) -> Control:
 	return card
 
 
-func _range_text(id: String, n: int) -> String:
-	if id == "start_scrap" and n == Config.START_SCRAP:
+func _range_text(id: String, n: Variant) -> String:
+	## A slider's value as the row shows it: "1.5x", "45 s", "Off", and
+	## "(standard)" on the usual one.
+	var usual := Rulez.eq(n, Rulez.def(id)["def"])
+	if id == "start_scrap" and usual:
 		return "%d (standard)" % Config.start_scrap_default(mode)   # (the Menagerie's standard is its own)
-	return str(n)
+	return Rulez.number_text(id, n) + (" (standard)" if usual else "")
 
 
 # ----------------------------------------------------------------- presets

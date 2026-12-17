@@ -134,14 +134,19 @@ func _warm_map(settings: Dictionary, cover: LoadingScreen) -> void:
 
 
 func _set_pending_rulez(r: Dictionary) -> void:
-	## The host changed the Rulez in the lobby: the match it starts plays by
-	## them (and they are remembered, like a choice on Game Setup).
-	if _pending.is_empty():
+	## The owner changed the Rulez: in the lobby the match it starts plays by
+	## them; mid-match (the admin panel) the next match does. Either way they
+	## are remembered, like a choice on Game Setup.
+	if _pending.is_empty() and _last_settings.is_empty():
 		return
-	for old: String in ["mutators", "moon_cheese", "map_cheese", "start_scrap"]:
-		_pending.erase(old)   # (the Rulez say it all now)
-	_pending["rulez"] = Rulez.overrides(r)
-	_last_settings = _pending
+	# (a copy: the running match's own settings say what IT plays by)
+	var s := (_pending if not _pending.is_empty() else _last_settings).duplicate()
+	for old: String in ["mutators", "moon_cheese", "map_cheese", "start_scrap", "next_rulez"]:
+		s.erase(old)   # (the Rulez say it all now)
+	s["rulez"] = Rulez.overrides(r)
+	if not _pending.is_empty():
+		_pending = s
+	_last_settings = s
 	Rulez.remember(r)
 	Config.save()
 

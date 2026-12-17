@@ -8,7 +8,6 @@ extends CanvasLayer
 signal exit_requested
 signal rematch_requested(to_lobby: bool)   # the results screen: the next game (or the host: back to the lobby)
 signal start_requested       # the host pressed Start in the lobby
-signal rulez_changed(rulez: Dictionary)   # the host changed the next match's Rulez in the lobby (every rule)
 
 const MAT_SHORT := ["Dirt", "Stone", "Ice", "Obsid."]
 
@@ -1427,19 +1426,26 @@ func lobby_rulez_text() -> String:
 
 
 func open_rulez() -> void:
-	## (the host, in the lobby) The Rulez screen over the playground: what it
-	## hands back becomes the next match's rules, for everyone at once.
-	if not m.lobby or m.replica or m.lobby_left >= 0.0:
+	## (the game's owner) The Rulez screen over the game. In the lobby what it
+	## hands back becomes the next match's rules; in a match the rules change
+	## as it runs, for everyone at once, and the ones that only count at a
+	## match's start wait for the next one (AdminTools.set_rulez decides).
+	if not AdminTools.can_set_rulez(m, rat) or (m.lobby and not m.replica and m.lobby_left >= 0.0):
 		return
 	close_dialog(false)
 	var panel := RulezPanel.new()
 	panel.rulez = Rulez.clean(m.next_rulez)
-	panel.mode = m.next_mode if m.next_mode != "" else "race"
+	panel.live = not m.lobby
+	panel.mode = (m.next_mode if m.next_mode != "" else "race") if m.lobby else ("menagerie" if m.menagerie.on else String(m.settings.get("mode", "race")))
 	panel.closed.connect(func(r: Dictionary) -> void:
 		_dialog = null   # (it frees itself)
 		close_dialog()
-		m.set_next_rulez(r)
-		rulez_changed.emit(r))
+		var over := Rulez.overrides(r)
+		if over == m.next_rulez:
+			return   # (nothing changed)
+		var answer := AdminTools.request(m, rat, "rulez", -1, JSON.stringify(over))
+		if answer != "":
+			_push_toast(answer, UiKit.INK))
 	_root.add_child(panel)
 	_dialog = panel
 	_dialog_kind = "rulez"
@@ -3347,6 +3353,7 @@ func _fill_pause(v: VBoxContainer) -> void:
 		acts.add_child(UiKit.button("Start the match", func() -> void:
 			close_dialog()
 			start_requested.emit(), Vector2(170, 40)))
+	if m.lobby and AdminTools.can_set_rulez(m, rat) and (m.replica or m.lobby_left < 0.0):
 		var rz := UiKit.button("Rulez", open_rulez, Vector2(120, 40))
 		rz.name = "LobbyRulezButton"
 		acts.add_child(rz)

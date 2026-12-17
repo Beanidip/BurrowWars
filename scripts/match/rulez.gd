@@ -14,8 +14,12 @@ class_name Rulez
 ## "moon_cheese", "map_cheese", "start_scrap") for saves, tests and
 ## `--mutators`. Free Build, the tutorial and the lobby ignore Rulez.
 ##
-## To add a rule: a DEFS row (and its Config tunable), then act on
-## `m.rulez[id]` where it applies. The Rulez screen, presets, the lobby
+## The owner of a game can also change the rules while it runs, from the
+## admin panel (AdminTools "rulez", Match.set_rulez): most take effect at
+## once; the few that only count at the start of a match wait for the next.
+##
+## To add a rule: a DEFS row (a slider's ends and step in Config.RULEZ_RANGE),
+## then act on `m.rulez[id]` where it applies. The Rulez screen, presets, the lobby
 ## summary and the wire pick it up from DEFS.
 
 const TABS := ["presets", "gizmos", "movement", "world", "extras"]
@@ -26,58 +30,76 @@ const NAME_MAX := 32
 const NOTE_MAX := 120
 
 ## Rule definitions, in screen order. kind: "bool", "choice" (opts: [value,
-## label] pairs) or "range" (min..max whole numbers).
+## label] pairs) or "range" (a slider: its lowest, highest and step are in
+## Config.RULEZ_RANGE, see span(); "unit" is what the number is shown with;
+## "zero" is what the lowest value is called, e.g. "Off").
+## "when": "start" marks a rule that only counts when a match starts: changed
+## from the admin panel mid-match, it waits for the next match (start_only()).
 const DEFS: Array[Dictionary] = [
 	# ---- Gizmos & Economy
-	{"id": "start_scrap", "tab": "gizmos", "name": "Starting Scrap", "kind": "range", "def": Config.START_SCRAP, "min": 0, "max": Config.START_SCRAP_MAX,
+	{"id": "start_scrap", "tab": "gizmos", "name": "Starting Scrap", "kind": "range", "def": Config.START_SCRAP, "when": "start",
 		"blurb": "Scrap every rat starts the match with."},
-	{"id": "scrap_mult", "tab": "gizmos", "name": "Scrap Multiplier", "kind": "choice", "def": 1,
-		"opts": [[1, "1x"], [2, "2x"], [3, "3x"]],
+	{"id": "scrap_mult", "tab": "gizmos", "name": "Scrap Multiplier", "kind": "range", "def": 1.0, "unit": "x",
 		"blurb": "Every scrap block dug is worth this many times as much."},
-	{"id": "workshop_sale", "tab": "gizmos", "name": "Workshop Sale", "kind": "choice", "def": "standard",
-		"opts": [["standard", "Standard (100%)"], ["half", "Half-Off (50%)"], ["clearance", "Clearance Bin (25%)"], ["free", "Free Gizmos"]],
-		"blurb": "Workshop prices. Free Gizmos: every cheese-moving gizmo costs nothing, and each rat keeps at most 15 standing (the oldest pops when you place one more)."},
-	{"id": "gizmo_durability", "tab": "gizmos", "name": "Gizmo Durability", "kind": "choice", "def": "standard",
-		"opts": [["fragile", "Fragile (1 hit)"], ["standard", "Standard (12)"], ["tough", "Tough (24)"], ["indestructible", "Indestructible"]],
+	{"id": "price_pct", "tab": "gizmos", "name": "Workshop Prices", "kind": "range", "def": 100, "unit": "%",
+		"blurb": "Every Workshop price, as a share of the usual one (never under 1 scrap)."},
+	{"id": "free_gizmos", "tab": "gizmos", "name": "Free Gizmos", "kind": "bool", "def": false,
+		"blurb": "Every cheese-moving gizmo costs nothing. Each rat keeps only so many standing (the next rule): place one more and its oldest pops."},
+	{"id": "free_gizmo_cap", "tab": "gizmos", "name": "Free Gizmo Limit", "kind": "range", "def": Config.FREE_GIZMO_CAP,
+		"blurb": "With Free Gizmos on: how many free gizmos one rat may have standing."},
+	{"id": "gizmo_hits", "tab": "gizmos", "name": "Gizmo Durability", "kind": "range", "def": Config.GIZMO_HITS_ENEMY, "unit": " hits",
 		"blurb": "Hits the other team needs to break a gizmo (twice that with Reinforcing Tape). Its own team always takes it back quickly."},
-	{"id": "gizmo_refund", "tab": "gizmos", "name": "Enemy-Break Scrap Refund", "kind": "bool", "def": true,
-		"blurb": "A gizmo broken by the other team pays its builder back what it cost in this match."},
+	{"id": "gizmo_unbreakable", "tab": "gizmos", "name": "Indestructible Gizmos", "kind": "bool", "def": false,
+		"blurb": "The other team, blasts and siege machines can't break gizmos at all."},
+	{"id": "refund_pct", "tab": "gizmos", "name": "Enemy-Break Scrap Refund", "kind": "range", "def": 100, "unit": "%", "zero": "Off",
+		"blurb": "A gizmo broken by the other team pays its builder back this share of what it cost in this match."},
 	{"id": "jam_mode", "tab": "gizmos", "name": "Grape Jam Mode", "kind": "choice", "def": "standard",
-		"opts": [["standard", "Standard (10 s)"], ["contagious", "Contagious"], ["permanent", "Permanent Clog"], ["flip", "Jelly Flip"]],
-		"blurb": "Contagious: the jam creeps on to 3 more gizmos joined to the ones it hit. Permanent Clog: it stays until a teammate bonks it clean or uses White-Out. Jelly Flip: belts, elbows, angle springs and pinwheels run backwards for 15 s instead."},
+		"opts": [["standard", "Standard"], ["contagious", "Contagious"], ["permanent", "Permanent Clog"], ["flip", "Jelly Flip"]],
+		"blurb": "Contagious: the jam creeps on to more gizmos joined to the ones it hit. Permanent Clog: it stays until a teammate bonks it clean or uses White-Out. Jelly Flip: belts, elbows, angle springs and pinwheels run backwards instead."},
+	{"id": "jam_time", "tab": "gizmos", "name": "Grape Jam Time", "kind": "range", "def": int(Config.JAM_TIME), "unit": " s",
+		"blurb": "Seconds a jammed gizmo stays stuck."},
+	{"id": "jam_spread", "tab": "gizmos", "name": "Contagious Jam Spread", "kind": "range", "def": Config.JAM_SPREAD, "unit": " gizmos",
+		"blurb": "Contagious jam: how many more joined gizmos it creeps on to."},
+	{"id": "jam_flip_time", "tab": "gizmos", "name": "Jelly Flip Time", "kind": "range", "def": int(Config.JAM_FLIP_TIME), "unit": " s",
+		"blurb": "Jelly Flip: seconds a gizmo runs backwards."},
 	{"id": "jam_cheap", "tab": "gizmos", "name": "Cheap Grape Jam", "kind": "bool", "def": false,
 		"blurb": "Grape Jam Jars cost 2 scrap."},
-	{"id": "abandoned_gizmos", "tab": "gizmos", "name": "Abandoned Gizmos", "kind": "bool", "def": false,
+	{"id": "abandoned_gizmos", "tab": "gizmos", "name": "Abandoned Gizmos", "kind": "bool", "def": false, "when": "start",
 		"blurb": "Half-finished gizmo lines are scattered across the map: plug in the missing pieces to finish a Cheese Express chain."},
 	# ---- Movement & Physics
-	{"id": "gravity", "tab": "movement", "name": "Gravity", "kind": "choice", "def": "normal",
-		"opts": [["low", "0.4x (Low)"], ["normal", "1.0x (Normal)"], ["heavy", "1.3x (Heavy)"]],
-		"blurb": "How hard rats, cheese, TNT and siege shots fall."},
-	{"id": "spring_power", "tab": "movement", "name": "Spring Power", "kind": "choice", "def": "normal",
-		"opts": [["normal", "1.0x"], ["strong", "1.5x"], ["super", "3.0x (Super)"]],
-		"blurb": "How high springs throw rats and cheese."},
-	{"id": "carry", "tab": "movement", "name": "Carry Slowdown", "kind": "choice", "def": "standard",
-		"opts": [["brutal", "Brutal"], ["standard", "Standard"], ["light", "Light"], ["none", "None"]],
-		"blurb": "How much carrying cheese slows a rat down."},
-	{"id": "knockback", "tab": "movement", "name": "Bonk & Blast Knockback", "kind": "choice", "def": "normal",
-		"opts": [["normal", "1.0x"], ["strong", "1.5x"], ["slapstick", "2.0x (Slapstick)"]],
+	{"id": "gravity", "tab": "movement", "name": "Gravity", "kind": "range", "def": 1.0, "unit": "x",
+		"blurb": "How hard rats, cheese, TNT and siege shots fall. 0.4x is the old Low Gravity."},
+	{"id": "spring_power", "tab": "movement", "name": "Spring Power", "kind": "range", "def": 1.0, "unit": "x",
+		"blurb": "How high springs throw rats and cheese. 3x is the old Super Springs."},
+	{"id": "jump_power", "tab": "movement", "name": "Jump Height", "kind": "range", "def": 1.0, "unit": "x",
+		"blurb": "How high a rat's own jump and double jump go. A jump always clears one block, however heavy the gravity."},
+	{"id": "run_speed", "tab": "movement", "name": "Run Speed", "kind": "range", "def": 1.0, "unit": "x",
+		"blurb": "How fast every rat and bot walks and sprints."},
+	{"id": "carry_pct", "tab": "movement", "name": "Carry Slowdown", "kind": "range", "def": 100, "unit": "%", "zero": "None",
+		"blurb": "How much carrying cheese slows a rat down: 0% is no slowdown, 200% is twice the usual."},
+	{"id": "knockback", "tab": "movement", "name": "Bonk & Blast Knockback", "kind": "range", "def": 1.0, "unit": "x",
 		"blurb": "How far a bonk, a blast or a cannonball throws a rat."},
+	{"id": "dig_speed", "tab": "movement", "name": "Dig Speed", "kind": "range", "def": 1.0, "unit": "x",
+		"blurb": "How fast every rat swings when digging."},
 	# ---- World & Cheese
-	{"id": "terrain", "tab": "world", "name": "Terrain Durability", "kind": "choice", "def": "standard",
-		"opts": [["standard", "Standard"], ["paper", "Paper-Thin Walls"], ["fragile", "Fragile World"]],
-		"blurb": "Paper-Thin Walls: every block takes half the hits. Fragile World: everything breaks in one hit."},
-	{"id": "map_cheese", "tab": "world", "name": "Cheese in Ground", "kind": "bool", "def": true,
+	{"id": "block_toughness", "tab": "world", "name": "Terrain Durability", "kind": "range", "def": 100, "unit": "%",
+		"blurb": "Hits every block takes, as a share of the usual (at least 1). 50% is Paper-Thin Walls."},
+	{"id": "fragile_world", "tab": "world", "name": "Fragile World", "kind": "bool", "def": false,
+		"blurb": "Everything breaks in one hit, gizmos too."},
+	{"id": "map_cheese", "tab": "world", "name": "Cheese in Ground", "kind": "bool", "def": true, "when": "start",
 		"blurb": "Cheese blocks buried round the map to dig out. Off: a game with only Celestial Moon Cheese (Cheese Race and Scrap Race)."},
-	{"id": "moon_cheese", "tab": "world", "name": "Celestial Moon Cheese", "kind": "bool", "def": true,
+	{"id": "moon_cheese", "tab": "world", "name": "Celestial Moon Cheese", "kind": "bool", "def": true, "when": "start",
 		"blurb": "Moon cheese falls in the middle and on each side. Paws can't hold it: send it home with gizmos (Cheese Race and Scrap Race)."},
-	{"id": "moon_interval", "tab": "world", "name": "Moon Cheese Drop Interval", "kind": "choice", "def": int(Config.MOON_EVERY),
-		"opts": [[30, "30 s"], [45, "45 s"], [60, "60 s"], [90, "90 s"]],
+	{"id": "moon_interval", "tab": "world", "name": "Moon Cheese Drop Interval", "kind": "range", "def": int(Config.MOON_EVERY), "unit": " s",
 		"blurb": "Seconds between Moon Cheese drops."},
-	{"id": "setup_phase", "tab": "world", "name": "Setup Phase", "kind": "choice", "def": 0,
-		"opts": [[0, "Off"], [45, "45 s"], [75, "75 s"]],
-		"blurb": "The match opens with building time behind a wall down the middle, and everyone gets 20 scrap to build with."},
+	{"id": "setup_phase", "tab": "world", "name": "Setup Phase", "kind": "range", "def": 0, "unit": " s", "zero": "Off", "when": "start",
+		"blurb": "The match opens with this much building time behind a wall down the middle."},
+	{"id": "setup_scrap", "tab": "world", "name": "Setup Phase Scrap", "kind": "range", "def": Config.SETUP_STIPEND, "when": "start",
+		"blurb": "Scrap every rat is handed to build with when a Setup Phase starts."},
 	{"id": "class_roulette", "tab": "world", "name": "Class Roulette", "kind": "bool", "def": false,
-		"blurb": "Every 2 minutes everyone becomes a random different class."},
+		"blurb": "Every so often everyone becomes a random different class."},
+	{"id": "roulette_every", "tab": "world", "name": "Class Roulette Interval", "kind": "range", "def": int(Config.ROULETTE_EVERY), "unit": " s",
+		"blurb": "Seconds between Class Roulette spins."},
 	{"id": "cheese_rush", "tab": "world", "name": "Cheese Rush", "kind": "bool", "def": false,
 		"blurb": "Twice a match, for 30 seconds, every cheese banked counts double."},
 	{"id": "underdog", "tab": "world", "name": "Underdog", "kind": "bool", "def": false,
@@ -101,33 +123,46 @@ const DEFS: Array[Dictionary] = [
 		"blurb": "Shredded paper buries open lanes under 1-hit paper snow. Dig it for stray paperclips (+1 scrap)."},
 	{"id": "dog_sniff", "tab": "extras", "name": "Dog Sniff", "kind": "bool", "def": false,
 		"blurb": "A giant dog nose inhales loose cheese and nearby rats, then sneezes them back out."},
-	{"id": "event_freq", "tab": "extras", "name": "Event Frequency", "kind": "choice", "def": "normal",
-		"opts": [["chill", "Chill (1.5x intervals)"], ["normal", "Normal (1.0x)"], ["chaos", "Chaos (0.6x intervals)"]],
-		"blurb": "How often meteors, cat paws, blizzards, dog sniffs, mushrooms and cheese rain come."},
+	{"id": "event_gap", "tab": "extras", "name": "Time Between Events", "kind": "range", "def": 1.0, "unit": "x",
+		"blurb": "The gaps between meteors, cat paws, blizzards, dog sniffs, mushrooms and cheese rain. Lower is more often: 0.5x is twice as many."},
 ]
 
 ## The built-in presets (read-only). "overrides" is all a preset is.
 const OFFICIAL: Array[Dictionary] = [
 	{"id": "standard", "name": "Standard Burrow", "description": "Burrow Wars as it comes: every rule at its usual setting.", "overrides": {}},
 	{"id": "jam_factory", "name": "Jam Factory", "description": "Free gizmos that can't be broken, and 2-scrap Grape Jam that runs them backwards. Build big, sabotage bigger.",
-		"overrides": {"workshop_sale": "free", "gizmo_durability": "indestructible", "jam_mode": "flip", "jam_cheap": true, "moon_cheese": true}},
+		"overrides": {"free_gizmos": true, "gizmo_unbreakable": true, "jam_mode": "flip", "jam_cheap": true, "moon_cheese": true}},
 	{"id": "express_engineers", "name": "Express Engineers", "description": "No cheese in the ground: only Moon Cheese, every 45 s. Half-price gizmos and abandoned lines to finish.",
-		"overrides": {"map_cheese": false, "moon_cheese": true, "moon_interval": 45, "abandoned_gizmos": true, "workshop_sale": "half"}},
+		"overrides": {"map_cheese": false, "moon_cheese": true, "moon_interval": 45, "abandoned_gizmos": true, "price_pct": 50}},
 	{"id": "paper_thin_siege", "name": "Paper-Thin Siege", "description": "75 s to build, then walls that fold in half the hits and TNT at a quarter of the price.",
-		"overrides": {"terrain": "paper", "tnt_madness": true, "setup_phase": 75, "workshop_sale": "half"}},
+		"overrides": {"block_toughness": 50, "tnt_madness": true, "setup_phase": 75, "price_pct": 50}},
 	{"id": "kitchen_chaos", "name": "Kitchen Chaos", "description": "Low gravity, super springs, slapstick knockback, and the cat, the dog and the shredder all turned up.",
-		"overrides": {"gravity": "low", "spring_power": "super", "knockback": "slapstick", "cat_attack": true, "dog_sniff": true, "blizzard": true, "event_freq": "chaos"}},
+		"overrides": {"gravity": 0.4, "spring_power": 3.0, "knockback": 2.0, "cat_attack": true, "dog_sniff": true, "blizzard": true, "event_gap": 0.6}},
 	{"id": "clearance_bin", "name": "Clearance Bin", "description": "Everything in the workshop at a quarter of the price, triple scrap, and 50 to start with.",
-		"overrides": {"workshop_sale": "clearance", "scrap_mult": 3, "start_scrap": 50}},
+		"overrides": {"price_pct": 25, "scrap_mult": 3.0, "start_scrap": 50}},
 ]
 
 ## Old Mutators id -> [rule id, the value that switches it on].
 const LEGACY := {"meteors": ["meteors", true], "lava_rise": ["lava_rise", true], "flash_freeze": ["flash_freeze", true],
 	"fungal": ["fungal", true], "cat_attack": ["cat_attack", true], "blizzard": ["blizzard", true], "dog_sniff": ["dog_sniff", true],
-	"setup_phase": ["setup_phase", int(Config.SETUP_TIME)], "super_springs": ["spring_power", "super"], "low_gravity": ["gravity", "low"],
-	"tnt_madness": ["tnt_madness", true], "class_roulette": ["class_roulette", true], "scrap_rush": ["scrap_mult", Config.SCRAP_RUSH],
-	"fragile_world": ["terrain", "fragile"], "cheese_rain": ["cheese_rain", true], "underdog": ["underdog", true],
+	"setup_phase": ["setup_phase", int(Config.SETUP_TIME)], "super_springs": ["spring_power", Config.SUPER_SPRING_HEIGHT], "low_gravity": ["gravity", Config.LOW_GRAVITY],
+	"tnt_madness": ["tnt_madness", true], "class_roulette": ["class_roulette", true], "scrap_rush": ["scrap_mult", float(Config.SCRAP_RUSH)],
+	"fragile_world": ["fragile_world", true], "cheese_rain": ["cheese_rain", true], "underdog": ["underdog", true],
 	"cheese_rush": ["cheese_rush", true], "abandoned_gizmos": ["abandoned_gizmos", true]}
+
+## Rules from the first Rulez version (fixed levels) -> today's sliders, so a
+## preset saved then still loads: old rule id -> { old value: { rule: value } }.
+const MIGRATE := {
+	"workshop_sale": {"standard": {}, "half": {"price_pct": 50}, "clearance": {"price_pct": 25}, "free": {"free_gizmos": true}},
+	"gizmo_durability": {"fragile": {"gizmo_hits": 1}, "standard": {}, "tough": {"gizmo_hits": 24}, "indestructible": {"gizmo_unbreakable": true}},
+	"gizmo_refund": {true: {}, false: {"refund_pct": 0}},
+	"gravity": {"low": {"gravity": 0.4}, "normal": {}, "heavy": {"gravity": 1.3}},
+	"spring_power": {"normal": {}, "strong": {"spring_power": 1.5}, "super": {"spring_power": 3.0}},
+	"carry": {"brutal": {"carry_pct": 150}, "standard": {}, "light": {"carry_pct": 50}, "none": {"carry_pct": 0}},
+	"knockback": {"normal": {}, "strong": {"knockback": 1.5}, "slapstick": {"knockback": 2.0}},
+	"terrain": {"standard": {}, "paper": {"block_toughness": 50}, "fragile": {"fragile_world": true}},
+	"event_freq": {"chill": {"event_gap": 1.5}, "normal": {}, "chaos": {"event_gap": 0.6}},
+}
 
 static var _by_id: Dictionary = {}
 
@@ -149,6 +184,47 @@ static func defaults() -> Dictionary:
 	return out
 
 
+static func span(id: String) -> Array:
+	## A slider rule's [lowest, highest, step] (Config.RULEZ_RANGE).
+	return Config.RULEZ_RANGE.get(id, [0, 1, 1])
+
+
+static func whole(id: String) -> bool:
+	## A slider that counts in whole numbers (scrap, seconds, hits, percent).
+	var sp := span(id)
+	return is_equal_approx(float(sp[2]), roundf(float(sp[2]))) and is_equal_approx(float(sp[0]), roundf(float(sp[0])))
+
+
+static func start_only() -> Array[String]:
+	## Rules that only count when a match starts (the map, the Setup Phase,
+	## starting scrap): changed mid-match, they wait for the next one.
+	var out: Array[String] = []
+	for d: Dictionary in DEFS:
+		if String(d.get("when", "")) == "start":
+			out.append(String(d["id"]))
+	return out
+
+
+static func migrate(v: Dictionary) -> Dictionary:
+	## `v` with any rule of the first Rulez version (a fixed level by name)
+	## turned into today's rule and number. A rule given both ways keeps the
+	## new one.
+	var out := {}
+	for key: Variant in v:
+		if not (key is String or key is StringName):
+			continue
+		var id := String(key)
+		var val: Variant = v[key]
+		if MIGRATE.has(id) and (val is String or val is bool) and (MIGRATE[id] as Dictionary).has(val):
+			var to: Dictionary = MIGRATE[id][val]
+			for k: String in to:
+				if not v.has(k) or k == id:
+					out[k] = to[k]
+		elif not out.has(id) or not MIGRATE.has(id):
+			out[id] = val
+	return out
+
+
 static func ids(tab := "") -> Array[String]:
 	var out: Array[String] = []
 	for d: Dictionary in DEFS:
@@ -167,9 +243,17 @@ static func valid(id: String, v: Variant) -> Variant:
 		"bool":
 			return v if v is bool else null
 		"range":
-			if (v is int or v is float) and is_equal_approx(float(v), roundf(float(v))):
-				return clampi(int(roundf(float(v))), int(d["min"]), int(d["max"]))
-			return null
+			if not (v is int or v is float) or not is_finite(float(v)):
+				return null
+			# onto the slider: inside its ends, on one of its steps
+			var sp := span(id)
+			var lo := float(sp[0])
+			var step := maxf(float(sp[2]), 0.0001)
+			var x := lo + roundf((clampf(float(v), lo, float(sp[1])) - lo) / step) * step
+			x = clampf(x, lo, float(sp[1]))
+			if whole(id):
+				return int(roundf(x))
+			return snappedf(x, 0.0001)
 		_:
 			for o: Array in d["opts"]:
 				if typeof(o[0]) == TYPE_STRING:
@@ -186,12 +270,11 @@ static func clean(v: Variant) -> Dictionary:
 	## defaults; unknown ids and bad values are dropped.
 	var out := defaults()
 	if v is Dictionary:
-		for key: Variant in (v as Dictionary):
-			if not (key is String or key is StringName):
-				continue
-			var val: Variant = valid(String(key), (v as Dictionary)[key])
+		var given := migrate(v as Dictionary)
+		for id: String in given:
+			var val: Variant = valid(id, given[id])
 			if val != null:
-				out[String(key)] = val
+				out[id] = val
 	return fix(out)
 
 
@@ -208,9 +291,16 @@ static func overrides(r: Dictionary) -> Dictionary:
 	var full := clean(r)
 	for d: Dictionary in DEFS:
 		var id := String(d["id"])
-		if full[id] != d["def"]:
+		if not eq(full[id], d["def"]):
 			out[id] = full[id]
 	return out
+
+
+static func eq(a: Variant, b: Variant) -> bool:
+	## Two rule values the same (numbers by value: 3 is 3.0).
+	if (a is int or a is float) and (b is int or b is float):
+		return is_equal_approx(float(a), float(b))
+	return typeof(a) == typeof(b) and a == b
 
 
 static func is_modified(r: Dictionary) -> bool:
@@ -231,11 +321,21 @@ static func label(id: String, v: Variant) -> String:
 		"bool":
 			return "On" if bool(v) else "Off"
 		"range":
-			return str(int(v))
+			return number_text(id, v)
 	for o: Array in d["opts"]:
 		if o[0] == v:
 			return String(o[1])
 	return str(v)
+
+
+static func number_text(id: String, v: Variant) -> String:
+	## A slider's value as it is shown: "1.5x", "45 s", "50%", "Off".
+	var d := def(id)
+	var sp := span(id)
+	if d.has("zero") and is_equal_approx(float(v), float(sp[0])):
+		return String(d["zero"])
+	var n := str(int(roundf(float(v)))) if whole(id) else ("%.2f" % float(v)).rstrip("0").rstrip(".")
+	return n + String(d.get("unit", ""))
 
 
 static func changes(r: Dictionary) -> Array[String]:
@@ -275,7 +375,7 @@ static func mutators(r: Dictionary) -> Array[String]:
 		if id == "setup_phase":
 			if int(v) > 0:
 				out.append(id)
-		elif v == pair[1]:
+		elif v != null and eq(v, pair[1]):
 			out.append(id)
 	return out
 
@@ -301,11 +401,11 @@ static func from_settings(settings: Dictionary) -> Dictionary:
 	if settings.get("start_scrap") is int or settings.get("start_scrap") is float:
 		out["start_scrap"] = clampi(int(settings["start_scrap"]), 0, Config.START_SCRAP_MAX)
 	if settings.get("rulez") is Dictionary:
-		for key: Variant in (settings["rulez"] as Dictionary):
-			if key is String or key is StringName:
-				var val: Variant = valid(String(key), (settings["rulez"] as Dictionary)[key])
-				if val != null:
-					out[String(key)] = val
+		var given := migrate(settings["rulez"] as Dictionary)
+		for id: String in given:
+			var val: Variant = valid(id, given[id])
+			if val != null:
+				out[id] = val
 	if out["moon_cheese"] == false and out["map_cheese"] == false:
 		# (the old settings let Moon Cheese be off while "map_cheese" was too:
 		# then the ground cheese stayed. Keep that: tests and old saves rely on it.)

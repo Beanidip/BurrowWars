@@ -42,7 +42,7 @@ var _growing: Array = []           # [[cell, block, seconds until it appears], .
 
 # class roulette, cheese rain
 var roulettes := 0
-var _roulette_next := Config.ROULETTE_EVERY
+var _roulette_next := -1.0         # seconds to the next spin (-1: not counting yet; the Class Roulette Interval rule sets it)
 var cheese_rained := 0
 var _rain_next := -1.0
 
@@ -72,9 +72,11 @@ func step(dt: float) -> void:
 	if on("fungal"):
 		_fungus_step(dt)
 	if on("class_roulette") and not m.over:
+		if _roulette_next < 0.0:
+			_roulette_next = m.roulette_every()
 		_roulette_next -= dt
 		if _roulette_next <= 0.0:
-			_roulette_next = Config.ROULETTE_EVERY
+			_roulette_next = m.roulette_every()
 			roulette()
 	if on("underdog") and not m.over and not m.menagerie.on and not m.capture.on:
 		_underdog_t += dt
@@ -150,7 +152,7 @@ func roulette() -> void:
 			m.drop_carried(r, r.carried - r.capacity(), 0.5)
 		m.fx.emit("poof", r.position, null)   # (a puff on each rat; one chime below, not one per rat)
 	m.fx.emit("roulette", Vector3.ZERO, null)
-	m.toast.emit("CLASS ROULETTE! Everyone is a new class. Next spin in %d s." % int(Config.ROULETTE_EVERY), -1)
+	m.toast.emit("CLASS ROULETTE! Everyone is a new class. Next spin in %d s." % int(m.roulette_every()), -1)
 
 
 func rain_cheese() -> int:

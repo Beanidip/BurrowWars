@@ -478,7 +478,7 @@ func on_act(id: int, method: String, a: Array) -> void:
 		"fire":
 			res = m.siege.fire(rat)
 		"admin":
-			if _ok(a, [TYPE_STRING, TYPE_INT, TYPE_STRING]) and (a[2] as String).length() <= 200:
+			if _ok(a, [TYPE_STRING, TYPE_INT, TYPE_STRING]) and (a[2] as String).length() <= (AdminTools.RULEZ_MAX if a[0] == "rulez" else 200):
 				res = AdminTools.run(m, rat, a[0], a[1], a[2])
 				if res == "" and a[0] in ["login", "grant", "kick", "ban", "unban_all", "bots", "end"]:
 					res = "Done."
@@ -739,7 +739,9 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["pk"] = stocks   # Paper Stocks, the same way
 	if m.lobby:
 		snap["ix"] = m.infinite_next   # the cheat code, so everyone's banner shows it
-		_slow_put(snap, "rz", [m.next_rulez, m.next_mode], send_names)   # the Rulez of the match about to start (the host can change them here)
+		_slow_put(snap, "rz", [m.next_rulez, m.next_mode], send_names)   # the Rulez of the match about to start (the owner can change them here)
+	elif m.rulez_live():
+		_slow_put(snap, "rl", [Rulez.overrides(m.rulez), m.next_rulez], send_names)   # this match's rules (the owner can change them from the admin panel), and the next one's
 	# who is emoting (results screen, lobby and mid-match)
 	var em: Array = []
 	for r in m.rats:
@@ -757,7 +759,7 @@ func _snapshot(with_names := false) -> Dictionary:
 
 
 func _private(r: Rat) -> Dictionary:
-	return {"ad": Net.admins.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
+	return {"ad": Net.admins.has(r.net_peer), "ow": Net.owners.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "pr": r.printing, "zp": r.zip, "ct": r.clip_t, "cp": r.clip_at, "ho": [r.held_obj, r.held_uid],
 		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "cb": r.catch_t, "tf": r.turf_t, "jp": r.jam_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,

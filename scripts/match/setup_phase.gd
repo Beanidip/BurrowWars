@@ -102,7 +102,7 @@ func kit(r: Rat) -> void:
 	## bots also get a few highways, conveyors and springs to build with.
 	if active and not m.replica and not _paid.has(r.id):
 		_paid[r.id] = true
-		r.scrap += Config.SETUP_STIPEND   # (spending money: never counts as banked in a Scrap Race)
+		r.scrap += m.setup_scrap()   # (spending money: never counts as banked in a Scrap Race)
 	if active and r.is_bot:
 		for g: String in Config.SETUP_BOT_KIT:
 			r.gadgets[g] = maxi(int(r.gadgets.get(g, 0)), int(Config.SETUP_BOT_KIT[g]))

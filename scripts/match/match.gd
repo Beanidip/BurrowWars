@@ -12,6 +12,8 @@ signal toast(text: String, team: int)          # team -1 = everyone
 signal notice(rat_id: int, text: String)       # a note for one rat's player only (their hand note under the crosshair)
 signal fx(kind: String, pos: Vector3, data: Variant)
 signal won(team: int)
+signal rulez_applied           # this match's rules changed while it runs (the owner, from the admin panel): on every game
+signal rulez_changed(over: Dictionary)   # (authority) the owner set the rules: what the next match starts with (overrides)
 signal rat_spawned(rat: Rat)
 @warning_ignore("unused_signal")   # (WindupSystem emits it)
 signal windup_spawned(body: Rat)   # a Wind-up Decoy's body, for a sprite
@@ -113,7 +115,7 @@ var infinite_next := false          # (lobby) the host entered the code: the mat
 var lobby := false                  # the playground everyone waits in before a hosted match
 var mutators: Array[String] = []    # the old Extras / Modifiers ids the rules switch on (Rulez.mutators: what has_mutator answers)
 var rulez: Dictionary = Rulez.defaults()   # this match's rules, every one (Rulez.DEFS); Free Build and the lobby play the defaults
-var next_rulez: Dictionary = {}     # (lobby) the rules of the match the host will start: overrides only, shown to everyone waiting
+var next_rulez: Dictionary = {}     # the rules the next match starts with (overrides): in the lobby, what everyone waiting is about to play; in a match, this match's own until the owner changes them
 var next_name := ""                 # (lobby) ...and the preset they are ("" = none), and its mode
 var next_mode := ""
 var free_fifo: Dictionary = {}      # rat id -> Array[Vector3i]: the gizmos it has standing under "Free Gizmos", oldest first
@@ -230,6 +232,10 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	mutators = Rulez.mutators(rulez)
 	if lobby:
 		set_next_rulez(settings.get("next_rulez", {}), String(settings.get("next_mode", "")))
+	elif not free_mode:
+		next_rulez = Rulez.overrides(Rulez.clean(settings["next_rulez"])) if settings.get("next_rulez") is Dictionary \
+			else Rulez.overrides(Rulez.from_settings(settings))
+		next_name = Rulez.preset_name(next_rulez)
 	infinite = bool(settings.get("infinite", false)) and not lobby
 	infinite_next = lobby and bool(settings.get("infinite", false))
 	goal = int(settings.get("goal", 8))
@@ -631,23 +637,24 @@ func loose_gravity() -> float:
 
 func spring_scale() -> float:
 	## Springs' strength for loose things (the Super Springs modifier), as rats get it.
-	return float(Config.SPRING_RULE[rulez["spring_power"]])
+	## The Spring Power rule is how many times as HIGH a spring throws: speed x its square root.
+	return sqrt(float(rulez["spring_power"]))
 
 
 func gravity() -> float:
 	## The Gravity rule: everything falls slower or faster (rats, pickups, TNT, siege shots).
-	return float(Config.GRAVITY_RULE[rulez["gravity"]])
+	return float(rulez["gravity"])
 
 
 func knockback() -> float:
 	## The Bonk & Blast Knockback rule: how hard a bonk, a blast or a
 	## cannonball throws a rat (the server's own push, so anti-cheat allows it).
-	return float(Config.KNOCKBACK_RULE[rulez["knockback"]])
+	return float(rulez["knockback"])
 
 
 func event_gap() -> float:
-	## The Event Frequency rule: the gaps between Extras x this.
-	return float(Config.EVENT_FREQ[rulez["event_freq"]])
+	## The Time Between Events rule: the gaps between Extras x this.
+	return float(rulez["event_gap"])
 
 
 func setup_time() -> float:
@@ -664,9 +671,26 @@ func moon_every() -> float:
 
 
 func free_gizmos() -> bool:
-	## Workshop Sale "Free Gizmos": cheese-moving gizmos cost nothing, and
-	## each rat keeps FREE_GIZMO_CAP standing.
-	return String(rulez["workshop_sale"]) == "free"
+	## The Free Gizmos rule: cheese-moving gizmos cost nothing, and each rat
+	## keeps only free_gizmo_cap() of them standing.
+	return bool(rulez["free_gizmos"])
+
+
+func free_gizmo_cap() -> int:
+	return int(rulez["free_gizmo_cap"])
+
+
+func jam_time() -> float:
+	return float(rulez["jam_time"])
+
+
+func setup_scrap() -> int:
+	## Scrap every rat is handed when a Setup Phase starts.
+	return int(rulez["setup_scrap"])
+
+
+func roulette_every() -> float:
+	return float(rulez["roulette_every"])
 
 
 func apply_modifiers(rat: Rat) -> void:
@@ -674,7 +698,10 @@ func apply_modifiers(rat: Rat) -> void:
 	## a player's own game moves its rat itself).
 	rat.gravity_scale = gravity()
 	rat.spring_scale = spring_scale()
-	rat.carry_scale = float(Config.CARRY_RULE[rulez["carry"]])
+	rat.carry_scale = float(rulez["carry_pct"]) / 100.0
+	rat.jump_scale = sqrt(float(rulez["jump_power"]))   # (the rule is height: speed x its square root)
+	rat.speed_scale = float(rulez["run_speed"])
+	rat.dig_scale = float(rulez["dig_speed"])
 
 
 ## What "Free Gizmos" gives away: the gizmos that move cheese and rats.
@@ -693,7 +720,7 @@ func match_cost(item_id: String, cost: int) -> int:
 		cost = mini(cost, Config.JAM_CHEAP_PRICE)
 	if has_mutator("tnt_madness") and (item_id == "tnt" or item_id == "dynamite"):
 		cost = maxi(1, roundi(cost * Config.TNT_MADNESS_PRICE))
-	return maxi(1, roundi(cost * float(Config.SALE_PRICE[rulez["workshop_sale"]])))
+	return maxi(1, roundi(cost * float(rulez["price_pct"]) / 100.0))
 
 
 func price(rat: Rat, item_id: String) -> int:
@@ -1526,7 +1553,7 @@ func _free_cap(rat: Rat, cell: Vector3i) -> void:
 		if c != cell and world.get_cell(c) == int(e[1]) and int(gizmo_owner.get(c, rat.id)) == rat.id:
 			kept.append(e)   # (still standing, still this rat's)
 	kept.append([cell, world.get_cell(cell)])
-	while kept.size() > Config.FREE_GIZMO_CAP:
+	while kept.size() > free_gizmo_cap():
 		var old: Array = kept.pop_front()
 		var c: Vector3i = old[0]
 		fx.emit("gizmo_pop", Vector3(c) + Vector3(0.5, 0.5, 0.5), int(old[1]))
@@ -1569,13 +1596,13 @@ func _refund_due(rat: Rat, cell: Vector3i, id: int) -> Array:
 	## back: a team's gizmo broken by the other side (an enemy rat or bot,
 	## their blast or siege machine, a Menagerie machine). Never its own
 	## team's doing (they get the gizmo itself back), so it can't be farmed.
-	if unlimited() or lobby or over or not bool(rulez["gizmo_refund"]):
+	if unlimited() or lobby or over or int(rulez["refund_pct"]) <= 0:
 		return []
 	var side := tape_team(cell)
 	if side < 0 or side == (rat.team if rat != null else hit_team):
 		return []
 	var builder := gizmo_builder(cell)
-	var price := roundi(refund_price(id) * Config.GIZMO_REFUND)
+	var price := roundi(refund_price(id) * Config.GIZMO_REFUND * float(rulez["refund_pct"]) / 100.0)
 	if builder == null or builder.team != side or price <= 0:
 		return []
 	return [builder, price]
@@ -1741,39 +1768,39 @@ func hits_for(rat: Rat, cell: Vector3i, id: int) -> int:
 	## traps are quick for their own team to clear and tough for everyone else.
 	## Reinforcing Tape multiplies them for everyone but its own team.
 	var hits := int(Blocks.HITS[id])
-	var fragile := String(rulez["terrain"]) == "fragile"
-	var dur := String(rulez["gizmo_durability"])
+	var fragile := bool(rulez["fragile_world"])
+	var tough := float(rulez["block_toughness"]) / 100.0
 	if Blocks.is_placed_trap(id) or Blocks.is_teleporter(id):
 		var owner := int(trap_owner.get(cell, Blocks.tele_team(id) if Blocks.is_teleporter(id) else Blocks.trap_team(id)))
 		hits = Config.TRAP_HITS_OWN if rat != null and owner >= 0 and rat.team == owner else Config.TRAP_HITS_ENEMY
 	elif fragile and hits > 0:
 		hits = 1   # Fragile World: everything breaks in one hit (bases and bedrock still don't)
-	elif hits > 1 and String(rulez["terrain"]) == "paper":
-		hits = maxi(1, ceili(hits * Config.PAPER_THIN))   # Paper-Thin Walls: half the hits
-	# (Fragile World folds gizmos in one hit too, unless the Gizmo Durability rule says otherwise)
-	var side := tape_team(cell) if hits > 0 and (not fragile or dur != "standard") else -2
-	if side >= 0 and dur != "standard":
-		# the Gizmo Durability rule: 1 hit, 24, or none at all for the other
-		# team (and for blasts and machines); tape still doubles it.
-		var tape_x := Config.TAPE_ENEMY_MULT if reinforced.has(cell) else 1.0
+	elif hits > 0 and not is_equal_approx(tough, 1.0):
+		hits = maxi(1, ceili(hits * tough - 0.001))   # the Terrain Durability rule (50% is Paper-Thin Walls)
+	# a team's gizmo: its own team takes it back with the usual hit or two;
+	# the other team needs the Gizmo Durability rule's hits (12), twice that
+	# taped, or can't break it at all (Indestructible Gizmos: blasts and
+	# machines can't either). Fragile World folds gizmos in one hit unless
+	# one of those two rules was changed.
+	var enemy_hits := int(rulez["gizmo_hits"])
+	var unbreakable := bool(rulez["gizmo_unbreakable"])
+	var own_rule := unbreakable or enemy_hits != Config.GIZMO_HITS_ENEMY
+	var side := tape_team(cell) if hits > 0 and (not fragile or own_rule) else -2
+	if side >= 0:
+		var taped := reinforced.has(cell)
 		if rat != null and rat.team == side:
 			return 1 if fragile else hits
-		if dur == "indestructible":
+		if unbreakable:
 			return 0
 		if rat != null:
-			return ceili(int(Config.GIZMO_DURABILITY[dur]) * tape_x)
-		return 1 if dur == "fragile" else ceili(hits * 2 * tape_x)
-	if side >= 0:
-		# a team's gizmo: GIZMO_HITS_ENEMY digs for the other team, twice
-		# that taped; its own team takes it back with the usual hit or two.
-		# Blasts and Menagerie machines break a bare one as they always did;
-		# tape makes it outlast one Mobile TNT.
-		var taped := reinforced.has(cell)
-		if rat != null and rat.team != side:
-			hits = ceili(Config.GIZMO_HITS_ENEMY * (Config.TAPE_ENEMY_MULT if taped else 1.0))
-		elif rat == null and taped:
+			return ceili(enemy_hits * (Config.TAPE_ENEMY_MULT if taped else 1.0))
+		# Blasts and Menagerie machines break a bare one as they always did
+		# (tape makes it outlast one Mobile TNT), in step with the rule: half
+		# the hits for the other team means half for a blast, and so on.
+		var share := float(enemy_hits) / float(Config.GIZMO_HITS_ENEMY)
+		if taped:
 			hits = maxi(Config.GIZMO_TAPED_BLAST, ceili(hits * Config.TAPE_BLAST_MULT))
-		return hits
+		return maxi(1, ceili(hits * share - 0.001)) if not is_equal_approx(share, 1.0) else hits
 	if hits > 0 and reinforced.has(cell) and (rat == null or rat.team != int(reinforced[cell])):
 		hits = ceili(hits * (Config.TAPE_BLAST_MULT if rat == null else Config.TAPE_ENEMY_MULT))
 	return hits
@@ -1815,7 +1842,7 @@ func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
 			rat.shroom_t = Config.SHROOM_BOOST_TIME
 	if drop == "scrap":
 		var gain := roundi(Config.BASE_SCRAP_PER_BLOCK * multiplier(rat.team))
-		gain *= int(rulez["scrap_mult"])   # (the Scrap Multiplier rule; 3x was Scrap Rush)
+		gain = maxi(1, roundi(gain * float(rulez["scrap_mult"])))   # (the Scrap Multiplier rule; 3x was Scrap Rush)
 		rat.scrap += gain
 		if scrap_race:
 			rat.scrap_held += gain   # carried until you get it home
@@ -3185,6 +3212,61 @@ func mode_name() -> String:
 	return "scrap" if scrap_race else "race"
 
 
+func rulez_live() -> bool:
+	## Can the rules be changed while this match runs? (Free Build, the
+	## tutorial and the lobby playground play the defaults whatever they are.)
+	return not free_mode and not lobby and not bool(settings.get("tutorial", false))
+
+
+func set_rulez(over: Variant) -> Array[String]:
+	## (authority) The owner changed the rules while the match runs. Most take
+	## effect at once, for everyone; the ones that only count when a match
+	## starts (Rulez.start_only: the map's cheese, the Setup Phase, starting
+	## scrap...) keep this match's value and wait for the next. Returns one
+	## line per rule that changed now ("Gravity: 0.4x").
+	var want := Rulez.clean(over)
+	next_rulez = Rulez.overrides(want)
+	next_name = Rulez.preset_name(next_rulez)
+	settings["next_rulez"] = next_rulez
+	if not rulez_live():
+		return []
+	var now := want.duplicate()
+	for id: String in Rulez.start_only():
+		now[id] = rulez[id]
+	if Arenas.has(String(settings.get("arena", ""))) and String(settings.get("map_file", "")) == "":
+		now = Rulez.with_mutators(now, Arenas.forced_mutators(String(settings["arena"])))   # (an arena's own rules stay)
+	var lines: Array[String] = []
+	for d: Dictionary in Rulez.DEFS:
+		var id := String(d["id"])
+		if not Rulez.eq(now[id], rulez[id]):
+			lines.append("%s: %s" % [d["name"], Rulez.label(id, now[id])])
+	# a player who joins from here on builds the match from these
+	for old: String in ["mutators", "moon_cheese", "map_cheese", "start_scrap"]:
+		settings.erase(old)
+	settings["rulez"] = Rulez.overrides(now)
+	_use_rulez(now)
+	return lines
+
+
+func apply_rulez(over: Variant, next: Variant = null) -> void:
+	## (a player's game) The server's rules as they are now.
+	var now := Rulez.clean(over)
+	if next is Dictionary:
+		next_rulez = Rulez.overrides(Rulez.clean(next))
+		next_name = Rulez.preset_name(next_rulez)
+	if Rulez.same(now, rulez) or not rulez_live():
+		return
+	_use_rulez(now)
+
+
+func _use_rulez(now: Dictionary) -> void:
+	rulez = now
+	mutators = Rulez.mutators(rulez)
+	for r in rats:
+		apply_modifiers(r)
+	rulez_applied.emit()
+
+
 func set_next_rulez(over: Variant, mode := "") -> void:
 	## (lobby) The rules of the match about to start, as the host has them
 	## now: cleaned, and sent to everyone in the next snapshot.
@@ -3891,12 +3973,12 @@ func _jam(cell: Vector3i, mode: String) -> void:
 	var id := world.get_cell(cell)
 	world.flip.erase(cell)
 	if mode == "flip" and Blocks.flipped(id) != id:
-		world.jam[cell] = time + Config.JAM_FLIP_TIME
+		world.jam[cell] = time + float(rulez["jam_flip_time"])
 		world.flip[cell] = true
 	elif mode == "permanent":
 		world.jam[cell] = INF
 	else:
-		world.jam[cell] = time + Config.JAM_TIME
+		world.jam[cell] = time + jam_time()
 	rube.jammed(cell)
 
 
@@ -3910,12 +3992,13 @@ func _jam_spread(hit: Array[Vector3i]) -> Array[Vector3i]:
 		seen[c] = true
 	var edge: Array[Vector3i] = hit.duplicate()
 	var extra := 0
-	while not edge.is_empty() and extra < Config.JAM_SPREAD:
+	var most := int(rulez["jam_spread"])
+	while not edge.is_empty() and extra < most:
 		var c: Vector3i = edge.pop_front()
 		var side := tape_team(c)
 		for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
 			var n := c + d
-			if extra >= Config.JAM_SPREAD or seen.has(n) or not VoxelWorld.in_bounds(n) or tape_team(n) != side:
+			if extra >= most or seen.has(n) or not VoxelWorld.in_bounds(n) or tape_team(n) != side:
 				continue
 			seen[n] = true
 			out.append(n)

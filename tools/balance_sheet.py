@@ -215,19 +215,16 @@ SECTIONS = [
         ("map", "CAVE_LAVA_Y", "Cave cells this deep (block height) fill with lava."),
         ("map", "BASE_SIZE", "Width of each base platform in blocks."),
     ]),
-    ("Rulez (match rules)", "Game Setup > Rulez picks a level for each rule; these are the numbers behind the levels. The rules, their defaults and the six official presets are in `scripts/match/rulez.gd` (`Rulez.DEFS`, `Rulez.OFFICIAL`).", [
-        ("cfg", "FREE_GIZMO_CAP", "Workshop Sale 'Free Gizmos': gizmos one rat may have standing; placing one more pops its oldest."),
-        ("cfg", "SALE_PRICE", "Workshop Sale: share of every Workshop price (never under 1 scrap). 'Free Gizmos' makes the cheese-moving gizmos cost 0 instead."),
-        ("cfg", "GIZMO_DURABILITY", "Gizmo Durability: hits the other team needs to break a gizmo (0 = it can't). Reinforcing Tape doubles it."),
-        ("cfg", "JAM_SPREAD", "Grape Jam 'Contagious': the jam creeps on to this many more gizmos joined to the ones splashed."),
-        ("cfg", "JAM_FLIP_TIME", "Grape Jam 'Jelly Flip': seconds a belt, elbow, angle spring or pinwheel runs backwards."),
+    ("Rulez (match rules)", "The numbers behind the Rulez that are not sliders. The slider rules are in the next chart. The rules, their defaults and the six official presets are in `scripts/match/rulez.gd` (`Rulez.DEFS`, `Rulez.OFFICIAL`).", [
+        ("cfg", "RULEZ_VERSION", "The Rulez data version written into saved presets (2: sliders; first-version presets still load)."),
+        ("cfg", "FREE_GIZMO_CAP", "Free Gizmos: the usual number of gizmos one rat may have standing (the Free Gizmo Limit rule); placing one more pops its oldest."),
+        ("cfg", "JAM_SPREAD", "Grape Jam 'Contagious': the usual number of extra joined gizmos the jam creeps on to (the Contagious Jam Spread rule)."),
+        ("cfg", "JAM_FLIP_TIME", "Grape Jam 'Jelly Flip': the usual seconds a belt, elbow, angle spring or pinwheel runs backwards (the Jelly Flip Time rule)."),
         ("cfg", "JAM_CHEAP_PRICE", "'Cheap Grape Jam' (the Jam Factory preset): what a Grape Jam Jar pack costs."),
-        ("cfg", "GRAVITY_RULE", "Gravity: Low / Normal / Heavy multiply gravity by this."),
-        ("cfg", "SPRING_RULE", "Spring Power: launch speed x this (1.5x and 3x as high)."),
-        ("cfg", "CARRY_RULE", "Carry Slowdown: a carrier's share of full speed x this, capped at full speed (Brutal is slower, None is no slowdown)."),
-        ("cfg", "KNOCKBACK_RULE", "Bonk & Blast Knockback: bonk, blast and cannonball throws x this."),
-        ("cfg", "PAPER_THIN", "Terrain 'Paper-Thin Walls': every block takes this share of its hits (at least 1)."),
-        ("cfg", "EVENT_FREQ", "Event Frequency: the random gaps between Extras x this (Chill, Normal, Chaos)."),
+        ("cfg", "SUPER_SPRING_HEIGHT", "Spring Power the old Super Springs option maps to (x height)."),
+        ("cfg", "JUMP_MIN_HEIGHT", "Whatever Gravity and Jump Height say, a rat's jump clears this many blocks."),
+        ("cfg", "CARRY_SPEED_MIN", "Carry Slowdown above 100%: a loaded rat never drops below this share of its empty speed."),
+        ("cfg", "START_SCRAP_MAX", "The top of the Starting Scrap slider."),
         ("cfg", "SETUP_SCOUT_SHARE", "Scouts can cross the setup wall this far into the Setup Phase (30 s of 75, 18 s of 45)."),
     ]),
     ("Online: server checks (change with care)", "Generous on purpose: lag must never cost an honest player more than a rare correction. If you add a new way to move, raise the matching limit.", [
@@ -400,8 +397,39 @@ def md_escape(s):
     return str(s).replace("|", "\\|")
 
 
+def rulez_sliders():
+    """The slider rules: [id, name, lowest, highest, step, usual, unit, blurb, where] from Config.RULEZ_RANGE and Rulez.DEFS."""
+    cfg_rel, rz_rel = "scripts/core/config.gd", "scripts/match/rulez.gd"
+    spans = {}
+    for i, line in enumerate((ROOT / cfg_rel).read_text().splitlines()):
+        m = re.match(r'\s*"(\w+)": \[([^\]]+)\],', line)
+        if m and len(m.group(2).split(",")) == 3:
+            spans[m.group(1)] = ([x.strip() for x in m.group(2).split(",")], i + 1)
+    text = (ROOT / rz_rel).read_text()
+    out = []
+    for m in re.finditer(r'\{"id": "(\w+)", "tab": "\w+", "name": "([^"]+)", "kind": "range", "def": ([^,]+),([^\n]*)\n\s*"blurb": "([^"]+)"', text):
+        rid, name, usual, rest, blurb = m.groups()
+        if rid not in spans:
+            raise SystemExit(f"balance_sheet: slider rule {rid} has no range in Config.RULEZ_RANGE")
+        (lo, hi, step), line = spans[rid]
+        def named(x):
+            x = re.sub(r"^(int|float)\((.*)\)$", r"\2", x.strip())
+            if x.startswith("Config."):
+                x = C[x[7:]][0]
+            elif x in C:
+                x = C[x][0]
+            return x
+        unit = re.search(r'"unit": "([^"]*)"', rest)
+        out.append([rid, name, named(lo), named(hi), named(step), named(usual), unit.group(1).strip() if unit else "",
+                    blurb + (" Counts when a match starts." if '"when": "start"' in rest else ""), f"{cfg_rel}:{line}"])
+    if len(out) != len(spans):
+        raise SystemExit("balance_sheet: Config.RULEZ_RANGE and the slider rules in Rulez.DEFS don't match (update this script)")
+    return out
+
+
 def main():
     rows = section_rows() + hard_rows()
+    sliders = rulez_sliders()
     items, shop_rel = shop()
     cls, cls_rel = classes()
     blk, blk_rel = blocks()
@@ -420,7 +448,7 @@ def main():
           "- Online, the server's values win: players only see a change once your server runs it.", ""]
 
     md += ["## Contents", ""]
-    toc = ["Workshop prices", "Classes", "Block toughness"] + [s[0] for s in SECTIONS] + ["Written into the code"]
+    toc = ["Workshop prices", "Classes", "Block toughness"] + [s[0] for s in SECTIONS] + ["Rulez sliders", "Written into the code"]
     for t in toc:
         anchor = re.sub(r"[^a-z0-9 -]", "", t.lower()).replace(" ", "-")
         md.append(f"- [{t}](#{anchor})")
@@ -488,6 +516,14 @@ def main():
             if r["section"] == title:
                 md.append(f"| `{md_escape(r['value'])}` | `{r['name']}` | {md_escape(r['meaning'])} | {md_escape(r['what'])} | `{r['where']}` |")
         md.append("")
+    md += ["## Rulez sliders", "",
+           "Each slider on the Rulez screen (Game Setup, the lobby, and the owner's admin panel mid-match): its ends, its",
+           "step and its usual value. Change an end or a step in `Config.RULEZ_RANGE`; the usual value is the rule's",
+           "`def` in `Rulez.DEFS`.", "",
+           "| Rule | Lowest | Highest | Step | Usual | What it does | Where |", "|---|---|---|---|---|---|---|"]
+    for rid, name, lo, hi, step, usual, unit, blurb, where in sliders:
+        md.append(f"| {name} (`{rid}`) | `{lo}{unit}` | `{hi}{unit}` | `{step}` | `{usual}{unit}` | {md_escape(blurb)} | `{where}` |")
+    md.append("")
     md += ["## Written into the code", "",
            "These are written straight into the game logic rather than named. Change them there; ask me to",
            "turn any of them into a named setting.", "",
@@ -514,6 +550,8 @@ def main():
                         f"{hits / dig_rate:.2f} s to dig" if hits > 0 else "", "", f"{blk_rel}:{line}", ""])
         for r in rows:
             w.writerow([r["section"], r["name"], r["value"], r["meaning"], r["what"], r["where"], ""])
+        for rid, name, lo, hi, step, usual, unit, blurb, where in sliders:
+            w.writerow(["Rulez sliders", f"{name} ({rid})", f"{usual}{unit}", f"{lo}{unit} to {hi}{unit}, step {step}", blurb, where, ""])
     print(f"docs/BALANCE.md and docs/balance.csv: {len(items)} workshop items, {len(cls)} classes, "
           f"{len(blk)} blocks, {len(rows)} settings")
 
