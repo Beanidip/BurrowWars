@@ -14,7 +14,7 @@ controller (Steam Deck at 1280x800).
 
 1. Open `project.godot` in Godot 4.7.2 (first open imports the art and audio).
 2. Press **F5**. Pick **Cheese Race / Scrap Race (Bots)**, choose the mode, team, class, goal,
-   bot skill and any Extras or Modifiers, then **Start digging!**
+   bot skill and the **Rulez** (a preset, or your own rules), then **Start digging!**
 
 From a terminal: `godot --path .`. New players: **Learn to Play** is a five-minute guided match.
 
@@ -64,15 +64,19 @@ Everywhere:
   1.5 s speed boost. Climb into a team **cannon's barrel** and a teammate can fire you across the map.
 - Build siege machines (cannon, crane with a wrecking ball, bulldozer), move them on conveyors,
   throw Mobile TNT and Impulse Grenades.
-- **Game Setup** also sets the goal, bot skill, the scrap each rat starts with, whether cheese is
-  buried in the ground at all, and:
-  - **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal
-    Outbreak, Cat Attack.
-  - **Modifiers** (rule changes): Setup Phase (75 seconds of building behind a wall with 20
-    scrap each, Scouts sneaking across from 30 s in to lay traps), Super Springs, Low Gravity,
-    TNT Madness, Class Roulette, Scrap Rush, Fragile World, Cheese Rain, Underdog (a team well
-    behind earns scrap to catch up), Cheese Rush (twice a match, banked cheese counts double for
-    30 s).
+- **Game Setup** also sets the goal and bot skill, and its **Rulez** button opens a folder of
+  match rules on five tabs:
+  - **Presets:** six official ones (Standard Burrow, Jam Factory, Express Engineers, Paper-Thin
+    Siege, Kitchen Chaos, Clearance Bin) and any you save yourself.
+  - **Gizmos & Economy:** starting scrap, scrap multiplier, Workshop sale (down to free gizmos,
+    15 standing per rat), gizmo durability, the enemy-break refund, Grape Jam modes, Abandoned Gizmos.
+  - **Movement & Physics:** gravity, spring power, carry slowdown, bonk and blast knockback.
+  - **World & Cheese:** terrain durability, cheese in the ground, Celestial Moon Cheese and how
+    often it drops, Setup Phase (45 or 75 seconds of building behind a wall), Class Roulette,
+    Cheese Rush, Underdog, TNT Madness, Cheese Rain.
+  - **Extras** (events during a match): Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak,
+    Cat Attack, Paper Shredder Blizzard, Dog Sniff, and how often they come.
+  Online, everyone plays by the host's Rulez and the lobby shows them.
 - After each match, a **results screen** tallies everyone's stats (cheese banked, mined and
   stolen, bonks, blocks, TNT, traps, scrap) with an MVP, Silly Ribbons and the Best Delivery;
   emote with the movement keys while the host picks the next game or the lobby.

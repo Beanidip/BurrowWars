@@ -127,6 +127,7 @@ var grab_charge := -1.0           # (our own game) a throw charging: 0..1, -1 wh
 var gravity_scale := 1.0          # Low Gravity (Match.apply_modifiers)
 var wall_pass := false            # Setup Phase: may cross the dividing wall (Scouts, from 1:00)
 var spring_scale := 1.0           # Super Springs
+var carry_scale := 1.0            # the Carry Slowdown rule (Match.apply_modifiers): the carrying shares x this
 var scrap_held := 0               # Scrap Race: scrap mined (part of `scrap`) not yet banked at home
 var hat := ""                     # cosmetic (Hats.LIST); players choose theirs, bots wear none
 var stock := ""                   # cosmetic Paper Stock (PaperStocks.LIST): what the rat is cut from
@@ -288,7 +289,7 @@ func play_action(action: String, time := 0.3) -> void:
 func move_speed() -> float:
 	var s := Config.BASE_SPEED * float(cls["speed"])
 	if carried > 0:
-		s *= minf(1.0, float(Config.CARRY_SPEED[mini(carried, Config.CARRY_SPEED.size() - 1)]) * carry_ease)
+		s *= minf(1.0, float(Config.CARRY_SPEED[mini(carried, Config.CARRY_SPEED.size() - 1)]) * carry_ease * carry_scale)
 		if shield_t > 0.0:
 			s *= Config.SHIELD_CARRY_SPEED     # hauling cheese behind a raised shield
 	if slow > 0.0:
@@ -435,8 +436,11 @@ func _step_motion(dt: float) -> void:
 		accel = Config.ICE_ACCEL   # on ice, and for a moment after sliding off its end: little grip, so you glide
 	elif not on_floor and not on_ladder and not in_water:
 		accel = 22.0
-	if not _world.jam.is_empty() and _world.jam.has(Vector3i((position - Vector3(0, 0.05, 0)).floor())):
-		pass   # (a belt gummed up with Grape Jam carries nothing)
+	var under := Vector3i((position - Vector3(0, 0.05, 0)).floor())
+	if not _world.jam.is_empty() and _world.jam.has(under):
+		floor_id = Blocks.flipped(floor_id) if _world.flip.has(under) else Blocks.STONE   # (gummed up: it carries nothing; Jelly Flip: backwards)
+	if floor_id == Blocks.STONE:
+		pass
 	elif Blocks.is_pinwheel(floor_id):
 		target += _wheel_way(floor_id) * Config.CONVEYOR_SPEED   # (a belt across the way it faces: left, then right)
 	elif Blocks.is_conveyor(floor_id):
@@ -611,7 +615,7 @@ func _step_motion(dt: float) -> void:
 	if dash_pressed and dash_cd <= 0.0 and stamina >= dash_cost:
 		var dir := w.normalized() if w.length() > 0.1 else Vector3(-sin(yaw), 0, -cos(yaw))
 		# hauling cheese: a weaker burst the more you carry, and it costs more
-		var burst := DASH_SPEED * float(Config.DASH_CARRY[mini(carried, Config.DASH_CARRY.size() - 1)])
+		var burst := DASH_SPEED * minf(1.0, float(Config.DASH_CARRY[mini(carried, Config.DASH_CARRY.size() - 1)]) * carry_scale)
 		if haul > 0.0:
 			burst *= Config.CTC_DASH   # (a Giant Cheese Wheel: a weak shuffle of a dash)
 		# additive: the burst goes on top of the speed you already have (whatever

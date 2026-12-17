@@ -157,7 +157,8 @@ with `tests/dev/loading_shot.tscn` (`ARENA=`, `GFX=`, `JOIN=<port>` for an onlin
 
 Match settings dictionary keys (from `MainMenu` and `Match.setup`): `mode` (`race`, `scrap`,
 `menagerie`, `free`, `lobby`), `seed`, `goal`, `team`, `class`, `team_size`, `bot_rest`,
-`mutators`, `arena`, `map_file`, `net` (`host` / `client`), `port`, `lobby`, `infinite`,
+`rulez` (the match rules: overrides only, see 2.11c4; the older `mutators`, `moon_cheese`, `map_cheese` and
+`start_scrap` keys are still read underneath it), `arena`, `map_file`, `net` (`host` / `client`), `port`, `lobby`, `infinite`,
 `tutorial`, `mm_days`, `mm_difficulty` (`easy` / `normal` / `hard`), `mm_map` (`cavern` / `island`),
 `mm_day_len`, `server_name`.
 
@@ -185,7 +186,7 @@ Parsed by `DedicatedServer.parse_args()` (`scripts/net/dedicated_server.gd`); ar
 ```bash
 godot --headless --path . -- --server [--port 24565] [--name "My Server"] \
       [--mode race|scrap|capture_the_cheese] [--goal N] [--team-size N] [--skill 0|1|2] [--seed N] \
-      [--mutators meteors,low_gravity] [--free] [--round-break 15] [--lobby 30] \
+      [--rulez "Kitchen Chaos"] [--mutators meteors,low_gravity] [--free] [--round-break 15] [--lobby 30] \
       [--map path/to/saved.bwmap] [--transport ws] [--tls-cert cert.pem --tls-key key.pem] \
       [--status-port N] [--no-status] [--log-every 60]
 BurrowWars.exe --headless -- --server        # from an exported build
@@ -205,7 +206,8 @@ BurrowWars.exe --headless -- --server        # from an exported build
 | `--team-size` | 1..16 (default 4); bots fill empty seats, joining players take a bot's seat |
 | `--skill` | 0..2 -> `bot_rest` 7.0 / 3.0 / 0.0 (default 1) |
 | `--seed` | Fixes the first map only |
-| `--mutators` | Comma list, filtered by `Mutators.clean` (ids in `Mutators.LIST`) |
+| `--rulez` | An official Rulez preset by name or id (`Rulez.find_official`: `jam_factory`, `"Kitchen Chaos"`, ...); an unknown name logs a warning and plays Standard Burrow. `--mutators`, `--no-moon`, `--no-map-cheese` and `--start-scrap` go on top (`DedicatedServer.rulez_from_options`) |
+| `--mutators` | Comma list, filtered by `Mutators.clean` (ids in `Mutators.LIST`); each id maps to a rule (`Rulez.LEGACY`) |
 | `--round-break` | Seconds between a win and the next map (`ROUND_BREAK` = 15) |
 | `--lobby` | Seconds in the playground before each round (`LOBBY_TIME` = 30; 0 = none; clamped 0..600) |
 | `--map` | Every round starts on that saved map |
@@ -340,7 +342,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 34) whenever the wire format, block ids or shared movement rules change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 35) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
   **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `jm` Grape Jam, `zp` clotheslines) are different:
@@ -739,7 +741,7 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 "Celestial Moon Cheese".
 
 - **When it is on:** `MoonCheese.enabled(settings)` - Cheese Race or Scrap Race, setting
-  `moon_cheese` (default true; the Setup page **Modifiers** checkbox `MoonCheese` (moved out of Extras), remembered in `Config`; the dedicated server's `--no-moon` or `--mutators no_moon`).
+  `moon_cheese` (default true; since the Rulez system it is the rule `moon_cheese` on the Rulez folder's World & Cheese tab, read through `Rulez.from_settings`; the dedicated server's `--no-moon` or `--mutators no_moon`).
   Beside it, **Cheese in the ground** (`MapCheese`, setting `map_cheese`, default true): unticked,
   `Match.setup` runs `_clear_cheese()` for a Moon-Cheese-only game. `Match.map_cheese()` keeps the
   ground cheese whenever Moon Cheese is off, and the two boxes re-tick each other so one is always on.
@@ -1094,6 +1096,49 @@ gizmo, violet where it lands).
   `CANNON_GIZMO_HIT`, `CRANE_GIZMO_HIT`, `CRANE_GIZMO_HIT_MAX`, `DOZER_GIZMO_HIT`, `JAM_RADIUS`,
   `JAM_TIME`, `JAM_PAWS_TIME`, `JAM_PAWS_SPEED`, `JAM_BREACH_PAUSE`, `JAM_PING`, `JAM_PING_GAP`,
   `JAM_PING_AREA`. Tests `gizmo_durability_and_refund`, `siege_vs_gizmos`, `grape_jam_jar`.
+
+### 2.11c4 Rulez: one rule set for a match (`scripts/match/rulez.gd`, `Rulez`; `scripts/ui/rulez_panel.gd`, `RulezPanel`)
+
+`a3-sauce`, 2026-12-17. Replaces the Extras and Modifiers drop-downs, the two cheese ticks and the
+starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
+
+- **Data.** `Rulez.DEFS` is the list of rules: `id`, `tab` (`gizmos`, `movement`, `world`, `extras`),
+  `name`, `kind` (`bool`, `choice` with `opts`, `range` with `min` / `max`), `def`, `blurb`.
+  `Rulez.defaults()` is the full dictionary; `clean(v)` turns anything (a file, the wire, null) into a
+  full, valid one (unknown ids dropped, bad values back to the default, JSON floats to ints, and some
+  cheese always on); `overrides(r)` is the delta; `is_modified(r)`; `summary(r)` / `changes(r)` are
+  the readable lists; `badge(r, customs)` is the preset's name or `MODIFIED`.
+- **In a match.** `settings["rulez"]` holds overrides only. `Match.setup` builds `m.rulez` with
+  `Rulez.from_settings(settings)` (old keys first, `rulez` on top) and derives `m.mutators` from it
+  (`Rulez.mutators`), so every existing `m.has_mutator(id)` site keeps working. Free Build, the
+  tutorial and the lobby use `Rulez.defaults()`. Helpers on `Match`: `gravity()`, `spring_scale()`,
+  `knockback()`, `launch_power()`, `event_gap()`, `setup_time()`, `setup_scout_at()`, `moon_every()`,
+  `free_gizmos()`, `match_cost(item, cost)` (called last by `price()`), `refund_price(id)`,
+  `hits_for(...)` (terrain and gizmo durability), `start_scrap()`, `map_cheese()`. `apply_modifiers`
+  gives each rat `gravity_scale`, `spring_scale` and `carry_scale`.
+- **Free Gizmos cap.** `Match.FREE_ITEMS` cost 0; `Match._free_cap(rat, cell)` keeps a per-rat list
+  (`free_fifo`) of gizmos placed through the gadget-placement path and breaks the oldest past
+  `Config.FREE_GIZMO_CAP` (fx `gizmo_pop`). Zip-lines and printers keep their own limits.
+- **Jam modes.** `Match._jam(cell, mode)`, `_jam_spread(hit)`. Jelly Flip changes no block id:
+  `world.flip` marks jammed cells that run reversed and `world.live(cell)` returns
+  `Blocks.flipped(id)` for them (STONE for a plain jam). `jam_packed()` sends 4 ints per cell
+  (x, y, z, flipped).
+- **Online.** The welcome sends `m.settings` whole, so a client builds the same rules. In the lobby
+  `settings["next_rulez"]` / `["next_mode"]` say what comes next (`Match.lobby_settings`); the host
+  changes them with `Match.set_next_rulez` (pause menu > Rulez, `Hud.open_rulez`, signal
+  `rulez_changed` -> `Main._set_pending_rulez`), and the slow snapshot key `rz` carries
+  `[next_rulez, next_mode]` to everyone. `Net.PROTOCOL` 35.
+- **Presets.** `Rulez.OFFICIAL` (six, read-only). Custom ones: `save_preset` / `load_presets` /
+  `delete_preset` on `user://rule_presets/<sanitize(name)>.json` (`to_json` / `from_json`:
+  `{name, description, version, overrides}`). Last used: `Rulez.remember` / `remembered`
+  (`Config` keys `rulez`, `rulez_saved`; the first time, the old `mutators` / `moon_cheese` /
+  `map_cheese` keys are carried over).
+- **Screen.** `RulezPanel` (a `UiKit.center_panel`, manila body, `UiKit.tab_button` tabs named
+  `Tab_<id>`, rows named `Rule_<id>` with a child `Pick`). `MainMenu._rulez_row()` puts the
+  `RulezButton`, `RulezBadge` and `RulezSummary` on the setup page; `MainMenu.open_rulez()`.
+- **Tests:** `rulez_model`, `rulez_presets`, `rulez_free_gizmo_cap`, `rulez_jam_modes`,
+  `rulez_physics_anticheat`, `rulez_sync`, `rulez_panel`; the smoke test opens the folder from the
+  setup page.
 
 ### 2.11d Knowing what to do next (`scripts/ui/goal_hint.gd`, `GoalHint`)
 
@@ -1748,21 +1793,24 @@ A new **building material** (like ice) also needs `ClassDefs.MATS` / `MAT_BLOCK`
 5. Tests: `class_abilities`, `class_permissions`, `ability_cooldowns`; docs `GAME_DESIGN.md`
    "Classes", `BALANCE.md` "Classes".
 
-### 5.4 Mutator (Extra or Modifier)
+### 5.4 A match rule (Rulez; what used to be an Extra or Modifier)
 
-1. `scripts/match/mutators.gd`: append the id to `EXTRAS` (events) or `MODIFIERS` (rule
-   changes), and add `NAMES[id]` and `BLURBS[id]`. The setup page's drop-downs, the saved
-   `mutators` setting, `Mutators.clean` and the dedicated server's `--mutators` all pick it up.
-2. Act where it applies with `m.has_mutator(id)`: timed events in `ExtrasSystem.step` (its
-   `on(id)` helper) or their own system (`MeteorSystem`, `CatSystem`, `SetupPhase`), rule changes
-   inside `Match` (see `super_springs`, `low_gravity`, `tnt_madness`, `scrap_rush`,
-   `fragile_world`). Tuning constants in `Config`.
-3. Prefer plain block changes, `fx` and `toast`: then clients follow with nothing new on the wire.
-4. Its start-of-match name joins the single `MODIFIERS: ...` line in `hud.gd` automatically
-   (built from `Mutators.NAMES`); don't add a separate intro toast. Warn with a ground ring or
-   shadow plus a sound, not a HUD edge marker. Messages in `docs/HUD_MESSAGES.md`.
-5. Tests: `modifiers`, `lava_freeze_fungus`, `meteor_shower`, `cat_attack`, `setup_phase` show
-   the pattern. Docs: `GAME_DESIGN.md` "Extras" / "Modifiers".
+1. `scripts/match/rulez.gd`: add a row to `Rulez.DEFS` (`id`, `tab`, `name`, `kind`, `def`, `opts`
+   for a choice, `blurb`). The Rulez screen, saved presets, the remembered choice, the lobby line
+   and the network all pick it up; old preset files keep working because they store only overrides.
+   The default must be the game as it is today.
+2. Numbers behind its levels go in `Config` (see `SALE_PRICE`, `GRAVITY_RULE`) and in the "Rulez"
+   section of `tools/balance_sheet.py`.
+3. Act where it applies by reading `m.rulez[id]` (or a small helper on `Match` like `knockback()`).
+   Timed events live in `ExtrasSystem.step` or their own system and should multiply their random
+   gaps by `m.event_gap()`. If the rule changes how rats move, make sure `AntiCheat` reads the same
+   number (it uses the rat's own scales) and add a case to `rulez_physics_anticheat`.
+4. An old-style id (`m.has_mutator(id)`) is only needed for code that already checks one: then add
+   the id to `Mutators` and to `Rulez.LEGACY`.
+5. Prefer plain block changes, `fx` and `toast`: then clients follow with nothing new on the wire.
+   The match-start note is the single `RULEZ: ...` line in `hud.gd`; don't add a separate intro toast.
+6. Tests: `rulez_model` checks every row has a valid default and a blurb; add what the rule does to
+   `rulez_presets` or its own test. Docs: `GAME_DESIGN.md` "Rulez", regenerate `BALANCE.md`.
 
 ### 5.5 Themed arena
 
@@ -1826,7 +1874,10 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 
 ### 6.1 Branches and git
 
-- **Working branch: `a1-sauce`** (`Net.PROTOCOL` 25 since the 2026-12-13 feature pass). On 2026-12-12 `printer2` was merged in
+- **Working branch: `a3-sauce`** (`Net.PROTOCOL` 35 since the Rulez system, 2026-12-17): `a2-sauce` plus
+  springs that follow their chalk paths, gizmo durability and the Grape Jam Jar, the sideways Pinwheel and
+  Rulez (2.11c4). `a2-sauce` holds everything up to the Pinwheel change.
+- **`a1-sauce`** is the last fully playtested branch and is kept as it is (`Net.PROTOCOL` 25 since the 2026-12-13 feature pass). On 2026-12-12 `printer2` was merged in
   (a fast-forward, so `a1-sauce` and `printer2` held the same commit at that point). It now has
   everything: `feat/capture-the-cheese` and `feat/cheese-express` (cut from
   `feat/paper-office-ui-theme` at `2f35e57`), `feat/menagerie-chalk-pathing` (chalk pathing,

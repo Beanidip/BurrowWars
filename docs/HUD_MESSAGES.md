@@ -42,7 +42,7 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | MECHANICAL MENAGERIE: gather and build by day, guard the vault by night. | Menagerie |
 | The playground: everything is free. Fly with <key>, man a cannon with <key>. | Hosted lobby |
 | Free Build: <key> flies, <key> saves, <key> loads. | Free Build |
-| MODIFIERS: Meteor Shower, Cat Attack, ... | Any extras on (all of them on one line) |
+| RULEZ: Kitchen Chaos - Gravity: 0.4x (Low), ... | The match's rules differ from standard: the preset's name (or "Custom") and what differs, on one line |
 | SETUP PHASE: N s to build behind the wall. No cheese yet. | Setup Phase |
 | CHEAT CODE: infinite scrap, materials and gadgets for everyone this match! | Cheat match |
 

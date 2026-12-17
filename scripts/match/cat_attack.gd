@@ -57,7 +57,7 @@ func step(dt: float) -> void:
 	if enabled() and not m.over:
 		next_in -= dt
 		if next_in <= 0.0:
-			next_in = _rng.randf_range(Config.CAT_GAP_MIN, Config.CAT_GAP_MAX)
+			next_in = _rng.randf_range(Config.CAT_GAP_MIN, Config.CAT_GAP_MAX) * m.event_gap()
 			var who := pick_target()
 			if who != null:
 				swipe(who.position)

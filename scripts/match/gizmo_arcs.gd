@@ -417,4 +417,4 @@ static func _curve(a: Vector3, b: Vector3, lift: float) -> PackedVector3Array:
 
 
 static func _super(m: Match) -> float:
-	return Config.SUPER_SPRING if m.has_mutator("super_springs") and not m.free_mode else 1.0
+	return m.spring_scale()

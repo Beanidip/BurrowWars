@@ -20,6 +20,7 @@ var data := PackedByteArray()
 var damage: Dictionary = {}        # Vector3i -> accumulated hits
 var wheel_flip: Dictionary = {}    # Vector3i -> true when the Pinwheel there carries its next visitor to the right (it takes turns)
 var jam: Dictionary = {}           # Vector3i -> match time the Grape Jam on the gizmo there peels off (a jammed gizmo does not act)
+var flip: Dictionary = {}          # Vector3i -> true: the jam there is a Jelly Flip (the gizmo runs backwards instead of stopping)
 var cheese_cells: Dictionary = {}  # Vector3i -> true (kept in sync by set_block)
 # Microvoxels: only chiseled blocks carry a 343-entry mask.
 # 0 = empty, 1 = the block's own material, 2 + k = painted in palette colour k.
@@ -75,9 +76,10 @@ const WATER_SHADER := preload("res://assets/shaders/paper_water.gdshader")
 
 func live(cell: Vector3i) -> int:
 	## The block in `cell` as a gizmo: a gizmo gummed up with Grape Jam is
-	## just a block (plain stone) to whatever would have been moved by it.
+	## just a block (plain stone) to whatever would have been moved by it; a
+	## Jelly-Flipped one (the Rulez jam mode) is itself turned right round.
 	if not jam.is_empty() and jam.has(cell):
-		return Blocks.STONE
+		return Blocks.flipped(get_cell(cell)) if flip.has(cell) else Blocks.STONE
 	return get_cell(cell)
 
 

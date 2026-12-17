@@ -739,6 +739,7 @@ func _snapshot(with_names := false) -> Dictionary:
 		snap["pk"] = stocks   # Paper Stocks, the same way
 	if m.lobby:
 		snap["ix"] = m.infinite_next   # the cheat code, so everyone's banner shows it
+		_slow_put(snap, "rz", [m.next_rulez, m.next_mode], send_names)   # the Rulez of the match about to start (the host can change them here)
 	# who is emoting (results screen, lobby and mid-match)
 	var em: Array = []
 	for r in m.rats:

@@ -190,11 +190,11 @@ func _step_loose(w: Wheel, dt: float) -> void:
 	if Blocks.is_angle_spring(below) and w.vel.y <= 0.0:
 		# (heavy: a shorter throw than loose cheese)
 		w.vel = Blocks.angle_spring_dir(below) * Config.ANGLE_SPRING_OUT * 0.8 \
-			+ Vector3(0, 10.0 * (Config.SUPER_SPRING if m.has_mutator("super_springs") else 1.0), 0)
+			+ Vector3(0, 10.0 * m.spring_scale(), 0)
 		np.y = w.pos.y
 		m.fx.emit("spring", w.pos, null)
 	elif below == Blocks.SPRING and w.vel.y <= 0.0:
-		w.vel.y = 11.0 * (Config.SUPER_SPRING if m.has_mutator("super_springs") else 1.0)   # (heavy: a lower bounce than loose cheese)
+		w.vel.y = 11.0 * m.spring_scale()   # (heavy: a lower bounce than loose cheese)
 		if Vector2(w.vel.x, w.vel.z).length() < 1.5:
 			var ang := m._rng.randf() * TAU   # (nudged sideways, so it hops off rather than bouncing forever)
 			w.vel.x = cos(ang) * 2.0

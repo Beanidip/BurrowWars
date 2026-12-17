@@ -97,6 +97,7 @@ func _launch(settings: Dictionary) -> void:
 	session.exit_requested.connect(show_menu.bind(""), CONNECT_DEFERRED)
 	session.rematch_requested.connect(_rematch, CONNECT_DEFERRED)
 	session.start_requested.connect(_start_pending, CONNECT_DEFERRED)
+	session.rulez_changed.connect(_set_pending_rulez)
 	add_child(session)
 	_cover = null             # the session owns it now and lifts it when the world is ready
 
@@ -130,6 +131,19 @@ func _warm_map(settings: Dictionary, cover: LoadingScreen) -> void:
 		if is_instance_valid(cover):
 			cover.progress = maxf(0.3 * (1.0 - exp(-t * 1.5)), [0.0, 0.1, 0.22][clampi(MapGenerator.build_stage, 0, 2)])
 	WorkerThreadPool.wait_for_task_completion(task)
+
+
+func _set_pending_rulez(r: Dictionary) -> void:
+	## The host changed the Rulez in the lobby: the match it starts plays by
+	## them (and they are remembered, like a choice on Game Setup).
+	if _pending.is_empty():
+		return
+	for old: String in ["mutators", "moon_cheese", "map_cheese", "start_scrap"]:
+		_pending.erase(old)   # (the Rulez say it all now)
+	_pending["rulez"] = Rulez.overrides(r)
+	_last_settings = _pending
+	Rulez.remember(r)
+	Config.save()
 
 
 func _start_pending() -> void:

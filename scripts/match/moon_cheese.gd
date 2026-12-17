@@ -55,7 +55,7 @@ static func mult(kind: String) -> float:
 
 static func enabled(settings: Dictionary) -> bool:
 	var mode := String(settings.get("mode", "race"))
-	return (mode == "race" or mode == "scrap") and bool(settings.get("moon_cheese", true)) \
+	return (mode == "race" or mode == "scrap") and bool(Rulez.from_settings(settings)["moon_cheese"]) \
 		and not bool(settings.get("tutorial", false))
 
 
@@ -70,9 +70,9 @@ func prepare() -> void:
 		return
 	_find_spots()
 	if m.setup_phase.enabled():
-		next_drop = Config.SETUP_TIME + Config.MOON_AFTER_SETUP - Config.MOON_WARN
+		next_drop = m.setup_time() + Config.MOON_AFTER_SETUP - Config.MOON_WARN
 	else:
-		next_drop = Config.MOON_FIRST - Config.MOON_WARN
+		next_drop = minf(Config.MOON_FIRST, m.moon_every()) - Config.MOON_WARN
 
 
 # ------------------------------------------------------------------ spots
@@ -220,7 +220,7 @@ func step(_dt: float) -> void:
 		return
 	if m.time < next_drop:
 		return
-	next_drop = m.time + Config.MOON_EVERY
+	next_drop = m.time + m.moon_every()
 	var free: Array = []
 	for i in spots.size():
 		if not active_on(i):

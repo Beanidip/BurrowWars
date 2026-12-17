@@ -50,17 +50,17 @@ static func side(pos: Vector3) -> int:
 
 
 func elapsed() -> float:
-	return Config.SETUP_TIME - left
+	return m.setup_time() - left
 
 
 func scouts_cross() -> bool:
-	return active and elapsed() >= Config.SETUP_SCOUT_AT
+	return active and elapsed() >= m.setup_scout_at()
 
 
 func begin() -> void:
 	## (authority, while the match is being set up, before anything is drawn)
 	active = true
-	left = Config.SETUP_TIME
+	left = m.setup_time()
 	m.world.barrier_x = x0()
 	var w := m.world
 	# no cheese until the wall comes down: each one waits disguised as the

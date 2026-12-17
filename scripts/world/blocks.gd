@@ -498,6 +498,15 @@ static func solid_for(id: int, team: int) -> bool:
 	return SOLID[id] == 1
 
 
+static func flipped(id: int) -> int:
+	## Grape Jam's "Jelly Flip": the same gizmo facing the other way, for the
+	## ones that only carry things along (a belt, an elbow, an angle spring, a
+	## pinwheel). Anything else is itself.
+	if is_conveyor(id) or is_elbow(id) or is_angle_spring(id) or is_pinwheel(id):
+		return rotate180(id)
+	return id
+
+
 static func rotate180(id: int) -> int:
 	## Block swap used when turning team 0's half around onto the other team's
 	## half: team colours swap and directions reverse.
@@ -535,6 +544,10 @@ static func rotate180(id: int) -> int:
 		ELBOW_XN: return ELBOW_XP
 		ELBOW_ZP: return ELBOW_ZN
 		ELBOW_ZN: return ELBOW_ZP
+		PINWHEEL: return PINWHEEL_XN
+		PINWHEEL_XN: return PINWHEEL
+		PINWHEEL_ZP: return PINWHEEL_ZN
+		PINWHEEL_ZN: return PINWHEEL_ZP
 		TRAP_BLUE: return TRAP_RED
 		GATE_BLUE: return GATE_RED
 		STICKY_BLUE: return STICKY_RED

@@ -640,47 +640,55 @@ func _run() -> void:
 			var inside := panel.get_global_rect().grow(-4.0)
 			check(start_btn != null and inside.encloses(start_btn.get_global_rect()) and lowest <= inside.end.y,
 				"setup page (%s%s) fits its panel, start button included (bottom %d, panel %d)" % [mode, ", hosting" if hosting else "", lowest, inside.end.y])
-	# Celestial Moon Cheese sits under Modifiers (not Extras), ticked by default, solo and hosting
+	# One Rulez button where the Extras and Modifiers drop-downs, the cheese
+	# ticks and the starting-scrap slider were, solo and hosting, in every mode
 	for hosting: bool in [false, true]:
-		menu._mode = "race"
-		menu._hosting = hosting
-		menu._setup_page()
+		for mode: String in ["race", "menagerie"]:
+			menu._mode = mode
+			menu._hosting = hosting
+			menu._setup_page()
+			await frames(2)
+			var rulez_btn := menu._page.find_child("RulezButton", true, false) as Button
+			var rulez_badge := menu._page.find_child("RulezBadge", true, false) as Control
+			check(rulez_btn != null and rulez_badge != null and rulez_btn.is_visible_in_tree() and rulez_btn.focus_mode == Control.FOCUS_ALL
+				and menu._page.find_children("*", "MenuButton", true, false).is_empty() and menu._page.find_child("MoonCheese", true, false) == null
+				and menu._page.find_child("MapCheese", true, false) == null and menu._page.find_child("StartScrap", true, false) == null,
+				"setup page (%s%s) has the Rulez button and badge, and none of the old pickers" % [mode, ", hosting" if hosting else ""])
+	menu._mode = "race"
+	menu._hosting = false
+	menu._setup_page()
+	await frames(2)
+	var rulez_before := menu._rulez.duplicate()
+	menu.open_rulez()
+	await frames(3)
+	var rz := menu._rulez_panel
+	check(rz != null and rz.is_visible_in_tree() and not menu.board.visible, "the Rulez button opens the Rulez folder over the page")
+	if rz != null:
+		var screen := get_viewport().get_visible_rect()
+		var folder := rz.find_child("Folder", true, false) as Control
+		check(folder != null and screen.grow(1.0).encloses(folder.get_global_rect()), "the folder fits the screen (%s in %s)" % [folder.get_global_rect() if folder != null else Rect2(), screen])
+		for tab: String in Rulez.TABS:
+			rz.show_tab(tab)
+			await frames(2)
+			var inside := (rz._scroll as Control).get_global_rect()
+			var content := rz._body.get_combined_minimum_size()
+			check(rz.tab == tab and content.x <= inside.size.x + 1.0 and inside.size.y > 300.0,
+				"Rulez tab %s is no wider than its page; a long one scrolls (%d x %d in %d x %d)" % [tab, content.x, content.y, inside.size.x, inside.size.y])
+			check(get_viewport().gui_get_focus_owner() != null and rz.is_ancestor_of(get_viewport().gui_get_focus_owner()), "and something on it has focus for a controller (%s)" % tab)
+		rz.show_tab("world")
+		await frames(1)
+		rz.set_rule("map_cheese", false)
+		check(rz.rulez["moon_cheese"] == true, "ground cheese off leaves a Moon-Cheese-only game")
+		rz.set_rule("moon_cheese", false)
+		check(rz.rulez["map_cheese"] == true, "and Moon Cheese off too puts the ground cheese back (some cheese is always there)")
+		rz.reset_to_standard()
+		rz.rulez = rulez_before.duplicate()
+		rz.close()
 		await frames(2)
-		var moon_box := menu._page.find_child("MoonCheese", true, false) as CheckBox
-		var row_words: Array[String] = []
-		if moon_box != null:
-			for l: Node in moon_box.get_parent().get_parent().get_parent().find_children("*", "Label", true, false):
-				row_words.append((l as Label).text)
-		check(moon_box != null and row_words.has("Modifiers") and not row_words.has("Extras") and moon_box.button_pressed == bool(Config.get_value("moon_cheese")) and bool(Config.DEFAULTS["moon_cheese"]),
-			"Moon Cheese is a Modifiers option, on by default%s (%s)" % [" (hosting)" if hosting else "", ", ".join(row_words)])
-	# "Cheese in the ground" sits beside it (on by default); unticking both ticks the other back
-	var dig_box := menu._page.find_child("MapCheese", true, false) as CheckBox
-	var moon_tick := menu._page.find_child("MoonCheese", true, false) as CheckBox
-	check(dig_box != null and dig_box.get_parent() == moon_tick.get_parent() and bool(Config.DEFAULTS["map_cheese"]),
-		"Cheese in the ground is a tick box beside Moon Cheese, on by default")
-	if dig_box != null:
-		moon_tick.button_pressed = true
-		dig_box.button_pressed = false
-		check(not menu._map_cheese and menu._moon, "unticking it leaves a Moon-Cheese-only game")
-		moon_tick.button_pressed = false
-		check(dig_box.button_pressed and menu._map_cheese and not menu._moon, "and unticking Moon Cheese too ticks the ground cheese back (some cheese is always there)")
-		moon_tick.button_pressed = true
-		dig_box.button_pressed = true
-	# Starting scrap: a slider on the bot-skill row, its own value per mode
-	var scrap_slider := menu._page.find_child("StartScrap", true, false) as HSlider
-	check(scrap_slider != null and int(scrap_slider.value) == menu.start_scrap("race"),
-		"Starting scrap is a slider on the setup page (race: %d)" % menu.start_scrap("race"))
-	var saved_scrap := menu._start_scrap.duplicate()
-	if scrap_slider != null:
-		scrap_slider.value = 40
-		check(menu.start_scrap("race") == 40 and menu.start_scrap("menagerie") == int(saved_scrap.get("menagerie", Config.MM_START_SCRAP)),
-			"dragging it sets the race's starting scrap only (40; the Menagerie keeps %d)" % menu.start_scrap("menagerie"))
-	menu._start_scrap = saved_scrap
+	check(menu._rulez_panel == null and menu.board.visible and menu._rulez == rulez_before, "Done closes it and the page is back")
 	menu._mode = "menagerie"
 	menu._hosting = false
 	menu._setup_page()
-	check(menu._page.find_child("MoonCheese", true, false) == null and menu._page.find_child("MapCheese", true, false) == null, "and neither is offered in the Menagerie")
-	check(menu._page.find_child("StartScrap", true, false) != null, "the Menagerie has its own starting scrap slider")
 	check(menu._map_pick.get_item_text(0).begins_with("Cavern Fields") and menu._map_pick.get_item_text(1).begins_with("Island") and menu._selected_map() == "" and menu._selected_arena() == "",
 		"in the Menagerie the one map dropdown offers the Cavern Fields and the Island first")
 	menu._map_pick.select(2)

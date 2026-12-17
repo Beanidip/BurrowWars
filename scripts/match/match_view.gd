@@ -1105,6 +1105,9 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		"jam_wipe":
 			_sound("squeak", pos, 1.3, -8.0)   # (wiped clean with one bonk)
 			_burst(pos, Color(0.55, 0.2, 0.75), 5, 1.6)
+		"gizmo_pop":   # (Free Gizmos: a rat's 16th gizmo pops its oldest) a soft paper pop and a puff, no flash
+			_sound("pop", pos, 0.9, -8.0)
+			_burst(pos, Color(0.93, 0.89, 0.78), 6, 1.4)
 		"jam_peel":
 			_sound("pop", pos, 1.3, -14.0)     # (the jelly peels off by itself)
 		"jam_alert":

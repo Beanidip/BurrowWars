@@ -48,7 +48,8 @@ var _goal := 8
 var _mode := "race"                 # the setup page: "race" (Cheese Race) or "scrap" (Scrap Race)
 var _scrap_goal := Config.SCRAP_GOAL
 var _ctc_goal := Config.CTC_GOAL       # Capture the Cheese: captures to win (1-10)
-var _mutators: Array[String] = []   # the setup page's Extras (Mutators.LIST)
+var _rulez: Dictionary = Rulez.defaults()   # the setup page's rules (the Rulez screen edits them; remembered by Rulez.remember)
+var _rulez_panel: RulezPanel        # the Rulez screen, while it is open
 var _team_size := 2
 var _skill := 1
 var _mm_days := Config.MM_DAYS      # Mechanical Menagerie: nights to survive (0 = endless)
@@ -71,9 +72,6 @@ var _map_keys: Array[String] = []   # per _map_pick item: "new", "cavern", "isla
 var _map_key := "new"               # the pick, kept while the setup page is rebuilt (mode changes): a _map_keys entry or "file:<path>"
 var _free_hosting := false
 var _lobby_check: CheckBox
-var _moon := true                      # Celestial Moon Cheese (Cheese Race and Scrap Race)
-var _map_cheese := true                # cheese in the ground to dig out (Cheese Race and Scrap Race)
-var _start_scrap: Dictionary = {}      # mode -> scrap each rat starts with (Config "start_scrap")
 var _status: Label
 var _back := Callable()   # where B / Esc goes from this page (nowhere on the home page)
 
@@ -107,11 +105,7 @@ func _ready() -> void:
 	_mode = last if last in ["scrap", "menagerie", CaptureSystem.MODE] else "race"
 	_scrap_goal = int(Config.get_value("scrap_goal"))
 	_ctc_goal = clampi(int(Config.get_value("ctc_goal")), 1, Config.CTC_GOAL_MAX)
-	_moon = bool(Config.get_value("moon_cheese"))
-	_map_cheese = bool(Config.get_value("map_cheese"))
-	var saved: Variant = Config.get_value("start_scrap")
-	_start_scrap = (saved as Dictionary).duplicate() if saved is Dictionary else {}
-	_mutators = Mutators.clean(Config.get_value("mutators"))
+	_rulez = Rulez.remembered()
 	_team_size = int(Config.get_value("team_size"))
 	_skill = clampi(int(Config.get_value("bot_skill")), 0, 2)
 	# the backdrop: a teal cutting mat filling the screen
@@ -270,6 +264,8 @@ func _show_home() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	## Controller (and keyboard) navigation: B or Esc goes back a page, and the
 	## first stick or D-pad push lands on a button when nothing has the focus.
+	if _rulez_panel != null and is_instance_valid(_rulez_panel):
+		return   # (the Rulez screen is up: it has the keys)
 	if event.is_action_pressed("ui_cancel") and _back.is_valid():
 		get_viewport().set_input_as_handled()
 		_back.call()
@@ -325,40 +321,7 @@ func _setup_page() -> void:
 		CaptureSystem.MODE: "Steal their Giant Cheese Wheel and haul it home together, while yours stays safe.",
 		"menagerie": "Mechanical Menagerie: co-op vs machines, build by day, defend by night."}[_mode], 14, UiKit.INK_MUTED))
 	_section("Mode", "pad", mode_box)
-	_section("Extras", "star", _option_picker(Mutators.EXTRAS, "Events during the match: open the list and tick any."))
-	var mods := VBoxContainer.new()
-	mods.add_theme_constant_override("separation", 6)
-	mods.add_child(_option_picker(Mutators.MODIFIERS, "Rule changes for the whole match: tick any."))
-	if _mode == "race" or _mode == "scrap":
-		# (both on by default; remembered with the other setup choices as
-		# "map_cheese" and "moon_cheese". At least one stays ticked: with
-		# neither there would be no cheese to win with.)
-		var ticks := HBoxContainer.new()
-		ticks.add_theme_constant_override("separation", 22)
-		var dig := CheckBox.new()
-		dig.name = "MapCheese"
-		dig.text = "Cheese in the ground"
-		dig.tooltip_text = "Cheese blocks buried round the map to dig out. Untick for a game with only Celestial Moon Cheese."
-		dig.button_pressed = _map_cheese
-		var moon := CheckBox.new()
-		moon.name = "MoonCheese"
-		moon.text = "Celestial Moon Cheese (sky drops only gizmos can move)"
-		moon.tooltip_text = "Every minute moon cheese falls in the middle and on each side. Paws can't hold it: send it home with springs, belts, cannons or blasts for extra points and scrap."
-		moon.button_pressed = _moon
-		dig.toggled.connect(func(on: bool) -> void:
-			_map_cheese = on
-			if not on and not _moon:
-				moon.button_pressed = true   # (some cheese has to be there)
-		)
-		moon.toggled.connect(func(on: bool) -> void:
-			_moon = on
-			if not on and not _map_cheese:
-				dig.button_pressed = true
-		)
-		ticks.add_child(dig)
-		ticks.add_child(moon)
-		mods.add_child(ticks)
-	_section("Modifiers", "gear", mods)
+	_section("Rulez", "gear", _rulez_row())
 	# team (the Menagerie is everyone together: one colony)
 	var teams := HBoxContainer.new()
 	teams.add_theme_constant_override("separation", 10)
@@ -435,15 +398,7 @@ func _setup_page() -> void:
 		_skill = int(v)
 		skill_label.text = "Bot skill: " + skill_names[_skill]
 	)
-	# starting scrap shares the bot-skill row (the page has to fit a 720p screen)
-	var scrap_label := UiKit.label("", 17)
-	var scrap_slider := UiKit.slider(0, Config.START_SCRAP_MAX, 1, start_scrap(_mode), func(v: float) -> void:
-		_start_scrap[_mode] = int(v)
-		scrap_label.text = "Starting scrap: %d" % int(v)
-	)
-	scrap_slider.name = "StartScrap"
-	scrap_label.text = "Starting scrap: %d" % start_scrap(_mode)
-	_setting_pair("bot", skill_label, skill_slider, "scrap", scrap_label, scrap_slider)
+	_setting("bot", skill_label, skill_slider)   # (starting scrap moved to the Rulez screen)
 	_page.add_child(_map_row(_mode == "menagerie", true))   # (the map and its seed share a row, so the page fits a 720p screen)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -521,10 +476,54 @@ func _setting_pair(icon_a: String, left_a: Control, right_a: Control, icon_b: St
 	_page.add_child(h)
 
 
-func start_scrap(mode: String) -> int:
-	## The scrap each rat starts with in this mode: what was last chosen,
-	## else the mode's usual amount.
-	return clampi(int(_start_scrap.get(mode, Config.start_scrap_default(mode))), 0, Config.START_SCRAP_MAX)
+func _rulez_row() -> Control:
+	## The setup page's Rulez row: the button that opens the Rulez screen, a
+	## sticky note with what is set (a preset's name, or MODIFIED) and a line
+	## of what differs from standard.
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	var open := Icons.on_button(UiKit.button("Rulez", open_rulez, Vector2(190, 46)), "gear")
+	open.name = "RulezButton"
+	open.add_theme_font_size_override("font_size", 22)
+	open.tooltip_text = "Presets, gizmos and economy, movement, the world, and match events."
+	box.add_child(open)
+	var note := PanelContainer.new()
+	note.name = "RulezBadge"
+	note.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky", 12, 5))
+	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var word := UiKit.heading(Rulez.badge(_rulez, Rulez.load_presets()), 16)
+	word.name = "Word"
+	note.add_child(word)
+	box.add_child(note)
+	var about := UiKit.wrapped(Rulez.summary(_rulez, 3), 14, UiKit.INK_MUTED)
+	about.name = "RulezSummary"
+	about.custom_minimum_size = Vector2(380, 0)
+	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	about.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(about)
+	return box
+
+
+func open_rulez() -> void:
+	## The Rulez screen over the setup page (which is hidden meanwhile, so a
+	## controller's focus can't wander behind it).
+	if _rulez_panel != null and is_instance_valid(_rulez_panel):
+		return
+	_rulez_panel = RulezPanel.new()
+	_rulez_panel.rulez = _rulez.duplicate()
+	_rulez_panel.mode = _mode
+	board.visible = false
+	_rulez_panel.closed.connect(func(r: Dictionary) -> void:
+		_rulez = r
+		_rulez_panel = null
+		board.visible = true
+		Rulez.remember(_rulez)
+		Config.save()
+		_setup_page()
+		var again := _page.find_child("RulezButton", true, false) as Button
+		if again != null:
+			again.grab_focus())
+	add_child(_rulez_panel)
 
 
 func _size_text() -> String:
@@ -556,52 +555,6 @@ func _goal_text() -> String:
 	if _mode == CaptureSystem.MODE:
 		return "Captures to win: %d" % _ctc_goal
 	return "Cheese goal: %d  (map holds %d+ cheese)" % [_goal, MapGenerator.min_cheese(_goal)]
-
-
-func _option_picker(ids: Array, hint: String) -> Control:
-	## A drop-down checklist of match options (one group of Mutators): tick any number.
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	var pick := MenuButton.new()
-	pick.flat = false
-	pick.custom_minimum_size = Vector2(300, 40)
-	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	pick.icon = UiKit.tex("arrow_down.png")
-	pick.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	pick.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pick.clip_text = true
-	pick.focus_mode = Control.FOCUS_ALL
-	var popup := pick.get_popup()
-	popup.hide_on_checkable_item_selection = false   # (tick several in one go)
-	for i in ids.size():
-		var id: String = ids[i]
-		popup.add_check_item(String(Mutators.NAMES[id]), i)
-		popup.set_item_checked(i, _mutators.has(id))
-		popup.set_item_tooltip(i, String(Mutators.BLURBS[id]))
-	var about := UiKit.wrapped("", 14, UiKit.INK_MUTED)
-	about.custom_minimum_size = Vector2(420, 0)
-	var refresh := func() -> void:
-		var mine: Array = _mutators.filter(func(id: String) -> bool: return ids.has(id))
-		var names := Mutators.describe(mine)
-		pick.text = names if names != "" else "None"
-		if mine.size() > 2:
-			pick.text = "%d ticked" % mine.size()
-		# (one line: the latest one ticked; each option's tooltip has the rest)
-		about.text = String(Mutators.BLURBS[mine[-1]]) if not mine.is_empty() else hint
-	popup.id_pressed.connect(func(i: int) -> void:
-		var id: String = ids[i]
-		if _mutators.has(id):
-			_mutators.erase(id)
-		else:
-			_mutators.append(id)
-		_mutators = Mutators.clean(_mutators)
-		popup.set_item_checked(i, _mutators.has(id))
-		refresh.call())
-	refresh.call()
-	box.add_child(pick)
-	box.add_child(VSeparator.new())
-	box.add_child(about)
-	return box
 
 
 func _focus_mode() -> void:
@@ -764,17 +717,13 @@ func _start_race() -> void:
 	Config.set_value("goal", _goal)
 	Config.set_value("scrap_goal", _scrap_goal)
 	Config.set_value("ctc_goal", _ctc_goal)
-	Config.set_value("moon_cheese", _moon)
-	Config.set_value("map_cheese", _map_cheese)
-	Config.set_value("start_scrap", _start_scrap.duplicate())
 	Config.set_value("last_mode", _mode)
-	Config.set_value("mutators", _mutators)
+	Rulez.remember(_rulez)
 	Config.set_value("team_size", _team_size)
 	Config.set_value("bot_skill", _skill)
 	Config.save()
-	var s := {"mode": _mode, "mutators": _mutators.duplicate(), "seed": _seed(), "goal": _scrap_goal if _mode == "scrap" else (_ctc_goal if _mode == CaptureSystem.MODE else _goal), "team": _team, "class": _class, "team_size": _team_size,
-		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map,
-		"moon_cheese": _moon, "map_cheese": _map_cheese or not _moon, "start_scrap": start_scrap(_mode)}
+	var s := {"mode": _mode, "rulez": Rulez.overrides(_rulez), "seed": _seed(), "goal": _scrap_goal if _mode == "scrap" else (_ctc_goal if _mode == CaptureSystem.MODE else _goal), "team": _team, "class": _class, "team_size": _team_size,
+		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map}
 	if _mode == "menagerie":
 		s["team"] = 0
 	if _selected_arena() != "":

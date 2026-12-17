@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased - Rulez: one folder of match rules, presets you can save (2026-12-17)
+
+- **Rulez** replaces the Extras and Modifiers drop-downs, the two cheese ticks and the starting-scrap
+  slider on Game Setup. One button (with a sticky note naming the preset, or **MODIFIED**) opens a
+  manila folder with five tabs: Presets, Gizmos & Economy, Movement & Physics, World & Cheese, Extras.
+  Keyboard, mouse and controller (LB / RB or Q / E switch tabs, X or R resets, B or Esc is Done).
+- **New rules:** Scrap Multiplier (1x / 2x / 3x), Workshop Sale (100% / 50% / 25% / Free Gizmos with
+  15 standing per rat: a 16th pops the oldest), Gizmo Durability (1 hit / 12 / 24 / Indestructible),
+  Enemy-Break Scrap Refund on or off (it now pays the price of this match), Grape Jam Mode
+  (Standard / Contagious / Permanent Clog / Jelly Flip) and Cheap Grape Jam, Gravity (Low / Normal /
+  Heavy), Spring Power (1.0x / 1.5x / 3.0x), Carry Slowdown (Brutal / Standard / Light / None), Bonk
+  & Blast Knockback (1.0x / 1.5x / 2.0x), Terrain Durability (Standard / Paper-Thin Walls / Fragile
+  World), Moon Cheese Drop Interval (30 / 45 / 60 / 90 s), Setup Phase (Off / 45 s / 75 s), Event
+  Frequency (Chill / Normal / Chaos). Every old Extra and Modifier is a rule now.
+- **Six official presets:** Standard Burrow, Jam Factory, Express Engineers, Paper-Thin Siege,
+  Kitchen Chaos, Clearance Bin. **Your own presets** save as JSON in `user://rule_presets/` (only
+  what differs from standard, so they survive new rules). The last rules played are remembered.
+- **Online:** the host's rules reach every player on joining; the lobby shows a `RULEZ: ...` line and
+  the host can change the rules there from the pause menu. Dedicated servers: `--rulez "<preset>"`.
+  `Net.PROTOCOL` 35 (old clients can't join).
+- Free Build, the tutorial and the lobby playground always play standard rules.
+- Not included: "Pushpin Pachinko" is not an event in the game, so it is not on the Extras tab or
+  in Kitchen Chaos.
+- Fixed: `Blocks.rotate180` now turns the four Pinwheel facings (mirrored maps and pasted builds).
+- Code: `scripts/match/rulez.gd`, `scripts/ui/rulez_panel.gd`; tunables in `Config` (see
+  `docs/BALANCE.md` "Rulez"). Tests `rulez_model`, `rulez_presets`, `rulez_free_gizmo_cap`,
+  `rulez_jam_modes`, `rulez_physics_anticheat`, `rulez_sync`, `rulez_panel`.
+
 ## Unreleased - the Pinwheel is a sideways conveyor (2026-12-17)
 
 - The **Pinwheel** now has a facing and works like a conveyor across it: whatever lands on it (cheese,

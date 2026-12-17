@@ -49,7 +49,7 @@ func step(dt: float) -> void:
 	if enabled() and not m.over:
 		next_in -= dt
 		if next_in <= 0.0:
-			next_in = _rng.randf_range(Config.METEOR_GAP_MIN, Config.METEOR_GAP_MAX)
+			next_in = _rng.randf_range(Config.METEOR_GAP_MIN, Config.METEOR_GAP_MAX) * m.event_gap()
 			launch()
 	for mt in list.duplicate():
 		mt.t += dt

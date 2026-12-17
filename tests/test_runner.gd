@@ -20,7 +20,7 @@ const FAST: Array[String] = [
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
 	# pathing
-	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "gate_shoes", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "gate_shoes", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "gate_shoes", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "gate_shoes", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -13476,8 +13476,8 @@ func test_moon_idle_fade() -> void:
 
 
 func test_moon_extras_toggle() -> void:
-	## The Modifiers checkbox is on by default; off, nothing drops all match.
-	check(bool(Config.DEFAULTS["moon_cheese"]), "Moon Cheese is ticked by default")
+	## The Rulez rule is on by default; off, nothing drops all match.
+	check(bool(Rulez.defaults()["moon_cheese"]), "Moon Cheese is on by default")
 	check(MoonCheese.enabled({"mode": "race"}) and MoonCheese.enabled({"mode": "scrap"}), "on by default in Cheese Race and Scrap Race")
 	var off := moon_match({"moon_cheese": false})
 	var kinds: Array[String] = []
@@ -13495,7 +13495,8 @@ func test_moon_extras_toggle() -> void:
 		var ds := DedicatedServer.new()
 		ds.options = opts
 		var st: Dictionary = ds._settings()
-		check(bool(st["moon_cheese"]) == opts.is_empty(), "server options %s: moon_cheese %s" % [str(opts), str(st["moon_cheese"])])
+		var on := bool(Rulez.from_settings(st)["moon_cheese"])
+		check(on == opts.is_empty() and MoonCheese.enabled(st) == on, "server options %s: Moon Cheese %s" % [str(opts), str(on)])
 		ds.free()
 
 
@@ -18368,3 +18369,682 @@ func test_long_sticky_hand() -> void:
 	run(m, 0.6)
 	check(not seen.has("long_whip") and e.knock <= 0.0 and mate.knock <= 0.0, "it never grabs a rat, enemy or teammate, grounded or in the air")
 	end(m)
+
+
+# ------------------------------------------------------------------ Rulez
+
+func rulez_tmp_dir(tag: String) -> String:
+	var dir := "user://rulez_test_%s_%d" % [tag, Time.get_ticks_usec()]
+	DirAccess.make_dir_recursive_absolute(dir)
+	return dir
+
+
+func rulez_rm_dir(dir: String) -> void:
+	var d := DirAccess.open(dir)
+	if d != null:
+		for f: String in d.get_files():
+			d.remove(f)
+	DirAccess.remove_absolute(dir)
+
+
+func test_rulez_model() -> void:
+	## One dictionary of rules: every rule has a default (standard Burrow
+	## Wars), only what differs is saved, anything unknown or wrong is dropped,
+	## and the old Extras / Modifiers settings map onto it.
+	var d := Rulez.defaults()
+	var all_ids := Rulez.ids()
+	check(d.size() == Rulez.DEFS.size() and all_ids.size() == d.size() and not Rulez.is_modified(d) and Rulez.overrides(d).is_empty() and Rulez.mutators(d).is_empty(),
+		"%d rules, every one with a default: nothing modified, no old options on" % d.size())
+	check(int(d["start_scrap"]) == Config.START_SCRAP and int(d["scrap_mult"]) == 1 and d["workshop_sale"] == "standard" and d["gizmo_durability"] == "standard"
+		and d["gizmo_refund"] == true and d["jam_mode"] == "standard" and d["gravity"] == "normal" and d["spring_power"] == "normal" and d["carry"] == "standard"
+		and d["knockback"] == "normal" and d["terrain"] == "standard" and d["map_cheese"] == true and d["moon_cheese"] == true and int(d["moon_interval"]) == int(Config.MOON_EVERY)
+		and int(d["setup_phase"]) == 0 and d["event_freq"] == "normal", "the defaults are standard Burrow Wars")
+	for tab: String in Rulez.TABS:
+		check(tab == "presets" or not Rulez.ids(tab).is_empty(), "tab %s has rules" % tab)
+	for def: Dictionary in Rulez.DEFS:
+		check(Rulez.valid(String(def["id"]), def["def"]) == def["def"] and String(def["blurb"]) != "" and Rulez.TABS.has(String(def["tab"])), "%s: a valid default, a blurb, a tab" % def["id"])
+	# cleaning: unknown ids and bad values go, JSON numbers are fine
+	var c := Rulez.clean({"workshop_sale": "half", "nonsense": 9, "gravity": "sideways", "scrap_mult": 3.0, "start_scrap": 5000, "gizmo_refund": "yes", 7: true, "setup_phase": 45.0})
+	check(c.size() == d.size() and c["workshop_sale"] == "half" and not c.has("nonsense") and c["gravity"] == "normal" and c["scrap_mult"] == 3 and typeof(c["scrap_mult"]) == TYPE_INT
+		and int(c["start_scrap"]) == Config.START_SCRAP_MAX and c["gizmo_refund"] == true and int(c["setup_phase"]) == 45, "clean keeps what is valid and drops the rest: %s" % str(Rulez.overrides(c)))
+	check(Rulez.clean(null) == d and Rulez.clean([1, 2]) == d and Rulez.clean("x") == d, "anything that isn't a dictionary is the defaults")
+	check(Rulez.clean({"map_cheese": false, "moon_cheese": false})["moon_cheese"] == true, "no cheese at all is never allowed: Moon Cheese comes back")
+	# delta: only what differs
+	var over := Rulez.overrides(c)
+	check(over.size() == 4 and over.has("workshop_sale") and over.has("scrap_mult") and over.has("start_scrap") and over.has("setup_phase") and Rulez.is_modified(c),
+		"overrides hold only what differs (%s)" % str(over))
+	check(Rulez.clean(over) == c and Rulez.same(c, over), "and they rebuild the whole thing")
+	# JSON round trip
+	var text := Rulez.to_json("My Rules", "a note", c)
+	var raw: Dictionary = JSON.parse_string(text)
+	var keys: Array = raw.keys()
+	keys.sort()
+	check(keys == ["description", "name", "overrides", "version"] and (raw["overrides"] as Dictionary).size() == 4 and int(raw["version"]) == Config.RULEZ_VERSION,
+		"a preset file is { name, description, version, overrides } and nothing else")
+	var back := Rulez.from_json(text)
+	check(back["name"] == "My Rules" and back["description"] == "a note" and Rulez.clean(back["overrides"]) == c, "it reads back as it was written")
+	var later := Rulez.from_json('{"name": "Old", "overrides": {"gravity": "low", "a_rule_from_the_future": 4, "spring_power": 99}}')
+	check(later["name"] == "Old" and later["overrides"] == {"gravity": "low"} and later["description"] == "" and int(later["version"]) == 1,
+		"missing keys get defaults and unknown ones are dropped (%s)" % str(later))
+	check(Rulez.from_json("not json {{{").is_empty() and Rulez.from_json("[1,2,3]").is_empty() and Rulez.from_json('{"name": "x"}').is_empty() and Rulez.from_json('{"overrides": {}}').is_empty(),
+		"a file that isn't a preset is nothing")
+	# files
+	var dir := rulez_tmp_dir("model")
+	check(Rulez.sanitize("../../Evil Name!!") == "evil_name" and Rulez.sanitize("  ") == "preset" and Rulez.sanitize("A-b_c 9") == "a_b_c_9" and not Rulez.sanitize("x/y\\z:..").contains("/"),
+		"file names are letters, digits and underscores (%s)" % Rulez.sanitize("../../Evil Name!!"))
+	check(Rulez.save_preset("My Rules", "a note", c, dir) == "" and Rulez.preset_exists("my rules", dir) and FileAccess.file_exists(dir.path_join("my_rules.json")), "saved under its sanitized name")
+	check(Rulez.save_preset("", "", c, dir) != "" and Rulez.save_preset("Jam Factory", "", c, dir) != "" and Rulez.save_preset("standard burrow", "", c, dir) != "",
+		"no name, or an official preset's name, is refused")
+	var f := FileAccess.open(dir.path_join("broken.json"), FileAccess.WRITE)
+	f.store_string("{ this is not json")
+	f.close()
+	f = FileAccess.open(dir.path_join("notes.txt"), FileAccess.WRITE)
+	f.store_string("hello")
+	f.close()
+	var found := Rulez.load_presets(dir)
+	check(found.size() == 1 and found[0]["name"] == "My Rules" and Rulez.clean(found[0]["overrides"]) == c, "loading skips the broken file and the stray one (%d found)" % found.size())
+	check(Rulez.save_preset("My Rules", "changed", d, dir) == "" and Rulez.load_presets(dir).size() == 1 and (Rulez.load_presets(dir)[0]["overrides"] as Dictionary).is_empty(),
+		"saving the same name again replaces the file")
+	check(Rulez.preset_name(c, [{"name": "Mine", "overrides": over}]) == "Mine" and Rulez.badge(c) == "MODIFIED" and Rulez.badge(d) == "Standard Burrow",
+		"the badge is the preset's name, or MODIFIED")
+	check(Rulez.delete_preset("My Rules", dir) and Rulez.load_presets(dir).is_empty() and not Rulez.delete_preset("My Rules", dir), "and it can be deleted")
+	check(Rulez.load_presets("user://no_such_rulez_folder").is_empty(), "no folder yet: no presets, no fuss")
+	rulez_rm_dir(dir)
+	# the old settings
+	var old := Rulez.from_settings({"mutators": ["low_gravity", "scrap_rush", "setup_phase", "fragile_world", "meteors"], "moon_cheese": false, "start_scrap": 40})
+	check(old["gravity"] == "low" and old["scrap_mult"] == Config.SCRAP_RUSH and int(old["setup_phase"]) == int(Config.SETUP_TIME) and old["terrain"] == "fragile"
+		and old["meteors"] == true and old["moon_cheese"] == false and old["map_cheese"] == true and int(old["start_scrap"]) == 40, "the old Extras, Modifiers and ticks map onto rules")
+	for id: String in Mutators.LIST:
+		check(Rulez.mutators(Rulez.with_mutators(d, [id])) == [id], "%s maps to a rule and back" % id)
+	var both := Rulez.from_settings({"mutators": ["low_gravity"], "rulez": {"gravity": "heavy", "junk": 1, "knockback": "slapstick"}})
+	check(both["gravity"] == "heavy" and both["knockback"] == "slapstick" and not both.has("junk"), "\"rulez\" goes on top of the old keys")
+	check(Rulez.summary(d) == "Standard rules" and Rulez.summary(c, 2).ends_with("+2 more") and Rulez.changes(old).has("No Celestial Moon Cheese") and Rulez.changes(c).has("Workshop Sale: Half-Off (50%)"),
+		"a readable summary: %s" % Rulez.summary(c, 2))
+	# Free Build and the lobby ignore the Rulez
+	var loud := {"gravity": "low", "spring_power": "super", "terrain": "fragile", "workshop_sale": "clearance", "meteors": true}
+	var fb := new_match({"mode": "free", "rulez": loud})
+	check(fb.rulez == d and fb.gravity() == 1.0 and fb.spring_scale() == 1.0 and fb.mutators.is_empty(), "Free Build plays the defaults whatever the Rulez say")
+	end(fb)
+	var lob := new_match({"mode": "lobby", "rulez": loud})
+	check(lob.rulez == d and lob.gravity() == 1.0 and not lob.has_mutator("meteors"), "so does the lobby")
+	end(lob)
+	# remembered between sessions (and the first time, from the old keys)
+	var keep := {}
+	for k: String in ["rulez", "rulez_saved", "mutators", "moon_cheese", "map_cheese"]:
+		keep[k] = Config.get_value(k)
+	Config.set_value("rulez_saved", false)
+	Config.set_value("mutators", ["cat_attack", "super_springs"])
+	Config.set_value("moon_cheese", true)
+	Config.set_value("map_cheese", true)
+	var first := Rulez.remembered()
+	check(first["cat_attack"] == true and first["spring_power"] == "super" and Rulez.overrides(first).size() == 2, "the first time, the old Extras and Modifiers are carried over")
+	Rulez.remember(c)
+	check(Rulez.remembered() == c and bool(Config.get_value("rulez_saved")) and Config.get_value("rulez") == over, "the last choice is remembered as its overrides")
+	for k: String in keep:
+		Config.set_value(k, keep[k])
+
+
+func test_rulez_presets() -> void:
+	## The six official presets: each applies cleanly and a match plays by it.
+	var names: Array[String] = []
+	for p: Dictionary in Rulez.OFFICIAL:
+		names.append(String(p["name"]))
+		var full := Rulez.clean(p["overrides"])
+		var took := true
+		for k: String in p["overrides"]:
+			took = took and full[k] == p["overrides"][k]
+		check(took and Rulez.preset_name(full) == String(p["name"]) and String(p["description"]) != "" and Rulez.find_official(String(p["name"])) == p and Rulez.find_official(String(p["id"])) == p,
+			"%s: every value applies, and the rules are recognised as it" % p["name"])
+	check(names == ["Standard Burrow", "Jam Factory", "Express Engineers", "Paper-Thin Siege", "Kitchen Chaos", "Clearance Bin"], "the six presets: %s" % ", ".join(names))
+	check(Rulez.official("standard")["overrides"].is_empty(), "Standard Burrow changes nothing")
+	# Jam Factory
+	var jf := new_match({"rulez": Rulez.official("jam_factory")["overrides"]})
+	flat_arena(jf, ARENA, 8)
+	var jr := arena_rat(jf, 0, "scout")
+	var jfoe := arena_rat(jf, 1, "scout", Vector3(3, 0, 0))
+	rube_place(jf, jr, "spring", ARENA + Vector3i(1, -1, 0), Vector3(1, 0, 0))
+	var jcell := ARENA + Vector3i(1, 0, 0)
+	check(jf.free_gizmos() and jf.price(jr, "spring") == 0 and jf.price(jr, "conveyor") == 0 and jf.price(jr, "catapult") == 0 and jf.price(jr, "jam") == Config.JAM_CHEAP_PRICE and Config.JAM_CHEAP_PRICE == 2
+		and jf.price(jr, "tnt") == int(ClassDefs.shop_item("tnt")["cost"]), "Jam Factory: gizmos are free, Grape Jam is 2 scrap, the rest costs what it did")
+	check(jf.world.get_cell(jcell) == Blocks.SPRING and jf.hits_for(jfoe, jcell, Blocks.SPRING) == 0 and jf.hits_for(null, jcell, Blocks.SPRING) == 0 and jf.hits_for(jr, jcell, Blocks.SPRING) > 0,
+		"its gizmos can't be broken by the other team or a blast; their builder still takes them back")
+	check(not jf.damage_block(jfoe, jcell, 999) and jf.world.get_cell(jcell) == Blocks.SPRING, "(a huge hit does nothing)")
+	check(jf.rulez["jam_mode"] == "flip" and jf.moon.on, "Jelly Flip jam, Moon Cheese on")
+	end(jf)
+	# Express Engineers
+	var ee := new_match({"rulez": Rulez.official("express_engineers")["overrides"]})
+	var er := ee.spawn_rat(0, "scout", false)
+	check(not ee.map_cheese() and ee.world.cheese_cells.is_empty() and ee.moon.on and is_equal_approx(ee.moon_every(), 45.0) and ee.abandoned_on()
+		and ee.price(er, "conveyor") == 3 and ee.price(er, "spring") == 3, "Express Engineers: no cheese in the ground, Moon Cheese every 45 s, abandoned lines, half price")
+	end(ee)
+	# Paper-Thin Siege
+	var ps := new_match({"rulez": Rulez.official("paper_thin_siege")["overrides"]})
+	flat_arena(ps, ARENA, 6)
+	var pr := arena_rat(ps, 0, "scout")
+	var wall := ARENA + Vector3i(2, 0, 0)
+	ps.world.set_block(wall, Blocks.STONE)
+	var plain_hits := int(Blocks.HITS[Blocks.STONE])
+	check(plain_hits > 1 and ps.hits_for(pr, wall, Blocks.STONE) == ceili(plain_hits * Config.PAPER_THIN) and ps.hits_for(null, wall, Blocks.STONE) == ceili(plain_hits * Config.PAPER_THIN),
+		"Paper-Thin Siege: stone takes %d hits instead of %d" % [ceili(plain_hits * Config.PAPER_THIN), plain_hits])
+	check(ps.hits_for(pr, ARENA + Vector3i(0, -40, 0), Blocks.BEDROCK) == int(Blocks.HITS[Blocks.BEDROCK]), "(bedrock is still bedrock)")
+	check(ps.has_mutator("tnt_madness") and ps.price(pr, "tnt") == 1 and ps.setup_phase.enabled() and is_equal_approx(ps.setup_time(), 75.0) and ps.price(pr, "spring") == 3,
+		"TNT Madness on top of half price (TNT: %d), a 75 s Setup Phase" % ps.price(pr, "tnt"))
+	end(ps)
+	# Kitchen Chaos
+	var kc := new_match({"rulez": Rulez.official("kitchen_chaos")["overrides"]})
+	check(is_equal_approx(kc.gravity(), 0.4) and is_equal_approx(kc.spring_scale(), Config.SUPER_SPRING) and is_equal_approx(kc.knockback(), 2.0) and is_equal_approx(kc.launch_power(), 2.0)
+		and kc.has_mutator("cat_attack") and kc.has_mutator("dog_sniff") and kc.has_mutator("blizzard") and kc.has_mutator("low_gravity") and kc.has_mutator("super_springs")
+		and is_equal_approx(kc.event_gap(), 0.6), "Kitchen Chaos: low gravity, super springs, 2x knockback, the cat, the dog and the shredder on Chaos")
+	end(kc)
+	# Clearance Bin
+	var cb := new_match({"rulez": Rulez.official("clearance_bin")["overrides"]})
+	var cr := cb.spawn_rat(0, "scout", false)
+	check(cr.scrap == 50 and cb.start_scrap() == 50 and int(cb.rulez["scrap_mult"]) == 3 and cb.has_mutator("scrap_rush") and cb.price(cr, "spring") == maxi(1, roundi(6 * 0.25))
+		and cb.price(cr, "cannon") == roundi(26 * 0.25) and cb.price(cr, "jetpack") == roundi(14 * 0.25), "Clearance Bin: 50 scrap to start, 3x scrap, everything at a quarter (spring %d)" % cb.price(cr, "spring"))
+	end(cb)
+	# Standard: the mode's own starting scrap, the usual prices
+	var st := new_match()
+	var sr := st.spawn_rat(0, "scout", false)
+	check(sr.scrap == Config.START_SCRAP and st.price(sr, "spring") == 6 and is_equal_approx(st.launch_power(), 1.0) and is_equal_approx(st.event_gap(), 1.0)
+		and is_equal_approx(st.moon_every(), Config.MOON_EVERY), "Standard Burrow is the game as it was")
+	end(st)
+	var mm := mm_match()
+	var mr := mm.spawn_rat(0, "scout", false)
+	check(mr.scrap == Config.MM_START_SCRAP, "(the Menagerie keeps its own standard starting scrap: %d)" % mr.scrap)
+	end(mm)
+	# the dedicated server's --rulez takes a preset by name
+	check(Rulez.find_official("Kitchen Chaos")["id"] == "kitchen_chaos" and Rulez.find_official("kitchen-chaos")["id"] == "kitchen_chaos" and Rulez.find_official("nope").is_empty(), "presets are found by name or id")
+	var srv := DedicatedServer.rulez_from_options({"rulez": "Clearance Bin", "mutators": "meteors,low_gravity", "no-moon": true, "start-scrap": "80"})
+	check(srv["workshop_sale"] == "clearance" and int(srv["scrap_mult"]) == 3 and srv["meteors"] == true and srv["gravity"] == "low" and srv["moon_cheese"] == false and int(srv["start_scrap"]) == 80,
+		"a server's --rulez preset, with its other flags on top")
+	check(DedicatedServer.rulez_from_options({}) == Rulez.defaults() and Rulez.preset_name(DedicatedServer.rulez_from_options({"rulez": "jam_factory"})) == "Jam Factory", "no flags: Standard Burrow")
+
+
+func test_rulez_free_gizmo_cap() -> void:
+	## Workshop Sale "Free Gizmos": cheese-moving gizmos cost nothing and each
+	## rat keeps 15 standing: placing a 16th pops its oldest.
+	var m := new_match({"rulez": {"workshop_sale": "free"}})
+	flat_arena(m, ARENA, 14)
+	var r := arena_rat(m, 0, "builder")   # (Builders shop anywhere)
+	var mate := arena_rat(m, 0, "builder", Vector3(0, 0, 6))
+	run(m, 0.3)
+	r.scrap = 0
+	check(Config.FREE_GIZMO_CAP == 15 and m.free_gizmos() and m.buy_quote(r, "conveyor").cost == 0 and m.try_buy(r, "conveyor") == "" and int(r.gadgets.get("conveyor", 0)) == 3 and r.scrap == 0,
+		"a pack of conveyors for nothing")
+	check(m.price(r, "tnt") > 0 and m.price(r, "jetpack") > 0 and m.price(r, "trap") > 0, "TNT, gear and traps still cost scrap")
+	var seen := rube_fx(m)
+	var cells: Array[Vector3i] = []
+	for i in Config.FREE_GIZMO_CAP:
+		var on := ARENA + Vector3i(i - 7, -1, 2)
+		r.position = Vector3(on) + Vector3(0.5, 1.0, -0.8)
+		check(rube_place(m, r, "spring", on, Vector3(1, 0, 0)) == "", "spring %d placed" % (i + 1))
+		cells.append(on + Vector3i(0, 1, 0))
+	var standing := 0
+	for c: Vector3i in cells:
+		standing += 1 if m.world.get_cell(c) == Blocks.SPRING else 0
+	check(standing == Config.FREE_GIZMO_CAP and m.free_standing(r) == Config.FREE_GIZMO_CAP and not seen.has("gizmo_pop"), "%d stand" % standing)
+	mate.position = Vector3(ARENA) + Vector3(0.5, 0, 6.5)
+	var mate_on := ARENA + Vector3i(0, -1, 8)
+	rube_place(m, mate, "spring", mate_on, Vector3(1, 0, 0))
+	var held := int(r.gadgets.get("spring", 0))
+	var on16 := ARENA + Vector3i(0, -1, 4)
+	r.position = Vector3(on16) + Vector3(0.5, 1.0, -0.8)
+	check(rube_place(m, r, "spring", on16, Vector3(1, 0, 0)) == "" and m.world.get_cell(on16 + Vector3i(0, 1, 0)) == Blocks.SPRING, "a 16th goes down")
+	check(m.world.get_cell(cells[0]) == Blocks.AIR and m.free_standing(r) == Config.FREE_GIZMO_CAP and seen.has("gizmo_pop"), "and the oldest pops: still %d" % m.free_standing(r))
+	check(m.world.get_cell(cells[1]) == Blocks.SPRING and m.world.get_cell(cells[14]) == Blocks.SPRING, "(the second oldest and the newest are untouched)")
+	check(int(r.gadgets.get("spring", 0)) == held and r.scrap == 0 and not m.gizmo_owner.has(cells[0]), "nothing is handed back for it (%d springs in the pocket, was %d; %d scrap)" % [int(r.gadgets.get("spring", 0)), held, r.scrap])
+	check(m.world.get_cell(mate_on + Vector3i(0, 1, 0)) == Blocks.SPRING and m.free_standing(mate) == 1, "the cap is each rat's own: a teammate's spring stays")
+	# one of them broken by hand leaves room again
+	m.world.set_block(cells[5], Blocks.AIR)
+	var on17 := ARENA + Vector3i(2, -1, 4)
+	r.position = Vector3(on17) + Vector3(0.5, 1.0, -0.8)
+	rube_place(m, r, "spring", on17, Vector3(1, 0, 0))
+	check(m.world.get_cell(cells[1]) == Blocks.SPRING and m.free_standing(r) == Config.FREE_GIZMO_CAP, "a gizmo that is gone no longer counts")
+	# a free gizmo is worth no refund
+	var foe := arena_rat(m, 1, "scout", Vector3(1, 0, 3))
+	check(m.refund_price(Blocks.SPRING) == 0 and m._refund_due(foe, cells[1], Blocks.SPRING).is_empty(), "broken by the other team, a free gizmo refunds nothing")
+	end(m)
+	# the usual sale: no cap
+	var n := new_match()
+	flat_arena(n, ARENA, 14)
+	var nr := arena_rat(n, 0, "builder")
+	for i in Config.FREE_GIZMO_CAP + 1:
+		var on := ARENA + Vector3i(i - 7, -1, 2)
+		nr.position = Vector3(on) + Vector3(0.5, 1.0, -0.8)
+		rube_place(n, nr, "spring", on, Vector3(1, 0, 0))
+	check(not n.free_gizmos() and n.world.get_cell(ARENA + Vector3i(-7, 0, 2)) == Blocks.SPRING and n.free_fifo.is_empty(), "at the usual prices nothing is capped")
+	# and the other sale levels, the refund toggle and the durability levels
+	var foe2 := arena_rat(n, 1, "scout", Vector3(-6, 0, 1))
+	var gz := ARENA + Vector3i(-7, 0, 2)
+	check(n.hits_for(foe2, gz, Blocks.SPRING) == Config.GIZMO_HITS_ENEMY and not n._refund_due(foe2, gz, Blocks.SPRING).is_empty(), "standard: 12 hits, refunded")
+	end(n)
+	var half := new_match({"rulez": {"workshop_sale": "half", "gizmo_refund": false, "gizmo_durability": "tough"}})
+	flat_arena(half, ARENA, 8)
+	var hr := arena_rat(half, 0, "builder")
+	var hf := arena_rat(half, 1, "scout", Vector3(2, 0, 1))
+	rube_place(half, hr, "spring", ARENA + Vector3i(1, -1, 0), Vector3(1, 0, 0))
+	var hc := ARENA + Vector3i(1, 0, 0)
+	check(half.price(hr, "spring") == 3 and half.refund_price(Blocks.SPRING) == 3 and half._refund_due(hf, hc, Blocks.SPRING).is_empty(), "Half-Off: 3 scrap; with the refund off nothing comes back")
+	check(half.hits_for(hf, hc, Blocks.SPRING) == 24 and int(Config.GIZMO_DURABILITY["tough"]) == 24, "Tough: 24 hits for the other team")
+	half.reinforced[hc] = 0
+	check(half.hits_for(hf, hc, Blocks.SPRING) == 48, "(48 taped)")
+	end(half)
+	var frag := new_match({"rulez": {"gizmo_durability": "fragile"}})
+	flat_arena(frag, ARENA, 8)
+	var fr := arena_rat(frag, 0, "builder")
+	var ff := arena_rat(frag, 1, "scout", Vector3(2, 0, 1))
+	rube_place(frag, fr, "spring", ARENA + Vector3i(1, -1, 0), Vector3(1, 0, 0))
+	check(frag.hits_for(ff, ARENA + Vector3i(1, 0, 0), Blocks.SPRING) == 1 and frag.hits_for(null, ARENA + Vector3i(1, 0, 0), Blocks.SPRING) == 1, "Fragile: one hit")
+	check(frag.damage_block(ff, ARENA + Vector3i(1, 0, 0), 1) and fr.scrap == Config.START_SCRAP + 6, "and it still refunds its price (%d)" % fr.scrap)
+	end(frag)
+
+
+func rulez_belt(m: Match, r: Rat, n: int) -> Array[Vector3i]:
+	## A row of `n` conveyors along +X from the arena middle, built by `r`.
+	var out: Array[Vector3i] = []
+	for i in n:
+		var on := ARENA + Vector3i(i, -1, 0)
+		r.position = Vector3(on) + Vector3(0.5, 1.0, -1.2)
+		rube_place(m, r, "conveyor", on, Vector3(1, 0, 0))
+		out.append(on + Vector3i(0, 1, 0))
+	return out
+
+
+func test_rulez_jam_modes() -> void:
+	## The Grape Jam Mode rule: Contagious creeps on to 3 more joined gizmos,
+	## Permanent Clog stays until it is cleaned, Jelly Flip runs a belt
+	## backwards for 15 s.
+	var splash_at := Vector3(ARENA) + Vector3(0.5, 0.5, 0.5)
+	# Contagious
+	var c := new_match({"rulez": {"jam_mode": "contagious"}})
+	flat_arena(c, ARENA, 12)
+	var cr := arena_rat(c, 0, "builder")
+	var cf := arena_rat(c, 1, "scout", Vector3(-6, 0, 4))
+	var belt := rulez_belt(c, cr, 8)
+	check(Blocks.is_conveyor(c.world.get_cell(belt[0])) and Blocks.is_conveyor(c.world.get_cell(belt[7])), "a belt of 8")
+	cr.position = Vector3(ARENA) + Vector3(8.5, 0, 6.5)
+	c.jam_splash(splash_at, cf.id)
+	var jammed := 0
+	for cell: Vector3i in belt:
+		jammed += 1 if c.world.jam.has(cell) else 0
+	check(Config.JAM_SPREAD == 3 and c.world.jam.has(belt[2]) and not c.world.jam.has(belt[6]) and jammed == 3 + Config.JAM_SPREAD,
+		"the splash reaches 3 and the jam creeps on to 3 more joined to them (%d jammed)" % jammed)
+	check(c.world.jam.has(belt[5]) and c.world.live(belt[5]) == Blocks.STONE and c.world.flip.is_empty(), "the far ones are gummed up like the rest")
+	run(c, Config.JAM_TIME + 0.3)
+	check(c.world.jam.is_empty(), "and it all peels off after %d s" % int(Config.JAM_TIME))
+	end(c)
+	# standard, for the difference
+	var s := new_match()
+	flat_arena(s, ARENA, 12)
+	var sr := arena_rat(s, 0, "builder")
+	var sf := arena_rat(s, 1, "scout", Vector3(-6, 0, 4))
+	var sbelt := rulez_belt(s, sr, 8)
+	sr.position = Vector3(ARENA) + Vector3(8.5, 0, 6.5)
+	s.jam_splash(splash_at, sf.id)
+	check(s.world.jam.size() == 3 and not s.world.jam.has(sbelt[3]), "(the standard jam stops where the splash does)")
+	end(s)
+	# Permanent Clog
+	var p := new_match({"rulez": {"jam_mode": "permanent"}})
+	flat_arena(p, ARENA, 12)
+	var pr := arena_rat(p, 0, "builder")
+	var pf := arena_rat(p, 1, "scout", Vector3(-6, 0, 4))
+	var pbelt := rulez_belt(p, pr, 4)
+	pr.position = Vector3(ARENA) + Vector3(8.5, 0, 6.5)
+	p.jam_splash(splash_at, pf.id)
+	run(p, Config.JAM_TIME * 2.0 + 1.0)
+	check(p.world.jam.size() == 3 and p.world.live(pbelt[0]) == Blocks.STONE, "a Permanent Clog is still there after %d s" % int(Config.JAM_TIME * 2.0))
+	p.wipe_jam(pbelt[0])
+	check(not p.world.jam.has(pbelt[0]) and p.world.jam.has(pbelt[1]) and Blocks.is_conveyor(p.world.live(pbelt[0])), "a teammate's bonk cleans one")
+	var seen := rube_fx(p)
+	p.whiteout_splash(Vector3(pbelt[1]) + Vector3(0.5, 0.5, 0.5), pr.id)
+	check(p.world.jam.is_empty() and seen.has("jam_wipe"), "and White-Out cleans what it reaches")
+	var packed := p.jam_packed()
+	check(packed.is_empty(), "(nothing left to send)")
+	end(p)
+	# Jelly Flip
+	var f := new_match({"rulez": {"jam_mode": "flip"}})
+	flat_arena(f, ARENA, 12)
+	var fr := arena_rat(f, 0, "builder")
+	var ff := arena_rat(f, 1, "scout", Vector3(-6, 0, 4))
+	var fbelt := rulez_belt(f, fr, 3)
+	var spring_on := ARENA + Vector3i(0, -1, 1)
+	fr.position = Vector3(spring_on) + Vector3(0.5, 1.0, 1.6)
+	rube_place(f, fr, "spring", spring_on, Vector3(1, 0, 0))
+	var spring := spring_on + Vector3i(0, 1, 0)
+	fr.position = Vector3(ARENA) + Vector3(8.5, 0, 6.5)
+	var was := f.world.get_cell(fbelt[1])
+	check(Blocks.conveyor_dir(was).x > 0.5 and Blocks.flipped(was) != was and Blocks.conveyor_dir(Blocks.flipped(was)).x < -0.5 and Blocks.flipped(Blocks.SPRING) == Blocks.SPRING
+		and Blocks.flipped(Blocks.PINWHEEL) == Blocks.PINWHEEL_XN and Blocks.flipped(Blocks.ELBOW_ZP) == Blocks.ELBOW_ZN and Blocks.flipped(Blocks.ASPRING_XP) == Blocks.ASPRING_XN
+		and Blocks.flipped(Blocks.FAN_XP) == Blocks.FAN_XP, "belts, elbows, angle springs and pinwheels have a way round; a spring or a fan has none")
+	f.jam_splash(splash_at, ff.id)
+	check(f.world.flip.has(fbelt[0]) and f.world.flip.has(fbelt[1]) and f.world.get_cell(fbelt[1]) == was and f.world.live(fbelt[1]) == Blocks.flipped(was),
+		"a flipped belt is the same block, running the other way")
+	check(f.world.jam.has(spring) and not f.world.flip.has(spring) and f.world.live(spring) == Blocks.STONE, "a spring has no other way to face: it is jammed as usual")
+	var cheese := f.spawn_pickup("cheese", Vector3(fbelt[1]) + Vector3(0.5, 1.2, 0.5), Vector3.ZERO)
+	cheese.lock_t = 99.0
+	var x0 := cheese.pos.x
+	run(f, 0.8)
+	check(cheese.pos.x < x0 - 0.3, "cheese on it rides backwards (%.2f blocks)" % (cheese.pos.x - x0))
+	f.pickups.erase(cheese)
+	var rider := arena_rat(f, 0, "scout")
+	rider.position = Vector3(fbelt[1]) + Vector3(0.5, 1.0, 0.5)
+	rider.vel = Vector3.ZERO
+	var rx := rider.position.x
+	run(f, 0.5)
+	check(rider.position.x < rx - 0.2, "so does a rat (%.2f blocks)" % (rider.position.x - rx))
+	f.remove_rat(rider)
+	# the snapshot carries which jams are flips
+	var copy := new_match()
+	copy.world.set_block(fbelt[1], was)
+	copy.jam_apply(bytes_to_var(var_to_bytes(f.jam_packed())))
+	check(copy.world.flip.has(fbelt[1]) and copy.world.live(fbelt[1]) == Blocks.flipped(was) and copy.world.jam.has(spring) and not copy.world.flip.has(spring), "a client gets the flip with the jam")
+	copy.jam_apply(PackedInt32Array())
+	check(copy.world.jam.is_empty() and copy.world.flip.is_empty(), "(and its end)")
+	end(copy)
+	run(f, Config.JAM_TIME - 1.0)
+	check(not f.world.jam.has(spring) and f.world.flip.has(fbelt[1]), "the spring's jam peels at %d s; the flip goes on" % int(Config.JAM_TIME))
+	run(f, Config.JAM_FLIP_TIME - Config.JAM_TIME + 0.5)
+	check(f.world.jam.is_empty() and f.world.flip.is_empty() and f.world.live(fbelt[1]) == was and is_equal_approx(Config.JAM_FLIP_TIME, 15.0), "after 15 s the belt runs its own way again")
+	f.jam_splash(splash_at, ff.id)
+	f.wipe_jam(fbelt[0])
+	check(not f.world.flip.has(fbelt[0]) and f.world.live(fbelt[0]) == f.world.get_cell(fbelt[0]), "a bonk from its own team turns it back at once")
+	f._break(null, fbelt[1], was)
+	check(not f.world.flip.has(fbelt[1]) and not f.world.jam.has(fbelt[1]), "and a broken one leaves nothing behind")
+	end(f)
+
+
+func test_rulez_physics_anticheat() -> void:
+	## The Movement & Physics rules, and the server's anti-cheat with them:
+	## a 2x bonk under low gravity and a super spring are honest moves.
+	var m := new_match({"rulez": {"gravity": "low", "spring_power": "super", "knockback": "slapstick", "carry": "none"}})
+	flat_arena(m, ARENA, 14)
+	var a := arena_rat(m, 0, "scout", Vector3(-1.2, 0, 0))
+	var b := arena_rat(m, 1, "scout")
+	run(m, 0.4)
+	check(is_equal_approx(b.gravity_scale, Config.LOW_GRAVITY) and is_equal_approx(b.spring_scale, Config.SUPER_SPRING) and is_equal_approx(b.carry_scale, 99.0), "every rat gets the match's physics")
+	a.yaw = -PI * 0.5
+	check(m.try_bonk(a, b), "a bonk lands")
+	var flat := Vector2(b.vel.x, b.vel.z).length()
+	check(is_equal_approx(flat, Config.BONK_PUSH * 2.0) and is_equal_approx(b.vel.y, Config.BONK_POP * 2.0), "2x Slapstick: twice the shove and the pop (%.1f, %.1f)" % [flat, b.vel.y])
+	var ac := AntiCheat.new()
+	ac.log_violations = false
+	var clock := [20000]
+	ac.reset(9, b, clock[0])
+	var bad := ""
+	var far := b.position
+	for i in 420:
+		m.step(DT)
+		if i % 2 == 0:
+			clock[0] += 33
+			var v := ac.check_move(9, b, b.position, clock[0])
+			if v != "" and bad == "":
+				bad = v
+	check(bad == "" and (b.position - far).length() > 6.0, "the server accepts the whole flight, no strikes (%s; it flew %.1f blocks)" % [bad, (b.position - far).length()])
+	# a super spring under low gravity
+	var pad := ARENA + Vector3i(4, -1, 4)
+	m.world.set_block(pad + Vector3i(0, 1, 0), Blocks.SPRING)
+	b.position = Vector3(pad) + Vector3(0.5, 2.6, 0.5)
+	b.vel = Vector3.ZERO
+	b.knock = 0.0
+	ac.reset(9, b, clock[0])
+	bad = ""
+	var top := b.position.y
+	for i in 900:
+		m.step(DT)
+		top = maxf(top, b.position.y)
+		if i % 2 == 0:
+			clock[0] += 33
+			var v := ac.check_move(9, b, b.position, clock[0])
+			if v != "" and bad == "":
+				bad = v
+	check(bad == "" and top - pad.y > 20.0, "a super spring in low gravity is honest too (%s; %.0f blocks up)" % [bad, top - pad.y])
+	# a blast is scaled the same way
+	b.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	b.vel = Vector3.ZERO
+	m.blast(Vector3(ARENA) + Vector3(-1.5, 0.5, 0.5), 2.0, 0)
+	check(b.vel.length() > 9.0 * 1.6, "a blast throws twice as hard too (%.1f)" % b.vel.length())
+	# Carry Slowdown
+	b.carried = 2
+	var none := b.move_speed()
+	b.carried = 0
+	check(is_equal_approx(none, b.move_speed()), "Carry Slowdown None: cheese costs no speed")
+	end(m)
+	var speeds := {}
+	for level: String in ["brutal", "standard", "light"]:
+		var cm := new_match({"rulez": {"carry": level}})
+		var cr := cm.spawn_rat(0, "scout", false)
+		cr.carried = 1
+		speeds[level] = cr.move_speed()
+		cr.carried = 0
+		speeds["empty"] = cr.move_speed()
+		end(cm)
+	check(float(speeds["brutal"]) < float(speeds["standard"]) and float(speeds["standard"]) < float(speeds["light"]) and float(speeds["light"]) < float(speeds["empty"])
+		and is_equal_approx(float(speeds["standard"]), float(speeds["empty"]) * float(Config.CARRY_SPEED[1])), "Brutal < Standard < Light < empty paws (%s)" % str(speeds))
+	# Gravity and Spring Power levels
+	var plain := new_match()
+	flat_arena(plain, ARENA, 6)
+	var base_jump := jump_height(plain)
+	end(plain)
+	var heavy := new_match({"rulez": {"gravity": "heavy", "spring_power": "strong"}})
+	flat_arena(heavy, ARENA, 6)
+	var heavy_jump := jump_height(heavy)
+	check(is_equal_approx(heavy.gravity(), 1.3) and heavy_jump < base_jump * 0.9 and is_equal_approx(heavy.spring_scale() * heavy.spring_scale(), 1.5) and not heavy.has_mutator("low_gravity") and not heavy.has_mutator("super_springs"),
+		"Heavy gravity: lower jumps (%.2f vs %.2f); 1.5x springs throw 1.5 times as high" % [heavy_jump, base_jump])
+	var hr := arena_rat(heavy, 0, "scout")
+	for i in 20:
+		hr.step(DT)
+	var hac := AntiCheat.new()
+	hac.log_violations = false
+	var t := 30000
+	hac.reset(4, hr, t)
+	hr.jump_pressed = true
+	bad = ""
+	for i in 200:
+		hr.step(DT)
+		hr.jump_pressed = false
+		if i % 2 == 0:
+			t += 33
+			var v := hac.check_move(4, hr, hr.position, t)
+			if v != "" and bad == "":
+				bad = v
+	check(bad == "", "and a heavy jump passes the server's checks (%s)" % bad)
+	end(heavy)
+	# the timers
+	var tm := new_match({"mode": "race", "rulez": {"setup_phase": 45, "moon_interval": 30, "event_freq": "chill", "moon_cheese": true}})
+	check(tm.setup_phase.enabled() and is_equal_approx(tm.setup_phase.left, 45.0) and is_equal_approx(tm.setup_scout_at(), 18.0) and is_equal_approx(tm.moon_every(), 30.0) and is_equal_approx(tm.event_gap(), 1.5),
+		"a 45 s Setup Phase (Scouts cross at 18 s), Moon Cheese every 30 s, events 1.5x apart")
+	end(tm)
+
+
+func test_rulez_sync() -> void:
+	## Online: the host's rules reach every player whole (in the welcome's
+	## settings), and in the lobby everyone sees what is about to be played,
+	## also when the host changes it there.
+	var rules := {"gravity": "low", "knockback": "strong", "workshop_sale": "clearance", "jam_mode": "contagious", "dog_sniff": true, "start_scrap": 30}
+	var host := new_match({"rulez": rules, "team_size": 1})
+	var wire: Dictionary = bytes_to_var(var_to_bytes(host.settings))
+	(wire["rulez"] as Dictionary)["made_up_rule"] = "anything"
+	(wire["rulez"] as Dictionary)["spring_power"] = 12345
+	var guest := Match.new()
+	guest.auto_step = false
+	add_child(guest)
+	guest.setup(wire, false, true)
+	check(guest.rulez == host.rulez and guest.mutators == host.mutators and Rulez.overrides(guest.rulez).size() == rules.size() + 1, "a player's game has the host's rules, every one (junk on the wire is dropped): %s / %s / %s / %s" % [str(Rulez.overrides(guest.rulez)), str(Rulez.overrides(host.rulez)), str(guest.mutators), str(host.mutators)])
+	var hr := host.spawn_rat(0, "scout", false)
+	var gr := guest.spawn_rat(0, "scout", false)
+	check(is_equal_approx(gr.gravity_scale, hr.gravity_scale) and is_equal_approx(gr.gravity_scale, Config.LOW_GRAVITY) and guest.price(gr, "spring") == host.price(hr, "spring")
+		and is_equal_approx(guest.knockback(), 1.5), "so its own rat moves, and its workshop prices, by them")
+	end(guest)
+	end(host)
+	# the lobby
+	var next := {"mode": "scrap", "rulez": Rulez.official("jam_factory")["overrides"], "team": 0, "class": "digger"}
+	var ls := Match.lobby_settings(next)
+	check(ls["next_mode"] == "scrap" and Rulez.clean(ls["next_rulez"]) == Rulez.clean(next["rulez"]), "the lobby's settings carry the next match's mode and Rulez")
+	var lobby := new_match(ls)
+	check(lobby.lobby and lobby.rulez == Rulez.defaults() and lobby.next_name == "Jam Factory" and lobby.next_mode == "scrap" and lobby.next_rulez_text().begins_with("RULEZ: Jam Factory")
+		and lobby.next_rulez_text().contains("Free Gizmos"), "the playground itself plays the defaults, and says what comes next: %s" % lobby.next_rulez_text())
+	var ns := NetServer.new()
+	ns.m = lobby
+	var snap: Dictionary = ns._snapshot()
+	check(snap.has("rz") and Rulez.clean(snap["rz"][0]) == Rulez.clean(next["rulez"]) and snap["rz"][1] == "scrap", "it goes out in the snapshot")
+	var rep := Match.new()
+	rep.auto_step = false
+	add_child(rep)
+	rep.setup(bytes_to_var(var_to_bytes(lobby.settings)), false, true)
+	check(rep.next_name == "Jam Factory" and rep.next_rulez == lobby.next_rulez, "a guest who joins has it from the welcome")
+	for i in 40:
+		snap = ns._snapshot()
+	check(not snap.has("rz"), "(unchanged, it is not sent over and over)")
+	# the host changes the Rulez in the lobby
+	lobby.set_next_rulez(Rulez.clean({"gravity": "low", "meteors": true}))
+	snap = ns._snapshot()
+	check(snap.has("rz") and lobby.next_name == "" and lobby.next_rulez_text().begins_with("RULEZ: Custom") and lobby.settings["next_rulez"] == lobby.next_rulez, "a change goes out at once: %s" % lobby.next_rulez_text())
+	var nc := NetClient.new(rep, {"rat": -99, "snap": bytes_to_var(var_to_bytes(snap)), "world": lobby.world.snapshot(), "private": {}})
+	check(rep.next_rulez == {"gravity": "low", "meteors": true} and rep.next_rulez_text() == lobby.next_rulez_text(), "and every guest's banner follows: %s" % rep.next_rulez_text())
+	rep.set_next_rulez({"gravity": "upside down", "hax": true})
+	check(rep.next_rulez.is_empty(), "(nonsense from the wire is just the defaults)")
+	check(nc != null, "(client built)")
+	ns.free()
+	end(rep)
+	end(lobby)
+	check(Net.PROTOCOL >= 35, "the wire version moved on (%d)" % Net.PROTOCOL)
+
+
+func test_rulez_panel() -> void:
+	## The Rulez screen: five tabs, a row for every rule, presets that apply,
+	## save and delete, and the MODIFIED badge. Game Setup opens it from one
+	## button where the Extras and Modifiers drop-downs were.
+	var dir := rulez_tmp_dir("panel")
+	var panel := RulezPanel.new()
+	panel.presets_dir = dir
+	panel.rulez = Rulez.defaults()
+	add_child(panel)
+	var done: Array = []
+	panel.closed.connect(func(r: Dictionary) -> void: done.append(r))
+	check(panel.tab == "presets" and panel._tabs.size() == 5 and RulezPanel.WIDTH <= 1200.0 and RulezPanel.HEIGHT <= UiKit.MENU_SIZE.y, "five tabs, Presets first, inside a 1280x720 screen")
+	check(panel._badge.text == "Standard Burrow" and panel.find_child("Apply", true, false) != null and panel.find_child("Save", true, false) != null and panel.find_child("Reset", true, false) != null
+		and panel.find_child("Delete", true, false) == null, "the Presets page: Apply, Save Current as Preset..., Reset to Standard (no Delete on an official preset)")
+	var listed := 0
+	for p: Dictionary in Rulez.OFFICIAL:
+		listed += 1 if panel.find_child("Preset_" + ("official:" + String(p["id"])).validate_node_name(), true, false) != null else 0
+	check(listed == 6, "the six official presets are listed")
+	for tab: String in Rulez.TABS:
+		if tab == "presets":
+			continue
+		panel.show_tab(tab)
+		var rows := 0
+		for id: String in Rulez.ids(tab):
+			var row := panel._body.find_child("Rule_" + id, true, false)
+			rows += 1 if row != null and row.find_child("Pick", true, false) != null else 0
+		check(panel.tab == tab and rows == Rulez.ids(tab).size() and (panel._tabs[tab] as Button).button_pressed, "%s: a row with a control for each of its %d rules" % [tab, rows])
+	# dark ink on light paper
+	var light_text := 0
+	for l: Node in panel.find_children("*", "Label", true, false):
+		var col := (l as Label).get_theme_color("font_color")
+		light_text += 1 if col.get_luminance() > 0.6 else 0
+	check(light_text == 0, "no light-on-dark text (%d light labels)" % light_text)
+	# changing a rule
+	panel.show_tab("gizmos")
+	var strip := panel._body.find_child("Rule_workshop_sale", true, false).find_child("Pick", true, false)
+	var free_btn: Button = null
+	for b in strip.get_children():
+		if (b as Button).get_meta("value") == "free":
+			free_btn = b
+	check(strip.get_child_count() == 4 and free_btn != null, "Workshop Sale offers its four levels")
+	free_btn.pressed.emit()
+	check(panel.rulez["workshop_sale"] == "free" and panel._badge.text == "MODIFIED" and Rulez.is_modified(panel.rulez), "picking one changes the rule and the badge says MODIFIED")
+	var slide := panel._body.find_child("Rule_start_scrap", true, false).find_child("Pick", true, false) as HSlider
+	slide.value = 120
+	check(int(panel.rulez["start_scrap"]) == 120 and is_equal_approx(slide.max_value, 300.0) and is_equal_approx(slide.min_value, 0.0), "Starting Scrap is a 0-300 slider")
+	panel.show_tab("world")
+	(panel._body.find_child("Rule_map_cheese", true, false).find_child("Pick", true, false) as CheckBox).button_pressed = false
+	check(panel.rulez["map_cheese"] == false and panel.rulez["moon_cheese"] == true, "Cheese in Ground off: a Moon-Cheese-only game")
+	(panel._body.find_child("Rule_moon_cheese", true, false).find_child("Pick", true, false) as CheckBox).button_pressed = false
+	check(panel.rulez["moon_cheese"] == false and panel.rulez["map_cheese"] == true
+		and (panel._body.find_child("Rule_map_cheese", true, false).find_child("Pick", true, false) as CheckBox).button_pressed, "Moon Cheese off as well: the ground cheese ticks itself back on")
+	# the bumpers and Q / E switch tabs, X / R resets
+	var rb := InputEventJoypadButton.new()
+	rb.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	rb.pressed = true
+	panel._input(rb)
+	check(panel.tab == "extras", "RB goes to the next tab")
+	panel._input(rb)
+	check(panel.tab == "presets", "and round to the first")
+	var lb := InputEventJoypadButton.new()
+	lb.button_index = JOY_BUTTON_LEFT_SHOULDER
+	lb.pressed = true
+	panel._input(lb)
+	check(panel.tab == "extras", "LB goes back")
+	var key := InputEventKey.new()
+	key.keycode = KEY_E
+	key.pressed = true
+	panel._input(key)
+	check(panel.tab == "presets", "E does what RB does")
+	# presets: apply, save (with a second press to overwrite), delete (with a second press)
+	panel.apply_preset("official:kitchen_chaos")
+	check(panel.rulez == Rulez.clean(Rulez.official("kitchen_chaos")["overrides"]) and panel._badge.text == "Kitchen Chaos", "Apply Preset sets every rule; the badge is its name")
+	panel.set_rule("event_freq", "chill")
+	check(panel._badge.text == "MODIFIED", "one tweak and it is MODIFIED again")
+	check(panel.save_preset("", "") != "" and Rulez.load_presets(dir).is_empty(), "a preset needs a name")
+	panel.save_preset("Calm Kitchen", "less shouting")
+	var saved := Rulez.load_presets(dir)
+	check(saved.size() == 1 and saved[0]["name"] == "Calm Kitchen" and saved[0]["description"] == "less shouting" and Rulez.clean(saved[0]["overrides"]) == panel.rulez
+		and panel._badge.text == "Calm Kitchen" and panel.find_child("Delete", true, false) != null, "Save Current as Preset writes it; it is listed, with a Delete button")
+	panel.set_rule("gravity", "heavy")
+	panel.save_preset("calm kitchen", "")
+	check(Rulez.clean(Rulez.load_presets(dir)[0]["overrides"])["gravity"] == "low" and panel._note_text.contains("already saved"), "the same name asks before it replaces the file")
+	panel.save_preset("calm kitchen", "")
+	check(Rulez.load_presets(dir).size() == 1 and Rulez.clean(Rulez.load_presets(dir)[0]["overrides"])["gravity"] == "heavy", "saving again replaces it")
+	var custom_name := String(Rulez.load_presets(dir)[0]["name"])
+	panel.delete_preset(custom_name)
+	check(Rulez.load_presets(dir).size() == 1, "Delete asks first")
+	panel.delete_preset(custom_name)
+	check(Rulez.load_presets(dir).is_empty() and panel.find_child("Delete", true, false) == null, "and deletes on the second press")
+	var x := InputEventJoypadButton.new()
+	x.button_index = JOY_BUTTON_X
+	x.pressed = true
+	panel._input(x)
+	check(not Rulez.is_modified(panel.rulez) and panel._badge.text == "Standard Burrow", "X resets to Standard")
+	panel.set_rule("knockback", "slapstick")
+	panel.close()
+	check(done.size() == 1 and done[0]["knockback"] == "slapstick" and done[0].size() == Rulez.DEFS.size(), "Done hands the whole rule set back")
+	remove_child(panel)
+	panel.free()
+	rulez_rm_dir(dir)
+	# Game Setup: one Rulez button where Extras and Modifiers were
+	var keep_rulez: Variant = Config.get_value("rulez")
+	var keep_saved: Variant = Config.get_value("rulez_saved")
+	var menu := MainMenu.new()
+	add_child(menu)
+	for mode: String in ["race", "menagerie"]:
+		menu._mode = mode
+		menu._rulez = Rulez.clean({"workshop_sale": "free"})
+		menu._setup_page()
+		var btn := menu._page.find_child("RulezButton", true, false) as Button
+		var word := menu._page.find_child("RulezBadge", true, false)
+		var words: Array[String] = []
+		for l: Node in menu._page.find_children("*", "Label", true, false):
+			words.append((l as Label).text)
+		check(btn != null and word != null and (word.find_child("Word", true, false) as Label).text == "MODIFIED" and words.has("Rulez") and not words.has("Extras") and not words.has("Modifiers")
+			and menu._page.find_children("*", "MenuButton", true, false).is_empty() and menu._page.find_child("StartScrap", true, false) == null,
+			"%s setup: a Rulez button with a MODIFIED badge; no Extras or Modifiers drop-downs" % mode)
+	menu._rulez = Rulez.clean(Rulez.official("jam_factory")["overrides"])
+	menu._mode = "race"
+	menu._setup_page()
+	check((menu._page.find_child("RulezBadge", true, false).find_child("Word", true, false) as Label).text == "Jam Factory", "the badge names an official preset")
+	menu.open_rulez()
+	check(menu._rulez_panel != null and not menu.board.visible and menu._rulez_panel.rulez == menu._rulez, "the button opens the Rulez screen over the page")
+	menu._rulez_panel.set_rule("gravity", "low")
+	menu._rulez_panel.close()
+	check(menu._rulez_panel == null and menu.board.visible and menu._rulez["gravity"] == "low" and menu._page.find_child("RulezButton", true, false) != null
+		and Config.get_value("rulez") == Rulez.overrides(menu._rulez), "Done brings the page back with the new rules, remembered")
+	var started: Array = []
+	menu.start_requested.connect(func(s: Dictionary) -> void: started.append(s))
+	menu._start_race()
+	check(started.size() == 1 and started[0]["rulez"] == Rulez.overrides(menu._rulez) and not started[0].has("mutators") and not started[0].has("moon_cheese"),
+		"the match starts with \"rulez\": only what differs from standard")
+	remove_child(menu)
+	menu.free()
+	Config.set_value("rulez", keep_rulez)
+	Config.set_value("rulez_saved", keep_saved)
+

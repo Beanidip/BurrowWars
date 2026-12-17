@@ -6,6 +6,7 @@ extends Node
 signal exit_requested
 signal rematch_requested(to_lobby: bool)
 signal start_requested          # the host ends the lobby: start the match
+signal rulez_changed(rulez: Dictionary)   # the host changed the next match's Rulez in the lobby
 
 var settings: Dictionary = {}
 var net_info: Dictionary = {}   # online client: the server's welcome
@@ -486,6 +487,7 @@ func _ready() -> void:
 	hud.exit_requested.connect(func() -> void: exit_requested.emit())
 	hud.rematch_requested.connect(func(to_lobby: bool) -> void: rematch_requested.emit(to_lobby))
 	hud.start_requested.connect(func() -> void: start_requested.emit())
+	hud.rulez_changed.connect(func(r: Dictionary) -> void: rulez_changed.emit(r))
 	m.won.connect(_celebrate)
 	if bool(settings.get("tutorial", false)) and not online_client:
 		var guide := TutorialGuide.new()

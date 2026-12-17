@@ -252,7 +252,7 @@ in the Menagerie the colony vault is the only base. Numbers: `Config.EXPRESS_*`.
 
 ## Celestial Moon Cheese
 
-On by default in **Cheese Race** and **Scrap Race** (untick it under Game Setup > Modifiers, which remembers the choice; never in Capture the
+On by default in **Cheese Race** and **Scrap Race** (untick it under Game Setup > Rulez > World & Cheese, which remembers the choice; never in Capture the
 Cheese, the Menagerie or Free Build). Sizzling cheese falls from the sky like a meteor - no blast, just a
 3 s golden landing ring, a whistle, a starry streak and `CELESTIAL MOON CHEESE INBOUND!`.
 
@@ -307,9 +307,87 @@ slowly, and **Low Gravity** halves the sink. Other players see the plane held ov
 (flying when it glides); closed, it's put away.
 Numbers: `Config.GLIDER_*`.
 
-## Extras (match options)
+## Rulez (the rules of a match)
 
-The setup page's **Extras** drop-down is a checklist of twists for a Cheese Race or a Scrap
+Game Setup has one **Rulez** button (where the Extras and Modifiers drop-downs, the two cheese ticks and
+the starting-scrap slider used to be). Beside it a sticky note names the active preset, or says
+**MODIFIED** when the rules are nobody's preset; a line under it lists what differs from standard.
+The button opens a manila folder with five tabs (LB / RB or Q / E switch tabs, X or R resets to
+standard, B or Esc is Done):
+
+| Tab | Rules (default first where it is a choice) |
+|---|---|
+| **Presets** | The six official presets and your saved ones, each with a blurb and what it changes. Apply Preset, Save Current as Preset... (name and an optional note), Delete (your own only; press twice), Reset to Standard |
+| **Gizmos & Economy** | Starting Scrap (0-300, 6) - Scrap Multiplier (1x / 2x / 3x) - Workshop Sale (Standard 100% / Half-Off 50% / Clearance Bin 25% / Free Gizmos) - Gizmo Durability (Standard 12 / Fragile 1 hit / Tough 24 / Indestructible) - Enemy-Break Scrap Refund (on) - Grape Jam Mode (Standard 10 s / Contagious / Permanent Clog / Jelly Flip) - Cheap Grape Jam (off) - Abandoned Gizmos (off) |
+| **Movement & Physics** | Gravity (1.0x / 0.4x Low / 1.3x Heavy) - Spring Power (1.0x / 1.5x / 3.0x Super) - Carry Slowdown (Standard / Brutal / Light / None) - Bonk & Blast Knockback (1.0x / 1.5x / 2.0x Slapstick) |
+| **World & Cheese** | Terrain Durability (Standard / Paper-Thin Walls / Fragile World) - Cheese in Ground (on) - Celestial Moon Cheese (on) and its Drop Interval (60 s / 30 / 45 / 90) - Setup Phase (Off / 45 s / 75 s) - Class Roulette, Cheese Rush, Underdog, TNT Madness, Cheese Rain (all off) |
+| **Extras** | Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak, Cat Attack, Paper Shredder Blizzard, Dog Sniff (all off) - Event Frequency (Normal / Chill 1.5x gaps / Chaos 0.6x gaps) |
+
+What the new levels do:
+
+- **Workshop Sale.** Every Workshop price times 1, 0.5 or 0.25 (never under 1 scrap; a Builder's or
+  Saboteur's own discount and TNT Madness still apply first). **Free Gizmos:** the cheese-moving
+  gizmos (springs, angle and wall springs, conveyors, highways, elbows, pinwheels, fans, grabbers,
+  sticky hands, catapults, zip-lines, printers, ladders: `Match.FREE_ITEMS`) cost 0, everything else
+  keeps its price, and each rat keeps at most **15** of them standing: placing a 16th pops that rat's
+  oldest with a soft paper pop (nothing is handed back). Zip-lines and printers keep their own limits
+  and don't count toward the 15.
+- **Gizmo Durability.** Hits the other team needs: 1, 12, 24, or it can't (Indestructible also shrugs
+  off blasts and siege machines). Reinforcing Tape still doubles it. The builder's own team always
+  takes a gizmo back at the usual speed.
+- **Enemy-Break Scrap Refund.** On: the builder is paid what the gizmo cost *in this match* (so half
+  under Half-Off, nothing when it was free). Off: nothing.
+- **Grape Jam Mode.** *Contagious:* after the splash, the jam creeps on to 3 more gizmos joined to
+  the ones it hit. *Permanent Clog:* no timer; it stays until a teammate bonks the gizmo clean or
+  splashes it with White-Out. *Jelly Flip:* belts, elbows, angle springs and pinwheels run backwards
+  for 15 s (a gizmo with no direction to reverse, like a plain spring or a fan, gets the standard
+  10 s jam). **Cheap Grape Jam** makes a jar cost 2 scrap.
+- **Gravity / Spring Power / Knockback.** Multipliers for every rat, pickup, TNT, cannonball and
+  wrecking ball; the server's movement checks follow the same numbers, so honest players are not
+  corrected.
+- **Carry Slowdown.** *Brutal* slows a carrier a quarter more, *Light* much less, *None* not at all.
+- **Paper-Thin Walls.** Every block takes half its hits (at least 1); bases and bedrock still can't
+  be dug.
+- **Setup Phase 45 s / 75 s.** The same phase, shorter or full length; Scouts cross the wall 40% of
+  the way in (18 s / 30 s).
+- **Event Frequency.** Stretches or shrinks the random gaps between meteors, cat paws, blizzards,
+  dog sniffs, mushrooms and cheese rain. Lava Rise and Flash Freeze keep their own timetable.
+
+**Official presets** (read-only):
+
+| Preset | What it changes |
+|---|---|
+| Standard Burrow | Nothing |
+| Jam Factory | Free Gizmos (15 each), Indestructible gizmos, Jelly Flip jam, Grape Jam at 2 scrap, Moon Cheese on |
+| Express Engineers | No cheese in the ground, Moon Cheese every 45 s, Abandoned Gizmos, Half-Off |
+| Paper-Thin Siege | Paper-Thin Walls, TNT Madness, 75 s Setup Phase, Half-Off |
+| Kitchen Chaos | Low gravity, Super springs, 2.0x knockback, Cat Attack, Dog Sniff and Paper Shredder Blizzard on Chaos |
+| Clearance Bin | Clearance Bin prices, 3x scrap, 50 starting scrap |
+
+**Saved presets** are small JSON files in `user://rule_presets/<name>.json` holding
+`{ name, description, version, overrides }`, where `overrides` is only what differs from standard, so
+an old file keeps working when rules are added. Saving a name that exists asks for a second press to
+replace it; a broken file is skipped. The last rules you played are remembered.
+
+**Where the Rulez apply.** Cheese Race, Scrap Race, Capture the Cheese and the Menagerie. Free Build,
+the tutorial and the lobby playground always play standard rules. Starting Scrap at its default (6)
+means "the mode's own": the Menagerie then starts with 50. Some cheese always exists: turning both
+Cheese in Ground and Moon Cheese off turns the other back on.
+
+**Online.** The host's rules travel to every player when they join, so everyone's game uses the same
+numbers. In the lobby a line under the banner reads `RULEZ: <preset or Custom> - <what differs>`; the
+host can change the rules there from the pause menu (**Rulez**), and everyone's line follows. A
+match opens with the same line as a note. Dedicated servers take `--rulez "<preset name or id>"`,
+with `--mutators`, `--no-moon`, `--no-map-cheese` and `--start-scrap` applied on top.
+
+Code: `scripts/match/rulez.gd` (`Rulez.DEFS`, `Rulez.OFFICIAL`), `scripts/ui/rulez_panel.gd`;
+numbers in `Config` (`FREE_GIZMO_CAP`, `SALE_PRICE`, `GIZMO_DURABILITY`, `JAM_SPREAD`,
+`JAM_FLIP_TIME`, `JAM_CHEAP_PRICE`, `GRAVITY_RULE`, `SPRING_RULE`, `CARRY_RULE`, `KNOCKBACK_RULE`,
+`PAPER_THIN`, `EVENT_FREQ`, `SETUP_SCOUT_SHARE`).
+
+## Extras (match events)
+
+The **Extras** tab of the Rulez folder is a checklist of twists for a Cheese Race or a Scrap
 Race (bot games and hosted games; dedicated servers use `--mutators meteors`). Tick any number;
 the choice is remembered. Free Build and the playground ignore them.
 
@@ -363,8 +441,9 @@ Cheese). Numbers are in `config.gd` (`BLIZZARD_*`, `PAPERCLIP_CHANCE`, `SNIFF_*`
 
 ## Modifiers (match options)
 
-A second drop-down, **Modifiers**, changes the rules for the whole match (same places as Extras;
-`--mutators` takes these ids too):
+These rule changes are in the Rulez folder too (most as ticks on the **World & Cheese** tab; Super
+Springs, Low Gravity, Scrap Rush and Fragile World are levels of Spring Power, Gravity, Scrap
+Multiplier and Terrain Durability). Their old ids still work in `--mutators` and in old settings:
 
 | Modifier | Id | What it does |
 |---|---|---|
@@ -403,7 +482,8 @@ The server's movement checks allow for Low Gravity and Super Springs, so honest 
 corrected. Numbers: `Config.SUPER_SPRING`, `LOW_GRAVITY`, `TNT_MADNESS_PRICE`, `ROULETTE_EVERY`,
 `SCRAP_RUSH`, `CHEESE_RAIN_*`.
 
-To add another: a new id in `scripts/match/mutators.gd`, then `m.has_mutator(id)` where it acts.
+To add another rule: a row in `Rulez.DEFS` (`scripts/match/rulez.gd`), then read `m.rulez[id]` where it
+acts (DEV_GUIDE 5.4).
 
 ## Core numbers
 

@@ -132,6 +132,9 @@ func on_snap(s: Dictionary) -> void:
 		m.bell_cd = [0.0, 0.0]
 	if m.lobby:
 		m.infinite_next = bool(s.get("ix", false))
+		var rz: Variant = s.get("rz")
+		if rz is Array and (rz as Array).size() == 2 and rz[0] is Dictionary:
+			m.set_next_rulez(rz[0], String(rz[1]))   # (cleaned there: nothing off the wire is trusted)
 	var va: Variant = s.get("va")
 	if va is Array and (va as Array).size() == 2:
 		m.vault[0] = int(va[0])

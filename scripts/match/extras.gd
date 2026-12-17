@@ -94,10 +94,10 @@ func step(dt: float) -> void:
 			m.toast.emit("CHEESE RUSH! For %d s every cheese banked counts double." % int(Config.RUSH_TIME), -1)
 	if on("cheese_rain") and not m.over:
 		if _rain_next < 0.0:
-			_rain_next = _rng.randf_range(Config.CHEESE_RAIN_MIN, Config.CHEESE_RAIN_MAX)
+			_rain_next = _rng.randf_range(Config.CHEESE_RAIN_MIN, Config.CHEESE_RAIN_MAX) * m.event_gap()
 		_rain_next -= dt
 		if _rain_next <= 0.0:
-			_rain_next = _rng.randf_range(Config.CHEESE_RAIN_MIN, Config.CHEESE_RAIN_MAX)
+			_rain_next = _rng.randf_range(Config.CHEESE_RAIN_MIN, Config.CHEESE_RAIN_MAX) * m.event_gap()
 			rain_cheese()
 
 
@@ -282,7 +282,7 @@ func _fungus_step(dt: float) -> void:
 	if not m.over and mushrooms < Config.FUNGUS_MAX:
 		_fungus_next -= dt
 		if _fungus_next <= 0.0:
-			_fungus_next = _rng.randf_range(Config.FUNGUS_GAP_MIN, Config.FUNGUS_GAP_MAX)
+			_fungus_next = _rng.randf_range(Config.FUNGUS_GAP_MIN, Config.FUNGUS_GAP_MAX) * m.event_gap()
 			grow_mushroom()
 	for i in range(_growing.size() - 1, -1, -1):
 		var g: Array = _growing[i]

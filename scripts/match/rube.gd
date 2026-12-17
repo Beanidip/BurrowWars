@@ -667,7 +667,7 @@ static func on_clip(cell: Vector3i, p: Vector3) -> bool:
 
 func clip_launch(dir: Vector3i) -> Vector3:
 	## The catapult's throw: steep, up and a little forward.
-	var up := Config.CLIP_UP * (Config.SUPER_SPRING if m.has_mutator("super_springs") else 1.0)
+	var up := Config.CLIP_UP * m.spring_scale()
 	return Vector3(dir) * Config.CLIP_OUT + Vector3(0, up, 0)
 
 

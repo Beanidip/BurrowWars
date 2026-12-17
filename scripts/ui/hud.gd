@@ -8,6 +8,7 @@ extends CanvasLayer
 signal exit_requested
 signal rematch_requested(to_lobby: bool)   # the results screen: the next game (or the host: back to the lobby)
 signal start_requested       # the host pressed Start in the lobby
+signal rulez_changed(rulez: Dictionary)   # the host changed the next match's Rulez in the lobby (every rule)
 
 const MAT_SHORT := ["Dirt", "Stone", "Ice", "Obsid."]
 
@@ -33,6 +34,7 @@ var _mult: Label                    # the match info the Esc menu shows (not on 
 var _mm_clock: Label   # (Menagerie) the day or night and its time left: the ribbon's middle
 var _mult2: Label
 var _lobby_banner: Label
+var _lobby_rulez: Label            # the lobby: the next match's Rulez, for everyone waiting
 var _setup_banner: Label          # the Setup Phase: time left and what's allowed
 var _setup_banner_box: Control
 var _countdown: Label             # ...and its last ten seconds, big
@@ -246,14 +248,11 @@ func _ready() -> void:
 		_push_toast("SCRAP RACE: mine scrap and bank it at home. First to %d!" % m.goal, UiKit.AMBER)
 	else:
 		_push_toast("CHEESE RACE: dig up cheese and carry it home. First to %d!" % m.goal, UiKit.AMBER)
-	var mods: Array[String] = []
-	for id: String in Mutators.LIST:
-		if m.has_mutator(id) and not m.free_mode and id != "setup_phase":   # (setup has its own note)
-			mods.append(String(Mutators.NAMES[id]))
-	if not mods.is_empty():
-		_push_toast("MODIFIERS: " + ", ".join(mods), Color(0.75, 0.9, 1.0))
+	if not m.free_mode and Rulez.is_modified(m.rulez):
+		var preset := Rulez.preset_name(m.rulez)
+		_push_toast("RULEZ: %s%s" % [preset + " - " if preset != "" else "", Rulez.summary(m.rulez, 5)], Color(0.75, 0.9, 1.0))
 	if m.setup_phase.enabled():
-		_push_toast("SETUP PHASE: %d s to build behind the wall. No cheese yet." % int(Config.SETUP_TIME), Color(0.85, 0.87, 0.92))
+		_push_toast("SETUP PHASE: %d s to build behind the wall. No cheese yet." % int(m.setup_time()), Color(0.85, 0.87, 0.92))
 	if m.infinite:
 		_push_toast("CHEAT CODE: infinite scrap, materials and gadgets for everyone this match!", Color(1.0, 0.85, 0.3))
 
@@ -370,7 +369,15 @@ func _build_top() -> void:
 		banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_lobby_banner = UiKit.heading("", 21)
 		_lobby_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		banner.add_child(_lobby_banner)
+		_lobby_rulez = UiKit.label("", 15, UiKit.INK_MUTED)
+		_lobby_rulez.name = "LobbyRulez"
+		_lobby_rulez.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var lines := VBoxContainer.new()
+		lines.add_theme_constant_override("separation", 0)
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_child(_lobby_banner)
+		lines.add_child(_lobby_rulez)
+		banner.add_child(lines)
 		_root.add_child(banner)
 		UiKit.tape(banner, Vector2(0.5, 0.0), Vector2(70, 22), 2.0)
 	if m.setup_phase.enabled():
@@ -1408,8 +1415,37 @@ func setup_text() -> String:
 	var t := ceili(m.setup_phase.left)
 	var clock := "%d:%02d" % [t / 60, t % 60]
 	var scouts := "Scouts can cross now!" if m.setup_phase.scouts_cross() \
-		else "Scouts cross in %d s" % ceili(Config.SETUP_SCOUT_AT - m.setup_phase.elapsed())
+		else "Scouts cross in %d s" % ceili(m.setup_scout_at() - m.setup_phase.elapsed())
 	return "SETUP  %s  -  build on your side  -  %s" % [clock, scouts]
+
+
+func lobby_rulez_text() -> String:
+	## The lobby banner's second line: what everyone waiting is about to play.
+	var names := {"race": "Cheese Race", "scrap": "Scrap Race", CaptureSystem.MODE: "Capture the Cheese", "menagerie": "Menagerie"}
+	var text := m.next_rulez_text()
+	return "%s  -  %s" % [names[m.next_mode], text] if names.has(m.next_mode) else text
+
+
+func open_rulez() -> void:
+	## (the host, in the lobby) The Rulez screen over the playground: what it
+	## hands back becomes the next match's rules, for everyone at once.
+	if not m.lobby or m.replica or m.lobby_left >= 0.0:
+		return
+	close_dialog(false)
+	var panel := RulezPanel.new()
+	panel.rulez = Rulez.clean(m.next_rulez)
+	panel.mode = m.next_mode if m.next_mode != "" else "race"
+	panel.closed.connect(func(r: Dictionary) -> void:
+		_dialog = null   # (it frees itself)
+		close_dialog()
+		m.set_next_rulez(r)
+		rulez_changed.emit(r))
+	_root.add_child(panel)
+	_dialog = panel
+	_dialog_kind = "rulez"
+	ctl.ui_open = true
+	ctl.cancel_holds()
+	_capture(false)
 
 
 func lobby_text() -> String:
@@ -1461,6 +1497,9 @@ func _process_body(_delta: float) -> void:
 		ctl.ui_open = false
 	if _lobby_banner != null:
 		_lobby_banner.text = lobby_text()
+		var rz := lobby_rulez_text()
+		if _lobby_rulez.text != rz:
+			_lobby_rulez.text = rz
 	if _setup_banner != null:
 		_setup_banner_box.visible = m.setup_phase.active
 		_setup_banner.text = setup_text()
@@ -3308,6 +3347,9 @@ func _fill_pause(v: VBoxContainer) -> void:
 		acts.add_child(UiKit.button("Start the match", func() -> void:
 			close_dialog()
 			start_requested.emit(), Vector2(170, 40)))
+		var rz := UiKit.button("Rulez", open_rulez, Vector2(120, 40))
+		rz.name = "LobbyRulezButton"
+		acts.add_child(rz)
 	if not m.lobby:
 		var respawn := UiKit.button("Respawn at base", func() -> void: pass, Vector2(170, 40))
 		respawn.pressed.connect(pause_respawn.bind(respawn))

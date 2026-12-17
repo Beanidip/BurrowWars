@@ -66,7 +66,7 @@ func step(dt: float) -> void:
 	elif on("dog_sniff"):
 		_sniff_next -= dt
 		if _sniff_next <= 0.0:
-			_sniff_next = _rng.randf_range(Config.SNIFF_GAP_MIN, Config.SNIFF_GAP_MAX)
+			_sniff_next = _rng.randf_range(Config.SNIFF_GAP_MIN, Config.SNIFF_GAP_MAX) * m.event_gap()
 			var at := pick_spot()
 			if at != Vector3.INF:
 				sniff(at)
@@ -93,7 +93,7 @@ func _blizzard_step(dt: float) -> void:
 		return
 	_bliz_next -= dt
 	if _bliz_next <= 0.0:
-		_bliz_next = _rng.randf_range(Config.BLIZZARD_GAP_MIN, Config.BLIZZARD_GAP_MAX)
+		_bliz_next = _rng.randf_range(Config.BLIZZARD_GAP_MIN, Config.BLIZZARD_GAP_MAX) * m.event_gap()
 		start_blizzard()
 
 

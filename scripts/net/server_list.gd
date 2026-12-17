@@ -86,8 +86,13 @@ static func describe(st: Dictionary) -> String:
 	var mode := String(MODES.get(String(st.get("mode", "")), ""))
 	if (st.get("mode") == "race" or st.get("mode") == "scrap" or st.get("mode") == "capture_the_cheese") and st.get("score") is Array and (st["score"] as Array).size() == 2:
 		mode += " %d-%d (to %d)" % [int(st["score"][0]), int(st["score"][1]), int(st.get("goal", 0))]
-	if st.get("mutators") is Array and not (st["mutators"] as Array).is_empty():
+	var preset := String(st.get("rulez", "")) if st.get("rulez") is String else ""
+	if preset != "" and preset != "Custom" and preset != "Standard Burrow":
+		mode += "  +  " + preset.substr(0, 24)   # (an official Rulez preset, by name)
+	elif st.get("mutators") is Array and not (st["mutators"] as Array).is_empty():
 		mode += "  +  " + Mutators.describe(st["mutators"])
+	elif preset == "Custom":
+		mode += "  +  custom Rulez"
 	return players + ("  -  " + mode if mode != "" else "")
 
 

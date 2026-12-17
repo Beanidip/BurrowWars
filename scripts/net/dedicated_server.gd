@@ -8,7 +8,10 @@ extends Node
 ##         [--goal 10] [--team-size 4] [--skill 1] [--free] [--round-break 15]
 ##         [--mode scrap]                (Scrap Race: --goal is then the scrap goal; default 300)
 ##         [--mode capture_the_cheese]   (Capture the Cheese, alias ctc: --goal is then captures to win, 1-10; default 3)
-##         [--mutators meteors]          (match options, comma-separated: see Mutators.LIST)
+##         [--rulez "Kitchen Chaos"]     (an official Rulez preset by name or id: see Rulez.OFFICIAL;
+##                                        the flags below then go on top of it)
+##         [--mutators meteors]          (old-style match options, comma-separated: see Mutators.LIST;
+##                                        each maps to a rule)
 ##         [--no-moon]                   (no Celestial Moon Cheese drops in Cheese Race / Scrap Race;
 ##                                        also `--mutators no_moon`)
 ##         [--no-map-cheese]             (no cheese blocks in the ground: a Moon-Cheese-only game;
@@ -57,7 +60,7 @@ static func parse_args() -> Dictionary:
 			var key := a.substr(2)
 			if key in ["server", "free", "no-status", "no-moon", "no-map-cheese"]:
 				out[key] = true
-			elif key in ["mode", "mutators", "port", "name", "goal", "team-size", "skill", "seed", "round-break", "lobby", "map",
+			elif key in ["mode", "mutators", "rulez", "port", "name", "goal", "team-size", "skill", "seed", "round-break", "lobby", "map",
 					"transport", "tls-cert", "tls-key", "status-port", "log-every", "admin-password", "start-scrap"] and i + 1 < args.size():
 				out[key] = args[i + 1]
 				i += 1
@@ -117,6 +120,7 @@ func status() -> Dictionary:
 		st["goal"] = int(m.settings.get("goal", 0))
 		st["score"] = [m.scores[0], m.scores[1]]
 		st["mutators"] = m.mutators
+		st["rulez"] = Rulez.preset_name(_rulez()) if not Rulez.preset_name(_rulez()).is_empty() else "Custom"
 		st["time"] = int(m.time)
 	return st
 
@@ -136,7 +140,7 @@ func _next() -> void:
 
 
 func _new_lobby() -> void:
-	_start(Match.lobby_settings({"server_name": _server_name()}))
+	_start(Match.lobby_settings({"server_name": _server_name(), "mode": _mode(), "rulez": Rulez.overrides(_rulez())}))   # (the banner says what comes next)
 	_prepare_next()   # while everyone plays in the playground
 	m.lobby_left = _lobby_time()
 	Log.info("lobby: the next round starts %d s after someone is here" % int(m.lobby_left))
@@ -199,17 +203,36 @@ func _settings() -> Dictionary:
 	_next_seed = 0
 	return {
 		"mode": _mode(),
-		"mutators": Mutators.clean(String(options.get("mutators", "")).split(",", false)),
+		"rulez": Rulez.overrides(_rulez()),
 		"seed": seed_value if seed_value > 0 else randi_range(1, 999999),
 		"goal": _goal(),
 		"map_file": String(options.get("map", "")),
 		"team_size": clampi(int(options.get("team-size", 4)), 1, 16),
 		"bot_rest": [7.0, 3.0, 0.0][skill],
 		"server_name": _server_name(),
-		"moon_cheese": not bool(options.get("no-moon", false)) and not ("no_moon" in String(options.get("mutators", "")).split(",", false)),
-		"map_cheese": not bool(options.get("no-map-cheese", false)),
-		"start_scrap": clampi(int(options.get("start-scrap", Config.START_SCRAP)), 0, Config.START_SCRAP_MAX),
 	}
+
+
+func _rulez() -> Dictionary:
+	## The server's rules: the --rulez preset (if any), then every old flag
+	## that was given on top of it.
+	return rulez_from_options(options)
+
+
+static func rulez_from_options(opts: Dictionary) -> Dictionary:
+	var preset := Rulez.find_official(String(opts.get("rulez", "")))
+	if preset.is_empty() and String(opts.get("rulez", "")) != "":
+		Log.warn("dedicated server: no Rulez preset called \"%s\" (playing Standard Burrow)" % String(opts.get("rulez", "")))
+	var r := Rulez.clean(preset.get("overrides", {}))
+	var listed := String(opts.get("mutators", "")).split(",", false)
+	r = Rulez.with_mutators(r, Mutators.clean(listed))
+	if bool(opts.get("no-moon", false)) or "no_moon" in listed:
+		r["moon_cheese"] = false
+	if bool(opts.get("no-map-cheese", false)):
+		r["map_cheese"] = false
+	if opts.has("start-scrap"):
+		r["start_scrap"] = int(opts["start-scrap"])
+	return Rulez.clean(r)
 
 
 func _new_round() -> void:

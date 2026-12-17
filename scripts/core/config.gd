@@ -434,6 +434,22 @@ const LOW_GRAVITY := 0.4           # Low Gravity: gravity x this for rats, picku
 const TNT_MADNESS_PRICE := 0.25    # TNT Madness: TNT and Mobile TNT cost this share of the price (at least 1)
 const ROULETTE_EVERY := 120.0      # Class Roulette: seconds between everyone's class changes
 const SCRAP_RUSH := 3              # Scrap Rush: scrap from each block x this
+# ---- Rulez (Game Setup -> Rulez; the rules themselves and their defaults are Rulez.DEFS)
+const RULEZ_VERSION := 1           # written into saved preset files
+const FREE_GIZMO_CAP := 15         # Workshop Sale "Free Gizmos": gizmos one rat may have standing (placing one more pops its oldest)
+const SALE_PRICE := {"standard": 1.0, "half": 0.5, "clearance": 0.25, "free": 1.0}   # Workshop Sale: share of the price (at least 1 scrap)
+const GIZMO_DURABILITY := {"fragile": 1, "standard": 12, "tough": 24, "indestructible": 0}   # enemy hits to break a gizmo (0 = can't; "standard" is GIZMO_HITS_ENEMY)
+const JAM_SPREAD := 3              # Grape Jam "Contagious": it creeps on to this many more joined gizmos
+const JAM_FLIP_TIME := 15.0        # Grape Jam "Jelly Flip": seconds a belt, elbow, angle spring or pinwheel runs backwards
+const JAM_CHEAP_PRICE := 2         # "Cheap Grape Jam": what a Grape Jam Jar pack costs
+const HEAVY_GRAVITY := 1.3         # Gravity "Heavy": gravity x this
+const GRAVITY_RULE := {"low": LOW_GRAVITY, "normal": 1.0, "heavy": HEAVY_GRAVITY}
+const SPRING_RULE := {"normal": 1.0, "strong": 1.2247449, "super": SUPER_SPRING}   # launch speed x this (sqrt 1.5 and sqrt 3: 1.5 and 3 times as high)
+const CARRY_RULE := {"brutal": 0.75, "standard": 1.0, "light": 1.4, "none": 99.0}  # Carry Slowdown: the CARRY_SPEED / DASH_CARRY shares x this (capped at full speed)
+const KNOCKBACK_RULE := {"normal": 1.0, "strong": 1.5, "slapstick": 2.0}            # bonk, blast and cannonball knockback x this
+const PAPER_THIN := 0.5            # Terrain "Paper-Thin Walls": every block takes this share of its hits (at least 1)
+const EVENT_FREQ := {"chill": 1.5, "normal": 1.0, "chaos": 0.6}                     # Event Frequency: the gaps between Extras x this
+const SETUP_SCOUT_SHARE := 0.4     # Scouts cross the setup wall this far into the Setup Phase (30 s of 75)
 const CHEESE_RAIN_MIN := 15.0      # Cheese Rain: seconds between drops, at random in this range
 const CHEESE_RAIN_MAX := 30.0
 const CHEESE_RAIN_COUNT := 2       # cheese per drop (at most)         # a bot heads home to bank once it carries this much
@@ -502,7 +518,9 @@ const DEFAULTS := {
 	"map_cheese": true,              # cheese blocks in the ground (Cheese Race and Scrap Race; off = Moon Cheese only)
 	"start_scrap": {},               # mode -> scrap each rat starts with (missing = start_scrap_default)
 	"last_mode": "race",
-	"mutators": [],                  # the setup page's Extras (Mutators.LIST)             # the setup page's mode: race | scrap
+	"mutators": [],                  # (before Rulez: the setup page's Extras and Modifiers; still written for older builds)
+	"rulez": {},                     # the Rulez screen's last choice: only what differs from the defaults (Rulez.overrides)
+	"rulez_saved": false,            # false until the Rulez are first remembered (then the old keys above are carried over once)             # the setup page's mode: race | scrap
 	"team_size": 2,
 	"bot_skill": 1,
 	"last_class": "digger",
