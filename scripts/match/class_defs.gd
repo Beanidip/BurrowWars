@@ -69,7 +69,7 @@ const SHOP := [
 	{"id": "elbow", "name": "Paper-Towel Elbow x2", "kind": "gadget", "qty": 2, "cost": 6,
 		"desc": "Half a paper-towel tube laid on the floor. Cheese that rolls onto it, from any side, comes out toward the bright edge at the same speed - corners stop costing momentum. Rats riding it are steered the same way."},
 	{"id": "pinwheel", "name": "Pinwheel x2", "kind": "gadget", "qty": 2, "cost": 6,
-		"desc": "A paper pinwheel on the floor. Each cheese that rolls over it is turned 90 degrees, left then right then left: one feed splits into two lanes. Rats walk over it."},
+		"desc": "A paper pinwheel on the floor that works like a conveyor belt, but sideways: whatever lands on it (cheese, rats, machines) is carried to the left of the way you placed it, the next one to the right, then left again. One feed splits into two lanes."},
 	{"id": "longhand", "name": "Long Sticky Hand", "kind": "gadget", "qty": 1, "cost": 10,
 		"desc": "A big sticky hand on a long rubber band. Reaches 5 blocks in any direction (it needs a clear line) to slap loose cheese or Moon Cheese and sets it down just in front of itself, moving the way it faces. Cheese only: it ignores rats."},
 	{"id": "tape", "name": "Reinforcing Tape x4", "kind": "gadget", "qty": 4, "cost": 4, "max": 16,
@@ -279,5 +279,5 @@ static func gadget_block(id: String, team: int, facing: Vector3) -> int:
 		"elbow":
 			return Blocks.elbow_block(facing)
 		"pinwheel":
-			return Blocks.PINWHEEL
+			return Blocks.pinwheel_block(facing)
 	return Blocks.AIR

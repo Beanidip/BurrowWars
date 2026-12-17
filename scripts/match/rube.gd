@@ -187,12 +187,13 @@ func rescan() -> void:
 	longhands.clear()
 	pinwheels.clear()
 	var data := m.world.data
-	var at := data.find(Blocks.PINWHEEL)
-	while at >= 0:
-		var px := at % VoxelWorld.SX
-		var prest := at / VoxelWorld.SX
-		pinwheels[Vector3i(px, prest / VoxelWorld.SZ, prest % VoxelWorld.SZ)] = true
-		at = data.find(Blocks.PINWHEEL, at + 1)
+	for wid: int in [Blocks.PINWHEEL, Blocks.PINWHEEL_XN, Blocks.PINWHEEL_ZP, Blocks.PINWHEEL_ZN]:
+		var at := data.find(wid)
+		while at >= 0:
+			var px := at % VoxelWorld.SX
+			var prest := at / VoxelWorld.SX
+			pinwheels[Vector3i(px, prest / VoxelWorld.SZ, prest % VoxelWorld.SZ)] = true
+			at = data.find(wid, at + 1)
 	for id in range(Blocks.FAN_XP, Blocks.HAND_ZN + 1) + range(Blocks.CLIP_XP, Blocks.CLIP_ZN + 1) + range(Blocks.LHAND_XP, Blocks.LHAND_ZN + 1):
 		var i := data.find(id)
 		while i >= 0:
@@ -204,10 +205,10 @@ func rescan() -> void:
 
 
 func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
-	if old_id == Blocks.PINWHEEL:
+	if Blocks.is_pinwheel(old_id):
 		pinwheels.erase(cell)
-		m.pinwheel_flip.erase(cell)
-	if new_id == Blocks.PINWHEEL:
+		m.world.wheel_flip.erase(cell)
+	if Blocks.is_pinwheel(new_id):
 		pinwheels[cell] = true
 	if Blocks.is_rube(old_id):
 		_forget(cell)

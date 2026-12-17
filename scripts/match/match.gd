@@ -93,7 +93,8 @@ class Pickup:
 	var moon_stall_n := 0      # ...and this many gizmos
 	var wall_cd := 0.0         # (authority) a wall spring just shoved it: not again for a moment
 	var skid := false          # (authority) thrown by an Angle Spring: brakes hard when it lands
-	var wheel := Vector3i(-9999, 0, 0)   # (authority) the Pinwheel it is crossing, once turned (one turn a visit)
+	var wheel := Vector3i(-9999, 0, 0)   # (authority) the Pinwheel it is on (it picks a side once a visit)...
+	var wheel_dir := Vector3.ZERO        # ...and the way that Pinwheel is carrying it
 	# the transport gizmos (RubeSystem)
 	var rig := false           # (authority) a Scissor Grabber or Sticky Hand holds it: no physics, nobody collects it
 	var fan := Vector3i(-9999, 0, 0)   # (authority) the Desk Fan whose stream it is in
@@ -131,7 +132,6 @@ var _route_alert_t: Dictionary = {}   # team -> match time its next "by your bel
 var trap_owner: Dictionary = {}      # Vector3i -> team that placed the trap there
 var placed_team: Dictionary = {}     # Vector3i -> team of the player (not bot) who built the block there
 var dug_team: Dictionary = {}        # Vector3i -> team of the player (not bot) whose paws dug the cell open
-var pinwheel_flip: Dictionary = {}   # Vector3i -> true when a Pinwheel's next turn is to the right (it alternates)
 var gizmo_team: Dictionary = {}      # Vector3i -> team of the rat (player or bot) who built a spring / wall spring / conveyor there
 var reinforced: Dictionary = {}      # Vector3i -> team whose Reinforcing Tape is round the gizmo there
 var reinforced_ver := 0              # (bumped whenever `reinforced` changes, so TapeView redraws only then)
@@ -811,6 +811,9 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		menagerie.on_motion(r, kind)
 	if r.magnet_t > 0.0:
 		_magnet(r, dt)
+	if r.wheel_spun != 0:
+		fx.emit("pinwheel_spin", Vector3(r.wheel_cell) + Vector3(0.5, 0.5, 0.5), [r.wheel_cell, r.wheel_spun])   # (it stepped onto a Pinwheel)
+		r.wheel_spun = 0
 	if r.pounded:
 		ground_pound(r, r.pound_cell)
 	if r.wants_bubble:
@@ -1529,11 +1532,9 @@ func _pickup_wall_springs(p: Pickup) -> void:
 
 
 func _strip_turn(p: Pickup, cell: Vector3i, id: int) -> void:
-	## Loose cheese crossing a Paper-Towel Elbow or a Pinwheel. When it reaches
-	## the middle of the square it is turned, keeping its speed (at least a
-	## belt's): an elbow sends it out the way it faces, every time; a Pinwheel
-	## turns it a quarter turn, left then right then left (one turn a visit),
-	## so one feed splits into two lanes. Before the middle it rolls on freely.
+	## Loose cheese crossing a Paper-Towel Elbow. When it reaches the middle of
+	## the square it is turned, keeping its speed (at least a belt's), and
+	## sent out the way the elbow faces. Before the middle it rolls on freely.
 	var hv := Vector2(p.vel.x, p.vel.z)
 	var mid := Vector2(cell.x + 0.5, cell.z + 0.5)
 	var rel := Vector2(p.pos.x, p.pos.z) - mid
@@ -1555,20 +1556,24 @@ func _strip_turn(p: Pickup, cell: Vector3i, id: int) -> void:
 			p.pos.x = cell.x + 0.5
 		CheeseExpress.touch(self, p, cell, team)
 		return
-	if p.wheel == cell or speed <= 0.3:
-		return   # (turned once this visit; or sitting still, with no way to turn)
-	var d := Vector2(signf(hv.x), 0.0) if absf(hv.x) >= absf(hv.y) else Vector2(0.0, signf(hv.y))
-	var right := bool(pinwheel_flip.get(cell, false))
-	var turned := Vector2(-d.y, d.x) if right else Vector2(d.y, -d.x)
-	pinwheel_flip[cell] = not right
-	var s2 := maxf(speed, Config.CONVEYOR_SPEED)
-	p.vel.x = turned.x * s2
-	p.vel.z = turned.y * s2
-	p.pos.x = mid.x
-	p.pos.z = mid.y
-	p.wheel = cell
-	fx.emit("pinwheel_spin", Vector3(cell) + Vector3(0.5, 0.5, 0.5), [cell, 1 if right else -1])
-	CheeseExpress.touch(self, p, cell, team)
+
+
+func _pinwheel_carry(p: Pickup, cell: Vector3i, id: int, dt: float) -> void:
+	## Loose cheese on a Pinwheel: a conveyor that runs across the way it
+	## faces. The cheese is carried to the left of that, the next one to the
+	## right, then left again (one choice a visit), so one feed splits into
+	## two lanes. The very carry a rat gets (Rat._wheel_way).
+	if p.wheel != cell:
+		p.wheel = cell
+		var right := bool(world.wheel_flip.get(cell, false))
+		world.wheel_flip[cell] = not right
+		p.wheel_dir = Blocks.pinwheel_way(id, right)
+		fx.emit("pinwheel_spin", Vector3(cell) + Vector3(0.5, 0.5, 0.5), [cell, 1 if right else -1])
+		CheeseExpress.touch(self, p, cell, int(gizmo_team.get(cell, -1)))
+	var belt := p.wheel_dir * Config.CONVEYOR_SPEED
+	var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2(belt.x, belt.z), Config.CONVEYOR_GRIP * dt)
+	p.vel.x = hv.x
+	p.vel.z = hv.y
 
 
 func _belt_magnet(p: Pickup, dt: float) -> bool:
@@ -3348,8 +3353,12 @@ func _step_pickups(dt: float) -> void:
 				var under := belt_c if belt_c.y >= 0 else Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
 				np.y = p.pos.y if world.has_micro(under) else world.top_of(under) + 0.15
 				p.vel.y = 0.0
-				if Blocks.is_elbow(below) or below == Blocks.PINWHEEL:
-					_strip_turn(p, under, below)   # (a Paper-Towel Elbow or a Pinwheel steers it, keeping its speed)
+				if not Blocks.is_pinwheel(below):
+					p.wheel = Vector3i(-9999, 0, 0)   # (off the Pinwheel: its next visit is a new one)
+				if Blocks.is_elbow(below):
+					_strip_turn(p, under, below)   # (a Paper-Towel Elbow steers it, keeping its speed)
+				elif Blocks.is_pinwheel(below):
+					_pinwheel_carry(p, under, below, dt)   # (a belt across the way it faces: left, then right)
 				elif Blocks.is_conveyor(below):
 					# a belt brings it up to the belt's speed: real momentum, kept
 					# as it rolls off the end (and a long way, onto ice)
@@ -3360,7 +3369,6 @@ func _step_pickups(dt: float) -> void:
 					p.vel.z = hv.y
 					CheeseExpress.touch_belt(self, p, under, int(gizmo_team.get(under, -1)))
 				else:
-					p.wheel = Vector3i(-9999, 0, 0)
 					var grip := Config.ICE_GLIDE if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end, as rats do
 					if p.skid and below != Blocks.ICE:
 						grip = maxf(grip, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid, like rats

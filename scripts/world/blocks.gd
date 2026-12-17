@@ -20,7 +20,8 @@ enum {
 	HAND_XP, HAND_XN, HAND_ZP, HAND_ZN, ZIP_ANCHOR,
 	CLIP_XP, CLIP_XN, CLIP_ZP, CLIP_ZN, PAPER_SNOW,
 	ELBOW_XP, ELBOW_XN, ELBOW_ZP, ELBOW_ZN, PINWHEEL,
-	LHAND_XP, LHAND_XN, LHAND_ZP, LHAND_ZN, COUNT
+	LHAND_XP, LHAND_XN, LHAND_ZP, LHAND_ZN,
+	PINWHEEL_XN, PINWHEEL_ZP, PINWHEEL_ZN, COUNT   # (PINWHEEL itself faces +X)
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -180,6 +181,10 @@ const DEFS := [
 	["Long Sticky Hand", 2, Color(0.30, 0.85, 0.70), true, false, "item:longhand"],
 	["Long Sticky Hand", 2, Color(0.30, 0.85, 0.70), true, false, "item:longhand"],
 	["Long Sticky Hand", 2, Color(0.30, 0.85, 0.70), true, false, "item:longhand"],
+	# the Pinwheel facing -X, +Z and -Z (PINWHEEL faces +X): it carries things left, then right, of the way it faces
+	["Pinwheel", 2, Color(0.95, 0.55, 0.45), false, false, "item:pinwheel"],
+	["Pinwheel", 2, Color(0.95, 0.55, 0.45), false, false, "item:pinwheel"],
+	["Pinwheel", 2, Color(0.95, 0.55, 0.45), false, false, "item:pinwheel"],
 ]
 
 const PALETTE_SIZE := 36
@@ -284,7 +289,35 @@ static func elbow_block(dir: Vector3) -> int:
 static func is_strip(id: int) -> bool:
 	## A thin piece lying on the floor of its own, open cell: a conveyor belt,
 	## a Paper-Towel Elbow or a Pinwheel. Only its bottom BELT_H is solid.
-	return is_conveyor(id) or is_elbow(id) or id == PINWHEEL
+	return is_conveyor(id) or is_elbow(id) or is_pinwheel(id)
+
+
+static func is_pinwheel(id: int) -> bool:
+	return id == PINWHEEL or (id >= PINWHEEL_XN and id <= PINWHEEL_ZN)
+
+
+static func pinwheel_dir(id: int) -> Vector3:
+	## The way a Pinwheel faces (the way it was placed). It carries things
+	## across that: see pinwheel_way.
+	match id:
+		PINWHEEL: return Vector3(1, 0, 0)
+		PINWHEEL_XN: return Vector3(-1, 0, 0)
+		PINWHEEL_ZP: return Vector3(0, 0, 1)
+		PINWHEEL_ZN: return Vector3(0, 0, -1)
+	return Vector3.ZERO
+
+
+static func pinwheel_way(id: int, right: bool) -> Vector3:
+	## Where a Pinwheel carries what lands on it: to the left of the way it
+	## faces, or to the right (it takes turns).
+	var d := pinwheel_dir(id)
+	return Vector3(-d.z, 0, d.x) if right else Vector3(d.z, 0, -d.x)
+
+
+static func pinwheel_block(dir: Vector3) -> int:
+	if absf(dir.x) >= absf(dir.z):
+		return PINWHEEL if dir.x >= 0.0 else PINWHEEL_XN
+	return PINWHEEL_ZP if dir.z >= 0.0 else PINWHEEL_ZN
 
 
 static func is_rube(id: int) -> bool:

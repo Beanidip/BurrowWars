@@ -32,7 +32,7 @@ const GHOST_ID := -999
 static func is_mover(id: int) -> bool:
 	## Does a block of this id move rats, mobs or cheese (a gizmo with a path)?
 	return id == Blocks.SPRING or id == Blocks.WALL_SPRING or Blocks.is_angle_spring(id) \
-		or Blocks.is_conveyor(id) or Blocks.is_rube(id) or Blocks.is_elbow(id)
+		or Blocks.is_conveyor(id) or Blocks.is_rube(id) or Blocks.is_elbow(id) or Blocks.is_pinwheel(id)
 
 
 static func has_preview(gadget: String) -> bool:
@@ -93,6 +93,11 @@ static func path_for(m: Match, cell: Vector3i, team := 0) -> Dictionary:
 		var out := Vector3(Blocks.elbow_dir(id))
 		var mid := Vector3(cell) + Vector3(0.5, Blocks.BELT_H + 0.05, 0.5)
 		return {"lines": [PackedVector3Array([mid, mid + out * 1.1])], "cheese": null, "end": false}
+	if Blocks.is_pinwheel(id):
+		# carried off to one side, the next visitor to the other: both lanes
+		var mid := Vector3(cell) + Vector3(0.5, Blocks.BELT_H + 0.05, 0.5)
+		return {"lines": [PackedVector3Array([mid, mid + Blocks.pinwheel_way(id, false) * 1.1]),
+			PackedVector3Array([mid, mid + Blocks.pinwheel_way(id, true) * 1.1])], "cheese": null, "end": false}
 	if Blocks.is_long_hand(id):
 		# set down at its front, moving the way it faces: where that cheese comes to rest
 		var d := Vector3(Blocks.rube_dir(id))

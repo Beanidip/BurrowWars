@@ -82,6 +82,9 @@ var haul := 0.0                  # Capture the Cheese: carrying a Giant Cheese W
 var haul_tired := false           # ...and the stalemate spotlight is on: no dash stamina while you carry it
 var relay_t := 0.0                # a Relay Boost (caught a teammate's pass): seconds left of faster running
 var catch_t := 0.0                # a Scout's Midair Catch Boost: seconds left of faster running
+var wheel_cell := Vector3i(-9999, 0, 0)   # the Pinwheel it is standing on (it is carried one way for the whole visit)...
+var wheel_dir := Vector3.ZERO     # ...the way that is...
+var wheel_spun := 0               # ...and, the step it got on, which way the blades turn (-1 left, 1 right): Match plays the spin
 var jam_t := 0.0                  # sticky paws (splashed by the other team's Grape Jam Jar): seconds left of slower running
 var turf_t := 0.0                 # Home Turf (your base's bell rang an alarm): seconds left of faster running
 var clip_t := 0.0                 # held in a Binder-Clip Catapult's jaws: seconds left before it throws (Jump breaks free)
@@ -397,6 +400,8 @@ func _step_motion(dt: float) -> void:
 	on_ladder = not flying and (body_id == Blocks.LADDER or _world.block_at(position + Vector3(0, 0.1, 0)) == Blocks.LADDER)
 	# (0.05 down: the block we stand on, or the conveyor belt lying in our own cell)
 	var floor_id := _world.block_at(position - Vector3(0, 0.05, 0)) if on_floor else Blocks.AIR
+	if wheel_cell.x != -9999 and (floori(position.x) != wheel_cell.x or floori(position.z) != wheel_cell.z or (on_floor and not Blocks.is_pinwheel(floor_id))):
+		wheel_cell = Vector3i(-9999, 0, 0)   # (off the Pinwheel: the next landing is a new visit)
 	var speed := move_speed()
 	# sprinting: faster on your feet (and through the jump after), costs stamina
 	if winded and (stamina >= Config.SPRINT_RESUME or not sprint_held):
@@ -432,6 +437,8 @@ func _step_motion(dt: float) -> void:
 		accel = 22.0
 	if not _world.jam.is_empty() and _world.jam.has(Vector3i((position - Vector3(0, 0.05, 0)).floor())):
 		pass   # (a belt gummed up with Grape Jam carries nothing)
+	elif Blocks.is_pinwheel(floor_id):
+		target += _wheel_way(floor_id) * Config.CONVEYOR_SPEED   # (a belt across the way it faces: left, then right)
 	elif Blocks.is_conveyor(floor_id):
 		target += Blocks.conveyor_dir(floor_id) * Config.CONVEYOR_SPEED   # (the belt's speed is momentum you keep stepping off)
 	elif Blocks.is_elbow(floor_id):
@@ -901,6 +908,21 @@ func _step_up() -> bool:
 			position.y += lift
 			return true
 	return false
+
+
+func _wheel_way(bid: int) -> Vector3:
+	## Standing on a Pinwheel: the way it carries this rat. Chosen the step
+	## the rat gets on (to the left of the way the Pinwheel faces, the next
+	## visitor to the right: VoxelWorld.wheel_flip) and kept until it is off.
+	var cell := Vector3i((position - Vector3(0, 0.05, 0)).floor())
+	if wheel_cell != cell:
+		wheel_cell = cell
+		var right := bool(_world.wheel_flip.get(cell, false))
+		wheel_dir = Blocks.pinwheel_way(bid, right)
+		if id != GizmoArcs.GHOST_ID:   # (a chalk-path ghost only looks: it never uses up a turn)
+			_world.wheel_flip[cell] = not right
+			wheel_spun = 1 if right else -1
+	return wheel_dir
 
 
 func _onto_spring(axis: int, dir: float) -> bool:

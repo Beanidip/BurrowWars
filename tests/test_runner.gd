@@ -18228,38 +18228,81 @@ func test_paper_towel_elbow() -> void:
 
 
 func test_pinwheel_splits() -> void:
-	## The Pinwheel: each cheese that rolls over it is turned a quarter turn,
-	## left, then right, then left - one feed becomes two lanes. Keeps speed.
+	## The Pinwheel: a conveyor that runs across the way it was placed.
+	## Whatever lands on it (cheese, Moon Cheese, rats, machines) is carried
+	## at belt speed to the left of that way, the next one to the right, then
+	## left again - one feed becomes two lanes. One choice a visit.
 	var m := new_match()
 	flat_arena(m, ARENA, 10)
-	for dx in range(-10, 11):   # (an ice floor: cheese glides in and out at its own speed, as in a real contraption)
-		for dz in range(-10, 11):
-			m.world.set_block(ARENA + Vector3i(dx, -1, dz), Blocks.ICE)
-	var r := arena_rat(m, 0, "scout", Vector3(-4, 0, -4))
+	var r := arena_rat(m, 0, "scout", Vector3(-1, 0, 0))
 	var seen := rube_fx(m)
 	check(ClassDefs.GADGETS.has("pinwheel") and PlayerController.GIZMOS.has("pinwheel"), "the Pinwheel is in the Workshop and the Gizmos pocket")
-	check(rube_place(m, r, "pinwheel", ARENA + Vector3i(0, -1, 0), Vector3(1, 0, 0)) == "" and m.world.get_cell(ARENA) == Blocks.PINWHEEL, "placed on a floor")
-	check(m.rube.pinwheels.has(ARENA), "the match knows it")
+	check(rube_place(m, r, "pinwheel", ARENA + Vector3i(0, -1, 0), Vector3(1, 0, 0)) == "" and m.world.get_cell(ARENA) == Blocks.PINWHEEL, "placed on a floor, facing +X")
+	check(m.rube.pinwheels.has(ARENA) and Blocks.is_strip(Blocks.PINWHEEL_ZN) and GizmoArcs.is_mover(Blocks.PINWHEEL), "the match knows it; it is a thin strip with a chalk path")
+	# every facing: left is to the left of the way it faces
+	for e: Array in [[Vector3(1, 0, 0), Blocks.PINWHEEL, Vector3(0, 0, -1)], [Vector3(-1, 0, 0), Blocks.PINWHEEL_XN, Vector3(0, 0, 1)],
+			[Vector3(0, 0, 1), Blocks.PINWHEEL_ZP, Vector3(1, 0, 0)], [Vector3(0, 0, -1), Blocks.PINWHEEL_ZN, Vector3(-1, 0, 0)]]:
+		check(Blocks.pinwheel_block(e[0]) == int(e[1]) and Blocks.pinwheel_dir(int(e[1])) == e[0] and Blocks.pinwheel_way(int(e[1]), false) == e[2]
+			and Blocks.pinwheel_way(int(e[1]), true) == -(e[2] as Vector3) and int(Blocks.HITS[int(e[1])]) == int(Blocks.HITS[Blocks.PINWHEEL])
+			and Blocks.drop(int(e[1])) == "item:pinwheel", "facing %s: left is %s, right the other way" % [str(e[0]), str(e[2])])
+	r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)
+	# cheese rolling in along the way it faces: left (-Z), right (+Z), left
 	var sides: Array = []
 	for n in 3:
-		var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-2.5, 0.15, 0.5), Vector3(6.0, 0, 0))
-		var went := 0.0
-		for i in 60:
-			m.step(DT)
-			if absf(c.vel.z) > 2.0:
-				went = signf(c.vel.z)
-				break
-		check(went != 0.0 and absf(c.vel.x) < 0.01 and absf(c.vel.z) > 5.5, "cheese %d is turned a quarter turn, keeping its speed (%s)" % [n + 1, str(c.vel)])
-		sides.append(went)
+		var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-0.4, 0.15, 0.5), Vector3(3.0, 0, 0))
+		run(m, 1.2)
+		var dz := c.pos.z - (ARENA.z + 0.5)
+		check(absf(dz) > 1.0 and absf(c.pos.x - (ARENA.x + 0.5)) < 0.6, "cheese %d is carried out of a side (%.2f across, %.2f along)" % [n + 1, dz, c.pos.x - (ARENA.x + 0.5)])
+		sides.append(signf(dz))
 		m.pickups.erase(c)
-	check(sides.size() == 3 and sides[0] != sides[1] and sides[0] == sides[2], "it alternates left and right (%s)" % str(sides))
+	check(sides == [-1.0, 1.0, -1.0], "left of the way it faces, then right, then left (%s)" % str(sides))
 	check(seen.has("pinwheel_spin"), "with a spin")
-	# a rat walks over it unmoved
-	r.position = Vector3(ARENA) + Vector3(0.5, Blocks.BELT_H, 0.5)
-	r.vel = Vector3.ZERO
-	var p0 := r.position
-	run(m, 0.4)
-	check(Vector2(r.position.x - p0.x, r.position.z - p0.z).length() < 0.05, "a rat standing on it isn't moved")
+	# cheese dropped still onto it is carried too, at belt speed (it is a conveyor)
+	var still := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 0.6, 0.5), Vector3.ZERO)
+	var fastest := 0.0
+	for i in int(0.5 / DT):
+		m.step(DT)
+		fastest = maxf(fastest, absf(still.vel.z))
+	check(is_equal_approx(fastest, Config.CONVEYOR_SPEED) and absf(still.vel.x) < 0.05 and signf(still.pos.z - (ARENA.z + 0.5)) == 1.0, "cheese dropped on it rides off to the right at belt speed (%.2f)" % fastest)
+	m.pickups.erase(still)
+	# Moon Cheese the same
+	var moon := m.spawn_pickup(MoonCheese.SIDE, Vector3(ARENA) + Vector3(0.5, 0.6, 0.5), Vector3.ZERO)
+	run(m, 0.8)
+	check(moon.pos.z - (ARENA.z + 0.5) < -0.8, "a Moon Cheese is carried off to the left (%.2f)" % (moon.pos.z - (ARENA.z + 0.5)))
+	m.pickups.erase(moon)
+	# a rat landing on it is carried like on a belt: right, then (a new visit) left
+	var rides: Array = []
+	for n in 2:
+		r.position = Vector3(ARENA) + Vector3(0.5, Blocks.BELT_H + 0.3, 0.5)
+		r.vel = Vector3.ZERO
+		run(m, 0.55)
+		rides.append(signf(r.position.z - (ARENA.z + 0.5)))
+		check(absf(r.position.z - (ARENA.z + 0.5)) > 0.5 and absf(r.position.x - (ARENA.x + 0.5)) < 0.1, "a rat that lands on it is carried off sideways (%.2f)" % (r.position.z - (ARENA.z + 0.5)))
+		r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)
+		run(m, 0.1)
+	check(rides == [1.0, -1.0], "rats take turns too (%s)" % str(rides))
+	# a chalk-path ghost never uses up a turn; the path shows both lanes
+	var flip := bool(m.world.wheel_flip.get(ARENA, false))
+	var path := GizmoArcs.path_for(m, ARENA, 0)
+	check((path.get("lines", []) as Array).size() == 2 and bool(m.world.wheel_flip.get(ARENA, false)) == flip, "its chalk path shows both lanes and uses up no turn")
+	# a Menagerie machine is carried as well (it moves as a rat does)
+	var mm_m := mm_match({"mm_day_len": 900.0})
+	flat_arena(mm_m, ARENA, 8)
+	var b := arena_rat(mm_m, 0, "builder", Vector3(-1, 0, 0))
+	rube_place(mm_m, b, "pinwheel", ARENA + Vector3i(0, -1, 0), Vector3(0, 0, 1))
+	check(mm_m.world.get_cell(ARENA) == Blocks.PINWHEEL_ZP, "placed facing +Z")
+	b.position = Vector3(ARENA) + Vector3(0.5, 0, 6.5)
+	var bot := Automaton.new()
+	check(bot is Rat, "a machine is a rat to gizmos")
+	bot.free()
+	b.position = Vector3(ARENA) + Vector3(0.5, Blocks.BELT_H + 0.2, 0.5)
+	b.vel = Vector3.ZERO
+	run(mm_m, 0.55)
+	check(b.position.x - (ARENA.x + 0.5) > 0.5, "facing +Z, the first visitor goes left: +X (%.2f)" % (b.position.x - (ARENA.x + 0.5)))
+	# broken, it forgets whose turn it was
+	mm_m.world.set_block(ARENA, Blocks.AIR)
+	check(not mm_m.world.wheel_flip.has(ARENA) and not mm_m.rube.pinwheels.has(ARENA), "dug up, it is forgotten")
+	end(mm_m)
 	end(m)
 
 

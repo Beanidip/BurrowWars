@@ -648,10 +648,10 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/match.gd:20] (list TEAM_NAMES) → Blue
 - [scripts/match/match.gd:20] (list TEAM_NAMES) → Red
 - [scripts/match/match.gd:499] (text (display_name)) → You
-- [scripts/match/match.gd:1131] (map marker) → RAID!
-- [scripts/match/match.gd:2772] (map marker) → INTRUDER!
-- [scripts/match/match.gd:3109] (map marker) → SQUEAK! %s
-- [scripts/match/match.gd:3883] (map marker) → Beacon
+- [scripts/match/match.gd:1134] (map marker) → RAID!
+- [scripts/match/match.gd:2777] (map marker) → INTRUDER!
+- [scripts/match/match.gd:3114] (map marker) → SQUEAK! %s
+- [scripts/match/match.gd:3891] (map marker) → Beacon
 
 <!-- scripts/match/pings.gd -->
 - [scripts/match/pings.gd:20] (TEXT[enemy]) → Enemy Spotted!
@@ -883,21 +883,21 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/extras.gd:257] (toast) → FLASH FREEZE: a cold snap is coming - all the water is about to freeze! Get out of it!
 
 <!-- scripts/match/match.gd -->
-- [scripts/match/match.gd:1076] (toast) → %s got a hot tail and dropped everything!
-- [scripts/match/match.gd:1129] (toast) → ALARM! %s is raiding the %s vault!
-- [scripts/match/match.gd:1144] (toast) → %s stole a cheese from the %s vault!
-- [scripts/match/match.gd:1162] (toast) → %s brought %d cheese home to the vault (%d).
-- [scripts/match/match.gd:1164] (toast) → %s banked %d cheese for %s!  (scrap x%.2f)
-- [scripts/match/match.gd:1199] (toast) → %s banked %d scrap for %s!
-- [scripts/match/match.gd:2220] (toast) → %s put a %s by your belt!
-- [scripts/match/match.gd:2778] (toast) → %s rang the bell: intruder in the base!
-- [scripts/match/match.gd:2824] (toast) → VAULT SAVE! +%d SCRAP
-- [scripts/match/match.gd:3050] (toast) → CHEAT CODE! The next match gives everyone infinite resources.
-- [scripts/match/match.gd:3051] (toast) → Cheat code off: the next match is a normal one.
-- [scripts/match/match.gd:3096] (toast) → %s dug into your Cheese Decoy. Pee-yew!
-- [scripts/match/match.gd:3210] (toast) → BULLSEYE! %s
-- [scripts/match/match.gd:3758] (toast) → YOUR %s WAS JAMMED!
-- [scripts/match/match.gd:4094] (toast) → Your team stash was blown apart! (The team's pool is safe.)
+- [scripts/match/match.gd:1079] (toast) → %s got a hot tail and dropped everything!
+- [scripts/match/match.gd:1132] (toast) → ALARM! %s is raiding the %s vault!
+- [scripts/match/match.gd:1147] (toast) → %s stole a cheese from the %s vault!
+- [scripts/match/match.gd:1165] (toast) → %s brought %d cheese home to the vault (%d).
+- [scripts/match/match.gd:1167] (toast) → %s banked %d cheese for %s!  (scrap x%.2f)
+- [scripts/match/match.gd:1202] (toast) → %s banked %d scrap for %s!
+- [scripts/match/match.gd:2225] (toast) → %s put a %s by your belt!
+- [scripts/match/match.gd:2783] (toast) → %s rang the bell: intruder in the base!
+- [scripts/match/match.gd:2829] (toast) → VAULT SAVE! +%d SCRAP
+- [scripts/match/match.gd:3055] (toast) → CHEAT CODE! The next match gives everyone infinite resources.
+- [scripts/match/match.gd:3056] (toast) → Cheat code off: the next match is a normal one.
+- [scripts/match/match.gd:3101] (toast) → %s dug into your Cheese Decoy. Pee-yew!
+- [scripts/match/match.gd:3215] (toast) → BULLSEYE! %s
+- [scripts/match/match.gd:3766] (toast) → YOUR %s WAS JAMMED!
+- [scripts/match/match.gd:4102] (toast) → Your team stash was blown apart! (The team's pool is safe.)
 
 <!-- scripts/match/office_events.gd -->
 - [scripts/match/office_events.gd:104] (toast) → PAPER SHREDDER BLIZZARD! Lanes are about to be buried.
@@ -1029,137 +1029,137 @@ The same text appears once per place in the code that holds it, so a word used i
 <!-- scripts/match/match.gd -->
 - [scripts/match/match.gd:799] (hand note) → Sticky Trap!
 - [scripts/match/match.gd:799] (hand note) → glue slows you: jump or dash out of it
-- [scripts/match/match.gd:1004] (returned text) → You need the Mushroom Bag
-- [scripts/match/match.gd:1006] (returned text) → Your Mushroom Bag is empty - break mushroom blocks to fill it
-- [scripts/match/match.gd:1071] (hand note) → Ouch! Touch the lava again and it's back to base.
-- [scripts/match/match.gd:1108] (hand note) → Snap Trap!
-- [scripts/match/match.gd:1108] (hand note) → watch for the little lids, or dig them out
-- [scripts/match/match.gd:1182] (hand note) → DELIVERY STREAK! %d banks in a row: +%d scrap
-- [scripts/match/match.gd:1433] (hand note) → +%d SCRAP REFUNDED (GIZMO BROKEN)
-- [scripts/match/match.gd:1732] (returned text) → Match is over
-- [scripts/match/match.gd:1734] (returned text) → Out of bounds
-- [scripts/match/match.gd:1736] (returned text) → Too far
-- [scripts/match/match.gd:1739] (returned text; also matched in code at scripts/match/match.gd:2036) → Space is occupied
-- [scripts/match/match.gd:1741] (returned text) → Bases are protected
-- [scripts/match/match.gd:1746] (returned text) → A rat is in the way
-- [scripts/match/match.gd:1754] (returned text) → Unknown material
-- [scripts/match/match.gd:1756] (returned text) → No %s left - dig some first
-- [scripts/match/match.gd:1778] (returned text) → Unknown colour
-- [scripts/match/match.gd:1781] (returned text) → Painted blocks are made from dirt or stone - dig some first
-- [scripts/match/match.gd:1803] (returned text) → That's part of the playground
-- [scripts/match/match.gd:1809] (returned text) → Unknown colour
-- [scripts/match/match.gd:1811] (returned text) → Too far
-- [scripts/match/match.gd:1814] (returned text) → Only dirt and painted blocks take paint
-- [scripts/match/match.gd:1814] (returned text) → Carved blocks keep their own colours - use the chisel to add paint
-- [scripts/match/match.gd:1816] (returned text) → Bases are protected
-- [scripts/match/match.gd:1818] (returned text) → That is inside a gate
-- [scripts/match/match.gd:1917] (returned text) → Nothing equipped - buy gadgets at the workshop (B)
-- [scripts/match/match.gd:1919] (returned text) → %s is thrown, not placed
-- [scripts/match/match.gd:1921] (returned text) → A Wind-up Decoy is set down with Q
-- [scripts/match/match.gd:1925] (returned text) → A Clothesline is pinned to a block face: aim at one
-- [scripts/match/match.gd:1927] (returned text) → The %s is a tool: Q uses it
-- [scripts/match/match.gd:1929] (returned text) → Out of %s
-- [scripts/match/match.gd:1940] (returned text) → A highway needs a floor to lie on
-- [scripts/match/match.gd:1942] (returned text) → %s needs a floor to lie on
-- [scripts/match/match.gd:1944] (returned text) → A paperweight hangs from a ceiling: aim at the underside of a block
-- [scripts/match/match.gd:1946] (returned text) → Can't lay that into %s
-- [scripts/match/match.gd:1948] (returned text) → A teammate built that
-- [scripts/match/match.gd:1951] (returned text) → Gadgets only go inside your own team's gate
-- [scripts/match/match.gd:1953] (returned text) → %s can't go inside a gate
-- [scripts/match/match.gd:2015] (returned text) → Aim at a surface to place a gadget
-- [scripts/match/match.gd:2037] (returned text) → The ladder stack is blocked %s
-- [scripts/match/match.gd:2037] (returned text) → above
-- [scripts/match/match.gd:2037] (returned text) → below
-- [scripts/match/match.gd:2049] (returned text; also matched in code at scripts/match/match.gd:2036) → Space is occupied
-- [scripts/match/match.gd:2066] (returned text) → Pin a ghost with a spring, belt, fan, grabber, hand or catapult in hand
-- [scripts/match/match.gd:2068] (returned text) → Can't build there
-- [scripts/match/match.gd:2071] (returned text) → Can't face that way
-- [scripts/match/match.gd:2073] (returned text; also matched in code at scripts/match/match.gd:2036) → Space is occupied
-- [scripts/match/match.gd:2097] (returned text) → Out of Reinforcing Tape
-- [scripts/match/match.gd:2099] (returned text) → Too far
-- [scripts/match/match.gd:2102] (returned text) → Tape goes round a gizmo: a spring, belt, fan, grabber, sticky hand, catapult, clothesline pin or teleporter
-- [scripts/match/match.gd:2104] (returned text) → That's the other team's gizmo
-- [scripts/match/match.gd:2106] (returned text) → Already taped
-- [scripts/match/match.gd:2228] (returned text) → Out of Teleporters
-- [scripts/match/match.gd:2231] (returned text) → You already have a set of teleporters - dig one up to move it
-- [scripts/match/match.gd:2233] (returned text) → A teleporter needs a floor to stand on
-- [scripts/match/match.gd:2301] (text (why)) → No exit yet
-- [scripts/match/match.gd:2303] (text (why)) → Not across the wall during setup!
-- [scripts/match/match.gd:2305] (text (why)) → PAPER JAM! No cheese in the printer!
-- [scripts/match/match.gd:2307] (text (why)) → PAPER JAM! No Giant Cheese Wheels in the printer!
-- [scripts/match/match.gd:2309] (text (why)) → PAPER JAM! Grape jam in the printer: bonk it clean!
-- [scripts/match/match.gd:2325] (hand note) → The exit is blocked
-- [scripts/match/match.gd:2351] (hand note) → The exit is blocked
-- [scripts/match/match.gd:2402] (returned text) → Can't chisel right now
-- [scripts/match/match.gd:2406] (returned text) → Out of bounds
-- [scripts/match/match.gd:2408] (returned text) → That's part of the playground
-- [scripts/match/match.gd:2411] (returned text) → Too far
-- [scripts/match/match.gd:2429] (returned text) → Too tired to chisel - let your stamina refill
-- [scripts/match/match.gd:2436] (returned text) → %s can't be chiseled
-- [scripts/match/match.gd:2438] (returned text) → Nothing there to carve
-- [scripts/match/match.gd:2462] (returned text) → Unknown colour
-- [scripts/match/match.gd:2464] (returned text) → Glass comes in whole blocks only - place it with the Paint slot
-- [scripts/match/match.gd:2471] (returned text) → Pick a material (1-5) first
-- [scripts/match/match.gd:2475] (returned text) → Bases are protected
-- [scripts/match/match.gd:2477] (returned text) → Can't add to %s
-- [scripts/match/match.gd:2479] (returned text) → That spot is already filled
-- [scripts/match/match.gd:2486] (returned text) → A rat is in the way
-- [scripts/match/match.gd:2491] (returned text) → Paint is made from dirt or stone - dig some first
-- [scripts/match/match.gd:2493] (returned text) → No %s left to chisel with
-- [scripts/match/match.gd:2508] (error) → Selection is %dx%dx%d - the limit is %d on a side
-- [scripts/match/match.gd:2510] (error) → Selection leaves the map
-- [scripts/match/match.gd:2512] (error) → Selection is too far away
-- [scripts/match/match.gd:2515] (error) → Nothing copyable in that box (only building materials can be copied)
-- [scripts/match/match.gd:2524] (returned text) → Match is over
-- [scripts/match/match.gd:2526] (returned text) → Too far away to build that
-- [scripts/match/match.gd:2530] (returned text) → Blueprint would leave the map
-- [scripts/match/match.gd:2532] (returned text) → Something is in the way
-- [scripts/match/match.gd:2534] (returned text) → Bases are protected
-- [scripts/match/match.gd:2537] (returned text) → A rat is in the way
-- [scripts/match/match.gd:2542] (returned text) → Not enough %s: need %.1f blocks, have %.1f
-- [scripts/match/match.gd:2684] (hand note) → Midair catch! Speed and stamina boost
-- [scripts/match/match.gd:2762] (returned text) → Can't reach the bell
-- [scripts/match/match.gd:2769] (returned text) → Bell recharging (%d s)
-- [scripts/match/match.gd:2836] (hand note) → Bonked by %s!
-- [scripts/match/match.gd:2836] (hand note) → bonk first, or dash away when they close in
-- [scripts/match/match.gd:3047] (returned text) → Nice try - only the host knows that one.
-- [scripts/match/match.gd:3095] (hand note) → Cheese Decoy!
-- [scripts/match/match.gd:3095] (hand note) → fake cheese in enemy ground: it shines a bit too much
-- [scripts/match/match.gd:3866] (returned text) → Can't do that right now
-- [scripts/match/match.gd:3874] (returned text) → %s is recharging
-- [scripts/match/match.gd:3877] (returned text) → Not enough stamina
-- [scripts/match/match.gd:3881] (text (err)) → Cheese
-- [scripts/match/match.gd:3881] (text (err)) → No cheese scent within 30 blocks
-- [scripts/match/match.gd:3967] (returned text) → Aim at a surface to patch
-- [scripts/match/match.gd:3982] (returned text) → Nothing to patch there
-- [scripts/match/match.gd:3991] (returned text) → Aim at something to Super Dig
-- [scripts/match/match.gd:3994] (returned text) → Too far
-- [scripts/match/match.gd:3997] (returned text) → Super Dig needs something diggable
-- [scripts/match/match.gd:4021] (returned text) → No TNT of yours to detonate
-- [scripts/match/match.gd:4058] (returned text) → Stashes hold scrap, dirt, stone, ice and obsidian
-- [scripts/match/match.gd:4060] (returned text) → Match is over
-- [scripts/match/match.gd:4062] (returned text) → Stand at your base or next to one of your team stashes
-- [scripts/match/match.gd:4069] (returned text) → You have no %s to put in
-- [scripts/match/match.gd:4075] (returned text) → Nothing to take
-- [scripts/match/match.gd:4075] (returned text) → Your pack is full of %s
-- [scripts/match/match.gd:4102] (returned text) → Unknown item
-- [scripts/match/match.gd:4104] (returned text) → Match is over
-- [scripts/match/match.gd:4106] (returned text) → Return to your base to use the workshop
-- [scripts/match/match.gd:4108] (returned text) → That's only sold in the Mechanical Menagerie
-- [scripts/match/match.gd:4148] (returned text) → %d for %d%s
-- [scripts/match/match.gd:4158] (returned text) → Unknown item
-- [scripts/match/match.gd:4165] (text (why)) → You are already wearing the %s
-- [scripts/match/match.gd:4168] (text (why)) → You already have the %s
-- [scripts/match/match.gd:4171] (text (why)) → Wear the Bubble Shoes first
-- [scripts/match/match.gd:4179] (text (why)) → You already have a set of teleporters
-- [scripts/match/match.gd:4182] (text (why)) → The Sandbox is only open in Free Build
-- [scripts/match/match.gd:4187] (text (why)) → Pack is full of %s (max %d)
-- [scripts/match/match.gd:4191] (text (why)) → Can't carry more %s
-- [scripts/match/match.gd:4195] (text (why)) → Need %d scrap (you have %d)
-- [scripts/match/match.gd:4212] (returned text) → Unknown class
-- [scripts/match/match.gd:4215] (returned text) → Chisel Maestro is only available in Free Build
-- [scripts/match/match.gd:4217] (returned text) → Change class at your base
-- [scripts/match/match.gd:4221] (returned text) → You can switch class again in %d s
+- [scripts/match/match.gd:1007] (returned text) → You need the Mushroom Bag
+- [scripts/match/match.gd:1009] (returned text) → Your Mushroom Bag is empty - break mushroom blocks to fill it
+- [scripts/match/match.gd:1074] (hand note) → Ouch! Touch the lava again and it's back to base.
+- [scripts/match/match.gd:1111] (hand note) → Snap Trap!
+- [scripts/match/match.gd:1111] (hand note) → watch for the little lids, or dig them out
+- [scripts/match/match.gd:1185] (hand note) → DELIVERY STREAK! %d banks in a row: +%d scrap
+- [scripts/match/match.gd:1436] (hand note) → +%d SCRAP REFUNDED (GIZMO BROKEN)
+- [scripts/match/match.gd:1737] (returned text) → Match is over
+- [scripts/match/match.gd:1739] (returned text) → Out of bounds
+- [scripts/match/match.gd:1741] (returned text) → Too far
+- [scripts/match/match.gd:1744] (returned text; also matched in code at scripts/match/match.gd:2041) → Space is occupied
+- [scripts/match/match.gd:1746] (returned text) → Bases are protected
+- [scripts/match/match.gd:1751] (returned text) → A rat is in the way
+- [scripts/match/match.gd:1759] (returned text) → Unknown material
+- [scripts/match/match.gd:1761] (returned text) → No %s left - dig some first
+- [scripts/match/match.gd:1783] (returned text) → Unknown colour
+- [scripts/match/match.gd:1786] (returned text) → Painted blocks are made from dirt or stone - dig some first
+- [scripts/match/match.gd:1808] (returned text) → That's part of the playground
+- [scripts/match/match.gd:1814] (returned text) → Unknown colour
+- [scripts/match/match.gd:1816] (returned text) → Too far
+- [scripts/match/match.gd:1819] (returned text) → Only dirt and painted blocks take paint
+- [scripts/match/match.gd:1819] (returned text) → Carved blocks keep their own colours - use the chisel to add paint
+- [scripts/match/match.gd:1821] (returned text) → Bases are protected
+- [scripts/match/match.gd:1823] (returned text) → That is inside a gate
+- [scripts/match/match.gd:1922] (returned text) → Nothing equipped - buy gadgets at the workshop (B)
+- [scripts/match/match.gd:1924] (returned text) → %s is thrown, not placed
+- [scripts/match/match.gd:1926] (returned text) → A Wind-up Decoy is set down with Q
+- [scripts/match/match.gd:1930] (returned text) → A Clothesline is pinned to a block face: aim at one
+- [scripts/match/match.gd:1932] (returned text) → The %s is a tool: Q uses it
+- [scripts/match/match.gd:1934] (returned text) → Out of %s
+- [scripts/match/match.gd:1945] (returned text) → A highway needs a floor to lie on
+- [scripts/match/match.gd:1947] (returned text) → %s needs a floor to lie on
+- [scripts/match/match.gd:1949] (returned text) → A paperweight hangs from a ceiling: aim at the underside of a block
+- [scripts/match/match.gd:1951] (returned text) → Can't lay that into %s
+- [scripts/match/match.gd:1953] (returned text) → A teammate built that
+- [scripts/match/match.gd:1956] (returned text) → Gadgets only go inside your own team's gate
+- [scripts/match/match.gd:1958] (returned text) → %s can't go inside a gate
+- [scripts/match/match.gd:2020] (returned text) → Aim at a surface to place a gadget
+- [scripts/match/match.gd:2042] (returned text) → The ladder stack is blocked %s
+- [scripts/match/match.gd:2042] (returned text) → above
+- [scripts/match/match.gd:2042] (returned text) → below
+- [scripts/match/match.gd:2054] (returned text; also matched in code at scripts/match/match.gd:2041) → Space is occupied
+- [scripts/match/match.gd:2071] (returned text) → Pin a ghost with a spring, belt, fan, grabber, hand or catapult in hand
+- [scripts/match/match.gd:2073] (returned text) → Can't build there
+- [scripts/match/match.gd:2076] (returned text) → Can't face that way
+- [scripts/match/match.gd:2078] (returned text; also matched in code at scripts/match/match.gd:2041) → Space is occupied
+- [scripts/match/match.gd:2102] (returned text) → Out of Reinforcing Tape
+- [scripts/match/match.gd:2104] (returned text) → Too far
+- [scripts/match/match.gd:2107] (returned text) → Tape goes round a gizmo: a spring, belt, fan, grabber, sticky hand, catapult, clothesline pin or teleporter
+- [scripts/match/match.gd:2109] (returned text) → That's the other team's gizmo
+- [scripts/match/match.gd:2111] (returned text) → Already taped
+- [scripts/match/match.gd:2233] (returned text) → Out of Teleporters
+- [scripts/match/match.gd:2236] (returned text) → You already have a set of teleporters - dig one up to move it
+- [scripts/match/match.gd:2238] (returned text) → A teleporter needs a floor to stand on
+- [scripts/match/match.gd:2306] (text (why)) → No exit yet
+- [scripts/match/match.gd:2308] (text (why)) → Not across the wall during setup!
+- [scripts/match/match.gd:2310] (text (why)) → PAPER JAM! No cheese in the printer!
+- [scripts/match/match.gd:2312] (text (why)) → PAPER JAM! No Giant Cheese Wheels in the printer!
+- [scripts/match/match.gd:2314] (text (why)) → PAPER JAM! Grape jam in the printer: bonk it clean!
+- [scripts/match/match.gd:2330] (hand note) → The exit is blocked
+- [scripts/match/match.gd:2356] (hand note) → The exit is blocked
+- [scripts/match/match.gd:2407] (returned text) → Can't chisel right now
+- [scripts/match/match.gd:2411] (returned text) → Out of bounds
+- [scripts/match/match.gd:2413] (returned text) → That's part of the playground
+- [scripts/match/match.gd:2416] (returned text) → Too far
+- [scripts/match/match.gd:2434] (returned text) → Too tired to chisel - let your stamina refill
+- [scripts/match/match.gd:2441] (returned text) → %s can't be chiseled
+- [scripts/match/match.gd:2443] (returned text) → Nothing there to carve
+- [scripts/match/match.gd:2467] (returned text) → Unknown colour
+- [scripts/match/match.gd:2469] (returned text) → Glass comes in whole blocks only - place it with the Paint slot
+- [scripts/match/match.gd:2476] (returned text) → Pick a material (1-5) first
+- [scripts/match/match.gd:2480] (returned text) → Bases are protected
+- [scripts/match/match.gd:2482] (returned text) → Can't add to %s
+- [scripts/match/match.gd:2484] (returned text) → That spot is already filled
+- [scripts/match/match.gd:2491] (returned text) → A rat is in the way
+- [scripts/match/match.gd:2496] (returned text) → Paint is made from dirt or stone - dig some first
+- [scripts/match/match.gd:2498] (returned text) → No %s left to chisel with
+- [scripts/match/match.gd:2513] (error) → Selection is %dx%dx%d - the limit is %d on a side
+- [scripts/match/match.gd:2515] (error) → Selection leaves the map
+- [scripts/match/match.gd:2517] (error) → Selection is too far away
+- [scripts/match/match.gd:2520] (error) → Nothing copyable in that box (only building materials can be copied)
+- [scripts/match/match.gd:2529] (returned text) → Match is over
+- [scripts/match/match.gd:2531] (returned text) → Too far away to build that
+- [scripts/match/match.gd:2535] (returned text) → Blueprint would leave the map
+- [scripts/match/match.gd:2537] (returned text) → Something is in the way
+- [scripts/match/match.gd:2539] (returned text) → Bases are protected
+- [scripts/match/match.gd:2542] (returned text) → A rat is in the way
+- [scripts/match/match.gd:2547] (returned text) → Not enough %s: need %.1f blocks, have %.1f
+- [scripts/match/match.gd:2689] (hand note) → Midair catch! Speed and stamina boost
+- [scripts/match/match.gd:2767] (returned text) → Can't reach the bell
+- [scripts/match/match.gd:2774] (returned text) → Bell recharging (%d s)
+- [scripts/match/match.gd:2841] (hand note) → Bonked by %s!
+- [scripts/match/match.gd:2841] (hand note) → bonk first, or dash away when they close in
+- [scripts/match/match.gd:3052] (returned text) → Nice try - only the host knows that one.
+- [scripts/match/match.gd:3100] (hand note) → Cheese Decoy!
+- [scripts/match/match.gd:3100] (hand note) → fake cheese in enemy ground: it shines a bit too much
+- [scripts/match/match.gd:3874] (returned text) → Can't do that right now
+- [scripts/match/match.gd:3882] (returned text) → %s is recharging
+- [scripts/match/match.gd:3885] (returned text) → Not enough stamina
+- [scripts/match/match.gd:3889] (text (err)) → Cheese
+- [scripts/match/match.gd:3889] (text (err)) → No cheese scent within 30 blocks
+- [scripts/match/match.gd:3975] (returned text) → Aim at a surface to patch
+- [scripts/match/match.gd:3990] (returned text) → Nothing to patch there
+- [scripts/match/match.gd:3999] (returned text) → Aim at something to Super Dig
+- [scripts/match/match.gd:4002] (returned text) → Too far
+- [scripts/match/match.gd:4005] (returned text) → Super Dig needs something diggable
+- [scripts/match/match.gd:4029] (returned text) → No TNT of yours to detonate
+- [scripts/match/match.gd:4066] (returned text) → Stashes hold scrap, dirt, stone, ice and obsidian
+- [scripts/match/match.gd:4068] (returned text) → Match is over
+- [scripts/match/match.gd:4070] (returned text) → Stand at your base or next to one of your team stashes
+- [scripts/match/match.gd:4077] (returned text) → You have no %s to put in
+- [scripts/match/match.gd:4083] (returned text) → Nothing to take
+- [scripts/match/match.gd:4083] (returned text) → Your pack is full of %s
+- [scripts/match/match.gd:4110] (returned text) → Unknown item
+- [scripts/match/match.gd:4112] (returned text) → Match is over
+- [scripts/match/match.gd:4114] (returned text) → Return to your base to use the workshop
+- [scripts/match/match.gd:4116] (returned text) → That's only sold in the Mechanical Menagerie
+- [scripts/match/match.gd:4156] (returned text) → %d for %d%s
+- [scripts/match/match.gd:4166] (returned text) → Unknown item
+- [scripts/match/match.gd:4173] (text (why)) → You are already wearing the %s
+- [scripts/match/match.gd:4176] (text (why)) → You already have the %s
+- [scripts/match/match.gd:4179] (text (why)) → Wear the Bubble Shoes first
+- [scripts/match/match.gd:4187] (text (why)) → You already have a set of teleporters
+- [scripts/match/match.gd:4190] (text (why)) → The Sandbox is only open in Free Build
+- [scripts/match/match.gd:4195] (text (why)) → Pack is full of %s (max %d)
+- [scripts/match/match.gd:4199] (text (why)) → Can't carry more %s
+- [scripts/match/match.gd:4203] (text (why)) → Need %d scrap (you have %d)
+- [scripts/match/match.gd:4220] (returned text) → Unknown class
+- [scripts/match/match.gd:4223] (returned text) → Chisel Maestro is only available in Free Build
+- [scripts/match/match.gd:4225] (returned text) → Change class at your base
+- [scripts/match/match.gd:4229] (returned text) → You can switch class again in %d s
 
 <!-- scripts/match/paperweights.gd -->
 - [scripts/match/paperweights.gd:186] (hand note) → Paperweight!
@@ -1297,7 +1297,7 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/class_defs.gd:69] (name) → Paper-Towel Elbow x2
 - [scripts/match/class_defs.gd:70] (description) → Half a paper-towel tube laid on the floor. Cheese that rolls onto it, from any side, comes out toward the bright edge at the same speed - corners stop costing momentum. Rats riding it are steered the same way.
 - [scripts/match/class_defs.gd:71] (name) → Pinwheel x2
-- [scripts/match/class_defs.gd:72] (description) → A paper pinwheel on the floor. Each cheese that rolls over it is turned 90 degrees, left then right then left: one feed splits into two lanes. Rats walk over it.
+- [scripts/match/class_defs.gd:72] (description) → A paper pinwheel on the floor that works like a conveyor belt, but sideways: whatever lands on it (cheese, rats, machines) is carried to the left of the way you placed it, the next one to the right, then left again. One feed splits into two lanes.
 - [scripts/match/class_defs.gd:73] (name) → Long Sticky Hand
 - [scripts/match/class_defs.gd:74] (description) → A big sticky hand on a long rubber band. Reaches 5 blocks in any direction (it needs a clear line) to slap loose cheese or Moon Cheese and sets it down just in front of itself, moving the way it faces. Cheese only: it ignores rats.
 - [scripts/match/class_defs.gd:75] (name) → Reinforcing Tape x4
@@ -1624,169 +1624,172 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/hud.gd:3230] (text, append()) → Star it to keep it in Favorites (%s) too
 
 <!-- scripts/world/blocks.gd -->
-- [scripts/world/blocks.gd:33] (list DEFS) → Air
-- [scripts/world/blocks.gd:34] (list DEFS) → Dirt
-- [scripts/world/blocks.gd:35] (list DEFS) → Grass
-- [scripts/world/blocks.gd:36] (list DEFS) → Stone
-- [scripts/world/blocks.gd:37] (list DEFS) → Scrap
-- [scripts/world/blocks.gd:38] (list DEFS) → Obsidian
-- [scripts/world/blocks.gd:39] (list DEFS) → Wood
-- [scripts/world/blocks.gd:40] (list DEFS) → Ice
-- [scripts/world/blocks.gd:41] (list DEFS) → Water
-- [scripts/world/blocks.gd:42] (list DEFS) → Lava
-- [scripts/world/blocks.gd:43] (list DEFS) → Golden Cheese
-- [scripts/world/blocks.gd:44] (list DEFS) → Bedrock
-- [scripts/world/blocks.gd:45] (list DEFS) → Blue Base
-- [scripts/world/blocks.gd:46] (list DEFS) → Red Base
-- [scripts/world/blocks.gd:47] (list DEFS) → Ruin Brick
-- [scripts/world/blocks.gd:48] (list DEFS) → Leaves
-- [scripts/world/blocks.gd:49] (list DEFS) → Mushroom Cap
-- [scripts/world/blocks.gd:50] (list DEFS) → Mushroom Stem
-- [scripts/world/blocks.gd:51] (list DEFS) → Glow Crystal
-- [scripts/world/blocks.gd:52] (list DEFS) → Highway
-- [scripts/world/blocks.gd:53] (list DEFS) → Ladder
-- [scripts/world/blocks.gd:54] (list DEFS) → Spring
-- [scripts/world/blocks.gd:55] (list DEFS) → TNT
-- [scripts/world/blocks.gd:56] (list DEFS) → Mouse Trap
+- [scripts/world/blocks.gd:34] (list DEFS) → Air
+- [scripts/world/blocks.gd:35] (list DEFS) → Dirt
+- [scripts/world/blocks.gd:36] (list DEFS) → Grass
+- [scripts/world/blocks.gd:37] (list DEFS) → Stone
+- [scripts/world/blocks.gd:38] (list DEFS) → Scrap
+- [scripts/world/blocks.gd:39] (list DEFS) → Obsidian
+- [scripts/world/blocks.gd:40] (list DEFS) → Wood
+- [scripts/world/blocks.gd:41] (list DEFS) → Ice
+- [scripts/world/blocks.gd:42] (list DEFS) → Water
+- [scripts/world/blocks.gd:43] (list DEFS) → Lava
+- [scripts/world/blocks.gd:44] (list DEFS) → Golden Cheese
+- [scripts/world/blocks.gd:45] (list DEFS) → Bedrock
+- [scripts/world/blocks.gd:46] (list DEFS) → Blue Base
+- [scripts/world/blocks.gd:47] (list DEFS) → Red Base
+- [scripts/world/blocks.gd:48] (list DEFS) → Ruin Brick
+- [scripts/world/blocks.gd:49] (list DEFS) → Leaves
+- [scripts/world/blocks.gd:50] (list DEFS) → Mushroom Cap
+- [scripts/world/blocks.gd:51] (list DEFS) → Mushroom Stem
+- [scripts/world/blocks.gd:52] (list DEFS) → Glow Crystal
+- [scripts/world/blocks.gd:53] (list DEFS) → Highway
+- [scripts/world/blocks.gd:54] (list DEFS) → Ladder
+- [scripts/world/blocks.gd:55] (list DEFS) → Spring
+- [scripts/world/blocks.gd:56] (list DEFS) → TNT
 - [scripts/world/blocks.gd:57] (list DEFS) → Mouse Trap
-- [scripts/world/blocks.gd:58] (list DEFS) → Conveyor
+- [scripts/world/blocks.gd:58] (list DEFS) → Mouse Trap
 - [scripts/world/blocks.gd:59] (list DEFS) → Conveyor
 - [scripts/world/blocks.gd:60] (list DEFS) → Conveyor
 - [scripts/world/blocks.gd:61] (list DEFS) → Conveyor
-- [scripts/world/blocks.gd:62] (list DEFS) → Team Gate
+- [scripts/world/blocks.gd:62] (list DEFS) → Conveyor
 - [scripts/world/blocks.gd:63] (list DEFS) → Team Gate
-- [scripts/world/blocks.gd:64] (list DEFS) → Sticky Trap
+- [scripts/world/blocks.gd:64] (list DEFS) → Team Gate
 - [scripts/world/blocks.gd:65] (list DEFS) → Sticky Trap
-- [scripts/world/blocks.gd:66] (list DEFS) → Pitfall
+- [scripts/world/blocks.gd:66] (list DEFS) → Sticky Trap
 - [scripts/world/blocks.gd:67] (list DEFS) → Pitfall
-- [scripts/world/blocks.gd:68] (list DEFS) → Wall Spring
-- [scripts/world/blocks.gd:69] (list DEFS) → Scrap Cannon
-- [scripts/world/blocks.gd:70] (list DEFS) → Wrecking Crane
-- [scripts/world/blocks.gd:71] (list DEFS) → Bulldozer
-- [scripts/world/blocks.gd:73] (list DEFS) → Team Block
+- [scripts/world/blocks.gd:68] (list DEFS) → Pitfall
+- [scripts/world/blocks.gd:69] (list DEFS) → Wall Spring
+- [scripts/world/blocks.gd:70] (list DEFS) → Scrap Cannon
+- [scripts/world/blocks.gd:71] (list DEFS) → Wrecking Crane
+- [scripts/world/blocks.gd:72] (list DEFS) → Bulldozer
 - [scripts/world/blocks.gd:74] (list DEFS) → Team Block
-- [scripts/world/blocks.gd:77] (list DEFS) → Red Block
-- [scripts/world/blocks.gd:78] (list DEFS) → Orange Block
-- [scripts/world/blocks.gd:79] (list DEFS) → Yellow Block
-- [scripts/world/blocks.gd:80] (list DEFS) → Lime Block
-- [scripts/world/blocks.gd:81] (list DEFS) → Green Block
-- [scripts/world/blocks.gd:82] (list DEFS) → Teal Block
-- [scripts/world/blocks.gd:83] (list DEFS) → Sky Block
-- [scripts/world/blocks.gd:84] (list DEFS) → Blue Block
-- [scripts/world/blocks.gd:85] (list DEFS) → Purple Block
-- [scripts/world/blocks.gd:86] (list DEFS) → Pink Block
-- [scripts/world/blocks.gd:87] (list DEFS) → White Block
-- [scripts/world/blocks.gd:88] (list DEFS) → Charcoal Block
-- [scripts/world/blocks.gd:89] (list DEFS) → Light Grey Block
-- [scripts/world/blocks.gd:90] (list DEFS) → Grey Block
-- [scripts/world/blocks.gd:91] (list DEFS) → Dark Grey Block
-- [scripts/world/blocks.gd:92] (list DEFS) → Black Block
-- [scripts/world/blocks.gd:93] (list DEFS) → Maroon Block
-- [scripts/world/blocks.gd:94] (list DEFS) → Coral Block
-- [scripts/world/blocks.gd:95] (list DEFS) → Peach Block
-- [scripts/world/blocks.gd:96] (list DEFS) → Gold Block
-- [scripts/world/blocks.gd:97] (list DEFS) → Olive Block
-- [scripts/world/blocks.gd:98] (list DEFS) → Mint Block
-- [scripts/world/blocks.gd:99] (list DEFS) → Navy Block
-- [scripts/world/blocks.gd:100] (list DEFS) → Lavender Block
-- [scripts/world/blocks.gd:101] (list DEFS) → Magenta Block
-- [scripts/world/blocks.gd:102] (list DEFS) → Brown Block
-- [scripts/world/blocks.gd:103] (list DEFS) → Clear Glass
-- [scripts/world/blocks.gd:104] (list DEFS) → Smoke Glass
-- [scripts/world/blocks.gd:105] (list DEFS) → Red Glass
-- [scripts/world/blocks.gd:106] (list DEFS) → Orange Glass
-- [scripts/world/blocks.gd:107] (list DEFS) → Yellow Glass
-- [scripts/world/blocks.gd:108] (list DEFS) → Green Glass
-- [scripts/world/blocks.gd:109] (list DEFS) → Cyan Glass
-- [scripts/world/blocks.gd:110] (list DEFS) → Blue Glass
-- [scripts/world/blocks.gd:111] (list DEFS) → Purple Glass
-- [scripts/world/blocks.gd:112] (list DEFS) → Pink Glass
-- [scripts/world/blocks.gd:115] (list DEFS) → Team Stash
+- [scripts/world/blocks.gd:75] (list DEFS) → Team Block
+- [scripts/world/blocks.gd:78] (list DEFS) → Red Block
+- [scripts/world/blocks.gd:79] (list DEFS) → Orange Block
+- [scripts/world/blocks.gd:80] (list DEFS) → Yellow Block
+- [scripts/world/blocks.gd:81] (list DEFS) → Lime Block
+- [scripts/world/blocks.gd:82] (list DEFS) → Green Block
+- [scripts/world/blocks.gd:83] (list DEFS) → Teal Block
+- [scripts/world/blocks.gd:84] (list DEFS) → Sky Block
+- [scripts/world/blocks.gd:85] (list DEFS) → Blue Block
+- [scripts/world/blocks.gd:86] (list DEFS) → Purple Block
+- [scripts/world/blocks.gd:87] (list DEFS) → Pink Block
+- [scripts/world/blocks.gd:88] (list DEFS) → White Block
+- [scripts/world/blocks.gd:89] (list DEFS) → Charcoal Block
+- [scripts/world/blocks.gd:90] (list DEFS) → Light Grey Block
+- [scripts/world/blocks.gd:91] (list DEFS) → Grey Block
+- [scripts/world/blocks.gd:92] (list DEFS) → Dark Grey Block
+- [scripts/world/blocks.gd:93] (list DEFS) → Black Block
+- [scripts/world/blocks.gd:94] (list DEFS) → Maroon Block
+- [scripts/world/blocks.gd:95] (list DEFS) → Coral Block
+- [scripts/world/blocks.gd:96] (list DEFS) → Peach Block
+- [scripts/world/blocks.gd:97] (list DEFS) → Gold Block
+- [scripts/world/blocks.gd:98] (list DEFS) → Olive Block
+- [scripts/world/blocks.gd:99] (list DEFS) → Mint Block
+- [scripts/world/blocks.gd:100] (list DEFS) → Navy Block
+- [scripts/world/blocks.gd:101] (list DEFS) → Lavender Block
+- [scripts/world/blocks.gd:102] (list DEFS) → Magenta Block
+- [scripts/world/blocks.gd:103] (list DEFS) → Brown Block
+- [scripts/world/blocks.gd:104] (list DEFS) → Clear Glass
+- [scripts/world/blocks.gd:105] (list DEFS) → Smoke Glass
+- [scripts/world/blocks.gd:106] (list DEFS) → Red Glass
+- [scripts/world/blocks.gd:107] (list DEFS) → Orange Glass
+- [scripts/world/blocks.gd:108] (list DEFS) → Yellow Glass
+- [scripts/world/blocks.gd:109] (list DEFS) → Green Glass
+- [scripts/world/blocks.gd:110] (list DEFS) → Cyan Glass
+- [scripts/world/blocks.gd:111] (list DEFS) → Blue Glass
+- [scripts/world/blocks.gd:112] (list DEFS) → Purple Glass
+- [scripts/world/blocks.gd:113] (list DEFS) → Pink Glass
 - [scripts/world/blocks.gd:116] (list DEFS) → Team Stash
-- [scripts/world/blocks.gd:118] (list DEFS) → Bubble
-- [scripts/world/blocks.gd:120] (list DEFS) → Cheese Decoy
+- [scripts/world/blocks.gd:117] (list DEFS) → Team Stash
+- [scripts/world/blocks.gd:119] (list DEFS) → Bubble
 - [scripts/world/blocks.gd:121] (list DEFS) → Cheese Decoy
-- [scripts/world/blocks.gd:123] (list DEFS) → Squeaker Pad
+- [scripts/world/blocks.gd:122] (list DEFS) → Cheese Decoy
 - [scripts/world/blocks.gd:124] (list DEFS) → Squeaker Pad
-- [scripts/world/blocks.gd:127] (list DEFS) → Teleporter Entrance
+- [scripts/world/blocks.gd:125] (list DEFS) → Squeaker Pad
 - [scripts/world/blocks.gd:128] (list DEFS) → Teleporter Entrance
-- [scripts/world/blocks.gd:129] (list DEFS) → Teleporter Exit
+- [scripts/world/blocks.gd:129] (list DEFS) → Teleporter Entrance
 - [scripts/world/blocks.gd:130] (list DEFS) → Teleporter Exit
-- [scripts/world/blocks.gd:131] (list DEFS) → Setup Wall
-- [scripts/world/blocks.gd:133] (list DEFS) → Automaton Nest
-- [scripts/world/blocks.gd:134] (list DEFS) → Scrap Sentry
-- [scripts/world/blocks.gd:135] (list DEFS) → Glue Sentry
-- [scripts/world/blocks.gd:137] (list DEFS) → Paperweight
+- [scripts/world/blocks.gd:131] (list DEFS) → Teleporter Exit
+- [scripts/world/blocks.gd:132] (list DEFS) → Setup Wall
+- [scripts/world/blocks.gd:134] (list DEFS) → Automaton Nest
+- [scripts/world/blocks.gd:135] (list DEFS) → Scrap Sentry
+- [scripts/world/blocks.gd:136] (list DEFS) → Glue Sentry
 - [scripts/world/blocks.gd:138] (list DEFS) → Paperweight
-- [scripts/world/blocks.gd:140] (list DEFS) → Stapler Sentry
-- [scripts/world/blocks.gd:142] (list DEFS) → Angle Spring
+- [scripts/world/blocks.gd:139] (list DEFS) → Paperweight
+- [scripts/world/blocks.gd:141] (list DEFS) → Stapler Sentry
 - [scripts/world/blocks.gd:143] (list DEFS) → Angle Spring
 - [scripts/world/blocks.gd:144] (list DEFS) → Angle Spring
 - [scripts/world/blocks.gd:145] (list DEFS) → Angle Spring
-- [scripts/world/blocks.gd:148] (list DEFS) → Desk Fan
+- [scripts/world/blocks.gd:146] (list DEFS) → Angle Spring
 - [scripts/world/blocks.gd:149] (list DEFS) → Desk Fan
 - [scripts/world/blocks.gd:150] (list DEFS) → Desk Fan
 - [scripts/world/blocks.gd:151] (list DEFS) → Desk Fan
 - [scripts/world/blocks.gd:152] (list DEFS) → Desk Fan
-- [scripts/world/blocks.gd:153] (list DEFS) → Scissor Grabber
+- [scripts/world/blocks.gd:153] (list DEFS) → Desk Fan
 - [scripts/world/blocks.gd:154] (list DEFS) → Scissor Grabber
 - [scripts/world/blocks.gd:155] (list DEFS) → Scissor Grabber
 - [scripts/world/blocks.gd:156] (list DEFS) → Scissor Grabber
-- [scripts/world/blocks.gd:157] (list DEFS) → Sticky Hand
+- [scripts/world/blocks.gd:157] (list DEFS) → Scissor Grabber
 - [scripts/world/blocks.gd:158] (list DEFS) → Sticky Hand
 - [scripts/world/blocks.gd:159] (list DEFS) → Sticky Hand
 - [scripts/world/blocks.gd:160] (list DEFS) → Sticky Hand
-- [scripts/world/blocks.gd:162] (list DEFS) → Clothesline Pin
-- [scripts/world/blocks.gd:164] (list DEFS) → Binder-Clip Catapult
+- [scripts/world/blocks.gd:161] (list DEFS) → Sticky Hand
+- [scripts/world/blocks.gd:163] (list DEFS) → Clothesline Pin
 - [scripts/world/blocks.gd:165] (list DEFS) → Binder-Clip Catapult
 - [scripts/world/blocks.gd:166] (list DEFS) → Binder-Clip Catapult
 - [scripts/world/blocks.gd:167] (list DEFS) → Binder-Clip Catapult
-- [scripts/world/blocks.gd:169] (list DEFS) → Paper Snow
-- [scripts/world/blocks.gd:173] (list DEFS) → Paper-Towel Elbow
+- [scripts/world/blocks.gd:168] (list DEFS) → Binder-Clip Catapult
+- [scripts/world/blocks.gd:170] (list DEFS) → Paper Snow
 - [scripts/world/blocks.gd:174] (list DEFS) → Paper-Towel Elbow
 - [scripts/world/blocks.gd:175] (list DEFS) → Paper-Towel Elbow
 - [scripts/world/blocks.gd:176] (list DEFS) → Paper-Towel Elbow
-- [scripts/world/blocks.gd:177] (list DEFS) → Pinwheel
-- [scripts/world/blocks.gd:179] (list DEFS) → Long Sticky Hand
+- [scripts/world/blocks.gd:177] (list DEFS) → Paper-Towel Elbow
+- [scripts/world/blocks.gd:178] (list DEFS) → Pinwheel
 - [scripts/world/blocks.gd:180] (list DEFS) → Long Sticky Hand
 - [scripts/world/blocks.gd:181] (list DEFS) → Long Sticky Hand
 - [scripts/world/blocks.gd:182] (list DEFS) → Long Sticky Hand
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Red
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Orange
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Yellow
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Lime
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Green
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Teal
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Sky
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Blue
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Purple
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Pink
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → White
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Charcoal
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Light Grey
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Grey
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Dark Grey
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Black
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Maroon
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Coral
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Peach
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Gold
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Olive
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Mint
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Navy
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Lavender
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Magenta
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Brown
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Clear Glass
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Smoke Glass
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Red Glass
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Orange Glass
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Yellow Glass
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Green Glass
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Cyan Glass
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Blue Glass
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Purple Glass
-- [scripts/world/blocks.gd:188] (list PALETTE_NAMES) → Pink Glass
+- [scripts/world/blocks.gd:183] (list DEFS) → Long Sticky Hand
+- [scripts/world/blocks.gd:185] (list DEFS) → Pinwheel
+- [scripts/world/blocks.gd:186] (list DEFS) → Pinwheel
+- [scripts/world/blocks.gd:187] (list DEFS) → Pinwheel
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Red
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Orange
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Yellow
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Lime
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Green
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Teal
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Sky
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Blue
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Purple
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Pink
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → White
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Charcoal
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Light Grey
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Grey
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Dark Grey
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Black
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Maroon
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Coral
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Peach
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Gold
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Olive
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Mint
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Navy
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Lavender
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Magenta
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Brown
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Clear Glass
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Smoke Glass
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Red Glass
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Orange Glass
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Yellow Glass
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Green Glass
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Cyan Glass
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Blue Glass
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Purple Glass
+- [scripts/world/blocks.gd:193] (list PALETTE_NAMES) → Pink Glass
 
 <!-- scripts/world/microvoxel_props.gd -->
 - [scripts/world/microvoxel_props.gd:66] (list LIST) → Heroic Cheese-King Rat Statue
@@ -2447,7 +2450,7 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/abandoned.gd:41] (name) → long belt to an angle spring
 
 <!-- scripts/match/match.gd -->
-- [scripts/match/match.gd:4169] (text) → %s is fully upgraded (tier %d)
+- [scripts/match/match.gd:4177] (text) → %s is fully upgraded (tier %d)
 
 <!-- scripts/ui/visual_switch_panel.gd -->
 - [scripts/ui/visual_switch_panel.gd:10] (heading) → Visual switches
@@ -2523,7 +2526,7 @@ The same text appears once per place in the code that holds it, so a word used i
 | HUD (scoreboard, context card, hints, prompts) | 279 |
 | Sticky-note messages (toasts) | 61 |
 | Hand notes (personal messages) | 261 |
-| Workshop, Pack & Manage Pockets (item names and descriptions) | 557 |
+| Workshop, Pack & Manage Pockets (item names and descriptions) | 560 |
 | Classes & abilities | 18 |
 | Extras & Modifiers | 39 |
 | Arenas | 55 |
@@ -2534,4 +2537,4 @@ The same text appears once per place in the code that holds it, so a word used i
 | Credits | 37 |
 | Bot names (appendix) | 108 |
 | Other | 75 |
-| **Total** | **2268** |
+| **Total** | **2271** |

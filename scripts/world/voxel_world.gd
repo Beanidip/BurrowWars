@@ -18,6 +18,7 @@ const M := Blocks.MICRO
 
 var data := PackedByteArray()
 var damage: Dictionary = {}        # Vector3i -> accumulated hits
+var wheel_flip: Dictionary = {}    # Vector3i -> true when the Pinwheel there carries its next visitor to the right (it takes turns)
 var jam: Dictionary = {}           # Vector3i -> match time the Grape Jam on the gizmo there peels off (a jammed gizmo does not act)
 var cheese_cells: Dictionary = {}  # Vector3i -> true (kept in sync by set_block)
 # Microvoxels: only chiseled blocks carry a 343-entry mask.

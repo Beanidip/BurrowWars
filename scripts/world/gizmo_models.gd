@@ -30,7 +30,7 @@ static func has(id: int) -> bool:
 	return id == Blocks.SPRING or Blocks.is_angle_spring(id) or id == Blocks.WALL_SPRING or id == Blocks.TNT or id == Blocks.HIGHWAY \
 		or id == Blocks.TRAP_BLUE or id == Blocks.TRAP_RED or id == Blocks.SQUEAK_BLUE or id == Blocks.SQUEAK_RED \
 		or id == Blocks.STICKY_BLUE or id == Blocks.STICKY_RED or id == Blocks.STASH_BLUE or id == Blocks.STASH_RED \
-		or id == Blocks.SPAWNER or Blocks.is_rube(id) or Blocks.is_elbow(id) or id == Blocks.PINWHEEL
+		or id == Blocks.SPAWNER or Blocks.is_rube(id) or Blocks.is_elbow(id) or Blocks.is_pinwheel(id)
 
 
 static func team_of(id: int) -> int:
@@ -83,8 +83,8 @@ static func boxes(id: int) -> Array:
 				_turned(out, _long_hand(), Vector3(Blocks.rube_dir(id)))
 			elif Blocks.is_elbow(id):
 				_turned(out, _elbow(), Vector3(Blocks.elbow_dir(id)))
-			elif id == Blocks.PINWHEEL:
-				_pinwheel(out)
+			elif Blocks.is_pinwheel(id):
+				_turned(out, _pinwheel(), Blocks.pinwheel_dir(id))
 	return out
 
 
@@ -294,14 +294,23 @@ static func _elbow() -> Array:
 	return p
 
 
-static func _pinwheel(out: Array) -> void:
-	## The Pinwheel's base: a balsa disc on the floor with a brass pin. (Its
-	## four paper blades turn, so RubeView draws them.) Thin, like a belt.
+static func _pinwheel() -> Array:
+	## The Pinwheel's base, facing +X: a balsa disc on the floor with a brass
+	## pin, a kraft notch at its front and a red arrow out of each side (it
+	## carries things left, then right, of the way it faces). Its four paper
+	## blades turn, so RubeView draws them. Thin, like a belt.
+	var p: Array = []
 	var h := Blocks.BELT_H
-	_b(out, Vector3(0.12, 0.0, 0.12), Vector3(0.88, h * 0.5, 0.88), BALSA, STICKS)
-	_b(out, Vector3(0.2, 0.0, 0.06), Vector3(0.8, h * 0.5, 0.12), BALSA, STICKS)
-	_b(out, Vector3(0.2, 0.0, 0.88), Vector3(0.8, h * 0.5, 0.94), BALSA, STICKS)
-	_b(out, Vector3(0.44, 0.0, 0.44), Vector3(0.56, h * 1.8, 0.56), BRASS, FOIL)
+	_b(p, Vector3(0.12, 0.0, 0.12), Vector3(0.88, h * 0.5, 0.88), BALSA, STICKS)
+	_b(p, Vector3(0.2, 0.0, 0.06), Vector3(0.8, h * 0.5, 0.12), BALSA, STICKS)
+	_b(p, Vector3(0.2, 0.0, 0.88), Vector3(0.8, h * 0.5, 0.94), BALSA, STICKS)
+	_b(p, Vector3(0.44, 0.0, 0.44), Vector3(0.56, h * 1.8, 0.56), BRASS, FOIL)
+	_b(p, Vector3(0.88, 0.0, 0.42), Vector3(0.96, h * 0.5, 0.58), KRAFT * 0.8, PLAIN)   # the front
+	for z: float in [0.0, 0.86]:
+		_b(p, Vector3(0.4, h * 0.5, z), Vector3(0.6, h * 0.5 + 0.008, z + 0.14), TARGET, PLAIN)   # out this side...
+	_b(p, Vector3(0.46, h * 0.5, 0.14), Vector3(0.54, h * 0.5 + 0.008, 0.24), TARGET, PLAIN)
+	_b(p, Vector3(0.46, h * 0.5, 0.76), Vector3(0.54, h * 0.5 + 0.008, 0.86), TARGET, PLAIN)   # ...and that
+	return p
 
 
 static func _turn(p: Vector3, dir: Vector3) -> Vector3:

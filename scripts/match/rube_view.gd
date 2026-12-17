@@ -198,7 +198,7 @@ func _on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 		_dying.append([cell, Blocks.rube_dir(old_id), SPIN_DOWN])   # (its blades turn a little longer)
 	if Blocks.is_rube(old_id):
 		_arms.erase(cell)
-	if old_id == Blocks.PINWHEEL:
+	if Blocks.is_pinwheel(old_id):
 		_wheels.erase(cell)
 		_wheel_angle.erase(cell)
 

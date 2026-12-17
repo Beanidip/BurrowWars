@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - the Pinwheel is a sideways conveyor (2026-12-17)
+
+- The **Pinwheel** now has a facing and works like a conveyor across it: whatever lands on it (cheese,
+  Moon Cheese, rats, bots, Menagerie machines) is carried at belt speed to the left of the way you
+  placed it, the next visitor to the right, then left again. It used to turn only rolling cheese, by
+  the way the cheese came in, and ignored rats.
+- Three new block ids (`PINWHEEL_XN`, `PINWHEEL_ZP`, `PINWHEEL_ZN`, appended; old maps keep working,
+  an old Pinwheel faces +X). `Net.PROTOCOL` 34. Its chalk path shows both lanes; its base has an
+  arrow out of each side. Test `pinwheel_splits` rewritten.
+
 ## Unreleased - gizmo durability, refunds, siege counterplay and the Grape Jam Jar (2026-12-17)
 
 - **Gizmos are tougher for the other team.** A team's transport gizmo takes enemy rats and bots 12 dig

@@ -340,7 +340,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 33) whenever the wire format, block ids or shared movement rules change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 34) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
   **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `jm` Grape Jam, `zp` clotheslines) are different:
@@ -944,10 +944,15 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   so they fit a 1-tall tunnel; `Match.STRIPS` can't be laid on another strip and the two new ones
   need a floor. Loose cheese on them goes through `Match._strip_turn` instead of grip: at the
   square's middle an Elbow sets its velocity to `elbow_dir * max(speed, CONVEYOR_SPEED)` (centred
-  in the mouth, fx `elbow_turn`); a Pinwheel turns it a quarter turn once per visit
-  (`Pickup.wheel`), alternating with `Match.pinwheel_flip[cell]` (fx `pinwheel_spin`). Both are
+  in the mouth, fx `elbow_turn`); a Pinwheel (since 2026-12-17: four ids, `PINWHEEL` facing +X and
+  `PINWHEEL_XN..PINWHEEL_ZN`; `Blocks.is_pinwheel`, `pinwheel_dir`, `pinwheel_way(id, right)`,
+  `pinwheel_block`; `Net.PROTOCOL` 34) is a belt across its facing: `Match._pinwheel_carry` picks a
+  side once per visit (`Pickup.wheel` / `wheel_dir`), alternating with `VoxelWorld.wheel_flip[cell]`
+  (fx `pinwheel_spin`), and brings the cheese to `CONVEYOR_SPEED` that way. Both are
   Express touches. Rats: `Rat` adds `elbow_dir * CONVEYOR_SPEED` to a rat standing on an Elbow
-  (anti-cheat allows it like a belt); a Pinwheel ignores rats. The Long Sticky Hand
+  (anti-cheat allows it like a belt), and `Rat._wheel_way` does the same for a Pinwheel, one side per
+  visit (`wheel_cell` / `wheel_dir`; machines share it; a chalk-path ghost never uses up a turn; a
+  client's own rat uses its local copy of `wheel_flip`). The Long Sticky Hand
   (`Blocks.LHAND_XP..LHAND_ZN`, kind `longhand`, `m.rube.longhands`) is an Arm:
   `RubeSystem._step_long` (cheese only) takes the nearest cheese within `LONG_HAND_REACH` (5) that
   `long_target_ok` allows (a `clear_line` of 0.25 steps, not its own front lane), whips

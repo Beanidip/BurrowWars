@@ -47,7 +47,7 @@ pocket (`PlayerController.shop_category`). Tool upgrades list their three tier p
 | Sticky Hand | gizmos | 8 | 1 | 8.0 | - | A rubber hand on a spool. Slaps onto cheese passing within 2 blocks of its front and flicks it back over the spool - and yanks in any rat that jumps or falls past. | 65 |
 | Binder-Clip Catapult | gizmos | 10 | 1 | 10.0 | 10 | A big binder clip. Catches the first cheese, Moon Cheese, rat, Mobile TNT or small machine that lands on it, holds it for 1.2 s, then SNAPs it high and steep toward the arrow - over walls and pits. A rat in its jaws can jump out. | 67 |
 | Paper-Towel Elbow x2 | gizmos | 6 | 2 | 3.0 | - | Half a paper-towel tube laid on the floor. Cheese that rolls onto it, from any side, comes out toward the bright edge at the same speed - corners stop costing momentum. Rats riding it are steered the same way. | 69 |
-| Pinwheel x2 | gizmos | 6 | 2 | 3.0 | - | A paper pinwheel on the floor. Each cheese that rolls over it is turned 90 degrees, left then right then left: one feed splits into two lanes. Rats walk over it. | 71 |
+| Pinwheel x2 | gizmos | 6 | 2 | 3.0 | - | A paper pinwheel on the floor that works like a conveyor belt, but sideways: whatever lands on it (cheese, rats, machines) is carried to the left of the way you placed it, the next one to the right, then left again. One feed splits into two lanes. | 71 |
 | Long Sticky Hand | gizmos | 10 | 1 | 10.0 | - | A big sticky hand on a long rubber band. Reaches 5 blocks in any direction (it needs a clear line) to slap loose cheese or Moon Cheese and sets it down just in front of itself, moving the way it faces. Cheese only: it ignores rats. | 73 |
 | Reinforcing Tape x4 | gizmos | 4 | 4 | 1.0 | 16 | Masking tape for your own gizmos (springs, belts, fans, grabbers, sticky hands, catapults, clotheslines, teleporters). Aim at one and use it: enemies need 3x the hits to break it, blasts and machines 2.5x. Once per gizmo. | 75 |
 | Highway x4 | gizmos | 5 | 4 | 1.2 | - | Plank road, laid into the floor you aim at. Rats run 60% faster on it, even hauling cheese. | 77 |
@@ -106,59 +106,59 @@ hits per blow come from its own rule (soft blocks in one blow, stone-like in two
 
 | Block | Dig hits | Dig time | Wrecking ball blows | Line |
 |---|---:|---:|---:|---:|
-| Dirt | 2 | 0.67 s | 1 | 34 |
-| Grass | 2 | 0.67 s | 1 | 35 |
-| Stone | 4 | 1.33 s | 2 | 36 |
-| Scrap | 5 | 1.67 s | 2 | 37 |
-| Obsidian | 12 | 4.00 s | 4 | 38 |
-| Wood | 3 | 1.00 s | 1 | 39 |
-| Ice | 2 | 0.67 s | 1 | 40 |
-| Water | can't be dug: liquid | - | - | 41 |
-| Lava | can't be dug: liquid (sends rats home) | - | - | 42 |
-| Golden Cheese | 3 | 1.00 s | 1 | 43 |
-| Bedrock | can't be dug: the map floor | - | - | 44 |
-| Blue Base | can't be dug: base platform | - | - | 45 |
-| Red Base | can't be dug: base platform | - | - | 46 |
-| Ruin Brick | 4 | 1.33 s | 2 | 47 |
-| Leaves | 1 | 0.33 s | 1 | 48 |
-| Mushroom Cap | 1 | 0.33 s | 1 | 49 |
-| Mushroom Stem | 1 | 0.33 s | 1 | 50 |
-| Glow Crystal | 3 | 1.00 s | 1 | 51 |
-| Highway | 2 | 0.67 s | 1 | 52 |
-| Ladder | 1 | 0.33 s | 1 | 53 |
-| Spring | 2 | 0.67 s | 1 | 54 |
-| TNT | 1 | 0.33 s | 1 | 55 |
-| Mouse Trap | 1 | 0.33 s | 1 | 56 |
-| Conveyor | 2 | 0.67 s | 1 | 58 |
-| Team Gate | can't be dug: broken by 10 wrecking-ball hits or 2 TNT blasts (GATE_HP) | - | - | 62 |
-| Sticky Trap | 1 | 0.33 s | 1 | 64 |
-| Pitfall | 1 | 0.33 s | 1 | 66 |
-| Wall Spring | 2 | 0.67 s | 1 | 68 |
-| Scrap Cannon | can't be dug: picked up by its owner, not dug | - | - | 69 |
-| Wrecking Crane | can't be dug: picked up by its owner, not dug | - | - | 70 |
-| Bulldozer | can't be dug: picked up by its owner, not dug | - | - | 71 |
-| Team Block | 1 | 0.33 s | 1 | 73 |
-| Team Stash | can't be dug: broken by 5 TNT blasts (STASH_BLASTS) | - | - | 115 |
-| Bubble | 1 | 0.33 s | 1 | 118 |
-| Cheese Decoy | 3 | 1.00 s | 1 | 120 |
-| Squeaker Pad | 1 | 0.33 s | 1 | 123 |
-| Teleporter Entrance | 1 | 0.33 s | 1 | 127 |
-| Teleporter Exit | 1 | 0.33 s | 1 | 129 |
-| Setup Wall | can't be dug: - | - | - | 131 |
-| Scrap Sentry | 3 | 1.00 s | 1 | 134 |
-| Glue Sentry | 3 | 1.00 s | 1 | 135 |
-| Paperweight | 1 | 0.33 s | 1 | 137 |
-| Stapler Sentry | 3 | 1.00 s | 1 | 140 |
-| Angle Spring | 2 | 0.67 s | 1 | 142 |
-| Desk Fan | 2 | 0.67 s | 1 | 148 |
-| Scissor Grabber | 2 | 0.67 s | 1 | 153 |
-| Sticky Hand | 2 | 0.67 s | 1 | 157 |
-| Clothesline Pin | 1 | 0.33 s | 1 | 162 |
-| Binder-Clip Catapult | 2 | 0.67 s | 1 | 164 |
-| Paper Snow | 1 | 0.33 s | 1 | 169 |
-| Paper-Towel Elbow | 2 | 0.67 s | 1 | 173 |
-| Pinwheel | 2 | 0.67 s | 1 | 177 |
-| Long Sticky Hand | 2 | 0.67 s | 1 | 179 |
+| Dirt | 2 | 0.67 s | 1 | 35 |
+| Grass | 2 | 0.67 s | 1 | 36 |
+| Stone | 4 | 1.33 s | 2 | 37 |
+| Scrap | 5 | 1.67 s | 2 | 38 |
+| Obsidian | 12 | 4.00 s | 4 | 39 |
+| Wood | 3 | 1.00 s | 1 | 40 |
+| Ice | 2 | 0.67 s | 1 | 41 |
+| Water | can't be dug: liquid | - | - | 42 |
+| Lava | can't be dug: liquid (sends rats home) | - | - | 43 |
+| Golden Cheese | 3 | 1.00 s | 1 | 44 |
+| Bedrock | can't be dug: the map floor | - | - | 45 |
+| Blue Base | can't be dug: base platform | - | - | 46 |
+| Red Base | can't be dug: base platform | - | - | 47 |
+| Ruin Brick | 4 | 1.33 s | 2 | 48 |
+| Leaves | 1 | 0.33 s | 1 | 49 |
+| Mushroom Cap | 1 | 0.33 s | 1 | 50 |
+| Mushroom Stem | 1 | 0.33 s | 1 | 51 |
+| Glow Crystal | 3 | 1.00 s | 1 | 52 |
+| Highway | 2 | 0.67 s | 1 | 53 |
+| Ladder | 1 | 0.33 s | 1 | 54 |
+| Spring | 2 | 0.67 s | 1 | 55 |
+| TNT | 1 | 0.33 s | 1 | 56 |
+| Mouse Trap | 1 | 0.33 s | 1 | 57 |
+| Conveyor | 2 | 0.67 s | 1 | 59 |
+| Team Gate | can't be dug: broken by 10 wrecking-ball hits or 2 TNT blasts (GATE_HP) | - | - | 63 |
+| Sticky Trap | 1 | 0.33 s | 1 | 65 |
+| Pitfall | 1 | 0.33 s | 1 | 67 |
+| Wall Spring | 2 | 0.67 s | 1 | 69 |
+| Scrap Cannon | can't be dug: picked up by its owner, not dug | - | - | 70 |
+| Wrecking Crane | can't be dug: picked up by its owner, not dug | - | - | 71 |
+| Bulldozer | can't be dug: picked up by its owner, not dug | - | - | 72 |
+| Team Block | 1 | 0.33 s | 1 | 74 |
+| Team Stash | can't be dug: broken by 5 TNT blasts (STASH_BLASTS) | - | - | 116 |
+| Bubble | 1 | 0.33 s | 1 | 119 |
+| Cheese Decoy | 3 | 1.00 s | 1 | 121 |
+| Squeaker Pad | 1 | 0.33 s | 1 | 124 |
+| Teleporter Entrance | 1 | 0.33 s | 1 | 128 |
+| Teleporter Exit | 1 | 0.33 s | 1 | 130 |
+| Setup Wall | can't be dug: - | - | - | 132 |
+| Scrap Sentry | 3 | 1.00 s | 1 | 135 |
+| Glue Sentry | 3 | 1.00 s | 1 | 136 |
+| Paperweight | 1 | 0.33 s | 1 | 138 |
+| Stapler Sentry | 3 | 1.00 s | 1 | 141 |
+| Angle Spring | 2 | 0.67 s | 1 | 143 |
+| Desk Fan | 2 | 0.67 s | 1 | 149 |
+| Scissor Grabber | 2 | 0.67 s | 1 | 154 |
+| Sticky Hand | 2 | 0.67 s | 1 | 158 |
+| Clothesline Pin | 1 | 0.33 s | 1 | 163 |
+| Binder-Clip Catapult | 2 | 0.67 s | 1 | 165 |
+| Paper Snow | 1 | 0.33 s | 1 | 170 |
+| Paper-Towel Elbow | 2 | 0.67 s | 1 | 174 |
+| Pinwheel | 2 | 0.67 s | 1 | 178 |
+| Long Sticky Hand | 2 | 0.67 s | 1 | 180 |
 
 ## Economy and scrap
 
@@ -204,7 +204,7 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 |---|---|---|---|---|
 | `3.0` | `DIG_RATE` | dirt in 0.67 s, stone in 1.33 s | Dig hits per second while holding dig. | `scripts/core/config.gd:8` |
 | `4.5` | `DIG_REACH` |  | How far (blocks) you can dig, build and bonk from your eyes. | `scripts/core/config.gd:9` |
-| `12` | `OBSIDIAN_HITS` |  | Dig hits to break obsidian (other blocks are in the block table below). | `scripts/world/blocks.gd:26` |
+| `12` | `OBSIDIAN_HITS` |  | Dig hits to break obsidian (other blocks are in the block table below). | `scripts/world/blocks.gd:27` |
 | `4.0` | `CHISEL_RATE` |  | Chisel edits (one microvoxel each) per second. | `scripts/core/config.gd:444` |
 | `9` | `PANTOGRAPH_MAX` |  | Biggest blueprint the pantograph copies, in blocks per side. | `scripts/core/config.gd:474` |
 
@@ -346,5 +346,5 @@ turn any of them into a named setting.
 | `6` | Starting scrap | Scrap every rat starts a Cheese Race, Scrap Race or Capture the Cheese with by default (Game Setup's slider changes it, up to START_SCRAP_MAX; the Menagerie uses MM_START_SCRAP). | `scripts/core/config.gd:329` |
 | `[7.0, 3.0, 0.0]` | Bot rest times | Seconds bots pause between decisions for Relaxed, Normal and Fierce. | `scripts/ui/main_menu.gd:776` |
 | `8` | Default cheese goal | Goal offered in the Cheese Race setup the first time (players can change it, 3-250). | `scripts/core/config.gd:498` |
-| `1.6` | Highway speed boost | Speed multiplier while running on a Highway (1.6 = 60% faster). | `scripts/actors/rat.gd:296` |
-| `0.5` | Sticky Trap slow | Speed multiplier while stuck in an enemy Sticky Trap. | `scripts/actors/rat.gd:292` |
+| `1.6` | Highway speed boost | Speed multiplier while running on a Highway (1.6 = 60% faster). | `scripts/actors/rat.gd:299` |
+| `0.5` | Sticky Trap slow | Speed multiplier while stuck in an enemy Sticky Trap. | `scripts/actors/rat.gd:295` |
