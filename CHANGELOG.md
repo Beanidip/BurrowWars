@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased - springs follow their chalk paths (`a3-sauce`, 2026-12-17)
+
+A chain of springs built on the chalk never worked past the second spring: every spring added the
+speed a thing arrived with on top of its own throw, so each bounce flew further than its chalk path.
+
+- **Fixed throws.** A Spring, an Angle Spring and a Wall Spring now always give the same throw to
+  rats, bots, machines, cheese and Moon Cheese, whatever speed they arrive with. Falling or running
+  onto a Spring no longer bounces you higher.
+- **Thrown from the middle.** An Angle Spring centres what lands on it before throwing it, so it
+  starts where the chalk starts.
+- **Caught from the side.** A rat thrown by a gizmo that hits the side of a spring goes up onto it,
+  as cheese already did, so a spring placed on a chalk landing ring catches rats too.
+- `Net.PROTOCOL` 31 -> 32: an older build would predict the old bounces, so it can't join.
+- Removed `ANGLE_SPRING_KEEP`, `SPRING_KEEP_FALL`, `SPRING_FROM_RUN`, `WALL_SPRING_KEEP` and
+  `WALL_SPRING_SIDE_KEEP`. New test `gizmo_chain_follows_chalk`.
+
 ## 2.4.0 - release candidate (`a2-sauce`, 2026-12-16)
 
 Everything since the 2.3.0 build of 2026-12-08. The "Unreleased" sections below, down to

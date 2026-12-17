@@ -9,10 +9,11 @@ class_name GizmoArcs
 ## A rat's path is not worked out with a formula: a hidden "ghost" rat is
 ## dropped onto the gizmo and run through the real Rat movement code (the same
 ## springs, air drag, fans and walls a real rat meets), so the chalk can't
-## drift away from what actually happens. Mobs follow the same path. Loose
-## cheese falls a little differently (lighter gravity, no air steering), so
-## where it would land is marked with a cheese-coloured dot when that is more
-## than a block from the rat's landing.
+## drift away from what actually happens. Mobs and loose cheese follow the
+## same path: every spring gives a fixed throw from the middle of its square
+## (Rat.angle_launch / spring_launch / wall_kick), and a thrown rat or cheese
+## flies with the same gravity. Where a cheese would still land more than a
+## block from the rat's landing, a cheese-coloured dot marks it.
 ##
 ## Everything here only READS the world. A preview of a gizmo you haven't
 ## placed yet writes its block into the world data for the length of one call
@@ -55,7 +56,7 @@ static func path_for(m: Match, cell: Vector3i, team := 0) -> Dictionary:
 	if Blocks.is_angle_spring(id):
 		var out := Blocks.angle_spring_dir(id)
 		var pts := ghost_run(m, top + Vector3(0, 0.02, 0), Vector3(0, -1.0, 0), 0.0, Vector3.ZERO, team)   # (a rat that doesn't steer: it flies as the cheese does)
-		var dot: Variant = cheese_run(m, top + Vector3(0, 0.15, 0), Rat.angle_launch(out, Vector3.ZERO, _super(m)))
+		var dot: Variant = cheese_run(m, top + Vector3(0, 0.15, 0), Rat.angle_launch(out, _super(m)))
 		return {"lines": [pts], "cheese": _far_dot(pts, dot), "end": true}
 	if id == Blocks.WALL_SPRING:
 		# one shove out of each open side a rat can stand beside
@@ -252,9 +253,9 @@ static func ghost_cheese(m: Match, cell: Vector3i, team := 0) -> PackedVector3Ar
 	var id := m.world.get_cell(cell)
 	var top := Vector3(cell) + Vector3(0.5, 1.0, 0.5)
 	if id == Blocks.SPRING:
-		return cheese_line(m, top + Vector3(0, 0.15, 0), Vector3(0, Rat.spring_launch(-4.0, 0.0, m.spring_scale()), 0))
+		return cheese_line(m, top + Vector3(0, 0.15, 0), Vector3(0, Rat.spring_launch(m.spring_scale()), 0))
 	if Blocks.is_angle_spring(id):
-		return cheese_line(m, top + Vector3(0, 0.15, 0), Rat.angle_launch(Blocks.angle_spring_dir(id), Vector3.ZERO, _super(m)))
+		return cheese_line(m, top + Vector3(0, 0.15, 0), Rat.angle_launch(Blocks.angle_spring_dir(id), _super(m)))
 	if Blocks.is_catapult(id):
 		return cheese_line(m, RubeSystem.clip_seat(cell) + Vector3(0, 0.3, 0), m.rube.clip_launch(Blocks.rube_dir(id)))
 	var res := path_for(m, cell, team)

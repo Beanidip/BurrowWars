@@ -56,7 +56,8 @@ Everywhere:
   sends things.
 - **Raid** the enemy base: stand in it for 3 seconds to steal a banked cheese. A defender at
   home locks the vault.
-- Momentum stacks: springs, conveyors, highways and dashes add to your speed. **Rat Grapple Gloves**
+- Momentum stacks: conveyors, highways and dashes add to your speed (springs always give the same
+  throw, so things follow their chalk paths). **Rat Grapple Gloves**
   let you pick up a teammate and throw them - or catch lit TNT and whip it back, or yank loose
   cheese off a ledge. The **Paper Airplane** glides you off peaks (steeper with cheese).
 - **Cheese relay**: G toward a teammate is a pass that bends to meet them; the catch gives a

@@ -761,7 +761,7 @@ func _spring_sides() -> void:
 				var w := f + Vector3i(side.x, dy, side.z)
 				if _world.get_cell(w) != Blocks.WALL_SPRING:
 					continue
-				vel = wall_kick(vel, Vector3(-side.x, 0, -side.z))   # straight out of the face we are beside
+				vel = wall_kick(Vector3(-side.x, 0, -side.z))   # straight out of the face we are beside
 				flung = true
 				knock = 0.35
 				on_floor = false
@@ -796,7 +796,10 @@ func _move(motion: Vector3) -> void:
 				var pad := _world.block_at(position - Vector3(0, 0.1, 0))
 				if Blocks.is_angle_spring(pad):
 					# up and out, toward the edge it was aimed at when it was placed
-					vel = angle_launch(Blocks.angle_spring_dir(pad), vel, spring_scale)
+					vel = angle_launch(Blocks.angle_spring_dir(pad), spring_scale)
+					# thrown from the middle of the spring, where its chalk path starts
+					position.x = floorf(position.x) + 0.5
+					position.z = floorf(position.z) + 0.5
 					flung = true
 					part.x = 0.0
 					part.z = 0.0
@@ -806,7 +809,7 @@ func _move(motion: Vector3) -> void:
 					on_floor = false
 					jumps_left = 1
 				elif pad == Blocks.SPRING:
-					vel.y = spring_launch(vel.y, Vector3(vel.x, 0, vel.z).length(), spring_scale)
+					vel.y = spring_launch(spring_scale)
 					flung = true
 					landed_on_spring = true
 					on_floor = false
@@ -828,13 +831,15 @@ func _move(motion: Vector3) -> void:
 			if grounded and vel.y <= 0.5 and _step_up():
 				continue
 			var dir := signf(part[axis])
+			if flung and vel.y <= 0.5 and _onto_spring(axis, dir):
+				continue
 			position[axis] = _settle(axis, old, position[axis])
 			var probe := position
 			probe[axis] += dir * (RADIUS + 0.12)
 			if _world.block_at(probe + Vector3(0, 0.25, 0)) == Blocks.WALL_SPRING or _world.block_at(probe + Vector3(0, 0.75, 0)) == Blocks.WALL_SPRING:
 				var push := Vector3.ZERO
 				push[axis] = -dir
-				vel = wall_kick(vel, push)   # (run into its face: batted straight back out, the same kick as beside it)
+				vel = wall_kick(push)   # (run into its face: batted straight back out, the same kick as beside it)
 				flung = true
 				knock = 0.35
 				landed_on_spring = true
@@ -843,34 +848,26 @@ func _move(motion: Vector3) -> void:
 			part[axis] = 0.0
 
 
-static func angle_launch(out: Vector3, v: Vector3, scale := 1.0) -> Vector3:
+static func angle_launch(out: Vector3, scale := 1.0) -> Vector3:
 	## An Angle Spring's throw for anything that lands on it (rat, bot,
-	## machine, loose cheese): up, and out toward the edge it was aimed at,
-	## plus a share of the speed it already had that way.
-	var along := maxf(0.0, Vector3(v.x, 0, v.z).dot(out))
-	return out * minf(Config.ANGLE_SPRING_OUT + along * Config.ANGLE_SPRING_KEEP, Config.MAX_RUN_SPEED) \
-		+ Vector3(0, Config.ANGLE_SPRING_UP * scale, 0)
+	## machine, loose cheese): up, and out toward the edge it was aimed at.
+	## Always the same throw, whatever speed the thing arrived with, so it
+	## flies the chalk path (GizmoArcs) and a chain of springs stays in step.
+	return out * Config.ANGLE_SPRING_OUT + Vector3(0, Config.ANGLE_SPRING_UP * scale, 0)
 
 
-static func wall_kick(v: Vector3, push: Vector3) -> Vector3:
+static func wall_kick(push: Vector3) -> Vector3:
 	## A Wall Spring's kick for anything beside or running into one of its
 	## faces (rat, bot, machine, loose cheese): straight out of the face
-	## (`push`), harder the faster it came in, keeping only a little of its
-	## speed along the face (so it lands in one lane), popped up a little.
-	var hv := Vector3(v.x, 0, v.z)
-	var along := hv.dot(push)
-	var into := maxf(0.0, -along)   # speed coming at the spring
-	var across := (hv - push * along) * Config.WALL_SPRING_SIDE_KEEP
-	var out := push * (maxf(along, 0.0) + Config.WALL_SPRING_SPEED + into * Config.WALL_SPRING_KEEP) + across
-	return Vector3(out.x, maxf(v.y, 0.0) + Config.WALL_SPRING_HOP, out.z)
+	## (`push`) with a small hop. Always the same kick, whatever speed the
+	## thing arrived with.
+	return Vector3(push.x * Config.WALL_SPRING_SPEED, Config.WALL_SPRING_HOP, push.z * Config.WALL_SPRING_SPEED)
 
 
-static func spring_launch(fall_vy: float, run_speed: float, scale := 1.0) -> float:
-	## Additive springs: the spring's own kick, plus some of the speed you
-	## came in with - falling onto it bounces you higher, and running, dashing
-	## or being thrown onto it too - up to a cap.
-	var up := SPRING_SPEED * scale + maxf(0.0, -fall_vy) * Config.SPRING_KEEP_FALL + run_speed * Config.SPRING_FROM_RUN
-	return minf(up, Config.SPRING_MAX_UP * scale)
+static func spring_launch(scale := 1.0) -> float:
+	## A Spring's bounce: always the same height (x Super Springs), however
+	## fast the thing fell or ran onto it.
+	return SPRING_SPEED * scale
 
 
 func _settle(axis: int, good: float, bad: float) -> float:
@@ -898,6 +895,24 @@ func _step_up() -> bool:
 			position.y += lift
 			return true
 	return false
+
+
+func _onto_spring(axis: int, dir: float) -> bool:
+	## Thrown by a gizmo into the side of a Spring or an Angle Spring: up onto
+	## the middle of it, the way loose cheese goes (Match._onto_spring), so a
+	## spring set where a chalk path lands catches a rat as it catches cheese.
+	## Called with the rat already moved into the block along `axis`.
+	var front := position + Vector3(0, 0.05, 0)
+	front[axis] += dir * RADIUS
+	var c := Vector3i(front.floor())
+	var id := _world.get_cell(c)
+	if id != Blocks.SPRING and not Blocks.is_angle_spring(id):
+		return false
+	var on_top := Vector3(c.x + 0.5, c.y + 1.001, c.z + 0.5)
+	if blocked_at(on_top):
+		return false   # (something on top of it: it's just a wall)
+	position = on_top
+	return true
 
 
 func blocked() -> bool:

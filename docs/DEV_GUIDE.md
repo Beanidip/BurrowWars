@@ -340,7 +340,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 31) whenever the wire format or block ids change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 32) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
   **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `zp` clotheslines) are different:
@@ -1816,7 +1816,12 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
   numbers and helpers. Change them in one place only:
   - gravity `Rat.GRAVITY * m.gravity()` (`Match.loose_gravity()`), fall cap `Config.MAX_FALL_SPEED`;
   - springs `Rat.spring_launch`, Angle Springs `Rat.angle_launch`, wall springs `Rat.wall_kick`
-    (`WALL_SPRING_SIDE_KEEP`, `WALL_SPRING_HOP`), Super Springs `Match.spring_scale()`;
+    (`WALL_SPRING_SPEED`, `WALL_SPRING_HOP`), Super Springs `Match.spring_scale()`. **These throws
+    are fixed**: they never add the speed a thing arrived with, an Angle Spring throws from the
+    middle of its square (rats and cheese are centred on it), and a thrown rat or cheese that hits
+    the side of a spring goes up onto it (`Rat._onto_spring`, `Match._onto_spring`). That is what
+    keeps everything on the chalk path (`GizmoArcs`) and lets a chain of springs set on the chalk
+    rings work; `gizmo_chain_follows_chalk` guards it. Don't add incoming speed back;
   - belts `CONVEYOR_SPEED` / `CONVEYOR_GRIP`, ice `ICE_GLIDE` at any speed when not steering;
   - belt pull (`Match._belt_magnet`): loose cheese, plain or Moon, lying within
     `CHEESE_BELT_REACH` (1 block) of a belt in its own layer drifts onto it (`CHEESE_BELT_PULL`,

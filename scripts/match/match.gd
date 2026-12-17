@@ -1449,7 +1449,7 @@ func _pickup_wall_springs(p: Pickup) -> void:
 		var w := c + side
 		if world.get_cell(w) != Blocks.WALL_SPRING:
 			continue
-		p.vel = Rat.wall_kick(p.vel, Vector3(-side.x, 0, -side.z))   # straight out of the face it is beside
+		p.vel = Rat.wall_kick(Vector3(-side.x, 0, -side.z))   # straight out of the face it is beside
 		p.wall_cd = 0.5
 		p.skid = false
 		fx.emit("spring", p.pos, null)
@@ -3238,14 +3238,17 @@ func _step_pickups(dt: float) -> void:
 				below = world.get_cell(belt_c)
 			if Blocks.is_angle_spring(below) and p.vel.y <= 0.0:
 				# an Angle Spring: up and out, the way it was aimed (the very throw a rat gets)
-				p.vel = Rat.angle_launch(Blocks.angle_spring_dir(below), p.vel, spring_scale())
+				p.vel = Rat.angle_launch(Blocks.angle_spring_dir(below), spring_scale())
 				var ac := Vector3i(floori(p.pos.x), floori(np.y - 0.15), floori(p.pos.z))
-				np.y = p.pos.y
+				# thrown from the middle of the spring, where its chalk path starts
+				p.pos.x = ac.x + 0.5
+				p.pos.z = ac.z + 0.5
+				np = p.pos
 				fx.emit("spring", p.pos, null)
 				CheeseExpress.touch(self, p, ac, int(gizmo_team.get(ac, -1)))
 				p.skid = true   # (after the touch, which ends any earlier throw's skid)
 			elif below == Blocks.SPRING and p.vel.y <= 0.0:
-				p.vel.y = Rat.spring_launch(p.vel.y, Vector2(p.vel.x, p.vel.z).length(), spring_scale())   # the very bounce a rat gets...
+				p.vel.y = Rat.spring_launch(spring_scale())   # the very bounce a rat gets...
 				if Vector2(p.vel.x, p.vel.z).length() < 1.5:
 					var ang := _rng.randf() * TAU   # ...and nudge it sideways, so it hops off rather than bouncing forever
 					p.vel.x = cos(ang) * 2.2
@@ -3287,7 +3290,7 @@ func _step_pickups(dt: float) -> void:
 			elif world.solid_point(Vector3(np.x, np.y, p.pos.z)):
 				if world.block_at(Vector3(np.x, np.y, p.pos.z)) == Blocks.WALL_SPRING:
 					# wall springs bat it back, harder the faster it came in (the kick a rat gets)
-					p.vel = Rat.wall_kick(p.vel, Vector3(-signf(np.x - p.pos.x), 0, 0))
+					p.vel = Rat.wall_kick(Vector3(-signf(np.x - p.pos.x), 0, 0))
 					p.wall_cd = 0.5
 					p.skid = false
 					fx.emit("spring", p.pos, null)
@@ -3301,7 +3304,7 @@ func _step_pickups(dt: float) -> void:
 				np.y = up
 			elif world.solid_point(Vector3(np.x, np.y, np.z)):
 				if world.block_at(Vector3(np.x, np.y, np.z)) == Blocks.WALL_SPRING:
-					p.vel = Rat.wall_kick(p.vel, Vector3(0, 0, -signf(np.z - p.pos.z)))
+					p.vel = Rat.wall_kick(Vector3(0, 0, -signf(np.z - p.pos.z)))
 					p.wall_cd = 0.5
 					p.skid = false
 					fx.emit("spring", p.pos, null)

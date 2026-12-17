@@ -179,8 +179,9 @@ captures to win, 1-10.
 Speed adds up. Springs, conveyors, highways and dashes add to a rat's velocity instead of replacing it,
 and speed above a rat's normal walking pace bleeds off gradually (faster on the ground, slowly in the
 air, very slowly on ice) instead of stopping dead; ordinary walking still starts and stops crisply.
-- A spring's launch adds part of the speed you land with: falling onto it, or running, dashing or being
-  thrown onto it, sends you higher (`Config.SPRING_KEEP_FALL`, `SPRING_FROM_RUN`), up to `SPRING_MAX_UP`.
+- Springs do **not** add momentum: a Spring, an Angle Spring and a Wall Spring always give the same
+  throw, whatever speed a rat, a machine or a cheese arrives with, so each one follows its rainbow
+  chalk path and a chain of springs set on the chalk rings stays in step.
 - A dash adds its burst to the speed you already have in that direction.
 - Conveyors add their speed to whatever stands on them, which you keep as you step off.
 - Wall springs bounce back part of the speed you hit them with.
