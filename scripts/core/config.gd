@@ -23,6 +23,7 @@ const STREAK_WINDOW := 20.0      # ...within this many seconds...
 const STREAK_SCRAP := 3          # ...earns this much spending scrap (never score)
 const GOT_YOU_GAP := 3.0        # "what got you" hand notes: at most one per rat this often (seconds)
 # movement feel: forgiving jumps and climbing onto ledges
+const ACTION_BUFFER := 0.12       # a bonk or dig pressed this long before the swing is ready still goes off (like JUMP_BUFFER for jumps)
 const COYOTE_TIME := 0.1          # a jump still works this long after running off an edge
 const JUMP_BUFFER := 0.12         # a jump pressed this long before landing goes off on landing
 const MANTLE_REACH := 1.2         # jump at a wall holding jump: a ledge up to this far above the feet pulls you up
@@ -434,6 +435,29 @@ const TNT_MADNESS_PRICE := 0.25    # TNT Madness: TNT and Mobile TNT cost this s
 const ROULETTE_EVERY := 120.0      # Class Roulette: seconds between everyone's class changes
 const SCRAP_RUSH := 3              # Scrap Rush: scrap from each block x this
 # ---- Rulez (Game Setup -> Rulez; the rules themselves and their defaults are Rulez.DEFS)
+## Camera feedback (CamFeel, scripts/actors/cam_feel.gd): looks only, each player's own screen.
+const SHAKE_DECAY := 1.6            # trauma (0..1) drained a second
+const SHAKE_OFFSET := 0.2           # blocks the camera moves at full trauma (the shake drawn is trauma squared)
+const SHAKE_ROLL := 0.02            # radians of tilt at full trauma
+const SHAKE_HZ := 11.0              # how fast the shake sways
+const SHAKE_MAX_SETTING := 1.5      # the top of Settings > Camera shake (1.0 = as designed)
+const FOV_PUNCH_BACK := 9.0         # how fast a field-of-view punch eases back (higher is quicker)
+const FOV_PUNCH_NEAR := 0.35        # an effect this near (0..1) or nearer punches the field of view too
+## What each effect does to your view: [trauma added at point-blank, field-of-view punch in degrees].
+const FEEL := {
+	"boom": [0.8, 6.0],             # a blast (scaled by how near and how big)
+	"cat_slam": [0.7, 4.0],         # the cat's paw landing
+	"impact": [0.4, 0.0],           # a meteor, a cannonball, a crane swing
+	"thud": [0.4, 0.0],
+	"hit": [0.3, 0.0],              # a bonk you deal or take, the block you break
+	"pound": [0.45, 4.0],           # your own Ground Slam landing
+	"sneezed": [0.5, 8.0],          # the Dog's sneeze throws you
+	"vault_save": [0.35, 4.0],      # your Vault Save
+	"clip_snap": [0.4, 8.0],        # a Binder-Clip Catapult throws you
+}
+## The optional tilt-shift over a match (Settings > Video > Diorama blur; never on Potato):
+## gentler than the loading screen's, so the middle of the screen stays sharp to play in.
+const DIORAMA := {"focus_half": 0.3, "ramp": 0.22, "blur_px": 3.5, "saturation": 1.05, "contrast": 1.02, "vignette": 0.14}
 const RULEZ_VERSION := 2           # written into saved preset files (1: fixed levels; 2: sliders)
 const FREE_GIZMO_CAP := 15         # "Free Gizmos": gizmos one rat may have standing by default (placing one more pops its oldest)
 const JAM_SPREAD := 3              # Grape Jam "Contagious": it creeps on to this many more joined gizmos by default
@@ -524,6 +548,8 @@ const DEFAULTS := {
 	"frame_record_auto": false,      # record every match's frame times to user://frame_logs (FrameRecorder; F4 by hand)
 	"gizmo_paths": false,            # rainbow chalk paths on every placed gizmo near you (R / hold Back)
 	"quick_tips": true,              # how-to notes: under the crosshair (what's in hand, how to work it) and the just-in-time hints
+	"camera_shake": 1.0,             # 0..1.5: how strong screen shake and the field-of-view punch are (CamFeel)
+	"diorama_blur": false,           # a soft tilt-shift at the top and bottom of the screen while playing (never on Potato)
 	"reduced_motion": false,         # placed blocks and gizmos appear in place (no drop, squash or bounce; the sound stays)
 	"max_fps": 0,                    # 0 = no cap
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics

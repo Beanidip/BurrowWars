@@ -782,6 +782,8 @@ White-Out; it shatters on the first thing it hits (a purple puff, a cork pop and
 
 Added on `printer2` so a new player can read the game without a manual (numbers in
 `scripts/core/config.gd`):
+- **Forgiving swings:** a dig or bonk pressed up to 0.12 s before the swing is ready still goes
+  off (`ACTION_BUFFER`).
 - **Forgiving jumps:** a jump still works 0.1 s after running off an edge (`COYOTE_TIME`), and one
   pressed up to 0.12 s before landing goes off on landing (`JUMP_BUFFER`). Holding jump into a
   ledge near the top of a jump pulls you up onto it (`MANTLE_*`), inside the server's jump

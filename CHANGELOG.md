@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - Camera feel pass (branch `exp/papercraft-juice-pass`, 2026-12-18)
+
+- **Screen shake is trauma-based and smooth** (`CamFeel`): effects add trauma from `Config.FEEL`,
+  the shake drawn is trauma squared, and it sways instead of jumping at random each frame. Your
+  own Ground Slam, a bonk you deal or take and the block you break now shake a little too.
+- **Field-of-view punch:** a blast, the cat's paw, a Ground Slam, a Vault Save, the Dog's sneeze
+  and a Binder-Clip Catapult widen the view 4 to 8 degrees for a moment, easing back.
+- **Settings > Video > Camera shake** (0% to 150%) scales both; **Reduced motion** switches them off.
+- **Press buffer:** a dig or bonk tapped up to 0.12 s early still lands (`Config.ACTION_BUFFER`).
+- **Settings > Video > Diorama blur** (off by default, never on Potato): a soft tilt-shift at the
+  top and bottom of the screen during a match, under the HUD.
+- All of it is looks on the player's own screen: no rule, hitbox or network change (`Net.PROTOCOL` 37).
+
 ## Unreleased - Gate Shoes removed (2026-12-17)
 
 - The **Gate Shoes** upgrade for the Bubble Shoes is gone: Bubble Shoes always blow bubbles again.

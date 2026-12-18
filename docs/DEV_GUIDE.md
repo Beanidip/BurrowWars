@@ -1220,6 +1220,20 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
 All three live in `Rat._step_motion` (`scripts/actors/rat.gd`), so players, bots and online
 prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
 
+- **Camera feedback** (`scripts/actors/cam_feel.gd`, `CamFeel`; one per `PlayerController` as
+  `ctl.feel`): `_on_fx` calls `feel.feel(kind, near)` with `near` from `CamFeel.falloff`. Rows are
+  `Config.FEEL[kind] = [trauma, fov punch degrees]`; tuning is `SHAKE_DECAY` 1.6, `SHAKE_OFFSET`
+  0.2 blocks, `SHAKE_ROLL`, `SHAKE_HZ` 11, `FOV_PUNCH_BACK` 9, `FOV_PUNCH_NEAR` 0.35. The camera
+  adds `feel.offset()` / `roll()` after its own placing (not during hitstop) and sets
+  `cam.fov = _fov + feel.fov_add()`. `Config` keys `camera_shake` (0..`SHAKE_MAX_SETTING` 1.5) and
+  `reduced_motion` scale it; nothing reaches the rat, `Match` or the network. To give a new
+  effect camera feedback: add a row to `Config.FEEL` and a line in `_on_fx_body`. Test: `cam_feel`.
+- **Press buffer:** a dig / bonk press sets `_dig_buf = Config.ACTION_BUFFER` (0.12 s), which
+  counts as the button held, so a tap just before the swing is ready still lands.
+- **Diorama blur** (`scripts/ui/diorama_blur.gd`, `DioramaBlur`, a `CanvasLayer` on layer 0 under
+  the HUD's 1; `GameSession` adds it): the loading screen's shader with `Config.DIORAMA`'s gentler
+  numbers. Drawn only when `Config` key `diorama_blur` is on and the Graphics level's
+  `tilt_taps` is above 0 (Potato: 0).
 - **Coyote time:** `_coyote` is reset to `Config.COYOTE_TIME` (0.1 s) every step on the floor and
   counts down in the air. A press while it lasts (falling, no double jump used) is a ground jump.
 - **Jump buffer:** a press in the air that does nothing (no double jump left, no slam to start)
@@ -1904,7 +1918,12 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 - **Working branch: `a3-sauce`** (`Net.PROTOCOL` 37 since the Gate Shoes were removed, 2026-12-17): `a2-sauce` plus
   springs that follow their chalk paths, gizmo durability and the Grape Jam Jar, the sideways Pinwheel and
   Rulez (2.11c4). `a2-sauce` holds everything up to the Pinwheel change.
-- **`a1-sauce`** is the last fully playtested branch and is kept as it is (`Net.PROTOCOL` 25 since the 2026-12-13 feature pass). On 2026-12-12 `printer2` was merged in
+- **`exp/papercraft-juice-pass`** (cut at `f1475eb`, 2026-12-18): the camera-feel pass (CamFeel,
+  the press buffer, Diorama blur). Not merged anywhere yet.
+- **`main` and `a1-sauce` were fast-forwarded to `a3-sauce` (`f1475eb`, version 2.4.0) on
+  2026-12-17 / 18** at the user's request; `a1-sauce` was `814111c` before. The notes below about
+  `a1-sauce` and `main` describe them before that.
+- **`a1-sauce`** was the last fully playtested branch and was kept as it was (`Net.PROTOCOL` 25 since the 2026-12-13 feature pass). On 2026-12-12 `printer2` was merged in
   (a fast-forward, so `a1-sauce` and `printer2` held the same commit at that point). It now has
   everything: `feat/capture-the-cheese` and `feat/cheese-express` (cut from
   `feat/paper-office-ui-theme` at `2f35e57`), `feat/menagerie-chalk-pathing` (chalk pathing,
