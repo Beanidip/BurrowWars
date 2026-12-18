@@ -1982,7 +1982,9 @@ func _hover_ghost() -> void:
 		var drop := RubeSystem.drop_cell(m.world, cell, dir) if g == "grabber" else cell
 		ok = not (drop == RubeSystem.NONE or (g == "stickyhand" and RubeSystem.walled(m.world, cell + Vector3i.UP)))
 	var lift := 1.0 - Blocks.BELT_H - 0.05 if into and g == "conveyor" else 0.0
-	GizmoArcView.hover = {"cell": cell, "block": block, "ok": ok, "lift": lift}
+	# (a siege machine faces the way you look when you build it; a bulldozer a grid side: SiegeSystem)
+	var face := snappedf(yaw, PI / 2.0) if block == Blocks.DOZER else yaw
+	GizmoArcView.hover = {"cell": cell, "block": block, "ok": ok, "lift": lift, "yaw": face}
 
 
 func _place_candidate(gate_ok := true, movers_only := true) -> Dictionary:

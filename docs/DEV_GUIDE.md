@@ -1006,8 +1006,15 @@ gizmo, violet where it lands).
   (`HOVER_BAD`). `GizmoArcView._draw_hover` shows one reused mesh (`ghost_mesh`, the same cache
   as the pinned ghost, `pin_material` at `Config.GHOST_HOVER_ALPHA`; depth-tested; rebuilt only
   when the cell, block or ok changes). `ghost_mesh` now draws a conveyor as its thin belt with an
-  ink arrow the way it runs and a ladder as rails and rungs; blocks with no craft model (gates,
-  team blocks, sentries, siege machines) still show as a block. This replaced the big see-through
+  ink arrow the way it runs and a ladder as rails and rungs. The three sentries are squared-off
+  box copies of `MenagerieView._sentry_model` (`_sentry_boxes`: tripod, post and the tape
+  dispenser, glue bottle or stapler head); a pitfall is its turf lid and team pip. A siege
+  machine is two meshes from `MachineModels`, in your team's colour: the part that stays put
+  (`ghost_mesh`: cannon deck, crane base, dozer tracks) and the part that turns
+  (`ghost_top` about `machine_pivot`: turret and barrel, jib, dozer body and blade), which
+  `_hover_top` turns to `hover.yaw` every frame: your view, or the nearest grid side for a
+  bulldozer, exactly as `SiegeSystem` faces a new machine. Full blocks (gates, team blocks,
+  decoys, paperweights) still show as a block. This replaced the big see-through
   catch-zone box and the fan's tube that `RubeView._preview` drew (its stream chevrons and the
   grabber's red drop tile stay). Thrown, set-down and strung items (TNT sticks, jam, Wind-up
   Decoy, Clothesline, tape, printers) have no hover ghost. Test `hover_ghost`.

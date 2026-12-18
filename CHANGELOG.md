@@ -5,7 +5,9 @@
 - **Hover ghost for placing gizmos.** With a gizmo in hand, the aim now shows a see-through copy
   of that gizmo in the cell it will fill, turned the way it will face (swing the crosshair round
   the edges of a block and it turns). It goes red where it can't be built. Conveyors show as a
-  thin belt with an arrow, ladders as rails and rungs. The big see-through catch-zone box and
+  thin belt with an arrow, ladders as rails and rungs, the three sentries and the three siege
+  machines as their own models (a machine's turret, jib or blade turns to face the way you look,
+  as it will when built). The big see-through catch-zone box and
   the fan's tube are gone. Tunable: `Config.GHOST_HOVER_ALPHA`.
 - **Screen shake is trauma-based and smooth** (`CamFeel`): effects add trauma from `Config.FEEL`,
   the shake drawn is trauma squared, and it sways instead of jumping at random each frame. Your

@@ -16458,6 +16458,54 @@ func test_hover_ghost() -> void:
 	ctl._update_tool_visuals()
 	check(Vector3i(GizmoArcView.hover["cell"]) == ARENA + Vector3i(0, 1, 0), "aimed at a ladder's top half: the ghost sits on top of the stack")
 	m.world.set_block(ARENA, Blocks.AIR)
+	# sentries and siege machines: their own models, not a block-sized box
+	var block_box := AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
+	var seen: Array = []
+	for id: int in [Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE, Blocks.SENTRY_STAPLER, Blocks.CANNON, Blocks.CRANE, Blocks.DOZER, Blocks.PIT_BLUE]:
+		var gm := GizmoArcView.ghost_mesh(id)
+		var faces := gm.get_faces().size() / 3
+		check(faces > 12 and not gm.get_aabb().is_equal_approx(block_box), "%s has a ghost model of its own (%d triangles)" % [Blocks.block_name(id), faces])
+		var verts := gm.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		check(not seen.has(verts), "(and it differs from the others)")
+		seen.append(verts)
+	check(GizmoArcView.ghost_mesh(Blocks.CRANE).get_aabb().size.y > 2.0, "the crane ghost stands as tall as its mast")
+	var blue := GizmoArcView.ghost_mesh(Blocks.CANNON, 0).surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray
+	var red := GizmoArcView.ghost_mesh(Blocks.CANNON, 1).surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray
+	check(blue != red, "a siege machine's ghost wears your team's colour")
+	# a machine's turning part (turret, jib, dozer body and blade) faces the way you look
+	for id: int in [Blocks.CANNON, Blocks.CRANE, Blocks.DOZER]:
+		check(GizmoArcView.ghost_top(id).get_faces().size() > 36, "%s: its turning part is a ghost of its own" % Blocks.block_name(id))
+	r.gadgets["dozer"] = 1
+	r.gadgets["cannon"] = 1
+	if take.call("dozer"):
+		ctl.yaw = 1.2
+		look.call(Vector3(0.5, 1.0, 0.5))
+		check(int(GizmoArcView.hover["block"]) == Blocks.DOZER and absf(float(GizmoArcView.hover["yaw"]) - PI / 2.0) < 0.001,
+			"a ghost bulldozer squares up to the nearest grid side of your view")
+		view._process(0.016)
+		check(view._hover_top.visible and absf(view._hover_top.rotation.y - PI / 2.0) < 0.001
+			and view._hover_top.position.is_equal_approx(Vector3(ARENA) + Vector3(0.5, 0.0, 0.5)), "and the view turns its body and blade that way")
+		var sm := SiegeSystem.Machine.new()
+		sm.yaw = float(GizmoArcView.hover["yaw"])
+		var f := SiegeSystem.facing(sm)
+		var blade_way: Vector3 = view._hover_top.basis * Vector3(0, 0, -1)
+		check(blade_way.dot(Vector3(f)) > 0.99, "the ghost blade points where the built bulldozer's will")
+	else:
+		check(false, "a Bulldozer in hand")
+	if take.call("cannon"):
+		ctl.yaw = 0.7
+		look.call(Vector3(0.5, 1.0, 0.5))
+		view._process(0.016)
+		check(absf(view._hover_top.rotation.y - 0.7) < 0.001 and view._hover_top.position.is_equal_approx(Vector3(ARENA) + Vector3(0.5, 0.46, 0.5)),
+			"a ghost cannon's barrel follows your view, on its deck")
+	else:
+		check(false, "a Scrap Cannon in hand")
+	ctl.yaw = 0.0
+	check(take.call("aspring"), "back to the Angle Spring")
+	look.call(Vector3(0.5, 1.0, 0.15))
+	view._process(0.016)
+	check(not view._hover_top.visible, "an ordinary gizmo has no turning part")
+	check(GizmoArcView.ghost_mesh(Blocks.SPRING, 1) == GizmoArcView.ghost_mesh(Blocks.SPRING, 0), "(other gizmos share one mesh for both teams)")
 	# where it can't be built it turns red: inside a base
 	var base_cell := Vector3i(MapGenerator.base_zone(0).get_center())
 	base_cell.y = int(MapGenerator.base_zone(0).position.y)
