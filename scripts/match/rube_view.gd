@@ -63,9 +63,7 @@ const BRASS := Color(0.88, 0.68, 0.27)
 const BLADE := Color(0.13, 0.5, 0.56)   # (deep teal: reads through the wire against sky and grass)
 const NEON := Color(0.35, 0.95, 0.45)
 const AIR := Color(1.0, 1.0, 1.0, 0.3)
-const OK_COL := Color(1.0, 0.86, 0.3, 0.26)
 const DROP_COL := Color(0.86, 0.22, 0.2, 0.5)
-const DEAD_COL := Color(0.45, 0.45, 0.48, 0.3)   # a zone that would catch no cheese (walled in: nowhere to put it)
 const WIRE := Color(0.8, 0.82, 0.86)
 const TEAM_TAPE := [Color(0.36, 0.56, 0.95), Color(0.95, 0.40, 0.36)]   # (the catapult's band: blue, red)
 const CLIP_REST := 0.35        # rad: the handles lie back this far above level
@@ -548,42 +546,21 @@ func _pinwheel(c: Vector3i) -> void:
 		_box(centre + b * Vector3(0.19, 0.0, 0.09), b, Vector3(0.32, 0.012, 0.18), PINWHEEL_COLS[i])
 
 
-func _zone(box: AABB, col: Color) -> void:
-	## A faint box: its floor and its four walls.
-	var p := box.position
-	var e := box.end
-	_quad(Vector3(p.x, p.y, p.z), Vector3(e.x, p.y, p.z), Vector3(e.x, p.y, e.z), Vector3(p.x, p.y, e.z), col)
-	var wall := Color(col.r, col.g, col.b, col.a * 0.55)
-	_quad(Vector3(p.x, p.y, p.z), Vector3(e.x, p.y, p.z), Vector3(e.x, e.y, p.z), Vector3(p.x, e.y, p.z), wall)
-	_quad(Vector3(p.x, p.y, e.z), Vector3(e.x, p.y, e.z), Vector3(e.x, e.y, e.z), Vector3(p.x, e.y, e.z), wall)
-	_quad(Vector3(p.x, p.y, p.z), Vector3(p.x, p.y, e.z), Vector3(p.x, e.y, e.z), Vector3(p.x, e.y, p.z), wall)
-	_quad(Vector3(e.x, p.y, p.z), Vector3(e.x, p.y, e.z), Vector3(e.x, e.y, e.z), Vector3(e.x, e.y, p.z), wall)
-
-
 func _preview() -> void:
 	## What the gizmo in the player's paw would do where they aim.
 	var kind := String(aim_preview.get("kind", ""))
 	var cell := Vector3i(aim_preview.get("cell", Vector3i.ZERO))
 	var dir := Vector3i(aim_preview.get("dir", Vector3i(1, 0, 0)))
 	if kind == "fan":
-		# the stream it would blow: a faint tube as long as the air is clear, with the chevrons
+		# the stream it would blow: chevrons as far as the air is clear
 		var reach := RubeSystem.reach_from(m.world, cell, dir)
 		var origin := Vector3(cell) + RubeSystem.MID
 		if reach > 0.0:
-			var f := _frame(Vector3(dir))
-			var r := Config.FAN_RADIUS
-			var a := origin + f.x * 0.5
-			var b := origin + f.x * reach
-			var col := Color(OK_COL.r, OK_COL.g, OK_COL.b, 0.13)
-			for side: Array in [[f.y, f.z], [-f.y, f.z], [f.z, f.y], [-f.z, f.y]]:
-				var off: Vector3 = side[0] * r
-				var wide: Vector3 = side[1] * r
-				_quad(a + off - wide, a + off + wide, b + off + wide, b + off - wide, col)
 			_stream(origin, Vector3(dir), reach, 1.6)
 		return
 	var drop := RubeSystem.drop_cell(m.world, cell, dir) if kind == "grabber" else cell
 	var dead := drop == RubeSystem.NONE or (kind == "stickyhand" and RubeSystem.walled(m.world, cell + Vector3i.UP))
-	_zone(RubeSystem.zone_box(cell, dir), DEAD_COL if dead else OK_COL)   # (grey: it would catch no cheese here)
+	# (no catch-zone box any more: the see-through gizmo at the aim, GizmoArcView.hover, shows where and which way)
 	if kind == "grabber" and not dead:
 		# the tile it sets cheese down on
 		var y := float(drop.y) + 0.03

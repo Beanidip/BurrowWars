@@ -1851,6 +1851,7 @@ func _update_tool_visuals() -> void:
 	edge_dir = Vector3.ZERO
 	RubeView.aim_preview = {}
 	GizmoArcView.preview = {}
+	GizmoArcView.hover = {}
 	_highlight.visible = false
 	_select_box.visible = false
 	_use_box.visible = false
@@ -1918,6 +1919,7 @@ func _update_tool_visuals() -> void:
 	edge_dir = world_dir.normalized() if absf(world_dir.normalized().y) < 0.5 else Vector3.ZERO
 	if not pin.is_empty():
 		return   # (the pinned ghost has the card and the chalk)
+	_hover_ghost()
 	if tool == Tool.DIG and GizmoArcs.has_preview(rat.equipped):
 		_preview_path()
 	if tool == Tool.DIG and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
@@ -1960,10 +1962,34 @@ func _preview_path() -> void:
 		GizmoArcView.preview = {"cell": c["cell"], "block": c["block"]}
 
 
-func _place_candidate(gate_ok := true) -> Dictionary:
+func _hover_ghost() -> void:
+	## The gizmo in hand, see-through, in the cell a right click would fill
+	## and turned the way it would face: swing the crosshair round the edges
+	## of a block and it turns with the bright edge. Red when it can't go there.
+	if tool != Tool.DIG or cat != "gadgets" or current() != rat.equipped:
+		return
+	var c := _place_candidate(true, false)
+	if c.is_empty():
+		return
+	var g := rat.equipped
+	var cell: Vector3i = c["cell"]
+	var block := int(c["block"])
+	var into := bool(c.get("into_gate", false))
+	var ok := m.can_place_at(rat, cell, block, 14.0 if c.has("stack") else -1.0, into) == ""
+	if ok and RubeSystem.KINDS.has(g) and g != "fan":
+		# a grabber with nowhere to drop, a sticky hand under a ceiling: it would catch nothing
+		var dir := Vector3i(Vector3(c["facing"]))
+		var drop := RubeSystem.drop_cell(m.world, cell, dir) if g == "grabber" else cell
+		ok = not (drop == RubeSystem.NONE or (g == "stickyhand" and RubeSystem.walled(m.world, cell + Vector3i.UP)))
+	var lift := 1.0 - Blocks.BELT_H - 0.05 if into and g == "conveyor" else 0.0
+	GizmoArcView.hover = {"cell": cell, "block": block, "ok": ok, "lift": lift}
+
+
+func _place_candidate(gate_ok := true, movers_only := true) -> Dictionary:
 	## Where and which way the gizmo in hand would go at the aim, as
 	## Match.try_use_equipped would place it: {"cell", "facing", "block"}, or
-	## {} when it can't go there.
+	## {} when it can't go there. `movers_only`: just the gizmos with a chalk
+	## path (the pinned ghost); off, any gizmo that is built as a block.
 	if aim.is_empty():
 		return {}
 	var g := rat.equipped
@@ -1971,10 +1997,27 @@ func _place_candidate(gate_ok := true) -> Dictionary:
 	var normal := Vector3i(aim["normal"])
 	var aimed_id := m.world.get_cell(aimed)
 	var cell := aimed + normal
-	if Blocks.is_gate(aimed_id) and Blocks.gate_team(aimed_id) == rat.team and ClassDefs.GATE_GADGETS.has(g):
+	var into_gate := false
+	if not movers_only and g == "ladder" and aimed_id == Blocks.LADDER:
+		# aimed at a ladder: it joins that stack, above its top or below its foot
+		var up := normal.y >= 0
+		if aim.has("point"):
+			up = float(Vector3(aim["point"]).y) - float(aimed.y) >= 0.5
+		var step := Vector3i(0, 1 if up else -1, 0)
+		cell = aimed
+		var guard := 0
+		while m.world.get_cell(cell) == Blocks.LADDER and guard < VoxelWorld.SY:
+			cell += step
+			guard += 1
+		if not VoxelWorld.in_bounds(cell) or m.world.get_cell(cell) != Blocks.AIR:
+			return {}
+		return {"cell": cell, "facing": Vector3.ZERO, "block": Blocks.LADDER, "stack": true}
+	if Blocks.is_gate(aimed_id) and Blocks.gate_team(aimed_id) == rat.team and ClassDefs.GATE_GADGETS.has(g) \
+			and not (g == "highway" and normal.y == 1):
 		if not gate_ok:
 			return {}
 		cell = aimed   # (it goes inside your own gate)
+		into_gate = true
 	elif m.world.get_cell(cell) != Blocks.AIR or (Match.STRIPS.has(g) and Blocks.is_strip(aimed_id) and normal.y == 1):
 		return {}
 	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
@@ -1986,9 +2029,11 @@ func _place_candidate(gate_ok := true) -> Dictionary:
 		facing = m.snap_conveyor(cell, facing)
 	facing = _axis(facing)
 	var block := ClassDefs.gadget_block(g, rat.team, facing)
-	if not GizmoArcs.is_mover(block):
+	if movers_only and not GizmoArcs.is_mover(block):
 		return {}
-	return {"cell": cell, "facing": facing, "block": block}
+	if block == Blocks.AIR or block == Blocks.ZIP_ANCHOR:
+		return {}   # (thrown, set down or strung: nothing is built as a block here)
+	return {"cell": cell, "facing": facing, "block": block, "into_gate": into_gate}
 
 
 static func _axis(v: Vector3) -> Vector3:

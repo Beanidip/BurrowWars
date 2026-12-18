@@ -995,6 +995,22 @@ gizmo, violet where it lands).
 - **Toggle:** action `gizmo_paths` (R); on a controller hold View for `Hud.BACK_HOLD` (0.4 s; a
   tap still opens the Workshop on release); Settings > Show gizmo paths. `Hud.toggle_gizmo_paths`
   flips and saves Config and shows the hand note "Gizmo paths: on / off".
+- **Hover ghost (2026-12-18, `a1-sauce`):** with any gizmo that is built as a block in hand, the
+  aim shows that gizmo's own model, see-through, in the cell a right click would fill and turned
+  the way it would face, so swinging the crosshair round the edges of a block turns it.
+  `PlayerController._hover_ghost` (every frame, client-side only) takes
+  `_place_candidate(true, false)` (the same rules as `Match.try_use_equipped`: inside your own
+  gate, on top of a ladder stack, a fan blowing up from the middle of a floor square) and sets
+  `GizmoArcView.hover = {cell, block, ok, lift}`; `ok` is `Match.can_place_at` plus "a grabber
+  or sticky hand would catch nothing here", and a ghost that is not ok is tinted red
+  (`HOVER_BAD`). `GizmoArcView._draw_hover` shows one reused mesh (`ghost_mesh`, the same cache
+  as the pinned ghost, `pin_material` at `Config.GHOST_HOVER_ALPHA`; depth-tested; rebuilt only
+  when the cell, block or ok changes). `ghost_mesh` now draws a conveyor as its thin belt with an
+  ink arrow the way it runs and a ladder as rails and rungs; blocks with no craft model (gates,
+  team blocks, sentries, siege machines) still show as a block. This replaced the big see-through
+  catch-zone box and the fan's tube that `RubeView._preview` drew (its stream chevrons and the
+  grabber's red drop tile stay). Thrown, set-down and strung items (TNT sticks, jam, Wind-up
+  Decoy, Clothesline, tape, printers) have no hover ghost. Test `hover_ghost`.
 - **Pinned ghost previews:** with a mover gizmo in hand (`GizmoArcs.has_preview`: spring, angle
   spring, wall spring, conveyor, fan, grabber, sticky hand, catapult) left click / RT pins a
   see-through ghost instead of digging (`PlayerController.pin`, client-side only:

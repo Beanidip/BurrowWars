@@ -74,6 +74,13 @@ var _pin_t := 0.0
 var _pin_pump := 0.0                   # >0: the gizmo is mid-actuation (s left)
 var pin_loops := 0                     # loops played (tests)
 static var _ghost_meshes: Dictionary = {}
+## The hover ghost: the gizmo in hand, see-through, where and which way a
+## click would build it right now (PlayerController._hover_ghost sets it
+## every frame): {"cell": Vector3i, "block": int, "ok": bool, "lift": float}.
+static var hover: Dictionary = {}
+const HOVER_BAD := Color(1.0, 0.5, 0.45)   # (it can't go, or would do nothing, here)
+var _hover_gizmo: MeshInstance3D
+var _hover_key := ""
 
 
 static func material() -> ShaderMaterial:
@@ -110,7 +117,10 @@ func _ready() -> void:
 	ball.rings = 4
 	_pin_cheese.mesh = ball
 	_pin_cheese.material_override = pin_material(0.75, PIN_GOLD)
-	for mi: MeshInstance3D in [_pin_lines, _pin_gizmo, _pin_cheese]:
+	_hover_gizmo = MeshInstance3D.new()
+	_hover_gizmo.name = "Hover ghost gizmo"
+	_hover_gizmo.material_override = pin_material(Config.GHOST_HOVER_ALPHA)
+	for mi: MeshInstance3D in [_pin_lines, _pin_gizmo, _pin_cheese, _hover_gizmo]:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.top_level = true
 		mi.visible = false
@@ -132,6 +142,7 @@ static func pin_material(alpha: float, tint := Color.WHITE) -> StandardMaterial3
 
 func _exit_tree() -> void:
 	preview = {}
+	hover = {}
 
 
 static func on() -> bool:
@@ -149,6 +160,7 @@ func _eye() -> Vector3:
 
 func _process(dt: float) -> void:
 	_draw_preview()
+	_draw_hover()
 	_animate_pin(dt)
 	var is_on := on()
 	if is_on != _was_on:
@@ -352,6 +364,27 @@ func _draw_preview() -> void:
 	_live.mesh = _end(st)
 
 
+func _draw_hover() -> void:
+	## The gizmo in hand as a see-through model in the cell it would fill,
+	## turned the way it would face. Touched only when the aim changes.
+	if hover.is_empty():
+		if _hover_key != "":
+			_hover_key = ""
+			_hover_gizmo.visible = false
+		return
+	var cell: Vector3i = hover["cell"]
+	var block := int(hover["block"])
+	var ok := bool(hover.get("ok", true))
+	var key := "%s:%d:%s" % [cell, block, ok]
+	if key == _hover_key:
+		return
+	_hover_key = key
+	_hover_gizmo.mesh = ghost_mesh(block)
+	_hover_gizmo.position = Vector3(cell) + Vector3(0.5, float(hover.get("lift", 0.0)), 0.5)
+	(_hover_gizmo.material_override as StandardMaterial3D).albedo_color = Color(Color.WHITE if ok else HOVER_BAD, Config.GHOST_HOVER_ALPHA)
+	_hover_gizmo.visible = true
+
+
 func _draw_pinned() -> void:
 	## Built again only when the ghost moves or turns, or the world changes.
 	var cell: Vector3i = preview["cell"]
@@ -436,7 +469,25 @@ static func ghost_mesh(id: int) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var col := PackedColorArray()
 	var off := Vector3(-0.5, 0.0, -0.5)
-	if parts.is_empty():
+	if Blocks.is_conveyor(id):
+		# the belt itself, with an ink arrow on top the way it runs
+		var dir := Blocks.conveyor_dir(id)
+		ChunkMesher._conveyor_belt(v, col, off, dir, 1.0)
+		var side := Vector3(dir.z, 0, dir.x).abs()
+		var y := Blocks.BELT_H + 0.02
+		for bar: Array in [[-0.3, 0.02, 0.07], [0.02, 0.12, 0.26], [0.12, 0.22, 0.17], [0.22, 0.32, 0.08]]:
+			var a: Vector3 = dir * float(bar[0]) - side * float(bar[2]) + Vector3(0, y, 0)
+			var b: Vector3 = dir * float(bar[1]) + side * float(bar[2]) + Vector3(0, y + 0.02, 0)
+			ChunkMesher._box(v, col, a.min(b), a.max(b), GizmoModels.INK)
+	elif id == Blocks.LADDER:
+		var wood: Color = Blocks.COLOR[id]
+		for bx: Array in [[0.12, 0.44, 0.22, 0.56], [0.78, 0.44, 0.88, 0.56], [0.44, 0.12, 0.56, 0.22], [0.44, 0.78, 0.56, 0.88]]:
+			ChunkMesher._box(v, col, off + Vector3(bx[0], 0, bx[1]), off + Vector3(bx[2], 1, bx[3]), wood)
+		for r in 3:
+			var ry := 0.18 + 0.32 * r
+			ChunkMesher._box(v, col, off + Vector3(0.12, ry, 0.46), off + Vector3(0.88, ry + 0.08, 0.54), wood * 1.15)
+			ChunkMesher._box(v, col, off + Vector3(0.46, ry, 0.12), off + Vector3(0.54, ry + 0.08, 0.88), wood * 1.15)
+	elif parts.is_empty():
 		ChunkMesher._box(v, col, off, off + Vector3.ONE, Blocks.COLOR[id])
 	for bx: Array in parts:
 		ChunkMesher._box(v, col, off + (bx[0] as Vector3), off + (bx[1] as Vector3), bx[2])

@@ -11,6 +11,7 @@ const DIG_REACH := 4.5           # blocks
 const GHOST_PIN_REACH := 10.0    # blocks from your eye a pinned ghost can still be built from (the server checks)
 const GHOST_KEEP := 32.0         # walk further than this from a pinned ghost and it unpins
 const GHOST_SNAP := 1.8          # blocks: a pin this near where a placed gizmo lands snaps onto that landing tile
+const GHOST_HOVER_ALPHA := 0.5   # how solid the see-through gizmo at your aim is, before you click (0..1)
 const GHOST_LOOP := 1.5          # seconds: one loop of the ghost cheese's run through the pinned gizmo
 const BASE_SPEED := 5.5          # blocks / second at class speed 1.0
 const CARRY_SPEED := [1.0, 0.52, 0.4, 0.3]   # speed multiplier by cheese carried (3+ uses the last)

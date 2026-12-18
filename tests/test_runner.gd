@@ -20,7 +20,7 @@ const FAST: Array[String] = [
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
 	# pathing
-	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -16380,6 +16380,120 @@ func test_gizmo_paths_toggle() -> void:
 	remove_child(cam)
 	cam.free()
 	Config.set_value("gizmo_paths", keep)
+	end(m)
+
+
+func test_hover_ghost() -> void:
+	## With a gizmo in hand, the aim shows that gizmo's own model, see-through,
+	## in the cell a right click would fill and turned the way it would face
+	## (not a big box): swing the crosshair to another edge and it turns. It
+	## goes red where it can't be built, and it is gone once a ghost is pinned
+	## or another pocket is in hand. Nothing is built or spent by looking.
+	var m := new_match()
+	flat_arena(m, ARENA, 12)
+	var r := arena_rat(m, 0, "digger", Vector3(-3, 0, 0))
+	r.gadgets["aspring"] = 3
+	r.gadgets["conveyor"] = 3
+	r.gadgets["ladder"] = 3
+	r.gadgets["grabber"] = 2
+	run(m, 0.3)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	ctl._auto_fill()
+	var view := GizmoArcView.new()
+	view.m = m
+	add_child(view)
+	var take := func(g: String) -> bool:
+		ctl.pick_pocket(3)
+		for i in 40:
+			if ctl.current() == g:
+				return true
+			ctl.flip(1)
+		return false
+	var floor_cell := ARENA + Vector3i(0, -1, 0)
+	var look := func(at: Vector3) -> void:
+		ctl.aim = {"cell": floor_cell, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(floor_cell) + at}
+		ctl._update_tool_visuals()
+	check(take.call("aspring"), "an Angle Spring in hand")
+	look.call(Vector3(0.85, 1.0, 0.5))
+	var h: Dictionary = GizmoArcView.hover
+	check(not h.is_empty() and Vector3i(h["cell"]) == ARENA and int(h["block"]) == Blocks.ASPRING_XP and bool(h["ok"]),
+		"aiming near the +X edge: a ghost Angle Spring in the cell above, facing +X")
+	look.call(Vector3(0.5, 1.0, 0.85))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZP, "swing to the +Z edge and it turns to +Z")
+	look.call(Vector3(0.15, 1.0, 0.5))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XN, "the -X edge: -X")
+	look.call(Vector3(0.5, 1.0, 0.15))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZN, "the -Z edge: -Z")
+	check(m.world.get_cell(ARENA) == Blocks.AIR and int(r.gadgets["aspring"]) == 3, "looking builds nothing and spends nothing")
+	# the view draws the gizmo's own model there, not a block-sized box
+	view._process(0.016)
+	var mi := view._hover_gizmo
+	check(mi.visible and mi.mesh == GizmoArcView.ghost_mesh(Blocks.ASPRING_ZN), "the view shows that gizmo's model")
+	check(mi.position.is_equal_approx(Vector3(ARENA) + Vector3(0.5, 0.0, 0.5)), "in the cell it would fill")
+	var mat := mi.material_override as StandardMaterial3D
+	check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and absf(mat.albedo_color.a - Config.GHOST_HOVER_ALPHA) < 0.01
+		and not mat.no_depth_test, "see-through, and hidden behind terrain in front of it")
+	check(GizmoArcView.ghost_mesh(Blocks.ASPRING_XP).get_aabb() != GizmoArcView.ghost_mesh(Blocks.ASPRING_ZP).get_aabb()
+		or GizmoArcView.ghost_mesh(Blocks.ASPRING_XP) != GizmoArcView.ghost_mesh(Blocks.ASPRING_ZP), "each facing has its own turned model")
+	# a conveyor: a thin belt with an arrow, not a full block
+	check(take.call("conveyor"), "a Conveyor in hand")
+	look.call(Vector3(0.85, 1.0, 0.5))
+	check(Blocks.is_conveyor(int(GizmoArcView.hover["block"])) and Blocks.conveyor_dir(int(GizmoArcView.hover["block"])) == Vector3(1, 0, 0),
+		"a ghost belt running toward the bright edge")
+	var belt := GizmoArcView.ghost_mesh(Blocks.CONV_XP).get_aabb()
+	check(belt.size.y < 0.4 and belt.size.x > 0.9, "the belt ghost is a thin strip (%.2f high)" % belt.size.y)
+	var bx := GizmoArcView.ghost_mesh(Blocks.CONV_XP).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var bz := GizmoArcView.ghost_mesh(Blocks.CONV_ZN).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	check(bx != bz, "and its arrow points the way it runs")
+	# a ladder: rails and rungs; aimed at a ladder it joins the stack
+	check(take.call("ladder"), "a Ladder in hand")
+	look.call(Vector3(0.5, 1.0, 0.5))
+	check(int(GizmoArcView.hover["block"]) == Blocks.LADDER and GizmoArcView.ghost_mesh(Blocks.LADDER).get_faces().size() > 36 * 3,
+		"a ghost ladder with rails and rungs")
+	m.world.set_block(ARENA, Blocks.LADDER)
+	ctl.aim = {"cell": ARENA, "normal": Vector3i(-1, 0, 0), "id": Blocks.LADDER, "point": Vector3(ARENA) + Vector3(0.0, 0.8, 0.5)}
+	ctl._update_tool_visuals()
+	check(Vector3i(GizmoArcView.hover["cell"]) == ARENA + Vector3i(0, 1, 0), "aimed at a ladder's top half: the ghost sits on top of the stack")
+	m.world.set_block(ARENA, Blocks.AIR)
+	# where it can't be built it turns red: inside a base
+	var base_cell := Vector3i(MapGenerator.base_zone(0).get_center())
+	base_cell.y = int(MapGenerator.base_zone(0).position.y)
+	check(take.call("aspring"), "the Angle Spring again")
+	r.position = Vector3(base_cell) + Vector3(1.5, 0.0, 0.5)
+	m.world.set_block(base_cell, Blocks.AIR)
+	ctl.aim = {"cell": base_cell + Vector3i(0, -1, 0), "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(base_cell) + Vector3(0.85, 0.0, 0.5)}
+	ctl._update_tool_visuals()
+	check(not GizmoArcView.hover.is_empty() and not bool(GizmoArcView.hover["ok"]), "inside a base the ghost is marked as not buildable")
+	view._process(0.016)
+	check((mi.material_override as StandardMaterial3D).albedo_color.g < 0.7, "and drawn red")
+	r.position = Vector3(ARENA) + Vector3(-2.5, 0, 0.5)
+	# a grabber with nowhere to put cheese down
+	check(take.call("grabber"), "a Scissor Grabber in hand")
+	look.call(Vector3(0.85, 1.0, 0.5))
+	check(Blocks.is_grabber(int(GizmoArcView.hover["block"])) and bool(GizmoArcView.hover["ok"]), "a ghost grabber, fine on open floor")
+	check(RubeView.aim_preview.get("kind", "") == "grabber", "(its drop tile is still worked out)")
+	# pinned: the pinned ghost takes over; another pocket: nothing
+	check(take.call("aspring"), "the Angle Spring once more")
+	look.call(Vector3(0.85, 1.0, 0.5))
+	ctl._primary_press()
+	ctl._update_tool_visuals()
+	check(not ctl.pin.is_empty() and GizmoArcView.hover.is_empty(), "with a ghost pinned there is no second hover ghost")
+	ctl.clear_pin()
+	ctl.pick_pocket(0)
+	look.call(Vector3(0.85, 1.0, 0.5))
+	check(GizmoArcView.hover.is_empty(), "no gizmo in hand, no ghost")
+	view._process(0.016)
+	check(not mi.visible, "and the view hides it")
+	GizmoArcView.hover = {}
+	GizmoArcView.preview = {}
+	RubeView.aim_preview = {}
+	remove_child(view)
+	view.free()
+	remove_child(ctl)
+	ctl.free()
 	end(m)
 
 
