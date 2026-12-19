@@ -293,6 +293,10 @@ func poll() -> void:
 
 
 func _process(delta: float) -> void:
+	# (the Post-it is part of the HUD: it steps aside for the Workshop, the
+	# pause menu and the Results screen instead of lying on top of them)
+	if m != null:
+		visible = not m.over and (hud == null or hud._dialog == null)
 	_poll_t -= delta
 	if _poll_t <= 0.0 and m != null and rat != null:
 		_poll_t = 0.2

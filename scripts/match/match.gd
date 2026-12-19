@@ -4323,6 +4323,8 @@ func _ab_superdig(rat: Rat, aim: Dictionary) -> String:
 	var cell := Vector3i(aim["cell"])
 	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
 		return "Too far"
+	if rat.net_peer != 0 and not sees_cell(rat.eye(), cell):
+		return "Too far"   # (an online player's swing: in view, not through a wall, as try_dig asks)
 	var id := world.get_cell(cell)
 	if Blocks.HITS[id] == 0 or id == Blocks.TNT or Blocks.is_gate(id) or Blocks.is_machine(id) or Blocks.is_team_block(id):
 		return "Super Dig needs something diggable"

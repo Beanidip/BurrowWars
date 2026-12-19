@@ -762,7 +762,7 @@ func _loose_cheese(p: Vector3, radius: float) -> Match.Pickup:
 	var best: Match.Pickup = null
 	var bd := radius
 	for pk in m.pickups:
-		if pk.kind == "cheese":
+		if pk.kind == "cheese" and not pk.rig:   # (an arm holding it holds on)
 			var d := pk.pos.distance_to(p)
 			if d < bd:
 				bd = d

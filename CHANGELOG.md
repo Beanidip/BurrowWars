@@ -6,6 +6,20 @@ The sections below down to 2.4.0 are in this build: Base Defense Bonk Eviction, 
 and the camera feel pass with the hover ghosts. Network protocol 38: a 2.4.0 game can't join a
 2.4.1 host (it is told to update).
 
+## Unreleased - Audit fixes (branch `a4-saucereview`, 2026-12-19)
+
+From `docs/EXTENSIVE_CODE_REVIEW.md` (its "Fixed on this branch" table has the finding ids).
+
+- **Anti-cheat:** wearing a Paper Airplane or jetpack no longer switches off the run-speed
+  check on the ground; stamina slack 0.5. Silent connections are dropped after 10 s and
+  refused players are disconnected.
+- **Economy:** an enemy breaking your gizmo refunds you and no longer also gets the gizmo.
+- **Super Dig** needs line of sight online. Menagerie machines leave cheese an arm is holding.
+- **Fuses** swell instead of blinking faster (1 Hz rule). The tutorial Post-it hides under
+  dialogs and Results.
+- **Exports** include every font licence; macOS preset version 2.4.1.
+- No protocol change (still 38).
+
 ## Unreleased - Base Defense Bonk Eviction (branch `feat/base-eviction`, 2026-12-19)
 
 - **Four bonks and you're out.** Each defender bonk on an enemy inside your base adds to that

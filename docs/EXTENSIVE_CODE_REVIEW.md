@@ -10,7 +10,8 @@
 **Read this first: limits of this audit**
 
 - **The request arrived cut off** in the middle of pillar 6 ("...audit them for instability. Then review"). The rest of pillar 6, all of pillar 7 and any format rules were never received. Pillar 6 is covered by its title; pillar 7 below ("Testing, CI and release readiness") is my inference and is labelled so.
-- **The audit was wrapped up early** at the owner's request (usage limit). Pillar 5 (art pipeline, import settings, generator scripts) was barely started and is the thinnest section. Part of pillar 1 (dead code sweep, state-machine review of `bot_brain.gd`) is incomplete. Each section lists what was not covered.
+- **The first pass was wrapped up early** at the owner's request (usage limit). Pillar 5 (art pipeline, import settings, generator scripts) has since been completed from the art reviewer's notes; its findings (ART-01 to ART-14) are **as reported** unless marked verified. Part of pillar 1 (dead code sweep, state-machine review of `bot_brain.gd`) is still incomplete. Each section lists what was not covered.
+- **Some findings are now fixed on branch `a4-saucereview`.** See "Fixed on this branch" before the roadmap. Line numbers still refer to `f165ac9`.
 - The work was split across parallel reviewers. I re-read the cited lines for every High finding and most Medium ones (marked **verified**); the rest carry the reviewer's quote but were not independently re-read (**as reported**).
 - Nothing was run on a GPU. All timing and layout figures are arithmetic or reading, not measurements, unless stated.
 - **Rubric provenance:** `GAMEDEV_AGENT_TRANSLATION_LAYER.md` is not on `a1-sauce`. It exists only on branch `docs/polish-audit` (commit `67679c3`), together with `docs/POLISH_BACKLOG.md`, an earlier audit of this same HEAD. The copy the owner uploaded is byte-identical to that branch's copy. I treat POLISH_BACKLOG as one more earlier audit.
@@ -19,7 +20,7 @@
 
 | # | Severity | Finding | Section |
 |---|---|---|---|
-| 1 | Blocker (public release; known) | Legacy art and sound marked "must not ship" are still in the build and referenced by code | 5, 7 |
+| 1 | Blocker (public release) | Exports left out the Fredoka and Nunito font licences (ART-01, fixed on this branch); about 17 legacy UI images and 21 old sounds marked "must not ship" are still loaded (REL-01, a smaller set than first reported) | 5, 7 |
 | 2 | High | The full gate is red at HEAD and CI cannot see it: the controller run fails since `f1475eb` removed the last Upgrades item | Baseline |
 | 3 | High | Anti-cheat: wearing a glider or jetpack switches the sideways speed budget off for good (NET-01) | 3 |
 | 4 | High | Peers that never say hello, send a wrong version or are refused as "server full" are never disconnected (NET-03) | 3 |
@@ -316,9 +317,24 @@ Not covered: `docs/CONTROLS.md`; `results_screen.gd`, `comms_wheel.gd`, `main_me
 
 ## 5. Papercraft visuals and asset pipeline
 
-**This pillar is incomplete.** The reviewer was stopped early; the generator scripts (`tools/make_*.py`, `paper_*.py`), per-texture import settings against `docs/ART_SPEC.md`, `docs/ART_TO_MAKE.md` and `docs/papercraft/STYLE_GUIDE.md` were not audited. What is established:
+Completed after the first pass. The generator scripts, import settings and art documents were read; nothing was rendered, so judgements about the look come from shader and material code.
 
-- **REL-01 (Blocker for a public release; known):** assets marked "must not ship" in `docs/ASSET_LICENSES.md` are still present and loaded by code: `assets/rats/{digger,scout,builder,saboteur}.png` (`rat_sprite.gd`), 17 `assets/ui/burrow_*.png` (`loading_screen.gd:384`, `hud.gd:207-208`, `main_menu.gd:173, 749`, `icons.gd:38`), and most of the 69 `assets/sfx/*.wav`. The ledger also leaves "Developer to confirm how the kit art was made" open. Fonts (Fredoka, Nunito, PixelifySans) have OFL files.
+- **ART-01 (Blocker; verified; fixed on this branch):** every export preset's `include_filter` (`export_presets.cfg:9, 43, 69, 101, 133`) named only `LICENSE-pixelfx.txt` and `LICENSE-PixelifySans.txt`. `LICENSE-Fredoka.txt` and `LICENSE-Nunito.txt`, the two fonts the UI actually uses, were not exported, so the build shipped OFL fonts without their licence and Credits printed "(licence file missing: ...)" (`credits.gd:28-29, 100-103`).
+- **REL-01 / ART-02 (Blocker for a public release; corrected):** the first pass overstated this. `docs/ASSET_LICENSES.md` is itself stale: the four rat sheets in `assets/rats/` are output of `tools/paper_rats.py` (576x1296), and `tools/make_sfx.py` synthesises 48 of the 69 WAVs. The real "must not ship" set is the 21 sounds marked "Old" in `docs/SOUND_LIST.md` and about 17 `assets/ui/burrow_*` images, still loaded at `main_menu.gd:173, 749`, `loading_screen.gd:384`, `hud.gd:207-208` and `icons.gd:363-364`. The ledger also leaves "Developer to confirm how the kit art was made" open. Fix the ledger first, then replace that smaller set.
+- **ART-03 (Medium):** the rat tools documented in the art docs would overwrite the shipping sheets with a different cell size. Running the documented command breaks the rats.
+- **ART-04 (Medium):** `docs/ART_SPEC.md`, `docs/ART_TO_MAKE.md` and `docs/SOUND_LIST.md` disagree with the files the game loads, so "what is still to make" cannot be read from them.
+- **ART-05 (Medium, design call):** the per-block brightness tint `block_tint` (`terrain_lite.gdshader:36, 155` = 0.05; `terrain_smooth.gdshader:22, 68` = 0.07) draws the faint checkerboard that `docs/papercraft/STYLE_GUIDE.md:29, 34-35` forbids. Paper Lite is the default look, so most players see it.
+- **ART-06 (Low):** the logo is imported VRAM-compressed and then decompressed at run time.
+- **ART-07 (Low; verified; fixed on this branch):** `assets/blocks/scrap_paper.png` had no mipmaps while `terrain.gdshader:57` samples it with `filter_linear_mipmap`.
+- **ART-08 (Medium):** team colour is defined in at least eight places; a palette change means eight edits.
+- **ART-09 (Medium, accessibility):** teams differ by hue only (no shape or pattern). Blue against red is safe for red-green colour blindness, but there is no second cue.
+- **ART-10 (Medium):** Potato `model_range` 40 hard-cuts Menagerie machines before fog starts at 50 (`graphics.gd:39`, `menagerie_view.gd:508-511`), so they pop in and out in clear air.
+- **ART-11 / ART-12 (Low):** dead and dev-only files in `assets/` (`PixelifySans.ttf` is unused); `art/` duplicates 47 files.
+- **ART-13 (Low):** the generators need Pillow and numpy and no document says so.
+- **ART-14 (Low):** the rat sticker rim differs from the style guide's.
+- **Suspected, not confirmed:** world and menu rats are dyed differently (linear against sRGB); 190 textures carry `detect_3d/compress_to=1`, so one 3D use can silently re-import them compressed; web presets have no mobile VRAM variants.
+- **Sound:** generators are deterministic and seeded; the Lite atlas, audio imports and team accents on gizmos are in order.
+- **Blocked by the art documents:** replacing the legacy UI images and the 21 old sounds, and bringing the three art/sound lists back in line with the build.
 - **Import settings (from PERF_AUDIT re-check):** 192 PNG imports; 30 generate mipmaps; 8 are VRAM-compressed. `assets/blocks/scrap_paper.png` has no mipmaps while `terrain.gdshader:57` samples it with `filter_linear_mipmap`. `import_etc2_astc=true`; `default_texture_filter=0`.
 - **Look consistency:** each of terrain, card and water has a variant per look, and the levels degrade sensibly (section 2). Papercraft detail exists only on `high`; the default `lite` relies on one atlas array.
 - **Mixed cadences (GJ-09, Low):** a TNT blast shows a 12 fps scrap burst, a 15 fps pixel-art explosion sheet and a 60 fps starburst tween together. 20 of 23 effect sheets run at 15 fps on their own timer, against STYLE_GUIDE 4b ("none keeps its own timer"). The pixel-art sheets themselves sit outside the cardboard look.
@@ -362,6 +378,27 @@ Not covered: `abandoned.gd`, `meteors.gd`, `cat_attack.gd`, `dynamite.gd`, `Matc
 - **Exports:** five presets, all `all_resources` with `tests/*, tools/*, docs/*` excluded. The probe shader ships. No dedicated-server preset. Windows and macOS unsigned; macOS version fields say 2.2.0. Both web presets were only boot-tested per RELEASE_REVIEW.
 - **Release blockers already known:** legacy assets (REL-01); no public servers (`servers.json` empty) and the list URL points at raw `main`; hosting needs UDP 24565 forwarded with no relay; Steam not started; no bug-report link or crash reporting; no real-GPU, Steam Deck or web profiling on record.
 
+## Fixed on this branch
+
+`a4-saucereview` carries these fixes on top of `f165ac9`. The fast gate and the controller run pass with them; see the commit messages for detail.
+
+| Finding | Fix |
+|---|---|
+| BL-01 | The controller test counts the categories that sell something, so the full gate's controller step is green again. |
+| NET-01 | A glider or jetpack opens the sideways-speed grace only while the rat is in the air. New test cases. |
+| NET-02 | Stamina slack tightened from 2.0 to 0.5. |
+| NET-03 | Peers that never say hello are dropped after 10 s; refused peers are disconnected. |
+| CB-01 | An enemy breaking a gizmo refunds the builder and no longer also hands over the gizmo. New test check. |
+| CB-02, CB-03 | Menagerie machines ignore cheese held by an arm; a machine melted by lava is skipped for the rest of its step. |
+| MC-01 | An online player's Super Dig needs line of sight, as a normal dig does. |
+| GJ-04 | Fuse sparks swell instead of blinking faster than 1 Hz. |
+| UI-01 | The hand note's fade no longer fights the next note. |
+| UI-12 (part) | The tutorial Post-it steps aside for dialogs and the Results screen. The unfollowable last line and step saving are still open. |
+| HY-08 (part) | A test now fails if a class is missing from the wire format; the dedicated server's bot classes follow `ClassDefs.ORDER`. |
+| ART-01, ART-07 | All font licences are exported; `scrap_paper.png` has mipmaps. macOS preset version set to 2.4.1. |
+
+Everything else in this report is still open.
+
 ## Remediation roadmap
 
 One branch per package. Order is by risk removed per unit of work. "Gate" means `tools/check.sh` full, not `--fast`.
@@ -385,6 +422,6 @@ One branch per package. Order is by risk removed per unit of work. "Gate" means 
 | 15 | `chore/shader-hygiene` | SH-01 (re-pick colours on both renderers), dead `sheets()`, tilt-shift double read, RP-10, exclude probe shader, a shader lint step | `assets/shaders/*`, `paper_kit.gd`, `check.sh` | Before/after screenshots match on Compatibility and Mobile | S / medium (colour shifts) |
 | 16 | `docs/truth-pass` | DOC-01 and every drift item listed above; decide and record each rubric conflict; land the TL file on the branch if it is to be the rubric | docs only | Docs match code at the new HEAD | S / none |
 | 17 | `refactor/split-*` (one branch per file) | Seams in section 1, in the order given; rename public-in-practice privates (HY-05, MC-14) | the six large files | Pure moves; full gate green; seeded maps byte-identical for `arena_kit` | L / medium |
-| 18 | Release track (not code-only) | REL-01 assets, servers, relay/Steam, signing, real-GPU and Deck profiling, art-pipeline audit that this review did not finish | - | Owner decisions | L |
+| 18 | Release track (not code-only) | REL-01 assets (the smaller set in section 5), art document clean-up (ART-02 to ART-04), servers, relay/Steam, signing, real-GPU and Deck profiling | - | Owner decisions | L |
 
 Packages 1-5 are small, independent and safe to hand out at once. 8, 11 and 12 touch the wire: do them one at a time and bump `Net.PROTOCOL` where noted. Do 17 last so the fixes above do not conflict with file moves.
