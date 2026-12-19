@@ -167,11 +167,11 @@ Scrap is the money; cheese banked by either team makes every scrap block worth m
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `2` | `BASE_SCRAP_PER_BLOCK` |  | Scrap you get for mining one scrap block, before the multiplier. | `scripts/core/config.gd:204` |
-| `1.5` | `GROWTH_BONUS` |  | How fast scrap gains value as cheese is banked. Value = 1 + (cheese banked by both teams / goal) x this. At 1.5, scrap is worth 2.5x by the time a team wins. | `scripts/core/config.gd:474` |
-| `10` | `STACK_MAX` |  | Most of one gadget you can carry (a workshop item can set a lower 'max'). | `scripts/core/config.gd:475` |
-| `3.5` | `STASH_REACH` |  | How close (blocks) you must stand to a Team Stash to use it. | `scripts/core/config.gd:50` |
-| `5` | `STASH_BLASTS` |  | TNT blasts that break a Team Stash. | `scripts/core/config.gd:49` |
+| `2` | `BASE_SCRAP_PER_BLOCK` |  | Scrap you get for mining one scrap block, before the multiplier. | `scripts/core/config.gd:206` |
+| `1.5` | `GROWTH_BONUS` |  | How fast scrap gains value as cheese is banked. Value = 1 + (cheese banked by both teams / goal) x this. At 1.5, scrap is worth 2.5x by the time a team wins. | `scripts/core/config.gd:502` |
+| `10` | `STACK_MAX` |  | Most of one gadget you can carry (a workshop item can set a lower 'max'). | `scripts/core/config.gd:503` |
+| `3.5` | `STASH_REACH` |  | How close (blocks) you must stand to a Team Stash to use it. | `scripts/core/config.gd:52` |
+| `5` | `STASH_BLASTS` |  | TNT blasts that break a Team Stash. | `scripts/core/config.gd:51` |
 | `2.5` | `CHEESE_PER_GOAL` |  | A Cheese Race map always holds at least this many cheese per point of goal (goal 8 -> 20+ cheese). | `scripts/world/map_generator.gd:108` |
 
 ## Movement and stamina
@@ -180,24 +180,24 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `5.5` | `BASE_SPEED` | see the class table for each class's speed | Walking speed at class speed 1.0 (each class multiplies it). | `scripts/core/config.gd:15` |
-| `[1.0, 0.52, 0.4, 0.3]` | `CARRY_SPEED` |  | Speed multiplier while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:16` |
+| `5.5` | `BASE_SPEED` | see the class table for each class's speed | Walking speed at class speed 1.0 (each class multiplies it). | `scripts/core/config.gd:16` |
+| `[1.0, 0.52, 0.4, 0.3]` | `CARRY_SPEED` |  | Speed multiplier while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:17` |
 | `24.0` | `GRAVITY` |  | How fast everything falls (also sets jump heights). | `scripts/actors/rat.gd:12` |
 | `8.3` | `JUMP_SPEED` | jumps 1.4 blocks high | Upward speed of a jump. | `scripts/actors/rat.gd:13` |
 | `7.6` | `DOUBLE_JUMP_SPEED` | +1.2 blocks from the top of a jump | Upward speed of the double jump (costs stamina, see below). | `scripts/actors/rat.gd:14` |
-| `10.0` | `DOUBLE_JUMP_COST` |  | Stamina a double jump costs. | `scripts/core/config.gd:156` |
+| `10.0` | `DOUBLE_JUMP_COST` |  | Stamina a double jump costs. | `scripts/core/config.gd:158` |
 | `11.25` | `DASH_SPEED` |  | Speed of a dash burst. | `scripts/actors/rat.gd:15` |
-| `25.0` | `DASH_COST` | 4 dashes from a full 100 stamina (6 for the Digger's 150) | Stamina a dash costs when you carry no cheese. | `scripts/core/config.gd:44` |
-| `[1.0, 0.5, 0.4, 0.3]` | `DASH_CARRY` |  | Dash strength while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:45` |
-| `40.0` | `DASH_CARRY_COST` |  | Stamina a dash costs while carrying any cheese. | `scripts/core/config.gd:46` |
-| `14.0` | `STAMINA_REGEN` | a 100-stamina rat refills in 7 s | Stamina regained per second (not while dashing). | `scripts/core/config.gd:157` |
+| `25.0` | `DASH_COST` | 4 dashes from a full 100 stamina (6 for the Digger's 150) | Stamina a dash costs when you carry no cheese. | `scripts/core/config.gd:46` |
+| `[1.0, 0.5, 0.4, 0.3]` | `DASH_CARRY` |  | Dash strength while carrying 0, 1, 2 and 3+ cheese. | `scripts/core/config.gd:47` |
+| `40.0` | `DASH_CARRY_COST` |  | Stamina a dash costs while carrying any cheese. | `scripts/core/config.gd:48` |
+| `14.0` | `STAMINA_REGEN` | a 100-stamina rat refills in 7 s | Stamina regained per second (not while dashing). | `scripts/core/config.gd:159` |
 | `15.5` | `SPRING_SPEED` | about 5.0 blocks up | How hard a Spring launches whoever lands on it. | `scripts/actors/rat.gd:16` |
-| `13.0` | `WALL_SPRING_SPEED` |  | How hard a Wall Spring shoves anyone within a block of it. | `scripts/core/config.gd:55` |
-| `12.0` | `SLAM_SPEED` |  | Ground Slam (jump, double jump, jump again in mid-air): the drop starts at least this fast. | `scripts/core/config.gd:152` |
-| `1.5` | `SLAM_GRAVITY` |  | Ground Slam: falls this many times harder than a plain fall. | `scripts/core/config.gd:153` |
-| `2.5` | `SLAM_RADIUS` |  | Ground Slam: machines within this many blocks of the landing take the splash. | `scripts/core/config.gd:154` |
-| `20.0` | `SLAM_DAMAGE` |  | Ground Slam: splash damage at the centre (half at the rim). | `scripts/core/config.gd:155` |
-| `0.6` | `POUND_COOLDOWN` |  | Seconds between ground pounds. | `scripts/core/config.gd:151` |
+| `13.0` | `WALL_SPRING_SPEED` |  | How hard a Wall Spring shoves anyone within a block of it. | `scripts/core/config.gd:57` |
+| `12.0` | `SLAM_SPEED` |  | Ground Slam (jump, double jump, jump again in mid-air): the drop starts at least this fast. | `scripts/core/config.gd:154` |
+| `1.5` | `SLAM_GRAVITY` |  | Ground Slam: falls this many times harder than a plain fall. | `scripts/core/config.gd:155` |
+| `2.5` | `SLAM_RADIUS` |  | Ground Slam: machines within this many blocks of the landing take the splash. | `scripts/core/config.gd:156` |
+| `20.0` | `SLAM_DAMAGE` |  | Ground Slam: splash damage at the centre (half at the rim). | `scripts/core/config.gd:157` |
+| `0.6` | `POUND_COOLDOWN` |  | Seconds between ground pounds. | `scripts/core/config.gd:153` |
 
 ## Digging and building
 
@@ -206,38 +206,38 @@ Speeds are in blocks per second; 1 block is about one rat tall.
 | `3.0` | `DIG_RATE` | dirt in 0.67 s, stone in 1.33 s | Dig hits per second while holding dig. | `scripts/core/config.gd:8` |
 | `4.5` | `DIG_REACH` |  | How far (blocks) you can dig, build and bonk from your eyes. | `scripts/core/config.gd:9` |
 | `12` | `OBSIDIAN_HITS` |  | Dig hits to break obsidian (other blocks are in the block table below). | `scripts/world/blocks.gd:27` |
-| `4.0` | `CHISEL_RATE` |  | Chisel edits (one microvoxel each) per second. | `scripts/core/config.gd:478` |
-| `9` | `PANTOGRAPH_MAX` |  | Biggest blueprint the pantograph copies, in blocks per side. | `scripts/core/config.gd:508` |
+| `4.0` | `CHISEL_RATE` |  | Chisel edits (one microvoxel each) per second. | `scripts/core/config.gd:506` |
+| `9` | `PANTOGRAPH_MAX` |  | Biggest blueprint the pantograph copies, in blocks per side. | `scripts/core/config.gd:536` |
 
 ## Cheese, bonks and raids
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `2.0` | `BONK_COOLDOWN` |  | Seconds between your bonks. | `scripts/core/config.gd:20` |
-| `2.4` | `BONK_RANGE` |  | How close (blocks) a rat must be to bonk it. | `scripts/core/config.gd:39` |
-| `7.0` | `BONK_PUSH` |  | How hard a bonk shoves the bonked rat away (x Launch Power). | `scripts/core/config.gd:40` |
-| `5.0` | `BONK_POP` |  | How high a bonk pops the bonked rat (x Launch Power). | `scripts/core/config.gd:41` |
-| `2.0` | `BONK_PICKUP_LOCK` |  | Seconds a bonked rat can't pick its dropped cheese back up. | `scripts/core/config.gd:43` |
-| `3.0` | `RAID_TIME` |  | Seconds you stand in the enemy base to steal one cheese they banked (a defender in their base stops it). | `scripts/core/config.gd:19` |
-| `2.0` | `LOBBY_LAUNCH` |  | In the playground lobby, bonks and cannonballs throw rats this many times harder. | `scripts/core/config.gd:42` |
-| `1.4` | `CRUMB_EVERY` |  | Blocks a cheese carrier walks between the crumbs they drop. | `scripts/core/config.gd:146` |
-| `25.0` | `CRUMB_TIME` |  | Seconds a crumb stays on the ground. | `scripts/core/config.gd:147` |
+| `2.0` | `BONK_COOLDOWN` |  | Seconds between your bonks. | `scripts/core/config.gd:21` |
+| `2.4` | `BONK_RANGE` |  | How close (blocks) a rat must be to bonk it. | `scripts/core/config.gd:41` |
+| `7.0` | `BONK_PUSH` |  | How hard a bonk shoves the bonked rat away (x Launch Power). | `scripts/core/config.gd:42` |
+| `5.0` | `BONK_POP` |  | How high a bonk pops the bonked rat (x Launch Power). | `scripts/core/config.gd:43` |
+| `2.0` | `BONK_PICKUP_LOCK` |  | Seconds a bonked rat can't pick its dropped cheese back up. | `scripts/core/config.gd:45` |
+| `3.0` | `RAID_TIME` |  | Seconds you stand in the enemy base to steal one cheese they banked (a defender in their base stops it). | `scripts/core/config.gd:20` |
+| `2.0` | `LOBBY_LAUNCH` |  | In the playground lobby, bonks and cannonballs throw rats this many times harder. | `scripts/core/config.gd:44` |
+| `1.4` | `CRUMB_EVERY` |  | Blocks a cheese carrier walks between the crumbs they drop. | `scripts/core/config.gd:148` |
+| `25.0` | `CRUMB_TIME` |  | Seconds a crumb stays on the ground. | `scripts/core/config.gd:149` |
 
 ## Traps and tricks
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `5` | `TRAP_HITS_OWN` |  | Dig hits for a team to clear its own trap. | `scripts/core/config.gd:47` |
-| `15` | `TRAP_HITS_ENEMY` |  | Dig hits for the other team to clear a trap (a blast counts too). | `scripts/core/config.gd:48` |
-| `1.5` | `DECOY_STUN` |  | Seconds an enemy is dazed after digging a Cheese Decoy. | `scripts/core/config.gd:128` |
-| `3` | `SQUEAKER_USES` |  | Squeaks before a Squeaker Pad is spent. | `scripts/core/config.gd:129` |
-| `2.0` | `SQUEAKER_REST` |  | Seconds between squeaks from one pad. | `scripts/core/config.gd:130` |
-| `8.0` | `SQUEAKER_MARK` |  | Seconds the beacon a squeak drops for its team lasts. | `scripts/core/config.gd:131` |
-| `20.0` | `WINDUP_FUSE` |  | Seconds a Wind-up Decoy marches before going off by itself. | `scripts/core/config.gd:148` |
+| `5` | `TRAP_HITS_OWN` |  | Dig hits for a team to clear its own trap. | `scripts/core/config.gd:49` |
+| `15` | `TRAP_HITS_ENEMY` |  | Dig hits for the other team to clear a trap (a blast counts too). | `scripts/core/config.gd:50` |
+| `1.5` | `DECOY_STUN` |  | Seconds an enemy is dazed after digging a Cheese Decoy. | `scripts/core/config.gd:130` |
+| `3` | `SQUEAKER_USES` |  | Squeaks before a Squeaker Pad is spent. | `scripts/core/config.gd:131` |
+| `2.0` | `SQUEAKER_REST` |  | Seconds between squeaks from one pad. | `scripts/core/config.gd:132` |
+| `8.0` | `SQUEAKER_MARK` |  | Seconds the beacon a squeak drops for its team lasts. | `scripts/core/config.gd:133` |
+| `20.0` | `WINDUP_FUSE` |  | Seconds a Wind-up Decoy marches before going off by itself. | `scripts/core/config.gd:150` |
 | `1.5` | `BLINK` |  | Seconds of '!!' warning before a Wind-up goes off by itself. | `scripts/match/windup.gd:17` |
-| `8` | `WINDUP_MAX_ACTIVE` |  | Wind-ups marching at once (both teams). | `scripts/core/config.gd:149` |
-| `0.5` | `TELE_WAIT` |  | Seconds standing on a charged teleporter entrance before it sends you. | `scripts/core/config.gd:132` |
-| `6.0` | `TELE_CHARGE` | one trip every 6.5 s per entrance | Seconds an entrance recharges after each trip. | `scripts/core/config.gd:145` |
+| `8` | `WINDUP_MAX_ACTIVE` |  | Wind-ups marching at once (both teams). | `scripts/core/config.gd:151` |
+| `0.5` | `TELE_WAIT` |  | Seconds standing on a charged teleporter entrance before it sends you. | `scripts/core/config.gd:134` |
+| `6.0` | `TELE_CHARGE` | one trip every 6.5 s per entrance | Seconds an entrance recharges after each trip. | `scripts/core/config.gd:147` |
 
 ## Explosives
 
@@ -245,21 +245,21 @@ Blast power is in dig hits at the centre, falling to nothing at the radius.
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `2.9` | `TNT_RADIUS` |  | Placed TNT: blast radius in blocks. | `scripts/core/config.gd:481` |
-| `10.0` | `TNT_POWER` |  | Placed TNT: dig hits at the centre. | `scripts/core/config.gd:482` |
-| `2.4` | `DYNAMITE_RADIUS` |  | Mobile TNT: blast radius in blocks. | `scripts/core/config.gd:483` |
-| `6.5` | `DYNAMITE_POWER` |  | Mobile TNT: dig hits at the centre. | `scripts/core/config.gd:484` |
-| `3.0` | `DYNAMITE_FUSE` |  | Mobile TNT: seconds from throw to boom. | `scripts/core/config.gd:485` |
-| `12.0` | `DYNAMITE_THROW_SPEED` |  | Mobile TNT and Impulse Grenades: how hard they're thrown. | `scripts/core/config.gd:486` |
-| `16` | `DYNAMITE_MAX_ACTIVE` |  | Sticks and grenades in the air at once (everyone together). | `scripts/core/config.gd:487` |
-| `0.4` | `IMPULSE_FUSE` |  | Impulse Grenade: seconds from sticking to bursting. | `scripts/core/config.gd:488` |
-| `2.5` | `IMPULSE_FLIGHT` |  | Impulse Grenade: bursts in mid-air after this long if it hits nothing. | `scripts/core/config.gd:489` |
-| `4.0` | `IMPULSE_RADIUS` |  | Impulse Grenade: blocks it pushes things within. | `scripts/core/config.gd:490` |
-| `13.0` | `IMPULSE_PUSH` |  | Impulse Grenade: speed it throws a rat at right beside it (half at the edge). | `scripts/core/config.gd:491` |
-| `8.0` | `IMPULSE_LIFT` |  | Impulse Grenade: extra upward speed, scaled the same way. | `scripts/core/config.gd:492` |
-| `14.0` | `IMPULSE_MAX_UP` | about 4.1 blocks up at most | Impulse Grenade: the most upward speed it can give. | `scripts/core/config.gd:493` |
-| `0.6` | `IMPULSE_CARRY` |  | Impulse Grenade: a cheese carrier is pushed this much as hard. | `scripts/core/config.gd:494` |
-| `10` | `GATE_HP` |  | Hits a Team Gate takes before breaking: wrecking ball hits count 1, a TNT blast 5. | `scripts/core/config.gd:17` |
+| `2.9` | `TNT_RADIUS` |  | Placed TNT: blast radius in blocks. | `scripts/core/config.gd:509` |
+| `10.0` | `TNT_POWER` |  | Placed TNT: dig hits at the centre. | `scripts/core/config.gd:510` |
+| `2.4` | `DYNAMITE_RADIUS` |  | Mobile TNT: blast radius in blocks. | `scripts/core/config.gd:511` |
+| `6.5` | `DYNAMITE_POWER` |  | Mobile TNT: dig hits at the centre. | `scripts/core/config.gd:512` |
+| `3.0` | `DYNAMITE_FUSE` |  | Mobile TNT: seconds from throw to boom. | `scripts/core/config.gd:513` |
+| `12.0` | `DYNAMITE_THROW_SPEED` |  | Mobile TNT and Impulse Grenades: how hard they're thrown. | `scripts/core/config.gd:514` |
+| `16` | `DYNAMITE_MAX_ACTIVE` |  | Sticks and grenades in the air at once (everyone together). | `scripts/core/config.gd:515` |
+| `0.4` | `IMPULSE_FUSE` |  | Impulse Grenade: seconds from sticking to bursting. | `scripts/core/config.gd:516` |
+| `2.5` | `IMPULSE_FLIGHT` |  | Impulse Grenade: bursts in mid-air after this long if it hits nothing. | `scripts/core/config.gd:517` |
+| `4.0` | `IMPULSE_RADIUS` |  | Impulse Grenade: blocks it pushes things within. | `scripts/core/config.gd:518` |
+| `13.0` | `IMPULSE_PUSH` |  | Impulse Grenade: speed it throws a rat at right beside it (half at the edge). | `scripts/core/config.gd:519` |
+| `8.0` | `IMPULSE_LIFT` |  | Impulse Grenade: extra upward speed, scaled the same way. | `scripts/core/config.gd:520` |
+| `14.0` | `IMPULSE_MAX_UP` | about 4.1 blocks up at most | Impulse Grenade: the most upward speed it can give. | `scripts/core/config.gd:521` |
+| `0.6` | `IMPULSE_CARRY` |  | Impulse Grenade: a cheese carrier is pushed this much as hard. | `scripts/core/config.gd:522` |
+| `10` | `GATE_HP` |  | Hits a Team Gate takes before breaking: wrecking ball hits count 1, a TNT blast 5. | `scripts/core/config.gd:18` |
 
 ## Gear
 
@@ -267,45 +267,45 @@ One piece worn at a time; the gear button (Tab; X on a controller) uses it.
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `1.1` | `JETPACK_TIME` |  | Jetpack: seconds of thrust per use. | `scripts/core/config.gd:112` |
-| `9.0` | `JETPACK_LIFT` | about 12 blocks of climb per burn | Jetpack: upward speed while thrusting. | `scripts/core/config.gd:113` |
-| `5.0` | `JETPACK_COOLDOWN` |  | Jetpack: seconds after the thrust ends before it can fire again. | `scripts/core/config.gd:114` |
-| `0.5` | `JETPACK_CARRY` |  | Jetpack: lift while carrying cheese (0.5 = half). | `scripts/core/config.gd:122` |
-| `5.0` | `SHIELD_TIME` |  | Rat Knight Shield: seconds it stays raised (bonks and cannonballs bounce off). | `scripts/core/config.gd:123` |
-| `8.0` | `SHIELD_COOLDOWN` |  | Rat Knight Shield: seconds after it drops before you can raise it again. | `scripts/core/config.gd:124` |
-| `0.75` | `SHIELD_CARRY_SPEED` |  | Rat Knight Shield: speed while raised and carrying cheese. | `scripts/core/config.gd:125` |
-| `2` | `BUBBLE_COST` | a 10-block bridge costs 20 scrap | Bubble Shoes: scrap per bubble you step onto. | `scripts/core/config.gd:126` |
-| `10.0` | `BUBBLE_TIME` |  | Bubble Shoes: seconds a bubble lasts before it pops. | `scripts/core/config.gd:127` |
+| `1.1` | `JETPACK_TIME` |  | Jetpack: seconds of thrust per use. | `scripts/core/config.gd:114` |
+| `9.0` | `JETPACK_LIFT` | about 12 blocks of climb per burn | Jetpack: upward speed while thrusting. | `scripts/core/config.gd:115` |
+| `5.0` | `JETPACK_COOLDOWN` |  | Jetpack: seconds after the thrust ends before it can fire again. | `scripts/core/config.gd:116` |
+| `0.5` | `JETPACK_CARRY` |  | Jetpack: lift while carrying cheese (0.5 = half). | `scripts/core/config.gd:124` |
+| `5.0` | `SHIELD_TIME` |  | Rat Knight Shield: seconds it stays raised (bonks and cannonballs bounce off). | `scripts/core/config.gd:125` |
+| `8.0` | `SHIELD_COOLDOWN` |  | Rat Knight Shield: seconds after it drops before you can raise it again. | `scripts/core/config.gd:126` |
+| `0.75` | `SHIELD_CARRY_SPEED` |  | Rat Knight Shield: speed while raised and carrying cheese. | `scripts/core/config.gd:127` |
+| `2` | `BUBBLE_COST` | a 10-block bridge costs 20 scrap | Bubble Shoes: scrap per bubble you step onto. | `scripts/core/config.gd:128` |
+| `10.0` | `BUBBLE_TIME` |  | Bubble Shoes: seconds a bubble lasts before it pops. | `scripts/core/config.gd:129` |
 
 ## Siege machines
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `2` | `CANNON_SCRAP` |  | Scrap Cannon: scrap each shot costs the gunner (free in Free Build and the playground). | `scripts/core/config.gd:501` |
-| `2.2` | `CANNON_COOLDOWN` | at most 27 shots a minute | Scrap Cannon: seconds between shots. | `scripts/core/config.gd:495` |
-| `24.0` | `CANNON_SPEED` |  | Scrap Cannon: speed of the cannonball (higher = flatter, longer shots). | `scripts/core/config.gd:496` |
+| `2` | `CANNON_SCRAP` |  | Scrap Cannon: scrap each shot costs the gunner (free in Free Build and the playground). | `scripts/core/config.gd:529` |
+| `2.2` | `CANNON_COOLDOWN` | at most 27 shots a minute | Scrap Cannon: seconds between shots. | `scripts/core/config.gd:523` |
+| `24.0` | `CANNON_SPEED` |  | Scrap Cannon: speed of the cannonball (higher = flatter, longer shots). | `scripts/core/config.gd:524` |
 | `14.0` | `SHOT_GRAVITY` |  | Scrap Cannon: how fast cannonballs drop. | `scripts/match/siege.gd:15` |
-| `3` | `CANNON_HIT` |  | Scrap Cannon: dig hits on the struck block; the six touching it take 2, the rest of the 3x3x3 take 1. | `scripts/core/config.gd:497` |
-| `13.0` | `CANNON_PUSH` |  | Scrap Cannon: speed a direct hit throws a rat at. | `scripts/core/config.gd:502` |
-| `7.0` | `CANNON_LIFT` |  | Scrap Cannon: the upward part of that throw. | `scripts/core/config.gd:503` |
-| `2.6` | `CANNON_SPLASH` |  | Scrap Cannon: blocks from the impact the blast still shoves enemy rats. | `scripts/core/config.gd:504` |
-| `2.4` | `CRANE_MIN_SPEED` |  | Wrecking Crane: the ball must swing at least this fast (blocks/s) to do damage. | `scripts/core/config.gd:18` |
+| `3` | `CANNON_HIT` |  | Scrap Cannon: dig hits on the struck block; the six touching it take 2, the rest of the 3x3x3 take 1. | `scripts/core/config.gd:525` |
+| `13.0` | `CANNON_PUSH` |  | Scrap Cannon: speed a direct hit throws a rat at. | `scripts/core/config.gd:530` |
+| `7.0` | `CANNON_LIFT` |  | Scrap Cannon: the upward part of that throw. | `scripts/core/config.gd:531` |
+| `2.6` | `CANNON_SPLASH` |  | Scrap Cannon: blocks from the impact the blast still shoves enemy rats. | `scripts/core/config.gd:532` |
+| `2.4` | `CRANE_MIN_SPEED` |  | Wrecking Crane: the ball must swing at least this fast (blocks/s) to do damage. | `scripts/core/config.gd:19` |
 | `0.85` | `BALL_KEEP_BROKE` |  | Wrecking Crane: share of its speed the ball keeps after smashing a block to pieces. | `scripts/match/siege.gd:535` |
 | `0.6` | `BALL_KEEP_HELD` |  | Wrecking Crane: share it keeps after hitting a block that held (it still goes through). | `scripts/match/siege.gd:536` |
 | `3.0` | `CRANE_CABLE` |  | Wrecking Crane: cable length (longer = wider, slower swing). | `scripts/match/siege.gd:13` |
 | `2.5` | `CRANE_REACH` |  | Wrecking Crane: boom length (how far out the ball hangs). | `scripts/match/siege.gd:12` |
-| `1.0` | `DOZER_COOLDOWN` |  | Bulldozer: seconds between rams. | `scripts/core/config.gd:505` |
-| `2` | `DOZER_HIT` |  | Bulldozer: dig hits on each of the 6 blocks (3 wide, 2 high) in front of the blade. | `scripts/core/config.gd:506` |
-| `0.45` | `MACHINE_MOVE_TIME` |  | Seconds a machine takes to ride one block along a conveyor. | `scripts/core/config.gd:507` |
+| `1.0` | `DOZER_COOLDOWN` |  | Bulldozer: seconds between rams. | `scripts/core/config.gd:533` |
+| `2` | `DOZER_HIT` |  | Bulldozer: dig hits on each of the 6 blocks (3 wide, 2 high) in front of the blade. | `scripts/core/config.gd:534` |
+| `0.45` | `MACHINE_MOVE_TIME` |  | Seconds a machine takes to ride one block along a conveyor. | `scripts/core/config.gd:535` |
 
 ## Bots
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `20.0` | `BOT_RAID_GUARDED` |  | Bots give up raiding a base its team has stood guard in for this many seconds. | `scripts/core/config.gd:111` |
-| `10` | `BOT_MM_RESERVE` |  | Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each). | `scripts/core/config.gd:276` |
-| `100` | `BOT_MM_POOL_KEEP` |  | Menagerie: a bot upgrading a sentry never draws the colony's shared scrap pool below this. | `scripts/core/config.gd:277` |
-| `10.0` | `WINDUP_CHASE` |  | Bots chase a cheese carrier (or a Wind-up that looks like one) within this many blocks. | `scripts/core/config.gd:150` |
+| `20.0` | `BOT_RAID_GUARDED` |  | Bots give up raiding a base its team has stood guard in for this many seconds. | `scripts/core/config.gd:113` |
+| `10` | `BOT_MM_RESERVE` |  | Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each). | `scripts/core/config.gd:278` |
+| `100` | `BOT_MM_POOL_KEEP` |  | Menagerie: a bot upgrading a sentry never draws the colony's shared scrap pool below this. | `scripts/core/config.gd:279` |
+| `10.0` | `WINDUP_CHASE` |  | Bots chase a cheese carrier (or a Wind-up that looks like one) within this many blocks. | `scripts/core/config.gd:152` |
 | `5` | `SCRAP_REACH` |  | How far (blocks) a bot looks for scrap to mine on the side. | `scripts/actors/bot_brain.gd:10` |
 | `40` | `SCRAP_ENOUGH` |  | A bot this rich stops making detours for scrap. | `scripts/actors/bot_brain.gd:11` |
 
@@ -325,16 +325,16 @@ The numbers behind the Rulez that are not sliders. The slider rules are in the n
 
 | Value | Setting | In play | What it does | Where |
 |---|---|---|---|---|
-| `2` | `RULEZ_VERSION` |  | The Rulez data version written into saved presets (2: sliders; first-version presets still load). | `scripts/core/config.gd:437` |
-| `15` | `FREE_GIZMO_CAP` |  | Free Gizmos: the usual number of gizmos one rat may have standing (the Free Gizmo Limit rule); placing one more pops its oldest. | `scripts/core/config.gd:438` |
-| `3` | `JAM_SPREAD` |  | Grape Jam 'Contagious': the usual number of extra joined gizmos the jam creeps on to (the Contagious Jam Spread rule). | `scripts/core/config.gd:439` |
-| `15.0` | `JAM_FLIP_TIME` |  | Grape Jam 'Jelly Flip': the usual seconds a belt, elbow, angle spring or pinwheel runs backwards (the Jelly Flip Time rule). | `scripts/core/config.gd:440` |
-| `2` | `JAM_CHEAP_PRICE` |  | 'Cheap Grape Jam' (the Jam Factory preset): what a Grape Jam Jar pack costs. | `scripts/core/config.gd:441` |
-| `3.0` | `SUPER_SPRING_HEIGHT` |  | Spring Power the old Super Springs option maps to (x height). | `scripts/core/config.gd:442` |
-| `1.1` | `JUMP_MIN_HEIGHT` |  | Whatever Gravity and Jump Height say, a rat's jump clears this many blocks. | `scripts/core/config.gd:443` |
-| `0.15` | `CARRY_SPEED_MIN` |  | Carry Slowdown above 100%: a loaded rat never drops below this share of its empty speed. | `scripts/core/config.gd:444` |
-| `500` | `START_SCRAP_MAX` |  | The top of the Starting Scrap slider. | `scripts/core/config.gd:329` |
-| `0.4` | `SETUP_SCOUT_SHARE` |  | Scouts can cross the setup wall this far into the Setup Phase (30 s of 75, 18 s of 45). | `scripts/core/config.gd:445` |
+| `2` | `RULEZ_VERSION` |  | The Rulez data version written into saved presets (2: sliders; first-version presets still load). | `scripts/core/config.gd:465` |
+| `15` | `FREE_GIZMO_CAP` |  | Free Gizmos: the usual number of gizmos one rat may have standing (the Free Gizmo Limit rule); placing one more pops its oldest. | `scripts/core/config.gd:466` |
+| `3` | `JAM_SPREAD` |  | Grape Jam 'Contagious': the usual number of extra joined gizmos the jam creeps on to (the Contagious Jam Spread rule). | `scripts/core/config.gd:467` |
+| `15.0` | `JAM_FLIP_TIME` |  | Grape Jam 'Jelly Flip': the usual seconds a belt, elbow, angle spring or pinwheel runs backwards (the Jelly Flip Time rule). | `scripts/core/config.gd:468` |
+| `2` | `JAM_CHEAP_PRICE` |  | 'Cheap Grape Jam' (the Jam Factory preset): what a Grape Jam Jar pack costs. | `scripts/core/config.gd:469` |
+| `3.0` | `SUPER_SPRING_HEIGHT` |  | Spring Power the old Super Springs option maps to (x height). | `scripts/core/config.gd:470` |
+| `1.1` | `JUMP_MIN_HEIGHT` |  | Whatever Gravity and Jump Height say, a rat's jump clears this many blocks. | `scripts/core/config.gd:471` |
+| `0.15` | `CARRY_SPEED_MIN` |  | Carry Slowdown above 100%: a loaded rat never drops below this share of its empty speed. | `scripts/core/config.gd:472` |
+| `500` | `START_SCRAP_MAX` |  | The top of the Starting Scrap slider. | `scripts/core/config.gd:334` |
+| `0.4` | `SETUP_SCOUT_SHARE` |  | Scouts can cross the setup wall this far into the Setup Phase (30 s of 75, 18 s of 45). | `scripts/core/config.gd:473` |
 
 ## Online: server checks (change with care)
 
@@ -362,28 +362,28 @@ step and its usual value. Change an end or a step in `Config.RULEZ_RANGE`; the u
 
 | Rule | Lowest | Highest | Step | Usual | What it does | Where |
 |---|---|---|---|---|---|---|
-| Starting Scrap (`start_scrap`) | `0` | `500` | `1` | `6` | Scrap every rat starts the match with. Counts when a match starts. | `scripts/core/config.gd:448` |
-| Scrap Multiplier (`scrap_mult`) | `0.25x` | `10.0x` | `0.25` | `1.0x` | Every scrap block dug is worth this many times as much. | `scripts/core/config.gd:449` |
-| Workshop Prices (`price_pct`) | `10%` | `300%` | `5` | `100%` | Every Workshop price, as a share of the usual one (never under 1 scrap). | `scripts/core/config.gd:450` |
-| Free Gizmo Limit (`free_gizmo_cap`) | `5` | `50` | `1` | `15` | With Free Gizmos on: how many free gizmos one rat may have standing. | `scripts/core/config.gd:451` |
-| Gizmo Durability (`gizmo_hits`) | `1hits` | `100hits` | `1` | `12hits` | Hits the other team needs to break a gizmo (twice that with Reinforcing Tape). Its own team always takes it back quickly. | `scripts/core/config.gd:452` |
-| Enemy-Break Scrap Refund (`refund_pct`) | `0%` | `200%` | `10` | `100%` | A gizmo broken by the other team pays its builder back this share of what it cost in this match. | `scripts/core/config.gd:453` |
-| Grape Jam Time (`jam_time`) | `3s` | `60s` | `1` | `10.0s` | Seconds a jammed gizmo stays stuck. | `scripts/core/config.gd:454` |
-| Contagious Jam Spread (`jam_spread`) | `1gizmos` | `12gizmos` | `1` | `3gizmos` | Contagious jam: how many more joined gizmos it creeps on to. | `scripts/core/config.gd:455` |
-| Jelly Flip Time (`jam_flip_time`) | `5s` | `60s` | `1` | `15.0s` | Jelly Flip: seconds a gizmo runs backwards. | `scripts/core/config.gd:456` |
-| Gravity (`gravity`) | `0.2x` | `2.5x` | `0.1` | `1.0x` | How hard rats, cheese, TNT and siege shots fall. 0.4x is the old Low Gravity. | `scripts/core/config.gd:457` |
-| Spring Power (`spring_power`) | `0.5x` | `6.0x` | `0.25` | `1.0x` | How high springs throw rats and cheese. 3x is the old Super Springs. | `scripts/core/config.gd:458` |
-| Jump Height (`jump_power`) | `0.75x` | `3.0x` | `0.25` | `1.0x` | How high a rat's own jump and double jump go. A jump always clears one block, however heavy the gravity. | `scripts/core/config.gd:459` |
-| Run Speed (`run_speed`) | `0.5x` | `2.0x` | `0.1` | `1.0x` | How fast every rat and bot walks and sprints. | `scripts/core/config.gd:460` |
-| Carry Slowdown (`carry_pct`) | `0%` | `200%` | `10` | `100%` | How much carrying cheese slows a rat down: 0% is no slowdown, 200% is twice the usual. | `scripts/core/config.gd:461` |
-| Bonk & Blast Knockback (`knockback`) | `0.25x` | `4.0x` | `0.25` | `1.0x` | How far a bonk, a blast or a cannonball throws a rat. | `scripts/core/config.gd:462` |
-| Dig Speed (`dig_speed`) | `0.5x` | `4.0x` | `0.25` | `1.0x` | How fast every rat swings when digging. | `scripts/core/config.gd:463` |
-| Terrain Durability (`block_toughness`) | `10%` | `500%` | `10` | `100%` | Hits every block takes, as a share of the usual (at least 1). 50% is Paper-Thin Walls. | `scripts/core/config.gd:464` |
-| Moon Cheese Drop Interval (`moon_interval`) | `10s` | `180s` | `5` | `60.0s` | Seconds between Moon Cheese drops. | `scripts/core/config.gd:465` |
-| Setup Phase (`setup_phase`) | `0s` | `300s` | `15` | `0s` | The match opens with this much building time behind a wall down the middle. Counts when a match starts. | `scripts/core/config.gd:466` |
-| Setup Phase Scrap (`setup_scrap`) | `0` | `200` | `5` | `20` | Scrap every rat is handed to build with when a Setup Phase starts. Counts when a match starts. | `scripts/core/config.gd:467` |
-| Class Roulette Interval (`roulette_every`) | `30s` | `300s` | `15` | `120.0s` | Seconds between Class Roulette spins. | `scripts/core/config.gd:468` |
-| Time Between Events (`event_gap`) | `0.2x` | `3.0x` | `0.1` | `1.0x` | The gaps between meteors, cat paws, blizzards, dog sniffs, mushrooms and cheese rain. Lower is more often: 0.5x is twice as many. | `scripts/core/config.gd:469` |
+| Starting Scrap (`start_scrap`) | `0` | `500` | `1` | `6` | Scrap every rat starts the match with. Counts when a match starts. | `scripts/core/config.gd:476` |
+| Scrap Multiplier (`scrap_mult`) | `0.25x` | `10.0x` | `0.25` | `1.0x` | Every scrap block dug is worth this many times as much. | `scripts/core/config.gd:477` |
+| Workshop Prices (`price_pct`) | `10%` | `300%` | `5` | `100%` | Every Workshop price, as a share of the usual one (never under 1 scrap). | `scripts/core/config.gd:478` |
+| Free Gizmo Limit (`free_gizmo_cap`) | `5` | `50` | `1` | `15` | With Free Gizmos on: how many free gizmos one rat may have standing. | `scripts/core/config.gd:479` |
+| Gizmo Durability (`gizmo_hits`) | `1hits` | `100hits` | `1` | `12hits` | Hits the other team needs to break a gizmo (twice that with Reinforcing Tape). Its own team always takes it back quickly. | `scripts/core/config.gd:480` |
+| Enemy-Break Scrap Refund (`refund_pct`) | `0%` | `200%` | `10` | `100%` | A gizmo broken by the other team pays its builder back this share of what it cost in this match. | `scripts/core/config.gd:481` |
+| Grape Jam Time (`jam_time`) | `3s` | `60s` | `1` | `10.0s` | Seconds a jammed gizmo stays stuck. | `scripts/core/config.gd:482` |
+| Contagious Jam Spread (`jam_spread`) | `1gizmos` | `12gizmos` | `1` | `3gizmos` | Contagious jam: how many more joined gizmos it creeps on to. | `scripts/core/config.gd:483` |
+| Jelly Flip Time (`jam_flip_time`) | `5s` | `60s` | `1` | `15.0s` | Jelly Flip: seconds a gizmo runs backwards. | `scripts/core/config.gd:484` |
+| Gravity (`gravity`) | `0.2x` | `2.5x` | `0.1` | `1.0x` | How hard rats, cheese, TNT and siege shots fall. 0.4x is the old Low Gravity. | `scripts/core/config.gd:485` |
+| Spring Power (`spring_power`) | `0.5x` | `6.0x` | `0.25` | `1.0x` | How high springs throw rats and cheese. 3x is the old Super Springs. | `scripts/core/config.gd:486` |
+| Jump Height (`jump_power`) | `0.75x` | `3.0x` | `0.25` | `1.0x` | How high a rat's own jump and double jump go. A jump always clears one block, however heavy the gravity. | `scripts/core/config.gd:487` |
+| Run Speed (`run_speed`) | `0.5x` | `2.0x` | `0.1` | `1.0x` | How fast every rat and bot walks and sprints. | `scripts/core/config.gd:488` |
+| Carry Slowdown (`carry_pct`) | `0%` | `200%` | `10` | `100%` | How much carrying cheese slows a rat down: 0% is no slowdown, 200% is twice the usual. | `scripts/core/config.gd:489` |
+| Bonk & Blast Knockback (`knockback`) | `0.25x` | `4.0x` | `0.25` | `1.0x` | How far a bonk, a blast or a cannonball throws a rat. | `scripts/core/config.gd:490` |
+| Dig Speed (`dig_speed`) | `0.5x` | `4.0x` | `0.25` | `1.0x` | How fast every rat swings when digging. | `scripts/core/config.gd:491` |
+| Terrain Durability (`block_toughness`) | `10%` | `500%` | `10` | `100%` | Hits every block takes, as a share of the usual (at least 1). 50% is Paper-Thin Walls. | `scripts/core/config.gd:492` |
+| Moon Cheese Drop Interval (`moon_interval`) | `10s` | `180s` | `5` | `60.0s` | Seconds between Moon Cheese drops. | `scripts/core/config.gd:493` |
+| Setup Phase (`setup_phase`) | `0s` | `300s` | `15` | `0s` | The match opens with this much building time behind a wall down the middle. Counts when a match starts. | `scripts/core/config.gd:494` |
+| Setup Phase Scrap (`setup_scrap`) | `0` | `200` | `5` | `20` | Scrap every rat is handed to build with when a Setup Phase starts. Counts when a match starts. | `scripts/core/config.gd:495` |
+| Class Roulette Interval (`roulette_every`) | `30s` | `300s` | `15` | `120.0s` | Seconds between Class Roulette spins. | `scripts/core/config.gd:496` |
+| Time Between Events (`event_gap`) | `0.2x` | `3.0x` | `0.1` | `1.0x` | The gaps between meteors, cat paws, blizzards, dog sniffs, mushrooms and cheese rain. Lower is more often: 0.5x is twice as many. | `scripts/core/config.gd:497` |
 
 ## Written into the code
 
@@ -392,8 +392,8 @@ turn any of them into a named setting.
 
 | Value | What | What it does | Where |
 |---|---|---|---|
-| `6` | Starting scrap | Scrap every rat starts a Cheese Race, Scrap Race or Capture the Cheese with by default (Game Setup's slider changes it, up to START_SCRAP_MAX; the Menagerie uses MM_START_SCRAP). | `scripts/core/config.gd:328` |
+| `6` | Starting scrap | Scrap every rat starts a Cheese Race, Scrap Race or Capture the Cheese with by default (Game Setup's slider changes it, up to START_SCRAP_MAX; the Menagerie uses MM_START_SCRAP). | `scripts/core/config.gd:333` |
 | `[7.0, 3.0, 0.0]` | Bot rest times | Seconds bots pause between decisions for Relaxed, Normal and Fierce. | `scripts/ui/main_menu.gd:726` |
-| `8` | Default cheese goal | Goal offered in the Cheese Race setup the first time (players can change it, 3-250). | `scripts/core/config.gd:532` |
-| `1.6` | Highway speed boost | Speed multiplier while running on a Highway (1.6 = 60% faster). | `scripts/actors/rat.gd:316` |
-| `0.5` | Sticky Trap slow | Speed multiplier while stuck in an enemy Sticky Trap. | `scripts/actors/rat.gd:312` |
+| `8` | Default cheese goal | Goal offered in the Cheese Race setup the first time (players can change it, 3-250). | `scripts/core/config.gd:562` |
+| `1.6` | Highway speed boost | Speed multiplier while running on a Highway (1.6 = 60% faster). | `scripts/actors/rat.gd:319` |
+| `0.5` | Sticky Trap slow | Speed multiplier while stuck in an enemy Sticky Trap. | `scripts/actors/rat.gd:315` |

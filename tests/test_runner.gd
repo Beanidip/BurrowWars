@@ -20,7 +20,7 @@ const FAST: Array[String] = [
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
 	# pathing
-	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -11452,6 +11452,92 @@ func test_arenas_carriers_get_home() -> void:
 		print("    %s: carried home in %.0f s" % [id, t])
 		check(m.scores[0] > start and respawns[0] == 0, "%s: a bot carries cheese from the enemy's door home (%.0f s, %d respawns, at %s)" % [id, t, respawns[0], str(bot.position.floor())])
 		end(m)
+
+
+func _evict_bonk(m: Match, guard: Rat, thief: Rat) -> bool:
+	## One defender bonk on an intruder put back in the middle of the base.
+	var mid := MapGenerator.base_center(0)
+	thief.position = Vector3(mid.x + 1.0, MapGenerator.GROUND, mid.z)
+	thief.vel = Vector3.ZERO
+	thief.stun = 0.0 if thief.evict_t <= 0.0 else thief.stun
+	guard.position = Vector3(mid.x, MapGenerator.GROUND, mid.z)
+	guard.bonk_cd = 0.0
+	guard.stun = 0.0
+	return m.try_bonk(guard, thief)
+
+
+func test_base_eviction() -> void:
+	## Base Defense Bonk Eviction: four defender bonks on an intruder inside
+	## your base throw it out (dazed first, then home, empty-pawed); a rat
+	## holding cheese is never sent home with it; the count is forgotten a few
+	## seconds after it leaves; bonks outside the base don't count.
+	var m := new_match({"seed": 4242})
+	var guard := m.spawn_rat(0, "scout", false)
+	var thief := m.spawn_rat(1, "scout", false)
+	var own := MapGenerator.base_center(1)
+	for i in 3:
+		check(_evict_bonk(m, guard, thief), "bonk %d lands" % (i + 1))
+		check(thief.evict_hits == i + 1 and thief.evict_t == 0.0, "bonk %d: the count is %d (%d)" % [i + 1, i + 1, thief.evict_hits])
+	# the fourth, carrying cheese: the cheese is knocked loose, the count waits at 3
+	thief.carried = 1
+	var loose := m.pickups.size()
+	_evict_bonk(m, guard, thief)
+	check(thief.evict_hits == Config.EVICT_BONKS - 1 and thief.evict_t == 0.0, "holding cheese: not evicted, the count waits at 3 (%d)" % thief.evict_hits)
+	check(thief.carried == 0 and m.pickups.size() == loose + 1, "the cheese was knocked loose (%d carried, %d loose)" % [thief.carried, m.pickups.size() - loose])
+	# empty-pawed now: one more does it
+	_evict_bonk(m, guard, thief)
+	check(thief.evict_hits == Config.EVICT_BONKS and thief.evict_t > 0.0 and thief.stun > 0.0, "the next empty-pawed bonk evicts: dazed (hits %d, daze %.1f, stun %.1f)" % [thief.evict_hits, thief.evict_t, thief.stun])
+	var poofs := [0]
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		if kind == "respawn":
+			poofs[0] += 1)
+	run(m, Config.EVICT_DAZE - 0.3)
+	check(thief.evict_t > 0.0 and thief.stun > 0.0 and thief.position.distance_to(own) > 30.0, "still lying dazed near the base it raided (no instant trip home)")
+	check(not _evict_bonk(m, guard, thief) or thief.evict_hits == Config.EVICT_BONKS, "bonking a dazed rat changes nothing")
+	run(m, 0.6)
+	check(thief.evict_t == 0.0 and thief.evict_hits == 0 and m.in_base(thief), "then it is back at its own base, the count cleared (at %s)" % thief.position)
+	check(poofs[0] >= 2, "with a respawn poof where it lay and where it lands (%d)" % poofs[0])
+	# the count is forgotten a few seconds after the intruder leaves
+	_evict_bonk(m, guard, thief)
+	_evict_bonk(m, guard, thief)
+	check(thief.evict_hits == 2, "two fresh bonks (%d)" % thief.evict_hits)
+	thief.position = Vector3(40, MapGenerator.GROUND + 20, 40)
+	thief.stun = 0.0
+	run(m, Config.EVICT_RESET * 0.5)
+	thief.position = Vector3(40, MapGenerator.GROUND + 20, 40)
+	check(thief.evict_hits == 2, "half the reset time outside: still counted")
+	run(m, Config.EVICT_RESET * 0.5 + 0.2)
+	check(thief.evict_hits == 0, "a few seconds outside the base: forgotten (%d)" % thief.evict_hits)
+	# a bonk outside the base is just a bonk
+	thief.position = Vector3(40, MapGenerator.GROUND + 20, 40)
+	guard.position = thief.position + Vector3(1, 0, 0)
+	guard.bonk_cd = 0.0
+	thief.stun = 0.0
+	check(m.try_bonk(guard, thief) and thief.evict_hits == 0, "a bonk away from the base doesn't count")
+	# an intruder bonking a defender in the defender's base: nothing either
+	var mid := MapGenerator.base_center(0)
+	thief.position = Vector3(mid.x + 1.0, MapGenerator.GROUND, mid.z)
+	guard.position = Vector3(mid.x, MapGenerator.GROUND, mid.z)
+	thief.bonk_cd = 0.0
+	thief.stun = 0.0
+	guard.stun = 0.0
+	m.try_bonk(thief, guard)
+	check(guard.evict_hits == 0, "a defender bonked at home is not an intruder")
+	end(m)
+	# Scrap Race: unbanked scrap is dropped before the rat is thrown out
+	var s := new_match({"seed": 4242, "mode": "scrap"})
+	check(s.scrap_race, "a Scrap Race match")
+	var g2 := s.spawn_rat(0, "scout", false)
+	var t2 := s.spawn_rat(1, "scout", false)
+	t2.evict_hits = Config.EVICT_BONKS - 1
+	t2.scrap = 9
+	t2.scrap_held = 9
+	_evict_bonk(s, g2, t2)
+	check(t2.evict_t > 0.0 and t2.scrap_held == 0, "Scrap Race: evicted with its unbanked scrap left behind (%d held)" % t2.scrap_held)
+	end(s)
+	# the pips over the intruder, and the count on the wire
+	check(RatSprite.pip_texture(2) != RatSprite.pip_texture(3) and RatSprite.pip_texture(1).get_width() == Config.EVICT_BONKS * 12 + 2, "a pip strip for each count")
+	check(Net.PROTOCOL >= 38, "the protocol was bumped for the new snapshot field")
 
 
 func test_starter_island_lines() -> void:

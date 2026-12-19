@@ -421,6 +421,7 @@ func on_private(p: Dictionary) -> void:
 	r.turf_t = float(p.get("tf", r.turf_t))      # (Home Turf, from the bell)     # (a Scout's Midair Catch Boost)
 	r.shrooms = int(p.get("bag", r.shrooms))
 	r.mm_hits = int(p.get("mh", r.mm_hits))
+	r.evict_hits = int(p.get("ev", r.evict_hits))
 	r.mm_grace = float(p.get("mg", r.mm_grace))
 	var hl: Variant = p.get("hl")
 	if hl is Array and (hl as Array).size() == 2:

@@ -319,6 +319,9 @@ const MM_DAYS := 5                  # nights to survive to win (0 in settings = 
 const MM_START_CHEESE := 12          # cheese in the colony vault at the start
 const MM_GRACE_DAYS := 1            # the vault can't be emptied before this many nights have passed (starting protection)
 const MM_RESPAWN := 10.0            # seconds knocked out before a downed rat is back at the colony
+const EVICT_BONKS := 4             # Base Defense: defender bonks on an intruder inside your base that throw it out (the Menagerie's MM_HITS_HOME)
+const EVICT_RESET := 4.0           # seconds outside that base before the count is forgotten
+const EVICT_DAZE := 2.5            # seconds the evicted rat lies dazed where it fell before it is back at its own base (no fast travel home)
 const MM_HITS_HOME := 4            # machine hits inside MM_HIT_WINDOW that send a rat back to base
 const MM_HIT_WINDOW := 10.0         # (a rolling window, seconds)
 const MM_HIT_IMMUNE := 0.7          # seconds after a hit when another can't land (no stun-locks)

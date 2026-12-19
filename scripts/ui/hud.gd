@@ -1572,6 +1572,8 @@ func _process_body(_delta: float) -> void:
 		_team_label.text = "Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  CLAMPED x%d!" % rat.mites if rat.mites > 0 else ""]
 	elif m.capture.on and rat.haul > 0.0:
 		_team_label.text = "Knocks %d/%d" % [rat.mm_hits, Config.CTC_KNOCKS_DROP]   # (carrying a wheel: enemy Impulse Grenades)
+	elif rat.evict_hits > 0:
+		_team_label.text = "Knocks %d/%d" % [rat.evict_hits, Config.EVICT_BONKS]   # (bonked inside their base: the last one sends you home)
 	else:
 		_team_label.text = Match.TEAM_NAMES[rat.team] + " Team"
 	if _knock_row != null:

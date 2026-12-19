@@ -44,6 +44,9 @@ var mats := {"dirt": 0, "stone": 0, "ice": 0, "obsidian": 0}
 var gadgets: Dictionary = {}
 var equipped := ""
 var raid_t := 0.0
+var evict_hits := 0               # Base Defense: defender bonks taken inside the enemy base (EVICT_BONKS = thrown out)
+var evict_away := 0.0             # seconds since it left that base (EVICT_RESET forgets the count)
+var evict_t := 0.0                # thrown out: seconds left lying dazed before it is sent home
 var ice_t := 0.0
 var kits_claimed: Dictionary = {}
 var class_cd := 0.0

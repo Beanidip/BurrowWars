@@ -137,6 +137,15 @@ Menagerie and Capture the Cheese have none.
   and your team pool gets +2 scrap (`SAVE_SCRAP`). The normal bonk still drops their cheese. The
   saver gets a 35 ms freeze-frame and a camera punch; the team sees "VAULT SAVE! +2 SCRAP"; each
   save counts toward the results screen's standout score.
+- **Bonk Eviction:** every defender bonk on an enemy standing inside your base (the same zone as
+  the 3-second vault raid) adds one to that intruder's count, shown as four round stickers over
+  its head and as "Knocks n/4" on its own ID card. The fourth (`EVICT_BONKS`, the Menagerie's hit
+  count) throws it out: it lies dazed where it fell for 2.5 s (`EVICT_DAZE`, so it is no fast trip
+  home), then poofs back to its own base. A rat is never sent home with loot: if that bonk lands
+  while it holds cheese (or a Giant Wheel), the cheese is knocked loose and the count waits at
+  3/4, so the next empty-pawed bonk does it. In Scrap Race its unbanked scrap is dropped first.
+  The count is forgotten 4 s (`EVICT_RESET`) after the intruder leaves the base. Not in Free
+  Build, the lobby, the Setup Phase or the Menagerie.
 
 ## Capture the Cheese
 

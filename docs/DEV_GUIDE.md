@@ -342,7 +342,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 37) whenever the wire format, block ids or shared movement rules change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 38) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
   **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `jm` Grape Jam, `zp` clotheslines) are different:
@@ -919,6 +919,15 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   is a branch in `try_bonk` (`raid_t > 0` and `in_base(target, rat.team)`), fx `vault_save` gives the
   saver `SAVE_HITSTOP`. PlayerController rings the bell when no rat target is chosen and it is in
   front. Tests `vault_bell`, `vault_save`.
+- **Base Defense Bonk Eviction** (`a1-sauce`, 2026-12-19): `Rat.evict_hits` (snapshot `ev`,
+  protocol 38), `evict_away`, `evict_t`. `Match.try_bonk` asks `evictable(target, rat.team)` before
+  the knockback and calls `_eviction_bonk(rat, target, had_loot)`; `_check_eviction(r, dt)` (each
+  server tick, beside `_check_raid`) runs the daze (it keeps `stun` up, which is what plays the
+  `down` card), then `respawn(r)` with a `respawn` poof at both ends, and forgets a count
+  `EVICT_RESET` s after the rat leaves the base. Tunables `Config.EVICT_BONKS / EVICT_RESET /
+  EVICT_DAZE`. View: `RatSprite._pips` (one depth-tested `Sprite3D`, textures from
+  `RatSprite.pip_texture(n)`, built once and shared), fx `evicted`, the ID card's "Knocks n/4".
+  Test `base_eviction`.
 - **Binder-Clip Catapult** (`a1-sauce`, 2026-12-13): `Blocks.CLIP_XP..CLIP_ZN`, kind `catapult`,
   kept in `m.rube.catapults`. `_step_catapult` phases "" -> `hold` (`CLIP_HOLD` 1.2 s; the held
   thing sits at `clip_seat(cell)`: a pickup with `rig`, a rat with `clip_t` / `clip_at`, a Mobile
@@ -1164,7 +1173,7 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
   `settings["next_rulez"]` / `["next_mode"]` say what comes next (`Match.lobby_settings`); the owner
   changes them with the same admin action (pause menu > Rulez, `Hud.open_rulez`, which in the lobby
   ends in `Match.set_next_rulez`), and the slow snapshot key `rz` carries `[next_rulez, next_mode]`
-  to everyone. `Net.PROTOCOL` 37 (36 came with the sliders and mid-match Rulez; 37 removed the Gate Shoes).
+  to everyone. `Net.PROTOCOL` 38 (36 came with the sliders and mid-match Rulez; 37 removed the Gate Shoes; 38 added the eviction count to the rat snapshot).
 - **Presets.** `Rulez.OFFICIAL` (six, read-only). Custom ones: `save_preset` / `load_presets` /
   `delete_preset` on `user://rule_presets/<sanitize(name)>.json` (`to_json` / `from_json`:
   `{name, description, version, overrides}`). Last used: `Rulez.remember` / `remembered`

@@ -972,6 +972,7 @@ func _tick(dt: float) -> void:
 		_check_rat_hazards(r, dt)
 		_tele_check(r, dt)
 		_check_raid(r, dt)
+		_check_eviction(r, dt)
 	pt = Prof.lap("m.rats", pt)
 	if lobby:
 		_lobby_step(dt)
@@ -1198,6 +1199,61 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 		_deposit(r)
 	if scrap_race and r.scrap_held > 0 and in_base(r) and not setup_phase.active:
 		_bank_scrap(r)
+
+
+func _check_eviction(r: Rat, dt: float) -> void:
+	## Base Defense: an evicted rat lies dazed for EVICT_DAZE, then is back at
+	## its own base; a count is forgotten EVICT_RESET s after the intruder
+	## leaves the base it was bonked in.
+	if replica or r is Automaton:
+		return
+	if r.evict_t > 0.0:
+		r.evict_t -= dt
+		r.stun = maxf(r.stun, r.evict_t)   # (down for the whole wait)
+		if r.evict_t <= 0.0:
+			r.evict_t = 0.0
+			r.evict_hits = 0
+			fx.emit("respawn", r.position, null)   # (a poof where it lay, and one where it lands)
+			respawn(r)
+		return
+	if r.evict_hits <= 0:
+		return
+	if in_base(r, 1 - r.team):
+		r.evict_away = 0.0
+		return
+	r.evict_away += dt
+	if r.evict_away >= Config.EVICT_RESET:
+		r.evict_hits = 0
+		r.evict_away = 0.0
+
+
+func evictable(target: Rat, by_team: int) -> bool:
+	## Is this an intruder a defender's bonk counts against? An enemy rat
+	## standing in the bonker's own base, in a real match.
+	return not (lobby or free_mode or over or menagerie.on or setup_phase.active) and target.team != by_team \
+			and target.evict_t <= 0.0 and in_base(target, by_team)
+
+
+func _eviction_bonk(rat: Rat, target: Rat, had_loot: bool) -> void:
+	## A defender's bonk on an intruder in its base: one more on the count.
+	## The EVICT_BONKS-th throws an empty-pawed intruder out. A rat that was
+	## holding cheese (or a Giant Wheel) is never sent home with it: that
+	## bonk knocks the cheese loose and the count waits one short, so the
+	## next empty-pawed bonk does it. Unbanked scrap is dropped first.
+	target.evict_away = 0.0
+	target.evict_hits = mini(target.evict_hits + 1, Config.EVICT_BONKS)
+	if target.evict_hits < Config.EVICT_BONKS:
+		return
+	if had_loot or target.carried > 0 or capture.carrying(target):
+		target.evict_hits = Config.EVICT_BONKS - 1
+		return
+	if scrap_race and target.scrap_held > 0:
+		drop_scrap(target, target.scrap_held, Config.BONK_PICKUP_LOCK)
+	target.evict_t = Config.EVICT_DAZE
+	target.stun = maxf(target.stun, Config.EVICT_DAZE)
+	target.raid_t = 0.0
+	fx.emit("evicted", target.position, target.id)
+	got_you(target, "Thrown out by %s!" % rat.display_name, "four bonks inside their base send you home: leave before the fourth")
 
 
 func _check_raid(r: Rat, dt: float) -> void:
@@ -2972,10 +3028,14 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		target.emote_t = 0.0
 	target.knock = 0.4
 	target.on_floor = false
+	var intruder := evictable(target, rat.team)   # (asked before the bonk throws it out of the base)
+	var had_loot := target.carried > 0 or capture.carrying(target)
 	knock_loose(target)
 	if scrap_race and target.scrap_held > 0:
 		var n := mini(target.scrap_held, maxi(Config.SCRAP_DROP_MIN, ceili(target.scrap_held * Config.SCRAP_BONK_SHARE)))
 		drop_scrap(target, n, Config.BONK_PICKUP_LOCK)
+	if intruder:
+		_eviction_bonk(rat, target, had_loot)
 	fx.emit("bonk", target.position, null)
 	fx.emit("hit_from", target.position, [target.id, rat.position])
 	got_you(target, "Bonked by %s!" % rat.display_name, "bonk first, or dash away when they close in")
