@@ -2023,6 +2023,9 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
   - Rising loose cheese stops under a solid cell (`_step_pickups`).
   - Held cheese (`p.rig`) is skipped by cannons and blasts.
   - Every gizmo touch clears a skid (`CheeseExpress.touch` / `touch_belt`).
+  - Cheese never slides on ground (2026-12-19): in `_step_pickups`, `Match.is_cheese(kind)` on a
+    non-ice floor sets the grip to infinity (stops dead); a belt magnet or a fan stream
+    (`blown`) still sets the speed. Test `cheese_no_slide`.
   - An Express pickup with a fade running has a sixth snapshot field (`moon_idle`).
   - An Express cheese still for `EXPRESS_STALL` is `CheeseExpress.stalled`: bots stop guarding
     it and may carry it home.
