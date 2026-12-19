@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
+
+- Loose cheese of every kind (plain and Moon) no longer slides on ordinary ground: thrown, off
+  a spring or an Angle Spring, kicked by a Wall Spring or rolling off a belt's end, it stops
+  where it lands. On ice it still glides. Scrap keeps its short slide. Test `cheese_no_slide`.
+
 ## 2.4.1 (`main` and `a1-sauce`, 2026-12-19)
 
 The sections below down to 2.4.0 are in this build: Base Defense Bonk Eviction, Starter Island

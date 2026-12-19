@@ -1666,12 +1666,12 @@ func test_spring_sides_and_cheese() -> void:
 	# ...but one rolling into its side hops up onto it, as a rat steps up, and bounces
 	r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)   # (out of the way: no paws to catch it)
 	r.vel = Vector3.ZERO
-	var roll := m.spawn_pickup("cheese", Vector3(spring) + Vector3(0.5, 0.15, 2.2), Vector3(0, 0, -7.0))
+	var roll := m.spawn_pickup("cheese", Vector3(spring) + Vector3(0.5, 0.3, 2.2), Vector3(0, 1.5, -7.0))   # (tossed low: cheese doesn't roll along bare ground)
 	top = 0.0
 	for i in 60:
 		m.step(DT)
 		top = maxf(top, roll.pos.y)
-	check(top > float(spring.y) + 2.0, "a cheese rolling into a spring's side hops on and is bounced up (peak %.1f)" % (top - spring.y))
+	check(top > float(spring.y) + 2.0, "a cheese tossed into a spring's side hops on and is bounced up (peak %.1f)" % (top - spring.y))
 	m.pickups.erase(roll)
 	# conveyors carry loose cheese
 	var belt := ARENA + Vector3i(-4, -1, 4)
@@ -13334,7 +13334,7 @@ func test_moon_springs_belts_ice() -> void:
 	# flying into a wall spring: the same kick as lying beside it (throws are fixed)
 	p = rest.call(ws + Vector3i(3, 0, 0))
 	p.pos.y += 0.4
-	p.vel = Vector3(-8.0, 0, 0)
+	p.vel = Vector3(-8.0, 3.0, 0)   # (thrown through the air: on the ground cheese stops where it lands)
 	var back := 0.0
 	for i in int(0.5 / DT):
 		m.step(DT)
@@ -13409,7 +13409,7 @@ func test_moon_springs_belts_ice() -> void:
 		m.step(DT)
 		check(q.vel.x > Config.WALL_SPRING_SPEED * 0.9 and q.vel.y > 3.0, "%s: a wall spring beside it bats it away (%.1f)" % [kind, q.vel.x])
 		m.pickups.erase(q)
-		q = m.spawn_pickup(kind, Vector3(ws + Vector3i(3, 0, 0)) + Vector3(0.5, 0.55, 0.5), Vector3(-8.0, 0, 0))
+		q = m.spawn_pickup(kind, Vector3(ws + Vector3i(3, 0, 0)) + Vector3(0.5, 0.55, 0.5), Vector3(-8.0, 3.0, 0))
 		var b := 0.0
 		for i in int(0.5 / DT):
 			m.step(DT)
@@ -15980,7 +15980,7 @@ func test_skid_ends_at_the_next_gizmo() -> void:
 	var b := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-7.5, 0.3, 3.5), Vector3.ZERO)
 	b.skid = true
 	run(m, 4.0)
-	check(a.pos.x > float(ARENA.x) - 3.5, "a belt rolls cheese off its end with its speed (%.1f past the belt)" % (a.pos.x - (ARENA.x - 4.0)))
+	check(a.pos.x > float(ARENA.x) - 4.0, "a belt rolls cheese off its end, where it stops (cheese doesn't slide on ground) (%.1f past the belt)" % (a.pos.x - (ARENA.x - 4.0)))
 	check(absf(a.pos.x - b.pos.x) < 0.1 and not b.skid, "cheese that came off an Angle Spring earlier rolls just as far (%.2f against %.2f)" % [b.pos.x - (ARENA.x - 4.0), a.pos.x - (ARENA.x - 4.0)])
 	# every other gizmo ends the throw too
 	var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(6.5, 0.3, -6.5), Vector3.ZERO)
@@ -16220,8 +16220,9 @@ func test_same_gizmo_physics() -> void:
 	var cr: Vector3 = loose_rest.call("cheese", top + Vector3(0, 0.1, 0), Vector3(0, -1, 0))
 	var mr: Vector3 = loose_rest.call(MoonCheese.SIDE, top + Vector3(0, 0.1, 0), Vector3(0, -1, 0))
 	check(rr.x > pad.x + 4.0, "an Angle Spring throws a rat out its way (%.1f blocks)" % (rr.x - pad.x))
-	check(flat.call(ar, rr) < 0.8 and flat.call(cr, rr) < 0.8 and flat.call(mr, rr) < 0.8,
-		"a machine, a cheese and a Moon Cheese land with it (%.2f, %.2f, %.2f off)" % [flat.call(ar, rr), flat.call(cr, rr), flat.call(mr, rr)])
+	# (rats and machines skid up to a block and a half after landing; cheese stops where it lands)
+	check(flat.call(ar, rr) < 0.8 and flat.call(cr, rr) < 1.6 and flat.call(mr, rr) < 1.6 and cr.x <= rr.x + 0.1 and mr.x <= rr.x + 0.1,
+		"a machine lands with it, a cheese and a Moon Cheese where it touched down (%.2f, %.2f, %.2f off)" % [flat.call(ar, rr), flat.call(cr, rr), flat.call(mr, rr)])
 	m.world.set_block(pad, Blocks.AIR)
 	# a plain spring: the same height of bounce
 	var sp := ARENA + Vector3i(-2, 0, 6)
@@ -18648,13 +18649,15 @@ func test_pinwheel_splits() -> void:
 			and Blocks.pinwheel_way(int(e[1]), true) == -(e[2] as Vector3) and int(Blocks.HITS[int(e[1])]) == int(Blocks.HITS[Blocks.PINWHEEL])
 			and Blocks.drop(int(e[1])) == "item:pinwheel", "facing %s: left is %s, right the other way" % [str(e[0]), str(e[2])])
 	r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)
-	# cheese rolling in along the way it faces: left (-Z), right (+Z), left
+	# cheese fed in by a belt along the way it faces: left (-Z), right (+Z), left
+	# (a belt, since cheese doesn't roll along bare ground)
+	m.world.set_block(ARENA + Vector3i(-1, 0, 0), Blocks.CONV_XP)
 	var sides: Array = []
 	for n in 3:
-		var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-0.4, 0.15, 0.5), Vector3(3.0, 0, 0))
+		var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-0.4, 0.3, 0.5), Vector3(3.0, 0, 0))
 		run(m, 1.2)
 		var dz := c.pos.z - (ARENA.z + 0.5)
-		check(absf(dz) > 1.0 and absf(c.pos.x - (ARENA.x + 0.5)) < 0.6, "cheese %d is carried out of a side (%.2f across, %.2f along)" % [n + 1, dz, c.pos.x - (ARENA.x + 0.5)])
+		check(absf(dz) > 0.5 and absf(c.pos.x - (ARENA.x + 0.5)) < 0.6, "cheese %d is carried out of a side (where it stops: cheese doesn't slide on ground) (%.2f across, %.2f along)" % [n + 1, dz, c.pos.x - (ARENA.x + 0.5)])
 		sides.append(signf(dz))
 		m.pickups.erase(c)
 	check(sides == [-1.0, 1.0, -1.0], "left of the way it faces, then right, then left (%s)" % str(sides))
@@ -18670,7 +18673,7 @@ func test_pinwheel_splits() -> void:
 	# Moon Cheese the same
 	var moon := m.spawn_pickup(MoonCheese.SIDE, Vector3(ARENA) + Vector3(0.5, 0.6, 0.5), Vector3.ZERO)
 	run(m, 0.8)
-	check(moon.pos.z - (ARENA.z + 0.5) < -0.8, "a Moon Cheese is carried off to the left (%.2f)" % (moon.pos.z - (ARENA.z + 0.5)))
+	check(moon.pos.z - (ARENA.z + 0.5) < -0.5, "a Moon Cheese is carried off to the left, stopping just past the side (%.2f)" % (moon.pos.z - (ARENA.z + 0.5)))
 	m.pickups.erase(moon)
 	# a rat landing on it is carried like on a belt: right, then (a new visit) left
 	var rides: Array = []

@@ -3644,10 +3644,10 @@ func _step_pickups(dt: float) -> void:
 					var grip := Config.ICE_GLIDE if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end, as rats do
 					if p.skid and below != Blocks.ICE:
 						grip = maxf(grip, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid, like rats
-					if is_cheese(p.kind) and below != Blocks.ICE:
+					if is_cheese(p.kind) and below != Blocks.ICE and not (p.yank and p.relay_to >= 0):
 						grip = INF   # cheese (every kind) doesn't slide: it stops where it lands, off a spring, a throw or a belt's end (ice: it glides)
 					if magnet or blown:
-						grip = 0.0   # (drifting onto a belt, or carried along a fan's stream: they set its speed)
+						grip = 0.0   # (drifting onto a belt, or carried along a fan's stream: they set its speed; Grapple Gloves' yank pulls it home too)
 					var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2.ZERO, grip * dt)
 					p.vel.x = hv.x
 					p.vel.z = hv.y
