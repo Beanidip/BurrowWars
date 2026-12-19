@@ -105,7 +105,9 @@ var _use_box: MeshInstance3D       # a soft gold box round something the interac
 var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_for: Blueprint
-var _shake := 0.0
+var feel := CamFeel.new()   # screen shake (trauma) and the field-of-view punch: this screen only
+var _fov := 80.0            # the player's own field of view (Settings); a punch adds to it for a moment
+var _dig_buf := 0.0         # a dig / bonk press is kept this long, so a tap just before the swing is ready still lands (Config.ACTION_BUFFER)
 var _hitstop := 0.0                 # a Binder-Clip Catapult just threw you: the camera holds still this long
 var _hitstop_at := Vector3.ZERO
 var _dug_cell := Vector3i(-1, -1, -1)   # the block our last dig hit, and when (its breaking gets a beat of hitstop)
@@ -190,28 +192,32 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	if kind == "boom":
 		var d := pos.distance_to(rat.position)
-		_shake = maxf(_shake, clampf(1.0 - d / (float(data) * 6.0), 0.0, 1.0) * 0.5)
+		feel.feel("boom", CamFeel.falloff(d, float(data) * 6.0))
 		if d < float(data) * 4.0:
 			_punch = PUNCH_TIME
 	elif kind == "cat_slam":
-		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 14.0, 0.0, 1.0) * 0.4)
+		feel.feel("cat_slam", CamFeel.falloff(pos.distance_to(rat.position), 14.0))
 	elif kind == "impact" or kind == "thud":
-		_shake = maxf(_shake, clampf(1.0 - pos.distance_to(rat.position) / 10.0, 0.0, 1.0) * 0.15)
+		feel.feel(kind, CamFeel.falloff(pos.distance_to(rat.position), 10.0))
 	elif kind == "sneezed" and int(data) == rat.id:
 		_hitstop = Config.SNEEZE_HITSTOP   # (ACHOO: a beat of freeze, then you fly)
 		_hitstop_at = cam.position
 		_punch = PUNCH_TIME
+		feel.feel("sneezed")
 	elif kind == "vault_save" and int(data) == rat.id:
 		_hitstop = Config.SAVE_HITSTOP   # (your Vault Save: a beat of freeze and a punch)
 		_hitstop_at = cam.position
 		_punch = PUNCH_TIME
+		feel.feel("vault_save")
 	elif kind == "clip_snap" and data is Array and (data as Array).size() > 1 and int(data[1]) == rat.id:
 		_hitstop = Config.CLIP_HITSTOP   # (the SNAP: your view freezes a beat, then you fly)
 		_hitstop_at = cam.position
+		feel.feel("clip_snap")
 	elif hit_beat_for(kind, pos, rat, _dug_cell, Time.get_ticks_msec() - _dug_ms):
 		_hitstop = Config.HIT_HITSTOP   # (our bonk, a bonk on us, our Ground Slam, the hit that breaks our block)
 		_hitstop_at = cam.position
 		_punch = PUNCH_TIME
+		feel.feel("pound" if kind == "pound" else "hit")
 	elif (kind == "deposit" or kind == "streak") and pos.distance_to(rat.position) < 1.5:
 		_punch = PUNCH_TIME   # (you banked: a tiny camera punch, the same 40 ms as a blast)
 
@@ -235,7 +241,8 @@ static func hit_beat_for(kind: String, pos: Vector3, who: Rat, dug: Vector3i, du
 
 
 func apply_settings() -> void:
-	cam.fov = float(Config.get_value("fov"))
+	_fov = float(Config.get_value("fov"))
+	cam.fov = _fov
 	cam_dist = float(Config.get_value("camera_distance"))
 
 
@@ -339,6 +346,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("camera_toggle"):
 		first_person = not first_person
 	elif event.is_action_pressed("dig"):
+		_dig_buf = Config.ACTION_BUFFER
 		_primary_press()
 	elif event.is_action_pressed("place"):
 		_secondary()
@@ -1506,7 +1514,8 @@ func _physics_body(delta: float) -> void:
 		pad_sprint = false
 		return
 	_pad_triggers()
-	var firing := Input.is_action_pressed("dig") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	_dig_buf = maxf(0.0, _dig_buf - delta)
+	var firing := (Input.is_action_pressed("dig") or _dig_buf > 0.0) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if rat.operating != -1:
 		rat.wish = Vector3.ZERO
 		rat.jump_held = false
@@ -1558,6 +1567,7 @@ func _physics_body(delta: float) -> void:
 	if not firing:
 		return
 	if _lmb_digs() and rat.dig_cd <= 0.0:
+		_dig_buf = 0.0   # (the buffered tap is spent)
 		_swing()
 	elif tool == Tool.CHISEL and rat.chisel_cd <= 0.0 and not aim.is_empty():
 		_say(m.try_chisel_remove(rat, aim["cell"], aim["micro"]))
@@ -1803,12 +1813,14 @@ func _process_body(delta: float) -> void:
 	if _punch > 0.0:
 		_punch = maxf(0.0, _punch - delta)
 		cam.position += cam.basis.z * 0.14 * (_punch / PUNCH_TIME)   # knocked back a hair, then straight back
-	if _shake > 0.0:
-		_shake = maxf(0.0, _shake - delta * 1.6)
-		cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.25
+	feel.step(delta)
 	if _hitstop > 0.0:
 		_hitstop = maxf(0.0, _hitstop - delta)
-		cam.position = _hitstop_at
+		cam.position = _hitstop_at   # (the freeze comes first; the shake starts as it lets go)
+	else:
+		cam.position += cam.basis * feel.offset()
+		cam.rotation.z = feel.roll()
+	cam.fov = clampf(_fov + feel.fov_add(), 1.0, 170.0)
 	var sprite := rat.sprite as Node3D
 	if sprite != null:
 		sprite.visible = dist > 0.9
@@ -1839,6 +1851,7 @@ func _update_tool_visuals() -> void:
 	edge_dir = Vector3.ZERO
 	RubeView.aim_preview = {}
 	GizmoArcView.preview = {}
+	GizmoArcView.hover = {}
 	_highlight.visible = false
 	_select_box.visible = false
 	_use_box.visible = false
@@ -1906,6 +1919,7 @@ func _update_tool_visuals() -> void:
 	edge_dir = world_dir.normalized() if absf(world_dir.normalized().y) < 0.5 else Vector3.ZERO
 	if not pin.is_empty():
 		return   # (the pinned ghost has the card and the chalk)
+	_hover_ghost()
 	if tool == Tool.DIG and GizmoArcs.has_preview(rat.equipped):
 		_preview_path()
 	if tool == Tool.DIG and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
@@ -1948,10 +1962,36 @@ func _preview_path() -> void:
 		GizmoArcView.preview = {"cell": c["cell"], "block": c["block"]}
 
 
-func _place_candidate(gate_ok := true) -> Dictionary:
+func _hover_ghost() -> void:
+	## The gizmo in hand, see-through, in the cell a right click would fill
+	## and turned the way it would face: swing the crosshair round the edges
+	## of a block and it turns with the bright edge. Red when it can't go there.
+	if tool != Tool.DIG or cat != "gadgets" or current() != rat.equipped:
+		return
+	var c := _place_candidate(true, false)
+	if c.is_empty():
+		return
+	var g := rat.equipped
+	var cell: Vector3i = c["cell"]
+	var block := int(c["block"])
+	var into := bool(c.get("into_gate", false))
+	var ok := m.can_place_at(rat, cell, block, 14.0 if c.has("stack") else -1.0, into) == ""
+	if ok and RubeSystem.KINDS.has(g) and g != "fan":
+		# a grabber with nowhere to drop, a sticky hand under a ceiling: it would catch nothing
+		var dir := Vector3i(Vector3(c["facing"]))
+		var drop := RubeSystem.drop_cell(m.world, cell, dir) if g == "grabber" else cell
+		ok = not (drop == RubeSystem.NONE or (g == "stickyhand" and RubeSystem.walled(m.world, cell + Vector3i.UP)))
+	var lift := 1.0 - Blocks.BELT_H - 0.05 if into and g == "conveyor" else 0.0
+	# (a siege machine faces the way you look when you build it; a bulldozer a grid side: SiegeSystem)
+	var face := snappedf(yaw, PI / 2.0) if block == Blocks.DOZER else yaw
+	GizmoArcView.hover = {"cell": cell, "block": block, "ok": ok, "lift": lift, "yaw": face}
+
+
+func _place_candidate(gate_ok := true, movers_only := true) -> Dictionary:
 	## Where and which way the gizmo in hand would go at the aim, as
 	## Match.try_use_equipped would place it: {"cell", "facing", "block"}, or
-	## {} when it can't go there.
+	## {} when it can't go there. `movers_only`: just the gizmos with a chalk
+	## path (the pinned ghost); off, any gizmo that is built as a block.
 	if aim.is_empty():
 		return {}
 	var g := rat.equipped
@@ -1959,10 +1999,27 @@ func _place_candidate(gate_ok := true) -> Dictionary:
 	var normal := Vector3i(aim["normal"])
 	var aimed_id := m.world.get_cell(aimed)
 	var cell := aimed + normal
-	if Blocks.is_gate(aimed_id) and Blocks.gate_team(aimed_id) == rat.team and ClassDefs.GATE_GADGETS.has(g):
+	var into_gate := false
+	if not movers_only and g == "ladder" and aimed_id == Blocks.LADDER:
+		# aimed at a ladder: it joins that stack, above its top or below its foot
+		var up := normal.y >= 0
+		if aim.has("point"):
+			up = float(Vector3(aim["point"]).y) - float(aimed.y) >= 0.5
+		var step := Vector3i(0, 1 if up else -1, 0)
+		cell = aimed
+		var guard := 0
+		while m.world.get_cell(cell) == Blocks.LADDER and guard < VoxelWorld.SY:
+			cell += step
+			guard += 1
+		if not VoxelWorld.in_bounds(cell) or m.world.get_cell(cell) != Blocks.AIR:
+			return {}
+		return {"cell": cell, "facing": Vector3.ZERO, "block": Blocks.LADDER, "stack": true}
+	if Blocks.is_gate(aimed_id) and Blocks.gate_team(aimed_id) == rat.team and ClassDefs.GATE_GADGETS.has(g) \
+			and not (g == "highway" and normal.y == 1):
 		if not gate_ok:
 			return {}
 		cell = aimed   # (it goes inside your own gate)
+		into_gate = true
 	elif m.world.get_cell(cell) != Blocks.AIR or (Match.STRIPS.has(g) and Blocks.is_strip(aimed_id) and normal.y == 1):
 		return {}
 	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
@@ -1974,9 +2031,11 @@ func _place_candidate(gate_ok := true) -> Dictionary:
 		facing = m.snap_conveyor(cell, facing)
 	facing = _axis(facing)
 	var block := ClassDefs.gadget_block(g, rat.team, facing)
-	if not GizmoArcs.is_mover(block):
+	if movers_only and not GizmoArcs.is_mover(block):
 		return {}
-	return {"cell": cell, "facing": facing, "block": block}
+	if block == Blocks.AIR or block == Blocks.ZIP_ANCHOR:
+		return {}   # (thrown, set down or strung: nothing is built as a block here)
+	return {"cell": cell, "facing": facing, "block": block, "into_gate": into_gate}
 
 
 static func _axis(v: Vector3) -> Vector3:

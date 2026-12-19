@@ -15,7 +15,79 @@
 - **Not yet run against real Steam.** The GodotSteam add-on is not in the repository (it could not
   be downloaded where this was built), so builds without it behave exactly as before. Setup and
   the manual test list are in `docs/MULTIPLAYER.md` ("Steam builds").
-- Without the add-on nothing changes on the wire: `Net.PROTOCOL` stays 37.
+- Without the add-on nothing changes on the wire: `Net.PROTOCOL` is unchanged (38 since main 2.4.1).
+
+## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
+
+- Loose cheese of every kind (plain and Moon) no longer slides on ordinary ground: thrown, off
+  a spring or an Angle Spring, kicked by a Wall Spring or rolling off a belt's end, it stops
+  where it lands. On ice it still glides. Scrap keeps its short slide. Test `cheese_no_slide`.
+
+## 2.4.1 (`main` and `a1-sauce`, 2026-12-19)
+
+The sections below down to 2.4.0 are in this build: Base Defense Bonk Eviction, Starter Island
+and the camera feel pass with the hover ghosts. Network protocol 38: a 2.4.0 game can't join a
+2.4.1 host (it is told to update).
+
+## Unreleased - Audit fixes (branch `a4-saucereview`, 2026-12-19)
+
+From `docs/EXTENSIVE_CODE_REVIEW.md` (its "Fixed on this branch" table has the finding ids).
+
+- **Anti-cheat:** wearing a Paper Airplane or jetpack no longer switches off the run-speed
+  check on the ground; stamina slack 0.5. Silent connections are dropped after 10 s and
+  refused players are disconnected.
+- **Economy:** an enemy breaking your gizmo refunds you and no longer also gets the gizmo.
+- **Super Dig** needs line of sight online. Menagerie machines leave cheese an arm is holding.
+- **Fuses** swell instead of blinking faster (1 Hz rule). The tutorial Post-it hides under
+  dialogs and Results.
+- **Exports** include every font licence; macOS preset version 2.4.1.
+- No protocol change (still 38).
+
+## Unreleased - Base Defense Bonk Eviction (branch `feat/base-eviction`, 2026-12-19)
+
+- **Four bonks and you're out.** Each defender bonk on an enemy inside your base adds to that
+  intruder's count (four stickers over its head; on its own ID card, the Menagerie's "Knocks n/4"
+  and four knock marks). The fourth
+  throws an empty-pawed intruder out: 2.5 s dazed on the spot, then back at its own base.
+- A rat holding cheese is never evicted with it: that bonk knocks the cheese loose and the
+  count waits at 3/4. Scrap Race drops its unbanked scrap first. The count is forgotten 4 s
+  after it leaves the base.
+- Tunables `Config.EVICT_BONKS`, `EVICT_RESET`, `EVICT_DAZE`. Protocol 38 (the count is in the
+  rat snapshot). Test `base_eviction`.
+
+## Unreleased - Starter Island (branch `feat/starter-island`, 2026-12-19)
+
+- **New arena: Starter Island** (Game Setup > Map, every mode). A sandy voxel island with a
+  crevice through the middle, open to the sky, down to an abandoned mine (ramps, a railed
+  gallery, cheese and scrap seams, two dens). Three craft-stick bridges cross it and each team
+  has a gated mini-base on its bank.
+- **Pre-built gizmo lines** show how cheese travels: the Mine Launcher (crevice belt to a
+  catapult, up into the mini-base), the Home Express (belt, catapult, belt onto the base), the
+  Bridge Hop (belt and angle spring) and the Fan Lift (fan and grabber). A cheese dropped on
+  one rides home and banks by itself. A ladder by each bridge and a two-spring climb lead out
+  of the crevice.
+- Tests: `starter_island_lines`; the core arena count is 18; `BW_ARENA=<id>` runs the
+  all-arena tests on one arena.
+
+## Unreleased - Camera feel pass (branch `exp/papercraft-juice-pass`, 2026-12-18)
+
+- **Hover ghost for placing gizmos.** With a gizmo in hand, the aim now shows a see-through copy
+  of that gizmo in the cell it will fill, turned the way it will face (swing the crosshair round
+  the edges of a block and it turns). It goes red where it can't be built. Conveyors show as a
+  thin belt with an arrow, ladders as rails and rungs, the three sentries and the three siege
+  machines as their own models (a machine's turret, jib or blade turns to face the way you look,
+  as it will when built). The big see-through catch-zone box and
+  the fan's tube are gone. Tunable: `Config.GHOST_HOVER_ALPHA`.
+- **Screen shake is trauma-based and smooth** (`CamFeel`): effects add trauma from `Config.FEEL`,
+  the shake drawn is trauma squared, and it sways instead of jumping at random each frame. Your
+  own Ground Slam, a bonk you deal or take and the block you break now shake a little too.
+- **Field-of-view punch:** a blast, the cat's paw, a Ground Slam, a Vault Save, the Dog's sneeze
+  and a Binder-Clip Catapult widen the view 4 to 8 degrees for a moment, easing back.
+- **Settings > Video > Camera shake** (0% to 150%) scales both; **Reduced motion** switches them off.
+- **Press buffer:** a dig or bonk tapped up to 0.12 s early still lands (`Config.ACTION_BUFFER`).
+- **Settings > Video > Diorama blur** (off by default, never on Potato): a soft tilt-shift at the
+  top and bottom of the screen during a match, under the HUD.
+- All of it is looks on the player's own screen: no rule, hitbox or network change (`Net.PROTOCOL` 37).
 
 ## Unreleased - Gate Shoes removed (2026-12-17)
 

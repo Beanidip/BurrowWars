@@ -97,7 +97,7 @@ Everywhere:
 - **Themed arenas** (Game Setup > Map): fifteen handmade maps at rat scale, in every mode -
   Inside a House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant Kitchen,
   Stoner's Basement, Cabin in the Woods, Mushroom Forest, Pinball Arcade, Rat Metropolis, The
-  Cheese Moon, The Bedroom, The Office Desk and Blade-Rat City (at night) - plus **The
+  Cheese Moon, The Bedroom, The Office Desk, Blade-Rat City (at night) and Starter Island (a beginner map with working gizmo lines) - plus **The
   Showroom**, with one of every block, gizmo and machine to try. Landmarks stay put; tunnel
   openings, deposits, clutter and smaller features are shuffled every match, always identically
   for both teams. Caves with ladder shafts run under every arena, and each team has a themed

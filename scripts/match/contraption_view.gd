@@ -367,18 +367,21 @@ func _sync_sticks(delta: float) -> void:
 			node.position = s.pos
 			if not s.stuck:
 				node.rotation += Vector3(s.vel.z, 0, -s.vel.x) * delta * 2.2
-			var blink := 30.0 if s.stuck else 8.0     # stuck: about to go
-			(node.get_node("Spark") as Node3D).scale = Vector3.ONE * (0.5 + 1.0 * absf(sin(_t * blink)))
+			# (no fast blink: docs/STYLE_GUIDE.md section 4 caps flashing at 1 Hz.
+			# A slow pulse while it flies, big and steady once it has stuck.)
+			var glow := 1.6 if s.stuck else 0.7 + 0.3 * absf(sin(_t * PI))
+			(node.get_node("Spark") as Node3D).scale = Vector3.ONE * glow
 			continue
 		# tumble with speed; a resting stick lies on its side
 		var spin := Vector3(s.vel.z, 0, -s.vel.x) * delta * 2.2
 		node.rotation += spin
 		if s.resting and s.vel.length() < 0.3:
 			node.rotation.z = lerp_angle(node.rotation.z, PI / 2.0, 0.2)
-		# animated fuse: blinks faster as it runs out
-		var rate := 6.0 + 30.0 * (1.0 - clampf(s.fuse / Config.DYNAMITE_FUSE, 0.0, 1.0))
+		# animated fuse: the spark swells as it runs out, with a slow 1 Hz pulse
+		# (urgency is size, never a faster blink: docs/STYLE_GUIDE.md section 4)
+		var burnt := 1.0 - clampf(s.fuse / Config.DYNAMITE_FUSE, 0.0, 1.0)
 		var spark_node := node.get_node("Spark") as Node3D
-		spark_node.scale = Vector3.ONE * (0.6 + 0.9 * absf(sin(_t * rate)))
+		spark_node.scale = Vector3.ONE * (0.6 + 1.0 * burnt * burnt + 0.15 * absf(sin(_t * PI)))
 	for uid: int in _sticks.keys():
 		if not alive.has(uid):
 			(_sticks[uid] as Node).queue_free()

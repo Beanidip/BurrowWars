@@ -11,6 +11,7 @@ const DIG_REACH := 4.5           # blocks
 const GHOST_PIN_REACH := 10.0    # blocks from your eye a pinned ghost can still be built from (the server checks)
 const GHOST_KEEP := 32.0         # walk further than this from a pinned ghost and it unpins
 const GHOST_SNAP := 1.8          # blocks: a pin this near where a placed gizmo lands snaps onto that landing tile
+const GHOST_HOVER_ALPHA := 0.5   # how solid the see-through gizmo at your aim is, before you click (0..1)
 const GHOST_LOOP := 1.5          # seconds: one loop of the ghost cheese's run through the pinned gizmo
 const BASE_SPEED := 5.5          # blocks / second at class speed 1.0
 const CARRY_SPEED := [1.0, 0.52, 0.4, 0.3]   # speed multiplier by cheese carried (3+ uses the last)
@@ -23,6 +24,7 @@ const STREAK_WINDOW := 20.0      # ...within this many seconds...
 const STREAK_SCRAP := 3          # ...earns this much spending scrap (never score)
 const GOT_YOU_GAP := 3.0        # "what got you" hand notes: at most one per rat this often (seconds)
 # movement feel: forgiving jumps and climbing onto ledges
+const ACTION_BUFFER := 0.12       # a bonk or dig pressed this long before the swing is ready still goes off (like JUMP_BUFFER for jumps)
 const COYOTE_TIME := 0.1          # a jump still works this long after running off an edge
 const JUMP_BUFFER := 0.12         # a jump pressed this long before landing goes off on landing
 const MANTLE_REACH := 1.2         # jump at a wall holding jump: a ledge up to this far above the feet pulls you up
@@ -317,6 +319,9 @@ const MM_DAYS := 5                  # nights to survive to win (0 in settings = 
 const MM_START_CHEESE := 12          # cheese in the colony vault at the start
 const MM_GRACE_DAYS := 1            # the vault can't be emptied before this many nights have passed (starting protection)
 const MM_RESPAWN := 10.0            # seconds knocked out before a downed rat is back at the colony
+const EVICT_BONKS := 4             # Base Defense: defender bonks on an intruder inside your base that throw it out (the Menagerie's MM_HITS_HOME)
+const EVICT_RESET := 4.0           # seconds outside that base before the count is forgotten
+const EVICT_DAZE := 2.5            # seconds the evicted rat lies dazed where it fell before it is back at its own base (no fast travel home)
 const MM_HITS_HOME := 4            # machine hits inside MM_HIT_WINDOW that send a rat back to base
 const MM_HIT_WINDOW := 10.0         # (a rolling window, seconds)
 const MM_HIT_IMMUNE := 0.7          # seconds after a hit when another can't land (no stun-locks)
@@ -435,6 +440,29 @@ const ROULETTE_EVERY := 120.0      # Class Roulette: seconds between everyone's 
 const SCRAP_RUSH := 3              # Scrap Rush: scrap from each block x this
 # ---- Rulez (Game Setup -> Rulez; the rules themselves and their defaults are Rulez.DEFS)
 const STEAM_APP_ID := 480           # the game's Steam app id. 480 is Valve's public test app ("Spacewar"): put the real id here before a Steam release
+## Camera feedback (CamFeel, scripts/actors/cam_feel.gd): looks only, each player's own screen.
+const SHAKE_DECAY := 1.6            # trauma (0..1) drained a second
+const SHAKE_OFFSET := 0.2           # blocks the camera moves at full trauma (the shake drawn is trauma squared)
+const SHAKE_ROLL := 0.02            # radians of tilt at full trauma
+const SHAKE_HZ := 11.0              # how fast the shake sways
+const SHAKE_MAX_SETTING := 1.5      # the top of Settings > Camera shake (1.0 = as designed)
+const FOV_PUNCH_BACK := 9.0         # how fast a field-of-view punch eases back (higher is quicker)
+const FOV_PUNCH_NEAR := 0.35        # an effect this near (0..1) or nearer punches the field of view too
+## What each effect does to your view: [trauma added at point-blank, field-of-view punch in degrees].
+const FEEL := {
+	"boom": [0.8, 6.0],             # a blast (scaled by how near and how big)
+	"cat_slam": [0.7, 4.0],         # the cat's paw landing
+	"impact": [0.4, 0.0],           # a meteor, a cannonball, a crane swing
+	"thud": [0.4, 0.0],
+	"hit": [0.3, 0.0],              # a bonk you deal or take, the block you break
+	"pound": [0.45, 4.0],           # your own Ground Slam landing
+	"sneezed": [0.5, 8.0],          # the Dog's sneeze throws you
+	"vault_save": [0.35, 4.0],      # your Vault Save
+	"clip_snap": [0.4, 8.0],        # a Binder-Clip Catapult throws you
+}
+## The optional tilt-shift over a match (Settings > Video > Diorama blur; never on Potato):
+## gentler than the loading screen's, so the middle of the screen stays sharp to play in.
+const DIORAMA := {"focus_half": 0.3, "ramp": 0.22, "blur_px": 3.5, "saturation": 1.05, "contrast": 1.02, "vignette": 0.14}
 const RULEZ_VERSION := 2           # written into saved preset files (1: fixed levels; 2: sliders)
 const FREE_GIZMO_CAP := 15         # "Free Gizmos": gizmos one rat may have standing by default (placing one more pops its oldest)
 const JAM_SPREAD := 3              # Grape Jam "Contagious": it creeps on to this many more joined gizmos by default
@@ -525,6 +553,8 @@ const DEFAULTS := {
 	"frame_record_auto": false,      # record every match's frame times to user://frame_logs (FrameRecorder; F4 by hand)
 	"gizmo_paths": false,            # rainbow chalk paths on every placed gizmo near you (R / hold Back)
 	"quick_tips": true,              # how-to notes: under the crosshair (what's in hand, how to work it) and the just-in-time hints
+	"camera_shake": 1.0,             # 0..1.5: how strong screen shake and the field-of-view punch are (CamFeel)
+	"diorama_blur": false,           # a soft tilt-shift at the top and bottom of the screen while playing (never on Potato)
 	"reduced_motion": false,         # placed blocks and gizmos appear in place (no drop, squash or bounce; the sound stays)
 	"max_fps": 0,                    # 0 = no cap
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics

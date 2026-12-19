@@ -972,6 +972,7 @@ func _tick(dt: float) -> void:
 		_check_rat_hazards(r, dt)
 		_tele_check(r, dt)
 		_check_raid(r, dt)
+		_check_eviction(r, dt)
 	pt = Prof.lap("m.rats", pt)
 	if lobby:
 		_lobby_step(dt)
@@ -1198,6 +1199,61 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 		_deposit(r)
 	if scrap_race and r.scrap_held > 0 and in_base(r) and not setup_phase.active:
 		_bank_scrap(r)
+
+
+func _check_eviction(r: Rat, dt: float) -> void:
+	## Base Defense: an evicted rat lies dazed for EVICT_DAZE, then is back at
+	## its own base; a count is forgotten EVICT_RESET s after the intruder
+	## leaves the base it was bonked in.
+	if replica or r is Automaton:
+		return
+	if r.evict_t > 0.0:
+		r.evict_t -= dt
+		r.stun = maxf(r.stun, r.evict_t)   # (down for the whole wait)
+		if r.evict_t <= 0.0:
+			r.evict_t = 0.0
+			r.evict_hits = 0
+			fx.emit("respawn", r.position, null)   # (a poof where it lay, and one where it lands)
+			respawn(r)
+		return
+	if r.evict_hits <= 0:
+		return
+	if in_base(r, 1 - r.team):
+		r.evict_away = 0.0
+		return
+	r.evict_away += dt
+	if r.evict_away >= Config.EVICT_RESET:
+		r.evict_hits = 0
+		r.evict_away = 0.0
+
+
+func evictable(target: Rat, by_team: int) -> bool:
+	## Is this an intruder a defender's bonk counts against? An enemy rat
+	## standing in the bonker's own base, in a real match.
+	return not (lobby or free_mode or over or menagerie.on or setup_phase.active) and target.team != by_team \
+			and target.evict_t <= 0.0 and in_base(target, by_team)
+
+
+func _eviction_bonk(rat: Rat, target: Rat, had_loot: bool) -> void:
+	## A defender's bonk on an intruder in its base: one more on the count.
+	## The EVICT_BONKS-th throws an empty-pawed intruder out. A rat that was
+	## holding cheese (or a Giant Wheel) is never sent home with it: that
+	## bonk knocks the cheese loose and the count waits one short, so the
+	## next empty-pawed bonk does it. Unbanked scrap is dropped first.
+	target.evict_away = 0.0
+	target.evict_hits = mini(target.evict_hits + 1, Config.EVICT_BONKS)
+	if target.evict_hits < Config.EVICT_BONKS:
+		return
+	if had_loot or target.carried > 0 or capture.carrying(target):
+		target.evict_hits = Config.EVICT_BONKS - 1
+		return
+	if scrap_race and target.scrap_held > 0:
+		drop_scrap(target, target.scrap_held, Config.BONK_PICKUP_LOCK)
+	target.evict_t = Config.EVICT_DAZE
+	target.stun = maxf(target.stun, Config.EVICT_DAZE)
+	target.raid_t = 0.0
+	fx.emit("evicted", target.position, target.id)
+	got_you(target, "Thrown out by %s!" % rat.display_name, "four bonks inside their base send you home: leave before the fourth")
 
 
 func _check_raid(r: Rat, dt: float) -> void:
@@ -1513,7 +1569,9 @@ func damage_block(rat: Rat, cell: Vector3i, power: int, quiet := false) -> bool:
 			fx.emit("hit", Vector3(cell), {"id": id, "ratio": float(total) / float(hits)})
 		return false
 	var refund := _refund_due(rat, cell, id)   # (worked out first: breaking it forgets whose it was)
-	_break(rat, cell, id, quiet)
+	# (one payout a break: when the builder is refunded, the breaker does not
+	# also pocket the gizmo, or two players could mint scrap between them)
+	_break(rat, cell, id, quiet, not refund.is_empty())
 	if not refund.is_empty():
 		var builder: Rat = refund[0]
 		builder.scrap += int(refund[1])
@@ -1806,7 +1864,7 @@ func hits_for(rat: Rat, cell: Vector3i, id: int) -> int:
 	return hits
 
 
-func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
+func _break(rat: Rat, cell: Vector3i, id: int, quiet := false, refunded := false) -> void:
 	# A carved block is only worth the microvoxels still in it; paint dabs in
 	# it were paid in dirt and come back as dirt.
 	var carved := world.micro_count(cell) if world.has_micro(cell) else -1
@@ -1856,7 +1914,7 @@ func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
 				_refund_micro(rat, "dirt", dabs)
 		else:
 			rat.mats[m] = mini(int(rat.mats[m]) + 1, 99)
-	elif drop.begins_with("item:"):
+	elif drop.begins_with("item:") and not refunded:
 		_give_gadget(rat, drop.substr(5), 1)
 
 
@@ -2711,6 +2769,11 @@ func try_paste(rat: Rat, bp: Blueprint, origin: Vector3i) -> String:
 
 # ---------------------------------------------------------------- cheese
 
+static func is_cheese(kind: String) -> bool:
+	## Loose cheese of any kind: plain, or a Moon Cheese (side or Celestial).
+	return kind == "cheese" or MoonCheese.is_moon(kind)
+
+
 func spawn_pickup(kind: String, pos: Vector3, vel: Vector3) -> Pickup:
 	var p := Pickup.new()
 	p.uid = _next_uid
@@ -2972,10 +3035,14 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		target.emote_t = 0.0
 	target.knock = 0.4
 	target.on_floor = false
+	var intruder := evictable(target, rat.team)   # (asked before the bonk throws it out of the base)
+	var had_loot := target.carried > 0 or capture.carrying(target)
 	knock_loose(target)
 	if scrap_race and target.scrap_held > 0:
 		var n := mini(target.scrap_held, maxi(Config.SCRAP_DROP_MIN, ceili(target.scrap_held * Config.SCRAP_BONK_SHARE)))
 		drop_scrap(target, n, Config.BONK_PICKUP_LOCK)
+	if intruder:
+		_eviction_bonk(rat, target, had_loot)
 	fx.emit("bonk", target.position, null)
 	fx.emit("hit_from", target.position, [target.id, rat.position])
 	got_you(target, "Bonked by %s!" % rat.display_name, "bonk first, or dash away when they close in")
@@ -3524,7 +3591,8 @@ func _step_pickups(dt: float) -> void:
 				_steer_pass(p, dt)
 			_pickup_wall_springs(p)
 			var magnet := _belt_magnet(p, dt)   # (cheese next to a belt drifts onto it)
-			if not rube.blow(p, dt):   # (a Desk Fan's stream carries it: no falling in there)
+			var blown := rube.blow(p, dt)
+			if not blown:   # (a Desk Fan's stream carries it: no falling in there)
 				p.vel.y = maxf(p.vel.y - loose_gravity() * dt, -Config.MAX_FALL_SPEED)   # (a rat's own gravity and fall cap: thrown alike, they land alike)
 			var np := p.pos + p.vel * dt
 			if p.vel.y > 0.0 and world.solid_point(Vector3(p.pos.x, np.y, p.pos.z)):
@@ -3578,8 +3646,10 @@ func _step_pickups(dt: float) -> void:
 					var grip := Config.ICE_GLIDE if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end, as rats do
 					if p.skid and below != Blocks.ICE:
 						grip = maxf(grip, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid, like rats
-					if magnet:
-						grip = 0.0   # (drifting onto a belt: the pull sets its speed)
+					if is_cheese(p.kind) and below != Blocks.ICE and not (p.yank and p.relay_to >= 0):
+						grip = INF   # cheese (every kind) doesn't slide: it stops where it lands, off a spring, a throw or a belt's end (ice: it glides)
+					if magnet or blown:
+						grip = 0.0   # (drifting onto a belt, or carried along a fan's stream: they set its speed; Grapple Gloves' yank pulls it home too)
 					var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2.ZERO, grip * dt)
 					p.vel.x = hv.x
 					p.vel.z = hv.y
@@ -4261,6 +4331,8 @@ func _ab_superdig(rat: Rat, aim: Dictionary) -> String:
 	var cell := Vector3i(aim["cell"])
 	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
 		return "Too far"
+	if rat.net_peer != 0 and not sees_cell(rat.eye(), cell):
+		return "Too far"   # (an online player's swing: in view, not through a wall, as try_dig asks)
 	var id := world.get_cell(cell)
 	if Blocks.HITS[id] == 0 or id == Blocks.TNT or Blocks.is_gate(id) or Blocks.is_machine(id) or Blocks.is_team_block(id):
 		return "Super Dig needs something diggable"

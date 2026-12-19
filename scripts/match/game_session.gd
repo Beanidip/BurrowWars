@@ -476,6 +476,9 @@ func _ready() -> void:
 	ziplines.ctl = ctl
 	add_child(ziplines)
 
+	var blur := DioramaBlur.new()   # (the optional tilt-shift: under the HUD, off unless the player asks, never on Potato)
+	blur.name = "DioramaBlur"
+	add_child(blur)
 	hud = Hud.new()
 	hud.m = m
 	hud.rat = player

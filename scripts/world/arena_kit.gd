@@ -473,6 +473,7 @@ const BIOME_WEIGHTS := {        # arena id -> biome weights (others: even)
 	"the_bedroom": {"grotto": 2, "mine": 2},
 	"the_office_desk": {"mine": 3, "geode": 2},
 	"blade_rat_city": {"cistern": 3, "mine": 3, "geode": 2},
+	"starter_island": {"mine": 4, "grotto": 2, "cistern": 2},
 }
 
 var arena_id := ""

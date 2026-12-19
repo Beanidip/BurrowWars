@@ -83,8 +83,7 @@ func on_hello(id: int, hello: Dictionary) -> void:
 		Net.drop_peer(id, "You are banned from this server until it restarts.")
 		return
 	if seats.size() >= max_players:
-		if Net.connected(id):
-			Net._s_refuse.rpc_id(id, "The server is full (%d players)." % max_players)
+		Net.drop_peer(id, "The server is full (%d players)." % max_players)   # (told why, then let go: a refused peer must not keep a slot)
 		return
 	var pname := Net.clean_name(hello.get("name", ""))
 	if pname == "":
@@ -103,8 +102,7 @@ func on_hello(id: int, hello: Dictionary) -> void:
 		rat = _free_bot(1 - want)
 	if rat == null:
 		if m.rats.size() >= MAX_RATS:
-			if Net.connected(id):
-				Net._s_refuse.rpc_id(id, "The server is full.")
+			Net.drop_peer(id, "The server is full.")
 			return
 		rat = m.spawn_rat(want if m.lobby or not m.free_mode else 0, cls, false)
 	m.make_player(rat, id, pname)
@@ -228,7 +226,7 @@ func on_input(id: int, pkt: Dictionary) -> void:
 			inputs["bad"] += 1
 			return
 	inputs["ok"] += 1
-	var regen := Config.STAMINA_REGEN * dt * (Config.SHROOM_REGEN if rat.shroom_t > 0.0 else 1.0) + 2.0   # stamina refills no faster than it does
+	var regen := Config.STAMINA_REGEN * dt * (Config.SHROOM_REGEN if rat.shroom_t > 0.0 else 1.0) + 0.5   # stamina refills no faster than it does (a little slack for reports that bunch up)
 	rat.stamina = clampf(float(pkt.get("s", rat.stamina)), 0.0, minf(rat.max_stamina(), rat.stamina + regen)) \
 		if pkt.get("s") is float else rat.stamina
 	rat.position = pos
@@ -762,5 +760,5 @@ func _private(r: Rat) -> Dictionary:
 	return {"ad": Net.admins.has(r.net_peer), "ow": Net.owners.has(r.net_peer), "mats": r.mats, "gadgets": r.gadgets, "scrap": r.scrap, "eq": r.equipped, "mb": r.micro_bank,
 		"acd": r.ability_cd, "ccd": r.class_cd, "cls": r.class_id, "op": r.operating, "ca": r.carried, "raid": r.raid_t,
 		"gear": r.gear, "bank": m.team_bank[r.team], "sh": r.scrap_held, "hd": r.holding, "hb": r.held_by, "ib": r.in_barrel, "pr": r.printing, "zp": r.zip, "ct": r.clip_t, "cp": r.clip_at, "ho": [r.held_obj, r.held_uid],
-		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "cb": r.catch_t, "tf": r.turf_t, "jp": r.jam_t, "bag": r.shrooms, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
+		"gc": r.gear_cd if r.gear == "gloves" else -1.0, "sb": r.shroom_t, "rb": r.relay_t, "cb": r.catch_t, "tf": r.turf_t, "jp": r.jam_t, "bag": r.shrooms, "ev": r.evict_hits, "mh": r.mm_hits, "mg": r.mm_grace, "up": r.upgrades,
 		"hl": [r.haul, r.haul_tired]}

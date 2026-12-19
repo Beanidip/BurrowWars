@@ -80,7 +80,15 @@ it appears `Config.DROP_LIFT` (0.35 blocks) above its cell and falls (ease-in,
 - A group placed in one frame (Builder `Patch 3x3`, a paste) drops as **one** piece with one
   THOCK and one puff. At most `DROP_MAX` (12) drops at a time; past that, pieces appear in
   place with the THOCK.
-- **Reduced motion** (Settings) turns the drop and squash off; the sound stays.
+- **Reduced motion** (Settings) turns the drop and squash off; the sound stays. It also turns
+  off screen shake and the field-of-view punch.
+- **Camera feedback goes through `CamFeel`** (`scripts/actors/cam_feel.gd`), never a random
+  camera jump: an effect adds trauma from its row in `Config.FEEL`, the shake drawn is trauma
+  squared and smooth, and a big hit nearby also widens the view a few degrees and eases back.
+  The player scales all of it with Settings > Video > **Camera shake** (0% to 150%). It is looks
+  only: the player's own screen, nothing sent over the network.
+- **Diorama blur** (Settings > Video, off by default) softens the top and bottom of the screen in
+  a match. It is one screen pass under the HUD (`DioramaBlur`), and Potato never draws it.
 
 ## 4b. Stepped VFX ("on twos")
 
@@ -172,6 +180,8 @@ grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
 | Pump Gun and Tinker Wrench | `scripts/actors/tool_models.gd` |
 | Gear in the left paw, improvised DIY from office and art supplies: crooked parts held with tape, rubber bands, twine and staples, plus a team-colour marker doodle (glue-stick jetpack, eraser bubble shoes, pencil-handled magnet, stapled lunch bag, paperclip-hook glove, notebook-paper plane, paper-plate shield); shown only in first person, never worn on the rat | `PawProps` (`_jetpack` ... `_shield`), `ViewModel._update_gear` |
 | TNT camera punch (40 ms) | `PlayerController` (`PUNCH_TIME`) |
+| Screen shake and field-of-view punch | `CamFeel`, `Config.FEEL` and `SHAKE_*` / `FOV_PUNCH_*` |
+| In-match tilt-shift (optional) | `DioramaBlur`, `Config.DIORAMA` |
 | The printer teleporter | `scripts/world/printer_model.gd`, `teleporter_view.gd` |
 | Drop-in placement: pooled proxy meshes, the THOCK and puff, holding the chunk remesh until the proxy lands | `scripts/match/drop_in_view.gd` (`DropInView`), `VoxelWorld.hold_remesh` |
 | Stepped VFX clock | `scripts/core/stepped_time.gd` (`SteppedTime`) |

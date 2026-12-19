@@ -77,6 +77,27 @@ var _anim := "idle"
 var _cheese: Array[MeshInstance3D] = []
 static var _cheese_box: BoxMesh
 var _tag: Label3D
+var _pips: Sprite3D              # Base Defense: the eviction count over an intruder (depth-tested: no reading it through walls)
+var _pips_shown := -1
+static var _pip_tex: Array[ImageTexture] = []
+
+
+static func pip_texture(filled: int) -> ImageTexture:
+	## A row of EVICT_BONKS round stickers, `filled` of them red (the rest
+	## cream), ink-edged; built once and shared by every rat.
+	if _pip_tex.is_empty():
+		var n := Config.EVICT_BONKS
+		for k in n + 1:
+			var img := Image.create(n * 12 + 2, 14, false, Image.FORMAT_RGBA8)
+			for i in n:
+				var c := Vector2(7.0 + i * 12.0, 7.0)
+				for y in 14:
+					for x in range(i * 12, i * 12 + 14):
+						var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+						if d <= 5.5:
+							img.set_pixel(x, y, Color(0.16, 0.13, 0.11) if d > 4.0 else (Color(0.86, 0.22, 0.2) if i < k else Color(0.97, 0.94, 0.85)))
+			_pip_tex.append(ImageTexture.create_from_image(img))
+	return _pip_tex[clampi(filled, 0, Config.EVICT_BONKS)]
 var _shadow: MeshInstance3D
 var _flip_t := 0.0               # seconds into a card flip (FLIP_TIME long); the art swaps sides halfway
 var _shown_flip := false         # which way the art is drawn right now
@@ -134,6 +155,14 @@ func _ready() -> void:
 	_tag.outline_size = 8
 	_tag.position = Vector3(0, 1.05, 0)
 	add_child(_tag)
+	_pips = Sprite3D.new()
+	_pips.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_pips.shaded = false
+	_pips.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_pips.pixel_size = 0.011
+	_pips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pips.visible = false
+	add_child(_pips)
 	_shadow = MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.8, 0.62)
@@ -493,6 +522,13 @@ func _process(delta: float) -> void:
 	_tag.visible = tag_shown
 	_tag.position.y = 1.3 if rat.hat != "" else 1.05   # (above the hat)
 	_tag.modulate = Color(0.55, 0.75, 1.0) if rat.team == 0 else Color(1.0, 0.6, 0.55)
+	if rat.evict_hits != _pips_shown:
+		_pips_shown = rat.evict_hits
+		_pips.visible = _pips_shown > 0
+		if _pips_shown > 0:
+			_pips.texture = pip_texture(_pips_shown)
+	if _pips.visible:
+		_pips.position.y = _tag.position.y + 0.3 + 0.22 * mini(rat.carried, 6)   # (over the name, and any cheese stacked on its head)
 
 
 var _flip := false

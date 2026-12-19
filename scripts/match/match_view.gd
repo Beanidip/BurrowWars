@@ -1056,6 +1056,9 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			bells.ring(int(data), true)
 		"vault_save":
 			_sound("boing", pos, 1.0, 4.0)
+		"evicted":
+			_sound("boing", pos, 0.7, 2.0)   # (thrown out of the base: it lies dazed, then poofs home)
+			_burst(pos + Vector3(0, 0.6, 0), Color(0.97, 0.94, 0.85), Graphics.fx_amount(8), 2.5, 0.5)
 		"blizzard_warn":
 			_sound("printer_scan", pos, 0.6, 6.0, 0.0)   # (the shredder's whirr, heard everywhere)
 			office.on_fx(kind, pos)

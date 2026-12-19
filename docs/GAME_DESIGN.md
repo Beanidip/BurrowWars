@@ -137,6 +137,16 @@ Menagerie and Capture the Cheese have none.
   and your team pool gets +2 scrap (`SAVE_SCRAP`). The normal bonk still drops their cheese. The
   saver gets a 35 ms freeze-frame and a camera punch; the team sees "VAULT SAVE! +2 SCRAP"; each
   save counts toward the results screen's standout score.
+- **Bonk Eviction:** every defender bonk on an enemy standing inside your base (the same zone as
+  the 3-second vault raid) adds one to that intruder's count, shown as four round stickers over
+  its head and, for the intruder, on its own ID card exactly as the Menagerie shows machine hits
+  ("Knocks n/4" and the four knock marks, bottom left). The fourth (`EVICT_BONKS`, the Menagerie's hit
+  count) throws it out: it lies dazed where it fell for 2.5 s (`EVICT_DAZE`, so it is no fast trip
+  home), then poofs back to its own base. A rat is never sent home with loot: if that bonk lands
+  while it holds cheese (or a Giant Wheel), the cheese is knocked loose and the count waits at
+  3/4, so the next empty-pawed bonk does it. In Scrap Race its unbanked scrap is dropped first.
+  The count is forgotten 4 s (`EVICT_RESET`) after the intruder leaves the base. Not in Free
+  Build, the lobby, the Setup Phase or the Menagerie.
 
 ## Capture the Cheese
 
@@ -606,7 +616,7 @@ placed within about 20 blocks of a base.
 Instead of a generated map, the Map dropdown offers fifteen handmade arenas built around a
 one-block rat: Inside a House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant
 Kitchen, Stoner's Basement, Cabin in the Woods, Mushroom Forest, Pinball Arcade, Rat Metropolis,
-The Cheese Moon, The Bedroom, The Office Desk and Blade-Rat City (at night), plus **The
+The Cheese Moon, The Bedroom, The Office Desk, Blade-Rat City (at night) and Starter Island (an island split by a crevice over an old mine, with pre-built gizmo lines that carry cheese home by themselves), plus **The
 Showroom**, a flat, bright exhibition hall with one of every block, paint colour, gizmo (working),
 tool, gear piece, carved prop and Menagerie machine under paper labels. Each keeps
 its bases, landmarks and main routes; tunnel openings, deposits, clutter, trees, mushrooms,
@@ -782,6 +792,8 @@ White-Out; it shatters on the first thing it hits (a purple puff, a cork pop and
 
 Added on `printer2` so a new player can read the game without a manual (numbers in
 `scripts/core/config.gd`):
+- **Forgiving swings:** a dig or bonk pressed up to 0.12 s before the swing is ready still goes
+  off (`ACTION_BUFFER`).
 - **Forgiving jumps:** a jump still works 0.1 s after running off an edge (`COYOTE_TIME`), and one
   pressed up to 0.12 s before landing goes off on landing (`JUMP_BUFFER`). Holding jump into a
   ledge near the top of a jump pulls you up onto it (`MANTLE_*`), inside the server's jump
@@ -880,7 +892,7 @@ wall spring (flings back whatever runs into it).
 - **Water flows** the same way, faster and further: dig into the pond or the sewer channel and it pours into your tunnels (tick 0.25 s, reach 5, cap 2500 blocks). Lava that touches water hardens into stone, so a bucket-less player can still cap a lava basin by flooding it. Liquids never flow into a base. Constants live in `LiquidFlow` (lava: tick 0.45 s, reach 3, cap 1200).
 - **Ladders:** right mouse while aiming at a ladder extends that stack - upward from its top half, downward from its bottom half - even when the end of the stack is out of normal reach.
 - **Highways and conveyors** are thin layers that lie ON the floor block you aim at; nothing is dug out. A conveyor belt is only 0.08 of a block high, so it works in a tunnel one block tall: rats, loose cheese and Mobile TNT ride it there. Aimed at a wall they go in the cell beside it (a belt with nothing under it is a thin plank you can ride across a gap).
-- **Angle Spring:** a launch ramp. It throws whatever lands on it up and out - about 9 blocks out and 3 up - toward the bright edge of the square you aimed at when you placed it, then skids at most about a block and a half where it lands (rats, machines, cheese and Moon Cheese alike; ice still glides). It counts as a Cheese Express gizmo.
+- **Angle Spring:** a launch ramp. It throws whatever lands on it up and out - about 9 blocks out and 3 up - toward the bright edge of the square you aimed at when you placed it, then a rat or machine skids at most about a block and a half where it lands, and cheese of any kind stops dead (ice still glides). It counts as a Cheese Express gizmo.
 - **Desk Fan:** blows a stream 7 blocks long (cut short by solid blocks). It carries loose cheese, Moon Cheese, Mobile TNT and grenades along its middle at a steady 5 blocks/s - across gaps, or straight up a shaft if you aim at the middle of a floor square so it lies on its back. It lifts an open Paper Airplane (up) or speeds it along (level), and pushes rats back. A Cheese Express gizmo.
 - **Scissor Grabber:** put it on a ledge facing a drop. Cheese that comes within 1-2 blocks of its front - even fast and off-centre off a Spring - is snatched, stopped dead and set down on the block behind it. Cheese only. A Cheese Express gizmo.
 - **Binder-Clip Catapult** (10 scrap, up to 10): a big black binder clip lying on its block, aimed at the bright edge. The first loose cheese, Moon Cheese, rat, Mobile TNT or small Menagerie machine to land on it is caught and held 1.2 s while the silver handles pull back, then SNAP: thrown high and steep (21 up, 9 forward, blocks/s; Super Springs scale it) to clear a wall or a pit. A held rat can jump out early. What it holds squashes into the jaws as it winds up, and the thrown player's view freezes for 35 ms on the SNAP. A band of the builder's team colour tape runs round its plinth. It rests 0.8 s before catching again. A Cheese Express gizmo; it restarts a Moon Cheese's idle timer; its arc shows in the rainbow chalk paths; it takes Reinforcing Tape.
@@ -894,6 +906,10 @@ wall spring (flings back whatever runs into it).
 - **Builder:** Highway ability removed (highways are still sold). Team gates cost Builders 3 scrap. Team Block moved from an ability to a gadget (v1.8).
 - **Team block:** solid only for its own team. Enemies and loose objects pass through; enemies cannot dig it; its team removes it in one hit; explosions destroy it.
 - **Team gate** is a plain see-through coloured block (centre rod removed).
+- **Cheese doesn't slide on the ground.** Loose cheese of every kind (plain, Moon, Celestial)
+  stops dead where it lands: thrown, dropped, off any spring, kicked by a Wall Spring, or rolling
+  off the end of a belt. Only ice lets it glide. (A belt pulling it on, a fan's stream or a
+  Grapple Gloves yank still moves it.) Scrap and stashes keep their short slide.
 - **Ice:** almost no friction. Anything coasting on it - a rat that lets go, a machine, dropped cheese, a stash, a Moon Cheese - slows by only 0.25 blocks/s each second at any speed, so they all glide on alike and slide off the end; a rat that keeps steering has little grip (`Config.ICE_GLIDE`, `ICE_ACCEL`, `ICE_DRAG`, `ICE_TURN`).
 - **Scrap:** 15 deposits per side instead of 8 - about 870 scrap blocks per map.
 

@@ -74,6 +74,14 @@ var _pin_t := 0.0
 var _pin_pump := 0.0                   # >0: the gizmo is mid-actuation (s left)
 var pin_loops := 0                     # loops played (tests)
 static var _ghost_meshes: Dictionary = {}
+## The hover ghost: the gizmo in hand, see-through, where and which way a
+## click would build it right now (PlayerController._hover_ghost sets it
+## every frame): {"cell": Vector3i, "block": int, "ok": bool, "lift": float}.
+static var hover: Dictionary = {}
+const HOVER_BAD := Color(1.0, 0.5, 0.45)   # (it can't go, or would do nothing, here)
+var _hover_gizmo: MeshInstance3D
+var _hover_top: MeshInstance3D   # (a siege machine's turret / jib / body: it turns with your view)
+var _hover_key := ""
 
 
 static func material() -> ShaderMaterial:
@@ -110,7 +118,13 @@ func _ready() -> void:
 	ball.rings = 4
 	_pin_cheese.mesh = ball
 	_pin_cheese.material_override = pin_material(0.75, PIN_GOLD)
-	for mi: MeshInstance3D in [_pin_lines, _pin_gizmo, _pin_cheese]:
+	_hover_gizmo = MeshInstance3D.new()
+	_hover_gizmo.name = "Hover ghost gizmo"
+	_hover_gizmo.material_override = pin_material(Config.GHOST_HOVER_ALPHA)
+	_hover_top = MeshInstance3D.new()
+	_hover_top.name = "Hover ghost machine top"
+	_hover_top.material_override = _hover_gizmo.material_override
+	for mi: MeshInstance3D in [_pin_lines, _pin_gizmo, _pin_cheese, _hover_gizmo, _hover_top]:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.top_level = true
 		mi.visible = false
@@ -132,6 +146,7 @@ static func pin_material(alpha: float, tint := Color.WHITE) -> StandardMaterial3
 
 func _exit_tree() -> void:
 	preview = {}
+	hover = {}
 
 
 static func on() -> bool:
@@ -149,6 +164,7 @@ func _eye() -> Vector3:
 
 func _process(dt: float) -> void:
 	_draw_preview()
+	_draw_hover()
 	_animate_pin(dt)
 	var is_on := on()
 	if is_on != _was_on:
@@ -352,6 +368,33 @@ func _draw_preview() -> void:
 	_live.mesh = _end(st)
 
 
+func _draw_hover() -> void:
+	## The gizmo in hand as a see-through model in the cell it would fill,
+	## turned the way it would face. Touched only when the aim changes.
+	if hover.is_empty():
+		if _hover_key != "":
+			_hover_key = ""
+			_hover_gizmo.visible = false
+			_hover_top.visible = false
+		return
+	var cell: Vector3i = hover["cell"]
+	var block := int(hover["block"])
+	var ok := bool(hover.get("ok", true))
+	_hover_top.rotation.y = float(hover.get("yaw", 0.0))   # (follows your view every frame)
+	var key := "%s:%d:%s" % [cell, block, ok]
+	if key == _hover_key:
+		return
+	_hover_top.visible = is_machine(block)
+	if _hover_top.visible:
+		_hover_top.mesh = ghost_top(block, _team())
+		_hover_top.position = Vector3(cell) + machine_pivot(block)
+	_hover_key = key
+	_hover_gizmo.mesh = ghost_mesh(block, _team())
+	_hover_gizmo.position = Vector3(cell) + Vector3(0.5, float(hover.get("lift", 0.0)), 0.5)
+	(_hover_gizmo.material_override as StandardMaterial3D).albedo_color = Color(Color.WHITE if ok else HOVER_BAD, Config.GHOST_HOVER_ALPHA)
+	_hover_gizmo.visible = true
+
+
 func _draw_pinned() -> void:
 	## Built again only when the ghost moves or turns, or the world changes.
 	var cell: Vector3i = preview["cell"]
@@ -427,16 +470,146 @@ func _animate_pin(dt: float) -> void:
 	_pin_gizmo.scale = s
 
 
-static func ghost_mesh(id: int) -> ArrayMesh:
+static func _sentry_boxes(id: int) -> Array:
+	## A sentry as plain boxes (MenagerieView._sentry_model, tier 1, squared
+	## off): foot plate, tripod, post and the head that tells the three apart.
+	## The barrel points -Z, as a new sentry's does.
+	var kraft := GizmoModels.KRAFT
+	var wood := GizmoModels.BALSA
+	var metal := GizmoModels.STEEL
+	var tape := GizmoModels.TAPE
+	var out: Array = [[Vector3(0.07, 0.0, 0.07), Vector3(0.93, 0.1, 0.93), kraft]]
+	for foot: Vector2 in [Vector2(0.76, 0.64), Vector2(0.28, 0.72), Vector2(0.46, 0.2)]:
+		out.append([Vector3(foot.x - 0.07, 0.1, foot.y - 0.07), Vector3(foot.x + 0.07, 0.13, foot.y + 0.07), tape])
+		var mid := (foot + Vector2(0.5, 0.5)) * 0.5
+		out.append([Vector3(mid.x - 0.04, 0.1, mid.y - 0.04), Vector3(mid.x + 0.04, 0.52, mid.y + 0.04), wood])
+	out.append([Vector3(0.4, 0.27, 0.4), Vector3(0.6, 0.57, 0.6), kraft])
+	out.append([Vector3(0.39, 0.475, 0.39), Vector3(0.61, 0.525, 0.61), tape])
+	var h := 0.66
+	match id:
+		Blocks.SENTRY_SCRAP:   # a tape dispenser: dark body, tape roll, one tin barrel
+			out.append([Vector3(0.32, h - 0.13, 0.28), Vector3(0.68, h + 0.09, 0.72), Color(0.2, 0.2, 0.23)])
+			out.append([Vector3(0.4, h - 0.02, 0.42), Vector3(0.6, h + 0.26, 0.7), tape])
+			out.append([Vector3(0.35, h + 0.075, 0.285), Vector3(0.65, h + 0.125, 0.315), metal])
+			out.append([Vector3(0.45, h - 0.05, 0.0), Vector3(0.55, h + 0.05, 0.3), metal])
+		Blocks.SENTRY_STAPLER:   # a desk stapler: dark base, grey arm, red button
+			out.append([Vector3(0.35, h - 0.11, 0.22), Vector3(0.65, h - 0.01, 0.78), Color(0.22, 0.22, 0.26)])
+			out.append([Vector3(0.37, h + 0.02, 0.26), Vector3(0.63, h + 0.14, 0.78), metal])
+			out.append([Vector3(0.43, h + 0.14, 0.53), Vector3(0.57, h + 0.2, 0.67), GizmoModels.TARGET])
+			out.append([Vector3(0.42, h - 0.035, 0.2), Vector3(0.58, h - 0.005, 0.28), GizmoModels.CREAM])
+		_:   # a glue bottle: white body, red label, orange nozzle
+			out.append([Vector3(0.35, h - 0.12, 0.4), Vector3(0.65, h + 0.22, 0.7), GizmoModels.CREAM])
+			out.append([Vector3(0.34, h - 0.01, 0.39), Vector3(0.66, h + 0.11, 0.71), GizmoModels.TARGET])
+			out.append([Vector3(0.45, h - 0.05, 0.06), Vector3(0.55, h + 0.05, 0.42), Color(0.98, 0.55, 0.18)])
+	return out
+
+
+static func is_machine(id: int) -> bool:
+	return id == Blocks.CANNON or id == Blocks.CRANE or id == Blocks.DOZER
+
+
+static func machine_pivot(id: int) -> Vector3:
+	## Where a siege machine's turning part sits in its cell (ContraptionView._build).
+	match id:
+		Blocks.CANNON: return Vector3(0.5, 0.46, 0.5)
+		Blocks.CRANE: return Vector3(0.5, SiegeSystem.CRANE_MAST, 0.5)
+	return Vector3(0.5, 0.0, 0.5)
+
+
+static func _machine_boxes(id: int, team: int, top: bool) -> Array:
+	## A siege machine as ContraptionView builds it at rest (MachineModels).
+	## Not `top`: the part that stays put, in cell space (the cannon's deck,
+	## the crane's base, the dozer's tracks). `top`: the part that turns to
+	## face the way you look, about machine_pivot (turret and barrel, the
+	## jib, the dozer's body and blade).
+	var tc: Color = UiKit.TEAM[team]
+	var out: Array = []
+	var add := func(boxes: Array, at: Vector3) -> void:
+		for b: Array in boxes:
+			out.append([(b[0] as Vector3) + at, (b[1] as Vector3) + at, b[2]])
+	match id:
+		Blocks.CANNON:
+			if top:
+				add.call(MachineModels.cannon_turret(), Vector3.ZERO)
+				add.call(MachineModels.cannon_barrel(), Vector3(0, 0.62, 0))
+			else:
+				add.call(MachineModels.cannon_deck(tc), Vector3.ZERO)
+		Blocks.CRANE:
+			if top:
+				add.call(MachineModels.crane_jib(SiegeSystem.CRANE_REACH), Vector3.ZERO)
+			else:
+				add.call(MachineModels.crane_base(tc, SiegeSystem.CRANE_MAST), Vector3.ZERO)
+		Blocks.DOZER:
+			if top:
+				add.call(MachineModels.dozer_body(tc), Vector3.ZERO)
+				add.call(MachineModels.dozer_blade(), Vector3(0, 0, -0.5))
+			else:
+				add.call(MachineModels.dozer_tracks(), Vector3.ZERO)
+	return out
+
+
+static func _mesh_of(parts: Array, off: Vector3) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var col := PackedColorArray()
+	for bx: Array in parts:
+		ChunkMesher._box(v, col, off + (bx[0] as Vector3), off + (bx[1] as Vector3), bx[2])
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_COLOR] = col
+	var mesh := ArrayMesh.new()
+	if not v.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
+
+static func ghost_top(id: int, team := 0) -> ArrayMesh:
+	## A siege machine's turning part, centred on its pivot (cached per id and team).
+	var cache_key := -(id * 2 + team) - 1
+	if not _ghost_meshes.has(cache_key):
+		_ghost_meshes[cache_key] = _mesh_of(_machine_boxes(id, team, true), Vector3.ZERO)
+	return _ghost_meshes[cache_key]
+
+
+static func ghost_mesh(id: int, team := 0) -> ArrayMesh:
 	## The gizmo's own craft model (GizmoModels, the chunk mesher's boxes) as
-	## one small mesh centred on x / z, cached per block id.
-	if _ghost_meshes.has(id):
-		return _ghost_meshes[id]
+	## one small mesh centred on x / z, cached per block id (and per team for
+	## the siege machines, which wear a team colour).
+	var machine := is_machine(id)
+	var cache_key := id * 2 + (team if machine else 0)
+	if _ghost_meshes.has(cache_key):
+		return _ghost_meshes[cache_key]
 	var parts: Array = GizmoModels.boxes(id)
+	if machine:
+		parts = _machine_boxes(id, team, false)   # (its turning part is ghost_top)
+	elif id == Blocks.SENTRY_SCRAP or id == Blocks.SENTRY_GLUE or id == Blocks.SENTRY_STAPLER:
+		parts = _sentry_boxes(id)
+	elif id == Blocks.PIT_BLUE or id == Blocks.PIT_RED:
+		# a turf lid with a small team pip (as the mesher draws it)
+		parts = [[Vector3(0, 0.9, 0), Vector3(1, 1, 1), Blocks.COLOR[Blocks.GRASS]],
+			[Vector3(0.44, 1.0, 0.44), Vector3(0.56, 1.02, 0.56), Blocks.COLOR[Blocks.BASE_BLUE if id == Blocks.PIT_BLUE else Blocks.BASE_RED]]]
 	var v := PackedVector3Array()
 	var col := PackedColorArray()
 	var off := Vector3(-0.5, 0.0, -0.5)
-	if parts.is_empty():
+	if Blocks.is_conveyor(id):
+		# the belt itself, with an ink arrow on top the way it runs
+		var dir := Blocks.conveyor_dir(id)
+		ChunkMesher._conveyor_belt(v, col, off, dir, 1.0)
+		var side := Vector3(dir.z, 0, dir.x).abs()
+		var y := Blocks.BELT_H + 0.02
+		for bar: Array in [[-0.3, 0.02, 0.07], [0.02, 0.12, 0.26], [0.12, 0.22, 0.17], [0.22, 0.32, 0.08]]:
+			var a: Vector3 = dir * float(bar[0]) - side * float(bar[2]) + Vector3(0, y, 0)
+			var b: Vector3 = dir * float(bar[1]) + side * float(bar[2]) + Vector3(0, y + 0.02, 0)
+			ChunkMesher._box(v, col, a.min(b), a.max(b), GizmoModels.INK)
+	elif id == Blocks.LADDER:
+		var wood: Color = Blocks.COLOR[id]
+		for bx: Array in [[0.12, 0.44, 0.22, 0.56], [0.78, 0.44, 0.88, 0.56], [0.44, 0.12, 0.56, 0.22], [0.44, 0.78, 0.56, 0.88]]:
+			ChunkMesher._box(v, col, off + Vector3(bx[0], 0, bx[1]), off + Vector3(bx[2], 1, bx[3]), wood)
+		for r in 3:
+			var ry := 0.18 + 0.32 * r
+			ChunkMesher._box(v, col, off + Vector3(0.12, ry, 0.46), off + Vector3(0.88, ry + 0.08, 0.54), wood * 1.15)
+			ChunkMesher._box(v, col, off + Vector3(0.46, ry, 0.12), off + Vector3(0.54, ry + 0.08, 0.88), wood * 1.15)
+	elif parts.is_empty():
 		ChunkMesher._box(v, col, off, off + Vector3.ONE, Blocks.COLOR[id])
 	for bx: Array in parts:
 		ChunkMesher._box(v, col, off + (bx[0] as Vector3), off + (bx[1] as Vector3), bx[2])
@@ -447,7 +620,7 @@ static func ghost_mesh(id: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if not v.is_empty():
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	_ghost_meshes[id] = mesh
+	_ghost_meshes[cache_key] = mesh
 	return mesh
 
 

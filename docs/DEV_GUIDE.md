@@ -1,7 +1,7 @@
 # Burrow Wars - developer guide
 
 The permanent handoff for anyone (human or AI) picking up this codebase with no memory of earlier
-sessions. Checked against the code on **2026-12-17** (version `2.4.0`, branch
+sessions. Checked against the code on **2026-12-17** (version `2.4.1` since 2026-12-19, branch
 `feat/paper-office-ui-theme`, HEAD `31f8b8e` and later). **Code wins over docs**: if this guide and the code
 disagree, trust the code and fix the guide.
 
@@ -17,7 +17,7 @@ Other docs, linked rather than copied here:
 | `docs/CONTROLS.md` | Every control, the HUD explained, with screenshots from `tests/dev/guide_shots.gd` |
 | `docs/GAME_DESIGN.md` | Rules as implemented: modes, Extras, Modifiers, hats, results screen, gear |
 | `docs/MECHANICAL_MENAGERIE.md` | The co-op mode in full: roster, raids, tools, sentries, architecture |
-| `docs/ARENAS.md` | The fifteen themed arenas, the Showroom, the Prop Gallery and the map pack: how they are built and checked |
+| `docs/ARENAS.md` | The sixteen themed arenas, the Showroom, the Prop Gallery and the map pack: how they are built and checked |
 | `docs/BALANCE.md` / `docs/balance.csv` | Every tunable number and where it lives |
 | `docs/HUD_MESSAGES.md` | Every text that can appear on the top-right sticky note |
 | `docs/KNOWN_ISSUES.md` | Honest list of rough edges |
@@ -344,7 +344,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 37) whenever the wire format, block ids or shared movement rules change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 38) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
   **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `jm` Grape Jam, `zp` clotheslines) are different:
@@ -484,7 +484,7 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 - Themed arenas: `Arenas.LIST` (`scripts/world/arenas.gd`) maps an id to a name and a script in
   `scripts/world/arenas/`: `house`, `garden`, `sewer`, `ocean`, `dumpster`, `kitchen`, `basement`,
   `cabin`, `mushroom`, `pinball`, `rat_metropolis`, `cheese_moon`, `the_bedroom`,
-  `the_office_desk`, `blade_rat_city`, `showroom`, `prop_gallery` (17 core: fifteen themed arenas,
+  `the_office_desk`, `blade_rat_city`, `starter_island`, `showroom`, `prop_gallery` (18 core: sixteen themed arenas,
   the Showroom and the Prop Gallery), then the **map pack** (`scripts/world/arenas/pack/`,
   `PackArena`; batch 1: `giant_kitchen_toaster`, `bedroom_underbed`, `inside_house_cat_attack`,
   `garden_gnome_cannon`, `office_desk_printer`). Pack props are data (`PackProps`,
@@ -921,6 +921,17 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   is a branch in `try_bonk` (`raid_t > 0` and `in_base(target, rat.team)`), fx `vault_save` gives the
   saver `SAVE_HITSTOP`. PlayerController rings the bell when no rat target is chosen and it is in
   front. Tests `vault_bell`, `vault_save`.
+- **Base Defense Bonk Eviction** (`a1-sauce`, 2026-12-19): `Rat.evict_hits` (snapshot `ev`,
+  protocol 38), `evict_away`, `evict_t`. `Match.try_bonk` asks `evictable(target, rat.team)` before
+  the knockback and calls `_eviction_bonk(rat, target, had_loot)`; `_check_eviction(r, dt)` (each
+  server tick, beside `_check_raid`) runs the daze (it keeps `stun` up, which is what plays the
+  `down` card), then `respawn(r)` with a `respawn` poof at both ends, and forgets a count
+  `EVICT_RESET` s after the rat leaves the base. Tunables `Config.EVICT_BONKS / EVICT_RESET /
+  EVICT_DAZE`. View: `RatSprite._pips` (one depth-tested `Sprite3D`, textures from
+  `RatSprite.pip_texture(n)`, built once and shared), fx `evicted`. The intruder's HUD uses the Menagerie's knock marks: `Hud._knock_row` is now built
+  in every match mode (hidden by alpha, so the card keeps its size) and `Hud.knock_marks()` picks
+  the count (machine hits, a wheel carrier's knocks, else `evict_hits`).
+  Test `base_eviction`.
 - **Binder-Clip Catapult** (`a1-sauce`, 2026-12-13): `Blocks.CLIP_XP..CLIP_ZN`, kind `catapult`,
   kept in `m.rube.catapults`. `_step_catapult` phases "" -> `hold` (`CLIP_HOLD` 1.2 s; the held
   thing sits at `clip_seat(cell)`: a pickup with `rig`, a rat with `clip_t` / `clip_at`, a Mobile
@@ -997,6 +1008,29 @@ gizmo, violet where it lands).
 - **Toggle:** action `gizmo_paths` (R); on a controller hold View for `Hud.BACK_HOLD` (0.4 s; a
   tap still opens the Workshop on release); Settings > Show gizmo paths. `Hud.toggle_gizmo_paths`
   flips and saves Config and shows the hand note "Gizmo paths: on / off".
+- **Hover ghost (2026-12-18, `a1-sauce`):** with any gizmo that is built as a block in hand, the
+  aim shows that gizmo's own model, see-through, in the cell a right click would fill and turned
+  the way it would face, so swinging the crosshair round the edges of a block turns it.
+  `PlayerController._hover_ghost` (every frame, client-side only) takes
+  `_place_candidate(true, false)` (the same rules as `Match.try_use_equipped`: inside your own
+  gate, on top of a ladder stack, a fan blowing up from the middle of a floor square) and sets
+  `GizmoArcView.hover = {cell, block, ok, lift}`; `ok` is `Match.can_place_at` plus "a grabber
+  or sticky hand would catch nothing here", and a ghost that is not ok is tinted red
+  (`HOVER_BAD`). `GizmoArcView._draw_hover` shows one reused mesh (`ghost_mesh`, the same cache
+  as the pinned ghost, `pin_material` at `Config.GHOST_HOVER_ALPHA`; depth-tested; rebuilt only
+  when the cell, block or ok changes). `ghost_mesh` now draws a conveyor as its thin belt with an
+  ink arrow the way it runs and a ladder as rails and rungs. The three sentries are squared-off
+  box copies of `MenagerieView._sentry_model` (`_sentry_boxes`: tripod, post and the tape
+  dispenser, glue bottle or stapler head); a pitfall is its turf lid and team pip. A siege
+  machine is two meshes from `MachineModels`, in your team's colour: the part that stays put
+  (`ghost_mesh`: cannon deck, crane base, dozer tracks) and the part that turns
+  (`ghost_top` about `machine_pivot`: turret and barrel, jib, dozer body and blade), which
+  `_hover_top` turns to `hover.yaw` every frame: your view, or the nearest grid side for a
+  bulldozer, exactly as `SiegeSystem` faces a new machine. Full blocks (gates, team blocks,
+  decoys, paperweights) still show as a block. This replaced the big see-through
+  catch-zone box and the fan's tube that `RubeView._preview` drew (its stream chevrons and the
+  grabber's red drop tile stay). Thrown, set-down and strung items (TNT sticks, jam, Wind-up
+  Decoy, Clothesline, tape, printers) have no hover ghost. Test `hover_ghost`.
 - **Pinned ghost previews:** with a mover gizmo in hand (`GizmoArcs.has_preview`: spring, angle
   spring, wall spring, conveyor, fan, grabber, sticky hand, catapult) left click / RT pins a
   see-through ghost instead of digging (`PlayerController.pin`, client-side only:
@@ -1143,7 +1177,7 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
   `settings["next_rulez"]` / `["next_mode"]` say what comes next (`Match.lobby_settings`); the owner
   changes them with the same admin action (pause menu > Rulez, `Hud.open_rulez`, which in the lobby
   ends in `Match.set_next_rulez`), and the slow snapshot key `rz` carries `[next_rulez, next_mode]`
-  to everyone. `Net.PROTOCOL` 37 (36 came with the sliders and mid-match Rulez; 37 removed the Gate Shoes).
+  to everyone. `Net.PROTOCOL` 38 (36 came with the sliders and mid-match Rulez; 37 removed the Gate Shoes; 38 added the eviction count to the rat snapshot).
 - **Presets.** `Rulez.OFFICIAL` (six, read-only). Custom ones: `save_preset` / `load_presets` /
   `delete_preset` on `user://rule_presets/<sanitize(name)>.json` (`to_json` / `from_json`:
   `{name, description, version, overrides}`). Last used: `Rulez.remember` / `remembered`
@@ -1222,6 +1256,20 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
 All three live in `Rat._step_motion` (`scripts/actors/rat.gd`), so players, bots and online
 prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
 
+- **Camera feedback** (`scripts/actors/cam_feel.gd`, `CamFeel`; one per `PlayerController` as
+  `ctl.feel`): `_on_fx` calls `feel.feel(kind, near)` with `near` from `CamFeel.falloff`. Rows are
+  `Config.FEEL[kind] = [trauma, fov punch degrees]`; tuning is `SHAKE_DECAY` 1.6, `SHAKE_OFFSET`
+  0.2 blocks, `SHAKE_ROLL`, `SHAKE_HZ` 11, `FOV_PUNCH_BACK` 9, `FOV_PUNCH_NEAR` 0.35. The camera
+  adds `feel.offset()` / `roll()` after its own placing (not during hitstop) and sets
+  `cam.fov = _fov + feel.fov_add()`. `Config` keys `camera_shake` (0..`SHAKE_MAX_SETTING` 1.5) and
+  `reduced_motion` scale it; nothing reaches the rat, `Match` or the network. To give a new
+  effect camera feedback: add a row to `Config.FEEL` and a line in `_on_fx_body`. Test: `cam_feel`.
+- **Press buffer:** a dig / bonk press sets `_dig_buf = Config.ACTION_BUFFER` (0.12 s), which
+  counts as the button held, so a tap just before the swing is ready still lands.
+- **Diorama blur** (`scripts/ui/diorama_blur.gd`, `DioramaBlur`, a `CanvasLayer` on layer 0 under
+  the HUD's 1; `GameSession` adds it): the loading screen's shader with `Config.DIORAMA`'s gentler
+  numbers. Drawn only when `Config` key `diorama_blur` is on and the Graphics level's
+  `tilt_taps` is above 0 (Potato: 0).
 - **Coyote time:** `_coyote` is reset to `Config.COYOTE_TIME` (0.1 s) every step on the floor and
   counts down in the air. A press while it lasts (falling, no double jump used) is a ground jump.
 - **Jump buffer:** a press in the air that does nothing (no double jump left, no slam to start)
@@ -1921,8 +1969,13 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
   springs that follow their chalk paths, gizmo durability and the Grape Jam Jar, the sideways Pinwheel and
   Rulez (2.11c4). `a2-sauce` holds everything up to the Pinwheel change.
 - **`feat/steam-friends`** (cut from `a3-sauce` at `f1475eb`, 2026-12-17): Steam hosting for friends
-  and invites (2.13 "Steam friends"). Kept off `a3-sauce` until it has been tried on real Steam.
-- **`a1-sauce`** is the last fully playtested branch and is kept as it is (`Net.PROTOCOL` 25 since the 2026-12-13 feature pass). On 2026-12-12 `printer2` was merged in
+  and invites (2.13 "Steam friends"), brought up to date with `main` (2.4.1) on 2026-12-19. Kept off `main` until it has been tried on real Steam.
+- **`exp/papercraft-juice-pass`** (cut at `f1475eb`, 2026-12-18): the camera-feel pass (CamFeel,
+  the press buffer, Diorama blur). Not merged anywhere yet.
+- **`main` and `a1-sauce` were fast-forwarded to `a3-sauce` (`f1475eb`, version 2.4.0) on
+  2026-12-17 / 18** at the user's request; `a1-sauce` was `814111c` before. The notes below about
+  `a1-sauce` and `main` describe them before that.
+- **`a1-sauce`** was the last fully playtested branch and was kept as it was (`Net.PROTOCOL` 25 since the 2026-12-13 feature pass). On 2026-12-12 `printer2` was merged in
   (a fast-forward, so `a1-sauce` and `printer2` held the same commit at that point). It now has
   everything: `feat/capture-the-cheese` and `feat/cheese-express` (cut from
   `feat/paper-office-ui-theme` at `2f35e57`), `feat/menagerie-chalk-pathing` (chalk pathing,
@@ -1988,6 +2041,9 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
   - Rising loose cheese stops under a solid cell (`_step_pickups`).
   - Held cheese (`p.rig`) is skipped by cannons and blasts.
   - Every gizmo touch clears a skid (`CheeseExpress.touch` / `touch_belt`).
+  - Cheese never slides on ground (2026-12-19): in `_step_pickups`, `Match.is_cheese(kind)` on a
+    non-ice floor sets the grip to infinity (stops dead); a belt magnet or a fan stream
+    (`blown`) still sets the speed. Test `cheese_no_slide`.
   - An Express pickup with a fade running has a sixth snapshot field (`moon_idle`).
   - An Express cheese still for `EXPRESS_STALL` is `CheeseExpress.stalled`: bots stop guarding
     it and may carry it home.
@@ -2061,6 +2117,7 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 | **Shader compile probe** (`docs/PERF_AUDIT.md` §13): `-- --shader-probe` times each shader's first-draw compile (colour, shadow, lamp) and checks the shader cache; the terrain shader no longer takes derivatives inside per-pixel branches; loading stats on the real clock | `ShaderProbe`, `terrain.gdshader` (old copy in `assets/shaders/probe/`), `GameSession` "loading:" log lines, `VoxelWorld.pre_stats`; test `shader_probe` | (this commit) |
 | **Keep the look, cut the cost, commit 1** (`docs/PERF_AUDIT.md` §11): visual switches (Shift+F3) and the visual benchmark (`-- --bench`); flowers/tufts and backdrop trees batched into MultiMeshes (`PaperProps.card_batch`); terrain to 165 blocks; Papercraft shadows 2048 / 48; buried chunks cast no shadow; pooled, merged paper bursts. `a2-sauce` = the Before build | `VisualSwitches`, `VisualBench`, `VisualSwitchPanel`, `PaperProps`, `PaperBackdrop`, `VoxelWorld.lidded / set_terrain_far`, `MatchView._burst_one`; tests `visual_switches`, `render_budget` | `ff67e06` |
 | **Keep the look, cut the cost, commit 2** (`docs/PERF_AUDIT.md` §11): neighbours (corner shading, dug flag, cut-line bits, water banks) baked into the mesh, the 3D block-grid textures and their re-upload removed; one parallax step instead of a 10-step ray march; Papercraft detail and cut lines to 38 blocks; world rats cut from one shared sheet per class with team hue, Paper Stock and hat applied by the card shader | `ChunkMesher._face_key / _open_side`, `terrain.gdshader`, `terrain_lite.gdshader`, `paper_water.gdshader`, `VoxelWorld.mark_as_made`, `RatSprite.card_sheet / card_hat / _show_card`, `rat_rim.gdshader`; tests `terrain_baked_neighbours`, `rat_cards_shared` | (this commit) |
+| **Starter Island** (16th themed arena, `scripts/world/arenas/starter_island.gd`): a voxel island with an open crevice down to an abandoned mine, three bridges, a gated mini-base per team and four pre-built neutral gizmo lines (Mine Launcher, Home Express, Bridge Hop, Fan Lift) plus a two-spring climb. The lines are stamped in `build()` and again after `underground()`. `test_starter_island_lines` drops a cheese on each line for both teams and expects it to bank; `BW_ARENA=<id>` narrows the all-arena tests to one arena | (this commit) |
 | **The Showroom** (16th map): a flat, bright exhibition hall on each team's side with one of every block, the 36 paint colours, every gizmo (working: the teleporter pair, a cannon, crane and bulldozer per team, a launch bay for the Angle Spring, Desk Fan, Scissor Grabber and Sticky Hand; a Clothesline pinned between two posts along the hall's east edge, with steps up to a boarding platform), every tool, gear piece, carved prop and Menagerie machine, each under a paper label. `Showroom.exhibits()` is the one list the world builder, `MatchView._showroom()` (labels, tool / gear / machine models) and the test read; `Showroom.fixtures()` gives `Match._showroom_fixtures()` the siege machines and teleporter pairs a map can't hold in blocks | `scripts/world/arenas/showroom.gd`, `Arenas.LIST`, `Match._showroom_fixtures`, `MatchView._showroom`, test `showroom`, rig `tests/dev/showroom_shot.tscn` | (this commit) |
 | **Blade-Rat City** (15th arena): a night megacity of dark tenements, neon alleys, three tiers of skywalks, the open-sky Moon Cheese Drop Well with four exits, a level 3 x 3 cyber-sewer; four new cyber props (`vertical_neon_sign`, `cyber_spinner_car`, `noodle_kiosk_vending`, `ac_pipe_cluster`) and a cyber wing in the lobby gallery; night arenas (`Arenas.NIGHT`) | `scripts/world/arenas/blade_rat_city.gd`, `MicroProps.CYBER`, `MapGenerator.LOBBY_GALLERY`, `GameSession._night_look` | `a1-sauce` |
 | **Performance pass + hardened Potato** (`docs/PERF_AUDIT.md`): shadows off on particles, trails, smoke, tracers, crater bits and ping cards; omni lights fade out with distance; shared meshes and materials for smoke, chips, tracers, carried cheese and tinted FX; crumb trail walks only live crumbs; crystal lights re-sort only when a glow block changes; finished chunks are placed a few a frame; staggered machine re-routing and idle sentry scans. **Potato**: 0.75 render scale (HUD native), no sun shadows, depth fog and far plane at 85 blocks, no backdrop, blob shadows, particles at 25%, no star trails, MSAA off, remesh 4 / place 2. **F3 perf readout**; **sound caps** (0.05 s, 3 voices); mipmaps on prop cut-outs and the logo | `Graphics.PROFILES` (`fx`, `trails`, `render_scale`, `far`, `backdrop`, `blobs`, `remesh_*`), `BlobShadows`, `PerfReadout`, `Sfx.allowed`, `VoxelWorld._place_queue`, `GameSession.apply_graphics`; test `perf_levels` | (this commit) |

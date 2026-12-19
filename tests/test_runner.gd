@@ -20,7 +20,7 @@ const FAST: Array[String] = [
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
 	# pathing
-	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "steam_friends", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths", "steam_friends",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -55,7 +55,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "steam_friends", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "steam_friends", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "perf_levels",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -1221,7 +1221,7 @@ func test_angle_spring() -> void:
 				sl = sk.pos.x
 			if sl >= 0.0 and Vector3(sk.vel.x, 0, sk.vel.z).length() < 0.1:
 				break
-		check(sl > pad.x + 5.0 and sk.pos.x - sl < 1.6, "%s skids to a stop within a block and a half (%.2f)" % [kind, sk.pos.x - sl])
+		check(sl > pad.x + 5.0 and sk.pos.x - sl < 0.1, "%s stops where it lands: no skid (%.2f)" % [kind, sk.pos.x - sl])
 		m.pickups.erase(sk)
 	# loose cheese: thrown the same way, and it starts a Cheese Express run
 	var c := m.spawn_pickup("cheese", Vector3(pad) + Vector3(0.5, 1.6, 0.5), Vector3.ZERO)
@@ -1383,6 +1383,55 @@ func test_team_block_and_builder() -> void:
 	foe.scrap = gate_cost
 	check(m.try_buy(foe, "gate") == "" and foe.scrap == 0, "and can buy one with it")
 	check((b.cls["abilities"] as Array).size() == 1 and b.cls["abilities"][0][0] == "patch", "Builder keeps Patch; Team Block moved to the Q slot (no F ability)")
+	end(m)
+
+
+func test_cheese_no_slide() -> void:
+	## Cheese of every kind stops dead where it lands on ordinary ground:
+	## thrown at an angle, off an Angle Spring, off a plain spring's hop, off
+	## a Wall Spring's kick. On ice it still glides. Scrap keeps its old slide.
+	var m := new_match()
+	flat_arena(m, ARENA, 12)
+	var top := Vector3(ARENA) + Vector3(0.5, 0.15, 0.5)
+	for kind: String in ["cheese", MoonCheese.SIDE, MoonCheese.BIG]:
+		# thrown hard at an angle
+		var p := m.spawn_pickup(kind, top + Vector3(-6, 2.0, 0), Vector3(7, 3, 0))
+		p.lock_t = 99.0
+		var land := -999.0
+		for i in 240:
+			m.step(DT)
+			if land < -900.0 and p.vel.y == 0.0 and p.pos.y < top.y + 0.05:
+				land = p.pos.x
+		check(land > -900.0 and absf(p.pos.x - land) < 0.05 and Vector2(p.vel.x, p.vel.z).length() == 0.0, "%s thrown at an angle stops where it lands (%.2f after landing)" % [kind, p.pos.x - land])
+		m.pickups.erase(p)
+		# off an Angle Spring
+		var sp := ARENA + Vector3i(-8, -1, 3)
+		m.world.set_block(sp, Blocks.ASPRING_XP)
+		m.index_world()
+		var q := m.spawn_pickup(kind, Vector3(sp) + Vector3(0.5, 1.6, 0.5), Vector3.ZERO)
+		q.lock_t = 99.0
+		var ql := -999.0
+		for i in 400:
+			m.step(DT)
+			if i > 10 and ql < -900.0 and q.vel.y == 0.0 and q.pos.y < top.y + 0.05:
+				ql = q.pos.x
+		check(ql > sp.x + 5.0 and absf(q.pos.x - ql) < 0.05, "%s off an Angle Spring: no skid (%.2f)" % [kind, q.pos.x - ql])
+		m.pickups.erase(q)
+		m.world.set_block(sp, Blocks.STONE)
+		m.index_world()
+	# on ice it still glides
+	for dx in range(-6, 6):
+		m.world.set_block(ARENA + Vector3i(dx, -1, -4), Blocks.ICE)
+	var ic := m.spawn_pickup("cheese", top + Vector3(-6, 0.0, -4), Vector3(4, 0, 0))
+	ic.lock_t = 99.0
+	run(m, 1.0)
+	check(ic.pos.x - (top.x - 6.0) > 3.0 and ic.vel.x > 3.0, "on ice cheese still glides on (%.1f blocks, %.1f fast)" % [ic.pos.x - (top.x - 6.0), ic.vel.x])
+	m.pickups.erase(ic)
+	# scrap is not cheese: it still slides a little
+	var sc := m.spawn_pickup("scrap", top + Vector3(-6, 0.0, 4), Vector3(4, 0, 0))
+	sc.lock_t = 99.0
+	run(m, 1.0)
+	check(sc.pos.x - (top.x - 6.0) > 0.3, "scrap still slides a little (%.2f)" % (sc.pos.x - (top.x - 6.0)))
 	end(m)
 
 
@@ -1617,12 +1666,12 @@ func test_spring_sides_and_cheese() -> void:
 	# ...but one rolling into its side hops up onto it, as a rat steps up, and bounces
 	r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)   # (out of the way: no paws to catch it)
 	r.vel = Vector3.ZERO
-	var roll := m.spawn_pickup("cheese", Vector3(spring) + Vector3(0.5, 0.15, 2.2), Vector3(0, 0, -7.0))
+	var roll := m.spawn_pickup("cheese", Vector3(spring) + Vector3(0.5, 0.3, 2.2), Vector3(0, 1.5, -7.0))   # (tossed low: cheese doesn't roll along bare ground)
 	top = 0.0
 	for i in 60:
 		m.step(DT)
 		top = maxf(top, roll.pos.y)
-	check(top > float(spring.y) + 2.0, "a cheese rolling into a spring's side hops on and is bounced up (peak %.1f)" % (top - spring.y))
+	check(top > float(spring.y) + 2.0, "a cheese tossed into a spring's side hops on and is bounced up (peak %.1f)" % (top - spring.y))
 	m.pickups.erase(roll)
 	# conveyors carry loose cheese
 	var belt := ARENA + Vector3i(-4, -1, 4)
@@ -5999,6 +6048,25 @@ func test_anti_cheat_speed_budget() -> void:
 		why = ac.check_move(7, r, pos, clock[0])
 	check(why.begins_with("ran faster"), "twice the fastest sprint is caught (%s after %.1f s)" % [why, t])
 	check(t < 3.0, "within a few seconds (%.1f s)" % t)
+	# wearing a Paper Airplane or a jetpack is no licence to speed along the ground
+	for gear: String in ["glider", "jetpack"]:
+		r.position = home
+		r.vel = Vector3.ZERO
+		_ac_play(r, ac, clock, 1.0, func(_i: int) -> void: r.wish = Vector3.ZERO)   # (settle onto the floor)
+		r.gear = gear
+		ac.reset(7, r, clock[0])
+		clock[0] += 5000
+		pos = r.position
+		why = ""
+		t = 0.0
+		while why == "" and t < 4.0:
+			clock[0] += 33
+			t += 0.033
+			# (short dashes to and fro, so it stays over the arena floor)
+			pos += Vector3(fast * 0.033, 0, 0) if int(t * 10.0) % 2 == 0 else Vector3(-fast * 0.033, 0, 0)
+			why = ac.check_move(7, r, pos, clock[0])
+		check(why.begins_with("ran faster"), "a speed hack with a %s on is still caught on the ground (%s)" % [gear, why])
+	r.gear = ""
 	# the same speed right after the server pushed the rat (a bonk, a sneeze): let go
 	r.position = home
 	ac.reset(7, r, clock[0])
@@ -6191,6 +6259,10 @@ func test_sixteen_a_side() -> void:
 	check(absf(float(e[11]) - 1.5) < 0.03 and absf(float(e[12]) - 0.3) < 0.03 and int(e[13]) == 123456, "stun, knockback and machine")
 	check((int(e[4]) & 2) != 0 and (int(e[4]) & 16) != 0, "flags (on a ladder, a bot)")
 	check(NetCodec.decode_rats(PackedByteArray([1, 2, 3]), {}).is_empty(), "a malformed record list decodes to nothing")
+	# every class there is has a place on the wire (a class missing from the
+	# codec's list would silently arrive as a Digger)
+	for cls: String in ClassDefs.CLASSES.keys():
+		check(NetCodec.CLASSES.has(cls), "the wire format knows the class '%s'" % cls)
 	# snapshot size, and names only when they change
 	var ns := NetServer.new()
 	ns.m = m
@@ -11084,6 +11156,9 @@ var _arenas: Array[String] = []   # the arenas the all-arena tests run over (emp
 
 
 func _arena_ids() -> Array[String]:
+	if OS.get_environment("BW_ARENA") != "":      # (one arena: BW_ARENA=<id>)
+		var only: Array[String] = [OS.get_environment("BW_ARENA")]
+		return only
 	return _arenas if not _arenas.is_empty() else Arenas.core_ids()
 
 
@@ -11097,7 +11172,7 @@ func _arena_world(id: String, map_seed := 4242, mm := false, routes := false) ->
 func test_arenas_fair_and_connected() -> void:
 	var sx := VoxelWorld.SX
 	var sz := VoxelWorld.SZ
-	check(Arenas.core_ids().size() == 17, "fifteen themed arenas, the Showroom and the Prop Gallery (besides the map pack)")
+	check(Arenas.core_ids().size() == 18, "sixteen themed arenas, the Showroom and the Prop Gallery (besides the map pack)")
 	for id: String in _arena_ids():
 		var made := _arena_world(id)
 		var w: VoxelWorld = made[0]
@@ -11449,6 +11524,154 @@ func test_arenas_carriers_get_home() -> void:
 		print("    %s: carried home in %.0f s" % [id, t])
 		check(m.scores[0] > start and respawns[0] == 0, "%s: a bot carries cheese from the enemy's door home (%.0f s, %d respawns, at %s)" % [id, t, respawns[0], str(bot.position.floor())])
 		end(m)
+
+
+func _evict_bonk(m: Match, guard: Rat, thief: Rat) -> bool:
+	## One defender bonk on an intruder put back in the middle of the base.
+	var mid := MapGenerator.base_center(0)
+	thief.position = Vector3(mid.x + 1.0, MapGenerator.GROUND, mid.z)
+	thief.vel = Vector3.ZERO
+	thief.stun = 0.0 if thief.evict_t <= 0.0 else thief.stun
+	guard.position = Vector3(mid.x, MapGenerator.GROUND, mid.z)
+	guard.bonk_cd = 0.0
+	guard.stun = 0.0
+	return m.try_bonk(guard, thief)
+
+
+func test_base_eviction() -> void:
+	## Base Defense Bonk Eviction: four defender bonks on an intruder inside
+	## your base throw it out (dazed first, then home, empty-pawed); a rat
+	## holding cheese is never sent home with it; the count is forgotten a few
+	## seconds after it leaves; bonks outside the base don't count.
+	var m := new_match({"seed": 4242})
+	var guard := m.spawn_rat(0, "scout", false)
+	var thief := m.spawn_rat(1, "scout", false)
+	var own := MapGenerator.base_center(1)
+	for i in 3:
+		check(_evict_bonk(m, guard, thief), "bonk %d lands" % (i + 1))
+		check(thief.evict_hits == i + 1 and thief.evict_t == 0.0, "bonk %d: the count is %d (%d)" % [i + 1, i + 1, thief.evict_hits])
+	# the fourth, carrying cheese: the cheese is knocked loose, the count waits at 3
+	thief.carried = 1
+	var loose := m.pickups.size()
+	_evict_bonk(m, guard, thief)
+	check(thief.evict_hits == Config.EVICT_BONKS - 1 and thief.evict_t == 0.0, "holding cheese: not evicted, the count waits at 3 (%d)" % thief.evict_hits)
+	check(thief.carried == 0 and m.pickups.size() == loose + 1, "the cheese was knocked loose (%d carried, %d loose)" % [thief.carried, m.pickups.size() - loose])
+	# empty-pawed now: one more does it
+	_evict_bonk(m, guard, thief)
+	check(thief.evict_hits == Config.EVICT_BONKS and thief.evict_t > 0.0 and thief.stun > 0.0, "the next empty-pawed bonk evicts: dazed (hits %d, daze %.1f, stun %.1f)" % [thief.evict_hits, thief.evict_t, thief.stun])
+	var poofs := [0]
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		if kind == "respawn":
+			poofs[0] += 1)
+	run(m, Config.EVICT_DAZE - 0.3)
+	check(thief.evict_t > 0.0 and thief.stun > 0.0 and thief.position.distance_to(own) > 30.0, "still lying dazed near the base it raided (no instant trip home)")
+	check(not _evict_bonk(m, guard, thief) or thief.evict_hits == Config.EVICT_BONKS, "bonking a dazed rat changes nothing")
+	run(m, 0.6)
+	check(thief.evict_t == 0.0 and thief.evict_hits == 0 and m.in_base(thief), "then it is back at its own base, the count cleared (at %s)" % thief.position)
+	check(poofs[0] >= 2, "with a respawn poof where it lay and where it lands (%d)" % poofs[0])
+	# the count is forgotten a few seconds after the intruder leaves
+	_evict_bonk(m, guard, thief)
+	_evict_bonk(m, guard, thief)
+	check(thief.evict_hits == 2, "two fresh bonks (%d)" % thief.evict_hits)
+	thief.position = Vector3(40, MapGenerator.GROUND + 20, 40)
+	thief.stun = 0.0
+	run(m, Config.EVICT_RESET * 0.5)
+	thief.position = Vector3(40, MapGenerator.GROUND + 20, 40)
+	check(thief.evict_hits == 2, "half the reset time outside: still counted")
+	run(m, Config.EVICT_RESET * 0.5 + 0.2)
+	check(thief.evict_hits == 0, "a few seconds outside the base: forgotten (%d)" % thief.evict_hits)
+	# a bonk outside the base is just a bonk
+	thief.position = Vector3(40, MapGenerator.GROUND + 20, 40)
+	guard.position = thief.position + Vector3(1, 0, 0)
+	guard.bonk_cd = 0.0
+	thief.stun = 0.0
+	check(m.try_bonk(guard, thief) and thief.evict_hits == 0, "a bonk away from the base doesn't count")
+	# an intruder bonking a defender in the defender's base: nothing either
+	var mid := MapGenerator.base_center(0)
+	thief.position = Vector3(mid.x + 1.0, MapGenerator.GROUND, mid.z)
+	guard.position = Vector3(mid.x, MapGenerator.GROUND, mid.z)
+	thief.bonk_cd = 0.0
+	thief.stun = 0.0
+	guard.stun = 0.0
+	m.try_bonk(thief, guard)
+	check(guard.evict_hits == 0, "a defender bonked at home is not an intruder")
+	end(m)
+	# Scrap Race: unbanked scrap is dropped before the rat is thrown out
+	var s := new_match({"seed": 4242, "mode": "scrap"})
+	check(s.scrap_race, "a Scrap Race match")
+	var g2 := s.spawn_rat(0, "scout", false)
+	var t2 := s.spawn_rat(1, "scout", false)
+	t2.evict_hits = Config.EVICT_BONKS - 1
+	t2.scrap = 9
+	t2.scrap_held = 9
+	_evict_bonk(s, g2, t2)
+	check(t2.evict_t > 0.0 and t2.scrap_held == 0, "Scrap Race: evicted with its unbanked scrap left behind (%d held)" % t2.scrap_held)
+	end(s)
+	# the pips over the intruder, and the count on the wire
+	# the intruder's own HUD: the ID card's knock marks (the Menagerie's) count them
+	var hm := new_match({"seed": 4242})
+	var me := hm.spawn_rat(1, "scout", false)
+	var hud := Hud.new()
+	hud.m = hm
+	hud.rat = me
+	check(hud.knock_marks() == 0, "no count: no marks filled")
+	me.evict_hits = 2
+	check(hud.knock_marks() == 2, "two base-defense bonks: two of the card's knock marks (%d)" % hud.knock_marks())
+	me.mm_hits = 3
+	check(hud.knock_marks() == 2, "(machine hits are the Menagerie's own count)")
+	hud.free()
+	end(hm)
+	var mm := new_match({"seed": 4242, "mode": "menagerie"})
+	var colonist := mm.spawn_rat(0, "scout", false)
+	var hud2 := Hud.new()
+	hud2.m = mm
+	hud2.rat = colonist
+	colonist.mm_hits = 3
+	check(mm.menagerie.on and hud2.knock_marks() == 3, "the Menagerie still shows its machine hits there")
+	hud2.free()
+	end(mm)
+	check(RatSprite.pip_texture(2) != RatSprite.pip_texture(3) and RatSprite.pip_texture(1).get_width() == Config.EVICT_BONKS * 12 + 2, "a pip strip for each count")
+	check(Net.PROTOCOL >= 38, "the protocol was bumped for the new snapshot field")
+
+
+func test_starter_island_lines() -> void:
+	## Starter Island's pre-built gizmo lines each carry a real loose cheese
+	## home with nobody touching it, for both teams (the map is a half turn of
+	## itself), and the springs in the crevice lift a rat out.
+	var f := MapGenerator.GROUND
+	var lines := {
+		"Mine Launcher + Home Express": Vector3(63.5, f - 6.5, 57.5),
+		"Bridge Hop": Vector3(56.5, f + 0.6, 63.5),
+		"Fan Lift": Vector3(62.5, f - 5.5, 68.5),
+	}
+	for team in 2:
+		for title: String in lines:
+			var m := new_match({"arena": "starter_island", "seed": 4242})
+			var from: Vector3 = lines[title]
+			if team == 1:
+				from = Vector3(128.0 - from.x, from.y, 128.0 - from.z)
+			var p := m.spawn_pickup("cheese", from, Vector3.ZERO)
+			var start := m.scores[team]
+			var t := 0.0
+			var trace := ""
+			while t < 90.0 and m.scores[team] == start:
+				m.step(DT)
+				t += DT
+				if int(roundf(t / DT)) % 180 == 0:
+					trace += " %s" % str(p.pos.snapped(Vector3.ONE * 0.1))
+			check(m.scores[team] > start, "team %d, %s: the cheese banks itself (%.0f s;%s)" % [team, title, t, trace])
+			end(m)
+	var m2 := new_match({"arena": "starter_island", "seed": 4242})
+	var rat := m2.spawn_rat(0, "scout", false)
+	rat.position = Vector3(63.0, f - 8.0, 54.5)
+	rat.vel = Vector3.ZERO
+	var top := 0.0
+	for i in 600:               # (just holding "toward the wall": spring, step, spring, rim)
+		rat.wish = Vector3(-1, 0, 0) if rat.position.x > 56.0 else Vector3.ZERO
+		m2.step(DT)
+		top = maxf(top, rat.position.y)
+	check(rat.position.y >= f - 0.1 and rat.position.x < 58.0, "the two springs lift a rat from the crevice floor to the rim (at %s, top %.1f)" % [rat.position, top])
+	end(m2)
 
 
 func test_pack_props() -> void:
@@ -13134,7 +13357,7 @@ func test_moon_springs_belts_ice() -> void:
 	# flying into a wall spring: the same kick as lying beside it (throws are fixed)
 	p = rest.call(ws + Vector3i(3, 0, 0))
 	p.pos.y += 0.4
-	p.vel = Vector3(-8.0, 0, 0)
+	p.vel = Vector3(-8.0, 3.0, 0)   # (thrown through the air: on the ground cheese stops where it lands)
 	var back := 0.0
 	for i in int(0.5 / DT):
 		m.step(DT)
@@ -13209,7 +13432,7 @@ func test_moon_springs_belts_ice() -> void:
 		m.step(DT)
 		check(q.vel.x > Config.WALL_SPRING_SPEED * 0.9 and q.vel.y > 3.0, "%s: a wall spring beside it bats it away (%.1f)" % [kind, q.vel.x])
 		m.pickups.erase(q)
-		q = m.spawn_pickup(kind, Vector3(ws + Vector3i(3, 0, 0)) + Vector3(0.5, 0.55, 0.5), Vector3(-8.0, 0, 0))
+		q = m.spawn_pickup(kind, Vector3(ws + Vector3i(3, 0, 0)) + Vector3(0.5, 0.55, 0.5), Vector3(-8.0, 3.0, 0))
 		var b := 0.0
 		for i in int(0.5 / DT):
 			m.step(DT)
@@ -15780,7 +16003,7 @@ func test_skid_ends_at_the_next_gizmo() -> void:
 	var b := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-7.5, 0.3, 3.5), Vector3.ZERO)
 	b.skid = true
 	run(m, 4.0)
-	check(a.pos.x > float(ARENA.x) - 3.5, "a belt rolls cheese off its end with its speed (%.1f past the belt)" % (a.pos.x - (ARENA.x - 4.0)))
+	check(a.pos.x > float(ARENA.x) - 4.0, "a belt rolls cheese off its end, where it stops (cheese doesn't slide on ground) (%.1f past the belt)" % (a.pos.x - (ARENA.x - 4.0)))
 	check(absf(a.pos.x - b.pos.x) < 0.1 and not b.skid, "cheese that came off an Angle Spring earlier rolls just as far (%.2f against %.2f)" % [b.pos.x - (ARENA.x - 4.0), a.pos.x - (ARENA.x - 4.0)])
 	# every other gizmo ends the throw too
 	var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(6.5, 0.3, -6.5), Vector3.ZERO)
@@ -16020,8 +16243,9 @@ func test_same_gizmo_physics() -> void:
 	var cr: Vector3 = loose_rest.call("cheese", top + Vector3(0, 0.1, 0), Vector3(0, -1, 0))
 	var mr: Vector3 = loose_rest.call(MoonCheese.SIDE, top + Vector3(0, 0.1, 0), Vector3(0, -1, 0))
 	check(rr.x > pad.x + 4.0, "an Angle Spring throws a rat out its way (%.1f blocks)" % (rr.x - pad.x))
-	check(flat.call(ar, rr) < 0.8 and flat.call(cr, rr) < 0.8 and flat.call(mr, rr) < 0.8,
-		"a machine, a cheese and a Moon Cheese land with it (%.2f, %.2f, %.2f off)" % [flat.call(ar, rr), flat.call(cr, rr), flat.call(mr, rr)])
+	# (rats and machines skid up to a block and a half after landing; cheese stops where it lands)
+	check(flat.call(ar, rr) < 0.8 and flat.call(cr, rr) < 1.6 and flat.call(mr, rr) < 1.6 and cr.x <= rr.x + 0.1 and mr.x <= rr.x + 0.1,
+		"a machine lands with it, a cheese and a Moon Cheese where it touched down (%.2f, %.2f, %.2f off)" % [flat.call(ar, rr), flat.call(cr, rr), flat.call(mr, rr)])
 	m.world.set_block(pad, Blocks.AIR)
 	# a plain spring: the same height of bounce
 	var sp := ARENA + Vector3i(-2, 0, 6)
@@ -16380,6 +16604,168 @@ func test_gizmo_paths_toggle() -> void:
 	remove_child(cam)
 	cam.free()
 	Config.set_value("gizmo_paths", keep)
+	end(m)
+
+
+func test_hover_ghost() -> void:
+	## With a gizmo in hand, the aim shows that gizmo's own model, see-through,
+	## in the cell a right click would fill and turned the way it would face
+	## (not a big box): swing the crosshair to another edge and it turns. It
+	## goes red where it can't be built, and it is gone once a ghost is pinned
+	## or another pocket is in hand. Nothing is built or spent by looking.
+	var m := new_match()
+	flat_arena(m, ARENA, 12)
+	var r := arena_rat(m, 0, "digger", Vector3(-3, 0, 0))
+	r.gadgets["aspring"] = 3
+	r.gadgets["conveyor"] = 3
+	r.gadgets["ladder"] = 3
+	r.gadgets["grabber"] = 2
+	run(m, 0.3)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	ctl._auto_fill()
+	var view := GizmoArcView.new()
+	view.m = m
+	add_child(view)
+	var take := func(g: String) -> bool:
+		ctl.pick_pocket(3)
+		for i in 40:
+			if ctl.current() == g:
+				return true
+			ctl.flip(1)
+		return false
+	var floor_cell := ARENA + Vector3i(0, -1, 0)
+	var look := func(at: Vector3) -> void:
+		ctl.aim = {"cell": floor_cell, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(floor_cell) + at}
+		ctl._update_tool_visuals()
+	check(take.call("aspring"), "an Angle Spring in hand")
+	look.call(Vector3(0.85, 1.0, 0.5))
+	var h: Dictionary = GizmoArcView.hover
+	check(not h.is_empty() and Vector3i(h["cell"]) == ARENA and int(h["block"]) == Blocks.ASPRING_XP and bool(h["ok"]),
+		"aiming near the +X edge: a ghost Angle Spring in the cell above, facing +X")
+	look.call(Vector3(0.5, 1.0, 0.85))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZP, "swing to the +Z edge and it turns to +Z")
+	look.call(Vector3(0.15, 1.0, 0.5))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XN, "the -X edge: -X")
+	look.call(Vector3(0.5, 1.0, 0.15))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZN, "the -Z edge: -Z")
+	check(m.world.get_cell(ARENA) == Blocks.AIR and int(r.gadgets["aspring"]) == 3, "looking builds nothing and spends nothing")
+	# the view draws the gizmo's own model there, not a block-sized box
+	view._process(0.016)
+	var mi := view._hover_gizmo
+	check(mi.visible and mi.mesh == GizmoArcView.ghost_mesh(Blocks.ASPRING_ZN), "the view shows that gizmo's model")
+	check(mi.position.is_equal_approx(Vector3(ARENA) + Vector3(0.5, 0.0, 0.5)), "in the cell it would fill")
+	var mat := mi.material_override as StandardMaterial3D
+	check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and absf(mat.albedo_color.a - Config.GHOST_HOVER_ALPHA) < 0.01
+		and not mat.no_depth_test, "see-through, and hidden behind terrain in front of it")
+	check(GizmoArcView.ghost_mesh(Blocks.ASPRING_XP).get_aabb() != GizmoArcView.ghost_mesh(Blocks.ASPRING_ZP).get_aabb()
+		or GizmoArcView.ghost_mesh(Blocks.ASPRING_XP) != GizmoArcView.ghost_mesh(Blocks.ASPRING_ZP), "each facing has its own turned model")
+	# a conveyor: a thin belt with an arrow, not a full block
+	check(take.call("conveyor"), "a Conveyor in hand")
+	look.call(Vector3(0.85, 1.0, 0.5))
+	check(Blocks.is_conveyor(int(GizmoArcView.hover["block"])) and Blocks.conveyor_dir(int(GizmoArcView.hover["block"])) == Vector3(1, 0, 0),
+		"a ghost belt running toward the bright edge")
+	var belt := GizmoArcView.ghost_mesh(Blocks.CONV_XP).get_aabb()
+	check(belt.size.y < 0.4 and belt.size.x > 0.9, "the belt ghost is a thin strip (%.2f high)" % belt.size.y)
+	var bx := GizmoArcView.ghost_mesh(Blocks.CONV_XP).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var bz := GizmoArcView.ghost_mesh(Blocks.CONV_ZN).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	check(bx != bz, "and its arrow points the way it runs")
+	# a ladder: rails and rungs; aimed at a ladder it joins the stack
+	check(take.call("ladder"), "a Ladder in hand")
+	look.call(Vector3(0.5, 1.0, 0.5))
+	check(int(GizmoArcView.hover["block"]) == Blocks.LADDER and GizmoArcView.ghost_mesh(Blocks.LADDER).get_faces().size() > 36 * 3,
+		"a ghost ladder with rails and rungs")
+	m.world.set_block(ARENA, Blocks.LADDER)
+	ctl.aim = {"cell": ARENA, "normal": Vector3i(-1, 0, 0), "id": Blocks.LADDER, "point": Vector3(ARENA) + Vector3(0.0, 0.8, 0.5)}
+	ctl._update_tool_visuals()
+	check(Vector3i(GizmoArcView.hover["cell"]) == ARENA + Vector3i(0, 1, 0), "aimed at a ladder's top half: the ghost sits on top of the stack")
+	m.world.set_block(ARENA, Blocks.AIR)
+	# sentries and siege machines: their own models, not a block-sized box
+	var block_box := AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
+	var seen: Array = []
+	for id: int in [Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE, Blocks.SENTRY_STAPLER, Blocks.CANNON, Blocks.CRANE, Blocks.DOZER, Blocks.PIT_BLUE]:
+		var gm := GizmoArcView.ghost_mesh(id)
+		var faces := gm.get_faces().size() / 3
+		check(faces > 12 and not gm.get_aabb().is_equal_approx(block_box), "%s has a ghost model of its own (%d triangles)" % [Blocks.block_name(id), faces])
+		var verts := gm.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		check(not seen.has(verts), "(and it differs from the others)")
+		seen.append(verts)
+	check(GizmoArcView.ghost_mesh(Blocks.CRANE).get_aabb().size.y > 2.0, "the crane ghost stands as tall as its mast")
+	var blue := GizmoArcView.ghost_mesh(Blocks.CANNON, 0).surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray
+	var red := GizmoArcView.ghost_mesh(Blocks.CANNON, 1).surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray
+	check(blue != red, "a siege machine's ghost wears your team's colour")
+	# a machine's turning part (turret, jib, dozer body and blade) faces the way you look
+	for id: int in [Blocks.CANNON, Blocks.CRANE, Blocks.DOZER]:
+		check(GizmoArcView.ghost_top(id).get_faces().size() > 36, "%s: its turning part is a ghost of its own" % Blocks.block_name(id))
+	r.gadgets["dozer"] = 1
+	r.gadgets["cannon"] = 1
+	if take.call("dozer"):
+		ctl.yaw = 1.2
+		look.call(Vector3(0.5, 1.0, 0.5))
+		check(int(GizmoArcView.hover["block"]) == Blocks.DOZER and absf(float(GizmoArcView.hover["yaw"]) - PI / 2.0) < 0.001,
+			"a ghost bulldozer squares up to the nearest grid side of your view")
+		view._process(0.016)
+		check(view._hover_top.visible and absf(view._hover_top.rotation.y - PI / 2.0) < 0.001
+			and view._hover_top.position.is_equal_approx(Vector3(ARENA) + Vector3(0.5, 0.0, 0.5)), "and the view turns its body and blade that way")
+		var sm := SiegeSystem.Machine.new()
+		sm.yaw = float(GizmoArcView.hover["yaw"])
+		var f := SiegeSystem.facing(sm)
+		var blade_way: Vector3 = view._hover_top.basis * Vector3(0, 0, -1)
+		check(blade_way.dot(Vector3(f)) > 0.99, "the ghost blade points where the built bulldozer's will")
+	else:
+		check(false, "a Bulldozer in hand")
+	if take.call("cannon"):
+		ctl.yaw = 0.7
+		look.call(Vector3(0.5, 1.0, 0.5))
+		view._process(0.016)
+		check(absf(view._hover_top.rotation.y - 0.7) < 0.001 and view._hover_top.position.is_equal_approx(Vector3(ARENA) + Vector3(0.5, 0.46, 0.5)),
+			"a ghost cannon's barrel follows your view, on its deck")
+	else:
+		check(false, "a Scrap Cannon in hand")
+	ctl.yaw = 0.0
+	check(take.call("aspring"), "back to the Angle Spring")
+	look.call(Vector3(0.5, 1.0, 0.15))
+	view._process(0.016)
+	check(not view._hover_top.visible, "an ordinary gizmo has no turning part")
+	check(GizmoArcView.ghost_mesh(Blocks.SPRING, 1) == GizmoArcView.ghost_mesh(Blocks.SPRING, 0), "(other gizmos share one mesh for both teams)")
+	# where it can't be built it turns red: inside a base
+	var base_cell := Vector3i(MapGenerator.base_zone(0).get_center())
+	base_cell.y = int(MapGenerator.base_zone(0).position.y)
+	check(take.call("aspring"), "the Angle Spring again")
+	r.position = Vector3(base_cell) + Vector3(1.5, 0.0, 0.5)
+	m.world.set_block(base_cell, Blocks.AIR)
+	ctl.aim = {"cell": base_cell + Vector3i(0, -1, 0), "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(base_cell) + Vector3(0.85, 0.0, 0.5)}
+	ctl._update_tool_visuals()
+	check(not GizmoArcView.hover.is_empty() and not bool(GizmoArcView.hover["ok"]), "inside a base the ghost is marked as not buildable")
+	view._process(0.016)
+	check((mi.material_override as StandardMaterial3D).albedo_color.g < 0.7, "and drawn red")
+	r.position = Vector3(ARENA) + Vector3(-2.5, 0, 0.5)
+	# a grabber with nowhere to put cheese down
+	check(take.call("grabber"), "a Scissor Grabber in hand")
+	look.call(Vector3(0.85, 1.0, 0.5))
+	check(Blocks.is_grabber(int(GizmoArcView.hover["block"])) and bool(GizmoArcView.hover["ok"]), "a ghost grabber, fine on open floor")
+	check(RubeView.aim_preview.get("kind", "") == "grabber", "(its drop tile is still worked out)")
+	# pinned: the pinned ghost takes over; another pocket: nothing
+	check(take.call("aspring"), "the Angle Spring once more")
+	look.call(Vector3(0.85, 1.0, 0.5))
+	ctl._primary_press()
+	ctl._update_tool_visuals()
+	check(not ctl.pin.is_empty() and GizmoArcView.hover.is_empty(), "with a ghost pinned there is no second hover ghost")
+	ctl.clear_pin()
+	ctl.pick_pocket(0)
+	look.call(Vector3(0.85, 1.0, 0.5))
+	check(GizmoArcView.hover.is_empty(), "no gizmo in hand, no ghost")
+	view._process(0.016)
+	check(not mi.visible, "and the view hides it")
+	GizmoArcView.hover = {}
+	GizmoArcView.preview = {}
+	RubeView.aim_preview = {}
+	remove_child(view)
+	view.free()
+	remove_child(ctl)
+	ctl.free()
 	end(m)
 
 
@@ -16806,6 +17192,117 @@ func test_steam_friends() -> void:
 	SteamLink.stop()
 	Config.set_value("host_steam", keep_steam)
 	check(not SteamLink.on and SteamLink.api == null, "and Steam is put away again")
+
+
+func test_cam_feel() -> void:
+	## Camera feedback (CamFeel): trauma adds up and drains, the shake drawn is
+	## trauma squared times the player's Camera shake setting, a punch widens
+	## the view and eases back, and Reduced motion or 0% switches it all off.
+	## Also the dig / bonk press buffer and the in-match Diorama blur's rules.
+	var keep_shake: float = Config.get_value("camera_shake")
+	var keep_motion: bool = Config.get_value("reduced_motion")
+	var keep_blur: bool = Config.get_value("diorama_blur")
+	var keep_gfx: String = Config.get_value("graphics")
+	Config.set_value("camera_shake", 1.0)
+	Config.set_value("reduced_motion", false)
+	var f := CamFeel.new()
+	check(f.shake() == 0.0 and f.offset() == Vector3.ZERO and f.roll() == 0.0 and f.fov_add() == 0.0, "at rest the view is still")
+	f.add(0.5)
+	check(is_equal_approx(f.shake(), 0.25), "the shake drawn is trauma squared (%.3f)" % f.shake())
+	f.add(0.3)
+	f.add(5.0)
+	check(is_equal_approx(f.trauma, 1.0), "trauma adds up and stops at 1")
+	var far := 0.0
+	var jump := 0.0
+	var last := f.offset()
+	for i in 20:
+		f.step(1.0 / 240.0)
+		var o := f.offset()
+		far = maxf(far, o.length())
+		jump = maxf(jump, o.distance_to(last))
+		last = o
+	check(far > 0.02 and far <= Config.SHAKE_OFFSET * 1.5 + 0.001, "it moves the camera, never past its reach (%.3f of %.2f)" % [far, Config.SHAKE_OFFSET])
+	check(jump < far * 0.5, "smoothly: no jump from one frame to the next (%.3f)" % jump)
+	var t := 0.0
+	while f.trauma > 0.0 and t < 5.0:
+		f.step(DT)
+		t += DT
+	check(absf(t - 1.0 / Config.SHAKE_DECAY) < 0.2 and f.offset() == Vector3.ZERO, "and drains away in %.2f s" % t)
+	f.punch(6.0)
+	f.punch(2.0)
+	check(is_equal_approx(f.fov_add(), 6.0), "a punch widens the view (the biggest one counts)")
+	f.step(0.1)
+	var after := f.fov_add()
+	f.step(0.1)
+	check(after < 6.0 * 0.5 and f.fov_add() < after, "and eases back, fastest at first (%.2f, then %.2f)" % [after, f.fov_add()])
+	for i in 120:
+		f.step(DT)
+	check(f.fov_add() == 0.0, "all the way")
+	check(is_equal_approx(CamFeel.falloff(0.0, 10.0), 1.0) and is_equal_approx(CamFeel.falloff(5.0, 10.0), 0.5) and CamFeel.falloff(12.0, 10.0) == 0.0, "nearer effects count for more")
+	f.feel("boom", 1.0)
+	check(is_equal_approx(f.trauma, float(Config.FEEL["boom"][0])) and is_equal_approx(f.fov_kick, float(Config.FEEL["boom"][1])), "a blast on top of you: its full row of Config.FEEL")
+	var g := CamFeel.new()
+	g.feel("boom", 0.2)
+	check(g.trauma > 0.0 and g.fov_kick == 0.0, "a far one shakes a little and doesn't punch")
+	g.feel("no_such_effect")
+	g.feel("boom", 0.0)
+	check(is_equal_approx(g.trauma, float(Config.FEEL["boom"][0]) * 0.2), "an effect with no row, or out of reach, does nothing")
+	for kind: String in ["boom", "cat_slam", "impact", "thud", "hit", "pound", "sneezed", "vault_save", "clip_snap"]:
+		var row: Array = Config.FEEL.get(kind, [])
+		check(row.size() == 2 and float(row[0]) >= 0.0 and float(row[0]) <= 1.0 and float(row[1]) >= 0.0 and float(row[1]) <= 8.0, "%s has a row within bounds" % kind)
+	# the player's setting
+	Config.set_value("camera_shake", 0.5)
+	check(is_equal_approx(f.shake(), 0.5 * f.trauma * f.trauma) and is_equal_approx(f.fov_add(), 0.5 * f.fov_kick), "Camera shake 50%: half of everything")
+	Config.set_value("camera_shake", 0.0)
+	check(f.shake() == 0.0 and f.offset() == Vector3.ZERO and f.fov_add() == 0.0, "0%: none")
+	Config.set_value("camera_shake", 9.0)
+	check(is_equal_approx(CamFeel.amount(), Config.SHAKE_MAX_SETTING), "never more than the slider's top")
+	Config.set_value("reduced_motion", true)
+	check(CamFeel.amount() == 0.0 and f.offset() == Vector3.ZERO and f.fov_add() == 0.0, "Reduced motion switches it off")
+	Config.set_value("reduced_motion", false)
+	Config.set_value("camera_shake", 1.0)
+	check(SettingsPanel.shown_value("camera_shake", 1.25) == "125%", "the slider reads as a percentage")
+	# the screen of a player near a blast, and the press buffer
+	var m := new_match()
+	var r := m.spawn_rat(0, "digger", false)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	var base := ctl.cam.fov
+	ctl._on_fx("boom", r.position + Vector3(1, 0, 0), 2.0)
+	check(ctl.feel.trauma > 0.5 and ctl.feel.fov_kick > 0.0, "a blast beside you shakes and punches your view")
+	ctl._on_fx("boom", r.position + Vector3(60, 0, 0), 2.0)
+	var had := ctl.feel.trauma
+	var still := r.vel
+	ctl._on_fx("bonk", r.position + Vector3(30, 0, 0), null)
+	check(is_equal_approx(ctl.feel.trauma, had), "a far blast and someone else's bonk add nothing")
+	check(m.rats.has(r) and r.vel == still and not m.over, "none of it touches the rat or the match")
+	check(is_equal_approx(ctl._fov, base), "your own field of view is kept to return to")
+	check(Config.ACTION_BUFFER > 0.05 and Config.ACTION_BUFFER <= 0.2 and ctl._dig_buf == 0.0, "a dig / bonk press is held for %.0f ms" % (Config.ACTION_BUFFER * 1000.0))
+	remove_child(ctl)
+	ctl.free()
+	end(m)
+	# the in-match tilt-shift: off unless asked for, never on Potato
+	Config.set_value("diorama_blur", false)
+	Config.set_value("graphics", "high")
+	check(not DioramaBlur.wanted(), "Diorama blur is off unless the player asks")
+	Config.set_value("diorama_blur", true)
+	check(DioramaBlur.wanted() and DioramaBlur.taps() == 9, "on Papercraft it runs its 9-tap pass")
+	var blur := DioramaBlur.new()
+	add_child(blur)
+	var hud_layer := Hud.new()
+	check(blur.layer < hud_layer.layer and blur.visible, "and sits under the HUD's layer, so the HUD stays sharp")
+	hud_layer.free()
+	Config.set_value("graphics", "low")
+	blur._process(DT)
+	check(not DioramaBlur.wanted() and not blur.visible, "Potato never draws it, even switched on")
+	remove_child(blur)
+	blur.free()
+	Config.set_value("graphics", keep_gfx)
+	Config.set_value("diorama_blur", keep_blur)
+	Config.set_value("camera_shake", keep_shake)
+	Config.set_value("reduced_motion", keep_motion)
 
 
 func test_score_roll() -> void:
@@ -17427,8 +17924,10 @@ func test_gizmo_durability_and_refund() -> void:
 	# the other team digs it out: 12 digs, the builder is refunded, the note and the till
 	r.scrap = 0
 	foe.scrap = 0
+	var foe_had := int(foe.gadgets.get("spring", 0))
 	var n := int(digs.call(foe))
 	check(n == 12 and m.world.get_cell(cell) == Blocks.AIR, "an enemy rat needs 12 digs (%d)" % n)
+	check(int(foe.gadgets.get("spring", 0)) == foe_had, "the breaker does not also pocket the gizmo (one payout a break)")
 	check(r.scrap == price and foe.scrap == 0 and seen.has("refund"), "its builder gets the whole price back (%d of %d)" % [r.scrap, price])
 	check(notes.any(func(e: Array) -> bool: return int(e[0]) == r.id and String(e[1]) == "+%d SCRAP REFUNDED (GIZMO BROKEN)" % price),
 		"and is told so, on their own hand note: %s" % str(notes))
@@ -18340,13 +18839,15 @@ func test_pinwheel_splits() -> void:
 			and Blocks.pinwheel_way(int(e[1]), true) == -(e[2] as Vector3) and int(Blocks.HITS[int(e[1])]) == int(Blocks.HITS[Blocks.PINWHEEL])
 			and Blocks.drop(int(e[1])) == "item:pinwheel", "facing %s: left is %s, right the other way" % [str(e[0]), str(e[2])])
 	r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)
-	# cheese rolling in along the way it faces: left (-Z), right (+Z), left
+	# cheese fed in by a belt along the way it faces: left (-Z), right (+Z), left
+	# (a belt, since cheese doesn't roll along bare ground)
+	m.world.set_block(ARENA + Vector3i(-1, 0, 0), Blocks.CONV_XP)
 	var sides: Array = []
 	for n in 3:
-		var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-0.4, 0.15, 0.5), Vector3(3.0, 0, 0))
+		var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-0.4, 0.3, 0.5), Vector3(3.0, 0, 0))
 		run(m, 1.2)
 		var dz := c.pos.z - (ARENA.z + 0.5)
-		check(absf(dz) > 1.0 and absf(c.pos.x - (ARENA.x + 0.5)) < 0.6, "cheese %d is carried out of a side (%.2f across, %.2f along)" % [n + 1, dz, c.pos.x - (ARENA.x + 0.5)])
+		check(absf(dz) > 0.5 and absf(c.pos.x - (ARENA.x + 0.5)) < 0.6, "cheese %d is carried out of a side (where it stops: cheese doesn't slide on ground) (%.2f across, %.2f along)" % [n + 1, dz, c.pos.x - (ARENA.x + 0.5)])
 		sides.append(signf(dz))
 		m.pickups.erase(c)
 	check(sides == [-1.0, 1.0, -1.0], "left of the way it faces, then right, then left (%s)" % str(sides))
@@ -18362,7 +18863,7 @@ func test_pinwheel_splits() -> void:
 	# Moon Cheese the same
 	var moon := m.spawn_pickup(MoonCheese.SIDE, Vector3(ARENA) + Vector3(0.5, 0.6, 0.5), Vector3.ZERO)
 	run(m, 0.8)
-	check(moon.pos.z - (ARENA.z + 0.5) < -0.8, "a Moon Cheese is carried off to the left (%.2f)" % (moon.pos.z - (ARENA.z + 0.5)))
+	check(moon.pos.z - (ARENA.z + 0.5) < -0.5, "a Moon Cheese is carried off to the left, stopping just past the side (%.2f)" % (moon.pos.z - (ARENA.z + 0.5)))
 	m.pickups.erase(moon)
 	# a rat landing on it is carried like on a belt: right, then (a new visit) left
 	var rides: Array = []
