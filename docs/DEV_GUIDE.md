@@ -292,6 +292,16 @@ OUT=/tmp/shots xvfb-run -a -s "-screen 0 1280x720x24" \
   godot --rendering-driver opengl3 --path . res://tests/dev/guide_shots.tscn
 ```
 
+**Shader Zoo** (`scenes/dev/shader_zoo.tscn`, not in `tests/dev/` so it can be opened from the
+editor's scene list; it is still a dev scene and no map loads it): five papercraft looks side by
+side on a crate, a rat standee and the spring gizmo. 1 matte cardboard with a warm rim, 2 a
+corrugated cut edge, 3 a Bayer 4x4 dither fade (an alpha scissor, no blending), 4 the game's
+tilt-shift pass on a `CanvasLayer` under the UI, 5 the house `PaperKit` card for reference.
+Keys 1-5 / 0 / Tab pick a look, T the tilt-shift, P a Potato preview (the pass is never drawn on
+Potato), R spin; the picked look's uniforms are sliders. The three new shaders live in
+`assets/shaders/zoo/` and nothing in a match uses them yet. `OUT=<dir>` saves `zoo_all.png` and
+`zoo_1.png` ... `zoo_5.png` and quits. A sheet of them: `docs/img/shader_zoo.jpg`.
+
 `guide_shots` writes PNGs named `01_hud` ... `13_paper_stocks`; `docs/img/controls/` holds JPGs
 with the same names (the conversion step is not scripted in the repo). Rerun it whenever the HUD
 or menus change, and refresh `docs/CONTROLS.md`.

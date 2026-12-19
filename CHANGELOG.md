@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Shader Zoo (branch `exp/papercraft-shader-zoo`, 2026-12-19)
+
+- **A dev scene for comparing looks**, `scenes/dev/shader_zoo.tscn`: matte cardboard with a warm
+  rim, a corrugated cut edge, a Bayer 4x4 dither fade, the tilt-shift pass and the house card,
+  side by side with sliders for their uniforms. Three new shaders in `assets/shaders/zoo/`;
+  no map or match uses them yet. See `docs/DEV_GUIDE.md` section 1.8.
+
 ## 2.4.1 (`main` and `a1-sauce`, 2026-12-19)
 
 The sections below down to 2.4.0 are in this build: Base Defense Bonk Eviction, Starter Island
