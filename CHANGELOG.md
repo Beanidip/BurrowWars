@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1 (`main` and `a1-sauce`, 2026-12-19)
+
+The sections below down to 2.4.0 are in this build: Base Defense Bonk Eviction, Starter Island
+and the camera feel pass with the hover ghosts. Network protocol 38: a 2.4.0 game can't join a
+2.4.1 host (it is told to update).
+
 ## Unreleased - Base Defense Bonk Eviction (branch `feat/base-eviction`, 2026-12-19)
 
 - **Four bonks and you're out.** Each defender bonk on an enemy inside your base adds to that
