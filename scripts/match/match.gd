@@ -2767,6 +2767,11 @@ func try_paste(rat: Rat, bp: Blueprint, origin: Vector3i) -> String:
 
 # ---------------------------------------------------------------- cheese
 
+static func is_cheese(kind: String) -> bool:
+	## Loose cheese of any kind: plain, or a Moon Cheese (side or Celestial).
+	return kind == "cheese" or MoonCheese.is_moon(kind)
+
+
 func spawn_pickup(kind: String, pos: Vector3, vel: Vector3) -> Pickup:
 	var p := Pickup.new()
 	p.uid = _next_uid
@@ -3584,7 +3589,8 @@ func _step_pickups(dt: float) -> void:
 				_steer_pass(p, dt)
 			_pickup_wall_springs(p)
 			var magnet := _belt_magnet(p, dt)   # (cheese next to a belt drifts onto it)
-			if not rube.blow(p, dt):   # (a Desk Fan's stream carries it: no falling in there)
+			var blown := rube.blow(p, dt)
+			if not blown:   # (a Desk Fan's stream carries it: no falling in there)
 				p.vel.y = maxf(p.vel.y - loose_gravity() * dt, -Config.MAX_FALL_SPEED)   # (a rat's own gravity and fall cap: thrown alike, they land alike)
 			var np := p.pos + p.vel * dt
 			if p.vel.y > 0.0 and world.solid_point(Vector3(p.pos.x, np.y, p.pos.z)):
@@ -3638,8 +3644,10 @@ func _step_pickups(dt: float) -> void:
 					var grip := Config.ICE_GLIDE if below == Blocks.ICE else Config.PICKUP_GRIP   # loose things slide across ice and off its end, as rats do
 					if p.skid and below != Blocks.ICE:
 						grip = maxf(grip, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid, like rats
-					if magnet:
-						grip = 0.0   # (drifting onto a belt: the pull sets its speed)
+					if is_cheese(p.kind) and below != Blocks.ICE:
+						grip = INF   # cheese (every kind) doesn't slide: it stops where it lands, off a spring, a throw or a belt's end (ice: it glides)
+					if magnet or blown:
+						grip = 0.0   # (drifting onto a belt, or carried along a fan's stream: they set its speed)
 					var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2.ZERO, grip * dt)
 					p.vel.x = hv.x
 					p.vel.z = hv.y
