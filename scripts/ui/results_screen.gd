@@ -114,6 +114,7 @@ func _ready() -> void:
 	top_v.add_child(how)
 	_extra = UiKit.label("", 15, UiKit.STAMP.darkened(0.2))
 	_extra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_extra.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (the tutorial's closing line is two lines long)
 	_extra.visible = false
 	top_v.add_child(_extra)
 	_sync_extra()
@@ -203,6 +204,8 @@ func extra_line() -> String:
 	## Why it ended (an admin, the Menagerie's last word) and what was
 	## unlocked - things a toast would have said under this screen.
 	var bits: Array[String] = []
+	if tutorial():
+		bits.append(TutorialGuide.DONE_LINE)   # (the tutorial's last word: the Main menu button is first below)
 	if m.end_note != "":
 		bits.append(m.end_note)
 	if not m.unlocked.is_empty():
@@ -263,7 +266,20 @@ func host_role() -> String:
 	return "host" if m.networked else "offline"
 
 
+func tutorial() -> bool:
+	## Learn to Play: its last line is said here, and the way on is the menu.
+	return bool(m.settings.get("tutorial", false)) and host_role() == "offline"
+
+
 func _buttons(h: HBoxContainer) -> void:
+	if tutorial():
+		_first = UiKit.stamp(UiKit.button("Main menu", func() -> void: leave.emit(), Vector2(220, 56)), 21)
+		h.add_child(_first)
+		h.add_child(_kraft(UiKit.button("Learn to Play again", func() -> void: next_game.emit(), Vector2(240, 48))))
+		if not OS.has_feature("web"):
+			_quit = UiKit.sticker(UiKit.button("Quit game", _quit_pressed, Vector2(150, 48)))
+			h.add_child(_quit)
+		return
 	match host_role():
 		"offline":
 			_first = UiKit.stamp(UiKit.button("Play again (new map)", func() -> void: next_game.emit(), Vector2(290, 56)), 21)
@@ -405,7 +421,7 @@ func _card(r: Rat, winners: bool) -> Control:
 	var rib_t := UiKit.heading("", 14, UiKit.ON_STICKER)
 	rib_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rv.add_child(rib_t)
-	var rib_b := UiKit.label("", 11, UiKit.ON_STICKER)
+	var rib_b := UiKit.label("", 12, UiKit.ON_STICKER)
 	rib_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rib_b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rv.add_child(rib_b)

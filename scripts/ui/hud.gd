@@ -33,6 +33,7 @@ var _mult: Label                    # the match info the Esc menu shows (not on 
 var _mm_clock: Label   # (Menagerie) the day or night and its time left: the ribbon's middle
 var _mult2: Label
 var _lobby_banner: Label
+var _lobby_box: Control           # (the lobby banner's paper: it steps aside for menus)
 var _lobby_rulez: Label            # the lobby: the next match's Rulez, for everyone waiting
 var _setup_banner: Label          # the Setup Phase: time left and what's allowed
 var _setup_banner_box: Control
@@ -92,8 +93,6 @@ var _hand_box: PanelContainer
 var _hand_label: Label              # "GLUE SENTRY IN HAND"
 var _verb_caps: Array[PanelContainer] = []   # LMB / RMB (RT / LT)...
 var _verb_labels: Array[Label] = []           # ...and what each does with the hand
-var _wheel_key := ""
-var _ability_ids: Array = []
 var _stash_labels: Dictionary = {}   # resource -> Label in the stash section
 var _status: Label
 var _cheese_row: HBoxContainer
@@ -102,9 +101,13 @@ const CENTRE_COUNTDOWN := 3      # the Setup Phase's big number shows for the la
 var _mm_down_t := -1.0           # seconds left knocked out (the colony's own count, sent to players' games)
 var _bottom: VBoxContainer      # target line, stamina and the hotbar, centred at the bottom
 var _hotbar: HBoxContainer
-var _side_panels: Array[Control] = []   # the corner panels; lifted above the hotbar when it would run under them
+var _side_panels: Array[Control] = []   # the corner panels (the ID card group and the context card)
+var _left_box: Control                  # the bottom-left group: ID card, scrap chit, coasters
+var _sides_for := Vector2.ZERO          # the window size the corner panels were placed for (_place_side_panels)
+var _sides_lifted := false              # a window too narrow for the pockets between them: they sit above the bar
 var _target: Label
 var _toasts: VBoxContainer
+var _toast_queue: Array = []      # [text, color, pin] lines waiting for room on the note (_push_toast)
 var _marker_labels: Array[HBoxContainer] = []   # an icon (or text) and the distance, per marker in view
 ## Markers drawn as a little picture (and the distance) rather than words.
 const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese", "RAID!": "raid"}
@@ -128,7 +131,6 @@ var _roll_to: Array[float] = [0.0, 0.0]  # the score each roll is heading for
 var _roll_rate: Array[float] = [1.0, 1.0] # points per second for the current roll
 const ROLL_TIME := 0.45                  # a score change rolls over about this long, however big it is
 var _style_slot: StyleBox
-var _style_slot_on: StyleBox
 var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
 var _ribbon_now: Array = []      # this frame's ribbon_text()
@@ -164,7 +166,6 @@ func knock_marks() -> int:
 	if m.menagerie.on or (m.capture.on and rat.haul > 0.0):
 		return rat.mm_hits
 	return rat.evict_hits
-var _cross_hint: Label          # under the crosshair: what the place trigger does there, or why it can't
 var _told_wheel := false        # (Capture the Cheese: "You've got the wheel!" once per match)
 var _was_hauling := false       # (Capture the Cheese: carrying a wheel, last frame)
 var _closing_hold := false      # a menu just closed: the game waits for its button to come up
@@ -209,7 +210,6 @@ func _ready() -> void:
 	# the pocket cards: kraft while put away, the Favorites pocket a yellow
 	# sticky note, the one in hand a lifted cream ruled card
 	_style_slot = UiKit.paper("btn_kraft", 6, 4)
-	_style_slot_on = UiKit.paper("btn_card", 6, 4)
 	_style_slot_fav = UiKit.paper("btn_sticky", 6, 4)
 	_style_slot_sel = UiKit.paper("btn_card", 6, 4)
 	_style_slot_empty = UiKit.paper("btn_kraft", 6, 4, Color(1, 1, 1, 0.7))
@@ -245,24 +245,24 @@ func _ready() -> void:
 	_capture(true)
 	# one crisp line per mode, then one MODIFIERS line for everything that's on
 	if m.lobby:
-		_push_toast("The playground: everything is free. Fly with %s, man a cannon with %s." % [Inputs.key_name("gear"), Inputs.key_name("interact")], UiKit.AMBER)
+		_push_toast("The playground: everything is free. Fly with %s, man a cannon with %s." % [Inputs.key_name("gear"), Inputs.key_name("interact")], UiKit.AMBER, true)
 	elif m.free_mode:
-		_push_toast("Free Build: %s flies, %s saves, %s loads." % [Inputs.key_name("fly"), Inputs.key_name("save_map"), Inputs.key_name("load_map")], UiKit.AMBER)
+		_push_toast("Free Build: %s flies, %s saves, %s loads." % [Inputs.key_name("fly"), Inputs.key_name("save_map"), Inputs.key_name("load_map")], UiKit.AMBER, true)
 	elif m.menagerie.on:
-		_push_toast("MECHANICAL MENAGERIE: gather and build by day, guard the vault by night.", UiKit.AMBER)
+		_push_toast("MECHANICAL MENAGERIE: gather and build by day, guard the vault by night.", UiKit.AMBER, true)
 	elif m.capture.on:
-		_push_toast("CAPTURE THE CHEESE: bring their wheel home while yours is safe. First to %d!" % m.goal, UiKit.AMBER)
+		_push_toast("CAPTURE THE CHEESE: bring their wheel home while yours is safe. First to %d!" % m.goal, UiKit.AMBER, true)
 	elif m.scrap_race:
-		_push_toast("SCRAP RACE: mine scrap and bank it at home. First to %d!" % m.goal, UiKit.AMBER)
+		_push_toast("SCRAP RACE: mine scrap and bank it at home. First to %d!" % m.goal, UiKit.AMBER, true)
 	else:
-		_push_toast("CHEESE RACE: dig up cheese and carry it home. First to %d!" % m.goal, UiKit.AMBER)
+		_push_toast("CHEESE RACE: dig up cheese and carry it home. First to %d!" % m.goal, UiKit.AMBER, true)
 	if not m.free_mode and Rulez.is_modified(m.rulez):
 		var preset := Rulez.preset_name(m.rulez)
-		_push_toast("RULEZ: %s%s" % [preset + " - " if preset != "" else "", Rulez.summary(m.rulez, 5)], Color(0.75, 0.9, 1.0))
+		_push_toast("RULEZ: %s%s" % [preset + " - " if preset != "" else "", Rulez.summary(m.rulez, 5)], Color(0.75, 0.9, 1.0), true)
 	if m.setup_phase.enabled():
-		_push_toast("SETUP PHASE: %d s to build behind the wall. No cheese yet." % int(m.setup_time()), Color(0.85, 0.87, 0.92))
+		_push_toast("SETUP PHASE: %d s to build behind the wall. No cheese yet." % int(m.setup_time()), Color(0.85, 0.87, 0.92), true)
 	if m.infinite:
-		_push_toast("CHEAT CODE: infinite scrap, materials and gadgets for everyone this match!", Color(1.0, 0.85, 0.3))
+		_push_toast("CHEAT CODE: infinite scrap, materials and gadgets for everyone this match!", Color(1.0, 0.85, 0.3), true)
 
 
 func _capture(on: bool) -> void:
@@ -387,6 +387,7 @@ func _build_top() -> void:
 		lines.add_child(_lobby_rulez)
 		banner.add_child(lines)
 		_root.add_child(banner)
+		_lobby_box = banner
 		UiKit.tape(banner, Vector2(0.5, 0.0), Vector2(70, 22), 2.0)
 	if m.setup_phase.enabled():
 		var sb := UiKit.panel()
@@ -611,7 +612,6 @@ func _build_bottom() -> void:
 	_pill.add_child(_pill_text)
 	_pill.visible = false
 	sh.add_child(_pill)
-	_cross_hint = _pill_text
 	# a special tool's two verbs (LMB / RMB), for a moment after it's taken up
 	_verb_hint = HBoxContainer.new()
 	_verb_hint.add_theme_constant_override("separation", 5)
@@ -685,16 +685,23 @@ func _build_bottom() -> void:
 		_knock_row.modulate.a = 1.0 if m.menagerie.on else 0.0
 		who.add_child(_knock_row)
 	_cheese_row = HBoxContainer.new()
-	_cheese_row.custom_minimum_size = Vector2(0, 20)
+	_cheese_row.custom_minimum_size = Vector2(ID_W, 20)   # (a big pouch shrinks its pips to fit: _sync_cheese)
 	_cheese_row.add_theme_constant_override("separation", 0)
 	who.add_child(_cheese_row)
 	row.add_child(who)
 	if m.menagerie.on:
+		# (pinned over the portrait's top right corner, out of the layout: the
+		# card keeps its width when it shows, so nothing beside it moves)
 		_shield_icon = Icons.rect("shield", 22)
 		_shield_icon.tooltip_text = "Protected: no fighting for a moment after you respawn"
-		_shield_icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_shield_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_shield_icon.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		_shield_icon.offset_left = -14.0
+		_shield_icon.offset_right = 8.0
+		_shield_icon.offset_top = -10.0
+		_shield_icon.offset_bottom = 12.0
 		_shield_icon.visible = false
-		row.add_child(_shield_icon)
+		_class_icon.add_child(_shield_icon)
 	UiKit.tape(_id_card, Vector2(0.0, 0.0), Vector2(58, 20), -32.0)
 	if Career.has_sticker():
 		UiKit.deco(_id_card, "star_gold.png", Vector2(0.0, 1.0), Vector2(22, 22), 14.0, Vector2(12, -9))   # (the Starter Rat sticker)
@@ -716,9 +723,9 @@ func _build_bottom() -> void:
 	_scrap_label = _fixed(UiKit.heading("", 18, UiKit.INK), CHIT_W)
 	_scrap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coin.add_child(_scrap_label)
-	_scrap_extra = _fixed(UiKit.label("", 11, UiKit.INK_MUTED), CHIT_W)
+	_scrap_extra = _fixed(UiKit.label("", 12, UiKit.INK_MUTED), CHIT_W)
 	_scrap_extra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_scrap_extra.custom_minimum_size.y = 13
+	_scrap_extra.custom_minimum_size.y = 14
 	coin.add_child(_scrap_extra)
 	_chit.add_child(coin)
 	row.add_child(_chit)
@@ -735,6 +742,7 @@ func _build_bottom() -> void:
 	_gear_badge = RadialBadge.new()
 	_coasters.add_child(_gear_badge)
 	_side_panels.append(left)
+	_left_box = left
 	# JIT: the gear badge's callout, 3 s after new gear goes on
 	_gear_callout = PanelContainer.new()
 	_gear_callout.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky", 12, 4))
@@ -747,6 +755,7 @@ func _build_bottom() -> void:
 
 
 const ID_W := 86.0     # the ID card's name column: a fixed width
+const MIN_BOTTOM_SCALE := 0.85   # the centre column shrinks this far to fit between the corner panels, no further
 const CHIT_W := 40.0   # the scrap chit's count: a fixed width
 
 
@@ -1235,7 +1244,6 @@ func _slot(key: String, icon: String) -> PanelContainer:
 	return slot
 
 
-const SLOT_WIDE := 116.0         # the Q gadget and gear names: a fixed width, so the corner panel never grows
 
 
 const TARGET_MAX := 84            # the context strip's first part, in characters (a longer line ends in "...")
@@ -1251,14 +1259,6 @@ static func _fixed(l: Label, width: float) -> Label:
 	l.custom_minimum_size = Vector2(width, 0)
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	return l
-
-
-static func _fitted(l: Label) -> Label:
-	## A label that keeps to its slot: too long a name ends in "..." instead of widening the hotbar.
-	l.clip_text = true
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	l.custom_minimum_size = Vector2(SLOT_WIDE, 0)
 	return l
 
 
@@ -1356,7 +1356,7 @@ func _sync_center(dt: float) -> void:
 	# JIT: falling with the Paper Airplane folded
 	var glide := jit.want(JitHints.GLIDE, rat.gear == "glider" and not rat.glider_open and not rat.on_floor \
 		and rat.vel.y < -4.0 and rat.held_by < 0 and rat.in_barrel < 0 and not rat.flying, dt)
-	glide = glide and bool(Config.get_value("quick_tips"))   # (Settings > Quick tips off: no hint notes)
+	glide = glide and bool(Config.get_value("quick_tips")) and _dialog == null   # (Settings > Quick tips off: no hint notes; none over a menu)
 	_glide_hint.visible = glide
 	if glide:
 		_glide_hint.text = "[%s]  Open the Paper Airplane to glide" % Inputs.key_name("gear")
@@ -1383,13 +1383,20 @@ func _fit_bottom() -> void:
 			p.visible = calm
 	var vp := _root.size
 	var need := _bottom.get_combined_minimum_size()
-	var avail := maxf(vp.x - 12.0, 100.0)
+	_place_side_panels(vp, need)
+	# the centre column fits between the corner panels (or, on a window too
+	# narrow for that, the whole width, with the corner panels above it)
+	var avail := maxf(vp.x - (12.0 if _sides_lifted else 2.0 * side_clearance()), 100.0)
 	var s := minf(1.0, avail / maxf(need.x, 1.0))
 	_bottom.scale = Vector2(s, s)
 	_bottom.size = need
 	_bottom.position = Vector2((vp.x - need.x * s) * 0.5, vp.y - 8.0 - need.y * s)
 	# the hand's notes and the glide hint: centred just over the stamina bar
+	# (and over the Setup Phase banner while it is up, never on top of it)
 	var over := _bottom.position.y - 6.0
+	if _setup_banner_box != null and _setup_banner_box.visible:
+		over = minf(over, _setup_banner_box.get_global_rect().position.y - 6.0)
+	_note.visible = calm
 	if _note.modulate.a > 0.01:
 		_note.reset_size()
 		_note.position = Vector2((vp.x - _note.size.x) * 0.5, over - _note.size.y)
@@ -1410,21 +1417,29 @@ func _fit_bottom() -> void:
 			g.position.y - _gear_callout.size.y - 4.0)
 
 
-func _fit_side_panels() -> void:
-	## The hotbar grows with long gadget and gear names; on a narrow window it
-	## would run under the corner panels. Any panel it would overlap sits just
-	## above the bottom bar instead (and drops back down when there's room).
-	if _hotbar == null or _bottom == null:
+func side_clearance() -> float:
+	## How far in from each side edge the centre column must stay to clear the
+	## corner panels: the wider of the bottom-left group and the context card.
+	## Both have fixed widths, so this never changes during a match.
+	var left := (_left_box.offset_left + _left_box.get_combined_minimum_size().x) if _left_box != null else 0.0
+	return maxf(left, 14.0 + CARD_W) + 8.0
+
+
+func _place_side_panels(vp: Vector2, need: Vector2) -> void:
+	## The corner panels' places depend on the window alone, never on what
+	## they show: beside the centre column, or (a window too narrow for the
+	## pockets between them even shrunk a little) just above it. Worked out
+	## again only when the window changes size, so nothing jumps mid-match.
+	if vp == _sides_for or need.x <= 0.0:
 		return
-	var bar := _hotbar.get_global_rect()
+	_sides_for = vp
+	_sides_lifted = vp.x - 2.0 * side_clearance() < need.x * MIN_BOTTOM_SCALE
+	var s := minf(1.0, maxf(vp.x - 12.0, 100.0) / need.x)
+	var want := -12.0 - (need.y * s + 8.0 if _sides_lifted else 0.0)
 	for p in _side_panels:
-		var r := p.get_global_rect()
-		var clash := r.position.x < bar.end.x + 2.0 and r.end.x > bar.position.x - 2.0
-		var want := -12.0 - (_hotbar.size.y * _bottom.scale.y + 40.0 if clash else 0.0)
-		if not is_equal_approx(p.offset_bottom, want):
-			var h := p.size.y
-			p.offset_bottom = want
-			p.offset_top = want - h
+		var h := p.get_combined_minimum_size().y if p != _strip else CARD_H
+		p.offset_bottom = want
+		p.offset_top = want - h
 
 
 func setup_text() -> String:
@@ -1519,22 +1534,24 @@ func _process_body(_delta: float) -> void:
 	if _closing_hold and _dialog == null and not _closing_held():
 		_closing_hold = false
 		ctl.ui_open = false
+	# (the banners, the countdown and the hit tear step aside for a menu, as the rest of the HUD does)
+	var calm := _dialog == null
 	if _lobby_banner != null:
+		_lobby_box.visible = calm
 		_lobby_banner.text = lobby_text()
 		var rz := lobby_rulez_text()
 		if _lobby_rulez.text != rz:
 			_lobby_rulez.text = rz
 	if _setup_banner != null:
-		_setup_banner_box.visible = m.setup_phase.active
+		_setup_banner_box.visible = m.setup_phase.active and calm
 		_setup_banner.text = setup_text()
 		var secs := ceili(m.setup_phase.left)
-		_countdown.visible = m.setup_phase.active and secs <= CENTRE_COUNTDOWN and secs > 0   # (the centre stays clear until 3, 2, 1)
+		_countdown.visible = m.setup_phase.active and calm and secs <= CENTRE_COUNTDOWN and secs > 0   # (the centre stays clear until 3, 2, 1)
 		_countdown.text = str(secs)
 	visible = not hud_hidden or _dialog != null   # (a menu still shows over a hidden HUD)
 	_sync_spectate()
 	_fit_bottom()
 	comms_wheel.sync(ctl.comms if _dialog == null else null)
-	_fit_side_panels()
 	if m.menagerie.on:
 		# knocked out: the seconds ride in the spectator tag; protected: a small
 		# shield by the ID card (nothing in the middle of the screen)
@@ -1579,7 +1596,7 @@ func _process_body(_delta: float) -> void:
 	if _tear != null and _tear_t > 0.0:
 		_tear_t = maxf(0.0, _tear_t - get_process_delta_time())
 		_tear.modulate.a = _tear_t / HIT_TEAR_TIME   # (a smooth fade, no flash)
-		_tear.visible = _tear_t > 0.0
+		_tear.visible = _tear_t > 0.0 and _dialog == null
 	_sync_belt()
 	var cls_name := String(rat.cls["name"])
 	if _status.text != cls_name:
@@ -1587,7 +1604,8 @@ func _process_body(_delta: float) -> void:
 		_status.add_theme_font_size_override("font_size", 19 if cls_name.length() <= 7 else (16 if cls_name.length() <= 10 else 13))   # (Chisel Maestro fits too)
 	_class_icon.texture = Icons.class_tex(rat.class_id)
 	if m.menagerie.on:
-		_team_label.text = "Knocks %d/%d%s" % [rat.mm_hits, Config.MM_HITS_HOME, "  CLAMPED x%d!" % rat.mites if rat.mites > 0 else ""]
+		# (the pips under it already count the knocks: a clamp takes the line, short enough for the card)
+		_team_label.text = ("Clamped x%d!" % rat.mites) if rat.mites > 0 else "Knocks %d/%d" % [rat.mm_hits, Config.MM_HITS_HOME]
 	elif m.capture.on and rat.haul > 0.0:
 		_team_label.text = "Knocks %d/%d" % [rat.mm_hits, Config.CTC_KNOCKS_DROP]   # (carrying a wheel: enemy Impulse Grenades)
 	elif rat.evict_hits > 0:
@@ -1790,9 +1808,8 @@ func _sync_notes() -> void:
 	if _ribbon_sub.text != sub:
 		_ribbon_sub.text = sub
 		_ribbon_sub.visible = sub != ""
-	var live := 0
-	for c in _toasts.get_children():
-		live += 0 if c.is_queued_for_deletion() else 1
+	_age_toasts(get_process_delta_time())
+	var live := _toasts.get_child_count()
 	var want := _dialog == null and (sub != "" or live > 0)
 	if _notes.visible != want:
 		_notes.visible = want
@@ -1863,6 +1880,11 @@ func sentry_text(cell: Vector3i) -> String:
 	return "  -  tier %d  -  %s  -  %s%s" % [sn.tier, hp, job, "  (inked!)" if sn.jammed > 0.0 else ""]
 
 
+static func cheese_pip(n: int) -> float:
+	## The width of one cheese pip on the ID card when the pouch holds n.
+	return minf(20.0, floorf(ID_W / float(maxi(n, 1))))
+
+
 func _sync_cheese() -> void:
 	var want := rat.capacity()
 	while _cheese_row.get_child_count() > want:
@@ -1872,10 +1894,15 @@ func _sync_cheese() -> void:
 	while _cheese_row.get_child_count() < want:
 		var icon := TextureRect.new()
 		icon.texture = _cheese_tex
-		icon.custom_minimum_size = Vector2(20, 20)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_cheese_row.add_child(icon)
+	# the row never grows past the card's name column (the Maestro's six fit in
+	# it smaller), so the ID card keeps one width
+	var pip := cheese_pip(want)
+	for c in _cheese_row.get_children():
+		if (c as Control).custom_minimum_size.x != pip:
+			(c as Control).custom_minimum_size = Vector2(pip, 20)
 	for i in want:
 		(_cheese_row.get_child(i) as Control).modulate = Color.WHITE if i < rat.carried else Color(0.45, 0.38, 0.3, 0.45)
 
@@ -1959,22 +1986,85 @@ func _on_toast(text: String, team: int) -> void:
 		_push_toast(text, UiKit.INK if team == -1 else UiKit.team_ink(team))
 
 
-func _push_toast(text: String, color: Color) -> void:
+const TOAST_MAX := 4          # lines on the sticky note at once
+const TOAST_LIFE := 3.5      # seconds a line stays before it fades...
+const TOAST_PIN_LIFE := 7.0  # ...a pinned one (the match's own opening lines)
+const TOAST_FADE := 0.8
+const TOAST_MIN := 1.5       # a line is never pushed off before it has been up this long: the next one waits
+const TOAST_QUEUE_MAX := 8   # lines that can wait their turn
+
+
+func _push_toast(text: String, color: Color, pin := false) -> void:
 	## A line on the sticky note (top right), in ink - a team's own events in
-	## its colour of ink. The note keeps the latest four.
-	while _toasts.get_child_count() >= 4:
-		var old := _toasts.get_child(0)
-		_toasts.remove_child(old)
-		old.queue_free()
-	var ink := color if color == UiKit.team_ink(0) or color == UiKit.team_ink(1) else UiKit.INK
-	var l := UiKit.label(text, 14, ink)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_toasts.add_child(l)
-	_notes.visible = _dialog == null
-	var tw := l.create_tween()
-	tw.tween_interval(3.5)
-	tw.tween_property(l, "modulate:a", 0.0, 0.8)
-	tw.tween_callback(l.queue_free)
+	## its colour of ink. The note keeps the latest TOAST_MAX. The same line
+	## again counts up on the one already there instead of taking a second
+	## row. A full note pushes off its oldest line, unpinned first, but only
+	## once that line has been up TOAST_MIN; till then the new one waits its
+	## turn. Lines only age while no menu is over the note, so a message
+	## posted under the pause menu is still there when it closes.
+	for c in _toasts.get_children():
+		if String(c.get_meta("said", "")) == text:
+			var n := int(c.get_meta("count", 1)) + 1
+			c.set_meta("count", n)
+			c.set_meta("age", 0.0)
+			(c as Label).text = "%s  (x%d)" % [text, n]
+			c.modulate.a = 1.0
+			_toasts.move_child(c, -1)
+			return
+	for q: Array in _toast_queue:
+		if String(q[0]) == text:
+			return
+	_toast_queue.append([text, color, pin])
+	if _toast_queue.size() > TOAST_QUEUE_MAX:
+		_toast_queue.pop_front()   # (a flood under a long menu: the oldest waiting line goes unsaid)
+	_flush_toasts()
+
+
+func _flush_toasts() -> void:
+	## Puts waiting lines on the note while there is room (see _push_toast).
+	while not _toast_queue.is_empty():
+		if _toasts.get_child_count() >= TOAST_MAX:
+			var victim := _toast_victim()
+			if victim == null:
+				return   # (every line on it is still fresh: the next one waits)
+			_toasts.remove_child(victim)
+			victim.queue_free()
+		var q: Array = _toast_queue.pop_front()
+		var color: Color = q[1]
+		var ink := color if color == UiKit.team_ink(0) or color == UiKit.team_ink(1) else UiKit.INK
+		var l := UiKit.label(String(q[0]), 14, ink)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.set_meta("said", String(q[0]))
+		l.set_meta("age", 0.0)
+		l.set_meta("life", TOAST_PIN_LIFE if bool(q[2]) else TOAST_LIFE)
+		l.set_meta("pin", bool(q[2]))
+		_toasts.add_child(l)
+		_notes.visible = _dialog == null
+
+
+func _toast_victim() -> Control:
+	## The line a full note gives up: the oldest unpinned one that has been up
+	## TOAST_MIN, else the oldest pinned one that has; null when none has.
+	for want_pin: bool in [false, true]:
+		for c in _toasts.get_children():
+			if bool(c.get_meta("pin", false)) == want_pin and float(c.get_meta("age", 0.0)) >= TOAST_MIN:
+				return c as Control
+	return null
+
+
+func _age_toasts(dt: float) -> void:
+	## The note's lines age and fade, only while no menu covers it.
+	if _dialog != null:
+		return
+	for c in _toasts.get_children():
+		var age := float(c.get_meta("age", 0.0)) + dt
+		c.set_meta("age", age)
+		var life := float(c.get_meta("life", TOAST_LIFE))
+		(c as CanvasItem).modulate.a = clampf((life + TOAST_FADE - age) / TOAST_FADE, 0.0, 1.0)
+		if age >= life + TOAST_FADE:
+			_toasts.remove_child(c)
+			c.queue_free()
+	_flush_toasts()
 
 
 # ---------------------------------------------------------------- dialogs
@@ -2845,7 +2935,7 @@ func shop_detail(id: String) -> String:
 	if not m.unlimited():
 		parts.append("%d -> %d scrap after" % [have, have - q.cost] if have >= q.cost else "you have %d scrap" % have)
 	if ctl != null and ctl.is_starred(id):
-		parts.append("starred: also in Favorites (%s)" % Inputs.key_name("pocket_2"))
+		parts.insert(1, "starred: in Favorites (%s)" % Inputs.key_name("pocket_2"))   # (early: the line is clipped at its end)
 	return "  -  ".join(parts)
 
 

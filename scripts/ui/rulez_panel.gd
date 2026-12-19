@@ -245,7 +245,7 @@ func _rule_row(id: String) -> Control:
 		chip.name = "NextMatch"
 		chip.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky", 8, 1))
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		chip.add_child(UiKit.label("NEXT MATCH", 11))
+		chip.add_child(UiKit.label("NEXT MATCH", 12))
 		name_row.add_child(chip)
 	words.add_child(name_row)
 	var blurb := UiKit.wrapped(String(d["blurb"]), 13, UiKit.INK_MUTED)

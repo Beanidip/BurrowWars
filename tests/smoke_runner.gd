@@ -72,6 +72,27 @@ func m_emote_check(s: GameSession) -> void:
 	await frames(2)
 
 
+func hud_holds_still(s: GameSession, what: String, change: Callable) -> void:
+	## UI-06: the bottom-left group, the context card and the pockets keep
+	## their places and sizes while `change` happens, never overlap, and no
+	## label in the bottom-left group is under 12 px.
+	var hud := s.hud
+	await frames(3)
+	var before := [hud._left_box.get_global_rect(), hud._strip.get_global_rect(), hud._hotbar.get_global_rect()]
+	change.call()
+	await frames(6)
+	var after := [hud._left_box.get_global_rect(), hud._strip.get_global_rect(), hud._hotbar.get_global_rect()]
+	var still := true
+	for i in 3:
+		still = still and (before[i] as Rect2).position.distance_to((after[i] as Rect2).position) < 0.5 and (before[i] as Rect2).size.distance_to((after[i] as Rect2).size) < 0.5
+	check(still, "%s: the bottom HUD doesn't move (%s -> %s)" % [what, str(before), str(after)])
+	var bar: Rect2 = after[2]
+	check(not (after[0] as Rect2).intersects(bar) and not (after[1] as Rect2).intersects(bar), "%s: the corner panels clear the pockets" % what)
+	var small := hud._left_box.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+		return l.is_visible_in_tree() and l.get_theme_font_size("font_size") < 12)
+	check(small.is_empty(), "%s: no label under 12 px by the ID card (%d)" % [what, small.size()])
+
+
 func frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
@@ -977,6 +998,9 @@ func _run() -> void:
 	s = main.session
 	_hear(s)
 	check(s.m.free_mode and s.m.rats.size() == 1 and s.player.class_id == "maestro", "Free Build starts solo as Chisel Maestro")
+	await hud_holds_still(s, "Free Build (the Maestro's six cheese)", func() -> void:
+		s.player.carried = 3
+		s.player.gear = "bubbles")
 	await press("fly")
 	check(s.player.flying, "N toggles creative flight")
 	s.player.position = Vector3(40, 44, 24)
@@ -1320,6 +1344,13 @@ func _run() -> void:
 	await wait(0.5)
 	check(hud._mm_clock.text.begins_with("NIGHT 1"), "and turns to the night when it falls (%s)" % hud._mm_clock.text)
 	await shot("29_menagerie_clock")
+	# a respawn's shield, a clamp and a big pouch: the ID card keeps its place
+	await hud_holds_still(s, "Menagerie respawn", func() -> void:
+		s.player.mm_grace = 5.0
+		s.player.mites = 2
+		s.player.mm_hits = 2)
+	check(hud._shield_icon.is_visible_in_tree() and hud._team_label.text.begins_with("Clamped"), "the shield shows (over the portrait) and the clamp has the line")
+	await shot("30_menagerie_respawn_hud")
 	main.queue_free()
 	await frames(3)
 	print("---- smoke: %d failed ----" % _fails)
