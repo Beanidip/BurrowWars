@@ -6,6 +6,19 @@
   a spring or an Angle Spring, kicked by a Wall Spring or rolling off a belt's end, it stops
   where it lands. On ice it still glides. Scrap keeps its short slide. Test `cheese_no_slide`.
 
+## Unreleased - Shader lint and bot soak in the gate (branch `exp/ci-stress-test`, 2026-12-19)
+
+- **Shader and scene linter**, `tools/lint_shaders.py`, the first step of `tools/check.sh` (both
+  tiers): Godot 3 `SCREEN_TEXTURE` / `DEPTH_TEXTURE`, a depth texture in a canvas shader,
+  `discard` in an opaque spatial shader, colour uniforms with no `: source_color`, compute
+  shaders. The 17 colour uniforms already in the project are listed in
+  `tools/shader_lint_baseline.txt` and do not fail; a new one does.
+- **Bot soak**, `tests/bot_soak.tscn`, in both tiers: bots play three maps with no pictures; a bot
+  stuck for good, off the map, or a team that goes nowhere fails the gate.
+- Found by the soak: on Starter Island a Digger bot waits 26.6 s at block (82, 27, 117) before
+  it gets clear (the "badly stuck bot respawns" case in `docs/KNOWN_ISSUES.md`). Printed as
+  `slow`; not fixed here.
+
 ## 2.4.1 (`main` and `a1-sauce`, 2026-12-19)
 
 The sections below down to 2.4.0 are in this build: Base Defense Bonk Eviction, Starter Island

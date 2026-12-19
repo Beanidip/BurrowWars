@@ -1,0 +1,20 @@
+# Shader lint problems that were in the project before the linter was (tools/lint_shaders.py).
+# One `path:rule:name` a line. Fix one, then run `python3 tools/lint_shaders.py --update`.
+# Never add a line by hand to get a new shader past the gate.
+assets/shaders/fx_hue.gdshader:color-hint:block_rgb
+assets/shaders/paper_flat.gdshader:color-hint:haze_color
+assets/shaders/paper_flat.gdshader:color-hint:paper_color
+assets/shaders/paper_flat.gdshader:color-hint:shade_color
+assets/shaders/paper_sky.gdshader:color-hint:ground_color
+assets/shaders/paper_sky.gdshader:color-hint:horizon_color
+assets/shaders/paper_sky.gdshader:color-hint:moon_color
+assets/shaders/paper_sky.gdshader:color-hint:sun_color
+assets/shaders/paper_sky.gdshader:color-hint:top_color
+assets/shaders/probe/terrain_before.gdshader:color-hint:bounce_color
+assets/shaders/probe/terrain_before.gdshader:color-hint:sky_fill
+assets/shaders/terrain.gdshader:color-hint:bounce_color
+assets/shaders/terrain.gdshader:color-hint:sky_fill
+assets/shaders/terrain_lite.gdshader:color-hint:bounce_color
+assets/shaders/terrain_lite.gdshader:color-hint:sky_fill
+assets/shaders/terrain_smooth.gdshader:color-hint:bounce_color
+assets/shaders/terrain_smooth.gdshader:color-hint:sky_fill
