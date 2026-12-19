@@ -606,7 +606,7 @@ placed within about 20 blocks of a base.
 Instead of a generated map, the Map dropdown offers fifteen handmade arenas built around a
 one-block rat: Inside a House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant
 Kitchen, Stoner's Basement, Cabin in the Woods, Mushroom Forest, Pinball Arcade, Rat Metropolis,
-The Cheese Moon, The Bedroom, The Office Desk and Blade-Rat City (at night), plus **The
+The Cheese Moon, The Bedroom, The Office Desk, Blade-Rat City (at night) and Starter Island (an island split by a crevice over an old mine, with pre-built gizmo lines that carry cheese home by themselves), plus **The
 Showroom**, a flat, bright exhibition hall with one of every block, paint colour, gizmo (working),
 tool, gear piece, carved prop and Menagerie machine under paper labels. Each keeps
 its bases, landmarks and main routes; tunnel openings, deposits, clutter, trees, mushrooms,

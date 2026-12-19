@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - Starter Island (branch `feat/starter-island`, 2026-12-19)
+
+- **New arena: Starter Island** (Game Setup > Map, every mode). A sandy voxel island with a
+  crevice through the middle, open to the sky, down to an abandoned mine (ramps, a railed
+  gallery, cheese and scrap seams, two dens). Three craft-stick bridges cross it and each team
+  has a gated mini-base on its bank.
+- **Pre-built gizmo lines** show how cheese travels: the Mine Launcher (crevice belt to a
+  catapult, up into the mini-base), the Home Express (belt, catapult, belt onto the base), the
+  Bridge Hop (belt and angle spring) and the Fan Lift (fan and grabber). A cheese dropped on
+  one rides home and banks by itself. A ladder by each bridge and a two-spring climb lead out
+  of the crevice.
+- Tests: `starter_island_lines`; the core arena count is 18; `BW_ARENA=<id>` runs the
+  all-arena tests on one arena.
+
 ## Unreleased - Camera feel pass (branch `exp/papercraft-juice-pass`, 2026-12-18)
 
 - **Hover ghost for placing gizmos.** With a gizmo in hand, the aim now shows a see-through copy

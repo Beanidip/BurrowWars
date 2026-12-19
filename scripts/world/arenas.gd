@@ -36,6 +36,7 @@ const LIST := [
 	["the_bedroom", "The Bedroom", preload("res://scripts/world/arenas/the_bedroom.gd")],
 	["the_office_desk", "The Office Desk", preload("res://scripts/world/arenas/the_office_desk.gd")],
 	["blade_rat_city", "Blade-Rat City", preload("res://scripts/world/arenas/blade_rat_city.gd")],
+	["starter_island", "Starter Island", preload("res://scripts/world/arenas/starter_island.gd")],
 	["showroom", "The Showroom (one of everything)", preload("res://scripts/world/arenas/showroom.gd")],
 	["prop_gallery", "The Prop Gallery (every map-pack prop)", preload("res://scripts/world/arenas/prop_gallery.gd")],
 	# the map pack (scripts/world/arenas/pack/; their carved props: PackProps)
