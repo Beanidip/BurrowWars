@@ -458,7 +458,16 @@ const FEEL := {
 	"sneezed": [0.5, 8.0],          # the Dog's sneeze throws you
 	"vault_save": [0.35, 4.0],      # your Vault Save
 	"clip_snap": [0.4, 8.0],        # a Binder-Clip Catapult throws you
+	"launch": [0.15, 3.0],          # a spring or wall spring throws you (a fast one widens the view more)
 }
+const LAUNCH_FAST := 12.0           # blocks a second: a launch this fast or faster gets up to twice the field-of-view kick
+## The beat of freeze on your own screen, by effect (seconds; 30-60 ms reads as weight, more as a stall).
+## The camera holds (PlayerController) and so do the rat cards (Juice.frozen); no tick waits for it.
+const HITSTOP := {"hit": 0.035, "break": 0.035, "pound": 0.055, "clip_snap": 0.035, "sneezed": 0.035, "vault_save": 0.035}
+const HITSTOP_MAX := 0.06
+## Rat cards' squash and stretch: a damped spring back to rest (RatSprite, Juice.spring).
+const SQUASH_HZ := 4.5              # swings a second
+const SQUASH_DAMPING := 0.5         # 1 = no overshoot; 0.5 = one small rubbery overshoot
 ## The optional tilt-shift over a match (Settings > Video > Diorama blur; never on Potato):
 ## gentler than the loading screen's, so the middle of the screen stays sharp to play in.
 const DIORAMA := {"focus_half": 0.3, "ramp": 0.22, "blur_px": 3.5, "saturation": 1.05, "contrast": 1.02, "vignette": 0.14}

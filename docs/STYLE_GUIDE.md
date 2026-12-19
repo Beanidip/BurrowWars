@@ -61,6 +61,11 @@ Every gizmo action should have these three beats, in this order:
    35 ms, your own camera only): your bonk landing or one landing on you,
    your Ground Slam, and the block you were digging breaking
    (`PlayerController.hit_beat_for`).
+   The beat's length goes by weight (`Config.HITSTOP`, 30–60 ms: a Ground
+   Slam 55 ms, the rest 35 ms). For that beat the camera holds and so does
+   every rat card (`Juice.frozen`); the rats and every tick carry on
+   underneath. A spring that throws you adds a small shake and a wider view
+   (`Config.FEEL` `launch`), no freeze: it fires too often for one.
 3. **Tactile settle and Foley.** 3–6 pooled paper scraps or a dust ring, and a
    sound you could only get from craft material: paper and tape, wood and
    cardboard, springs and rubber, brass and tin.
@@ -145,7 +150,11 @@ For every preset:
   frequent sounds are distance-attenuated.
 - **Textures**: craft textures 256–512 px, VRAM-compressed, mipmapped. Pixel
   art effect sheets stay lossless with nearest filtering.
-- **Pooling**: paper bursts use the 20-emitter pool in `MatchView`. Extra
+- **Pooling**: paper bursts use the 20-emitter pool in `MatchView`. Confetti,
+  cardboard scraps and dust for the big moments (a blast, a Ground Slam, a
+  wheel capture) come from `ScrapPool`: one `MultiMeshInstance3D`, one draw
+  call, 384 opaque bits made once and reused (96 on Potato), nothing
+  allocated a burst. New chain-reaction debris goes there, not into new nodes. Extra
   confetti, scraps and shell casings are skipped on Potato
   (`Graphics.fx() < 1.0`).
 
@@ -181,6 +190,8 @@ grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
 | Gear in the left paw, improvised DIY from office and art supplies: crooked parts held with tape, rubber bands, twine and staples, plus a team-colour marker doodle (glue-stick jetpack, eraser bubble shoes, pencil-handled magnet, stapled lunch bag, paperclip-hook glove, notebook-paper plane, paper-plate shield); shown only in first person, never worn on the rat | `PawProps` (`_jetpack` ... `_shield`), `ViewModel._update_gear` |
 | TNT camera punch (40 ms) | `PlayerController` (`PUNCH_TIME`) |
 | Screen shake and field-of-view punch | `CamFeel`, `Config.FEEL` and `SHAKE_*` / `FOV_PUNCH_*` |
+| Hitstop lengths, the rat cards' freeze, the squash spring | `Juice` (`scripts/core/juice.gd`), `Config.HITSTOP`, `SQUASH_HZ` / `SQUASH_DAMPING` |
+| Confetti, cardboard scraps and dust in one draw call | `scripts/match/scrap_pool.gd` (`ScrapPool`), `MatchView._scraps` |
 | In-match tilt-shift (optional) | `DioramaBlur`, `Config.DIORAMA` |
 | The printer teleporter | `scripts/world/printer_model.gd`, `teleporter_view.gd` |
 | Drop-in placement: pooled proxy meshes, the THOCK and puff, holding the chunk remesh until the proxy lands | `scripts/match/drop_in_view.gd` (`DropInView`), `VoxelWorld.hold_remesh` |

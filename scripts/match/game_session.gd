@@ -190,6 +190,7 @@ static func warm_extras() -> Array[Node3D]:
 	out.append(CrystalGlow.warm_halo())
 	out.append(RatSprite.warm_origami())   # (the printer's origami fold: the card shader, folded)
 	out.append_array(GizmoJuice.warm())   # (the gizmo juice: glow rings, ripples, foil shells)
+	out.append(ScrapPool.warm())          # (the one-draw confetti, scrap and dust pool)
 	out.append_array(RubeView.warm_models())   # (the transport gizmos' arms and streams)
 	out.append(ZiplineView.warm_model())
 	var arc := MeshInstance3D.new()   # (the rainbow chalk of the gizmo paths)
