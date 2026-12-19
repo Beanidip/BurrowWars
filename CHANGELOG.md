@@ -19,6 +19,24 @@
   it gets clear (the "badly stuck bot respawns" case in `docs/KNOWN_ISSUES.md`). Printed as
   `slow`; not fixed here.
 
+## Unreleased - Gizmo and combat juice pass (branch `exp/gizmo-juice-pass`, 2026-12-19)
+
+Looks only, your own screen: nothing here changes a rat, the match or what is sent online.
+
+- **Hitstop holds the rats, not only the camera.** For the beat of a heavy hit every rat card
+  keeps its pose and place (`Juice.frozen`), then catches up. The beat goes by weight
+  (`Config.HITSTOP`): a Ground Slam 55 ms, a bonk or a broken block 35 ms, never over 60.
+- **Squash with a bounce.** A rat's landing squash and take-off stretch settle on a damped spring
+  (`Juice.spring`, `Config.SQUASH_HZ` / `SQUASH_DAMPING`): one small overshoot, then rest.
+  Reduced motion settles with none.
+- **Launches kick the camera.** A spring or wall spring that throws you adds a little trauma and
+  widens the view, more for a fast launch (`Config.FEEL` `launch`, `LAUNCH_FAST`).
+- **One-draw scrap pool.** `ScrapPool`: confetti, cardboard scraps and dust motes in a single
+  `MultiMeshInstance3D`, made once and reused, so a TNT chain allocates nothing. Used by blasts
+  (scraps and dust), Ground Slams (a dust ring) and a wheel capture (confetti). Potato gets a
+  quarter of it.
+- Test: `juice_pass` (in the FAST list).
+
 ## 2.4.1 (`main` and `a1-sauce`, 2026-12-19)
 
 The sections below down to 2.4.0 are in this build: Base Defense Bonk Eviction, Starter Island

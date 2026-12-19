@@ -1266,6 +1266,22 @@ prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
   `cam.fov = _fov + feel.fov_add()`. `Config` keys `camera_shake` (0..`SHAKE_MAX_SETTING` 1.5) and
   `reduced_motion` scale it; nothing reaches the rat, `Match` or the network. To give a new
   effect camera feedback: add a row to `Config.FEEL` and a line in `_on_fx_body`. Test: `cam_feel`.
+- **Juice helpers** (`scripts/core/juice.gd`, `Juice`, looks only): `Juice.spring(x, v, target,
+  hz, damping, dt)` is one step of a damped spring (cut into 1/60 s steps, so a long frame is
+  safe); `RatSprite._paper` settles `_squash` with it (`Config.SQUASH_HZ` 4.5, `SQUASH_DAMPING`
+  0.5; damping 1 with Reduced motion). `Juice.hitstop(seconds)` starts a hold and
+  `Juice.frozen()` reads it: `PlayerController` calls it wherever it sets `_hitstop`, and
+  `RatSprite._process` returns early while it holds, so the cards keep pose and place for the
+  beat while the `Rat` nodes and every tick carry on. Lengths are `Config.HITSTOP[kind]` through
+  `Juice.hitstop_for` (never over `HITSTOP_MAX` 0.06). A `spring` effect on your own rising rat
+  is the `launch` row of `Config.FEEL`. Test: `juice_pass`.
+- **Scrap pool** (`scripts/match/scrap_pool.gd`, `ScrapPool`, a child of `MatchView` as
+  `scraps`): one `MultiMeshInstance3D` of 384 coloured quads (96 on Potato), three kinds
+  (`CONFETTI`, `SCRAP`, `DUST`, rows in `ScrapPool.KINDS`), a ring of slots, one
+  `multimesh.buffer` write a step, stepped by `SteppedTime`. `MatchView._scraps(kind, pos,
+  colour, amount, power)` applies the 45-block range, `Graphics.fx_amount` and the `fx` switch.
+  Warmed by `ScrapPool.warm()` in `GameSession.warm_extras`. To add debris to an effect: one
+  `_scraps` line in `MatchView._on_fx`; make no node.
 - **Press buffer:** a dig / bonk press sets `_dig_buf = Config.ACTION_BUFFER` (0.12 s), which
   counts as the button held, so a tap just before the swing is ready still lands.
 - **Diorama blur** (`scripts/ui/diorama_blur.gd`, `DioramaBlur`, a `CanvasLayer` on layer 0 under

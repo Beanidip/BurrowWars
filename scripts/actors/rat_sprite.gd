@@ -102,10 +102,10 @@ var _shadow: MeshInstance3D
 var _flip_t := 0.0               # seconds into a card flip (FLIP_TIME long); the art swaps sides halfway
 var _shown_flip := false         # which way the art is drawn right now
 var _squash := 0.0               # >0 squashed (landing), <0 stretched (take-off); springs back to 0
+var _squash_v := 0.0             # ...as a damped spring (Juice.spring): how fast it is moving
 var _was_floor := true
 var _ground_y := 0.0             # where the contact shadow sits (the last floor under the rat)
 const FLIP_TIME := 0.16
-const SQUASH_BACK := 9.0         # how fast squash and stretch spring back
 static var _shadow_mat: StandardMaterial3D
 static var _rim_shader: Shader
 var _rim: ShaderMaterial          # the cut-out's own material: flat, plus a warm rim light
@@ -471,6 +471,7 @@ func folding() -> bool:
 func bounce() -> void:
 	## A rubbery boing (the printer jammed on its cheese): squash, then spring back.
 	_squash = 0.3
+	_squash_v = 0.0
 
 
 func flatten(seconds: float) -> void:
@@ -481,6 +482,8 @@ func flatten(seconds: float) -> void:
 func _process(delta: float) -> void:
 	if rat == null:
 		return
+	if Juice.frozen():
+		return   # (hitstop: the card holds its pose and place for the beat; the rat itself carries on)
 	position = rat.draw_pos() - rat.position   # (the rat node moves per tick; its picture glides between ticks)
 	if _flat_t > 0.0:
 		_flat_t -= delta
@@ -657,12 +660,20 @@ func _paper(delta: float, side: bool) -> void:
 	var floor_now := rat.on_floor or rat.on_ladder or rat.in_water
 	if floor_now and not _was_floor:
 		_squash = clampf(0.12 + absf(rat.vel.y) * 0.012, 0.12, 0.28)
+		_squash_v = 0.0
 	elif not floor_now and _was_floor and rat.vel.y > 1.0:
 		_squash = -0.16
+		_squash_v = 0.0
 	_was_floor = floor_now
 	if rat.clip_t > 0.0:   # (held in a Binder-Clip Catapult's jaws: squeezed tighter as it winds up)
 		_squash = maxf(_squash, 0.1 + 0.18 * clampf(1.0 - rat.clip_t / Config.CLIP_HOLD, 0.0, 1.0))
-	_squash = move_toward(_squash, 0.0, delta * SQUASH_BACK * maxf(absf(_squash), 0.05))
+		_squash_v = 0.0
+	# a damped spring back to rest: one small overshoot (a landing squash bounces a
+	# hair tall before it settles); Reduced motion settles with no overshoot
+	var settled := Juice.spring(_squash, _squash_v, 0.0, Config.SQUASH_HZ,
+		1.0 if bool(Config.get_value("reduced_motion")) else Config.SQUASH_DAMPING, delta)
+	_squash = clampf(settled.x, -0.3, 0.3)
+	_squash_v = settled.y
 	var sx := (1.0 + _squash * 0.8) * turn
 	var sy := 1.0 - _squash
 	if _flat_t > 0.0:

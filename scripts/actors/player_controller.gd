@@ -202,20 +202,27 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 	elif kind == "sneezed" and int(data) == rat.id:
 		_hitstop = Config.SNEEZE_HITSTOP   # (ACHOO: a beat of freeze, then you fly)
 		_hitstop_at = cam.position
+		Juice.hitstop(_hitstop)   # (the rat cards hold for the same beat)
 		_punch = PUNCH_TIME
 		feel.feel("sneezed")
 	elif kind == "vault_save" and int(data) == rat.id:
 		_hitstop = Config.SAVE_HITSTOP   # (your Vault Save: a beat of freeze and a punch)
 		_hitstop_at = cam.position
+		Juice.hitstop(_hitstop)   # (the rat cards hold for the same beat)
 		_punch = PUNCH_TIME
 		feel.feel("vault_save")
 	elif kind == "clip_snap" and data is Array and (data as Array).size() > 1 and int(data[1]) == rat.id:
 		_hitstop = Config.CLIP_HITSTOP   # (the SNAP: your view freezes a beat, then you fly)
 		_hitstop_at = cam.position
+		Juice.hitstop(_hitstop)   # (the rat cards hold for the same beat)
 		feel.feel("clip_snap")
+	elif kind == "spring" and rat.vel.y > 4.0 and pos.distance_to(rat.position) < 1.2:
+		feel.feel("launch")   # (a spring throws us: a little shake, and the view widens with the speed)
+		feel.punch(float(Config.FEEL["launch"][1]) * clampf(rat.vel.length() / Config.LAUNCH_FAST, 1.0, 2.0))
 	elif hit_beat_for(kind, pos, rat, _dug_cell, Time.get_ticks_msec() - _dug_ms):
-		_hitstop = Config.HIT_HITSTOP   # (our bonk, a bonk on us, our Ground Slam, the hit that breaks our block)
+		_hitstop = Juice.hitstop_for(kind)   # (our bonk, a bonk on us, the hit that breaks our block; our Ground Slam holds longer)
 		_hitstop_at = cam.position
+		Juice.hitstop(_hitstop)   # (the rat cards hold for the same beat)
 		_punch = PUNCH_TIME
 		feel.feel("pound" if kind == "pound" else "hit")
 	elif (kind == "deposit" or kind == "streak") and pos.distance_to(rat.position) < 1.5:

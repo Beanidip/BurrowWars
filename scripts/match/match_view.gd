@@ -15,6 +15,7 @@ var _pickups: Dictionary = {}       # uid -> MeshInstance3D
 var _particle_mat: StandardMaterial3D
 var _chip_mats: Array[StandardMaterial3D] = []   # papercraft: torn card and paper chips for bursts
 var crumple: CrumpleView          # the crumpled-paper damage overlay (one box per damaged cell)
+var scraps: ScrapPool            # confetti, cardboard scraps and dust in one draw call (pooled, no allocation a burst)
 var juice: GizmoJuice             # the gizmos' three-beat juice (pops, rings, ripples, craft sounds)
 var drops: DropInView             # placed blocks and gizmos drop into place (THOCK, squash, chalk puff)
 var _t := 0.0
@@ -82,6 +83,8 @@ func _ready() -> void:
 	add_child(crumple)
 	juice = GizmoJuice.new(self)
 	add_child(juice)
+	scraps = ScrapPool.new()
+	add_child(scraps)
 	drops = DropInView.new()
 	drops.name = "Drop-in placement"
 	drops.view = self
@@ -1016,6 +1019,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sprite("firework", pos + Vector3(0, 2.4, 0), 0.7)
 			_burst(pos + Vector3(0, 1.0, 0), UiKit.TEAM[int(data)], 30, 8.0)
 			_burst(pos + Vector3(0, 1.4, 0), Color(1.0, 0.85, 0.3), 20, 6.0)
+			_scraps(ScrapPool.CONFETTI, pos + Vector3(0, 1.6, 0), UiKit.TEAM[int(data)], 36)
 		"wheel_pulse":
 			if capture != null:
 				capture.pulse(pos, int(data))
@@ -1198,6 +1202,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		"pound":
 			_sound("siege_impact", pos, 0.9, -16.0)
 			_sprite("pound", pos, 0.32)
+			_scraps(ScrapPool.DUST, pos, Color(0.86, 0.8, 0.68), 12, 1.6)   # (a ring of dust out from the slam)
 		"splash":
 			_sound("splash", pos, 1.0 if size >= 1.0 else 1.4, 0.0 if size >= 1.0 else -6.0)
 			_sprite("splash", surface(pos, Blocks.WATER), 0.85 * size)
@@ -1366,6 +1371,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_burst(pos, Color(0.3, 0.28, 0.28), 16, 6.0)
 			_sprite("explosion", pos - Vector3(0, 0.5, 0), clampf(size / 3.0, 0.5, 1.4))
 			comic_burst(pos + Vector3(0, 0.4, 0), clampf(size, 1.5, 4.0))
+			_scraps(ScrapPool.SCRAP, pos, GizmoModels.KRAFT, 14, clampf(size / 3.0, 0.7, 1.5))
+			_scraps(ScrapPool.DUST, pos - Vector3(0, 0.3, 0), Color(0.86, 0.8, 0.68), 10, 1.4)
 		"chip":
 			_dig_sound("mine_" + _material_sound(int(data)), pos, 1.7, -8.0)
 			_burst(pos + Vector3.ONE * 0.07, paper_color(int(data)), 3, 1.5, 0.45)
@@ -1584,6 +1591,14 @@ func _burst(pos: Vector3, color: Color, amount: int, speed: float, size := 1.0) 
 	if amount >= 6 and Graphics.fx() >= 1.0:   # (the curled scraps and fibres: not on Potato)
 		_burst_one(pos, color.lightened(0.15), maxi(2, amount / 3), speed * 0.7, size * 0.9, 4 + randi() % 2)
 	_burst_one(pos, color, Graphics.fx_amount(amount), speed, size, randi() % 4)
+
+
+func _scraps(kind: int, pos: Vector3, color: Color, amount: int, power := 1.0) -> void:
+	## Bits from the one-draw pool (ScrapPool): near enough to see, a quarter
+	## as many on Potato, none with the "fx" switch off.
+	if not VisualSwitches.on("fx") or (listener != null and listener.position.distance_to(pos) > 45.0):
+		return
+	scraps.burst(kind, pos, color, Graphics.fx_amount(amount), power)
 
 
 const BURST_POOL := 20       # paper-break emitters, reused round a ring (no node made per burst)
