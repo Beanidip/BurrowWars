@@ -35,6 +35,7 @@ Status key:
 | `assets/shaders/fx_hue.gdshader` | Project-made | This repository | Part of the game | No | Yes |
 | Default UI font | Third-party | Godot's built-in default font (bundled with the engine) | Covered by Godot's third-party notices (shown in Credits) | No | Yes |
 | Godot Engine and its third-party components | Third-party | godotengine.org | MIT plus the component licences (shown in Credits) | No | Yes |
+| `addons/godotsteam/` (GodotSteam GDExtension 4.24: Windows, Linux and macOS 64-bit libraries, plus Valve's `steam_api` redistributables) | Third-party | [GodotSteam](https://codeberg.org/godotsteam/godotsteam) by GP Garcia, Chris Ridenour and contributors; `steam_api` from Valve's Steamworks SDK | GodotSteam: MIT (`addons/godotsteam/license.md`, shown in Credits on desktop builds). `steam_api`: Steamworks SDK licence, redistributable with a Steam game | No | Yes (desktop builds only; web builds leave the folder out) |
 
 ## When you add an asset
 

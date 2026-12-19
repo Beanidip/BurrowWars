@@ -5504,6 +5504,8 @@ func test_credits_and_licences() -> void:
 		check(t.contains(name), "the %s notice is in the credits" % name)
 	check(t.contains("pixelfx") and t.contains("Permission is hereby granted"), "pixelfx's MIT licence is in the credits")
 	check(not t.contains("licence file missing"), "the pixelfx licence file is packed with the game")
+	if Engine.has_singleton("Steam"):
+		check(t.contains("GODOTSTEAM") and t.contains("GP Garcia"), "a build with the Steam add-on carries GodotSteam's MIT licence")
 	check(t.contains(String(ProjectSettings.get_setting("application/config/version"))), "and the game version")
 
 
@@ -17039,7 +17041,36 @@ func test_steam_friends() -> void:
 	var keep_steam: bool = Config.get_value("host_steam")
 	SteamLink.stop()
 	check(not SteamLink.on and not SteamLink.can_invite() and SteamLink.friends().is_empty() and SteamLink.launch_lobby() == 0, "no Steam: nothing is on")
-	check(not SteamLink.start() and not SteamLink.present and SteamLink.why.contains("no Steam add-on"), "a build without the add-on says so (%s)" % SteamLink.why)
+	if Engine.has_singleton("Steam"):
+		# the project carries the real add-on (addons/godotsteam): every call and
+		# signal SteamLink needs is there, and the version-drift helpers build
+		# the right argument lists for this GodotSteam's own signatures
+		var real: Object = Engine.get_singleton("Steam")
+		var missing: Array = []
+		for method: String in SteamLink.NEEDED:
+			if not real.has_method(method):
+				missing.append(method)
+		for sig: String in SteamLink.NEEDED_SIGNALS:
+			if not real.has_signal(sig):
+				missing.append(sig)
+		check(missing.is_empty(), "the bundled GodotSteam has every call SteamLink needs (missing: %s)" % str(missing))
+		var init := SteamLink.init_args(SteamLink.method_info(real, "steamInitEx"), Config.STEAM_APP_ID)
+		check(not init.is_empty() and init.has(Config.STEAM_APP_ID), "steamInitEx gets the app id (%s)" % str(init))
+		check(ClassDB.class_exists("SteamMultiplayerPeer") and ClassDB.can_instantiate("SteamMultiplayerPeer"), "and it carries SteamMultiplayerPeer")
+		var real_peer: Object = ClassDB.instantiate("SteamMultiplayerPeer")
+		var as_client := SteamLink.peer_args(SteamLink.method_info(real_peer, "create_client"), 77)
+		check(not as_client.is_empty() and as_client[0] == 77, "create_client gets the host's Steam id first (%s)" % str(as_client))
+		check(SteamLink.PEER_ID_NAMES.any(func(m: String) -> bool: return real_peer.has_method(m)), "and the peer can name a connected friend's Steam id")
+		if real_peer is RefCounted:
+			real_peer = null
+		else:
+			real_peer.free()
+		# no Steam client runs where the tests do (if one does, Steam simply comes up)
+		var up := SteamLink.start()
+		check(SteamLink.present and (up or SteamLink.why.contains("isn't running")), "with the add-on but no Steam client, Steam stays off and says why (%s)" % SteamLink.why)
+		SteamLink.stop()
+	else:
+		check(not SteamLink.start() and not SteamLink.present and SteamLink.why.contains("no Steam add-on"), "a build without the add-on says so (%s)" % SteamLink.why)
 	check(not MainMenu.host_on_steam(), "and hosts by address, as before")
 	var no := Net.host(0, {"transport": "steam"})
 	check(no != "" and Net.role == Net.Role.OFFLINE, "hosting for Steam friends is refused there (%s)" % no)

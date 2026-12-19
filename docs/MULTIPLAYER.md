@@ -359,16 +359,21 @@ The **Public servers** list in the menu is read from [`servers.json`](../servers
 ### Steam builds (friends and invites)
 
 All of it is in `scripts/net/steam_link.gd` (autoload `SteamLink`) plus `Net.Transport.STEAM`.
-The game reaches Steam through the **GodotSteam GDExtension** add-on, which is **not in the
-repository yet**: without it `SteamLink.on` is false and nothing changes (web, Android and plain
-desktop builds). Nothing here has run against real Steam: the automated test drives a stand-in
-(`tests/fake_steam.gd`).
+The game reaches Steam through the **GodotSteam GDExtension** add-on, committed at
+`addons/godotsteam/` (version 4.24, Windows / Linux / macOS 64-bit only; the Android, 32-bit and
+ARM libraries and the add-on's editor updater were left out to keep the repository small). Where
+the add-on is missing or Steam isn't running, `SteamLink.on` is false and nothing changes: web
+builds leave the folder out (`exclude_filter` in the Web presets). The automated test drives a
+stand-in (`tests/fake_steam.gd`) and also checks the bundled add-on has every call, signal and
+argument list SteamLink uses. It has not yet been run against a live Steam client.
 
 To make a Steam build:
-1. Install **GodotSteam GDExtension** for Godot 4.4+ (Godot's AssetLib tab, or GodotSteam's own
-   download page) so the project has `addons/godotsteam/` with its `.gdextension` file and the
-   Windows, Linux and macOS libraries, and commit that folder. It gives the engine the `Steam`
-   singleton and the `SteamMultiplayerPeer` class.
+1. The add-on is already in `addons/godotsteam/`. It gives the engine the `Steam` singleton and
+   the `SteamMultiplayerPeer` class. To update it, download the newest
+   `godotsteam-<version>-gdextension-plugin-4.4.zip` from
+   https://codeberg.org/godotsteam/godotsteam/releases, copy in `win64/`, `linux64/`, `osx/`,
+   `license.md` and `readme.md`, and keep `godotsteam.gdextension` listing only those three
+   platforms. Run the `steam_friends` test after: it fails if a call SteamLink needs went away.
 2. Put the game's Steam app id in `Config.STEAM_APP_ID` (`scripts/core/config.gd`). It is `480`,
    Valve's public test app ("Spacewar"), which is enough to try invites before the game has an id.
 3. Export as usual. The add-on's libraries (and Steam's own `steam_api` library) must sit beside
@@ -396,8 +401,11 @@ How it works:
 
 ## Limits (honest list)
 
-- Steam friends and invites are written against GodotSteam's documented calls but have not been
-  run against real Steam yet (the add-on could not be downloaded where this was built).
+- Steam friends and invites are checked against the bundled GodotSteam 4.24's own calls and
+  signatures, but have not been run with a live Steam client and two accounts yet.
+- `godot --headless --import` can abort (exit 134) while closing on a machine with no Steam
+  client once the add-on is in; the import itself completes. `--editor --quit`, the game and the
+  tests exit normally.
 
 - Hiding enemy names out of sight is done by each player's game; the server still sends every rat's position, so a modified client could show them.
 - Movement is checked against walls, height and speed (above), with generous margins so lag never

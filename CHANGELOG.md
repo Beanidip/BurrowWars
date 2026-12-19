@@ -12,9 +12,12 @@
   `Net.join_steam()`, `SteamFriendsPanel`, `Config.STEAM_APP_ID` (480, Valve's test app, until
   the game has its own) and the `host_steam` setting. Test `steam_friends` drives it through a
   stand-in (`tests/fake_steam.gd`).
-- **Not yet run against real Steam.** The GodotSteam add-on is not in the repository (it could not
-  be downloaded where this was built), so builds without it behave exactly as before. Setup and
-  the manual test list are in `docs/MULTIPLAYER.md` ("Steam builds").
+- **GodotSteam 4.24 is now in the repository** (`addons/godotsteam/`, Windows, Linux and macOS
+  64-bit; 2026-12-19), so desktop builds carry Steam. Web builds leave it out. Its MIT licence is
+  shown in Credits on desktop builds. `steam_friends` now also checks the bundled add-on has every
+  call, signal and argument list SteamLink uses.
+- **Not yet run with a live Steam client.** Without Steam running the game behaves exactly as
+  before. Setup and the manual two-account test list are in `docs/MULTIPLAYER.md` ("Steam builds").
 - Without the add-on nothing changes on the wire: `Net.PROTOCOL` is unchanged (38 since main 2.4.1).
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)

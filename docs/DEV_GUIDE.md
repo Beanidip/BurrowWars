@@ -1434,8 +1434,8 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
   (TCP; `ws://` / `wss://`; the only kind a browser can join). WebSocket buffers `WS_OUT` 1 MB,
   `WS_IN` 256 KB, `WS_STALL` 15 s.
 - **Steam friends** (`scripts/net/steam_link.gd`, autoload `SteamLink`; `Net.Transport.STEAM`;
-  branch `feat/steam-friends`, **never run against real Steam**: the GodotSteam add-on is not in
-  the repo and could not be fetched where this was written). Every Steam call is in that one
+  branch `feat/steam-friends`, **not yet run with a live Steam client**; the GodotSteam 4.24
+  GDExtension is in `addons/godotsteam/` (desktop 64-bit only, left out of web exports). Every Steam call is in that one
   file and goes by method name (`api.call`), so the project parses without the add-on and
   `tests/fake_steam.gd` can stand in for it. `SteamLink.on` false = no change anywhere.
   Host: `Net.host(port, {"transport": "steam"})` -> `SteamLink.host_peer()` +
@@ -1969,7 +1969,7 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
   springs that follow their chalk paths, gizmo durability and the Grape Jam Jar, the sideways Pinwheel and
   Rulez (2.11c4). `a2-sauce` holds everything up to the Pinwheel change.
 - **`feat/steam-friends`** (cut from `a3-sauce` at `f1475eb`, 2026-12-17): Steam hosting for friends
-  and invites (2.13 "Steam friends"), brought up to date with `main` (2.4.1) on 2026-12-19. Kept off `main` until it has been tried on real Steam.
+  and invites (2.13 "Steam friends"), brought up to date with `main` (2.4.1) on 2026-12-19, with GodotSteam 4.24 committed in `addons/godotsteam/`. Kept off `main` until it has been tried with a live Steam client.
 - **`exp/papercraft-juice-pass`** (cut at `f1475eb`, 2026-12-18): the camera-feel pass (CamFeel,
   the press buffer, Diorama blur). Not merged anywhere yet.
 - **`main` and `a1-sauce` were fast-forwarded to `a3-sauce` (`f1475eb`, version 2.4.0) on
