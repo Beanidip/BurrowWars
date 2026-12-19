@@ -231,9 +231,11 @@ tools/check.sh --fast /path/to/godot   # the inner loop: the FAST unit subset + 
 tools/check.sh /path/to/godot          # the whole gate before a branch is done; exit 0 = all passed
 
 # individual steps (what check.sh runs)
+python3 tools/lint_shaders.py                                   # shader and scene lint (no Godot)
 godot --headless --path . --editor --quit                       # import + editor validation
 godot --headless --path . --quit-after 120                      # boot the main scene
 godot --headless --path . res://tests/smoke_runner.tscn         # real app flow
+godot --headless --path . res://tests/bot_soak.tscn             # bots on three maps: none stuck for good
 godot --headless --path . res://tests/test_runner.tscn          # gameplay unit suite
 godot --headless --path . res://tests/pad_runner.tscn           # controller only at 1280x800
 tools/net_check.sh /path/to/godot                               # multiplayer, real processes
@@ -248,6 +250,8 @@ BW_TEST=menagerie_tool_upgrades,paw_props godot --headless --path . res://tests/
 | Smoke | `tests/smoke_runner.gd` | Menu -> every page -> Cheese Race -> play -> dialogs -> win -> results -> rematch -> Free Build. `BW_SHOTS=dir` (with a display) saves screenshots; `BW_SIZE=WxH` sets the window. Mouse-capture checks are skipped headless (run under `xvfb-run` to include them). |
 | Pad | `tests/pad_runner.gd` | Every page reachable with a pad at 1280x800, min text 12 px. `BW_SHOTS=dir`. |
 | Net | `tools/net_check.sh` + `tests/net_client_test.tscn`, `tests/net_host_test.tscn` | Env: `BW_PORT`, `BW_URL`, `BW_NET_TEST` (`round`, `lobby`, `join`, `browser`), `BW_EXPECT_BOTS`, `BW_EXPECT_RATS`, `BW_EXPECT_MODE`, `BW_TLS_UNSAFE`, `BW_SERVER_LIST`. The wss case needs `openssl`. |
+| Shader lint | `tools/lint_shaders.py`, `tools/shader_lint_baseline.txt` | Every `.gdshader`, `.gdshaderinc` and shader code inside a `.tscn` / `.tres`: `SCREEN_TEXTURE` / `DEPTH_TEXTURE` (Godot 3), `hint_depth_texture` in a canvas shader, `discard` in a spatial shader that never writes `ALPHA`, a colour-named `vec3` / `vec4` uniform with no `: source_color`, a compute shader. The 17 old colour uniforms are in the baseline (printed as known, not failing); anything new fails. Fix one, then `--update`. It tests its own rules on each run. First step of both gates. |
+| Bot soak | `tests/bot_soak.gd` / `.tscn` | A picture-less `Match` with 3 bots a team on `seed:4242`, `seed:1337` and `arena:starter_island`, 60 s of play each (about 20 s of real time). Fails if a bot stays within 1.5 blocks of one spot for over 45 s while free to move, leaves the map, or a team's bots travel under 12 blocks; a wait over 15 s prints `slow` with the place and the brain's state. Env `BW_SOAK_SECS`, `BW_SOAK_MAPS` (`seed:<n>`, `arena:<id>`), `BW_SOAK_BOTS`. In both gates (the fast one runs two maps). |
 | Soak | `tests/soak_client.tscn`, `tools/soak_test.py` | `BW_URL`, `BW_SOAK_ID`, `BW_SOAK_SECONDS`.  |
 
 **Two tiers.** Iterate with `tools/check.sh --fast`: it runs only `FAST`, the list near the top

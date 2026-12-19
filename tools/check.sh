@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Burrow Wars verification gate.
 #
-#   tools/check.sh [/path/to/godot]          the whole gate (import, boot, smoke, the unit
-#                                            suite, the controller run, multiplayer): minutes
-#   tools/check.sh --fast [/path/to/godot]   the inner loop: the FAST unit subset only
-#                                            (tests/test_runner.gd FAST), headless, seconds
+#   tools/check.sh [/path/to/godot]          the whole gate (shader lint, import, boot, smoke,
+#                                            bot soak, the unit suite, the controller run,
+#                                            multiplayer): minutes
+#   tools/check.sh --fast [/path/to/godot]   the inner loop: shader lint, the FAST unit subset
+#                                            (tests/test_runner.gd FAST), the smoke test and a
+#                                            short bot soak, headless
 #   tools/check.sh --help
 #
 # The Godot binary is the first non-flag argument, else $BW_GODOT, else "godot".
@@ -19,7 +21,7 @@
 # A step that runs out of time says so, and for the suite names the case it
 # was in (the runner prints "RUN <case>" before each one).
 set -u
-usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; }
 MODE=full
 GODOT=""
 for arg in "$@"; do
@@ -54,7 +56,7 @@ run() {
   elif [ $code -ne 0 ]; then
     echo "FAIL  $name  ($((SECONDS - t0)) s)"; grep -E "SCRIPT ERROR|Parse Error|Failed|ERROR|ASSERT|REGISTRY|at:" "$log" | head -40; fail=1
   else
-    echo "PASS  $name  ($((SECONDS - t0)) s)"; grep -E "^(PASS|FAIL|skip|----|SUITE)|bots:" "$log"
+    echo "PASS  $name  ($((SECONDS - t0)) s)"; grep -E "^(PASS|FAIL|skip|slow|----|SUITE|shader lint)|bots:" "$log"
   fi
   rm -f "$log"
 }
@@ -62,6 +64,14 @@ summary() {
   local verdict="PASS"; [ "$fail" -ne 0 ] && verdict="FAIL"
   echo "==== $1 gate: $verdict  ($((SECONDS - T_START)) s) ===="
 }
+# The shader and scene linter (no Godot, under a second): Godot 3 screen / depth
+# built-ins, `discard` in an opaque spatial shader, colour uniforms with no
+# `: source_color`. Known old problems are in tools/shader_lint_baseline.txt.
+if command -v python3 >/dev/null 2>&1; then
+  run 60 "shader lint" python3 tools/lint_shaders.py
+else
+  echo "skip  shader lint  (python3 not found)"
+fi
 if [ "$MODE" = fast ]; then
   # The FAST subset of the unit suite, then the smoke test: no display, no
   # xvfb, no multiplayer. The runner refuses a FAST name that is not a test and exits 1
@@ -71,12 +81,15 @@ if [ "$MODE" = fast ]; then
   # It caught a results screen that stopped on an unnamed tally, which no unit
   # test did, three days after the fast gate had been passing over it.
   run "$STEP_LIMIT" "smoke: menu -> match -> pause -> results" "$GODOT" --headless --path . res://tests/smoke_runner.tscn
+  # ...and the bot soak on two maps: no bot may end up stuck for good or off the map.
+  BW_SOAK_SECS=50 BW_SOAK_MAPS=seed:4242,arena:starter_island run "$STEP_LIMIT" "bot soak (2 maps)" "$GODOT" --headless --path . res://tests/bot_soak.tscn
   summary FAST
   exit $fail
 fi
 run "$STEP_LIMIT" "import + editor validation" "$GODOT" --headless --path . --editor --quit
 run 120 "boot main scene (120 frames)" "$GODOT" --headless --path . --quit-after 120
 run "$STEP_LIMIT" "smoke: menu -> match -> pause -> results" "$GODOT" --headless --path . res://tests/smoke_runner.tscn
+run "$STEP_LIMIT" "bot soak (3 maps)" "$GODOT" --headless --path . res://tests/bot_soak.tscn
 run "$SUITE_LIMIT" "gameplay regression suite" "$GODOT" --headless --path . res://tests/test_runner.tscn
 run "$STEP_LIMIT" "controller only, at 1280x800" "$GODOT" --headless --path . res://tests/pad_runner.tscn
 tools/net_check.sh "$GODOT" || fail=1
