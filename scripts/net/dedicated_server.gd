@@ -250,7 +250,7 @@ func _new_round() -> void:
 	if not m.free_mode:
 		var size := int(s["team_size"])
 		for i in size * 2:
-			m.spawn_rat(i % 2, ClassDefs.ORDER[(i / 2) % 4], true)
+			m.spawn_rat(i % 2, ClassDefs.ORDER[(i / 2) % ClassDefs.ORDER.size()], true)
 	Log.info("new round: seed %d, goal %d, %d players connected" % [int(s["seed"]), int(s["goal"]), Net.hellos.size()])
 
 

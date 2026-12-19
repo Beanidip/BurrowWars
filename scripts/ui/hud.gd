@@ -1284,13 +1284,18 @@ func _build_crosshair() -> void:
 	_crosshair.add_child(comms_wheel)
 
 
+var _note_tween: Tween
+
+
 func _say_note(text: String) -> void:
 	## A short note under the crosshair that fades (the hand's own messages).
 	_note.text = text
 	_note.modulate.a = 1.0
-	var tw := _note.create_tween()
-	tw.tween_interval(1.8)
-	tw.tween_property(_note, "modulate:a", 0.0, 0.6)
+	if _note_tween != null and _note_tween.is_valid():
+		_note_tween.kill()   # (or the last note's fade would take this one with it)
+	_note_tween = _note.create_tween()
+	_note_tween.tween_interval(1.8)
+	_note_tween.tween_property(_note, "modulate:a", 0.0, 0.6)
 
 
 func action_pill() -> Array:

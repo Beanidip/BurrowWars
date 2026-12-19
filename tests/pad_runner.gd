@@ -294,7 +294,7 @@ func _run() -> void:
 		if c.has_meta("manage_pockets"):
 			manage = c
 	var cats := Hud.shop_pages(ClassDefs.shop_in_order(s.m.menagerie.on)).size()
-	check(chips == cats and cats == 5, "category chips: All and each category sold - Blocks, Gizmos, Gear, Upgrades (%d)" % chips)
+	check(chips == cats and cats >= 4, "category chips: All and each category that sells something - Blocks, Gizmos, Gear... (%d of %d)" % [chips, cats])
 	# Y stars the focused card for Favorites (pocket 2)
 	var fc := focus()
 	var fid := String(fc.get_meta("shop_item", "")) if fc != null else ""

@@ -1569,7 +1569,9 @@ func damage_block(rat: Rat, cell: Vector3i, power: int, quiet := false) -> bool:
 			fx.emit("hit", Vector3(cell), {"id": id, "ratio": float(total) / float(hits)})
 		return false
 	var refund := _refund_due(rat, cell, id)   # (worked out first: breaking it forgets whose it was)
-	_break(rat, cell, id, quiet)
+	# (one payout a break: when the builder is refunded, the breaker does not
+	# also pocket the gizmo, or two players could mint scrap between them)
+	_break(rat, cell, id, quiet, not refund.is_empty())
 	if not refund.is_empty():
 		var builder: Rat = refund[0]
 		builder.scrap += int(refund[1])
@@ -1862,7 +1864,7 @@ func hits_for(rat: Rat, cell: Vector3i, id: int) -> int:
 	return hits
 
 
-func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
+func _break(rat: Rat, cell: Vector3i, id: int, quiet := false, refunded := false) -> void:
 	# A carved block is only worth the microvoxels still in it; paint dabs in
 	# it were paid in dirt and come back as dirt.
 	var carved := world.micro_count(cell) if world.has_micro(cell) else -1
@@ -1912,7 +1914,7 @@ func _break(rat: Rat, cell: Vector3i, id: int, quiet := false) -> void:
 				_refund_micro(rat, "dirt", dabs)
 		else:
 			rat.mats[m] = mini(int(rat.mats[m]) + 1, 99)
-	elif drop.begins_with("item:"):
+	elif drop.begins_with("item:") and not refunded:
 		_give_gadget(rat, drop.substr(5), 1)
 
 

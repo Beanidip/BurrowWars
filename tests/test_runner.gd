@@ -5999,6 +5999,25 @@ func test_anti_cheat_speed_budget() -> void:
 		why = ac.check_move(7, r, pos, clock[0])
 	check(why.begins_with("ran faster"), "twice the fastest sprint is caught (%s after %.1f s)" % [why, t])
 	check(t < 3.0, "within a few seconds (%.1f s)" % t)
+	# wearing a Paper Airplane or a jetpack is no licence to speed along the ground
+	for gear: String in ["glider", "jetpack"]:
+		r.position = home
+		r.vel = Vector3.ZERO
+		_ac_play(r, ac, clock, 1.0, func(_i: int) -> void: r.wish = Vector3.ZERO)   # (settle onto the floor)
+		r.gear = gear
+		ac.reset(7, r, clock[0])
+		clock[0] += 5000
+		pos = r.position
+		why = ""
+		t = 0.0
+		while why == "" and t < 4.0:
+			clock[0] += 33
+			t += 0.033
+			# (short dashes to and fro, so it stays over the arena floor)
+			pos += Vector3(fast * 0.033, 0, 0) if int(t * 10.0) % 2 == 0 else Vector3(-fast * 0.033, 0, 0)
+			why = ac.check_move(7, r, pos, clock[0])
+		check(why.begins_with("ran faster"), "a speed hack with a %s on is still caught on the ground (%s)" % [gear, why])
+	r.gear = ""
 	# the same speed right after the server pushed the rat (a bonk, a sneeze): let go
 	r.position = home
 	ac.reset(7, r, clock[0])
@@ -6191,6 +6210,10 @@ func test_sixteen_a_side() -> void:
 	check(absf(float(e[11]) - 1.5) < 0.03 and absf(float(e[12]) - 0.3) < 0.03 and int(e[13]) == 123456, "stun, knockback and machine")
 	check((int(e[4]) & 2) != 0 and (int(e[4]) & 16) != 0, "flags (on a ladder, a bot)")
 	check(NetCodec.decode_rats(PackedByteArray([1, 2, 3]), {}).is_empty(), "a malformed record list decodes to nothing")
+	# every class there is has a place on the wire (a class missing from the
+	# codec's list would silently arrive as a Digger)
+	for cls: String in ClassDefs.CLASSES.keys():
+		check(NetCodec.CLASSES.has(cls), "the wire format knows the class '%s'" % cls)
 	# snapshot size, and names only when they change
 	var ns := NetServer.new()
 	ns.m = m
@@ -17686,8 +17709,10 @@ func test_gizmo_durability_and_refund() -> void:
 	# the other team digs it out: 12 digs, the builder is refunded, the note and the till
 	r.scrap = 0
 	foe.scrap = 0
+	var foe_had := int(foe.gadgets.get("spring", 0))
 	var n := int(digs.call(foe))
 	check(n == 12 and m.world.get_cell(cell) == Blocks.AIR, "an enemy rat needs 12 digs (%d)" % n)
+	check(int(foe.gadgets.get("spring", 0)) == foe_had, "the breaker does not also pocket the gizmo (one payout a break)")
 	check(r.scrap == price and foe.scrap == 0 and seen.has("refund"), "its builder gets the whole price back (%d of %d)" % [r.scrap, price])
 	check(notes.any(func(e: Array) -> bool: return int(e[0]) == r.id and String(e[1]) == "+%d SCRAP REFUNDED (GIZMO BROKEN)" % price),
 		"and is told so, on their own hand note: %s" % str(notes))

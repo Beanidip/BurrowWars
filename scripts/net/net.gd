@@ -25,6 +25,7 @@ signal join_failed(reason: String)     # client: could not connect or was refuse
 signal disconnected(reason: String)    # client: lost the server mid-game
 
 const DEFAULT_PORT := 24565
+const HELLO_TIMEOUT := 10.0   # seconds a new connection has to send its hello before it is dropped
 const PROTOCOL := 38                   # bump whenever the wire format, block ids or shared movement rules change
 const MAX_CLIENTS := 31                # a dedicated server: 16v16 (every seat a player)
 const HOST_MAX_CLIENTS := 15           # a game hosted from the menu: 8v8 with the host
@@ -349,6 +350,12 @@ func _process(delta: float) -> void:
 
 func _on_peer_connected(id: int) -> void:
 	Log.info("net: peer %d connected" % id)
+	if role == Role.SERVER:
+		# a peer that never says hello holds a connection slot for nothing
+		get_tree().create_timer(HELLO_TIMEOUT, true, false, true).timeout.connect(func() -> void:
+			if role == Role.SERVER and connected(id) and not hellos.has(id):
+				Log.info("net: peer %d never said hello: dropped" % id)
+				drop_peer(id, "No hello from your game. Try joining again."))
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -390,7 +397,7 @@ func _c_hello(hello: Variant) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	var h: Dictionary = hello
 	if int(h.get("v", -1)) != PROTOCOL:
-		_s_refuse.rpc_id(id, "Version mismatch: the server runs Burrow Wars %s. Download the same version to join." % game_version())
+		drop_peer(id, "Version mismatch: the server runs Burrow Wars %s. Download the same version to join." % game_version())
 		return
 	hellos[id] = h
 	if server != null:

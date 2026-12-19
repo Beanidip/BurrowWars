@@ -2169,6 +2169,8 @@ func _step_autos(dt: float) -> void:
 		var here := m.world.block_at(a.position + Vector3(0, 0.2, 0))
 		if here == Blocks.LAVA:
 			damage_auto(a, 45.0 * dt, null)
+			if a.hp <= 0.0:
+				continue   # (melted: nothing below may touch it again)
 		if Blocks.is_trap(here):
 			# the colony's mouse traps snap shut on them (the kill is the placer's)
 			var tc := Vector3i((a.position + Vector3(0, 0.2, 0)).floor())

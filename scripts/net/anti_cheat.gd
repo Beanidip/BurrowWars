@@ -262,7 +262,10 @@ func _run_check(st: Dictionary, rat: Rat, good: Vector3, pos: Vector3, dt: float
 	## to the server). Anything that legitimately throws a rat faster - springs,
 	## belts, highways, ice, a fan, a glider, a jetpack, or a push from the
 	## server - opens LAUNCH_GRACE seconds where the budget just refills.
-	if boosted or rat.gear == "glider" or rat.gear == "jetpack" or _momentum_near(rat, pos) \
+	# (gear only counts while it can be doing something: in the air. On the
+	# ground a glider or jetpack is dead weight, and the budget applies.)
+	var gear_flight := (rat.gear == "glider" or rat.gear == "jetpack") and _aloft(rat, pos)
+	if boosted or gear_flight or _momentum_near(rat, pos) \
 			or (not rat.winds.is_empty() and RubeSystem.wind_at(rat.winds, pos + Vector3(0, Rat.HEIGHT * 0.5, 0)) != Vector3.ZERO):
 		st["launch"] = now
 	var cap := run_cap(rat)
@@ -313,6 +316,12 @@ func ceiling(st: Dictionary, now: int) -> float:
 			fall = minf(fall, glide * 0.8 * (t - t_up))   # (it may have glided all the way down)
 		top -= fall
 	return top
+
+
+func _aloft(rat: Rat, pos: Vector3) -> bool:
+	## Really in the air: nothing to stand on here or within a block below
+	## (a hop along the ground is not a flight).
+	return not _supported(rat, pos) and not rat.blocked_at(pos - Vector3(0, 1.0, 0))
 
 
 func _supported(rat: Rat, pos: Vector3) -> bool:
