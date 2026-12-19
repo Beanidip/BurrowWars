@@ -17,7 +17,7 @@ Checked in the code, so nobody rebuilds it:
 | Pooled paper bursts, merged per frame | `MatchView._burst_one` (20 `CPUParticles3D` in a ring) |
 | MultiMesh for repeated props | blob shadows, paper props, backdrop, crumb trail, tape, crumples, stash heaps, belt ripple |
 | Tilt-shift under the HUD, off on Potato | `DioramaBlur`, `tilt_shift_diorama.gdshader` (`hint_screen_texture`, 9 / 5 / 0 taps) |
-| Shader rules | No `SCREEN_TEXTURE`, `DEPTH_TEXTURE` or `discard` in any of the 19 shaders |
+| Shader rules | No `SCREEN_TEXTURE`, `DEPTH_TEXTURE` or `discard` in any of the 20 shaders |
 
 ## Quick wins (🟢)
 
@@ -35,7 +35,7 @@ Checked in the code, so nobody rebuilds it:
    a 2 s timer (`match_view.gd:1522`). Same chain reaction, same fix: a ring pool, one shared ramp.
 6. **Tilt-shift reads the centre texel twice.** `c` and `plain` are the same
    `texture(screen_tex, uv)`. Reuse the first: 10 → 9 and 6 → 5 reads a pixel.
-7. **Colour uniforms without `: source_color`.** 17 `vec3` colour uniforms in six shaders:
+7. **Colour uniforms without `: source_color`.** 17 `vec3` colour uniforms in six shaders (and 2 more in the probe copy, `assets/shaders/probe/terrain_before`):
    `paper_flat` (3), `paper_sky` (7), `terrain`, `terrain_lite`, `terrain_smooth` (2 each:
    `bounce_color`, `sky_fill`), `fx_hue` (`block_rgb`). Adding the hint changes how the value is
    read, so each needs its numbers re-picked by eye. Do it shader by shader with a screenshot.
