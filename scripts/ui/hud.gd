@@ -154,7 +154,16 @@ var _want_capture := false      # play is on: the mouse should be captured
 var _had_capture := false       # (browser) we had it, so losing it means Esc was pressed
 var _click_hint: Label          # (browser) "Click to play" while the page has the mouse
 var _objective: Label           # top centre: what this mode asks of you right now
-var _knock_row: HBoxContainer   # (Menagerie) four knock marks by the portrait
+var _knock_row: HBoxContainer   # four knock marks by the portrait (Menagerie hits, Base Defense bonks, a wheel carrier's knocks)
+
+
+func knock_marks() -> int:
+	## How many of the ID card's knock marks are filled: machine hits in the
+	## Menagerie, a wheel carrier's knocks in Capture the Cheese, otherwise the
+	## defender bonks taken inside the enemy base.
+	if m.menagerie.on or (m.capture.on and rat.haul > 0.0):
+		return rat.mm_hits
+	return rat.evict_hits
 var _cross_hint: Label          # under the crosshair: what the place trigger does there, or why it can't
 var _told_wheel := false        # (Capture the Cheese: "You've got the wheel!" once per match)
 var _was_hauling := false       # (Capture the Cheese: carrying a wheel, last frame)
@@ -662,14 +671,18 @@ func _build_bottom() -> void:
 	who.add_child(_status)
 	_team_label = _fixed(UiKit.label(Match.TEAM_NAMES[rat.team] + " Team", 14, UiKit.team_ink(rat.team)), ID_W)
 	who.add_child(_team_label)
-	if m.menagerie.on:
+	if not (m.lobby or m.free_mode):
+		# the knock marks: always there in the Menagerie; in the other modes they
+		# show while a count is running (Base Defense bonks, a wheel carrier's
+		# knocks). The row keeps its place either way, so the card never shifts.
 		_knock_row = HBoxContainer.new()
 		_knock_row.add_theme_constant_override("separation", 4)
-		for i in Config.MM_HITS_HOME:
+		for i in maxi(Config.MM_HITS_HOME, Config.EVICT_BONKS):
 			var pip := Panel.new()
 			pip.custom_minimum_size = Vector2(12, 12)
 			pip.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM, UiKit.INK, 2, 2, 0))
 			_knock_row.add_child(pip)
+		_knock_row.modulate.a = 1.0 if m.menagerie.on else 0.0
 		who.add_child(_knock_row)
 	_cheese_row = HBoxContainer.new()
 	_cheese_row.custom_minimum_size = Vector2(0, 20)
@@ -1577,9 +1590,11 @@ func _process_body(_delta: float) -> void:
 	else:
 		_team_label.text = Match.TEAM_NAMES[rat.team] + " Team"
 	if _knock_row != null:
+		var knocks := knock_marks()
+		_knock_row.modulate.a = 1.0 if m.menagerie.on or knocks > 0 else 0.0
 		for i in _knock_row.get_child_count():
 			var pip := _knock_row.get_child(i) as Control
-			pip.modulate = UiKit.STICKER.lightened(0.1) if i < rat.mm_hits else Color(1, 1, 1, 0.9)
+			pip.modulate = UiKit.STICKER.lightened(0.1) if i < knocks else Color(1, 1, 1, 0.9)
 	_match_cues()
 	_scrap_label.text = "inf" if m.unlimited() else "%d" % rat.scrap   # (Free Build, the playground, the cheat code)
 	var more := ""

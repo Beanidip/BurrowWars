@@ -139,7 +139,8 @@ Menagerie and Capture the Cheese have none.
   save counts toward the results screen's standout score.
 - **Bonk Eviction:** every defender bonk on an enemy standing inside your base (the same zone as
   the 3-second vault raid) adds one to that intruder's count, shown as four round stickers over
-  its head and as "Knocks n/4" on its own ID card. The fourth (`EVICT_BONKS`, the Menagerie's hit
+  its head and, for the intruder, on its own ID card exactly as the Menagerie shows machine hits
+  ("Knocks n/4" and the four knock marks, bottom left). The fourth (`EVICT_BONKS`, the Menagerie's hit
   count) throws it out: it lies dazed where it fell for 2.5 s (`EVICT_DAZE`, so it is no fast trip
   home), then poofs back to its own base. A rat is never sent home with loot: if that bonk lands
   while it holds cheese (or a Giant Wheel), the cheese is knocked loose and the count waits at

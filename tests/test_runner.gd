@@ -11536,6 +11536,28 @@ func test_base_eviction() -> void:
 	check(t2.evict_t > 0.0 and t2.scrap_held == 0, "Scrap Race: evicted with its unbanked scrap left behind (%d held)" % t2.scrap_held)
 	end(s)
 	# the pips over the intruder, and the count on the wire
+	# the intruder's own HUD: the ID card's knock marks (the Menagerie's) count them
+	var hm := new_match({"seed": 4242})
+	var me := hm.spawn_rat(1, "scout", false)
+	var hud := Hud.new()
+	hud.m = hm
+	hud.rat = me
+	check(hud.knock_marks() == 0, "no count: no marks filled")
+	me.evict_hits = 2
+	check(hud.knock_marks() == 2, "two base-defense bonks: two of the card's knock marks (%d)" % hud.knock_marks())
+	me.mm_hits = 3
+	check(hud.knock_marks() == 2, "(machine hits are the Menagerie's own count)")
+	hud.free()
+	end(hm)
+	var mm := new_match({"seed": 4242, "mode": "menagerie"})
+	var colonist := mm.spawn_rat(0, "scout", false)
+	var hud2 := Hud.new()
+	hud2.m = mm
+	hud2.rat = colonist
+	colonist.mm_hits = 3
+	check(mm.menagerie.on and hud2.knock_marks() == 3, "the Menagerie still shows its machine hits there")
+	hud2.free()
+	end(mm)
 	check(RatSprite.pip_texture(2) != RatSprite.pip_texture(3) and RatSprite.pip_texture(1).get_width() == Config.EVICT_BONKS * 12 + 2, "a pip strip for each count")
 	check(Net.PROTOCOL >= 38, "the protocol was bumped for the new snapshot field")
 

@@ -926,7 +926,9 @@ gadgets (`Blocks.FAN_XP..FAN_UP`, `GRAB_XP..GRAB_ZN`, `HAND_XP..HAND_ZN`; `Block
   `down` card), then `respawn(r)` with a `respawn` poof at both ends, and forgets a count
   `EVICT_RESET` s after the rat leaves the base. Tunables `Config.EVICT_BONKS / EVICT_RESET /
   EVICT_DAZE`. View: `RatSprite._pips` (one depth-tested `Sprite3D`, textures from
-  `RatSprite.pip_texture(n)`, built once and shared), fx `evicted`, the ID card's "Knocks n/4".
+  `RatSprite.pip_texture(n)`, built once and shared), fx `evicted`. The intruder's HUD uses the Menagerie's knock marks: `Hud._knock_row` is now built
+  in every match mode (hidden by alpha, so the card keeps its size) and `Hud.knock_marks()` picks
+  the count (machine hits, a wheel carrier's knocks, else `evict_hits`).
   Test `base_eviction`.
 - **Binder-Clip Catapult** (`a1-sauce`, 2026-12-13): `Blocks.CLIP_XP..CLIP_ZN`, kind `catapult`,
   kept in `m.rube.catapults`. `_step_catapult` phases "" -> `hold` (`CLIP_HOLD` 1.2 s; the held

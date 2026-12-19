@@ -3,7 +3,8 @@
 ## Unreleased - Base Defense Bonk Eviction (branch `feat/base-eviction`, 2026-12-19)
 
 - **Four bonks and you're out.** Each defender bonk on an enemy inside your base adds to that
-  intruder's count (four stickers over its head, "Knocks n/4" on its own card). The fourth
+  intruder's count (four stickers over its head; on its own ID card, the Menagerie's "Knocks n/4"
+  and four knock marks). The fourth
   throws an empty-pawed intruder out: 2.5 s dazed on the spot, then back at its own base.
 - A rat holding cheese is never evicted with it: that bonk knocks the cheese loose and the
   count waits at 3/4. Scrap Race drops its unbanked scrap first. The count is forgotten 4 s
