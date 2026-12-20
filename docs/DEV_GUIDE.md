@@ -17,7 +17,7 @@ Other docs, linked rather than copied here:
 | `docs/CONTROLS.md` | Every control, the HUD explained, with screenshots from `tests/dev/guide_shots.gd` |
 | `docs/GAME_DESIGN.md` | Rules as implemented: modes, Extras, Modifiers, hats, results screen, gear |
 | `docs/MECHANICAL_MENAGERIE.md` | The co-op mode in full: roster, raids, tools, sentries, architecture |
-| `docs/ARENAS.md` | The sixteen themed arenas, the Showroom, the Prop Gallery and the map pack: how they are built and checked |
+| `docs/ARENAS.md` | The twenty-four themed arenas (eight gizmo-first), map gizmos, the Showroom, the Prop Gallery and the map pack: how they are built and checked |
 | `docs/BALANCE.md` / `docs/balance.csv` | Every tunable number and where it lives |
 | `docs/HUD_MESSAGES.md` | Every text that can appear on the top-right sticky note |
 | `docs/KNOWN_ISSUES.md` | Honest list of rough edges |
@@ -346,7 +346,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 38) whenever the wire format, block ids or shared movement rules change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 39) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
   **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `jm` Grape Jam, `zp` clotheslines) are different:
@@ -486,8 +486,10 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 - Themed arenas: `Arenas.LIST` (`scripts/world/arenas.gd`) maps an id to a name and a script in
   `scripts/world/arenas/`: `house`, `garden`, `sewer`, `ocean`, `dumpster`, `kitchen`, `basement`,
   `cabin`, `mushroom`, `pinball`, `rat_metropolis`, `cheese_moon`, `the_bedroom`,
-  `the_office_desk`, `blade_rat_city`, `starter_island`, `showroom`, `prop_gallery` (18 core: sixteen themed arenas,
-  the Showroom and the Prop Gallery), then the **map pack** (`scripts/world/arenas/pack/`,
+  `the_office_desk`, `blade_rat_city`, the eight gizmo-first arenas (`checkout_lanes`, `laundromat`,
+  `mailroom`, `garage_workbench`, `science_lab`, `toy_train_table`, `bowling_alley`,
+  `attic_craft_table`; `Arenas.GIZMO_ARENAS`), `starter_island`, `showroom`, `prop_gallery` (26 core:
+  twenty-four themed arenas, the Showroom and the Prop Gallery), then the **map pack** (`scripts/world/arenas/pack/`,
   `PackArena`; batch 1: `giant_kitchen_toaster`, `bedroom_underbed`, `inside_house_cat_attack`,
   `garden_gnome_cannon`, `office_desk_printer`). Pack props are data (`PackProps`,
   `scripts/world/props/pack_props_NN.gd`); `Arenas.RULES` forces modifiers per arena. Each script `extends ArenaKit` and overrides `build()` (team 0's
@@ -1196,6 +1198,45 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
   and the movement checks at both ends of the physics sliders), `rulez_live_change` (owner only,
   what applies now and what waits, clients and late joiners); the smoke test opens the folder from the
   setup page.
+
+### 2.11c4 Map gizmos: pre-built, neutral, anchors and levers (`scripts/match/map_gizmos.gd`, `MapGizmos`; `map_gizmo_view.gd`, `MapGizmoView`; 2026-12-20)
+
+- **Records.** An arena records its pre-built gizmos in team 0's half with the `ArenaKit.mg_*`
+  calls (`mg_block`, `mg_belt`, `mg_highway`, `mg_machine`, `mg_zip`, `mg_printer`, `mg_lever`), each
+  with an owner (0, or `ArenaKit.NEUTRAL` = -1) and an optional group. `ArenaKit.restamp_gizmos()`
+  puts them back after the caves are dug. `Arenas._build` stores `MapGizmos.both_halves(records)`
+  under `"map_gizmos"`: `mirror()` turns cell, block facing (`Blocks.rotate180`) and yaw, swaps the
+  owner (0 <-> 1, neutral stays), and suffixes the group with `~` unless it starts with `*` (a group
+  shared by both halves, like a loop round the middle). Record ids are their index in that list.
+- **Setup** (`Match`, server only, after `index_world` and the showroom zips): team blocks join
+  `gizmo_team`; machines go through `SiegeSystem.add_fixed` with `neutral` and `bolted`; zips through
+  `ZiplineSystem.add_fixed` (owner `MapGizmos.OWNER_BASE - id`); teleporter pairs register under a
+  synthetic owner id (`OWNER_BASE - id`), with a style ("beaker" plays `beaker_pop`).
+- **Step** (`Match._tick`, authority): every 0.25 s it checks each record against the world; a
+  broken one gets an anchor (`anchors[id]` = `MAP_ANCHOR_RESPAWN` for neutral, -1 for a team's). A
+  neutral anchor counts down and `_rebuild`s (fx `map_respawn`), retrying every `MAP_ANCHOR_RETRY` s
+  when blocked. Levers cool down; scrambles count down.
+- **Use** (`MapGizmos.use(rat, id)`; a client sends act `map_use`): the dig-button bonk
+  (`PlayerController._swing`, after the vault bell) on a lever or an anchor within
+  `MAP_ANCHOR_REACH`. An anchor: owning team only, `repair_cost` (= ceil(price x
+  `MAP_ANCHOR_REPAIR`), at least 1), free with the wrench in hand or unlimited scrap. A lever: belt
+  groups turn round (`Blocks.rotate180`, team ownership kept), teleporter groups are scrambled for
+  `MAP_LEVER_SCRAMBLE` s (`Match._tele_check` refuses with "SCRAMBLED!"), then `MAP_LEVER_CD` rest.
+  `MapGizmos.target()` feeds the context card ("Reverse the belt", "Rebuild (N scrap)").
+- **Neutral machines** (`SiegeSystem`): `try_operate` / `try_climb_in` claim a neutral machine for
+  the rat's team (fx `siege_claim`, a toast); `try_pickup` refuses a bolted one. `ContraptionView`
+  paints team -1 in `MapGizmos.BRASS` and rebuilds a part's look when its team changes.
+- **Wire** (`Net.PROTOCOL` 39): slow key `mg` = `MapGizmos.snapshot()` (packed neutral cells, levers
+  `[id, cell, what, flipped, cd]`, anchors `[id, own, left, cost, parts]`, styles, scrambled owners),
+  `apply()` on the client; machine tuples carry `neutral` at index 14.
+- **View** (`MapGizmoView`, child of `MatchView`): levers in one MultiMesh (plate, stick, knob; the
+  stick tilts with `flipped`, wobbles while resting), hazard bands on neutral cells in another,
+  pooled chalk-ghost anchors (`GizmoArcView.ghost_mesh`; no breathing on Potato). `HOOKS` routes
+  its fx kinds to sounds. No shaders of its own.
+- **Spotlight**: `Arenas.SPOTLIGHT` (two `[icon, label]` tags per arena), shown by
+  `MainMenu._spotlight_box` beside the Map dropdown and on each dropdown item.
+- Tests: `map_gizmo_anchors_and_levers` (FAST), `map_gizmo_arenas` (`BW_ARENA=id` for one),
+  `gizmo_spotlight_tags` (FAST). Tunables: `Config.MAP_*`, in `docs/balance.csv` "Map gizmos".
 
 ### 2.11d Knowing what to do next (`scripts/ui/goal_hint.gd`, `GoalHint`)
 
@@ -1915,7 +1956,8 @@ with `build()` (team 0's half, `x < 64`; `base_pocket`, `den`, `nest`, `bedding`
 `[id, name, preload(...)]` in `Arenas.LIST`. The map dropdown, `Arenas.ids()` and every arena test
 (`arenas_fair_and_connected`, `arenas_menagerie_both_bases`, `arenas_carriers_get_home`,
 `arenas_riches_and_caves`, `arenas_rat_secrets`, `arena_cave_networks`,
-`arena_microvoxel_props`, `arena_moon_pads`) pick it up; `arenas_fair_and_connected` also
+`arena_microvoxel_props`, `arena_moon_pads`, `map_gizmo_arenas`) pick it up (pre-built gizmos: the
+`mg_*` calls, see 2.11c4, and two tags in `Arenas.SPOTLIGHT`); `arenas_fair_and_connected` also
 checks the core count (`Arenas.core_ids().size()`), and the smoke test the dropdown. Leave the column at
 (63, 63) open to the sky; name the arena's own drains or holes in `cave_links()`; give it a
 biome mix in `ArenaKit.BIOME_WEIGHTS`. Check with `arena_check`, `arena_secrets`, `arena_stats`
@@ -2154,6 +2196,12 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 | Windows exe v2.3.0; `main` updated; `legacy-build` backup | `build/`, origin branches | `119f2d9` |
 
 ### 6.4 In progress / verify
+
+- **Map gizmos + eight gizmo-first arenas** on `claude/project-thread-lxg3xm` (2026-12-20, from
+  `main` a2ec554, not merged): see 2.11c4 and `docs/ARENAS.md`. Every arena test passes on all
+  eight; needs a real playtest (lever and anchor feel, the neutral crane/bulldozer claims, route
+  lengths on the Bowling Alley and the Attic). The optional Pantry Shelf beginner map was not
+  built: Starter Island already fills that role.
 
 - **70-map mega pack** on `feat/70-map-mega-pack` (cut from `a1-sauce` at `69509b4`, not merged
   back): batch 1 (five arenas, 49 props, the Prop Gallery) is done and checked with `pack_props`
