@@ -43,6 +43,9 @@ The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.m
   someone's paws, thrown, dropped) lands with a soft rubbery PLOP and a squash that bounces back
   round (`CheeseLanding`, `cheese_drop`). Judged from positions, so clients get it too; no squash
   with Reduced motion.
+- **A bell starts the match.** As the loading cover lifts on a real match (not the lobby
+  playground, Free Build or the tutorial), one desk-bell ding says go
+  (`GameSession.start_bell_wanted`).
 - Test: `papercraft_air_and_flowers` (in the FAST list).
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)

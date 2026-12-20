@@ -92,6 +92,9 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
 - **Built: cheese lands with a plop** (Game feel, Audio). Loose cheese used to just stop. Now a
   fall of 0.4 blocks or more ends in a soft PLOP and a squash that bounces back round
   (`CheeseLanding`, `cheese_drop`), judged from positions so clients get it too.
+- **Built: a start bell** (Game feel). A real match began in silence as the loading cover lifted;
+  now one desk-bell ding marks it (`GameSession.start_bell_wanted`: not the lobby, Free Build,
+  the tutorial or a benchmark).
 
 ## Stretch and platform-dependent
 

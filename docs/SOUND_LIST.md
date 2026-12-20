@@ -161,7 +161,7 @@ Each hook is an event name with a placeholder sample; to give one its own sound,
 |---|---|---|
 | `defeat.wav` | Your team loses. Today the victory fanfare plays for both teams | A comic "wah-wah"; short |
 | `ui_hover.wav` | Menu buttons focused | Very short and soft (a press already clicks: `ui_click`) |
-| `round_start.wav` | A match starting (or the lobby countdown ending) | Whistle or bell |
+| `round_start.wav` | The lobby countdown ending (a real match starting already rings `desk_bell`, `GameSession.start_bell_wanted`) | Whistle or bell |
 | `countdown_tick.wav` | Last seconds of a dedicated server's lobby countdown | Clock tick |
 | Ambience loops (`amb_surface.ogg`, `amb_cave.ogg`) | In the open / underground | Wind and birds; drips and echo. Optional |
 

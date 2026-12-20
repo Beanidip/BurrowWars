@@ -20209,4 +20209,15 @@ func test_papercraft_air_and_flowers() -> void:
 	check(cl.squash(10, 1.0 / 60.0) == Vector3.ONE, "no squash with Reduced motion (the plop stays)")
 	Config.set_value("reduced_motion", keep_rm6)
 	check(ResourceLoader.exists("res://assets/sfx/cheese_drop.wav"), "cheese_drop is there")
+	# round seven: a desk-bell ding when a real match starts
+	var bm := new_match()
+	check(GameSession.start_bell_wanted({}, bm), "a real match starts with the bell")
+	check(not GameSession.start_bell_wanted({"tutorial": true}, bm) and not GameSession.start_bell_wanted({"bench": true}, bm), "not the tutorial or a benchmark")
+	bm.free_mode = true
+	check(not GameSession.start_bell_wanted({}, bm), "not Free Build")
+	bm.free_mode = false
+	bm.lobby = true
+	check(not GameSession.start_bell_wanted({}, bm), "not the lobby playground")
+	bm.lobby = false
+	end(bm)
 

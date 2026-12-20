@@ -572,6 +572,8 @@ func _on_prebuilt() -> void:
 	if loading != null and is_instance_valid(loading):
 		loading.finish()
 	loading = null
+	if start_bell_wanted(settings, m):
+		Sfx.play("desk_bell", START_BELL_DB, START_BELL_PITCH, 0.0)   # (the cover lifts: ding, go!)
 	if player != null and not m.lobby and not m.free_mode and not bool(settings.get("tutorial", false)) \
 			and Career.starter_offered():
 		m.notice.emit(player.id, Career.starter_line())   # (a new player's first matches: what to try)
@@ -582,6 +584,17 @@ func _on_prebuilt() -> void:
 
 
 var bench_opts: Dictionary = {}   # (-- --bench: VisualBench.cmdline())
+
+const START_BELL_DB := -6.0       # a real match starting: one desk-bell ding as the loading cover lifts
+const START_BELL_PITCH := 1.12
+
+
+static func start_bell_wanted(s: Dictionary, mt: Match) -> bool:
+	## A real match is starting (not the lobby playground, Free Build, the
+	## tutorial or a benchmark): ring the start bell.
+	if mt == null or mt.lobby or mt.free_mode:
+		return false
+	return not bool(s.get("tutorial", false)) and not bool(s.get("bench", false))
 
 
 func run_bench(opts: Dictionary) -> VisualBench:
