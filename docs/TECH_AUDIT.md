@@ -7,8 +7,8 @@ which techniques would make the desk-drawer papercraft diorama look and feel bet
 Potato budget? Code wins over this page. "Polish backlog" below means `docs/POLISH_BACKLOG.md` on
 branch `docs/polish-audit` (not merged yet).
 
-The first three items are built on branch `claude/project-thread-7l7gnx`. The rest are ranked
-suggestions, nothing changed.
+Built so far on branch `claude/project-thread-7l7gnx` (PR 1): the three items in the first table,
+then quick win 2 and upgrades 5 and 7 (marked **Built**). The rest are ranked suggestions.
 
 ## Project profile
 
@@ -36,10 +36,9 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
    the terrain shaders (`saturation` 1.15 to 1.22 per look), so rats, machines, props, pickups and
    the sky are not graded. Move it to one place, such as `Environment.adjustment_saturation`, or
    one value that every paper shader reads. Check both renderers, and keep it at or below 1.22.
-2. **Warmer shade** (Lighting). In the baseline shots the gate's shadow on a team-blue floor
-   reads as cold navy, close to black. A papercraft set's shade is a soft lavender-brown. Try a
-   lower `shadow_opacity` (0.86 now) or a warmer `ambient_light_color` (lavender 0.68, 0.68, 0.86
-   now), judged by screenshots of all four levels.
+2. **Built: warmer shade** (Lighting). Ambient is now a warm lavender (0.76, 0.70, 0.84) and the
+   sun shadow `Graphics.SHADOW_OPACITY` 0.8 (was 0.86). What it fixed: In the baseline shots the gate's shadow on a team-blue floor
+   reads as cold navy, close to black. A papercraft set's shade is a soft lavender-brown.
 3. **`source_color` on the 17 colour uniforms** (Materials). Polish backlog quick win 7, listed in
    `tools/shader_lint_baseline.txt`. Re-pick each value by eye, one shader at a time.
 4. **Soft edges on alpha-cut cards** (Anti-aliasing). Flowers, tufts, trees and rat cards are
@@ -49,24 +48,31 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
 
 ## High-impact upgrades (medium to high effort)
 
-5. **An inked cut edge on Lite and Smooth terrain** (Materials, Value hierarchy). Papercraft
-   draws a fold line on block edges, but on Lite (the default) and Smooth, far hills read as
-   generic voxels. A darkened edge from `fract(world_pos)` in `terrain_lite` and `terrain_smooth`,
-   fading by distance, costs a few instructions and no texture.
+5. **Built: an inked cut edge on Lite, Smooth and Potato terrain** (Materials, Value hierarchy).
+   Papercraft draws a fold line on block edges, but on Lite (the default), Smooth and Potato, far
+   hills read as generic voxels. `ink_edge` in `terrain_lite` and `terrain_smooth` darkens a thin
+   band only where a face meets open air beside it (the open-beside bits already baked into
+   `UV2.y`), never between flush blocks, at least about a pixel wide so far hills keep their
+   outline, a little fainter past 30 blocks. A few instructions, no texture. Strength
+   `Graphics.INK` 0.55; the `terrain_grid` visual switch turns it off.
 6. **Ambience beds** (Audio). `docs/SOUND_LIST.md` already wants `amb_surface` (breeze, paper
    rustle, distant birds) and `amb_cave` (drips, a low room tone), crossfaded by how deep the
    camera is. It needs recorded or commissioned loops; synthetic ones would sound cheap.
-7. **Secondary motion on rat cards** (Animation). `rat_rim.gdshader` already has a vertex stage.
-   A slight idle breathing flex, and ears that lag a turn or a landing, would make the flat cards
-   feel like paper puppets. Stepped on twos to match the rest.
+7. **Built (breathing): secondary motion on rat cards** (Animation). Each rat card now swells
+   1.8% taller and narrower and back about its bottom edge, slowly, on its own phase
+   (`rat_rim.gdshader` `breathe`, `RatSprite.BREATHE`), smooth like the rest of the rat; none with
+   Reduced motion or on the printer's origami fold. Still to do: ears that lag a turn or a
+   landing (needs the ears on their own part of the sheet).
 8. **Dither fade for camera blockers** (Rendering, Readability). Polish backlog medium 3. In third
    person, walls between the camera and your rat hide it. The 4x4 Bayer fade in the
    `exp/papercraft-shader-zoo` branch is ready to bring over (alpha scissor, no blending).
 9. **Terrain detail fade by distance** (Performance). Polish backlog medium 2: the Papercraft
    terrain shader's detail loops are the costliest pixels in the game. Fade them past about 40
    blocks.
-10. **Pooled projectile trails** (VFX, Performance). Polish backlog medium 4: each thrown thing
-    makes its own `CPUParticles3D` trail. A small ring pool like the one above.
+10. **Dropped: pooled projectile trails.** Checked in the code: the only trail emitters belong to
+    Cheese Express and Moon Cheese pickups (`MatchView` `_make_express_deco`, the moon pickup),
+    a handful that live for the pickup's life, not one per throw. Pooling them would save
+    nothing worth the code.
 
 ## Stretch and platform-dependent
 

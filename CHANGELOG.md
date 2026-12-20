@@ -15,6 +15,16 @@ The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.m
   so does the new `motes` visual switch (Shift+F3).
 - **Comic bursts and TNT smoke come from small pools** (`MatchView.COMIC_POOL` 8,
   `SMOKE_POOL` 6), so a TNT chain no longer makes and frees a sprite and an emitter per blast.
+- **Inked cut edges on Lite, Smooth and Potato terrain.** A thin warm-dark line where a block's
+  face meets open air beside it, never between flush blocks, so hills and steps read as cut card
+  at any distance (`terrain_lite` / `terrain_smooth` `ink_edge`, `Graphics.INK`). The
+  `terrain_grid` visual switch turns it off.
+- **Warmer shade.** Shade leans warm lavender instead of cool (ambient 0.76, 0.70, 0.84) and the
+  sun shadow is a little softer (`Graphics.SHADOW_OPACITY` 0.8, was 0.86), so a shadow on a
+  team-blue floor no longer reads as near-black navy.
+- **Rat cards breathe.** A slow 1.8% swell about the card's bottom edge, each rat on its own
+  phase, like a paper puppet (`rat_rim.gdshader` `breathe`, `RatSprite.BREATHE`). None with
+  Reduced motion.
 - Test: `papercraft_air_and_flowers` (in the FAST list).
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)

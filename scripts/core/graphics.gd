@@ -87,6 +87,8 @@ static func apply_fog(e: Environment) -> void:
 		e.ambient_light_energy = AMBIENT
 
 
+const INK := 0.55            # Lite and Smooth terrain: how dark the inked cut edge is (terrain_lite / terrain_smooth "ink")
+const SHADOW_OPACITY := 0.8   # the sun shadow: soft enough that the warm shade shows through (was 0.86)
 const AMBIENT := 0.46
 const POTATO_AMBIENT := 0.56
 
@@ -117,7 +119,7 @@ static func apply_sun(sun: DirectionalLight3D) -> void:
 	# then lights distant terrain dimmer, so GameSession.apply_graphics lifts
 	# the ambient light a little on Potato to keep the look bright.
 	sun.shadow_enabled = on   # Potato: no shadow pass at all (the blob shadows stand in)
-	sun.shadow_opacity = 0.86 if on else 0.0
+	sun.shadow_opacity = SHADOW_OPACITY if on else 0.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if int(p["shadows"]) >= 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = float(p["shadow_dist"]) if on else 2.0
 	# no shadow acne: the terrain has real normals now, so the shadow lookup

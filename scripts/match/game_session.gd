@@ -283,6 +283,7 @@ func _apply_switches() -> void:
 				tm.set_shader_parameter("detail_scale", 0.0)
 			if not vs.on("terrain_grid"):
 				tm.set_shader_parameter("near_grid", 0.0)
+			tm.set_shader_parameter("ink", Graphics.INK if vs.on("terrain_grid") else 0.0)   # (Lite and Smooth: the inked cut edge)
 			tm.set_shader_parameter("saturation", 1.15 if vs.on("grading") else 1.0)
 		if m.world.paper_water != vs.on("water"):
 			m.world.paper_water = vs.on("water")
@@ -340,7 +341,7 @@ func _ready() -> void:
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.68, 0.68, 0.86)   # (shade leans cool lavender, like an ink wash)
+	e.ambient_light_color = Color(0.76, 0.70, 0.84)   # (shade leans warm lavender, like a soft ink wash: never cold navy on a team floor)
 	e.ambient_light_energy = Graphics.AMBIENT   # (the terrain adds its own warm-bounce / sky-fill ambient)
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.74, 0.84, 0.95)
@@ -358,7 +359,7 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-52, -35, 0)
 	sun.shadow_enabled = true
 	sun.shadow_blur = 2.4
-	sun.shadow_opacity = 0.86
+	sun.shadow_opacity = Graphics.SHADOW_OPACITY
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 70.0
 	sun.shadow_bias = 0.3

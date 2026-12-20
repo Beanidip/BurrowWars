@@ -33,6 +33,12 @@ uniform float as_sheet = 0.0;              // 0: just the rat, 1: a whole sheet 
 uniform vec3 fold_a = vec3(0.0);
 uniform vec4 fold_lines = vec4(0.0);     // y of crease 1, x of crease 2, y of crease 3, half the card's width (card units)
 uniform vec3 paper_color : source_color = vec3(0.97, 0.94, 0.86);
+// Paper-puppet breathing (docs/TECH_AUDIT.md item 7): the card swells a
+// touch taller and narrower and back, slowly, about its bottom edge, each
+// rat on its own phase. Smooth, not stepped (rats stay smooth). 0: still
+// (Reduced motion). Never on the origami fold.
+uniform float breathe = 0.0;             // how much (a fraction of the card's height)
+uniform float foot_y = 0.0;              // the card's bottom edge, in its own space
 
 vec3 origami(vec3 p) {
 	float e = 0.006;   // (paper thickness: every layer sits just in front of the one it folds onto)
@@ -60,6 +66,10 @@ vec3 origami(vec3 p) {
 void vertex() {
 	if (card_uv) {
 		VERTEX = origami(VERTEX);
+	} else if (breathe > 0.0) {
+		float b = breathe * sin(TIME * 2.6 + MODEL_MATRIX[3].x * 1.7 + MODEL_MATRIX[3].z * 1.3);
+		VERTEX.y = foot_y + (VERTEX.y - foot_y) * (1.0 + b);
+		VERTEX.x *= 1.0 - 0.6 * b;
 	}
 	// Billboard about the vertical axis (BILLBOARD_FIXED_Y), keeping the
 	// node's scale (the card flip, squash and stretch).

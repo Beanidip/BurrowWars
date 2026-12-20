@@ -111,6 +111,7 @@ static var _rim_shader: Shader
 var _rim: ShaderMaterial          # the cut-out's own material: flat, plus a warm rim light
 var _rim_seen := true             # (VisualSwitches "rim", via MatchView.rim_on)
 const RIM_STRENGTH := 0.55
+const BREATHE := 0.018            # paper-puppet breathing: the card swells this much of its height and back (rat_rim "breathe"; none with Reduced motion)
 
 
 func _ready() -> void:
@@ -131,6 +132,9 @@ func _ready() -> void:
 	_rim.set_shader_parameter("strength", RIM_STRENGTH)
 	_rim.set_shader_parameter("cell", float(CELL))
 	_rim.set_shader_parameter("room", float(Hats.ROOM))
+	_rim.set_shader_parameter("foot_y", offset.y * pixel_size - float(CELL_H) * pixel_size * 0.5)
+	_apply_breathe()
+	Config.setting_changed.connect(_on_setting)
 	material_override = _rim
 	if _cheese_box == null:   # (one box and one material for every carried cheese of every rat)
 		_cheese_box = BoxMesh.new()
@@ -413,6 +417,20 @@ static func origami_mesh(sprite_offset: Vector2, px: float) -> ArrayMesh:
 				st.add_vertex(quad[k][0])
 	_origami_mesh = st.commit()
 	return _origami_mesh
+
+
+static func breathe_amount() -> float:
+	## How much a rat card breathes (0 with Reduced motion).
+	return 0.0 if bool(Config.get_value("reduced_motion")) else BREATHE
+
+
+func _apply_breathe() -> void:
+	_rim.set_shader_parameter("breathe", breathe_amount())
+
+
+func _on_setting(key: String) -> void:
+	if key == "reduced_motion" and _rim != null:
+		_apply_breathe()
 
 
 func origami_lines() -> Vector4:
