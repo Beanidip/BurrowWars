@@ -20137,4 +20137,42 @@ func test_papercraft_air_and_flowers() -> void:
 	Config.set_value("reduced_motion", true)
 	check(RatSprite.lean_for(Vector3(Config.BASE_SPEED, 0, 0), right) == 0.0, "no lean with Reduced motion")
 	Config.set_value("reduced_motion", keep_rm4)
+	# round five: out of puff. A dash pressed with no stamina is counted (looks
+	# only) and changes nothing else: the stamina refills exactly as if unpressed
+	var wm := new_match()
+	flat_arena(wm, ARENA, 8)
+	var tired := arena_rat(wm, 0, "digger")
+	var calm := arena_rat(wm, 1, "digger", Vector3(3, 0, 0))
+	run(wm, 0.5)
+	tired.stamina = 0.0
+	calm.stamina = 0.0
+	tired.dash_cd = 0.0
+	tired.dash_pressed = true
+	run(wm, 1.0 / 60.0)
+	check(tired.winded_tries == 1, "a dash with no stamina counts as out of puff")
+	check(not tired.dashed and tired.dash_t <= 0.0, "and doesn't dash")
+	check(is_equal_approx(tired.stamina, calm.stamina), "stamina refills just as it would have (%.3f vs %.3f)" % [tired.stamina, calm.stamina])
+	tired.stamina = tired.max_stamina()
+	tired.dash_cd = 0.0
+	tired.dash_pressed = true
+	run(wm, 1.0 / 60.0)
+	check(tired.winded_tries == 1, "a dash with stamina isn't")
+	end(wm)
+	var bar := StaminaBar.new()
+	add_child(bar)
+	var keep_rm5: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", false)
+	bar.update(10.0, 10.0, false, 5.0)
+	check(bar.alpha == 0.0, "a full stamina bar is hidden")
+	bar.nudge()
+	check(bar.alpha == 1.0, "out of puff shows it at once")
+	bar.update(10.0, 10.0, false, 0.05)
+	check(absf(bar.nudge_offset()) > 0.0 and absf(bar.nudge_offset()) <= StaminaBar.NUDGE_PX, "and shakes it a little (%.1f px)" % bar.nudge_offset())
+	Config.set_value("reduced_motion", true)
+	check(bar.nudge_offset() == 0.0, "no shake with Reduced motion")
+	Config.set_value("reduced_motion", keep_rm5)
+	bar.update(10.0, 10.0, false, 1.0)
+	check(bar.nudge_offset() == 0.0, "the shake dies away")
+	bar.free()
+	check(ResourceLoader.exists("res://assets/sfx/stamina_empty.wav"), "stamina_empty is there")
 

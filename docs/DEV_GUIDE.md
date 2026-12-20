@@ -1810,7 +1810,11 @@ owned by `MatchView` as `_steps`) plays a step every `STRIDE` 0.9 blocks a rat w
 judged from its position since the last frame (so remote rats on a client step too), for your rat
 and the `OTHERS` 2 nearest within `REACH` 12; `surface(id)` picks `step_hard_N` (`HARD` list) or
 `step_soft_N`. `Sfx` hooks `SceneTree.node_added`: every `BaseButton` plays `ui_click` when pressed,
-unless it has the meta `no_click`. All synthesised by `tools/make_sfx.py`.
+unless it has the meta `no_click`. **Out of puff**: `Rat.winded_tries` counts dash and
+double-jump presses refused for stamina (it changes nothing else); `Hud._sync_center` sees it go
+up and calls `StaminaBar.nudge()` (shows the bar, a 0.32 s shake drawn with `draw_set_transform`,
+none with Reduced motion) and plays `stamina_empty`, at most once every 0.35 s. All synthesised
+by `tools/make_sfx.py`.
 
 `Sfx` playlists: `TITLE_THEME`, `GAME_PLAYLIST`, `DAY_PLAYLIST`, `NIGHT_PLAYLIST` (Menagerie).
 Buses `Music` and `SFX` come from `res://default_bus_layout.tres`. Block break / dig sounds:

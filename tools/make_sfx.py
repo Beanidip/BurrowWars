@@ -697,6 +697,19 @@ def ui_click(rng: random.Random) -> np.ndarray:
     return (tick + knock + thump) * np.clip(t / 0.0008, 0, 1)
 
 
+def stamina_empty(rng: random.Random) -> np.ndarray:
+    """Out of puff: a small breathy huff through the nose, a soft falling
+    whoosh of air with a tiny paper flutter. Gentle, it plays on a fail."""
+    n = int(0.28 * RATE)
+    t = np.arange(n) / RATE
+    air = noise(rng, n)
+    huff = (lowpass(air, 1400.0) - lowpass(air, 350.0)) * np.exp(-t / 0.07) * np.clip(t / 0.02, 0, 1)
+    tone_f = 300.0 - 120.0 * t / 0.28
+    sigh = np.sin(2 * math.pi * np.cumsum(tone_f) / RATE) * np.exp(-t / 0.06) * 0.12
+    flutter = lowpass(highpass(noise(rng, n), 2000.0), 5000.0) * np.exp(-t / 0.03) * 0.15
+    return huff + sigh + flutter
+
+
 def save(name: str, x: np.ndarray) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
     fade = min(len(x), int(0.01 * RATE))
@@ -727,7 +740,7 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "kaching": (kaching, 211),
           "step_soft_1": (step_soft, 223), "step_soft_2": (step_soft, 227), "step_soft_3": (step_soft, 229),
           "step_hard_1": (step_hard, 233), "step_hard_2": (step_hard, 239), "step_hard_3": (step_hard, 241),
-          "ui_click": (ui_click, 251)}
+          "ui_click": (ui_click, 251), "stamina_empty": (stamina_empty, 257)}
 
 if __name__ == "__main__":
     import sys

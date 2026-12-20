@@ -83,6 +83,13 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
     a handful that live for the pickup's life, not one per throw. Pooling them would save
     nothing worth the code.
 
+## Found while building (game feel)
+
+- **Built: out-of-puff feedback** (Game feel). A dash or double jump pressed with too little
+  stamina did nothing, which reads as a dropped input. Now the stamina bar pops up and shakes
+  briefly and the rat huffs (`StaminaBar.nudge`, `stamina_empty`); `Rat.winded_tries` only
+  counts, so movement is unchanged (checked by the test).
+
 ## Stretch and platform-dependent
 
 11. **A late-afternoon light ramp in long races** (Lighting, World-building). The Menagerie

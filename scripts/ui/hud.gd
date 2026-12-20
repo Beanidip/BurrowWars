@@ -38,6 +38,8 @@ var _setup_banner: Label          # the Setup Phase: time left and what's allowe
 var _setup_banner_box: Control
 var _countdown: Label             # ...and its last ten seconds, big
 var _stamina: StaminaBar          # the stamina bar, bottom centre above the pockets
+var _winded_seen := -1            # the rat's winded_tries last frame (-1: not seen yet)
+var _winded_at := -100000         # when the last huff played (ms)
 var _pill: HBoxContainer          # the context strip's trigger part ([RMB] Place Spring)
 var _pill_key: PanelContainer
 var _pill_text: Label
@@ -1324,6 +1326,13 @@ func action_pill() -> Array:
 func _sync_center(dt: float) -> void:
 	## The stamina arc, the action pill, the verb hint, the glide hint.
 	_stamina.update(rat.stamina, rat.max_stamina(), rat.shroom_t > 0.0, dt)
+	if rat.winded_tries != _winded_seen:   # out of puff: the bar shakes and the rat huffs
+		var now := Time.get_ticks_msec()
+		if _winded_seen >= 0 and rat.winded_tries > _winded_seen and now - _winded_at > 350:   # (mashing: one huff, not a rattle)
+			_winded_at = now
+			_stamina.nudge()
+			Sfx.play("stamina_empty", -10.0)
+		_winded_seen = rat.winded_tries
 	var pill := action_pill()
 	if not pill.is_empty():
 		_key_text(_pill_key, String(pill[0]))

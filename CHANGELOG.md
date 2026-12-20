@@ -35,6 +35,10 @@ The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.m
   rat_rim `lean`). None with Reduced motion.
 - **Machines, tools and pickups get the warm colour lift** the terrain already had
   (`saturation` 1.12 in `paper_card`, `card_lite`, `card_smooth`).
+- **Out of puff.** Pressing dash or double jump with too little stamina used to do nothing at
+  all. Now the stamina bar pops up with a short side-to-side shake (no shake with Reduced motion)
+  and your rat gives a small huff (`stamina_empty`), at most once every 0.35 s. Looks and sound
+  only: `Rat.winded_tries` counts the presses and changes nothing else.
 - Test: `papercraft_air_and_flowers` (in the FAST list).
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
