@@ -128,6 +128,8 @@ func step(dt: float) -> void:
 
 
 func finish() -> void:
+	if active and m.rec != null:
+		m.rec.phase(ReplayLog.PH_SETUP_DROP, x0())   # (the replay: the setup wall drops)
 	active = false
 	left = 0.0
 	m.world.barrier_x = -1

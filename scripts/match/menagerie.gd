@@ -2243,6 +2243,7 @@ func damage_auto(a: Automaton, dmg: float, by: Rat) -> void:
 	a.last_hit = 0.0
 	if by != null:
 		a.last_by = by.id
+		m.tally(by, "mob_dmg", maxi(1, roundi(dmg)))   # (damage dealt to machines: the Exterminator award)
 	if a.bite_t > 0.0:
 		# knocked out of its wind-up: no bite this time
 		a.bite_t = 0.0

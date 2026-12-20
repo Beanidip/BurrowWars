@@ -26,7 +26,7 @@ signal disconnected(reason: String)    # client: lost the server mid-game
 
 const DEFAULT_PORT := 24565
 const HELLO_TIMEOUT := 10.0   # seconds a new connection has to send its hello before it is dropped
-const PROTOCOL := 38                   # bump whenever the wire format, block ids or shared movement rules change
+const PROTOCOL := 39                   # bump whenever the wire format, block ids or shared movement rules change
 const MAX_CLIENTS := 31                # a dedicated server: 16v16 (every seat a player)
 const HOST_MAX_CLIENTS := 15           # a game hosted from the menu: 8v8 with the host
 const NAME_MAX := 16
@@ -55,6 +55,9 @@ var _refused := false
 var transport := Transport.ENET
 var tls_unsafe := false                # tests only: accept a self-signed wss certificate
 var _world_out: Dictionary = {}        # server: peer -> {"serial", "parts", "next"} still to send
+var _replay_out: Dictionary = {}       # server: peer -> {"serial", "parts", "next"}: the match's replay log, sent once at the end
+var _replay_in: Dictionary = {}        # client: the replay log arriving in parts
+var _replay_serial := 0
 var _world_in: Dictionary = {}         # client: the welcome waiting for its map parts
 var _welcome_serial := 0
 var _stall: Dictionary = {}            # server: WebSocket peer -> seconds its send buffer has been nearly full
@@ -207,6 +210,8 @@ func close() -> void:
 	_admin_fails.clear()
 	_world_out.clear()
 	_world_in = {}
+	_replay_out.clear()
+	_replay_in = {}
 	_stall.clear()
 	_holding = false
 	_held.clear()
@@ -333,6 +338,8 @@ func _process(delta: float) -> void:
 		return
 	if not _world_out.is_empty():
 		_pump_world()
+	if not _replay_out.is_empty():
+		_pump_replay()
 	if transport == Transport.WEBSOCKET:
 		# a client that stopped reading would fill its buffer for ever: let it go
 		for id: int in multiplayer.get_peers():
@@ -486,6 +493,60 @@ func join_progress() -> float:
 	if _world_in.is_empty():
 		return -1.0
 	return float(_world_in["next"]) / maxf(1.0, float(_world_in["parts"]))
+
+
+# ---------------------------------------------------------------- the replay log, once, at the end
+
+const REPLAY_PART := 48 * 1024
+const REPLAY_MAX := 8 * 1024 * 1024
+
+
+func send_replay(bytes: PackedByteArray) -> void:
+	## Server: the finished match's replay log (MatchRecorder) to every player,
+	## in parts as each connection has room. The only replay traffic there is.
+	if role != Role.SERVER or bytes.is_empty() or bytes.size() > REPLAY_MAX:
+		return
+	var parts: Array[PackedByteArray] = []
+	for at in range(0, bytes.size(), REPLAY_PART):
+		parts.append(bytes.slice(at, at + REPLAY_PART))
+	_replay_serial += 1
+	for id: int in multiplayer.get_peers():
+		_replay_out[id] = {"serial": _replay_serial, "parts": parts, "next": 0, "bytes": bytes.size()}
+	_pump_replay()
+
+
+func _pump_replay() -> void:
+	for id: int in _replay_out.keys():
+		var job: Dictionary = _replay_out[id]
+		var parts: Array[PackedByteArray] = job["parts"]
+		if not multiplayer.get_peers().has(id):
+			_replay_out.erase(id)
+			continue
+		while int(job["next"]) < parts.size() and is_open(id) and not backed_up(id, 0.5) and not _world_out.has(id):
+			var i := int(job["next"])
+			_s_replay.rpc_id(id, int(job["serial"]), i, parts.size(), int(job["bytes"]), parts[i])
+			job["next"] = i + 1
+		if int(job["next"]) >= parts.size():
+			_replay_out.erase(id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_replay(serial: int, index: int, count: int, size: int, data: PackedByteArray) -> void:
+	if count <= 0 or size <= 0 or size > REPLAY_MAX or count != ceili(float(size) / REPLAY_PART):
+		return
+	if index == 0:
+		_replay_in = {"serial": serial, "next": 0, "data": PackedByteArray()}
+	if _replay_in.is_empty() or serial != int(_replay_in["serial"]) or index != int(_replay_in["next"]):
+		return
+	var buf: PackedByteArray = _replay_in["data"]
+	buf.append_array(data)
+	_replay_in["data"] = buf
+	_replay_in["next"] = index + 1
+	if index + 1 < count:
+		return
+	_replay_in = {}
+	if buf.size() == size:
+		MatchRecorder.received(buf)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

@@ -1134,11 +1134,81 @@ func _show_achievements() -> void:
 			line.add_child(bar)
 			line.add_child(UiKit.label(Hats.requirement(id).replace(" + ", "+"), 13, UiKit.INK_MUTED))
 		hats.add_child(line)
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 12)
+	_page.add_child(brow)
 	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_page.add_child(back)
+	brow.add_child(back)
+	brow.add_child(flagged(UiKit.button("Ant Farm Replays", _show_replays, Vector2(230, 44)), "green", true))
 	_back = _show_home
 	back.grab_focus()
+
+
+func _show_replays() -> void:
+	## Achievements > Ant Farm Replays: the last MatchRecorder.KEEP matches,
+	## newest first. Opening one rebuilds its map from the seed (a moment).
+	## A debug build adds a made-up 10-minute match to try the replay with.
+	_clear()
+	_page.add_child(UiKit.title_plate("Ant Farm Replays", "", false))
+	var files := MatchRecorder.list()
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(760, 380)
+	sc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page.add_child(sc)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(list)
+	var first: Button = null
+	for path in files:
+		var log := MatchRecorder.load_file(path)
+		if log == null:
+			continue
+		var b := UiKit.button(replay_line(log), _open_replay.bind(path), Vector2(740, 42))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		list.add_child(b)
+		if first == null:
+			first = b
+	if files.is_empty():
+		var none := UiKit.label("No replays yet. Every finished match is kept here (the last %d)." % MatchRecorder.KEEP, 16, UiKit.INK)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		list.add_child(none)
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 12)
+	_page.add_child(brow)
+	var back := UiKit.button("Back", _show_achievements, Vector2(160, 44))
+	brow.add_child(back)
+	if OS.is_debug_build():
+		brow.add_child(UiKit.button("Fake 10-min match (debug)", _open_replay.bind(""), Vector2(280, 44)))
+	_back = _show_achievements
+	(first if first != null else back).grab_focus()
+
+
+static func replay_line(log: ReplayLog) -> String:
+	var sc: Array = log.meta.get("scores", [0, 0])
+	var d := log.duration_ms()
+	return "%s    %s    seed %d    Blue %d - %d Red    %d:%02d" % [String(log.meta.get("started", "")).replace("T", " ").left(16),
+		ServerList.MODES.get(String(log.meta.get("mode", "race")), "Match"), int(log.meta.get("seed", 0)),
+		int(sc[0]) if sc.size() > 1 else 0, int(sc[1]) if sc.size() > 1 else 0, d / 60000, (d / 1000) % 60]
+
+
+func _open_replay(path: String) -> void:
+	## "" opens a made-up match (MatchRecorder.fake_log).
+	var log := MatchRecorder.fake_log(10.0) if path == "" else MatchRecorder.load_file(path)
+	if log == null:
+		return
+	var start := MatchRecorder.start_map(log)
+	if start.is_empty():
+		return
+	if ReplayLog.map_hash(start) != String(log.meta.get("map_hash", "")):
+		Log.warn("replay: the map rebuilt from seed %d differs from the recorded one (another version?)" % int(log.meta.get("seed", 0)))
+	var s := ReplayScreen.open(self, log, start)
+	s.closed.connect(func() -> void:
+		if is_inside_tree():
+			UiKit.focus_first(_page))
 
 
 func _pick_hat(id: String) -> void:
