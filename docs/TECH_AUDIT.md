@@ -77,7 +77,10 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
    upright once when they stop, on a spring (`RatSprite.lean_for`, `LEAN_HZ`, `LEAN_DAMPING`;
    rat_rim `lean`). Still to do: ears that lag a turn or a landing (needs the ears on their own
    part of the sheet).
-8. **Dither fade for camera blockers** (Rendering, Readability). Polish backlog medium 3. In third
+8. **Dropped: dither fade for camera blockers.** Checked in the code: the third-person camera
+   already pulls in in front of any terrain between it and your rat (`PlayerController` raycasts
+   back from the pivot and shortens the boom), and first person is the default, so nothing
+   blocks the view for long enough to need a fade. Original note: (Rendering, Readability). Polish backlog medium 3. In third
    person, walls between the camera and your rat hide it. The 4x4 Bayer fade in the
    `exp/papercraft-shader-zoo` branch is ready to bring over (alpha scissor, no blending).
 9. **Terrain detail fade by distance** (Performance). Polish backlog medium 2: the Papercraft
