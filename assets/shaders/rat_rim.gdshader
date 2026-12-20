@@ -39,6 +39,11 @@ uniform vec3 paper_color : source_color = vec3(0.97, 0.94, 0.86);
 // (Reduced motion). Never on the origami fold.
 uniform float breathe = 0.0;             // how much (a fraction of the card's height)
 uniform float foot_y = 0.0;              // the card's bottom edge, in its own space
+// Leaning into a run (RatSprite.lean_for): the card's top shears toward the
+// way the rat is running across the screen, and wobbles back upright on a
+// spring when it stops, like a paper puppet on a stick. Card units per unit
+// of height (+: toward screen right). 0 with Reduced motion.
+uniform float lean = 0.0;
 
 vec3 origami(vec3 p) {
 	float e = 0.006;   // (paper thickness: every layer sits just in front of the one it folds onto)
@@ -70,6 +75,9 @@ void vertex() {
 		float b = breathe * sin(TIME * 2.6 + MODEL_MATRIX[3].x * 1.7 + MODEL_MATRIX[3].z * 1.3);
 		VERTEX.y = foot_y + (VERTEX.y - foot_y) * (1.0 + b);
 		VERTEX.x *= 1.0 - 0.6 * b;
+	}
+	if (!card_uv) {
+		VERTEX.x += lean * max(VERTEX.y - foot_y, 0.0);
 	}
 	// Billboard about the vertical axis (BILLBOARD_FIXED_Y), keeping the
 	// node's scale (the card flip, squash and stretch).

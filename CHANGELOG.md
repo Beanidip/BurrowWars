@@ -30,6 +30,11 @@ The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.m
   `step_hard_1..3`). Your own rat and the two nearest others within 12 blocks; quiet.
 - **Buttons click.** Every button pressed, in the menus and the HUD, clicks like a flicked index
   card (`ui_click`, hooked in `Sfx`); the menus were silent.
+- **Rats lean into a run.** Running across your screen, a rat's card leans the way it is going,
+  and wobbles back upright when it stops, like a paper puppet on a stick (`RatSprite.lean_for`,
+  rat_rim `lean`). None with Reduced motion.
+- **Machines, tools and pickups get the warm colour lift** the terrain already had
+  (`saturation` 1.12 in `paper_card`, `card_lite`, `card_smooth`).
 - Test: `papercraft_air_and_flowers` (in the FAST list).
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)

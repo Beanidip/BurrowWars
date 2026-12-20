@@ -20118,4 +20118,23 @@ func test_papercraft_air_and_flowers() -> void:
 	check(ResourceLoader.exists("res://assets/sfx/ui_click.wav"), "ui_click is there")
 	b.free()
 	quiet_b.free()
+	# round four: rat cards lean into a run across the screen
+	var keep_rm4: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", false)
+	var right := Vector3(1, 0, 0)
+	check(is_equal_approx(RatSprite.lean_for(Vector3(Config.BASE_SPEED, 0, 0), right), RatSprite.LEAN_MAX), "a full-speed run to screen right leans the card fully right")
+	check(is_equal_approx(RatSprite.lean_for(Vector3(-Config.BASE_SPEED * 3.0, 0, 0), right), -RatSprite.LEAN_MAX), "never past the full lean, either way")
+	check(is_zero_approx(RatSprite.lean_for(Vector3(0, -9, Config.BASE_SPEED), right)), "running toward the camera, or falling, doesn't lean it")
+	var lx := RatSprite.LEAN_MAX
+	var lv := 0.0
+	var past := 0.0
+	for i in 90:   # the rat stops: the card wobbles back upright
+		var st := Juice.spring(lx, lv, 0.0, RatSprite.LEAN_HZ, RatSprite.LEAN_DAMPING, 1.0 / 60.0)
+		lx = st.x
+		lv = st.y
+		past = minf(past, lx)
+	check(past < -0.005 and absf(lx) < 0.01, "and on a stop it wobbles back past upright once, then settles (%.3f)" % past)
+	Config.set_value("reduced_motion", true)
+	check(RatSprite.lean_for(Vector3(Config.BASE_SPEED, 0, 0), right) == 0.0, "no lean with Reduced motion")
+	Config.set_value("reduced_motion", keep_rm4)
 

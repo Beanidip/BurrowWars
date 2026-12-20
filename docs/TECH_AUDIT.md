@@ -8,7 +8,8 @@ Potato budget? Code wins over this page. "Polish backlog" below means `docs/POLI
 branch `docs/polish-audit` (not merged yet).
 
 Built so far on branch `claude/project-thread-7l7gnx` (PR 1): the three items in the first table,
-then quick win 2 and upgrades 5, 6 (footsteps and clicks) and 7 (marked **Built**). The rest are ranked suggestions.
+then quick wins 1 and 2 and upgrades 5, 6 (footsteps and clicks) and 7 (breathing and leaning;
+marked **Built**). The rest are ranked suggestions.
 
 ## Project profile
 
@@ -32,10 +33,11 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
 
 ## Quick wins (high impact, low effort)
 
-1. **One colour grade for everything** (Post-processing). The warm saturation lift lives only in
-   the terrain shaders (`saturation` 1.15 to 1.22 per look), so rats, machines, props, pickups and
-   the sky are not graded. Move it to one place, such as `Environment.adjustment_saturation`, or
-   one value that every paper shader reads. Check both renderers, and keep it at or below 1.22.
+1. **Built (craft models): one colour grade** (Post-processing). The warm saturation lift lived
+   only in the terrain shaders (`saturation` 1.15 to 1.22 per look), so machines, tools, gadgets
+   and pickups looked a little flat beside it. The three `PaperKit` shaders (`paper_card`,
+   `card_lite`, `card_smooth`) now lift theirs by `saturation` 1.12, in the shader, so it is the
+   same on both renderers and costs no post pass. Rat cards and the sky stay as drawn (hand-painted).
 2. **Built: warmer shade** (Lighting). Ambient is now a warm lavender (0.76, 0.70, 0.84) and the
    sun shadow `Graphics.SHADOW_OPACITY` 0.8 (was 0.86). What it fixed: In the baseline shots the gate's shadow on a team-blue floor
    reads as cold navy, close to black. A papercraft set's shade is a soft lavender-brown.
@@ -65,8 +67,11 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
 7. **Built (breathing): secondary motion on rat cards** (Animation). Each rat card now swells
    1.8% taller and narrower and back about its bottom edge, slowly, on its own phase
    (`rat_rim.gdshader` `breathe`, `RatSprite.BREATHE`), smooth like the rest of the rat; none with
-   Reduced motion or on the printer's origami fold. Still to do: ears that lag a turn or a
-   landing (needs the ears on their own part of the sheet).
+   Reduced motion or on the printer's origami fold. They also **lean into a run** across the
+   screen (the top shears up to `LEAN_MAX` 0.16 of the card's height that way) and wobble back past
+   upright once when they stop, on a spring (`RatSprite.lean_for`, `LEAN_HZ`, `LEAN_DAMPING`;
+   rat_rim `lean`). Still to do: ears that lag a turn or a landing (needs the ears on their own
+   part of the sheet).
 8. **Dither fade for camera blockers** (Rendering, Readability). Polish backlog medium 3. In third
    person, walls between the camera and your rat hide it. The 4x4 Bayer fade in the
    `exp/papercraft-shader-zoo` branch is ready to bring over (alpha scissor, no blending).
