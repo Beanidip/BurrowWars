@@ -45,7 +45,29 @@ static func accent(id: int) -> Color:
 	return Blocks.COLOR[Blocks.BASE_RED if team_of(id) == 1 else Blocks.BASE_BLUE]
 
 
+## Team-owned traps (Mouse Trap, Squeaker, Sticky Trap, Stash) are tinted hard
+## toward their team colour as a whole, not just a tape strip: on sand and balsa
+## the strip alone was a pixel or two, and whose trap it is decides whether you
+## step on it. The craft materials still show through (it is a shift, not paint).
+const TEAM_TINT := 0.45
+
+
+static func is_team_owned(id: int) -> bool:
+	return id == Blocks.TRAP_BLUE or id == Blocks.TRAP_RED or id == Blocks.SQUEAK_BLUE or id == Blocks.SQUEAK_RED \
+		or id == Blocks.STICKY_BLUE or id == Blocks.STICKY_RED or id == Blocks.STASH_BLUE or id == Blocks.STASH_RED
+
+
 static func boxes(id: int) -> Array:
+	var out := _boxes(id)
+	if is_team_owned(id):
+		var team := accent(id)
+		for b: Array in out:
+			var c: Color = b[2]
+			b[2] = Color(c.r, c.g, c.b, c.a).lerp(Color(team.r, team.g, team.b, c.a), TEAM_TINT)
+	return out
+
+
+static func _boxes(id: int) -> Array:
 	var out: Array = []
 	match id:
 		Blocks.SPRING:

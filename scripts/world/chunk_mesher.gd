@@ -86,7 +86,7 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 				var tint: float = 0.93 + 0.14 * float((x * 73856093 ^ y * 19349663 ^ z * 83492791) & 255) / 255.0
 				if layered and world.gates.has(Vector3i(x, y, z)):
 					# a gate holding a gadget: the see-through gate box wraps the gadget
-					var gcol: Color = Blocks.COLOR[Blocks.GATE_BLUE if int(world.gates[Vector3i(x, y, z)]) == 0 else Blocks.GATE_RED]
+					var gcol := gate_wrap(Blocks.COLOR[Blocks.GATE_BLUE if int(world.gates[Vector3i(x, y, z)]) == 0 else Blocks.GATE_RED])
 					var w0 := tv.size()
 					_box(tv, tc, mn - Vector3(0.012, 0.012, 0.012), mn + Vector3(1.012, 1.012, 1.012), gcol)
 					t_tags.append(Vector3i(w0, tv.size(), PAPER_CELLOPHANE))   # (plastic wrap)
@@ -169,12 +169,12 @@ static func build_arrays(world: VoxelWorld, k: Vector3i) -> Array:
 							t_tags.append(Vector3i(l0, tv.size(), PAPER_WATER | bank << 8))
 					Blocks.GATE_BLUE, Blocks.GATE_RED:
 						var w1 := tv.size()
-						_box(tv, tc, mn + Vector3(0.01, 0.01, 0.01), mn + Vector3(0.99, 0.99, 0.99), col)
-						t_tags.append(Vector3i(w1, tv.size(), PAPER_CELLOPHANE))   # (plastic wrap)
-						# taped up along its top edge (STYLE_GUIDE: cream masking tape on seams)
+						_box(tv, tc, mn + Vector3(0.01, 0.01, 0.01), mn + Vector3(0.99, 0.99, 0.99), gate_wrap(col))
+						t_tags.append(Vector3i(w1, tv.size(), PAPER_CELLOPHANE))   # (plastic wrap, tinted hard toward its team)
+						# taped up along its top edge in team-colour tape, so whose gate it is reads at a glance
 						var above := d[x + VoxelWorld.SX * (z + VoxelWorld.SZ * (y + 1))] if y + 1 < VoxelWorld.SY else 0
 						if above != Blocks.GATE_BLUE and above != Blocks.GATE_RED:
-							var tape := GATE_TAPE * depth   # (a band round the edge: the wrap still shows through the top)
+							var tape := gate_tape(col) * depth   # (a band round the edge: the wrap still shows through the top)
 							_box(ov, oc, mn + Vector3(-0.015, 0.86, -0.015), mn + Vector3(1.015, 1.0, 0.02), tape)
 							_box(ov, oc, mn + Vector3(-0.015, 0.86, 0.98), mn + Vector3(1.015, 1.0, 1.015), tape)
 							_box(ov, oc, mn + Vector3(-0.015, 0.86, 0.02), mn + Vector3(0.02, 1.0, 0.98), tape)
@@ -479,6 +479,21 @@ static func _open_beside(d: PackedByteArray, opaque: PackedByteArray, x: int, y:
 
 
 const GATE_TAPE := Color(0.93, 0.87, 0.7)
+## Team gates read by team at a glance (docs/STYLE_GUIDE.md, readability): the
+## plastic wrap is tinted harder than the gate's base colour and its tape band
+## is the team colour with only a little masking-tape cream left in it.
+const GATE_WRAP_ALPHA := 0.62   # (the base colour's 0.42 read as an open doorway on sand and wood)
+const GATE_TAPE_CREAM := 0.2    # (share of cream kept in the tape: 0 = pure team colour)
+
+
+static func gate_wrap(team_col: Color) -> Color:
+	## A team gate's plastic wrap: its team colour, more opaque than the base.
+	return Color(team_col.r, team_col.g, team_col.b, maxf(team_col.a, GATE_WRAP_ALPHA))
+
+
+static func gate_tape(team_col: Color) -> Color:
+	## A team gate's tape band: the team colour, a touch of cream, opaque.
+	return Color(team_col.r, team_col.g, team_col.b, 1.0).lerp(GATE_TAPE, GATE_TAPE_CREAM)
 const LADDER_TWINE := Color(0.76, 0.64, 0.44)
 
 

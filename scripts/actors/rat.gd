@@ -49,6 +49,7 @@ var evict_away := 0.0             # seconds since it left that base (EVICT_RESET
 var evict_t := 0.0                # thrown out: seconds left lying dazed before it is sent home
 var ice_t := 0.0
 var kits_claimed: Dictionary = {}
+var kit_taken := false   # a starter kit was handed over this match (only ever one: switching class never stacks kits)
 var class_cd := 0.0
 var micro_bank: Dictionary = {}   # material -> spare microvoxels (343 = one block)
 var chisel_cd := 0.0
@@ -217,12 +218,17 @@ func set_class(new_class: String, give_kit: bool) -> void:
 	cls = ClassDefs.CLASSES[new_class]
 	stamina = minf(stamina, max_stamina()) if not give_kit else max_stamina()
 	if give_kit and not kits_claimed.has(new_class):
-		kits_claimed[new_class] = true  # a starter kit is granted once per class per match
+		kits_claimed[new_class] = true  # each class is offered its kit once per match...
 		var kit: Dictionary = cls["kit"]
-		for g: String in kit:
-			gadgets[g] = maxi(int(gadgets.get(g, 0)), int(kit[g]))
-		if equipped == "" and not kit.is_empty():
-			equipped = kit.keys()[0]
+		if not kit.is_empty() and not kit_taken:
+			# ...and only the first class with a kit hands it over: a Digger who turns
+			# Builder gets the Builder's kit, but a Builder who then turns Saboteur gets
+			# no TNT on top (stacked kits made every rat a Builder and a Saboteur at once)
+			kit_taken = true
+			for g: String in kit:
+				gadgets[g] = maxi(int(gadgets.get(g, 0)), int(kit[g]))
+			if equipped == "":
+				equipped = kit.keys()[0]
 
 
 func max_stamina() -> float:

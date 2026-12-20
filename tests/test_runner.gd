@@ -38,6 +38,8 @@ const FAST: Array[String] = [
 	"remap_all", "sound_levels", "audio_buses", "paper_office_theme",
 	# the replay log and the highlight reel
 	"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks",
+	# the 12-20 audit fixes
+	"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast",
 ]
 
 var _fails := 0
@@ -65,6 +67,7 @@ func _ready() -> void:
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
 		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
 		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_determinism", "replay_screens", "papercraft_air_and_flowers",
+		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -762,6 +765,16 @@ func test_class_permissions() -> void:
 	m.try_change_class(r, "builder")
 	check(int(r.gadgets.get("ladder", 0)) == 0, "kit cannot be farmed by re-picking a class")
 	r.class_cd = 0.0
+	# kits never stack across classes: only the first class with a kit hands one over
+	var s := m.spawn_rat(0, "scout", false)
+	s.position = r.position
+	check(m.try_change_class(s, "builder") == "" and int(s.gadgets.get("gate", 0)) == 4, "a Scout who turns Builder gets the Builder's kit (%s)" % s.gadgets)
+	s.class_cd = 0.0
+	check(m.try_change_class(s, "saboteur") == "" and int(s.gadgets.get("tnt", 0)) == 0 and int(s.gadgets.get("trap", 0)) == 0,
+		"but turning Saboteur after that adds no second kit (%s)" % s.gadgets)
+	var d := m.spawn_rat(0, "digger", false)
+	d.position = r.position
+	check(m.try_change_class(d, "saboteur") == "" and int(d.gadgets.get("tnt", 0)) == 3, "a Digger (no kit of its own) who turns Saboteur gets the Saboteur's kit")
 	r.position = Vector3(40, 40, 10)
 	check(m.try_change_class(r, "digger") != "", "class change only at base")
 	end(m)
@@ -7384,9 +7397,12 @@ func test_results_stats_and_emotes() -> void:
 
 class FakeRemote:
 	var acts := []
+	var notes: Array[String] = []
 	func act(method: String, args: Array) -> String:
 		acts.append([method, args])
 		return ""
+	func note_fx(kind: String) -> void:
+		notes.append(kind)
 
 
 func test_smooth_graphics() -> void:
@@ -13465,7 +13481,8 @@ func test_moon_springs_belts_ice() -> void:
 	m.world.set_block(ARENA + Vector3i(-7, 0, z), Blocks.CONV_XP)
 	p = rest.call(ARENA + Vector3i(-8, 0, z))
 	run(m, 3.0)
-	check(p.pos.x < ARENA.x - 5.0 and absf(p.vel.x) < 0.1, "onto stone it stops near the belt's end (x %.1f)" % (p.pos.x - ARENA.x))
+	var coasted := p.pos.x - (ARENA.x - 6.0)
+	check(coasted > 0.9 and coasted < 1.8 and absf(p.vel.x) < 0.1, "onto stone it coasts on a little past the belt's end, then stops (%.2f past)" % coasted)
 	m.pickups.erase(p)
 	# ice keeps nearly all of a slide
 	p = rest.call(ARENA + Vector3i(-6, 0, -2))
@@ -15445,6 +15462,22 @@ func test_gizmo_style() -> void:
 				and a.y >= 0.0 and b.y <= 1.3 and bx[2] is Color and bx[3] is int
 		check(ok, "%s: a craft model of %d tagged parts, inside its block" % [Blocks.DEFS[id][0], bxs.size()])
 	check(GizmoModels.accent(Blocks.TRAP_RED) != GizmoModels.accent(Blocks.TRAP_BLUE), "the team shows as an accent")
+	# whose trap it is reads from the whole model, not one strip: every part leans toward its team
+	for pair: Array in [[Blocks.TRAP_BLUE, Blocks.TRAP_RED], [Blocks.SQUEAK_BLUE, Blocks.SQUEAK_RED], [Blocks.STICKY_BLUE, Blocks.STICKY_RED], [Blocks.STASH_BLUE, Blocks.STASH_RED]]:
+		var blue_parts := GizmoModels.boxes(int(pair[0]))
+		var red_parts := GizmoModels.boxes(int(pair[1]))
+		var leans := blue_parts.size() == red_parts.size() and GizmoModels.is_team_owned(int(pair[0])) and GizmoModels.is_team_owned(int(pair[1]))
+		for i in mini(blue_parts.size(), red_parts.size()):
+			var cb: Color = blue_parts[i][2]
+			var cr: Color = red_parts[i][2]
+			leans = leans and cb.b - cb.r > cr.b - cr.r + 0.2
+		check(leans, "%s: every part of the blue one is bluer than the red one's" % Blocks.DEFS[int(pair[0])][0])
+	check(not GizmoModels.is_team_owned(Blocks.SPRING) and not GizmoModels.is_team_owned(Blocks.TNT), "neutral gizmos keep their craft colours")
+	var wrap_blue := ChunkMesher.gate_wrap(Blocks.COLOR[Blocks.GATE_BLUE])
+	var tape_blue := ChunkMesher.gate_tape(Blocks.COLOR[Blocks.GATE_BLUE])
+	var tape_red := ChunkMesher.gate_tape(Blocks.COLOR[Blocks.GATE_RED])
+	check(wrap_blue.a >= ChunkMesher.GATE_WRAP_ALPHA and wrap_blue.a < 0.9, "a team gate's wrap is tinted harder but still see-through (%.2f)" % wrap_blue.a)
+	check(tape_blue.b > tape_blue.r + 0.3 and tape_red.r > tape_red.b + 0.3 and is_equal_approx(tape_blue.a, 1.0), "and its tape band is its team colour (%s, %s)" % [tape_blue, tape_red])
 	check(not GizmoModels.has(Blocks.DIRT) and not GizmoModels.has(Blocks.LADDER), "terrain and ladders keep their own looks")
 	# spring: dips first (anticipation), stretches up (pop), settles back to rest
 	var dip := GizmoJuice.spring_squash(0.12)
@@ -16118,7 +16151,7 @@ func test_skid_ends_at_the_next_gizmo() -> void:
 	var b := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-7.5, 0.3, 3.5), Vector3.ZERO)
 	b.skid = true
 	run(m, 4.0)
-	check(a.pos.x > float(ARENA.x) - 4.0, "a belt rolls cheese off its end, where it stops (cheese doesn't slide on ground) (%.1f past the belt)" % (a.pos.x - (ARENA.x - 4.0)))
+	check(a.pos.x > float(ARENA.x) - 4.0 + 0.9 and a.pos.x < float(ARENA.x) - 4.0 + 1.8, "a belt rolls cheese off its end, and it coasts a little before it stops (%.1f past the belt)" % (a.pos.x - (ARENA.x - 4.0)))
 	check(absf(a.pos.x - b.pos.x) < 0.1 and not b.skid, "cheese that came off an Angle Spring earlier rolls just as far (%.2f against %.2f)" % [b.pos.x - (ARENA.x - 4.0), a.pos.x - (ARENA.x - 4.0)])
 	# every other gizmo ends the throw too
 	var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(6.5, 0.3, -6.5), Vector3.ZERO)
@@ -19071,7 +19104,7 @@ func test_pinwheel_splits() -> void:
 		var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-0.4, 0.3, 0.5), Vector3(3.0, 0, 0))
 		run(m, 1.2)
 		var dz := c.pos.z - (ARENA.z + 0.5)
-		check(absf(dz) > 0.5 and absf(c.pos.x - (ARENA.x + 0.5)) < 0.6, "cheese %d is carried out of a side (where it stops: cheese doesn't slide on ground) (%.2f across, %.2f along)" % [n + 1, dz, c.pos.x - (ARENA.x + 0.5)])
+		check(absf(dz) > 0.5 and absf(c.pos.x - (ARENA.x + 0.5)) < 0.6, "cheese %d is carried out of a side (and coasts a little past it) (%.2f across, %.2f along)" % [n + 1, dz, c.pos.x - (ARENA.x + 0.5)])
 		sides.append(signf(dz))
 		m.pickups.erase(c)
 	check(sides == [-1.0, 1.0, -1.0], "left of the way it faces, then right, then left (%s)" % str(sides))
@@ -19087,7 +19120,7 @@ func test_pinwheel_splits() -> void:
 	# Moon Cheese the same
 	var moon := m.spawn_pickup(MoonCheese.SIDE, Vector3(ARENA) + Vector3(0.5, 0.6, 0.5), Vector3.ZERO)
 	run(m, 0.8)
-	check(moon.pos.z - (ARENA.z + 0.5) < -0.5, "a Moon Cheese is carried off to the left, stopping just past the side (%.2f)" % (moon.pos.z - (ARENA.z + 0.5)))
+	check(moon.pos.z - (ARENA.z + 0.5) < -0.5, "a Moon Cheese is carried off to the left, coasting a little past the side (%.2f)" % (moon.pos.z - (ARENA.z + 0.5)))
 	m.pickups.erase(moon)
 	# a rat landing on it is carried like on a belt: right, then (a new visit) left
 	var rides: Array = []
@@ -20998,3 +21031,118 @@ func _broken_names(m: Match) -> Array:
 		var r: Dictionary = m.mapg.recs[id]
 		out.append([r["kind"], r.get("cell", r.get("a", r.get("in"))), r.get("block", -1)])
 	return out
+
+
+func test_launch_kick_on_replica() -> void:
+	## Online, a player's own spring kick is felt the step their rat lands on
+	## the spring (Match.own_motion), not when the server's echo of the effect
+	## comes back about a round trip later, by when the rat is blocks past it.
+	var m := Match.new()
+	m.auto_step = false
+	add_child(m)
+	m.setup({"mode": "race", "seed": 4242, "goal": 3, "moon_cheese": false}, false, true)
+	var fake := FakeRemote.new()
+	m.remote = fake
+	flat_arena(m, ARENA, 6)
+	var spring := ARENA
+	m.world.set_block(spring, Blocks.SPRING)
+	var r := m.spawn_rat(0, "scout", false)
+	r.net_local = true
+	r.position = Vector3(spring) + Vector3(0.5, 1.6, 0.5)
+	r.vel = Vector3.ZERO
+	var felt: Array = []
+	m.own_motion.connect(func(id: int, kind: String) -> void: felt.append([id, kind]))
+	var up := 0.0
+	for i in 40:
+		m.step(DT)
+		up = maxf(up, r.vel.y)
+	check(felt.has([r.id, "spring"]), "landing on a spring is felt at once (%s)" % str(felt))
+	check(fake.notes.has("spring"), "and still reported, so the server plays the sound for everyone (%s)" % str(fake.notes))
+	check(up > 4.0, "the rat is thrown up (%.1f)" % up)
+	m.remote = null
+	end(m)
+
+
+func test_ability_cues() -> void:
+	## Every class ability has a sound of its own (MatchView.ABILITY_CUES),
+	## each a sound file the game ships; anything else keeps the old chime.
+	var heard := {}
+	var ok := true
+	for cls: String in ClassDefs.ORDER:
+		for ab: Array in ClassDefs.CLASSES[cls]["abilities"]:
+			var id := String(ab[0])
+			var cue := MatchView.ability_cue(id)
+			ok = ok and MatchView.ABILITY_CUES.has(id) and ResourceLoader.exists("res://assets/sfx/%s.wav" % String(cue[0]))
+			heard[String(cue[0])] = true
+	check(ok, "every team-mode ability has its own cue, and each is a shipped sound")
+	check(heard.size() == MatchView.ABILITY_CUES.size(), "no two abilities share a sound (%d sounds)" % heard.size())
+	check(not heard.has(String(MatchView.ABILITY_CUE_DEFAULT[0])), "none of them is the shared chime any more")
+	check(MatchView.ability_cue("class") == MatchView.ABILITY_CUE_DEFAULT, "a class change still chimes")
+
+
+
+func test_gizmo_exit_coast() -> void:
+	## Cheese rolling off a floor gizmo (a belt's end, an Elbow, a Pinwheel, a
+	## zip-line's stopper) coasts on a little (Config.CHEESE_COAST_GRIP), so it
+	## crosses a one-block gap onto the next gizmo; thrown or sprung cheese still
+	## stops where it lands. The chalk stub of an Elbow shows where it comes to rest.
+	var m := new_match()
+	flat_arena(m, ARENA, 10)
+	var r := arena_rat(m, 0, "scout", Vector3(-4, 0, -4))
+	check(rube_place(m, r, "elbow", ARENA + Vector3i(0, -1, 0), Vector3(0, 0, 1)) == "" and Blocks.elbow_dir(m.world.get_cell(ARENA)) == Vector3i(0, 0, 1),
+		"an Elbow on stone, turning cheese toward +Z")
+	r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)   # (out of the way: no paws to catch it)
+	m.world.set_block(ARENA + Vector3i(-2, 0, 0), Blocks.CONV_XP)
+	m.world.set_block(ARENA + Vector3i(-1, 0, 0), Blocks.CONV_XP)
+	for dz in range(2, 6):   # (a one-block gap after the Elbow, then a belt on)
+		m.world.set_block(ARENA + Vector3i(0, 0, dz), Blocks.CONV_ZP)
+	var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-1.5, 0.3, 0.5), Vector3.ZERO)
+	c.lock_t = 99.0
+	var reached := false
+	for i in 300:
+		m.step(DT)
+		reached = reached or c.pos.z > ARENA.z + 4.0
+	check(reached, "belt, Elbow, a one-block gap, belt: the cheese gets across (z %.2f)" % (c.pos.z - ARENA.z))
+	m.pickups.erase(c)
+	# the Elbow's chalk stub ends about where its cheese comes to rest
+	var stub := GizmoArcs.exit_reach()
+	check(stub > 1.5 and stub < 2.2 and is_equal_approx(GizmoArcs.coast_len(Config.CONVEYOR_SPEED), stub - 0.5),
+		"the chalk stub reaches %.2f blocks: half a block to the edge, then the coast" % stub)
+	# a cheese thrown onto plain ground still stops where it lands
+	var t := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-6.5, 2.0, 6.5), Vector3(5, 3, 0))
+	t.lock_t = 99.0
+	var land := -999.0
+	for i in 240:
+		m.step(DT)
+		if land < -900.0 and t.vel.y == 0.0 and t.pos.y < ARENA.y + 0.2:
+			land = t.pos.x
+	check(land > -900.0 and absf(t.pos.x - land) < 0.05 and not t.coast, "a thrown cheese still stops dead where it lands (%.2f after landing)" % (t.pos.x - land))
+	end(m)
+
+
+func test_belt_feeds_catapult() -> void:
+	## A belt running into a Binder-Clip Catapult's side: the cheese steps up
+	## onto it, as onto a spring, and the jaws catch it and throw it (it used
+	## to stick against the catapult's side while the belt kept pushing).
+	var m := new_match()
+	flat_arena(m, ARENA, 10)
+	var r := arena_rat(m, 0, "scout", Vector3(-1, 0, 0))
+	var seen := rube_fx(m)
+	var cell := ARENA + Vector3i(2, 0, 0)
+	var why := rube_place(m, r, "catapult", cell + Vector3i(0, -1, 0), Vector3(1, 0, 0))
+	check(why == "" and Blocks.is_catapult(m.world.get_cell(cell)), "a catapult placed (%s)" % why)
+	r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)   # (out of the way: no paws to catch it)
+	for dx in range(-1, 2):
+		m.world.set_block(ARENA + Vector3i(dx, 0, 0), Blocks.CONV_XP)
+	var c := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(-0.5, 0.3, 0.5), Vector3.ZERO)
+	c.lock_t = 99.0
+	var caught := false
+	var up := 0.0
+	for i in 300:
+		m.step(DT)
+		caught = caught or c.rig
+		up = maxf(up, c.vel.y)
+	check(caught and seen.has("clip_catch"), "the belt's cheese steps up and is caught (at %s)" % str(c.pos - Vector3(cell)))
+	check(seen.has("clip_snap") and up > Config.CLIP_UP * 0.8, "and thrown (up %.1f)" % up)
+	m.pickups.erase(c)
+	end(m)

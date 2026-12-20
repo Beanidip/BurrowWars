@@ -89,15 +89,15 @@ static func path_for(m: Match, cell: Vector3i, team := 0) -> Dictionary:
 		var dot: Variant = cheese_run(m, seat + Vector3(0, 0.3, 0), v)
 		return {"lines": [pts], "cheese": _far_dot(pts, dot), "end": true}
 	if Blocks.is_elbow(id):
-		# whatever rolls on comes out this way, at its own speed
+		# whatever rolls on comes out this way, at its own speed, and coasts on a little
 		var out := Vector3(Blocks.elbow_dir(id))
 		var mid := Vector3(cell) + Vector3(0.5, Blocks.BELT_H + 0.05, 0.5)
-		return {"lines": [PackedVector3Array([mid, mid + out * 1.1])], "cheese": null, "end": false}
+		return {"lines": [PackedVector3Array([mid, mid + out * exit_reach()])], "cheese": null, "end": false}
 	if Blocks.is_pinwheel(id):
 		# carried off to one side, the next visitor to the other: both lanes
 		var mid := Vector3(cell) + Vector3(0.5, Blocks.BELT_H + 0.05, 0.5)
-		return {"lines": [PackedVector3Array([mid, mid + Blocks.pinwheel_way(id, false) * 1.1]),
-			PackedVector3Array([mid, mid + Blocks.pinwheel_way(id, true) * 1.1])], "cheese": null, "end": false}
+		return {"lines": [PackedVector3Array([mid, mid + Blocks.pinwheel_way(id, false) * exit_reach()]),
+			PackedVector3Array([mid, mid + Blocks.pinwheel_way(id, true) * exit_reach()])], "cheese": null, "end": false}
 	if Blocks.is_long_hand(id):
 		# set down at its front, moving the way it faces: where that cheese comes to rest
 		var d := Vector3(Blocks.rube_dir(id))
@@ -367,6 +367,18 @@ static func cheese_run(m: Match, start: Vector3, vel: Vector3) -> Variant:
 
 
 # ---------------------------------------------------------------- helpers
+
+static func coast_len(speed: float) -> float:
+	## How far cheese rolling off a floor gizmo at `speed` coasts before it
+	## stops (Match: Pickup.coast, Config.CHEESE_COAST_GRIP).
+	return speed * speed / (2.0 * Config.CHEESE_COAST_GRIP)
+
+
+static func exit_reach() -> float:
+	## From the middle of an Elbow or Pinwheel to where its cheese comes to rest
+	## at a belt's speed: half a block to the edge, then the coast.
+	return 0.5 + coast_len(Config.CONVEYOR_SPEED)
+
 
 static func _belt_path(m: Match, cell: Vector3i, team: int) -> Dictionary:
 	## Along the belt line from `cell`, then off its far end.

@@ -10,6 +10,33 @@ version" instead of joining.
 - Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
   reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
+## Unreleased - Audit fixes 1 to 5 (`a3-sauce`, 2026-12-20)
+
+From the Phase 1 audit (feel, class identity, readability). No wire change: `Net.PROTOCOL` stays 40.
+
+- **A belt can feed a Binder-Clip Catapult.** Cheese rolling into a catapult's side steps up onto it, as
+  onto a spring, and the jaws catch it (`Match._onto_spring`); it used to stick against the side while
+  the belt kept pushing. Test `belt_feeds_catapult`.
+- **Whose trap or gate it is reads at a glance.** Mouse Traps, Squeakers, Sticky Traps and Stash trim
+  are tinted hard toward their team colour as a whole, not only a tape strip
+  (`GizmoModels.TEAM_TINT` 0.45). Team gates' wrap is more opaque (`ChunkMesher.GATE_WRAP_ALPHA`
+  0.62, was 0.42) and their tape band is the team colour (`gate_tape`). Looks only.
+- **One starter kit per match.** Only the first class with a kit hands it over (`Rat.kit_taken`), so
+  switching Builder, then Saboteur no longer stacks every kit (about 89 scrap of gadgets at list price).
+- **Springs feel right online.** A player's own spring kick fires the step their rat lands
+  (`Match.own_motion`, `PlayerController._on_own_motion`); it used to hang on the server's echo, which
+  arrives when the rat is already blocks past the spring, so only the host felt it. Test
+  `launch_kick_on_replica`.
+- **Every class ability has its own sound** (`MatchView.ABILITY_CUES`): Super Dig crunches, Sniff
+  squeaks, Beacon thocks, Patch thumps, Detonate ticks, Free Mobile TNT sizzles. A class change still
+  chimes. Test `ability_cues`.
+- **Cheese coasts off floor gizmos.** Off a belt's end, an Elbow, a Pinwheel or a zip-line's stopper it
+  rolls on about 1.3 blocks at belt speed (`Config.CHEESE_COAST_GRIP` 3.5, `Pickup.coast`), so it crosses
+  a one-block gap onto the next gizmo, and the Elbow keeps its promise that corners cost no momentum.
+  Thrown and sprung cheese still stops where it lands. The Elbow and Pinwheel chalk stubs show the
+  coast (`GizmoArcs.exit_reach`). Test `gizmo_exit_coast`; three tests that expected a dead stop at a
+  belt's end now expect the coast.
+
 ## Unreleased - Papercraft air and flowers, from the tech audit (branch `claude/project-thread-7l7gnx`, 2026-12-20)
 
 Looks only, your own screen: nothing here changes a rat, the match or what is sent online.

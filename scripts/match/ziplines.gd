@@ -375,6 +375,7 @@ func _step_line(line: Line, picks: Dictionary, dt: float) -> void:
 				out = out.normalized() if out.length() > 0.05 else Vector3.ZERO
 				_clear_anchor(line, p, out)
 				_let_go_pick(line, rd, p, out * Config.ZIP_HANDOFF)
+				p.coast = true   # (flicked on by the stopper: it rolls a little, rather than stopping under the pin)
 				_touched(line, p)
 			m.fx.emit("zip_release", line.point(rd.s), line.id)
 			line.riders.remove_at(i)

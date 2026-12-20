@@ -11,6 +11,7 @@ signal score_changed
 signal toast(text: String, team: int)          # team -1 = everyone
 signal notice(rat_id: int, text: String)       # a note for one rat's player only (their hand note under the crosshair)
 signal fx(kind: String, pos: Vector3, data: Variant)
+signal own_motion(rat_id: int, kind: String)   # (a replica) its own rat's movement set off `kind` this step: felt at once, while the server's echo of the effect is a round trip away
 signal won(team: int)
 signal rulez_applied           # this match's rules changed while it runs (the owner, from the admin panel): on every game
 signal rulez_changed(over: Dictionary)   # (authority) the owner set the rules: what the next match starts with (overrides)
@@ -95,6 +96,7 @@ class Pickup:
 	var moon_stall_n := 0      # ...and this many gizmos
 	var wall_cd := 0.0         # (authority) a wall spring just shoved it: not again for a moment
 	var skid := false          # (authority) thrown by an Angle Spring: brakes hard when it lands
+	var coast := false         # (authority) rolling off a floor gizmo (belt, Elbow, Pinwheel) or a zip-line's end: it coasts on CHEESE_COAST_GRIP instead of stopping dead
 	var wheel := Vector3i(-9999, 0, 0)   # (authority) the Pinwheel it is on (it picks a side once a visit)...
 	var wheel_dir := Vector3.ZERO        # ...and the way that Pinwheel is carrying it
 	# the transport gizmos (RubeSystem)
@@ -897,6 +899,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		if remote != null:   # the server plays these for everyone
 			for kind: String in _motion_fx(r):
 				remote.note_fx(kind)
+				own_motion.emit(r.id, kind)   # (the camera kick can't wait for the echo: by then the rat is blocks past it)
 			if r.pounded:
 				remote.act("ground_pound", [r.pound_cell])
 			if r.wants_bubble:
@@ -1746,6 +1749,7 @@ func _strip_turn(p: Pickup, cell: Vector3i, id: int) -> void:
 			fx.emit("elbow_turn", p.pos, out)
 		p.vel.x = out.x * s
 		p.vel.z = out.z * s
+		p.coast = true   # (out of the tube's mouth it rolls on a little: the corner costs no momentum)
 		if absf(out.x) > 0.5:
 			p.pos.z = cell.z + 0.5   # (centred in the tube's mouth)
 		else:
@@ -1767,6 +1771,7 @@ func _pinwheel_carry(p: Pickup, cell: Vector3i, id: int, dt: float) -> void:
 		fx.emit("pinwheel_spin", Vector3(cell) + Vector3(0.5, 0.5, 0.5), [cell, 1 if right else -1])
 		CheeseExpress.touch(self, p, cell, int(gizmo_team.get(cell, -1)))
 	var belt := p.wheel_dir * Config.CONVEYOR_SPEED
+	p.coast = true   # (carried off its side, it rolls on a little, like off a belt's end)
 	var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2(belt.x, belt.z), Config.CONVEYOR_GRIP * dt)
 	p.vel.x = hv.x
 	p.vel.z = hv.y
@@ -1822,13 +1827,14 @@ func _belt_magnet(p: Pickup, dt: float) -> bool:
 
 
 func _onto_spring(p: Pickup, hit: Vector3) -> float:
-	## A loose pickup rolling along the ground into the side of a spring or an
-	## Angle Spring goes up onto it, the way a rat steps up onto one, keeping
-	## its speed; standing on it, it bounces next step (see the pickup loop).
-	## The height it goes up to, or -1 when `hit` is no such spring.
+	## A loose pickup rolling along the ground into the side of a spring, an
+	## Angle Spring or a Binder-Clip Catapult goes up onto it, the way a rat
+	## steps up onto one, keeping its speed; standing on it, it bounces next step
+	## (see the pickup loop), or the catapult's jaws catch it (so a belt can feed one).
+	## The height it goes up to, or -1 when `hit` is no such gizmo.
 	var c := Vector3i(hit.floor())
 	var id := world.live(c)
-	if (id != Blocks.SPRING and not Blocks.is_angle_spring(id)) or p.vel.y > 0.5 or c.y != floori(p.pos.y - 0.1):
+	if (id != Blocks.SPRING and not Blocks.is_angle_spring(id) and not Blocks.is_catapult(id)) or p.vel.y > 0.5 or c.y != floori(p.pos.y - 0.1):
 		return -1.0
 	if world.solid_point(Vector3(hit.x, c.y + 1.2, hit.z)):
 		return -1.0   # (something on top of it: it's just a wall)
@@ -3633,6 +3639,8 @@ func _step_pickups(dt: float) -> void:
 			var blown := rube.blow(p, dt)
 			if not blown:   # (a Desk Fan's stream carries it: no falling in there)
 				p.vel.y = maxf(p.vel.y - loose_gravity() * dt, -Config.MAX_FALL_SPEED)   # (a rat's own gravity and fall cap: thrown alike, they land alike)
+			if p.vel.y > 1.0:
+				p.coast = false   # (thrown or sprung up: it stops where it lands, as before; rolling off a ledge keeps coasting)
 			var np := p.pos + p.vel * dt
 			if p.vel.y > 0.0 and world.solid_point(Vector3(p.pos.x, np.y, p.pos.z)):
 				np.y = p.pos.y   # a ceiling stops it (inside the block, the "stuck" rule above would lift it out through the top)
@@ -3674,7 +3682,8 @@ func _step_pickups(dt: float) -> void:
 					_pinwheel_carry(p, under, below, dt)   # (a belt across the way it faces: left, then right)
 				elif Blocks.is_conveyor(below):
 					# a belt brings it up to the belt's speed: real momentum, kept
-					# as it rolls off the end (and a long way, onto ice)
+					# as it rolls off the end (a short coast, or a long way onto ice)
+					p.coast = true
 					var hv := Vector2(p.vel.x, p.vel.z)
 					var belt := Blocks.conveyor_dir(below) * Config.CONVEYOR_SPEED
 					hv = hv.move_toward(Vector2(belt.x, belt.z), Config.CONVEYOR_GRIP * dt)
@@ -3686,7 +3695,10 @@ func _step_pickups(dt: float) -> void:
 					if p.skid and below != Blocks.ICE:
 						grip = maxf(grip, Config.ANGLE_SPRING_SKID)   # landing from an Angle Spring throw: a short skid, like rats
 					if is_cheese(p.kind) and below != Blocks.ICE and not (p.yank and p.relay_to >= 0):
-						grip = INF   # cheese (every kind) doesn't slide: it stops where it lands, off a spring, a throw or a belt's end (ice: it glides)
+						# cheese (every kind) doesn't slide: it stops where it lands off a spring or a
+						# throw (ice: it glides). Rolling off a floor gizmo it coasts a little, so a
+						# belt, Elbow or Pinwheel can hand it across a one-block gap.
+						grip = Config.CHEESE_COAST_GRIP if p.coast and not p.skid else INF
 					if magnet or blown:
 						grip = 0.0   # (drifting onto a belt, or carried along a fan's stream: they set its speed; Grapple Gloves' yank pulls it home too)
 					var hv := Vector2(p.vel.x, p.vel.z).move_toward(Vector2.ZERO, grip * dt)
@@ -3694,6 +3706,7 @@ func _step_pickups(dt: float) -> void:
 					p.vel.z = hv.y
 					if hv.length() < 0.05:
 						p.skid = false
+						p.coast = false
 			var up := _onto_spring(p, Vector3(np.x, np.y, p.pos.z)) if world.solid_point(Vector3(np.x, np.y, p.pos.z)) else -1.0
 			if up >= 0.0:
 				np.y = up   # (rolled into a spring's side: up onto it, as a rat steps up; it bounces next step)

@@ -101,6 +101,7 @@ const SPRING_MAX_UP := 30.0        # the most upward speed the server accepts of
 const CONVEYOR_SPEED := 3.0        # blocks/s a conveyor adds to whatever stands on it
 const CONVEYOR_GRIP := 60.0        # blocks/s each second a loose pickup on a belt is brought to the belt's speed (a rat's own ground grip, so both ride alike)
 const PICKUP_GRIP := 12.0          # blocks/s each second a loose pickup on ordinary ground slows
+const CHEESE_COAST_GRIP := 3.5     # cheese rolling off a belt, an Elbow, a Pinwheel or a zip-line's end slows this fast instead of stopping dead: at a belt's speed it rolls about 1.3 blocks, across a one-block gap onto the next gizmo (thrown or sprung cheese still stops where it lands)
 const CHEESE_BELT_REACH := 1.0     # loose cheese (plain or Moon) resting this close (blocks, to the belt's edge) to a conveyor drifts onto it...
 const CHEESE_BELT_PULL := 2.5      # ...at up to this speed (blocks/s)...
 const CHEESE_BELT_ACCEL := 14.0      # ...picking that speed up this fast (blocks/s each second; above PICKUP_GRIP, so it gets there)

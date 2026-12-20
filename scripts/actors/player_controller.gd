@@ -172,6 +172,7 @@ func _ready() -> void:
 	default_layout()
 	_apply()
 	m.fx.connect(_on_fx)
+	m.own_motion.connect(_on_own_motion)
 
 
 static func _clear_mat(color: Color) -> StandardMaterial3D:
@@ -187,6 +188,19 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 	var pt := Prof.t()   # (dev stutter hunt)
 	_on_fx_body(kind, pos, data)
 	Prof.lap("fx.ctl." + kind if Prof.on else "", pt)
+
+
+func _on_own_motion(rat_id: int, kind: String) -> void:
+	## Online: our own rat's movement effects, the step they happen. The
+	## server's echo of a spring arrives about a round trip later, when the rat
+	## is already blocks past it and the kick's gate no longer passes.
+	if rat != null and rat_id == rat.id and kind == "spring" and rat.vel.y > 4.0:
+		_launch_kick()
+
+
+func _launch_kick() -> void:
+	feel.feel("launch")   # (a spring throws us: a little shake, and the view widens with the speed)
+	feel.punch(float(Config.FEEL["launch"][1]) * clampf(rat.vel.length() / Config.LAUNCH_FAST, 1.0, 2.0))
 
 
 func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
@@ -216,9 +230,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		_hitstop_at = cam.position
 		Juice.hitstop(_hitstop)   # (the rat cards hold for the same beat)
 		feel.feel("clip_snap")
-	elif kind == "spring" and rat.vel.y > 4.0 and pos.distance_to(rat.position) < 1.2:
-		feel.feel("launch")   # (a spring throws us: a little shake, and the view widens with the speed)
-		feel.punch(float(Config.FEEL["launch"][1]) * clampf(rat.vel.length() / Config.LAUNCH_FAST, 1.0, 2.0))
+	elif kind == "spring" and not m.replica and rat.landed_on_spring and rat.vel.y > 4.0 and pos.distance_to(rat.position) < 1.2:
+		_launch_kick()   # (offline or hosting: the effect comes the same step; online, _on_own_motion)
 	elif hit_beat_for(kind, pos, rat, _dug_cell, Time.get_ticks_msec() - _dug_ms):
 		_hitstop = Juice.hitstop_for(kind)   # (our bonk, a bonk on us, the hit that breaks our block; our Ground Slam holds longer)
 		_hitstop_at = cam.position

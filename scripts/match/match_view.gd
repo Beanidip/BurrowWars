@@ -1488,13 +1488,41 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("siege_grind", pos, 0.9 if kind == "dozer" else 1.2, -2.0)
 		"dozer_turn":
 			_sound("siege_grind", pos, 0.75, -6.0)
-		"ability", "buy":
+		"ability":
+			_ability_fx(String(data) if data is String else "", pos)
+		"buy":
 			_sound("discovery_chime", pos, 1.0, -3.0)
 		"alarm":
 			Sfx.play("alarm", -12.0, 1.0, 0.0)   # a soft chime, heard by everyone
 		"respawn":
 			_sound("block_place", pos, 0.7)
 			_sprite("poof", pos, 0.7)
+
+
+## Each class ability has a sound of its own, so teammates and the other team
+## can hear what just happened: one shared chime made a Super Dig, a Sniff and a
+## Beacon sound alike. Existing sounds only; anything unlisted (a class change,
+## climbing into a machine) keeps the chime. [sound, pitch, gain dB]
+const ABILITY_CUES := {
+	"superdig": ["mine_stone", 0.8, 0.0],
+	"sniff": ["squeak", 1.6, -4.0],
+	"beacon": ["card_thock", 1.2, -2.0],
+	"patch": ["block_place", 0.9, 0.0],
+	"detonate": ["tick", 1.3, -2.0],
+	"free_tnt": ["sizzle", 1.2, -6.0],
+}
+const ABILITY_CUE_DEFAULT := ["discovery_chime", 1.0, -3.0]
+
+
+static func ability_cue(id: String) -> Array:
+	return ABILITY_CUES.get(id, ABILITY_CUE_DEFAULT)
+
+
+func _ability_fx(id: String, pos: Vector3) -> void:
+	var cue := ability_cue(id)
+	_sound(String(cue[0]), pos, float(cue[1]), float(cue[2]))
+	if id == "superdig" or id == "patch":
+		_sprite("dust", pos - Vector3(0, 0.3, 0), 0.8)
 
 
 const IMPULSE_FLASH := 0.48   # size of the impulse grenade's pixel flash (1 = as drawn)
