@@ -145,13 +145,20 @@ Each hook is an event name with a placeholder sample; to give one its own sound,
 | `clip_free` | A held rat jumps free of the catapult | `tick` | A light clip release |
 | `tape_apply` | Reinforcing Tape is pressed onto a gizmo | `belt_snap` | Masking tape torn off a roll and slapped down |
 
+### Paw pats and the button click (tech audit round three, 2026-12-20)
+
+| Sound | Plays when | Made by | Notes |
+|---|---|---|---|
+| `step_soft_1..3` | A rat walks or runs on grass, felt, dirt, card stock... (`Footsteps`, one step every 0.9 blocks) | `tools/make_sfx.py` | A muffled papery pat; your own at -16 dB, the two nearest others within 12 blocks at -13 dB fading fast |
+| `step_hard_1..3` | The same on stone, brick, ice, wood, ladders, highways, scrap, the bases and gates (`Footsteps.HARD`) | `tools/make_sfx.py` | A dry little tap with a hollow board under it |
+| `ui_click` | Any button pressed, menus and HUD (`Sfx._on_node_added`; meta `no_click` opts out) | `tools/make_sfx.py` | An index card flicked with a fingernail, -12 dB |
+
 ## 3. Sounds the game doesn't have yet
 
 | Suggested file | Would play when | Notes |
 |---|---|---|
 | `defeat.wav` | Your team loses. Today the victory fanfare plays for both teams | A comic "wah-wah"; short |
-| `ui_click.wav`, `ui_hover.wav` | Menu buttons pressed / focused | Very short and soft (the menus are silent now) |
-| `footstep_1..4.wav` | Rats walking and running | Tiny paw pats, a few variations |
+| `ui_hover.wav` | Menu buttons focused | Very short and soft (a press already clicks: `ui_click`) |
 | `round_start.wav` | A match starting (or the lobby countdown ending) | Whistle or bell |
 | `countdown_tick.wav` | Last seconds of a dedicated server's lobby countdown | Clock tick |
 | `cheese_drop.wav` | A bonk knocks cheese out of someone's paws | Plop |

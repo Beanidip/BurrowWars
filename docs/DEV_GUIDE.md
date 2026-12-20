@@ -1805,6 +1805,13 @@ kind `"admin"`, F7 action `admin_panel`, Pause > Admin). Test `admin_tools`.
 
 ### 4.8 Sound and music
 
+**Paw pats and button clicks** (tech audit round three): `Footsteps` (`scripts/match/footsteps.gd`,
+owned by `MatchView` as `_steps`) plays a step every `STRIDE` 0.9 blocks a rat walks on the floor,
+judged from its position since the last frame (so remote rats on a client step too), for your rat
+and the `OTHERS` 2 nearest within `REACH` 12; `surface(id)` picks `step_hard_N` (`HARD` list) or
+`step_soft_N`. `Sfx` hooks `SceneTree.node_added`: every `BaseButton` plays `ui_click` when pressed,
+unless it has the meta `no_click`. All synthesised by `tools/make_sfx.py`.
+
 `Sfx` playlists: `TITLE_THEME`, `GAME_PLAYLIST`, `DAY_PLAYLIST`, `NIGHT_PLAYLIST` (Menagerie).
 Buses `Music` and `SFX` come from `res://default_bus_layout.tres`. Block break / dig sounds:
 `MatchView._material_sound(id)`. Placeholder sound list: `docs/SOUND_LIST.md`.
@@ -2232,9 +2239,10 @@ Also:
 5. When the user asks: rebuild the Windows exe (bump `config/version`), then update `main`.
 5a. Look upgrades that still fit the papercraft style, ranked, are in `docs/TECH_AUDIT.md`.
    Built on `claude/project-thread-7l7gnx` (PR 1): swaying flowers, paper motes, pooled bursts
-   and smoke, inked cut edges on Lite / Smooth terrain, warmer shade, breathing rat cards. Still
-   open there: one colour grade for everything, `source_color` hints, ambience beds, ear lag, a
-   dither fade for camera blockers, terrain detail fade.
+   and smoke, inked cut edges on Lite / Smooth terrain, warmer shade, breathing rat cards, paw-pat
+   footsteps and button clicks. Still open there: one colour grade for everything,
+   `source_color` hints, ambience beds, ear lag, a dither fade for camera blockers, terrain detail
+   fade.
 6. Then the brainstorm items (pending; not yet written down in the repo). Standing candidates from
    `docs/NEXT_SESSION.md`: a "Report a bug" link and the log location in the menu, one public
    `wss://` server in `servers.json`, bots using abilities / machines / Mobile TNT, Steam

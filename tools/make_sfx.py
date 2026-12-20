@@ -6,7 +6,8 @@ raid: a soft two-tone chime), windup (a clockwork key being wound) and
 teleport (a teleporter sending someone), impulse (an Impulse Grenade
 going off), and for the Setup Phase: tick (the last ten seconds), buzzer
 (the wall comes down) and scout_alarm (an enemy Scout crossed onto your side),
-and win_fanfare / lose_tune (the end of a match, both modes) and the
+and win_fanfare / lose_tune (the end of a match, both modes), step_soft / step_hard (paw pats, three
+of each), ui_click (any button pressed) and the
 Mechanical Menagerie's own sounds (mm_*: nightfall, sunrise, spawns, thefts,
 the Pump Gun, sentries, wrecks, knockouts, decoys...), all in assets/sfx/.
 Drop your own recordings over them (mono or stereo WAV, any rate) any time.
@@ -662,6 +663,40 @@ def kaching(rng: random.Random) -> np.ndarray:
     return out
 
 
+def step_soft(rng: random.Random) -> np.ndarray:
+    """A paw pat on grass, felt or dirt: a tiny muffled papery pat (a short dull
+    thump with a soft felt brush), quiet and short so a run reads as pitter-patter."""
+    n = int(0.09 * RATE)
+    t = np.arange(n) / RATE
+    f0 = rng.uniform(120.0, 150.0)
+    thump = np.sin(2 * math.pi * f0 * t) * np.exp(-t / 0.016)
+    brush = lowpass(noise(rng, n), rng.uniform(900.0, 1300.0)) * np.exp(-t / 0.02) * 0.9
+    return (thump * 0.6 + brush) * np.clip(t / 0.002, 0, 1)
+
+
+def step_hard(rng: random.Random) -> np.ndarray:
+    """A paw tap on card, stone, wood or a base: a dry little tap with a hint of
+    hollow board under it (no clatter), a touch brighter than the soft step."""
+    n = int(0.08 * RATE)
+    t = np.arange(n) / RATE
+    f0 = rng.uniform(420.0, 560.0)
+    tap = np.sin(2 * math.pi * f0 * t) * np.exp(-t / 0.009)
+    body = np.sin(2 * math.pi * rng.uniform(170.0, 200.0) * t) * np.exp(-t / 0.018) * 0.5
+    click = lowpass(highpass(noise(rng, n), 700.0), 3200.0) * np.exp(-t / 0.006) * 0.8
+    return (tap * 0.5 + body + click) * np.clip(t / 0.001, 0, 1)
+
+
+def ui_click(rng: random.Random) -> np.ndarray:
+    """A button pressed: an index card flicked with a fingernail, a crisp little
+    paper tick with a soft card knock under it. Very short and soft."""
+    n = int(0.06 * RATE)
+    t = np.arange(n) / RATE
+    tick = lowpass(highpass(noise(rng, n), 1800.0), 6000.0) * np.exp(-t / 0.004)
+    knock = np.sin(2 * math.pi * 820.0 * t) * np.exp(-t / 0.007) * 0.45
+    thump = np.sin(2 * math.pi * 210.0 * t) * np.exp(-t / 0.012) * 0.3
+    return (tick + knock + thump) * np.clip(t / 0.0008, 0, 1)
+
+
 def save(name: str, x: np.ndarray) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
     fade = min(len(x), int(0.01 * RATE))
@@ -689,7 +724,10 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "cannon_load": (cannon_load, 163), "cannon_fuse": (cannon_fuse, 167), "trap_clack": (trap_clack, 173),
           "thud_squish": (thud_squish, 179), "splat": (splat, 181), "shell_tink": (shell_tink, 191),
           "marimba": (marimba, 193), "desk_bell": (desk_bell, 197), "card_thock": (card_thock, 199),
-          "kaching": (kaching, 211)}
+          "kaching": (kaching, 211),
+          "step_soft_1": (step_soft, 223), "step_soft_2": (step_soft, 227), "step_soft_3": (step_soft, 229),
+          "step_hard_1": (step_hard, 233), "step_hard_2": (step_hard, 239), "step_hard_3": (step_hard, 241),
+          "ui_click": (ui_click, 251)}
 
 if __name__ == "__main__":
     import sys

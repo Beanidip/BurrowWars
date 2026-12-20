@@ -8,7 +8,7 @@ Potato budget? Code wins over this page. "Polish backlog" below means `docs/POLI
 branch `docs/polish-audit` (not merged yet).
 
 Built so far on branch `claude/project-thread-7l7gnx` (PR 1): the three items in the first table,
-then quick win 2 and upgrades 5 and 7 (marked **Built**). The rest are ranked suggestions.
+then quick win 2 and upgrades 5, 6 (footsteps and clicks) and 7 (marked **Built**). The rest are ranked suggestions.
 
 ## Project profile
 
@@ -55,7 +55,11 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
    `UV2.y`), never between flush blocks, at least about a pixel wide so far hills keep their
    outline, a little fainter past 30 blocks. A few instructions, no texture. Strength
    `Graphics.INK` 0.55; the `terrain_grid` visual switch turns it off.
-6. **Ambience beds** (Audio). `docs/SOUND_LIST.md` already wants `amb_surface` (breeze, paper
+6. **Built (footsteps and clicks), still open (ambience beds)** (Audio). Rats now patter: a soft
+   papery pat on grass, felt and dirt, a dry tap on stone, wood and the bases, for your rat and
+   the two nearest others (`Footsteps`, `step_soft_1..3`, `step_hard_1..3`). Every button pressed
+   clicks like a flicked index card (`ui_click`; the menus were silent). Both synthesised in
+   `tools/make_sfx.py`, so recordings can replace them at the same paths. Still to do: `docs/SOUND_LIST.md` already wants `amb_surface` (breeze, paper
    rustle, distant birds) and `amb_cave` (drips, a low room tone), crossfaded by how deep the
    camera is. It needs recorded or commissioned loops; synthetic ones would sound cheap.
 7. **Built (breathing): secondary motion on rat cards** (Animation). Each rat card now swells

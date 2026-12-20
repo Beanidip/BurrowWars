@@ -20059,3 +20059,63 @@ func test_papercraft_air_and_flowers() -> void:
 	Config.set_value("reduced_motion", true)
 	check(RatSprite.breathe_amount() == 0.0, "not with Reduced motion")
 	Config.set_value("reduced_motion", keep_rm2)
+	# round three: paw-pat footsteps (sound only, reads rats, never writes them)
+	var fm := new_match()
+	flat_arena(fm, ARENA, 8)
+	var me := arena_rat(fm, 0, "digger")
+	var near_rat := arena_rat(fm, 1, "digger", Vector3(2, 0, 0))
+	var far_rat := arena_rat(fm, 1, "digger", Vector3(6, 0, 0))
+	var third := arena_rat(fm, 0, "digger", Vector3(4, 0, 0))
+	var fs := Footsteps.new()
+	var under := func(_p: Vector3) -> int: return Blocks.GRASS
+	var rats4: Array = [me, near_rat, far_rat, third]
+	for r: Rat in rats4:
+		r.on_floor = true
+	fs.step(rats4, me, 1.0 / 60.0, under)   # (first sight: remembers where everyone is)
+	var heard: Array = []
+	var steppers := {}
+	for i in 60:   # one second at 6 blocks a second
+		for r: Rat in rats4:
+			r.position.x += 0.1
+		var now_steps := fs.step(rats4, me, 1.0 / 60.0, under)
+		for st: Array in now_steps:
+			steppers[roundi(float(st[1].x) - me.position.x)] = true   # (0: you, 2, 4 or 6 blocks ahead: the others)
+		heard.append_array(now_steps)
+	var mine := heard.filter(func(st: Array) -> bool: return st[1].distance_to(me.position) < 0.5 or is_equal_approx(float(st[2]), Footsteps.OWN_GAIN))
+	check(mine.size() >= 5 and mine.size() <= 8, "walking 6 blocks makes a step every %.1f blocks (%d)" % [Footsteps.STRIDE, mine.size()])
+	check(heard.all(func(st: Array) -> bool: return String(st[0]).begins_with("step_soft_")), "grass is a soft pat")
+	check(steppers.size() == 1 + Footsteps.OTHERS and not steppers.has(6), "only you and the %d nearest others step (%d)" % [Footsteps.OTHERS, steppers.size()])
+	check(is_equal_approx(float(mine[0][2]), Footsteps.OWN_GAIN), "your own paws are quiet")
+	var quiet := 0
+	for i in 60:
+		heard = fs.step(rats4, me, 1.0 / 60.0, under)   # (standing still)
+		quiet += heard.size()
+	check(quiet == 0, "standing still makes no steps")
+	me.on_floor = false
+	var air := 0
+	for i in 30:
+		me.position.x += 0.1
+		air += fs.step([me], me, 1.0 / 60.0, under).size()
+	check(air == 0, "nor does running through the air")
+	me.on_floor = true
+	me.position.x += 20.0
+	check(fs.step([me], me, 1.0 / 60.0, under).is_empty(), "nor a teleport")
+	check(Footsteps.surface(Blocks.STONE) == "hard" and Footsteps.surface(Blocks.BASE_BLUE) == "hard" and Footsteps.surface(Blocks.DIRT) == "soft", "stone and bases tap, dirt pats")
+	for kind: String in ["soft", "hard"]:
+		for n in Footsteps.VARIANTS:
+			check(ResourceLoader.exists("res://assets/sfx/step_%s_%d.wav" % [kind, n + 1]), "step_%s_%d is there" % [kind, n + 1])
+	for r: Rat in rats4:
+		check(r.on_floor or r == me, "footsteps never change a rat")
+	end(fm)
+	# every pressed button clicks like a flicked index card
+	var b := Button.new()
+	add_child(b)
+	check(b.pressed.is_connected(Sfx._ui_click), "a new button clicks when pressed")
+	var quiet_b := Button.new()
+	quiet_b.set_meta("no_click", true)
+	add_child(quiet_b)
+	check(not quiet_b.pressed.is_connected(Sfx._ui_click), "unless it asks not to")
+	check(ResourceLoader.exists("res://assets/sfx/ui_click.wav"), "ui_click is there")
+	b.free()
+	quiet_b.free()
+

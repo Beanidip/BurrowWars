@@ -25,6 +25,11 @@ The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.m
 - **Rat cards breathe.** A slow 1.8% swell about the card's bottom edge, each rat on its own
   phase, like a paper puppet (`rat_rim.gdshader` `breathe`, `RatSprite.BREATHE`). None with
   Reduced motion.
+- **Paw pats.** Rats walking and running make tiny footsteps: a soft papery pat on grass, felt
+  and dirt, a dry tap on stone, wood and the bases (`Footsteps`, `step_soft_1..3`,
+  `step_hard_1..3`). Your own rat and the two nearest others within 12 blocks; quiet.
+- **Buttons click.** Every button pressed, in the menus and the HUD, clicks like a flicked index
+  card (`ui_click`, hooked in `Sfx`); the menus were silent.
 - Test: `papercraft_air_and_flowers` (in the FAST list).
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)

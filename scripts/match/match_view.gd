@@ -109,8 +109,14 @@ func _process(delta: float) -> void:
 	Prof.lap("v.match_view", pt)
 
 
+var _steps := Footsteps.new()   # paw pats under your rat and the two nearest others
+
+
 func _process_body(delta: float) -> void:
 	_t += delta
+	if listener != null and m.world != null:
+		for st: Array in _steps.step(m.rats, listener, delta, func(p: Vector3) -> int: return m.world.get_cell(Vector3i((p - Vector3(0, 0.1, 0)).floor()))):
+			_sound(String(st[0]), st[1], 1.0, float(st[2]), 1.2)
 	# sync pickup visuals with authoritative pickups
 	var alive := {}
 	for p in m.pickups:
