@@ -46,6 +46,10 @@ The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.m
 - **A bell starts the match.** As the loading cover lifts on a real match (not the lobby
   playground, Free Build or the tutorial), one desk-bell ding says go
   (`GameSession.start_bell_wanted`).
+- **An ambience bed.** A soft breeze with the odd paper-leaf rustle in the open, and a low
+  hollow tone with slow echoing drips underground, crossfaded over a block or four of depth
+  (`Ambience`, `amb_surface` / `amb_cave`, 8 s seamless loops). Very quiet: -24 / -22 dB on the
+  SFX bus.
 - Test: `papercraft_air_and_flowers` (in the FAST list).
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)

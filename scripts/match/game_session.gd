@@ -413,6 +413,10 @@ func _ready() -> void:
 	_props = props
 	_motes = PaperMotes.new()          # paper flecks drifting round the camera (none on Potato)
 	add_child(_motes)
+	var amb := Ambience.new()          # the breeze in the open, the cave tone underground
+	amb.m = m
+	amb.listener = func() -> Node3D: return _view.listener if _view != null and _view.listener != null else player
+	add_child(amb)
 	var blobs := BlobShadows.new()     # Potato's flat shadows under rats and machines
 	blobs.name = "BlobShadows"
 	blobs.m = m

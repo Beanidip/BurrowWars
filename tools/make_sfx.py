@@ -722,10 +722,61 @@ def cheese_drop(rng: random.Random) -> np.ndarray:
     return (plop + thud + tap) * np.clip(t / 0.0015, 0, 1)
 
 
-def save(name: str, x: np.ndarray) -> None:
+LOOP_S = 8.0   # ambience loops: this long, seamless (Ambience sets them looping)
+
+
+def _seamless(x: np.ndarray, tail: int) -> np.ndarray:
+    """x is LOOP_S + tail long: fold the tail back over the head so the end
+    runs straight into the start."""
+    body = x[:-tail].copy()
+    ramp = np.linspace(0.0, 1.0, tail)
+    body[:tail] = body[:tail] * ramp + x[-tail:] * (1.0 - ramp)
+    return body
+
+
+def amb_surface(rng: random.Random) -> np.ndarray:
+    """Out in the open on the craft table: a soft breeze that rises and falls in
+    slow gusts, with now and then the rustle of a paper leaf. No birds (a
+    synthetic bird sounds cheap). Very quiet in game."""
+    tail = int(1.0 * RATE)
+    n = int(LOOP_S * RATE) + tail
+    t = np.arange(n) / RATE
+    wind = lowpass(noise(rng, n), 520.0)
+    wind = wind - lowpass(wind, 60.0)
+    gust = 0.55 + 0.3 * np.sin(2 * math.pi * t / LOOP_S + 0.6) + 0.15 * np.sin(2 * math.pi * 3.0 * t / LOOP_S + 2.0)
+    out = wind * gust
+    for at in (1.3, 3.9, 6.2):
+        m = int(rng.uniform(0.25, 0.4) * RATE)
+        tt = np.arange(m) / RATE
+        rustle = lowpass(highpass(noise(rng, m), 1800.0), 5200.0) * np.sin(math.pi * tt / tt[-1]) ** 2 * 0.35
+        place(out, rustle, at, 1.0)
+    return _seamless(out, tail)
+
+
+def amb_cave(rng: random.Random) -> np.ndarray:
+    """Underground in the tunnels: a low hollow room tone and a few slow drips,
+    each with a little echo off the tunnel walls. Very quiet in game."""
+    tail = int(1.0 * RATE)
+    n = int(LOOP_S * RATE) + tail
+    t = np.arange(n) / RATE
+    rumble = lowpass(noise(rng, n), 160.0)
+    rumble = rumble - lowpass(rumble, 30.0)
+    out = rumble * (0.8 + 0.2 * np.sin(2 * math.pi * 2.0 * t / LOOP_S))
+    for at, f0 in ((0.9, 1650.0), (3.4, 1320.0), (5.8, 1900.0)):
+        m = int(0.12 * RATE)
+        tt = np.arange(m) / RATE
+        f = f0 * (1.0 + 0.6 * np.exp(-tt / 0.01))
+        drip = np.sin(2 * math.pi * np.cumsum(f) / RATE) * np.exp(-tt / 0.025) * 0.5
+        for k, g in ((0.0, 1.0), (0.11, 0.35), (0.23, 0.15)):   # (the echoes)
+            place(out, drip, at + k, g)
+    return _seamless(out, tail)
+
+
+def save(name: str, x: np.ndarray, loop: bool = False) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
-    fade = min(len(x), int(0.01 * RATE))
-    x[-fade:] *= np.linspace(1, 0, fade)
+    if not loop:   # (a loop runs its end into its start: no fade-out)
+        fade = min(len(x), int(0.01 * RATE))
+        x[-fade:] *= np.linspace(1, 0, fade)
     path = os.path.join(OUT, name + ".wav")
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
@@ -753,10 +804,12 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "step_soft_1": (step_soft, 223), "step_soft_2": (step_soft, 227), "step_soft_3": (step_soft, 229),
           "step_hard_1": (step_hard, 233), "step_hard_2": (step_hard, 239), "step_hard_3": (step_hard, 241),
           "ui_click": (ui_click, 251), "stamina_empty": (stamina_empty, 257),
-          "cheese_drop": (cheese_drop, 263)}
+          "cheese_drop": (cheese_drop, 263),
+          "amb_surface": (amb_surface, 269), "amb_cave": (amb_cave, 271)}
+LOOPS = {"amb_surface", "amb_cave"}
 
 if __name__ == "__main__":
     import sys
     for name in (sys.argv[1:] or list(SOUNDS)):
         fn, seed = SOUNDS[name]
-        save(name, fn(random.Random(seed)))
+        save(name, fn(random.Random(seed)), name in LOOPS)

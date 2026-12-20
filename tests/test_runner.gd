@@ -20220,4 +20220,17 @@ func test_papercraft_air_and_flowers() -> void:
 	check(not GameSession.start_bell_wanted({}, bm), "not the lobby playground")
 	bm.lobby = false
 	end(bm)
+	# round eight: the ambience bed
+	check(Ambience.depth_mix(-3.0) == 0.0 and Ambience.depth_mix(Ambience.DEPTH_FULL) == 1.0 and Ambience.depth_mix(99.0) == 1.0, "open air is all breeze, deep down all cave")
+	var g0 := Ambience.gains(0.0)
+	var g1 := Ambience.gains(1.0)
+	var gh := Ambience.gains(0.5)
+	check(is_equal_approx(g0.x, Ambience.SURFACE_DB) and g0.y <= Ambience.SILENT_DB, "in the open: the breeze, no cave")
+	check(g1.x <= Ambience.SILENT_DB and is_equal_approx(g1.y, Ambience.CAVE_DB), "underground: the cave, no breeze")
+	check(gh.x < Ambience.SURFACE_DB and gh.y < Ambience.CAVE_DB and gh.x > Ambience.SURFACE_DB - 4.0, "half way: both, a little under full (equal power)")
+	check(Ambience.SURFACE_DB <= -18.0 and Ambience.CAVE_DB <= -18.0, "a bed, not a feature: quiet")
+	for amb_name: String in ["amb_surface", "amb_cave"]:
+		var st := Ambience.looping("res://assets/sfx/%s.wav" % amb_name)
+		check(st is AudioStreamWAV and (st as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD and (st as AudioStreamWAV).loop_end > 0, "%s loops end to start" % amb_name)
+		check((load("res://assets/sfx/%s.wav" % amb_name) as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED, "(the cached one isn't changed)")
 

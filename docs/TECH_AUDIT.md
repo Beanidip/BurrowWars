@@ -42,7 +42,10 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
    sun shadow `Graphics.SHADOW_OPACITY` 0.8 (was 0.86). What it fixed: In the baseline shots the gate's shadow on a team-blue floor
    reads as cold navy, close to black. A papercraft set's shade is a soft lavender-brown.
 3. **`source_color` on the 17 colour uniforms** (Materials). Polish backlog quick win 7, listed in
-   `tools/shader_lint_baseline.txt`. Re-pick each value by eye, one shader at a time.
+   `tools/shader_lint_baseline.txt`. **Held back on purpose:** the hint changes how both the
+   defaults and the colours GDScript sets are read, and the two renderers (Compatibility and
+   Mobile) treat it differently, so it can't be converted by formula with confidence. Do it one
+   shader at a time with screenshots on both renderers (a Windows build for Mobile).
 4. **Soft edges on alpha-cut cards** (Anti-aliasing). Flowers, tufts, trees and rat cards are
    alpha-scissor with no MSAA or FXAA, so their edges shimmer as the camera moves. Alpha to
    coverage (`alpha_antialiasing_mode`) costs nothing extra where MSAA is on; offering FXAA as an
@@ -61,7 +64,9 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
    papery pat on grass, felt and dirt, a dry tap on stone, wood and the bases, for your rat and
    the two nearest others (`Footsteps`, `step_soft_1..3`, `step_hard_1..3`). Every button pressed
    clicks like a flicked index card (`ui_click`; the menus were silent). Both synthesised in
-   `tools/make_sfx.py`, so recordings can replace them at the same paths. Still to do: `docs/SOUND_LIST.md` already wants `amb_surface` (breeze, paper
+   `tools/make_sfx.py`, so recordings can replace them at the same paths. **Also built: the
+   ambience beds** (`Ambience`, `amb_surface` / `amb_cave`), crossfaded by depth, very quiet.
+   Birdsong is left out: a synthetic bird sounds cheap, so it waits for a recording. Originally: `docs/SOUND_LIST.md` already wants `amb_surface` (breeze, paper
    rustle, distant birds) and `amb_cave` (drips, a low room tone), crossfaded by how deep the
    camera is. It needs recorded or commissioned loops; synthetic ones would sound cheap.
 7. **Built (breathing): secondary motion on rat cards** (Animation). Each rat card now swells
