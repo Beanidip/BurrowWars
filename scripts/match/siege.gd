@@ -33,6 +33,8 @@ class Machine:
 	var smashed: Dictionary = {}   # crane: cells the ball already hit on this pass (Vector3i -> true)
 	var recoil := 0.0     # presentation hint
 	var passenger := -1   # cannon: the rat curled up in the barrel, waiting to be fired
+	var neutral := false  # a map's neutral machine (MapGizmos): whoever takes its controls claims it for their team
+	var bolted := false   # part of the map: it can't be picked up
 
 
 class Shot:
@@ -101,6 +103,8 @@ func try_pickup(rat: Rat, cell: Vector3i) -> String:
 	var mc: Machine = machines.get(cell)
 	if mc == null:
 		return "That machine is jammed"
+	if mc.bolted:
+		return "It's bolted to the map"
 	if mc.team != rat.team:
 		return "That's the other team's machine - blow up its conveyors instead"
 	if mc.operator != -1:
@@ -125,17 +129,28 @@ func try_operate(rat: Rat, cell: Vector3i) -> String:
 		return "Nothing to operate there"
 	if m.over or rat.stun > 0.0:
 		return "Can't do that right now"
-	if mc.team != rat.team and not m.lobby:
+	if mc.team != rat.team and not m.lobby and not mc.neutral:
 		return "That machine belongs to the other team"
 	if mc.operator != -1 and mc.operator != rat.id:
 		return "Someone else is at the controls"
 	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.center()) > 3.2:
 		return "Get closer to operate it"
 	release(rat)
+	_claim(mc, rat)
 	mc.operator = rat.id
 	rat.operating = mc.uid
 	m.fx.emit("ability", rat.position, "operate")
 	return ""
+
+
+func _claim(mc: Machine, rat: Rat) -> void:
+	## A neutral machine (MapGizmos) is whoever's took it last: its shots, ball
+	## and blade side with that team until the other side takes it back.
+	if not mc.neutral or mc.team == rat.team or m.lobby:
+		return
+	mc.team = rat.team
+	m.fx.emit("siege_claim", Vector3(mc.cell) + Vector3(0.5, 1.0, 0.5), rat.team)
+	m.toast.emit("%s claimed the %s for %s!" % [rat.display_name, Blocks.block_name(mc.kind), Match.TEAM_NAMES[rat.team]], -1)
 
 
 func release(rat: Rat) -> void:
@@ -177,7 +192,7 @@ func try_climb_in(rat: Rat, cell: Vector3i) -> String:
 		return "Only a Scrap Cannon has a barrel to climb into"
 	if m.over or rat.stun > 0.0 or rat.knock > 0.0:
 		return "Can't do that right now"
-	if mc.team != rat.team and not m.lobby:
+	if mc.team != rat.team and not m.lobby and not (mc.neutral and mc.operator == -1):
 		return "That cannon belongs to the other team"
 	if mc.operator == rat.id:
 		return "You're at its controls - a teammate has to fire you"
@@ -190,6 +205,7 @@ func try_climb_in(rat: Rat, cell: Vector3i) -> String:
 	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.center()) > 3.2:
 		return "Get closer to climb in"
 	release(rat)
+	_claim(mc, rat)
 	mc.passenger = rat.id
 	rat.in_barrel = mc.uid
 	rat.spring_skid = false

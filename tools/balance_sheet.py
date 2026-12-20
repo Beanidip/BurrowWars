@@ -215,6 +215,14 @@ SECTIONS = [
         ("map", "CAVE_LAVA_Y", "Cave cells this deep (block height) fill with lava."),
         ("map", "BASE_SIZE", "Width of each base platform in blocks."),
     ]),
+    ("Map gizmos", "The gizmos an arena comes with (MapGizmos): broken ones leave a chalk anchor; neutral ones rebuild themselves, team ones wait for a teammate to rebuild them; levers reverse belts or scramble teleporters.", [
+        ("cfg", "MAP_ANCHOR_RESPAWN", "Seconds before a broken NEUTRAL map gizmo rebuilds itself from its anchor (keep it 45-60, so an arena's hook never stays gone)."),
+        ("cfg", "MAP_ANCHOR_RETRY", "Seconds between tries when a rat or a block stands in the way of that rebuild."),
+        ("cfg", "MAP_ANCHOR_REPAIR", "Share of the gizmo's Workshop price a rat pays to rebuild an anchor by hand (at least 1 scrap; free with the Tinker Wrench in hand, or with unlimited scrap)."),
+        ("cfg", "MAP_ANCHOR_REACH", "How close (blocks) a rat must be to rebuild an anchor or pull a lever."),
+        ("cfg", "MAP_LEVER_CD", "Seconds a sabotage lever rests after a pull."),
+        ("cfg", "MAP_LEVER_SCRAMBLE", "Seconds a lever's teleporter pair is scrambled (no trips) after a pull."),
+    ]),
     ("Rulez (match rules)", "The numbers behind the Rulez that are not sliders. The slider rules are in the next chart. The rules, their defaults and the six official presets are in `scripts/match/rulez.gd` (`Rulez.DEFS`, `Rulez.OFFICIAL`).", [
         ("cfg", "RULEZ_VERSION", "The Rulez data version written into saved presets (2: sliders; first-version presets still load)."),
         ("cfg", "FREE_GIZMO_CAP", "Free Gizmos: the usual number of gizmos one rat may have standing (the Free Gizmo Limit rule); placing one more pops its oldest."),

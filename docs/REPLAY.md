@@ -69,7 +69,7 @@ player who joined late. A `.bwmap` match can only be rebuilt while that map file
 Nothing travels during play. At the win the server sends the finished log once, in 48 KB
 parts as each connection has room (`Net.send_replay`, `_s_replay`, after any map still being
 sent). The player's game decodes it (`MatchRecorder.received`), saves it and hands it to the
-results screen, which starts the reel if it arrives within 20 s. `Net.PROTOCOL` 39.
+results screen, which starts the reel if it arrives within 20 s. `Net.PROTOCOL` 40 (with the map gizmos, on `a3-sauce`).
 
 ## Cost (measured headless, 4 cores)
 

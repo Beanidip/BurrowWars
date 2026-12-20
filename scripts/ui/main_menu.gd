@@ -66,6 +66,7 @@ var _address_edit: LineEdit
 var _port_edit: LineEdit
 var _server_list: VBoxContainer
 var _map_pick: OptionButton        # the game's own maps: a new one from the seed, or a themed arena
+var _spot: HBoxContainer = null    # the Gizmo Spotlight beside the Map pick
 var _my_pick: OptionButton         # the player's own maps (saved in Free Build or exported): item 0 is "none"
 var _map_paths: Array[String] = []   # per _my_pick item after "none": the .bwmap file
 var _map_keys: Array[String] = []   # per _map_pick item: "new", "cavern", "island" or "arena:<id>"
@@ -587,7 +588,12 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 	else:
 		add.call("new", "New map from seed", "A new map, built from the seed on the right")
 	for a: Array in Arenas.LIST:
-		add.call("arena:" + String(a[0]), "Arena: " + String(a[1]))
+		var spot := Arenas.spotlight_text(String(a[0]))
+		add.call("arena:" + String(a[0]), "Arena: " + String(a[1]), spot)
+		var tags := Arenas.spotlight(String(a[0]))
+		if not tags.is_empty():
+			_map_pick.set_item_icon(_map_pick.item_count - 1, Icons.tex(String(tags[0][0])))
+	_map_pick.add_theme_constant_override("icon_max_width", 18)
 	_my_pick = OptionButton.new()
 	_my_pick.name = "MyMapPick"
 	_my_pick.custom_minimum_size = Vector2(190, 36)
@@ -638,9 +644,8 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.add_child(Icons.rect("map", 26))
-	var l := UiKit.label("Map")
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(l)
+	h.add_child(UiKit.label("Map"))
+	h.add_child(_spotlight_box())
 	h.add_child(box)
 	if with_seed:
 		_seed_edit = LineEdit.new()
@@ -670,9 +675,52 @@ func _on_map_picked(i: int) -> void:
 	_map_key = _map_keys[i]
 	if _map_key == "cavern" or _map_key == "island":
 		_mm_map = _map_key
+	_show_spotlight()
 	if _my_pick != null and is_instance_valid(_my_pick):
 		_my_pick.selected = 0
 	_map_pick.modulate = Color.WHITE
+
+
+func _spotlight_box() -> Control:
+	## The Gizmo Spotlight beside "Map": the picked arena's two signature
+	## gizmos as little icons and a short label ("Conveyors • Springs",
+	## Arenas.SPOTLIGHT), so its hook reads at a glance. It takes the row's
+	## spare width (and clips), so the row still fits 1280 x 720.
+	_spot = HBoxContainer.new()
+	_spot.name = "GizmoSpotlight"
+	_spot.add_theme_constant_override("separation", 4)
+	_spot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_spot.clip_contents = true
+	for k in 2:
+		var r := TextureRect.new()
+		r.custom_minimum_size = Vector2(20, 20)
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_spot.add_child(r)
+	var l := UiKit.label("", 15)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size = Vector2(10, 0)
+	_spot.add_child(l)
+	_show_spotlight()
+	return _spot
+
+
+func _show_spotlight() -> void:
+	if _spot == null or not is_instance_valid(_spot) or _spot.get_child_count() < 3:
+		return
+	var id := _map_key.trim_prefix("arena:") if _map_key.begins_with("arena:") else ""
+	var tags := Arenas.spotlight(id)
+	for k in 2:
+		var r := _spot.get_child(k) as TextureRect
+		r.texture = Icons.tex(String(tags[k][0])) if k < tags.size() else null
+		r.visible = k < tags.size()
+	var l := _spot.get_child(2) as Label
+	l.text = Arenas.spotlight_text(id)
+	_spot.tooltip_text = ("This arena's signature gizmos: " + l.text) if l.text != "" else ""
 
 
 func _on_my_map_picked(i: int) -> void:

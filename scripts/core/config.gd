@@ -810,6 +810,13 @@ const CRANE_GIZMO_HIT := 12       # a wrecking-ball swing at CRANE_MIN_SPEED...
 const CRANE_GIZMO_HIT_MAX := 16   # ...rising to this at a full swing
 const DOZER_GIZMO_HIT := 8        # a Bulldozer's blade, each DOZER_COOLDOWN pulse
 const GIZMO_REFUND := 1.0         # share of a gizmo's scrap price its builder gets back when the other side breaks it
+# Map gizmos (MapGizmos): the gizmos an arena comes with, their anchors and levers
+const MAP_ANCHOR_RESPAWN := 50.0  # s before a NEUTRAL map gizmo that was broken rebuilds itself from its anchor (45-60 keeps an arena's hook alive)
+const MAP_ANCHOR_RETRY := 3.0     # s between tries when something stands in the way of that rebuild
+const MAP_ANCHOR_REPAIR := 0.5    # share of the gizmo's Workshop price a rat pays to rebuild an anchor by hand (the Tinker Wrench: free)
+const MAP_ANCHOR_REACH := 3.5     # blocks: how near a rat must be to rebuild an anchor or pull a lever
+const MAP_LEVER_CD := 6.0         # s a sabotage lever rests after a pull
+const MAP_LEVER_SCRAMBLE := 8.0   # s a lever's teleporter pair is scrambled (no trips) after a pull
 # Grape Jam Jar (thrown like White-Out; ClassDefs has its price).
 const JAM_RADIUS := 2.0           # blocks: gizmos and rats this near the splash are jammed
 const JAM_TIME := 10.0            # s an enemy gizmo stays gummed up (one bonk from its own team wipes it off)

@@ -1,6 +1,6 @@
 # Themed arenas
 
-Sixteen handmade maps at rat scale, picked from **Game Setup > Map** (and the Free Build map row):
+Twenty-four handmade maps at rat scale (eight of them **gizmo-first**: see Map gizmos below), picked from **Game Setup > Map** (and the Free Build map row):
 "Arena: Inside a House" and so on, listed after "New map from seed" (in the Menagerie,
 after "Cavern Fields (new)" and "Island (new)", with the seed box beside it). Your own saved and
 exported maps are in a second dropdown, **My Maps**, next to it; picking one there plays it instead
@@ -274,6 +274,52 @@ on every arena in 60 to 105 seconds, picking up more cheese on the way.
 | **The Showroom** | Not a themed arena but a **catalogue**: a flat lawn with a white exhibition hall on each team's side (`x` 23-58, `z` 6-108 for team 0; the same turned round for team 1). Walking in from the base you pass, in rows: one of every block on a plinth (water and lava in glass tanks), the 36 paint colours as a wall, every placed gizmo (the teleporter pair works; each team has a cannon, a crane and a bulldozer to use; the three sentries are blocks only outside the Menagerie), a launch bay on the hall's west edge (Angle Spring, Desk Fan, and a Scissor Grabber and a Sticky Hand on ledges over a Spring so you can throw cheese past them), a working Clothesline along the hall's east edge (a tall start post with steps up to a boarding platform, a low end post; pinned on by `Match` after the map is indexed, since a map's blocks cannot hold a line), every tool and thrown gizmo as a model, every gear piece, the ten carved props, and the ten Menagerie machines as statues. Every exhibit has a paper label, drawn from within 18 blocks. Two keepers' huts behind the hall are the dens; the usual caves, secrets and Moon Cheese pads are underneath and around it. One list drives it all: `Showroom.exhibits()` in `scripts/world/arenas/showroom.gd`. |
 | **The Prop Gallery** | A second catalogue, for the map pack's carved props: a white hall on each team's side (`x` 23-56, `z` 22-108 for team 0) with one row per pack arena, a sign naming the arena at the head of the row and its ten props on obsidian plinths, each with a paper label (drawn from within 14 blocks). The props are real carved blocks: chisel them, paint them or copy them with the Pantograph. Two keepers' huts behind the hall are the dens; caves, secrets and Moon Cheese pads as usual. One list drives it: `PropGallery.exhibits()` in `scripts/world/arenas/prop_gallery.gd` (room for 11 rows; later batches of the pack add rows). | Everything but the caves | Caves, secrets |
 | **Pinball Arcade** | A carpeted floor with three tall arcade cabinets per team. Each cabinet has a coin door into a room of coins, a stool up to the control panel, and a glowing screen. The two-ended pinball table in the middle stands 13 blocks up, with ramps from the floor, flippers, a drain hole (a quick way down), bumpers (wall springs that shove you), slingshots, a raised lane and glass rails. A claw machine holds plush toys and cheese. | Cabinets, the pinball table and everything on it, ramps, claw machine | Steel balls on the playfield (scrap), popcorn, cabinet coins, a bucket of tokens (scrap, cheese), gum, soda puddles |
+| **Checkout Lanes** (gizmo-first) | A supermarket. Each team's checkout lane runs from its cash register to the deli counter in the middle, with two belts of its own: the outbound belt to the deli and the return belt home, each with a **reverse lever** at the deli end. A bagging-area Spring at the end of each belt (ride the return belt, bounce, dash onto the register counter: Conveyor, Spring, Dash). Giant two-storey cereal boxes and a candy rack are the cover. The **dirt patch under the candy rack** drops into the *Under-Belt Maintenance Trench*, which runs under your return belt, through the middle and under the enemy's: plant TNT under their belt. Vault: a hollow cash register. | Lanes, belts, springs, levers, registers, deli, cereal boxes, candy rack, trench | Which cereal box is lived in, candy and cheese on the shelves, baskets, spills |
+| **The Laundromat** (gizmo-first) | Tiled floor, a row of giant front-loading washers and dryers down each side (round doors, some open with a den in the drum), rolling laundry carts, folded-towel forts, and the long folding table across the middle. A **Clothespin Zip-Line** runs from above each washer's detergent shelf down to the table (neutral: anyone rides). **Springs hidden in floor laundry baskets** launch you up onto the shelves. Behind the dryers, **dirt patches** drop down the *Lint-Trap Tunnels* into the basement caves: the slow way round for a hauler dodging the zipline sentries. Vault: a hollow detergent box. | Washers, dryers, shelves, ziplines, baskets and springs, table, towel forts, lint traps | Which drums are open dens, carts, odd socks, cheese and scrap |
+| **The Mailroom** (gizmo-first) | A corrugated shipping-box labyrinth, tape dispensers, a tall wall of sorting cubbies (its top a rafter walk). Under the floor, the sorting room: each team's **Pneumatic Tube** teleporter shoots you up to the cubby tops, with a **scramble lever**. In the middle a **neutral sorting loop** of belts circles the bulldozer bay (it carries loose cheese, scrap and lit Mobile TNT; a lever on each side turns the whole loop round; it is an oval, not a crossing figure-8, since two belts cannot share a square), and inside a ring of soft cardboard walls a **neutral Bulldozer** waits on each side for whoever takes it. *Shipping Tubes* under the floor run from a **dirt patch** on each flank up into the bay. Vault: a two-floor Priority Mail crate. | Cubbies, crate, labyrinth, loop, bay and bulldozers, tube and sorting room, shipping tubes | Which boxes are lived in, parcels and tape rolls, cheese and scrap |
+| **Garage Workbench** (gizmo-first) | Two massive wooden workbenches either side of a deep canyon in the garage floor, joined by two **destructible yardstick bridges**, each with a **Highway** strip. A **team Scrap Cannon** on each bench aims across the canyon. On a paint-can island in the canyon a **neutral Wrecking Crane** on each side of the lid swings at the bridges. **Jar-coil Springs** launch you to the pegboard catwalks. The *Sawdust Sub-Floor* at the canyon's bottom has ladders up every wall and the can, so the map stays whole if both bridges fall. Vault: a giant red toolbox with stepped drawers. | Benches, canyon, bridges and highways, cannons, can and cranes, catwalks and springs, toolbox, ladders | Screws and nuts, rags, sawdust heaps, cheese on the bench and in the drawers |
+| **The Science Lab** (gizmo-first) | Railed lab benches whose main stairs are guarded by the team's **pre-wired Team Gate** (your team walks through; the other team must find another way up). Textbook towers, giant beakers, a chalkboard down the side wall, a sunken sink / spill basin in the middle. A **Beaker Teleporter** pair (the team's; a bubble and a pop on every trip) jumps across the basin's end, with a **scramble lever**. A **Chalkboard Spring Chain** climbs ledges to a high Paper Airplane launch perch. A **floor-drain dirt patch** by each bench drops into a crawlspace that comes up through the bench's cabinet, behind the gate. Vault: a hollow microscope case. | Benches, rails, gates, stairs, crawlspace, beakers and teleporters, spring chain, basin, book towers, case | Which tower is lived in, test tubes and spills, cheese and scrap |
+| **The Toy Train Table** (gizmo-first) | A giant wooden train table with painted paper hills, wooden blocks, a tunnel through a hill and a station in the middle. A continuous oval **Train Track** ringing the table is one **neutral belt loop** (ride it for a heist, or drop cheese on it and let it carry; a lever on each side turns the whole track round). Corner **Angle Spring switches** bounce riders toward the team's castle. Under the table a storage crawlspace cuts diagonally across the oval from a **dirt patch** by each castle to the middle. Vault: a hollow cardboard castle tower. | Track, switches and levers, castles, hills, station, crawlspace | Wooden blocks, toy cars, which castle room is lived in, cheese on the hills |
+| **The Bowling Alley** (gizmo-first) | Three wood-grain lanes from each team's shoe-rental counter to the pinsetter pit in the middle (the Moon Cheese lands there). Deep gutter trenches between the lanes; a **Highway** down the middle of every lane; **Gutter Springs** every 12 blocks bounce a fallen rat back up. Giant hollow bowling pins by the pit; behind one is the team's **Pinsetter Teleporter** back to the counter, with a **scramble lever**. The dark *Ball-Return Chute* runs under the centre lane from a **dirt patch** by the counter up into the pit. Vault: a hollow bowling-ball rack. | Lanes, gutters and springs, highways, pit, pins and teleporter, chute, counter, rack | Which pin holds a den, scorecards and shoes, cheese and scrap |
+| **The Attic Craft Table** (gizmo-first) | Attic floorboards strewn with craft clutter: stacked shoebox forts, giant thread spools, a button jar knocked on its side (buttons spilled), pin cushions, and a mason jar in the middle with a **neutral Crane** bolted to its lid. Two wooden rafters run down each half; **Clothespin Zip-Lines** criss-cross between them (neutral). Each spool top is a **Launch Pad** with a chalk arrow pointing the Paper Airplane glide toward the jar. **Loose-floorboard dirt patches** and one inside the button jar's mouth drop straight down to the basement caves. Vault: a hollow shoebox. | Rafters, ziplines, posts and ladders, spools and arrows, mason jar and crane, button jar, shoebox vault and forts, floorboard shafts | Which fort is a den, buttons, pin cushions, cheese and scrap |
+
+## Map gizmos (pre-built, on every gizmo-first arena)
+
+An arena can come with gizmos already built (`MapGizmos`, `scripts/match/map_gizmos.gd`; drawn by
+`MapGizmoView`). The arena script records them with the `mg_*` kit calls in team 0's half;
+`MapGizmos.both_halves` turns each record round for the other half (cells, block facing, owner
+and yaw), so the two teams get the same gizmos. `Match` sets them up after the world is indexed
+(on the server: clients get them in the snapshot, key `"mg"`).
+
+- **Owner.** Each map gizmo belongs to Blue, Red or nobody (`ArenaKit.NEUTRAL`). A team's own
+  gizmos take its team tint and team rules (a Team Gate lets only its team through). Neutral ones
+  are painted with **hazard-yellow / brass bands** and anyone may ride, operate or sabotage them.
+  A neutral siege machine (Crane, Bulldozer) is **claimed** by whoever climbs in or operates it
+  first (a desk-bell ding and a toast), and it is bolted down: nobody can pick it up.
+- **Gizmo Anchors.** When a map gizmo is destroyed (TNT, digging, a crane), a **chalk-ghost
+  blueprint** stays where it stood (chalk blue for a team's, brass for a neutral one). Bonk it
+  (the dig button) within `MAP_ANCHOR_REACH` to rebuild it for `MAP_ANCHOR_REPAIR` of its Workshop
+  price, or free with the **Tinker Wrench** in hand. Only the owning team can rebuild a team's
+  anchor. A **neutral** anchor also rebuilds itself after `MAP_ANCHOR_RESPAWN` seconds (50;
+  45-60 in `docs/balance.csv`), retrying every `MAP_ANCHOR_RETRY` s if something stands in the
+  way, so an arena never loses its signature mechanic late in a match.
+- **Sabotage levers.** A lever stands beside some map belts and teleporters (drawn, not built:
+  nothing can dig it away). One bonk, by either team, **reverses every belt** in its group or
+  **scrambles the teleporter pair** for `MAP_LEVER_SCRAMBLE` s (no trips; "SCRAMBLED!" when you
+  try). A card thock and the lever snapping over show it; then it rests for `MAP_LEVER_CD` s
+  (it wobbles while resting; the context card counts it down).
+- **Online.** The lever states, anchors (with their rebuild countdowns and costs), the neutral
+  cells and claimed machines all travel in the snapshot (protocol 40 on `a3-sauce`), over ENet and WebSocket
+  alike; a client's bonk is sent as the `map_use` act and the server decides.
+- **Graphics.** Levers are one MultiMesh and the hazard bands another; the anchors' breathing
+  is skipped on Potato. No new shaders.
+
+Map Select shows each arena's **Gizmo Spotlight**: two little icons and a label beside the Map
+dropdown ("Conveyors • Springs", `Arenas.SPOTLIGHT`), the first icon on the dropdown item and the
+label as its tooltip, so the hook reads at a glance with a mouse or a controller.
+
+The **optional Pantry Shelf beginner arena** was not built: **Starter Island** already is the
+beginner map (open, readable, short routes home, its own gizmo lines).
 
 ## The map pack (70 maps, in batches)
 
@@ -354,6 +400,9 @@ sweepers, low-friction zones, gravity flips, rafts, rising liquid, conveyor floo
   - `arena_microvoxel_props`: on every arena, 8 to 12 carved props a half, each within 9 x 9 x 9, and every carving turned round exactly onto the other half (block and microvoxels).
   - `microvoxel_prop_library`: the six signature props and the four cyber props exist and are all in the lobby gallery, every prop fits the Pantograph in all four turns, and each stamps carved blocks.
   - `arena_moon_pads`: on every arena (built as a match builds it), the centre pad is open to the sky and reachable on foot, and there are 3 or 4 side pads a half, each a level 3 x 3 with open sky, with a twin across the middle.
+  - `map_gizmo_arenas` (`BW_ARENA=id` for one): every gizmo-first arena in Cheese Race, Scrap Race and Free Build: the map gizmos are set up, the same on both halves (team ones swapped, neutral ones in pairs), no anchors at the start or after a few seconds, and every zip line strung.
+  - `map_gizmo_anchors_and_levers`: anchors on destruction, discounted and wrench repairs, the team check, neutral auto-rebuild, lever belt reversal and teleporter scramble with cooldown, neutral machine claims, and the snapshot round trip.
+  - `gizmo_spotlight_tags`: two tags with icons for every arena, and the Map row shows them.
   - `arenas_rat_secrets`: on every arena, each dirt-plugged secret has dirt round its top and opens within 7 blocks of digging. Every team-0 den and secret can be walked to and back from the base (a settlement is reached down its chimney). Both halves have the same secrets, at least 8. There are at least 4 dens, at least 2 hideouts and one escape tunnel and one supplies room per team. Except on the Volcanic Ocean, there is a run per team, and at least 2 shortcuts and 4 caches.
 - `tests/smoke_runner.gd`: the arenas are in the map dropdown, and picking one chooses it. In the Menagerie the same dropdown starts with the Cavern Fields and the Island. Every setup layout (each mode, playing and hosting) fits inside its panel, start button included.
 - `crystal_glow_tracks_crystals` (test_runner): the crystal lights find every glow crystal and keep up as they are mined or placed.
@@ -386,5 +435,10 @@ Menagerie (the route search for the nests). This happens behind the loading scre
    haze and moonlight; colours only, so Potato pays nothing).
 7. If the floor is too busy for ladder shafts, or the arena has its own drains or holes, name
    points on them in `cave_links()`; give the arena a biome mix in `ArenaKit.BIOME_WEIGHTS`.
+8. For pre-built gizmos use the `mg_*` calls (`mg_block`, `mg_belt`, `mg_highway`,
+   `mg_machine`, `mg_zip`, `mg_printer`, `mg_lever`, with an owner: 0 or `NEUTRAL`), never a
+   bare `put` of a gizmo block, so they get anchors, levers and the right owner on both halves.
+   Add the arena's two tags to `Arenas.SPOTLIGHT` (and its id to `GIZMO_ARENAS` if it is
+   gizmo-first).
 8. Add views to `VIEWS` in `tests/dev/arena_shot.gd`.
 8. Run `arena_check`, `arena_secrets` and the arena tests, then look at it with `arena_shot`.

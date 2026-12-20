@@ -613,10 +613,10 @@ placed within about 20 blocks of a base.
 
 ## Themed arenas
 
-Instead of a generated map, the Map dropdown offers fifteen handmade arenas built around a
+Instead of a generated map, the Map dropdown offers twenty-four handmade arenas built around a
 one-block rat: Inside a House, Garden, Underground Sewer, Volcanic Ocean, Giant Dumpster, Giant
 Kitchen, Stoner's Basement, Cabin in the Woods, Mushroom Forest, Pinball Arcade, Rat Metropolis,
-The Cheese Moon, The Bedroom, The Office Desk, Blade-Rat City (at night) and Starter Island (an island split by a crevice over an old mine, with pre-built gizmo lines that carry cheese home by themselves), plus **The
+The Cheese Moon, The Bedroom, The Office Desk, Blade-Rat City (at night), eight **gizmo-first** arenas (Checkout Lanes, The Laundromat, The Mailroom, Garage Workbench, The Science Lab, The Toy Train Table, The Bowling Alley, The Attic Craft Table: each comes with gizmos already built, some neutral for either team to use or sabotage, with sabotage levers and chalk anchors that rebuild them; Game Setup's Gizmo Spotlight names each map's two) and Starter Island (an island split by a crevice over an old mine, with pre-built gizmo lines that carry cheese home by themselves), plus **The
 Showroom**, a flat, bright exhibition hall with one of every block, paint colour, gizmo (working),
 tool, gear piece, carved prop and Menagerie machine under paper labels. Each keeps
 its bases, landmarks and main routes; tunnel openings, deposits, clutter, trees, mushrooms,

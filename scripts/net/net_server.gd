@@ -371,6 +371,9 @@ func on_act(id: int, method: String, a: Array) -> void:
 					m.try_bonk(rat, target)
 		"ring_bell":
 			res = m.ring_bell(rat)
+		"map_use":
+			if _ok(a, [TYPE_INT]):
+				res = m.mapg.use(rat, a[0])
 		"bonk_auto":
 			if _ok(a, [TYPE_INT]):
 				m.menagerie.bonk_auto(rat, m.menagerie.by_uid(a[0]))
@@ -677,7 +680,7 @@ func _snapshot(with_names := false) -> Dictionary:
 	var machines: Array = []
 	for mc: SiegeSystem.Machine in m.siege.machines.values():
 		machines.append([mc.uid, mc.kind, mc.cell, mc.team, mc.owner, mc.yaw, mc.pitch, mc.operator, mc.cd, mc.theta,
-			mc.omega, mc.recoil, mc.under, mc.passenger])
+			mc.omega, mc.recoil, mc.under, mc.passenger, mc.neutral])
 	var shots: Array = []
 	for s in m.siege.shots:
 		shots.append([s.uid, s.pos, s.vel, s.team])
@@ -705,6 +708,8 @@ func _snapshot(with_names := false) -> Dictionary:
 	_slow_put(snap, "rf", m.reinforced_packed(), send_names)
 	_slow_put(snap, "jm", m.jam_packed(), send_names)   # (gizmos gummed up with Grape Jam: clients need them to predict movement)
 	_slow_put(snap, "zp", m.zip.snapshot(), send_names)
+	if m.mapg.active():
+		_slow_put(snap, "mg", m.mapg.snapshot(), send_names)   # (the map's own gizmos: levers, anchors, neutral tape)
 	if send_names and m.abandoned_on():
 		snap["ab"] = m.abandoned_packed()   # (Abandoned Gizmos still standing: once a second is plenty)
 	if send_names and not m.rube.catapults.is_empty():

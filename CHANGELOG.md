@@ -81,6 +81,22 @@ The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.m
   0.0025 ms a tick (4v4) to 0.0073 ms (16v16). Details: `docs/REPLAY.md`.
 - `Net.PROTOCOL` 39 (the replay log message). Debug builds: "Fake 10-min match (debug)" on the
   Replays page. Six new unit tests; the multiplayer steps check the log arrives.
+## Unreleased - Map gizmos and eight gizmo-first arenas (branch `claude/project-thread-lxg3xm`, 2026-12-20)
+
+- **Map gizmos** (`MapGizmos`): arenas can come with gizmos already built, owned by Blue, Red or
+  nobody. Neutral ones wear hazard-yellow / brass tape and anyone can use or sabotage them; a
+  neutral Crane or Bulldozer is claimed by whoever takes the controls, and can't be carried off.
+- **Gizmo Anchors**: a destroyed map gizmo leaves a chalk-ghost blueprint. Bonk it to rebuild it
+  for half its Workshop price (free with the Tinker Wrench); neutral ones rebuild themselves after
+  50 s, so an arena keeps its hook all match.
+- **Sabotage levers** beside some map belts and teleporters: one bonk reverses the belts or
+  scrambles the teleporters for 8 s, then the lever rests 6 s.
+- **Eight new arenas**: Checkout Lanes, The Laundromat, The Mailroom, Garage Workbench, The
+  Science Lab, The Toy Train Table, The Bowling Alley and The Attic Craft Table, each built round
+  its gizmos (details in `docs/ARENAS.md`).
+- **Gizmo Spotlight** in Game Setup > Map: each arena's two signature gizmos as icons and a label.
+- New tunables in `docs/balance.csv` ("Map gizmos"). `Net.PROTOCOL` 39. Tests
+  `map_gizmo_anchors_and_levers`, `map_gizmo_arenas`, `gizmo_spotlight_tags`.
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
 

@@ -194,6 +194,8 @@ func on_snap(s: Dictionary) -> void:
 		m.jam_apply(s["jm"])
 	if s.has("ab"):
 		m.abandoned_apply(s["ab"])
+	if s.has("mg"):
+		m.mapg.apply(s["mg"])   # (the map's own gizmos: levers, anchors, neutral tape)
 	if s.has("cq"):
 		m.catapult_teams_apply(s["cq"])
 	m.meteors.apply(s.get("mt", []))
@@ -322,6 +324,7 @@ func _apply_machines(list: Array) -> void:
 		mc.recoil = float(e[11])
 		mc.under = int(e[12])
 		mc.passenger = int(e[13]) if e.size() > 13 else -1
+		mc.neutral = bool(e[14]) if e.size() > 14 else false
 		out[mc.cell] = mc
 	m.siege.machines = out
 

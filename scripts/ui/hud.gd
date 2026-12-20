@@ -1314,6 +1314,9 @@ func action_pill() -> Array:
 		if rest > 0.0 and not m.intruders(rat.team).is_empty():
 			return [Inputs.key_name("dig"), "Bell resting (%d s)" % ceili(rest), false]
 		return [Inputs.key_name("dig"), "Ring the bell", false]
+	var mt := ctl.map_ahead()
+	if not mt.is_empty():
+		return [Inputs.key_name("dig"), String(mt["text"]), not bool(mt["ok"])]
 	var hint := ctl.place_hint()
 	if hint == "":
 		return []

@@ -200,6 +200,7 @@ var paperweights: PaperweightSystem   # the Paperweight Ceiling Traps (scripts/m
 var rube: RubeSystem                  # the Desk Fans, Scissor Grabbers and Sticky Hands (scripts/match/rube.gd)
 var windup: WindupSystem
 var siege: SiegeSystem
+var mapg: MapGizmos                 # the gizmos the arena came with: anchors, levers, neutral ones (scripts/match/map_gizmos.gd)
 var meteors: MeteorSystem
 var cats: CatSystem
 var office: OfficeEvents   # the Paper Shredder Blizzard and Dog Sniff Extras
@@ -253,6 +254,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	zip = ZiplineSystem.new(self)
 	windup = WindupSystem.new(self)
 	siege = SiegeSystem.new(self)
+	mapg = MapGizmos.new(self)
 	meteors = MeteorSystem.new(self)
 	cats = CatSystem.new(self)
 	office = OfficeEvents.new(self)
@@ -276,6 +278,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		world.block_changed.connect(menagerie.on_block_changed)
 	var need := cheese_needed(settings)
 	var map_file := String(settings.get("map_file", ""))
+	var arena_gizmos: Array = []   # (a themed arena's own gizmos, made live after index_world())
 	var imported := false
 	if map_file != "" and not replica and not lobby:
 		imported = world.load_from(map_file)
@@ -302,6 +305,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 			menagerie.cave_slots.assign(built["nests"])
 		home_field = built.get("routes", PackedInt32Array())
 		moon.pads.assign(built.get("moon_pads", []))
+		arena_gizmos = built.get("map_gizmos", [])
 		if String(settings["arena"]) == Showroom.ID:
 			_showroom_fixtures()
 	elif menagerie.on and menagerie.cavern():
@@ -314,6 +318,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	if String(settings.get("arena", "")) == Showroom.ID and Arenas.has(Showroom.ID) and not lobby and not imported:
 		for e: Array in Showroom.fixtures()["lines"]:   # (after index_world(): it clears every pin a map brings)
 			zip.add_fixed(e[0], e[1], e[2], e[3], int(e[4]), int(e[5]))
+	if not arena_gizmos.is_empty() and not replica:
+		mapg.setup(arena_gizmos)   # (after index_world() too: it clears the pins and pads a map brings)
 	if not replica:
 		moon.prepare()   # (Celestial Moon Cheese: the drop spots, now the map exists)
 	if abandoned_on() and not replica:
@@ -914,6 +920,7 @@ func _tick(dt: float) -> void:
 	time += dt
 	if not replica:
 		_step_jam()
+		mapg.step(dt)
 		for t in 2:
 			bell_cd[t] = maxf(0.0, bell_cd[t] - dt)
 	for r in rats:   # (drawn between this tick and the last: Rat.draw_pos)
@@ -2528,6 +2535,8 @@ func _tele_check(r: Rat, dt: float) -> void:
 		why = "PAPER JAM! No Giant Cheese Wheels in the printer!"
 	elif world.jam.has(cell) or (exit is Vector3i and world.jam.has(exit)):
 		why = "PAPER JAM! Grape jam in the printer: bonk it clean!"
+	elif mapg.scrambled_left(int(tele_owner[cell])) > 0.0:
+		why = "SCRAMBLED! Someone pulled the lever (%d s)" % ceili(mapg.scrambled_left(int(tele_owner[cell])))
 	if why != "":
 		_tele_wait[r.id] = -1.0
 		fx.emit("tele_no", spot, ["jam", r.id] if why.begins_with("PAPER JAM") else null)   # (cheese: the printer jams)
@@ -2556,6 +2565,8 @@ func _tele_check(r: Rat, dt: float) -> void:
 	tele_charge[cell] = Config.TELE_CHARGE
 	_tele_wait[r.id] = -1.0          # step off and back on for the next trip
 	fx.emit("tele_go", r.position, [r.team, r.id, cell])   # (the view folds that rat's card into the printer)
+	if mapg.style_of(int(tele_owner[cell])) == "beaker":
+		fx.emit("beaker_pop", spot, null)   # (a map's beaker pair: bubble and pop)
 
 
 func _tele_trip(r: Rat, dt: float) -> void:
@@ -2575,6 +2586,8 @@ func _tele_trip(r: Rat, dt: float) -> void:
 			r.on_floor = false
 		r.net_dirty = true
 		fx.emit("tele_arrive", r.position, [r.team, r.id, out])
+		if mapg.style_of(int(tele_owner.get(out, 0))) == "beaker":
+			fx.emit("beaker_pop", r.position, null)
 	if r.printing <= 0.0:
 		r.net_dirty = true         # (free to move: its player's game is told)
 

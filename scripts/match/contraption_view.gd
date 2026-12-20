@@ -60,12 +60,20 @@ func _part(boxes: Array) -> MeshInstance3D:
 	return mi
 
 
+func _drop_view(uid: int) -> void:
+	for node: Variant in (_machines[uid] as Dictionary).values():
+		if is_instance_valid(node) and node is Node and not (node as Node).is_queued_for_deletion() and (node as Node).get_parent() == self:
+			(node as Node).queue_free()
+	_machines.erase(uid)
+	_drops.erase(uid)
+
+
 func _build(mc: SiegeSystem.Machine) -> Dictionary:
-	var team: Color = UiKit.TEAM[mc.team]
+	var team: Color = UiKit.TEAM[mc.team] if mc.team >= 0 and mc.team < UiKit.TEAM.size() else MapGizmos.BRASS   # (a map's neutral machine nobody has claimed yet)
 	var root := Node3D.new()
 	add_child(root)
 	root.position = Vector3(mc.cell)
-	var parts := {"root": root}
+	var parts := {"root": root, "team": mc.team}
 	match mc.kind:
 		Blocks.CANNON:
 			# matchbox carriage on bottle caps, paper-towel-tube barrel (MachineModels)
@@ -122,6 +130,8 @@ func _process_body(delta: float) -> void:
 	var alive := {}
 	for mc: SiegeSystem.Machine in m.siege.machines.values():
 		alive[mc.uid] = true
+		if _machines.has(mc.uid) and int((_machines[mc.uid] as Dictionary).get("team", mc.team)) != mc.team:
+			_drop_view(mc.uid)   # (a neutral machine changed hands: built again in its new colours)
 		if not _machines.has(mc.uid):
 			_machines[mc.uid] = _build(mc)
 			if _t > 1.0 and DropInView.enabled():   # (put down mid-match, not there from the start)
@@ -168,11 +178,7 @@ func _process_body(delta: float) -> void:
 				(p["blade"] as Node3D).position.z = -0.5 - mc.recoil * 0.45
 	for uid: int in _machines.keys():
 		if not alive.has(uid):
-			for node: Variant in (_machines[uid] as Dictionary).values():
-				if is_instance_valid(node) and not (node as Node).is_queued_for_deletion() and (node as Node).get_parent() == self:
-					(node as Node).queue_free()
-			_machines.erase(uid)
-			_drops.erase(uid)
+			_drop_view(uid)
 	_sync_shots()
 	_sync_sticks(delta)
 	_sync_meteors(delta)
