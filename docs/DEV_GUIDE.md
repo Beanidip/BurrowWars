@@ -2097,9 +2097,14 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 
 ### 6.1 Branches and git
 
-- **Working branch: `a3-sauce`** (`Net.PROTOCOL` 37 since the Gate Shoes were removed, 2026-12-17): `a2-sauce` plus
-  springs that follow their chalk paths, gizmo durability and the Grape Jam Jar, the sideways Pinwheel and
-  Rulez (2.11c4). `a2-sauce` holds everything up to the Pinwheel change.
+- **Working branch: `a3-sauce`** (rebuilt 2026-12-20, version 2.5.0, `Net.PROTOCOL` 40): `main`
+  (`a2ec554`) plus every finished branch, merged for one playtest: the tech-audit look pass (PR 1,
+  `claude/project-thread-7l7gnx`), the Digger shaft fix (`claude/project-thread-1j2uh8`), Ant Farm
+  replays and the highlight reel (`claude/project-thread-b0vt3a`), map gizmos and eight arenas
+  (`claude/project-thread-lxg3xm`), tutorial and HUD notes (`claude/project-thread-s6d5k8`) and
+  Steam friends (`feat/steam-friends`). The replay and map-gizmo branches each took protocol 39 on
+  their own; together they are 40. Before the rebuild `a3-sauce` was `f1475eb` (an ancestor of
+  `main`, so this was a fast-forward plus merges). `main` is not changed until the playtest is in.
 - **`feat/steam-friends`** (cut from `a3-sauce` at `f1475eb`, 2026-12-17): Steam hosting for friends
   and invites (2.13 "Steam friends"), brought up to date with `main` (2.4.1) on 2026-12-19, with GodotSteam 4.24 committed in `addons/godotsteam/`. Kept off `main` until it has been tried with a live Steam client.
 - **`exp/papercraft-juice-pass`** (cut at `f1475eb`, 2026-12-18): the camera-feel pass (CamFeel,

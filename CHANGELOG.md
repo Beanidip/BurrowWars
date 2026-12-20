@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 playtest build (`a3-sauce`, 2026-12-20)
+
+`main` plus the six branches below, merged into one for a playtest: the tech-audit look pass,
+the Digger shaft fix, Ant Farm replays and the highlight reel, map gizmos and eight arenas,
+tutorial and HUD notes, and Steam friends. `Net.PROTOCOL` 40 (the replay log and the map-gizmo
+snapshot each bumped 38 to 39 on their own branch). Version 2.5.0, so 2.4.x builds show "Needs
+version" instead of joining.
+
 ## Unreleased - Papercraft air and flowers, from the tech audit (branch `claude/project-thread-7l7gnx`, 2026-12-20)
 
 Looks only, your own screen: nothing here changes a rat, the match or what is sent online.
