@@ -110,6 +110,7 @@ func _process(delta: float) -> void:
 
 
 var _steps := Footsteps.new()   # paw pats under your rat and the two nearest others
+var _landing := CheeseLanding.new()   # loose cheese lands with a plop and a squash
 
 
 func _process_body(delta: float) -> void:
@@ -143,10 +144,16 @@ func _process_body(delta: float) -> void:
 			node.remove_meta("sq")
 			if not (p.express or MoonCheese.is_moon(p.kind)):
 				node.scale = Vector3.ONE
+		if p.kind == "cheese" and not p.express and m.world != null:
+			if _landing.note(p.uid, p.pos, m.world.solid_point(p.pos - Vector3(0, CheeseLanding.GROUND_PROBE, 0))):
+				_sound("cheese_drop", p.pos, randf_range(0.92, 1.08), -4.0)
+			if sq < 0.0:
+				node.scale = _landing.squash(p.uid, delta)
 	for uid: int in _pickups.keys():
 		if not alive.has(uid):
 			(_pickups[uid] as Node).queue_free()
 			_pickups.erase(uid)
+			_landing.forget(uid)
 
 
 func warmup_models() -> Array[Node3D]:

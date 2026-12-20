@@ -20175,4 +20175,38 @@ func test_papercraft_air_and_flowers() -> void:
 	check(bar.nudge_offset() == 0.0, "the shake dies away")
 	bar.free()
 	check(ResourceLoader.exists("res://assets/sfx/stamina_empty.wav"), "stamina_empty is there")
+	# round six: loose cheese lands with a plop and a squash
+	var cl := CheeseLanding.new()
+	var plops := 0
+	var y := 5.0
+	cl.note(7, Vector3(0, y, 0), false)
+	while y > 1.0:   # falls four blocks, a snapshot at a time
+		y = maxf(1.0, y - 0.5)
+		if cl.note(7, Vector3(0, y, 0), y <= 1.0):
+			plops += 1
+	check(plops == 1, "a fall onto the ground is one landing")
+	for i in 20:
+		if cl.note(7, Vector3(0, 1.0, 0), true):
+			plops += 1
+	check(plops == 1, "sitting on the ground lands no more")
+	check(cl.squash(7, 0.0).y < 1.0, "it lands squashed flat")
+	var tall := false
+	var sc := Vector3.ONE
+	for i in 30:
+		sc = cl.squash(7, 1.0 / 60.0)
+		tall = tall or sc.y > 1.0
+	check(tall and sc == Vector3.ONE, "bounces a little tall once, then is round again")
+	cl.note(8, Vector3(0, 1.2, 0), false)
+	check(not cl.note(8, Vector3(0, 1.0, 0), true), "a small hop doesn't plop")
+	cl.note(9, Vector3(0, 3.0, 0), false)
+	cl.note(9, Vector3(0, 2.0, 0), false)
+	cl.note(9, Vector3(0, 2.6, 0), false)   # (a spring throws it up again)
+	check(not cl.note(9, Vector3(0, 2.4, 0), true), "a fall counts from where it last rose")
+	var keep_rm6: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", true)
+	cl.note(10, Vector3(0, 3.0, 0), false)
+	cl.note(10, Vector3(0, 1.0, 0), true)
+	check(cl.squash(10, 1.0 / 60.0) == Vector3.ONE, "no squash with Reduced motion (the plop stays)")
+	Config.set_value("reduced_motion", keep_rm6)
+	check(ResourceLoader.exists("res://assets/sfx/cheese_drop.wav"), "cheese_drop is there")
 

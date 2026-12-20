@@ -39,6 +39,10 @@ The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.m
   all. Now the stamina bar pops up with a short side-to-side shake (no shake with Reduced motion)
   and your rat gives a small huff (`stamina_empty`), at most once every 0.35 s. Looks and sound
   only: `Rat.winded_tries` counts the presses and changes nothing else.
+- **Cheese lands with a plop.** Loose cheese that falls at least 0.4 blocks (knocked out of
+  someone's paws, thrown, dropped) lands with a soft rubbery PLOP and a squash that bounces back
+  round (`CheeseLanding`, `cheese_drop`). Judged from positions, so clients get it too; no squash
+  with Reduced motion.
 - Test: `papercraft_air_and_flowers` (in the FAST list).
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)

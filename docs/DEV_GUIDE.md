@@ -1813,7 +1813,11 @@ and the `OTHERS` 2 nearest within `REACH` 12; `surface(id)` picks `step_hard_N` 
 unless it has the meta `no_click`. **Out of puff**: `Rat.winded_tries` counts dash and
 double-jump presses refused for stamina (it changes nothing else); `Hud._sync_center` sees it go
 up and calls `StaminaBar.nudge()` (shows the bar, a 0.32 s shake drawn with `draw_set_transform`,
-none with Reduced motion) and plays `stamina_empty`, at most once every 0.35 s. All synthesised
+none with Reduced motion) and plays `stamina_empty`, at most once every 0.35 s. **Cheese
+landing**: `CheeseLanding` (`scripts/match/cheese_landing.gd`, `MatchView._landing`) watches each
+plain loose cheese's height; a fall of `MIN_FALL` 0.4+ that ends on solid ground plays
+`cheese_drop` and squashes the pickup (`squash(uid, dt)`, `SQUASH_TIME` 0.32 s, none with Reduced
+motion); `forget(uid)` when the pickup goes. All synthesised
 by `tools/make_sfx.py`.
 
 `Sfx` playlists: `TITLE_THEME`, `GAME_PLAYLIST`, `DAY_PLAYLIST`, `NIGHT_PLAYLIST` (Menagerie).

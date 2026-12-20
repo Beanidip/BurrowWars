@@ -152,6 +152,7 @@ Each hook is an event name with a placeholder sample; to give one its own sound,
 | `step_soft_1..3` | A rat walks or runs on grass, felt, dirt, card stock... (`Footsteps`, one step every 0.9 blocks) | `tools/make_sfx.py` | A muffled papery pat; your own at -16 dB, the two nearest others within 12 blocks at -13 dB fading fast |
 | `step_hard_1..3` | The same on stone, brick, ice, wood, ladders, highways, scrap, the bases and gates (`Footsteps.HARD`) | `tools/make_sfx.py` | A dry little tap with a hollow board under it |
 | `stamina_empty` | Dash or double jump pressed with too little stamina (`Hud._sync_center`, from `Rat.winded_tries`; at most every 0.35 s) | `tools/make_sfx.py` | A small breathy huff, -10 dB |
+| `cheese_drop` | Loose cheese lands after falling 0.4 blocks or more (`CheeseLanding`, `MatchView`) | `tools/make_sfx.py` | A soft rubbery plop, -4 dB, distance-attenuated |
 | `ui_click` | Any button pressed, menus and HUD (`Sfx._on_node_added`; meta `no_click` opts out) | `tools/make_sfx.py` | An index card flicked with a fingernail, -12 dB |
 
 ## 3. Sounds the game doesn't have yet
@@ -162,7 +163,6 @@ Each hook is an event name with a placeholder sample; to give one its own sound,
 | `ui_hover.wav` | Menu buttons focused | Very short and soft (a press already clicks: `ui_click`) |
 | `round_start.wav` | A match starting (or the lobby countdown ending) | Whistle or bell |
 | `countdown_tick.wav` | Last seconds of a dedicated server's lobby countdown | Clock tick |
-| `cheese_drop.wav` | A bonk knocks cheese out of someone's paws | Plop |
 | Ambience loops (`amb_surface.ogg`, `amb_cave.ogg`) | In the open / underground | Wind and birds; drips and echo. Optional |
 
 ## 4. Music: `assets/music/`

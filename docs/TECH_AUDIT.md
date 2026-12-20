@@ -89,6 +89,9 @@ Test `papercraft_air_and_flowers` (FAST list) covers all three.
   stamina did nothing, which reads as a dropped input. Now the stamina bar pops up and shakes
   briefly and the rat huffs (`StaminaBar.nudge`, `stamina_empty`); `Rat.winded_tries` only
   counts, so movement is unchanged (checked by the test).
+- **Built: cheese lands with a plop** (Game feel, Audio). Loose cheese used to just stop. Now a
+  fall of 0.4 blocks or more ends in a soft PLOP and a squash that bounces back round
+  (`CheeseLanding`, `cheese_drop`), judged from positions so clients get it too.
 
 ## Stretch and platform-dependent
 

@@ -710,6 +710,18 @@ def stamina_empty(rng: random.Random) -> np.ndarray:
     return huff + sigh + flutter
 
 
+def cheese_drop(rng: random.Random) -> np.ndarray:
+    """Loose cheese landing: a soft rubbery PLOP (a quick falling pitch, like a
+    wedge of cheese dropped on a card table) with a dull thud under it."""
+    n = int(0.2 * RATE)
+    t = np.arange(n) / RATE
+    f = 420.0 * np.exp(-t / 0.03) + 140.0
+    plop = np.sin(2 * math.pi * np.cumsum(f) / RATE) * np.exp(-t / 0.05)
+    thud = np.sin(2 * math.pi * 90.0 * t) * np.exp(-t / 0.035) * 0.6
+    tap = lowpass(noise(rng, n), 1500.0) * np.exp(-t / 0.008) * 0.4
+    return (plop + thud + tap) * np.clip(t / 0.0015, 0, 1)
+
+
 def save(name: str, x: np.ndarray) -> None:
     x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.8
     fade = min(len(x), int(0.01 * RATE))
@@ -740,7 +752,8 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "kaching": (kaching, 211),
           "step_soft_1": (step_soft, 223), "step_soft_2": (step_soft, 227), "step_soft_3": (step_soft, 229),
           "step_hard_1": (step_hard, 233), "step_hard_2": (step_hard, 239), "step_hard_3": (step_hard, 241),
-          "ui_click": (ui_click, 251), "stamina_empty": (stamina_empty, 257)}
+          "ui_click": (ui_click, 251), "stamina_empty": (stamina_empty, 257),
+          "cheese_drop": (cheese_drop, 263)}
 
 if __name__ == "__main__":
     import sys
