@@ -1694,6 +1694,15 @@ func bell_ahead() -> bool:
 	return aim.is_empty() or tb.length() < rat.eye().distance_to(Vector3(aim["cell"] as Vector3i) + Vector3(0.5, 0.5, 0.5))
 
 
+func map_ahead() -> Dictionary:
+	## The map's lever or Gizmo Anchor in front of you, in reach and nearer
+	## than the block you aim at (MapGizmos.target): a bonk pulls or rebuilds it.
+	if not m.mapg.active():
+		return {}
+	var nearer := INF if aim.is_empty() else rat.eye().distance_to(Vector3(aim["cell"] as Vector3i) + Vector3(0.5, 0.5, 0.5)) + 0.4
+	return m.mapg.target(rat, forward(), nearer)
+
+
 func _swing() -> void:
 	# An enemy rat in front of us takes priority over terrain: bonk!
 	var fwd := forward()
@@ -1743,6 +1752,14 @@ func _swing() -> void:
 		if why != "":
 			notice.emit(why)
 		return
+	# ...or one of the map's levers or Gizmo Anchors
+	if rat.bonk_cd <= 0.0:
+		var mt := map_ahead()
+		if not mt.is_empty():
+			var why := m.mapg.use(rat, int(mt["id"]))
+			if why != "":
+				notice.emit(why)
+			return
 	if not aim.is_empty():
 		m.try_dig(rat, aim["cell"])
 		_dug_cell = aim["cell"]

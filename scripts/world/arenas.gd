@@ -36,6 +36,14 @@ const LIST := [
 	["the_bedroom", "The Bedroom", preload("res://scripts/world/arenas/the_bedroom.gd")],
 	["the_office_desk", "The Office Desk", preload("res://scripts/world/arenas/the_office_desk.gd")],
 	["blade_rat_city", "Blade-Rat City", preload("res://scripts/world/arenas/blade_rat_city.gd")],
+	["checkout_lanes", "Checkout Lanes", preload("res://scripts/world/arenas/checkout_lanes.gd")],
+	["laundromat", "The Laundromat", preload("res://scripts/world/arenas/laundromat.gd")],
+	["mailroom", "The Mailroom", preload("res://scripts/world/arenas/mailroom.gd")],
+	["garage_workbench", "Garage Workbench", preload("res://scripts/world/arenas/garage_workbench.gd")],
+	["science_lab", "The Science Lab", preload("res://scripts/world/arenas/science_lab.gd")],
+	["toy_train_table", "The Toy Train Table", preload("res://scripts/world/arenas/toy_train_table.gd")],
+	["bowling_alley", "The Bowling Alley", preload("res://scripts/world/arenas/bowling_alley.gd")],
+	["attic_craft_table", "The Attic Craft Table", preload("res://scripts/world/arenas/attic_craft_table.gd")],
 	["starter_island", "Starter Island", preload("res://scripts/world/arenas/starter_island.gd")],
 	["showroom", "The Showroom (one of everything)", preload("res://scripts/world/arenas/showroom.gd")],
 	["prop_gallery", "The Prop Gallery (every map-pack prop)", preload("res://scripts/world/arenas/prop_gallery.gd")],
@@ -46,6 +54,43 @@ const LIST := [
 	["garden_gnome_cannon", "Garden: Gnome Cannons", preload("res://scripts/world/arenas/pack/garden_gnome_cannon.gd")],
 	["office_desk_printer", "Office Desk: Printer Pads", preload("res://scripts/world/arenas/pack/office_desk_printer.gd")],
 ]
+## The gizmo-first arenas (MapGizmos): built round the gizmos they come with.
+const GIZMO_ARENAS := ["checkout_lanes", "laundromat", "mailroom", "garage_workbench", "science_lab", "toy_train_table", "bowling_alley", "attic_craft_table"]
+## Gizmo Spotlight: the two hooks each arena is built round, shown under the
+## Map pick in Game Setup ([icon id, label] twice).
+const SPOTLIGHT := {
+	"house": [["ladder", "Ladders"], ["spring", "Springs"]],
+	"garden": [["spring", "Springs"], ["highway", "Highways"]],
+	"sewer": [["conveyor", "Conveyors"], ["ladder", "Ladders"]],
+	"ocean": [["zipline", "Ziplines"], ["spring", "Springs"]],
+	"dumpster": [["spring", "Springs"], ["ladder", "Ladders"]],
+	"kitchen": [["ladder", "Ladders"], ["aspring", "Angle Springs"]],
+	"basement": [["ladder", "Ladders"], ["conveyor", "Conveyors"]],
+	"cabin": [["ladder", "Ladders"], ["zipline", "Ziplines"]],
+	"mushroom": [["ladder", "Ladders"], ["spring", "Springs"]],
+	"pinball": [["spring", "Springs"], ["wallspring", "Wall Springs"]],
+	"rat_metropolis": [["conveyor", "Conveyors"], ["highway", "Highways"]],
+	"cheese_moon": [["spring", "Springs"], ["ladder", "Ladders"]],
+	"the_bedroom": [["ladder", "Ladders"], ["zipline", "Ziplines"]],
+	"the_office_desk": [["conveyor", "Conveyors"], ["teleporter", "Printers"]],
+	"blade_rat_city": [["conveyor", "Conveyors"], ["zipline", "Ziplines"]],
+	"checkout_lanes": [["conveyor", "Conveyors"], ["spring", "Springs"]],
+	"laundromat": [["zipline", "Ziplines"], ["spring", "Springs"]],
+	"mailroom": [["teleporter", "Teleporters"], ["dozer", "Bulldozer"]],
+	"garage_workbench": [["cannon", "Cannons"], ["crane", "Crane"]],
+	"science_lab": [["teleporter", "Beakers"], ["gate", "Gates"]],
+	"toy_train_table": [["conveyor", "Train Track"], ["aspring", "Springs"]],
+	"bowling_alley": [["highway", "Highways"], ["spring", "Springs"]],
+	"attic_craft_table": [["zipline", "Ziplines"], ["crane", "Crane"]],
+	"starter_island": [["catapult", "Catapults"], ["fan", "Fans"]],
+	"showroom": [["spring", "Every gizmo"], ["cannon", "Machines"]],
+	"prop_gallery": [["chisel", "Carved props"], ["pantograph", "Pantograph"]],
+	"giant_kitchen_toaster": [["spring", "Springs"], ["ladder", "Ladders"]],
+	"bedroom_underbed": [["ladder", "Ladders"], ["spring", "Springs"]],
+	"inside_house_cat_attack": [["ladder", "Ladders"], ["wallspring", "Cat dodging"]],
+	"garden_gnome_cannon": [["aspring", "Angle Springs"], ["ladder", "Ladders"]],
+	"office_desk_printer": [["teleporter", "Printers"], ["ladder", "Ladders"]],
+}
 const NIGHT := ["blade_rat_city"]   # arenas played at night (GameSession: indigo sky, teal haze, moonlight)
 ## Modifiers an arena always plays with, whatever was ticked in Game Setup
 ## (Match.setup adds them).
@@ -101,6 +146,19 @@ static func name_of(id: String) -> String:
 		if a[0] == id:
 			return String(a[1])
 	return ""
+
+
+static func spotlight(id: String) -> Array:
+	## The arena's two Gizmo Spotlight tags ([icon id, label] each), or [].
+	return SPOTLIGHT.get(id, [])
+
+
+static func spotlight_text(id: String) -> String:
+	## "Conveyors • Springs" (the tags' labels), or "".
+	var parts: Array = []
+	for t: Array in spotlight(id):
+		parts.append(String(t[1]))
+	return " • ".join(parts)
 
 
 static func night(id: String) -> bool:
@@ -173,6 +231,7 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 	kit.build()
 	MapGenerator.build_stage = 1
 	kit.underground()   # (caves, ladder shafts, riches in the cave walls, small mushrooms)
+	kit.restamp_gizmos()   # (the map's own gizmos, put back where a cave or secret cut through them)
 	MapGenerator._base(world)
 	_top_up(kit, Blocks.CHEESE, (cheese_at_least + 1) / 2)
 	_top_up(kit, Blocks.SCRAP, MIN_SCRAP_HALF)
@@ -187,7 +246,7 @@ static func _build(world: VoxelWorld, id: String, map_seed: int, cheese_at_least
 		var c: Vector3i = s[1]
 		secrets.append([s[0], c])
 		secrets.append([s[0], Vector3i(ArenaKit.SX - 1 - c.x, c.y, ArenaKit.SZ - 1 - c.z)])
-	var out := _ways(world, {"nests": [] as Array[Vector3i], "secrets": secrets, "caves": kit.cave_networks, "arteries": kit.cave_arteries, "shafts": kit.cave_feet.size(), "props": kit.props, "centre_pad": kit.centre_pad, "hollows": kit.get("hollows") if kit is PackArena else []}, kit.rng if menagerie else null, routes)
+	var out := _ways(world, {"nests": [] as Array[Vector3i], "secrets": secrets, "map_gizmos": MapGizmos.both_halves(kit.map_gizmos), "caves": kit.cave_networks, "arteries": kit.cave_arteries, "shafts": kit.cave_feet.size(), "props": kit.props, "centre_pad": kit.centre_pad, "hollows": kit.get("hollows") if kit is PackArena else []}, kit.rng if menagerie else null, routes)
 	# the Moon Cheese side pads: the first few a rat can walk to and back from
 	# (all of them when no routes were worked out)
 	var home: PackedInt32Array = out.get("routes", PackedInt32Array())

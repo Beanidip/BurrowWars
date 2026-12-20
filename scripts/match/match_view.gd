@@ -24,6 +24,7 @@ var teleporters: TeleporterView
 var arcs: GizmoArcView              # the rainbow chalk gizmo paths (R)
 var rube: RubeView                 # the Desk Fans' blades and streams, the grabbers' arms, the sticky hands
 var tape: TapeView                 # the cream masking tape round reinforced gizmos
+var mapgiz: MapGizmoView           # the map's own gizmos: levers, hazard tape, anchor ghosts
 var pings: PingView                # Squeak Ping pins (your team's)
 var crystals: CrystalGlow          # real light from the glow crystals nearest the camera
 var capture: CaptureView           # Capture the Cheese: pedestals, wheels, PAWS badges, spotlights (null in other modes)
@@ -48,6 +49,11 @@ func _ready() -> void:
 	tape.m = m
 	tape.view = self
 	add_child(tape)
+	mapgiz = MapGizmoView.new()
+	mapgiz.name = "Map gizmos"
+	mapgiz.m = m
+	mapgiz.view = self
+	add_child(mapgiz)
 	arcs = GizmoArcView.new()
 	arcs.name = "Gizmo paths"
 	arcs.m = m
@@ -990,6 +996,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		return
 	if kind == "jam_splat":
 		tape.on_jam(pos)
+	if MapGizmoView.HOOKS.has(kind):
+		mapgiz.on_fx(kind, pos, data)   # (levers, rebuilt anchors, beaker pops, a neutral machine claimed)
 	if TapeView.HOOKS.has(kind):
 		tape.on_fx(kind, pos, data)   # (Reinforcing Tape going on: tear, slap, dust)
 		return

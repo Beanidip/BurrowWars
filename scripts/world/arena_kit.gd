@@ -2074,3 +2074,117 @@ func _chimney_spot(x0: int, y: int, z0: int, x1: int, z1: int) -> Vector3i:
 		if dry and not _wet(x, top - 1, z) and not _wet(x + 1, top - 1, z + 1):
 			return Vector3i(x, top, z)
 	return Vector3i(0, -1, 0)
+
+
+# ---------------------------------------------------------------- map gizmos
+# Gizmos that come with the map (MapGizmos, scripts/match/map_gizmos.gd):
+# each is written into team 0's half and recorded here; Arenas.generate
+# turns every record round for the other half (team 0's become team 1's,
+# neutral ones stay neutral) and stamps the blocks again after the caves are
+# dug, so a shaft can never break one. Ownership: 0 / 1 a team's (its tint,
+# its durability), NEUTRAL anyone's (hazard-yellow tape, rebuilds itself).
+
+const NEUTRAL := -1
+var map_gizmos: Array = []   # Dictionary records (MapGizmos.KINDS), team 0's half
+
+
+func mg_block(c: Vector3i, id: int, own := 0, group := "") -> void:
+	## One gizmo block (a spring, a belt square, a highway plank, a gate...).
+	if c.x >= HALF:
+		return
+	put(c.x, c.y, c.z, id)
+	map_gizmos.append({"kind": "block", "cell": c, "block": id, "own": own, "group": group})
+
+
+func mg_belt(from: Vector3i, dir: Vector3i, n: int, own := 0, group := "") -> Array[Vector3i]:
+	## A straight conveyor run of n squares from `from` along dir (one of the
+	## four sides), laid on the floor; returns its cells.
+	var id := Blocks.CONV_XP
+	if dir.x < 0:
+		id = Blocks.CONV_XN
+	elif dir.z > 0:
+		id = Blocks.CONV_ZP
+	elif dir.z < 0:
+		id = Blocks.CONV_ZN
+	var out: Array[Vector3i] = []
+	for i in n:
+		var c := from + dir * i
+		if c.x >= HALF:
+			break
+		mg_block(c, id, own, group)
+		out.append(c)
+	return out
+
+
+func mg_highway(x0: int, z0: int, x1: int, z1: int, y: int, own := 0) -> void:
+	## A plank road laid on the floor whose walking level is y.
+	for z in range(mini(z0, z1), maxi(z0, z1) + 1):
+		for x in range(mini(x0, x1), mini(maxi(x0, x1), HALF - 1) + 1):
+			if Blocks.SOLID[at(x, y - 1, z)] == 1:
+				mg_block(Vector3i(x, y, z), Blocks.HIGHWAY, own)
+
+
+func mg_machine(c: Vector3i, id: int, yaw: float, own := 0) -> void:
+	## A siege machine (CANNON, CRANE, DOZER) parked in the map.
+	if c.x >= HALF:
+		return
+	put(c.x, c.y, c.z, id)
+	map_gizmos.append({"kind": "machine", "cell": c, "block": id, "own": own, "yaw": yaw})
+
+
+func mg_zip(a: Vector3i, a_support: Vector3i, b: Vector3i, b_support: Vector3i, own := NEUTRAL) -> void:
+	## A Clothespin Zip-Line pinned between two faces (a pin cell and the
+	## solid block it is stuck into). The pins are put on at match start.
+	if a.x >= HALF or b.x >= HALF:
+		return
+	put(a.x, a.y, a.z, Blocks.AIR)
+	put(b.x, b.y, b.z, Blocks.AIR)
+	map_gizmos.append({"kind": "zip", "a": a, "as": a_support, "b": b, "bs": b_support, "own": own})
+
+
+func mg_printer(entrance: Vector3i, exit: Vector3i, own := 0, group := "", style := "") -> void:
+	## A team's teleporter pair (a printer, a pneumatic tube, a beaker...): the
+	## pads stand on the floor; `style` picks its own sound ("beaker").
+	if entrance.x >= HALF or exit.x >= HALF:
+		return
+	put(entrance.x, entrance.y, entrance.z, Blocks.TELE_IN_BLUE)
+	put(exit.x, exit.y, exit.z, Blocks.TELE_OUT_BLUE)
+	map_gizmos.append({"kind": "tele", "in": entrance, "out": exit, "own": own, "group": group, "style": style})
+
+
+func mg_lever(c: Vector3i, group: String, what: String) -> void:
+	## A sabotage lever standing at c (a cell a rat can stand in, next to the
+	## gizmos it works): one bonk reverses every belt in `group` ("belt") or
+	## scrambles the teleporters in it ("tele"). Anyone may pull it. It is
+	## drawn, not built: nothing can dig it away.
+	if c.x >= HALF:
+		return
+	map_gizmos.append({"kind": "lever", "cell": c, "group": group, "what": what})
+
+
+func restamp_gizmos() -> void:
+	## (after the caves and secrets) Put every map gizmo's blocks back and
+	## clear headroom round the levers.
+	for r: Dictionary in map_gizmos:
+		match String(r["kind"]):
+			"block", "machine":
+				var c: Vector3i = r["cell"]
+				put(c.x, c.y, c.z, int(r["block"]))
+			"tele":
+				var a: Vector3i = r["in"]
+				var b: Vector3i = r["out"]
+				put(a.x, a.y, a.z, Blocks.TELE_IN_BLUE)
+				put(b.x, b.y, b.z, Blocks.TELE_OUT_BLUE)
+			"zip":
+				for k: String in ["a", "b"]:
+					var p: Vector3i = r[k]
+					put(p.x, p.y, p.z, Blocks.AIR)
+
+
+func dirt_hatch(x: int, z: int, floor_y: int, bottom_y: int) -> void:
+	## A floor dirt patch (the dirt rule: something is under it): a 2 x 2
+	## ladder shaft from the floor at floor_y - 1 down to bottom_y, its top
+	## plugged with loose dirt. Dig one block and climb down.
+	box(x, bottom_y, z, x + 1, floor_y - 2, z + 1, Blocks.AIR)
+	ladder(x, z, bottom_y, floor_y - 2)
+	box(x, floor_y - 1, z, x + 1, floor_y - 1, z + 1, Blocks.DIRT)
