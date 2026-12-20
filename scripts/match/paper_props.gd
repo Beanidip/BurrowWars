@@ -7,7 +7,11 @@ extends Node3D
 ## the block under them is dug). Nothing here has collision or touches gameplay.
 
 var world: VoxelWorld
+var m: Match                      # (the rats that brush the flowers aside; may be null)
 const FLOWERS := 260
+const FLOWER_SWAY := 0.07         # how far a flower's top sways in the breeze (card heights)
+const PUSHERS := 8                # rats passed to the flower shader (the nearest to the camera)
+const PUSH_RANGE := 30.0          # rats farther than this from the camera don't bend flowers (too small to see)
 var _decor: Dictionary = {}       # Vector3i (supporting block or the cell it stands in) -> [[MultiMesh, index], ...]
 var _flower_mms: Array[MultiMeshInstance3D] = []   # one batch per flower / tuft texture (7 draw calls, not 260)
 var _scattered := false
@@ -124,7 +128,7 @@ func _scatter() -> void:
 		var list: Array = spots[t]
 		if list.is_empty():
 			continue
-		var mmi := card_batch(textures[t], true, true, list.size())
+		var mmi := card_batch(textures[t], true, true, list.size(), true)
 		mmi.set_meta("flower", true)
 		mmi.visible = _flowers_on
 		add_child(mmi)
@@ -142,24 +146,43 @@ static var _card_mats: Dictionary = {}    # [texture path, shaded] -> StandardMa
 static var _card_quads: Dictionary = {}   # foot at the bottom or centred -> QuadMesh
 
 
-static func card_batch(tex: Texture2D, shaded: bool, foot: bool, count: int) -> MultiMeshInstance3D:
+static var _sway_mats: Dictionary = {}    # texture path -> ShaderMaterial (paper_flower: the swaying flowers and tufts)
+
+
+static func sway_material(tex: Texture2D) -> ShaderMaterial:
+	## The flowers' and tufts' card (paper_flower.gdshader): the breeze sways
+	## the top on the stepped clock and a rat walking through bends it aside.
+	var mat: ShaderMaterial = _sway_mats.get(tex.resource_path)
+	if mat == null:
+		mat = ShaderMaterial.new()
+		mat.shader = preload("res://assets/shaders/paper_flower.gdshader")
+		mat.set_shader_parameter("tex", tex)
+		mat.set_shader_parameter("step_fps", Config.VFX_STEP_FPS)
+		mat.set_shader_parameter("sway", FLOWER_SWAY)
+		_sway_mats[tex.resource_path] = mat
+	return mat
+
+
+static func card_batch(tex: Texture2D, shaded: bool, foot: bool, count: int, sways := false) -> MultiMeshInstance3D:
 	## A batch of paper cards in one draw call: a MultiMesh of unit quads,
 	## each turned to the camera about the vertical (like a Y-billboard
 	## Sprite3D), sized by its instance scale, alpha cut, mipmapped, no shadow.
 	## `foot`: the card stands on its instance origin (else centred on it).
+	## `sways`: a flower or tuft (sway_material: breeze and brush-aside).
 	var key := [tex.resource_path, shaded]
-	var mat: StandardMaterial3D = _card_mats.get(key)
+	var mat: Material = sway_material(tex) if sways else _card_mats.get(key)
 	if mat == null:
-		mat = StandardMaterial3D.new()
-		mat.albedo_texture = tex
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL if shaded else BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = 0.5
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		mat.billboard_keep_scale = true
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		_card_mats[key] = mat
+		var sm := StandardMaterial3D.new()
+		sm.albedo_texture = tex
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL if shaded else BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		sm.alpha_scissor_threshold = 0.5
+		sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sm.billboard_keep_scale = true
+		sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_card_mats[key] = sm
+		mat = sm
 	var quad: QuadMesh = _card_quads.get(foot)
 	if quad == null:
 		quad = QuadMesh.new()
@@ -200,6 +223,42 @@ func show_parts(flowers: bool, rigging: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	_feed_pushers()
 	var t := Time.get_ticks_msec() * 0.001
 	for i in _clouds.size():
 		_clouds[i].rotation = Vector3(sin(t * 0.35 + _phase[i]) * 0.012, 0, cos(t * 0.27 + _phase[i]) * 0.012)
+
+
+var _pushers := PackedVector4Array()
+
+
+static func pushers_for(rats: Array, eye: Vector3, count := PUSHERS, reach := PUSH_RANGE) -> PackedVector4Array:
+	## The rats that bend flowers this frame: the `count` nearest to `eye`
+	## within `reach`, as feet positions with w = 1; the rest of the slots
+	## are zero (w = 0: unused). Looks only.
+	var near: Array = []
+	for r: Variant in rats:
+		if r == null or not is_instance_valid(r) or not (r is Node3D) or not (r as Node3D).visible:
+			continue
+		var p: Vector3 = (r as Node3D).position   # (rats live in the match, which sits at the origin)
+		var d := p.distance_squared_to(eye)
+		if d <= reach * reach:
+			near.append([d, p])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var out := PackedVector4Array()
+	out.resize(count)
+	for i in mini(count, near.size()):
+		var p: Vector3 = near[i][1]
+		out[i] = Vector4(p.x, p.y, p.z, 1.0)
+	return out
+
+
+func _feed_pushers() -> void:
+	if not _flowers_on or _flower_mms.is_empty() or not visible:
+		return
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	_pushers = pushers_for(m.rats if m != null else [], cam.global_position)
+	for mmi in _flower_mms:
+		(mmi.material_override as ShaderMaterial).set_shader_parameter("pushers", _pushers)

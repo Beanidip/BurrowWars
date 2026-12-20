@@ -27,16 +27,18 @@ class_name Graphics
 ## slider can only lower it), "far" 85 with depth fog closing in from 50, no
 ## paper backdrop, flat "blobs" under rats and machines instead of sun shadows,
 ## and "remesh_batch" 4 / "remesh_place" 2 chunks a frame.
+## "motes": paper motes drifting in the air round the camera (PaperMotes;
+## 96 / 72 / 72 / 0: Potato has none).
 ## "terrain_far": how far terrain chunks draw (165 blocks; Potato 85). The
 ## camera's far plane ("far") stays 340 on the other levels so the paper
 ## backdrop rings (up to 178 from the middle) and the sea still reach the
 ## horizon; only the terrain stops at 165 (where the haze is already thick).
 
 const PROFILES := {
-	"high": {"look": "paper", "shadows": 2, "shadow_dist": 48.0, "shadow_map": 2048, "detail": 1.0, "near_grid": 38.0, "props": true, "model_range": 70.0, "eye_lights": 8, "crystal_lights": 6, "tilt_taps": 9, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
-	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
-	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
-	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0, "crystal_lights": 0, "tilt_taps": 0, "fx": 0.25, "trails": false, "render_scale": 0.75, "far": 85.0, "terrain_far": 85.0, "backdrop": false, "blobs": true, "remesh_batch": 4, "remesh_place": 2},
+	"high": {"look": "paper", "shadows": 2, "shadow_dist": 48.0, "shadow_map": 2048, "detail": 1.0, "near_grid": 38.0, "props": true, "model_range": 70.0, "eye_lights": 8, "crystal_lights": 6, "tilt_taps": 9, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12, "motes": 96},
+	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12, "motes": 72},
+	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12, "motes": 72},
+	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0, "crystal_lights": 0, "tilt_taps": 0, "fx": 0.25, "trails": false, "render_scale": 0.75, "far": 85.0, "terrain_far": 85.0, "backdrop": false, "blobs": true, "remesh_batch": 4, "remesh_place": 2, "motes": 0},
 }
 
 
@@ -87,6 +89,11 @@ static func apply_fog(e: Environment) -> void:
 
 const AMBIENT := 0.46
 const POTATO_AMBIENT := 0.56
+
+
+static func motes() -> int:
+	## How many paper motes drift round the camera (0: none).
+	return int(profile().get("motes", 0))
 
 
 static func trails() -> bool:

@@ -1629,6 +1629,7 @@ range, eye lights, plus the budget keys:
 | `terrain_far` | 165 | 85 | `Graphics.terrain_far()` -> `VoxelWorld.set_terrain_far`: each chunk's `visibility_range_end` (to its middle, plus half a chunk). The camera's `far` stays 340 so the backdrop and sea reach the horizon |
 | `backdrop` | true | false | the `PaperBackdrop` rings |
 | `blobs` | false | true | `BlobShadows` (`scripts/match/blob_shadows.gd`): one `MultiMeshInstance3D` of soft discs under rats and machines, up to `CAP` 160, fading by height (gone 4 blocks up) |
+| `motes` | 96 / 72 / 72 | 0 | `Graphics.motes()` -> `PaperMotes` (`scripts/match/paper_motes.gd`, made by `GameSession`): paper flecks drifting round the camera in one `MultiMeshInstance3D`; the shader places them (instance origins are only seeds), `apply()` on a level, Reduced motion or visual-switch change |
 | `remesh_batch` / `remesh_place` | 12 / 12 | 4 / 2 | `VoxelWorld.remesh_batch` (chunks per threaded job) and `remesh_place` (finished chunks placed per frame from `_place_queue`; a new job waits until the queue is empty) |
 
 Potato also turns the sun's shadows off for real (`apply_sun` sets `shadow_enabled`), has no
@@ -1680,6 +1681,8 @@ Measurements, findings and what is still open: `docs/PERF_AUDIT.md`.
 | `rat_rim.gdshader` (new) | `RatSprite.material_override`: unshaded billboard (fixed-Y) cut-out with a warm rim light, strongest on the top edge. `RatSprite` sets uniform `tex` whenever the frame texture changes (`_rim.set_shader_parameter("tex", tex)`); `RIM_STRENGTH` 0.55. |
 | `warm_rim_shell.gdshader` (new) | `next_pass` on loose cheese: an inside-out, 12% bigger warm shell. Built by `MatchView.cheese_material()`, cached per `PaperKit.look`. |
 | `crumple.gdshader` (new) | `CrumpleView` (`scripts/match/crumple_view.gd`, a `MultiMeshInstance3D` owned by `MatchView`): one box skin per damaged block, cracked gate or blasted stash, `GROW` 1.0 (the box is the block; must match the shader's `GROW`; the shader pulls each vertex 0.2% toward the camera, `PULL`, so the skin never z-fights the face it lies on); a carved block's box hugs its remaining microvoxels (`cell_box`, refitted on `micro_changed`). The shader (`blend_mix`, unshaded, no depth write; never `blend_mul`, which darkens the whole block on the Vulkan renderers) draws only the folds, as a dark colour whose alpha is the crease darkness (below `FLOOR` 0.12 it is fully transparent; alpha is corrected when `OUTPUT_IS_SRGB` is false so the folds are equally deep on every renderer), from one of four hand-drawn crumpled-paper sheets packed into `assets/fx/crumple_sheets.png` (256 px, R..A = lightest..most crumpled, darkness stored, made by `tools/make_crumple_sheets.py SRC_DIR` from the source images `1.*`..`4.*`): `INSTANCE_CUSTOM.x` (the damage ratio the `"hit"` fx carries) x 3 picks and blends the sheets, strength rises 0.6 -> 0.95 with damage, and it fades out between 27 and 45 blocks; `.y` is a 0..1 per-cell seed that turns, mirrors and shifts each face's sheet. `dmg` and `seed` are `flat` varyings and face coordinates come from the MODEL-space normal, so the pattern is pinned to the block on all six faces; nothing animates. Dev shot `tests/dev/crumple_shot.tscn`. Fed by `MatchView` on `"hit"`, cleared on `"break"`, on any block change (`VoxelWorld.block_changed`) and by a White-Out splash (`clear_around`). Updated in place: each damaged cell owns one instance slot (`_slot` cell -> index, `_order` index -> cell); a new hit writes one slot, a cleared cell is swap-removed (the last slot moves into its place), and the buffer doubles from 64 when full; so a TNT blast never rebuilds the whole overlay. Replaces the old flat crack box. |
+| `paper_flower.gdshader` | `PaperProps` flowers and tufts (`sway_material`, one per texture): fixed-Y billboard card, alpha scissor; the top sways on the stepped clock and bends away from up to 8 rats (`pushers`, fed each frame by `PaperProps.pushers_for`: nearest the camera, within `PUSH_RANGE` 30) |
+| `paper_motes.gdshader` | `PaperMotes`: each instance origin is a 0-1 seed; drifts, wraps in a `box` (15) round the camera lifted by `lift`, shrinks at the box edge and near the lens, tumbles on twos; lit, no texture, no blending |
 | `chalk.gdshader` | `ChalkView`: the Menagerie's day-phase chalk routes. Unshaded, vertex-coloured dashes, depth-tested (never seen through the ground); `fade` 0-1 scatters the strokes by `UV2` and thins them (blown chalk dust). |
 
 `PaperKit.mat(color, kind, rim, grain)` returns a **cached, shared** `ShaderMaterial` keyed by its
@@ -2227,6 +2230,10 @@ Also:
    upgrade prices (25 / 50 / 90); check the bosses still threaten with upgrades bought; is a
    3 s raid (`Config.RAID_TIME`) too fast alone on defence?
 5. When the user asks: rebuild the Windows exe (bump `config/version`), then update `main`.
+5a. Look upgrades that still fit the papercraft style, ranked, are in `docs/TECH_AUDIT.md`
+   (a single colour grade, warmer shade, an inked edge on Lite and Smooth terrain, ambience
+   beds, rat-card secondary motion). Its first three items are built on
+   `claude/project-thread-7l7gnx`.
 6. Then the brainstorm items (pending; not yet written down in the repo). Standing candidates from
    `docs/NEXT_SESSION.md`: a "Report a bug" link and the log location in the menu, one public
    `wss://` server in `servers.json`, bots using abilities / machines / Mobile TNT, Steam

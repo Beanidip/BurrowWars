@@ -106,6 +106,8 @@ through `SteppedTime` (`scripts/core/stepped_time.gd`); none keeps its own timer
 | Burst pool (paper-break and cardboard puffs), TNT smoke puffs | Rats, camera, view model |
 | Paper Shredder Blizzard strips | Cheese, Moon Cheese, projectiles, machines' movement |
 | Printer teleporter: origami fold, scan bar, print-out slide, unfold | HUD, crosshair, chalk and gizmo-path previews |
+| The breeze in the paper flowers and tufts (`paper_flower.gdshader`) | A flower bending aside as a rat passes (it follows the rat) |
+| Paper motes drifting and tumbling (`paper_motes.gdshader`) | |
 | | The drop-in itself (it is too short to step) |
 
 Only motion is stepped, never brightness: nothing may visibly change colour or light each
@@ -196,6 +198,8 @@ grid-driven or `MultiMesh`-batched, with no per-gizmo `Area3D` and no
 | The printer teleporter | `scripts/world/printer_model.gd`, `teleporter_view.gd` |
 | Drop-in placement: pooled proxy meshes, the THOCK and puff, holding the chunk remesh until the proxy lands | `scripts/match/drop_in_view.gd` (`DropInView`), `VoxelWorld.hold_remesh` |
 | Stepped VFX clock | `scripts/core/stepped_time.gd` (`SteppedTime`) |
+| Flowers and tufts that sway and are brushed aside; paper motes in the air (none on Potato) | `PaperProps.sway_material`, `paper_flower.gdshader`; `scripts/match/paper_motes.gd` (`PaperMotes`), `paper_motes.gdshader` |
+| What still fits the look, ranked | `docs/TECH_AUDIT.md` |
 
 The printer keeps a 1.5 s trip (slower than the 0.35 s first asked for) so the
 origami fold and the print-out can be seen.

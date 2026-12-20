@@ -39,6 +39,7 @@ var _warming := false              # the warm-up is still adding things, one a f
 var _warm_costs: Array = []        # [label, ms] per warm-up step (the loading log lists the slowest)
 var _warm_ms := 0
 var _props: Node3D
+var _motes: PaperMotes
 var _backdrop: Node3D
 var _env: Environment
 var _sea: MeshInstance3D
@@ -191,6 +192,7 @@ static func warm_extras() -> Array[Node3D]:
 	out.append(RatSprite.warm_origami())   # (the printer's origami fold: the card shader, folded)
 	out.append_array(GizmoJuice.warm())   # (the gizmo juice: glow rings, ripples, foil shells)
 	out.append(ScrapPool.warm())          # (the one-draw confetti, scrap and dust pool)
+	out.append(PaperMotes.warm())         # (the paper motes in the air)
 	out.append_array(RubeView.warm_models())   # (the transport gizmos' arms and streams)
 	out.append(ZiplineView.warm_model())
 	var arc := MeshInstance3D.new()   # (the rainbow chalk of the gizmo paths)
@@ -250,6 +252,8 @@ func apply_graphics() -> void:
 		Graphics.apply_fog(_env)
 	if _blobs != null:
 		_blobs.apply()
+	if _motes != null:
+		_motes.apply()
 	if ctl != null and ctl.cam != null:
 		ctl.cam.far = Graphics.far()
 	if m != null and m.world != null:
@@ -291,6 +295,8 @@ func _apply_switches() -> void:
 		_backdrop.visible = false
 	if _props is PaperProps:
 		(_props as PaperProps).show_parts(vs.on("flowers"), vs.on("clouds"))
+	if _motes != null:
+		_motes.apply()
 	if _env != null:
 		_env.background_mode = Environment.BG_SKY if vs.on("sky") else Environment.BG_COLOR
 		_env.background_color = Color(0.5, 0.68, 0.92)
@@ -401,8 +407,11 @@ func _ready() -> void:
 	var props := PaperProps.new()       # clouds on strings, team banners, paper flowers
 	props.name = "PaperProps"
 	props.world = m.world
+	props.m = m
 	add_child(props)
 	_props = props
+	_motes = PaperMotes.new()          # paper flecks drifting round the camera (none on Potato)
+	add_child(_motes)
 	var blobs := BlobShadows.new()     # Potato's flat shadows under rats and machines
 	blobs.name = "BlobShadows"
 	blobs.m = m
@@ -411,7 +420,9 @@ func _ready() -> void:
 	apply_graphics()
 	Config.setting_changed.connect(func(key: String) -> void:
 		if key == "graphics":
-			apply_graphics())
+			apply_graphics()
+		elif key == "reduced_motion" and _motes != null:
+			_motes.apply())
 	m.rat_spawned.connect(_attach_sprite)
 	m.windup_spawned.connect(_attach_windup)
 	if online_client:

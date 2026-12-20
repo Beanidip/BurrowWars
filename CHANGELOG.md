@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased - Papercraft air and flowers, from the tech audit (branch `claude/project-thread-7l7gnx`, 2026-12-20)
+
+Looks only, your own screen: nothing here changes a rat, the match or what is sent online.
+The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.md`.
+
+- **Flowers and grass tufts sway and get brushed aside.** The felt flowers and paper tufts nod in
+  a breeze that moves on the stepped 12 fps clock, and bend away as a rat runs through them
+  (`paper_flower.gdshader`, `PaperProps.sway_material` / `pushers_for`). Same draw calls as
+  before; Potato has no flowers.
+- **Paper motes.** Tiny flecks of cream paper, kraft and card drift and tumble in the air round
+  the camera and catch the sun (`PaperMotes`, `paper_motes.gdshader`): one draw call, no work a
+  frame. 96 on Papercraft, 72 on Lite and Smooth, none on Potato. Reduced motion hides them, and
+  so does the new `motes` visual switch (Shift+F3).
+- **Comic bursts and TNT smoke come from small pools** (`MatchView.COMIC_POOL` 8,
+  `SMOKE_POOL` 6), so a TNT chain no longer makes and frees a sprite and an emitter per blast.
+- Test: `papercraft_air_and_flowers` (in the FAST list).
+
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
 
 - Loose cheese of every kind (plain and Moon) no longer slides on ordinary ground: thrown, off

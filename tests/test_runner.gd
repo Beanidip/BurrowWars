@@ -20,7 +20,7 @@ const FAST: Array[String] = [
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
 	# pathing
-	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -61,6 +61,7 @@ func _ready() -> void:
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
 		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
+		"papercraft_air_and_flowers",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -19950,3 +19951,91 @@ func test_rulez_panel() -> void:
 	Config.set_value("rulez", keep_rulez)
 	Config.set_value("rulez_saved", keep_saved)
 
+
+
+func test_papercraft_air_and_flowers() -> void:
+	## The tech-audit papercraft pass (docs/TECH_AUDIT.md). All looks only:
+	## nothing here reads or writes a rat's state, the match or the network.
+	# the flowers and tufts sway and are brushed aside by the nearest rats
+	var tex: Texture2D = load("res://assets/props/flower_0.png")
+	var sm := PaperProps.sway_material(tex)
+	check(sm.shader != null and sm.shader.resource_path.ends_with("paper_flower.gdshader"), "flowers and tufts draw with the swaying card shader")
+	check(PaperProps.sway_material(tex) == sm, "one material per flower texture, shared by its whole batch")
+	check(is_equal_approx(float(sm.get_shader_parameter("step_fps")), Config.VFX_STEP_FPS), "the breeze moves on the stepped clock")
+	var batch := PaperProps.card_batch(tex, true, true, 3, true)
+	check(batch.material_override == sm and batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "a flower batch is one swaying draw with no shadow")
+	var tree_card := PaperProps.card_batch(tex, false, false, 2)
+	check(tree_card.material_override is StandardMaterial3D, "backdrop cards stay still")
+	batch.free()
+	tree_card.free()
+	var rats: Array = []
+	for i in 12:
+		var n := Node3D.new()
+		n.position = Vector3(float(i) * 2.0, 0, 0)
+		rats.append(n)
+	var hidden := Node3D.new()
+	hidden.visible = false
+	rats.append(hidden)
+	var p := PaperProps.pushers_for(rats, Vector3.ZERO)
+	check(p.size() == PaperProps.PUSHERS, "always %d pusher slots" % PaperProps.PUSHERS)
+	check(p[0] == Vector4(0, 0, 0, 1) and p[1] == Vector4(2, 0, 0, 1), "nearest rats first, feet and an in-use flag")
+	var used := 0
+	for v: Vector4 in p:
+		used += int(v.w)
+	check(used == PaperProps.PUSHERS, "no more rats than slots")
+	var far := PaperProps.pushers_for(rats, Vector3(500, 0, 0))
+	check(far[0].w == 0.0, "rats far from the camera bend nothing")
+	check(PaperProps.pushers_for([], Vector3.ZERO)[0] == Vector4.ZERO, "no rats: every slot empty")
+	for n: Node3D in rats:
+		n.free()
+	# paper motes: none on Potato, none with Reduced motion or the switch off
+	var keep_g: Variant = Config.get_value("graphics")
+	var keep_rm: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", false)
+	for level: String in Graphics.PROFILES:
+		Config.set_value("graphics", level)
+		var want := PaperMotes.wanted()
+		check((want == 0) == (level == "low"), "%s: %d paper motes" % [level, want])
+	Config.set_value("graphics", "high")
+	var motes := PaperMotes.new()
+	check(motes.visible and motes.multimesh != null and motes.multimesh.instance_count == Graphics.motes(), "the motes fill one MultiMesh")
+	check(motes.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "motes cast no shadow")
+	var seeds_ok := true
+	for i in motes.multimesh.instance_count:
+		var o := motes.multimesh.get_instance_transform(i).origin
+		if o.x < 0.0 or o.x > 1.0 or o.y < 0.0 or o.y > 1.0 or o.z < 0.0 or o.z > 1.0:
+			seeds_ok = false
+	check(seeds_ok, "each mote's origin is only its seed (0-1): the shader places it round the camera")
+	Config.set_value("reduced_motion", true)
+	motes.apply()
+	check(not motes.visible and motes.multimesh == null, "Reduced motion hides the motes")
+	Config.set_value("reduced_motion", false)
+	VisualSwitches.set_on("motes", false)
+	motes.apply()
+	check(not motes.visible, "so does the motes visual switch")
+	VisualSwitches.set_on("motes", true)
+	motes.apply()
+	check(motes.visible, "and they come back")
+	motes.free()
+	Config.set_value("graphics", keep_g)
+	Config.set_value("reduced_motion", keep_rm)
+	# comic bursts and TNT smoke come from small pools: a chain reaction allocates nothing
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var mv := MatchView.new()
+	mv.m = m
+	add_child(mv)
+	mv.listener = arena_rat(m, 0, "digger")
+	var at := mv.listener.position
+	var count := func(cls: String) -> int:
+		return mv.get_children().filter(func(n: Node) -> bool: return n.is_class(cls)).size()
+	var sprites_before: int = count.call("Sprite3D")
+	var smoke_before: int = count.call("CPUParticles3D")
+	for i in 30:
+		mv.comic_burst(at, 2.0)
+		mv._smoke(at, 1.0)
+	check(count.call("Sprite3D") - sprites_before <= MatchView.COMIC_POOL, "30 comic bursts reuse at most %d sprites" % MatchView.COMIC_POOL)
+	check(count.call("CPUParticles3D") - smoke_before <= MatchView.SMOKE_POOL, "30 smoke puffs reuse at most %d emitters" % MatchView.SMOKE_POOL)
+	remove_child(mv)
+	mv.free()
+	end(m)
