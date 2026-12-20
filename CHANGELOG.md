@@ -117,6 +117,25 @@ Audit packages 4 and 5 from `docs/EXTENSIVE_CODE_REVIEW.md` (UI-02, 03, 05, 06, 
   the window size only). No label under 12 px (HUD chit, Results ribbon, Rulez chip). Dead HUD
   members removed. Tests `sticky_note_lines`, `hud_fixed_places`, more in `tutorial`; smoke
   checks at a Menagerie respawn and in Free Build. No protocol change.
+## Unreleased - Steam friends: host and invite (branch `feat/steam-friends`, 2026-12-17)
+
+- **A Steam build hosts for Steam friends.** The host page has a **Steam friends** tick (on by
+  default there): the game goes out over Steam's relay with no port to forward, behind a
+  friends-only lobby. **Pause > Invite friends** lists your Steam friends with Invite buttons and
+  opens Steam's own invite window when the overlay is on. Accepting an invite, pressing Join Game
+  on a friend, or launching from an invite joins that game; a game on another version is refused
+  before connecting.
+- New autoload `SteamLink` (`scripts/net/steam_link.gd`), `Net.Transport.STEAM`,
+  `Net.join_steam()`, `SteamFriendsPanel`, `Config.STEAM_APP_ID` (480, Valve's test app, until
+  the game has its own) and the `host_steam` setting. Test `steam_friends` drives it through a
+  stand-in (`tests/fake_steam.gd`).
+- **GodotSteam 4.24 is now in the repository** (`addons/godotsteam/`, Windows, Linux and macOS
+  64-bit; 2026-12-19), so desktop builds carry Steam. Web builds leave it out. Its MIT licence is
+  shown in Credits on desktop builds. `steam_friends` now also checks the bundled add-on has every
+  call, signal and argument list SteamLink uses.
+- **Not yet run with a live Steam client.** Without Steam running the game behaves exactly as
+  before. Setup and the manual two-account test list are in `docs/MULTIPLAYER.md` ("Steam builds").
+- Without the add-on nothing changes on the wire: `Net.PROTOCOL` is unchanged (38 since main 2.4.1).
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
 

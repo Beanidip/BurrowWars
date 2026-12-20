@@ -20,7 +20,7 @@ const FAST: Array[String] = [
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
 	# pathing
-	"bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	"bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths", "steam_friends",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -58,7 +58,7 @@ func _ready() -> void:
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
 		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
-		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "sticky_note_lines", "hud_fixed_places", "perf_levels", "map_gizmo_anchors_and_levers", "map_gizmo_arenas", "gizmo_spotlight_tags",
+		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "steam_friends", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "sticky_note_lines", "hud_fixed_places", "perf_levels", "map_gizmo_anchors_and_levers", "map_gizmo_arenas", "gizmo_spotlight_tags",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
@@ -5534,6 +5534,8 @@ func test_credits_and_licences() -> void:
 		check(t.contains(name), "the %s notice is in the credits" % name)
 	check(t.contains("pixelfx") and t.contains("Permission is hereby granted"), "pixelfx's MIT licence is in the credits")
 	check(not t.contains("licence file missing"), "the pixelfx licence file is packed with the game")
+	if Engine.has_singleton("Steam"):
+		check(t.contains("GODOTSTEAM") and t.contains("GP Garcia"), "a build with the Steam add-on carries GodotSteam's MIT licence")
 	check(t.contains(String(ProjectSettings.get_setting("application/config/version"))), "and the game version")
 
 
@@ -17140,6 +17142,200 @@ func test_bank_juice_fx() -> void:
 	remove_child(mv)
 	mv.free()
 	end(m)
+
+
+func test_steam_friends() -> void:
+	## Steam hosting and invites (SteamLink), driven through a stand-in for
+	## the Steam add-on: off without it; with it, a host's game opens a
+	## friends-only lobby stamped with the game's version, invites go out by
+	## Steam's overlay or the in-game friends list, and an accepted invite
+	## joins the lobby and hands Net the host's Steam id.
+	const FakeSteam := preload("res://tests/fake_steam.gd")
+	var keep_steam: bool = Config.get_value("host_steam")
+	SteamLink.stop()
+	check(not SteamLink.on and not SteamLink.can_invite() and SteamLink.friends().is_empty() and SteamLink.launch_lobby() == 0, "no Steam: nothing is on")
+	if Engine.has_singleton("Steam"):
+		# the project carries the real add-on (addons/godotsteam): every call and
+		# signal SteamLink needs is there, and the version-drift helpers build
+		# the right argument lists for this GodotSteam's own signatures
+		var real: Object = Engine.get_singleton("Steam")
+		var missing: Array = []
+		for method: String in SteamLink.NEEDED:
+			if not real.has_method(method):
+				missing.append(method)
+		for sig: String in SteamLink.NEEDED_SIGNALS:
+			if not real.has_signal(sig):
+				missing.append(sig)
+		check(missing.is_empty(), "the bundled GodotSteam has every call SteamLink needs (missing: %s)" % str(missing))
+		var init := SteamLink.init_args(SteamLink.method_info(real, "steamInitEx"), Config.STEAM_APP_ID)
+		check(not init.is_empty() and init.has(Config.STEAM_APP_ID), "steamInitEx gets the app id (%s)" % str(init))
+		check(ClassDB.class_exists("SteamMultiplayerPeer") and ClassDB.can_instantiate("SteamMultiplayerPeer"), "and it carries SteamMultiplayerPeer")
+		var real_peer: Object = ClassDB.instantiate("SteamMultiplayerPeer")
+		var as_client := SteamLink.peer_args(SteamLink.method_info(real_peer, "create_client"), 77)
+		check(not as_client.is_empty() and as_client[0] == 77, "create_client gets the host's Steam id first (%s)" % str(as_client))
+		check(SteamLink.PEER_ID_NAMES.any(func(m: String) -> bool: return real_peer.has_method(m)), "and the peer can name a connected friend's Steam id")
+		if real_peer is RefCounted:
+			real_peer = null
+		else:
+			real_peer.free()
+		# no Steam client runs where the tests do (if one does, Steam simply comes up)
+		var up := SteamLink.start()
+		check(SteamLink.present and (up or SteamLink.why.contains("isn't running")), "with the add-on but no Steam client, Steam stays off and says why (%s)" % SteamLink.why)
+		SteamLink.stop()
+	else:
+		check(not SteamLink.start() and not SteamLink.present and SteamLink.why.contains("no Steam add-on"), "a build without the add-on says so (%s)" % SteamLink.why)
+	check(not MainMenu.host_on_steam(), "and hosts by address, as before")
+	var no := Net.host(0, {"transport": "steam"})
+	check(no != "" and Net.role == Net.Role.OFFLINE, "hosting for Steam friends is refused there (%s)" % no)
+	var gone := [false]
+	var on_gone := func(_reason: String) -> void: gone[0] = true
+	SteamLink.lobby_failed.connect(on_gone)
+	SteamLink.join_lobby(5)
+	check(gone[0], "and so is an invite")
+	# the add-on is there but Steam isn't running, or it is the wrong add-on
+	var cold := FakeSteam.new()
+	cold.running = false
+	check(not SteamLink.start(cold) and SteamLink.present and not SteamLink.on and SteamLink.why.contains("isn't running"), "Steam not running: off, with the reason (%s)" % SteamLink.why)
+	check(MainMenu.steam_line_text().contains("Steam invites are off"), "the Play Online page says why")
+	check(not SteamLink.start(RefCounted.new()) and SteamLink.why.contains("different GodotSteam version"), "an add-on without the calls we need is left alone (%s)" % SteamLink.why)
+	# up
+	var steam := FakeSteam.new()
+	check(SteamLink.start(steam) and SteamLink.on and SteamLink.why == "", "Steam running: on")
+	check(steam.init_with == [Config.STEAM_APP_ID, false], "it starts under the game's app id and runs the callbacks itself (%s)" % str(steam.init_with))
+	check(SteamLink.steam_id == FakeSteam.ME and SteamLink.persona == "Cheddar Pro", "your Steam name, cleaned like any rat name (%s)" % SteamLink.persona)
+	SteamLink._process(DT)
+	check(steam.ticks == 1, "Steam's callbacks are run every frame")
+	check(SteamLink.init_args({"args": [{"type": TYPE_BOOL}, {"type": TYPE_INT}, {"type": TYPE_BOOL}]}, 480) == [false, 480, false], "an older add-on's start call gets its arguments in its own order")
+	check(SteamLink.peer_args({"args": [{"type": TYPE_INT}, {"type": TYPE_INT}, {"type": TYPE_ARRAY}]}, 77) == [77, 0, []] and SteamLink.peer_args({"args": [{"type": TYPE_INT}]}, 0) == [0],
+		"the connection is opened with the host's Steam id, virtual port 0 and no options, whatever the add-on's list")
+	check(SteamLink.lobby_from_args(PackedStringArray(["--x", "+connect_lobby", "12345"])) == 12345 and SteamLink.lobby_from_args(PackedStringArray(["+connect_lobby"])) == 0
+		and SteamLink.lobby_from_args(PackedStringArray(["+connect_lobby", "abc"])) == 0 and SteamLink.lobby_from_args(PackedStringArray()) == 0, "a launch from an invite names its lobby")
+	check(MainMenu.host_on_steam() and MainMenu.steam_line_text().contains("Invite friends"), "a hosted game goes out to Steam friends by default")
+	Config.set_value("host_steam", false)
+	check(not MainMenu.host_on_steam(), "unless the host unticks Steam friends")
+	Config.set_value("host_steam", keep_steam)
+	# this container's engine has no SteamMultiplayerPeer: hosting says so instead of failing oddly
+	if not ClassDB.class_exists("SteamMultiplayerPeer"):
+		var none := Net.host(0, {"transport": "steam"})
+		check(none.contains("SteamMultiplayerPeer") and Net.role == Net.Role.OFFLINE, "no Steam connection class: hosting is refused plainly (%s)" % none)
+	check(SteamLink.peer_steam_id(OfflineMultiplayerPeer.new(), 5) == 0, "a peer that can't name its Steam account has none")
+	# a host's lobby
+	var changes := [0]
+	var on_change := func() -> void: changes[0] += 1
+	SteamLink.changed.connect(on_change)
+	SteamLink.open_lobby(Net.HOST_MAX_CLIENTS + 1)
+	check(steam.calls[-1] == ["createLobby", SteamLink.LOBBY_FRIENDS_ONLY, 16], "hosting opens a friends-only lobby with a seat for everyone (%s)" % str(steam.calls[-1]))
+	var mine := SteamLink.lobby
+	check(mine == 9001 and SteamLink.hosting and SteamLink.can_invite() and changes[0] == 1, "the lobby is open and ours")
+	check(steam.getLobbyData(mine, "v") == str(Net.PROTOCOL) and steam.getLobbyData(mine, "gv") == Net.game_version() and steam.getLobbyData(mine, "name").contains("Cheddar Pro"),
+		"stamped with the game's network version and the host's name")
+	check(SteamLink.host_line().contains("Invite friends"), "the host is told how friends get in")
+	# invites
+	check(SteamLink.overlay_on() and SteamLink.open_overlay_invite() and steam.calls[-1] == ["activateGameOverlayInviteDialog", mine], "Steam's own invite window opens on our lobby")
+	steam.overlay = false
+	check(not SteamLink.overlay_on() and not SteamLink.open_overlay_invite(), "not when the overlay is switched off")
+	var fr := SteamLink.friends()
+	check(fr.size() == 3 and String(fr[0]["name"]) == "amy" and String(fr[1]["name"]) == "Bob" and String(fr[2]["name"]) == "Zed" and not bool(fr[2]["online"]),
+		"the in-game list: friends who are online first, then by name")
+	check(SteamLink.invite_friend(12) and steam.calls[-1] == ["inviteUserToLobby", mine, 12] and not SteamLink.invite_friend(13), "Invite sends a Steam invite to our lobby, and says when Steam can't")
+	var m := new_match()
+	var me := m.spawn_rat(0, "digger", false)
+	var hud := Hud.new()
+	hud.m = m
+	hud.rat = me
+	var page := VBoxContainer.new()
+	SteamFriendsPanel.body(page, hud)
+	var rows := page.find_child("Friends", true, false)
+	check(rows != null and rows.get_child_count() == 3 and page.find_child("Overlay", true, false) == null, "the invite page lists them (no overlay button while the overlay is off)")
+	var amy := (rows.get_child(0) as HBoxContainer).get_child(2) as Button
+	var sent := steam.count("inviteUserToLobby")
+	amy.pressed.emit()
+	check(steam.count("inviteUserToLobby") == sent + 1 and amy.disabled and amy.text == "Invited" and (page.find_child("Said", true, false) as Label).text.contains("amy"), "pressing Invite sends it and says so")
+	page.free()
+	steam.overlay = true
+	page = VBoxContainer.new()
+	SteamFriendsPanel.body(page, hud)
+	check(page.find_child("Overlay", true, false) is Button, "with the overlay on, the page offers Steam's own window too")
+	page.free()
+	hud.free()
+	end(m)
+	# accepting an invite
+	var asked: Array[int] = []
+	var on_ask := func(id: int) -> void: asked.append(id)
+	SteamLink.invite_accepted.connect(on_ask)
+	steam.join_requested.emit(mine, 12)
+	steam.join_requested.emit(4444, 12)
+	check(asked == [4444], "accepting an invite asks to join that game (never the one we're already in)")
+	# the host's lobby goes with the game
+	Net.close(true)
+	check(SteamLink.lobby == mine, "a joiner's lobby survives the connection being set up")
+	Net.close()
+	check(SteamLink.lobby == 0 and not SteamLink.hosting and not SteamLink.can_invite() and steam.calls[-1] == ["leaveLobby", mine], "leaving the game leaves the lobby")
+	# Steam refuses the lobby
+	var fails: Array[String] = []
+	var on_fail := func(reason: String) -> void: fails.append(reason)
+	SteamLink.lobby_failed.connect(on_fail)
+	steam.create_result = 2
+	SteamLink.open_lobby(16)
+	check(SteamLink.lobby == 0 and fails.size() == 1 and fails[0].contains("couldn't open a lobby") and SteamLink.host_line() == fails[0], "a lobby Steam won't open: the host is told why (%s)" % str(fails))
+	steam.create_result = 1
+	SteamLink.leave()
+	# joining a friend's lobby
+	var ready_for: Array[int] = []
+	var on_ready := func(host_id: int) -> void: ready_for.append(host_id)
+	SteamLink.lobby_ready.connect(on_ready)
+	steam.owners[555] = 8002
+	steam.data[555] = {"v": str(Net.PROTOCOL), "gv": Net.game_version()}
+	SteamLink.join_lobby(555)
+	check(ready_for == [8002] and SteamLink.lobby == 555 and not SteamLink.hosting and SteamLink.can_invite(), "joining a friend's lobby hands over the host's Steam id (and a guest can invite too)")
+	steam.owners[556] = 8002
+	steam.data[556] = {"v": str(Net.PROTOCOL + 1), "gv": "9.9.9"}
+	fails.clear()
+	SteamLink.join_lobby(556)
+	check(ready_for.size() == 1 and SteamLink.lobby == 0 and fails.size() == 1 and fails[0].contains("different version") and fails[0].contains("9.9.9") and steam.calls[-1] == ["leaveLobby", 556],
+		"a game on another version is refused before connecting, naming both versions (%s)" % str(fails))
+	steam.join_response = 4
+	fails.clear()
+	SteamLink.join_lobby(555)
+	check(fails == ["That game is full."] and SteamLink.lobby == 0, "a full game says so")
+	steam.join_response = 1
+	steam.owners[557] = FakeSteam.ME
+	steam.data[557] = {"v": str(Net.PROTOCOL)}
+	fails.clear()
+	SteamLink.join_lobby(557)
+	check(fails == ["That game has ended."] and SteamLink.lobby == 0, "a lobby with no host left has ended")
+	# the menu: a Steam build's host page offers the choice and still fits
+	var menu := MainMenu.new()
+	add_child(menu)
+	var style := menu.board.get_theme_stylebox("panel")
+	var room := UiKit.MENU_SIZE - (style.get_minimum_size() if style != null else Vector2.ZERO)
+	var keep_mode := menu._mode
+	menu._mode = "race"
+	menu._hosting = true
+	menu._setup_page()
+	var tick := menu._page.find_child("SteamFriends", true, false) as CheckBox
+	check(tick != null and tick.button_pressed == keep_steam, "the host page has a Steam friends tick")
+	var widest := 0.0
+	for c in menu._page.get_children():
+		widest = maxf(widest, (c as Control).get_combined_minimum_size().x)
+	check(widest <= room.x, "and every row still fits across (widest %.0f, room %.0f)" % [widest, room.x])
+	if tick != null:
+		tick.button_pressed = true
+		check(not menu._port_edit.visible, "the port box is put away while Steam friends is ticked")
+		tick.button_pressed = false
+		check(menu._port_edit.visible, "and comes back for a game hosted by address")
+	menu._mode = keep_mode
+	menu._hosting = false
+	remove_child(menu)
+	menu.free()
+	SteamLink.changed.disconnect(on_change)
+	SteamLink.invite_accepted.disconnect(on_ask)
+	SteamLink.lobby_failed.disconnect(on_fail)
+	SteamLink.lobby_failed.disconnect(on_gone)
+	SteamLink.lobby_ready.disconnect(on_ready)
+	SteamLink.stop()
+	Config.set_value("host_steam", keep_steam)
+	check(not SteamLink.on and SteamLink.api == null, "and Steam is put away again")
 
 
 func test_cam_feel() -> void:

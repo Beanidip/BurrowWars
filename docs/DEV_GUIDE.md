@@ -58,6 +58,7 @@ Other docs, linked rather than copied here:
 | `Sfx` | `scripts/core/sfx.gd` | Sound pool, title theme, game / day / night playlists, `Sfx.hurry()` |
 | `Net` | `scripts/net/net.gd` | Connection, transports and every RPC endpoint |
 | `MatchRecorder` | `scripts/core/match_recorder.gd` | Records each real match as a `ReplayLog` (authority only), saves the last 20 to `user://replays/`, sends the log to players at the end (`docs/REPLAY.md`) |
+| `SteamLink` | `scripts/net/steam_link.gd` | Steam builds only: friends-only lobby, invites, the Steam connection (off without the GodotSteam add-on) |
 
 `Config`, `Inputs`, `Sfx`, `Net`, `MatchRecorder` and `Log` have no `class_name`; reach them through the autoload name.
 
@@ -81,7 +82,8 @@ scripts/match/              match.gd (Match = THE AUTHORITY), game_session.gd (G
                             views: match_view.gd, menagerie_view.gd, contraption_view.gd, ping_view.gd,
                             teleporter_view.gd, paper_props.gd, paper_backdrop.gd, crystal_glow.gd, crumb_trail.gd, fx_*.gd
 scripts/net/                net.gd (autoload), net_server.gd, net_client.gd, net_codec.gd, anti_cheat.gd,
-                            dedicated_server.gd, server_list.gd, status_server.gd
+                            dedicated_server.gd, server_list.gd, status_server.gd,
+                            steam_link.gd (Steam friends and invites)
 scripts/ui/                 ui_kit.gd (UiKit), hud.gd (Hud), main_menu.gd, settings_panel.gd, results_screen.gd,
                             comms_wheel.gd, radial_badge.gd, stamina_bar.gd, jit_hints.gd, icons.gd,
                             icon_sheet.gd, controller_diagram.gd, loading_screen.gd, credits.gd, help_view.gd
@@ -1525,6 +1527,20 @@ Full description: `docs/MULTIPLAYER.md` ("How it works"). Code facts:
 - **Transports.** `Net.Transport.ENET` (UDP, hosted and direct-IP) and `Net.Transport.WEBSOCKET`
   (TCP; `ws://` / `wss://`; the only kind a browser can join). WebSocket buffers `WS_OUT` 1 MB,
   `WS_IN` 256 KB, `WS_STALL` 15 s.
+- **Steam friends** (`scripts/net/steam_link.gd`, autoload `SteamLink`; `Net.Transport.STEAM`;
+  branch `feat/steam-friends`, **not yet run with a live Steam client**; the GodotSteam 4.24
+  GDExtension is in `addons/godotsteam/` (desktop 64-bit only, left out of web exports). Every Steam call is in that one
+  file and goes by method name (`api.call`), so the project parses without the add-on and
+  `tests/fake_steam.gd` can stand in for it. `SteamLink.on` false = no change anywhere.
+  Host: `Net.host(port, {"transport": "steam"})` -> `SteamLink.host_peer()` +
+  `open_lobby(seats)` (friends-only; lobby data `v` = `Net.PROTOCOL`, `gv`, `name`).
+  Join: `join_requested` / launch arg `+connect_lobby <id>` -> `Main._on_steam_invite` ->
+  `SteamLink.join_lobby` -> `lobby_ready(host id)` -> `Net.join_steam`. `Net.close()` leaves the
+  lobby (`close(true)` keeps it: a joiner about to connect). UI: the host page's "Steam friends"
+  tick (`Config` key `host_steam`, `MainMenu.host_on_steam()`), Pause > "Invite friends" (HUD
+  dialog `"invite"`, `SteamFriendsPanel`). `Config.STEAM_APP_ID` is 480 (Valve's test app) until
+  the game has its own. Bans key on `"steam:<id>"` (`Net.peer_address`). Setup steps and the
+  manual test list: `docs/MULTIPLAYER.md` "Steam builds". Test: `steam_friends`.
 - **Server browser.** `ServerList` (`scripts/net/server_list.gd`) reads `servers.json` from
   `DEFAULT_URL` (the repo's `main` branch on GitHub), the `burrow_wars/server_list_url` project
   setting, or `BW_SERVER_LIST`. Each server's `StatusServer` answers `GET /status` with JSON
@@ -2084,6 +2100,8 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 - **Working branch: `a3-sauce`** (`Net.PROTOCOL` 37 since the Gate Shoes were removed, 2026-12-17): `a2-sauce` plus
   springs that follow their chalk paths, gizmo durability and the Grape Jam Jar, the sideways Pinwheel and
   Rulez (2.11c4). `a2-sauce` holds everything up to the Pinwheel change.
+- **`feat/steam-friends`** (cut from `a3-sauce` at `f1475eb`, 2026-12-17): Steam hosting for friends
+  and invites (2.13 "Steam friends"), brought up to date with `main` (2.4.1) on 2026-12-19, with GodotSteam 4.24 committed in `addons/godotsteam/`. Kept off `main` until it has been tried with a live Steam client.
 - **`exp/papercraft-juice-pass`** (cut at `f1475eb`, 2026-12-18): the camera-feel pass (CamFeel,
   the press buffer, Diorama blur). Not merged anywhere yet.
 - **`main` and `a1-sauce` were fast-forwarded to `a3-sauce` (`f1475eb`, version 2.4.0) on

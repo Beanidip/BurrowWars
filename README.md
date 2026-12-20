@@ -19,7 +19,8 @@ controller (Steam Deck at 1280x800).
 From a terminal: `godot --path .`. New players: **Learn to Play** is a five-minute guided match.
 
 **Online:** main menu > **Play Online**: the public server list, join by address, or **Host a Race**
-for friends (UDP port 24565, with an optional playground lobby). Players on desktop and in the
+for friends (UDP port 24565, with an optional playground lobby; a Steam build hosts for Steam
+friends by invite instead, see the multiplayer doc). Players on desktop and in the
 browser play together. Run an always-on server with `--headless -- --server` (8v8 hosted,
 up to 16v16 dedicated, WebSocket for browsers, anti-cheat built in).
 See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).

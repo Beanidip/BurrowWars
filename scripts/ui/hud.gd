@@ -2323,6 +2323,9 @@ func open_dialog(kind: String) -> void:
 		"visuals":
 			v = UiKit.center_panel(_root, 640, 600)
 			VisualSwitchPanel.fill(v, self)
+		"invite":
+			v = UiKit.center_panel(_root, 640, 600)
+			SteamFriendsPanel.fill(v, self)
 		"pause":
 			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			_fill_pause(v)
@@ -3499,6 +3502,10 @@ func _fill_pause(v: VBoxContainer) -> void:
 	acts.add_child(UiKit.button("Spectate", func() -> void:
 		close_dialog()
 		_say_note(ctl.cycle_spectate() if not ctl.spec.active() else ctl.spectate("")), Vector2(150, 40)))
+	if SteamLink.can_invite():
+		var inv := Icons.on_button(UiKit.button("Invite friends", open_dialog.bind("invite"), Vector2(190, 40)), "squeaker")
+		inv.name = "InviteFriends"
+		acts.add_child(inv)
 	if AdminTools.is_admin(m, rat) or AdminTools.can_login(m):
 		acts.add_child(UiKit.button("Admin", open_dialog.bind("admin"), Vector2(120, 40)))
 	if m.free_mode and not m.lobby:

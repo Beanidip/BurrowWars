@@ -27,6 +27,7 @@ const PIXELFX_LICENSE := "res://assets/fx/LICENSE-pixelfx.txt"
 const FONT_LICENSE := "res://assets/fonts/LICENSE-PixelifySans.txt"
 const FREDOKA_LICENSE := "res://assets/fonts/LICENSE-Fredoka.txt"
 const NUNITO_LICENSE := "res://assets/fonts/LICENSE-Nunito.txt"
+const GODOTSTEAM_LICENSE := "res://addons/godotsteam/license.md"
 
 
 static func text() -> String:
@@ -76,6 +77,11 @@ static func text() -> String:
 	out.append("")
 	out.append("NUNITO")
 	out.append(_read(NUNITO_LICENSE))
+	if Engine.has_singleton("Steam"):
+		# Steam desktop builds carry the GodotSteam add-on (web builds leave it out)
+		out.append("")
+		out.append("GODOTSTEAM")
+		out.append(_read(GODOTSTEAM_LICENSE))
 	return "\n".join(out)
 
 

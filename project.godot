@@ -21,6 +21,7 @@ Inputs="*res://scripts/core/inputs.gd"
 Sfx="*res://scripts/core/sfx.gd"
 Net="*res://scripts/net/net.gd"
 MatchRecorder="*res://scripts/core/match_recorder.gd"
+SteamLink="*res://scripts/net/steam_link.gd"
 
 [debug]
 

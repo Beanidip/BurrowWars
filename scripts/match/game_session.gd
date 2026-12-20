@@ -581,6 +581,8 @@ func _on_prebuilt() -> void:
 	if player != null and not m.lobby and not m.free_mode and not bool(settings.get("tutorial", false)) \
 			and Career.starter_offered():
 		m.notice.emit(player.id, Career.starter_line())   # (a new player's first matches: what to try)
+	if player != null and Net.role == Net.Role.SERVER and Net.transport == Net.Transport.STEAM:
+		m.notice.emit(player.id, SteamLink.host_line())   # (a Steam host: how friends get in)
 	if hud != null and is_instance_valid(hud):
 		hud.recorder.match_ready()   # (records the match if Settings > Video > Record every match is on)
 	if bool(settings.get("bench", false)):

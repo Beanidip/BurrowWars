@@ -439,6 +439,7 @@ const TNT_MADNESS_PRICE := 0.25    # TNT Madness: TNT and Mobile TNT cost this s
 const ROULETTE_EVERY := 120.0      # Class Roulette: seconds between everyone's class changes
 const SCRAP_RUSH := 3              # Scrap Rush: scrap from each block x this
 # ---- Rulez (Game Setup -> Rulez; the rules themselves and their defaults are Rulez.DEFS)
+const STEAM_APP_ID := 480           # the game's Steam app id. 480 is Valve's public test app ("Spacewar"): put the real id here before a Steam release
 ## Camera feedback (CamFeel, scripts/actors/cam_feel.gd): looks only, each player's own screen.
 const SHAKE_DECAY := 1.6            # trauma (0..1) drained a second
 const SHAKE_OFFSET := 0.2           # blocks the camera moves at full trauma (the shake drawn is trauma squared)
@@ -587,6 +588,7 @@ const DEFAULTS := {
 	"paper_stock": "",               # Customize Rat (PaperStocks.LIST)
 	"last_address": "",
 	"host_lobby": true,
+	"host_steam": true,              # a Steam build hosts for Steam friends (off: by address, as everywhere else)
 	"tutorial_done": false,
 	"tutorial_step": 0,              # Learn to Play: the step reached, picked up again next time (TutorialGuide.resume_step)
 }

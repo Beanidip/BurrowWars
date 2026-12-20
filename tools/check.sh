@@ -46,7 +46,9 @@ run() {
   local t0=$SECONDS
   timeout "$limit" "$@" >"$log" 2>&1
   local code=$?
-  if grep -vE "at exit|leaked" "$log" | grep -E "SCRIPT ERROR|Parse Error|Failed to load|ERROR:" >/dev/null; then code=1; fi
+  # (Steam's own "[S_API] ... Failed to load module" when no Steam client runs, and the game's
+  # "steam: off: ..." line quoting it, are expected wherever the GodotSteam add-on is present.)
+  if grep -vE "at exit|leaked|^\[S_API\]|steam: off:" "$log" | grep -E "SCRIPT ERROR|Parse Error|Failed to load|ERROR:" >/dev/null; then code=1; fi
   if [ $code -eq 124 ]; then
     echo "FAIL  $name  (timed out after ${limit} s)"
     local last; last="$(grep -E '^RUN ' "$log" | tail -1 | sed -E 's/^RUN +//')"
