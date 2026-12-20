@@ -1629,6 +1629,7 @@ range, eye lights, plus the budget keys:
 | `terrain_far` | 165 | 85 | `Graphics.terrain_far()` -> `VoxelWorld.set_terrain_far`: each chunk's `visibility_range_end` (to its middle, plus half a chunk). The camera's `far` stays 340 so the backdrop and sea reach the horizon |
 | `backdrop` | true | false | the `PaperBackdrop` rings |
 | `blobs` | false | true | `BlobShadows` (`scripts/match/blob_shadows.gd`): one `MultiMeshInstance3D` of soft discs under rats and machines, up to `CAP` 160, fading by height (gone 4 blocks up) |
+| `motes` | 96 / 72 / 72 | 0 | `Graphics.motes()` -> `PaperMotes` (`scripts/match/paper_motes.gd`, made by `GameSession`): paper flecks drifting round the camera in one `MultiMeshInstance3D`; the shader places them (instance origins are only seeds), `apply()` on a level, Reduced motion or visual-switch change |
 | `remesh_batch` / `remesh_place` | 12 / 12 | 4 / 2 | `VoxelWorld.remesh_batch` (chunks per threaded job) and `remesh_place` (finished chunks placed per frame from `_place_queue`; a new job waits until the queue is empty) |
 
 Potato also turns the sun's shadows off for real (`apply_sun` sets `shadow_enabled`), has no
@@ -1670,16 +1671,18 @@ Measurements, findings and what is still open: `docs/PERF_AUDIT.md`.
 
 | Shader | Used for |
 |---|---|
-| `terrain.gdshader` / `terrain_lite` / `terrain_smooth` | Terrain per look. All read neighbours from the mesh (`UV2`), never a texture of the grid. Papercraft: corrugation on cut faces is one parallax step (no ray march), cut lines and detail fade by 38 blocks (`near_grid`) |
+| `terrain.gdshader` / `terrain_lite` / `terrain_smooth` | Terrain per look. All read neighbours from the mesh (`UV2`), never a texture of the grid. Papercraft: corrugation on cut faces is one parallax step (no ray march), cut lines and detail fade by 38 blocks (`near_grid`). Lite and Smooth (and so Potato): `ink_edge` draws an inked cut edge from the open-beside bits in `UV2.y` (`ink` = `Graphics.INK`, 0 with the `terrain_grid` switch off; `ink_width`) |
 | `paper_water.gdshader` / `water_lite` / `water_smooth` | Water and cellophane per look |
-| `paper_card.gdshader` / `card_lite` / `card_smooth` | `PaperKit` materials for code-built models (machines, tools, gadgets, pickups) |
+| `paper_card.gdshader` / `card_lite` / `card_smooth` | `PaperKit` materials for code-built models (machines, tools, gadgets, pickups); each lifts its colour by `saturation` 1.12 (the terrain's warm grade, done in the shader) |
 | `paper_sky.gdshader` | The painted sky (`GameSession`) |
 | `paper_sea.gdshader` | The sea round the set |
 | `paper_flat.gdshader` | `PaperBackdrop` hills |
 | `fx_hue.gdshader` | `FxSprite` recolouring |
-| `rat_rim.gdshader` (new) | `RatSprite.material_override`: unshaded billboard (fixed-Y) cut-out with a warm rim light, strongest on the top edge. `RatSprite` sets uniform `tex` whenever the frame texture changes (`_rim.set_shader_parameter("tex", tex)`); `RIM_STRENGTH` 0.55. |
+| `rat_rim.gdshader` (new) | `RatSprite.material_override`: unshaded billboard (fixed-Y) cut-out with a warm rim light, strongest on the top edge; breathes (`breathe` = `RatSprite.breathe_amount()`, 0 with Reduced motion, about `foot_y`, the card's bottom edge; never on the origami fold) and leans into a run (`lean`, set every frame by `RatSprite._paper` from `lean_for(rat.vel, camera right)` on a spring, `LEAN_HZ` / `LEAN_DAMPING`; 0 off the floor and with Reduced motion). `RatSprite` sets uniform `tex` whenever the frame texture changes (`_rim.set_shader_parameter("tex", tex)`); `RIM_STRENGTH` 0.55. |
 | `warm_rim_shell.gdshader` (new) | `next_pass` on loose cheese: an inside-out, 12% bigger warm shell. Built by `MatchView.cheese_material()`, cached per `PaperKit.look`. |
 | `crumple.gdshader` (new) | `CrumpleView` (`scripts/match/crumple_view.gd`, a `MultiMeshInstance3D` owned by `MatchView`): one box skin per damaged block, cracked gate or blasted stash, `GROW` 1.0 (the box is the block; must match the shader's `GROW`; the shader pulls each vertex 0.2% toward the camera, `PULL`, so the skin never z-fights the face it lies on); a carved block's box hugs its remaining microvoxels (`cell_box`, refitted on `micro_changed`). The shader (`blend_mix`, unshaded, no depth write; never `blend_mul`, which darkens the whole block on the Vulkan renderers) draws only the folds, as a dark colour whose alpha is the crease darkness (below `FLOOR` 0.12 it is fully transparent; alpha is corrected when `OUTPUT_IS_SRGB` is false so the folds are equally deep on every renderer), from one of four hand-drawn crumpled-paper sheets packed into `assets/fx/crumple_sheets.png` (256 px, R..A = lightest..most crumpled, darkness stored, made by `tools/make_crumple_sheets.py SRC_DIR` from the source images `1.*`..`4.*`): `INSTANCE_CUSTOM.x` (the damage ratio the `"hit"` fx carries) x 3 picks and blends the sheets, strength rises 0.6 -> 0.95 with damage, and it fades out between 27 and 45 blocks; `.y` is a 0..1 per-cell seed that turns, mirrors and shifts each face's sheet. `dmg` and `seed` are `flat` varyings and face coordinates come from the MODEL-space normal, so the pattern is pinned to the block on all six faces; nothing animates. Dev shot `tests/dev/crumple_shot.tscn`. Fed by `MatchView` on `"hit"`, cleared on `"break"`, on any block change (`VoxelWorld.block_changed`) and by a White-Out splash (`clear_around`). Updated in place: each damaged cell owns one instance slot (`_slot` cell -> index, `_order` index -> cell); a new hit writes one slot, a cleared cell is swap-removed (the last slot moves into its place), and the buffer doubles from 64 when full; so a TNT blast never rebuilds the whole overlay. Replaces the old flat crack box. |
+| `paper_flower.gdshader` | `PaperProps` flowers and tufts (`sway_material`, one per texture): fixed-Y billboard card, alpha scissor; the top sways on the stepped clock and bends away from up to 8 rats (`pushers`, fed each frame by `PaperProps.pushers_for`: nearest the camera, within `PUSH_RANGE` 30) |
+| `paper_motes.gdshader` | `PaperMotes`: each instance origin is a 0-1 seed; drifts, wraps in a `box` (15) round the camera lifted by `lift`, shrinks at the box edge and near the lens, tumbles on twos; lit, no texture, no blending |
 | `chalk.gdshader` | `ChalkView`: the Menagerie's day-phase chalk routes. Unshaded, vertex-coloured dashes, depth-tested (never seen through the ground); `fade` 0-1 scatters the strokes by `UV2` and thins them (blown chalk dust). |
 
 `PaperKit.mat(color, kind, rim, grain)` returns a **cached, shared** `ShaderMaterial` keyed by its
@@ -1801,6 +1804,25 @@ tie and the Menagerie / lobby / Free Build. Slow motion is `Engine.time_scale` (
 kind `"admin"`, F7 action `admin_panel`, Pause > Admin). Test `admin_tools`.
 
 ### 4.8 Sound and music
+
+**Paw pats and button clicks** (tech audit round three): `Footsteps` (`scripts/match/footsteps.gd`,
+owned by `MatchView` as `_steps`) plays a step every `STRIDE` 0.9 blocks a rat walks on the floor,
+judged from its position since the last frame (so remote rats on a client step too), for your rat
+and the `OTHERS` 2 nearest within `REACH` 12; `surface(id)` picks `step_hard_N` (`HARD` list) or
+`step_soft_N`. `Sfx` hooks `SceneTree.node_added`: every `BaseButton` plays `ui_click` when pressed,
+unless it has the meta `no_click`. **Out of puff**: `Rat.winded_tries` counts dash and
+double-jump presses refused for stamina (it changes nothing else); `Hud._sync_center` sees it go
+up and calls `StaminaBar.nudge()` (shows the bar, a 0.32 s shake drawn with `draw_set_transform`,
+none with Reduced motion) and plays `stamina_empty`, at most once every 0.35 s. **Cheese
+landing**: `CheeseLanding` (`scripts/match/cheese_landing.gd`, `MatchView._landing`) watches each
+plain loose cheese's height; a fall of `MIN_FALL` 0.4+ that ends on solid ground plays
+`cheese_drop` and squashes the pickup (`squash(uid, dt)`, `SQUASH_TIME` 0.32 s, none with Reduced
+motion); `forget(uid)` when the pickup goes. **Ambience**: `Ambience`
+(`scripts/match/ambience.gd`, made by `GameSession` beside `PaperMotes`) loops `amb_surface` and
+`amb_cave` (`looping()` sets a copy of each `AudioStreamWAV` to `LOOP_FORWARD`) on the SFX bus and,
+every 0.25 s, crossfades them (equal power, `gains(u)`) by how far the camera's rat is under
+`VoxelWorld.surface_y` (`depth_mix`, all cave at `DEPTH_FULL` 4). All synthesised
+by `tools/make_sfx.py`.
 
 `Sfx` playlists: `TITLE_THEME`, `GAME_PLAYLIST`, `DAY_PLAYLIST`, `NIGHT_PLAYLIST` (Menagerie).
 Buses `Music` and `SFX` come from `res://default_bus_layout.tres`. Block break / dig sounds:
@@ -2227,6 +2249,13 @@ Also:
    upgrade prices (25 / 50 / 90); check the bosses still threaten with upgrades bought; is a
    3 s raid (`Config.RAID_TIME`) too fast alone on defence?
 5. When the user asks: rebuild the Windows exe (bump `config/version`), then update `main`.
+5a. Look upgrades that still fit the papercraft style, ranked, are in `docs/TECH_AUDIT.md`.
+   Built on `claude/project-thread-7l7gnx` (PR 1): swaying flowers, paper motes, pooled bursts
+   and smoke, inked cut edges on Lite / Smooth terrain, warmer shade, breathing rat cards, paw-pat
+   footsteps and button clicks, rats leaning into a run, the warm grade on craft models. Still
+   open there: a grade for the sky and rat cards (if wanted),
+   `source_color` hints, ambience beds, ear lag, a dither fade for camera blockers, terrain detail
+   fade.
 6. Then the brainstorm items (pending; not yet written down in the repo). Standing candidates from
    `docs/NEXT_SESSION.md`: a "Report a bug" link and the log location in the menu, one public
    `wss://` server in `servers.json`, bots using abilities / machines / Mobile TNT, Steam

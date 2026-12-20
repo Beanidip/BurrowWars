@@ -109,8 +109,15 @@ func _process(delta: float) -> void:
 	Prof.lap("v.match_view", pt)
 
 
+var _steps := Footsteps.new()   # paw pats under your rat and the two nearest others
+var _landing := CheeseLanding.new()   # loose cheese lands with a plop and a squash
+
+
 func _process_body(delta: float) -> void:
 	_t += delta
+	if listener != null and m.world != null:
+		for st: Array in _steps.step(m.rats, listener, delta, func(p: Vector3) -> int: return m.world.get_cell(Vector3i((p - Vector3(0, 0.1, 0)).floor()))):
+			_sound(String(st[0]), st[1], 1.0, float(st[2]), 1.2)
 	# sync pickup visuals with authoritative pickups
 	var alive := {}
 	for p in m.pickups:
@@ -137,10 +144,16 @@ func _process_body(delta: float) -> void:
 			node.remove_meta("sq")
 			if not (p.express or MoonCheese.is_moon(p.kind)):
 				node.scale = Vector3.ONE
+		if p.kind == "cheese" and not p.express and m.world != null:
+			if _landing.note(p.uid, p.pos, m.world.solid_point(p.pos - Vector3(0, CheeseLanding.GROUND_PROBE, 0))):
+				_sound("cheese_drop", p.pos, randf_range(0.92, 1.08), -4.0)
+			if sq < 0.0:
+				node.scale = _landing.squash(p.uid, delta)
 	for uid: int in _pickups.keys():
 		if not alive.has(uid):
 			(_pickups[uid] as Node).queue_free()
 			_pickups.erase(uid)
+			_landing.forget(uid)
 
 
 func warmup_models() -> Array[Node3D]:
@@ -1516,64 +1529,104 @@ func _shockwave(pos: Vector3, radius: float, color: Color) -> void:
 	tw.chain().tween_callback(bubble.queue_free)
 
 
+const SMOKE_POOL := 6      # TNT smoke emitters, reused oldest first (a chain reaction never allocates)
+const COMIC_POOL := 8      # comic starbursts, likewise
+var _smoke_pool: Array[CPUParticles3D] = []
+var _smoke_next := 0
+var _smoke_ramp: Gradient
+var _comic_pool: Array[Sprite3D] = []
+var _comic_tweens: Array = []
+var _comic_next := 0
+
+
 func _smoke(pos: Vector3, size: float) -> void:
-	## A few slow grey puffs that drift up and fade.
+	## A few slow grey puffs that drift up and fade, from a small ring of
+	## emitters made once and reused (oldest first).
 	if not VisualSwitches.on("fx"):
 		return
 	if listener != null and listener.position.distance_to(pos) > 45.0:
 		return
-	var p := CPUParticles3D.new()
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var side := snappedf(0.4 * clampf(size * 0.5, 0.6, 1.6), 0.05)
 	if not _smoke_meshes.has(side):   # (one mesh per size, shared by every puff of smoke)
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3.ONE * side
 		mesh.material = _particle_mat
 		_smoke_meshes[side] = mesh
+	var p := _smoke_emitter()
 	p.mesh = _smoke_meshes[side]
 	p.amount = Graphics.fx_amount(12)
-	p.one_shot = true
-	p.explosiveness = 0.9
-	p.lifetime = 1.4
-	p.direction = Vector3.UP
-	p.spread = 70.0
-	p.initial_velocity_min = 0.6
-	p.initial_velocity_max = 2.2
-	p.gravity = Vector3(0, 1.2, 0)
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.3
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.35, 0.33, 0.32, 1.0))
-	ramp.set_color(1, Color(0.6, 0.6, 0.6, 0.0))
-	p.color_ramp = ramp
 	p.position = pos
-	SteppedTime.particles(p)
-	add_child(p)
+	p.visible = true
+	p.restart()
 	p.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+
+
+func _smoke_emitter() -> CPUParticles3D:
+	## The next emitter of the ring (made on first use: SMOKE_POOL at most).
+	if _smoke_pool.size() < SMOKE_POOL:
+		if _smoke_ramp == null:
+			_smoke_ramp = Gradient.new()
+			_smoke_ramp.set_color(0, Color(0.35, 0.33, 0.32, 1.0))
+			_smoke_ramp.set_color(1, Color(0.6, 0.6, 0.6, 0.0))
+		var p := CPUParticles3D.new()
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.one_shot = true
+		p.emitting = false
+		p.explosiveness = 0.9
+		p.lifetime = 1.4
+		p.direction = Vector3.UP
+		p.spread = 70.0
+		p.initial_velocity_min = 0.6
+		p.initial_velocity_max = 2.2
+		p.gravity = Vector3(0, 1.2, 0)
+		p.scale_amount_min = 0.5
+		p.scale_amount_max = 1.3
+		p.color_ramp = _smoke_ramp
+		SteppedTime.particles(p)
+		p.finished.connect(p.hide)   # (an idle emitter draws nothing)
+		add_child(p)
+		_smoke_pool.append(p)
+		return p
+	var q := _smoke_pool[_smoke_next]
+	_smoke_next = (_smoke_next + 1) % _smoke_pool.size()
+	return q
 
 
 func comic_burst(pos: Vector3, size: float) -> void:
-	## A cut-out comic-book starburst that pops up and folds away.
+	## A cut-out comic-book starburst that pops up and folds away, from a
+	## small ring of sprites made once and reused (oldest first).
 	if listener != null and listener.position.distance_to(pos) > 60.0:
 		return
-	var b := Sprite3D.new()
-	b.texture = preload("res://assets/props/burst.png")
-	b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	b.shaded = false
-	b.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	var i := _comic_next
+	if _comic_pool.size() < COMIC_POOL:
+		var nb := Sprite3D.new()
+		nb.texture = preload("res://assets/props/burst.png")
+		nb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		nb.shaded = false
+		nb.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		nb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(nb)
+		_comic_pool.append(nb)
+		_comic_tweens.append(null)
+		i = _comic_pool.size() - 1
+	else:
+		_comic_next = (_comic_next + 1) % _comic_pool.size()
+	var b := _comic_pool[i]
+	var old: Variant = _comic_tweens[i]
+	if old is Tween and (old as Tween).is_valid():
+		(old as Tween).kill()
 	b.pixel_size = size / 256.0
 	b.position = pos
 	b.rotation.z = randf() * TAU
 	b.scale = Vector3.ONE * 0.3
-	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(b)
+	b.visible = true
 	var tw := create_tween()
 	tw.tween_property(b, "scale", Vector3.ONE * 1.1, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(b, "scale", Vector3.ONE, 0.08)
 	tw.tween_interval(0.12)
 	tw.tween_property(b, "scale", Vector3(1.0, 0.02, 1.0), 0.12).set_ease(Tween.EASE_IN)   # folds flat, like card
-	tw.tween_callback(b.queue_free)
+	tw.tween_callback(b.hide)
+	_comic_tweens[i] = tw
 
 
 static func paper_color(id: int) -> Color:

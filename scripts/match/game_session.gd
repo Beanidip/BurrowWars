@@ -39,6 +39,7 @@ var _warming := false              # the warm-up is still adding things, one a f
 var _warm_costs: Array = []        # [label, ms] per warm-up step (the loading log lists the slowest)
 var _warm_ms := 0
 var _props: Node3D
+var _motes: PaperMotes
 var _backdrop: Node3D
 var _env: Environment
 var _sea: MeshInstance3D
@@ -191,6 +192,7 @@ static func warm_extras() -> Array[Node3D]:
 	out.append(RatSprite.warm_origami())   # (the printer's origami fold: the card shader, folded)
 	out.append_array(GizmoJuice.warm())   # (the gizmo juice: glow rings, ripples, foil shells)
 	out.append(ScrapPool.warm())          # (the one-draw confetti, scrap and dust pool)
+	out.append(PaperMotes.warm())         # (the paper motes in the air)
 	out.append_array(RubeView.warm_models())   # (the transport gizmos' arms and streams)
 	out.append(ZiplineView.warm_model())
 	var arc := MeshInstance3D.new()   # (the rainbow chalk of the gizmo paths)
@@ -250,6 +252,8 @@ func apply_graphics() -> void:
 		Graphics.apply_fog(_env)
 	if _blobs != null:
 		_blobs.apply()
+	if _motes != null:
+		_motes.apply()
 	if ctl != null and ctl.cam != null:
 		ctl.cam.far = Graphics.far()
 	if m != null and m.world != null:
@@ -279,6 +283,7 @@ func _apply_switches() -> void:
 				tm.set_shader_parameter("detail_scale", 0.0)
 			if not vs.on("terrain_grid"):
 				tm.set_shader_parameter("near_grid", 0.0)
+			tm.set_shader_parameter("ink", Graphics.INK if vs.on("terrain_grid") else 0.0)   # (Lite and Smooth: the inked cut edge)
 			tm.set_shader_parameter("saturation", 1.15 if vs.on("grading") else 1.0)
 		if m.world.paper_water != vs.on("water"):
 			m.world.paper_water = vs.on("water")
@@ -291,6 +296,8 @@ func _apply_switches() -> void:
 		_backdrop.visible = false
 	if _props is PaperProps:
 		(_props as PaperProps).show_parts(vs.on("flowers"), vs.on("clouds"))
+	if _motes != null:
+		_motes.apply()
 	if _env != null:
 		_env.background_mode = Environment.BG_SKY if vs.on("sky") else Environment.BG_COLOR
 		_env.background_color = Color(0.5, 0.68, 0.92)
@@ -334,7 +341,7 @@ func _ready() -> void:
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.68, 0.68, 0.86)   # (shade leans cool lavender, like an ink wash)
+	e.ambient_light_color = Color(0.76, 0.70, 0.84)   # (shade leans warm lavender, like a soft ink wash: never cold navy on a team floor)
 	e.ambient_light_energy = Graphics.AMBIENT   # (the terrain adds its own warm-bounce / sky-fill ambient)
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.74, 0.84, 0.95)
@@ -352,7 +359,7 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-52, -35, 0)
 	sun.shadow_enabled = true
 	sun.shadow_blur = 2.4
-	sun.shadow_opacity = 0.86
+	sun.shadow_opacity = Graphics.SHADOW_OPACITY
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 70.0
 	sun.shadow_bias = 0.3
@@ -401,8 +408,15 @@ func _ready() -> void:
 	var props := PaperProps.new()       # clouds on strings, team banners, paper flowers
 	props.name = "PaperProps"
 	props.world = m.world
+	props.m = m
 	add_child(props)
 	_props = props
+	_motes = PaperMotes.new()          # paper flecks drifting round the camera (none on Potato)
+	add_child(_motes)
+	var amb := Ambience.new()          # the breeze in the open, the cave tone underground
+	amb.m = m
+	amb.listener = func() -> Node3D: return _view.listener if _view != null and _view.listener != null else player
+	add_child(amb)
 	var blobs := BlobShadows.new()     # Potato's flat shadows under rats and machines
 	blobs.name = "BlobShadows"
 	blobs.m = m
@@ -411,7 +425,9 @@ func _ready() -> void:
 	apply_graphics()
 	Config.setting_changed.connect(func(key: String) -> void:
 		if key == "graphics":
-			apply_graphics())
+			apply_graphics()
+		elif key == "reduced_motion" and _motes != null:
+			_motes.apply())
 	m.rat_spawned.connect(_attach_sprite)
 	m.windup_spawned.connect(_attach_windup)
 	if online_client:
@@ -560,6 +576,8 @@ func _on_prebuilt() -> void:
 	if loading != null and is_instance_valid(loading):
 		loading.finish()
 	loading = null
+	if start_bell_wanted(settings, m):
+		Sfx.play("desk_bell", START_BELL_DB, START_BELL_PITCH, 0.0)   # (the cover lifts: ding, go!)
 	if player != null and not m.lobby and not m.free_mode and not bool(settings.get("tutorial", false)) \
 			and Career.starter_offered():
 		m.notice.emit(player.id, Career.starter_line())   # (a new player's first matches: what to try)
@@ -570,6 +588,17 @@ func _on_prebuilt() -> void:
 
 
 var bench_opts: Dictionary = {}   # (-- --bench: VisualBench.cmdline())
+
+const START_BELL_DB := -6.0       # a real match starting: one desk-bell ding as the loading cover lifts
+const START_BELL_PITCH := 1.12
+
+
+static func start_bell_wanted(s: Dictionary, mt: Match) -> bool:
+	## A real match is starting (not the lobby playground, Free Build, the
+	## tutorial or a benchmark): ring the start bell.
+	if mt == null or mt.lobby or mt.free_mode:
+		return false
+	return not bool(s.get("tutorial", false)) and not bool(s.get("bench", false))
 
 
 func run_bench(opts: Dictionary) -> VisualBench:

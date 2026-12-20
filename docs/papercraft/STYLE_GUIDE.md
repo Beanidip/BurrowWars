@@ -62,8 +62,10 @@ fabrics.
 
 - A warm key **sun** (`#FFF2D6`, energy 0.62), low and to one side, with soft
   PCF shadows. Cut-outs and props cast real shadows.
-- A cool lavender **ambient** fill (0.72), so shade reads as cool and the sun
-  as warm, like a studio set.
+- A warm lavender **ambient** fill (`Color(0.76, 0.70, 0.84)`, energy
+  `Graphics.AMBIENT`), and sun shadows at `Graphics.SHADOW_OPACITY` 0.8: shade
+  stays a soft ink wash against the warm sun, never cold navy on a team floor
+  (`docs/TECH_AUDIT.md`).
 - **Ambient occlusion** comes from the block grid, not screen space, so it is
   stable and costs no post-processing.
 - A warm haze into the distance.

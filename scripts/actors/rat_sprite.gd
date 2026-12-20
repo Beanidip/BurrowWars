@@ -103,6 +103,8 @@ var _flip_t := 0.0               # seconds into a card flip (FLIP_TIME long); th
 var _shown_flip := false         # which way the art is drawn right now
 var _squash := 0.0               # >0 squashed (landing), <0 stretched (take-off); springs back to 0
 var _squash_v := 0.0             # ...as a damped spring (Juice.spring): how fast it is moving
+var _lean := 0.0                 # the card's lean into a run (rat_rim "lean"), on a spring
+var _lean_v := 0.0
 var _was_floor := true
 var _ground_y := 0.0             # where the contact shadow sits (the last floor under the rat)
 const FLIP_TIME := 0.16
@@ -111,6 +113,10 @@ static var _rim_shader: Shader
 var _rim: ShaderMaterial          # the cut-out's own material: flat, plus a warm rim light
 var _rim_seen := true             # (VisualSwitches "rim", via MatchView.rim_on)
 const RIM_STRENGTH := 0.55
+const LEAN_MAX := 0.16           # a full-speed run across the screen shears the card's top this much per unit of height (rat_rim "lean")
+const LEAN_HZ := 3.2             # the lean's spring: how quickly it follows...
+const LEAN_DAMPING := 0.45       # ...and how much it wobbles back past upright when the rat stops
+const BREATHE := 0.018            # paper-puppet breathing: the card swells this much of its height and back (rat_rim "breathe"; none with Reduced motion)
 
 
 func _ready() -> void:
@@ -131,6 +137,9 @@ func _ready() -> void:
 	_rim.set_shader_parameter("strength", RIM_STRENGTH)
 	_rim.set_shader_parameter("cell", float(CELL))
 	_rim.set_shader_parameter("room", float(Hats.ROOM))
+	_rim.set_shader_parameter("foot_y", offset.y * pixel_size - float(CELL_H) * pixel_size * 0.5)
+	_apply_breathe()
+	Config.setting_changed.connect(_on_setting)
 	material_override = _rim
 	if _cheese_box == null:   # (one box and one material for every carried cheese of every rat)
 		_cheese_box = BoxMesh.new()
@@ -415,6 +424,31 @@ static func origami_mesh(sprite_offset: Vector2, px: float) -> ArrayMesh:
 	return _origami_mesh
 
 
+static func lean_for(vel: Vector3, cam_right: Vector3) -> float:
+	## How far a rat running at `vel` leans as seen by a camera whose right is
+	## `cam_right`: only motion across the screen leans it (toward or away from
+	## the camera doesn't), full lean at BASE_SPEED, never more; 0 with
+	## Reduced motion.
+	if bool(Config.get_value("reduced_motion")):
+		return 0.0
+	var across := Vector3(vel.x, 0.0, vel.z).dot(Vector3(cam_right.x, 0.0, cam_right.z).normalized())
+	return clampf(across / Config.BASE_SPEED, -1.0, 1.0) * LEAN_MAX
+
+
+static func breathe_amount() -> float:
+	## How much a rat card breathes (0 with Reduced motion).
+	return 0.0 if bool(Config.get_value("reduced_motion")) else BREATHE
+
+
+func _apply_breathe() -> void:
+	_rim.set_shader_parameter("breathe", breathe_amount())
+
+
+func _on_setting(key: String) -> void:
+	if key == "reduced_motion" and _rim != null:
+		_apply_breathe()
+
+
 func origami_lines() -> Vector4:
 	## Where the creases are in the card's own space: the middle across, the
 	## middle up and down, a quarter up from the bottom (+ half the width).
@@ -674,6 +708,13 @@ func _paper(delta: float, side: bool) -> void:
 		1.0 if bool(Config.get_value("reduced_motion")) else Config.SQUASH_DAMPING, delta)
 	_squash = clampf(settled.x, -0.3, 0.3)
 	_squash_v = settled.y
+	# leaning into a run, wobbling upright when it stops (looks only)
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var want_lean := lean_for(rat.vel, cam.global_transform.basis.x) if cam != null and floor_now and _flat_t <= 0.0 else 0.0
+	var leaned := Juice.spring(_lean, _lean_v, want_lean, LEAN_HZ, 1.0 if bool(Config.get_value("reduced_motion")) else LEAN_DAMPING, delta)
+	_lean = clampf(leaned.x, -LEAN_MAX * 1.4, LEAN_MAX * 1.4)
+	_lean_v = leaned.y
+	_rim.set_shader_parameter("lean", _lean)
 	var sx := (1.0 + _squash * 0.8) * turn
 	var sy := 1.0 - _squash
 	if _flat_t > 0.0:

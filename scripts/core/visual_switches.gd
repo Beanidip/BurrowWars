@@ -13,10 +13,11 @@ class_name VisualSwitches
 const LIST := [
 	["shadows", "Sun shadows"],
 	["terrain_detail", "Paper terrain detail (relief, sheets, corrugation)"],
-	["terrain_grid", "Corner shading and fold lines"],
+	["terrain_grid", "Corner shading, fold lines and inked cut edges"],
 	["far", "Long draw distance (off: 85 blocks)"],
 	["backdrop", "Backdrop rings and trees"],
-	["flowers", "Paper flowers and grass tufts"],
+	["flowers", "Paper flowers and grass tufts (and their sway)"],
+	["motes", "Paper motes drifting in the air"],
 	["clouds", "Clouds and team banners"],
 	["sky", "Painted sky (off: flat colour)"],
 	["water", "Paper water and lava (off: smooth)"],

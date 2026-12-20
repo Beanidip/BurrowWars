@@ -24,6 +24,8 @@ uniform float fill = 0.07;                    // soft fill light: warm from belo
 uniform vec3 bounce_color = vec3(0.95, 0.72, 0.50);
 uniform vec3 sky_fill = vec3(0.62, 0.74, 0.98);
 uniform float saturation = 1.22;
+uniform float ink = 0.55;                     // the inked cut edge: how dark (0: none)
+uniform float ink_width = 0.03;               // its width near the camera (blocks)
 
 const vec3 KRAFT = vec3(1.62, 1.74, 1.66);   // the dirt colour -> a tan kraft board (as on High)
 
@@ -54,12 +56,35 @@ vec3 belt_ink(vec3 col, vec3 wp, int code, bool is_top) {
 	return mix(col, vec3(0.14, 0.11, 0.08), m * 0.85);
 }
 
+// The inked cut edge (docs/TECH_AUDIT.md item 5): a thin warm-dark line
+// where a block's face meets open air beside it (the open-beside bits baked
+// into UV2.y, ChunkMesher._face_key), the way a papercraft model's cut
+// edges read against what is behind them. Never between two flush blocks,
+// so merged faces don't turn into a grid. At least about a pixel wide, so
+// far hills keep their outline; a little fainter far off.
+float ink_edge(vec3 wp, vec3 n, float nb, float dist) {
+	int bits = int(nb + 0.5);
+	bool side = abs(n.y) < 0.5;
+	vec3 loc = wp - floor(wp - n * 0.01);
+	vec2 p = side ? vec2(abs(n.x) > 0.5 ? loc.z : loc.x, loc.y) : loc.xz;
+	vec2 fw = fwidth(p);
+	float el = float((bits >> 1) & 1), er = float((bits >> 2) & 1);
+	float ed = float((bits >> 3) & 1), eu = float((bits >> 4) & 1);
+	float dx = min(mix(9.0, p.x, el), mix(9.0, 1.0 - p.x, er));
+	float dy = min(mix(9.0, p.y, ed), mix(9.0, 1.0 - p.y, eu));
+	float wx = max(ink_width, fw.x * 1.1);
+	float wy = max(ink_width, fw.y * 1.1);
+	float m = max(1.0 - smoothstep(wx, wx + fw.x, dx), 1.0 - smoothstep(wy, wy + fw.y, dy));
+	return m * ink * mix(1.0, 0.6, smoothstep(30.0, 120.0, dist));
+}
+
 void fragment() {
 	int code = int(UV.x + 0.5);
 	int flags = int(UV.y + 0.5);
 	vec3 col = COLOR.rgb;
 	vec3 cell = floor(world_pos - world_n * 0.01);
 	bool side = abs(world_n.y) < 0.5;
+	float edge = ink_edge(world_pos, world_n, UV2.y, length(world_pos - CAMERA_POSITION_WORLD));   // (before any branch: fwidth)
 	if (code >= 21 && code <= 24) {
 		col = belt_ink(col, world_pos, code, world_n.y > 0.5);
 		code = 0;
@@ -90,6 +115,9 @@ void fragment() {
 		emit = col * 0.18;
 	}
 	col *= UV2.x > 0.0 ? UV2.x : 1.0;   // the corner shading baked into the mesh (ChunkMesher._face_key)
+	if (code != LAVA && code != CRYSTAL) {
+		col = mix(col, col * 0.32 + vec3(0.02, 0.015, 0.01), edge);
+	}
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 	emit += col * mix(bounce_color, sky_fill, normalize(world_n).y * 0.5 + 0.5) * fill;
 	ALBEDO = col;

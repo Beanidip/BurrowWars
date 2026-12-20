@@ -34,6 +34,22 @@ func _ready() -> void:
 	_music.bus = "Music"
 	add_child(_music)
 	_music.finished.connect(_on_music_finished)
+	get_tree().node_added.connect(_on_node_added)
+
+
+const UI_CLICK_DB := -12.0   # a pressed button's paper click (ui_click), soft
+
+
+func _on_node_added(n: Node) -> void:
+	## Every button, menu or HUD, clicks like a flicked index card when
+	## pressed (the menus were silent). A button with the meta "no_click"
+	## stays quiet.
+	if n is BaseButton and not n.has_meta("no_click"):
+		(n as BaseButton).pressed.connect(_ui_click)
+
+
+func _ui_click() -> void:
+	play("ui_click", UI_CLICK_DB, 1.0, 0.05)
 
 
 func _exit_tree() -> void:

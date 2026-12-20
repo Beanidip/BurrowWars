@@ -155,6 +155,7 @@ var magnet_fired := false         # this step started a magnet pull (Match tugs 
 var dashed := false               # this step started a dash
 var jumped := false               # this step left the ground (jump, double jump, leap out of water)
 var double_jumped := false        # this step was a double jump (Mechanical Menagerie: shakes off Clampers)
+var winded_tries := 0             # dash or double jump pressed with too little stamina (counts up; looks only: the HUD's "out of puff" nudge)
 # Mechanical Menagerie (MenagerieSystem): health against automatons, and Clampers clipped on
 var mm_hits := 0                   # Mechanical Menagerie: machine hits in the last MM_HIT_WINDOW s (4 = back to base)
 var mm_immune := 0.0                # ...seconds before another hit can land
@@ -557,6 +558,8 @@ func _step_motion(dt: float) -> void:
 				vel.y = minf(vel.y, -Config.SLAM_SPEED)
 				play_action("jump", 0.3)
 			else:
+				if jumps_left > 0 and stamina < Config.DOUBLE_JUMP_COST:
+					winded_tries += 1   # (no double jump: out of puff; looks only)
 				_jump_buf = Config.JUMP_BUFFER   # (nothing to do in the air: jump the moment we land)
 		_mantle(w, dt)
 		if slamming:
@@ -631,6 +634,8 @@ func _step_motion(dt: float) -> void:
 	var dash_cost := Config.DASH_CARRY_COST if carried > 0 or haul > 0.0 else Config.DASH_COST
 	if haul > 0.0 and haul_tired:
 		stamina = 0.0   # (Capture the Cheese stalemate: a wheel carrier can't dash)
+	if dash_pressed and dash_cd <= 0.0 and stamina < dash_cost:
+		winded_tries += 1   # (no dash: out of puff; looks only, changes nothing below)
 	if dash_pressed and dash_cd <= 0.0 and stamina >= dash_cost:
 		var dir := w.normalized() if w.length() > 0.1 else Vector3(-sin(yaw), 0, -cos(yaw))
 		# hauling cheese: a weaker burst the more you carry, and it costs more

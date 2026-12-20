@@ -20,7 +20,7 @@ const FAST: Array[String] = [
 	"respawn_conserves_cheese", "dig_durability_and_rate", "painted_blocks", "water_flows", "lava_flows",
 	"chisel_rules", "pantograph", "stone_and_obsidian",
 	# pathing
-	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
+	"bot_crosses_trench", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -61,6 +61,7 @@ func _ready() -> void:
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
 		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
+		"papercraft_air_and_flowers",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -19949,4 +19950,287 @@ func test_rulez_panel() -> void:
 	menu.free()
 	Config.set_value("rulez", keep_rulez)
 	Config.set_value("rulez_saved", keep_saved)
+
+
+
+func test_papercraft_air_and_flowers() -> void:
+	## The tech-audit papercraft pass (docs/TECH_AUDIT.md). All looks only:
+	## nothing here reads or writes a rat's state, the match or the network.
+	# the flowers and tufts sway and are brushed aside by the nearest rats
+	var tex: Texture2D = load("res://assets/props/flower_0.png")
+	var sm := PaperProps.sway_material(tex)
+	check(sm.shader != null and sm.shader.resource_path.ends_with("paper_flower.gdshader"), "flowers and tufts draw with the swaying card shader")
+	check(PaperProps.sway_material(tex) == sm, "one material per flower texture, shared by its whole batch")
+	check(is_equal_approx(float(sm.get_shader_parameter("step_fps")), Config.VFX_STEP_FPS), "the breeze moves on the stepped clock")
+	var batch := PaperProps.card_batch(tex, true, true, 3, true)
+	check(batch.material_override == sm and batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "a flower batch is one swaying draw with no shadow")
+	var tree_card := PaperProps.card_batch(tex, false, false, 2)
+	check(tree_card.material_override is StandardMaterial3D, "backdrop cards stay still")
+	batch.free()
+	tree_card.free()
+	var rats: Array = []
+	for i in 12:
+		var n := Node3D.new()
+		n.position = Vector3(float(i) * 2.0, 0, 0)
+		rats.append(n)
+	var hidden := Node3D.new()
+	hidden.visible = false
+	rats.append(hidden)
+	var p := PaperProps.pushers_for(rats, Vector3.ZERO)
+	check(p.size() == PaperProps.PUSHERS, "always %d pusher slots" % PaperProps.PUSHERS)
+	check(p[0] == Vector4(0, 0, 0, 1) and p[1] == Vector4(2, 0, 0, 1), "nearest rats first, feet and an in-use flag")
+	var used := 0
+	for v: Vector4 in p:
+		used += int(v.w)
+	check(used == PaperProps.PUSHERS, "no more rats than slots")
+	var far := PaperProps.pushers_for(rats, Vector3(500, 0, 0))
+	check(far[0].w == 0.0, "rats far from the camera bend nothing")
+	check(PaperProps.pushers_for([], Vector3.ZERO)[0] == Vector4.ZERO, "no rats: every slot empty")
+	for n: Node3D in rats:
+		n.free()
+	# paper motes: none on Potato, none with Reduced motion or the switch off
+	var keep_g: Variant = Config.get_value("graphics")
+	var keep_rm: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", false)
+	for level: String in Graphics.PROFILES:
+		Config.set_value("graphics", level)
+		var want := PaperMotes.wanted()
+		check((want == 0) == (level == "low"), "%s: %d paper motes" % [level, want])
+	Config.set_value("graphics", "high")
+	var motes := PaperMotes.new()
+	check(motes.visible and motes.multimesh != null and motes.multimesh.instance_count == Graphics.motes(), "the motes fill one MultiMesh")
+	check(motes.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "motes cast no shadow")
+	var seeds_ok := true
+	for i in motes.multimesh.instance_count:
+		var o := motes.multimesh.get_instance_transform(i).origin
+		if o.x < 0.0 or o.x > 1.0 or o.y < 0.0 or o.y > 1.0 or o.z < 0.0 or o.z > 1.0:
+			seeds_ok = false
+	check(seeds_ok, "each mote's origin is only its seed (0-1): the shader places it round the camera")
+	Config.set_value("reduced_motion", true)
+	motes.apply()
+	check(not motes.visible and motes.multimesh == null, "Reduced motion hides the motes")
+	Config.set_value("reduced_motion", false)
+	VisualSwitches.set_on("motes", false)
+	motes.apply()
+	check(not motes.visible, "so does the motes visual switch")
+	VisualSwitches.set_on("motes", true)
+	motes.apply()
+	check(motes.visible, "and they come back")
+	motes.free()
+	Config.set_value("graphics", keep_g)
+	Config.set_value("reduced_motion", keep_rm)
+	# comic bursts and TNT smoke come from small pools: a chain reaction allocates nothing
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var mv := MatchView.new()
+	mv.m = m
+	add_child(mv)
+	mv.listener = arena_rat(m, 0, "digger")
+	var at := mv.listener.position
+	var count := func(cls: String) -> int:
+		return mv.get_children().filter(func(n: Node) -> bool: return n.is_class(cls)).size()
+	var sprites_before: int = count.call("Sprite3D")
+	var smoke_before: int = count.call("CPUParticles3D")
+	for i in 30:
+		mv.comic_burst(at, 2.0)
+		mv._smoke(at, 1.0)
+	check(count.call("Sprite3D") - sprites_before <= MatchView.COMIC_POOL, "30 comic bursts reuse at most %d sprites" % MatchView.COMIC_POOL)
+	check(count.call("CPUParticles3D") - smoke_before <= MatchView.SMOKE_POOL, "30 smoke puffs reuse at most %d emitters" % MatchView.SMOKE_POOL)
+	remove_child(mv)
+	mv.free()
+	end(m)
+	# round two: inked cut edges on Lite and Smooth, warmer shade, breathing rat cards
+	for path: String in ["res://assets/shaders/terrain_lite.gdshader", "res://assets/shaders/terrain_smooth.gdshader"]:
+		var names: Array = (load(path) as Shader).get_shader_uniform_list().map(func(u: Dictionary) -> String: return String(u["name"]))
+		check(names.has("ink") and names.has("ink_width"), "%s draws the inked cut edge" % path.get_file())
+	var sun := DirectionalLight3D.new()
+	var keep_g2: Variant = Config.get_value("graphics")
+	Config.set_value("graphics", "high")
+	Graphics.apply_sun(sun)
+	check(is_equal_approx(sun.shadow_opacity, Graphics.SHADOW_OPACITY) and Graphics.SHADOW_OPACITY < 0.86, "sun shadows are a little softer, so the warm shade shows")
+	Config.set_value("graphics", "low")
+	Graphics.apply_sun(sun)
+	check(sun.shadow_opacity == 0.0, "and still off on Potato")
+	Config.set_value("graphics", keep_g2)
+	sun.free()
+	var keep_rm2: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", false)
+	check(RatSprite.breathe_amount() > 0.0 and RatSprite.breathe_amount() <= 0.03, "rat cards breathe, gently")
+	Config.set_value("reduced_motion", true)
+	check(RatSprite.breathe_amount() == 0.0, "not with Reduced motion")
+	Config.set_value("reduced_motion", keep_rm2)
+	# round three: paw-pat footsteps (sound only, reads rats, never writes them)
+	var fm := new_match()
+	flat_arena(fm, ARENA, 8)
+	var me := arena_rat(fm, 0, "digger")
+	var near_rat := arena_rat(fm, 1, "digger", Vector3(2, 0, 0))
+	var far_rat := arena_rat(fm, 1, "digger", Vector3(6, 0, 0))
+	var third := arena_rat(fm, 0, "digger", Vector3(4, 0, 0))
+	var fs := Footsteps.new()
+	var under := func(_p: Vector3) -> int: return Blocks.GRASS
+	var rats4: Array = [me, near_rat, far_rat, third]
+	for r: Rat in rats4:
+		r.on_floor = true
+	fs.step(rats4, me, 1.0 / 60.0, under)   # (first sight: remembers where everyone is)
+	var heard: Array = []
+	var steppers := {}
+	for i in 60:   # one second at 6 blocks a second
+		for r: Rat in rats4:
+			r.position.x += 0.1
+		var now_steps := fs.step(rats4, me, 1.0 / 60.0, under)
+		for st: Array in now_steps:
+			steppers[roundi(float(st[1].x) - me.position.x)] = true   # (0: you, 2, 4 or 6 blocks ahead: the others)
+		heard.append_array(now_steps)
+	var mine := heard.filter(func(st: Array) -> bool: return st[1].distance_to(me.position) < 0.5 or is_equal_approx(float(st[2]), Footsteps.OWN_GAIN))
+	check(mine.size() >= 5 and mine.size() <= 8, "walking 6 blocks makes a step every %.1f blocks (%d)" % [Footsteps.STRIDE, mine.size()])
+	check(heard.all(func(st: Array) -> bool: return String(st[0]).begins_with("step_soft_")), "grass is a soft pat")
+	check(steppers.size() == 1 + Footsteps.OTHERS and not steppers.has(6), "only you and the %d nearest others step (%d)" % [Footsteps.OTHERS, steppers.size()])
+	check(is_equal_approx(float(mine[0][2]), Footsteps.OWN_GAIN), "your own paws are quiet")
+	var quiet := 0
+	for i in 60:
+		heard = fs.step(rats4, me, 1.0 / 60.0, under)   # (standing still)
+		quiet += heard.size()
+	check(quiet == 0, "standing still makes no steps")
+	me.on_floor = false
+	var air := 0
+	for i in 30:
+		me.position.x += 0.1
+		air += fs.step([me], me, 1.0 / 60.0, under).size()
+	check(air == 0, "nor does running through the air")
+	me.on_floor = true
+	me.position.x += 20.0
+	check(fs.step([me], me, 1.0 / 60.0, under).is_empty(), "nor a teleport")
+	check(Footsteps.surface(Blocks.STONE) == "hard" and Footsteps.surface(Blocks.BASE_BLUE) == "hard" and Footsteps.surface(Blocks.DIRT) == "soft", "stone and bases tap, dirt pats")
+	for kind: String in ["soft", "hard"]:
+		for n in Footsteps.VARIANTS:
+			check(ResourceLoader.exists("res://assets/sfx/step_%s_%d.wav" % [kind, n + 1]), "step_%s_%d is there" % [kind, n + 1])
+	for r: Rat in rats4:
+		check(r.on_floor or r == me, "footsteps never change a rat")
+	end(fm)
+	# every pressed button clicks like a flicked index card
+	var b := Button.new()
+	add_child(b)
+	check(b.pressed.is_connected(Sfx._ui_click), "a new button clicks when pressed")
+	var quiet_b := Button.new()
+	quiet_b.set_meta("no_click", true)
+	add_child(quiet_b)
+	check(not quiet_b.pressed.is_connected(Sfx._ui_click), "unless it asks not to")
+	check(ResourceLoader.exists("res://assets/sfx/ui_click.wav"), "ui_click is there")
+	b.free()
+	quiet_b.free()
+	# round four: rat cards lean into a run across the screen
+	var keep_rm4: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", false)
+	var right := Vector3(1, 0, 0)
+	check(is_equal_approx(RatSprite.lean_for(Vector3(Config.BASE_SPEED, 0, 0), right), RatSprite.LEAN_MAX), "a full-speed run to screen right leans the card fully right")
+	check(is_equal_approx(RatSprite.lean_for(Vector3(-Config.BASE_SPEED * 3.0, 0, 0), right), -RatSprite.LEAN_MAX), "never past the full lean, either way")
+	check(is_zero_approx(RatSprite.lean_for(Vector3(0, -9, Config.BASE_SPEED), right)), "running toward the camera, or falling, doesn't lean it")
+	var lx := RatSprite.LEAN_MAX
+	var lv := 0.0
+	var past := 0.0
+	for i in 90:   # the rat stops: the card wobbles back upright
+		var st := Juice.spring(lx, lv, 0.0, RatSprite.LEAN_HZ, RatSprite.LEAN_DAMPING, 1.0 / 60.0)
+		lx = st.x
+		lv = st.y
+		past = minf(past, lx)
+	check(past < -0.005 and absf(lx) < 0.01, "and on a stop it wobbles back past upright once, then settles (%.3f)" % past)
+	Config.set_value("reduced_motion", true)
+	check(RatSprite.lean_for(Vector3(Config.BASE_SPEED, 0, 0), right) == 0.0, "no lean with Reduced motion")
+	Config.set_value("reduced_motion", keep_rm4)
+	# round five: out of puff. A dash pressed with no stamina is counted (looks
+	# only) and changes nothing else: the stamina refills exactly as if unpressed
+	var wm := new_match()
+	flat_arena(wm, ARENA, 8)
+	var tired := arena_rat(wm, 0, "digger")
+	var calm := arena_rat(wm, 1, "digger", Vector3(3, 0, 0))
+	run(wm, 0.5)
+	tired.stamina = 0.0
+	calm.stamina = 0.0
+	tired.dash_cd = 0.0
+	tired.dash_pressed = true
+	run(wm, 1.0 / 60.0)
+	check(tired.winded_tries == 1, "a dash with no stamina counts as out of puff")
+	check(not tired.dashed and tired.dash_t <= 0.0, "and doesn't dash")
+	check(is_equal_approx(tired.stamina, calm.stamina), "stamina refills just as it would have (%.3f vs %.3f)" % [tired.stamina, calm.stamina])
+	tired.stamina = tired.max_stamina()
+	tired.dash_cd = 0.0
+	tired.dash_pressed = true
+	run(wm, 1.0 / 60.0)
+	check(tired.winded_tries == 1, "a dash with stamina isn't")
+	end(wm)
+	var bar := StaminaBar.new()
+	add_child(bar)
+	var keep_rm5: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", false)
+	bar.update(10.0, 10.0, false, 5.0)
+	check(bar.alpha == 0.0, "a full stamina bar is hidden")
+	bar.nudge()
+	check(bar.alpha == 1.0, "out of puff shows it at once")
+	bar.update(10.0, 10.0, false, 0.05)
+	check(absf(bar.nudge_offset()) > 0.0 and absf(bar.nudge_offset()) <= StaminaBar.NUDGE_PX, "and shakes it a little (%.1f px)" % bar.nudge_offset())
+	Config.set_value("reduced_motion", true)
+	check(bar.nudge_offset() == 0.0, "no shake with Reduced motion")
+	Config.set_value("reduced_motion", keep_rm5)
+	bar.update(10.0, 10.0, false, 1.0)
+	check(bar.nudge_offset() == 0.0, "the shake dies away")
+	bar.free()
+	check(ResourceLoader.exists("res://assets/sfx/stamina_empty.wav"), "stamina_empty is there")
+	# round six: loose cheese lands with a plop and a squash
+	var cl := CheeseLanding.new()
+	var plops := 0
+	var y := 5.0
+	cl.note(7, Vector3(0, y, 0), false)
+	while y > 1.0:   # falls four blocks, a snapshot at a time
+		y = maxf(1.0, y - 0.5)
+		if cl.note(7, Vector3(0, y, 0), y <= 1.0):
+			plops += 1
+	check(plops == 1, "a fall onto the ground is one landing")
+	for i in 20:
+		if cl.note(7, Vector3(0, 1.0, 0), true):
+			plops += 1
+	check(plops == 1, "sitting on the ground lands no more")
+	check(cl.squash(7, 0.0).y < 1.0, "it lands squashed flat")
+	var tall := false
+	var sc := Vector3.ONE
+	for i in 30:
+		sc = cl.squash(7, 1.0 / 60.0)
+		tall = tall or sc.y > 1.0
+	check(tall and sc == Vector3.ONE, "bounces a little tall once, then is round again")
+	cl.note(8, Vector3(0, 1.2, 0), false)
+	check(not cl.note(8, Vector3(0, 1.0, 0), true), "a small hop doesn't plop")
+	cl.note(9, Vector3(0, 3.0, 0), false)
+	cl.note(9, Vector3(0, 2.0, 0), false)
+	cl.note(9, Vector3(0, 2.6, 0), false)   # (a spring throws it up again)
+	check(not cl.note(9, Vector3(0, 2.4, 0), true), "a fall counts from where it last rose")
+	var keep_rm6: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", true)
+	cl.note(10, Vector3(0, 3.0, 0), false)
+	cl.note(10, Vector3(0, 1.0, 0), true)
+	check(cl.squash(10, 1.0 / 60.0) == Vector3.ONE, "no squash with Reduced motion (the plop stays)")
+	Config.set_value("reduced_motion", keep_rm6)
+	check(ResourceLoader.exists("res://assets/sfx/cheese_drop.wav"), "cheese_drop is there")
+	# round seven: a desk-bell ding when a real match starts
+	var bm := new_match()
+	check(GameSession.start_bell_wanted({}, bm), "a real match starts with the bell")
+	check(not GameSession.start_bell_wanted({"tutorial": true}, bm) and not GameSession.start_bell_wanted({"bench": true}, bm), "not the tutorial or a benchmark")
+	bm.free_mode = true
+	check(not GameSession.start_bell_wanted({}, bm), "not Free Build")
+	bm.free_mode = false
+	bm.lobby = true
+	check(not GameSession.start_bell_wanted({}, bm), "not the lobby playground")
+	bm.lobby = false
+	end(bm)
+	# round eight: the ambience bed
+	check(Ambience.depth_mix(-3.0) == 0.0 and Ambience.depth_mix(Ambience.DEPTH_FULL) == 1.0 and Ambience.depth_mix(99.0) == 1.0, "open air is all breeze, deep down all cave")
+	var g0 := Ambience.gains(0.0)
+	var g1 := Ambience.gains(1.0)
+	var gh := Ambience.gains(0.5)
+	check(is_equal_approx(g0.x, Ambience.SURFACE_DB) and g0.y <= Ambience.SILENT_DB, "in the open: the breeze, no cave")
+	check(g1.x <= Ambience.SILENT_DB and is_equal_approx(g1.y, Ambience.CAVE_DB), "underground: the cave, no breeze")
+	check(gh.x < Ambience.SURFACE_DB and gh.y < Ambience.CAVE_DB and gh.x > Ambience.SURFACE_DB - 4.0, "half way: both, a little under full (equal power)")
+	check(Ambience.SURFACE_DB <= -18.0 and Ambience.CAVE_DB <= -18.0, "a bed, not a feature: quiet")
+	for amb_name: String in ["amb_surface", "amb_cave"]:
+		var st := Ambience.looping("res://assets/sfx/%s.wav" % amb_name)
+		check(st is AudioStreamWAV and (st as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD and (st as AudioStreamWAV).loop_end > 0, "%s loops end to start" % amb_name)
+		check((load("res://assets/sfx/%s.wav" % amb_name) as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED, "(the cached one isn't changed)")
 

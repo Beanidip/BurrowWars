@@ -27,16 +27,18 @@ class_name Graphics
 ## slider can only lower it), "far" 85 with depth fog closing in from 50, no
 ## paper backdrop, flat "blobs" under rats and machines instead of sun shadows,
 ## and "remesh_batch" 4 / "remesh_place" 2 chunks a frame.
+## "motes": paper motes drifting in the air round the camera (PaperMotes;
+## 96 / 72 / 72 / 0: Potato has none).
 ## "terrain_far": how far terrain chunks draw (165 blocks; Potato 85). The
 ## camera's far plane ("far") stays 340 on the other levels so the paper
 ## backdrop rings (up to 178 from the middle) and the sea still reach the
 ## horizon; only the terrain stops at 165 (where the haze is already thick).
 
 const PROFILES := {
-	"high": {"look": "paper", "shadows": 2, "shadow_dist": 48.0, "shadow_map": 2048, "detail": 1.0, "near_grid": 38.0, "props": true, "model_range": 70.0, "eye_lights": 8, "crystal_lights": 6, "tilt_taps": 9, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
-	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
-	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12},
-	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0, "crystal_lights": 0, "tilt_taps": 0, "fx": 0.25, "trails": false, "render_scale": 0.75, "far": 85.0, "terrain_far": 85.0, "backdrop": false, "blobs": true, "remesh_batch": 4, "remesh_place": 2},
+	"high": {"look": "paper", "shadows": 2, "shadow_dist": 48.0, "shadow_map": 2048, "detail": 1.0, "near_grid": 38.0, "props": true, "model_range": 70.0, "eye_lights": 8, "crystal_lights": 6, "tilt_taps": 9, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12, "motes": 96},
+	"lite": {"look": "lite", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12, "motes": 72},
+	"medium": {"look": "smooth", "shadows": 1, "shadow_dist": 40.0, "shadow_map": 2048, "detail": 0.0, "near_grid": 0.0, "props": true, "model_range": 55.0, "eye_lights": 4, "crystal_lights": 4, "tilt_taps": 5, "fx": 1.0, "trails": true, "render_scale": 1.0, "far": 340.0, "terrain_far": 165.0, "backdrop": true, "blobs": false, "remesh_batch": 12, "remesh_place": 12, "motes": 72},
+	"low": {"look": "smooth", "shadows": 0, "shadow_dist": 0.0, "shadow_map": 1024, "detail": 0.0, "near_grid": 0.0, "props": false, "model_range": 40.0, "eye_lights": 0, "crystal_lights": 0, "tilt_taps": 0, "fx": 0.25, "trails": false, "render_scale": 0.75, "far": 85.0, "terrain_far": 85.0, "backdrop": false, "blobs": true, "remesh_batch": 4, "remesh_place": 2, "motes": 0},
 }
 
 
@@ -85,8 +87,15 @@ static func apply_fog(e: Environment) -> void:
 		e.ambient_light_energy = AMBIENT
 
 
+const INK := 0.55            # Lite and Smooth terrain: how dark the inked cut edge is (terrain_lite / terrain_smooth "ink")
+const SHADOW_OPACITY := 0.8   # the sun shadow: soft enough that the warm shade shows through (was 0.86)
 const AMBIENT := 0.46
 const POTATO_AMBIENT := 0.56
+
+
+static func motes() -> int:
+	## How many paper motes drift round the camera (0: none).
+	return int(profile().get("motes", 0))
 
 
 static func trails() -> bool:
@@ -110,7 +119,7 @@ static func apply_sun(sun: DirectionalLight3D) -> void:
 	# then lights distant terrain dimmer, so GameSession.apply_graphics lifts
 	# the ambient light a little on Potato to keep the look bright.
 	sun.shadow_enabled = on   # Potato: no shadow pass at all (the blob shadows stand in)
-	sun.shadow_opacity = 0.86 if on else 0.0
+	sun.shadow_opacity = SHADOW_OPACITY if on else 0.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if int(p["shadows"]) >= 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = float(p["shadow_dist"]) if on else 2.0
 	# no shadow acne: the terrain has real normals now, so the shadow lookup

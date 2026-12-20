@@ -16,6 +16,9 @@ const SIZE := Vector2(280, 14)
 var frac := 1.0       # stamina left, 0..1
 var boost := false
 var alpha := 0.0      # what's drawn (faded)
+var _nudge_t := 0.0   # "out of puff": seconds left of the shake (nudge)
+const NUDGE_TIME := 0.32
+const NUDGE_PX := 5.0
 
 
 func _init() -> void:
@@ -30,6 +33,11 @@ func update(stamina: float, max_stamina: float, p_boost: bool, dt: float) -> voi
 	var target := 0.0 if f >= 0.999 else 1.0
 	# fading out is gentle (STAMINA_FADE_S), fading in is near instant
 	var rate := 1.0 / maxf(Config.STAMINA_FADE_S, 0.01) if target < alpha else 12.0
+	if _nudge_t > 0.0:
+		_nudge_t = maxf(0.0, _nudge_t - dt)
+		target = 1.0
+		alpha = 1.0
+		queue_redraw()
 	alpha = move_toward(alpha, target, rate * dt)
 	modulate.a = alpha
 	if not is_equal_approx(f, frac) or p_boost != boost:
@@ -38,7 +46,27 @@ func update(stamina: float, max_stamina: float, p_boost: bool, dt: float) -> voi
 		queue_redraw()
 
 
+func nudge() -> void:
+	## Out of puff (a dash or double jump pressed with too little stamina):
+	## the bar shows at once and gives a short side-to-side shake that dies
+	## away, like a tapped card. Motion only, no flashing; Reduced motion
+	## shows it without the shake.
+	_nudge_t = NUDGE_TIME
+	alpha = 1.0
+	modulate.a = 1.0
+	queue_redraw()
+
+
+func nudge_offset() -> float:
+	## How far the bar is shaken sideways now (pixels).
+	if _nudge_t <= 0.0 or bool(Config.get_value("reduced_motion")):
+		return 0.0
+	var k := _nudge_t / NUDGE_TIME   # 1 -> 0
+	return sin((1.0 - k) * TAU * 3.0) * NUDGE_PX * k
+
+
 func _draw() -> void:
+	draw_set_transform(Vector2(nudge_offset(), 0.0))
 	var r := Rect2(Vector2.ZERO, size)
 	var rad := size.y * 0.5
 	# a soft shadow, the groove, then the fill from the left

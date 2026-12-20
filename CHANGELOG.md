@@ -1,5 +1,57 @@
 # Changelog
 
+## Unreleased - Papercraft air and flowers, from the tech audit (branch `claude/project-thread-7l7gnx`, 2026-12-20)
+
+Looks only, your own screen: nothing here changes a rat, the match or what is sent online.
+The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.md`.
+
+- **Flowers and grass tufts sway and get brushed aside.** The felt flowers and paper tufts nod in
+  a breeze that moves on the stepped 12 fps clock, and bend away as a rat runs through them
+  (`paper_flower.gdshader`, `PaperProps.sway_material` / `pushers_for`). Same draw calls as
+  before; Potato has no flowers.
+- **Paper motes.** Tiny flecks of cream paper, kraft and card drift and tumble in the air round
+  the camera and catch the sun (`PaperMotes`, `paper_motes.gdshader`): one draw call, no work a
+  frame. 96 on Papercraft, 72 on Lite and Smooth, none on Potato. Reduced motion hides them, and
+  so does the new `motes` visual switch (Shift+F3).
+- **Comic bursts and TNT smoke come from small pools** (`MatchView.COMIC_POOL` 8,
+  `SMOKE_POOL` 6), so a TNT chain no longer makes and frees a sprite and an emitter per blast.
+- **Inked cut edges on Lite, Smooth and Potato terrain.** A thin warm-dark line where a block's
+  face meets open air beside it, never between flush blocks, so hills and steps read as cut card
+  at any distance (`terrain_lite` / `terrain_smooth` `ink_edge`, `Graphics.INK`). The
+  `terrain_grid` visual switch turns it off.
+- **Warmer shade.** Shade leans warm lavender instead of cool (ambient 0.76, 0.70, 0.84) and the
+  sun shadow is a little softer (`Graphics.SHADOW_OPACITY` 0.8, was 0.86), so a shadow on a
+  team-blue floor no longer reads as near-black navy.
+- **Rat cards breathe.** A slow 1.8% swell about the card's bottom edge, each rat on its own
+  phase, like a paper puppet (`rat_rim.gdshader` `breathe`, `RatSprite.BREATHE`). None with
+  Reduced motion.
+- **Paw pats.** Rats walking and running make tiny footsteps: a soft papery pat on grass, felt
+  and dirt, a dry tap on stone, wood and the bases (`Footsteps`, `step_soft_1..3`,
+  `step_hard_1..3`). Your own rat and the two nearest others within 12 blocks; quiet.
+- **Buttons click.** Every button pressed, in the menus and the HUD, clicks like a flicked index
+  card (`ui_click`, hooked in `Sfx`); the menus were silent.
+- **Rats lean into a run.** Running across your screen, a rat's card leans the way it is going,
+  and wobbles back upright when it stops, like a paper puppet on a stick (`RatSprite.lean_for`,
+  rat_rim `lean`). None with Reduced motion.
+- **Machines, tools and pickups get the warm colour lift** the terrain already had
+  (`saturation` 1.12 in `paper_card`, `card_lite`, `card_smooth`).
+- **Out of puff.** Pressing dash or double jump with too little stamina used to do nothing at
+  all. Now the stamina bar pops up with a short side-to-side shake (no shake with Reduced motion)
+  and your rat gives a small huff (`stamina_empty`), at most once every 0.35 s. Looks and sound
+  only: `Rat.winded_tries` counts the presses and changes nothing else.
+- **Cheese lands with a plop.** Loose cheese that falls at least 0.4 blocks (knocked out of
+  someone's paws, thrown, dropped) lands with a soft rubbery PLOP and a squash that bounces back
+  round (`CheeseLanding`, `cheese_drop`). Judged from positions, so clients get it too; no squash
+  with Reduced motion.
+- **A bell starts the match.** As the loading cover lifts on a real match (not the lobby
+  playground, Free Build or the tutorial), one desk-bell ding says go
+  (`GameSession.start_bell_wanted`).
+- **An ambience bed.** A soft breeze with the odd paper-leaf rustle in the open, and a low
+  hollow tone with slow echoing drips underground, crossfaded over a block or four of depth
+  (`Ambience`, `amb_surface` / `amb_cave`, 8 s seamless loops). Very quiet: -24 / -22 dB on the
+  SFX bus.
+- Test: `papercraft_air_and_flowers` (in the FAST list).
+
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
 
 - Loose cheese of every kind (plain and Moon) no longer slides on ordinary ground: thrown, off

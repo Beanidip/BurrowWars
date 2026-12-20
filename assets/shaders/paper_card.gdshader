@@ -19,6 +19,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform int kind = -1;
 uniform float rim = 1.0;          // 1 on BoxMesh (its UVs are a 3x2 grid of faces), 0 otherwise
+uniform float saturation = 1.12;     // the warm colour lift, as the terrain gets (docs/TECH_AUDIT.md quick win 1; keep at or below 1.22)
 uniform float grain = 1.0;        // fibre size: higher is finer (small models)
 
 varying vec3 lp;
@@ -111,7 +112,7 @@ void fragment() {
 	}
 
 	NORMAL = n;
-	ALBEDO = col;
+	ALBEDO = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
