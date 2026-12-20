@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Bots drop down one-block shafts (branch `claude/project-thread-1j2uh8`, 2026-12-20)
+
+- A bot heading straight down (to cheese at the bottom of a shaft) that stopped a little
+  off-centre counted as "over it" (within 0.45 of a block) but its body (radius 0.3) still rested
+  on the edge of the next block, so it never dropped in and waited for the stuck respawn,
+  leaving its cheese behind. It now drifts over the middle of the shaft and falls
+  (`BotBrain._centre_on`). This was the Starter Island Digger stall the bot soak printed as
+  `slow` (26.6 s at (82, 27, 117)); the soak now prints no `slow` line on any map. Test
+  `bot_drops_into_shaft`.
+
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
 
 - Loose cheese of every kind (plain and Moon) no longer slides on ordinary ground: thrown, off

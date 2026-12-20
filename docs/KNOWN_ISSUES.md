@@ -17,7 +17,7 @@ Checked against the code on 2026-12-16 (v2.4.0). None of these block finishing a
 | Two Sticky Hands can take turns on one rat | Face two hands at one shaft | Each hand has its own cooldown; untested whether a ring of hands can juggle a rat. |
 | Bots treat carved blocks as solid | Carve a low tunnel | They dig through rather than use it. |
 | Bots go the long way round their team's builds | Teammates built walls, traps or gizmos across the way | On purpose: bots never break, dig out or build over their teammates' work (`Match.bot_spares`), nor fill a hole a teammate dug unless they are stuck in it. The other team's bots show neither courtesy. |
-| A badly stuck bot respawns | Rare; after about 24 s without moving | It leaves its cheese where it stood. Seen every run of `tests/bot_soak.tscn` on Starter Island: a Digger bot waits 26.6 s at block (82, 27, 117), seeking cheese (printed as `slow`). |
+| A badly stuck bot respawns | Rare; after about 24 s without moving | It leaves its cheese where it stood. `tests/bot_soak.tscn` prints any wait over 15 s as `slow`; none on its three maps since the shaft-lip fix (2026-12-20). |
 | Machines are one block big | Place a crane | They read as toys rather than "heavy". Bigger footprints would need multi-cell transport. |
 | Pantograph copies building materials only | Copy a room with ladders | Gadgets are left out; the message says so. |
 | Chisel edits one microvoxel at a time | Carve a doorway | No brush sizes yet; big carvings are slow. |
