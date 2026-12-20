@@ -36,6 +36,9 @@ From the Phase 1 audit (feel, class identity, readability). No wire change: `Net
   Thrown and sprung cheese still stops where it lands. The Elbow and Pinwheel chalk stubs show the
   coast (`GizmoArcs.exit_reach`). Test `gizmo_exit_coast`; three tests that expected a dead stop at a
   belt's end now expect the coast.
+- **Abandoned Gizmos lines miss two conveyors, not one.** With the coast, a one-block gap filled
+  itself, so the three belt recipes that had one now have a two-block gap (`AbandonedGizmos.RECIPES`).
+  Seeded layouts with that modifier differ slightly.
 
 ## Unreleased - Papercraft air and flowers, from the tech audit (branch `claude/project-thread-7l7gnx`, 2026-12-20)
 

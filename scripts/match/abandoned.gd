@@ -29,17 +29,19 @@ const X_MAX := MapGenerator.HALF - 5   # (team 0's half, clear of the middle lin
 ## blows over. "grabber-back" faces back down the line. "start" is where a
 ## cheese goes in. test_abandoned_lines_work runs a cheese down every recipe,
 ## finished (it goes all the way) and as left (it stops at a gap).
+# A belt's gap is two blocks wide: cheese coasts about 1.3 blocks off a belt's end
+# (Config.CHEESE_COAST_GRIP), so a one-block gap would fill itself.
 const RECIPES := [
 	{"name": "belt to an angle spring", "len": 5, "start": 0,
-		"parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["aspring", 4, true]], "fill": [["conveyor", 3]]},
+		"parts": [["conveyor", 0], ["conveyor", 1], ["aspring", 4, true]], "fill": [["conveyor", 2], ["conveyor", 3]]},
 	{"name": "belt to a catapult", "len": 5, "start": 0,
 		"parts": [["conveyor", 0], ["conveyor", 1], ["catapult", 4, true]], "fill": [["conveyor", 2], ["conveyor", 3]]},
 	{"name": "belts waiting for a fan", "len": 6, "start": 1,
 		"parts": [["conveyor", 3], ["conveyor", 4], ["conveyor", 5]], "fill": [["fan", 0]]},
 	{"name": "belt to a grabber", "len": 7, "start": 0,
-		"parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["conveyor", 4], ["grabber-back", 6]], "fill": [["conveyor", 3]]},
+		"parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 4], ["grabber-back", 6]], "fill": [["conveyor", 2], ["conveyor", 3]]},
 	{"name": "long belt to an angle spring", "len": 7, "start": 0,
-		"parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["conveyor", 3], ["conveyor", 4], ["aspring", 6, true]], "fill": [["conveyor", 5]]},
+		"parts": [["conveyor", 0], ["conveyor", 1], ["conveyor", 2], ["conveyor", 3], ["aspring", 6, true]], "fill": [["conveyor", 4], ["conveyor", 5]]},
 ]
 const DIRS := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 

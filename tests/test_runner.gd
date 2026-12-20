@@ -21089,7 +21089,7 @@ func test_gizmo_exit_coast() -> void:
 	var m := new_match()
 	flat_arena(m, ARENA, 10)
 	var r := arena_rat(m, 0, "scout", Vector3(-4, 0, -4))
-	check(rube_place(m, r, "elbow", ARENA + Vector3i(0, -1, 0), Vector3(0, 0, 1)) == "" and Blocks.elbow_dir(m.world.get_cell(ARENA)) == Vector3i(0, 0, 1),
+	check(rube_place(m, r, "elbow", ARENA + Vector3i(0, -1, 0), Vector3(0, 0, 1)) == "" and Blocks.elbow_dir(m.world.get_cell(ARENA)) == Vector3(0, 0, 1),
 		"an Elbow on stone, turning cheese toward +Z")
 	r.position = Vector3(ARENA) + Vector3(-6.5, 0, -6.5)   # (out of the way: no paws to catch it)
 	m.world.set_block(ARENA + Vector3i(-2, 0, 0), Blocks.CONV_XP)

@@ -15,7 +15,8 @@ itself is a Claude Doc, "BurrowWars Phase 1 audit: top 5 fixes"):
 4. Own spring kick online (`Match.own_motion`) and a sound per ability (`MatchView.ABILITY_CUES`).
 5. Cheese coasts off belts, Elbows, Pinwheels and zip-lines (`Pickup.coast`, `Config.CHEESE_COAST_GRIP`).
 
-No wire change. New tests: `belt_feeds_catapult`, `launch_kick_on_replica`, `ability_cues`,
+Because cheese now coasts across a one-block gap, the Abandoned Gizmos modifier's belt lines miss two
+conveyors instead of one. No wire change. New tests: `belt_feeds_catapult`, `launch_kick_on_replica`, `ability_cues`,
 `gizmo_exit_coast` (all in FAST); `class_permissions`, `gizmo_style` and three belt-end checks were
 extended or updated. Details in `CHANGELOG.md`.
 
