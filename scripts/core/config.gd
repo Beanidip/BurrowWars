@@ -588,6 +588,7 @@ const DEFAULTS := {
 	"last_address": "",
 	"host_lobby": true,
 	"tutorial_done": false,
+	"tutorial_step": 0,              # Learn to Play: the step reached, picked up again next time (TutorialGuide.resume_step)
 }
 
 const WINDOW_MODES := ["windowed", "fullscreen", "exclusive"]

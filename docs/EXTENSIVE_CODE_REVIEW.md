@@ -393,7 +393,11 @@ Not covered: `abandoned.gd`, `meteors.gd`, `cat_attack.gd`, `dynamite.gd`, `Matc
 | MC-01 | An online player's Super Dig needs line of sight, as a normal dig does. |
 | GJ-04 | Fuse sparks swell instead of blinking faster than 1 Hz. |
 | UI-01 | The hand note's fade no longer fights the next note. |
-| UI-12 (part) | The tutorial Post-it steps aside for dialogs and the Results screen. The unfollowable last line and step saving are still open. |
+| UI-12 (part) | The tutorial Post-it steps aside for dialogs and the Results screen. |
+| UI-12 | (`claude/project-thread-s6d5k8`) The closing line is on Results with Main menu as its first button; the step is saved and resumed; the base is marked; Favorites named; a dropped cheese marked where it fell; tips after 40 s; keys refresh on a device change. Not done: a skip button, step time-outs. |
+| UI-02, UI-03 | (same branch) Toasts: minimum 1.5 s on screen, pinned opening lines, repeats count up, no ageing under a menu. |
+| UI-05, UI-08 | (same branch) Banners, countdown, glide hint, hit tear and hand note hide under dialogs; the hand note stacks above the Setup banner. |
+| UI-06, UI-07, UI-15 | (same branch) Bottom-left group has a fixed width (shield over the portrait, cheese pips fit `ID_W`, short clamp line); `_fit_side_panels` deleted, corner panels placed from the window size only; the 11 px labels are 12 px; dead HUD members removed; the Favorites key is early in the Workshop line. Smoke checks at 1280x720 and 1280x800. Not done: a long "+n held" can still end in "..." in the 40 px chit. |
 | HY-08 (part) | A test now fails if a class is missing from the wire format; the dedicated server's bot classes follow `ClassDefs.ORDER`. |
 | ART-01, ART-07 | All font licences are exported; `scrap_paper.png` has mipmaps. macOS preset version set to 2.4.1. |
 

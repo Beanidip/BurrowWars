@@ -222,7 +222,7 @@ func _show_home() -> void:
 	col.add_child(play)
 	UiKit.tape(play, Vector2(0.5, 0.0), Vector2(70, 22), 2.0)
 	UiKit.deco(play, "star_gold.png", Vector2(1.0, 0.0), Vector2(34, 33), 14.0, Vector2(-2, 2))
-	col.add_child(flagged(Icons.on_button(UiKit.button("Learn to Play", _start_tutorial, Vector2(320, 40)), "book"), "red"))
+	col.add_child(flagged(Icons.on_button(UiKit.button(tutorial_label(), _start_tutorial, Vector2(320, 40)), "book"), "red"))
 	col.add_child(flagged(Icons.on_button(UiKit.button("Play Online", _show_online, Vector2(320, 40)), "online"), "blue"))
 	var free_b := flagged(Icons.on_button(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 40)), "hammer"), "green")
 	col.add_child(free_b)
@@ -829,6 +829,12 @@ func _start_free() -> void:
 		s["net"] = "host"
 		s["port"] = Net.DEFAULT_PORT
 	start_requested.emit(s)
+
+
+static func tutorial_label() -> String:
+	## "Learn to Play", or where a half-done one picks up again.
+	var at := TutorialGuide.resume_step()
+	return "Learn to Play (step %d of %d)" % [at + 1, TutorialGuide.STEPS.size()] if at > 0 else "Learn to Play"
 
 
 func _start_tutorial() -> void:

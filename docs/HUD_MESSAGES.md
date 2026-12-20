@@ -10,7 +10,7 @@ There are three places text can show up, and each has its own rule:
 
 | Place | What goes there | Code |
 |---|---|---|
-| **Top-right sticky note** | Events the whole team (or everyone) can act on. Last 4 lines, each fades after a few seconds, plus one standing status line in some modes. | `Match.toast(text, team)` → `hud.gd` `_push_toast`; online the server sends each team only its own lines (`net_server.gd`) |
+| **Top-right sticky note** | Events the whole team (or everyone) can act on. Last 4 lines, each fades after a few seconds (none is pushed off before 1.5 s: a fifth waits its turn; a repeat counts up "(x2)"; the match's opening lines stay longest; lines don't age under a menu), plus one standing status line in some modes. | `Match.toast(text, team)` → `hud.gd` `_push_toast`; online the server sends each team only its own lines (`net_server.gd`) |
 | **Hand note** (under the crosshair) | Things only you need to know: a refusal, a warning about your own rat, a pause-menu result. | `Match.tell(rat, text)` → `Match.notice` → `hud.gd` `_say_note`; online `Net._s_notice` to that player only |
 | **Results screen** | Anything that happens as the match ends: how a Menagerie match ended, an admin ending it, new unlocks. | `Match.end_note`, `Match.unlocked` → `results_screen.gd` `extra_line()` |
 

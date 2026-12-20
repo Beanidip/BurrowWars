@@ -97,6 +97,26 @@ The audit itself, with the ranked suggestions still to do, is `docs/TECH_AUDIT.m
 - **Gizmo Spotlight** in Game Setup > Map: each arena's two signature gizmos as icons and a label.
 - New tunables in `docs/balance.csv` ("Map gizmos"). `Net.PROTOCOL` 39. Tests
   `map_gizmo_anchors_and_levers`, `map_gizmo_arenas`, `gizmo_spotlight_tags`.
+## Unreleased - Tutorial and HUD notes, fixed HUD places (branch `claude/project-thread-s6d5k8`, 2026-12-19)
+
+Audit packages 4 and 5 from `docs/EXTENSIVE_CODE_REVIEW.md` (UI-02, 03, 05, 06, 07, 08, 12, 15).
+
+- **Learn to Play:** its last line is on the Results screen, and the button it names (Main menu)
+  is the first one there; Learn to Play again replays the same map. The step reached is saved
+  and picked up next time (the menu button says which step). The Workshop step marks the base;
+  the pocket step mentions Favorites when the Spring was starred there; a cheese dropped on the
+  way home is marked where it fell, not at the empty hole; after 40 s on a step a tip is added;
+  the keys are re-written when the device changes.
+- **Sticky note:** no line is pushed off before 1.5 s (a fifth waits), repeats count up, the
+  opening mode line stays longest, and lines posted under the pause menu are still there after.
+- **Hidden under menus:** setup banner, countdown, lobby banner, glide hint, hit tear, hand note.
+  The hand note no longer sits on the Setup banner.
+- **Bottom HUD keeps its places:** the Menagerie respawn shield sits over the portrait, the
+  Maestro's six cheese shrink to fit, "Clamped x2!" replaces the over-long knocks line, and the
+  corner panels no longer jump up mid-match (`_fit_side_panels` removed; their place depends on
+  the window size only). No label under 12 px (HUD chit, Results ribbon, Rulez chip). Dead HUD
+  members removed. Tests `sticky_note_lines`, `hud_fixed_places`, more in `tutorial`; smoke
+  checks at a Menagerie respawn and in Free Build. No protocol change.
 
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
 

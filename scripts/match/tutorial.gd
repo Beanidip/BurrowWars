@@ -12,12 +12,37 @@ extends CanvasLayer
 ## worth 1, so banking it wins the match and ends the tutorial. Key names come
 ## from Inputs, so they follow the player's own bindings (and change with the
 ## device in hand).
+##
+## The step reached is saved (Config "tutorial_step"), so quitting half-way
+## picks up there next time (resume_step: a step that needs something from an
+## earlier one starts where that is set up again). The last line is on the
+## Results screen, whose first button is the one it names.
 
 signal finished
 
 const STEPS := ["move", "shop", "assign", "deploy", "dig", "chisel", "bonk", "cheese", "home", "express"]
 const BELT_LEN := 7           # belts from just inside the base out to where the second cheese waits
 const MARK_TTL := 1.0e9
+const REHINT_AFTER := 40.0    # seconds on one step before its extra hint shows
+## A step's extra hint, for a player who has been on it a while.
+const HELP := {
+	"move": "Any direction will do: just walk a few steps.",
+	"shop": "The Workshop only opens on your own base: follow the Home marker.",
+	"assign": "The pocket in hand is the raised card at the bottom of the screen.",
+	"deploy": "Aim at flat ground close by, with the Spring in hand.",
+	"dig": "Keep the button held: harder blocks take a moment longer.",
+	"chisel": "The name of what's in hand is shown under the pockets.",
+	"bonk": "Get right up close: a Bonk only reaches a couple of blocks.",
+	"cheese": "Follow the marker and dig straight down onto it.",
+	"home": "Follow the Home marker.",
+	"express": "The Conveyor goes on the bare spot right at the end of the belt, under the Moon Cheese.",
+}
+## Where a saved step starts again: one that needs what an earlier one set up
+## (a Spring bought, a cheese in paw) goes back to where that happens.
+const RESUME_AT := {"deploy": "assign", "home": "cheese"}
+## The closing line, on the Results screen (the tutorial's own note steps
+## aside for it): its first button is the one this names.
+const DONE_LINE := "Learn to Play done! You banked a cheese by paw and one by Cheese Express. In a real match the first team to the goal wins. Next: Main menu, then Cheese Race / Scrap Race (Bots)."
 
 var m: Match
 var rat: Rat
@@ -38,6 +63,8 @@ var _poll_t := 0.0
 var _title: Label
 var _text: Label
 var _done := false
+var _step_t := 0.0             # seconds on this step (REHINT_AFTER)
+var _dropped: Match.Pickup     # a cheese dropped on the way home: the cheese step points at it
 
 
 func setup() -> void:
@@ -57,7 +84,20 @@ func setup() -> void:
 	m.world.set_block(cheese_cell, Blocks.CHEESE)
 	_lay_belt(out)
 	rat.scrap = maxi(rat.scrap, 12)   # (enough for the Spring)
-	_begin(0)
+	var at := resume_step()
+	if at > STEPS.find("shop") and at <= STEPS.find("deploy"):
+		rat.gadgets["spring"] = int(rat.gadgets.get("spring", 0)) + 1   # (bought last time)
+	if at > STEPS.find("home"):
+		m.scores[rat.team] = maxi(m.scores[rat.team], 1)   # (the cheese banked last time: the Moon Cheese still wins it)
+	_begin(at)
+
+
+static func resume_step() -> int:
+	## The step to start on: the one saved last time (0 once the tutorial was
+	## finished), moved back to where it can be done from scratch.
+	var i := clampi(int(Config.get_value("tutorial_step")), 0, STEPS.size() - 1)
+	var id := String(STEPS[i])
+	return STEPS.find(RESUME_AT[id]) if RESUME_AT.has(id) else i
 
 
 func _lay_belt(out: Vector3) -> void:
@@ -135,11 +175,20 @@ func text_for(i: int) -> String:
 			return "Look around with the mouse and walk with %s %s %s %s. %s jumps; press it again in the air to double jump, and a third time to Ground Slam." % [
 				k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right"), k.call("jump")]
 		"shop":
-			return "Back on your base, press %s for the Workshop and buy a Spring." % k.call("workshop")
+			return "Back on your base (marked Home), press %s for the Workshop and buy a Spring." % k.call("workshop")
 		"assign":
-			var take: String = "%s / %s step to it" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else "Press %s" % k.call("pocket_4")
-			return "Everything you own sorts itself into four pockets, and the Spring went into pocket 4, Gizmos. %s to take that pocket in hand (flip with %s / %s if something else is showing)." % [
-				take, k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
+			var starred := ctl != null and ctl.is_starred("spring")
+			if Inputs.using_pad:
+				var take := "%s / %s step to it" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")]
+				if starred:
+					return "Everything you own sorts itself into four pockets. The Spring went into pocket 4, Gizmos, and as your first gizmo it's starred into pocket 2, Favorites, too. %s to take either in hand." % take
+				return "Everything you own sorts itself into four pockets, and the Spring went into pocket 4, Gizmos. %s to take that pocket in hand (flip with %s / %s if something else is showing)." % [
+					take, k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
+			if starred:
+				return "Everything you own sorts itself into four pockets. The Spring went into pocket 4, Gizmos, and as your first gizmo it's starred into pocket 2, Favorites, too. Press %s (or %s) to take it in hand." % [
+					k.call("pocket_2"), k.call("pocket_4")]
+			return "Everything you own sorts itself into four pockets, and the Spring went into pocket 4, Gizmos. Press %s to take that pocket in hand (flip with %s / %s if something else is showing)." % [
+				k.call("pocket_4"), k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
 		"deploy":
 			return "Aim at the ground and press %s to put the Spring down. Then jump on it!" % k.call("place")
 		"dig":
@@ -154,6 +203,8 @@ func text_for(i: int) -> String:
 			return "A Practice Rat is waiting outside your base (marked). Bonk lives in your Tools pocket: press %s, walk up to it and press %s. A bonked rat drops a cheese if it carries one." % [
 				one, k.call("dig")]
 		"cheese":
+			if _dropped != null:
+				return "You dropped the cheese! It's lying where it fell (marked): walk into it to pick it up again."
 			return "Golden cheese is buried just outside your base (marked). Dig down to it and walk into it to pick it up."
 		"home":
 			return "Carry it home! Cheese slows you down, so keep away from enemies. Step onto your base to bank it."
@@ -168,6 +219,10 @@ func text_for(i: int) -> String:
 
 func _begin(i: int) -> void:
 	step = i
+	_step_t = 0.0
+	if int(Config.get_value("tutorial_step")) != i:
+		Config.set_value("tutorial_step", i)   # (picked up here next time)
+		Config.save()
 	_start = rat.position
 	_scrap0 = rat.scrap
 	_mats0 = _mat_total()
@@ -176,11 +231,17 @@ func _begin(i: int) -> void:
 	_springs0 = int(rat.gadgets.get("spring", 0))
 	_clear_markers()
 	match STEPS[clampi(step, 0, STEPS.size() - 1)]:
+		"shop":
+			var base := MapGenerator.base_zone(rat.team)
+			m.add_marker(base.get_center() + Vector3(0, 1.0, 0), "Home", rat.team, MARK_TTL)
 		"bonk":
 			if dummy != null:
 				m.add_marker(dummy.position + Vector3(0, 1.2, 0), "Practice Rat", rat.team, MARK_TTL)
 		"cheese":
-			m.add_marker(Vector3(cheese_cell) + Vector3(0.5, 1.5, 0.5), "Cheese here", rat.team, MARK_TTL)
+			if _dropped != null:
+				m.add_marker(_dropped.pos + Vector3(0, 1.0, 0), "Your cheese", rat.team, MARK_TTL)
+			else:
+				m.add_marker(Vector3(cheese_cell) + Vector3(0.5, 1.5, 0.5), "Cheese here", rat.team, MARK_TTL)
 		"home":
 			var zone := MapGenerator.base_zone(rat.team)
 			m.add_marker(zone.get_center() + Vector3(0, 1.0, 0), "Home", rat.team, MARK_TTL)
@@ -219,10 +280,16 @@ func _refresh() -> void:
 		return
 	if _done:
 		_title.text = "Learn to Play - done!"
-		_text.text = "You banked a cheese by paw and one by Cheese Express. In a real match the first team to the goal wins. %s > Quit to menu, then try a Cheese Race against bots." % Inputs.key_name("pause")
+		_text.text = DONE_LINE
 		return
-	_title.text = "Learn to Play  -  step %d of %d" % [step + 1, STEPS.size()]
-	_text.text = text_for(step)
+	var title := "Learn to Play  -  step %d of %d" % [step + 1, STEPS.size()]
+	var text := text_for(step)
+	if _step_t >= REHINT_AFTER and HELP.has(STEPS[step]):
+		text += "\n\nTip: " + String(HELP[STEPS[step]])
+	if _title.text != title:
+		_title.text = title
+	if _text.text != text:
+		_text.text = text
 
 
 func on_fx(kind: String, pos: Vector3, _data: Variant) -> void:
@@ -255,11 +322,15 @@ func poll() -> void:
 			ok = _bonked
 		"cheese":
 			ok = rat.carried > 0
+			if ok:
+				_dropped = null
 		"home":
 			if m.scores[rat.team] >= 1:
 				ok = true
 			elif rat.carried == 0:
-				_begin(STEPS.find("cheese"))   # dropped it: go and get it again
+				# dropped it: go and get it again, from where it fell (not the empty hole)
+				_dropped = _nearest_cheese()
+				_begin(STEPS.find("cheese"))
 				return
 		"express":
 			if m.scores[rat.team] >= 2:
@@ -284,6 +355,7 @@ func poll() -> void:
 		_done = true
 		_clear_markers()
 		Config.set_value("tutorial_done", true)
+		Config.set_value("tutorial_step", 0)   # (a replay starts from the top)
 		Config.save()
 		_refresh()
 		finished.emit()
@@ -298,6 +370,19 @@ func _process(delta: float) -> void:
 	if m != null:
 		visible = not m.over and (hud == null or hud._dialog == null)
 	_poll_t -= delta
+	if not _done and visible:
+		_step_t += delta
 	if _poll_t <= 0.0 and m != null and rat != null:
 		_poll_t = 0.2
 		poll()
+		if not _done:
+			_refresh()   # (the extra hint after a while; the keys again if the device changed)
+
+
+func _nearest_cheese() -> Match.Pickup:
+	## The loose cheese nearest the player (the one just dropped), or null.
+	var best: Match.Pickup = null
+	for p in m.pickups:
+		if p.kind == "cheese" and (best == null or p.pos.distance_to(rat.position) < best.pos.distance_to(rat.position)):
+			best = p
+	return best if best != null and best.pos.distance_to(rat.position) < 30.0 else null

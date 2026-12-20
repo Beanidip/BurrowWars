@@ -538,7 +538,7 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 | Mechanical Menagerie | `menagerie` | Survive `mm_days` nights (default `MM_DAYS` 5; 0 = endless); lose when the vault hits 0 | `MenagerieSystem` |
 | Free Build | `free` | None; class `maestro` (flight, unlimited); the Workshop's Sandbox tab adds machines, special blocks, pickups, events and props (`Sandbox`, `scripts/match/sandbox.gd`) | `Match.free_mode`, `MenagerieSystem.sandbox` |
 | Lobby playground | `lobby` | None; before a hosted / dedicated round (`Match.lobby_settings`) | `Match.lobby` |
-| Learn to Play | `race` + `tutorial: true` | Goal 2, Moon Cheese drops off (ten steps; the last lands a Moon Cheese, which paws can't hold, on the bare cell `TutorialGuide.moon_cell()` just past a starter belt, `TutorialGuide._lay_belt`; the player lays a free Conveyor under it, turned toward the base if laid the wrong way, and the belt carries it home as Cheese Express; worth 1, it wins and finishes) | `TutorialGuide` (`scripts/match/tutorial.gd`) |
+| Learn to Play | `race` + `tutorial: true` | Goal 2, Moon Cheese drops off (ten steps; the last lands a Moon Cheese, which paws can't hold, on the bare cell `TutorialGuide.moon_cell()` just past a starter belt, `TutorialGuide._lay_belt`; the player lays a free Conveyor under it, turned toward the base if laid the wrong way, and the belt carries it home as Cheese Express; worth 1, it wins and finishes). The step reached is saved (`Config` `tutorial_step`; `TutorialGuide.resume_step()`, `RESUME_AT` moves a step that needs an earlier one's setup back to it; the menu button says "Learn to Play (step n of 10)"). A step taken longer than `REHINT_AFTER` 40 s adds its `HELP` tip; a cheese dropped on the way home is marked where it fell. The closing line (`DONE_LINE`) is on the Results screen, whose buttons for the tutorial are Main menu (first), Learn to Play again (same map) and Quit | `TutorialGuide` (`scripts/match/tutorial.gd`), `ResultsScreen.tutorial()` |
 
 `Match.mode_name()` returns `lobby`, `free`, `menagerie`, `capture_the_cheese`, `scrap` or `race`
 (`ServerList.MODES` has display names). Raid rule (race and scrap; off in Capture the Cheese,
@@ -1669,7 +1669,22 @@ swaps key names for buttons.
   `pause`; `close_dialog()`.
 - **Quick Tips** (`Config` key `quick_tips`, default true; Settings > Video): off hides the how-to
   notes and JIT hints; feedback ("not enough scrap", "recharging") always shows.
-- The layout is checked by the smoke test (fixed corner clusters, context card size, sticky note).
+- The layout is checked by the smoke test (fixed corner clusters, context card size, sticky note;
+  `hud_holds_still` at a Menagerie respawn and in Free Build as the Maestro).
+- **Fixed places:** the corner panels' places come from the window size alone
+  (`_place_side_panels`, worked out again only on a resize): beside the centre column, which is
+  shrunk to fit between them (`side_clearance()`), or, on a window too narrow for the pockets
+  even at `MIN_BOTTOM_SCALE` 0.85, just above it. Nothing the HUD shows may change a panel's
+  width: the respawn shield is pinned over the portrait (out of the layout), the cheese pips
+  shrink to fit `ID_W` (`cheese_pip(n)`), labels are `_fixed` or `_clipped`, none under 12 px.
+  Screenshots: `tests/dev/hud_places_shot.tscn` (`OUT=dir BW_SIZE=WxH`, under xvfb).
+- **The sticky note's lines** (`_push_toast(text, color, pin := false)`): at most `TOAST_MAX` 4;
+  a full note pushes off its oldest unpinned line, but never one up less than `TOAST_MIN` 1.5 s
+  (the new line waits in `_toast_queue`, at most `TOAST_QUEUE_MAX` 8). The match's opening lines
+  are pinned (`TOAST_PIN_LIFE` 7 s, given up last). The same line again counts up ("(x2)") on
+  the row already there. Lines age in `_age_toasts` only while no dialog is open, so one posted
+  under the pause menu is read after it. The banners, countdown, hand note, glide hint and hit
+  tear also hide under dialogs; the hand note sits above the Setup banner, never on it.
 - **Where text goes** (full list in `docs/HUD_MESSAGES.md`):
   - Team or everyone: `Match.toast(text, team)` -> the sticky note. Online the server packs each
     team only its own lines and markers (`NetServer.team_only` filters the `mk` snapshot list).
@@ -1685,7 +1700,7 @@ swaps key names for buttons.
     machines squash briefly (`MenagerieView.hit_squash`) instead of flashing.
 - Centre of the screen: the Setup countdown shows only its last 3 s (`CENTRE_COUNTDOWN`); a
   knocked-out Menagerie rat sees `KNOCKED OUT - BACK IN N s` in the spectator tag and a shield
-  icon by the ID card while protected (`_shield_icon`).
+  icon over the ID card's portrait while protected (`_shield_icon`).
 
 ### 4.3 Graphics levels
 
