@@ -8,6 +8,7 @@ var main: Node
 
 
 func _ready() -> void:
+	MatchRecorder.save_files = false
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()
@@ -139,6 +140,9 @@ func _results_flow(race: GameSession) -> void:
 	check(_button(rs, "Next game (new map)") != null and _button(rs, "Back to the lobby") != null and _button(rs, "Main menu (ends the game)") != null,
 		"the host can start the next game, go back to the lobby, or end it")
 	check(int(race.player.stats.get("banked", 0)) == race.m.goal, "the host's tally: %d cheese banked" % int(race.player.stats.get("banked", 0)))
+	await get_tree().process_frame
+	check(MatchRecorder.recorded(race.m) and rs._log == MatchRecorder.last and MatchRecorder.last.rows(ReplayLog.K_SCORE).size() >= 1,
+		"the host recorded the match; its results screen has the replay")
 	var emoted := await wait_for(func() -> bool: return friend != null and is_instance_valid(friend) and friend.emote == "cheer", 15.0)
 	check(emoted, "the friend's emote reaches the host")
 	var bots_emote := await wait_for(func() -> bool:

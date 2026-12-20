@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased - Ant Farm replays and the highlight reel (branch `claude/project-thread-b0vt3a`, 2026-12-20)
+
+- **Every match is recorded** (events, not video) by the new `MatchRecorder` autoload: block
+  edits with who made them, rat positions at 5 Hz, bonks, deaths, stat tallies, scores, the
+  setup wall dropping, gear and ability use. Solo and the host record; a dedicated server
+  records and sends the finished log to every player once at the end. Nothing extra is sent
+  during play. The last 20 are kept in `user://replays/`.
+- **Ant Farm replay:** the whole burrow side-on like an ant farm, tunnels tinted by the team
+  that dug them, rats as name-tagged paper markers. Play / pause, 1x / 4x / 16x, scrub bar,
+  Timelapse (the match in 30 s). From the results screen ("Ant Farm replay") and
+  Achievements > Ant Farm Replays. Keyboard, mouse and controller (X, Y, LB / RB, B).
+- **Highlight reel** on the results screen, skippable with any button, about 40 s: Cheese
+  Express Champion, Exterminator, Bonk King, Master Digger, two or three funny awards (Longest
+  Fall, Most Bonked, Butterpaws, Frequent Returner), the Pivotal Moment, then a timelapse of the
+  wrecked burrow. Cardboard title cards stamp down with paper confetti; `reel_stamp.wav` /
+  `reel_confetti.wav` play if added to `assets/sfx/`.
+- New tallies: Cheese Express bonus scrap (`express`) and damage dealt to machines (`mob_dmg`).
+- Measured (headless, 15-minute bot matches): 123 KB for 4v4, 475 KB for 16v16; recording costs
+  0.0025 ms a tick (4v4) to 0.0073 ms (16v16). Details: `docs/REPLAY.md`.
+- `Net.PROTOCOL` 39 (the replay log message). Debug builds: "Fake 10-min match (debug)" on the
+  Replays page. Six new unit tests; the multiplayer steps check the log arrives.
+
 ## Unreleased - Cheese stops where it lands (branch `feat/cheese-no-slide`, 2026-12-19)
 
 - Loose cheese of every kind (plain and Moon) no longer slides on ordinary ground: thrown, off

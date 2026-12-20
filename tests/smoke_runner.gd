@@ -12,6 +12,7 @@ var main: Node
 
 func _ready() -> void:
 	PlayerController.loadouts_on = false   # (a saved loadout from play must not change what the tests expect)
+	MatchRecorder.save_files = false   # (never fills the player's own replay folder)
 	_shots = OS.get_environment("BW_SHOTS")
 	var size_env := OS.get_environment("BW_SIZE")
 	if size_env != "":
@@ -59,7 +60,24 @@ func count_block(w: VoxelWorld, from: Vector3i, size: Vector3i, id: int) -> int:
 
 
 func m_emote_check(s: GameSession) -> void:
-	## The results screen: W makes our rat cheer on its card.
+	## The results screen: the highlight reel plays first (any key skips it),
+	## then W makes our rat cheer on its card.
+	var rs := s.hud.results
+	await frames(2)
+	var reel := rs.find_children("*", "HighlightReel", false, false) if rs != null else []
+	check(rs != null and rs._log != null and rs._replay_b != null and not rs._replay_b.disabled, "the match was recorded: the Ant Farm replay button is ready")
+	if not reel.is_empty():
+		check(rs._overlay_open(), "the highlight reel plays over the results")
+		var skip := InputEventKey.new()
+		skip.keycode = KEY_X
+		skip.pressed = true
+		Input.parse_input_event(skip)
+		await frames(2)
+		var up := InputEventKey.new()
+		up.keycode = KEY_X
+		Input.parse_input_event(up)
+		await frames(20)
+		check(not rs._overlay_open(), "any key skips the reel")
 	var ev := InputEventAction.new()
 	ev.action = "move_forward"
 	ev.pressed = true

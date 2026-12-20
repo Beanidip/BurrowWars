@@ -128,6 +128,8 @@ var scores: Array[int] = [0, 0]   # what wins: cheese banked (Cheese Race) or sc
 var vault: Array[int] = [0, 0]     # Scrap Race: cheese in each team's vault (a Cheese Race keeps it in scores)
 var scrap_cells: Dictionary = {}   # Scrap Race, authority: every scrap block (for the bots)
 var rats: Array[Rat] = []
+var rec: ReplayLog = null          # (authority) this match's replay log, while MatchRecorder records it
+var edit_by := -1                   # (authority) the rat whose dig or blast is changing blocks right now, for the replay log
 var bots: Array[BotBrain] = []
 var home_field := PackedInt32Array()   # a themed arena: walking steps to team 0's door per cell (Arenas.routes_home; team 1 reads it turned round)
 var pickups: Array[Pickup] = []
@@ -322,6 +324,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		menagerie.begin()   # (the wall goes up and the cheese waits, before anything is drawn)
 	if not replica:
 		world.mark_original()   # (the map as made: what dug faces are told apart from)
+	MatchRecorder.begin(self)   # (the authority records the match for the Ant Farm replay; never a replica)
 	Log.info("match setup: mode=%s seed=%d goal=%d cheese_on_map=%d" % [
 		settings.get("mode", "race"), map_seed, goal, world.cheese_cells.size()])
 
@@ -798,6 +801,8 @@ func step(dt: float) -> void:
 	## One tick of the match, timed for the server's health lines.
 	var t0 := Time.get_ticks_usec()
 	_tick(dt)
+	if rec != null:
+		rec.tick(self)   # (the replay: this tick's block edits in one batch, rat positions at 5 Hz)
 	var us := Time.get_ticks_usec() - t0
 	perf[0] += us
 	perf[1] = maxi(perf[1], us)
@@ -1373,6 +1378,8 @@ func _check_win(team: int) -> void:
 
 func _mark_placed(rat: Rat, cell: Vector3i) -> void:
 	## A player built here: their team's bots leave it alone.
+	if rec != null and rat != null:
+		rec.claim(cell, rat.id)
 	if rat != null and not rat.is_bot:
 		placed_team[cell] = rat.team
 
@@ -1872,7 +1879,11 @@ func _break(rat: Rat, cell: Vector3i, id: int, quiet := false, refunded := false
 	if carved >= 0:
 		var mk: PackedByteArray = world.micro[cell]
 		dabs = mk.size() - mk.count(0) - mk.count(1)
+	var was_by := edit_by
+	if rat != null:
+		edit_by = rat.id   # (the replay tints the tunnel by who dug it)
 	world.set_block(cell, Blocks.AIR)
+	edit_by = was_by
 	tnt.erase(cell)
 	if not quiet:
 		fx.emit("break", Vector3(cell), id)
@@ -2201,6 +2212,13 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	## The Q key: throw Mobile TNT, or place the equipped gadget at the aim.
 	if remote != null:
 		return remote.act("try_use_equipped", [wire_aim(aim), look, gentle, dir])
+	var why := _use_equipped(rat, aim, look, gentle, dir)
+	if why == "" and rec != null:
+		rec.gear(rat, String(rat.equipped))
+	return why
+
+
+func _use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, dir: Vector3) -> String:
 	if Sandbox.is_entry(rat.equipped):
 		return Sandbox.use(self, rat, rat.equipped, aim, look)   # (Free Build's Sandbox Stamp)
 	if rat.equipped == "wrench" and menagerie.live():
@@ -3020,6 +3038,8 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 	if not lobby:
 		tally(rat, "bonks")
 		tally(target, "bonked")
+		if rec != null:
+			rec.bonk(rat, target)
 	target.vel = (dir * Config.BONK_PUSH + Vector3(0, Config.BONK_POP, 0)) * launch_power()
 	# a Vault Save: the raider caught mid-heist in your base flies twice as far
 	var save := not lobby and not free_mode and target.raid_t > 0.0 and in_base(target, rat.team)
@@ -3107,6 +3127,8 @@ func count(rat: Rat, key: String, n := 1.0) -> void:
 	if rat == null or replica or lobby or over:
 		return
 	rat.rib[key] = float(rat.rib.get(key, 0.0)) + n
+	if rec != null:
+		rec.counted(rat, key, n)
 
 
 func tally(rat: Rat, key: String, n := 1) -> void:
@@ -3115,6 +3137,8 @@ func tally(rat: Rat, key: String, n := 1) -> void:
 	if rat == null or replica or lobby or n == 0:
 		return
 	rat.stats[key] = int(rat.stats.get(key, 0)) + n
+	if rec != null:
+		rec.stat(rat, key, n)
 
 
 func stats_packed() -> PackedInt32Array:
@@ -3199,6 +3223,8 @@ func respawn(rat: Rat) -> void:
 		return
 	if menagerie.downed.has(rat.id):
 		return
+	if rec != null:
+		rec.death(rat)   # (every trip back to base: lava, a fall, an eviction, Ctrl+K)
 	rat.printing = 0.0   # (a trip through a printer ends here)
 	zip.drop(rat)        # (...and a ride on a clothesline)
 	siege.release(rat)
@@ -3869,6 +3895,8 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 		cells = blast_cells(origin, radius)
 	var bomber_rat := rat_by_id(by)
 	hit_team = bomber_rat.team if bomber_rat != null else -1   # (whose blast: its own team's gizmos earn no refund)
+	var was_by := edit_by
+	edit_by = by
 	for c: Vector3i in cells:
 		var falloff: float = cells[c]
 		var id := world.get_cell(c)
@@ -3889,6 +3917,7 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 			# breaking goes through set_block, which also discards any carving
 			damage_block(null, c, int(power * falloff), true)
 	hit_team = -1
+	edit_by = was_by
 	for r in rats:
 		var rd := r.center() - origin
 		if rd.length() < radius + 1.6:
@@ -4205,6 +4234,13 @@ func use_ability(rat: Rat, slot: int, aim: Dictionary = {}, look := Vector3.ZERO
 		return "Can't do that right now"
 	if remote != null:
 		return remote.act("use_ability", [slot, wire_aim(aim), look])
+	var why := _use_ability(rat, slot, aim, look)
+	if why == "" and rec != null and slot >= 0 and slot < (rat.cls["abilities"] as Array).size():
+		rec.gear(rat, "ability:" + String((rat.cls["abilities"] as Array)[slot][1]))
+	return why
+
+
+func _use_ability(rat: Rat, slot: int, aim: Dictionary, look: Vector3) -> String:
 	var list: Array = rat.cls["abilities"]
 	if slot < 0 or slot >= list.size():
 		return ""

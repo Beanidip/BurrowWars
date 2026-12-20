@@ -57,8 +57,9 @@ Other docs, linked rather than copied here:
 | `Inputs` | `scripts/core/inputs.gd` | The input-action registry (`KEYS`, `MOUSE`, `PAD`), rebinding, live device / glyph detection |
 | `Sfx` | `scripts/core/sfx.gd` | Sound pool, title theme, game / day / night playlists, `Sfx.hurry()` |
 | `Net` | `scripts/net/net.gd` | Connection, transports and every RPC endpoint |
+| `MatchRecorder` | `scripts/core/match_recorder.gd` | Records each real match as a `ReplayLog` (authority only), saves the last 20 to `user://replays/`, sends the log to players at the end (`docs/REPLAY.md`) |
 
-`Config`, `Inputs`, `Sfx`, `Net` and `Log` have no `class_name`; reach them through the autoload name.
+`Config`, `Inputs`, `Sfx`, `Net`, `MatchRecorder` and `Log` have no `class_name`; reach them through the autoload name.
 
 ### 1.3 Folder layout
 
@@ -321,6 +322,8 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `chalk_shot` | Menagerie chalk pathing: overview, a route, a tunnel, a trap (gold), the colony walled in (red, breach X), dusk fade; prints the frame cost of walling in | `OUT` |
 | `newgizmos_shot` | Paperweights hung under a slab (one armed, one down), the three sentries, a cracked wall wearing the crumple overlay, pinned machines, a White-Out bottle in flight and its splash, the Magnet's pull, and the new paw props | `OUT` |
 | `arena_shot` | An arena overview and its views | `ARENA`, `OUT`, `MODE`, `SEED`, `SHOTS` |
+| `replay_shot` | The Ant Farm replay (start, middle, zoomed, end) and the highlight reel (a card landing, a clip, the timelapse) on the fake 10-minute match | `OUT`, `BW_SIZE` (1280x800 for the Deck) |
+| `replay_probe` (headless) | A recorded bot match: log size, size per 15 min, recording ms per tick, the seed rebuild check; then the fake match | `SECS`, `TEAM` |
 | `stutter_hunt` | Headless: plays a match with your rat on a bot, times every frame and prints frame-time percentiles, a judder score (how far rats move on screen per frame against their true speed) and each spike over `SPIKE_MS` with the `Prof` sections that cost the most. `NO_SMOOTH=1` turns off drawing between ticks to compare | `MODE`, `SECS`, `SIZE`, `LEVEL`, `MAP`, `SEED`, `MAX_FPS`, `SPIKE_MS`, `NO_SMOOTH`, `DEBUG`, `RECORD` (the in-game frame recorder writes the log instead) |
 | `export_art_slots` | Renders every block art slot into `art/blocks/` | - |
 | `arena_check`, `arena_secrets`, `arena_stats` (headless) | Arena fairness, routes, secrets, resources | `ARENAS`, `SEED` |
@@ -346,7 +349,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
   binary to `linux`. Version defaults to `config/version` in `project.godot`.
 - Desktop builds are exported from the editor. Bump **Project Settings > Application > Config >
   Version** for every upload: `Net.game_version()` reads it and the server list shows "Needs
-  version ..." on mismatch. Bump `Net.PROTOCOL` (now 38) whenever the wire format, block ids or shared movement rules change.
+  version ..." on mismatch. Bump `Net.PROTOCOL` (now 39: the replay log at the end, `_s_replay`) whenever the wire format, block ids or shared movement rules change.
   Snapshots leave out empty lists and idle timers (`mk`, `mc`, `sh`, `st`, `wd`, `em`, `lt`, `bl`);
   `NetClient.on_snap` must treat a missing key as empty / no countdown / bells ready.
   **Slow lists** (`tp` printer pads, `rf` Reinforcing Tape, `jm` Grape Jam, `zp` clotheslines) are different:
@@ -1336,6 +1339,33 @@ prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
 - Test `best_delivery_recorded`; rig `tests/dev/best_card_shot.tscn` (the card alone; `OUT=dir`),
   and the `12_results_ribbon` guide shot now shows it.
 
+### 2.11i Replays: the Ant Farm and the highlight reel (2026-12-20)
+
+Full description, the log format and the measured costs: `docs/REPLAY.md`.
+
+- `MatchRecorder` (autoload) starts a `ReplayLog` at the end of `Match.setup` on the authority
+  (not a replica, the lobby, Free Build or Learn to Play) and sets `Match.rec`. Hooks write into
+  it: `tally` and `count` (a `K_STAT` row each), `try_bonk`, `respawn` (deaths), `_break` and
+  `blast` (set `Match.edit_by`, so each block edit has its digger), `_mark_placed` (claims a
+  built cell), `try_use_equipped` / `use_ability` (now wrappers round `_use_equipped` /
+  `_use_ability`), `SetupPhase.finish`. The recorder itself listens to `block_changed`,
+  `score_changed`, `fx` and `won`. `Match.step` calls `rec.tick()` after each tick: the voxel
+  batch is flushed and rat positions are sampled at 5 Hz, delta-encoded.
+- New tallies: `express` (Cheese Express bonus scrap, `CheeseExpress.bank`) and `mob_dmg`
+  (`MenagerieSystem.damage_auto`). They are not in `Match.STATS` (not on the results cards).
+- At the win: the log closes, is kept as `MatchRecorder.last`, saved (not on a dedicated server
+  or in tests: `save_files`), and the server sends it once with `Net.send_replay` / `_s_replay`
+  (48 KB parts). `Net.PROTOCOL` 39. The results screen (`_have_replay`) starts the
+  `HighlightReel` and wakes the "Ant Farm replay" button; on a player's game the log may arrive
+  just before the ending (`MatchRecorder.received_for`).
+- **Add a stat to the reel:** tally it with `Match.tally` (it is logged automatically), then add
+  a row to `Highlights.AWARDS` or `FUNNY`. A new moment worth a pop in the Ant Farm: add its fx
+  kind to `ReplayLog.FX_KEEP` and a case in `AntFarmView._draw_pops`. Changing the format: bump
+  `ReplayLog.VERSION` (old files are then refused, not misread).
+- Tests: `highlight_awards`, `highlight_pivotal`, `replay_save_load`, `replay_recorder_hooks`
+  (all four in `FAST`), `replay_determinism`, `replay_screens`; the host and round multiplayer
+  steps check the log arrives. Rigs: `replay_shot`, `replay_probe`.
+
 ### 2.12 Bots
 
 - `BotBrain` (`scripts/actors/bot_brain.gd`): looks at the cells around its feet and picks a move
@@ -2154,6 +2184,11 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 | Windows exe v2.3.0; `main` updated; `legacy-build` backup | `build/`, origin branches | `119f2d9` |
 
 ### 6.4 In progress / verify
+
+- **Replays (2026-12-20, `claude/project-thread-b0vt3a`):** not yet played by hand. Check the
+  highlight reel's pacing and the Ant Farm's readability on real matches (the fake match is
+  busier than most), the controller on a Steam Deck, and drop in `reel_stamp.wav` /
+  `reel_confetti.wav`. See `docs/REPLAY.md` "Not done / open".
 
 - **70-map mega pack** on `feat/70-map-mega-pack` (cut from `a1-sauce` at `69509b4`, not merged
   back): batch 1 (five arenas, 49 props, the Prop Gallery) is done and checked with `pack_props`

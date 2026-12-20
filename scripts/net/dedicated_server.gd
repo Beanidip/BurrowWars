@@ -71,6 +71,7 @@ static func parse_args() -> Dictionary:
 
 
 func _ready() -> void:
+	MatchRecorder.save_files = false   # (a dedicated server records each round and sends it to the players; it keeps none on disk)
 	var port := int(options.get("port", Net.DEFAULT_PORT))
 	var err := Net.host(port, {"transport": String(options.get("transport", "enet")), "max_clients": Net.MAX_CLIENTS,
 		"tls_cert": String(options.get("tls-cert", "")), "tls_key": String(options.get("tls-key", ""))})

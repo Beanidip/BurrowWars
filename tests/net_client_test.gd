@@ -12,6 +12,7 @@ var _notices: Array[String] = []
 
 
 func _ready() -> void:
+	MatchRecorder.save_files = false
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_run.call_deferred()
@@ -253,6 +254,7 @@ func _run_round() -> void:
 		s = main.session
 	var first_seed := int(s.m.settings["seed"])
 	var round_ref: WeakRef = weakref(s)
+	var replay_before := MatchRecorder.last
 	var won := await wait_for(func() -> bool:
 		var live: GameSession = round_ref.get_ref()
 		return live != null and live.m.over, 120.0)
@@ -268,6 +270,12 @@ func _run_round() -> void:
 				banked += int(r.stats.get("banked", 0))
 			check(banked >= 1, "with everyone's tallies from the server (%d cheese banked)" % banked)
 			check(live.hud.results != null and live.hud.results.first_button().text.begins_with("Leave"), "and a way to leave; the next round isn't ours to start")
+			var got := await wait_for(func() -> bool: return MatchRecorder.last != replay_before and MatchRecorder.last != null, 10.0)
+			var rl := MatchRecorder.last
+			check(got and rl.finished and int(rl.meta.get("seed", -1)) == first_seed and rl.track_ids().size() >= 2 and rl.player_named("Tester"),
+				"the server's replay of the round arrives once, at the end (%d KB)" % (rl.to_bytes().size() / 1024 if rl != null else 0))
+			check(live.hud.results != null and live.hud.results._log == rl and not live.hud.results._start_map.is_empty(),
+				"the results screen has it: the Ant Farm button and the highlight reel")
 	var next := await wait_for(func() -> bool: return main.session != null and is_instance_valid(main.session) \
 			and main.session != s and main.session.player != null, 40.0)
 	if next and main.session.m.lobby:

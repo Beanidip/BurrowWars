@@ -36,6 +36,8 @@ const FAST: Array[String] = [
 	# shared utilities: pockets, props, input, audio, theme
 	"smart_pockets", "favorite_stars", "paw_props", "review_fixes", "jetpack_gear", "grapple_gloves", "gamepad_input",
 	"remap_all", "sound_levels", "audio_buses", "paper_office_theme",
+	# the replay log and the highlight reel
+	"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks",
 ]
 
 var _fails := 0
@@ -47,6 +49,7 @@ func _ready() -> void:
 	PlayerController.loadouts_on = false   # (a saved loadout from play must not change what the tests expect)
 	Career.reset_for_tests("user://test_career.cfg")   # (never the player's own totals)
 	RatSprite.build_async = false   # (the tests read frames straight after making a rat; rat_sheets_off_thread turns it on)
+	MatchRecorder.save_files = false   # (never fills the player's own replay folder)
 	var only := OS.get_environment("BW_TEST")
 	var tests: Array[String] = [
 		"map_is_mirrored_and_deterministic", "raycast", "spawn_and_settle", "movement_and_walls",
@@ -61,6 +64,7 @@ func _ready() -> void:
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
 		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
+		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_determinism", "replay_screens",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -19950,3 +19954,256 @@ func test_rulez_panel() -> void:
 	Config.set_value("rulez", keep_rulez)
 	Config.set_value("rulez_saved", keep_saved)
 
+
+
+# ---------------------------------------------------------------- replay and highlight reel
+
+func _reel_log(players: Array, dur_ms := 600000) -> ReplayLog:
+	## A hand-built log: players are [id, name, team].
+	var log := ReplayLog.new()
+	var pl: Array = []
+	for p: Array in players:
+		pl.append({"id": p[0], "name": p[1], "team": p[2], "class": "digger", "bot": true})
+	log.meta = {"players": pl, "duration_ms": dur_ms, "goal": 10, "winner": 0, "mode": "race", "scores": [10, 8]}
+	return log
+
+
+func _reel_find(reel: Array, id: String) -> Dictionary:
+	for e: Dictionary in reel:
+		if e["id"] == id:
+			return e
+	return {}
+
+
+func test_highlight_awards() -> void:
+	var log := _reel_log([[1, "Ann", 0], [2, "Bo", 1], [3, "Cy", 0]])
+	var bonks := log.key("bonks")
+	var blocks := log.key("blocks")
+	var express := log.key("express")
+	# Ann: 6 bonks spread out; Bo: 8 bonks, five of them in a burst at 200-203 s
+	for i in 6:
+		log.put(20000 + i * 30000, ReplayLog.K_STAT, 1, bonks, 1)
+	for i in 3:
+		log.put(50000 + i * 40000, ReplayLog.K_STAT, 2, bonks, 1)
+	for i in 5:
+		log.put(200000 + i * 800, ReplayLog.K_STAT, 2, bonks, 1)
+	log.put(1000, ReplayLog.K_STAT, 3, blocks, 40)
+	log.put(5000, ReplayLog.K_STAT, 1, express, 12)
+	var reel := Highlights.pick(log)
+	var king := _reel_find(reel, "bonk_king")
+	check(king.get("rat") == 2 and king.get("value") == 8 and String(king.get("line")) == "8 bonks landed", "Bonk King: most bonks landed, with the stat written out")
+	check(int(king.get("at", 0)) >= 200000 and int(king.get("at", 0)) <= 203200 and int(king["t1"]) - int(king["t0"]) <= 5000,
+		"the clip is centred on the best 5-second burst, and is 3-5 s long")
+	check(_reel_find(reel, "digger").get("rat") == 3 and _reel_find(reel, "express").get("rat") == 1, "Master Digger and the Cheese Express Champion")
+	check(_reel_find(reel, "exterminator").is_empty(), "an award whose stat is zero for everyone is skipped")
+	check(reel[reel.size() - 1]["id"] == "timelapse", "the reel ends on the timelapse of the wrecked burrow")
+	var order: Array = reel.map(func(e: Dictionary) -> String: return e["id"])
+	check(order.find("express") < order.find("bonk_king") and order.find("bonk_king") < order.find("digger"), "awards come in the reel's order")
+	# ties: earliest to reach the winning total takes it
+	var tie := _reel_log([[1, "Ann", 0], [2, "Bo", 1]])
+	var k := tie.key("bonks")
+	tie.put(1000, ReplayLog.K_STAT, 1, k, 2)
+	tie.put(9000, ReplayLog.K_STAT, 1, k, 1)    # Ann reaches 3 at 9 s
+	tie.put(4000, ReplayLog.K_STAT, 2, k, 3)    # Bo reaches 3 at 4 s
+	check(_reel_find(Highlights.pick(tie), "bonk_king").get("rat") == 2, "a tie goes to whoever got there first")
+	# spread: Ann already holds two awards, so she gives a tie away
+	var sp := _reel_log([[1, "Ann", 0], [2, "Bo", 1]])
+	sp.put(1000, ReplayLog.K_STAT, 1, sp.key("express"), 5)
+	sp.put(1000, ReplayLog.K_STAT, 1, sp.key("mob_dmg"), 50)
+	sp.put(2000, ReplayLog.K_STAT, 1, sp.key("bonks"), 4)   # Ann first...
+	sp.put(3000, ReplayLog.K_STAT, 2, sp.key("bonks"), 4)   # ...Bo ties later
+	var sr := Highlights.pick(sp)
+	check(_reel_find(sr, "express").get("rat") == 1 and _reel_find(sr, "exterminator").get("rat") == 1 and _reel_find(sr, "bonk_king").get("rat") == 2,
+		"a player with two awards gives a tie to someone else (no sweeping three on ties)")
+	sp.put(4000, ReplayLog.K_STAT, 1, sp.key("bonks"), 1)
+	check(_reel_find(Highlights.pick(sp), "bonk_king").get("rat") == 1, "...but an outright win is still theirs")
+	# funny awards from what exists, at most three
+	var fl := _reel_log([[1, "Ann", 0], [2, "Bo", 1]])
+	fl.put(1000, ReplayLog.K_STAT, 2, fl.key("bonked"), 7)
+	fl.put(1000, ReplayLog.K_STAT, 1, fl.key("dropped"), 2)
+	for i in 4:
+		fl.put(10000 + i, ReplayLog.K_DEATH, 2, 0)
+	var fr := Highlights.pick(fl)
+	check(_reel_find(fr, "most_bonked").get("rat") == 2 and _reel_find(fr, "butterpaws").get("rat") == 1 and _reel_find(fr, "homesick").get("value") == 4,
+		"funny awards: Most Bonked, Butterpaws, Frequent Returner")
+	check(_reel_find(fr, "longest_fall").is_empty(), "no falls recorded: no Longest Fall")
+
+
+func test_highlight_pivotal() -> void:
+	var log := _reel_log([[1, "Ann", 0], [2, "Bo", 1]], 600000)
+	var banked := log.key("banked")
+	var stolen := log.key("stolen")
+	# Red leads 1-0, 2-0, Blue draws 2-2 by mid match, then a late steal turns it
+	var seq := [[60000, 0, 1, 2, banked], [120000, 0, 2, 2, banked], [200000, 1, 2, 1, banked], [300000, 2, 2, 1, banked],
+		[400000, 2, 3, 2, banked], [575000, 3, 2, 1, stolen], [590000, 4, 2, 1, banked]]   # [ms, blue, red, rat, why]
+	for e: Array in seq:
+		log.put(int(e[0]), ReplayLog.K_SCORE, int(e[1]), int(e[2]))
+		log.put(int(e[0]), ReplayLog.K_STAT, int(e[3]), int(e[4]), 1)
+	log.meta["winner"] = 0
+	var p := Highlights.pivotal(log)
+	check(p.get("at") == 575000 and p.get("rat") == 1, "the Pivotal Moment is the late steal that turned the lead (got %s)" % str(p.get("at")))
+	check(String(p.get("line", "")).begins_with("Stole a cheese"), "its line says what happened")
+	# the same swing early counts for less than late; a lead change counts for more
+	check(Highlights.swing(Vector2i(0, 0), Vector2i(1, 0), 60000, 600000, 10, "banked", false) < Highlights.swing(Vector2i(0, 0), Vector2i(1, 0), 580000, 600000, 10, "banked", false),
+		"late counts for more")
+	check(Highlights.swing(Vector2i(3, 1), Vector2i(4, 1), 300000, 600000, 10, "banked", false) < Highlights.swing(Vector2i(1, 2), Vector2i(2, 2), 300000, 600000, 10, "banked", false),
+		"a lead change (or a draw made) counts for more than stretching a lead")
+	var reel := Highlights.pick(log)
+	check(reel[reel.size() - 2]["id"] == "pivotal", "the reel ends on the Pivotal Moment, then the timelapse")
+	var none := _reel_log([[1, "Ann", 0]])
+	check(Highlights.pivotal(none).is_empty(), "no score change: no Pivotal Moment")
+
+
+func test_replay_save_load() -> void:
+	var log := MatchRecorder.fake_log(1.5, 99)
+	check(log.finished and log.duration_ms() >= 89000 and log.edit_count() > 50 and log.ps.size() > 100, "the fake match recorded edits, events and positions")
+	var b := log.to_bytes()
+	var back := ReplayLog.from_bytes(b)
+	check(back != null and back.ev == log.ev and back.vx == log.vx and back.ps == log.ps and back.keys == log.keys and back.meta == log.meta,
+		"a log survives the round trip to bytes")
+	check(back.pos_at(1, 30000) != null and (back.pos_at(1, 30000) as Vector3).distance_to(log.pos_at(1, 30000)) < 0.01, "positions decode the same")
+	var bad := b.duplicate()
+	bad[10] = bad[10] ^ 0xFF
+	check(ReplayLog.from_bytes(bad) == null and ReplayLog.from_bytes(PackedByteArray([1, 2, 3])) == null, "damaged bytes are refused, not half-read")
+	# saved and pruned
+	var keep_dir := MatchRecorder.dir
+	var keep_save := MatchRecorder.save_files
+	MatchRecorder.dir = "user://test_replays/"
+	for f in MatchRecorder.list():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+	var path := MatchRecorder.save(log)
+	var loaded := MatchRecorder.load_file(path)
+	check(path != "" and loaded != null and loaded.vx == log.vx and loaded.meta["seed"] == 99, "saved under user:// and loaded back")
+	for i in MatchRecorder.KEEP + 3:
+		MatchRecorder.save(log)
+	check(MatchRecorder.list().size() == MatchRecorder.KEEP, "only the newest %d are kept" % MatchRecorder.KEEP)
+	for f in MatchRecorder.list():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+	MatchRecorder.dir = keep_dir
+	MatchRecorder.save_files = keep_save
+
+
+func test_replay_recorder_hooks() -> void:
+	var m := new_match({"goal": 2})
+	check(m.rec != null and MatchRecorder.recording(m), "the authority records a real match from setup")
+	flat_arena(m, ARENA)
+	var a := arena_rat(m, 0, "scout")
+	var b := arena_rat(m, 1, "digger", Vector3(1.2, 0, 0))
+	run(m, 0.3)
+	check(m.try_bonk(a, b), "a bonk")
+	var bonks := m.rec.rows(ReplayLog.K_BONK)
+	check(bonks.size() == 1 and int(bonks[0][1]) == a.id and int(bonks[0][2]) == b.id, "bonks are logged with who hit whom")
+	check(m.rec.stat_rows("bonks").size() == 1 and m.rec.stat_rows("bonked").size() == 1, "every tally is logged as a stat event")
+	var cell := Vector3i(ARENA.x + 2, ARENA.y, ARENA.z)
+	m.world.set_block(cell, Blocks.DIRT)
+	run(m, 0.1)
+	a.position = Vector3(cell) + Vector3(-1.5, 0, 0.5)
+	a.dig_cd = 0.0
+	for i in 8:
+		m.try_dig(a, cell)
+		run(m, 0.3)
+	var edits := m.rec.vx
+	var found := false
+	var i := 0
+	while i < edits.size():
+		for j in edits[i + 1]:
+			var pk := edits[i + 3 + j * 2]
+			if edits[i + 2 + j * 2] == cell.x + VoxelWorld.SX * (cell.z + VoxelWorld.SZ * cell.y) and (pk >> 8) & 255 == Blocks.AIR:
+				found = (pk >> 16) - 1 == a.id
+		i += 2 + edits[i + 1] * 2
+	check(found, "a dug block is logged with the digger")
+	m.respawn(b)
+	check(m.rec.rows(ReplayLog.K_DEATH).size() == 1, "a trip back to base is logged")
+	run(m, 1.0)
+	var log := m.rec
+	check(log.track(a.id).size() > 0 and (log.track(a.id)["t"] as PackedInt32Array).size() >= 5, "positions are sampled at about 5 Hz")
+	var us := float(log.cost_usec) / float(maxi(1, log.ticks)) / 1000.0
+	check(us < 0.5, "recording costs under 0.5 ms a tick (%.4f ms)" % us)
+	m.scores[0] = 2
+	m.score_changed.emit()
+	m._check_win(0)
+	check(MatchRecorder.recorded(m) and MatchRecorder.last == log and log.finished and m.rec == null, "the win closes the log and keeps it for the results screen")
+	check(log.rows(ReplayLog.K_SCORE).size() >= 1 and int(log.meta["winner"]) == 0 and (log.meta["players"] as Array).size() == 2, "scores, the result and the players are in it")
+	var rm := new_match({"goal": 2})
+	end(rm)
+	var replica := Match.new()
+	replica.auto_step = false
+	add_child(replica)
+	replica.setup({"mode": "race", "seed": 4242}, false, true)
+	check(replica.rec == null, "a player's game (a replica) never records")
+	end(replica)
+	end(m)
+
+
+func test_replay_determinism() -> void:
+	## A bots-only match, recorded: the seed's map plus the log is the final map,
+	## and the Ant Farm, run forward and back, lands on the same maps.
+	var m := new_match({"goal": 99, "team_size": 3})
+	for k in 6:
+		m.spawn_rat(k % 2, ["digger", "builder", "saboteur"][k / 2], true)
+	run(m, 40.0)
+	m.over = true
+	m.winner = 1
+	m.won.emit(1)
+	var log := MatchRecorder.last
+	check(log != null and log.edit_count() > 20, "bots changed the map (%d edits)" % (log.edit_count() if log != null else 0))
+	var start := MatchRecorder.start_map(log)
+	check(ReplayLog.map_hash(start) == String(log.meta["map_hash"]), "the map rebuilt from the seed is the one recorded")
+	var played := start.duplicate()
+	log.apply_all(played)
+	check(played == m.world.data, "seed map + every logged edit = the match's final map")
+	var undone := m.world.data.duplicate()
+	log.undo_all(undone)
+	check(undone == start, "undoing the log from the final map gives the start")
+	var farm := AntFarmView.new()
+	farm.setup(log, start)
+	farm.seek(log.duration_ms())
+	check(farm.map_now() == m.world.data and farm.edits_applied() == log.edit_count(), "the Ant Farm at the end shows the final map")
+	farm.seek(log.duration_ms() / 2)
+	farm.seek(0)
+	var clean := true
+	for v in farm._dug:
+		if v != 0:
+			clean = false
+	check(farm.map_now() == start and clean, "scrubbed back to the start: the start map, no tunnels")
+	farm.free()
+	end(m)
+
+
+func test_replay_screens() -> void:
+	var log := MatchRecorder.fake_log(10.0, 4242)
+	check(log.duration_ms() >= 590000, "the debug command makes a 10-minute match")
+	var reel := Highlights.pick(log)
+	var secs := HighlightReel.total_seconds(reel)
+	check(secs >= 28.0 and secs <= 46.0, "the reel lasts about 30 to 45 seconds (%.1f)" % secs)
+	check(_reel_find(reel, "pivotal").get("at", 0) > 500000, "the fake match's Pivotal Moment is its late turn-round")
+	var start := MatchRecorder.start_map(log)
+	var host := Control.new()
+	host.size = Vector2(1280, 800)
+	add_child(host)
+	var s := ReplayScreen.open(host, log, start)
+	s.start_timelapse()
+	check(s.playing and is_equal_approx(s.speed, log.duration_ms() / 30000.0), "Timelapse plays the whole match in 30 seconds")
+	s._process(1.0)
+	check(s.farm.at_ms >= 19000 and s.farm.at_ms <= 21000, "one second of timelapse is a thirtieth of the match")
+	s.set_speed(16.0)
+	check(not s.timelapse and s._speed_b[2].button_pressed, "1x / 4x / 16x")
+	s._on_scrub(300000)
+	check(s.farm.at_ms == 300000 and s.score_at(300000) != Vector2i(-1, -1), "the scrub bar moves the cursor")
+	var labels: Array[int] = []
+	for l: Node in s.find_children("*", "Label", true, false):
+		labels.append((l as Label).get_theme_font_size("font_size"))
+	check(labels.min() >= 12, "every label is 12 px or more (Steam Deck)")
+	s.close()
+	var r := HighlightReel.play(host, log, start)
+	check(r != null and r.reel.size() == reel.size(), "the reel starts")
+	for k in 3:
+		r._process(HighlightReel.CARD_S)
+	check(r._i >= 1 or r._phase == "clip", "the reel moves on from card to clip")
+	var ev := InputEventKey.new()
+	ev.pressed = true
+	ev.keycode = KEY_ESCAPE
+	r._input(ev)
+	check(r._done, "any key skips it")
+	remove_child(host)
+	host.free()

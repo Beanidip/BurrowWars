@@ -232,6 +232,7 @@ static func bank(m: Match, p: Match.Pickup, team: int) -> int:
 	var r := m.rat_by_id(p.express_rat)
 	if r != null and r.team == team:
 		m.tally(r, "banked")
+		m.tally(r, "express", scrap)   # (the Cheese Express score: bonus scrap from deliveries)
 		m.count(r, "engineer", float(scrap))
 	m.score_changed.emit()
 	_note_best(m, p, team, scrap, gizmos, dist)

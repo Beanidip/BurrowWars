@@ -40,6 +40,12 @@ var _my_card: Control
 var _shown_sig := ""
 var _extra: Label                 # the ending's sentence and anything unlocked this match
 var _extra_sig := ""             # the tallies last drawn (they can arrive after the screen opens)
+var _log: ReplayLog               # this match's replay (the authority's own; a player's arrives a moment after the end)
+var _start_map := PackedByteArray()   # the map as the match began: the final one with every logged edit undone
+var _replay_b: Button
+var _reel: HighlightReel
+var _opened_ms := 0
+const REEL_LATE_MS := 20000       # a replay arriving later than this after the screen opened doesn't start the reel
 
 
 func _ready() -> void:
@@ -163,6 +169,54 @@ func _ready() -> void:
 	_buttons(h)
 	_refresh(true)
 	_show_mine.call_deferred()
+	_opened_ms = Time.get_ticks_msec()
+	if MatchRecorder.recorded(m) or MatchRecorder.received_for(m):
+		_have_replay.call_deferred(MatchRecorder.last)
+	else:
+		MatchRecorder.replay_ready.connect(_on_replay_ready)
+
+
+func _on_replay_ready(log: ReplayLog) -> void:
+	if m != null and m.replica and _log == null:
+		_have_replay(log)
+
+
+func _have_replay(log: ReplayLog) -> void:
+	## This match's replay is here: the Ant Farm button wakes up and the
+	## highlight reel plays (once, and only if the screen just opened).
+	if _log != null or log == null or not is_inside_tree():
+		return
+	_log = log
+	_start_map = m.world.data.duplicate()
+	log.undo_all(_start_map)
+	if _replay_b != null:
+		_replay_b.disabled = false
+	if Time.get_ticks_msec() - _opened_ms <= REEL_LATE_MS:
+		_reel = HighlightReel.play(self, log, _start_map.duplicate())
+		if _reel != null:
+			_reel.finished.connect(_after_overlay)
+
+
+func open_replay() -> void:
+	if _log == null:
+		return
+	var s := ReplayScreen.open(self, _log, _start_map.duplicate())
+	s.closed.connect(_after_overlay)
+
+
+func _overlay_open() -> bool:
+	## The highlight reel or the Ant Farm is up: the keys are theirs.
+	for c in get_children():
+		if c is HighlightReel and (c as HighlightReel).is_done():
+			continue   # (fading out)
+		if (c is HighlightReel or c is ReplayScreen) and not c.is_queued_for_deletion():
+			return true
+	return false
+
+
+func _after_overlay() -> void:
+	if Inputs.using_pad and _first != null and is_inside_tree():
+		_first.grab_focus()
 
 
 static func best_line(d: Dictionary) -> String:
@@ -277,6 +331,10 @@ func _buttons(h: HBoxContainer) -> void:
 		_:
 			_first = _kraft(UiKit.button("Leave to the menu", func() -> void: leave.emit(), Vector2(220, 48)))
 			h.add_child(_first)
+	_replay_b = _kraft(UiKit.button("Ant Farm replay", open_replay, Vector2(200, 48)))
+	_replay_b.disabled = _log == null
+	_replay_b.tooltip_text = "The whole match side-on, like an ant farm"
+	h.add_child(_replay_b)
 	if not OS.has_feature("web"):
 		_quit = UiKit.sticker(UiKit.button("Quit game", _quit_pressed, Vector2(150, 48)))
 		h.add_child(_quit)
@@ -470,7 +528,7 @@ func _refresh(force := false) -> void:
 # ---------------------------------------------------------------- emotes
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or me == null:
+	if not is_visible_in_tree() or me == null or _overlay_open():
 		return
 	var kind := emote_for(event)
 	if kind == "":
