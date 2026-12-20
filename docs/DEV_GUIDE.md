@@ -1384,6 +1384,9 @@ prediction share them; tunables are in `config.gd` next to `GOT_YOU_GAP`.
   (`_clear_run` → `BotPath.walk_cell`: open with headroom, a plain floor - no lava, gizmo, pad,
   trap, water or ladder - and not on the avoid list). `_straight_i` exempts that waypoint from the
   knocked-off check. Test `bots_walk_straight`.
+- **Straight down:** `_vertical` treats a bot within 0.45 of a block as over the cell, but the
+  body (radius 0.3) can then rest on the next block's edge; over an open shaft
+  `_centre_on` drifts it to the middle so it drops. Test `bot_drops_into_shaft`.
 - **Recast / navmesh:** looked into on `printer2` and not adopted. A navmesh can't express digging,
   building, team-only passages or one-way drops, and the planners are sliced and cheap. Findings,
   measurements and the options worth trying first: `docs/NAVIGATION_RECAST.md` (rig

@@ -924,6 +924,18 @@ func _vertical(c: Vector3i, dy: float) -> void:
 			_start_detour()
 		elif _solid(below):
 			_dig(below)
+		else:
+			_centre_on(c)   # (an open shaft below: step in over it, or it stands on the lip)
+
+
+func _centre_on(c: Vector3i) -> void:
+	## Drift over the middle of cell c. The body is wider than the slack left
+	## by "close enough" (|dx| < 0.45), so a bot standing off-centre over a
+	## one-block shaft rests on the next block's edge and never drops in.
+	var off := Vector3(c.x + 0.5 - rat.position.x, 0.0, c.z + 0.5 - rat.position.z)
+	if absf(off.x) <= 0.5 - Rat.RADIUS - 0.05 and absf(off.z) <= 0.5 - Rat.RADIUS - 0.05:
+		return
+	rat.wish = Vector3(clampf(off.x * 4.0, -1.0, 1.0), 0.0, clampf(off.z * 4.0, -1.0, 1.0))
 
 
 func _diggable(c: Vector3i) -> bool:
