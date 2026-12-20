@@ -7,6 +7,8 @@ the Digger shaft fix, Ant Farm replays and the highlight reel, map gizmos and ei
 tutorial and HUD notes, and Steam friends. `Net.PROTOCOL` 40 (the replay log and the map-gizmo
 snapshot each bumped 38 to 39 on their own branch). Version 2.5.0, so 2.4.x builds show "Needs
 version" instead of joining.
+- Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
+  reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
 ## Unreleased - Papercraft air and flowers, from the tech audit (branch `claude/project-thread-7l7gnx`, 2026-12-20)
 

@@ -333,6 +333,20 @@ func _run_lobby() -> void:
 					host_rat = r
 			var got := await wait_for(func() -> bool: return host_rat != null and int(host_rat.stats.get("banked", 0)) == race.m.goal, 5.0)
 			check(got, "the host's tallies reached us (%s banked)" % (host_rat.stats.get("banked", "?") if host_rat != null else "-"))
+			# the server's replay arrives a moment after the end and starts the
+			# highlight reel, which takes the keys until any key skips it
+			var rs := race.hud.results
+			await wait_for(func() -> bool: return rs == null or not is_instance_valid(rs) or rs._log != null, 10.0)
+			if rs != null and is_instance_valid(rs) and rs._overlay_open():
+				var skip := InputEventKey.new()
+				skip.keycode = KEY_X
+				skip.pressed = true
+				Input.parse_input_event(skip)
+				await wait(0.1)
+				var up := InputEventKey.new()
+				up.keycode = KEY_X
+				Input.parse_input_event(up)
+				await wait_for(func() -> bool: return not is_instance_valid(rs) or not rs._overlay_open(), 3.0)
 			var ev := InputEventAction.new()
 			ev.action = "move_forward"
 			ev.pressed = true
