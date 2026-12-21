@@ -411,6 +411,7 @@ func on_private(p: Dictionary) -> void:
 	var acd: Array = p.get("acd", r.ability_cd)
 	r.ability_cd = [float(acd[0]), float(acd[1])]
 	r.class_cd = float(p.get("ccd", r.class_cd))
+	r.next_class = String(p.get("ncl", r.next_class))
 	r.operating = int(p.get("op", r.operating))
 	r.carried = int(p.get("ca", r.carried))
 	r.raid_t = float(p.get("raid", r.raid_t))

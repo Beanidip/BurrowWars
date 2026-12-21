@@ -1009,6 +1009,7 @@ func _tick(dt: float) -> void:
 		_tele_check(r, dt)
 		_check_raid(r, dt)
 		_check_eviction(r, dt)
+		_check_next_class(r)
 	pt = Prof.lap("m.rats", pt)
 	if lobby:
 		_lobby_step(dt)
@@ -4725,6 +4726,10 @@ func _pay(rat: Rat, cost: int) -> void:
 
 
 func try_change_class(rat: Rat, class_id: String) -> String:
+	## At base the switch is now (15 s cooldown between changes). Away from base
+	## the pick is queued in Rat.next_class and happens the next time the rat
+	## is home, walking in or respawning (_check_next_class). Picking your own
+	## class again cancels a queued switch.
 	if remote != null:
 		return remote.act("try_change_class", [class_id])
 	if not ClassDefs.CLASSES.has(class_id):
@@ -4732,16 +4737,30 @@ func try_change_class(rat: Rat, class_id: String) -> String:
 	# Permission check: the creative class is only ever granted by the authority.
 	if class_id == "maestro" and not free_mode:
 		return "Chisel Maestro is only available in Free Build"
-	if not free_mode and not in_base(rat):
-		return "Change class at your base"
 	if class_id == rat.class_id:
+		rat.next_class = ""
+		return ""
+	if not free_mode and not in_base(rat):
+		rat.next_class = class_id
 		return ""
 	if rat.class_cd > 0.0 and not free_mode:
 		return "You can switch class again in %d s" % ceili(rat.class_cd)
+	_switch_class(rat, class_id)
+	return ""
+
+
+func _switch_class(rat: Rat, class_id: String) -> void:
+	rat.next_class = ""
 	rat.class_cd = 15.0
 	rat.set_class(class_id, true)
 	rat.ability_cd = [2.0, 2.0]
 	if rat.carried > rat.capacity():
 		drop_carried(rat, rat.carried - rat.capacity(), 0.5)
 	fx.emit("ability", rat.position, "class")
-	return ""
+
+
+func _check_next_class(rat: Rat) -> void:
+	## A class picked away from base takes over once the rat is home and the
+	## cooldown has run out (a respawn puts it home, so that counts too).
+	if rat.next_class != "" and not over and rat.class_cd <= 0.0 and in_base(rat):
+		_switch_class(rat, rat.next_class)

@@ -51,6 +51,7 @@ var ice_t := 0.0
 var kits_claimed: Dictionary = {}
 var kit_taken := false   # a starter kit was handed over this match (only ever one: switching class never stacks kits)
 var class_cd := 0.0
+var next_class := ""   # a class picked away from base: it takes over the next time this rat is home (Match._check_next_class)
 var micro_bank: Dictionary = {}   # material -> spare microvoxels (343 = one block)
 var chisel_cd := 0.0
 var throw_cd := 0.0

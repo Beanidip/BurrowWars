@@ -98,6 +98,7 @@ var _verb_labels: Array[Label] = []           # ...and what each does with the h
 var _stash_labels: Dictionary = {}   # resource -> Label in the stash section
 var _status: Label
 var _cheese_row: HBoxContainer
+var _next_icon: TextureRect      # a class picked away from base: its face on the portrait's corner until the switch
 var _shield_icon: TextureRect    # Menagerie: a small shield by the ID card while you're protected after a respawn
 const CENTRE_COUNTDOWN := 3      # the Setup Phase's big number shows for the last 3 seconds only
 var _mm_down_t := -1.0           # seconds left knocked out (the colony's own count, sent to players' games)
@@ -664,6 +665,19 @@ func _build_bottom() -> void:
 	_class_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_class_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	photo.add_child(_class_icon)
+	# (out of the layout like the shield: the card never changes size)
+	_next_icon = TextureRect.new()
+	_next_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_next_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_next_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_next_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_next_icon.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_next_icon.offset_left = -14.0
+	_next_icon.offset_right = 10.0
+	_next_icon.offset_top = -14.0
+	_next_icon.offset_bottom = 10.0
+	_next_icon.visible = false
+	_class_icon.add_child(_next_icon)
 	row.add_child(photo)
 	var who := VBoxContainer.new()
 	who.add_theme_constant_override("separation", 0)
@@ -1611,6 +1625,11 @@ func _process_body(_delta: float) -> void:
 		_tear.visible = _tear_t > 0.0 and _dialog == null
 	_sync_belt()
 	var cls_name := String(rat.cls["name"])
+	if _status.text != cls_name and _status.text != "" and _dialog == null:
+		_say_note("You are now a %s." % cls_name)   # (a pick made away from base just took over)
+	_next_icon.visible = rat.next_class != ""
+	if _next_icon.visible:
+		_next_icon.texture = Icons.class_tex(rat.next_class)
 	if _status.text != cls_name:
 		_status.text = cls_name
 		_status.add_theme_font_size_override("font_size", 19 if cls_name.length() <= 7 else (16 if cls_name.length() <= 10 else 13))   # (Chisel Maestro fits too)
@@ -2235,8 +2254,6 @@ func tab_access(kind: String) -> String:
 		"class":
 			if m.free_mode:
 				return "Free Build has no classes to swap - everyone builds as the Chisel Maestro."
-			if not m.in_base(rat) and not m.lobby:
-				return "Class changes happen at your base."
 	return ""
 
 
@@ -2433,7 +2450,7 @@ func _fill_workshop(v: VBoxContainer, kind: String) -> void:
 	## item's sentence and one green Buy button. Built to shop in seconds.
 	_menu_top(v)
 	_dialog_notice = UiKit.label({"stash": "Your team's shared pool: one click puts your materials in; pick a resource to take some out. Cheese can't go in.",
-		"class": "Swap to another class here at your base (15 s cooldown between changes)."}.get(kind,
+		"class": "At base you switch at once (15 s cooldown). Away from base, your pick takes over when you're next home."}.get(kind,
 		"Mine orange scrap blocks to earn scrap. Banked cheese makes it worth more."), 15, UiKit.INK_MUTED)
 	_dialog_notice.clip_text = true
 	_dialog_notice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -2859,10 +2876,20 @@ func _fill_classes(right: VBoxContainer) -> void:
 		var nm := UiKit.heading(String(cls["name"]), 24)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(nm)
-		if mine:
-			var you := UiKit.label("your class", 14, UiKit.AMBER)
-			you.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			col.add_child(you)
+		# (the line is on every card, blank on most, so the four buttons line up)
+		var tag := UiKit.label("your class" if mine else ("next, at base" if id == rat.next_class else ""), 14, UiKit.AMBER)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.custom_minimum_size.y = 20
+		col.add_child(tag)
+		# (the button sits under the name: a long blurb below can never push it off the card)
+		var queued := id == rat.next_class
+		var b := UiKit.button(("Current" if rat.next_class == "" else "Keep this class") if mine else ("Picked" if queued else ("Become" if _at_base() else "Switch at base")), _change_class.bind(id), Vector2(0, 44))
+		if not mine and not queued:
+			UiKit.primary(b, 20)
+		b.disabled = (mine and rat.next_class == "") or queued
+		col.add_child(b)
+		if _focus_pick == null and not mine:
+			_focus_pick = b
 		col.add_child(HSeparator.new())
 		for stat: Array in [["Speed", "x%.2f" % float(cls["speed"])], ["Stamina", "%d" % int(cls["stamina"])], ["Carries", "%d cheese" % int(cls["carry"])]]:
 			var sr := HBoxContainer.new()
@@ -2880,13 +2907,6 @@ func _fill_classes(right: VBoxContainer) -> void:
 		var blurb := UiKit.wrapped(String(cls["blurb"]), 14, UiKit.INK_MUTED)
 		blurb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		col.add_child(blurb)
-		var b := UiKit.button("Current" if mine else "Become", _change_class.bind(id), Vector2(0, 44))
-		if not mine:
-			UiKit.primary(b, 20)
-		b.disabled = mine
-		col.add_child(b)
-		if _focus_pick == null and not mine:
-			_focus_pick = b
 
 
 func _owned(item: Dictionary) -> int:
@@ -3001,11 +3021,26 @@ func _buy(item_id: String) -> void:
 		_say("Bought %s.%s" % [qty, left], false)
 
 
+func _at_base() -> bool:
+	return m.free_mode or m.in_base(rat)
+
+
 func _change_class(id: String) -> void:
+	## At base: now. Away from base: queued until you're home (Match.try_change_class).
+	var later := id != rat.class_id and not _at_base()
+	var keep := id == rat.class_id and rat.next_class != ""
 	var err := m.try_change_class(rat, id)
-	if err == "" and _dialog_kind == "class" and m.remote == null:
-		open_dialog("class")   # (show the new "(you)")
-	_say(err if err != "" else "You are now a %s. %s" % [ClassDefs.CLASSES[id]["name"], ClassDefs.CLASSES[id]["blurb"]], err != "")
+	if err == "" and m.remote != null:
+		rat.next_class = id if later else ("" if keep else rat.next_class)   # (show it now; the server's snapshot agrees)
+	if err == "" and _dialog_kind == "class" and (m.remote == null or later or keep):
+		open_dialog("class")   # (show the new "your class" / the queued pick)
+	var cname := String(ClassDefs.CLASSES[id]["name"])
+	var said := "You are now a %s. %s" % [cname, ClassDefs.CLASSES[id]["blurb"]]
+	if later:
+		said = "You'll become a %s when you're next at base. In a hurry? Esc > Respawn at base." % cname
+	elif keep:
+		said = "Staying a %s." % cname
+	_say(err if err != "" else said, err != "")
 
 
 func _say(text: String, is_error: bool) -> void:
@@ -3476,9 +3511,10 @@ func _fill_pause(v: VBoxContainer) -> void:
 	folder.add_child(sc[0])
 	show_pause_page(_pause_last)   # (it opens on the page you used last, so it's never blank)
 	# things a keyboard does with a key of their own, as buttons for a controller
-	var acts := HBoxContainer.new()
-	acts.alignment = BoxContainer.ALIGNMENT_CENTER
-	acts.add_theme_constant_override("separation", 10)
+	var acts := HFlowContainer.new()   # (wraps to a second line when a match has many of them)
+	acts.alignment = FlowContainer.ALIGNMENT_CENTER
+	acts.add_theme_constant_override("h_separation", 10)
+	acts.add_theme_constant_override("v_separation", 8)
 	if m.lobby and not m.replica and m.lobby_left < 0.0:
 		acts.add_child(UiKit.deeper(UiKit.button("Start the match", func() -> void:
 			close_dialog()
@@ -3487,6 +3523,10 @@ func _fill_pause(v: VBoxContainer) -> void:
 		var rz := UiKit.deeper(UiKit.button("Rulez", open_rulez, Vector2(120, 40)))
 		rz.name = "LobbyRulezButton"
 		acts.add_child(rz)
+	if not m.lobby and not m.free_mode:
+		var cb := Icons.on_button(UiKit.button("Change class", open_dialog.bind("class"), Vector2(170, 40)), "helmet")
+		cb.name = "ChangeClass"
+		acts.add_child(cb)
 	if not m.lobby:
 		var respawn := UiKit.button("Respawn at base", func() -> void: pass, Vector2(170, 40))
 		respawn.pressed.connect(pause_respawn.bind(respawn))

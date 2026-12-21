@@ -74,6 +74,21 @@ another screen (Cheese Race, Play Online, Free Build, Start digging!, Rulez, Hos
 Spectate, Manage Pockets...). Red: goes back out (Back, Close, Cancel, Done, Resume, Main menu,
 Quit). Mouse hover shows the same ring as controller focus. New `UiHighlight` autoload draws it;
 `UiKit.deeper` / `UiKit.back` tag a button. Unit test `highlight_colours`.
+## Unreleased - Change class mid-match (`a3-sauce`, 2026-12-21)
+
+From the playtest notes ("once you're in game there's no option to switch class"). Switching
+existed, but only as the Workshop's third tab, base-only, and the cards' Become buttons sat below
+long blurbs, off the bottom of the card.
+
+- **Esc > Change class** opens the CLASS tab from anywhere in a match (not Free Build or the lobby).
+- **Away from base the pick is queued** and takes over the next time you're home (walk in, or
+  Esc > Respawn at base). The new class's face sits on the ID card's portrait corner until then;
+  picking your own class again cancels it. At base it's immediate as before (15 s cooldown).
+- **The class cards' buttons moved under the class name**, so they're always on screen. Buttons read
+  Become / Switch at base / Picked / Keep this class.
+- The Esc menu's action row wraps onto a second line when a match has many buttons.
+- Wire: one additive private rat key (`ncl`); `Net.PROTOCOL` stays 40. Test `class_switch_queued`;
+  the pad test's away-from-base tab count updated (CLASS no longer dims).
 
 ## Unreleased - Play Online buttons and a fuller Free Build setup (`a3-sauce`, 2026-12-21)
 

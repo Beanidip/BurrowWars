@@ -317,7 +317,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 |---|---|---|
 | `zip_shot` | A clothesline with its pennants, a rat and cheese riding it, and the placing preview, good and refused | `OUT`, `LEVEL` (`low` for Potato) |
 | `guide_shots` | The 13 shots in `docs/CONTROLS.md` | `OUT` |
-| `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
+| `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `DIALOG` (any `open_dialog` kind), `AWAY` (out in the field with that class queued), `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `setup_fit_probe` | Prints each Game Setup / Host page's room and the width and height its rows want (run with xvfb so text lays out); the unit test `setup_page_fits` checks widths only | none |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
@@ -1733,6 +1733,13 @@ swaps key names for buttons.
   the ribbon, crosshair, context card and JIT notes also check `_dialog == null`. Dialogs:
   `open_dialog(kind)` with `workshop`, `stash`, `class`, `inventory`, `colors`, `blueprint`,
   `pause`; `close_dialog()`.
+- **Changing class mid-match:** the Esc menu's **Change class** button (not in Free Build or the
+  lobby) opens the Workshop's CLASS tab, which opens anywhere. `Match.try_change_class` switches
+  at once at base (15 s `Rat.class_cd`); away from base it queues the pick in `Rat.next_class`
+  (wire: private key `ncl`, additive, so `Net.PROTOCOL` stays 40) and `Match._check_next_class`
+  makes the switch once the rat is home with the cooldown over. Picking your own class cancels
+  it. The HUD shows the queued class's face on the ID card portrait's corner (`_next_icon`).
+  Test `class_switch_queued`.
 - **Quick Tips** (`Config` key `quick_tips`, default true; Settings > Video): off hides the how-to
   notes and JIT hints; feedback ("not enough scrap", "recharging") always shows.
 - The layout is checked by the smoke test (fixed corner clusters, context card size, sticky note;

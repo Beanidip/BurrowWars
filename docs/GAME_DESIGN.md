@@ -578,7 +578,9 @@ so dawn reverses it (`assets/shaders/paper_sky.gdshader`, its `night` amount set
 | Saboteur | 1.05 | 100 | 2 | Starts with 2 TNT, 2 mouse traps, 2 Impulse Grenades and a Cheese Decoy (trickster kit; its free Mobile TNT ability covers thrown dynamite). Buys TNT for 5 scrap (8), Impulse Grenades x2 for 5 (8), mouse traps for 3 (5); TNT Madness quarters the discounted price (at least 1) | Detonate nearest own TNT | Free Mobile TNT: throws one without spending any (13 s cooldown, 20 stamina; counts toward the 16 sticks in the air) |
 | Chisel Maestro | 1.3 | 1000 | 6 | Free Build only: flight, everything free | Detonate | Patch |
 
-Class changes happen in the workshop, at base, with a 15 s cooldown. Every class has its own
+Class changes: Esc > **Change class** (or the Workshop's CLASS tab) anywhere in a match. At base the switch is
+immediate, with a 15 s cooldown; away from base the pick waits and takes over the next time the rat is home
+(walking in or respawning), shown as the new class's face on the ID card's corner. Every class has its own
 starter kit (no item is in two kits; each is worth 25 to 33 scrap at that class's prices,
 `ClassDefs.kit_worth`), shown as icons on the class pick card and the Game Setup page
 (`Icons.kit_strip`). A rat gets one kit a match: the one it spawned with, so switching class

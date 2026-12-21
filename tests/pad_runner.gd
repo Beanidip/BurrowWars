@@ -359,7 +359,7 @@ func _run() -> void:
 	for c in hud._dialog.find_children("*", "Button", true, false):
 		tabs += 1 if c.has_meta("tab") else 0
 		dim += 1 if c.has_meta("tab") and (c as Control).modulate.a < 1.0 else 0
-	var want_dim := 3 if s.player.class_id != "builder" else 2
+	var want_dim := 2 if s.player.class_id != "builder" else 1   # (CLASS works anywhere: away from base it queues the pick)
 	check(tabs == 3 and dim == want_dim, "the tabs stay put, dimmed away from base (%d, %d dim)" % [tabs, dim])
 	check(focus_text() == "Manage Pockets", "the focus on Manage Pockets (%s)" % focus_text())
 	await pad(JOY_BUTTON_B)

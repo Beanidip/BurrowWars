@@ -1,5 +1,5 @@
 extends Node
-## Screenshot of the in-game HUD for a mode (MODE=race|scrap|menagerie|lobby|free|tutorial, OUT=dir).
+## Screenshot of the in-game HUD for a mode (MODE=race|scrap|menagerie|lobby|free|tutorial, OUT=dir; DIALOG, AWAY, PAUSE).
 
 func _ready() -> void:
 	PlayerController.loadouts_on = false   # (a saved loadout from play must not change what the tests expect)
@@ -61,6 +61,16 @@ func _ready() -> void:
 		for i in 20:
 			main.session.player.position = from
 			main.session.player.vel = Vector3.ZERO
+			await get_tree().process_frame
+	if OS.get_environment("AWAY") != "":   # AWAY=scout: out in the field with that class picked (the ID card's corner, the CLASS tab's "next, at base")
+		var ar: Rat = main.session.player
+		ar.position = Vector3(20.5, main.session.m.world.surface_y(20, 30), 30.5)
+		main.session.m.try_change_class(ar, OS.get_environment("AWAY"))
+		for i in 10:
+			await get_tree().process_frame
+	if OS.get_environment("DIALOG") != "":   # DIALOG=class (or any open_dialog kind)
+		main.session.hud.open_dialog(OS.get_environment("DIALOG"))
+		for i in 10:
 			await get_tree().process_frame
 	if OS.get_environment("PAUSE") != "":
 		main.session.hud.open_dialog("pause")
