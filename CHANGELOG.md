@@ -10,6 +10,14 @@ version" instead of joining.
 - Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
   reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
+## Unreleased - The Tinker Wrench shows in every mode (`a3-sauce`, 2026-12-21)
+
+From the playtest notes: every rat already carried the Tinker Wrench in its Tools pocket, but
+the wrench model only appeared in the paw (first person) and beside the rat (third person) in the
+Menagerie, so elsewhere it looked like an empty hand. Now it shows whenever it is in hand, in
+every mode, since it turns placed gizmos everywhere. The Pump Gun still shows only in the
+Menagerie. The How to Play text says the Wrench is in every mode.
+
 ## Unreleased - Sprint key: toggle or hold (`a3-sauce`, 2026-12-21)
 
 From the playtest notes: Settings > Controls has a new "Sprint key (Caps Lock)" choice, saved

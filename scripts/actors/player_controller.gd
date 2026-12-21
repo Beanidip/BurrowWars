@@ -830,8 +830,8 @@ func mode_key() -> String:
 
 
 func default_layout() -> void:
-	## A fresh kit: in Tools the Wrench (the Menagerie; everyone carries one,
-	## but elsewhere Bonk comes first) or Bonk, the first
+	## A fresh kit: in Tools the Wrench in the Menagerie (everyone carries one
+	## in every mode, one flip from Bonk, but elsewhere Bonk comes first) or Bonk, the first
 	## favourite, Dirt in Blocks and the first gizmo owned; the Blocks pocket
 	## in hand. A saved loadout for this class and mode wins.
 	load_stars()

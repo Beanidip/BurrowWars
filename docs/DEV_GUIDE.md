@@ -1851,7 +1851,9 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
 ### 4.6 First-person paw props
 
 - `ViewModel` (`scripts/actors/view_model.gd`), a child of the controller's `Camera3D`: two paws,
-  the Pump Gun and Tinker Wrench as two-handed models (`ToolModels`), and, for everything else,
+  the Pump Gun and Tinker Wrench as two-handed models (`ToolModels`; the Wrench shows whenever it
+  is equipped, in every mode, the Pump Gun only while the Menagerie is live; `RatSprite._update_held`
+  shows the same in third person), and, for everything else,
   a prop in the right paw from `PawProps.make(it, team, paint_colour)`. Equip dip `EQUIP_TIME`
   0.22 s, swing / recoil on each action, walk bob, `PROP_SCALE` 0.62. First person only.
 - `PawProps.KIND` (`scripts/actors/paw_props.gd`) maps every Tools / Blocks / Gizmos entry to a

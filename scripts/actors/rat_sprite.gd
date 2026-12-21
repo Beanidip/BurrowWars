@@ -210,7 +210,7 @@ func _update_held(_delta: float) -> void:
 	## pointing the way the rat faces; it pumps or swings with the action.
 	var kind := ""
 	var mm_on := RatSprite.colony_magenta
-	if mm_on and (rat.equipped == "pumpgun" or rat.equipped == "wrench"):
+	if rat.equipped == "wrench" or (mm_on and rat.equipped == "pumpgun"):   # (the Wrench turns gizmos in every mode)
 		kind = rat.equipped
 	if kind != _held_kind:
 		if _held != null:

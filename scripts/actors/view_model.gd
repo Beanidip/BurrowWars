@@ -86,7 +86,9 @@ func _process(delta: float) -> void:
 			st.material_override = PaperKit.mat(UiKit.team_ink(rat.team), PaperKit.AUTO, true, 4.0)
 	var moving := Vector2(rat.vel.x, rat.vel.z).length()
 	var bob := sin(_t * 9.0) * 0.012 * minf(moving / 4.0, 1.0)
-	var tool := rat.equipped if ctl.m.menagerie.live() and (rat.equipped == "pumpgun" or rat.equipped == "wrench") else ""
+	# (the Tinker Wrench is in every rat's Tools pocket and turns gizmos in every mode,
+	# so it shows in the paw everywhere; the Pump Gun only works in the Menagerie)
+	var tool := rat.equipped if rat.equipped == "wrench" or (rat.equipped == "pumpgun" and ctl.m.menagerie.live()) else ""
 	_update_prop(rat, tool)
 	_update_gear(rat, tool, delta)
 	_equip = maxf(0.0, _equip - delta)
