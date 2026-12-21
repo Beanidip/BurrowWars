@@ -59,6 +59,7 @@ Other docs, linked rather than copied here:
 | `Net` | `scripts/net/net.gd` | Connection, transports and every RPC endpoint |
 | `MatchRecorder` | `scripts/core/match_recorder.gd` | Records each real match as a `ReplayLog` (authority only), saves the last 20 to `user://replays/`, sends the log to players at the end (`docs/REPLAY.md`) |
 | `SteamLink` | `scripts/net/steam_link.gd` | Steam builds only: friends-only lobby, invites, the Steam connection (off without the GodotSteam add-on) |
+| `UiHighlight` | `scripts/ui/ui_highlight.gd` | Draws the hover / focus ring on every Button, coloured by `UiKit.highlight_role` (yellow switch, blue deeper, red back) |
 
 `Config`, `Inputs`, `Sfx`, `Net`, `MatchRecorder` and `Log` have no `class_name`; reach them through the autoload name.
 
@@ -1697,6 +1698,15 @@ Tests: `smart_pockets`, `favorite_stars`, `saved_loadouts`, `workshop_categories
   Quit), `tab_button`, `heading`, `caption`, `label`, `wrapped`, `button`, `chip`, `title_plate`,
   `tape`, `deco`, `flag`, `panel`, `center_panel`, `scroll`, `slider`, `focus_ring`,
   `focus_first`. Every menu panel is `UiKit.MENU_SIZE` (1040 x 700).
+- Highlight colours (2026-12-21): a hovered or focused Button gets a ring coloured by what it
+  does. Yellow `HL_SWITCH` changes something on this screen (tabs, toggles, picks, sliders,
+  actions that stay put; the default). Blue `HL_DEEPER` goes on into another screen: tag it
+  with `UiKit.deeper(b)`. Red `HL_BACK` goes back out: found from the label (Back, `< `, Close,
+  Cancel, Done, Resume, Quit, Leave, Main menu) or tagged with `UiKit.back(b)`.
+  `UiKit.highlight_role(b)` decides; the `UiHighlight` autoload (`scripts/ui/ui_highlight.gd`)
+  hooks every Button as it enters the tree and draws the ring, so the theme's Button `focus`
+  box is empty. Hover rings show only on buttons that take focus (or are tagged), so HUD
+  pockets stay clean. A new button that opens a screen: wrap it in `UiKit.deeper(...)`.
 - Rules (also in `CLAUDE.md`): no dark wooden panels, no light-on-dark text.
 
 ### 4.2 The clear-centre HUD (`scripts/ui/hud.gd`, `Hud`)

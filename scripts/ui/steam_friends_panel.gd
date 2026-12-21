@@ -25,9 +25,9 @@ static func body(v: VBoxContainer, hud: Hud) -> void:
 	said.name = "Said"
 	inner.add_child(said)
 	if SteamLink.overlay_on():
-		var over := UiKit.primary(UiKit.button("Open Steam's invite window", func() -> void:
+		var over := UiKit.primary(UiKit.deeper(UiKit.button("Open Steam's invite window", func() -> void:
 			if not SteamLink.open_overlay_invite():
-				said.text = "Steam's overlay didn't open. Use the list below.", Vector2(320, 42)), 18)
+				said.text = "Steam's overlay didn't open. Use the list below.", Vector2(320, 42))), 18)
 		over.name = "Overlay"
 		over.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		inner.add_child(over)

@@ -269,7 +269,8 @@ static func team_ink(team: int) -> Color:
 ## The button states, the same everywhere:
 ##   normal      a cream index card
 ##   hovered     the card a touch brighter, lifted
-##   focused     a gold outline (keyboard / controller)
+##   focused     a coloured outline (keyboard / controller), also on hover,
+##               coloured by what the button does (see HL_* below)
 ##   selected    a yellow sticky note (a toggled choice: a tab, a team...)
 ##   pressed     the same sticky note while it's held down
 ##   disabled    faded manila, muted ink
@@ -298,7 +299,7 @@ static func build_theme() -> Theme:
 		t.set_stylebox("pressed", type, selected)
 		t.set_stylebox("hover_pressed", type, selected)
 		t.set_stylebox("disabled", type, disabled)
-		t.set_stylebox("focus", type, focus_ring())
+		t.set_stylebox("focus", type, StyleBoxEmpty.new())   # UiHighlight draws the ring
 		t.set_color("font_color", type, INK)
 		t.set_color("font_hover_color", type, INK)
 		t.set_color("font_focus_color", type, INK)
@@ -398,9 +399,11 @@ static func build_theme() -> Theme:
 	vline.thickness = 2
 	vline.vertical = true
 	t.set_stylebox("separator", "VSeparator", vline)
-	# a gold ring shows where a controller's focus is
-	for type: String in ["CheckBox", "HSlider", "RichTextLabel"]:
-		t.set_stylebox("focus", type, focus_ring())
+	# a ring shows where a controller's focus is: a check box is a Button
+	# (UiHighlight draws its yellow ring); a slider switches a value (yellow)
+	t.set_stylebox("focus", "CheckBox", StyleBoxEmpty.new())
+	for type: String in ["HSlider", "RichTextLabel"]:
+		t.set_stylebox("focus", type, focus_ring(HL_SWITCH))
 	return t
 
 
@@ -416,7 +419,7 @@ static func _set_styles(b: Button, normal: StyleBox, hover: StyleBox, pressed: S
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("hover_pressed", pressed)
-	b.add_theme_stylebox_override("focus", focus_ring())
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())   # UiHighlight draws the ring
 
 
 static func _text_color(b: Button, c: Color) -> void:
@@ -588,12 +591,68 @@ static func divider() -> Control:
 	return c
 
 
-static func focus_ring() -> StyleBox:
-	## A gold outline just outside the control: unlike any other state.
-	var f := box(Color(0, 0, 0, 0), GOLD, 7, 3, 8)
+static func focus_ring(color := HL_SWITCH) -> StyleBox:
+	## An outline just outside the control: unlike any other state.
+	var f := box(Color(0, 0, 0, 0), color, 7, 3, 8)
 	f.draw_center = false
 	f.set_expand_margin_all(3)
 	return f
+
+
+## Highlight colours: the ring a button shows when it's hovered or has the
+## keyboard / controller focus says what pressing it does.
+##   yellow  "switch": changes something on this screen (a tab, a toggle, a
+##           pick, a slider, an action that stays here). The default.
+##   blue    "deeper": takes you on into another screen (Cheese Race, Play
+##           Online, Start digging!, Rulez...). Tag it: UiKit.deeper(b).
+##   red     "back": takes you back out (Back, Close, Cancel, Done, Resume,
+##           Main menu, Quit...). Found from the label; UiKit.back(b) to tag.
+## scripts/ui/ui_highlight.gd (an autoload) draws the ring on every Button.
+const HL_SWITCH := Color("f2c12e")
+const HL_DEEPER := Color("2f86e0")
+const HL_BACK := Color("d9483b")
+const HL_COLORS := {"switch": HL_SWITCH, "deeper": HL_DEEPER, "back": HL_BACK}
+const BACK_WORDS := ["back", "< ", "close", "cancel", "done", "resume", "quit", "leave", "main menu"]
+
+
+static func highlight(b: Button, role: String) -> Button:
+	## Tags what pressing `b` does: "switch", "deeper" or "back".
+	assert(HL_COLORS.has(role), "highlight role %s" % role)
+	b.set_meta("highlight", role)
+	b.queue_redraw()
+	return b
+
+
+static func deeper(b: Button) -> Button:
+	## Pressing it goes on into another screen: a blue highlight.
+	return highlight(b, "deeper")
+
+
+static func back(b: Button) -> Button:
+	## Pressing it goes back out: a red highlight.
+	return highlight(b, "back")
+
+
+static func highlight_role(b: Control) -> String:
+	## What pressing `b` does: its tag, else "back" for a Back / Close /
+	## Cancel... label, else "switch".
+	if b.has_meta("highlight"):
+		return String(b.get_meta("highlight"))
+	if b is Button:
+		var t := (b as Button).text.strip_edges().to_lower()
+		for w: String in BACK_WORDS:
+			# a whole word: "Back to the lobby" is, "Backpack" isn't
+			if t.begins_with(w) and (t.length() == w.length() or not _is_letter(w.unicode_at(w.length() - 1)) or not _is_letter(t.unicode_at(w.length()))):
+				return "back"
+	return "switch"
+
+
+static func _is_letter(c: int) -> bool:
+	return (c >= 97 and c <= 122) or (c >= 65 and c <= 90)
+
+
+static func highlight_color(b: Control) -> Color:
+	return HL_COLORS[highlight_role(b)]
 
 
 static func focusable(c: Node) -> bool:

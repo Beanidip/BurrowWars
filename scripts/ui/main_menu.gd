@@ -213,7 +213,7 @@ func _show_home() -> void:
 	col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_theme_constant_override("separation", 6)
 	_page.add_child(col)
-	var play := UiKit.primary(Icons.on_button(UiKit.button("Cheese Race / Scrap Race (Bots)", _show_setup, Vector2(340, 50)), "cheese"), 20)
+	var play := UiKit.primary(Icons.on_button(UiKit.deeper(UiKit.button("Cheese Race / Scrap Race (Bots)", _show_setup, Vector2(340, 50))), "cheese"), 20)
 	if not bool(Config.get_value("tutorial_done")):
 		var hint := UiKit.heading("New here? Try Learn to Play first - about five minutes.", 15, UiKit.INK)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -224,30 +224,30 @@ func _show_home() -> void:
 	col.add_child(play)
 	UiKit.tape(play, Vector2(0.5, 0.0), Vector2(70, 22), 2.0)
 	UiKit.deco(play, "star_gold.png", Vector2(1.0, 0.0), Vector2(34, 33), 14.0, Vector2(-2, 2))
-	col.add_child(flagged(Icons.on_button(UiKit.button(tutorial_label(), _start_tutorial, Vector2(320, 40)), "book"), "red"))
-	col.add_child(flagged(Icons.on_button(UiKit.button("Play Online", _show_online, Vector2(320, 40)), "online"), "blue"))
-	var free_b := flagged(Icons.on_button(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 40)), "hammer"), "green")
+	col.add_child(flagged(Icons.on_button(UiKit.deeper(UiKit.button(tutorial_label(), _start_tutorial, Vector2(320, 40))), "book"), "red"))
+	col.add_child(flagged(Icons.on_button(UiKit.deeper(UiKit.button("Play Online", _show_online, Vector2(320, 40))), "online"), "blue"))
+	var free_b := flagged(Icons.on_button(UiKit.deeper(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 40))), "hammer"), "green")
 	col.add_child(free_b)
 	# Customize Rat and Achievements share a row (the home page has a fixed height)
 	var pair := HBoxContainer.new()
 	pair.add_theme_constant_override("separation", 6)
 	pair.size_flags_horizontal = Control.SIZE_FILL
 	col.add_child(pair)
-	var dress := UiKit.button("Customize Rat", _show_customize, Vector2(157, 40))
+	var dress := UiKit.deeper(UiKit.button("Customize Rat", _show_customize, Vector2(157, 40)))
 	dress.icon = Hats.icon("party", int(Config.get_value("last_team")))
 	dress.expand_icon = true
 	dress.add_theme_constant_override("icon_max_width", 26)
 	dress.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	dress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pair.add_child(flagged(dress, "pink"))
-	var trophies := UiKit.button("Achievements", _show_achievements, Vector2(157, 40))
+	var trophies := UiKit.deeper(UiKit.button("Achievements", _show_achievements, Vector2(157, 40)))
 	trophies.icon = Hats.icon("crown", int(Config.get_value("last_team")))
 	trophies.expand_icon = true
 	trophies.add_theme_constant_override("icon_max_width", 26)
 	trophies.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	trophies.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pair.add_child(flagged(trophies, "orange", true))
-	var settings_b := flagged(Icons.on_button(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 40)), "gear"), "teal")
+	var settings_b := flagged(Icons.on_button(UiKit.deeper(UiKit.button("Settings & Controls", _show_settings, Vector2(320, 40))), "gear"), "teal")
 	col.add_child(settings_b)
 	# up and down the list pass through Customize Rat (Achievements is to its right)
 	free_b.focus_neighbor_bottom = free_b.get_path_to(dress)
@@ -409,7 +409,7 @@ func _setup_page() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 24)
 	buttons.add_child(UiKit.button("Back", _show_online if _hosting else _show_home, Vector2(200, 52)))
-	var go := UiKit.primary(UiKit.button("Open server & play" if _hosting else "Start digging!", _start_race, Vector2(340, 56)), 26)
+	var go := UiKit.primary(UiKit.deeper(UiKit.button("Open server & play" if _hosting else "Start digging!", _start_race, Vector2(340, 56))), 26)
 	go.icon = Icons.tex("pickaxe")
 	go.expand_icon = true
 	go.add_theme_constant_override("icon_max_width", 30)
@@ -504,7 +504,7 @@ func _rulez_row() -> Control:
 	## of what differs from standard.
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
-	var open := Icons.on_button(UiKit.button("Rulez", open_rulez, Vector2(190, 46)), "gear")
+	var open := Icons.on_button(UiKit.deeper(UiKit.button("Rulez", open_rulez, Vector2(190, 46))), "gear")
 	open.name = "RulezButton"
 	open.add_theme_font_size_override("font_size", 22)
 	open.tooltip_text = "Presets, gizmos and economy, movement, the world, and match events."
@@ -840,7 +840,7 @@ func _show_free(hosting := false) -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
 	buttons.add_child(UiKit.button("Back", _show_online if hosting else _show_home, Vector2(160, 46)))
-	var go := UiKit.primary(UiKit.button("Open server & build" if hosting else "Start building", _start_free, Vector2(300, 54)), 24)
+	var go := UiKit.primary(UiKit.deeper(UiKit.button("Open server & build" if hosting else "Start building", _start_free, Vector2(300, 54))), 24)
 	buttons.add_child(go)
 	_page.add_child(buttons)
 	_back = _show_online if hosting else _show_home
@@ -1230,7 +1230,7 @@ func _show_achievements() -> void:
 	_page.add_child(brow)
 	var back := UiKit.button("Back", _show_home, Vector2(160, 44))
 	brow.add_child(back)
-	brow.add_child(flagged(UiKit.button("Ant Farm Replays", _show_replays, Vector2(230, 44)), "green", true))
+	brow.add_child(flagged(UiKit.deeper(UiKit.button("Ant Farm Replays", _show_replays, Vector2(230, 44))), "green", true))
 	_back = _show_home
 	back.grab_focus()
 
@@ -1256,7 +1256,7 @@ func _show_replays() -> void:
 		var log := MatchRecorder.load_file(path)
 		if log == null:
 			continue
-		var b := UiKit.button(replay_line(log), _open_replay.bind(path), Vector2(740, 42))
+		var b := UiKit.deeper(UiKit.button(replay_line(log), _open_replay.bind(path), Vector2(740, 42)))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		list.add_child(b)
 		if first == null:
@@ -1272,7 +1272,7 @@ func _show_replays() -> void:
 	var back := UiKit.button("Back", _show_achievements, Vector2(160, 44))
 	brow.add_child(back)
 	if OS.is_debug_build():
-		brow.add_child(UiKit.button("Fake 10-min match (debug)", _open_replay.bind(""), Vector2(280, 44)))
+		brow.add_child(UiKit.deeper(UiKit.button("Fake 10-min match (debug)", _open_replay.bind(""), Vector2(280, 44))))
 	_back = _show_achievements
 	(first if first != null else back).grab_focus()
 
@@ -1431,7 +1431,7 @@ func _show_online() -> void:
 	var join_row := HBoxContainer.new()
 	join_row.add_theme_constant_override("separation", 8)
 	join_row.add_child(_address_edit)
-	join_row.add_child(UiKit.primary(UiKit.button("Join", func() -> void: _join(_address_edit.text), Vector2(140, 40)), 20))
+	join_row.add_child(UiKit.primary(UiKit.deeper(UiKit.button("Join", func() -> void: _join(_address_edit.text), Vector2(140, 40))), 20))
 	_page.add_child(UiKit.row(UiKit.label("Join by address"), join_row))
 	if SteamLink.present:
 		var steam_line := UiKit.wrapped(steam_line_text(), 14, UiKit.INK_MUTED)
@@ -1444,8 +1444,8 @@ func _show_online() -> void:
 	buttons.add_theme_constant_override("separation", 12)
 	buttons.add_child(UiKit.button("Back", _show_home, Vector2(160, 46)))
 	if Net.enet_available():   # a browser can't open a server, only join WebSocket ones
-		buttons.add_child(UiKit.primary(Icons.on_button(UiKit.button("Host a Race...", _show_host_setup, Vector2(230, 46)), "cheese"), 20))
-		buttons.add_child(Icons.on_button(UiKit.button("Host Free Build", _host_free, Vector2(210, 46)), "hammer"))
+		buttons.add_child(UiKit.primary(Icons.on_button(UiKit.deeper(UiKit.button("Host a Race...", _show_host_setup, Vector2(230, 46))), "cheese"), 20))
+		buttons.add_child(Icons.on_button(UiKit.deeper(UiKit.button("Host Free Build", _host_free, Vector2(210, 46))), "hammer"))
 	_page.add_child(buttons)
 	_back = _show_home
 	if Inputs.using_pad:
@@ -1582,7 +1582,7 @@ func _show_servers(json_text: String) -> void:
 		var ping := UiKit.label("", 15, UiKit.INK_MUTED)
 		ping.custom_minimum_size = Vector2(80, 0)
 		row.add_child(ping)
-		var join := UiKit.button("Join", _join.bind(String(entry["join"])), Vector2(140, 36))
+		var join := UiKit.deeper(UiKit.button("Join", _join.bind(String(entry["join"])), Vector2(140, 36)))
 		var why := ServerList.why_not(entry, null)
 		if why != "":
 			join.text = why

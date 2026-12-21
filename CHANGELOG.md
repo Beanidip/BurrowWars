@@ -38,6 +38,7 @@ From the playtest notes. Settings only, no wire change (`Net.PROTOCOL` stays 40)
 - **Shuffle**: the next song is picked at random, never the same one twice in a row.
 - All three are saved with the other settings (`music_song`, `music_loop`, `music_shuffle`).
   Test: `music_pick_loop_shuffle`.
+
 ## Unreleased - The Tinker Wrench shows in every mode (`a3-sauce`, 2026-12-21)
 
 From the playtest notes: every rat already carried the Tinker Wrench in its Tools pocket, but
@@ -46,6 +47,14 @@ Menagerie, so elsewhere it looked like an empty hand. Now it shows whenever it i
 every mode, since it turns placed gizmos everywhere. The Pump Gun still shows only in the
 Menagerie. The How to Play text says the Wrench is in every mode.
 
+## Unreleased - Menu highlights colour-coded by action (`a3-sauce`, 2026-12-21)
+
+From the playtest notes: the ring round a hovered or focused button now says what it does.
+Yellow: switches something on this screen (tabs, toggles, picks, sliders). Blue: goes on into
+another screen (Cheese Race, Play Online, Free Build, Start digging!, Rulez, Host..., Join,
+Spectate, Manage Pockets...). Red: goes back out (Back, Close, Cancel, Done, Resume, Main menu,
+Quit). Mouse hover shows the same ring as controller focus. New `UiHighlight` autoload draws it;
+`UiKit.deeper` / `UiKit.back` tag a button. Unit test `highlight_colours`.
 
 ## Unreleased - Sprint key: toggle or hold (`a3-sauce`, 2026-12-21)
 

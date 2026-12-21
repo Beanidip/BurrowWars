@@ -2442,7 +2442,7 @@ func _fill_workshop(v: VBoxContainer, kind: String) -> void:
 	_dialog_notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nrow.add_child(_dialog_notice)
 	# the Pack, tucked away: a subtle button for whoever wants to choose pockets by hand
-	var mp := UiKit.button("Manage Pockets" + ("" if Inputs.using_pad else "  [%s]" % Inputs.key_name("inventory")), open_dialog.bind("inventory"), Vector2(190, 32))
+	var mp := UiKit.deeper(UiKit.button("Manage Pockets" + ("" if Inputs.using_pad else "  [%s]" % Inputs.key_name("inventory")), open_dialog.bind("inventory"), Vector2(190, 32)))
 	mp.add_theme_font_size_override("font_size", 14)
 	mp.modulate = Color(1, 1, 1, 0.8)
 	mp.set_meta("manage_pockets", true)
@@ -2467,7 +2467,7 @@ func _fill_workshop(v: VBoxContainer, kind: String) -> void:
 		var l := UiKit.wrapped(why, 22, UiKit.INK)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(l)
-		var pb := UiKit.button("Manage Pockets", open_dialog.bind("inventory"), Vector2(240, 48))
+		var pb := UiKit.deeper(UiKit.button("Manage Pockets", open_dialog.bind("inventory"), Vector2(240, 48)))
 		pb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(pb)
 		_focus_pick = pb
@@ -3480,11 +3480,11 @@ func _fill_pause(v: VBoxContainer) -> void:
 	acts.alignment = BoxContainer.ALIGNMENT_CENTER
 	acts.add_theme_constant_override("separation", 10)
 	if m.lobby and not m.replica and m.lobby_left < 0.0:
-		acts.add_child(UiKit.button("Start the match", func() -> void:
+		acts.add_child(UiKit.deeper(UiKit.button("Start the match", func() -> void:
 			close_dialog()
-			start_requested.emit(), Vector2(170, 40)))
+			start_requested.emit(), Vector2(170, 40))))
 	if m.lobby and AdminTools.can_set_rulez(m, rat) and (m.replica or m.lobby_left < 0.0):
-		var rz := UiKit.button("Rulez", open_rulez, Vector2(120, 40))
+		var rz := UiKit.deeper(UiKit.button("Rulez", open_rulez, Vector2(120, 40)))
 		rz.name = "LobbyRulezButton"
 		acts.add_child(rz)
 	if not m.lobby:
@@ -3502,15 +3502,15 @@ func _fill_pause(v: VBoxContainer) -> void:
 			rat.flying = not rat.flying
 			close_dialog()
 			_say_note("Flight ON - Space up, Ctrl down" if rat.flying else "Flight off"), Vector2(170, 40)))
-	acts.add_child(UiKit.button("Spectate", func() -> void:
+	acts.add_child(UiKit.deeper(UiKit.button("Spectate", func() -> void:
 		close_dialog()
-		_say_note(ctl.cycle_spectate() if not ctl.spec.active() else ctl.spectate("")), Vector2(150, 40)))
+		_say_note(ctl.cycle_spectate() if not ctl.spec.active() else ctl.spectate("")), Vector2(150, 40))))
 	if SteamLink.can_invite():
-		var inv := Icons.on_button(UiKit.button("Invite friends", open_dialog.bind("invite"), Vector2(190, 40)), "squeaker")
+		var inv := Icons.on_button(UiKit.deeper(UiKit.button("Invite friends", open_dialog.bind("invite"), Vector2(190, 40))), "squeaker")
 		inv.name = "InviteFriends"
 		acts.add_child(inv)
 	if AdminTools.is_admin(m, rat) or AdminTools.can_login(m):
-		acts.add_child(UiKit.button("Admin", open_dialog.bind("admin"), Vector2(120, 40)))
+		acts.add_child(UiKit.deeper(UiKit.button("Admin", open_dialog.bind("admin"), Vector2(120, 40))))
 	if m.free_mode and not m.lobby:
 		acts.add_child(UiKit.button("Quick save", func() -> void:
 			close_dialog()

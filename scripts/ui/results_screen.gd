@@ -336,18 +336,18 @@ func _buttons(h: HBoxContainer) -> void:
 		return
 	match host_role():
 		"offline":
-			_first = UiKit.stamp(UiKit.button("Play again (new map)", func() -> void: next_game.emit(), Vector2(290, 56)), 21)
+			_first = UiKit.stamp(UiKit.deeper(UiKit.button("Play again (new map)", func() -> void: next_game.emit(), Vector2(290, 56))), 21)
 			h.add_child(_first)
 			h.add_child(_kraft(UiKit.button("Main menu", func() -> void: leave.emit(), Vector2(180, 48))))
 		"host":
-			_first = UiKit.stamp(UiKit.button("Next game (new map)", func() -> void: next_game.emit(), Vector2(290, 56)), 21)
+			_first = UiKit.stamp(UiKit.deeper(UiKit.button("Next game (new map)", func() -> void: next_game.emit(), Vector2(290, 56))), 21)
 			h.add_child(_first)
 			h.add_child(_kraft(UiKit.button("Back to the lobby", func() -> void: to_lobby.emit(), Vector2(220, 48))))
 			h.add_child(_kraft(UiKit.button("Main menu (ends the game)", func() -> void: leave.emit(), Vector2(260, 48))))
 		_:
 			_first = _kraft(UiKit.button("Leave to the menu", func() -> void: leave.emit(), Vector2(220, 48)))
 			h.add_child(_first)
-	_replay_b = _kraft(UiKit.button("Ant Farm replay", open_replay, Vector2(200, 48)))
+	_replay_b = _kraft(UiKit.deeper(UiKit.button("Ant Farm replay", open_replay, Vector2(200, 48))))
 	_replay_b.disabled = _log == null
 	_replay_b.tooltip_text = "The whole match side-on, like an ant farm"
 	h.add_child(_replay_b)

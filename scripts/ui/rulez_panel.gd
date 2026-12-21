@@ -390,12 +390,12 @@ func _presets_page() -> void:
 	var apply := UiKit.stamp(UiKit.button("Apply Preset", apply_preset.bind(_picked), Vector2(170, 44)), 18)
 	apply.name = "Apply"
 	acts.add_child(apply)
-	var save := UiKit.button("Save Current as Preset...", func() -> void:
+	var save := UiKit.deeper(UiKit.button("Save Current as Preset...", func() -> void:
 		_saving = true
 		_confirm = ""
 		show_tab("presets")
 		if _name_edit != null:
-			_name_edit.grab_focus(), Vector2(250, 44))
+			_name_edit.grab_focus(), Vector2(250, 44)))
 	save.name = "Save"
 	acts.add_child(save)
 	if custom:

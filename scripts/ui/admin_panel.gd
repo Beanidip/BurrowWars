@@ -118,7 +118,7 @@ static func _match(body: VBoxContainer, hud: Hud) -> void:
 		var rules := m.next_rulez if m.lobby else Rulez.overrides(m.rulez)
 		var z := _row(card)
 		if AdminTools.can_set_rulez(m, hud.rat):
-			var rz := UiKit.stamp(UiKit.button("Rulez", hud.open_rulez, Vector2(120, 40)), 18)
+			var rz := UiKit.stamp(UiKit.deeper(UiKit.button("Rulez", hud.open_rulez, Vector2(120, 40))), 18)
 			rz.name = "AdminRulez"
 			z.add_child(rz)
 		var preset := Rulez.preset_name(Rulez.clean(rules))

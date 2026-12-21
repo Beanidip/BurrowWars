@@ -176,7 +176,7 @@ func _controls(headed: bool) -> void:
 	var lay := HBoxContainer.new()
 	lay.add_theme_constant_override("separation", 10)
 	add_child(lay)
-	layout_button = UiKit.button("Controller Layout", toggle_layout, Vector2(220, 36))
+	layout_button = UiKit.deeper(UiKit.button("Controller Layout", toggle_layout, Vector2(220, 36)))
 	layout_button.toggle_mode = true
 	lay.add_child(layout_button)
 	lay.add_child(UiKit.label("every controller button and what it does", 14, UiKit.INK_MUTED))
