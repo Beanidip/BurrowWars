@@ -1957,6 +1957,14 @@ every 0.25 s, crossfades them (equal power, `gains(u)`) by how far the camera's 
 by `tools/make_sfx.py`.
 
 `Sfx` playlists: `TITLE_THEME`, `GAME_PLAYLIST`, `DAY_PLAYLIST`, `NIGHT_PLAYLIST` (Menagerie).
+**Song picker, Loop, Shuffle** (Sound settings): `Config` keys `music_song` ("" = the game
+chooses, or a path in `Sfx.SONGS`), `music_loop` (the playing song repeats when it ends; Next song
+still skips) and `music_shuffle` (next song at random, never the same twice in a row). The game
+asks with `play_playlist(paths)` (kept as `_wanted`); `Sfx._order(wanted)` builds what actually
+plays (`_playlist`): the picked song then every other song, or `_wanted`, shuffled if asked. A
+picked song plays in menus and matches alike, and the Menagerie's day/night switch doesn't
+restart it. `SettingsPanel._store` calls `Sfx.apply_music_settings()`; the Now playing card
+follows `Sfx.track_changed`. Test: `music_pick_loop_shuffle`.
 Buses `Music` and `SFX` come from `res://default_bus_layout.tres`. Block break / dig sounds:
 `MatchView._material_sound(id)`. Placeholder sound list: `docs/SOUND_LIST.md`.
 

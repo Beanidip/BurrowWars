@@ -558,6 +558,9 @@ const DEFAULTS := {
 	"fov": 80.0,
 	"master_volume": 0.8,
 	"music_volume": 0.45,
+	"music_song": "",                # "" = the game chooses (title theme, match playlist, Menagerie day/night) | a path in Sfx.SONGS: that song first, everywhere
+	"music_loop": false,             # on: the song that's playing repeats (off: on to the next when it ends)
+	"music_shuffle": false,          # on: the next song is picked at random
 	"sfx_volume": 0.9,
 	"window_mode": "fullscreen",     # windowed | fullscreen (borderless) | exclusive
 	"vsync": true,

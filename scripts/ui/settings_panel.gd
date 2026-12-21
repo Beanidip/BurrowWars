@@ -120,6 +120,14 @@ func _sound(headed: bool) -> void:
 	_slider_row("Master volume", "master_volume", 0.0, 1.0, 0.01)
 	_slider_row("Music volume", "music_volume", 0.0, 1.0, 0.01)
 	_slider_row("Effects volume", "sfx_volume", 0.0, 1.0, 0.01)
+	var songs: Array = [""]
+	var song_names: Array = ["Let the game choose"]
+	for p: String in Sfx.SONGS:
+		songs.append(p)
+		song_names.append(Sfx.track_name(p))
+	_choice_row("Song (plays first, in menus and matches)", "music_song", songs, song_names)
+	_check("Loop: the song that's playing repeats", "music_loop")
+	_check("Shuffle: the next song is picked at random", "music_shuffle")
 	if headed:
 		return
 	# on its own page: what's playing, and a way to hear the effects level
@@ -133,12 +141,25 @@ func _sound(headed: bool) -> void:
 	var now := UiKit.label(Sfx.track_name(Sfx.music_path), 18, UiKit.INK)
 	col.add_child(now)
 	row.add_child(col)
-	var skip := UiKit.button("Next song", func() -> void:
-		Sfx.next_track()
-		now.text = Sfx.track_name(Sfx.music_path), Vector2(170, 44))
-	skip.disabled = Sfx._playlist.is_empty()
+	var skip := UiKit.button("Next song", Sfx.next_track, Vector2(170, 44))
+	skip.disabled = not Sfx.can_skip()
+	_now_playing = now
+	_skip_song = skip
+	if not Sfx.track_changed.is_connected(_on_track_changed):
+		Sfx.track_changed.connect(_on_track_changed)   # (a method: it lets go when the panel does)
 	row.add_child(skip)
 	row.add_child(UiKit.button("Test sound", func() -> void: Sfx.play("discovery_chime", 0.0, 1.0, 0.0), Vector2(170, 44)))
+
+
+var _now_playing: Label
+var _skip_song: Button
+
+
+func _on_track_changed(path: String) -> void:
+	if is_instance_valid(_now_playing):
+		_now_playing.text = Sfx.track_name(path)
+	if is_instance_valid(_skip_song):
+		_skip_song.disabled = not Sfx.can_skip()
 
 
 func _controls(headed: bool) -> void:
@@ -337,6 +358,8 @@ func _store(key: String, value: Variant) -> void:
 	Config.apply_audio()
 	if key == "music_volume":
 		Sfx.set_music_volume(float(value))
+	if key in ["music_song", "music_loop", "music_shuffle"]:
+		Sfx.apply_music_settings()
 	if key == "sfx_volume" or key == "master_volume":
 		preview_sound()
 	if key in ["window_mode", "vsync", "max_fps", "render_scale"]:

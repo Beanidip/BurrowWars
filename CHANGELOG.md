@@ -10,6 +10,17 @@ version" instead of joining.
 - Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
   reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
+## Unreleased - Song picker, Loop and Shuffle (`a3-sauce`, 2026-12-21)
+
+From the playtest notes. Settings only, no wire change (`Net.PROTOCOL` stays 40).
+
+- **Sound settings: pick a song.** "Let the game choose" (as before: the title theme in menus,
+  the match playlist, Menagerie day and night music) or any of the five songs, which starts at
+  once and plays first everywhere, followed by the others.
+- **Loop**: the song that's playing repeats when it ends (Next song still skips).
+- **Shuffle**: the next song is picked at random, never the same one twice in a row.
+- All three are saved with the other settings (`music_song`, `music_loop`, `music_shuffle`).
+  Test: `music_pick_loop_shuffle`.
 ## Unreleased - The Tinker Wrench shows in every mode (`a3-sauce`, 2026-12-21)
 
 From the playtest notes: every rat already carried the Tinker Wrench in its Tools pocket, but
@@ -17,6 +28,7 @@ the wrench model only appeared in the paw (first person) and beside the rat (thi
 Menagerie, so elsewhere it looked like an empty hand. Now it shows whenever it is in hand, in
 every mode, since it turns placed gizmos everywhere. The Pump Gun still shows only in the
 Menagerie. The How to Play text says the Wrench is in every mode.
+
 
 ## Unreleased - Sprint key: toggle or hold (`a3-sauce`, 2026-12-21)
 
@@ -36,6 +48,7 @@ View only; no wire change (`Net.PROTOCOL` stays 40).
   pulses). The ring now holds until the cheese lands instead of vanishing mid-fall. It also shows for
   a re-drop after the cheese is knocked off the map, and hides once it lands or flies in a sprung arc.
 - `MoonCheese.ground_below`; test `moon_drop_marker`; `tests/dev/moon_shot` adds a mid-fall shot.
+
 
 ## Unreleased - A starting kit for every class (`a3-sauce`, 2026-12-21)
 

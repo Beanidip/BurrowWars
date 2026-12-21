@@ -2,7 +2,12 @@ extends Node
 ## Audio feedback autoload: a small pool of players plus music: the title
 ## theme (one track, looping) or the in-game playlist (each track once, then
 ## the next, round and round; it carries on where it was between matches).
+## The Sound settings can pick one song to play everywhere ("music_song"),
+## repeat the song that's playing ("music_loop") and shuffle what comes next
+## ("music_shuffle"); apply_music_settings() takes a change in at once.
 ## Missing files are reported once and then skipped, never fatal.
+
+signal track_changed(path: String)
 
 const POOL := 10
 const DIR := "res://assets/sfx/"
@@ -11,13 +16,16 @@ const TITLE_THEME := "res://assets/music/sneak_rat.ogg"
 const DAY_PLAYLIST := ["res://assets/music/rat_grass_valley.ogg", "res://assets/music/sprinkle_ring.ogg"]
 const NIGHT_PLAYLIST := ["res://assets/music/ratcano_run.ogg", "res://assets/music/mr_bones.ogg"]
 const GAME_PLAYLIST := ["res://assets/music/mr_bones.ogg", "res://assets/music/ratcano_run.ogg", "res://assets/music/rat_grass_valley.ogg", "res://assets/music/sprinkle_ring.ogg"]
+## Every song, in the order the Sound settings' picker lists them.
+const SONGS := [TITLE_THEME, "res://assets/music/mr_bones.ogg", "res://assets/music/ratcano_run.ogg", "res://assets/music/rat_grass_valley.ogg", "res://assets/music/sprinkle_ring.ogg"]
 
 var _players: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
 var _missing: Dictionary = {}
 var _next := 0
 var _music: AudioStreamPlayer
-var _playlist: Array = []        # the tracks being played in turn ([] = one track, looping)
+var _wanted: Array = []          # what the game asked for (the title theme, a match's or the Menagerie's playlist)
+var _playlist: Array = []        # what is played in turn: _wanted, or the picked song then the rest (_order)
 var _track := -1                 # which of them is playing
 var music_path := ""             # what's playing now
 
@@ -106,21 +114,54 @@ func play(sound: String, volume_db := 0.0, pitch := 1.0, jitter := 0.08) -> void
 
 
 func play_music(path: String) -> void:
-	## One track, looping (the title theme). Already playing it: carries on.
-	_playlist = []
-	if path == music_path and _music.playing:
-		return
-	_start(path)
+	## One track, round and round (the title theme). Already playing it: carries on.
+	play_playlist([path])
 
 
 func play_playlist(paths: Array) -> void:
 	## Each track in turn, round and round. Already playing this list: carries
 	## on with the current track (a new match doesn't restart the music).
-	if paths == _playlist and _music.playing:
+	if paths == _wanted and _music.playing:
 		return
-	_playlist = paths.duplicate()
+	var picked := String(Config.get_value("music_song")) in SONGS
+	_wanted = paths.duplicate()
+	if picked and _music.playing and _playlist.size() == SONGS.size():
+		return   # a picked song plays everywhere: day turning to night doesn't restart it
+	_playlist = _order(_wanted)
 	_track = 0
 	_start(String(_playlist[0]))
+
+
+func apply_music_settings() -> void:
+	## The Sound settings changed: a newly picked song starts now (or, back to
+	## "the game chooses", the game's own music); Loop and Shuffle just change
+	## what happens when this song ends.
+	if _wanted.is_empty():
+		return
+	var song := String(Config.get_value("music_song"))
+	_playlist = _order(_wanted)
+	var keep := music_path == song if song in SONGS else music_path in _wanted
+	if keep and _music.playing:
+		_track = maxi(0, _playlist.find(music_path))
+		return
+	_track = 0
+	_start(String(_playlist[0]))
+
+
+static func _order(wanted: Array) -> Array:
+	## What plays in turn: the picked song first and then every other song,
+	## or what the game wanted. Shuffle mixes the order (a picked song stays first).
+	var song := String(Config.get_value("music_song"))
+	var shuffle := bool(Config.get_value("music_shuffle"))
+	if song in SONGS:
+		var rest: Array = SONGS.filter(func(p: String) -> bool: return p != song)
+		if shuffle:
+			rest.shuffle()
+		return [song] + rest
+	var list := wanted.duplicate()
+	if shuffle:
+		list.shuffle()
+	return list
 
 
 func title_theme() -> void:
@@ -172,13 +213,25 @@ func _start(path: String) -> void:
 		stream.set("loop", false)
 	_music.stream = stream
 	_music.play()
+	track_changed.emit(path)
 
 
 func _on_music_finished() -> void:
-	if _playlist.is_empty():
-		_music.play()   # the title theme: round again
+	if bool(Config.get_value("music_loop")) or _playlist.size() < 2:
+		_music.play()   # Loop on (or only one song): this one again
 		return
-	_track = (_track + 1) % _playlist.size()
+	_advance()
+
+
+func _advance() -> void:
+	## On to the next song. Shuffle: any other song, never the same twice in a row.
+	if _playlist.size() < 2:
+		return
+	if bool(Config.get_value("music_shuffle")):
+		var pick := randi() % (_playlist.size() - 1)
+		_track = pick if pick < _track else pick + 1
+	else:
+		_track = (_track + 1) % _playlist.size()
 	_start(String(_playlist[_track]))
 
 
@@ -199,9 +252,12 @@ func duck_music(seconds: float) -> void:
 
 
 func next_track() -> void:
-	## Skip to the next song in the in-game playlist (the Sound settings' button).
-	if not _playlist.is_empty():
-		_on_music_finished()
+	## Skip to the next song (the Sound settings' button), even with Loop on.
+	_advance()
+
+
+func can_skip() -> bool:
+	return _playlist.size() > 1
 
 
 static func track_name(path: String) -> String:
