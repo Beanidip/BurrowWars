@@ -6722,13 +6722,13 @@ func test_workshop_categories() -> void:
 	check(items.size() == ClassDefs.SHOP.size() - mm_only, "every item is still for sale (%d)" % items.size())
 	check(ClassDefs.shop_in_order(true).size() == ClassDefs.SHOP.size() and mm_only == 3 + ClassDefs.UPGRADES.size(),
 		"the Mechanical Menagerie adds its three sentries and the tool upgrades to the workshop")
-	check(ClassDefs.SHOP_CATS == ["tools", "blocks", "gizmos", "gear", "upgrades", "sandbox"], "the categories: Tools, Blocks, Gizmos, Gear, Upgrades (and Free Build's Sandbox)")
+	check(ClassDefs.SHOP_CATS == ["tools", "blocks", "gizmos", "consumables", "gear", "upgrades", "sandbox"], "the categories: Tools, Blocks, Gizmos, Consumables, Gear, Upgrades (and Free Build's Sandbox)")
 	var seen: Array[String] = []
 	for item: Dictionary in items:
 		var cat := ClassDefs.category(String(item["id"]))
 		if seen.is_empty() or seen[-1] != cat:
 			seen.append(cat)
-	check(seen == ["blocks", "gizmos", "gear"], "each category once, in order (%s)" % str(seen))
+	check(seen == ["blocks", "gizmos", "consumables", "gear"], "each category once, in order (%s)" % str(seen))
 	check(not ClassDefs.SHOP.any(func(it: Dictionary) -> bool: return it.has("cat")), "the shop table has no categories of its own")
 	for item: Dictionary in ClassDefs.SHOP:
 		var id := String(item["id"])
@@ -6736,20 +6736,31 @@ func test_workshop_categories() -> void:
 			check(ClassDefs.category(id) == "gear", "%s (gear) is under Gear" % item["name"])
 		elif item["kind"] == "upgrade":
 			check(ClassDefs.category(id) == "upgrades", "%s (an upgrade) is under Upgrades" % item["name"])
+		elif PlayerController.CONSUMABLES.has(id):
+			check(ClassDefs.category(id) == "consumables" and PlayerController.role_of(id) == "gizmos",
+				"%s is under Consumables and rides in the Gizmos pocket" % item["name"])
 		else:
 			check(ClassDefs.category(id) == PlayerController.role_of(id) and PlayerController.pocket_of(id) >= 0,
 				"%s is under its pocket, %s" % [item["name"], ClassDefs.category(id)])
-	for id: String in ["wallspring", "impulse", "teleporter", "ladder", "spring", "trap", "tnt", "dynamite", "sticky", "pitfall", "decoy", "windup", "squeaker", "stash", "cannon"]:
+	for id: String in ["wallspring", "teleporter", "ladder", "spring", "trap", "sticky", "pitfall", "decoy", "squeaker", "stash", "cannon"]:
 		check(ClassDefs.category(id) == "gizmos", "%s is a Gizmo" % id)
+	# the Consumables tab (playtest 2026-12-21): the six use-up things, all sold, still pocket 4
+	check(PlayerController.CONSUMABLES == ["tnt", "dynamite", "impulse", "jam", "whiteout", "windup"], "Consumables: TNT, Mobile TNT, Impulse Grenade, Grape Jam Jar, White-Out, Wind-up Decoy")
+	for id: String in PlayerController.CONSUMABLES:
+		check(ClassDefs.category(id) == "consumables" and not ClassDefs.shop_item(id).is_empty() and PlayerController.pocket_of(id) == 3,
+			"%s: Workshop Consumables tab, bought into pocket 4" % id)
+		check(PlayerController.destination(id) == PlayerController.destination("spring"), "%s lands in the Gizmos pocket (%s)" % [id, PlayerController.destination(id)])
+	var tail := PlayerController.GIZMOS.slice(PlayerController.GIZMOS.size() - PlayerController.CONSUMABLES.size())
+	check(tail == PlayerController.CONSUMABLES, "they sit together at the end of the Gizmos flip order")
 	for id: String in ["ice", "teamblock", "gate"]:
 		check(ClassDefs.category(id) == "blocks", "%s is under Blocks" % id)
 	# the chips: Tools hides where no tool is sold
-	check(Hud.shop_pages(items) == ["all", "blocks", "gizmos", "gear"], "no tool or upgrade for sale: no Tools or Upgrades chip (%s)" % str(Hud.shop_pages(items)))
-	check(Hud.shop_pages(items + [{"id": "wrench"}]) == ["all", "tools", "blocks", "gizmos", "gear"], "a mode selling a tool shows Tools first")
+	check(Hud.shop_pages(items) == ["all", "blocks", "gizmos", "consumables", "gear"], "no tool or upgrade for sale: no Tools or Upgrades chip (%s)" % str(Hud.shop_pages(items)))
+	check(Hud.shop_pages(items + [{"id": "wrench"}]) == ["all", "tools", "blocks", "gizmos", "consumables", "gear"], "a mode selling a tool shows Tools first")
 	check(Hud.shop_pages(ClassDefs.shop_in_order(true)).has("upgrades"), "the Menagerie, which sells tool upgrades, shows Upgrades")
-	check(Hud.PACK_CATS == ["tools", "blocks", "gizmos"], "the Pack's chips: the same, less Gear")
+	check(Hud.PACK_CATS == ["tools", "blocks", "gizmos", "consumables"], "the Pack's chips: the same, less Gear")
 	for c: String in Hud.PACK_CATS:
-		check(ClassDefs.CAT_NAMES[c] == PlayerController.POCKET_NAME[c], "the %s chip is named like its pocket" % c)
+		check(ClassDefs.CAT_NAMES[c] == (PlayerController.POCKET_NAME[c] if PlayerController.POCKET_NAME.has(c) else "Consumables"), "the %s chip is named like its pocket" % c)
 	# where a bought thing goes
 	check(PlayerController.destination("spring") == "-> [%s] Gizmos" % Inputs.key_name("pocket_4"), "the badge: %s" % PlayerController.destination("spring"))
 	check(PlayerController.destination("ice") == "-> [%s] Blocks" % Inputs.key_name("pocket_3"), "the badge: %s" % PlayerController.destination("ice"))

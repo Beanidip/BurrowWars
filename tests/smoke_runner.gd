@@ -260,17 +260,18 @@ func _workshop_layout(s: GameSession) -> void:
 	var recs: Array = s.hud.recommended()
 	check(recs == (Hud.RECOMMENDED[s.player.class_id] as Array), "a Recommended strip for the %s (%s)" % [s.player.class_id, str(recs)])
 	var grids := d.find_children("*", "GridContainer", true, false)
-	check(grids.size() == 1 and (grids[0] as GridContainer).columns == 4, "the shop is a grid of cards, four across")
-	if grids.size() == 1:
+	check(not grids.is_empty() and grids.all(func(g: GridContainer) -> bool: return g.columns == 4), "the shop is grids of cards, four across (one per category on All)")
+	if not grids.is_empty():
 		var shown := 0
-		for c in (grids[0] as GridContainer).get_children():
-			shown += 1 if c.has_meta("shop_item") else 0
+		for g: GridContainer in grids:
+			for c in g.get_children():
+				shown += 1 if c.has_meta("shop_item") else 0
 		check(shown == ClassDefs.shop_in_order(s.m.menagerie.on).size(), "every item for sale has a card (%d)" % shown)
 	var chips: Array = []
 	for b: Button in d.find_children("*", "Button", true, false):
 		if b.has_meta("shop_page"):
 			chips.append(String(b.get_meta("shop_page")))
-	check(chips == ["all", "blocks", "gizmos", "gear"], "the chips: All, Blocks, Gizmos, Gear - no Tools or Upgrades, none sold here (%s)" % str(chips))
+	check(chips == ["all", "blocks", "gizmos", "consumables", "gear"], "the chips: All, Blocks, Gizmos, Consumables, Gear - no Tools or Upgrades, none sold here (%s)" % str(chips))
 	s.hud._shop_row("spring")
 	await frames(2)
 	var dest := ""
@@ -508,7 +509,7 @@ func _pack_flow(s: GameSession) -> void:
 	for b: Button in s.hud._dialog.find_children("*", "Button", true, false):
 		if b.has_meta("pack_page"):
 			pchips.append(String(b.get_meta("pack_page")))
-	check(pchips == ["all", "tools", "blocks", "gizmos"], "Manage Pockets' chips: All, Tools, Blocks, Gizmos (%s)" % str(pchips))
+	check(pchips == ["all", "tools", "blocks", "gizmos", "consumables"], "Manage Pockets' chips: All, Tools, Blocks, Gizmos, Consumables (%s)" % str(pchips))
 	s.hud._pack_page("gizmos")
 	await frames(3)
 	check(not s.hud._pack_tiles.has("dirt") and not s.hud._pack_tiles.has("bonk") and s.hud._pack_tiles.has("conveyor"), "Gizmos: only the gizmos")
@@ -537,11 +538,11 @@ func _pack_flow(s: GameSession) -> void:
 	look_at(s, s.player.position + Vector3(0.3, 40.0, 0.0))
 	await frames(4)
 	await tap_key(KEY_1)
-	check(ctl.sel == 0 and ctl.current() == "bonk" and s.hud._hand_label.text == "BONK IN HAND", "1: the Tools pocket, Bonk in hand")
+	check(ctl.sel == 0 and ctl.current() == "bonk" and s.hud._hand_label.text.ends_with("BONK IN HAND"), "1: the Tools pocket, Bonk in hand")
 	await tap_key(KEY_3)
 	check(ctl.sel == 2 and ctl.current() == "pantograph" and ctl.tool == PlayerController.Tool.PANTOGRAPH, "3: the Blocks pocket, the Pantograph picked there")
 	await frames(2)
-	check(s.hud._hand_label.text == "PANTOGRAPH IN HAND" and s.hud._verb_labels[0].text == "Mark corner", "the hand label names it, and the triggers' verbs")
+	check(s.hud._hand_label.text.ends_with("PANTOGRAPH IN HAND") and s.hud._verb_labels[0].text == "Mark corner", "the hand label names it, and the triggers' verbs")
 	check(s.hud._verb_hint.modulate.a > 0.9 and s.hud._strip.is_visible_in_tree(), "a special tool's two verbs show in the context strip")
 	await wait(Config.VERB_HINT_TIME + 0.3)
 	check(s.hud._verb_hint.modulate.a < 0.05, "for %.1f s, then fade" % Config.VERB_HINT_TIME)

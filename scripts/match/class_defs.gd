@@ -161,10 +161,11 @@ const MAT_BLOCK := {"dirt": Blocks.DIRT, "stone": Blocks.STONE, "ice": Blocks.IC
 ## Gadgets that can go inside your own team gate (see Blocks.GATE_GADGETS).
 const GATE_GADGETS := ["ladder", "spring", "highway", "conveyor", "wallspring"]
 ## The Workshop's and the Pack's categories, in this order: an item's
-## category is its home pocket on the HUD, or Gear (PlayerController.shop_category,
+## category is its home pocket on the HUD, Consumables (the Gizmos pocket's
+## use-up things), or Gear (PlayerController.shop_category,
 ## the one mapping everything uses).
-const SHOP_CATS := ["tools", "blocks", "gizmos", "gear", "upgrades", "sandbox"]   # ("sandbox": Free Build only, see Sandbox)
-const CAT_NAMES := {"all": "All", "tools": "Tools", "blocks": "Blocks", "gizmos": "Gizmos", "gear": "Gear", "upgrades": "Upgrades", "sandbox": "Sandbox"}
+const SHOP_CATS := ["tools", "blocks", "gizmos", "consumables", "gear", "upgrades", "sandbox"]   # ("sandbox": Free Build only, see Sandbox)
+const CAT_NAMES := {"all": "All", "tools": "Tools", "blocks": "Blocks", "gizmos": "Gizmos", "consumables": "Consumables", "gear": "Gear", "upgrades": "Upgrades", "sandbox": "Sandbox"}
 
 
 static func kit_worth(class_id: String) -> int:

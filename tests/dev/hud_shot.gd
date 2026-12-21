@@ -39,6 +39,10 @@ func _ready() -> void:
 		main.session.hud.recorder.start()
 	if OS.get_environment("PACK") != "":
 		main.session.hud.open_dialog("inventory")
+	if OS.get_environment("WORKSHOP") != "":   # WORKSHOP=all|gizmos|consumables...: the Workshop on that chip
+		main.session.player.scrap = int(OS.get_environment("SCRAP")) if OS.get_environment("SCRAP") != "" else 120
+		main.session.hud.shop_page = OS.get_environment("WORKSHOP")
+		main.session.hud.open_dialog("workshop")
 	if OS.get_environment("WIDTH") != "":
 		get_window().mode = Window.MODE_WINDOWED
 		get_window().size = Vector2i(int(OS.get_environment("WIDTH")), 720)

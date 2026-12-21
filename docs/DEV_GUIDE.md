@@ -1658,12 +1658,13 @@ Workshop all read these; never copy item lists into UI code.**
 | `FAV` | 1 (the Favorites pocket index) |
 | `TOOLS` | `["bonk", "wrench", "pumpgun", "sandbox"]` (`sandbox`: Free Build's Sandbox Stamp, holding `sandbox_pick`) |
 | `BLOCKS` | `["dirt", "stone", "ice", "obsidian", "crystal", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]` |
-| `GIZMOS` | `["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "impulse", "whiteout", "teleporter", "zipline", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
+| `GIZMOS` | `["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "catapult", "longhand", "elbow", "pinwheel", "tape", "teleporter", "zipline", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry", "tnt", "dynamite", "impulse", "jam", "whiteout", "windup"]` (the consumables last, together) |
+| `CONSUMABLES` | `["tnt", "dynamite", "impulse", "jam", "whiteout", "windup"]`: still pocket 4, but the Workshop and the Pack file them under their own **Consumables** tab / row |
 | `POCKET_ORDER` | `{tools: TOOLS, blocks: BLOCKS, gizmos: GIZMOS}`: home pocket and flip order |
 | `DEFAULT_STARS` | per class: digger dynamite/ladder/chisel; scout spring/trap/bonk; builder teamblock/gate/spring; saboteur tnt/dynamite/trap; maestro chisel/pantograph/paintbrush |
 | `role_of(it)`, `pocket_of(it)` | Home pocket name / index (never Favorites; "" / -1 for gear, abilities, cheese, scrap, upgrades) |
 | `can_star(it)` | Anything with a home pocket |
-| `shop_category(id)` | The one category mapping: home pocket, or `"gear"` for `ClassDefs.GEAR`, `"upgrades"` for `ClassDefs.UPGRADES`. `ClassDefs.category()` calls it. |
+| `shop_category(id)` | The one category mapping: home pocket, `"consumables"` for `CONSUMABLES`, `"gear"` for `ClassDefs.GEAR`, `"upgrades"` for `ClassDefs.UPGRADES`. `ClassDefs.category()` calls it. |
 | `destination(id)` | The Workshop's "-> [4] Gizmos" badge |
 | `pocket_items(p)`, `pocket_item(p)`, `current()` | What a pocket holds, its item, the item in hand (`hand` = gloves when taken up) |
 | `stars`, `set_star`, `toggle_star`, `load_stars` | Favorites; saved per class via `Career.stars` / `Career.set_stars` in `user://career.cfg` |
@@ -1674,9 +1675,13 @@ Bonk...) and `short_name(it)` for cards. There are no items called "Carve", "Cop
 those words only appear as mouse verbs (`trigger_verbs()`: chisel "Dig / Carve on", brush
 "Paint / Sample").
 
-`ClassDefs.SHOP_CATS` = `["tools", "blocks", "gizmos", "gear"]`, `ClassDefs.CAT_NAMES`, and
-`Hud.PACK_CATS` = `["tools", "blocks", "gizmos"]` are the chip lists. `Hud.shop_pages(items)` hides
-the Tools chip when no tool is for sale. Layouts persist in `user://loadouts.cfg`
+`ClassDefs.SHOP_CATS` = `["tools", "blocks", "gizmos", "consumables", "gear", "upgrades", "sandbox"]`,
+`ClassDefs.CAT_NAMES`, and `Hud.PACK_CATS` = `["tools", "blocks", "gizmos", "consumables"]` are the chip
+lists. `Hud.shop_pages(items)` hides a chip when nothing in it is for sale. The Workshop's All page
+draws one labelled grid per category (`Hud._shop_section`); a card it can't sell right now greys
+its icon (red price when short of scrap). The Pack's section heads carry the pocket key ("4
+Consumables", `Hud._pack_section_name`). The hand label leads with the place in the pocket's flip
+("2/5  SPRING IN HAND") when the pocket holds more than one thing. Layouts persist in `user://loadouts.cfg`
 (`LOADOUT_VERSION` 2) per class and mode (`mode_key()`); tests turn this off via
 `PlayerController.loadouts_on`.
 

@@ -1190,6 +1190,10 @@ func hand_text() -> String:
 		return "NO FAVORITES YET - STAR THINGS IN THE PACK (%s)" % Inputs.key_name("inventory")
 	if it == "":
 		return "EMPTY %s POCKET - DIG" % String(ROLE_SHORT[PlayerController.POCKETS[ctl.sel]]).to_upper()
+	var list := ctl.pocket_items(ctl.sel)
+	var at := list.find(it)
+	if ctl.hand == "" and list.size() > 1 and at >= 0:
+		return "%d/%d  %s IN HAND" % [at + 1, list.size(), ctl.item_name(it).to_upper()]   # (how far Q / E goes; first, so a long name trims, not this)
 	return "%s IN HAND" % ctl.item_name(it).to_upper()
 
 
@@ -1735,8 +1739,17 @@ func _process_body(_delta: float) -> void:
 		var have := rat.scrap if key == "scrap" else int(rat.mats.get(key, 0))
 		(_stash_labels[key] as Label).text = "%s        You: %d        Stash: %d" % [key.capitalize(), have, int(bank.get(key, 0))]
 	for id: String in _price_labels:
+		var q := m.buy_quote(rat, id)
+		var short := q.why != "" and not _maxed(id) and not Sandbox.is_entry(id)
+		var pc := UiKit.STICKER if short and q.why.begins_with("Need") else UiKit.AMBER
+		var tint := Color(0.6, 0.6, 0.6, 0.7) if short else Color.WHITE
 		for pl: Label in _price_labels[id]:
 			pl.text = _price_text(id)
+			if pl.get_theme_color("font_color") != pc:
+				pl.add_theme_color_override("font_color", pc)
+			var pic := pl.get_meta("icon", null) as Control
+			if pic != null and pic.modulate != tint:
+				pic.modulate = tint
 	if _buy_button != null and is_instance_valid(_buy_button):
 		_buy_button.text = _buy_text(_buy_id)
 		if _shop_detail != null and is_instance_valid(_shop_detail):
@@ -2447,8 +2460,9 @@ func _dialog_tabs(v: BoxContainer) -> void:
 
 
 ## The category chips' icons (the same as the pockets').
-const CAT_ICONS := {"all": "pack", "tools": "hammer", "blocks": "dirt", "gizmos": "spring", "gear": "jetpack", "upgrades": "wrench", "sandbox": "sandbox"}
-const PACK_CATS := ["tools", "blocks", "gizmos"]   # the Pack's chips after All (gear has its own badge)
+const CAT_ICONS := {"all": "pack", "tools": "hammer", "blocks": "dirt", "gizmos": "spring", "consumables": "tnt", "gear": "jetpack", "upgrades": "wrench", "sandbox": "sandbox"}
+const PACK_CATS := ["tools", "blocks", "gizmos", "consumables"]   # the Pack's chips after All (gear has its own badge)
+const CAT_NOTE := {"consumables": "used up when thrown, lit or wound - they ride in pocket %s"}   # (the All page's section line)
 
 
 func _fill_workshop(v: VBoxContainer, kind: String) -> void:
@@ -2555,6 +2569,7 @@ func _shop_card(id: String, wide: bool) -> Button:
 	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	price.add_child(Icons.rect("scrap", 16))
 	var cl := UiKit.heading(_price_text(id), 15, UiKit.AMBER)
+	cl.set_meta("icon", ic)   # (greyed with its price when it can't be bought now)
 	price.add_child(cl)
 	if not _price_labels.has(id):
 		_price_labels[id] = []
@@ -2634,7 +2649,7 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 		b.icon = Icons.tex(String(CAT_ICONS[page]))
 		b.expand_icon = false
 		UiKit.tab_button(b, "manila", page == shop_page)
-		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_font_size_override("font_size", 17 if pages.size() <= 6 else 15)   # (Free Build's eight chips still fit)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.toggle_mode = true
 		b.button_pressed = page == shop_page
@@ -2647,25 +2662,39 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 	var ids: Array = items.map(func(it: Dictionary) -> String: return String(it["id"]))
 	if not all_ids.has(shop_pick):
 		shop_pick = String(ids[0]) if not ids.is_empty() else ""
-	# the grid: four across, two rows in view
+	# the grid: four across, two rows in view; on All, one labelled grid per
+	# category (the same order as the chips), so it reads like the chips do
 	var well := _inset()
 	right.add_child(well)
 	var sc := UiKit.scroll(196)
 	var holder: VBoxContainer = sc[1]
+	holder.add_theme_constant_override("separation", 4)
 	well.add_child(sc[0])
-	var grid := GridContainer.new()
-	grid.columns = GRID_COLS
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	holder.add_child(grid)
+	var groups: Array = []   # [category, [ids]]
 	for id: String in ids:
-		var card := _shop_card(id, false)
-		grid.add_child(card)
-		if id == shop_pick and _focus_pick == null:
-			_focus_pick = card
-	if _focus_pick == null and grid.get_child_count() > 0:
-		_focus_pick = grid.get_child(0) as Control
+		var cat := ClassDefs.category(id)
+		if groups.is_empty() or groups[-1][0] != cat:
+			groups.append([cat, []])
+		(groups[-1][1] as Array).append(id)
+	var first: Control = null
+	for g: Array in groups:
+		if shop_page == "all":
+			holder.add_child(_shop_section(String(g[0])))
+		var grid := GridContainer.new()
+		grid.columns = GRID_COLS
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 6)
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		holder.add_child(grid)
+		for id: String in g[1]:
+			var card := _shop_card(id, false)
+			grid.add_child(card)
+			if first == null:
+				first = card
+			if id == shop_pick and _focus_pick == null:
+				_focus_pick = card
+	if _focus_pick == null:
+		_focus_pick = first
 	# the footer: the picked item's sentence and the one green Buy button
 	var card2 := PanelContainer.new()
 	card2.add_theme_stylebox_override("panel", UiKit.paper("graph", 14, 8))
@@ -2675,6 +2704,25 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 	_shop_card_box.add_theme_constant_override("separation", 12)
 	card2.add_child(_shop_card_box)
 	_show_item(shop_pick)
+
+
+func _shop_section(cat: String) -> Control:
+	## The All page's heading over one category's cards: its chip icon and
+	## name, and for Consumables a short line on where they go.
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.set_meta("shop_section", cat)
+	var name := String(ClassDefs.CAT_NAMES.get(cat, cat.capitalize())).to_upper()
+	row.add_child(Icons.with_icon(String(CAT_ICONS.get(cat, "pack")), UiKit.heading(name, 15, UiKit.INK_MUTED), 18))
+	if CAT_NOTE.has(cat):
+		var note := UiKit.label(String(CAT_NOTE[cat]) % Inputs.key_name("pocket_4"), 13, UiKit.INK_MUTED)
+		note.size_flags_vertical = Control.SIZE_SHRINK_END
+		row.add_child(note)
+	var rule := HSeparator.new()   # (a pencil rule out to the edge)
+	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rule.modulate = Color(1, 1, 1, 0.5)
+	row.add_child(rule)
+	return row
 
 
 static func first_sentence(text: String) -> String:
@@ -2721,7 +2769,8 @@ func _show_item(id: String) -> void:
 		var arrow := UiKit._texture(UiKit.tex("arrow_right.png"), Vector2(21, 14))
 		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		badge.add_child(arrow)
-		badge.add_child(Icons.rect(String(CAT_ICONS.get(PlayerController.shop_category(id), "pack")), 18))
+		var role := PlayerController.role_of(id)   # (a consumable lands in the Gizmos pocket: its icon)
+		badge.add_child(Icons.rect(String(POCKET_ICON[role]) if role != "" else String(CAT_ICONS.get(PlayerController.shop_category(id), "pack")), 18))
 		badge.add_child(UiKit.heading(dest.trim_prefix("-> "), 16))
 		low.add_child(badge)
 		low.add_child(UiKit.label(" • ", 14, UiKit.INK_MUTED))
@@ -3183,7 +3232,7 @@ func _fill_inventory(v: VBoxContainer) -> void:
 		var entries: Array = sec[1]
 		if pack_page != "all" and String(sec[0]) != String(ClassDefs.CAT_NAMES[pack_page]):
 			continue
-		var head := UiKit.heading(String(sec[0]) + ("  (empty)" if entries.is_empty() else ""), 16, UiKit.INK_MUTED)
+		var head := UiKit.heading(_pack_section_name(String(sec[0])) + ("  (empty)" if entries.is_empty() else ""), 16, UiKit.INK_MUTED)
 		list.add_child(head)
 		if entries.is_empty():
 			continue
@@ -3241,6 +3290,17 @@ func _fill_inventory(v: VBoxContainer) -> void:
 		strip.add_child(col)
 		_pack_bar.append(s)
 	_pack_refresh()
+
+
+func _pack_section_name(title: String) -> String:
+	## "4  Gizmos", "4  Consumables": a Pack section with the key of the pocket it fills.
+	var pocket := "gizmos" if title == "Consumables" else ""
+	for p: String in PlayerController.POCKET_NAME:
+		if PlayerController.POCKET_NAME[p] == title:
+			pocket = p
+	if pocket == "" or Inputs.using_pad:
+		return title
+	return "%s  %s" % [Inputs.key_name("pocket_%d" % (PlayerController.POCKETS.find(pocket) + 1)), title]
 
 
 func _pack_tile(it: String) -> Button:

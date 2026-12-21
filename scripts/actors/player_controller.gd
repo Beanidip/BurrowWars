@@ -30,12 +30,17 @@ const POCKET_NAME := {"tools": "Tools", "favorites": "Favorites", "blocks": "Blo
 const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"favorites": "anything you've starred (it stays in its own pocket too)",
 	"blocks": "dirt, stone, ice, obsidian, team blocks and gates, painted blocks, the Chisel, Pantograph and Colour Brush",
-	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
+	"gizmos": "mobility, traps, decoys, team stashes, siege machines and sentries, then the consumables (TNT, grenades, jam, White-Out, wind-ups)"}
 const TOOLS := ["bonk", "wrench", "pumpgun", "sandbox"]   # ("sandbox": Free Build's Sandbox Stamp, holding sandbox_pick)
 const BLOCKS := ["dirt", "stone", "ice", "obsidian", "crystal", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
-const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "catapult", "longhand", "elbow", "pinwheel", "tape", "impulse", "whiteout", "jam", "teleporter", "zipline",
-	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
-	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]
+const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "catapult", "longhand", "elbow", "pinwheel", "tape", "teleporter", "zipline",
+	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy",
+	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry",
+	"tnt", "dynamite", "impulse", "jam", "whiteout", "windup"]
+## The Gizmos pocket's use-up-and-gone things (thrown, lit, wound up): the
+## Workshop and the Pack file them under their own Consumables tab. They still
+## ride in pocket 4, together at the end of its flip order.
+const CONSUMABLES := ["tnt", "dynamite", "impulse", "jam", "whiteout", "windup"]
 const POCKET_ORDER := {"tools": TOOLS, "blocks": BLOCKS, "gizmos": GIZMOS}
 ## Each class's starting stars (until the player changes them): what it
 ## starts with or buys first, and one thing it always has, so Favorites is
@@ -675,10 +680,13 @@ static func can_star(it: String) -> bool:
 
 static func shop_category(id: String) -> String:
 	## The one category list the Pack and the Workshop share: the item's home
-	## pocket ("tools", "blocks", "gizmos") or "gear" ("" = none of them).
+	## pocket ("tools", "blocks", "gizmos"), "consumables" (CONSUMABLES, which
+	## live in the Gizmos pocket), or "gear" ("" = none of them).
 	## Free Build's Sandbox items have a category of their own.
 	if Sandbox.is_entry(id):
 		return Sandbox.CATEGORY
+	if CONSUMABLES.has(id):
+		return "consumables"
 	if ClassDefs.GEAR.has(id):
 		return "gear"
 	if ClassDefs.UPGRADES.has(id):
@@ -745,8 +753,14 @@ func pack_sections() -> Array:
 	## scrap).
 	var out: Array = []
 	for p: String in POCKETS:
-		if p != "favorites":   # (a starred entry shows in its own pocket, with its star)
-			out.append([POCKET_NAME[p], pocket_items(POCKETS.find(p))])
+		if p == "favorites":   # (a starred entry shows in its own pocket, with its star)
+			continue
+		var held: Array = pocket_items(POCKETS.find(p))
+		if p == "gizmos":   # (the consumables get their own row, still pocket 4)
+			out.append([POCKET_NAME[p], held.filter(func(it: String) -> bool: return not CONSUMABLES.has(it))])
+			out.append(["Consumables", held.filter(func(it: String) -> bool: return CONSUMABLES.has(it))])
+		else:
+			out.append([POCKET_NAME[p], held])
 	var abilities: Array = []
 	for k in (rat.cls["abilities"] as Array).size():
 		abilities.append("ability_%d" % (k + 1))

@@ -36,6 +36,21 @@ version" instead of joining.
 - Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
   reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
+## Unreleased - Workshop Consumables tab and pocket / Workshop UI pass (`a3-sauce`, 2026-12-21)
+
+From the playtest notes:
+- **Consumables tab.** TNT, Mobile TNT, Impulse Grenades, the Grape Jam Jar, White-Out and the
+  Wind-up Decoy moved out of the Workshop's Gizmos tab into a new Consumables tab (TNT icon).
+  They still ride in pocket 4 (the badge still says "-> [4] Gizmos") and now sit together at
+  the end of its Q / E flip order. One list: `PlayerController.CONSUMABLES`.
+- **Workshop.** The All page is split into labelled sections (Blocks, Gizmos, Consumables, Gear...)
+  in chip order. Cards you can't buy right now grey their icon, with the price in red when
+  you're short of scrap. Chips shrink a size when Free Build shows eight.
+- **Pockets.** The hand label leads with your place in the pocket ("2/5  SPRING IN HAND"), so
+  you can see how far Q / E goes. Manage Pockets gets a Consumables chip and row, and each
+  section names its pocket key ("4  Gizmos", "4  Consumables").
+- Tests: `workshop_categories` covers the new tab; the smoke test's hand-label checks allow the counter.
+
 ## Unreleased - Collectible, paintable glow crystals (`a3-sauce`, 2026-12-21)
 
 From the playtest notes. **`Net.PROTOCOL` 41** (new block ids).
