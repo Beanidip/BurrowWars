@@ -27,6 +27,15 @@ version" instead of joining.
 - Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
   reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
+## Unreleased - Rainbow chalk gizmo trails in the Ant Farm replay (`a3-sauce`, 2026-12-21)
+
+From the playtest notes: wherever a gizmo moved a cheese (any Cheese Express run: springs, belts,
+fans, zip-lines, cannons, grenades), the Ant Farm replay now draws a rainbow chalk trail behind it
+as it travels, red where the first gizmo took it and violet where it ended, with the cheese on the
+front. The chalk stays for the rest of the replay, settling paler after 8 s, and shows in the
+highlight reel's clips too. The log gains an optional `cx` stream (older replays still open, with
+no trails); no protocol change. Test `replay_cheese_trails`; rig shot `replay_chalk`.
+
 ## Unreleased - Song picker, Loop and Shuffle (`a3-sauce`, 2026-12-21)
 
 From the playtest notes. Settings only, no wire change (`Net.PROTOCOL` stays 40).

@@ -1,7 +1,8 @@
 extends Node
 ## Dev rig: the Ant Farm replay and the highlight reel on the fake 10-minute
 ## match (MatchRecorder.fake_log), saved to $OUT: replay_start / _mid / _end,
-## reel_card (a title card landing, confetti), reel_clip (a clip mid-way),
+## replay_chalk (a Cheese Express run's
+## rainbow chalk trail, close up), reel_card (a title card landing, confetti), reel_clip (a clip mid-way),
 ## reel_lapse. Run under xvfb with --rendering-driver opengl3; BW_SIZE=WxH
 ## (default 1280x720; 1280x800 for the Steam Deck).
 ##   OUT=/tmp/shots xvfb-run -a -s "-screen 0 1280x800x24" godot --rendering-driver opengl3 --path . res://tests/dev/replay_shot.tscn
@@ -41,6 +42,18 @@ func _ready() -> void:
 	s._on_scrub(log.duration_ms())
 	await _frames(2)
 	await _shot("replay_end" + tag)
+	# a Cheese Express run half-way, close up: its rainbow chalk trail, the cheese riding the front
+	var runs := log.cheese_runs()
+	if not runs.is_empty():
+		var run: Dictionary = runs[runs.size() / 2]
+		var ts: PackedInt32Array = run["t"]
+		var mid := (ts[0] + ts[ts.size() - 1]) / 2
+		s._on_scrub(mid)
+		var pts: PackedVector3Array = run["p"]
+		s.farm.focus_on(pts[0].lerp(pts[pts.size() - 1], 0.5), 56.0)
+		s.farm.snap_view()
+		await _frames(2)
+		await _shot("replay_chalk" + tag)
 	s.close()
 	await _frames(1)
 	var r := HighlightReel.play(root, log, start)

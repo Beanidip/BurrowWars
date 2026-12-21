@@ -11,7 +11,10 @@ Added 2026-12-20 (branch `claude/project-thread-b0vt3a`, off `main` at `a2ec554`
 - **Ant Farm replay** (`scripts/ui/replay_screen.gd`, `ReplayScreen`; the picture is
   `scripts/ui/ant_farm_view.gd`, `AntFarmView`): the whole burrow side-on, tunnels tinted by the
   team that dug them, rats as team-coloured paper markers with name tags. Play / pause, 1x / 4x /
-  16x, a scrub bar, Timelapse (the whole match in 30 s), Whole burrow. From the results screen
+  16x, a scrub bar, Timelapse (the whole match in 30 s), Whole burrow. Wherever a gizmo moved a
+  cheese (a Cheese Express run) a **rainbow chalk trail** follows it, red where the first gizmo
+  took it and violet where it ended, with the cheese riding the front; the chalk stays, settling
+  paler 8 s after the run ends (`AntFarmView._draw_trails`). From the results screen
   ("Ant Farm replay") and Achievements > Ant Farm Replays.
 - **Highlight reel** (`scripts/ui/highlight_reel.gd`, `HighlightReel`; the awards are
   `scripts/match/highlights.gd`, `Highlights`): plays over the results screen by itself, any
@@ -47,6 +50,7 @@ A dictionary of plain packed arrays (`var_to_bytes` never decodes objects):
 | `ev` | PackedInt32Array | fixed rows of 5: `[ms, kind, a, b, c]` |
 | `vx` | PackedInt32Array | voxel edits batched per tick: `ms, n`, then n pairs `[cell index, old | new << 8 | (who + 1) << 16]` |
 | `ps` | PackedByteArray | rat positions at 5 Hz (200 ms): per sample `u32 ms, u8 count`, then per rat `u16 id, u8 flag`; flag 0: three s8 deltas, flag 1: three s16 absolute; units 1/8 block; a keyframe (all absolute) every 5 s; a jump too big for a delta is absolute |
+| `cx` | PackedInt32Array | cheese a gizmo moved (2026-12-21): rows of 4 `[ms, run, packed position, team + 1 \| gizmos << 4]`: where the Express run started (`express_start`, the tick it began), a point every 200 ms, and its last spot the tick it ends (banked, picked up, cleared). Optional: a log without it opens with no runs, so `VERSION` stays 1 and no protocol bump. Read with `ReplayLog.cheese_runs()` |
 
 Event kinds: `K_STAT` (rat, key id, amount), `K_BONK` (attacker, target, packed position),
 `K_SCORE` (blue, red), `K_PHASE` (`PH_START` / `PH_SETUP_DROP` with the wall's x / `PH_END` with

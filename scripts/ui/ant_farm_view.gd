@@ -6,11 +6,16 @@ extends Control
 ## where more of that column is solid, and tunnels (cells solid at the start
 ## and open now) tinted by the team of whoever dug them. Rats are team-coloured
 ## paper markers with name tags; bonks, banks and trips home pop for a moment.
+## Wherever a gizmo moved a cheese (a Cheese Express run, ReplayLog.cx) a
+## rainbow chalk trail is drawn behind it as it goes, red where the first
+## gizmo took it and violet where it ended, like the in-match gizmo paths
+## (GizmoArcView). The chalk stays on the glass, settling paler after a while.
 ##
 ## 🟢 cost: one 128 x 64 texture, a handful of draw calls a frame, no shader
 ## and no meshes. Seeking applies or undoes only the voxel batches between
 ## the old and new time, and repaints only the columns they touched; the
-## picture is never rebuilt whole while playing.
+## picture is never rebuilt whole while playing. The chalk dashes are cut
+## once in setup; a frame draws each trail on screen in two calls.
 
 const SX := VoxelWorld.SX
 const SY := VoxelWorld.SY
@@ -21,6 +26,12 @@ const SOIL_DARK := Color("8c673f")
 const NEUTRAL := Color("5c4d3e")
 const POP_MS := 900
 const NAME_SIZE := 12
+const CHALK_DASH := 0.9        # blocks of chalk per stroke...
+const CHALK_GAP := 0.45        # ...and between strokes (GizmoArcView's dashes, a size up for the cutaway)
+const CHALK_HUE_END := 0.78    # red (hue 0) where a gizmo took the cheese, violet where it ended
+const CHALK_FRESH_MS := 8000   # a trail stays bright this long after its cheese stops...
+const CHALK_OLD := 0.5         # ...then settles to this much (it never rubs out)
+const CHALK_BREAK := 12.0      # a jump this far between two samples (a printer) is a gap, not a stroke
 
 var log: ReplayLog
 var at_ms := 0                       # the cursor: what's shown is the match at this moment
@@ -28,6 +39,7 @@ var view := Rect2(0, 0, SX, SY)      # the world (x, y) window shown, y up
 var view_goal := Rect2(0, 0, SX, SY)
 var focus_rat := -1                  # drawn bigger, with a gold ring
 var show_names := true
+var show_trails := true              # the rainbow chalk where gizmos moved cheese
 
 var _start := PackedByteArray()
 var _data := PackedByteArray()
@@ -46,6 +58,7 @@ var _tex: ImageTexture
 var _dirty: Dictionary = {}          # columns to repaint
 var _pops: Array = []                # [ms, kind, pos] in time order
 var _pop_ms := PackedInt32Array()
+var _trails: Array = []              # per gizmo-moved cheese run, by start time (_build_trails)
 
 
 func _init() -> void:
@@ -66,6 +79,7 @@ func setup(p_log: ReplayLog, start_map: PackedByteArray) -> void:
 			_team_of[int(p.get("id", -1))] = int(p.get("team", -1))
 	_count_start()
 	_index()
+	_build_trails()
 	_img = Image.create(SX, SY, false, Image.FORMAT_RGBA8)
 	for y in SY:
 		for x in SX:
@@ -286,6 +300,8 @@ func _draw() -> void:
 	var src := Rect2(view.position.x, SY - view.position.y - view.size.y, view.size.x, view.size.y)
 	draw_texture_rect_region(_tex, dest, src)
 	_draw_bases(sc)
+	if show_trails:
+		_draw_trails(sc)
 	_draw_pops(sc)
 	_draw_rats(sc)
 
@@ -338,6 +354,129 @@ func _draw_pops(sc: float) -> void:
 			"boom":
 				draw_circle(s, (4.0 + 18.0 * age) * maxf(1.0, sc / 8.0), Color(UiKit.STICKER, k * 0.5))
 		i += 1
+
+
+# ---------------------------------------------------------------- chalk trails
+
+func _build_trails() -> void:
+	## Cut each run into chalk dashes once: world (x, y) ends, the time the
+	## cheese reached each end, and a colour by how far along the run it is.
+	_trails.clear()
+	for run: Dictionary in log.cheese_runs():
+		var t: PackedInt32Array = run["t"]
+		var p: PackedVector3Array = run["p"]
+		var total := 0.0
+		for i in range(1, p.size()):
+			var d := Vector2(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y).length()
+			if d <= CHALK_BREAK:
+				total += d
+		if total < 0.5:
+			continue   # (it hardly moved: nothing to draw)
+		var a := PackedVector2Array()
+		var b := PackedVector2Array()
+		var ta := PackedInt32Array()
+		var tb := PackedInt32Array()
+		var col := PackedColorArray()
+		var box := Rect2(p[0].x, p[0].y, 0, 0)
+		var s := 0.0
+		var period := CHALK_DASH + CHALK_GAP
+		for i in range(1, p.size()):
+			var p0 := Vector2(p[i - 1].x, p[i - 1].y)
+			var p1 := Vector2(p[i].x, p[i].y)
+			var seg := p0.distance_to(p1)
+			if seg > CHALK_BREAK or seg < 0.0001:
+				continue
+			box = box.expand(p1)
+			var normal := (p1 - p0).orthogonal() / seg
+			var k := floori(s / period)
+			while float(k) * period < s + seg:
+				var d0 := maxf(s, float(k) * period)
+				var d1 := minf(s + seg, float(k) * period + CHALK_DASH)
+				if d1 > d0:
+					var f0 := (d0 - s) / seg
+					var f1 := (d1 - s) / seg
+					var wob := normal * sin(float(k) * 2.39) * 0.12   # (a hand-drawn wobble from the dash's number: no shimmer on a redraw)
+					a.append(p0.lerp(p1, f0) + wob)
+					b.append(p0.lerp(p1, f1) + wob)
+					ta.append(roundi(lerpf(t[i - 1], t[i], f0)))
+					tb.append(roundi(lerpf(t[i - 1], t[i], f1)))
+					col.append(Color.from_hsv(CHALK_HUE_END * clampf((d0 + d1) * 0.5 / total, 0.0, 1.0), 0.72, 0.93))
+				k += 1
+			s += seg
+		if not a.is_empty():
+			_trails.append({"a": a, "b": b, "ta": ta, "tb": tb, "col": col, "t0": t[0], "t1": t[t.size() - 1],
+				"box": box.grow(1.0), "t": t, "p": p, "team": run["team"]})
+
+
+func trails_shown(ms: int) -> int:
+	## How many trails have started by `ms` (for the tests).
+	var n := 0
+	for tr: Dictionary in _trails:
+		if int(tr["t0"]) <= ms:
+			n += 1
+	return n
+
+
+func _draw_trails(sc: float) -> void:
+	if _trails.is_empty():
+		return
+	var w := clampf(sc * 0.3, 2.5, 6.0)
+	var shown := view.grow(2.0)
+	for tr: Dictionary in _trails:
+		if int(tr["t0"]) > at_ms:
+			break   # (by start time: none after this has begun)
+		if not shown.intersects(tr["box"]):
+			continue
+		var a: PackedVector2Array = tr["a"]
+		var b: PackedVector2Array = tr["b"]
+		var ta: PackedInt32Array = tr["ta"]
+		var tb: PackedInt32Array = tr["tb"]
+		var cols: PackedColorArray = tr["col"]
+		var n := ta.bsearch(at_ms, false)   # dashes the cheese has begun
+		if n <= 0:
+			continue
+		var t1 := int(tr["t1"])
+		var alpha := 1.0 if at_ms <= t1 else lerpf(1.0, CHALK_OLD, clampf(float(at_ms - t1) / CHALK_FRESH_MS, 0.0, 1.0))
+		var pts := PackedVector2Array()
+		pts.resize(n * 2)
+		var c := PackedColorArray()
+		c.resize(n)
+		for i in n:
+			var end := b[i]
+			if tb[i] > at_ms:   # (the stroke it is drawing right now: only as far as the cheese)
+				end = a[i].lerp(b[i], float(at_ms - ta[i]) / maxf(1.0, float(tb[i] - ta[i])))
+			pts[i * 2] = to_screen(Vector3(a[i].x, a[i].y, 0))
+			pts[i * 2 + 1] = to_screen(Vector3(end.x, end.y, 0))
+			c[i] = Color(cols[i], alpha)
+		var shadow := PackedVector2Array()
+		shadow.resize(pts.size())
+		for i in pts.size():
+			shadow[i] = pts[i] + Vector2(1.0, 1.5)
+		draw_multiline(shadow, Color(UiKit.INK, 0.22 * alpha), w + 1.5)
+		draw_multiline_colors(pts, c, w)
+		if at_ms <= t1:
+			_draw_cheese_head(tr, sc)
+
+
+func _draw_cheese_head(tr: Dictionary, sc: float) -> void:
+	## The cheese itself, riding the front of its trail.
+	var t: PackedInt32Array = tr["t"]
+	var p: PackedVector3Array = tr["p"]
+	var i := t.bsearch(at_ms, true)
+	var at: Vector3
+	if i <= 0:
+		at = p[0]
+	elif i >= t.size():
+		at = p[p.size() - 1]
+	elif p[i - 1].distance_to(p[i]) > CHALK_BREAK:
+		at = p[i - 1] if at_ms - t[i - 1] < t[i] - at_ms else p[i]
+	else:
+		at = p[i - 1].lerp(p[i], float(at_ms - t[i - 1]) / maxf(1.0, float(t[i] - t[i - 1])))
+	var s := to_screen(at + Vector3(0, 0.3, 0))
+	var r := clampf(sc * 0.35, 3.5, 7.0)
+	draw_circle(s + Vector2(1, 1.5), r, UiKit.SHADOW)
+	draw_circle(s, r, UiKit.GOLD)
+	draw_arc(s, r, 0, TAU, 16, UiKit.INK, 1.25)
 
 
 func _star(c: Vector2, r: float, col: Color) -> void:

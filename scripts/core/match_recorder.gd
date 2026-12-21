@@ -288,6 +288,7 @@ func fake_log(minutes := 10.0, map_seed := 4242) -> ReplayLog:
 				m.tally(who, "banked")
 				if rng.randf() < 0.5:
 					m.tally(who, "express", rng.randi_range(4, 30))
+					_fake_express(log, rng, m.time, team, bi)
 				m.fx.emit("deposit", who.position, team)
 			m.score_changed.emit()
 			bi += 1
@@ -302,3 +303,19 @@ func fake_log(minutes := 10.0, map_seed := 4242) -> ReplayLog:
 	m.rec = null
 	m.free()
 	return log
+
+
+func _fake_express(log: ReplayLog, rng: RandomNumberGenerator, at: float, team: int, run: int) -> void:
+	## A made-up Cheese Express run for the fake match, ending in `team`'s
+	## base at `at`: a few spring hops from out in the burrow, then a belt.
+	var home := CheeseExpress.base_spot(team)
+	var from := Vector3(home.x + (1.0 if team == 0 else -1.0) * rng.randf_range(18.0, 34.0), rng.randf_range(minf(12.0, home.y), home.y), home.z)
+	var secs := rng.randf_range(3.0, 5.0)
+	var hops := rng.randi_range(2, 4)
+	var n := maxi(2, floori(secs * 1000.0 / float(ReplayLog.SAMPLE_MS)))
+	var t0 := roundi((at - secs) * 1000.0)
+	for k in n + 1:
+		var f := float(k) / float(n)
+		var p := from.lerp(home, f)
+		p.y += absf(sin(f * PI * hops)) * rng.randf_range(4.0, 5.0) * (1.0 - f * 0.5)
+		log.cheese_row(t0 + k * ReplayLog.SAMPLE_MS, run, p, team, mini(1 + floori(f * float(hops)), hops))

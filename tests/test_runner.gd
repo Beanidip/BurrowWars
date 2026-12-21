@@ -37,7 +37,7 @@ const FAST: Array[String] = [
 	"smart_pockets", "favorite_stars", "paw_props", "review_fixes", "jetpack_gear", "grapple_gloves", "gamepad_input",
 	"remap_all", "sound_levels", "audio_buses", "music_pick_loop_shuffle", "paper_office_theme", "highlight_colours",
 	# the replay log and the highlight reel
-	"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks",
+	"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_cheese_trails",
 	# the 12-20 audit fixes
 	"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 ]
@@ -66,7 +66,7 @@ func _ready() -> void:
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
 		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
-		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_determinism", "replay_screens", "papercraft_air_and_flowers",
+		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_cheese_trails", "replay_determinism", "replay_screens", "papercraft_air_and_flowers",
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 	]
 	if not _registry_ok(tests):
@@ -20965,6 +20965,50 @@ func test_replay_recorder_hooks() -> void:
 	replica.setup({"mode": "race", "seed": 4242}, false, true)
 	check(replica.rec == null, "a player's game (a replica) never records")
 	end(replica)
+	end(m)
+
+
+func test_replay_cheese_trails() -> void:
+	## A cheese a gizmo moves is logged as a run (start, 5 Hz, its last spot),
+	## survives the save, and the Ant Farm draws it as rainbow chalk.
+	var m := new_match({"goal": 9})
+	flat_arena(m, ARENA)
+	run(m, 0.2)
+	var at := Vector3(ARENA) + Vector3(-3.5, 1.0, 0.5)
+	var p := m.spawn_pickup("cheese", at, Vector3.ZERO)
+	run(m, 0.5)
+	var log := m.rec
+	check(log.cx.is_empty(), "loose cheese nobody's gizmo touched leaves no trail")
+	at = p.pos
+	CheeseExpress.touch(m, p, Vector3i(ARENA) + Vector3i(-4, 0, 0), 0)
+	for k in 6:
+		p.pos.x += 1.0
+		p.vel = Vector3.ZERO
+		run(m, 0.2)
+	var last := p.pos
+	m.pickups.erase(p)
+	run(m, 0.1)
+	var runs := log.cheese_runs()
+	check(runs.size() == 1, "one gizmo-moved cheese, one run (%d)" % runs.size())
+	if runs.size() == 1:
+		var pts: PackedVector3Array = runs[0]["p"]
+		var ts: PackedInt32Array = runs[0]["t"]
+		check(pts.size() >= 6 and pts[0].distance_to(at) < 0.3 and pts[pts.size() - 1].distance_to(last) < 0.3,
+			"it starts where the gizmo took it and ends where it went (%d points)" % pts.size())
+		check(int(runs[0]["team"]) == 0 and int(runs[0]["gizmos"]) == 1 and ts[ts.size() - 1] > ts[0], "with whose run it was, the gizmos met and its times")
+	var back := ReplayLog.from_bytes(log.to_bytes())
+	check(back != null and back.cx == log.cx and back.cheese_runs().size() == runs.size(), "the trails survive the save")
+	var old := log.to_dict()
+	old.erase("cx")
+	check(ReplayLog.from_dict(old) != null and ReplayLog.from_dict(old).cheese_runs().is_empty(), "a log saved before the trails still opens, with none")
+	var fake := MatchRecorder.fake_log(1.5, 99)
+	var farm := AntFarmView.new()
+	farm.size = Vector2(1280, 640)
+	farm.setup(fake, MatchRecorder.start_map(fake))
+	var first := int((fake.cheese_runs()[0]["t"] as PackedInt32Array)[0]) if not fake.cheese_runs().is_empty() else 0
+	check(fake.cheese_runs().size() >= 1 and farm._trails.size() == fake.cheese_runs().size(), "the fake match has Express runs and each one is chalked")
+	check(farm.trails_shown(first - 1) == 0 and farm.trails_shown(fake.duration_ms()) == farm._trails.size(), "a trail appears when its cheese starts moving, and stays")
+	farm.free()
 	end(m)
 
 

@@ -1433,6 +1433,12 @@ Full description, the log format and the measured costs: `docs/REPLAY.md`.
   (48 KB parts). `Net.PROTOCOL` 40 on `a3-sauce` (39 on its own branch). The results screen (`_have_replay`) starts the
   `HighlightReel` and wakes the "Ant Farm replay" button; on a player's game the log may arrive
   just before the ending (`MatchRecorder.received_for`).
+- **Chalk trails (2026-12-21):** `ReplayLog._track_cheese` (in `tick`) logs every pickup in
+  Cheese Express state into `cx` (start, 5 Hz, last spot); `AntFarmView._build_trails` cuts each run
+  into dashes once and `_draw_trails` draws them in two calls a trail (ink shadow, then rainbow
+  `draw_multiline_colors`), so the highlight reel's clips show them too. Test `replay_cheese_trails`
+  (FAST); the `replay_shot` rig adds `replay_chalk`. Cheese moved by a gizmo that doesn't call
+  `CheeseExpress.touch` (or with Express off, as in Capture the Cheese) leaves no trail.
 - **Add a stat to the reel:** tally it with `Match.tally` (it is logged automatically), then add
   a row to `Highlights.AWARDS` or `FUNNY`. A new moment worth a pop in the Ant Farm: add its fx
   kind to `ReplayLog.FX_KEEP` and a case in `AntFarmView._draw_pops`. Changing the format: bump
