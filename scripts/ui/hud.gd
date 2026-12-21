@@ -3524,7 +3524,7 @@ func _fill_pause(v: VBoxContainer) -> void:
 		rz.name = "LobbyRulezButton"
 		acts.add_child(rz)
 	if not m.lobby and not m.free_mode:
-		var cb := Icons.on_button(UiKit.button("Change class", open_dialog.bind("class"), Vector2(170, 40)), "helmet")
+		var cb := Icons.on_button(UiKit.deeper(UiKit.button("Change class", open_dialog.bind("class"), Vector2(170, 40))), "helmet")
 		cb.name = "ChangeClass"
 		acts.add_child(cb)
 	if not m.lobby:
