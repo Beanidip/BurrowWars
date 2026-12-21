@@ -17,6 +17,18 @@ with the other settings. Toggle (the default, as before): a press turns sprint o
 sprint only while the key is held down. L3 on a controller still toggles (holding it drops
 cheese). The key stays rebindable in Settings > Keys. Unit test added to the sprint checks.
 
+## Unreleased - Moon Cheese landing icon (`a3-sauce`, 2026-12-21)
+
+From playtest notes: "Moon Cheese: display a small icon on the ground indicating where it will drop."
+View only; no wire change (`Net.PROTOCOL` stays 40).
+
+- **A flat moon icon lies on the ground where a Moon Cheese will land**: the same paper token as its
+  through-wall marker (full moon for the centre, crescent for a side), inside the golden ring during
+  the warning, and under the cheese all the way down (it grows steadily as the cheese nears; never
+  pulses). The ring now holds until the cheese lands instead of vanishing mid-fall. It also shows for
+  a re-drop after the cheese is knocked off the map, and hides once it lands or flies in a sprung arc.
+- `MoonCheese.ground_below`; test `moon_drop_marker`; `tests/dev/moon_shot` adds a mid-fall shot.
+
 ## Unreleased - A starting kit for every class (`a3-sauce`, 2026-12-21)
 
 From the review "BurrowWars: class starting kits and next improvements" (a Claude Doc); the developer

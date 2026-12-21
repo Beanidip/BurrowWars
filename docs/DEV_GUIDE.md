@@ -793,7 +793,7 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
   in the event stream. `Net.PROTOCOL` 20.
 - **Look:** `MatchView._make_moon` (cratered amber sphere from `moon_material`, additive halo,
   star-trail particles, a no-depth-test `Label3D` marker seen through walls by both teams, the
-  Express tag), `_moon_look` (tumble and a slow breath; a calm, steady fade - shrink, dim halo, grey marker - through the last `MOON_FADE` s, `moon_fade(p)`; nothing on any cheese blinks), `_moon_ring` (the golden landing ring);
+  Express tag), `_moon_look` (tumble and a slow breath; a calm, steady fade - shrink, dim halo, grey marker - through the last `MOON_FADE` s, `moon_fade(p)`; nothing on any cheese blinks), `_moon_ring` (the golden landing ring, held until it lands, round a flat moon icon on the ground); `_moon_drop_mark` (that flat icon under any moon cheese dropping straight down, `MoonCheese.ground_below`; clients have no pickup velocity, so it reads the last snapshot move and hides under a sprung arc);
   fx "moon_inbound", "moon_fall", "moon_hot" (steam + `HOT!`), "moon_bank" (fanfare, chime, vault
   confetti, firework, `+N PTS`, `+N SCRAP`). Shots: `tests/dev/moon_shot.tscn`.
 - **Tests:** `moon_spots` (dead centre on every arena, seed-varied and 180-degree symmetric side

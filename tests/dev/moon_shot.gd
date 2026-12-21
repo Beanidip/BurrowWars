@@ -1,5 +1,5 @@
 extends Node
-## Celestial Moon Cheese: the landing rings, the big centre moon and a side one
+## Celestial Moon Cheese: the landing rings, the landing icon under a falling one, the big centre moon and a side one
 ## with its through-wall marker, and the callout when one banks (OUT=dir).
 
 var s: GameSession
@@ -45,6 +45,17 @@ func _ready() -> void:
 		look_at_from(mid + Vector3(7, 6, 9), mid)
 		await get_tree().process_frame
 	await snap("moon_rings", out)
+	# falling: the flat moon icon on the ground where it will land
+	for p in m.pickups.duplicate():
+		if p.kind == MoonCheese.BIG:
+			m.pickups.erase(p)
+	var drop := m.moon.drop(0)
+	for i in 600:
+		look_at_from(mid + Vector3(7, 6, 9), mid + Vector3(0, 2.0, 0))
+		await get_tree().process_frame
+		if drop.pos.y < mid.y + 7.0:
+			break
+	await snap("moon_falling", out)
 	# landed: the Celestial Cheese in the middle
 	for i in 260:
 		look_at_from(mid + Vector3(3.5, 2.2, 4.5), mid + Vector3(0, 0.6, 0))

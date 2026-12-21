@@ -11,7 +11,8 @@ extends RefCounted
 ## are always fair. The first drop comes MOON_FIRST s in (or MOON_AFTER_SETUP s
 ## after a Setup Phase), then every MOON_EVERY s; a spot whose moon cheese is
 ## still about gets no second one. Each drop is announced MOON_WARN s ahead
-## with a golden landing ring. One no gizmo touches within MOON_IDLE s of
+## with a golden landing ring round a flat moon icon on the ground; while any
+## moon cheese drops straight down, that icon lies where it will land. One no gizmo touches within MOON_IDLE s of
 ## landing crumbles away (fading calmly for the last MOON_FADE s); the first
 ## gizmo puts it in Express State, which cancels that for good.
 ##
@@ -141,6 +142,22 @@ static func floor_y(world: VoxelWorld, x: float, z: float) -> float:
 	if best < 0:
 		return float(MapGenerator.GROUND) + 0.15
 	return float(best) + 0.15
+
+
+static func ground_below(world: VoxelWorld, at: Vector3, reach := 64) -> float:
+	## (views) The top of the first solid block (or pool) straight down from
+	## `at`: where a moon cheese dropping there lands, for its ground marker.
+	## NAN when nothing is within `reach` blocks.
+	var c := Vector3i(floori(at.x), mini(floori(at.y), VoxelWorld.SY - 1), floori(at.z))
+	if c.x < 0 or c.z < 0 or c.x >= VoxelWorld.SX or c.z >= VoxelWorld.SZ:
+		return NAN   # (knocked off the map: it drops again at its own spot)
+	for dy in reach:
+		var id := world.get_cell(c - Vector3i(0, dy, 0))
+		if Blocks.SOLID[id] or id == Blocks.LAVA or id == Blocks.WATER:
+			return float(c.y - dy + 1)
+		if c.y - dy <= 0:
+			break
+	return NAN
 
 
 static func _standable(world: VoxelWorld, c: Vector3i) -> bool:

@@ -160,6 +160,7 @@ func _process_body(delta: float) -> void:
 			(_pickups[uid] as Node).queue_free()
 			_pickups.erase(uid)
 			_landing.forget(uid)
+			_moon_prev.erase(uid)
 
 
 func warmup_models() -> Array[Node3D]:
@@ -464,10 +465,52 @@ func _moon_look(node: MeshInstance3D, p: Match.Pickup) -> void:
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		if cam != null:   # (gently smaller on screen the further away it is)
 			mark.scale = Vector3.ONE * moon_icon_scale(cam.global_position.distance_to(mark.global_position))
+	_moon_drop_mark(deco.get_node_or_null("Drop") as Sprite3D, p, fade)
 	var tag := deco.get_node("Tag") as Label3D
 	tag.visible = p.express
 	if p.express:
 		tag.text = CheeseExpress.tag(p.express_dist, p.express_n)
+
+
+var _moon_prev: Dictionary = {}   # pickup uid -> [where a moon cheese was last frame, its last move] (its drop marker)
+
+
+func _moon_drop_mark(drop: Sprite3D, p: Match.Pickup, fade: float) -> void:
+	## The flat moon icon on the ground where a falling moon cheese will land.
+	## Clients have no pickup velocity, so it shows only while the cheese drops
+	## (nearly) straight down - a sky drop or a re-drop - never under a sprung
+	## arc, where "straight below" is not where it lands. It grows steadily,
+	## never pulses, as the cheese comes down (seizure safety).
+	if drop == null:
+		return
+	var last: Array = _moon_prev.get(p.uid, [p.pos, Vector3.ZERO])
+	var step: Vector3 = last[1]
+	if not p.pos.is_equal_approx(last[0]):   # (a client's snapshots move it in steps: keep the last real move)
+		step = p.pos - last[0]
+	_moon_prev[p.uid] = [p.pos, step]
+	var ground := MoonCheese.ground_below(m.world, p.pos) if m.world != null else NAN
+	var gap := p.pos.y - ground
+	drop.visible = not is_nan(ground) and gap > MOON_DROP_MIN_GAP and step.y <= 0.0 \
+			and Vector2(step.x, step.z).length() <= maxf(-step.y, 0.0) * 0.25 + 0.02
+	if not drop.visible:
+		return
+	var s := lerpf(1.0, MOON_DROP_FAR, clampf(gap / Config.MOON_SKY, 0.0, 1.0))
+	drop.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * s),
+		Vector3(p.pos.x, ground + MOON_DROP_LIFT, p.pos.z))
+	drop.modulate.a = 0.9 * fade
+
+
+static func moon_drop_sprite(big: bool) -> Sprite3D:
+	## The landing icon: the moon's own paper token lying flat on the ground.
+	var drop := Sprite3D.new()
+	drop.texture = moon_icon(big)
+	drop.shaded = false
+	drop.double_sided = true
+	drop.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	drop.pixel_size = (MOON_DROP_SIZE if big else MOON_DROP_SIZE * 0.75) / float(MOON_ICON_PX)
+	drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drop.rotation.x = -PI * 0.5   # (lying flat, face up)
+	return drop
 
 
 static func moon_fade(p: Match.Pickup) -> float:
@@ -480,6 +523,10 @@ static func moon_fade(p: Match.Pickup) -> float:
 
 const MOON_ICON_PX := 64
 const MOON_ICON_SIZE := 0.5   # (world size of the icon up close)
+const MOON_DROP_SIZE := 1.4   # world size of the flat landing icon under a falling (centre) moon cheese...
+const MOON_DROP_FAR := 0.75   # ...this share of it while the cheese is still MOON_SKY up (it grows as it nears)
+const MOON_DROP_LIFT := 0.07  # (just above the ground, clear of z-fighting; the warning ring's icon sits a hair lower)
+const MOON_DROP_MIN_GAP := 0.9   # (blocks the cheese must be above the ground for the icon to show)
 static var _moon_icons: Dictionary = {}   # big (bool) -> ImageTexture
 
 
@@ -645,6 +692,11 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 	mark.pixel_size = MOON_ICON_SIZE / float(MOON_ICON_PX)
 	mark.position = Vector3(0, r + 0.8, 0)
 	deco.add_child(mark)
+	# the landing icon on the ground below it while it drops (_moon_drop_mark)
+	var drop := moon_drop_sprite(big)
+	drop.name = "Drop"
+	drop.position = Vector3(0, -r - 0.1, 0)   # (warm-up: in view; in play it is placed every frame)
+	deco.add_child(drop)
 	var tag := Label3D.new()
 	tag.name = "Tag"
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -659,8 +711,9 @@ func _make_moon(node: MeshInstance3D, big: bool) -> void:
 	deco.add_child(tag)
 
 
-func _moon_ring(at: Vector3, big: bool, seconds: float) -> void:
-	## The golden landing ring that warns where a moon cheese will fall.
+func _moon_ring(at: Vector3, big: bool, seconds: float, icon := false) -> void:
+	## The golden landing ring that warns where a moon cheese will fall; on the
+	## ground (`icon`) it rings the flat moon icon that marks the very spot.
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 1.6 if big else 1.1
@@ -677,6 +730,14 @@ func _moon_ring(at: Vector3, big: bool, seconds: float) -> void:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.position = at + Vector3(0, 0.08, 0)
 	add_child(ring)
+	var mark: Sprite3D = null
+	if icon:
+		mark = moon_drop_sprite(big)
+		mark.scale = Vector3.ONE * MOON_DROP_FAR
+		# (at the ground under the spot - the spot stands 0.15 up - just under the falling cheese's own icon)
+		mark.position = Vector3(0, -0.15 - 0.08 + MOON_DROP_LIFT - 0.02, 0)
+		mark.modulate.a = 0.0
+		ring.add_child(mark)
 	# calm, never a pulse (seizure safety): it settles in once from a little
 	# wider while it fades up, then holds steady until the cheese lands
 	ring.scale = Vector3.ONE * 1.3
@@ -684,6 +745,8 @@ func _moon_ring(at: Vector3, big: bool, seconds: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(ring, "scale", Vector3.ONE, minf(seconds, 2.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(mat, "albedo_color:a", 0.9, 0.8)
+	if mark != null:
+		tw.parallel().tween_property(mark, "modulate:a", 0.9, 0.8)
 	get_tree().create_timer(seconds + 0.3).timeout.connect(ring.queue_free)
 
 
@@ -1268,7 +1331,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("siege_grind", pos, 2.4, 4.0, 0.2)
 			Sfx.play("discovery_chime", -4.0, 1.3, 0.0)
 			for e: Array in (data as Array if data is Array else []):
-				_moon_ring(e[0], bool(e[1]), Config.MOON_WARN)
+				var fall := float(e[2]) / Config.MOON_FALL_SPEED   # (the ring and its icon stay until it lands)
+				_moon_ring(e[0], bool(e[1]), Config.MOON_WARN + fall, true)
 				if float(e[2]) < Config.MOON_SKY - 0.5:
 					_moon_ring(e[0] + Vector3(0, float(e[2]) + 0.6, 0), bool(e[1]), Config.MOON_WARN)   # (a roofed arena: the skylight it comes through)
 		"moon_fall":
