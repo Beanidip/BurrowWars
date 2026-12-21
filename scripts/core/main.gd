@@ -119,8 +119,9 @@ func _show_cover(settings: Dictionary) -> LoadingScreen:
 func _warm_map(settings: Dictionary, cover: LoadingScreen) -> void:
 	## A generated map is made on a worker thread into the generator's cache.
 	var mode := String(settings.get("mode", "race"))
-	if mode == "lobby" or String(settings.get("net", "")) == "client" or String(settings.get("map_file", "")) != "":
-		return
+	if mode == "lobby" or String(settings.get("net", "")) == "client" or String(settings.get("map_file", "")) != "" \
+			or Match.flat_plot(settings):
+		return   # (nothing to build ahead: a flat plot is quick)
 	var need := Match.cheese_needed(settings)
 	var arena := String(settings.get("arena", ""))
 	var job := MapGenerator.warm.bind(int(settings.get("seed", 1)), need)

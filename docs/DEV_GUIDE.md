@@ -171,7 +171,8 @@ Match settings dictionary keys (from `MainMenu` and `Match.setup`): `mode` (`rac
 `menagerie`, `free`, `lobby`), `seed`, `goal`, `team`, `class`, `team_size`, `bot_rest`,
 `rulez` (the match rules: overrides only, see 2.11c4; the older `mutators`, `moon_cheese`, `map_cheese` and
 `start_scrap` keys are still read underneath it), `arena`, `map_file`, `net` (`host` / `client`), `port`, `lobby`, `infinite`,
-`tutorial`, `mm_days`, `mm_difficulty` (`easy` / `normal` / `hard`), `mm_map` (`cavern` / `island`),
+`tutorial`, `flat` / `night` / `gravity` (`low` / `normal` / `heavy`) / `fly` (Free Build only: its setup page,
+`MainMenu.free_settings`, `Match.flat_plot`, `Match.free_rulez`), `mm_days`, `mm_difficulty` (`easy` / `normal` / `hard`), `mm_map` (`cavern` / `island`),
 `mm_day_len`, `server_name`.
 
 ### 1.5 Running the game
@@ -547,7 +548,7 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 | Scrap Race | `scrap` | First to the scrap goal (default `SCRAP_GOAL` 300); banked cheese raises the team's scrap value (`SCRAP_CHEESE_REF` 8, `GROWTH_BONUS` 1.5) | `Match._bank_scrap`, `Match.vault` |
 | Capture the Cheese | `capture_the_cheese` (`CaptureSystem.MODE`) | First to `goal` captures (default `CTC_GOAL` 3, 1-10): the enemy's Giant Cheese Wheel onto your pedestal while yours is home | `CaptureSystem` (`scripts/match/capture.gd`) |
 | Mechanical Menagerie | `menagerie` | Survive `mm_days` nights (default `MM_DAYS` 5; 0 = endless); lose when the vault hits 0 | `MenagerieSystem` |
-| Free Build | `free` | None; class `maestro` (flight, unlimited); the Workshop's Sandbox tab adds machines, special blocks, pickups, events and props (`Sandbox`, `scripts/match/sandbox.gd`) | `Match.free_mode`, `MenagerieSystem.sandbox` |
+| Free Build | `free` | None; class `maestro` (flight, unlimited); its setup page (`MainMenu._show_free`, also **Play Online > Host Free Build...**) picks the map or a flat build plot (`MapGenerator.flat`), seed, sky (Night uses `GameSession._night_look`), gravity (`Match.FREE_GRAVITY`, the only rule Free Build changes) and "Start flying", remembered as `Config` `free_*`; test `online_and_free_build_setup`; the Workshop's Sandbox tab adds machines, special blocks, pickups, events and props (`Sandbox`, `scripts/match/sandbox.gd`) | `Match.free_mode`, `MenagerieSystem.sandbox` |
 | Lobby playground | `lobby` | None; before a hosted / dedicated round (`Match.lobby_settings`) | `Match.lobby` |
 | Learn to Play | `race` + `tutorial: true` | Goal 2, Moon Cheese drops off (ten steps; the last lands a Moon Cheese, which paws can't hold, on the bare cell `TutorialGuide.moon_cell()` just past a starter belt, `TutorialGuide._lay_belt`; the player lays a free Conveyor under it, turned toward the base if laid the wrong way, and the belt carries it home as Cheese Express; worth 1, it wins and finishes). The step reached is saved (`Config` `tutorial_step`; `TutorialGuide.resume_step()`, `RESUME_AT` moves a step that needs an earlier one's setup back to it; the menu button says "Learn to Play (step n of 10)"). A step taken longer than `REHINT_AFTER` 40 s adds its `HELP` tip; a cheese dropped on the way home is marked where it fell. The closing line (`DONE_LINE`) is on the Results screen, whose buttons for the tutorial are Main menu (first), Learn to Play again (same map) and Quit | `TutorialGuide` (`scripts/match/tutorial.gd`), `ResultsScreen.tutorial()` |
 

@@ -18,7 +18,7 @@ controller (Steam Deck at 1280x800).
 
 From a terminal: `godot --path .`. New players: **Learn to Play** is a five-minute guided match.
 
-**Online:** main menu > **Play Online**: the public server list, join by address, or **Host a Race**
+**Online:** main menu > **Play Online**: the public server list, join by address, **Host Game** or **Host Free Build**
 for friends (UDP port 24565, with an optional playground lobby; a Steam build hosts for Steam
 friends by invite instead, see the multiplayer doc). Players on desktop and in the
 browser play together. Run an always-on server with `--headless -- --server` (8v8 hosted,

@@ -590,7 +590,7 @@ func _focus_mode() -> void:
 			(b as Button).grab_focus()
 
 
-func _map_row(menagerie := false, with_seed := false) -> Control:
+func _map_row(menagerie := false, with_seed := false, free := false) -> Control:
 	## Two dropdowns side by side. Map: a new one from the seed (in the
 	## Menagerie, the Cavern Fields or the Island) or one of the themed arenas
 	## (Arenas.LIST). My Maps: the player's own maps, saved in Free Build or
@@ -612,6 +612,8 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 		add.call("island", "Island (new)", "A new Cheese Race island from the seed: the nests are out in the open")
 	else:
 		add.call("new", "New map from seed", "A new map, built from the seed on the right")
+	if free:
+		add.call("flat", "Flat build plot", "An empty, level field of grass over dirt and stone: nothing in the way of your build")
 	for a: Array in Arenas.LIST:
 		var spot := Arenas.spotlight_text(String(a[0]))
 		add.call("arena:" + String(a[0]), "Arena: " + String(a[1]), spot)
@@ -639,6 +641,10 @@ func _map_row(menagerie := false, with_seed := false) -> Control:
 	elif menagerie and want == "new":
 		want = _mm_map
 	elif not menagerie and (want == "cavern" or want == "island"):
+		want = "new"
+	if free and want == "new" and bool(Config.get_value("free_flat")):
+		want = "flat"   # (Free Build remembers its flat plot)
+	elif not free and want == "flat":
 		want = "new"
 	_map_pick.selected = maxi(0, _map_keys.find(want))
 	_my_pick.selected = mine + 1
@@ -818,12 +824,16 @@ func _start_race() -> void:
 
 
 func _show_free(hosting := false) -> void:
+	## Free Build's setup: the world to build in (a map or arena, your own map,
+	## or a flat build plot), its seed, the sky, the gravity and whether you
+	## start in the air; hosting, the port (or Steam friends) as well.
 	_free_hosting = hosting
 	_clear()
+	_page.add_theme_constant_override("separation", 8)
 	_page.add_child(UiKit.title_plate("Host Free Build" if hosting else "Free Build", "pickaxe", false))
 	var art := TextureRect.new()
 	art.texture = load("res://assets/ui/burrow_masthead.png") if ResourceLoader.exists("res://assets/ui/burrow_masthead.png") else null
-	art.custom_minimum_size = Vector2(0, 150)
+	art.custom_minimum_size = Vector2(0, 96 if hosting else 120)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -831,20 +841,82 @@ func _show_free(hosting := false) -> void:
 	var facts := HBoxContainer.new()
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	facts.add_theme_constant_override("separation", 30)
-	for f: Array in [["pickaxe", "Everything is free"], ["jetpack", "N: fly"], ["map", "F5 save  /  F9 load"]]:
+	for f: Array in [["pickaxe", "Everything is free"], ["jetpack", "%s: fly" % Inputs.key_name("fly")], ["map", "F5 save  /  F9 load"]]:
 		facts.add_child(Icons.with_icon(String(f[0]), UiKit.label(String(f[1]), 17), 28))
 	_page.add_child(facts)
 	_page.add_child(UiKit.divider())
-	_page.add_child(_map_row())
+	_page.add_child(_map_row(false, true, true))
+	# the sky and the gravity share a row; "start flying" sits under them
+	var sky := _choice("FreeSky", [["day", "Day"], ["night", "Night"]], "night" if bool(Config.get_value("free_night")) else "day",
+		func(v: String) -> void: Config.set_value("free_night", v == "night"))
+	sky.tooltip_text = "Night: an indigo sky and moonlight, so glow crystals and lamps shine"
+	var grav := _choice("FreeGravity", [["low", "Low"], ["normal", "Normal"], ["heavy", "Heavy"]], String(Config.get_value("free_gravity")),
+		func(v: String) -> void: Config.set_value("free_gravity", v))
+	grav.tooltip_text = "How hard rats, cheese, TNT and siege shots fall (Low is the old Low Gravity)"
+	_setting_pair("beacon", UiKit.label("Sky"), sky, "spring", UiKit.label("Gravity"), grav)
+	var fly := CheckBox.new()
+	fly.name = "FreeFly"
+	fly.text = "Start flying"
+	fly.tooltip_text = "Spawn in the air, already flying (%s lands and takes off again)" % Inputs.key_name("fly")
+	fly.button_pressed = bool(Config.get_value("free_fly"))
+	fly.toggled.connect(func(on: bool) -> void: Config.set_value("free_fly", on))
+	_setting("jetpack", UiKit.label("Flight"), fly)
+	var go := UiKit.primary(UiKit.deeper(UiKit.button("Open server & build" if hosting else "Start building", _start_free, Vector2(300, 54))), 24)
+	_steam_check = null
+	_port_edit = null
+	if hosting:
+		_port_edit = LineEdit.new()
+		_port_edit.name = "FreePort"
+		_port_edit.text = str(Net.DEFAULT_PORT)
+		_port_edit.custom_minimum_size = Vector2(120, 34)
+		var host_row := HBoxContainer.new()
+		host_row.add_theme_constant_override("separation", 14)
+		var port_name := UiKit.label("Port (UDP)")
+		host_row.add_child(port_name)
+		host_row.add_child(_port_edit)
+		if SteamLink.on:
+			_steam_check = CheckBox.new()
+			_steam_check.name = "SteamFriends"
+			_steam_check.text = "Steam friends"
+			_steam_check.tooltip_text = "Friends join by Steam invite, with no port to forward. Untick to host by address (LAN or a forwarded port) instead."
+			_steam_check.button_pressed = bool(Config.get_value("host_steam"))
+			var show_port := func(steam: bool) -> void:
+				port_name.visible = not steam
+				_port_edit.visible = not steam
+			_steam_check.toggled.connect(show_port)
+			show_port.call(_steam_check.button_pressed)
+			host_row.add_child(_steam_check)
+			host_row.move_child(_steam_check, 0)
+		var port_l := UiKit.label("Friends join")
+		port_l.tooltip_text = "Steam friends join by invite. By address: forward this UDP port on your router for internet play" if SteamLink.on else "Forward this UDP port on your router for internet play"
+		_setting("online", port_l, host_row)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
 	buttons.add_child(UiKit.button("Back", _show_online if hosting else _show_home, Vector2(160, 46)))
-	var go := UiKit.primary(UiKit.deeper(UiKit.button("Open server & build" if hosting else "Start building", _start_free, Vector2(300, 54))), 24)
 	buttons.add_child(go)
 	_page.add_child(buttons)
 	_back = _show_online if hosting else _show_home
 	go.grab_focus()
+
+
+func _choice(node_name: String, options: Array, current: String, on_pick: Callable) -> HBoxContainer:
+	## A row of switch buttons, one of them down: options are [value, text] pairs.
+	var row := HBoxContainer.new()
+	row.name = node_name
+	row.add_theme_constant_override("separation", 6)
+	var group := ButtonGroup.new()
+	for o: Array in options:
+		var value := String(o[0])
+		var b := UiKit.button(String(o[1]), func() -> void: on_pick.call(value), Vector2(96, 36))
+		b.name = value.capitalize()
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = value == current
+		row.add_child(b)
+	if group.get_pressed_button() == null and row.get_child_count() > 0:
+		(row.get_child(mini(1, row.get_child_count() - 1)) as Button).button_pressed = true
+	return row
 
 
 static func host_on_steam() -> bool:
@@ -855,16 +927,33 @@ static func host_on_steam() -> bool:
 
 
 func _start_free() -> void:
-	var s := {"mode": "free", "seed": randi_range(1, 999999), "goal": 9999, "team": 0, "class": "maestro", "team_size": 1}
-	if _selected_arena() != "":
-		s["arena"] = _selected_arena()
-	elif _selected_map() != "":
-		s["map_file"] = _selected_map()
+	var s := free_settings(_seed(), _selected_arena(), _selected_map(), _map_key == "flat")
+	Config.set_value("free_flat", _map_key == "flat")
 	if _free_hosting:
+		if _steam_check != null and is_instance_valid(_steam_check):
+			Config.set_value("host_steam", _steam_check.button_pressed)
+		var port_text := _port_edit.text.strip_edges() if _port_edit != null and is_instance_valid(_port_edit) else ""
+		var port := port_text.to_int() if port_text.is_valid_int() else 0
 		s["net"] = "host"
-		s["port"] = Net.DEFAULT_PORT
+		s["port"] = port if port > 0 and port < 65536 else Net.DEFAULT_PORT
 		s["steam"] = host_on_steam()
+	Config.save()
 	start_requested.emit(s)
+
+
+static func free_settings(map_seed: int, arena := "", map_file := "", flat := false) -> Dictionary:
+	## The match settings for Free Build, with the setup page's remembered sky,
+	## gravity and "start flying" (Match.flat_plot, Match.free_rulez).
+	var s := {"mode": "free", "seed": map_seed, "goal": 9999, "team": 0, "class": "maestro", "team_size": 1,
+		"night": bool(Config.get_value("free_night")), "gravity": String(Config.get_value("free_gravity")),
+		"fly": bool(Config.get_value("free_fly"))}
+	if arena != "":
+		s["arena"] = arena
+	elif map_file != "":
+		s["map_file"] = map_file
+	elif flat:
+		s["flat"] = true
+	return s
 
 
 static func tutorial_label() -> String:
@@ -1368,26 +1457,25 @@ func _show_online() -> void:
 		_name_edit.text = SteamLink.persona if SteamLink.persona != "" else suggested_name()
 	_name_edit.custom_minimum_size = Vector2(260, 34)
 	_page.add_child(UiKit.row(UiKit.label("Name"), _name_edit))
-	var teams := HBoxContainer.new()
-	teams.add_theme_constant_override("separation", 8)
+	# team and class share one row, so the page keeps room for its Back and Host buttons at 720p
+	var picks := HBoxContainer.new()
+	picks.add_theme_constant_override("separation", 6)
 	_team_buttons.clear()
 	for t in 2:
-		var b := UiKit.button(Match.TEAM_NAMES[t], _pick_team.bind(t), Vector2(110, 36))
+		var b := UiKit.button(Match.TEAM_NAMES[t], _pick_team.bind(t), Vector2(92, 36))
 		b.toggle_mode = true
 		b.add_theme_color_override("font_color", UiKit.TEAM[t])
 		b.add_theme_color_override("font_pressed_color", UiKit.team_ink(t))
-		teams.add_child(b)
+		picks.add_child(b)
 		_team_buttons.append(b)
-	_page.add_child(UiKit.row(UiKit.label("Preferred team"), teams))
-	var classes := HBoxContainer.new()
-	classes.add_theme_constant_override("separation", 6)
+	picks.add_child(VSeparator.new())
 	_class_buttons.clear()
 	for id: String in ClassDefs.ORDER:
 		var cb := Icons.on_button(UiKit.button(ClassDefs.CLASSES[id]["name"], _pick_class.bind(id), Vector2(104, 36)), id, true, 22)
 		cb.toggle_mode = true
-		classes.add_child(cb)
+		picks.add_child(cb)
 		_class_buttons[id] = cb
-	_page.add_child(UiKit.row(UiKit.label("Class"), classes))
+	_page.add_child(UiKit.row(UiKit.label("Team & class"), picks))
 	_blurb = UiKit.wrapped("", 14, UiKit.INK_MUTED)
 	_page.add_child(_blurb)
 	_kit_row = VBoxContainer.new()
@@ -1418,7 +1506,7 @@ func _show_online() -> void:
 		cols.add_child(l)
 	wv.add_child(cols)
 	wv.add_child(HSeparator.new())
-	var sc := UiKit.scroll(130)
+	var sc := UiKit.scroll(96)
 	_server_list = sc[1]
 	wv.add_child(sc[0])
 	_server_list.add_child(UiKit.label("Looking for servers...", 15, UiKit.INK_MUTED))
@@ -1442,10 +1530,18 @@ func _show_online() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
-	buttons.add_child(UiKit.button("Back", _show_home, Vector2(160, 46)))
+	var back := UiKit.button("Back", _show_home, Vector2(160, 46))
+	back.name = "OnlineBack"
+	buttons.add_child(back)
 	if Net.enet_available():   # a browser can't open a server, only join WebSocket ones
-		buttons.add_child(UiKit.primary(Icons.on_button(UiKit.deeper(UiKit.button("Host a Race...", _show_host_setup, Vector2(230, 46))), "cheese"), 20))
-		buttons.add_child(Icons.on_button(UiKit.deeper(UiKit.button("Host Free Build", _host_free, Vector2(210, 46))), "hammer"))
+		var host := UiKit.primary(Icons.on_button(UiKit.deeper(UiKit.button("Host Game...", _show_host_setup, Vector2(230, 46))), "cheese"), 20)
+		host.name = "HostGame"
+		host.tooltip_text = "Open your own server for a Cheese Race, Scrap Race, Capture the Cheese or the Menagerie"
+		buttons.add_child(host)
+		var free := Icons.on_button(UiKit.deeper(UiKit.button("Host Free Build...", _host_free, Vector2(230, 46))), "hammer")
+		free.name = "HostFreeBuild"
+		free.tooltip_text = "Open a Free Build sandbox your friends can join: everyone builds with everything"
+		buttons.add_child(free)
 	_page.add_child(buttons)
 	_back = _show_home
 	if Inputs.using_pad:

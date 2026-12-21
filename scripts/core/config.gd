@@ -594,7 +594,11 @@ const DEFAULTS := {
 	"paper_stock": "",               # Customize Rat (PaperStocks.LIST)
 	"last_address": "",
 	"host_lobby": true,
-	"host_steam": true,              # a Steam build hosts for Steam friends (off: by address, as everywhere else)
+	"host_steam": true,
+	"free_flat": false,              # Free Build setup: World (a flat build plot instead of the Map pick)
+	"free_night": false,             # Free Build setup: Sky
+	"free_gravity": "normal",        # Free Build setup: Gravity (Match.FREE_GRAVITY)
+	"free_fly": false,               # Free Build setup: start flying              # a Steam build hosts for Steam friends (off: by address, as everywhere else)
 	"tutorial_done": false,
 	"tutorial_step": 0,              # Learn to Play: the step reached, picked up again next time (TutorialGuide.resume_step)
 }

@@ -19,8 +19,9 @@ then press **Join** on a server in the list, or type an address (`1.2.3.4`, `1.2
 or a `ws://` / `wss://` address for a WebSocket server) and press **Join**. A controller can do
 all of this: a name is suggested for you, and the list's Join buttons need no typing.
 
-**Host a game for friends:** **Play Online** > **Host a Race...** sets up a Cheese Race or a Scrap Race
-and opens a server on your machine (default UDP port **24565**). You play in it like any other
+**Host a game for friends:** **Play Online** > **Host Game...** sets up a Cheese Race, a Scrap Race,
+Capture the Cheese or the Menagerie, and **Host Free Build...** sets up a Free Build sandbox
+(its map or a flat plot, seed, sky, gravity, flight and port); either opens a server on your machine (default UDP port **24565**). You play in it like any other
 match.
 - **Lobby** (on by default in the host options): instead of starting straight away, you and
   everyone who joins wait in the **playground**, a small island with a trampoline park, a
@@ -50,7 +51,7 @@ match.
 **On Steam** (a Steam build only; built on `feat/steam-friends`, not yet tried against real Steam):
 a hosted game goes out to your **Steam friends** instead of an address. Nobody forwards a port:
 the game travels over Steam's own relay.
-- **Host:** **Play Online** > **Host a Race...** (or **Host Free Build**). The host page has a
+- **Host:** **Play Online** > **Host Game...** (or **Host Free Build...**). The host page has a
   **Steam friends** tick, on by default; with it on the port box is put away. Untick it to host by
   address as described above (a game is one or the other, not both).
 - **Invite:** in the game, **Pause** > **Invite friends**. The page lists your Steam friends

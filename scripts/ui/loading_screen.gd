@@ -141,6 +141,8 @@ func setup(settings: Dictionary) -> void:
 		title = Arenas.name_of(arena)
 	elif mode == "menagerie" and String(settings.get("mm_map", "cavern")) == "cavern":
 		title = "The Cavern Fields"
+	elif Match.flat_plot(settings):
+		title = "Flat Build Plot"
 	var sub := String(ServerList.MODES.get(mode, mode.capitalize()))
 	if mode != "lobby":
 		sub = "Seed %d  -  %s" % [int(settings.get("seed", 1)), sub]

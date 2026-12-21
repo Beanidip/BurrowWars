@@ -147,6 +147,21 @@ static func generate(world: VoxelWorld, map_seed: int, cheese_at_least := 0) -> 
 	_cache[key] = [world.data.duplicate(), world.points_of_interest.duplicate()]
 
 
+static func flat(world: VoxelWorld) -> void:
+	## Free Build's empty build plot: level grass at GROUND over a little dirt,
+	## then stone down to a bedrock floor. No caves, cheese, scrap or bases.
+	world.data.fill(Blocks.AIR)
+	world.micro.clear()
+	world.gates.clear()
+	world.points_of_interest.clear()
+	const LAYER := VoxelWorld.SX * VoxelWorld.SZ   # (the data is stored layer by layer, y outermost)
+	for y in GROUND:
+		var id := Blocks.BEDROCK if y == 0 else (Blocks.GRASS if y == GROUND - 1 else (Blocks.DIRT if y >= GROUND - 4 else Blocks.STONE))
+		for i in range(y * LAYER, (y + 1) * LAYER):
+			world.data[i] = id
+	world.reindex()
+
+
 static func warm(map_seed: int, cheese_at_least: int) -> void:
 	## Generate a map into the cache (run on a worker thread behind the loading
 	## screen); the match's own generate() then just copies it.

@@ -377,8 +377,8 @@ func _ready() -> void:
 	sun.shadow_normal_bias = 1.2
 	add_child(sun)
 	_sun = sun
-	if Arenas.night(String(settings.get("arena", ""))):
-		_night_look(e, sun, sky_mat)
+	if Arenas.night(String(settings.get("arena", ""))) or (String(settings.get("mode", "")) == "free" and bool(settings.get("night", false))):
+		_night_look(e, sun, sky_mat)   # (a night arena, or Free Build with Sky: Night)
 
 	# a calm sea around the island so the world edge never shows a void
 	# (a frame around the island, not a sheet through it: underground you

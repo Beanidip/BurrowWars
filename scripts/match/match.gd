@@ -231,7 +231,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	lobby = settings.get("mode", "race") == "lobby"
 	free_mode = settings.get("mode", "race") == "free" or lobby   # everything is free in the lobby too
 	scrap_race = settings.get("mode", "race") == "scrap"
-	rulez = Rulez.defaults() if free_mode else Rulez.from_settings(settings)   # (Free Build and the lobby ignore the Rulez)
+	# (Free Build and the lobby ignore the Rulez; Free Build's setup page picks only its gravity)
+	rulez = (Rulez.defaults() if lobby else free_rulez(settings)) if free_mode else Rulez.from_settings(settings)
 	if not lobby and Arenas.has(String(settings.get("arena", ""))) and String(settings.get("map_file", "")) == "":
 		rulez = Rulez.with_mutators(rulez, Arenas.forced_mutators(String(settings["arena"])))   # (an arena's own rules)
 	mutators = Rulez.mutators(rulez)
@@ -312,6 +313,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 			_showroom_fixtures()
 	elif menagerie.on and menagerie.cavern():
 		menagerie.cave_slots = CavernFields.generate(world, map_seed)
+	elif flat_plot(settings):
+		MapGenerator.flat(world)   # (Free Build: an empty build plot)
 	else:
 		MapGenerator.generate(world, map_seed, need)
 	if (capture.on or not map_cheese()) and not replica:
@@ -530,7 +533,7 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 	rat.scrap = start_scrap()
 	rat.gadgets["wrench"] = 1   # (every rat carries the Tinker Wrench: it turns gizmos; in the Menagerie it fixes sentries too)
 	if free_mode:
-		rat.flying = false
+		rat.flying = not lobby and bool(settings.get("fly", false))   # (Free Build's "Start flying")
 		rat.free_build = true
 	if lobby:
 		rat.gear = "jetpack"     # everyone flies in the playground
@@ -651,6 +654,23 @@ func spring_scale() -> float:
 	## Springs' strength for loose things (the Super Springs modifier), as rats get it.
 	## The Spring Power rule is how many times as HIGH a spring throws: speed x its square root.
 	return sqrt(float(rulez["spring_power"]))
+
+
+const FREE_GRAVITY := {"low": Config.LOW_GRAVITY, "normal": 1.0, "heavy": 1.3}   # Free Build's setup page: Gravity
+
+
+static func flat_plot(s: Dictionary) -> bool:
+	## Free Build on an empty, flat build plot (its setup page's World pick)
+	## instead of a generated map, an arena or one of your own maps.
+	return String(s.get("mode", "")) == "free" and bool(s.get("flat", false)) \
+		and String(s.get("map_file", "")) == "" and not Arenas.has(String(s.get("arena", "")))
+
+
+static func free_rulez(s: Dictionary) -> Dictionary:
+	## Free Build plays the default rules, but for the gravity its setup page picked.
+	var r := Rulez.defaults()
+	r["gravity"] = float(FREE_GRAVITY.get(String(s.get("gravity", "normal")), 1.0))
+	return r
 
 
 func gravity() -> float:

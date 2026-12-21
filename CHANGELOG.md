@@ -56,6 +56,23 @@ Spectate, Manage Pockets...). Red: goes back out (Back, Close, Cancel, Done, Res
 Quit). Mouse hover shows the same ring as controller focus. New `UiHighlight` autoload draws it;
 `UiKit.deeper` / `UiKit.back` tag a button. Unit test `highlight_colours`.
 
+## Unreleased - Play Online buttons and a fuller Free Build setup (`a3-sauce`, 2026-12-21)
+
+From the playtest notes ("no back button / no host option on Play Online", "host free builds",
+"more options in the initial free build setup"). No wire change: `Net.PROTOCOL` stays 40 (the new
+keys ride in the settings the welcome already sends whole; a 2.5.0 client joining a low-gravity
+Free Build would predict normal gravity).
+
+- **Play Online's Back, Host Game and Host Free Build buttons are on screen again.** They were in
+  the page but pushed below the board's bottom edge once the class kit line was added. Team and
+  class now share one row and the server list is a little shorter, so the buttons show at 720p.
+  "Host a Race..." is now "Host Game..." (it sets up every mode).
+- **Free Build setup has more options**, on the solo page and the hosted one: a **Flat build plot**
+  under Map (level grass over dirt and stone, nothing else), a **Seed** box, **Sky** Day / Night,
+  **Gravity** Low / Normal / Heavy and **Start flying**. The choices are remembered. Hosting adds
+  the **Port** box (and the Steam friends tick on a Steam build); it was fixed at 24565 before.
+- Test `online_and_free_build_setup`; `tests/dev/menu_shot.tscn` also shoots the hosted Free Build page.
+
 ## Unreleased - Sprint key: toggle or hold (`a3-sauce`, 2026-12-21)
 
 From the playtest notes: Settings > Controls has a new "Sprint key (Caps Lock)" choice, saved
