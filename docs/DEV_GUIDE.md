@@ -1972,8 +1972,10 @@ kind `"admin"`, F7 action `admin_panel`, Pause > Admin). Test `admin_tools`.
 **Paw pats and button clicks** (tech audit round three): `Footsteps` (`scripts/match/footsteps.gd`,
 owned by `MatchView` as `_steps`) plays a step every `STRIDE` 0.9 blocks a rat walks on the floor,
 judged from its position since the last frame (so remote rats on a client step too), for your rat
-and the `OTHERS` 2 nearest within `REACH` 12; `surface(id)` picks `step_hard_N` (`HARD` list) or
-`step_soft_N`. `Sfx` hooks `SceneTree.node_added`: every `BaseButton` plays `ui_click` when pressed,
+and the `OTHERS` 2 nearest within `REACH` 12; `surface(id)` maps the block under the paws to one of
+`SURFACES` (dirt, grass, stone, wood, metal, crystal, card, squish; unlisted and new blocks are
+card) and plays `step_<surface>_N`, trimmed by `SURFACE_GAIN`. New block: add it to the `match`
+in `surface()` if card is wrong for it. `Sfx` hooks `SceneTree.node_added`: every `BaseButton` plays `ui_click` when pressed,
 unless it has the meta `no_click`. **Out of puff**: `Rat.winded_tries` counts dash and
 double-jump presses refused for stamina (it changes nothing else); `Hud._sync_center` sees it go
 up and calls `StaminaBar.nudge()` (shows the bar, a 0.32 s shake drawn with `draw_set_transform`,

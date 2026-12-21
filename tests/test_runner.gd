@@ -20677,11 +20677,11 @@ func test_papercraft_air_and_flowers() -> void:
 		for st: Array in now_steps:
 			steppers[roundi(float(st[1].x) - me.position.x)] = true   # (0: you, 2, 4 or 6 blocks ahead: the others)
 		heard.append_array(now_steps)
-	var mine := heard.filter(func(st: Array) -> bool: return st[1].distance_to(me.position) < 0.5 or is_equal_approx(float(st[2]), Footsteps.OWN_GAIN))
+	var mine := heard.filter(func(st: Array) -> bool: return st[1].distance_to(me.position) < 0.5 or is_equal_approx(float(st[2]), Footsteps.OWN_GAIN + float(Footsteps.SURFACE_GAIN["grass"])))
 	check(mine.size() >= 5 and mine.size() <= 8, "walking 6 blocks makes a step every %.1f blocks (%d)" % [Footsteps.STRIDE, mine.size()])
-	check(heard.all(func(st: Array) -> bool: return String(st[0]).begins_with("step_soft_")), "grass is a soft pat")
+	check(heard.all(func(st: Array) -> bool: return String(st[0]).begins_with("step_grass_")), "grass swishes")
 	check(steppers.size() == 1 + Footsteps.OTHERS and not steppers.has(6), "only you and the %d nearest others step (%d)" % [Footsteps.OTHERS, steppers.size()])
-	check(is_equal_approx(float(mine[0][2]), Footsteps.OWN_GAIN), "your own paws are quiet")
+	check(is_equal_approx(float(mine[0][2]), Footsteps.OWN_GAIN + float(Footsteps.SURFACE_GAIN["grass"])), "your own paws are quiet")
 	var quiet := 0
 	for i in 60:
 		heard = fs.step(rats4, me, 1.0 / 60.0, under)   # (standing still)
@@ -20696,8 +20696,18 @@ func test_papercraft_air_and_flowers() -> void:
 	me.on_floor = true
 	me.position.x += 20.0
 	check(fs.step([me], me, 1.0 / 60.0, under).is_empty(), "nor a teleport")
-	check(Footsteps.surface(Blocks.STONE) == "hard" and Footsteps.surface(Blocks.BASE_BLUE) == "hard" and Footsteps.surface(Blocks.DIRT) == "soft", "stone and bases tap, dirt pats")
-	for kind: String in ["soft", "hard"]:
+	var want := {Blocks.DIRT: "dirt", Blocks.GRASS: "grass", Blocks.STONE: "stone", Blocks.WOOD: "wood",
+		Blocks.SCRAP: "metal", Blocks.ICE: "crystal", Blocks.GLOW: "crystal", Blocks.BASE_BLUE: "card",
+		Blocks.PAINT_0: "card", Blocks.PAINT_0 + Blocks.PALETTE_SOLID: "crystal", Blocks.CHEESE: "squish"}
+	for bid: int in want:
+		check(Footsteps.surface(bid) == want[bid], "%s paws sound like %s" % [Blocks.DEFS[bid][0], want[bid]])
+	var step_used := {}
+	for bid in Blocks.COUNT:   # (every block has a surface, and every surface is used)
+		check(Footsteps.SURFACES.has(Footsteps.surface(bid)), "block %d has a footstep" % bid)
+		step_used[Footsteps.surface(bid)] = true
+	check(step_used.size() == Footsteps.SURFACES.size(), "all %d footstep surfaces are used" % Footsteps.SURFACES.size())
+	for kind: String in Footsteps.SURFACES:
+		check(Footsteps.SURFACE_GAIN.has(kind), "%s has a loudness trim" % kind)
 		for n in Footsteps.VARIANTS:
 			check(ResourceLoader.exists("res://assets/sfx/step_%s_%d.wav" % [kind, n + 1]), "step_%s_%d is there" % [kind, n + 1])
 	for r: Rat in rats4:

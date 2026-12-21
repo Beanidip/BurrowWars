@@ -6,8 +6,8 @@ raid: a soft two-tone chime), windup (a clockwork key being wound) and
 teleport (a teleporter sending someone), impulse (an Impulse Grenade
 going off), and for the Setup Phase: tick (the last ten seconds), buzzer
 (the wall comes down) and scout_alarm (an enemy Scout crossed onto your side),
-and win_fanfare / lose_tune (the end of a match, both modes), step_soft / step_hard (paw pats, three
-of each), ui_click (any button pressed) and the
+and win_fanfare / lose_tune (the end of a match, both modes), step_<surface>_1..3 (paw pats: dirt,
+grass, stone, wood, metal, crystal, card and squish, three of each), ui_click (any button pressed) and the
 Mechanical Menagerie's own sounds (mm_*: nightfall, sunrise, spawns, thefts,
 the Pump Gun, sentries, wrecks, knockouts, decoys...), all in assets/sfx/.
 Drop your own recordings over them (mono or stereo WAV, any rate) any time.
@@ -663,27 +663,110 @@ def kaching(rng: random.Random) -> np.ndarray:
     return out
 
 
-def step_soft(rng: random.Random) -> np.ndarray:
-    """A paw pat on grass, felt or dirt: a tiny muffled papery pat (a short dull
-    thump with a soft felt brush), quiet and short so a run reads as pitter-patter."""
+def _pat(t: np.ndarray) -> np.ndarray:
+    return np.clip(t / 0.0015, 0, 1)
+
+
+def step_dirt(rng: random.Random) -> np.ndarray:
+    """A paw pat on dirt: a muffled earthy thump with a crumbly brush, the plain
+    pitter-patter the others are told apart from."""
     n = int(0.09 * RATE)
     t = np.arange(n) / RATE
-    f0 = rng.uniform(120.0, 150.0)
-    thump = np.sin(2 * math.pi * f0 * t) * np.exp(-t / 0.016)
+    thump = np.sin(2 * math.pi * rng.uniform(115.0, 145.0) * t) * np.exp(-t / 0.016)
     brush = lowpass(noise(rng, n), rng.uniform(900.0, 1300.0)) * np.exp(-t / 0.02) * 0.9
-    return (thump * 0.6 + brush) * np.clip(t / 0.002, 0, 1)
+    crumble = np.zeros(n)
+    for _ in range(4):   # (a few grains settling after the pat)
+        place(crumble, lowpass(noise(rng, 60), 2200.0) * np.hanning(60), rng.uniform(0.012, 0.05), 0.35)
+    return (thump * 0.6 + brush + crumble) * _pat(t)
 
 
-def step_hard(rng: random.Random) -> np.ndarray:
-    """A paw tap on card, stone, wood or a base: a dry little tap with a hint of
-    hollow board under it (no clatter), a touch brighter than the soft step."""
+def step_grass(rng: random.Random) -> np.ndarray:
+    """A paw on grass or leaves: a soft blade swish, airy and higher than dirt,
+    with only a whisper of thump under it."""
+    n = int(0.1 * RATE)
+    t = np.arange(n) / RATE
+    swish = highpass(lowpass(noise(rng, n), rng.uniform(3200.0, 4200.0)), 900.0)
+    env = np.clip(t / 0.008, 0, 1) * np.exp(-t / 0.028)
+    thump = np.sin(2 * math.pi * rng.uniform(140.0, 170.0) * t) * np.exp(-t / 0.01) * 0.25
+    return swish * env * 1.4 + thump
+
+
+def step_stone(rng: random.Random) -> np.ndarray:
+    """A claw tick on stone, brick or obsidian: a hard dry click on a dense floor,
+    no hollow, short."""
+    n = int(0.06 * RATE)
+    t = np.arange(n) / RATE
+    click = lowpass(highpass(noise(rng, n), 1500.0), 5000.0) * np.exp(-t / 0.004)
+    knock = np.sin(2 * math.pi * rng.uniform(300.0, 360.0) * t) * np.exp(-t / 0.007) * 0.5
+    grit = lowpass(noise(rng, n), 2500.0) * np.exp(-t / 0.012) * 0.25
+    return (click + knock + grit) * np.clip(t / 0.0006, 0, 1)
+
+
+def step_wood(rng: random.Random) -> np.ndarray:
+    """A paw on planks, ladders or highways: a warm hollow knock with a short
+    boxy ring."""
+    n = int(0.11 * RATE)
+    t = np.arange(n) / RATE
+    f0 = rng.uniform(190.0, 230.0)
+    knock = np.sin(2 * math.pi * f0 * t) * np.exp(-t / 0.03)
+    ring = np.sin(2 * math.pi * f0 * 2.4 * t) * np.exp(-t / 0.014) * 0.4
+    tap = lowpass(highpass(noise(rng, n), 600.0), 2800.0) * np.exp(-t / 0.005) * 0.6
+    return (knock * 0.8 + ring + tap) * _pat(t)
+
+
+def step_metal(rng: random.Random) -> np.ndarray:
+    """A paw on scrap, springs, belts and machines: a tiny tinny clink with a
+    short metallic ring (inharmonic partials)."""
+    n = int(0.14 * RATE)
+    t = np.arange(n) / RATE
+    f = rng.uniform(1100.0, 1400.0)
+    ring = np.zeros(n)
+    for ratio, amp, decay in ((1.0, 1.0, 0.05), (2.32, 0.5, 0.03), (3.91, 0.3, 0.018)):
+        ring += amp * np.sin(2 * math.pi * f * ratio * t) * np.exp(-t / decay)
+    tick = highpass(noise(rng, n), 2000.0) * np.exp(-t / 0.003) * 0.7
+    body = np.sin(2 * math.pi * 260.0 * t) * np.exp(-t / 0.01) * 0.5
+    return (ring * 0.45 + tick + body) * np.clip(t / 0.0005, 0, 1)
+
+
+def step_crystal(rng: random.Random) -> np.ndarray:
+    """A claw on ice, glow crystal or glass: a bright glassy tink that rings a
+    little longer than anything else."""
+    n = int(0.2 * RATE)
+    t = np.arange(n) / RATE
+    f = rng.uniform(2300.0, 2900.0)
+    ring = np.zeros(n)
+    for ratio, amp, decay in ((1.0, 1.0, 0.07), (2.76, 0.35, 0.035), (5.4, 0.12, 0.02)):
+        ring += amp * np.sin(2 * math.pi * f * ratio * t) * np.exp(-t / decay)
+    tick = highpass(noise(rng, n), 3000.0) * np.exp(-t / 0.002) * 0.6
+    return (ring * 0.5 + tick) * np.clip(t / 0.0005, 0, 1)
+
+
+def step_card(rng: random.Random) -> np.ndarray:
+    """A paw on card stock (the bases, gates, team and paint blocks, paper gizmos):
+    a light papery tap with a thin cardboard flex under it."""
     n = int(0.08 * RATE)
     t = np.arange(n) / RATE
-    f0 = rng.uniform(420.0, 560.0)
-    tap = np.sin(2 * math.pi * f0 * t) * np.exp(-t / 0.009)
-    body = np.sin(2 * math.pi * rng.uniform(170.0, 200.0) * t) * np.exp(-t / 0.018) * 0.5
-    click = lowpass(highpass(noise(rng, n), 700.0), 3200.0) * np.exp(-t / 0.006) * 0.8
-    return (tap * 0.5 + body + click) * np.clip(t / 0.001, 0, 1)
+    tap = lowpass(highpass(noise(rng, n), 1200.0), 6000.0) * np.exp(-t / 0.006)
+    flex = np.sin(2 * math.pi * rng.uniform(420.0, 520.0) * t) * np.exp(-t / 0.01) * 0.5
+    box = np.sin(2 * math.pi * rng.uniform(160.0, 190.0) * t) * np.exp(-t / 0.016) * 0.4
+    return (tap + flex + box) * np.clip(t / 0.001, 0, 1)
+
+
+def step_squish(rng: random.Random) -> np.ndarray:
+    """A paw on cheese, mushroom caps, glue or bubbles: a soft wet squelch, a low
+    pat that bends upward as the paw lifts."""
+    n = int(0.13 * RATE)
+    t = np.arange(n) / RATE
+    f0 = rng.uniform(90.0, 120.0)
+    f = f0 * (1.0 + 1.6 * np.clip(t / 0.1, 0, 1))
+    squelch = np.sin(2 * math.pi * np.cumsum(f) / RATE) * np.exp(-t / 0.04)
+    wet = lowpass(noise(rng, n), 700.0) * np.exp(-t / 0.03) * 0.8
+    return (squelch * 0.8 + wet) * np.clip(t / 0.004, 0, 1)
+
+
+STEP_SURFACES = {"dirt": (step_dirt, 223), "grass": (step_grass, 227), "stone": (step_stone, 229),
+                 "wood": (step_wood, 233), "metal": (step_metal, 239), "crystal": (step_crystal, 241),
+                 "card": (step_card, 277), "squish": (step_squish, 281)}
 
 
 def ui_click(rng: random.Random) -> np.ndarray:
@@ -801,11 +884,12 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "thud_squish": (thud_squish, 179), "splat": (splat, 181), "shell_tink": (shell_tink, 191),
           "marimba": (marimba, 193), "desk_bell": (desk_bell, 197), "card_thock": (card_thock, 199),
           "kaching": (kaching, 211),
-          "step_soft_1": (step_soft, 223), "step_soft_2": (step_soft, 227), "step_soft_3": (step_soft, 229),
-          "step_hard_1": (step_hard, 233), "step_hard_2": (step_hard, 239), "step_hard_3": (step_hard, 241),
           "ui_click": (ui_click, 251), "stamina_empty": (stamina_empty, 257),
           "cheese_drop": (cheese_drop, 263),
           "amb_surface": (amb_surface, 269), "amb_cave": (amb_cave, 271)}
+for _surf, (_fn, _seed) in STEP_SURFACES.items():   # (paw pats: three takes of each surface)
+    for _k in (1, 2, 3):
+        SOUNDS["step_%s_%d" % (_surf, _k)] = (_fn, _seed * 10 + _k)
 LOOPS = {"amb_surface", "amb_cave"}
 
 if __name__ == "__main__":

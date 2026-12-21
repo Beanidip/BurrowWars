@@ -1,9 +1,8 @@
 class_name Footsteps
 extends RefCounted
-## Paw pats: rats walking and running make tiny footsteps, soft on grass,
-## felt and dirt, a dry tap on card, stone, wood and the bases
-## (docs/SOUND_LIST.md: step_soft_1..3, step_hard_1..3, made by
-## tools/make_sfx.py). Looks and sounds only, each player's own speakers:
+## Paw pats: rats walking and running make tiny footsteps, each kind of floor
+## its own pitter-patter: dirt, grass, stone, wood, metal, crystal, card and
+## squish (docs/SOUND_LIST.md: step_<surface>_1..3, made by tools/make_sfx.py). Looks and sounds only, each player's own speakers:
 ## it reads rats (position, on_floor) and never writes them.
 ##
 ## One step per STRIDE blocks walked on the floor, judged from how far each
@@ -20,17 +19,36 @@ const VARIANTS := 3
 const OWN_GAIN := -16.0      # dB: your own paws, quiet
 const OTHER_GAIN := -13.0    # dB: someone else's (then fading with distance)
 
-const HARD := [Blocks.STONE, Blocks.BRICK, Blocks.ICE, Blocks.GLOW, Blocks.OBSIDIAN, Blocks.BEDROCK,
-	Blocks.BASE_BLUE, Blocks.BASE_RED, Blocks.GATE_BLUE, Blocks.GATE_RED, Blocks.WOOD, Blocks.LADDER,
-	Blocks.HIGHWAY, Blocks.SCRAP]
+const SURFACES := ["dirt", "grass", "stone", "wood", "metal", "crystal", "card", "squish"]
+## dB per surface, so a bright tink or a wet squelch sits as loud as a pat.
+const SURFACE_GAIN := {"dirt": 0.0, "grass": -1.0, "stone": 1.0, "wood": 0.0, "metal": -1.0,
+	"crystal": -3.0, "card": 0.0, "squish": -2.0}
 
 var _last: Dictionary = {}     # rat instance id -> position last frame
 var _walked: Dictionary = {}   # rat instance id -> blocks walked since its last step
 
 
 static func surface(id: int) -> String:
-	## "hard" for card-hard blocks (stone, wood, the bases...), else "soft".
-	return "hard" if HARD.has(id) else "soft"
+	## Which of the SURFACES a paw makes on block `id`. Natural ground by what it
+	## is; colour blocks, team blocks and paper gizmos are card; anything made
+	## of metal clinks. Unknown or new blocks fall back to card (the office floor).
+	if Blocks.is_paint(id):
+		return "crystal" if Blocks.is_glass(id) else "card"
+	match id:
+		Blocks.DIRT, Blocks.AIR: return "dirt"
+		Blocks.GRASS, Blocks.LEAVES, Blocks.PAPER_SNOW: return "grass"
+		Blocks.STONE, Blocks.BRICK, Blocks.OBSIDIAN, Blocks.BEDROCK, Blocks.SETUP_WALL: return "stone"
+		Blocks.WOOD, Blocks.LADDER, Blocks.HIGHWAY, Blocks.SHROOM_STEM, Blocks.TRAP_BLUE, Blocks.TRAP_RED: return "wood"
+		Blocks.ICE, Blocks.GLOW: return "crystal"
+		Blocks.CHEESE, Blocks.SHROOM_CAP, Blocks.STICKY_BLUE, Blocks.STICKY_RED, Blocks.BUBBLE: return "squish"
+		Blocks.SCRAP, Blocks.SPRING, Blocks.WALL_SPRING, Blocks.CANNON, Blocks.CRANE, Blocks.DOZER, \
+				Blocks.CONV_XP, Blocks.CONV_XN, Blocks.CONV_ZP, Blocks.CONV_ZN, \
+				Blocks.ASPRING_XP, Blocks.ASPRING_XN, Blocks.ASPRING_ZP, Blocks.ASPRING_ZN, \
+				Blocks.CLIP_XP, Blocks.CLIP_XN, Blocks.CLIP_ZP, Blocks.CLIP_ZN, \
+				Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE, Blocks.SENTRY_STAPLER, Blocks.SPAWNER, \
+				Blocks.TELE_IN_BLUE, Blocks.TELE_IN_RED, Blocks.TELE_OUT_BLUE, Blocks.TELE_OUT_RED, \
+				Blocks.PAPERWEIGHT_BLUE, Blocks.PAPERWEIGHT_RED, Blocks.ZIP_ANCHOR: return "metal"
+	return "card"
 
 
 func step(rats: Array, me: Node3D, delta: float, cell_under: Callable) -> Array:
@@ -69,7 +87,7 @@ func step(rats: Array, me: Node3D, delta: float, cell_under: Callable) -> Array:
 			w -= STRIDE
 			var kind := surface(int(cell_under.call(pos)))
 			var n := randi_range(1, VARIANTS)
-			out.append(["step_%s_%d" % [kind, n], pos, OWN_GAIN if r == me else OTHER_GAIN])
+			out.append(["step_%s_%d" % [kind, n], pos, (OWN_GAIN if r == me else OTHER_GAIN) + float(SURFACE_GAIN[kind])])
 		_walked[id] = w
 	for id: int in _last.keys():   # (forget rats that left the set: no stale positions)
 		if not seen.has(id):

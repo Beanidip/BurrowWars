@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Every floor its own pitter-patter (`a3-sauce`, 2026-12-21)
+
+From the playtest notes: paw pats now come in eight kinds instead of two (soft / hard): a crumbly
+pat on dirt, a swish on grass and leaves, a claw click on stone and brick, a hollow knock on wood
+and ladders, a tinny clink on scrap, springs and machines, a glassy tink on ice, glow crystal and
+glass, a papery tap on card (bases, colour blocks, paper gizmos, and any new block) and a squelch
+on cheese, mushroom caps and glue. `Footsteps.surface(id)`, `step_<surface>_1..3` from
+`tools/make_sfx.py`, a loudness trim per surface. Sound only, no wire change.
+
 ## Unreleased - No freeze as the loading screen lifts (`a3-sauce`, 2026-12-21)
 
 Playtest note: "a brief freeze occurs when initially loading into the map" (Standard Burrow, Cheese

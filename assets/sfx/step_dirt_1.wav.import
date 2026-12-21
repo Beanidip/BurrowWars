@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://fjcbfbqo4p5m"
-path="res://.godot/imported/step_hard_2.wav-4694b8a6c693c226db07118cce4909cd.sample"
+uid="uid://bkdda405pvdip"
+path="res://.godot/imported/step_dirt_1.wav-5a4d90d4f5d3a055f8ebd2a52a7f573d.sample"
 
 [deps]
 
-source_file="res://assets/sfx/step_hard_2.wav"
-dest_files=["res://.godot/imported/step_hard_2.wav-4694b8a6c693c226db07118cce4909cd.sample"]
+source_file="res://assets/sfx/step_dirt_1.wav"
+dest_files=["res://.godot/imported/step_dirt_1.wav-5a4d90d4f5d3a055f8ebd2a52a7f573d.sample"]
 
 [params]
 
