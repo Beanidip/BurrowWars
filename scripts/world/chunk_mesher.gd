@@ -382,6 +382,8 @@ static func paper_code(id: int) -> int:
 		Blocks.GLOW: return PAPER_CRYSTAL
 		Blocks.TNT: return PAPER_TNT
 		Blocks.SETUP_WALL: return PAPER_WALL
+	if Blocks.is_crystal(id):
+		return PAPER_CRYSTAL
 	if Blocks.is_decoy(id):
 		return PAPER_CHEESE
 	# gadgets and traps: craft sticks for anything wooden, poster-painted card
@@ -414,7 +416,7 @@ static func shade_mode(id: int) -> int:
 		return 3
 	if id == Blocks.OBSIDIAN:
 		return 4
-	if id == Blocks.CHEESE or Blocks.is_decoy(id) or id == Blocks.GLOW or id == Blocks.BASE_BLUE or id == Blocks.BASE_RED \
+	if id == Blocks.CHEESE or Blocks.is_decoy(id) or Blocks.is_crystal(id) or id == Blocks.BASE_BLUE or id == Blocks.BASE_RED \
 			or Blocks.is_team_block(id) or Blocks.is_paint(id):
 		return 2
 	return 1

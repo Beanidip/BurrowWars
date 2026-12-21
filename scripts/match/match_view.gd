@@ -850,6 +850,8 @@ func _dig_sound(sound: String, c: Vector3, pitch := 1.0, gain := 0.0) -> void:
 
 
 static func _material_sound(id: int) -> String:
+	if Blocks.is_crystal(id):
+		return "stone"
 	match id:
 		Blocks.STONE, Blocks.BRICK, Blocks.ICE, Blocks.GLOW: return "stone"
 		Blocks.SCRAP, Blocks.SPRING, Blocks.ASPRING_XP, Blocks.ASPRING_XN, Blocks.ASPRING_ZP, Blocks.ASPRING_ZN, Blocks.CONV_XP, Blocks.CONV_XN, Blocks.CONV_ZP, Blocks.CONV_ZN: return "scrap"

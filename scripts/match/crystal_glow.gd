@@ -1,6 +1,7 @@
 class_name CrystalGlow
 extends Node3D
-## Glow crystals cast real light. A small pool of cool cyan lights (and a
+## Glow crystals cast real light, in their own colour (white until a Colour
+## Brush dyes them). A small pool of lights (and a
 ## soft halo round each) sits on the crystals nearest the camera: a light for
 ## every crystal on the map would cost too much, much as the machines' eye
 ## lights (MenagerieView). The crystals are found once when the match starts
@@ -8,7 +9,7 @@ extends Node3D
 
 static var lights := 8            # the Graphics setting ("crystal_lights"); 0 = halos only
 
-const COLOR := Color(0.45, 1.0, 0.95)
+const COLOR := Color(0.93, 0.95, 1.0)   # a white crystal's light; a dyed one shines its own colour
 const MAX_LIGHTS := 8
 const RANGE := 6.0
 const ENERGY := 1.1
@@ -17,7 +18,7 @@ const HALO_SIZE := 1.9
 const EVERY := 0.2                # seconds between picking the nearest crystals
 
 var m: Match
-var _cells: Dictionary = {}       # Vector3i -> true: every glow crystal on the map
+var _cells: Dictionary = {}       # Vector3i -> block id: every glow crystal on the map
 var _lights: Array[OmniLight3D] = []
 var _halos: Array[MeshInstance3D] = []
 var _wait := 0.0
@@ -73,7 +74,7 @@ func _ready() -> void:
 	for i in maxi(MAX_LIGHTS, 6):
 		var h := MeshInstance3D.new()
 		h.mesh = quad
-		h.material_override = halo_mat
+		h.material_override = halo_mat.duplicate()   # (one each: it takes its crystal's colour)
 		h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		h.visible = false
 		add_child(h)
@@ -97,11 +98,17 @@ func _index() -> void:
 	## Every glow crystal on the map, found afresh.
 	_cells.clear()
 	var w := m.world
-	var at := w.data.find(Blocks.GLOW)
-	while at >= 0:
-		_cells[Vector3i(at % VoxelWorld.SX, at / (VoxelWorld.SX * VoxelWorld.SZ), (at / VoxelWorld.SX) % VoxelWorld.SZ)] = true
-		at = w.data.find(Blocks.GLOW, at + 1)
+	for id in Blocks.crystal_ids():
+		var at := w.data.find(id)
+		while at >= 0:
+			_cells[Vector3i(at % VoxelWorld.SX, at / (VoxelWorld.SX * VoxelWorld.SZ), (at / VoxelWorld.SX) % VoxelWorld.SZ)] = id
+			at = w.data.find(id, at + 1)
 	_wait = 0.0
+
+
+static func light_color(id: int) -> Color:
+	## The light a crystal casts: white for a white one, else its dye.
+	return COLOR if id == Blocks.GLOW else Blocks.COLOR[id]
 
 
 func crystal_count() -> int:
@@ -111,10 +118,10 @@ func crystal_count() -> int:
 func _on_block_changed(cell: Vector3i, old: int, id: int) -> void:
 	## Only a crystal coming or going re-picks the lights at once: ordinary
 	## digging used to re-sort every crystal every frame.
-	if id == Blocks.GLOW:
-		_cells[cell] = true
+	if Blocks.is_crystal(id):
+		_cells[cell] = id   # (a crystal dyed in place re-picks too, for its new colour)
 		_wait = 0.0
-	elif old == Blocks.GLOW:
+	elif Blocks.is_crystal(old):
 		_cells.erase(cell)
 		_wait = 0.0
 
@@ -155,11 +162,16 @@ func _place() -> void:
 	for i in _halos.size():
 		var on := i < near.size()
 		var pos := Vector3.ZERO
+		var tint := COLOR
 		if on:
 			var c: Vector3i = near[i][1]
 			pos = Vector3(c) + Vector3(0.5, 0.5, 0.5)
+			tint = light_color(int(_cells[c]))
 		_halos[i].visible = on
 		_halos[i].position = pos
+		if on:
+			(_halos[i].material_override as StandardMaterial3D).albedo_color = Color(tint, 0.55)
 		if i < _lights.size():
 			_lights[i].visible = on and i < lights   # (the Graphics setting, read live: it can change mid-match)
 			_lights[i].position = pos
+			_lights[i].light_color = tint

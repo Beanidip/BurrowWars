@@ -21,7 +21,7 @@ const TAPE := Color(0.93, 0.86, 0.6)
 ## of its own (anything new and unlisted: a folded gadget box).
 const KIND := {
 	"bonk": "mallet",
-	"dirt": "cube", "stone": "cube", "ice": "cube", "obsidian": "cube", "teamblock": "cube", "gate": "gate", "paint": "cube",
+	"dirt": "cube", "stone": "cube", "ice": "cube", "obsidian": "cube", "crystal": "cube", "teamblock": "cube", "gate": "gate", "paint": "cube",
 	"chisel": "chisel", "paintbrush": "brush", "pantograph": "pantograph",
 	"ladder": "ladder", "spring": "spring", "aspring": "aspring", "wallspring": "wallspring",
 	"highway": "highway", "conveyor": "conveyor", "teleporter": "teleporter",
@@ -53,6 +53,7 @@ static func colour_of(it: String, team: int, paint: Color) -> Color:
 		"stone": return Blocks.DEFS[Blocks.STONE][2]
 		"ice": return Blocks.DEFS[Blocks.ICE][2]
 		"obsidian": return Blocks.DEFS[Blocks.OBSIDIAN][2]
+		"crystal": return Blocks.DEFS[Blocks.GLOW][2]
 		"paint", "paintbrush": return paint
 		"teamblock", "gate": return UiKit.team_ink(team)
 		"impulse": return Color(0.3, 0.55, 0.95)

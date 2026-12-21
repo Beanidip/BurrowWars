@@ -1455,7 +1455,7 @@ func chew(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, count: int, colo
 func _sacred(id: int) -> bool:
 	## Blocks the rats leave alone: resources, bases, liquids, ladders, lamps.
 	return id == Blocks.CHEESE or id == Blocks.SCRAP or id == Blocks.BASE_BLUE or id == Blocks.BASE_RED or id == Blocks.WATER \
-		or id == Blocks.LAVA or id == Blocks.LADDER or id == Blocks.GLOW or id == Blocks.BEDROCK or id == Blocks.WALL_SPRING
+		or id == Blocks.LAVA or id == Blocks.LADDER or Blocks.is_crystal(id) or id == Blocks.BEDROCK or id == Blocks.WALL_SPRING
 
 
 func gnaw_hole(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int) -> void:

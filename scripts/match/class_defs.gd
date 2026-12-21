@@ -128,6 +128,8 @@ const SHOP := [
 		"desc": "A little jar of grape jam. {place} throws it; it shatters on the first thing it hits and gums up every enemy gizmo within %d blocks for %d s: springs stick flat, belts stop, fans, arms and catapults hold still. They are not hurt, and one bonk from their own team wipes one clean. Enemy rats in the splash get sticky paws (slower for %d s)." % [int(Config.JAM_RADIUS), int(Config.JAM_TIME), int(Config.JAM_PAWS_TIME)]},
 	{"id": "ice", "name": "Ice x4", "kind": "mat", "qty": 4, "cost": 3,
 		"desc": "Slippery block. Flip to it in your Blocks pocket (3), place with right mouse."},
+	{"id": "crystal", "name": "Glow Crystal x2", "kind": "mat", "qty": 2, "cost": 4,
+		"desc": "A white crystal that glows and lights the cave round it. Flip to it in your Blocks pocket (3) and place it, then dye it any colour with the Colour Brush. Digging a crystal, any colour, gives you a white one back."},
 	{"id": "jetpack", "name": "Jetpack", "kind": "gear", "qty": 1, "cost": 14,
 		"desc": "Wear it, then press {gear}: a burst of thrust lifts you over trenches and up cliffs, half as high while you carry cheese. 5 s to cool down after each burst. One piece of gear at a time."},
 	{"id": "bubbles", "name": "Bubble Shoes", "kind": "gear", "qty": 1, "cost": 10,
@@ -154,8 +156,8 @@ const SHOP := [
 		"desc": "Wear it, then press {gear} to raise it for 5 s: bonks and cannonballs bounce off, so nobody knocks the cheese out of your paws. Hauling cheese behind it you move a quarter slower. 8 s to ready it again. One piece of gear at a time."},
 ]
 
-const MATS := ["dirt", "stone", "ice", "obsidian"]
-const MAT_BLOCK := {"dirt": Blocks.DIRT, "stone": Blocks.STONE, "ice": Blocks.ICE, "obsidian": Blocks.OBSIDIAN}
+const MATS := ["dirt", "stone", "ice", "obsidian", "crystal"]
+const MAT_BLOCK := {"dirt": Blocks.DIRT, "stone": Blocks.STONE, "ice": Blocks.ICE, "obsidian": Blocks.OBSIDIAN, "crystal": Blocks.GLOW}
 ## Gadgets that can go inside your own team gate (see Blocks.GATE_GADGETS).
 const GATE_GADGETS := ["ladder", "spring", "highway", "conveyor", "wallspring"]
 ## The Workshop's and the Pack's categories, in this order: an item's

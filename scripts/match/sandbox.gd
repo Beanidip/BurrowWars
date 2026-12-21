@@ -26,7 +26,7 @@ const BLOCKS := [                  # key, block, name, what it is
 	["bedrock", Blocks.BEDROCK, "Bedrock", "Nothing digs or blasts through it."],
 	["scrapore", Blocks.SCRAP, "Scrap Vein", "Dig it for scrap."],
 	["cheeseore", Blocks.CHEESE, "Cheese Block", "Dig it for a cheese."],
-	["glow", Blocks.GLOW, "Glow Crystal", "A cyan crystal that lights a cave."],
+	["glow", Blocks.GLOW, "Glow Crystal", "A white crystal that lights a cave: dye it with the Colour Brush."],
 	["shroomcap", Blocks.SHROOM_CAP, "Mushroom Cap", "The bouncy top of a giant mushroom."],
 	["shroomstem", Blocks.SHROOM_STEM, "Mushroom Stem", "The stalk of a giant mushroom."],
 	["water", Blocks.WATER, "Water", "A source block: it spreads and flows downhill."],

@@ -173,8 +173,8 @@ var _tele_wait: Dictionary = {}      # rat id -> seconds stood on a ready entran
 var guard_t: Array[float] = [0.0, 0.0]   # seconds each team has had a rat standing in its own base, without a break
 ## Each team's shared pool (scrap and building materials), reached at any of
 ## the team's stashes or at base. It survives its stashes being blown up.
-var team_bank: Array[Dictionary] = [{"scrap": 0, "dirt": 0, "stone": 0, "ice": 0, "obsidian": 0},
-	{"scrap": 0, "dirt": 0, "stone": 0, "ice": 0, "obsidian": 0}]
+var team_bank: Array[Dictionary] = [{"scrap": 0, "dirt": 0, "stone": 0, "ice": 0, "obsidian": 0, "crystal": 0},
+	{"scrap": 0, "dirt": 0, "stone": 0, "ice": 0, "obsidian": 0, "crystal": 0}]
 var lava: LiquidFlow
 var water: LiquidFlow
 var over := false
@@ -2061,13 +2061,13 @@ func try_paint_block(rat: Rat, cell: Vector3i, color: int) -> String:
 		return "Too far"
 	var id := world.get_cell(cell)
 	if not paintable(cell):
-		return "Only dirt and painted blocks take paint" if not world.has_micro(cell) else "Carved blocks keep their own colours - use the chisel to add paint"
+		return "Only dirt, painted blocks and glow crystals take paint" if not world.has_micro(cell) else "Carved blocks keep their own colours - use the chisel to add paint"
 	if MapGenerator.in_any_base(cell, 0.5):
 		return "Bases are protected"
 	if world.layered_gate(cell) >= 0:
 		return "That is inside a gate"
 	rat.dig_cd = 1.0 / Config.DIG_RATE
-	var block := Blocks.PAINT_0 + color
+	var block := Blocks.crystal_for(color) if Blocks.is_crystal(id) else Blocks.PAINT_0 + color
 	if block == id:
 		return ""
 	world.set_block(cell, block)
@@ -2079,9 +2079,10 @@ func try_paint_block(rat: Rat, cell: Vector3i, color: int) -> String:
 
 func paintable(cell: Vector3i) -> bool:
 	## Left-click paint only recolours dirt-strength blocks (dirt, grass and
-	## painted blocks), so it can never make a block weaker or stronger.
+	## painted blocks), so it can never make a block weaker or stronger, and
+	## dyes glow crystals (a crystal stays a crystal, in the nearest colour).
 	var id := world.get_cell(cell)
-	return (id == Blocks.DIRT or id == Blocks.GRASS or Blocks.is_paint(id)) and not world.has_micro(cell)
+	return (id == Blocks.DIRT or id == Blocks.GRASS or Blocks.is_paint(id) or Blocks.is_crystal(id)) and not world.has_micro(cell)
 
 
 func paint_material(rat: Rat, micro := 0) -> String:

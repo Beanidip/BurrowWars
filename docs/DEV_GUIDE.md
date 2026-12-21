@@ -455,7 +455,12 @@ and listen to signals.
 tables `SOLID`, `OPAQUE`, `TARGETABLE`, `HITS`, `COLOR`, `CHISELABLE`, `COPYABLE`. 36 painted
 colours (`PAINT_0..PAINT_35`, `PALETTE_SOLID` = 26 opaque, the rest glass). Helpers: `is_gate`,
 `is_trap`, `is_conveyor`, `is_machine`, `is_stash`, `is_team_block`, `is_paperweight`, `is_sentry`,
-`solid_for(id, team)`, `rotate180(id)`. Paperweights are non-solid blocks (nobody collides with the
+`solid_for(id, team)`, `rotate180(id)`. **Glow crystals:** `GLOW` is the white one (every map
+crystal, every dug or bought one); `CRYSTAL_1..CRYSTAL_11` are the dyed ones (cyan, red, orange,
+yellow, lime, green, sky, blue, purple, pink, magenta). All drop `"mat:crystal"` (a white crystal,
+`ClassDefs.MATS` / `MAT_BLOCK`), `is_crystal`, `crystal_ids()`, and `crystal_for(palette)` maps a
+brush colour to the nearest-hue crystal (low-saturation colours give white). `CrystalGlow` lights
+each crystal in its own colour. Paperweights are non-solid blocks (nobody collides with the
 hanging cell) that count as placed traps (`is_placed_trap`, `trap_team`).
 
 Gadgets are block ids, so placing, digging, blasting, saving and network sync of a gadget is the
@@ -483,7 +488,7 @@ same code path as dirt.
 |---|---|---|
 | Chisel (`chisel`) | `Match.try_chisel_remove`, `try_chisel_add`; `VoxelWorld.set_micro`, `micro` masks | `CHISEL_RATE` = 4/s, `CHISEL_STAMINA` = 6 per microvoxel outside Free Build. Microvoxels collide, save and copy. |
 | Pantograph (`pantograph`) | `Match.copy_region`, `paste_check`, `try_paste`; `Blueprint` (`scripts/match/blueprint.gd`) | Edge limit `PANTOGRAPH_MAX` = 9. The clipboard is local to the controller; pasting is validated. Copies building materials only (no gadgets). |
-| Colour Brush (`paintbrush`) | `Match.try_paint_block`; `PlayerController._brush_paint`, `_brush_sample` | Paints dirt and painted blocks; C / Y picks the colour. |
+| Colour Brush (`paintbrush`) | `Match.try_paint_block`; `PlayerController._brush_paint`, `_brush_sample` | Paints dirt and painted blocks, and dyes glow crystals (`Blocks.crystal_for`: a crystal stays a crystal); C / Y picks the colour. |
 | Painted block (`paint`) | `Match.try_place_paint` | A placeable block in the selected palette colour. |
 
 ### 2.6 Liquids
@@ -1652,7 +1657,7 @@ Workshop all read these; never copy item lists into UI code.**
 | `POCKETS` | `["tools", "favorites", "blocks", "gizmos"]` (keys 1-4) |
 | `FAV` | 1 (the Favorites pocket index) |
 | `TOOLS` | `["bonk", "wrench", "pumpgun", "sandbox"]` (`sandbox`: Free Build's Sandbox Stamp, holding `sandbox_pick`) |
-| `BLOCKS` | `["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]` |
+| `BLOCKS` | `["dirt", "stone", "ice", "obsidian", "crystal", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]` |
 | `GIZMOS` | `["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "impulse", "whiteout", "teleporter", "zipline", "trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite", "stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]` |
 | `POCKET_ORDER` | `{tools: TOOLS, blocks: BLOCKS, gizmos: GIZMOS}`: home pocket and flip order |
 | `DEFAULT_STARS` | per class: digger dynamite/ladder/chisel; scout spring/trap/bonk; builder teamblock/gate/spring; saboteur tnt/dynamite/trap; maestro chisel/pantograph/paintbrush |

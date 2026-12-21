@@ -34,12 +34,14 @@ static func surface(id: int) -> String:
 	## of metal clinks. Unknown or new blocks fall back to card (the office floor).
 	if Blocks.is_paint(id):
 		return "crystal" if Blocks.is_glass(id) else "card"
+	if Blocks.is_crystal(id):
+		return "crystal"
 	match id:
 		Blocks.DIRT, Blocks.AIR: return "dirt"
 		Blocks.GRASS, Blocks.LEAVES, Blocks.PAPER_SNOW: return "grass"
 		Blocks.STONE, Blocks.BRICK, Blocks.OBSIDIAN, Blocks.BEDROCK, Blocks.SETUP_WALL: return "stone"
 		Blocks.WOOD, Blocks.LADDER, Blocks.HIGHWAY, Blocks.SHROOM_STEM, Blocks.TRAP_BLUE, Blocks.TRAP_RED: return "wood"
-		Blocks.ICE, Blocks.GLOW: return "crystal"
+		Blocks.ICE: return "crystal"
 		Blocks.CHEESE, Blocks.SHROOM_CAP, Blocks.STICKY_BLUE, Blocks.STICKY_RED, Blocks.BUBBLE: return "squish"
 		Blocks.SCRAP, Blocks.SPRING, Blocks.WALL_SPRING, Blocks.CANNON, Blocks.CRANE, Blocks.DOZER, \
 				Blocks.CONV_XP, Blocks.CONV_XN, Blocks.CONV_ZP, Blocks.CONV_ZN, \

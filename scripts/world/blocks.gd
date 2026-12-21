@@ -21,7 +21,9 @@ enum {
 	CLIP_XP, CLIP_XN, CLIP_ZP, CLIP_ZN, PAPER_SNOW,
 	ELBOW_XP, ELBOW_XN, ELBOW_ZP, ELBOW_ZN, PINWHEEL,
 	LHAND_XP, LHAND_XN, LHAND_ZP, LHAND_ZN,
-	PINWHEEL_XN, PINWHEEL_ZP, PINWHEEL_ZN, COUNT   # (PINWHEEL itself faces +X)
+	PINWHEEL_XN, PINWHEEL_ZP, PINWHEEL_ZN,   # (PINWHEEL itself faces +X)
+	CRYSTAL_1, CRYSTAL_2, CRYSTAL_3, CRYSTAL_4, CRYSTAL_5, CRYSTAL_6, CRYSTAL_7, CRYSTAL_8, CRYSTAL_9, CRYSTAL_10, CRYSTAL_11,
+	COUNT
 }
 
 const OBSIDIAN_HITS := 12   # balance knob: ordinary dig hits to break obsidian
@@ -49,7 +51,9 @@ const DEFS := [
 	["Leaves", 1, Color(0.24, 0.50, 0.22), true, true, ""],
 	["Mushroom Cap", 1, Color(0.82, 0.22, 0.26), true, true, ""],
 	["Mushroom Stem", 1, Color(0.92, 0.88, 0.78), true, true, ""],
-	["Glow Crystal", 3, Color(0.35, 0.95, 0.90), true, true, ""],
+	# every glow crystal is white until a Colour Brush dyes it (CRYSTAL_1.. are the dyed ones);
+	# digging any of them gives a white crystal back ("mat:crystal")
+	["Glow Crystal", 3, Color(0.93, 0.95, 1.00), true, true, "mat:crystal"],
 	["Highway", 2, Color(0.80, 0.63, 0.36), false, false, "item:highway"],
 	["Ladder", 1, Color(0.70, 0.50, 0.26), false, false, "item:ladder"],
 	["Spring", 2, Color(0.55, 0.78, 0.35), true, false, "item:spring"],
@@ -185,6 +189,19 @@ const DEFS := [
 	["Pinwheel", 2, Color(0.95, 0.55, 0.45), false, false, "item:pinwheel"],
 	["Pinwheel", 2, Color(0.95, 0.55, 0.45), false, false, "item:pinwheel"],
 	["Pinwheel", 2, Color(0.95, 0.55, 0.45), false, false, "item:pinwheel"],
+	# Glow crystals a Colour Brush has dyed (GLOW is the white one). Same toughness;
+	# digging one gives a white crystal back.
+	["Cyan Glow Crystal", 3, Color(0.35, 0.95, 0.90), true, true, "mat:crystal"],
+	["Red Glow Crystal", 3, Color(1.00, 0.36, 0.36), true, true, "mat:crystal"],
+	["Orange Glow Crystal", 3, Color(1.00, 0.62, 0.25), true, true, "mat:crystal"],
+	["Yellow Glow Crystal", 3, Color(1.00, 0.92, 0.35), true, true, "mat:crystal"],
+	["Lime Glow Crystal", 3, Color(0.68, 1.00, 0.35), true, true, "mat:crystal"],
+	["Green Glow Crystal", 3, Color(0.30, 0.92, 0.48), true, true, "mat:crystal"],
+	["Sky Glow Crystal", 3, Color(0.45, 0.80, 1.00), true, true, "mat:crystal"],
+	["Blue Glow Crystal", 3, Color(0.35, 0.48, 1.00), true, true, "mat:crystal"],
+	["Purple Glow Crystal", 3, Color(0.70, 0.45, 1.00), true, true, "mat:crystal"],
+	["Pink Glow Crystal", 3, Color(1.00, 0.58, 0.85), true, true, "mat:crystal"],
+	["Magenta Glow Crystal", 3, Color(0.98, 0.30, 0.78), true, true, "mat:crystal"],
 ]
 
 const PALETTE_SIZE := 36
@@ -418,6 +435,36 @@ static func mat_of(id: int) -> String:
 	## Building material a block is made of ("" if it is not a material block).
 	var d: String = DEFS[id][5]
 	return d.substr(4) if d.begins_with("mat:") else ""
+
+
+static func is_crystal(id: int) -> bool:
+	## A glow crystal, white (GLOW) or dyed (CRYSTAL_1..CRYSTAL_11).
+	return id == GLOW or (id >= CRYSTAL_1 and id <= CRYSTAL_11)
+
+
+static func crystal_ids() -> Array[int]:
+	var out: Array[int] = [GLOW]
+	for id in range(CRYSTAL_1, CRYSTAL_11 + 1):
+		out.append(id)
+	return out
+
+
+static func crystal_for(color: int) -> int:
+	## The glow crystal a Colour Brush in palette colour `color` dyes a crystal
+	## to: the nearest hue, or white for the greys, black, white and the
+	## clear and smoke glass.
+	var c: Color = COLOR[PAINT_0 + color]
+	if c.s < 0.3:
+		return GLOW
+	var best := GLOW
+	var best_d := 9.0
+	for id in range(CRYSTAL_1, CRYSTAL_11 + 1):
+		var h: float = absf(COLOR[id].h - c.h)
+		h = minf(h, 1.0 - h)
+		if h < best_d:
+			best_d = h
+			best = id
+	return best
 
 
 static func is_paint(id: int) -> bool:

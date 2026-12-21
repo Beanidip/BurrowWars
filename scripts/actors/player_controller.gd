@@ -32,7 +32,7 @@ const POCKET_HINT := {"tools": "Bonk, the Tinker Wrench and the Pump Gun",
 	"blocks": "dirt, stone, ice, obsidian, team blocks and gates, painted blocks, the Chisel, Pantograph and Colour Brush",
 	"gizmos": "mobility, traps, decoys, TNT, team stashes, siege machines and sentries"}
 const TOOLS := ["bonk", "wrench", "pumpgun", "sandbox"]   # ("sandbox": Free Build's Sandbox Stamp, holding sandbox_pick)
-const BLOCKS := ["dirt", "stone", "ice", "obsidian", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
+const BLOCKS := ["dirt", "stone", "ice", "obsidian", "crystal", "teamblock", "gate", "paint", "chisel", "pantograph", "paintbrush"]
 const GIZMOS := ["ladder", "spring", "aspring", "highway", "conveyor", "wallspring", "fan", "grabber", "stickyhand", "catapult", "longhand", "elbow", "pinwheel", "tape", "impulse", "whiteout", "jam", "teleporter", "zipline",
 	"trap", "sticky", "pitfall", "paperweight", "squeaker", "decoy", "windup", "tnt", "dynamite",
 	"stash", "cannon", "crane", "dozer", "scrap_sentry", "glue_sentry", "stapler_sentry"]
@@ -783,6 +783,8 @@ func current() -> String:
 
 
 func item_name(it: String) -> String:
+	if it == "crystal":
+		return "Glow Crystal"
 	if ClassDefs.MATS.has(it):
 		return it.capitalize()
 	match it:
@@ -814,6 +816,7 @@ func short_name(it: String) -> String:
 		"stapler_sentry": return "Stapler"
 		"wrench": return "Wrench"
 		"teamblock": return "Team"
+		"crystal": return "Crystal"
 	return item_name(it)
 
 

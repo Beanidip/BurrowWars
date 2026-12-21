@@ -655,6 +655,20 @@ def _(i):
     i.pts([(4, 12), (5, 13)], JAM_L)             # a glint
 
 
+@icon("crystal")
+def _(i):
+    # a white glow crystal (the Colour Brush dyes it once placed): a cut gem with a glint
+    CRY = (236, 240, 250); CRY_D = (178, 190, 214); CRY_L = (255, 255, 255)
+    for y in range(2, 14):
+        w = min(y - 1, 14 - y, 5)
+        i.rect(8 - w, y, 7 + w, y, CRY)
+    for y in range(2, 14):
+        w = min(y - 1, 14 - y, 5)
+        i.rect(8, y, 7 + w, y, CRY_D)
+    i.line(8, 2, 8, 13, CRY_L)
+    i.pts([(5, 6), (6, 5), (5, 7)], CRY_L)
+
+
 def main() -> int:
     from PIL import ImageDraw
     os.makedirs(OUT, exist_ok=True)

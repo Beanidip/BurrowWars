@@ -36,6 +36,19 @@ version" instead of joining.
 - Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
   reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
+## Unreleased - Collectible, paintable glow crystals (`a3-sauce`, 2026-12-21)
+
+From the playtest notes. **`Net.PROTOCOL` 41** (new block ids).
+- Every glow crystal is now **white**: on the map, when you dig one, and from the Workshop.
+- Digging a crystal (any colour) puts a white **Glow Crystal** in your Blocks pocket (3), a new
+  building material (`"crystal"`), and it goes in the team stash like the others.
+- The Workshop's Blocks chip sells **Glow Crystal x2** for 4 scrap.
+- The **Colour Brush** dyes a placed crystal: 11 colours (cyan, red, orange, yellow, lime, green,
+  sky, blue, purple, pink, magenta), the nearest hue to the brush colour; greys, black and white
+  paint make it white again. It stays a crystal (same toughness, still glows).
+- Crystal lights and halos shine in each crystal's own colour.
+- New pixel icon `assets/icons/crystal.png` (also in `tools/make_icons.py`). Test `crystal_glow_blocks`.
+
 ## Unreleased - A simpler Video settings tab (`a3-sauce`, 2026-12-21)
 
 From the playtest notes ("the Video tab is too convoluted and cluttered"): the same settings,
