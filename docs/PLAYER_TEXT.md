@@ -270,7 +270,7 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/core/inputs.gd:28] (list KEYS) → Drop a cheese (looking at a teammate: relay pass)
 - [scripts/core/inputs.gd:29] (list KEYS) → Squeak Ping (tap: quick ping; hold: the ping wheel)
 - [scripts/core/inputs.gd:30] (list KEYS) → Emotes (hold: the emote wheel; tap: the last emote again)
-- [scripts/core/inputs.gd:31] (list KEYS) → Sprint on / off (Auto-Sprint is off by default)
+- [scripts/core/inputs.gd:31] (list KEYS) → Sprint (toggle or hold: Settings > Controls; Auto-Sprint is off by default)
 - [scripts/core/inputs.gd:32] (list KEYS) → Workshop
 - [scripts/core/inputs.gd:33] (list KEYS) → Gizmo paths: where springs, belts, cannons and fans send things, on / off (controller: hold Back)
 - [scripts/core/inputs.gd:34] (list KEYS) → Manage Pockets (choose each pocket's item)

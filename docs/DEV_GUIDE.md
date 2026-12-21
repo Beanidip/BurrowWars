@@ -1614,7 +1614,10 @@ or `"playstation"` (`glyph_mode()`). The `prompt_icons` setting (`auto` | `keybo
 `meta/version` is below 2 and the file has a saved `auto_sprint`, that key is erased (so old
 players get the new default); `save()` writes `SETTINGS_VERSION` = 2. With it off, Caps Lock / a
 tap of L3 toggles sprint (`SPRINT_SPEED` 1.45, `SPRINT_STAMINA` 18/s).
-`PlayerController.auto_sprint()` reads it.
+`PlayerController.auto_sprint()` reads it. **Sprint key mode:** `Config.DEFAULTS["sprint_mode"]`
+= `"toggle"` (Settings > Controls, "Sprint key (Caps Lock)"); `"hold"` makes the `sprint` action
+sprint only while held (and while moving). L3 on a controller always toggles, since holding it
+drops cheese. `PlayerController.sprint_hold()` reads it.
 
 ### 3.4 X on a controller (crosshair-gated)
 

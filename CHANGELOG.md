@@ -10,6 +10,13 @@ version" instead of joining.
 - Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
   reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
+## Unreleased - Sprint key: toggle or hold (`a3-sauce`, 2026-12-21)
+
+From the playtest notes: Settings > Controls has a new "Sprint key (Caps Lock)" choice, saved
+with the other settings. Toggle (the default, as before): a press turns sprint on / off. Hold:
+sprint only while the key is held down. L3 on a controller still toggles (holding it drops
+cheese). The key stays rebindable in Settings > Keys. Unit test added to the sprint checks.
+
 ## Unreleased - A starting kit for every class (`a3-sauce`, 2026-12-21)
 
 From the review "BurrowWars: class starting kits and next improvements" (a Claude Doc); the developer

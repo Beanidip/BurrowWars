@@ -2388,6 +2388,18 @@ func test_sprint() -> void:
 	ctl._unhandled_input(_key(KEY_CAPSLOCK))
 	ctl._physics_process(DT)
 	check(not walker.sprint_held, "and off")
+	# Sprint key set to Hold: Caps Lock sprints only while held
+	check(String(Config.DEFAULTS["sprint_mode"]) == "toggle", "the Sprint key toggles by default")
+	var keep_mode: Variant = Config.get_value("sprint_mode")
+	Config.set_value("sprint_mode", "hold")
+	Input.action_press("sprint")
+	ctl._unhandled_input(_key(KEY_CAPSLOCK))
+	ctl._physics_process(DT)
+	check(walker.sprint_held, "Hold mode: sprinting while Caps Lock is down")
+	Input.action_release("sprint")
+	ctl._physics_process(DT)
+	check(not walker.sprint_held, "and not once it's let go (the press didn't toggle)")
+	Config.set_value("sprint_mode", keep_mode)
 	Input.action_release("move_forward")
 	Config.set_value("auto_sprint", keep)
 	# Quick tips (on by default): off, the how-to notes shrink to their short form or say nothing

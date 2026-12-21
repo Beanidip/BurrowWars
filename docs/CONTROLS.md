@@ -357,7 +357,7 @@ button list.
 | Glide (Paper Airplane open, falling) | just fall | same |
 | Dash (stamina; weaker with cheese) | Shift | tap B |
 | Down: climb down, swim down, fly down, dive | hold Ctrl | hold B |
-| Sprint on / off (Auto-Sprint is off by default) | Caps Lock | tap L3 |
+| Sprint (toggle or hold: Settings > Controls; Auto-Sprint is off by default) | Caps Lock | tap L3 |
 | Ground Slam | Space, Space, Space: jump, double jump, then jump again in mid-air | A, A, A |
 | Climb onto a ledge (up to about 2 blocks) | Hold Space while jumping into it | Hold A |
 | First / third person | V | R3 |

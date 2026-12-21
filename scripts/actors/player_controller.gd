@@ -390,8 +390,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_l3_down = Time.get_ticks_msec() / 1000.0   # (held long enough, _process drops a cheese)
 	elif event.is_action_pressed("drop_cheese"):
 		_drop_one()
-	elif event.is_action_pressed("sprint") and not pad and not auto_sprint():
-		pad_sprint = not pad_sprint   # (Auto-Sprint off: Caps Lock toggles sprinting)
+	elif event.is_action_pressed("sprint") and not pad and not auto_sprint() and not sprint_hold():
+		pad_sprint = not pad_sprint   # (Auto-Sprint off, Sprint key set to Toggle: Caps Lock toggles sprinting)
 	elif event.is_action_pressed("respawn"):
 		if Input.is_key_pressed(KEY_CTRL):
 			if m.menagerie.downed.has(rat.id):
@@ -1070,6 +1070,12 @@ static func auto_sprint() -> bool:
 	return bool(Config.get_value("auto_sprint"))
 
 
+## The Sprint key's mode (Settings > Controls): false = a press toggles sprint (the default),
+## true = sprint only while the key is held. L3 on a controller always toggles (a hold drops cheese).
+static func sprint_hold() -> bool:
+	return String(Config.get_value("sprint_mode")) == "hold"
+
+
 func tool_settings_in_hand() -> bool:
 	## Paint (blocks, the brush, the chisel) or the pantograph in hand: C / Y opens their settings.
 	return current() in ["paint", "paintbrush", "chisel", "pantograph"]
@@ -1600,13 +1606,14 @@ func _physics_body(delta: float) -> void:
 	rat.down_held = Input.is_action_pressed("descend")
 	# sprint: Auto-Sprint (off by default; Settings) runs whenever you push forward with
 	# empty paws; with it off, Caps Lock (L3 on a controller) toggles it,
-	# until you stop moving or run out of stamina
+	# until you stop moving or run out of stamina - or, with the Sprint key set to Hold,
+	# Caps Lock sprints only while it's held down
 	if pad_sprint and (input.length() < 0.2 or rat.winded):
 		pad_sprint = false
 	if auto_sprint():
 		rat.sprint_held = input.y < -0.5 and rat.carried == 0
 	else:
-		rat.sprint_held = pad_sprint
+		rat.sprint_held = pad_sprint or (sprint_hold() and Input.is_action_pressed("sprint") and input.length() >= 0.2)
 	_hold_repeat(delta)
 	if not firing:
 		return

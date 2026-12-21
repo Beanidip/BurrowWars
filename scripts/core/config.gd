@@ -553,6 +553,7 @@ const DEFAULTS := {
 	"vibration": true,
 	"prompt_icons": "auto",          # auto (whatever you last touched) | keyboard | controller
 	"auto_sprint": false,            # on: moving forward sprints while there's stamina and your paws are empty (off: Caps Lock / L3 toggles sprint)
+	"sprint_mode": "toggle",         # the Sprint key (Caps Lock): toggle (a press: on / off) | hold (sprint while held); L3 always toggles
 	"invert_y": false,
 	"fov": 80.0,
 	"master_volume": 0.8,

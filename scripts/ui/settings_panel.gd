@@ -147,6 +147,8 @@ func _controls(headed: bool) -> void:
 	_slider_row("Third-person camera distance", "camera_distance", 2.0, 7.0, 0.1)
 	_check("Invert look up/down (mouse and stick)", "invert_y")
 	_check("Auto-Sprint: pushing forward with empty paws sprints while you have stamina (off: Caps Lock / L3 toggles sprint)", "auto_sprint")
+	_choice_row("Sprint key (Caps Lock)", "sprint_mode", ["toggle", "hold"],
+		["Toggle: press for on / off", "Hold: sprint while held"])
 	_choice_row("Button prompts", "prompt_icons", ["auto", "keyboard", "controller"],
 		["Automatic (whatever you touch last)", "Always keyboard keys", "Always controller buttons"])
 	# the Controller Layout diagram, a button away
