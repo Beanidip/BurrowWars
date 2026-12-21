@@ -19460,7 +19460,8 @@ func test_rulez_free_gizmo_cap() -> void:
 	var mate := arena_rat(m, 0, "builder", Vector3(0, 0, 6))
 	run(m, 0.3)
 	r.scrap = 0
-	check(Config.FREE_GIZMO_CAP == 15 and m.free_gizmos() and m.buy_quote(r, "conveyor").cost == 0 and m.try_buy(r, "conveyor") == "" and int(r.gadgets.get("conveyor", 0)) == 3 and r.scrap == 0,
+	var belts := int(r.gadgets.get("conveyor", 0))   # (a Builder starts with three)
+	check(Config.FREE_GIZMO_CAP == 15 and m.free_gizmos() and m.buy_quote(r, "conveyor").cost == 0 and m.try_buy(r, "conveyor") == "" and int(r.gadgets.get("conveyor", 0)) == belts + 3 and r.scrap == 0,
 		"a pack of conveyors for nothing")
 	check(m.price(r, "tnt") > 0 and m.price(r, "jetpack") > 0 and m.price(r, "trap") > 0, "TNT, gear and traps still cost scrap")
 	var seen := rube_fx(m)

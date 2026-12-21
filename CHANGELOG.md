@@ -48,7 +48,7 @@ join; their ghost may show red in the ring beside a base where the host now lets
   the pinned ghost) on through every gizmo it lands or rolls onto, up to `CHAIN_HOPS` (6), rolling off
   belts the way cheese does, and says whose base it reaches. The hover preview draws it in gold once the
   aim rests `CHAIN_WAIT` (0.2 s); the pinned ghost draws it at once, and its ghost cheese now runs the
-  whole way (the loop gets longer, not faster: `GHOST_PACE` 6 blocks/s). The card adds "this line gets
+  whole way (the loop gets longer in step with the run, not faster: `_pin_secs`). The card adds "this line gets
   cheese home!". Removes the known issue that paths past the next launcher weren't shown, for the gizmo
   you're placing.
 - **Learn to Play teaches fixing a belt.** A belt laid the wrong way under the Moon Cheese is no longer

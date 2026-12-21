@@ -1067,7 +1067,7 @@ gizmo, violet where it lands).
   `_gizmo_under`: a mover in or under its resting cell, or an arm whose `zone_box` holds it) and
   reports `home` via `home_of` (base zones). The hover preview works it out `CHAIN_WAIT` s after the
   aim rests (`_chain_live`, `chain_runs`); the pinned ghost at once, and its ghost cheese loop runs the
-  chain (`_pin_secs`, `GHOST_PACE`). `GizmoArcView.chain_home` feeds the card. With a moving gizmo in
+  chain (`_pin_secs`: longer in step with the run). `GizmoArcView.chain_home` feeds the card. With a moving gizmo in
   hand, `aims_gizmo()` (a `Blocks.tapeable` block at the aim) makes left click dig instead of pin.
   Hold place with a Conveyor: `hold_repeat_kind` "belt" -> `_lay_belt` every
   `Config.HOLD_BELT_EVERY`, skipping cells in `_laid`; `_lay_dir` keeps the first belt's way for the

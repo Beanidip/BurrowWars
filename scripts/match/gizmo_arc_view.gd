@@ -90,8 +90,7 @@ var _pin_hit := 0.0                    # share of the loop at which it reaches t
 var _pin_t := 0.0
 var _pin_pump := 0.0                   # >0: the gizmo is mid-actuation (s left)
 var pin_loops := 0                     # loops played (tests)
-var _pin_secs := 1.5                    # one loop: GHOST_LOOP, longer for a run through a whole contraption
-const GHOST_PACE := 6.0                # blocks/s the ghost cheese keeps to at most on a long run
+var _pin_secs := 1.5                    # one loop: GHOST_LOOP, longer in step with a run on through a whole contraption
 static var _ghost_meshes: Dictionary = {}
 ## The hover ghost: the gizmo in hand, see-through, where and which way a
 ## click would build it right now (PlayerController._hover_ghost sets it
@@ -503,6 +502,7 @@ func _draw_pinned() -> void:
 	var hit_i := run.size() - 1
 	for p: Vector3 in out:
 		run.append(p + Vector3(0, 0.15, 0))
+	var own_end := run.size() - 1   # (the loop through this gizmo alone ends here)
 	for line: PackedVector3Array in chain["lines"]:
 		for p: Vector3 in line:
 			run.append(p + Vector3(0, 0.15, 0))   # (on through the rest of the contraption)
@@ -512,7 +512,8 @@ func _draw_pinned() -> void:
 		_pin_len.append(_pin_len[i - 1] + run[i].distance_to(run[i - 1]))
 	var total := maxf(_pin_len[_pin_len.size() - 1], 0.001)
 	_pin_hit = _pin_len[hit_i] / total
-	_pin_secs = maxf(Config.GHOST_LOOP, total / GHOST_PACE)   # (a long contraption: a longer loop, not a faster cheese)
+	# (on through a contraption the loop takes longer, at the pace of the gizmo's own run, not a faster cheese)
+	_pin_secs = Config.GHOST_LOOP * maxf(1.0, total / maxf(_pin_len[own_end], 0.001))
 	if restart:
 		_pin_t = 0.0
 
