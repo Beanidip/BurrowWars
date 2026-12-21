@@ -35,7 +35,7 @@ const HELP := {
 	"bonk": "Get right up close: a Bonk only reaches a couple of blocks.",
 	"cheese": "Follow the marker and dig straight down onto it.",
 	"home": "Follow the Home marker.",
-	"express": "The Conveyor goes on the bare spot right at the end of the belt, under the Moon Cheese. Face your base as you lay it.",
+	"express": "The Conveyor goes on the bare spot right at the end of the belt, under the Moon Cheese. Aim at the side of that square nearest your base: the bright edge is the way it runs.",
 }
 ## Where a saved step starts again: one that needs what an earlier one set up
 ## (a Spring bought, a cheese in paw) goes back to where that happens.
@@ -66,9 +66,9 @@ var _done := false
 var _step_t := 0.0             # seconds on this step (REHINT_AFTER)
 var _dropped: Match.Pickup     # a cheese dropped on the way home: the cheese step points at it
 var _wrong_polls := 0          # polls (5 a second) a belt has lain under the Moon Cheese running away from home
-## A belt laid the wrong way under the Moon Cheese: the note says how to take
-## it back and lay it again; after this many polls (about 20 s) the tutorial
-## turns it for you, so nobody is stuck.
+## A belt laid the wrong way under the Moon Cheese: the note says how to turn
+## it with the Tinker Wrench (or take it back and lay it again); after this
+## many polls (about 20 s) the tutorial turns it for you, so nobody is stuck.
 const WRONG_POLLS := 100
 
 
@@ -223,12 +223,11 @@ func text_for(i: int) -> String:
 			if express_cheese != null and express_cheese.express:
 				return "Cheese Express! Gizmos carry it home on their own: it glows gold, and banks for bonus scrap. Chain more gizmos for a bigger bonus."
 			if wrong_way():
-				if Inputs.using_pad:
-					return "That belt runs away from home. Hit it with %s to take it back, then face your base and lay it again: a belt runs the way you look." % k.call("dig")
-				return "That belt runs away from home. Hit it with %s to take it back, then face your base and lay it again: a belt runs the way you look, and %s turns it before you lay it." % [
-					k.call("dig"), k.call("tool_config")]
+				var one: String = "%s / %s to pocket 1" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_1"))
+				return "That belt runs away from home. Turn it: the Tinker Wrench is in your Tools pocket (%s, then %s to flip to it); aim at the belt and press %s until it runs toward your base. Or hit it with %s to take it back and lay it again." % [
+					one, k.call("pocket_flip_next"), k.call("place"), k.call("dig")]
 			var four: String = "%s / %s to pocket 4" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_4"))
-			return "A Moon Cheese landed by the end of the conveyor belt (marked). It's too hot for paws: only gizmos move it. Here's a free Conveyor: press %s, face your base, aim at the ground under the Moon Cheese and press %s to lay it. A belt runs the way you look; the see-through one shows it first." % [
+			return "A Moon Cheese landed by the end of the conveyor belt (marked). It's too hot for paws: only gizmos move it. Here's a free Conveyor: press %s, aim at the ground under the Moon Cheese, on the side nearest your base, and press %s to lay it. It runs toward the bright edge, and the see-through one shows the way first." % [
 				four, k.call("place")]
 	return ""
 
@@ -354,13 +353,13 @@ func poll() -> void:
 			else:
 				var gap := moon_cell()
 				if wrong_way():
-					# laid running away from home: the note says how to take it back and
-					# lay it again; after a while the tutorial turns it for you
+					# laid running away from home: the note says how to turn it with the
+					# wrench or take it back; after a while the tutorial turns it for you
 					_wrong_polls += 1
 					if _wrong_polls >= WRONG_POLLS:
 						m.world.set_block(gap, belt_id())
 				if _wrong_polls > 0 and not wrong_way():
-					# put right (taken back, laid again or turned): the Moon Cheese the
+					# put right (turned, or taken back and laid again): the Moon Cheese the
 					# wrong belt carried off lands on the spot again
 					_wrong_polls = 0
 					if express_cheese != null and Vector2(express_cheese.pos.x - gap.x - 0.5, express_cheese.pos.z - gap.z - 0.5).length() > 0.6:

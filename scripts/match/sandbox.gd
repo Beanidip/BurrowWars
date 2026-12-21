@@ -91,7 +91,7 @@ static func _build() -> void:
 			"%s %s {place} sets %s down where you aim. Fight it with the Tinker Wrench and the Pump Gun (both here), sentries, traps and blasts." % [
 				"A Menagerie boss." if boss else "A Menagerie machine.", String(ROLE_TEXT.get(String(def["role"]), "")), "them" if n > 1 else "it"])
 	_add("clear", "Clear Machines", "clear", "", "Clear", "Puts every machine away at once. {place} anywhere.")
-	_add("tool_wrench", "Tinker Wrench", "give", "wrench", "Take", "The Menagerie's wrench, in your Tools pocket: whack machines, repair and upgrade sentries.")
+	_add("tool_wrench", "Tinker Wrench", "give", "wrench", "Take", "The Tinker Wrench, in your Tools pocket: right click turns a gizmo; in the Menagerie it whacks machines and repairs and upgrades sentries.")
 	_add("tool_pumpgun", "Pump Gun", "give", "pumpgun", "Take", "The Menagerie's Pump Gun, in your Tools pocket: pump a machine up until it bursts.")
 	for b: Array in BLOCKS:
 		_add("block_" + String(b[0]), String(b[2]), "block", int(b[1]), "Place", "%s {place} places one; hold it to keep placing." % String(b[3]))

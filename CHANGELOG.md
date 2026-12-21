@@ -12,19 +12,19 @@ version" instead of joining.
 
 ## Unreleased - Building made easier (`a3-sauce`, 2026-12-21)
 
-The nine fixes from the review "BurrowWars: making building easier" (a Claude Doc), all greenlit. No
-wire change: `Net.PROTOCOL` stays 40. A 2.5.0 player can still join; their ghost may show red in the
-ring beside a base where the host now lets a belt go.
+From the review "BurrowWars: making building easier" (a Claude Doc), all greenlit; the developer then
+kept the bright-edge rule for which way a gizmo faces and asked for the wrench to turn gizmos instead.
+No wire change: `Net.PROTOCOL` stays 40 (the turn rides `try_use_equipped`). A 2.5.0 player can still
+join; their ghost may show red in the ring beside a base where the host now lets a belt go.
 
-- **A gizmo laid on a floor faces the way you look.** Belts, Angle Springs, Elbows, Pinwheels,
-  catapults, fans, grabbers and hands used to face whichever quarter of the aimed square the crosshair
-  was in, so a belt aimed at the near half ran back at you. Now the floor's bright edge is your view,
-  snapped to the nearest side (`PlayerController.look_facing`). Walls and ceilings are unchanged, and a
-  fan aimed at the middle of a square still blows up. The server needed nothing: it already builds the
-  way the client says. Tests `hover_ghost` and the smoke test's belt check updated.
-- **C turns the ghost at your aim**, a quarter turn clockwise each press, kept until another item is
-  in hand (`turn_hover`, `hover_turn`; it used to turn only a pinned ghost). Keyboard only: on a
-  controller Y stays the ping and you turn by looking. The card says "[C] turn".
+- **The Tinker Wrench turns placed gizmos.** Every rat now carries the wrench (it was the Menagerie's
+  alone; `Match.spawn_rat`, kept when a caught Scout drops its kit), in the Tools pocket after Bonk.
+  Right click on a belt, Angle Spring, Elbow, Pinwheel, catapult, fan, grabber or hand turns it a
+  quarter, clockwise from above; a fan blowing up tips over (`Match.turn_gizmo`, `turned_block`,
+  `gizmo_way`). Your team's or nobody's, within dig reach, at dig pace; it keeps whose it is, its tape,
+  its Abandoned mark and its jam. A belt turned into a line gets the THWIP. In the Menagerie, right
+  click away from a gizmo still repairs and upgrades sentries, and a held right click never spins a
+  gizmo. The card says "Turn it a quarter".
 - **The paths of the gizmos round you show while you build.** With a moving gizmo in hand the placed
   gizmos' chalk shows as if Show gizmo paths were on, and stays `BUILD_LINGER` (3 s) after you put it
   away, so flipping items doesn't flicker (`GizmoArcView.building`, `showing()`).
@@ -36,9 +36,10 @@ ring beside a base where the host now lets a belt go.
   Your own team's comes back to you in a hit or two, so a wrong belt is one click to undo; open floor
   still pins (`aims_gizmo`). The card says "Take it back".
 - **Hold place with a Conveyor to lay a line.** Every `HOLD_BELT_EVERY` (0.15 s) a belt goes wherever
-  the crosshair is on open floor, facing the way you look, so sweeping the view along the ground lays a
-  line; cells it has done and belts already there are skipped without a word (`_lay_belt`). Each belt is
-  still one ordinary server placement.
+  the crosshair is on open floor; the whole line runs the way the first belt of the hold does (the
+  floor's bright edge stays on it while held: `_lay_dir`), so sweeping the view along the ground lays a
+  straight line; cells it has done and belts already there are skipped without a word (`_lay_belt`).
+  Each belt is still one ordinary server placement.
 - **A belt, Elbow or Pinwheel may lie in the ring beside a base.** The cell touching a base was
   protected for everything, so a line had to end two cells out and its cheese had about a quarter of a
   block to spare getting in. Flat strips wall nothing, so they may now go right up to the edge
@@ -50,17 +51,18 @@ ring beside a base where the host now lets a belt go.
   whole way (the loop gets longer, not faster: `GHOST_PACE` 6 blocks/s). The card adds "this line gets
   cheese home!". Removes the known issue that paths past the next launcher weren't shown, for the gizmo
   you're placing.
-- **Learn to Play teaches turning and taking back.** A belt laid the wrong way under the Moon Cheese is
-  no longer turned at once: the note says to hit it to take it back, face the base and lay it again
-  (C turns it), and after about 20 s (`WRONG_POLLS`) it is turned for you; the Moon Cheese lands back on
-  the spot once the belt is put right. The step's first note says a belt runs the way you look.
-  Folded into the existing belt step, so saved progress ("step n of 10") is unchanged. Test `tutorial`
-  updated.
+- **Learn to Play teaches fixing a belt.** A belt laid the wrong way under the Moon Cheese is no longer
+  turned at once: the note says to turn it with the Tinker Wrench (or hit it to take it back and lay it
+  again), and after about 20 s (`WRONG_POLLS`) it is turned for you; the Moon Cheese lands back on the
+  spot once the belt is put right. The step's first note says to aim at the side of the square nearest
+  home. Folded into the existing belt step, so saved progress ("step n of 10") is unchanged. Test
+  `tutorial` updated.
 - **The Builder starts with three belts** (kit `conveyor: 3`), so the building class can start a
   contraption from the first minute. Its blurb says so.
 - Test `building_ease` (FAST) covers the take-back click, the red-ghost reason, hold-to-lay, the
   paths while building, the base ring, the chain trace (a one-block gap, into the base) and a belt
-  line banking its cheese, and the Builder's kit.
+  line banking its cheese, the wrench turn, and the Builder's kit. `setup_phase`, `smart_pockets` and
+  `sandbox_free_build` now expect everyone's wrench.
 
 ## Unreleased - Audit fixes 1 to 5 (`a3-sauce`, 2026-12-20)
 

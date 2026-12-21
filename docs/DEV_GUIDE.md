@@ -1019,8 +1019,7 @@ gizmo, violet where it lands).
   flips and saves Config and shows the hand note "Gizmo paths: on / off".
 - **Hover ghost (2026-12-18, `a1-sauce`):** with any gizmo that is built as a block in hand, the
   aim shows that gizmo's own model, see-through, in the cell a right click would fill and turned
-  the way it would face (on a wall, out from it; on a floor, the way you look, `look_facing`, turned
-  by C: `turn_hover`, `hover_turn`, reset when another item is in hand; 2026-12-21).
+  the way it would face, so swinging the crosshair round the edges of a block turns it.
   `PlayerController._hover_ghost` (every frame, client-side only) takes
   `_place_candidate(true, false)` (the same rules as `Match.try_use_equipped`: inside your own
   gate, on top of a ladder stack, a fan blowing up from the middle of a floor square) and sets
@@ -1059,24 +1058,28 @@ gizmo, violet where it lands).
   where the cheese lands, and one pooled ghost-cheese ball that runs the loop (in along the
   snapped path or a short drop, onto the gizmo, out) every `GHOST_LOOP` (1.5 s), fading at the
   ends, while the ghost gizmo squashes and pops as it arrives. Test `ghost_pin`.
-- **Building aids (2026-12-21, `a3-sauce`):** on a top face `_update_tool_visuals` picks the bright
-  edge that matches `look_facing()` (your view snapped to a side, plus `hover_turn` quarter turns)
-  instead of the edge nearest the crosshair, so `edge_dir`, the hover ghost, the pin and the server's
-  `dir` all follow the view; walls and ceilings still use the nearest edge. `gizmo_why(candidate)` is
-  the one answer for the red hover ghost and the context card (`place_hint`): `Match.can_place_at`
-  plus the floor / ceiling / drop-tile rules of `try_place_gadget`. `GizmoArcView.building` (set each
-  frame while `pin_hand()`) makes `showing()` true, so the placed paths draw as if `gizmo_paths` were
-  on, for `BUILD_LINGER` s after. `GizmoArcs.chain(m, cell, block, team)` follows the cheese from the
-  gizmo in hand through up to `CHAIN_HOPS` more (`_chain_run`: a belt line rolls on by
-  `coast_len`, off an edge it falls; `_gizmo_under`: a mover in or under its resting cell, or an arm
-  whose `zone_box` holds it) and reports `home` via `home_of` (base zones). The hover preview works it
-  out `CHAIN_WAIT` s after the aim rests (`_chain_live`, `chain_runs`); the pinned ghost at once, and
-  its ghost cheese loop runs the chain (`_pin_secs`, `GHOST_PACE`). `GizmoArcView.chain_home` feeds
-  the card. With a moving gizmo in hand, `aims_gizmo()` (a `Blocks.tapeable` block at the aim) makes
-  left click dig instead of pin. Hold place with a Conveyor: `hold_repeat_kind` "belt" ->
-  `_lay_belt` every `Config.HOLD_BELT_EVERY`, skipping cells in `_laid` (online the world shows a new
-  belt a moment later). `Match.can_place_at` protects a base's ring for everything but strips
-  (`in_any_base` margin 0 for `Blocks.is_strip`). Test `building_ease`.
+- **Building aids (2026-12-21, `a3-sauce`):** `gizmo_why(candidate)` is the one answer for the red
+  hover ghost and the context card (`place_hint`): `Match.can_place_at` plus the floor / ceiling /
+  drop-tile rules of `try_place_gadget`. `GizmoArcView.building` (set each frame while `pin_hand()`)
+  makes `showing()` true, so the placed paths draw as if `gizmo_paths` were on, for `BUILD_LINGER` s
+  after. `GizmoArcs.chain(m, cell, block, team)` follows the cheese from the gizmo in hand through up
+  to `CHAIN_HOPS` more (`_chain_run`: a belt line rolls on by `coast_len`, off an edge it falls;
+  `_gizmo_under`: a mover in or under its resting cell, or an arm whose `zone_box` holds it) and
+  reports `home` via `home_of` (base zones). The hover preview works it out `CHAIN_WAIT` s after the
+  aim rests (`_chain_live`, `chain_runs`); the pinned ghost at once, and its ghost cheese loop runs the
+  chain (`_pin_secs`, `GHOST_PACE`). `GizmoArcView.chain_home` feeds the card. With a moving gizmo in
+  hand, `aims_gizmo()` (a `Blocks.tapeable` block at the aim) makes left click dig instead of pin.
+  Hold place with a Conveyor: `hold_repeat_kind` "belt" -> `_lay_belt` every
+  `Config.HOLD_BELT_EVERY`, skipping cells in `_laid`; `_lay_dir` keeps the first belt's way for the
+  whole hold (the floor's bright edge is forced to it while held). `Match.can_place_at` protects a
+  base's ring for everything but strips (`in_any_base` margin 0 for `Blocks.is_strip`). Every rat
+  carries the Tinker Wrench (`Match.spawn_rat`; kept by `drop_everything`; Bonk stays the Tools
+  pocket's first item outside the Menagerie): `try_use_equipped` with `gentle` (right click) on a
+  block that `Match.gizmo_way` gives a direction turns it (`turn_gizmo`: `turned_block`, a quarter
+  clockwise from above, a fan blowing up tips to +X; own team's or nobody's; keeps `placed_team`,
+  `gizmo_team`, `gizmo_owner`, tape, Abandoned mark and jam across the `set_block`). Client:
+  `wrench_turns()`, `place_hint`, `trigger_verbs`. No new act: it rides `try_use_equipped`. Test
+  `building_ease`.
 - A cannon you are aiming keeps its own dots (`ContraptionView`, `SiegeSystem.predict`); the
   chalk only marks placed cannons. Highways, ladders and zip-lines draw nothing (a highway only
   speeds a running rat; a clothesline is its own line).

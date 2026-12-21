@@ -91,11 +91,7 @@ var blueprint: Blueprint
 var paste_error := ""
 
 var edge_dir := Vector3.ZERO   # world direction of the bright edge of the target square
-## Gizmos that point a way (belts, launchers, arms, fans, elbows): on a floor
-## they face the way you look, turned `hover_turn` quarter turns by C.
-const TURNS := ["conveyor", "aspring", "fan", "grabber", "stickyhand", "catapult", "longhand", "elbow", "pinwheel"]
-var hover_turn := 0            # C presses on the ghost at your aim (quarter turns, clockwise from above)
-var _turn_for := ""            # the gizmo hover_turn belongs to (another item in hand resets it)
+var _lay_dir := Vector3.ZERO   # hold-to-lay: the way the first belt of this hold runs (the rest of the line keeps it)
 ## The pinned ghost gizmo (left click with a mover gizmo in hand): client-side
 ## only, nothing is placed until right click. {"gadget", "cell", "facing",
 ## "block", "incoming" (the last stretch of a path it snapped onto, or empty)}.
@@ -381,8 +377,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_secondary_release()
 	elif event.is_action_pressed("tool_config") and pin_turnable():
 		turn_pin()
-	elif event.is_action_pressed("tool_config") and not pad and hover_turnable():
-		turn_hover()   # (C: the ghost at your aim turns a quarter; on a controller Y stays the ping)
 	elif event.is_action_pressed("tool_config") and not (pad and not tool_settings_in_hand()):
 		config_requested.emit()   # (on a controller Y is also the ping: it's the settings only with paint or the pantograph out)
 	elif event.is_action_pressed("quick_ability_2"):
@@ -836,12 +830,13 @@ func mode_key() -> String:
 
 
 func default_layout() -> void:
-	## A fresh kit: in Tools the Wrench (the Menagerie) or Bonk, the first
+	## A fresh kit: in Tools the Wrench (the Menagerie; everyone carries one,
+	## but elsewhere Bonk comes first) or Bonk, the first
 	## favourite, Dirt in Blocks and the first gizmo owned; the Blocks pocket
 	## in hand. A saved loadout for this class and mode wins.
 	load_stars()
 	_auto_starred = false
-	picks = ["wrench" if int(rat.gadgets.get("wrench", 0)) > 0 else "bonk", "", "dirt", ""]
+	picks = ["wrench" if int(rat.gadgets.get("wrench", 0)) > 0 and m.menagerie.on else "bonk", "", "dirt", ""]
 	for p in [FAV, 3]:
 		var list := pocket_items(p)
 		picks[p] = String(list[0]) if not list.is_empty() else ""
@@ -1204,6 +1199,17 @@ func place_hint() -> String:
 			return "%s  %s %s" % [key, trigger_verbs()[1], short_name(it)]
 		"sandbox":
 			return "%s  %s %s" % [key, Sandbox.verb(sandbox_pick), short_name(current())]
+		"equipment":
+			if current() == "wrench" and wrench_turns():
+				var cell := Vector3i(aim["cell"])
+				var whose := m.tape_team(cell)
+				if whose >= 0 and whose != rat.team:
+					return "That's the other team's gizmo"
+				if m.world.layered_gate(cell) >= 0:
+					return "It's inside a gate"
+				if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
+					return "Too far"
+				return "%s  Turn it a quarter" % key
 	return ""
 
 
@@ -1237,7 +1243,9 @@ func trigger_verbs() -> Array:
 		"resources": return ["Dig", "Drop one" if it == "cheese" else "-"]
 		"equipment":
 			if it == "wrench":
-				return ["Hit", "Repair / upgrade"]
+				if wrench_turns():
+					return ["Hit" if m.menagerie.live() else "Dig", "Turn gizmo"]
+				return ["Hit", "Repair / upgrade"] if m.menagerie.live() else ["Dig", "Turn a gizmo"]
 			if it == "pumpgun":
 				return ["Pump", "Attach / detach"]
 			return ["Dig", "Grab / throw" if it == "gloves" else "Use gear"]
@@ -1446,7 +1454,7 @@ func _secondary() -> void:
 				"equipment":
 					if it == "wrench" or it == "pumpgun":
 						if it == "wrench":
-							rat.play_action("attack", 0.3)
+							rat.play_action("build" if wrench_turns() else "attack", 0.3)
 						_say(m.try_use_equipped(rat, aim, forward(), true, edge_dir))   # (repair / upgrade; attach / detach)
 					else:
 						_gear_press()
@@ -1664,8 +1672,8 @@ func hold_repeat_kind(action: String) -> String:
 				return "place"
 			if cat == "gadgets" and it == "conveyor" and it == rat.equipped and pin.is_empty():
 				return "belt"   # (hold and sweep the view along the floor: a belt line)
-			if cat == "equipment" and it == "wrench" and m.menagerie.live():
-				return "fix"
+			if cat == "equipment" and it == "wrench" and m.menagerie.live() and not wrench_turns():
+				return "fix"   # (not on a gizmo: one turn per click, held it would spin)
 		Tool.CHISEL:
 			return "chisel"
 	return ""
@@ -1693,6 +1701,7 @@ func _hold_repeat(dt: float) -> void:
 			_held[action] = 0.0
 			if action == "place":
 				_said = false
+				_lay_dir = Vector3.ZERO
 			continue
 		var kind := hold_repeat_kind(action)
 		var was := float(_held[action])
@@ -1703,8 +1712,10 @@ func _hold_repeat(dt: float) -> void:
 				_said = false
 			else:
 				_laid.clear()
+				_lay_dir = Vector3.ZERO
 				if not aim.is_empty() and kind == "belt":
 					_laid[Vector3i(aim["cell"]) + Vector3i(aim["normal"])] = true   # (the press laid this one)
+					_lay_dir = edge_dir   # (and the line keeps its way)
 			continue
 		if kind == "" or _said or float(_held[action]) < float(_next[action]):
 			continue
@@ -1725,10 +1736,11 @@ var _laid: Dictionary = {}   # hold-to-lay: cells this hold already sent a belt 
 
 func _lay_belt() -> void:
 	## Hold place with a Conveyor in hand: one more belt wherever the crosshair
-	## is on open floor, facing the way you look, so sweeping the view along
-	## the ground lays a line (each new belt joins the one before it:
-	## Match.snap_conveyor). Belts already there, walls and cells this hold
-	## has done are skipped without a word; running out stops it.
+	## is on open floor, all running the way the first one of this hold does
+	## (_lay_dir: _update_tool_visuals keeps the bright edge on it), so
+	## sweeping the view along the ground lays a line (each new belt joins the
+	## one before it: Match.snap_conveyor). Belts already there, walls and
+	## cells this hold has done are skipped without a word; running out stops it.
 	if not has_entry("conveyor"):
 		_say("Out of Conveyors")
 		return
@@ -1994,11 +2006,10 @@ func _update_tool_visuals() -> void:
 		strong = 0 if local.x >= 0.0 else 1
 	else:
 		strong = 2 if local.y >= 0.0 else 3
-	if n.y > 0.5 and tool == Tool.DIG and cat == "gadgets":
-		# a gizmo laid on a floor faces the way you look (C turns it), not the
-		# part of the square the crosshair happens to be on: the bright edge
-		# shows that way
-		var want := look_facing()
+	if n.y > 0.5 and tool == Tool.DIG and cat == "gadgets" and _lay_dir != Vector3.ZERO and current() == "conveyor":
+		# holding place with a Conveyor: the line keeps the way its first belt
+		# runs (the bright edge shows it), wherever the crosshair sweeps
+		var want := _lay_dir
 		var best := -2.0
 		for i in 4:
 			var d: Vector3 = _highlight.transform.basis * [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN][i]
@@ -2014,13 +2025,10 @@ func _update_tool_visuals() -> void:
 	_hover_ghost()
 	if tool == Tool.DIG and GizmoArcs.has_preview(rat.equipped):
 		_preview_path()
-	var turn_tip := _turn_tip() if n.y > 0.5 else ""
 	if tool == Tool.DIG and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
-		tool_text = "Conveyor will run the way you look%s   [%s]" % [turn_tip, Inputs.key_name("place")]
+		tool_text = "Conveyor will run toward the bright edge   [%s]" % Inputs.key_name("place")
 	elif tool == Tool.DIG and rat.equipped == "aspring" and edge_dir != Vector3.ZERO:
-		tool_text = "Angle Spring will launch the way you look%s   [%s]" % [turn_tip, Inputs.key_name("place")]
-	elif tool == Tool.DIG and rat.equipped == "elbow" and edge_dir != Vector3.ZERO:
-		tool_text = "Elbow will send cheese the way you look%s   [%s]" % [turn_tip, Inputs.key_name("place")]
+		tool_text = "Angle Spring will launch toward the bright edge   [%s]" % Inputs.key_name("place")
 	elif tool == Tool.DIG and rat.equipped == "tape":
 		var tt := m.tape_team(Vector3i(aim["cell"]))
 		if m.reinforced.has(Vector3i(aim["cell"])):
@@ -2035,19 +2043,18 @@ func _update_tool_visuals() -> void:
 		# a Desk Fan, Scissor Grabber or Sticky Hand: show what it would do from here
 		var face := RubeSystem.facing(rat.equipped, aim, edge_dir, forward())
 		RubeView.aim_preview = {"kind": rat.equipped, "cell": Vector3i(aim["cell"]) + Vector3i(aim["normal"]), "dir": Vector3i(face)}
-		var way := "straight up" if face.y > 0.5 else ("out from the wall" if absf(n.y) < 0.5 else "the way you look")
-		var t := turn_tip if face.y < 0.5 else ""
+		var way := "straight up" if face.y > 0.5 else ("out from the wall" if absf(n.y) < 0.5 else "toward the bright edge")
 		match rat.equipped:
 			"fan":
-				tool_text = "Fan will blow %s%s%s   [%s]" % [way, "  (aim at the middle to blow up)" if n.y > 0.5 and face.y < 0.5 else "", t, Inputs.key_name("place")]
+				tool_text = "Fan will blow %s%s   [%s]" % [way, "  (aim at the middle to blow up)" if n.y > 0.5 and face.y < 0.5 else "", Inputs.key_name("place")]
 			"grabber":
-				tool_text = "Grabber will reach %s and drop cheese behind it%s   [%s]" % [way, t, Inputs.key_name("place")]
+				tool_text = "Grabber will reach %s and drop cheese behind it   [%s]" % [way, Inputs.key_name("place")]
 			"catapult":
-				tool_text = "Catapult will throw high %s%s   [%s]" % [way, t, Inputs.key_name("place")]
+				tool_text = "Catapult will throw high toward the bright edge   [%s]" % Inputs.key_name("place")
 			"longhand":
-				tool_text = "Long Sticky Hand will set things down %s%s   [%s]" % [way, t, Inputs.key_name("place")]
+				tool_text = "Long Sticky Hand will set things down %s   [%s]" % [way, Inputs.key_name("place")]
 			_:
-				tool_text = "Sticky Hand will strike %s%s   [%s]" % [way, t, Inputs.key_name("place")]
+				tool_text = "Sticky Hand will strike %s   [%s]" % [way, Inputs.key_name("place")]
 	if pin_hand() and aims_gizmo():
 		# (online a client only knows whose some gizmos are: then it can't say which)
 		var whose := m.tape_team(Vector3i(aim["cell"]))
@@ -2057,12 +2064,11 @@ func _update_tool_visuals() -> void:
 		tool_text += "   -   this line gets cheese home!"
 
 
-func _turn_tip() -> String:
-	## "[C] turn" while C would turn the ghost at your aim (keyboard only: on a
-	## controller Y is the ping, and you turn by looking).
-	if Inputs.using_pad or not hover_turnable():
-		return ""
-	return "   %s turn" % _k("tool_config")
+func wrench_turns() -> bool:
+	## The Tinker Wrench in hand, aimed at a gizmo that points a way: its
+	## right click turns it a quarter (Match.turn_gizmo).
+	return tool == Tool.DIG and current() == "wrench" and not aim.is_empty() \
+		and Match.gizmo_way(m.world.get_cell(Vector3i(aim["cell"]))) != Vector3.ZERO
 
 
 func aims_gizmo() -> bool:
@@ -2083,8 +2089,7 @@ func _preview_path() -> void:
 func _hover_ghost() -> void:
 	## The gizmo in hand, see-through, in the cell a right click would fill
 	## and turned the way it would face: swing the crosshair round the edges
-	## of a block and it turns with the bright edge (on a floor: the way you
-	## look, C turns it). Red when it can't go there.
+	## of a block and it turns with the bright edge. Red when it can't go there.
 	if tool != Tool.DIG or cat != "gadgets" or current() != rat.equipped:
 		return
 	var c := _place_candidate(true, false)
@@ -2205,34 +2210,6 @@ func pin_turnable() -> bool:
 
 func clear_pin() -> void:
 	pin = {}
-
-
-func hover_turnable() -> bool:
-	## C turns the ghost at your aim: a gizmo that points a way, in hand, nothing pinned.
-	return pin.is_empty() and tool == Tool.DIG and cat == "gadgets" and current() == rat.equipped \
-		and TURNS.has(rat.equipped)
-
-
-func turn_hover() -> void:
-	## A quarter turn (clockwise from above) on the way you look, kept until
-	## another item is in hand.
-	if _turn_for != rat.equipped:
-		_turn_for = rat.equipped
-		hover_turn = 0
-	hover_turn = (hover_turn + 1) % 4
-	Sfx.play("tick", -4.0)
-
-
-func look_facing() -> Vector3:
-	## The way a gizmo laid on a floor faces: where you look, snapped to the
-	## nearest of the four sides, then turned by C (hover_turn).
-	if _turn_for != rat.equipped:
-		_turn_for = rat.equipped
-		hover_turn = 0
-	var f := _axis(Vector3(-sin(yaw), 0, -cos(yaw)))
-	for i in hover_turn:
-		f = Vector3(-f.z, 0, f.x)
-	return f
 
 
 func _foe_ahead() -> bool:

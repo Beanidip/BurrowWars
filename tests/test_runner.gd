@@ -8182,7 +8182,7 @@ func test_sandbox_free_build() -> void:
 	o.position = r.position
 	check(not race.menagerie.sandbox and not race.menagerie.live(), "a race has no Sandbox")
 	race.set_equipped(o, "sb_mob_hound")
-	check(o.equipped != "sb_mob_hound" and race.try_buy(o, "sb_tool_wrench") != "" and int(o.gadgets.get("wrench", 0)) == 0, "its items can't be taken there")
+	check(o.equipped != "sb_mob_hound" and race.try_buy(o, "sb_tool_wrench") != "" and int(o.gadgets.get("wrench", 0)) == 1, "its items can't be taken there (the one Wrench is everyone's own)")
 	check(Sandbox.use(race, o, "sb_mob_hound", {"cell": prop_at, "normal": up}, look) != "" and race.menagerie.autos.is_empty(), "or used")
 
 
@@ -9173,8 +9173,8 @@ func test_setup_phase() -> void:
 	var piles := m.pickups.size()
 	d.bonk_cd = 0.0
 	check(m.try_bonk(d, scout), "a defender can bonk the enemy Scout")
-	check(scout.position.distance_to(MapGenerator.spawn_point(1, scout.id % 16)) < 2.0 and scout.gadgets.is_empty() and int(scout.mats["stone"]) == 0,
-		"it's sent home without its inventory")
+	check(scout.position.distance_to(MapGenerator.spawn_point(1, scout.id % 16)) < 2.0 and scout.gadgets.keys() == ["wrench"] and int(scout.mats["stone"]) == 0,
+		"it's sent home without its inventory (it keeps only the Tinker Wrench everyone carries)")
 	var pile: Match.Pickup = m.pickups[-1] if m.pickups.size() > piles else null
 	check(pile != null and pile.kind == "stash" and int(pile.mats.get("g:trap", 0)) == 2 and int(pile.mats.get("stone", 0)) == 4,
 		"which falls where it was caught, gadgets and all")
@@ -11070,13 +11070,14 @@ func test_smart_pockets() -> void:
 	# the last trap used: the pocket flips to the first gizmo left by itself
 	r.gadgets["trap"] = 0
 	check(ctl.pocket_item(3) == "ladder", "the traps used up: the pocket shows the ladder (%s)" % ctl.pocket_item(3))
-	# the Menagerie kit: the Wrench is the Tools pocket's item
+	# the Pump Gun as well (the Menagerie kit): outside the Menagerie Bonk still comes first
 	r.gadgets["wrench"] = 1
 	r.gadgets["pumpgun"] = 1
 	ctl.default_layout()
-	check(ctl.pocket_item(0) == "wrench" and ctl.pocket_items(0) == ["bonk", "wrench", "pumpgun"], "an owned Wrench seeds the Tools pocket, Bonk and the Pump Gun beside it")
+	check(ctl.pocket_item(0) == "bonk" and ctl.pocket_items(0) == ["bonk", "wrench", "pumpgun"], "Bonk first in Tools, the Wrench and the Pump Gun beside it")
 	ctl.pick_pocket(0)
-	check(ctl.current() == "wrench" and r.equipped == "wrench" and ctl.trigger_verbs()[1] == "Repair / upgrade", "the Wrench in hand (RMB: repair / upgrade)")
+	ctl.flip(1)
+	check(ctl.current() == "wrench" and r.equipped == "wrench" and ctl.trigger_verbs()[1] == "Turn a gizmo", "the Wrench in hand (RMB: turn a gizmo; it repairs sentries in the Menagerie)")
 	ctl.flip(1)
 	check(ctl.current() == "pumpgun" and r.equipped == "pumpgun", "E: the Pump Gun")
 	ctl.pick_pocket(2)
@@ -16794,34 +16795,16 @@ func test_hover_ghost() -> void:
 		ctl.aim = {"cell": floor_cell, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(floor_cell) + at}
 		ctl._update_tool_visuals()
 	check(take.call("aspring"), "an Angle Spring in hand")
-	ctl.yaw = -PI / 2.0   # (looking +X)
 	look.call(Vector3(0.85, 1.0, 0.5))
 	var h: Dictionary = GizmoArcView.hover
 	check(not h.is_empty() and Vector3i(h["cell"]) == ARENA and int(h["block"]) == Blocks.ASPRING_XP and bool(h["ok"]),
-		"looking +X: a ghost Angle Spring in the cell above, facing +X")
+		"aiming near the +X edge: a ghost Angle Spring in the cell above, facing +X")
+	look.call(Vector3(0.5, 1.0, 0.85))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZP, "swing to the +Z edge and it turns to +Z")
 	look.call(Vector3(0.15, 1.0, 0.5))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XP and ctl.edge_dir.is_equal_approx(Vector3(1, 0, 0)),
-		"on a floor it faces the way you look, wherever the crosshair is on the square (and the bright edge shows that way)")
-	ctl.yaw = PI   # (looking +Z)
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XN, "the -X edge: -X")
 	look.call(Vector3(0.5, 1.0, 0.15))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZP, "look +Z and it turns to +Z")
-	ctl.yaw = 0.0   # (looking -Z)
-	look.call(Vector3(0.5, 1.0, 0.85))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZN, "look -Z: -Z")
-	check(ctl.hover_turnable() and ctl._turn_tip() != "", "C turns the ghost at the aim (the card says so)")
-	ctl.turn_hover()
-	look.call(Vector3(0.5, 1.0, 0.85))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XP, "one C: a quarter turn clockwise from above (-Z to +X)")
-	ctl.turn_hover()
-	look.call(Vector3(0.5, 1.0, 0.85))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZP, "another: +Z")
-	ctl.turn_hover()
-	ctl.turn_hover()
-	look.call(Vector3(0.5, 1.0, 0.85))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZN, "four turns: back to the way you look")
-	ctl.yaw = PI / 2.0   # (looking -X)
-	look.call(Vector3(0.5, 1.0, 0.15))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XN, "-X")
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZN, "the -Z edge: -Z")
 	check(m.world.get_cell(ARENA) == Blocks.AIR and int(r.gadgets["aspring"]) == 3, "looking builds nothing and spends nothing")
 	# the view draws the gizmo's own model there, not a block-sized box
 	view._process(0.016)
@@ -16834,12 +16817,10 @@ func test_hover_ghost() -> void:
 	check(GizmoArcView.ghost_mesh(Blocks.ASPRING_XP).get_aabb() != GizmoArcView.ghost_mesh(Blocks.ASPRING_ZP).get_aabb()
 		or GizmoArcView.ghost_mesh(Blocks.ASPRING_XP) != GizmoArcView.ghost_mesh(Blocks.ASPRING_ZP), "each facing has its own turned model")
 	# a conveyor: a thin belt with an arrow, not a full block
-	ctl.turn_hover()   # (a turn on the Angle Spring...)
 	check(take.call("conveyor"), "a Conveyor in hand")
-	ctl.yaw = -PI / 2.0
-	look.call(Vector3(0.15, 1.0, 0.5))
+	look.call(Vector3(0.85, 1.0, 0.5))
 	check(Blocks.is_conveyor(int(GizmoArcView.hover["block"])) and Blocks.conveyor_dir(int(GizmoArcView.hover["block"])) == Vector3(1, 0, 0),
-		"a ghost belt running the way you look (...is gone with another gizmo in hand)")
+		"a ghost belt running toward the bright edge")
 	var belt := GizmoArcView.ghost_mesh(Blocks.CONV_XP).get_aabb()
 	check(belt.size.y < 0.4 and belt.size.x > 0.9, "the belt ghost is a thin strip (%.2f high)" % belt.size.y)
 	var bx := GizmoArcView.ghost_mesh(Blocks.CONV_XP).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
@@ -21218,19 +21199,28 @@ func test_building_ease() -> void:
 		m.try_dig(r, belt)
 		run(m, 0.6)
 	check(m.world.get_cell(belt) == Blocks.AIR and int(r.gadgets["conveyor"]) == had + 1, "a hit or two takes your own belt back (%d)" % int(r.gadgets["conveyor"]))
-	# hold to lay: one belt each time the aim reaches open floor, facing the way you look
+	# hold to lay: one belt each time the aim reaches open floor, the line keeping the first belt's way
 	r.position = Vector3(ARENA) + Vector3(-1.5, 0, 3.5)
 	ctl._laid.clear()
+	ctl._lay_dir = Vector3.ZERO
 	for x in 3:
 		var f := ARENA + Vector3i(x, -1, 3)
-		ctl.aim = {"cell": f, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(f) + Vector3(0.3, 1.0, 0.7)}
+		# (the first near its +X edge; the others near other edges: the line keeps +X)
+		var at := [Vector3(0.85, 1.0, 0.5), Vector3(0.5, 1.0, 0.15), Vector3(0.15, 1.0, 0.5)][x] as Vector3
+		ctl.aim = {"cell": f, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(f) + at}
 		ctl._update_tool_visuals()
+		if x == 0:
+			check(ctl.edge_dir.is_equal_approx(Vector3(1, 0, 0)), "the first belt's way: the bright edge (+X)")
+			ctl._lay_dir = ctl.edge_dir   # (as _hold_repeat sets it on the first held frame)
+		else:
+			check(ctl.edge_dir.is_equal_approx(Vector3(1, 0, 0)), "while held, the bright edge stays on the line's way (%s)" % str(ctl.edge_dir))
 		ctl._lay_belt()
 		ctl._lay_belt()   # (the same cell again: skipped, nothing said)
 	var line_ok := true
 	for x in 3:
 		line_ok = line_ok and m.world.get_cell(ARENA + Vector3i(x, 0, 3)) == Blocks.CONV_XP
-	check(line_ok and int(r.gadgets["conveyor"]) == had + 1 - 3, "sweeping the aim lays a line of belts, all running the way you look")
+	check(line_ok and int(r.gadgets["conveyor"]) == had + 1 - 3, "sweeping the aim lays a line of belts, all running the first one's way")
+	ctl._lay_dir = Vector3.ZERO
 	check(ctl.hold_repeat_kind("place") == "belt" and ctl.hold_repeat_every("belt") < Config.HOLD_PLACE_EVERY, "holding place with a Conveyor repeats it")
 	# the paths of the placed gizmos round you show while a moving gizmo is in hand
 	Config.set_value("gizmo_paths", false)
@@ -21307,6 +21297,38 @@ func test_building_ease() -> void:
 		if m.scores[0] > before:
 			break
 	check(m.scores[0] > before, "a cheese riding a belt line laid up to the base banks itself (at %s)" % str(c.pos))
+	# the Tinker Wrench: every rat carries one; its right click turns a gizmo that points a way
+	check(int(r.gadgets.get("wrench", 0)) == 1, "every rat carries the Tinker Wrench")
+	var w := ARENA + Vector3i(0, 0, 3)   # (the first belt of the line laid above: +X)
+	r.position = Vector3(ARENA) + Vector3(-1.5, 0, 3.5)
+	r.equipped = "wrench"
+	var aimw := {"cell": w, "normal": Vector3i.UP, "id": m.world.get_cell(w), "point": Vector3(w) + Vector3(0.5, 0.08, 0.5)}
+	r.dig_cd = 0.0
+	var why_turn := m.try_use_equipped(r, aimw, Vector3(1, 0, 0), true)
+	check(why_turn == "" and m.world.get_cell(w) == Blocks.CONV_ZP, "right click with the wrench turns the belt a quarter, clockwise from above (+X to +Z) (%s)" % why_turn)
+	check(m.tape_team(w) == 0, "and it is still your team's")
+	for i in 3:
+		r.dig_cd = 0.0
+		m.try_use_equipped(r, aimw, Vector3(1, 0, 0), true)
+	check(m.world.get_cell(w) == Blocks.CONV_XP, "four turns bring it round")
+	var foe := m.spawn_rat(1, "scout", false)
+	foe.position = r.position
+	foe.equipped = "wrench"
+	foe.dig_cd = 0.0
+	check(m.try_use_equipped(foe, aimw, Vector3(1, 0, 0), true) == "That's the other team's gizmo" and m.world.get_cell(w) == Blocks.CONV_XP,
+		"the other team can't turn yours")
+	check(Match.turned_block(Blocks.FAN_UP) == Blocks.rube_block("fan", Vector3(1, 0, 0)) and Match.turned_block(Blocks.STONE) == Blocks.AIR
+		and Match.turned_block(Blocks.ASPRING_ZN) == Blocks.ASPRING_XP and Blocks.is_elbow(Match.turned_block(Blocks.ELBOW_XP)),
+		"a fan blowing up tips over; stone doesn't turn; launchers and elbows do")
+	ctl.pick_pocket(0)
+	for i in 6:
+		if ctl.current() == "wrench":
+			break
+		ctl.flip(1)
+	ctl.aim = aimw
+	ctl._update_tool_visuals()
+	check(ctl.current() == "wrench" and ctl.wrench_turns() and ctl.trigger_verbs()[1] == "Turn gizmo" and ctl.place_hint().contains("Turn it"),
+		"the wrench in hand on a belt: the card says right click turns it (%s)" % ctl.place_hint())
 	# the Builder's kit: three belts
 	var b := m.spawn_rat(1, "scout", false)
 	b.set_class("builder", true)

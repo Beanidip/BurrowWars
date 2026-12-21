@@ -62,7 +62,7 @@ What goes in each pocket is sorted for you:
 
 | Pocket | Holds |
 |---|---|
-| 1 Tools | Bonk, Tinker Wrench, Pump Gun |
+| 1 Tools | Bonk, Tinker Wrench (everyone carries one: it turns gizmos), Pump Gun |
 | 2 Favorites ★ | A copy of everything you've starred and own (any pocket's items; never gear) |
 | 3 Blocks | Dirt, stone, ice, obsidian, team blocks, team gates, painted blocks, plus the block tools: Chisel, Pantograph, Colour Brush |
 | 4 Gizmos | Ladders, springs, Angle Springs, wall springs, Desk Fans, Scissor Grabbers, Sticky Hands, Long Sticky Hands, Paper-Towel Elbows, Pinwheels, highways, conveyors, Impulse Grenades, White-Out canisters, teleporters, clotheslines (Zip-Lines), traps, sticky paper, pitfalls, paperweights, Squeaker Pads, decoys, TNT, team stashes, siege machines, sentries |
@@ -370,13 +370,13 @@ button list.
 |---|---|---|
 | Dig / bonk / fire a machine / carve / paint | Left mouse | RT |
 | Place / throw / grab / add / pick up a colour (with Ctrl: set a gadget down gently) | Right mouse | LT (hold B: gently) |
-| **Hold to repeat**: hold right to keep placing blocks, adding chisel bits or repairing with the wrench; hold left to keep pumping the Pump Gun or whacking a machine (digging always repeated). With a Conveyor, hold right and sweep the view along the floor to lay a line of belts. Throws, other gizmos, gear and abilities stay one per click | hold Left / Right mouse | hold RT / LT |
+| **Hold to repeat**: hold right to keep placing blocks, adding chisel bits or repairing with the wrench; hold left to keep pumping the Pump Gun or whacking a machine (digging always repeated). With a Conveyor, hold right and sweep the view along the floor to lay a line of belts, all running the way the first one does. Throws, other gizmos, gear and abilities stay one per click | hold Left / Right mouse | hold RT / LT |
 | Pick a pocket (1 Tools, 2 Favorites ★, 3 Blocks, 4 Gizmos) | 1-4 or mouse wheel | LB / RB |
 | Flip to the previous / next item in the pocket | Q / E (or the pocket's number again) | D-pad Left / Right |
 | Class ability 1 / 2 | T / X | D-pad Up / Down |
-| **Gizmo paths** on / off: rainbow chalk showing where every spring, angle spring, wall spring, belt, cannon, fan, grabber and sticky hand near you sends a rat, a mob or a cheese (also Settings > Show gizmo paths). A gizmo in hand always shows its path, brighter, before you place it, and while one that moves things is in hand the placed gizmos round you show theirs too. Once the aim rests, a gold line follows the cheese on through every gizmo it reaches, and the card says when the line gets cheese home | R | hold View (a tap still opens the Workshop) |
+| **Gizmo paths** on / off: rainbow chalk showing where every spring, angle spring, wall spring, belt, cannon, fan, grabber and sticky hand near you sends a rat, a mob or a cheese (also Settings > Show gizmo paths). A gizmo in hand always shows its path, brighter, before you place it, and while one that moves things is in hand the placed gizmos round you show theirs too. Once the aim rests, a gold line follows the cheese on through every gizmo it reaches, and the card says when the line gets cheese home. If the see-through gizmo is red, the card says why | R | hold View (a tap still opens the Workshop) |
 | **Pin a ghost preview** with a spring, angle spring, wall spring, conveyor, fan, grabber, sticky hand or catapult in hand: a see-through gizmo stays where you clicked (nothing spent), a ghost cheese loops through it every 1.5 s and a gold square marks where it lands. Walk round to look, then **place** builds it there (from up to 10 blocks off). Click it again to let it go. Near where a placed gizmo lands, the pin snaps onto that tile | Left mouse (Right mouse builds it, C turns it) | RT (LT builds it, Y turns it) |
-| **Which way a gizmo faces.** On a floor, a belt, Angle Spring, Elbow, Pinwheel, catapult, fan, grabber or hand faces the way you look (the bright edge of the square shows it), not the way the crosshair sits on the square. **C** turns the see-through gizmo a quarter before you place it. On a wall it faces out from the wall; a fan aimed at the middle of a floor square blows straight up. If the see-through gizmo is red, the card says why | C (turn) | look (Y stays the ping) |
+| **Turn a placed gizmo** with the **Tinker Wrench** (everyone carries one, in the Tools pocket): right click on a belt, Angle Spring, Elbow, Pinwheel, catapult, fan, grabber or hand turns it a quarter, clockwise from above. Your own team's or nobody's | Right mouse with the Wrench | LT with the Wrench |
 | **Take a gizmo back.** With a moving gizmo in hand, left click on a placed gizmo hits it rather than pinning: your own team's comes back to you in a hit or two | Left mouse on the gizmo | RT on the gizmo |
 | Use or toggle your gear | Tab | X (when not aiming right at a machine) |
 | Tool settings (paint colours; turn / mirror / flip a blueprint) | C | Y (with the Colour Brush or Pantograph in hand) |
@@ -391,7 +391,7 @@ Whatever is in your hand decides what the two hands do:
 | Pantograph | Mark two corners to copy | Paste |
 | Colour Brush | Paint the block | Pick up its colour |
 | Grapple Gloves (after Tab) | Dig / bonk | Grab; hold to charge a throw, let go to throw |
-| Tinker Wrench (Menagerie) | Whack a machine (else dig) | Repair / upgrade a sentry |
+| Tinker Wrench | Dig (in the Menagerie: whack a machine) | Turn a gizmo a quarter (in the Menagerie, aimed away from gizmos: repair / upgrade a sentry) |
 | Pump Gun (Menagerie) | Pump | Hook on / let go |
 
 | Gear | Tab / X does |

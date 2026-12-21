@@ -528,6 +528,7 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 		rat.hat = bot_hat(rat)
 	rat.name = "Rat%d" % rat.id
 	rat.scrap = start_scrap()
+	rat.gadgets["wrench"] = 1   # (every rat carries the Tinker Wrench: it turns gizmos; in the Menagerie it fixes sentries too)
 	if free_mode:
 		rat.flying = false
 		rat.free_build = true
@@ -2237,6 +2238,8 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 func _use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, dir: Vector3) -> String:
 	if Sandbox.is_entry(rat.equipped):
 		return Sandbox.use(self, rat, rat.equipped, aim, look)   # (Free Build's Sandbox Stamp)
+	if rat.equipped == "wrench" and gentle and not aim.is_empty() and gizmo_way(world.get_cell(Vector3i(aim["cell"]))) != Vector3.ZERO:
+		return turn_gizmo(rat, Vector3i(aim["cell"]))   # (right click on a gizmo that points a way: turn it)
 	if rat.equipped == "wrench" and menagerie.live():
 		return menagerie.use_wrench(rat, look, gentle)   # (gentle: right click - repair / upgrade only)
 	if rat.equipped == "pumpgun" and menagerie.live():
@@ -2289,6 +2292,95 @@ func _use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, dir: 
 		# toward the bright edge of a floor square (a fan on its middle blows up)
 		return try_place_gadget(rat, aimed + normal, g, RubeSystem.facing(g, aim, dir, look))
 	return try_place_gadget(rat, aimed + normal, g, dir)
+
+
+static func gizmo_way(id: int) -> Vector3:
+	## The way a gizmo that points somewhere faces (a belt, Angle Spring, Elbow,
+	## Pinwheel, fan, grabber, sticky hand, catapult or Long Sticky Hand);
+	## ZERO for anything else. The Tinker Wrench turns these.
+	if Blocks.is_conveyor(id):
+		return Blocks.conveyor_dir(id)
+	if Blocks.is_angle_spring(id):
+		return Blocks.angle_spring_dir(id)
+	if Blocks.is_elbow(id):
+		return Blocks.elbow_dir(id)
+	if Blocks.is_pinwheel(id):
+		return Blocks.pinwheel_dir(id)
+	if Blocks.is_rube(id):
+		return Vector3(Blocks.rube_dir(id))
+	return Vector3.ZERO
+
+
+static func turned_block(id: int) -> int:
+	## The same gizmo a quarter turn clockwise from above (a fan blowing
+	## straight up tips over to blow +X). AIR for a block that doesn't turn.
+	var f := gizmo_way(id)
+	if f == Vector3.ZERO:
+		return Blocks.AIR
+	f = Vector3(1, 0, 0) if f.y > 0.5 else Vector3(-f.z, 0, f.x)
+	if Blocks.is_conveyor(id):
+		return ClassDefs.gadget_block("conveyor", 0, f)
+	if Blocks.is_angle_spring(id):
+		return ClassDefs.gadget_block("aspring", 0, f)
+	if Blocks.is_elbow(id):
+		return Blocks.elbow_block(f)
+	if Blocks.is_pinwheel(id):
+		return Blocks.pinwheel_block(f)
+	return Blocks.rube_block(Blocks.rube_kind(id), f)
+
+
+func turn_gizmo(rat: Rat, cell: Vector3i) -> String:
+	## The Tinker Wrench's right click on a gizmo that points a way: a quarter
+	## turn clockwise from above, in place. Your own team's, or nobody's; it
+	## keeps whose it is, its tape, its jam and its damage.
+	if over or rat.stun > 0.0:
+		return ""
+	if not VoxelWorld.in_bounds(cell):
+		return "Aim at a gizmo to turn it"
+	var id := world.get_cell(cell)
+	var to := turned_block(id)
+	if to == Blocks.AIR:
+		return "The wrench turns belts, launchers, fans, arms, Elbows and Pinwheels"
+	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
+		return "Too far"
+	var side := tape_team(cell)
+	if side >= 0 and side != rat.team:
+		return "That's the other team's gizmo"
+	if world.layered_gate(cell) >= 0:
+		return "It's inside a gate"
+	if lobby and lobby_props.has(cell):
+		return "That's part of the playground"
+	if rat.dig_cd > cd_slack(rat):
+		return "wait"
+	rat.dig_cd = rat.dig_interval()
+	# (setting the block forgets whose it was, its tape and its jam: keep them)
+	var keep := {"pt": placed_team.get(cell), "gt": gizmo_team.get(cell), "go": gizmo_owner.get(cell),
+		"tape": reinforced.get(cell), "old": abandoned.get(cell), "jam": world.jam.get(cell), "flip": world.flip.get(cell)}
+	world.set_block(cell, to)
+	if keep["pt"] != null:
+		placed_team[cell] = keep["pt"]
+	if keep["gt"] != null:
+		gizmo_team[cell] = keep["gt"]
+	if keep["go"] != null:
+		gizmo_owner[cell] = keep["go"]
+	if keep["tape"] != null or keep["old"] != null:
+		if keep["tape"] != null:
+			reinforced[cell] = keep["tape"]
+		if keep["old"] != null:
+			abandoned[cell] = keep["old"]
+		reinforced_ver += 1
+	if keep["jam"] != null:
+		world.jam[cell] = keep["jam"]
+		if keep["flip"] != null:
+			world.flip[cell] = keep["flip"]
+		jam_ver += 1
+	rat.play_action("build", 0.25)
+	fx.emit("place", Vector3(cell), to)
+	if Blocks.is_conveyor(to):
+		var line := belt_line(cell)
+		if line.size() > 1 or _belt_feeder(cell) != Vector3i.ZERO:
+			fx.emit("belt_snap", Vector3(cell), line)   # (it joins a line now: the THWIP)
+	return ""
 
 
 func try_place_pinned(rat: Rat, cell: Vector3i, facing: Vector3) -> String:
@@ -3556,10 +3648,13 @@ func drop_everything(rat: Rat, with_gadgets := false) -> void:
 			any = true
 	var kit := {}
 	if with_gadgets:
+		var wrench := int(rat.gadgets.get("wrench", 0))
 		for g: String in rat.gadgets:
-			if int(rat.gadgets[g]) > 0:
+			if int(rat.gadgets[g]) > 0 and g != "wrench":
 				kit["g:" + g] = int(rat.gadgets[g])
 		rat.gadgets.clear()
+		if wrench > 0:
+			rat.gadgets["wrench"] = wrench   # (the Tinker Wrench is everyone's: it isn't dropped)
 		rat.equipped = ""
 	if (any or not kit.is_empty()) and not free_mode:
 		var stash := spawn_pickup("stash", rat.position + Vector3(0, 0.4, 0), Vector3(0, 3.0, 0))

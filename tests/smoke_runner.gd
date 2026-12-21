@@ -1204,20 +1204,17 @@ func _run() -> void:
 	check(s.ctl.current() != "ladder" and s.ctl.sel == 0, "the wheel steps on from a gadget to the next pocket (now %s)" % s.ctl.current())
 	s.ctl.select("gadgets", "conveyor")
 	var floor_cell := pad + Vector3i(-2, -1, -5)
-	look_at(s, Vector3(floor_cell) + Vector3(0.15, 1.0, 0.5))      # the NEAR (-X) side of the top face, looking +X
+	look_at(s, Vector3(floor_cell) + Vector3(0.85, 1.0, 0.5))      # near the +X edge of the top face
 	await frames(6)
 	check(not s.ctl.aim.is_empty() and Vector3i(s.ctl.aim["cell"]) == floor_cell, "crosshair is on the floor block")
-	check(s.ctl._highlight.visible and s.ctl.edge_dir.is_equal_approx(Vector3(1, 0, 0)), "on a floor the bright edge is the way you look, wherever the crosshair is on the square (%s)" % str(s.ctl.edge_dir))
+	check(s.ctl._highlight.visible and s.ctl.edge_dir.is_equal_approx(Vector3(1, 0, 0)), "the bright edge of the target square is the one nearest the crosshair (%s)" % str(s.ctl.edge_dir))
 	await shot("23_target_outline")
 	await press("place")
-	check(w.get_cell(floor_cell + Vector3i(0, 1, 0)) == Blocks.CONV_XP and w.get_cell(floor_cell) != Blocks.CONV_XP, "right click lays the thin belt on the floor, running the way you look")
-	look_at(s, Vector3(floor_cell) + Vector3(-0.5, 1.0, 0.15))     # the block before it (not behind the belt)
+	check(w.get_cell(floor_cell + Vector3i(0, 1, 0)) == Blocks.CONV_XP and w.get_cell(floor_cell) != Blocks.CONV_XP, "Q lays the thin belt on the floor, running toward the bright edge")
+	look_at(s, Vector3(floor_cell) + Vector3(-0.5, 1.0, 0.15))     # the block before it (not behind the belt), near its -Z edge
 	await frames(6)
-	for i in 3:
-		await press("tool_config")   # (C: three quarter turns clockwise from +X is -Z)
-	await frames(2)
 	await press("place")
-	check(w.get_cell(floor_cell + Vector3i(-1, 1, 0)) == Blocks.CONV_ZN, "C turns the ghost first: three quarter turns lay it running -Z (%d)" % w.get_cell(floor_cell + Vector3i(-1, 1, 0)))
+	check(w.get_cell(floor_cell + Vector3i(-1, 1, 0)) == Blocks.CONV_ZN, "a different edge gives a different direction (%d)" % w.get_cell(floor_cell + Vector3i(-1, 1, 0)))
 	# ladder stack via the real aim point
 	var lad := pad + Vector3i(-2, 0, -3)
 	w.set_block(lad, Blocks.LADDER)
