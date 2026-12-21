@@ -37,6 +37,8 @@ func _ready() -> void:
 	if OS.get_environment("REC") != "":   # REC=1: the F3 card and the frame recorder's REC card (top left)
 		Config.set_value("perf_readout", true)
 		main.session.hud.recorder.start()
+	if OS.get_environment("STEP") != "":   # STEP=1: the tutorial on that step (0 based; MODE=tutorial)
+		(main.session.get_node("Tutorial") as TutorialGuide)._begin(int(OS.get_environment("STEP")))
 	if OS.get_environment("PACK") != "":
 		main.session.hud.open_dialog("inventory")
 	if OS.get_environment("WORKSHOP") != "":   # WORKSHOP=all|gizmos|consumables...: the Workshop on that chip

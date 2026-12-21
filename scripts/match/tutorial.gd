@@ -158,7 +158,7 @@ func belt_id() -> int:
 
 
 func _ready() -> void:
-	layer = 5
+	layer = 0   # (under the HUD's layer 1, so the pause menu lies on top: a paused tree never runs the hide in _process)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UiKit.paper("sticky", 18, 16))   # (a yellow Post-it, taped up)
 	panel.position = Vector2(16, 110)
@@ -245,10 +245,8 @@ func _begin(i: int) -> void:
 	_bonked = false
 	_springs0 = int(rat.gadgets.get("spring", 0))
 	_clear_markers()
+	# ("shop" and "home" add no marker: the HUD always draws the player's own Home icon)
 	match STEPS[clampi(step, 0, STEPS.size() - 1)]:
-		"shop":
-			var base := MapGenerator.base_zone(rat.team)
-			m.add_marker(base.get_center() + Vector3(0, 1.0, 0), "Home", rat.team, MARK_TTL)
 		"bonk":
 			if dummy != null:
 				m.add_marker(dummy.position + Vector3(0, 1.2, 0), "Practice Rat", rat.team, MARK_TTL)
@@ -257,9 +255,6 @@ func _begin(i: int) -> void:
 				m.add_marker(_dropped.pos + Vector3(0, 1.0, 0), "Your cheese", rat.team, MARK_TTL)
 			else:
 				m.add_marker(Vector3(cheese_cell) + Vector3(0.5, 1.5, 0.5), "Cheese here", rat.team, MARK_TTL)
-		"home":
-			var zone := MapGenerator.base_zone(rat.team)
-			m.add_marker(zone.get_center() + Vector3(0, 1.0, 0), "Home", rat.team, MARK_TTL)
 		"express":
 			rat.gadgets["conveyor"] = int(rat.gadgets.get("conveyor", 0)) + 1   # (the free Conveyor)
 			_spawn_express_cheese()

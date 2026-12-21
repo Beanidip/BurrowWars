@@ -5922,7 +5922,10 @@ func test_tutorial() -> void:
 	guide.poll()
 	check(guide.step == 1, "walking ticks off step 1")
 	check(int(Config.get_value("tutorial_step")) == 1, "and the step reached is saved")
-	check(m.markers.size() == 1 and String(m.markers[0]["text"]) == "Home", "the Workshop step marks the base")
+	check(m.markers.is_empty(), "the Workshop step adds no second Home marker (the HUD draws the one)")
+	var hud_layer := Hud.new()
+	check(guide.layer < hud_layer.layer, "the note lies under the HUD's menus")
+	hud_layer.free()
 	# 2 workshop: buy a Spring
 	me.position = MapGenerator.spawn_point(0)
 	run(m, 0.2)
@@ -6012,6 +6015,7 @@ func test_tutorial() -> void:
 	run(m, 0.5)
 	guide.poll()
 	check(picked and me.carried > 0 and guide.step == 8, "pick it up again")
+	check(m.markers.is_empty(), "the way home adds no second Home marker either")
 	# 9 bank it
 	var done := [false]
 	guide.finished.connect(func() -> void: done[0] = true)

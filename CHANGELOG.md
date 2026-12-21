@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Learn to Play: one Home icon, note under the menu (`a3-sauce`, 2026-12-21)
+
+- The tutorial's Workshop and bank-it steps no longer add their own Home marker next to the one the
+  HUD always draws, so the base has a single icon.
+- The Learn to Play sticky note lies under the Esc menu instead of on top of it.
+
 ## Unreleased - Every floor its own pitter-patter (`a3-sauce`, 2026-12-21)
 
 From the playtest notes: paw pats now come in eight kinds instead of two (soft / hard): a crumbly
