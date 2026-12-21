@@ -35,6 +35,19 @@ const CHEESE_COL := Color(1.0, 0.8, 0.22)
 const MOVER_IDS := [Blocks.SPRING, Blocks.WALL_SPRING]
 
 static var preview: Dictionary = {}   # {"cell": Vector3i, "block": int}; {} for none
+## A moving gizmo is in hand (PlayerController sets it every frame): the
+## placed gizmos near you show their paths as if the paths were on, so you see
+## where the last one drops cheese, which is where the next one goes. They
+## stay for BUILD_LINGER s after it leaves your hand (no flicker as you flip).
+static var building := false
+const BUILD_LINGER := 3.0
+## The contraption the gizmo in hand (or the pinned ghost) would start:
+## GizmoArcs.chain, followed on through every gizmo it reaches. The team whose
+## base a cheese would end up in (-1: none, or not worked out yet); the
+## context card says so. Worked out once the aim rests CHAIN_WAIT s.
+static var chain_home := -1
+const CHAIN_WAIT := 0.2
+const OWN_COLOUR := Vector2(2.0, 0.5)   # (UV2 for the chalk shader: "use the vertex colour", here gold)
 
 var m: Match
 var view: MatchView
@@ -53,6 +66,10 @@ var _cannon_t := 0.0
 var _scan_t := 0.0
 var _live_key := ""
 var _was_on := false
+var _linger := 0.0             # s the placed paths stay after a moving gizmo leaves your hand
+var _live_res: Dictionary = {} # the hover preview's own path (redrawn with its chain)
+var _chain_t := -1.0           # s until the hover preview's chain is worked out (-1: done / none)
+var chain_runs := 0            # chains worked out so far (tests)
 var _edits := 0                # blocks changed so far (any change re-works the preview)
 var _cannons: Array = []       # [path dict, ...] for the cannons in range
 var _cannon_cache: Dictionary = {}   # machine uid -> [its aim and the world's edit count, its path]
@@ -73,6 +90,8 @@ var _pin_hit := 0.0                    # share of the loop at which it reaches t
 var _pin_t := 0.0
 var _pin_pump := 0.0                   # >0: the gizmo is mid-actuation (s left)
 var pin_loops := 0                     # loops played (tests)
+var _pin_secs := 1.5                    # one loop: GHOST_LOOP, longer for a run through a whole contraption
+const GHOST_PACE := 6.0                # blocks/s the ghost cheese keeps to at most on a long run
 static var _ghost_meshes: Dictionary = {}
 ## The hover ghost: the gizmo in hand, see-through, where and which way a
 ## click would build it right now (PlayerController._hover_ghost sets it
@@ -147,10 +166,18 @@ static func pin_material(alpha: float, tint := Color.WHITE) -> StandardMaterial3
 func _exit_tree() -> void:
 	preview = {}
 	hover = {}
+	building = false
+	chain_home = -1
 
 
 static func on() -> bool:
 	return bool(Config.get_value("gizmo_paths"))
+
+
+func showing() -> bool:
+	## The placed gizmos' paths are drawn: turned on, or a moving gizmo in hand
+	## (and for a moment after).
+	return on() or building or _linger > 0.0
 
 
 func _team() -> int:
@@ -163,10 +190,15 @@ func _eye() -> Vector3:
 
 
 func _process(dt: float) -> void:
+	_linger = BUILD_LINGER if building else maxf(0.0, _linger - dt)
 	_draw_preview()
+	if _chain_t > 0.0:
+		_chain_t -= dt
+		if _chain_t <= 0.0:
+			_chain_live()
 	_draw_hover()
 	_animate_pin(dt)
-	var is_on := on()
+	var is_on := showing()
 	if is_on != _was_on:
 		_was_on = is_on
 		if is_on:
@@ -247,7 +279,7 @@ func _belt_head(c: Vector3i) -> bool:
 
 func _on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 	_edits += 1   # (the preview is worked out again: a block it passes may have changed)
-	if not on():
+	if not showing():
 		return
 	var was := GizmoArcs.is_mover(old_id)
 	var now := GizmoArcs.is_mover(new_id)
@@ -343,18 +375,22 @@ func _draw_preview() -> void:
 	var pinned := bool(preview.get("pinned", false))
 	if not pinned and _pin_key != "":
 		_pin_key = ""
+		chain_home = -1
 		for mi: MeshInstance3D in [_pin_lines, _pin_gizmo, _pin_cheese]:
 			mi.visible = false
 	if pinned:
 		if _live_key != "":
 			_live_key = ""
 			_live.mesh = null
+			_chain_t = -1.0
 		_draw_pinned()
 		return
 	if preview.is_empty():
 		if _live_key != "":
 			_live_key = ""
 			_live.mesh = null
+			_chain_t = -1.0
+			chain_home = -1
 		return
 	# worked out again only when the aim moves to another cell or way (or the world changes there)
 	var key := "%s:%d:%d" % [preview["cell"], int(preview["block"]), _edits]
@@ -362,10 +398,49 @@ func _draw_preview() -> void:
 		return
 	var res := GizmoArcs.preview(m, Vector3i(preview["cell"]), int(preview["block"]), _team())
 	_live_key = key
+	_live_res = res
+	chain_home = -1
+	_chain_t = CHAIN_WAIT   # (the whole contraption once the aim rests: a long chain costs a few ms)
+	_live.mesh = _live_mesh({})
+
+
+func _live_mesh(chain: Dictionary) -> ArrayMesh:
+	## The hover preview: the gizmo's own path, bright; then, once worked out,
+	## the cheese's run on through the rest of the contraption in gold, with a
+	## gold ring where it gets home.
 	var st := _begin()
-	if not res.is_empty():
-		_add_path(st, res, WIDE, STRONG)
-	_live.mesh = _end(st)
+	if not _live_res.is_empty():
+		_add_path(st, _live_res, WIDE, STRONG)
+	_add_chain(st, chain)
+	return _end(st)
+
+
+func _chain_live() -> void:
+	## The hover preview's whole contraption, once the aim has rested on it.
+	_chain_t = -1.0
+	if preview.is_empty() or bool(preview.get("pinned", false)):
+		return
+	var chain := GizmoArcs.chain(m, Vector3i(preview["cell"]), int(preview["block"]), _team())
+	chain_runs += 1
+	chain_home = int(chain["home"])
+	_live.mesh = _live_mesh(chain)
+
+
+func _add_chain(st: SurfaceTool, chain: Dictionary) -> void:
+	## The later gizmos' cheese runs (gold bands, >>> marks) and a solid gold
+	## ring where the cheese gets into a base.
+	if chain.is_empty():
+		return
+	for line: PackedVector3Array in chain["lines"]:
+		if line.size() < 2:
+			continue
+		var raised := PackedVector3Array()
+		for p: Vector3 in line:
+			raised.append(p + Vector3(0, 0.15, 0))
+		_band(st, raised, 0.1, Color(PIN_GOLD, 0.7), OWN_COLOUR)   # (OWN_COLOUR: gold in the chalk too)
+		_chevrons(st, raised, OWN_COLOUR)
+	if int(chain["home"]) >= 0 and chain["end"] != null:
+		_ring(st, Vector3(chain["end"]) + Vector3(0, 0.08, 0), 0.45, 0.12, Color(PIN_GOLD, 0.95), false)
 
 
 func _draw_hover() -> void:
@@ -408,7 +483,10 @@ func _draw_pinned() -> void:
 	var res := GizmoArcs.preview(m, cell, block, team)
 	var out := GizmoArcs.ghost_cheese_preview(m, cell, block, team)
 	var inc: PackedVector3Array = preview.get("incoming", PackedVector3Array())
-	_pin_lines.mesh = _build_pin(res, out, inc)
+	var chain := GizmoArcs.chain(m, cell, block, team)
+	chain_runs += 1
+	chain_home = int(chain["home"])
+	_pin_lines.mesh = _build_pin(res, out, inc, chain)
 	_pin_lines.visible = _pin_lines.mesh != null
 	_pin_gizmo.mesh = ghost_mesh(block)
 	_pin_gizmo.position = Vector3(cell) + Vector3(0.5, 0.0, 0.5)
@@ -425,12 +503,16 @@ func _draw_pinned() -> void:
 	var hit_i := run.size() - 1
 	for p: Vector3 in out:
 		run.append(p + Vector3(0, 0.15, 0))
+	for line: PackedVector3Array in chain["lines"]:
+		for p: Vector3 in line:
+			run.append(p + Vector3(0, 0.15, 0))   # (on through the rest of the contraption)
 	_pin_run = run
 	_pin_len = PackedFloat32Array([0.0])
 	for i in range(1, run.size()):
 		_pin_len.append(_pin_len[i - 1] + run[i].distance_to(run[i - 1]))
 	var total := maxf(_pin_len[_pin_len.size() - 1], 0.001)
 	_pin_hit = _pin_len[hit_i] / total
+	_pin_secs = maxf(Config.GHOST_LOOP, total / GHOST_PACE)   # (a long contraption: a longer loop, not a faster cheese)
 	if restart:
 		_pin_t = 0.0
 
@@ -443,7 +525,7 @@ func _animate_pin(dt: float) -> void:
 		_pin_cheese.visible = false
 		return
 	var was := _pin_t
-	_pin_t += dt / Config.GHOST_LOOP
+	_pin_t += dt / _pin_secs
 	if _pin_t >= 1.0:
 		_pin_t = fmod(_pin_t, 1.0)
 		was = 0.0
@@ -624,7 +706,7 @@ static func ghost_mesh(id: int, team := 0) -> ArrayMesh:
 	return mesh
 
 
-func _build_pin(res: Dictionary, out: PackedVector3Array, inc: PackedVector3Array) -> ArrayMesh:
+func _build_pin(res: Dictionary, out: PackedVector3Array, inc: PackedVector3Array, chain := {}) -> ArrayMesh:
 	## Gold for the cheese (its incoming stretch fainter, >>> marks along it),
 	## blue for the rat, a gold square on the face it lands on with a plumb line.
 	var st := _begin()
@@ -643,10 +725,11 @@ func _build_pin(res: Dictionary, out: PackedVector3Array, inc: PackedVector3Arra
 		var end := out[out.size() - 1]
 		if m.world.solid_point(end - Vector3(0, 0.3, 0)):
 			_stamp(st, end)
+	_add_chain(st, chain)
 	return _end(st)
 
 
-func _band(st: SurfaceTool, line: PackedVector3Array, width: float, col: Color) -> void:
+func _band(st: SurfaceTool, line: PackedVector3Array, width: float, col: Color, uv2 := Vector2.ZERO) -> void:
 	## Two crossed strips along the line, in one colour (reads from any side).
 	for i in range(1, line.size()):
 		var a := line[i - 1]
@@ -658,10 +741,10 @@ func _band(st: SurfaceTool, line: PackedVector3Array, width: float, col: Color) 
 		side = side.normalized() if side.length() > 0.2 else Vector3.RIGHT
 		var up := side.cross(d).normalized()
 		for w: Vector3 in [side * width * 0.5, up * width * 0.5]:
-			_quad(st, a - w, b - w, b + w, a + w, Vector2.ZERO, Vector2.ONE, col, Vector2.ZERO)
+			_quad(st, a - w, b - w, b + w, a + w, Vector2.ZERO, Vector2.ONE, col, uv2)
 
 
-func _chevrons(st: SurfaceTool, line: PackedVector3Array) -> void:
+func _chevrons(st: SurfaceTool, line: PackedVector3Array, uv2 := Vector2.ZERO) -> void:
 	## A small > every PIN_CHEVRON_EVERY blocks, pointing the way it goes.
 	var run := 0.0
 	var next := PIN_CHEVRON_EVERY * 0.5
@@ -678,7 +761,7 @@ func _chevrons(st: SurfaceTool, line: PackedVector3Array) -> void:
 			for s: float in [-1.0, 1.0]:
 				var tail := p - d * 0.1 + side * 0.14 * s
 				var w := (tip - tail).cross(d.cross(side)).normalized() * 0.03
-				_quad(st, tail - w, tip - w, tip + w, tail + w, Vector2.ZERO, Vector2.ONE, Color(PIN_GOLD, 1.0), Vector2.ZERO)
+				_quad(st, tail - w, tip - w, tip + w, tail + w, Vector2.ZERO, Vector2.ONE, Color(PIN_GOLD, 1.0), uv2)
 			next += PIN_CHEVRON_EVERY
 		run += l
 

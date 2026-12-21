@@ -514,6 +514,7 @@ const GROWTH_BONUS := 1.5
 const STACK_MAX := 10
 const HOLD_REPEAT_DELAY := 0.3     # seconds a button is held before its action starts repeating (Pump Gun, wrench, placing blocks, chisel adds)
 const HOLD_PLACE_EVERY := 0.22     # seconds between blocks placed while the button is held
+const HOLD_BELT_EVERY := 0.15      # seconds between belts laid while place is held with a Conveyor (sweep the view along the floor)
 const CHISEL_RATE := 4.0          # microvoxel edits per second, at most (holding the button)
 const CHISEL_STAMINA := 6.0       # stamina per microvoxel carved out (outside Free Build): holding it down soon tires you
 const CHISEL_TIRED_PAUSE := 1.0   # seconds before trying again when too tired to carve

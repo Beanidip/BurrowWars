@@ -269,6 +269,121 @@ static func ghost_cheese(m: Match, cell: Vector3i, team := 0) -> PackedVector3Ar
 	return (res["lines"] as Array)[0]   # (a belt, a fan, a grabber, a hand, a wall spring: it rides the path)
 
 
+const CHAIN_HOPS := 6    # gizmos followed after the first, at most
+const NO_CELL := Vector3i(-1, -1, -1)
+
+
+static func chain(m: Match, cell: Vector3i, block: int, team := 0) -> Dictionary:
+	## A whole contraption, from the gizmo `block` would be in `cell` (built or
+	## not: like preview(), it goes into the world data for this call only):
+	## a cheese's run out of it, then on through each gizmo it lands or rolls
+	## on (a belt, spring, launcher, fan, elbow, or a grabber or hand whose
+	## catch zone it comes to rest in), up to CHAIN_HOPS of them. Returns
+	## {"lines": [each LATER gizmo's run, and any drop between, ...],
+	## "home": the team whose base it gets into (-1: none), "hops": gizmos
+	## followed after the first, "end": where it stops (Vector3, or null)}.
+	var out := {"lines": [], "home": -1, "hops": 0, "end": null}
+	if not VoxelWorld.in_bounds(cell) or not is_mover(block):
+		return out
+	var i := cell.x + VoxelWorld.SX * (cell.z + VoxelWorld.SZ * cell.y)
+	var old := m.world.data[i]
+	m.world.data[i] = block
+	var seen := {cell: true}
+	var run := _chain_run(m, cell, team)
+	var lines: Array = []
+	var hops := 0
+	while not run.is_empty():
+		var last := run[run.size() - 1]
+		var home := home_of(m, run)
+		if home < 0 and not m.world.solid_point(last - Vector3(0, 0.2, 0)):
+			# it leaves the gizmo in the air (a fan's stream, an arm's drop): it falls
+			var fall := cheese_line(m, last, Vector3.ZERO)
+			if fall.size() >= 2:
+				lines.append(fall)
+				last = fall[fall.size() - 1]
+				home = home_of(m, fall)
+		out["end"] = last
+		if home >= 0:
+			out["home"] = home
+			break
+		if hops >= CHAIN_HOPS:
+			break
+		var nxt := _gizmo_under(m, last, seen)
+		if nxt == NO_CELL:
+			break
+		seen[nxt] = true
+		hops += 1
+		run = _chain_run(m, nxt, team)
+		if run.size() >= 2:
+			lines.append(run)
+	m.world.data[i] = old
+	out["lines"] = lines
+	out["hops"] = hops
+	return out
+
+
+static func _chain_run(m: Match, cell: Vector3i, team: int) -> PackedVector3Array:
+	## A cheese's run out of the gizmo in `cell`, for chain(): ghost_cheese,
+	## except that off a belt line it rolls on the way cheese does (Pickup.coast:
+	## about 1.3 blocks at a belt's speed, so across a one-block gap), not the
+	## way a rat would, and drops off an edge it rolls over.
+	var id := m.world.get_cell(cell)
+	if not Blocks.is_conveyor(id):
+		return ghost_cheese(m, cell, team)
+	var line := m.belt_line(cell, BELT_MOST)
+	var pts := PackedVector3Array()
+	for c: Vector3i in line:
+		pts.append(Vector3(c) + Vector3(0.5, Blocks.BELT_H + 0.05, 0.5))
+	if line.is_empty():
+		return pts
+	var last: Vector3i = line[line.size() - 1]
+	var d := Blocks.conveyor_dir(m.world.get_cell(last))
+	var p := pts[pts.size() - 1]
+	var rolled := 0.0
+	var reach := 0.5 + coast_len(Config.CONVEYOR_SPEED)
+	while rolled < reach:
+		var np := p + d * 0.1
+		if m.world.solid_point(np + Vector3(0, 0.1, 0)):
+			break   # (a wall: it stops against it)
+		p = np
+		rolled += 0.1
+		if not m.world.solid_point(p - Vector3(0, 0.3, 0)):
+			pts.append(p)
+			pts.append_array(cheese_line(m, p, d * Config.CONVEYOR_SPEED * 0.5))   # (over an edge: it falls)
+			return pts
+	pts.append(p)
+	return pts
+
+
+static func home_of(m: Match, run: PackedVector3Array) -> int:
+	## The team whose base a cheese on this run gets into (it banks there), or -1.
+	for p: Vector3 in run:
+		for t in ([0] if m.menagerie.on else [0, 1]):
+			if MapGenerator.base_zone(t).grow(0.01).has_point(p):
+				return t
+	return -1
+
+
+static func _gizmo_under(m: Match, p: Vector3, seen: Dictionary) -> Vector3i:
+	## The next gizmo a cheese resting at `p` meets: one in its own cell (a
+	## belt, an elbow) or under it (a spring, a launcher), else a grabber or
+	## sticky hand whose catch zone holds it. NO_CELL for none.
+	var c := Vector3i((p + Vector3(0, 0.05, 0)).floor())
+	for q: Vector3i in [c, c + Vector3i.DOWN]:
+		if VoxelWorld.in_bounds(q) and not seen.has(q) and is_mover(m.world.get_cell(q)):
+			return q
+	for dy in range(-1, 2):
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				var q := c + Vector3i(dx, dy, dz)
+				if seen.has(q) or not VoxelWorld.in_bounds(q):
+					continue
+				var id := m.world.get_cell(q)
+				if (Blocks.is_grabber(id) or Blocks.is_hand(id)) and RubeSystem.zone_box(q, Blocks.rube_dir(id)).has_point(p):
+					return q
+	return NO_CELL
+
+
 static func ghost_cheese_preview(m: Match, cell: Vector3i, block: int, team := 0) -> PackedVector3Array:
 	## ghost_cheese as if `block` were in `cell` (the pinned ghost isn't built).
 	if not VoxelWorld.in_bounds(cell) or not is_mover(block):

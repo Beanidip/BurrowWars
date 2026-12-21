@@ -3,6 +3,35 @@
 Short notes for the next session. The full guide is `docs/DEV_GUIDE.md`; house rules are in
 `CLAUDE.md`; `docs/NEXT_SESSION.md` is older and partly stale.
 
+## 2026-12-21: building made easier on `a3-sauce`
+
+All nine fixes from the review "BurrowWars: making building easier" (a Claude Doc), greenlit by the
+developer. Details and file names are in `CHANGELOG.md`; no wire change (`Net.PROTOCOL` 40).
+
+1. On a floor a gizmo faces the way you look (`PlayerController.look_facing`); C turns the ghost at
+   your aim (`turn_hover`). Controller: turn by looking (Y stays the ping).
+2. Placed gizmos' paths show while a moving gizmo is in hand (`GizmoArcView.building`).
+3. The card says why a red ghost can't go (`gizmo_why`).
+4. Left click on a placed gizmo hits it with a moving gizmo in hand (`aims_gizmo`): yours come back.
+5. Hold place with a Conveyor and sweep to lay a line (`_lay_belt`, `Config.HOLD_BELT_EVERY`).
+6. Belts, Elbows and Pinwheels may lie in the ring beside a base (`Match.can_place_at`).
+7. The gizmo in hand, or pinned, traces the whole contraption in gold (`GizmoArcs.chain`).
+8. Learn to Play: a backwards belt under the Moon Cheese gets a note on taking it back and turning it,
+   and is turned for you after about 20 s (`TutorialGuide.wrong_way`, `WRONG_POLLS`).
+9. Builder kit: three conveyors.
+
+### Playtest by hand
+
+- Aim at the near half of a floor square with a belt: it still runs the way you look. Press C: it turns.
+- Hold right mouse with belts and sweep the view along the floor toward base: a line.
+- Lay a belt the wrong way, left click it: it comes back.
+- Aim a gizmo into your base: the card says "Bases are protected" before you click.
+- Run a belt line right up to your base edge: cheese on it banks itself, and the card says the line
+  gets cheese home.
+- With a belt in hand near placed springs, the springs' chalk shows without pressing R.
+- Learn to Play's last step: lay the belt backwards on purpose and follow the note.
+- Watch for hitches when the aim rests on a long contraption (the gold trace is worked out then).
+
 ## 2026-12-20: audit fixes 1 to 5 on `a3-sauce`
 
 `a3-sauce` (2.5.0, `Net.PROTOCOL` 40) is the newest branch: `main` plus every finished branch, merged

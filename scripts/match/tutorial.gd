@@ -35,7 +35,7 @@ const HELP := {
 	"bonk": "Get right up close: a Bonk only reaches a couple of blocks.",
 	"cheese": "Follow the marker and dig straight down onto it.",
 	"home": "Follow the Home marker.",
-	"express": "The Conveyor goes on the bare spot right at the end of the belt, under the Moon Cheese.",
+	"express": "The Conveyor goes on the bare spot right at the end of the belt, under the Moon Cheese. Face your base as you lay it.",
 }
 ## Where a saved step starts again: one that needs what an earlier one set up
 ## (a Spring bought, a cheese in paw) goes back to where that happens.
@@ -65,6 +65,11 @@ var _text: Label
 var _done := false
 var _step_t := 0.0             # seconds on this step (REHINT_AFTER)
 var _dropped: Match.Pickup     # a cheese dropped on the way home: the cheese step points at it
+var _wrong_polls := 0          # polls (5 a second) a belt has lain under the Moon Cheese running away from home
+## A belt laid the wrong way under the Moon Cheese: the note says how to take
+## it back and lay it again; after this many polls (about 20 s) the tutorial
+## turns it for you, so nobody is stuck.
+const WRONG_POLLS := 100
 
 
 func setup() -> void:
@@ -141,6 +146,12 @@ func moon_cell() -> Vector3i:
 	return s + (s - belt[0]).sign() if belt.size() > 1 else s + Vector3i(1, 0, 0)
 
 
+func wrong_way() -> bool:
+	## A belt under the Moon Cheese that doesn't run toward the base.
+	var here := m.world.get_cell(moon_cell()) if not belt.is_empty() else Blocks.AIR
+	return Blocks.is_conveyor(here) and here != belt_id()
+
+
 func belt_id() -> int:
 	## The starter belt's block (all of it runs toward the base).
 	return m.world.get_cell(belt[0]) if not belt.is_empty() else Blocks.CONV_XN
@@ -211,8 +222,13 @@ func text_for(i: int) -> String:
 		"express":
 			if express_cheese != null and express_cheese.express:
 				return "Cheese Express! Gizmos carry it home on their own: it glows gold, and banks for bonus scrap. Chain more gizmos for a bigger bonus."
+			if wrong_way():
+				if Inputs.using_pad:
+					return "That belt runs away from home. Hit it with %s to take it back, then face your base and lay it again: a belt runs the way you look." % k.call("dig")
+				return "That belt runs away from home. Hit it with %s to take it back, then face your base and lay it again: a belt runs the way you look, and %s turns it before you lay it." % [
+					k.call("dig"), k.call("tool_config")]
 			var four: String = "%s / %s to pocket 4" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_4"))
-			return "A Moon Cheese landed by the end of the conveyor belt (marked). It's too hot for paws: only gizmos move it. Here's a free Conveyor: press %s, aim at the ground under the Moon Cheese and press %s to lay it. The belt does the rest." % [
+			return "A Moon Cheese landed by the end of the conveyor belt (marked). It's too hot for paws: only gizmos move it. Here's a free Conveyor: press %s, face your base, aim at the ground under the Moon Cheese and press %s to lay it. A belt runs the way you look; the see-through one shows it first." % [
 				four, k.call("place")]
 	return ""
 
@@ -337,9 +353,18 @@ func poll() -> void:
 				ok = true   # (the Moon Cheese banked: by gizmo, the only way it can)
 			else:
 				var gap := moon_cell()
-				var here := m.world.get_cell(gap)
-				if Blocks.is_conveyor(here) and here != belt_id():
-					m.world.set_block(gap, belt_id())   # (laid facing the wrong way: turn it toward the base)
+				if wrong_way():
+					# laid running away from home: the note says how to take it back and
+					# lay it again; after a while the tutorial turns it for you
+					_wrong_polls += 1
+					if _wrong_polls >= WRONG_POLLS:
+						m.world.set_block(gap, belt_id())
+				if _wrong_polls > 0 and not wrong_way():
+					# put right (taken back, laid again or turned): the Moon Cheese the
+					# wrong belt carried off lands on the spot again
+					_wrong_polls = 0
+					if express_cheese != null and Vector2(express_cheese.pos.x - gap.x - 0.5, express_cheese.pos.z - gap.z - 0.5).length() > 0.6:
+						_spawn_express_cheese()
 				if express_cheese == null or not m.pickups.has(express_cheese) \
 						or express_cheese.pos.distance_to(Vector3(gap) + Vector3(0.5, 0.5, 0.5)) > float(BELT_LEN) + 6.0:
 					express_cheese = null

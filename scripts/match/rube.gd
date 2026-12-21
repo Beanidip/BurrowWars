@@ -66,7 +66,8 @@ func _init(match_: Match) -> void:
 
 static func facing(kind: String, aim: Dictionary, edge: Vector3, look: Vector3) -> Vector3:
 	## Which way a gizmo placed at this aim will face: out from a wall; on a
-	## floor or under a ceiling, toward the bright edge of the square (as
+	## floor or under a ceiling, toward the bright edge of the square (on a
+	## floor the client makes that the way you look, C turned: as
 	## conveyors do); and a fan aimed at the middle of a floor square blows
 	## straight up. The preview, the context card and the server all ask here.
 	var n := Vector3(Vector3i(aim.get("normal", Vector3i.UP)))

@@ -1962,7 +1962,10 @@ func can_place_at(rat: Rat, cell: Vector3i, block: int, reach := -1.0, replace :
 	var cur := world.get_cell(cell)
 	if not replace and cur != Blocks.AIR and cur != Blocks.WATER and cur != Blocks.LAVA:
 		return "Space is occupied"
-	if MapGenerator.in_any_base(cell, 0.5):
+	# (the ring of cells round a base is protected too, so nobody walls one
+	# shut; a belt, Elbow or Pinwheel lies flat and walls nothing, so it may
+	# go right up to the edge and hand its cheese straight in)
+	if MapGenerator.in_any_base(cell, 0.0 if Blocks.is_strip(block) else 0.5):
 		return "Bases are protected"
 	if replace:
 		return ""

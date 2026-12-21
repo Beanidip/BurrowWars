@@ -91,6 +91,11 @@ var blueprint: Blueprint
 var paste_error := ""
 
 var edge_dir := Vector3.ZERO   # world direction of the bright edge of the target square
+## Gizmos that point a way (belts, launchers, arms, fans, elbows): on a floor
+## they face the way you look, turned `hover_turn` quarter turns by C.
+const TURNS := ["conveyor", "aspring", "fan", "grabber", "stickyhand", "catapult", "longhand", "elbow", "pinwheel"]
+var hover_turn := 0            # C presses on the ghost at your aim (quarter turns, clockwise from above)
+var _turn_for := ""            # the gizmo hover_turn belongs to (another item in hand resets it)
 ## The pinned ghost gizmo (left click with a mover gizmo in hand): client-side
 ## only, nothing is placed until right click. {"gadget", "cell", "facing",
 ## "block", "incoming" (the last stretch of a path it snapped onto, or empty)}.
@@ -376,6 +381,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_secondary_release()
 	elif event.is_action_pressed("tool_config") and pin_turnable():
 		turn_pin()
+	elif event.is_action_pressed("tool_config") and not pad and hover_turnable():
+		turn_hover()   # (C: the ghost at your aim turns a quarter; on a controller Y stays the ping)
 	elif event.is_action_pressed("tool_config") and not (pad and not tool_settings_in_hand()):
 		config_requested.emit()   # (on a controller Y is also the ping: it's the settings only with paint or the pantograph out)
 	elif event.is_action_pressed("quick_ability_2"):
@@ -1180,11 +1187,20 @@ func place_hint() -> String:
 		"gadgets":
 			var it := current()
 			if not has_entry(it):
+				if not m.can_shop(rat):
+					return "None left - buy more at your base"
 				return "None left - buy more (%s)" % Inputs.key_name("workshop")
 			if it == "teleporter" and m.tele_next(rat) == "":
 				return "Both pads are out"
 			if it == "zipline":
 				return zip_hint()
+			if pin.is_empty() and it == rat.equipped:
+				# the hover ghost is red: say why now, not after the click
+				var c := _place_candidate(true, false)
+				if not c.is_empty():
+					var why := gizmo_why(c)
+					if why != "":
+						return why
 			return "%s  %s %s" % [key, trigger_verbs()[1], short_name(it)]
 		"sandbox":
 			return "%s  %s %s" % [key, Sandbox.verb(sandbox_pick), short_name(current())]
@@ -1237,7 +1253,7 @@ func _lmb_digs() -> bool:
 	if cat == "abilities" or it == "pumpgun":
 		return false
 	if pin_hand():
-		return _foe_ahead()   # (left click pins a ghost; it still bonks a rat in your face)
+		return _foe_ahead() or aims_gizmo()   # (left click pins a ghost; it still bonks a rat in your face, and hits a placed gizmo: yours come back)
 	if it == "wrench":
 		return not _machine_ahead(Config.MM_WRENCH_REACH + 0.4)
 	return true
@@ -1246,7 +1262,7 @@ func _lmb_digs() -> bool:
 func _primary_press() -> void:
 	## Left click (RT): the item's own left-hand action, if it has one (digging is held, below).
 	var it := current()
-	if pin_hand() and not _foe_ahead():
+	if pin_hand() and not _foe_ahead() and not aims_gizmo():
 		_pin_press()
 	elif tool == Tool.PANTOGRAPH:
 		_pantograph_click()
@@ -1646,6 +1662,8 @@ func hold_repeat_kind(action: String) -> String:
 		Tool.DIG:
 			if cat == "blocks" or (cat == "sandbox" and Sandbox.repeats(sandbox_pick)):
 				return "place"
+			if cat == "gadgets" and it == "conveyor" and it == rat.equipped and pin.is_empty():
+				return "belt"   # (hold and sweep the view along the floor: a belt line)
 			if cat == "equipment" and it == "wrench" and m.menagerie.live():
 				return "fix"
 		Tool.CHISEL:
@@ -1663,6 +1681,8 @@ func hold_repeat_every(kind: String) -> float:
 			return Config.MM_WRENCH_CD + 0.02
 		"chisel":
 			return 1.0 / Config.CHISEL_RATE
+		"belt":
+			return Config.HOLD_BELT_EVERY
 	return Config.HOLD_PLACE_EVERY
 
 
@@ -1681,6 +1701,10 @@ func _hold_repeat(dt: float) -> void:
 			_next[action] = Config.HOLD_REPEAT_DELAY   # (the press itself acted; repeats start after a short hold)
 			if action == "dig":
 				_said = false
+			else:
+				_laid.clear()
+				if not aim.is_empty() and kind == "belt":
+					_laid[Vector3i(aim["cell"]) + Vector3i(aim["normal"])] = true   # (the press laid this one)
 			continue
 		if kind == "" or _said or float(_held[action]) < float(_next[action]):
 			continue
@@ -1688,12 +1712,31 @@ func _hold_repeat(dt: float) -> void:
 		_saying = true
 		if action == "dig":
 			_primary_press()
+		elif kind == "belt":
+			_lay_belt()
 		else:
 			_secondary()
 		_saying = false
 
 
 var _saying := false   # (inside a repeat: a message stops the repeating)
+var _laid: Dictionary = {}   # hold-to-lay: cells this hold already sent a belt to (online, the world shows it a moment later)
+
+
+func _lay_belt() -> void:
+	## Hold place with a Conveyor in hand: one more belt wherever the crosshair
+	## is on open floor, facing the way you look, so sweeping the view along
+	## the ground lays a line (each new belt joins the one before it:
+	## Match.snap_conveyor). Belts already there, walls and cells this hold
+	## has done are skipped without a word; running out stops it.
+	if not has_entry("conveyor"):
+		_say("Out of Conveyors")
+		return
+	var c := _place_candidate(true, false)
+	if c.is_empty() or _laid.has(Vector3i(c["cell"])) or gizmo_why(c) != "":
+		return
+	_laid[Vector3i(c["cell"])] = true
+	_say(m.try_use_equipped(rat, aim, forward(), false, edge_dir))
 
 
 func bell_ahead() -> bool:
@@ -1889,6 +1932,7 @@ func _update_tool_visuals() -> void:
 	RubeView.aim_preview = {}
 	GizmoArcView.preview = {}
 	GizmoArcView.hover = {}
+	GizmoArcView.building = not ui_open and pin_hand()   # (the paths of the gizmos round you show while you build)
 	_highlight.visible = false
 	_select_box.visible = false
 	_use_box.visible = false
@@ -1950,6 +1994,17 @@ func _update_tool_visuals() -> void:
 		strong = 0 if local.x >= 0.0 else 1
 	else:
 		strong = 2 if local.y >= 0.0 else 3
+	if n.y > 0.5 and tool == Tool.DIG and cat == "gadgets":
+		# a gizmo laid on a floor faces the way you look (C turns it), not the
+		# part of the square the crosshair happens to be on: the bright edge
+		# shows that way
+		var want := look_facing()
+		var best := -2.0
+		for i in 4:
+			var d: Vector3 = _highlight.transform.basis * [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN][i]
+			if d.normalized().dot(want) > best:
+				best = d.normalized().dot(want)
+				strong = i
 	for i in 4:
 		_edges[i].material_override = _edge_strong if i == strong else _edge_weak
 	var world_dir: Vector3 = _highlight.transform.basis * [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN][strong]
@@ -1959,10 +2014,13 @@ func _update_tool_visuals() -> void:
 	_hover_ghost()
 	if tool == Tool.DIG and GizmoArcs.has_preview(rat.equipped):
 		_preview_path()
+	var turn_tip := _turn_tip() if n.y > 0.5 else ""
 	if tool == Tool.DIG and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
-		tool_text = "Conveyor will run toward the bright edge   [%s]" % Inputs.key_name("place")
+		tool_text = "Conveyor will run the way you look%s   [%s]" % [turn_tip, Inputs.key_name("place")]
 	elif tool == Tool.DIG and rat.equipped == "aspring" and edge_dir != Vector3.ZERO:
-		tool_text = "Angle Spring will launch toward the bright edge   [%s]" % Inputs.key_name("place")
+		tool_text = "Angle Spring will launch the way you look%s   [%s]" % [turn_tip, Inputs.key_name("place")]
+	elif tool == Tool.DIG and rat.equipped == "elbow" and edge_dir != Vector3.ZERO:
+		tool_text = "Elbow will send cheese the way you look%s   [%s]" % [turn_tip, Inputs.key_name("place")]
 	elif tool == Tool.DIG and rat.equipped == "tape":
 		var tt := m.tape_team(Vector3i(aim["cell"]))
 		if m.reinforced.has(Vector3i(aim["cell"])):
@@ -1977,18 +2035,41 @@ func _update_tool_visuals() -> void:
 		# a Desk Fan, Scissor Grabber or Sticky Hand: show what it would do from here
 		var face := RubeSystem.facing(rat.equipped, aim, edge_dir, forward())
 		RubeView.aim_preview = {"kind": rat.equipped, "cell": Vector3i(aim["cell"]) + Vector3i(aim["normal"]), "dir": Vector3i(face)}
-		var way := "straight up" if face.y > 0.5 else ("out from the wall" if absf(n.y) < 0.5 else "toward the bright edge")
+		var way := "straight up" if face.y > 0.5 else ("out from the wall" if absf(n.y) < 0.5 else "the way you look")
+		var t := turn_tip if face.y < 0.5 else ""
 		match rat.equipped:
 			"fan":
-				tool_text = "Fan will blow %s%s   [%s]" % [way, "  (aim at the middle to blow up)" if n.y > 0.5 and face.y < 0.5 else "", Inputs.key_name("place")]
+				tool_text = "Fan will blow %s%s%s   [%s]" % [way, "  (aim at the middle to blow up)" if n.y > 0.5 and face.y < 0.5 else "", t, Inputs.key_name("place")]
 			"grabber":
-				tool_text = "Grabber will reach %s and drop cheese behind it   [%s]" % [way, Inputs.key_name("place")]
+				tool_text = "Grabber will reach %s and drop cheese behind it%s   [%s]" % [way, t, Inputs.key_name("place")]
 			"catapult":
-				tool_text = "Catapult will throw high toward the bright edge   [%s]" % Inputs.key_name("place")
+				tool_text = "Catapult will throw high %s%s   [%s]" % [way, t, Inputs.key_name("place")]
 			"longhand":
-				tool_text = "Long Sticky Hand will set things down %s   [%s]" % [way, Inputs.key_name("place")]
+				tool_text = "Long Sticky Hand will set things down %s%s   [%s]" % [way, t, Inputs.key_name("place")]
 			_:
-				tool_text = "Sticky Hand will strike %s   [%s]" % [way, Inputs.key_name("place")]
+				tool_text = "Sticky Hand will strike %s%s   [%s]" % [way, t, Inputs.key_name("place")]
+	if pin_hand() and aims_gizmo():
+		# (online a client only knows whose some gizmos are: then it can't say which)
+		var whose := m.tape_team(Vector3i(aim["cell"]))
+		var verb := "Take it back" if whose == rat.team else ("Hit this gizmo" if whose >= 0 else "Hit it (yours come back)")
+		tool_text = "%s %s" % [_k("dig"), verb]
+	elif pin_hand() and GizmoArcView.chain_home == rat.team and rat.team >= 0:
+		tool_text += "   -   this line gets cheese home!"
+
+
+func _turn_tip() -> String:
+	## "[C] turn" while C would turn the ghost at your aim (keyboard only: on a
+	## controller Y is the ping, and you turn by looking).
+	if Inputs.using_pad or not hover_turnable():
+		return ""
+	return "   %s turn" % _k("tool_config")
+
+
+func aims_gizmo() -> bool:
+	## The crosshair is on a placed gizmo (a spring, belt, launcher, arm, pin
+	## or printer pad). With a moving gizmo in hand, left click hits it rather
+	## than pinning a ghost: your own team's comes back to you in a hit or two.
+	return not aim.is_empty() and Blocks.tapeable(m.world.get_cell(Vector3i(aim["cell"])))
 
 
 func _preview_path() -> void:
@@ -2002,7 +2083,8 @@ func _preview_path() -> void:
 func _hover_ghost() -> void:
 	## The gizmo in hand, see-through, in the cell a right click would fill
 	## and turned the way it would face: swing the crosshair round the edges
-	## of a block and it turns with the bright edge. Red when it can't go there.
+	## of a block and it turns with the bright edge (on a floor: the way you
+	## look, C turns it). Red when it can't go there.
 	if tool != Tool.DIG or cat != "gadgets" or current() != rat.equipped:
 		return
 	var c := _place_candidate(true, false)
@@ -2012,16 +2094,39 @@ func _hover_ghost() -> void:
 	var cell: Vector3i = c["cell"]
 	var block := int(c["block"])
 	var into := bool(c.get("into_gate", false))
-	var ok := m.can_place_at(rat, cell, block, 14.0 if c.has("stack") else -1.0, into) == ""
-	if ok and RubeSystem.KINDS.has(g) and g != "fan":
-		# a grabber with nowhere to drop, a sticky hand under a ceiling: it would catch nothing
-		var dir := Vector3i(Vector3(c["facing"]))
-		var drop := RubeSystem.drop_cell(m.world, cell, dir) if g == "grabber" else cell
-		ok = not (drop == RubeSystem.NONE or (g == "stickyhand" and RubeSystem.walled(m.world, cell + Vector3i.UP)))
+	var ok := gizmo_why(c) == ""
 	var lift := 1.0 - Blocks.BELT_H - 0.05 if into and g == "conveyor" else 0.0
 	# (a siege machine faces the way you look when you build it; a bulldozer a grid side: SiegeSystem)
 	var face := snappedf(yaw, PI / 2.0) if block == Blocks.DOZER else yaw
 	GizmoArcView.hover = {"cell": cell, "block": block, "ok": ok, "lift": lift, "yaw": face}
+
+
+func gizmo_why(c: Dictionary) -> String:
+	## Why the gizmo in hand can't be built at this candidate (_place_candidate),
+	## in the words the server would use, or "" when it can. The hover ghost is
+	## red exactly when this says something, and the context card says it.
+	var g := rat.equipped
+	var cell: Vector3i = c["cell"]
+	var block := int(c["block"])
+	var into := bool(c.get("into_gate", false))
+	var why := m.can_place_at(rat, cell, block, 14.0 if c.has("stack") else -1.0, into)
+	if why != "":
+		return why
+	var below := Blocks.SOLID[m.world.get_cell(cell + Vector3i.DOWN)]
+	if block == Blocks.HIGHWAY and below == 0:
+		return "A highway needs a floor to lie on"
+	if (g == "elbow" or g == "pinwheel") and below == 0:
+		return "%s needs a floor to lie on" % ClassDefs.GADGET_NAME[g]
+	if Blocks.is_paperweight(block) and Blocks.SOLID[m.world.get_cell(cell + Vector3i.UP)] == 0:
+		return "A paperweight hangs from a ceiling: aim at the underside of a block"
+	if RubeSystem.KINDS.has(g) and g != "fan":
+		# a grabber with nowhere to drop, a sticky hand under a ceiling: it would catch nothing
+		var dir := Vector3i(Vector3(c["facing"]))
+		if g == "grabber" and RubeSystem.drop_cell(m.world, cell, dir) == RubeSystem.NONE:
+			return "No room behind it to drop cheese"
+		if g == "stickyhand" and RubeSystem.walled(m.world, cell + Vector3i.UP):
+			return "A ceiling right above: it would catch nothing"
+	return ""
 
 
 func _place_candidate(gate_ok := true, movers_only := true) -> Dictionary:
@@ -2100,6 +2205,34 @@ func pin_turnable() -> bool:
 
 func clear_pin() -> void:
 	pin = {}
+
+
+func hover_turnable() -> bool:
+	## C turns the ghost at your aim: a gizmo that points a way, in hand, nothing pinned.
+	return pin.is_empty() and tool == Tool.DIG and cat == "gadgets" and current() == rat.equipped \
+		and TURNS.has(rat.equipped)
+
+
+func turn_hover() -> void:
+	## A quarter turn (clockwise from above) on the way you look, kept until
+	## another item is in hand.
+	if _turn_for != rat.equipped:
+		_turn_for = rat.equipped
+		hover_turn = 0
+	hover_turn = (hover_turn + 1) % 4
+	Sfx.play("tick", -4.0)
+
+
+func look_facing() -> Vector3:
+	## The way a gizmo laid on a floor faces: where you look, snapped to the
+	## nearest of the four sides, then turned by C (hover_turn).
+	if _turn_for != rat.equipped:
+		_turn_for = rat.equipped
+		hover_turn = 0
+	var f := _axis(Vector3(-sin(yaw), 0, -cos(yaw)))
+	for i in hover_turn:
+		f = Vector3(-f.z, 0, f.x)
+	return f
 
 
 func _foe_ahead() -> bool:
@@ -2182,6 +2315,8 @@ func _pin_text() -> String:
 	var s := "%s %s   %s Move / unpin" % [_k("place"), "Too far: walk closer" if far else "Confirm & place ghost", _k("dig")]
 	if pin_turnable():
 		s += "   %s Rotate" % _k("tool_config")
+	if GizmoArcView.chain_home == rat.team and rat.team >= 0:
+		s += "   -   this line gets cheese home!"
 	return s
 
 

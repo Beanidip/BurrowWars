@@ -39,7 +39,7 @@ const FAST: Array[String] = [
 	# the replay log and the highlight reel
 	"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks",
 	# the 12-20 audit fixes
-	"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast",
+	"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 ]
 
 var _fails := 0
@@ -67,7 +67,7 @@ func _ready() -> void:
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
 		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
 		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_determinism", "replay_screens", "papercraft_air_and_flowers",
-		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast",
+		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -5902,7 +5902,12 @@ func test_tutorial() -> void:
 	var away := Vector3(guide.moon_cell() - guide.belt[0]).sign()
 	check(rube_place(m, me, "conveyor", gap - Vector3i(0, 1, 0), away) == "" and Blocks.is_conveyor(m.world.get_cell(gap)), "lay the Conveyor under it")
 	guide.poll()
-	check(m.world.get_cell(gap) == guide.belt_id(), "laid the wrong way round, it's turned toward the base")
+	check(guide.wrong_way() and m.world.get_cell(gap) != guide.belt_id() and guide.text_for(9).contains("away from home")
+		and guide.text_for(9).contains(Inputs.key_name("dig")), "laid running away from home: the note says how to take it back and lay it again")
+	for i in TutorialGuide.WRONG_POLLS:
+		guide.poll()
+	check(m.world.get_cell(gap) == guide.belt_id() and not guide.wrong_way(), "left a while, it's turned toward the base for you")
+	moon = guide.express_cheese
 	me.position = MapGenerator.approach_point(0) + Vector3(6, 0, 6)   # (out of the way)
 	var rode := false
 	for i in 600:
@@ -16789,16 +16794,34 @@ func test_hover_ghost() -> void:
 		ctl.aim = {"cell": floor_cell, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(floor_cell) + at}
 		ctl._update_tool_visuals()
 	check(take.call("aspring"), "an Angle Spring in hand")
+	ctl.yaw = -PI / 2.0   # (looking +X)
 	look.call(Vector3(0.85, 1.0, 0.5))
 	var h: Dictionary = GizmoArcView.hover
 	check(not h.is_empty() and Vector3i(h["cell"]) == ARENA and int(h["block"]) == Blocks.ASPRING_XP and bool(h["ok"]),
-		"aiming near the +X edge: a ghost Angle Spring in the cell above, facing +X")
-	look.call(Vector3(0.5, 1.0, 0.85))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZP, "swing to the +Z edge and it turns to +Z")
+		"looking +X: a ghost Angle Spring in the cell above, facing +X")
 	look.call(Vector3(0.15, 1.0, 0.5))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XN, "the -X edge: -X")
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XP and ctl.edge_dir.is_equal_approx(Vector3(1, 0, 0)),
+		"on a floor it faces the way you look, wherever the crosshair is on the square (and the bright edge shows that way)")
+	ctl.yaw = PI   # (looking +Z)
 	look.call(Vector3(0.5, 1.0, 0.15))
-	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZN, "the -Z edge: -Z")
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZP, "look +Z and it turns to +Z")
+	ctl.yaw = 0.0   # (looking -Z)
+	look.call(Vector3(0.5, 1.0, 0.85))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZN, "look -Z: -Z")
+	check(ctl.hover_turnable() and ctl._turn_tip() != "", "C turns the ghost at the aim (the card says so)")
+	ctl.turn_hover()
+	look.call(Vector3(0.5, 1.0, 0.85))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XP, "one C: a quarter turn clockwise from above (-Z to +X)")
+	ctl.turn_hover()
+	look.call(Vector3(0.5, 1.0, 0.85))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZP, "another: +Z")
+	ctl.turn_hover()
+	ctl.turn_hover()
+	look.call(Vector3(0.5, 1.0, 0.85))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_ZN, "four turns: back to the way you look")
+	ctl.yaw = PI / 2.0   # (looking -X)
+	look.call(Vector3(0.5, 1.0, 0.15))
+	check(int(GizmoArcView.hover["block"]) == Blocks.ASPRING_XN, "-X")
 	check(m.world.get_cell(ARENA) == Blocks.AIR and int(r.gadgets["aspring"]) == 3, "looking builds nothing and spends nothing")
 	# the view draws the gizmo's own model there, not a block-sized box
 	view._process(0.016)
@@ -16811,10 +16834,12 @@ func test_hover_ghost() -> void:
 	check(GizmoArcView.ghost_mesh(Blocks.ASPRING_XP).get_aabb() != GizmoArcView.ghost_mesh(Blocks.ASPRING_ZP).get_aabb()
 		or GizmoArcView.ghost_mesh(Blocks.ASPRING_XP) != GizmoArcView.ghost_mesh(Blocks.ASPRING_ZP), "each facing has its own turned model")
 	# a conveyor: a thin belt with an arrow, not a full block
+	ctl.turn_hover()   # (a turn on the Angle Spring...)
 	check(take.call("conveyor"), "a Conveyor in hand")
-	look.call(Vector3(0.85, 1.0, 0.5))
+	ctl.yaw = -PI / 2.0
+	look.call(Vector3(0.15, 1.0, 0.5))
 	check(Blocks.is_conveyor(int(GizmoArcView.hover["block"])) and Blocks.conveyor_dir(int(GizmoArcView.hover["block"])) == Vector3(1, 0, 0),
-		"a ghost belt running toward the bright edge")
+		"a ghost belt running the way you look (...is gone with another gizmo in hand)")
 	var belt := GizmoArcView.ghost_mesh(Blocks.CONV_XP).get_aabb()
 	check(belt.size.y < 0.4 and belt.size.x > 0.9, "the belt ghost is a thin strip (%.2f high)" % belt.size.y)
 	var bx := GizmoArcView.ghost_mesh(Blocks.CONV_XP).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
@@ -21145,4 +21170,153 @@ func test_belt_feeds_catapult() -> void:
 	check(caught and seen.has("clip_catch"), "the belt's cheese steps up and is caught (at %s)" % str(c.pos - Vector3(cell)))
 	check(seen.has("clip_snap") and up > Config.CLIP_UP * 0.8, "and thrown (up %.1f)" % up)
 	m.pickups.erase(c)
+	end(m)
+
+
+func test_building_ease() -> void:
+	## Building made easier (2026-12-21): with a moving gizmo in hand, left
+	## click on a placed gizmo hits it (yours comes back) instead of pinning;
+	## the context card says why a red ghost can't go before the click;
+	## holding place with a Conveyor lays a line as the view sweeps; a belt may
+	## lie in the ring beside a base and hand its cheese straight in; the paths
+	## of the gizmos round you show while you build; a whole contraption is
+	## traced to the base it reaches; the Builder starts with three belts.
+	var m := new_match()
+	flat_arena(m, ARENA, 12)
+	var r := arena_rat(m, 0, "digger", Vector3(-3, 0, 0))
+	r.gadgets["conveyor"] = 6
+	run(m, 0.3)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	ctl._auto_fill()
+	var view := GizmoArcView.new()
+	view.m = m
+	add_child(view)
+	ctl.pick_pocket(3)
+	for i in 40:
+		if ctl.current() == "conveyor":
+			break
+		ctl.flip(1)
+	check(ctl.current() == "conveyor" and ctl.pin_hand(), "a Conveyor in hand")
+	# left click: pins on open floor, hits a placed gizmo
+	var floor_cell := ARENA + Vector3i(0, -1, 0)
+	ctl.yaw = -PI / 2.0
+	ctl.aim = {"cell": floor_cell, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(floor_cell) + Vector3(0.5, 1.0, 0.5)}
+	check(not ctl.aims_gizmo() and not ctl._lmb_digs(), "on open floor, left click pins a ghost (it doesn't dig)")
+	var belt := ARENA + Vector3i(1, 0, 0)
+	check(m.try_place_gadget(r, belt, "conveyor", Vector3(1, 0, 0)) == "", "a belt laid")
+	ctl.aim = {"cell": belt, "normal": Vector3i.UP, "id": m.world.get_cell(belt), "point": Vector3(belt) + Vector3(0.5, 0.08, 0.5)}
+	check(ctl.aims_gizmo() and ctl._lmb_digs(), "aimed at a placed gizmo, left click hits it")
+	ctl._update_tool_visuals()
+	check(ctl.tool_text.contains("Take it back"), "and the card says yours comes back (%s)" % ctl.tool_text)
+	var had := int(r.gadgets["conveyor"])
+	for i in 4:
+		if m.world.get_cell(belt) == Blocks.AIR:
+			break
+		m.try_dig(r, belt)
+		run(m, 0.6)
+	check(m.world.get_cell(belt) == Blocks.AIR and int(r.gadgets["conveyor"]) == had + 1, "a hit or two takes your own belt back (%d)" % int(r.gadgets["conveyor"]))
+	# hold to lay: one belt each time the aim reaches open floor, facing the way you look
+	r.position = Vector3(ARENA) + Vector3(-1.5, 0, 3.5)
+	ctl._laid.clear()
+	for x in 3:
+		var f := ARENA + Vector3i(x, -1, 3)
+		ctl.aim = {"cell": f, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(f) + Vector3(0.3, 1.0, 0.7)}
+		ctl._update_tool_visuals()
+		ctl._lay_belt()
+		ctl._lay_belt()   # (the same cell again: skipped, nothing said)
+	var line_ok := true
+	for x in 3:
+		line_ok = line_ok and m.world.get_cell(ARENA + Vector3i(x, 0, 3)) == Blocks.CONV_XP
+	check(line_ok and int(r.gadgets["conveyor"]) == had + 1 - 3, "sweeping the aim lays a line of belts, all running the way you look")
+	check(ctl.hold_repeat_kind("place") == "belt" and ctl.hold_repeat_every("belt") < Config.HOLD_PLACE_EVERY, "holding place with a Conveyor repeats it")
+	# the paths of the placed gizmos round you show while a moving gizmo is in hand
+	Config.set_value("gizmo_paths", false)
+	ctl._update_tool_visuals()
+	check(GizmoArcView.building, "a moving gizmo in hand counts as building")
+	view._process(0.016)
+	check(view.showing() and not GizmoArcView.on() and view._was_on, "the placed paths show though the setting is off")
+	ctl.pick_pocket(0)
+	ctl._update_tool_visuals()
+	view._process(1.0)
+	check(not GizmoArcView.building and view.showing(), "put away, they stay a moment (no flicker while you flip)")
+	view._process(GizmoArcView.BUILD_LINGER)
+	check(not view.showing(), "then go")
+	# a red ghost: the card says why before the click
+	ctl.pick_pocket(3)
+	for i in 40:
+		if ctl.current() == "conveyor":
+			break
+		ctl.flip(1)
+	var z := MapGenerator.base_zone(0)
+	var inside := Vector3i(z.get_center())
+	inside.y = int(z.position.y)
+	m.world.set_block(inside, Blocks.AIR)
+	r.position = Vector3(inside) + Vector3(1.5, 0.0, 0.5)
+	ctl.aim = {"cell": inside + Vector3i.DOWN, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(inside) + Vector3(0.5, 0.0, 0.5)}
+	ctl._update_tool_visuals()
+	check(not bool(GizmoArcView.hover.get("ok", true)) and ctl.place_hint() == "Bases are protected",
+		"a red ghost: the card says why (%s)" % ctl.place_hint())
+	# the ring beside a base: a belt may lie there, a block may not
+	var y := int(z.position.y)
+	var zc := int(z.get_center().z)
+	var ring := Vector3i(int(z.position.x) - 1, y, zc)
+	for x in range(0, int(z.position.x) + 2):
+		for row: int in [zc, zc + 2]:
+			m.world.set_block(Vector3i(x, y - 1, row), Blocks.STONE)
+			for h in 3:
+				m.world.set_block(Vector3i(x, y + h, row), Blocks.AIR)
+	r.position = Vector3(ring) + Vector3(-1.5, 0, 4.5)
+	check(m.can_place_at(r, ring, Blocks.CONV_XP) == "", "a belt may lie in the ring of cells beside a base")
+	check(m.can_place_at(r, ring, Blocks.STONE) == "Bases are protected", "a block still may not (nobody walls a base shut)")
+	check(m.can_place_at(r, ring + Vector3i(1, 0, 0), Blocks.CONV_XP) == "Bases are protected", "and nothing goes inside the base")
+	# a belt line laid up to the base hands its cheese straight in
+	r.gadgets["conveyor"] = 10
+	r.position = Vector3(ring) + Vector3(-1.5, 0, 4.5)
+	for x in range(ring.x - 3, ring.x + 1):
+		var why := m.try_place_gadget(r, Vector3i(x, y, zc), "conveyor", Vector3(1, 0, 0))
+		check(why == "", "belt %d laid (%s)" % [x, why])
+	# the whole contraption, traced: a lone belt two blocks out, a one-block gap, then the line
+	var lone := Vector3i(ring.x - 5, y, zc + 2)
+	for x: int in [lone.x, lone.x + 2, lone.x + 3, lone.x + 4, lone.x + 5]:
+		check(m.try_place_gadget(r, Vector3i(x, y, zc + 2), "conveyor", Vector3(1, 0, 0)) == "", "a belt for the chain at %d" % x)
+	var chain := GizmoArcs.chain(m, lone, m.world.get_cell(lone), 0)
+	check(int(chain["home"]) == 0 and int(chain["hops"]) == 1 and (chain["lines"] as Array).size() >= 1,
+		"the chain: off the lone belt, across the gap onto the line, and into the base (home %d, hops %d)" % [int(chain["home"]), int(chain["hops"])])
+	var stub := GizmoArcs.chain(m, ARENA + Vector3i(0, 0, 3), m.world.get_cell(ARENA + Vector3i(0, 0, 3)), 0)
+	check(int(stub["home"]) == -1, "a line that ends in the open gets nowhere")
+	# the view works it out once the aim rests, and the card says the line gets home
+	GizmoArcView.preview = {"cell": lone, "block": m.world.get_cell(lone)}
+	var runs := view.chain_runs
+	view._process(0.016)
+	check(view.chain_runs == runs and GizmoArcView.chain_home == -1, "not straight away (the aim may be sweeping)")
+	view._process(GizmoArcView.CHAIN_WAIT + 0.05)
+	check(view.chain_runs == runs + 1 and GizmoArcView.chain_home == 0, "once it rests: this line gets cheese home")
+	GizmoArcView.preview = {}
+	view._process(0.016)
+	check(GizmoArcView.chain_home == -1, "nothing in hand: no claim")
+	# and it does: a cheese on the first belt of the ring line banks itself
+	r.position = Vector3(ring) + Vector3(-6.5, 0, 6.5)
+	var before := m.scores[0]
+	var c := m.spawn_pickup("cheese", Vector3(ring.x - 3, y, zc) + Vector3(0.5, 0.3, 0.5), Vector3.ZERO)
+	c.lock_t = 99.0
+	for i in 400:
+		m.step(DT)
+		if m.scores[0] > before:
+			break
+	check(m.scores[0] > before, "a cheese riding a belt line laid up to the base banks itself (at %s)" % str(c.pos))
+	# the Builder's kit: three belts
+	var b := m.spawn_rat(1, "scout", false)
+	b.set_class("builder", true)
+	check(int(b.gadgets.get("conveyor", 0)) == 3 and int(b.gadgets.get("gate", 0)) == 4, "a Builder starts with three belts (%s)" % b.gadgets)
+	GizmoArcView.hover = {}
+	GizmoArcView.preview = {}
+	GizmoArcView.building = false
+	RubeView.aim_preview = {}
+	remove_child(view)
+	view.free()
+	remove_child(ctl)
+	ctl.free()
 	end(m)
