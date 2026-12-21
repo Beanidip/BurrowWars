@@ -2196,12 +2196,17 @@ func _sync_spectate() -> void:
 		_spec_text.text = "FREE CAMERA  -  speed %d  -  [%s] back to your rat" % [int(ctl.spec.speed()), key]
 	else:
 		var r := ctl.spec.followed(m)
+		var who := r.display_name.to_upper() if r != null else "..."
+		var eyes := ctl.spec.mode == "eyes"
 		var next := "%s / %s" % [Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER)] if Inputs.using_pad else "Left / right click"
-		_spec_text.text = "WATCHING %s  -  %s: next rat  -  [%s] %s" % [r.display_name.to_upper() if r != null else "...",
-			next, key, "free camera" if ctl.can_free_cam() else "back"]
+		var swap := "[%s] %s" % [Inputs.button_name(JOY_BUTTON_RIGHT_STICK) if Inputs.using_pad else Inputs.key_name("camera_toggle"),
+			"shoulder" if eyes else "first person"]
+		_spec_text.text = "%s %s  -  %s: next rat  -  %s" % ["EYES OF" if eyes else "WATCHING", who, next, swap]
+		if eyes:   # (F6 from here: the free camera, or back to your rat)
+			_spec_text.text += "  -  [%s] %s" % [key, "free camera" if ctl.can_free_cam() else "back"]
 		if ctl.spec.auto:
 			var back := ("BACK IN %d s  -  " % ceili(_mm_down_t)) if _mm_down_t >= 0.0 else ""
-			_spec_text.text = "KNOCKED OUT - %sWATCHING %s  -  %s: next rat" % [back, r.display_name.to_upper() if r != null else "...", next]
+			_spec_text.text = "KNOCKED OUT - %s%s %s  -  %s: next rat  -  %s" % [back, "EYES OF" if eyes else "WATCHING", who, next, swap]
 	var sz := _spec_tag.get_combined_minimum_size()
 	_spec_tag.size = sz
 	_spec_tag.position = Vector2((_root.size.x - sz.x) * 0.5, 78.0)
@@ -2343,6 +2348,9 @@ func open_dialog(kind: String) -> void:
 		"invite":
 			v = UiKit.center_panel(_root, 640, 600)
 			SteamFriendsPanel.fill(v, self)
+		"spectate":
+			v = UiKit.center_panel(_root, 720, 420)
+			SpectatePanel.fill(v, self)
 		"pause":
 			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			_fill_pause(v)
@@ -3542,9 +3550,7 @@ func _fill_pause(v: VBoxContainer) -> void:
 			rat.flying = not rat.flying
 			close_dialog()
 			_say_note("Flight ON - Space up, Ctrl down" if rat.flying else "Flight off"), Vector2(170, 40)))
-	acts.add_child(UiKit.deeper(UiKit.button("Spectate", func() -> void:
-		close_dialog()
-		_say_note(ctl.cycle_spectate() if not ctl.spec.active() else ctl.spectate("")), Vector2(150, 40))))
+	acts.add_child(UiKit.deeper(UiKit.button("Spectate", open_dialog.bind("spectate"), Vector2(150, 40))))
 	if SteamLink.can_invite():
 		var inv := Icons.on_button(UiKit.deeper(UiKit.button("Invite friends", open_dialog.bind("invite"), Vector2(190, 40))), "squeaker")
 		inv.name = "InviteFriends"

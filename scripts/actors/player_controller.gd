@@ -116,7 +116,7 @@ var _dug_ms := 0
 var _punch := 0.0          # a TNT blast nearby: a 40 ms camera punch (docs/STYLE_GUIDE.md: heavy impacts)
 var comms: CommsInput              # Squeak Ping and emotes (taps, hold-for-wheel)
 var _adopt_view := false   # asked to operate a machine online: face where it faces once the host says we're on
-var spec := SpectatorCam.new()     # the spectator camera (F6): follow another rat, or fly freely
+var spec := SpectatorCam.new()     # the spectator camera (F6): follow another rat, look out of its eyes, or fly freely
 var _spec_hid: Node3D              # the followed rat's sprite, hidden while the camera is in its eyes
 
 
@@ -414,7 +414,8 @@ func can_free_cam() -> bool:
 
 
 func spectate(which: String) -> String:
-	## "" back to your rat, "follow" another rat, "free" fly. Returns what to say.
+	## "" back to your rat, "follow" another rat (over its shoulder), "eyes"
+	## (first person, out of its eyes), "free" fly. Returns what to say.
 	spec.auto = false
 	if which == "":
 		if spec.active():
@@ -424,11 +425,13 @@ func spectate(which: String) -> String:
 	if which == "free" and not can_free_cam():
 		return "Free camera is for offline games, the host and admins (online it would show you the whole map)."
 	cancel_holds()
-	if which == "follow":
-		if spec.step_target(m, rat, can_free_cam(), 1) == null:
+	if which == "follow" or which == "eyes":
+		var keep := spec.watching() and spec.followed(m) != null
+		if not keep and spec.step_target(m, rat, can_free_cam(), 1) == null:
 			return "Nobody to follow"
-		spec.mode = "follow"
-		return "Following %s" % spec.followed(m).display_name
+		spec.mode = which
+		spec.fresh_eyes()
+		return _watch_line(spec.followed(m))
 	spec.pos = cam.global_position if cam != null else rat.position + Vector3(0, 2, 0)
 	spec.mode = "free"
 	return "Free camera"
@@ -444,16 +447,37 @@ func follow(rat_id: int) -> String:
 	cancel_holds()
 	spec.auto = false
 	spec.target = rat_id
-	spec.mode = "follow"
-	return "Following %s" % r.display_name
+	if not spec.watching():
+		spec.mode = "follow"
+	spec.fresh_eyes()
+	return _watch_line(r)
+
+
+func _watch_line(r: Rat) -> String:
+	if r == null:
+		return "Nobody to follow"
+	return ("Eyes of %s" if spec.mode == "eyes" else "Following %s") % r.display_name
+
+
+func swap_watch_view() -> String:
+	## V (R3) while watching a rat: over its shoulder <-> out of its eyes.
+	## Keeps `spec.auto` (knocked out, you're still brought back by yourself).
+	if not spec.watching():
+		return ""
+	spec.mode = "follow" if spec.mode == "eyes" else "eyes"
+	spec.fresh_eyes()
+	return _watch_line(spec.followed(m))
 
 
 func cycle_spectate() -> String:
-	## F6: your rat -> follow -> free camera (if allowed) -> your rat.
+	## F6: your rat -> follow -> first person (its eyes) -> free camera (if
+	## allowed) -> your rat.
 	match spec.mode:
 		"":
 			return spectate("follow")
 		"follow":
+			return spectate("eyes")
+		"eyes":
 			return spectate("free") if can_free_cam() else spectate("")
 	return spectate("")
 
@@ -477,7 +501,10 @@ func _spectate_event(event: InputEvent) -> void:
 			spec.change_speed(-1)
 			say_ping("Camera speed %d" % int(spec.speed()))
 			return
-	if spec.mode == "follow":
+	if spec.watching() and event.is_action_pressed("camera_toggle"):
+		say_ping(swap_watch_view())
+		return
+	if spec.watching():
 		var step := 0
 		if event.is_action_pressed("dig") or event.is_action_pressed("pocket_next"):
 			step = 1
@@ -486,7 +513,7 @@ func _spectate_event(event: InputEvent) -> void:
 		if step != 0:
 			var r := spec.step_target(m, rat, can_free_cam(), step)
 			if r != null:
-				say_ping("Following %s" % r.display_name)
+				say_ping(_watch_line(r))
 
 
 func _auto_spectate() -> void:
@@ -526,6 +553,13 @@ func _spectate_camera(delta: float) -> void:
 		if r == null:
 			spec.mode = ""
 			return
+	if spec.mode == "eyes":
+		# first person: out of its eyes (its sprite hidden, or it fills the view)
+		_spec_show(r.sprite as Node3D)
+		cam.position = r.draw_pos() + Vector3(0, SpectatorCam.EYES_HEIGHT, 0)
+		var a := spec.eyes_angles(delta, r.yaw, pitch, yaw)
+		cam.rotation = Vector3(a.x, a.y, 0)
+		return
 	var pivot := r.draw_pos() + Vector3(0, 0.9, 0)
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	var back := (-fwd * cos(pitch) + Vector3(0, -sin(pitch), 0) + Vector3(0, 0.15, 0)).normalized()

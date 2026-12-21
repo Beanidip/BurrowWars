@@ -875,6 +875,24 @@ func _run() -> void:
 	check(not s.ctl.first_person, "V switches to third person")
 	await press("camera_toggle")
 	check(s.ctl.first_person, "and V again goes back to first person")
+	# Pause > Spectate: the card, then first person out of a teammate's eyes
+	s.hud.open_dialog("spectate")
+	await frames(2)
+	var eyes_b := s.hud._dialog.find_child("View_eyes", true, false) as Button
+	check(eyes_b != null and s.hud._dialog.find_child("View_follow", true, false) != null
+		and s.hud._dialog.find_child("View_free", true, false) != null, "Spectate card: shoulder, first person, free camera")
+	if eyes_b != null and not SpectatorCam.candidates(s.m, s.player, true).is_empty():
+		eyes_b.pressed.emit()
+		await frames(5)
+		check(s.ctl.spec.mode == "eyes" and s.hud._dialog == null, "First person: out of a teammate's eyes")
+		await shot("05b_spectate_eyes")
+		await press("camera_toggle")
+		check(s.ctl.spec.mode == "follow" and s.ctl.first_person, "V while watching swaps to the shoulder (your own view untouched)")
+		s.ctl.spectate("")
+		await frames(2)
+	else:
+		s.hud.close_dialog()
+	check(not s.ctl.spec.active(), "back to your rat")
 	# walk out and look at the world
 	s.player.position = Vector3(24.5, s.m.world.surface_y(24, 26), 26.5)
 	s.ctl.yaw = -PI / 2.0

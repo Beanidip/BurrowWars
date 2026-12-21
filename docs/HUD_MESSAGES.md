@@ -152,7 +152,7 @@ The big centre countdown shows only the last 3 seconds (`3, 2, 1`).
 | A sentry is wrecked! Fix it with the Tinker Wrench. |
 
 When you're knocked out, the spectator tag at the top reads `KNOCKED OUT - BACK IN N s -
-WATCHING <name>` (no centre banner), and while you're protected after coming back a small
+WATCHING <name>` (`EYES OF <name>` in first person; no centre banner), and while you're protected after coming back a small
 shield shows next to your ID card. Ready votes show only in the status line (`Ready N/M`).
 
 ## Online and admin

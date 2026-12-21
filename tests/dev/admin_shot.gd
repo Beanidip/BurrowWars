@@ -1,6 +1,6 @@
 extends Node
-## The admin panel, the spectator follow camera and the free camera with the
-## HUD hidden (OUT=dir).
+## The admin panel, the Spectate card, the spectator follow camera, first
+## person out of a rat's eyes and the free camera with the HUD hidden (OUT=dir).
 
 var s: GameSession
 
@@ -40,6 +40,15 @@ func _ready() -> void:
 		print(s.ctl.spec.step_target(s.m, s.player, true, 1).display_name)
 		await frames(15)
 		await snap("spectate_follow_%d" % i, out)
+	s.hud.open_dialog("spectate")
+	await frames(10)
+	await snap("spectate_card", out)
+	s.hud.close_dialog()
+	print(s.ctl.spectate("eyes"))
+	for i in 3:
+		await frames(30)
+		await snap("spectate_eyes_%d" % i, out)
+		print(s.ctl.spec.step_target(s.m, s.player, true, 1).display_name)
 	print(s.ctl.spectate("free"))
 	s.ctl.spec.pos = s.player.position + Vector3(6, 9, 10)
 	s.ctl.yaw = 0.5

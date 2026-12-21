@@ -1945,13 +1945,21 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
 `spec.active()`, `_physics_process` zeroes the rat's wish and `_unhandled_input` routes to
 `_spectate_event`). Modes `""`, `"follow"` (orbit `SpectatorCam.FOLLOW_DIST` 4.5; if blocked, a
 chase view along the rat's back, then its eyes via `_spec_show`, which hides that sprite),
-`"free"` (`SpectatorCam.fly`, `SPEEDS` 2..32, `FAST` x3, kept within `MARGIN` 24 of the map).
-API: `ctl.spectate(mode)`, `ctl.cycle_spectate()` (F6, action `spectate`), `ctl.follow(rat_id)`,
+`"eyes"` (first person: the camera at `draw_pos() + EYES_HEIGHT`, hides that sprite via
+`_spec_show`; `SpectatorCam.eyes_angles` smooths the rat's `yaw` and turns the head by the change
+in the controller's own `yaw` / `pitch`, up to `EYES_TURN`, drifting back after `EYES_SETTLE`;
+the rat's aim pitch isn't sent, so it rests at `EYES_PITCH`), `"free"` (`SpectatorCam.fly`,
+`SPEEDS` 2..32, `FAST` x3, kept within `MARGIN` 24 of the map). `spec.watching()` = follow or
+eyes; V (`camera_toggle`) while watching calls `ctl.swap_watch_view()` (keeps `spec.auto`).
+API: `ctl.spectate(mode)`, `ctl.cycle_spectate()` (F6, action `spectate`: "" > follow > eyes >
+free > ""), `ctl.follow(rat_id)`,
 `ctl.can_free_cam()` (= `not m.replica or rat.is_admin`; others follow teammates only),
 `_auto_spectate()` (Menagerie `downed`: follows a teammate, `spec.auto`). `ViewModel` hides
-while spectating. The HUD's `_sync_spectate()` draws a sticky note under the scoreboard
+while spectating. Pause > Spectate opens `SpectatePanel` (`open_dialog("spectate")`: buttons
+`View_follow`, `View_eyes`, `View_free`, `View_back`). The HUD's `_sync_spectate()` draws a sticky note under the scoreboard
 (`_spec_tag`). `Hud.hud_hidden` (F1, action `hide_hud`) hides the CanvasLayer unless a dialog is
-open; `GameSession` hides name tags with it. Tests `spectator_cam`; screenshots
+open; `GameSession` hides name tags with it. Tests `spectator_cam`, `spectate_first_person`, smoke
+(the Spectate card); screenshots
 `tests/dev/admin_shot.tscn`.
 
 **Admin powers** (`scripts/net/admin.gd`, `AdminTools`, all static, run on the authority).

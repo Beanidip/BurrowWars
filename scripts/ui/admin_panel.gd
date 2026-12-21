@@ -80,12 +80,15 @@ static func _login(body: VBoxContainer, hud: Hud) -> void:
 static func _camera(body: VBoxContainer, hud: Hud) -> void:
 	var ctl := hud.ctl
 	var card := _card(body, "Camera")
-	card.add_child(UiKit.wrapped("%s cycles: your rat > follow > free camera. Free camera: move, %s up, %s down, Shift fast, mouse wheel speed. %s hides the HUD." % [
+	card.add_child(UiKit.wrapped("%s cycles: your rat > follow > first person > free camera. Free camera: move, %s up, %s down, Shift fast, mouse wheel speed. %s hides the HUD." % [
 		Inputs.key_name("spectate"), Inputs.key_name("jump"), Inputs.key_name("descend"), Inputs.key_name("hide_hud")], 14, UiKit.INK_MUTED))
 	var h := _row(card)
 	h.add_child(UiKit.button("Follow a rat", func() -> void:
 		hud.close_dialog()
 		_said(hud, ctl.spectate("follow"), false), Vector2(160, 40)))
+	h.add_child(UiKit.button("First person", func() -> void:
+		hud.close_dialog()
+		_said(hud, ctl.spectate("eyes"), false), Vector2(160, 40)))
 	h.add_child(UiKit.button("Free camera", func() -> void:
 		hud.close_dialog()
 		_said(hud, ctl.spectate("free"), false), Vector2(160, 40)))

@@ -301,13 +301,20 @@ At the bottom: **Respawn at base**, **Spectate**, **Admin** (when you can use it
 
 ![The admin panel](img/controls/14_admin_panel.jpg)
 
-**F6** (or **Pause > Spectate**) cycles the camera: your rat > **follow** another rat > **free
-camera** > back to your rat. Your rat stands still where you left it while you watch.
+**Pause > Spectate** opens a small card: **Over the shoulder**, **First person**, **Free camera**
+(greyed out where it isn't allowed) and **Back to your rat**. **F6** cycles the same views: your
+rat > **follow** another rat > **first person** (its eyes) > **free camera** > back to your rat.
+Your rat stands still where you left it while you watch.
 
 - **Follow**: the camera orbits the rat you're watching (the mouse turns it). Left / right
   click (RB / LB) picks the next / previous rat. In a tunnel with no room behind, it chases
   from behind down the tunnel, or looks out of the rat's own eyes. A sticky note under the
   scoreboard says who you're watching.
+- **First person**: look out of the watched rat's eyes, facing where it faces (its own sprite
+  hides). The mouse (right stick) turns the head up to about 70 degrees off its facing and up or
+  down; let go and the view drifts back. Left / right click (RB / LB) picks the next rat, as in
+  follow. **V** (R3) swaps between over the shoulder and first person. Online without admin
+  rights it is teammates only, like follow.
 - **Free camera**: fly anywhere. WASD (left stick) moves along the view, Space (A) up, Ctrl (B)
   down, Shift (L3) faster, the mouse wheel sets the speed (2 to 32 blocks a second).
 - Knocked out in the **Mechanical Menagerie**, the camera follows a teammate by itself until
@@ -438,7 +445,7 @@ Raid the enemy vault by standing in their base for 3 seconds.
 | Star / unstar an item for Favorites (in Manage Pockets or the Workshop) | click its star, or right-click it | Y |
 | Pause, settings, key rebinding, the Controller Layout | Esc | Start |
 | Lobby: start the match (host) | Enter | - |
-| Spectator camera: follow > free camera > your rat | F6 | Pause > Spectate (RB / LB: next / previous rat) |
+| Spectator camera: follow > first person > free camera > your rat (V / R3 while watching: shoulder / first person) | F6 | Pause > Spectate (RB / LB: next / previous rat) |
 | Hide the HUD (screenshots, trailers) | F1 | the admin panel |
 | Performance readout (fps, frame time, draw calls, lights) | F3 | Settings > Video |
 | Frame recorder: start / stop a frame-time log to send in (`user://frame_logs`) | F4 | Settings > Video > Record every match |

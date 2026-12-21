@@ -129,6 +129,21 @@ Free Build would predict normal gravity).
   the **Port** box (and the Steam friends tick on a Steam build); it was fixed at 24565 before.
 - Test `online_and_free_build_setup`; `tests/dev/menu_shot.tscn` also shoots the hosted Free Build page.
 
+## Unreleased - First-person spectate (`a3-sauce`, 2026-12-21)
+
+From the playtest notes ("In the spectate menu add a first person mode"). Presentation only, no
+wire change: `Net.PROTOCOL` stays 40.
+- **Pause > Spectate** now opens a Spectate card: Over the shoulder, First person, Free camera
+  (greyed out online without admin rights, with the reason) and Back to your rat. It used to
+  jump straight into follow.
+- **First person**: the camera looks out of the watched rat's eyes, facing where it faces, its
+  sprite hidden. The mouse / right stick turns the head a little way and it drifts back when you
+  let go. Clicks (RB / LB) pick the next rat; **V** (R3) swaps shoulder and first person, also
+  while knocked out in the Menagerie. F6 now cycles follow > first person > free camera.
+- The spectator tag reads `EYES OF <name>` in first person; the admin panel's Camera card has a
+  First person button. Tests: `spectate_first_person` (fast list), more `spectator_cam` checks,
+  a smoke step for the card; `tests/dev/admin_shot.tscn` also shoots the card and the eyes view.
+
 ## Unreleased - Sprint key: toggle or hold (`a3-sauce`, 2026-12-21)
 
 From the playtest notes: Settings > Controls has a new "Sprint key (Caps Lock)" choice, saved
