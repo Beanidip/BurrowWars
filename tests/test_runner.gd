@@ -5636,6 +5636,18 @@ func test_display_and_audio_settings() -> void:
 	check(texts.has("Effects volume") and texts.has("Frame rate limit") and texts.has("Display"),
 		"the settings panel has the display and audio rows")
 	panel.queue_free()
+	var video := SettingsPanel.new()
+	video.section = "video"
+	add_child(video)
+	var heads: Array[String] = []
+	for c in video.find_children("*", "Label", true, false):
+		heads.append((c as Label).text)
+	check(heads.has("Graphics") and heads.has("Camera & comfort") and heads.has("On-screen help"),
+		"the Video page groups its settings into cards")
+	check(video.troubleshooting != null and not video.troubleshooting.visible
+		and video.troubleshooting.find_children("*", "CheckBox", true, false).size() == 2,
+		"the readout and frame-log settings fold away under Troubleshooting")
+	video.queue_free()
 	var sound := SettingsPanel.new()
 	sound.section = "sound"
 	add_child(sound)

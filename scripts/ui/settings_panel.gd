@@ -25,6 +25,10 @@ var _axis_armed := true             # a trigger must come back to rest before it
 const HOLD_TO_EXIT := 1.0
 
 
+var _into: Container               # where the row helpers put their rows (null: the panel itself)
+var troubleshooting: VBoxContainer # Video page: the folded diagnostics
+
+
 var layout_button: Button          # Controls page: shows / hides the controller diagram
 var layout_view: ControllerDiagram
 
@@ -64,41 +68,68 @@ func _heading(text: String, show: bool) -> void:
 
 
 func _video(headed: bool) -> void:
+	## Four small cards of everyday settings, short names with a one-line hint
+	## under each, and the diagnostics folded away under Troubleshooting.
 	_heading("Display", headed)
+	_into = _card("" if headed else "Display")
 	if Config.display_supported():
 		_choice_row("Window", "window_mode", Config.WINDOW_MODES, ["Windowed", "Fullscreen", "Exclusive fullscreen"])
-		_check("V-Sync (no tearing; caps the frame rate at the screen's)", "vsync")
-	_check("Quick tips: how-to notes above the pockets (what's in hand and how to use it, Open Workshop, pass the cheese)", "quick_tips")
-	_check("Reduced motion: placed blocks and gizmos appear in place instead of dropping in (the sound stays)", "reduced_motion")
-	_check("Show gizmo paths: rainbow chalk showing where every spring, belt, cannon and fan near you sends things (R; controller: hold Back)", "gizmo_paths")
-	_check("Performance readout: fps, frame time, draw calls and lights in the top-left corner (F3)", "perf_readout")
-	_check("Record every match: frame times and hitches to a log file you can send in (F4 starts and stops it by hand)", "frame_record_auto")
+		_check("V-Sync", "vsync", "No tearing; caps the frame rate at the screen's.")
+	var fps_names: Array = []
+	for cap: int in Config.FPS_CAPS:
+		fps_names.append("No limit" if cap == 0 else "%d fps" % cap)
+	_choice_row("Frame rate limit", "max_fps", Config.FPS_CAPS, fps_names)
+	_into = _card("Graphics")
+	_choice_row("Quality preset", "graphics", Config.GRAPHICS, ["Potato", "Smooth", "Paper Lite", "Papercraft"],
+		"Lower is faster. Potato for old laptops, Papercraft for the full look.")
+	_slider_row("3D resolution", "render_scale", 0.5, 1.0, 0.05, "Lower is faster; the HUD stays sharp.")
+	_check("Diorama blur", "diorama_blur", "Softens the top and bottom of the screen, like a photo of a model (not on Potato).")
+	_into = _card("Camera & comfort")
+	_slider_row("Field of view", "fov", 60.0, 110.0, 1.0)
+	_slider_row("Camera shake", "camera_shake", 0.0, Config.SHAKE_MAX_SETTING, 0.05, "Screen shake and the view's punch on big hits; 0% is off.")
+	_check("Reduced motion", "reduced_motion", "Placed blocks and gizmos appear in place instead of dropping in.")
+	_into = _card("On-screen help")
+	_check("Quick tips", "quick_tips", "How-to notes above the pockets: what's in hand and how to use it.")
+	_check("Show gizmo paths", "gizmo_paths", "Rainbow chalk showing where springs, belts, cannons and fans send things (R; controller: hold Back).")
+	_into = null
+	_troubleshooting(headed)
+
+
+func _troubleshooting(headed: bool) -> void:
+	## Diagnostics for bug reports, folded shut until asked for.
+	var box := _card()
+	var open := UiKit.button("Troubleshooting  +", func() -> void: pass, Vector2(240, 36))
+	open.toggle_mode = true
+	open.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(open)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 8)
+	inner.visible = false
+	box.add_child(inner)
+	open.toggled.connect(func(on: bool) -> void:
+		inner.visible = on
+		open.text = "Troubleshooting  -" if on else "Troubleshooting  +")
+	troubleshooting = inner
+	_into = inner
+	_check("Performance readout (F3)", "perf_readout", "fps, frame time, draw calls and lights in the top-left corner.")
+	_check("Record every match", "frame_record_auto", "Frame times and hitches to a log file you can send in (F4 starts and stops it by hand).")
+	_into = null
 	if not OS.has_feature("web"):   # (in the browser the log downloads instead)
 		var logs := HBoxContainer.new()
 		logs.add_theme_constant_override("separation", 12)
 		logs.add_child(UiKit.button("Open frame logs", func() -> void:
 			DirAccess.make_dir_recursive_absolute(FrameRecorder.DIR)
 			OS.shell_open(FrameRecorder.folder()), Vector2(200, 36)))
-		var where := UiKit.label(FrameRecorder.folder(), 13, UiKit.INK)
+		var where := UiKit.label(FrameRecorder.folder(), 13, UiKit.INK_MUTED)
 		where.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		logs.add_child(where)
-		add_child(logs)
-	var fps_names: Array = []
-	for cap: int in Config.FPS_CAPS:
-		fps_names.append("No limit" if cap == 0 else "%d fps" % cap)
-	_choice_row("Frame rate limit", "max_fps", Config.FPS_CAPS, fps_names)
-	_choice_row("Graphics (lower is faster)", "graphics", Config.GRAPHICS, ["Potato", "Smooth", "Paper Lite", "Papercraft"])
-	_slider_row("3D resolution (lower is faster; the HUD stays sharp)", "render_scale", 0.5, 1.0, 0.05)
-	_slider_row("Field of view", "fov", 60.0, 110.0, 1.0)
-	_slider_row("Camera shake (screen shake and the view's punch on big hits; 0% is off)", "camera_shake", 0.0, Config.SHAKE_MAX_SETTING, 0.05)
-	_check("Diorama blur: the top and bottom of the screen soften a little, like a photo of a model (not on Potato)", "diorama_blur")
+		inner.add_child(logs)
 	if headed:
 		return
 	# on its own page: how the game is actually running
-	var card := _card()
-	var info := UiKit.label("", 17, UiKit.INK)
-	card.add_child(info)
+	var info := UiKit.label("", 15, UiKit.INK)
+	inner.add_child(info)
 	var refresh := func() -> void:
 		if not is_instance_valid(info):
 			return
@@ -297,7 +328,27 @@ func _key_button(text: String) -> Button:
 	return b
 
 
-func _check(text: String, key: String) -> void:
+func _put(c: Control, hint := "") -> void:
+	## A row into the current card (or the panel), with a muted one-line hint under it.
+	var into: Container = _into if _into != null else self
+	if hint == "":
+		into.add_child(c)
+		return
+	var pair := VBoxContainer.new()   # (the hint sits tight under its setting)
+	pair.add_theme_constant_override("separation", -4)
+	pair.add_child(c)
+	var h := UiKit.wrapped(hint, 13, UiKit.INK_MUTED)
+	if c is CheckBox:
+		var pad := MarginContainer.new()   # line up under the box's text, not the box
+		pad.add_theme_constant_override("margin_left", 36)
+		pad.add_child(h)
+		pair.add_child(pad)
+	else:
+		pair.add_child(h)
+	into.add_child(pair)
+
+
+func _check(text: String, key: String, hint := "") -> void:
 	var c := CheckBox.new()
 	c.text = text
 	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (long ones wrap rather than widen the page)
@@ -305,10 +356,10 @@ func _check(text: String, key: String) -> void:
 	c.custom_minimum_size = Vector2(200, 0)
 	c.button_pressed = bool(Config.get_value(key))
 	c.toggled.connect(func(on: bool) -> void: _store(key, on))
-	add_child(c)
+	_put(c, hint)
 
 
-func _slider_row(text: String, key: String, lo: float, hi: float, step: float) -> void:
+func _slider_row(text: String, key: String, lo: float, hi: float, step: float, hint := "") -> void:
 	## A setting with a slider and its value written beside it.
 	var value := UiKit.label(shown_value(key, float(Config.get_value(key))), 16, UiKit.AMBER)
 	value.custom_minimum_size = Vector2(64, 0)
@@ -323,7 +374,7 @@ func _slider_row(text: String, key: String, lo: float, hi: float, step: float) -
 	right.add_theme_constant_override("separation", 10)
 	right.add_child(s)
 	right.add_child(value)
-	add_child(UiKit.row(UiKit.label(text, 16), right))
+	_put(UiKit.row(UiKit.label(text, 16), right), hint)
 
 
 static func shown_value(key: String, v: float) -> String:
@@ -342,14 +393,14 @@ static func shown_value(key: String, v: float) -> String:
 	return str(snappedf(v, 0.01))
 
 
-func _choice_row(text: String, key: String, values: Array, names: Array) -> void:
+func _choice_row(text: String, key: String, values: Array, names: Array, hint := "") -> void:
 	var pick := OptionButton.new()
 	for i in names.size():
 		pick.add_item(String(names[i]), i)
 	pick.selected = maxi(0, values.find(Config.get_value(key)))
 	pick.custom_minimum_size = Vector2(220, 32)
 	pick.item_selected.connect(func(i: int) -> void: _store(key, values[i]))
-	add_child(UiKit.row(UiKit.label(text, 15), pick))
+	_put(UiKit.row(UiKit.label(text, 16), pick), hint)
 
 
 func _store(key: String, value: Variant) -> void:

@@ -27,6 +27,16 @@ version" instead of joining.
 - Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
   reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
+## Unreleased - A simpler Video settings tab (`a3-sauce`, 2026-12-21)
+
+From the playtest notes ("the Video tab is too convoluted and cluttered"): the same settings,
+regrouped into four small cards: **Display** (window, V-Sync, frame rate limit), **Graphics**
+(quality preset, 3D resolution, diorama blur), **Camera & comfort** (field of view, camera shake,
+reduced motion) and **On-screen help** (quick tips, gizmo paths). Each has a short name with a
+one-line hint under it instead of a sentence-long label. The performance readout, frame recording
+and frame-log folder fold away under a **Troubleshooting** button (with the live fps line). Same
+page in the Esc menu. No setting or default changed. Unit check added to
+`display_and_audio_settings`.
 ## Unreleased - Rainbow chalk gizmo trails in the Ant Farm replay (`a3-sauce`, 2026-12-21)
 
 From the playtest notes: wherever a gizmo moved a cheese (any Cheese Express run: springs, belts,

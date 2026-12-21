@@ -1799,14 +1799,14 @@ objects, visible lights, shadow casters, 3D scale, CPU and physics ms. Use it to
 
 **Frame recorder** (`FrameRecorder`, `scripts/ui/frame_recorder.gd`, made by the HUD as
 `hud.recorder`): F4 (`record_frames` action) starts and stops it; setting `frame_record_auto`
-(Settings > Video > "Record every match") starts it when the loading screen lifts
+(Settings > Video > Troubleshooting > "Record every match") starts it when the loading screen lifts
 (`GameSession` calls `recorder.match_ready()`). It runs last in every frame
 (`process_priority` 1,000,000), turns `Prof` on, keeps every frame time, the renderer's CPU and
 GPU times (`viewport_set_measure_render_time`), a line a second, and each hitch (over 25 ms and
 2.5x the median of the last 120 frames) with its biggest `Prof` sections, the match events of
 that frame (`m.fx`), physics ticks, nodes added, chunks waiting and draw calls. A red "REC"
 card sits under the F3 card. On F4, at the end of the match, after two hours or on leaving, it
-writes `user://frame_logs/frames_<date>.txt` (the newest 20 kept; Settings > Video > "Open frame
+writes `user://frame_logs/frames_<date>.txt` (the newest 20 kept; Settings > Video > Troubleshooting > "Open frame
 logs" opens the folder, whose path is shown there) and says so on the sticky note. The log starts
 with a summary (percentiles, slow-frame counts, whether the graphics card or the CPU is the
 bottleneck, how often the player's rat was drawn standing still), then the computer, renderer
@@ -2146,6 +2146,9 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 
 - Tuning: a `const` in `scripts/core/config.gd` with a comment; list it in `docs/BALANCE.md`.
 - Setting: a key in `Config.DEFAULTS`, UI in `SettingsPanel`, read with `Config.get_value`;
+  on the Video page, set `_into` to the card it belongs in (Display, Graphics, Camera & comfort,
+  On-screen help, or the folded `troubleshooting` box) and give `_check` / `_slider_row` /
+  `_choice_row` a short name plus a one-line `hint` (shown muted under it) rather than a long label;
   listen to `Config.setting_changed` for live changes. If a default changes for existing
   players, migrate like `auto_sprint` (bump `SETTINGS_VERSION`).
 - Key: add it to `Inputs.KEYS` only (plus `PAD` / `PAD_REMAP` / `PAD_LABELS` for a controller
