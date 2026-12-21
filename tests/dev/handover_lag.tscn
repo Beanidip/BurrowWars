@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/dev/handover_lag.gd" id="1"]
+
+[node name="HandoverLag" type="Node"]
+script = ExtResource("1")

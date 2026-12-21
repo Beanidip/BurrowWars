@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased - No freeze as the loading screen lifts (`a3-sauce`, 2026-12-21)
+
+Playtest note: "a brief freeze occurs when initially loading into the map" (Standard Burrow, Cheese
+Race, Garage Workbench). No wire change.
+
+- **The player's first look is drawn under the cover.** The main view drew no 3D while the
+  diorama showed, so its first frames (the paws, the rats up close, the near ground) came right as
+  the cover lifted. Now `LoadingScreen.wake_game_view()` turns it back on for the settle once the
+  match is ready; it is off again for the fly down, and the diorama stops drawing once the player's
+  view is back. Measured (`tests/dev/handover_lag`, software GL): the hand-over frame was twice its
+  neighbours, now level with them.
+- **The shader warm-up is actually drawn.** It adds one model a frame in front of the player's
+  camera, but the diorama went live (and the player's view stopped drawing) after 8 frames, so
+  most of its 38 steps were never drawn and compiled mid-match instead. The cover now stays on its
+  picture until the warm-up is done (`LoadingScreen.held`, at most 20 s).
+- Dev: `tests/dev/handover_lag.tscn`, every frame from the start of a load to after the lift, by phase.
+
 ## 2.5.0 playtest build (`a3-sauce`, 2026-12-20)
 
 `main` plus the six branches below, merged into one for a playtest: the tech-audit look pass,

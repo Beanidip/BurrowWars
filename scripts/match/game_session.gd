@@ -53,6 +53,17 @@ func _warm_shaders() -> void:
 	## screen, one of everything is drawn in front of the camera for a few
 	## frames, then removed (Godot docs, "Reducing stutter from shader
 	## compilations": the Compatibility renderer's approach).
+	## The cover stays on its picture until this is done: once the diorama is
+	## live, the player's view draws nothing, so a model added after that
+	## would only be compiled when it first turns up in the game.
+	if loading != null:
+		loading.held = true
+	await _warm_steps()
+	if loading != null and is_instance_valid(loading):
+		loading.held = false
+
+
+func _warm_steps() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame   # (the camera has found the player by now)
 	var cam := ctl.cam if ctl != null else null
@@ -571,7 +582,11 @@ func _on_prebuilt() -> void:
 		Log.info(warm_summary(_warm_costs, _warm_ms))
 	# A short buffer: the match is already running behind the cover, which
 	# lifts once frames have been steady for a moment (the first frames of a
-	# match draw everything for the first time).
+	# match draw everything for the first time). The player's own view draws
+	# again from here, under the cover, so its first frames are in that
+	# buffer too: they were the freeze as the cover lifted.
+	if loading != null and is_instance_valid(loading):
+		loading.wake_game_view()
 	await _settle()
 	if loading != null and is_instance_valid(loading):
 		loading.finish()

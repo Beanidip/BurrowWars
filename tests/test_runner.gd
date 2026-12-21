@@ -13266,7 +13266,12 @@ func test_loading_diorama() -> void:
 	check(cover.find_child("TiltShift", true, false) != null, "the tilt-shift is over the picture")
 	# live: once the middle of the map is meshed (all of it, here)
 	cover.show_world(w, player_cam, focus)
-	for i in LoadingScreen.WARM_FRAMES + 1:
+	cover.held = true   # (GameSession's shader warm-up, still drawing through the player's camera)
+	for i in LoadingScreen.WARM_FRAMES + 4:
+		cover._process(0.016)
+	check(not cover.is_live() and not get_viewport().disable_3d, "while the shader warm-up draws, the picture stays up and the player's view keeps drawing")
+	cover.held = false
+	for i in 2:
 		cover._process(0.016)
 	check(cover.is_live(), "the world goes live once the middle is in")
 	var dio: Camera3D = cover.find_child("DioramaCamera", true, false)
@@ -13279,6 +13284,8 @@ func test_loading_diorama() -> void:
 		check(dio.get_viewport() != get_viewport() and dio.get_viewport().world_3d == get_viewport().world_3d, "in a view of its own, of the same world")
 		check(get_viewport().get_camera_3d() == player_cam, "the game behind keeps the player's camera")
 		check(get_viewport().disable_3d, "while the diorama shows, the hidden game view draws no 3D")
+	cover.wake_game_view()
+	check(not get_viewport().disable_3d and cover.is_live(), "once the match is ready, the player's view draws again under the diorama (its first frames are paid for before the cover lifts)")
 	var lifted := [false]
 	cover.lifted.connect(func() -> void: lifted[0] = true)
 	cover._done()

@@ -143,11 +143,17 @@ within `LoadingScreen.VIEW_RADIUS` (44) of the middle, from the middle out; the 
 under the hills and the far corners follow (`start_prebuild(diorama_focus(world), VIEW_RADIUS)`,
 `VoxelWorld.surface_spans`) - and
 calls `show_world(world, ctl.cam, centre)`; once that front group is placed (`VoxelWorld.prebuild_ready_near`)
-(and `WARM_FRAMES` after, so the shader warm-up is drawn first) the preview crossfades into the
+(and `WARM_FRAMES` after, and not while `held`: `GameSession._warm_shaders` holds the picture
+until its last step has drawn through the player's camera, at most `HOLD_MAX` 20 s; a `finish()`
+meanwhile waits for the diorama) the preview crossfades into the
 live diorama: a `SubViewport` ("Diorama") of the same `World3D` with its own `DioramaCamera`
 (FOV 26, 40 degrees down, 54 off, gliding round the landmark, starting on the player's side),
 shown full screen under the cards. The game behind the cover is untouched (its camera, the HUD,
-`loaded`); only the main view's `disable_3d` is on while the diorama shows. The first live look
+`loaded`); only the main view's `disable_3d` is on while the diorama shows, until the match
+is ready: then `wake_game_view()` turns the player's view back on under the cover for the
+settle (`GameSession._settle`), so its first frames are drawn before the lift, not as it lifts
+(the playtest's "brief freeze loading into the map"); it goes off again for the fly down, and
+the diorama's view stops drawing once the player's view is back. The first live look
 at an arena is kept as its picture. Step 3, `finish()`: the diorama camera flies down into
 `ctl.cam` over 1 s while the cards and the effect fade, then the main view's 3D comes back and the
 cover fades off it (with the HUD); the view is freed and `lifted` fires.
@@ -156,7 +162,9 @@ saturation, warm contrast, a warm vignette; its taps come from `Graphics.PROFILE
 ["tilt_taps"]` (9 Papercraft, 5 Lite and Smooth, 0 Potato: no blur, the framing and vignette
 only). The middle of the screen stays clear: the taped ruled card bottom left, the tilted sticky
 note of tips (`TIPS`, every 6 s) bottom right. Test `loading_diorama`; screenshots and frame times
-with `tests/dev/loading_shot.tscn` (`ARENA=`, `GFX=`, `JOIN=<port>` for an online joiner).
+with `tests/dev/loading_shot.tscn` (`ARENA=`, `GFX=`, `JOIN=<port>` for an online joiner);
+every frame of the hand-over, by phase, with `tests/dev/handover_lag.tscn` (`MAP=`, `SIZE=`,
+`GFX=`, `SLOW_MS=`).
 
 Match settings dictionary keys (from `MainMenu` and `Match.setup`): `mode` (`race`, `scrap`,
 `menagerie`, `free`, `lobby`), `seed`, `goal`, `team`, `class`, `team_size`, `bot_rest`,

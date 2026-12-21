@@ -52,6 +52,7 @@ const VIEW_RADIUS := 44.0        # the ground the diorama camera can see, at any
 const MIN_LIVE := 2.0            # the live diorama is shown at least this long before the cover lifts
 const CROSSFADE := 0.8
 const WARM_FRAMES := 8           # (GameSession._warm_shaders draws one of everything in front of the player's camera)
+const HOLD_MAX := 20.0           # seconds a warm-up may keep the picture up (a driver that never finishes still gets the diorama)
 const FLY := 1.0                 # the hand-over to the player's camera
 const PREVIEW_DIR := "user://previews/"
 const PREVIEW_SIZE := Vector2i(640, 360)
@@ -61,6 +62,7 @@ var progress := 0.0              # 0..1
 var stage := ""                  # the card's line ("Building Arena..."), or "" for the default
 var arena := ""                  # the arena's id ("" = a generated map)
 var focus := Vector3(64, 32, 64) # the landmark the camera glides round
+var held := false                # GameSession's shader warm-up is still drawing through the player's camera: stay on the picture
 
 var _root: Control
 var _preview: Control            # step 1: the kept picture, or graph paper
@@ -85,6 +87,8 @@ var _live_rect: TextureRect      # ...shown full screen under the cards
 var _cam: Camera3D               # the diorama camera, in that view
 var _live := false
 var _world_frames := 0           # frames since show_world (the player's camera draws the shader warm-up first)
+var _world_t := 0.0              # seconds since show_world
+var _game_view := false          # wake_game_view: the player's view draws again under the cover
 var _live_t := 0.0
 var _yaw0 := 0.0
 var _kept := false               # this load's picture has been kept (or needn't be)
@@ -183,8 +187,11 @@ func _process(delta: float) -> void:
 	_tip.scale.y = minf(1.0, 0.2 + _tip_t * 6.0)   # (a new tip flips in)
 	if not _live and _world != null and is_instance_valid(_world) and _world.has_method("prebuild_ready_near"):
 		_world_frames += 1
-		if _world_frames > WARM_FRAMES and _world.call("prebuild_ready_near", focus, READY_RADIUS):
+		_world_t += delta
+		if _world_frames > WARM_FRAMES and (not held or _world_t > HOLD_MAX) and _world.call("prebuild_ready_near", focus, READY_RADIUS):
 			_go_live()
+	elif _finish_due and not _live and (_world == null or not is_instance_valid(_world)):
+		finish()   # (the world went away while the warm-up held the picture: just fade)
 	if _live:
 		_live_t += delta
 		if _finish_due and _live_t >= MIN_LIVE:
@@ -243,11 +250,21 @@ func _go_live() -> void:
 	_live_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_live_rect)
 	_root.move_child(_live_rect, 0)   # (under the picture, which fades away off it)
-	get_viewport().disable_3d = true
+	get_viewport().disable_3d = not _game_view
 	var tw := create_tween()
 	tw.tween_property(_preview, "modulate:a", 0.0, CROSSFADE)
 	tw.tween_callback(_preview.hide)
 	_kept = arena == "" or DisplayServer.get_name() == "headless"
+
+
+func wake_game_view() -> void:
+	## The match is ready: the player's own view draws again, under the cover,
+	## so its first frames (the first look through the player's eyes compiles
+	## and uploads whatever the diorama never showed: the paws, the rats up
+	## close, the near ground) are paid for while the cover is still up, not
+	## in the player's hands as it lifts. Off again for the fly down (finish).
+	_game_view = true
+	get_viewport().disable_3d = false
 
 
 func _keep_picture() -> void:
@@ -273,7 +290,12 @@ func finish() -> void:
 	## the world never went live), then go.
 	if _closing:
 		return
-	if _live and _live_t < MIN_LIVE and DisplayServer.get_name() != "headless":
+	var headless := DisplayServer.get_name() == "headless"
+	if not headless and not _live and held and _world != null and is_instance_valid(_world) and _world_t <= HOLD_MAX:
+		_finish_due = true   # (the warm-up is still drawing: the diorama goes live after it, then _process calls back)
+		_bar.value = 100.0
+		return
+	if _live and _live_t < MIN_LIVE and not headless:
 		_finish_due = true   # (a moment more of the diorama first: _process calls back)
 		_bar.value = 100.0
 		return
@@ -283,6 +305,7 @@ func finish() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _live and _cam != null and is_instance_valid(_cam) and _player_cam != null and is_instance_valid(_player_cam):
 		_fly = 0.0
+		get_viewport().disable_3d = true   # (its first frames are drawn by now: off again, so the fly down runs at full pace)
 		_fly_from = _cam.global_transform
 		_fly_fov = _cam.fov
 		var tw := create_tween()
@@ -306,6 +329,8 @@ func _fly_step(delta: float) -> void:
 		# with the HUD) shows through as the cover fades
 		_fly = -1.0
 		get_viewport().disable_3d = false
+		if _view != null and is_instance_valid(_view):
+			_view.render_target_update_mode = SubViewport.UPDATE_DISABLED   # (its last picture is the player's view: no second world drawn through the fade)
 		var tw := create_tween()
 		tw.tween_property(_root, "modulate:a", 0.0, 0.25)
 		tw.tween_callback(_done)
