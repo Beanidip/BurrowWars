@@ -109,7 +109,7 @@ func on_hello(id: int, hello: Dictionary) -> void:
 	rat.hat = Hats.clean(hello.get("hat", ""))
 	rat.stock = PaperStocks.clean(hello.get("stock", ""))
 	if rat.class_id != cls:
-		rat.set_class(cls, true)
+		rat.take_seat_as(cls)   # (the bot's leftover kit goes; the player's own class kit comes)
 	if m.lobby:
 		rat.gear = "jetpack"
 	if not m.in_base(rat) and not m.free_mode:

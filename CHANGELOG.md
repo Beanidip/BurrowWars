@@ -10,6 +10,36 @@ version" instead of joining.
 - Test fix: the hosted-lobby net test skips the highlight reel before pressing W to cheer (the
   reel, from the replay branch, takes the keys until one skips it; the test predated it).
 
+## Unreleased - A starting kit for every class (`a3-sauce`, 2026-12-21)
+
+From the review "BurrowWars: class starting kits and next improvements" (a Claude Doc); the developer
+picked the four kits plus the class card. No wire change: `Net.PROTOCOL` stays 40 (the server hands
+kits out; a 2.5.0 client only draws its own copy of the table on the class card).
+
+- **Every class starts with its own kit**, no item in two kits (`ClassDefs.CLASSES[*]["kit"]`):
+  - **Digger (tunnel kit):** 8 Highways, 4 Ladders, 4 Pitfalls. Was nothing.
+  - **Scout (recon kit):** 2 Grape Jam Jars, 1 Angle Spring, 1 Squeaker Pad. Was nothing.
+  - **Builder (logistics kit):** 8 Team Blocks, 2 Team Gates, 3 Conveyors, 2 Paper-Towel Elbows,
+    4 Reinforcing Tape. Was 6 ladders, 1 spring, 4 gates, 6 team blocks, 3 conveyors.
+  - **Saboteur (trickster kit):** 2 TNT, 2 Mouse Traps, 2 Impulse Grenades, 1 Cheese Decoy. Was
+    3 TNT, 2 traps, 2 Mobile TNT (its free Mobile TNT ability already throws sticks).
+  - Each is worth 25 to 33 scrap at its class's prices (`ClassDefs.kit_worth`). The blurbs and the
+    Learn to Play help text say what each class starts with.
+- **One kit a match is now the spawn kit.** `Rat.kit_taken` is unchanged, but with every class holding
+  a kit, switching class mid-match brings no second kit (a Digger or Scout who turned Builder used to
+  get the Builder's). Class Roulette still gives none.
+- **Taking a bot's seat brings your own kit.** A player who joins into a bot's seat as another class
+  now gets their class's kit in place of the bot's unused one (`Rat.take_seat_as`, from
+  `NetServer`); before, a Digger joining a Builder bot's seat kept its gates and team blocks.
+- **The class card shows the kit.** Workshop > Class cards add "Starts with" and the kit as icons
+  with counts (hover for the name); Game Setup shows the picked class's kit under its blurb
+  (`Icons.kit_strip`, drawn from the kit table).
+- Tests: new `class_kits_distinct` (FAST); `class_permissions` (with the bot-seat swap),
+  `class_abilities`, `workshop_rules`, `team_block_and_builder`, `dynamite_physics`,
+  `ladder_stack_and_floor_gadgets`, `ladder_spring_conveyor_gate`, `building_ease`, the smoke test
+  and the net client test (kit arrives; a gadget from it goes inside a bought gate) updated. `docs/BALANCE.md` and `docs/GAME_DESIGN.md` regenerated
+  and updated.
+
 ## Unreleased - Building made easier (`a3-sauce`, 2026-12-21)
 
 From the review "BurrowWars: making building easier" (a Claude Doc), all greenlit; the developer then

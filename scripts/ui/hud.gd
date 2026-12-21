@@ -2834,7 +2834,7 @@ func _pick_stash_amount(amount: int) -> void:
 
 func _fill_classes(right: VBoxContainer) -> void:
 	## Four class cards side by side: portrait, name, what it's built for, its
-	## abilities, and a button to become it.
+	## abilities, its starting kit (Icons.kit_strip), and a button to become it.
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 10)
 	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2874,6 +2874,9 @@ func _fill_classes(right: VBoxContainer) -> void:
 		col.add_child(HSeparator.new())
 		for ab: Array in cls["abilities"]:
 			col.add_child(Icons.with_icon(String(ab[0]), UiKit.label(String(ab[1]), 15), 22))
+		if not (cls["kit"] as Dictionary).is_empty():
+			col.add_child(UiKit.label("Starts with", 14, UiKit.INK_MUTED))
+			col.add_child(Icons.kit_strip(id, 20.0))
 		var blurb := UiKit.wrapped(String(cls["blurb"]), 14, UiKit.INK_MUTED)
 		blurb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		col.add_child(blurb)

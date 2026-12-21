@@ -31,7 +31,7 @@ const FAST: Array[String] = [
 	"save_load", "windup_replica", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list",
 	"map_in_parts", "saved_loadouts", "safe_saves_and_exit",
 	# balance tables and rules
-	"workshop_categories", "workshop_rules", "class_permissions", "class_abilities", "ability_cooldowns", "wrecking_ball_table",
+	"workshop_categories", "workshop_rules", "class_permissions", "class_kits_distinct", "class_abilities", "ability_cooldowns", "wrecking_ball_table",
 	"menagerie_raid_curve", "menagerie_new_roster", "menagerie_tool_upgrades",
 	# shared utilities: pockets, props, input, audio, theme
 	"smart_pockets", "favorite_stars", "paw_props", "review_fixes", "jetpack_gear", "grapple_gloves", "gamepad_input",
@@ -58,7 +58,7 @@ func _ready() -> void:
 		"carry_slowdown", "rats_drawn_between_ticks", "rat_sheets_off_thread", "frame_recorder", "dig_durability_and_rate", "placement_rules", "cheese_loop_and_capacity",
 		"bonk_rules", "respawn_conserves_cheese", "economy_multiplier", "workshop_rules",
 		"mouse_trap", "tnt_chain_and_gate", "ladder_spring_conveyor_gate", "class_abilities",
-		"class_permissions", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
+		"class_permissions", "class_kits_distinct", "win_condition", "vault_raid", "digger_power", "water_exit", "lava_flows", "water_flows", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring",
 		"team_block_and_builder", "ice_slides_off_the_end", "scrap_abundance",
 		"painted_blocks", "review_fixes", "bot_sees_cheese", "enemy_names_need_sight", "visual_switches", "shader_probe", "render_budget", "terrain_baked_neighbours", "rat_cards_shared", "spring_sides_and_cheese", "trap_durability", "team_stash", "jetpack_gear", "effect_sheets", "motion_and_splash_fx", "deep_caves_and_riches", "lobby_playground", "moves_and_blasts", "knight_shield", "bubble_shoes", "decoy_and_squeaker", "bots_scrap_and_decoys", "sound_levels", "pools_springs_raids_sparks", "crumb_trail", "windup_decoy", "bots_chase_windups", "windup_replica", "rat_views", "menagerie_mode", "menagerie_nav_and_hound", "menagerie_tool_upgrades", "ground_slam_splash", "gloves_throw_machines", "paw_props", "music_hurry", "admin_tools", "spectator_cam", "express_math", "express_gizmos", "express_bank_and_hijack", "express_reset_and_sync", "ctc_setup", "ctc_grab_and_team_haul", "ctc_setup_phase_blocks_grab", "ctc_heavy_shove", "ctc_drop_and_return", "ctc_scoring", "ctc_stalemate", "ctc_net_sync", "ctc_bots_play", "ctc_paperweight_drops_wheel", "hits_knock_cheese_loose", "ctc_impulse_knocks_and_lava", "moon_spots", "moon_drops_on_time", "moon_paws_and_gizmos", "moon_springs_belts_ice", "cheese_belt_magnet", "setup_cheese_and_scrap", "hold_to_repeat", "moon_lava_and_bounds", "moon_banking", "moon_idle_fade", "moon_extras_toggle", "menagerie_wrench_and_pump", "menagerie_vault_raids", "menagerie_sentries", "menagerie_mites_and_endings", "menagerie_wrecked_nests_stay", "menagerie_cavern_fields", "menagerie_carriers_go_home", "menagerie_rules_v2", "paper_gadgets", "menagerie_pump_and_clock_rat", "menagerie_raids_v3", "menagerie_loose_cheese_and_heat", "menagerie_kill_credit_and_bots", "menagerie_bots_tinker", "menagerie_knockback_combat", "menagerie_decoys_bonks_pump_crumbs", "career_and_hat_unlocks", "smooth_graphics", "smart_pockets", "favorite_stars", "jit_hints_and_stamina_arc", "paper_office_theme", "squeak_pings_and_emotes", "ribbons", "paper_stocks", "saved_loadouts", "remap_all", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "sandbox_free_build", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync", "credits_and_licences", "display_and_audio_settings", "threaded_remesh", "merged_terrain_faces", "safe_saves_and_exit", "tutorial", "gamepad_input", "map_in_parts", "anti_cheat_honest_play", "anti_cheat_catches_cheats", "anti_cheat_speed_budget", "drop_in_placement", "sixteen_a_side", "server_list", "cheat_code", "audio_buses", "wrecking_ball_smashes_through", "workshop_categories", "bulldozer_turns", "results_stats_and_emotes", "hats", "scrap_race", "bots_finish_a_scrap_race", "meteor_shower", "lava_freeze_fungus", "modifiers", "cat_attack", "grapple_gloves", "setup_phase", "bot_names_and_hats", "cheese_relay", "rat_cannon", "gloves_grab_hazards", "paper_airplane", "additive_momentum", "review_fixes_setup_gloves", "chisel_during_remesh", "sprint", "mushroom_boost", "mushroom_bag", "held_until_ready", "unstick_nearest", "bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bot_gear_and_dash", "bots_plan_with_gizmos", "bots_guard_deliveries", "bots_leave_stranded_deliveries", "bots_use_springs_and_airplane", "bots_ride_ziplines", "bots_spare_teammates", "bots_walk_straight", "gizmo_arcs_match_physics", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "pack_arenas", "same_gizmo_physics", "catapult_juice", "abandoned_gizmos", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "dash_with_cheese", "paint_on_click", "pantograph_transforms", "big_goal_and_map_import", "cheese_drop_and_springs", "ability_cooldowns", "gate_holds_gadgets", "wood_is_scenery", "highway_layer", "siege_floor_conveyor", "wrecking_ball_table", "bonked_pilot", "save_load", "free_build", "paper_props_dig", "menagerie_chalk_paths", "steam_friends", "paperweight_trap", "whiteout_canister", "crumple_overlay", "stapler_sentry", "magnet_gear", "loading_diorama", "loading_surface_first", "notification_cleanup", "sticky_note_lines", "hud_fixed_places", "perf_levels", "map_gizmo_anchors_and_levers", "map_gizmo_arenas", "gizmo_spotlight_tags",
 		"stone_and_obsidian", "chisel_rules", "chisel_economy_is_zero_sum", "chisel_collision_and_steps",
@@ -561,6 +561,8 @@ func test_workshop_rules() -> void:
 	var m := new_match()
 	flat_arena(m, ARENA)
 	var r := arena_rat(m, 0, "scout")
+	r.gadgets = {"wrench": 1}   # (no starting kit: the auto-equip check below starts empty-handed)
+	r.equipped = ""
 	r.scrap = 100
 	check(m.try_buy(r, "spring") != "", "non-builders cannot shop away from base")
 	check(r.scrap == 100, "refused purchase costs nothing")
@@ -708,7 +710,7 @@ func test_ladder_spring_conveyor_gate() -> void:
 	r.position = Vector3(ARENA) + Vector3(0.5, 0, -4.5)
 	r.dig_cd = 0.0
 	m.try_dig(r, ARENA + Vector3i(0, 0, -6))
-	check(m.world.get_cell(ARENA + Vector3i(0, 0, -6)) == Blocks.AIR and int(r.gadgets.get("gate", 0)) == 5, "owner team removes and recovers its gate")
+	check(m.world.get_cell(ARENA + Vector3i(0, 0, -6)) == Blocks.AIR and int(r.gadgets.get("gate", 0)) == 3, "owner team removes and recovers its gate (%s)" % r.gadgets)
 	# ice keeps momentum
 	end(m)
 
@@ -743,7 +745,8 @@ func test_class_abilities() -> void:
 	run(m, 0.1)
 	var base_speed := Config.BASE_SPEED * float(builder.cls["speed"])
 	check(builder.move_speed() > base_speed * 1.5, "highway boosts speed")
-	check(int(builder.gadgets.get("ladder", 0)) == 6 and int(builder.gadgets.get("gate", 0)) == 4, "builder starts with ladders and team gates")
+	check(int(builder.gadgets.get("conveyor", 0)) == 3 and int(builder.gadgets.get("gate", 0)) == 2 and int(builder.gadgets.get("teamblock", 0)) == 8,
+		"builder starts with its logistics kit (%s)" % builder.gadgets)
 	builder.stamina = 100.0
 	builder.stamina = 0.0
 	builder.ability_cd = [0.0, 0.0]
@@ -755,29 +758,55 @@ func test_class_permissions() -> void:
 	var m := new_match()
 	var r := m.spawn_rat(0, "scout", false)
 	check(m.try_change_class(r, "maestro") != "" and r.class_id == "scout", "clients cannot grant themselves Chisel Maestro in a race")
+	check(int(r.gadgets.get("jam", 0)) == 2 and int(r.gadgets.get("aspring", 0)) == 1 and int(r.gadgets.get("squeaker", 0)) == 1,
+		"a Scout starts with its own kit (%s)" % r.gadgets)
 	check(m.try_change_class(r, "builder") == "" and r.class_id == "builder", "class change works at base")
-	check(int(r.gadgets.get("ladder", 0)) == 6, "new class grants its kit once")
-	r.gadgets["ladder"] = 0
+	# one kit a match: every class has a kit now, so a switch brings no second one
+	check(int(r.gadgets.get("conveyor", 0)) == 0 and int(r.gadgets.get("gate", 0)) == 0, "a Scout who turns Builder gets no Builder kit on top (%s)" % r.gadgets)
+	r.gadgets["jam"] = 0
 	check(m.try_change_class(r, "scout") != "", "class change has a cooldown")
 	r.class_cd = 0.0
 	m.try_change_class(r, "scout")
+	check(int(r.gadgets.get("jam", 0)) == 0, "kit cannot be farmed by re-picking a class")
 	r.class_cd = 0.0
-	m.try_change_class(r, "builder")
-	check(int(r.gadgets.get("ladder", 0)) == 0, "kit cannot be farmed by re-picking a class")
-	r.class_cd = 0.0
-	# kits never stack across classes: only the first class with a kit hands one over
-	var s := m.spawn_rat(0, "scout", false)
-	s.position = r.position
-	check(m.try_change_class(s, "builder") == "" and int(s.gadgets.get("gate", 0)) == 4, "a Scout who turns Builder gets the Builder's kit (%s)" % s.gadgets)
-	s.class_cd = 0.0
-	check(m.try_change_class(s, "saboteur") == "" and int(s.gadgets.get("tnt", 0)) == 0 and int(s.gadgets.get("trap", 0)) == 0,
-		"but turning Saboteur after that adds no second kit (%s)" % s.gadgets)
 	var d := m.spawn_rat(0, "digger", false)
 	d.position = r.position
-	check(m.try_change_class(d, "saboteur") == "" and int(d.gadgets.get("tnt", 0)) == 3, "a Digger (no kit of its own) who turns Saboteur gets the Saboteur's kit")
+	check(int(d.gadgets.get("highway", 0)) == 8 and int(d.gadgets.get("pitfall", 0)) == 4, "a Digger starts with its tunnel kit (%s)" % d.gadgets)
+	check(m.try_change_class(d, "saboteur") == "" and int(d.gadgets.get("tnt", 0)) == 0 and int(d.gadgets.get("decoy", 0)) == 0,
+		"a Digger who turns Saboteur adds no second kit (%s)" % d.gadgets)
+	# a player taking over a Builder bot's seat as a Digger gets the Digger's kit, not the bot's
+	var seat := m.spawn_rat(0, "builder", true)
+	seat.equipped = "teamblock"
+	seat.take_seat_as("digger")
+	check(seat.class_id == "digger" and int(seat.gadgets.get("highway", 0)) == 8 and not seat.gadgets.has("teamblock") and not seat.gadgets.has("gate")
+		and seat.equipped == "highway" and int(seat.gadgets.get("wrench", 0)) == 1, "a player in a bot's seat swaps its kit for their own (%s, %s)" % [seat.gadgets, seat.equipped])
 	r.position = Vector3(40, 40, 10)
 	check(m.try_change_class(r, "digger") != "", "class change only at base")
 	end(m)
+
+
+func test_class_kits_distinct() -> void:
+	## Every playable class starts with its own kit: real gadgets the Workshop sells, no item
+	## in two kits, each worth about the same to the class that gets it, and each drawn
+	## (an icon per item) on the class card.
+	var seen := {}
+	var worths: Array[int] = []
+	for id: String in ClassDefs.ORDER:
+		var kit: Dictionary = ClassDefs.CLASSES[id]["kit"]
+		check(not kit.is_empty(), "%s has a starting kit" % id)
+		for g: String in kit:
+			check(ClassDefs.GADGETS.has(g) and not ClassDefs.shop_item(g).is_empty(), "%s kit item %s is a Workshop gadget" % [id, g])
+			check(not seen.has(g), "%s kit item %s is in no other kit (%s)" % [id, g, seen.get(g, "")])
+			seen[g] = id
+			check(int(kit[g]) >= 1 and int(kit[g]) <= Config.STACK_MAX, "%s kit holds 1 to %d of %s" % [id, Config.STACK_MAX, g])
+			check(Icons.tex(g) != null, "%s kit item %s has an icon" % [id, g])
+		var worth := ClassDefs.kit_worth(id)
+		worths.append(worth)
+		check(worth >= 20 and worth <= 40, "%s kit is worth 20 to 40 scrap to its class (%d)" % [id, worth])
+		check(Icons.kit_strip(id).get_child_count() == kit.size(), "%s card shows one chip per kit item" % id)
+	var spread: int = int(worths.max()) - int(worths.min())
+	check(spread <= 12, "the four kits are about even (%s)" % [worths])
+	check((ClassDefs.CLASSES["maestro"]["kit"] as Dictionary).is_empty(), "Chisel Maestro (Free Build) has no kit")
 
 
 func test_win_condition() -> void:
@@ -1106,6 +1135,7 @@ func test_ladder_stack_and_floor_gadgets() -> void:
 	flat_arena(m, ARENA, 8)
 	var r := arena_rat(m, 0, "builder")
 	run(m, 0.2)
+	r.gadgets["ladder"] = 6   # (ladders are the Digger's kit now: hand this Builder six)
 	r.equipped = "ladder"
 	var base := ARENA + Vector3i(2, 0, 0)
 	var look := Vector3(1, 0, 0)
@@ -1353,13 +1383,13 @@ func test_team_block_and_builder() -> void:
 			m.world.set_block(ARENA + Vector3i(dx, dy, 0), Blocks.AIR)
 		m.world.set_block(ARENA + Vector3i(dx, -4, 0), Blocks.STONE)
 	var placed := 0
-	check(int(b.gadgets.get("teamblock", 0)) == 6, "Builders start with 6 team blocks")
+	check(int(b.gadgets.get("teamblock", 0)) == 8, "Builders start with 8 team blocks")
 	b.equipped = "teamblock"
 	for dx in range(1, 4):
 		if m.try_use_equipped(b, {"cell": ARENA + Vector3i(dx - 1, -1, 0), "normal": Vector3i(1, 0, 0)}, Vector3(1, 0, 0), false) == "":
 			placed += 1
 	check(placed == 3 and m.world.get_cell(ARENA + Vector3i(2, -1, 0)) == Blocks.TEAM_BLUE, "Team Blocks are placed from the Q slot")
-	check(int(b.gadgets["teamblock"]) == 3, "each one uses a team block")
+	check(int(b.gadgets["teamblock"]) == 5, "each one uses a team block")
 	b.wish = Vector3(1, 0, 0)
 	run(m, 0.45)
 	b.wish = Vector3.ZERO
@@ -1374,7 +1404,7 @@ func test_team_block_and_builder() -> void:
 	foe.mats["dirt"] = 3
 	b.dig_cd = 0.0
 	check(m.try_dig(b, ARENA + Vector3i(3, -1, 0)) and m.world.get_cell(ARENA + Vector3i(3, -1, 0)) == Blocks.AIR, "its own team removes it in one hit")
-	check(int(b.gadgets["teamblock"]) == 4, "and gets the team block back")
+	check(int(b.gadgets["teamblock"]) == 6, "and gets the team block back")
 	var pk := m.spawn_pickup("stash", Vector3(ARENA) + Vector3(2.5, 0.6, 0.5), Vector3.ZERO)
 	pk.lock_id = b.id
 	pk.lock_t = 99.0
@@ -1389,11 +1419,11 @@ func test_team_block_and_builder() -> void:
 	check(m.try_buy(s, "teamblock") == "" and int(s.gadgets["teamblock"]) == 4 and s.scrap == 6, "any class can buy team blocks in the workshop (4 for 4 scrap)")
 	# gates cost scrap; Builders pay less than anyone else
 	b.scrap = 10
-	check(int(b.gadgets["gate"]) == 4, "Builder starts with team gates")
+	check(int(b.gadgets["gate"]) == 2, "Builder starts with team gates")
 	var gate_cost := int(ClassDefs.shop_item("gate")["cost"])
 	var builder_cost := ClassDefs.price(b.cls, "gate", false)
 	check(builder_cost > 0 and builder_cost < gate_cost, "Builders pay for gates, but less (%d vs %d scrap)" % [builder_cost, gate_cost])
-	check(m.try_buy(b, "gate") == "" and b.scrap == 10 - builder_cost and int(b.gadgets["gate"]) == 5, "a Builder's gate costs %d scrap" % builder_cost)
+	check(m.try_buy(b, "gate") == "" and b.scrap == 10 - builder_cost and int(b.gadgets["gate"]) == 3, "a Builder's gate costs %d scrap" % builder_cost)
 	foe.position = MapGenerator.spawn_point(1)
 	foe.scrap = gate_cost - 1
 	check(m.try_buy(foe, "gate") != "" and foe.scrap == gate_cost - 1, "other classes pay the full %d" % gate_cost)
@@ -3390,6 +3420,7 @@ func test_dynamite_physics() -> void:
 				m.world.set_block(ARENA + edge, Blocks.OBSIDIAN)
 	var r := arena_rat(m, 0, "saboteur", Vector3(-6, 0, 0))
 	run(m, 0.3)
+	r.gadgets["dynamite"] = 2   # (the Saboteur's kit has no sticks now: its ability throws them)
 	var have := int(r.gadgets["dynamite"])
 	r.equipped = "dynamite"
 	check(m.try_use_equipped(r, {}, Vector3(1, 0.3, 0), false) == "", "throws Mobile TNT")
@@ -21331,9 +21362,8 @@ func test_building_ease() -> void:
 	check(ctl.current() == "wrench" and ctl.wrench_turns() and ctl.trigger_verbs()[1] == "Turn gizmo" and ctl.place_hint().contains("Turn it"),
 		"the wrench in hand on a belt: the card says right click turns it (%s)" % ctl.place_hint())
 	# the Builder's kit: three belts
-	var b := m.spawn_rat(1, "scout", false)
-	b.set_class("builder", true)
-	check(int(b.gadgets.get("conveyor", 0)) == 3 and int(b.gadgets.get("gate", 0)) == 4, "a Builder starts with three belts (%s)" % b.gadgets)
+	var b := m.spawn_rat(1, "builder", false)
+	check(int(b.gadgets.get("conveyor", 0)) == 3 and int(b.gadgets.get("gate", 0)) == 2, "a Builder starts with three belts (%s)" % b.gadgets)
 	GizmoArcView.hover = {}
 	GizmoArcView.preview = {}
 	GizmoArcView.building = false

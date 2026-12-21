@@ -86,3 +86,24 @@ static func on_button(b: Button, id: String, class_portrait := false, size := 26
 	b.add_theme_constant_override("icon_max_width", size)   # ...to this width
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	return b
+
+
+static func kit_strip(class_id: String, size := 20.0, centred := false) -> HFlowContainer:
+	## A class's starting kit as a row of icons with counts ("[belt] x3 [elbow] x2..."),
+	## read from ClassDefs (the one source): the class pick card and Game Setup show it.
+	## Hover an item for its name. Empty for a class with no kit.
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 10)
+	flow.add_theme_constant_override("v_separation", 4)
+	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if centred:
+		flow.alignment = FlowContainer.ALIGNMENT_CENTER
+	var kit: Dictionary = ClassDefs.CLASSES[class_id]["kit"] if ClassDefs.CLASSES.has(class_id) else {}
+	for g: String in kit:
+		var count := UiKit.label("x%d" % int(kit[g]), int(size * 0.75), UiKit.INK)
+		var chip := with_icon(g, count, size)
+		chip.add_theme_constant_override("separation", 2)
+		chip.mouse_filter = Control.MOUSE_FILTER_PASS
+		chip.tooltip_text = "%s x%d" % [String(ClassDefs.GADGET_NAME.get(g, g)), int(kit[g])]
+		flow.add_child(chip)
+	return flow

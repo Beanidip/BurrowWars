@@ -127,9 +127,16 @@ func _run() -> void:
 			diff += 1
 	check(diff < 2000, "the world snapshot is the seed's map plus the bots' digging (%d cells changed)" % diff)
 	ref.free()
-	m.try_change_class(me, "builder")   # at home, so allowed: gives us gates and a spring
-	var built := await wait_for(func() -> bool: return me.class_id == "builder" and int(me.gadgets.get("gate", 0)) > 0, 3.0)
-	check(built, "a class change is applied by the server and our kit arrives")
+	# our seat's class kit is ours (a Digger joining a server; whatever the host seated us as otherwise)
+	var my_kit: Dictionary = ClassDefs.CLASSES[me.class_id]["kit"]
+	var kitted := await wait_for(func() -> bool: return my_kit.keys().any(func(g: String) -> bool: return int(me.gadgets.get(g, 0)) > 0), 3.0)
+	check(kitted, "our class's starting kit arrives (%s: %s)" % [me.class_id, me.gadgets])
+	m.try_change_class(me, "builder")   # at home, so allowed (one kit a match: no Builder kit on top)
+	var built := await wait_for(func() -> bool: return me.class_id == "builder", 3.0)
+	check(built, "a class change is applied by the server")
+	m.try_buy(me, "gate")   # (a Builder shops anywhere and pays 3 for a gate)
+	var bought := await wait_for(func() -> bool: return int(me.gadgets.get("gate", 0)) > 0, 3.0)
+	check(bought, "a gate bought through the server arrives (%s, %d scrap)" % [me.gadgets, me.scrap])
 
 	# the server steps the match once a player is in: bots move
 	var before := {}
@@ -201,18 +208,23 @@ func _run() -> void:
 		check(m.try_place_mat(me, target, "dirt") == "", "placing is forwarded")
 		var placed := await wait_for(func() -> bool: return m.world.get_cell(target) == Blocks.DIRT, 2.0)
 		check(placed, "the placed block appears")
-		# a gate on top of it, then a spring inside that gate
+		# a gate on top of it, then a gadget from our kit inside that gate (a Digger's ladder, a Builder's belt)
 		var gate_cell := target + Vector3i(0, 1, 0)
 		m.set_equipped(me, "gate")
 		await wait(0.3)
 		m.try_use_equipped(me, {"cell": target, "normal": Vector3i(0, 1, 0)}, Vector3(1, 0, 0), false)
 		var gated := await wait_for(func() -> bool: return m.world.get_cell(gate_cell) == Blocks.GATE_RED, 2.0)
 		check(gated, "our team gate appears")
-		m.set_equipped(me, "spring")
+		var inside := ""
+		for g: String in ClassDefs.GATE_GADGETS:
+			if inside == "" and int(me.gadgets.get(g, 0)) > 0:
+				inside = g
+		check(inside != "", "our kit holds a gadget that fits in a gate (%s)" % me.gadgets)
+		m.set_equipped(me, inside)
 		await wait(0.3)
-		m.try_use_equipped(me, {"cell": gate_cell, "normal": Vector3i(0, 1, 0)}, Vector3(1, 0, 0), false)
-		var sprung := await wait_for(func() -> bool: return m.world.get_cell(gate_cell) == Blocks.SPRING and m.world.layered_gate(gate_cell) == 1, 2.0)
-		check(sprung, "a spring placed inside the gate arrives with its gate layer")
+		m.try_use_equipped(me, {"cell": gate_cell, "normal": Vector3i(-1, 0, 0)}, Vector3(1, 0, 0), false)
+		var held := await wait_for(func() -> bool: return m.world.get_cell(gate_cell) != Blocks.GATE_RED and m.world.layered_gate(gate_cell) == 1, 2.0)
+		check(held, "a %s placed inside the gate arrives with its gate layer" % inside)
 	m.try_place_mat(me, Vector3i(2, 30, 2), "dirt")
 	var refused := await wait_for(func() -> bool: return _notices.size() > 0, 2.0)
 	# (out of reach - or, if our seat came with no dirt, out of dirt: either way the server says why)

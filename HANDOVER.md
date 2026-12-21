@@ -3,6 +3,33 @@
 Short notes for the next session. The full guide is `docs/DEV_GUIDE.md`; house rules are in
 `CLAUDE.md`; `docs/NEXT_SESSION.md` is older and partly stale.
 
+## 2026-12-21: a starting kit for every class on `a3-sauce`
+
+From the review "BurrowWars: class starting kits and next improvements" (a Claude Doc); the developer
+picked "Kits and class card". Data plus UI: no wire change (`Net.PROTOCOL` 40; kits are handed out
+by the server, the card only draws `ClassDefs`). Details in `CHANGELOG.md`.
+
+1. Kits (`ClassDefs.CLASSES[*]["kit"]`, first item in hand at spawn): Digger 8 highways, 4 ladders,
+   4 pitfalls; Scout 2 Grape Jam Jars, 1 Angle Spring, 1 Squeaker Pad; Builder 8 team blocks, 2 gates,
+   3 conveyors, 2 Elbows, 4 tape; Saboteur 2 TNT, 2 mouse traps, 2 Impulse Grenades, 1 Cheese Decoy.
+   Worth 25 / 28 / 30 / 33 scrap at each class's prices (`ClassDefs.kit_worth`).
+2. Every class has a kit now, so a rat's one kit a match is the one it spawned with: switching class
+   brings no second kit (before, a Digger or Scout who turned Builder got the Builder's kit).
+3. The class pick card (Workshop > Class) and the Game Setup page show the kit as icons with counts
+   (`Icons.kit_strip`, one source: the kit table).
+4. A player joining into a bot's seat as another class swaps the bot's leftover kit for their own
+   (`Rat.take_seat_as`).
+5. Test `class_kits_distinct` (FAST): every class has a kit, real Workshop gadgets, no item in two
+   kits, each 20 to 40 scrap and within 12 of each other, one card chip per item.
+
+### Playtest by hand
+
+- Open Workshop > Class: each card shows "Starts with" and its kit icons; hover one for its name.
+- Game Setup: picking a class shows its kit under the blurb.
+- Spawn as each class and check the pockets match the kit; the first kit item is in hand.
+- As a Scout at base, turn Builder: no belts or gates arrive.
+- Plant the Saboteur's decoy near an enemy Scout bot or friend: Sniff points past it.
+
 ## 2026-12-21: building made easier on `a3-sauce`
 
 From the review "BurrowWars: making building easier" (a Claude Doc). The developer greenlit all nine,

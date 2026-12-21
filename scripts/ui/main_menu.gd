@@ -29,7 +29,7 @@ RAIDS  Stand inside the ENEMY base for 3 seconds to steal a cheese they already 
 
 GATES  Aim at your own Team Gate and right-click a gadget to put a ladder, spring, conveyor, wall spring or highway INSIDE it: your team uses the gadget, enemies still bump into the gate. (A highway aimed at the top of a gate lies on top instead.)
 
-CLASSES  Digger: carries 3, Super Dig smashes a 3x3x3. Scout: fast, sniffs out cheese. Builder: patches walls, starts with Team Blocks (a gadget only your team can stand on; also in the workshop), free team gates, shops anywhere. Saboteur: TNT and traps. T fires your first ability (D-pad Up), X the second (D-pad Down).
+CLASSES  Each class starts with its own kit (shown on the class card). Digger: carries 3, Super Dig smashes a 3x3x3; starts with highways, ladders and pitfalls. Scout: fast, sniffs out cheese; starts with grape jam, an angle spring and a squeaker. Builder: patches walls, starts with belts, elbows, Team Blocks (a gadget only your team can stand on; also in the workshop), two gates and tape, cheap team gates, shops anywhere. Saboteur: TNT and traps; starts with TNT, mouse traps, Impulse Grenades and a Cheese Decoy. You get one kit a match: switching class brings no second one. T fires your first ability (D-pad Up), X the second (D-pad Down).
 
 CHISEL (Blocks pocket)  Every block is 7x7x7 microvoxels. Left mouse carves one (it costs a little stamina, so don't hold it down forever), right mouse adds one from the selected material. You climb ledges up to 4 microvoxels automatically, so you can carve stairs. Carving and refilling is zero-sum: 343 microvoxels is one block.
 
@@ -57,6 +57,7 @@ var _mm_diff := 1                   # 0 easy, 1 normal, 2 hard
 var _mm_map := "cavern"            # the Menagerie's map: "cavern" (The Cavern Fields) or "island"
 var _seed_edit: LineEdit
 var _blurb: Label
+var _kit_row: VBoxContainer   # the picked class's starting kit under its blurb (Icons.kit_strip)
 var _class_buttons: Dictionary = {}
 var _team_buttons: Array[Button] = []
 var _hosting := false
@@ -353,6 +354,8 @@ func _setup_page() -> void:
 	_blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_blurb.custom_minimum_size = Vector2(0, 22)
 	_page.add_child(_blurb)
+	_kit_row = VBoxContainer.new()
+	_page.add_child(_kit_row)
 	_page.add_child(UiKit.divider())
 	# goal
 	var goal_label := UiKit.label("", 17)
@@ -564,6 +567,10 @@ func _pick_class(id: String) -> void:
 	for k: String in _class_buttons:
 		(_class_buttons[k] as Button).button_pressed = k == id
 	_blurb.text = ClassDefs.CLASSES[id]["blurb"]
+	if _kit_row != null and is_instance_valid(_kit_row):
+		for c: Node in _kit_row.get_children():
+			c.queue_free()
+		_kit_row.add_child(Icons.kit_strip(id, 20.0, true))
 
 
 func _goal_text() -> String:
@@ -1383,6 +1390,8 @@ func _show_online() -> void:
 	_page.add_child(UiKit.row(UiKit.label("Class"), classes))
 	_blurb = UiKit.wrapped("", 14, UiKit.INK_MUTED)
 	_page.add_child(_blurb)
+	_kit_row = VBoxContainer.new()
+	_page.add_child(_kit_row)
 	_pick_team(_team)
 	_pick_class(_class)
 

@@ -572,14 +572,17 @@ so dawn reverses it (`assets/shaders/paper_sky.gdshader`, its `night` amount set
 
 | Class | Speed | Stamina | Carry | Identity | Ability 1 (T) | Ability 2 (X) |
 |---|---|---|---|---|---|---|
-| Digger | 0.85 | 150 | 3 | Biggest hauler; digs 35% faster (about 4 swings a second against everyone's 3), each swing as hard as anyone's | Super Dig: 2 hits on the aimed block + 1 on the 3x3x3 around it (2.5 s, 12 stamina) | - |
-| Scout | 1.25 | 100 | 2 | Full speed in water. **Midair Catch:** picking up a loose cheese that is still in the air (thrown, relayed, or off a spring, catapult or fan) gives x1.25 speed for 2.5 s and 30 stamina back at once (no stacking with a Relay Boost: the bigger one counts; still under the speed cap) | Sniff: marks nearest cheese within 30 | Beacon: team marker, 120 s |
-| Builder | 1.0 | 100 | 2 | Remote workshop, team gates for 3 scrap, starts with 6 ladders, spring, 4 gates, 6 team blocks, 3 conveyors | Patch: fills a 3x3 with **stone** (5 s; not in bases, bedrock or filled cells) | - (Team Block is now a gadget anyone can buy: 4 for 4 scrap) |
-| Saboteur | 1.05 | 100 | 2 | Starts with 3 TNT + 2 traps + 2 Mobile TNT. Buys TNT for 5 scrap (8), Impulse Grenades x2 for 5 (8), mouse traps for 3 (5); TNT Madness quarters the discounted price (at least 1) | Detonate nearest own TNT | Free Mobile TNT: throws one without spending any (13 s cooldown, 20 stamina; counts toward the 16 sticks in the air) |
+| Digger | 0.85 | 150 | 3 | Biggest hauler; digs 35% faster. Starts with 8 highways, 4 ladders and 4 pitfalls (tunnel kit) (about 4 swings a second against everyone's 3), each swing as hard as anyone's | Super Dig: 2 hits on the aimed block + 1 on the 3x3x3 around it (2.5 s, 12 stamina) | - |
+| Scout | 1.25 | 100 | 2 | Full speed in water. Starts with 2 Grape Jam Jars, 1 Angle Spring and 1 Squeaker Pad (recon kit). **Midair Catch:** picking up a loose cheese that is still in the air (thrown, relayed, or off a spring, catapult or fan) gives x1.25 speed for 2.5 s and 30 stamina back at once (no stacking with a Relay Boost: the bigger one counts; still under the speed cap) | Sniff: marks nearest cheese within 30 | Beacon: team marker, 120 s |
+| Builder | 1.0 | 100 | 2 | Remote workshop, team gates for 3 scrap, starts with 8 team blocks, 2 gates, 3 conveyors, 2 Paper-Towel Elbows and 4 Reinforcing Tape (logistics kit) | Patch: fills a 3x3 with **stone** (5 s; not in bases, bedrock or filled cells) | - (Team Block is now a gadget anyone can buy: 4 for 4 scrap) |
+| Saboteur | 1.05 | 100 | 2 | Starts with 2 TNT, 2 mouse traps, 2 Impulse Grenades and a Cheese Decoy (trickster kit; its free Mobile TNT ability covers thrown dynamite). Buys TNT for 5 scrap (8), Impulse Grenades x2 for 5 (8), mouse traps for 3 (5); TNT Madness quarters the discounted price (at least 1) | Detonate nearest own TNT | Free Mobile TNT: throws one without spending any (13 s cooldown, 20 stamina; counts toward the 16 sticks in the air) |
 | Chisel Maestro | 1.3 | 1000 | 6 | Free Build only: flight, everything free | Detonate | Patch |
 
-Class changes happen in the workshop, at base, with a 15 s cooldown. Starter kits are
-granted once per class per match so they cannot be farmed.
+Class changes happen in the workshop, at base, with a 15 s cooldown. Every class has its own
+starter kit (no item is in two kits; each is worth 25 to 33 scrap at that class's prices,
+`ClassDefs.kit_worth`), shown as icons on the class pick card and the Game Setup page
+(`Icons.kit_strip`). A rat gets one kit a match: the one it spawned with, so switching class
+brings no second kit and kits can't be farmed (`Rat.kit_taken`). Class Roulette spins give none.
 
 ## Gadgets (all are voxel blocks, so they obey the same dig/blast rules)
 

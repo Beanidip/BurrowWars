@@ -3,6 +3,10 @@ class_name ClassDefs
 
 const ORDER := ["digger", "scout", "builder", "saboteur"]
 
+# kit: the class's starting gadgets {id: count}, handed over once per match (Rat.set_class:
+# only the first kit a rat is offered counts, so switching class never stacks kits). Every class
+# has its own and no item is in two kits (test_class_kits_distinct); the class pick card and the
+# Game Setup page draw it from here (Icons.kit_strip).
 # speed: multiplier on Config.BASE_SPEED. brush: dig radius in blocks (0 = single block).
 # power: dig hits per swing on the aimed block (default 1; brush neighbours always take 1).
 # dig: multiplier on Config.DIG_RATE, swings per second (default 1).
@@ -11,32 +15,32 @@ const CLASSES := {
 	"digger": {
 		"name": "Digger", "speed": 0.85, "stamina": 150.0, "carry": 3, "brush": 0, "water": 0.5, "dig": 1.35,
 		"remote_shop": false, "fly": false,
-		"blurb": "Hauls 3 cheese and digs faster. Super Dig smashes the aimed block twice as hard and chews the 3x3x3 around it.",
+		"blurb": "Hauls 3 cheese and digs faster. Super Dig smashes the aimed block twice as hard and chews the 3x3x3 around it. Starts with highways, ladders and pitfalls for a fast, guarded tunnel home.",
 		"abilities": [["superdig", "Super Dig", 2.5, 12.0]],
-		"kit": {},
+		"kit": {"highway": 8, "ladder": 4, "pitfall": 4},
 	},
 	"scout": {
 		"name": "Scout", "speed": 1.25, "stamina": 100.0, "carry": 2, "brush": 0, "water": 1.0,
 		"remote_shop": false, "fly": false,
-		"blurb": "Fast, swims at full speed, sniffs out cheese and drops team beacons. Snatching a loose cheese out of the air gives a burst of speed and stamina.",
+		"blurb": "Fast, swims at full speed, sniffs out cheese and drops team beacons. Snatching a loose cheese out of the air gives a burst of speed and stamina. Starts with grape jam, an angle spring and a squeaker alarm.",
 		"abilities": [["sniff", "Sniff", 6.0, 15.0], ["beacon", "Beacon", 10.0, 10.0]],
-		"kit": {},
+		"kit": {"jam": 2, "aspring": 1, "squeaker": 1},
 	},
 	"builder": {
 		"name": "Builder", "speed": 1.0, "stamina": 100.0, "carry": 2, "brush": 0, "water": 0.5,
 		"remote_shop": true, "fly": false,
-		"blurb": "Patches walls in stone, starts with team blocks and three belts, buys team gates cheap and shops from anywhere.",
+		"blurb": "Patches walls in stone, starts with belts, elbows, team blocks, two gates and tape for a first cheese line, buys team gates cheap and shops from anywhere.",
 		"abilities": [["patch", "Patch 3x3", 5.0, 25.0]],
 		"discount": {"gate": 3},
-		"kit": {"ladder": 6, "spring": 1, "gate": 4, "teamblock": 6, "conveyor": 3},
+		"kit": {"teamblock": 8, "gate": 2, "conveyor": 3, "elbow": 2, "tape": 4},
 	},
 	"saboteur": {
 		"name": "Saboteur", "speed": 1.05, "stamina": 100.0, "carry": 2, "brush": 0, "water": 0.5,
 		"remote_shop": false, "fly": false,
-		"blurb": "Throws a free Mobile TNT every few seconds, buys TNT, Impulse Grenades and mouse traps cheap, and sets the whole chain off remotely.",
+		"blurb": "Throws a free Mobile TNT every few seconds, buys TNT, Impulse Grenades and mouse traps cheap, and sets the whole chain off remotely. Starts with TNT, mouse traps, Impulse Grenades and a Cheese Decoy.",
 		"abilities": [["detonate", "Detonate", 1.0, 0.0], ["free_tnt", "Free Mobile TNT", Config.SABOTEUR_TNT_CD, Config.SABOTEUR_TNT_STAMINA]],
 		"discount": {"tnt": 5, "impulse": 5, "trap": 3},
-		"kit": {"tnt": 3, "trap": 2, "dynamite": 2},
+		"kit": {"tnt": 2, "trap": 2, "impulse": 2, "decoy": 1},
 	},
 	# Free Build only: handed out by the host/authority, never selectable by a client.
 	"maestro": {
@@ -159,6 +163,18 @@ const GATE_GADGETS := ["ladder", "spring", "highway", "conveyor", "wallspring"]
 ## the one mapping everything uses).
 const SHOP_CATS := ["tools", "blocks", "gizmos", "gear", "upgrades", "sandbox"]   # ("sandbox": Free Build only, see Sandbox)
 const CAT_NAMES := {"all": "All", "tools": "Tools", "blocks": "Blocks", "gizmos": "Gizmos", "gear": "Gear", "upgrades": "Upgrades", "sandbox": "Sandbox"}
+
+
+static func kit_worth(class_id: String) -> int:
+	## What a class's starting kit would cost that class in the Workshop (its own
+	## discounts applied), rounded: keeps the four kits about even.
+	var cls: Dictionary = CLASSES[class_id]
+	var total := 0.0
+	var kit: Dictionary = cls["kit"]
+	for g: String in kit:
+		var item := shop_item(g)
+		total += float(price(cls, g, false)) / float(maxi(1, int(item.get("qty", 1)))) * float(kit[g])
+	return roundi(total)
 
 
 static func category(id: String) -> String:

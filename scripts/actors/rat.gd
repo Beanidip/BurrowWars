@@ -231,6 +231,20 @@ func set_class(new_class: String, give_kit: bool) -> void:
 				equipped = kit.keys()[0]
 
 
+func take_seat_as(new_class: String) -> void:
+	## A joining player takes over a bot's seat as another class (NetServer): the
+	## bot's unused starting kit goes and the player's own class kit comes, so a
+	## Digger never walks in holding a Builder's gates. Still one kit a match.
+	var old_kit: Dictionary = cls["kit"]
+	for g: String in old_kit:
+		gadgets.erase(g)
+	if equipped != "" and not gadgets.has(equipped):
+		equipped = ""
+	kit_taken = false
+	kits_claimed.clear()
+	set_class(new_class, true)
+
+
 func max_stamina() -> float:
 	return float(cls["stamina"])
 
