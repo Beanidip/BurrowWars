@@ -330,7 +330,7 @@ standard, B or Esc is Done):
 | **Presets** | The six official presets and your saved ones, each with a blurb and what it changes. Apply Preset, Save Current as Preset... (name and an optional note), Delete (your own only; press twice), Reset to Standard |
 | **Gizmos & Economy** | Starting Scrap 0-500 (6) - Scrap Multiplier 0.25x-10x (1x) - Workshop Prices 10%-300% (100%) - Free Gizmos (off) and Free Gizmo Limit 5-50 (15) - Gizmo Durability 1-100 hits (12) - Indestructible Gizmos (off) - Enemy-Break Scrap Refund Off-200% (100%) - Grape Jam Mode (Standard / Contagious / Permanent Clog / Jelly Flip) - Grape Jam Time 3-60 s (10) - Contagious Jam Spread 1-12 gizmos (3) - Jelly Flip Time 5-60 s (15) - Cheap Grape Jam (off) - Abandoned Gizmos (off) |
 | **Movement & Physics** | Gravity 0.2x-2.5x (1x) - Spring Power 0.5x-6x (1x) - Jump Height 0.75x-3x (1x) - Run Speed 0.5x-2x (1x) - Carry Slowdown None-200% (100%) - Bonk & Blast Knockback 0.25x-4x (1x) - Dig Speed 0.5x-4x (1x) |
-| **World & Cheese** | Terrain Durability 10%-500% (100%) - Fragile World (off) - Cheese in Ground (on) - Celestial Moon Cheese (on) and its Drop Interval 10-180 s (60) - Setup Phase Off-300 s (Off) and Setup Phase Scrap 0-200 (20) - Class Roulette (off) and its Interval 30-300 s (120) - Cheese Rush, Underdog, TNT Madness, Cheese Rain (all off) |
+| **World & Cheese** | Terrain Durability 10%-500% (100%) - Fragile World (off) - Cheese in Ground (on) - Celestial Moon Cheese (on) and its Drop Interval 10-180 s (60) - Setup Phase Off-300 s (Off) and Setup Phase Scrap 0-200 (20) - Time Limit Off-60 min (20) - Class Roulette (off) and its Interval 30-300 s (120) - Cheese Rush, Underdog, TNT Madness, Cheese Rain (all off) |
 | **Extras** | Meteor Shower, Lava Rise, Flash Freeze, Fungal Outbreak, Cat Attack, Paper Shredder Blizzard, Dog Sniff (all off) - Time Between Events 0.2x-3x (1x) |
 
 Every number is a **slider** with - and + buttons to step it (a controller steps the slider with
@@ -362,6 +362,8 @@ What the rules do:
 - **Gravity / Spring Power / Knockback.** Multipliers for every rat, pickup, TNT, cannonball and
   wrecking ball. Spring Power and **Jump Height** are multiples of *height*. The server's movement
   checks follow the same numbers, so honest players are not corrected, at either end of every slider.
+  Spring Power over Gravity never goes above 8 (`Config.LAUNCH_HEIGHT_MAX`): the rules lower Spring
+  Power to fit, so springs and catapults can't throw rats and cheese off the map (Kitchen Chaos is 7.5).
 - **Jump Height.** A rat's own jump and double jump. Whatever Gravity and Jump Height say, a jump
   always clears one block (`Config.JUMP_MIN_HEIGHT`), so heavy gravity never traps a rat in a pit.
 - **Run Speed / Dig Speed.** Every rat's and bot's walking and sprinting speed, and digging swings
@@ -373,6 +375,10 @@ What the rules do:
   hit, gizmos too.
 - **Setup Phase.** Any length up to 300 s in 15 s steps; Scouts cross the wall 40% of the way in.
   **Setup Phase Scrap** is what every rat is handed to build with (20).
+- **Time Limit.** Off-60 min in 5-minute steps (20). A minute before it everyone is warned; then the
+  team ahead wins. On a tie it goes to **Sudden Death**: the next cheese (capture, or scrap) banked
+  wins, and in a Cheese Race one Golden Cheese drops over the middle so there is always something to
+  bank. Free Build, the tutorial, the lobby and the Menagerie have no clock.
 - **Class Roulette Interval.** Seconds between spins (120).
 - **Time Between Events.** Stretches or shrinks the random gaps between meteors, cat paws, blizzards,
   dog sniffs, mushrooms and cheese rain (0.5x is twice as many). Lava Rise and Flash Freeze keep

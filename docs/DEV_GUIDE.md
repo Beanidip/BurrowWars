@@ -1196,7 +1196,12 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
   `knockback()`, `launch_power()`, `event_gap()`, `setup_time()`, `setup_scout_at()`, `moon_every()`,
   `free_gizmos()`, `match_cost(item, cost)` (called last by `price()`), `refund_price(id)`,
   `hits_for(...)` (terrain and gizmo durability), `start_scrap()`, `map_cheese()`, `free_gizmo_cap()`,
-  `jam_time()`, `setup_scrap()`, `roulette_every()`. `apply_modifiers` gives each rat
+  `jam_time()`, `setup_scrap()`, `roulette_every()`, `time_cap()` (the Time Limit in seconds; 0 in
+  Free Build, the tutorial, the lobby and the Menagerie: `_time_cap()` warns at `TIME_CAP_WARN`,
+  then `_win`s the leader or sets `sudden`, where `_check_win` takes any lead and a Cheese Race
+  drops one cheese over the middle). `Rulez.fix()` / `clamp_launch()` keep Spring Power over
+  Gravity at most `Config.LAUNCH_HEIGHT_MAX`; plain cheese knocked off the map drops again over
+  the middle (`_step_pickups`). `apply_modifiers` gives each rat
   `gravity_scale`, `spring_scale`, `carry_scale` (0 = no slowdown, 1 = usual; `Rat.carry_share`),
   `jump_scale` (`Rat.jump_speed()`, never under a one-block hop: `Config.JUMP_MIN_HEIGHT`),
   `speed_scale` and `dig_scale`.
@@ -1507,6 +1512,15 @@ Full description, the log format and the measured costs: `docs/REPLAY.md`.
   building, team-only passages or one-way drops, and the planners are sliced and cheap. Findings,
   measurements and the options worth trying first: `docs/NAVIGATION_RECAST.md` (rig
   `tests/dev/nav_probe.tscn`).
+- **Difficulty** (2026-12-22, `Config.BOT_REST`, `BOT_BONK_REACT`, `BOT_TRAP_SPOT`, each
+  [Relaxed, Normal, Fierce]): Game Setup and the dedicated server put `bot_rest` and `bot_skill`
+  in the settings. A bot rests only after a pickup or a deposit, never after losing a cheese, and
+  doesn't bonk while resting; `_try_bonk(dt)` swings only once an enemy has stayed in reach
+  `BOT_BONK_REACT`; `BotPath.trap_spot` / `spots(cell)` decide, per bot and per trap cell (a hash,
+  fixed for the match), which enemy traps, pads and pitfalls it notices: the planner prices only
+  those (a noticed pitfall costs `TRAP_COST` like any trap) and `_look_for_traps` replans only for
+  those. No `bot_skill` (tests, the tutorial, old saves): skill -1, no imperfections. Test
+  `balance_phase1`.
 - Bots do **not** use class abilities, siege machines, Mobile TNT, the chisel or the pantograph
   (`docs/KNOWN_ISSUES.md`). Menagerie bots fight with the wrench and Pump Gun
   (`MenagerieSystem._bot_fight`, run from the Menagerie's step whenever a machine is within 9

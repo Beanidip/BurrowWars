@@ -144,6 +144,12 @@ SECTIONS = [
     ("Traps and tricks", "", [
         ("cfg", "TRAP_HITS_OWN", "Dig hits for a team to clear its own trap."),
         ("cfg", "TRAP_HITS_ENEMY", "Dig hits for the other team to clear a trap (a blast counts too)."),
+        ("cfg", "TRAP_STUN", "Seconds a Mouse Trap's snap stuns an enemy rat (it drops a cheese too)."),
+        ("cfg", "TRAP_POP", "How fast the snap pops the rat up (blocks/s)."),
+        ("cfg", "SLOW_SPEED", "Running speed multiplier while slowed: an enemy Sticky Trap underfoot, or Menagerie glue."),
+        ("cfg", "STICKY_LINGER", "Seconds the Sticky Trap's slow lasts after stepping off it."),
+        ("cfg", "PAPERWEIGHT_USES", "Drops before a Paperweight is spent and falls away (rat matches; never in the Menagerie)."),
+        ("cfg", "WHITEOUT_GATE_REPAIR", "Gate damage one White-Out splash mends on each Team Gate cell (a placed-TNT blast does 5 of GATE_HP 10)."),
         ("cfg", "DECOY_STUN", "Seconds an enemy is dazed after digging a Cheese Decoy."),
         ("cfg", "SQUEAKER_USES", "Squeaks before a Squeaker Pad is spent."),
         ("cfg", "SQUEAKER_REST", "Seconds between squeaks from one pad."),
@@ -202,6 +208,9 @@ SECTIONS = [
     ]),
     ("Bots", "", [
         ("cfg", "BOT_RAID_GUARDED", "Bots give up raiding a base its team has stood guard in for this many seconds."),
+        ("cfg", "BOT_REST", "Seconds a bot pauses after picking up or banking cheese, for Relaxed, Normal and Fierce (never after losing one)."),
+        ("cfg", "BOT_BONK_REACT", "Seconds an enemy must stay in reach before a bot swings, for Relaxed, Normal and Fierce."),
+        ("cfg", "BOT_TRAP_SPOT", "Chance a bot notices a given enemy trap, pad or pitfall, for Relaxed, Normal and Fierce (fixed per bot and trap)."),
         ("cfg", "BOT_MM_RESERVE", "Menagerie: scrap a colony bot keeps back when it buys its own tool upgrades (repairs cost 1 each)."),
         ("cfg", "BOT_MM_POOL_KEEP", "Menagerie: a bot upgrading a sentry never draws the colony's shared scrap pool below this."),
         ("cfg", "WINDUP_CHASE", "Bots chase a cheese carrier (or a Wind-up that looks like one) within this many blocks."),
@@ -234,6 +243,9 @@ SECTIONS = [
         ("cfg", "CARRY_SPEED_MIN", "Carry Slowdown above 100%: a loaded rat never drops below this share of its empty speed."),
         ("cfg", "START_SCRAP_MAX", "The top of the Starting Scrap slider."),
         ("cfg", "SETUP_SCOUT_SHARE", "Scouts can cross the setup wall this far into the Setup Phase (30 s of 75, 18 s of 45)."),
+        ("cfg", "TIME_CAP_MIN", "The Time Limit rule's usual value in minutes: then the team ahead wins, and a tie goes to Sudden Death (the next one banked wins; a cheese drops over the middle)."),
+        ("cfg", "TIME_CAP_WARN", "Seconds before the Time Limit everyone is warned."),
+        ("cfg", "LAUNCH_HEIGHT_MAX", "Spring Power over Gravity never goes above this (Rulez.fix lowers Spring Power), so nothing is thrown off the map. Kitchen Chaos is 7.5."),
     ]),
     ("Online: server checks (change with care)", "Generous on purpose: lag must never cost an honest player more than a rare correction. If you add a new way to move, raise the matching limit.", [
         ("net", "MAX_SPEED", "Fastest (blocks/s) a player's reported movement may be."),
@@ -253,10 +265,8 @@ SECTIONS = [
 # numbers written straight into the game logic: (label, file, regex capturing the value, description)
 HARD_CODED = [
     ("Starting scrap", "scripts/core/config.gd", r"^const START_SCRAP := (\d+)", "Scrap every rat starts a Cheese Race, Scrap Race or Capture the Cheese with by default (Game Setup's slider changes it, up to START_SCRAP_MAX; the Menagerie uses MM_START_SCRAP)."),
-    ("Bot rest times", "scripts/ui/main_menu.gd", r'"bot_rest": (\[[^\]]+\])', "Seconds bots pause between decisions for Relaxed, Normal and Fierce."),
     ("Default cheese goal", "scripts/core/config.gd", r'"goal": (\d+)', "Goal offered in the Cheese Race setup the first time (players can change it, 3-250)."),
     ("Highway speed boost", "scripts/actors/rat.gd", r"s \*= ([\d.]+)", "Speed multiplier while running on a Highway (1.6 = 60% faster).", r"== Blocks\.HIGHWAY"),
-    ("Sticky Trap slow", "scripts/actors/rat.gd", r"s \*= ([\d.]+)", "Speed multiplier while stuck in an enemy Sticky Trap.", r"if slow > 0\.0:"),
 ]
 
 

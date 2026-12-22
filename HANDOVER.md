@@ -3,6 +3,50 @@
 Short notes for the next session. The full guide is `docs/DEV_GUIDE.md`; house rules are in
 `CLAUDE.md`; `docs/NEXT_SESSION.md` is older and partly stale.
 
+## 2026-12-22: balance pass on `balance/phase1-tweaks`
+
+Branch `balance/phase1-tweaks`, cut from `a3-sauce` at `24039f1`. The tweaks come from the Phase 1
+class, bot and Rulez audit; the developer left the pick to Claude, which made #4, #6, #7, #11, #12,
+#14 and #16. Not playtested yet.
+
+### Before and after
+
+| # | Value | Before | After | Where |
+|---|---|---|---|---|
+| 4 | White-Out on a Team Gate | mends all its damage (10) | mends 5, one placed-TNT blast | `Config.WHITEOUT_GATE_REPAIR` |
+| 6 | Sticky Trap speed | x0.5 (hard-coded) | x0.6 | `Config.SLOW_SPEED` (also Menagerie glue) |
+| 6 | Sticky Trap linger | 1.2 s (hard-coded) | 0.8 s | `Config.STICKY_LINGER` |
+| 6 | Mouse Trap stun / pop | 1.5 s / 4.0 (hard-coded) | 1.5 s / 4.0 | `Config.TRAP_STUN`, `TRAP_POP` |
+| 7 | Paperweight uses | unlimited | 3 drops, then it falls away (Menagerie: unlimited) | `Config.PAPERWEIGHT_USES` |
+| 11 | Bot rest, Relaxed / Normal / Fierce | 7 / 3 / 0 s, after any change in cheese carried | 2.5 / 1 / 0 s, only after a pickup or a deposit | `Config.BOT_REST` |
+| 11 | Bot bonk reaction | first frame in reach, even while resting | 0.5 / 0.3 / 0.12 s in reach; none while resting | `Config.BOT_BONK_REACT` |
+| 12 | Bot trap sense | every enemy trap and pad (pitfalls seen, then walked into) | 50 / 75 / 95% noticed; a noticed pitfall costs like a trap | `Config.BOT_TRAP_SPOT` |
+| 14 | Time Limit | none: a match ended only at the goal | 20 min (Off-60), then the leader wins or Sudden Death | `Config.TIME_CAP_MIN`, `Rulez.DEFS` `time_cap` |
+| 16 | Spring Power / Gravity | up to 30x (6 / 0.2) | at most 8x (Kitchen Chaos 7.5 unchanged) | `Config.LAUNCH_HEIGHT_MAX`, `Rulez.clamp_launch` |
+| 16 | Plain cheese off the map | lifted out of reach for good | drops again over the middle | `Match._step_pickups` |
+
+### Tried and not kept
+
+- Paperweight fall 14 -> 9 blocks/s: in `paperweight_trap` a Scout walking under it with cheese then
+  got out from under it untouched, so the trap stopped working. Kept at 14; the 3-use cap ends the
+  permanent chokepoint instead.
+- Bot cheese sense limited to 30 blocks for non-Scouts: not made. With no cheese in range a bot
+  would have nothing to go for (Starter Island's bases are about 150 blocks apart); it needs an
+  explore step first.
+
+### Still open from the audit
+
+#1 Scout carry, #2 setup-crossing traps, #3 Patch cooldown, #5 Saboteur free TNT, #8 Clothesline,
+#9 contested raids, #10 jam splat, #13 bots use their class kits (overlaps "bots use kits"), #15 bots
+and Moon Cheese.
+
+### Verify in a playtest
+
+1. Relaxed bots: do they now walk into your traps sometimes, and give you a beat before a bonk?
+2. Let a match run past 19 minutes: the warning, then the win or Sudden Death.
+3. Kitchen Chaos: knock a cheese off the edge; it should drop again in the middle.
+4. Two TNT blasts on a gate, then one White-Out: the gate should still show cracks.
+
 ## 2026-12-21: a starting kit for every class on `a3-sauce`
 
 From the review "BurrowWars: class starting kits and next improvements" (a Claude Doc); the developer

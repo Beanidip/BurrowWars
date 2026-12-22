@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased - Balance pass from the Phase 1 audit (`balance/phase1-tweaks`, 2026-12-22)
+
+From the class, bot and Rulez audit (tweaks #4, #6, #7, #11, #12, #14, #16). Before and after
+numbers are in `HANDOVER.md`. No wire change: the new rule rides in the Rulez overrides, and an
+older build drops the id it doesn't know.
+
+- **Bots you can outplay.** Relaxed / Normal / Fierce now rest 2.5 / 1 / 0 s (was 7 / 3 / 0), and
+  only after picking up or banking cheese, never after losing one in enemy ground. They need an
+  enemy in reach for 0.5 / 0.3 / 0.12 s before they swing (they used to bonk on the first frame,
+  even resting) and notice only 50 / 75 / 95% of enemy traps, pads and pitfalls (the same ones all
+  match), so your traps catch them now and then. A pitfall a bot has noticed is a trap to its route
+  finder, not a free drop. (`Config.BOT_REST`, `BOT_BONK_REACT`, `BOT_TRAP_SPOT`.)
+- **Time Limit** (World & Cheese, 20 minutes, Off-60): a minute's warning, then the team ahead
+  wins; a tie goes to Sudden Death, where the next one banked wins and a Cheese Race drops one
+  cheese over the middle. No match runs for ever, whatever the rules.
+- **Nothing is thrown off the map.** Spring Power over Gravity is capped at 8 (Kitchen Chaos, 7.5,
+  is untouched), and a plain cheese knocked past the edge drops again over the middle, as Moon
+  Cheese already did.
+- **Traps.** The Sticky Trap slows to 0.6x (was 0.5x) and lets go 0.8 s after you step off (was
+  1.2 s); the trap numbers are in Config now. A Paperweight is spent after 3 drops (it never wore
+  out; the Menagerie keeps it for ever). White-Out mends one placed-TNT blast on a Team Gate (5 of
+  its 10), not all of it.
+
 ## Unreleased - Learn to Play: one Home icon, note under the menu (`a3-sauce`, 2026-12-21)
 
 - The tutorial's Workshop and bank-it steps no longer add their own Home marker next to the one the
