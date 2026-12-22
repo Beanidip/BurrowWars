@@ -209,7 +209,8 @@ func _settings() -> Dictionary:
 		"goal": _goal(),
 		"map_file": String(options.get("map", "")),
 		"team_size": clampi(int(options.get("team-size", 4)), 1, 16),
-		"bot_rest": [7.0, 3.0, 0.0][skill],
+		"bot_rest": float(Config.BOT_REST[skill]),
+		"bot_skill": skill,
 		"server_name": _server_name(),
 	}
 

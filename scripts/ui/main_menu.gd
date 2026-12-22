@@ -802,7 +802,7 @@ func _start_race() -> void:
 	Config.set_value("bot_skill", _skill)
 	Config.save()
 	var s := {"mode": _mode, "rulez": Rulez.overrides(_rulez), "seed": _seed(), "goal": _scrap_goal if _mode == "scrap" else (_ctc_goal if _mode == CaptureSystem.MODE else _goal), "team": _team, "class": _class, "team_size": _team_size,
-		"bot_rest": [7.0, 3.0, 0.0][_skill], "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map}
+		"bot_rest": float(Config.BOT_REST[_skill]), "bot_skill": _skill, "mm_days": _mm_days, "mm_difficulty": ["easy", "normal", "hard"][_mm_diff], "mm_map": _mm_map}
 	if _mode == "menagerie":
 		s["team"] = 0
 	if _selected_arena() != "":

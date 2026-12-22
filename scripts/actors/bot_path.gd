@@ -35,6 +35,8 @@ var glide_ratio := 0.0      # Paper Airplane: blocks forward per block down (0: 
 var carrying := false       # cheese in its paws: teleporters won't take it
 var heavy := false          # the Giant Cheese Wheel: no clothespin holds it
 var spring_rise := 5        # the highest ledge it trusts a spring to throw it onto
+var trap_spot := 1.0        # chance it notices a given enemy trap, pad or pitfall (Config.BOT_TRAP_SPOT; 1: every one)
+var spot_seed := 0          # which ones this bot misses: fixed for the match
 
 # how the route gets into each special cell (spring, lay_spring, glide, tele, zip);
 # ordinary steps are left out
@@ -195,8 +197,29 @@ func enemy_trap(c: Vector3i) -> bool:
 	return false
 
 
+func spots(c: Vector3i) -> bool:
+	## Whether this bot has noticed the enemy trap in c. Each bot misses its own
+	## share of traps (1 - trap_spot), the same ones all match long.
+	if trap_spot >= 1.0:
+		return true
+	var h := hash([c.x, c.y, c.z, spot_seed])
+	return float(h & 0xFFFF) / 65535.0 < trap_spot
+
+
+func _pit_spotted(c: Vector3i) -> bool:
+	## An enemy pitfall in c that this bot has noticed: a route steps round it.
+	var id := _id(c)
+	return Blocks.is_pit(id) and Blocks.trap_team(id) != team and spots(c)
+
+
 func _penalty(n: Vector3i) -> float:
-	var p: float = _lut_cost[_id(n)] + _lut_pad[_id(n + DOWN)]
+	var p := 0.0
+	var trap: float = _lut_cost[_id(n)]
+	if trap > 0.0 and spots(n):
+		p += trap
+	var pad: float = _lut_pad[_id(n + DOWN)]
+	if pad > 0.0 and spots(n + DOWN):
+		p += pad
 	for d: Vector3i in DIRS:
 		if _id(n + d) == Blocks.WALL_SPRING:
 			p += SPRING_COST
@@ -452,7 +475,8 @@ func _move(c: Vector3i, d: Vector3i) -> Array:
 			return [n, 1.0]
 		var l := _land(n)
 		if l.y >= 0:
-			return [l, 1.0 + 0.4 * (n.y - l.y)]
+			# (an enemy pitfall it has noticed: as costly as any trap, not a free drop)
+			return [l, 1.0 + 0.4 * (n.y - l.y) + (TRAP_COST if _pit_spotted(n + DOWN) else 0.0)]
 		if builds:
 			return [n, BRIDGE_COST + _fill(n + DOWN)]     # (too far down, or lava: bridge it)
 		return []

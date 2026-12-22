@@ -116,6 +116,11 @@ const ICE_TURN := 0.5              # how fast a fast rat's slide bends toward wh
 const MAX_RUN_SPEED := 40.0        # cap on a rat's horizontal speed (blocks/s)
 const MAX_FALL_SPEED := 30.0       # cap on falling speed
 const BOT_RAID_GUARDED := 20.0    # bots give up raiding a base its team has stood guard in this long
+# Bot difficulty, by Game Setup's skill (Relaxed, Normal, Fierce). Matches set up without a skill
+# (tests, the tutorial, old saves) get none of the imperfections: instant bonks, every trap seen.
+const BOT_REST := [2.5, 1.0, 0.0]          # seconds a bot pauses after picking up or banking cheese (was 7, 3, 0; never after a drop)
+const BOT_BONK_REACT := [0.5, 0.3, 0.12]   # seconds an enemy must stay in reach before the bot swings (it used to swing on the first frame)
+const BOT_TRAP_SPOT := [0.5, 0.75, 0.95]   # chance a bot notices a given enemy trap, pad or pitfall (each bot, each trap: fixed for the match)
 const JETPACK_TIME := 1.1         # seconds of thrust per use
 const JETPACK_LIFT := 9.0         # upward speed while thrusting
 const JETPACK_COOLDOWN := 5.0     # seconds after the thrust ends

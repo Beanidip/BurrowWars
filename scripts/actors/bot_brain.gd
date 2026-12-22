@@ -35,6 +35,8 @@ var jitter := 0.0
 var final_run := false
 var rest_t := 0.0
 var last_carried := 0
+var skill := -1                   # Game Setup's bot skill (0 Relaxed, 1 Normal, 2 Fierce); -1: none given (tests, tutorial): no imperfections
+var _near: Dictionary = {}        # enemy rat id -> seconds it has stayed within bonk reach (Config.BOT_BONK_REACT)
 var last_scrap := -1
 var mined := 0                    # scrap dug since the last visit to a stash or base
 var _bank_at := 0.0               # (looking for a stash nearby means searching ~700 cells: a few times a second is plenty)
@@ -72,6 +74,10 @@ func _init(p_match: Match, p_rat: Rat, p_seed: int) -> void:
 	jitter = rng.randf_range(0.0, 1000.0)
 	stuck_pos = rat.position
 	planner = BotPath.new(m, rat.team)
+	skill = clampi(int(m.settings.get("bot_skill", -1)), -1, 2)
+	if skill >= 0:
+		planner.trap_spot = float(Config.BOT_TRAP_SPOT[skill])   # (it may miss a trap: "it fell for my jam")
+		planner.spot_seed = p_seed
 	pref_gear = "glider" if rng.randf() < 0.5 else "jetpack"
 
 
@@ -104,17 +110,20 @@ func think(dt: float) -> void:
 		_setup_build(dt)
 		return
 	rat.mats["dirt"] = maxi(int(rat.mats["dirt"]), Config.BOT_STAIR_DIRT)  # bots always have stair dirt
-	_try_bonk()
 	_count_scrap()
 	_bank_scrap()
 	_shop()
-	# skill knob: lower-skill bots pause to celebrate every pickup and deposit
+	# skill knob: lower-skill bots pause to celebrate a pickup or a deposit (Config.BOT_REST),
+	# never after losing a cheese (a bonk or a trap): it doesn't stand frozen in enemy ground
 	if rat.carried != last_carried:
+		if rat.carried > last_carried or m.in_base(rat):
+			rest_t = float(m.settings.get("bot_rest", 0.0))
 		last_carried = rat.carried
-		rest_t = float(m.settings.get("bot_rest", 0.0))
 	if rest_t > 0.0:
 		rest_t -= dt
+		_near.clear()   # (resting: it isn't watching, and it doesn't swing)
 		return
+	_try_bonk(dt)
 	retarget_t -= dt
 	if retarget_t <= 0.0:
 		retarget_t = 0.8 + rng.randf() * 0.4
@@ -412,7 +421,7 @@ func _setup_build(dt: float) -> void:
 	## The Setup Phase: roam our own half laying highways, with a conveyor
 	## pointing home every so often and the odd spring beside the road; and
 	## bonk any enemy Scout that gets across.
-	_try_bonk()
+	_try_bonk(dt)
 	var flat := Vector2(rat.position.x - _waypoint.x, rat.position.z - _waypoint.z).length() if _waypoint != Vector3.INF else 0.0
 	if _waypoint == Vector3.INF or flat < 2.0 or stuck_t > 4.0:
 		_waypoint = _setup_waypoint()
@@ -796,13 +805,27 @@ func _jet_if_needed(dy: float) -> void:
 		rat.gear_pressed = true
 
 
-func _try_bonk() -> void:
-	if rat.bonk_cd > 0.0:
-		return
+func _try_bonk(dt: float) -> void:
+	## Bonk an enemy in reach. With a skill set, the enemy must have stayed in
+	## reach Config.BOT_BONK_REACT seconds first: a human gets a beat to dash past.
+	var react: float = float(Config.BOT_BONK_REACT[skill]) if skill >= 0 else 0.0
+	var seen := {}
+	var foe: Rat = null
 	for other in m.rats:
 		if other.team != rat.team and other.center().distance_to(rat.center()) < 1.9:
-			m.try_bonk(rat, other)
-			return
+			var t := float(_near.get(other.id, 0.0)) + dt
+			_near[other.id] = t
+			seen[other.id] = true
+			if foe == null and t >= react:
+				foe = other
+	for id: Variant in _near.keys():
+		if not seen.has(id):
+			_near.erase(id)
+	if rat.bonk_cd > 0.0:
+		return
+	if foe != null:
+		m.try_bonk(rat, foe)
+		return
 	for w in m.windup.walkers:
 		if w.team != rat.team and w.body.center().distance_to(rat.center()) < 1.9:
 			m.windup.try_bonk(rat, w)     # it looked like a carrier...
@@ -1226,11 +1249,12 @@ func _look_for_traps() -> void:
 	var c := rat.feet_cell()
 	for k in [1, 2, 3]:
 		var a: Vector3i = c + dir * k
-		if planner.enemy_trap(a) or planner.enemy_trap(a + UP) or planner.enemy_trap(a + DOWN):
-			want_plan = true
-			return
+		for t: Vector3i in [a, a + UP, a + DOWN]:
+			if planner.enemy_trap(t) and planner.spots(t):
+				want_plan = true
+				return
 		var below := m.world.get_cell(a + DOWN)
-		if (Blocks.is_sticky(below) or Blocks.is_pit(below)) and Blocks.trap_team(below) != rat.team:
+		if (Blocks.is_sticky(below) or Blocks.is_pit(below)) and Blocks.trap_team(below) != rat.team and planner.spots(a + DOWN):
 			want_plan = true
 			return
 
