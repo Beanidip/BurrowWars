@@ -1227,8 +1227,8 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 		var trap_team := 0 if here == Blocks.TRAP_BLUE else 1
 		if trap_team != r.team:
 			world.set_block(Vector3i(floori(r.position.x), floori(r.position.y + 0.2), floori(r.position.z)), Blocks.AIR)
-			r.stun = 1.5
-			r.vel = Vector3(0, 4.0, 0)
+			r.stun = Config.TRAP_STUN
+			r.vel = Vector3(0, Config.TRAP_POP, 0)
 			knock_loose(r)
 			fx.emit("trap", r.position, null)
 			got_you(r, "Snap Trap!", "watch for the little lids, or dig them out")
@@ -4138,6 +4138,7 @@ func whiteout_splash(pos: Vector3, owner_id: int) -> void:
 	## WHITEOUT_SENTRY_REPAIR hp back. Repairs only: it never builds.
 	var centre := Vector3i(pos.floor())
 	var fixed := 0
+	var cracked: Array = []   # gate cells it mended only in part: their cracks are drawn back after the splash
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
 			for dz in range(-1, 2):
@@ -4146,7 +4147,14 @@ func whiteout_splash(pos: Vector3, owner_id: int) -> void:
 					world.damage.erase(c)
 					fixed += 1
 				if gate_damage.has(c):
-					gate_damage.erase(c)
+					# a Team Gate gets one placed-TNT blast's worth back (WHITEOUT_GATE_REPAIR), not
+					# all of it: two blasts on a gate take two bottles to undo
+					var left := int(gate_damage[c]) - Config.WHITEOUT_GATE_REPAIR
+					if left > 0:
+						gate_damage[c] = left
+						cracked.append(c)
+					else:
+						gate_damage.erase(c)
 					fixed += 1
 				if stash_hits.has(c):
 					stash_hits.erase(c)
@@ -4161,6 +4169,8 @@ func whiteout_splash(pos: Vector3, owner_id: int) -> void:
 						fixed += 1
 						fx.emit("mm_repair", Vector3(c) + Vector3(0.5, 0.8, 0.5), null)
 	fx.emit("whiteout", pos, fixed)
+	for c: Vector3i in cracked:
+		fx.emit("cracks", Vector3(c), float(gate_damage[c]) / float(Config.GATE_HP))   # (the splash wiped the drawn cracks: put back what is left)
 	tally(rat_by_id(owner_id), "repairs", fixed)
 
 

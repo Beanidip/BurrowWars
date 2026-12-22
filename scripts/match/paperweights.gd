@@ -23,6 +23,7 @@ class Weight:
 	var t := 0.0                    # the rest / wind timer
 	var hit: Dictionary = {}        # rat ids squished this drop (once each)
 	var owner := -1                 # the rat that hung it (its kills)
+	var drops := 0                  # times it has come down (PAPERWEIGHT_USES: then it is spent)
 
 
 var m: Match
@@ -77,6 +78,11 @@ func step(dt: float) -> void:
 			REST:
 				w.t -= dt
 				if w.t <= 0.0:
+					if w.drops >= Config.PAPERWEIGHT_USES and not m.menagerie.on:
+						# spent: it falls away instead of winding back up (a block change, so every game follows)
+						m.fx.emit("break", Vector3(w.cell), m.world.get_cell(w.cell))
+						m.world.set_block(w.cell, Blocks.AIR)
+						continue
 					w.state = WIND
 					w.t = Config.PAPERWEIGHT_WIND
 					m.fx.emit("paperweight_wind", Vector3(w.cell) + Vector3(0.5, 0.5 - w.drop, 0.5), Config.PAPERWEIGHT_WIND)
@@ -146,6 +152,7 @@ func _clear_between(w: Weight, r: Rat) -> bool:
 
 func _release(w: Weight) -> void:
 	w.state = DROP
+	w.drops += 1
 	w.hit.clear()
 	# it falls to the first floor below, at most PAPERWEIGHT_DROP blocks
 	w.fall_to = float(Config.PAPERWEIGHT_DROP)

@@ -48,6 +48,10 @@ const DASH_CARRY := [1.0, 0.5, 0.4, 0.3]   # dash burst by cheese carried (3+ us
 const DASH_CARRY_COST := 40.0    # stamina per dash while carrying any cheese
 const TRAP_HITS_OWN := 5          # digs for a team to clear its own placed trap
 const TRAP_HITS_ENEMY := 15       # ... and for the other team (or a blast)
+const TRAP_STUN := 1.5            # seconds a Mouse Trap's snap stuns an enemy rat (it also drops a cheese)
+const TRAP_POP := 4.0             # ...and how fast the snap pops it up (blocks/s)
+const SLOW_SPEED := 0.6           # running speed x this while slowed: an enemy Sticky Trap underfoot, Menagerie glue (was 0.5)
+const STICKY_LINGER := 0.8        # seconds the Sticky Trap's slow lasts after stepping off it (was 1.2)
 const STASH_BLASTS := 5           # TNT blasts that break a team stash
 const STASH_REACH := 3.5          # how close to a stash you must stand to use it
 const STASH_KEYS := ["scrap", "dirt", "stone", "ice", "obsidian", "crystal"]
@@ -421,8 +425,10 @@ const PAPERWEIGHT_REST := 0.8         # seconds it lies on the floor before wind
 const PAPERWEIGHT_WIND := 10.0        # seconds it takes to wind back up to the ceiling
 const PAPERWEIGHT_STUN := 1.5         # seconds a rat or machine under it lies squished flat
 const PAPERWEIGHT_DMG := 40.0         # damage to a machine it lands on
+const PAPERWEIGHT_USES := 3           # drops before a paperweight is spent and falls away (rat matches; in the Menagerie it never wears out)
 # White-Out Repair Canister (thrown; DynamiteSystem + Match.whiteout_splash)
-const WHITEOUT_SENTRY_REPAIR := 60.0  # hp a splash gives a battered sentry (blocks and gates are fully repaired)
+const WHITEOUT_SENTRY_REPAIR := 60.0  # hp a splash gives a battered sentry (blocks are fully repaired)
+const WHITEOUT_GATE_REPAIR := 5       # gate damage a splash mends on each Team Gate cell: one placed-TNT blast's worth (GATE_HP 10; it used to mend all of it)
 # Magnet (gear)
 const MAGNET_RANGE := 6.0             # blocks: loose scrap and dropped cheese fly to you, machines are tugged
 const MAGNET_TIME := 0.9              # seconds the pull lasts after a press

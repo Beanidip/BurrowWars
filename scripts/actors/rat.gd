@@ -334,7 +334,7 @@ func move_speed() -> float:
 		if shield_t > 0.0:
 			s *= Config.SHIELD_CARRY_SPEED     # hauling cheese behind a raised shield
 	if slow > 0.0:
-		s *= 0.5
+		s *= Config.SLOW_SPEED
 	if in_water:
 		s *= float(cls["water"])
 	if on_floor and _world.block_at(position + Vector3(0, 0.05, 0)) == Blocks.HIGHWAY:
@@ -394,7 +394,7 @@ func step_timers(dt: float) -> void:
 	# run it: they then agree on `slow`, and the server has nothing to correct.
 	var under := _world.block_at(position + Vector3(0, 0.2, 0))
 	if Blocks.is_sticky(under) and (0 if under == Blocks.STICKY_BLUE else 1) != team and not flying:
-		slow = maxf(slow, 1.2)
+		slow = maxf(slow, Config.STICKY_LINGER)
 
 
 func _clear_motion_events() -> void:

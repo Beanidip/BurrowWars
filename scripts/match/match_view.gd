@@ -1209,6 +1209,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		"refund":
 			if listener != null and listener.id == int(data):
 				Sfx.play("kaching", -4.0, 1.0)   # (your gizmo was broken by the other side: its price is back in your pocket)
+		"cracks":
+			crumple.set_ratio(Vector3i(pos.round()), float(data))   # (a gate White-Out mended only in part: its cracks, quietly)
 		"whiteout":
 			_sound("splash", pos, 1.5, -6.0)
 			_sound("pop", pos, 0.8, -6.0)
