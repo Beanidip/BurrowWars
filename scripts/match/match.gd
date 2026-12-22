@@ -182,6 +182,8 @@ var _banks := {}                   # (authority) rat id -> match times of its re
 var _got_t := {}                   # (authority) rat id -> match time of its last "what got you" note
 var bots_paused := false            # the admin panel froze the bots (AdminTools "bots")
 var winner := -1
+var sudden := false                 # the Time Limit ran out on a tie: the next cheese banked wins (Sudden Death)
+var _cap_warned := false
 var end_note := ""                  # why it ended, for the results screen ("An admin ended the match.", the Menagerie's last word)
 var unlocked: Array[String] = []    # (this game only) hats / Paper Stocks the player unlocked this match, shown on the results screen
 var next_in := -1.0             # seconds until the server starts the next round (-1: when the host says)
@@ -952,6 +954,7 @@ func _tick(dt: float) -> void:
 		r.smooth_draw = r.net_local if replica else r.net_peer == 0
 	if not replica:
 		setup_phase.step(dt)
+		_time_cap()
 	var crossing := setup_phase.scouts_cross()
 	for r in rats:
 		r.wall_pass = crossing and r.class_id == "scout"
@@ -1399,11 +1402,50 @@ func match_point() -> bool:
 func _check_win(team: int) -> void:
 	if menagerie.on:
 		return   # (the Menagerie is won by surviving the nights: MenagerieSystem)
-	if scores[team] >= goal and not over:
-		over = true
-		winner = team
-		won.emit(team)
-		Log.info("match won by %s at t=%.1fs, score %d-%d" % [TEAM_NAMES[team], time, scores[0], scores[1]])
+	if not over and (scores[team] >= goal or (sudden and scores[team] > scores[1 - team])):
+		_win(team)
+
+
+func _win(team: int) -> void:
+	over = true
+	winner = team
+	won.emit(team)
+	Log.info("match won by %s at t=%.1fs, score %d-%d%s" % [TEAM_NAMES[team], time, scores[0], scores[1], " (time limit)" if end_note != "" else ""])
+
+
+func time_cap() -> float:
+	## The Time Limit rule in seconds (0: none). Free Build, the tutorial, the
+	## lobby and the Menagerie have no clock.
+	if menagerie.on or not rulez_live():
+		return 0.0
+	return float(int(rulez.get("time_cap", 0))) * 60.0
+
+
+func _time_cap() -> void:
+	## The Time Limit: a minute's warning, then the team ahead wins; on a tie,
+	## Sudden Death - the next cheese (or capture, or scrap) banked wins, and in
+	## a Cheese Race one Golden Cheese drops over the middle so there is always
+	## something to bank. No match runs for ever.
+	var cap := time_cap()
+	if over or sudden or cap <= 0.0:
+		return
+	if not _cap_warned and time >= cap - Config.TIME_CAP_WARN:
+		_cap_warned = true
+		toast.emit("ONE MINUTE LEFT!", -1)
+	if time < cap:
+		return
+	if scores[0] != scores[1]:
+		var lead := 0 if scores[0] > scores[1] else 1
+		toast.emit("TIME! %s leads %d-%d and wins" % [TEAM_NAMES[lead], scores[lead], scores[1 - lead]], -1)
+		end_note = "The time limit ran out."
+		_win(lead)
+		return
+	sudden = true
+	end_note = "Sudden Death: the time limit ran out on a tie."
+	toast.emit("SUDDEN DEATH: the next one banked wins!", -1)
+	if not scrap_race and not capture.on:
+		var drop := Vector3(VoxelWorld.SX * 0.5, VoxelWorld.SY - 2.0, VoxelWorld.SZ * 0.5)
+		spawn_pickup("cheese", drop, Vector3(0, -Config.MOON_FALL_SPEED, 0))
 
 
 # ---------------------------------------------------------------- digging
@@ -3726,6 +3768,15 @@ func _step_pickups(dt: float) -> void:
 			if moon.idle_out(p, dt):
 				pickups.remove_at(i)   # (no gizmo touched it in time: it crumbled away)
 				continue
+		elif is_cheese(p.kind) and not hung and moon.out_of_bounds(p):
+			# knocked off the map (a Kitchen Chaos spring, a blast, the dog's sneeze): past the
+			# edge the world reads as bedrock and would lift it out of reach for good, so it
+			# drops again over the middle (as Moon Cheese does over its own spot)
+			CheeseExpress.clear(p)
+			p.pos = Vector3(VoxelWorld.SX * 0.5, VoxelWorld.SY - 2.0, VoxelWorld.SZ * 0.5)
+			p.vel = Vector3(0, -Config.MOON_FALL_SPEED, 0)
+			p.coast = false
+			continue
 		if here == Blocks.LAVA and p.vel.y < -3.0:
 			fx.emit("sizzle", p.pos, 0.5)     # it lands in lava and pops back up on top
 		if here == Blocks.WATER and not p.wet and p.vel.y < -3.0:

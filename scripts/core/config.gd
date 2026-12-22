@@ -493,6 +493,9 @@ const SUPER_SPRING_HEIGHT := 3.0   # Spring Power at "Super Springs": springs th
 const JUMP_MIN_HEIGHT := 1.1       # whatever Gravity and Jump Height say, a rat's jump clears this many blocks (it can always hop one)
 const CARRY_SPEED_MIN := 0.15      # Carry Slowdown: a carrier never drops under this share of its speed
 const SETUP_SCOUT_SHARE := 0.4     # Scouts cross the setup wall this far into the Setup Phase (30 s of 75)
+const TIME_CAP_MIN := 20           # the Time Limit rule's usual value, in minutes (0 = no limit): then the team ahead wins, a tie goes to Sudden Death
+const TIME_CAP_WARN := 60.0        # seconds before the limit everyone is told
+const LAUNCH_HEIGHT_MAX := 8.0     # Spring Power / Gravity never above this (Rulez.fix): springs and catapults can't throw rats and cheese off the map (Kitchen Chaos is 7.5)
 # Each slider rule's [lowest, highest, step] on the Rulez screen (the defaults are in Rulez.DEFS)
 const RULEZ_RANGE := {
 	"start_scrap": [0, START_SCRAP_MAX, 1],      # scrap
@@ -517,6 +520,7 @@ const RULEZ_RANGE := {
 	"setup_scrap": [0, 200, 5],                  # scrap
 	"roulette_every": [30, 300, 15],             # seconds
 	"event_gap": [0.2, 3.0, 0.1],                # x the gaps between Extras
+	"time_cap": [0, 60, 5],                      # minutes (0 = no limit)
 }
 const CHEESE_RAIN_MIN := 15.0      # Cheese Rain: seconds between drops, at random in this range
 const CHEESE_RAIN_MAX := 30.0

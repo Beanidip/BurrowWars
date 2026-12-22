@@ -96,6 +96,8 @@ const DEFS: Array[Dictionary] = [
 		"blurb": "The match opens with this much building time behind a wall down the middle."},
 	{"id": "setup_scrap", "tab": "world", "name": "Setup Phase Scrap", "kind": "range", "def": Config.SETUP_STIPEND, "when": "start",
 		"blurb": "Scrap every rat is handed to build with when a Setup Phase starts."},
+	{"id": "time_cap", "tab": "world", "name": "Time Limit", "kind": "range", "def": Config.TIME_CAP_MIN, "unit": " min", "zero": "Off",
+		"blurb": "When the clock reaches this, the team ahead wins. A tie goes to Sudden Death: one cheese drops in the middle and the next cheese banked wins."},
 	{"id": "class_roulette", "tab": "world", "name": "Class Roulette", "kind": "bool", "def": false,
 		"blurb": "Every so often everyone becomes a random different class."},
 	{"id": "roulette_every", "tab": "world", "name": "Class Roulette Interval", "kind": "range", "def": int(Config.ROULETTE_EVERY), "unit": " s",
@@ -279,9 +281,23 @@ static func clean(v: Variant) -> Dictionary:
 
 
 static func fix(r: Dictionary) -> Dictionary:
-	## The one rule between rules: there must be some cheese to win with.
+	## The rules between rules: there must be some cheese to win with, and
+	## springs can't throw anything off the map.
 	if not bool(r.get("map_cheese", true)) and not bool(r.get("moon_cheese", true)):
 		r["moon_cheese"] = true
+	return clamp_launch(r)
+
+
+static func clamp_launch(r: Dictionary) -> Dictionary:
+	## Spring Power over Gravity is how many times as high a spring (or a
+	## catapult) throws: never more than Config.LAUNCH_HEIGHT_MAX, or rats and
+	## cheese sail off the map (Spring Power is lowered, on its own steps).
+	var g := float(r.get("gravity", 1.0))
+	var sp := float(r.get("spring_power", 1.0))
+	if g > 0.0 and sp / g > Config.LAUNCH_HEIGHT_MAX + 0.001:
+		var span_sp := span("spring_power")
+		var step := float(span_sp[2])
+		r["spring_power"] = snappedf(maxf(float(span_sp[0]), floorf(Config.LAUNCH_HEIGHT_MAX * g / step) * step), 0.0001)
 	return r
 
 
@@ -413,7 +429,7 @@ static func from_settings(settings: Dictionary) -> Dictionary:
 			out["moon_cheese"] = true
 		else:
 			out["map_cheese"] = true
-	return out
+	return clamp_launch(out)
 
 
 # ------------------------------------------------------------------ presets
