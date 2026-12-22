@@ -7,7 +7,8 @@ Short notes for the next session. The full guide is `docs/DEV_GUIDE.md`; house r
 
 Branch `balance/phase1-tweaks`, cut from `a3-sauce` at `24039f1`. The tweaks come from the Phase 1
 class, bot and Rulez audit; the developer left the pick to Claude, which made #4, #6, #7, #11, #12,
-#14 and #16. Not playtested yet.
+#14 and #16. `tools/check.sh` (the whole gate, Godot 4.7.2) passed on the branch in 1977 s. Not
+playtested yet.
 
 ### Before and after
 
