@@ -184,6 +184,7 @@ var bots_paused := false            # the admin panel froze the bots (AdminTools
 var winner := -1
 var end_note := ""                  # why it ended, for the results screen ("An admin ended the match.", the Menagerie's last word)
 var unlocked: Array[String] = []    # (this game only) hats / Paper Stocks the player unlocked this match, shown on the results screen
+var starter_note := ""              # (this game only) a new player's starter goals so far, a line of its own on the results screen
 var next_in := -1.0             # seconds until the server starts the next round (-1: when the host says)
 var time := 0.0
 var auto_step := true
@@ -1293,6 +1294,15 @@ func _eviction_bonk(rat: Rat, target: Rat, had_loot: bool) -> void:
 	got_you(target, "Thrown out by %s!" % rat.display_name, "four bonks inside their base send you home: leave before the fourth")
 
 
+func vault_contested(team: int) -> bool:
+	## A defender of `team` stands awake in its own base: raids on its vault
+	## are frozen (the raider's card says the vault is locked).
+	for d in rats:
+		if d.team == team and d.stun <= 0.0 and in_base(d, team):
+			return true
+	return false
+
+
 func _check_raid(r: Rat, dt: float) -> void:
 	## Vault raid: stand in the ENEMY base for RAID_TIME to lift one banked
 	## cheese (their score drops, you carry it). Any defender standing in
@@ -1303,9 +1313,8 @@ func _check_raid(r: Rat, dt: float) -> void:
 			or r.flying or not in_base(r, enemy):
 		r.raid_t = 0.0
 		return
-	for d in rats:
-		if d.team == enemy and d.stun <= 0.0 and in_base(d, enemy):
-			return   # contested: progress is frozen while a defender is home
+	if vault_contested(enemy):
+		return   # contested: progress is frozen while a defender is home
 	if r.raid_t == 0.0:
 		toast.emit("ALARM! %s is raiding the %s vault!" % [r.display_name, TEAM_NAMES[enemy]], -1)
 		var zone := MapGenerator.base_zone(enemy)

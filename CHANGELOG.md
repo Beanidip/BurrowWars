@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased - New player pack (`a3-sauce`, 2026-12-22)
+
+From the review "BurrowWars: new player walkthrough and improvements" (a Claude Doc); the developer
+picked the "New player pack". Menus, HUD and the tutorial only: no wire change (`Net.PROTOCOL` 41).
+
+- **Learn to Play leads the home page for a new player.** Until the tutorial is finished or a real
+  match has been played (`MainMenu.first_launch`), Learn to Play is the big yellow, focused button
+  with the "New here?" line over it; afterwards the order is as before. The Game Setup button is now
+  "Play vs Bots" (`MainMenu.PLAY_BOTS`), since it opens every mode, not only the two races.
+- **"Play your first match" after Learn to Play.** The tutorial's Results screen leads with it
+  (`ResultsScreen.FIRST_MATCH`, signal `first_match` through `Hud` and `GameSession` to `Main`):
+  a standard-rules Cheese Race on Starter Island, 2 vs 2 against Relaxed bots, first to 5, in the
+  last class picked (`MainMenu.first_match_settings`). The player's saved setup and Rulez are left
+  alone. Main menu and Learn to Play again stay as the other buttons; the closing line names it.
+- **The tutorial's shop step can't strand you.** In Learn to Play the Workshop's Recommended strip
+  starts with the Spring the step asks for (`Hud.recommended`), and if the scrap went on something
+  else the guide tops it back up to the Spring's price (`TutorialGuide.poll`, "shop").
+- **Which team is yours.** A small yellow YOU tab hangs under your team's score chip (`Hud._you_tag`),
+  and the opening notes add "You're on the Blue team, playing Digger. Bank cheese at your Home
+  marker." (`Hud.you_line`; team games only).
+- **Starter goals stay on screen.** In a new player's first matches the three starter goals sit on
+  the sticky note as a checklist (`Career.starter_note`, `Career.starter_live`) and tick the moment
+  one is done, with a hand note and a chime (`Hud._sync_starter`). They no longer flash once at the
+  start. On the Results screen the progress has its own line (`Match.starter_note`) instead of
+  reading "Unlocked: Starter goals ...".
+- **The raid card no longer sticks.** When a defender steps into their base mid-raid, the raider's
+  card says the vault is locked (with how far the raid got) instead of a frozen
+  "Raiding the vault... 40%" (`Match.vault_contested`, used by the raid itself and the card).
+- Tests: `new_player_pack` (new, FAST and full); `tutorial` (the Results screen's first button) and
+  the controller walk (`tests/pad_runner.gd`: the home page's first button) updated.
+
 ## Unreleased - Learn to Play: one Home icon, note under the menu (`a3-sauce`, 2026-12-21)
 
 - The tutorial's Workshop and bank-it steps no longer add their own Home marker next to the one the

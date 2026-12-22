@@ -13,7 +13,7 @@ controller (Steam Deck at 1280x800).
 ## Play
 
 1. Open `project.godot` in Godot 4.7.2 (first open imports the art and audio).
-2. Press **F5**. Pick **Cheese Race / Scrap Race (Bots)**, choose the mode, team, class, goal,
+2. Press **F5**. Pick **Play vs Bots**, choose the mode, team, class, goal,
    bot skill and the **Rulez** (a preset, or your own rules), then **Start digging!**
 
 From a terminal: `godot --path .`. New players: **Learn to Play** is a five-minute guided match.

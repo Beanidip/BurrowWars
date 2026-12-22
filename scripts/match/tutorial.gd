@@ -42,7 +42,7 @@ const HELP := {
 const RESUME_AT := {"deploy": "assign", "home": "cheese"}
 ## The closing line, on the Results screen (the tutorial's own note steps
 ## aside for it): its first button is the one this names.
-const DONE_LINE := "Learn to Play done! You banked a cheese by paw and one by Cheese Express. In a real match the first team to the goal wins. Next: Main menu, then Cheese Race / Scrap Race (Bots)."
+const DONE_LINE := "Learn to Play done! You banked a cheese by paw and one by Cheese Express. In a real match the first team to the goal wins. Next: Play your first match, against easy bots."
 
 var m: Match
 var rat: Rat
@@ -320,6 +320,11 @@ func poll() -> void:
 			ok = Vector2(rat.position.x - _start.x, rat.position.z - _start.z).length() > 3.0
 		"shop":
 			ok = int(rat.gadgets.get("spring", 0)) > _springs0
+			if not ok:
+				# spent the scrap on something else: enough again for the Spring, so nobody is stuck
+				var cost := m.price(rat, "spring")
+				if rat.scrap < cost:
+					rat.scrap = cost
 		"assign":
 			ok = ctl == null or ((ctl.sel == 3 or ctl.sel == PlayerController.FAV) and ctl.current() == "spring")
 		"deploy":

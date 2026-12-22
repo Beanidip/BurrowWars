@@ -3,6 +3,31 @@
 Short notes for the next session. The full guide is `docs/DEV_GUIDE.md`; house rules are in
 `CLAUDE.md`; `docs/NEXT_SESSION.md` is older and partly stale.
 
+## 2026-12-22: New player pack on `a3-sauce`
+
+From the review "BurrowWars: new player walkthrough and improvements" (a Claude Doc, 30 ranked ideas);
+the developer picked the "New player pack". Built on `a3-sauce` at 24039f1. No wire change
+(`Net.PROTOCOL` 41). Details and names in `CHANGELOG.md`.
+
+1. Home page: Learn to Play is the main button for a new player (`MainMenu.first_launch`); the Game
+   Setup button is "Play vs Bots".
+2. Learn to Play's Results screen leads with "Play your first match" (`MainMenu.first_match_settings`:
+   Starter Island, standard rules, 2 vs 2, Relaxed bots, first to 5).
+3. Tutorial shop step: Spring first in the Recommended strip; scrap topped up to its price.
+4. HUD: a YOU tab under your team's score chip, and a "You're on the Blue team, playing ..." opening note.
+5. Starter goals pinned on the sticky note while offered, ticking live with a hand note and chime;
+   their Results line is no longer labelled "Unlocked".
+6. A raid a defender walks into says the vault is locked (`Match.vault_contested`).
+
+### Playtest by hand
+
+- Delete `user://` settings (or set `tutorial_done` false with no finished games): Learn to Play is
+  the big focused button. Finish it: "Play your first match" starts Starter Island against 3 bots.
+- In Learn to Play, buy Mobile TNT before the Spring: the scrap comes back up to the Spring's price.
+- In any team match, check the YOU tab sits under your own chip, clear of the lettering, on both teams.
+- First matches: the sticky note lists the starter goals; place a block and watch it tick with a chime.
+- Raid the enemy vault with a bot defender walking home: the card switches to "the vault is locked".
+
 ## 2026-12-21: a starting kit for every class on `a3-sauce`
 
 From the review "BurrowWars: class starting kits and next improvements" (a Claude Doc); the developer

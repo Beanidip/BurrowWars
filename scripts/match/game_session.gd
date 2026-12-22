@@ -5,6 +5,7 @@ extends Node
 
 signal exit_requested
 signal rematch_requested(to_lobby: bool)
+signal first_match_requested   # Learn to Play's results: a ready-made first match (MainMenu.first_match_settings)
 signal start_requested          # the host ends the lobby: start the match
 signal rulez_changed(rulez: Dictionary)   # the owner changed the Rulez (the lobby, or the admin panel mid-match): what the next match starts with
 
@@ -517,6 +518,7 @@ func _ready() -> void:
 		(net as NetClient).notice.connect(func(text: String) -> void: ctl.notice.emit(text))
 	hud.exit_requested.connect(func() -> void: exit_requested.emit())
 	hud.rematch_requested.connect(func(to_lobby: bool) -> void: rematch_requested.emit(to_lobby))
+	hud.first_match_requested.connect(func() -> void: first_match_requested.emit())
 	hud.start_requested.connect(func() -> void: start_requested.emit())
 	if not m.replica:
 		m.rulez_changed.connect(func(over: Dictionary) -> void: rulez_changed.emit(Rulez.clean(over)))   # (AdminTools.set_rulez: the lobby, or mid-match)
@@ -593,9 +595,6 @@ func _on_prebuilt() -> void:
 	loading = null
 	if start_bell_wanted(settings, m):
 		Sfx.play("desk_bell", START_BELL_DB, START_BELL_PITCH, 0.0)   # (the cover lifts: ding, go!)
-	if player != null and not m.lobby and not m.free_mode and not bool(settings.get("tutorial", false)) \
-			and Career.starter_offered():
-		m.notice.emit(player.id, Career.starter_line())   # (a new player's first matches: what to try)
 	if player != null and Net.role == Net.Role.SERVER and Net.transport == Net.Transport.STEAM:
 		m.notice.emit(player.id, SteamLink.host_line())   # (a Steam host: how friends get in)
 	if hud != null and is_instance_valid(hud):
@@ -757,7 +756,7 @@ func _celebrate(team: int) -> void:
 			else:
 				m.unlocked.append("New hat: %s" % Hats.NAMES[id])
 		if starter and not Career.has_sticker():
-			m.unlocked.append(Career.starter_line())
+			m.starter_note = Career.starter_line()   # (progress, not an unlock: its own line on the Results screen)
 	for r in m.rats:
 		var s := r.sprite as RatSprite
 		if s != null and r.team == team:

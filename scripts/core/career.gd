@@ -108,6 +108,34 @@ static func starter_line() -> String:
 	return "Starter goals (%d of %d): %s" % [n, STARTER.size(), "   ".join(parts)]
 
 
+static func starter_live(rat: Rat) -> Array:
+	## The starter goals as they stand mid-match: [what to do, done?] each, done
+	## in an earlier match or already in this one (only what this player did:
+	## a seat taken over from a bot starts from the bot's tallies).
+	var out: Array = []
+	for g: Array in STARTER:
+		var key := String(g[0])
+		var now := rat != null and int(rat.stats.get(key, 0)) - int(rat.career_base.get(key, 0)) > 0
+		out.append([String(g[1]), starter_done(key) or now])
+	return out
+
+
+static func starter_note(rat: Rat) -> String:
+	## The pinned checklist on the HUD's sticky note while the starter goals are
+	## offered: "Starter goals (1 of 3)" over a "[x]" or "[ ]" line for each.
+	## Empty once every goal is done (or they aren't offered).
+	if not starter_offered():
+		return ""
+	var lines: Array[String] = []
+	var n := 0
+	for g: Array in starter_live(rat):
+		n += 1 if bool(g[1]) else 0
+		lines.append(("[x] " if bool(g[1]) else "[ ] ") + String(g[0]))
+	if n >= STARTER.size():
+		return ""
+	return "Starter goals (%d of %d)\n%s" % [n, STARTER.size(), "\n".join(lines)]
+
+
 static func hint_uses(id: String) -> int:
 	## Just-in-time hints (JitHints): how many times the player has done what
 	## the hint asked. At Config.HINT_RETIRE_USES it never shows again.

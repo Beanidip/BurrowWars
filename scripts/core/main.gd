@@ -102,6 +102,7 @@ func _launch(settings: Dictionary) -> void:
 	session.loading = cover
 	session.exit_requested.connect(show_menu.bind(""), CONNECT_DEFERRED)
 	session.rematch_requested.connect(_rematch, CONNECT_DEFERRED)
+	session.first_match_requested.connect(func() -> void: start_match(MainMenu.first_match_settings()), CONNECT_DEFERRED)
 	session.start_requested.connect(_start_pending, CONNECT_DEFERRED)
 	session.rulez_changed.connect(_set_pending_rulez)
 	add_child(session)

@@ -19,6 +19,7 @@ extends Control
 signal next_game           # a new map, straight in (offline or the host)
 signal to_lobby            # the host: everyone back to the playground
 signal leave               # back to the main menu
+signal first_match         # Learn to Play done: straight into a ready-made first match against easy bots
 
 const CARD_W := 142
 const PIC := 120
@@ -259,11 +260,13 @@ func extra_line() -> String:
 	## unlocked - things a toast would have said under this screen.
 	var bits: Array[String] = []
 	if tutorial():
-		bits.append(TutorialGuide.DONE_LINE)   # (the tutorial's last word: the Main menu button is first below)
+		bits.append(TutorialGuide.DONE_LINE)   # (the tutorial's last word: the first match button is first below)
 	if m.end_note != "":
 		bits.append(m.end_note)
 	if not m.unlocked.is_empty():
 		bits.append("Unlocked: " + ", ".join(m.unlocked) + " (Customize Rat)")
+	if m.starter_note != "":
+		bits.append(m.starter_note)
 	return "   ".join(bits)
 
 
@@ -320,6 +323,10 @@ func host_role() -> String:
 	return "host" if m.networked else "offline"
 
 
+## Learn to Play's first button: a ready-made first match (MainMenu.first_match_settings).
+const FIRST_MATCH := "Play your first match"
+
+
 func tutorial() -> bool:
 	## Learn to Play: its last line is said here, and the way on is the menu.
 	return bool(m.settings.get("tutorial", false)) and host_role() == "offline"
@@ -327,8 +334,10 @@ func tutorial() -> bool:
 
 func _buttons(h: HBoxContainer) -> void:
 	if tutorial():
-		_first = UiKit.stamp(UiKit.button("Main menu", func() -> void: leave.emit(), Vector2(220, 56)), 21)
+		_first = UiKit.stamp(UiKit.deeper(UiKit.button(FIRST_MATCH, func() -> void: first_match.emit(), Vector2(300, 56))), 21)
+		_first.tooltip_text = "Cheese Race on Starter Island, 2 vs 2 with Relaxed bots, first to 5"
 		h.add_child(_first)
+		h.add_child(_kraft(UiKit.button("Main menu", func() -> void: leave.emit(), Vector2(180, 48))))
 		h.add_child(_kraft(UiKit.button("Learn to Play again", func() -> void: next_game.emit(), Vector2(240, 48))))
 		if not OS.has_feature("web"):
 			_quit = UiKit.sticker(UiKit.button("Quit game", _quit_pressed, Vector2(150, 48)))

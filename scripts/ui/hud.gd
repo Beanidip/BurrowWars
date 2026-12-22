@@ -7,6 +7,7 @@ extends CanvasLayer
 
 signal exit_requested
 signal rematch_requested(to_lobby: bool)   # the results screen: the next game (or the host: back to the lobby)
+signal first_match_requested               # Learn to Play's results: its "Play your first match"
 signal start_requested       # the host pressed Start in the lobby
 
 const MAT_SHORT := ["Dirt", "Stone", "Ice", "Obsid."]
@@ -26,6 +27,9 @@ var _spec_text: Label
 
 var _root: Control
 var _score_labels: Array[Label] = []   # the ribbon's two chips: BLUE n, RED n (Menagerie: the vault, the machines)
+var _you_tags: Array[Control] = []     # a small YOU tab under your own team's chip (team races only)
+var _starter_on := false                # a new player's first matches: the starter goals pinned on the sticky note
+var _starter_seen: Array = []           # which starter goals were done last time the note was drawn (a newly done one chimes)
 var _ribbon: HBoxContainer          # Zone A: the one scoreboard ribbon, top centre
 var _ribbon_sub: Label              # the match's status line, at the top of the sticky note (Menagerie ready vote, Scrap Race value)
 var _notes: PanelContainer         # top right: a small sticky note, pinned - the status line and the latest messages
@@ -259,6 +263,11 @@ func _ready() -> void:
 		_push_toast("SCRAP RACE: mine scrap and bank it at home. First to %d!" % m.goal, UiKit.AMBER, true)
 	else:
 		_push_toast("CHEESE RACE: dig up cheese and carry it home. First to %d!" % m.goal, UiKit.AMBER, true)
+	if you_line() != "":
+		_push_toast(you_line(), UiKit.team_ink(rat.team), true)
+	_starter_on = starter_wanted()
+	if _starter_on:
+		_starter_seen = Career.starter_live(rat).map(func(g: Array) -> bool: return bool(g[1]))
 	if not m.free_mode and Rulez.is_modified(m.rulez):
 		var preset := Rulez.preset_name(m.rulez)
 		_push_toast("RULEZ: %s%s" % [preset + " - " if preset != "" else "", Rulez.summary(m.rulez, 5)], Color(0.75, 0.9, 1.0), true)
@@ -266,6 +275,20 @@ func _ready() -> void:
 		_push_toast("SETUP PHASE: %d s to build behind the wall. No cheese yet." % int(m.setup_time()), Color(0.85, 0.87, 0.92), true)
 	if m.infinite:
 		_push_toast("CHEAT CODE: infinite scrap, materials and gadgets for everyone this match!", Color(1.0, 0.85, 0.3), true)
+
+
+## The raider's card when a defender stands in their own base.
+const LOCKED_LINE := "A defender is home - the vault is locked while they stand in it"
+
+
+func you_line() -> String:
+	## The opening line that says who you are: "You're on the Blue team, playing
+	## Digger. Bank at your Home marker." (team games only: not the playground,
+	## Free Build or the Menagerie, where everyone shares one side).
+	if rat == null or m.lobby or m.free_mode or m.menagerie.on:
+		return ""
+	var where := "Bring their wheel to your Home marker." if m.capture.on else ("Bank scrap at your Home marker." if m.scrap_race else "Bank cheese at your Home marker.")
+	return "You're on the %s team, playing %s. %s" % [Match.TEAM_NAMES[rat.team], String(rat.cls["name"]), where]
 
 
 func _capture(on: bool) -> void:
@@ -368,6 +391,8 @@ func _build_top() -> void:
 				plate.rotation_degrees = -1.2 if side == 0 else 1.2   # (a little askew: pinned paper)
 				_fixed(l, 160)
 				plate.add_child(l)
+				if not m.menagerie.on:
+					_you_tags.append(_you_tag(plate))
 				UiKit.deco(plate, "brad.png", Vector2(0.0 if side == 0 else 1.0, 0.0), Vector2(14, 14), 0.0, Vector2(10 if side == 0 else -10, 8))
 				plate.visible = not m.free_mode
 			_ribbon.add_child(plate)
@@ -1712,10 +1737,10 @@ func _process_body(_delta: float) -> void:
 		var what := "a teammate" if rat.holding >= 0 else {"tnt": "a lit stick of TNT!", "mob": "a machine - throw it at the others!"}.get(rat.held_obj, "a ticking Wind-up!") as String
 		tt = ("Throw power %d%%  -  let go of %s to throw" % [int(rat.grab_charge * 100.0), Inputs.key_name("place")]) if rat.grab_charge >= 0.0 \
 			else "Carrying %s  -  hold %s to charge a throw" % [what, Inputs.key_name("place")]
-	if rat.raid_t > 0.0:
+	if rat.raid_t > 0.0 and not m.vault_contested(1 - rat.team):
 		tt = "Raiding the vault...  %d%%" % int(100.0 * rat.raid_t / Config.RAID_TIME)
 	elif not m.free_mode and m.in_base(rat, 1 - rat.team) and m.cheese_in_vault(1 - rat.team) > 0 and rat.carried < rat.capacity():
-		tt = "A defender is home - the vault is locked while they stand in it"
+		tt = LOCKED_LINE if rat.raid_t <= 0.0 else LOCKED_LINE + "  (%d%% done)" % int(100.0 * rat.raid_t / Config.RAID_TIME)
 	# nothing aimed at: "Next: ..." - the next useful thing in this mode (Quick Tips)
 	var goal := tt == "" and bool(Config.get_value("quick_tips"))
 	if goal:
@@ -1830,9 +1855,36 @@ func objective_text() -> String:
 	return "  |  ".join(parts)
 
 
+func _you_tag(plate: PanelContainer) -> Control:
+	## A small yellow YOU tab hanging under a team's score chip: which side is
+	## yours. (The plate lays its children over its whole face, so the tab hangs
+	## off a holder that fills it, not off the label, whose text is clipped.)
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(holder)
+	var tab := PanelContainer.new()
+	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tab.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky", 8, 1))
+	var you := UiKit.heading("YOU", 13, UiKit.INK)
+	you.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tab.add_child(you)
+	holder.add_child(tab)
+	tab.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	tab.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	tab.grow_vertical = Control.GROW_DIRECTION_END
+	tab.offset_top = 4.0   # (just under the chip, clear of its lettering)
+	tab.offset_bottom = 4.0
+	tab.visible = false
+	return tab
+
+
 func _sync_ribbon() -> void:
 	if _ribbon == null:
 		return
+	for t in _you_tags.size():
+		var mine := rat != null and rat.team == t
+		if _you_tags[t].visible != mine:
+			_you_tags[t].visible = mine
 	_ribbon.visible = _dialog == null   # (a menu covers the middle of the screen; the ribbon would sit on its tabs)
 	var r := ribbon_text()
 	_ribbon_now = r   # (_sync_notes, right after, reads the same words: built once a frame)
@@ -1844,11 +1896,40 @@ func _sync_ribbon() -> void:
 		_score_labels[1].text = String(r[2])
 
 
+func starter_wanted() -> bool:
+	## The starter goals go on the sticky note in a new player's first team
+	## matches (not the tutorial, the playground, Free Build or the Menagerie).
+	return rat != null and not m.lobby and not m.free_mode and not m.menagerie.on \
+			and not bool(m.settings.get("tutorial", false)) and Career.starter_offered()
+
+
+func _sync_starter() -> String:
+	## The starter goals' checklist for the sticky note ("" when off or all
+	## done). A goal done this match gets its own hand note and a chime.
+	if not _starter_on:
+		return ""
+	var live := Career.starter_live(rat)
+	for i in live.size():
+		var done := bool(live[i][1])
+		if done and i < _starter_seen.size() and not bool(_starter_seen[i]):
+			var n := live.filter(func(g: Array) -> bool: return bool(g[1])).size()
+			_say_note(("Starter goal done: %s (%d of %d)" % [String(live[i][0]), n, live.size()]) if n < live.size()
+				else "Every starter goal done! The Starter Rat sticker is yours when the match ends.")
+			Sfx.play("discovery_chime", -6.0, 1.2, 0.0)
+		if i < _starter_seen.size():
+			_starter_seen[i] = done
+	return Career.starter_note(rat)
+
+
 func _sync_notes() -> void:
 	## The sticky note, top right: the status line (the Menagerie's cheese on
 	## its way out or its Ready vote, the Scrap Race's bank, Free Build's
-	## tools) over the latest messages. Up only while it has something to say.
+	## tools, a new player's starter goals) over the latest messages. Up only
+	## while it has something to say.
 	var sub := String(_ribbon_now[3]) if _ribbon != null and _ribbon_now.size() > 3 else ""
+	var starter := _sync_starter()
+	if starter != "":
+		sub = sub + "\n" + starter if sub != "" else starter
 	if _ribbon_sub.text != sub:
 		_ribbon_sub.text = sub
 		_ribbon_sub.visible = sub != ""
@@ -2529,9 +2610,15 @@ func _inset() -> PanelContainer:
 
 
 func recommended() -> Array:
-	## The class's three starters that this shop sells.
+	## The class's three starters that this shop sells. In Learn to Play the
+	## Spring it asks for comes first (it's the one the shop step buys).
 	var sold: Array = ClassDefs.shop_in_order(m.menagerie.on, m.menagerie.sandbox).map(func(it: Dictionary) -> String: return String(it["id"]))
-	return (RECOMMENDED.get(rat.class_id, []) as Array).filter(func(id: String) -> bool: return sold.has(id))
+	var recs: Array = (RECOMMENDED.get(rat.class_id, []) as Array).filter(func(id: String) -> bool: return sold.has(id))
+	if bool(m.settings.get("tutorial", false)) and sold.has("spring"):
+		recs.erase("spring")
+		recs.push_front("spring")
+		recs.resize(mini(recs.size(), 3))
+	return recs
 
 
 func _shop_card(id: String, wide: bool) -> Button:
@@ -3734,6 +3821,7 @@ func _show_results() -> void:
 	r.next_game.connect(func() -> void: rematch_requested.emit(false))
 	r.to_lobby.connect(func() -> void: rematch_requested.emit(true))
 	r.leave.connect(_exit)
+	r.first_match.connect(func() -> void: first_match_requested.emit())
 	for c in _root.get_children():
 		if c is CanvasItem:
 			(c as CanvasItem).visible = false   # the hotbar, score and the rest: the results screen replaces them

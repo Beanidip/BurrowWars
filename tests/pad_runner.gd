@@ -138,9 +138,12 @@ func _run() -> void:
 	Inputs.set_controller_prompts(true)   # (the Controller setting, ticked)
 	await pad(JOY_BUTTON_DPAD_UP)
 	check(Inputs.using_pad, "with the Controller setting on, prompts show the controller")
-	check(focus_text().contains("Cheese Race"), "home page: the focus starts on the first button (%s)" % focus_text())
+	# (a new player's home page leads with Learn to Play, everyone else's with Play vs Bots)
+	var home_first := "Learn to Play" if MainMenu.first_launch() else MainMenu.PLAY_BOTS
+	var home_second := MainMenu.PLAY_BOTS if MainMenu.first_launch() else "Learn to Play"
+	check(focus_text().contains(home_first), "home page: the focus starts on the first button (%s)" % focus_text())
 	await pad(JOY_BUTTON_DPAD_DOWN)
-	check(focus_text().contains("Learn to Play"), "D-pad Down moves to the next button (%s)" % focus_text())
+	check(focus_text().contains(home_second), "D-pad Down moves to the next button (%s)" % focus_text())
 	await shot("pad_01_home")
 	for i in 3:
 		await pad(JOY_BUTTON_DPAD_DOWN)

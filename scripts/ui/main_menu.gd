@@ -213,9 +213,15 @@ func _show_home() -> void:
 	col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_theme_constant_override("separation", 6)
 	_page.add_child(col)
-	var play := UiKit.primary(Icons.on_button(UiKit.deeper(UiKit.button("Cheese Race / Scrap Race (Bots)", _show_setup, Vector2(340, 50))), "cheese"), 20)
-	if not bool(Config.get_value("tutorial_done")):
-		var hint := UiKit.heading("New here? Try Learn to Play first - about five minutes.", 15, UiKit.INK)
+	# A new player's first button is Learn to Play (big, yellow, focused); once
+	# it's done, or a real match has been finished, Play vs Bots takes the top spot.
+	var new_player := first_launch()
+	var learn := Icons.on_button(UiKit.deeper(UiKit.button(tutorial_label(), _start_tutorial, Vector2(340, 50) if new_player else Vector2(320, 40))), "book")
+	var bots := Icons.on_button(UiKit.deeper(UiKit.button(PLAY_BOTS, _show_setup, Vector2(320, 40) if new_player else Vector2(340, 50))), "cheese")
+	var play := learn if new_player else bots   # (the page's main action: focused first)
+	UiKit.primary(play, 20)
+	if new_player:
+		var hint := UiKit.heading("New here? Start with Learn to Play - about five minutes.", 15, UiKit.INK)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(hint)
 		var gap := Control.new()   # (room for the tape on the Play note)
@@ -224,7 +230,7 @@ func _show_home() -> void:
 	col.add_child(play)
 	UiKit.tape(play, Vector2(0.5, 0.0), Vector2(70, 22), 2.0)
 	UiKit.deco(play, "star_gold.png", Vector2(1.0, 0.0), Vector2(34, 33), 14.0, Vector2(-2, 2))
-	col.add_child(flagged(Icons.on_button(UiKit.deeper(UiKit.button(tutorial_label(), _start_tutorial, Vector2(320, 40))), "book"), "red"))
+	col.add_child(flagged(bots, "yellow") if new_player else flagged(learn, "red"))
 	col.add_child(flagged(Icons.on_button(UiKit.deeper(UiKit.button("Play Online", _show_online, Vector2(320, 40))), "online"), "blue"))
 	var free_b := flagged(Icons.on_button(UiKit.deeper(UiKit.button("Free Build", _show_free.bind(false), Vector2(320, 40))), "hammer"), "green")
 	col.add_child(free_b)
@@ -954,6 +960,30 @@ static func free_settings(map_seed: int, arena := "", map_file := "", flat := fa
 	elif flat:
 		s["flat"] = true
 	return s
+
+
+## The home page's button into Game Setup (every mode, against bots).
+const PLAY_BOTS := "Play vs Bots"
+
+
+static func first_match_settings() -> Dictionary:
+	## Learn to Play's "Play your first match": a short, standard Cheese Race on
+	## Starter Island, 2 vs 2 against Relaxed bots, in the class last picked
+	## (the tutorial's Digger for a new player). The player's own Rulez and
+	## setup page choices are left as they were.
+	var cls := String(Config.get_value("last_class"))
+	return {"mode": "race", "rulez": {}, "seed": randi_range(1, 999999), "goal": FIRST_MATCH_GOAL, "team": 0,
+		"class": cls if ClassDefs.CLASSES.has(cls) else "digger", "team_size": 2, "bot_rest": 7.0, "arena": "starter_island"}
+
+
+## How many cheese the first match is played to (a standard game is 8).
+const FIRST_MATCH_GOAL := 5
+
+
+static func first_launch() -> bool:
+	## A new player: Learn to Play not finished and no match finished yet. The
+	## home page leads with Learn to Play for them.
+	return not bool(Config.get_value("tutorial_done")) and Career.total("games") == 0
 
 
 static func tutorial_label() -> String:
