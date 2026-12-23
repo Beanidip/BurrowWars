@@ -42,6 +42,9 @@ var mined := 0                    # scrap dug since the last visit to a stash or
 var _bank_at := 0.0               # (looking for a stash nearby means searching ~700 cells: a few times a second is plenty)
 var on_route := false             # carrying home (or climbing to a Moon Cheese) along an arena's walking route (Match.home_field)
 var _up_to := Vector3i(-1, -1, -1)   # the cell _up_way leads to
+var _up_off := {}                 # cells it is no short walk to _up_way from
+var _up_end := NOWHERE           # the last cell of _up_way (the one with no next cell)
+var _join_t := 0.0                # when it may next look for such a walk
 var _up_next := Vector3.INF       # ...and the waypoint it gave last
 var _going_up := false
 var _up_look := 0.0               # when it next looks whether that way is worth it
@@ -50,6 +53,9 @@ var _up_way := {}                 # cell -> the next one, from our door up to _u
 # way gets nowhere, or an enemy trap lies ahead
 const NOWHERE := Vector3i(-1, -1, -1)
 const ROUTE_LONG := 1.8          # ...unless that is this many times the straight way
+const ROUTE_FAR := 30.0           # ...or this far off on the level
+const ROUTE_ANY := 40.0           # ...a walk this short always beats digging (right under it, say)
+const JOIN_REACH := 400           # cells looked through for a short walk on to that way
 const ROUTE_UP := 4.0             # a Moon Cheese this far above or below it: take the arena's own ladders and stairs (_route_up)
 const PATH_MODES := ["home", "raid", "seek", "scrap", "tinker", "moon"]
 ## Menagerie: the order a colony bot buys its tool upgrades in (the lowest tier first)
@@ -249,6 +255,8 @@ func _retarget() -> void:
 		return
 	if rat.carried == 0 and moon.needs_scrap():
 		var bit: Variant = _scan_scrap(MOON_SCRAP_REACH, null)
+		if bit == null:
+			bit = _nearest_scrap(true)   # (some arenas keep theirs well away from the bases)
 		if bit != null:
 			mode = "scrap"
 			target = bit
@@ -650,8 +658,9 @@ func _scrap_enough() -> int:
 	return SCRAP_ENOUGH
 
 
-func _nearest_scrap() -> Variant:
-	## Anywhere on the map (Match keeps an index of scrap blocks).
+func _nearest_scrap(in_open := false) -> Variant:
+	## Anywhere on the map (Match keeps an index of scrap blocks). `in_open`:
+	## only a block with a bare face, no tunnelling for it.
 	var best: Variant = null
 	var best_cost := INF
 	for c: Vector3i in m.scrap_cells:
@@ -659,12 +668,19 @@ func _nearest_scrap() -> Variant:
 			continue
 		var p := Vector3(c) + Vector3(0.5, 0.0, 0.5)
 		var noise := fmod(absf(float(c.x * 31 + c.y * 17 + c.z * 13) + jitter), 9.0)
-		var cost := p.distance_to(rat.position) + noise + absf(p.y - rat.position.y) * 0.5
-		if cost < best_cost:
+		var cost := p.distance_to(rat.position) + noise + absf(p.y - rat.position.y) * (2.5 if in_open else 0.5)   # (up on a shelf it means a long climb)
+		if cost < best_cost and not (in_open and _buried(c)):
 			best_cost = cost
 			best = p
 			target_cell = c
 	return best
+
+
+func _buried(c: Vector3i) -> bool:
+	for d: Vector3i in [UP, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
+		if not m.world.solid_for_at(c + d, rat.team):
+			return false
+	return true
 
 
 func _scan_scrap(reach: int, cheese: Variant) -> Variant:
@@ -905,20 +921,23 @@ func _climbing() -> bool:
 	var off := target - rat.position
 	if mode != "moon" or (absf(off.y) < 3.0 and Vector2(off.x, off.z).length() < 4.0):
 		_going_up = false
-	elif absf(off.y) > ROUTE_UP and not _going_up and m.time >= _up_look:
+	elif (absf(off.y) > ROUTE_UP or Vector2(off.x, off.z).length() > ROUTE_FAR) and not _going_up and m.time >= _up_look:
 		_up_look = m.time + 1.5
 		var steps := _steps_up()
-		_going_up = steps > 0 and steps < (absf(off.x) + absf(off.y) + absf(off.z)) * ROUTE_LONG
+		_going_up = steps > 0 and steps < maxf(ROUTE_ANY, (absf(off.x) + absf(off.y) + absf(off.z)) * ROUTE_LONG)
 	return _going_up
 
 
 func _steps_up() -> int:
 	## How long the walk _route_up() leads it on is (0: there is none).
 	_find_way_up()
-	var c := rat.feet_cell()
+	var c := _route_cell()
 	var n := 0
+	if c.y < 0:
+		return 0
+	_join_way(c)
 	while not _up_way.has(c):
-		c = _step_home(c) if _route_field(c) > 0 else NOWHERE
+		c = _step_out(c)
 		if c.y < 0:
 			return 0
 		n += 1
@@ -933,6 +952,7 @@ func _find_way_up() -> void:
 	if absi(goal.x - _up_to.x) + absi(goal.y - _up_to.y) + absi(goal.z - _up_to.z) > 3:
 		_up_to = goal
 		_up_way = _way_up(goal)
+		_up_off = {}
 
 
 func _route_up() -> Variant:
@@ -942,11 +962,55 @@ func _route_up() -> Variant:
 	_find_way_up()
 	if _up_way.is_empty():
 		return null
-	var wp: Variant = _along(func(c: Vector3i) -> Vector3i: return _up_way[c] if _up_way.has(c) else _step_home(c))
+	_join_way(_route_cell())
+	var wp: Variant = _along(_step_out)
 	if wp == null and not rat.on_floor and _up_next != Vector3.INF:
 		return _up_next   # (in the air between two cells, off a ladder's top say: carry on over)
 	_up_next = wp if wp != null else Vector3.INF
 	return wp
+
+
+func _step_out(c: Vector3i) -> Vector3i:
+	## The next cell from c to the Moon Cheese: along _up_way, or home until
+	## they meet.
+	if c == _up_end:
+		return NOWHERE   # (there)
+	return _up_way[c] if _up_way.has(c) else _step_home(c)
+
+
+func _join_way(from: Vector3i) -> void:
+	## Off _up_way (fallen off a ladder, say): add a short walk from `from` on
+	## to it, or straight to its end by some other ladder, if the JOIN_REACH cells
+	## likeliest to lead there turn one up. It looks once a second at most, and
+	## notes in _up_off where there is none.
+	if _up_way.is_empty() or _up_way.has(from) or from == _up_end or from.y < 0 or _up_off.has(from) or m.time < _join_t:
+		return
+	_join_t = m.time + 1.0
+	var came := {from: from}
+	var steps := {from: 0}
+	var heap: Array = []
+	BotPath._push(heap, [0.0, 0, from])
+	var seen := 0
+	while not heap.is_empty() and seen < JOIN_REACH:
+		var c: Vector3i = BotPath._pop(heap)[2]
+		seen += 1
+		for dir: Vector3i in Arenas.DIRS:
+			var n := Arenas._move(m.world, c, dir)
+			if n.y < 0 or came.has(n):
+				continue
+			came[n] = c
+			steps[n] = int(steps[c]) + 1
+			if _up_way.has(n) or n == _up_end:
+				while n != from:
+					_up_way[came[n]] = n
+					n = came[n]
+				return
+			var to_go := absi(n.x - _up_end.x) + absi(n.y - _up_end.y) + absi(n.z - _up_end.z)
+			BotPath._push(heap, [float(int(steps[n]) + to_go), came.size(), n])
+	_up_off[from] = true
+	if heap.is_empty():
+		for c: Vector3i in came:
+			_up_off[c] = true   # (nowhere it can get to from here leads there)
 
 
 func _way_up(goal: Vector3i) -> Dictionary:
@@ -954,10 +1018,11 @@ func _way_up(goal: Vector3i) -> Dictionary:
 	## back from the goal). Empty when a rat can't walk there and home again.
 	var way := {}
 	var cur := goal
-	for down in 3:   # (it may lie on a belt, or be a little in the air)
+	for dy: int in [0, 1, -1, -2]:   # (a landing worked out a hair low is in the floor; it may lie on a belt, or be a little in the air)
+		cur = goal + UP * dy
 		if _route_field(cur) > 0:
 			break
-		cur += DOWN
+	_up_end = cur
 	if _route_field(cur) == 0:
 		return way
 	while true:
@@ -997,16 +1062,32 @@ func _step_home(c: Vector3i) -> Vector3i:
 	return best
 
 
+func _route_cell() -> Vector3i:
+	## The cell of the arena's walking routes it is in (NOWHERE: off them): its
+	## feet's, the one below (mid-hop), or, standing on a block's edge with its
+	## middle out over the side, that block's.
+	var c := rat.feet_cell()
+	for q: Vector3i in [c, c + DOWN]:
+		if _route_field(q) > 0:
+			return q
+	if rat.on_floor:
+		for dir: Vector3i in BotPath.DIRS:
+			var q := Vector3i((rat.position + Vector3(dir) * Rat.RADIUS).floor())
+			if q != c and _route_field(q) > 0:
+				return q
+		if mode == "moon" and Arenas._standable(m.world, c):
+			return c   # (in a hole somebody dug since: _join_way finds the way out)
+	return NOWHERE
+
+
 func _along(next: Callable) -> Variant:
 	## The next waypoint along a walking route (`next`: the cell after a cell):
 	## up to a few steps on, stopping at a turn, a step up or down, or a
 	## ladder's end - so the ordinary stepping below can walk, hop, climb or
 	## drop to it. null when off the routes.
-	var c := rat.feet_cell()
-	if _route_field(c) == 0:
-		c += DOWN   # (mid-hop, or on a block edge)
-		if _route_field(c) == 0:
-			return null
+	var c := _route_cell()
+	if c.y < 0:
+		return null
 	var cur := c
 	var heading := Vector3i.ZERO
 	for k in 5:
@@ -1067,6 +1148,8 @@ func _diggable(c: Vector3i) -> bool:
 	var id := m.world.get_cell(c)
 	if not VoxelWorld.in_bounds(c) or m.bot_spares(c, rat.team) or int(m.gizmo_team.get(c, -1)) == rat.team:
 		return false   # (nor its own team's springs and belts: they carry the Moon Cheese)
+	if on_route and _going_up and _up_way.has(c + UP):
+		return false   # (nor the very steps it is climbing)
 	var own_gate := Blocks.is_gate(id) and Blocks.gate_team(id) == rat.team
 	return Blocks.HITS[id] > 0 or own_gate or id == Blocks.TNT
 

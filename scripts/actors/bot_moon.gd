@@ -74,11 +74,11 @@ func kit() -> Array[String]:
 
 func wants() -> String:
 	## What the workshop should sell it next for the job ("" for nothing): a
-	## spring, a catapult and some belts (with all three there is a way home from
-	## every arena's drops), then, once it has its gear, a second spring.
+	## spring, some belts and a catapult (the first two get home from most drops,
+	## all three from nearly every one), then, once it has its gear, a second spring.
 	if not on_job():
 		return ""
-	for g: String in ["aspring", "catapult", "conveyor"]:
+	for g: String in ["aspring", "conveyor", "catapult"]:
 		if int(rat.gadgets.get(g, 0)) <= 0:
 			return g
 	if rat.gear == "":
@@ -103,12 +103,12 @@ func buy(what: String) -> bool:
 
 
 func needs_shop() -> bool:
-	## (not seeing a Moon Cheese home just now) Home to buy the spring or
-	## catapult it lacks, or belts when home is near.
+	## (not seeing a Moon Cheese home just now) Home to buy the spring it
+	## lacks, or belts or a catapult when home is near.
 	var want := _lacks()
 	if want == "" or purse() < m.price(rat, want):
 		return false
-	return want != "conveyor" or _flat(rat.position, MapGenerator.base_center(rat.team)) < Config.BOT_MOON_SHOP
+	return want == "aspring" or _flat(rat.position, MapGenerator.base_center(rat.team)) < Config.BOT_MOON_SHOP
 
 
 func needs_scrap() -> bool:
@@ -131,6 +131,7 @@ func pick() -> bool:
 	if salvage != NONE:
 		_aim(Vector3(salvage) + Vector3(0.5, 1.0, 0.5))
 		return true
+	var stood_by := waiting
 	waiting = false
 	if kit().is_empty() or (uid < 0 and needs_shop()):
 		drop_job()   # (with a part missing it mostly ends up in a pit halfway: buy that first)
@@ -149,10 +150,11 @@ func pick() -> bool:
 			best = p
 	if best != null:
 		if best.uid != uid:
-			_take(best.uid)
+			_take(best.uid, stood_by)
 		_aim(best.pos)
 		return true
-	_take(-1)
+	if uid >= 0:
+		_take(-1)
 	return rat.carried == 0 and _wait_for_drop()
 
 
@@ -161,16 +163,19 @@ func drop_job() -> void:
 	waiting = false
 	salvage = NONE
 	route = []
-	plan.searching = false
-
-
-func _take(id: int) -> void:
-	uid = id
-	route = []
 	_planned = NONE
 	plan.searching = false
-	plan.avoid = {}
-	plan.tried = {}
+
+
+func _take(id: int, keep_plan := false) -> void:
+	## `keep_plan`: the route worked out while it stood by for this drop.
+	uid = id
+	if not keep_plan:
+		route = []
+		_planned = NONE
+		plan.searching = false
+		plan.avoid = {}
+		plan.tried = {}
 	_look_t = 0.0
 	_odd_t = 0.0
 	_fails = 0
@@ -199,7 +204,7 @@ func _wait_for_drop() -> bool:
 	var base := MapGenerator.base_center(rat.team)
 	var side := 1 if _flat(mm.spots[1], base) < _flat(mm.spots[2], base) else 2
 	for spot: int in [MoonCheese.CENTER, side]:
-		if _covered(spot):
+		if _covered(spot) or float(_skip.get(_spot_key(spot), -1.0)) > m.time:
 			continue
 		waiting = true
 		_wait_spot = spot
@@ -209,6 +214,10 @@ func _wait_for_drop() -> bool:
 		_aim(_wait_at)
 		return true
 	return false
+
+
+func _spot_key(spot: int) -> int:
+	return -10 - spot   # (in _skip, beside the uids of cheeses)
 
 
 func _covered(spot: int) -> bool:
@@ -365,6 +374,11 @@ func _stand_by() -> bool:
 	## By a drop spot before the drop. A gizmo of the other team's lying there
 	## would send it to them: out with it.
 	if m.moon.active_on(_wait_spot):
+		b.retarget_t = 0.0   # (still `waiting`: pick() keeps the route it has in hand)
+		return false
+	_think_ahead(_spot_cell(_wait_spot))
+	if not plan.searching and not plan.complete and _lacks() != "":
+		_skip[_spot_key(_wait_spot)] = m.time + Config.BOT_MOON_GIVE_UP   # (no way home with half a kit: get the rest first)
 		waiting = false
 		b.retarget_t = 0.0
 		return false

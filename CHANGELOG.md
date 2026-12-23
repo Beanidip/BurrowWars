@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - Bots get to Moon Cheese in time (`a3-sauce`, 2026-12-23)
+
+Four 4-minute bots-only matches on each of the three weakest maps: Ocean 8 Moon Cheeses banked (0
+before), The Sewer 14 (3), Garage Workbench 24 (16). One match on each of 35 maps: 235 (209). No
+wire change (`Net.PROTOCOL` 41).
+
+- **Shorter ways there.** A bot that has left the way to a cheese finds a short walk back on to it, or
+  another ladder up, instead of going home first. It no longer digs away the stairs it is climbing.
+- **Scrap for the kit.** With none close by, a bot short of a gizmo goes for the nearest scrap on the
+  map. Belts come before the catapult: a spring and belts get home from more drops.
+- **Planned before it lands.** Bots standing by for a drop work out the way home while they wait.
+- Dev: `BW_SEED=n` in `bot_moon_probe` plays an arena's match another way.
+- Test: `bots_reach_moon` covers all of it.
+
 ## Unreleased - Bots bank more Moon Cheese (`a3-sauce`, 2026-12-23)
 
 One 4-minute bots-only match on each of 35 maps: 209 Moon Cheeses banked, 154 before. No wire change
@@ -15,7 +29,6 @@ One 4-minute bots-only match on each of 35 maps: 209 Moon Cheeses banked, 154 be
   before taking on a new cheese, instead of throwing it into a pit.
 - **Better routes on arenas.** Routes count the real walk home, so The Sewer's street has a way down to
   the base. Bots take an arena's own ladders and stairs to a Moon Cheese well above or below them.
-- Still weak: Ocean (none banked), The Sewer and Garage Workbench, where bots reach the drop late.
 - Test: `bots_reach_moon` (new, FAST and full).
 
 ## Unreleased - Bots go for the Moon Cheese (`a3-sauce`, 2026-12-23)

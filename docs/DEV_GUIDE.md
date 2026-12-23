@@ -1514,18 +1514,25 @@ Full description, the log format and the measured costs: `docs/REPLAY.md`.
     s plus half of `bot_rest` (the skill setting), `try_place_gadget`, follow. What it builds stays,
     so the next drop rides the same line. Its last spring or catapult, when the way on needs
     another, is dug up again and the hole filled (`salvage`).
-  - *Money:* `wants()` / `buy()`: a spring, a catapult and belts before gear, then a second spring,
+  - *Money:* `wants()` / `buy()`: a spring, belts and a catapult before gear, then a second spring,
     from its own scrap plus the team pool down to `BOT_MOON_POOL_KEEP` (30). `needs_scrap` /
-    `needs_shop` send it mining or home before it takes on a new cheese.
+    `needs_shop` send it mining or home before it takes on a new cheese. With no scrap within
+    `MOON_SCRAP_REACH` (16) it goes for the nearest with a bare face (`_nearest_scrap(true)`, from
+    `Match.scrap_cells`, kept in Scrap Races and wherever Moon Cheese is on).
   - *Standing by:* `BOT_MOON_LEAD` (25) s before a drop one bot goes to the middle and the next to the
-    side spot nearer home, and they dig out a gizmo of the other team's lying there.
-  - *Getting there:* a cheese more than `BotBrain.ROUTE_UP` (4) blocks above or below, on an arena:
-    along the walk out from the door (`Match.out_field`, `_route_up`), joined by heading for home,
-    unless that is over `ROUTE_LONG` (1.8) times the straight way. Bots never dig through their own team's gizmos (`gizmo_team`).
+    side spot nearer home, and they dig out a gizmo of the other team's lying there. They plan the way
+    home from the spot meanwhile and keep it when the cheese falls (a search can take longer than
+    a cheese lasts). None with half a kit: off for the missing part, not a wait there.
+  - *Getting there:* a cheese more than `BotBrain.ROUTE_UP` (4) blocks above or below, or `ROUTE_FAR`
+    (30) off, on an arena: along the walk out from the door (`Match.out_field`, `_route_up`),
+    unless that is over `ROUTE_ANY` (40) steps and `ROUTE_LONG` (1.8) times the straight way. Off that
+    walk, `_join_way` looks for a short one on to it or to its end (A*, `JOIN_REACH` 400 cells, once a
+    second); failing that it heads for home until they meet. It never digs away the steps it is on. Bots never dig through their own team's gizmos (`gizmo_team`).
   - Rig: `tests/dev/bot_moon_probe.tscn` (routes on every map; `BW_PLAY=240` plays bots-only matches
     and counts drops, banks and crumbles; `BW_LOG=1`). On 35 maps 138 of 140 routes get home with a
-    full kit. One 4-minute 3v3 match on each of them banks 209 (154 before the second round of work);
-    Ocean 0, The Sewer 1 and Garage Workbench 2 are the weak ones: bots are slow to reach the drop.
+    full kit. One 4-minute 3v3 match on each of them banks 235 (154, then 209, in earlier rounds). Matches
+    vary a lot: judge a change by several (`BW_SEED=1`, `2`...). Over four each, Ocean banks 8, The
+    Sewer 14, Garage Workbench 24 (0, 3 and 16 before); seed 1337 has no way home and banks none.
     Tests `moon_path`, `bots_send_moon_home`, `bots_moon_jobs`, `bots_reach_moon`.
 - **Straight runs** (`printer2`): `BotBrain._straighten` cuts the grid zig-zag out of a planned
   route. Every 0.2 s on the ground it heads for the furthest waypoint (up to `STRAIGHT_AHEAD`, 10)

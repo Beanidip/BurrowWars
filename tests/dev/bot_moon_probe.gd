@@ -6,7 +6,8 @@ extends Node
 ## arena), BW_KINDS=aspring,conveyor,catapult
 ## BW_PLAY=300 plays that many seconds of a bots-only race on each map instead
 ## (BW_BOTS=3 a team) and counts what became of every Moon Cheese; BW_LOG=1 also
-## prints each gizmo a bot builds; BW_NO_MOON=1 plays without Moon Cheese (to compare).
+## prints each gizmo a bot builds; BW_NO_MOON=1 plays without Moon Cheese (to compare),
+## BW_SEED=n plays an arena's match another way.
 
 func _ready() -> void:
 	var maps := OS.get_environment("BW_MAPS").split(",", false)
@@ -23,7 +24,7 @@ func _ready() -> void:
 	var tried := 0
 	for map: String in maps:
 		var parts := map.split(":")
-		var s := {"mode": "race", "goal": 99, "moon_cheese": OS.get_environment("BW_NO_MOON") == "", "seed": 4242}
+		var s := {"mode": "race", "goal": 99, "moon_cheese": OS.get_environment("BW_NO_MOON") == "", "seed": 4242 + int(OS.get_environment("BW_SEED"))}
 		if parts[0] == "seed":
 			s["seed"] = int(parts[1])
 		else:

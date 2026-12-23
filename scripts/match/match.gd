@@ -128,7 +128,7 @@ var _bull_cd: Dictionary = {}       # rat id -> seconds before it can score anot
 var goal := 8
 var scores: Array[int] = [0, 0]   # what wins: cheese banked (Cheese Race) or scrap banked (Scrap Race)
 var vault: Array[int] = [0, 0]     # Scrap Race: cheese in each team's vault (a Cheese Race keeps it in scores)
-var scrap_cells: Dictionary = {}   # Scrap Race, authority: every scrap block (for the bots)
+var scrap_cells: Dictionary = {}   # Scrap Race or Moon Cheese, authority: every scrap block (for the bots)
 var rats: Array[Rat] = []
 var rec: ReplayLog = null          # (authority) this match's replay log, while MatchRecorder records it
 var edit_by := -1                   # (authority) the rat whose dig or blast is changing blocks right now, for the replay log
@@ -390,7 +390,7 @@ func index_world() -> void:
 		tnt[cell] = _tnt_entry(cell, -1)
 	rube.rescan()
 	scrap_cells.clear()
-	if scrap_race and not replica:
+	if (scrap_race or moon.on) and not replica:
 		for cell: Vector3i in find_blocks(Blocks.SCRAP):
 			scrap_cells[cell] = true
 	bubbles.clear()
@@ -496,7 +496,7 @@ func _on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 		_tnt_sees(cell)
 	if not markers.is_empty():
 		setup_phase.on_block_changed(cell)
-	if scrap_race:
+	if scrap_race or moon.on:
 		if new_id == Blocks.SCRAP:
 			scrap_cells[cell] = true
 		else:

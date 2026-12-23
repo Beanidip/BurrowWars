@@ -2192,8 +2192,9 @@ func test_bots_moon_jobs() -> void:
 
 func test_bots_reach_moon() -> void:
 	## Getting to a Moon Cheese on the arenas: standing by the side drop too,
-	## up the Sewer's manholes to the street, up House's cellar ladder, and
-	## down to the sea bed in Ocean.
+	## up the Sewer's manholes to the street, up Garage Workbench's middle block,
+	## up House's cellar ladder, and down to the sea bed in Ocean. And being
+	## ready there: scrap for the kit, and the way home planned before the drop.
 	var m := new_match({"moon_cheese": true, "goal": 99, "arena": "sewer"})
 	for t in 2:
 		for spot: int in [0, 1 + t]:
@@ -2219,6 +2220,46 @@ func test_bots_reach_moon() -> void:
 		if r.position.y > cheese.pos.y - 1.5 and r.position.distance_to(cheese.pos) < 8.0:
 			break
 	check(r.position.distance_to(cheese.pos) < 8.0 and r.on_floor, "a bot climbs to the street by the Sewer's own ladders (%s)" % r.position)
+	end(m)
+	# from the ground beside Garage Workbench's middle block, up its ladder: not
+	# all the way home first, and not through the block
+	m = new_match({"moon_cheese": true, "goal": 99, "arena": "garage_workbench"})
+	r = m.spawn_rat(0, "scout", true)
+	r.position = Vector3(61.5, 24.0, 55.5)
+	var climber := brain_of(m, r)
+	climber.mode = "moon"
+	climber.target = m.moon.spots[0]
+	var steps := climber._steps_up()
+	check(steps > 0 and steps < 60, "a bot by the block has a short way up it (%d steps)" % steps)
+	var at := r.feet_cell()
+	var walked := 0
+	while climber._up_way.has(at) and walked < 1000:
+		at = climber._up_way[at]
+		walked += 1
+	check(at == climber._up_end, "...which ends at the drop, and never goes round in a circle (%d cells)" % walked)
+	# short of its kit with no scrap near: off to scrap it can get at, however far
+	r.gadgets = {"aspring": 1}
+	r.scrap = 0
+	r.position = MapGenerator.base_center(0)
+	climber.retarget_t = 0.0
+	climber._retarget()
+	check(climber.mode == "scrap" and m.world.get_cell(climber.target_cell) == Blocks.SCRAP and not climber._buried(climber.target_cell),
+		"a bot short of belts goes for scrap across the map (%s)" % climber.mode)
+	# standing by for a drop it works out the way home, and keeps it when the cheese falls
+	r.gadgets = {"aspring": 1, "conveyor": 3, "catapult": 1}
+	r.position = m.moon.spots[0] + Vector3(-2.0, 0.0, 0.0)
+	m.moon.next_drop = m.time + Config.BOT_MOON_LEAD - 1.0
+	check(climber.moon.pick() and climber.moon.waiting, "a bot with its kit stands by for the drop")
+	for i in 2000:
+		m.time += DT   # (each tick has its own share of throws)
+		climber.moon.work(DT)
+		if not climber.moon.plan.searching:
+			break
+	var hops := climber.moon.route.size()
+	check(climber.moon.plan.complete and hops > 0, "...has its way home worked out before it (%d hops)" % hops)
+	m.moon.next_drop = 1e9
+	m.moon.drop(0)
+	check(climber.moon.pick() and climber.moon.uid >= 0 and climber.moon.route.size() == hops, "...and keeps it once the cheese falls")
 	end(m)
 	# the head used to catch on the edge of the hole in the cellar's ceiling
 	m = new_match({"moon_cheese": false, "goal": 99, "arena": "house"})
