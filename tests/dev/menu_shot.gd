@@ -29,6 +29,8 @@ func _ready() -> void:
 	await _shot(out + "/menu_host_free_build.png")
 	menu._show_settings()
 	await _shot(out + "/menu_settings.png")
+	menu._show_settings("help")
+	await _shot(out + "/menu_help.png")
 	menu._show_credits()
 	await _shot(out + "/menu_credits.png")
 	menu.show_message("Couldn't reach the server. Check the address and try again.")

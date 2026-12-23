@@ -3663,6 +3663,7 @@ func _fill_pause(v: VBoxContainer) -> void:
 	var sc := UiKit.scroll(330)
 	(sc[0] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_pause_body = sc[1]
+	_pause_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	folder.add_child(sc[0])
 	show_pause_page(_pause_last)   # (it opens on the page you used last, so it's never blank)
 	# things a keyboard does with a key of their own, as buttons for a controller
@@ -3749,7 +3750,7 @@ func show_pause_page(page: String) -> void:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_pause_body.add_child(l)
 		"help":
-			_pause_body.add_child(HelpView.build(430.0))
+			_pause_body.add_child(HelpView.build(330.0))   # (it fills the folder; its topics and text scroll by themselves)
 		_:
 			var settings := SettingsPanel.new()
 			settings.section = page

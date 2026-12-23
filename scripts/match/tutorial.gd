@@ -29,8 +29,8 @@ const HELP := {
 	"move": "Any direction will do: just walk a few steps.",
 	"shop": "The Workshop only opens on your own base: follow the Home marker.",
 	"assign": "The pocket in hand is the raised card at the bottom of the screen.",
-	"deploy": "Aim at flat ground close by, with the Spring in hand.",
-	"dig": "Keep the button held: harder blocks take a moment longer.",
+	"deploy": "Follow the marker out onto the grass and aim at flat ground close by, with the Spring in hand.",
+	"dig": "Dig outside: a base can't be dug. Keep the button held, as harder blocks take a moment longer.",
 	"chisel": "The name of what's in hand is shown under the pockets.",
 	"bonk": "Get right up close: a Bonk only reaches a couple of blocks.",
 	"cheese": "Follow the marker and dig straight down onto it.",
@@ -146,6 +146,13 @@ func moon_cell() -> Vector3i:
 	return s + (s - belt[0]).sign() if belt.size() > 1 else s + Vector3i(1, 0, 0)
 
 
+func spring_cell() -> Vector3i:
+	## Open ground in front of the base, where the deploy step sends you: bases
+	## are protected, so the Spring can't go down where it was bought.
+	var p := MapGenerator.approach_point(rat.team)
+	return Vector3i(floori(p.x), m.world.surface_y(floori(p.x), floori(p.z)), floori(p.z))
+
+
 func wrong_way() -> bool:
 	## A belt under the Moon Cheese that doesn't run toward the base.
 	var here := m.world.get_cell(moon_cell()) if not belt.is_empty() else Blocks.AIR
@@ -201,7 +208,7 @@ func text_for(i: int) -> String:
 			return "Everything you own sorts itself into four pockets, and the Spring went into pocket 4, Gizmos. Press %s to take that pocket in hand (flip with %s / %s if something else is showing)." % [
 				k.call("pocket_4"), k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
 		"deploy":
-			return "Aim at the ground and press %s to put the Spring down. Then jump on it!" % k.call("place")
+			return "Nothing can be built on a base, so walk out onto the grass (marked). Aim at the ground there and press %s to put the Spring down. Then jump on it!" % k.call("place")
 		"dig":
 			return "Hold %s on the ground to dig. Dig 3 blocks: the dirt and stone go into your Blocks pocket (3), where %s / %s flip between them." % [
 				k.call("dig"), k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
@@ -247,6 +254,8 @@ func _begin(i: int) -> void:
 	_clear_markers()
 	# ("shop" and "home" add no marker: the HUD always draws the player's own Home icon)
 	match STEPS[clampi(step, 0, STEPS.size() - 1)]:
+		"deploy":
+			m.add_marker(Vector3(spring_cell()) + Vector3(0.5, 1.0, 0.5), "Spring here", rat.team, MARK_TTL)
 		"bonk":
 			if dummy != null:
 				m.add_marker(dummy.position + Vector3(0, 1.2, 0), "Practice Rat", rat.team, MARK_TTL)

@@ -268,7 +268,7 @@ Down Down Left Right Left Right B A) makes the next match free and unlimited for
 
 A quiet goal-2 Cheese Race, no bots playing, about five minutes. A taped sticky-note panel walks
 through ten steps, each ticking off when done: move (and jump, double jump, Ground Slam), buy a
-Spring at the Workshop, take it from the Gizmos pocket, deploy it, dig, flip the Blocks pocket to
+Spring at the Workshop, take it from the Gizmos pocket, deploy it outside the base (marked), dig, flip the Blocks pocket to
 the Chisel, bonk a "Practice Rat" standing outside the base, find a cheese buried just past it,
 bring it home. Last, a Moon Cheese lands just past the end of a ready-made conveyor belt that runs
 into the base. Paws can't hold it, so the player lays a free Conveyor under it; it rides home as

@@ -37,6 +37,7 @@ static func build(height := 420.0) -> Control:
 	row.add_theme_constant_override("separation", 14)
 	row.custom_minimum_size = Vector2(0, height)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	# the topics
 	var sc := UiKit.scroll(height)
 	(sc[0] as Control).custom_minimum_size = Vector2(230, height)
@@ -60,14 +61,24 @@ static func build(height := 420.0) -> Control:
 	head.add_child(title)
 	body.add_child(head)
 	body.add_child(HSeparator.new())
+	# (the text scrolls inside the pane: a long topic must not make the page
+	# taller, or it pushes the Back button off the fixed-size board)
+	var reader: ScrollContainer = UiKit.scroll(0)[0]
+	reader.name = "HelpText"
+	reader.add_to_group(Inputs.READER_GROUP)
+	body.add_child(reader)
 	var text := UiKit.wrapped("", 17, UiKit.INK)
-	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(text)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var gap := MarginContainer.new()   # (keeps the words clear of the scroll bar)
+	gap.add_theme_constant_override("margin_right", 10)
+	gap.add_child(text)
+	reader.get_child(0).add_child(gap)
 	var buttons: Array[Button] = []
 	var show := func(i: int) -> void:
 		pic.texture = Icons.tex(icon_for(String(list[i][0])))
 		title.text = String(list[i][0]).capitalize()
 		text.text = String(list[i][1])
+		reader.scroll_vertical = 0
 		for k in buttons.size():
 			buttons[k].set_pressed_no_signal(k == i)
 	for i in list.size():

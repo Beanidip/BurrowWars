@@ -290,6 +290,7 @@ func apply_prompt_setting() -> void:
 
 const NAV_DELAY := 0.4          # hold up / down this long in a menu and the focus starts to repeat
 const NAV_REPEAT := 0.11
+const READER_GROUP := "page_reader"   # a page's reading text: the right stick scrolls it wherever the focus is
 const SCROLL_SPEED := 1100.0    # right stick scrolling of long pages, pixels per second
 var _nav_held := 0.0
 
@@ -333,6 +334,11 @@ static func _scrolls(c: Node) -> bool:
 static func scroll_near(c: Node) -> Control:
 	## The scrolling list or text closest to a control: one it sits in, or else
 	## the nearest one beside it (a page's Back button and its help text).
+	## A page with a reading pane (READER_GROUP) always scrolls that.
+	if c != null and c.is_inside_tree():
+		for reader in c.get_tree().get_nodes_in_group(READER_GROUP):
+			if _scrolls(reader):
+				return reader
 	var at := c
 	while at != null and at is Control:
 		if _scrolls(at):

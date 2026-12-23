@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Tutorial Spring step, How to Play's Back button (`a3-sauce`, 2026-12-23)
+
+- **Learn to Play, step 4 (Spring).** The step sent you to put the Spring down right where you bought
+  it, and the base refused it ("Bases are protected"). The note now says to walk off the base, and a
+  "Spring here" marker shows where. The dig step's tip says a base can't be dug.
+- **How to Play.** A long topic pushed the Back button off the bottom of Settings. The text now scrolls
+  inside its own pane, in the Esc menu too, and the right stick scrolls it.
+- Tests: `help_page_fits` (new, FAST and full); `tutorial` places the Spring for real. Dev:
+  `PAUSE=<page>` in `hud_shot`; `menu_shot` takes How to Play.
+
 ## Unreleased - Bots get to Moon Cheese in time (`a3-sauce`, 2026-12-23)
 
 Four 4-minute bots-only matches on each of the three weakest maps: Ocean 8 Moon Cheeses banked (0

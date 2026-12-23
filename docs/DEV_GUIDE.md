@@ -317,7 +317,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 |---|---|---|
 | `zip_shot` | A clothesline with its pennants, a rat and cheese riding it, and the placing preview, good and refused | `OUT`, `LEVEL` (`low` for Potato) |
 | `guide_shots` | The 13 shots in `docs/CONTROLS.md` | `OUT` |
-| `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `PAUSE`, `DIALOG` (any `open_dialog` kind), `AWAY` (out in the field with that class queued), `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
+| `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `DIALOG` (any `open_dialog` kind), `PAUSE` (a page name such as `help` opens the Esc menu on it), `AWAY` (out in the field with that class queued), `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `setup_fit_probe` | Prints each Game Setup / Host page's room and the width and height its rows want (run with xvfb so text lays out); the unit test `setup_page_fits` checks widths only | none |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
@@ -555,7 +555,7 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 | Mechanical Menagerie | `menagerie` | Survive `mm_days` nights (default `MM_DAYS` 5; 0 = endless); lose when the vault hits 0 | `MenagerieSystem` |
 | Free Build | `free` | None; class `maestro` (flight, unlimited); its setup page (`MainMenu._show_free`, also **Play Online > Host Free Build...**) picks the map or a flat build plot (`MapGenerator.flat`), seed, sky (Night uses `GameSession._night_look`), gravity (`Match.FREE_GRAVITY`, the only rule Free Build changes) and "Start flying", remembered as `Config` `free_*`; test `online_and_free_build_setup`; the Workshop's Sandbox tab adds machines, special blocks, pickups, events and props (`Sandbox`, `scripts/match/sandbox.gd`) | `Match.free_mode`, `MenagerieSystem.sandbox` |
 | Lobby playground | `lobby` | None; before a hosted / dedicated round (`Match.lobby_settings`) | `Match.lobby` |
-| Learn to Play | `race` + `tutorial: true` | Goal 2, Moon Cheese drops off (ten steps; the last lands a Moon Cheese, which paws can't hold, on the bare cell `TutorialGuide.moon_cell()` just past a starter belt, `TutorialGuide._lay_belt`; the player lays a free Conveyor under it, turned toward the base if laid the wrong way, and the belt carries it home as Cheese Express; worth 1, it wins and finishes). The step reached is saved (`Config` `tutorial_step`; `TutorialGuide.resume_step()`, `RESUME_AT` moves a step that needs an earlier one's setup back to it; the menu button says "Learn to Play (step n of 10)"). A step taken longer than `REHINT_AFTER` 40 s adds its `HELP` tip; a cheese dropped on the way home is marked where it fell. The closing line (`DONE_LINE`) is on the Results screen, whose buttons for the tutorial are Main menu (first), Learn to Play again (same map) and Quit | `TutorialGuide` (`scripts/match/tutorial.gd`), `ResultsScreen.tutorial()` |
+| Learn to Play | `race` + `tutorial: true` | Goal 2, Moon Cheese drops off (ten steps; the last lands a Moon Cheese, which paws can't hold, on the bare cell `TutorialGuide.moon_cell()` just past a starter belt, `TutorialGuide._lay_belt`; the player lays a free Conveyor under it, turned toward the base if laid the wrong way, and the belt carries it home as Cheese Express; worth 1, it wins and finishes). The step reached is saved (`Config` `tutorial_step`; `TutorialGuide.resume_step()`, `RESUME_AT` moves a step that needs an earlier one's setup back to it; bases are protected, so the Spring step marks `TutorialGuide.spring_cell()` outside; the menu button says "Learn to Play (step n of 10)"). A step taken longer than `REHINT_AFTER` 40 s adds its `HELP` tip; a cheese dropped on the way home is marked where it fell. The closing line (`DONE_LINE`) is on the Results screen, whose buttons for the tutorial are Main menu (first), Learn to Play again (same map) and Quit | `TutorialGuide` (`scripts/match/tutorial.gd`), `ResultsScreen.tutorial()` |
 
 `Match.mode_name()` returns `lobby`, `free`, `menagerie`, `capture_the_cheese`, `scrap` or `race`
 (`ServerList.MODES` has display names). Raid rule (race and scrap; off in Capture the Cheese,
@@ -1757,6 +1757,9 @@ Tests: `smart_pockets`, `favorite_stars`, `saved_loadouts`, `workshop_categories
   Quit), `tab_button`, `heading`, `caption`, `label`, `wrapped`, `button`, `chip`, `title_plate`,
   `tape`, `deco`, `flag`, `panel`, `center_panel`, `scroll`, `slider`, `focus_ring`,
   `focus_first`. Every menu panel is `UiKit.MENU_SIZE` (1040 x 700).
+- A page taller than its panel is clipped (`UiKit.fixed_box`) and loses its bottom buttons, so long
+  text goes in a `UiKit.scroll` (`HelpView`). Put that scroll in `Inputs.READER_GROUP` and the
+  controller's right stick scrolls it wherever the focus is.
 - Highlight colours (2026-12-21): a hovered or focused Button gets a ring coloured by what it
   does. Yellow `HL_SWITCH` changes something on this screen (tabs, toggles, picks, sliders,
   actions that stay put; the default). Blue `HL_DEEPER` goes on into another screen: tag it

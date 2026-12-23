@@ -80,6 +80,8 @@ func _ready() -> void:
 			await get_tree().process_frame
 	if OS.get_environment("PAUSE") != "":
 		main.session.hud.open_dialog("pause")
+		if Hud.PAUSE_PAGES.has(OS.get_environment("PAUSE")):   # PAUSE=help (or any page): the Esc menu on that page
+			main.session.hud.show_pause_page(OS.get_environment("PAUSE"))
 		for i in 10:
 			await get_tree().process_frame
 	if OS.get_environment("SIZES") != "":
