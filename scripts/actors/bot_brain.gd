@@ -8,13 +8,14 @@ extends RefCounted
 const UP := Vector3i(0, 1, 0)
 const DOWN := Vector3i(0, -1, 0)
 const SCRAP_REACH := 5            # how far a bot looks for scrap to mine on the side
+const MOON_SCRAP_REACH := 11       # ...and when it hasn't the price of its first spring for the Moon Cheese
 const SCRAP_ENOUGH := 40          # a bot this rich stops detouring for scrap
 
 var m: Match
 var rat: Rat
 var rng := RandomNumberGenerator.new()
 
-var mode := "seek"               # seek | home | scrap | defend | raid | tinker (Menagerie: fixing or upgrading a sentry)
+var mode := "seek"               # seek | home | scrap | defend | raid | tinker (Menagerie: fixing or upgrading a sentry) | moon (BotMoon)
 var tinker_cell := Vector3i(-1, -1, -1)   # the sentry a colony bot is on its way to
 var errand := ""                 # a teammate's Squeak Ping: "escort" (follow errand_rat) or "home" (guard the vault)
 var errand_t := 0.0
@@ -41,10 +42,11 @@ var _bank_at := 0.0               # (looking for a stash nearby means searching 
 var on_route := false             # carrying home along an arena's walking route (Match.home_field)
 # a planned route (BotPath) round walls and traps: asked for when the simple
 # way gets nowhere, or an enemy trap lies ahead
-const PATH_MODES := ["home", "raid", "seek", "scrap", "tinker"]
+const PATH_MODES := ["home", "raid", "seek", "scrap", "tinker", "moon"]
 ## Menagerie: the order a colony bot buys its tool upgrades in (the lowest tier first)
 const MM_UPGRADE_ORDER := ["wrench_swing", "pump_speed", "pump_blast"]
 var planner: BotPath
+var moon: BotMoon                 # sending the Moon Cheese home with gizmos
 var path: Array[Vector3i] = []
 var path_i := 0
 var path_mode := ""
@@ -72,6 +74,7 @@ func _init(p_match: Match, p_rat: Rat, p_seed: int) -> void:
 	jitter = rng.randf_range(0.0, 1000.0)
 	stuck_pos = rat.position
 	planner = BotPath.new(m, rat.team)
+	moon = BotMoon.new(self)
 	pref_gear = "glider" if rng.randf() < 0.5 else "jetpack"
 
 
@@ -129,6 +132,8 @@ func think(dt: float) -> void:
 			target = carrier
 	if _tinker():
 		return   # (at the sentry, working: stand still)
+	if moon.work(dt):
+		return   # (at the Moon Cheese, building: likewise)
 	_track_stuck(dt)
 	planner.team = rat.team
 	planner.tick(dt)
@@ -227,6 +232,15 @@ func _retarget() -> void:
 			mode = "chase"
 			target = carrier
 			return
+	# a Moon Cheese: paws can't hold it, so send it home with gizmos
+	if not m.free_mode and moon.pick():
+		return
+	if rat.carried == 0 and moon.needs_scrap():
+		var bit: Variant = _scan_scrap(MOON_SCRAP_REACH, null)
+		if bit != null:
+			mode = "scrap"
+			target = bit
+			return
 	# guard: our team's cheese is riding its gizmos home (Cheese Express, or a
 	# Moon Cheese on its way): see it in, and bonk whoever comes for it
 	if not m.free_mode and rat.carried == 0 and _guard_delivery():
@@ -249,7 +263,7 @@ func _retarget() -> void:
 	var far := cheese == null or (cheese as Vector3).distance_to(rat.position) > 12.0 \
 		or (rat.carried > 0 and absf((cheese as Vector3).y - rat.position.y) > 3.0)
 	var hauling := m.scrap_race and rat.scrap_held >= Config.BOT_SCRAP_HAUL   # Scrap Race: time to bank it
-	if (rat.carried > 0 and (full or far or mode == "raid")) or hauling:
+	if (rat.carried > 0 and (full or far or mode == "raid")) or hauling or moon.needs_shop():
 		_head_home()
 		return
 	final_run = false
@@ -264,8 +278,7 @@ func _retarget() -> void:
 	if cheese != null:
 		target = cheese
 		return
-	# nothing to fetch by paw (a Moon Cheese only moves by gizmo, and is never
-	# a bot's target): mine scrap for the team instead, wherever it is
+	# nothing to fetch by paw (a Moon Cheese only moves by gizmo: BotMoon): mine scrap for the team instead, wherever it is
 	if rat.carried == 0 and not m.unlimited():
 		var ore: Variant = _nearest_scrap()
 		if ore != null:
@@ -691,7 +704,11 @@ func _shop() -> void:
 	## out of their own pocket - the shared pool is left to the players.
 	if m.free_mode or not m.can_shop(rat):
 		return
-	if rat.gear == "" and rat.scrap >= m.price(rat, pref_gear):
+	var want_moon := moon.wants()
+	if want_moon != "" and moon.buy(want_moon):
+		last_scrap = rat.scrap   # (anything left of what it drew from the pool wasn't mined)
+		return
+	if want_moon == "" and rat.gear == "" and rat.scrap >= m.price(rat, pref_gear):
 		m.try_buy(rat, pref_gear)
 		return
 	# a couple of springs to bounce up cliffs with (never out of a Scrap
@@ -941,8 +958,8 @@ func _centre_on(c: Vector3i) -> void:
 func _diggable(c: Vector3i) -> bool:
 	## Whether this bot may dig its way through c (not a teammate's build, not unbreakable).
 	var id := m.world.get_cell(c)
-	if not VoxelWorld.in_bounds(c) or m.bot_spares(c, rat.team):
-		return false
+	if not VoxelWorld.in_bounds(c) or m.bot_spares(c, rat.team) or int(m.gizmo_team.get(c, -1)) == rat.team:
+		return false   # (nor its own team's springs and belts: they carry the Moon Cheese)
 	var own_gate := Blocks.is_gate(id) and Blocks.gate_team(id) == rat.team
 	return Blocks.HITS[id] > 0 or own_gate or id == Blocks.TNT
 
@@ -1078,7 +1095,7 @@ func _dig(c: Vector3i) -> void:
 			if m.try_place_mat(rat, n, "dirt") == "":
 				return
 	var own_gate := Blocks.is_gate(id) and Blocks.gate_team(id) == rat.team
-	if m.bot_spares(c, rat.team) or m.reinforced.has(c) or m.abandoned.has(c):
+	if m.bot_spares(c, rat.team) or int(m.gizmo_team.get(c, -1)) == rat.team or m.reinforced.has(c) or m.abandoned.has(c):
 		_start_detour()   # a teammate built that (or it holds their build up), or it is taped: go round, never through
 		return
 	if (Blocks.HITS[id] == 0 and not own_gate and id != Blocks.TNT) or not VoxelWorld.in_bounds(c):

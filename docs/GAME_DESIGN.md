@@ -291,6 +291,9 @@ carries or launches it; dig and build around whatever is there.
 - **Banking:** the first gizmo puts it in Cheese Express; it banks itself in **either** base, scoring for
   that base's team: `CELESTIAL MOON CHEESE! +2 PTS • +N SCRAP`, `MOON CHEESE BANKED! +1 PT • +N SCRAP`, or
   `MOON CHEESE HIJACKED! ...` when you land the other side's moon cheese in your base.
+- **Bots go for it too:** about half of each team's bots (at least one) buy springs and a catapult and
+  throw it toward their own base, a hop at a time. What they build stays up for the next drop. One
+  waits by the middle before each drop, and digs out the other team's spring if one lies there.
 - **Safety:** it bounces straight out of lava, and if it's knocked out of the map it falls again at its
   own spot. Numbers: `Config.MOON_*`.
 

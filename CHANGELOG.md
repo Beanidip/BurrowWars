@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased - Bots go for the Moon Cheese (`a3-sauce`, 2026-12-23)
+
+Bots used to ignore Moon Cheese. Now about half of each team's bots go after it. No wire change
+(`Net.PROTOCOL` 41).
+
+- **They send it home with gizmos.** A bot walks to the cheese, puts an Angle Spring, a Binder-Clip
+  Catapult or a belt where it lies, aimed so the throw heads for its own base, follows it to where it
+  lands and does it again until it banks (`BotMoon`, `MoonPath`). Hops are planned with the same
+  paths the rainbow chalk draws.
+- **Same rules as players.** Gizmos are bought in the Workshop with scrap (the team pool helps, never
+  below 30) and placed within a player's reach. What they build stays up, so the next drop can ride
+  the same line; a bot on its last spring digs it up and brings it along.
+- **They fight over the middle.** Shortly before a drop a bot waits there, and digs out a spring of
+  the other team's lying under the landing spot. The rest of the team mines and fetches as before.
+- Lower bot skill makes them slower to build. Bots no longer dig through their own team's gizmos.
+- The chalk's cheese landing dot (`GizmoArcs`) was a sixth of a block short, which could put it in
+  the wrong cell; it now lands where the cheese does.
+- Tests: `moon_path`, `bots_send_moon_home`, `bots_moon_jobs` (new, FAST and full); the bot soak now
+  plays with Moon Cheese on. Rig: `tests/dev/bot_moon_probe.tscn`.
+
 ## Unreleased - New player pack (`a3-sauce`, 2026-12-22)
 
 From the review "BurrowWars: new player walkthrough and improvements" (a Claude Doc); the developer

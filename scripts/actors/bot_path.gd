@@ -174,8 +174,8 @@ func diggable(c: Vector3i) -> bool:
 	if not searching:
 		_fresh()   # (asked between searches: look at the world as it is now)
 	var id := _id(c)
-	if m.bot_spares(c, team):
-		return false   # (a teammate's build, or what holds one up)
+	if m.bot_spares(c, team) or int(m.gizmo_team.get(c, -1)) == team:
+		return false   # (a teammate's build, or what holds one up; a bot's own spring or belt)
 	if m.reinforced.has(c) or m.abandoned.has(c):
 		return false   # (a taped gizmo: three times the work; an abandoned one: anyone's to finish - go round)
 	if id == Blocks.LAVA or Blocks.HITS[id] <= 0:

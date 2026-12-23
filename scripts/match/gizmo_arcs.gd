@@ -233,7 +233,7 @@ static func cheese_line(m: Match, start: Vector3, vel: Vector3) -> PackedVector3
 			np.y = p.y
 			v.y = 0.0
 		if v.y <= 0.0 and m.world.solid_point(Vector3(p.x, np.y - 0.15, p.z)):
-			pts.append(Vector3(p.x, np.y, p.z))
+			pts.append(_touch_down(m, p, np))
 			return pts
 		if m.world.solid_point(Vector3(np.x, np.y, p.z)):
 			np.x = p.x
@@ -467,7 +467,7 @@ static func cheese_run(m: Match, start: Vector3, vel: Vector3) -> Variant:
 			np.y = p.y
 			v.y = 0.0
 		if v.y <= 0.0 and m.world.solid_point(Vector3(p.x, np.y - 0.15, p.z)):
-			return Vector3(p.x, np.y, p.z)
+			return _touch_down(m, p, np)
 		if m.world.solid_point(Vector3(np.x, np.y, p.z)):
 			np.x = p.x
 			v.x = 0.0
@@ -479,6 +479,18 @@ static func cheese_run(m: Match, start: Vector3, vel: Vector3) -> Variant:
 		if p.y < 1.0 or not VoxelWorld.in_bounds(Vector3i(p.floor())):
 			return null
 	return null
+
+
+static func _touch_down(m: Match, p: Vector3, np: Vector3) -> Vector3:
+	## Where a cheese that lands this tick lies: Match moves it along for the
+	## whole tick before it stops (a sixth of a block off an Angle Spring:
+	## enough to be the next cell), unless a wall is there.
+	var at := Vector3(p.x, np.y, p.z)
+	if not m.world.solid_point(Vector3(np.x, np.y, at.z)):
+		at.x = np.x
+	if not m.world.solid_point(Vector3(at.x, np.y, np.z)):
+		at.z = np.z
+	return at
 
 
 # ---------------------------------------------------------------- helpers

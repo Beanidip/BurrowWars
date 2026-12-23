@@ -54,7 +54,7 @@ func _run() -> void:
 	var per_team := int(_env("BW_SOAK_BOTS", "3"))
 	for map: String in _env("BW_SOAK_MAPS", DEFAULT_MAPS).split(",", false):
 		var parts := map.split(":")
-		var settings := {"mode": "race", "goal": 99, "moon_cheese": false, "seed": 4242}
+		var settings := {"mode": "race", "goal": 99, "moon_cheese": true, "seed": 4242}
 		if parts.size() == 2 and parts[0] == "seed":
 			settings["seed"] = int(parts[1])
 		elif parts.size() == 2 and parts[0] == "arena" and Arenas.has(parts[1]):

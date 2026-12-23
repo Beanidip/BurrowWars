@@ -755,7 +755,7 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
   alarm for a hijack). Shots: `tests/dev/express_shot.tscn`.
 - **Ribbon:** `engineer` / `CHEESE ENGINEER` is first in `Ribbons.LIST` (threshold 10).
 - **Tests:** `express_math`, `express_gizmos`, `express_bank_and_hijack`, `express_reset_and_sync`.
-- **Not done:** bots don't build Express contraptions on purpose (they only benefit by accident).
+- **Bots** build for Moon Cheese only (section 2.12, `BotMoon`); ordinary cheese they still carry by paw.
 
 **Celestial Moon Cheese** (`scripts/match/moon_cheese.gd`, `MoonCheese`, `Match.moon`; branch
 `feat/celestial-moon-cheese`, cut from `a1-sauce`). Player rules in `docs/GAME_DESIGN.md`
@@ -794,7 +794,8 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
   moving more than `MOON_STALL_MOVE`, a new gizmo, riding a rig or a zip-line): after `MOON_STALL`
   (20 s) it crumbles the same way and frees its spot; `moon_idle` shows the last `MOON_FADE` s of it.
   `prepare` records each pad's 3x3 floor (`pad_floor`) and `drop` refills blasted holes (`_mend_pad`).
-  `GrappleSystem._nearest_thing` skips moons; the Magnet and bots only want `"cheese"`/`"scrap"`.
+  `GrappleSystem._nearest_thing` skips moons; the Magnet only wants `"cheese"`/`"scrap"`. Bots send
+  moons home with gizmos (`BotMoon`, section 2.12).
   `Match.blast` throws a moon along the flat direction away from it (`MOON_BLAST_PUSH`, falling
   off to `MOON_BLAST_FAR` at the edge, plus `MOON_BLAST_LIFT`) and counts the blast as a gizmo for
   Express (`"t<cell>"`). Springs, wall springs, conveyors, Impulse Grenades and cannon barrels work
@@ -1494,6 +1495,30 @@ Full description, the log format and the measured costs: `docs/REPLAY.md`.
   filled); bots don't pillar, stair or bridge into a teammate's hole (`BotBrain._may_fill`)
   unless they have been stuck there (`stuck_count >= 1`), and routes price it at
   `BotPath.FILL_COST` (40). Test `bots_spare_teammates`.
+- **Moon Cheese** (`a3-sauce`, 2026-12-23): `BotMoon` (`scripts/actors/bot_moon.gd`, `brain.moon`,
+  mode `"moon"`) sends it home with gizmos; `MoonPath` (`scripts/actors/moon_path.gd`) plans how.
+  - *Who:* the first half of a team's bots by id (`on_job`, at least one), one bot a cheese (a mate
+    `BOT_MOON_NEARER` 15 blocks nearer takes it over). One more than `BOT_MOON_OURS` (20) blocks
+    nearer the other base than ours is let go; a bot carrying cheese only stops for one within
+    `BOT_MOON_CARRY` (30). Picked in `_retarget` after defending and chasing, before guarding.
+  - *The route:* a bounded A* over the cells a cheese comes to rest in. A hop is one gizmo built
+    where the cheese lies (Angle Spring 1.0, Binder-Clip Catapult 1.5, belt 0.5) or already there
+    (0.1, whoever built it); its throw is `GizmoArcs.ghost_cheese_preview`, the players' own chalk.
+    `BOT_MOON_SLICE` (6) throws a tick are shared by all bots (`Match` meta `bot_moon_share`).
+    Nothing gets home: it goes as near as it can and plans again. `MoonPath.tried` stops a cheese
+    being thrown the same way from the same cell twice, so it can't go back and forth for ever.
+  - *The work:* `BotMoon.work(dt)` (true = busy, no walking): stand clear, look for `BOT_MOON_REACT`
+    s plus half of `bot_rest` (the skill setting), `try_place_gadget`, follow. What it builds stays,
+    so the next drop rides the same line. Its last spring or catapult, when the way on needs
+    another, is dug up again and the hole filled (`salvage`).
+  - *Money:* `wants()` / `buy()`: a spring and a catapult before gear, then a second spring and belts,
+    from its own scrap plus the team pool down to `BOT_MOON_POOL_KEEP` (30). `needs_scrap` /
+    `needs_shop` send it mining or home first.
+  - *The middle:* `BOT_MOON_LEAD` (25) s before a drop one bot stands by, and digs out a gizmo of the
+    other team's lying there. Bots never dig through their own team's gizmos (`gizmo_team`).
+  - Rig: `tests/dev/bot_moon_probe.tscn` (routes on every map; `BW_PLAY=240` plays bots-only matches
+    and counts drops, banks and crumbles; `BW_LOG=1`). On 37 maps 142 of 148 routes get home with a
+    full kit (none on The Sewer). Tests `moon_path`, `bots_send_moon_home`, `bots_moon_jobs`.
 - **Straight runs** (`printer2`): `BotBrain._straighten` cuts the grid zig-zag out of a planned
   route. Every 0.2 s on the ground it heads for the furthest waypoint (up to `STRAIGHT_AHEAD`, 10)
   that is on its level, reached by plain walking, and in a straight line its body can sweep
@@ -2337,7 +2362,7 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 | **Review fixes and bots on clotheslines** (`printer2`): 22 findings from three reviews of what `printer` added (zip-line riders and twine, fan/arm walls and ceilings, client fan streams, line cap, guard bots, calmer effects, cheaper views), each with a failing-first test; bots ride their team's clotheslines | `docs/CODE_REVIEW_PRINTER.md` | `0bc5efd`..`e50a9e3` |
 | **Free Build Sandbox** (`printer`): a Sandbox Workshop tab and the Sandbox Stamp - machines, nests, special blocks, pickups, a cat's paw, a meteor and the carved props; machines run in Free Build (`MenagerieSystem.live()`). Test `sandbox_free_build`. Not checked by hand in multiplayer | `sandbox.gd`, `menagerie.gd`, `class_defs.gd`, `hud.gd`, `player_controller.gd` | this commit |
 | **Transport gizmos** (`printer`): Desk Fan (wind tunnel for cheese, gliders and rats), Scissor Grabber (catches cheese in front, sets it down behind), Sticky Hand (slaps cheese and airborne rats onto its ledge); all Cheese Express gizmos that reset the Moon Cheese idle timer. `RubeSystem` / `RubeView`, section 2.11b. `Net.PROTOCOL` 22 | `rube.gd`, `rube_view.gd`, `blocks.gd`, `rat.gd`, `match.gd`, `gizmo_models.gd`, `config.gd` (`FAN_*`, `CLAW_*`, `HAND_*`) | this commit |
-| **Thin belts, Angle Springs, guard bots, surface-first loading** (`printer`): a conveyor is a thin belt (`Blocks.BELT_H` = 0.08) lying on the floor of its own, open cell - not a solid block - so it works in a tunnel one block tall. Only the code that asks sees the strip: `Rat.blocked_at`, `VoxelWorld.solid_point / top_of / belt_under / is_belt`, both raycasts (a ray has to dip into the strip; the belt you stand on can be aimed at). Inside a team gate the cell is still a full block with the belt as its top. The **Angle Spring** (`ASPRING_XP..ZN`, `Blocks.angle_spring_dir`, item `aspring`) throws rats, pickups, the wheel and TNT up and out toward the edge it was aimed at (`Config.ANGLE_SPRING_*`). Enemy name tags need `Config.ENEMY_NAME_RANGE` (10). Bots leave Moon Cheese and their own team's Express parcels alone, mine scrap when there is no cheese, and guard friendly parcels (`BotBrain.delivery`, `_guard_delivery`). `VoxelWorld.start_prebuild(centre, view_radius)` meshes the seen-from-above chunks in the diorama's view first (`surface_spans`); `LoadingScreen.MIN_LIVE` keeps the live diorama up 2 s. The live diorama is kept up at least `MIN_LIVE` before `finish()` flies down | `blocks.gd`, `voxel_world.gd`, `rat.gd`, `match.gd`, `dynamite.gd`, `capture.gd`, `siege.gd`, `chunk_mesher.gd`, `gizmo_models.gd`, `class_defs.gd`, `bot_brain.gd`, `game_session.gd`, `loading_screen.gd`; tests `thin_belt_in_low_tunnel`, `angle_spring`, `bots_guard_deliveries`, `loading_surface_first` | this commit |
+| **Thin belts, Angle Springs, guard bots, surface-first loading** (`printer`): a conveyor is a thin belt (`Blocks.BELT_H` = 0.08) lying on the floor of its own, open cell - not a solid block - so it works in a tunnel one block tall. Only the code that asks sees the strip: `Rat.blocked_at`, `VoxelWorld.solid_point / top_of / belt_under / is_belt`, both raycasts (a ray has to dip into the strip; the belt you stand on can be aimed at). Inside a team gate the cell is still a full block with the belt as its top. The **Angle Spring** (`ASPRING_XP..ZN`, `Blocks.angle_spring_dir`, item `aspring`) throws rats, pickups, the wheel and TNT up and out toward the edge it was aimed at (`Config.ANGLE_SPRING_*`). Enemy name tags need `Config.ENEMY_NAME_RANGE` (10). Bots leave Moon Cheese (until `BotMoon`, 2026-12-23) and their own team's Express parcels alone, mine scrap when there is no cheese, and guard friendly parcels (`BotBrain.delivery`, `_guard_delivery`). `VoxelWorld.start_prebuild(centre, view_radius)` meshes the seen-from-above chunks in the diorama's view first (`surface_spans`); `LoadingScreen.MIN_LIVE` keeps the live diorama up 2 s. The live diorama is kept up at least `MIN_LIVE` before `finish()` flies down | `blocks.gd`, `voxel_world.gd`, `rat.gd`, `match.gd`, `dynamite.gd`, `capture.gd`, `siege.gd`, `chunk_mesher.gd`, `gizmo_models.gd`, `class_defs.gd`, `bot_brain.gd`, `game_session.gd`, `loading_screen.gd`; tests `thin_belt_in_low_tunnel`, `angle_spring`, `bots_guard_deliveries`, `loading_surface_first` | this commit |
 | **Style pass, whole game** (`printer` branch, per `docs/STYLE_GUIDE.md`): craft models for block gizmos (`GizmoModels`), kraft conveyors that snap into lines, `GizmoJuice` (pops, rings, ripples, craft sounds, Express marimba, Team Stash heap), cannon/crane/dozer and sentries in kraft and balsa, brass wind-up keys on machines and Wind-up Decoys, craft Pump Gun and Wrench, held gizmos built from the placed models, TNT camera punch, paper-tube first-person arms, a wind-up key in every bot's back, taped gates, tape-cornered team blocks and twine-lashed ladders | `gizmo_models.gd`, `gizmo_juice.gd`, `wind_key_view.gd`, `chunk_mesher.gd`, `contraption_view.gd`, `menagerie_view.gd`, `tool_models.gd`, `paw_props.gd`, `view_model.gd`; test `gizmo_style` | `20bdcf2`, `731123a`, `99a6217`, `1ea9508`, this commit |
 | **Clothespin Zip-Line** (prototype; built on `feat/clothespin-zipline`, brought into `printer`): two-click twine between two pins; carries cheese and rats; a Cheese Express gizmo; snaps when an anchor breaks | §2.11; `ziplines.gd`, `zipline_view.gd`; tests `zipline_placing`, `zipline_cheese`, `zipline_rats`, `zipline_sync` | this branch |
 | **Windows renders with Vulkan** (`docs/PERF_AUDIT.md` §13): `rendering_method.windows="mobile"`, OpenGL fallback automatic; AMD's OpenGL driver took 0.35-4 s per shader on first draw (cache or not), Vulkan compiles in the background | `project.godot` | (this commit) |
