@@ -279,10 +279,10 @@ const EXPRESS_STALL := 8.0          # an Express cheese that has sat still this 
 ## Bots and the Moon Cheese (BotMoon, MoonPath): about half a team's bots send it home with gizmos.
 const BOT_MOON_KIT := 2             # Angle Springs those bots keep in their pack (the first before gear, and a catapult with it)
 const BOT_MOON_POOL_KEEP := 30       # they may pay for them out of the team pool, but never draw it below this
-const BOT_MOON_SHOP := 45.0          # a bot short of a catapult only goes home for one from this close
+const BOT_MOON_SHOP := 45.0          # a bot short of belts only goes home for them from this close
 const BOT_MOON_REACT := 0.7         # seconds a bot looks at a Moon Cheese at rest before it builds (plus half the bot skill's rest)
 const BOT_MOON_REACH := 4.6         # it builds from this close (eye to block; a player's own reach is DIG_REACH + 1.5)
-const BOT_MOON_LEAD := 25.0         # seconds before a drop a bot sets off for the middle
+const BOT_MOON_LEAD := 25.0         # seconds before a drop bots set off for the middle and their side spot
 const BOT_MOON_CARRY := 30.0         # a bot with cheese in its paws only stops for a Moon Cheese this close
 const BOT_MOON_NEARER := 15.0        # a bot this much nearer takes a Moon Cheese over from a teammate
 const BOT_MOON_OURS := 20.0         # one this much nearer the other team's base than ours is let go

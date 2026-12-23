@@ -8,7 +8,7 @@ extends RefCounted
 const UP := Vector3i(0, 1, 0)
 const DOWN := Vector3i(0, -1, 0)
 const SCRAP_REACH := 5            # how far a bot looks for scrap to mine on the side
-const MOON_SCRAP_REACH := 11       # ...and when it hasn't the price of its first spring for the Moon Cheese
+const MOON_SCRAP_REACH := 16       # ...and while it is short of a part of its Moon Cheese kit
 const SCRAP_ENOUGH := 40          # a bot this rich stops detouring for scrap
 
 var m: Match
@@ -31,6 +31,7 @@ var use_x := true
 var stuck_t := 0.0
 var stuck_pos := Vector3.ZERO
 var stuck_count := 0
+var surface_t := 0.0              # in water and getting nowhere: seconds left to swim up
 var climb_t := 0.0             # seconds left pillaring up (stuck: going over the top)
 var jitter := 0.0
 var final_run := false
@@ -39,9 +40,17 @@ var last_carried := 0
 var last_scrap := -1
 var mined := 0                    # scrap dug since the last visit to a stash or base
 var _bank_at := 0.0               # (looking for a stash nearby means searching ~700 cells: a few times a second is plenty)
-var on_route := false             # carrying home along an arena's walking route (Match.home_field)
+var on_route := false             # carrying home (or climbing to a Moon Cheese) along an arena's walking route (Match.home_field)
+var _up_to := Vector3i(-1, -1, -1)   # the cell _up_way leads to
+var _up_next := Vector3.INF       # ...and the waypoint it gave last
+var _going_up := false
+var _up_look := 0.0               # when it next looks whether that way is worth it
+var _up_way := {}                 # cell -> the next one, from our door up to _up_to (_route_up)
 # a planned route (BotPath) round walls and traps: asked for when the simple
 # way gets nowhere, or an enemy trap lies ahead
+const NOWHERE := Vector3i(-1, -1, -1)
+const ROUTE_LONG := 1.8          # ...unless that is this many times the straight way
+const ROUTE_UP := 4.0             # a Moon Cheese this far above or below it: take the arena's own ladders and stairs (_route_up)
 const PATH_MODES := ["home", "raid", "seek", "scrap", "tinker", "moon"]
 ## Menagerie: the order a colony bot buys its tool upgrades in (the lowest tier first)
 const MM_UPGRADE_ORDER := ["wrench_swing", "pump_speed", "pump_blast"]
@@ -160,8 +169,8 @@ func think(dt: float) -> void:
 		_step_level(detour_dir)
 		return
 	on_route = false
-	if mode == "home" and not final_run and not m.home_field.is_empty():
-		var wp: Variant = _route_home()
+	if not m.home_field.is_empty() and ((mode == "home" and not final_run) or _climbing()):
+		var wp: Variant = _route_home() if mode == "home" else _route_up()
 		if wp != null:
 			target = wp
 			on_route = true
@@ -235,6 +244,9 @@ func _retarget() -> void:
 	# a Moon Cheese: paws can't hold it, so send it home with gizmos
 	if not m.free_mode and moon.pick():
 		return
+	if moon.needs_shop():
+		_head_home()
+		return
 	if rat.carried == 0 and moon.needs_scrap():
 		var bit: Variant = _scan_scrap(MOON_SCRAP_REACH, null)
 		if bit != null:
@@ -263,7 +275,7 @@ func _retarget() -> void:
 	var far := cheese == null or (cheese as Vector3).distance_to(rat.position) > 12.0 \
 		or (rat.carried > 0 and absf((cheese as Vector3).y - rat.position.y) > 3.0)
 	var hauling := m.scrap_race and rat.scrap_held >= Config.BOT_SCRAP_HAUL   # Scrap Race: time to bank it
-	if (rat.carried > 0 and (full or far or mode == "raid")) or hauling or moon.needs_shop():
+	if (rat.carried > 0 and (full or far or mode == "raid")) or hauling:
 		_head_home()
 		return
 	final_run = false
@@ -833,11 +845,13 @@ func _navigate() -> void:
 	var d := target - rat.position
 	if rat.in_water:
 		rat.jump_held = d.y > -0.5
-		if stuck_t > 2.0:
+		if stuck_t > 2.0 and rat.position.distance_to(stuck_pos) < 0.8:
+			surface_t = 4.0
+		if surface_t > 0.0:
 			rat.jump_held = true     # (getting nowhere down there: surface and climb out onto the bank)
 			rat.jump_pressed = true
 	if rat.on_ladder:
-		rat.jump_held = d.y > 0.4
+		rat.jump_held = d.y > (0.05 if on_route else 0.4)   # (right to the ladder's top: any lower and it hangs there)
 		rat.down_held = d.y < -0.4
 	# cheese (or scrap) block within paw's reach: mine it
 	var goal := m.world.get_cell(target_cell) if target_cell.y >= 0 else Blocks.AIR
@@ -875,20 +889,119 @@ func _navigate() -> void:
 
 func _route_field(c: Vector3i) -> int:
 	## Steps from c to our own door along the arena's walking routes (0: off
-	## them). The field is team 0's; team 1 reads it turned round, as the
-	## arena is the same both ways.
-	if not VoxelWorld.in_bounds(c):
-		return 0
-	if rat.team == 1:
-		c = Vector3i(VoxelWorld.SX - 1 - c.x, c.y, VoxelWorld.SZ - 1 - c.z)
-	return m.home_field[Arenas._idx(c)]
+	## them).
+	return m.home_field[Arenas._idx(_turned(c))] if VoxelWorld.in_bounds(c) else 0
 
 
 func _route_home() -> Variant:
-	## The next waypoint home along the arena's routes: up to a few steps on,
-	## stopping at a turn, a step up or down, or a ladder's end - so the
-	## ordinary stepping below can walk, hop, climb or drop to it. null when
-	## off the routes (dug into new ground): then it digs straight home.
+	## The next waypoint home along the arena's routes. null when off the
+	## routes (dug into new ground): then it digs straight home.
+	return _along(_step_home)
+
+
+func _climbing() -> bool:
+	## On the way to a Moon Cheese well above or below it, by the arena's own
+	## ladders, stairs and shafts: from the first look until it is there (or that is off).
+	var off := target - rat.position
+	if mode != "moon" or (absf(off.y) < 3.0 and Vector2(off.x, off.z).length() < 4.0):
+		_going_up = false
+	elif absf(off.y) > ROUTE_UP and not _going_up and m.time >= _up_look:
+		_up_look = m.time + 1.5
+		var steps := _steps_up()
+		_going_up = steps > 0 and steps < (absf(off.x) + absf(off.y) + absf(off.z)) * ROUTE_LONG
+	return _going_up
+
+
+func _steps_up() -> int:
+	## How long the walk _route_up() leads it on is (0: there is none).
+	_find_way_up()
+	var c := rat.feet_cell()
+	var n := 0
+	while not _up_way.has(c):
+		c = _step_home(c) if _route_field(c) > 0 else NOWHERE
+		if c.y < 0:
+			return 0
+		n += 1
+	while _up_way.has(c):
+		c = _up_way[c]
+		n += 1
+	return n
+
+
+func _find_way_up() -> void:
+	var goal := Vector3i(target.floor())
+	if absi(goal.x - _up_to.x) + absi(goal.y - _up_to.y) + absi(goal.z - _up_to.z) > 3:
+		_up_to = goal
+		_up_way = _way_up(goal)
+
+
+func _route_up() -> Variant:
+	## The next waypoint to `target`, well above or below: along the walk out there
+	## from our door. Off that way it heads for home until it joins it.
+	## null when there is no such way.
+	_find_way_up()
+	if _up_way.is_empty():
+		return null
+	var wp: Variant = _along(func(c: Vector3i) -> Vector3i: return _up_way[c] if _up_way.has(c) else _step_home(c))
+	if wp == null and not rat.on_floor and _up_next != Vector3.INF:
+		return _up_next   # (in the air between two cells, off a ladder's top say: carry on over)
+	_up_next = wp if wp != null else Vector3.INF
+	return wp
+
+
+func _way_up(goal: Vector3i) -> Dictionary:
+	## Cell -> next cell, from our door out to `goal` (Match.out_field, followed
+	## back from the goal). Empty when a rat can't walk there and home again.
+	var way := {}
+	var cur := goal
+	for down in 3:   # (it may lie on a belt, or be a little in the air)
+		if _route_field(cur) > 0:
+			break
+		cur += DOWN
+	if _route_field(cur) == 0:
+		return way
+	while true:
+		var before := _cell_before(cur)
+		if before == cur or before.y < 0:
+			break
+		way[before] = cur
+		cur = before
+	return way
+
+
+func _cell_before(c: Vector3i) -> Vector3i:
+	## The cell before c on the walk out from our door (the door: itself).
+	var e := m.out_field[Arenas._idx(_turned(c))] - 1
+	if e < 0:
+		return NOWHERE
+	return _turned(Vector3i(e % VoxelWorld.SX, e / (VoxelWorld.SX * VoxelWorld.SZ), (e / VoxelWorld.SX) % VoxelWorld.SZ))
+
+
+func _turned(c: Vector3i) -> Vector3i:
+	## A cell as the arena's walking fields have it: they are team 0's, and
+	## team 1 reads them turned round, as the arena is the same both ways.
+	return c if rat.team == 0 else Vector3i(VoxelWorld.SX - 1 - c.x, c.y, VoxelWorld.SZ - 1 - c.z)
+
+
+func _step_home(c: Vector3i) -> Vector3i:
+	## The next cell home from c along the arena's routes (NOWHERE: none).
+	var best := NOWHERE
+	var bd := _route_field(c)
+	for dir: Vector3i in Arenas.DIRS:
+		var n := Arenas._move(m.world, c, dir)
+		if n.y >= 0:
+			var f := _route_field(n)
+			if f > 0 and f < bd:
+				bd = f
+				best = n
+	return best
+
+
+func _along(next: Callable) -> Variant:
+	## The next waypoint along a walking route (`next`: the cell after a cell):
+	## up to a few steps on, stopping at a turn, a step up or down, or a
+	## ladder's end - so the ordinary stepping below can walk, hop, climb or
+	## drop to it. null when off the routes.
 	var c := rat.feet_cell()
 	if _route_field(c) == 0:
 		c += DOWN   # (mid-hop, or on a block edge)
@@ -897,15 +1010,7 @@ func _route_home() -> Variant:
 	var cur := c
 	var heading := Vector3i.ZERO
 	for k in 5:
-		var best := Vector3i(-1, -1, -1)
-		var bd := _route_field(cur)
-		for dir: Vector3i in Arenas.DIRS:
-			var n := Arenas._move(m.world, cur, dir)
-			if n.y >= 0:
-				var f := _route_field(n)
-				if f > 0 and f < bd:
-					bd = f
-					best = n
+		var best: Vector3i = next.call(cur)
 		if best.y < 0:
 			break
 		var step := best - cur
@@ -930,6 +1035,8 @@ func _vertical(c: Vector3i, dy: float) -> void:
 			return
 		if rat.on_ladder or rat.in_water:
 			rat.jump_held = true   # (climbing or swimming up: no pillar)
+			if rat.on_ladder:
+				_centre_on(c)   # (off-centre its head catches on the edge of the hole the ladder goes up through)
 			return
 		if rat.on_floor:
 			rat.jump_pressed = true
@@ -1129,6 +1236,7 @@ func _random_detour() -> void:
 
 
 func _track_stuck(dt: float) -> void:
+	surface_t = maxf(0.0, surface_t - dt)
 	stuck_t += dt
 	if stuck_t < 6.0:
 		return

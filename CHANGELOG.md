@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased - Bots bank more Moon Cheese (`a3-sauce`, 2026-12-23)
+
+One 4-minute bots-only match on each of 35 maps: 209 Moon Cheeses banked, 154 before. No wire change
+(`Net.PROTOCOL` 41).
+
+- **House works for bots.** They got stuck under the cellar ceiling at the top of the ladder and never
+  scored, Moon Cheese or not. They now keep to the middle of a ladder.
+- **Bots dive.** In deep water they turned back after two seconds; on Ocean they now fetch the cheese
+  on the sea bed (score 4 before, 21 now).
+- **They are there for the side drops.** One bot waits at the middle, another at the side drop nearer
+  home.
+- **Kit first.** A spring, a catapult and belts come before other gear, and a bot missing one buys it
+  before taking on a new cheese, instead of throwing it into a pit.
+- **Better routes on arenas.** Routes count the real walk home, so The Sewer's street has a way down to
+  the base. Bots take an arena's own ladders and stairs to a Moon Cheese well above or below them.
+- Still weak: Ocean (none banked), The Sewer and Garage Workbench, where bots reach the drop late.
+- Test: `bots_reach_moon` (new, FAST and full).
+
 ## Unreleased - Bots go for the Moon Cheese (`a3-sauce`, 2026-12-23)
 
 Bots used to ignore Moon Cheese. Now about half of each team's bots go after it. No wire change

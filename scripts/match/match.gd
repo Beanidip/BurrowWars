@@ -134,6 +134,7 @@ var rec: ReplayLog = null          # (authority) this match's replay log, while 
 var edit_by := -1                   # (authority) the rat whose dig or blast is changing blocks right now, for the replay log
 var bots: Array[BotBrain] = []
 var home_field := PackedInt32Array()   # a themed arena: walking steps to team 0's door per cell (Arenas.routes_home; team 1 reads it turned round)
+var out_field := PackedInt32Array()    # ...and the walk out from that door to each cell (Arenas.routes)
 var pickups: Array[Pickup] = []
 var markers: Array[Dictionary] = []
 var bell_cd: Array[float] = [0.0, 0.0]   # each base's Vault Alarm Bell: seconds until it can raise an alarm again
@@ -308,6 +309,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		if menagerie.on:
 			menagerie.cave_slots.assign(built["nests"])
 		home_field = built.get("routes", PackedInt32Array())
+		out_field = built.get("routes_out", PackedInt32Array())
 		moon.pads.assign(built.get("moon_pads", []))
 		arena_gizmos = built.get("map_gizmos", [])
 		if String(settings["arena"]) == Showroom.ID:

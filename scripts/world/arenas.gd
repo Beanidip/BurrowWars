@@ -187,7 +187,7 @@ static func warm(id: String, map_seed: int, cheese_at_least: int, menagerie: boo
 static func generate(world: VoxelWorld, id: String, map_seed: int, cheese_at_least := 0, menagerie := false, routes := false) -> Dictionary:
 	## Build arena `id` into the world. Returns {"nests": [cells]} (Menagerie
 	## nest sites round team 1's base; empty otherwise), {"secrets": [...]}
-	## and, with `routes`, {"routes": routes_home() from team 0's door} for
+	## and, with `routes`, {"routes": , "routes_out": } (routes() from team 0's door) for
 	## the bots. (The arena is the same turned round, so the colony always
 	## takes team 0's corner: the other would play exactly the same.)
 	var key := "%s:%d:%d:%s:%s" % [id, map_seed, cheese_at_least, menagerie, routes]
@@ -264,8 +264,10 @@ static func _ways(world: VoxelWorld, built: Dictionary, nest_rng: RandomNumberGe
 	## sites, which reuse that same walking field (see nest_sites).
 	var home := PackedInt32Array()
 	if routes:
-		home = routes_home(world, Vector3i(MapGenerator.approach_point(0).floor()))
+		var both := routes(world, Vector3i(MapGenerator.approach_point(0).floor()))
+		home = both[0]
 		built["routes"] = home
+		built["routes_out"] = both[1]
 	if nest_rng != null:
 		built["nests"] = nest_sites(world, nest_rng, home)
 	return built
@@ -477,7 +479,15 @@ static func reach(world: VoxelWorld, from: Array[Vector3i]) -> PackedByteArray:
 
 
 static func routes_home(world: VoxelWorld, start: Vector3i) -> PackedInt32Array:
-	## Every standing spot you can walk to from `start` AND walk back from:
+	return routes(world, start)[0]
+
+
+static func routes(world: VoxelWorld, start: Vector3i) -> Array[PackedInt32Array]:
+	## The walking routes of a map, two fields by _idx(): [home, out].
+	## out: 1 + the _idx() of the cell before it on a shortest walk out from
+	## `start` (0: can't be reached; `start` comes from itself). Bots climbing to
+	## a Moon Cheese follow it (Match.out_field).
+	## home: every standing spot you can walk to from `start` AND walk back from:
 	## 0 = no, otherwise 1 + the steps it takes to walk back to `start` (by
 	## _idx()). The walk out records each step taken, then the steps are
 	## followed backwards from `start`. The bots carrying cheese home on an
@@ -485,6 +495,8 @@ static func routes_home(world: VoxelWorld, start: Vector3i) -> PackedInt32Array:
 	var n_cells := VoxelWorld.SX * VoxelWorld.SY * VoxelWorld.SZ
 	var seen := PackedByteArray()
 	seen.resize(n_cells)
+	var out := PackedInt32Array()
+	out.resize(n_cells)
 	var into := PackedInt32Array()       # the last step recorded arriving at each cell (-1 none)...
 	into.resize(n_cells)
 	into.fill(-1)
@@ -494,9 +506,10 @@ static func routes_home(world: VoxelWorld, start: Vector3i) -> PackedInt32Array:
 	dist.resize(n_cells)
 	var s := _settle(world, start)
 	if s.y < 0:
-		return dist
+		return [dist, out]
 	var queue := PackedInt32Array([_idx(s)])
 	seen[_idx(s)] = 1
+	out[_idx(s)] = _idx(s) + 1
 	var head := 0
 	while head < queue.size():
 		var i := queue[head]
@@ -512,6 +525,7 @@ static func routes_home(world: VoxelWorld, start: Vector3i) -> PackedInt32Array:
 			into[j] = step_from.size() - 1
 			if seen[j] == 0:
 				seen[j] = 1
+				out[j] = i + 1
 				queue.append(j)
 	dist[_idx(s)] = 1
 	queue = PackedInt32Array([_idx(s)])
@@ -526,7 +540,7 @@ static func routes_home(world: VoxelWorld, start: Vector3i) -> PackedInt32Array:
 				dist[p] = dist[here] + 1
 				queue.append(p)
 			e = step_next[e]
-	return dist
+	return [dist, out]
 
 
 static func dig_to_hollow(world: VoxelWorld, c: Vector3i, reach := 10) -> int:

@@ -22,6 +22,10 @@ const AVOID_COST := 4.0      # a cell it failed to build at
 const GREED := 1.4           # leans the search toward home: a good route soon beats the best one late
 const THROW := 10.0          # blocks an Angle Spring throws, about
 
+const WALK := 2.2            # how much a detour on foot counts, against the straight way
+const DOOR := 12.0           # steps from the base's edge to its door, about
+const LOST := 3.0            # somewhere no rat walks: the bot can't follow it there
+
 
 class Hop:
 	var cell := NOWHERE      # where the cheese rests (the air cell)
@@ -131,7 +135,26 @@ func _h(c: Vector3i) -> float:
 	var zone := MapGenerator.base_zone(team)
 	var dx := maxf(maxf(zone.position.x - c.x, c.x + 1.0 - zone.end.x), 0.0)
 	var dz := maxf(maxf(zone.position.z - c.z, c.z + 1.0 - zone.end.z), 0.0)
-	return (dx + dz) / THROW + maxf(0.0, MapGenerator.GROUND - 2.0 - c.y) * 0.3   # (down a pit is a long way from anywhere)
+	var flat := dx + dz
+	if m.home_field.is_empty():
+		return flat / THROW + maxf(0.0, MapGenerator.GROUND - 2.0 - c.y) * 0.3   # (down a pit is a long way from anywhere)
+	# an arena knows the way on foot: right over a roofed base, or in a trench
+	# beside it, is still a long way off
+	var walk := _steps(c)
+	if walk <= 0:
+		return flat / THROW + LOST
+	return (flat + maxf(0.0, walk - flat - DOOR) * WALK) / THROW
+
+
+func _steps(c: Vector3i) -> int:
+	## Steps on foot from c to our door (Match.home_field, which is team 0's:
+	## team 1 reads it turned round). 0: no rat walks there.
+	for q: Vector3i in [c, c + DOWN, c + Vector3i.UP]:
+		if team == 1:
+			q = Vector3i(VoxelWorld.SX - 1 - q.x, q.y, VoxelWorld.SZ - 1 - q.z)
+		if VoxelWorld.in_bounds(q) and m.home_field[Arenas._idx(q)] > 0:
+			return m.home_field[Arenas._idx(q)]
+	return 0
 
 
 func _expand(c: Vector3i) -> void:

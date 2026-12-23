@@ -1505,20 +1505,28 @@ Full description, the log format and the measured costs: `docs/REPLAY.md`.
     where the cheese lies (Angle Spring 1.0, Binder-Clip Catapult 1.5, belt 0.5) or already there
     (0.1, whoever built it); its throw is `GizmoArcs.ghost_cheese_preview`, the players' own chalk.
     `BOT_MOON_SLICE` (6) throws a tick are shared by all bots (`Match` meta `bot_moon_share`).
-    Nothing gets home: it goes as near as it can and plans again. `MoonPath.tried` stops a cheese
+    On an arena the distance still to go is the walk (`Match.home_field`, weight `MoonPath.WALK`),
+    so right over a roofed base or in a trench beside it counts as far off. Nothing gets home: it
+    goes as near as it can and plans again, but a bot short of a part of its kit leaves that cheese
+    and gets the part first. `MoonPath.tried` stops a cheese
     being thrown the same way from the same cell twice, so it can't go back and forth for ever.
   - *The work:* `BotMoon.work(dt)` (true = busy, no walking): stand clear, look for `BOT_MOON_REACT`
     s plus half of `bot_rest` (the skill setting), `try_place_gadget`, follow. What it builds stays,
     so the next drop rides the same line. Its last spring or catapult, when the way on needs
     another, is dug up again and the hole filled (`salvage`).
-  - *Money:* `wants()` / `buy()`: a spring and a catapult before gear, then a second spring and belts,
+  - *Money:* `wants()` / `buy()`: a spring, a catapult and belts before gear, then a second spring,
     from its own scrap plus the team pool down to `BOT_MOON_POOL_KEEP` (30). `needs_scrap` /
-    `needs_shop` send it mining or home first.
-  - *The middle:* `BOT_MOON_LEAD` (25) s before a drop one bot stands by, and digs out a gizmo of the
-    other team's lying there. Bots never dig through their own team's gizmos (`gizmo_team`).
+    `needs_shop` send it mining or home before it takes on a new cheese.
+  - *Standing by:* `BOT_MOON_LEAD` (25) s before a drop one bot goes to the middle and the next to the
+    side spot nearer home, and they dig out a gizmo of the other team's lying there.
+  - *Getting there:* a cheese more than `BotBrain.ROUTE_UP` (4) blocks above or below, on an arena:
+    along the walk out from the door (`Match.out_field`, `_route_up`), joined by heading for home,
+    unless that is over `ROUTE_LONG` (1.8) times the straight way. Bots never dig through their own team's gizmos (`gizmo_team`).
   - Rig: `tests/dev/bot_moon_probe.tscn` (routes on every map; `BW_PLAY=240` plays bots-only matches
-    and counts drops, banks and crumbles; `BW_LOG=1`). On 37 maps 142 of 148 routes get home with a
-    full kit (none on The Sewer). Tests `moon_path`, `bots_send_moon_home`, `bots_moon_jobs`.
+    and counts drops, banks and crumbles; `BW_LOG=1`). On 35 maps 138 of 140 routes get home with a
+    full kit. One 4-minute 3v3 match on each of them banks 209 (154 before the second round of work);
+    Ocean 0, The Sewer 1 and Garage Workbench 2 are the weak ones: bots are slow to reach the drop.
+    Tests `moon_path`, `bots_send_moon_home`, `bots_moon_jobs`, `bots_reach_moon`.
 - **Straight runs** (`printer2`): `BotBrain._straighten` cuts the grid zig-zag out of a planned
   route. Every 0.2 s on the ground it heads for the furthest waypoint (up to `STRAIGHT_AHEAD`, 10)
   that is on its level, reached by plain walking, and in a straight line its body can sweep
@@ -1527,7 +1535,9 @@ Full description, the log format and the measured costs: `docs/REPLAY.md`.
   knocked-off check. Test `bots_walk_straight`.
 - **Straight down:** `_vertical` treats a bot within 0.45 of a block as over the cell, but the
   body (radius 0.3) can then rest on the next block's edge; over an open shaft
-  `_centre_on` drifts it to the middle so it drops. Test `bot_drops_into_shaft`.
+  `_centre_on` drifts it to the middle so it drops. Test `bot_drops_into_shaft`. The same goes for
+  climbing: off-centre its head catches on the hole a ladder goes up through. In water a bot only
+  surfaces (`surface_t`) when it has not moved for 2 s, so it can dive. Test `bots_reach_moon`.
 - **Recast / navmesh:** looked into on `printer2` and not adopted. A navmesh can't express digging,
   building, team-only passages or one-way drops, and the planners are sliced and cheap. Findings,
   measurements and the options worth trying first: `docs/NAVIGATION_RECAST.md` (rig

@@ -8,8 +8,9 @@ extends RefCounted
 ## About half a team's bots take the job (on_job()), one bot a cheese. What
 ## they build stays standing, so the next drop rides the same line by itself.
 ## A bot that will need its last spring (or catapult) again digs it up once the
-## cheese has gone and carries it on to the next hop. Shortly before a drop one of them waits by
-## the middle, and digs out a gizmo of the other team's that lies in wait there.
+## cheese has gone and carries it on to the next hop. Shortly before a drop they wait by the
+## middle and the side spot nearer home, and dig out a gizmo of the other team's
+## that lies in wait there.
 
 const NONE := Vector3i(-9999, -9999, -9999)
 const KINDS: Array[String] = ["aspring", "catapult", "conveyor"]
@@ -21,8 +22,9 @@ var rat: Rat
 var plan: MoonPath
 var uid := -1                       # the Moon Cheese (Match.Pickup.uid) this bot is seeing home
 var route: Array[MoonPath.Hop] = []
-var waiting := false                # on its way to the middle, or standing by there, for the next drop
+var waiting := false                # on its way to a drop spot, or standing by there, for the next drop
 var _wait_at := Vector3.ZERO
+var _wait_spot := 0                 # ...the drop spot (MoonCheese.spots)
 var salvage := NONE                 # its last gizmo, to dig up again once the cheese has left it
 var salvage_floor := false          # ...which was laid into the floor (fill the hole after it)
 var salvage_t := 0.0
@@ -72,18 +74,16 @@ func kit() -> Array[String]:
 
 func wants() -> String:
 	## What the workshop should sell it next for the job ("" for nothing): a
-	## spring and a catapult (over most hills between them), then, once it has
-	## its gear, a second spring and some belts.
+	## spring, a catapult and some belts (with all three there is a way home from
+	## every arena's drops), then, once it has its gear, a second spring.
 	if not on_job():
 		return ""
-	for g: String in ["aspring", "catapult"]:
+	for g: String in ["aspring", "catapult", "conveyor"]:
 		if int(rat.gadgets.get(g, 0)) <= 0:
 			return g
 	if rat.gear == "":
 		return ""
-	if int(rat.gadgets.get("aspring", 0)) < Config.BOT_MOON_KIT:
-		return "aspring"
-	return "conveyor" if int(rat.gadgets.get("conveyor", 0)) <= 0 else ""
+	return "aspring" if int(rat.gadgets.get("aspring", 0)) < Config.BOT_MOON_KIT else ""
 
 
 func purse() -> int:
@@ -103,24 +103,24 @@ func buy(what: String) -> bool:
 
 
 func needs_shop() -> bool:
-	## (nothing to do at a Moon Cheese just now) Home to buy: a spring when it
-	## has nothing to build with, or a spring or catapult it lacks when home is near.
+	## (not seeing a Moon Cheese home just now) Home to buy the spring or
+	## catapult it lacks, or belts when home is near.
 	var want := _lacks()
 	if want == "" or purse() < m.price(rat, want):
 		return false
-	return kit().is_empty() or _flat(rat.position, MapGenerator.base_center(rat.team)) < Config.BOT_MOON_SHOP
+	return want != "conveyor" or _flat(rat.position, MapGenerator.base_center(rat.team)) < Config.BOT_MOON_SHOP
 
 
 func needs_scrap() -> bool:
-	## Still short of the price of its spring or catapult.
+	## Still short of the price of its spring, catapult or belts.
 	var want := _lacks()
 	return want != "" and purse() < m.price(rat, want)
 
 
 func _lacks() -> String:
-	## The spring or catapult it hasn't got (and isn't about to dig up again).
+	## The part of its kit it hasn't got (and isn't about to dig up again).
 	var want := wants() if salvage == NONE else ""
-	return want if int(rat.gadgets.get(want, 0)) <= 0 and want != "conveyor" else ""
+	return want if int(rat.gadgets.get(want, 0)) <= 0 else ""
 
 
 func pick() -> bool:
@@ -132,8 +132,8 @@ func pick() -> bool:
 		_aim(Vector3(salvage) + Vector3(0.5, 1.0, 0.5))
 		return true
 	waiting = false
-	if kit().is_empty():
-		drop_job()
+	if kit().is_empty() or (uid < 0 and needs_shop()):
+		drop_job()   # (with a part missing it mostly ends up in a pit halfway: buy that first)
 		return false
 	var best: Match.Pickup = null
 	var best_cost := INF
@@ -190,28 +190,42 @@ func _ours_to_take(p: Match.Pickup) -> bool:
 
 
 func _wait_for_drop() -> bool:
-	## The middle's next drop is close: be there first. Not when our own gizmo
-	## already lies there: that takes it on without us.
+	## The next drop is close: be there first, at the middle or (a teammate has
+	## that) at the side spot nearer home. A cheese crumbles before a bot that
+	## only sets off when it has landed can cross the map.
 	var mm := m.moon
-	if mm.spots.is_empty() or mm.active_on(MoonCheese.CENTER) or mm.next_drop - m.time > Config.BOT_MOON_LEAD:
+	if mm.spots.is_empty() or mm.next_drop - m.time > Config.BOT_MOON_LEAD:
 		return false
+	var base := MapGenerator.base_center(rat.team)
+	var side := 1 if _flat(mm.spots[1], base) < _flat(mm.spots[2], base) else 2
+	for spot: int in [MoonCheese.CENTER, side]:
+		if _covered(spot):
+			continue
+		waiting = true
+		_wait_spot = spot
+		var home := base - mm.spots[spot]
+		home.y = 0.0
+		_wait_at = mm.spots[spot] + home.normalized() * 2.5
+		_aim(_wait_at)
+		return true
+	return false
+
+
+func _covered(spot: int) -> bool:
+	## Nothing to wait for at that drop spot: its last cheese is still about, a
+	## teammate stands by there, or our own gizmo lies there and takes it on
+	## without us.
+	if m.moon.active_on(spot):
+		return true
 	for o in m.bots:
-		if o != b and o.rat.team == rat.team and o.moon.waiting:
-			return false
-	var trap := _gizmo_at(_spot_cell())
-	if trap != NONE and int(m.gizmo_team.get(trap, -1)) != 1 - rat.team:
-		return false
-	waiting = true
-	var spot := mm.spots[MoonCheese.CENTER]
-	var home := MapGenerator.base_center(rat.team) - spot
-	home.y = 0.0
-	_wait_at = spot + home.normalized() * 2.5
-	_aim(_wait_at)
-	return true
+		if o != b and o.rat.team == rat.team and o.moon.waiting and o.moon._wait_spot == spot:
+			return true
+	var trap := _gizmo_at(_spot_cell(spot))
+	return trap != NONE and int(m.gizmo_team.get(trap, -1)) != 1 - rat.team
 
 
-func _spot_cell() -> Vector3i:
-	return Vector3i(m.moon.spots[MoonCheese.CENTER].floor())
+func _spot_cell(spot: int) -> Vector3i:
+	return Vector3i(m.moon.spots[spot].floor())
 
 
 func _gizmo_at(c: Vector3i) -> Vector3i:
@@ -266,8 +280,8 @@ func work(dt: float) -> bool:
 	_think_ahead(cell)
 	if plan.searching:
 		return _near(p.pos, 3.0) and _hold_still()
-	if route.is_empty():
-		_give_up()   # (no way home from there)
+	if route.is_empty() or (not plan.complete and _lacks() != ""):
+		_give_up()   # (no way home from there, or not with half a kit: get the rest first)
 		return false
 	return _build(route[0], dt)
 
@@ -348,13 +362,13 @@ func _salvaged() -> void:
 
 
 func _stand_by() -> bool:
-	## By the middle before a drop. A gizmo of the other team's lying there
+	## By a drop spot before the drop. A gizmo of the other team's lying there
 	## would send it to them: out with it.
-	if m.moon.active_on(MoonCheese.CENTER):
+	if m.moon.active_on(_wait_spot):
 		waiting = false
 		b.retarget_t = 0.0
 		return false
-	var trap := _gizmo_at(_spot_cell())
+	var trap := _gizmo_at(_spot_cell(_wait_spot))
 	if trap != NONE and int(m.gizmo_team.get(trap, -1)) == 1 - rat.team and not m.reinforced.has(trap):
 		var at := Vector3(trap) + Vector3(0.5, 0.5, 0.5)
 		if rat.eye().distance_to(at) <= Config.DIG_REACH:

@@ -249,7 +249,8 @@ At match start (`Match.home_field`) the arena gets a walking-distance map to the
 built from the same walk model as the route checks below. A bot carrying cheese home follows it
 downhill: through doorways, along pipes, up ladders and stairs, across reefs. When it is off
 the map (in a tunnel it dug itself) it falls back to digging straight home. Team 1 reads the
-map turned round. In a test, a bot carrying cheese gets from the enemy's door to its own base
+map turned round. `Match.out_field` is the same walk the other way, from the door out to every
+cell: bots follow it to a Moon Cheese well above or below them. In a test, a bot carrying cheese gets from the enemy's door to its own base
 on every arena in 60 to 105 seconds, picking up more cheese on the way.
 
 ## The arenas
