@@ -19,7 +19,10 @@ const CLEAR := 1.5        # stand this far off (flat) from what it builds, or it
 var b: BotBrain
 var m: Match
 var rat: Rat
-var plan: MoonPath
+var plan: MoonPath                 # the search it goes by: its own, or its team's from a drop spot (_team_plan)
+var _own: MoonPath
+var _avoid := {}                   # cell -> true: building there failed for this cheese
+var _tried := {}                   # the throws this cheese has had already (MoonPath.tried)
 var uid := -1                       # the Moon Cheese (Match.Pickup.uid) this bot is seeing home
 var route: Array[MoonPath.Hop] = []
 var waiting := false                # on its way to a drop spot, or standing by there, for the next drop
@@ -29,6 +32,7 @@ var salvage := NONE                 # its last gizmo, to dig up again once the c
 var salvage_floor := false          # ...which was laid into the floor (fill the hole after it)
 var salvage_t := 0.0
 var _planned := NONE                # the cell the route starts from
+var _asked := false                 # ...which is still being worked out
 var _look_t := 0.0                  # how long it has stood ready to build
 var _odd_t := 0.0                   # the cheese lies on a gizmo that isn't taking it on
 var _fails := 0
@@ -40,7 +44,8 @@ func _init(p_brain: BotBrain) -> void:
 	b = p_brain
 	m = b.m
 	rat = b.rat
-	plan = MoonPath.new(m, rat.team)
+	_own = MoonPath.new(m, rat.team)
+	plan = _own
 
 
 # ---------------------------------------------------------------- who, and which
@@ -131,7 +136,6 @@ func pick() -> bool:
 	if salvage != NONE:
 		_aim(Vector3(salvage) + Vector3(0.5, 1.0, 0.5))
 		return true
-	var stood_by := waiting
 	waiting = false
 	if kit().is_empty() or (uid < 0 and needs_shop()):
 		drop_job()   # (with a part missing it mostly ends up in a pit halfway: buy that first)
@@ -150,7 +154,7 @@ func pick() -> bool:
 			best = p
 	if best != null:
 		if best.uid != uid:
-			_take(best.uid, stood_by)
+			_take(best.uid)
 		_aim(best.pos)
 		return true
 	if uid >= 0:
@@ -164,18 +168,14 @@ func drop_job() -> void:
 	salvage = NONE
 	route = []
 	_planned = NONE
-	plan.searching = false
 
 
-func _take(id: int, keep_plan := false) -> void:
-	## `keep_plan`: the route worked out while it stood by for this drop.
+func _take(id: int) -> void:
 	uid = id
-	if not keep_plan:
-		route = []
-		_planned = NONE
-		plan.searching = false
-		plan.avoid = {}
-		plan.tried = {}
+	route = []
+	_planned = NONE
+	_avoid = {}
+	_tried = {}
 	_look_t = 0.0
 	_odd_t = 0.0
 	_fails = 0
@@ -202,8 +202,7 @@ func _wait_for_drop() -> bool:
 	if mm.spots.is_empty() or mm.next_drop - m.time > Config.BOT_MOON_LEAD:
 		return false
 	var base := MapGenerator.base_center(rat.team)
-	var side := 1 if _flat(mm.spots[1], base) < _flat(mm.spots[2], base) else 2
-	for spot: int in [MoonCheese.CENTER, side]:
+	for spot: int in [MoonCheese.CENTER, _side_spot()]:
 		if _covered(spot) or float(_skip.get(_spot_key(spot), -1.0)) > m.time:
 			continue
 		waiting = true
@@ -214,6 +213,12 @@ func _wait_for_drop() -> bool:
 		_aim(_wait_at)
 		return true
 	return false
+
+
+func _side_spot() -> int:
+	## The side drop spot nearer home.
+	var base := MapGenerator.base_center(rat.team)
+	return 1 if _flat(m.moon.spots[1], base) < _flat(m.moon.spots[2], base) else 2
 
 
 func _spot_key(spot: int) -> int:
@@ -274,10 +279,10 @@ func work(dt: float) -> bool:
 		var land: Variant = GizmoArcs.cheese_run(m, p.pos, p.vel)
 		var to: Vector3 = land if land != null else p.pos
 		if route.is_empty() and not p.express:
-			_think_ahead(Vector3i((to + Vector3(0, 0.05, 0)).floor()))   # (falling from the sky: plan while it does)
+			_think_ahead(_rest_cell(to))   # (falling from the sky: plan while it does)
 		_go(to)
 		return _near(to, 3.0) and _hold_still()
-	var cell := Vector3i((p.pos + Vector3(0, 0.05, 0)).floor())
+	var cell := _rest_cell(p.pos)
 	_go(p.pos)
 	# on a gizmo that should take it on by itself: give it a moment
 	if _gizmo_at(cell) != NONE:
@@ -320,7 +325,9 @@ func _build(hop: MoonPath.Hop, dt: float) -> bool:
 		_planned = NONE   # (used its last one of those: another way, with what it has)
 		return true
 	if m.try_place_gadget(rat, hop.seat, hop.gadget, Vector3(hop.dir), -1.0, hop.seat != hop.cell) != "":
-		plan.avoid[hop.cell] = true
+		_avoid[hop.cell] = true
+		if plan != _own:
+			_plans().clear()   # (things have changed since the team's routes were worked out)
 		_planned = NONE
 		_fails += 1
 		if _fails >= 3:
@@ -328,7 +335,7 @@ func _build(hop: MoonPath.Hop, dt: float) -> bool:
 		return true
 	_fails = 0
 	route.remove_at(0)
-	plan.note(hop)   # (thrown from there that way once: never again, or a cheese could go back and forth for ever)
+	_tried[[hop.cell, hop.gadget, hop.dir]] = true   # (thrown from there that way once: never again, or a cheese could go back and forth for ever)
 	_planned = hop.to
 	if int(rat.gadgets.get(hop.gadget, 0)) <= 0 and not m.unlimited() \
 			and (kit().is_empty() or route.any(func(h: MoonPath.Hop) -> bool: return h.gadget == hop.gadget)):
@@ -374,7 +381,8 @@ func _stand_by() -> bool:
 	## By a drop spot before the drop. A gizmo of the other team's lying there
 	## would send it to them: out with it.
 	if m.moon.active_on(_wait_spot):
-		b.retarget_t = 0.0   # (still `waiting`: pick() keeps the route it has in hand)
+		waiting = false
+		b.retarget_t = 0.0
 		return false
 	_think_ahead(_spot_cell(_wait_spot))
 	if not plan.searching and not plan.complete and _lacks() != "":
@@ -419,18 +427,76 @@ func _think_ahead(from: Vector3i) -> void:
 	## none, and search on, a few throws a tick shared by every bot.
 	if from != _planned:
 		_planned = from
+		_asked = true
 		route = []
-		plan.team = rat.team
-		plan.begin(from, kit())
-	if not plan.searching:
+		if _avoid.is_empty() and _tried.is_empty() and _is_spot(from):
+			plan = _team_plan(from, kit())   # (often worked out already)
+		else:
+			plan = _own
+			plan.avoid = _avoid
+			plan.tried = _tried
+			plan.begin(from, kit())
+	if plan.searching:
+		m.set_meta("bot_moon_busy", m.time)
+		_search()
+	if _asked and not plan.searching:
+		_asked = false
+		route = plan.route()
+
+
+func foresee() -> void:
+	## Every tick, while no bot waits for a route: work out the team's ways
+	## home from the drop spots it goes for, with a full kit, so they are ready
+	## before anybody needs them.
+	if not on_job() or m.moon.spots.is_empty() or m.time - float(m.get_meta("bot_moon_busy", -1.0)) < 0.5:
 		return
+	var had := plan
+	for spot: int in [MoonCheese.CENTER, _side_spot()]:
+		plan = _team_plan(_spot_cell(spot), KINDS)
+		if plan.searching:
+			_search()
+			break
+	plan = had
+
+
+func _rest_cell(at: Vector3) -> Vector3i:
+	## The cell a cheese lying at `at` is in. (A landing worked out a hair low
+	## is in the floor: by a drop spot it is the spot's own cell.)
+	var c := Vector3i((at + Vector3(0, 0.05, 0)).floor())
+	return c + Vector3i.UP if _is_spot(c + Vector3i.UP) else c
+
+
+func _is_spot(c: Vector3i) -> bool:
+	for spot in m.moon.spots.size():
+		if c == _spot_cell(spot):
+			return true
+	return false
+
+
+func _plans() -> Dictionary:
+	## The team's searches from the drop spots, shared by its bots: [cell, kit] -> MoonPath.
+	var key := "bot_moon_plans_%d" % rat.team
+	if not m.has_meta(key):
+		m.set_meta(key, {})
+	return m.get_meta(key)
+
+
+func _team_plan(from: Vector3i, kinds: Array[String]) -> MoonPath:
+	var plans := _plans()
+	var key := [from, ",".join(kinds)]
+	if not plans.has(key):
+		var p := MoonPath.new(m, rat.team)
+		p.begin(from, kinds)
+		plans[key] = p
+	return plans[key]
+
+
+func _search() -> void:
 	var share: Array = m.get_meta("bot_moon_share", [-1.0, 0])
 	if float(share[0]) != m.time:
 		share = [m.time, Config.BOT_MOON_SLICE]
 	share[1] = int(share[1]) - plan.advance(int(share[1]))
 	m.set_meta("bot_moon_share", share)
-	if not plan.searching:
-		route = plan.route()
 
 
 func _give_up() -> void:

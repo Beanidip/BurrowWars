@@ -10,6 +10,22 @@
 - Tests: `help_page_fits` (new, FAST and full); `tutorial` places the Spring for real. Dev:
   `PAUSE=<page>` in `hud_shot`; `menu_shot` takes How to Play.
 
+## Unreleased - Bots lose fewer Moon Cheeses (`a3-sauce`, 2026-12-23)
+
+Fixes for what cost bots cheeses on the hardest maps. Four matches each on Ocean, The Sewer and Garage
+Workbench: 51 banked, 46 before. The other 32 maps come out about level (two matches each: 435, 448
+before). No wire change (`Net.PROTOCOL` 41).
+
+- **Ladders.** A bot climbs right to the top before it steps off; it used to fall and try again until
+  the cheese crumbled.
+- **No more standing there thinking.** A team's bots share the ways home from its drop spots and
+  work them out from the start of the match.
+- **The floor stays put.** Bots no longer dig out the block a Moon Cheese lies on.
+- **Scrap by the path.** Short of scrap for a gizmo, a bot picks some it can walk to and takes the
+  arena's own way there, not a tunnel.
+- Dev: `BW_WHERE=1` in `bot_moon_probe` prints what each bot on the job is doing.
+- Test: `bots_reach_moon` covers these.
+
 ## Unreleased - Bots get to Moon Cheese in time (`a3-sauce`, 2026-12-23)
 
 Four 4-minute bots-only matches on each of the three weakest maps: Ocean 8 Moon Cheeses banked (0

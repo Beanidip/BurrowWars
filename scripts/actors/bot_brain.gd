@@ -46,6 +46,7 @@ var _up_off := {}                 # cells it is no short walk to _up_way from
 var _up_end := NOWHERE           # the last cell of _up_way (the one with no next cell)
 var _join_t := 0.0                # when it may next look for such a walk
 var _up_next := Vector3.INF       # ...and the waypoint it gave last
+var _far_scrap := Vector3.INF     # scrap across the map it is off to, for its Moon Cheese kit (INF: none)
 var _going_up := false
 var _up_look := 0.0               # when it next looks whether that way is worth it
 var _up_way := {}                 # cell -> the next one, from our door up to _up_to (_route_up)
@@ -55,7 +56,7 @@ const NOWHERE := Vector3i(-1, -1, -1)
 const ROUTE_LONG := 1.8          # ...unless that is this many times the straight way
 const ROUTE_FAR := 30.0           # ...or this far off on the level
 const ROUTE_ANY := 40.0           # ...a walk this short always beats digging (right under it, say)
-const JOIN_REACH := 400           # cells looked through for a short walk on to that way
+const JOIN_REACH := 250           # cells looked through for a short walk on to that way
 const ROUTE_UP := 4.0             # a Moon Cheese this far above or below it: take the arena's own ladders and stairs (_route_up)
 const PATH_MODES := ["home", "raid", "seek", "scrap", "tinker", "moon"]
 ## Menagerie: the order a colony bot buys its tool upgrades in (the lowest tier first)
@@ -147,6 +148,7 @@ func think(dt: float) -> void:
 			target = carrier
 	if _tinker():
 		return   # (at the sentry, working: stand still)
+	moon.foresee()
 	if moon.work(dt):
 		return   # (at the Moon Cheese, building: likewise)
 	_track_stuck(dt)
@@ -175,6 +177,8 @@ func think(dt: float) -> void:
 		_step_level(detour_dir)
 		return
 	on_route = false
+	if mode == "scrap" and _far_scrap != Vector3.INF:
+		target = _far_scrap   # (not the waypoint of a tick ago)
 	if not m.home_field.is_empty() and ((mode == "home" and not final_run) or _climbing()):
 		var wp: Variant = _route_home() if mode == "home" else _route_up()
 		if wp != null:
@@ -186,6 +190,7 @@ func think(dt: float) -> void:
 # ---------------------------------------------------------------- goals
 
 func _retarget() -> void:
+	_far_scrap = Vector3.INF
 	target_cell = Vector3i(-1, -1, -1)
 	_guarding = false
 	if errand_t > 0.0 and rat.carried == 0:
@@ -257,6 +262,8 @@ func _retarget() -> void:
 		var bit: Variant = _scan_scrap(MOON_SCRAP_REACH, null)
 		if bit == null:
 			bit = _nearest_scrap(true)   # (some arenas keep theirs well away from the bases)
+			if bit != null:
+				_far_scrap = bit
 		if bit != null:
 			mode = "scrap"
 			target = bit
@@ -677,8 +684,9 @@ func _nearest_scrap(in_open := false) -> Variant:
 
 
 func _buried(c: Vector3i) -> bool:
+	## No bare face; on an arena, none a rat can walk up to.
 	for d: Vector3i in [UP, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
-		if not m.world.solid_for_at(c + d, rat.team):
+		if not m.world.solid_for_at(c + d, rat.team) and (m.home_field.is_empty() or _route_field(c + d) > 0):
 			return false
 	return true
 
@@ -919,7 +927,7 @@ func _climbing() -> bool:
 	## On the way to a Moon Cheese well above or below it, by the arena's own
 	## ladders, stairs and shafts: from the first look until it is there (or that is off).
 	var off := target - rat.position
-	if mode != "moon" or (absf(off.y) < 3.0 and Vector2(off.x, off.z).length() < 4.0):
+	if (mode != "moon" and not (mode == "scrap" and _far_scrap != Vector3.INF)) or (absf(off.y) < 1.6 and rat.on_floor and Vector2(off.x, off.z).length() < 4.0):   # (not on the ladder's last rungs: it would step off and fall)
 		_going_up = false
 	elif (absf(off.y) > ROUTE_UP or Vector2(off.x, off.z).length() > ROUTE_FAR) and not _going_up and m.time >= _up_look:
 		_up_look = m.time + 1.5
@@ -985,6 +993,9 @@ func _join_way(from: Vector3i) -> void:
 	## notes in _up_off where there is none.
 	if _up_way.is_empty() or _up_way.has(from) or from == _up_end or from.y < 0 or _up_off.has(from) or m.time < _join_t:
 		return
+	if float(m.get_meta("bot_join_t", -1.0)) == m.time:
+		return   # (one bot a tick: each look takes several milliseconds)
+	m.set_meta("bot_join_t", m.time)
 	_join_t = m.time + 1.0
 	var came := {from: from}
 	var steps := {from: 0}
@@ -1018,8 +1029,10 @@ func _way_up(goal: Vector3i) -> Dictionary:
 	## back from the goal). Empty when a rat can't walk there and home again.
 	var way := {}
 	var cur := goal
-	for dy: int in [0, 1, -1, -2]:   # (a landing worked out a hair low is in the floor; it may lie on a belt, or be a little in the air)
-		cur = goal + UP * dy
+	# (a landing worked out a hair low is in the floor; it may lie on a belt, or
+	# be a little in the air; scrap is a block, with the way there beside it)
+	for d: Vector3i in [Vector3i.ZERO, UP, DOWN, DOWN * 2, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
+		cur = goal + d
 		if _route_field(cur) > 0:
 			break
 	_up_end = cur
@@ -1075,7 +1088,7 @@ func _route_cell() -> Vector3i:
 			var q := Vector3i((rat.position + Vector3(dir) * Rat.RADIUS).floor())
 			if q != c and _route_field(q) > 0:
 				return q
-		if mode == "moon" and Arenas._standable(m.world, c):
+		if (mode == "moon" or mode == "scrap") and Arenas._standable(m.world, c):
 			return c   # (in a hole somebody dug since: _join_way finds the way out)
 	return NOWHERE
 
@@ -1143,11 +1156,22 @@ func _centre_on(c: Vector3i) -> void:
 	rat.wish = Vector3(clampf(off.x * 4.0, -1.0, 1.0), 0.0, clampf(off.z * 4.0, -1.0, 1.0))
 
 
+func _under_moon(c: Vector3i) -> bool:
+	## Is c the block a Moon Cheese lies on?
+	for p in m.pickups:
+		if MoonCheese.is_moon(p.kind) and absf(p.pos.x - c.x - 0.5) < 1.0 and absf(p.pos.z - c.z - 0.5) < 1.0 \
+				and p.pos.y - c.y > 0.9 and p.pos.y - c.y < 1.6:
+			return true
+	return false
+
+
 func _diggable(c: Vector3i) -> bool:
 	## Whether this bot may dig its way through c (not a teammate's build, not unbreakable).
 	var id := m.world.get_cell(c)
 	if not VoxelWorld.in_bounds(c) or m.bot_spares(c, rat.team) or int(m.gizmo_team.get(c, -1)) == rat.team:
 		return false   # (nor its own team's springs and belts: they carry the Moon Cheese)
+	if _under_moon(c):
+		return false   # (nor the floor from under one: in water it floats off for good)
 	if on_route and _going_up and _up_way.has(c + UP):
 		return false   # (nor the very steps it is climbing)
 	var own_gate := Blocks.is_gate(id) and Blocks.gate_team(id) == rat.team

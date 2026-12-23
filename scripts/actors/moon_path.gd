@@ -40,7 +40,7 @@ var m: Match
 var team := 0
 var kinds: Array[String] = []     # the gizmos it may build with
 var avoid: Dictionary = {}        # cell -> true: building there failed
-var tried := {}                   # [cell, gadget, dir] -> true: thrown that way already (note())
+var tried := {}                   # [cell, gadget, dir] -> true: thrown that way already
 var searching := false
 var complete := false             # the route found gets all the way home
 
@@ -60,11 +60,6 @@ var _last: Hop = null             # the hop into the base
 func _init(p_match: Match, p_team: int) -> void:
 	m = p_match
 	team = p_team
-
-
-func note(hop: Hop) -> void:
-	## This hop has been built and used for this cheese.
-	tried[[hop.cell, hop.gadget, hop.dir]] = true
 
 
 func begin(from: Vector3i, p_kinds: Array[String]) -> void:

@@ -7,7 +7,7 @@ extends Node
 ## BW_PLAY=300 plays that many seconds of a bots-only race on each map instead
 ## (BW_BOTS=3 a team) and counts what became of every Moon Cheese; BW_LOG=1 also
 ## prints each gizmo a bot builds; BW_NO_MOON=1 plays without Moon Cheese (to compare),
-## BW_SEED=n plays an arena's match another way.
+## BW_WHERE=1 prints where the bots on the job are, every 3 s; BW_SEED=n plays an arena's match another way.
 
 func _ready() -> void:
 	var maps := OS.get_environment("BW_MAPS").split(",", false)
@@ -84,6 +84,10 @@ func _play(m: Match, map: String, secs: float) -> void:
 			for b: BotBrain in m.bots:
 				if b.mode == "moon" and b.moon.uid >= 0 and b.moon._cheese() != null and b.moon._cheese().pos.distance_to(b.rat.position) < 9.0:
 					print("%6.1f    bot %d at %s: %s" % [m.time, b.rat.id, str(b.rat.position.snapped(Vector3.ONE * 0.1)), b.moon.state()])
+		if OS.get_environment("BW_WHERE") != "" and steps % 180 == 0:
+			for b: BotBrain in m.bots:
+				if b.moon.on_job():
+					print("%6.1f  @%d %s %s -> %s%s%s cheese %d %s" % [m.time, b.rat.id, b.mode, str(b.rat.position.floor()), str(b.target.floor()), " by route" if b._going_up else "", " waiting" if b.moon.waiting else "", b.moon.uid, b.moon.state()])
 		worst = maxi(worst, Time.get_ticks_usec() - t1)
 		steps += 1
 	print("%-24s %3.0f s  score %d-%d  moon: %s  | %.2f ms a step, worst %.1f" % [map, m.time, m.scores[0], m.scores[1], str(n), (Time.get_ticks_msec() - t0) / float(steps), worst / 1000.0])

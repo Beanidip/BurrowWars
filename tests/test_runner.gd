@@ -2245,7 +2245,17 @@ func test_bots_reach_moon() -> void:
 	climber._retarget()
 	check(climber.mode == "scrap" and m.world.get_cell(climber.target_cell) == Blocks.SCRAP and not climber._buried(climber.target_cell),
 		"a bot short of belts goes for scrap across the map (%s)" % climber.mode)
-	# standing by for a drop it works out the way home, and keeps it when the cheese falls
+	check(climber._far_scrap == climber.target and climber._way_up(Vector3i(climber.target.floor())).size() > 0, "...scrap a rat can walk to")
+	# on a ladder's last rungs it is not there yet: it would step off and fall
+	climber.mode = "moon"
+	climber.target = m.moon.spots[0]
+	climber._going_up = true
+	r.position = m.moon.spots[0] + Vector3(-3.0, -2.0, 0.0)
+	r.on_floor = false
+	check(climber._climbing(), "a bot keeps to the ladder right to its top")
+	climber.mode = "scrap"
+	climber._far_scrap = Vector3.INF
+	# standing by for a drop it works out the way home, and has it when the cheese falls
 	r.gadgets = {"aspring": 1, "conveyor": 3, "catapult": 1}
 	r.position = m.moon.spots[0] + Vector3(-2.0, 0.0, 0.0)
 	m.moon.next_drop = m.time + Config.BOT_MOON_LEAD - 1.0
@@ -2257,9 +2267,16 @@ func test_bots_reach_moon() -> void:
 			break
 	var hops := climber.moon.route.size()
 	check(climber.moon.plan.complete and hops > 0, "...has its way home worked out before it (%d hops)" % hops)
+	var mate_plan := BotMoon.new(climber)._team_plan(Vector3i(m.moon.spots[0].floor()), climber.moon.kit())
+	check(mate_plan == climber.moon.plan, "...which its teammates go by as well")
 	m.moon.next_drop = 1e9
 	m.moon.drop(0)
-	check(climber.moon.pick() and climber.moon.uid >= 0 and climber.moon.route.size() == hops, "...and keeps it once the cheese falls")
+	var sky := climber.moon.pick() and climber.moon.uid >= 0
+	climber.moon.work(DT)
+	check(sky and climber.moon.route.size() == hops, "...and has it at hand the moment the cheese falls")
+	var floor_cell := Vector3i(m.moon.spots[0].floor()) + Vector3i.DOWN
+	climber.moon._cheese().pos = m.moon.spots[0] + Vector3(0, 0.2, 0)
+	check(climber._under_moon(floor_cell) and not climber._diggable(floor_cell), "nor does it dig the floor from under it")
 	end(m)
 	# the head used to catch on the edge of the hole in the cellar's ceiling
 	m = new_match({"moon_cheese": false, "goal": 99, "arena": "house"})
