@@ -155,6 +155,7 @@ Each hook is an event name with a placeholder sample; to give one its own sound,
 | `stamina_empty` | Dash or double jump pressed with too little stamina (`Hud._sync_center`, from `Rat.winded_tries`; at most every 0.35 s) | `tools/make_sfx.py` | A small breathy huff, -10 dB |
 | `cheese_drop` | Loose cheese lands after falling 0.4 blocks or more (`CheeseLanding`, `MatchView`) | `tools/make_sfx.py` | A soft rubbery plop, -4 dB, distance-attenuated |
 | `amb_surface` / `amb_cave` | Always in a match, crossfaded by how far under the surface the camera's rat is (`Ambience`, full cave at 4 blocks down) | `tools/make_sfx.py` (8 s seamless loops, `LOOPS`) | A breeze with paper rustles (no birds yet: a recording would do better); a low room tone with echoing drips. -24 / -22 dB |
+| `pocket_flick` | Changing pocket (number keys, wheel, LB / RB) or flipping its item (Q / E): `PlayerController._flick` | `tools/make_sfx.py` | The corner of one index card let go; each pocket its own note, a flip a touch higher, -13 dB and up to 6 dB quieter on a spun wheel |
 | `ui_click` | Any button pressed, menus and HUD (`Sfx._on_node_added`; meta `no_click` opts out) | `tools/make_sfx.py` | An index card flicked with a fingernail, -12 dB |
 
 ## 3. Sounds the game doesn't have yet

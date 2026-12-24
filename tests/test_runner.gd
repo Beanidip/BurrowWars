@@ -43,6 +43,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"pocket_flick",
 	"setup_wall_folds",
 	"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions",
 ]
@@ -75,6 +76,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"pocket_flick",
 		"setup_wall_folds",
 		"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions", "saved_arena_gizmos",
 	]
@@ -22678,3 +22680,44 @@ func test_setup_wall_folds() -> void:
 	check(pv.setup_wall == null, "no Setup Phase, no wall view")
 	pv.queue_free()
 	end(plain)
+
+
+func test_pocket_flick() -> void:
+	## Changing pocket or flipping an item sounds like an index card: one note a
+	## pocket, a flip a little higher, quieter when they come fast, and nothing
+	## at all when nothing changed.
+	var m := new_match({"mode": "free", "seed": 5})
+	var r := m.spawn_rat(0, "digger", false)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	var notes := {}
+	for p in PlayerController.POCKETS.size():
+		var f := PlayerController.flick_note(p, false, 10.0)
+		notes[f[0]] = true
+		check(float(f[0]) >= 0.8 and float(f[0]) <= 1.3 and float(f[1]) <= -10.0, "pocket %d's note is close by and soft (%s)" % [p + 1, str(f)])
+		check(float(PlayerController.flick_note(p, true, 10.0)[0]) > float(f[0]), "a flip in it is a touch higher")
+		check(float(PlayerController.flick_note(p, false, 0.06)[1]) < float(f[1]), "a fast wheel is quieter")
+	check(notes.size() == PlayerController.POCKETS.size(), "every pocket has its own")
+	ctl.pick_pocket(0)
+	var n := ctl.flicks
+	ctl.cycle_pocket(1)
+	ctl.pick_pocket(3)
+	check(ctl.flicks == n + 2, "the wheel and a number key each flick once (%d)" % (ctl.flicks - n))
+	n = ctl.flicks
+	ctl.pick_pocket(3)
+	check(ctl.flicks == n + 1, "the same number again flips to the next gizmo: one flick, not two (%d)" % (ctl.flicks - n))
+	r.gadgets.clear()
+	var alone := -1
+	for p in PlayerController.POCKETS.size():
+		if ctl.pocket_items(p).size() <= 1:
+			alone = p
+	if alone >= 0:
+		ctl.pick_pocket(alone)
+		n = ctl.flicks
+		ctl.pick_pocket(alone)
+		ctl.flip(1)
+		check(ctl.flicks == n, "nothing to flip to: no sound (%d)" % (ctl.flicks - n))
+	ctl.free()
+	end(m)

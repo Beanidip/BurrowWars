@@ -842,6 +842,17 @@ def wall_thump(rng: random.Random) -> np.ndarray:
     return out * np.clip(t / 0.0015, 0, 1)
 
 
+def pocket_flick(rng: random.Random) -> np.ndarray:
+    """Switching pockets: the corner of one index card let go by a thumb. Drier,
+    shorter and lower than ui_click, soft enough to run a whole wheel of them."""
+    n = int(0.05 * RATE)
+    t = np.arange(n) / RATE
+    slip = lowpass(highpass(noise(rng, n), 1100.0), 4200.0) * np.exp(-t / 0.0035) * 0.8
+    card = np.sin(2 * math.pi * (560.0 - 1800.0 * t) * t) * np.exp(-t / 0.008) * 0.55
+    body = np.sin(2 * math.pi * 240.0 * t) * np.exp(-t / 0.011) * 0.35
+    return (slip + card + body) * np.clip(t / 0.0015, 0, 1)
+
+
 LOOP_S = 8.0   # ambience loops: this long, seamless (Ambience sets them looping)
 
 
@@ -923,7 +934,7 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "kaching": (kaching, 211),
           "ui_click": (ui_click, 251), "stamina_empty": (stamina_empty, 257),
           "cheese_drop": (cheese_drop, 263),
-          "wall_creak": (wall_creak, 283), "wall_thump": (wall_thump, 293),
+          "wall_creak": (wall_creak, 283), "wall_thump": (wall_thump, 293), "pocket_flick": (pocket_flick, 307),
           "amb_surface": (amb_surface, 269), "amb_cave": (amb_cave, 271)}
 for _surf, (_fn, _seed) in STEP_SURFACES.items():   # (paw pats: three takes of each surface)
     for _k in (1, 2, 3):

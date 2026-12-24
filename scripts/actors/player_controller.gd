@@ -972,6 +972,7 @@ func pick_pocket(p: int) -> void:
 		return
 	sel = p
 	hand = ""
+	_flick(false)
 	_apply()
 	_save_layout()   # (no hand note: the "X IN HAND" label shows it)
 
@@ -980,8 +981,33 @@ func cycle_pocket(step: int) -> void:
 	## The wheel (LB / RB): the next pocket, wrapping 4 <-> 1.
 	sel = posmod(sel + step, POCKETS.size())
 	hand = ""
+	_flick(false)
 	_apply()
 	_save_layout()
+
+
+const FLICK_NOTE := [0.89, 1.0, 1.12, 1.26]   # each pocket's index card, left to right: four steps up a scale, so you can hear where you are
+const FLICK_FLIP := 1.06          # a flip inside the pocket, a touch higher than arriving in it
+const FLICK_DB := -13.0
+const FLICK_FAST := 0.14          # s: closer together than this (a spun wheel) they get up to FLICK_HUSH quieter
+const FLICK_HUSH := 6.0
+var flicks := 0                   # flicks asked for (tests)
+var _flick_t := -10.0
+
+
+static func flick_note(p: int, flip_item: bool, gap: float) -> Array:
+	## [pitch, volume in dB] of the card flick for pocket p, `gap` seconds after the last one.
+	var pitch := float(FLICK_NOTE[clampi(p, 0, FLICK_NOTE.size() - 1)]) * (FLICK_FLIP if flip_item else 1.0)
+	return [pitch, FLICK_DB - FLICK_HUSH * (1.0 - clampf(gap / FLICK_FAST, 0.0, 1.0)) - (2.0 if flip_item else 0.0)]
+
+
+func _flick(flip_item: bool) -> void:
+	## A pocket changed (or its item flipped): an index card flicked.
+	var now := Time.get_ticks_msec() / 1000.0
+	var n := flick_note(sel, flip_item, now - _flick_t)
+	_flick_t = now
+	flicks += 1
+	Sfx.play("pocket_flick", float(n[1]), float(n[0]), 0.02)
 
 
 func _pocket_say(p: int) -> String:
@@ -1016,6 +1042,7 @@ func flip(step: int) -> void:
 	picks[sel] = nx
 	_auto_seen[nx] = true
 	flipped_t = Time.get_ticks_msec() / 1000.0
+	_flick(true)
 	_apply()
 	_save_layout()
 
