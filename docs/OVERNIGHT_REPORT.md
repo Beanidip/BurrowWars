@@ -31,6 +31,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] controller: buttons on triggers dead after a remap; wheels dead with key prompts; results stuck after a remap; replay let the keys press hidden buttons; wrong button names; wrong label after a cancelled rebind
   - [x] modes: tutorial stuck after a dropped cheese banked; Shredder camped on a wrecked sentry; Clampers stuck to joined players in Free Build; bots ate pasted walls; Cheese Rush wasted by a Setup Phase; a lever pulled in setup jammed its belts
   - [x] seen and heard: spectators heard their parked rat; flowers floated after F9; clothesline twang silent; captures missing from replays; Bulldozer always broke "dirt"
+  - [x] bots and shop: wheel carriers left their run for a ping, or gave up waiting at home; standing room outside the map; Workshop said "bought" when the server said no; holding place ran on into your stone; hints promised what the click refused; Super Dig ate your own clothesline; last gizmo's text stayed up
 - [ ] Final full gate
 
 ## Gates

@@ -1365,6 +1365,8 @@ var _note_tween: Tween
 
 func _say_note(text: String) -> void:
 	## A short note under the crosshair that fades (the hand's own messages).
+	if m.remote != null and _dialog != null and _dialog_notice != null:
+		_say(text, true)   # (online the server's "no" comes a moment after the click: say it where the click was)
 	_note.text = text
 	_note.modulate.a = 1.0
 	if _note_tween != null and _note_tween.is_valid():
@@ -3170,7 +3172,9 @@ func _buy(item_id: String) -> void:
 	var q := m.buy_quote(rat, item_id)
 	var before := m.menagerie.available(rat)
 	var tier_was := rat.up(item_id)   # (online, the new tier arrives with the next snapshot)
-	var err := m.try_buy(rat, item_id)
+	var err := q.why if m.remote != null else ""   # (online try_buy only asks: the answer would come too late to say "bought")
+	if err == "":
+		err = m.try_buy(rat, item_id)
 	if err != "":
 		_say(err, true)
 		return
@@ -3206,7 +3210,11 @@ func _change_class(id: String) -> void:
 	## At base: now. Away from base: queued until you're home (Match.try_change_class).
 	var later := id != rat.class_id and not _at_base()
 	var keep := id == rat.class_id and rat.next_class != ""
-	var err := m.try_change_class(rat, id)
+	var err := ""
+	if m.remote != null and id != rat.class_id and not later and rat.class_cd > 0.0 and not m.free_mode:
+		err = "You can switch class again in %d s" % ceili(rat.class_cd)   # (online the server's "no" would come after "You are now...")
+	if err == "":
+		err = m.try_change_class(rat, id)
 	if err == "" and m.remote != null:
 		rat.next_class = id if later else ("" if keep else rat.next_class)   # (show it now; the server's snapshot agrees)
 	if err == "" and _dialog_kind == "class" and (m.remote == null or later or keep):

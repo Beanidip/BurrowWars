@@ -1264,6 +1264,9 @@ func place_hint() -> String:
 			var cell := _place_cell()
 			if Blocks.SOLID[m.world.get_cell(cell)] != 0:
 				return "Occupied"
+			var no := m.can_place_at(rat, cell, Blocks.STONE)
+			if no != "":
+				return no
 			if painting():
 				return "%s  Place painted block" % key
 			var mat := String(ClassDefs.MATS[selected_mat])
@@ -1280,6 +1283,13 @@ func place_hint() -> String:
 				return "Both pads are out"
 			if it == "zipline":
 				return zip_hint()
+			if it == "teleporter":
+				var cell := _place_cell()
+				var no := m.can_place_at(rat, cell, Blocks.TELE_IN_BLUE)
+				if no != "":
+					return no
+				if Blocks.SOLID[m.world.get_cell(cell + Vector3i.DOWN)] == 0:
+					return "A teleporter needs a floor to stand on"
 			if pin.is_empty() and it == rat.equipped:
 				# the hover ghost is red: say why now, not after the click
 				var c := _place_candidate(true, false)
@@ -1298,6 +1308,8 @@ func place_hint() -> String:
 					return "That's the other team's gizmo"
 				if m.world.layered_gate(cell) >= 0:
 					return "It's inside a gate"
+				if m.mapg.is_whole(cell):
+					return "It's bolted to the map"
 				if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
 					return "Too far"
 				return "%s  Turn it a quarter" % key
@@ -1309,12 +1321,27 @@ func zip_hint() -> String:
 	## can't go where the crosshair is). ZiplineView draws the same answer.
 	var key := Inputs.key_name("place")
 	var start: Variant = m.zip.pending.get(rat.id)
-	if start == null:
-		return "%s  Pin the start" % key
-	if Vector3i(aim["cell"]) == Vector3i(start["cell"]):
+	if start != null and Vector3i(aim["cell"]) == Vector3i(start["cell"]):
 		return "%s  Put the line away" % key
-	var why := ZiplineSystem.check(m.world, start["cell"], _place_cell())
-	return why if why != "" else "%s  Pin the far end" % key
+	var why := zip_why()
+	if why != "":
+		return why
+	return "%s  Pin the start" % key if start == null else "%s  Pin the far end" % key
+
+
+func zip_why() -> String:
+	## Why the next clothesline pin can't go where the crosshair is ("" when it
+	## can): what ZiplineSystem.try_place would say.
+	if Blocks.SOLID[m.world.get_cell(Vector3i(aim["cell"]))] == 0:
+		return "A clothesline pin needs a solid block to stick in"
+	var most := Config.ZIP_MAX_LINES_FREE if m.unlimited() else Config.ZIP_MAX_LINES
+	if m.zip.lines_of(rat.id) >= most:
+		return "You have %d clotheslines up: take one back first" % most
+	var why := m.can_place_at(rat, _place_cell(), Blocks.ZIP_ANCHOR)
+	var start: Variant = m.zip.pending.get(rat.id)
+	if why == "" and start != null:
+		why = ZiplineSystem.check(m.world, start["cell"], _place_cell())
+	return why
 
 
 func trigger_verbs() -> Array:
@@ -1728,6 +1755,7 @@ func _stick_look(delta: float) -> void:
 # abilities and the pantograph stay one per click.
 var _held := {"dig": 0.0, "place": 0.0}    # seconds each button has been held
 var _next := {"dig": 0.0, "place": 0.0}    # when it next repeats (seconds held)
+var _held_it := ""                         # what was in hand when place was pressed
 var _said := false                         # a repeat said something (a refusal): stop until let go
 
 
@@ -1787,10 +1815,13 @@ func _hold_repeat(dt: float) -> void:
 			else:
 				_laid.clear()
 				_lay_dir = Vector3.ZERO
+				_held_it = current()
 				if not aim.is_empty() and kind == "belt":
 					_laid[Vector3i(aim["cell"]) + Vector3i(aim["normal"])] = true   # (the press laid this one)
 					_lay_dir = edge_dir   # (and the line keeps its way)
 			continue
+		if action == "place" and current() != _held_it:
+			_said = true   # (ran out, and the pocket moved on to the next thing: not without a new press)
 		if kind == "" or _said or float(_held[action]) < float(_next[action]):
 			continue
 		_next[action] = float(_held[action]) + hold_repeat_every(kind)
@@ -2098,13 +2129,14 @@ func _update_tool_visuals() -> void:
 	if not pin.is_empty():
 		return   # (the pinned ghost has the card and the chalk)
 	_hover_ghost()
-	if tool == Tool.DIG and GizmoArcs.has_preview(rat.equipped):
+	var held := tool == Tool.DIG and cat == "gadgets" and current() == rat.equipped   # (another pocket in hand: the last gizmo keeps quiet)
+	if held and GizmoArcs.has_preview(rat.equipped):
 		_preview_path()
-	if tool == Tool.DIG and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
+	if held and rat.equipped == "conveyor" and edge_dir != Vector3.ZERO:
 		tool_text = "Conveyor will run toward the bright edge   [%s]" % Inputs.key_name("place")
-	elif tool == Tool.DIG and rat.equipped == "aspring" and edge_dir != Vector3.ZERO:
+	elif held and rat.equipped == "aspring" and edge_dir != Vector3.ZERO:
 		tool_text = "Angle Spring will launch toward the bright edge   [%s]" % Inputs.key_name("place")
-	elif tool == Tool.DIG and rat.equipped == "tape":
+	elif held and rat.equipped == "tape":
 		var tt := m.tape_team(Vector3i(aim["cell"]))
 		if m.reinforced.has(Vector3i(aim["cell"])):
 			tool_text = "Already taped"
@@ -2114,7 +2146,7 @@ func _update_tool_visuals() -> void:
 			tool_text = "That's the other team's gizmo"
 		else:
 			tool_text = "Tape it: enemies need 3x the hits   [%s]" % Inputs.key_name("place")
-	elif tool == Tool.DIG and RubeSystem.KINDS.has(rat.equipped):
+	elif held and RubeSystem.KINDS.has(rat.equipped):
 		# a Desk Fan, Scissor Grabber or Sticky Hand: show what it would do from here
 		var face := RubeSystem.facing(rat.equipped, aim, edge_dir, forward())
 		RubeView.aim_preview = {"kind": rat.equipped, "cell": Vector3i(aim["cell"]) + Vector3i(aim["normal"]), "dir": Vector3i(face)}
@@ -2364,7 +2396,8 @@ func _check_pin() -> void:
 
 func _pin_text() -> String:
 	var far := rat.eye().distance_to(Vector3(Vector3i(pin["cell"])) + Vector3(0.5, 0.5, 0.5)) > Config.GHOST_PIN_REACH
-	var s := "%s %s   %s Move / unpin" % [_k("place"), "Too far: walk closer" if far else "Confirm & place ghost", _k("dig")]
+	var based := MapGenerator.in_any_base(Vector3i(pin["cell"]), 0.0 if Blocks.is_strip(int(pin["block"])) else 0.5)
+	var s := "%s %s   %s Move / unpin" % [_k("place"), "Too far: walk closer" if far else ("Bases are protected" if based else "Confirm & place ghost"), _k("dig")]
 	if pin_turnable():
 		s += "   %s Rotate" % _k("tool_config")
 	if GizmoArcView.chain_home == rat.team and rat.team >= 0:

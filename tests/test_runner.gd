@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"workshop_online_says_no", "last_gizmo_keeps_quiet", "hold_stops_at_the_last_one", "hints_tell_the_truth", "super_dig_gives_back",
 	"no_walking_off_the_top", "rush_switched_off",
 	"quick_load_moves_the_flowers", "every_sound_exists", "far_clotheslines_draw_nothing", "dozer_sounds_like_what_it_breaks", "spectators_hear_where_they_look", "captures_in_the_replay",
 	"tutorial_dropped_cheese_banks", "wrecked_sentry_left_alone", "machines_in_free_build_online", "bots_spare_pastes_and_patches", "rush_waits_for_play",
@@ -97,6 +98,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"workshop_online_says_no", "last_gizmo_keeps_quiet", "hold_stops_at_the_last_one", "hints_tell_the_truth", "super_dig_gives_back",
 		"wheel_carriers_go_home", "no_walking_off_the_top", "rebuilt_belts_leave_yours_alone", "rush_switched_off",
 		"quick_load_moves_the_flowers", "every_sound_exists", "far_clotheslines_draw_nothing", "dozer_sounds_like_what_it_breaks", "spectators_hear_where_they_look", "captures_in_the_replay",
 		"tutorial_dropped_cheese_banks", "wrecked_sentry_left_alone", "machines_in_free_build_online", "bots_spare_pastes_and_patches", "rush_waits_for_play", "lever_during_setup",
@@ -24237,4 +24239,154 @@ func test_rush_switched_off() -> void:
 	m.set_rulez({"cheese_rush": false})
 	run(m, 0.1)
 	check(m.extras.rush_t == 0.0, "switched off: over (%.1f s left)" % m.extras.rush_t)
+	end(m)
+
+
+func test_workshop_online_says_no() -> void:
+	## A joined player with too little scrap, or changing class too soon: the
+	## Workshop says why, not "Spring in your Gizmos pocket".
+	var m := new_match()
+	var r := m.spawn_rat(0, "digger", false)
+	r.position = MapGenerator.spawn_point(0)
+	r.scrap = 2
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	var h := Hud.new()
+	h.m = m
+	h.rat = r
+	h.ctl = ctl
+	h._dialog_notice = Label.new()
+	var fake := FakeRemote.new()
+	m.remote = fake
+	h._buy("spring")
+	check(h._dialog_notice.text.begins_with("Need") and fake.acts.is_empty(), "too little scrap: says so (%s)" % h._dialog_notice.text)
+	r.class_cd = 9.0
+	h._change_class("scout")
+	check(h._dialog_notice.text.contains("again in 9 s") and fake.acts.is_empty(), "too soon to change class (%s)" % h._dialog_notice.text)
+	m.remote = null
+	h._dialog_notice.free()
+	h.free()
+	ctl.free()
+	end(m)
+
+
+func test_last_gizmo_keeps_quiet() -> void:
+	## Another pocket in hand: the last gizmo's text (and its path) is gone.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "digger", Vector3(-2, 0, 0))
+	r.gadgets["conveyor"] = 3
+	r.mats["dirt"] = 5
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	ctl._auto_fill()
+	ctl.pick_pocket(3)
+	for i in 40:
+		if ctl.current() == "conveyor":
+			break
+		ctl.flip(1)
+	ctl.aim = {"cell": ARENA + Vector3i(0, -1, 0), "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(ARENA) + Vector3(0.85, 0.0, 0.5)}
+	ctl._update_tool_visuals()
+	check(ctl.tool_text.contains("Conveyor"), "in hand: %s" % ctl.tool_text)
+	ctl.pick_pocket(2)
+	ctl._update_tool_visuals()
+	check(r.equipped == "conveyor" and not ctl.tool_text.contains("Conveyor") and GizmoArcView.preview.is_empty(), "blocks in hand: \"%s\"" % ctl.tool_text)
+	ctl.free()
+	end(m)
+
+
+func test_hold_stops_at_the_last_one() -> void:
+	## Holding place with dirt: the last dirt ends it. It doesn't run on into
+	## the stone, ice and obsidian behind it.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var me := arena_rat(m, 0, "digger")
+	me.mats["dirt"] = 2
+	me.mats["stone"] = 5
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = me
+	add_child(ctl)
+	ctl._auto_fill()
+	ctl.pick_pocket(2)
+	for i in 40:
+		if ctl.current() == "dirt":
+			break
+		ctl.flip(1)
+	check(ctl.current() == "dirt", "dirt in hand (%s)" % ctl.current())
+	Inputs.using_pad = true
+	Input.action_press("place")
+	for i in 150:
+		if ctl.current() != ctl._applied:
+			ctl._apply()
+		ctl.aim = {"cell": ARENA + Vector3i(2, 1 - int(me.mats["dirt"]), 0), "normal": Vector3i(0, 1, 0)}
+		ctl._hold_repeat(1.0 / 60.0)
+		run(m, 1.0 / 60.0)
+	Input.action_release("place")
+	ctl._hold_repeat(1.0 / 60.0)
+	Inputs.using_pad = false
+	check(int(me.mats["dirt"]) == 0 and int(me.mats["stone"]) == 5, "%d dirt and %d stone left" % [int(me.mats["dirt"]), int(me.mats["stone"])])
+	ctl.free()
+	end(m)
+
+
+func test_hints_tell_the_truth() -> void:
+	## What the hint promises, the click does: in and round a base, both say no.
+	var m := new_match()
+	var r := m.spawn_rat(0, "builder", false)
+	var zone := MapGenerator.base_zone(0)
+	var c := Vector3i(int(zone.position.x) + 3, MapGenerator.GROUND - 1, int(zone.position.z) + 3)
+	r.position = Vector3(c) + Vector3(2.5, 1.0, 0.5)
+	r.mats["dirt"] = 5
+	r.gadgets["zipline"] = 1
+	r.gadgets["teleporter"] = 2
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	ctl._auto_fill()
+	ctl.aim = {"cell": c, "normal": Vector3i.UP, "id": m.world.get_cell(c), "point": Vector3(c) + Vector3(0.5, 1.0, 0.5)}
+	ctl.pick_pocket(2)
+	check(ctl.place_hint() == m.try_place_mat(r, c + Vector3i.UP, "dirt"), "blocks: %s" % ctl.place_hint())
+	for g: String in ["zipline", "teleporter"]:
+		ctl.pick_pocket(3)
+		for i in 40:
+			if ctl.current() == g:
+				break
+			ctl.flip(1)
+		check(ctl.current() == g and ctl.place_hint() == "Bases are protected", "%s: %s" % [g, ctl.place_hint()])
+	check(m.zip.try_place(r, c, Vector3i.UP) == "Bases are protected", "and so says the click")
+	ctl.free()
+	end(m)
+
+
+func test_super_dig_gives_back() -> void:
+	## Super Dig on your own clothesline pin gives the line back, and on an
+	## enemy Decoy gets you the stink, like an ordinary swing.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "digger")
+	var a := ARENA + Vector3i(2, 1, 0)
+	var b := ARENA + Vector3i(2, 1, 6)
+	for c: Vector3i in [a, b]:
+		m.world.set_block(c + Vector3i(0, -1, 0), Blocks.STONE)
+	m.zip.add_fixed(a, a + Vector3i(0, -1, 0), b, b + Vector3i(0, -1, 0), 0, r.id)
+	check(m.zip.owner_of(a) == r.id, "his line")
+	r.gadgets["zipline"] = 0
+	check(m._ab_superdig(r, {"cell": a, "normal": Vector3i.UP}) == "" and int(r.gadgets["zipline"]) == 1, "the line is back in the pack")
+	var d := ARENA + Vector3i(0, 0, 2)
+	m.world.set_block(d, Blocks.DECOY_RED)
+	m._ab_superdig(r, {"cell": d, "normal": Vector3i.UP})
+	check(r.stun > 0.0 and m.world.get_cell(d) == Blocks.AIR, "an enemy decoy stinks")
+	# a full pack says so
+	r.stun = 0.0
+	r.gadgets["conveyor"] = Config.STACK_MAX
+	var told := []
+	m.notice.connect(func(_id: int, t: String) -> void: told.append(t))
+	m._give_gadget(r, "conveyor", 1)
+	check(told.size() == 1 and String(told[0]).contains("Pack full"), "a full pack says so (%s)" % str(told))
 	end(m)

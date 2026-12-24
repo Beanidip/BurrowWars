@@ -1533,17 +1533,7 @@ func try_dig(rat: Rat, cell: Vector3i) -> bool:
 	if id == Blocks.TNT:
 		light_tnt(cell, 2.0)
 		return true
-	if Blocks.is_decoy(id):
-		_dig_decoy(rat, cell, id)
-		return true
-	if id == Blocks.ZIP_ANCHOR and zip.owner_of(cell) == rat.id:
-		zip.take_back(rat, cell)   # your own pin: the line goes back in your pack
-		fx.emit("break", Vector3(cell), id)
-		return true
-	if Blocks.is_teleporter(id) and int(tele_owner.get(cell, -1)) == rat.id:
-		world.set_block(cell, Blocks.AIR)    # your own pad: straight back into your pack
-		_give_gadget(rat, "teleporter", 1)
-		fx.emit("break", Vector3(cell), id)
+	if _take_back(rat, cell, id):
 		return true
 	if Blocks.is_gate(id):
 		if Blocks.gate_team(id) == rat.team:
@@ -2005,7 +1995,10 @@ func _break(rat: Rat, cell: Vector3i, id: int, quiet := false, refunded := false
 
 
 func _give_gadget(rat: Rat, gadget: String, n: int) -> void:
-	rat.gadgets[gadget] = mini(int(rat.gadgets.get(gadget, 0)) + n, Config.STACK_MAX)
+	var have := int(rat.gadgets.get(gadget, 0))
+	if have + n > Config.STACK_MAX and not unlimited():
+		tell(rat, "Pack full: %s x%d" % [String(ClassDefs.GADGET_NAME.get(gadget, gadget)), Config.STACK_MAX])
+	rat.gadgets[gadget] = mini(have + n, Config.STACK_MAX)
 	if rat.equipped == "":
 		rat.equipped = gadget
 
@@ -3584,6 +3577,24 @@ static func lobby_settings(race: Dictionary) -> Dictionary:
 	return s
 
 
+func _take_back(rat: Rat, cell: Vector3i, id: int) -> bool:
+	## A swing at one of the things that don't break like a block: a Cheese
+	## Decoy (anyone's), your own clothesline pin or printer pad.
+	if Blocks.is_decoy(id):
+		_dig_decoy(rat, cell, id)
+		return true
+	if id == Blocks.ZIP_ANCHOR and zip.owner_of(cell) == rat.id:
+		zip.take_back(rat, cell)   # your own pin: the line goes back in your pack
+		fx.emit("break", Vector3(cell), id)
+		return true
+	if Blocks.is_teleporter(id) and int(tele_owner.get(cell, -1)) == rat.id:
+		world.set_block(cell, Blocks.AIR)    # your own pad: straight back into your pack
+		_give_gadget(rat, "teleporter", 1)
+		fx.emit("break", Vector3(cell), id)
+		return true
+	return false
+
+
 func _dig_decoy(rat: Rat, cell: Vector3i, id: int) -> void:
 	## Your own Cheese Decoy comes back into your pack; anyone else who digs
 	## at it gets a face full of stink: dazed, and it's gone.
@@ -4583,7 +4594,8 @@ func _ab_superdig(rat: Rat, aim: Dictionary) -> String:
 		return "Super Dig needs something diggable"
 	rat.dig_cd = rat.dig_interval()
 	rat.play_action("dig", 0.35)
-	damage_block(rat, cell, 99 if free_mode else 2)
+	if not _take_back(rat, cell, id):
+		damage_block(rat, cell, 99 if free_mode else 2)
 	_brush(rat, cell, 1, 99 if free_mode else 1)
 	return ""
 

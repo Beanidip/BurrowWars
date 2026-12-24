@@ -257,7 +257,7 @@ func _draw_preview() -> void:
 	var to := Vector3i(ctl.aim["cell"]) + Vector3i(ctl.aim["normal"])
 	if Vector3i(ctl.aim["cell"]) == Vector3i(start["cell"]):
 		return
-	var ok := ZiplineSystem.check(m.world, start["cell"], to) == ""
+	var ok := ctl.zip_why() == ""
 	var a := ZiplineSystem.tie(start["cell"])
 	var b := ZiplineSystem.tie(to)
 	var span := a.distance_to(b)

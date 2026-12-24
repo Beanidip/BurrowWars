@@ -38,6 +38,11 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - Your bots leave pasted, patched and chiselled walls alone.
 - Cheese Rush goes by time played, not the Setup Phase.
 - **Spectating:** you hear and see what's by the camera.
+- **Capture the Cheese:** a bot with the wheel ignores pings, and waits at home as long as it takes.
+- Nobody walks off the top of the map.
+- **Online:** the Workshop says why when you can't buy or change class.
+- Holding place stops at the last block of its kind. Hints match what the click does.
+- Super Dig gives your own clothesline back. A full pack says so.
 - Clotheslines twang. The Bulldozer sounds like what it breaks. Captures star in the Ant Farm replay.
 - Flight, chisel and machine notes name your own buttons.
 
