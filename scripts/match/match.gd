@@ -1733,6 +1733,8 @@ func _refund_due(rat: Rat, cell: Vector3i, id: int) -> Array:
 	## team's doing (they get the gizmo itself back), so it can't be farmed.
 	if unlimited() or lobby or over or int(rulez["refund_pct"]) <= 0:
 		return []
+	if id == Blocks.ZIP_ANCHOR and not zip.has_pin(cell):
+		return []   # (a lone first pin: the line is paid for with its second)
 	var side := tape_team(cell)
 	if side < 0 or side == (rat.team if rat != null else hit_team):
 		return []
@@ -2408,6 +2410,8 @@ func turn_gizmo(rat: Rat, cell: Vector3i) -> String:
 		return "That's the other team's gizmo"
 	if world.layered_gate(cell) >= 0:
 		return "It's inside a gate"
+	if mapg.is_whole(cell):
+		return "It's bolted to the map"
 	if lobby and lobby_props.has(cell):
 		return "That's part of the playground"
 	if rat.dig_cd > cd_slack(rat):
@@ -2418,6 +2422,10 @@ func turn_gizmo(rat: Rat, cell: Vector3i) -> String:
 		"tape": reinforced.get(cell), "old": abandoned.get(cell), "jam": world.jam.get(cell), "flip": world.flip.get(cell),
 		"dmg": world.damage.get(cell)}
 	world.set_block(cell, to)
+	for list: Array in free_fifo.values():   # (Free Gizmos: it keeps its place in its rat's limit)
+		for e: Array in list:
+			if e[0] == cell and int(e[1]) == id:
+				e[1] = to
 	if keep["dmg"] != null:
 		world.damage[cell] = keep["dmg"]
 	if keep["pt"] != null:
@@ -2741,7 +2749,11 @@ func _tele_trip(r: Rat, dt: float) -> void:
 	if before > Config.TELE_PRINT and r.printing <= Config.TELE_PRINT:
 		var to := Vector3(r.print_exit) + Vector3(0.5, 0.02, 0.5)
 		var out := r.print_exit
-		if not tele_owner.has(r.print_exit) or r.blocked_at(to):
+		var mate := rat_by_id(r.holding) if r.holding >= 0 else null
+		if r.carried > 0 or capture.carrying(r) or (mate != null and mate.carried > 0):
+			out = r.print_from     # caught one while folding up: back out of the scanner with it
+			tell(r, "PAPER JAM! No cheese in the printer!")
+		elif not tele_owner.has(r.print_exit) or r.blocked_at(to):
 			out = r.print_from     # the exit was dug up or filled in meanwhile: back out of the scanner
 			tell(r, "The exit is blocked")
 		else:
@@ -3404,6 +3416,7 @@ func respawn(rat: Rat) -> void:
 	if rec != null:
 		rec.death(rat)   # (every trip back to base: lava, a fall, an eviction, Ctrl+K)
 	rat.printing = 0.0   # (a trip through a printer ends here)
+	rat.clip_t = 0.0     # (...and a stay in a catapult's jaws)
 	zip.drop(rat)        # (...and a ride on a clothesline)
 	siege.release(rat)
 	release_grip(rat)
@@ -3436,6 +3449,7 @@ func send_home(rat: Rat) -> void:
 	## Back to base, keeping everything (the Cat Attack: the cheese already
 	## fell where the rat was squished).
 	rat.printing = 0.0
+	rat.clip_t = 0.0
 	zip.drop(rat)
 	siege.release(rat)
 	release_grip(rat)

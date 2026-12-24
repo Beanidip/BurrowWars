@@ -293,6 +293,11 @@ func _register_tele(r: Dictionary) -> void:
 		m.tele_owner[b] = owner
 
 
+func is_whole(cell: Vector3i) -> bool:
+	## (authority) A gizmo of the map's own, standing as the map has it.
+	return recs.any(func(r: Dictionary) -> bool: return r["kind"] == "block" and r["cell"] == cell and _intact(r))
+
+
 func _intact(r: Dictionary) -> bool:
 	match String(r["kind"]):
 		"block":

@@ -241,6 +241,8 @@ static func bank(m: Match, p: Match.Pickup, team: int) -> int:
 		scrap = roundi(float(scrap) * MoonCheese.mult(p.kind))
 		var side := MoonCheese.side_team(p.moon_spot)
 		hijack = side >= 0 and side != team
+	if m.extras.rush_on():
+		worth *= 2   # (Cheese Rush: every cheese banked now counts twice)
 	if m.scrap_race:
 		m.vault[team] += worth
 	else:

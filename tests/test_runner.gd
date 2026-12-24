@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"no_cheese_through_the_printer", "rush_counts_every_cheese", "first_pin_earns_nothing", "turned_gizmo_keeps_its_place_in_line", "home_from_the_catapult",
 	"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
 	"old_map_in_an_arena",
 	"odd_map_files_load",
@@ -92,6 +93,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"no_cheese_through_the_printer", "rush_counts_every_cheese", "map_gizmos_dont_turn", "first_pin_earns_nothing", "turned_gizmo_keeps_its_place_in_line", "home_from_the_catapult",
 		"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
 		"old_map_in_an_arena",
 		"odd_map_files_load",
@@ -1327,7 +1329,7 @@ func test_angle_spring() -> void:
 			mob_skid = mob.position.x - mob_land
 			break
 	check(mob_land > pad.x + 5.0 and mob_skid >= 0.0 and mob_skid < 1.5, "a machine is thrown too, and skids just as short (%.2f)" % mob_skid)
-	for kind: String in ["cheese", "moon"]:
+	for kind: String in ["cheese", MoonCheese.BIG]:
 		var sk := m.spawn_pickup(kind, Vector3(pad) + Vector3(0.5, 1.6, 0.5), Vector3.ZERO)
 		sk.lock_id = r.id
 		sk.lock_t = 99.0
@@ -23583,4 +23585,119 @@ func test_late_joiner_starts_from_zero() -> void:
 	nc.free()
 	ns.free()
 	end(rep)
+	end(m)
+
+
+func test_no_cheese_through_the_printer() -> void:
+	## A cheese caught while folding up in the printer: back out of the
+	## entrance with it, as if they had walked on carrying it.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "scout")
+	var a := ARENA + Vector3i(-3, 0, 0)
+	var b := ARENA + Vector3i(5, 0, 5)
+	m.world.set_block(a, Blocks.TELE_IN_BLUE)
+	m.world.set_block(b, Blocks.TELE_OUT_BLUE)
+	for c: Vector3i in [a, b]:
+		m.tele_owner[c] = r.id
+	m.tele_in[r.id] = a
+	m.tele_out[r.id] = b
+	m.tele_charge[a] = 0.0
+	stand_on(m, r, a, Config.TELE_WAIT + 0.2)
+	check(r.printing > Config.TELE_PRINT, "folding up")
+	r.carried = 1
+	run(m, Config.TELE_FOLD + Config.TELE_PRINT + 0.2)
+	check(r.printing == 0.0 and r.carried == 1 and r.position.distance_to(Vector3(a)) < 2.0, "back where they started, cheese in paw (%s)" % r.position)
+	r.carried = 0
+	r.position = Vector3(ARENA) + Vector3(0.5, 0, 3.5)
+	run(m, 0.3)
+	m.tele_charge[a] = 0.0
+	stand_on(m, r, a, Config.TELE_WAIT + Config.TELE_FOLD + Config.TELE_PRINT + 0.4)
+	check(r.position.distance_to(Vector3(b)) < 2.0, "empty-pawed it works (%s)" % r.position)
+	end(m)
+
+
+func test_rush_counts_every_cheese() -> void:
+	## Cheese Rush doubles every cheese banked, Cheese Express and Moon Cheese too.
+	var m := new_match({"mutators": ["cheese_rush"], "goal": 90})
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "builder")
+	for rush: int in [0, 1]:
+		if rush == 1:
+			m.time = Config.RUSH_AT[0]
+			run(m, 0.1)
+		for kind: String in ["cheese", MoonCheese.BIG]:
+			var p := m.spawn_pickup(kind, Vector3(ARENA) + Vector3(2.5, 1.0, 2.5), Vector3.ZERO)
+			CheeseExpress.touch(m, p, ARENA, 0)
+			p.express_rat = r.id
+			var had := m.scores[0]
+			CheeseExpress.bank(m, p, 0)
+			m.pickups.erase(p)
+			var one := MoonCheese.points(kind) if MoonCheese.is_moon(kind) else 1
+			check(m.scores[0] - had == one * (rush + 1), "%s %s: +%d" % ["in a rush," if rush == 1 else "before,", kind, m.scores[0] - had])
+	end(m)
+
+
+func test_map_gizmos_dont_turn() -> void:
+	## The wrench can't turn a gizmo that is part of the map: turned, it was
+	## neither whole nor broken, so its ghost stood there for good.
+	for id: String in ["mailroom", "science_lab", "toy_train_table"]:
+		if not Arenas.has(id):
+			continue
+		var m := new_match({"mode": "race", "arena": id, "seed": 3})
+		var r := m.spawn_rat(0, "builder", false)
+		for rec: Dictionary in m.mapg.recs:
+			if rec["kind"] != "block" or m.turned_block(int(rec["block"])) == Blocks.AIR:
+				continue
+			var c: Vector3i = rec["cell"]
+			r.team = maxi(0, int(rec.get("own", -1)))
+			r.position = Vector3(c) + Vector3(0.5, 0.5, 0.5)
+			r.dig_cd = 0.0
+			check(m.turn_gizmo(r, c) == "It's bolted to the map" and m.world.get_cell(c) == int(rec["block"]), "%s: a map gizmo stays as it is" % id)
+			break
+		end(m)
+
+
+func test_first_pin_earns_nothing() -> void:
+	## A clothesline is paid for with its second pin. The first one broken by
+	## the other team refunds nothing: nothing was spent.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var mine := arena_rat(m, 0, "builder")
+	var foe := arena_rat(m, 1, "digger", Vector3(2, 0, 0))
+	var c := ARENA + Vector3i(1, 1, 0)
+	m.world.set_block(c + Vector3i(0, -1, 0), Blocks.STONE)
+	m.world.set_block(c, Blocks.ZIP_ANCHOR)
+	m.zip.pending[mine.id] = {"cell": c, "on": c + Vector3i(0, -1, 0), "n": Vector3i.UP, "t": 0.0}
+	check(m.gizmo_builder(c) == mine, "it's his pin")
+	check(m._refund_due(foe, c, Blocks.ZIP_ANCHOR).is_empty(), "but nothing is due for it (%s)" % str(m._refund_due(foe, c, Blocks.ZIP_ANCHOR)))
+	m.zip.pending.clear()
+	end(m)
+
+
+func test_turned_gizmo_keeps_its_place_in_line() -> void:
+	## Free Gizmos: turning one with the wrench doesn't take it off the limit.
+	var m := new_match({"rulez": {"free_gizmos": true}})
+	flat_arena(m, ARENA, 10)
+	var r := arena_rat(m, 0, "builder")
+	var c := ARENA + Vector3i(1, 0, 1)
+	m.world.set_block(c, ClassDefs.gadget_block("conveyor", 0, Vector3(1, 0, 0)))
+	m._free_cap(r, c)
+	check(m.free_standing(r) == 1, "one stands")
+	check(m.turn_gizmo(r, c) == "" and m.free_standing(r) == 1, "turned, it still counts (%d)" % m.free_standing(r))
+	end(m)
+
+
+func test_home_from_the_catapult() -> void:
+	## Back to base out of a catapult's jaws: free, not snapped back into them.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	for how: String in ["respawn", "send_home"]:
+		r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+		r.clip_at = r.position
+		r.clip_t = 1.0
+		m.call(how, r)
+		run(m, 0.2)
+		check(r.clip_t == 0.0 and r.position.distance_to(Vector3(ARENA)) > 5.0, "%s: home (%s)" % [how, r.position])
 	end(m)
