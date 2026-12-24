@@ -43,6 +43,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"wrench_turns_everything", "express_owner_changes",
 	"score_stops_at_the_goal",
 	"menu_windows_match",
 	"pocket_flick",
@@ -78,6 +79,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"wrench_turns_everything", "moon_every_gizmo_saves_it", "express_owner_changes",
 		"score_stops_at_the_goal",
 		"menu_windows_match",
 		"pocket_flick",
@@ -22829,4 +22831,114 @@ func test_score_stops_at_the_goal() -> void:
 	m.menagerie.on = true
 	check(m.shown_points(0) == 10, "nor has the Menagerie's vault")
 	m.menagerie.on = false
+	end(m)
+
+
+func test_wrench_turns_everything() -> void:
+	## Every gizmo that points a way, both teams: four quarter turns bring it
+	## home, each turn is clockwise, and it stays the same gizmo with the same
+	## owner, tape, jam and damage.
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var r := arena_rat(m, 0, "builder", Vector3(-1.5, 0, 0))
+	run(m, 0.2)
+	r.equipped = "wrench"
+	var cell := ARENA + Vector3i(1, 0, 0)
+	for kind: String in ["conveyor", "aspring", "elbow", "pinwheel"] + RubeSystem.KINDS:
+		var id := ClassDefs.gadget_block(kind, 0, Vector3(1, 0, 0))
+		if Match.turned_block(id) == Blocks.AIR:
+			continue
+		m.world.set_block(cell, id)
+		m.gizmo_team[cell] = 0
+		m.gizmo_owner[cell] = r.id
+		m.reinforced[cell] = 0
+		m.world.jam[cell] = m.time + 50.0
+		m.world.damage[cell] = 1
+		var way := Match.gizmo_way(id)
+		var ok := true
+		for turn in 4:
+			r.dig_cd = 0.0
+			ok = ok and m.turn_gizmo(r, cell) == ""
+			var now := Match.gizmo_way(m.world.get_cell(cell))
+			ok = ok and now.is_equal_approx(Vector3(-way.z, 0, way.x))
+			way = now
+		check(ok and m.world.get_cell(cell) == id, "%s: four clockwise turns bring it home" % kind)
+		check(int(m.gizmo_team.get(cell, -1)) == 0 and int(m.gizmo_owner.get(cell, -1)) == r.id and m.reinforced.has(cell)
+			and m.world.jam.has(cell) and int(m.world.damage.get(cell, 0)) == 1, "%s: owner, tape, jam and damage stay (%s %s %s %s %s)" % [kind,
+			m.gizmo_team.get(cell), m.gizmo_owner.get(cell), m.reinforced.has(cell), m.world.jam.has(cell), m.world.damage.get(cell)])
+	end(m)
+
+
+func test_moon_every_gizmo_saves_it() -> void:
+	## Any gizmo that moves a Moon Cheese cancels its 30 s timer, even in its
+	## last second (for good: from then on only the stall clock counts).
+	var m := moon_match()
+	flat_arena(m, ARENA, 10)
+	var r := arena_rat(m, 0, "builder", Vector3(-8, 0, -8))
+	for kind: String in ["conveyor", "spring", "aspring", "wallspring", "fan", "catapult", "grabber", "elbow", "pinwheel"]:
+		var cell := ARENA
+		m.world.set_block(cell, ClassDefs.gadget_block(kind, 0, Vector3(1, 0, 0)))
+		m.gizmo_team[cell] = 0
+		m.gizmo_owner[cell] = r.id
+		var at := Vector3(cell) + Vector3(0.5, 1.2, 0.5)
+		if kind in ["fan", "grabber", "wallspring"]:   # (these work on what is in front of them)
+			at = Vector3(cell) + Vector3(1.6, 0.4, 0.5)
+		var p := m.spawn_pickup(MoonCheese.SIDE, at, Vector3(-3.0 if kind == "wallspring" else 0.0, -2.0, 0))
+		p.moon_spot = 1
+		p.moon_idle = 1.0
+		var saved := false
+		for i in 240:   # (a catapult takes a moment to load and throw)
+			m.step(DT)
+			if p.express and p.moon_idle < 0.0:
+				saved = true
+				break
+		check(saved, "a %s saves it with 1 s left (idle %.1f)" % [kind, p.moon_idle])
+		run(m, 1.5)
+		check(m.pickups.has(p) or m.scores[0] + m.scores[1] > 0, "%s: and it is still there after the second is up" % kind)
+		m.pickups.erase(p)
+		m.world.set_block(cell, Blocks.AIR)
+	end(m)
+
+
+func test_express_owner_changes() -> void:
+	## Whose delivery it is when paws and gizmos change on the way.
+	var m := new_match({"goal": 20})
+	flat_arena(m, ARENA)
+	var blue := arena_rat(m, 0, "builder")
+	var red := arena_rat(m, 1, "builder", Vector3(3, 0, 0))
+	var said: Array[String] = []
+	m.toast.connect(func(t: String, _team: int) -> void: said.append(t))
+	var home := func(t: int) -> Vector3: return CheeseExpress.base_spot(t) + Vector3(0, 1.0, 0)
+	# nobody's cheese: the first gizmo's side owns the run, whoever's gizmo comes next
+	var p := m.spawn_pickup("cheese", home.call(1), Vector3.ZERO)
+	CheeseExpress.touch(m, p, "a", 0, blue.id)
+	CheeseExpress.touch(m, p, "b", 1, red.id)
+	check(p.express_team == 0 and p.express_rat == blue.id, "the first gizmo's team owns it; a later one doesn't take it over")
+	m.step(DT)
+	check(m.scores[1] == 1 and said[-1].begins_with("PIPELINE HIJACKED"), "so in Red's base it is a hijack")
+	# thrown by a rat: the thrower's, even off an enemy gizmo
+	var q := m.spawn_pickup("cheese", home.call(1), Vector3.ZERO)
+	q.from_team = 1
+	q.from_rat = red.id
+	CheeseExpress.touch(m, q, "a", 0, blue.id)
+	check(q.express_team == 1 and q.express_rat == red.id, "a thrown cheese is the thrower's, even off an enemy gizmo")
+	var n := said.size()
+	m.step(DT)
+	check(m.scores[1] == 2 and said.slice(n).filter(func(t: String) -> bool: return t.contains("HIJACK")).is_empty(), "home with its own side: no hijack")
+	# stolen mid-run and sent on: a new run, the thief's
+	var s := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 4, 0.5), Vector3.ZERO)
+	CheeseExpress.touch(m, s, "a", 0, blue.id)
+	CheeseExpress.touch(m, s, "b", 0, blue.id)
+	m.pickups.erase(s)
+	red.carried = 1
+	m.drop_cheese(red, {}, Vector3(0, 0, -1))
+	var again: Match.Pickup = m.pickups[-1]
+	CheeseExpress.touch(m, again, "a", 0, blue.id)
+	check(again.express_team == 1 and again.express_n == 1, "a stolen one starts a new run for the thief (team %d, %d gizmos)" % [again.express_team, again.express_n])
+	# its engineer has left: it still banks
+	again.express_rat = 9999
+	again.pos = home.call(1)
+	again.vel = Vector3.ZERO
+	m.step(DT)
+	check(m.scores[1] == 3 and not m.pickups.has(again), "it banks after its owner has left the match")
 	end(m)

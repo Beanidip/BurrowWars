@@ -2409,8 +2409,11 @@ func turn_gizmo(rat: Rat, cell: Vector3i) -> String:
 	rat.dig_cd = rat.dig_interval()
 	# (setting the block forgets whose it was, its tape and its jam: keep them)
 	var keep := {"pt": placed_team.get(cell), "gt": gizmo_team.get(cell), "go": gizmo_owner.get(cell),
-		"tape": reinforced.get(cell), "old": abandoned.get(cell), "jam": world.jam.get(cell), "flip": world.flip.get(cell)}
+		"tape": reinforced.get(cell), "old": abandoned.get(cell), "jam": world.jam.get(cell), "flip": world.flip.get(cell),
+		"dmg": world.damage.get(cell)}
 	world.set_block(cell, to)
+	if keep["dmg"] != null:
+		world.damage[cell] = keep["dmg"]
 	if keep["pt"] != null:
 		placed_team[cell] = keep["pt"]
 	if keep["gt"] != null:

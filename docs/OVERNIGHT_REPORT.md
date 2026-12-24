@@ -15,7 +15,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 - [ ] B1 Speed
 - [ ] B2 Leaks
 - [x] B3 Tutorial: its last belt sat on the protected base; now it stops at the edge
-- [ ] B4 Edge-case tests
+- [x] B4 Edge cases: 3 new tests; found and fixed one bug (a wrench turn healed the gizmo)
 - [ ] B5 Online
 - [ ] B6 Dev tools (only if missed)
 - [ ] Full gate after B
