@@ -624,6 +624,7 @@ func _seq_input(event: InputEvent) -> void:
 				_axis_armed = true
 			elif jm.axis_value > 0.6 and _axis_armed:
 				_axis_armed = false
+				Inputs.note_pull(event as InputEventJoypadMotion)   # (this pull is spent: it doesn't press what it was just given)
 				var spec := ["a", jm.axis, 1]
 				var swapped := Inputs.rebind_pad(_seq[_seq_i], spec)
 				_seq_assigned(swapped, Inputs.pad_name(_seq[_seq_i]))

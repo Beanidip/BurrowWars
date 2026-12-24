@@ -193,7 +193,7 @@ func _retarget() -> void:
 	_far_scrap = Vector3.INF
 	target_cell = Vector3i(-1, -1, -1)
 	_guarding = false
-	if errand_t > 0.0 and rat.carried == 0:
+	if errand_t > 0.0 and rat.carried == 0 and not m.capture.carrying(rat):
 		# a teammate pinged for help: stay close behind them, or guard home
 		var who: Rat = m.rat_by_id(errand_rat) if errand == "escort" else null
 		if errand == "escort" and who != null:
@@ -1344,6 +1344,10 @@ func _random_detour() -> void:
 
 func _track_stuck(dt: float) -> void:
 	surface_t = maxf(0.0, surface_t - dt)
+	if m.capture.carrying(rat) and m.in_base(rat):
+		stuck_t = 0.0   # (home with their wheel, waiting for ours)
+		stuck_count = 0
+		return
 	stuck_t += dt
 	if stuck_t < 6.0:
 		return

@@ -115,6 +115,7 @@ var _forced := false            # a test (or the setting) pinned the prompts; to
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Input.joy_connection_changed.connect(_pad_gone)
 	var icons := String(Config.get_value("prompt_icons"))
 	using_pad = icons == "controller"
 	# (older settings: T used machines, but T is the class ability now - F uses them)
@@ -273,6 +274,22 @@ func _pull(event: InputEventJoypadMotion) -> void:
 	var e := trigger_press(event.axis, down)
 	e.device = event.device
 	Input.parse_input_event(e)
+
+
+func note_pull(event: InputEventJoypadMotion) -> void:
+	_pulled[[event.device, event.axis]] = true
+
+
+func _pad_gone(device: int, connected: bool) -> void:
+	## A controller unplugged with a trigger held: let it go.
+	if connected:
+		return
+	for key: Array in _pulled.keys():
+		if int(key[0]) == device:
+			_pulled.erase(key)
+			var e := trigger_press(int(key[1]), false)
+			e.device = device
+			Input.parse_input_event(e)
 
 
 static func is_trigger_motion(event: InputEvent) -> bool:

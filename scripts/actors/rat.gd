@@ -690,6 +690,8 @@ func _step_motion(dt: float) -> void:
 	var fall_speed := vel.y
 	var y_before := position.y
 	_move(motion)
+	position.x = clampf(position.x, RADIUS, VoxelWorld.SX - RADIUS)   # (the edge of the map goes all the way up)
+	position.z = clampf(position.z, RADIUS, VoxelWorld.SZ - RADIUS)
 	_bubble_check(not was_airborne, y_before, dt)
 	if was_airborne and on_floor and fall_speed < -11.0:
 		landed_hard = true

@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"no_walking_off_the_top", "rush_switched_off",
 	"quick_load_moves_the_flowers", "every_sound_exists", "far_clotheslines_draw_nothing", "dozer_sounds_like_what_it_breaks", "spectators_hear_where_they_look", "captures_in_the_replay",
 	"tutorial_dropped_cheese_banks", "wrecked_sentry_left_alone", "machines_in_free_build_online", "bots_spare_pastes_and_patches", "rush_waits_for_play",
 	"remapped_triggers_work", "pad_works_with_key_prompts", "results_buttons_after_a_remap", "replay_keeps_the_keys", "prompts_name_your_buttons",
@@ -96,6 +97,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"wheel_carriers_go_home", "no_walking_off_the_top", "rebuilt_belts_leave_yours_alone", "rush_switched_off",
 		"quick_load_moves_the_flowers", "every_sound_exists", "far_clotheslines_draw_nothing", "dozer_sounds_like_what_it_breaks", "spectators_hear_where_they_look", "captures_in_the_replay",
 		"tutorial_dropped_cheese_banks", "wrecked_sentry_left_alone", "machines_in_free_build_online", "bots_spare_pastes_and_patches", "rush_waits_for_play", "lever_during_setup",
 		"remapped_triggers_work", "pad_works_with_key_prompts", "results_buttons_after_a_remap", "replay_keeps_the_keys", "prompts_name_your_buttons",
@@ -24015,8 +24017,7 @@ func test_lever_during_setup() -> void:
 		return
 	m.mapg._pull(lever, r)
 	m.setup_phase.finish()
-	for i in 80:
-		m.mapg.step(1.0)
+	m.mapg.step(0.3)
 	var odd := m.mapg.recs.filter(func(rec: Dictionary) -> bool: return String(rec.get("group", "")) == String(lever["group"]) and rec["kind"] == "block" and not m.mapg._intact(rec))
 	check(odd.is_empty(), "no belt runs against the rest (%d)" % odd.size())
 	end(m)
@@ -24157,4 +24158,83 @@ func test_dozer_sounds_like_what_it_breaks() -> void:
 		mc.cd = 0.0
 		m.siege.fire(r)
 	check(not broke.is_empty() and broke.all(func(d: Variant) -> bool: return d is int and int(d) == Blocks.STONE), "stone breaks as stone (%s)" % str(broke))
+	end(m)
+
+
+func test_wheel_carriers_go_home() -> void:
+	## Capture the Cheese: a bot with the enemy wheel overhead answers no pings,
+	## and at home waits for its own wheel as long as it takes.
+	var m := new_match({"mode": "capture_the_cheese"})
+	var bot := m.spawn_rat(0, "digger", true)
+	var human := m.spawn_rat(0, "scout", false)
+	bot.position = Vector3(64, m.world.surface_y(64, 60), 60.5)
+	human.position = bot.position + Vector3(4, 1, 0)
+	run(m, 0.2)
+	m.capture.grab(m.capture.wheels[1], bot)
+	check(m.capture.carrying(bot), "it has their wheel")
+	m.pings.send(human, "escort", human.position)
+	run(m, 1.0)
+	check(m.bots[0].mode == "home", "an Escort ping doesn't pull it off its run (%s)" % m.bots[0].mode)
+	m.bots[0].errand_t = 0.0
+	# home, but our own wheel is away
+	var thief := m.spawn_rat(1, "scout", false)
+	thief.position = Vector3(100, m.world.surface_y(100, 100), 100.5)
+	m.capture.grab(m.capture.wheels[0], thief)
+	bot.position = MapGenerator.spawn_point(0)
+	var kept := true
+	for i in 70 * 60:
+		m.step(DT)
+		kept = kept and m.capture.carrying(bot)
+	check(kept, "it waits at home with it")
+	end(m)
+
+
+func test_no_walking_off_the_top() -> void:
+	## High over the edge of the map (a huge spring in low gravity) you stay
+	## on this side of it; there used to be a floor out there to stand on.
+	var m := new_match({"rulez": {"gravity": 0.4, "spring_power": 3.0}})
+	var r := m.spawn_rat(0, "scout", false)
+	r.position = Vector3(3.5, 60, 40.5)
+	r.vel = Vector3(0, 15, 0)
+	var p := m.spawn_pickup("cheese", Vector3(2.0, 66, 44.5), Vector3(-6, 10, 0))
+	for i in 240:
+		r.wish = Vector3(-1, 0, 0)
+		m.step(DT)
+	check(r.position.x >= 0.0, "the rat (%s)" % r.position)
+	check(p.pos.x >= 0.0, "a cheese (%s)" % p.pos)
+	end(m)
+
+
+func test_rebuilt_belts_leave_yours_alone() -> void:
+	## A map belt dug out and replaced by your own, running the other way:
+	## the map waits, it doesn't turn yours round and take it.
+	var m := new_match({"mode": "race", "arena": "mailroom", "seed": 3})
+	var r := m.spawn_rat(0, "builder", false)
+	var rec: Dictionary = {}
+	for o: Dictionary in m.mapg.recs:
+		if o["kind"] == "block" and Blocks.is_conveyor(int(o["block"])) and int(o.get("own", -1)) < 0:
+			rec = o
+	var c: Vector3i = rec["cell"]
+	m.world.set_block(c, Blocks.AIR)
+	m.mapg._check_broken()
+	var mine := Blocks.rotate180(int(rec["block"]))
+	m.world.set_block(c, mine)
+	m.gizmo_owner[c] = r.id
+	m.gizmo_team[c] = 0
+	m._mark_placed(r, c)
+	for i in 80:
+		m.mapg.step(1.0)
+	check(m.world.get_cell(c) == mine and int(m.gizmo_owner.get(c, -1)) == r.id, "still yours, still your way")
+	end(m)
+
+
+func test_rush_switched_off() -> void:
+	## Cheese Rush switched off in the middle of one: it's over, not put by for later.
+	var m := new_match({"mutators": ["cheese_rush"], "goal": 50})
+	m.time = Config.RUSH_AT[0]
+	run(m, 0.1)
+	check(m.extras.rush_on(), "a rush")
+	m.set_rulez({"cheese_rush": false})
+	run(m, 0.1)
+	check(m.extras.rush_t == 0.0, "switched off: over (%.1f s left)" % m.extras.rush_t)
 	end(m)

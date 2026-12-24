@@ -96,6 +96,9 @@ func step(dt: float) -> void:
 			rush_t = Config.RUSH_TIME
 			m.fx.emit("rush", Vector3.ZERO, null)
 			m.toast.emit("CHEESE RUSH! For %d s every cheese banked counts double." % int(Config.RUSH_TIME), -1)
+	elif rush_t > 0.0 and not m.over:   # (the rule was switched off in the middle of one)
+		rush_t = 0.0
+		m.fx.emit("rush_end", Vector3.ZERO, null)
 	if on("cheese_rain") and not m.over:
 		if _rain_next < 0.0:
 			_rain_next = _rng.randf_range(Config.CHEESE_RAIN_MIN, Config.CHEESE_RAIN_MAX) * m.event_gap()

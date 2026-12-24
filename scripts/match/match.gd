@@ -3915,6 +3915,9 @@ func _step_pickups(dt: float) -> void:
 				else:
 					p.vel.z = 0.0
 				np.z = p.pos.z
+			if not MoonCheese.is_moon(p.kind):   # (over the edge of the map, high up: it stays on this side. A Moon Cheese drops again)
+				np.x = clampf(np.x, 0.1, VoxelWorld.SX - 0.1)
+				np.z = clampf(np.z, 0.1, VoxelWorld.SZ - 0.1)
 			p.pos = np
 		if over:
 			continue

@@ -436,6 +436,7 @@ func _think_ahead(from: Vector3i) -> void:
 			plan = _team_plan(from, kit())   # (often worked out already)
 		else:
 			plan = _own
+			plan.team = rat.team   # (an admin may have switched it since)
 			plan.avoid = _avoid
 			plan.tried = _tried
 			plan.begin(from, kit())

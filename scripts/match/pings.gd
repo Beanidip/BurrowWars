@@ -210,7 +210,7 @@ func _call_bots(rat: Rat, kind: String) -> void:
 		var best: BotBrain = null
 		var bd := 1e9
 		for b in m.bots:
-			if b.rat.team != rat.team or b.rat == rat or b.errand_t > 0.0 or b.rat.carried > 0:
+			if b.rat.team != rat.team or b.rat == rat or b.errand_t > 0.0 or b.rat.carried > 0 or m.capture.carrying(b.rat):
 				continue
 			var d := b.rat.position.distance_to(rat.position)
 			if d < bd:
@@ -226,7 +226,7 @@ func _call_bots(rat: Rat, kind: String) -> void:
 		var pd := 1e9
 		var home := MapGenerator.base_center(rat.team)
 		for b in m.bots:
-			if b.rat.team != rat.team or b.rat.carried > 0 or b.errand_t > 0.0:
+			if b.rat.team != rat.team or b.rat.carried > 0 or b.errand_t > 0.0 or m.capture.carrying(b.rat):
 				continue
 			var d := b.rat.position.distance_to(home)
 			if d < pd:

@@ -568,7 +568,7 @@ static func emote_for(event: InputEvent) -> String:
 	## jump (Space) on a keyboard, and Y on a gamepad. "" for anything else.
 	if event is InputEventKey and (event.echo or not event.pressed):
 		return ""
-	if event is InputEventMouse:
+	if event is InputEventMouse or Inputs.is_trigger_motion(event):
 		return ""
 	if event is InputEventJoypadButton:   # (Y itself, as the hint says, wherever Remap all put things: A must go on pressing the buttons)
 		return "flip" if event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_Y else ""

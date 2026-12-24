@@ -147,6 +147,7 @@ func finish() -> void:
 		if not MapGenerator.in_any_base(c, 0.5):
 			w.set_block(c, Blocks.CHEESE)
 	_cheese.clear()
+	m.mapg.wall_down(x0())
 	for r in m.rats:
 		if r.blocked():
 			r.unstick()   # (standing where a stretch of ground came back)

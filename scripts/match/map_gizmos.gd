@@ -299,6 +299,15 @@ func _register_tele(r: Dictionary) -> void:
 		m.tele_owner[b] = owner
 
 
+func wall_down(x: int) -> void:
+	## The Setup wall stood in the columns x and x + 1: the map's gizmos there
+	## are back with the ground, not broken (and run the way their lever says).
+	for r: Dictionary in recs:
+		if r["kind"] == "block" and (r["cell"] as Vector3i).x >= x and (r["cell"] as Vector3i).x <= x + 1 and _rebuild(r) == "":
+			anchors.erase(int(r["id"]))
+	_refresh()
+
+
 func is_whole(cell: Vector3i) -> bool:
 	## (authority) A gizmo of the map's own, standing as the map has it.
 	return recs.any(func(r: Dictionary) -> bool: return r["kind"] == "block" and r["cell"] == cell and _intact(r))
@@ -380,7 +389,7 @@ func _rebuild(r: Dictionary) -> String:
 			var c: Vector3i = r["cell"]
 			var id := int(r["block"])
 			var now := m.world.get_cell(c)
-			if Blocks.is_conveyor(id) and now == Blocks.rotate180(id):
+			if Blocks.is_conveyor(id) and now == Blocks.rotate180(id) and not m.gizmo_owner.has(c) and not m.placed_team.has(c):
 				m.world.set_block(c, id)   # (its lever was pulled while the Setup wall stood in its place)
 				now = id
 			if now != Blocks.AIR and now != id:

@@ -143,6 +143,8 @@ func _input(event: InputEvent) -> void:
 		return
 	var step := 0
 	var reset := false
+	if Inputs.is_trigger_motion(event):
+		return   # (its pull comes as one press)
 	var jb := event as InputEventJoypadButton
 	var key := event as InputEventKey
 	if jb != null and jb.pressed:
