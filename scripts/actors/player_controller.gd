@@ -520,9 +520,10 @@ func _spectate_event(event: InputEvent) -> void:
 		return
 	if spec.watching():
 		var step := 0
-		if event.is_action_pressed("dig") or event.is_action_pressed("pocket_next"):
+		var clicks := not event is InputEventJoypadButton   # (a controller steps with the bumpers, as the line on screen says)
+		if (clicks and event.is_action_pressed("dig")) or event.is_action_pressed("pocket_next"):
 			step = 1
-		elif event.is_action_pressed("place") or event.is_action_pressed("pocket_prev"):
+		elif (clicks and event.is_action_pressed("place")) or event.is_action_pressed("pocket_prev"):
 			step = -1
 		if step != 0:
 			var r := spec.step_target(m, rat, can_free_cam(), step)
@@ -983,6 +984,7 @@ func pick_pocket(p: int) -> void:
 	hand = ""
 	_flick(false)
 	_apply()
+	_held_it = current()   # (your own switch: a button held through it goes on with the new thing)
 	_save_layout()   # (no hand note: the "X IN HAND" label shows it)
 
 
@@ -992,6 +994,7 @@ func cycle_pocket(step: int) -> void:
 	hand = ""
 	_flick(false)
 	_apply()
+	_held_it = current()   # (your own switch: a button held through it goes on with the new thing)
 	_save_layout()
 
 
@@ -1056,6 +1059,7 @@ func flip(step: int) -> void:
 	flipped_t = Time.get_ticks_msec() / 1000.0
 	_flick(true)
 	_apply()
+	_held_it = current()
 	_save_layout()
 
 

@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"second_look",
 	"small_item_truths",
 	"world_odds_and_ends",
 	"menus_leave_things_alone", "server_small_courtesies", "chisel_refusals_are_free_online",
@@ -111,6 +112,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"second_look",
 		"small_item_truths",
 		"world_odds_and_ends",
 		"menus_leave_things_alone", "server_small_courtesies", "chisel_refusals_are_free_online",
@@ -15827,6 +15829,7 @@ func test_hold_to_repeat() -> void:
 	var placed := 0
 	var was_pad := Inputs.using_pad
 	Inputs.using_pad = true
+	ctl._hold_repeat(1.0 / 60.0)   # (a frame with nothing held, as there always is before a press)
 	Input.action_press("place")
 	for i in 120:
 		var cell := ARENA + Vector3i(2, -1 + placed, 0)
@@ -25871,6 +25874,7 @@ func test_remap_with_an_unset_key() -> void:
 	if int(saved["item_next"]) >= 0:
 		Config.set_key("item_next", saved["item_next"])
 	Inputs._bind_keys()
+	Config.save()
 	check(Inputs.key_of("gizmo_paths") == KEY_R and Inputs.key_of("jump") == KEY_SPACE, "back as they were")
 
 
@@ -26192,4 +26196,42 @@ func test_small_item_truths() -> void:
 	j[1].on_events({"fx": [["pinwheel_spin", Vector3(ARENA), [ARENA, -1]]]})
 	check(bool(j[0].world.wheel_flip.get(ARENA, false)), "joined: a Pinwheel's next visitor goes the other way")
 	end(j[0])
+	end(m)
+
+
+func test_second_look() -> void:
+	## What a critic found in the night's own fixes.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	r.mats["dirt"] = 9
+	r.mats["stone"] = 9
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	ctl._auto_fill()
+	ctl.pick_pocket(2)
+	ctl._held_it = ctl.current()
+	var was := ctl.current()
+	ctl.flip(1)
+	check(ctl.current() != was and ctl._held_it == ctl.current(), "flipped while placing: goes on with the new block")
+	ctl.free()
+	# an admin's switch leaves the lines behind
+	var line := m.zip.add_fixed(ARENA + Vector3i(0, 2, 0), ARENA + Vector3i(0, 1, 0), ARENA + Vector3i(5, 2, 0), ARENA + Vector3i(5, 1, 0), 0, r.id)
+	AdminTools.switch_team(m, r)
+	check(not m._take_back(r, line.a_cell, Blocks.ZIP_ANCHOR) and m.zip.lines_of(r.id) == 0, "moved to Red: Blue's clothesline isn't yours any more")
+	# paying for an ability right after a correction
+	var ns := NetServer.new()
+	ns.m = m
+	r.net_peer = 9
+	for kicked: bool in [false, true]:
+		if kicked:
+			ns._kicked[9] = true
+		r.net_pre = Match.net_state(r)
+		r.stamina -= 10.0
+		ns._spent(r)
+		check((Match.net_state(r) == r.net_pre) != kicked, "%s: %s" % ["just corrected" if kicked else "nothing on its way", "tell them the new stamina too" if kicked else "their game pays by itself"])
+	r.net_peer = 0
+	ns.free()
 	end(m)

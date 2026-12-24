@@ -800,7 +800,7 @@ func _keep_record() -> void:
 	if not m.over or m.lobby or m.free_mode or bool(settings.get("tutorial", false)) or d.is_empty():
 		return
 	if String(d["who"]) == player.display_name and int(d["team"]) == player.team and Career.keep_best_run(d):
-		m.record_note = "Your best delivery ever: it's pinned to the title screen."
+		m.record_note = "Your best delivery ever: it's pinned to the title screen." if bool(Config.get_value("title_record")) else "Your best delivery ever!"
 
 
 func _free_warm_left() -> void:

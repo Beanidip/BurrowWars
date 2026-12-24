@@ -93,7 +93,7 @@ func _video(headed: bool) -> void:
 	_check("Show gizmo paths", "gizmo_paths", "Rainbow chalk showing where springs, belts, cannons and fans send things (R; controller: hold Back).")
 	_into = _card("Little touches")
 	# (menus: the ants)
-	_check("Desk ants", "desk_ants", "Ants steal crumbs beside the menus. Try to catch one.")
+	_check("Desk ants", "desk_ants", "Ants steal crumbs beside the menus. Try to catch one (not on Potato or with Reduced motion).")
 	# (matches: the pencil tallies)
 	_check("Tally marks", "ink_tallies", "A pencil stroke on every gizmo that helped bring a cheese home (not on Potato).")
 	# (title screen: your record)
@@ -524,7 +524,7 @@ func _seq_show(note: String) -> void:
 	_seq_title.text = "REMAP ALL %s   -   %d of %d" % ["CONTROLLER BUTTONS" if _seq_pad else "KEYS", _seq_i + 1, _seq.size()]
 	_seq_text.text = "%s\nnow on:  %s" % [label, now]
 	var how := "Press the new button or trigger.  Hold any button %d s to exit." % int(HOLD_TO_EXIT) if _seq_pad \
-		else "Press the new key.  Skip keeps this one; Exit (or Esc) stops here (what you've mapped stays)."
+		else "Press the new key.  Skip keeps this one; Exit%s stops here (what you've mapped stays)." % ("" if action == "pause" else " (or Esc)")
 	_seq_note.text = (note + "\n" if note != "" else "") + how
 	var b: Button = (_pad_buttons if _seq_pad else _key_buttons).get(action)
 	if b != null:

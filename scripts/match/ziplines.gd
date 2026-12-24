@@ -202,6 +202,14 @@ func lines_of(rat_id: int) -> int:
 	return n
 
 
+func disown(rat: Rat) -> void:
+	## This rat changes team: its lines stay with the old one.
+	_cancel_id(rat.id)
+	for line: Line in lines.values():
+		if line.owner == rat.id:
+			line.owner = -1
+
+
 func cancel(rat: Rat) -> void:
 	## Take a lone Start Anchor back (nothing was spent on it yet).
 	if m.remote != null:

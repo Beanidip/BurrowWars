@@ -33,6 +33,7 @@ var _toasts: Array = []
 var _won := -1
 var _frame := 0
 var _last_input: Dictionary = {}   # peer id -> msec of the last accepted input
+var _kicked: Dictionary = {}         # peer id -> true: put back since its last private packet
 var _was_held: Dictionary = {}       # peer id -> true: carried (Grapple Gloves) at the last tick
 var _dirty_private: Dictionary = {}
 const SLOW_REPEAT := 20            # snapshots a changed slow list is repeated in (1 s)
@@ -192,6 +193,7 @@ func on_peer_left(id: int) -> void:
 		_load_left = LOAD_WAIT
 	_last_input.erase(id)
 	ac.forget(id)
+	_kicked.erase(id)
 	for k: String in CLIENT_FX:
 		_fx_t.erase("%d:%s" % [id, k])
 	if seat == null or not is_instance_valid(seat):
@@ -321,6 +323,7 @@ func on_aim(id: int, yaw: float, pitch: float) -> void:
 
 func _send_kick(id: int, rat: Rat) -> void:
 	rat.net_kick += 1
+	_kicked[id] = true
 	if _was_held.erase(id):
 		_dirty_private[id] = true   # (thrown or dropped: that nobody holds them goes out with it)
 	rat.net_pre = Match.net_state(rat)
@@ -559,7 +562,7 @@ func _spent(rat: Rat) -> void:
 	## reason to put them back where we last saw them. Their game takes the
 	## same off its own bar (NetClient.on_private).
 	var paid := rat.net_pre.duplicate()
-	if paid.size() == 7:
+	if paid.size() == 7 and not _kicked.has(rat.net_peer):   # (one on its way says "paid already" to their game: then this has to be told too)
 		paid[5] = rat.stamina
 		if paid == Match.net_state(rat):
 			rat.net_pre = paid
@@ -626,6 +629,7 @@ func _send_tick() -> void:
 		for id: int in seats:
 			if (_frame % PRIVATE_EVERY == 0 or _dirty_private.has(id)) and peers.has(id) and Net.is_open(id):
 				Net._s_private.rpc_id(id, _private(seats[id]))
+				_kicked.erase(id)
 		_dirty_private.clear()
 	else:
 		_clear_events()

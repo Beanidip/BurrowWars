@@ -56,6 +56,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] world: cheese under a Moon Cheese pad grew back; a chalk ghost over a gizmo already put back; the last map's holes after F9; a highway plank left in mid-air
   - [x] my own slip, caught in review the same hour: machines' route finding overwrote gadgets inside gates (6e91635, fixed next commit but one)
   - [x] items: traps over a road never sprang; leftover jetpack bursts; joined players got no word from glue; Bubble Shoes dead with endless scrap
+  - [x] re-read the whole night's diff as a critic, twice: nothing severe, 9 small fixes
 - [ ] Final full gate
 
 ## Gates

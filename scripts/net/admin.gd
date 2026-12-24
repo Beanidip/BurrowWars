@@ -203,6 +203,7 @@ static func switch_team(m: Match, r: Rat) -> String:
 	if r.carried > 0:
 		m.drop_carried(r, r.carried, 0.0)
 	m.disown_pads(r)
+	m.zip.disown(r)
 	r.team = 1 - r.team
 	if Net.hellos.has(r.net_peer):
 		Net.hellos[r.net_peer]["team"] = r.team   # (still so next round)
