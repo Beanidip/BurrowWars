@@ -55,7 +55,6 @@ const FAST: Array[String] = [
 	"setup_wall_folds",
 		"ink_tallies",
 	"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions",
-		"title_record",
 ]
 
 var _fails := 0
@@ -97,8 +96,7 @@ func _ready() -> void:
 		"pocket_flick",
 		"setup_wall_folds",
 		"ink_tallies",
-		"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions",
-		"title_record", "saved_arena_gizmos",
+		"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions", "saved_arena_gizmos",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -22597,50 +22595,6 @@ func test_saved_map_versions() -> void:
 	check(race.map_note.begins_with(VoxelWorld.MAP_TOO_NEW) and not race.world.cheese_cells.is_empty(), "a match on one gets a map made for it, and a note (%s)" % race.map_note)
 	end(race)
 	DirAccess.remove_absolute(path)
-
-
-func test_title_record() -> void:
-	## Your best Cheese Express run is kept with its route and pinned to the
-	## title screen: only yours, only a better one, only on the home page.
-	Career.reset_for_tests("user://test_record.cfg")
-	var run_of := func(scrap: int, gizmos: int) -> Dictionary:
-		return {"team": 0, "scrap": scrap, "gizmos": gizmos, "dist": 48, "who": "Me", "kind": "cheese", "path": PackedVector2Array([Vector2(90, 90), Vector2(60, 70), Vector2(12, 12)])}
-	var menu := MainMenu.new()
-	add_child(menu)
-	check(menu._record == null, "no record, no card")
-	check(Career.keep_best_run(run_of.call(18, 4)) and not Career.keep_best_run(run_of.call(12, 9)) and not Career.keep_best_run(run_of.call(18, 4)), "only a better run replaces it")
-	Career._cfg = null   # (read back from the file)
-	check(int(Career.best_run()["scrap"]) == 18 and (Career.best_run()["path"] as PackedVector2Array).size() == 3, "it survives a restart")
-	menu._show_home()
-	var text := ""
-	for l: Label in menu._record.find_children("*", "Label", true, false):
-		text += l.text + " | "
-	check(text.contains("YOUR RECORD") and text.contains("48 m, 4 gizmos") and text.contains("+18 scrap"), "the card says it (%s)" % text)
-	menu._show_settings("video")
-	check(menu._record == null, "only on the home page")
-	Config.set_value("title_record", false)
-	menu._show_home()
-	check(menu._record == null, "off with its setting")
-	Config.set_value("title_record", true)
-	remove_child(menu)
-	menu.free()
-	# a match: yours counts, a bot's doesn't
-	for mine in [false, true]:
-		var m := new_match()
-		var s := GameSession.new()
-		s.m = m
-		s.player = m.spawn_rat(0, "digger", false)
-		s.player.display_name = "Me"
-		m.best_delivery = run_of.call(40, 6)
-		m.best_delivery["who"] = "Me" if mine else "Brie"
-		m.over = true
-		s._keep_record()
-		check((int(Career.best_run()["scrap"]) == 40) == mine and (m.record_note != "") == mine, "%s delivery" % ("your own" if mine else "a bot's"))
-		s.player = null
-		s.m = null
-		s.free()
-		end(m)
-	Career.reset_for_tests("user://test_career.cfg")
 
 
 func test_saved_arena_gizmos() -> void:

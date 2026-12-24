@@ -93,7 +93,6 @@ const CUSTOM_TABS := ["hats", "stocks", "emotes"]
 const CUSTOM_TAB_NAMES := {"hats": "HATS", "stocks": "PAPER STOCKS", "emotes": "EMOTES"}
 
 
-var _record: Control             # your record, pinned to the home page
 var board: PanelContainer   # the kraft pinboard every page sits on
 
 
@@ -140,9 +139,6 @@ func _ready() -> void:
 
 func _clear() -> void:
 	_back = Callable()
-	if _record != null and is_instance_valid(_record):
-		_record.queue_free()   # (the home page's card)
-	_record = null
 	_page.add_theme_constant_override("separation", 10)
 	_page.alignment = BoxContainer.ALIGNMENT_CENTER
 	for c in _page.get_children():
@@ -213,48 +209,8 @@ static func flagged(b: Button, color: String, right := false) -> Button:
 	return b
 
 
-func _pin_record() -> void:
-	## Your best delivery ever, on a card pinned beside the home page's buttons.
-	var d := Career.best_run()
-	if d.is_empty() or not bool(Config.get_value("title_record")):
-		return
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiKit.paper("card", 10, 8))
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(v)
-	var gap := Control.new()   # (the tape's own room, off the words)
-	gap.custom_minimum_size = Vector2(0, 5)
-	v.add_child(gap)
-	var sketch := DeliverySketch.new()
-	sketch.custom_minimum_size = Vector2(196, 150)
-	sketch.path = d["path"]
-	sketch.team = int(d["team"])
-	for l: Label in [UiKit.heading("YOUR RECORD", 16, UiKit.STAMP.darkened(0.2)), null, UiKit.label("%d m, %d gizmo%s" % [int(d["dist"]), int(d["gizmos"]), "" if int(d["gizmos"]) == 1 else "s"], 15, UiKit.INK),
-			UiKit.label("+%d scrap" % int(d["scrap"]), 15, UiKit.INK)]:
-		if l == null:
-			v.add_child(sketch)
-			continue
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(l)
-	UiKit.tape(card, Vector2(0.5, 0.0), Vector2(70, 22), -5.0)
-	card.set_anchors_preset(Control.PRESET_CENTER)   # (as the board is: its right-hand side)
-	card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	card.offset_left = 256
-	card.offset_right = 476
-	card.offset_top = 130
-	card.offset_bottom = 130
-	card.pivot_offset = Vector2(110, 110)
-	card.rotation_degrees = 3.0
-	add_child(card)
-	_record = card
-
-
 func _show_home() -> void:
 	_clear()
-	_pin_record()
 	_header("Bunker, Build, Bonk! Bring Home The Golden Cheese!")
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

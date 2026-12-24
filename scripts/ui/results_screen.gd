@@ -267,8 +267,6 @@ func extra_line() -> String:
 		bits.append("Unlocked: " + ", ".join(m.unlocked) + " (Customize Rat)")
 	if m.starter_note != "":
 		bits.append(m.starter_note)
-	if m.record_note != "":
-		bits.append(m.record_note)
 	return "   ".join(bits)
 
 

@@ -158,7 +158,6 @@ var express_scrap: Array[int] = [0, 0]   # Cheese Express bonus scrap each team 
 ## The match's best Cheese Express delivery (most bonus scrap), for the Results
 ## card: {team, scrap, gizmos, dist, who, kind, path (x/z points)}. Sent with the ending.
 var best_delivery: Dictionary = {}
-var record_note := ""             # (Results) it beat your record on the title screen
 var trap_placer: Dictionary = {}     # Vector3i -> rat id that placed the trap there (who gets the credit)
 var stash_hits: Dictionary = {}      # Vector3i -> TNT blasts a team stash has taken
 var bubbles: Dictionary = {}         # Vector3i -> seconds before that Bubble Shoes bubble pops

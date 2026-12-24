@@ -97,7 +97,6 @@ func _video(headed: bool) -> void:
 	# (matches: the pencil tallies)
 	_check("Tally marks", "ink_tallies", "A pencil stroke on every gizmo that helped bring a cheese home (not on Potato).")
 	# (title screen: your record)
-	_check("Record on the title screen", "title_record", "Your best Cheese Express run, sketched on a card.")
 	_into = null
 	_troubleshooting(headed)
 
