@@ -197,7 +197,7 @@ func from_save(raw: Variant) -> void:
 				if String(r.get("style", "")) != "":
 					styles[int(r["owner"])] = String(r["style"])
 			"lever":
-				r["flipped"] = r.get("flipped") == true
+				r["flipped"] = is_same(r.get("flipped"), true)
 				r["cd"] = 0.0
 		if was is Dictionary and (was as Dictionary).get(i) is float and not _intact(r):
 			anchors[i] = float((was as Dictionary)[i])

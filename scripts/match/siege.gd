@@ -704,6 +704,10 @@ func to_save() -> Array:
 	return out
 
 
+static func _angle(v: Variant, instead: float) -> float:
+	return v if v is float and is_finite(v) else instead
+
+
 func from_save(list: Variant) -> void:
 	## Rebuilds machine records after a map load; ignores anything malformed
 	## or not backed by a matching machine block in the grid.
@@ -722,13 +726,13 @@ func from_save(list: Variant) -> void:
 			mc.uid = m.take_uid()
 			mc.kind = int(e["kind"])
 			mc.cell = cell
-			mc.neutral = e.get("neutral") == true   # (the map's own machine: anyone's until somebody takes it)
-			mc.bolted = e.get("bolted") == true
-			mc.team = clampi(int(e.get("team", 0)), -1 if mc.neutral else 0, 1)
-			mc.owner = int(e.get("owner", -1))
-			mc.yaw = float(e.get("yaw", 0.0))
-			mc.pitch = float(e.get("pitch", 0.35))
-			var under := int(e.get("under", Blocks.AIR))   # (a highway it was parked on; older saves: air)
+			mc.neutral = is_same(e.get("neutral"), true)   # (the map's own machine: anyone's until somebody takes it)
+			mc.bolted = is_same(e.get("bolted"), true)
+			mc.team = clampi(NetServer.whole(e.get("team"), 0), -1 if mc.neutral else 0, 1)
+			mc.owner = NetServer.whole(e.get("owner"), -1)
+			mc.yaw = _angle(e.get("yaw"), 0.0)
+			mc.pitch = _angle(e.get("pitch"), 0.35)
+			var under := NetServer.whole(e.get("under"), Blocks.AIR)   # (a highway it was parked on; older saves: air)
 			mc.under = under if under == Blocks.HIGHWAY else Blocks.AIR
 			machines[cell] = mc
 	# a machine block without a record would be an unusable ghost: remove it

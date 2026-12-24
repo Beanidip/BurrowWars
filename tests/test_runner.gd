@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"odd_map_files_load",
 	"server_shrugs_off_junk",
 	"bell_dings_in_free_build",
 	"body_test_shortcut",
@@ -89,6 +90,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"odd_map_files_load",
 		"server_shrugs_off_junk",
 		"bell_dings_in_free_build",
 		"body_test_shortcut",
@@ -23343,3 +23345,57 @@ func test_server_shrugs_off_junk() -> void:
 		check(r.position.is_finite() and r.vel.is_finite() and is_finite(r.yaw) and is_finite(r.stamina), "%s: the rat is still somewhere (%s, %s, yaw %s)" % [mode, r.position, r.vel, r.yaw])
 		ns.free()
 		end(m)
+
+
+func test_odd_map_files_load() -> void:
+	## A hand-made or half-broken map file: the odd bits are skipped, the rest
+	## loads, and the match plays on.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var junk: Array = [null, true, -1, 7, 1 << 40, NAN, INF, -1.0e30, "", "bogus", [], [1, "a", []], {}, {"cell": 4}, Vector3(NAN, 0, 0), Vector3i(-1, 5, 2147483647), Vector3i.ZERO, PackedInt32Array([1, 2, 3, -5]), PackedByteArray([1])]
+	var m := new_match({"mode": "free", "arena": "starter_island"})
+	var r := m.spawn_rat(0, "maestro", false)
+	flat_arena(m, ARENA)
+	var floor_at := ARENA + Vector3i(2, 0, 2)
+	for i in 3:
+		m.world.set_block(floor_at + Vector3i(i * 2, 0, 0), Blocks.CANNON)
+		m.siege.register(floor_at + Vector3i(i * 2, 0, 0), Blocks.CANNON, r)
+		m.world.set_block(floor_at + Vector3i(i * 2, 0, 3), Blocks.SPRING)
+		m.gizmo_owner[floor_at + Vector3i(i * 2, 0, 3)] = r.id
+	m.reinforced[floor_at + Vector3i(0, 0, 3)] = 0
+	var a := floor_at + Vector3i(0, 0, 4)
+	var b := floor_at + Vector3i(4, 0, 4)
+	m.world.set_block(a, Blocks.TELE_IN_BLUE)
+	m.world.set_block(b, Blocks.TELE_OUT_BLUE)
+	m.tele_in[r.id] = a
+	m.tele_out[r.id] = b
+	m.world.jam[a - Vector3i(0, 1, 0)] = m.time + 5.0
+	var good := MapExtra.pack(m)
+	var blocks := m.world.data.duplicate()
+	var spoil: Array[Callable] = [Callable()]
+	spoil[0] = func(v: Variant) -> Variant:
+		if rng.randf() < 0.06:
+			return junk[rng.randi() % junk.size()]
+		if v is Dictionary:
+			var d := {}
+			for k: Variant in v:
+				d[k] = spoil[0].call(v[k])
+			return d
+		if v is Array:
+			return (v as Array).map(func(e: Variant) -> Variant: return spoil[0].call(e))
+		return v
+	for i in 60:
+		var odd: Variant = spoil[0].call(good) if i % 10 != 9 else {"machines": junk, "teleporters": junk, "lines": junk, "marks": {"trap_owner": junk}, "jam": junk, "mapg": junk}
+		if not (odd is Dictionary):
+			continue
+		m.world.loaded_extra = odd
+		m.siege.from_save(m.world.loaded_extra.get("machines", []))
+		m.index_world()
+		run(m, 0.05)
+	m.world.data = blocks
+	m.world.loaded_extra = good
+	m.siege.from_save(good["machines"])
+	m.index_world()
+	check(m.siege.machines.size() == 3 and m.tele_in.size() == 1 and m.world.jam.size() == 1 and m.gizmo_owner.size() == 3,
+		"and the good one still loads whole after all that (%d machines, %d pads, %d jam, %d owners)" % [m.siege.machines.size(), m.tele_in.size(), m.world.jam.size(), m.gizmo_owner.size()])
+	end(m)
