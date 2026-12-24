@@ -4,7 +4,7 @@
 name: fast-check
 on:
   push:
-    branches: [main, a1-sauce, a2-sauce, a1-mobile]
+    branches: [main, a1-sauce, a2-sauce, a3-sauce, overnight, a1-mobile]
   pull_request:
 permissions:
   contents: read
