@@ -74,6 +74,7 @@ var want_plan := false
 var plan_cd := 0.0
 var _prog_t := 0.0
 var _prog_pos := Vector3.ZERO
+var _dug_at := -9.0          # match time of the last dig swing (hard ground takes its time: that isn't being stuck)
 var _dug := false                 # dug something since the last progress check (that's progress too)
 var path_kinds: Array[String] = []   # how each cell of the route is reached ("" walking; spring, lay_spring, glide, tele)
 var pref_gear := "jetpack"        # the gear it saves up for: half the bots fly a jetpack, half a Paper Airplane
@@ -839,8 +840,8 @@ func _tinker() -> bool:
 		return false
 	var centre := Vector3(s.cell) + Vector3(0.5, 0.5, 0.5)
 	var to := centre - rat.eye()
-	if to.length() > 2.6 or not m.world.line_of_sight(rat.eye(), centre):
-		return false
+	if to.length() > 2.6 or mm._sentry_in_front(rat, to.normalized()) != s:
+		return false   # (out of reach or sight, or another one is nearer: the wrench would go to that)
 	_face(to)
 	if float(mm.tool_cd.get(rat.id, 0.0)) <= 0.0 and rat.stun <= 0.0:
 		mm.use_wrench(rat, to.normalized(), true)
@@ -892,6 +893,7 @@ func _navigate() -> void:
 				_face(to_cheese)
 				if m.try_dig(rat, target_cell):
 					_dug = true
+					_dug_at = m.time
 				return
 	var ax := absf(d.x)
 	var az := absf(d.z)
@@ -1322,6 +1324,7 @@ func _dig(c: Vector3i) -> void:
 	_face(Vector3(c) + Vector3(0.5, 0.5, 0.5) - rat.eye())
 	if m.try_dig(rat, c):
 		_dug = true
+		_dug_at = m.time
 
 
 func _may_fill(c: Vector3i) -> bool:
@@ -1348,7 +1351,7 @@ func _random_detour() -> void:
 
 func _track_stuck(dt: float) -> void:
 	surface_t = maxf(0.0, surface_t - dt)
-	if (m.capture.carrying(rat) and m.in_base(rat)) or (errand_t > 0.0 and mode == "defend" and rat.position.distance_to(target) < 1.5):
+	if (m.capture.carrying(rat) and m.in_base(rat)) or ((errand_t > 0.0 or m.capture.on) and mode == "defend" and rat.position.distance_to(target) < 1.5) or m.time - _dug_at < 1.5:
 		stuck_t = 0.0   # (home with their wheel, waiting for ours; or beside whoever it escorts)
 		stuck_count = 0
 		return
@@ -1400,7 +1403,7 @@ func _plan() -> void:
 		planner.glide_ratio = _glide_ratio()
 		planner.carrying = rat.carried > 0
 		planner.heavy = m.capture.carrying(rat)
-		planner.spring_rise = Config.BOT_SPRING_RISE
+		planner.spring_rise = _spring_rise()
 		planner.begin(rat.feet_cell(), _goal_zone())
 		path_mode = mode
 	var share: Array = m.get_meta("bot_plan_share", [-1.0, 0])
@@ -1600,12 +1603,18 @@ func _glide_ratio() -> float:
 	return Config.GLIDER_SPEED / maxf(0.1, rat.glide_sink()) * 0.8
 
 
+func _spring_rise() -> int:
+	return floori(Config.BOT_SPRING_RISE * minf(1.0, float(m.rulez["spring_power"]) / maxf(float(m.rulez["gravity"]), 0.05)))
+
+
 func _wings(dt: float) -> void:
 	## The Paper Airplane opens only for a glide it means to take, and folds
 	## once it has landed (open, every hop would turn into a glide).
 	if rat.gear != "glider":
 		_glide_t = 0.0
 		return
+	if rat.on_ladder or rat.in_water:
+		_glide_t = 0.0
 	if _glide_t > 0.0 and rat.on_floor:
 		_glide_t = maxf(0.0, _glide_t - dt)
 	var want := _glide_t > 0.0
@@ -1682,9 +1691,9 @@ func _spring_up(c: Vector3i, dir: Vector3i) -> bool:
 	if int(rat.gadgets.get("spring", 0)) <= 0 or not rat.on_floor:
 		return false
 	var h := 0
-	while h < Config.BOT_SPRING_RISE + 1 and _solid(c + dir + UP * (h + 1)):
+	while h < _spring_rise() + 1 and _solid(c + dir + UP * (h + 1)):
 		h += 1
-	if h > Config.BOT_SPRING_RISE:
+	if h > _spring_rise():
 		return false   # (too tall for one bounce)
 	if m.try_place_gadget(rat, c + DOWN, "spring", Vector3(dir), -1.0, true) != "":
 		return false

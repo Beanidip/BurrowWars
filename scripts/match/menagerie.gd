@@ -162,6 +162,8 @@ class NavField:
 	func standable(x: int, y: int, z: int) -> bool:
 		if x < 0 or z < 0 or y < 1 or x >= VoxelWorld.SX or z >= VoxelWorld.SZ or y >= VoxelWorld.SY - 1:
 			return false
+		if not w.gates.is_empty() and w.gates.has(Vector3i(x, y, z)):
+			return false   # (a gate with a gadget in it)
 		var here := w.get_block(x, y, z)
 		return not MenagerieSystem.solid_to_autos(here) and not Blocks.is_pit(here) and MenagerieSystem.looks_like_floor(w.get_block(x, y - 1, z))
 
@@ -190,6 +192,8 @@ class NavField:
 			building = true
 		# (hot loop: straight into the voxel array through a solidity table)
 		var data := w.data
+		for c: Vector3i in w.gates:   # (a gate with a gadget in it is still a gate: seen as one in this copy)
+			data[idx(c.x, c.y, c.z)] = Blocks.GATE_BLUE
 		var lut := MenagerieSystem.solid_lut()
 		var sx := VoxelWorld.SX
 		var sz := VoxelWorld.SZ
@@ -298,7 +302,8 @@ class NavField:
 		return from
 
 	func _clear(x: int, y: int, z: int) -> bool:
-		return y >= 0 and y < VoxelWorld.SY and not MenagerieSystem.solid_to_autos(w.get_block(x, y, z))
+		return y >= 0 and y < VoxelWorld.SY and not MenagerieSystem.solid_to_autos(w.get_block(x, y, z)) \
+			and (w.gates.is_empty() or not w.gates.has(Vector3i(x, y, z)))
 
 	func can_move(from: Vector3i, to: Vector3i) -> bool:
 		## A step to the next column: up one needs headroom to jump; down
@@ -1604,7 +1609,7 @@ func _staple(a: Automaton, dir: Vector3, dt: float) -> bool:
 	for dy in [0.3, 1.2]:
 		var c := Vector3i((a.position + dir * (a.body_r + 0.6) + Vector3(0, dy, 0)).floor())
 		var id := m.world.get_cell(c)
-		if sentries.has(c) or Blocks.is_gate(id) or Blocks.is_team_block(id) \
+		if sentries.has(c) or m.world.gate_at(c) >= 0 or Blocks.is_team_block(id) \
 				or (Blocks.SOLID[id] == 1 and int(Blocks.HITS[id]) > 0 and id != Blocks.SPAWNER):
 			wall = true
 	if not wall:
@@ -2102,7 +2107,7 @@ func _step_rats(dt: float) -> void:
 			recent_hits[r.id] = hs
 			r.mm_hits = hs.size()
 		tool_cd[r.id] = maxf(0.0, float(tool_cd.get(r.id, 0.0)) - dt)
-		if r.is_bot and float(tool_cd[r.id]) <= 0.0:
+		if r.is_bot and not m.bots_held() and float(tool_cd[r.id]) <= 0.0:
 			_bot_fight(r)
 		# a dash or a double jump shakes the Clampers off
 		if r.mites > 0 and (r.dash_t > 0.0 or r.double_jumped):

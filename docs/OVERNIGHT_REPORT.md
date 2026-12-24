@@ -50,6 +50,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] world: printers on the middle line died at GO; a dug stripe; the server could stall as the wall fell; anti-cheat struck a hang in mid-air; late Flash Freeze without warning; saved puddles crept
   - [x] seen and heard: far alarms were silent; cracks on the wrong blocks after F9; one Jammed! pin at a time; the wheel slid without rolling online
   - [x] rules: machines walked through a gate holding a ladder; dazed rats could build; gloves reached through walls; a teammate's dig lost your clothesline; colony scrap didn't pay for cannon shots
+  - [x] bots again: stuck on ladders, on the wrong sentry, on hard ground; left the Moon Cheese pad at the warning; "Pause the bots" didn't stop them in the Menagerie
 - [ ] Final full gate
 
 ## Gates
@@ -72,6 +73,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | b0cadb8 | fast | pass, 327 s |
 | 5c8a86b | fast | pass, 294 s |
 | f9ab6fe | fast | pass, 293 s |
+| f9dcf5e | fast | pass |
 | 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
 
 ## Numbers

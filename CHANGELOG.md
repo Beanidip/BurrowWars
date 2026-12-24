@@ -97,6 +97,8 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - Dazed rats can't build. The Grapple Gloves don't reach through walls.
 - A teammate who digs up your clothesline gets it, instead of losing it.
 - New gear is ready at once, even bought with your paws full. One trip home per squish.
+- **Bots** no longer hang on a ladder after a glide, wrench a finished sentry for ever, give up on hard
+  ground, build towers beside a resting wheel carrier, or leave the pad just as Moon Cheese falls.
 - **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with
   paths on. Bots look for scrap 13x quicker.
 - A falling rat's shadow doesn't hang in the air. Gloves on puts the Wrench away. Gizmos show their

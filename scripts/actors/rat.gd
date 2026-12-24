@@ -167,6 +167,7 @@ static var carry_ease := 1.0         # Mechanical Menagerie: the carrying slowdo
 var mm_grace := 0.0                 # Mechanical Menagerie: seconds of respawn protection left
 var landed_hard := false          # this step hit the ground after a long fall
 var bubbles_on := false            # Bubble Shoes switched on (R)
+var pool_scrap := 0                # the colony's shared scrap, which pays when your pocket can't (Menagerie)
 var wants_bubble := false          # this step stepped off an edge: blow a bubble at bubble_cell
 var bubble_cell := Vector3i.ZERO
 var free_build := false            # Free Build: gear costs nothing
@@ -769,14 +770,14 @@ func _bubble_check(was_on_floor: bool, y_before: float, dt: float) -> void:
 	if cell == _bubble_last and not holding:
 		return            # we asked for this one and it never came (refused): fall after all
 	if cell != _bubble_last:
-		if not free_build and scrap < Config.BUBBLE_COST:
+		if not free_build and scrap + pool_scrap < Config.BUBBLE_COST:
 			return        # out of scrap: an ordinary step off the edge, and down we go
 		wants_bubble = true
 		bubble_cell = cell
 		_bubble_last = cell
 		_bubble_hold = 0.3
 		if net_local and not free_build:
-			scrap -= Config.BUBBLE_COST   # online: count it now; the server's tally follows
+			scrap = maxi(0, scrap - Config.BUBBLE_COST)   # online: count it now; the server's tally follows
 	_bubble_y = level
 	position.y = level
 	vel.y = 0.0

@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"machines_plan_round_a_ladder_gate", "bubble_shoes_use_the_pool", "bots_small_ruts",
 	"cracks_follow_the_block", "far_sounds_carry", "jam_pins_for_each_place", "gate_with_a_gadget_stops_machines", "dazed_paws_do_nothing", "teammates_save_your_clothesline", "gloves_need_a_clear_reach", "colony_scrap_pays_for_shots", "one_trip_home_is_enough", "remap_with_an_unset_key",
 	"results_ignore_a_leftover_press", "old_key_choices_win_over_new_defaults", "remap_all_keys_ends_on_escape", "a_hang_in_mid_air_is_no_cheat", "big_changes_dont_choke_the_anti_cheat", "setup_wall_gives_back_what_was_in_it", "flash_freeze_switched_on_late_still_warns", "puddles_stay_put_after_a_save", "dead_gizmo_path_doesnt_hold_up_the_rest",
 	"gizmo_paths_stay_complete", "still_clotheslines_are_not_redrawn", "flat_plot_has_no_bases", "printers_of_a_rat_that_left", "crystal_is_not_chiselled_on", "leaving_while_loading_frees_the_warm_up", "results_pictures_are_let_go", "hits_text_is_true", "no_early_night_in_the_setup_phase",
@@ -107,6 +108,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"machines_plan_round_a_ladder_gate", "bubble_shoes_use_the_pool", "bots_small_ruts",
 		"cracks_follow_the_block", "far_sounds_carry", "jam_pins_for_each_place", "gate_with_a_gadget_stops_machines", "dazed_paws_do_nothing", "teammates_save_your_clothesline", "gloves_need_a_clear_reach", "colony_scrap_pays_for_shots", "one_trip_home_is_enough", "remap_with_an_unset_key",
 		"results_ignore_a_leftover_press", "old_key_choices_win_over_new_defaults", "remap_all_keys_ends_on_escape", "a_hang_in_mid_air_is_no_cheat", "big_changes_dont_choke_the_anti_cheat", "setup_wall_gives_back_what_was_in_it", "flash_freeze_switched_on_late_still_warns", "puddles_stay_put_after_a_save", "dead_gizmo_path_doesnt_hold_up_the_rest",
 		"gizmo_paths_stay_complete", "still_clotheslines_are_not_redrawn", "flat_plot_has_no_bases", "printers_of_a_rat_that_left", "crystal_is_not_chiselled_on", "leaving_while_loading_frees_the_warm_up", "results_pictures_are_let_go", "hits_text_is_true", "no_early_night_in_the_setup_phase",
@@ -25864,3 +25866,112 @@ func test_remap_with_an_unset_key() -> void:
 		Config.set_key("item_next", saved["item_next"])
 	Inputs._bind_keys()
 	check(Inputs.key_of("gizmo_paths") == KEY_R and Inputs.key_of("jump") == KEY_SPACE, "back as they were")
+
+
+func test_machines_plan_round_a_ladder_gate() -> void:
+	## A gate holding a ladder is a wall in the machines' maps too, and the
+	## Staplejaw knows to bite it.
+	var m := mm_match()
+	flat_arena(m, ARENA, 8)
+	var c := ARENA + Vector3i(3, 0, 0)
+	for dz in range(-8, 9):
+		for y in 3:
+			m.world.set_block(ARENA + Vector3i(3, y, dz), Blocks.OBSIDIAN if dz != 6 else Blocks.AIR)
+	m.world.set_block(c, Blocks.LADDER)
+	m.world.set_gate_layer(c, 0)
+	m.world.set_block(c + Vector3i.UP, Blocks.LADDER)
+	m.world.set_gate_layer(c + Vector3i.UP, 0)
+	var f := MenagerieSystem.NavField.new(m.world)
+	f.goals.assign([ARENA + Vector3i(6, 0, 0)])
+	for i in 4000:
+		f.step(DT)
+		if f.ready:
+			break
+	check(f.ready and not f.standable(c.x, c.y, c.z) and f.at(c) < 0, "the gate is a wall in the field")
+	check(f.at(ARENA + Vector3i(2, 0, 0)) > 12, "the way leads round through the gap (%d steps)" % f.at(ARENA + Vector3i(2, 0, 0)))
+	var a := m.menagerie.spawn("staplejaw", ARENA, true)
+	a.position = Vector3(c) + Vector3(0.5 - a.body_r - 0.4, 0, 0.5)
+	a.stuck_t = 1.0
+	a.skill_cd = 0.0
+	check(m.menagerie._staple(a, Vector3.RIGHT, DT) and a.bite_t > 0.0, "a Staplejaw winds up for a bite")
+	end(m)
+
+
+func test_bubble_shoes_use_the_pool() -> void:
+	var m := mm_match()
+	flat_arena(m, ARENA, 8)
+	for dx in range(1, 9):
+		for dy in range(1, 5):
+			m.world.set_block(ARENA + Vector3i(dx, -dy, 0), Blocks.AIR)
+	var r := m.spawn_rat(0, "digger", false)
+	r.position = Vector3(ARENA) + Vector3(0.5, 0.0, 0.5)
+	r.gear = "bubbles"
+	r.bubbles_on = true
+	r.scrap = 0
+	m.team_bank[0]["scrap"] = 50
+	run(m, 0.3)
+	r.wish = Vector3.RIGHT
+	run(m, 0.6)
+	check(r.position.y > ARENA.y - 0.2 and r.position.x > ARENA.x + 1.0 and int(m.team_bank[0]["scrap"]) < 50, "walks on air on the colony's scrap (%s, pool %d)" % [r.position - Vector3(ARENA), int(m.team_bank[0]["scrap"])])
+	end(m)
+
+
+func test_bots_small_ruts() -> void:
+	## Five ways a bot could stand there for ever.
+	# a finished sentry beside a broken one
+	var m := mm_match()
+	flat_arena(m, ARENA, 8)
+	var b := m.spawn_rat(0, "builder", true)
+	var brain: BotBrain = m.bots[0]
+	for dx in [0, 1]:
+		m.world.set_block(ARENA + Vector3i(dx, 0, 2), Blocks.SENTRY_SCRAP)
+	var near: MenagerieSystem.Sentry = m.menagerie.sentries[ARENA + Vector3i(0, 0, 2)]
+	var broken: MenagerieSystem.Sentry = m.menagerie.sentries[ARENA + Vector3i(1, 0, 2)]
+	near.tier = 3
+	broken.tier = 3
+	broken.hp = 1.0
+	b.position = Vector3(ARENA) + Vector3(0.4, 0, 0.8)
+	brain.mode = "tinker"
+	brain.tinker_cell = broken.cell
+	check(not brain._tinker(), "the nearer sentry would get the wrench: walk on")
+	b.position = Vector3(ARENA) + Vector3(1.6, 0, 0.8)
+	check(brain._tinker(), "in front of the broken one: to work")
+	end(m)
+	# a glide that ends on a ladder
+	m = new_match()
+	flat_arena(m, ARENA)
+	b = m.spawn_rat(0, "digger", true)
+	brain = m.bots[0]
+	b.gear = "glider"
+	b.on_ladder = true
+	b.on_floor = false
+	brain._glide_t = 1.0
+	brain._wings(DT)
+	check(brain._glide_t == 0.0, "on a ladder: the glide is over")
+	# hard ground
+	brain.mode = "seek"
+	brain.stuck_count = 0
+	brain.stuck_pos = b.position
+	for i in 420:
+		brain._dug_at = m.time
+		brain._track_stuck(DT)
+	check(brain.stuck_count == 0, "digging away at hard ground isn't being stuck")
+	brain._dug_at = -9.0
+	for i in 420:
+		brain._track_stuck(DT)
+	check(brain.stuck_count == 1, "standing about is")
+	# springs in heavy gravity
+	check(brain._spring_rise() == Config.BOT_SPRING_RISE, "a spring reaches %d" % brain._spring_rise())
+	m.rulez["gravity"] = 2.5
+	check(brain._spring_rise() == 2, "and 2 in 2.5x gravity")
+	end(m)
+	# the pause button
+	m = mm_match()
+	b = m.spawn_rat(0, "digger", true)
+	m.bots_paused = true
+	var a := m.menagerie.spawn("hound", Vector3i(b.position.floor()), true)
+	a.position = b.position + Vector3(2, 0, 0)
+	b.yaw = 1.0
+	m.menagerie._step_rats(DT)
+	check(b.yaw == 1.0 and float(m.menagerie.tool_cd.get(b.id, 0.0)) == 0.0, "paused bots don't fight")
+	end(m)

@@ -1397,7 +1397,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 				Sfx.play("alarm", -8.0, 1.3, 0.0)
 		"scout_catch":
 			# a Scout's midair snatch: a whoosh and a wind streak (no flash)
-			_sound("pop", pos, 1.5, 0.0, 0.3)
+			_sound("pop", pos, 1.5, 0.0)
 			_sprite("dash", pos, 0.4)
 			_burst(pos, Color(0.85, 0.95, 1.0), 10, 3.5, 0.5)
 		"relay_toss":

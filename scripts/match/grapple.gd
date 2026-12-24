@@ -84,7 +84,7 @@ func try_grab(rat: Rat) -> String:
 			continue
 		if d > 0.6 and Vector3(to.x, 0, to.z).normalized().dot(face) < -0.2:
 			continue   # (not right behind us)
-		if not m.in_view(rat, t):
+		if not m.in_view(rat, t) or not (_clear_line(rat.eye(), t.center()) or _clear_line(rat.eye(), t.eye())):
 			continue   # (nor through a wall)
 		best = t
 		best_d = d

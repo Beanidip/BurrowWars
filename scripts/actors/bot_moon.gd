@@ -202,7 +202,7 @@ func _wait_for_drop() -> bool:
 	## that) at the side spot nearer home. A cheese crumbles before a bot that
 	## only sets off when it has landed can cross the map.
 	var mm := m.moon
-	if mm.spots.is_empty() or mm.next_drop - m.time > Config.BOT_MOON_LEAD:
+	if mm.spots.is_empty() or (mm._pending < 0.0 and mm.next_drop - m.time > Config.BOT_MOON_LEAD):
 		return false
 	var base := MapGenerator.base_center(rat.team)
 	for spot: int in [MoonCheese.CENTER, _side_spot()]:

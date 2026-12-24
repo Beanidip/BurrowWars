@@ -929,6 +929,8 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 			r.step_timers(dt)   # (a replica's timers come from the server)
 		return
 	var was_slow := r.slow
+	if r.bubbles_on:
+		r.pool_scrap = menagerie.available(r) - r.scrap
 	r.step(dt)
 	if not replica and was_slow <= 0.0 and r.slow > 0.0 and Blocks.is_sticky(world.block_at(r.position + Vector3(0, 0.2, 0))):
 		fx.emit("sticky_snag", r.position, r.id)   # (a wet splat: an enemy Sticky Trap has them)
