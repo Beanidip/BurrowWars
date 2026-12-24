@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"loop_lever_keeps_the_loop", "cannon_dots_know_the_cheese", "fans_carry_tnt_and_decoys", "spring_power_throws_tnt", "setup_wall_keeps_carvings", "jam_stops_siege_and_wheel", "replay_names_who_played", "results_know_capture_and_you", "presets_with_like_names",
 	"bans_hit_one_player", "given_up_join_stays_gone", "full_server_answers", "dash_chain_is_honest",
 	"workshop_online_says_no", "last_gizmo_keeps_quiet", "hold_stops_at_the_last_one", "hints_tell_the_truth", "super_dig_gives_back",
 	"no_walking_off_the_top", "rush_switched_off",
@@ -99,6 +100,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"loop_lever_keeps_the_loop", "cannon_dots_know_the_cheese", "fans_carry_tnt_and_decoys", "spring_power_throws_tnt", "setup_wall_keeps_carvings", "jam_stops_siege_and_wheel", "replay_names_who_played", "results_know_capture_and_you", "presets_with_like_names",
 		"bans_hit_one_player", "given_up_join_stays_gone", "full_server_answers", "dash_chain_is_honest",
 		"workshop_online_says_no", "last_gizmo_keeps_quiet", "hold_stops_at_the_last_one", "hints_tell_the_truth", "super_dig_gives_back",
 		"wheel_carriers_go_home", "no_walking_off_the_top", "rebuilt_belts_leave_yours_alone", "rush_switched_off",
@@ -24473,6 +24475,19 @@ func test_given_up_join_stays_gone() -> void:
 	check(Net.role == Net.Role.CLIENT, "a join is trying")
 	var main: GDScript = load("res://scripts/core/main.gd")
 	check(String(main.call("open_net", {"mode": "race"})) == "" and Net.role == Net.Role.OFFLINE, "a match on your own drops it")
+	# and the next game starts you as the class you play now, not the one you set up with
+	var app: Node = main.new()
+	app.session = GameSession.new()
+	var me := Rat.new()
+	me.class_id = "digger"
+	me.next_class = "scout"
+	app.session.player = me
+	check(app.class_now({"class": "builder"}) == "scout", "the class you picked")
+	me.next_class = ""
+	check(app.class_now({"class": "builder"}) == "digger" and app.class_now({"class": "builder", "tutorial": true}) == "builder", "or play (the tutorial keeps its own)")
+	me.free()
+	app.session.free()
+	app.free()
 
 
 func test_full_server_answers() -> void:
@@ -24520,3 +24535,170 @@ func test_dash_chain_is_honest() -> void:
 	check(dashes[0] >= 4, "%d dashes" % dashes[0])
 	check(bad.is_empty(), "honest %s" % str(bad))
 	end(m)
+
+
+func test_loop_lever_keeps_the_loop() -> void:
+	## The lever turns a whole loop round: the corners still lead into it, and
+	## a second pull puts every belt back.
+	for arena: String in ["mailroom", "toy_train_table"]:
+		var m := new_match({"mode": "race", "arena": arena, "seed": 3})
+		var r := m.spawn_rat(0, "digger", false)
+		for lever: Dictionary in m.mapg.recs.filter(func(o: Dictionary) -> bool: return o["kind"] == "lever" and o["what"] == "belt"):
+			var belts := m.mapg.recs.filter(func(o: Dictionary) -> bool: return String(o.get("group", "")) == String(lever["group"]) and o["kind"] == "block" and Blocks.is_conveyor(int(o["block"])))
+			var leads_off := func() -> int:
+				var n := 0
+				for o: Dictionary in belts:
+					var c: Vector3i = o["cell"]
+					if not Blocks.is_conveyor(m.world.get_cell(c + Vector3i(Blocks.conveyor_dir(m.world.get_cell(c))))):
+						n += 1
+				return n
+			var was := belts.map(func(o: Dictionary) -> int: return m.world.get_cell(o["cell"]))
+			var before: int = leads_off.call()
+			lever["cd"] = 0.0
+			m.mapg._pull(lever, r)
+			var after: int = leads_off.call()
+			check(after <= before, "%s %s: %d of %d belts led out of it, now %d" % [arena, lever["group"], before, belts.size(), after])
+			check(belts.any(func(o: Dictionary) -> bool: return m.world.get_cell(o["cell"]) != was[belts.find(o)]), "and it did turn")
+			lever["cd"] = 0.0
+			m.mapg._pull(lever, r)
+			check(belts.map(func(o: Dictionary) -> int: return m.world.get_cell(o["cell"])) == was, "a second pull puts it back")
+		end(m)
+
+
+func test_cannon_dots_know_the_cheese() -> void:
+	## Cheese in the barrel flies shorter than a ball: the dots show its path.
+	var setup := siege_setup("cannon")
+	var m: Match = setup[0]
+	var r: Rat = setup[1]
+	var mc: SiegeSystem.Machine = setup[2]
+	m.siege.aim(r, -PI / 2.0, 0.6)
+	var k := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(0.5, 1.6, 0.5), Vector3.ZERO)
+	run(m, 0.3)
+	check(m.siege.barrel_cheese(mc).has(k), "loaded")
+	var dots := m.siege.predict(mc)
+	check(m.siege.fire(r) == "", "fire")
+	var worst := 0.0
+	for i in 5:   # (the first dots: before it reaches anything)
+		var nearest := INF
+		for j in 8:
+			nearest = minf(nearest, k.pos.distance_to(dots[i]))
+			m.step(DT)
+		worst = maxf(worst, nearest)
+	check(worst < 0.8, "it flies along the dots (%.2f off)" % worst)
+	end(m)
+
+
+func test_fans_carry_tnt_and_decoys() -> void:
+	## A Desk Fan's stream carries sticks, grenades and Wind-up Decoys as it
+	## carries cheese and rats.
+	var m := new_match()
+	flat_arena(m, ARENA, 9)
+	for dx in range(-2, 9):
+		for dz in range(-1, 2):
+			for dy in range(-4, 0):
+				m.world.set_block(ARENA + Vector3i(dx, dy, dz), Blocks.AIR)
+	m.world.set_block(ARENA + Vector3i(-1, 0, 0), Blocks.FAN_XP)
+	run(m, 0.3)
+	var from := Vector3(ARENA) + Vector3(1.5, 0.5, 0.5)
+	var s := m.dynamite.spawn(from, Vector3.ZERO, -1, 9.0)
+	var g := m.dynamite.spawn(from, Vector3.ZERO, -1, 9.0)
+	g.impulse = true
+	var d := m.windup.spawn(0, -1, "digger", "Decoy", from, Vector3(0, 0, 1))
+	check(d.body.winds == m.rube.winds, "a decoy feels the streams")
+	run(m, 0.5)
+	check(s.pos.x > from.x + 1.0 and s.pos.y > from.y - 0.4, "TNT rides the stream (%s)" % (s.pos - from))
+	check(g.pos.x > from.x + 1.0 and g.pos.y > from.y - 0.4, "so does a grenade (%s)" % (g.pos - from))
+	end(m)
+
+
+func test_spring_power_throws_tnt() -> void:
+	## The Spring Power rule is for TNT too.
+	var up: Array[float] = []
+	for power: float in [1.0, 4.0]:
+		var m := new_match({"rulez": {"spring_power": power}})
+		flat_arena(m, ARENA)
+		m.world.set_block(ARENA + Vector3i(0, -1, 0), Blocks.SPRING)
+		var s := m.dynamite.spawn(Vector3(ARENA) + Vector3(0.5, 1.0, 0.5), Vector3.ZERO, -1, 9.0)
+		var top := 0.0
+		for i in 60:
+			m.step(DT)
+			top = maxf(top, s.vel.y)
+		up.append(top)
+		end(m)
+	check(up[0] > 8.0 and absf(up[1] / up[0] - 2.0) < 0.15, "4x as high is twice the speed (%s)" % str(up))
+
+
+func test_setup_wall_keeps_carvings() -> void:
+	## A chiselled doorway on the middle line is still one after the Setup Phase.
+	var m := new_match({"goal": 50})
+	var c := Vector3i(SetupPhase.x0(), MapGenerator.GROUND + 3, 40)
+	m.world.set_block(c, Blocks.STONE)
+	for y in 3:
+		m.world.set_micro(c, Vector3i(3, y, 3), false)
+	var mask: PackedByteArray = (m.world.micro[c] as PackedByteArray).duplicate()
+	m.setup_phase.begin()
+	check(m.world.get_cell(c) == Blocks.SETUP_WALL and not m.world.has_micro(c), "the wall has no holes")
+	m.setup_phase.finish()
+	check(m.world.get_cell(c) == Blocks.STONE and m.world.has_micro(c) and m.world.micro[c] == mask, "the carving is back")
+	end(m)
+
+
+func test_jam_stops_siege_and_wheel() -> void:
+	## A belt gummed up with jam moves nothing: not a cannon, not the wheel.
+	var m: Match = siege_setup("cannon")[0]
+	var mc: SiegeSystem.Machine = m.siege.machines.values()[0]
+	var belt := ARENA + Vector3i(0, -1, 0)
+	m.world.set_block(belt, Blocks.CONV_ZP)
+	m.world.set_block(ARENA + Vector3i(0, -2, 0), Blocks.STONE)
+	m.world.jam[belt] = INF
+	run(m, 2.0)
+	check(mc.cell == ARENA, "jammed: it stays (%s)" % (mc.cell - ARENA))
+	m.world.jam.erase(belt)
+	run(m, 2.0)
+	check(mc.cell != ARENA, "cleared: off it goes")
+	end(m)
+
+
+func test_replay_names_who_played() -> void:
+	## You took a bot's seat mid-match: the replay is about you.
+	var m := new_match({"goal": 2})
+	var b := m.spawn_rat(0, "digger", true)
+	run(m, 0.3)
+	m.make_player(b, 7, "Alice")
+	run(m, 0.3)
+	m.rec.finish(m)
+	var row: Array = m.rec.meta["players"].filter(func(p: Dictionary) -> bool: return int(p["id"]) == b.id)
+	check(row.size() == 1 and String(row[0]["name"]) == "Alice" and not bool(row[0]["bot"]), "%s" % str(row))
+	end(m)
+	check(ReplayLog.when("2026-12-24T06:05:09", -480) == "2026-12-23 22:05", "times are on your clock (%s)" % ReplayLog.when("2026-12-24T06:05:09", -480))
+
+
+func test_results_know_capture_and_you() -> void:
+	var a := Rat.new()
+	a.stats = {"captures": 3}
+	var b := Rat.new()
+	b.stats = {"bonks": 5}
+	var both: Array[Rat] = [b, a]
+	check(ResultsScreen.mvp(both, 0) == a, "three captures beat five bonks")
+	a.free()
+	b.free()
+	check(ResultsScreen.best_line({"who": "You", "team": 0, "gizmos": 4, "dist": 48, "scrap": 18}).begins_with("Your delivery"), "yours is yours")
+	var m := new_match({"mode": "capture_the_cheese"})
+	check(m.capture.on, "Capture the Cheese")
+	var hud := Hud.new()
+	hud.m = m
+	hud.rat = m.spawn_rat(0, "digger", false)
+	check(not hud.starter_wanted(), "no 'bank a cheese' goal where there is none")
+	hud.free()
+	end(m)
+
+
+func test_presets_with_like_names() -> void:
+	## "Fast!" and "Fast?" are two presets.
+	var dir := rulez_tmp_dir("like")
+	var c := Rulez.clean({"gravity": 0.5})
+	check(Rulez.save_preset("Fast!", "", c, dir) == "" and not Rulez.preset_exists("Fast?", dir), "the second name is free")
+	check(Rulez.save_preset("Fast?", "", c, dir) == "" and Rulez.load_presets(dir).size() == 2, "both are kept")
+	check(Rulez.preset_exists("fast?", dir) and Rulez.save_preset("Fast?", "again", c, dir) == "" and Rulez.load_presets(dir).size() == 2, "saving one again replaces only that one")
+	check(Rulez.delete_preset("Fast?", dir) and Rulez.load_presets(dir).size() == 1 and String(Rulez.load_presets(dir)[0]["name"]) == "Fast!", "deleting one leaves the other")
+	Rulez.delete_preset("Fast!", dir)

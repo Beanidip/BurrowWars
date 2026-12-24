@@ -72,8 +72,7 @@ static func open_net(settings: Dictionary) -> String:
 	## Hosting opens the server; a match on your own closes whatever was open.
 	## "" or why not.
 	if String(settings.get("net", "")) != "host":
-		if Net.is_online():
-			Net.close()   # (a join given up on, still trying: its answer would end this match, or replace it)
+		Net.close()   # (a join given up on, through Steam too, still trying: its answer would end this match, or replace it)
 		return ""
 	if Net.role == Net.Role.SERVER:
 		return ""
@@ -172,6 +171,16 @@ func _set_pending_rulez(r: Dictionary) -> void:
 	Config.save()
 
 
+func class_now(s: Dictionary) -> String:
+	## The class you start the next game as: the one you play (or picked) now.
+	var was := String(s.get("class", ""))
+	if session == null or not is_instance_valid(session) or session.player == null or bool(s.get("tutorial", false)):
+		return was
+	var p := session.player
+	var now := p.next_class if p.next_class != "" else p.class_id
+	return now if ClassDefs.ORDER.has(now) else was
+
+
 func _start_pending() -> void:
 	## The host pressed start in the lobby: the real match begins for everyone.
 	if _pending.is_empty():
@@ -181,6 +190,8 @@ func _start_pending() -> void:
 	if session != null and is_instance_valid(session) and session.m != null and session.m.lobby:
 		s["infinite"] = session.m.infinite_next   # the cheat code typed in the playground
 		_last_settings["infinite"] = s["infinite"]  # (and the next lobby remembers it)
+		s["class"] = class_now(s)
+		_last_settings["class"] = s["class"]
 	_launch(s)
 
 
@@ -239,6 +250,7 @@ func _rematch(to_lobby := false) -> void:
 	## The results screen: the next game on a new map, or (an online host)
 	## everyone back to the playground first. Players stay connected either way.
 	var s := _last_settings.duplicate()
+	s["class"] = class_now(s)
 	if not bool(s.get("tutorial", false)):
 		s["seed"] = randi_range(1, 999999)   # (Learn to Play keeps its own map)
 	if String(s.get("net", "")) == "host":

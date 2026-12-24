@@ -223,7 +223,7 @@ func _after_overlay() -> void:
 static func best_line(d: Dictionary) -> String:
 	## "Squeakers' delivery: 4 gizmos, 48 m, +18 scrap"
 	var who := String(d.get("who", ""))
-	var head := ("%s's delivery" % who) if who != "" else "%s Team's delivery" % Match.TEAM_NAMES[clampi(int(d.get("team", 0)), 0, 1)]
+	var head := "Your delivery" if who == "You" else ("%s's delivery" % who) if who != "" else "%s Team's delivery" % Match.TEAM_NAMES[clampi(int(d.get("team", 0)), 0, 1)]
 	return "%s: %d gizmo%s, %d\u00a0m, +%d\u00a0scrap" % [head, int(d["gizmos"]), "" if int(d["gizmos"]) == 1 else "s", int(d["dist"]), int(d["scrap"])]
 
 
@@ -404,7 +404,8 @@ static func sorted_team(rats: Array[Rat], team: int) -> Array[Rat]:
 static func mvp_score(r: Rat) -> int:
 	var s := r.stats
 	return int(s.get("scrapbank", 0)) / 5 + int(s.get("banked", 0)) * 10 + int(s.get("stolen", 0)) * 6 + int(s.get("mined", 0)) * 4 \
-		+ int(s.get("machines", 0)) * 3 + int(s.get("bonks", 0)) * 2 + int(s.get("saves", 0)) * 5 + int(s.get("tnt", 0)) + int(s.get("traps", 0)) + int(s.get("blocks", 0)) / 20
+		+ int(s.get("machines", 0)) * 3 + int(s.get("bonks", 0)) * 2 + int(s.get("saves", 0)) * 5 + int(s.get("tnt", 0)) + int(s.get("traps", 0)) + int(s.get("blocks", 0)) / 20 \
+		+ int(s.get("captures", 0)) * 20 + int(s.get("returns", 0)) * 5   # (Capture the Cheese)
 
 
 static func mvp(rats: Array[Rat], team: int) -> Rat:

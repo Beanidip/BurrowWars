@@ -1932,8 +1932,9 @@ func _sync_ribbon() -> void:
 
 func starter_wanted() -> bool:
 	## The starter goals go on the sticky note in a new player's first team
-	## matches (not the tutorial, the playground, Free Build or the Menagerie).
-	return rat != null and not m.lobby and not m.free_mode and not m.menagerie.on \
+	## matches (not the tutorial, the playground, Free Build, the Menagerie or
+	## Capture the Cheese: no cheese to bank there).
+	return rat != null and not m.lobby and not m.free_mode and not m.menagerie.on and not m.capture.on \
 			and not bool(m.settings.get("tutorial", false)) and Career.starter_offered()
 
 

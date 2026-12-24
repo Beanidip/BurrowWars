@@ -771,7 +771,7 @@ func _celebrate(team: int) -> void:
 				m.unlocked.append("New Paper Stock: %s" % PaperStocks.NAMES[id.substr(6)])
 			else:
 				m.unlocked.append("New hat: %s" % Hats.NAMES[id])
-		if starter and not Career.has_sticker():
+		if starter and not Career.has_sticker() and not m.capture.on:
 			m.starter_note = Career.starter_line()   # (progress, not an unlock: its own line on the Results screen)
 	_keep_record()
 	for r in m.rats:

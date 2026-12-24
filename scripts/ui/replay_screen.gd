@@ -176,7 +176,7 @@ func _refresh() -> void:
 	var winner := int(log.meta.get("winner", -1))
 	_sub.text = "%s on seed %d    %s    final Blue %d - %d Red%s" % [
 		ServerList.MODES.get(String(log.meta.get("mode", "race")), String(log.meta.get("mode", "race"))),
-		int(log.meta.get("seed", 0)), String(log.meta.get("started", "")).replace("T", " ").left(16),
+		int(log.meta.get("seed", 0)), ReplayLog.when(String(log.meta.get("started", ""))),
 		sc.x, sc.y,
 		("    %s won" % Match.TEAM_NAMES[winner]) if winner == 0 or winner == 1 else ""]
 	_show_time()

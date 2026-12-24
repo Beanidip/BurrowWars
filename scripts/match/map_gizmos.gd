@@ -472,6 +472,19 @@ func use(rat: Rat, id: int) -> String:
 	return ""
 
 
+static func turned_round(c: Vector3i, ways: Dictionary) -> int:
+	## The belt at `c` once its whole line runs backwards: toward the belt that
+	## fed it. On the straight that is its own reverse; at a corner it isn't.
+	var d: Vector3i = ways[c]
+	var to := -d
+	if ways.get(c - d, Vector3i.ZERO) != d:
+		for side: Vector3i in [Vector3i(d.z, 0, d.x), Vector3i(-d.z, 0, -d.x)]:
+			if ways.get(c + side, Vector3i.ZERO) == -side:
+				to = side
+				break
+	return (Blocks.CONV_XP if to.x > 0 else Blocks.CONV_XN) if to.x != 0 else (Blocks.CONV_ZP if to.z > 0 else Blocks.CONV_ZN)
+
+
 func _pull(r: Dictionary, rat: Rat) -> String:
 	if float(r["cd"]) > 0.0:
 		return "The lever is resting (%d s)" % ceili(float(r["cd"]))
@@ -479,12 +492,16 @@ func _pull(r: Dictionary, rat: Rat) -> String:
 	r["flipped"] = not bool(r["flipped"])
 	var group := String(r["group"])
 	var what := String(r["what"])
+	var ways := {}   # cell -> the way its belt ran
+	for o: Dictionary in recs:
+		if what == "belt" and String(o.get("group", "")) == group and o["kind"] == "block" and Blocks.is_conveyor(int(o["block"])):
+			ways[o["cell"]] = Vector3i(Blocks.conveyor_dir(int(o["block"])))
 	for o: Dictionary in recs:
 		if String(o.get("group", "")) != group:
 			continue
 		if what == "belt" and o["kind"] == "block" and Blocks.is_conveyor(int(o["block"])):
 			var was := int(o["block"])
-			var now := Blocks.rotate180(was)   # (a belt's turn round is its reverse)
+			var now := turned_round(o["cell"], ways)
 			o["block"] = now
 			var c: Vector3i = o["cell"]
 			if m.world.get_cell(c) == was:

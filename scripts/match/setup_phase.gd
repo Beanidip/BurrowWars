@@ -26,6 +26,7 @@ var active := false
 var left := 0.0                   # seconds of setup left
 var alarmed := [false, false]     # (authority) each team's alarm has gone off
 var _wall := PackedByteArray()   # (authority) what the wall replaced, to put back
+var _carved := {}                 # (authority) cell -> the carving of a chiselled block the wall replaced
 var _cheese: Array[Vector3i] = [] # (authority) where the cheese goes when setup ends
 var _ticked := -1
 var _paid := {}                   # (authority) rat id -> true: had its setup scrap
@@ -72,6 +73,11 @@ func begin() -> void:
 		w.set_raw(c.x, c.y, c.z, fill)
 	w.cheese_cells.clear()
 	_wall = PackedByteArray()
+	_carved.clear()
+	for c: Vector3i in w.micro.keys():
+		if c.x == x0() or c.x == x0() + 1:
+			_carved[c] = (w.micro[c] as PackedByteArray).duplicate()
+			w.clear_micro(c)
 	for y in range(1, VoxelWorld.SY):
 		for z in VoxelWorld.SZ:
 			for x in range(x0(), x0() + 2):
@@ -139,9 +145,13 @@ func finish() -> void:
 		for z in VoxelWorld.SZ:
 			for x in range(x0(), x0() + 2):
 				if i < _wall.size() and w.get_block(x, y, z) == Blocks.SETUP_WALL:
-					w.set_block(Vector3i(x, y, z), _wall[i])
+					var c := Vector3i(x, y, z)
+					w.set_block(c, _wall[i])
+					if _carved.has(c):
+						w.set_shape(c, _wall[i], _carved[c])
 				i += 1
 	_wall = PackedByteArray()
+	_carved.clear()
 	# every cheese comes back, whatever was dug, built or poured there meanwhile
 	for c: Vector3i in _cheese:
 		if not MapGenerator.in_any_base(c, 0.5):

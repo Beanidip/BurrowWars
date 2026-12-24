@@ -86,6 +86,7 @@ func spawn(team: int, owner_id: int, class_id: String, shown_name: String, at: V
 	if owner != null:
 		b.hat = owner.hat   # (it passes for its owner: same hat, same Paper Stock)
 		b.stock = owner.stock
+	b.winds = m.rube.winds   # (a Desk Fan carries it as it carries a rat)
 	b.display_name = shown_name
 	b.carried = 1               # the cheese it shows off (its speed is a carrier's, too)
 	b.position = at

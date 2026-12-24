@@ -288,6 +288,15 @@ func shown_scores(blue: int, red: int) -> Vector2i:
 	return Vector2i(Match.points_to_show(blue, int(meta.get("goal", 0)), mode), Match.points_to_show(red, int(meta.get("goal", 0)), mode))
 
 
+static func when(started: String, bias_min := 9999) -> String:
+	## A log's start ("2026-12-24T06:05:09", UTC) on this computer's clock.
+	if started.length() < 19:
+		return started.replace("T", " ").left(16)
+	if bias_min == 9999:
+		bias_min = int(Time.get_time_zone_from_system()["bias"])
+	return Time.get_datetime_string_from_unix_time(Time.get_unix_time_from_datetime_string(started) + bias_min * 60, true).left(16)
+
+
 func final_scores() -> Vector2i:
 	var sc: Array = meta.get("scores", [0, 0])
 	return shown_scores(int(sc[0]), int(sc[1])) if sc.size() > 1 else Vector2i.ZERO
@@ -301,7 +310,7 @@ func finish(m: Match) -> void:
 		on_score()
 		phase(PH_END, m.winner)
 		for r in m.rats:
-			if not (r is Automaton) and not players.has(r.id):
+			if not (r is Automaton):   # (whoever has the seat now: a player may have taken a bot's)
 				players[r.id] = [r.display_name.left(24), r.team, r.class_id, r.is_bot]
 		meta["duration_ms"] = ms()
 		meta["winner"] = m.winner

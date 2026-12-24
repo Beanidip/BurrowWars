@@ -183,10 +183,10 @@ func _step_loose(w: Wheel, dt: float) -> void:
 		w.vel = Vector3.ZERO
 	w.vel.y = maxf(w.vel.y - m.loose_gravity() * dt, -Config.MAX_FALL_SPEED)   # (falls like everything else; only its springs are weaker: it's heavy)
 	var np := w.pos + w.vel * dt
-	var below := world.block_at(Vector3(w.pos.x, np.y - 0.15, w.pos.z))
+	var below := world.live_at(Vector3(w.pos.x, np.y - 0.15, w.pos.z))   # (a jammed gizmo is just a block)
 	var belt_c := world.belt_under(Vector3(w.pos.x, np.y - 0.15, w.pos.z))   # (a belt lying in its own cell)
 	if belt_c.y >= 0:
-		below = world.get_cell(belt_c)
+		below = world.live(belt_c)
 	if Blocks.is_angle_spring(below) and w.vel.y <= 0.0:
 		# (heavy: a shorter throw than loose cheese)
 		w.vel = Blocks.angle_spring_dir(below) * Config.ANGLE_SPRING_OUT * 0.8 \
@@ -220,7 +220,7 @@ func _step_loose(w: Wheel, dt: float) -> void:
 		var probe := Vector3(np.x, np.y, w.pos.z) if axis == 0 else np
 		if world.solid_point(probe):
 			var step_up := probe + Vector3(0, 1.0, 0)
-			if world.block_at(probe) == Blocks.WALL_SPRING:
+			if world.live_at(probe) == Blocks.WALL_SPRING:
 				if axis == 0:
 					w.vel.x = -signf(np.x - w.pos.x) * 8.0
 				else:

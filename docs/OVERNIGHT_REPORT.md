@@ -33,6 +33,8 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] seen and heard: spectators heard their parked rat; flowers floated after F9; clothesline twang silent; captures missing from replays; Bulldozer always broke "dirt"
   - [x] bots and shop: wheel carriers left their run for a ping, or gave up waiting at home; standing room outside the map; Workshop said "bought" when the server said no; holding place ran on into your stone; hints promised what the click refused; Super Dig ate your own clothesline; last gizmo's text stayed up
   - [x] servers: a given-up join ended your next match; one ban behind a proxy locked everyone out; full games said "firewall"; honest jetpacks and dash chains got strikes; switched class forgotten each round
+  - [x] world: loop levers broke the loop's corners; cannon dots wrong for cheese; fans ignored TNT, grenades, decoys; Spring Power ignored TNT; jammed belts moved cannons and wheels; Setup wall filled in carvings
+  - [x] after the match: replays named the bot you replaced and showed UTC; captures gave no MVP points; "You's delivery"; a goal that can't be done in Capture; look-alike preset names overwrote each other
 - [ ] Final full gate
 
 ## Gates

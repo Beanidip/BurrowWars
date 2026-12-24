@@ -281,7 +281,17 @@ func note_pull(event: InputEventJoypadMotion) -> void:
 
 
 func end_pull(event: InputEventJoypadMotion) -> void:
-	_pulled.erase([event.device, event.axis])
+	## Let go while something else took the motion: still a release.
+	var key := [event.device, event.axis]
+	if _pulled.has(key):
+		_let_go(key)
+
+
+func _let_go(key: Array) -> void:
+	_pulled.erase(key)
+	var e := trigger_press(int(key[1]), false)
+	e.device = int(key[0])
+	Input.parse_input_event(e)
 
 
 func _pad_gone(device: int, connected: bool) -> void:
@@ -290,10 +300,7 @@ func _pad_gone(device: int, connected: bool) -> void:
 		return
 	for key: Array in _pulled.keys():
 		if int(key[0]) == device:
-			_pulled.erase(key)
-			var e := trigger_press(int(key[1]), false)
-			e.device = device
-			Input.parse_input_event(e)
+			_let_go(key)
 
 
 static func is_trigger_motion(event: InputEvent) -> bool:

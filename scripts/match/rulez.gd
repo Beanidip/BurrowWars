@@ -498,7 +498,18 @@ static func from_json(text: String) -> Dictionary:
 
 
 static func path_of(preset: String, dir := DIR) -> String:
-	return dir.path_join(sanitize(preset) + ".json")
+	## The preset's own file, or a free one for a new name. ("Fast!" and
+	## "Fast?" make the same file name: the second gets a _2.)
+	for p in load_presets(dir):
+		if String(p["name"]).to_lower() == tidy_name(preset).left(NAME_MAX).to_lower():
+			return String(p["file"])
+	var base := dir.path_join(sanitize(preset))
+	var path := base + ".json"
+	var n := 2
+	while FileAccess.file_exists(path):
+		path = "%s_%d.json" % [base, n]
+		n += 1
+	return path
 
 
 static func preset_exists(preset: String, dir := DIR) -> bool:

@@ -134,6 +134,7 @@ static func run(m: Match, actor: Rat, op: String, target_id := -1, text := "") -
 				var addr := Net.peer_address(peer)
 				if not can_ban(addr, Net.hellos.keys().filter(func(id: int) -> bool: return id != peer).map(func(id: int) -> String: return Net.peer_address(id))):
 					Net.drop_peer(peer, "You were kicked by an admin.")
+					m.toast.emit("%s was kicked by an admin." % who, -1)
 					Log.info("admin: %s kicked %s (a ban would hit everyone at %s)" % [actor.display_name, who, addr])
 					return "%s kicked, not banned: here a ban would shut out other players too." % who
 				Net.banned[addr] = who

@@ -132,6 +132,16 @@ func step(dt: float) -> void:
 			m.blast(s.pos, Config.DYNAMITE_RADIUS, Config.DYNAMITE_POWER, s.owner, {}, true)   # (team blocks and gates: only placed TNT)
 
 
+func _fall(s: Stick, dt: float) -> void:
+	## Gravity, or a Desk Fan's stream, which carries it as it carries cheese.
+	var carry: Variant = RubeSystem.carry_at(m.rube.winds, s.pos) if not m.rube.winds.is_empty() else null
+	if carry == null:
+		s.vel.y = maxf(s.vel.y - GRAVITY * m.gravity() * dt, -30.0)
+	else:
+		s.vel = s.vel.move_toward(carry, Config.FAN_GRIP * dt)
+		s.resting = false
+
+
 func _simulate_impulse(s: Stick, dt: float) -> void:
 	## Fly until it touches terrain or a rat, then hold on there.
 	var w := m.world
@@ -141,7 +151,7 @@ func _simulate_impulse(s: Stick, dt: float) -> void:
 		return
 	if w.block_at(s.pos) == Blocks.WATER:
 		s.vel *= maxf(0.0, 1.0 - 2.5 * dt)
-	s.vel.y = maxf(s.vel.y - GRAVITY * m.gravity() * dt, -30.0)
+	_fall(s, dt)
 	var steps := maxi(1, ceili(s.vel.length() * dt / 0.09))
 	var h := dt / float(steps)
 	for i in steps:
@@ -175,12 +185,12 @@ func _spring_off(s: Stick, lead: Vector3) -> bool:
 	var here := Vector3i(floori(s.pos.x), floori(s.pos.y), floori(s.pos.z))
 	var hit := Vector3i(floori(lead.x), floori(lead.y), floori(lead.z))
 	if Blocks.is_angle_spring(id) and hit.y < here.y and s.spring_cd <= 0.0:
-		s.vel = Blocks.angle_spring_dir(id) * Config.ANGLE_SPRING_OUT + Vector3(0, Config.ANGLE_SPRING_UP, 0)
+		s.vel = Blocks.angle_spring_dir(id) * Config.ANGLE_SPRING_OUT + Vector3(0, Config.ANGLE_SPRING_UP * m.spring_scale(), 0)
 		s.spring_cd = 0.25
 		m.fx.emit("spring", s.pos, null)
 		return true
 	if id == Blocks.SPRING and hit.y < here.y and s.spring_cd <= 0.0:
-		s.vel.y = 13.0
+		s.vel.y = 13.0 * m.spring_scale()
 		s.spring_cd = 0.25
 		m.fx.emit("spring", s.pos, null)
 		return true
@@ -230,7 +240,7 @@ func _simulate(s: Stick, dt: float) -> void:
 		m.fx.emit("trap", s.pos, null)
 	elif here == Blocks.WATER:
 		s.vel *= maxf(0.0, 1.0 - 2.5 * dt)
-	s.vel.y = maxf(s.vel.y - GRAVITY * m.gravity() * dt, -30.0)
+	_fall(s, dt)
 	var steps := maxi(1, ceili(s.vel.length() * dt / 0.09))
 	var h := dt / float(steps)
 	for i in steps:
@@ -266,13 +276,13 @@ func _simulate(s: Stick, dt: float) -> void:
 
 func _touch_ground(s: Stick, floor_id: int, h: float) -> void:
 	if Blocks.is_angle_spring(floor_id) and s.spring_cd <= 0.0:
-		s.vel = Blocks.angle_spring_dir(floor_id) * Config.ANGLE_SPRING_OUT + Vector3(0, Config.ANGLE_SPRING_UP, 0)
+		s.vel = Blocks.angle_spring_dir(floor_id) * Config.ANGLE_SPRING_OUT + Vector3(0, Config.ANGLE_SPRING_UP * m.spring_scale(), 0)
 		s.spring_cd = 0.25
 		s.resting = false
 		m.fx.emit("spring", s.pos, null)
 		return
 	if floor_id == Blocks.SPRING and s.spring_cd <= 0.0:
-		s.vel.y = 13.0
+		s.vel.y = 13.0 * m.spring_scale()
 		s.spring_cd = 0.25
 		s.resting = false
 		m.fx.emit("spring", s.pos, null)

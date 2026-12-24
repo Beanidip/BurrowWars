@@ -288,10 +288,10 @@ func _note_dash(st: Dictionary, rat: Rat, good: Vector3, pos: Vector3, dt: float
 	## An air dash stops the fall for a moment: seen as a burst sideways,
 	## faster than a sprint, and allowed for as often as its stamina buys.
 	var burst := Vector2(pos.x - good.x, pos.z - good.z).length()
-	if dt > 0.0 and burst / dt > Config.BASE_SPEED * Config.SPRINT_SPEED * 1.1 and now - int(st.get("dash_t", 0)) > 500 \
-			and float(st["dash"]) < DASH_FLOAT * minf(6.0, floorf(rat.max_stamina() / Config.DASH_COST)):
+	if burst / maxf(dt, 0.03) > maxf(Config.BASE_SPEED, rat.move_speed()) * Config.SPRINT_SPEED * 1.1 and now - int(st.get("dash_t", 0)) > 500 \
+			and float(st.get("dash", 0.0)) < DASH_FLOAT * minf(6.0, floorf(rat.max_stamina() / Config.DASH_COST)):
 		st["dash_t"] = now
-		st["dash"] = float(st["dash"]) + DASH_FLOAT
+		st["dash"] = float(st.get("dash", 0.0)) + DASH_FLOAT
 
 
 static func run_cap(rat: Rat) -> float:
