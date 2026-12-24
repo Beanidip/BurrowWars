@@ -437,6 +437,7 @@ func preview_sound() -> void:
 
 
 func _begin_rebind(action: String, button: Button) -> void:
+	_refresh_bindings()   # (another key was waiting? it shows what it has again)
 	_waiting_action = action
 	_waiting_button = button
 	button.text = "press a key..."
@@ -640,8 +641,8 @@ func _input(event: InputEvent) -> void:
 	if _waiting_action != "" and event is InputEventJoypadButton and event.is_pressed():
 		# a gamepad can't type a key: any button cancels the rebind
 		get_viewport().set_input_as_handled()
-		_waiting_button.text = Inputs.key_name(_waiting_action)
 		_waiting_action = ""
+		_refresh_bindings()
 		return
 	if _waiting_action == "" or not (event is InputEventKey) or not event.is_pressed():
 		return
@@ -653,5 +654,5 @@ func _input(event: InputEvent) -> void:
 		var clash := Inputs.rebind(action, key)
 		if clash != "":
 			_notice.text = "%s is already used by \"%s\"" % [OS.get_keycode_string(key), clash]
-	_waiting_button.text = Inputs.key_name(action)
+	_refresh_bindings()
 	changed.emit()

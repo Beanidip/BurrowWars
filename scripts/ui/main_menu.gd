@@ -1621,7 +1621,7 @@ func _show_online() -> void:
 		buttons.add_child(free)
 	_page.add_child(buttons)
 	_back = _show_home
-	if Inputs.using_pad:
+	if Inputs.pad_active:
 		_team_buttons[_team].grab_focus()   # typing needs the on-screen keyboard: start on the buttons
 	else:
 		_name_edit.grab_focus()

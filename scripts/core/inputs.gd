@@ -91,6 +91,7 @@ const PAD_DEADZONE := 0.2
 ## stay as they are; a linked action always shares its button: PAD_LINKED).
 const PAD_REMAP := ["jump", "dash", "interact", "comms_ping", "dig", "place", "pocket_next", "pocket_prev",
 	"quick_ability_1", "quick_ability_2", "pocket_flip_prev", "pocket_flip_next", "drop_cheese", "camera_toggle", "workshop", "pause"]
+const TRIGGER_BUTTON := 100    # + the trigger's axis: a button number no controller has, standing for a pull of it
 const PAD_LINKED := {"dash": "descend", "comms_ping": "tool_config"}
 var pad_map: Dictionary = {}    # action -> [spec, ...]: PAD with the player's remaps on top
 const PAD_LABELS := {"move_forward": "Move (auto-sprint)", "look_left": "Look", "jump": "Jump / double jump", "dash": "Tap: dash. Hold: down / dive / gentle place",
@@ -103,7 +104,11 @@ const PAD_LABELS := {"move_forward": "Move (auto-sprint)", "look_left": "Look", 
 signal device_changed(pad: bool)
 signal input_glyph_mode_changed(mode: String)   # "kbm", "xbox" or "playstation": every prompt swaps its icons
 
-var using_pad := false          # prompts show controller buttons (the last thing touched was a controller), not keys
+var pad_active := false         # a controller was touched last, whatever the prompts show: what play and menus go by
+var using_pad := false:         # prompts show controller buttons (the last thing touched was a controller), not keys
+	set(v):
+		using_pad = v
+		pad_active = v
 var pad_device := 0
 var _forced := false            # a test (or the setting) pinned the prompts; touching a device doesn't swap them
 
@@ -155,6 +160,21 @@ func _apply_pad(action: String) -> void:
 			InputMap.action_erase_event(action, ev)
 	for spec: Array in pad_map.get(action, []):
 		InputMap.action_add_event(action, _pad_event(spec))
+		if is_trigger(spec):
+			InputMap.action_add_event(action, _pad_event(["b", TRIGGER_BUTTON + int(spec[1])]))
+
+
+static func is_trigger(spec: Array) -> bool:
+	return spec.size() > 1 and String(spec[0]) == "a" and (int(spec[1]) == JOY_AXIS_TRIGGER_LEFT or int(spec[1]) == JOY_AXIS_TRIGGER_RIGHT)
+
+
+static func trigger_press(axis: int, down: bool) -> InputEventJoypadButton:
+	## A trigger pulled (or let go) as one button press, for whatever action
+	## Remap all put on it (PlayerController._pad_triggers).
+	var e := InputEventJoypadButton.new()
+	e.button_index = (TRIGGER_BUTTON + axis) as JoyButton
+	e.pressed = down
+	return e
 
 
 func pad_spec(action: String) -> Array:
@@ -248,8 +268,10 @@ func _input(event: InputEvent) -> void:
 		pad = 1
 	elif (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
 		pad = 0
-	if pad >= 0 and not _forced and String(Config.get_value("prompt_icons")) == "auto":
-		_show_pad(pad == 1)
+	if pad >= 0 and not _forced:
+		if String(Config.get_value("prompt_icons")) == "auto":
+			_show_pad(pad == 1)
+		pad_active = pad == 1   # (prompts pinned to keys or buttons: both devices go on working)
 
 
 func _show_pad(on: bool) -> void:
@@ -298,7 +320,7 @@ var _nav_held := 0.0
 func _process(delta: float) -> void:
 	## Menu helpers for a controller: holding up or down keeps moving the focus
 	## (Godot moves it once per push), and the right stick scrolls the page.
-	if not using_pad:
+	if not pad_active:
 		_nav_held = 0.0
 		return
 	var owner := get_viewport().gui_get_focus_owner()
@@ -352,7 +374,7 @@ static func scroll_near(c: Node) -> Control:
 
 func rumble(weak: float, strong: float, seconds: float) -> void:
 	## A short buzz on the controller in use (if the player allows it).
-	if using_pad and bool(Config.get_value("vibration")):
+	if pad_active and bool(Config.get_value("vibration")):
 		Input.start_joy_vibration(pad_device, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), seconds)
 
 

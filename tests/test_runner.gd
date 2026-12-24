@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"remapped_triggers_work", "pad_works_with_key_prompts", "results_buttons_after_a_remap", "replay_keeps_the_keys", "prompts_name_your_buttons",
 	"no_cheese_through_the_printer", "rush_counts_every_cheese", "first_pin_earns_nothing", "turned_gizmo_keeps_its_place_in_line", "home_from_the_catapult",
 	"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
 	"old_map_in_an_arena",
@@ -93,6 +94,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"remapped_triggers_work", "pad_works_with_key_prompts", "results_buttons_after_a_remap", "replay_keeps_the_keys", "prompts_name_your_buttons",
 		"no_cheese_through_the_printer", "rush_counts_every_cheese", "map_gizmos_dont_turn", "first_pin_earns_nothing", "turned_gizmo_keeps_its_place_in_line", "home_from_the_catapult",
 		"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
 		"old_map_in_an_arena",
@@ -23700,4 +23702,164 @@ func test_home_from_the_catapult() -> void:
 		m.call(how, r)
 		run(m, 0.2)
 		check(r.clip_t == 0.0 and r.position.distance_to(Vector3(ARENA)) > 5.0, "%s: home (%s)" % [how, r.position])
+	end(m)
+
+
+func test_remapped_triggers_work() -> void:
+	## Remap all may put any action on a trigger, and dig and place on a
+	## button: a pull does what that trigger is on now, once.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	run(m, 0.2)
+	var pull := func(axis: int, how: float) -> void:
+		var e := InputEventJoypadMotion.new()
+		e.device = 0
+		e.axis = axis as JoyAxis
+		e.axis_value = how
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		ctl._pad_triggers()
+	Inputs.reset_pad()
+	Inputs.pad_device = 0
+	Inputs.rebind_pad("jump", ["a", JOY_AXIS_TRIGGER_RIGHT, 1])   # (dig swaps to A)
+	pull.call(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	check(r.jump_pressed, "Jump on RT: a pull jumps")
+	r.jump_pressed = false
+	pull.call(JOY_AXIS_TRIGGER_RIGHT, 0.9)
+	check(not r.jump_pressed, "once, however long it's held")
+	pull.call(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	Inputs.rebind_pad("dash", ["a", JOY_AXIS_TRIGGER_LEFT, 1])   # (place swaps to B)
+	pull.call(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	check(r.dash_pressed, "and Dash on LT dashes")
+	pull.call(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	Inputs.reset_pad()
+	r.jump_pressed = false
+	r.dash_pressed = false
+	pull.call(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	pull.call(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	check(not r.jump_pressed and not r.dash_pressed, "back on the defaults: neither")
+	Inputs.using_pad = false
+	ctl.free()
+	end(m)
+
+
+func test_pad_works_with_key_prompts() -> void:
+	## "Button prompts: always keyboard keys" is only about what's shown: a
+	## controller's wheels still pick with the stick.
+	var was: Variant = Config.get_value("prompt_icons")
+	Config.set_value("prompt_icons", "keyboard")
+	Inputs.release_prompts()
+	Inputs.apply_prompt_setting()
+	var m := new_match()
+	var r := m.spawn_rat(0, "digger", false)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	var e := InputEventJoypadMotion.new()
+	e.device = 0
+	e.axis = JOY_AXIS_LEFT_Y
+	e.axis_value = -1.0
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	Inputs._input(e)
+	check(not Inputs.using_pad and Inputs.pad_active, "keys are shown, the controller is in use")
+	ctl.comms.open("ping")
+	ctl.comms.step(0.02)
+	check(ctl.comms.pick() == 0, "the stick picks a slice (%d)" % ctl.comms.pick())
+	e.axis_value = 0.0
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	Config.set_value("prompt_icons", was)
+	Inputs.apply_prompt_setting()
+	Inputs.using_pad = false
+	ctl.free()
+	end(m)
+
+
+func test_results_buttons_after_a_remap() -> void:
+	## With Jump on Y (and the ping's Y on A), A still presses the buttons on
+	## the results screen, and Y still flips, as its hint says.
+	Inputs.reset_pad()
+	Inputs.rebind_pad("jump", ["b", JOY_BUTTON_Y])
+	var press := func(b: int) -> InputEventJoypadButton:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b as JoyButton
+		e.pressed = true
+		return e
+	check(ResultsScreen.emote_for(press.call(JOY_BUTTON_A)) == "", "A is left for the buttons")
+	check(ResultsScreen.emote_for(press.call(JOY_BUTTON_Y)) == "flip", "Y flips")
+	Inputs.reset_pad()
+
+
+func test_replay_keeps_the_keys() -> void:
+	## The Ant Farm replay opened with a mouse: the arrows scrub, and nothing
+	## underneath can be reached or pressed until it closes.
+	Inputs.using_pad = false
+	var log := MatchRecorder.fake_log(10.0, 4242)
+	var host := Control.new()
+	host.size = Vector2(1280, 800)
+	add_child(host)
+	var under := Button.new()
+	under.text = "Quit"
+	host.add_child(under)
+	under.grab_focus()
+	var s := ReplayScreen.open(host, log, MatchRecorder.start_map(log))
+	s._on_scrub(60000)
+	check(get_viewport().gui_get_focus_owner() == null, "the button it was opened with lets go of the focus")
+	var ev := InputEventKey.new()
+	ev.pressed = true
+	ev.keycode = KEY_RIGHT
+	s._input(ev)
+	check(s.farm.at_ms == 70000, "Right skips 10 s (%d)" % s.farm.at_ms)
+	under.grab_focus()
+	check(get_viewport().gui_get_focus_owner() != under, "nothing under it takes the focus")
+	s.close()
+	check(get_viewport().gui_get_focus_owner() == under, "closed: back where it was")
+	remove_child(host)
+	host.free()
+
+
+func test_prompts_name_your_buttons() -> void:
+	## Notes with a button in them name the player's own: a controller's, or a remapped key.
+	Inputs.reset_pad()
+	var m := new_match({"mode": "free"})
+	var r := m.spawn_rat(0, "maestro", false)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	r.flying = true
+	Inputs.set_controller_prompts(false)
+	check(ctl.flight_note() == "Flight ON - Space up, Ctrl down", "keys: %s" % ctl.flight_note())
+	ctl.tool = PlayerController.Tool.CHISEL
+	ctl._update_tool_visuals()
+	check(ctl.tool_text.contains("LMB carve"), "keys: %s" % ctl.tool_text)
+	Inputs.set_controller_prompts(true)
+	ctl._update_tool_visuals()
+	check(not ctl.flight_note().contains("Space") and ctl.flight_note().contains(Inputs.key_name("jump")), "a controller: %s" % ctl.flight_note())
+	check(not ctl.tool_text.contains("LMB") and not ctl.tool_text.contains("RMB"), "a controller: %s" % ctl.tool_text)
+	# the Controls page: a rebind given up shows the key again, not a controller's button
+	var sp := SettingsPanel.new()
+	sp.section = "controls"
+	add_child(sp)
+	var b: Button = sp._key_buttons["jump"]
+	var other: Button = sp._key_buttons["move_forward"]
+	sp._begin_rebind("jump", b)
+	sp._begin_rebind("move_forward", other)
+	check(b.text == "Space", "another key picked first: Jump's label comes back (%s)" % b.text)
+	var e := InputEventJoypadButton.new()
+	e.button_index = JOY_BUTTON_B
+	e.pressed = true
+	sp._input(e)
+	check(other.text == "W", "cancelled with B: the key again (%s)" % other.text)
+	sp.free()
+	Inputs.set_controller_prompts(false)
+	Inputs.release_prompts()
+	ctl.free()
 	end(m)

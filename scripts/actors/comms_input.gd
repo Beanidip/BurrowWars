@@ -86,7 +86,7 @@ func step(dt: float) -> void:
 			_down_t += dt
 			if wheel == "" and _down_t >= Config.INPUT_WHEEL_HOLD_S:
 				open("ping" if _down == "comms_ping" else "emote")
-	if wheel != "" and Inputs.using_pad:
+	if wheel != "" and Inputs.pad_active:
 		var stick := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 		var s := stick if stick.length() >= look.length() else look

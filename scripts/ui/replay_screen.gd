@@ -23,6 +23,8 @@ var farm: AntFarmView
 var playing := false
 var speed := 1.0
 var timelapse := false
+var _under: Dictionary = {}        # what it covers -> how it took the focus before
+var _focus_was: Variant = null     # the button it was opened with
 var _t := 0.0                      # ms, as a float (so slow speeds still move)
 var _slider: HSlider
 var _clock: Label
@@ -42,9 +44,30 @@ static func open(parent: Node, p_log: ReplayLog, start_map: PackedByteArray) -> 
 	s.farm.seek(0)
 	s._slider.max_value = maxi(1, p_log.duration_ms())
 	s._refresh()
-	if Inputs.using_pad:
-		s._play_b.grab_focus()   # (with a keyboard nothing is selected, so the arrows scrub)
+	s._cover(parent)
+	if Inputs.pad_active:
+		s._play_b.grab_focus()
 	return s
+
+
+func _cover(parent: Node) -> void:
+	## Nothing under the replay keeps or takes the focus: the arrows scrub,
+	## and Enter never presses a button nobody can see.
+	_focus_was = get_viewport().gui_get_focus_owner()
+	get_viewport().gui_release_focus()
+	for c in parent.get_children():
+		if c is Control and c != self:
+			_under[c] = (c as Control).focus_behavior_recursive
+			(c as Control).focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+
+
+func _uncover() -> void:
+	for c: Variant in _under:
+		if is_instance_valid(c):
+			(c as Control).focus_behavior_recursive = _under[c]
+	_under.clear()
+	if _focus_was != null and is_instance_valid(_focus_was) and (_focus_was as Control).is_visible_in_tree():
+		(_focus_was as Control).grab_focus()
 
 
 func _ready() -> void:
@@ -226,6 +249,7 @@ func _on_scrub(v: float) -> void:
 
 
 func close() -> void:
+	_uncover()
 	closed.emit()
 	queue_free()
 

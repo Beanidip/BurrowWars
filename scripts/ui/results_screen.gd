@@ -25,7 +25,6 @@ const CARD_W := 142
 const PIC := 120
 const SIDE_BY_SIDE := 4      # teams this small stand side by side; bigger ones one above the other
 const EMOTE_KEYS := {"move_forward": "cheer", "move_left": "dance", "move_right": "taunt", "move_back": "flop", "jump": "flip"}
-const PAD_FLIP := "tool_config"   # Y on a gamepad (A presses the buttons)
 const EMOTE_NAMES := {"cheer": "cheer", "dance": "dance", "taunt": "taunt", "flop": "flop", "flip": "flip"}
 
 var m: Match
@@ -217,7 +216,7 @@ func _overlay_open() -> bool:
 
 
 func _after_overlay() -> void:
-	if Inputs.using_pad and _first != null and is_inside_tree():
+	if Inputs.pad_active and _first != null and is_inside_tree():
 		_first.grab_focus()
 
 
@@ -571,13 +570,11 @@ static func emote_for(event: InputEvent) -> String:
 		return ""
 	if event is InputEventMouse:
 		return ""
+	if event is InputEventJoypadButton:   # (Y itself, as the hint says, wherever Remap all put things: A must go on pressing the buttons)
+		return "flip" if event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_Y else ""
 	for action: String in EMOTE_KEYS:
 		if event.is_action_pressed(action):
-			if action == "jump" and event is InputEventJoypadButton:
-				return ""   # A presses the buttons on a gamepad
 			return EMOTE_KEYS[action]
-	if event is InputEventJoypadButton and event.is_action_pressed(PAD_FLIP):
-		return "flip"
 	return ""
 
 

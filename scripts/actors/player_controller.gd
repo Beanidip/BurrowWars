@@ -407,10 +407,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("fly"):
 		if bool(rat.cls["fly"]):
 			rat.flying = not rat.flying
-			_say("Flight ON - Space up, Ctrl down" if rat.flying else "Flight off")
+			_say(flight_note())
 
 
 # ---------------------------------------------------------------- spectator camera
+
+func flight_note() -> String:
+	return "Flight ON - %s up, %s down" % [Inputs.key_name("jump"), Inputs.key_name("descend")] if rat.flying else "Flight off"
+
 
 func can_free_cam() -> bool:
 	## Free camera (and following anyone): offline, the host, or an admin.
@@ -547,7 +551,7 @@ func _spectate_camera(delta: float) -> void:
 		if not ui_open:
 			input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 			up = (1.0 if Input.is_action_pressed("jump") else 0.0) - (1.0 if Input.is_action_pressed("descend") else 0.0)
-		var fast := (Input.is_action_pressed("dash") and not Inputs.using_pad) or Input.is_action_pressed("drop_cheese")   # (Shift / L3: B is down on a pad)
+		var fast := (Input.is_action_pressed("dash") and not Inputs.pad_active) or Input.is_action_pressed("drop_cheese")   # (Shift / L3: B is down on a pad)
 		spec.fly(delta, yaw, pitch, input, up, fast)
 		cam.position = spec.pos
 		cam.rotation = Vector3(pitch, yaw, 0)
@@ -1495,10 +1499,12 @@ func _interact() -> void:
 			else:
 				_adopt_view = true
 			if (mc.kind if mc != null else int(aim["id"])) == Blocks.DOZER:
-				_tip("At the controls: %s / %s turn it, left mouse drives the blade, %s leaves" % [
-					Inputs.key_name("move_left"), Inputs.key_name("move_right"), Inputs.key_name("interact")], "At the controls")
+				_tip("At the controls: %s turns it, %s drives the blade, %s leaves" % [
+					"Left stick" if Inputs.using_pad else "%s / %s" % [Inputs.key_name("move_left"), Inputs.key_name("move_right")],
+					Inputs.key_name("dig"), Inputs.key_name("interact")], "At the controls")
 			else:
-				_tip("At the controls: mouse aims, left mouse works it, %s leaves" % Inputs.key_name("interact"), "At the controls")
+				_tip("At the controls: %s aims, %s works it, %s leaves" % [
+					"right stick" if Inputs.using_pad else "mouse", Inputs.key_name("dig"), Inputs.key_name("interact")], "At the controls")
 		else:
 			_say(why)
 	elif m.menagerie.on and not m.menagerie.night:
@@ -1676,7 +1682,7 @@ func _physics_body(delta: float) -> void:
 		pad_sprint = false
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if comms.wheel != "" and Inputs.using_pad:
+	if comms.wheel != "" and Inputs.pad_active:
 		input = Vector2.ZERO   # (the left stick is picking a slice)
 	_cancel_emote(input)
 	var f := Vector3(-sin(yaw), 0, -cos(yaw))
@@ -1714,14 +1720,29 @@ func _pad_triggers() -> void:
 	## through the "dig" action like a held mouse button).
 	var lt := Input.get_joy_axis(Inputs.pad_device, JOY_AXIS_TRIGGER_LEFT) > 0.5
 	var rt := Input.get_joy_axis(Inputs.pad_device, JOY_AXIS_TRIGGER_RIGHT) > 0.5
-	if lt and not _lt_down and rat.operating == -1:
-		_secondary()
-	if not lt and _lt_down and rat.operating == -1:
-		_secondary_release()
-	if rt and not _rt_down and rat.operating == -1:
-		_primary_press()
+	if lt != _lt_down:
+		_trigger(JOY_AXIS_TRIGGER_LEFT, lt)
+	if rt != _rt_down:
+		_trigger(JOY_AXIS_TRIGGER_RIGHT, rt)
 	_lt_down = lt
 	_rt_down = rt
+
+
+func _trigger(axis: int, down: bool) -> void:
+	var spec := ["a", axis, 1]
+	var held := rat.operating != -1 or rat.in_barrel != -1 or rat.printing > 0.0
+	if Inputs.pad_spec("place") == spec:
+		if held:
+			return
+		if down:
+			_secondary()
+		else:
+			_secondary_release()
+	elif Inputs.pad_spec("dig") == spec:
+		if down and not held:
+			_primary_press()
+	else:   # (Remap all put something else on it)
+		_unhandled_input(Inputs.trigger_press(axis, down))
 
 
 func _stick_look(delta: float) -> void:
@@ -1783,7 +1804,7 @@ func hold_repeat_every(kind: String) -> float:
 
 
 func _hold_repeat(dt: float) -> void:
-	var live := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Inputs.using_pad
+	var live := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Inputs.pad_active
 	for action: String in ["dig", "place"]:
 		if not live or not Input.is_action_pressed(action):
 			_held[action] = 0.0
@@ -2058,10 +2079,11 @@ func _update_tool_visuals() -> void:
 			Inputs.key_name("dig"), Inputs.key_name("place"), Inputs.key_name("tool_config")]
 	elif tool == Tool.CHISEL:
 		if painting():
-			tool_text = "Chisel  -  LMB carve, RMB add %s paint  (made from dirt, else stone)" % Blocks.PALETTE_NAMES[selected_color]
+			tool_text = "Chisel  -  %s carve, %s add %s paint  (made from dirt, else stone)" % [
+				Inputs.key_name("dig"), Inputs.key_name("place"), Blocks.PALETTE_NAMES[selected_color]]
 		else:
 			var mat := String(ClassDefs.MATS[selected_mat])
-			tool_text = "Chisel  -  LMB carve, RMB add %s  (%.2f blocks of it spare)" % [mat, float(m._micro_available(rat, mat)) / 343.0]
+			tool_text = "Chisel  -  %s carve, %s add %s  (%.2f blocks of it spare)" % [Inputs.key_name("dig"), Inputs.key_name("place"), mat, float(m._micro_available(rat, mat)) / 343.0]
 	if not pin.is_empty():
 		tool_text = _pin_text()
 	elif pin_hand():

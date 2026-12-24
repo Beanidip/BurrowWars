@@ -2486,7 +2486,7 @@ func open_dialog(kind: String) -> void:
 			_show_results()
 			return
 	_dialog = v.get_meta("root")
-	if Inputs.using_pad:
+	if Inputs.pad_active:
 		UiKit.focus_first(_dialog, _focus_pick)   # (with a mouse, nothing is pre-selected)
 
 
@@ -3564,7 +3564,7 @@ func star_focused() -> bool:
 
 func _pack_point(it: String) -> void:
 	_pack_hl = it
-	if _pack_tiles.has(it) and Inputs.using_pad and get_viewport().gui_get_focus_owner() != _pack_tiles[it]:
+	if _pack_tiles.has(it) and Inputs.pad_active and get_viewport().gui_get_focus_owner() != _pack_tiles[it]:
 		(_pack_tiles[it] as Button).grab_focus()
 	_pack_refresh()
 
@@ -3730,7 +3730,7 @@ func _fill_pause(v: VBoxContainer) -> void:
 		acts.add_child(UiKit.button("Flight on / off", func() -> void:
 			rat.flying = not rat.flying
 			close_dialog()
-			_say_note("Flight ON - Space up, Ctrl down" if rat.flying else "Flight off"), Vector2(170, 40)))
+			_say_note(ctl.flight_note()), Vector2(170, 40)))
 	acts.add_child(UiKit.deeper(UiKit.button("Spectate", open_dialog.bind("spectate"), Vector2(150, 40))))
 	if SteamLink.can_invite():
 		var inv := Icons.on_button(UiKit.deeper(UiKit.button("Invite friends", open_dialog.bind("invite"), Vector2(190, 40))), "squeaker")
