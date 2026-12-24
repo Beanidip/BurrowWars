@@ -1182,7 +1182,9 @@ static func file_ok(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return false
-	var ok := f.get_length() > 16 and f.get_pascal_string() == SAVE_MAGIC and f.get_32() == SX and f.get_32() == SY and f.get_32() == SZ
+	var ok := f.get_length() > 16 and f.get_32() == SAVE_MAGIC.length()   # (first, or a junk file's first bytes read as a huge text)
+	f.seek(0)
+	ok = ok and f.get_pascal_string() == SAVE_MAGIC and f.get_32() == SX and f.get_32() == SY and f.get_32() == SZ
 	f.close()
 	return ok
 

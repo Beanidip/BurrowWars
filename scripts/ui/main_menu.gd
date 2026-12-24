@@ -677,6 +677,7 @@ func _map_row(menagerie := false, with_seed := false, free := false) -> Control:
 	_map_pick.custom_minimum_size = Vector2(240, 36)   # (the whole map row must fit the page: test setup_page_fits)
 	_map_pick.fit_to_longest_item = false
 	_map_pick.clip_text = true
+	_map_pick.allow_reselect = true   # (picking what it already shows sets your own map aside)
 	_map_keys.clear()
 	var add := func(key: String, text: String, tip := "") -> void:
 		_map_keys.append(key)

@@ -127,13 +127,15 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - **Controller:** an emote picked with the left stick isn't cut short.
 - G passes the cheese when you look straight at a teammate, even with a block in reach.
 - **Setup Phase:** cannonballs and blasts stop at the wall, at any height.
-- A bonk knocks a rat out of a cannon barrel. Your TNT goes off from any distance. A Ground Slam sets
+- A bonk knocks a rat out of a cannon barrel. Detonate says when your TNT is too far away. A Ground Slam sets
   off a Cheese Decoy. A raised shield keeps your cheese from machines.
 - **Reduced motion** also stops the loading camera and the hit freeze. A held fuse and Papercraft's
   lava glitter no longer flicker.
 - F11 works in the pause menu, its row follows, and no other action can take it.
 - A bonk, blast or shot knocks a rider off a clothesline.
 - The cat's paw leaves knocked-out rats alone. An eviction doesn't strike twice.
+- No map export while the Setup wall is up: the wall was saved for good.
+- A stray file in the maps folder no longer eats memory.
 - Texts that weren't true are put right (gates, decoys, Moon Cheese in Scrap Race, and more).
 - **Online:** a player an admin moves leaves their clotheslines with the old team.
 - **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with

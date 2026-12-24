@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"map_export_and_list",
 	"two_things_at_once",
 	"pass_beats_putting_down", "nothing_crosses_the_setup_wall", "kept_promises", "settings_stay_in_step", "texts_fit_the_mode",
 	"third_person_aims_ahead", "dig_beside_a_map_blueprint", "map_gate_with_a_ladder_still_stands", "playground_teammates_and_fixtures", "small_hands",
@@ -116,6 +117,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"map_export_and_list",
 		"two_things_at_once",
 		"pass_beats_putting_down", "nothing_crosses_the_setup_wall", "kept_promises", "settings_stay_in_step", "texts_fit_the_mode",
 		"third_person_aims_ahead", "dig_beside_a_map_blueprint", "map_gate_with_a_ladder_still_stands", "playground_teammates_and_fixtures", "small_hands",
@@ -26659,7 +26661,7 @@ func test_nothing_crosses_the_setup_wall() -> void:
 
 
 func test_kept_promises() -> void:
-	## A bonk puts a rat out of a barrel; TNT goes off from any distance; a
+	## A bonk puts a rat out of a barrel; TNT out of range says so; a
 	## slam sets off a Cheese Decoy; a shield keeps your cheese from machines.
 	var m := new_match()
 	flat_arena(m, ARENA, 10)
@@ -26676,7 +26678,7 @@ func test_kept_promises() -> void:
 	m.world.set_block(far, Blocks.TNT)
 	m.tnt[far] = m._tnt_entry(far, r.id)
 	r.position = Vector3(VoxelWorld.SX - 6, 40, VoxelWorld.SZ - 6)
-	check(m._ab_detonate(r, {}) == "", "TNT across the map still goes off")
+	check(m._ab_detonate(r, {}).contains("80 blocks"), "TNT out of range: the refusal says why")
 	var foe := arena_rat(m, 1, "digger")
 	var decoy := ARENA + Vector3i(0, -1, 0)
 	m.world.set_block(decoy, Blocks.DECOY_BLUE)
@@ -26778,3 +26780,22 @@ func test_two_things_at_once() -> void:
 	mc.extras.step(DT)
 	check(not mc.extras._freeze_warned and mc.extras._freeze_at == Config.FREEZE_AT, "a freeze called off starts over")
 	end(mc)
+
+
+func test_map_export_and_list() -> void:
+	## No export while the Setup wall is up (it would be saved for good); a
+	## junk file in the maps folder is just not a map; picking what the Map
+	## list already shows counts.
+	var m := new_match({"rulez": {"setup_phase": 60}})
+	var r := m.spawn_rat(0, "digger", false)
+	var got := hud_for(m, r)
+	check(m.setup_phase.active and (got[0] as Hud).export_map() == "", "no export before GO")
+	(got[0] as Node).free()
+	(got[1] as Node).free()
+	end(m)
+	var path := "user://junk_test.bwmap"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("<!DOCTYPE html><html>not a map at all, just a page that was saved</html>")
+	f.close()
+	check(not VoxelWorld.file_ok(path), "a web page isn't a map")
+	DirAccess.remove_absolute(path)

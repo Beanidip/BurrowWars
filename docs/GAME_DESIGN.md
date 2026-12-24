@@ -229,7 +229,8 @@ a narrow cone) throws a **relay pass** instead of an ordinary toss: a lob led to
 with a light magnetic pull toward them in flight (it floats up to meet a catcher on a spring) and a
 bigger catch radius. The catch pops and gives the catcher a **1.5 s Relay Boost** (35 % faster). It
 combines with everything that moves rats: a teammate on a spring, a conveyor or in someone's Grapple
-Gloves. A pass nobody catches in 2.5 s is ordinary loose cheese. Numbers: `Config.RELAY_*`.
+Gloves. A pass nobody catches in 2.5 s is ordinary loose cheese. With a block in reach the cheese is put
+down there instead, unless you look straight at the teammate (`Match.pass_to`, `Config.RELAY_SURE`). Numbers: `Config.RELAY_*`.
 
 ## Cheese Express
 

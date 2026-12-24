@@ -4763,7 +4763,7 @@ func _ab_superdig(rat: Rat, aim: Dictionary) -> String:
 
 func _ab_detonate(rat: Rat, aim: Dictionary) -> String:
 	var best := Vector3i.ZERO
-	var best_d := INF
+	var best_d := 80.0
 	var from := rat.position
 	# Aiming at a TNT charge triggers the one nearest to the aim point.
 	if not aim.is_empty():
@@ -4776,8 +4776,8 @@ func _ab_detonate(rat: Rat, aim: Dictionary) -> String:
 		if d < best_d:
 			best_d = d
 			best = cell
-	if best_d == INF:
-		return "No TNT of yours to detonate"
+	if best_d >= 80.0:
+		return "No TNT of yours within 80 blocks"
 	light_tnt(best, 0.3)
 	return ""
 

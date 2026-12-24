@@ -3904,15 +3904,18 @@ func _quit_pressed(button: Button) -> void:
 func export_map() -> String:
 	## Saves a copy of the current map (carvings, gate layers and siege
 	## machines included) that the setup screens can load again.
+	if m.setup_phase.active:
+		_push_toast("Export after GO: the Setup wall would be saved with it", UiKit.AMBER)
+		return ""
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	var path := "%s/%s_%s.bwmap" % [VoxelWorld.MAPS_DIR, "freebuild" if m.free_mode else "map", stamp]
 	var ok := m.world.save_to(path, m.save_extra())
 	if ok and OS.has_feature("web"):
 		# a browser keeps its files out of sight: hand the map over as a download too
 		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(path), path.get_file(), "application/octet-stream")
-		_push_toast("Exported %s - it's in your downloads, and under Map when you set up a game" % path.get_file(), UiKit.AMBER)
+		_push_toast("Exported %s - it's in your downloads, and under My Maps when you set up a game" % path.get_file(), UiKit.AMBER)
 		return path
-	_push_toast(("Exported %s - pick it under Map when you set up a game" % path.get_file()) if ok else "Export failed - see the log", UiKit.AMBER)
+	_push_toast(("Exported %s - pick it under My Maps when you set up a game" % path.get_file()) if ok else "Export failed - see the log", UiKit.AMBER)
 	return path if ok else ""
 
 

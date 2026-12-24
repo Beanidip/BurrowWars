@@ -37,6 +37,7 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | Text | When |
 |---|---|
 | CHEESE RACE: dig up cheese and carry it home. First to N! | Cheese Race |
+| CHEESE RACE: only Moon Cheese this time. Send it home with gizmos. First to N! | Cheese Race with Cheese in Ground off |
 | SCRAP RACE: mine scrap and bank it at home. First to N! | Scrap Race |
 | CAPTURE THE CHEESE: bring their wheel home while yours is safe. First to N! | Capture the Cheese |
 | MECHANICAL MENAGERIE: gather and build by day, guard the vault by night. | Menagerie |
@@ -66,6 +67,7 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | TRICK SHOT! (Dm × M) +N SCRAP | Everyone: a Cheese Express with 3-4 gizmos banks (vault confetti) |
 | RUBE GOLDBERG! (Dm × M) +N SCRAP | Everyone: 5+ gizmos (mini fanfare) |
 | PIPELINE HIJACKED! +N SCRAP | Everyone: the other team's Express cheese lands in a base |
+| +N CHEESE in place of +N PTS or PT below | Scrap Race |
 | CELESTIAL MOON CHEESE INBOUND! | Everyone, 3 s before Moon Cheese falls |
 | CELESTIAL MOON CHEESE! +2 PTS • +N SCRAP | Everyone: the centre's Moon Cheese banks itself |
 | MOON CHEESE BANKED! +1 PT • +N SCRAP | Everyone: a side Moon Cheese banks itself |
@@ -128,7 +130,8 @@ note and no arrow at the screen edge.
 | Text | Who sees it |
 |---|---|
 | ALERT! An enemy Scout has crossed onto our side - bonk it to send it home! | The side being scouted |
-| GO! The wall is down - the cheese is out there. Normal rules from now on! | Everyone (any `Trap!` markers clear at the same time) |
+| GO! The wall is down - the cheese is out there. Normal rules from now on! ("- the cheese is out there" only where cheese is dug) | Everyone (any `Trap!` markers clear at the same time) |
+| Export after GO: the Setup wall would be saved with it | You, on Esc > Export map |
 
 The big centre countdown shows only the last 3 seconds (`3, 2, 1`).
 
