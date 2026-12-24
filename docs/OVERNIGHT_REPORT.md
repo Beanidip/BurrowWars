@@ -4,11 +4,11 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24. Nothing merged
 
 ## 1. The night in five lines
 
-- Everything on your list is built: saved clotheslines, the folding wall, pocket sound, one corner style, the score cap.
-- 344 bugs fixed, 148 tests added, no wire or layout change.
-- Drawing and bots got faster. Two memory leaks are gone.
+- Sections A and B are done: saved clotheslines, the folding wall, pocket sound, one corner style, the score cap.
+- 344 bugs fixed, 148 tests added. No wire, layout or control change.
+- Big matches do less work per frame. Memory no longer grows from match to match.
 - Three surprises, each with its own switch and one command to drop it.
-- Final full gate: @@FINAL@@
+- Final full gate: **FAILED on 00861be, by one online test that pressed a key too early.** Its 9,045 checks and every other run passed. Fixed in beb65dc (test files only); the whole online part then passed. No time was left to repeat all of it.
 
 ## 2. Ten-minute play route
 
@@ -23,9 +23,9 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24. Nothing merged
 
 | Surprise | Switch (Settings > Video) | Picture | Drop it |
 |---|---|---|---|
-| **Desk ants** steal crumbs beside the menus | Desk ants | `docs/img/overnight/surprise_1_ants.jpg` | `git revert 611bc20 a9d3904 9f1fb6f` |
-| **Tally marks**: a pencil stroke on every gizmo that helped a cheese home | Tally marks | `docs/img/overnight/surprise_2_tally_marks.jpg` | `git revert b5d0120 c7efc81` |
-| **Your record** pinned to the title screen | Record on the title screen | `docs/img/overnight/surprise_3_record.jpg` | `git revert b2bc561 04acae5 4815486` |
+| **Desk ants** steal crumbs beside the menus | Desk ants | [see](img/overnight/surprise_1_ants.jpg) | `git revert 611bc20 a9d3904 9f1fb6f` |
+| **Tally marks**: a pencil stroke on every gizmo that helped a cheese home | Tally marks | [see](img/overnight/surprise_2_tally_marks.jpg) | `git revert b5d0120 c7efc81` |
+| **Your record** pinned to the title screen | Record on the title screen | [see](img/overnight/surprise_3_record.jpg) | `git revert b2bc561 04acae5 4815486` |
 
 Each revert was tried alone and all three together: clean, and the tests still run.
 
@@ -34,9 +34,9 @@ Each revert was tried alone and all three together: clean, and the tests still r
 | Commit | What you'll notice | Checked by |
 |---|---|---|
 | 8481dc4 | Saved maps keep clotheslines, owners, tape, jam and damage | tests, failing before |
-| 3a8b4c4, ef533f1 | The Setup wall folds down at GO (`docs/img/overnight/setup_wall_before_top_after_below.jpg`) | tests, screenshots |
+| 3a8b4c4, ef533f1 | The Setup wall folds down at GO ([see](img/overnight/setup_wall_before_top_after_below.jpg)) | tests, screenshots |
 | 97df78d | A paper flick when you switch pockets | test; not heard by a person |
-| b666e5b | One corner on every menu window; Controls page fits (`docs/img/overnight/menus_before_left_after_right.jpg`) | tests, screenshots |
+| b666e5b | One corner on every menu window; Controls page fits ([see](img/overnight/menus_before_left_after_right.jpg)) | tests, screenshots |
 | 6a3edbc | The score never reads past the goal | test |
 | 6131e2a | CI runs on `a3-sauce` and `overnight` | not seen running |
 | b9cd760 | The tutorial's last belt is somewhere you can build | test |
@@ -119,7 +119,12 @@ Each revert was tried alone and all three together: clean, and the tests still r
 
 ## 5. Numbers
 
-Headless, on a shared machine: compare columns only.
+Headless, on a shared machine: compare columns only. Average of 3 runs.
+
+- Screen display and rats: `MODE=race SIZE=8 tests/dev/stutter_hunt.tscn`
+- Machines: `MACHINES=60 KEEP=1 tests/dev/perf_bench.tscn`
+- TNT: `tests/dev/tnt_bench.tscn`
+- Clotheslines, paths and scrap search: one-off timing scripts, not kept
 
 | What (time per frame) | Before | After |
 |---|---|---|
@@ -167,14 +172,15 @@ Ranked. The first four need a wire or layout change.
 13. **Holding jump** bounces you across water.
 14. **Menagerie** nights, difficulty and map aren't remembered.
 15. **A modified client** could hover about 2 seconds a jump.
+16. **The check** needs the computer to itself: tests with time limits fail when it is busy.
 
 Your call, not touched: `balance/phase1-tweaks`.
 
 ## 9. Next three things
 
-1. Play the route above and decide the three surprises.
-2. One evening with two real computers and a real controller.
-3. Decide `balance/phase1-tweaks`: it conflicts in `bot_brain.gd` and `test_runner.gd`.
+1. Play the route above and decide the three surprises: a script can't judge fun.
+2. One evening with two real computers and a real controller: that's the biggest untested part.
+3. Decide `balance/phase1-tweaks`: the longer it waits, the more it conflicts (`bot_brain.gd`, `test_runner.gd`).
 
 ## Assumptions
 
@@ -208,6 +214,11 @@ Your call, not touched: `balance/phase1-tweaks`.
 | 289548d | fast | pass, 320 s |
 | 79e4cc6 | fast | pass, 304 s |
 | 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
+| a928507 | **full** | fail: two runs whose test timing was wrong, fixed |
+| 1594279 | **full** | stopped: the menu run's test pressed too early, fixed |
+| 423a9de | **full** | stopped: one test errored, fixed |
+| 00861be | **full** | fail, 2983 s: 9045 of 9045 checks passed; one online run's test pressed too early, fixed |
+| beb65dc (test files only) | online part, menu run | pass |
 
 ## Surprise ideas
 
@@ -225,3 +236,48 @@ Your call, not touched: `balance/phase1-tweaks`.
 | Coffee rings on the menu desk, one more each day | 3 | 5 | 4 | 12 |
 | Bots perk their ears before a launch | 3 | 3 | 5 | 11 |
 | Flip-book rat in the corner of the loading screen | 3 | 5 | 3 | 11 |
+
+## Tests added, by commit
+
+- 8481dc4: saved_clotheslines, free_build_saves_lossless, saved_map_versions, saved_arena_gizmos
+- 3a8b4c4: setup_wall_folds
+- 97df78d: pocket_flick
+- b666e5b: menu_windows_match
+- 6a3edbc: score_stops_at_the_goal
+- 4d2dd50: wrench_turns_everything, moon_every_gizmo_saves_it, express_owner_changes
+- a068f1f: leaver_takes_their_class_pick
+- 4086298: bots_and_hud_are_freed
+- 8cdffe8: pockets_show_changes_at_once
+- ecb2edf: body_test_shortcut
+- 9f1fb6f: desk_ants
+- c7efc81: ink_tallies
+- 4815486: title_record
+- d03f8ab: bell_dings_in_free_build
+- 4f8b630: server_shrugs_off_junk
+- 1f7ba82: odd_map_files_load
+- c5f235e: old_map_in_an_arena
+- 58f7350: online_magnet_pulls, host_throws_a_player, server_rounds_keep_their_size, others_gliders_show, online_abilities_dont_tug, late_joiner_starts_from_zero
+- 56cd01a: no_cheese_through_the_printer, rush_counts_every_cheese, map_gizmos_dont_turn, first_pin_earns_nothing, turned_gizmo_keeps_its_place_in_line, home_from_the_catapult
+- 93b2cc1: remapped_triggers_work, pad_works_with_key_prompts, results_buttons_after_a_remap, replay_keeps_the_keys, prompts_name_your_buttons
+- c971e96: tutorial_dropped_cheese_banks, wrecked_sentry_left_alone, machines_in_free_build_online, bots_spare_pastes_and_patches, rush_waits_for_play, lever_during_setup
+- 0c5965e: spectators_hear_where_they_look, quick_load_moves_the_flowers, every_sound_exists, captures_in_the_replay, far_clotheslines_draw_nothing, dozer_sounds_like_what_it_breaks
+- ebd092a: wheel_carriers_go_home, no_walking_off_the_top, rebuilt_belts_leave_yours_alone, rush_switched_off
+- 70f371e: workshop_online_says_no, last_gizmo_keeps_quiet, hold_stops_at_the_last_one, hints_tell_the_truth, super_dig_gives_back
+- c37121b: bans_hit_one_player, given_up_join_stays_gone, full_server_answers, dash_chain_is_honest
+- dffa091: loop_lever_keeps_the_loop, cannon_dots_know_the_cheese, fans_carry_tnt_and_decoys, spring_power_throws_tnt, setup_wall_keeps_carvings, jam_stops_siege_and_wheel, replay_names_who_played, results_know_capture_and_you, presets_with_like_names
+- fe7c807: nothing_strobes_in_the_menagerie, guests_dont_save_the_host_map, water_flows_again, settings_leave_things_be, carried_rats_buffer_nothing, texts_give_the_real_numbers, new_gear_is_ready_online
+- 07eee94: joiners_see_what_was_there, walls_stop_every_bonk, bots_pick_what_they_may_dig, bots_let_unbreakable_gizmos_be, escorts_dont_build_towers, menus_wait_for_the_loading, playground_texts, what_you_see_of_your_rat
+- b0cadb8: last_round_leaves_quietly, setup_page_keeps_what_you_typed, rules_do_what_they_say
+- 5c8a86b: gizmo_paths_stay_complete, still_clotheslines_are_not_redrawn, flat_plot_has_no_bases, printers_of_a_rat_that_left, crystal_is_not_chiselled_on, leaving_while_loading_frees_the_warm_up, results_pictures_are_let_go, hits_text_is_true, no_early_night_in_the_setup_phase
+- f9ab6fe: results_ignore_a_leftover_press, old_key_choices_win_over_new_defaults, remap_all_keys_ends_on_escape, a_hang_in_mid_air_is_no_cheat, big_changes_dont_choke_the_anti_cheat, setup_wall_gives_back_what_was_in_it, flash_freeze_switched_on_late_still_warns, puddles_stay_put_after_a_save, dead_gizmo_path_doesnt_hold_up_the_rest
+- d2100fb: cracks_follow_the_block, far_sounds_carry, jam_pins_for_each_place, gate_with_a_gadget_stops_machines, dazed_paws_do_nothing, teammates_save_your_clothesline, gloves_need_a_clear_reach, colony_scrap_pays_for_shots, one_trip_home_is_enough, remap_with_an_unset_key
+- 6e91635: machines_plan_round_a_ladder_gate, bubble_shoes_use_the_pool, bots_small_ruts
+- 289548d: menus_leave_things_alone, server_small_courtesies, chisel_refusals_are_free_online
+- 79e4cc6: world_odds_and_ends
+- 505c581: small_item_truths
+- a928507: second_look
+- 9e70c2c: tutorial_lesson_kept_whole, reel_waits_for_your_hands, hints_count_their_use, highlight_falls_and_express, goal_hint_moon_only_and_loose_wheel, menagerie_out_of_reach, menagerie_breaks_what_blocks_it, live_rule_times
+- 606c71c: third_person_aims_ahead, dig_beside_a_map_blueprint, map_gate_with_a_ladder_still_stands, playground_teammates_and_fixtures, small_hands
+- 1594279: pass_beats_putting_down, nothing_crosses_the_setup_wall, kept_promises, settings_stay_in_step, texts_fit_the_mode
+- d9fa4c6: two_things_at_once
+- c6b5128: map_export_and_list
