@@ -149,12 +149,12 @@ func _refresh() -> void:
 	_scores = PackedInt32Array()
 	for r: Array in log.rows(ReplayLog.K_SCORE):
 		_scores.append_array([int(r[0]), int(r[1]), int(r[2])])
-	var sc: Array = log.meta.get("scores", [0, 0])
+	var sc := log.final_scores()
 	var winner := int(log.meta.get("winner", -1))
 	_sub.text = "%s on seed %d    %s    final Blue %d - %d Red%s" % [
 		ServerList.MODES.get(String(log.meta.get("mode", "race")), String(log.meta.get("mode", "race"))),
 		int(log.meta.get("seed", 0)), String(log.meta.get("started", "")).replace("T", " ").left(16),
-		int(sc[0]) if sc.size() > 0 else 0, int(sc[1]) if sc.size() > 1 else 0,
+		sc.x, sc.y,
 		("    %s won" % Match.TEAM_NAMES[winner]) if winner == 0 or winner == 1 else ""]
 	_show_time()
 
@@ -165,7 +165,7 @@ func score_at(ms: int) -> Vector2i:
 		if _scores[i] > ms:
 			break
 		out = Vector2i(_scores[i + 1], _scores[i + 2])
-	return out
+	return log.shown_scores(out.x, out.y) if log != null else out
 
 
 func _show_time() -> void:

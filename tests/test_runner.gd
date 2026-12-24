@@ -43,6 +43,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"score_stops_at_the_goal",
 	"menu_windows_match",
 	"pocket_flick",
 	"setup_wall_folds",
@@ -77,6 +78,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"score_stops_at_the_goal",
 		"menu_windows_match",
 		"pocket_flick",
 		"setup_wall_folds",
@@ -18241,6 +18243,7 @@ func test_score_roll() -> void:
 	## The scoreboard's numbers count up to a new score over Hud.ROLL_TIME,
 	## whether it is +1 cheese or a +30 Scrap Race bank, and never overshoot.
 	var m := new_match()
+	m.goal = 300   # (a Scrap Race's: a race to 8 would show no more than 8)
 	var h := Hud.new()
 	h.m = m
 	h.roll_scores(DT)
@@ -22762,3 +22765,42 @@ func test_menu_windows_match() -> void:
 			strip = t
 	check(strip != null and strip.offset_bottom <= 7.0, "the title's tape stays above its letters (%.0f px down)" % (strip.offset_bottom if strip != null else -1.0))
 	plate.free()
+
+
+func test_score_stops_at_the_goal() -> void:
+	## A last bank of 3 when 1 short scores 3, but no screen says "10" in a race
+	## to 8: the scoreboard, the results, the replays and the server list all
+	## stop at the goal. The real score, the vault and the win are untouched.
+	var m := new_match()
+	m.goal = 8
+	m.scores[0] = 7
+	m.scores[1] = 4
+	var h := Hud.new()
+	h.m = m
+	for i in 60:
+		h.roll_scores(DT)
+	m.scores[0] += 3
+	m._check_win(0)
+	for i in 60:
+		h.roll_scores(DT)
+	check(m.over and m.winner == 0 and m.scores[0] == 10, "the bank still counts in full")
+	check(h.shown_score(0) == 8 and h.shown_score(1) == 4, "the scoreboard reads 8 - 4 (%d - %d)" % [h.shown_score(0), h.shown_score(1)])
+	h.free()
+	var res := ResultsScreen.new()
+	res.m = m
+	check(res.objective_line().contains("banked 8 cheese"), "so does the results page (%s)" % res.objective_line())
+	res.free()
+	var log := ReplayLog.new()
+	log.meta = {"mode": "race", "goal": 8, "scores": [10, 4]}
+	check(MainMenu.replay_line(log).contains("Blue 8 - 4 Red"), "and the replay list (%s)" % MainMenu.replay_line(log))
+	log.meta = {"mode": "race", "scores": [10, 4]}
+	check(MainMenu.replay_line(log).contains("Blue 10 - 4 Red"), "a replay that doesn't know its goal shows what it has")
+	var st := {"players": 1, "max_players": 32, "mode": "scrap", "score": [330, 120], "goal": 300}
+	check(ServerList.describe(st).contains("300-120 (to 300)"), "and the server list (%s)" % ServerList.describe(st))
+	m.free_mode = true
+	check(m.shown_points(0) == 10, "Free Build has no goal, so nothing is held back")
+	m.free_mode = false
+	m.menagerie.on = true
+	check(m.shown_points(0) == 10, "nor has the Menagerie's vault")
+	m.menagerie.on = false
+	end(m)

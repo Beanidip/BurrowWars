@@ -237,7 +237,7 @@ func _ready() -> void:
 	m.toast.connect(_on_toast)
 	m.fx.connect(_on_hit_fx)
 	_seen_scores = [m.scores[0], m.scores[1]]
-	_rolled = [float(m.scores[0]), float(m.scores[1])]
+	_rolled = [float(m.shown_points(0)), float(m.shown_points(1))]
 	_roll_to = _rolled.duplicate()
 	m.score_changed.connect(_on_score_changed)
 	_build_tear()
@@ -1572,7 +1572,7 @@ func roll_scores(delta: float) -> void:
 	## steady pace set when the score changes: a big Scrap Race bank takes the
 	## same ROLL_TIME as a single cheese.
 	for t in 2:
-		var goal := float(m.scores[t])
+		var goal := float(m.shown_points(t))
 		if goal != _roll_to[t]:
 			_roll_to[t] = goal
 			_roll_rate[t] = maxf(absf(goal - _rolled[t]) / ROLL_TIME, 1.0)
@@ -1580,7 +1580,7 @@ func roll_scores(delta: float) -> void:
 
 
 func shown_score(t: int) -> int:
-	## The number the scoreboard shows for team t right now (rolling toward m.scores[t]).
+	## The number the scoreboard shows for team t right now (rolling toward m.shown_points(t)).
 	return roundi(_rolled[t])
 
 

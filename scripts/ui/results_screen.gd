@@ -103,16 +103,16 @@ func _ready() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top_v.add_child(sub)
 	var line := "Blue %d  -  %d Red        Match time %d:%02d        Final scrap value x%.2f" % [
-		m.scores[0], m.scores[1], int(m.time) / 60, int(m.time) % 60, m.multiplier()]
+		m.shown_points(0), m.shown_points(1), int(m.time) / 60, int(m.time) % 60, m.multiplier()]
 	if mm:
 		line = "Nights survived %d        Machines scrapped %d        Cheese left %d        Match time %d:%02d" % [
 			m.menagerie.nights_done, m.menagerie.killed, m.scores[0], int(m.time) / 60, int(m.time) % 60]
 	elif m.capture.on:
 		line = "CAPTURE THE CHEESE   Blue %d  -  %d Red wheels captured        Match time %d:%02d" % [
-			m.scores[0], m.scores[1], int(m.time) / 60, int(m.time) % 60]
+			m.shown_points(0), m.shown_points(1), int(m.time) / 60, int(m.time) % 60]
 	elif m.scrap_race:
 		line = "SCRAP RACE   Blue %d  -  %d Red scrap        Cheese banked %d - %d (scrap value x%.2f / x%.2f)        Match time %d:%02d" % [
-			m.scores[0], m.scores[1], m.vault[0], m.vault[1], m.multiplier(0), m.multiplier(1), int(m.time) / 60, int(m.time) % 60]
+			m.shown_points(0), m.shown_points(1), m.vault[0], m.vault[1], m.multiplier(0), m.multiplier(1), int(m.time) / 60, int(m.time) % 60]
 	var score := UiKit.heading(line, 15, UiKit.AMBER)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top_v.add_child(score)
@@ -285,10 +285,10 @@ func objective_line() -> String:
 		return "Survived %d night%s with the vault" % [m.menagerie.nights_done, "" if m.menagerie.nights_done == 1 else "s"] if m.winner == 0 \
 			else "The machines emptied the vault on night %d" % maxi(1, m.menagerie.day)
 	if m.scrap_race:
-		return "%s banked %d scrap first (goal %d)" % [Match.TEAM_NAMES[team], m.scores[team], m.goal]
+		return "%s banked %d scrap first (goal %d)" % [Match.TEAM_NAMES[team], m.shown_points(team), m.goal]
 	if m.capture.on:
-		return "%s captured the enemy wheel %d time%s first (goal %d)" % [Match.TEAM_NAMES[team], m.scores[team], "" if m.scores[team] == 1 else "s", m.goal]
-	return "%s banked %d cheese first (goal %d)" % [Match.TEAM_NAMES[team], m.scores[team], m.goal]
+		return "%s captured the enemy wheel %d time%s first (goal %d)" % [Match.TEAM_NAMES[team], m.shown_points(team), "" if m.shown_points(team) == 1 else "s", m.goal]
+	return "%s banked %d cheese first (goal %d)" % [Match.TEAM_NAMES[team], m.shown_points(team), m.goal]
 
 
 func my_part() -> String:

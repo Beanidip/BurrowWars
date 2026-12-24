@@ -1397,11 +1397,11 @@ func _show_replays() -> void:
 
 
 static func replay_line(log: ReplayLog) -> String:
-	var sc: Array = log.meta.get("scores", [0, 0])
+	var sc := log.final_scores()
 	var d := log.duration_ms()
 	return "%s    %s    seed %d    Blue %d - %d Red    %d:%02d" % [String(log.meta.get("started", "")).replace("T", " ").left(16),
 		ServerList.MODES.get(String(log.meta.get("mode", "race")), "Match"), int(log.meta.get("seed", 0)),
-		int(sc[0]) if sc.size() > 1 else 0, int(sc[1]) if sc.size() > 1 else 0, d / 60000, (d / 1000) % 60]
+		sc.x, sc.y, d / 60000, (d / 1000) % 60]
 
 
 func _open_replay(path: String) -> void:

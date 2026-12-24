@@ -85,7 +85,8 @@ static func describe(st: Dictionary) -> String:
 	var players := "%d/%d players" % [int(st.get("players", 0)), int(st.get("max_players", 0))]
 	var mode := String(MODES.get(String(st.get("mode", "")), ""))
 	if (st.get("mode") == "race" or st.get("mode") == "scrap" or st.get("mode") == "capture_the_cheese") and st.get("score") is Array and (st["score"] as Array).size() == 2:
-		mode += " %d-%d (to %d)" % [int(st["score"][0]), int(st["score"][1]), int(st.get("goal", 0))]
+		mode += " %d-%d (to %d)" % [Match.points_to_show(int(st["score"][0]), int(st.get("goal", 0)), String(st["mode"])),
+			Match.points_to_show(int(st["score"][1]), int(st.get("goal", 0)), String(st["mode"])), int(st.get("goal", 0))]
 	var preset := String(st.get("rulez", "")) if st.get("rulez") is String else ""
 	if preset != "" and preset != "Custom" and preset != "Standard Burrow":
 		mode += "  +  " + preset.substr(0, 24)   # (an official Rulez preset, by name)

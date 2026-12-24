@@ -1417,6 +1417,17 @@ func match_point() -> bool:
 	return goal - best <= near
 
 
+static func points_to_show(points: int, to_goal: int, mode: String) -> int:
+	## A score as every screen shows it. The last bank can bring in more than was
+	## needed (3 cheese when 1 short), and "9" in a race to 8 reads as a mistake,
+	## so the goal is the most a race shows. The real score is never touched.
+	return mini(points, to_goal) if to_goal > 0 and mode in ["race", "scrap", "capture_the_cheese"] else points
+
+
+func shown_points(team: int) -> int:
+	return scores[team] if free_mode or menagerie.on else points_to_show(scores[team], goal, "race")
+
+
 func _check_win(team: int) -> void:
 	if menagerie.on:
 		return   # (the Menagerie is won by surviving the nights: MenagerieSystem)

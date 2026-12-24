@@ -282,6 +282,17 @@ func _sample(m: Match, now: int, key_frame: bool) -> void:
 		_last_q[r.id] = q
 
 
+func shown_scores(blue: int, red: int) -> Vector2i:
+	## Two scores of this match the way its own scoreboard showed them.
+	var mode := String(meta.get("mode", ""))
+	return Vector2i(Match.points_to_show(blue, int(meta.get("goal", 0)), mode), Match.points_to_show(red, int(meta.get("goal", 0)), mode))
+
+
+func final_scores() -> Vector2i:
+	var sc: Array = meta.get("scores", [0, 0])
+	return shown_scores(int(sc[0]), int(sc[1])) if sc.size() > 1 else Vector2i.ZERO
+
+
 func finish(m: Match) -> void:
 	if finished:
 		return
