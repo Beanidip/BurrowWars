@@ -26,6 +26,7 @@ var _due: Array = []               # [cell, s until its stroke is drawn]
 var _fresh: Dictionary = {}        # cell -> s since its last stroke began
 var _mm: MultiMeshInstance3D
 var _on := true
+var _dirty := false                # something was built or dug beside a tag
 
 
 func _ready() -> void:
@@ -121,7 +122,10 @@ func _on_block(cell: Vector3i, old: int, id: int) -> void:
 	if tallies.has(cell) and not same_gizmo(old, id):
 		tallies.erase(cell)
 		_fresh.erase(cell)
-		_build()
+		_dirty = true
+	elif not tallies.is_empty():
+		for s: Vector3i in SIDES:
+			_dirty = _dirty or tallies.has(cell + s)
 
 
 func _process(delta: float) -> void:
@@ -138,18 +142,22 @@ func _process(delta: float) -> void:
 		for uid: int in _runs.keys():
 			if float(_runs[uid]["gone"]) > 2.0:
 				_runs.erase(uid)   # (dropped down a hole, eaten, picked up)
-	if _due.is_empty() and _fresh.is_empty():
+	if _due.is_empty() and _fresh.is_empty() and not _dirty:
 		return
+	var draw := _dirty or not _fresh.is_empty()
+	_dirty = false
 	for i in range(_due.size() - 1, -1, -1):
 		_due[i][1] = float(_due[i][1]) - delta
 		if float(_due[i][1]) <= 0.0:
 			_stroke(_due[i][0])
+			draw = true
 			_due.remove_at(i)
 	for c: Vector3i in _fresh.keys():
 		_fresh[c] = float(_fresh[c]) + delta
 		if float(_fresh[c]) > DRAW:
 			_fresh.erase(c)
-	_build()
+	if draw:
+		_build()
 
 
 func _stroke(c: Vector3i) -> void:
@@ -190,7 +198,7 @@ func _tag(c: Vector3i, count: int, n: int) -> int:
 	for s: Vector3i in sides(c):
 		var out := Vector3(s)
 		var right := Vector3(0, 1, 0).cross(out)
-		var mid := Vector3(c) + Vector3(0.5, 0.17, 0.5) + out * 0.53
+		var mid := Vector3(c) + Vector3(0.5, 0.17, 0.5) + out * 0.55
 		var lean := Basis(right, -0.12) * Basis(right, Vector3(0, 1, 0), out)
 		n = _box(n, Transform3D(lean.scaled_local(Vector3(0.52, 0.28, 0.02) * pop), mid), PAPER)
 		n = _box(n, Transform3D(lean.scaled_local(Vector3(0.16, 0.07, 0.03) * pop), mid + lean.y * 0.14 * pop), TAPE)
