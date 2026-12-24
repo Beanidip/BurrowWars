@@ -181,6 +181,16 @@ func class_now(s: Dictionary) -> String:
 	return now if ClassDefs.ORDER.has(now) else was
 
 
+func team_now(s: Dictionary) -> int:
+	## The team you start the next game on: the one you are on now (an admin
+	## may have moved you).
+	var was := int(s.get("team", 0))
+	if session == null or not is_instance_valid(session) or session.player == null or bool(s.get("tutorial", false)) \
+			or String(s.get("mode", "")) in ["menagerie", "free"]:
+		return was
+	return session.player.team
+
+
 func _start_pending() -> void:
 	## The host pressed start in the lobby: the real match begins for everyone.
 	if _pending.is_empty():
@@ -191,7 +201,9 @@ func _start_pending() -> void:
 		s["infinite"] = session.m.infinite_next   # the cheat code typed in the playground
 		_last_settings["infinite"] = s["infinite"]  # (and the next lobby remembers it)
 		s["class"] = class_now(s)
+		s["team"] = team_now(s)
 		_last_settings["class"] = s["class"]
+		_last_settings["team"] = s["team"]
 	_launch(s)
 
 
@@ -251,6 +263,7 @@ func _rematch(to_lobby := false) -> void:
 	## everyone back to the playground first. Players stay connected either way.
 	var s := _last_settings.duplicate()
 	s["class"] = class_now(s)
+	s["team"] = team_now(s)
 	if not bool(s.get("tutorial", false)):
 		s["seed"] = randi_range(1, 999999)   # (Learn to Play keeps its own map)
 	if String(s.get("net", "")) == "host":

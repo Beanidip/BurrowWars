@@ -1243,7 +1243,7 @@ func hand_text() -> String:
 	## The hand label: what's in hand (or the empty pocket's name).
 	var it := ctl.current()
 	if it == "" and ctl.sel == PlayerController.FAV:
-		return "NO FAVORITES YET - STAR THINGS IN THE PACK (%s)" % Inputs.key_name("inventory")
+		return "NO FAVORITES - STAR SOME (%s)" % Inputs.key_name("inventory")
 	if it == "":
 		return "EMPTY %s POCKET - DIG" % String(ROLE_SHORT[PlayerController.POCKETS[ctl.sel]]).to_upper()
 	var list := ctl.pocket_items(ctl.sel)
@@ -1379,6 +1379,14 @@ func _say_note(text: String) -> void:
 	_note_tween.tween_property(_note, "modulate:a", 0.0, 0.6)
 
 
+func _may_use(cell: Vector3i, packing := false) -> bool:
+	## Whether the siege machine in `cell` is ours to pilot (or to pack up).
+	var mc: SiegeSystem.Machine = m.siege.machines.get(cell)
+	if mc == null:
+		return not packing
+	return mc.team == rat.team and not mc.bolted if packing else (mc.team == rat.team or mc.neutral or m.lobby)
+
+
 func action_pill() -> Array:
 	## Zone B's pill: [key, words, refused] for what the context button does
 	## at the crosshair right now, or [] for nothing to say.
@@ -1387,7 +1395,7 @@ func action_pill() -> Array:
 	if not ctl.aim.is_empty() and ctl.barrel_target(ctl.aim) != null:
 		return [Inputs.key_name("interact"), "Hop in barrel!" if not JitHints.retired(JitHints.BARREL) else "Barrel", false]
 	if not ctl.aim.is_empty() and Blocks.is_machine(int(ctl.aim["id"])) and ctl.aimed_machine():
-		return [Inputs.key_name("interact"), "Pilot", false]
+		return [Inputs.key_name("interact"), "Pilot", false] if _may_use(ctl.aim["cell"]) else []
 	if ctl.bell_ahead():
 		var rest := m.bell_cd[rat.team] if rat.team >= 0 and rat.team < 2 else 0.0
 		if rest > 0.0 and not m.intruders(rat.team).is_empty():
@@ -1665,7 +1673,7 @@ func _process_body(_delta: float) -> void:
 		mt = "%s %d   %d:%02d" % ["NIGHT" if mm2.night else "DAY", mm2.day, int(mm2.phase_t) / 60, int(mm2.phase_t) % 60]
 		var gone := mm2.in_transit()
 		mt2 = ("%d cheese being carried off!" % gone) if gone > 0 else ("Endless" if mm2.days_goal <= 0 else "Survive %d nights" % mm2.days_goal)
-		if not mm2.night:
+		if not mm2.night and not m.setup_phase.active:
 			var need := 0
 			var have := 0
 			for r2 in m.rats:
@@ -1723,9 +1731,9 @@ func _process_body(_delta: float) -> void:
 	_scrap_label.text = "inf" if m.unlimited() else "%d" % rat.scrap   # (Free Build, the playground, the cheat code)
 	var more := ""
 	if m.menagerie.on and int(m.team_bank[0].get("scrap", 0)) > 0:
-		more = "+%d pool" % int(m.team_bank[0]["scrap"])   # (the colony pool)
+		more = "+%d" % int(m.team_bank[0]["scrap"])   # (the colony pool)
 	if m.scrap_race and rat.scrap_held > 0:
-		more = "+%d held" % rat.scrap_held   # (not banked yet)
+		more = "+%d" % rat.scrap_held   # (not banked yet)
 	if _scrap_extra.text != more:
 		_scrap_extra.text = more
 	_sync_cheese()
@@ -1742,7 +1750,7 @@ func _process_body(_delta: float) -> void:
 		elif ctl.barrel_target(ctl.aim) != null:
 			extra = "  -  a teammate is aiming it"   # (the pill says Hop in barrel!)
 		elif Blocks.is_machine(id):
-			extra = "  -  dig it to pack it up"   # (the pill says Pilot)
+			extra = "  -  dig it to pack it up" if _may_use(ctl.aim["cell"], true) else ""   # (the pill says Pilot)
 		elif (id == Blocks.SENTRY_SCRAP or id == Blocks.SENTRY_GLUE) and m.menagerie.on:
 			extra = sentry_text(ctl.aim["cell"])
 		elif m.replica and Blocks.tapeable(id) and not Blocks.is_teleporter(id) and not m.gizmo_team.has(ctl.aim["cell"]):
@@ -1825,7 +1833,7 @@ func _process_body(_delta: float) -> void:
 	if _dialog_scrap != null:
 		# what you can spend: in the Menagerie the colony pool tops up your pocket
 		var spend := m.menagerie.available(rat)
-		_dialog_scrap.text = ("%d SCRAP (you %d + colony %d)" % [spend, rat.scrap, spend - rat.scrap] if spend != rat.scrap else "%d SCRAP" % rat.scrap) \
+		_dialog_scrap.text = ("%d SCRAP (%d colony)" % [spend, spend - rat.scrap] if spend != rat.scrap else "%d SCRAP" % rat.scrap) \
 			+ "  x%.2f" % m.multiplier(rat.team)
 		if m.scrap_race and rat.scrap_held > 0:
 			_dialog_scrap.text += "   (%d unbanked)" % rat.scrap_held
@@ -1845,7 +1853,7 @@ func ribbon_text() -> Array:
 		var gone := mm.in_transit()
 		if gone > 0:
 			sub = "%d cheese being carried off!" % gone
-		elif not mm.night:
+		elif not mm.night and not m.setup_phase.active:
 			var need := 0
 			var have := 0
 			for r2 in m.rats:
@@ -2243,6 +2251,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return   # (a trigger's pull comes as one press: Inputs._pull)
 	if m.bot_holds.has("local"):
 		return   # (the loading screen is still up: a menu under it would pause the loading)
+	if _dialog_kind == "rulez" and not event.is_action_pressed("pause"):
+		return   # (another page would replace this one, and what you changed with it)
 	if (_dialog_kind == "colors" or _dialog_kind == "blueprint") and event is InputEventKey and event.is_action_pressed("tool_config"):
 		close_dialog()   # (the key that opened it: "Close [C]")
 		get_viewport().set_input_as_handled()
@@ -3758,7 +3768,7 @@ func _fill_pause(v: VBoxContainer) -> void:
 		var respawn := UiKit.button("Respawn at base", func() -> void: pass, Vector2(170, 40))
 		respawn.pressed.connect(pause_respawn.bind(respawn))
 		acts.add_child(respawn)
-	if m.menagerie.on and not m.menagerie.night:
+	if m.menagerie.on and not m.menagerie.night and not m.setup_phase.active:
 		acts.add_child(UiKit.button("Ready for night", func() -> void:
 			var why := m.menagerie.vote_ready(rat)
 			close_dialog()

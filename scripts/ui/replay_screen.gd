@@ -271,6 +271,8 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
+	if event is InputEventMouseButton and not event.pressed:
+		get_viewport().gui_release_focus.call_deferred()   # (a click doesn't take the arrow keys away from the scrub)
 	var done := true
 	if event is InputEventJoypadButton and event.pressed:
 		match (event as InputEventJoypadButton).button_index:

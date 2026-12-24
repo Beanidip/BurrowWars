@@ -104,6 +104,12 @@ func close() -> void:
 	wheel_dir = Vector2.ZERO
 
 
+func let_go() -> void:
+	## A menu took over: what was held, or half picked, does nothing.
+	_down = ""
+	close()
+
+
 func flip() -> void:
 	## RB with a wheel open: pings <-> emotes.
 	if wheel != "":

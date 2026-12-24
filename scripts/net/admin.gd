@@ -204,6 +204,8 @@ static func switch_team(m: Match, r: Rat) -> String:
 		m.drop_carried(r, r.carried, 0.0)
 	m.disown_pads(r)
 	r.team = 1 - r.team
+	if Net.hellos.has(r.net_peer):
+		Net.hellos[r.net_peer]["team"] = r.team   # (still so next round)
 	m.respawn(r)
 	r.net_dirty = true
 	m.toast.emit("%s moved to the %s team." % [r.display_name, Match.TEAM_NAMES[r.team]], -1)

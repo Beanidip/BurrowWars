@@ -780,6 +780,7 @@ static func slider(lo: float, hi: float, step: float, value: float, on_change: C
 	s.max_value = hi
 	s.step = step
 	s.value = value
+	s.scrollable = false   # (the wheel scrolls the page past it, not the setting)
 	s.custom_minimum_size = Vector2(220, 24)
 	s.value_changed.connect(on_change)
 	return s

@@ -51,6 +51,8 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] seen and heard: far alarms were silent; cracks on the wrong blocks after F9; one Jammed! pin at a time; the wheel slid without rolling online
   - [x] rules: machines walked through a gate holding a ladder; dazed rats could build; gloves reached through walls; a teammate's dig lost your clothesline; colony scrap didn't pay for cannon shots
   - [x] bots again: stuck on ladders, on the wrong sentry, on hard ground; left the Moon Cheese pad at the warning; "Pause the bots" didn't stop them in the Menagerie
+  - [x] menus: the wheel changed sliders; B threw away Rulez edits; a held ping fired after a menu; the Workshop ran off its edge; "Pilot" on enemy machines; wrong keys in How to Play
+  - [x] online: 8 against 4 on dedicated servers; an admin's team switch undone each round; the wrong gizmo in hand after a quick flip; paused bots for ever; pings sent to the enemy's game
 - [ ] Final full gate
 
 ## Gates
@@ -73,7 +75,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | b0cadb8 | fast | pass, 327 s |
 | 5c8a86b | fast | pass, 294 s |
 | f9ab6fe | fast | pass, 293 s |
-| f9dcf5e | fast | pass |
+| 6e91635 | fast | fail: one check (a cheese effect), fixed in the next commit |
 | 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
 
 ## Numbers

@@ -99,6 +99,13 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - New gear is ready at once, even bought with your paws full. One trip home per squish.
 - **Bots** no longer hang on a ladder after a glide, wrench a finished sentry for ever, give up on hard
   ground, build towers beside a resting wheel carrier, or leave the pad just as Moon Cheese falls.
+- **Menus:** the mouse wheel scrolls past sliders instead of changing them. A stray key no longer
+  throws away your Rulez changes. A key held as a menu opens does nothing later. The Workshop fits in
+  the Menagerie. The enemy's cannon no longer says Pilot. How to Play names the real Pantograph keys.
+- **Dedicated server:** teams start even whoever joins first. Bots an admin paused wake up when
+  everyone leaves.
+- **Online:** a player moved to the other team stays there next round. Quick flips keep the right
+  gizmo in hand. The Chisel costs no stamina when it can't carve. Pings are sent to your team only.
 - **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with
   paths on. Bots look for scrap 13x quicker.
 - A falling rat's shadow doesn't hang in the air. Gloves on puts the Wrench away. Gizmos show their

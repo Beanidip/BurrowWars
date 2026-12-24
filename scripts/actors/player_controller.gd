@@ -1237,6 +1237,7 @@ func cancel_holds() -> void:
 	if _gear_key != "":
 		_gear_key = ""
 		_secondary_release()
+	comms.let_go()
 
 
 func _notification(what: int) -> void:
@@ -1601,7 +1602,7 @@ func _secondary() -> void:
 					_say(m.try_chisel_add(rat, t[0], t[1], ClassDefs.MATS[selected_mat]))
 		Tool.PANTOGRAPH:
 			if blueprint == null:
-				_say("Copy something first: left-click two corners")
+				_say("Copy something first: %s on two corners" % Inputs.key_name("dig"))
 			elif not aim.is_empty():
 				var why := m.try_paste(rat, blueprint, paste_origin())
 				_say(why if why != "" else "Structure built")
@@ -2437,7 +2438,7 @@ func _update_pantograph() -> void:
 		tool_text = "Pantograph  -  selecting %dx%dx%d  (max %d). Click the opposite corner." % [span.x, span.y, span.z, Config.PANTOGRAPH_MAX]
 		return
 	if blueprint == null:
-		tool_text = "Pantograph  -  left-click the first corner of what you want to copy"
+		tool_text = "Pantograph  -  %s on the first corner of what you want to copy" % Inputs.key_name("dig")
 		return
 	tool_text = "Blueprint %dx%dx%d  needs %s  -  %s paste, %s turn / mirror / flip / invert, %s new copy" % [
 		blueprint.size.x, blueprint.size.y, blueprint.size.z, blueprint.cost_text(), Inputs.key_name("place"),

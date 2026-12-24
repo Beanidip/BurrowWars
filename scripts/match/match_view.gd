@@ -1071,7 +1071,7 @@ func _cheese_hop(c: Vector3) -> void:
 	## paws of the rat that's digging it (when that's us).
 	if listener == null or listener.eye().distance_to(c) > Config.DIG_REACH + 1.2:
 		return
-	if listener.anim_action != "dig" or (ctl != null and not ctl.aim.is_empty() and Vector3i(ctl.aim["cell"]) != Vector3i(c.floor())):
+	if ctl != null and (listener.anim_action != "dig" or (not ctl.aim.is_empty() and Vector3i(ctl.aim["cell"]) != Vector3i(c.floor()))):
 		return   # (somebody else's, or a blast's)
 	var w := MeshInstance3D.new()
 	var bm := BoxMesh.new()

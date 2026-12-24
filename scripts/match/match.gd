@@ -2881,16 +2881,16 @@ func try_chisel_remove(rat: Rat, cell: Vector3i, mv: Vector3i) -> String:
 	if rat.stamina + slack < chisel_stamina():
 		rat.chisel_cd = Config.CHISEL_TIRED_PAUSE
 		return "Too tired to chisel - let your stamina refill"
-	if remote != null:
-		rat.chisel_cd = 1.0 / Config.CHISEL_RATE
-		rat.stamina = maxf(0.0, rat.stamina - chisel_stamina())
-		rat.play_action("build", 0.2)
-		return remote.act("try_chisel_remove", [cell, mv])
 	var id := world.get_cell(cell)
 	if not Blocks.CHISELABLE.has(id):
 		return "%s can't be chiseled" % Blocks.block_name(id)
 	if not world.micro_at(cell, mv):
 		return "Nothing there to carve"
+	if remote != null:
+		rat.chisel_cd = 1.0 / Config.CHISEL_RATE
+		rat.stamina = maxf(0.0, rat.stamina - chisel_stamina())
+		rat.play_action("build", 0.2)
+		return remote.act("try_chisel_remove", [cell, mv])
 	rat.chisel_cd = 1.0 / Config.CHISEL_RATE
 	rat.stamina = maxf(0.0, rat.stamina - chisel_stamina())
 	# a dab of paint was paid in dirt, so it comes back as dirt

@@ -33,7 +33,7 @@ CLASSES  Each class starts with its own kit (shown on the class card). Digger: c
 
 CHISEL (Blocks pocket)  Every block is 7x7x7 microvoxels. Left mouse carves one (it costs a little stamina, so don't hold it down forever), right mouse adds one from the selected material. You climb ledges up to 4 microvoxels automatically, so you can carve stairs. Carving and refilling is zero-sum: 343 microvoxels is one block.
 
-PANTOGRAPH (Blocks pocket)  Left-click two corners to copy a build (up to 9 blocks a side, carvings included), aim, then right-click to paste. X rotates, Z mirrors left-right, Y flips upside down, U inverts (empty spots fill with the main material, blocks become empty). Pasting costs the materials. Only building materials copy - never cheese, scrap, traps or TNT.
+PANTOGRAPH (Blocks pocket)  Left-click two corners to copy a build (up to 9 blocks a side, carvings included), aim, then right-click to paste. C (Y on a controller) turns, mirrors, flips or inverts it (inverting: empty spots fill with the main material, blocks become empty). Pasting costs the materials. Only building materials copy - never cheese, scrap, traps or TNT.
 
 MOBILE TNT  Right mouse throws a bouncing dynamite stick (Ctrl + right mouse sets it down). Springs launch it, conveyors carry it, ice lets it slide, wall springs bat it back, glue stops it, pitfalls swallow it.
 

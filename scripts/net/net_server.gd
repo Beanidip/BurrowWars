@@ -47,7 +47,7 @@ var _roster_sig := ""              # rats' names as last sent
 var _roster_left := 0              # snapshots that still carry the names after a change
 var _snaps := 0
 var next_in := -1.0                # a dedicated server: seconds until its next round, shown on the results screen
-const TEAM_FX := ["route_alert", "jam_alert"]   # effects for one team only (their data is that team): see fx_for_team
+const TEAM_FX := ["route_alert", "jam_alert", "ping_hoarse"]   # effects for one team only (their data is that team): see fx_for_team
 const CLIENT_FX := ["spring", "jetpack", "dash", "jump", "land", "splash", "splash_out", "shield", "double_jump", "glide", "mantle"]
 
 
@@ -114,6 +114,11 @@ func on_hello(id: int, hello: Dictionary) -> void:
 		if m.rats.size() >= MAX_RATS:
 			Net.drop_peer(id, "The server is full.")
 			return
+		if not m.lobby and not m.free_mode and not m.menagerie.on:   # (nobody seated yet: keep the teams the size they should be)
+			var size := int(m.settings.get("team_size", 0))
+			var on := func(t: int) -> int: return m.rats.filter(func(r: Rat) -> bool: return r.team == t).size()
+			if size > 0 and int(on.call(want)) >= size and int(on.call(1 - want)) < size:
+				want = 1 - want
 		rat = m.spawn_rat(want if m.lobby or not m.free_mode else 0, cls, false)
 	m.make_player(rat, id, pname)
 	rat.hat = Hats.clean(hello.get("hat", ""))
@@ -182,6 +187,7 @@ func on_peer_left(id: int) -> void:
 	seats.erase(id)
 	_loading.erase(id)
 	if seats.is_empty() and not _host_plays():
+		m.bots_paused = false   # (whoever paused them is gone)
 		_started = false   # (an empty dedicated server: the bots wait for the next player too)
 		_load_left = LOAD_WAIT
 	_last_input.erase(id)
@@ -411,7 +417,7 @@ func on_act(id: int, method: String, a: Array) -> void:
 			if _ok(a, [TYPE_STRING]):
 				m.emote(rat, a[0])
 		"ping":
-			if _ok(a, [TYPE_STRING, TYPE_VECTOR3, TYPE_INT]):
+			if _ok(a, [TYPE_STRING, TYPE_VECTOR3, TYPE_INT]) and (a[1] as Vector3).is_finite():
 				res = m.pings.send(rat, a[0], a[1], a[2])
 		"mm_ready":
 			res = m.menagerie.vote_ready(rat)
@@ -588,7 +594,9 @@ func _send_tick() -> void:
 			continue
 		var rat := seat as Rat
 		if rat.held_by >= 0:
-			_was_held[id] = true
+			if not _was_held.has(id):
+				_was_held[id] = true
+				_dirty_private[id] = true   # (told at once, whoever grabbed it)
 			rat.net_dirty = false
 			rat.net_pre = Match.net_state(rat)   # carried: its game pins it over the carrier by itself
 			continue
@@ -688,7 +696,7 @@ func _slow_put(snap: Dictionary, key: String, value: Variant, always: bool) -> v
 static func fx_for_team(fx: Array, team: int) -> Array:
 	## The effects one team's players are sent: an effect meant for one team
 	## (a route alert names it) is left out of the other team's packet.
-	return fx.filter(func(f: Array) -> bool: return not TEAM_FX.has(String(f[0])) or int(f[2]) == team)
+	return fx.filter(func(f: Array) -> bool: return int(f[2]) == team if TEAM_FX.has(String(f[0])) else (String(f[0]) != "ping" or int(f[2]["team"]) == team))
 
 
 func roster() -> Dictionary:

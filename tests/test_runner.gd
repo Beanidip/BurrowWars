@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"menus_leave_things_alone", "server_small_courtesies", "chisel_refusals_are_free_online",
 	"machines_plan_round_a_ladder_gate", "bubble_shoes_use_the_pool", "bots_small_ruts",
 	"cracks_follow_the_block", "far_sounds_carry", "jam_pins_for_each_place", "gate_with_a_gadget_stops_machines", "dazed_paws_do_nothing", "teammates_save_your_clothesline", "gloves_need_a_clear_reach", "colony_scrap_pays_for_shots", "one_trip_home_is_enough", "remap_with_an_unset_key",
 	"results_ignore_a_leftover_press", "old_key_choices_win_over_new_defaults", "remap_all_keys_ends_on_escape", "a_hang_in_mid_air_is_no_cheat", "big_changes_dont_choke_the_anti_cheat", "setup_wall_gives_back_what_was_in_it", "flash_freeze_switched_on_late_still_warns", "puddles_stay_put_after_a_save", "dead_gizmo_path_doesnt_hold_up_the_rest",
@@ -108,6 +109,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"menus_leave_things_alone", "server_small_courtesies", "chisel_refusals_are_free_online",
 		"machines_plan_round_a_ladder_gate", "bubble_shoes_use_the_pool", "bots_small_ruts",
 		"cracks_follow_the_block", "far_sounds_carry", "jam_pins_for_each_place", "gate_with_a_gadget_stops_machines", "dazed_paws_do_nothing", "teammates_save_your_clothesline", "gloves_need_a_clear_reach", "colony_scrap_pays_for_shots", "one_trip_home_is_enough", "remap_with_an_unset_key",
 		"results_ignore_a_leftover_press", "old_key_choices_win_over_new_defaults", "remap_all_keys_ends_on_escape", "a_hang_in_mid_air_is_no_cheat", "big_changes_dont_choke_the_anti_cheat", "setup_wall_gives_back_what_was_in_it", "flash_freeze_switched_on_late_still_warns", "puddles_stay_put_after_a_save", "dead_gizmo_path_doesnt_hold_up_the_rest",
@@ -25974,4 +25976,96 @@ func test_bots_small_ruts() -> void:
 	b.yaw = 1.0
 	m.menagerie._step_rats(DT)
 	check(b.yaw == 1.0 and float(m.menagerie.tool_cd.get(b.id, 0.0)) == 0.0, "paused bots don't fight")
+	end(m)
+
+
+func test_menus_leave_things_alone() -> void:
+	## The wheel over a slider, a stray key on the Rulez page and a key held as
+	## a menu opens change nothing behind your back.
+	check(not UiKit.slider(0, 1, 0.1, 0.5, func(_v: float) -> void: pass).scrollable, "the wheel scrolls the page, not the setting")
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "builder")
+	var got := hud_for(m, r)
+	var hud: Hud = got[0]
+	var ctl: PlayerController = got[1]
+	hud._dialog_kind = "rulez"
+	var had := hud._dialog
+	hud._unhandled_input(_key(Inputs.key_of("workshop")))
+	check(hud._dialog_kind == "rulez" and hud._dialog == had, "B on the Rulez page: still there")
+	hud._dialog_kind = ""
+	ctl.comms.press("emote_wheel")
+	ctl.comms.open("emote")
+	ctl.cancel_holds()
+	check(ctl.comms.wheel == "" and ctl.comms._down == "", "a menu opened: the wheel is let go")
+	# whose machine
+	m.world.set_block(ARENA + Vector3i(2, 0, 0), Blocks.CANNON)
+	var mc := m.siege.register(ARENA + Vector3i(2, 0, 0), Blocks.CANNON, r)
+	ctl.aim = {"cell": mc.cell, "normal": Vector3i.UP, "id": Blocks.CANNON}
+	check(hud.action_pill().size() > 1 and hud.action_pill()[1] == "Pilot" and hud._may_use(mc.cell, true), "your cannon: Pilot, and yours to pack up")
+	mc.team = 1
+	check(hud.action_pill().is_empty() and not hud._may_use(mc.cell, true), "theirs: neither")
+	hud.free()
+	ctl.free()
+	end(m)
+
+
+func test_server_small_courtesies() -> void:
+	## A dedicated server's rounds are even whoever joins first; a moved player
+	## stays moved; a flip isn't undone by an old packet; pings stay in the team.
+	var m := new_match({"team_size": 2})
+	var ns := NetServer.new()
+	ns.m = m
+	for r in m.rats.duplicate():
+		m.remove_rat(r)
+	var hellos := Net.hellos
+	Net.hellos = {}
+	for id in [11, 12, 13, 14]:
+		Net.hellos[id] = {"name": "P%d" % id, "team": 0, "class": "digger"}
+		ns.on_hello(id, Net.hellos[id])
+	var blue := m.rats.filter(func(r: Rat) -> bool: return r.team == 0).size()
+	check(blue == 2 and m.rats.size() == 4, "four players who all like Blue: 2 a side (%d Blue of %d)" % [blue, m.rats.size()])
+	var one: Rat = ns.seats[11]
+	AdminTools.switch_team(m, one)
+	check(int(Net.hellos[11]["team"]) == one.team, "moved by an admin: still so next round")
+	m.bots_paused = true
+	for id in [11, 12, 13, 14]:
+		ns.on_peer_left(id)
+	check(not m.bots_paused, "everyone left: the bots aren't paused for the next players")
+	Net.hellos = hellos
+	var fx: Array = [["ping", Vector3.ZERO, {"kind": "go", "team": 0}], ["ping_hoarse", Vector3.ZERO, 0], ["hit", Vector3.ZERO, null]]
+	check(NetServer.fx_for_team(fx, 0).size() == 3 and NetServer.fx_for_team(fx, 1).size() == 1, "pings go to their own team only")
+	ns.free()
+	var a := m.spawn_rat(0, "builder", false)
+	var j := joined_game(m, a)
+	var rep: Match = j[0]
+	var me := rep.rat_by_id(a.id)
+	me.equipped = "spring"
+	j[1].act("set_equipped", ["spring"])
+	j[1].on_private({"eq": "conveyor"})
+	check(me.equipped == "spring", "a packet from before the flip doesn't undo it")
+	j[1]._equip_t = -5000
+	j[1].on_private({"eq": "conveyor"})
+	check(me.equipped == "conveyor", "a later one counts")
+	# the chisel, refused
+	me.gadgets["chisel"] = 1
+	end(rep)
+	end(m)
+
+
+func test_chisel_refusals_are_free_online() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var a := arena_rat(m, 0, "maestro")
+	var c := ARENA + Vector3i(1, 0, 0)
+	m.world.set_block(c, Blocks.CHEESE)
+	var j := joined_game(m, a)
+	var rep: Match = j[0]
+	rep.remote = j[1]
+	var me := rep.rat_by_id(a.id)
+	me.position = a.position
+	me.stamina = 50.0
+	var why := rep.try_chisel_remove(me, c, Vector3i(0, 3, 3))
+	check(why.ends_with("can't be chiseled") and me.stamina == 50.0, "cheese: refused, and no puff spent (%s, %.0f)" % [why, me.stamina])
+	end(rep)
 	end(m)

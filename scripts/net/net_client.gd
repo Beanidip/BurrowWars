@@ -62,6 +62,9 @@ func me() -> Rat:
 
 # ---------------------------------------------------------------- outgoing
 
+var _equip_t := -10000   # ms: when we last told the server what's in hand
+
+
 func act(method: String, args: Array) -> String:
 	## Ask the server to do something. Its answer, if it is a refusal, comes
 	## back as a notice; locally there is nothing to report yet.
@@ -72,6 +75,8 @@ func act(method: String, args: Array) -> String:
 		if now - _fire_t < 100 or (mc != null and mc.cd > 0.05):
 			return "wait"
 		_fire_t = now
+	if method == "set_equipped":
+		_equip_t = Time.get_ticks_msec()
 	if Net.role == Net.Role.CLIENT:
 		Net._c_act.rpc_id(1, method, args)
 	return ""
@@ -434,7 +439,8 @@ func on_private(p: Dictionary) -> void:
 	r.scrap = int(p.get("scrap", r.scrap))
 	r.is_admin = bool(p.get("ad", r.is_admin))
 	r.is_owner = bool(p.get("ow", r.is_owner))
-	r.equipped = String(p.get("eq", r.equipped))
+	if Time.get_ticks_msec() - _equip_t > 1000:   # (one sent before the server heard of our last switch would undo it)
+		r.equipped = String(p.get("eq", r.equipped))
 	r.micro_bank = p.get("mb", r.micro_bank)
 	var acd: Array = p.get("acd", r.ability_cd)
 	if _paid_kick == _kick and not m.free_mode:   # (a correction since the last one brought the stamina with it)
