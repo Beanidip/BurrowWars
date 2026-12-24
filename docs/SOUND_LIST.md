@@ -74,6 +74,7 @@ synthesised placeholder made by `tools/make_sfx.py` (replace when you can).
 | `shell_tink.wav` | A sentry shot (paperclip shells) | 0.12 s | Synth | Tiny tin "tink" |
 | `marimba.wav` | Each new gizmo in a Cheese Express run (pitched up a major scale) | 0.60 s | Synth | One wooden marimba note |
 | `desk_bell.wav` | A RUBE GOLDBERG bank (5+ gizmos) | 1.20 s | Synth | Desk bell "DING" |
+| `pencil_tick.wav` | A gizmo that helped deliver a cheese gets its stroke (`InkTallies`) | 0.13 s | Synth | One dry pencil stroke |
 | `card_thock.wav` | A placed block, gizmo or Builder patch landing (drop-in; one per group) | 0.25 s | Synth (placeholder) | Hollow cardboard "THOCK": low thump and a box ring |
 | `wall_creak.wav` | The Setup Phase's wall starting to fold down at GO | 0.75 s | Synth (placeholder) | A big sheet of cardboard flexing, a creak that quickens |
 | `wall_thump.wav` | ...and landing flat (on its own with Reduced motion or on Potato) | 0.90 s | Synth (placeholder) | Broad hollow cardboard "WHUMP" and a loose flap |

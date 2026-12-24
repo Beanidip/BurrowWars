@@ -53,6 +53,7 @@ const FAST: Array[String] = [
 		"desk_ants",
 	"pocket_flick",
 	"setup_wall_folds",
+		"ink_tallies",
 	"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions",
 ]
 
@@ -94,6 +95,7 @@ func _ready() -> void:
 		"desk_ants",
 		"pocket_flick",
 		"setup_wall_folds",
+		"ink_tallies",
 		"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions", "saved_arena_gizmos",
 	]
 	if not _registry_ok(tests):
@@ -22723,6 +22725,60 @@ func test_setup_wall_folds() -> void:
 	check(pv.setup_wall == null, "no Setup Phase, no wall view")
 	pv.queue_free()
 	end(plain)
+
+
+func test_ink_tallies() -> void:
+	## A cheese brought home by gizmos leaves a stroke on each of them, once
+	## a run; a turned gizmo keeps its tally, a dug one takes it along. Looks only.
+	var was: Variant = Config.get_value("graphics")
+	Config.set_value("graphics", "lite")
+	var m := new_match({"goal": 60})
+	flat_arena(m, ARENA)
+	var view := MatchView.new()
+	view.m = m
+	add_child(view)
+	var t := view.tallies
+	var belt := ARENA + Vector3i(0, 0, 0)
+	var spring := ARENA + Vector3i(4, 0, 0)
+	m.world.set_block(belt, Blocks.CONV_XP)
+	m.world.set_block(spring, Blocks.SPRING)
+	var go := func(cells: Array, home: bool) -> void:
+		var p := m.spawn_pickup("cheese", Vector3(cells[0]) + Vector3(0.5, 0.6, 0.5), Vector3.ZERO)
+		p.lock_t = 99.0
+		for c: Vector3i in cells:
+			p.pos = Vector3(c) + Vector3(0.5, 0.6, 0.5)
+			CheeseExpress.touch(m, p, c, 0)
+		if home:
+			p.pos = CheeseExpress.base_spot(0) + Vector3(0, 1, 0)
+			t._process(DT)
+			CheeseExpress.bank(m, p, 0)
+		m.pickups.erase(p)
+		for i in 200:
+			t._process(DT)
+	go.call([belt, spring], true)
+	check(t.tallies == {belt: 1, spring: 1}, "one stroke each (%s)" % str(t.tallies))
+	check(t._mm.multimesh.visible_instance_count == 2 * 2 * 3, "a tag, its tape and a stroke, on two sides each (%d)" % t._mm.multimesh.visible_instance_count)
+	go.call([belt], false)
+	check(int(t.tallies[belt]) == 1 and t._runs.is_empty(), "a cheese that never got home counts for nothing")
+	for i in 12:
+		go.call([belt], true)
+	check(int(t.tallies[belt]) == InkTallies.TOP and int(t.tallies[spring]) == 1, "it fills up at %d" % InkTallies.TOP)
+	m.world.set_block(belt, Match.turned_block(m.world.get_cell(belt)))
+	check(t.tallies.has(belt), "turned with the wrench: still loved")
+	m.world.set_block(belt, Blocks.AIR)
+	check(not t.tallies.has(belt), "dug up: gone with it")
+	Config.set_value("graphics", "low")
+	go.call([spring], true)
+	check(int(t.tallies[spring]) == 1, "nothing on Potato")
+	Config.set_value("graphics", "lite")
+	Config.set_value("ink_tallies", false)
+	t._process(DT)
+	check(t._mm.multimesh.visible_instance_count == 0, "nor with the setting off")
+	Config.set_value("ink_tallies", true)
+	Config.set_value("graphics", was)
+	remove_child(view)
+	view.free()
+	end(m)
 
 
 func test_pocket_flick() -> void:

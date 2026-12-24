@@ -241,6 +241,14 @@ def env_ad(length: float, attack: float, release: float) -> np.ndarray:
     return np.clip(t / max(attack, 1e-4), 0, 1) * np.clip((length - t) / max(release, 1e-4), 0, 1)
 
 
+def pencil_tick(rng: random.Random) -> np.ndarray:
+    """One pencil stroke on card: a short dry scratch that lifts off."""
+    n = int(0.13 * RATE)
+    t = np.arange(n) / RATE
+    grain = lowpass(highpass(noise(rng, n), 2200.0), 6500.0) * (0.75 + 0.25 * np.sin(2 * math.pi * 90.0 * t))
+    return grain * np.clip(t / 0.012, 0, 1) * np.exp(-t / 0.045)
+
+
 def metal(f: float, length: float, decay: float) -> np.ndarray:
     """A struck piece of tin: strongly inharmonic partials, quick to die."""
     t = np.arange(int(length * RATE)) / RATE
@@ -948,6 +956,7 @@ SOUNDS = {"ant_patter": (ant_patter, 311),
           "thud_squish": (thud_squish, 179), "splat": (splat, 181), "shell_tink": (shell_tink, 191),
           "marimba": (marimba, 193), "desk_bell": (desk_bell, 197), "card_thock": (card_thock, 199),
           "kaching": (kaching, 211),
+          "pencil_tick": (pencil_tick, 313),
           "ui_click": (ui_click, 251), "stamina_empty": (stamina_empty, 257),
           "cheese_drop": (cheese_drop, 263),
           "wall_creak": (wall_creak, 283), "wall_thump": (wall_thump, 293), "pocket_flick": (pocket_flick, 307),

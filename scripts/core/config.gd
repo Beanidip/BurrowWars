@@ -587,6 +587,7 @@ const DEFAULTS := {
 	# little touches (Settings > Video): the ants...
 	"desk_ants": true,               # ants on the desk beside the menus (DeskAnts)
 	# ...the pencil tallies...
+	"ink_tallies": true,             # strokes on gizmos that delivered (InkTallies)
 	# ...your record on the title screen
 	"max_fps": 0,                    # 0 = no cap
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics

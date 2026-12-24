@@ -24,6 +24,7 @@ var crumbs: CrumbTrail
 var teleporters: TeleporterView
 var arcs: GizmoArcView              # the rainbow chalk gizmo paths (R)
 var rube: RubeView                 # the Desk Fans' blades and streams, the grabbers' arms, the sticky hands
+var tallies: InkTallies            # pencil strokes on gizmos that brought a cheese home
 var tape: TapeView                 # the cream masking tape round reinforced gizmos
 var mapgiz: MapGizmoView           # the map's own gizmos: levers, hazard tape, anchor ghosts
 var pings: PingView                # Squeak Ping pins (your team's)
@@ -50,6 +51,11 @@ func _ready() -> void:
 	tape.m = m
 	tape.view = self
 	add_child(tape)
+	tallies = InkTallies.new()
+	tallies.name = "Tally marks"
+	tallies.m = m
+	tallies.view = self
+	add_child(tallies)
 	mapgiz = MapGizmoView.new()
 	mapgiz.name = "Map gizmos"
 	mapgiz.m = m
@@ -1313,11 +1319,13 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("cheese_munch", pos)
 			_sprite("collect", pos, 0.55)
 		"express":
+			tallies.on_fx(kind, pos)
 			# a new gizmo in the chain: a chime that climbs a whole tone each time
 			var n := int(data) if data is int else 1
 			_sound("discovery_chime", pos, pow(2.0, float(mini(n - 1, 9)) * 2.0 / 12.0), -8.0, 0.4)   # (under GizmoJuice's marimba)
 			_burst(pos, Color(1.0, 0.85, 0.3), 6, 2.5, 0.8)
 		"express_bank":
+			tallies.on_fx(kind, pos)
 			var info: Dictionary = data if data is Dictionary else {}
 			var tier := int(info.get("tier", 0))
 			var team := clampi(int(info.get("team", 0)), 0, 1)
@@ -1353,6 +1361,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("sizzle", pos, 1.6, -8.0)
 			_burst(pos + Vector3(0, 0.4, 0), Color(0.95, 0.95, 0.95), 8, 2.5, 0.7)
 		"moon_bank":   # a cosmic fanfare, vault confetti and the points
+			tallies.on_fx(kind, pos)
 			var info: Dictionary = data if data is Dictionary else {}
 			var team := clampi(int(info.get("team", 0)), 0, 1)
 			var big := bool(info.get("big", false))
