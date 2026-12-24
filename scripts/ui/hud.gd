@@ -263,6 +263,8 @@ func _ready() -> void:
 		_push_toast("SCRAP RACE: mine scrap and bank it at home. First to %d!" % m.goal, UiKit.AMBER, true)
 	else:
 		_push_toast("CHEESE RACE: dig up cheese and carry it home. First to %d!" % m.goal, UiKit.AMBER, true)
+	if m.map_note != "":
+		_push_toast(m.map_note, UiKit.TEAM[1], true)
 	if you_line() != "":
 		_push_toast(you_line(), UiKit.team_ink(rat.team), true)
 	_starter_on = starter_wanted()
@@ -2319,6 +2321,8 @@ func quick_load() -> void:
 	elif m.load_saved("user://maps/free_build.bwmap"):
 		rat.unstick()
 		_push_toast("Map loaded", UiKit.AMBER)
+	elif FileAccess.file_exists("user://maps/free_build.bwmap"):
+		_push_toast("%s. Nothing was changed." % m.world.load_error, UiKit.TEAM[1])
 	else:
 		_push_toast("No valid saved map found (%s saves one)" % Inputs.key_name("save_map"), UiKit.TEAM[1])
 

@@ -162,12 +162,17 @@ func try_place(rat: Rat, aimed: Vector3i, normal: Vector3i) -> String:
 
 func add_fixed(a_cell: Vector3i, a_support: Vector3i, b_cell: Vector3i, b_support: Vector3i, team: int, owner: int) -> Line:
 	## A line that is part of the map (the Showroom's), pinned on after
-	## index_world() (which clears every pin a map brings); null if twine
+	## index_world() (which clears every loose pin a map brings); null if twine
 	## can't run between the two.
 	if check(m.world, a_cell, b_cell) != "":
 		return null
 	m.world.set_block(a_cell, Blocks.ZIP_ANCHOR)
 	m.world.set_block(b_cell, Blocks.ZIP_ANCHOR)
+	return _string(a_cell, a_support, b_cell, b_support, team, owner)
+
+
+func _string(a_cell: Vector3i, a_support: Vector3i, b_cell: Vector3i, b_support: Vector3i, team: int, owner: int) -> Line:
+	## Twine between two pins that are already in the world.
 	_support[a_cell] = a_support
 	_support[b_cell] = b_support
 	var line := Line.new()
@@ -225,6 +230,19 @@ func owner_of(cell: Vector3i) -> int:
 	return -1
 
 
+func team_of(cell: Vector3i) -> int:
+	## The team whose line (or lone Start Anchor) this pin is: -1 for nobody's.
+	var line: Line = lines.get(int(_by_anchor.get(cell, -1)))
+	if line != null:
+		return line.team
+	var o := m.rat_by_id(owner_of(cell))
+	return o.team if o != null else -1
+
+
+func has_pin(cell: Vector3i) -> bool:
+	return _by_anchor.has(cell)
+
+
 func take_back(rat: Rat, cell: Vector3i) -> void:
 	## The owner digs up one of their own anchors: the line goes back in the pack.
 	var whole := _by_anchor.has(cell)
@@ -275,9 +293,54 @@ func _snap(line: Line) -> void:
 			m.world.set_block(cell, Blocks.AIR)
 
 
+# ---------------------------------------------------------------- saved maps
+
+func to_save() -> Array:
+	## Every whole line, for a saved map (a lone Start Anchor isn't one yet).
+	var out: Array = []
+	for line: Line in lines.values():
+		out.append({"a": line.a_cell, "an": line.a_n, "b": line.b_cell, "bn": line.b_n, "team": line.team, "owner": line.owner})
+	return out
+
+
+func from_save(list: Variant) -> void:
+	## (authority, Match.index_world, after clear_orphans) The lines as saved,
+	## each checked against the grid: both pins there, each stuck in a solid
+	## block, the span a length a line can be. A block built across the twine
+	## since doesn't matter: a line in play lives with that too (_blocked).
+	if not (list is Array):
+		return
+	for e: Variant in list:
+		if lines.size() >= MapExtra.MAX_LINES:
+			break
+		if not (e is Dictionary):
+			continue
+		var ok := true
+		for k: String in ["a", "an", "b", "bn"]:
+			ok = ok and e.get(k) is Vector3i
+		if not ok or not (e.get("team") is int) or not (e.get("owner") is int):
+			continue
+		var a: Vector3i = e["a"]
+		var b: Vector3i = e["b"]
+		var an: Vector3i = e["an"]
+		var bn: Vector3i = e["bn"]
+		var span := tie(a).distance_to(tie(b))
+		if not _pin_ok(a, an) or not _pin_ok(b, bn) or span < Config.ZIP_MIN_SPAN or span > Config.ZIP_MAX_SPAN:
+			continue
+		var owner := int(e["owner"])
+		if owner >= 0 and not m.free_mode:
+			owner = -1   # (whoever strung it isn't in this match: the line is the map's, and counts against nobody's Config.ZIP_MAX_LINES)
+		_string(a, a - an, b, b - bn, clampi(int(e["team"]), -1, 1), owner)
+
+
+func _pin_ok(cell: Vector3i, n: Vector3i) -> bool:
+	return VoxelWorld.in_bounds(cell) and VoxelWorld.in_bounds(cell - n) and absi(n.x) + absi(n.y) + absi(n.z) == 1 \
+		and m.world.get_cell(cell) == Blocks.ZIP_ANCHOR and Blocks.SOLID[m.world.get_cell(cell - n)] == 1 and not _by_anchor.has(cell)
+
+
 func clear_orphans() -> void:
-	## (match start, a map loaded mid-game) Anchor blocks left in a loaded map
-	## belong to no line, and nothing is left hanging from the old ones.
+	## (match start, a map loaded mid-game) Nothing is left of the old world's
+	## lines, and nothing hangs from them.
 	for r in m.rats:
 		if r.zip >= 0:
 			r.zip = -1

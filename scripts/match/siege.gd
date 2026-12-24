@@ -699,7 +699,8 @@ func _impact(s: Shot) -> void:
 func to_save() -> Array:
 	var out := []
 	for mc: Machine in machines.values():
-		out.append({"kind": mc.kind, "cell": mc.cell, "team": mc.team, "owner": mc.owner, "yaw": mc.yaw, "pitch": mc.pitch, "under": mc.under})
+		out.append({"kind": mc.kind, "cell": mc.cell, "team": mc.team, "owner": mc.owner, "yaw": mc.yaw, "pitch": mc.pitch, "under": mc.under,
+			"neutral": mc.neutral, "bolted": mc.bolted})
 	return out
 
 
@@ -721,7 +722,9 @@ func from_save(list: Variant) -> void:
 			mc.uid = m.take_uid()
 			mc.kind = int(e["kind"])
 			mc.cell = cell
-			mc.team = clampi(int(e.get("team", 0)), 0, 1)
+			mc.neutral = e.get("neutral") == true   # (the map's own machine: anyone's until somebody takes it)
+			mc.bolted = e.get("bolted") == true
+			mc.team = clampi(int(e.get("team", 0)), -1 if mc.neutral else 0, 1)
 			mc.owner = int(e.get("owner", -1))
 			mc.yaw = float(e.get("yaw", 0.0))
 			mc.pitch = float(e.get("pitch", 0.35))

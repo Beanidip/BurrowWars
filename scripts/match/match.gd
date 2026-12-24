@@ -186,6 +186,7 @@ var bot_holds := {}                # (authority) who the bots wait for before th
 var winner := -1
 var end_note := ""                  # why it ended, for the results screen ("An admin ended the match.", the Menagerie's last word)
 var unlocked: Array[String] = []    # (this game only) hats / Paper Stocks the player unlocked this match, shown on the results screen
+var map_note := ""                  # (this game only) the saved map that was picked couldn't be played, and why: the HUD's first line
 var starter_note := ""              # (this game only) a new player's starter goals so far, a line of its own on the results screen
 var next_in := -1.0             # seconds until the server starts the next round (-1: when the host says)
 var time := 0.0
@@ -289,6 +290,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	if map_file != "" and not replica and not lobby:
 		imported = world.load_from(map_file)
 		if not imported:
+			map_note = "%s, so this is a new one." % world.load_error
 			Log.warn("could not load map %s; generating one instead" % map_file)
 	if replica:
 		pass   # an online player's world arrives whole from the server (NetClient)
@@ -325,7 +327,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		_clear_cheese()   # (Capture the Cheese: the wheels are the only cheese there is; or a Moon-Cheese-only game)
 	index_world()
 	if String(settings.get("arena", "")) == Showroom.ID and Arenas.has(Showroom.ID) and not lobby and not imported:
-		for e: Array in Showroom.fixtures()["lines"]:   # (after index_world(): it clears every pin a map brings)
+		for e: Array in Showroom.fixtures()["lines"]:   # (after index_world(): it clears every loose pin a map brings)
 			zip.add_fixed(e[0], e[1], e[2], e[3], int(e[4]), int(e[5]))
 	if not arena_gizmos.is_empty() and not replica:
 		mapg.setup(arena_gizmos)   # (after index_world() too: it clears the pins and pads a map brings)
@@ -404,22 +406,23 @@ func index_world() -> void:
 	_load_teleporters(world.loaded_extra.get("teleporters", []))
 	paperweights.index_world()
 	menagerie.index_world()
+	if not replica:   # (an online player's come in the snapshots)
+		MapExtra.restore_marks(self)
 	zip.clear_orphans()
+	if not replica:
+		zip.from_save(world.loaded_extra.get("lines", []))
 	for cell: Vector3i in find_blocks(Blocks.ZIP_ANCHOR):
-		world.set_block(cell, Blocks.AIR)   # (a loaded map's pins belong to no line)
+		if not zip.has_pin(cell):
+			world.set_block(cell, Blocks.AIR)   # (a pin that belongs to no line: a lone Start Anchor, or a map saved before lines were)
+	if not replica:
+		mapg.from_save(world.loaded_extra.get("mapg"))
 	world_replaced.emit()
 
 
 func save_extra() -> Dictionary:
-	## What a saved map keeps beside the grid: the machines and the
-	## teleporter pairs (who owns which entrance and exit).
-	var pairs: Array = []
-	for id: int in tele_in:
-		pairs.append({"owner": id, "in": tele_in[id], "out": tele_out.get(id, null)})
-	for id: int in tele_out:
-		if not tele_in.has(id):
-			pairs.append({"owner": id, "in": null, "out": tele_out[id]})
-	return {"machines": siege.to_save(), "teleporters": pairs}
+	## What a saved map keeps beside the grid (MapExtra): machines, teleporter
+	## pairs, Clotheslines, tape, cracks, whose gizmo is whose...
+	return MapExtra.pack(self)
 
 
 func load_saved(path: String) -> bool:
@@ -2454,8 +2457,7 @@ func tape_team(cell: Vector3i) -> int:
 	if gizmo_team.has(cell):
 		return int(gizmo_team[cell])
 	if id == Blocks.ZIP_ANCHOR:
-		var o := rat_by_id(zip.owner_of(cell))
-		return o.team if o != null else -1
+		return zip.team_of(cell)
 	return -1
 
 

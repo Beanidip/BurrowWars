@@ -14,6 +14,8 @@ const SY := 64
 const SZ := 128
 const CHUNK := 16
 const SAVE_MAGIC := "BWJAM1"
+const SAVE_VERSION := 2            # what a map's tail holds (its "v"; 1: everything before 2026-12-24). A newer one is refused
+const SAVE_SUM := "BWSUM"          # ...then this and an MD5 of all before it, so a damaged file is told apart from a good one
 const M := Blocks.MICRO
 
 var data := PackedByteArray()
@@ -33,6 +35,7 @@ var micro_flag := PackedByteArray()
 var gates: Dictionary = {}
 var barrier_x := -1               # Setup Phase: an invisible wall at x in [barrier_x, barrier_x + 2), all the way up (-1: none)
 var loaded_extra: Dictionary = {}  # non-terrain data from the last load (machines...)
+var load_error := ""               # why the last load_from refused its file, for the player ("" = it didn't)
 var points_of_interest: Array[Vector3] = []
 var visual := true
 
@@ -917,14 +920,15 @@ func save_to(path: String, extra: Dictionary = {}) -> bool:
 	## Format: header, sizes, zstd block data, then one Variant holding the
 	## carved-block masks and any extra state (siege machines).
 	## Written to a temporary file first and swapped in, so a crash mid-save
-	## never leaves a broken map.
+	## never leaves a broken map. Last come SAVE_SUM and a checksum: builds
+	## before it stop reading at the Variant and never see them.
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var masks := {}
 	for c: Vector3i in micro:
 		masks[c.x + SX * (c.z + SZ * c.y)] = micro[c]
-	var tail := {"micro": masks, "gates": _gates_by_index(), "extra": extra}
+	var tail := {"v": SAVE_VERSION, "micro": masks, "gates": _gates_by_index(), "extra": extra}
 	var err := Config.write_atomic(path, func(tmp: String) -> int:
-		var f := FileAccess.open(tmp, FileAccess.WRITE)
+		var f := FileAccess.open(tmp, FileAccess.WRITE_READ)
 		if f == null:
 			return FileAccess.get_open_error()
 		f.store_pascal_string(SAVE_MAGIC)
@@ -935,6 +939,11 @@ func save_to(path: String, extra: Dictionary = {}) -> bool:
 		f.store_32(packed.size())
 		f.store_buffer(packed)
 		f.store_var(tail, false)
+		var body := f.get_position()
+		f.seek(0)
+		var sum := _md5(f.get_buffer(body))
+		f.store_buffer(SAVE_SUM.to_ascii_buffer())
+		f.store_buffer(sum)
 		var bad := f.get_error()
 		f.close()
 		return bad)
@@ -942,6 +951,13 @@ func save_to(path: String, extra: Dictionary = {}) -> bool:
 		Log.warn("map save failed: %s (error %d)" % [path, err])
 		return false
 	return true
+
+
+static func _md5(bytes: PackedByteArray) -> PackedByteArray:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_MD5)
+	h.update(bytes)
+	return h.finish()
 
 
 func mark_original() -> void:
@@ -1177,54 +1193,74 @@ static func list_maps() -> Array[String]:
 	return out
 
 
+func _refuse(path: String, why: String, detail: String) -> bool:
+	load_error = why
+	Log.warn("map load rejected (%s): %s" % [detail, path])
+	return false
+
+
+const MAP_DAMAGED := "That map file is damaged"
+const MAP_TOO_NEW := "That map was made in a newer version of Burrow Wars"
+const MAP_NOT_ONE := "That file isn't a Burrow Wars map"
+
+
 func load_from(path: String) -> bool:
-	## Rejects malformed or mismatched saves instead of corrupting the world.
+	## Rejects malformed or mismatched saves instead of corrupting the world:
+	## nothing changes unless the whole file is good. `load_error` says why.
+	load_error = ""
 	if not FileAccess.file_exists(path):
-		return false
+		return _refuse(path, "That map file isn't there any more", "no such file")
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty():
+		return _refuse(path, MAP_DAMAGED, "empty or unreadable")
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
-		return false
-	if f.get_pascal_string() != SAVE_MAGIC:
-		Log.warn("map load rejected (bad header): " + path)
-		return false
+		return _refuse(path, "That map file can't be opened", "error %d" % FileAccess.get_open_error())
+	if bytes.size() < 24 or bytes.decode_u32(0) != SAVE_MAGIC.length() or f.get_pascal_string() != SAVE_MAGIC:
+		return _refuse(path, MAP_NOT_ONE, "bad header")
 	if f.get_32() != SX or f.get_32() != SY or f.get_32() != SZ:
-		Log.warn("map load rejected (size mismatch): " + path)
-		return false
+		return _refuse(path, "That map is a different size from the ones this version plays", "size mismatch")
 	var n := f.get_32()
-	if n <= 0 or n > 8 * SX * SY * SZ:
-		Log.warn("map load rejected (bad length): " + path)
-		return false
+	if n <= 0 or n > 8 * SX * SY * SZ or f.get_position() + n > bytes.size():
+		return _refuse(path, MAP_DAMAGED, "bad length")
+	var after := f.get_position() + n
+	# (the checksum first: it finds damage no other check would, a changed block say)
+	var end := bytes.size() - SAVE_SUM.length() - 16
+	var summed := end > after and bytes.slice(end, end + SAVE_SUM.length()) == SAVE_SUM.to_ascii_buffer()
+	if summed and _md5(bytes.slice(0, end)) != bytes.slice(end + SAVE_SUM.length()):
+		return _refuse(path, MAP_DAMAGED, "bad checksum")
 	var raw := f.get_buffer(n).decompress(SX * SY * SZ, FileAccess.COMPRESSION_ZSTD)
 	if raw.size() != SX * SY * SZ:
-		Log.warn("map load rejected (corrupt data): " + path)
-		return false
-	for i in raw.size():
-		if raw[i] >= Blocks.COUNT:
-			Log.warn("map load rejected (unknown block id): " + path)
-			return false
+		return _refuse(path, MAP_DAMAGED, "corrupt data")
 	var new_micro := {}
 	var new_gates: Variant = {}
 	var extra := {}
-	if f.get_position() < f.get_length():   # older saves simply end here
-		var tail: Variant = f.get_var(false)
-		if not (tail is Dictionary) or not (tail.get("micro", {}) is Dictionary):
-			Log.warn("map load rejected (bad carving data): " + path)
-			return false
-		var masks: Dictionary = tail["micro"]
-		for key: Variant in masks:
-			var mask: Variant = masks[key]
-			if not (key is int) or not (mask is PackedByteArray) or int(key) < 0 or int(key) >= raw.size() \
-					or (mask as PackedByteArray).size() != Blocks.MICRO_COUNT or raw[int(key)] == Blocks.AIR:
-				Log.warn("map load rejected (bad carving entry): " + path)
-				return false
-			var idx := int(key)
-			new_micro[Vector3i(idx % SX, idx / (SX * SZ), (idx / SX) % SZ)] = mask
-		if tail.get("extra", {}) is Dictionary:
-			extra = tail["extra"]
-		new_gates = _read_gates(tail.get("gates", {}), raw)
-		if new_gates == null:
-			Log.warn("map load rejected (bad gate data): " + path)
-			return false
+	var tail: Variant = {}
+	if after < bytes.size():   # older saves simply end here
+		if after + 4 > bytes.size() or after + 4 + bytes.decode_u32(after) > bytes.size():
+			return _refuse(path, MAP_DAMAGED, "cut short")
+		tail = f.get_var(false)
+		if not (tail is Dictionary) or not ((tail as Dictionary).get("micro", {}) is Dictionary):
+			return _refuse(path, MAP_DAMAGED, "bad carving data")
+	var made: Variant = (tail as Dictionary).get("v", 1)
+	if not (made is int) or int(made) > SAVE_VERSION:
+		return _refuse(path, MAP_TOO_NEW, "version %s" % str(made))
+	for i in raw.size():
+		if raw[i] >= Blocks.COUNT:
+			return _refuse(path, MAP_TOO_NEW, "unknown block id %d" % raw[i])
+	var masks: Dictionary = (tail as Dictionary).get("micro", {})
+	for key: Variant in masks:
+		var mask: Variant = masks[key]
+		if not (key is int) or not (mask is PackedByteArray) or int(key) < 0 or int(key) >= raw.size() \
+				or (mask as PackedByteArray).size() != Blocks.MICRO_COUNT or raw[int(key)] == Blocks.AIR:
+			return _refuse(path, MAP_DAMAGED, "bad carving entry")
+		var idx := int(key)
+		new_micro[Vector3i(idx % SX, idx / (SX * SZ), (idx / SX) % SZ)] = mask
+	if (tail as Dictionary).get("extra", {}) is Dictionary:
+		extra = (tail as Dictionary).get("extra", {})
+	new_gates = _read_gates((tail as Dictionary).get("gates", {}), raw)
+	if new_gates == null:
+		return _refuse(path, MAP_DAMAGED, "bad gate data")
 	edited.clear()   # (a loaded map is a fresh start)
 	data = raw
 	micro = new_micro

@@ -754,7 +754,7 @@ func _snapshot(with_names := false) -> Dictionary:
 	_slow_put(snap, "zp", m.zip.snapshot(), send_names)
 	if m.mapg.active():
 		_slow_put(snap, "mg", m.mapg.snapshot(), send_names)   # (the map's own gizmos: levers, anchors, neutral tape)
-	if send_names and m.abandoned_on():
+	if send_names and (m.abandoned_on() or m.free_mode):   # (Free Build: a saved race can bring some)
 		snap["ab"] = m.abandoned_packed()   # (Abandoned Gizmos still standing: once a second is plenty)
 	if send_names and not m.rube.catapults.is_empty():
 		snap["cq"] = m.catapult_teams_packed()   # (whose each catapult is: its tape band)

@@ -147,6 +147,84 @@ func setup(list: Array) -> void:
 	_refresh()
 
 
+# ---------------------------------------------------------------- saved maps
+
+const CELLS := {"block": ["cell"], "machine": ["cell"], "lever": ["cell"], "zip": ["a", "as", "b", "bs"], "tele": ["in", "out"]}
+
+
+func to_save() -> Dictionary:
+	## The records, and which of them are Gizmo Anchors just now ({} on a map with none).
+	if recs.is_empty():
+		return {}
+	var out: Array = recs.duplicate(true)
+	for r: Dictionary in out:
+		if r["kind"] == "machine":   # (it may have been carried off on a belt since: "cell" stays where it is rebuilt)
+			var mc := m.siege.by_uid(int(r.get("uid", -1)))
+			r["at"] = mc.cell if mc != null else r["cell"]
+	return {"recs": out, "anchors": anchors.duplicate()}
+
+
+func from_save(raw: Variant) -> void:
+	## (authority, Match.index_world, after the machines, pads and lines are
+	## back) The arena's gizmos as the saved map left them. A map saved before
+	## they were kept (null) leaves the ones in play as they are.
+	if not (raw is Dictionary):
+		return
+	recs.clear()
+	anchors.clear()
+	scrambled.clear()
+	styles.clear()
+	var list: Variant = (raw as Dictionary).get("recs", [])
+	var was: Variant = (raw as Dictionary).get("anchors", {})
+	if list is Array and (list as Array).size() <= MapExtra.MAX_RECS and (list as Array).all(_rec_ok):   # (a record's id is its place in the list: all or none)
+		for e: Dictionary in list:
+			recs.append(e.duplicate(true))
+	for i in recs.size():
+		var r: Dictionary = recs[i]
+		r["id"] = i
+		match String(r["kind"]):
+			"block":
+				var c: Vector3i = r["cell"]
+				if int(r.get("own", NEUTRAL)) >= 0 and Blocks.tapeable(int(r["block"])) and _intact(r):
+					m.gizmo_team[c] = int(r["own"])
+			"machine":
+				var mc: Variant = m.siege.machines.get(r["at"] if r.get("at") is Vector3i else r["cell"])
+				r["uid"] = (mc as SiegeSystem.Machine).uid if mc != null and (mc as SiegeSystem.Machine).kind == int(r["block"]) else -1
+			"zip":
+				r["line"] = int(m.zip._by_anchor.get(r["a"], -1))
+			"tele":
+				r["owner"] = OWNER_BASE - i
+				if String(r.get("style", "")) != "":
+					styles[int(r["owner"])] = String(r["style"])
+			"lever":
+				r["flipped"] = r.get("flipped") == true
+				r["cd"] = 0.0
+		if was is Dictionary and (was as Dictionary).get(i) is float and not _intact(r):
+			anchors[i] = float((was as Dictionary)[i])
+	_poll = 0.0
+	_check_broken()
+	_refresh()
+
+
+static func _rec_ok(e: Variant) -> bool:
+	## A record from a file, before anything reads it: the right cells for its kind, in the world.
+	if not (e is Dictionary) or not (e.get("kind") is String) or not CELLS.has(e["kind"]):
+		return false
+	for k: String in CELLS[e["kind"]]:
+		if not (e.get(k) is Vector3i) or not VoxelWorld.in_bounds(e[k]):
+			return false
+	if e["kind"] == "block" or e["kind"] == "machine":
+		if not (e.get("block") is int) or int(e["block"]) <= Blocks.AIR or int(e["block"]) >= Blocks.COUNT:
+			return false
+		if Blocks.is_machine(int(e["block"])) != (e["kind"] == "machine") \
+				or (e["kind"] == "block" and not Blocks.drop(int(e["block"])).begins_with("item:")):   # (gizmos only: no cheese that grows back)
+			return false
+	if e["kind"] == "lever" and (not (e.get("group") is String) or not (e.get("what") is String)):
+		return false
+	return e.get("own", NEUTRAL) is int and int(e.get("own", NEUTRAL)) >= NEUTRAL and int(e.get("own", NEUTRAL)) <= 1 \
+		and e.get("yaw", 0.0) is float and e.get("group", "") is String and e.get("style", "") is String
+
+
 func _place_machine(r: Dictionary) -> bool:
 	var c: Vector3i = r["cell"]
 	var id := int(r["block"])

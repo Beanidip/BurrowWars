@@ -42,6 +42,8 @@ const FAST: Array[String] = [
 	"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
+	# the overnight sprint of 12-24
+	"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions",
 ]
 
 var _fails := 0
@@ -71,6 +73,8 @@ func _ready() -> void:
 		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_cheese_trails", "replay_determinism", "replay_screens", "papercraft_air_and_flowers",
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
+		# overnight
+		"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions", "saved_arena_gizmos",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -22228,3 +22232,386 @@ func test_building_ease() -> void:
 	remove_child(ctl)
 	ctl.free()
 	end(m)
+
+
+func test_saved_clotheslines() -> void:
+	## A saved map keeps its Clotheslines (they used to be wiped on load): both
+	## teams' come back strung, still theirs, still working, in Free Build and
+	## when the map is played as a race.
+	var path := "user://test_maps/lines.bwmap"
+	var fb := new_match({"mode": "free", "seed": 5})
+	zip_yard(fb)
+	var blue := arena_rat(fb, 0, "scout")
+	var red := arena_rat(fb, 1, "scout")
+	var one := zip_line(fb, blue)
+	var up := Vector3i(0, 1, 0)
+	check(zip_click(fb, red, ZIP_A + Vector3i(0, 3, 0) + up, Vector3i(1, 0, 0)) == "" and zip_click(fb, red, ZIP_B + Vector3i(0, 1, 0) + up, Vector3i(-1, 0, 0)) == "", "red strings one above it")
+	var lone := ZIP_A + Vector3i(1, 1, 0)
+	check(zip_click(fb, red, ZIP_A + Vector3i(0, 1, 0), Vector3i(1, 0, 0)) == "" and fb.world.get_cell(lone) == Blocks.ZIP_ANCHOR, "and starts a second")
+	var taped := ARENA + Vector3i(2, 0, 3)
+	blue.position = Vector3(taped) + Vector3(0.5, 0.0, 2.5)
+	check(fb.try_place_gadget(blue, taped, "spring") == "" and fb.apply_tape(blue, taped) == "", "and a taped spring beside them")
+	var want := fb.zip.to_save()
+	check(want.size() == 2 and one != null, "two whole lines to save")
+	check(fb.world.save_to(path, fb.save_extra()), "exported")
+	# wreck them, then quick-load
+	for line: ZiplineSystem.Line in fb.zip.lines.values():
+		fb.world.set_block(line.a_cell, Blocks.AIR)
+	check(fb.zip.lines.is_empty() and fb.load_saved(path) and fb.zip.to_save() == want, "quick-load strings both up again, ends, teams and builders the same")
+	check(fb.world.get_cell(lone) == Blocks.AIR and fb.zip.pending.is_empty(), "a lone first pin isn't a line: it is cleared, not left as litter")
+	end(fb)
+	for mode: String in ["free", "race"]:
+		var m := new_match({"mode": mode, "map_file": path, "seed": 9})
+		m.bots.clear()
+		check(m.zip.lines.size() == 2, "%s on the exported map: both lines are there (%d)" % [mode, m.zip.lines.size()])
+		if m.zip.lines.size() != 2:
+			end(m)
+			continue
+		var teams: Array = m.zip.lines.values().map(func(l: ZiplineSystem.Line) -> int: return l.team)
+		check(teams.has(0) and teams.has(1), "one is blue's and one is red's (%s)" % str(teams))
+		for line: ZiplineSystem.Line in m.zip.lines.values():
+			check(m.world.get_cell(line.a_cell) == Blocks.ZIP_ANCHOR and m.world.get_cell(line.b_cell) == Blocks.ZIP_ANCHOR
+				and m.zip.team_of(line.a_cell) == line.team and m.tape_team(line.b_cell) == line.team, "both its pins are up and its team's")
+			var p := m.spawn_pickup("cheese", line.a() + Vector3(0.4, 0.2, 0), Vector3.ZERO)
+			m.step(DT)
+			check(p.zip == line.id, "it catches cheese")
+			run(m, 4.0)
+			check(p.zip == -1 and p.pos.distance_to(line.b()) < 4.0, "and carries it to the far end (%.1f blocks off)" % p.pos.distance_to(line.b()))
+			m.pickups.clear()
+		if mode == "race":
+			check(m.reinforced.size() == 1 and m.gizmo_team.get(taped) == 0 and m.trap_placer.is_empty() and m.placed_team.is_empty(), "blue's taped spring is blue's; who built what is not carried into a match")
+			var r := m.spawn_rat(0, "scout", false)
+			check(m.zip.lines_of(r.id) == 0, "the map's lines count against nobody's own allowance")
+		# the block a pin is stuck in still holds the line up
+		var first: ZiplineSystem.Line = m.zip.lines.values()[0]
+		var id := first.id
+		m.world.set_block(first.a_cell - first.a_n, Blocks.AIR)
+		check(not m.zip.lines.has(id) and m.world.get_cell(first.b_cell) == Blocks.AIR, "dig out the post and the line comes down")
+		end(m)
+	# nonsense in the file never makes a line
+	var odd := new_match({"mode": "free", "seed": 5})
+	zip_yard(odd)
+	var a := ZIP_A + Vector3i(1, 3, 0)
+	var b := ZIP_B + Vector3i(-1, 1, 0)
+	odd.world.set_block(a, Blocks.ZIP_ANCHOR)
+	odd.world.set_block(b, Blocks.ZIP_ANCHOR)
+	var good := {"a": a, "an": Vector3i(1, 0, 0), "b": b, "bn": Vector3i(-1, 0, 0), "team": 0, "owner": 1}
+	var bad: Array = ["line", {}, {"a": a, "b": b}]
+	for swap: Dictionary in [{"a": Vector3i(500, 3, 3)}, {"an": Vector3i(1, 1, 0)}, {"an": Vector3i(-1, 0, 0)}, {"b": a}, {"b": Vector3i(60, 40, 60)}, {"team": "blue"}]:
+		var e := good.duplicate()
+		e.merge(swap, true)
+		bad.append(e)
+	odd.zip.from_save(bad)
+	check(odd.zip.lines.is_empty(), "malformed lines are skipped (%d got in)" % odd.zip.lines.size())
+	odd.zip.from_save([good, good])
+	check(odd.zip.lines.size() == 1, "and the same line twice is one line")
+	end(odd)
+	DirAccess.remove_absolute(path)
+
+
+func save_state(m: Match) -> Dictionary:
+	## Everything a saved map promises to bring back, in a form two worlds can be compared by.
+	var out := {"blocks": m.world.data.duplicate(), "carvings": m.world.micro.duplicate(true), "gates": m.world.gates.duplicate(),
+		"lines": m.zip.to_save(), "machines": m.siege.to_save(), "pads in": m.tele_in.duplicate(), "pads out": m.tele_out.duplicate(),
+		"map gizmos": m.mapg.to_save(), "sentries": m.menagerie.sentries.keys(), "nests": m.menagerie.nests.keys(),
+		"decoys": m.decoys.duplicate(), "tnt": m.tnt.keys(), "bubbles": m.bubbles.keys()}
+	for k: String in MapExtra.MARKS:
+		out[k] = (m.get(k) as Dictionary).duplicate()
+	for k: String in MapExtra.WORLD_MARKS:
+		out[k] = (m.world.get(k) as Dictionary).duplicate()
+	var hung := {}
+	for c: Vector3i in m.paperweights.list:
+		var w: PaperweightSystem.Weight = m.paperweights.list[c]
+		hung[c] = [w.team, w.owner]
+	out["paperweights"] = hung
+	var jam := {}
+	for c: Vector3i in m.world.jam:
+		jam[c] = [snappedf(float(m.world.jam[c]) - m.time, 0.05), m.world.flip.has(c)]
+	out["jam"] = jam
+	for k: String in ["sentries", "nests", "tnt", "bubbles"]:
+		(out[k] as Array).sort()
+	for rec: Dictionary in (out["map gizmos"] as Dictionary).get("recs", []):   # (numbers handed out afresh each load, and a lever's rest)
+		for k: String in ["uid", "line", "cd"]:
+			rec.erase(k)
+	return out
+
+
+func same_state(a: Dictionary, b: Dictionary, what: String) -> void:
+	for k: String in a:
+		check(a[k] == b[k], "%s: %s come back the same" % [what, k])
+
+
+func test_free_build_saves_lossless() -> void:
+	## One of every placeable, for both teams, plus tape, paint, carvings,
+	## cracked gates and turned gizmos: saved, loaded into the same game over a
+	## wrecked world and into a fresh one, nothing is different.
+	var path := "user://test_maps/everything.bwmap"
+	var m := new_match({"mode": "free", "seed": 5})
+	var at := Vector3i(28, 40, 28)
+	for dx in range(-2, 30):
+		for dz in range(-2, 34):
+			m.world.set_block(at + Vector3i(dx, -1, dz), Blocks.STONE)
+			for dy in 8:
+				m.world.set_block(at + Vector3i(dx, dy, dz), Blocks.AIR)
+	var rats: Array[Rat] = [m.spawn_rat(0, "digger", false), m.spawn_rat(1, "digger", false)]
+	var put := {}         # block id -> true
+	var where := {}       # "gadget/team" -> cell
+	for team in 2:
+		var r := rats[team]
+		var i := 0
+		for g: String in ClassDefs.GADGETS:
+			if ["dynamite", "impulse", "whiteout", "jam", "windup", "wrench", "pumpgun", "tape", "zipline"].has(g):
+				continue   # (thrown, set walking or a tool: nothing that stays in the world; tape and lines come below)
+			for dir: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3.UP]:
+				var cell := at + Vector3i((i % 10) * 2 + 1, 0, (i / 10) * 2 + team * 17)
+				i += 1
+				if g == "paperweight":
+					m.world.set_block(cell + Vector3i.UP, Blocks.STONE)
+				r.position = Vector3(cell) + Vector3(0.5, 1.5, -1.5)
+				r.yaw = atan2(-dir.x, -dir.z)
+				var why := m.try_place_gadget(r, cell, g, dir)
+				check(why == "", "%s goes down (%s)" % [g, why])
+				where["%s/%d" % [g, team]] = cell
+				put[m.world.get_cell(cell)] = true
+				if ClassDefs.gadget_block(g, team, dir) == ClassDefs.gadget_block(g, team, Vector3(1, 0, 0)):
+					var turns := ClassDefs.gadget_block(g, team, Vector3(1, 0, 0)) != ClassDefs.gadget_block(g, team, Vector3(-1, 0, 0))
+					if not turns and (g != "teleporter" or dir.x < 0.0):   # (a teleporter: the entrance, then the exit)
+						break   # (it faces no way: one is enough)
+	var expect := range(Blocks.FAN_XP, Blocks.HAND_ZN + 1) + range(Blocks.CLIP_XP, Blocks.CLIP_ZN + 1) + range(Blocks.ELBOW_XP, Blocks.PINWHEEL_ZN + 1) \
+		+ range(Blocks.ASPRING_XP, Blocks.ASPRING_ZN + 1) + range(Blocks.CONV_XP, Blocks.GATE_RED + 1) + range(Blocks.STICKY_BLUE, Blocks.TEAM_RED + 1) \
+		+ [Blocks.STASH_BLUE, Blocks.STASH_RED, Blocks.DECOY_BLUE, Blocks.DECOY_RED, Blocks.SQUEAK_BLUE, Blocks.SQUEAK_RED, Blocks.PAPERWEIGHT_BLUE, Blocks.PAPERWEIGHT_RED,
+			Blocks.TELE_IN_BLUE, Blocks.TELE_IN_RED, Blocks.TELE_OUT_BLUE, Blocks.TELE_OUT_RED, Blocks.SENTRY_SCRAP, Blocks.SENTRY_GLUE, Blocks.SENTRY_STAPLER]
+	var missing: Array = expect.filter(func(id: int) -> bool: return not put.has(id))
+	check(missing.is_empty(), "every placeable block is out there, every way round (not: %s)" % str(missing.map(func(id: int) -> String: return Blocks.block_name(id))))
+	var blue := rats[0]
+	var row := at + Vector3i(22, 0, 0)
+	# materials, a painted block of each colour, a dyed crystal, gadgets inside a gate
+	blue.position = Vector3(row) + Vector3(3.5, 1.5, 1.5)
+	var k := 0
+	for mat: String in ClassDefs.MAT_BLOCK:
+		check(m.try_place_mat(blue, row + Vector3i(0, 0, k), mat) == "", "%s goes down" % mat)
+		k += 1
+	for c in Blocks.PALETTE_SIZE:
+		m.world.set_block(row + Vector3i(2 + c % 6, 6, c / 6), Blocks.PAINT_0 + c)
+	m.world.set_block(row + Vector3i(0, 6, 7), Blocks.crystal_for(5))
+	for j in ClassDefs.GATE_GADGETS.size():
+		var gc := row + Vector3i(0, 0, 8 + j)
+		m.world.set_block(gc, Blocks.GATE_BLUE)
+		blue.position = Vector3(gc) + Vector3(2.5, 0.0, 0.5)
+		check(m.try_place_gadget(blue, gc, ClassDefs.GATE_GADGETS[j], Vector3(1, 0, 0), -1.0, false, true) == "", "a %s goes inside a gate" % ClassDefs.GATE_GADGETS[j])
+	# a carving, one with paint in it, tape, jam, cracks, a chipped gate and stash, a used Squeaker Pad, a hung line, a turned gizmo
+	var carved := row + Vector3i(0, 0, 16)
+	m.world.set_mask(carved, Blocks.STONE, mask_layers(3))
+	var dotted := mask_layers(2)
+	dotted[0] = 9
+	m.world.set_mask(carved + Vector3i(0, 0, 1), Blocks.WOOD, dotted)
+	for g: String in ["spring", "conveyor", "fan"]:
+		var cell: Vector3i = where[g + "/0"]
+		blue.position = Vector3(cell) + Vector3(0.5, 1.5, -1.0)
+		check(m.apply_tape(blue, cell) == "", "%s is taped" % g)
+	m.abandoned[where["elbow/1"]] = true
+	m.world.jam[where["catapult/1"]] = m.time + 12.0
+	m.world.jam[where["fan/1"]] = m.time + 9.0
+	m.world.flip[where["fan/1"]] = true
+	m.world.damage[where["wallspring/1"]] = 1
+	m.world.wheel_flip[where["pinwheel/0"]] = true
+	m.hit_gate(where["gate/1"], 3)
+	m.hit_stash(where["stash/0"])
+	m.squeaks[where["squeaker/1"]] = 1
+	m.dug_team[at + Vector3i(0, 3, 0)] = 0
+	var turned: Vector3i = where["aspring/0"]
+	var before := m.world.get_cell(turned)
+	blue.position = Vector3(turned) + Vector3(0.5, 1.5, -1.0)
+	blue.dig_cd = 0.0
+	blue.equipped = "wrench"
+	check(m.turn_gizmo(blue, turned) == "" and m.world.get_cell(turned) != before, "a gizmo is turned with the wrench")
+	for dy in 4:
+		m.world.set_block(at + Vector3i(-1, dy, 32), Blocks.STONE)
+		m.world.set_block(at + Vector3i(14, dy, 32), Blocks.STONE)
+	for end_at: Array in [[Vector3i(-1, 3, 32), Vector3i(1, 0, 0)], [Vector3i(14, 2, 32), Vector3i(-1, 0, 0)]]:
+		blue.equipped = "zipline"
+		blue.position = Vector3(at + Vector3i(end_at[0]) + Vector3i(end_at[1]) * 2) + Vector3(0.5, -1.0, 0.5)
+		check(m.try_use_equipped(blue, {"cell": at + Vector3i(end_at[0]), "normal": end_at[1], "id": Blocks.STONE}, Vector3.FORWARD, false) == "", "a clothesline pin")
+	var cannon: SiegeSystem.Machine = m.siege.machines[where["cannon/1"]]
+	cannon.yaw = 1.25
+	cannon.pitch = 0.6
+	var want := save_state(m)
+	for key: String in ["lines", "machines", "pads in", "gates", "carvings", "reinforced", "abandoned", "gate_damage", "stash_hits", "squeaks", "damage", "trap_owner", "trap_placer",
+			"gizmo_team", "gizmo_owner", "placed_team", "dug_team", "jam", "paperweights", "sentries", "decoys", "tnt"]:
+		check(not want[key].is_empty(), "there is something in %s to lose" % key)
+	check(m.world.save_to(path, m.save_extra()), "saved")
+	# the same game, wrecked and built over since
+	run(m, 0.5)
+	for g: String in ["spring", "fan", "gate", "squeaker", "stash", "cannon", "teleporter", "elbow"]:
+		for team in 2:
+			m.world.set_block(where["%s/%d" % [g, team]], Blocks.AIR)
+	var extra_spring := at + Vector3i(-1, 0, 20)
+	m.world.set_block(extra_spring, Blocks.SPRING)
+	m.gizmo_team[extra_spring] = 1
+	m.reinforced[extra_spring] = 1
+	m.gate_damage[extra_spring] = 7
+	check(m.load_saved(path), "quick-load")
+	same_state(want, save_state(m), "quick-load")
+	check(not m.gizmo_team.has(extra_spring) and not m.reinforced.has(extra_spring) and not m.gate_damage.has(extra_spring), "nothing is left over from the world before")
+	end(m)
+	var again := new_match({"mode": "free", "map_file": path, "seed": 77})
+	same_state(want, save_state(again), "a new game on it")
+	# and saving that is the same file again: nothing wears away, save after save
+	check(again.world.save_to(path, again.save_extra()) and again.load_saved(path), "saved and loaded once more")
+	same_state(want, save_state(again), "a second trip")
+	end(again)
+	DirAccess.remove_absolute(path)
+
+
+func test_saved_map_versions() -> void:
+	## Maps from before (a format-1 file made here, byte for byte as the old
+	## build wrote it) still load; damaged and newer ones are refused with a
+	## reason a player can read, and the world stays exactly as it was.
+	var path := "user://test_maps/versions.bwmap"
+	var old := new_match({"mode": "free", "seed": 5})
+	var gun := ARENA + Vector3i(0, 0, 0)
+	flat_arena(old, ARENA)
+	old.world.set_block(gun, Blocks.CANNON)
+	old.siege.add_fixed(gun, Blocks.CANNON, 0.5)
+	old.world.set_mask(ARENA + Vector3i(2, 0, 0), Blocks.STONE, mask_layers(2))
+	old.world.set_block(ARENA + Vector3i(-2, 1, 0), Blocks.ZIP_ANCHOR)
+	var c2 := ARENA + Vector3i(2, 0, 0)
+	var machine := {"kind": Blocks.CANNON, "cell": gun, "team": 1, "owner": 1, "yaw": 0.5, "pitch": 0.35, "under": Blocks.AIR}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_pascal_string("BWJAM1")
+	for size: int in [VoxelWorld.SX, VoxelWorld.SY, VoxelWorld.SZ]:
+		f.store_32(size)
+	var packed := old.world.data.compress(FileAccess.COMPRESSION_ZSTD)
+	f.store_32(packed.size())
+	f.store_buffer(packed)
+	f.store_var({"micro": {c2.x + VoxelWorld.SX * (c2.z + VoxelWorld.SZ * c2.y): mask_layers(2)}, "gates": {}, "extra": {"machines": [machine], "teleporters": []}}, false)
+	f.close()
+	var blocks := old.world.data.duplicate()
+	end(old)
+	var m := new_match({"mode": "free", "seed": 8})
+	check(m.load_saved(path) and m.world.load_error == "", "a map saved before 2026-12-24 loads (%s)" % m.world.load_error)
+	check(m.siege.machines.has(gun) and (m.siege.machines[gun] as SiegeSystem.Machine).team == 1 and m.world.has_micro(c2), "with its cannon and its carving")
+	check(m.world.get_cell(ARENA + Vector3i(-2, 1, 0)) == Blocks.AIR, "its pins had no lines kept: cleared, as ever")
+	m.world.set_block(ARENA + Vector3i(-2, 1, 0), Blocks.ZIP_ANCHOR)
+	check(m.world.data == blocks, "and every other block")
+	m.world.set_block(ARENA + Vector3i(-2, 1, 0), Blocks.AIR)
+	# the newest format, spoiled in every way we can think of
+	check(m.world.save_to(path, m.save_extra()), "saved in today's format")
+	var good := FileAccess.get_file_as_bytes(path)
+	var note := {}
+	var want := save_state(m)
+	var spoiled := {"cut in half": good.slice(0, good.size() / 2), "missing its last bytes": good.slice(0, good.size() - 30), "one byte wrong in the blocks": good.duplicate(),
+		"one byte wrong at the end": good.duplicate(), "empty": PackedByteArray(), "not a map": "Dear diary, today I dug a hole and it was good.".to_utf8_buffer()}
+	spoiled["one byte wrong in the blocks"][200] = int(good[200]) ^ 0xff
+	spoiled["one byte wrong at the end"][good.size() - 40] = int(good[good.size() - 40]) ^ 0xff
+	for how: String in spoiled:
+		var w := FileAccess.open(path, FileAccess.WRITE)
+		w.store_buffer(spoiled[how])
+		w.close()
+		check(not m.load_saved(path), "%s: refused" % how)
+		note[how] = m.world.load_error
+	check(note["one byte wrong in the blocks"] == VoxelWorld.MAP_DAMAGED and note["cut in half"] == VoxelWorld.MAP_DAMAGED and note["missing its last bytes"] == VoxelWorld.MAP_DAMAGED
+		and note["one byte wrong at the end"] == VoxelWorld.MAP_DAMAGED and note["empty"] == VoxelWorld.MAP_DAMAGED and note["not a map"] == VoxelWorld.MAP_NOT_ONE, "and it says so plainly (%s)" % str(note))
+	# from a newer version: a later format, and a block this one has never heard of
+	for how: String in ["format", "block"]:
+		var raw := m.world.data.duplicate()
+		if how == "block":
+			raw[1000] = Blocks.COUNT
+		var body := raw.compress(FileAccess.COMPRESSION_ZSTD)
+		var w := FileAccess.open(path, FileAccess.WRITE)
+		w.store_pascal_string("BWJAM1")
+		for size: int in [VoxelWorld.SX, VoxelWorld.SY, VoxelWorld.SZ]:
+			w.store_32(size)
+		w.store_32(body.size())
+		w.store_buffer(body)
+		w.store_var({"v": VoxelWorld.SAVE_VERSION + (1 if how == "format" else 0), "micro": {}, "gates": {}, "extra": {}}, false)
+		w.close()
+		check(not m.load_saved(path) and m.world.load_error == VoxelWorld.MAP_TOO_NEW, "a newer %s: refused, and it says why (%s)" % [how, m.world.load_error])
+	same_state(want, save_state(m), "after all those refusals")
+	# a hand-made file's nonsense marks and records are dropped, the rest of it loads
+	var at := gun.x + VoxelWorld.SX * (gun.z + VoxelWorld.SZ * gun.y)
+	var silly := m.save_extra()
+	silly["marks"] = {"damage": PackedInt32Array([at, -9999, 7]), "gate_damage": PackedInt32Array([-4, 2, at + 99999999, 2]), "gizmo_team": PackedInt32Array([at, 7]), "reinforced": "tape", "trap_owner": [1, 2]}
+	silly["jam"] = [[gun, "long", true], 5, [Vector3i(-1, 0, 0), 4.0, false]]
+	silly["mapg"] = {"recs": [{"kind": "block", "cell": gun, "block": Blocks.CHEESE, "own": -1}], "anchors": {0: 1.0}}
+	silly["lines"] = {"a": 1}
+	check(m.world.save_to(path, silly) and m.load_saved(path), "a file with nonsense beside its blocks still loads")
+	check(m.world.damage.is_empty() and m.gate_damage.is_empty() and m.gizmo_team.is_empty() and m.reinforced.is_empty() and m.trap_owner.is_empty() and m.world.jam.is_empty()
+		and m.mapg.recs.is_empty() and m.zip.lines.is_empty(), "without the nonsense")
+	DirAccess.remove_absolute(path)
+	var newer := FileAccess.open(path, FileAccess.WRITE)
+	newer.store_pascal_string("BWJAM1")
+	for size: int in [VoxelWorld.SX, VoxelWorld.SY, VoxelWorld.SZ]:
+		newer.store_32(size)
+	var blob := m.world.data.compress(FileAccess.COMPRESSION_ZSTD)
+	newer.store_32(blob.size())
+	newer.store_buffer(blob)
+	newer.store_var({"v": VoxelWorld.SAVE_VERSION + 1, "micro": {}, "gates": {}, "extra": {}}, false)
+	newer.close()
+	end(m)
+	# picked for a match: a new map instead, and the HUD's first line says so
+	var race := new_match({"map_file": path, "seed": 6})
+	check(race.map_note.begins_with(VoxelWorld.MAP_TOO_NEW) and not race.world.cheese_cells.is_empty(), "a match on one gets a map made for it, and a note (%s)" % race.map_note)
+	end(race)
+	DirAccess.remove_absolute(path)
+
+
+func test_saved_arena_gizmos() -> void:
+	## An arena exported from Free Build keeps what makes its own gizmos more
+	## than blocks: neutral machines, levers, lines, and the anchors they leave.
+	var path := "user://test_maps/arena.bwmap"
+	var tried := 0
+	var any_owned := false
+	var had := {}
+	for id: String in ["science_lab", "toy_train_table", "attic_craft_table"]:
+		if not Arenas.has(id):
+			continue
+		var m := new_match({"mode": "free", "arena": id, "seed": 3})
+		if m.mapg.recs.is_empty():
+			end(m)
+			continue
+		tried += 1
+		for r: Dictionary in m.mapg.recs:
+			had[r["kind"]] = true
+		var broken := -1
+		for r: Dictionary in m.mapg.recs:
+			if r["kind"] == "block" and int(r["own"]) == MapGizmos.NEUTRAL:
+				broken = int(r["id"])
+				m.world.set_block(r["cell"], Blocks.AIR)
+				break
+		run(m, 0.5)
+		check(broken < 0 or m.mapg.anchors.has(broken), "%s: a broken gizmo leaves its anchor" % id)
+		for r: Dictionary in m.mapg.recs:   # (one of its machines has been carried off since)
+			var mc := m.siege.by_uid(int(r.get("uid", -1)))
+			if r["kind"] == "machine" and mc != null:
+				for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+					if mc.cell == Vector3i(r["cell"]) and m.world.get_cell(mc.cell + d) == Blocks.AIR and Blocks.SOLID[m.world.get_cell(mc.cell + d + Vector3i.DOWN)] == 1:
+						m.siege._relocate(mc, mc.cell + d, 0.0)
+				break
+		var want := save_state(m)
+		check(m.world.save_to(path, m.save_extra()), "%s: saved" % id)
+		var owned := {}
+		for r: Dictionary in m.mapg.recs:
+			if r["kind"] == "block" and int(r["own"]) >= 0 and m.gizmo_team.has(r["cell"]) and not MapGenerator.in_any_base(r["cell"], 1.0):
+				owned[r["cell"]] = int(r["own"])
+		end(m)
+		var race := new_match({"map_file": path, "seed": 3})   # (played as a race: the arena's team gizmos are still their team's)
+		var kept := true
+		for c: Vector3i in owned:
+			kept = kept and int(race.gizmo_team.get(c, -1)) == owned[c]
+		check(kept, "%s: as a race, its team gizmos keep their team (%d)" % [id, owned.size()])
+		any_owned = any_owned or not owned.is_empty()
+		end(race)
+		var again := new_match({"mode": "free", "map_file": path, "seed": 3})
+		var got := save_state(again)
+		same_state(want, got, id)
+		check(broken < 0 or again.mapg.anchors.has(broken), "%s: still an anchor, waiting to be rebuilt" % id)
+		check(again.mapg.anchors.size() <= (1 if broken >= 0 else 0), "%s: and nothing else counts as broken (%d)" % [id, again.mapg.anchors.size()])
+		if broken >= 0:
+			run(again, Config.MAP_ANCHOR_RESPAWN + 1.0)
+			var r: Dictionary = again.mapg.recs[broken]
+			check(again.world.get_cell(r["cell"]) == int(r["block"]), "%s: it rebuilds itself there too" % id)
+		end(again)
+	check(any_owned, "one of them has team gizmos")
+	check(tried == 3 and had.has("block") and had.has("machine") and had.has("zip") and had.has("tele") and had.has("lever"), "an arena with gizmos of its own was tried (%d: %s)" % [tried, str(had.keys())])
+	DirAccess.remove_absolute(path)
