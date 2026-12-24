@@ -19,7 +19,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 - [x] B5 Online: 2 new two-player checks; found and fixed one bug (your queued class change landed on the next player in your seat)
 - [x] B6 Dev tools: none missed, none added
 - [ ] Full gate after B
-- [ ] C Three surprises
+- [x] C Three surprises: desk ants (9f1fb6f), pencil tallies (c7efc81), pinned record (4815486)
 - [ ] Full gate after C
 - [ ] D Bug hunt
 - [ ] Final full gate
@@ -33,6 +33,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | 3a8b4c4 | fast | pass, 220 s |
 | b666e5b | fast | pass, 225 s |
 | ef533f1 | fast | pass, 228 s |
+| ecb2edf | fast | pass, 234 s |
 
 ## Numbers
 
