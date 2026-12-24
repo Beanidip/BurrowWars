@@ -11,7 +11,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 - [x] A5 One corner style on every menu window (b666e5b)
 - [x] A6 Score stops at the goal on screen
 - [x] A7 CI runs on `a3-sauce` and `overnight`
-- [ ] Full gate after A
+- [x] Full gate after A: pass (ef533f1)
 - [x] B1 Speed: on-screen display 47% cheaper, machines' movement 24%, rats' 18%
 - [x] B2 Leaks: found and fixed two (2 HUD labels and every bot's brain, each match); the full gate now checks
 - [x] B3 Tutorial: its last belt sat on the protected base; now it stops at the edge
@@ -33,7 +33,9 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | 3a8b4c4 | fast | pass, 220 s |
 | b666e5b | fast | pass, 225 s |
 | ef533f1 | fast | pass, 228 s |
+| ef533f1 | **full** | pass, 2431 s, 355 of 355 tests |
 | ecb2edf | fast | pass, 234 s |
+| 4815486 | fast | pass, 259 s |
 
 ## Numbers
 

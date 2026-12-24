@@ -21,7 +21,8 @@ extends Node
 ## script error printed while it ran.
 ##
 ## Env: BW_SOAK_SECS=60 (game seconds a map), BW_SOAK_MAPS=seed:4242,arena:starter_island
-## (a comma list of seed:<n> for a generated map or arena:<id>), BW_SOAK_BOTS=3 (a team).
+## (a comma list of seed:<n> for a generated map or arena:<id>), BW_SOAK_BOTS=3 (a team),
+## BW_SOAK_SETTINGS={"mode": "scrap", "rulez": {...}} (JSON, over the usual match settings).
 
 const DT := 1.0 / 60.0
 const STUCK_RADIUS := 1.5
@@ -62,6 +63,9 @@ func _run() -> void:
 		else:
 			check(false, "%s: not a map (seed:<n> or arena:<id>)" % map)
 			continue
+		var more: Variant = JSON.parse_string(_env("BW_SOAK_SETTINGS", "{}"))
+		if more is Dictionary:
+			settings.merge(more, true)
 		_soak(map, settings, secs, per_team)
 		await get_tree().process_frame
 	print("---- bot soak: %d failed ----" % _fails)
