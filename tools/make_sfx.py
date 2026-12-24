@@ -853,6 +853,21 @@ def pocket_flick(rng: random.Random) -> np.ndarray:
     return (slip + card + body) * np.clip(t / 0.0015, 0, 1)
 
 
+def ant_patter(rng: random.Random) -> np.ndarray:
+    """An ant bolting over card: a dozen tiny feet, quicker and quieter."""
+    n = int(0.3 * RATE)
+    out = np.zeros(n)
+    at = 0.0
+    for k in range(13):
+        m = int(0.012 * RATE)
+        t = np.arange(m) / RATE
+        tick = highpass(noise(rng, m), 2600.0) * np.exp(-t / 0.0016) + np.sin(2 * math.pi * rng.uniform(1900, 2700) * t) * np.exp(-t / 0.002) * 0.5
+        i = int(at * RATE)
+        out[i:i + m] += tick[:max(0, min(m, n - i))] * (1.0 - 0.06 * k)
+        at += 0.026 - 0.0007 * k + rng.uniform(-0.004, 0.004)
+    return out
+
+
 LOOP_S = 8.0   # ambience loops: this long, seamless (Ambience sets them looping)
 
 
@@ -917,7 +932,8 @@ def save(name: str, x: np.ndarray, loop: bool = False) -> None:
     print("wrote", os.path.relpath(path, ROOT))
 
 
-SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), "pop": (pop, 5),
+SOUNDS = {"ant_patter": (ant_patter, 311),
+          "splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), "pop": (pop, 5),
           "toot": (toot, 9), "alarm": (alarm, 1), "windup": (windup, 13), "teleport": (teleport, 17),
           "impulse": (impulse, 19), "tick": (tick, 23), "buzzer": (buzzer, 29), "scout_alarm": (scout_alarm, 31),
           "win_fanfare": (win_fanfare, 37), "lose_tune": (lose_tune, 41),

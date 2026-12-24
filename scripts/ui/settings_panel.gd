@@ -93,6 +93,7 @@ func _video(headed: bool) -> void:
 	_check("Show gizmo paths", "gizmo_paths", "Rainbow chalk showing where springs, belts, cannons and fans send things (R; controller: hold Back).")
 	_into = _card("Little touches")
 	# (menus: the ants)
+	_check("Desk ants", "desk_ants", "Ants steal crumbs beside the menus. Try to catch one.")
 	# (matches: the pencil tallies)
 	# (title screen: your record)
 	_into = null

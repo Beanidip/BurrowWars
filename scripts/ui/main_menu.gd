@@ -119,9 +119,12 @@ func _ready() -> void:
 	add_child(mat)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var ants := DeskAnts.new()   # (on the desk, under the board)
+	add_child(ants)
 	add_child(center)
 	var panel := UiKit.panel()
 	board = panel
+	ants.board = panel
 	panel.custom_minimum_size = UiKit.MENU_SIZE   # (every page the same size)
 	center.add_child(panel)
 	# ...and on it a kraft pinboard, taped down at the corners

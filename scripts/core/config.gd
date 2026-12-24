@@ -585,6 +585,7 @@ const DEFAULTS := {
 	"diorama_blur": false,           # a soft tilt-shift at the top and bottom of the screen while playing (never on Potato)
 	"reduced_motion": false,         # placed blocks and gizmos appear in place (no drop, squash or bounce; the sound stays)
 	# little touches (Settings > Video): the ants...
+	"desk_ants": true,               # ants on the desk beside the menus (DeskAnts)
 	# ...the pencil tallies...
 	# ...your record on the title screen
 	"max_fps": 0,                    # 0 = no cap

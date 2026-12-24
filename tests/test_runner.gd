@@ -50,6 +50,7 @@ const FAST: Array[String] = [
 	"wrench_turns_everything", "express_owner_changes",
 	"score_stops_at_the_goal",
 	"menu_windows_match",
+		"desk_ants",
 	"pocket_flick",
 	"setup_wall_folds",
 	"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions",
@@ -90,6 +91,7 @@ func _ready() -> void:
 		"wrench_turns_everything", "moon_every_gizmo_saves_it", "express_owner_changes",
 		"score_stops_at_the_goal",
 		"menu_windows_match",
+		"desk_ants",
 		"pocket_flick",
 		"setup_wall_folds",
 		"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions", "saved_arena_gizmos",
@@ -22801,6 +22803,51 @@ func test_menu_windows_match() -> void:
 			strip = t
 	check(strip != null and strip.offset_bottom <= 7.0, "the title's tape stays above its letters (%.0f px down)" % (strip.offset_bottom if strip != null else -1.0))
 	plate.free()
+
+
+func test_desk_ants() -> void:
+	## The ants beside the menus: out from under the board and back, off the
+	## buttons, gone for cover when the cursor comes, off with the setting or
+	## Reduced motion.
+	var menu := MainMenu.new()
+	add_child(menu)
+	menu.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	menu.size = Vector2(1280, 720)
+	menu.board.position = Vector2(120, 10)
+	menu.board.size = Vector2(1040, 700)
+	var a: DeskAnts = menu.find_children("*", "DeskAnts", true, false)[0]
+	check(a.get_index() < menu.board.get_parent().get_index() and a.mouse_filter == Control.MOUSE_FILTER_IGNORE, "under the board, and never in the way of a click")
+	a.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	a.size = Vector2(1280, 720)
+	a._rng.seed = 5
+	var far := Vector2(-999, -999)
+	var most := 0
+	var seen_out := false
+	var inside := true
+	for i in 1200:   # (a minute)
+		a.step(0.05, far)
+		most = maxi(most, a.ants.size())
+		for ant in a.ants:
+			var p := DeskAnts.where(ant)
+			seen_out = seen_out or p.x < 100.0 or p.x > 1180.0
+			inside = inside and p.x > 0.0 and p.x < 1280.0 and p.y > 0.0 and p.y < 720.0
+	check(seen_out and inside and most <= 4, "a short line now and then, on the desk (%d at most)" % most)
+	a.ants.clear()
+	a.send(3)
+	for i in 60:
+		a.step(0.05, far)
+	var near := DeskAnts.where(a.ants[0]) + Vector2(10, 0)
+	var t := 0.0
+	while not a.ants.is_empty() and t < 6.0:
+		a.step(0.05, near)
+		t += 0.05
+	check(t < 4.0, "a cursor sends them all under cover (%.1f s)" % t)
+	var was: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", true)
+	check(not DeskAnts.wanted(), "none with Reduced motion")
+	Config.set_value("reduced_motion", was)
+	remove_child(menu)
+	menu.free()
 
 
 func test_score_stops_at_the_goal() -> void:
