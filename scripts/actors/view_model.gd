@@ -142,8 +142,8 @@ func _process(delta: float) -> void:
 		paw.position = paw.position.lerp(base, minf(1.0, delta * 20.0))
 		paw.rotation = rot
 	if _spark != null:
-		_spark.scale = Vector3.ONE * (0.7 + 0.6 * absf(sin(_t * 37.0)) * (0.6 + 0.4 * sin(_t * 11.0)))
-		_spark.rotation.y = _t * 9.0
+		_spark.scale = Vector3.ONE * (1.0 + 0.15 * sin(_t * 4.0))   # (a slow glow: nothing flickers faster than 0.8 Hz)
+		_spark.rotation.y = _t * 1.5
 	if tool == "pumpgun":
 		_gun.position = Vector3(0.14, -0.13 + bob, -0.5 + arc * 0.03)
 		_gun.rotation = Vector3(0.05 + arc * 0.06, 0.1, 0.0)    # angled in toward the crosshair

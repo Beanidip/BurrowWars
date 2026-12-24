@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"pass_beats_putting_down", "nothing_crosses_the_setup_wall", "kept_promises", "settings_stay_in_step", "texts_fit_the_mode",
 	"third_person_aims_ahead", "dig_beside_a_map_blueprint", "map_gate_with_a_ladder_still_stands", "playground_teammates_and_fixtures", "small_hands",
 	"tutorial_lesson_kept_whole", "reel_waits_for_your_hands", "hints_count_their_use", "highlight_falls_and_express", "goal_hint_moon_only_and_loose_wheel", "menagerie_out_of_reach", "menagerie_breaks_what_blocks_it", "live_rule_times",
 	"second_look",
@@ -114,6 +115,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"pass_beats_putting_down", "nothing_crosses_the_setup_wall", "kept_promises", "settings_stay_in_step", "texts_fit_the_mode",
 		"third_person_aims_ahead", "dig_beside_a_map_blueprint", "map_gate_with_a_ladder_still_stands", "playground_teammates_and_fixtures", "small_hands",
 		"tutorial_lesson_kept_whole", "reel_waits_for_your_hands", "hints_count_their_use", "highlight_falls_and_express", "goal_hint_moon_only_and_loose_wheel", "menagerie_out_of_reach", "menagerie_breaks_what_blocks_it", "live_rule_times",
 		"second_look",
@@ -26608,4 +26610,126 @@ func test_small_hands() -> void:
 	m.siege.add_fixed(ARENA + Vector3i(1, 0, 0), Blocks.CANNON, 0.0).team = 0
 	r.held_by = mate.id
 	check(m.siege.try_operate(r, ARENA + Vector3i(1, 0, 0)) != "" and r.operating == -1, "carried: no hands for the controls")
+	end(m)
+
+
+func test_pass_beats_putting_down() -> void:
+	## Looking straight at a teammate, G passes the cheese even with a block in
+	## reach; looking at the block, or at a gizmo, it goes down there.
+	var m := new_match()
+	flat_arena(m, ARENA, 12)
+	var r := arena_rat(m, 0, "digger")
+	var mate := arena_rat(m, 0, "scout", Vector3(0, 0, -7))
+	r.carried = 1
+	var look := (mate.center() - r.eye()).normalized()
+	var floor_aim := {"cell": ARENA + Vector3i(0, -1, -3), "normal": Vector3i(0, 1, 0)}
+	check(m.pass_to(r, floor_aim, look) == mate, "straight at them: a pass")
+	check(m.pass_to(r, floor_aim, (look + Vector3(0, -0.45, 0)).normalized()) == null, "looking down at the floor: put down")
+	m.world.set_block(ARENA + Vector3i(0, 0, -3), Blocks.CONV_XP)
+	check(m.pass_to(r, {"cell": ARENA + Vector3i(0, 0, -3), "normal": Vector3i(0, 1, 0)}, look) == null, "onto a belt: that's what it's for")
+	m.drop_cheese(r, floor_aim, look)
+	check(m.pickups[-1].relay_to == mate.id, "and it flies to them")
+	end(m)
+
+
+func test_nothing_crosses_the_setup_wall() -> void:
+	## Setup Phase: a cannonball stops at the wall at any height, and a blast
+	## beside it throws nobody on the far side.
+	var m := new_match({"rulez": {"setup_phase": 60}})
+	var bx := m.world.barrier_x
+	check(bx >= 0, "the wall is up")
+	var s := SiegeSystem.Shot.new()
+	s.pos = Vector3(bx - 3.0, 66.0, 40.5)
+	s.vel = Vector3(20, 0, 0)
+	s.team = 0
+	var spent := false
+	for i in 60:
+		if m.siege._fly(s, DT):
+			spent = true
+			break
+	check(spent and s.pos.x < bx + 2.0, "a shot stops at the wall, over the top of the world too (x %.1f)" % s.pos.x)
+	var far := m.spawn_rat(1, "digger", false)
+	far.position = Vector3(bx + 2.6, 66.0, 40.5)
+	far.vel = Vector3.ZERO
+	m.blast(Vector3(bx - 0.5, 66.0, 40.5), 4.0, 6.0)
+	check(far.vel == Vector3.ZERO, "a blast doesn't throw anyone through it")
+	end(m)
+
+
+func test_kept_promises() -> void:
+	## A bonk puts a rat out of a barrel; TNT goes off from any distance; a
+	## slam sets off a Cheese Decoy; a shield keeps your cheese from machines.
+	var m := new_match()
+	flat_arena(m, ARENA, 10)
+	var r := arena_rat(m, 0, "saboteur")
+	var mc := m.siege.add_fixed(ARENA + Vector3i(4, 0, 0), Blocks.CANNON, 0.0)
+	mc.passenger = r.id
+	r.in_barrel = mc.uid
+	r.knock = 0.4
+	m.siege.step(DT)
+	check(mc.passenger == -1, "bonked out of the barrel")
+	r.in_barrel = -1
+	r.knock = 0.0
+	var far := Vector3i(4, 40, 4)
+	m.world.set_block(far, Blocks.TNT)
+	m.tnt[far] = m._tnt_entry(far, r.id)
+	r.position = Vector3(VoxelWorld.SX - 6, 40, VoxelWorld.SZ - 6)
+	check(m._ab_detonate(r, {}) == "", "TNT across the map still goes off")
+	var foe := arena_rat(m, 1, "digger")
+	var decoy := ARENA + Vector3i(0, -1, 0)
+	m.world.set_block(decoy, Blocks.DECOY_BLUE)
+	m.gizmo_owner[decoy] = r.id
+	foe.position = Vector3(ARENA) + Vector3(0.5, 0.0, 0.5)
+	m.ground_pound(foe, decoy)
+	check(foe.stun > 0.0, "slamming a decoy is a mistake too")
+	end(m)
+	var mm := mm_match({"mm_day_len": 900.0})
+	flat_arena(mm, ARENA, 8)
+	var k := arena_rat(mm, 0, "builder")
+	k.carried = 1
+	k.shield_t = 2.0
+	k.mm_grace = 0.0
+	check(mm.menagerie.hit_rat(k, Vector3(ARENA) + Vector3(2, 0, 0), "hound") and k.carried == 1, "a raised shield keeps the cheese in its paws")
+	k.shield_t = 0.0
+	k.mm_immune = 0.0
+	check(mm.menagerie.hit_rat(k, Vector3(ARENA) + Vector3(2, 0, 0), "hound") and k.carried == 0, "(without it, out it goes)")
+	end(mm)
+
+
+func test_settings_stay_in_step() -> void:
+	## Hand-edited values come back into range, a row follows F11, and F11
+	## can't be given to anything else.
+	var keep := {}
+	for key: String in ["master_volume", "max_fps", "fov", "graphics", "perf_readout", "quick_tips"]:
+		keep[key] = Config.get_value(key)
+	Config.set_value("master_volume", 80.0)
+	Config.set_value("max_fps", 1)
+	Config.set_value("fov", 0.0)
+	Config.set_value("graphics", "ultra")
+	Config._tame_saved()
+	check(float(Config.get_value("master_volume")) == 1.0 and int(Config.get_value("max_fps")) != 1 and float(Config.get_value("fov")) == 60.0,
+		"an 80x volume, 1 fps and no view at all are put right")
+	check(Config.GRAPHICS.has(Config.get_value("graphics")), "a preset that doesn't exist is the default one")
+	var p := SettingsPanel.new()
+	p.section = "video"
+	add_child(p)
+	var was := bool(Config.get_value("perf_readout"))
+	Config.set_value("perf_readout", not was)
+	check((p._shown["perf_readout"][0] as CheckBox).button_pressed != was, "a row follows a change made by a key")
+	p.free()
+	check(Inputs.rebind("workshop", KEY_F11) == "Fullscreen", "F11 stays the window's")
+	check(Config.process_mode == Node.PROCESS_MODE_ALWAYS, "and works in the pause menu")
+	for key: String in keep:
+		Config.set_value(key, keep[key])
+	Config.save()
+
+
+func test_texts_fit_the_mode() -> void:
+	check(MoonCheese.callout(MoonCheese.BIG, 5, false, 2, true) == "CELESTIAL MOON CHEESE! +2 CHEESE • +5 SCRAP", "Scrap Race: cheese, not points")
+	var m := new_match({"mode": CaptureSystem.MODE, "rulez": {"setup_phase": 30}})
+	var said: Array = []
+	m.toast.connect(func(t: String, _team: int) -> void: said.append(t))
+	m.spawn_rat(0, "digger", false)
+	m.setup_phase.finish()
+	check(said.any(func(t: String) -> bool: return t.begins_with("GO!") and not "cheese" in t), "Capture: GO! promises no cheese (%s)" % str(said))
 	end(m)

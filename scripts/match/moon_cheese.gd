@@ -354,9 +354,11 @@ func too_hot(p: Match.Pickup, r: Rat) -> void:
 	m.fx.emit("moon_hot", p.pos, r.id)
 
 
-static func callout(kind: String, scrap: int, hijack: bool, worth := -1) -> String:
+static func callout(kind: String, scrap: int, hijack: bool, worth := -1, scrap_race := false) -> String:
 	## The sticky-note line when a moon cheese banks (`worth`: what it scored, when a rule changed that).
 	var pts := worth if worth >= 0 else points(kind)
+	if scrap_race:   # (banked cheese raises the scrap's worth there, not the score)
+		return "%s +%d CHEESE • +%d SCRAP" % ["CELESTIAL MOON CHEESE!" if kind == BIG else "MOON CHEESE HIJACKED!" if hijack else "MOON CHEESE BANKED!", pts, scrap]
 	if kind == BIG:
 		return "CELESTIAL MOON CHEESE! +%d PTS • +%d SCRAP" % [pts, scrap]
 	if hijack:

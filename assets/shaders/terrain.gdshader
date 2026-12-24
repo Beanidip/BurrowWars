@@ -449,10 +449,10 @@ void fragment() {
 		col *= 1.0 - 0.25 * (1.0 - on1) * (1.0 - smoothstep(0.0, 0.08, 0.45 - b1));
 		col *= 1.0 - 0.2 * (1.0 - on2) * on1 * (1.0 - smoothstep(0.0, 0.07, 0.72 - b2));
 		col = mix(col, vec3(1.0, 0.72, 0.16), on2);
-		// glitter: tiny flecks that wink on and off
+		// glitter: tiny flecks that wink on and off (under 0.8 Hz)
 		vec2 gc = floor(g * 28.0);
 		float gk = hash12(gc);
-		float tw = 0.5 + 0.5 * sin(TIME * (3.0 + 5.0 * gk) + gk * 40.0);
+		float tw = 0.5 + 0.5 * sin(TIME * (2.0 + 3.0 * gk) + gk * 40.0);
 		float fleck = step(0.86, gk) * step(0.75, tw);
 		col = mix(col, mix(vec3(1.0, 0.92, 0.55), vec3(1.0), step(0.95, gk)), fleck);
 		// confetti: little paper rectangles in party colours, drifting and turning

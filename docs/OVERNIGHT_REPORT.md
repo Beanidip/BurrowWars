@@ -65,6 +65,11 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] map gizmos: a blueprint you couldn't rebuild stopped all digging near it; holding dig paid for a rebuild; a gate with a ladder in it counted as broken; a lever tore off tape
   - [x] playground: teammates couldn't be bonked; its hot tub could be filled in for good; the first ability went dead on a controller
   - [x] hands: a rat went on flying after leaving the Chisel Maestro; emotes ended at once on the left stick; the Wrench went dead after a drop; a half-marked copy pasted the old one
+  - [x] comfort: a held TNT fuse and Papercraft's lava glitter flickered too fast; the camera froze and swooped with Reduced motion on
+  - [x] settings: F11 dead in the pause menu and its row stale; F11 could be given to another key; a broken settings file could play at 80x volume
+  - [x] promises: G put the cheese down instead of passing it; cannonballs and blasts crossed the Setup wall; bonks didn't empty a cannon barrel; TNT over 80 blocks away wouldn't detonate
+  - [x] texts that weren't true: 13, such as "indestructible" on your own gate and points for cheese in Scrap Race
+  - [x] the full gate on a928507 failed two whole-game runs. Both were the tests' timing, not the game: the controller run pressed Menu before the loading screen had gone, and the round test gave a lone bot two minutes on a random map. Fixed; both pass
 - [ ] Final full gate
 
 ## Gates

@@ -27,11 +27,11 @@ const BLOCKS := [                  # key, block, name, what it is
 	["scrapore", Blocks.SCRAP, "Scrap Vein", "Dig it for scrap."],
 	["cheeseore", Blocks.CHEESE, "Cheese Block", "Dig it for a cheese."],
 	["glow", Blocks.GLOW, "Glow Crystal", "A white crystal that lights a cave: dye it with the Colour Brush."],
-	["shroomcap", Blocks.SHROOM_CAP, "Mushroom Cap", "The bouncy top of a giant mushroom."],
+	["shroomcap", Blocks.SHROOM_CAP, "Mushroom Cap", "The top of a giant mushroom."],
 	["shroomstem", Blocks.SHROOM_STEM, "Mushroom Stem", "The stalk of a giant mushroom."],
 	["water", Blocks.WATER, "Water", "A source block: it spreads and flows downhill."],
 	["lava", Blocks.LAVA, "Lava", "A source block: it spreads, and burns."],
-	["redblock", Blocks.TEAM_RED, "Red Team Block", "The other team's wall, to practise breaking through."],
+	["redblock", Blocks.TEAM_RED, "Red Team Block", "The other team's wall: solid for Red, thin air for Blue."],
 	["redgate", Blocks.GATE_RED, "Red Team Gate", "The other team's gate: shut to you."],
 	["nest", Blocks.SPAWNER, "Machine Nest", "Sends a Menagerie machine every %d seconds until it is dug out." % int(Config.SANDBOX_NEST_EVERY)],
 ]
@@ -41,7 +41,7 @@ const MOB_COLOR := {               # (the icons only: MenagerieView draws the ma
 	"rhino": Color(0.45, 0.5, 0.58), "clock_rat": Color(0.72, 0.6, 0.3), "iron_tom": Color(0.35, 0.38, 0.45),
 	"shredder": Color(0.25, 0.3, 0.3),
 }
-const ROLE_TEXT := {"hunter": "It hunts rats.", "thief": "It goes for cheese.", "disruptor": "It spoils your aim and your footing.",
+const ROLE_TEXT := {"hunter": "It hunts rats.", "thief": "It goes for cheese.", "disruptor": "It inks sentries and slows rats.",
 	"breaker": "It breaks through what you build."}
 
 static var _items: Array = []
@@ -103,7 +103,7 @@ static func _build() -> void:
 	_add("event_meteor", "Meteor", "event", "meteor", "Call", "A meteor strikes where you aim, as in a Meteor Shower: it leaves a crater.")
 	for id: String in MicroProps.LIST.keys() + PackProps.ids():
 		_add("prop_" + id, MicroProps.title(id), "prop", id, "Stamp",
-			"A carved prop, %s blocks. {place} stamps it down in front of you, facing the way you look; the Pantograph can copy it." % _size_text(MicroProps.size_of(id, 0)))
+			"A carved prop, %s blocks. {place} stamps it down in front of you, facing you; the Pantograph can copy it." % _size_text(MicroProps.size_of(id, 0)))
 
 
 static func _size_text(s: Vector3i) -> String:

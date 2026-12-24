@@ -50,6 +50,7 @@ const SECTIONS := ["video", "sound", "controls", "controller"]
 
 
 func _ready() -> void:
+	Config.setting_changed.connect(_on_config)
 	add_theme_constant_override("separation", 8)
 	var all := section == ""
 	if all or section == "video":
@@ -82,12 +83,12 @@ func _video(headed: bool) -> void:
 	_into = _card("Graphics")
 	_choice_row("Quality preset", "graphics", Config.GRAPHICS, ["Potato", "Smooth", "Paper Lite", "Papercraft"],
 		"Lower is faster. Potato for old laptops, Papercraft for the full look.")
-	_slider_row("3D resolution", "render_scale", 0.5, 1.0, 0.05, "Lower is faster; the HUD stays sharp.")
+	_slider_row("3D resolution", "render_scale", 0.5, 1.0, 0.05, "Lower is faster; the HUD stays sharp. Potato draws at most 75%.")
 	_check("Diorama blur", "diorama_blur", "Softens the top and bottom of the screen, like a photo of a model (not on Potato).")
 	_into = _card("Camera & comfort")
 	_slider_row("Field of view", "fov", 60.0, 110.0, 1.0)
 	_slider_row("Camera shake", "camera_shake", 0.0, Config.SHAKE_MAX_SETTING, 0.05, "Screen shake and the view's punch on big hits; 0% is off.")
-	_check("Reduced motion", "reduced_motion", "Placed blocks and gizmos appear in place instead of dropping in.")
+	_check("Reduced motion", "reduced_motion", "No camera shake, no drifting paper, and placed things appear in place.")
 	_into = _card("On-screen help")
 	_check("Quick tips", "quick_tips", "How-to notes above the pockets: what's in hand and how to use it.")
 	_check("Show gizmo paths", "gizmo_paths", "Rainbow chalk showing where springs, belts, cannons and fans send things (R; controller: hold Back).")
@@ -141,7 +142,7 @@ func _troubleshooting(headed: bool) -> void:
 		if not is_instance_valid(info):
 			return
 		var win := DisplayServer.window_get_size() if Config.display_supported() else Vector2i(1280, 720)
-		var scale := float(Config.get_value("render_scale"))
+		var scale := Graphics.render_scale()
 		info.text = "Running at %d fps     Window %d x %d     3D drawn at %d x %d (%d%%)" % [
 			Engine.get_frames_per_second(), win.x, win.y, roundi(win.x * scale), roundi(win.y * scale), roundi(scale * 100.0)]
 	refresh.call()
@@ -363,6 +364,7 @@ func _check(text: String, key: String, hint := "") -> void:
 	c.custom_minimum_size = Vector2(200, 0)
 	c.button_pressed = bool(Config.get_value(key))
 	c.toggled.connect(func(on: bool) -> void: _store(key, on))
+	_shown[key] = [c]
 	_put(c, hint)
 
 
@@ -400,6 +402,20 @@ static func shown_value(key: String, v: float) -> String:
 	return str(snappedf(v, 0.01))
 
 
+var _shown: Dictionary = {}   # setting -> [its control, its values]
+
+
+func _on_config(key: String) -> void:
+	## Changed by a key (F11, F3) while the page is open: the row follows.
+	var row: Array = _shown.get(key, [null])
+	if not is_instance_valid(row[0]):
+		return
+	if row[0] is OptionButton:
+		(row[0] as OptionButton).select(maxi(0, (row[1] as Array).find(Config.get_value(key))))
+	else:
+		(row[0] as CheckBox).set_pressed_no_signal(bool(Config.get_value(key)))
+
+
 func _choice_row(text: String, key: String, values: Array, names: Array, hint := "") -> void:
 	var pick := OptionButton.new()
 	for i in names.size():
@@ -407,6 +423,7 @@ func _choice_row(text: String, key: String, values: Array, names: Array, hint :=
 	pick.selected = maxi(0, values.find(Config.get_value(key)))
 	pick.custom_minimum_size = Vector2(220, 32)
 	pick.item_selected.connect(func(i: int) -> void: _store(key, values[i]))
+	_shown[key] = [pick, values]
 	_put(UiKit.row(UiKit.label(text, 16), pick), hint)
 
 
@@ -637,6 +654,9 @@ func _seq_input(event: InputEvent) -> void:
 		var key := (event as InputEventKey).physical_keycode
 		if key == KEY_ESCAPE and _seq[_seq_i] != "pause":
 			_seq_exit()   # (the buttons here take no focus: without a mouse this is the way out)
+			return
+		if key == KEY_F11 and not OS.has_feature("web"):
+			_seq_show("F11 always switches the window: pick another key")
 			return
 		var swapped := Inputs.rebind_swap(_seq[_seq_i], key)
 		_seq_assigned(swapped, Inputs.key_label(key))

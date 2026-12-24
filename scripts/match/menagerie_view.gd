@@ -995,6 +995,7 @@ func _process_body(dt: float) -> void:
 		if env != null:
 			env.background_color = _day_bg.lerp(NIGHT_SKY, n)
 			env.ambient_light_color = _day_amb.lerp(NIGHT_AMBIENT, n)
+			_day_amb_e = Graphics.POTATO_AMBIENT if Graphics.far() < 200.0 else Graphics.AMBIENT   # (the quality preset can change mid-match)
 			env.ambient_light_energy = lerpf(_day_amb_e, _day_amb_e * 0.7, n)
 			env.fog_light_color = _day_fog.lerp(Color(0.32, 0.4, 0.62), n)
 	_builds_left = BUILDS_PER_FRAME

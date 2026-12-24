@@ -239,6 +239,8 @@ func rebind_swap(action: String, keycode: int) -> String:
 	## Like rebind(), but a key another action had moves over to this action's
 	## old key instead of refusing (for "Remap all", where clashes are
 	## temporary). Returns the label of the action it swapped with, or "".
+	if keycode == KEY_F11 and not OS.has_feature("web"):
+		return ""   # (F11 always switches the window: the old key stays)
 	var old := key_of(action)
 	var swapped := ""
 	if old == KEY_NONE:   # (nothing to give in exchange: the other one takes this action's usual key if that's free, or none)
@@ -539,6 +541,8 @@ func rebind(action: String, keycode: int) -> String:
 	## Returns "" on success, or the label of the conflicting action.
 	if OS.has_feature("web") and keycode == KEY_P and action != "pause":
 		return String(KEYS["pause"][1])
+	if keycode == KEY_F11 and not OS.has_feature("web"):
+		return "Fullscreen"   # (F11 always switches the window)
 	for other: String in KEYS:
 		if other != action and key_of(other) == keycode:
 			return KEYS[other][1]

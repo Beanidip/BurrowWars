@@ -1751,7 +1751,7 @@ Workshop all read these; never copy item lists into UI code.**
 
 Item names: `item_name(it)` (Chisel, Pantograph, "Colour Brush (Red)", "Painted block (Red)",
 Bonk...) and `short_name(it)` for cards. There are no items called "Carve", "Copy" or "Paint":
-those words only appear as mouse verbs (`trigger_verbs()`: chisel "Dig / Carve on", brush
+those words only appear as mouse verbs (`trigger_verbs()`: chisel "Carve / Add", brush
 "Paint / Sample").
 
 `ClassDefs.SHOP_CATS` = `["tools", "blocks", "gizmos", "consumables", "gear", "upgrades", "sandbox"]`,

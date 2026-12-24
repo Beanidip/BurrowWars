@@ -168,7 +168,7 @@ func finish() -> void:
 		if String(m.markers[k].get("text", "")) == "Trap!":
 			m.markers.remove_at(k)
 	m.fx.emit("setup_end", Vector3.ZERO, null)
-	m.toast.emit("GO! The wall is down - the cheese is out there. Normal rules from now on!", -1)
+	m.toast.emit("GO! The wall is down%s. Normal rules from now on!" % (" - the cheese is out there" if m.map_cheese() and not m.capture.on and not m.menagerie.on else ""), -1)
 
 
 func _marks() -> Dictionary:

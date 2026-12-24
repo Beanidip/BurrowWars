@@ -276,7 +276,7 @@ func _ready() -> void:
 		var preset := Rulez.preset_name(m.rulez)
 		_push_toast("RULEZ: %s%s" % [preset + " - " if preset != "" else "", Rulez.summary(m.rulez, 5)], Color(0.75, 0.9, 1.0), true)
 	if m.setup_phase.enabled():
-		_push_toast("SETUP PHASE: %d s to build behind the wall. No cheese yet." % int(m.setup_time()), Color(0.85, 0.87, 0.92), true)
+		_push_toast("SETUP PHASE: %d s to build behind the wall.%s" % [int(m.setup_time()), " No cheese yet." if m.map_cheese() and not m.capture.on and not m.menagerie.on else ""], Color(0.85, 0.87, 0.92), true)
 	if m.infinite:
 		_push_toast("CHEAT CODE: infinite scrap, materials and gadgets for everyone this match!", Color(1.0, 0.85, 0.3), true)
 
@@ -1455,7 +1455,7 @@ func _sync_center(dt: float) -> void:
 	if _strip.visible != card_on:
 		_strip.visible = card_on
 	# JIT: falling with the Paper Airplane folded
-	if rat.gliding:
+	if rat.gliding and bool(Config.get_value("quick_tips")):
 		jit.used(JitHints.GLIDE)   # (before want(), which drops the hint the moment the wings open)
 	var glide := jit.want(JitHints.GLIDE, rat.gear == "glider" and not rat.glider_open and not rat.on_floor \
 		and rat.vel.y < -4.0 and rat.held_by < 0 and rat.in_barrel < 0 and not rat.flying, dt)
@@ -1757,6 +1757,10 @@ func _process_body(_delta: float) -> void:
 			extra = sentry_text(ctl.aim["cell"])
 		elif m.replica and Blocks.tapeable(id) and not Blocks.is_teleporter(id) and not m.gizmo_team.has(ctl.aim["cell"]):
 			extra = ""   # (a joined player's game isn't told whose it is, so not how many hits it takes)
+		elif Blocks.is_gate(id) and Blocks.gate_team(id) == rat.team:
+			extra = "  -  dig it to take it back"
+		elif Blocks.is_gate(id) or Blocks.is_stash(id) or (Blocks.is_team_block(id) and Blocks.solid_for(id, 1 - rat.team)):
+			extra = "  -  paws can't break it"
 		elif hits == 0:
 			extra = "  -  indestructible"
 		elif not m.free_mode:
@@ -1994,15 +1998,21 @@ func _sync_notes() -> void:
 		_notes.visible = want
 
 
+func _jit_used(id: String) -> void:
+	## The hint did its work - if hints are shown at all (Settings > Quick tips).
+	if bool(Config.get_value("quick_tips")):
+		jit.used(id)
+
+
 func _sync_jit(dt: float) -> void:
 	## Just-in-time hints: each only at its moment, each retired for good
 	## after HINT_RETIRE_USES uses (JitHints).
 	var text := ""
 	# cheese in paw, a teammate ahead: pass it
 	if rat.carried < _carried_was and not m.in_base(rat) and rat.stun <= 0.0:   # (not banked, nor knocked out of its paws)
-		jit.used(JitHints.PASS)   # (before want(), which drops the hint once the paws are empty)
+		_jit_used(JitHints.PASS)   # (before want(), which drops the hint once the paws are empty)
 	_carried_was = rat.carried
-	var mate: Rat = m.relay_target(rat, ctl.forward()) if rat.carried > 0 and not m.free_mode else null
+	var mate: Rat = m.pass_to(rat, ctl.aim, ctl.forward()) if rat.carried > 0 and not m.free_mode else null
 	if jit.want(JitHints.PASS, mate != null, dt):
 		text = "[%s] Pass to a teammate" % (("Hold " + Inputs.key_name("drop_cheese")) if Inputs.using_pad else Inputs.key_name("drop_cheese"))
 	# at base with scrap to spend: the workshop
@@ -2021,10 +2031,10 @@ func _sync_jit(dt: float) -> void:
 	if g:
 		(_gear_callout.get_child(0) as Label).text = "[%s] Use %s" % [Inputs.key_name("gear"), ctl.item_name(rat.gear)]
 	if Input.is_action_just_pressed("gear") and rat.gear != "":
-		jit.used(JitHints.GEAR)
+		_jit_used(JitHints.GEAR)
 	# a teammate manning a cannon: the pill says Hop in barrel!
 	if rat.in_barrel >= 0:
-		jit.used(JitHints.BARREL)
+		_jit_used(JitHints.BARREL)
 	jit.want(JitHints.BARREL, not ctl.aim.is_empty() and ctl.barrel_target(ctl.aim) != null, dt)
 
 
@@ -2487,7 +2497,7 @@ func open_dialog(kind: String) -> void:
 	_dialog_kind = kind
 	ctl.ui_open = true
 	if kind == "workshop":
-		jit.used(JitHints.WORKSHOP)
+		_jit_used(JitHints.WORKSHOP)
 	ctl.cancel_holds()
 	_capture(false)
 	var v: VBoxContainer
@@ -2702,7 +2712,7 @@ func _shop_card(id: String, wide: bool) -> Button:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.button_pressed = id == shop_pick
 	b.set_meta("shop_item", id)
-	b.tooltip_text = ClassDefs.describe(id)
+	b.tooltip_text = _describe(id)
 	b.pressed.connect(_shop_row.bind(id))
 	b.gui_input.connect(_star_click.bind(id))
 	var box: BoxContainer = HBoxContainer.new() if wide else VBoxContainer.new()
@@ -2883,6 +2893,20 @@ func _shop_section(cat: String) -> Control:
 	return row
 
 
+func _describe(id: String) -> String:
+	## An item's text, with this match's own rules where they change it.
+	var text := ClassDefs.describe(id)
+	if id == "jam":
+		var now: PackedStringArray = []
+		for d: Dictionary in Rulez.DEFS:
+			var rule := String(d["id"])
+			if rule.begins_with("jam_") and rule != "jam_cheap" and not Rulez.eq(m.rulez[rule], d["def"]):
+				now.append("%s: %s" % [d["name"], Rulez.label(rule, m.rulez[rule])])
+		if not now.is_empty():
+			text += " This match: %s." % ", ".join(now)
+	return text
+
+
 static func first_sentence(text: String) -> String:
 	## The footer's one plain sentence.
 	var i := text.find(". ")
@@ -2909,11 +2933,11 @@ func _show_item(id: String) -> void:
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.custom_minimum_size = Vector2(120, 0)
 	text.add_child(UiKit.heading(_card_name(String(item["name"])), 20))
-	var desc := UiKit.label(first_sentence(ClassDefs.describe(id)), 15, UiKit.INK)
+	var desc := UiKit.label(first_sentence(_describe(id)), 15, UiKit.INK)
 	desc.clip_text = true
 	desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	desc.custom_minimum_size = Vector2(40, 0)
-	desc.tooltip_text = ClassDefs.describe(id)
+	desc.tooltip_text = _describe(id)
 	text.add_child(desc)
 	var low := HBoxContainer.new()
 	low.add_theme_constant_override("separation", 6)

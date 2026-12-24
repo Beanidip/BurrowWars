@@ -303,7 +303,7 @@ func inhale() -> void:
 	## within reach gets a gentle pull toward the nose. A rat can run or dash
 	## against it; under cover it can't reach you.
 	for r in m.rats:
-		if m.in_base(r) or r.held_by >= 0 or r.zip >= 0 or not in_reach(r.position):
+		if m.in_base(r) or r.held_by >= 0 or r.zip >= 0 or r.in_barrel >= 0 or not in_reach(r.position):
 			continue
 		_caught[r.id] = true
 		var pull := _toward(r.position) * Config.SNIFF_PULL

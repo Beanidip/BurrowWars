@@ -259,7 +259,7 @@ static func bank(m: Match, p: Match.Pickup, team: int) -> int:
 	var t := tier(gizmos, hijack)
 	if moon:
 		m.fx.emit("moon_bank", p.pos, {"big": p.kind == MoonCheese.BIG, "team": team, "scrap": scrap, "hijack": hijack})
-		m.toast.emit(MoonCheese.callout(p.kind, scrap, hijack, worth), -1)
+		m.toast.emit(MoonCheese.callout(p.kind, scrap, hijack, worth, m.scrap_race), -1)
 	else:
 		m.fx.emit("express_bank", p.pos, {"tier": int(t), "team": team, "scrap": scrap})
 		if tier(gizmos, hijack) != Tier.EXPRESS:   # (a plain 1-2 gizmo delivery is sound only: no toast)

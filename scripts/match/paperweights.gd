@@ -185,8 +185,6 @@ func _squish(w: Weight, r: Rat) -> void:
 	m.fx.emit("squish", r.position, r.id)     # (the Cat Attack's flat squish: the sprite lies flat)
 	m.got_you(r, "Paperweight!", "look up: they hang under ceilings")
 	m.fx.emit("paperweight_hit", r.center(), "rat")
-	if placer != null:
-		m.tally(placer, "traps")
 
 
 # ---------------------------------------------------------------- online

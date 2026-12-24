@@ -139,7 +139,7 @@ func explode(w: Walker) -> void:
 func on_blast(origin: Vector3, radius: float) -> void:
 	## Wind-ups caught in a blast go off a moment later: chain reactions.
 	for w in walkers:
-		if w.body.center().distance_to(origin) < radius + 0.8:
+		if w.body.center().distance_to(origin) < radius + 0.8 and not m.across_the_wall(origin, w.body.center()):
 			w.fuse = minf(w.fuse, 0.2 + 0.05 * float(w.uid % 4))
 
 

@@ -163,6 +163,7 @@ const SHROOM_SPEED := 1.3          # ...running speed x this...
 const SHROOM_REGEN := 2.5
 # Cheese relay: G tossed toward a teammate in front of you lobs it to them
 const RELAY_RANGE := 16.0          # how far a teammate may be...
+const RELAY_SURE := 0.96           # looking this straight at them, a block in reach doesn't get the cheese instead
 const RELAY_CONE := 0.82           # ...and how close to where you look (cos of the angle: about 35 degrees)
 const RELAY_ASSIST := 5.0          # how hard the cheese steers toward them in the air (a light pull, not a lock)
 const RELAY_CATCH := 1.7           # the catcher's reach for a pass meant for them (0.95 for anything else)
@@ -631,14 +632,43 @@ var _cfg := ConfigFile.new()
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # (F11 works in the pause menu too)
 	var err := _cfg.load(PATH)
 	if err != OK and err != ERR_FILE_NOT_FOUND:
 		Log.warn("settings.cfg unreadable (error %d); using defaults" % err)
 		_cfg = ConfigFile.new()
 	if int(_cfg.get_value("meta", "version", 0)) < 2 and _cfg.has_section_key("settings", "auto_sprint"):
 		_cfg.erase_section_key("settings", "auto_sprint")   # (v2: Auto-Sprint is off by default; drop the old saved choice)
+	_tame_saved()
 	apply_audio()
 	apply_display()
+
+
+func _tame_saved() -> void:
+	## A hand-edited or damaged file: values the settings page can't show
+	## (an 80x volume, 1 fps, a preset that doesn't exist) go back in range.
+	for k: String in ["master_volume", "music_volume", "sfx_volume"]:
+		_tame(k, 0.0, 1.0)
+	_tame("fov", 60.0, 110.0)
+	_tame("render_scale", 0.5, 1.0)
+	for pair: Array in [["graphics", GRAPHICS], ["window_mode", WINDOW_MODES]]:
+		var key: String = pair[0]
+		if _cfg.has_section_key("settings", key) and not (pair[1] as Array).has(_cfg.get_value("settings", key)):
+			_cfg.erase_section_key("settings", key)   # (the default)
+	_tame("max_fps", 0.0, 1000.0)
+	if _cfg.has_section_key("settings", "max_fps"):
+		var cap := int(_cfg.get_value("settings", "max_fps"))
+		_cfg.set_value("settings", "max_fps", 0 if cap < 20 else cap)   # (your own cap may be one the page doesn't list)
+
+
+func _tame(key: String, lo: float, hi: float) -> void:
+	if not _cfg.has_section_key("settings", key):
+		return
+	var v: Variant = _cfg.get_value("settings", key)
+	if not (v is float or v is int) or is_nan(float(v)):
+		_cfg.erase_section_key("settings", key)
+	elif float(v) < lo or float(v) > hi:
+		_cfg.set_value("settings", key, clampf(float(v), lo, hi))
 
 
 func _input(event: InputEvent) -> void:

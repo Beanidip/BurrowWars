@@ -61,6 +61,15 @@ func pad(button: int) -> void:
 	await frames(2)
 
 
+func hands_on(m: Match) -> void:
+	## Menus wait for the loading screen to be gone: so does this.
+	for i in 600:
+		if not m.bot_holds.has("local"):
+			break
+		await frames(1)
+	check(not m.bot_holds.has("local"), "the loading screen is gone and the controls are ours")
+
+
 func stick(axis: int, value: float) -> void:
 	var e := InputEventJoypadMotion.new()
 	e.device = 0
@@ -222,6 +231,7 @@ func _run() -> void:
 		await frames(1)
 	await frames(30)
 	var s: GameSession = main.session
+	await hands_on(s.m)
 	s.m.bots.clear()
 	var hud: Hud = s.hud
 	check(small_text(hud).is_empty(), "HUD text is at least %d px %s" % [MIN_TEXT, str(small_text(hud))])
@@ -384,6 +394,7 @@ func _run() -> void:
 		if main.session != null and main.session.loaded:
 			break
 		await frames(1)
+	await hands_on(main.session.m)
 	await frames(30)
 	s = main.session
 	hud = s.hud

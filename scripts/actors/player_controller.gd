@@ -1364,7 +1364,7 @@ func trigger_verbs() -> Array:
 	## (LMB / RT, RMB / LT), shown above the bar.
 	var it := current()
 	match tool:
-		Tool.CHISEL: return ["Dig", "Carve on"]
+		Tool.CHISEL: return ["Carve", "Add"]
 		Tool.PANTOGRAPH: return ["Mark corner", "Paste" if blueprint != null else "Paste (copy first)"]
 		Tool.BRUSH: return ["Paint", "Sample"]
 	match cat:
@@ -2066,6 +2066,8 @@ func _process_body(delta: float) -> void:
 		_punch = maxf(0.0, _punch - delta)
 		cam.position += cam.basis.z * 0.14 * minf(1.0, CamFeel.amount()) * (_punch / PUNCH_TIME)   # knocked back a hair, then straight back
 	feel.step(delta)
+	if _hitstop > 0.0 and CamFeel.amount() <= 0.0:
+		_hitstop = 0.0   # (Camera shake 0% or Reduced motion: no freeze and snap either)
 	if _hitstop > 0.0:
 		_hitstop = maxf(0.0, _hitstop - delta)
 		cam.position = _hitstop_at   # (the freeze comes first; the shake starts as it lets go)

@@ -49,7 +49,8 @@ trio "net: two players, class change, wrench and leaving mid-turn" 24586 0 --see
 trio "net: two players in Free Build, throwing, dying, leaving" 24584 1 --seed 777 --free
 WAIT_SERVER=1 pair "net: player-hosted game + client" "$GODOT" --headless --path . res://tests/net_host_test.tscn \
   :: BW_PORT=24598 BW_EXPECT_BOTS=2
-pair "net: round ends, server rolls everyone onto a new map" "$GODOT" --headless --path . -- --server --port 24597 --goal 1 --team-size 1 --skill 2 --round-break 3 --lobby 3 \
+# (a fixed first map: on a random one the lone bot needs more than two minutes about half the time)
+pair "net: round ends, server rolls everyone onto a new map" "$GODOT" --headless --path . -- --server --port 24597 --seed 253421 --goal 1 --team-size 1 --skill 2 --round-break 3 --lobby 3 \
   :: BW_PORT=24597 BW_NET_TEST=round BW_EXPECT_BOTS=1
 WAIT_SERVER=1 pair "net: hosted lobby, the host starts the match" env BW_NET_TEST=lobby BW_PORT=24596 "$GODOT" --headless --path . res://tests/net_host_test.tscn \
   :: BW_PORT=24596 BW_NET_TEST=lobby

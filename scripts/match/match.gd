@@ -3119,19 +3119,14 @@ func drop_cheese(rat: Rat, aim: Dictionary = {}, look := Vector3.ZERO) -> bool:
 		remote.act("drop_cheese", [wire_aim(aim), look])
 		return true
 	rat.carried -= 1
-	var spot := Vector3.INF
-	if aim.has("cell") and aim.has("normal"):
-		var c := Vector3i(aim["cell"]) + Vector3i(aim["normal"])
-		var p := Vector3(c) + Vector3(0.5, 0.3, 0.5)
-		if p.distance_to(rat.eye()) <= Config.DIG_REACH + 1.0 and not world.solid_point(p) and world.get_cell(c) != Blocks.LAVA:
-			spot = p
+	var f := look if look.length() > 0.1 else Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
+	f = f.normalized()
+	var spot := _put_down_at(rat, aim)
+	var mate := pass_to(rat, aim, f)
 	var pk: Pickup
-	if spot != Vector3.INF:
+	if spot != Vector3.INF and mate == null:
 		pk = spawn_pickup("cheese", spot, Vector3.ZERO)
 	else:
-		var f := look if look.length() > 0.1 else Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
-		f = f.normalized()
-		var mate := relay_target(rat, f)
 		if mate != null:
 			# a relay pass: lobbed to land on them, steering a little on the way
 			var from := rat.eye() + f * 0.4
@@ -3181,6 +3176,29 @@ func scout_catch(r: Rat, at: Vector3) -> void:
 	r.stamina = minf(r.max_stamina(), r.stamina + Config.SCOUT_CATCH_STAMINA)
 	fx.emit("scout_catch", at, r.team)
 	tell(r, "Midair catch! Speed and stamina boost")
+
+
+func _put_down_at(rat: Rat, aim: Dictionary) -> Vector3:
+	## Where a cheese put down on the aimed face lands (INF: nowhere in reach).
+	if aim.has("cell") and aim.has("normal"):
+		var c := Vector3i(aim["cell"]) + Vector3i(aim["normal"])
+		var p := Vector3(c) + Vector3(0.5, 0.3, 0.5)
+		if p.distance_to(rat.eye()) <= Config.DIG_REACH + 1.0 and not world.solid_point(p) and world.get_cell(c) != Blocks.LAVA:
+			return p
+	return Vector3.INF
+
+
+func pass_to(rat: Rat, aim: Dictionary, look: Vector3) -> Rat:
+	## Who a cheese let go of now is passed to, or null. With a block in reach
+	## it is put down there instead, unless you look right at the teammate (and
+	## not at a gizmo to feed).
+	var mate := relay_target(rat, look)
+	if mate == null or _put_down_at(rat, aim) == Vector3.INF:
+		return mate
+	var at := world.get_cell(Vector3i(aim["cell"]))
+	if Blocks.tapeable(at) or Blocks.is_machine(at) or not in_view(rat, mate):
+		return null
+	return mate if (mate.center() - rat.eye()).normalized().dot(look.normalized()) > Config.RELAY_SURE else null
 
 
 func relay_target(rat: Rat, look: Vector3) -> Rat:
@@ -3731,7 +3749,7 @@ func _dig_decoy(rat: Rat, cell: Vector3i, id: int) -> void:
 	count(placer, "baited")
 	rat.vel = Vector3(rat.vel.x * 0.2, 3.5, rat.vel.z * 0.2)
 	fx.emit("decoy", Vector3(cell), null)
-	got_you(rat, "Cheese Decoy!", "fake cheese in enemy ground: it shines a bit too much")
+	got_you(rat, "Cheese Decoy!", "some of the cheese in enemy ground is fake")
 	toast.emit("%s dug into your Cheese Decoy. Pee-yew!" % rat.display_name, Blocks.trap_team(id))   # (the decoy's own team only)
 
 
@@ -3813,6 +3831,8 @@ func ground_pound(rat: Rat, cell: Vector3i) -> void:
 		return
 	if world.layered_gate(cell) >= 0:
 		return
+	if _take_back(rat, cell, id):
+		return   # (a Cheese Decoy goes off; your own pin or pad comes back)
 	damage_block(rat, cell, 1)
 
 
@@ -4222,6 +4242,12 @@ func _tnt_entry(cell: Vector3i, owner: int) -> Dictionary:
 	return {"owner": owner, "fuse": -1.0, "cells": blast_cells(Vector3(cell) + Vector3(0.5, 0.5, 0.5), Config.TNT_RADIUS)}
 
 
+func across_the_wall(a: Vector3, b: Vector3) -> bool:
+	## The Setup Phase wall stands between two points: nothing gets through.
+	var mid := world.barrier_x + 1
+	return world.barrier_x >= 0 and (a.x < mid) != (b.x < mid)
+
+
 func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictionary = {}, spare_team := false) -> void:
 	## The one explosion rule, shared by stationary TNT and Mobile TNT.
 	## `spare_team`: Team Blocks and team gates come through untouched (Mobile
@@ -4240,6 +4266,8 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 	var was_by := edit_by
 	edit_by = by
 	for c: Vector3i in cells:
+		if across_the_wall(origin, Vector3(c) + Vector3(0.5, 0.5, 0.5)):
+			continue
 		var falloff: float = cells[c]
 		var id := world.get_cell(c)
 		if id == Blocks.AIR or id == Blocks.WATER or id == Blocks.LAVA:
@@ -4262,7 +4290,7 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 	edit_by = was_by
 	for r in rats:
 		var rd := r.center() - origin
-		if rd.length() < radius + 1.6:
+		if rd.length() < radius + 1.6 and not across_the_wall(origin, r.center()):
 			var push := rd.normalized() if rd.length() > 0.05 else Vector3.UP
 			r.vel = (push * 9.0 + Vector3(0, 6.5, 0)) * knockback()
 			var bomber := rat_by_id(by)
@@ -4274,7 +4302,7 @@ func blast(origin: Vector3, radius: float, power: float, by := -1, cells: Dictio
 			knock_loose(r, 1.0)
 	for p in pickups:
 		var pd := p.pos - origin
-		if pd.length() < radius + 1.0 and not p.rig:   # (an arm holding it holds on)
+		if pd.length() < radius + 1.0 and not across_the_wall(origin, p.pos) and not p.rig:   # (an arm holding it holds on)
 			p.vel = pd.normalized() * 5.0 + Vector3(0, 5.0, 0)
 			if MoonCheese.is_moon(p.kind):
 				# a blast launches a moon cheese (it is never destroyed) and counts as a
@@ -4517,7 +4545,7 @@ func impulse_blast(origin: Vector3, by := -1, key := "") -> void:
 	for r in rats:
 		if r.flying:
 			continue
-		var k := _impulse_k(r.center() - origin, radius)
+		var k := 0.0 if across_the_wall(origin, r.center()) else _impulse_k(r.center() - origin, radius)
 		if k <= 0.0:
 			continue
 		if r.carried > 0:
@@ -4530,18 +4558,18 @@ func impulse_blast(origin: Vector3, by := -1, key := "") -> void:
 		var thrower := rat_by_id(by)
 		capture.impulse_knock(r, thrower.team if thrower != null else -1)
 	for p in pickups:
-		var k := _impulse_k(p.pos - origin, radius)
+		var k := 0.0 if across_the_wall(origin, p.pos) else _impulse_k(p.pos - origin, radius)
 		if k > 0.0 and not p.rig:
 			p.vel = _impulse_dir(p.pos - origin) * 9.0 * k + Vector3(0, 5.0 * k, 0)
 			var thrower := rat_by_id(by)
 			CheeseExpress.touch(self, p, key if key != "" else "i%v" % origin, thrower.team if thrower != null else -1, by)
 	for s in dynamite.sticks:
-		var k := _impulse_k(s.pos - origin, radius)
+		var k := 0.0 if across_the_wall(origin, s.pos) else _impulse_k(s.pos - origin, radius)
 		if k > 0.0 and not s.stuck:
 			s.vel = _impulse_dir(s.pos - origin) * 11.0 * k + Vector3(0, 4.0 * k, 0)
 			s.resting = false
 	for w in windup.walkers:
-		var k := _impulse_k(w.body.center() - origin, radius)
+		var k := 0.0 if across_the_wall(origin, w.body.center()) else _impulse_k(w.body.center() - origin, radius)
 		if k > 0.0:
 			w.body.vel = _impulse_dir(w.body.center() - origin) * 12.0 * k + Vector3(0, 6.0 * k, 0)
 			w.body.knock = 0.45
@@ -4729,7 +4757,7 @@ func _ab_superdig(rat: Rat, aim: Dictionary) -> String:
 
 func _ab_detonate(rat: Rat, aim: Dictionary) -> String:
 	var best := Vector3i.ZERO
-	var best_d := 80.0
+	var best_d := INF
 	var from := rat.position
 	# Aiming at a TNT charge triggers the one nearest to the aim point.
 	if not aim.is_empty():
@@ -4742,7 +4770,7 @@ func _ab_detonate(rat: Rat, aim: Dictionary) -> String:
 		if d < best_d:
 			best_d = d
 			best = cell
-	if best_d >= 80.0:
+	if best_d == INF:
 		return "No TNT of yours to detonate"
 	light_tnt(best, 0.3)
 	return ""

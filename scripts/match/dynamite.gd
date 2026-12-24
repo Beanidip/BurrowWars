@@ -95,7 +95,7 @@ func on_blast(origin: Vector3, radius: float) -> void:
 	## Other sticks caught in a blast are thrown and go off a moment later.
 	for s in sticks:
 		var d := s.pos - origin
-		if d.length() < radius + 0.8:
+		if d.length() < radius + 0.8 and not m.across_the_wall(origin, s.pos):
 			s.fuse = minf(s.fuse, 0.2 + 0.05 * float(s.uid % 4))
 			if s.stuck or s.held_by >= 0:
 				continue

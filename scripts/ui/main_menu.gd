@@ -21,7 +21,7 @@ GROUND SLAM  Jump, double jump, then press jump a third time in mid-air (Space, 
 
 SNEAKY STUFF  Bubble Shoes (gear: Tab) switch on, and stepping off an edge blows a bubble to stand on (2 scrap each, pops after 10 s). Cheese Decoy: looks just like cheese to the other team and dazes whoever digs it. Squeaker Pad: squeaks and marks the spot for your team when an enemy steps on it (three times). Wind-up Decoy: a clockwork you with a cheese, marching off and dropping crumbs - enemies who bonk it get a TNT blast, and it goes off by itself after 20 s. Anyone carrying cheese leaves a crumb trail. Impulse Grenade: sticks where it lands (springs bounce it, conveyors carry it) and throws everyone near it away - no damage; Ctrl + right mouse at your feet launches you. Teleporter Set: right mouse puts down an entrance, again an exit - your team stands on the entrance for a moment and pops out at the exit (one way, no cheese, one set each).
 
-SCRAP  Mine orange scrap for currency. Every cheese either team banks makes new scrap worth more. Spend it in the workshop (B, at your base): ladders, springs, conveyors, traps, TNT, gates. Conveyors and highways are laid on the floor you aim at; a conveyor runs toward the bright edge of your target square (hold right mouse and sweep to lay a line). Right-click a placed gizmo with the Tinker Wrench (pocket 1) to turn it, and with a gizmo in hand, left mouse on one you built takes it back. Aim at a ladder and right-click to extend it up or down. Everything you own sorts itself into four pockets - 1 Tools, 2 Favorites (what you starred), 3 Blocks, 4 Gizmos; the mouse wheel steps between them, Q / E (or pressing the pocket's number again) flip to the next thing inside. Right mouse places the one in hand. Manage Pockets (I) is there if you want to pick by hand.
+SCRAP  Mine orange scrap for currency. Every cheese either team banks makes new scrap worth more (in Scrap Race, only your own team's). Spend it in the workshop (B, at your base): ladders, springs, conveyors, traps, TNT, gates. Conveyors and highways are laid on the floor you aim at; a conveyor runs toward the bright edge of your target square (hold right mouse and sweep to lay a line). Right-click a placed gizmo with the Tinker Wrench (pocket 1) to turn it, and with a gizmo in hand, left mouse on one you built takes it back. Aim at a ladder and right-click to extend it up or down. Everything you own sorts itself into four pockets - 1 Tools, 2 Favorites (what you starred), 3 Blocks, 4 Gizmos; the mouse wheel steps between them, Q / E (or pressing the pocket's number again) flip to the next thing inside. Right mouse places the one in hand. Manage Pockets (I) is there if you want to pick by hand.
 
 COLOUR  Press C to pick one of 36 colours, including greys and see-through glass. In your pockets: Painted block (Blocks) places painted blocks with right mouse (each costs one dirt, or stone when you have no dirt; digging one gives a dirt back); the Paintbrush dyes a dirt or painted block with left click and picks up a block's colour with right mouse; and the Chisel, used after Paint, adds painted microvoxels with right mouse (glass is full blocks only).
 
@@ -39,7 +39,7 @@ MOBILE TNT  Right mouse throws a bouncing dynamite stick (Ctrl + right mouse set
 
 SIEGE  Buy a Scrap Cannon, Wrecking Crane or Bulldozer, place it with right mouse, look at it and press F. Mouse aims, left mouse works it, A / D turn the bulldozer, F leaves. Each cannon shot costs 2 scrap. Machines have no engines: put conveyors under or beside them. Stone shrugs off light hits; obsidian (12 hits) laughs at most things.
 
-ALSO  V toggles first/third person. Enemy name tags only show while you can see that rat. Ctrl+K respawns at base (you leave your cheese and materials behind). Lava sends you home. Esc pauses."""
+ALSO  V toggles first/third person. Enemy name tags only show while you can see that rat. Ctrl+K respawns at base (you leave your cheese and materials behind). Lava bounces you; touch it again soon and you're sent home. Esc pauses."""
 
 var _page: VBoxContainer
 var _team := 0
@@ -439,6 +439,7 @@ func _setup_page() -> void:
 			_goal = int(v)
 			goal_label.text = _goal_text()
 		)
+	_goal_note = goal_label
 	goal_label.text = _goal_text()
 	_setting("scrap" if _mode == "scrap" else "cheese", goal_label, goal_slider)
 	if _mode == "menagerie":
@@ -636,6 +637,15 @@ func _pick_class(id: String) -> void:
 		_kit_row.add_child(Icons.kit_strip(id, 20.0, true))
 
 
+var _goal_note: Label
+
+
+func _goal_again() -> void:
+	## The map changed: so may what the goal line can promise.
+	if _goal_note != null and is_instance_valid(_goal_note):
+		_goal_note.text = _goal_text()
+
+
 func _goal_text() -> String:
 	if _mode == "menagerie":
 		return "Nights to survive: endless" if _mm_days <= 0 else "Nights to survive: %d" % _mm_days
@@ -643,6 +653,8 @@ func _goal_text() -> String:
 		return "Scrap goal: %d  (%d scrap blocks at the starting value)" % [_scrap_goal, ceili(_scrap_goal / float(Config.BASE_SCRAP_PER_BLOCK))]
 	if _mode == CaptureSystem.MODE:
 		return "Captures to win: %d" % _ctc_goal
+	if not bool(_rulez["map_cheese"]) or _map_key.begins_with("file:"):
+		return "Cheese goal: %d" % _goal   # (only Moon Cheese, or your own map: nobody counted)
 	return "Cheese goal: %d  (map holds %d+ cheese)" % [_goal, MapGenerator.min_cheese(_goal)]
 
 
@@ -771,6 +783,7 @@ func _on_map_picked(i: int) -> void:
 	if i < 0 or i >= _map_keys.size():
 		return
 	_map_key = _map_keys[i]
+	_goal_again()
 	if _map_key == "cavern" or _map_key == "island":
 		_mm_map = _map_key
 	_show_spotlight()
@@ -818,7 +831,7 @@ func _show_spotlight() -> void:
 		r.visible = k < tags.size()
 	var l := _spot.get_child(2) as Label
 	l.text = Arenas.spotlight_text(id)
-	_spot.tooltip_text = ("This arena's signature gizmos: " + l.text) if l.text != "" else ""
+	_spot.tooltip_text = ("Good gizmos here: " + l.text) if l.text != "" else ""
 
 
 func _on_my_map_picked(i: int) -> void:
@@ -829,6 +842,7 @@ func _on_my_map_picked(i: int) -> void:
 			_on_map_picked(_map_pick.selected)
 		return
 	_map_key = "file:" + _map_paths[i - 1]
+	_goal_again()
 	_show_spotlight()   # (none: it was the arena's)
 	if _map_pick != null and is_instance_valid(_map_pick):
 		_map_pick.modulate = Color(1, 1, 1, 0.45)

@@ -33,7 +33,7 @@ const TIPS := [
 	"The centre Moon Cheese is worth 2 cheese - and twice the Express scrap.",
 	"Loose cheese sent home by gizmos alone banks itself: a Cheese Express!",
 	"More gizmos in a Cheese Express, more bonus scrap. Rube Goldberg would be proud.",
-	"The Pantograph copies anything up to 9 x 9 x 9 blocks. Try the gallery statues.",
+	"The Pantograph copies builds up to 9 x 9 x 9 blocks. Try the gallery statues.",
 	"The Chisel carves a block into 7 x 7 x 7 tiny pieces. Paint them too!",
 	"Squeak Ping (%s): tap to mark a spot, hold for the ping wheel.",
 	"Menagerie: build by day, guard the vault by night. Lose the cheese, lose the colony.",
@@ -214,6 +214,8 @@ func _process(delta: float) -> void:
 func _place_cam(t: float) -> void:
 	if _cam == null or not is_instance_valid(_cam):
 		return
+	if bool(Config.get_value("reduced_motion")):
+		t = 0.0   # (it stands still)
 	var yaw := _yaw0 + t * ORBIT
 	var pitch := deg_to_rad(PITCH + sin(t * 0.35) * 1.5)
 	var off := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * DISTANCE
@@ -305,7 +307,8 @@ func finish() -> void:
 	_closing = true
 	_bar.value = 100.0
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if _live and _cam != null and is_instance_valid(_cam) and _player_cam != null and is_instance_valid(_player_cam):
+	if _live and _cam != null and is_instance_valid(_cam) and _player_cam != null and is_instance_valid(_player_cam) \
+			and not bool(Config.get_value("reduced_motion")):   # (Reduced motion: a fade, no swoop down)
 		_fly = 0.0
 		get_viewport().disable_3d = true   # (its first frames are drawn by now: off again, so the fly down runs at full pace)
 		_fly_from = _cam.global_transform

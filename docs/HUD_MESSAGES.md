@@ -50,7 +50,7 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | Those rules only count when a match starts: they are set for the next one. | The owner only |
 | Only the server's owner can change the Rulez. | An admin who is not the owner asked to change them |
 | The Rulez are already like that. / Those Rulez couldn't be read. / There are no Rulez to change here. | The owner only: nothing changed |
-| SETUP PHASE: N s to build behind the wall. No cheese yet. | Setup Phase |
+| SETUP PHASE: N s to build behind the wall. No cheese yet. | Setup Phase ("No cheese yet." only where cheese is dug) |
 | CHEAT CODE: infinite scrap, materials and gadgets for everyone this match! | Cheat match |
 
 ## Score and carrying

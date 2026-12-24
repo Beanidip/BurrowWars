@@ -483,7 +483,7 @@ func step(dt: float) -> void:
 			var p := m.rat_by_id(mc.passenger)
 			if p == null or p.in_barrel != mc.uid:
 				mc.passenger = -1
-			elif p.stun > 0.0 or p.carried > Config.BARREL_MAX_CHEESE or p.held_by >= 0:
+			elif p.stun > 0.0 or p.knock > 0.0 or p.carried > Config.BARREL_MAX_CHEESE or p.held_by >= 0:
 				_eject(mc)
 			else:
 				pin_passenger(mc, p)
@@ -635,6 +635,9 @@ func _fly(s: Shot, dt: float) -> bool:
 		s.vel.y -= SHOT_GRAVITY * m.gravity() * h
 		s.pos += s.vel * h
 		if s.pos.y < -4.0:
+			return true
+		if m.world.barrier_x >= 0 and s.pos.x >= m.world.barrier_x and s.pos.x < m.world.barrier_x + 2:
+			m.fx.emit("impact", s.pos, Blocks.SETUP_WALL)   # (the Setup Phase wall, all the way up)
 			return true
 		for r in m.rats:
 			var foe := r.team != s.team or (m.lobby and r.id != s.owner)   # in the playground, anyone but the gunner
