@@ -316,7 +316,9 @@ func is_whole(cell: Vector3i) -> bool:
 func _intact(r: Dictionary) -> bool:
 	match String(r["kind"]):
 		"block":
-			return m.world.get_cell(r["cell"]) == int(r["block"])
+			var was := int(r["block"])
+			return m.world.get_cell(r["cell"]) == was \
+				or (Blocks.is_gate(was) and m.world.layered_gate(r["cell"]) == Blocks.gate_team(was))   # (a gate holding a gadget still stands)
 		"machine":
 			return m.siege.by_uid(int(r.get("uid", -1))) != null
 		"zip":
@@ -509,7 +511,7 @@ func _pull(r: Dictionary, rat: Rat) -> String:
 			o["block"] = now
 			var c: Vector3i = o["cell"]
 			if m.world.get_cell(c) == was:
-				m.world.set_block(c, now)
+				m.swap_gizmo(c, now)
 				if int(o.get("own", NEUTRAL)) >= 0:
 					m.gizmo_team[c] = int(o["own"])
 		elif what == "tele" and o["kind"] == "tele":
@@ -567,7 +569,7 @@ func target(rat: Rat, fwd: Vector3, nearer_than := INF) -> Dictionary:
 				var text := "Rebuild (free)" if free else "Rebuild (%d scrap)" % cost
 				if float(a[2]) > 0.0:
 					text += "  - itself in %d s" % ceili(float(a[2]))
-				best = {"id": int(a[0]), "kind": "anchor", "pos": p, "text": text, "ok": free or m.menagerie.available(rat) >= cost}
+				best = {"id": int(a[0]), "kind": "anchor", "pos": p, "cell": Vector3i(part[0]), "block": int(part[1]), "text": text, "ok": free or m.menagerie.available(rat) >= cost}
 	return best
 
 

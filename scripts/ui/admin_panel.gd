@@ -112,7 +112,7 @@ static func _match(body: VBoxContainer, hud: Hud) -> void:
 	if not m.menagerie.on and not m.lobby and not m.free_mode:
 		h.add_child(UiKit.sticker(UiKit.button("End match now", func() -> void:
 			_said(hud, AdminTools.request(m, hud.rat, "end")), Vector2(170, 40))))
-	h.add_child(UiKit.button("Wake the bots" if m.bots_paused else "Pause the bots", func() -> void:
+	h.add_child(UiKit.button("Pause / wake the bots" if m.replica else "Wake the bots" if m.bots_paused else "Pause the bots", func() -> void:
 		_said(hud, AdminTools.request(m, hud.rat, "bots")), Vector2(170, 40)))
 	if m.networked and (m.replica or not Net.banned.is_empty()):   # (a joined admin's game doesn't know how many)
 		h.add_child(UiKit.button("Lift all bans" if m.replica else "Lift all bans (%d)" % Net.banned.size(), func() -> void:

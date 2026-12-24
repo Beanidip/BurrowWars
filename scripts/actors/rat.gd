@@ -218,6 +218,8 @@ func dig_interval() -> float:
 func set_class(new_class: String, give_kit: bool) -> void:
 	class_id = new_class
 	cls = ClassDefs.CLASSES[new_class]
+	if not bool(cls["fly"]):
+		flying = false   # (only the Chisel Maestro flies, and nothing would land it)
 	stamina = minf(stamina, max_stamina()) if not give_kit else max_stamina()
 	if give_kit and not kits_claimed.has(new_class):
 		kits_claimed[new_class] = true  # each class is offered its kit once per match...

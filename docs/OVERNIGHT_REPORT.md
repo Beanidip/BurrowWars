@@ -61,6 +61,10 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] tutorial: could end before its last lesson; the last step broke if you dug the first belt
   - [x] Menagerie: the Shredder parked on a patched floor; a cheese on a pillar held up the raid; the Rhino's charge smashed nothing; sentries in the way were never clawed
   - [x] Rulez, hints, highlights: shorter times set mid-match waited out the old ones; two hints never retired; a glide won Longest Fall; your own key press skipped the reel
+  - [x] aim: in third person, a ladder or team wall behind you was what you aimed at
+  - [x] map gizmos: a blueprint you couldn't rebuild stopped all digging near it; holding dig paid for a rebuild; a gate with a ladder in it counted as broken; a lever tore off tape
+  - [x] playground: teammates couldn't be bonked; its hot tub could be filled in for good; the first ability went dead on a controller
+  - [x] hands: a rat went on flying after leaving the Chisel Maestro; emotes ended at once on the left stick; the Wrench went dead after a drop; a half-marked copy pasted the old one
 - [ ] Final full gate
 
 ## Gates

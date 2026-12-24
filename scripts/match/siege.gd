@@ -127,7 +127,7 @@ func try_operate(rat: Rat, cell: Vector3i) -> String:
 	var mc: Machine = machines.get(cell)
 	if mc == null:
 		return "Nothing to operate there"
-	if m.over or rat.stun > 0.0:
+	if m.over or rat.stun > 0.0 or rat.held_by >= 0:
 		return "Can't do that right now"
 	if mc.team != rat.team and not m.lobby and not mc.neutral:
 		return "That machine belongs to the other team"

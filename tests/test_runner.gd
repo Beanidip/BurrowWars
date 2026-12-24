@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"third_person_aims_ahead", "dig_beside_a_map_blueprint", "map_gate_with_a_ladder_still_stands", "playground_teammates_and_fixtures", "small_hands",
 	"tutorial_lesson_kept_whole", "reel_waits_for_your_hands", "hints_count_their_use", "highlight_falls_and_express", "goal_hint_moon_only_and_loose_wheel", "menagerie_out_of_reach", "menagerie_breaks_what_blocks_it", "live_rule_times",
 	"second_look",
 	"small_item_truths",
@@ -113,6 +114,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"third_person_aims_ahead", "dig_beside_a_map_blueprint", "map_gate_with_a_ladder_still_stands", "playground_teammates_and_fixtures", "small_hands",
 		"tutorial_lesson_kept_whole", "reel_waits_for_your_hands", "hints_count_their_use", "highlight_falls_and_express", "goal_hint_moon_only_and_loose_wheel", "menagerie_out_of_reach", "menagerie_breaks_what_blocks_it", "live_rule_times",
 		"second_look",
 		"small_item_truths",
@@ -26462,4 +26464,148 @@ func test_live_rule_times() -> void:
 	now["event_gap"] = 3.0
 	m._use_rulez(now)
 	check(m.office._bliz_next <= Config.BLIZZARD_GAP_MAX * 3.0, "never longer than the longest gap (%.0f s)" % m.office._bliz_next)
+	end(m)
+
+
+func test_third_person_aims_ahead() -> void:
+	## A ladder or team wall behind you, between you and the camera, isn't
+	## what you aim at.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "digger")
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	for dy in 3:
+		m.world.set_block(ARENA + Vector3i(0, dy, 2), Blocks.TEAM_BLUE)
+		m.world.set_block(ARENA + Vector3i(0, dy, -2), Blocks.STONE)
+	var eye := r.position + Vector3(0, 0.72, 0)
+	ctl.cam.position = eye + Vector3(0, 0.3, 4.0)
+	ctl._update_aim(eye, Vector3(0, 0, -1), false)
+	check(not ctl.aim.is_empty() and ctl.aim["cell"].z == ARENA.z - 2, "the wall in front, not the one behind (%s)" % str(ctl.aim.get("cell")))
+	ctl.free()
+	end(m)
+
+
+func test_dig_beside_a_map_blueprint() -> void:
+	## A broken map gizmo you can't rebuild, or with a block in its place,
+	## doesn't stop you digging; and holding dig never rebuilds one by accident.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var spot := ARENA + Vector3i(0, 0, -1)
+	m.world.set_block(spot, Blocks.SPRING)
+	m.mapg.setup([{"kind": "block", "cell": spot, "block": Blocks.SPRING, "own": 0, "group": ""}])
+	var r := arena_rat(m, 0, "digger")
+	r.scrap = 50
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	m.world.set_block(spot, Blocks.AIR)
+	run(m, 0.5)
+	check(not ctl.map_ahead().is_empty(), "the blueprint is in reach")
+	m.world.set_block(spot, Blocks.DIRT)
+	ctl.aim = {"cell": spot, "normal": Vector3i(0, 0, 1)}
+	for i in 8:
+		r.dig_cd = 0.0
+		r.bonk_cd = 0.0
+		ctl._swing()
+	check(m.world.get_cell(spot) == Blocks.AIR, "dirt in its place can be dug out")
+	run(m, 0.3)
+	ctl.aim = {"cell": spot + Vector3i(0, -1, 0), "normal": Vector3i(0, 1, 0)}
+	r.bonk_cd = 0.0
+	r.dig_cd = 0.0
+	ctl._swing()
+	check(m.world.get_cell(spot) == Blocks.AIR and r.scrap == 50, "a held button goes on digging, and pays for nothing")
+	ctl.swings = 0
+	r.bonk_cd = 0.0
+	r.dig_cd = 0.0
+	ctl._swing()
+	check(m.world.get_cell(spot) == Blocks.SPRING and r.scrap < 50, "a fresh press rebuilds it")
+	ctl.free()
+	end(m)
+
+
+func test_map_gate_with_a_ladder_still_stands() -> void:
+	## A map gate somebody put a ladder in isn't broken; and a lever keeps a
+	## belt's tape.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var g := ARENA + Vector3i(2, 0, 0)
+	var b := ARENA + Vector3i(-2, 0, 0)
+	m.world.set_block(g, Blocks.GATE_BLUE)
+	m.world.set_block(b, Blocks.CONV_XP)
+	m.mapg.setup([{"kind": "block", "cell": g, "block": Blocks.GATE_BLUE, "own": 0, "group": ""},
+		{"kind": "block", "cell": b, "block": Blocks.CONV_XP, "own": -1, "group": "x"},
+		{"kind": "lever", "cell": ARENA + Vector3i(-2, 0, 2), "group": "x", "what": "belt"}])
+	m.world.set_block(g, Blocks.LADDER)
+	m.world.set_gate_layer(g, 0)
+	run(m, 0.5)
+	check(m.world.layered_gate(g) == 0 and m.mapg.anchors.is_empty(), "the gate still stands")
+	m.reinforced[b] = 0
+	var r := arena_rat(m, 0, "digger", Vector3(-2, 0, 1))
+	m.mapg._pull(m.mapg.recs[2], r)
+	check(m.world.get_cell(b) == Blocks.CONV_XN and m.reinforced.has(b), "the lever turned the belt and left its tape")
+	end(m)
+
+
+func test_playground_teammates_and_fixtures() -> void:
+	## The playground: a teammate can be bonked, its fixtures can't be filled in.
+	var m := new_match(Match.lobby_settings({"team": 0, "class": "digger"}))
+	var r := m.spawn_rat(0, "digger", false)
+	var mate := m.spawn_rat(0, "scout", false)
+	run(m, 0.3)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	mate.position = r.position + Vector3(0, 0, -1.2)
+	ctl.yaw = 0.0
+	ctl.pitch = 0.0
+	check(ctl._foe_ahead(), "a teammate in the playground is fair game")
+	ctl.free()
+	var fix: Vector3i = m.lobby_props.keys()[0]
+	r.position = Vector3(fix) + Vector3(0.5, 1.2, 0.5)
+	check(m.can_place_at(r, fix, Blocks.DIRT, 99.0) == "That's part of the playground", "its fixtures stay as they are")
+	end(m)
+
+
+func test_small_hands() -> void:
+	## Flying ends with the class that flies; a carried rat can't take a
+	## machine's controls; the Wrench stays in hand through a drop; a new
+	## copy's first corner isn't a paste; the Chisel paints the colour you pick.
+	var m := new_match({"mode": "free"})
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "maestro")
+	r.flying = true
+	r.set_class("digger", false)
+	check(not r.flying, "a Digger can't go on flying")
+	var got := hud_for(m, r)
+	var ctl: PlayerController = got[1]
+	ctl.tool = PlayerController.Tool.CHISEL
+	ctl.selected_mat = 0
+	(got[0] as Hud).pick_color(3)
+	check(ctl.painting() and ctl.selected_color == 3, "a colour picked with the Chisel out is what it adds")
+	ctl.tool = PlayerController.Tool.PANTOGRAPH
+	ctl.corner_set = true
+	ctl._secondary()
+	check(not ctl.corner_set, "half-way through a copy, the other button clears the corner")
+	(got[0] as Node).free()
+	(got[1] as Node).free()
+	end(m)
+	m = new_match()
+	flat_arena(m, ARENA, 8)
+	r = arena_rat(m, 0, "digger")
+	var mate := arena_rat(m, 0, "scout", Vector3(2, 0, 0))
+	r.gadgets["wrench"] = 1
+	r.equipped = "wrench"
+	m.drop_everything(r, true)
+	check(r.equipped == "wrench", "the Wrench stays in hand")
+	r.equipped = "spring"
+	m.drop_everything(r, true)
+	check(r.equipped == "", "(a dropped gizmo doesn't)")
+	m.siege.add_fixed(ARENA + Vector3i(1, 0, 0), Blocks.CANNON, 0.0).team = 0
+	r.held_by = mate.id
+	check(m.siege.try_operate(r, ARENA + Vector3i(1, 0, 0)) != "" and r.operating == -1, "carried: no hands for the controls")
 	end(m)

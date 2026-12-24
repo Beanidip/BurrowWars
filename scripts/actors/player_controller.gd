@@ -563,7 +563,7 @@ func _spectate_camera(delta: float) -> void:
 		cam.rotation = Vector3(pitch, yaw, 0)
 		return
 	var r := spec.followed(m)
-	if r == null or not is_instance_valid(r):
+	if r == null or not is_instance_valid(r) or (r.team != rat.team and not can_free_cam()):   # (moved to the other team, or no longer an admin)
 		r = spec.step_target(m, rat, can_free_cam(), 1)
 		if r == null:
 			spec.mode = ""
@@ -644,6 +644,7 @@ func _cancel_emote(input: Vector2) -> void:
 		return
 	if input.length() > Config.EMOTE_CANCEL_STICK or rat.jump_pressed or rat.dash_pressed \
 			or Input.is_action_pressed("dig") or Input.is_action_pressed("place"):
+		_stick_spent = 0.0
 		m.emote(rat, "stop")
 
 
@@ -1605,7 +1606,10 @@ func _secondary() -> void:
 				else:
 					_say(m.try_chisel_add(rat, t[0], t[1], ClassDefs.MATS[selected_mat]))
 		Tool.PANTOGRAPH:
-			if blueprint == null:
+			if corner_set:
+				corner_set = false   # (half-way through marking a new copy: that, not a paste nobody sees coming)
+				_say("Corner cleared")
+			elif blueprint == null:
 				_say("Copy something first: %s on two corners" % Inputs.key_name("dig"))
 			elif not aim.is_empty():
 				var why := m.try_paste(rat, blueprint, paste_origin())
@@ -1713,8 +1717,13 @@ func _physics_body(delta: float) -> void:
 			if step != 0:
 				m.siege.turn(rat, step)
 				yaw -= float(step) * PI / 2.0
-		if firing:
-			m.siege.fire(rat)
+		if not firing:
+			_fire_said = false
+		else:
+			var why := m.siege.fire(rat)
+			if why != "" and why != "wait" and not _fire_said:
+				_fire_said = true
+				_say(why)
 		return
 	if rat.in_barrel != -1 or rat.printing > 0.0:
 		rat.wish = Vector3.ZERO
@@ -1726,6 +1735,15 @@ func _physics_body(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if comms.wheel != "" and Inputs.pad_active:
 		input = Vector2.ZERO   # (the left stick is picking a slice)
+		_stick_spent = 0.4 if comms.wheel == "emote" else 0.0
+	elif _stick_spent > 0.0:
+		# (still tilted after picking an emote: that isn't walking off)
+		if not Inputs.pad_active or input.length() <= Config.EMOTE_CANCEL_STICK:
+			_stick_spent = 0.0
+		else:
+			input = Vector2.ZERO
+			if rat.emote_t <= 0.0:
+				_stick_spent -= delta
 	_cancel_emote(input)
 	var f := Vector3(-sin(yaw), 0, -cos(yaw))
 	var r := Vector3(cos(yaw), 0, -sin(yaw))
@@ -1817,6 +1835,8 @@ func _hold_repeat(dt: float) -> void:
 	for action: String in ["dig", "place"]:
 		if not live or not Input.is_action_pressed(action):
 			_held[action] = 0.0
+			if action == "dig":
+				swings = 0
 			if action == "place":
 				_said = false
 				_lay_dir = Vector3.ZERO
@@ -1829,11 +1849,12 @@ func _hold_repeat(dt: float) -> void:
 			_next[action] = Config.HOLD_REPEAT_DELAY   # (the press itself acted; repeats start after a short hold)
 			if action == "dig":
 				_said = false
+				swings = 0
 			else:
 				_laid.clear()
 				_lay_dir = Vector3.ZERO
-				if not aim.is_empty() and kind == "belt":
-					_laid[Vector3i(aim["cell"]) + Vector3i(aim["normal"])] = true   # (the press laid this one)
+				if not aim.is_empty() and (kind == "belt" or kind == "place"):
+					_laid[Vector3i(aim["cell"]) + Vector3i(aim["normal"])] = Time.get_ticks_msec()   # (the press laid this one)
 					_lay_dir = edge_dir   # (and the line keeps its way)
 			continue
 		if action == "place" and current() != _held_it:
@@ -1846,11 +1867,21 @@ func _hold_repeat(dt: float) -> void:
 			_primary_press()
 		elif kind == "belt":
 			_lay_belt()
+		elif kind == "place" and cat == "blocks" and m.remote != null and not aim.is_empty():
+			# (online the last block shows a moment later: not into the same cell again)
+			var there := Vector3i(aim["cell"]) + Vector3i(aim["normal"])
+			if Time.get_ticks_msec() - int(_laid.get(there, -9999)) > LAID_WAIT:
+				_laid[there] = Time.get_ticks_msec()
+				_secondary()
 		else:
 			_secondary()
 		_saying = false
 
 
+const LAID_WAIT := 500   # ms a block just sent isn't sent again (then it's tried afresh: it may have been refused)
+var swings := 0        # swings since dig was pressed (0: the next one is a fresh press)
+var _stick_spent := 0.0   # (pad) s the left stick, still tilted from picking an emote, doesn't walk
+var _fire_said := false   # (one word a hold about a machine that won't fire)
 var _saying := false   # (inside a repeat: a message stops the repeating)
 var _laid: Dictionary = {}   # hold-to-lay: cells this hold already sent a belt to (online, the world shows it a moment later)
 
@@ -1868,7 +1899,7 @@ func _lay_belt() -> void:
 	var c := _place_candidate(true, false)
 	if c.is_empty() or _laid.has(Vector3i(c["cell"])) or gizmo_why(c) != "":
 		return
-	_laid[Vector3i(c["cell"])] = true
+	_laid[Vector3i(c["cell"])] = Time.get_ticks_msec()
 	_say(m.try_use_equipped(rat, aim, forward(), false, edge_dir))
 
 
@@ -1889,16 +1920,23 @@ func map_ahead() -> Dictionary:
 	if not m.mapg.active():
 		return {}
 	var nearer := INF if aim.is_empty() else rat.eye().distance_to(Vector3(aim["cell"] as Vector3i) + Vector3(0.5, 0.5, 0.5)) + 0.4
-	return m.mapg.target(rat, forward(), nearer)
+	var mt := m.mapg.target(rat, forward(), nearer)
+	if not mt.is_empty() and mt["kind"] == "anchor" and not aim.is_empty() and aim["cell"] == mt["cell"]:
+		var there := m.world.get_cell(mt["cell"])
+		if there != Blocks.AIR and there != int(mt["block"]):
+			return {}   # (something else stands in its place, and that's what you aim at: dig it)
+	return mt
 
 
 func _swing() -> void:
+	var fresh := swings == 0
+	swings += 1
 	# An enemy rat in front of us takes priority over terrain: bonk!
 	var fwd := forward()
 	var best: Rat = null
 	var best_d := Config.BONK_RANGE
 	for other in m.rats:
-		if other.team == rat.team:
+		if other == rat or (other.team == rat.team and not m.lobby):   # (in the playground everyone's fair game)
 			continue
 		var to := other.center() - rat.eye()
 		var d := to.length()
@@ -1944,7 +1982,8 @@ func _swing() -> void:
 	# ...or one of the map's levers or Gizmo Anchors
 	if rat.bonk_cd <= 0.0:
 		var mt := map_ahead()
-		if not mt.is_empty():
+		# (an anchor only on a fresh press: held, the button is digging)
+		if not mt.is_empty() and (fresh or String(mt["kind"]) != "anchor"):
 			var why := m.mapg.use(rat, int(mt["id"]))
 			if why != "":
 				notice.emit(why)
@@ -2047,10 +2086,16 @@ func _update_aim(eye: Vector3, fwd: Vector3, operating: bool) -> void:
 	aim = {}
 	if operating:
 		return
-	var look := m.world.raycast_micro(cam.position, fwd, 60.0)
-	var point := cam.position + fwd * 30.0
+	# (the look starts level with the rat: in third person a ladder or team
+	# wall behind it, which the camera sees through, isn't what you aim at)
+	var from := cam.position + fwd * maxf(0.0, (eye - cam.position).dot(fwd))
+	var in_cell := Vector3i(from.floor())
+	if in_cell != Vector3i(eye.floor()) and Blocks.TARGETABLE[m.world.get_cell(in_cell)] == 1:
+		from = cam.position   # (up against a wall: that spot is already inside it)
+	var look := m.world.raycast_micro(from, fwd, 60.0)
+	var point := from + fwd * 30.0
 	if not look.is_empty():
-		point = cam.position + fwd * (float(look["dist"]) + 0.02)
+		point = from + fwd * (float(look["dist"]) + 0.02)
 	var dir := point - eye
 	if dir.length() > 0.05:
 		var hit := m.world.raycast_micro(eye, dir, Config.DIG_REACH)
@@ -2347,7 +2392,7 @@ func _foe_ahead() -> bool:
 	## An enemy rat (or a machine) close in front: left click bonks it, not pins.
 	var fwd := forward()
 	for other in m.rats:
-		if other.team == rat.team:
+		if other == rat or (other.team == rat.team and not m.lobby):
 			continue
 		var to := other.center() - rat.eye()
 		if to.length() < Config.BONK_RANGE and to.normalized().dot(fwd) > 0.55 and m.in_view(rat, other):

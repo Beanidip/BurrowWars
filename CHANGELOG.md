@@ -119,6 +119,12 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
   Clampers off you.
 - Rulez times made shorter mid-match count from now. The hints know Moon-Cheese-only games.
 - The highlight reel ignores keys for its first moment. A glide isn't a Longest Fall.
+- Third person aims at what's in front of you, never at a ladder or team wall behind you.
+- **Map gizmos:** a blueprint you can't rebuild no longer stops you digging. Holding dig never pays
+  for a rebuild: tap it. A map gate with a gadget in it isn't broken.
+- **Playground:** teammates can be bonked. Its fixtures can't be filled in.
+- Leaving the Chisel Maestro ends your flight. An empty Scrap Cannon says so.
+- **Controller:** an emote picked with the left stick isn't cut short.
 - **Online:** a player an admin moves leaves their clotheslines with the old team.
 - **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with
   paths on. Bots look for scrap 13x quicker.

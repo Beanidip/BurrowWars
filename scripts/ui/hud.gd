@@ -322,7 +322,7 @@ func _input(event: InputEvent) -> void:
 	# do nothing else (so B doesn't open the workshop, A doesn't jump)
 	if m.lobby and _dialog == null:
 		var got := _code.feed(CheatCode.token(event), Time.get_ticks_msec() / 1000.0)
-		if got >= 2:
+		if got >= 3:   # (Up twice alone is a class ability used twice)
 			get_viewport().set_input_as_handled()
 		if got == CheatCode.CODE.size():
 			var said := m.cheat_infinite(rat)
@@ -3351,6 +3351,8 @@ func _preview_color(k: int) -> void:
 
 func pick_color(k: int) -> void:
 	ctl.selected_color = clampi(k, 0, Blocks.PALETTE_SIZE - 1)
+	if ctl.tool == PlayerController.Tool.CHISEL:
+		ctl.selected_mat = ClassDefs.MATS.size()   # (the Chisel adds paint, not dirt)
 	if ctl.tool != PlayerController.Tool.BRUSH and ctl.tool != PlayerController.Tool.CHISEL:
 		ctl.select("blocks", "paint")      # (blocks: switch to painted blocks; brush and chisel keep going)
 	close_dialog()   # (the hand note "Colour: X" says it: no toast)

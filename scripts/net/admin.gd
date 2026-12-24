@@ -83,7 +83,7 @@ static func set_rulez(m: Match, actor: Rat, text: String) -> String:
 		return "Those rules only count when a match starts: they are set for the next one."
 	var said := ", ".join(lines.slice(0, 3)) + (", +%d more" % (lines.size() - 3) if lines.size() > 3 else "")
 	m.toast.emit("RULEZ changed: %s" % said, -1)
-	if before != m.next_rulez and Rulez.overrides(m.rulez) != m.next_rulez:
+	if before != m.next_rulez and Rulez.overrides(m.rulez) != Rulez.overrides(m.arena_rules(Rulez.clean(m.next_rulez))):
 		return "Changed. Some of those rules only count when a match starts: they wait for the next one."
 	return ""
 

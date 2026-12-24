@@ -239,8 +239,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	scrap_race = settings.get("mode", "race") == "scrap"
 	# (Free Build and the lobby ignore the Rulez; Free Build's setup page picks only its gravity)
 	rulez = (Rulez.defaults() if lobby else free_rulez(settings)) if free_mode else Rulez.from_settings(settings)
-	if not lobby and Arenas.has(String(settings.get("arena", ""))) and String(settings.get("map_file", "")) == "":
-		rulez = Rulez.with_mutators(rulez, Arenas.forced_mutators(String(settings["arena"])))   # (an arena's own rules)
+	rulez = arena_rules(rulez)
 	mutators = Rulez.mutators(rulez)
 	if lobby:
 		set_next_rulez(settings.get("next_rulez", {}), String(settings.get("next_mode", "")))
@@ -2041,6 +2040,8 @@ func can_place_at(rat: Rat, cell: Vector3i, block: int, reach := -1.0, replace :
 		return "Out of bounds"
 	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > (reach if reach > 0.0 else Config.DIG_REACH + 1.5):
 		return "Too far"
+	if lobby and lobby_props.has(cell):
+		return "That's part of the playground"
 	var cur := world.get_cell(cell)
 	if not replace and cur != Blocks.AIR and cur != Blocks.WATER and cur != Blocks.LAVA:
 		return "Space is occupied"
@@ -2245,7 +2246,9 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		return _place_teleporter(rat, cell, reach)
 	if g == "zipline":
 		return "A Clothesline is pinned to a block face: aim at one"
-	if g == "wrench" or g == "pumpgun":
+	if g == "wrench":
+		return "Aim at a gizmo to turn it"
+	if g == "pumpgun":
 		return "The %s is a tool: Q uses it" % ClassDefs.GADGET_NAME[g]
 	if not unlimited() and int(rat.gadgets.get(g, 0)) <= 0:
 		return "Out of %s" % ClassDefs.GADGET_NAME[g]
@@ -2436,32 +2439,9 @@ static func turned_block(id: int) -> int:
 	return Blocks.rube_block(Blocks.rube_kind(id), f)
 
 
-func turn_gizmo(rat: Rat, cell: Vector3i) -> String:
-	## The Tinker Wrench's right click on a gizmo that points a way: a quarter
-	## turn clockwise from above, in place. Your own team's, or nobody's; it
-	## keeps whose it is, its tape, its jam and its damage.
-	if over or rat.stun > 0.0:
-		return ""
-	if not VoxelWorld.in_bounds(cell):
-		return "Aim at a gizmo to turn it"
+func swap_gizmo(cell: Vector3i, to: int) -> void:
+	## The gizmo there turned into its turned-round self: same owner, tape, jam and damage.
 	var id := world.get_cell(cell)
-	var to := turned_block(id)
-	if to == Blocks.AIR:
-		return "The wrench turns belts, launchers, fans, arms, Elbows and Pinwheels"
-	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
-		return "Too far"
-	var side := tape_team(cell)
-	if side >= 0 and side != rat.team:
-		return "That's the other team's gizmo"
-	if world.layered_gate(cell) >= 0:
-		return "It's inside a gate"
-	if mapg.is_whole(cell):
-		return "It's bolted to the map"
-	if lobby and lobby_props.has(cell):
-		return "That's part of the playground"
-	if rat.dig_cd > cd_slack(rat):
-		return "wait"
-	rat.dig_cd = rat.dig_interval()
 	# (setting the block forgets whose it was, its tape and its jam: keep them)
 	var keep := {"pt": placed_team.get(cell), "gt": gizmo_team.get(cell), "go": gizmo_owner.get(cell),
 		"tape": reinforced.get(cell), "old": abandoned.get(cell), "jam": world.jam.get(cell), "flip": world.flip.get(cell),
@@ -2490,6 +2470,35 @@ func turn_gizmo(rat: Rat, cell: Vector3i) -> String:
 		if keep["flip"] != null:
 			world.flip[cell] = keep["flip"]
 		jam_ver += 1
+
+
+func turn_gizmo(rat: Rat, cell: Vector3i) -> String:
+	## The Tinker Wrench's right click on a gizmo that points a way: a quarter
+	## turn clockwise from above, in place. Your own team's, or nobody's; it
+	## keeps whose it is, its tape, its jam and its damage.
+	if over or rat.stun > 0.0:
+		return ""
+	if not VoxelWorld.in_bounds(cell):
+		return "Aim at a gizmo to turn it"
+	var id := world.get_cell(cell)
+	var to := turned_block(id)
+	if to == Blocks.AIR:
+		return "The wrench turns belts, launchers, fans, arms, Elbows and Pinwheels"
+	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
+		return "Too far"
+	var side := tape_team(cell)
+	if side >= 0 and side != rat.team:
+		return "That's the other team's gizmo"
+	if world.layered_gate(cell) >= 0:
+		return "It's inside a gate"
+	if mapg.is_whole(cell):
+		return "It's bolted to the map"
+	if lobby and lobby_props.has(cell):
+		return "That's part of the playground"
+	if rat.dig_cd > cd_slack(rat):
+		return "wait"
+	rat.dig_cd = rat.dig_interval()
+	swap_gizmo(cell, to)
 	rat.play_action("build", 0.25)
 	fx.emit("place", Vector3(cell), to)
 	if Blocks.is_conveyor(to):
@@ -3603,8 +3612,7 @@ func set_rulez(over: Variant) -> Array[String]:
 	var now := want.duplicate()
 	for id: String in Rulez.start_only():
 		now[id] = rulez[id]
-	if Arenas.has(String(settings.get("arena", ""))) and String(settings.get("map_file", "")) == "":
-		now = Rulez.with_mutators(now, Arenas.forced_mutators(String(settings["arena"])))   # (an arena's own rules stay)
+	now = arena_rules(now)   # (an arena's own rules stay)
 	var lines: Array[String] = []
 	for d: Dictionary in Rulez.DEFS:
 		var id := String(d["id"])
@@ -3653,6 +3661,13 @@ func rescale(left: float, k: float, longest: float) -> float:
 	## Seconds left on an event's countdown when Time Between Events becomes k
 	## times what it was: never more than the new longest gap, if it grows.
 	return minf(left * k, maxf(left, longest * event_gap()))
+
+
+func arena_rules(r: Dictionary) -> Dictionary:
+	## Those rules with the arena's own on top.
+	if lobby or not Arenas.has(String(settings.get("arena", ""))) or String(settings.get("map_file", "")) != "":
+		return r
+	return Rulez.with_mutators(r, Arenas.forced_mutators(String(settings["arena"])))
 
 
 func set_next_rulez(over: Variant, mode := "") -> void:
@@ -3854,7 +3869,8 @@ func drop_everything(rat: Rat, with_gadgets := false) -> void:
 		rat.gadgets.clear()
 		if wrench > 0:
 			rat.gadgets["wrench"] = wrench   # (the Tinker Wrench is everyone's: it isn't dropped)
-		rat.equipped = ""
+		if rat.equipped != "wrench" or wrench <= 0:
+			rat.equipped = ""
 	if (any or not kit.is_empty()) and not free_mode:
 		var stash := spawn_pickup("stash", rat.position + Vector3(0, 0.4, 0), Vector3(0, 3.0, 0))
 		stash.mats = rat.mats.duplicate()
