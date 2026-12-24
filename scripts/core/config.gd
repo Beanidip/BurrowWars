@@ -584,6 +584,9 @@ const DEFAULTS := {
 	"camera_shake": 1.0,             # 0..1.5: how strong screen shake and the field-of-view punch are (CamFeel)
 	"diorama_blur": false,           # a soft tilt-shift at the top and bottom of the screen while playing (never on Potato)
 	"reduced_motion": false,         # placed blocks and gizmos appear in place (no drop, squash or bounce; the sound stays)
+	# little touches (Settings > Video): the ants...
+	# ...the pencil tallies...
+	# ...your record on the title screen
 	"max_fps": 0,                    # 0 = no cap
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics
 	"render_scale": 1.0,             # 3D resolution, 0.5..1.0 (the HUD stays sharp)

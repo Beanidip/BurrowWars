@@ -91,6 +91,10 @@ func _video(headed: bool) -> void:
 	_into = _card("On-screen help")
 	_check("Quick tips", "quick_tips", "How-to notes above the pockets: what's in hand and how to use it.")
 	_check("Show gizmo paths", "gizmo_paths", "Rainbow chalk showing where springs, belts, cannons and fans send things (R; controller: hold Back).")
+	_into = _card("Little touches")
+	# (menus: the ants)
+	# (matches: the pencil tallies)
+	# (title screen: your record)
 	_into = null
 	_troubleshooting(headed)
 

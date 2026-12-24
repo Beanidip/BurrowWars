@@ -44,3 +44,20 @@ Headless, software machine shared with a test run: compare columns only. Average
 | All rats moving, 16-bot race | 0.50 ms | 0.41 ms |
 | 60 machines moving, Menagerie night | 1.18 ms | 0.90 ms |
 | 20 TNT at once | not changed | 29 ms in total |
+
+## Surprise ideas
+
+1 to 5 each: a player tells a friend, fits a desk drawer, annoys nobody.
+
+| Idea | Friend | Drawer | Calm | Total |
+|---|---|---|---|---|
+| **Desk ants** steal crumbs on the menus and hide from your cursor | 5 | 5 | 4 | **14** |
+| **Pencil tallies** on gizmos that helped bring a cheese home | 4 | 5 | 5 | **14** |
+| **Your record pinned to the title screen**, drawn as the route it took | 4 | 5 | 5 | **14** |
+| Rats that stand still too long nod off under a paper Z | 4 | 4 | 5 | 13 |
+| Wet paint that dries | 3 | 5 | 5 | 13 |
+| A living Cheese Express by the Free Build spawn (changes the map) | 4 | 5 | 3 | 12 |
+| Afternoon sun in long matches | 3 | 4 | 5 | 12 |
+| Coffee rings on the menu desk, one more each day | 3 | 5 | 4 | 12 |
+| Bots perk their ears before a launch | 3 | 3 | 5 | 11 |
+| Flip-book rat in the corner of the loading screen | 3 | 5 | 3 | 11 |
