@@ -3162,7 +3162,9 @@ func ring_bell(rat: Rat) -> String:
 	rat.bonk_cd = Config.BONK_COOLDOWN
 	rat.play_action("attack", 0.3)
 	var team := rat.team
-	var bad := intruders(team) if not (lobby or free_mode) else [] as Array[Rat]
+	var bad: Array[Rat] = []
+	if not (lobby or free_mode):
+		bad = intruders(team)
 	if bad.is_empty() or bell_cd[team] > 0.0:
 		fx.emit("bell_ding", bell_pos(team), team)
 		return "" if bad.is_empty() else "Bell recharging (%d s)" % ceili(bell_cd[team])

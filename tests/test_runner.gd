@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"bell_dings_in_free_build",
 	"body_test_shortcut",
 	"pockets_show_changes_at_once",
 	"bots_and_hud_are_freed",
@@ -87,6 +88,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"bell_dings_in_free_build",
 		"body_test_shortcut",
 		"pockets_show_changes_at_once",
 		"bots_and_hud_are_freed",
@@ -23264,3 +23266,17 @@ func _body_walk(w: VoxelWorld, mn: Vector3, mx: Vector3, solid: Callable, strips
 				if solid.call(id, y) and ((strips and Blocks.is_strip(id)) or not w.has_micro(c) or w.micro_box_hit(c, mn, mx)):
 					return true
 	return false
+
+
+func test_bell_dings_in_free_build() -> void:
+	## Free Build and the playground: the base bell just dings. (It did nothing at all.)
+	for mode: String in ["free", "lobby"]:
+		var m := new_match({"mode": mode})
+		var r := m.spawn_rat(0, "digger", false)
+		r.position = m.bell_pos(0) + Vector3(0.8, 0, 0)
+		var heard := []
+		m.fx.connect(func(k: String, _p: Vector3, _d: Variant) -> void:
+			if k == "bell_ding":
+				heard.append(k))
+		check(m.ring_bell(r) == "" and heard.size() == 1, "%s: ding" % mode)
+		end(m)
