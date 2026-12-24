@@ -50,7 +50,9 @@ func _process(delta: float) -> void:
 			crumbs.clear()
 			queue_redraw()
 		return
-	step(delta, get_local_mouse_position() if not Inputs.using_pad else Vector2(-9999, -9999))   # (a pad's pointer just lies there)
+	if get_parent() != null and get_parent().get_children().any(func(n: Node) -> bool: return n is ReplayScreen):
+		return   # (a replay covers the menu)
+	step(delta, get_local_mouse_position() if not Inputs.pad_active else Vector2(-9999, -9999))   # (a pad's pointer just lies there)
 
 
 func step(delta: float, cursor: Vector2) -> void:
