@@ -357,6 +357,7 @@ func _run_lobby() -> void:
 			var rs := race.hud.results
 			await wait_for(func() -> bool: return rs == null or not is_instance_valid(rs) or rs._log != null, 10.0)
 			if rs != null and is_instance_valid(rs) and rs._overlay_open():
+				await wait(HighlightReel.HANDS_OFF + 0.2)   # (its first moment ignores hands still playing)
 				var skip := InputEventKey.new()
 				skip.keycode = KEY_X
 				skip.pressed = true
@@ -388,7 +389,7 @@ func _run_lobby() -> void:
 				var third := await wait_for(func() -> bool: return main.session != null and is_instance_valid(main.session) and main.session != r2ref.get_ref() \
 						and main.session.player != null and not main.session.m.lobby and not main.session.m.over, 40.0)
 				check(ended and third, "after that one, the host's Next game took us straight into a new match")
-				await wait(5.0)   # (so the host, still building its map, sees us there)
+				await wait(12.0)   # (so the host, still building its map, sees us there)
 		await wait(1.0)
 	Net.close()
 	print("---- net lobby: %d failed ----" % _fails)
