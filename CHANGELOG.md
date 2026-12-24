@@ -33,6 +33,12 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - **Controller:** buttons remapped onto a trigger work. Wheels work with key prompts pinned on. A
   always works on the results screen.
 - **Replay:** the arrow keys scrub, and hidden buttons can't be pressed.
+- **Learn to Play** isn't stuck when a dropped cheese gets home by itself.
+- **Menagerie:** a Shredder leaves a wrecked sentry alone.
+- Your bots leave pasted, patched and chiselled walls alone.
+- Cheese Rush goes by time played, not the Setup Phase.
+- **Spectating:** you hear and see what's by the camera.
+- Clotheslines twang. The Bulldozer sounds like what it breaks. Captures star in the Ant Farm replay.
 - Flight, chisel and machine notes name your own buttons.
 
 **Faster**

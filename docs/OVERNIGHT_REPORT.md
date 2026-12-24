@@ -18,9 +18,8 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 - [x] B4 Edge cases: 3 new tests; found and fixed one bug (a wrench turn healed the gizmo)
 - [x] B5 Online: 2 new two-player checks; found and fixed one bug (your queued class change landed on the next player in your seat)
 - [x] B6 Dev tools: none missed, none added
-- [ ] Full gate after B
+- [x] Full gate after B and C, run once for both: pass (04acae5)
 - [x] C Three surprises: desk ants (9f1fb6f), pencil tallies (c7efc81), pinned record (4815486)
-- [ ] Full gate after C
 - [ ] D Bug hunt, so far:
   - [x] base bell was dead in Free Build and the playground (d03f8ab)
   - [x] starting a match twice in a blink errored (4cd6024)
@@ -30,6 +29,8 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] online: joined player's Magnet did nothing; a rat thrown by the host dropped; new rounds had extra bots; others' paper planes invisible; abilities tugged you back; late joiners got the bot's score
   - [x] play: cheese through the printer; Cheese Rush skipped Express and Moon Cheese; Wrench broke map belts; refund for an unpaid pin; Free Gizmo Limit dodge; home from a catapult
   - [x] controller: buttons on triggers dead after a remap; wheels dead with key prompts; results stuck after a remap; replay let the keys press hidden buttons; wrong button names; wrong label after a cancelled rebind
+  - [x] modes: tutorial stuck after a dropped cheese banked; Shredder camped on a wrecked sentry; Clampers stuck to joined players in Free Build; bots ate pasted walls; Cheese Rush wasted by a Setup Phase; a lever pulled in setup jammed its belts
+  - [x] seen and heard: spectators heard their parked rat; flowers floated after F9; clothesline twang silent; captures missing from replays; Bulldozer always broke "dirt"
 - [ ] Final full gate
 
 ## Gates
@@ -44,6 +45,9 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | ef533f1 | **full** | pass, 2431 s, 355 of 355 tests |
 | ecb2edf | fast | pass, 234 s |
 | 4815486 | fast | pass, 259 s |
+| c5f235e | fast | pass, 266 s |
+| 93b2cc1 | fast | pass, 289 s |
+| 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
 
 ## Numbers
 
