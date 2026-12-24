@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"server_shrugs_off_junk",
 	"bell_dings_in_free_build",
 	"body_test_shortcut",
 	"pockets_show_changes_at_once",
@@ -88,6 +89,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"server_shrugs_off_junk",
 		"bell_dings_in_free_build",
 		"body_test_shortcut",
 		"pockets_show_changes_at_once",
@@ -23279,4 +23281,65 @@ func test_bell_dings_in_free_build() -> void:
 			if k == "bell_ding":
 				heard.append(k))
 		check(m.ring_bell(r) == "" and heard.size() == 1, "%s: ding" % mode)
+		end(m)
+
+
+func test_server_shrugs_off_junk() -> void:
+	## A broken (or cheating) player's game: whatever it sends, the server
+	## carries on without a script error, and never moves the rat to nowhere.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var junk: Array = [null, true, -1, 0, 7, 1 << 62, -(1 << 40), NAN, INF, -1.0e30, 0.5, "", "bogus", "cannon", "dirt", "moon", "digger", "x".repeat(5000), [], [1, "a", []], {}, {"cell": 4}, {"v": []},
+		Vector3(NAN, 0, 0), Vector3(INF, 1, 1), Vector3(1e30, 1e30, 1e30), Vector3.ZERO, Vector3.UP, Vector3i.ZERO, Vector3i(-1, -1, -1), Vector3i(2147483647, 2147483647, 2147483647), Vector3i(-2147483648, 5, 5), Vector3i.UP, PackedByteArray([1, 2]), &"name", 2147483648]
+	var ways := {"try_dig": [TYPE_VECTOR3I], "ground_pound": [TYPE_VECTOR3I], "place_bubble": [TYPE_VECTOR3I], "emote": [TYPE_STRING], "ping": [TYPE_STRING, TYPE_VECTOR3, TYPE_INT], "mm_ready": [], "try_bonk": [TYPE_INT],
+		"ring_bell": [], "map_use": [TYPE_INT], "bonk_auto": [TYPE_INT], "bonk_windup": [TYPE_INT], "try_place_mat": [TYPE_VECTOR3I, TYPE_STRING], "try_paint_block": [TYPE_VECTOR3I, TYPE_INT], "try_place_paint": [TYPE_VECTOR3I, TYPE_INT],
+		"try_use_equipped": [TYPE_DICTIONARY, TYPE_VECTOR3, TYPE_BOOL, TYPE_VECTOR3], "try_place_pinned": [TYPE_VECTOR3I, TYPE_VECTOR3], "try_chisel_remove": [TYPE_VECTOR3I, TYPE_VECTOR3I], "try_chisel_add": [TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_STRING, TYPE_INT],
+		"try_paste": [TYPE_DICTIONARY, TYPE_VECTOR3I], "drop_cheese": [TYPE_DICTIONARY, TYPE_VECTOR3], "respawn": [], "use_ability": [TYPE_INT, TYPE_DICTIONARY, TYPE_VECTOR3], "try_buy": [TYPE_STRING], "try_change_class": [TYPE_STRING],
+		"stash_move": [TYPE_STRING, TYPE_INT], "set_equipped": [TYPE_STRING], "grab": [], "throw": [TYPE_VECTOR3, TYPE_FLOAT], "break_free": [], "eat_shroom": [], "barrel_in": [TYPE_VECTOR3I], "barrel_out": [], "zip_cancel": [], "zip_board": [], "zip_off": [],
+		"clip_off": [], "operate": [TYPE_VECTOR3I], "release": [], "turn_machine": [TYPE_INT], "fire": [], "admin": [TYPE_STRING, TYPE_INT, TYPE_STRING], "bogus": []}
+	var by_type := func(t: int) -> Variant:
+		var fits := junk.filter(func(v: Variant) -> bool: return typeof(v) == t)
+		if t == TYPE_DICTIONARY:   # (well-shaped on the outside, so it gets further in)
+			var any := func() -> Variant: return junk[rng.randi() % junk.size()]
+			var cells: Array = []
+			for i in rng.randi() % 4:
+				cells.append({"p": any.call(), "id": any.call(), "mask": any.call(), "off": any.call(), "mat": any.call()} if rng.randf() < 0.8 else any.call())
+			return [{"cell": fits, "normal": Vector3i.UP}, {"cell": Vector3i(2147483647, 0, -2147483648), "normal": Vector3i.UP, "point": Vector3(1e30, 0, 0)}, {"cell": Vector3i(40, 20, 40), "normal": Vector3i.DOWN}, {},
+				{"size": Vector3i(rng.randi_range(-2, 9), 1, 2147483647 if rng.randf() < 0.3 else 1), "cells": cells}][rng.randi() % 5]
+		return fits[rng.randi() % fits.size()] if not fits.is_empty() else null
+	for mode: String in ["race", "free", "menagerie", "lobby"]:
+		var m := new_match({"mode": mode})
+		var r := m.spawn_rat(0, "saboteur" if mode != "free" else "maestro", false)
+		var ns := NetServer.new()
+		ns.m = m
+		ns.seats[7] = r
+		r.net_peer = 7
+		for i in 700:
+			ns.ac = AntiCheat.new()   # (no flood limit here)
+			r.scrap = 500
+			var pick: Array = ways.keys()
+			var method := String(pick[rng.randi() % pick.size()])
+			var args: Array = []
+			for t: int in ways[method]:
+				args.append(by_type.call(t))
+			if rng.randf() < 0.1:
+				args.append(junk[rng.randi() % junk.size()])
+			ns.on_act(7, method, args)
+			var pkt := {"k": r.net_kick, "p": r.position, "v": Vector3.ZERO, "y": 0.0, "f": 1, "s": r.stamina}
+			for key: String in ["k", "p", "v", "y", "f", "s", "a", "fx"]:
+				if rng.randf() < 0.15:
+					pkt[key] = junk[rng.randi() % junk.size()]
+			ns.on_input(7, pkt)
+			var j1: float = [NAN, INF, 1.0e30, 0.0][rng.randi() % 4]
+			ns.on_aim(7, j1, -j1)
+			if i % 20 == 0:
+				run(m, 0.05)
+			if i % 100 == 0:   # (and someone says a strange hello)
+				var hello := {"v": 1}
+				for key: String in ["name", "class", "team", "hat", "stock"]:
+					hello[key] = junk[rng.randi() % junk.size()]
+				ns.on_hello(20 + i / 100, hello)
+				check(ns.seats.has(20 + i / 100), "%s: a strange hello still gets a seat" % mode)
+		check(r.position.is_finite() and r.vel.is_finite() and is_finite(r.yaw) and is_finite(r.stamina), "%s: the rat is still somewhere (%s, %s, yaw %s)" % [mode, r.position, r.vel, r.yaw])
+		ns.free()
 		end(m)

@@ -446,7 +446,7 @@ func _c_hello(hello: Variant) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	var h: Dictionary = hello
-	if int(h.get("v", -1)) != PROTOCOL:
+	if NetServer.whole(h.get("v"), -1) != PROTOCOL:
 		drop_peer(id, "Version mismatch: the server runs Burrow Wars %s. Download the same version to join." % game_version())
 		return
 	hellos[id] = h

@@ -78,6 +78,11 @@ func player_count() -> int:
 
 # ---------------------------------------------------------------- seating
 
+static func whole(v: Variant, instead: int) -> int:
+	## A whole number from a player's game, or `instead` when it sent something else.
+	return int(v) if v is int or (v is float and is_finite(v)) else instead
+
+
 func on_hello(id: int, hello: Dictionary) -> void:
 	if seats.has(id):
 		return
@@ -93,10 +98,10 @@ func on_hello(id: int, hello: Dictionary) -> void:
 	if pname == "":
 		pname = "Rat %d" % (id % 1000)
 	pname = _unique(pname)
-	var want := int(hello.get("team", -1))
+	var want := whole(hello.get("team"), -1)
 	if want != 0 and want != 1:
 		want = _smaller_team()
-	var cls := String(hello.get("class", "digger"))
+	var cls: String = hello["class"] if hello.get("class") is String else "digger"
 	if m.free_mode and not m.lobby:
 		cls = "maestro"
 	elif not ClassDefs.ORDER.has(cls):
@@ -236,17 +241,17 @@ func on_input(id: int, pkt: Dictionary) -> void:
 		return
 	if rat.held_by >= 0 or rat.in_barrel >= 0 or rat.printing > 0.0 or rat.zip >= 0 or rat.clip_t > 0.0:
 		return   # going through a printer, carried (Grapple Gloves), in a cannon's barrel, on a Zip-Line or in a catapult's jaws: the server moves this rat, whatever its game says
-	if int(pkt.get("k", -1)) != rat.net_kick:
+	if whole(pkt.get("k"), -1) != rat.net_kick:
 		inputs["stale"] += 1
 		return   # sent before the player saw our last correction: stale
-	if (int(pkt.get("f", 0)) & 128) == 0:
+	if (whole(pkt.get("f"), 0) & 128) == 0:
 		_loading.erase(id)   # (their loading screen is gone: see _step_hold)
 	if rat.net_dirty or Match.net_state(rat) != rat.net_pre:
 		inputs["moved"] += 1
 		return   # the server moved the rat since (a respawn, a bonk...): its correction goes out next tick
 	var p: Variant = pkt.get("p")
 	var v: Variant = pkt.get("v")
-	if not (p is Vector3) or not (v is Vector3) or not (pkt.get("y") is float):
+	if not (p is Vector3) or not (v is Vector3) or not (pkt.get("y") is float) or not is_finite(pkt["y"]):
 		return
 	var pos: Vector3 = p
 	if not pos.is_finite() or not (v as Vector3).is_finite():
@@ -271,11 +276,11 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	inputs["ok"] += 1
 	var regen := Config.STAMINA_REGEN * dt * (Config.SHROOM_REGEN if rat.shroom_t > 0.0 else 1.0) + 0.5   # stamina refills no faster than it does (a little slack for reports that bunch up)
 	rat.stamina = clampf(float(pkt.get("s", rat.stamina)), 0.0, minf(rat.max_stamina(), rat.stamina + regen)) \
-		if pkt.get("s") is float else rat.stamina
+		if pkt.get("s") is float and is_finite(pkt["s"]) else rat.stamina
 	rat.position = pos
 	rat.vel = (v as Vector3).limit_length(60.0)
 	rat.yaw = float(pkt["y"])
-	var f := int(pkt.get("f", 0))
+	var f := whole(pkt.get("f"), 0)
 	rat.on_floor = (f & 1) != 0
 	rat.on_ladder = (f & 2) != 0
 	rat.in_water = (f & 4) != 0
