@@ -27,6 +27,9 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] junk from a broken client errored on the server (4f8b630)
   - [x] odd values in a map file errored (1f7ba82)
   - [x] old maps in an arena grew its gizmos; a cut map file loaded; the pivotal moment read past the goal (c5f235e)
+  - [x] online: joined player's Magnet did nothing; a rat thrown by the host dropped; new rounds had extra bots; others' paper planes invisible; abilities tugged you back; late joiners got the bot's score
+  - [x] play: cheese through the printer; Cheese Rush skipped Express and Moon Cheese; Wrench broke map belts; refund for an unpaid pin; Free Gizmo Limit dodge; home from a catapult
+  - [x] controller: buttons on triggers dead after a remap; wheels dead with key prompts; results stuck after a remap; replay let the keys press hidden buttons; wrong button names; wrong label after a cancelled rebind
 - [ ] Final full gate
 
 ## Gates

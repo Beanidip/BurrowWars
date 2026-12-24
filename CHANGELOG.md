@@ -22,7 +22,18 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - **Online:** a queued class change leaves with the player who picked it.
 - The base bell dings in Free Build and the playground again.
 - Old maps loaded inside an arena no longer grow that arena's gizmos.
+- No cheese through the printer, even caught while folding up.
+- Cheese Rush doubles Cheese Express and Moon Cheese too.
+- The Wrench no longer turns a map's own gizmos (it broke them).
+- No refund for a clothesline's unpaid first pin. Turning a free gizmo no longer dodges the limit.
+- **Online:** a joined player's Magnet pulls. A player thrown by the host flies. Others' paper planes
+  show. Abilities no longer tug you back. A late joiner isn't credited with the bot's score.
+- **Dedicated server:** a new round keeps its team size.
 - **Server:** junk from a broken game is ignored.
+- **Controller:** buttons remapped onto a trigger work. Wheels work with key prompts pinned on. A
+  always works on the results screen.
+- **Replay:** the arrow keys scrub, and hidden buttons can't be pressed.
+- Flight, chisel and machine notes name your own buttons.
 
 **Faster**
 - On-screen display about half the cost. Machines and rats move cheaper.
