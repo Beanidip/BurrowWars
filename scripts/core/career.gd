@@ -79,6 +79,33 @@ static func record(rat: Rat, won: bool) -> Array[String]:
 	return fresh
 
 
+static func keep_best_run(d: Dictionary) -> bool:
+	## Your best Cheese Express delivery ever (most bonus scrap, then gizmos):
+	## kept with its route, for the title screen. True when `d` beats it.
+	if (d.get("path") as PackedVector2Array).size() < 2:
+		return false
+	var best := best_run()
+	if not best.is_empty() and (int(d["scrap"]) < int(best["scrap"]) or (int(d["scrap"]) == int(best["scrap"]) and int(d["gizmos"]) <= int(best["gizmos"]))):
+		return false
+	var f := _file()
+	f.set_value("best_run", "run", {"team": int(d["team"]), "scrap": int(d["scrap"]), "gizmos": int(d["gizmos"]), "dist": int(d["dist"]), "path": d["path"]})
+	var err := Config.write_atomic(path, func(tmp: String) -> int: return f.save(tmp))
+	if err != OK:
+		Log.warn("could not save the best delivery (error %d)" % err)
+	return true
+
+
+static func best_run() -> Dictionary:
+	## {} when there is none (or the file was tampered with).
+	var d: Variant = _file().get_value("best_run", "run", {})
+	if not (d is Dictionary) or not ((d as Dictionary).get("path") is PackedVector2Array):
+		return {}
+	for k: String in ["team", "scrap", "gizmos", "dist"]:
+		if not ((d as Dictionary).get(k) is int):
+			return {}
+	return d
+
+
 static func starter_done(key: String) -> bool:
 	return bool(_file().get_value("starter", key, false))
 

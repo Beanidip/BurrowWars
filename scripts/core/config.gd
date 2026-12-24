@@ -589,6 +589,7 @@ const DEFAULTS := {
 	# ...the pencil tallies...
 	"ink_tallies": true,             # strokes on gizmos that delivered (InkTallies)
 	# ...your record on the title screen
+	"title_record": true,            # Career.best_run, pinned beside the title buttons
 	"max_fps": 0,                    # 0 = no cap
 	"graphics": "lite",              # "low" (potato) | "medium" (smooth) | "lite" (papercraft lite) | "high" (papercraft): see Graphics
 	"render_scale": 1.0,             # 3D resolution, 0.5..1.0 (the HUD stays sharp)

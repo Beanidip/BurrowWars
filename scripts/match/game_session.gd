@@ -770,13 +770,25 @@ func _celebrate(team: int) -> void:
 				m.unlocked.append("New hat: %s" % Hats.NAMES[id])
 		if starter and not Career.has_sticker():
 			m.starter_note = Career.starter_line()   # (progress, not an unlock: its own line on the Results screen)
+	_keep_record()
 	for r in m.rats:
 		var s := r.sprite as RatSprite
 		if s != null and r.team == team:
 			s.celebrate = true
 
 
+func _keep_record() -> void:
+	## Your own best delivery of the match, if it beats your record. (Online it
+	## can reach us a moment after the end, so it is looked at again on leaving.)
+	var d := m.best_delivery if m != null else {}
+	if player == null or not is_instance_valid(player) or not m.over or m.lobby or m.free_mode or bool(settings.get("tutorial", false)) or d.is_empty():
+		return
+	if String(d["who"]) == player.display_name and int(d["team"]) == player.team and Career.keep_best_run(d):
+		m.record_note = "Your best delivery ever: it's pinned to the title screen."
+
+
 func _exit_tree() -> void:
+	_keep_record()
 	get_tree().paused = false
 	Engine.time_scale = 1.0   # (the admin panel's slow motion ends with the match)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
