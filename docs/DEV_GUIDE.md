@@ -262,9 +262,10 @@ BW_TEST=menagerie_tool_upgrades,paw_props godot --headless --path . res://tests/
 | Unit suite | `tests/test_runner.gd` / `.tscn` | 174 `test_*` funcs, about 2,700 checks. About 6 minutes headless per `docs/TEST_RESULTS.md`; the comment in `tools/check.sh` says up to 25 on a slow machine. Prints `RUN <name>` before each case, `PASS`/`FAIL` after, then `---- N checks, M failed ----`. |
 | Smoke | `tests/smoke_runner.gd` | Menu -> every page -> Cheese Race -> play -> dialogs -> win -> results -> rematch -> Free Build. `BW_SHOTS=dir` (with a display) saves screenshots; `BW_SIZE=WxH` sets the window. Mouse-capture checks are skipped headless (run under `xvfb-run` to include them). |
 | Pad | `tests/pad_runner.gd` | Every page reachable with a pad at 1280x800, min text 12 px. `BW_SHOTS=dir`. |
-| Net | `tools/net_check.sh` + `tests/net_client_test.tscn`, `tests/net_host_test.tscn` | Env: `BW_PORT`, `BW_URL`, `BW_NET_TEST` (`round`, `lobby`, `join`, `browser`), `BW_EXPECT_BOTS`, `BW_EXPECT_RATS`, `BW_EXPECT_MODE`, `BW_TLS_UNSAFE`, `BW_SERVER_LIST`. The wss case needs `openssl`. |
+| Net | `tools/net_check.sh` + `tests/net_client_test.tscn`, `tests/net_host_test.tscn` | Env: `BW_PORT`, `BW_URL`, `BW_NET_TEST` (`round`, `lobby`, `join`, `browser`; `traps` + `watch`: two players at once, one doing awkward things), `BW_EXPECT_BOTS`, `BW_EXPECT_RATS`, `BW_EXPECT_MODE`, `BW_TLS_UNSAFE`, `BW_SERVER_LIST`. The wss case needs `openssl`. |
 | Shader lint | `tools/lint_shaders.py`, `tools/shader_lint_baseline.txt` | Every `.gdshader`, `.gdshaderinc` and shader code inside a `.tscn` / `.tres`: `SCREEN_TEXTURE` / `DEPTH_TEXTURE` (Godot 3), `hint_depth_texture` in a canvas shader, `discard` in a spatial shader that never writes `ALPHA`, a colour-named `vec3` / `vec4` uniform with no `: source_color`, a compute shader. The 17 old colour uniforms are in the baseline (printed as known, not failing); anything new fails. Fix one, then `--update`. It tests its own rules on each run. First step of both gates. |
-| Bot soak | `tests/bot_soak.gd` / `.tscn` | A picture-less `Match` with 3 bots a team on `seed:4242`, `seed:1337` and `arena:starter_island`, 60 s of play each (about 20 s of real time). Fails if a bot stays within 1.5 blocks of one spot for over 45 s while free to move, leaves the map, or a team's bots travel under 12 blocks; a wait over 15 s prints `slow` with the place and the brain's state. Env `BW_SOAK_SECS`, `BW_SOAK_MAPS` (`seed:<n>`, `arena:<id>`), `BW_SOAK_BOTS`. In both gates (the fast one runs two maps). |
+| Bot soak | `tests/bot_soak.gd` / `.tscn` | A picture-less `Match` with 3 bots a team on `seed:4242`, `seed:1337` and `arena:starter_island`, 60 s of play each (about 20 s of real time). Fails if a bot stays within 1.5 blocks of one spot for over 45 s while free to move, leaves the map, or a team's bots travel under 12 blocks; a wait over 15 s prints `slow` with the place and the brain's state. Env `BW_SOAK_SECS`, `BW_SOAK_MAPS` (`seed:<n>`, `arena:<id>`), `BW_SOAK_BOTS`, `BW_SOAK_SETTINGS` (JSON on top of the match settings). In both gates (the fast one runs two maps). |
+| Leaks | `tests/leak_runner.gd` / `.tscn` | Plays the same match five times through the real app and fails if objects, nodes or orphans still grow after the second. `BW_LEAK=race,menagerie,free`. Full gate only. |
 | Soak | `tests/soak_client.tscn`, `tools/soak_test.py` | `BW_URL`, `BW_SOAK_ID`, `BW_SOAK_SECONDS`.  |
 
 **Two tiers.** Iterate with `tools/check.sh --fast`: it runs only `FAST`, the list near the top
@@ -283,7 +284,7 @@ renamed or removed case fails the fast gate instead of thinning it. `BW_TEST=@fa
 generates every arena (`pack_arenas`, `abandoned_gizmos` and `sandbox_free_build` were taken out
 on 2026-12-16 for that reason: `pack_arenas` alone was 288 of the gate's 383 s; they still run in
 the full gate). The fast gate's own limit is 300 s. `.github/workflows/fast-check.yml` runs it on
-every push to `main`, `a1-sauce`, `a2-sauce` and `a1-mobile` and on pull requests.
+every push to `main`, `a1-sauce`, `a2-sauce`, `a3-sauce`, `overnight` and `a1-mobile` and on pull requests.
 
 **The test registry.** The list of names in `tests/test_runner.gd` `_ready()` *is* the registry.
 `_registry_ok()` refuses to start (prints `REGISTRY: ...` and quits with 1) if a `test_` func is
@@ -343,6 +344,9 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `bot_debug` | Bots-only race, prints every bot every 20 s | `SEED` |
 | `menagerie_soak` | Whole Menagerie of bots, headless | `DAYS`, `DIFF`, `MODE`, `SIZE`, `STEPS` |
 | `mm_net_host` + `mm_net_client` | Menagerie over the network | - |
+| `chaos_soak` (headless) | Random mode, map and Rulez; bots plus two rats that make every request a player can | `SEED`, `ROUNDS`, `SECS`, `MODE` |
+| `monkey` (headless) | The real app with random keys held and random buttons pressed, menus included | `SEED`, `ROUNDS`, `SECS`, `MODE`, `BIG`, `URL` + `PORT` (joins that server) |
+| `setup_wall_shot`, `ants_shot`, `tally_shot`, `record_shot` | The wall folding at GO, desk ants, tally marks, the pinned record | `OUT` |
 | `play_check` | Rendered play-through hunting script errors | `MODE`, `SECS` |
 | `perf_bench`, `tnt_bench`, `load_lag` | Frame-cost benches | `MACHINES`, `QUALITY`, `BREAKDOWN` / `N` / `MODE`, `SECS` |
 
@@ -1452,6 +1456,28 @@ Full description, the log format and the measured costs: `docs/REPLAY.md`.
 - Tests: `highlight_awards`, `highlight_pivotal`, `replay_save_load`, `replay_recorder_hooks`
   (all four in `FAST`), `replay_determinism`, `replay_screens`; the host and round multiplayer
   steps check the log arrives. Rigs: `replay_shot`, `replay_probe`.
+
+### 2.11j Saved maps (`scripts/match/map_extra.gd`, `MapExtra`; `VoxelWorld.save_to` / `load_from`)
+
+- `.bwmap` = header, blocks (zstd), a Variant tail (`v`, `micro`, `gates`, `extra`), `BWSUM` + MD5.
+- `extra` (`MapExtra.pack`): machines, teleporters, lines, marks (owner, tape, cracks...), jam, arena gizmos.
+- **A new per-cell dictionary on `Match`? Add it to `MapExtra.MARKS`**, or saves lose it.
+- `Match.index_world` reads it back. Every value is checked; a bad one is skipped.
+- Outside Free Build only machines, pads, lines, tape and arena gizmos come back.
+- Not saved: loose cheese, stash bags, walking machines.
+- Old files load. Damaged, cut or newer ones are refused; `world.load_error` is the text shown.
+- Tests: `saved_clotheslines`, `free_build_saves_lossless`, `saved_map_versions`, `saved_arena_gizmos`,
+  `odd_map_files_load`, `old_map_in_an_arena`.
+
+### 2.11k Little touches (Settings > Video)
+
+| Setting | Code | Off on Potato |
+|---|---|---|
+| `desk_ants` | `scripts/ui/desk_ants.gd` | yes |
+| `ink_tallies` | `scripts/match/ink_tallies.gd` | yes |
+| `title_record` | `MainMenu._pin_record`, `Career.best_run` | no |
+
+The Setup wall's fold is `scripts/match/setup_wall_view.gd` (view only; the wall itself is `Match.barrier_x`).
 
 ### 2.12 Bots
 

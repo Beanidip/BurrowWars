@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased - Overnight (`overnight`, 2026-12-24)
+
+No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIGHT_REPORT.md`.
+
+**New**
+- The Setup wall folds down at GO.
+- Switching pockets makes a paper flick.
+- Three little touches, each with a switch in Settings > Video > Little touches:
+  - **Desk ants** on the menus.
+  - **Tally marks** on gizmos that helped bring cheese home.
+  - **Record on the title screen**: your best run, pinned up.
+
+**Fixed**
+- Saved Free Build maps keep their clotheslines, owners, tape, jam, damage and arena gizmos.
+- A map file that is damaged, cut short or from a newer version says so instead of loading wrong.
+- The score never reads past the goal.
+- Menu windows share one corner. Settings > Controls fits.
+- The tutorial's last belt no longer asks for a spot on the protected base.
+- Turning a gizmo with the Wrench no longer repairs it.
+- **Online:** a queued class change leaves with the player who picked it.
+- The base bell dings in Free Build and the playground again.
+- Old maps loaded inside an arena no longer grow that arena's gizmos.
+- **Server:** junk from a broken game is ignored.
+
+**Faster**
+- On-screen display about half the cost. Machines and rats move cheaper.
+- Two memory leaks per match gone.
+
+**Tests:** 20 or so new cases, two two-player checks and a leak check in the full gate. New dev rigs: DEV_GUIDE 1.8.
+
 ## Unreleased - Bots wait until you have loaded in (`a3-sauce`, 2026-12-24)
 
 - Bots stand still until your loading screen is gone and you can move. They used to set off a few

@@ -3,7 +3,8 @@ extends Node
 ## and tapped, dialogs opened, and any button in sight pressed. Looking for
 ## script errors, not for good play.
 ##   godot --headless --path . res://tests/dev/monkey.tscn
-## Env: SEED=1, ROUNDS=4, SECS=25 (a match), MODE=<one mode only>, BIG=1 (Papercraft).
+## Env: SEED=1, ROUNDS=4, SECS=25 (a match), MODE=<one mode only>, BIG=1 (Papercraft),
+## URL=127.0.0.1 PORT=24700 (join that server for every round instead).
 
 const MODES := ["race", "scrap", "capture_the_cheese", "menagerie", "free"]
 const NOT := ["Quit", "Open frame logs", "Join", "Refresh", "Host", "Start the server", "Invite", "Record"]   # (leaves the game or this machine)
@@ -89,7 +90,10 @@ func _match(sd: int) -> void:
 	var s := {"mode": mode, "seed": rng.randi_range(1, 9999), "goal": 5, "team": rng.randi() % 2 if mode != "menagerie" and mode != "free" else 0,
 		"class": ClassDefs.ORDER[rng.randi() % ClassDefs.ORDER.size()], "team_size": 2}
 	print("monkey %d: %s" % [sd, JSON.stringify(s)])
-	main.start_match(s)
+	if OS.get_environment("URL") != "":
+		Net.join(OS.get_environment("URL"), _num("PORT", 24700), {"name": "Monkey %d" % sd, "team": sd % 2, "class": s["class"]})
+	else:
+		main.start_match(s)
 	for i in 3600:
 		if main.session != null and is_instance_valid(main.session) and main.session.loaded:
 			break
@@ -101,7 +105,7 @@ func _match(sd: int) -> void:
 		if g == null or g.m == null:
 			break   # (quit to the menu)
 		n += 1
-		if n % 400 == 0 and g.player != null:
+		if n % 400 == 0 and g.player != null and OS.get_environment("URL") == "":   # (online that would be cheating)
 			for k: String in ClassDefs.GADGETS:
 				g.player.gadgets[k] = 9
 			g.player.scrap = 200

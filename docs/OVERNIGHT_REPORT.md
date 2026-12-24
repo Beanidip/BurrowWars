@@ -21,7 +21,12 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 - [ ] Full gate after B
 - [x] C Three surprises: desk ants (9f1fb6f), pencil tallies (c7efc81), pinned record (4815486)
 - [ ] Full gate after C
-- [ ] D Bug hunt
+- [ ] D Bug hunt, so far:
+  - [x] base bell was dead in Free Build and the playground (d03f8ab)
+  - [x] starting a match twice in a blink errored (4cd6024)
+  - [x] junk from a broken client errored on the server (4f8b630)
+  - [x] odd values in a map file errored (1f7ba82)
+  - [x] old maps in an arena grew its gizmos; a cut map file loaded; the pivotal moment read past the goal (c5f235e)
 - [ ] Final full gate
 
 ## Gates

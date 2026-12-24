@@ -3,6 +3,11 @@
 Short notes for the next session. The full guide is `docs/DEV_GUIDE.md`; house rules are in
 `CLAUDE.md`; `docs/NEXT_SESSION.md` is older and partly stale.
 
+## 2026-12-24: overnight run on `overnight`
+
+From `a3-sauce` f640312. Nothing merged. Start with `docs/OVERNIGHT_REPORT.md`: play route, what to
+keep or drop, what isn't tested.
+
 ## 2026-12-22: New player pack on `a3-sauce`
 
 From the review "BurrowWars: new player walkthrough and improvements" (a Claude Doc, 30 ranked ideas);
