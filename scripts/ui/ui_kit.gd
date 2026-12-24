@@ -502,9 +502,9 @@ static func title_plate(text: String, icon := "", banners := true) -> Control:
 		h.add_child(Icons.rect(icon, 28))
 	h.add_child(heading(text, 30))
 	plate.add_child(h)
-	tape(plate, Vector2(0.5, 0.0), Vector2(78, 26), -3.0)
+	deco(plate, "tape.png", Vector2(0.5, 0.0), Vector2(78, 26), -3.0, Vector2(0, -7))   # (most of it on the board above: it must not cover the title's letters)
 	if banners:
-		deco(plate, "star_gold.png", Vector2(1.0, 0.0), Vector2(30, 29), 12.0, Vector2(-6, 4))
+		deco(plate, "star_gold.png", Vector2(1.0, 0.0), Vector2(30, 29), 12.0, Vector2(2, -2))
 	row.add_child(plate)
 	return row
 

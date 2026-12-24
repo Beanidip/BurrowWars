@@ -252,8 +252,8 @@ func _controls(headed: bool) -> void:
 		if group[0] == "Movement":
 			for mouse: Array in [["Use (dig / bonk, or the tool's main action)", "Left mouse"], ["Use (place / deploy, or the tool's second action)", "Right mouse"],
 					["Next / previous pocket", "Mouse wheel"], ["Squeak Ping", "Middle mouse"], ["Camera distance", "Alt + wheel"]]:
-				var l := UiKit.label(String(mouse[0]), 15)
-				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				var l := UiKit.wrapped(String(mouse[0]), 15)   # (wrapped like the keys above: the long ones pushed the page's right edge off the board)
+				l.custom_minimum_size = Vector2(150, 0)
 				grid.add_child(l)
 				var mb := _key_button(String(mouse[1]))
 				mb.disabled = true

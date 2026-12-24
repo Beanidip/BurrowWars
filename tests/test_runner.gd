@@ -43,6 +43,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"menu_windows_match",
 	"pocket_flick",
 	"setup_wall_folds",
 	"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions",
@@ -76,6 +77,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"menu_windows_match",
 		"pocket_flick",
 		"setup_wall_folds",
 		"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions", "saved_arena_gizmos",
@@ -22721,3 +22723,42 @@ func test_pocket_flick() -> void:
 		check(ctl.flicks == n, "nothing to flip to: no sound (%d)" % (ctl.flicks - n))
 	ctl.free()
 	end(m)
+
+
+func test_menu_windows_match() -> void:
+	## Every window on the menus has the same rounded corner (tools/round_panels.py),
+	## no Settings page is wider than the board (Controls once ran off its right
+	## edge, corners and all), and the tape on a page's title clears its letters.
+	var shapes := {}
+	for kind: String in ["kraft", "card", "graph", "mat", "manila"]:
+		var img: Image = (load(UiKit.PAPER_DIR + String(UiKit.PIECES[kind][0])) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		var pad := int(UiKit.PIECES[kind][2])
+		for right in 2:
+			for low in 2:
+				var row := ""
+				for d in 9:   # (down the diagonal and along the edge: paper or not)
+					for at: Vector2i in [Vector2i(d, d), Vector2i(d, 0), Vector2i(0, d)]:
+						var x := pad + at.x if right == 0 else img.get_width() - 1 - pad - at.x
+						var y := pad + at.y if low == 0 else img.get_height() - 1 - pad - at.y
+						row += "#" if img.get_pixel(x, y).a > 0.75 else "."
+				shapes[row] = str(shapes.get(row, "")) + " " + kind
+	check(shapes.size() == 1, "one corner shape for all of them (%s)" % str(shapes))
+	var menu := MainMenu.new()
+	add_child(menu)
+	var style := menu.board.get_theme_stylebox("panel")
+	var room := UiKit.MENU_SIZE - (style.get_minimum_size() if style != null else Vector2.ZERO)
+	for tab: String in MainMenu.SETTINGS_TABS:
+		menu._show_settings(tab)
+		var wide := menu._page.get_combined_minimum_size().x
+		check(wide <= room.x, "Settings > %s fits across the board (%.0f of %.0f)" % [tab, wide, room.x])
+	remove_child(menu)
+	menu.free()
+	var plate := UiKit.title_plate("Play Online")
+	var strip: TextureRect = null
+	for t: TextureRect in plate.find_children("*", "TextureRect", true, false):
+		if t.offset_right - t.offset_left > 60.0:
+			strip = t
+	check(strip != null and strip.offset_bottom <= 7.0, "the title's tape stays above its letters (%.0f px down)" % (strip.offset_bottom if strip != null else -1.0))
+	plate.free()
