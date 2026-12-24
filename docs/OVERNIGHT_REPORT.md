@@ -16,7 +16,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 - [ ] B2 Leaks
 - [x] B3 Tutorial: its last belt sat on the protected base; now it stops at the edge
 - [x] B4 Edge cases: 3 new tests; found and fixed one bug (a wrench turn healed the gizmo)
-- [ ] B5 Online
+- [x] B5 Online: 2 new two-player checks; found and fixed one bug (your queued class change landed on the next player in your seat)
 - [ ] B6 Dev tools (only if missed)
 - [ ] Full gate after B
 - [ ] C Three surprises
@@ -32,3 +32,4 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | 8481dc4 | fast | pass, 215 s |
 | 3a8b4c4 | fast | pass, 220 s |
 | b666e5b | fast | pass, 225 s |
+| ef533f1 | fast | pass, 228 s |

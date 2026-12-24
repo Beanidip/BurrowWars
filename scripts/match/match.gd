@@ -584,6 +584,7 @@ func make_bot(rat: Rat) -> void:
 	## A rat whose player left (or a fresh seat): a bot takes over.
 	rat.is_bot = true
 	rat.net_peer = 0
+	rat.next_class = ""   # (a class the player had picked for later goes with them, not to whoever sits here next)
 	rat.hat = bot_hat(rat)   # (the player's hat goes with them; the bot wears its own)
 	rat.stock = ""
 	menagerie.seat_changed(rat)

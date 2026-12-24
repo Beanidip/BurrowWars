@@ -50,7 +50,7 @@ func join_server() -> GameSession:
 		Net.join_failed.connect(on_fail)
 		var url := OS.get_environment("BW_URL")   # a ws:// or wss:// server instead of ENet
 		Net.tls_unsafe = OS.get_environment("BW_TLS_UNSAFE") == "1"   # the test's self-signed certificate
-		Net.join(url if url != "" else "127.0.0.1", port(), {"name": "Tester", "team": 1, "class": "digger"})
+		Net.join(url if url != "" else "127.0.0.1", port(), {"name": "Watcher" if OS.get_environment("BW_NET_TEST") == "watch" else "Tester", "team": 1, "class": "digger"})
 		await wait_for(func() -> bool: return failed[0] or (main.session != null and is_instance_valid(main.session) and main.session.m != null), 6.0)
 		Net.join_failed.disconnect(on_fail)
 		if main.session != null and is_instance_valid(main.session) and main.session.player != null:
@@ -66,6 +66,12 @@ func _run() -> void:
 		return
 	if OS.get_environment("BW_NET_TEST") == "lobby":
 		await _run_lobby()
+		return
+	if OS.get_environment("BW_NET_TEST") == "traps":
+		await _run_traps()
+		return
+	if OS.get_environment("BW_NET_TEST") == "watch":
+		await _run_watch()
 		return
 	if OS.get_environment("BW_NET_TEST") == "browser":
 		await _run_browser()
@@ -468,3 +474,159 @@ func toast_says(hud: Hud, text: String) -> bool:
 		if c is Label and (c as Label).text.contains(text):
 			return true
 	return false
+
+
+func _place(m: Match, me: Rat, g: String, floor_cell: Vector3i, dir := Vector3(1, 0, 0)) -> void:
+	m.set_equipped(me, g)
+	await wait(0.2)
+	m.try_use_equipped(me, {"cell": floor_cell, "normal": Vector3i(0, 1, 0)}, dir, false, dir)
+	await wait(0.2)
+
+
+func _throw(m: Match, me: Rat, g: String, look: Vector3) -> void:
+	m.set_equipped(me, g)
+	await wait(0.6)   # (the throw's cooldown)
+	m.try_use_equipped(me, {}, look, false)
+
+
+func _run_traps() -> void:
+	## Awkward moments, with a second player watching (_run_watch): changing
+	## class, turning a gizmo with the wrench and throwing Consumables while
+	## dying, and leaving with all of it still going off; then joining late
+	## into what is left. BW_FREE=1: a Free Build server.
+	var free := OS.get_environment("BW_FREE") == "1"
+	var s := await join_server()
+	check(s != null, "joined")
+	if s == null:
+		get_tree().quit(1)
+		return
+	var m := s.m
+	var me := s.player
+	s.net.notice.connect(func(t: String) -> void: _notices.append(t))
+	var others := func() -> Array: return m.rats.filter(func(r: Rat) -> bool: return r != me and not r.is_bot)
+	check(await wait_for(func() -> bool: return not others.call().is_empty(), 60.0), "the watcher is here")
+	await wait(2.0)   # (it looks out of our eyes from here on)
+	# outside the base, on flat ground: a belt, turned
+	var out := MapGenerator.approach_point(me.team)
+	if not free:
+		m.try_change_class(me, "builder")
+		check(await wait_for(func() -> bool: return me.class_id == "builder", 3.0), "a Builder")
+		m.try_buy(me, "conveyor")
+		check(await wait_for(func() -> bool: return int(me.gadgets.get("conveyor", 0)) > 0, 3.0), "with a belt")
+	s.ctl.yaw = atan2(-(out - me.position).x, -(out - me.position).z)
+	Input.action_press("move_forward")
+	await wait_for(func() -> bool: return Vector2(me.position.x - out.x, me.position.z - out.z).length() < 1.0, 6.0)
+	Input.action_release("move_forward")
+	await wait(0.4)
+	var spot := Vector3i(-1, -1, -1)
+	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(1, 0, 1), Vector3i(-1, 0, -1), Vector3i(1, 0, -1), Vector3i(-1, 0, 1)]:
+		var c := Vector3i(me.position.floor()) + d * 2
+		c.y = m.world.surface_y(c.x, c.z)
+		if absi(c.y - floori(me.position.y)) <= 1 and m.world.get_cell(c) == Blocks.AIR and not MapGenerator.in_any_base(c):
+			spot = c
+			break
+	check(spot.x >= 0, "a flat cell by the base")
+	await _place(m, me, "conveyor", spot + Vector3i.DOWN)
+	check(await wait_for(func() -> bool: return m.world.get_cell(spot) == Blocks.CONV_XP, 3.0), "a belt laid (%s, %s, %s)" % [Blocks.block_name(m.world.get_cell(spot)), me.gadgets, _notices])
+	m.set_equipped(me, "wrench")
+	await wait(0.3)
+	for turn in 2:
+		m.try_use_equipped(me, {"cell": spot, "normal": Vector3i(0, 1, 0)}, Vector3.DOWN, true)
+		await wait(0.6)
+	check(await wait_for(func() -> bool: return m.world.get_cell(spot) == Blocks.CONV_XN, 3.0), "and turned round with the wrench (%s)" % Blocks.block_name(m.world.get_cell(spot)))
+	# a class picked in the middle of it all
+	m.try_change_class(me, "saboteur" if not free else "scout")
+	# Consumables, thrown while going down: the respawn comes between the throws
+	if free:
+		for g: String in ["windup", "jam", "whiteout", "impulse", "dynamite"]:
+			await _throw(m, me, g, (Vector3(spot) + Vector3(0.5, 0, 0.5) - me.eye()).normalized() if g != "impulse" else Vector3(0.2, 0.9, 0))
+			if g == "jam":
+				check(await wait_for(func() -> bool: return m.windup.walkers.size() >= 1, 3.0), "the Wind-up Decoy marches on our screen")
+			if g == "whiteout":
+				m.respawn(me)
+		check(await wait_for(func() -> bool: return not m.dynamite.sticks.is_empty(), 2.0), "a throw is in the air on our screen")
+	else:
+		check(me.next_class == "saboteur" or await wait_for(func() -> bool: return me.next_class == "saboteur", 2.0), "away from home the new class waits")
+	# ...and out of the door with the wrench half turned
+	m.set_equipped(me, "wrench")
+	m.try_use_equipped(me, {"cell": spot, "normal": Vector3i(0, 1, 0)}, Vector3.DOWN, true)
+	await wait(0.05)
+	Net.close()
+	main.show_menu()
+	_notices.clear()
+	await wait(6.0)   # (what we threw goes off with nobody behind it; the watcher sees us gone)
+	s = await join_server()
+	check(s != null, "joined again, late")
+	if s != null:
+		m = s.m
+		me = s.player
+		s.net.notice.connect(func(t: String) -> void: _notices.append(t))
+		check(Blocks.is_conveyor(m.world.get_cell(spot)) or free, "the belt is still there (%s)" % Blocks.block_name(m.world.get_cell(spot)))
+		await wait(2.0)
+		check(me.class_id == ("maestro" if free else "digger") and me.next_class == "", "as the class we asked for, not the one picked last time (%s, next '%s')" % [me.class_id, me.next_class])
+		var seen: Array = m.rats.filter(func(r: Rat) -> bool: return r != me and not r.is_bot)
+		check(seen.size() == 1 and seen[0].class_id == "scout", "the watcher's own class change is on our screen (%s)" % (seen[0].class_id if seen.size() == 1 else "nobody"))
+		check(is_instance_valid(s) and s.hud != null and _notices.is_empty(), "no complaints (%s)" % str(_notices))
+		await wait(3.0)
+	Net.close()
+	print("---- net traps: %d failed ----" % _fails)
+	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _run_watch() -> void:
+	## The second player: looks out of the first one's eyes while they change
+	## class, die and leave.
+	var free := OS.get_environment("BW_FREE") == "1"
+	var s := await join_server()
+	check(s != null, "joined to watch")
+	if s == null:
+		get_tree().quit(1)
+		return
+	var m := s.m
+	var me := s.player
+	m.try_change_class(me, "scout")
+	check(await wait_for(func() -> bool: return me.class_id == "scout", 3.0), "a Scout")
+	var them: Array[Rat] = []
+	check(await wait_for(func() -> bool:
+		for r in m.rats:
+			if r != me and not r.is_bot:
+				them.assign([r])
+				return true
+		return false, 60.0), "the other player is here")
+	var friend := them[0]
+	var id := friend.id
+	check(friend.team == me.team, "on our team")
+	s.ctl.follow(id)
+	if s.ctl.spec.mode != "eyes":
+		s.ctl.swap_watch_view()
+	await wait(0.2)
+	check(s.ctl.spec.mode == "eyes" and s.ctl.spec.followed(m) == friend, "looking out of their eyes (%s)" % s.ctl.spec.mode)
+	var near := true
+	var belts := func() -> int:
+		var n := 0
+		if not is_instance_valid(friend):
+			return n
+		for x in range(-6, 7):
+			for y in range(-2, 3):
+				for z in range(-6, 7):
+					n += 1 if m.world.get_cell(Vector3i(friend.position.floor()) + Vector3i(x, y, z)) == Blocks.CONV_XN else 0
+		return n
+	check(await wait_for(func() -> bool:
+		if is_instance_valid(friend):
+			near = near and s.ctl.cam.position.distance_to(friend.position) < 6.0
+		return belts.call() > 0, 30.0), "their belt turns on our screen")
+	check(near, "the camera stays in their head")
+	if free:
+		check(await wait_for(func() -> bool: return m.windup.walkers.size() >= 1, 10.0), "their Wind-up Decoy marches here too")
+	check(await wait_for(func() -> bool: return m.rat_by_id(id) == null or m.rat_by_id(id).is_bot, 30.0), "they left")
+	await wait(1.0)
+	var on := s.ctl.spec.followed(m) if s.ctl.spec.mode != "" else null
+	check(is_instance_valid(s) and s.ctl.cam != null and (on == null or is_instance_valid(on)), "the camera let go cleanly (%s)" % (on.display_name if on != null else "back to our rat"))
+	check(m.rats.has(me) and me.sprite != null, "our own rat is fine")
+	await wait(1.0)
+	if s.ctl.spec.mode == "":
+		check((me.sprite as Node3D) != null, "and ours again to play")
+	await wait(14.0)   # (still here while they join again)
+	Net.close()
+	print("---- net watch: %d failed ----" % _fails)
+	get_tree().quit(1 if _fails > 0 else 0)

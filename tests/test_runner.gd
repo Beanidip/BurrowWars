@@ -43,6 +43,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"leaver_takes_their_class_pick",
 	"wrench_turns_everything", "express_owner_changes",
 	"score_stops_at_the_goal",
 	"menu_windows_match",
@@ -79,6 +80,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"leaver_takes_their_class_pick",
 		"wrench_turns_everything", "moon_every_gizmo_saves_it", "express_owner_changes",
 		"score_stops_at_the_goal",
 		"menu_windows_match",
@@ -22941,4 +22943,19 @@ func test_express_owner_changes() -> void:
 	again.vel = Vector3.ZERO
 	m.step(DT)
 	check(m.scores[1] == 3 and not m.pickups.has(again), "it banks after its owner has left the match")
+	end(m)
+
+
+func test_leaver_takes_their_class_pick() -> void:
+	## A class picked for later goes with the player who picked it: whoever sits
+	## in that seat next (a bot, then a new player) keeps their own.
+	var m := new_match()
+	var r := m.spawn_rat(1, "digger", false)
+	r.position = Vector3(64, 60, 64)
+	check(m.try_change_class(r, "saboteur") == "" and r.next_class == "saboteur", "away from home the pick waits")
+	m.make_bot(r)
+	m.make_player(r, 7, "Next one")
+	m.respawn(r)
+	run(m, 0.2)
+	check(r.class_id == "digger", "the next player in that seat stays a Digger (%s)" % r.class_id)
 	end(m)
