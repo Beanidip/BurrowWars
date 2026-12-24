@@ -166,9 +166,9 @@ func to_save() -> Dictionary:
 
 func from_save(raw: Variant) -> void:
 	## (authority, Match.index_world, after the machines, pads and lines are
-	## back) The arena's gizmos as the saved map left them. A map saved before
-	## they were kept (null) leaves the ones in play as they are.
+	## back) The arena's gizmos as the saved map left them.
 	if not (raw is Dictionary):
+		_keep_or_drop()
 		return
 	recs.clear()
 	anchors.clear()
@@ -203,6 +203,28 @@ func from_save(raw: Variant) -> void:
 			anchors[i] = float((was as Dictionary)[i])
 	_poll = 0.0
 	_check_broken()
+	_refresh()
+
+
+func _keep_or_drop() -> void:
+	## A map saved before the arena's gizmos were kept: this arena, most of
+	## them still standing? Then they go on as they are. If not, it's some
+	## other map, and none of them belong on it.
+	var here := 0
+	var all := 0
+	for r: Dictionary in recs:
+		if r["kind"] == "machine":   # (its record was made anew with the load)
+			var mc: Variant = m.siege.machines.get(r["cell"])
+			r["uid"] = (mc as SiegeSystem.Machine).uid if mc != null and (mc as SiegeSystem.Machine).kind == int(r["block"]) else -1
+		if r["kind"] == "machine" or r["kind"] == "block":
+			all += 1
+			here += int(_intact(r))
+	if here * 2 >= all and all > 0:
+		return
+	recs.clear()
+	anchors.clear()
+	scrambled.clear()
+	styles.clear()
 	_refresh()
 
 

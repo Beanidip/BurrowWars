@@ -248,7 +248,7 @@ static func pivotal(log: ReplayLog) -> Dictionary:
 			var rat := int(c[0]) if not c.is_empty() else -1
 			var team := 0 if now.x - now.y > prev.x - prev.y else 1
 			best_e = {"id": "pivotal", "title": "PIVOTAL MOMENT", "rat": rat, "name": log.name_of(rat) if rat >= 0 else String(Match.TEAM_NAMES[team]),
-				"team": team, "value": roundi(s * 1000.0), "line": _pivot_line(prev, now, at, String(c[1]) if not c.is_empty() else ""),
+				"team": team, "value": roundi(s * 1000.0), "line": _pivot_line(log.shown_scores(prev.x, prev.y), log.shown_scores(now.x, now.y), at, String(c[1]) if not c.is_empty() else ""),
 				"at": at, "t0": maxi(0, at - CLIP_HALF - 1000), "t1": mini(dur, at + CLIP_HALF), "since": at, "swing": s}
 		prev = now
 	return best_e

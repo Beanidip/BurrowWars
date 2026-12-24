@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"old_map_in_an_arena",
 	"odd_map_files_load",
 	"server_shrugs_off_junk",
 	"bell_dings_in_free_build",
@@ -90,6 +91,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"old_map_in_an_arena",
 		"odd_map_files_load",
 		"server_shrugs_off_junk",
 		"bell_dings_in_free_build",
@@ -22613,7 +22615,7 @@ func test_saved_map_versions() -> void:
 	var good := FileAccess.get_file_as_bytes(path)
 	var note := {}
 	var want := save_state(m)
-	var spoiled := {"cut in half": good.slice(0, good.size() / 2), "missing its last bytes": good.slice(0, good.size() - 30), "one byte wrong in the blocks": good.duplicate(),
+	var spoiled := {"cut in half": good.slice(0, good.size() / 2), "missing its last bytes": good.slice(0, good.size() - 30), "missing its checksum": good.slice(0, good.size() - 10), "one byte wrong in the blocks": good.duplicate(),
 		"one byte wrong at the end": good.duplicate(), "empty": PackedByteArray(), "not a map": "Dear diary, today I dug a hole and it was good.".to_utf8_buffer()}
 	spoiled["one byte wrong in the blocks"][200] = int(good[200]) ^ 0xff
 	spoiled["one byte wrong at the end"][good.size() - 40] = int(good[good.size() - 40]) ^ 0xff
@@ -22623,7 +22625,7 @@ func test_saved_map_versions() -> void:
 		w.close()
 		check(not m.load_saved(path), "%s: refused" % how)
 		note[how] = m.world.load_error
-	check(note["one byte wrong in the blocks"] == VoxelWorld.MAP_DAMAGED and note["cut in half"] == VoxelWorld.MAP_DAMAGED and note["missing its last bytes"] == VoxelWorld.MAP_DAMAGED
+	check(note["one byte wrong in the blocks"] == VoxelWorld.MAP_DAMAGED and note["cut in half"] == VoxelWorld.MAP_DAMAGED and note["missing its last bytes"] == VoxelWorld.MAP_DAMAGED and note["missing its checksum"] == VoxelWorld.MAP_DAMAGED
 		and note["one byte wrong at the end"] == VoxelWorld.MAP_DAMAGED and note["empty"] == VoxelWorld.MAP_DAMAGED and note["not a map"] == VoxelWorld.MAP_NOT_ONE, "and it says so plainly (%s)" % str(note))
 	# from a newer version: a later format, and a block this one has never heard of
 	for how: String in ["format", "block"]:
@@ -23008,6 +23010,10 @@ func test_score_stops_at_the_goal() -> void:
 	var log := ReplayLog.new()
 	log.meta = {"mode": "race", "goal": 8, "scores": [10, 4]}
 	check(MainMenu.replay_line(log).contains("Blue 8 - 4 Red"), "and the replay list (%s)" % MainMenu.replay_line(log))
+	var hot := ReplayLog.new()
+	hot.meta = {"mode": "race", "goal": 8, "scores": [10, 7], "winner": 0, "duration_ms": 60000}
+	hot.ev = PackedInt32Array([30000, ReplayLog.K_SCORE, 7, 7, 0, 55000, ReplayLog.K_SCORE, 10, 7, 0])
+	check(String(Highlights.pivotal(hot).get("line", "")).contains("Blue 8 - 7 Red"), "and the PIVOTAL MOMENT (%s)" % str(Highlights.pivotal(hot).get("line")))
 	log.meta = {"mode": "race", "scores": [10, 4]}
 	check(MainMenu.replay_line(log).contains("Blue 10 - 4 Red"), "a replay that doesn't know its goal shows what it has")
 	var st := {"players": 1, "max_players": 32, "mode": "scrap", "score": [330, 120], "goal": 300}
@@ -23398,4 +23404,33 @@ func test_odd_map_files_load() -> void:
 	m.index_world()
 	check(m.siege.machines.size() == 3 and m.tele_in.size() == 1 and m.world.jam.size() == 1 and m.gizmo_owner.size() == 3,
 		"and the good one still loads whole after all that (%d machines, %d pads, %d jam, %d owners)" % [m.siege.machines.size(), m.tele_in.size(), m.world.jam.size(), m.gizmo_owner.size()])
+	end(m)
+
+
+func test_old_map_in_an_arena() -> void:
+	## A map saved before the arenas' own gizmos were kept, quick-loaded inside
+	## an arena's Free Build: its own old save goes on working, any other map
+	## isn't haunted by gizmos that were never on it.
+	var path := "user://test_maps/old_arena.bwmap"
+	var m := new_match({"mode": "free", "arena": "science_lab", "seed": 3})
+	var had := m.mapg.recs.size()
+	var guns := m.mapg.recs.filter(func(r: Dictionary) -> bool: return r["kind"] == "machine").size()
+	var old := m.save_extra()
+	old.erase("mapg")
+	check(had > 0 and m.world.save_to(path, old) and m.load_saved(path), "the arena's own old save loads (%d gizmos)" % had)
+	run(m, 1.0)
+	var ghosts := 0
+	for id: int in m.mapg.anchors:
+		ghosts += int(m.mapg.recs[id]["kind"] == "machine")
+	check(m.mapg.recs.size() == had and ghosts == 0, "its gizmos are still the map's, no ghosts of its %d machines (%d)" % [guns, ghosts])
+	var other := new_match({"mode": "free", "seed": 8})
+	old = other.save_extra()
+	old.erase("mapg")
+	check(other.world.save_to(path, old) and m.load_saved(path), "another map loads there")
+	end(other)
+	var blocks := m.world.data.duplicate()
+	check(m.mapg.recs.is_empty() and m.mapg.anchors.is_empty(), "with none of the arena's gizmos (%d, %d ghosts)" % [m.mapg.recs.size(), m.mapg.anchors.size()])
+	for i in 60:
+		m.mapg.step(1.0)
+	check(m.world.data == blocks, "and none of them grow back on it")
 	end(m)

@@ -1248,6 +1248,8 @@ func load_from(path: String) -> bool:
 	for i in raw.size():
 		if raw[i] >= Blocks.COUNT:
 			return _refuse(path, MAP_TOO_NEW, "unknown block id %d" % raw[i])
+	if int(made) >= 2 and not summed:   # (this format always ends in one)
+		return _refuse(path, MAP_DAMAGED, "no checksum")
 	var masks: Dictionary = (tail as Dictionary).get("micro", {})
 	for key: Variant in masks:
 		var mask: Variant = masks[key]
