@@ -220,6 +220,12 @@ func _keep_or_drop() -> void:
 			all += 1
 			here += int(_intact(r))
 	if here * 2 >= all and all > 0:
+		anchors.clear()   # (broken since that save: whole again now)
+		for r: Dictionary in recs:
+			if r["kind"] == "block" and int(r.get("own", NEUTRAL)) >= 0 and Blocks.tapeable(int(r["block"])) and _intact(r):
+				m.gizmo_team[r["cell"]] = int(r["own"])
+		_check_broken()
+		_refresh()
 		return
 	recs.clear()
 	anchors.clear()
@@ -374,6 +380,9 @@ func _rebuild(r: Dictionary) -> String:
 			var c: Vector3i = r["cell"]
 			var id := int(r["block"])
 			var now := m.world.get_cell(c)
+			if Blocks.is_conveyor(id) and now == Blocks.rotate180(id):
+				m.world.set_block(c, id)   # (its lever was pulled while the Setup wall stood in its place)
+				now = id
 			if now != Blocks.AIR and now != id:
 				return "Something is in the way"
 			if (Blocks.is_strip(id) or id == Blocks.HIGHWAY) and Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] == 0:

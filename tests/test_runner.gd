@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"tutorial_dropped_cheese_banks", "wrecked_sentry_left_alone", "machines_in_free_build_online", "bots_spare_pastes_and_patches", "rush_waits_for_play",
 	"remapped_triggers_work", "pad_works_with_key_prompts", "results_buttons_after_a_remap", "replay_keeps_the_keys", "prompts_name_your_buttons",
 	"no_cheese_through_the_printer", "rush_counts_every_cheese", "first_pin_earns_nothing", "turned_gizmo_keeps_its_place_in_line", "home_from_the_catapult",
 	"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
@@ -94,6 +95,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"tutorial_dropped_cheese_banks", "wrecked_sentry_left_alone", "machines_in_free_build_online", "bots_spare_pastes_and_patches", "rush_waits_for_play", "lever_during_setup",
 		"remapped_triggers_work", "pad_works_with_key_prompts", "results_buttons_after_a_remap", "replay_keeps_the_keys", "prompts_name_your_buttons",
 		"no_cheese_through_the_printer", "rush_counts_every_cheese", "map_gizmos_dont_turn", "first_pin_earns_nothing", "turned_gizmo_keeps_its_place_in_line", "home_from_the_catapult",
 		"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
@@ -23428,6 +23430,7 @@ func test_old_map_in_an_arena() -> void:
 	var ghosts := 0
 	for id: int in m.mapg.anchors:
 		ghosts += int(m.mapg.recs[id]["kind"] == "machine")
+	check(m.mapg.anchors.is_empty(), "nothing of it reads as broken (%d)" % m.mapg.anchors.size())
 	check(m.mapg.recs.size() == had and ghosts == 0, "its gizmos are still the map's, no ghosts of its %d machines (%d)" % [guns, ghosts])
 	var other := new_match({"mode": "free", "seed": 8})
 	old = other.save_extra()
@@ -23565,6 +23568,12 @@ func test_online_abilities_dont_tug() -> void:
 	check(absf(full - mine.stamina - cost) < 0.01, "their own bar pays for it (%.0f)" % mine.stamina)
 	nc.on_private(ns._private(r))
 	check(absf(full - mine.stamina - cost) < 0.01, "once")
+	mine.stamina = full
+	r.take_seat_as("builder")
+	r.ability_cd = [2.0, 2.0]   # (as Match._switch_class does)
+	mine.ability_cd = [0.0, 0.0]
+	nc.on_private(ns._private(r))
+	check(mine.class_id == "builder" and mine.stamina == full, "a class change costs nothing (%.0f)" % mine.stamina)
 	remove_child(nc)
 	nc.free()
 	ns.free()
@@ -23624,6 +23633,8 @@ func test_rush_counts_every_cheese() -> void:
 	var m := new_match({"mutators": ["cheese_rush"], "goal": 90})
 	flat_arena(m, ARENA)
 	var r := arena_rat(m, 0, "builder")
+	var said: Array[String] = []
+	m.toast.connect(func(t: String, _team: int) -> void: said.append(t))
 	for rush: int in [0, 1]:
 		if rush == 1:
 			m.time = Config.RUSH_AT[0]
@@ -23636,6 +23647,7 @@ func test_rush_counts_every_cheese() -> void:
 			CheeseExpress.bank(m, p, 0)
 			m.pickups.erase(p)
 			var one := MoonCheese.points(kind) if MoonCheese.is_moon(kind) else 1
+			check(not MoonCheese.is_moon(kind) or said[-1].contains("+%d PTS" % (one * (rush + 1))), "and the note says so (%s)" % str(said))
 			check(m.scores[0] - had == one * (rush + 1), "%s %s: +%d" % ["in a rush," if rush == 1 else "before,", kind, m.scores[0] - had])
 	end(m)
 
@@ -23722,16 +23734,17 @@ func test_remapped_triggers_work() -> void:
 		e.axis = axis as JoyAxis
 		e.axis_value = how
 		Input.parse_input_event(e)
-		Input.flush_buffered_events()
-		ctl._pad_triggers()
+		Input.flush_buffered_events()   # (Inputs sends the pull on as a press...)
+		Input.flush_buffered_events()   # (...which arrives here)
 	Inputs.reset_pad()
 	Inputs.pad_device = 0
 	Inputs.rebind_pad("jump", ["a", JOY_AXIS_TRIGGER_RIGHT, 1])   # (dig swaps to A)
 	pull.call(JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	check(r.jump_pressed, "Jump on RT: a pull jumps")
 	r.jump_pressed = false
-	pull.call(JOY_AXIS_TRIGGER_RIGHT, 0.9)
-	check(not r.jump_pressed, "once, however long it's held")
+	for how: float in [0.7, 0.9, 0.6, 1.0]:
+		pull.call(JOY_AXIS_TRIGGER_RIGHT, how)
+	check(not r.jump_pressed, "once, however much it moves while it's held")
 	pull.call(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 	Inputs.rebind_pad("dash", ["a", JOY_AXIS_TRIGGER_LEFT, 1])   # (place swaps to B)
 	pull.call(JOY_AXIS_TRIGGER_LEFT, 1.0)
@@ -23862,4 +23875,146 @@ func test_prompts_name_your_buttons() -> void:
 	Inputs.set_controller_prompts(false)
 	Inputs.release_prompts()
 	ctl.free()
+	end(m)
+
+
+func test_tutorial_dropped_cheese_banks() -> void:
+	## Learn to Play, "carry it home": a cheese dropped on the way that the
+	## belt then takes home counts. It used to send you looking for one that
+	## was already in the vault.
+	var keep_step := int(Config.get_value("tutorial_step"))
+	Config.set_value("tutorial_step", 0)
+	var m := new_match({"goal": 2, "seed": 4242, "moon_cheese": false})
+	var me := m.spawn_rat(0, "digger", false)
+	m.spawn_rat(1, "scout", true)
+	run(m, 0.3)
+	var guide := TutorialGuide.new()
+	guide.m = m
+	guide.rat = me
+	add_child(guide)
+	guide._begin(TutorialGuide.STEPS.find("home"))
+	guide.poll()
+	check(TutorialGuide.STEPS[guide.step] == "cheese", "dropped it: back for it")
+	m.scores[0] = 1
+	guide.poll()
+	guide.poll()
+	check(guide.step > TutorialGuide.STEPS.find("home"), "it rolled home by itself: on to the next step (%s)" % TutorialGuide.STEPS[guide.step])
+	guide.free()
+	Config.set_value("tutorial_step", keep_step)
+	end(m)
+
+
+func test_wrecked_sentry_left_alone() -> void:
+	## A sentry at 0 stands there wrecked: a Shredder looks for something else
+	## to chew, and nothing goes on announcing it.
+	var m := mm_match({"mm_day_len": 900.0})
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "builder")
+	var mm := m.menagerie
+	var c := ARENA + Vector3i(3, 0, 0)
+	m.world.set_block(c, Blocks.SENTRY_SCRAP)
+	var s: MenagerieSystem.Sentry = mm.sentries[c]
+	m._mark_placed(r, c)
+	var a := mm.spawn("shredder", ARENA)
+	a.position = Vector3(ARENA) + Vector3(1.5, 0, 0.5)
+	a.prey_at = -99.0
+	check(mm._built_near(a) != null, "a working one draws it")
+	s.hp = 0.0
+	a.prey_at = -99.0
+	check(mm._built_near(a) == null, "a wrecked one doesn't")
+	var said := []
+	m.toast.connect(func(t: String, _team: int) -> void: said.append(t))
+	a.attack_cd = 0.0
+	mm._hit_sentry(a, s)
+	check(said.is_empty(), "and isn't wrecked again (%s)" % str(said))
+	end(m)
+
+
+func test_machines_in_free_build_online() -> void:
+	## Free Build's machines: a joined player's dash shakes Clampers off, the
+	## Magnet tugs machines, and Clear Machines clears the clipped ones too.
+	var m := new_match({"mode": "free"})
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "maestro")
+	var mm := m.menagerie
+	var h := mm.spawn("hound", ARENA)
+	check(mm.live() and not mm.on, "machines are out in Free Build")
+	r.mites = 2
+	mm.on_motion(r, "dash")
+	check(r.mites == 0, "a joined player's dash shakes them off")
+	h.position = Vector3(ARENA) + Vector3(4.5, 0, 0.5)
+	h.vel = Vector3.ZERO
+	r.gear = "magnet"
+	r.magnet_t = 0.5
+	r.magnet_fired = true
+	m._magnet(r, DT)
+	check(h.vel.x < -3.0, "the Magnet tugs a machine (%.1f)" % h.vel.x)
+	r.mites = 2
+	mm.clear_machines()
+	check(r.mites == 0, "Clear Machines takes the clipped ones too")
+	end(m)
+
+
+func test_bots_spare_pastes_and_patches() -> void:
+	## A pasted wall, a Builder's patch and a wall chiselled out of nothing are
+	## a teammate's work like any other: their bots leave it alone.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "builder")
+	r.mats["stone"] = 50
+	r.mats["dirt"] = 50
+	run(m, 0.2)
+	var bp := Blueprint.new()
+	bp.size = Vector3i.ONE
+	bp.cells = [{"o": Vector3i.ZERO, "id": Blocks.STONE, "mask": null}]
+	var at := ARENA + Vector3i(3, 0, 0)
+	check(m.try_paste(r, bp, at) == "" and m.bot_spares(at, 0), "a paste")
+	var aim := {"cell": ARENA + Vector3i(2, -1, 3), "normal": Vector3i.UP}
+	check(m._ab_patch(r, aim) == "" and m.bot_spares(ARENA + Vector3i(2, 0, 3), 0), "a patch")
+	var c := ARENA + Vector3i(2, 0, -2)
+	r.chisel_cd = 0.0
+	r.equipped = "chisel"
+	var why := m.try_chisel_add(r, c, Vector3i(3, 0, 3), "dirt")
+	check(why == "" and m.bot_spares(c, 0), "a chiselled one (%s)" % why)
+	end(m)
+
+
+func test_rush_waits_for_play() -> void:
+	## Cheese Rush goes by the time played: the Setup Phase doesn't count, and
+	## a rush that is long past when the rule is switched on isn't made up for.
+	var m := new_match({"rulez": {"setup_phase": 300, "cheese_rush": true}, "goal": 50})
+	m.time = 300.0
+	m.setup_phase.finish()
+	run(m, 0.1)
+	check(not m.extras.rush_on(), "no rush the moment the wall drops")
+	m.time = 300.0 + Config.RUSH_AT[0]
+	run(m, 0.1)
+	check(m.extras.rush_on() and m.extras.rushes == 1, "the first one comes on time")
+	end(m)
+	var late := new_match({"mutators": ["cheese_rush"], "goal": 50})
+	late.time = Config.RUSH_AT[1] + Config.RUSH_TIME + 30.0
+	run(late, 0.1)
+	check(not late.extras.rush_on(), "both long past: none")
+	end(late)
+
+
+func test_lever_during_setup() -> void:
+	## A lever pulled while the Setup wall stands in its belt: once the wall
+	## is down the whole loop runs the same way.
+	var m := new_match({"mode": "race", "arena": "mailroom", "seed": 3, "rulez": {"setup_phase": 30}})
+	var r := m.spawn_rat(0, "digger", false)
+	var lever: Dictionary = {}
+	for rec: Dictionary in m.mapg.recs:
+		if rec["kind"] == "lever" and rec["what"] == "belt" and String(rec["group"]).begins_with("*"):
+			lever = rec
+	if lever.is_empty():
+		check(false, "the Mailroom has a shared belt lever")
+		end(m)
+		return
+	m.mapg._pull(lever, r)
+	m.setup_phase.finish()
+	for i in 80:
+		m.mapg.step(1.0)
+	var odd := m.mapg.recs.filter(func(rec: Dictionary) -> bool: return String(rec.get("group", "")) == String(lever["group"]) and rec["kind"] == "block" and not m.mapg._intact(rec))
+	check(odd.is_empty(), "no belt runs against the rest (%d)" % odd.size())
 	end(m)

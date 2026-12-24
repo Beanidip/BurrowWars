@@ -170,7 +170,7 @@ static func is_trigger(spec: Array) -> bool:
 
 static func trigger_press(axis: int, down: bool) -> InputEventJoypadButton:
 	## A trigger pulled (or let go) as one button press, for whatever action
-	## Remap all put on it (PlayerController._pad_triggers).
+	## is on it.
 	var e := InputEventJoypadButton.new()
 	e.button_index = (TRIGGER_BUTTON + axis) as JoyButton
 	e.pressed = down
@@ -254,12 +254,44 @@ static func _pad_event(spec: Array) -> InputEvent:
 	return a
 
 
+var _pulled := {}              # [device, trigger axis] -> true while it's pulled
+
+func _pull(event: InputEventJoypadMotion) -> void:
+	## A trigger pulled past halfway, or let go: sent on as one button press,
+	## so whatever action is on it is pressed once, like on any button. (The
+	## motion itself arrives many times a pull: nothing acts on it.)
+	if not is_trigger_motion(event):
+		return
+	var key := [event.device, event.axis]
+	var down := event.axis_value > 0.5
+	if down == _pulled.has(key):
+		return
+	if down:
+		_pulled[key] = true
+	else:
+		_pulled.erase(key)
+	var e := trigger_press(event.axis, down)
+	e.device = event.device
+	Input.parse_input_event(e)
+
+
+static func is_trigger_motion(event: InputEvent) -> bool:
+	return event is InputEventJoypadMotion and ((event as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_LEFT or (event as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_RIGHT)
+
+
+static func is_pull(event: InputEvent) -> bool:
+	## The press _pull sends (Remap all listens to the trigger itself).
+	return event is InputEventJoypadButton and (event as InputEventJoypadButton).button_index >= TRIGGER_BUTTON
+
+
 func _input(event: InputEvent) -> void:
 	## Live device detection: whatever was touched last decides the prompts -
 	## a controller button or a stick pushed past PAD_DEVICE_DEADZONE swaps
 	## every prompt to that controller's buttons (Xbox / Steam Deck or
 	## PlayStation, by its name), a key or a mouse button swaps them back.
 	var pad := -1
+	if event is InputEventJoypadMotion:
+		_pull(event as InputEventJoypadMotion)
 	if event is InputEventJoypadButton and event.is_pressed():
 		pad_device = event.device
 		pad = 1

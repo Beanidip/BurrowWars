@@ -601,6 +601,9 @@ func _process(_delta: float) -> void:
 
 
 func _seq_input(event: InputEvent) -> void:
+	if Inputs.is_pull(event):
+		get_viewport().set_input_as_handled()   # (the trigger's own motion maps it, below)
+		return
 	if _seq_pad:
 		if event is InputEventJoypadButton:
 			get_viewport().set_input_as_handled()

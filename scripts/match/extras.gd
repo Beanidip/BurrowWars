@@ -89,7 +89,9 @@ func step(dt: float) -> void:
 			if rush_t <= 0.0:
 				m.fx.emit("rush_end", Vector3.ZERO, null)
 				m.toast.emit("The Cheese Rush is over.", -1)
-		elif rushes < Config.RUSH_AT.size() and m.time >= Config.RUSH_AT[rushes]:
+		while rushes < Config.RUSH_AT.size() and m.play_time() > Config.RUSH_AT[rushes] + Config.RUSH_TIME and rush_t <= 0.0:
+			rushes += 1   # (long past: the rule was switched on since)
+		if rush_t <= 0.0 and rushes < Config.RUSH_AT.size() and m.play_time() >= Config.RUSH_AT[rushes]:
 			rushes += 1
 			rush_t = Config.RUSH_TIME
 			m.fx.emit("rush", Vector3.ZERO, null)

@@ -935,9 +935,10 @@ func _dawn() -> void:
 	queue.clear()
 	wave_left = 0
 	raid_phase = ""
-	if nests.size() < Config.MM_SPAWNERS_MAX:
+	var more := nests.size() < Config.MM_SPAWNERS_MAX
+	if more:
 		_new_nest()
-	m.toast.emit("DAY %d: the machines wind down at sunrise. A new nest has appeared." % day, -1)
+	m.toast.emit("DAY %d: the machines wind down at sunrise.%s" % [day, " A new nest has appeared." if more else ""], -1)
 
 
 func _check_end() -> void:
@@ -1176,6 +1177,8 @@ func clear_machines() -> int:
 			_remove(a, false)
 			n += 1
 	tethers.clear()
+	for r in m.rats:
+		r.mites = 0
 	return n
 
 
@@ -1809,7 +1812,7 @@ func _built_near(a: Automaton) -> Variant:
 	var bd := Config.MM_SHRED_SEEK
 	for st: Sentry in sentries.values():
 		var d := Vector3(st.cell).distance_to(a.position)
-		if d < bd:
+		if d < bd and st.hp > 0.0:
 			bd = d
 			a.prey_goal = Vector3(st.cell) + Vector3(0.5, 0, 0.5)
 	var n := 0
@@ -1818,7 +1821,7 @@ func _built_near(a: Automaton) -> Variant:
 		if n > 4000:
 			break
 		var d := Vector3(c).distance_to(a.position)
-		if d < bd and m.world.get_cell(c) != Blocks.AIR:
+		if d < bd and m.world.get_cell(c) != Blocks.AIR and not (sentries.has(c) and (sentries[c] as Sentry).hp <= 0.0):   # (a wrecked sentry stands there until it's fixed)
 			bd = d
 			a.prey_goal = Vector3(c) + Vector3(0.5, 0, 0.5)
 	return a.prey_goal
@@ -2162,7 +2165,7 @@ func shake_mites(r: Rat) -> void:
 
 func on_motion(r: Rat, kind: String) -> void:
 	## A player's game reported a dash or a double jump (the server doesn't move their rat itself).
-	if on and (kind == "dash" or kind == "double_jump"):
+	if live() and (kind == "dash" or kind == "double_jump"):
 		r.mm_evade = Config.MM_EVADE
 		if r.mites > 0:
 			shake_mites(r)
@@ -2699,7 +2702,7 @@ func _fire_staples(s: Sentry, st: Dictionary, muzzle: Vector3) -> void:
 
 
 func _hit_sentry(a: Automaton, s: Sentry, mult := 1.0) -> void:
-	if a.attack_cd > 0.0:
+	if a.attack_cd > 0.0 or s.hp <= 0.0:
 		return
 	a.attack_cd = maxf(Config.MM_ATTACK_CD, float(a.def["cd"]))
 	var dmg := float(a.def["dmg"]) * mult * (2.5 if a.kind == "staplejaw" else 1.0)

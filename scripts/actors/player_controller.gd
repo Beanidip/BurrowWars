@@ -297,7 +297,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if ui_open or m.over:
 		return
 	if event is InputEventJoypadMotion:
-		return   # sticks are read every frame, triggers by their press (see _pad_triggers)
+		return   # sticks are read every frame, a trigger's pull comes as one press (Inputs._pull)
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and comms.wheel != "":
 		comms.mouse((event as InputEventMouseMotion).relative)   # a wheel is open: the mouse picks a slice
 		return
@@ -1650,7 +1650,6 @@ func _physics_body(delta: float) -> void:
 		rat.sprint_held = false
 		pad_sprint = false
 		return
-	_pad_triggers()
 	_dig_buf = maxf(0.0, _dig_buf - delta)
 	var firing := (Input.is_action_pressed("dig") or _dig_buf > 0.0) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if rat.operating != -1:
@@ -1709,40 +1708,6 @@ func _physics_body(delta: float) -> void:
 		_swing()
 	elif tool == Tool.CHISEL and rat.chisel_cd <= 0.0 and not aim.is_empty():
 		_say(m.try_chisel_remove(rat, aim["cell"], aim["micro"]))
-
-
-var _lt_down := false
-var _rt_down := false
-
-
-func _pad_triggers() -> void:
-	## A trigger pull acts once, like a mouse click (holding RT keeps digging,
-	## through the "dig" action like a held mouse button).
-	var lt := Input.get_joy_axis(Inputs.pad_device, JOY_AXIS_TRIGGER_LEFT) > 0.5
-	var rt := Input.get_joy_axis(Inputs.pad_device, JOY_AXIS_TRIGGER_RIGHT) > 0.5
-	if lt != _lt_down:
-		_trigger(JOY_AXIS_TRIGGER_LEFT, lt)
-	if rt != _rt_down:
-		_trigger(JOY_AXIS_TRIGGER_RIGHT, rt)
-	_lt_down = lt
-	_rt_down = rt
-
-
-func _trigger(axis: int, down: bool) -> void:
-	var spec := ["a", axis, 1]
-	var held := rat.operating != -1 or rat.in_barrel != -1 or rat.printing > 0.0
-	if Inputs.pad_spec("place") == spec:
-		if held:
-			return
-		if down:
-			_secondary()
-		else:
-			_secondary_release()
-	elif Inputs.pad_spec("dig") == spec:
-		if down and not held:
-			_primary_press()
-	else:   # (Remap all put something else on it)
-		_unhandled_input(Inputs.trigger_press(axis, down))
 
 
 func _stick_look(delta: float) -> void:

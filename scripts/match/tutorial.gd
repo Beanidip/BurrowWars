@@ -345,7 +345,7 @@ func poll() -> void:
 		"bonk":
 			ok = _bonked
 		"cheese":
-			ok = rat.carried > 0
+			ok = rat.carried > 0 or m.scores[rat.team] >= 1   # (dropped by the belt or tossed in: it got home without them)
 			if ok:
 				_dropped = null
 		"home":

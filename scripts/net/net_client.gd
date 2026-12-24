@@ -413,8 +413,9 @@ func on_private(p: Dictionary) -> void:
 	var acd: Array = p.get("acd", r.ability_cd)
 	if _paid_kick == _kick and not m.free_mode:   # (a correction since the last one brought the stamina with it)
 		for i in mini(acd.size(), (r.cls["abilities"] as Array).size()):
-			if float(acd[i]) > float(r.ability_cd[i]) + 0.5:   # (just used, and it worked: pay for it here too)
-				r.stamina = maxf(0.0, r.stamina - float(r.cls["abilities"][i][3]))
+			var ab: Array = r.cls["abilities"][i]
+			if float(r.ability_cd[i]) < 0.5 and float(acd[i]) > float(ab[2]) - 0.3:   # (just used, and it worked: pay for it here too. A class change's wait is shorter than any ability's)
+				r.stamina = maxf(0.0, r.stamina - float(ab[3]))
 	_paid_kick = _kick
 	r.ability_cd = [float(acd[0]), float(acd[1])]
 	r.class_cd = float(p.get("ccd", r.class_cd))

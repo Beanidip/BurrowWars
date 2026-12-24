@@ -2226,8 +2226,8 @@ func _age_toasts(dt: float) -> void:
 # ---------------------------------------------------------------- dialogs
 
 func _unhandled_input(event: InputEvent) -> void:
-	if m.over:
-		return
+	if m.over or Inputs.is_trigger_motion(event):
+		return   # (a trigger's pull comes as one press: Inputs._pull)
 	if event.is_action_pressed("pause"):
 		if _dialog != null:
 			close_dialog()

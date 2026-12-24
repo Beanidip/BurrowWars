@@ -2902,6 +2902,8 @@ func try_chisel_add(rat: Rat, cell: Vector3i, mv: Vector3i, mat: String, color :
 		return "No %s left to chisel with" % use_mat
 	rat.chisel_cd = 1.0 / Config.CHISEL_RATE
 	world.set_micro(cell, mv, true, block, value)
+	if id == Blocks.AIR:
+		_mark_placed(rat, cell)   # (the first of a new block)
 	rat.play_action("build", 0.2)
 	fx.emit("chip", mn, block)
 	return ""
@@ -2968,6 +2970,7 @@ func try_paste(rat: Rat, bp: Blueprint, origin: Vector3i) -> String:
 			world.set_block(c, int(e["id"]))
 		else:
 			world.set_mask(c, int(e["id"]), e["mask"])
+		_mark_placed(rat, c)
 	rat.play_action("build", 0.4)
 	fx.emit("place", Vector3(origin), int(bp.cells[0]["id"]))
 	return ""
@@ -4172,7 +4175,7 @@ func _magnet(r: Rat, _dt: float) -> void:
 		if p.kind == "cheese":
 			p.yank = true   # (it is coming to you: no Relay Boost)
 			p.relay_to = r.id
-	if r.magnet_fired and menagerie.on:
+	if r.magnet_fired and menagerie.live():
 		for a in menagerie.autos:
 			if a.held_by >= 0:
 				continue
@@ -4554,6 +4557,7 @@ func _ab_patch(rat: Rat, aim: Dictionary) -> String:
 				off = Vector3i(a, 0, b)
 			if can_place_at(rat, c + off, Blocks.STONE) == "":
 				world.set_block(c + off, Blocks.STONE)   # (stone: a Builder's patch holds)
+				_mark_placed(rat, c + off)
 				placed += 1
 	if placed == 0:
 		return "Nothing to patch there"
