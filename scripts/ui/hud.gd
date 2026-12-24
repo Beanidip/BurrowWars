@@ -1256,6 +1256,8 @@ func hand_text() -> String:
 func _on_tool_config() -> void:
 	## C: the open tool's settings - the blueprint's turns for the
 	## pantograph, otherwise the paint colours.
+	if m.bot_holds.has("local"):
+		return   # (still loading)
 	if ctl.tool == PlayerController.Tool.PANTOGRAPH:
 		open_dialog("blueprint")
 	else:
@@ -1733,7 +1735,7 @@ func _process_body(_delta: float) -> void:
 		tt = ctl.tool_text
 	elif not ctl.aim.is_empty() and _dialog == null:
 		var id := int(ctl.aim["id"])
-		var hits := int(Blocks.HITS[id])
+		var hits := m.hits_for(rat, ctl.aim["cell"], id)
 		var extra := ""
 		if id == Blocks.TNT:
 			extra = "  -  hit to light the fuse"

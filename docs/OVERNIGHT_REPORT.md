@@ -41,6 +41,8 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] bots: stared at cheese they may not dig; built towers beside a player standing still; dug home instead of taking the stairs; hammered unbreakable gizmos; gave up half-dug blocks
   - [x] menus: Esc while loading froze the loading for good; "Close [C]" didn't; the CLASS tab went stale online; the playground's tabs talked about Free Build; "Back at base" while knocked out; one refusal stuck to every item
   - [x] your rat on screen: a shadow left in mid-air; the Wrench stayed in hand under the gloves; no ghost under water; the camera jolted at shake 0%; belts sounded like the floor below
+  - [x] menus and rounds: a joined player's mouse was dead at every new round; setup forgot the seed, port and lobby tick; magenta rats in the menu; sped-up title song; replays on the wrong map
+  - [x] rules: Fragile World skipped traps; low Starting Scrap ignored in the Menagerie; a long Setup Phase ate its first day; Cheese Rush in Capture; a loose wheel went to whoever joined first
 - [ ] Final full gate
 
 ## Gates
@@ -59,6 +61,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | 93b2cc1 | fast | pass, 289 s |
 | c37121b | fast | pass, 218 s |
 | fe7c807 | fast | pass, 218 s |
+| 07eee94 | fast | pass |
 | 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
 
 ## Numbers

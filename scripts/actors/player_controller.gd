@@ -1251,7 +1251,7 @@ func _machine_ahead(reach: float) -> bool:
 	var fwd := forward()
 	for a in m.menagerie.autos:
 		var to := a.center() - rat.eye()
-		if to.length() - a.body_r < reach and to.normalized().dot(fwd) > 0.45:
+		if to.length() - a.body_r < reach and to.normalized().dot(fwd) > 0.45 and m.in_view(rat, a):
 			return true
 	return false
 

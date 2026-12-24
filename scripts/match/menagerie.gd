@@ -479,8 +479,6 @@ func kit(rat: Rat) -> void:
 	rat.gadgets["wrench"] = 1
 	rat.equipped = "pumpgun"
 	rat.mm_hits = 0
-	if not m.settings.has("start_scrap") and rat.scrap < Config.MM_START_SCRAP:
-		rat.scrap = Config.MM_START_SCRAP   # (the setup page's starting scrap, when chosen, is set in Match.spawn_rat)
 	rat.mats["dirt"] = maxi(int(rat.mats.get("dirt", 0)), Config.MM_START_DIRT)
 	rat.mats["stone"] = maxi(int(rat.mats.get("stone", 0)), Config.MM_START_STONE)
 
@@ -524,7 +522,8 @@ func step(dt: float) -> void:
 		if nav == null:
 			_begin_fields()
 	else:
-		phase_t -= dt
+		if not m.setup_phase.active:   # (the first day waits for the Setup wall)
+			phase_t -= dt
 		if phase_t <= 0.0:
 			if night:
 				_dawn()
@@ -2859,7 +2858,8 @@ func glide(dt: float) -> void:
 	## Between snapshots, players' games slide the automatons along.
 	if not live():
 		return
-	phase_t = maxf(0.0, phase_t - dt)
+	if not m.setup_phase.active:
+		phase_t = maxf(0.0, phase_t - dt)
 	for a in autos:
 		a.pinned = maxf(0.0, a.pinned - dt)
 		a.position += Vector3(a.vel.x, 0, a.vel.z) * dt

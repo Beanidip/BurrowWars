@@ -338,7 +338,11 @@ static func _night_look(e: Environment, sun: DirectionalLight3D, sky_mat: Shader
 	sun.light_energy = 0.46
 
 
+static var current: GameSession   # the session in play (a new online round starts before the last one has gone)
+
+
 func _ready() -> void:
+	current = self
 	_built_at = Time.get_ticks_msec()
 	var magenta := String(settings.get("mode", "")) == "menagerie"
 	if magenta != RatSprite.colony_magenta:   # (team colours are baked into cached sheets)
@@ -694,7 +698,7 @@ func _process_body(delta: float) -> void:
 		loading.progress = 0.3 + 0.7 * m.world.prebuild_progress
 		loading.stage = "Syncing..." if net is NetClient else "Folding the Paper..."
 		_make_sheets(12)
-	if m != null and not m.over:
+	if m != null and not m.over and not is_queued_for_deletion():   # (leaving: the title song keeps its own pace)
 		Sfx.hurry(m.match_point())   # (the music keeps its pace through the results)
 	_tag_t -= delta
 	if _tag_t > 0.0 or player == null or ctl == null or ctl.cam == null:
@@ -795,6 +799,9 @@ func _keep_record() -> void:
 
 func _exit_tree() -> void:
 	_keep_record()
+	if current != self:
+		return   # (the next round is up already: its mouse, pause and speed are its own)
+	current = null
 	get_tree().paused = false
 	Engine.time_scale = 1.0   # (the admin panel's slow motion ends with the match)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

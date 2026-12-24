@@ -246,23 +246,31 @@ func _touches(w: Wheel) -> void:
 	## its own team snaps a loose one straight home.
 	if w.state == CARRIED:
 		return
+	var best: Rat = null
+	var best_d := Config.CTC_GRAB_RADIUS
 	for r in m.rats:
 		if r.stun > 0.0 or r.knock > 0.0 or r.held_by >= 0 or r.in_barrel >= 0:
 			continue
 		if w.lock_id == r.id and w.lock_t > 0.0:
 			continue
-		if r.center().distance_to(w.pos) > Config.CTC_GRAB_RADIUS:
+		var d := r.center().distance_to(w.pos)
+		if d > best_d or (d == best_d and best != null):
 			continue
 		if r.team == w.team:
-			if w.state == LOOSE:
-				m.tally(r, "returns")
-				_return_home(w, r)
-				return
+			if w.state != LOOSE:
+				continue
+		elif m.setup_phase.active or wheel_of(r) != null or r.holding >= 0:
 			continue
-		if m.setup_phase.active or wheel_of(r) != null or r.holding >= 0:
-			continue
-		grab(w, r)
+		best = r
+		best_d = d
+	# (the nearest of them, not whoever joined first)
+	if best == null:
 		return
+	if best.team == w.team:
+		m.tally(best, "returns")
+		_return_home(w, best)
+	else:
+		grab(w, best)
 
 
 func grab(w: Wheel, r: Rat) -> void:

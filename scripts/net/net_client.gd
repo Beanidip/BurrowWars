@@ -371,7 +371,10 @@ func _note_damage(kind: String, at: Vector3, data: Variant) -> void:
 	## A block's hits so far, for "2 / 4 hits": told by the effects.
 	var c := Vector3i(at.floor())
 	if kind == "hit" and data is Dictionary and m.world.get_cell(c) == int(data.get("id", -1)):
-		m.world.damage[c] = roundi(float(data.get("ratio", 0.0)) * m.hits_for(me(), c, int(data["id"])))
+		var hits := m.hits_for(me(), c, int(data["id"]))
+		m.world.damage[c] = clampi(roundi(float(data.get("ratio", 0.0)) * hits), 0, maxi(0, hits - 1))
+	elif kind == "tape_apply":
+		m.world.damage.erase(c)
 	elif kind == "whiteout":
 		for dy in range(-1, 2):
 			for dz in range(-1, 2):

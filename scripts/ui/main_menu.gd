@@ -56,6 +56,8 @@ var _mm_days := Config.MM_DAYS      # Mechanical Menagerie: nights to survive (0
 var _mm_diff := 1                   # 0 easy, 1 normal, 2 hard
 var _mm_map := "cavern"            # the Menagerie's map: "cavern" (The Cavern Fields) or "island"
 var _seed_edit: LineEdit
+var _seed_text := ""               # what was typed there, and the port: kept while the page is rebuilt
+var _port_text := str(Net.DEFAULT_PORT)
 var _blurb: Label
 var _kit_row: VBoxContainer   # the picked class's starting kit under its blurb (Icons.kit_strip)
 var _class_buttons: Dictionary = {}
@@ -76,6 +78,7 @@ var _free_hosting := false
 var _lobby_check: CheckBox
 var _steam_check: CheckBox          # host setup, Steam builds: host for Steam friends (off: by address)
 var _status: Label
+var _replay_note: Label             # Ant Farm Replays: why one won't open
 var _back := Callable()   # where B / Esc goes from this page (nowhere on the home page)
 
 ## Public servers are listed in servers.json (ServerList.list_url(): the game's
@@ -98,6 +101,9 @@ var board: PanelContainer   # the kraft pinboard every page sits on
 
 
 func _ready() -> void:
+	if RatSprite.colony_magenta:   # (back from the Menagerie: blue and red again)
+		RatSprite.colony_magenta = false
+		RatSprite.clear_caches()
 	theme = UiKit.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_team = int(Config.get_value("last_team"))
@@ -469,14 +475,17 @@ func _setup_page() -> void:
 	go.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if _hosting:
 		_port_edit = LineEdit.new()
-		_port_edit.text = str(Net.DEFAULT_PORT)
+		_port_edit.text = _port_text
+		_port_edit.text_changed.connect(func(t: String) -> void: _port_text = t)
 		_port_edit.custom_minimum_size = Vector2(120, 34)
 		# port and lobby share one row, so the hosting page fits a 720p screen
 		_lobby_check = CheckBox.new()
 		_lobby_check.text = "Playground lobby first (%s starts the match)" % Inputs.key_name("start_match")
 		_lobby_check.tooltip_text = "Friends join in the playground lobby, and the match starts when you press %s" % Inputs.key_name("start_match")
 		_lobby_check.button_pressed = bool(Config.get_value("host_lobby"))
-		_lobby_check.toggled.connect(func(on: bool) -> void: go.text = "Open lobby" if on else "Open server & play")
+		_lobby_check.toggled.connect(func(on: bool) -> void:
+			Config.set_value("host_lobby", on)
+			go.text = "Open lobby" if on else "Open server & play")
 		var host_row := HBoxContainer.new()
 		host_row.add_theme_constant_override("separation", 14)
 		host_row.add_child(_lobby_check)
@@ -496,6 +505,7 @@ func _setup_page() -> void:
 				for part in port_parts:
 					part.visible = not steam
 			_steam_check.toggled.connect(show_port)
+			_steam_check.toggled.connect(func(on: bool) -> void: Config.set_value("host_steam", on))
 			show_port.call(_steam_check.button_pressed)
 			host_row.add_child(_steam_check)
 			host_row.move_child(_steam_check, 1)
@@ -734,11 +744,15 @@ func _map_row(menagerie := false, with_seed := false, free := false) -> Control:
 	if with_seed:
 		_seed_edit = LineEdit.new()
 		_seed_edit.placeholder_text = "random"
+		_seed_edit.text = _seed_text
+		_seed_edit.text_changed.connect(func(t: String) -> void: _seed_text = t)
 		_seed_edit.custom_minimum_size = Vector2(130, 36)
 		_seed_edit.tooltip_text = "The map seed: the same seed builds the same map (and shuffles an arena the same way)"
 		var seed_l := Icons.with_icon("dice", UiKit.label("Seed"), 26)
 		seed_l.tooltip_text = _seed_edit.tooltip_text
-		var roll := UiKit.button("", func() -> void: _seed_edit.text = str(randi_range(1, 999999)), Vector2(44, 36))   # (just the dice: the row is full)
+		var roll := UiKit.button("", func() -> void:
+			_seed_text = str(randi_range(1, 999999))
+			_seed_edit.text = _seed_text, Vector2(44, 36))   # (just the dice: the row is full)
 		roll.icon = Icons.tex("dice")
 		roll.expand_icon = true
 		roll.add_theme_constant_override("icon_max_width", 22)
@@ -815,6 +829,7 @@ func _on_my_map_picked(i: int) -> void:
 			_on_map_picked(_map_pick.selected)
 		return
 	_map_key = "file:" + _map_paths[i - 1]
+	_show_spotlight()   # (none: it was the arena's)
 	if _map_pick != null and is_instance_valid(_map_pick):
 		_map_pick.modulate = Color(1, 1, 1, 0.45)
 
@@ -920,7 +935,8 @@ func _show_free(hosting := false) -> void:
 	if hosting:
 		_port_edit = LineEdit.new()
 		_port_edit.name = "FreePort"
-		_port_edit.text = str(Net.DEFAULT_PORT)
+		_port_edit.text = _port_text
+		_port_edit.text_changed.connect(func(t: String) -> void: _port_text = t)
 		_port_edit.custom_minimum_size = Vector2(120, 34)
 		var host_row := HBoxContainer.new()
 		host_row.add_theme_constant_override("separation", 14)
@@ -937,6 +953,7 @@ func _show_free(hosting := false) -> void:
 				port_name.visible = not steam
 				_port_edit.visible = not steam
 			_steam_check.toggled.connect(show_port)
+			_steam_check.toggled.connect(func(on: bool) -> void: Config.set_value("host_steam", on))
 			show_port.call(_steam_check.button_pressed)
 			host_row.add_child(_steam_check)
 			host_row.move_child(_steam_check, 0)
@@ -1431,6 +1448,9 @@ func _show_replays() -> void:
 		var none := UiKit.label("No replays yet. Every finished match is kept here (the last %d)." % MatchRecorder.KEEP, 16, UiKit.INK)
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		list.add_child(none)
+	_replay_note = UiKit.label("", 16, UiKit.INK)
+	_replay_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_page.add_child(_replay_note)
 	var brow := HBoxContainer.new()
 	brow.alignment = BoxContainer.ALIGNMENT_CENTER
 	brow.add_theme_constant_override("separation", 12)
@@ -1460,6 +1480,10 @@ func _open_replay(path: String) -> void:
 	if start.is_empty():
 		return
 	if ReplayLog.map_hash(start) != String(log.meta.get("map_hash", "")):
+		if String((log.meta.get("settings", {}) as Dictionary).get("map_file", "")) != "":
+			if _replay_note != null and is_instance_valid(_replay_note):
+				_replay_note.text = "That match was on a saved map that isn't here any more."
+			return
 		Log.warn("replay: the map rebuilt from seed %d differs from the recorded one (another version?)" % int(log.meta.get("seed", 0)))
 	var s := ReplayScreen.open(self, log, start)
 	s.closed.connect(func() -> void:

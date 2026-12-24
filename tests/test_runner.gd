@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"last_round_leaves_quietly", "setup_page_keeps_what_you_typed", "rules_do_what_they_say",
 	"menus_wait_for_the_loading", "playground_texts", "what_you_see_of_your_rat",
 	"joiners_see_what_was_there", "walls_stop_every_bonk", "bots_pick_what_they_may_dig", "bots_let_unbreakable_gizmos_be", "escorts_dont_build_towers",
 	"nothing_strobes_in_the_menagerie", "guests_dont_save_the_host_map", "water_flows_again", "settings_leave_things_be", "carried_rats_buffer_nothing", "texts_give_the_real_numbers", "new_gear_is_ready_online",
@@ -103,6 +104,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"last_round_leaves_quietly", "setup_page_keeps_what_you_typed", "rules_do_what_they_say",
 		"menus_wait_for_the_loading", "playground_texts", "what_you_see_of_your_rat",
 		"joiners_see_what_was_there", "walls_stop_every_bonk", "bots_pick_what_they_may_dig", "bots_let_unbreakable_gizmos_be", "escorts_dont_build_towers",
 		"nothing_strobes_in_the_menagerie", "guests_dont_save_the_host_map", "water_flows_again", "settings_leave_things_be", "carried_rats_buffer_nothing", "texts_give_the_real_numbers", "new_gear_is_ready_online",
@@ -25179,3 +25181,92 @@ func test_what_you_see_of_your_rat() -> void:
 	check(v.underfoot(Vector3(ARENA) + Vector3(0.5, 0, -1.5)) == m.world.get_cell(ARENA + Vector3i(0, -1, -2)), "the floor")
 	v.free()
 	end(m)
+
+
+func test_last_round_leaves_quietly() -> void:
+	## Online the next round is up before the last one is freed: that one must
+	## not let go of the new one's mouse, speed or music.
+	var old := GameSession.new()
+	var next := GameSession.new()
+	GameSession.current = next
+	Engine.time_scale = 0.5
+	old._exit_tree()
+	check(Engine.time_scale == 0.5 and GameSession.current == next, "the new round keeps its own")
+	Engine.time_scale = 1.0
+	GameSession.current = null
+	var m := new_match({"goal": 8})
+	m.scores[1] = 5
+	old.m = m
+	old.queue_free()
+	Sfx.title_theme()
+	old._process_body(0.016)
+	check(not Sfx.hurrying, "the title song isn't hurried by a match you left")
+	old.m = null
+	next.free()
+	end(m)
+
+
+func test_setup_page_keeps_what_you_typed() -> void:
+	## Changing the mode rebuilds the page: the seed, port and lobby tick stay.
+	var lobby: Variant = Config.get_value("host_lobby")
+	RatSprite.colony_magenta = true
+	var menu := MainMenu.new()
+	add_child(menu)
+	check(not RatSprite.colony_magenta and RatSprite.team_hue(0) != RatSprite.team_hue(1), "back from the Menagerie: blue and red again")
+	menu._hosting = true
+	menu._mode = "race"
+	menu._setup_page()
+	menu._seed_edit.text = "1234"
+	menu._seed_edit.text_changed.emit("1234")
+	menu._port_edit.text = "25000"
+	menu._port_edit.text_changed.emit("25000")
+	menu._lobby_check.button_pressed = not bool(lobby)
+	menu._mode = "scrap"
+	menu._setup_page()
+	check(menu._seed_edit.text == "1234" and menu._port_edit.text == "25000" and menu._lobby_check.button_pressed == not bool(lobby),
+		"seed %s, port %s, lobby %s" % [menu._seed_edit.text, menu._port_edit.text, menu._lobby_check.button_pressed])
+	Config.set_value("host_lobby", lobby)
+	menu.free()
+
+
+func test_rules_do_what_they_say() -> void:
+	# Fragile World: traps, printers and gizmos too
+	var m := new_match({"rulez": {"fragile_world": true}})
+	flat_arena(m, ARENA)
+	var foe := arena_rat(m, 1, "digger")
+	var c := ARENA + Vector3i(2, 0, 0)
+	for id: int in [Blocks.TRAP_BLUE, Blocks.STICKY_BLUE, Blocks.WALL_SPRING, Blocks.TELE_IN_BLUE, Blocks.SPRING]:
+		m.world.set_block(c, id)
+		check(m.hits_for(foe, c, id) == 1, "Fragile World: %s in %d" % [Blocks.block_name(id), m.hits_for(foe, c, id)])
+	end(m)
+	# Starting Scrap in the Menagerie, below its usual 50 too
+	m = mm_match({"rulez": {"start_scrap": 20}})
+	check(m.spawn_rat(0, "digger", false).scrap == 20, "20 means 20")
+	end(m)
+	# a Setup Phase doesn't eat its first day
+	m = mm_match({"rulez": {"setup_phase": 30}})
+	check(m.spawn_rat(0, "digger", false).scrap >= Config.MM_START_SCRAP, "and the usual is still %d" % Config.MM_START_SCRAP)
+	run(m, 8.0)
+	check(m.setup_phase.active and not m.menagerie.night, "no night behind the Setup wall")
+	end(m)
+	# no Cheese Rush where no cheese is banked
+	m = ctc_match({"rulez": {"cheese_rush": true}})
+	m.spawn_rat(0, "digger", false)
+	m.time = Config.RUSH_AT[0]
+	run(m, 0.2)
+	check(m.extras.on("cheese_rush") and not m.extras.rush_on() and m.extras.rushes == 0, "no Cheese Rush in Capture the Cheese")
+	end(m)
+	# a loose wheel goes to the nearest paws, whoever joined first
+	for blue_first: bool in [true, false]:
+		m = ctc_match()
+		flat_arena(m, ARENA)
+		var pair: Array[Rat] = []
+		for t: int in ([0, 1] if blue_first else [1, 0]):
+			pair.append(arena_rat(m, t, "digger", Vector3(1.2 if t == 0 else -0.5, 0, 0)))
+		var w: CaptureSystem.Wheel = m.capture.wheels[0]
+		w.state = CaptureSystem.LOOSE
+		w.pos = Vector3(ARENA) + Vector3(0.5, 0.5, 0.5)
+		m.capture._touches(w)
+		var red := pair[1] if blue_first else pair[0]
+		check(w.state == CaptureSystem.CARRIED and w.carrier == red.id, "blue's wheel, red nearer: red has it (%s)" % ("blue first" if blue_first else "red first"))
+		end(m)

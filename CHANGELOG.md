@@ -65,6 +65,13 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
   no longer overwrites your own map.
 - **Free Build:** saves keep sentry upgrades and damage. Water and lava don't run out for good.
 - **Menagerie:** machines' eyes go out at sunrise without flickering. Quick sentries don't strobe.
+- **Online:** your mouse works from the start of every new round.
+- Game Setup keeps the seed, port and lobby tick when you change mode or open Rulez.
+- Back from the Menagerie, the menu's rats are blue and red again, and the title song isn't sped up.
+- **Rulez:** Fragile World covers traps, Wall Springs and printers. Starting Scrap under 50 works in
+  the Menagerie, and its first day waits for the Setup wall. No Cheese Rush in Capture the Cheese.
+- **Capture the Cheese:** a loose wheel goes to the nearest rat, not the first to join.
+- A replay of a map you no longer have says so.
 - Esc while a match loads no longer freezes it.
 - A falling rat's shadow doesn't hang in the air. Gloves on puts the Wrench away. Gizmos show their
   ghost under water. Paws on a belt, highway or trap sound like it.

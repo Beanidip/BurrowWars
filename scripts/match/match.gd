@@ -1899,11 +1899,11 @@ func hits_for(rat: Rat, cell: Vector3i, id: int) -> int:
 	var hits := int(Blocks.HITS[id])
 	var fragile := bool(rulez["fragile_world"])
 	var tough := float(rulez["block_toughness"]) / 100.0
-	if Blocks.is_placed_trap(id) or Blocks.is_teleporter(id):
+	if fragile and hits > 0:
+		hits = 1   # Fragile World: everything breaks in one hit (bases and bedrock still don't)
+	elif Blocks.is_placed_trap(id) or Blocks.is_teleporter(id):
 		var owner := int(trap_owner.get(cell, Blocks.tele_team(id) if Blocks.is_teleporter(id) else Blocks.trap_team(id)))
 		hits = Config.TRAP_HITS_OWN if rat != null and owner >= 0 and rat.team == owner else Config.TRAP_HITS_ENEMY
-	elif fragile and hits > 0:
-		hits = 1   # Fragile World: everything breaks in one hit (bases and bedrock still don't)
 	elif hits > 0 and not is_equal_approx(tough, 1.0):
 		hits = maxi(1, ceili(hits * tough - 0.001))   # the Terrain Durability rule (50% is Paper-Thin Walls)
 	# a team's gizmo: its own team takes it back with the usual hit or two;
@@ -2288,9 +2288,15 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 	if remote != null:
 		if ClassDefs.GADGET_NAME.has(rat.equipped) and (unlimited() or int(rat.gadgets.get(rat.equipped, 0)) > 0):
 			if rat.equipped in ["dynamite", "impulse", "whiteout", "jam"]:
-				rat.play_action("use", 0.3)
-			elif not aim.is_empty() and rat.equipped != "wrench" and rat.equipped != "pumpgun":
+				if rat.throw_cd <= 0.0:
+					rat.throw_cd = 0.5
+					rat.play_action("use", 0.3)
+			elif rat.equipped == "windup":
 				rat.play_action("build", 0.3)
+			elif not aim.is_empty() and rat.equipped != "wrench" and rat.equipped != "pumpgun":
+				var way := dir if dir != Vector3.ZERO else Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
+				if can_place_at(rat, Vector3i(aim["cell"]) + Vector3i(aim["normal"]), ClassDefs.gadget_block(rat.equipped, rat.team, way)) == "":
+					rat.play_action("build", 0.3)
 		return remote.act("try_use_equipped", [wire_aim(aim), look, gentle, dir])
 	var why := _use_equipped(rat, aim, look, gentle, dir)
 	if why == "" and rec != null:

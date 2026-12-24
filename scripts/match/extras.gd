@@ -83,7 +83,7 @@ func step(dt: float) -> void:
 		if _underdog_t >= Config.UNDERDOG_EVERY:
 			_underdog_t = 0.0
 			pay_underdog()
-	if on("cheese_rush") and not m.over:
+	if on("cheese_rush") and not m.over and not m.capture.on:   # (no cheese to bank in Capture the Cheese)
 		if rush_t > 0.0:
 			rush_t = maxf(0.0, rush_t - dt)
 			if rush_t <= 0.0:
