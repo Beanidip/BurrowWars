@@ -69,6 +69,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] settings: F11 dead in the pause menu and its row stale; F11 could be given to another key; a broken settings file could play at 80x volume
   - [x] promises: G put the cheese down instead of passing it; cannonballs and blasts crossed the Setup wall; bonks didn't empty a cannon barrel; TNT over 80 blocks away wouldn't detonate
   - [x] texts that weren't true: 13, such as "indestructible" on your own gate and points for cheese in Scrap Race
+  - [x] two things at once: a bonk or blast didn't knock a rider off a clothesline; the cat's paw cancelled a knockout; an eviction struck twice; a newcomer inherited a leaver's knockout and lines
   - [x] the full gate on a928507 failed two whole-game runs. Both were the tests' timing, not the game: the controller run pressed Menu before the loading screen had gone, and the round test gave a lone bot two minutes on a random map. Fixed; both pass
 - [ ] Final full gate
 

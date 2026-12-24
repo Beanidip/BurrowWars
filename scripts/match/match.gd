@@ -630,6 +630,9 @@ func remove_rat(rat: Rat) -> void:
 	if rat.carried > 0:
 		drop_carried(rat, rat.carried, 0.0)
 	disown_pads(rat)
+	zip.disown(rat)
+	menagerie.forget(rat)   # (the next to join gets this rat's number: nothing of its comes with it)
+	cats.forget(rat)
 	for i in range(bots.size() - 1, -1, -1):
 		if bots[i].rat == rat:
 			bots.remove_at(i)
@@ -1248,7 +1251,7 @@ func _check_rat_hazards(r: Rat, dt: float) -> void:
 	r.lava_reset = maxf(0.0, r.lava_reset - dt)
 	if r.lava_reset <= 0.0:
 		r.lava_strikes = 0
-	if here == Blocks.LAVA and not r.flying and r.lava_grace <= 0.0 and r.lava_home < 0.0:
+	if here == Blocks.LAVA and not r.flying and r.lava_grace <= 0.0 and r.lava_home < 0.0 and not menagerie.downed.has(r.id):
 		_lava_touch(r)
 		return
 	if r.position.y < -4.0:
@@ -3562,6 +3565,9 @@ func send_home(rat: Rat) -> void:
 	## fell where the rat was squished).
 	rat.printing = 0.0
 	rat.clip_t = 0.0
+	rat.evict_t = 0.0   # (not thrown out a second time once home)
+	rat.evict_hits = 0
+	rat.lava_home = -1.0
 	zip.drop(rat)
 	siege.release(rat)
 	release_grip(rat)

@@ -78,6 +78,9 @@ func step(dt: float) -> void:
 		_lava_step(dt)
 	if on("flash_freeze"):
 		_freeze_step()
+	elif not frozen:
+		_freeze_warned = false   # (switched off before it struck: a fresh warning if it comes back)
+		_freeze_at = Config.FREEZE_AT
 	if on("fungal"):
 		_fungus_step(dt)
 	if on("class_roulette") and not m.over:

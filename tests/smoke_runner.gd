@@ -68,6 +68,7 @@ func m_emote_check(s: GameSession) -> void:
 	check(rs != null and rs._log != null and rs._replay_b != null and not rs._replay_b.disabled, "the match was recorded: the Ant Farm replay button is ready")
 	if not reel.is_empty():
 		check(rs._overlay_open(), "the highlight reel plays over the results")
+		await get_tree().create_timer(HighlightReel.HANDS_OFF + 0.2).timeout   # (its first moment ignores hands still playing)
 		var skip := InputEventKey.new()
 		skip.keycode = KEY_X
 		skip.pressed = true

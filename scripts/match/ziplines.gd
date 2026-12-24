@@ -408,8 +408,17 @@ func _step_line(line: Line, picks: Dictionary, dt: float) -> void:
 		if rd.rat >= 0:
 			if r == null or r.zip != line.id:
 				off = true
-			elif r.stun > 0.0 or r.held_by >= 0 or m.over or r.in_barrel >= 0 or r.printing > 0.0 or m.capture.carrying(r):
-				_let_go_rat(line, rd, r, 0.0)   # (bonked, grabbed, or holding what no pin can carry)
+			elif r.held_by >= 0 or m.over or r.in_barrel >= 0 or r.printing > 0.0 or m.capture.carrying(r):
+				_let_go_rat(line, rd, r, 0.0)   # (grabbed, or holding what no pin can carry)
+				off = true
+			elif rd.set_vel != Vector3.ZERO and r.vel.distance_to(rd.set_vel) > Config.ZIP_KNOCK:
+				var thrown := r.vel   # (a bonk, a blast, a shot: off it goes, the way that sent it)
+				_let_go_rat(line, rd, r, 0.0)
+				r.vel = thrown
+				m.fx.emit("zip_knock", r.position, line.id)
+				off = true
+			elif r.stun > 0.0:
+				_let_go_rat(line, rd, r, 0.0)   # (dazed)
 				off = true
 		elif p == null or p.zip != line.id:
 			off = true
@@ -473,6 +482,7 @@ func _blocked(line: Line, s: float, r: Rat) -> bool:
 func _place_rat(line: Line, rd: Rider, r: Rat) -> void:
 	r.position = line.point(rd.s) - Vector3(0, Config.ZIP_RAT_HANG, 0)
 	r.vel = line.dir() * rd.v
+	rd.set_vel = r.vel
 	r.on_floor = false
 	r.slamming = false
 	r.gliding = false

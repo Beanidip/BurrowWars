@@ -115,7 +115,7 @@ func _quench(c: Vector3i) -> bool:
 func _pour(cell: Vector3i, lv: int) -> void:
 	if flowed >= cap or not VoxelWorld.in_bounds(cell):
 		return
-	if MapGenerator.in_any_base(cell, 1.0):
+	if m.base_guarded(cell, 1.0):
 		return
 	flowed += 1
 	level[cell] = lv

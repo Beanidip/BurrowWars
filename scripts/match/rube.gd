@@ -536,7 +536,7 @@ func _step_hand(a: Arm, dt: float) -> void:
 			else:
 				# a rat at the top of its yank: flicked on across the spool, onto the ledge behind
 				var r := m.rat_by_id(a.rat)
-				if r != null and r.held_by < 0 and r.in_barrel < 0 and not r.on_floor:
+				if r != null and r.held_by < 0 and r.in_barrel < 0 and r.zip < 0 and not r.on_floor:   # (not off a clothesline it has just hooked on to)
 					r.vel = -d * Config.HAND_YANK_OVER + Vector3(0, maxf(r.vel.y, 1.0), 0)
 					r.knock = 0.3
 					r.net_dirty = true
@@ -735,7 +735,7 @@ func _step_catapult(a: Arm, dt: float) -> void:
 				r.position = seat
 				r.vel = Vector3.ZERO
 			elif a.stick != null:
-				if not m.dynamite.sticks.has(a.stick):
+				if not m.dynamite.sticks.has(a.stick) or a.stick.held_by >= 0:   # (gone off, or Grapple Gloves took it out of the jaws)
 					a.stick = null
 					_clip_reset(a)
 					return

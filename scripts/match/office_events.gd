@@ -339,7 +339,7 @@ func sneeze() -> void:
 	## blasts outward and up. No damage; a rat right at the middle drops a cheese.
 	m.fx.emit("sneeze", nose, Config.SNIFF_RADIUS)
 	for r in m.rats:
-		if m.in_base(r) or r.held_by >= 0 or r.zip >= 0:
+		if m.in_base(r) or r.held_by >= 0 or r.zip >= 0 or r.in_barrel >= 0:
 			continue
 		if not _caught.has(r.id) and not in_reach(r.position):
 			continue

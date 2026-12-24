@@ -75,7 +75,7 @@ func step(dt: float) -> void:
 		if float(_squished[id]) <= 0.0:
 			_squished.erase(id)
 			var r := m.rat_by_id(id)
-			if r != null:
+			if r != null and not m.menagerie.downed.has(id):   # (knocked out meanwhile: that takes it home)
 				m.send_home(r)
 
 
@@ -86,12 +86,12 @@ func pick_target() -> Rat:
 	for r in m.rats:
 		if r.is_bot and _rng.randf() < 0.5:
 			continue   # (players get picked a bit more often than bots)
-		if _squished.has(r.id) or m.in_base(r) or not open_sky(r.position):
+		if _squished.has(r.id) or m.menagerie.downed.has(r.id) or m.in_base(r) or not open_sky(r.position):
 			continue
 		choices.append(r)
 	if choices.is_empty():
 		for r in m.rats:
-			if not _squished.has(r.id) and not m.in_base(r) and open_sky(r.position):
+			if not _squished.has(r.id) and not m.menagerie.downed.has(r.id) and not m.in_base(r) and open_sky(r.position):
 				choices.append(r)
 	return choices[_rng.randi() % choices.size()] if not choices.is_empty() else null
 
@@ -122,11 +122,16 @@ func slam(p: Paw) -> void:
 	m.fx.emit("cat_slam", p.target, Config.CAT_RADIUS)
 	for r in m.rats:
 		var d := Vector2(r.position.x - p.target.x, r.position.z - p.target.z).length()
-		if d > Config.CAT_RADIUS or absf(r.position.y - p.target.y) > 2.5 or _squished.has(r.id):
+		if d > Config.CAT_RADIUS or absf(r.position.y - p.target.y) > 2.5 or _squished.has(r.id) \
+				or m.menagerie.downed.has(r.id):   # (knocked out: already on its way home)
 			continue
 		if m.in_base(r) or not open_sky(r.position):
 			continue   # (at home, or under cover: safe)
 		squish(r)
+
+
+func forget(r: Rat) -> void:
+	_squished.erase(r.id)
 
 
 func squish(r: Rat) -> void:

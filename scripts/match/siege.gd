@@ -532,7 +532,7 @@ func _relocate(mc: Machine, dest: Vector3i, time: float) -> bool:
 	var onto := w.get_cell(dest)
 	if not VoxelWorld.in_bounds(dest) or dest.y < 1 or (onto != Blocks.AIR and onto != Blocks.HIGHWAY):
 		return false
-	if MapGenerator.in_any_base(dest, 0.5):
+	if m.base_guarded(dest, 0.5):
 		return false
 	var rider: Rat = m.rat_by_id(mc.operator) if mc.operator != -1 else null
 	for r in m.rats:

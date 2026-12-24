@@ -194,7 +194,7 @@ func _nearest_thing(rat: Rat, face: Vector3) -> Variant:
 				best = au
 				best_d = d
 	for p in m.pickups:
-		if p.relay_to >= 0 or (p.lock_id == rat.id and p.lock_t > 0.0) or MoonCheese.is_moon(p.kind):
+		if p.relay_to >= 0 or p.rig or (p.lock_id == rat.id and p.lock_t > 0.0) or MoonCheese.is_moon(p.kind):
 			continue   # (Celestial Moon Cheese: far too hot to grab)
 		if p.kind == "cheese" and rat.carried >= rat.capacity():
 			continue
@@ -252,6 +252,7 @@ func _grab_thing(rat: Rat, thing: Variant) -> String:
 	if thing is DynamiteSystem.Stick:
 		var s := thing as DynamiteSystem.Stick
 		s.held_by = rat.id
+		s.clip = false   # (out of a catapult's jaws)
 		s.stuck = false
 		s.resting = false
 		s.vel = Vector3.ZERO

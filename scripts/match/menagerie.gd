@@ -1986,6 +1986,13 @@ func _attack_rat(a: Automaton, r: Rat) -> void:
 	hit_rat(r, a.position, a.kind, dir)
 
 
+func forget(r: Rat) -> void:
+	## This rat has left the match.
+	downed.erase(r.id)
+	recent_hits.erase(r.id)
+	tethers.erase(r.id)
+
+
 func hit_rat(r: Rat, from: Vector3, kind: String, dir := Vector3.ZERO) -> bool:
 	## A machine's attack lands on a rat: rats have no hp in this mode. The
 	## hit knocks it away (each machine its own way: ATTACKS), staggers it and

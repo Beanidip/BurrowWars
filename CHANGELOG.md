@@ -132,6 +132,8 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - **Reduced motion** also stops the loading camera and the hit freeze. A held fuse and Papercraft's
   lava glitter no longer flicker.
 - F11 works in the pause menu, its row follows, and no other action can take it.
+- A bonk, blast or shot knocks a rider off a clothesline.
+- The cat's paw leaves knocked-out rats alone. An eviction doesn't strike twice.
 - Texts that weren't true are put right (gates, decoys, Moon Cheese in Scrap Race, and more).
 - **Online:** a player an admin moves leaves their clotheslines with the old team.
 - **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with

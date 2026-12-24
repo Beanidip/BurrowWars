@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"two_things_at_once",
 	"pass_beats_putting_down", "nothing_crosses_the_setup_wall", "kept_promises", "settings_stay_in_step", "texts_fit_the_mode",
 	"third_person_aims_ahead", "dig_beside_a_map_blueprint", "map_gate_with_a_ladder_still_stands", "playground_teammates_and_fixtures", "small_hands",
 	"tutorial_lesson_kept_whole", "reel_waits_for_your_hands", "hints_count_their_use", "highlight_falls_and_express", "goal_hint_moon_only_and_loose_wheel", "menagerie_out_of_reach", "menagerie_breaks_what_blocks_it", "live_rule_times",
@@ -115,6 +116,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"two_things_at_once",
 		"pass_beats_putting_down", "nothing_crosses_the_setup_wall", "kept_promises", "settings_stay_in_step", "texts_fit_the_mode",
 		"third_person_aims_ahead", "dig_beside_a_map_blueprint", "map_gate_with_a_ladder_still_stands", "playground_teammates_and_fixtures", "small_hands",
 		"tutorial_lesson_kept_whole", "reel_waits_for_your_hands", "hints_count_their_use", "highlight_falls_and_express", "goal_hint_moon_only_and_loose_wheel", "menagerie_out_of_reach", "menagerie_breaks_what_blocks_it", "live_rule_times",
@@ -26733,3 +26735,46 @@ func test_texts_fit_the_mode() -> void:
 	m.setup_phase.finish()
 	check(said.any(func(t: String) -> bool: return t.begins_with("GO!") and not "cheese" in t), "Capture: GO! promises no cheese (%s)" % str(said))
 	end(m)
+
+
+func test_two_things_at_once() -> void:
+	## Where two features meet: a bonk or blast takes a rider off a
+	## clothesline; a cat paw leaves the knocked-out alone; a trip home ends an
+	## eviction; a leaver takes its troubles along; a freeze called off warns again.
+	var m := new_match()
+	zip_yard(m)
+	var r := arena_rat(m, 0, "scout")
+	var line := zip_line(m, r)
+	r.position = line.a() + Vector3(0.8, -1.6, 0)
+	check(m.zip.try_board(r) == "", "on the line")
+	run(m, 0.6)
+	check(r.zip == line.id, "riding along undisturbed")
+	r.vel = Vector3(0, 4, 7)
+	r.knock = 0.3
+	run(m, DT)
+	check(r.zip == -1 and r.vel.z > 3.0, "a bonk knocks it off, the way it was hit (%s)" % str(r.vel))
+	r.evict_t = 1.0
+	r.evict_hits = 4
+	m.send_home(r)
+	check(r.evict_t == 0.0 and r.evict_hits == 0, "sent home: not thrown out again")
+	m.remove_rat(r)
+	check(line.owner == -1, "its line isn't the next player's")
+	end(m)
+	var mm := mm_match({"mm_day_len": 900.0})
+	flat_arena(mm, ARENA, 8)
+	var k := arena_rat(mm, 0, "digger")
+	var paw := CatSystem.Paw.new()
+	paw.target = k.position
+	mm.menagerie.downed[k.id] = 5.0
+	mm.cats.slam(paw)
+	check(mm.cats._squished.is_empty() and mm.cats.pick_target() == null, "the paw leaves a knocked-out rat alone")
+	mm.remove_rat(k)
+	check(mm.menagerie.downed.is_empty(), "and nobody inherits its knockout")
+	end(mm)
+	var mc := new_match()
+	flat_arena(mc, ARENA, 6)
+	mc.extras._freeze_warned = true
+	mc.extras._freeze_at = 1.0
+	mc.extras.step(DT)
+	check(not mc.extras._freeze_warned and mc.extras._freeze_at == Config.FREEZE_AT, "a freeze called off starts over")
+	end(mc)

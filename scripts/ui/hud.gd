@@ -1386,7 +1386,7 @@ func _may_use(cell: Vector3i, packing := false) -> bool:
 	var mc: SiegeSystem.Machine = m.siege.machines.get(cell)
 	if mc == null:
 		return not packing
-	return mc.team == rat.team and not mc.bolted if packing else (mc.team == rat.team or mc.neutral or m.lobby)
+	return mc.team == rat.team and not mc.bolted and not mc.neutral and not (m.replica and m.mapg.active()) if packing else (mc.team == rat.team or mc.neutral or m.lobby)
 
 
 func action_pill() -> Array:
