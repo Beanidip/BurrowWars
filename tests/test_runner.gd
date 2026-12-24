@@ -6184,8 +6184,26 @@ func test_tutorial() -> void:
 	var belt_ok := guide.belt.size() == TutorialGuide.BELT_LEN
 	for c: Vector3i in guide.belt:
 		belt_ok = belt_ok and Blocks.is_conveyor(m.world.get_cell(c)) and Blocks.SOLID[m.world.get_cell(c - Vector3i(0, 1, 0))] == 1
-	check(belt_ok and zone.has_point(Vector3(guide.belt[0]) + Vector3(0.5, 0.2, 0.5)) and not zone.has_point(Vector3(guide.belt_start()) + Vector3(0.5, 0.2, 0.5)),
-		"a starter conveyor line runs from outside the base into it")
+	check(belt_ok and zone.has_point(Vector3(guide.belt[0] * 2 - guide.belt[1]) + Vector3(0.5, 0.2, 0.5)) and not zone.has_point(Vector3(guide.belt_start()) + Vector3(0.5, 0.2, 0.5)),
+		"a starter conveyor line runs from outside the base up to its edge")
+	# it teaches real play: everything it lays, or tells you to lay, is legal in a match (Match.can_place_at)
+	for team in 2:
+		var who := me if team == 0 else guide.dummy
+		var g := guide if team == 0 else TutorialGuide.new()
+		if team == 1:
+			g.m = m
+			g.rat = who
+			g._lay_belt(Vector3(signf(MapGenerator.approach_point(1).x - MapGenerator.spawn_point(1).x), 0, 0))
+		var spots := {"spring": [g.spring_cell()], "conveyor": g.belt + ([g.moon_cell()] as Array[Vector3i])}
+		for kind: String in spots:
+			for c: Vector3i in spots[kind]:
+				var was := m.world.get_cell(c)
+				m.world.set_block(c, Blocks.AIR)
+				var no := m.can_place_at(who, c, ClassDefs.gadget_block(kind, team, Vector3(1, 0, 0)), 9999.0)
+				check(no == "", "team %d: a %s at %s is legal (%s)" % [team, kind, c, no])
+				m.world.set_block(c, was)
+		if team == 1:
+			g.free()
 	var gap := guide.moon_cell()
 	check(m.world.get_cell(gap) == Blocks.AIR and Blocks.SOLID[m.world.get_cell(gap - Vector3i(0, 1, 0))] == 1,
 		"just past its far end, a bare levelled cell is left for the last belt")

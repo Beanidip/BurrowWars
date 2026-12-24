@@ -106,8 +106,8 @@ static func resume_step() -> int:
 
 
 func _lay_belt(out: Vector3) -> void:
-	## A straight conveyor line running home: its last belt sits just inside
-	## the base, so a cheese riding it banks itself. Laid at base level on a
+	## A straight conveyor line running home: its last belt lies against the
+	## base, as near as a match allows, and hands the cheese straight in. Laid at base level on a
 	## levelled strip beside the base's middle (clear of where rats spawn).
 	var zone := MapGenerator.base_zone(rat.team)
 	var z := floori(zone.position.z + 1.0) if rat.team == 0 else floori(zone.end.z - 2.0)
@@ -115,11 +115,11 @@ func _lay_belt(out: Vector3) -> void:
 	if dir.x == 0:
 		dir = Vector3i(-1, 0, 0)
 	var id := Blocks.CONV_XN if dir.x < 0 else Blocks.CONV_XP
-	var inside := floori(zone.end.x - 1.0) if dir.x < 0 else floori(zone.position.x)   # (the base's edge row)
+	var edge := floori(zone.end.x) if dir.x < 0 else floori(zone.position.x) - 1   # (the first row outside)
 	var y := MapGenerator.GROUND
 	belt.clear()
 	for i in BELT_LEN:
-		var c := Vector3i(inside - dir.x * i, y, z)
+		var c := Vector3i(edge - dir.x * i, y, z)
 		if Blocks.SOLID[m.world.get_cell(c - Vector3i(0, 1, 0))] == 0:
 			m.world.set_block(c - Vector3i(0, 1, 0), Blocks.DIRT)
 		m.world.set_block(c + Vector3i(0, 1, 0), Blocks.AIR)
