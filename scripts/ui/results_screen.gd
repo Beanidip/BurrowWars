@@ -33,6 +33,8 @@ var _cards: Dictionary = {}      # rat id -> {"rat", "pic", "values": {stat: Lab
 var _status: Label
 var _hint: Label
 var _first: Button
+const HANDS_OFF := 0.8         # s after it opens before Enter / A presses a button
+var _open_t := 0.0
 var _quit: Button
 var _refresh_t := 0.0
 var _scroll: ScrollContainer
@@ -216,6 +218,7 @@ func _overlay_open() -> bool:
 
 
 func _after_overlay() -> void:
+	_open_t = 0.0   # (the press that skipped the reel isn't one on the button under it)
 	if Inputs.pad_active and _first != null and is_inside_tree():
 		_first.grab_focus()
 
@@ -263,7 +266,7 @@ func extra_line() -> String:
 	if m.end_note != "":
 		bits.append(m.end_note)
 	if not m.unlocked.is_empty():
-		bits.append("Unlocked: " + ", ".join(m.unlocked) + " (Customize Rat)")
+		bits.append("Unlocked: " + ", ".join(m.unlocked))
 	if m.starter_note != "":
 		bits.append(m.starter_note)
 	if m.record_note != "":
@@ -279,12 +282,18 @@ func _sync_extra() -> void:
 		_extra.visible = text != ""
 
 
+func _new_map() -> String:
+	return "" if String(m.settings.get("map_file", "")) != "" or Arenas.has(String(m.settings.get("arena", ""))) else " (new map)"
+
+
 func objective_line() -> String:
 	## How the match was won, in the mode's own terms.
 	var team := maxi(m.winner, 0)
 	if m.menagerie.on:
 		return "Survived %d night%s with the vault" % [m.menagerie.nights_done, "" if m.menagerie.nights_done == 1 else "s"] if m.winner == 0 \
 			else "The machines emptied the vault on night %d" % maxi(1, m.menagerie.day)
+	if m.shown_points(team) < m.goal:   # (an admin called it)
+		return "%s was ahead, %d to %d" % [Match.TEAM_NAMES[team], m.shown_points(team), m.shown_points(1 - team)]
 	if m.scrap_race:
 		return "%s banked %d scrap first (goal %d)" % [Match.TEAM_NAMES[team], m.shown_points(team), m.goal]
 	if m.capture.on:
@@ -346,11 +355,11 @@ func _buttons(h: HBoxContainer) -> void:
 		return
 	match host_role():
 		"offline":
-			_first = UiKit.stamp(UiKit.deeper(UiKit.button("Play again (new map)", func() -> void: next_game.emit(), Vector2(290, 56))), 21)
+			_first = UiKit.stamp(UiKit.deeper(UiKit.button("Play again" + _new_map(), func() -> void: next_game.emit(), Vector2(290, 56))), 21)
 			h.add_child(_first)
 			h.add_child(_kraft(UiKit.button("Main menu", func() -> void: leave.emit(), Vector2(180, 48))))
 		"host":
-			_first = UiKit.stamp(UiKit.deeper(UiKit.button("Next game (new map)", func() -> void: next_game.emit(), Vector2(290, 56))), 21)
+			_first = UiKit.stamp(UiKit.deeper(UiKit.button("Next game" + _new_map(), func() -> void: next_game.emit(), Vector2(290, 56))), 21)
 			h.add_child(_first)
 			h.add_child(_kraft(UiKit.button("Back to the lobby", func() -> void: to_lobby.emit(), Vector2(220, 48))))
 			h.add_child(_kraft(UiKit.button("Main menu (ends the game)", func() -> void: leave.emit(), Vector2(260, 48))))
@@ -555,7 +564,12 @@ func _refresh(force := false) -> void:
 # ---------------------------------------------------------------- emotes
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or me == null or _overlay_open():
+	if not is_visible_in_tree() or _overlay_open():
+		return
+	if _open_t < HANDS_OFF and event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()   # (still jumping as the match ended: not a press on "Leave")
+		return
+	if me == null:
 		return
 	var kind := emote_for(event)
 	if kind == "":
@@ -580,6 +594,9 @@ static func emote_for(event: InputEvent) -> String:
 
 
 func _process(delta: float) -> void:
+	if GameSession.current != null and GameSession.current.m != m:
+		return   # (the next round is up: this one is on its way out)
+	_open_t += delta
 	_refresh_t -= delta
 	if _refresh_t <= 0.0:
 		_refresh_t = 0.25

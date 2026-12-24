@@ -2342,8 +2342,8 @@ func _sync_spectate() -> void:
 		var r := ctl.spec.followed(m)
 		var who := r.display_name.to_upper() if r != null else "..."
 		var eyes := ctl.spec.mode == "eyes"
-		var next := "%s / %s" % [Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER)] if Inputs.using_pad else "Left / right click"
-		var swap := "[%s] %s" % [Inputs.button_name(JOY_BUTTON_RIGHT_STICK) if Inputs.using_pad else Inputs.key_name("camera_toggle"),
+		var next := "%s / %s" % [Inputs.pad_name("pocket_next"), Inputs.pad_name("pocket_prev")] if Inputs.using_pad else "Left / right click"
+		var swap := "[%s] %s" % [Inputs.key_name("camera_toggle"),
 			"shoulder" if eyes else "first person"]
 		_spec_text.text = "%s %s  -  %s: next rat  -  %s" % ["EYES OF" if eyes else "WATCHING", who, next, swap]
 		if eyes:   # (F6 from here: the free camera, or back to your rat)
@@ -2594,7 +2594,7 @@ func _dialog_tabs(v: BoxContainer) -> void:
 			b.tooltip_text = why
 		h.add_child(b)
 	# (on a controller the bumpers that switch tabs; the same room either way, so the row never changes)
-	var bumps := _fixed(UiKit.label(" %s/%s" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)] if Inputs.using_pad else "", 14, UiKit.INK_MUTED), 56)
+	var bumps := _fixed(UiKit.label(" %s/%s" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else "", 14, UiKit.INK_MUTED), 56)
 	h.add_child(bumps)
 	v.add_child(h)
 
@@ -3630,7 +3630,7 @@ func _pack_refresh() -> void:
 		wl.text = str(p + 1) if p >= 0 and ctl.pocket_item(p) == it else ""
 	if Inputs.using_pad:
 		_pack_how.text = "%s: make it the pocket's item   %s: star\n%s / %s: tabs   %s: back" % [Inputs.button_name(JOY_BUTTON_A),
-			Inputs.button_name(JOY_BUTTON_Y), Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.back_name()]
+			Inputs.button_name(JOY_BUTTON_Y), Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next"), Inputs.back_name()]
 	else:
 		_pack_how.text = "Click: make it the pocket's item   Right-click / star: Favorites\nIn play, %s / %s flip a pocket   Esc: back" % [
 			Inputs.key_name("pocket_flip_prev"), Inputs.key_name("pocket_flip_next")]
@@ -3723,7 +3723,7 @@ func _fill_pause(v: VBoxContainer) -> void:
 		tabs.add_child(b)
 	v.add_child(tabs)
 	# (on a controller the bumpers that switch pages; the line is there either way, so the folder never moves)
-	var hint := UiKit.label("%s / %s switch pages" % [Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER), Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER)] if Inputs.using_pad else "", 14, UiKit.INK_MUTED)
+	var hint := UiKit.label("%s / %s switch pages" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else "", 14, UiKit.INK_MUTED)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.custom_minimum_size.y = 20
 	v.add_child(hint)

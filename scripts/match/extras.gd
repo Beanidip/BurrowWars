@@ -229,6 +229,9 @@ func _lava_step(_dt: float) -> void:
 			n += 1
 
 
+var _freeze_at := Config.FREEZE_AT
+
+
 func _air_at(y: int) -> Array[Vector3i]:
 	## Every open cell on one level, outside the bases, in a shuffled order so
 	## the layer creeps in all over rather than sweeping across.
@@ -261,9 +264,11 @@ func _freeze_step() -> void:
 		return
 	if not _freeze_warned and m.play_time() >= Config.FREEZE_AT - Config.FREEZE_WARN:
 		_freeze_warned = true
+		if m.play_time() > Config.FREEZE_AT - Config.FREEZE_WARN + 1.0:
+			_freeze_at = m.play_time() + Config.FREEZE_WARN   # (the rule switched on late: still a warning first)
 		m.toast.emit("FLASH FREEZE: a cold snap is coming - all the water is about to freeze! Get out of it!", -1)
 		m.fx.emit("freeze_warn", Vector3(VoxelWorld.SX * 0.5, MapGenerator.GROUND, VoxelWorld.SZ * 0.5), null)
-	if not frozen and m.play_time() >= Config.FREEZE_AT:
+	if not frozen and m.play_time() >= _freeze_at:
 		frozen = true
 		_freeze_queue = m.find_blocks(Blocks.WATER)
 		m.water.active.clear()

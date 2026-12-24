@@ -179,7 +179,7 @@ func _march(w: Walker, dt: float) -> void:
 	var before := b.position
 	b.step(dt)
 	b.yaw = atan2(-w.dir.x, -w.dir.z)
-	if b.knock > 0.0 or not (b.on_floor or b.in_water):
+	if b.knock > 0.0 or not (b.on_floor or b.in_water or b.on_ladder):
 		return
 	var moved := Vector2(b.position.x - before.x, b.position.z - before.z).length()
 	if moved > b.move_speed() * dt * 0.3:

@@ -140,6 +140,7 @@ func finish() -> void:
 	left = 0.0
 	m.world.barrier_x = -1
 	var w := m.world
+	var kept := _marks()
 	var i := 0
 	for y in range(1, VoxelWorld.SY):
 		for z in VoxelWorld.SZ:
@@ -152,6 +153,7 @@ func finish() -> void:
 				i += 1
 	_wall = PackedByteArray()
 	_carved.clear()
+	_marks_back(kept)
 	# every cheese comes back, whatever was dug, built or poured there meanwhile
 	for c: Vector3i in _cheese:
 		if not MapGenerator.in_any_base(c, 0.5):
@@ -167,6 +169,33 @@ func finish() -> void:
 			m.markers.remove_at(k)
 	m.fx.emit("setup_end", Vector3.ZERO, null)
 	m.toast.emit("GO! The wall is down - the cheese is out there. Normal rules from now on!", -1)
+
+
+func _marks() -> Dictionary:
+	## Whose the blocks inside the wall are (a saved map's printers, gizmos,
+	## tape): putting a block back wipes that, as if it were newly built.
+	var out := {}
+	for k: String in KEPT:
+		var of := {}
+		var d: Dictionary = m.get(k)
+		for c: Vector3i in d:
+			if c.x == x0() or c.x == x0() + 1:
+				of[c] = d[c]
+		out[k] = of
+	out["tele_in"] = m.tele_in.duplicate()
+	out["tele_out"] = m.tele_out.duplicate()
+	return out
+
+
+func _marks_back(kept: Dictionary) -> void:
+	for k: String in KEPT:
+		(m.get(k) as Dictionary).merge(kept[k], true)
+	for k: String in ["tele_in", "tele_out"]:
+		(m.get(k) as Dictionary).merge(kept[k])
+	m.reinforced_ver += 1
+
+
+const KEPT := ["tele_owner", "tele_charge", "gizmo_team", "gizmo_owner", "trap_owner", "trap_placer", "placed_team", "reinforced", "abandoned"]
 
 
 func apply_remote(seconds: float) -> void:

@@ -169,10 +169,14 @@ func host(port: int, options: Dictionary = {}) -> String:
 	return ""
 
 
+var _join_port := DEFAULT_PORT
+
+
 func join(address: String, port: int, hello: Dictionary) -> String:
 	## address: "host" (with `port`), or a ws:// / wss:// URL. In a browser a
 	## bare host is reached over wss://.
 	close()
+	_join_port = port
 	var peer: MultiplayerPeer
 	var where := "%s:%d" % [address, port]
 	if is_ws_url(address) or not enet_available():
@@ -428,7 +432,7 @@ func _on_connection_failed() -> void:
 	elif ws:
 		join_failed.emit("Could not reach the server. Check the address (ws:// or wss://), and that the server is running and its port is open.")
 	else:
-		join_failed.emit("Could not reach the server. Check the address and port, and that the host's firewall allows UDP %d." % DEFAULT_PORT)
+		join_failed.emit("Could not reach the server. Check the address and port, and that the host's firewall allows UDP %d." % _join_port)
 
 
 func _on_server_disconnected() -> void:

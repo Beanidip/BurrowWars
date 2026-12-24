@@ -252,7 +252,7 @@ func _controls(headed: bool) -> void:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.custom_minimum_size = Vector2(150, 0)
 			grid.add_child(l)
-			var b := _key_button(OS.get_keycode_string(Inputs.key_of(action)))
+			var b := _key_button(Inputs.key_label(Inputs.key_of(action)))
 			b.pressed.connect(_begin_rebind.bind(action, b))
 			grid.add_child(b)
 			_key_buttons[action] = b
@@ -520,11 +520,11 @@ func _seq_show(note: String) -> void:
 		return
 	var action: String = _seq[_seq_i]
 	var label := String(Inputs.PAD_LABELS.get(action, Inputs.KEYS.get(action, [0, action])[1])) if _seq_pad else String(Inputs.KEYS[action][1])
-	var now := Inputs.pad_name(action) if _seq_pad else OS.get_keycode_string(Inputs.key_of(action))
+	var now := Inputs.pad_name(action) if _seq_pad else Inputs.key_label(Inputs.key_of(action))
 	_seq_title.text = "REMAP ALL %s   -   %d of %d" % ["CONTROLLER BUTTONS" if _seq_pad else "KEYS", _seq_i + 1, _seq.size()]
 	_seq_text.text = "%s\nnow on:  %s" % [label, now]
 	var how := "Press the new button or trigger.  Hold any button %d s to exit." % int(HOLD_TO_EXIT) if _seq_pad \
-		else "Press the new key.  Skip keeps this one; Exit stops here (what you've mapped stays)."
+		else "Press the new key.  Skip keeps this one; Exit (or Esc) stops here (what you've mapped stays)."
 	_seq_note.text = (note + "\n" if note != "" else "") + how
 	var b: Button = (_pad_buttons if _seq_pad else _key_buttons).get(action)
 	if b != null:
@@ -539,7 +539,7 @@ func _refresh_bindings() -> void:
 	for a: String in _key_buttons:
 		var b: Button = _key_buttons[a]
 		b.modulate = Color.WHITE
-		b.text = OS.get_keycode_string(Inputs.key_of(a))
+		b.text = Inputs.key_label(Inputs.key_of(a))
 	for a: String in _pad_buttons:
 		var b: Button = _pad_buttons[a]
 		b.modulate = Color.WHITE
@@ -635,8 +635,11 @@ func _seq_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		var key := (event as InputEventKey).physical_keycode
+		if key == KEY_ESCAPE and _seq[_seq_i] != "pause":
+			_seq_exit()   # (the buttons here take no focus: without a mouse this is the way out)
+			return
 		var swapped := Inputs.rebind_swap(_seq[_seq_i], key)
-		_seq_assigned(swapped, OS.get_keycode_string(key))
+		_seq_assigned(swapped, Inputs.key_label(key))
 
 
 func _input(event: InputEvent) -> void:
@@ -658,6 +661,6 @@ func _input(event: InputEvent) -> void:
 	if key != KEY_ESCAPE or action == "pause":
 		var clash := Inputs.rebind(action, key)
 		if clash != "":
-			_notice.text = "%s is already used by \"%s\"" % [OS.get_keycode_string(key), clash]
+			_notice.text = "%s is already used by \"%s\"" % [Inputs.key_label(key), clash]
 	_refresh_bindings()
 	changed.emit()

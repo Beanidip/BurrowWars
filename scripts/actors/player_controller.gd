@@ -1339,6 +1339,8 @@ func zip_hint() -> String:
 func zip_why() -> String:
 	## Why the next clothesline pin can't go where the crosshair is ("" when it
 	## can): what ZiplineSystem.try_place would say.
+	if m.world.get_cell(Vector3i(aim["cell"])) == Blocks.SETUP_WALL:
+		return "The Setup wall comes down: pin it to something else"
 	if Blocks.SOLID[m.world.get_cell(Vector3i(aim["cell"]))] == 0:
 		return "A clothesline pin needs a solid block to stick in"
 	var most := Config.ZIP_MAX_LINES_FREE if m.unlimited() else Config.ZIP_MAX_LINES

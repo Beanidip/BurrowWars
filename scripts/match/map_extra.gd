@@ -52,6 +52,8 @@ static func pack(m: Match) -> Dictionary:
 	for c: Vector3i in m.menagerie.sentries:
 		var s: MenagerieSystem.Sentry = m.menagerie.sentries[c]
 		sentries.append([c, s.tier, s.hp, s.owner])
+	_pack_marks(marks, "water_level", m.water.level)
+	_pack_marks(marks, "lava_level", m.lava.level)
 	return {"sentries": sentries, "machines": m.siege.to_save(), "teleporters": pairs, "lines": m.zip.to_save(), "marks": marks, "jam": jam,
 		"mapg": m.mapg.to_save()}
 
@@ -112,6 +114,19 @@ static func restore_marks(m: Match) -> void:
 				if bool(e[2]):
 					m.world.flip[c] = true
 	m.jam_ver += 1
+
+
+static func restore_levels(m: Match) -> void:
+	## How far each flowed puddle has left to run: without it, every cell of a
+	## saved one is a spring of its own.
+	var raw: Variant = m.world.loaded_extra.get("marks", {})
+	var marks: Dictionary = raw if raw is Dictionary else {}
+	for pair: Array in [["water_level", m.water], ["lava_level", m.lava]]:
+		var flow: LiquidFlow = pair[1]
+		_read_marks(m, marks.get(pair[0]), pair[0], flow.level)
+		for c: Vector3i in flow.level.keys():
+			if m.world.get_cell(c) != flow.liquid or int(flow.level[c]) > flow.reach:
+				flow.level.erase(c)
 
 
 static func _read_marks(m: Match, raw: Variant, key: String, to: Dictionary) -> void:

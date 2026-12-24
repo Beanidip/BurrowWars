@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"results_ignore_a_leftover_press", "old_key_choices_win_over_new_defaults", "remap_all_keys_ends_on_escape", "a_hang_in_mid_air_is_no_cheat", "big_changes_dont_choke_the_anti_cheat", "setup_wall_gives_back_what_was_in_it", "flash_freeze_switched_on_late_still_warns", "puddles_stay_put_after_a_save", "dead_gizmo_path_doesnt_hold_up_the_rest",
 	"gizmo_paths_stay_complete", "still_clotheslines_are_not_redrawn", "flat_plot_has_no_bases", "printers_of_a_rat_that_left", "crystal_is_not_chiselled_on", "leaving_while_loading_frees_the_warm_up", "results_pictures_are_let_go", "hits_text_is_true", "no_early_night_in_the_setup_phase",
 	"last_round_leaves_quietly", "setup_page_keeps_what_you_typed", "rules_do_what_they_say",
 	"menus_wait_for_the_loading", "playground_texts", "what_you_see_of_your_rat",
@@ -105,6 +106,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"results_ignore_a_leftover_press", "old_key_choices_win_over_new_defaults", "remap_all_keys_ends_on_escape", "a_hang_in_mid_air_is_no_cheat", "big_changes_dont_choke_the_anti_cheat", "setup_wall_gives_back_what_was_in_it", "flash_freeze_switched_on_late_still_warns", "puddles_stay_put_after_a_save", "dead_gizmo_path_doesnt_hold_up_the_rest",
 		"gizmo_paths_stay_complete", "still_clotheslines_are_not_redrawn", "flat_plot_has_no_bases", "printers_of_a_rat_that_left", "crystal_is_not_chiselled_on", "leaving_while_loading_frees_the_warm_up", "results_pictures_are_let_go", "hits_text_is_true", "no_early_night_in_the_setup_phase",
 		"last_round_leaves_quietly", "setup_page_keeps_what_you_typed", "rules_do_what_they_say",
 		"menus_wait_for_the_loading", "playground_texts", "what_you_see_of_your_rat",
@@ -25362,6 +25364,7 @@ func test_flat_plot_has_no_bases() -> void:
 		props.m = m
 		props.world = m.world
 		add_child(props)
+		props._scatter()
 		var banners := props.get_children().filter(func(n: Node) -> bool: return n is Sprite3D).size()
 		check(banners == (0 if flat else 8), "%d banners" % banners)
 		remove_child(props)
@@ -25466,4 +25469,202 @@ func test_no_early_night_in_the_setup_phase() -> void:
 	check(m.menagerie.vote_ready(r) != "" and m.menagerie.ready_votes.is_empty(), "the night waits for the wall to go down")
 	m.setup_phase.active = false
 	check(m.menagerie.vote_ready(r) == "", "then T works")
+	end(m)
+
+
+func test_results_ignore_a_leftover_press() -> void:
+	## Still jumping as the match ends: A doesn't press "Leave". And the screen
+	## says what really happened.
+	var m := new_match({"goal": 8})
+	var r := m.spawn_rat(0, "digger", false)
+	m.scores[0] = 3
+	m.scores[1] = 1
+	check(AdminTools.end_match(m) == "", "an admin ends it")
+	var res := ResultsScreen.new()
+	res.m = m
+	res.me = r
+	add_child(res)
+	check(res.objective_line() == "Blue was ahead, 3 to 1", res.objective_line())
+	var left := [0]
+	res.next_game.connect(func() -> void: left[0] += 1)
+	res.leave.connect(func() -> void: left[0] += 1)
+	res.first_button().grab_focus()
+	for late: bool in [false, true]:
+		for down: bool in [true, false]:
+			var e := InputEventJoypadButton.new()
+			e.button_index = JOY_BUTTON_A
+			e.pressed = down
+			get_viewport().push_input(e)
+		check(left[0] == (1 if late else 0), "A %s" % ["a moment later presses it" if late else "at once does nothing"])
+		for i in 60:
+			res._process(DT)
+	res.free()
+	m.settings["map_file"] = "user://maps/x.bwmap"
+	res = ResultsScreen.new()
+	res.m = m
+	res.me = r
+	add_child(res)
+	check(not "new map" in res.first_button().text, "your own map is not a new map (%s)" % res.first_button().text)
+	res.free()
+	end(m)
+
+
+func test_old_key_choices_win_over_new_defaults() -> void:
+	## Dash on R from before R meant gizmo paths: Dash keeps it.
+	var had := Config.get_key("dash", -1)
+	var had_paths := Config.get_key("gizmo_paths", -1)
+	Config.set_key("dash", KEY_R)
+	if Config._cfg.has_section_key("keys", "gizmo_paths"):
+		Config._cfg.erase_section_key("keys", "gizmo_paths")
+	Inputs._bind_keys()
+	check(Inputs.key_of("dash") == KEY_R and Inputs.key_of("gizmo_paths") == 0, "R dashes; gizmo paths wait for a key of their own")
+	for pair: Array in [["dash", had], ["gizmo_paths", had_paths]]:
+		if int(pair[1]) >= 0:
+			Config.set_key(pair[0], pair[1])
+		elif Config._cfg.has_section_key("keys", pair[0]):
+			Config._cfg.erase_section_key("keys", pair[0])
+	Inputs._bind_keys()
+	check(Inputs.key_of("gizmo_paths") == KEY_R and Inputs.key_of("dash") == KEY_SHIFT, "back as they were")
+	check(Inputs.key_label(KEY_SPACE) == "Space" and Inputs.key_label(KEY_1) == "1", "key names")
+
+
+func test_remap_all_keys_ends_on_escape() -> void:
+	var p := SettingsPanel.new()
+	add_child(p)
+	var was := Inputs.key_of("move_forward")
+	p.start_remap_all(false)
+	check(p._seq_i == 0, "walking through the keys")
+	p._seq_input(_key(KEY_ESCAPE))
+	check(p._seq_i < 0 and Inputs.key_of("move_forward") == was, "Esc stops, and isn't Move forward now")
+	p.free()
+
+
+func test_a_hang_in_mid_air_is_no_cheat() -> void:
+	## The game stalls for two seconds at the top of a jump: no strike. A rat
+	## that really hangs there still gets one.
+	var a := _ac_arena()
+	var clock: Array = a[3]
+	var r: Rat = a[1]
+	var bad := _ac_play(r, a[2], clock, 1.2, func(i: int) -> void:
+		r.jump_pressed = i == 0
+		if i == 24:
+			clock[0] = int(clock[0]) + 1930)
+	check(bad.is_empty(), "a hang: %s" % [bad])
+	end(a[0])
+	a = _ac_arena()
+	var ac: AntiCheat = a[2]
+	r = a[1]
+	var up := r.position + Vector3(0, 1.4, 0)
+	var caught := ""
+	for i in 20:
+		a[3][0] = int(a[3][0]) + 300
+		caught = ac.check_move(7, r, up, a[3][0])
+		if caught != "":
+			break
+	check("higher than" in caught, "hovering on slow reports is still caught (%s)" % caught)
+	end(a[0])
+
+
+func test_big_changes_dont_choke_the_anti_cheat() -> void:
+	## The Setup wall drops 16 000 blocks in one tick.
+	var ac := AntiCheat.new()
+	var t := Time.get_ticks_msec()
+	for i in 16000:
+		ac.note_block(Vector3i(i % 128, i / 128, 7), Blocks.STONE, 50000)
+	check(Time.get_ticks_msec() - t < 1000, "%d ms" % (Time.get_ticks_msec() - t))
+	ac.note_block(Vector3i(1, 1, 1), Blocks.STONE, 60000)
+	check(ac._fresh.size() == 1, "old ones are still let go")
+
+
+func test_setup_wall_gives_back_what_was_in_it() -> void:
+	## A saved map's printer in the wall's columns works again after GO, the
+	## ground there isn't drawn as dug, and the wall takes no clothesline.
+	var m := new_match()
+	flat_arena(m, Vector3i(64, 30, 64), 8)
+	var c := Vector3i(m.setup_phase.x0(), 30, 64)
+	var r := m.spawn_rat(0, "builder", false)
+	r.gadgets["teleporter"] = 2
+	r.gadgets["zipline"] = 2
+	r.position = Vector3(c) + Vector3(2.5, 0, 2.5)
+	check(m._place_teleporter(r, c) == "" and m._place_teleporter(r, c + Vector3i(4, 0, 0)) == "", "a pair of printers, one in the middle")
+	m.setup_phase.begin()
+	check(m.world.get_cell(c) == Blocks.SETUP_WALL, "the wall stands over it")
+	check("Setup wall" in m.zip.try_place(r, c + Vector3i(1, 1, 2), Vector3i(1, 0, 0)), "no clothesline on the wall")
+	m.setup_phase.finish()
+	check(Blocks.is_tele_in(m.world.get_cell(c)) and m.tele_owner.get(c) == r.id and m.tele_in.get(r.id) == c and m.tele_charge.has(c), "the printer is back, and still paired")
+	var opaque := PackedByteArray()
+	opaque.resize(256)
+	opaque.fill(1)
+	opaque[0] = 0
+	var orig := PackedByteArray()
+	orig.resize(VoxelWorld.SX * VoxelWorld.SZ * 4)
+	orig.fill(Blocks.SETUP_WALL)
+	var d := orig.duplicate()
+	check(ChunkMesher._face_key(d, opaque, orig, Blocks.STONE, 0, 5, 1, 5) & 256 == 0, "not dug ground")
+	orig.fill(Blocks.STONE)
+	check(ChunkMesher._face_key(d, opaque, orig, Blocks.STONE, 0, 5, 1, 5) & 256 != 0, "(real dug ground still is)")
+	end(m)
+
+
+func test_flash_freeze_switched_on_late_still_warns() -> void:
+	var m := new_match({"mutators": ["flash_freeze"]})
+	m.time = Config.FREEZE_AT + 60.0
+	var said := [0]
+	m.toast.connect(func(t: String, _to: int) -> void: said[0] += int("FLASH FREEZE" in t))
+	m.extras._freeze_step()
+	check(said[0] == 1 and not m.extras.frozen, "a warning first")
+	m.time += Config.FREEZE_WARN + 0.1
+	m.extras._freeze_step()
+	check(m.extras.frozen, "then the freeze")
+	end(m)
+
+
+func test_puddles_stay_put_after_a_save() -> void:
+	var tmp := rulez_tmp_dir("puddle")
+	var path := tmp + "/puddle.bwmap"
+	var m := new_match({"mode": "free"})
+	flat_arena(m, ARENA, 10)
+	m.world.set_block(ARENA, Blocks.WATER)
+	run(m, 8.0)
+	var far := ARENA + Vector3i(m.water.reach, 0, 0)
+	check(m.world.get_cell(far) == Blocks.WATER and int(m.water.level.get(far, -1)) == 0, "a puddle runs out %d blocks" % m.water.reach)
+	check(m.world.save_to(path, m.save_extra()), "saved")
+	check(m.load_saved(path) and int(m.water.level.get(far, -1)) == 0, "loaded: its rim is still its rim")
+	m.world.set_block(far + Vector3i.RIGHT, Blocks.STONE)
+	m.world.set_block(far + Vector3i.RIGHT, Blocks.AIR)
+	run(m, 3.0)
+	check(m.world.get_cell(far + Vector3i.RIGHT) == Blocks.AIR, "and it doesn't creep on")
+	end(m)
+
+
+func test_dead_gizmo_path_doesnt_hold_up_the_rest() -> void:
+	## A gizmo that sends nothing anywhere is looked at once, not every frame.
+	var keep := bool(Config.get_value("gizmo_paths"))
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.global_position = Vector3(ARENA)
+	cam.make_current()
+	var v := GizmoArcView.new()
+	v.m = m
+	add_child(v)
+	Config.set_value("gizmo_paths", true)
+	var fan := ARENA + Vector3i(1, 0, 0)
+	m.world.set_block(fan, Blocks.FAN_XP)
+	for dx in range(1, 9):
+		m.world.set_block(fan + Vector3i(dx, 0, 0), Blocks.STONE)
+	var far := ARENA + Vector3i(-6, 0, 3)
+	m.world.set_block(far, Blocks.SPRING)
+	for i in 6:
+		v._process(DT)
+	check((GizmoArcs.path_for(m, fan, 0) as Dictionary).is_empty(), "the fan blows at a wall")
+	check(v.paths.has(far), "the spring further off still gets its path")
+	m.world_replaced.emit()
+	check(v._dirty.is_empty() or v.paths.is_empty(), "another world: worked out afresh")
+	Config.set_value("gizmo_paths", keep)
+	remove_child(v)
+	v.free()
+	remove_child(cam)
+	cam.free()
 	end(m)

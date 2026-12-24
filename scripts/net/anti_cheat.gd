@@ -41,12 +41,15 @@ const FRESH := 2.0                 # seconds a newly solid block is forgiven (it
 # a rat can run right now and is spent by every reported move across
 const RUN_SLACK := 1.25            # x the rat's fastest sprint, for lag and rounding
 const RUN_BURST := 16.0            # blocks banked: dashes, step-ups, reports arriving in a bunch
+const STALL_FROM := 250            # ms without a report that count as a hang...
+const STALL_MOST := 2000           # ...forgiven up to this many ms from each take-off
 const LAUNCH_GRACE := 4.0          # seconds after a spring, belt, ice, fan or a server push when sideways speed isn't checked
 
 var kick_out := false              # remove players who reach STRIKE_LIMIT (dedicated servers)
 var log_violations := true
 var _peers: Dictionary = {}        # peer id -> state Dictionary
 var _fresh: Dictionary = {}        # Vector3i -> msec it became solid
+var _swept := 0
 var _changed: Dictionary = {}      # Vector3i -> msec of its last change of any kind (for the log)
 
 
@@ -67,7 +70,8 @@ func note_block(cell: Vector3i, new_id: int, now: int = -1) -> void:
 		_changed.clear()
 	if new_id != Blocks.AIR and new_id != Blocks.WATER and new_id != Blocks.LAVA:
 		_fresh[cell] = now
-	if _fresh.size() > 4096:   # keep it small: drop the stale ones
+	if _fresh.size() > 4096 and now - _swept > 500:   # keep it small: drop the stale ones (not for every block of a big change)
+		_swept = now
 		for c: Vector3i in _fresh.keys():
 			if now - int(_fresh[c]) > FRESH * 1000.0:
 				_fresh.erase(c)
@@ -204,6 +208,7 @@ func _support(st: Dictionary, rat: Rat, pos: Vector3, now: int, allow: float) ->
 	st["g"] = Rat.GRAVITY * rat.gravity_scale
 	st["jet"] = Config.JETPACK_TIME if jet else 0.0
 	st["dash"] = 0.0
+	st["stall"] = 0
 	# (Paper Airplane: a glide sinks no faster than this, so it falls slower than the curve below)
 	st["glide"] = Config.GLIDER_SINK * rat.gravity_scale if rat.gear == "glider" else 0.0
 
@@ -219,6 +224,11 @@ func check_move(id: int, rat: Rat, pos: Vector3, now: int = -1) -> String:
 		st["good"] = rat.position
 		_support(st, rat, rat.position, now, JUMP_RISE)
 	var dt := clampf(float(now - int(st["last"])) / 1000.0, 0.0, 1.0)
+	var gap := now - maxi(int(st["last"]), int(st["base_t"]))
+	if gap > STALL_FROM:   # (its game or the link hung: a rat in mid-air didn't fall meanwhile)
+		var give := mini(gap - 100, STALL_MOST - int(st.get("stall", 0)))
+		st["base_t"] = int(st["base_t"]) + give
+		st["stall"] = int(st.get("stall", 0)) + give
 	st["last"] = now
 	if rat.operating != -1:
 		st["good"] = pos
@@ -226,7 +236,7 @@ func check_move(id: int, rat: Rat, pos: Vector3, now: int = -1) -> String:
 		return ""
 	# -- solid ground --------------------------------------------------
 	if rat.blocked_at(pos) and not blocked_only_by_fresh(rat, pos, now):
-		st["inside"] = float(st["inside"]) + dt
+		st["inside"] = float(st["inside"]) + minf(dt, 0.25)   # (one report after a hang isn't a second in the wall)
 		if float(st["inside"]) > INSIDE_GRACE:
 			return "inside solid ground for %.1f s" % float(st["inside"])
 		return ""   # for a moment: someone may just have built there

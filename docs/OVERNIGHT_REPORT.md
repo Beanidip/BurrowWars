@@ -46,6 +46,8 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] a 12-minute join and leave soak: no leak in the server; players' memory grew with every hatted rat on the results screen; confetti edge-on errored; leaving while loading leaked the warm-up
   - [x] speed: clotheslines, gizmo paths, bots' scrap search
   - [x] building: the flat plot protected bases it doesn't have; a new player inherited a leaver's printers; paths missing for Elbows, Pinwheels, Long Hands
+  - [x] settings and results: a held jump pressed Leave; key names wrong on AZERTY; old remaps went dead after updates; no way out of Remap all without a mouse; LB / RB prompts ignored remaps; wrong port in the join error
+  - [x] world: printers on the middle line died at GO; a dug stripe; the server could stall as the wall fell; anti-cheat struck a hang in mid-air; late Flash Freeze without warning; saved puddles crept
 - [ ] Final full gate
 
 ## Gates
@@ -66,6 +68,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | fe7c807 | fast | pass, 218 s |
 | 07eee94 | fast | pass |
 | b0cadb8 | fast | pass, 327 s |
+| 5c8a86b | fast | pass, 294 s |
 | 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
 
 ## Numbers

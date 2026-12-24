@@ -420,6 +420,7 @@ func index_world() -> void:
 			world.set_block(cell, Blocks.AIR)   # (a pin that belongs to no line: a lone Start Anchor, or a map saved before lines were)
 	if not replica:
 		mapg.from_save(world.loaded_extra.get("mapg"))
+		MapExtra.restore_levels(self)
 	world_replaced.emit()
 
 

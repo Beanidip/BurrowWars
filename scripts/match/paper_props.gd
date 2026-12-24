@@ -63,15 +63,20 @@ func _ready() -> void:
 
 
 	if world != null:
-		_banners()
 		world.prebuilt.connect(_scatter)
 		world.block_changed.connect(_on_block)
 	if m != null:
 		m.world_replaced.connect(rescatter)
 
 
+var _banner_cards: Array[Sprite3D] = []
+
+
 func _banners() -> void:
 	## A banner on the outer face of each corner pillar of both bases.
+	for b in _banner_cards:
+		b.queue_free()
+	_banner_cards.clear()
 	if m != null and m.free_mode and not m.has_bases():
 		return   # (the flat build plot)
 	for team in 2:
@@ -93,6 +98,7 @@ func _banners() -> void:
 				b.position = Vector3(cx + 0.5 + out * 0.54, MapGenerator.GROUND + 2.95, cz + 0.5)
 				b.rotation.y = out * PI * 0.5
 				add_child(b)
+				_banner_cards.append(b)
 
 
 func rescatter() -> void:
@@ -110,6 +116,7 @@ func _scatter() -> void:
 	if _scattered:
 		return
 	_scattered = true
+	_banners()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9091
 	var textures: Array[Texture2D] = []

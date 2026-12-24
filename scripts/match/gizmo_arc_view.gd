@@ -126,6 +126,7 @@ func _ready() -> void:
 		mi.top_level = true
 		add_child(mi)
 	m.world.block_changed.connect(_on_block_changed)
+	m.world_replaced.connect(_on_new_world)
 	_pin_lines = MeshInstance3D.new()
 	_pin_lines.name = "Pinned ghost path"
 	_pin_lines.material_override = pin_material(1.0)
@@ -230,7 +231,7 @@ func _process(dt: float) -> void:
 	for c: Vector3i in shown:
 		if done >= PER_FRAME:
 			break
-		if paths.has(c) and not _dirty.has(c):
+		if not cells.has(c) or (paths.has(c) and not _dirty.has(c)):
 			continue
 		_work_out(c)
 		done += 1
@@ -301,6 +302,14 @@ func _belt_head(c: Vector3i) -> bool:
 	return true
 
 
+func _on_new_world() -> void:
+	_edits += 1
+	paths.clear()
+	_cannon_cache.clear()
+	if showing():
+		rescan()
+
+
 func _on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 	var p := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
 	if _near.has_point(p):
@@ -361,10 +370,9 @@ func _work_out(c: Vector3i) -> void:
 	_dirty.erase(c)
 	var res := GizmoArcs.path_for(m, c, _team())
 	if res.is_empty():
-		paths.erase(c)
-	else:
-		res["box"] = box_of(AABB(Vector3(c), Vector3.ONE), res["lines"])
-		paths[c] = res
+		res = {"lines": [], "cheese": null}   # (kept as "goes nowhere", or it would be worked out again every frame and hold up the rest)
+	res["box"] = box_of(AABB(Vector3(c), Vector3.ONE), res["lines"])
+	paths[c] = res
 	_mesh_dirty = true
 
 
@@ -393,7 +401,7 @@ func _refresh_cannons_and_printers() -> void:
 		if had.is_empty() and worked:
 			continue
 		var path := GizmoArcs.cannon_path(m, mc, _team())
-		keep[mc.uid] = [key, path, box_of(AABB(Vector3(mc.cell), Vector3.ONE), path.get("lines", [])).grow(2.0)]
+		keep[mc.uid] = [key, path, box_of(AABB(Vector3(mc.cell), Vector3.ONE), path.get("lines", [])).grow(NEAR)]
 		worked = true
 	_cannon_cache = keep
 	var cannons: Array = []

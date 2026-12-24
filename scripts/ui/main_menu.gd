@@ -106,17 +106,17 @@ func _ready() -> void:
 		RatSprite.clear_caches()
 	theme = UiKit.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_team = int(Config.get_value("last_team"))
+	_team = clampi(int(Config.get_value("last_team")), 0, 1)
 	_class = String(Config.get_value("last_class"))
 	if not ClassDefs.ORDER.has(_class):
 		_class = "digger"
-	_goal = int(Config.get_value("goal"))
+	_goal = clampi(int(Config.get_value("goal")), 3, 250)
 	var last := String(Config.get_value("last_mode"))
 	_mode = last if last in ["scrap", "menagerie", CaptureSystem.MODE] else "race"
-	_scrap_goal = int(Config.get_value("scrap_goal"))
+	_scrap_goal = clampi(int(Config.get_value("scrap_goal")), 50, 3000)
 	_ctc_goal = clampi(int(Config.get_value("ctc_goal")), 1, Config.CTC_GOAL_MAX)
 	_rulez = Rulez.remembered()
-	_team_size = int(Config.get_value("team_size"))
+	_team_size = clampi(int(Config.get_value("team_size")), 1, 8)
 	_skill = clampi(int(Config.get_value("bot_skill")), 0, 2)
 	# the backdrop: a teal cutting mat filling the screen
 	var mat := Panel.new()

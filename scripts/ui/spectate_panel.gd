@@ -21,8 +21,8 @@ static func fill(v: VBoxContainer, hud: Hud) -> void:
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 10)
 	card.add_child(inner)
-	var next := "%s / %s" % [Inputs.button_name(JOY_BUTTON_RIGHT_SHOULDER), Inputs.button_name(JOY_BUTTON_LEFT_SHOULDER)] if Inputs.using_pad else "Left / right click"
-	var swap := Inputs.button_name(JOY_BUTTON_RIGHT_STICK) if Inputs.using_pad else Inputs.key_name("camera_toggle")
+	var next := "%s / %s" % [Inputs.pad_name("pocket_next"), Inputs.pad_name("pocket_prev")] if Inputs.using_pad else "Left / right click"
+	var swap := Inputs.key_name("camera_toggle")
 	inner.add_child(UiKit.wrapped("Your rat stays where it stands. While watching: %s picks the next rat, [%s] swaps shoulder and first person, [%s] steps through every view." % [
 		next, swap, Inputs.key_name("spectate")], 14, UiKit.INK_MUTED))
 	for e: Array in VIEWS:

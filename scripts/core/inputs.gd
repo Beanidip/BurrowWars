@@ -5,7 +5,7 @@ extends Node
 
 # action -> [default physical keycode, label]. Mouse actions are listed below.
 const KEYS := {
-	"move_forward": [KEY_W, "Move forward (auto-sprints while there's stamina)"],
+	"move_forward": [KEY_W, "Move forward"],
 	"move_back": [KEY_S, "Move back"],
 	"move_left": [KEY_A, "Move left"],
 	"move_right": [KEY_D, "Move right"],
@@ -94,7 +94,7 @@ const PAD_REMAP := ["jump", "dash", "interact", "comms_ping", "dig", "place", "p
 const TRIGGER_BUTTON := 100    # + the trigger's axis: a button number no controller has, standing for a pull of it
 const PAD_LINKED := {"dash": "descend", "comms_ping": "tool_config"}
 var pad_map: Dictionary = {}    # action -> [spec, ...]: PAD with the player's remaps on top
-const PAD_LABELS := {"move_forward": "Move (auto-sprint)", "look_left": "Look", "jump": "Jump / double jump", "dash": "Tap: dash. Hold: down / dive / gentle place",
+const PAD_LABELS := {"move_forward": "Move", "look_left": "Look", "jump": "Jump / double jump", "dash": "Tap: dash. Hold: down / dive / gentle place",
 	"interact": "Aimed at a machine: pilot it / hop in. Otherwise: your gear", "comms_ping": "Tap: ping (paint / blueprint tool: its settings). Hold: ping wheel, RB for emotes",
 	"dig": "Dig / bonk / fire", "place": "Place / throw / grab", "pocket_next": "Next pocket", "pocket_prev": "Previous pocket",
 	"quick_ability_1": "Class ability 1", "quick_ability_2": "Class ability 2", "pocket_flip_prev": "Flip the pocket: previous item",
@@ -121,10 +121,7 @@ func _ready() -> void:
 	# (older settings: T used machines, but T is the class ability now - F uses them)
 	if Config.get_key("interact", KEY_F) == KEY_T and Config.get_key("quick_ability_1", -1) == -1:
 		Config.set_key("interact", KEY_F)
-	for action: String in KEYS:
-		var old := String(MIGRATE.get(action, ""))
-		var fallback: int = Config.get_key(old, KEYS[action][0]) if old != "" else KEYS[action][0]
-		_bind_key(action, Config.get_key(action, fallback))
+	_bind_keys()
 	for action: String in MOUSE:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -132,6 +129,19 @@ func _ready() -> void:
 		ev.button_index = MOUSE[action]
 		InputMap.action_add_event(action, ev)
 	_bind_pad()
+
+
+func _bind_keys() -> void:
+	var taken := {}
+	for action: String in KEYS:
+		taken[Config.get_key(action, KEY_NONE)] = true
+	taken.erase(KEY_NONE)
+	for action: String in KEYS:
+		var old := String(MIGRATE.get(action, ""))
+		var fallback: int = Config.get_key(old, KEYS[action][0]) if old != "" else KEYS[action][0]
+		if Config.get_key(action, -1) == -1 and taken.has(fallback):
+			fallback = KEY_NONE   # (an update put this action on a key you had already given to another one: yours stays)
+		_bind_key(action, Config.get_key(action, fallback))
 
 
 func _bind_pad() -> void:
@@ -508,6 +518,8 @@ func _bind_key(action: String, keycode: int) -> void:
 	for old in InputMap.action_get_events(action):
 		if old is InputEventKey:
 			InputMap.action_erase_event(action, old)   # (keys only: the controller's button stays)
+	if keycode == KEY_NONE:
+		return
 	var ev := InputEventKey.new()
 	ev.physical_keycode = keycode as Key
 	InputMap.action_add_event(action, ev)
@@ -539,6 +551,19 @@ func key_of(action: String) -> int:
 	return 0
 
 
+static func key_label(code: int) -> String:
+	## What's printed on a key. Keys are kept by where they sit, so on an
+	## AZERTY keyboard the one at Q reads A.
+	if code == KEY_NONE:
+		return "not set"
+	if code > KEY_SPACE and code < KEY_BRACELEFT and not (code >= KEY_0 and code <= KEY_9) \
+			and DisplayServer.get_name() in ["X11", "Wayland", "Windows", "macOS"]:
+		var there := int(DisplayServer.keyboard_get_keycode_from_physical(code as Key))
+		if there != KEY_NONE:
+			code = there
+	return OS.get_keycode_string(code)
+
+
 func key_name(action: String) -> String:
 	## What to press, on the device the player is using right now.
 	if using_pad and action == "gear":
@@ -546,9 +571,9 @@ func key_name(action: String) -> String:
 	if using_pad and PAD.has(action):
 		return pad_name(action)
 	if action == "comms_ping":
-		return "MMB / %s" % OS.get_keycode_string(key_of(action))
+		return "MMB / %s" % key_label(key_of(action))
 	if MOUSE.has(action):
 		return "LMB" if MOUSE[action] == MOUSE_BUTTON_LEFT else "RMB"
 	if action == "pause" and OS.has_feature("web"):
-		return "%s / P" % OS.get_keycode_string(key_of(action))
-	return OS.get_keycode_string(key_of(action))
+		return "%s / P" % key_label(key_of(action))
+	return key_label(key_of(action))

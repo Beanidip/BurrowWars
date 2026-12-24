@@ -113,6 +113,8 @@ func try_place(rat: Rat, aimed: Vector3i, normal: Vector3i) -> String:
 	if start != null and aimed == Vector3i(start["cell"]):
 		cancel(rat)
 		return "Clothesline put away"
+	if m.world.get_cell(aimed) == Blocks.SETUP_WALL:
+		return "The Setup wall comes down: pin it to something else"
 	if Blocks.SOLID[m.world.get_cell(aimed)] == 0:
 		return "A clothesline pin needs a solid block to stick in"
 	var most := Config.ZIP_MAX_LINES_FREE if m.unlimited() else Config.ZIP_MAX_LINES
@@ -565,7 +567,7 @@ func _catch_cheese() -> void:
 
 func _can_ride(r: Rat) -> bool:
 	return r.zip < 0 and m.time >= r.zip_until and r.stun <= 0.0 and r.held_by < 0 and r.in_barrel < 0 \
-		and r.operating < 0 and not r.flying and not m.over and not m.capture.carrying(r) and r.printing <= 0.0
+		and r.operating < 0 and not r.flying and not m.over and not m.capture.carrying(r) and r.printing <= 0.0 and r.clip_t <= 0.0
 
 
 func _catch_rats() -> void:

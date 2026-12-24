@@ -445,7 +445,8 @@ static func _face_key(d: PackedByteArray, opaque: PackedByteArray, orig: PackedB
 	var t2 := Vector3i(0, 0, 1) if f == 2 or f == 3 else Vector3i(0, 1, 0)
 	var key := id + 1
 	if not orig.is_empty() and ay < VoxelWorld.SY and ax >= 0 and az >= 0 and ax < VoxelWorld.SX and az < VoxelWorld.SZ:
-		if opaque[orig[ax + VoxelWorld.SX * (az + VoxelWorld.SZ * ay)]] == 1:
+		var was := orig[ax + VoxelWorld.SX * (az + VoxelWorld.SZ * ay)]
+		if opaque[was] == 1 and was != Blocks.SETUP_WALL:   # (nobody dug out the Setup Phase's wall)
 			key |= 256
 	var i := 0
 	for sb in [-1, 1]:

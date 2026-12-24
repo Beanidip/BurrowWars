@@ -78,6 +78,17 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - Gizmo paths stay on for Elbows, Pinwheels and Long Sticky Hands.
 - A Cheese Decoy shows the same hits as real cheese under every rule.
 - Memory from the last results screen is freed when the next match starts.
+- **Results:** a jump still held as the match ends no longer presses Leave. An admin's ending says who
+  was ahead. "New map" only shows when it's true.
+- **Controls:** key prompts match AZERTY and other keyboards. An update never takes a key you gave to
+  something else. Esc leaves Remap all keys. Pad prompts follow your remaps everywhere.
+- **Setup Phase:** a saved map's printers and gizmos on the middle line work after GO, and no stripe of
+  "dug" ground shows there. The wall refuses clotheslines (they fell with it).
+- **Anti-cheat:** a hang in mid-air is no longer taken for flying. The wall coming down can't stall the server.
+- Flash Freeze switched on late still warns first. Wind-ups don't get stuck on ladders.
+- Saved puddles don't creep further after every load.
+- **Capture the Cheese:** one announcement per capture, not two.
+- A failed join names the port you typed.
 - **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with
   paths on. Bots look for scrap 13x quicker.
 - A falling rat's shadow doesn't hang in the air. Gloves on puts the Wrench away. Gizmos show their

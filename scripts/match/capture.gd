@@ -386,7 +386,7 @@ func _loosen(w: Wheel, at: Vector3, v: Vector3, by: int) -> void:
 	m.score_changed.emit()
 
 
-func _return_home(w: Wheel, by: Rat) -> void:
+func _return_home(w: Wheel, by: Rat, quiet := false) -> void:
 	var r := m.rat_by_id(w.carrier)
 	if r != null:
 		r.haul = 0.0
@@ -400,6 +400,8 @@ func _return_home(w: Wheel, by: Rat) -> void:
 	w.paws = 0
 	w.helpers.clear()
 	w.shoved = false
+	if quiet:
+		return   # (captured: its own fanfare says it)
 	m.fx.emit("wheel_return", w.pos, w.team)
 	if by != null:
 		m.toast.emit("%s snapped %s's wheel back home!" % [by.display_name, Match.TEAM_NAMES[w.team]], -1)
@@ -414,7 +416,7 @@ func _score(w: Wheel, r: Rat) -> void:
 	m.fx.emit("wheel_capture", home_spot(r.team), r.team)
 	m.toast.emit("%s CAPTURED %s's wheel for %s!  (%d-%d)" % [r.display_name, Match.TEAM_NAMES[w.team], Match.TEAM_NAMES[r.team],
 		m.scores[0], m.scores[1]], -1)
-	_return_home(w, null)   # (the captured wheel goes back on its own pedestal, ready to steal again)
+	_return_home(w, null, true)   # (the captured wheel goes back on its own pedestal, ready to steal again)
 	m.score_changed.emit()
 	m._check_win(r.team)
 
