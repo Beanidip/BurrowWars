@@ -348,6 +348,9 @@ func _build_top() -> void:
 	# ready vote and goal): kept up to date in _process, never on screen
 	_mult = UiKit.label("", 15)
 	_mult2 = UiKit.label("", 15)
+	for l: Label in [_mult, _mult2] + (_score_labels if m.lobby else ([] as Array[Label])):
+		l.visible = false
+		_root.add_child(l)   # (hidden, but freed with the HUD: loose, they leaked every match)
 	if not m.lobby:
 		_ribbon = HBoxContainer.new()
 		_ribbon.add_theme_constant_override("separation", -2)

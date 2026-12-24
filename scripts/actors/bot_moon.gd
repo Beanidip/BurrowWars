@@ -16,7 +16,10 @@ const NONE := Vector3i(-9999, -9999, -9999)
 const KINDS: Array[String] = ["aspring", "catapult", "conveyor"]
 const CLEAR := 1.5        # stand this far off (flat) from what it builds, or it goes for a ride too
 
-var b: BotBrain
+var _brain: WeakRef                # (weak: two that hold each other are never freed, and every bot leaked)
+var b: BotBrain:
+	get:
+		return _brain.get_ref()
 var m: Match
 var rat: Rat
 var plan: MoonPath                 # the search it goes by: its own, or its team's from a drop spot (_team_plan)
@@ -41,9 +44,9 @@ var _went := NONE                   # where the walking route goes (a new one wh
 
 
 func _init(p_brain: BotBrain) -> void:
-	b = p_brain
-	m = b.m
-	rat = b.rat
+	_brain = weakref(p_brain)
+	m = p_brain.m
+	rat = p_brain.rat
 	_own = MoonPath.new(m, rat.team)
 	plan = _own
 

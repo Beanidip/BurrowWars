@@ -13,7 +13,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 - [x] A7 CI runs on `a3-sauce` and `overnight`
 - [ ] Full gate after A
 - [ ] B1 Speed
-- [ ] B2 Leaks
+- [x] B2 Leaks: found and fixed two (2 HUD labels and every bot's brain, each match); the full gate now checks
 - [x] B3 Tutorial: its last belt sat on the protected base; now it stops at the edge
 - [x] B4 Edge cases: 3 new tests; found and fixed one bug (a wrench turn healed the gizmo)
 - [x] B5 Online: 2 new two-player checks; found and fixed one bug (your queued class change landed on the next player in your seat)

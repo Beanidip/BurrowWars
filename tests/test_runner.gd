@@ -43,6 +43,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"bots_and_hud_are_freed",
 	"leaver_takes_their_class_pick",
 	"wrench_turns_everything", "express_owner_changes",
 	"score_stops_at_the_goal",
@@ -80,6 +81,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"bots_and_hud_are_freed",
 		"leaver_takes_their_class_pick",
 		"wrench_turns_everything", "moon_every_gizmo_saves_it", "express_owner_changes",
 		"score_stops_at_the_goal",
@@ -22959,3 +22961,31 @@ func test_leaver_takes_their_class_pick() -> void:
 	run(m, 0.2)
 	check(r.class_id == "digger", "the next player in that seat stays a Digger (%s)" % r.class_id)
 	end(m)
+
+
+func test_bots_and_hud_are_freed() -> void:
+	## A match that is over leaves nothing behind: no bot brain, no loose label.
+	var m := new_match()
+	m.spawn_rat(1, "scout", true)
+	run(m, 1.0)
+	var brain: WeakRef = weakref(m.bots[0])
+	end(m)
+	check(brain.get_ref() == null, "a bot's brain goes with its match")
+	for lobby in [false, true]:
+		var lm := new_match({"mode": "lobby"} if lobby else {})
+		var me := lm.spawn_rat(0, "digger", false)
+		var ctl := PlayerController.new()
+		ctl.m = lm
+		ctl.rat = me
+		add_child(ctl)
+		var before := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+		var h := Hud.new()
+		h.m = lm
+		h.rat = me
+		h.ctl = ctl
+		add_child(h)
+		h.free()
+		check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) <= before, "the HUD frees all it made (%s)" % ("lobby" if lobby else "match"))
+		remove_child(ctl)
+		ctl.free()
+		end(lm)

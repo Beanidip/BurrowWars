@@ -58,7 +58,7 @@ run() {
   elif [ $code -ne 0 ]; then
     echo "FAIL  $name  ($((SECONDS - t0)) s)"; grep -E "SCRIPT ERROR|Parse Error|Failed|ERROR|ASSERT|REGISTRY|at:" "$log" | head -40; fail=1
   else
-    echo "PASS  $name  ($((SECONDS - t0)) s)"; grep -E "^(PASS|FAIL|skip|slow|----|SUITE|shader lint)|bots:" "$log"
+    echo "PASS  $name  ($((SECONDS - t0)) s)"; grep -E "^(PASS|FAIL|skip|slow|leak|----|SUITE|shader lint)|bots:" "$log"
   fi
   rm -f "$log"
 }
@@ -93,6 +93,7 @@ run 120 "boot main scene (120 frames)" "$GODOT" --headless --path . --quit-after
 run "$STEP_LIMIT" "smoke: menu -> match -> pause -> results" "$GODOT" --headless --path . res://tests/smoke_runner.tscn
 run "$STEP_LIMIT" "bot soak (3 maps)" "$GODOT" --headless --path . res://tests/bot_soak.tscn
 run "$SUITE_LIMIT" "gameplay regression suite" "$GODOT" --headless --path . res://tests/test_runner.tscn
+BW_LEAK=race,menagerie run "$STEP_LIMIT" "leaks: five matches back to back" "$GODOT" --headless --path . res://tests/leak_runner.tscn
 run "$STEP_LIMIT" "controller only, at 1280x800" "$GODOT" --headless --path . res://tests/pad_runner.tscn
 tools/net_check.sh "$GODOT" || fail=1
 summary FULL
