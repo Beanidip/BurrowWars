@@ -1057,6 +1057,11 @@ func _run() -> void:
 	s.ctl.pitch = -0.5
 	await frames(20)
 	await shot("15_free_build_overview")
+	for i in 600:   # (keys wait until the loading screen has gone)
+		if not s.m.bot_holds.has("local"):
+			break
+		await get_tree().process_frame
+	DirAccess.remove_absolute("user://maps/free_build.bwmap")
 	await press("save_map")
 	check(FileAccess.file_exists("user://maps/free_build.bwmap"), "F5 saves the map")
 	# --- chisel, pantograph, Mobile TNT and siege machines, in the real game ----
