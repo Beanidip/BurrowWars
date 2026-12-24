@@ -4,7 +4,7 @@ extends Control
 ## under the board carrying cheese crumbs, wanders across the cutting mat and
 ## goes back under. Bring the cursor near and they bolt for cover, and one
 ## drops its crumb. Drawn with code, behind the board, never over a button.
-## Off with Reduced motion or Settings > Video > Desk ants.
+## Off with Reduced motion, on Potato or Settings > Video > Desk ants.
 
 const FIRST := 5.0                 # s after the menu opens
 const EVERY := Vector2(14.0, 30.0) # s between lines
@@ -40,16 +40,17 @@ func _init() -> void:
 
 
 static func wanted() -> bool:
-	return bool(Config.get_value("desk_ants")) and not bool(Config.get_value("reduced_motion"))
+	return bool(Config.get_value("desk_ants")) and not bool(Config.get_value("reduced_motion")) and Graphics.fx() >= 1.0
 
 
 func _process(delta: float) -> void:
 	if not wanted():
-		if not ants.is_empty():
+		if not ants.is_empty() or not crumbs.is_empty():
 			ants.clear()
+			crumbs.clear()
 			queue_redraw()
 		return
-	step(delta, get_local_mouse_position())
+	step(delta, get_local_mouse_position() if not Inputs.using_pad else Vector2(-9999, -9999))   # (a pad's pointer just lies there)
 
 
 func step(delta: float, cursor: Vector2) -> void:
