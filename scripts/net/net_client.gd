@@ -22,6 +22,7 @@ var _sent_action_t := 0.0
 var _fx_notes: Dictionary = {}   # effects our own rat caused since the last report
 var _names: Dictionary = {}      # rat id -> name (the server sends them only when they change)
 var _hats: Dictionary = {}     # rat id -> hat, from the roster
+var _paid_kick := -1           # the last correction heard when on_private last ran
 var _stocks: Dictionary = {}   # rat id -> Paper Stock, from the roster
 
 
@@ -151,10 +152,6 @@ func on_snap(s: Dictionary) -> void:
 		m.score_changed.emit()
 	m.winner = int(s.get("w", -1))
 	m.next_in = float(s.get("nx", -1.0))
-	if s.get("ss") is PackedInt32Array:
-		m.apply_stats(s["ss"])
-	if s.has("rb"):
-		m.apply_ribbons(s["rb"])
 	var ro: Variant = s.get("ro")
 	if ro is Dictionary:
 		for id: Variant in ro:
@@ -175,6 +172,10 @@ func on_snap(s: Dictionary) -> void:
 	for r in m.rats:
 		r.hat = String(_hats.get(r.id, ""))
 		r.stock = String(_stocks.get(r.id, ""))
+	if s.get("ss") is PackedInt32Array:   # (after the rats: the welcome brings both)
+		m.apply_stats(s["ss"])
+	if s.has("rb"):
+		m.apply_ribbons(s["rb"])
 	_apply_pickups(s.get("p", []))
 	m.markers.clear()
 	for mk: Variant in s.get("mk", []):
@@ -410,6 +411,11 @@ func on_private(p: Dictionary) -> void:
 	r.equipped = String(p.get("eq", r.equipped))
 	r.micro_bank = p.get("mb", r.micro_bank)
 	var acd: Array = p.get("acd", r.ability_cd)
+	if _paid_kick == _kick and not m.free_mode:   # (a correction since the last one brought the stamina with it)
+		for i in mini(acd.size(), (r.cls["abilities"] as Array).size()):
+			if float(acd[i]) > float(r.ability_cd[i]) + 0.5:   # (just used, and it worked: pay for it here too)
+				r.stamina = maxf(0.0, r.stamina - float(r.cls["abilities"][i][3]))
+	_paid_kick = _kick
 	r.ability_cd = [float(acd[0]), float(acd[1])]
 	r.class_cd = float(p.get("ccd", r.class_cd))
 	r.next_class = String(p.get("ncl", r.next_class))

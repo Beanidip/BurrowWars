@@ -249,10 +249,15 @@ func _new_round() -> void:
 	_start(s)
 	rounds += 1
 	if not m.free_mode:
-		var size := int(s["team_size"])
-		for i in size * 2:
-			m.spawn_rat(i % 2, ClassDefs.ORDER[(i / 2) % ClassDefs.ORDER.size()], true)
+		fill_bots(m, int(s["team_size"]))
 	Log.info("new round: seed %d, goal %d, %d players connected" % [int(s["seed"]), int(s["goal"]), Net.hellos.size()])
+
+
+static func fill_bots(match_: Match, size: int) -> void:
+	## Bots up to `size` a team, bots included: the players are already seated.
+	for i in size * 2:
+		if match_.rats.filter(func(r: Rat) -> bool: return r.team == i % 2).size() < size:
+			match_.spawn_rat(i % 2, ClassDefs.ORDER[(i / 2) % ClassDefs.ORDER.size()], true)
 
 
 func _start(s: Dictionary) -> void:

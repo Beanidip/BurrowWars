@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
 	"old_map_in_an_arena",
 	"odd_map_files_load",
 	"server_shrugs_off_junk",
@@ -91,6 +92,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
 		"old_map_in_an_arena",
 		"odd_map_files_load",
 		"server_shrugs_off_junk",
@@ -23433,4 +23435,152 @@ func test_old_map_in_an_arena() -> void:
 	for i in 60:
 		m.mapg.step(1.0)
 	check(m.world.data == blocks, "and none of them grow back on it")
+	end(m)
+
+
+func test_online_magnet_pulls() -> void:
+	## A joined player's Magnet works like the host's: the press comes in with
+	## their movement report, the pull happens on the server.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "scout")
+	r.gear = "magnet"
+	r.net_peer = 7
+	var ns := NetServer.new()
+	ns.m = m
+	ns.seats[7] = r
+	var cheese := m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(4.5, 0.5, 0.5), Vector3.ZERO)
+	var fired := []
+	m.fx.connect(func(k: String, _p: Vector3, _d: Variant) -> void:
+		if k == "magnet":
+			fired.append(k))
+	run(m, 0.3)
+	r.net_pre = Match.net_state(r)
+	ns.on_input(7, {"k": r.net_kick, "p": r.position, "v": Vector3.ZERO, "y": 0.0, "f": 1 | 64, "s": r.stamina})
+	check(r.magnet_t > 0.0, "the press arrives")
+	run(m, 1.2)
+	check(r.carried == 1 and not m.pickups.has(cheese), "the cheese flew to them")
+	check(fired.size() == 1, "and it whooshed once (%d)" % fired.size())
+	ns.free()
+	end(m)
+
+
+func test_host_throws_a_player() -> void:
+	## The host throws a joined teammate: "you've been let go" goes out with
+	## the throw, or their game holds them at the host's feet a moment longer.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var host := arena_rat(m, 0, "digger")
+	var mate := arena_rat(m, 0, "scout", Vector3(1, 0, 0))
+	host.gear = "gloves"
+	mate.net_peer = 9
+	var ns := NetServer.new()
+	ns.m = m
+	ns.seats[9] = mate
+	run(m, 0.2)
+	check(m.grapple.try_grab(host) == "" and mate.held_by == host.id, "picked up")
+	run(m, 0.2)
+	ns._send_tick()
+	ns._dirty_private.clear()
+	m.grapple.throw_held(host, Vector3(0, 0.4, -1).normalized(), 1.0)
+	ns._send_kick(9, mate)
+	check(mate.held_by < 0 and ns._dirty_private.has(9), "thrown, and told at once that nobody holds them")
+	ns.free()
+	end(m)
+
+
+func test_server_rounds_keep_their_size() -> void:
+	## A dedicated server's new round: players in their seats first, then bots
+	## up to the team size, not on top of it.
+	var m := new_match({"team_size": 4})
+	for i in 3:
+		m.spawn_rat(0, "digger", false)
+	DedicatedServer.fill_bots(m, 4)
+	var n := [0, 0]
+	for r in m.rats:
+		n[r.team] += 1
+	check(n == [4, 4], "4 against 4 with three players on one team (%s)" % str(n))
+	end(m)
+
+
+func test_others_gliders_show() -> void:
+	## A joined player's game isn't told what gear others wear, only that
+	## their paper plane is open: it shows all the same.
+	var m := new_match()
+	var r := m.spawn_rat(0, "scout", false)
+	r.gear = ""
+	r.glider_open = true
+	var sp := RatSprite.new()
+	sp.rat = r
+	add_child(sp)
+	sp._update_plane()
+	check(sp._plane != null and sp._plane.visible, "the plane is over their head")
+	r.glider_open = false
+	sp._update_plane()
+	check(not sp._plane.visible, "and gone when they fold it up")
+	remove_child(sp)
+	sp.free()
+	end(m)
+
+
+func test_online_abilities_dont_tug() -> void:
+	## A joined player's ability costs stamina. That alone is no reason to put
+	## them back where the server last saw them; their own bar goes down too.
+	var m := new_match()
+	flat_arena(m, ARENA, 6)
+	var r := arena_rat(m, 0, "scout")
+	r.net_peer = 7
+	var ns := NetServer.new()
+	ns.m = m
+	ns.seats[7] = r
+	run(m, 0.3)
+	m.world.set_block(ARENA + Vector3i(3, 0, 0), Blocks.CHEESE)
+	var slot := -1
+	for i in (r.cls["abilities"] as Array).size():
+		if float(r.cls["abilities"][i][3]) > 0.0 and String(r.cls["abilities"][i][0]) in ["sniff", "beacon"]:
+			slot = i
+	var cost := float(r.cls["abilities"][slot][3])
+	r.stamina = r.max_stamina()
+	r.net_pre = Match.net_state(r)
+	r.net_dirty = false
+	var snap := ns._snapshot(true)
+	var rep := new_match({"team_size": 1})
+	rep.replica = true
+	var nc := NetClient.new(rep, {"rat": r.id, "snap": snap, "world": m.world.snapshot(), "private": ns._private(r)})
+	add_child(nc)
+	var mine := nc.me()
+	mine.stamina = r.stamina
+	var full := r.stamina
+	var kick := r.net_kick
+	ns.on_act(7, "use_ability", [slot, {}, Vector3.FORWARD])
+	check(absf(full - r.stamina - cost) < 0.01, "it costs %d stamina (%.0f -> %.0f)" % [int(cost), full, r.stamina])
+	run(m, DT)
+	ns._send_tick()
+	check(r.net_kick == kick, "and no correction goes out")
+	nc.on_private(ns._private(r))
+	check(absf(full - mine.stamina - cost) < 0.01, "their own bar pays for it (%.0f)" % mine.stamina)
+	nc.on_private(ns._private(r))
+	check(absf(full - mine.stamina - cost) < 0.01, "once")
+	remove_child(nc)
+	nc.free()
+	ns.free()
+	end(rep)
+	end(m)
+
+
+func test_late_joiner_starts_from_zero() -> void:
+	## Taking over a bot's seat mid-match: what the bot had done is the bot's,
+	## not added to your career.
+	var m := new_match({"team_size": 1})
+	var bot := m.spawn_rat(0, "digger", true)
+	bot.stats["banked"] = 5
+	var ns := NetServer.new()
+	ns.m = m
+	var rep := new_match({"team_size": 1})
+	rep.replica = true
+	var nc := NetClient.new(rep, {"rat": bot.id, "snap": ns._snapshot(true), "world": m.world.snapshot(), "private": ns._private(bot)})
+	check(nc.me() != null and int(nc.me().career_base.get("banked", 0)) == 5, "the bot's five cheeses are known and left out (%s)" % str(nc.me().career_base.get("banked")))
+	nc.free()
+	ns.free()
+	end(rep)
 	end(m)

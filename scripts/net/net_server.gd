@@ -33,6 +33,7 @@ var _toasts: Array = []
 var _won := -1
 var _frame := 0
 var _last_input: Dictionary = {}   # peer id -> msec of the last accepted input
+var _was_held: Dictionary = {}       # peer id -> true: carried (Grapple Gloves) at the last tick
 var _dirty_private: Dictionary = {}
 const SLOW_REPEAT := 20            # snapshots a changed slow list is repeated in (1 s)
 var _slow_sig: Dictionary = {}     # slow snapshot key -> hash of what was last sent
@@ -314,6 +315,8 @@ func on_aim(id: int, yaw: float, pitch: float) -> void:
 
 func _send_kick(id: int, rat: Rat) -> void:
 	rat.net_kick += 1
+	if _was_held.erase(id):
+		_dirty_private[id] = true   # (thrown or dropped: that nobody holds them goes out with it)
 	rat.net_pre = Match.net_state(rat)
 	ac.reset(id, rat)   # wherever the server put the rat is legal, at the speed it gave it
 	if Net.connected(id):
@@ -533,12 +536,25 @@ func on_act(id: int, method: String, a: Array) -> void:
 					res = "Done."
 				for pid: int in seats:   # (admin rights may have changed)
 					_dirty_private[pid] = true
+	if method == "use_ability" or method == "try_chisel_remove":
+		_spent(rat)
 	if res is String and res != "" and res != "wait" and Net.connected(id):
 		Net._s_notice.rpc_id(id, res)
 	_dirty_private[id] = true
 	if method == "grab" or method == "throw" or method == "break_free":
 		for pid: int in seats:   # (whoever got picked up or let go hears about it at once)
 			_dirty_private[pid] = true
+
+
+func _spent(rat: Rat) -> void:
+	## Their own request cost stamina and changed nothing else about them: no
+	## reason to put them back where we last saw them. Their game takes the
+	## same off its own bar (NetClient.on_private).
+	var paid := rat.net_pre.duplicate()
+	if paid.size() == 7:
+		paid[5] = rat.stamina
+		if paid == Match.net_state(rat):
+			rat.net_pre = paid
 
 
 # ---------------------------------------------------------------- streaming
@@ -570,6 +586,7 @@ func _send_tick() -> void:
 			continue
 		var rat := seat as Rat
 		if rat.held_by >= 0:
+			_was_held[id] = true
 			rat.net_dirty = false
 			rat.net_pre = Match.net_state(rat)   # carried: its game pins it over the carrier by itself
 			continue

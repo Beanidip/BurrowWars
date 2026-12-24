@@ -285,7 +285,7 @@ static func paper_plane_mesh() -> ArrayMesh:
 func _update_plane() -> void:
 	## Open: the plane is up over the rat's head, flying when it glides.
 	## Closed: put away.
-	if not rat.glider_open or rat.gear != "glider":
+	if not rat.glider_open:   # (their gear isn't looked at: a joined player's game only knows its own)
 		if _plane != null:
 			_plane.visible = false
 		return

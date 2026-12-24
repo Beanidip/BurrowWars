@@ -873,7 +873,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		r.wish = Vector3.ZERO
 		if not replica:
 			r.step_timers(dt)
-			if r.magnet_t > 0.0:   # (an online player's Magnet: the press came in on the input flags)
+			if r.magnet_t > 0.0:
 				_magnet(r, dt)
 				r.magnet_fired = false
 		return
@@ -1003,6 +1003,9 @@ func _tick(dt: float) -> void:
 			if not r.net_pre.is_empty() and net_state(r) != r.net_pre:
 				r.net_dirty = true
 			r.step_timers(dt)
+			if r.magnet_t > 0.0:   # (their Magnet: the press came in on the input flags)
+				_magnet(r, dt)
+				r.magnet_fired = false
 			r.net_pre = net_state(r)
 	var pt := Prof.t()
 	var held := bots_held()
