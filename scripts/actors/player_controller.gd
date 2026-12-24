@@ -1030,10 +1030,13 @@ func flip_neighbor(step: int, p := -1) -> String:
 
 func flip(step: int) -> void:
 	## Q / E: the pocket in hand flips to the previous / next thing it holds.
-	if hand != "":
+	var from_hand := hand != ""
+	if from_hand:
 		hand = ""   # (from the gloves: back to the pocket first)
 	var nx := flip_neighbor(step)
 	if nx == "":
+		if from_hand:
+			_flick(false)
 		var only := pocket_item(sel)
 		_say(("Only %s in your %s pocket" % [item_name(only), POCKET_NAME[POCKETS[sel]]]) if only != ""
 			else "Your %s pocket is empty" % POCKET_NAME[POCKETS[sel]])

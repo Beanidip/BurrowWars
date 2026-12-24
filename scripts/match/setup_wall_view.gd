@@ -18,12 +18,12 @@ const THICK := 2.06               # a hair over the wall's two blocks: it covers
 const CREAK := 0.24               # s leaning back first...
 const LEAN := deg_to_rad(1.6)     # ...this far
 const HOLD_MAX := 0.5             # s more a panel may wait for the ground behind it to be re-meshed
-const FALL := 0.72                # s to come down
+const FALL := 0.55                # s to come down
 const BOUNCE := 0.2               # s of one small bounce...
 const BOUNCE_UP := deg_to_rad(4.0)
-const SINK := 0.35                # s sliding under the ground
+const SINK := 0.25                # s thinning away into the ground
 const RIPPLE := 0.007             # s later per block along the wall from the camera...
-const RIPPLE_MAX := 0.45
+const RIPPLE_MAX := 0.25
 const COLOR := Color(0.55, 0.56, 0.61)    # (as the Setup Wall looks: Blocks' colour once the terrain shader has greyed it. Never brighter: a falling sheet this size must not flash)
 const DUST := Color(0.9, 0.87, 0.8)
 const PUFFS := 6                  # puffs of dust along each panel's foot as it lands
@@ -37,6 +37,7 @@ var _base := PackedFloat32Array() # each panel's foot: the lowest ground along i
 var _start := PackedFloat32Array()# s since GO at which each begins to lean
 var _held := PackedFloat32Array() # s each has waited, leaning, for its chunks
 var _down := PackedByteArray()    # 1: landed (its dust is out)
+var _skip := PackedByteArray()    # 1: not drawn, it stands between you and your camera
 var _dust: MultiMeshInstance3D
 var _puffs := PackedVector3Array()
 var _puff_t := PackedFloat32Array()   # s since each went up (< 0: not in the air)
@@ -96,7 +97,7 @@ static func animated() -> bool:
 
 
 static func pose(t: float) -> Array:
-	## [angle over from upright (radians), how far under the ground (blocks)] a
+	## [angle over from upright (radians), how far gone into the ground (0-1)] a
 	## panel is `t` seconds after it began to lean; [-1, 0] once it is gone.
 	if t < CREAK:
 		return [-LEAN * sin(clampf(t / CREAK, 0.0, 1.0) * PI * 0.5), 0.0]
@@ -110,7 +111,7 @@ static func pose(t: float) -> Array:
 	t -= BOUNCE
 	if t < SINK:
 		var k := t / SINK
-		return [PI * 0.5, k * k * (THICK + 0.6)]
+		return [PI * 0.5, k * k]
 	return [-1.0, 0.0]
 
 
@@ -131,6 +132,8 @@ func drop(eye: Vector3) -> void:
 	_held.fill(0.0)
 	_down.resize(PANELS)
 	_down.fill(0)
+	_skip.resize(PANELS)
+	_skip.fill(0)
 	var near := INF
 	for i in PANELS:
 		var low := VoxelWorld.SY
@@ -155,6 +158,9 @@ func _process(delta: float) -> void:
 func step(delta: float) -> void:
 	_t += delta
 	var w := view.m.world
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null and view.listener != null:
+		keep_clear(cam.global_position, view.listener.position)
 	for i in PANELS:
 		# still leaning, and the old wall's chunks aren't re-meshed yet: wait a little, so it never tips off its own ghost
 		if _held[i] < HOLD_MAX and _t - _start[i] - _held[i] >= CREAK and _t - _start[i] - _held[i] - delta < CREAK and _ghost(w, i):
@@ -164,6 +170,16 @@ func step(delta: float) -> void:
 		_t = -1.0
 		visible = false
 		set_process(false)
+
+
+func keep_clear(eye: Vector3, at: Vector3) -> void:
+	## A camera the wall held in close swings out through where it stood: the
+	## panels then between it and its rat (`at`) go at once, not over your screen.
+	if (eye.x - MapGenerator.HALF) * (at.x - MapGenerator.HALF) >= 0.0:
+		return
+	for i in PANELS:
+		if absf((i + 0.5) * WIDE - eye.z) < WIDE * 1.5:
+			_skip[i] = 1
 
 
 func _ghost(w: VoxelWorld, i: int) -> bool:
@@ -180,7 +196,7 @@ func _pose_all() -> bool:
 	for i in PANELS:
 		var p := pose(maxf(0.0, _t - _start[i] - _held[i]))
 		var a := float(p[0])
-		if a <= -1.0:
+		if a <= -1.0 or _skip[i] == 1:
 			for k in TILES:
 				multimesh.set_instance_transform(i * TILES + k, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 			continue
@@ -194,15 +210,16 @@ func _pose_all() -> bool:
 
 
 func sheet(i: int, k: int, a: float, sunk: float) -> Transform3D:
-	## Where sheet k of panel i is, the panel tipped `a` over and `sunk` under
-	## the ground; no size at all above the sky.
+	## Where sheet k of panel i is, the panel tipped `a` over and `sunk` (0-1)
+	## of it gone; no size at all above the sky. It thins as it sinks, so a panel
+	## lying across a dip is gone too, not cut off in mid-air.
 	var high := clampf(VoxelWorld.SY - _base[i] - k * WIDE, 0.0, WIDE)
 	if high <= 0.0:
 		return Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
-	var hinge := Vector3(MapGenerator.HALF + _dir * THICK * 0.5, _base[i] - sunk, (i + 0.5) * WIDE)   # (its far foot)
+	var hinge := Vector3(MapGenerator.HALF + _dir * THICK * 0.5, _base[i] - sunk * THICK * 0.5, (i + 0.5) * WIDE)   # (its far foot)
 	var turn := Basis(Vector3(0, 0, 1), -a * _dir)
 	var middle := Vector3(-_dir * THICK * 0.5, k * WIDE + high * 0.5, 0.0)
-	return Transform3D(turn * Basis.from_scale(Vector3(1.0, high / WIDE, 1.0)), hinge + turn * middle)
+	return Transform3D(turn * Basis.from_scale(Vector3(1.0 - sunk, high / WIDE, 1.0)), hinge + turn * middle)
 
 
 func _land(i: int) -> void:
