@@ -43,6 +43,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"pockets_show_changes_at_once",
 	"bots_and_hud_are_freed",
 	"leaver_takes_their_class_pick",
 	"wrench_turns_everything", "express_owner_changes",
@@ -81,6 +82,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"pockets_show_changes_at_once",
 		"bots_and_hud_are_freed",
 		"leaver_takes_their_class_pick",
 		"wrench_turns_everything", "moon_every_gizmo_saves_it", "express_owner_changes",
@@ -22989,3 +22991,42 @@ func test_bots_and_hud_are_freed() -> void:
 		remove_child(ctl)
 		ctl.free()
 		end(lm)
+
+
+func test_pockets_show_changes_at_once() -> void:
+	## The pocket cards are only redone when something changes (HUD frame time),
+	## and then in that same frame: a pick, a pick-up, a colour, a used-up item.
+	var m := new_match()
+	var r := m.spawn_rat(0, "digger", false)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	var h := Hud.new()
+	h.m = m
+	h.rat = r
+	h.ctl = ctl
+	add_child(h)
+	h._tick_belt(DT)
+	var sig := h._belt_sig
+	h._tick_belt(DT)
+	check(h._belt_sig == sig and h._belt_t < Hud.BELT_EVERY, "nothing new: nothing redone")
+	var shown := func(p: int) -> String: return String((h._pockets[p].card as PanelContainer).get_meta("item", "~"))
+	var count := func(p: int) -> String: return ((h._pockets[p].card as PanelContainer).get_meta("count") as Label).text
+	r.mats["stone"] = 7
+	ctl.picks[2] = "stone"
+	h._tick_belt(DT)
+	check(shown.call(2) == "stone" and String(count.call(2)).contains("7"), "a pick and its count show at once (%s %s)" % [shown.call(2), count.call(2)])
+	r.mats["stone"] = 6
+	h._tick_belt(DT)
+	check(String(count.call(2)).contains("6"), "so does one used (%s)" % count.call(2))
+	r.mats["stone"] = 0
+	h._tick_belt(DT)
+	check(shown.call(2) != "stone", "and the last one gone (%s)" % shown.call(2))
+	ctl.sel = 0
+	h._tick_belt(DT)
+	check(String((h._pockets[0].card as PanelContainer).get_meta("style", "")) == "sel", "and the pocket in hand")
+	h.free()
+	remove_child(ctl)
+	ctl.free()
+	end(m)

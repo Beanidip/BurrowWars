@@ -1194,6 +1194,32 @@ func _fill_slot(slot: PanelContainer, key: String, it: String, on: bool) -> void
 		chip.color = Blocks.paint_color(ctl.selected_color)
 
 
+const BELT_EVERY := 0.1          # s between looks at the pockets when nothing they show has changed
+
+var _belt_sig := 0
+var _belt_t := 0.0
+
+
+func _belt_now() -> int:
+	## Everything that changes the pockets often, in one number. (What it leaves
+	## out, a remapped key say, shows within BELT_EVERY.)
+	return hash([rat.gadgets, rat.mats, ctl.picks, ctl.stars, ctl.sel, ctl.hand, ctl.selected_color, ctl.sandbox_pick, rat.gear, rat.class_id,
+		rat.scrap, rat.shrooms, rat.carried, m.unlimited(), Inputs.using_pad, ctl.flipped_t, Time.get_ticks_msec() / 1000.0 - ctl.flipped_t < 0.3])
+
+
+func _tick_belt(dt: float) -> void:
+	## Each frame: the pockets only when something changed (going through all
+	## you own was over half of the HUD's time), the badges always (cooldowns).
+	_belt_t -= dt
+	var sig := _belt_now()
+	if sig != _belt_sig or _belt_t <= 0.0:
+		_sync_belt()
+		_belt_sig = sig
+		_belt_t = BELT_EVERY
+	else:
+		_sync_badges()
+
+
 func _sync_belt() -> void:
 	## The pockets, the badges, the LB / RB caps (on a controller), the hand
 	## label above the triggers' verbs.
@@ -1657,7 +1683,7 @@ func _process_body(_delta: float) -> void:
 		_tear_t = maxf(0.0, _tear_t - get_process_delta_time())
 		_tear.modulate.a = _tear_t / HIT_TEAR_TIME   # (a smooth fade, no flash)
 		_tear.visible = _tear_t > 0.0 and _dialog == null
-	_sync_belt()
+	_tick_belt(get_process_delta_time())
 	var cls_name := String(rat.cls["name"])
 	if _status.text != cls_name and _status.text != "" and _dialog == null:
 		_say_note("You are now a %s." % cls_name)   # (a pick made away from base just took over)
