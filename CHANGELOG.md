@@ -113,6 +113,12 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - A jetpack burst cut short is over: no lift-off later. Grabbing a teammate out of a catapult frees them.
 - **Online:** glue tells a joined player what got them. Pinwheels take turns for them too.
 - Flipping to another block while you hold place goes on placing.
+- Learn to Play can't end before its last lesson. Digging up its belt no longer breaks it.
+- **Menagerie:** machines don't wait under things they can't reach. The Rhino's charge smashes walls.
+  Sentries in the way get clawed; a wrecked one can be broken up after 20 seconds. Sunrise takes
+  Clampers off you.
+- Rulez times made shorter mid-match count from now. The hints know Moon-Cheese-only games.
+- The highlight reel ignores keys for its first moment. A glide isn't a Longest Fall.
 - **Online:** a player an admin moves leaves their clotheslines with the old team.
 - **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with
   paths on. Bots look for scrap 13x quicker.

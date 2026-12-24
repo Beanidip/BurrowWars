@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"tutorial_lesson_kept_whole", "reel_waits_for_your_hands", "hints_count_their_use", "highlight_falls_and_express", "goal_hint_moon_only_and_loose_wheel", "menagerie_out_of_reach", "menagerie_breaks_what_blocks_it", "live_rule_times",
 	"second_look",
 	"small_item_truths",
 	"world_odds_and_ends",
@@ -112,6 +113,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"tutorial_lesson_kept_whole", "reel_waits_for_your_hands", "hints_count_their_use", "highlight_falls_and_express", "goal_hint_moon_only_and_loose_wheel", "menagerie_out_of_reach", "menagerie_breaks_what_blocks_it", "live_rule_times",
 		"second_look",
 		"small_item_truths",
 		"world_odds_and_ends",
@@ -26234,4 +26236,230 @@ func test_second_look() -> void:
 		check((Match.net_state(r) == r.net_pre) != kicked, "%s: %s" % ["just corrected" if kicked else "nothing on its way", "tell them the new stamina too" if kicked else "their game pays by itself"])
 	r.net_peer = 0
 	ns.free()
+	end(m)
+
+
+func test_tutorial_lesson_kept_whole() -> void:
+	## Learn to Play: no other cheese on the map to win it early, the ready-made
+	## belt is whole again for the last lesson, a Spring bought at the wrong
+	## time still counts, and the note hides with the HUD.
+	var keep_step := int(Config.get_value("tutorial_step"))
+	Config.set_value("tutorial_step", 0)
+	var m := new_match({"goal": 2, "seed": 4242, "moon_cheese": false})
+	var me := m.spawn_rat(0, "digger", false)
+	m.spawn_rat(1, "scout", true)
+	run(m, 0.3)
+	var guide := TutorialGuide.new()
+	guide.m = m
+	guide.rat = me
+	add_child(guide)
+	guide.setup()
+	check(m.world.cheese_cells.size() == 1 and m.world.cheese_cells.has(guide.cheese_cell), "the lesson's cheese is the only one (%d)" % m.world.cheese_cells.size())
+	var way := m.world.get_cell(guide.belt[0])
+	m.world.set_block(guide.belt[0], Blocks.AIR)
+	check(guide.belt_id() == way, "the way home is known though that belt was dug up")
+	guide._begin(TutorialGuide.STEPS.find("express"))
+	check(m.world.get_cell(guide.belt[0]) == way, "and it's back for the last lesson")
+	me.gadgets["spring"] = 1
+	guide._begin(TutorialGuide.STEPS.find("shop"))
+	guide.poll()
+	check(TutorialGuide.STEPS[guide.step] == "assign", "a Spring bought before the step asked counts")
+	guide._begin(TutorialGuide.STEPS.find("deploy"))
+	me.gadgets["spring"] = 2
+	guide.poll()
+	me.gadgets["spring"] = 1
+	guide.poll()
+	check(TutorialGuide.STEPS[guide.step] == "dig", "one more bought meanwhile: putting one down does it")
+	guide.free()
+	Config.set_value("tutorial_step", keep_step)
+	Config.save()
+	end(m)
+
+
+func test_reel_waits_for_your_hands() -> void:
+	## The highlight reel starts the moment the match is won: a key still being
+	## pressed to play doesn't skip it.
+	var log := MatchRecorder.fake_log(10.0, 4242)
+	var host := Control.new()
+	host.size = Vector2(1280, 800)
+	add_child(host)
+	var r := HighlightReel.play(host, log, MatchRecorder.start_map(log))
+	var ev := InputEventKey.new()
+	ev.pressed = true
+	ev.keycode = KEY_W
+	r._process(0.1)
+	r._input(ev)
+	check(not r._done, "a press in the first moment doesn't skip it")
+	r._process(1.0)
+	r._input(ev)
+	check(r._done, "a second later it does")
+	remove_child(host)
+	host.free()
+
+
+func test_hints_count_their_use() -> void:
+	## Gliding and passing the last cheese retire their hints (the hint used to
+	## drop out in the same frame, uncounted).
+	var path := Career.path
+	Career.reset_for_tests(path)
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "digger")
+	var got := hud_for(m, r)
+	var hud: Hud = got[0]
+	hud.jit.want(JitHints.PASS, true, 0.1)
+	hud._carried_was = 1
+	r.carried = 0
+	hud._sync_jit(0.1)
+	check(Career.hint_uses(JitHints.PASS) == 1, "passing the last cheese counts")
+	hud.jit.want(JitHints.BARREL, true, 0.1)
+	r.in_barrel = 1
+	hud._sync_jit(0.1)
+	check(Career.hint_uses(JitHints.BARREL) == 1, "hopping in a barrel counts")
+	(got[0] as Node).free()
+	(got[1] as Node).free()
+	Career.reset_for_tests(path)
+	end(m)
+
+
+func test_highlight_falls_and_express() -> void:
+	## Longest Fall is a real fall, not a glide or a ride down; a Cheese
+	## Express that turned the match is called one.
+	var log := _reel_log([[1, "Ann", 0], [2, "Bo", 1]])
+	log._decoded = true
+	var glide_t := PackedInt32Array()
+	var glide_p := PackedVector3Array()
+	for i in 60:
+		glide_t.append(i * 200)
+		glide_p.append(Vector3(i * 1.8, 60.0 - i * 0.5, 5))
+	log._tracks[1] = {"t": glide_t, "p": glide_p}
+	var fall_t := PackedInt32Array()
+	var fall_p := PackedVector3Array()
+	var y := 40.0
+	for i in 12:
+		fall_t.append(i * 200)
+		fall_p.append(Vector3(9, y, 9))
+		y -= 0.5 if i == 0 else 1.0 + i * 0.4 if i < 5 else 0.0
+	log._tracks[2] = {"t": fall_t, "p": fall_p}
+	var f := Highlights._falls(log)
+	check(not f.has(1), "a long glide is no fall (%s)" % str(f.get(1)))
+	check(f.has(2) and int(f[2][0][1]) == int(40.0 - y), "a fall counts from its slow start (%s of %.1f)" % [str(f.get(2)), 40.0 - y])
+	check(Highlights._cause_at([[1000, 1, "banked"], [1000, 1, "express"]], 1000)[1] == "express", "an Express bank is an Express")
+	check(Highlights._cause_at([[1000, 1, "stolen"], [1000, 2, "express"]], 1000)[1] == "stolen", "(a steal still wins)")
+
+
+func test_goal_hint_moon_only_and_loose_wheel() -> void:
+	var m := new_match({"map_cheese": false, "moon_cheese": true})
+	var r := m.spawn_rat(0, "digger", false)
+	check(not m.map_cheese() and "Moon Cheese" in GoalHint.line(m, r), "no cheese in the ground: the hint says Moon Cheese (%s)" % GoalHint.line(m, r))
+	end(m)
+	var mc := new_match({"mode": CaptureSystem.MODE})
+	var rc := mc.spawn_rat(0, "digger", false)
+	mc.capture.wheels[1].state = CaptureSystem.LOOSE
+	check("dropped" in GoalHint.line(mc, rc), "their wheel on the ground: go and grab it (%s)" % GoalHint.line(mc, rc))
+	end(mc)
+
+
+func test_menagerie_out_of_reach() -> void:
+	## Machines don't wait all night under things they can't get at, and
+	## Clampers on a rat wind down at sunrise too.
+	var m := mm_match({"mm_day_len": 900.0})
+	flat_arena(m, ARENA, 12)
+	var r := arena_rat(m, 0, "builder", Vector3(-8, 0, 0))
+	var mm := m.menagerie
+	var a := mm.spawn("shredder", ARENA)
+	a.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	var floor_cell := ARENA + Vector3i(2, -1, 0)
+	m.world.set_block(floor_cell, Blocks.DIRT)
+	m.placed_team[floor_cell] = 0
+	a.prey_at = -99.0
+	check(mm._built_near(a) == null, "a patched floor is nothing to chew")
+	var stash := ARENA + Vector3i(3, 0, 0)
+	m.world.set_block(stash, Blocks.CANNON)
+	m.placed_team[stash] = 0
+	a.prey_at = -99.0
+	check(mm._built_near(a) == null, "nor is something it can't break")
+	m.world.set_block(ARENA + Vector3i(5, 0, 0), Blocks.DIRT)
+	m.placed_team[ARENA + Vector3i(5, 0, 0)] = 0
+	a.prey_at = -99.0
+	check(mm._built_near(a) != null, "a wall is")
+	mm._remove(a, false)
+	m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(2, 6, 0), Vector3.ZERO)
+	check(mm._loose_cheese(Vector3(ARENA) + Vector3(0, 1, 0), 12.0) == null, "cheese high on a pillar is out of reach")
+	m.spawn_pickup("cheese", Vector3(ARENA) + Vector3(4, 1, 0), Vector3.ZERO)
+	check(mm._loose_cheese(Vector3(ARENA) + Vector3(0, 1, 0), 12.0) != null, "cheese on the ground isn't")
+	r.mites = 3
+	mm._dawn()
+	check(r.mites == 0, "sunrise takes the Clampers off")
+	r.flying = true
+	r.mm_grace = 0.0
+	check(not mm.hit_rat(r, Vector3(ARENA), "debris"), "a rat flying in Free Build isn't hit")
+	end(m)
+
+
+func test_menagerie_breaks_what_blocks_it() -> void:
+	## The Rhino's charge smashes walls in a real charge too; a sentry in the
+	## way is clawed, and a wrecked one can be broken up.
+	var m := mm_match({"mm_day_len": 900.0})
+	flat_arena(m, ARENA, 12)
+	arena_rat(m, 0, "builder", Vector3(-8, 0, 0))
+	var mm := m.menagerie
+	var rh := mm.spawn("rhino", ARENA)
+	var wall := ARENA + Vector3i(0, 0, -1)
+	m.world.set_block(wall, Blocks.DIRT)
+	rh.position = Vector3(ARENA) + Vector3(0.5, 0, 0.6)
+	rh.yaw = 0.0
+	rh.state = "charge"
+	rh.state_t = 1.0
+	rh.wish = Vector3.ZERO
+	for i in 20:
+		mm._abilities(rh, null, DT)
+	check(m.world.get_cell(wall) == Blocks.AIR, "the charge goes through dirt")
+	mm._remove(rh, false)
+	m.world.set_block(wall, Blocks.SENTRY_SCRAP)
+	var s: MenagerieSystem.Sentry = mm.sentries[wall]
+	var rat := mm.spawn("rhino", ARENA)
+	rat.position = Vector3(ARENA) + Vector3(0.5, 0, 0.6)
+	var had := s.hp
+	rat.attack_cd = 0.0
+	mm._chew(rat, Vector3(0, 0, -1))
+	check(s.hp < had, "a sentry in the way gets clawed")
+	s.hp = 0.0
+	s.wrecked_at = m.time
+	for i in 12:
+		mm._chew(rat, Vector3(0, 0, -1))
+	check(m.world.get_cell(wall) == Blocks.SENTRY_SCRAP, "just wrecked, it stands: time to fix it")
+	s.wrecked_at = m.time - MenagerieSystem.WRECK_STANDS - 1.0
+	for i in 12:
+		rat.attack_cd = 0.0
+		mm._chew(rat, Vector3(0, 0, -1))
+	check(mm.breacher(rat) and m.world.get_cell(wall) == Blocks.AIR, "a wrecked one is broken up")
+	# a gate with a ladder in it, broken: the routes are worked out again
+	mm.nav.dirty = false
+	m.world.gate_layer_changed.emit(wall)
+	check(mm.nav.dirty, "a gate broken through is a way in")
+	end(m)
+
+
+func test_live_rule_times() -> void:
+	## Shorter intervals set mid-match count from now, not after the old wait,
+	## and gizmo paths are drawn again when gravity changes.
+	var m := new_match({"moon_cheese": true, "moon_interval": 180, "mutators": ["class_roulette"]})
+	m.spawn_rat(0, "digger", false)
+	run(m, 0.2)
+	m.moon.next_drop = m.time + 170.0
+	m.extras._roulette_next = 300.0
+	m.meteors.next_in = 40.0
+	var now := m.rulez.duplicate()
+	now["moon_interval"] = 10
+	now["roulette_every"] = 30
+	now["event_gap"] = float(now["event_gap"]) * 0.5
+	m._use_rulez(now)
+	check(m.moon.next_drop <= m.time + 10.1, "Moon Cheese within the new interval (%.0f s)" % (m.moon.next_drop - m.time))
+	check(m.extras._roulette_next <= 30.0, "so does the roulette")
+	check(is_equal_approx(m.meteors.next_in, 20.0), "half the time between events halves the wait")
+	now = m.rulez.duplicate()
+	now["event_gap"] = 3.0
+	m._use_rulez(now)
+	check(m.office._bliz_next <= Config.BLIZZARD_GAP_MAX * 3.0, "never longer than the longest gap (%.0f s)" % m.office._bliz_next)
 	end(m)

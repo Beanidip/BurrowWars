@@ -261,6 +261,8 @@ func _ready() -> void:
 		_push_toast("CAPTURE THE CHEESE: bring their wheel home while yours is safe. First to %d!" % m.goal, UiKit.AMBER, true)
 	elif m.scrap_race:
 		_push_toast("SCRAP RACE: mine scrap and bank it at home. First to %d!" % m.goal, UiKit.AMBER, true)
+	elif not m.map_cheese():
+		_push_toast("CHEESE RACE: only Moon Cheese this time. Send it home with gizmos. First to %d!" % m.goal, UiKit.AMBER, true)
 	else:
 		_push_toast("CHEESE RACE: dig up cheese and carry it home. First to %d!" % m.goal, UiKit.AMBER, true)
 	if m.map_note != "":
@@ -1453,14 +1455,14 @@ func _sync_center(dt: float) -> void:
 	if _strip.visible != card_on:
 		_strip.visible = card_on
 	# JIT: falling with the Paper Airplane folded
+	if rat.gliding:
+		jit.used(JitHints.GLIDE)   # (before want(), which drops the hint the moment the wings open)
 	var glide := jit.want(JitHints.GLIDE, rat.gear == "glider" and not rat.glider_open and not rat.on_floor \
 		and rat.vel.y < -4.0 and rat.held_by < 0 and rat.in_barrel < 0 and not rat.flying, dt)
 	glide = glide and bool(Config.get_value("quick_tips")) and _dialog == null   # (Settings > Quick tips off: no hint notes; none over a menu)
 	_glide_hint.visible = glide
 	if glide:
 		_glide_hint.text = "[%s]  Open the Paper Airplane to glide" % Inputs.key_name("gear")
-	elif rat.gliding:
-		jit.used(JitHints.GLIDE)
 
 
 # ---------------------------------------------------------------- per frame
@@ -1751,7 +1753,7 @@ func _process_body(_delta: float) -> void:
 			extra = "  -  a teammate is aiming it"   # (the pill says Hop in barrel!)
 		elif Blocks.is_machine(id):
 			extra = "  -  dig it to pack it up" if _may_use(ctl.aim["cell"], true) else ""   # (the pill says Pilot)
-		elif (id == Blocks.SENTRY_SCRAP or id == Blocks.SENTRY_GLUE) and m.menagerie.on:
+		elif Blocks.is_sentry(id) and m.menagerie.on:
 			extra = sentry_text(ctl.aim["cell"])
 		elif m.replica and Blocks.tapeable(id) and not Blocks.is_teleporter(id) and not m.gizmo_team.has(ctl.aim["cell"]):
 			extra = ""   # (a joined player's game isn't told whose it is, so not how many hits it takes)
@@ -1997,12 +1999,12 @@ func _sync_jit(dt: float) -> void:
 	## after HINT_RETIRE_USES uses (JitHints).
 	var text := ""
 	# cheese in paw, a teammate ahead: pass it
+	if rat.carried < _carried_was and not m.in_base(rat) and rat.stun <= 0.0:   # (not banked, nor knocked out of its paws)
+		jit.used(JitHints.PASS)   # (before want(), which drops the hint once the paws are empty)
+	_carried_was = rat.carried
 	var mate: Rat = m.relay_target(rat, ctl.forward()) if rat.carried > 0 and not m.free_mode else null
 	if jit.want(JitHints.PASS, mate != null, dt):
 		text = "[%s] Pass to a teammate" % (("Hold " + Inputs.key_name("drop_cheese")) if Inputs.using_pad else Inputs.key_name("drop_cheese"))
-	if rat.carried < _carried_was and jit.showing.has(JitHints.PASS):
-		jit.used(JitHints.PASS)
-	_carried_was = rat.carried
 	# at base with scrap to spend: the workshop
 	if text == "" and jit.want(JitHints.WORKSHOP, _dialog == null and m.can_shop(rat) and m.in_base(rat) and not m.unlimited()
 			and m.menagerie.available(rat) >= 6, dt):
@@ -2021,9 +2023,9 @@ func _sync_jit(dt: float) -> void:
 	if Input.is_action_just_pressed("gear") and rat.gear != "":
 		jit.used(JitHints.GEAR)
 	# a teammate manning a cannon: the pill says Hop in barrel!
-	jit.want(JitHints.BARREL, not ctl.aim.is_empty() and ctl.barrel_target(ctl.aim) != null, dt)
 	if rat.in_barrel >= 0:
 		jit.used(JitHints.BARREL)
+	jit.want(JitHints.BARREL, not ctl.aim.is_empty() and ctl.barrel_target(ctl.aim) != null, dt)
 
 
 func _match_cues() -> void:

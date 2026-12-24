@@ -127,6 +127,7 @@ func _ready() -> void:
 		add_child(mi)
 	m.world.block_changed.connect(_on_block_changed)
 	m.world_replaced.connect(_on_new_world)
+	m.rulez_applied.connect(_on_rulez)
 	_pin_lines = MeshInstance3D.new()
 	_pin_lines.name = "Pinned ghost path"
 	_pin_lines.material_override = pin_material(1.0)
@@ -308,6 +309,14 @@ func _on_new_world() -> void:
 	_cannon_cache.clear()
 	if showing():
 		rescan()
+
+
+func _on_rulez() -> void:
+	## Gravity or Spring Power may have changed: every path is worked out again.
+	for c: Vector3i in cells:
+		_dirty[c] = true
+	_cannon_cache.clear()
+	_edits += 1
 
 
 func _on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:

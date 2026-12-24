@@ -24,6 +24,7 @@ extends RefCounted
 const CLIP_WINDOW := 5000      # ms: the best burst is looked for in windows this long
 const CLIP_HALF := 2000        # ms either side of the moment (a 4 s clip)
 const FUNNY_MAX := 3
+const FALL_SPEED := 4.0         # blocks/s down: faster than a glide, a ladder or a printer
 
 ## [id, title, stat key, line]: in reel order
 const AWARDS := [
@@ -95,8 +96,9 @@ static func _deaths(log: ReplayLog) -> Dictionary:
 
 static func _falls(log: ReplayLog) -> Dictionary:
 	## Each rat's single longest fall (in whole blocks, at least 3), from the
-	## 5 Hz positions: a run of samples going down, broken by a rise or a
-	## teleport (more than 6 blocks sideways in one sample: a respawn).
+	## 5 Hz positions: a run of samples going down at falling speed (gliding,
+	## ladders and printers are slower), broken by a rise or a teleport (more
+	## than 6 blocks sideways, or further down than a fall can go: a respawn).
 	## "Series" of one entry: [middle of the fall, blocks] - its "total" is
 	## the longest fall, not a sum.
 	var out: Dictionary = {}
@@ -107,11 +109,14 @@ static func _falls(log: ReplayLog) -> Dictionary:
 		var best := 0.0
 		var best_at := 0
 		var top := 0
+		var was := 0.0
 		for i in range(1, p.size()):
 			var flat := Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z).length()
-			var down := p[i].y < p[i - 1].y - 0.05 and flat <= 6.0
-			if not down:
-				top = i
+			var speed := (p[i - 1].y - p[i].y) * 1000.0 / maxf(1.0, t[i] - t[i - 1])
+			var steady := speed < 10.0 and speed - was < 1.0   # (a fall gets faster; a glide with cheese or a printer doesn't)
+			was = speed
+			if speed < FALL_SPEED or speed > Config.MAX_FALL_SPEED * 1.5 or flat > 6.0 or steady:
+				top = i - 1 if speed > 0.25 and speed < FALL_SPEED and flat <= 6.0 else i   # (a fall starts slow: that sample counts once it gets going)
 				continue
 			var drop := p[top].y - p[i].y
 			if drop > best:
@@ -274,7 +279,8 @@ static func _cause_at(causes: Array, at: int) -> Array:
 	var found: Array = []
 	for c: Array in causes:
 		if absi(int(c[0]) - at) <= 50:
-			if found.is_empty() or c[2] == "stolen" or c[2] == "captures":
+			if found.is_empty() or c[2] == "stolen" or c[2] == "captures" \
+					or (c[2] == "express" and found[1] == "banked"):   # (an Express counts as a bank too)
 				found = [int(c[1]), String(c[2])]
 	return found
 

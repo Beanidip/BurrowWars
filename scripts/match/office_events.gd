@@ -51,6 +51,12 @@ func _init(p_match: Match) -> void:
 	_rng.seed = int(m.settings.get("seed", 1)) * 71 + 29
 
 
+func scale_gaps(k: float) -> void:
+	## Time Between Events changed mid-match.
+	_bliz_next = m.rescale(_bliz_next, k, Config.BLIZZARD_GAP_MAX)
+	_sniff_next = m.rescale(_sniff_next, k, Config.SNIFF_GAP_MAX)
+
+
 func on(id: String) -> bool:
 	return m.has_mutator(id) and not m.free_mode and not m.lobby \
 		and not m.menagerie.on and not m.capture.on

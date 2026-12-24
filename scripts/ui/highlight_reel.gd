@@ -15,6 +15,7 @@ signal stamped(id: String)
 signal finished
 
 const CARD_S := 1.4
+const HANDS_OFF := 0.8         # s before a press skips it
 const CLIP_S := 3.6
 const PIVOT_CLIP_S := 4.6
 const LAPSE_S := 5.0
@@ -39,6 +40,7 @@ var _caption: Label
 var _count: Label
 var _confetti: Array = []        # [pos, vel, rot, spin, colour, life]
 var _done := false
+var _age := 0.0                    # s on screen: a press left over from the match doesn't skip it
 var _fx: Control                 # the confetti layer, over the card
 
 
@@ -215,6 +217,7 @@ static func _sound(id: String) -> void:
 func _process(delta: float) -> void:
 	if _done:
 		return
+	_age += delta
 	_left -= delta
 	if _phase == "card" and _left <= 0.0:
 		_phase = "clip"
@@ -263,7 +266,8 @@ func _input(event: InputEvent) -> void:
 		skip = true
 	if skip:
 		get_viewport().set_input_as_handled()
-		_finish()
+		if _age >= HANDS_OFF:
+			_finish()
 
 
 func is_done() -> bool:

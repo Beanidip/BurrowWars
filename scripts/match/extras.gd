@@ -58,6 +58,15 @@ func _init(p_match: Match) -> void:
 	_rng.seed = int(m.settings.get("seed", 1)) * 53 + 11
 
 
+func scale_gaps(k: float) -> void:
+	## The gap rules changed mid-match: what is counting down follows.
+	if _roulette_next > 0.0:
+		_roulette_next = minf(_roulette_next, m.roulette_every())
+	if _rain_next > 0.0:
+		_rain_next = m.rescale(_rain_next, k, Config.CHEESE_RAIN_MAX)
+	_fungus_next = m.rescale(_fungus_next, k, Config.FUNGUS_GAP_MAX)
+
+
 func on(id: String) -> bool:
 	return m.has_mutator(id) and not m.free_mode
 

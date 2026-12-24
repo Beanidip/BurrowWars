@@ -57,6 +57,10 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] my own slip, caught in review the same hour: machines' route finding overwrote gadgets inside gates (6e91635, fixed next commit but one)
   - [x] items: traps over a road never sprang; leftover jetpack bursts; joined players got no word from glue; Bubble Shoes dead with endless scrap
   - [x] re-read the whole night's diff as a critic, twice: nothing severe, 9 small fixes
+  - [x] a second 10-minute join and leave soak: server and players level, no leak
+  - [x] tutorial: could end before its last lesson; the last step broke if you dug the first belt
+  - [x] Menagerie: the Shredder parked on a patched floor; a cheese on a pillar held up the raid; the Rhino's charge smashed nothing; sentries in the way were never clawed
+  - [x] Rulez, hints, highlights: shorter times set mid-match waited out the old ones; two hints never retired; a glide won Longest Fall; your own key press skipped the reel
 - [ ] Final full gate
 
 ## Gates

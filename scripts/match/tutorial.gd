@@ -52,6 +52,7 @@ var step := 0
 var dummy: Rat
 var cheese_cell := Vector3i(-1, -1, -1)
 var belt: Array[Vector3i] = []   # the starter conveyor line, base end first
+var _belt_id := Blocks.CONV_XN    # the belt's block: which way home is
 var express_cheese: Match.Pickup   # the Moon Cheese, waiting just past the belt
 var _start := Vector3.ZERO
 var _scrap0 := 0
@@ -86,6 +87,9 @@ func setup() -> void:
 		dummy.display_name = "Practice Rat"
 	var c := Vector3i(floori(front.x + out.x * 7.0), 0, floori(front.z - 2.0))
 	cheese_cell = Vector3i(c.x, m.world.surface_y(c.x, c.z) - 2, c.z)   # one block of ground over it
+	# (the map's own cheese goes: banking two at once would end the lesson early)
+	for old: Vector3i in m.world.cheese_cells.keys():
+		m.world.set_block(old, Blocks.DIRT)
 	m.world.set_block(cheese_cell, Blocks.CHEESE)
 	_lay_belt(out)
 	rat.scrap = maxi(rat.scrap, 12)   # (enough for the Spring)
@@ -117,6 +121,7 @@ func _lay_belt(out: Vector3) -> void:
 	var id := Blocks.CONV_XN if dir.x < 0 else Blocks.CONV_XP
 	var edge := floori(zone.end.x) if dir.x < 0 else floori(zone.position.x) - 1   # (the first row outside)
 	var y := MapGenerator.GROUND
+	_belt_id = id
 	belt.clear()
 	for i in BELT_LEN:
 		var c := Vector3i(edge - dir.x * i, y, z)
@@ -161,7 +166,7 @@ func wrong_way() -> bool:
 
 func belt_id() -> int:
 	## The starter belt's block (all of it runs toward the base).
-	return m.world.get_cell(belt[0]) if not belt.is_empty() else Blocks.CONV_XN
+	return _belt_id
 
 
 func _ready() -> void:
@@ -266,6 +271,9 @@ func _begin(i: int) -> void:
 				m.add_marker(Vector3(cheese_cell) + Vector3(0.5, 1.5, 0.5), "Cheese here", rat.team, MARK_TTL)
 		"express":
 			rat.gadgets["conveyor"] = int(rat.gadgets.get("conveyor", 0)) + 1   # (the free Conveyor)
+			for c in belt:   # (dug up or turned since: whole again for the lesson)
+				if m.world.get_cell(c) != _belt_id:
+					m.world.set_block(c, _belt_id)
 			_spawn_express_cheese()
 			m.add_marker(Vector3(moon_cell()) + Vector3(0.5, 1.4, 0.5), "Lay a Conveyor here", rat.team, MARK_TTL)
 	_refresh()
@@ -328,7 +336,7 @@ func poll() -> void:
 		"move":
 			ok = Vector2(rat.position.x - _start.x, rat.position.z - _start.z).length() > 3.0
 		"shop":
-			ok = int(rat.gadgets.get("spring", 0)) > _springs0
+			ok = int(rat.gadgets.get("spring", 0)) > 0   # (bought before the step asked counts too)
 			if not ok:
 				# spent the scrap on something else: enough again for the Spring, so nobody is stuck
 				var cost := m.price(rat, "spring")
@@ -337,7 +345,9 @@ func poll() -> void:
 		"assign":
 			ok = ctl == null or ((ctl.sel == 3 or ctl.sel == PlayerController.FAV) and ctl.current() == "spring")
 		"deploy":
-			ok = int(rat.gadgets.get("spring", 0)) < _springs0
+			var have := int(rat.gadgets.get("spring", 0))
+			ok = have < _springs0
+			_springs0 = have   # (one more bought meanwhile: putting either down does it)
 		"dig":
 			ok = _mat_total() >= _mats0 + 3
 		"chisel":
@@ -401,7 +411,7 @@ func _process(delta: float) -> void:
 	# (the Post-it is part of the HUD: it steps aside for the Workshop, the
 	# pause menu and the Results screen instead of lying on top of them)
 	if m != null:
-		visible = not m.over and (hud == null or hud._dialog == null)
+		visible = not m.over and (hud == null or (hud._dialog == null and not hud.hud_hidden))
 	_poll_t -= delta
 	if not _done and visible:
 		_step_t += delta

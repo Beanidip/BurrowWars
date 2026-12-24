@@ -3630,11 +3630,29 @@ func apply_rulez(over: Variant, next: Variant = null) -> void:
 
 
 func _use_rulez(now: Dictionary) -> void:
+	var gap := event_gap()
 	rulez = now
 	mutators = Rulez.mutators(rulez)
+	for team in 2:
+		remove_meta("bot_moon_plans_%d" % team)   # (gizmos throw differently now: bots work their routes out again)
+	if not replica:
+		# what is already counting down keeps to the new times
+		var k := event_gap() / maxf(0.01, gap)
+		if not setup_phase.active:
+			moon.next_drop = minf(moon.next_drop, time + moon_every())
+		meteors.next_in = rescale(meteors.next_in, k, Config.METEOR_GAP_MAX)
+		cats.next_in = rescale(cats.next_in, k, Config.CAT_GAP_MAX)
+		office.scale_gaps(k)
+		extras.scale_gaps(k)
 	for r in rats:
 		apply_modifiers(r)
 	rulez_applied.emit()
+
+
+func rescale(left: float, k: float, longest: float) -> float:
+	## Seconds left on an event's countdown when Time Between Events becomes k
+	## times what it was: never more than the new longest gap, if it grows.
+	return minf(left * k, maxf(left, longest * event_gap()))
 
 
 func set_next_rulez(over: Variant, mode := "") -> void:

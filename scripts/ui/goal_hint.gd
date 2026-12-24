@@ -30,7 +30,9 @@ static func _race(m: Match, rat: Rat) -> String:
 	if rat.carried > 0:
 		return "take your cheese home, or grab one more"
 	if m.cheese_in_vault(1 - rat.team) > 0:
-		return "dig gold cheese, or raid their vault"
+		return "dig gold cheese, or raid their vault" if m.map_cheese() else "send Moon Cheese home with gizmos, or raid their vault"
+	if not m.map_cheese():
+		return "send Moon Cheese home with gizmos: paws can't hold it"
 	return "dig gold cheese blocks and bring them home"
 
 
@@ -55,6 +57,8 @@ static func _capture(m: Match, rat: Rat) -> String:
 		return "stop their carrier: bonk them to drop your wheel"
 	if theirs.state == CaptureSystem.CARRIED:
 		return "stay close to your carrier: more paws haul faster"
+	if theirs.state == CaptureSystem.LOOSE:
+		return "grab their dropped wheel before it goes home"
 	return "steal their wheel from their base"
 
 

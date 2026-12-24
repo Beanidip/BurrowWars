@@ -107,6 +107,7 @@ const ATTACKS := {
 	"shove": {"knock": 4.0, "lift": 2.0, "stun": 0.1},                       # a rat in the way, knocked aside
 }
 const DIFFICULTY := {"easy": 0.7, "normal": 1.0, "hard": 1.45}
+const WRECK_STANDS := 20.0           # seconds before a breacher will break up a wrecked sentry in its way
 const GRAB_TIME := 0.5               # seconds a machine at the vault takes to prise its cheese loose
 
 
@@ -115,6 +116,7 @@ class Sentry:
 	var kind := "scrap"          # "scrap" | "glue" | "stapler"
 	var tier := 1
 	var hp := Config.MM_SENTRY_HP
+	var wrecked_at := -99.0      # m.time a machine wrecked it
 	var cd := 0.0
 	var jammed := 0.0            # seconds switched off (an Inkling inked it)
 	var mites := 0               # (Clampers no longer clip onto sentries: always 0, kept for the snapshot layout)
@@ -380,6 +382,7 @@ func _init(p_match: Match) -> void:
 	sandbox = String(m.settings.get("mode", "")) == "free" and not bool(m.settings.get("tutorial", false))
 	Rat.carry_ease = Config.MM_CARRY_EASE if on else 1.0   # (host and players alike, so movement agrees)
 	_rng.seed = int(m.settings.get("seed", 1)) * 131 + 7
+	m.world.gate_layer_changed.connect(func(_c: Vector3i) -> void: _routes_changed())   # (a gate with a gadget in it, broken through)
 	days_goal = int(m.settings.get("mm_days", Config.MM_DAYS))
 	difficulty = float(DIFFICULTY.get(String(m.settings.get("mm_difficulty", "normal")), 1.0))
 	phase_t = float(m.settings.get("mm_day_len", Config.MM_DAY))
@@ -779,7 +782,7 @@ func _loose_cheese(p: Vector3, radius: float) -> Match.Pickup:
 	var best: Match.Pickup = null
 	var bd := radius
 	for pk in m.pickups:
-		if pk.kind == "cheese" and not pk.rig:   # (an arm holding it holds on)
+		if pk.kind == "cheese" and not pk.rig and pk.pos.y - p.y < 2.5:   # (an arm holding it holds on; up on a pillar it's out of reach)
 			var d := pk.pos.distance_to(p)
 			if d < bd:
 				bd = d
@@ -938,6 +941,8 @@ func _dawn() -> void:
 		a.state = "winddown"
 		a.state_t = 99.0
 		a.wish = Vector3.ZERO
+	for r in m.rats:
+		r.mites = 0   # (Clampers clipped on wind down too)
 	queue.clear()
 	wave_left = 0
 	raid_phase = ""
@@ -1118,14 +1123,21 @@ func on_remote_block(cell: Vector3i, old_id: int, new_id: int) -> void:
 		nests.erase(cell)
 
 
+func _routes_changed() -> void:
+	## The way round has changed: rebuild the fields when next due.
+	if nav == null:
+		return
+	nav.dirty = true
+	nest_nav.dirty = true
+	for f: NavField in approach:
+		f.dirty = true
+
+
 func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 	if not live():
 		return
-	if nav != null and MenagerieSystem.solid_to_autos(old_id) != MenagerieSystem.solid_to_autos(new_id):
-		nav.dirty = true            # (the way round has changed: rebuild the fields when next due)
-		nest_nav.dirty = true
-		for f: NavField in approach:
-			f.dirty = true
+	if MenagerieSystem.solid_to_autos(old_id) != MenagerieSystem.solid_to_autos(new_id):
+		_routes_changed()
 	if old_id == Blocks.SPAWNER and new_id != Blocks.SPAWNER:
 		nests.erase(cell)
 		wrecked[cell] = 0.0
@@ -1354,7 +1366,7 @@ func _think(a: Automaton, dt: float) -> void:
 			goal = prey
 	if role == "breaker":
 		var s := _nearest_sentry(a.position, 6.0)    # (a sentry in the way; they don't go hunting for them)
-		if s != null:
+		if s != null and _in_reach_y(a, s.cell.y):
 			goal = Vector3(s.cell) + Vector3(0.5, 0, 0.5)
 			if a.position.distance_to(goal) < float(a.def["reach"]) + 0.8:
 				_hit_sentry(a, s)
@@ -1586,9 +1598,8 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 	# gnaws soft dirt after a long while stuck
 	var chew_after := 0.25 if digger else (0.5 if breacher(a) else 2.5)
 	if a.stuck_t > chew_after and a.attack_cd <= 0.0 and a.kind != "staplejaw":
-		_chew(a, dir, climb)
-		if digger:
-			a.attack_cd = 0.15
+		if not _chew(a, dir, climb):
+			a.attack_cd = 0.15 if digger else 0.4   # (clawing a sentry has its own, longer wait)
 
 
 func _staple(a: Automaton, dir: Vector3, dt: float) -> bool:
@@ -1706,11 +1717,11 @@ func _buildable(c: Vector3i) -> bool:
 	return true
 
 
-func _chew(a: Automaton, dir: Vector3, climb := false) -> void:
+func _chew(a: Automaton, dir: Vector3, climb := false) -> bool:
 	## Break into whatever is in the way (sentries get clawed instead). When
 	## the way on is upward it digs a stair: headroom above itself, then the
 	## block above the one in front (so it can hop up), before the wall itself.
-	a.attack_cd = 0.4
+	## True when it clawed a sentry.
 	var power := 1
 	if String(a.def["role"]) == "breaker":
 		power = 2
@@ -1730,15 +1741,19 @@ func _chew(a: Automaton, dir: Vector3, climb := false) -> void:
 	for off in spots:
 		var c := Vector3i((a.position + off).floor())
 		if sentries.has(c):
-			_hit_sentry(a, sentries[c])
-			return
+			var s: Sentry = sentries[c]
+			if s.hp > 0.0:
+				_hit_sentry(a, s)
+				return true
+			if m.time - s.wrecked_at < WRECK_STANDS:
+				continue   # (just wrecked: time to get there and fix it)
 		var id := m.world.get_cell(c)
 		if m.world.layered_gate(c) >= 0:   # (a gate with a gadget in it: the gate gives first)
 			if breacher(a):
 				m.hit_gate(c, power)
 				a.state = "dig"
 				a.state_t = 0.4
-				return
+				return false
 			continue
 		if Blocks.SOLID[id] == 1 and int(Blocks.HITS[id]) <= 0 and not Blocks.is_team_block(id) and not Blocks.is_gate(id):
 			continue   # (unbreakable: try the next spot; a long stick sends it on a sidestep)
@@ -1751,7 +1766,8 @@ func _chew(a: Automaton, dir: Vector3, climb := false) -> void:
 				m.damage_block(null, c, power)
 			a.state = "dig"
 			a.state_t = 0.4
-			return
+			return false
+	return false
 
 
 func _abilities(a: Automaton, target: Rat, dt: float) -> void:
@@ -1774,8 +1790,9 @@ func _abilities(a: Automaton, target: Rat, dt: float) -> void:
 				for r in m.rats:
 					if r.position.distance_to(a.position) < 1.3 and r.stun <= 0.0:
 						hit_rat(r, a.position, "rhino")
+				var way := a.wish if a.wish.length() > 0.1 else Vector3(-sin(a.yaw), 0, -cos(a.yaw))   # (_think has just cleared the wish)
 				for dy in [0.3, 1.1]:
-					var ahead := Vector3i((a.position + Vector3(0, dy, 0) + a.wish * (a.body_r + 0.5)).floor())
+					var ahead := Vector3i((a.position + Vector3(0, dy, 0) + way * (a.body_r + 0.5)).floor())
 					var id := m.world.get_cell(ahead)
 					if int(Blocks.HITS[id]) in [1, 2] or Blocks.is_team_block(id):
 						m.damage_block(null, ahead, 3)
@@ -1833,7 +1850,7 @@ func _built_near(a: Automaton) -> Variant:
 	var bd := Config.MM_SHRED_SEEK
 	for st: Sentry in sentries.values():
 		var d := Vector3(st.cell).distance_to(a.position)
-		if d < bd and st.hp > 0.0:
+		if d < bd and st.hp > 0.0 and _in_reach_y(a, st.cell.y):
 			bd = d
 			a.prey_goal = Vector3(st.cell) + Vector3(0.5, 0, 0.5)
 	var n := 0
@@ -1842,10 +1859,20 @@ func _built_near(a: Automaton) -> Variant:
 		if n > 4000:
 			break
 		var d := Vector3(c).distance_to(a.position)
-		if d < bd and m.world.get_cell(c) != Blocks.AIR and not (sentries.has(c) and (sentries[c] as Sentry).hp <= 0.0):   # (a wrecked sentry stands there until it's fixed)
+		if d >= bd or not _in_reach_y(a, c.y):
+			continue
+		var id := m.world.get_cell(c)
+		if int(Blocks.HITS[id]) <= 0 and not Blocks.is_team_block(id) and not Blocks.is_gate(id):
+			continue   # (it can't chew that: it would stand there all night)
+		if not (sentries.has(c) and (sentries[c] as Sentry).hp <= 0.0):   # (a wrecked sentry stands there until it's fixed)
 			bd = d
 			a.prey_goal = Vector3(c) + Vector3(0.5, 0, 0.5)
 	return a.prey_goal
+
+
+func _in_reach_y(a: Automaton, y: int) -> bool:
+	## Not under the floor it walks on, nor too high to bite.
+	return y > a.position.y - 0.9 and y < a.position.y + 3.0
 
 
 func _shred(a: Automaton, dt: float) -> void:
@@ -1965,7 +1992,7 @@ func hit_rat(r: Rat, from: Vector3, kind: String, dir := Vector3.ZERO) -> bool:
 	## knocks one carried cheese loose. MM_HITS_HOME hits inside MM_HIT_WINDOW
 	## sends it back to base. Right after a hit it can't be hit again for a
 	## moment, and a dash or double jump dodges. Returns true if it landed.
-	if downed.has(r.id) or m.over or r.mm_grace > 0.0 or r.mm_immune > 0.0 or r.mm_evade > 0.0:
+	if downed.has(r.id) or m.over or r.flying or r.mm_grace > 0.0 or r.mm_immune > 0.0 or r.mm_evade > 0.0:
 		return false
 	var fx: Dictionary = ATTACKS.get(kind, ATTACKS["default"])
 	var away := dir
@@ -2730,6 +2757,7 @@ func _hit_sentry(a: Automaton, s: Sentry, mult := 1.0) -> void:
 	s.hp = maxf(0.0, s.hp - dmg)
 	m.fx.emit("mm_claw", Vector3(s.cell) + Vector3(0.5, 0.6, 0.5), s.hp)
 	if s.hp <= 0.0:
+		s.wrecked_at = m.time
 		m.toast.emit("A sentry is wrecked! Fix it with the Tinker Wrench.", -1)
 
 
