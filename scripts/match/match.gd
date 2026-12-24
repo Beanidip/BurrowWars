@@ -550,7 +550,7 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 	rat.gadgets["wrench"] = 1   # (every rat carries the Tinker Wrench: it turns gizmos; in the Menagerie it fixes sentries too)
 	if free_mode:
 		rat.flying = not lobby and bool(settings.get("fly", false))   # (Free Build's "Start flying")
-		rat.free_build = true
+	rat.free_build = unlimited()
 	if lobby:
 		rat.gear = "jetpack"     # everyone flies in the playground
 	add_child(rat)
@@ -868,6 +868,9 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 	if over:
 		r.wish = Vector3.ZERO
 		r._clear_edges()
+	if r.in_barrel >= 0 or r.printing > 0.0 or r.clip_t > 0.0 or r.zip >= 0 or r.held_by >= 0:
+		r.gear_t = 0.0      # (a jetpack burst or a slam cut short is over, not kept for later)
+		r.slamming = false
 	if r.in_barrel >= 0:
 		# in a cannon's barrel: still until a teammate fires it; jump climbs out
 		var mc := siege.by_uid(r.in_barrel)
@@ -933,9 +936,8 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 	if r.bubbles_on:
 		r.pool_scrap = menagerie.available(r) - r.scrap
 	r.step(dt)
-	if not replica and was_slow <= 0.0 and r.slow > 0.0 and Blocks.is_sticky(world.block_at(r.position + Vector3(0, 0.2, 0))):
-		fx.emit("sticky_snag", r.position, r.id)   # (a wet splat: an enemy Sticky Trap has them)
-		got_you(r, "Sticky Trap!", "glue slows you: jump or dash out of it")
+	if not replica:
+		_note_snag(r, was_slow)
 	if replica:
 		if remote != null:   # the server plays these for everyone
 			for kind: String in _motion_fx(r):
@@ -1007,7 +1009,9 @@ func _tick(dt: float) -> void:
 			# player's bonk): NetServer tells them.
 			if not r.net_pre.is_empty() and net_state(r) != r.net_pre:
 				r.net_dirty = true
+			var was_slow := r.slow
 			r.step_timers(dt)
+			_note_snag(r, was_slow)
 			if r.magnet_t > 0.0:   # (their Magnet: the press came in on the input flags)
 				_magnet(r, dt)
 				r.magnet_fired = false
@@ -1192,6 +1196,12 @@ static func wire_aim(aim: Dictionary) -> Dictionary:
 func cd_slack(r: Rat) -> float:
 	## Network jitter allowance on short cooldowns for remote players.
 	return 0.08 if r.net_peer != 0 else 0.0
+
+
+func _note_snag(r: Rat, was_slow: float) -> void:
+	if was_slow <= 0.0 and r.slow > 0.0 and Blocks.is_sticky(world.block_at(r.position + Vector3(0, 0.2, 0))):
+		fx.emit("sticky_snag", r.position, r.id)   # (a wet splat: an enemy Sticky Trap has them)
+		got_you(r, "Sticky Trap!", "glue slows you: jump or dash out of it")
 
 
 func set_equipped(rat: Rat, gadget: String) -> void:
@@ -2212,6 +2222,13 @@ func belt_line(cell: Vector3i, most := 16) -> Array:
 const STRIPS := ["conveyor", "elbow", "pinwheel"]
 
 
+func road_under(cell: Vector3i) -> bool:
+	## A belt or highway right below: rats on it run with their feet in ITS
+	## cell, under whatever lies on top.
+	var id := world.get_cell(cell + Vector3i.DOWN)
+	return Blocks.is_strip(id) or id == Blocks.HIGHWAY
+
+
 func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vector3.ZERO, reach := -1.0, replace := false,
 		into_gate := false) -> String:
 	## `dir` (optional) is the direction a conveyor should run; default is the
@@ -2245,6 +2262,8 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 		return "A highway needs a floor to lie on"
 	if (g == "elbow" or g == "pinwheel") and Blocks.SOLID[world.get_cell(cell + Vector3i(0, -1, 0))] == 0:
 		return "%s needs a floor to lie on" % ClassDefs.GADGET_NAME[g]
+	if g in ["trap", "sticky", "squeaker"] and road_under(cell):
+		return "Traps don't work over a road: put it beside"
 	if Blocks.is_paperweight(block) and Blocks.SOLID[world.get_cell(cell + Vector3i(0, 1, 0))] == 0:
 		return "A paperweight hangs from a ceiling: aim at the underside of a block"
 	if replace and not _is_floor_material(cell):
@@ -3470,6 +3489,7 @@ func respawn(rat: Rat) -> void:
 	## pickups (moved, not copied), then the rat returns to base empty-pawed.
 	## Knocked out in the Menagerie, the rat is already on its way back: its
 	## own return comes when it is due (one return, one protection).
+	rat.gear_t = 0.0
 	if remote != null:
 		remote.act("respawn", [])
 		return
@@ -4667,7 +4687,8 @@ func _ab_superdig(rat: Rat, aim: Dictionary) -> String:
 	rat.dig_cd = rat.dig_interval()
 	rat.play_action("dig", 0.35)
 	if not _take_back(rat, cell, id):
-		damage_block(rat, cell, 99 if free_mode else 2)
+		if damage_block(rat, cell, 99 if free_mode else 2):
+			_note_dug(rat, cell)
 	_brush(rat, cell, 1, 99 if free_mode else 1)
 	return ""
 
@@ -4725,7 +4746,7 @@ func stash_move(rat: Rat, key: String, amount: int) -> String:
 	if remote != null:
 		return remote.act("stash_move", [key, amount])
 	if not Config.STASH_KEYS.has(key) or amount == 0:
-		return "Stashes hold scrap, dirt, stone, ice and obsidian"
+		return "Stashes hold scrap, dirt, stone, ice, obsidian and crystal"
 	if over:
 		return "Match is over"
 	if not can_use_stash(rat):

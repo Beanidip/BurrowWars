@@ -98,6 +98,7 @@ func try_grab(rat: Rat) -> String:
 	best.held_t = 0.0
 	best.vel = Vector3.ZERO
 	best.position = hold_point(rat)
+	best.clip_t = 0.0   # (out of a catapult's jaws)
 	rat.play_action("use", 0.3)
 	m.fx.emit("grab", best.position, best.id)
 	return ""

@@ -55,6 +55,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] online: 8 against 4 on dedicated servers; an admin's team switch undone each round; the wrong gizmo in hand after a quick flip; paused bots for ever; pings sent to the enemy's game
   - [x] world: cheese under a Moon Cheese pad grew back; a chalk ghost over a gizmo already put back; the last map's holes after F9; a highway plank left in mid-air
   - [x] my own slip, caught in review the same hour: machines' route finding overwrote gadgets inside gates (6e91635, fixed next commit but one)
+  - [x] items: traps over a road never sprang; leftover jetpack bursts; joined players got no word from glue; Bubble Shoes dead with endless scrap
 - [ ] Final full gate
 
 ## Gates
@@ -79,6 +80,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | f9ab6fe | fast | pass, 293 s |
 | 6e91635 | fast | fail: one check (a cheese effect), fixed in the next commit |
 | 289548d | fast | pass, 320 s |
+| 79e4cc6 | fast | pass, 304 s |
 | 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
 
 ## Numbers

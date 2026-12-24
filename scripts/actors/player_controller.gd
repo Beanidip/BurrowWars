@@ -2241,6 +2241,8 @@ func gizmo_why(c: Dictionary) -> String:
 		return "A highway needs a floor to lie on"
 	if (g == "elbow" or g == "pinwheel") and below == 0:
 		return "%s needs a floor to lie on" % ClassDefs.GADGET_NAME[g]
+	if g in ["trap", "sticky", "squeaker"] and m.road_under(cell):
+		return "Traps don't work over a road: put it beside"
 	if Blocks.is_paperweight(block) and Blocks.SOLID[m.world.get_cell(cell + Vector3i.UP)] == 0:
 		return "A paperweight hangs from a ceiling: aim at the underside of a block"
 	if RubeSystem.KINDS.has(g) and g != "fan":

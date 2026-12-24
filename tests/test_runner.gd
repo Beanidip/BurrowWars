@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"small_item_truths",
 	"world_odds_and_ends",
 	"menus_leave_things_alone", "server_small_courtesies", "chisel_refusals_are_free_online",
 	"machines_plan_round_a_ladder_gate", "bubble_shoes_use_the_pool", "bots_small_ruts",
@@ -110,6 +111,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"small_item_truths",
 		"world_odds_and_ends",
 		"menus_leave_things_alone", "server_small_courtesies", "chisel_refusals_are_free_online",
 		"machines_plan_round_a_ladder_gate", "bubble_shoes_use_the_pool", "bots_small_ruts",
@@ -26127,4 +26129,67 @@ func test_world_odds_and_ends() -> void:
 	check(m.load_saved(path), "loaded")
 	check(m.world.orig_data == m.world.data, "the map as made is the new one")
 	m.world.visual = false
+	end(m)
+
+
+func test_small_item_truths() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "builder")
+	# traps over a road
+	var road := ARENA + Vector3i(2, 0, 0)
+	m.world.set_block(road, Blocks.HIGHWAY)
+	r.gadgets["trap"] = 1
+	check("road" in m.try_place_gadget(r, road + Vector3i.UP, "trap") and int(r.gadgets["trap"]) == 1, "a trap over a highway would never spring: refused, and kept")
+	check(m.try_place_gadget(r, ARENA + Vector3i(2, 0, 2), "trap") == "", "beside it: fine")
+	# a burst cut short
+	r.gear = "jetpack"
+	r.gear_t = 1.0
+	r.slamming = true
+	var mate := arena_rat(m, 0, "digger", Vector3(0, 0, 1))
+	mate.holding = r.id
+	r.held_by = mate.id
+	m._simulate_rat(r, DT)
+	check(r.gear_t == 0.0 and not r.slamming, "carried off: the jetpack burst is over")
+	m.grapple.drop(mate)
+	r.gear_t = 1.0
+	m.respawn(r)
+	check(r.gear_t == 0.0, "home: over too")
+	# out of a catapult's jaws
+	r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	mate.position = r.position + Vector3(1.0, 0, 0)
+	mate.yaw = PI / 2.0
+	mate.gear = "gloves"
+	mate.gear_cd = 0.0
+	r.clip_t = 1.0
+	r.clip_at = r.position
+	check(m.grapple.try_grab(mate) == "" and r.clip_t == 0.0, "grabbed out of the jaws: free of them")
+	m.grapple.drop(mate)
+	# a joined player on glue
+	var snags := [0]
+	m.fx.connect(func(k: String, _p: Vector3, _d: Variant) -> void: snags[0] += int(k == "sticky_snag"))
+	r.net_peer = 5
+	r.net_pre = Match.net_state(r)
+	r.position = Vector3(ARENA) + Vector3(-2.5, 0, 0.5)
+	m.world.set_block(Vector3i(r.position.floor()), Blocks.STICKY_RED)
+	run(m, 0.2)
+	check(snags[0] == 1, "glue under a joined player: one splat (%d)" % snags[0])
+	r.net_peer = 0
+	# Super Dig
+	var c := ARENA + Vector3i(0, 0, 4)
+	m.world.set_block(c, Blocks.DIRT)
+	r.position = Vector3(ARENA) + Vector3(0.5, 0, 2.5)
+	r.slow = 0.0
+	m._ab_superdig(r, {"cell": c, "normal": Vector3i.UP})
+	check(m.dug_team.has(c), "Super Dig's middle block counts as dug")
+	end(m)
+	# shoes with the cheat code
+	m = new_match({"infinite": true})
+	check(m.unlimited() == m.spawn_rat(0, "digger", false).free_build, "endless scrap: Bubble Shoes know")
+	# pinwheels
+	var a := m.spawn_rat(0, "digger", false)
+	var j := joined_game(m, a)
+	j[1].on_events({"fx": [["pinwheel_spin", Vector3(ARENA), [ARENA, -1]]]})
+	check(bool(j[0].world.wheel_flip.get(ARENA, false)), "joined: a Pinwheel's next visitor goes the other way")
+	end(j[0])
 	end(m)
