@@ -25498,8 +25498,7 @@ func test_results_ignore_a_leftover_press() -> void:
 			e.pressed = down
 			get_viewport().push_input(e)
 		check(left[0] == (1 if late else 0), "A %s" % ["a moment later presses it" if late else "at once does nothing"])
-		for i in 60:
-			res._process(DT)
+		res._open_t -= ResultsScreen.HANDS_OFF
 	res.free()
 	m.settings["map_file"] = "user://maps/x.bwmap"
 	res = ResultsScreen.new()
