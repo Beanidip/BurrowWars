@@ -192,7 +192,9 @@ class NavField:
 			building = true
 		# (hot loop: straight into the voxel array through a solidity table)
 		var data := w.data
-		for c: Vector3i in w.gates:   # (a gate with a gadget in it is still a gate: seen as one in this copy)
+		if not w.gates.is_empty():   # (a gate with a gadget in it is still a gate: seen as one, in a COPY: packed arrays are shared)
+			data = data.duplicate()
+		for c: Vector3i in w.gates:
 			data[idx(c.x, c.y, c.z)] = Blocks.GATE_BLUE
 		var lut := MenagerieSystem.solid_lut()
 		var sx := VoxelWorld.SX

@@ -374,6 +374,10 @@ func _check_broken() -> bool:
 	var any := false
 	for r: Dictionary in recs:
 		var id := int(r["id"])
+		if anchors.has(id) and _intact(r):
+			anchors.erase(id)   # (somebody put one back by hand: nothing left to rebuild)
+			any = true
+			continue
 		if r["kind"] == "lever" or anchors.has(id) or _intact(r):
 			continue
 		anchors[id] = Config.MAP_ANCHOR_RESPAWN if int(r.get("own", NEUTRAL)) < 0 else -1.0

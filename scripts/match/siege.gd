@@ -540,7 +540,7 @@ func _relocate(mc: Machine, dest: Vector3i, time: float) -> bool:
 			return false
 	var delta := Vector3(dest - mc.cell)
 	_moving = true
-	w.set_block(mc.cell, mc.under)     # a highway it was parked on reappears behind it
+	w.set_block(mc.cell, mc.under if Blocks.SOLID[w.get_cell(mc.cell + Vector3i.DOWN)] == 1 else Blocks.AIR)     # a highway it was parked on reappears behind it
 	mc.under = onto
 	machines.erase(mc.cell)
 	mc.cell = dest

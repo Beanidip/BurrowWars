@@ -435,6 +435,7 @@ func load_saved(path: String) -> bool:
 	## at all if the file can't be read (live state is left as it was).
 	if not world.load_from(path):
 		return false
+	world.mark_as_made()   # (or the last map's holes show on this one)
 	water.reset()
 	lava.reset()
 	siege.from_save(world.loaded_extra.get("machines", []))

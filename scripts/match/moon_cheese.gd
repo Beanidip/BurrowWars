@@ -109,7 +109,7 @@ func _find_spots() -> void:
 				var cell := mid + Vector3i(dx, 0, dz)
 				var id := m.world.get_cell(cell)
 				if Blocks.SOLID[id] != 0:
-					under[cell] = id
+					under[cell] = Blocks.STONE if id == Blocks.CHEESE or id == Blocks.SCRAP else id   # (mended as plain ground: loot doesn't grow back)
 		pad_floor.append(under)
 
 

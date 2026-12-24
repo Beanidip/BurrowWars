@@ -117,7 +117,7 @@ func on_hello(id: int, hello: Dictionary) -> void:
 		if not m.lobby and not m.free_mode and not m.menagerie.on:   # (nobody seated yet: keep the teams the size they should be)
 			var size := int(m.settings.get("team_size", 0))
 			var on := func(t: int) -> int: return m.rats.filter(func(r: Rat) -> bool: return r.team == t).size()
-			if size > 0 and int(on.call(want)) >= size and int(on.call(1 - want)) < size:
+			if size > 0 and int(on.call(want)) >= size and int(on.call(1 - want)) < int(on.call(want)):
 				want = 1 - want
 		rat = m.spawn_rat(want if m.lobby or not m.free_mode else 0, cls, false)
 	m.make_player(rat, id, pname)

@@ -106,6 +106,9 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
   everyone leaves.
 - **Online:** a player moved to the other team stays there next round. Quick flips keep the right
   gizmo in hand. The Chisel costs no stamina when it can't carve. Pings are sent to your team only.
+- Cheese and scrap under a Moon Cheese pad no longer grow back with every drop.
+- A map gizmo you put back by hand no longer asks to be rebuilt.
+- **Free Build:** after F9 the ground no longer shows the last map's holes.
 - **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with
   paths on. Bots look for scrap 13x quicker.
 - A falling rat's shadow doesn't hang in the air. Gloves on puts the Wrench away. Gizmos show their

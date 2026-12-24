@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"world_odds_and_ends",
 	"menus_leave_things_alone", "server_small_courtesies", "chisel_refusals_are_free_online",
 	"machines_plan_round_a_ladder_gate", "bubble_shoes_use_the_pool", "bots_small_ruts",
 	"cracks_follow_the_block", "far_sounds_carry", "jam_pins_for_each_place", "gate_with_a_gadget_stops_machines", "dazed_paws_do_nothing", "teammates_save_your_clothesline", "gloves_need_a_clear_reach", "colony_scrap_pays_for_shots", "one_trip_home_is_enough", "remap_with_an_unset_key",
@@ -109,6 +110,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"world_odds_and_ends",
 		"menus_leave_things_alone", "server_small_courtesies", "chisel_refusals_are_free_online",
 		"machines_plan_round_a_ladder_gate", "bubble_shoes_use_the_pool", "bots_small_ruts",
 		"cracks_follow_the_block", "far_sounds_carry", "jam_pins_for_each_place", "gate_with_a_gadget_stops_machines", "dazed_paws_do_nothing", "teammates_save_your_clothesline", "gloves_need_a_clear_reach", "colony_scrap_pays_for_shots", "one_trip_home_is_enough", "remap_with_an_unset_key",
@@ -25890,6 +25892,7 @@ func test_machines_plan_round_a_ladder_gate() -> void:
 		if f.ready:
 			break
 	check(f.ready and not f.standable(c.x, c.y, c.z) and f.at(c) < 0, "the gate is a wall in the field")
+	check(m.world.get_cell(c) == Blocks.LADDER, "and the ladder in it is still a ladder")
 	check(f.at(ARENA + Vector3i(2, 0, 0)) > 12, "the way leads round through the gap (%d steps)" % f.at(ARENA + Vector3i(2, 0, 0)))
 	var a := m.menagerie.spawn("staplejaw", ARENA, true)
 	a.position = Vector3(c) + Vector3(0.5 - a.body_r - 0.4, 0, 0.5)
@@ -26025,11 +26028,16 @@ func test_server_small_courtesies() -> void:
 		ns.on_hello(id, Net.hellos[id])
 	var blue := m.rats.filter(func(r: Rat) -> bool: return r.team == 0).size()
 	check(blue == 2 and m.rats.size() == 4, "four players who all like Blue: 2 a side (%d Blue of %d)" % [blue, m.rats.size()])
+	Net.hellos[15] = {"name": "P15", "team": 0, "class": "digger"}
+	Net.hellos[16] = {"name": "P16", "team": 0, "class": "digger"}
+	ns.on_hello(15, Net.hellos[15])
+	ns.on_hello(16, Net.hellos[16])
+	check(m.rats.filter(func(r: Rat) -> bool: return r.team == 0).size() == 3, "two more: 3 a side")
 	var one: Rat = ns.seats[11]
 	AdminTools.switch_team(m, one)
 	check(int(Net.hellos[11]["team"]) == one.team, "moved by an admin: still so next round")
 	m.bots_paused = true
-	for id in [11, 12, 13, 14]:
+	for id in [11, 12, 13, 14, 15, 16]:
 		ns.on_peer_left(id)
 	check(not m.bots_paused, "everyone left: the bots aren't paused for the next players")
 	Net.hellos = hellos
@@ -26068,4 +26076,55 @@ func test_chisel_refusals_are_free_online() -> void:
 	var why := rep.try_chisel_remove(me, c, Vector3i(0, 3, 3))
 	check(why.ends_with("can't be chiseled") and me.stamina == 50.0, "cheese: refused, and no puff spent (%s, %.0f)" % [why, me.stamina])
 	end(rep)
+	end(m)
+
+
+func test_world_odds_and_ends() -> void:
+	## Loot under a Moon Cheese pad doesn't grow back; a map gizmo put back by
+	## hand needs no rebuilding; no plank is left in mid-air; F9 brings the new
+	## map's own "as made".
+	var m := new_match()
+	flat_arena(m, ARENA)
+	m.moon._find_spots()
+	var c := Vector3i((m.moon.spots[0] as Vector3).floor()) + Vector3i.DOWN
+	m.world.set_block(c, Blocks.CHEESE)
+	m.world.set_block(c + Vector3i.RIGHT, Blocks.SCRAP)
+	m.moon.spots.clear()
+	m.moon.drop_from.clear()
+	m.moon._find_spots()
+	var under: Dictionary = m.moon.pad_floor[0]
+	check(under.get(c) == Blocks.STONE and under.get(c + Vector3i.RIGHT) == Blocks.STONE, "mended with stone, not loot (%s)" % [under.get(c)])
+	end(m)
+	# a map gizmo put back by hand
+	m = new_match({"arena": "checkout_lanes"})
+	var rec: Dictionary = {}
+	for r: Dictionary in m.mapg.recs:
+		if r["kind"] == "block":
+			rec = r
+			break
+	m.world.set_block(rec["cell"], Blocks.AIR)
+	m.mapg._check_broken()
+	check(m.mapg.anchors.has(int(rec["id"])), "broken: a chalk ghost to rebuild it from")
+	m.world.set_block(rec["cell"], int(rec["block"]))
+	m.mapg._check_broken()
+	check(not m.mapg.anchors.has(int(rec["id"])), "put back by hand: no ghost")
+	end(m)
+	# a machine pushed off a highway with no floor
+	var s := siege_setup("cannon")
+	m = s[0]
+	var mc: SiegeSystem.Machine = s[2]
+	mc.under = Blocks.HIGHWAY
+	m.world.set_block(mc.cell + Vector3i.DOWN, Blocks.AIR)
+	var was := mc.cell
+	check(m.siege._relocate(mc, mc.cell + Vector3i(0, 0, 1), m.time) and m.world.get_cell(was) == Blocks.AIR, "no plank left in mid-air")
+	end(m)
+	# F9
+	m = new_match({"mode": "free"})
+	var path := rulez_tmp_dir("made") + "/a.bwmap"
+	check(m.world.save_to(path, m.save_extra()), "saved")
+	m.world.visual = true
+	m.world.orig_data = PackedByteArray([1, 2, 3])
+	check(m.load_saved(path), "loaded")
+	check(m.world.orig_data == m.world.data, "the map as made is the new one")
+	m.world.visual = false
 	end(m)

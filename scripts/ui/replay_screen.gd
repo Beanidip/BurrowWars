@@ -273,6 +273,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and not event.pressed:
 		get_viewport().gui_release_focus.call_deferred()   # (a click doesn't take the arrow keys away from the scrub)
+	if UiKit.is_pad_nav(event) and get_viewport().gui_get_focus_owner() == null:
+		_play_b.grab_focus()   # (a controller after the mouse: somewhere to start from)
+		get_viewport().set_input_as_handled()
+		return
 	var done := true
 	if event is InputEventJoypadButton and event.pressed:
 		match (event as InputEventJoypadButton).button_index:
