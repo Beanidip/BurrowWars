@@ -193,17 +193,35 @@ static func bank_team(m: Match, p: Match.Pickup) -> int:
 
 
 static func _note_best(m: Match, p: Match.Pickup, team: int, scrap: int, gizmos: int, dist: float) -> void:
-	## Keep the match's best delivery (most bonus scrap; more gizmos breaks a tie).
-	var best := m.best_delivery
-	if not best.is_empty() and (scrap < int(best["scrap"]) or (scrap == int(best["scrap"]) and gizmos <= int(best["gizmos"]))):
+	## Keep the match's best delivery (most bonus scrap; more gizmos breaks a
+	## tie), and each rat's own best for the title screen's record. Whose it is:
+	## who sent the cheese off, else (a Moon Cheese) who built its first gizmo.
+	var r := m.rat_by_id(p.express_rat)
+	if r == null:
+		for key: Variant in p.express_gizmos:
+			if key is Vector3i:
+				r = m.gizmo_builder(key)
+				break
+		if r != null and r.team != team:
+			r = null
+	var mine: Dictionary = m.best_by_rat.get(r.id, {}) if r != null else {}
+	var tops := _beats(scrap, gizmos, m.best_delivery)
+	if not tops and (r == null or not _beats(scrap, gizmos, mine)):
 		return
 	var path := p.express_path.duplicate()
 	if path.is_empty():
 		path.append(Vector2(p.express_start.x, p.express_start.z))
 	path.append(Vector2(p.pos.x, p.pos.z))
-	var r := m.rat_by_id(p.express_rat)
-	m.best_delivery = {"team": team, "scrap": scrap, "gizmos": gizmos, "dist": roundi(dist),
+	var d := {"team": team, "scrap": scrap, "gizmos": gizmos, "dist": roundi(dist),
 		"who": r.display_name if r != null else "", "kind": p.kind, "path": path}
+	if tops:
+		m.best_delivery = d
+	if r != null and _beats(scrap, gizmos, mine):
+		m.best_by_rat[r.id] = d
+
+
+static func _beats(scrap: int, gizmos: int, best: Dictionary) -> bool:
+	return best.is_empty() or scrap > int(best["scrap"]) or (scrap == int(best["scrap"]) and gizmos > int(best["gizmos"]))
 
 
 static func bank(m: Match, p: Match.Pickup, team: int) -> int:

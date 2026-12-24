@@ -18334,6 +18334,7 @@ func test_title_record() -> void:
 	# a match: yours counts, a bot's doesn't
 	for mine in [false, true]:
 		var m := new_match()
+		m.replica = true   # (someone else's game: only the match's best is known)
 		var s := GameSession.new()
 		s.m = m
 		s.player = m.spawn_rat(0, "digger", false)
@@ -18346,7 +18347,26 @@ func test_title_record() -> void:
 		s.player = null
 		s.m = null
 		s.free()
+		m.replica = false
 		end(m)
+	# your own game: a Moon Cheese on your gizmos is yours, and a bot's better run doesn't hide it
+	var own := new_match()
+	flat_arena(own, ARENA)
+	var me := arena_rat(own, 0, "builder")
+	var bot := arena_rat(own, 1, "builder", Vector3(3, 0, 0))
+	for run: Array in [[me, 0, 60.0, MoonCheese.SIDE], [bot, 1, 110.0, MoonCheese.SIDE]]:
+		var cell := ARENA + Vector3i(0, 0, int(run[1]) + 2)
+		own.world.set_block(cell, Blocks.CONV_XP)
+		own.gizmo_owner[cell] = (run[0] as Rat).id
+		own.gizmo_team[cell] = int(run[1])
+		var p := own.spawn_pickup(String(run[3]), CheeseExpress.base_spot(int(run[1])) + Vector3(0, 1, 0), Vector3.ZERO)
+		CheeseExpress.touch(own, p, cell, int(run[1]))
+		p.express_start = p.pos + Vector3(float(run[2]) * (1.0 if run[1] == 0 else -1.0), 0, 0)
+		CheeseExpress.bank(own, p, int(run[1]))
+		own.pickups.erase(p)
+	check(String(own.best_delivery["who"]) == bot.display_name, "the match's best is the bot's")
+	check(int(own.best_by_rat[me.id]["scrap"]) > 0 and int(own.best_by_rat[me.id]["scrap"]) < int(own.best_delivery["scrap"]), "yours is kept too, a Moon Cheese by your gizmos (%s)" % str(own.best_by_rat[me.id]["scrap"]))
+	end(own)
 	Career.reset_for_tests("user://test_career.cfg")
 
 

@@ -778,10 +778,13 @@ func _celebrate(team: int) -> void:
 
 
 func _keep_record() -> void:
-	## Your own best delivery of the match, if it beats your record. (Online it
-	## can reach us a moment after the end, so it is looked at again on leaving.)
-	var d := m.best_delivery if m != null else {}
-	if player == null or not is_instance_valid(player) or not m.over or m.lobby or m.free_mode or bool(settings.get("tutorial", false)) or d.is_empty():
+	## Your own best delivery of the match, if it beats your record. (In someone
+	## else's game we only hear of the match's best, so it counts when that is
+	## yours; it can come a moment after the end, so we look again on leaving.)
+	if m == null or player == null or not is_instance_valid(player):
+		return
+	var d: Dictionary = m.best_delivery if m.replica else m.best_by_rat.get(player.id, {})
+	if not m.over or m.lobby or m.free_mode or bool(settings.get("tutorial", false)) or d.is_empty():
 		return
 	if String(d["who"]) == player.display_name and int(d["team"]) == player.team and Career.keep_best_run(d):
 		m.record_note = "Your best delivery ever: it's pinned to the title screen."
