@@ -139,6 +139,24 @@ func blocked_at(p: Vector3) -> bool:
 	## gates are walls to an automaton; pitfalls are thin air.
 	var mn := Vector3(p.x - body_r, p.y + 0.001, p.z - body_r)
 	var mx := Vector3(p.x + body_r, p.y + body_h - 0.001, p.z + body_r)
+	var x0 := floori(mn.x)
+	var x1 := floori(mx.x)
+	var y0 := floori(mn.y)
+	var z0 := floori(mn.z)
+	var z1 := floori(mx.z)
+	if x0 >= 0 and y0 >= 0 and z0 >= 0 and x1 < VoxelWorld.SX and z1 < VoxelWorld.SZ:
+		# straight from the grid (as Rat.blocked_at): the same answer as the walk below, without its calls for each cell
+		var data := _world.data
+		var hits := MenagerieSystem.body_hits()
+		for y in range(y0, mini(floori(mx.y), VoxelWorld.SY - 1) + 1):
+			for z in range(z0, z1 + 1):
+				var row := VoxelWorld.SX * (z + VoxelWorld.SZ * y)
+				for x in range(x0, x1 + 1):
+					if hits[data[row + x]] == 0:
+						continue
+					if _world.micro_flag[row + x] != 1 or _world.micro_box_hit(Vector3i(x, y, z), mn, mx):
+						return true
+		return false
 	for y in range(floori(mn.y), floori(mx.y) + 1):
 		for z in range(floori(mn.z), floori(mx.z) + 1):
 			for x in range(floori(mn.x), floori(mx.x) + 1):

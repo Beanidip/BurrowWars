@@ -43,6 +43,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"body_test_shortcut",
 	"pockets_show_changes_at_once",
 	"bots_and_hud_are_freed",
 	"leaver_takes_their_class_pick",
@@ -82,6 +83,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"body_test_shortcut",
 		"pockets_show_changes_at_once",
 		"bots_and_hud_are_freed",
 		"leaver_takes_their_class_pick",
@@ -23030,3 +23032,62 @@ func test_pockets_show_changes_at_once() -> void:
 	remove_child(ctl)
 	ctl.free()
 	end(m)
+
+
+func test_body_test_shortcut() -> void:
+	## The quick way to ask "is this body inside something?" gives the same
+	## answer as walking the rules cell by cell: every block, both teams, the
+	## Scout at the Setup wall, carved blocks, the map's edges, machines too.
+	var m := new_match()
+	var w := m.world
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for x in range(40, 56):
+		for y in range(40, 48):
+			for z in range(40, 56):
+				w.set_block(Vector3i(x, y, z), rng.randi() % Blocks.COUNT if rng.randf() < 0.35 else Blocks.AIR)
+	var digger := m.spawn_rat(0, "digger", false)
+	for i in 60:
+		var c := Vector3i(rng.randi_range(40, 55), rng.randi_range(40, 47), rng.randi_range(40, 55))
+		w.set_block(c, Blocks.STONE)
+		for k in 120:
+			w.set_micro(c, Vector3i(rng.randi() % Blocks.MICRO, rng.randi() % Blocks.MICRO, rng.randi() % Blocks.MICRO), false)
+	var red := m.spawn_rat(1, "scout", false)
+	var machine := Automaton.new()
+	machine.setup_auto(w, 1, "hound")
+	var big := Automaton.new()
+	big.setup_auto(w, 2, "tom" if MenagerieSystem.ROSTER.has("tom") else String(MenagerieSystem.ROSTER.keys()[-1]))
+	var wrong := 0
+	var hits := 0
+	for i in 6000:
+		var p := Vector3(rng.randf_range(39, 57), rng.randf_range(39, 49), rng.randf_range(39, 57))
+		if i % 10 == 0:
+			p = Vector3(rng.randf_range(-1, VoxelWorld.SX + 1), rng.randf_range(-1, VoxelWorld.SY + 2), rng.randf_range(-1, VoxelWorld.SZ + 1))
+		red.wall_pass = i % 2 == 0
+		for r: Rat in [digger, red]:
+			var mn := Vector3(p.x - Rat.RADIUS, p.y + 0.001, p.z - Rat.RADIUS)
+			var want := _body_walk(w, mn, Vector3(p.x + Rat.RADIUS, p.y + Rat.HEIGHT - 0.001, p.z + Rat.RADIUS), func(id: int, y: int) -> bool:
+				if Blocks.is_strip(id):
+					return mn.y < float(y) + Blocks.BELT_H
+				return Blocks.solid_for(id, r.team) and not (id == Blocks.SETUP_WALL and r.wall_pass), true)
+			hits += 1 if want else 0
+			wrong += 1 if r.blocked_at(p) != want else 0
+		for a: Automaton in [machine, big]:
+			var want := _body_walk(w, Vector3(p.x - a.body_r, p.y + 0.001, p.z - a.body_r), Vector3(p.x + a.body_r, p.y + a.body_h - 0.001, p.z + a.body_r),
+				func(id: int, _y: int) -> bool: return MenagerieSystem.solid_to_autos(id), false)
+			wrong += 1 if a.blocked_at(p) != want else 0
+	check(wrong == 0 and hits > 1000 and hits < 11000, "24000 bodies: %d wrong (%d inside something)" % [wrong, hits])
+	machine.free()
+	big.free()
+	end(m)
+
+
+func _body_walk(w: VoxelWorld, mn: Vector3, mx: Vector3, solid: Callable, strips: bool) -> bool:
+	for y in range(floori(mn.y), floori(mx.y) + 1):
+		for z in range(floori(mn.z), floori(mx.z) + 1):
+			for x in range(floori(mn.x), floori(mx.x) + 1):
+				var c := Vector3i(x, y, z)
+				var id := w.get_block(x, y, z)
+				if solid.call(id, y) and ((strips and Blocks.is_strip(id)) or not w.has_micro(c) or w.micro_box_hit(c, mn, mx)):
+					return true
+	return false

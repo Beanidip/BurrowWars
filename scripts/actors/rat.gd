@@ -1002,6 +1002,31 @@ func blocked_at(p: Vector3) -> bool:
 	if _world.barrier_x >= 0 and not wall_pass and mx.x > _world.barrier_x and mn.x < _world.barrier_x + 2:
 		return true   # the Setup Phase wall, at any height (even above the top of the world)
 	var layered := not _world.gates.is_empty()
+	var x0 := floori(mn.x)
+	var x1 := floori(mx.x)
+	var y0 := floori(mn.y)
+	var z0 := floori(mn.z)
+	var z1 := floori(mx.z)
+	if not layered and team >= 0 and team <= 1 and x0 >= 0 and y0 >= 0 and z0 >= 0 and x1 < VoxelWorld.SX and z1 < VoxelWorld.SZ:
+		# the usual case, straight from the grid: the same answer as the walk below, without its four calls a cell
+		var data := _world.data
+		var hits := Blocks.body_hits(team)
+		for y in range(y0, mini(floori(mx.y), VoxelWorld.SY - 1) + 1):
+			for z in range(z0, z1 + 1):
+				var row := VoxelWorld.SX * (z + VoxelWorld.SZ * y)
+				for x in range(x0, x1 + 1):
+					var hit := hits[data[row + x]]
+					if hit == 0:
+						continue
+					if hit == 2:
+						if mn.y < float(y) + Blocks.BELT_H:
+							return true
+						continue
+					if hit == 3 and wall_pass:
+						continue
+					if _world.micro_flag[row + x] != 1 or _world.micro_box_hit(Vector3i(x, y, z), mn, mx):
+						return true
+		return false
 	for y in range(floori(mn.y), floori(mx.y) + 1):
 		for z in range(floori(mn.z), floori(mx.z) + 1):
 			for x in range(floori(mn.x), floori(mx.x) + 1):

@@ -545,6 +545,22 @@ static func solid_for(id: int, team: int) -> bool:
 	return SOLID[id] == 1
 
 
+static var _body_hits: Array[PackedByteArray] = []
+
+
+static func body_hits(team: int) -> PackedByteArray:
+	## solid_for and is_strip for every block at once, for the body test that
+	## runs many times a tick for every rat (Rat.blocked_at): 0 thin air,
+	## 1 solid, 2 a strip on its cell's floor, 3 the Setup Phase wall.
+	if _body_hits.is_empty():
+		for t in 2:
+			var out := PackedByteArray()
+			for id in SOLID.size():
+				out.append(2 if is_strip(id) else (0 if not solid_for(id, t) else (3 if id == SETUP_WALL else 1)))
+			_body_hits.append(out)
+	return _body_hits[team]
+
+
 static func flipped(id: int) -> int:
 	## Grape Jam's "Jelly Flip": the same gizmo facing the other way, for the
 	## ones that only carry things along (a belt, an elbow, an angle spring, a

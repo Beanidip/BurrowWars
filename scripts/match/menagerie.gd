@@ -406,6 +406,17 @@ static func solid_to_autos(id: int) -> bool:
 	return Blocks.solid_for(id, Automaton.TEAM)
 
 
+static var _body_hits := PackedByteArray()
+
+
+static func body_hits() -> PackedByteArray:
+	## solid_to_autos for every block at once (Automaton.blocked_at): 1 solid.
+	if _body_hits.is_empty():
+		for id in Blocks.SOLID.size():
+			_body_hits.append(1 if solid_to_autos(id) else 0)
+	return _body_hits
+
+
 func live() -> bool:
 	## Whether machines, nests and sentries can exist in this match: the
 	## Mechanical Menagerie, and Free Build (its Sandbox).

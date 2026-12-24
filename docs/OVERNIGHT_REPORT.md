@@ -12,12 +12,12 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 - [x] A6 Score stops at the goal on screen
 - [x] A7 CI runs on `a3-sauce` and `overnight`
 - [ ] Full gate after A
-- [ ] B1 Speed
+- [x] B1 Speed: on-screen display 47% cheaper, machines' movement 24%, rats' 18%
 - [x] B2 Leaks: found and fixed two (2 HUD labels and every bot's brain, each match); the full gate now checks
 - [x] B3 Tutorial: its last belt sat on the protected base; now it stops at the edge
 - [x] B4 Edge cases: 3 new tests; found and fixed one bug (a wrench turn healed the gizmo)
 - [x] B5 Online: 2 new two-player checks; found and fixed one bug (your queued class change landed on the next player in your seat)
-- [ ] B6 Dev tools (only if missed)
+- [x] B6 Dev tools: none missed, none added
 - [ ] Full gate after B
 - [ ] C Three surprises
 - [ ] Full gate after C
@@ -33,3 +33,14 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | 3a8b4c4 | fast | pass, 220 s |
 | b666e5b | fast | pass, 225 s |
 | ef533f1 | fast | pass, 228 s |
+
+## Numbers
+
+Headless, software machine shared with a test run: compare columns only. Average of 3 runs each.
+
+| What (time per frame) | Before | After |
+|---|---|---|
+| On-screen display, 16-bot race | 0.60 ms | 0.32 ms |
+| All rats moving, 16-bot race | 0.50 ms | 0.41 ms |
+| 60 machines moving, Menagerie night | 1.18 ms | 0.90 ms |
+| 20 TNT at once | not changed | 29 ms in total |
