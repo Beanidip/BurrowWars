@@ -424,7 +424,7 @@ func _belt_hum(delta: float) -> void:
 		var under := Vector3i((p.pos - Vector3(0, 0.2, 0)).floor())   # (the belt lies in the pickup's own cell)
 		if not Blocks.is_conveyor(view.m.world.get_block(under.x, under.y, under.z)):
 			continue
-		var d := p.pos.distance_to(view.listener.position)
+		var d := p.pos.distance_to(view.ear())
 		if d < best:
 			best = d
 			at = p.pos

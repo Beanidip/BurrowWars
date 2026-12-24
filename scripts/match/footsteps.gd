@@ -53,10 +53,12 @@ static func surface(id: int) -> String:
 	return "card"
 
 
-func step(rats: Array, me: Node3D, delta: float, cell_under: Callable) -> Array:
+func step(rats: Array, me: Node3D, delta: float, cell_under: Callable, ear := Vector3.INF) -> Array:
 	## The steps to play this frame: [[sound, position, gain_db], ...].
-	## `cell_under.call(pos)` gives the block id under a rat's feet.
+	## `cell_under.call(pos)` gives the block id under a rat's feet; `ear` is
+	## where they are heard from (your own rat when left out).
 	var out: Array = []
+	var from := ear if ear.is_finite() or me == null else me.position
 	if delta <= 0.0:
 		return out
 	var who: Array = []
@@ -66,8 +68,8 @@ func step(rats: Array, me: Node3D, delta: float, cell_under: Callable) -> Array:
 			continue
 		if r == me:
 			who.append(r)
-		elif me != null and (r as Node3D).position.distance_to(me.position) <= REACH:
-			others.append([(r as Node3D).position.distance_squared_to(me.position), r])
+		elif me != null and (r as Node3D).position.distance_to(from) <= REACH:
+			others.append([(r as Node3D).position.distance_squared_to(from), r])
 	others.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	for i in mini(OTHERS, others.size()):
 		who.append(others[i][1])

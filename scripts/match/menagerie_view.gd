@@ -1160,7 +1160,8 @@ func _draw_tethers(mm: MenagerieSystem) -> void:
 
 func _hear(sound: String, pos: Vector3, pitch := 1.0, gain := 0.0) -> void:
 	var me := m.rat_by_id(_me_id())
-	var d := me.position.distance_to(pos) if me != null else 0.0
+	var from := _cam_pos if _cam_pos != Vector3.ZERO else (me.position if me != null else pos)   # (the camera: it may be watching a teammate)
+	var d := from.distance_to(pos)
 	if d > 32.0:
 		return
 	Sfx.play(sound, gain - d * 0.6, pitch)

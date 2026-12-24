@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 		_check_t = CHECK
 		var r: Node3D = listener.call() if listener.is_valid() else null
 		if r != null and is_instance_valid(r) and m != null and m.world != null:
-			var p := r.position
+			var p := r.global_position
 			var top := m.world.surface_y(floori(p.x), floori(p.z))
 			_want = depth_mix(float(top) - p.y - 1.0)
 	under = move_toward(under, _want, delta / FADE)

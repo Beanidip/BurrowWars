@@ -380,9 +380,10 @@ func fire(rat: Rat) -> String:
 			mc.recoil = 1.0
 			var hit := 0
 			for c in dozer_cells(mc):
+				var id := m.world.get_cell(c)
 				if m.damage_block(rat, c, m.gizmo_hit(c, Config.DOZER_HIT, Config.DOZER_GIZMO_HIT), true):
 					hit += 1
-					m.fx.emit("break", Vector3(c), Blocks.DIRT)
+					m.fx.emit("break", Vector3(c), id)
 				elif m.world.damage.has(c):
 					m.fx.emit("hit", Vector3(c), {"id": m.world.get_cell(c), "ratio": 0.5})
 			m.fx.emit("dozer", Vector3(mc.cell) + Vector3(facing(mc)), hit)

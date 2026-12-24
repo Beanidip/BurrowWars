@@ -66,6 +66,8 @@ func _ready() -> void:
 		_banners()
 		world.prebuilt.connect(_scatter)
 		world.block_changed.connect(_on_block)
+	if m != null:
+		m.world_replaced.connect(rescatter)
 
 
 func _banners() -> void:
@@ -89,6 +91,16 @@ func _banners() -> void:
 				b.position = Vector3(cx + 0.5 + out * 0.54, MapGenerator.GROUND + 2.95, cz + 0.5)
 				b.rotation.y = out * PI * 0.5
 				add_child(b)
+
+
+func rescatter() -> void:
+	## A quick-load swapped the whole grid: flowers for the map that's there now.
+	for mmi in _flower_mms:
+		mmi.queue_free()
+	_flower_mms.clear()
+	_decor.clear()
+	_scattered = false
+	_scatter()
 
 
 func _scatter() -> void:

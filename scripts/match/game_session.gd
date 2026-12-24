@@ -431,7 +431,10 @@ func _ready() -> void:
 	add_child(_motes)
 	var amb := Ambience.new()          # the breeze in the open, the cave tone underground
 	amb.m = m
-	amb.listener = func() -> Node3D: return _view.listener if _view != null and _view.listener != null else player
+	amb.listener = func() -> Node3D:
+		if _view != null and _view.ctl != null and _view.ctl.spec.active() and _view.ctl.cam != null:
+			return _view.ctl.cam   # (spectating: where you look from)
+		return _view.listener if _view != null and _view.listener != null else player
 	add_child(amb)
 	var blobs := BlobShadows.new()     # Potato's flat shadows under rats and machines
 	blobs.name = "BlobShadows"

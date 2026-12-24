@@ -45,7 +45,7 @@ enum { PH_START = 0, PH_SETUP_DROP, PH_END }
 
 ## fx kinds worth keeping: cheese changing hands and the big moments
 const FX_KEEP := ["pickup", "deposit", "deposit_scrap", "express_bank", "moon_bank", "vault_save", "evicted", "alarm",
-	"ctc_grab", "ctc_capture", "ctc_return", "streak", "mm_scrapped", "boom"]
+	"wheel_grab", "wheel_capture", "wheel_return", "streak", "mm_scrapped", "boom"]
 ## Match.count keys that tick every frame: not logged (they are seconds, not moments)
 const COUNT_SKIP := ["air_s", "emote_s"]
 

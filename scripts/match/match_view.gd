@@ -133,7 +133,7 @@ var _landing := CheeseLanding.new()   # loose cheese lands with a plop and a squ
 func _process_body(delta: float) -> void:
 	_t += delta
 	if listener != null and m.world != null:
-		for st: Array in _steps.step(m.rats, listener, delta, func(p: Vector3) -> int: return m.world.get_cell(Vector3i((p - Vector3(0, 0.1, 0)).floor()))):
+		for st: Array in _steps.step(m.rats, listener, delta, func(p: Vector3) -> int: return m.world.get_cell(Vector3i((p - Vector3(0, 0.1, 0)).floor())), ear()):
 			_sound(String(st[0]), st[1], 1.0, float(st[2]), 1.2)
 	# sync pickup visuals with authoritative pickups
 	var alive := {}
@@ -837,11 +837,18 @@ const OTHERS_DIG_GAIN := -9.0     # dB: someone else digging, quieter than your 
 const OTHERS_DIG_FALLOFF := 1.3   # dB per block for it (everything else: 0.7)
 
 
+func ear() -> Vector3:
+	## Where you see and hear from: your rat, or the camera while you spectate.
+	if ctl != null and ctl.spec.active() and ctl.cam != null and ctl.cam.is_inside_tree():
+		return ctl.cam.global_position
+	return listener.position if listener != null else Vector3.ZERO
+
+
 func _volume(pos: Vector3, falloff := 0.7) -> float:
 	## Distance attenuation in dB; returns -100 when too far to hear.
 	if listener == null:
 		return 0.0
-	var d := listener.position.distance_to(pos)
+	var d := ear().distance_to(pos)
 	return -100.0 if d > 30.0 else -d * falloff
 
 
@@ -896,7 +903,7 @@ static func break_sheet(id: int) -> String:
 func _sprite(fx_name: String, at: Vector3, scale_by: float, follow: Node3D = null, seconds := -1.0, tint := Color(0, 0, 0, 0),
 		flip := false, in_front := false, colorize := 0.0, shade := Vector2(0.45, 1.3)) -> FxSprite:
 	var where := at if follow == null else follow.position + at
-	if listener != null and listener.position.distance_to(where) > 45.0:
+	if listener != null and ear().distance_to(where) > 45.0:
 		return null
 	return FxSprite.play(self, fx_name, at, scale_by, follow, seconds, tint, flip, in_front, colorize, shade)
 
@@ -1663,7 +1670,7 @@ func _smoke(pos: Vector3, size: float) -> void:
 	## emitters made once and reused (oldest first).
 	if not VisualSwitches.on("fx"):
 		return
-	if listener != null and listener.position.distance_to(pos) > 45.0:
+	if listener != null and ear().distance_to(pos) > 45.0:
 		return
 	var side := snappedf(0.4 * clampf(size * 0.5, 0.6, 1.6), 0.05)
 	if not _smoke_meshes.has(side):   # (one mesh per size, shared by every puff of smoke)
@@ -1714,7 +1721,7 @@ func _smoke_emitter() -> CPUParticles3D:
 func comic_burst(pos: Vector3, size: float) -> void:
 	## A cut-out comic-book starburst that pops up and folds away, from a
 	## small ring of sprites made once and reused (oldest first).
-	if listener != null and listener.position.distance_to(pos) > 60.0:
+	if listener != null and ear().distance_to(pos) > 60.0:
 		return
 	var i := _comic_next
 	if _comic_pool.size() < COMIC_POOL:
@@ -1758,7 +1765,7 @@ static func paper_color(id: int) -> Color:
 func _burst(pos: Vector3, color: Color, amount: int, speed: float, size := 1.0) -> void:
 	## Torn scraps of card and paper: they spin, catch the air and flutter
 	## down; with a bigger burst, a few curled scraps and torn fibres too.
-	if listener != null and listener.position.distance_to(pos) > 45.0:
+	if listener != null and ear().distance_to(pos) > 45.0:
 		return
 	if amount >= 6 and Graphics.fx() >= 1.0:   # (the curled scraps and fibres: not on Potato)
 		_burst_one(pos, color.lightened(0.15), maxi(2, amount / 3), speed * 0.7, size * 0.9, 4 + randi() % 2)
@@ -1768,7 +1775,7 @@ func _burst(pos: Vector3, color: Color, amount: int, speed: float, size := 1.0) 
 func _scraps(kind: int, pos: Vector3, color: Color, amount: int, power := 1.0) -> void:
 	## Bits from the one-draw pool (ScrapPool): near enough to see, a quarter
 	## as many on Potato, none with the "fx" switch off.
-	if not VisualSwitches.on("fx") or (listener != null and listener.position.distance_to(pos) > 45.0):
+	if not VisualSwitches.on("fx") or (listener != null and ear().distance_to(pos) > 45.0):
 		return
 	scraps.burst(kind, pos, color, Graphics.fx_amount(amount), power)
 

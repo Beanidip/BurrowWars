@@ -90,7 +90,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_play("tick", pos, 0.8, 2.0)            # thumbtack thunk
 		"zip_twang":
 			_twang[id] = 0.6
-			_play("spring", pos, 1.9, -4.0)         # the twine pulled taut
+			_play("boing", pos, 1.9, -4.0)         # the twine pulled taut
 		"zip_catch":
 			var line: ZiplineSystem.Line = m.zip.lines.get(id)
 			if line != null:
@@ -102,7 +102,7 @@ func _on_fx(kind: String, pos: Vector3, data: Variant) -> void:
 			_play("bonk", pos, 1.6, -4.0)
 		"zip_snap":
 			_twang.erase(id)
-			_play("spring", pos, 0.6, -2.0)
+			_play("boing", pos, 0.6, -2.0)
 
 
 func _play(sound: String, pos: Vector3, pitch: float, gain: float) -> void:
@@ -140,9 +140,12 @@ func _process(dt: float) -> void:
 			_dip.erase(id)
 	if m.zip.lines.is_empty() and m.zip.pending.is_empty():
 		return
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var picks := {}
 	var eye: Variant = ctl.cam.global_position if ctl != null and ctl.cam != null and ctl.cam.is_inside_tree() else null
+	if m.zip.pending.is_empty() and not m.zip.lines.values().any(func(l: ZiplineSystem.Line) -> bool: return eye == null or in_view(l.a(), l.b(), eye as Vector3)):
+		_draw_preview()
+		return   # (all of them too far to see: an empty surface is an engine error, every frame)
+	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for line: ZiplineSystem.Line in m.zip.lines.values():
 		if eye != null and not in_view(line.a(), line.b(), eye as Vector3):
 			continue

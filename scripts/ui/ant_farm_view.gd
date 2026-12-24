@@ -135,13 +135,16 @@ func _index() -> void:
 			_pops.append([t, "home", ReplayLog.unpack_pos(log.ev[k + 3])])
 		elif kind == ReplayLog.K_FX:
 			var what := log.key_name(log.ev[k + 2])
-			if what in ["deposit", "express_bank", "moon_bank", "ctc_capture", "deposit_scrap"]:
+			if BANKS.has(what):
 				_pops.append([t, "bank", ReplayLog.unpack_pos(log.ev[k + 3])])
 			elif what in ["pickup", "vault_save", "boom"]:
 				_pops.append([t, what, ReplayLog.unpack_pos(log.ev[k + 3])])
 	_pop_ms = PackedInt32Array()
 	for p: Array in _pops:
 		_pop_ms.append(int(p[0]))
+
+
+const BANKS := ["deposit", "express_bank", "moon_bank", "wheel_capture", "deposit_scrap"]   # effects that get a gold star
 
 
 func edits_applied() -> int:

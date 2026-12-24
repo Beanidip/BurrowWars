@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"quick_load_moves_the_flowers", "every_sound_exists", "far_clotheslines_draw_nothing", "dozer_sounds_like_what_it_breaks", "spectators_hear_where_they_look", "captures_in_the_replay",
 	"tutorial_dropped_cheese_banks", "wrecked_sentry_left_alone", "machines_in_free_build_online", "bots_spare_pastes_and_patches", "rush_waits_for_play",
 	"remapped_triggers_work", "pad_works_with_key_prompts", "results_buttons_after_a_remap", "replay_keeps_the_keys", "prompts_name_your_buttons",
 	"no_cheese_through_the_printer", "rush_counts_every_cheese", "first_pin_earns_nothing", "turned_gizmo_keeps_its_place_in_line", "home_from_the_catapult",
@@ -95,6 +96,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"quick_load_moves_the_flowers", "every_sound_exists", "far_clotheslines_draw_nothing", "dozer_sounds_like_what_it_breaks", "spectators_hear_where_they_look", "captures_in_the_replay",
 		"tutorial_dropped_cheese_banks", "wrecked_sentry_left_alone", "machines_in_free_build_online", "bots_spare_pastes_and_patches", "rush_waits_for_play", "lever_during_setup",
 		"remapped_triggers_work", "pad_works_with_key_prompts", "results_buttons_after_a_remap", "replay_keeps_the_keys", "prompts_name_your_buttons",
 		"no_cheese_through_the_printer", "rush_counts_every_cheese", "map_gizmos_dont_turn", "first_pin_earns_nothing", "turned_gizmo_keeps_its_place_in_line", "home_from_the_catapult",
@@ -24017,4 +24019,142 @@ func test_lever_during_setup() -> void:
 		m.mapg.step(1.0)
 	var odd := m.mapg.recs.filter(func(rec: Dictionary) -> bool: return String(rec.get("group", "")) == String(lever["group"]) and rec["kind"] == "block" and not m.mapg._intact(rec))
 	check(odd.is_empty(), "no belt runs against the rest (%d)" % odd.size())
+	end(m)
+
+
+func test_spectators_hear_where_they_look() -> void:
+	## Watching from a camera far from your parked rat: what happens by the
+	## camera is heard and seen, what happens by the rat isn't.
+	var m := new_match()
+	var r := m.spawn_rat(0, "digger", false)
+	r.position = Vector3(20, 40, 20)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	var v := MatchView.new()
+	v.m = m
+	v.listener = r
+	v.ctl = ctl
+	var there := Vector3(100, 40, 100)
+	check(v._volume(r.position) == 0.0 and v._volume(there) == -100.0, "playing: by your rat")
+	ctl.spec.mode = "free"
+	ctl.cam.global_position = there
+	check(v._volume(there) == 0.0 and v._volume(r.position) == -100.0, "watching: by the camera (%.0f, %.0f)" % [v._volume(there), v._volume(r.position)])
+	check(v.ear() == there, "and effects are drawn there")
+	v.free()
+	ctl.free()
+	end(m)
+
+
+func test_quick_load_moves_the_flowers() -> void:
+	## F9: the paper flowers belong to the map that was loaded, not to the one before.
+	var path := "user://test_maps/flowers.bwmap"
+	var m := new_match({"mode": "free", "seed": 8})
+	var props := PaperProps.new()
+	props.world = m.world
+	props.m = m
+	add_child(props)
+	props._scatter()
+	for c: Vector3i in props._decor.keys():
+		if m.world.get_cell(c) == Blocks.GRASS:
+			m.world.set_raw(c.x, c.y, c.z, Blocks.AIR)
+	check(m.world.save_to(path, m.save_extra()), "a map with the grass dug away")
+	end(m)
+	var m2 := new_match({"mode": "free", "seed": 8})
+	props.world = m2.world
+	props.m = m2
+	props._scattered = false
+	props._decor.clear()
+	props._scatter()
+	m2.world_replaced.connect(props.rescatter)
+	check(m2.load_saved(path), "loaded over a fresh one")
+	var floating := 0
+	for c: Vector3i in props._decor:
+		if m2.world.get_cell(c) == Blocks.AIR and m2.world.get_cell(c + Vector3i.DOWN) == Blocks.AIR:
+			floating += 1
+	check(floating == 0 and not props._decor.is_empty(), "no flower hangs in the air (%d of %d)" % [floating, props._decor.size()])
+	props.free()
+	end(m2)
+
+
+func test_every_sound_exists() -> void:
+	## Every sound a script plays by name has its file: a missing one is
+	## silent, with one line in the log.
+	var re := RegEx.create_from_string("(?:Sfx\\.play|\\b_play|\\b_sound)\\(\"([a-z0-9_]+)\"")
+	var missing: Array[String] = []
+	var seen := 0
+	var dirs: Array[String] = ["res://scripts"]
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(d):
+			dirs.append(d + "/" + sub)
+		for f in DirAccess.get_files_at(d):
+			if not f.ends_with(".gd"):
+				continue
+			for hit in re.search_all(FileAccess.get_file_as_string(d + "/" + f)):
+				var s := hit.get_string(1)
+				seen += 1
+				if not ResourceLoader.exists("res://assets/sfx/%s.wav" % s) and not missing.has("%s (%s)" % [s, f]):
+					missing.append("%s (%s)" % [s, f])
+	check(seen > 100 and missing.is_empty(), "%d sounds played by name, missing: %s" % [seen, str(missing)])
+
+
+func test_captures_in_the_replay() -> void:
+	## Capture the Cheese: every effect name the replay keeps is one the game
+	## really sends, and a capture gets its gold star in the Ant Farm.
+	var sent := ""
+	for f in DirAccess.get_files_at("res://scripts/match"):
+		if f.ends_with(".gd") and f != "replay_log.gd":
+			sent += FileAccess.get_file_as_string("res://scripts/match/" + f)
+	for k: String in ReplayLog.FX_KEEP:
+		check(sent.contains("\"%s\"" % k), "something sends \"%s\"" % k)
+	var log := ReplayLog.new()
+	log.row(ReplayLog.K_FX, log.key("wheel_capture"), 0)
+	check(ReplayLog.FX_KEEP.has("wheel_capture") and AntFarmView.BANKS.has("wheel_capture"), "a capture is kept and starred")
+
+
+func test_far_clotheslines_draw_nothing() -> void:
+	## Every line out of sight: nothing is drawn, and nothing is put in the log each frame.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	m.zip.add_fixed(ARENA + Vector3i(0, 2, 0), ARENA + Vector3i(0, 1, 0), ARENA + Vector3i(5, 2, 0), ARENA + Vector3i(5, 1, 0), 0, -1)
+	var v := ZiplineView.new()
+	v.m = m
+	add_child(v)
+	v._process(0.02)
+	check(m.zip.lines.size() == 1 and v._mesh.get_surface_count() == 1, "near: drawn")
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = m.spawn_rat(0, "digger", false)
+	add_child(ctl)
+	ctl.cam.global_position = Vector3(ARENA) + Vector3(100, 0, 90)
+	v.ctl = ctl
+	v._process(0.02)
+	check(v._mesh.get_surface_count() == 0, "far: nothing (an empty surface was an error every frame)")
+	v.free()
+	ctl.free()
+	end(m)
+
+
+func test_dozer_sounds_like_what_it_breaks() -> void:
+	## The Bulldozer's effects name the block it broke, like the crane's.
+	var m := new_match()
+	flat_arena(m, ARENA, 8)
+	var r := arena_rat(m, 0, "builder")
+	m.world.set_block(ARENA, Blocks.DOZER)
+	var mc := m.siege.register(ARENA, Blocks.DOZER, r)
+	mc.yaw = 0.0
+	mc.operator = r.id
+	r.operating = mc.uid
+	for c in m.siege.dozer_cells(mc):
+		m.world.set_block(c, Blocks.STONE)
+	var broke: Array = []
+	m.fx.connect(func(k: String, _p: Vector3, d: Variant) -> void:
+		if k == "break":
+			broke.append(d))
+	for i in 30:
+		mc.cd = 0.0
+		m.siege.fire(r)
+	check(not broke.is_empty() and broke.all(func(d: Variant) -> bool: return d is int and int(d) == Blocks.STONE), "stone breaks as stone (%s)" % str(broke))
 	end(m)
