@@ -8,7 +8,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24. Nothing merged
 - 344 bugs fixed, 148 tests added. No wire, layout or control change.
 - Big matches do less work per frame. Memory no longer grows from match to match.
 - Three surprises, each with its own switch and one command to drop it.
-- Final full gate: **FAILED on 00861be, by one online test that pressed a key too early.** Its 9,045 checks and every other run passed. Fixed in beb65dc (test files only); the whole online part then passed. No time was left to repeat all of it.
+- Final full gate: **FAILED on 00861be, by one online test that pressed a key too early.** Its 9,045 checks and every other run passed. Fixed in beb65dc (test files only); the whole online part and the fast gate (c59028e) then passed. There was no time to repeat all of it.
 
 ## 2. Ten-minute play route
 
@@ -218,7 +218,8 @@ Your call, not touched: `balance/phase1-tweaks`.
 | 1594279 | **full** | stopped: the menu run's test pressed too early, fixed |
 | 423a9de | **full** | stopped: one test errored, fixed |
 | 00861be | **full** | fail, 2983 s: 9045 of 9045 checks passed; one online run's test pressed too early, fixed |
-| beb65dc (test files only) | online part, menu run | pass |
+| beb65dc (test files only) | online part | pass |
+| c59028e (report only) | fast | pass, 365 s |
 
 ## Surprise ideas
 
