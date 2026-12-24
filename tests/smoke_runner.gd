@@ -757,10 +757,20 @@ func _run() -> void:
 	await until_loaded()
 	var s: GameSession = main.session
 	_hear(s)
+	check(s.m.bots_held(), "the bots wait behind the loading screen")
+	var bots_from := {}
+	for r in s.m.rats:
+		bots_from[r] = r.position
+	var bots_moved := 0.0
 	for i in 600:   # (it stays up a moment longer while the first frames settle: at most 4 s)
 		await frames(1)
 		if main.find_children("*", "LoadingScreen", true, false).is_empty():
 			break
+		for r in s.m.rats:
+			var d := r.position - (bots_from[r] as Vector3)
+			bots_moved = maxf(bots_moved, Vector2(d.x, d.z).length())
+	check(bots_moved < 0.1, "nobody has moved by the time it lifts (%.2f blocks)" % bots_moved)
+	check(not s.m.bots_held(), "and then the bots are let go")
 	check(main.find_children("*", "LoadingScreen", true, false).is_empty() or s.loading == null, "and lifts once the world is built")
 	check(s != null and s.m.rats.size() == 4, "race starts with 2v2 rats")
 	check(s.m.world.get_child_count() > 20, "terrain chunks were meshed (%d)" % s.m.world.get_child_count())

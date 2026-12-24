@@ -18,9 +18,13 @@ const SNAP_EVERY := 3          # physics frames per snapshot (60 Hz / 3 = 20 Hz)
 const PRIVATE_EVERY := 15      # 4 Hz
 const MAX_SPEED := Config.MAX_RUN_SPEED + 6.0   # blocks/s a rat may legitimately cover (run cap plus slack; falls and springs are lower)
 const MAX_RATS := 32           # 16v16
+const LOAD_WAIT := 15.0        # seconds the bots wait for the players still loading once someone is in
 
 var m: Match
 var seats: Dictionary = {}     # peer id -> Rat
+var _loading: Dictionary = {}  # peer id -> true: here since the start, not loaded in yet (the bots wait: _step_hold)
+var _started := false          # the bots have been let go; players who join later don't stop them
+var _load_left := LOAD_WAIT
 var _blocks := PackedInt32Array()
 var _micro: Dictionary = {}    # Vector3i -> true
 var _gates: Dictionary = {}    # Vector3i -> true (gate layers that changed)
@@ -119,6 +123,7 @@ func on_hello(id: int, hello: Dictionary) -> void:
 	rat.net_kick = randi_range(1, 1 << 30)
 	rat.net_pre = Match.net_state(rat)
 	seats[id] = rat
+	wait_for_player(id)
 	_last_input[id] = Time.get_ticks_msec()
 	ac.forget(id)
 	ac.reset(id, rat)
@@ -134,9 +139,45 @@ func on_hello(id: int, hello: Dictionary) -> void:
 	Log.info("net: peer %d seated as %s (rat %d, team %d)" % [id, pname, rat.id, rat.team])
 
 
+func wait_for_player(id: int) -> void:
+	## A player took a seat: at the start of a match the bots wait for them (_step_hold).
+	if not _started:
+		_loading[id] = true
+		m.bot_holds["net"] = true
+
+
+func _step_hold(dt: float) -> void:
+	## The start of a match: the bots stand still until the players who were
+	## there from the start have loaded in. With nobody in yet they wait as long
+	## as it takes; once someone is, a slow loader gets LOAD_WAIT seconds more.
+	if _started:
+		return
+	if m.bot_holds.has("local"):
+		return   # (the host's own loading screen is still up)
+	if seats.size() <= _loading.size() and not _host_plays():
+		return
+	_load_left -= dt
+	if _loading.is_empty() or _load_left <= 0.0:
+		_started = true
+		_loading.clear()
+		m.bot_holds.erase("net")
+
+
+func _host_plays() -> bool:
+	## Someone plays on this machine too (a hosted game, not a dedicated server).
+	for r in m.rats:
+		if not r.is_bot and r.net_peer == 0:
+			return true
+	return false
+
+
 func on_peer_left(id: int) -> void:
 	var seat: Variant = seats.get(id)   # (untyped: the rat may be freed already)
 	seats.erase(id)
+	_loading.erase(id)
+	if seats.is_empty() and not _host_plays():
+		_started = false   # (an empty dedicated server: the bots wait for the next player too)
+		_load_left = LOAD_WAIT
 	_last_input.erase(id)
 	ac.forget(id)
 	for k: String in CLIENT_FX:
@@ -198,6 +239,8 @@ func on_input(id: int, pkt: Dictionary) -> void:
 	if int(pkt.get("k", -1)) != rat.net_kick:
 		inputs["stale"] += 1
 		return   # sent before the player saw our last correction: stale
+	if (int(pkt.get("f", 0)) & 128) == 0:
+		_loading.erase(id)   # (their loading screen is gone: see _step_hold)
 	if rat.net_dirty or Match.net_state(rat) != rat.net_pre:
 		inputs["moved"] += 1
 		return   # the server moved the rat since (a respawn, a bonk...): its correction goes out next tick
@@ -503,8 +546,9 @@ func _on_micro(cell: Vector3i) -> void:
 	_micro[cell] = true
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
+	_step_hold(delta)
 	_send_tick()
 	var us := Time.get_ticks_usec() - t0
 	perf[0] += us

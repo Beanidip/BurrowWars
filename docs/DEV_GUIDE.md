@@ -1459,6 +1459,13 @@ Full description, the log format and the measured costs: `docs/REPLAY.md`.
   toward its goal (step level, stair up, stair down, go vertical), digging, bridging and
   pillaring with the `BOT_STAIR_DIRT` 12 dirt it always carries. A stuck timer detours, then
   respawns as a last resort.
+- **Waiting for the players:** bots don't think while `Match.bots_held()`: `bots_paused` (admin), or
+  any key in `Match.bot_holds`. `"local"` is set by `GameSession` until its `LoadingScreen` has left
+  the tree. `"net"` is set by `NetServer` for the players seated before the bots were let go
+  (`wait_for_player`, `_step_hold`): a client's movement reports carry flag bit 128 while its
+  loading screen is up, and once someone is in (the host counts) the rest get `LOAD_WAIT` 15 s.
+  Later joiners hold nobody; a dedicated server that empties starts over. Only the bots wait, not the
+  match clock. A `Match` stepped without a session has no holds. Test `bots_wait_for_players`.
 - `BotPath` (`scripts/actors/bot_path.gd`): a bounded A* over the grid with a rat's moves, avoiding
   enemy traps (`TRAP_COST` 60), wall springs, own-team-built blocks and recently stuck cells.
   **Sliced:** `begin(from, goal, budget)` then `advance(slice)` each tick; the match shares

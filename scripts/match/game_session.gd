@@ -415,6 +415,9 @@ func _ready() -> void:
 	m = Match.new()
 	m.name = "Match"
 	add_child(m)
+	if loading != null:
+		m.bot_holds["local"] = true   # (the bots wait until the loading screen is gone and the player can move)
+		loading.tree_exited.connect(_on_cover_gone, CONNECT_ONE_SHOT)
 	var online_client := String(settings.get("net", "")) == "client"
 	m.setup(settings, true, online_client)
 	var props := PaperProps.new()       # clouds on strings, team banners, paper flowers
@@ -446,6 +449,7 @@ func _ready() -> void:
 		var nc := NetClient.new(m, net_info)
 		nc.name = "NetClient"
 		net = nc
+		nc.loading = loading != null
 		add_child(nc)
 		player = nc.me()
 		player.net_local = true
@@ -601,6 +605,14 @@ func _on_prebuilt() -> void:
 		hud.recorder.match_ready()   # (records the match if Settings > Video > Record every match is on)
 	if bool(settings.get("bench", false)):
 		run_bench(bench_opts)
+
+
+func _on_cover_gone() -> void:
+	## The loading screen has left the player's view: they are in, so the bots may start.
+	if is_instance_valid(m):
+		m.bot_holds.erase("local")
+	if is_instance_valid(net) and net is NetClient:
+		(net as NetClient).loading = false
 
 
 var bench_opts: Dictionary = {}   # (-- --bench: VisualBench.cmdline())

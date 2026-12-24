@@ -182,6 +182,7 @@ var over := false
 var _banks := {}                   # (authority) rat id -> match times of its recent banks (the delivery streak)
 var _got_t := {}                   # (authority) rat id -> match time of its last "what got you" note
 var bots_paused := false            # the admin panel froze the bots (AdminTools "bots")
+var bot_holds := {}                # (authority) who the bots wait for before they start: "local" (this game's loading screen, GameSession), "net" (players still loading in, NetServer)
 var winner := -1
 var end_note := ""                  # why it ended, for the results screen ("An admin ended the match.", the Menagerie's last word)
 var unlocked: Array[String] = []    # (this game only) hats / Paper Stocks the player unlocked this match, shown on the results screen
@@ -590,6 +591,11 @@ func make_bot(rat: Rat) -> void:
 	bots.append(BotBrain.new(self, rat, _rng.randi()))
 
 
+func bots_held() -> bool:
+	## The bots stand still: an admin paused them, or a player is still loading in.
+	return bots_paused or not bot_holds.is_empty()
+
+
 func make_player(rat: Rat, peer: int, player_name: String) -> void:
 	## A networked player takes over a rat (normally one a bot was driving).
 	for i in range(bots.size() - 1, -1, -1):
@@ -993,12 +999,13 @@ func _tick(dt: float) -> void:
 			r.step_timers(dt)
 			r.net_pre = net_state(r)
 	var pt := Prof.t()
-	if not over and not bots_paused:
+	var held := bots_held()
+	if not over and not held:
 		for b in bots:
 			var bt := Prof.t()
 			b.think(dt)
 			Prof.peak("bot_worst", Prof.t() - bt)
-	elif bots_paused:
+	elif held:
 		for b in bots:   # (frozen where they stand)
 			b.rat.wish = Vector3.ZERO
 			b.rat.jump_held = false

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Bots wait until you have loaded in (`a3-sauce`, 2026-12-24)
+
+- Bots stand still until your loading screen is gone and you can move. They used to set off a few
+  seconds earlier, behind the cover.
+- **Online:** they wait for everyone who was there when the match started. Once someone is in, a slow
+  loader holds them for at most 15 seconds more. Joining a match already under way stops nobody.
+- No `Net.PROTOCOL` change (41): a joining player's movement reports carry one spare flag bit.
+- Tests: `bots_wait_for_players` (new, FAST and full); the smoke test checks nobody moves behind the cover.
+  The online round test now accepts a round won by a Moon Cheese sent home on gizmos.
+
 ## Unreleased - Tutorial Spring step, How to Play's Back button (`a3-sauce`, 2026-12-23)
 
 - **Learn to Play, step 4 (Spring).** The step sent you to put the Spring down right where you bought

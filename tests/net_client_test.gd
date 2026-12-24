@@ -277,10 +277,11 @@ func _run_round() -> void:
 			return live != null and is_instance_valid(live) and live.hud.results != null and live.hud.results.status_text().begins_with("Next round in"), 5.0)
 		check(shown, "the results screen counts down to the next round (%s)" % (live.hud.results.status_text() if live != null and is_instance_valid(live) and live.hud.results != null else "-"))
 		if live != null and is_instance_valid(live):
-			var banked := 0
+			var tallied := 0   # (any tally: a Moon Cheese sent home by gizmos can win it with no cheese "banked" by a rat)
 			for r in live.m.rats:
-				banked += int(r.stats.get("banked", 0))
-			check(banked >= 1, "with everyone's tallies from the server (%d cheese banked)" % banked)
+				for k: String in Match.STATS:
+					tallied += int(r.stats.get(k, 0))
+			check(tallied >= 1, "with everyone's tallies from the server (%d in all)" % tallied)
 			check(live.hud.results != null and live.hud.results.first_button().text.begins_with("Leave"), "and a way to leave; the next round isn't ours to start")
 			var got := await wait_for(func() -> bool: return MatchRecorder.last != replay_before and MatchRecorder.last != null, 10.0)
 			var rl := MatchRecorder.last

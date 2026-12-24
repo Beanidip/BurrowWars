@@ -12,6 +12,7 @@ const INPUT_EVERY := 2         # physics frames between movement reports (30 Hz)
 
 var m: Match
 var my_id := -1
+var loading := false           # our loading screen is still up (the server holds the bots for us at the start)
 var _kick := 0
 var _targets: Dictionary = {}  # rat id -> [pos, vel, yaw]
 var _frame := 0
@@ -92,7 +93,7 @@ func _physics_process(_delta: float) -> void:
 	if r == null or Net.role != Net.Role.CLIENT or _frame % INPUT_EVERY != 0:
 		return
 	var f := (1 if r.on_floor else 0) | (2 if r.on_ladder else 0) | (4 if r.in_water else 0) | (8 if r.flying else 0) \
-		| (16 if r.gliding else 0) | (32 if r.glider_open else 0) | (64 if r.magnet_t > 0.0 else 0)
+		| (16 if r.gliding else 0) | (32 if r.glider_open else 0) | (64 if r.magnet_t > 0.0 else 0) | (128 if loading else 0)
 	var pkt := {"k": _kick, "p": r.position, "v": r.vel, "y": r.yaw, "f": f, "s": r.stamina}
 	# share a freshly started swing / build animation so others see it
 	if r.anim_action_t > _sent_action_t + 0.01:

@@ -41,7 +41,7 @@ const FAST: Array[String] = [
 	# the 12-20 audit fixes
 	"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 	# bots and the Moon Cheese
-	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",
+	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 ]
 
 var _fails := 0
@@ -70,6 +70,7 @@ func _ready() -> void:
 		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
 		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_cheese_trails", "replay_determinism", "replay_screens", "papercraft_air_and_flowers",
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
+		"bots_wait_for_players",
 	]
 	if not _registry_ok(tests):
 		get_tree().quit(1)
@@ -9978,6 +9979,71 @@ func test_menagerie_tool_upgrades() -> void:
 	mm.use_wrench(r, look)
 	check(t_hp - target.hp > Config.MM_WRENCH_DAMAGE + 10.0, "Wrench Swing 3 hits harder (%.0f damage)" % (t_hp - target.hp))
 	check(beside.hp < b_hp and beside.vel.length() > 6.0, "and the machine beside it is hit and thrown back (%.0f damage)" % (b_hp - beside.hp))
+	end(m)
+
+
+func test_bots_wait_for_players() -> void:
+	## Bots stand still until the player's loading screen is gone, and online
+	## until everyone there at the start is in (a slow one only holds them so long).
+	var m := new_match()
+	var bot := m.spawn_rat(1, "scout", true)
+	m.bot_holds["local"] = true
+	for i in 60:
+		m.step(DT)   # (settled on the ground)
+	var walked := func(secs: float) -> float:
+		var from := bot.position
+		var far := 0.0
+		for i in int(secs / DT):
+			m.step(DT)
+			far = maxf(far, Vector2(bot.position.x - from.x, bot.position.z - from.z).length())
+		return far
+	var still: float = walked.call(3.0)
+	check(still < 0.05, "a bot stands still behind the loading screen (%.2f blocks)" % still)
+	m.bot_holds.erase("local")
+	var off: float = walked.call(6.0)
+	check(off > 1.0, "and sets off once it is gone (%.1f blocks)" % off)
+
+	# online, on a dedicated server: two players there from the start
+	var ns := NetServer.new()
+	ns.m = m
+	var seat := func(id: int) -> Rat:
+		var r := m.spawn_rat(0, "digger", false)
+		r.net_peer = id
+		r.net_pre = Match.net_state(r)
+		ns.seats[id] = r
+		ns.wait_for_player(id)
+		return r
+	var report := func(id: int, flags: int) -> void:
+		var r: Rat = ns.seats[id]
+		ns.on_input(id, {"k": r.net_kick, "p": r.position, "v": Vector3.ZERO, "y": 0.0, "f": flags, "s": r.stamina})
+	for r in m.rats.duplicate():
+		if not r.is_bot:
+			m.remove_rat(r)
+	seat.call(21)
+	seat.call(22)
+	ns._step_hold(NetServer.LOAD_WAIT * 4.0)
+	check(m.bots_held(), "with nobody loaded in, the bots wait as long as it takes")
+	report.call(21, 1 | 128)
+	ns._step_hold(DT)
+	check(m.bots_held(), "a player still behind their loading screen isn't in yet")
+	report.call(21, 1)
+	ns._step_hold(DT)
+	check(m.bots_held(), "one in, one still loading: the bots wait for both")
+	report.call(22, 1)
+	ns._step_hold(DT)
+	check(not m.bots_held(), "both in: off they go")
+	seat.call(23)
+	ns._step_hold(DT)
+	check(not m.bots_held(), "a player joining later doesn't stop them")
+	for id: int in [21, 22, 23]:
+		ns.on_peer_left(id)
+	seat.call(24)
+	seat.call(25)
+	check(m.bots_held(), "an emptied server waits for the next players too")
+	report.call(24, 1)
+	ns._step_hold(NetServer.LOAD_WAIT + 1.0)
+	check(not m.bots_held(), "but someone who is in never waits long for a slow loader")
+	ns.free()
 	end(m)
 
 
