@@ -8,6 +8,7 @@ extends RefCounted
 ##   marks        per-cell facts a block id can't hold: whose gizmo it is, its
 ##                tape, its cracks, a gate's or stash's damage, a pad's squeaks...
 ##   jam          Grape Jam: cell, seconds left, Jelly Flip or not
+##   sentries     each Free Build sentry's tier, damage and owner
 ##   mapg         the arena's own gizmos (MapGizmos): records, anchors, levers
 ##
 ## Everything is checked against the grid on the way in: a mark on a cell that
@@ -47,7 +48,11 @@ static func pack(m: Match) -> Dictionary:
 	var jam: Array = []
 	for c: Vector3i in m.world.jam:
 		jam.append([c, float(m.world.jam[c]) - m.time, m.world.flip.has(c)])
-	return {"machines": m.siege.to_save(), "teleporters": pairs, "lines": m.zip.to_save(), "marks": marks, "jam": jam,
+	var sentries: Array = []
+	for c: Vector3i in m.menagerie.sentries:
+		var s: MenagerieSystem.Sentry = m.menagerie.sentries[c]
+		sentries.append([c, s.tier, s.hp, s.owner])
+	return {"sentries": sentries, "machines": m.siege.to_save(), "teleporters": pairs, "lines": m.zip.to_save(), "marks": marks, "jam": jam,
 		"mapg": m.mapg.to_save()}
 
 
@@ -84,6 +89,14 @@ static func restore_marks(m: Match) -> void:
 		_read_marks(m, marks.get("paperweights"), "paperweights", owners)
 		for c: Vector3i in owners:
 			m.paperweights.set_owner(c, int(owners[c]))
+		var sentries: Variant = m.world.loaded_extra.get("sentries", [])
+		if sentries is Array:
+			for e: Variant in sentries:
+				if e is Array and (e as Array).size() > 3 and e[0] is Vector3i and e[1] is int and e[2] is float and e[3] is int and m.menagerie.sentries.has(e[0]):
+					var s: MenagerieSystem.Sentry = m.menagerie.sentries[e[0]]
+					s.tier = clampi(e[1], 1, 3)
+					s.hp = clampf(e[2], 0.0, Config.MM_SENTRY_HP) if is_finite(e[2]) else Config.MM_SENTRY_HP
+					s.owner = e[3]
 	m.reinforced_ver += 1
 	m.world.jam.clear()
 	m.world.flip.clear()

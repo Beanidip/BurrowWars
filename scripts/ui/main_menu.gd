@@ -11,7 +11,7 @@ MAPS  Esc > Export map saves the current map. Pick it under My Maps, next to Map
 
 DIG  Hold left mouse. Dirt takes 2 hits, stone 4, scrap 5. Mined dirt, stone, ice and obsidian go into your stash; place them with right mouse (they're in your Blocks pocket: press 3, then Q / E to flip between materials). Wood is scenery: it breaks but gives nothing.
 
-CHEESE  Each golden block is one cheese. Walk over it to pick it up. Carrying cheese slows you down, more for every extra piece (45% / 34% / 25% speed), and your dash (Shift) is weaker (half with one cheese, less with more) and costs 40 stamina instead of 25 - build highways or get an escort. Walk into your base to bank it. G drops one.
+CHEESE  Each golden block is one cheese. Walk over it to pick it up. Carrying cheese slows you down, more for every extra piece (52% / 40% / 30% speed), and your dash (Shift) is weaker (half with one cheese, less with more) and costs 40 stamina instead of 25 - build highways or get an escort. Walk into your base to bank it. G drops one.
 
 SPRINT  Caps Lock (a tap of the left stick) toggles sprinting - or, set to Hold in Settings > Controls, Caps Lock sprints while held. Auto-Sprint (off by default, in Settings) instead runs whenever you push forward with empty paws and have stamina. It drains stamina and none refills while you sprint - run dry and you must catch your breath. Ctrl (hold B) climbs down ladders, swims down, dives, and with right mouse sets a gadget down gently. Shift (B) dashes. Break a mushroom (cap or stem) for 6 s of faster running and quick stamina - or, wearing the Mushroom Bag (gear), keep it in the bag and eat it later (the Gear key, Tab, once worn).
 

@@ -77,7 +77,7 @@ const SHOP := [
 	{"id": "longhand", "name": "Long Sticky Hand", "kind": "gadget", "qty": 1, "cost": 10,
 		"desc": "A big sticky hand on a long rubber band. Reaches 5 blocks in any direction (it needs a clear line) to slap loose cheese or Moon Cheese and sets it down just in front of itself, moving the way it faces. Cheese only: it ignores rats."},
 	{"id": "tape", "name": "Reinforcing Tape x4", "kind": "gadget", "qty": 4, "cost": 4, "max": 16,
-		"desc": "Masking tape for your own gizmos (springs, belts, fans, grabbers, sticky hands, catapults, clotheslines, teleporters). Aim at one and use it: enemies need 3x the hits to break it, blasts and machines 2.5x. Once per gizmo."},
+		"desc": "Masking tape for your own gizmos (springs, belts, fans, grabbers, sticky hands, catapults, clotheslines, teleporters). Aim at one and use it: enemies need 2x the hits to break it, blasts and machines 2.5x. Once per gizmo."},
 	{"id": "highway", "name": "Highway x4", "kind": "gadget", "qty": 4, "cost": 5,
 		"desc": "Plank road, laid into the floor you aim at. Rats run 60% faster on it, even hauling cheese."},
 	{"id": "conveyor", "name": "Conveyor x3", "kind": "gadget", "qty": 3, "cost": 6,

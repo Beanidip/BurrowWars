@@ -2343,6 +2343,9 @@ func _sync_spectate() -> void:
 
 func quick_save() -> void:
 	## Free Build: F5, or the pause menu.
+	if m.replica:   # (your game doesn't have all of it, and it would replace your own map)
+		_push_toast("Only the host can save this map", UiKit.INK)
+		return
 	var ok := m.world.save_to(VoxelWorld.MAPS_DIR + "/free_build.bwmap", m.save_extra())
 	_push_toast("Map saved to %s" % ProjectSettings.globalize_path("user://maps/free_build.bwmap") if ok else "Map save failed - see log", UiKit.AMBER)
 
@@ -3749,9 +3752,10 @@ func _fill_pause(v: VBoxContainer) -> void:
 	if AdminTools.is_admin(m, rat) or AdminTools.can_login(m):
 		acts.add_child(UiKit.deeper(UiKit.button("Admin", open_dialog.bind("admin"), Vector2(120, 40))))
 	if m.free_mode and not m.lobby:
-		acts.add_child(UiKit.button("Quick save", func() -> void:
-			close_dialog()
-			quick_save(), Vector2(150, 40)))
+		if not m.replica:
+			acts.add_child(UiKit.button("Quick save", func() -> void:
+				close_dialog()
+				quick_save(), Vector2(150, 40)))
 		if not m.networked:
 			acts.add_child(UiKit.button("Quick load", func() -> void:
 				close_dialog()

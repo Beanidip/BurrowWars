@@ -47,11 +47,19 @@ func _init(p_match: Match, p_liquid: int, p_tick: float, p_reach: int, p_cap: in
 	cap = p_cap
 
 
+func reset() -> void:
+	## A new world: nothing has flowed in it yet.
+	active.clear()
+	level.clear()
+	flowed = 0
+
+
 func on_block_changed(cell: Vector3i, _old: int, new_id: int) -> void:
 	if new_id == liquid:
 		active[cell] = true
 		return
-	level.erase(cell)
+	if level.erase(cell) and m.free_mode:
+		flowed = maxi(0, flowed - 1)   # (filled in or scooped out: that much may flow again)
 	if new_id == Blocks.AIR or new_id == Blocks.WATER or new_id == Blocks.LAVA:
 		for n: Vector3i in AROUND:
 			if n.y < 0:

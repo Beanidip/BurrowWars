@@ -79,6 +79,7 @@ var yaw := 0.0
 var pitch := -0.25
 var first_person := true          # the default view; V switches to third person and back
 var cam_dist := 4.0
+var _far_set := -1.0                       # the Settings distance last taken up
 var selected_mat := 0            # 0..3 = stash materials, 4 = painted block
 var _applied := ""              # the entry _apply last put into effect (a pocket that flips by itself is re-applied)
 var pad_sprint := false           # gamepad: L3 tapped, sprinting until you stop or run dry
@@ -269,7 +270,10 @@ static func hit_beat_for(kind: String, pos: Vector3, who: Rat, dug: Vector3i, du
 func apply_settings() -> void:
 	_fov = float(Config.get_value("fov"))
 	cam.fov = _fov
-	cam_dist = float(Config.get_value("camera_distance"))
+	var far := float(Config.get_value("camera_distance"))
+	if far != _far_set:   # (another setting changed: Alt + wheel's zoom stays)
+		_far_set = far
+		cam_dist = far
 
 
 func forward() -> Vector3:
@@ -1440,6 +1444,8 @@ func _gear_press() -> void:
 			_say("Grapple Gloves recharging (%.0f s)" % ceilf(rat.gear_cd))
 		else:
 			_say(m.grapple.try_grab(rat))
+	elif rat.gear != "" and (rat.held_by >= 0 or rat.in_barrel >= 0 or rat.zip >= 0 or rat.clip_t > 0.0 or rat.printing > 0.0):
+		_say("Can't do that right now")
 	elif rat.gear == "glider":
 		rat.gear_pressed = true   # (open <-> closed)
 		var key := Inputs.key_name("gear")
@@ -2148,7 +2154,7 @@ func _update_tool_visuals() -> void:
 		elif tt >= 0 and tt != rat.team:
 			tool_text = "That's the other team's gizmo"
 		else:
-			tool_text = "Tape it: enemies need 3x the hits   [%s]" % Inputs.key_name("place")
+			tool_text = "Tape it: enemies need %dx the hits   [%s]" % [int(Config.TAPE_ENEMY_MULT), Inputs.key_name("place")]
 	elif held and RubeSystem.KINDS.has(rat.equipped):
 		# a Desk Fan, Scissor Grabber or Sticky Hand: show what it would do from here
 		var face := RubeSystem.facing(rat.equipped, aim, edge_dir, forward())

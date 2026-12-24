@@ -65,6 +65,8 @@ func try_grab(rat: Rat) -> String:
 		return "You need the Rat Grapple Gloves"
 	if rat.hands_full() or rat.held_by >= 0 or rat.stun > 0.0:
 		return ""
+	if m.capture.carrying(rat):
+		return "Your paws are full of cheese"
 	if rat.gear_cd > m.cd_slack(rat):
 		return "Grapple Gloves recharging (%.0f s)" % ceilf(rat.gear_cd)
 	var best: Rat = null

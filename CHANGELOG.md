@@ -55,6 +55,14 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - Carved blocks on the middle line survive the Setup Phase.
 - Replays name who really played, and show your local time.
 - **Capture the Cheese:** captures count for MVP. No "bank a cheese" goal.
+- No bonking through walls, for anyone. A swing at one isn't wasted.
+- Dash or gear pressed while you're carried doesn't go off later.
+- **Online:** a raised shield counts at once. New gear is ready at once. F5 in a friend's Free Build
+  no longer overwrites your own map.
+- **Free Build:** saves keep sentry upgrades and damage. Water and lava don't run out for good.
+- **Menagerie:** machines' eyes go out at sunrise without flickering. Quick sentries don't strobe.
+- **Settings:** changing one leaves your zoom and a maximised window alone.
+- Tape and cheese speeds are described with the real numbers.
 - Two Rulez presets with nearly the same name no longer overwrite each other.
 - Clotheslines twang. The Bulldozer sounds like what it breaks. Captures star in the Ant Farm replay.
 - Flight, chisel and machine notes name your own buttons.

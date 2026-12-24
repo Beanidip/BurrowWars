@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"nothing_strobes_in_the_menagerie", "guests_dont_save_the_host_map", "water_flows_again", "settings_leave_things_be", "carried_rats_buffer_nothing", "texts_give_the_real_numbers", "new_gear_is_ready_online",
 	"loop_lever_keeps_the_loop", "cannon_dots_know_the_cheese", "fans_carry_tnt_and_decoys", "spring_power_throws_tnt", "setup_wall_keeps_carvings", "jam_stops_siege_and_wheel", "replay_names_who_played", "results_know_capture_and_you", "presets_with_like_names",
 	"bans_hit_one_player", "given_up_join_stays_gone", "full_server_answers", "dash_chain_is_honest",
 	"workshop_online_says_no", "last_gizmo_keeps_quiet", "hold_stops_at_the_last_one", "hints_tell_the_truth", "super_dig_gives_back",
@@ -100,6 +101,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"nothing_strobes_in_the_menagerie", "guests_dont_save_the_host_map", "water_flows_again", "settings_leave_things_be", "carried_rats_buffer_nothing", "texts_give_the_real_numbers", "new_gear_is_ready_online",
 		"loop_lever_keeps_the_loop", "cannon_dots_know_the_cheese", "fans_carry_tnt_and_decoys", "spring_power_throws_tnt", "setup_wall_keeps_carvings", "jam_stops_siege_and_wheel", "replay_names_who_played", "results_know_capture_and_you", "presets_with_like_names",
 		"bans_hit_one_player", "given_up_join_stays_gone", "full_server_answers", "dash_chain_is_honest",
 		"workshop_online_says_no", "last_gizmo_keeps_quiet", "hold_stops_at_the_last_one", "hints_tell_the_truth", "super_dig_gives_back",
@@ -4942,6 +4944,8 @@ func test_server_line_of_sight() -> void:
 	r.stun = 0.0
 	check(not m.try_bonk(r, foe), "but not one through a wall")
 	r.net_peer = 0
+	r.bonk_cd = 0.0
+	check(not m.try_bonk(r, foe) and r.bonk_cd == 0.0, "nor the host's, or a bot's: and the swing isn't spent")
 	end(m)
 
 
@@ -22471,8 +22475,13 @@ func save_state(m: Match) -> Dictionary:
 	## Everything a saved map promises to bring back, in a form two worlds can be compared by.
 	var out := {"blocks": m.world.data.duplicate(), "carvings": m.world.micro.duplicate(true), "gates": m.world.gates.duplicate(),
 		"lines": m.zip.to_save(), "machines": m.siege.to_save(), "pads in": m.tele_in.duplicate(), "pads out": m.tele_out.duplicate(),
-		"map gizmos": m.mapg.to_save(), "sentries": m.menagerie.sentries.keys(), "nests": m.menagerie.nests.keys(),
+		"map gizmos": m.mapg.to_save(), "nests": m.menagerie.nests.keys(),
 		"decoys": m.decoys.duplicate(), "tnt": m.tnt.keys(), "bubbles": m.bubbles.keys()}
+	var guns := {}
+	for c: Vector3i in m.menagerie.sentries:
+		var gun: MenagerieSystem.Sentry = m.menagerie.sentries[c]
+		guns[c] = [gun.tier, gun.hp, gun.owner]
+	out["sentries"] = guns
 	for k: String in MapExtra.MARKS:
 		out[k] = (m.get(k) as Dictionary).duplicate()
 	for k: String in MapExtra.WORLD_MARKS:
@@ -22486,7 +22495,7 @@ func save_state(m: Match) -> Dictionary:
 	for c: Vector3i in m.world.jam:
 		jam[c] = [snappedf(float(m.world.jam[c]) - m.time, 0.05), m.world.flip.has(c)]
 	out["jam"] = jam
-	for k: String in ["sentries", "nests", "tnt", "bubbles"]:
+	for k: String in ["nests", "tnt", "bubbles"]:
 		(out[k] as Array).sort()
 	for rec: Dictionary in (out["map gizmos"] as Dictionary).get("recs", []):   # (numbers handed out afresh each load, and a lever's rest)
 		for k: String in ["uid", "line", "cd"]:
@@ -22496,7 +22505,7 @@ func save_state(m: Match) -> Dictionary:
 
 func same_state(a: Dictionary, b: Dictionary, what: String) -> void:
 	for k: String in a:
-		check(a[k] == b[k], "%s: %s come back the same" % [what, k])
+		check(a[k] == b[k], "%s: %s come back the same%s" % [what, k, (" %s / %s" % [a[k], b[k]]) if k == "sentries" else ""])
 
 
 func test_free_build_saves_lossless() -> void:
@@ -22576,6 +22585,11 @@ func test_free_build_saves_lossless() -> void:
 	m.hit_gate(where["gate/1"], 3)
 	m.hit_stash(where["stash/0"])
 	m.squeaks[where["squeaker/1"]] = 1
+	var guns := m.menagerie.sentries.values()
+	for gi in guns.size():   # (upgraded, and one of them battered)
+		(guns[gi] as MenagerieSystem.Sentry).tier = 1 + gi % 3
+		(guns[gi] as MenagerieSystem.Sentry).hp = Config.MM_SENTRY_HP - 15.0 * gi
+	check(guns.size() >= 3, "%d sentries" % guns.size())
 	m.dug_team[at + Vector3i(0, 3, 0)] = 0
 	var turned: Vector3i = where["aspring/0"]
 	var before := m.world.get_cell(turned)
@@ -24670,6 +24684,17 @@ func test_replay_names_who_played() -> void:
 	var row: Array = m.rec.meta["players"].filter(func(p: Dictionary) -> bool: return int(p["id"]) == b.id)
 	check(row.size() == 1 and String(row[0]["name"]) == "Alice" and not bool(row[0]["bot"]), "%s" % str(row))
 	end(m)
+	# and someone who left keeps their name on what they did
+	var l := new_match({"goal": 2})
+	var a := l.spawn_rat(0, "digger", false)
+	a.display_name = "Bob"
+	run(l, 0.3)
+	l.make_bot(a)
+	run(l, 0.3)
+	l.rec.finish(l)
+	row = l.rec.meta["players"].filter(func(p: Dictionary) -> bool: return int(p["id"]) == a.id)
+	check(row.size() == 1 and String(row[0]["name"]) == "Bob", "%s" % str(row))
+	end(l)
 	check(ReplayLog.when("2026-12-24T06:05:09", -480) == "2026-12-23 22:05", "times are on your clock (%s)" % ReplayLog.when("2026-12-24T06:05:09", -480))
 
 
@@ -24702,3 +24727,145 @@ func test_presets_with_like_names() -> void:
 	check(Rulez.preset_exists("fast?", dir) and Rulez.save_preset("Fast?", "again", c, dir) == "" and Rulez.load_presets(dir).size() == 2, "saving one again replaces only that one")
 	check(Rulez.delete_preset("Fast?", dir) and Rulez.load_presets(dir).size() == 1 and String(Rulez.load_presets(dir)[0]["name"]) == "Fast!", "deleting one leaves the other")
 	Rulez.delete_preset("Fast!", dir)
+
+
+func test_nothing_strobes_in_the_menagerie() -> void:
+	## At sunrise the machines' eyes go out once. A quick sentry draws a streak
+	## now and then, not three times a second.
+	var m := new_match({"mode": "menagerie"})
+	var v := MenagerieView.new()
+	v.m = m
+	add_child(v)
+	for i in 10:
+		v._t = i * 0.33
+		v._tracer(Vector3(ARENA), Vector3(ARENA) + Vector3(4, 0, 0), Color.WHITE)
+	var streaks := v.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and (n as MeshInstance3D).mesh == v._tracer_mesh).size()
+	check(streaks >= 2 and streaks <= 3, "%d streaks in 3 seconds" % streaks)
+	var src := FileAccess.get_file_as_string("res://scripts/match/menagerie_view.gd")
+	check(not src.contains("or randf() > 0."), "no eyes that flicker by chance")
+	remove_child(v)
+	v.free()
+	end(m)
+
+
+func test_guests_dont_save_the_host_map() -> void:
+	## F5 in a friend's Free Build used to write over your own saved map.
+	var path := VoxelWorld.MAPS_DIR + "/free_build.bwmap"
+	var had := FileAccess.file_exists(path)
+	var was := FileAccess.get_file_as_bytes(path) if had else PackedByteArray()
+	var stamp := FileAccess.get_modified_time(path) if had else 0
+	var m := new_match({"mode": "free"})
+	m.replica = true
+	var hud := Hud.new()
+	hud.m = m
+	hud.rat = m.spawn_rat(0, "digger", false)
+	hud._toasts = VBoxContainer.new()
+	hud.add_child(hud._toasts)
+	hud._notes = PanelContainer.new()
+	hud.add_child(hud._notes)
+	hud.quick_save()
+	check(FileAccess.file_exists(path) == had and (not had or (FileAccess.get_file_as_bytes(path) == was and FileAccess.get_modified_time(path) == stamp)), "your own map is left alone")
+	hud.free()
+	end(m)
+
+
+func test_water_flows_again() -> void:
+	## Free Build: water that was filled in, or a map loaded, gives back what
+	## had flowed; it used to run out for good.
+	var m := new_match({"mode": "free"})
+	flat_arena(m, ARENA)
+	m.world.set_block(ARENA, Blocks.WATER)
+	run(m, 2.0)
+	var out := m.water.flowed
+	check(out > 4, "it spread (%d)" % out)
+	for c: Vector3i in m.water.level.keys():
+		m.world.set_block(c, Blocks.STONE)
+	check(m.water.flowed == 0, "filled in: all given back (%d)" % m.water.flowed)
+	m.water.flowed = LiquidFlow.WATER_CAP
+	var path := "user://test_flow.bwmap"
+	check(m.world.save_to(path, m.save_extra()) and m.load_saved(path) and m.water.flowed == 0, "a loaded map starts afresh")
+	DirAccess.remove_absolute(path)
+	end(m)
+
+
+func test_settings_leave_things_be() -> void:
+	## A setting changes what it says and nothing else.
+	check(Config.window_ok(DisplayServer.WINDOW_MODE_MAXIMIZED, DisplayServer.WINDOW_MODE_WINDOWED) and not Config.window_ok(DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_WINDOWED),
+		"a maximised window stays maximised")
+	var was: Variant = Config.get_value("camera_distance")
+	var ctl := PlayerController.new()
+	var m := new_match()
+	ctl.m = m
+	ctl.rat = m.spawn_rat(0, "digger", false)
+	add_child(ctl)
+	ctl.cam_dist = 6.0
+	ctl.apply_settings()
+	check(ctl.cam_dist == 6.0, "your zoom stays (%.1f)" % ctl.cam_dist)
+	Config.set_value("camera_distance", 3.0)
+	ctl.apply_settings()
+	check(ctl.cam_dist == 3.0, "until you set the distance itself")
+	Config.set_value("camera_distance", was)
+	ctl.free()
+	end(m)
+
+
+func test_carried_rats_buffer_nothing() -> void:
+	## Dash or gear pressed while a teammate carries you doesn't go off when
+	## you're thrown.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var a := arena_rat(m, 0, "digger")
+	var mate := arena_rat(m, 0, "digger", Vector3(0.8, 0, 0))
+	a.gear = "gloves"
+	a.yaw = -PI / 2.0
+	check(m.grapple.try_grab(a) == "" and mate.held_by == a.id, "picked up")
+	mate.gear = "jetpack"
+	mate.dash_pressed = true
+	mate.gear_pressed = true
+	m.step(DT)
+	check(not mate.dash_pressed and not mate.gear_pressed, "both forgotten")
+	end(m)
+	# and a wheel carrier's paws are full
+	var c := new_match({"mode": "capture_the_cheese"})
+	flat_arena(c, ARENA)
+	var r := arena_rat(c, 0, "digger")
+	var pal := arena_rat(c, 0, "digger", Vector3(0.8, 0, 0))
+	c.capture.grab(c.capture.wheels[1], r)
+	r.gear = "gloves"
+	r.yaw = -PI / 2.0
+	check(c.grapple.try_grab(r) != "" and pal.held_by < 0, "no teammate on top of the wheel")
+	end(c)
+
+
+func test_texts_give_the_real_numbers() -> void:
+	check(ClassDefs.describe("tape").contains("%dx the hits" % int(Config.TAPE_ENEMY_MULT)), "Reinforcing Tape")
+	for i in range(1, 4):
+		check(MainMenu.HELP.contains("%d%%" % roundi(float(Config.CARRY_SPEED[i]) * 100.0)), "carrying %d: %d%%" % [i, roundi(float(Config.CARRY_SPEED[i]) * 100.0)])
+
+
+func test_new_gear_is_ready_online() -> void:
+	## Swap a used shield for a jetpack: it's ready at once for a joined
+	## player too.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	r.net_peer = 7
+	var ns := NetServer.new()
+	ns.m = m
+	ns.seats[7] = r
+	var rep := new_match()
+	rep.replica = true
+	var nc := NetClient.new(rep, {"rat": r.id, "snap": ns._snapshot(), "world": m.world.snapshot(), "private": ns._private(r)})
+	add_child(nc)
+	var mine := nc.me()
+	mine.gear = "shield"
+	mine.gear_cd = 10.0
+	mine.shield_t = 3.0
+	r.gear = "jetpack"
+	nc.on_private(ns._private(r))
+	check(mine.gear == "jetpack" and mine.gear_cd == 0.0 and mine.shield_t == 0.0, "ready (%.1f s left)" % mine.gear_cd)
+	remove_child(nc)
+	nc.free()
+	ns.free()
+	end(rep)
+	end(m)

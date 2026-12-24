@@ -35,6 +35,8 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] servers: a given-up join ended your next match; one ban behind a proxy locked everyone out; full games said "firewall"; honest jetpacks and dash chains got strikes; switched class forgotten each round
   - [x] world: loop levers broke the loop's corners; cannon dots wrong for cheese; fans ignored TNT, grenades, decoys; Spring Power ignored TNT; jammed belts moved cannons and wheels; Setup wall filled in carvings
   - [x] after the match: replays named the bot you replaced and showed UTC; captures gave no MVP points; "You's delivery"; a goal that can't be done in Capture; look-alike preset names overwrote each other
+  - [x] your rat: bonks went through walls (not for joined players); buttons pressed while carried fired later; a raised shield could be lost online; new gear had the old one's wait; grabbing a mate on top of the wheel; wrong numbers for tape and cheese speed
+  - [x] Free Build, Menagerie, settings: a guest's F5 overwrote their own map; sentry upgrades not saved; water ran out for good; flickering eyes and strobing sentry shots; any setting reset the zoom and un-maximised the window
 - [ ] Final full gate
 
 ## Gates
@@ -51,6 +53,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | 4815486 | fast | pass, 259 s |
 | c5f235e | fast | pass, 266 s |
 | 93b2cc1 | fast | pass, 289 s |
+| c37121b | fast | pass, 218 s |
 | 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
 
 ## Numbers

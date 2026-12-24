@@ -854,8 +854,8 @@ func _try_bonk() -> void:
 		return
 	for other in m.rats:
 		if other.team != rat.team and other.center().distance_to(rat.center()) < 1.9:
-			m.try_bonk(rat, other)
-			return
+			if m.try_bonk(rat, other):
+				return
 	for w in m.windup.walkers:
 		if w.team != rat.team and w.body.center().distance_to(rat.center()) < 1.9:
 			m.windup.try_bonk(rat, w)     # it looked like a carrier...

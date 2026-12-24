@@ -777,8 +777,8 @@ func _animate(a: Automaton, root: Node3D, dt: float) -> void:
 	rig.rotation.x = -0.25 if a.state == "charge" else (0.3 if a.state == "leap" else (0.35 if a.state == "winddown" else 0.0))
 	rig.rotation.z = sin(_t * 42.0) * 0.14 if a.state == "windup" else 0.0   # (winding up: a rattle)
 	if a.state == "winddown" or a.state == "windup" or root.has_meta("eyes_off"):
-		# sunrise: the eyes flicker out
-		var lit := a.state != "winddown" or randf() > 0.55
+		# sunrise: the eyes go out (once: nothing here may flicker)
+		var lit := a.state != "winddown"
 		for e: Node in root.get_meta("eyes", []):
 			(e as Node3D).visible = lit
 		if a.state == "winddown":
@@ -1255,7 +1255,17 @@ func listener_far(pos: Vector3) -> bool:
 	return _cam_pos != Vector3.ZERO and _cam_pos.distance_to(pos) > 60.0
 
 
+var _tracer_t := {}   # muzzle cell -> when it last drew a streak
+
+
 func _tracer(a: Vector3, b: Vector3, c: Color) -> void:
+	# (a quick gun draws one streak at most every HIT_SQUASH_GAP s, so it never strobes)
+	var from := Vector3i(a.floor())
+	if _t - float(_tracer_t.get(from, -99.0)) < HIT_SQUASH_GAP:
+		return
+	if _tracer_t.size() > 64:
+		_tracer_t.clear()
+	_tracer_t[from] = _t
 	var mi := MeshInstance3D.new()
 	if _tracer_mesh == null:   # (one unit-long box, stretched along z per shot)
 		_tracer_mesh = BoxMesh.new()

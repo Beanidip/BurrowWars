@@ -134,7 +134,7 @@ func step(dt: float) -> void:
 
 func _fall(s: Stick, dt: float) -> void:
 	## Gravity, or a Desk Fan's stream, which carries it as it carries cheese.
-	var carry: Variant = RubeSystem.carry_at(m.rube.winds, s.pos) if not m.rube.winds.is_empty() else null
+	var carry: Variant = RubeSystem.carry_at(m.rube.winds, s.pos) if not m.rube.winds.is_empty() and m.world.block_at(s.pos) != Blocks.WATER else null
 	if carry == null:
 		s.vel.y = maxf(s.vel.y - GRAVITY * m.gravity() * dt, -30.0)
 	else:

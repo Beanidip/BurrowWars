@@ -100,6 +100,8 @@ func _physics_process(_delta: float) -> void:
 	if r.anim_action_t > _sent_action_t + 0.01:
 		pkt["a"] = r.anim_action
 	_sent_action_t = r.anim_action_t
+	if r.gear == "shield" and r.shield_t > Config.SHIELD_TIME - 0.5:
+		_fx_notes["shield"] = true   # (said again for a moment: a lost packet or a bonk under way would leave it up on this screen only)
 	if not _fx_notes.is_empty():
 		pkt["fx"] = _fx_notes.keys()
 		_fx_notes.clear()
@@ -423,7 +425,12 @@ func on_private(p: Dictionary) -> void:
 	r.operating = int(p.get("op", r.operating))
 	r.carried = int(p.get("ca", r.carried))
 	r.raid_t = float(p.get("raid", r.raid_t))
-	r.gear = String(p.get("gear", r.gear))
+	var gear := String(p.get("gear", r.gear))
+	if gear != r.gear:   # (new gear is ready at once, as the server has it)
+		r.gear = gear
+		r.gear_cd = 0.0
+		r.shield_t = 0.0
+		r.bubbles_on = false
 	r.scrap_held = int(p.get("sh", r.scrap_held))
 	r.holding = int(p.get("hd", r.holding))
 	r.shroom_t = float(p.get("sb", r.shroom_t))   # (a mushroom boost, from the server)

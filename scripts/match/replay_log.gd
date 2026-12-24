@@ -254,6 +254,14 @@ func cheese_row(at_ms: int, run: int, pos: Vector3, team: int, gizmos: int) -> v
 	cx.append_array([at_ms, run, pack_pos(pos), clampi(team + 1, 0, 15) | (clampi(gizmos, 0, 255) << 4)])
 
 
+func _note_player(r: Rat) -> void:
+	## Whose rat this is: the player's, over any bot that had it before or after.
+	if not players.has(r.id):
+		players[r.id] = [r.display_name.left(24), r.team, r.class_id, r.is_bot]
+	elif bool(players[r.id][3]) and not r.is_bot:
+		players[r.id] = [r.display_name.left(24), players[r.id][1], r.class_id, false]   # (the team its first tunnels were dug for)
+
+
 func _sample(m: Match, now: int, key_frame: bool) -> void:
 	var list: Array[Rat] = []
 	for r in m.rats:
@@ -263,8 +271,7 @@ func _sample(m: Match, now: int, key_frame: bool) -> void:
 	_sp.put_u8(mini(list.size(), 255))
 	for i in mini(list.size(), 255):
 		var r := list[i]
-		if not players.has(r.id):
-			players[r.id] = [r.display_name.left(24), r.team, r.class_id, r.is_bot]
+		_note_player(r)
 		var q := Vector3i(roundi(r.position.x * Q), roundi(r.position.y * Q), roundi(r.position.z * Q))
 		_sp.put_u16(r.id & 0xFFFF)
 		var last: Variant = _last_q.get(r.id)
@@ -310,8 +317,8 @@ func finish(m: Match) -> void:
 		on_score()
 		phase(PH_END, m.winner)
 		for r in m.rats:
-			if not (r is Automaton):   # (whoever has the seat now: a player may have taken a bot's)
-				players[r.id] = [r.display_name.left(24), r.team, r.class_id, r.is_bot]
+			if not (r is Automaton):
+				_note_player(r)
 		meta["duration_ms"] = ms()
 		meta["winner"] = m.winner
 		meta["scores"] = [m.scores[0], m.scores[1]]

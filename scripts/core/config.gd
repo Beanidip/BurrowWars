@@ -762,6 +762,11 @@ static func display_supported() -> bool:
 	return DisplayServer.get_name() != "headless" and not OS.has_feature("web")
 
 
+static func window_ok(now: int, want: int) -> bool:
+	## Nothing to change: it's that already, or a window you maximised.
+	return now == want or (want == DisplayServer.WINDOW_MODE_WINDOWED and now == DisplayServer.WINDOW_MODE_MAXIMIZED)
+
+
 const BACKGROUND_FPS := 30   # frame cap while the window is in the background
 
 
@@ -779,7 +784,7 @@ func apply_display() -> void:
 		want = DisplayServer.WINDOW_MODE_FULLSCREEN
 	elif mode == "exclusive":
 		want = DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
-	if DisplayServer.window_get_mode() == want:
+	if window_ok(DisplayServer.window_get_mode(), want):
 		return
 	DisplayServer.window_set_mode(want)
 	if want == DisplayServer.WINDOW_MODE_WINDOWED:

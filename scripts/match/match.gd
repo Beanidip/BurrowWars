@@ -432,6 +432,8 @@ func load_saved(path: String) -> bool:
 	## at all if the file can't be read (live state is left as it was).
 	if not world.load_from(path):
 		return false
+	water.reset()
+	lava.reset()
 	siege.from_save(world.loaded_extra.get("machines", []))
 	index_world()
 	return true
@@ -859,8 +861,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 	## Only who plays the results differs: here, or the server for everyone.
 	if over:
 		r.wish = Vector3.ZERO
-		r.jump_pressed = false
-		r.dash_pressed = false
+		r._clear_edges()
 	if r.in_barrel >= 0:
 		# in a cannon's barrel: still until a teammate fires it; jump climbs out
 		var mc := siege.by_uid(r.in_barrel)
@@ -868,8 +869,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 			siege.pin_passenger(mc, r)
 		if r.jump_pressed and not over:
 			siege.climb_out(r)
-		r.jump_pressed = false
-		r.dash_pressed = false
+		r._clear_edges()
 		r.wish = Vector3.ZERO
 		if not replica:
 			r.step_timers(dt)
@@ -879,8 +879,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		return
 	if r.printing > 0.0:
 		# going through a printer (teleporter): held still until printed out
-		r.jump_pressed = false
-		r.dash_pressed = false
+		r._clear_edges()
 		r.wish = Vector3.ZERO
 		r.vel = Vector3.ZERO
 		if replica:
@@ -894,8 +893,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 		r.vel = Vector3.ZERO
 		if r.jump_pressed and not over:
 			clip_off(r)
-		r.jump_pressed = false
-		r.dash_pressed = false
+		r._clear_edges()
 		r.wish = Vector3.ZERO
 		if replica:
 			r.clip_t = maxf(0.0, r.clip_t - dt)   # (our own game counts down too; the throw comes in a kick)
@@ -908,8 +906,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 			zip.pin(r)
 		if r.jump_pressed and not over:
 			zip.dismount(r)
-		r.jump_pressed = false
-		r.dash_pressed = false
+		r._clear_edges()
 		r.wish = Vector3.ZERO
 		if not replica:
 			r.step_timers(dt)
@@ -922,7 +919,7 @@ func _simulate_rat(r: Rat, dt: float) -> void:
 				grapple.pin(r, carrier)
 		if r.jump_pressed:
 			grapple.note_jump(r, time)
-		r.jump_pressed = false
+		r._clear_edges()   # (a dash pressed up there doesn't wait for the throw)
 		if not replica:
 			r.step_timers(dt)   # (a replica's timers come from the server)
 		return
@@ -3198,8 +3195,8 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		return false
 	if rat.center().distance_to(target.center()) > Config.BONK_RANGE + (0.7 if rat.net_peer != 0 else 0.0):
 		return false
-	if rat.net_peer != 0 and not (world.line_of_sight(rat.eye(), target.center()) or world.line_of_sight(rat.eye(), target.eye())):
-		return false   # (an online player's bonk: no hitting through a wall)
+	if not (world.line_of_sight(rat.eye(), target.center()) or world.line_of_sight(rat.eye(), target.eye())):
+		return false   # (no hitting through a wall)
 	var setup_rule := setup_phase.bonk_rule(rat, target)
 	if setup_rule == "no":
 		return false   # Setup Phase: Scouts don't attack, and only an enemy Scout on your side can be bonked

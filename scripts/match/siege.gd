@@ -508,7 +508,7 @@ func _transport(mc: Machine) -> void:
 	var under := w.live(mc.cell + Vector3i(0, -1, 0))   # (a jammed belt moves nothing)
 	if Blocks.is_conveyor(under):
 		dir = Vector3i(Blocks.conveyor_dir(under))
-	else:
+	elif not w.jam.has(mc.cell + Vector3i(0, -1, 0)):
 		# a conveyor beside the machine also drives it: either standing next to
 		# it, or laid into the floor next to it (the usual way conveyors are placed)
 		for n: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1),
