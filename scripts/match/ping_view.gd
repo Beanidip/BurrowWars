@@ -25,7 +25,8 @@ func _process(delta: float) -> void:
 	var want := {}
 	for mk in m.markers:
 		if mk.has("ping") and int(mk["team"]) == team:
-			want[int(mk.get("owner", -1))] = mk
+			var owner := int(mk.get("owner", -1))
+			want[owner if owner >= 0 else -1 - absi(hash(mk["pos"]))] = mk   # (nobody's, like "Jammed!": one for each place)
 	for owner: int in _pins.keys():
 		var p: Dictionary = _pins[owner]
 		# gone, or replaced by a new ping (another kind, or its time back up)

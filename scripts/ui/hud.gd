@@ -2594,7 +2594,7 @@ func _dialog_tabs(v: BoxContainer) -> void:
 			b.tooltip_text = why
 		h.add_child(b)
 	# (on a controller the bumpers that switch tabs; the same room either way, so the row never changes)
-	var bumps := _fixed(UiKit.label(" %s/%s" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else "", 14, UiKit.INK_MUTED), 56)
+	var bumps := _fixed(UiKit.label(" %s/%s" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else "", 14, UiKit.INK_MUTED), 56 if Inputs.pad_name("pocket_prev").length() < 4 else 170)
 	h.add_child(bumps)
 	v.add_child(h)
 

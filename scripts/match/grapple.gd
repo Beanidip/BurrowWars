@@ -84,6 +84,8 @@ func try_grab(rat: Rat) -> String:
 			continue
 		if d > 0.6 and Vector3(to.x, 0, to.z).normalized().dot(face) < -0.2:
 			continue   # (not right behind us)
+		if not m.in_view(rat, t):
+			continue   # (nor through a wall)
 		best = t
 		best_d = d
 	if best == null and thing != null:
@@ -172,14 +174,14 @@ func _nearest_thing(rat: Rat, face: Vector3) -> Variant:
 		if s.held_by >= 0 or s.stuck_to != null:
 			continue
 		var d := eye.distance_to(s.pos)
-		if d <= Config.GRAB_ITEM_REACH and d < best_d and _in_front(rat, face, s.pos):
+		if d <= Config.GRAB_ITEM_REACH and d < best_d and _in_front(rat, face, s.pos) and _clear_line(eye, s.pos):
 			best = s
 			best_d = d
 	for w in m.windup.walkers:
 		if w.held_by >= 0:
 			continue
 		var d := eye.distance_to(w.body.center())
-		if d <= Config.GRAB_ITEM_REACH and d < best_d and _in_front(rat, face, w.body.center()):
+		if d <= Config.GRAB_ITEM_REACH and d < best_d and _in_front(rat, face, w.body.center()) and _clear_line(eye, w.body.center()):
 			best = w
 			best_d = d
 	if m.menagerie != null and m.menagerie.live():

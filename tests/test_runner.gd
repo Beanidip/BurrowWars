@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"cracks_follow_the_block", "far_sounds_carry", "jam_pins_for_each_place", "gate_with_a_gadget_stops_machines", "dazed_paws_do_nothing", "teammates_save_your_clothesline", "gloves_need_a_clear_reach", "colony_scrap_pays_for_shots", "one_trip_home_is_enough", "remap_with_an_unset_key",
 	"results_ignore_a_leftover_press", "old_key_choices_win_over_new_defaults", "remap_all_keys_ends_on_escape", "a_hang_in_mid_air_is_no_cheat", "big_changes_dont_choke_the_anti_cheat", "setup_wall_gives_back_what_was_in_it", "flash_freeze_switched_on_late_still_warns", "puddles_stay_put_after_a_save", "dead_gizmo_path_doesnt_hold_up_the_rest",
 	"gizmo_paths_stay_complete", "still_clotheslines_are_not_redrawn", "flat_plot_has_no_bases", "printers_of_a_rat_that_left", "crystal_is_not_chiselled_on", "leaving_while_loading_frees_the_warm_up", "results_pictures_are_let_go", "hits_text_is_true", "no_early_night_in_the_setup_phase",
 	"last_round_leaves_quietly", "setup_page_keeps_what_you_typed", "rules_do_what_they_say",
@@ -106,6 +107,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"cracks_follow_the_block", "far_sounds_carry", "jam_pins_for_each_place", "gate_with_a_gadget_stops_machines", "dazed_paws_do_nothing", "teammates_save_your_clothesline", "gloves_need_a_clear_reach", "colony_scrap_pays_for_shots", "one_trip_home_is_enough", "remap_with_an_unset_key",
 		"results_ignore_a_leftover_press", "old_key_choices_win_over_new_defaults", "remap_all_keys_ends_on_escape", "a_hang_in_mid_air_is_no_cheat", "big_changes_dont_choke_the_anti_cheat", "setup_wall_gives_back_what_was_in_it", "flash_freeze_switched_on_late_still_warns", "puddles_stay_put_after_a_save", "dead_gizmo_path_doesnt_hold_up_the_rest",
 		"gizmo_paths_stay_complete", "still_clotheslines_are_not_redrawn", "flat_plot_has_no_bases", "printers_of_a_rat_that_left", "crystal_is_not_chiselled_on", "leaving_while_loading_frees_the_warm_up", "results_pictures_are_let_go", "hits_text_is_true", "no_early_night_in_the_setup_phase",
 		"last_round_leaves_quietly", "setup_page_keeps_what_you_typed", "rules_do_what_they_say",
@@ -25668,3 +25670,198 @@ func test_dead_gizmo_path_doesnt_hold_up_the_rest() -> void:
 	remove_child(cam)
 	cam.free()
 	end(m)
+
+
+func test_cracks_follow_the_block() -> void:
+	## Cracks stay on a gizmo that is only turned, go when it is taped, and
+	## swap with the map on a quick-load. For a joined player too.
+	var m := new_match({"mode": "free"})
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	var view := MatchView.new()
+	view.m = m
+	view.listener = r
+	add_child(view)
+	var c := ARENA + Vector3i(2, 0, 0)
+	m.world.set_block(c, Blocks.FAN_XP)
+	m.world.damage[c] = 1
+	view.crumple.set_ratio(c, 0.5)
+	m.world.set_block(c, Blocks.FAN_ZP)
+	check(view.crumple.cells.has(c), "turned: still cracked")
+	m.fx.emit("tape_apply", Vector3(c), null)
+	check(not view.crumple.cells.has(c), "taped: as new")
+	view.crumple.set_ratio(ARENA + Vector3i(3, -1, 0), 0.5)
+	var other := ARENA + Vector3i(4, -1, 0)
+	m.world.damage.clear()
+	m.world.damage[other] = 1
+	m.world_replaced.emit()
+	check(view.crumple.cells.size() == 1 and view.crumple.cells.has(other), "another map: its own cracks only (%s)" % [view.crumple.cells])
+	var j := joined_game(m, r, {"mode": "free"})
+	var rep: Match = j[0]
+	rep.world.damage[c] = 1
+	j[1].on_events({"b": PackedInt32Array([c.x, c.y, c.z, Blocks.FAN_XP])})
+	check(int(rep.world.damage.get(c, 0)) == 1, "joined: turned, its hits still count")
+	j[1].on_events({"b": PackedInt32Array([c.x, c.y, c.z, Blocks.AIR])})
+	check(not rep.world.damage.has(c), "joined: gone, and its hits with it")
+	remove_child(view)
+	view.free()
+	end(rep)
+	end(m)
+
+
+func test_far_sounds_carry() -> void:
+	## A sound meant for the whole map isn't cut at 30 blocks; ordinary ones are.
+	var m := new_match()
+	var v := MatchView.new()
+	v.m = m
+	v.listener = m.spawn_rat(0, "digger", false)
+	var at := v.listener.position + Vector3(60, 0, 0)
+	check(v._volume(at, 0.0) == 0.0 and v._volume(at, 0.2) > -13.0, "the vault bell and the shredder carry")
+	check(v._volume(at) == -100.0 and v._volume(v.listener.position + Vector3(31, 0, 0)) == -100.0, "a dig doesn't")
+	v.free()
+	end(m)
+
+
+func test_jam_pins_for_each_place() -> void:
+	var m := new_match()
+	var view := MatchView.new()
+	view.m = m
+	view.listener = m.spawn_rat(0, "digger", false)
+	var pv := PingView.new()
+	pv.m = m
+	pv.view = view
+	add_child(pv)
+	for x in 3:
+		m.markers.append({"pos": Vector3(ARENA) + Vector3(x * 7, 0, 0), "text": "Jammed!", "team": 0, "ttl": 5.0, "ping": "jam", "owner": -1, "follow": -1})
+	pv._process(DT)
+	check(pv.pin_count() == 3, "three jams, three pins (%d)" % pv.pin_count())
+	remove_child(pv)
+	pv.free()
+	view.free()
+	end(m)
+
+
+func test_gate_with_a_gadget_stops_machines() -> void:
+	## A ladder in your gate doesn't open it to the Menagerie; a breacher still
+	## breaks it, whatever is inside.
+	var m := mm_match()
+	flat_arena(m, ARENA, 8)
+	var c := ARENA + Vector3i(3, 0, 0)
+	m.world.set_block(c, Blocks.GATE_BLUE)
+	var a := m.menagerie.spawn("staplejaw", ARENA, true)
+	check(a != null, "a machine")
+	a.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	var p := Vector3(c) + Vector3(0.5, 0.0, 0.5)
+	check(a.blocked_at(p), "the gate stops it")
+	for inside: int in [Blocks.LADDER, Blocks.SPRING]:
+		m.world.set_block(c, inside)
+		m.world.set_gate_layer(c, 0)
+		check(a.blocked_at(p), "and with a %s in it" % Blocks.block_name(inside))
+		m.gate_damage.clear()
+		a.position = Vector3(c) + Vector3(0.5 - a.body_r - 0.4, 0, 0.5)
+		m.menagerie._bite(a, Vector3.RIGHT)
+		check(int(m.gate_damage.get(c, 0)) > 0 or m.world.gate_at(c) < 0, "a breacher still gets through")
+	end(m)
+
+
+func test_dazed_paws_do_nothing() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "builder")
+	r.mats["stone"] = 5
+	r.gadgets["tape"] = 1
+	var c := ARENA + Vector3i(2, 0, 0)
+	m.world.set_block(c + Vector3i(0, 0, 1), Blocks.SPRING)
+	r.stun = 1.0
+	check(m.try_place_mat(r, c, "stone") != "" and m.apply_tape(r, c + Vector3i(0, 0, 1)) != "", "dazed: no building")
+	r.stun = 0.0
+	check(m.try_place_mat(r, c, "stone") == "", "steady again: it goes up")
+	end(m)
+
+
+func test_teammates_save_your_clothesline() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var owner := arena_rat(m, 0, "builder")
+	var mate := arena_rat(m, 0, "digger", Vector3(0, 0, 1))
+	var line := m.zip.add_fixed(ARENA + Vector3i(0, 2, 0), ARENA + Vector3i(0, 1, 0), ARENA + Vector3i(5, 2, 0), ARENA + Vector3i(5, 1, 0), 0, owner.id)
+	check(m._take_back(mate, line.a_cell, Blocks.ZIP_ANCHOR) and int(mate.gadgets.get("zipline", 0)) == 1 and m.zip.lines.is_empty(), "a teammate digs it up: into their pack")
+	line = m.zip.add_fixed(ARENA + Vector3i(0, 2, 0), ARENA + Vector3i(0, 1, 0), ARENA + Vector3i(5, 2, 0), ARENA + Vector3i(5, 1, 0), 0, owner.id)
+	check(not m._take_back(arena_rat(m, 1, "digger"), line.a_cell, Blocks.ZIP_ANCHOR), "the other team breaks it, as before")
+	end(m)
+
+
+func test_gloves_need_a_clear_reach() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	var mate := arena_rat(m, 0, "scout", Vector3(1.7, 0, 0))
+	r.gear = "gloves"
+	r.yaw = -PI / 2.0
+	for y in 3:
+		m.world.set_block(ARENA + Vector3i(1, y, 0), Blocks.STONE)
+	r.position = Vector3(ARENA) + Vector3(0.6, 0, 0.5)
+	mate.position = Vector3(ARENA) + Vector3(2.35, 0, 0.5)
+	m.grapple.try_grab(r)
+	check(r.holding < 0, "no teammates through a wall")
+	for y in 3:
+		m.world.set_block(ARENA + Vector3i(1, y, 0), Blocks.AIR)
+	check(m.grapple.try_grab(r) == "" and r.holding == mate.id, "wall gone: got them")
+	r.scrap = 500
+	r.position = m.spawn_point(0, 0)
+	var why := m.try_buy(r, "jetpack")
+	m.grapple.step(DT)
+	check(why == "" and r.gear == "jetpack" and r.gear_cd <= 0.0, "a new jetpack is ready at once (%s, %.1f s)" % [why, r.gear_cd])
+	end(m)
+
+
+func test_colony_scrap_pays_for_shots() -> void:
+	var s := siege_setup("cannon", {"mode": "menagerie", "mm_day_len": 60.0})
+	var m: Match = s[0]
+	var r: Rat = s[1]
+	r.scrap = 0
+	m.team_bank[0]["scrap"] = 10
+	(s[2] as SiegeSystem.Machine).cd = 0.0
+	var why := m.siege.fire(r)
+	check(why == "" and int(m.team_bank[0]["scrap"]) == 10 - Config.CANNON_SCRAP, "an empty pocket, a full pool: BOOM (%s, %d left)" % [why, int(m.team_bank[0]["scrap"])])
+	end(m)
+
+
+func test_one_trip_home_is_enough() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	m.cats._squished[r.id] = 1.0
+	r.evict_t = 1.0
+	r.evict_hits = 3
+	m.respawn(r)
+	check(not m.cats._squished.has(r.id) and r.evict_t == 0.0 and r.evict_hits == 0, "Ctrl+K while squished: home once")
+	end(m)
+
+
+func test_remap_with_an_unset_key() -> void:
+	## Giving an action without a key somebody else's: the other one isn't
+	## left without. Keys saved under an old name count as taken too.
+	var saved := {}
+	for a: String in ["dash", "gizmo_paths", "jump", "pocket_flip_next", "item_next"]:
+		saved[a] = Config.get_key(a, -1)
+	Config.set_key("dash", KEY_R)
+	Config.set_key("gizmo_paths", KEY_NONE)
+	Config.set_key("item_next", KEY_F9)
+	Inputs._bind_keys()
+	Inputs.rebind_swap("dash", KEY_SHIFT)
+	Inputs.rebind_swap("gizmo_paths", KEY_SPACE)
+	check(Inputs.key_of("gizmo_paths") == KEY_SPACE and Inputs.key_of("jump") == KEY_R, "Jump gets the free key, not none (%s)" % Inputs.key_label(Inputs.key_of("jump")))
+	for a: String in saved:
+		if int(saved[a]) >= 0:
+			Config.set_key(a, saved[a])
+		elif Config._cfg.has_section_key("keys", a):
+			Config._cfg.erase_section_key("keys", a)
+	Config.set_key("item_next", KEY_R)
+	Inputs._bind_keys()
+	check(Inputs.key_of("pocket_flip_next") == KEY_R and Inputs.key_of("gizmo_paths") == 0, "a key under its old name keeps its place")
+	Config._cfg.erase_section_key("keys", "item_next")
+	if int(saved["item_next"]) >= 0:
+		Config.set_key("item_next", saved["item_next"])
+	Inputs._bind_keys()
+	check(Inputs.key_of("gizmo_paths") == KEY_R and Inputs.key_of("jump") == KEY_SPACE, "back as they were")

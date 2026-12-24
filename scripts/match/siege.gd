@@ -356,9 +356,9 @@ func fire(rat: Rat) -> String:
 			_launch(mc, r, rat)
 		Blocks.CANNON:
 			if not m.unlimited():
-				if rat.scrap < Config.CANNON_SCRAP:
+				if m.menagerie.available(rat) < Config.CANNON_SCRAP:
 					return "Each shot costs %d scrap - mine some first" % Config.CANNON_SCRAP
-				rat.scrap -= Config.CANNON_SCRAP
+				m._pay(rat, Config.CANNON_SCRAP)
 			mc.cd = Config.CANNON_COOLDOWN
 			mc.recoil = 1.0
 			var s := Shot.new()

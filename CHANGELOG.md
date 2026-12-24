@@ -89,6 +89,14 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - Saved puddles don't creep further after every load.
 - **Capture the Cheese:** one announcement per capture, not two.
 - A failed join names the port you typed.
+- **Heard again:** the vault bell across the map, the Paper Shredder Blizzard, meteors, the cat.
+- Cracks stay on a gizmo you turn, go when you tape it, and swap with the map on F9.
+- Someone else's cheese no longer jumps in your face.
+- **Menagerie:** a gate with a ladder in it stops machines again. The Scrap Cannon, Bubble Shoes and
+  rebuilding use the colony's scrap.
+- Dazed rats can't build. The Grapple Gloves don't reach through walls.
+- A teammate who digs up your clothesline gets it, instead of losing it.
+- New gear is ready at once, even bought with your paws full. One trip home per squish.
 - **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with
   paths on. Bots look for scrap 13x quicker.
 - A falling rat's shadow doesn't hang in the air. Gloves on puts the Wrench away. Gizmos show their

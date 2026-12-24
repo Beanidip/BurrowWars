@@ -385,7 +385,12 @@ func _note_damage(kind: String, at: Vector3, data: Variant) -> void:
 func on_events(e: Dictionary) -> void:
 	var b: PackedInt32Array = e.get("b", PackedInt32Array())
 	for i in range(0, b.size() - 3, 4):
-		m.world.set_block(Vector3i(b[i], b[i + 1], b[i + 2]), b[i + 3])
+		var at := Vector3i(b[i], b[i + 1], b[i + 2])
+		var was := m.world.get_cell(at)
+		var hits := int(m.world.damage.get(at, 0))
+		m.world.set_block(at, b[i + 3])
+		if hits > 0 and b[i + 3] != Blocks.AIR and Blocks.tapeable(was) and Blocks.block_name(was) == Blocks.block_name(b[i + 3]):
+			m.world.damage[at] = hits   # (only turned: still as cracked)
 	for entry: Array in e.get("mi", []):
 		m.world.set_shape(entry[0], int(entry[1]), entry[2])   # (material and shape together: a refilled hole closes)
 	for g: Array in e.get("g", []):

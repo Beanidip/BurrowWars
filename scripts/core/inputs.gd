@@ -134,12 +134,12 @@ func _ready() -> void:
 func _bind_keys() -> void:
 	var taken := {}
 	for action: String in KEYS:
-		taken[Config.get_key(action, KEY_NONE)] = true
+		taken[Config.get_key(action, Config.get_key(String(MIGRATE.get(action, "")), KEY_NONE))] = true
 	taken.erase(KEY_NONE)
 	for action: String in KEYS:
 		var old := String(MIGRATE.get(action, ""))
 		var fallback: int = Config.get_key(old, KEYS[action][0]) if old != "" else KEYS[action][0]
-		if Config.get_key(action, -1) == -1 and taken.has(fallback):
+		if Config.get_key(action, -1) == -1 and fallback == int(KEYS[action][0]) and Config.get_key(old, -1) == -1 and taken.has(fallback):
 			fallback = KEY_NONE   # (an update put this action on a key you had already given to another one: yours stays)
 		_bind_key(action, Config.get_key(action, fallback))
 
@@ -241,6 +241,10 @@ func rebind_swap(action: String, keycode: int) -> String:
 	## temporary). Returns the label of the action it swapped with, or "".
 	var old := key_of(action)
 	var swapped := ""
+	if old == KEY_NONE:   # (nothing to give in exchange: the other one takes this action's usual key if that's free, or none)
+		old = int(KEYS[action][0])
+		if old == keycode or KEYS.keys().any(func(a: String) -> bool: return key_of(a) == old):
+			old = KEY_NONE
 	for other: String in KEYS:
 		if other != action and key_of(other) == keycode:
 			_bind_key(other, old)

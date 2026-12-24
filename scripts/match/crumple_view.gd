@@ -44,6 +44,7 @@ func _init(p_match: Match) -> void:
 	if m != null and m.world != null:
 		m.world.block_changed.connect(_on_block_changed)
 		m.world.micro_changed.connect(_on_micro_changed)
+		m.world_replaced.connect(_on_new_world)
 
 
 func set_ratio(cell: Vector3i, ratio: float) -> void:
@@ -82,8 +83,22 @@ func clear_around(cell: Vector3i, r := 1) -> void:
 				erase(cell + Vector3i(dx, dy, dz))
 
 
-func _on_block_changed(cell: Vector3i, _old: int, _new: int) -> void:
+func _on_block_changed(cell: Vector3i, old: int, id: int) -> void:
+	if id != Blocks.AIR and Blocks.tapeable(old) and Blocks.block_name(old) == Blocks.block_name(id):
+		return   # (only turned with the Wrench: the cracks stay)
 	erase(cell)
+
+
+func _on_new_world() -> void:
+	## A quick-load: that map's own cracks.
+	cells.clear()
+	_slot.clear()
+	_order.clear()
+	for c: Vector3i in m.world.damage:
+		var hits := m.hits_for(null, c, m.world.get_cell(c))
+		if hits > 0 and int(m.world.damage[c]) > 0:
+			set_ratio(c, float(m.world.damage[c]) / float(hits))
+	rebuild()
 
 
 func _on_micro_changed(cell: Vector3i) -> void:

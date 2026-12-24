@@ -458,14 +458,14 @@ func use(rat: Rat, id: int) -> String:
 		return "That's the other team's blueprint"
 	var free := m.unlimited() or rat.equipped == "wrench"
 	var cost := 0 if free else repair_cost(r)
-	if rat.scrap < cost:
+	if m.menagerie.available(rat) < cost:
 		return "Rebuilding it takes %d scrap" % cost
 	var why := _rebuild(r)
 	if why != "":
 		return why
 	rat.bonk_cd = Config.BONK_COOLDOWN
 	rat.play_action("build", 0.3)
-	rat.scrap -= cost
+	m._pay(rat, cost)
 	anchors.erase(id)
 	m.fx.emit("map_rebuild", _pos(r), [String(r["kind"]), rat.team])
 	_refresh()
@@ -563,7 +563,7 @@ func target(rat: Rat, fwd: Vector3, nearer_than := INF) -> Dictionary:
 				var text := "Rebuild (free)" if free else "Rebuild (%d scrap)" % cost
 				if float(a[2]) > 0.0:
 					text += "  - itself in %d s" % ceili(float(a[2]))
-				best = {"id": int(a[0]), "kind": "anchor", "pos": p, "text": text, "ok": free or rat.scrap >= cost}
+				best = {"id": int(a[0]), "kind": "anchor", "pos": p, "text": text, "ok": free or m.menagerie.available(rat) >= cost}
 	return best
 
 

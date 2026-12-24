@@ -243,11 +243,12 @@ static func express_material() -> Material:
 	## Cheese Express: the same yellow card with a wide golden glow round it.
 	if not _express_mats.has(PaperKit.look):
 		var card := (cheese_material() as ShaderMaterial).duplicate() as ShaderMaterial
-		var shell := (card.next_pass as ShaderMaterial).duplicate() as ShaderMaterial
-		shell.set_shader_parameter("rim_color", Color(1.0, 0.84, 0.22))
-		shell.set_shader_parameter("grow", 0.4)
-		shell.set_shader_parameter("strength", 1.0)
-		card.next_pass = shell
+		if card.next_pass is ShaderMaterial:   # (none with the rim switched off)
+			var shell := card.next_pass.duplicate() as ShaderMaterial
+			shell.set_shader_parameter("rim_color", Color(1.0, 0.84, 0.22))
+			shell.set_shader_parameter("grow", 0.4)
+			shell.set_shader_parameter("strength", 1.0)
+			card.next_pass = shell
 		_express_mats[PaperKit.look] = card
 	return _express_mats[PaperKit.look]
 
@@ -767,7 +768,7 @@ func _moon_ring(at: Vector3, big: bool, seconds: float, icon := false) -> void:
 	tw.parallel().tween_property(mat, "albedo_color:a", 0.9, 0.8)
 	if mark != null:
 		tw.parallel().tween_property(mark, "modulate:a", 0.9, 0.8)
-	get_tree().create_timer(seconds + 0.3).timeout.connect(ring.queue_free)
+	get_tree().create_timer(seconds + 0.3, false).timeout.connect(ring.queue_free)   # (it waits through a pause)
 
 
 func _make_pickup(kind: String) -> MeshInstance3D:
@@ -858,7 +859,7 @@ func _volume(pos: Vector3, falloff := 0.7) -> float:
 	if listener == null:
 		return 0.0
 	var d := ear().distance_to(pos)
-	return -100.0 if d > 30.0 else -d * falloff
+	return -100.0 if d > 30.0 and d * falloff > 21.0 else -d * falloff   # (a gentler falloff is meant to be heard from further off)
 
 
 func _sound(sound: String, pos: Vector3, pitch := 1.0, gain := 0.0, falloff := 0.7) -> void:
@@ -1070,6 +1071,8 @@ func _cheese_hop(c: Vector3) -> void:
 	## paws of the rat that's digging it (when that's us).
 	if listener == null or listener.eye().distance_to(c) > Config.DIG_REACH + 1.2:
 		return
+	if listener.anim_action != "dig" or (ctl != null and not ctl.aim.is_empty() and Vector3i(ctl.aim["cell"]) != Vector3i(c.floor())):
+		return   # (somebody else's, or a blast's)
 	var w := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.32, 0.22, 0.32)
@@ -1105,6 +1108,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		mapgiz.on_fx(kind, pos, data)   # (levers, rebuilt anchors, beaker pops, a neutral machine claimed)
 	if TapeView.HOOKS.has(kind):
 		tape.on_fx(kind, pos, data)   # (Reinforcing Tape going on: tear, slap, dust)
+		if kind == "tape_apply":
+			crumple.erase(Vector3i(pos.floor()))   # (it holds the cracks together)
 		return
 	_rumble(kind, pos, data)
 	if juice != null:

@@ -1726,6 +1726,13 @@ func _chew(a: Automaton, dir: Vector3, climb := false) -> void:
 			_hit_sentry(a, sentries[c])
 			return
 		var id := m.world.get_cell(c)
+		if m.world.layered_gate(c) >= 0:   # (a gate with a gadget in it: the gate gives first)
+			if breacher(a):
+				m.hit_gate(c, power)
+				a.state = "dig"
+				a.state_t = 0.4
+				return
+			continue
 		if Blocks.SOLID[id] == 1 and int(Blocks.HITS[id]) <= 0 and not Blocks.is_team_block(id) and not Blocks.is_gate(id):
 			continue   # (unbreakable: try the next spot; a long stick sends it on a sidestep)
 		if not breacher(a) and (Blocks.SOLID[id] == 1 or Blocks.is_team_block(id) or Blocks.is_gate(id)) and not SOFT.has(id):
@@ -1858,7 +1865,7 @@ func _shred(a: Automaton, dt: float) -> void:
 					continue
 				if not built and a.stuck_t < 0.3:
 					continue   # (the map's own ground only when it is in the way)
-				if Blocks.is_gate(id):
+				if m.world.gate_at(c) >= 0:
 					m.hit_gate(c, 6)
 				elif int(Blocks.HITS[id]) > 0 or Blocks.is_team_block(id):
 					m.damage_block(null, c, 6, true)
@@ -1901,7 +1908,7 @@ func _bite(a: Automaton, dir: Vector3) -> void:
 				torn += 1
 				continue
 			var id := m.world.get_cell(c)
-			if Blocks.is_gate(id):
+			if m.world.gate_at(c) >= 0:
 				m.hit_gate(c, Config.MM_BITE_POWER)
 				torn += 1
 			elif id != Blocks.SPAWNER and (Blocks.SOLID[id] == 1 or Blocks.is_team_block(id)) and (int(Blocks.HITS[id]) > 0 or Blocks.is_team_block(id)):

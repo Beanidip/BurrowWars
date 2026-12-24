@@ -60,8 +60,11 @@ func _process(delta: float) -> void:
 			node.position = target
 			node.rotation = Vector3(0, carrier.yaw, sin(_t * 6.0) * 0.08)   # a little wobble overhead
 		elif w.state == CaptureSystem.LOOSE:
+			var was := node.position
 			node.position = node.position.lerp(target, minf(1.0, delta * 14.0)) if node.position.distance_to(target) < 4.0 else target
-			node.rotation.x += delta * Vector2(w.vel.x, w.vel.z).length() * 1.6   # (rolling)
+			var rolled := Vector2(node.position.x - was.x, node.position.z - was.z).length()
+			if rolled < 4.0:
+				node.rotation.x += rolled * 1.6   # (by how far it went: a joined player isn't told its speed)
 		else:
 			node.position = target + Vector3(0, sin(_t * 1.6 + t) * 0.05, 0)
 			node.rotation = Vector3(0, _t * 0.6, 0)   # (turns slowly on its pedestal)

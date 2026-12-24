@@ -2022,6 +2022,8 @@ func can_place_at(rat: Rat, cell: Vector3i, block: int, reach := -1.0, replace :
 	## `replace` is for gadgets laid INTO an existing floor block.
 	if over:
 		return "Match is over"
+	if rat.stun > 0.0:
+		return "Can't do that right now"
 	if not VoxelWorld.in_bounds(cell) or cell.y < 1:
 		return "Out of bounds"
 	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > (reach if reach > 0.0 else Config.DIG_REACH + 1.5):
@@ -2516,6 +2518,8 @@ func apply_tape(rat: Rat, cell: Vector3i) -> String:
 	## (which makes it your team's to keep). Once per gizmo.
 	if not unlimited() and int(rat.gadgets.get("tape", 0)) <= 0:
 		return "Out of Reinforcing Tape"
+	if rat.stun > 0.0:
+		return "Can't do that right now"
 	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
 		return "Too far"
 	var t := tape_team(cell)
@@ -2976,6 +2980,8 @@ func paste_check(rat: Rat, bp: Blueprint, origin: Vector3i) -> String:
 		return bad
 	if over:
 		return "Match is over"
+	if rat.stun > 0.0:
+		return "Can't do that right now"
 	if (Vector3(origin) + Vector3(bp.size) * 0.5).distance_to(rat.position) > 16.0:
 		return "Too far away to build that"
 	for e in bp.cells:
@@ -3481,6 +3487,9 @@ func respawn(rat: Rat) -> void:
 	rat.knock = 0.0
 	rat.lava_home = -1.0
 	rat.lava_strikes = 0
+	rat.evict_t = 0.0    # (home already: no second trip for an eviction or a paw)
+	rat.evict_hits = 0
+	cats._squished.erase(rat.id)
 	rat.unstick()
 	fx.emit("respawn", rat.position, null)
 
@@ -3640,8 +3649,8 @@ func _take_back(rat: Rat, cell: Vector3i, id: int) -> bool:
 	if Blocks.is_decoy(id):
 		_dig_decoy(rat, cell, id)
 		return true
-	if id == Blocks.ZIP_ANCHOR and zip.owner_of(cell) == rat.id:
-		zip.take_back(rat, cell)   # your own pin: the line goes back in your pack
+	if id == Blocks.ZIP_ANCHOR and (zip.owner_of(cell) == rat.id or (zip.has_pin(cell) and zip.team_of(cell) == rat.team)):
+		zip.take_back(rat, cell)   # your own team's pin: the line goes in your pack
 		fx.emit("break", Vector3(cell), id)
 		return true
 	if Blocks.is_teleporter(id) and int(tele_owner.get(cell, -1)) == rat.id:
@@ -3702,9 +3711,9 @@ func place_bubble(rat: Rat, cell: Vector3i) -> bool:
 	if MapGenerator.in_any_base(cell) and not free_mode:
 		return false
 	if not unlimited():
-		if rat.scrap < Config.BUBBLE_COST:
+		if menagerie.available(rat) < Config.BUBBLE_COST:
 			return false
-		rat.scrap -= Config.BUBBLE_COST
+		_pay(rat, Config.BUBBLE_COST)
 	world.set_block(cell, Blocks.BUBBLE)
 	bubbles[cell] = Config.BUBBLE_TIME
 	fx.emit("bubble", Vector3(cell), null)
@@ -4772,6 +4781,7 @@ func try_buy(rat: Rat, item_id: String) -> String:
 	var qty := q.qty
 	_pay(rat, q.cost)
 	if item["kind"] == "gear":
+		release_grip(rat)      # (the gloves' own cooldown would land on the new piece)
 		rat.gear = item_id     # one gear slot: a new piece replaces the old one
 		rat.gear_cd = 0.0
 		rat.shield_t = 0.0

@@ -144,7 +144,8 @@ func blocked_at(p: Vector3) -> bool:
 	var y0 := floori(mn.y)
 	var z0 := floori(mn.z)
 	var z1 := floori(mx.z)
-	if x0 >= 0 and y0 >= 0 and z0 >= 0 and x1 < VoxelWorld.SX and z1 < VoxelWorld.SZ:
+	var layered := not _world.gates.is_empty()
+	if not layered and x0 >= 0 and y0 >= 0 and z0 >= 0 and x1 < VoxelWorld.SX and z1 < VoxelWorld.SZ:
 		# straight from the grid (as Rat.blocked_at): the same answer as the walk below, without its calls for each cell
 		var data := _world.data
 		var hits := MenagerieSystem.body_hits()
@@ -160,6 +161,8 @@ func blocked_at(p: Vector3) -> bool:
 	for y in range(floori(mn.y), floori(mx.y) + 1):
 		for z in range(floori(mn.z), floori(mx.z) + 1):
 			for x in range(floori(mn.x), floori(mx.x) + 1):
+				if layered and _world.gates.has(Vector3i(x, y, z)):
+					return true   # (a gate with a gadget in it is still a gate)
 				var bid := _world.get_block(x, y, z)
 				if not MenagerieSystem.solid_to_autos(bid):
 					continue

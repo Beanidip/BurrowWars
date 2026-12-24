@@ -97,6 +97,7 @@ func _banners() -> void:
 				var out := -1.0 if cx == x0 else 1.0
 				b.position = Vector3(cx + 0.5 + out * 0.54, MapGenerator.GROUND + 2.95, cz + 0.5)
 				b.rotation.y = out * PI * 0.5
+				b.visible = _rigging_on
 				add_child(b)
 				_banner_cards.append(b)
 

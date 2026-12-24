@@ -33,8 +33,8 @@ var _cards: Dictionary = {}      # rat id -> {"rat", "pic", "values": {stat: Lab
 var _status: Label
 var _hint: Label
 var _first: Button
-const HANDS_OFF := 0.8         # s after it opens before Enter / A presses a button
-var _open_t := 0.0
+const HANDS_OFF := 800         # ms after it opens before Enter / A presses a button
+var _open_t := Time.get_ticks_msec()
 var _quit: Button
 var _refresh_t := 0.0
 var _scroll: ScrollContainer
@@ -218,7 +218,7 @@ func _overlay_open() -> bool:
 
 
 func _after_overlay() -> void:
-	_open_t = 0.0   # (the press that skipped the reel isn't one on the button under it)
+	_open_t = Time.get_ticks_msec()   # (the press that skipped the reel isn't one on the button under it)
 	if Inputs.pad_active and _first != null and is_inside_tree():
 		_first.grab_focus()
 
@@ -566,7 +566,7 @@ func _refresh(force := false) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or _overlay_open():
 		return
-	if _open_t < HANDS_OFF and event.is_action_pressed("ui_accept"):
+	if Time.get_ticks_msec() - _open_t < HANDS_OFF and event.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()   # (still jumping as the match ended: not a press on "Leave")
 		return
 	if me == null:
@@ -596,7 +596,6 @@ static func emote_for(event: InputEvent) -> String:
 func _process(delta: float) -> void:
 	if GameSession.current != null and GameSession.current.m != m:
 		return   # (the next round is up: this one is on its way out)
-	_open_t += delta
 	_refresh_t -= delta
 	if _refresh_t <= 0.0:
 		_refresh_t = 0.25
