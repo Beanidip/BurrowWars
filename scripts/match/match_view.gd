@@ -18,6 +18,7 @@ var crumple: CrumpleView          # the crumpled-paper damage overlay (one box p
 var scraps: ScrapPool            # confetti, cardboard scraps and dust in one draw call (pooled, no allocation a burst)
 var juice: GizmoJuice             # the gizmos' three-beat juice (pops, rings, ripples, craft sounds)
 var drops: DropInView             # placed blocks and gizmos drop into place (THOCK, squash, chalk puff)
+var setup_wall: SetupWallView      # the Setup Phase's wall folding down at GO (null without a Setup Phase)
 var _t := 0.0
 var crumbs: CrumbTrail
 var teleporters: TeleporterView
@@ -95,6 +96,10 @@ func _ready() -> void:
 	drops.name = "Drop-in placement"
 	drops.view = self
 	add_child(drops)
+	if m.setup_phase.enabled():
+		setup_wall = SetupWallView.new()
+		setup_wall.view = self
+		add_child(setup_wall)
 	bells = BellView.new()
 	add_child(bells)
 	bells.setup(m)
@@ -1400,6 +1405,9 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			Sfx.play("tick", -2.0, 1.0, 0.0)
 		"setup_end":
 			Sfx.play("buzzer", 0.0, 1.0, 0.0)
+			if setup_wall != null:
+				var eye := get_viewport().get_camera_3d()
+				setup_wall.drop(eye.global_position if eye != null else (listener.position if listener != null else Vector3.ZERO))
 		"scout_alarm":
 			if listener != null and int(data) == listener.team:
 				Sfx.play("scout_alarm", 0.0, 1.0, 0.0)   # (only the team whose side it is)

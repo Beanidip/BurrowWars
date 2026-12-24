@@ -805,6 +805,43 @@ def cheese_drop(rng: random.Random) -> np.ndarray:
     return (plop + thud + tap) * np.clip(t / 0.0015, 0, 1)
 
 
+def wall_creak(rng: random.Random) -> np.ndarray:
+    """The Setup Phase wall starting to go: a big sheet of cardboard flexing, a
+    slow stick-slip creak that quickens as it tips."""
+    n = int(0.75 * RATE)
+    t = np.arange(n) / RATE
+    out = np.zeros(n)
+    at = 0.0
+    gap = 0.062
+    while at < 0.68:   # (each slip: a tiny woody tick with the sheet ringing under it)
+        tt = np.arange(int(0.05 * RATE)) / RATE
+        f = rng.uniform(250.0, 300.0) + 160.0 * at
+        slip = (np.sin(2 * math.pi * f * tt) * 0.7 + np.sin(2 * math.pi * f * 2.4 * tt) * 0.25) * np.exp(-tt / 0.011)
+        slip += lowpass(noise(rng, len(tt)), 2400.0) * np.exp(-tt / 0.004) * 0.5
+        place(out, slip, at, 0.45 + 0.75 * at)
+        at += gap * rng.uniform(0.8, 1.2)
+        gap = max(0.016, gap * 0.88)
+    flex = (lowpass(noise(rng, n), 420.0) - lowpass(noise(rng, n), 90.0)) * np.sin(math.pi * np.clip(t / 0.75, 0, 1)) ** 2 * 0.8
+    return (out + flex) * np.clip(t / 0.01, 0, 1)
+
+
+def wall_thump(rng: random.Random) -> np.ndarray:
+    """...and landing flat: a broad hollow cardboard WHUMP, the air pushed out
+    from under it, and a loose flap settling after."""
+    n = int(0.9 * RATE)
+    t = np.arange(n) / RATE
+    f = 52.0 + 60.0 * np.exp(-t / 0.03)
+    body = np.sin(2 * math.pi * np.cumsum(f) / RATE) * np.exp(-t / 0.13)
+    box = (np.sin(2 * math.pi * 148.0 * t) * 0.4 + np.sin(2 * math.pi * 231.0 * t) * 0.2) * np.exp(-t / 0.06)
+    slap = lowpass(noise(rng, n), 1500.0) * np.exp(-t / 0.018) * 0.9
+    air = (lowpass(noise(rng, n), 900.0) - lowpass(noise(rng, n), 200.0)) * np.exp(-t / 0.16) * np.clip(t / 0.03, 0, 1) * 0.7
+    out = body + box + slap + air
+    tt = np.arange(int(0.18 * RATE)) / RATE
+    flap = np.sin(2 * math.pi * 120.0 * tt) * np.exp(-tt / 0.03) + lowpass(noise(rng, len(tt)), 1300.0) * np.exp(-tt / 0.01) * 0.6
+    place(out, flap, 0.24, 0.35)
+    return out * np.clip(t / 0.0015, 0, 1)
+
+
 LOOP_S = 8.0   # ambience loops: this long, seamless (Ambience sets them looping)
 
 
@@ -886,6 +923,7 @@ SOUNDS = {"splash": (splash, 7), "sizzle": (sizzle, 11), "squeak": (squeak, 3), 
           "kaching": (kaching, 211),
           "ui_click": (ui_click, 251), "stamina_empty": (stamina_empty, 257),
           "cheese_drop": (cheese_drop, 263),
+          "wall_creak": (wall_creak, 283), "wall_thump": (wall_thump, 293),
           "amb_surface": (amb_surface, 269), "amb_cave": (amb_cave, 271)}
 for _surf, (_fn, _seed) in STEP_SURFACES.items():   # (paw pats: three takes of each surface)
     for _k in (1, 2, 3):

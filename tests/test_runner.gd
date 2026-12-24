@@ -43,6 +43,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"setup_wall_folds",
 	"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions",
 ]
 
@@ -74,6 +75,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"setup_wall_folds",
 		"saved_clotheslines", "free_build_saves_lossless", "saved_map_versions", "saved_arena_gizmos",
 	]
 	if not _registry_ok(tests):
@@ -22615,3 +22617,64 @@ func test_saved_arena_gizmos() -> void:
 	check(any_owned, "one of them has team gizmos")
 	check(tried == 3 and had.has("block") and had.has("machine") and had.has("zip") and had.has("tele") and had.has("lever"), "an arena with gizmos of its own was tried (%d: %s)" % [tried, str(had.keys())])
 	DirAccess.remove_absolute(path)
+
+
+func test_setup_wall_folds() -> void:
+	## The Setup wall's last act is looks only: the real wall is gone the same
+	## tick, the cardboard one falls away from whoever is watching, and it is
+	## a plain cut with Reduced motion or on Potato.
+	var m := new_match({"rulez": {"setup_phase": 30}})
+	var view := MatchView.new()
+	view.m = m
+	add_child(view)
+	var wall := view.setup_wall
+	check(wall != null and not wall.visible and not wall.falling(), "a match with a Setup Phase has its wall view ready, unseen")
+	var x := SetupPhase.x0()
+	check(m.world.get_block(x, 60, 64) == Blocks.SETUP_WALL and m.world.barrier_x == x, "the wall stands")
+	var nodes := view.get_child_count()
+	m.setup_phase.finish()
+	check(m.find_blocks(Blocks.SETUP_WALL).is_empty(), "GO: every block of it is gone at once")
+	check(m.world.barrier_x == -1, "and the barrier with it: nobody waits for the show")
+	check(wall.falling() and wall.visible, "the cardboard one is still standing there, about to go")
+	for side in 2:
+		var eye := Vector3(40.0 if side == 0 else 88.0, 34.0, 60.0)
+		wall.drop(eye)
+		var over := 0.0          # how far past the wall's near face a sheet ever comes toward the eye
+		var farthest := 0.0      # ...and how far it goes the other way
+		var t := 0.0
+		while wall.falling() and t < 6.0:
+			wall.step(DT)
+			t += DT
+		for step in 200:
+			var p := SetupWallView.pose(step * 0.01)
+			if float(p[0]) <= -1.0:
+				break
+			for i in SetupWallView.PANELS:
+				var d := (wall.sheet(i, 2, float(p[0]), float(p[1])).origin.x - 64.0) * (1.0 if side == 0 else -1.0)
+				over = maxf(over, -d)
+				farthest = maxf(farthest, d)
+		check(over < 1.0 and farthest > 12.0, "from side %d it leans a hair toward you, then falls the other way (%.2f, %.1f)" % [side, over, farthest])
+		check(t > 1.0 and t < 3.5 and not wall.visible, "and it is all over in %.1f s" % t)
+	check(wall.thumps == 2, "one thump a fall (%d)" % wall.thumps)
+	check(view.get_child_count() == nodes, "no nodes made for it")
+	var was_motion: Variant = Config.get_value("reduced_motion")
+	var was_look: Variant = Config.get_value("graphics")
+	for calm in 2:
+		if calm == 0:
+			Config.set_value("reduced_motion", true)
+		else:
+			Config.set_value("graphics", "low")
+		var before := wall.thumps
+		wall.drop(Vector3(40, 34, 60))
+		check(not wall.falling() and not wall.visible and wall.thumps == before + 1, "%s: a plain cut, and the thump" % ["Reduced motion", "Potato"][calm])
+		Config.set_value("reduced_motion", was_motion)
+		Config.set_value("graphics", was_look)
+	view.queue_free()
+	end(m)
+	var plain := new_match()
+	var pv := MatchView.new()
+	pv.m = plain
+	add_child(pv)
+	check(pv.setup_wall == null, "no Setup Phase, no wall view")
+	pv.queue_free()
+	end(plain)

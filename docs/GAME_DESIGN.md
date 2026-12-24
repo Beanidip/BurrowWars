@@ -524,7 +524,8 @@ a rat joining during setup gets it too, once):
 - Bots get a kit (12 highways, 6 conveyors, 3 springs) and roam their own half laying highways, conveyors
   pointing home, and springs beside the road.
 - The last 10 seconds tick each second; the big centre number shows only 3, 2, 1. At 0 a buzzer, the wall goes (the ground it
-  replaced comes back), the cheese appears and normal rules start.
+  replaced comes back), the cheese appears and normal rules start. What you see is the wall folding down away from you like a
+  cardboard partition (`SetupWallView`, looks only: the real one is already gone; a plain cut with Reduced motion or on Potato).
 - Numbers: `Config.SETUP_*`.
 
 The server's movement checks allow for Low Gravity and Super Springs, so honest players aren't
