@@ -28,8 +28,10 @@ func frames(n: int) -> void:
 
 
 func _match(mode: String) -> void:
-	main.start_match({"mode": mode, "seed": 4242, "goal": 20, "team": 0, "class": "digger", "team_size": 2,
-		"rulez": {"setup_phase": 30} if mode == "race" else {}})
+	var how := {"mode": mode, "seed": 4242, "goal": 20, "team": 0, "class": "digger", "team_size": 2,
+		"rulez": {"setup_phase": 30} if mode == "race" else {}}
+	main.start_match(how)
+	main.start_match(how)   # (twice at once, as a quick double press or a server's next round can: the first one gives way)
 	for i in 3600:
 		if main.session != null and is_instance_valid(main.session) and main.session.loaded:
 			break

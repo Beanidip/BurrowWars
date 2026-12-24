@@ -93,6 +93,8 @@ func _launch(settings: Dictionary) -> void:
 	var cover := _show_cover(settings)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if me != _launches:
+		return                # (within these two frames already: our cover is gone)
 	await _warm_map(settings, cover)
 	if me != _launches:
 		return                # something newer started (or we went back to the menu) meanwhile
