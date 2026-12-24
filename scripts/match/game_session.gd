@@ -807,6 +807,11 @@ func _exit_tree() -> void:
 	_keep_record()
 	get_tree().paused = false
 	_free_warm_left()
+	_let_go()
+
+
+## The mouse and the clock go back to the menu.
+func _let_go() -> void:
 	if current != self:
 		return   # (the next round is up already: its mouse and speed are its own)
 	current = null

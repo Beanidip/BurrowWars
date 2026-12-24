@@ -25217,7 +25217,7 @@ func test_last_round_leaves_quietly() -> void:
 	var next := GameSession.new()
 	GameSession.current = next
 	Engine.time_scale = 0.5
-	old._exit_tree()
+	old._let_go()
 	check(Engine.time_scale == 0.5 and GameSession.current == next, "the new round keeps its own")
 	Engine.time_scale = 1.0
 	GameSession.current = null
