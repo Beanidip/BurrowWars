@@ -673,6 +673,8 @@ func _nearest_scrap(in_open := false) -> Variant:
 	for c: Vector3i in m.scrap_cells:
 		if c.y <= m.extras.lava_level:
 			continue
+		if absf(c.x + 0.5 - rat.position.x) >= best_cost or absf(c.z + 0.5 - rat.position.z) >= best_cost:
+			continue   # (too far already: nearly all of them, once one is found)
 		var p := Vector3(c) + Vector3(0.5, 0.0, 0.5)
 		var noise := fmod(absf(float(c.x * 31 + c.y * 17 + c.z * 13) + jitter), 9.0)
 		var cost := p.distance_to(rat.position) + noise + absf(p.y - rat.position.y) * (2.5 if in_open else 0.5)   # (up on a shelf it means a long climb)
@@ -699,6 +701,8 @@ func _scan_scrap(reach: int, cheese: Variant) -> Variant:
 		best_d = minf(best_d, (cheese as Vector3).distance_to(rat.position))   # cheese right there comes first
 	for dy in range(-2, 4):
 		for dz in range(-reach, reach + 1):
+			if not m.world.row_has(f + Vector3i(-reach, dy, dz), 2 * reach + 1, Blocks.SCRAP):
+				continue
 			for dx in range(-reach, reach + 1):
 				var c := f + Vector3i(dx, dy, dz)
 				if m.world.get_cell(c) != Blocks.SCRAP:

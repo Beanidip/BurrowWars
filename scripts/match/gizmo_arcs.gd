@@ -281,8 +281,9 @@ static func chain(m: Match, cell: Vector3i, block: int, team := 0) -> Dictionary
 	## catch zone it comes to rest in), up to CHAIN_HOPS of them. Returns
 	## {"lines": [each LATER gizmo's run, and any drop between, ...],
 	## "home": the team whose base it gets into (-1: none), "hops": gizmos
-	## followed after the first, "end": where it stops (Vector3, or null)}.
-	var out := {"lines": [], "home": -1, "hops": 0, "end": null}
+	## followed after the first, "end": where it stops (Vector3, or null),
+	## "first": the cheese's run out of the gizmo itself}.
+	var out := {"lines": [], "home": -1, "hops": 0, "end": null, "first": PackedVector3Array()}
 	if not VoxelWorld.in_bounds(cell) or not is_mover(block):
 		return out
 	var i := cell.x + VoxelWorld.SX * (cell.z + VoxelWorld.SZ * cell.y)
@@ -290,6 +291,7 @@ static func chain(m: Match, cell: Vector3i, block: int, team := 0) -> Dictionary
 	m.world.data[i] = block
 	var seen := {cell: true}
 	var run := _chain_run(m, cell, team)
+	out["first"] = run
 	var lines: Array = []
 	var hops := 0
 	while not run.is_empty():

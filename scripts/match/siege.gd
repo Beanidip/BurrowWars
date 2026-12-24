@@ -598,7 +598,7 @@ func _swing(mc: Machine, dt: float) -> void:
 			elif ball_power(id) > 0:
 				# (a team's gizmo takes far more: CRANE_GIZMO_HIT, up to ..._MAX at a full swing)
 				var vs_gizmo := roundi(lerpf(Config.CRANE_GIZMO_HIT, Config.CRANE_GIZMO_HIT_MAX, clampf(inverse_lerp(Config.CRANE_MIN_SPEED, 3.4 * CRANE_CABLE, speed), 0.0, 1.0)))
-				broke = m.damage_block(m.rat_by_id(mc.owner), cell, m.gizmo_hit(cell, ball_power(id), vs_gizmo), true)
+				broke = m.damage_block(m.rat_by_id(mc.operator if mc.operator >= 0 else mc.owner), cell, m.gizmo_hit(cell, ball_power(id), vs_gizmo), true)
 				if broke:
 					m.fx.emit("break", Vector3(cell), id)
 				else:

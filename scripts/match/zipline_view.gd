@@ -26,7 +26,10 @@ const DRAW_FAR := 48.0   # blocks: a clothesline further than this from the came
 var m: Match
 var ctl: PlayerController
 
-var _mesh: ImmediateMesh
+var _mesh: ImmediateMesh        # what moves: the spools' keys, clothespins, a line still shaking
+var _still: ImmediateMesh       # every other line in sight, built again only when that set changes
+var _still_key := ""
+var _out: ImmediateMesh         # the one being drawn into
 var _preview: ImmediateMesh
 var _preview_node: MeshInstance3D
 var _twang: Dictionary = {}     # line id -> seconds of vibration left
@@ -37,11 +40,13 @@ var hooks: Array[String] = []   # (tests) the audio hooks fired, newest last
 
 func _ready() -> void:
 	_mesh = ImmediateMesh.new()
-	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh
-	mi.material_override = PaperKit.vertex_mat(PaperKit.AUTO, 2.0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	_still = ImmediateMesh.new()
+	for im: ImmediateMesh in [_mesh, _still]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = im
+		mi.material_override = PaperKit.vertex_mat(PaperKit.AUTO, 2.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 	_preview = ImmediateMesh.new()
 	_preview_node = MeshInstance3D.new()
 	_preview_node.mesh = _preview
@@ -138,24 +143,24 @@ func _process(dt: float) -> void:
 		_dip[id][1] = float(_dip[id][1]) - dt
 		if float(_dip[id][1]) <= 0.0:
 			_dip.erase(id)
+	var eye: Variant = ctl.cam.global_position if ctl != null and ctl.cam != null and ctl.cam.is_inside_tree() else null
+	var seen: Array = m.zip.lines.values().filter(func(l: ZiplineSystem.Line) -> bool: return eye == null or in_view(l.a(), l.b(), eye as Vector3))
+	_draw_still(seen.filter(func(l: ZiplineSystem.Line) -> bool: return not _shaking(l)))
 	if m.zip.lines.is_empty() and m.zip.pending.is_empty():
 		return
-	var picks := {}
-	var eye: Variant = ctl.cam.global_position if ctl != null and ctl.cam != null and ctl.cam.is_inside_tree() else null
-	if m.zip.pending.is_empty() and not m.zip.lines.values().any(func(l: ZiplineSystem.Line) -> bool: return eye == null or in_view(l.a(), l.b(), eye as Vector3)):
+	if m.zip.pending.is_empty() and seen.is_empty():
 		_draw_preview()
 		return   # (all of them too far to see: an empty surface is an engine error, every frame)
+	var picks := {}
+	_out = _mesh
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for line: ZiplineSystem.Line in m.zip.lines.values():
-		if eye != null and not in_view(line.a(), line.b(), eye as Vector3):
-			continue
+	for line: ZiplineSystem.Line in seen:
 		if picks.is_empty() and not m.pickups.is_empty():
 			for p in m.pickups:
 				picks[p.uid] = p
-		_anchor(line.a_cell, line.a_n, true)
-		_anchor(line.b_cell, line.b_n, false)
-		_twine(line)
-		_pennants(line)
+		if _shaking(line):
+			_line(line)
+		_key(line.a_cell, line.a_n)
 		for rd in line.riders:
 			var hang := line.point(rd.s)
 			if rd.pick >= 0 and picks.has(rd.pick):
@@ -166,8 +171,37 @@ func _process(dt: float) -> void:
 					_clothespin(hang, r.draw_pos() + Vector3(0, Rat.HEIGHT, 0), line.dir())
 	for id: int in m.zip.pending:
 		_anchor(m.zip.pending[id]["cell"], m.zip.pending[id]["n"], true)
+		_key(m.zip.pending[id]["cell"], m.zip.pending[id]["n"])
 	_mesh.surface_end()
 	_draw_preview()
+
+
+func _shaking(line: ZiplineSystem.Line) -> bool:
+	return _twang.has(line.id) or _dip.has(line.id)
+
+
+func _line(line: ZiplineSystem.Line) -> void:
+	_anchor(line.a_cell, line.a_n, true)
+	_anchor(line.b_cell, line.b_n, false)
+	_twine(line)
+	_pennants(line)
+
+
+func _draw_still(lines: Array) -> void:
+	var key := ""
+	for line: ZiplineSystem.Line in lines:
+		key += "%d:%s:%s:%d " % [line.id, line.a_cell, line.b_cell, line.team]
+	if key == _still_key:
+		return
+	_still_key = key
+	_still.clear_surfaces()
+	if lines.is_empty():
+		return
+	_out = _still
+	_still.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for line: ZiplineSystem.Line in lines:
+		_line(line)
+	_still.surface_end()
 
 
 static func in_view(a: Vector3, b: Vector3, eye: Vector3) -> bool:
@@ -230,7 +264,12 @@ func _anchor(cell: Vector3i, n: Vector3i, spool: bool) -> void:
 	_cube(base + out * 0.04, _basis(out), Vector3(0.22, 0.22, 0.04), KRAFT)  # a folded card washer
 	if spool:
 		_cube(c - out * 0.14, _basis(out), Vector3(0.17, 0.17, 0.08), WOOD)
-		_cube(c - out * 0.14, _basis(out).rotated(out, _t * 1.3), Vector3(0.05, 0.24, 0.03), BRASS)   # (the key turns slowly)
+
+
+func _key(cell: Vector3i, n: Vector3i) -> void:
+	## The spool's key, turning slowly.
+	var out := Vector3(n)
+	_cube(ZiplineSystem.tie(cell) - out * 0.14, _basis(out).rotated(out, _t * 1.3), Vector3(0.05, 0.24, 0.03), BRASS)
 
 
 func _clothespin(at: Vector3, load: Vector3, along: Vector3) -> void:
@@ -301,17 +340,17 @@ static func _basis(forward: Vector3) -> Basis:
 func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
 	var n := (b - a).cross(c - a).normalized()
 	for flip in 2:   # (paper: seen from both sides)
-		_mesh.surface_set_normal(n if flip == 0 else -n)
-		_mesh.surface_set_color(col)
-		_mesh.surface_add_vertex(a)
-		_mesh.surface_add_vertex(b if flip == 0 else c)
-		_mesh.surface_add_vertex(c if flip == 0 else b)
+		_out.surface_set_normal(n if flip == 0 else -n)
+		_out.surface_set_color(col)
+		_out.surface_add_vertex(a)
+		_out.surface_add_vertex(b if flip == 0 else c)
+		_out.surface_add_vertex(c if flip == 0 else b)
 
 
 func _strand(a: Vector3, b: Vector3, width: float, col: Color) -> void:
 	## A length of string: two crossed ribbons, so it has some body from any side.
-	_ribbon(_mesh, a, b, width, col)
-	_ribbon(_mesh, a, b, width, col.darkened(0.12), true)
+	_ribbon(_out, a, b, width, col)
+	_ribbon(_out, a, b, width, col.darkened(0.12), true)
 
 
 static func _ribbon(im: ImmediateMesh, a: Vector3, b: Vector3, width: float, col: Color, turned := false) -> void:
@@ -350,6 +389,6 @@ func _cube(c: Vector3, b: Basis, size: Vector3, col: Color) -> void:
 		var shade := 0.82 + 0.18 * maxf(0.0, (b * n).dot(Vector3(0.3, 0.9, 0.2).normalized()))
 		for flip in 2:   # (both windings: the shared material may cull either)
 			for i in 6:
-				_mesh.surface_set_normal((b * n) if flip == 0 else -(b * n))
-				_mesh.surface_set_color(Color(col.r * shade, col.g * shade, col.b * shade))
-				_mesh.surface_add_vertex(c + b * (q[i] if flip == 0 else q[5 - i]))
+				_out.surface_set_normal((b * n) if flip == 0 else -(b * n))
+				_out.surface_set_color(Color(col.r * shade, col.g * shade, col.b * shade))
+				_out.surface_add_vertex(c + b * (q[i] if flip == 0 else q[5 - i]))

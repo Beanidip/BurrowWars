@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"gizmo_paths_stay_complete", "still_clotheslines_are_not_redrawn", "flat_plot_has_no_bases", "printers_of_a_rat_that_left", "crystal_is_not_chiselled_on", "leaving_while_loading_frees_the_warm_up", "results_pictures_are_let_go", "hits_text_is_true", "no_early_night_in_the_setup_phase",
 	"last_round_leaves_quietly", "setup_page_keeps_what_you_typed", "rules_do_what_they_say",
 	"menus_wait_for_the_loading", "playground_texts", "what_you_see_of_your_rat",
 	"joiners_see_what_was_there", "walls_stop_every_bonk", "bots_pick_what_they_may_dig", "bots_let_unbreakable_gizmos_be", "escorts_dont_build_towers",
@@ -104,6 +105,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"gizmo_paths_stay_complete", "still_clotheslines_are_not_redrawn", "flat_plot_has_no_bases", "printers_of_a_rat_that_left", "crystal_is_not_chiselled_on", "leaving_while_loading_frees_the_warm_up", "results_pictures_are_let_go", "hits_text_is_true", "no_early_night_in_the_setup_phase",
 		"last_round_leaves_quietly", "setup_page_keeps_what_you_typed", "rules_do_what_they_say",
 		"menus_wait_for_the_loading", "playground_texts", "what_you_see_of_your_rat",
 		"joiners_see_what_was_there", "walls_stop_every_bonk", "bots_pick_what_they_may_dig", "bots_let_unbreakable_gizmos_be", "escorts_dont_build_towers",
@@ -25270,3 +25272,198 @@ func test_rules_do_what_they_say() -> void:
 		var red := pair[1] if blue_first else pair[0]
 		check(w.state == CaptureSystem.CARRIED and w.carrier == red.id, "blue's wheel, red nearer: red has it (%s)" % ("blue first" if blue_first else "red first"))
 		end(m)
+
+
+func test_gizmo_paths_stay_complete() -> void:
+	## The paths' world re-read leaves no gizmo out, the still picture isn't
+	## drawn again, and a block changed far away doesn't re-work the preview.
+	var keep := bool(Config.get_value("gizmo_paths"))
+	var m := new_match()
+	flat_arena(m, ARENA, 10)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.global_position = Vector3(ARENA) + Vector3(0, 3, 0)
+	cam.make_current()
+	var v := GizmoArcView.new()
+	v.m = m
+	add_child(v)
+	Config.set_value("gizmo_paths", true)
+	v._process(DT)
+	var kinds := {"a Pinwheel": Blocks.PINWHEEL, "an Elbow": Blocks.ELBOW_XP, "a Long Sticky Hand": Blocks.LHAND_XP, "a Spring": Blocks.SPRING, "a fan": Blocks.FAN_XP}
+	var at := {}
+	for k: String in kinds:
+		at[k] = ARENA + Vector3i(at.size() * 3 - 6, 0, 3)
+		m.world.set_block(at[k], int(kinds[k]))
+	for i in 12:
+		v._process(DT)
+	v._scan_t = GizmoArcView.RESCAN_EVERY
+	for i in 260:
+		v._process(DT)
+	check(v._scan_t < 5.0, "the world was read again")
+	for k: String in kinds:
+		check(v.cells.has(at[k]), "%s keeps its path" % k)
+	var was: Mesh = v._placed.mesh
+	for i in 60:
+		v._process(DT)
+	check(was != null and v._placed.mesh == was, "nothing changed: not drawn again")
+	GizmoArcView.preview = {"cell": ARENA + Vector3i(0, 0, -4), "block": Blocks.ASPRING_XP}
+	for i in 20:
+		v._process(DT)
+	var edits := v._edits
+	m.world.set_block(Vector3i(4, 40, 4), Blocks.STONE)
+	check(v._edits == edits, "a block across the map: the preview stands")
+	m.world.set_block(ARENA + Vector3i(3, 1, -4), Blocks.STONE)
+	check(v._edits == edits + 1, "one in its way: worked out again")
+	GizmoArcView.preview = {}
+	Config.set_value("gizmo_paths", keep)
+	remove_child(v)
+	v.free()
+	remove_child(cam)
+	cam.free()
+	end(m)
+
+
+func test_still_clotheslines_are_not_redrawn() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var line := m.zip.add_fixed(ARENA + Vector3i(0, 2, 0), ARENA + Vector3i(0, 1, 0), ARENA + Vector3i(5, 2, 0), ARENA + Vector3i(5, 1, 0), 0, -1)
+	var v := ZiplineView.new()
+	v.m = m
+	add_child(v)
+	v._process(0.02)
+	check(v._still.get_surface_count() == 1 and v._mesh.get_surface_count() == 1, "the line in one mesh, its turning key in the other")
+	v._twang[line.id] = 0.1
+	v._process(0.02)
+	check(v._still.get_surface_count() == 0, "shaking: drawn with what moves")
+	for i in 10:
+		v._process(0.02)
+	check(v._still.get_surface_count() == 1, "still again")
+	m.zip._snap(line)
+	v._twang.clear()
+	v._process(0.02)
+	check(v._still.get_surface_count() == 0 and v._mesh.get_surface_count() == 0, "taken down: gone")
+	v.free()
+	end(m)
+
+
+func test_flat_plot_has_no_bases() -> void:
+	## The flat build plot has no bases, so nothing there is protected and no
+	## team banner hangs in the air.
+	for flat: bool in [true, false]:
+		var m := new_match({"mode": "free", "flat": flat})
+		var r := m.spawn_rat(0, "builder", false)
+		r.flying = true
+		var c := Vector3i(MapGenerator.BASE_MIN + 4, MapGenerator.GROUND + 1, MapGenerator.BASE_MIN + 4)
+		m.world.set_block(c + Vector3i.DOWN, Blocks.STONE)
+		r.position = Vector3(c) + Vector3(3.5, 1.0, 0.5)
+		var why := m.can_place_at(r, c, Blocks.STONE)
+		check((why == "Bases are protected") == (not flat), "%s: %s" % ["flat plot" if flat else "island", why if why != "" else "you can build"])
+		var props := PaperProps.new()
+		props.m = m
+		props.world = m.world
+		add_child(props)
+		var banners := props.get_children().filter(func(n: Node) -> bool: return n is Sprite3D).size()
+		check(banners == (0 if flat else 8), "%d banners" % banners)
+		remove_child(props)
+		props.free()
+		end(m)
+
+
+func test_printers_of_a_rat_that_left() -> void:
+	## Whoever takes a leaver's number has no printers out yet; the leaver's
+	## still work. The same for a rat moved to the other team.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "builder")
+	r.gadgets["teleporter"] = 2
+	check(m._place_teleporter(r, ARENA + Vector3i(2, 0, 0)) == "" and m._place_teleporter(r, ARENA + Vector3i(-2, 0, 0)) == "", "a pair of printers")
+	var id := r.id
+	m.remove_rat(r)
+	check(not m.tele_in.has(id) and not m.tele_out.has(id) and m.tele_in.size() == 1 and m.tele_out.size() == 1, "the pair is nobody's, and still a pair")
+	check(m.tele_out.get(int(m.tele_owner[ARENA + Vector3i(2, 0, 0)])) == ARENA + Vector3i(-2, 0, 0), "in still leads to out")
+	var s := arena_rat(m, 0, "builder")
+	s.gadgets["teleporter"] = 2
+	check(m._place_teleporter(s, ARENA + Vector3i(0, 0, 2)) == "" and m._place_teleporter(s, ARENA + Vector3i(0, 0, -2)) == "", "the next rat builds its own")
+	AdminTools.switch_team(m, s)
+	check(not m.tele_in.has(s.id), "moved to Red: Blue's printers aren't its set any more")
+	end(m)
+
+
+func test_crystal_is_not_chiselled_on() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "maestro")
+	r.gadgets["chisel"] = 1
+	var bad: Array = ClassDefs.MAT_BLOCK.keys().filter(func(mat: String) -> bool: return not Blocks.CHISELABLE.has(ClassDefs.MAT_BLOCK[mat]))
+	for mat: String in bad:
+		r.chisel_cd = 0.0
+		var why := m.try_chisel_add(r, ARENA + Vector3i(2, 0, 0), Vector3i.ZERO, mat)
+		check(why.ends_with("comes in whole blocks only"), "%s: %s" % [mat, why])
+	check(not bad.is_empty(), "there is such a material")
+	end(m)
+
+
+func test_leaving_while_loading_frees_the_warm_up() -> void:
+	## Leaving mid-load frees the shader warm-up's models that never got drawn.
+	var gs := GameSession.new()
+	var n := Node3D.new()
+	gs._warm_left = [n]
+	gs._free_warm_left()
+	check(not is_instance_valid(n) and gs._warm_left.is_empty(), "nothing left behind")
+	gs.free()
+
+
+func test_results_pictures_are_let_go() -> void:
+	## The results screen's hatted rats (4 MB each) go when the next match
+	## starts; the menus' plain ones stay.
+	RatSprite.clear_caches()
+	var hat := String(Hats.LIST[1])
+	RatSprite._frame("digger", 0, "idle", 0, "front", hat, "")
+	RatSprite._frame("digger", 0, "idle", 0, "side")
+	RatSprite.drop_pictures()
+	check(RatSprite._sheets.size() == 1 and RatSprite._cache.size() == 1, "one sheet and one frame left (%s)" % [RatSprite._sheets.keys()])
+	RatSprite.clear_caches()
+
+
+func test_hits_text_is_true() -> void:
+	## A decoy reads the same number of hits as the cheese it copies, whatever
+	## the rules; a joined player isn't told a number their game can't know.
+	var m := new_match({"rulez": {"block_toughness": 200}})
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	var c := ARENA + Vector3i(2, 0, 0)
+	m.world.set_block(c, Blocks.DECOY_RED)
+	var got := hud_for(m, r)
+	got[1].aim = {"cell": c, "normal": Vector3i.UP, "id": Blocks.DECOY_RED}
+	got[0]._process(DT)
+	check(("/ %d hits" % m.hits_for(r, c, Blocks.CHEESE)) in got[0]._target.text and m.hits_for(r, c, Blocks.CHEESE) != int(Blocks.HITS[Blocks.CHEESE]), "decoy: %s" % got[0]._target.text)
+	got[0].free()
+	got[1].free()
+	var g := ARENA + Vector3i(4, 0, 0)
+	m.world.set_block(g, Blocks.SPRING)
+	m.gizmo_team[g] = 1
+	var j := joined_game(m, r)
+	var rep: Match = j[0]
+	var me := rep.rat_by_id(r.id)
+	got = hud_for(rep, me)
+	got[1].aim = {"cell": g, "normal": Vector3i.UP, "id": Blocks.SPRING}
+	got[0]._process(DT)
+	check("Spring" in got[0]._target.text and not "hits" in got[0]._target.text, "Red's spring, joined: %s" % got[0]._target.text)
+	got[1].aim = {"cell": ARENA + Vector3i(0, -1, 0), "normal": Vector3i.UP, "id": Blocks.STONE}
+	got[0]._process(DT)
+	check("hits" in got[0]._target.text, "stone, joined: %s" % got[0]._target.text)
+	got[0].free()
+	got[1].free()
+	end(rep)
+	end(m)
+
+
+func test_no_early_night_in_the_setup_phase() -> void:
+	var m := new_match({"mode": "menagerie"})
+	var r := m.spawn_rat(0, "digger", false)
+	m.menagerie.night = false
+	m.setup_phase.active = true
+	check(m.menagerie.vote_ready(r) != "" and m.menagerie.ready_votes.is_empty(), "the night waits for the wall to go down")
+	m.setup_phase.active = false
+	check(m.menagerie.vote_ready(r) == "", "then T works")
+	end(m)

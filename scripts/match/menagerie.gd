@@ -883,7 +883,7 @@ func vote_ready(rat: Rat) -> String:
 	## bots always agree) is ready, dusk falls straight away.
 	if m.replica:
 		return m.remote.act("mm_ready", [])
-	if not on or night or m.over:
+	if not on or night or m.over or m.setup_phase.active:
 		return "You can only call the night in early during the day"
 	if ready_votes.has(rat.id):
 		ready_votes.erase(rat.id)

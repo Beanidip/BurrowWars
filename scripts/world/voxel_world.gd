@@ -163,6 +163,16 @@ func get_cell(c: Vector3i) -> int:
 	return get_block(c.x, c.y, c.z)
 
 
+func row_has(from: Vector3i, length: int, id: int) -> bool:
+	## Is block `id` anywhere in the row of `length` cells going +x from `from`?
+	if from.y < 0 or from.y >= SY or from.z < 0 or from.z >= SZ:
+		return false
+	var x0 := maxi(from.x, 0)
+	var x1 := mini(from.x + length, SX)
+	var row := (from.y * SZ + from.z) * SX
+	return x1 > x0 and data.slice(row + x0, row + x1).has(id)
+
+
 func block_at(p: Vector3) -> int:
 	return get_block(floori(p.x), floori(p.y), floori(p.z))
 

@@ -72,6 +72,8 @@ func _ready() -> void:
 
 func _banners() -> void:
 	## A banner on the outer face of each corner pillar of both bases.
+	if m != null and m.free_mode and not m.has_bases():
+		return   # (the flat build plot)
 	for team in 2:
 		var z := MapGenerator.base_zone(team)
 		var x0 := int(z.position.x)

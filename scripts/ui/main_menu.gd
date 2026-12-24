@@ -1476,13 +1476,15 @@ func _open_replay(path: String) -> void:
 	var log := MatchRecorder.fake_log(10.0) if path == "" else MatchRecorder.load_file(path)
 	if log == null:
 		return
+	if _replay_note != null and is_instance_valid(_replay_note):
+		_replay_note.text = ""
 	var start := MatchRecorder.start_map(log)
 	if start.is_empty():
 		return
 	if ReplayLog.map_hash(start) != String(log.meta.get("map_hash", "")):
 		if String((log.meta.get("settings", {}) as Dictionary).get("map_file", "")) != "":
 			if _replay_note != null and is_instance_valid(_replay_note):
-				_replay_note.text = "That match was on a saved map that isn't here any more."
+				_replay_note.text = "That match's saved map has changed, or isn't on this computer."
 			return
 		Log.warn("replay: the map rebuilt from seed %d differs from the recorded one (another version?)" % int(log.meta.get("seed", 0)))
 	var s := ReplayScreen.open(self, log, start)

@@ -43,6 +43,9 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] your rat on screen: a shadow left in mid-air; the Wrench stayed in hand under the gloves; no ghost under water; the camera jolted at shake 0%; belts sounded like the floor below
   - [x] menus and rounds: a joined player's mouse was dead at every new round; setup forgot the seed, port and lobby tick; magenta rats in the menu; sped-up title song; replays on the wrong map
   - [x] rules: Fragile World skipped traps; low Starting Scrap ignored in the Menagerie; a long Setup Phase ate its first day; Cheese Rush in Capture; a loose wheel went to whoever joined first
+  - [x] a 12-minute join and leave soak: no leak in the server; players' memory grew with every hatted rat on the results screen; confetti edge-on errored; leaving while loading leaked the warm-up
+  - [x] speed: clotheslines, gizmo paths, bots' scrap search
+  - [x] building: the flat plot protected bases it doesn't have; a new player inherited a leaver's printers; paths missing for Elbows, Pinwheels, Long Hands
 - [ ] Final full gate
 
 ## Gates
@@ -62,6 +65,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | c37121b | fast | pass, 218 s |
 | fe7c807 | fast | pass, 218 s |
 | 07eee94 | fast | pass |
+| b0cadb8 | fast | pass, 327 s |
 | 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
 
 ## Numbers
@@ -73,6 +77,10 @@ Headless, software machine shared with a test run: compare columns only. Average
 | On-screen display, 16-bot race | 0.60 ms | 0.32 ms |
 | All rats moving, 16-bot race | 0.50 ms | 0.41 ms |
 | 60 machines moving, Menagerie night | 1.18 ms | 0.90 ms |
+| 12 clotheslines in sight | 2.3 ms | 0.3 ms |
+| 60 gizmo paths filling in | 8.4 ms | 2.5 ms |
+| 60 gizmo paths, standing still | 0.7 ms | 0.01 ms |
+| A bot looking round for scrap | 0.6 ms | 0.05 ms |
 | 20 TNT at once | not changed | 29 ms in total |
 
 ## Surprise ideas

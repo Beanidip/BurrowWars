@@ -455,6 +455,7 @@ func _load_teleporters(list: Variant) -> void:
 		if not (e is Dictionary) or not (e.get("owner") is int):
 			continue
 		var owner := int(e["owner"])
+		_pad_ghost = mini(_pad_ghost, owner)
 		var a: Variant = e.get("in")
 		var b: Variant = e.get("out")
 		if a is Vector3i and VoxelWorld.in_bounds(a) and Blocks.is_tele_in(world.get_cell(a)) and not tele_owner.has(a):
@@ -627,6 +628,7 @@ func remove_rat(rat: Rat) -> void:
 	capture.drop(rat)   # (Capture the Cheese: a carried wheel falls too)
 	if rat.carried > 0:
 		drop_carried(rat, rat.carried, 0.0)
+	disown_pads(rat)
 	for i in range(bots.size() - 1, -1, -1):
 		if bots[i].rat == rat:
 			bots.remove_at(i)
@@ -2004,6 +2006,16 @@ func _give_gadget(rat: Rat, gadget: String, n: int) -> void:
 
 # ---------------------------------------------------------------- placing
 
+func base_guarded(cell: Vector3i, margin := 0.5) -> bool:
+	## MapGenerator.in_any_base, where there are bases: the flat build plot has
+	## none.
+	return MapGenerator.in_any_base(cell, margin) and not (free_mode and not has_bases())
+
+
+func has_bases() -> bool:
+	return world.get_cell(Vector3i(MapGenerator.BASE_MIN, MapGenerator.GROUND - 1, MapGenerator.BASE_MIN)) == Blocks.BASE_BLUE
+
+
 func can_place_at(rat: Rat, cell: Vector3i, block: int, reach := -1.0, replace := false) -> String:
 	## Returns "" when legal, otherwise a short human-readable reason.
 	## `replace` is for gadgets laid INTO an existing floor block.
@@ -2019,7 +2031,7 @@ func can_place_at(rat: Rat, cell: Vector3i, block: int, reach := -1.0, replace :
 	# (the ring of cells round a base is protected too, so nobody walls one
 	# shut; a belt, Elbow or Pinwheel lies flat and walls nothing, so it may
 	# go right up to the edge and hand its cheese straight in)
-	if MapGenerator.in_any_base(cell, 0.0 if Blocks.is_strip(block) else 0.5):
+	if base_guarded(cell, 0.0 if Blocks.is_strip(block) else 0.5):
 		return "Bases are protected"
 	if replace:
 		return ""
@@ -2098,7 +2110,7 @@ func try_paint_block(rat: Rat, cell: Vector3i, color: int) -> String:
 	var id := world.get_cell(cell)
 	if not paintable(cell):
 		return "Only dirt, painted blocks and glow crystals take paint" if not world.has_micro(cell) else "Carved blocks keep their own colours - use the chisel to add paint"
-	if MapGenerator.in_any_base(cell, 0.5):
+	if base_guarded(cell, 0.5):
 		return "Bases are protected"
 	if world.layered_gate(cell) >= 0:
 		return "That is inside a gate"
@@ -2295,7 +2307,8 @@ func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, di
 				rat.play_action("build", 0.3)
 			elif not aim.is_empty() and rat.equipped != "wrench" and rat.equipped != "pumpgun":
 				var way := dir if dir != Vector3.ZERO else Vector3(-sin(rat.yaw), 0, -cos(rat.yaw))
-				if can_place_at(rat, Vector3i(aim["cell"]) + Vector3i(aim["normal"]), ClassDefs.gadget_block(rat.equipped, rat.team, way)) == "":
+				var at := world.get_cell(Vector3i(aim["cell"]))
+				if rat.equipped == "tape" or (Blocks.is_gate(at) and Blocks.gate_team(at) == rat.team) or can_place_at(rat, Vector3i(aim["cell"]) + Vector3i(aim["normal"]), ClassDefs.gadget_block(rat.equipped, rat.team, way)) == "":
 					rat.play_action("build", 0.3)
 		return remote.act("try_use_equipped", [wire_aim(aim), look, gentle, dir])
 	var why := _use_equipped(rat, aim, look, gentle, dir)
@@ -2629,6 +2642,23 @@ func _route_alert(rat: Rat, cell: Vector3i, g: String) -> void:
 		return
 
 
+var _pad_ghost := -20000   # owner numbers no rat has (the map's own printers: MapGizmos.OWNER_BASE)
+
+
+func disown_pads(r: Rat) -> void:
+	## Whoever takes this rat's number (or this rat, on its new team) starts
+	## with no printers out. The ones standing go on working for their team.
+	if not tele_in.has(r.id) and not tele_out.has(r.id):
+		return
+	_pad_ghost -= 1
+	for side: Dictionary in [tele_in, tele_out]:
+		if side.has(r.id):
+			var c: Vector3i = side[r.id]
+			side.erase(r.id)
+			side[_pad_ghost] = c
+			tele_owner[c] = _pad_ghost
+
+
 func _place_teleporter(rat: Rat, cell: Vector3i, reach := -1.0) -> String:
 	## Your first pad is the entrance, the second the exit. One set per rat.
 	if not unlimited() and int(rat.gadgets.get("teleporter", 0)) <= 0:
@@ -2890,7 +2920,9 @@ func try_chisel_add(rat: Rat, cell: Vector3i, mv: Vector3i, mat: String, color :
 			return "Pick a material (1-5) first"
 		else:
 			block = ClassDefs.MAT_BLOCK[mat]
-		if MapGenerator.in_any_base(cell, 0.5):
+			if not Blocks.CHISELABLE.has(block):
+				return "%s comes in whole blocks only" % Blocks.block_name(block)
+		if base_guarded(cell, 0.5):
 			return "Bases are protected"
 	elif not Blocks.CHISELABLE.has(id):
 		return "Can't add to %s" % Blocks.block_name(id)
@@ -2951,7 +2983,7 @@ func paste_check(rat: Rat, bp: Blueprint, origin: Vector3i) -> String:
 			return "Blueprint would leave the map"
 		if world.get_cell(c) != Blocks.AIR:
 			return "Something is in the way"
-		if MapGenerator.in_any_base(c, 0.5):
+		if base_guarded(c, 0.5):
 			return "Bases are protected"
 		for r in rats:
 			if r.overlaps_cell(c):

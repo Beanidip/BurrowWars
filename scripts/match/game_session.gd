@@ -64,6 +64,9 @@ func _warm_shaders() -> void:
 		loading.held = false
 
 
+var _warm_left: Array[Node3D] = []   # the warm-up's models, some not in the tree yet
+
+
 func _warm_steps() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame   # (the camera has found the player by now)
@@ -100,6 +103,7 @@ func _warm_steps() -> void:
 	var steps: Array = []
 	for k in models.size():
 		steps.append(models[k])
+	_warm_left = models
 	if _mview != null:
 		steps.append("menagerie effects")
 	if _view != null:
@@ -128,6 +132,7 @@ func _warm_steps() -> void:
 	for k in steps.size():   # (anything not added because the warm-up was cut short)
 		if steps[k] is Node3D and is_instance_valid(steps[k]) and steps[k].get_parent() == null:
 			steps[k].free()
+	_warm_left = []
 	_warm_ms = Time.get_ticks_msec() - t_all
 	_warming = false
 	_warm_frame = Engine.get_process_frames()
@@ -348,6 +353,7 @@ func _ready() -> void:
 	if magenta != RatSprite.colony_magenta:   # (team colours are baked into cached sheets)
 		RatSprite.colony_magenta = magenta
 		RatSprite.clear_caches()
+	RatSprite.drop_pictures()
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	# a painted paper sky, warm ambient light, and a soft haze into the distance
@@ -797,8 +803,16 @@ func _keep_record() -> void:
 		m.record_note = "Your best delivery ever: it's pinned to the title screen."
 
 
+func _free_warm_left() -> void:
+	for n in _warm_left:   # (left in the middle of the loading)
+		if is_instance_valid(n) and n.get_parent() == null:
+			n.free()
+	_warm_left = []
+
+
 func _exit_tree() -> void:
 	_keep_record()
+	_free_warm_left()
 	if current != self:
 		return   # (the next round is up already: its mouse, pause and speed are its own)
 	current = null

@@ -66,6 +66,18 @@ static func clear_caches() -> void:
 	_keyed.clear()
 	Hats.clear_cache()
 
+
+static func drop_pictures() -> void:
+	## The last results screen's pictures: 4 MB for every hat, stock, class and
+	## team shown. The plain sheets stay (the menus' icons use them).
+	for key: String in _sheets.keys():
+		if key.split(":")[-2] != "":   # ("path:team:hat:stock", and the path has a colon)
+			_sheets.erase(key)
+	for key: String in _cache.keys():
+		if key.split(":")[5] != "":
+			_cache.erase(key)
+
+
 var rat: Rat
 var celebrate := false
 var tag_shown := true            # the session hides enemy names you cannot see

@@ -224,7 +224,7 @@ static func _prop(m: Match, rat: Rat, id: String, cell: Vector3i, look: Vector3)
 		var c := origin + off
 		if not VoxelWorld.in_bounds(c) or c.y < 1:
 			return "No room there: it would stick out of the map"
-		if MapGenerator.in_any_base(c, 0.5):
+		if m.base_guarded(c, 0.5):
 			return "Bases are protected"
 		for r in m.rats:
 			if r.overlaps_cell(c):

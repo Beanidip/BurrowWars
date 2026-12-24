@@ -1745,6 +1745,8 @@ func _process_body(_delta: float) -> void:
 			extra = "  -  dig it to pack it up"   # (the pill says Pilot)
 		elif (id == Blocks.SENTRY_SCRAP or id == Blocks.SENTRY_GLUE) and m.menagerie.on:
 			extra = sentry_text(ctl.aim["cell"])
+		elif m.replica and Blocks.tapeable(id) and not Blocks.is_teleporter(id) and not m.gizmo_team.has(ctl.aim["cell"]):
+			extra = ""   # (a joined player's game isn't told whose it is, so not how many hits it takes)
 		elif hits == 0:
 			extra = "  -  indestructible"
 		elif not m.free_mode:
@@ -1765,7 +1767,7 @@ func _process_body(_delta: float) -> void:
 				extra = "  -  dig it to take it back"
 			else:
 				shown = Blocks.block_name(Blocks.CHEESE)      # the other team sees Golden Cheese
-				extra = "  -  %d / %d hits" % [0, int(Blocks.HITS[Blocks.CHEESE])] if not m.free_mode else ""
+				extra = "  -  %d / %d hits" % [0, m.hits_for(rat, ctl.aim["cell"], Blocks.CHEESE)] if not m.free_mode else ""
 		tt = shown + extra
 	if rat.in_barrel >= 0:
 		tt = "In the cannon's barrel - waiting to be fired  (%s / %s climbs out)" % [Inputs.key_name("interact"), Inputs.key_name("jump")]

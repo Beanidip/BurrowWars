@@ -202,6 +202,7 @@ static func switch_team(m: Match, r: Rat) -> String:
 	m.capture.drop(r)   # (Capture the Cheese: a carried wheel falls too)
 	if r.carried > 0:
 		m.drop_carried(r, r.carried, 0.0)
+	m.disown_pads(r)
 	r.team = 1 - r.team
 	m.respawn(r)
 	r.net_dirty = true

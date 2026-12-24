@@ -24,6 +24,8 @@ const MAX_PATHS := 64
 const PER_FRAME := 1         # (about 1-2 ms each: the 64 nearest fill in within a second)
 const PICK_EVERY := 0.5       # s between choosing which gizmos are near enough
 const CANNON_EVERY := 0.5
+const BUILD_EVERY := 0.15     # s between redraws while the paths near you are still being worked out
+const NEAR := 8.0             # blocks from the preview's way within which a changed block has it worked out again (a hand reaches this far)
 const RESCAN_EVERY := 10.0    # s between full re-reads of the world (a safety net: block_changed keeps it current)
 const WIDE := 0.3             # stroke width while placing
 const THIN := 0.2             # stroke width for placed gizmos
@@ -32,7 +34,6 @@ const GAP := 0.3
 const STRONG := 0.95
 const SOFT := 0.65
 const CHEESE_COL := Color(1.0, 0.8, 0.22)
-const MOVER_IDS := [Blocks.SPRING, Blocks.WALL_SPRING]
 
 static var preview: Dictionary = {}   # {"cell": Vector3i, "block": int}; {} for none
 ## A moving gizmo is in hand (PlayerController sets it every frame): the
@@ -64,13 +65,17 @@ var _mesh_dirty := false
 var _pick_t := 0.0
 var _cannon_t := 0.0
 var _scan_t := 0.0
+var _scan_left: Array = []     # block ids still to look for (see _rescan_a_bit), and what's been found
+var _scan_found: Dictionary = {}
+var _build_t := 0.0
 var _live_key := ""
 var _was_on := false
 var _linger := 0.0             # s the placed paths stay after a moving gizmo leaves your hand
 var _live_res: Dictionary = {} # the hover preview's own path (redrawn with its chain)
 var _chain_t := -1.0           # s until the hover preview's chain is worked out (-1: done / none)
 var chain_runs := 0            # chains worked out so far (tests)
-var _edits := 0                # blocks changed so far (any change re-works the preview)
+var _edits := 0                # blocks changed so far in or beside the preview's way (it's worked out again)
+var _near := AABB()            # round everything the preview passes
 var _cannons: Array = []       # [path dict, ...] for the cannons in range
 var _cannon_cache: Dictionary = {}   # machine uid -> [its aim and the world's edit count, its path]
 var _teles: Array = []
@@ -212,9 +217,7 @@ func _process(dt: float) -> void:
 			_placed.mesh = null
 	if not is_on:
 		return
-	_scan_t += dt
-	if _scan_t >= RESCAN_EVERY:
-		rescan()
+	_rescan_a_bit(dt)
 	_pick_t -= dt
 	if _pick_t <= 0.0:
 		_pick_t = PICK_EVERY
@@ -231,8 +234,10 @@ func _process(dt: float) -> void:
 			continue
 		_work_out(c)
 		done += 1
-	if _mesh_dirty:
+	_build_t -= dt
+	if _mesh_dirty and (done == 0 or _build_t <= 0.0):   # (still filling in: drawn every BUILD_EVERY s, not for each one)
 		_mesh_dirty = false
+		_build_t = BUILD_EVERY
 		_placed.mesh = _build_placed()
 
 
@@ -241,30 +246,50 @@ func _process(dt: float) -> void:
 func rescan() -> void:
 	## Every mover block in the world (the paths turned on; a world that arrived whole).
 	_scan_t = 0.0
+	_scan_left.clear()
 	cells.clear()
+	for id: int in _mover_ids():
+		_find_all(id, cells)
+	_keep_real_paths()
+	_pick()
+
+
+static func _mover_ids() -> Array:
+	return range(1, Blocks.COLOR.size()).filter(GizmoArcs.is_mover)
+
+
+func _rescan_a_bit(dt: float) -> void:
+	## The same every RESCAN_EVERY s, one kind of block a frame (all at once
+	## stalls the frame). Started over if a gizmo goes up or down meanwhile.
+	_scan_t += dt
+	if _scan_t < RESCAN_EVERY:
+		return
+	if _scan_left.is_empty():
+		_scan_left = _mover_ids()
+		_scan_found = {}
+	_find_all(int(_scan_left.pop_back()), _scan_found)
+	if _scan_left.is_empty():
+		_scan_t = 0.0
+		cells = _scan_found
+		_keep_real_paths()
+
+
+func _find_all(id: int, into: Dictionary) -> void:
 	var data := m.world.data
-	var ids: Array = MOVER_IDS.duplicate()
-	for id in range(Blocks.ASPRING_XP, Blocks.ASPRING_ZN + 1):
-		ids.append(id)
-	for id in range(Blocks.CONV_XP, Blocks.CONV_ZN + 1):
-		ids.append(id)
-	for id in range(Blocks.FAN_XP, Blocks.HAND_ZN + 1):
-		ids.append(id)
-	for id in range(Blocks.CLIP_XP, Blocks.CLIP_ZN + 1):
-		ids.append(id)
-	for id: int in ids:
-		var i := data.find(id)
-		while i >= 0:
-			var x := i % VoxelWorld.SX
-			var rest := i / VoxelWorld.SX
-			var c := Vector3i(x, rest / VoxelWorld.SZ, rest % VoxelWorld.SZ)
-			if not Blocks.is_conveyor(id) or _belt_head(c):
-				cells[c] = true
-			i = data.find(id, i + 1)
+	var i := data.find(id)
+	while i >= 0:
+		var x := i % VoxelWorld.SX
+		var rest := i / VoxelWorld.SX
+		var c := Vector3i(x, rest / VoxelWorld.SZ, rest % VoxelWorld.SZ)
+		if not Blocks.is_conveyor(id) or _belt_head(c):
+			into[c] = true
+		i = data.find(id, i + 1)
+
+
+func _keep_real_paths() -> void:
 	for c: Vector3i in paths.keys():
 		if not cells.has(c):
 			paths.erase(c)
-	_pick()
 
 
 func _belt_head(c: Vector3i) -> bool:
@@ -277,11 +302,18 @@ func _belt_head(c: Vector3i) -> bool:
 
 
 func _on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
-	_edits += 1   # (the preview is worked out again: a block it passes may have changed)
+	var p := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
+	if _near.has_point(p):
+		_edits += 1
+	for uid: int in _cannon_cache:
+		if (_cannon_cache[uid][2] as AABB).has_point(p):
+			_cannon_cache[uid][0] = ""
 	if not showing():
 		return
 	var was := GizmoArcs.is_mover(old_id)
 	var now := GizmoArcs.is_mover(new_id)
+	if was or now:
+		_scan_left.clear()
 	if was and not now:
 		cells.erase(cell)
 		paths.erase(cell)
@@ -303,7 +335,6 @@ func _on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 				_dirty[n] = true
 		_mesh_dirty = true
 	# any path that runs through or beside this block may run differently now
-	var p := Vector3(cell) + Vector3(0.5, 0.5, 0.5)
 	for c: Vector3i in paths:
 		if (paths[c]["box"] as AABB).grow(1.5).has_point(p):
 			_dirty[c] = true
@@ -332,13 +363,16 @@ func _work_out(c: Vector3i) -> void:
 	if res.is_empty():
 		paths.erase(c)
 	else:
-		var box := AABB(Vector3(c), Vector3.ONE)
-		for line: PackedVector3Array in res["lines"]:
-			for q: Vector3 in line:
-				box = box.expand(q)
-		res["box"] = box
+		res["box"] = box_of(AABB(Vector3(c), Vector3.ONE), res["lines"])
 		paths[c] = res
 	_mesh_dirty = true
+
+
+static func box_of(box: AABB, lines: Array) -> AABB:
+	for line: PackedVector3Array in lines:
+		for q: Vector3 in line:
+			box = box.expand(q)
+	return box
 
 
 func _refresh_cannons_and_printers() -> void:
@@ -351,21 +385,25 @@ func _refresh_cannons_and_printers() -> void:
 	for mc: SiegeSystem.Machine in m.siege.machines.values():
 		if mc.kind != Blocks.CANNON or Vector3(mc.cell).distance_to(eye) > RANGE:
 			continue
-		var key := "%.2f:%.2f:%d" % [mc.yaw, mc.pitch, _edits]
+		var key := "%.2f:%.2f" % [mc.yaw, mc.pitch]
 		var had: Array = _cannon_cache.get(mc.uid, [])
 		if not had.is_empty() and (had[0] == key or worked):
 			keep[mc.uid] = had
 			continue
 		if had.is_empty() and worked:
 			continue
-		keep[mc.uid] = [key, GizmoArcs.cannon_path(m, mc, _team())]
+		var path := GizmoArcs.cannon_path(m, mc, _team())
+		keep[mc.uid] = [key, path, box_of(AABB(Vector3(mc.cell), Vector3.ONE), path.get("lines", [])).grow(2.0)]
 		worked = true
 	_cannon_cache = keep
-	_cannons.clear()
+	var cannons: Array = []
 	for uid: int in keep:
-		_cannons.append(keep[uid][1])
-	_teles = GizmoArcs.tele_paths(m, _team())
-	_mesh_dirty = true
+		cannons.append(keep[uid][1])
+	var teles := GizmoArcs.tele_paths(m, _team())
+	if worked or cannons.size() != _cannons.size() or teles != _teles:
+		_mesh_dirty = true
+	_cannons = cannons
+	_teles = teles
 
 
 # ---------------------------------------------------------------- the preview
@@ -398,6 +436,7 @@ func _draw_preview() -> void:
 	var res := GizmoArcs.preview(m, Vector3i(preview["cell"]), int(preview["block"]), _team())
 	_live_key = key
 	_live_res = res
+	_near = box_of(AABB(Vector3(preview["cell"]), Vector3.ONE), res.get("lines", [])).grow(NEAR)
 	chain_home = -1
 	_chain_t = CHAIN_WAIT   # (the whole contraption once the aim rests: a long chain costs a few ms)
 	_live.mesh = _live_mesh({})
@@ -422,6 +461,7 @@ func _chain_live() -> void:
 	var chain := GizmoArcs.chain(m, Vector3i(preview["cell"]), int(preview["block"]), _team())
 	chain_runs += 1
 	chain_home = int(chain["home"])
+	_near = _near.merge(box_of(AABB(Vector3(preview["cell"]), Vector3.ONE), [chain["first"]] + Array(chain["lines"])).grow(NEAR))
 	_live.mesh = _live_mesh(chain)
 
 
@@ -485,6 +525,7 @@ func _draw_pinned() -> void:
 	var chain := GizmoArcs.chain(m, cell, block, team)
 	chain_runs += 1
 	chain_home = int(chain["home"])
+	_near = box_of(box_of(AABB(Vector3(cell), Vector3.ONE), res.get("lines", [])), [out, inc] + Array(chain["lines"])).grow(NEAR)
 	_pin_lines.mesh = _build_pin(res, out, inc, chain)
 	_pin_lines.visible = _pin_lines.mesh != null
 	_pin_gizmo.mesh = ghost_mesh(block)
@@ -790,15 +831,46 @@ func _stamp(st: SurfaceTool, at: Vector3) -> void:
 # ---------------------------------------------------------------- the mesh
 
 func _build_placed() -> ArrayMesh:
-	var st := _begin()
+	var all: Array = []
 	for c: Vector3i in shown:
 		if paths.has(c):
-			_add_path(st, paths[c], THIN, SOFT)
-	for res: Dictionary in _cannons:
-		_add_path(st, res, THIN, SOFT)
-	for pair: Array in _teles:
-		_dashed(st, pair[0], pair[1], THIN, SOFT)
-	return _end(st)
+			all.append(paths[c])
+	all.append_array(_cannons)
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	for res: Dictionary in all:
+		if not res.has("ink"):   # (each path's strokes are drawn once, and kept with it)
+			var st := _begin()
+			_add_path(st, res, THIN, SOFT)
+			res["ink"] = st.commit_to_arrays()
+		_append(res["ink"], verts, cols, uvs, uv2s)
+	if not _teles.is_empty():
+		var st := _begin()
+		for pair: Array in _teles:
+			_dashed(st, pair[0], pair[1], THIN, SOFT)
+		_append(st.commit_to_arrays(), verts, cols, uvs, uv2s)
+	if verts.is_empty():
+		return null   # (nothing to draw)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_TEX_UV2] = uv2s
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
+
+static func _append(ink: Array, verts: PackedVector3Array, cols: PackedColorArray, uvs: PackedVector2Array, uv2s: PackedVector2Array) -> void:
+	if not ink[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+		return   # (a path with no strokes)
+	verts.append_array(ink[Mesh.ARRAY_VERTEX])
+	cols.append_array(ink[Mesh.ARRAY_COLOR])
+	uvs.append_array(ink[Mesh.ARRAY_TEX_UV])
+	uv2s.append_array(ink[Mesh.ARRAY_TEX_UV2])
 
 
 func _begin() -> SurfaceTool:

@@ -246,7 +246,7 @@ func _draw_confetti() -> void:
 		var r := float(c[2])
 		var p: Vector2 = c[0]
 		var w := Vector2(cos(r), sin(r)) * 7.0
-		var h := Vector2(-sin(r), cos(r)) * 3.5 * absf(cos(r * 1.7))
+		var h := Vector2(-sin(r), cos(r)) * 3.5 * maxf(absf(cos(r * 1.7)), 0.05)   # (edge on, still a sliver: no width at all is an error)
 		var pts := PackedVector2Array([p - w - h, p + w - h, p + w + h, p - w + h])
 		_fx.draw_colored_polygon(pts, col)
 

@@ -73,6 +73,13 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - **Capture the Cheese:** a loose wheel goes to the nearest rat, not the first to join.
 - A replay of a map you no longer have says so.
 - Esc while a match loads no longer freezes it.
+- **Free Build:** nothing is protected on the flat build plot, and no banners hang in the air.
+- The next player to join doesn't inherit a leaver's printers.
+- Gizmo paths stay on for Elbows, Pinwheels and Long Sticky Hands.
+- A Cheese Decoy shows the same hits as real cheese under every rule.
+- Memory from the last results screen is freed when the next match starts.
+- **Faster:** clotheslines draw 8x quicker, gizmo paths 3x. No more hitch every 10 seconds with
+  paths on. Bots look for scrap 13x quicker.
 - A falling rat's shadow doesn't hang in the air. Gloves on puts the Wrench away. Gizmos show their
   ghost under water. Paws on a belt, highway or trap sound like it.
 - Camera shake at 0% and Reduced motion stop every jolt.

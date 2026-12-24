@@ -2411,7 +2411,7 @@ func _check_pin() -> void:
 
 func _pin_text() -> String:
 	var far := rat.eye().distance_to(Vector3(Vector3i(pin["cell"])) + Vector3(0.5, 0.5, 0.5)) > Config.GHOST_PIN_REACH
-	var based := MapGenerator.in_any_base(Vector3i(pin["cell"]), 0.0 if Blocks.is_strip(int(pin["block"])) else 0.5)
+	var based := m.base_guarded(Vector3i(pin["cell"]), 0.0 if Blocks.is_strip(int(pin["block"])) else 0.5)
 	var s := "%s %s   %s Move / unpin" % [_k("place"), "Too far: walk closer" if far else ("Bases are protected" if based else "Confirm & place ghost"), _k("dig")]
 	if pin_turnable():
 		s += "   %s Rotate" % _k("tool_config")
@@ -2470,7 +2470,7 @@ static func _ghost_mesh(bp: Blueprint) -> ArrayMesh:
 		for my in Blocks.MICRO:
 			for mz in Blocks.MICRO:
 				for mx in Blocks.MICRO:
-					if mask[mx + Blocks.MICRO * (mz + Blocks.MICRO * my)] == 1:
+					if mask[mx + Blocks.MICRO * (mz + Blocks.MICRO * my)] != 0:
 						var mn := o + Vector3(mx, my, mz) * s
 						ChunkMesher._box(v, c, mn, mn + Vector3.ONE * s, Color.WHITE)
 	var mesh := ArrayMesh.new()
