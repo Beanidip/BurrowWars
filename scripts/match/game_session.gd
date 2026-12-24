@@ -800,7 +800,18 @@ func _keep_record() -> void:
 	if not m.over or m.lobby or m.free_mode or bool(settings.get("tutorial", false)) or d.is_empty():
 		return
 	if String(d["who"]) == player.display_name and int(d["team"]) == player.team and Career.keep_best_run(d):
-		m.record_note = "Your best delivery ever: it's pinned to the title screen." if bool(Config.get_value("title_record")) else "Your best delivery ever!"
+		m.record_note = "Your best delivery ever: it's pinned to the title screen."
+
+
+func _exit_tree() -> void:
+	_keep_record()
+	get_tree().paused = false
+	_free_warm_left()
+	if current != self:
+		return   # (the next round is up already: its mouse and speed are its own)
+	current = null
+	Engine.time_scale = 1.0   # (the admin panel's slow motion ends with the match)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _free_warm_left() -> void:
@@ -808,14 +819,3 @@ func _free_warm_left() -> void:
 		if is_instance_valid(n) and n.get_parent() == null:
 			n.free()
 	_warm_left = []
-
-
-func _exit_tree() -> void:
-	_keep_record()
-	_free_warm_left()
-	if current != self:
-		return   # (the next round is up already: its mouse, pause and speed are its own)
-	current = null
-	get_tree().paused = false
-	Engine.time_scale = 1.0   # (the admin panel's slow motion ends with the match)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
