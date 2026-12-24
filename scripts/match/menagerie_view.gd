@@ -1261,7 +1261,8 @@ var _tracer_t := {}   # muzzle cell -> when it last drew a streak
 func _tracer(a: Vector3, b: Vector3, c: Color) -> void:
 	# (a quick gun draws one streak at most every HIT_SQUASH_GAP s, so it never strobes)
 	var from := Vector3i(a.floor())
-	if _t - float(_tracer_t.get(from, -99.0)) < HIT_SQUASH_GAP:
+	var last := float(_tracer_t.get(from, -99.0))
+	if _t != last and _t - last < HIT_SQUASH_GAP:   # (one volley at several targets: all of it)
 		return
 	if _tracer_t.size() > 64:
 		_tracer_t.clear()

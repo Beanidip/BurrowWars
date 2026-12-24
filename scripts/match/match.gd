@@ -285,6 +285,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		world.block_changed.connect(siege.on_block_changed)
 		world.block_changed.connect(zip.on_block_changed)
 		world.block_changed.connect(menagerie.on_block_changed)
+	else:
+		world.block_changed.connect(menagerie.on_remote_block)
 	var need := cheese_needed(settings)
 	var map_file := String(settings.get("map_file", ""))
 	var arena_gizmos: Array = []   # (a themed arena's own gizmos, made live after index_world())
@@ -2029,6 +2031,8 @@ func can_place_at(rat: Rat, cell: Vector3i, block: int, reach := -1.0, replace :
 
 func try_place_mat(rat: Rat, cell: Vector3i, mat: String) -> String:
 	if remote != null:
+		if ClassDefs.MAT_BLOCK.has(mat) and (unlimited() or int(rat.mats.get(mat, 0)) > 0) and can_place_at(rat, cell, ClassDefs.MAT_BLOCK[mat]) == "":
+			rat.play_action("build", 0.3)   # (your own paws move at once)
 		return remote.act("try_place_mat", [cell, mat])
 	if not ClassDefs.MAT_BLOCK.has(mat):
 		return "Unknown material"
@@ -2053,6 +2057,8 @@ func try_place_paint(rat: Rat, cell: Vector3i, color: int) -> String:
 	## blocks are dyed dirt: each costs one dirt, or one stone when you have no
 	## dirt, and digging one gives a dirt back.
 	if remote != null:
+		if (unlimited() or paint_material(rat) != "") and can_place_at(rat, cell, Blocks.PAINT_0) == "":
+			rat.play_action("build", 0.3)
 		return remote.act("try_place_paint", [cell, color])
 	if color < 0 or color >= Blocks.PALETTE_SIZE:
 		return "Unknown colour"
@@ -2280,6 +2286,11 @@ func try_place_gadget(rat: Rat, cell: Vector3i, gadget: String = "", dir := Vect
 func try_use_equipped(rat: Rat, aim: Dictionary, look: Vector3, gentle: bool, dir := Vector3.ZERO) -> String:
 	## The Q key: throw Mobile TNT, or place the equipped gadget at the aim.
 	if remote != null:
+		if ClassDefs.GADGET_NAME.has(rat.equipped) and (unlimited() or int(rat.gadgets.get(rat.equipped, 0)) > 0):
+			if rat.equipped in ["dynamite", "impulse", "whiteout", "jam"]:
+				rat.play_action("use", 0.3)
+			elif not aim.is_empty() and rat.equipped != "wrench" and rat.equipped != "pumpgun":
+				rat.play_action("build", 0.3)
 		return remote.act("try_use_equipped", [wire_aim(aim), look, gentle, dir])
 	var why := _use_equipped(rat, aim, look, gentle, dir)
 	if why == "" and rec != null:
@@ -2450,6 +2461,7 @@ func try_place_pinned(rat: Rat, cell: Vector3i, facing: Vector3) -> String:
 	## watch it, so the reach is longer (Config.GHOST_PIN_REACH); every other
 	## rule is try_place_gadget's.
 	if remote != null:
+		rat.play_action("build", 0.3)
 		return remote.act("try_place_pinned", [cell, facing])
 	var g := rat.equipped
 	if not GizmoArcs.has_preview(g):
@@ -2829,6 +2841,7 @@ func try_chisel_remove(rat: Rat, cell: Vector3i, mv: Vector3i) -> String:
 	if remote != null:
 		rat.chisel_cd = 1.0 / Config.CHISEL_RATE
 		rat.stamina = maxf(0.0, rat.stamina - chisel_stamina())
+		rat.play_action("build", 0.2)
 		return remote.act("try_chisel_remove", [cell, mv])
 	var id := world.get_cell(cell)
 	if not Blocks.CHISELABLE.has(id):
@@ -2853,6 +2866,7 @@ func try_chisel_add(rat: Rat, cell: Vector3i, mv: Vector3i, mat: String, color :
 		return why
 	if remote != null:
 		rat.chisel_cd = 1.0 / Config.CHISEL_RATE
+		rat.play_action("build", 0.2)
 		return remote.act("try_chisel_add", [cell, mv, mat, color])
 	var id := world.get_cell(cell)
 	var block := id
@@ -2947,6 +2961,8 @@ func paste_check(rat: Rat, bp: Blueprint, origin: Vector3i) -> String:
 func try_paste(rat: Rat, bp: Blueprint, origin: Vector3i) -> String:
 	## All or nothing: validated in full, paid in full, then built in full.
 	if remote != null:
+		if paste_check(rat, bp, origin) == "":
+			rat.play_action("build", 0.4)
 		return remote.act("try_paste", [{"size": bp.size, "cells": bp.cells}, origin])
 	var why := paste_check(rat, bp, origin)
 	if why != "":
@@ -3188,6 +3204,11 @@ func ring_bell(rat: Rat) -> String:
 	return ""
 
 
+func in_view(rat: Rat, target: Rat) -> bool:
+	## No wall between them. (Any rat, decoy or machine: all of them are Rats.)
+	return world.line_of_sight(rat.eye(), target.center()) or world.line_of_sight(rat.eye(), target.eye())
+
+
 func try_bonk(rat: Rat, target: Rat) -> bool:
 	if over or rat == target or target == null:
 		return false
@@ -3195,7 +3216,7 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 		return false
 	if rat.center().distance_to(target.center()) > Config.BONK_RANGE + (0.7 if rat.net_peer != 0 else 0.0):
 		return false
-	if not (world.line_of_sight(rat.eye(), target.center()) or world.line_of_sight(rat.eye(), target.eye())):
+	if not in_view(rat, target):
 		return false   # (no hitting through a wall)
 	var setup_rule := setup_phase.bonk_rule(rat, target)
 	if setup_rule == "no":
@@ -4449,6 +4470,9 @@ func use_ability(rat: Rat, slot: int, aim: Dictionary = {}, look := Vector3.ZERO
 	if over or rat.stun > 0.0:
 		return "Can't do that right now"
 	if remote != null:
+		var list: Array = rat.cls["abilities"]
+		if slot >= 0 and slot < list.size() and float(rat.ability_cd[slot]) <= 0.0 and rat.stamina >= (0.0 if free_mode else float(list[slot][3])):
+			rat.play_action("use", 0.4)
 		return remote.act("use_ability", [slot, wire_aim(aim), look])
 	var why := _use_ability(rat, slot, aim, look)
 	if why == "" and rec != null and slot >= 0 and slot < (rat.cls["abilities"] as Array).size():

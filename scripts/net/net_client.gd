@@ -35,6 +35,8 @@ func _init(p_match: Match, info: Dictionary) -> void:
 	if not m.world.apply_snapshot(info["world"]):
 		Log.warn("net: the server sent a world snapshot we could not read")
 	m.rube.rescan()   # (the fans, grabbers and sticky hands in the world that just arrived)
+	m.paperweights.index_world()   # (...the traps hung in it)
+	m.menagerie.index_world()      # (...and the nests, which the day's chalk routes start from)
 	on_snap(info["snap"])
 	on_private(info["private"])
 	if me() != null:
@@ -365,6 +367,18 @@ func _apply_sticks(list: Array) -> void:
 	m.dynamite.sticks = out
 
 
+func _note_damage(kind: String, at: Vector3, data: Variant) -> void:
+	## A block's hits so far, for "2 / 4 hits": told by the effects.
+	var c := Vector3i(at.floor())
+	if kind == "hit" and data is Dictionary and m.world.get_cell(c) == int(data.get("id", -1)):
+		m.world.damage[c] = roundi(float(data.get("ratio", 0.0)) * m.hits_for(me(), c, int(data["id"])))
+	elif kind == "whiteout":
+		for dy in range(-1, 2):
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					m.world.damage.erase(c + Vector3i(dx, dy, dz))
+
+
 func on_events(e: Dictionary) -> void:
 	var b: PackedInt32Array = e.get("b", PackedInt32Array())
 	for i in range(0, b.size() - 3, 4):
@@ -374,6 +388,7 @@ func on_events(e: Dictionary) -> void:
 	for g: Array in e.get("g", []):
 		m.world.set_gate_layer(g[0], int(g[1]))
 	for f: Array in e.get("fx", []):
+		_note_damage(String(f[0]), f[1], f[2])
 		m.fx.emit(String(f[0]), f[1], f[2])
 	for t: Array in e.get("to", []):
 		m.toast.emit(String(t[0]), int(t[1]))
@@ -384,6 +399,8 @@ func on_events(e: Dictionary) -> void:
 	if e.has("bd"):
 		m.apply_best_delivery(e["bd"])
 	var won := int(e.get("won", -1))
+	if won >= 0:
+		m.end_note = String(e.get("en", ""))   # (also when a snapshot has said it's over already)
 	if won >= 0 and not m.over:
 		# the final results come with the ending (whichever of it and the
 		# snapshot arrives first), so the results screen opens on them
@@ -393,7 +410,6 @@ func on_events(e: Dictionary) -> void:
 			m.scores[1] = int(sc[1])
 		if e.has("mm"):
 			m.menagerie.apply(e["mm"])
-		m.end_note = String(e.get("en", ""))
 		m.over = true
 		m.winner = won
 		m.won.emit(won)

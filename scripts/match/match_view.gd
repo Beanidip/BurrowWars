@@ -126,6 +126,15 @@ func _process(delta: float) -> void:
 	Prof.lap("v.match_view", pt)
 
 
+func underfoot(p: Vector3) -> int:
+	## The block paws at `p` land on: a belt, highway or trap they stand in, or
+	## the floor below.
+	var here := m.world.get_cell(Vector3i((p + Vector3(0, 0.05, 0)).floor()))
+	if here != Blocks.AIR and here != Blocks.WATER and here != Blocks.LAVA and here != Blocks.LADDER:
+		return here
+	return m.world.get_cell(Vector3i((p - Vector3(0, 0.1, 0)).floor()))
+
+
 var _steps := Footsteps.new()   # paw pats under your rat and the two nearest others
 var _landing := CheeseLanding.new()   # loose cheese lands with a plop and a squash
 
@@ -133,7 +142,7 @@ var _landing := CheeseLanding.new()   # loose cheese lands with a plop and a squ
 func _process_body(delta: float) -> void:
 	_t += delta
 	if listener != null and m.world != null:
-		for st: Array in _steps.step(m.rats, listener, delta, func(p: Vector3) -> int: return m.world.get_cell(Vector3i((p - Vector3(0, 0.1, 0)).floor())), ear()):
+		for st: Array in _steps.step(m.rats, listener, delta, underfoot, ear()):
 			_sound(String(st[0]), st[1], 1.0, float(st[2]), 1.2)
 	# sync pickup visuals with authoritative pickups
 	var alive := {}

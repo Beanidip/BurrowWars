@@ -258,7 +258,7 @@ func _note_player(r: Rat) -> void:
 	## Whose rat this is: the player's, over any bot that had it before or after.
 	if not players.has(r.id):
 		players[r.id] = [r.display_name.left(24), r.team, r.class_id, r.is_bot]
-	elif bool(players[r.id][3]) and not r.is_bot:
+	elif not r.is_bot and (bool(players[r.id][3]) or String(players[r.id][0]) != r.display_name.left(24)):
 		players[r.id] = [r.display_name.left(24), players[r.id][1], r.class_id, false]   # (the team its first tunnels were dug for)
 
 

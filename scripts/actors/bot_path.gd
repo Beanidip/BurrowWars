@@ -178,7 +178,7 @@ func diggable(c: Vector3i) -> bool:
 		return false   # (a teammate's build, or what holds one up; a bot's own spring or belt)
 	if m.reinforced.has(c) or m.abandoned.has(c):
 		return false   # (a taped gizmo: three times the work; an abandoned one: anyone's to finish - go round)
-	if id == Blocks.LAVA or Blocks.HITS[id] <= 0:
+	if id == Blocks.LAVA or Blocks.HITS[id] <= 0 or (bool(m.rulez["gizmo_unbreakable"]) and m.gizmo_team.has(c)):
 		return false
 	# (never dig open a pocket of lava)
 	for n: Vector3i in [c + UP, c + DIRS[0], c + DIRS[1], c + DIRS[2], c + DIRS[3]]:

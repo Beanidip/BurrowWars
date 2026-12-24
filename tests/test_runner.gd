@@ -44,6 +44,8 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"menus_wait_for_the_loading", "playground_texts", "what_you_see_of_your_rat",
+	"joiners_see_what_was_there", "walls_stop_every_bonk", "bots_pick_what_they_may_dig", "bots_let_unbreakable_gizmos_be", "escorts_dont_build_towers",
 	"nothing_strobes_in_the_menagerie", "guests_dont_save_the_host_map", "water_flows_again", "settings_leave_things_be", "carried_rats_buffer_nothing", "texts_give_the_real_numbers", "new_gear_is_ready_online",
 	"loop_lever_keeps_the_loop", "cannon_dots_know_the_cheese", "fans_carry_tnt_and_decoys", "spring_power_throws_tnt", "setup_wall_keeps_carvings", "jam_stops_siege_and_wheel", "replay_names_who_played", "results_know_capture_and_you", "presets_with_like_names",
 	"bans_hit_one_player", "given_up_join_stays_gone", "full_server_answers", "dash_chain_is_honest",
@@ -101,6 +103,8 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"menus_wait_for_the_loading", "playground_texts", "what_you_see_of_your_rat",
+		"joiners_see_what_was_there", "walls_stop_every_bonk", "bots_pick_what_they_may_dig", "bots_let_unbreakable_gizmos_be", "escorts_dont_build_towers",
 		"nothing_strobes_in_the_menagerie", "guests_dont_save_the_host_map", "water_flows_again", "settings_leave_things_be", "carried_rats_buffer_nothing", "texts_give_the_real_numbers", "new_gear_is_ready_online",
 		"loop_lever_keeps_the_loop", "cannon_dots_know_the_cheese", "fans_carry_tnt_and_decoys", "spring_power_throws_tnt", "setup_wall_keeps_carvings", "jam_stops_siege_and_wheel", "replay_names_who_played", "results_know_capture_and_you", "presets_with_like_names",
 		"bans_hit_one_player", "given_up_join_stays_gone", "full_server_answers", "dash_chain_is_honest",
@@ -24868,4 +24872,310 @@ func test_new_gear_is_ready_online() -> void:
 	nc.free()
 	ns.free()
 	end(rep)
+	end(m)
+
+
+func joined_game(m: Match, r: Rat, extra: Dictionary = {}) -> Array:
+	## [replica, NetClient, NetServer]: the game of someone who joins `m` now, as `r`.
+	var ns := NetServer.new()
+	ns.m = m
+	ns.seats[7] = r
+	var s := {"mode": "race", "seed": 4242, "goal": 3, "moon_cheese": false}
+	s.merge(extra, true)
+	var rep := Match.new()
+	rep.auto_step = false
+	rep.replica = true
+	add_child(rep)
+	rep.setup(s, false, true)
+	var nc := NetClient.new(rep, {"rat": r.id, "snap": ns._snapshot(true), "world": m.world.snapshot(), "private": ns._private(r)})
+	return [rep, nc, ns]
+
+
+func test_joiners_see_what_was_there() -> void:
+	## Join a game under way: the nests' chalk routes start somewhere, and a
+	## Paperweight hung before you came is in sight.
+	var m := mm_match()
+	var r := m.spawn_rat(0, "digger", false)
+	var g := joined_game(m, r, {"mode": "menagerie"})
+	var rep: Match = g[0]
+	check(m.menagerie.nests.size() > 0 and rep.menagerie.nests.size() == m.menagerie.nests.size(), "%d nests here, %d there" % [m.menagerie.nests.size(), rep.menagerie.nests.size()])
+	var one: Vector3i = m.menagerie.nests.keys()[0]
+	var toasts := [0]
+	rep.toast.connect(func(_t: String, _team: int) -> void: toasts[0] += 1)
+	(g[1] as NetClient).on_events({"b": PackedInt32Array([one.x, one.y, one.z, Blocks.AIR])})
+	check(not rep.menagerie.nests.has(one) and rep.pickups.is_empty() and toasts[0] == 0, "one wrecked is gone, without a word")
+	(g[1] as NetClient).free()
+	(g[2] as NetServer).free()
+	end(rep)
+	end(m)
+	m = new_match()
+	flat_arena(m, ARENA)
+	r = arena_rat(m, 0, "digger")
+	m.world.set_block(ARENA + Vector3i(0, 4, 0), Blocks.STONE)
+	m.world.set_block(ARENA + Vector3i(0, 3, 0), Blocks.PAPERWEIGHT_RED)
+	g = joined_game(m, r)
+	rep = g[0]
+	var nc: NetClient = g[1]
+	check(rep.paperweights.list.has(ARENA + Vector3i(0, 3, 0)), "the Paperweight hangs there for them too")
+	# a block's hits count up on their screen
+	var c := ARENA + Vector3i(2, 0, 0)
+	m.world.set_block(c, Blocks.STONE)
+	nc.on_events({"b": PackedInt32Array([c.x, c.y, c.z, Blocks.STONE])})
+	var hits := m.hits_for(r, c, Blocks.STONE)
+	nc.on_events({"fx": [["hit", Vector3(c), {"id": Blocks.STONE, "ratio": 2.0 / hits}]]})
+	check(int(rep.world.damage.get(c, 0)) == 2, "2 / %d hits (%d)" % [hits, int(rep.world.damage.get(c, 0))])
+	nc.on_events({"b": PackedInt32Array([c.x, c.y, c.z, Blocks.AIR])})
+	check(not rep.world.damage.has(c), "broken: forgotten")
+	# their own paws move when they build
+	var me := nc.me()
+	me.mats["dirt"] = 3
+	me.anim_action_t = 0.0
+	rep.remote = null
+	var fake := FakeRemote.new()
+	rep.remote = fake
+	rep.try_place_mat(me, ARENA + Vector3i(1, 0, 1), "dirt")
+	check(me.anim_action == "build" and me.anim_action_t > 0.0 and fake.acts.size() == 1, "placing a block")
+	me.anim_action_t = 0.0
+	rep.try_place_mat(me, ARENA + Vector3i(1, -1, 1), "dirt")
+	check(me.anim_action_t == 0.0, "not when it can't go there")
+	me.gadgets["dynamite"] = 1
+	me.equipped = "dynamite"
+	rep.try_use_equipped(me, {}, Vector3(1, 0, 0), false)
+	check(me.anim_action == "use" and me.anim_action_t > 0.0, "throwing TNT")
+	# how it ended, even when a snapshot said "over" first
+	rep.over = true
+	nc.on_events({"won": 0, "en": "An admin ended the match."})
+	check(rep.end_note == "An admin ended the match.", "why it ended (%s)" % rep.end_note)
+	rep.remote = null
+	nc.free()
+	(g[2] as NetServer).free()
+	end(rep)
+	end(m)
+
+
+func test_walls_stop_every_bonk() -> void:
+	## Decoys and machines behind a wall are safe too, and a rat behind one
+	## doesn't hide the rat in front of you.
+	var m := mm_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	var w := m.windup.spawn(1, -1, "digger", "Decoy", Vector3(ARENA) + Vector3(2.0, 0, 0.5), Vector3(1, 0, 0))
+	for dy in 3:
+		for dz in range(-2, 3):
+			m.world.set_block(ARENA + Vector3i(1, dy, dz), Blocks.STONE)
+	check(not m.windup.try_bonk(r, w) and r.bonk_cd == 0.0, "a decoy behind a wall")
+	var a := m.menagerie.spawn_at("hound", Vector3(ARENA) + Vector3(2.5, 0, 0.5))
+	check(a != null and not m.menagerie.bonk_auto(r, a) and r.bonk_cd == 0.0, "a machine behind it")
+	end(m)
+	m = new_match()
+	flat_arena(m, ARENA)
+	r = arena_rat(m, 0, "digger")
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	ctl.yaw = -PI / 2.0
+	ctl.pitch = 0.0
+	r.yaw = ctl.yaw
+	var hidden := arena_rat(m, 1, "digger", Vector3(1.4, 0, -0.9))
+	var plain := arena_rat(m, 1, "digger", Vector3(1.6, 0, 0.6))
+	for dy in 3:
+		m.world.set_block(ARENA + Vector3i(1, dy, -1), Blocks.STONE)
+	hidden.position = Vector3(ARENA) + Vector3(1.5, 0, -1.4)
+	hidden.position = Vector3(ARENA) + Vector3(1.9, 0, -1.4)
+	check(not m.in_view(r, hidden) and m.in_view(r, plain), "one hidden, one in plain sight")
+	ctl._swing()
+	check(plain.stun > 0.0 or r.bonk_cd > 0.0, "the one in sight gets it")
+	ctl.free()
+	end(m)
+
+
+func test_bots_pick_what_they_may_dig() -> void:
+	## Cheese with a teammate's belt fixed to it is spared, so it is no target:
+	## bots used to stand and stare at it.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	for c: Vector3i in m.world.cheese_cells.keys():
+		m.world.set_block(c, Blocks.STONE)
+	var me := arena_rat(m, 0, "builder", Vector3(-3, 0, 3))
+	var bot := arena_rat(m, 0, "digger")
+	var b := BotBrain.new(m, bot, 5)
+	var near := ARENA + Vector3i(2, 0, 0)
+	var far := ARENA + Vector3i(-3, 0, -3)
+	m.world.set_block(near, Blocks.CHEESE)
+	m.world.set_block(far, Blocks.CHEESE)
+	var belt := near + Vector3i(1, 0, 0)
+	m.world.set_block(belt, Blocks.CONV_XP)
+	m._mark_placed(me, belt)
+	check(m.bot_spares(near, 0) and not m.bot_spares(far, 0), "the first is spoken for")
+	var got: Variant = b._pick_cheese()
+	check(got != null and Vector3i((got as Vector3).floor()) == far, "it goes for the other (%s)" % str(got))
+	m.world.set_block(near, Blocks.SCRAP)
+	m.world.set_block(far, Blocks.SCRAP)
+	got = b._scan_scrap(5, null)
+	check(got != null and Vector3i((got as Vector3).floor()) == far, "scrap: the same (%s)" % str(got))
+	# from far off, "the last stretch home" starts over at the gate
+	b.final_run = true
+	bot.position = Vector3(64.5, MapGenerator.GROUND, 64.5)
+	b._head_home()
+	check(not b.final_run and b.target == MapGenerator.approach_point(0), "far from home: to the gate first")
+	b.final_run = true
+	bot.position = b.target + Vector3(0.5, 0, 0)
+	b._head_home()
+	check(b.final_run, "near it: straight in")
+	end(m)
+
+
+func test_bots_let_unbreakable_gizmos_be() -> void:
+	var m := new_match({"rulez": {"gizmo_unbreakable": true}})
+	flat_arena(m, ARENA)
+	var bot := arena_rat(m, 0, "digger")
+	var b := BotBrain.new(m, bot, 5)
+	var c := ARENA + Vector3i(1, 0, 0)
+	m.world.set_block(c, Blocks.ASPRING_XP)
+	m.gizmo_team[c] = 1
+	check(m.hits_for(bot, c, Blocks.ASPRING_XP) == 0 and not b.planner.diggable(c), "not a way through")
+	b.mode = "seek"
+	b._dig(c)
+	check(not b._dug and (b.want_plan or b.detour_t > 0.0), "it goes round instead of hammering it")
+	end(m)
+
+
+func test_escorts_dont_build_towers() -> void:
+	## Stand still with a bot escorting you: it waits beside you.
+	var m := new_match()
+	flat_arena(m, ARENA, 9)
+	var me := arena_rat(m, 0, "digger")
+	var bot := arena_rat(m, 0, "digger", Vector3(1.0, 0, 0))
+	bot.mats["dirt"] = 20
+	var b := BotBrain.new(m, bot, 5)
+	b.start_errand("escort", 30.0, me.id)
+	b.mode = "defend"
+	b.target = bot.position
+	for i in int(13.0 / DT):
+		b._track_stuck(DT)
+	check(b.climb_t <= 0.0 and b.stuck_count == 0, "no climbing (%.1f)" % b.climb_t)
+	end(m)
+
+
+func hud_for(m: Match, r: Rat) -> Array:
+	## [hud, controller], both in the tree, as in a match.
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	var hud := Hud.new()
+	hud.m = m
+	hud.rat = r
+	hud.ctl = ctl
+	add_child(hud)
+	return [hud, ctl]
+
+
+func test_menus_wait_for_the_loading() -> void:
+	## Esc under the loading screen used to pause the loading for good.
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	var h := hud_for(m, r)
+	var hud: Hud = h[0]
+	m.bot_holds["local"] = true
+	hud._unhandled_input(_key(KEY_ESCAPE))
+	check(hud._dialog == null and not get_tree().paused, "still loading: no menu, no pause")
+	m.bot_holds.erase("local")
+	hud._unhandled_input(_key(KEY_ESCAPE))
+	check(hud._dialog != null, "then it opens")
+	hud.close_dialog()
+	# "Close [C]" closes
+	hud.open_dialog("colors")
+	check(hud._dialog_kind == "colors", "the Paint Pots")
+	hud._unhandled_input(_key(KEY_C))
+	check(hud._dialog == null, "C closes them")
+	# online, the CLASS tab follows the switch when it comes
+	hud.open_dialog("class")
+	r.set_class("scout", false)
+	hud._process_body(0.1)
+	check(hud._dialog_kind == "class" and hud._class_shown == "scout", "the tab is redrawn for the new class")
+	hud.close_dialog()
+	# a refusal is about the thing you clicked
+	hud.open_dialog("inventory")
+	hud._pack_error = "Scrap is spent, not held"
+	hud._pack_hl = "scrap"
+	hud._pack_point("dirt")
+	check(hud._pack_error == "", "pointing at the next thing clears it")
+	hud.close_dialog()
+	get_tree().paused = false
+	hud.free()
+	(h[1] as Node).free()
+	end(m)
+
+
+func test_playground_texts() -> void:
+	var m := new_match(Match.lobby_settings({"mode": "race", "rulez": {}, "team": 0, "class": "digger"}))
+	var hud := Hud.new()
+	hud.m = m
+	hud.rat = m.spawn_rat(0, "digger", false)
+	for tab: String in ["class", "stash"]:
+		check(hud.tab_access(tab) != "" and not hud.tab_access(tab).contains("Free Build") and not hud.tab_access(tab).contains("Maestro"), hud.tab_access(tab))
+	hud.free()
+	end(m)
+
+
+func test_what_you_see_of_your_rat() -> void:
+	var m := new_match()
+	flat_arena(m, ARENA)
+	var r := arena_rat(m, 0, "digger")
+	run(m, 0.2)
+	# a falling rat leaves no shadow behind in the air
+	var sprite := RatSprite.new()
+	sprite.rat = r
+	r.add_child(sprite)
+	sprite._process(0.02)
+	check(sprite._shadow.visible, "a shadow under your feet")
+	r.on_floor = false
+	r.position.y -= 5.0
+	sprite.force_update_transform()
+	sprite._process(0.02)
+	check(not sprite._shadow.visible, "none hanging above you")
+	r.position.y += 5.0
+	# the gloves put the Wrench away
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	r.gadgets["wrench"] = 1
+	ctl.hold("wrench")
+	check(r.equipped == "wrench", "the Wrench in hand")
+	r.gear = "gloves"
+	ctl._unhandled_input(_key(KEY_TAB))
+	ctl._unhandled_input(_key(KEY_TAB, false))
+	check(ctl.current() == "gloves" and r.equipped == "", "gloves on: Wrench away (%s)" % r.equipped)
+	ctl.hand = ""
+	# a ghost under water, where the click builds
+	r.gadgets["fan"] = 1
+	r.equipped = "fan"
+	var c := ARENA + Vector3i(1, 0, 0)
+	m.world.set_block(c, Blocks.WATER)
+	ctl.aim = {"cell": c + Vector3i.DOWN, "normal": Vector3i.UP, "id": Blocks.STONE, "point": Vector3(c) + Vector3(0.5, 0, 0.5)}
+	check(Vector3i(ctl._place_candidate(true, false).get("cell", Vector3i.ZERO)) == c and ctl._place_candidate(true, true).is_empty(), "a ghost in the water (but nothing to pin there)")
+	# Reduced motion: no camera punch
+	var was: Variant = Config.get_value("reduced_motion")
+	Config.set_value("reduced_motion", true)
+	ctl.aim = {}
+	ctl._process_body(0.001)
+	var calm := ctl.cam.position
+	ctl._punch = 0.04
+	ctl._process_body(0.001)
+	check(ctl.cam.position.distance_to(calm) < 0.02, "a blast doesn't knock the camera (%.3f)" % ctl.cam.position.distance_to(calm))
+	Config.set_value("reduced_motion", was)
+	ctl.free()
+	# paws on a belt sound like the belt
+	var v := MatchView.new()
+	v.m = m
+	var belt := ARENA + Vector3i(0, 0, 2)
+	m.world.set_block(belt, Blocks.CONV_XP)
+	var on_it := Vector3(belt) + Vector3(0.5, Blocks.BELT_H, 0.5)
+	check(v.underfoot(on_it) == Blocks.CONV_XP, "a belt")
+	check(v.underfoot(Vector3(ARENA) + Vector3(0.5, 0, -1.5)) == m.world.get_cell(ARENA + Vector3i(0, -1, -2)), "the floor")
+	v.free()
 	end(m)

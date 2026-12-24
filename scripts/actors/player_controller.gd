@@ -1223,7 +1223,7 @@ func _apply() -> void:
 		"sandbox":
 			if rat.equipped != sandbox_pick:
 				m.set_equipped(rat, sandbox_pick)   # (the Stamp: the server puts down what it holds)
-	if cat != "equipment" and (rat.equipped == "wrench" or rat.equipped == "pumpgun"):
+	if it != "wrench" and it != "pumpgun" and (rat.equipped == "wrench" or rat.equipped == "pumpgun"):
 		m.set_equipped(rat, "")   # (put the Menagerie tools away)
 	if was == Tool.PANTOGRAPH and tool != Tool.PANTOGRAPH:
 		corner_set = false
@@ -1895,7 +1895,7 @@ func _swing() -> void:
 			continue
 		var to := other.center() - rat.eye()
 		var d := to.length()
-		if d < best_d and to.normalized().dot(fwd) > 0.55:
+		if d < best_d and to.normalized().dot(fwd) > 0.55 and m.in_view(rat, other):
 			best_d = d
 			best = other
 	# ...or what looks like one: a Wind-up Decoy of theirs, closer still, goes off
@@ -1905,7 +1905,7 @@ func _swing() -> void:
 			continue
 		var to := w.body.center() - rat.eye()
 		var d := to.length()
-		if d < best_d and to.normalized().dot(fwd) > 0.55:
+		if d < best_d and to.normalized().dot(fwd) > 0.55 and m.in_view(rat, w.body):
 			best_d = d
 			decoy = w
 	# ...or a machine (Mechanical Menagerie): shoved back
@@ -1914,7 +1914,7 @@ func _swing() -> void:
 		for a in m.menagerie.autos:
 			var to := a.center() - rat.eye()
 			var d := to.length() - a.body_r
-			if d < best_d and to.normalized().dot(fwd) > 0.55:
+			if d < best_d and to.normalized().dot(fwd) > 0.55 and m.in_view(rat, a):
 				best_d = d
 				machine = a
 				best = null
@@ -2018,7 +2018,7 @@ func _process_body(delta: float) -> void:
 		cam.position = pivot
 	if _punch > 0.0:
 		_punch = maxf(0.0, _punch - delta)
-		cam.position += cam.basis.z * 0.14 * (_punch / PUNCH_TIME)   # knocked back a hair, then straight back
+		cam.position += cam.basis.z * 0.14 * minf(1.0, CamFeel.amount()) * (_punch / PUNCH_TIME)   # knocked back a hair, then straight back
 	feel.step(delta)
 	if _hitstop > 0.0:
 		_hitstop = maxf(0.0, _hitstop - delta)
@@ -2250,6 +2250,12 @@ func gizmo_why(c: Dictionary) -> String:
 	return ""
 
 
+func _open_cell(cell: Vector3i, dry: bool) -> bool:
+	## Room for a gizmo: air, and (not pinned) water or lava, which it replaces.
+	var id := m.world.get_cell(cell)
+	return id == Blocks.AIR or (not dry and (id == Blocks.WATER or id == Blocks.LAVA))
+
+
 func _place_candidate(gate_ok := true, movers_only := true) -> Dictionary:
 	## Where and which way the gizmo in hand would go at the aim, as
 	## Match.try_use_equipped would place it: {"cell", "facing", "block"}, or
@@ -2274,7 +2280,7 @@ func _place_candidate(gate_ok := true, movers_only := true) -> Dictionary:
 		while m.world.get_cell(cell) == Blocks.LADDER and guard < VoxelWorld.SY:
 			cell += step
 			guard += 1
-		if not VoxelWorld.in_bounds(cell) or m.world.get_cell(cell) != Blocks.AIR:
+		if not VoxelWorld.in_bounds(cell) or not _open_cell(cell, movers_only):
 			return {}
 		return {"cell": cell, "facing": Vector3.ZERO, "block": Blocks.LADDER, "stack": true}
 	if Blocks.is_gate(aimed_id) and Blocks.gate_team(aimed_id) == rat.team and ClassDefs.GATE_GADGETS.has(g) \
@@ -2283,7 +2289,7 @@ func _place_candidate(gate_ok := true, movers_only := true) -> Dictionary:
 			return {}
 		cell = aimed   # (it goes inside your own gate)
 		into_gate = true
-	elif m.world.get_cell(cell) != Blocks.AIR or (Match.STRIPS.has(g) and Blocks.is_strip(aimed_id) and normal.y == 1):
+	elif not _open_cell(cell, movers_only) or (Match.STRIPS.has(g) and Blocks.is_strip(aimed_id) and normal.y == 1):
 		return {}
 	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
 	if absf(edge_dir.x) + absf(edge_dir.z) > 0.5:
@@ -2335,7 +2341,7 @@ func _foe_ahead() -> bool:
 		if other.team == rat.team:
 			continue
 		var to := other.center() - rat.eye()
-		if to.length() < Config.BONK_RANGE and to.normalized().dot(fwd) > 0.55:
+		if to.length() < Config.BONK_RANGE and to.normalized().dot(fwd) > 0.55 and m.in_view(rat, other):
 			return true
 	return m.menagerie.live() and _machine_ahead(Config.BONK_RANGE)
 

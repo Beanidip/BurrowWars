@@ -787,7 +787,7 @@ func bonk_auto(rat: Rat, a: Automaton) -> bool:
 	## dents it a little (MM_BONK_DAMAGE). It does notice who did it.
 	if a == null or not autos.has(a) or rat.bonk_cd > m.cd_slack(rat) or rat.stun > 0.0 or rat.mm_grace > 0.0:
 		return false
-	if rat.center().distance_to(a.center()) > Config.BONK_RANGE + a.body_r + (0.7 if rat.net_peer != 0 else 0.0):
+	if rat.center().distance_to(a.center()) > Config.BONK_RANGE + a.body_r + (0.7 if rat.net_peer != 0 else 0.0) or not m.in_view(rat, a):
 		return false
 	rat.bonk_cd = Config.BONK_COOLDOWN
 	rat.dig_cd = 1.0 / Config.DIG_RATE
@@ -1102,6 +1102,14 @@ func _flank_for(a: Automaton, k: int) -> int:
 	## Which approach gate a machine makes for (-1: straight in). Spread
 	## evenly over the gates and the straight way, by its id.
 	return (a.uid + k) % (gates.size() + 1) - 1
+
+
+func on_remote_block(cell: Vector3i, old_id: int, new_id: int) -> void:
+	## A joined player's game: just which nests stand (the chalk routes).
+	if new_id == Blocks.SPAWNER:
+		nests[cell] = 0.0
+	elif old_id == Blocks.SPAWNER:
+		nests.erase(cell)
 
 
 func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:

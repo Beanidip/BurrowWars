@@ -761,7 +761,7 @@ func _paper(delta: float, side: bool) -> void:
 	if rat.on_floor:
 		_ground_y = rat.draw_pos().y
 	var h := maxf(global_position.y - _ground_y, 0.0)
-	_shadow.visible = visible and h < 6.0
+	_shadow.visible = visible and h < 6.0 and global_position.y > _ground_y - 0.6   # (below where it left: no floor to lie on)
 	var g := clampf(1.0 - h / 6.0, 0.25, 1.0)
 	_shadow.global_position = Vector3(global_position.x, _ground_y + 0.03, global_position.z)
 	_shadow.scale = Vector3(g, 1.0, g)

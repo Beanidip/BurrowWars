@@ -394,7 +394,7 @@ func _stand_by() -> bool:
 		b.retarget_t = 0.0
 		return false
 	var trap := _gizmo_at(_spot_cell(_wait_spot))
-	if trap != NONE and int(m.gizmo_team.get(trap, -1)) == 1 - rat.team and not m.reinforced.has(trap):
+	if trap != NONE and int(m.gizmo_team.get(trap, -1)) == 1 - rat.team and not m.reinforced.has(trap) and m.hits_for(rat, trap, m.world.get_cell(trap)) > 0:
 		var at := Vector3(trap) + Vector3(0.5, 0.5, 0.5)
 		if rat.eye().distance_to(at) <= Config.DIG_REACH:
 			b._face(at - rat.eye())

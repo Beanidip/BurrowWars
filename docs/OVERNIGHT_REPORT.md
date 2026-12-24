@@ -37,6 +37,10 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] after the match: replays named the bot you replaced and showed UTC; captures gave no MVP points; "You's delivery"; a goal that can't be done in Capture; look-alike preset names overwrote each other
   - [x] your rat: bonks went through walls (not for joined players); buttons pressed while carried fired later; a raised shield could be lost online; new gear had the old one's wait; grabbing a mate on top of the wheel; wrong numbers for tape and cheese speed
   - [x] Free Build, Menagerie, settings: a guest's F5 overwrote their own map; sentry upgrades not saved; water ran out for good; flickering eyes and strobing sentry shots; any setting reset the zoom and un-maximised the window
+  - [x] joined players: no chalk routes in the Menagerie; Paperweights hung earlier were invisible; "0 / 4 hits" for ever; paws didn't move; no reason when an admin ended the match
+  - [x] bots: stared at cheese they may not dig; built towers beside a player standing still; dug home instead of taking the stairs; hammered unbreakable gizmos; gave up half-dug blocks
+  - [x] menus: Esc while loading froze the loading for good; "Close [C]" didn't; the CLASS tab went stale online; the playground's tabs talked about Free Build; "Back at base" while knocked out; one refusal stuck to every item
+  - [x] your rat on screen: a shadow left in mid-air; the Wrench stayed in hand under the gloves; no ghost under water; the camera jolted at shake 0%; belts sounded like the floor below
 - [ ] Final full gate
 
 ## Gates
@@ -54,6 +58,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
 | c5f235e | fast | pass, 266 s |
 | 93b2cc1 | fast | pass, 289 s |
 | c37121b | fast | pass, 218 s |
+| fe7c807 | fast | pass, 218 s |
 | 04acae5 (after B and C) | **full** | pass, 2661 s, 8533 checks |
 
 ## Numbers

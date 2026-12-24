@@ -329,8 +329,8 @@ func _head_home() -> void:
 	var to_door := Vector2(rat.position.x - door.x, rat.position.z - door.z).length()
 	if not final_run and flat < 1.5 and rat.position.y > MapGenerator.GROUND - 0.5:
 		final_run = true
-	elif final_run and rat.position.y < MapGenerator.GROUND - 1.5 and to_door > 5.0:
-		final_run = false   # fell into a hole far from home: regroup at the gate
+	elif final_run and to_door > (5.0 if rat.position.y < MapGenerator.GROUND - 1.5 else 12.0):
+		final_run = false   # fell into a hole, or set off again since: to the gate first
 	# (fallen in close to the door, e.g. a moat dug around the base: keep
 	# heading for the door and build, jump or jet up out of it)
 	target = door if final_run else gate
@@ -627,7 +627,7 @@ func _pick_cheese() -> Variant:
 		# per-bot preference noise so teammates spread over different deposits
 		var noise := fmod(absf(float(c.x * 31 + c.y * 17 + c.z * 13) + jitter), 9.0)
 		var cost := p2.distance_to(rat.position) + noise + absf(p2.y - rat.position.y) * 0.5
-		if cost < best_cost:
+		if cost < best_cost and not m.bot_spares(c, rat.team):
 			best_cost = cost
 			best = p2
 			target_cell = c
@@ -676,7 +676,7 @@ func _nearest_scrap(in_open := false) -> Variant:
 		var p := Vector3(c) + Vector3(0.5, 0.0, 0.5)
 		var noise := fmod(absf(float(c.x * 31 + c.y * 17 + c.z * 13) + jitter), 9.0)
 		var cost := p.distance_to(rat.position) + noise + absf(p.y - rat.position.y) * (2.5 if in_open else 0.5)   # (up on a shelf it means a long climb)
-		if cost < best_cost and not (in_open and _buried(c)):
+		if cost < best_cost and not (in_open and _buried(c)) and not m.bot_spares(c, rat.team):
 			best_cost = cost
 			best = p
 			target_cell = c
@@ -705,7 +705,7 @@ func _scan_scrap(reach: int, cheese: Variant) -> Variant:
 					continue
 				var p := Vector3(c) + Vector3(0.5, 0.0, 0.5)
 				var d := p.distance_to(rat.position)
-				if d < best_d:
+				if d < best_d and not m.bot_spares(c, rat.team):
 					best_d = d
 					best = p
 					target_cell = c
@@ -1312,7 +1312,7 @@ func _dig(c: Vector3i) -> void:
 	if m.bot_spares(c, rat.team) or int(m.gizmo_team.get(c, -1)) == rat.team or m.reinforced.has(c) or m.abandoned.has(c):
 		_start_detour()   # a teammate built that (or it holds their build up), or it is taped: go round, never through
 		return
-	if (Blocks.HITS[id] == 0 and not own_gate and id != Blocks.TNT) or not VoxelWorld.in_bounds(c):
+	if (m.hits_for(rat, c, id) == 0 and not own_gate and id != Blocks.TNT) or not VoxelWorld.in_bounds(c):
 		_start_detour()
 		return
 	_face(Vector3(c) + Vector3(0.5, 0.5, 0.5) - rat.eye())
@@ -1344,8 +1344,8 @@ func _random_detour() -> void:
 
 func _track_stuck(dt: float) -> void:
 	surface_t = maxf(0.0, surface_t - dt)
-	if m.capture.carrying(rat) and m.in_base(rat):
-		stuck_t = 0.0   # (home with their wheel, waiting for ours)
+	if (m.capture.carrying(rat) and m.in_base(rat)) or (errand_t > 0.0 and mode == "defend" and rat.position.distance_to(target) < 1.5):
+		stuck_t = 0.0   # (home with their wheel, waiting for ours; or beside whoever it escorts)
 		stuck_count = 0
 		return
 	stuck_t += dt
@@ -1499,7 +1499,7 @@ func _follow_path(dt: float) -> bool:
 		path.clear()      # knocked off it: plan again
 		want_plan = true
 		return false
-	path_stuck += dt
+	path_stuck = 0.0 if _dug else path_stuck + dt   # (digging through is getting on)
 	if path_stuck > 3.0 + (0.4 * Vector2(w.x - c.x, w.z - c.z).length() if run else 0.0):
 		planner.avoid[w] = 20.0
 		path.clear()

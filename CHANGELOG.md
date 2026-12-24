@@ -55,12 +55,21 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - Carved blocks on the middle line survive the Setup Phase.
 - Replays name who really played, and show your local time.
 - **Capture the Cheese:** captures count for MVP. No "bank a cheese" goal.
-- No bonking through walls, for anyone. A swing at one isn't wasted.
+- No bonking through walls, for anyone: rats, decoys or machines. A swing at one isn't wasted.
+- **Joining a game:** Paperweights and the Menagerie's chalk routes show. Blocks count your hits. Your
+  paws move when you build, throw or use an ability. You're told why a match ended.
+- **Bots:** they skip cheese and scrap they aren't allowed to dig, don't build towers beside you when
+  escorting, take the stairs home, leave unbreakable gizmos alone, and finish a block they've started.
 - Dash or gear pressed while you're carried doesn't go off later.
 - **Online:** a raised shield counts at once. New gear is ready at once. F5 in a friend's Free Build
   no longer overwrites your own map.
 - **Free Build:** saves keep sentry upgrades and damage. Water and lava don't run out for good.
 - **Menagerie:** machines' eyes go out at sunrise without flickering. Quick sentries don't strobe.
+- Esc while a match loads no longer freezes it.
+- A falling rat's shadow doesn't hang in the air. Gloves on puts the Wrench away. Gizmos show their
+  ghost under water. Paws on a belt, highway or trap sound like it.
+- Camera shake at 0% and Reduced motion stop every jolt.
+- C closes the Paint Pots and Blueprint. The CLASS tab follows an online switch.
 - **Settings:** changing one leaves your zoom and a maximised window alone.
 - Tape and cheese speeds are described with the real numbers.
 - Two Rulez presets with nearly the same name no longer overwrite each other.

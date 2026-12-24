@@ -302,7 +302,7 @@ func _web_capture() -> void:
 	## In a browser the page owns the mouse: Esc takes it back before the game
 	## hears the key, and capturing it again needs a click. So: losing it
 	## mid-play pauses, and without it a "Click to play" prompt shows.
-	if _click_hint == null:
+	if _click_hint == null or m.bot_holds.has("local"):
 		return
 	var playing := _want_capture and _dialog == null and not m.over
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -1620,6 +1620,11 @@ func _process_body(_delta: float) -> void:
 	if rat == null:
 		return
 	_web_capture()
+	if _dialog_kind == "class" and _dialog != null and _class_shown != "" and rat.class_id != _class_shown:
+		# (online the switch comes a moment after the click)
+		var said := _dialog_notice.text if _dialog_notice != null else ""
+		open_dialog("class")
+		_say(said, false)
 	if _closing_hold and _dialog == null and not _closing_held():
 		_closing_hold = false
 		ctl.ui_open = false
@@ -2232,6 +2237,12 @@ func _age_toasts(dt: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if m.over or Inputs.is_trigger_motion(event):
 		return   # (a trigger's pull comes as one press: Inputs._pull)
+	if m.bot_holds.has("local"):
+		return   # (the loading screen is still up: a menu under it would pause the loading)
+	if (_dialog_kind == "colors" or _dialog_kind == "blueprint") and event is InputEventKey and event.is_action_pressed("tool_config"):
+		close_dialog()   # (the key that opened it: "Close [C]")
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause"):
 		if _dialog != null:
 			close_dialog()
@@ -2381,6 +2392,10 @@ func tab_access(kind: String) -> String:
 	## Why a tab can't be used here ("" = it can): the workshop at base
 	## (Builders anywhere), the stash at base or beside a team stash, class
 	## changes at base; Free Build has everything free and no classes.
+	if m.lobby and kind == "stash":
+		return "The playground has no stash - everything is free."
+	if m.lobby and kind == "class":
+		return "You're a %s for the next match. Change class at your base once it starts." % ClassDefs.CLASSES[rat.class_id]["name"]
 	match kind:
 		"workshop":
 			if not m.can_shop(rat):
@@ -3033,9 +3048,13 @@ func _pick_stash_amount(amount: int) -> void:
 		(_stash_amount_buttons[k] as Button).set_pressed_no_signal(k == amount)
 
 
+var _class_shown := ""   # the class the CLASS tab was drawn for
+
+
 func _fill_classes(right: VBoxContainer) -> void:
 	## Four class cards side by side: portrait, name, what it's built for, its
 	## abilities, its starting kit (Icons.kit_strip), and a button to become it.
+	_class_shown = rat.class_id
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 10)
 	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -3576,6 +3595,8 @@ func star_focused() -> bool:
 
 
 func _pack_point(it: String) -> void:
+	if it != _pack_hl:
+		_pack_error = ""   # (that was about the last one)
 	_pack_hl = it
 	if _pack_tiles.has(it) and Inputs.pad_active and get_viewport().gui_get_focus_owner() != _pack_tiles[it]:
 		(_pack_tiles[it] as Button).grab_focus()
@@ -3822,6 +3843,9 @@ func pause_respawn(button: Button = null) -> void:
 		button.text = "Really respawn?"
 		return
 	close_dialog()
+	if m.menagerie.downed.has(rat.id):
+		_say_note("Knocked out: you're already on your way back to the colony.")
+		return
 	m.respawn(rat)
 	_say_note("Back at base. Your cheese and materials stayed behind.")
 

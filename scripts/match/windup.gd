@@ -113,7 +113,7 @@ func try_bonk(rat: Rat, w: Walker) -> bool:
 		return false
 	if w.team == rat.team and not m.lobby:
 		return false
-	if rat.center().distance_to(w.body.center()) > Config.BONK_RANGE + (0.7 if rat.net_peer != 0 else 0.0):
+	if rat.center().distance_to(w.body.center()) > Config.BONK_RANGE + (0.7 if rat.net_peer != 0 else 0.0) or not m.in_view(rat, w.body):
 		return false
 	rat.bonk_cd = Config.BONK_COOLDOWN
 	rat.dig_cd = 1.0 / Config.DIG_RATE
