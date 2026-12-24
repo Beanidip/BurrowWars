@@ -690,8 +690,9 @@ func _step_motion(dt: float) -> void:
 	var fall_speed := vel.y
 	var y_before := position.y
 	_move(motion)
-	position.x = clampf(position.x, RADIUS, VoxelWorld.SX - RADIUS)   # (the edge of the map goes all the way up)
-	position.z = clampf(position.z, RADIUS, VoxelWorld.SZ - RADIUS)
+	var edge := half_width() + 0.01   # (the edge of the map goes all the way up; a hair inside it, or rounding stands us on the outside)
+	position.x = clampf(position.x, edge, VoxelWorld.SX - edge)
+	position.z = clampf(position.z, edge, VoxelWorld.SZ - edge)
 	_bubble_check(not was_airborne, y_before, dt)
 	if was_airborne and on_floor and fall_speed < -11.0:
 		landed_hard = true
@@ -699,6 +700,10 @@ func _step_motion(dt: float) -> void:
 	_splash_check(fall_speed, dt)
 	_spring_sides()
 	_clear_edges()
+
+
+func half_width() -> float:
+	return RADIUS
 
 
 func _mantle(w: Vector3, dt: float) -> void:

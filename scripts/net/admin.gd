@@ -101,6 +101,12 @@ static func request(m: Match, rat: Rat, op: String, target := -1, text := "") ->
 	return run(m, rat, op, target, text)
 
 
+static func can_ban(addr: String, others: Array) -> bool:
+	## A ban goes by address. Behind a proxy everyone has the proxy's, and
+	## friends in one house share theirs: banning that shuts all of them out.
+	return addr != "" and not addr.begins_with("127.") and addr != "::1" and addr != "0:0:0:0:0:0:0:1" and not others.has(addr)
+
+
 static func run(m: Match, actor: Rat, op: String, target_id := -1, text := "") -> String:
 	## Does one admin action for `actor`. Returns what to tell them.
 	if not OPS.has(op):
@@ -126,8 +132,11 @@ static func run(m: Match, actor: Rat, op: String, target_id := -1, text := "") -
 			var who := target.display_name
 			if op == "ban":
 				var addr := Net.peer_address(peer)
-				if addr != "":
-					Net.banned[addr] = who
+				if not can_ban(addr, Net.hellos.keys().filter(func(id: int) -> bool: return id != peer).map(func(id: int) -> String: return Net.peer_address(id))):
+					Net.drop_peer(peer, "You were kicked by an admin.")
+					Log.info("admin: %s kicked %s (a ban would hit everyone at %s)" % [actor.display_name, who, addr])
+					return "%s kicked, not banned: here a ban would shut out other players too." % who
+				Net.banned[addr] = who
 				Net.drop_peer(peer, "You were banned from this server by an admin (until it restarts).")
 				m.toast.emit("%s was banned by an admin." % who, -1)
 			else:

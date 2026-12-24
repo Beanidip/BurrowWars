@@ -375,6 +375,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dig_buf = Config.ACTION_BUFFER
 		_primary_press()
 	elif event.is_action_pressed("place"):
+		_held_it = current()   # (this hold is for this item only: the press may use up the last one)
 		_secondary()
 	elif event.is_action_released("place"):
 		if _gear_key == "place":
@@ -1268,6 +1269,8 @@ func place_hint() -> String:
 			if no != "":
 				return no
 			if painting():
+				if not m.unlimited() and m.paint_material(rat) == "":
+					return "Need 1 dirt or stone"
 				return "%s  Place painted block" % key
 			var mat := String(ClassDefs.MATS[selected_mat])
 			if not m.unlimited() and int(rat.mats.get(mat, 0)) <= 0:
@@ -1308,7 +1311,7 @@ func place_hint() -> String:
 					return "That's the other team's gizmo"
 				if m.world.layered_gate(cell) >= 0:
 					return "It's inside a gate"
-				if m.mapg.is_whole(cell):
+				if m.mapg.is_whole(cell) or m.mapg.neutral_cells.has(cell):   # (a joined player's game knows the neutral ones)
 					return "It's bolted to the map"
 				if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 1.0:
 					return "Too far"
@@ -1804,6 +1807,7 @@ func _hold_repeat(dt: float) -> void:
 			if action == "place":
 				_said = false
 				_lay_dir = Vector3.ZERO
+				_held_it = current()
 			continue
 		var kind := hold_repeat_kind(action)
 		var was := float(_held[action])
@@ -1815,13 +1819,12 @@ func _hold_repeat(dt: float) -> void:
 			else:
 				_laid.clear()
 				_lay_dir = Vector3.ZERO
-				_held_it = current()
 				if not aim.is_empty() and kind == "belt":
 					_laid[Vector3i(aim["cell"]) + Vector3i(aim["normal"])] = true   # (the press laid this one)
 					_lay_dir = edge_dir   # (and the line keeps its way)
 			continue
 		if action == "place" and current() != _held_it:
-			_said = true   # (ran out, and the pocket moved on to the next thing: not without a new press)
+			continue   # (ran out, and the pocket moved on to the next thing: not without a new press)
 		if kind == "" or _said or float(_held[action]) < float(_next[action]):
 			continue
 		_next[action] = float(_held[action]) + hold_repeat_every(kind)

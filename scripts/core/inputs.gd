@@ -280,6 +280,10 @@ func note_pull(event: InputEventJoypadMotion) -> void:
 	_pulled[[event.device, event.axis]] = true
 
 
+func end_pull(event: InputEventJoypadMotion) -> void:
+	_pulled.erase([event.device, event.axis])
+
+
 func _pad_gone(device: int, connected: bool) -> void:
 	## A controller unplugged with a trigger held: let it go.
 	if connected:

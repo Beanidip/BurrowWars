@@ -32,6 +32,7 @@ Branch `overnight`, from `a3-sauce` f640312. Night of 2026-12-24.
   - [x] modes: tutorial stuck after a dropped cheese banked; Shredder camped on a wrecked sentry; Clampers stuck to joined players in Free Build; bots ate pasted walls; Cheese Rush wasted by a Setup Phase; a lever pulled in setup jammed its belts
   - [x] seen and heard: spectators heard their parked rat; flowers floated after F9; clothesline twang silent; captures missing from replays; Bulldozer always broke "dirt"
   - [x] bots and shop: wheel carriers left their run for a ping, or gave up waiting at home; standing room outside the map; Workshop said "bought" when the server said no; holding place ran on into your stone; hints promised what the click refused; Super Dig ate your own clothesline; last gizmo's text stayed up
+  - [x] servers: a given-up join ended your next match; one ban behind a proxy locked everyone out; full games said "firewall"; honest jetpacks and dash chains got strikes; switched class forgotten each round
 - [ ] Final full gate
 
 ## Gates

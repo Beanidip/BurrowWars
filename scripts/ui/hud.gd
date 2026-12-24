@@ -1366,7 +1366,8 @@ var _note_tween: Tween
 func _say_note(text: String) -> void:
 	## A short note under the crosshair that fades (the hand's own messages).
 	if m.remote != null and _dialog != null and _dialog_notice != null:
-		_say(text, true)   # (online the server's "no" comes a moment after the click: say it where the click was)
+		_say(text, false)   # (online the server's "no" comes a moment after the click: say it where the click was)
+		_dialog_notice.add_theme_color_override("font_color", UiKit.INK)   # (it may be good news as well)
 	_note.text = text
 	_note.modulate.a = 1.0
 	if _note_tween != null and _note_tween.is_valid():

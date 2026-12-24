@@ -43,6 +43,11 @@ No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIG
 - **Online:** the Workshop says why when you can't buy or change class.
 - Holding place stops at the last block of its kind. Hints match what the click does.
 - Super Dig gives your own clothesline back. A full pack says so.
+- A join you gave up on no longer ends your next match.
+- **Online:** a full game says it's full. A class you switched to lasts into the next round.
+- **Anti-cheat:** jetpacks in heavy gravity and chained air dashes are no longer taken for flying.
+- **Admin:** Ban won't lock out everyone behind a shared address: it kicks instead. A dedicated
+  server's admin has **Lift all bans** too.
 - Clotheslines twang. The Bulldozer sounds like what it breaks. Captures star in the Ant Farm replay.
 - Flight, chisel and machine notes name your own buttons.
 

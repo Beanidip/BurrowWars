@@ -191,3 +191,7 @@ func tick_status(dt: float) -> void:
 	else:
 		stuck_t = maxf(0.0, stuck_t - dt * 2.0)
 	_last_pos = position
+
+
+func half_width() -> float:
+	return body_r

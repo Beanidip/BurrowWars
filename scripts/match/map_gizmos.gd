@@ -396,7 +396,7 @@ func _rebuild(r: Dictionary) -> String:
 				return "Something is in the way"
 			if (Blocks.is_strip(id) or id == Blocks.HIGHWAY) and Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] == 0:
 				return "It needs a floor under it"
-			if Blocks.SOLID[id] == 1:
+			if Blocks.SOLID[id] == 1 and now != id:
 				for rat in m.rats:
 					if Vector3i(rat.position.floor()) == c:
 						return "Someone is standing in the way"

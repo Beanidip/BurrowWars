@@ -489,6 +489,8 @@ func on_act(id: int, method: String, a: Array) -> void:
 		"try_change_class":
 			if _ok(a, [TYPE_STRING]):
 				res = m.try_change_class(rat, a[0])
+				if res == "" and ClassDefs.ORDER.has(a[0]) and Net.hellos.has(id) and Net.hellos[id] is Dictionary:
+					Net.hellos[id]["class"] = a[0]   # (the next round seats them as what they play now)
 		"stash_move":
 			if _ok(a, [TYPE_STRING, TYPE_INT]):
 				res = m.stash_move(rat, a[0], clampi(a[1], -9999, 9999))

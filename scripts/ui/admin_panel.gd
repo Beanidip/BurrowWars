@@ -114,8 +114,8 @@ static func _match(body: VBoxContainer, hud: Hud) -> void:
 			_said(hud, AdminTools.request(m, hud.rat, "end")), Vector2(170, 40))))
 	h.add_child(UiKit.button("Wake the bots" if m.bots_paused else "Pause the bots", func() -> void:
 		_said(hud, AdminTools.request(m, hud.rat, "bots")), Vector2(170, 40)))
-	if m.networked and not m.replica and not Net.banned.is_empty():
-		h.add_child(UiKit.button("Lift all bans (%d)" % Net.banned.size(), func() -> void:
+	if m.networked and (m.replica or not Net.banned.is_empty()):   # (a joined admin's game doesn't know how many)
+		h.add_child(UiKit.button("Lift all bans" if m.replica else "Lift all bans (%d)" % Net.banned.size(), func() -> void:
 			_said(hud, AdminTools.request(m, hud.rat, "unban_all")), Vector2(170, 40)))
 	if m.lobby or m.rulez_live():
 		var rules := m.next_rulez if m.lobby else Rulez.overrides(m.rulez)

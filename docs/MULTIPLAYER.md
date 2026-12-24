@@ -84,6 +84,7 @@ everyone and unlocks the free camera.
   the password into the admin panel to log in. Five wrong tries and they're disconnected.
   Without a password nobody can log in.
 - **Bans** are by IP address and last until the server stops (or the panel's **Lift all bans**).
+  When others share the address (one house, or a proxy), Ban only kicks.
   A kick just disconnects; they may rejoin.
 - **Changing the Rulez** (the panel's **Rulez** button, in the lobby or while a match runs) is for
   the game's **owner** only: the host of a game hosted from the menu, or on a dedicated server

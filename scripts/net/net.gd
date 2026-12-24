@@ -147,7 +147,7 @@ func host(port: int, options: Dictionary = {}) -> String:
 		transport = Transport.WEBSOCKET
 	else:
 		var ep: MultiplayerPeer = ClassDB.instantiate("ENetMultiplayerPeer")
-		var err: int = ep.call("create_server", port, seats)
+		var err: int = ep.call("create_server", port, seats + 1)   # (one over: NetServer tells that one the server is full. ENet itself says nothing at all)
 		if err != OK:
 			return "Could not open port %d (error %d). Is another server already running?" % [port, err]
 		peer = ep

@@ -621,6 +621,7 @@ func _seq_input(event: InputEvent) -> void:
 				return   # (sticks stay as they are)
 			get_viewport().set_input_as_handled()
 			if jm.axis_value < 0.2:
+				Inputs.end_pull(jm)
 				_axis_armed = true
 			elif jm.axis_value > 0.6 and _axis_armed:
 				_axis_armed = false

@@ -30,6 +30,7 @@ const LAG_GRACE := 0.75            # seconds of extra air time, for reports that
 const RISE_SLACK := 0.8            # blocks
 const JUMP_RISE := 3.4             # jump + double jump + a ledge step
 const SPRING_RISE := 6.8           # a plain spring, then a double jump (see spring_rise())
+const DASH_FLOAT := 0.4            # an air dash holds you up this long, in seconds
 const JET_RISE := 11.8             # a jetpack's thrust and what it carries you after
 const SUPPORT_PROBE := 0.15
 # token buckets: [per second, burst]
@@ -199,9 +200,10 @@ func _support(st: Dictionary, rat: Rat, pos: Vector3, now: int, allow: float) ->
 	# (heavier gravity shrinks it only so far: a mantle lifts a rat the same
 	# under any gravity; the Jump Height rule raises it by the height it adds)
 	var lift := maxf(1.0 / maxf(rat.gravity_scale, 0.05), 0.75) * maxf(1.0, rat.jump_scale * rat.jump_scale)
-	st["allow"] = (allow + (JET_RISE if jet else 0.0)) * lift
+	st["allow"] = allow * lift + (JET_RISE * maxf(lift, 1.0) if jet else 0.0)   # (its thrust is the same in heavy gravity)
 	st["g"] = Rat.GRAVITY * rat.gravity_scale
 	st["jet"] = Config.JETPACK_TIME if jet else 0.0
+	st["dash"] = 0.0
 	# (Paper Airplane: a glide sinks no faster than this, so it falls slower than the curve below)
 	st["glide"] = Config.GLIDER_SINK * rat.gravity_scale if rat.gear == "glider" else 0.0
 
@@ -249,6 +251,7 @@ func check_move(id: int, rat: Rat, pos: Vector3, now: int = -1) -> String:
 	elif not rat.winds.is_empty() and RubeSystem.wind_at(rat.winds, pos + Vector3(0, Rat.HEIGHT * 0.5, 0)) != Vector3.ZERO:
 		_support(st, rat, pos, now, JUMP_RISE + 2.0)   # (in a Desk Fan's stream: it carries rats up a shaft or hovers them across a gap)
 	else:
+		_note_dash(st, rat, good, pos, dt, now)
 		var top := ceiling(st, now)
 		if pos.y > top:
 			return "%.1f blocks higher than a rat can get there" % (pos.y - top)
@@ -281,6 +284,16 @@ func _run_check(st: Dictionary, rat: Rat, good: Vector3, pos: Vector3, dt: float
 	return ""
 
 
+func _note_dash(st: Dictionary, rat: Rat, good: Vector3, pos: Vector3, dt: float, now: int) -> void:
+	## An air dash stops the fall for a moment: seen as a burst sideways,
+	## faster than a sprint, and allowed for as often as its stamina buys.
+	var burst := Vector2(pos.x - good.x, pos.z - good.z).length()
+	if dt > 0.0 and burst / dt > Config.BASE_SPEED * Config.SPRINT_SPEED * 1.1 and now - int(st.get("dash_t", 0)) > 500 \
+			and float(st["dash"]) < DASH_FLOAT * minf(6.0, floorf(rat.max_stamina() / Config.DASH_COST)):
+		st["dash_t"] = now
+		st["dash"] = float(st["dash"]) + DASH_FLOAT
+
+
 static func run_cap(rat: Rat) -> float:
 	## The fastest sideways speed a rat could hold on its own feet right now.
 	var s := maxf(rat.move_speed(), Config.BASE_SPEED * float(rat.cls["speed"]) * 0.5)
@@ -307,7 +320,7 @@ func ceiling(st: Dictionary, now: int) -> float:
 	var allow := float(st["allow"])
 	var t := float(now - int(st["base_t"])) / 1000.0 - LAG_GRACE
 	var g := float(st.get("g", Rat.GRAVITY))
-	var t_up := sqrt(2.0 * allow / g) * 1.5 + float(st["jet"]) + 0.3
+	var t_up := sqrt(2.0 * allow / g) * 1.5 + float(st["jet"]) + float(st.get("dash", 0.0)) + 0.3
 	var top := float(st["base_y"]) + allow + RISE_SLACK
 	if t > t_up:
 		var fall := 0.5 * g * (t - t_up) * (t - t_up)

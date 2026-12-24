@@ -44,6 +44,7 @@ const FAST: Array[String] = [
 	# bots and the Moon Cheese
 	"moon_path", "bots_send_moon_home", "bots_moon_jobs", "bots_reach_moon",	"bots_wait_for_players",
 	# the overnight sprint of 12-24
+	"bans_hit_one_player", "given_up_join_stays_gone", "full_server_answers", "dash_chain_is_honest",
 	"workshop_online_says_no", "last_gizmo_keeps_quiet", "hold_stops_at_the_last_one", "hints_tell_the_truth", "super_dig_gives_back",
 	"no_walking_off_the_top", "rush_switched_off",
 	"quick_load_moves_the_flowers", "every_sound_exists", "far_clotheslines_draw_nothing", "dozer_sounds_like_what_it_breaks", "spectators_hear_where_they_look", "captures_in_the_replay",
@@ -98,6 +99,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# overnight
+		"bans_hit_one_player", "given_up_join_stays_gone", "full_server_answers", "dash_chain_is_honest",
 		"workshop_online_says_no", "last_gizmo_keeps_quiet", "hold_stops_at_the_last_one", "hints_tell_the_truth", "super_dig_gives_back",
 		"wheel_carriers_go_home", "no_walking_off_the_top", "rebuilt_belts_leave_yours_alone", "rush_switched_off",
 		"quick_load_moves_the_flowers", "every_sound_exists", "far_clotheslines_draw_nothing", "dozer_sounds_like_what_it_breaks", "spectators_hear_where_they_look", "captures_in_the_replay",
@@ -6556,6 +6558,20 @@ func test_anti_cheat_honest_play() -> void:
 		r.gear_pressed = i == 12)
 	check(top[0] > 9.0, "the jetpack carried the rat up (%.1f blocks)" % top[0])
 	check(bad.is_empty(), "a jetpack flight passes %s" % str(bad))
+	# the same in heavy gravity, with a double jump before the burn and one after
+	for heavy: float in [1.3, 1.5, 2.0]:
+		r.gravity_scale = heavy
+		r.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+		r.vel = Vector3.ZERO
+		for i in 10:
+			r.step(DT)
+		r.gear_cd = 0.0
+		ac.reset(7, r, clock[0])
+		bad = _ac_play(r, ac, clock, 4.5, func(i: int) -> void:
+			r.jump_pressed = i == 0 or i == 12 or (i > 90 and absf(r.vel.y) < 0.5)
+			r.gear_pressed = i == 24)
+		check(bad.is_empty(), "and at %.1fx gravity %s" % [heavy, str(bad)])
+	r.gravity_scale = 1.0
 	r.gear = ""
 	# swimming up a flooded shaft, and climbing a ladder
 	var shaft := ARENA + Vector3i(4, 0, -4)
@@ -6870,6 +6886,11 @@ func test_sixteen_a_side() -> void:
 	ns.seats[102] = m.rats[2]
 	ns.on_hello(103, {"name": "Late", "team": 0, "class": "digger"})
 	check(not ns.seats.has(103), "a full server seats nobody else")
+	# the class you switch to is the one you start the next round as
+	Net.hellos[101] = {"name": "A", "team": 0, "class": "digger"}
+	ns.on_act(101, "try_change_class", ["scout"])
+	check(Net.hellos[101]["class"] == "scout", "a class change lasts into the next round")
+	Net.hellos.erase(101)
 	ns.seats.clear()
 	ns.free()
 	end(m)
@@ -11439,6 +11460,9 @@ func test_remap_all() -> void:
 	tr.axis_value = 1.0
 	pp._seq_input(tr)
 	check(Inputs.pad_spec("dash") == ["a", JOY_AXIS_TRIGGER_LEFT, 1], "a trigger works too")
+	tr.axis_value = 0.0
+	pp._seq_input(tr)
+	check(Inputs._pulled.is_empty(), "and it's let go again after")
 	pp._seq_exit()
 	pp.free()
 	Inputs.reset_pad()
@@ -21076,12 +21100,15 @@ func test_rulez_live_change() -> void:
 	check(body.find_child("AdminRulez", true, false) is Button and (body.find_child("RulezNow", true, false) as Label).text.contains("Gravity"), "the admin panel has a Rulez button for the owner, and says what is being played")
 	body.free()
 	m.replica = true
+	m.networked = true
 	me.is_admin = true
 	body = VBoxContainer.new()
 	AdminPanel._match(body, hud)
 	check(body.find_child("AdminRulez", true, false) == null and body.find_child("RulezNow", true, false) != null, "an admin who isn't the owner sees the rules but no button")
+	check(body.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text == "Lift all bans"), "a joined admin can lift the bans")
 	body.free()
 	m.replica = false
+	m.networked = false
 	hud.free()
 	var panel := RulezPanel.new()
 	panel.presets_dir = rulez_tmp_dir("live")
@@ -24204,6 +24231,19 @@ func test_no_walking_off_the_top() -> void:
 		m.step(DT)
 	check(r.position.x >= 0.0, "the rat (%s)" % r.position)
 	check(p.pos.x >= 0.0, "a cheese (%s)" % p.pos)
+	# all four sides, for a rat and for a wide machine
+	var big := Automaton.new()
+	big.body_r = 0.55
+	for side: Vector3 in [Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 0, 1)]:
+		r.position = Vector3(VoxelWorld.SX * 0.5, 80, VoxelWorld.SZ * 0.5) + side * 62.0
+		r.vel = Vector3.ZERO
+		for i in 150:
+			r.wish = side
+			m.step(DT)
+		check(r.position.y < 63.5 or not r.on_floor, "nothing to stand on past the %s side (%s)" % [side, r.position])
+		check(not r.blocked_at(Vector3(r.position.x, 70, r.position.z)), "nor to touch (%s)" % r.position)
+	check(is_equal_approx(big.half_width(), 0.55), "a wide machine stops its own width inside")
+	big.free()
 	end(m)
 
 
@@ -24319,6 +24359,7 @@ func test_hold_stops_at_the_last_one() -> void:
 		ctl.flip(1)
 	check(ctl.current() == "dirt", "dirt in hand (%s)" % ctl.current())
 	Inputs.using_pad = true
+	ctl._hold_repeat(1.0 / 60.0)
 	Input.action_press("place")
 	for i in 150:
 		if ctl.current() != ctl._applied:
@@ -24328,8 +24369,30 @@ func test_hold_stops_at_the_last_one() -> void:
 		run(m, 1.0 / 60.0)
 	Input.action_release("place")
 	ctl._hold_repeat(1.0 / 60.0)
-	Inputs.using_pad = false
 	check(int(me.mats["dirt"]) == 0 and int(me.mats["stone"]) == 5, "%d dirt and %d stone left" % [int(me.mats["dirt"]), int(me.mats["stone"])])
+	# and when the press itself lays the last one
+	me.mats["dirt"] = 1
+	for i in 40:
+		if ctl.current() == "dirt":
+			break
+		ctl.flip(1)
+	ctl._apply()
+	ctl._hold_repeat(1.0 / 60.0)
+	me.dig_cd = 0.0
+	ctl.aim = {"cell": ARENA + Vector3i(-2, -1, 0), "normal": Vector3i(0, 1, 0)}
+	Input.action_press("place")
+	ctl._secondary()
+	check(int(me.mats["dirt"]) == 0, "the press lays the last dirt (%s)" % ctl.current())
+	for i in 90:
+		if ctl.current() != ctl._applied:
+			ctl._apply()
+		ctl.aim = {"cell": ARENA + Vector3i(-2, 5 - int(me.mats["stone"]), 0), "normal": Vector3i(0, 1, 0)}
+		ctl._hold_repeat(1.0 / 60.0)
+		run(m, 1.0 / 60.0)
+	Input.action_release("place")
+	ctl._hold_repeat(1.0 / 60.0)
+	Inputs.using_pad = false
+	check(int(me.mats["stone"]) == 5, "and no stone after it (%d left)" % int(me.mats["stone"]))
 	ctl.free()
 	end(m)
 
@@ -24389,4 +24452,71 @@ func test_super_dig_gives_back() -> void:
 	m.notice.connect(func(_id: int, t: String) -> void: told.append(t))
 	m._give_gadget(r, "conveyor", 1)
 	check(told.size() == 1 and String(told[0]).contains("Pack full"), "a full pack says so (%s)" % str(told))
+	end(m)
+
+
+func test_bans_hit_one_player() -> void:
+	## Behind a proxy everyone shares one address: a ban there would lock the
+	## whole server.
+	check(AdminTools.can_ban("203.0.113.5", ["203.0.113.6", ""]), "an address of their own: banned")
+	check(not AdminTools.can_ban("203.0.113.5", ["203.0.113.5"]), "one someone else is on too: not")
+	check(not AdminTools.can_ban("127.0.0.1", []) and not AdminTools.can_ban("::1", []), "a proxy's: not")
+	check(not AdminTools.can_ban("", []), "nor an unknown one")
+
+
+func test_given_up_join_stays_gone() -> void:
+	## Join a dead server, back out, play the bots: the join's failure used to
+	## end that match half a minute later.
+	var before := Net.role
+	check(before == Net.Role.OFFLINE, "offline to begin with")
+	Net.join("127.0.0.1", 9, {"name": "A"})
+	check(Net.role == Net.Role.CLIENT, "a join is trying")
+	var main: GDScript = load("res://scripts/core/main.gd")
+	check(String(main.call("open_net", {"mode": "race"})) == "" and Net.role == Net.Role.OFFLINE, "a match on your own drops it")
+
+
+func test_full_server_answers() -> void:
+	## A hosted game that is full lets one more connect, to be told so.
+	check(Net.host(24699, {"max_clients": 1}) == "", "hosting")
+	var peers: Array[ENetMultiplayerPeer] = []
+	for i in 2:
+		var p := ENetMultiplayerPeer.new()
+		p.create_client("127.0.0.1", 24699)
+		peers.append(p)
+	for i in 200:
+		for p in peers:
+			p.poll()
+		multiplayer.poll()
+		if peers.all(func(p: ENetMultiplayerPeer) -> bool: return p.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED):
+			break
+		OS.delay_msec(5)
+	check(peers[1].get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED, "the one too many gets through to be told")
+	for p in peers:
+		p.close()
+	Net.close()
+
+
+func test_dash_chain_is_honest() -> void:
+	## Air dashes off a high edge, as fast as they come: each one stops the
+	## fall for a moment. That isn't hovering.
+	var ctx := _ac_arena()
+	var m: Match = ctx[0]
+	var r: Rat = ctx[1]
+	var ac: AntiCheat = ctx[2]
+	var clock: Array = ctx[3]
+	r.position = Vector3(ARENA) + Vector3(0.5, 20.0, 0.5)
+	m.world.set_block(ARENA + Vector3i(0, 19, 0), Blocks.STONE)
+	for i in 20:
+		r.step(DT)
+	r.stamina = r.max_stamina()
+	ac.reset(7, r, clock[0])
+	var dashes := [0]
+	var bad := _ac_play(r, ac, clock, 4.0, func(i: int) -> void:
+		r.wish = Vector3(1 if dashes[0] % 2 == 0 else -1, 0, 0)
+		r.jump_pressed = i == 0 or i == 22
+		r.dash_pressed = i > 40 and r.dash_cd <= 0.0
+		if r.dash_pressed and r.stamina >= Config.DASH_COST:
+			dashes[0] += 1)
+	check(dashes[0] >= 4, "%d dashes" % dashes[0])
+	check(bad.is_empty(), "honest %s" % str(bad))
 	end(m)

@@ -68,12 +68,23 @@ func show_menu(message := "") -> void:
 		menu.show_message(message)
 
 
+static func open_net(settings: Dictionary) -> String:
+	## Hosting opens the server; a match on your own closes whatever was open.
+	## "" or why not.
+	if String(settings.get("net", "")) != "host":
+		if Net.is_online():
+			Net.close()   # (a join given up on, still trying: its answer would end this match, or replace it)
+		return ""
+	if Net.role == Net.Role.SERVER:
+		return ""
+	return Net.host(int(settings.get("port", Net.DEFAULT_PORT)), {"transport": "steam"} if bool(settings.get("steam", false)) else {})
+
+
 func start_match(settings: Dictionary) -> void:
-	if String(settings.get("net", "")) == "host" and Net.role != Net.Role.SERVER:
-		var err := Net.host(int(settings.get("port", Net.DEFAULT_PORT)), {"transport": "steam"} if bool(settings.get("steam", false)) else {})
-		if err != "":
-			show_menu(err)
-			return
+	var err := open_net(settings)
+	if err != "":
+		show_menu(err)
+		return
 	_last_settings = settings
 	if String(settings.get("net", "")) == "host" and bool(settings.get("lobby", false)):
 		# everyone gathers in the playground until the host starts the match
