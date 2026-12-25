@@ -35,20 +35,20 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/main_menu.gd:379] (button) → Quit
 - [scripts/ui/main_menu.gd:634] (button) → Rulez
 - [scripts/ui/main_menu.gd:637] (tooltip) → Presets, gizmos and economy, movement, the world, and match events.
-- [scripts/ui/main_menu.gd:901] (tooltip; assembled with other text) → Good gizmos here: 
-- [scripts/ui/main_menu.gd:1111] (const PLAY_BOTS) → Play vs Bots
-- [scripts/ui/main_menu.gd:1137] (returned text) → Learn to Play (step %d of %d)
-- [scripts/ui/main_menu.gd:1137] (returned text) → Learn to Play
-- [scripts/ui/main_menu.gd:1507] (heading) → Ant Farm Replays
-- [scripts/ui/main_menu.gd:1529] (label) → No replays yet. Every finished match is kept here (the last %d).
-- [scripts/ui/main_menu.gd:1539] (button) → Back
-- [scripts/ui/main_menu.gd:1542] (button) → Fake 10-min match (debug)
-- [scripts/ui/main_menu.gd:1550] (returned text) → %s    %s    seed %d    Blue %d - %d Red    %d:%02d
-- [scripts/ui/main_menu.gd:1551] (text, get()) → Match
-- [scripts/ui/main_menu.gd:1568] (label) → That match's saved map has changed, or isn't on this computer.
-- [scripts/ui/main_menu.gd:1740] (returned text) → Steam friends: host a game, then Pause > Invite friends. To join a friend, accept their invite or press Join Game on them in Steam.
-- [scripts/ui/main_menu.gd:1741] (returned text) → Steam invites are off: %s
-- [scripts/ui/main_menu.gd:1741] (returned text) → Steam isn't running.
+- [scripts/ui/main_menu.gd:902] (tooltip; assembled with other text) → Good gizmos here: 
+- [scripts/ui/main_menu.gd:1112] (const PLAY_BOTS) → Play vs Bots
+- [scripts/ui/main_menu.gd:1138] (returned text) → Learn to Play (step %d of %d)
+- [scripts/ui/main_menu.gd:1138] (returned text) → Learn to Play
+- [scripts/ui/main_menu.gd:1508] (heading) → Ant Farm Replays
+- [scripts/ui/main_menu.gd:1530] (label) → No replays yet. Every finished match is kept here (the last %d).
+- [scripts/ui/main_menu.gd:1540] (button) → Back
+- [scripts/ui/main_menu.gd:1543] (button) → Fake 10-min match (debug)
+- [scripts/ui/main_menu.gd:1551] (returned text) → %s    %s    seed %d    Blue %d - %d Red    %d:%02d
+- [scripts/ui/main_menu.gd:1552] (text, get()) → Match
+- [scripts/ui/main_menu.gd:1569] (label) → That match's saved map has changed, or isn't on this computer.
+- [scripts/ui/main_menu.gd:1741] (returned text) → Steam friends: host a game, then Pause > Invite friends. To join a friend, accept their invite or press Join Game on them in Steam.
+- [scripts/ui/main_menu.gd:1742] (returned text) → Steam invites are off: %s
+- [scripts/ui/main_menu.gd:1742] (returned text) → Steam isn't running.
 
 ## Game Setup
 
@@ -102,58 +102,59 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/main_menu.gd:717] (returned text) → Nights to survive: %d
 - [scripts/ui/main_menu.gd:719] (returned text) → First to %d scrap
 - [scripts/ui/main_menu.gd:719] (returned text) → First to %d scrap: about %d min
-- [scripts/ui/main_menu.gd:721] (returned text) → First to %d %s
-- [scripts/ui/main_menu.gd:721] (returned text) → capture
-- [scripts/ui/main_menu.gd:721] (returned text) → captures
-- [scripts/ui/main_menu.gd:723] (returned text) → First to %d cheese
-- [scripts/ui/main_menu.gd:724] (returned text) → First to %d cheese: about %d min
-- [scripts/ui/main_menu.gd:753] (text, call()) → Cavern Fields (new)
-- [scripts/ui/main_menu.gd:753] (text, call()) → A new Cavern Fields map from the seed: the nests hide in caves round the edge
-- [scripts/ui/main_menu.gd:754] (text, call()) → Island (new)
-- [scripts/ui/main_menu.gd:754] (text, call()) → A new Cheese Race island from the seed: the nests are out in the open
-- [scripts/ui/main_menu.gd:756] (text, call()) → New map from seed
-- [scripts/ui/main_menu.gd:756] (text, call()) → A new map, built from the seed on the right
-- [scripts/ui/main_menu.gd:758] (text, call()) → Flat build plot
-- [scripts/ui/main_menu.gd:758] (text, call()) → An empty, level field of grass over dirt and stone: nothing in the way of your build
-- [scripts/ui/main_menu.gd:761] (text, call(); assembled with other text) → Arena: 
-- [scripts/ui/main_menu.gd:772] (option) → None
-- [scripts/ui/main_menu.gd:772] (option) → None saved yet
-- [scripts/ui/main_menu.gd:802] (label) → My Maps
-- [scripts/ui/main_menu.gd:803] (tooltip) → Your own maps: saved with F5 in Free Build or with Export map in the Esc menu. Put .bwmap files from friends in the maps folder to play them.
-- [scripts/ui/main_menu.gd:814] (tooltip) → Open the maps folder
-- [scripts/ui/main_menu.gd:820] (label) → Map
-- [scripts/ui/main_menu.gd:825] (placeholder) → random
-- [scripts/ui/main_menu.gd:829] (tooltip) → The map seed: the same seed builds the same map (and shuffles an arena the same way)
-- [scripts/ui/main_menu.gd:830] (label) → Seed
-- [scripts/ui/main_menu.gd:840] (tooltip) → Reroll: a new seed: a different variation of the chosen arena (its landmarks and bases stay), or a whole new generated map
-- [scripts/ui/main_menu.gd:982] (heading) → Host Free Build
-- [scripts/ui/main_menu.gd:982] (heading) → Free Build
-- [scripts/ui/main_menu.gd:993] (text) → Everything is free
-- [scripts/ui/main_menu.gd:993] (text) → %s: fly
-- [scripts/ui/main_menu.gd:993] (text) → F5 save  /  F9 load
-- [scripts/ui/main_menu.gd:999] (text (sky)) → Day
-- [scripts/ui/main_menu.gd:999] (text (sky)) → Night
-- [scripts/ui/main_menu.gd:999] (text (sky)) → night
-- [scripts/ui/main_menu.gd:999] (text (sky)) → day
-- [scripts/ui/main_menu.gd:1001] (tooltip) → Night: an indigo sky and moonlight, so glow crystals and lamps shine
-- [scripts/ui/main_menu.gd:1002] (text (grav)) → Low
-- [scripts/ui/main_menu.gd:1002] (text (grav)) → Normal
-- [scripts/ui/main_menu.gd:1002] (text (grav)) → Heavy
-- [scripts/ui/main_menu.gd:1004] (tooltip) → How hard rats, cheese, TNT and siege shots fall (Low is the old Low Gravity)
-- [scripts/ui/main_menu.gd:1005] (label) → Sky
-- [scripts/ui/main_menu.gd:1005] (label) → Gravity
-- [scripts/ui/main_menu.gd:1008] (label) → Start flying
-- [scripts/ui/main_menu.gd:1009] (tooltip) → Spawn in the air, already flying (%s lands and takes off again)
-- [scripts/ui/main_menu.gd:1012] (label) → Flight
-- [scripts/ui/main_menu.gd:1013] (button) → Open server & build
-- [scripts/ui/main_menu.gd:1013] (button) → Start building
-- [scripts/ui/main_menu.gd:1024] (label) → Port (UDP)
-- [scripts/ui/main_menu.gd:1030] (label) → Steam friends
-- [scripts/ui/main_menu.gd:1031] (tooltip) → Friends join by Steam invite, with no port to forward. Untick to host by address (LAN or a forwarded port) instead.
-- [scripts/ui/main_menu.gd:1041] (label) → Friends join
-- [scripts/ui/main_menu.gd:1042] (tooltip) → Steam friends join by invite. By address: forward this UDP port on your router for internet play
-- [scripts/ui/main_menu.gd:1042] (tooltip) → Forward this UDP port on your router for internet play
-- [scripts/ui/main_menu.gd:1047] (button) → Back
+- [scripts/ui/main_menu.gd:721] (text (what)) → First to %d %s
+- [scripts/ui/main_menu.gd:721] (text (what)) → capture
+- [scripts/ui/main_menu.gd:721] (text (what)) → captures
+- [scripts/ui/main_menu.gd:722] (returned text) → %s: about %d min
+- [scripts/ui/main_menu.gd:724] (returned text) → First to %d cheese
+- [scripts/ui/main_menu.gd:725] (returned text) → First to %d cheese: about %d min
+- [scripts/ui/main_menu.gd:754] (text, call()) → Cavern Fields (new)
+- [scripts/ui/main_menu.gd:754] (text, call()) → A new Cavern Fields map from the seed: the nests hide in caves round the edge
+- [scripts/ui/main_menu.gd:755] (text, call()) → Island (new)
+- [scripts/ui/main_menu.gd:755] (text, call()) → A new Cheese Race island from the seed: the nests are out in the open
+- [scripts/ui/main_menu.gd:757] (text, call()) → New map from seed
+- [scripts/ui/main_menu.gd:757] (text, call()) → A new map, built from the seed on the right
+- [scripts/ui/main_menu.gd:759] (text, call()) → Flat build plot
+- [scripts/ui/main_menu.gd:759] (text, call()) → An empty, level field of grass over dirt and stone: nothing in the way of your build
+- [scripts/ui/main_menu.gd:762] (text, call(); assembled with other text) → Arena: 
+- [scripts/ui/main_menu.gd:773] (option) → None
+- [scripts/ui/main_menu.gd:773] (option) → None saved yet
+- [scripts/ui/main_menu.gd:803] (label) → My Maps
+- [scripts/ui/main_menu.gd:804] (tooltip) → Your own maps: saved with F5 in Free Build or with Export map in the Esc menu. Put .bwmap files from friends in the maps folder to play them.
+- [scripts/ui/main_menu.gd:815] (tooltip) → Open the maps folder
+- [scripts/ui/main_menu.gd:821] (label) → Map
+- [scripts/ui/main_menu.gd:826] (placeholder) → random
+- [scripts/ui/main_menu.gd:830] (tooltip) → The map seed: the same seed builds the same map (and shuffles an arena the same way)
+- [scripts/ui/main_menu.gd:831] (label) → Seed
+- [scripts/ui/main_menu.gd:841] (tooltip) → Reroll: a new seed: a different variation of the chosen arena (its landmarks and bases stay), or a whole new generated map
+- [scripts/ui/main_menu.gd:983] (heading) → Host Free Build
+- [scripts/ui/main_menu.gd:983] (heading) → Free Build
+- [scripts/ui/main_menu.gd:994] (text) → Everything is free
+- [scripts/ui/main_menu.gd:994] (text) → %s: fly
+- [scripts/ui/main_menu.gd:994] (text) → F5 save  /  F9 load
+- [scripts/ui/main_menu.gd:1000] (text (sky)) → Day
+- [scripts/ui/main_menu.gd:1000] (text (sky)) → Night
+- [scripts/ui/main_menu.gd:1000] (text (sky)) → night
+- [scripts/ui/main_menu.gd:1000] (text (sky)) → day
+- [scripts/ui/main_menu.gd:1002] (tooltip) → Night: an indigo sky and moonlight, so glow crystals and lamps shine
+- [scripts/ui/main_menu.gd:1003] (text (grav)) → Low
+- [scripts/ui/main_menu.gd:1003] (text (grav)) → Normal
+- [scripts/ui/main_menu.gd:1003] (text (grav)) → Heavy
+- [scripts/ui/main_menu.gd:1005] (tooltip) → How hard rats, cheese, TNT and siege shots fall (Low is the old Low Gravity)
+- [scripts/ui/main_menu.gd:1006] (label) → Sky
+- [scripts/ui/main_menu.gd:1006] (label) → Gravity
+- [scripts/ui/main_menu.gd:1009] (label) → Start flying
+- [scripts/ui/main_menu.gd:1010] (tooltip) → Spawn in the air, already flying (%s lands and takes off again)
+- [scripts/ui/main_menu.gd:1013] (label) → Flight
+- [scripts/ui/main_menu.gd:1014] (button) → Open server & build
+- [scripts/ui/main_menu.gd:1014] (button) → Start building
+- [scripts/ui/main_menu.gd:1025] (label) → Port (UDP)
+- [scripts/ui/main_menu.gd:1031] (label) → Steam friends
+- [scripts/ui/main_menu.gd:1032] (tooltip) → Friends join by Steam invite, with no port to forward. Untick to host by address (LAN or a forwarded port) instead.
+- [scripts/ui/main_menu.gd:1042] (label) → Friends join
+- [scripts/ui/main_menu.gd:1043] (tooltip) → Steam friends join by invite. By address: forward this UDP port on your router for internet play
+- [scripts/ui/main_menu.gd:1043] (tooltip) → Forward this UDP port on your router for internet play
+- [scripts/ui/main_menu.gd:1048] (button) → Back
 
 ## Online / hosting / server list
 
@@ -238,45 +239,45 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/net/steam_link.gd:374] (returned text) → Steam couldn't open the connection (error %s).
 
 <!-- scripts/ui/main_menu.gd -->
-- [scripts/ui/main_menu.gd:1634] (heading) → Play Online
-- [scripts/ui/main_menu.gd:1637] (placeholder) → your rat's name
-- [scripts/ui/main_menu.gd:1643] (label) → Name
-- [scripts/ui/main_menu.gd:1662] (label) → Team & class
-- [scripts/ui/main_menu.gd:1671] (heading) → Public servers
-- [scripts/ui/main_menu.gd:1674] (button) → Refresh
-- [scripts/ui/main_menu.gd:1684] (text) → Server
-- [scripts/ui/main_menu.gd:1684] (text) → Status
-- [scripts/ui/main_menu.gd:1684] (text) → Ping
-- [scripts/ui/main_menu.gd:1696] (label) → Looking for servers...
-- [scripts/ui/main_menu.gd:1700] (placeholder) → address, address:port or wss://...
-- [scripts/ui/main_menu.gd:1706] (button) → Join
-- [scripts/ui/main_menu.gd:1707] (label) → Join by address
-- [scripts/ui/main_menu.gd:1717] (button) → Back
-- [scripts/ui/main_menu.gd:1721] (button) → Host Game...
-- [scripts/ui/main_menu.gd:1723] (tooltip) → Open your own server for a Cheese Race, Scrap Race, Capture the Cheese or the Menagerie
-- [scripts/ui/main_menu.gd:1725] (button) → Host Free Build...
-- [scripts/ui/main_menu.gd:1727] (tooltip) → Open a Free Build sandbox your friends can join: everyone builds with everything
-- [scripts/ui/main_menu.gd:1745] (text (PARTS)) → Whisker
-- [scripts/ui/main_menu.gd:1745] (text (PARTS)) → Nibbles
-- [scripts/ui/main_menu.gd:1745] (text (PARTS)) → Squeak
-- [scripts/ui/main_menu.gd:1745] (text (PARTS)) → Burrow
-- [scripts/ui/main_menu.gd:1745] (text (PARTS)) → Cheddar
-- [scripts/ui/main_menu.gd:1745] (text (PARTS)) → Scamper
-- [scripts/ui/main_menu.gd:1745] (text (PARTS)) → Gnaw
-- [scripts/ui/main_menu.gd:1745] (text (PARTS)) → Pip
-- [scripts/ui/main_menu.gd:1760] (label) → Pick a name first.
-- [scripts/ui/main_menu.gd:1794] (label) → Type the server's address (ask the host for it).
-- [scripts/ui/main_menu.gd:1803] (label) → Connecting to %s ...
-- [scripts/ui/main_menu.gd:1816] (label) → Joined - downloading the map... %d%%
-- [scripts/ui/main_menu.gd:1824] (label) → Looking for servers...
-- [scripts/ui/main_menu.gd:1858] (label) → checking...
-- [scripts/ui/main_menu.gd:1865] (button) → Join
-- [scripts/ui/main_menu.gd:1882] (heading) → No public servers right now
-- [scripts/ui/main_menu.gd:1885] (label) → Join a friend by address below, or host your own game.
-- [scripts/ui/main_menu.gd:1895] (label) → no status page
-- [scripts/ui/main_menu.gd:1907] (label) → not answering
-- [scripts/ui/main_menu.gd:1912] (label) → ~%d ms
-- [scripts/ui/main_menu.gd:1919] (label) → no status page
+- [scripts/ui/main_menu.gd:1635] (heading) → Play Online
+- [scripts/ui/main_menu.gd:1638] (placeholder) → your rat's name
+- [scripts/ui/main_menu.gd:1644] (label) → Name
+- [scripts/ui/main_menu.gd:1663] (label) → Team & class
+- [scripts/ui/main_menu.gd:1672] (heading) → Public servers
+- [scripts/ui/main_menu.gd:1675] (button) → Refresh
+- [scripts/ui/main_menu.gd:1685] (text) → Server
+- [scripts/ui/main_menu.gd:1685] (text) → Status
+- [scripts/ui/main_menu.gd:1685] (text) → Ping
+- [scripts/ui/main_menu.gd:1697] (label) → Looking for servers...
+- [scripts/ui/main_menu.gd:1701] (placeholder) → address, address:port or wss://...
+- [scripts/ui/main_menu.gd:1707] (button) → Join
+- [scripts/ui/main_menu.gd:1708] (label) → Join by address
+- [scripts/ui/main_menu.gd:1718] (button) → Back
+- [scripts/ui/main_menu.gd:1722] (button) → Host Game...
+- [scripts/ui/main_menu.gd:1724] (tooltip) → Open your own server for a Cheese Race, Scrap Race, Capture the Cheese or the Menagerie
+- [scripts/ui/main_menu.gd:1726] (button) → Host Free Build...
+- [scripts/ui/main_menu.gd:1728] (tooltip) → Open a Free Build sandbox your friends can join: everyone builds with everything
+- [scripts/ui/main_menu.gd:1746] (text (PARTS)) → Whisker
+- [scripts/ui/main_menu.gd:1746] (text (PARTS)) → Nibbles
+- [scripts/ui/main_menu.gd:1746] (text (PARTS)) → Squeak
+- [scripts/ui/main_menu.gd:1746] (text (PARTS)) → Burrow
+- [scripts/ui/main_menu.gd:1746] (text (PARTS)) → Cheddar
+- [scripts/ui/main_menu.gd:1746] (text (PARTS)) → Scamper
+- [scripts/ui/main_menu.gd:1746] (text (PARTS)) → Gnaw
+- [scripts/ui/main_menu.gd:1746] (text (PARTS)) → Pip
+- [scripts/ui/main_menu.gd:1761] (label) → Pick a name first.
+- [scripts/ui/main_menu.gd:1795] (label) → Type the server's address (ask the host for it).
+- [scripts/ui/main_menu.gd:1804] (label) → Connecting to %s ...
+- [scripts/ui/main_menu.gd:1817] (label) → Joined - downloading the map... %d%%
+- [scripts/ui/main_menu.gd:1825] (label) → Looking for servers...
+- [scripts/ui/main_menu.gd:1859] (label) → checking...
+- [scripts/ui/main_menu.gd:1866] (button) → Join
+- [scripts/ui/main_menu.gd:1883] (heading) → No public servers right now
+- [scripts/ui/main_menu.gd:1886] (label) → Join a friend by address below, or host your own game.
+- [scripts/ui/main_menu.gd:1896] (label) → no status page
+- [scripts/ui/main_menu.gd:1908] (label) → not answering
+- [scripts/ui/main_menu.gd:1913] (label) → ~%d ms
+- [scripts/ui/main_menu.gd:1920] (label) → no status page
 
 ## Settings & controls
 
@@ -480,14 +481,14 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/main_menu.gd:101] (const HELP, continued from line 8) → Play it: My Maps, next to Map, on the setup page.
 - [scripts/ui/main_menu.gd:102] (const HELP, continued from line 8) → Share it: the Maps folder button opens the .bwmap files.
 - [scripts/ui/main_menu.gd:104] (const HELP, continued from line 8) → LAVA  Bounces you once. Touch it again soon: you drop everything and go home.
-- [scripts/ui/main_menu.gd:1171] (SETTINGS_TABS[controls]) → Controls
-- [scripts/ui/main_menu.gd:1171] (SETTINGS_TABS[video]) → Video
-- [scripts/ui/main_menu.gd:1171] (SETTINGS_TABS[sound]) → Sound
-- [scripts/ui/main_menu.gd:1171] (SETTINGS_TABS[controller]) → Controller
-- [scripts/ui/main_menu.gd:1172] (SETTINGS_TABS[help]) → How to Play
-- [scripts/ui/main_menu.gd:1172] (SETTINGS_TABS[credits]) → Credits
-- [scripts/ui/main_menu.gd:1180] (heading) → Settings & Controls
-- [scripts/ui/main_menu.gd:1214] (button) → Back
+- [scripts/ui/main_menu.gd:1172] (SETTINGS_TABS[controls]) → Controls
+- [scripts/ui/main_menu.gd:1172] (SETTINGS_TABS[video]) → Video
+- [scripts/ui/main_menu.gd:1172] (SETTINGS_TABS[sound]) → Sound
+- [scripts/ui/main_menu.gd:1172] (SETTINGS_TABS[controller]) → Controller
+- [scripts/ui/main_menu.gd:1173] (SETTINGS_TABS[help]) → How to Play
+- [scripts/ui/main_menu.gd:1173] (SETTINGS_TABS[credits]) → Credits
+- [scripts/ui/main_menu.gd:1181] (heading) → Settings & Controls
+- [scripts/ui/main_menu.gd:1215] (button) → Back
 
 <!-- scripts/ui/settings_panel.gd -->
 - [scripts/ui/settings_panel.gd:74] (heading) → Display
@@ -675,28 +676,28 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/main_menu.gd:158] (CUSTOM_TAB_NAMES[hats]) → HATS
 - [scripts/ui/main_menu.gd:158] (CUSTOM_TAB_NAMES[stocks]) → PAPER STOCKS
 - [scripts/ui/main_menu.gd:158] (CUSTOM_TAB_NAMES[emotes]) → EMOTES
-- [scripts/ui/main_menu.gd:1229] (heading) → Customize Rat
-- [scripts/ui/main_menu.gd:1248] (button) → Turn around
-- [scripts/ui/main_menu.gd:1256] (tooltip) → See it on a %s
-- [scripts/ui/main_menu.gd:1265] (label) → Preview only: pick your class\nand team when you start a game.
-- [scripts/ui/main_menu.gd:1289] (button) → Back
-- [scripts/ui/main_menu.gd:1326] (button; assembled with other text) → Locked\n
-- [scripts/ui/main_menu.gd:1331] (tooltip) → %s: unlocks at %s in total (Achievements shows how close you are)
-- [scripts/ui/main_menu.gd:1344] (label) → Bank cheese and earn scrap to unlock more. Everyone sees your hat online.
-- [scripts/ui/main_menu.gd:1362] (button; assembled with other text) → Locked\n
-- [scripts/ui/main_menu.gd:1376] (tooltip) → %s: unlocks at %s in total
-- [scripts/ui/main_menu.gd:1380] (label) → Your stock trims the edges of your hat (no hat, no trim - pick one under HATS).\nYour Wind-up Decoys wear it too. Unlock more by playing (Achievements shows the totals).
-- [scripts/ui/main_menu.gd:1387] (label) → In a match or the lobby: tap %s for your last emote, hold it for the emote wheel.\nController: hold Y for the ping wheel, then RB for emotes. Moving cancels an emote.
-- [scripts/ui/main_menu.gd:1396] (button; assembled with other text) → Try: 
-- [scripts/ui/main_menu.gd:1402] (label) → With cheese in your paws only Cheer and Taunt work. Bonked mid-emote? You fly 25% further.
-- [scripts/ui/main_menu.gd:1412] (heading) → Achievements
-- [scripts/ui/main_menu.gd:1421] (heading) → All-time totals
-- [scripts/ui/main_menu.gd:1432] (label) → Every finished match counts\n(not the lobby or Learn to Play).
-- [scripts/ui/main_menu.gd:1442] (heading) → Milestones  %d / %d
-- [scripts/ui/main_menu.gd:1462] (heading) → Hats
-- [scripts/ui/main_menu.gd:1478] (heading) → Unlocked
-- [scripts/ui/main_menu.gd:1495] (button) → Back
-- [scripts/ui/main_menu.gd:1497] (button) → Ant Farm Replays
+- [scripts/ui/main_menu.gd:1230] (heading) → Customize Rat
+- [scripts/ui/main_menu.gd:1249] (button) → Turn around
+- [scripts/ui/main_menu.gd:1257] (tooltip) → See it on a %s
+- [scripts/ui/main_menu.gd:1266] (label) → Preview only: pick your class\nand team when you start a game.
+- [scripts/ui/main_menu.gd:1290] (button) → Back
+- [scripts/ui/main_menu.gd:1327] (button; assembled with other text) → Locked\n
+- [scripts/ui/main_menu.gd:1332] (tooltip) → %s: unlocks at %s in total (Achievements shows how close you are)
+- [scripts/ui/main_menu.gd:1345] (label) → Bank cheese and earn scrap to unlock more. Everyone sees your hat online.
+- [scripts/ui/main_menu.gd:1363] (button; assembled with other text) → Locked\n
+- [scripts/ui/main_menu.gd:1377] (tooltip) → %s: unlocks at %s in total
+- [scripts/ui/main_menu.gd:1381] (label) → Your stock trims the edges of your hat (no hat, no trim - pick one under HATS).\nYour Wind-up Decoys wear it too. Unlock more by playing (Achievements shows the totals).
+- [scripts/ui/main_menu.gd:1388] (label) → In a match or the lobby: tap %s for your last emote, hold it for the emote wheel.\nController: hold Y for the ping wheel, then RB for emotes. Moving cancels an emote.
+- [scripts/ui/main_menu.gd:1397] (button; assembled with other text) → Try: 
+- [scripts/ui/main_menu.gd:1403] (label) → With cheese in your paws only Cheer and Taunt work. Bonked mid-emote? You fly 25% further.
+- [scripts/ui/main_menu.gd:1413] (heading) → Achievements
+- [scripts/ui/main_menu.gd:1422] (heading) → All-time totals
+- [scripts/ui/main_menu.gd:1433] (label) → Every finished match counts\n(not the lobby or Learn to Play).
+- [scripts/ui/main_menu.gd:1443] (heading) → Milestones  %d / %d
+- [scripts/ui/main_menu.gd:1463] (heading) → Hats
+- [scripts/ui/main_menu.gd:1479] (heading) → Unlocked
+- [scripts/ui/main_menu.gd:1496] (button) → Back
+- [scripts/ui/main_menu.gd:1498] (button) → Ant Farm Replays
 
 ## Loading screen
 
@@ -927,27 +928,28 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/goal_hint.gd:42] (returned text) → bonk the raider in your base
 - [scripts/ui/goal_hint.gd:42] (returned text) → your vault is being raided: get home
 - [scripts/ui/goal_hint.gd:53] (returned text) → take your %s to the middle: Moon Cheese in %d s
-- [scripts/ui/goal_hint.gd:77] (returned text) → paws full! Take the cheese home to bank it
-- [scripts/ui/goal_hint.gd:79] (returned text) → take your cheese home, or grab one more
-- [scripts/ui/goal_hint.gd:85] (returned text) → you're %d behind: raid their vault, or dig gold cheese
-- [scripts/ui/goal_hint.gd:87] (returned text) → dig gold cheese, or raid their vault
-- [scripts/ui/goal_hint.gd:87] (returned text) → send Moon Cheese home with gizmos, or raid their vault
-- [scripts/ui/goal_hint.gd:89] (returned text) → send Moon Cheese home with gizmos: paws can't hold it
-- [scripts/ui/goal_hint.gd:90] (returned text) → dig gold cheese blocks and bring them home
-- [scripts/ui/goal_hint.gd:95] (returned text) → take the cheese home: it raises your scrap value
-- [scripts/ui/goal_hint.gd:97] (returned text) → bank your %d scrap at home
-- [scripts/ui/goal_hint.gd:98] (returned text) → mine scrap veins and bank them at home
-- [scripts/ui/goal_hint.gd:106] (returned text) → bring their wheel onto your pedestal
-- [scripts/ui/goal_hint.gd:107] (returned text) → hold on: your own wheel must be home to score
-- [scripts/ui/goal_hint.gd:109] (returned text) → touch your dropped wheel to send it home
-- [scripts/ui/goal_hint.gd:111] (returned text) → stop their carrier: bonk them to drop your wheel
-- [scripts/ui/goal_hint.gd:113] (returned text) → stay close to your carrier: more paws haul faster
-- [scripts/ui/goal_hint.gd:115] (returned text) → grab their dropped wheel before it goes home
-- [scripts/ui/goal_hint.gd:116] (returned text) → steal their wheel from their base
-- [scripts/ui/goal_hint.gd:122] (returned text) → put the cheese back in your vault
-- [scripts/ui/goal_hint.gd:123] (returned text) → defend the vault: stop machines stealing cheese
-- [scripts/ui/goal_hint.gd:125] (returned text) → put the cheese in your vault before night
-- [scripts/ui/goal_hint.gd:126] (returned text) → build sentries and walls before night falls
+- [scripts/ui/goal_hint.gd:78] (returned text) → paws full! Take the cheese home to bank it
+- [scripts/ui/goal_hint.gd:80] (returned text) → take your cheese home, or grab one more
+- [scripts/ui/goal_hint.gd:86] (returned text) → you're %d behind: raid their vault%s
+- [scripts/ui/goal_hint.gd:86] (returned text) → , or dig gold cheese
+- [scripts/ui/goal_hint.gd:88] (returned text) → dig gold cheese, or raid their vault
+- [scripts/ui/goal_hint.gd:88] (returned text) → send Moon Cheese home with gizmos, or raid their vault
+- [scripts/ui/goal_hint.gd:90] (returned text) → send Moon Cheese home with gizmos: paws can't hold it
+- [scripts/ui/goal_hint.gd:91] (returned text) → dig gold cheese blocks and bring them home
+- [scripts/ui/goal_hint.gd:96] (returned text) → take the cheese home: it raises your scrap value
+- [scripts/ui/goal_hint.gd:98] (returned text) → bank your %d scrap at home
+- [scripts/ui/goal_hint.gd:99] (returned text) → mine scrap veins and bank them at home
+- [scripts/ui/goal_hint.gd:107] (returned text) → bring their wheel onto your pedestal
+- [scripts/ui/goal_hint.gd:108] (returned text) → hold on: your own wheel must be home to score
+- [scripts/ui/goal_hint.gd:110] (returned text) → touch your dropped wheel to send it home
+- [scripts/ui/goal_hint.gd:112] (returned text) → stop their carrier: bonk them to drop your wheel
+- [scripts/ui/goal_hint.gd:114] (returned text) → stay close to your carrier: more paws haul faster
+- [scripts/ui/goal_hint.gd:116] (returned text) → grab their dropped wheel before it goes home
+- [scripts/ui/goal_hint.gd:117] (returned text) → steal their wheel from their base
+- [scripts/ui/goal_hint.gd:123] (returned text) → put the cheese back in your vault
+- [scripts/ui/goal_hint.gd:124] (returned text) → defend the vault: stop machines stealing cheese
+- [scripts/ui/goal_hint.gd:126] (returned text) → put the cheese in your vault before night
+- [scripts/ui/goal_hint.gd:127] (returned text) → build sentries and walls before night falls
 
 <!-- scripts/ui/hud.gd -->
 - [scripts/ui/hud.gd:13] (list MAT_SHORT) → Dirt
@@ -1107,13 +1109,13 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/hud.gd:2156] (returned text) →   -  tier %d  -  %s  -  %s%s
 - [scripts/ui/hud.gd:2156] (returned text) →   (inked!)
 - [scripts/ui/hud.gd:2196] (text) → Home
-- [scripts/ui/hud.gd:2251] (label) → v %s %dm
-- [scripts/ui/hud.gd:2299] (label) → %s  (x%d)
-- [scripts/ui/hud.gd:2727] (CAT_NOTE[consumables]) → used up when thrown, lit or wound - they ride in pocket %s
-- [scripts/ui/hud.gd:3006] (text (text)) →  This match: %s.
-- [scripts/ui/hud.gd:3814] (returned text) → %s %d  -  %d:%02d left
-- [scripts/ui/hud.gd:3814] (returned text) → NIGHT
-- [scripts/ui/hud.gd:3814] (returned text) → DAY
+- [scripts/ui/hud.gd:2252] (label) → v %s %dm
+- [scripts/ui/hud.gd:2300] (label) → %s  (x%d)
+- [scripts/ui/hud.gd:2728] (CAT_NOTE[consumables]) → used up when thrown, lit or wound - they ride in pocket %s
+- [scripts/ui/hud.gd:3007] (text (text)) →  This match: %s.
+- [scripts/ui/hud.gd:3815] (returned text) → %s %d  -  %d:%02d left
+- [scripts/ui/hud.gd:3815] (returned text) → NIGHT
+- [scripts/ui/hud.gd:3815] (returned text) → DAY
 
 <!-- scripts/ui/perf_readout.gd -->
 - [scripts/ui/perf_readout.gd:13] (LEVEL_NAMES[low]) → Potato
@@ -1161,10 +1163,10 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/match.gd:4848] (toast) → Your team stash was blown apart! (The team's pool is safe.)
 
 <!-- scripts/match/match_beats.gd -->
-- [scripts/match/match_beats.gd:103] (toast) → %s takes the lead!  %d-%d
-- [scripts/match/match_beats.gd:114] (toast) → LAST TRIP! %s needs just %d more %s.
-- [scripts/match/match_beats.gd:144] (toast) → %s picked up the winning cheese! Get it home!
-- [scripts/match/match_beats.gd:145] (toast) → %s picked up the winning cheese! Stop them!
+- [scripts/match/match_beats.gd:105] (toast) → %s takes the lead!  %d-%d
+- [scripts/match/match_beats.gd:116] (toast) → LAST TRIP! %s needs just %d more %s.
+- [scripts/match/match_beats.gd:146] (toast) → %s picked up the winning cheese! Get it home!
+- [scripts/match/match_beats.gd:147] (toast) → %s picked up the winning cheese! Stop them!
 
 <!-- scripts/match/office_events.gd -->
 - [scripts/match/office_events.gd:110] (toast) → PAPER SHREDDER BLIZZARD! Lanes are about to be buried.
@@ -1210,18 +1212,18 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/hud.gd:286] (toast) →  No cheese yet.
 - [scripts/ui/hud.gd:288] (toast) → CHEAT CODE: infinite scrap, materials and gadgets for everyone this match!
 - [scripts/ui/hud.gd:2137] (toast) → You've got the wheel! It's heavy: teammates close by help you haul it. %s: Heavy Shove.
-- [scripts/ui/hud.gd:2402] (toast) → Recording frame times: play as usual, F4 again to stop and save
-- [scripts/ui/hud.gd:2484] (toast) → Only the host can save this map
-- [scripts/ui/hud.gd:2487] (toast) → Map saved to %s
-- [scripts/ui/hud.gd:2487] (toast) → Map save failed - see log
-- [scripts/ui/hud.gd:2493] (toast) → Loading a map is only possible offline
-- [scripts/ui/hud.gd:2496] (toast) → Map loaded
-- [scripts/ui/hud.gd:2498] (toast) → %s. Nothing was changed.
-- [scripts/ui/hud.gd:2500] (toast) → No valid saved map found (%s saves one)
-- [scripts/ui/hud.gd:4008] (toast) → Export after GO: the Setup wall would be saved with it
-- [scripts/ui/hud.gd:4016] (toast) → Exported %s - it's in your downloads, and under My Maps when you set up a game
-- [scripts/ui/hud.gd:4018] (toast) → Exported %s - pick it under My Maps when you set up a game
-- [scripts/ui/hud.gd:4018] (toast) → Export failed - see the log
+- [scripts/ui/hud.gd:2403] (toast) → Recording frame times: play as usual, F4 again to stop and save
+- [scripts/ui/hud.gd:2485] (toast) → Only the host can save this map
+- [scripts/ui/hud.gd:2488] (toast) → Map saved to %s
+- [scripts/ui/hud.gd:2488] (toast) → Map save failed - see log
+- [scripts/ui/hud.gd:2494] (toast) → Loading a map is only possible offline
+- [scripts/ui/hud.gd:2497] (toast) → Map loaded
+- [scripts/ui/hud.gd:2499] (toast) → %s. Nothing was changed.
+- [scripts/ui/hud.gd:2501] (toast) → No valid saved map found (%s saves one)
+- [scripts/ui/hud.gd:4009] (toast) → Export after GO: the Setup wall would be saved with it
+- [scripts/ui/hud.gd:4017] (toast) → Exported %s - it's in your downloads, and under My Maps when you set up a game
+- [scripts/ui/hud.gd:4019] (toast) → Exported %s - pick it under My Maps when you set up a game
+- [scripts/ui/hud.gd:4019] (toast) → Export failed - see the log
 
 <!-- scripts/ui/visual_switch_panel.gd -->
 - [scripts/ui/visual_switch_panel.gd:37] (toast) → Visual benchmark running (a few minutes): hands off, it moves the camera itself
@@ -1503,9 +1505,10 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/match.gd:4980] (returned text) → You can switch class again in %d s
 
 <!-- scripts/match/match_beats.gd -->
-- [scripts/match/match_beats.gd:67] (returned text) → BOTH NEED %d
-- [scripts/match/match_beats.gd:67] (returned text) → BLUE %d, RED %d TO GO
-- [scripts/match/match_beats.gd:70] (returned text) → %s NEEDS %d
+- [scripts/match/match_beats.gd:68] (returned text) → BOTH NEED %d
+- [scripts/match/match_beats.gd:69] (returned text) → BLUE %d, RED %d TO GO
+- [scripts/match/match_beats.gd:69] (returned text) → %d / %d TO GO
+- [scripts/match/match_beats.gd:72] (returned text) → %s NEEDS %d
 
 <!-- scripts/match/paperweights.gd -->
 - [scripts/match/paperweights.gd:186] (hand note) → Paperweight!
@@ -1586,19 +1589,19 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/hud.gd:1720] (hand note) → You are now a %s.
 - [scripts/ui/hud.gd:2061] (hand note) → Starter goal done: %s (%d of %d)
 - [scripts/ui/hud.gd:2062] (hand note) → Every starter goal done! The Starter Rat sticker is yours when the match ends.
-- [scripts/ui/hud.gd:2546] (hand note) → Gizmo paths: %s
-- [scripts/ui/hud.gd:2546] (hand note) → on
-- [scripts/ui/hud.gd:2546] (hand note) → off
-- [scripts/ui/hud.gd:3176] (hand note; assembled with other text) → Put in the stash: 
-- [scripts/ui/hud.gd:3176] (hand note) → No materials to put in.
-- [scripts/ui/hud.gd:3333] (hand note) → %s on your Sandbox Stamp, in your Tools pocket (%s): %s %ss it where you aim.
-- [scripts/ui/hud.gd:3354] (hand note) → %s in your %s pocket (%s).%s%s
-- [scripts/ui/hud.gd:3358] (hand note) → Bought the %s - your %s are upgraded.%s
-- [scripts/ui/hud.gd:3360] (hand note) → %s tier %d of %d - your %s is stronger.%s
-- [scripts/ui/hud.gd:3364] (hand note) → Now wearing the %s - it's on your Gear badge, %s %s.%s
-- [scripts/ui/hud.gd:3366] (hand note) → Bought %s.%s
-- [scripts/ui/hud.gd:3989] (hand note) → Knocked out: you're already on your way back to the colony.
-- [scripts/ui/hud.gd:3992] (hand note) → Back at base. Your cheese and materials stayed behind.
+- [scripts/ui/hud.gd:2547] (hand note) → Gizmo paths: %s
+- [scripts/ui/hud.gd:2547] (hand note) → on
+- [scripts/ui/hud.gd:2547] (hand note) → off
+- [scripts/ui/hud.gd:3177] (hand note; assembled with other text) → Put in the stash: 
+- [scripts/ui/hud.gd:3177] (hand note) → No materials to put in.
+- [scripts/ui/hud.gd:3334] (hand note) → %s on your Sandbox Stamp, in your Tools pocket (%s): %s %ss it where you aim.
+- [scripts/ui/hud.gd:3355] (hand note) → %s in your %s pocket (%s).%s%s
+- [scripts/ui/hud.gd:3359] (hand note) → Bought the %s - your %s are upgraded.%s
+- [scripts/ui/hud.gd:3361] (hand note) → %s tier %d of %d - your %s is stronger.%s
+- [scripts/ui/hud.gd:3365] (hand note) → Now wearing the %s - it's on your Gear badge, %s %s.%s
+- [scripts/ui/hud.gd:3367] (hand note) → Bought %s.%s
+- [scripts/ui/hud.gd:3990] (hand note) → Knocked out: you're already on your way back to the colony.
+- [scripts/ui/hud.gd:3993] (hand note) → Back at base. Your cheese and materials stayed behind.
 
 <!-- scripts/ui/rulez_panel.gd -->
 - [scripts/ui/rulez_panel.gd:126] (hand note) → Back to Standard Burrow.
@@ -1658,7 +1661,7 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/class_defs.gd:63] (name) → Angle Spring
 - [scripts/match/class_defs.gd:64] (description) → Throws what lands on it 9 blocks toward the bright edge. Rats, cheese and Moon Cheese.
 - [scripts/match/class_defs.gd:65] (name) → Desk Fan
-- [scripts/match/class_defs.gd:66] (description) → Blows cheese, gliders and enemies 7 blocks along. Put it on a wall, or on the floor toward the bright edge. Aim at the middle of a square to blow straight up.
+- [scripts/match/class_defs.gd:66] (description) → Blows cheese, gliders and rats 7 blocks along. Put it on a wall, or on the floor toward the bright edge. Aim at the middle of a square to blow straight up.
 - [scripts/match/class_defs.gd:67] (name) → Scissor Grabber
 - [scripts/match/class_defs.gd:68] (description) → Catches cheese in front and puts it down behind. Reaches 2 blocks. Ignores rats.
 - [scripts/match/class_defs.gd:69] (name) → Sticky Hand
@@ -1743,11 +1746,11 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/class_defs.gd:148] (description) → Pulls loose cheese and scrap to you from 6 blocks. {gear} switches it on for a moment. Tugs machines too. 5 s to recharge.
 - [scripts/match/class_defs.gd:149] (name) → Mushroom Bag
 - [scripts/match/class_defs.gd:150] (description) → Eat a mushroom any time: 6 s of speed. {gear} eats one. Comes with 5, holds 10. Break mushroom blocks to fill it.
-- [scripts/match/class_defs.gd:151] (name; also matched in code at scripts/ui/hud.gd:2877) → Rat Grapple Gloves
+- [scripts/match/class_defs.gd:151] (name; also matched in code at scripts/ui/hud.gd:2878) → Rat Grapple Gloves
 - [scripts/match/class_defs.gd:152] (description) → Pick up a teammate and throw them. {gear} takes the gloves in hand, {place} grabs. Hold {place} to throw further. Also grabs lit TNT, and loose cheese and scrap 5 blocks off. Jump three times to break free.
 - [scripts/match/class_defs.gd:153] (name) → Paper Airplane
 - [scripts/match/class_defs.gd:154] (description) → Glide when you fall. {gear} opens and closes it. Steer by looking. Cheese makes you sink faster. Springs and cannons send you further.
-- [scripts/match/class_defs.gd:155] (name; also matched in code at scripts/ui/hud.gd:2877) → Rat Knight Shield
+- [scripts/match/class_defs.gd:155] (name; also matched in code at scripts/ui/hud.gd:2878) → Rat Knight Shield
 - [scripts/match/class_defs.gd:156] (description) → No bonk can touch you for 5 s. {gear} raises it. You're a quarter slower with cheese behind it. 8 s to recharge.
 - [scripts/match/class_defs.gd:168] (CAT_NAMES[all]) → All
 - [scripts/match/class_defs.gd:168] (CAT_NAMES[tools]) → Tools
@@ -1799,9 +1802,9 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/class_defs.gd:222] (UPGRADES[pump_speed]) → Pump Gun
 - [scripts/match/class_defs.gd:222] (UPGRADES[wrench_swing]) → Tinker Wrench
 - [scripts/match/class_defs.gd:232] (GEAR[jetpack]) → Jetpack
-- [scripts/match/class_defs.gd:232] (GEAR[shield]; also matched in code at scripts/ui/hud.gd:2877) → Rat Knight Shield
+- [scripts/match/class_defs.gd:232] (GEAR[shield]; also matched in code at scripts/ui/hud.gd:2878) → Rat Knight Shield
 - [scripts/match/class_defs.gd:232] (GEAR[bubbles]) → Bubble Shoes
-- [scripts/match/class_defs.gd:232] (GEAR[gloves]; also matched in code at scripts/ui/hud.gd:2877) → Rat Grapple Gloves
+- [scripts/match/class_defs.gd:232] (GEAR[gloves]; also matched in code at scripts/ui/hud.gd:2878) → Rat Grapple Gloves
 - [scripts/match/class_defs.gd:232] (GEAR[shroombag]) → Mushroom Bag
 - [scripts/match/class_defs.gd:232] (GEAR[glider]) → Paper Airplane
 - [scripts/match/class_defs.gd:232] (GEAR[magnet]) → Magnet
@@ -1908,101 +1911,101 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/hud.gd:1290] (text) → Mirror
 - [scripts/ui/hud.gd:1290] (text) → Flip upside down
 - [scripts/ui/hud.gd:1290] (text) → Invert
-- [scripts/ui/hud.gd:2522] (returned text) → The playground has no stash - everything is free.
-- [scripts/ui/hud.gd:2524] (returned text) → You're a %s for the next match. Change class at your base once it starts.
-- [scripts/ui/hud.gd:2528] (returned text) → The Workshop is at your base. Head home to buy - Builders can shop anywhere.
-- [scripts/ui/hud.gd:2531] (returned text) → Free Build has no stash - every block is free.
-- [scripts/ui/hud.gd:2533] (returned text) → The team stash opens at your base, or beside a stash your team placed.
-- [scripts/ui/hud.gd:2536] (returned text) → Free Build has no classes to swap - everyone builds as the Chisel Maestro.
-- [scripts/ui/hud.gd:2653] (button) → < Workshop
-- [scripts/ui/hud.gd:2654] (button) → Close [%s]
-- [scripts/ui/hud.gd:2677] (button) → Close [%s]
-- [scripts/ui/hud.gd:2736] (label) → Your team's shared pool: one click puts your materials in; pick a resource to take some out. Cheese can't go in.
-- [scripts/ui/hud.gd:2737] (label) → At base you switch at once (15 s cooldown). Away from base, your pick takes over when you're next home.
-- [scripts/ui/hud.gd:2738] (text, get()) → Mine orange scrap blocks to earn scrap. Banked cheese makes it worth more.
-- [scripts/ui/hud.gd:2746] (button; assembled with other text) → Manage Pockets
-- [scripts/ui/hud.gd:2771] (button) → Manage Pockets
-- [scripts/ui/hud.gd:2877] (returned text) → Grapple Gloves
-- [scripts/ui/hud.gd:2877] (returned text) → Knight Shield
-- [scripts/ui/hud.gd:2901] (heading) → RECOMMENDED FOR %s
-- [scripts/ui/hud.gd:3050] (tooltip) → Where it goes when you buy it
-- [scripts/ui/hud.gd:3108] (button) → Deposit Half
-- [scripts/ui/hud.gd:3110] (button) → Deposit All Materials
-- [scripts/ui/hud.gd:3150] (label) → Amount
-- [scripts/ui/hud.gd:3153] (button) → All
-- [scripts/ui/hud.gd:3159] (button) → Put in stash
-- [scripts/ui/hud.gd:3160] (button) → Take out
-- [scripts/ui/hud.gd:3223] (label) → your class
-- [scripts/ui/hud.gd:3223] (label) → next, at base
-- [scripts/ui/hud.gd:3229] (button) → Current
-- [scripts/ui/hud.gd:3229] (button) → Keep this class
-- [scripts/ui/hud.gd:3229] (button) → Picked
-- [scripts/ui/hud.gd:3229] (button) → Become
-- [scripts/ui/hud.gd:3229] (button) → Switch at base
-- [scripts/ui/hud.gd:3237] (text) → Speed
-- [scripts/ui/hud.gd:3237] (text) → Stamina
-- [scripts/ui/hud.gd:3237] (text) → Carries
-- [scripts/ui/hud.gd:3237] (text) → %d cheese
-- [scripts/ui/hud.gd:3248] (label) → Starts with
-- [scripts/ui/hud.gd:3272] (returned text) → max
-- [scripts/ui/hud.gd:3274] (returned text) → free
-- [scripts/ui/hud.gd:3285] (returned text) → TAKE - FREE
-- [scripts/ui/hud.gd:3285] (returned text) → TAKE IN HAND
-- [scripts/ui/hud.gd:3288] (returned text) → FULLY UPGRADED
-- [scripts/ui/hud.gd:3291] (text (head)) → BUY %d
-- [scripts/ui/hud.gd:3291] (text (head)) → BUY
-- [scripts/ui/hud.gd:3292] (returned text) → FREE
-- [scripts/ui/hud.gd:3292] (returned text) → %d SCRAP
-- [scripts/ui/hud.gd:3302] (returned text) → Free Build only  -  free, as many as you like  -  held as the Sandbox Stamp in Tools (%s)
-- [scripts/ui/hud.gd:3307] (text, append()) → free
-- [scripts/ui/hud.gd:3307] (text, append()) → %d scrap
-- [scripts/ui/hud.gd:3309] (text, append()) → bundle of %d
-- [scripts/ui/hud.gd:3313] (text, append()) → bought
-- [scripts/ui/hud.gd:3313] (text, append()) → tier %d of %d
-- [scripts/ui/hud.gd:3313] (text, append()) → fully upgraded
-- [scripts/ui/hud.gd:3315] (text, append()) → you own %s
-- [scripts/ui/hud.gd:3315] (text, append()) → unlimited
-- [scripts/ui/hud.gd:3317] (text, append()) → %d -> %d scrap after
-- [scripts/ui/hud.gd:3317] (text, append()) → you have %d scrap
-- [scripts/ui/hud.gd:3319] (text, insert()) → starred: in Favorites (%s)
-- [scripts/ui/hud.gd:3345] (text (left)) →  %d scrap left.
-- [scripts/ui/hud.gd:3353] (text (star)) →  Starred: it's in Favorites (%s) too.
-- [scripts/ui/hud.gd:3363] (text (how)) → takes them in hand to grab and throw
-- [scripts/ui/hud.gd:3363] (text (how)) → uses it
-- [scripts/ui/hud.gd:3379] (text (err)) → You can switch class again in %d s
-- [scripts/ui/hud.gd:3387] (text (said)) → You are now a %s. %s
-- [scripts/ui/hud.gd:3389] (text (said)) → You'll become a %s when you're next at base. In a hurry? Esc > Respawn at base.
-- [scripts/ui/hud.gd:3391] (text (said)) → Staying a %s.
-- [scripts/ui/hud.gd:3404] (heading) → Paint Pots
-- [scripts/ui/hud.gd:3405] (text (how)) → Pick a colour, then flip your Blocks pocket to Painted block (or pick it in Manage Pockets, %s) and place painted blocks with %s (one dirt each, or stone when you have no dirt). The Chisel adds painted microvoxels; the Colour Brush repaints.
-- [scripts/ui/hud.gd:3418] (text) → Solid colours
-- [scripts/ui/hud.gd:3418] (text) → Glass  (see-through, whole blocks only)
-- [scripts/ui/hud.gd:3452] (heading) → Selected
-- [scripts/ui/hud.gd:3473] (label) → Glass block
-- [scripts/ui/hud.gd:3473] (label) → Painted block
-- [scripts/ui/hud.gd:3473] (label) →   (current)
-- [scripts/ui/hud.gd:3492] (heading) → Manage Pockets
-- [scripts/ui/hud.gd:3529] (heading) →   (empty)
-- [scripts/ui/hud.gd:3687] (tooltip) → Starred: also in Favorites (%s). Click to unstar.
-- [scripts/ui/hud.gd:3688] (text) → Star it: it also shows in Favorites (%s).
-- [scripts/ui/hud.gd:3770] (label) → %s: make it the pocket's item   %s: star\n%s / %s: tabs   %s: back
-- [scripts/ui/hud.gd:3773] (label) → Click: make it the pocket's item   Right-click / star: Favorites\nIn play, %s / %s flip a pocket   Esc: back
-- [scripts/ui/hud.gd:3776] (label) → Pockets
-- [scripts/ui/hud.gd:3777] (label) → Everything you own sorts itself into four pockets. Point at something to see where it goes.
-- [scripts/ui/hud.gd:3783] (text, append()) → Your scrap: %s. Spend it at the Workshop (%s).
-- [scripts/ui/hud.gd:3783] (text, append()) → unlimited
-- [scripts/ui/hud.gd:3785] (text, append()) → Carried: %s. %s drops one (aim at a teammate to pass it).
-- [scripts/ui/hud.gd:3788] (text, append()) → Class ability: %s fires it.
-- [scripts/ui/hud.gd:3790] (text, append()) → Worn - it has its own badge, beside the ability.
-- [scripts/ui/hud.gd:3792] (text, append()) → %s takes them in hand: %s grabs a teammate, lit TNT or a wind-up (or yanks loose cheese), hold it to throw.
-- [scripts/ui/hud.gd:3794] (text, append()) → %s switches it OPEN (every fall glides) or CLOSED (an ordinary fall).
-- [scripts/ui/hud.gd:3796] (text, append()) → %s uses it.
-- [scripts/ui/hud.gd:3800] (text, append()) → Have: %s
-- [scripts/ui/hud.gd:3801] (text, append()) → %s pocket (%s)
-- [scripts/ui/hud.gd:3802] (text, append()) → It's the pocket's item
-- [scripts/ui/hud.gd:3802] (text, append()) → Click to make it the pocket's item
-- [scripts/ui/hud.gd:3803] (text, append()) → Starred: also in Favorites (%s)
-- [scripts/ui/hud.gd:3804] (text, append()) → Star it to keep it in Favorites (%s) too
+- [scripts/ui/hud.gd:2523] (returned text) → The playground has no stash - everything is free.
+- [scripts/ui/hud.gd:2525] (returned text) → You're a %s for the next match. Change class at your base once it starts.
+- [scripts/ui/hud.gd:2529] (returned text) → The Workshop is at your base. Head home to buy - Builders can shop anywhere.
+- [scripts/ui/hud.gd:2532] (returned text) → Free Build has no stash - every block is free.
+- [scripts/ui/hud.gd:2534] (returned text) → The team stash opens at your base, or beside a stash your team placed.
+- [scripts/ui/hud.gd:2537] (returned text) → Free Build has no classes to swap - everyone builds as the Chisel Maestro.
+- [scripts/ui/hud.gd:2654] (button) → < Workshop
+- [scripts/ui/hud.gd:2655] (button) → Close [%s]
+- [scripts/ui/hud.gd:2678] (button) → Close [%s]
+- [scripts/ui/hud.gd:2737] (label) → Your team's shared pool: one click puts your materials in; pick a resource to take some out. Cheese can't go in.
+- [scripts/ui/hud.gd:2738] (label) → At base you switch at once (15 s cooldown). Away from base, your pick takes over when you're next home.
+- [scripts/ui/hud.gd:2739] (text, get()) → Mine orange scrap blocks to earn scrap. Banked cheese makes it worth more.
+- [scripts/ui/hud.gd:2747] (button; assembled with other text) → Manage Pockets
+- [scripts/ui/hud.gd:2772] (button) → Manage Pockets
+- [scripts/ui/hud.gd:2878] (returned text) → Grapple Gloves
+- [scripts/ui/hud.gd:2878] (returned text) → Knight Shield
+- [scripts/ui/hud.gd:2902] (heading) → RECOMMENDED FOR %s
+- [scripts/ui/hud.gd:3051] (tooltip) → Where it goes when you buy it
+- [scripts/ui/hud.gd:3109] (button) → Deposit Half
+- [scripts/ui/hud.gd:3111] (button) → Deposit All Materials
+- [scripts/ui/hud.gd:3151] (label) → Amount
+- [scripts/ui/hud.gd:3154] (button) → All
+- [scripts/ui/hud.gd:3160] (button) → Put in stash
+- [scripts/ui/hud.gd:3161] (button) → Take out
+- [scripts/ui/hud.gd:3224] (label) → your class
+- [scripts/ui/hud.gd:3224] (label) → next, at base
+- [scripts/ui/hud.gd:3230] (button) → Current
+- [scripts/ui/hud.gd:3230] (button) → Keep this class
+- [scripts/ui/hud.gd:3230] (button) → Picked
+- [scripts/ui/hud.gd:3230] (button) → Become
+- [scripts/ui/hud.gd:3230] (button) → Switch at base
+- [scripts/ui/hud.gd:3238] (text) → Speed
+- [scripts/ui/hud.gd:3238] (text) → Stamina
+- [scripts/ui/hud.gd:3238] (text) → Carries
+- [scripts/ui/hud.gd:3238] (text) → %d cheese
+- [scripts/ui/hud.gd:3249] (label) → Starts with
+- [scripts/ui/hud.gd:3273] (returned text) → max
+- [scripts/ui/hud.gd:3275] (returned text) → free
+- [scripts/ui/hud.gd:3286] (returned text) → TAKE - FREE
+- [scripts/ui/hud.gd:3286] (returned text) → TAKE IN HAND
+- [scripts/ui/hud.gd:3289] (returned text) → FULLY UPGRADED
+- [scripts/ui/hud.gd:3292] (text (head)) → BUY %d
+- [scripts/ui/hud.gd:3292] (text (head)) → BUY
+- [scripts/ui/hud.gd:3293] (returned text) → FREE
+- [scripts/ui/hud.gd:3293] (returned text) → %d SCRAP
+- [scripts/ui/hud.gd:3303] (returned text) → Free Build only  -  free, as many as you like  -  held as the Sandbox Stamp in Tools (%s)
+- [scripts/ui/hud.gd:3308] (text, append()) → free
+- [scripts/ui/hud.gd:3308] (text, append()) → %d scrap
+- [scripts/ui/hud.gd:3310] (text, append()) → bundle of %d
+- [scripts/ui/hud.gd:3314] (text, append()) → bought
+- [scripts/ui/hud.gd:3314] (text, append()) → tier %d of %d
+- [scripts/ui/hud.gd:3314] (text, append()) → fully upgraded
+- [scripts/ui/hud.gd:3316] (text, append()) → you own %s
+- [scripts/ui/hud.gd:3316] (text, append()) → unlimited
+- [scripts/ui/hud.gd:3318] (text, append()) → %d -> %d scrap after
+- [scripts/ui/hud.gd:3318] (text, append()) → you have %d scrap
+- [scripts/ui/hud.gd:3320] (text, insert()) → starred: in Favorites (%s)
+- [scripts/ui/hud.gd:3346] (text (left)) →  %d scrap left.
+- [scripts/ui/hud.gd:3354] (text (star)) →  Starred: it's in Favorites (%s) too.
+- [scripts/ui/hud.gd:3364] (text (how)) → takes them in hand to grab and throw
+- [scripts/ui/hud.gd:3364] (text (how)) → uses it
+- [scripts/ui/hud.gd:3380] (text (err)) → You can switch class again in %d s
+- [scripts/ui/hud.gd:3388] (text (said)) → You are now a %s. %s
+- [scripts/ui/hud.gd:3390] (text (said)) → You'll become a %s when you're next at base. In a hurry? Esc > Respawn at base.
+- [scripts/ui/hud.gd:3392] (text (said)) → Staying a %s.
+- [scripts/ui/hud.gd:3405] (heading) → Paint Pots
+- [scripts/ui/hud.gd:3406] (text (how)) → Pick a colour, then flip your Blocks pocket to Painted block (or pick it in Manage Pockets, %s) and place painted blocks with %s (one dirt each, or stone when you have no dirt). The Chisel adds painted microvoxels; the Colour Brush repaints.
+- [scripts/ui/hud.gd:3419] (text) → Solid colours
+- [scripts/ui/hud.gd:3419] (text) → Glass  (see-through, whole blocks only)
+- [scripts/ui/hud.gd:3453] (heading) → Selected
+- [scripts/ui/hud.gd:3474] (label) → Glass block
+- [scripts/ui/hud.gd:3474] (label) → Painted block
+- [scripts/ui/hud.gd:3474] (label) →   (current)
+- [scripts/ui/hud.gd:3493] (heading) → Manage Pockets
+- [scripts/ui/hud.gd:3530] (heading) →   (empty)
+- [scripts/ui/hud.gd:3688] (tooltip) → Starred: also in Favorites (%s). Click to unstar.
+- [scripts/ui/hud.gd:3689] (text) → Star it: it also shows in Favorites (%s).
+- [scripts/ui/hud.gd:3771] (label) → %s: make it the pocket's item   %s: star\n%s / %s: tabs   %s: back
+- [scripts/ui/hud.gd:3774] (label) → Click: make it the pocket's item   Right-click / star: Favorites\nIn play, %s / %s flip a pocket   Esc: back
+- [scripts/ui/hud.gd:3777] (label) → Pockets
+- [scripts/ui/hud.gd:3778] (label) → Everything you own sorts itself into four pockets. Point at something to see where it goes.
+- [scripts/ui/hud.gd:3784] (text, append()) → Your scrap: %s. Spend it at the Workshop (%s).
+- [scripts/ui/hud.gd:3784] (text, append()) → unlimited
+- [scripts/ui/hud.gd:3786] (text, append()) → Carried: %s. %s drops one (aim at a teammate to pass it).
+- [scripts/ui/hud.gd:3789] (text, append()) → Class ability: %s fires it.
+- [scripts/ui/hud.gd:3791] (text, append()) → Worn - it has its own badge, beside the ability.
+- [scripts/ui/hud.gd:3793] (text, append()) → %s takes them in hand: %s grabs a teammate, lit TNT or a wind-up (or yanks loose cheese), hold it to throw.
+- [scripts/ui/hud.gd:3795] (text, append()) → %s switches it OPEN (every fall glides) or CLOSED (an ordinary fall).
+- [scripts/ui/hud.gd:3797] (text, append()) → %s uses it.
+- [scripts/ui/hud.gd:3801] (text, append()) → Have: %s
+- [scripts/ui/hud.gd:3802] (text, append()) → %s pocket (%s)
+- [scripts/ui/hud.gd:3803] (text, append()) → It's the pocket's item
+- [scripts/ui/hud.gd:3803] (text, append()) → Click to make it the pocket's item
+- [scripts/ui/hud.gd:3804] (text, append()) → Starred: also in Favorites (%s)
+- [scripts/ui/hud.gd:3805] (text, append()) → Star it to keep it in Favorites (%s) too
 
 <!-- scripts/world/blocks.gd -->
 - [scripts/world/blocks.gd:36] (list DEFS) → Air
@@ -2500,14 +2503,14 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/menagerie.gd:2769] (toast) → A sentry is wrecked! Fix it with the Tinker Wrench.
 
 <!-- scripts/match/moon_cheese.gd -->
-- [scripts/match/moon_cheese.gd:290] (toast) → CELESTIAL MOON CHEESE INBOUND!
-- [scripts/match/moon_cheese.gd:399] (returned text) → %s +%d CHEESE • +%d SCRAP
-- [scripts/match/moon_cheese.gd:399] (returned text) → CELESTIAL MOON CHEESE!
-- [scripts/match/moon_cheese.gd:399] (returned text) → MOON CHEESE HIJACKED!
-- [scripts/match/moon_cheese.gd:399] (returned text) → MOON CHEESE BANKED!
-- [scripts/match/moon_cheese.gd:401] (returned text) → CELESTIAL MOON CHEESE! +%d PTS • +%d SCRAP
-- [scripts/match/moon_cheese.gd:403] (returned text) → MOON CHEESE HIJACKED! +%d PT • +%d SCRAP
-- [scripts/match/moon_cheese.gd:404] (returned text) → MOON CHEESE BANKED! +%d PT • +%d SCRAP
+- [scripts/match/moon_cheese.gd:304] (toast) → CELESTIAL MOON CHEESE INBOUND!
+- [scripts/match/moon_cheese.gd:413] (returned text) → %s +%d CHEESE • +%d SCRAP
+- [scripts/match/moon_cheese.gd:413] (returned text) → CELESTIAL MOON CHEESE!
+- [scripts/match/moon_cheese.gd:413] (returned text) → MOON CHEESE HIJACKED!
+- [scripts/match/moon_cheese.gd:413] (returned text) → MOON CHEESE BANKED!
+- [scripts/match/moon_cheese.gd:415] (returned text) → CELESTIAL MOON CHEESE! +%d PTS • +%d SCRAP
+- [scripts/match/moon_cheese.gd:417] (returned text) → MOON CHEESE HIJACKED! +%d PT • +%d SCRAP
+- [scripts/match/moon_cheese.gd:418] (returned text) → MOON CHEESE BANKED! +%d PT • +%d SCRAP
 
 ## Pause menu, spectator & admin
 
@@ -2594,40 +2597,40 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/admin_panel.gd:181] (button) → Make admin
 
 <!-- scripts/ui/hud.gd -->
-- [scripts/ui/hud.gd:2462] (label) → FREE CAMERA  -  speed %d  -  [%s] back to your rat
-- [scripts/ui/hud.gd:2467] (text (next)) → Left / right click
-- [scripts/ui/hud.gd:2469] (text) → shoulder
-- [scripts/ui/hud.gd:2469] (text) → first person
-- [scripts/ui/hud.gd:2470] (label) → %s %s  -  %s: next rat  -  %s
-- [scripts/ui/hud.gd:2470] (label) → EYES OF
-- [scripts/ui/hud.gd:2470] (label) → WATCHING
-- [scripts/ui/hud.gd:2472] (label) → free camera
-- [scripts/ui/hud.gd:2472] (label) → back
-- [scripts/ui/hud.gd:2474] (text (back)) → BACK IN %d s  -  
-- [scripts/ui/hud.gd:2475] (label) → KNOCKED OUT - %s%s %s  -  %s: next rat  -  %s
-- [scripts/ui/hud.gd:2475] (label) → EYES OF
-- [scripts/ui/hud.gd:2475] (label) → WATCHING
-- [scripts/ui/hud.gd:3833] (heading) → Paused
-- [scripts/ui/hud.gd:3833] (heading) → Menu (the online game keeps going)
-- [scripts/ui/hud.gd:3864] (label) → %s / %s switch pages
-- [scripts/ui/hud.gd:3884] (button) → Start the match
-- [scripts/ui/hud.gd:3888] (button) → Rulez
-- [scripts/ui/hud.gd:3892] (button) → Change class
-- [scripts/ui/hud.gd:3896] (button) → Respawn at base
-- [scripts/ui/hud.gd:3900] (button) → Ready for night
-- [scripts/ui/hud.gd:3906] (button) → Flight on / off
-- [scripts/ui/hud.gd:3910] (button) → Spectate
-- [scripts/ui/hud.gd:3912] (button) → Invite friends
-- [scripts/ui/hud.gd:3916] (button) → Admin
-- [scripts/ui/hud.gd:3919] (button) → Quick save
-- [scripts/ui/hud.gd:3923] (button) → Quick load
-- [scripts/ui/hud.gd:3931] (button) → Resume
-- [scripts/ui/hud.gd:3935] (button) → Export map
-- [scripts/ui/hud.gd:3936] (button) → Quit to menu
-- [scripts/ui/hud.gd:3938] (button) → Quit game
-- [scripts/ui/hud.gd:3958] (label) → Pick a page above for the settings and help.
-- [scripts/ui/hud.gd:3985] (label; also matched in code at scripts/ui/hud.gd:3984) → Really respawn?
-- [scripts/ui/hud.gd:3998] (label; also matched in code at scripts/ui/hud.gd:3997, scripts/ui/results_screen.gd:410) → Really quit?
+- [scripts/ui/hud.gd:2463] (label) → FREE CAMERA  -  speed %d  -  [%s] back to your rat
+- [scripts/ui/hud.gd:2468] (text (next)) → Left / right click
+- [scripts/ui/hud.gd:2470] (text) → shoulder
+- [scripts/ui/hud.gd:2470] (text) → first person
+- [scripts/ui/hud.gd:2471] (label) → %s %s  -  %s: next rat  -  %s
+- [scripts/ui/hud.gd:2471] (label) → EYES OF
+- [scripts/ui/hud.gd:2471] (label) → WATCHING
+- [scripts/ui/hud.gd:2473] (label) → free camera
+- [scripts/ui/hud.gd:2473] (label) → back
+- [scripts/ui/hud.gd:2475] (text (back)) → BACK IN %d s  -  
+- [scripts/ui/hud.gd:2476] (label) → KNOCKED OUT - %s%s %s  -  %s: next rat  -  %s
+- [scripts/ui/hud.gd:2476] (label) → EYES OF
+- [scripts/ui/hud.gd:2476] (label) → WATCHING
+- [scripts/ui/hud.gd:3834] (heading) → Paused
+- [scripts/ui/hud.gd:3834] (heading) → Menu (the online game keeps going)
+- [scripts/ui/hud.gd:3865] (label) → %s / %s switch pages
+- [scripts/ui/hud.gd:3885] (button) → Start the match
+- [scripts/ui/hud.gd:3889] (button) → Rulez
+- [scripts/ui/hud.gd:3893] (button) → Change class
+- [scripts/ui/hud.gd:3897] (button) → Respawn at base
+- [scripts/ui/hud.gd:3901] (button) → Ready for night
+- [scripts/ui/hud.gd:3907] (button) → Flight on / off
+- [scripts/ui/hud.gd:3911] (button) → Spectate
+- [scripts/ui/hud.gd:3913] (button) → Invite friends
+- [scripts/ui/hud.gd:3917] (button) → Admin
+- [scripts/ui/hud.gd:3920] (button) → Quick save
+- [scripts/ui/hud.gd:3924] (button) → Quick load
+- [scripts/ui/hud.gd:3932] (button) → Resume
+- [scripts/ui/hud.gd:3936] (button) → Export map
+- [scripts/ui/hud.gd:3937] (button) → Quit to menu
+- [scripts/ui/hud.gd:3939] (button) → Quit game
+- [scripts/ui/hud.gd:3959] (label) → Pick a page above for the settings and help.
+- [scripts/ui/hud.gd:3986] (label; also matched in code at scripts/ui/hud.gd:3985) → Really respawn?
+- [scripts/ui/hud.gd:3999] (label; also matched in code at scripts/ui/hud.gd:3998, scripts/ui/results_screen.gd:410) → Really quit?
 
 ## Results screen, ribbons & career
 
@@ -2735,7 +2738,7 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/results_screen.gd:389] (button) → Ant Farm replay
 - [scripts/ui/results_screen.gd:391] (tooltip) → The whole match side-on, like an ant farm
 - [scripts/ui/results_screen.gd:394] (button) → Quit game
-- [scripts/ui/results_screen.gd:411] (label; also matched in code at scripts/ui/hud.gd:3997, scripts/ui/results_screen.gd:410) → Really quit?
+- [scripts/ui/results_screen.gd:411] (label; also matched in code at scripts/ui/hud.gd:3998, scripts/ui/results_screen.gd:410) → Really quit?
 - [scripts/ui/results_screen.gd:461] (heading) → THE COLONY
 - [scripts/ui/results_screen.gd:461] (heading) → WINNERS
 - [scripts/ui/results_screen.gd:461] (heading) → Better luck next time
@@ -3224,19 +3227,20 @@ The same text appears once per place in the code that holds it, so a word used i
 <!-- scripts/ui/score_story.gd -->
 - [scripts/ui/score_story.gd:60] (returned text) → %s led from the first point.
 - [scripts/ui/score_story.gd:60] (returned text) → %s came from behind at the very end.
-- [scripts/ui/score_story.gd:62] (returned text) → %s led for %d:%02d. The lead changed %s.
-- [scripts/ui/score_story.gd:62] (returned text) → once
-- [scripts/ui/score_story.gd:62] (returned text) → twice
-- [scripts/ui/score_story.gd:62] (returned text) → %d times
+- [scripts/ui/score_story.gd:63] (returned text) → %s came from behind at the very end.
+- [scripts/ui/score_story.gd:64] (returned text) → %s led for %d:%02d. The lead changed %s.
+- [scripts/ui/score_story.gd:64] (returned text) → once
+- [scripts/ui/score_story.gd:64] (returned text) → twice
+- [scripts/ui/score_story.gd:64] (returned text) → %d times
 
 <!-- scripts/ui/score_ways.gd -->
 - [scripts/ui/score_ways.gd:14] (text, append()) → Dig cheese, carry it home
 - [scripts/ui/score_ways.gd:15] (text, append()) → Bonk a carrier, grab the drop
 - [scripts/ui/score_ways.gd:16] (text, append()) → Raid their vault
 - [scripts/ui/score_ways.gd:16] (text, append()) → +1, them -1
-- [scripts/ui/score_ways.gd:17] (text, append()) → Let gizmos carry it
-- [scripts/ui/score_ways.gd:17] (text, append()) → +1 and scrap
-- [scripts/ui/score_ways.gd:19] (text, append()) → Moon Cheese: gizmos only
+- [scripts/ui/score_ways.gd:18] (text, append()) → Let gizmos carry it
+- [scripts/ui/score_ways.gd:18] (text, append()) → +1 and scrap
+- [scripts/ui/score_ways.gd:20] (text, append()) → Moon Cheese: gizmos only
 
 <!-- scripts/ui/spectate_panel.gd -->
 - [scripts/ui/spectate_panel.gd:8] (list VIEWS) → Over the shoulder
@@ -3357,15 +3361,15 @@ The same text appears once per place in the code that holds it, so a word used i
 |---|---:|
 | Window & title screen | 4 |
 | Main menu | 26 |
-| Game Setup | 101 |
+| Game Setup | 102 |
 | Online / hosting / server list | 111 |
 | Settings & controls | 323 |
 | Customize Rat & achievements | 73 |
 | Loading screen | 27 |
 | Tutorial | 42 |
-| HUD (scoreboard, context card, hints, prompts) | 325 |
+| HUD (scoreboard, context card, hints, prompts) | 326 |
 | Sticky-note messages (toasts) | 78 |
-| Hand notes (personal messages) | 338 |
+| Hand notes (personal messages) | 339 |
 | Workshop, Pack & Manage Pockets (item names and descriptions) | 583 |
 | Classes & abilities | 18 |
 | Extras & Modifiers | 39 |
@@ -3376,5 +3380,5 @@ The same text appears once per place in the code that holds it, so a word used i
 | Dialogs & errors | 30 |
 | Credits | 38 |
 | Bot names (appendix) | 108 |
-| Other | 356 |
-| **Total** | **3047** |
+| Other | 357 |
+| **Total** | **3051** |

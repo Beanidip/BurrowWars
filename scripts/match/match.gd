@@ -3662,11 +3662,11 @@ func _use_rulez(now: Dictionary) -> void:
 	mutators = Rulez.mutators(rulez)
 	for team in 2:
 		remove_meta("bot_moon_plans_%d" % team)   # (gizmos throw differently now: bots work their routes out again)
+	if not setup_phase.active:
+		moon.next_drop = minf(moon.next_drop, time + moon_every())   # (a joined player's clock too)
 	if not replica:
 		# what is already counting down keeps to the new times
 		var k := event_gap() / maxf(0.01, gap)
-		if not setup_phase.active:
-			moon.next_drop = minf(moon.next_drop, time + moon_every())
 		meteors.next_in = rescale(meteors.next_in, k, Config.METEOR_GAP_MAX)
 		cats.next_in = rescale(cats.next_in, k, Config.CAT_GAP_MAX)
 		office.scale_gaps(k)

@@ -2034,7 +2034,7 @@ func _sync_moon_tab() -> void:
 	var text := moon_clock(left)
 	if _moon_label.text != text:
 		_moon_label.text = text
-	var soon := left <= Config.MOON_SOON
+	var soon := m.moon.soon()
 	if soon != _moon_soon:   # (time to set off: the tab turns yellow)
 		_moon_soon = soon
 		_moon_tab.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky" if soon else "chip_cream", 8, 1))
@@ -2244,9 +2244,10 @@ func _update_markers() -> void:
 		ic.visible = icon != ""
 		if icon != "":
 			ic.texture = Icons.tex(icon)
-			label.text = str(dist)     # just the distance, in blocks, beside the icon
-			if winning or text == RAID_MARK or text == MOON_MARK:
-				label.text = "%s  %d" % [text.to_upper(), dist]
+			# just the distance, in blocks, beside the icon (the ones that come and go say what they are)
+			var said := "%s  %d" % [text.to_upper(), dist] if winning or text == RAID_MARK or text == MOON_MARK else str(dist)
+			if label.text != said:
+				label.text = said
 		else:
 			label.text = "v %s %dm" % [text, dist]
 		var vp := _root.size
@@ -2260,7 +2261,7 @@ func _update_markers() -> void:
 			label.text = ("< %d" if dir.x < 0.0 else "%d >") % dist
 		else:
 			screen = cam.unproject_position(pos)
-		box.position = Vector2(clampf(screen.x - 13.0, 8.0, vp.x - 130.0), clampf(screen.y - 20.0, 60.0 if _moon_tab == null else 86.0, vp.y - 140.0))   # (clear of the scoreboard and its Moon Cheese tab)
+		box.position = Vector2(clampf(screen.x - 13.0, 8.0, vp.x - maxf(130.0, box.get_combined_minimum_size().x * 1.12 + 8.0)), clampf(screen.y - 20.0, 60.0 if _moon_tab == null else 86.0, vp.y - 140.0))   # (clear of the scoreboard and its Moon Cheese tab)
 		box.modulate = Color.WHITE.lerp(Color(1.0, 0.82, 0.25), pulse) if carrying else Color.WHITE
 		box.scale = Vector2.ONE * (1.0 + 0.12 * pulse) if carrying or winning else Vector2.ONE
 		shown += 1

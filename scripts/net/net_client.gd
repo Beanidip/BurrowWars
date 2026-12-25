@@ -429,8 +429,11 @@ func on_events(e: Dictionary) -> void:
 		# snapshot arrives first), so the results screen opens on them
 		var sc: Variant = e.get("sc")
 		if sc is Array and (sc as Array).size() == 2:
+			var moved := m.scores[0] != int(sc[0]) or m.scores[1] != int(sc[1])
 			m.scores[0] = int(sc[0])
 			m.scores[1] = int(sc[1])
+			if moved:
+				m.score_changed.emit()   # (the winning bank: the Results' "How it went" needs it)
 		if e.has("mm"):
 			m.menagerie.apply(e["mm"])
 		m.over = true

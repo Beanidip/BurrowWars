@@ -23,6 +23,8 @@ var errand_rat := -1
 var target := Vector3.ZERO
 var target_cell := Vector3i(-1, -1, -1)
 var _chase_rat := -1             # Capture the Cheese: the rat a "chase" is after
+var _door_t := -100.0              # when it got to the other team's door, to meet the winning cheese there
+var _door_off := -100.0            # waited there long enough: not again until then
 var _guarding := false           # standing guard over our team's cheese on its gizmos (a "chase" is then after _chase_rat too)
 var retarget_t := 0.0
 var detour_t := 0.0
@@ -594,12 +596,23 @@ func _stop_the_winner() -> bool:
 		_chase_rat = w.id
 		target = w.position
 		return true
+	if m.time < _door_off:
+		return false
 	var door := MapGenerator.approach_point(enemy)
 	var mine := Vector2(rat.position.x - door.x, rat.position.z - door.z).length() / maxf(rat.move_speed(), 1.0)
 	var theirs := Vector2(w.position.x - door.x, w.position.z - door.z).length() / maxf(w.move_speed(), 1.0)
 	if mine > theirs:
 		return false   # (too late)
-	mode = "raid"
+	if mine > 0.4:
+		_door_t = m.time
+		mode = "raid"
+		target = door
+		return true
+	# there first: hold the door, but not all day (they may never come)
+	if m.time - _door_t > Config.BOT_DOOR_WAIT:
+		_door_off = m.time + Config.BOT_DOOR_OFF
+		return false
+	mode = "defend"
 	target = door
 	return true
 
@@ -1393,7 +1406,7 @@ func _random_detour() -> void:
 
 func _track_stuck(dt: float) -> void:
 	surface_t = maxf(0.0, surface_t - dt)
-	if (m.capture.carrying(rat) and m.in_base(rat)) or ((errand_t > 0.0 or m.capture.on) and mode == "defend" and rat.position.distance_to(target) < 1.5) or m.time - _dug_at < 1.5:
+	if (m.capture.carrying(rat) and m.in_base(rat)) or ((errand_t > 0.0 or m.capture.on or m.time - _door_t < Config.BOT_DOOR_WAIT + 1.0) and mode == "defend" and rat.position.distance_to(target) < 1.5) or m.time - _dug_at < 1.5:
 		stuck_t = 0.0   # (home with their wheel, waiting for ours; or beside whoever it escorts)
 		stuck_count = 0
 		return

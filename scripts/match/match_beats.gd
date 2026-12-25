@@ -64,7 +64,9 @@ func needs_text() -> String:
 	var a := last_trip(0)
 	var b := last_trip(1)
 	if a and b:
-		return "BOTH NEED %d" % to_go(0) if to_go(0) == to_go(1) else "BLUE %d, RED %d TO GO" % [to_go(0), to_go(1)]
+		if to_go(0) == to_go(1):
+			return "BOTH NEED %d" % to_go(0)
+		return ("BLUE %d, RED %d TO GO" if maxi(to_go(0), to_go(1)) < 100 else "%d / %d TO GO") % [to_go(0), to_go(1)]
 	if a or b:
 		var t := 0 if a else 1
 		return "%s NEEDS %d" % [String(Match.TEAM_NAMES[t]).to_upper(), to_go(t)]

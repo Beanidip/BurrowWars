@@ -59,6 +59,8 @@ static func line(p_story: Array, p_length: float, winner: int) -> String:
 	if n == 0:
 		return "%s led from the first point." % team if float(l[1 - clampi(winner, 0, 1)]) <= 0.0 else "%s came from behind at the very end." % team
 	var secs := int(l[clampi(winner, 0, 1)])
+	if secs < 1:
+		return "%s came from behind at the very end." % team
 	return "%s led for %d:%02d. The lead changed %s." % [team, secs / 60, secs % 60, "once" if n == 1 else ("twice" if n == 2 else "%d times" % n)]
 
 

@@ -13,7 +13,8 @@ static func rows(settings: Dictionary = {}) -> Array:
 	if bool(r.get("map_cheese", true)):
 		out.append(["pickaxe", "Dig cheese, carry it home", "+1"])
 		out.append(["cheese", "Bonk a carrier, grab the drop", "+1"])
-		out.append(["raid", "Raid their vault", "+1, them -1"])
+	out.append(["raid", "Raid their vault", "+1, them -1"])
+	if bool(r.get("map_cheese", true)):
 		out.append(["conveyor", "Let gizmos carry it", "+1 and scrap"])
 	if bool(r.get("moon_cheese", true)):
 		out.append(["moon", "Moon Cheese: gizmos only", "+%d" % Config.MOON_BIG_POINTS])

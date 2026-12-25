@@ -98,6 +98,20 @@ func falls_in() -> float:
 	return maxf(0.0, next_drop + Config.MOON_WARN - m.time)
 
 
+func soon() -> bool:
+	## Time to set off for the next one (sooner under a short Drop Interval rule, or it would always be time).
+	var left := falls_in()
+	return left >= 0.0 and left <= minf(Config.MOON_SOON, m.moon_every() * 0.4)
+
+
+func middle_taken() -> bool:
+	## The last big one still lies there: none falls on top of it.
+	for p in m.pickups:
+		if p.kind == BIG and p.pos.distance_to(middle()) < 3.0:
+			return true
+	return false
+
+
 func middle() -> Vector3:
 	## Where the big one lands. (A joined player's game has no spots: it looks at its own map, once.)
 	if not spots.is_empty():

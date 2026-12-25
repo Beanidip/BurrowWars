@@ -58,15 +58,16 @@ static func raid_now(m: Match, rat: Rat) -> bool:
 	## Time to go for their vault: well behind, or they need one more trip (the HUD marks it then).
 	if m.capture.on or m.menagerie.on or m.lobby or m.free_mode or rat.carried > 0 or m.cheese_in_vault(1 - rat.team) <= 0:
 		return false
+	if m.scrap_race:
+		return false   # (their vault holds cheese, not the scrap they win with)
 	if m.beats.last_trip(1 - rat.team):
 		return true
-	return not m.scrap_race and m.scores[1 - rat.team] - m.scores[rat.team] >= BEHIND
+	return m.scores[1 - rat.team] - m.scores[rat.team] >= BEHIND
 
 
 static func moon_spot(m: Match) -> bool:
 	## The next Moon Cheese is about to fall: the HUD marks the middle.
-	var left := m.moon.falls_in()
-	return left >= 0.0 and left <= Config.MOON_SOON
+	return m.moon.soon() and not m.moon.middle_taken()
 
 
 static func _race(m: Match, rat: Rat) -> String:
@@ -82,7 +83,7 @@ static func _race(m: Match, rat: Rat) -> String:
 		return now
 	var down := m.scores[1 - rat.team] - m.scores[rat.team]
 	if down >= BEHIND:
-		return "you're %d behind: raid their vault, or dig gold cheese" % down
+		return "you're %d behind: raid their vault%s" % [down, ", or dig gold cheese" if m.map_cheese() else ""]
 	if m.cheese_in_vault(1 - rat.team) > 0:
 		return "dig gold cheese, or raid their vault" if m.map_cheese() else "send Moon Cheese home with gizmos, or raid their vault"
 	if not m.map_cheese():

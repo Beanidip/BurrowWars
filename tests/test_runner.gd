@@ -26893,7 +26893,7 @@ func test_ways_to_score() -> void:
 	for w: Array in all:
 		check(Icons.tex(String(w[0])) != null, "%s has a picture" % w[1])
 	check(String(all[4][2]) == "+%d" % Config.MOON_BIG_POINTS, "Moon Cheese says what the middle one pays")
-	check(ScoreWays.rows({"mode": "race", "rulez": {"map_cheese": false}}).size() == 1, "nothing in the ground: Moon Cheese alone")
+	check(ScoreWays.rows({"mode": "race", "rulez": {"map_cheese": false}}).size() == 2, "nothing in the ground: Moon Cheese and raids")
 	check(ScoreWays.rows({"mode": "race", "moon_cheese": false}).size() == 4, "no Moon Cheese: four")
 	for mode: String in ["scrap", "capture_the_cheese", "menagerie", "free", "lobby"]:
 		check(ScoreWays.rows({"mode": mode}).is_empty(), "%s keeps its tips" % mode)
@@ -26935,6 +26935,15 @@ func test_bots_stop_the_winner() -> void:
 	b._retarget()
 	check(b._chase_rat != foe.id or b.mode != "chase", "a Relaxed bot carries on with its own day (mode %s)" % b.mode)
 	check(not b._stop_the_winner(), "and never blocks the door")
+	m.settings["bot_rest"] = 0.0
+	bot.position = door
+	b._retarget()
+	check(b.mode == "defend" and b.target == door, "at the door: it holds it")
+	m.time += Config.BOT_DOOR_WAIT + 1.0
+	b._retarget()
+	check(b.target != door, "they never come: on with the match (mode %s)" % b.mode)
+	bot.position = door + Vector3(4.0, 0, 0)
+	check(not b._stop_the_winner(), "and not straight back")
 	end(m)
 
 
@@ -26961,6 +26970,8 @@ func test_late_joiner_has_no_story() -> void:
 		nc.on_snap(ns._snapshot())
 		check(copy.beats.whole == not late, "late %s: whole %s" % [late, copy.beats.whole])
 		check(copy.beats.needs_text() == "RED NEEDS 2", "their scoreboard says it (%s)" % copy.beats.needs_text())
+		nc.on_events({"won": 1, "sc": [int(m.scores[0]), 8]})
+		check(copy.over and int(copy.beats.story[-1][2]) == 8, "the winning bank is in their story too (%s)" % str(copy.beats.story[-1]))
 		remove_child(nc)
 		nc.free()
 		end(copy)
@@ -27034,6 +27045,12 @@ func test_where_next_markers() -> void:
 	check(not GoalHint.moon_spot(m), "a minute to go: no marker in the middle")
 	m.moon.next_drop = m.time + 10.0
 	check(GoalHint.moon_spot(m), "about to fall: the middle is marked")
+	var lying := m.spawn_pickup(MoonCheese.BIG, m.moon.middle(), Vector3.ZERO)
+	check(not GoalHint.moon_spot(m), "not while the last one still lies there")
+	m.pickups.erase(lying)
+	m.rulez["moon_interval"] = 10
+	check(m.moon_every() > 15.0 or not m.moon.soon(), "a drop every 10 s: not 'soon' all the time")
+	m.rulez["moon_interval"] = 60
 	check(m.moon.middle().distance_to(m.moon.spots[MoonCheese.CENTER]) < 0.01, "right where it lands")
 	m.moon.spots.clear()   # (a joined player's game has none)
 	var c := MoonCheese.center_xz()
@@ -27208,6 +27225,8 @@ func test_score_story() -> void:
 	var l := ScoreStory.lead_times(st, 100.0)
 	check(is_equal_approx(l[0], 40.0) and is_equal_approx(l[1], 30.0) and int(l[2]) == 2, "blue ahead 40 s, red 30 s, two changes (%s)" % str(l))
 	check(ScoreStory.line(st, 100.0, 0) == "Blue led for 0:40. The lead changed twice.", ScoreStory.line(st, 100.0, 0))
+	var late := [[10.0, 1, 0], [50.0, 1, 1], [90.0, 1, 2]]
+	check(ScoreStory.line(late, 90.0, 1) == "Red came from behind at the very end.", ScoreStory.line(late, 90.0, 1))
 	check(ScoreStory.line([[5.0, 0, 1], [9.0, 0, 3]], 9.0, 1) == "Red led from the first point.", "one-sided")
 	check("twice" in ScoreStory.line([[5.0, 0, 1], [9.0, 2, 1], [12.0, 2, 3]], 12.0, 1), "a last-second win is a change of lead too: %s" % ScoreStory.line([[5.0, 0, 1], [9.0, 2, 1], [12.0, 2, 3]], 12.0, 1))
 	var m := new_match({"goal": 8})
