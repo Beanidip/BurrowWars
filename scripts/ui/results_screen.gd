@@ -74,9 +74,13 @@ func _ready() -> void:
 	v.add_child(head_row)
 	var head_card := PanelContainer.new()
 	head_card.add_theme_stylebox_override("panel", UiKit.paper("card", 34, 10))
-	head_card.custom_minimum_size = Vector2(820, 0)
+	var story := m.beats.on and m.beats.story.size() > 1
+	head_card.custom_minimum_size = Vector2(700 if story else 820, 0)
 	UiKit.tape(head_card, Vector2(0.06, 0.08), Vector2(84, 26), -32.0)
 	UiKit.tape(head_card, Vector2(0.94, 0.08), Vector2(84, 26), 32.0)
+	if story:
+		head_row.add_theme_constant_override("separation", 14)
+		head_row.add_child(story_card(m))
 	head_row.add_child(head_card)
 	var top_v := VBoxContainer.new()
 	top_v.add_theme_constant_override("separation", 2)
@@ -116,6 +120,7 @@ func _ready() -> void:
 			m.shown_points(0), m.shown_points(1), m.vault[0], m.vault[1], m.multiplier(0), m.multiplier(1), int(m.time) / 60, int(m.time) % 60]
 	var score := UiKit.heading(line, 15, UiKit.AMBER)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	score.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (a Scrap Race's takes two lines beside the cards)
 	top_v.add_child(score)
 	var how := UiKit.label(objective_line(), 16, UiKit.INK)
 	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -223,6 +228,17 @@ func _after_overlay() -> void:
 		_first.grab_focus()
 
 
+static func story_card(p_m: Match) -> Control:
+	## HOW IT WENT: a taped index card with both scores over the match (ScoreStory).
+	var sketch := ScoreStory.new()
+	sketch.story = p_m.beats.story
+	sketch.length = p_m.time
+	sketch.goal = p_m.goal
+	var card := _side_card("HOW IT WENT", sketch, ScoreStory.line(p_m.beats.story, p_m.time, p_m.winner))
+	card.name = "Story"
+	return card
+
+
 static func best_line(d: Dictionary) -> String:
 	## "Squeakers' delivery: 4 gizmos, 48 m, +18 scrap"
 	var who := String(d.get("who", ""))
@@ -233,6 +249,13 @@ static func best_line(d: Dictionary) -> String:
 static func best_card(d: Dictionary) -> Control:
 	## BEST DELIVERY: a taped index card with the match's best Cheese Express
 	## run sketched top-down in rainbow chalk (DeliverySketch) and one line.
+	var sketch := DeliverySketch.new()
+	sketch.path = d["path"]
+	sketch.team = int(d.get("team", 0))
+	return _side_card("BEST DELIVERY", sketch, best_line(d))
+
+
+static func _side_card(heading: String, sketch: Control, text: String) -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiKit.paper("card", 10, 8))
 	card.custom_minimum_size = Vector2(240, 0)
@@ -241,15 +264,12 @@ static func best_card(d: Dictionary) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	card.add_child(v)
-	var title := UiKit.heading("BEST DELIVERY", 16, UiKit.STAMP.darkened(0.2))
+	var title := UiKit.heading(heading, 16, UiKit.STAMP.darkened(0.2))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	var sketch := DeliverySketch.new()
-	sketch.path = d["path"]
-	sketch.team = int(d.get("team", 0))
 	sketch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(sketch)
-	var line := UiKit.label(best_line(d), 13, UiKit.INK)
+	var line := UiKit.label(text, 13, UiKit.INK)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.custom_minimum_size = Vector2(220, 0)

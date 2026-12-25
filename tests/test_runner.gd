@@ -21,7 +21,7 @@ const FAST: Array[String] = [
 	"chisel_rules", "pantograph", "stone_and_obsidian", "crystal_glow_blocks",
 	# pathing
 	"bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "help_page_fits", "online_and_free_build_setup", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "new_player_pack", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths", "steam_friends",
-		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race",
+		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -117,7 +117,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# one-page
-		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race",
+		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story",
 		# overnight
 		"map_export_and_list",
 		"two_things_at_once",
@@ -26948,4 +26948,32 @@ func test_goal_hint_race() -> void:
 	check("bonk the raider" in GoalHint.line(m, me), "and once there: bonk them (%s)" % GoalHint.line(m, me))
 	for line: String in [GoalHint.line(m, me), GoalHint.PREFIX + "take your Binder-Clip Catapult to the middle: Moon Cheese in 20 s"]:
 		check(line.length() <= Hud.TARGET_MAX, "it fits the card (%d): %s" % [line.length(), line])
+	end(m)
+
+
+func test_score_story() -> void:
+	## The results' "How it went": the score as spans, how long each team led,
+	## how often the lead changed, one true line; and it is on the screen.
+	var st := [[10.0, 1, 0], [20.0, 1, 1], [40.0, 1, 2], [70.0, 3, 2], [100.0, 8, 2]]
+	var l := ScoreStory.lead_times(st, 100.0)
+	check(is_equal_approx(l[0], 40.0) and is_equal_approx(l[1], 30.0) and int(l[2]) == 2, "blue ahead 40 s, red 30 s, two changes (%s)" % str(l))
+	check(ScoreStory.line(st, 100.0, 0) == "Blue led for 0:40. The lead changed twice.", ScoreStory.line(st, 100.0, 0))
+	check(ScoreStory.line([[5.0, 0, 1], [9.0, 0, 3]], 9.0, 1) == "Red led from the first point.", "one-sided")
+	check("twice" in ScoreStory.line([[5.0, 0, 1], [9.0, 2, 1], [12.0, 2, 3]], 12.0, 1), "a last-second win is a change of lead too: %s" % ScoreStory.line([[5.0, 0, 1], [9.0, 2, 1], [12.0, 2, 3]], 12.0, 1))
+	var m := new_match({"goal": 8})
+	m.spawn_rat(0, "digger", false)
+	m.spawn_rat(1, "digger", true)
+	for s: Array in st:
+		m.time = float(s[0])
+		m.scores[0] = int(s[1])
+		m.scores[1] = int(s[2])
+		m.score_changed.emit()
+	m.over = true
+	m.winner = 0
+	var screen := ResultsScreen.new()
+	screen.m = m
+	screen.me = m.rats[0]
+	add_child(screen)
+	check(screen.find_child("Story", true, false) != null, "the card is on the results screen")
+	screen.free()
 	end(m)
