@@ -712,12 +712,12 @@ func _goal_text() -> String:
 	if _mode == "menagerie":
 		return "Nights to survive: endless" if _mm_days <= 0 else "Nights to survive: %d" % _mm_days
 	if _mode == "scrap":
-		return "Scrap goal: %d  (%d scrap blocks at the starting value)" % [_scrap_goal, ceili(_scrap_goal / float(Config.BASE_SCRAP_PER_BLOCK))]
+		return "First to %d scrap" % _scrap_goal
 	if _mode == CaptureSystem.MODE:
-		return "Captures to win: %d" % _ctc_goal
+		return "First to %d %s" % [_ctc_goal, "capture" if _ctc_goal == 1 else "captures"]
 	if not bool(_rulez["map_cheese"]) or _map_key.begins_with("file:"):
-		return "Cheese goal: %d" % _goal   # (only Moon Cheese, or your own map: nobody counted)
-	return "Cheese goal: %d  (map holds %d+ cheese)" % [_goal, MapGenerator.min_cheese(_goal)]
+		return "First to %d cheese" % _goal   # (only Moon Cheese, or your own map: nobody counted)
+	return "First to %d cheese: about %d min" % [_goal, Arenas.match_minutes(_map_key.trim_prefix("arena:") if _map_key.begins_with("arena:") else "", _goal)]
 
 
 func _focus_mode() -> void:

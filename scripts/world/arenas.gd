@@ -91,6 +91,16 @@ const SPOTLIGHT := {
 	"garden_gnome_cannon": [["aspring", "Angle Springs"], ["ladder", "Ladders"]],
 	"office_desk_printer": [["teleporter", "Printers"], ["ladder", "Ladders"]],
 }
+## Seconds the winners took for each cheese, 2 vs 2 with Normal bots (tests/dev/pace_probe.tscn, two matches
+## each): how long a match on it lasts, for the setup page. Not in here: a generated map.
+const CHEESE_SECONDS := {
+	"garden": 20, "house": 23, "dumpster": 26, "ocean": 36, "basement": 22, "kitchen": 23,
+	"sewer": 55, "cabin": 29, "mushroom": 29, "pinball": 22, "cheese_moon": 19, "the_bedroom": 20,
+	"rat_metropolis": 38, "the_office_desk": 18, "blade_rat_city": 23, "checkout_lanes": 32, "laundromat": 26, "mailroom": 24,
+	"science_lab": 21, "garage_workbench": 24, "toy_train_table": 21, "attic_craft_table": 18, "bowling_alley": 34, "starter_island": 23,
+	"giant_kitchen_toaster": 22, "bedroom_underbed": 23, "inside_house_cat_attack": 20, "garden_gnome_cannon": 25, "office_desk_printer": 18,
+}
+const CHEESE_SECONDS_NEW := 44     # a generated map (24 matches): bigger, so the walks are longer
 const NIGHT := ["blade_rat_city"]   # arenas played at night (GameSession: indigo sky, teal haze, moonlight)
 ## Modifiers an arena always plays with, whatever was ticked in Game Setup
 ## (Match.setup adds them).
@@ -159,6 +169,11 @@ static func spotlight_text(id: String) -> String:
 	for t: Array in spotlight(id):
 		parts.append(String(t[1]))
 	return " • ".join(parts)
+
+
+static func match_minutes(id: String, goal: int) -> int:
+	## About how long a Cheese Race to `goal` lasts there ("" = a generated map), in whole minutes.
+	return maxi(1, roundi(goal * float(CHEESE_SECONDS.get(id, CHEESE_SECONDS_NEW)) / 60.0))
 
 
 static func night(id: String) -> bool:
