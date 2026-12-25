@@ -2249,7 +2249,7 @@ func _update_markers() -> void:
 			if label.text != said:
 				label.text = said
 		else:
-			label.text = "v %s %dm" % [text, dist]
+			label.text = "%s  %d" % [text, dist]
 		var vp := _root.size
 		var screen := Vector2.ZERO
 		if behind:

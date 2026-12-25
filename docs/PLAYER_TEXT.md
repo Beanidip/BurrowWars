@@ -735,48 +735,43 @@ The same text appears once per place in the code that holds it, so a word used i
 ## Tutorial
 
 <!-- scripts/match/tutorial.gd -->
-- [scripts/match/tutorial.gd:29] (HELP[move]) → Any direction will do: just walk a few steps.
-- [scripts/match/tutorial.gd:30] (HELP[shop]) → The Workshop only opens on your own base: follow the Home marker.
+- [scripts/match/tutorial.gd:29] (HELP[move]) → Any way will do: just walk a few steps.
+- [scripts/match/tutorial.gd:30] (HELP[shop]) → The Workshop only opens on your own base. Follow the Home marker.
 - [scripts/match/tutorial.gd:31] (HELP[assign]) → The pocket in hand is the raised card at the bottom of the screen.
-- [scripts/match/tutorial.gd:32] (HELP[deploy]) → Follow the marker out onto the grass and aim at flat ground close by, with the Spring in hand.
-- [scripts/match/tutorial.gd:33] (HELP[dig]) → Dig outside: a base can't be dug. Keep the button held, as harder blocks take a moment longer.
+- [scripts/match/tutorial.gd:32] (HELP[deploy]) → Nothing can be built on a base. Follow the marker and aim at flat ground close by.
+- [scripts/match/tutorial.gd:33] (HELP[dig]) → A base can't be dug: go outside. Keep the button held.
 - [scripts/match/tutorial.gd:34] (HELP[chisel]) → The name of what's in hand is shown under the pockets.
 - [scripts/match/tutorial.gd:35] (HELP[bonk]) → Get right up close: a Bonk only reaches a couple of blocks.
 - [scripts/match/tutorial.gd:36] (HELP[cheese]) → Follow the marker and dig straight down onto it.
 - [scripts/match/tutorial.gd:37] (HELP[home]) → Follow the Home marker.
-- [scripts/match/tutorial.gd:38] (HELP[express]) → The Conveyor goes on the bare spot right at the end of the belt, under the Moon Cheese. Aim at the side of that square nearest your base: the bright edge is the way it runs.
+- [scripts/match/tutorial.gd:38] (HELP[express]) → The Conveyor goes on the bare spot at the end of the belt. The bright edge is the way it runs: point it at your base.
 - [scripts/match/tutorial.gd:45] (const DONE_LINE) → Learn to Play done! In a real match the first team to the goal wins. Next: Play your first match, against easy bots.
 - [scripts/match/tutorial.gd:87] (text (display_name)) → Practice Rat
-- [scripts/match/tutorial.gd:197] (returned text) → Walk with the left stick and look around with the right stick. %s jumps; press it again in the air to double jump, and a third time to Ground Slam.
-- [scripts/match/tutorial.gd:198] (returned text) → Look around with the mouse and walk with %s %s %s %s. %s jumps; press it again in the air to double jump, and a third time to Ground Slam.
-- [scripts/match/tutorial.gd:201] (returned text) → Back on your base (marked Home), press %s for the Workshop and buy a Spring.
-- [scripts/match/tutorial.gd:205] (text (take)) → %s / %s step to it
-- [scripts/match/tutorial.gd:207] (returned text) → Everything you own sorts itself into four pockets. The Spring went into pocket 4, Gizmos, and as your first gizmo it's starred into pocket 2, Favorites, too. %s to take either in hand.
-- [scripts/match/tutorial.gd:208] (returned text) → Everything you own sorts itself into four pockets, and the Spring went into pocket 4, Gizmos. %s to take that pocket in hand (flip with %s / %s if something else is showing).
-- [scripts/match/tutorial.gd:211] (returned text) → Everything you own sorts itself into four pockets. The Spring went into pocket 4, Gizmos, and as your first gizmo it's starred into pocket 2, Favorites, too. Press %s (or %s) to take it in hand.
-- [scripts/match/tutorial.gd:213] (returned text) → Everything you own sorts itself into four pockets, and the Spring went into pocket 4, Gizmos. Press %s to take that pocket in hand (flip with %s / %s if something else is showing).
-- [scripts/match/tutorial.gd:216] (returned text) → Nothing can be built on a base, so walk out onto the grass (marked). Aim at the ground there and press %s to put the Spring down. Then jump on it!
-- [scripts/match/tutorial.gd:218] (returned text) → Hold %s on the ground to dig. Dig 3 blocks: the dirt and stone go into your Blocks pocket (3), where %s / %s flip between them.
-- [scripts/match/tutorial.gd:221] (text (three)) → %s / %s to pocket 3
-- [scripts/match/tutorial.gd:222] (returned text) → Pocket 3 holds your blocks and the block tools. Press %s, then flip with %s / %s until the Chisel is in hand: it carves fine detail out of blocks.
-- [scripts/match/tutorial.gd:225] (text (one)) → %s / %s to pocket 1
-- [scripts/match/tutorial.gd:226] (returned text) → A Practice Rat is waiting outside your base (marked). Bonk lives in your Tools pocket: press %s, walk up to it and press %s. A bonked rat drops a cheese if it carries one.
-- [scripts/match/tutorial.gd:230] (returned text) → You dropped the cheese! It's lying where it fell (marked): walk into it to pick it up again.
-- [scripts/match/tutorial.gd:231] (returned text) → Golden cheese is buried just outside your base (marked). Dig down to it and walk into it to pick it up.
-- [scripts/match/tutorial.gd:233] (returned text) → Carry it home! Cheese slows you down, so keep away from enemies. Step onto your base to bank it.
-- [scripts/match/tutorial.gd:236] (returned text) → Cheese Express! Gizmos carry it home on their own: it glows gold, and banks for bonus scrap. Chain more gizmos for a bigger bonus.
-- [scripts/match/tutorial.gd:238] (text (one)) → %s / %s to pocket 1
-- [scripts/match/tutorial.gd:239] (returned text) → That belt runs away from home. Turn it: the Tinker Wrench is in your Tools pocket (%s, then %s to flip to it); aim at the belt and press %s until it runs toward your base. Or hit it with %s to take it back and lay it again.
-- [scripts/match/tutorial.gd:241] (text (four)) → %s / %s to pocket 4
-- [scripts/match/tutorial.gd:242] (returned text) → A Moon Cheese landed by the end of the conveyor belt (marked). It's too hot for paws: only gizmos move it. Here's a free Conveyor: press %s, aim at the ground under the Moon Cheese, on the side nearest your base, and press %s to lay it. It runs toward the bright edge, and the see-through one shows the way first.
-- [scripts/match/tutorial.gd:263] (map marker) → Spring here
-- [scripts/match/tutorial.gd:266] (map marker) → Practice Rat
-- [scripts/match/tutorial.gd:269] (map marker) → Your cheese
-- [scripts/match/tutorial.gd:271] (map marker; also matched in code at scripts/ui/hud.gd:127) → Cheese here
-- [scripts/match/tutorial.gd:278] (map marker) → Lay a Conveyor here
-- [scripts/match/tutorial.gd:309] (label) → Learn to Play - done!
-- [scripts/match/tutorial.gd:312] (text (title)) → Learn to Play  -  step %d of %d
-- [scripts/match/tutorial.gd:315] (text (text); assembled with other text) → \n\nTip: 
+- [scripts/match/tutorial.gd:198] (returned text) → press %s / %s until pocket %d is up
+- [scripts/match/tutorial.gd:199] (returned text) → press %s
+- [scripts/match/tutorial.gd:203] (returned text) → Walk with the left stick, look with the right. %s jumps. Press it again in the air: double jump.
+- [scripts/match/tutorial.gd:204] (returned text) → Walk with %s %s %s %s, look with the mouse. %s jumps. Press it again in the air: double jump.
+- [scripts/match/tutorial.gd:207] (returned text) → Go back to your base (marked Home). Press %s for the Workshop and buy a Spring.
+- [scripts/match/tutorial.gd:210] (returned text) → Your Spring is in pocket 4, Gizmos, and in pocket 2, Favorites. Take it in hand: %s.
+- [scripts/match/tutorial.gd:211] (returned text) → Your Spring is in pocket 4, Gizmos. Take it in hand: %s. Something else showing? Flip with %s / %s.
+- [scripts/match/tutorial.gd:214] (returned text) → Walk off your base onto the grass (marked). Aim at the ground, press %s to put the Spring down, then jump on it!
+- [scripts/match/tutorial.gd:216] (returned text) → Hold %s on the ground to dig. Dig 3 blocks. They go in pocket 3, Blocks.
+- [scripts/match/tutorial.gd:218] (returned text) → The Chisel carves tiny pieces. Take it in hand: %s, then flip with %s / %s until it shows.
+- [scripts/match/tutorial.gd:221] (returned text) → Bonk the Practice Rat outside your base (marked): %s, walk right up to it, press %s. A bonked rat drops its cheese.
+- [scripts/match/tutorial.gd:225] (returned text) → You dropped the cheese (marked)! Walk into it to pick it up.
+- [scripts/match/tutorial.gd:226] (returned text) → Dig down to the golden cheese outside your base (marked). Walk into it to pick it up.
+- [scripts/match/tutorial.gd:228] (returned text) → Carry it home! Cheese slows you down. Step onto your base to bank it.
+- [scripts/match/tutorial.gd:231] (returned text) → Cheese Express! Gizmos carry it home, and it banks itself. More gizmos, more bonus scrap.
+- [scripts/match/tutorial.gd:233] (returned text) → That belt runs away from home. Hit it with %s to take it back, then lay it again. The bright edge is the way it runs.
+- [scripts/match/tutorial.gd:234] (returned text) → Moon Cheese (marked) is too hot for paws: only gizmos move it. Here's a free Conveyor: %s, aim under the Moon Cheese on the side nearest your base, press %s.
+- [scripts/match/tutorial.gd:255] (map marker) → Spring here
+- [scripts/match/tutorial.gd:258] (map marker) → Practice Rat
+- [scripts/match/tutorial.gd:261] (map marker) → Your cheese
+- [scripts/match/tutorial.gd:263] (map marker; also matched in code at scripts/ui/hud.gd:127) → Cheese here
+- [scripts/match/tutorial.gd:270] (map marker) → Lay a Conveyor here
+- [scripts/match/tutorial.gd:301] (label) → Learn to Play - done!
+- [scripts/match/tutorial.gd:304] (text (title)) → Learn to Play  -  step %d of %d
+- [scripts/match/tutorial.gd:307] (text (text); assembled with other text) → \n\nTip: 
 
 ## HUD (scoreboard, context card, hints, prompts)
 
@@ -1109,7 +1104,6 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/ui/hud.gd:2156] (returned text) →   -  tier %d  -  %s  -  %s%s
 - [scripts/ui/hud.gd:2156] (returned text) →   (inked!)
 - [scripts/ui/hud.gd:2196] (text) → Home
-- [scripts/ui/hud.gd:2252] (label) → v %s %dm
 - [scripts/ui/hud.gd:2300] (label) → %s  (x%d)
 - [scripts/ui/hud.gd:2728] (CAT_NOTE[consumables]) → used up when thrown, lit or wound - they ride in pocket %s
 - [scripts/ui/hud.gd:3007] (text (text)) →  This match: %s.
@@ -2255,14 +2249,14 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/mutators.gd:15] (NAMES[underdog]) → Underdog
 - [scripts/match/mutators.gd:15] (NAMES[cheese_rush]) → Cheese Rush
 - [scripts/match/mutators.gd:15] (NAMES[abandoned_gizmos]) → Abandoned Gizmos
-- [scripts/match/mutators.gd:17] (BLURBS[meteors]) → Meteors fall at random through the match: a red ring warns where, then the blast digs a crater, bonks anyone caught in it, and leaves a chunk of scrap.
-- [scripts/match/mutators.gd:18] (BLURBS[lava_rise]) → Lava creeps up from the bottom of the map, 5 blocks a minute from 1 minute in, until it's just under the bases.
+- [scripts/match/mutators.gd:17] (BLURBS[meteors]) → Meteors fall. A red ring warns where. They bonk, dig a crater and leave scrap.
+- [scripts/match/mutators.gd:18] (BLURBS[lava_rise]) → Lava rises from the bottom, 5 blocks a minute from 1 minute in, until it's just under the bases.
 - [scripts/match/mutators.gd:19] (BLURBS[flash_freeze]) → At 45 seconds a cold snap turns every drop of water on the map to ice.
-- [scripts/match/mutators.gd:20] (BLURBS[fungal]) → Giant mushrooms sprout across the battlefield through the match: new platforms, and new obstacles.
-- [scripts/match/mutators.gd:21] (BLURBS[cat_attack]) → A giant cat paw swipes down at rats out in the open: get out from under its shadow, or get squished flat, drop your cheese and go back to base.
-- [scripts/match/mutators.gd:22] (BLURBS[blizzard]) → Shredded strips of office paper drift down across the arena, burying open lanes and traps under 1-hit paper snow. Dig through it to find stray paperclips (+1 scrap).
-- [scripts/match/mutators.gd:23] (BLURBS[dog_sniff]) → A giant dog nose pokes into the arena, inhaling loose cheese and nearby rats toward it before sneezing them all back out.
-- [scripts/match/mutators.gd:24] (BLURBS[setup_phase]) → The match opens with 75 seconds of building behind a wall down the middle, and everyone gets 20 scrap to build with. No cheese until it drops. 30 s in, Scouts can slip through to lay traps on the other side.
+- [scripts/match/mutators.gd:20] (BLURBS[fungal]) → Giant mushrooms sprout all over: new platforms, new obstacles.
+- [scripts/match/mutators.gd:21] (BLURBS[cat_attack]) → A giant cat paw swats rats in the open. Get out from under its shadow, or lie flat, drop your cheese and go home.
+- [scripts/match/mutators.gd:22] (BLURBS[blizzard]) → Paper snow buries open lanes and traps. 1 hit digs it, and some hides +1 scrap.
+- [scripts/match/mutators.gd:23] (BLURBS[dog_sniff]) → A giant dog nose sucks in loose cheese and rats, then sneezes them out.
+- [scripts/match/mutators.gd:24] (BLURBS[setup_phase]) → 75 seconds to build behind a wall, with 20 scrap each. No cheese until it drops. After 30 s, Scouts can slip through.
 - [scripts/match/mutators.gd:25] (BLURBS[super_springs]) → Springs launch rats three times higher.
 - [scripts/match/mutators.gd:26] (BLURBS[low_gravity]) → Higher jumps, slower falls, and ridiculous siege physics.
 - [scripts/match/mutators.gd:27] (BLURBS[tnt_madness]) → TNT and Mobile TNT cost a quarter of the usual price.
@@ -2272,7 +2266,7 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/mutators.gd:31] (BLURBS[cheese_rain]) → Cheese falls from the sky at random every so often.
 - [scripts/match/mutators.gd:32] (BLURBS[underdog]) → A team 3 or more points behind gets +1 scrap each every 10 seconds, to build its way back.
 - [scripts/match/mutators.gd:33] (BLURBS[cheese_rush]) → Twice a match, for 30 seconds, every cheese banked counts double.
-- [scripts/match/mutators.gd:34] (BLURBS[abandoned_gizmos]) → Pre-built, half-finished gizmo lines spawn across the map—discover them and plug in the missing pieces to complete a Cheese Express chain.
+- [scripts/match/mutators.gd:34] (BLURBS[abandoned_gizmos]) → Pre-built, half-finished gizmo lines lie about. Add the missing pieces for a Cheese Express.
 
 <!-- scripts/match/setup_phase.gd -->
 - [scripts/match/setup_phase.gd:238] (text) → Trap!
@@ -2949,14 +2943,14 @@ The same text appears once per place in the code that holds it, so a word used i
 ## Other
 
 <!-- scripts/actors/bot_moon.gd -->
-- [scripts/actors/bot_moon.gd:431] (returned text) → cheese %s%s, %s, %d hops, look %.1f, fails %d%s%s
-- [scripts/actors/bot_moon.gd:432] (text) → gone
-- [scripts/actors/bot_moon.gd:432] (text) →  at rest
-- [scripts/actors/bot_moon.gd:433] (text) → thinking
-- [scripts/actors/bot_moon.gd:433] (text) → way home
-- [scripts/actors/bot_moon.gd:433] (text) → part of the way
-- [scripts/actors/bot_moon.gd:434] (text) → , waiting
-- [scripts/actors/bot_moon.gd:434] (text) → , salvaging
+- [scripts/actors/bot_moon.gd:451] (returned text) → cheese %s%s, %s, %d hops, look %.1f, fails %d%s%s
+- [scripts/actors/bot_moon.gd:452] (text) → gone
+- [scripts/actors/bot_moon.gd:452] (text) →  at rest
+- [scripts/actors/bot_moon.gd:453] (text) → thinking
+- [scripts/actors/bot_moon.gd:453] (text) → way home
+- [scripts/actors/bot_moon.gd:453] (text) → part of the way
+- [scripts/actors/bot_moon.gd:454] (text) → , waiting
+- [scripts/actors/bot_moon.gd:454] (text) → , salvaging
 
 <!-- scripts/core/main.gd -->
 - [scripts/core/main.gd:230] (text, show_menu()) → Joining your friend's game through Steam ...
@@ -3061,23 +3055,23 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/rulez.gd:44] (name) → Workshop Prices
 - [scripts/match/rulez.gd:45] (blurb) → Every Workshop price, as a share of the usual one (never under 1 scrap).
 - [scripts/match/rulez.gd:46] (name) → Free Gizmos
-- [scripts/match/rulez.gd:47] (blurb) → Every cheese-moving gizmo costs nothing. Each rat keeps only so many standing (the next rule): place one more and its oldest pops.
+- [scripts/match/rulez.gd:47] (blurb) → Gizmos that move cheese are free. Each rat keeps only so many (next rule): one more and its oldest pops.
 - [scripts/match/rulez.gd:48] (name) → Free Gizmo Limit
 - [scripts/match/rulez.gd:49] (blurb) → With Free Gizmos on: how many free gizmos one rat may have standing.
 - [scripts/match/rulez.gd:50] (name) → Gizmo Durability
 - [scripts/match/rulez.gd:50] (DEFS[unit]) →  hits
-- [scripts/match/rulez.gd:51] (blurb) → Hits the other team needs to break a gizmo (twice that with Reinforcing Tape). Its own team always takes it back quickly.
+- [scripts/match/rulez.gd:51] (blurb) → Hits an enemy needs to break a gizmo. Tape doubles it.
 - [scripts/match/rulez.gd:52] (name) → Indestructible Gizmos
 - [scripts/match/rulez.gd:53] (blurb) → The other team, blasts and siege machines can't break gizmos at all.
 - [scripts/match/rulez.gd:54] (name) → Enemy-Break Scrap Refund
 - [scripts/match/rulez.gd:54] (DEFS[zero]) → Off
-- [scripts/match/rulez.gd:55] (blurb) → A gizmo broken by the other team pays its builder back this share of what it cost in this match.
+- [scripts/match/rulez.gd:55] (blurb) → An enemy breaks your gizmo: you get this much of its price back.
 - [scripts/match/rulez.gd:56] (name) → Grape Jam Mode
 - [scripts/match/rulez.gd:57] (list DEFS) → Standard
 - [scripts/match/rulez.gd:57] (list DEFS) → Contagious
 - [scripts/match/rulez.gd:57] (list DEFS) → Permanent Clog
 - [scripts/match/rulez.gd:57] (list DEFS) → Jelly Flip
-- [scripts/match/rulez.gd:58] (blurb) → Contagious: the jam creeps on to more gizmos joined to the ones it hit. Permanent Clog: it stays until a teammate bonks it clean or uses White-Out. Jelly Flip: belts, elbows, angle springs and pinwheels run backwards instead.
+- [scripts/match/rulez.gd:58] (blurb) → Contagious: jam spreads along joined gizmos. Permanent Clog: it stays until a teammate cleans it. Jelly Flip: gizmos run backwards.
 - [scripts/match/rulez.gd:59] (name) → Grape Jam Time
 - [scripts/match/rulez.gd:60] (blurb) → Seconds a jammed gizmo stays stuck.
 - [scripts/match/rulez.gd:61] (name) → Contagious Jam Spread
@@ -3088,13 +3082,13 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/rulez.gd:65] (name) → Cheap Grape Jam
 - [scripts/match/rulez.gd:66] (blurb) → Grape Jam Jars cost 2 scrap.
 - [scripts/match/rulez.gd:67] (name) → Abandoned Gizmos
-- [scripts/match/rulez.gd:68] (blurb) → Half-finished gizmo lines are scattered across the map: plug in the missing pieces to finish a Cheese Express chain (Cheese Race and Scrap Race).
+- [scripts/match/rulez.gd:68] (blurb) → Half-finished gizmo lines lie about. Add the missing pieces (Cheese Race and Scrap Race).
 - [scripts/match/rulez.gd:70] (name) → Gravity
 - [scripts/match/rulez.gd:71] (blurb) → How hard rats, cheese, TNT and siege shots fall. 0.4x is the old Low Gravity.
 - [scripts/match/rulez.gd:72] (name) → Spring Power
 - [scripts/match/rulez.gd:73] (blurb) → How high springs throw rats and cheese. 3x is the old Super Springs.
 - [scripts/match/rulez.gd:74] (name) → Jump Height
-- [scripts/match/rulez.gd:75] (blurb) → How high a rat's own jump and double jump go. A jump always clears one block, however heavy the gravity.
+- [scripts/match/rulez.gd:75] (blurb) → How high rats jump. Always at least one block.
 - [scripts/match/rulez.gd:76] (name) → Run Speed
 - [scripts/match/rulez.gd:77] (blurb) → How fast every rat and bot walks and sprints.
 - [scripts/match/rulez.gd:78] (name) → Carry Slowdown
@@ -3109,9 +3103,9 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/rulez.gd:87] (name) → Fragile World
 - [scripts/match/rulez.gd:88] (blurb) → Everything breaks in one hit, gizmos too.
 - [scripts/match/rulez.gd:89] (name) → Cheese in Ground
-- [scripts/match/rulez.gd:90] (blurb) → Cheese blocks buried round the map to dig out. Off: a game with only Celestial Moon Cheese (Cheese Race and Scrap Race).
+- [scripts/match/rulez.gd:90] (blurb) → Gold cheese to dig up. Off: only Moon Cheese (Cheese Race and Scrap Race).
 - [scripts/match/rulez.gd:91] (name) → Celestial Moon Cheese
-- [scripts/match/rulez.gd:92] (blurb) → Moon cheese falls in the middle and on each side. Paws can't hold it: send it home with gizmos (Cheese Race and Scrap Race).
+- [scripts/match/rulez.gd:92] (blurb) → Moon Cheese falls in the middle and on each side. Only gizmos can move it (Cheese Race and Scrap Race).
 - [scripts/match/rulez.gd:93] (name) → Moon Cheese Drop Interval
 - [scripts/match/rulez.gd:94] (blurb) → Seconds between Moon Cheese drops.
 - [scripts/match/rulez.gd:95] (name) → Setup Phase
@@ -3124,9 +3118,9 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/rulez.gd:101] (name) → Class Roulette Interval
 - [scripts/match/rulez.gd:102] (blurb) → Seconds between Class Roulette spins.
 - [scripts/match/rulez.gd:103] (name) → Cheese Rush
-- [scripts/match/rulez.gd:104] (blurb) → Twice a match, for 30 seconds, every cheese banked counts double (not in Capture the Cheese).
+- [scripts/match/rulez.gd:104] (blurb) → Twice a match, banked cheese counts double for 30 seconds (not in Capture the Cheese).
 - [scripts/match/rulez.gd:105] (name) → Underdog
-- [scripts/match/rulez.gd:106] (blurb) → A team 3 or more points behind (a tenth of the goal in long games) gets +1 scrap each every 10 seconds (Cheese Race and Scrap Race).
+- [scripts/match/rulez.gd:106] (blurb) → 3 or more behind (a tenth of the goal in long games)? +1 scrap each, every 10 seconds (Cheese Race and Scrap Race).
 - [scripts/match/rulez.gd:107] (name) → TNT Madness
 - [scripts/match/rulez.gd:108] (blurb) → TNT and Mobile TNT cost a quarter of the usual price.
 - [scripts/match/rulez.gd:109] (name) → Cheese Rain
@@ -3142,11 +3136,11 @@ The same text appears once per place in the code that holds it, so a word used i
 - [scripts/match/rulez.gd:120] (name) → Cat Attack
 - [scripts/match/rulez.gd:121] (blurb) → A giant cat paw swipes down at rats out in the open.
 - [scripts/match/rulez.gd:122] (name) → Paper Shredder Blizzard
-- [scripts/match/rulez.gd:123] (blurb) → Shredded paper buries open lanes under 1-hit paper snow. Dig it for stray paperclips, +1 scrap (Cheese Race and Scrap Race).
+- [scripts/match/rulez.gd:123] (blurb) → Paper snow buries open lanes. 1 hit digs it, and some hides +1 scrap (Cheese Race and Scrap Race).
 - [scripts/match/rulez.gd:124] (name) → Dog Sniff
-- [scripts/match/rulez.gd:125] (blurb) → A giant dog nose inhales loose cheese and nearby rats, then sneezes them back out (Cheese Race and Scrap Race).
+- [scripts/match/rulez.gd:125] (blurb) → A giant dog nose sucks in loose cheese and rats, then sneezes them out (Cheese Race and Scrap Race).
 - [scripts/match/rulez.gd:126] (name) → Time Between Events
-- [scripts/match/rulez.gd:127] (blurb) → The gaps between meteors, cat paws, blizzards, dog sniffs, mushrooms and cheese rain. Lower is more often: 0.5x is twice as many.
+- [scripts/match/rulez.gd:127] (blurb) → Time between meteors, cat paws and the other events. 0.5x: twice as many.
 - [scripts/match/rulez.gd:132] (name; also matched in code at scripts/net/server_list.gd:91) → Standard Burrow
 - [scripts/match/rulez.gd:132] (OFFICIAL[description]) → Burrow Wars as it comes: every rule at its usual setting.
 - [scripts/match/rulez.gd:133] (name) → Jam Factory
@@ -3366,8 +3360,8 @@ The same text appears once per place in the code that holds it, so a word used i
 | Settings & controls | 323 |
 | Customize Rat & achievements | 73 |
 | Loading screen | 27 |
-| Tutorial | 42 |
-| HUD (scoreboard, context card, hints, prompts) | 326 |
+| Tutorial | 37 |
+| HUD (scoreboard, context card, hints, prompts) | 325 |
 | Sticky-note messages (toasts) | 78 |
 | Hand notes (personal messages) | 339 |
 | Workshop, Pack & Manage Pockets (item names and descriptions) | 583 |
@@ -3381,4 +3375,4 @@ The same text appears once per place in the code that holds it, so a word used i
 | Credits | 38 |
 | Bot names (appendix) | 108 |
 | Other | 357 |
-| **Total** | **3051** |
+| **Total** | **3045** |

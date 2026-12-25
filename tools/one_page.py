@@ -85,11 +85,11 @@ PHASES = [
 TARGETS = [
     ("First cheese banked", "by 0:30", lambda p: clock(p["first"]), lambda p: p["first"] <= 30),
     ("A match lasts", "5 to 7 min", lambda p: clock(p["length"]), lambda p: 300 <= p["length"] <= 420),
-    ("Moon Cheese that gets banked", "1 in 3", lambda p: f"{100 * p['moon_banked'] / p['moon_fell']:.0f}%", lambda p: p["moon_banked"] / p["moon_fell"] >= 0.30),
+    ("Middle Moon Cheese that gets home", "1 in 3", lambda p: f"{100 * p['middle_banked'] / p['middle_fell']:.0f}%", lambda p: p["middle_banked"] / p["middle_fell"] >= 0.33),
     ("Bonks a minute", "2 or more", lambda p: f"{p['bonks_a_minute']:.1f}", lambda p: p["bonks_a_minute"] >= 2.0),
     ("Matches with no bonk at all", "none", lambda p: f"{p['no_bonk']} of {p['matches']}", lambda p: p["no_bonk"] <= 1),
     ("Matches with a stolen cheese", "over half", lambda p: f"{p['raided']} of {p['matches']}", lambda p: p["raided"] * 2 > p["matches"]),
-    ("Final-stretch music plays for", "about 1 min", lambda p: clock(p[STRETCH[p is NOW and NOW is not WAS]]), lambda p: p[STRETCH[p is NOW and NOW is not WAS]] <= 80),
+    ("Final-stretch music plays for", "1 to 2 min", lambda p: clock(p[STRETCH[p is NOW and NOW is not WAS]]), lambda p: p[STRETCH[p is NOW and NOW is not WAS]] <= 120),
 ]
 STRETCH = {False: "last3", True: "last2"}
 

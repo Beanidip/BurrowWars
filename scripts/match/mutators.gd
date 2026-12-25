@@ -14,14 +14,14 @@ const NAMES := {"meteors": "Meteor Shower", "lava_rise": "Lava Rise", "flash_fre
 	"scrap_rush": "Scrap Rush", "fragile_world": "Fragile World", "cheese_rain": "Cheese Rain",
 	"underdog": "Underdog", "cheese_rush": "Cheese Rush", "abandoned_gizmos": "Abandoned Gizmos"}
 const BLURBS := {
-	"meteors": "Meteors fall at random through the match: a red ring warns where, then the blast digs a crater, bonks anyone caught in it, and leaves a chunk of scrap.",
-	"lava_rise": "Lava creeps up from the bottom of the map, 5 blocks a minute from 1 minute in, until it's just under the bases.",
+	"meteors": "Meteors fall. A red ring warns where. They bonk, dig a crater and leave scrap.",
+	"lava_rise": "Lava rises from the bottom, 5 blocks a minute from 1 minute in, until it's just under the bases.",
 	"flash_freeze": "At 45 seconds a cold snap turns every drop of water on the map to ice.",
-	"fungal": "Giant mushrooms sprout across the battlefield through the match: new platforms, and new obstacles.",
-	"cat_attack": "A giant cat paw swipes down at rats out in the open: get out from under its shadow, or get squished flat, drop your cheese and go back to base.",
-	"blizzard": "Shredded strips of office paper drift down across the arena, burying open lanes and traps under 1-hit paper snow. Dig through it to find stray paperclips (+1 scrap).",
-	"dog_sniff": "A giant dog nose pokes into the arena, inhaling loose cheese and nearby rats toward it before sneezing them all back out.",
-	"setup_phase": "The match opens with 75 seconds of building behind a wall down the middle, and everyone gets 20 scrap to build with. No cheese until it drops. 30 s in, Scouts can slip through to lay traps on the other side.",
+	"fungal": "Giant mushrooms sprout all over: new platforms, new obstacles.",
+	"cat_attack": "A giant cat paw swats rats in the open. Get out from under its shadow, or lie flat, drop your cheese and go home.",
+	"blizzard": "Paper snow buries open lanes and traps. 1 hit digs it, and some hides +1 scrap.",
+	"dog_sniff": "A giant dog nose sucks in loose cheese and rats, then sneezes them out.",
+	"setup_phase": "75 seconds to build behind a wall, with 20 scrap each. No cheese until it drops. After 30 s, Scouts can slip through.",
 	"super_springs": "Springs launch rats three times higher.",
 	"low_gravity": "Higher jumps, slower falls, and ridiculous siege physics.",
 	"tnt_madness": "TNT and Mobile TNT cost a quarter of the usual price.",
@@ -31,7 +31,7 @@ const BLURBS := {
 	"cheese_rain": "Cheese falls from the sky at random every so often.",
 	"underdog": "A team 3 or more points behind gets +1 scrap each every 10 seconds, to build its way back.",
 	"cheese_rush": "Twice a match, for 30 seconds, every cheese banked counts double.",
-	"abandoned_gizmos": "Pre-built, half-finished gizmo lines spawn across the map—discover them and plug in the missing pieces to complete a Cheese Express chain.",
+	"abandoned_gizmos": "Pre-built, half-finished gizmo lines lie about. Add the missing pieces for a Cheese Express.",
 }
 
 

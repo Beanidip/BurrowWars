@@ -26,16 +26,16 @@ const MARK_TTL := 1.0e9
 const REHINT_AFTER := 40.0    # seconds on one step before its extra hint shows
 ## A step's extra hint, for a player who has been on it a while.
 const HELP := {
-	"move": "Any direction will do: just walk a few steps.",
-	"shop": "The Workshop only opens on your own base: follow the Home marker.",
+	"move": "Any way will do: just walk a few steps.",
+	"shop": "The Workshop only opens on your own base. Follow the Home marker.",
 	"assign": "The pocket in hand is the raised card at the bottom of the screen.",
-	"deploy": "Follow the marker out onto the grass and aim at flat ground close by, with the Spring in hand.",
-	"dig": "Dig outside: a base can't be dug. Keep the button held, as harder blocks take a moment longer.",
+	"deploy": "Nothing can be built on a base. Follow the marker and aim at flat ground close by.",
+	"dig": "A base can't be dug: go outside. Keep the button held.",
 	"chisel": "The name of what's in hand is shown under the pockets.",
 	"bonk": "Get right up close: a Bonk only reaches a couple of blocks.",
 	"cheese": "Follow the marker and dig straight down onto it.",
 	"home": "Follow the Home marker.",
-	"express": "The Conveyor goes on the bare spot right at the end of the belt, under the Moon Cheese. Aim at the side of that square nearest your base: the bright edge is the way it runs.",
+	"express": "The Conveyor goes on the bare spot at the end of the belt. The bright edge is the way it runs: point it at your base.",
 }
 ## Where a saved step starts again: one that needs what an earlier one set up
 ## (a Spring bought, a cheese in paw) goes back to where that happens.
@@ -190,57 +190,49 @@ func _ready() -> void:
 
 
 func text_for(i: int) -> String:
+	## One thing to do, in a line or two.
 	var k := func(action: String) -> String: return Inputs.key_name(action)
+	# "press 4" on a keyboard, "press LB / RB until pocket 4 is up" on a controller
+	var pocket := func(n: int) -> String:
+		if Inputs.using_pad:
+			return "press %s / %s until pocket %d is up" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next"), n]
+		return "press %s" % k.call("pocket_%d" % n)
 	match STEPS[clampi(i, 0, STEPS.size() - 1)]:
 		"move":
 			if Inputs.using_pad:
-				return "Walk with the left stick and look around with the right stick. %s jumps; press it again in the air to double jump, and a third time to Ground Slam." % k.call("jump")
-			return "Look around with the mouse and walk with %s %s %s %s. %s jumps; press it again in the air to double jump, and a third time to Ground Slam." % [
+				return "Walk with the left stick, look with the right. %s jumps. Press it again in the air: double jump." % k.call("jump")
+			return "Walk with %s %s %s %s, look with the mouse. %s jumps. Press it again in the air: double jump." % [
 				k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right"), k.call("jump")]
 		"shop":
-			return "Back on your base (marked Home), press %s for the Workshop and buy a Spring." % k.call("workshop")
+			return "Go back to your base (marked Home). Press %s for the Workshop and buy a Spring." % k.call("workshop")
 		"assign":
-			var starred := ctl != null and ctl.is_starred("spring")
-			if Inputs.using_pad:
-				var take := "%s / %s step to it" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")]
-				if starred:
-					return "Everything you own sorts itself into four pockets. The Spring went into pocket 4, Gizmos, and as your first gizmo it's starred into pocket 2, Favorites, too. %s to take either in hand." % take
-				return "Everything you own sorts itself into four pockets, and the Spring went into pocket 4, Gizmos. %s to take that pocket in hand (flip with %s / %s if something else is showing)." % [
-					take, k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
-			if starred:
-				return "Everything you own sorts itself into four pockets. The Spring went into pocket 4, Gizmos, and as your first gizmo it's starred into pocket 2, Favorites, too. Press %s (or %s) to take it in hand." % [
-					k.call("pocket_2"), k.call("pocket_4")]
-			return "Everything you own sorts itself into four pockets, and the Spring went into pocket 4, Gizmos. Press %s to take that pocket in hand (flip with %s / %s if something else is showing)." % [
-				k.call("pocket_4"), k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
+			if ctl != null and ctl.is_starred("spring"):
+				return "Your Spring is in pocket 4, Gizmos, and in pocket 2, Favorites. Take it in hand: %s." % pocket.call(4)
+			return "Your Spring is in pocket 4, Gizmos. Take it in hand: %s. Something else showing? Flip with %s / %s." % [
+				pocket.call(4), k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
 		"deploy":
-			return "Nothing can be built on a base, so walk out onto the grass (marked). Aim at the ground there and press %s to put the Spring down. Then jump on it!" % k.call("place")
+			return "Walk off your base onto the grass (marked). Aim at the ground, press %s to put the Spring down, then jump on it!" % k.call("place")
 		"dig":
-			return "Hold %s on the ground to dig. Dig 3 blocks: the dirt and stone go into your Blocks pocket (3), where %s / %s flip between them." % [
-				k.call("dig"), k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
+			return "Hold %s on the ground to dig. Dig 3 blocks. They go in pocket 3, Blocks." % k.call("dig")
 		"chisel":
-			var three: String = "%s / %s to pocket 3" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_3"))
-			return "Pocket 3 holds your blocks and the block tools. Press %s, then flip with %s / %s until the Chisel is in hand: it carves fine detail out of blocks." % [
-				three, k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
+			return "The Chisel carves tiny pieces. Take it in hand: %s, then flip with %s / %s until it shows." % [
+				pocket.call(3), k.call("pocket_flip_prev"), k.call("pocket_flip_next")]
 		"bonk":
-			var one: String = "%s / %s to pocket 1" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_1"))
-			return "A Practice Rat is waiting outside your base (marked). Bonk lives in your Tools pocket: press %s, walk up to it and press %s. A bonked rat drops a cheese if it carries one." % [
-				one, k.call("dig")]
+			return "Bonk the Practice Rat outside your base (marked): %s, walk right up to it, press %s. A bonked rat drops its cheese." % [
+				pocket.call(1), k.call("dig")]
 		"cheese":
 			if _dropped != null:
-				return "You dropped the cheese! It's lying where it fell (marked): walk into it to pick it up again."
-			return "Golden cheese is buried just outside your base (marked). Dig down to it and walk into it to pick it up."
+				return "You dropped the cheese (marked)! Walk into it to pick it up."
+			return "Dig down to the golden cheese outside your base (marked). Walk into it to pick it up."
 		"home":
-			return "Carry it home! Cheese slows you down, so keep away from enemies. Step onto your base to bank it."
+			return "Carry it home! Cheese slows you down. Step onto your base to bank it."
 		"express":
 			if express_cheese != null and express_cheese.express:
-				return "Cheese Express! Gizmos carry it home on their own: it glows gold, and banks for bonus scrap. Chain more gizmos for a bigger bonus."
+				return "Cheese Express! Gizmos carry it home, and it banks itself. More gizmos, more bonus scrap."
 			if wrong_way():
-				var one: String = "%s / %s to pocket 1" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_1"))
-				return "That belt runs away from home. Turn it: the Tinker Wrench is in your Tools pocket (%s, then %s to flip to it); aim at the belt and press %s until it runs toward your base. Or hit it with %s to take it back and lay it again." % [
-					one, k.call("pocket_flip_next"), k.call("place"), k.call("dig")]
-			var four: String = "%s / %s to pocket 4" % [Inputs.pad_name("pocket_prev"), Inputs.pad_name("pocket_next")] if Inputs.using_pad else String(k.call("pocket_4"))
-			return "A Moon Cheese landed by the end of the conveyor belt (marked). It's too hot for paws: only gizmos move it. Here's a free Conveyor: press %s, aim at the ground under the Moon Cheese, on the side nearest your base, and press %s to lay it. It runs toward the bright edge, and the see-through one shows the way first." % [
-				four, k.call("place")]
+				return "That belt runs away from home. Hit it with %s to take it back, then lay it again. The bright edge is the way it runs." % k.call("dig")
+			return "Moon Cheese (marked) is too hot for paws: only gizmos move it. Here's a free Conveyor: %s, aim under the Moon Cheese on the side nearest your base, press %s." % [
+				pocket.call(4), k.call("place")]
 	return ""
 
 
