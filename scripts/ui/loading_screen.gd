@@ -22,7 +22,7 @@ extends CanvasLayer
 ## and a warm vignette; the blur follows the Graphics level, none on Potato).
 ## The middle of the screen stays clear: a taped ruled index card bottom left
 ## (the map, its seed and mode, the stage and a progress bar) and a tilted
-## sticky note of tips bottom right.
+## sticky note bottom right: the ways to score (ScoreWays, a Cheese Race) and a tip.
 ## Main puts it up (setup()); GameSession hands it the world (show_world())
 ## and lifts it once the world is ready (finish(); `lifted` when it's gone).
 
@@ -43,6 +43,7 @@ const TIPS := [
 	"Highways make you 60% faster, even hauling cheese.",
 ]
 const TIP_SECONDS := 6.0
+const WAYS_WIDTH := 344          # the note's width with the ways to score on it
 const FOV := 26.0                # the miniature camera: narrow...
 const PITCH := 40.0              # ...looking this far down...
 const DISTANCE := 54.0           # ...from this far off the landmark
@@ -151,6 +152,7 @@ func setup(settings: Dictionary) -> void:
 		stage = "Syncing..."   # (the map came from the host)
 	(_card_box.find_child("Title", true, false) as Label).text = title
 	(_card_box.find_child("Sub", true, false) as Label).text = sub
+	_show_ways(settings)
 	var old := _preview
 	_preview = _make_preview()
 	_root.add_child(_preview)
@@ -459,12 +461,41 @@ func _build_note() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
 	note.add_child(col)
-	col.add_child(UiKit.heading("Tip!", 20, UiKit.INK))
+	col.add_child(_named(UiKit.heading("Tip!", 20, UiKit.INK), "NoteTitle"))
 	_tip = UiKit.label("", 16, UiKit.INK)
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip.custom_minimum_size = Vector2(230, 0)
 	_tip.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_tip)
+
+
+func _named(c: Control, n: String) -> Control:
+	c.name = n
+	return c
+
+
+func _show_ways(settings: Dictionary) -> void:
+	## A Cheese Race: the note is a list of the ways to score, with the tip under it.
+	var col := _tip.get_parent() as VBoxContainer
+	var old := col.get_node_or_null("Ways")
+	if old != null:
+		col.remove_child(old)
+		old.queue_free()
+	var ways := ScoreWays.list(settings, 15)
+	var n := ways.get_child_count()
+	var title := col.get_node("NoteTitle") as Label
+	title.text = "Tip!" if n == 0 else ("%d ways to score" % n if n > 1 else "How to score")
+	if n == 0:
+		ways.free()
+	else:
+		col.add_child(ways)
+		col.move_child(ways, 1)
+	_tip.add_theme_color_override("font_color", UiKit.INK if n == 0 else UiKit.INK_MUTED)
+	# (it grows up and to the left: the middle of the screen stays clear)
+	_note_box.offset_left = -28 - (270 if n == 0 else WAYS_WIDTH)
+	_note_box.offset_top = -28 - (170 if n == 0 else 128 + n * 26)
+	_note_box.pivot_offset = Vector2(_note_box.offset_right - _note_box.offset_left, _note_box.offset_bottom - _note_box.offset_top) * 0.5
+	_note_box.rotation_degrees = 3.0 if n == 0 else 1.5
 
 
 func _show_tip() -> void:

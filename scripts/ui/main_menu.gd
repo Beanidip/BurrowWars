@@ -4,42 +4,104 @@ extends Control
 
 signal start_requested(settings: Dictionary)
 
-const HELP := """CONTROLS  Along the bottom: your 4 Smart Pockets - 1 Tools (Bonk, the Tinker Wrench that turns placed gizmos in every mode, and the Pump Gun in the Menagerie), 2 Favorites (everything you starred), 3 Blocks (blocks plus the Chisel, Pantograph and Colour Brush), 4 Gizmos (springs, ladders, traps, TNT, decoys, stashes, siege machines, sentries). Everything you buy or pick up sorts itself into its pocket (and becomes the pocket's item when the pocket was empty). Star anything in Manage Pockets or the Workshop (the star in a card's corner, a right click, or Y) and it shows in Favorites too. 1-4 pick a pocket (LB / RB or the mouse wheel step between them); Q / E (D-pad Left / Right), or the pocket's number again, flip to the previous / next thing inside it - stacked card edges show when a pocket holds more than one. Under the pockets: what's in hand and what each mouse button does with it. On the right two round badges: your class ability (T, D-pad Up; X / D-pad Down fires the second) and your worn GEAR: Tab (X on a controller, unless the crosshair is right on a machine) uses it - a Jetpack burst, the Shield, Bubble Shoes on / off, the Paper Airplane open / closed, a mushroom - or takes the Grapple Gloves in hand, so right mouse grabs and throws. Left mouse digs and bonks (or does the tool's main job), right mouse places, deploys or does its second job. C sets the tool up (paint colours, turning a blueprint). F uses machines, G drops a cheese, B the workshop, V the camera, I Manage Pockets (optional). The prompts follow whatever you touched last, keyboard or controller.
-GOAL  Dig up golden cheese and carry it home. First team to the cheese goal wins. Goals go up to 250; the map always holds at least 2.5 cheese per point of goal.
+## How to Play: a topic a paragraph, one short line a fact (HelpView shows them as a list).
+const HELP := """GOAL  Bring cheese to your base. First team to the goal wins.
+Read the clock under the score: that's the next Moon Cheese.
 
-MAPS  Esc > Export map saves the current map. Pick it under My Maps, next to Map, when you set up a Cheese Race, a hosted game or Free Build. The Maps folder button opens the folder, so you can share .bwmap files.
+CHEESE  Gold block = 1 cheese. Walk over it to pick it up.
+Walk into your base to bank it.
+Carrying 1, 2 or 3 slows you to 52%, 40% or 30%. Highways help.
+Carriers leave crumbs. Follow the enemy's.
+G drops one.
 
-DIG  Hold left mouse. Dirt takes 2 hits, stone 4, scrap 5. Mined dirt, stone, ice and obsidian go into your stash; place them with right mouse (they're in your Blocks pocket: press 3, then Q / E to flip between materials). Wood is scenery: it breaks but gives nothing.
+CHEESE EXPRESS  Cheese that gizmos bring home banks itself.
+More gizmos on the way, more bonus scrap.
+Paws end the run. So yours: hands off. Theirs: grab it.
 
-CHEESE  Each golden block is one cheese. Walk over it to pick it up. Carrying cheese slows you down, more for every extra piece (52% / 40% / 30% speed), and your dash (Shift) is weaker (half with one cheese, less with more) and costs 40 stamina instead of 25 - build highways or get an escort. Walk into your base to bank it. G drops one.
+MOON CHEESE  Three fall at a time. The middle one is worth 2.
+Too hot to hold: spring it, belt it or blast it home.
+Be there first, with a spring in your pack.
+Left alone, it crumbles.
 
-SPRINT  Caps Lock (a tap of the left stick) toggles sprinting - or, set to Hold in Settings > Controls, Caps Lock sprints while held. Auto-Sprint (off by default, in Settings) instead runs whenever you push forward with empty paws and have stamina. It drains stamina and none refills while you sprint - run dry and you must catch your breath. Ctrl (hold B) climbs down ladders, swims down, dives, and with right mouse sets a gadget down gently. Shift (B) dashes. Break a mushroom (cap or stem) for 6 s of faster running and quick stamina - or, wearing the Mushroom Bag (gear), keep it in the bag and eat it later (the Gear key, Tab, once worn).
+RAIDS  Stand in the enemy base for 3 seconds: steal 1 cheese.
+Everyone hears the alarm.
+A defender at home locks the vault.
 
-BONK  Left-click an enemy rat to bonk it: nobody gets hurt, but they drop a cheese and can't grab it back for 2 seconds. A Rat Knight Shield (gear: Tab raises it) raised for 5 s makes you bonk-proof.
+BONK  Left click an enemy: they drop 1 cheese.
+They can't grab it back for 2 seconds.
+A raised Shield stops bonks.
 
-GROUND SLAM  Jump, double jump, then press jump a third time in mid-air (Space, Space, Space / A, A, A): you drop fast and slam down. The block under you takes a dig hit, and machines within 2.5 blocks are hurt and knocked back.
+DIG  Hold left mouse.
+Dirt 2 hits, stone 4, scrap 5, obsidian 12.
+What you dig goes in your Blocks pocket (3).
+Wood breaks, but gives nothing.
 
-SNEAKY STUFF  Bubble Shoes (gear: Tab) switch on, and stepping off an edge blows a bubble to stand on (2 scrap each, pops after 10 s). Cheese Decoy: looks just like cheese to the other team and dazes whoever digs it. Squeaker Pad: squeaks and marks the spot for your team when an enemy steps on it (three times). Wind-up Decoy: a clockwork you with a cheese, marching off and dropping crumbs - enemies who bonk it get a TNT blast, and it goes off by itself after 20 s. Anyone carrying cheese leaves a crumb trail. Impulse Grenade: sticks where it lands (springs bounce it, conveyors carry it) and throws everyone near it away - no damage; Ctrl + right mouse at your feet launches you. Teleporter Set: right mouse puts down an entrance, again an exit - your team stands on the entrance for a moment and pops out at the exit (one way, no cheese, one set each).
+SCRAP  Dig orange blocks. Spend it at home: Workshop (B).
+Every cheese banked makes new scrap worth more.
 
-SCRAP  Mine orange scrap for currency. Every cheese either team banks makes new scrap worth more (in Scrap Race, only your own team's). Spend it in the workshop (B, at your base): ladders, springs, conveyors, traps, TNT, gates. Conveyors and highways are laid on the floor you aim at; a conveyor runs toward the bright edge of your target square (hold right mouse and sweep to lay a line). Right-click a placed gizmo with the Tinker Wrench (pocket 1) to turn it, and with a gizmo in hand, left mouse on one you built takes it back. Aim at a ladder and right-click to extend it up or down. Everything you own sorts itself into four pockets - 1 Tools, 2 Favorites (what you starred), 3 Blocks, 4 Gizmos; the mouse wheel steps between them, Q / E (or pressing the pocket's number again) flip to the next thing inside. Right mouse places the one in hand. Manage Pockets (I) is there if you want to pick by hand.
+GIZMOS  Right mouse places it. It faces the bright edge of the square.
+Hold and sweep to lay a line of belts or highways.
+Left mouse with a gizmo in hand takes yours back.
+The Tinker Wrench (pocket 1) turns one.
+Aim at a ladder and right click to make it longer.
 
-COLOUR  Press C to pick one of 36 colours, including greys and see-through glass. In your pockets: Painted block (Blocks) places painted blocks with right mouse (each costs one dirt, or stone when you have no dirt; digging one gives a dirt back); the Paintbrush dyes a dirt or painted block with left click and picks up a block's colour with right mouse; and the Chisel, used after Paint, adds painted microvoxels with right mouse (glass is full blocks only).
+CLASSES  Digger: carries 3. Super Dig smashes a 3x3x3.
+Scout: fast. Sniffs out cheese.
+Builder: patches walls. Shops anywhere.
+Saboteur: TNT and traps.
+One kit a match: a new class brings no second one.
 
-RAIDS  Stand inside the ENEMY base for 3 seconds to steal a cheese they already banked. Everyone hears the alarm, and any defender standing in their own base locks the vault - so guard it, gate it, trap it.
+CONTROLS  Left mouse: dig, bonk, use the tool.
+Right mouse: place, throw, the tool's second job.
+1-4: pockets. Q / E: next thing in it.
+T and X: class abilities. Tab: gear.
+B: Workshop. F: machines. G: drop a cheese.
+C: set up the tool. V: camera. I: Manage Pockets.
+Ctrl+K: back to base, without your cheese and materials.
 
-GATES  Aim at your own Team Gate and right-click a gadget to put a ladder, spring, conveyor, wall spring or highway INSIDE it: your team uses the gadget, enemies still bump into the gate. (A highway aimed at the top of a gate lies on top instead.)
+SPRINT  Caps Lock: sprint on or off. Hold or Auto are in Settings.
+Shift: dash.
+Ctrl: climb down, swim down, set a gadget down gently.
+Break a mushroom: 6 s of speed.
+Run dry and you stop to catch your breath.
 
-CLASSES  Each class starts with its own kit (shown on the class card). Digger: carries 3, Super Dig smashes a 3x3x3; starts with highways, ladders and pitfalls. Scout: fast, sniffs out cheese; starts with grape jam, an angle spring and a squeaker. Builder: patches walls, starts with belts, elbows, Team Blocks (a gadget only your team can stand on; also in the workshop), two gates and tape, cheap team gates, shops anywhere. Saboteur: TNT and traps; starts with TNT, mouse traps, Impulse Grenades and a Cheese Decoy. You get one kit a match: switching class brings no second one. T fires your first ability (D-pad Up), X the second (D-pad Down).
+GROUND SLAM  Jump three times: Space, Space, Space.
+It hits the block under you and knocks machines back.
 
-CHISEL (Blocks pocket)  Every block is 7x7x7 microvoxels. Left mouse carves one (it costs a little stamina, so don't hold it down forever), right mouse adds one from the selected material. You climb ledges up to 4 microvoxels automatically, so you can carve stairs. Carving and refilling is zero-sum: 343 microvoxels is one block.
+TRAPS  Cheese Decoy: looks like cheese. Dazes whoever digs it.
+Squeaker Pad: tells your team where an enemy stepped.
+Wind-up Decoy: a clockwork you. Bonk it and it blows up.
+Impulse Grenade: throws everyone near it. No damage.
+Teleporter: place the way in, then the way out. No cheese.
 
-PANTOGRAPH (Blocks pocket)  Left-click two corners to copy a build (up to 9 blocks a side, carvings included), aim, then right-click to paste. C (Y on a controller) turns, mirrors, flips or inverts it (inverting: empty spots fill with the main material, blocks become empty). Pasting costs the materials. Only building materials copy - never cheese, scrap, traps or TNT.
+GATES  Only your team walks through a Team Gate.
+Right click a gate with a ladder, spring, belt or highway: it goes inside, for your team only.
 
-MOBILE TNT  Right mouse throws a bouncing dynamite stick (Ctrl + right mouse sets it down). Springs launch it, conveyors carry it, ice lets it slide, wall springs bat it back, glue stops it, pitfalls swallow it.
+MOBILE TNT  Right mouse throws it. Ctrl + right mouse sets it down.
+Springs launch it, belts carry it, glue stops it, pitfalls swallow it.
 
-SIEGE  Buy a Scrap Cannon, Wrecking Crane or Bulldozer, place it with right mouse, look at it and press F. Mouse aims, left mouse works it, A / D turn the bulldozer, F leaves. Each cannon shot costs 2 scrap. Machines have no engines: put conveyors under or beside them. Stone shrugs off light hits; obsidian (12 hits) laughs at most things.
+SIEGE  Place a Cannon, Crane or Bulldozer, then press F on it.
+Mouse aims. Left mouse works it. F leaves.
+A cannon shot costs 2 scrap.
+No engines: put belts under or beside it.
 
-ALSO  V toggles first/third person. Enemy name tags only show while you can see that rat. Ctrl+K respawns at base (you leave your cheese and materials behind). Lava bounces you; touch it again soon and you're sent home. Esc pauses."""
+COLOUR  C picks one of 36 colours, glass too.
+Painted block: places it. Costs 1 dirt.
+Paintbrush: left dyes, right picks a colour up.
+
+CHISEL (Blocks pocket)  Left mouse carves a tiny cube. Right mouse adds one.
+343 tiny cubes make a block.
+You climb steps of 4 or less.
+
+PANTOGRAPH (Blocks pocket)  Left click two corners to copy. Right click to paste.
+Up to 9 blocks a side. Pasting costs the materials.
+C turns, mirrors, flips or inverts it.
+
+MAPS  Esc > Export map saves the map.
+Play it: My Maps, next to Map, on the setup page.
+Share it: the Maps folder button opens the .bwmap files.
+
+LAVA  Bounces you once. Touch it again soon: you drop everything and go home."""
 
 var _page: VBoxContainer
 var _team := 0

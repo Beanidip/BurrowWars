@@ -34,6 +34,11 @@ func _ready() -> void:
 		await _shot(out + "/menu_settings_%s.png" % tab)
 	menu._show_settings("help")
 	await _shot(out + "/menu_help.png")
+	for topic: String in OS.get_environment("HELP").split(",", false):   # (HELP=RAIDS,TRAPS: those topics too)
+		for b: Button in menu._page.find_children("*", "Button", true, false):
+			if b.has_meta("help_topic") and String(b.get_meta("help_topic")) == topic:
+				b.pressed.emit()
+				await _shot(out + "/menu_help_%s.png" % topic.to_lower().replace(" ", "_"))
 	menu._show_credits()
 	await _shot(out + "/menu_credits.png")
 	menu.show_message("Couldn't reach the server. Check the address and try again.")

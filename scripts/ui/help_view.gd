@@ -1,12 +1,12 @@
 class_name HelpView
 ## How to Play as topics: a list down the left (an icon and a name each), the
 ## picked topic on the right in a calm reading pane. Built from MainMenu.HELP,
-## whose paragraphs each start with their name in capitals ("DIG  Hold...").
+## whose paragraphs each start with their name in capitals ("DIG  Hold..."), one fact a line.
 
-const ICONS := {"GOAL": "cheese", "MAPS": "map", "DIG": "pickaxe", "CHEESE": "cheese", "SPRINT": "spring",
-	"BONK": "shield", "GROUND SLAM": "dirt", "SNEAKY STUFF": "decoy", "SCRAP": "scrap", "COLOUR": "paint",
-	"RAIDS": "raid", "GATES": "gate", "CLASSES": "helmet", "CHISEL": "chisel", "PANTOGRAPH": "pantograph",
-	"MOBILE TNT": "dynamite", "SIEGE": "cannon", "ALSO": "book", "CONTROLLER": "pad"}
+const ICONS := {"GOAL": "cheese", "MAPS": "map", "DIG": "pickaxe", "CHEESE": "cheese", "SPRINT": "highway",
+	"BONK": "shield", "GROUND SLAM": "dirt", "SCRAP": "scrap", "COLOUR": "paint",
+	"RAIDS": "raid", "GATES": "gate", "CLASSES": "helmet", "GIZMOS": "spring", "CHEESE EXPRESS": "conveyor", "MOON CHEESE": "moon", "TRAPS": "trap", "LAVA": "drop", "CONTROLS": "book", "CHISEL": "chisel", "PANTOGRAPH": "pantograph",
+	"MOBILE TNT": "dynamite", "SIEGE": "cannon", "CONTROLLER": "pad"}
 
 
 static func topics() -> Array:
@@ -29,6 +29,21 @@ static func topics() -> Array:
 static func icon_for(name: String) -> String:
 	var key := name.get_slice(" (", 0)
 	return String(ICONS.get(key, "book"))
+
+
+static func _fill(box: VBoxContainer, text: String) -> void:
+	## One row a line, each with a dot in front.
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+	for line: String in text.split("\n", false):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		row.add_child(UiKit.heading("-", 18, UiKit.INK_MUTED))
+		var l := UiKit.wrapped(line, 18, UiKit.INK)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		box.add_child(row)
 
 
 static func build(height := 420.0) -> Control:
@@ -67,17 +82,24 @@ static func build(height := 420.0) -> Control:
 	reader.name = "HelpText"
 	reader.add_to_group(Inputs.READER_GROUP)
 	body.add_child(reader)
-	var text := UiKit.wrapped("", 17, UiKit.INK)
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var gap := MarginContainer.new()   # (keeps the words clear of the scroll bar)
 	gap.add_theme_constant_override("margin_right", 10)
-	gap.add_child(text)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 14)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ways := ScoreWays.list({}, 18)   # (the Goal topic: the five ways to score)
+	words.add_child(ways)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 9)
+	words.add_child(lines)
+	gap.add_child(words)
 	reader.get_child(0).add_child(gap)
 	var buttons: Array[Button] = []
 	var show := func(i: int) -> void:
 		pic.texture = Icons.tex(icon_for(String(list[i][0])))
 		title.text = String(list[i][0]).capitalize()
-		text.text = String(list[i][1])
+		_fill(lines, String(list[i][1]))
+		ways.visible = String(list[i][0]) == "GOAL"
 		reader.scroll_vertical = 0
 		for k in buttons.size():
 			buttons[k].set_pressed_no_signal(k == i)

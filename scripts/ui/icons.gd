@@ -23,6 +23,8 @@ static func tex(id: String) -> Texture2D:
 		return null
 	if id == Sandbox.HAND or Sandbox.is_entry(id):
 		return Sandbox.icon(id)   # (Free Build's Sandbox draws its own)
+	if id == "moon":
+		return MatchView.moon_icon(true)   # (a Moon Cheese: drawn in code)
 	id = String(ALIAS.get(id, id))
 	if _cache.has(id):
 		return _cache[id]

@@ -21,7 +21,7 @@ const FAST: Array[String] = [
 	"chisel_rules", "pantograph", "stone_and_obsidian", "crystal_glow_blocks",
 	# pathing
 	"bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "help_page_fits", "online_and_free_build_setup", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "new_player_pack", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths", "steam_friends",
-		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop",
+		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "ways_to_score", "help_is_short",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -117,7 +117,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# one-page
-		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop",
+		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "ways_to_score", "help_is_short",
 		# overnight
 		"map_export_and_list",
 		"two_things_at_once",
@@ -26849,6 +26849,54 @@ func test_match_beats() -> void:
 		var q := new_match(s)
 		check(not q.beats.on and q.beats.needs_text() == "", "none of it in %s" % str(s))
 		end(q)
+
+
+func test_help_is_short() -> void:
+	## How to Play opens on the goal, every topic is a few short lines, each has
+	## its picture, and each picks out right.
+	var topics := HelpView.topics()
+	check(String(topics[0][0]) == "GOAL" or Inputs.using_pad, "the goal comes first (%s)" % topics[0][0])
+	for t: Array in topics:
+		check(HelpView.ICONS.has(String(t[0]).get_slice(" (", 0)), "%s has a picture of its own" % t[0])
+		if String(t[0]) == "CONTROLLER":
+			continue
+		var lines := String(t[1]).split("\n", false)
+		check(lines.size() <= 7, "%s: %d lines" % [t[0], lines.size()])
+		for l in lines:
+			check(l.length() <= 100, "%s: '%s' is short" % [t[0], l])
+	var page := HelpView.build()
+	add_child(page)
+	var ways: Control = page.find_child("Ways", true, false)
+	for b: Button in page.find_children("*", "Button", true, false):
+		if b.has_meta("help_topic"):
+			b.pressed.emit()
+			check(ways.visible == (String(b.get_meta("help_topic")) == "GOAL"), "the ways to score show on the Goal page alone (%s)" % b.get_meta("help_topic"))
+	remove_child(page)
+	page.free()
+
+
+func test_ways_to_score() -> void:
+	## The five ways to score: on the loading screen and in How to Play > Goal,
+	## under the match's own rules, with the numbers the code uses.
+	var all := ScoreWays.rows({"mode": "race"})
+	check(all.size() == 5, "five ways in a standard Cheese Race (%d)" % all.size())
+	for w: Array in all:
+		check(Icons.tex(String(w[0])) != null, "%s has a picture" % w[1])
+	check(String(all[4][2]) == "+%d" % Config.MOON_BIG_POINTS, "Moon Cheese says what the middle one pays")
+	check(ScoreWays.rows({"mode": "race", "rulez": {"map_cheese": false}}).size() == 1, "nothing in the ground: Moon Cheese alone")
+	check(ScoreWays.rows({"mode": "race", "moon_cheese": false}).size() == 4, "no Moon Cheese: four")
+	for mode: String in ["scrap", "capture_the_cheese", "menagerie", "free", "lobby"]:
+		check(ScoreWays.rows({"mode": mode}).is_empty(), "%s keeps its tips" % mode)
+	var cover := LoadingScreen.new()
+	add_child(cover)
+	cover.setup({"mode": "race", "seed": 5})
+	check(cover.find_child("Ways", true, false) != null and (cover.find_child("NoteTitle", true, false) as Label).text == "5 ways to score", "the loading screen lists them")
+	var note: Control = cover.find_child("Note", true, false)
+	check(1280.0 + note.offset_left > 896.0, "and leaves the middle clear")
+	cover.setup({"mode": "scrap", "seed": 5})
+	check((cover.find_child("NoteTitle", true, false) as Label).text == "Tip!", "another mode: a tip")
+	remove_child(cover)
+	cover.free()
 
 
 func test_bots_stop_the_winner() -> void:
