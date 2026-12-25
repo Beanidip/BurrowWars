@@ -516,6 +516,7 @@ func _setup_page() -> void:
 	var size_slider := UiKit.slider(1, 8, 1, _team_size, func(v: float) -> void:
 		_team_size = int(v)
 		size_label.text = _size_text()
+		_goal_again()   # (more rats, a shorter match)
 	)
 	size_label.text = _size_text()
 	_setting("team", size_label, size_slider)
@@ -679,7 +680,10 @@ func _size_text() -> String:
 		return "Colony rats: %d  (you + %d bot helpers%s)" % [_team_size, _team_size - 1, "; players take their seats" if _hosting else ""]
 	if _hosting:
 		return "Seats per team: %d  (players take bot seats as they join)" % _team_size
-	return "Rats per team: %d  (you + %d bot allies vs %d bots)" % [_team_size, _team_size - 1, _team_size]
+	var bots := "%d bot%s" % [_team_size, "" if _team_size == 1 else "s"]
+	if _team_size == 1:
+		return "1 vs 1: you against %s" % bots
+	return "%d vs %d: you + %d bot%s against %s" % [_team_size, _team_size, _team_size - 1, "" if _team_size == 2 else "s", bots]
 
 
 func _pick_team(t: int) -> void:
@@ -712,12 +716,12 @@ func _goal_text() -> String:
 	if _mode == "menagerie":
 		return "Nights to survive: endless" if _mm_days <= 0 else "Nights to survive: %d" % _mm_days
 	if _mode == "scrap":
-		return "First to %d scrap" % _scrap_goal
+		return "First to %d scrap" % _scrap_goal if _map_key != "new" else "First to %d scrap: about %d min" % [_scrap_goal, maxi(1, roundi(_scrap_goal * Arenas.SCRAP_SECONDS / 60.0))]
 	if _mode == CaptureSystem.MODE:
 		return "First to %d %s" % [_ctc_goal, "capture" if _ctc_goal == 1 else "captures"]
 	if not bool(_rulez["map_cheese"]) or _map_key.begins_with("file:"):
 		return "First to %d cheese" % _goal   # (only Moon Cheese, or your own map: nobody counted)
-	return "First to %d cheese: about %d min" % [_goal, Arenas.match_minutes(_map_key.trim_prefix("arena:") if _map_key.begins_with("arena:") else "", _goal)]
+	return "First to %d cheese: about %d min" % [_goal, Arenas.match_minutes(_map_key.trim_prefix("arena:") if _map_key.begins_with("arena:") else "", _goal, _team_size)]
 
 
 func _focus_mode() -> void:

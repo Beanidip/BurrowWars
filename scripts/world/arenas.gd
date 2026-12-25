@@ -100,6 +100,8 @@ const CHEESE_SECONDS := {
 	"science_lab": 21, "garage_workbench": 24, "toy_train_table": 21, "attic_craft_table": 18, "bowling_alley": 34, "starter_island": 23,
 	"giant_kitchen_toaster": 22, "bedroom_underbed": 23, "inside_house_cat_attack": 20, "garden_gnome_cannon": 25, "office_desk_printer": 18,
 }
+const SIZE_SHARE: Array[float] = [2.3, 1.0, 0.78, 0.66, 0.56, 0.5, 0.5, 0.5]   # ...x this with 1, 2, 3... rats a team (1, 2, 3 and 5 were timed)
+const SCRAP_SECONDS := 2.4         # a Scrap Race on a generated map: seconds for each scrap of the goal (6 matches)
 const CHEESE_SECONDS_NEW := 44     # a generated map (24 matches): bigger, so the walks are longer
 const NIGHT := ["blade_rat_city"]   # arenas played at night (GameSession: indigo sky, teal haze, moonlight)
 ## Modifiers an arena always plays with, whatever was ticked in Game Setup
@@ -171,9 +173,10 @@ static func spotlight_text(id: String) -> String:
 	return " • ".join(parts)
 
 
-static func match_minutes(id: String, goal: int) -> int:
+static func match_minutes(id: String, goal: int, team_size := 2) -> int:
 	## About how long a Cheese Race to `goal` lasts there ("" = a generated map), in whole minutes.
-	return maxi(1, roundi(goal * float(CHEESE_SECONDS.get(id, CHEESE_SECONDS_NEW)) / 60.0))
+	var share: float = SIZE_SHARE[clampi(team_size, 1, SIZE_SHARE.size()) - 1]
+	return maxi(1, roundi(goal * share * float(CHEESE_SECONDS.get(id, CHEESE_SECONDS_NEW)) / 60.0))
 
 
 static func night(id: String) -> bool:

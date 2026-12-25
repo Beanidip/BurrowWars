@@ -26976,15 +26976,22 @@ func test_match_length_is_told() -> void:
 			continue   # (to look round in)
 		check(Arenas.CHEESE_SECONDS.has(id), "%s has been timed" % id)
 	check(Arenas.match_minutes("", 8) == 6, "a generated map to 8: about 6 min (%d)" % Arenas.match_minutes("", 8))
+	check(Arenas.match_minutes("", 8, 4) == 4 and Arenas.match_minutes("", 8, 1) == 13, "more rats, a shorter match")
 	check(Arenas.match_minutes("garden", 8) == 3 and Arenas.match_minutes("garden", 3) == 1, "the Garden is quicker")
 	var menu := MainMenu.new()
 	add_child(menu)
 	menu._mode = "race"
 	menu._goal = 8
+	menu._team_size = 2
 	menu._map_key = "arena:garden"
 	check(menu._goal_text() == "First to 8 cheese: about 3 min", menu._goal_text())
 	menu._map_key = "new"
 	check(menu._goal_text() == "First to 8 cheese: about 6 min", menu._goal_text())
+	menu._hosting = false
+	menu._team_size = 2
+	check(menu._size_text() == "2 vs 2: you + 1 bot against 2 bots", menu._size_text())
+	menu._team_size = 1
+	check(menu._size_text() == "1 vs 1: you against 1 bot", menu._size_text())
 	remove_child(menu)
 	menu.free()
 

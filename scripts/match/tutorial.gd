@@ -42,7 +42,7 @@ const HELP := {
 const RESUME_AT := {"deploy": "assign", "home": "cheese"}
 ## The closing line, on the Results screen (the tutorial's own note steps
 ## aside for it): its first button is the one this names.
-const DONE_LINE := "Learn to Play done! You banked a cheese by paw and one by Cheese Express. In a real match the first team to the goal wins. Next: Play your first match, against easy bots."
+const DONE_LINE := "Learn to Play done! In a real match the first team to the goal wins. Next: Play your first match, against easy bots."
 
 var m: Match
 var rat: Rat
