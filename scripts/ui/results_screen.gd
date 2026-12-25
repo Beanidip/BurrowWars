@@ -74,7 +74,7 @@ func _ready() -> void:
 	v.add_child(head_row)
 	var head_card := PanelContainer.new()
 	head_card.add_theme_stylebox_override("panel", UiKit.paper("card", 34, 10))
-	var story := m.beats.on and m.beats.story.size() > 1
+	var story := m.beats.on and m.beats.whole and m.beats.story.size() > 1
 	head_card.custom_minimum_size = Vector2(700 if story else 820, 0)
 	UiKit.tape(head_card, Vector2(0.06, 0.08), Vector2(84, 26), -32.0)
 	UiKit.tape(head_card, Vector2(0.94, 0.08), Vector2(84, 26), 32.0)

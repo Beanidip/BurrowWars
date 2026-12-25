@@ -16,6 +16,7 @@ var on := false                      # a race with a goal (not Free Build, the p
 var leader := -1                     # the last team to be ahead (a draw keeps it)
 var runner: Array[int] = [-1, -1]    # each team's rat with the winning cheese, or -1
 var story: Array = []                # [seconds, blue, red] at every change of score
+var whole := true                    # false: a player who joined late, whose story starts in the middle
 var _told := [false, false]          # "last trip" said for this team (until it falls back)
 var _lead_t := -100.0                # when a new leader was last said
 var _run_t: Array[float] = [-100.0, -100.0]   # ...and a winning cheese, per team

@@ -133,6 +133,9 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- incoming
 
+var _snapped := false    # the first snapshot is in
+
+
 func on_snap(s: Dictionary) -> void:
 	m.time = float(s.get("t", m.time))
 	m.lobby_left = float(s.get("lt", -1.0))
@@ -158,7 +161,10 @@ func on_snap(s: Dictionary) -> void:
 	if int(sc[0]) != m.scores[0] or int(sc[1]) != m.scores[1]:
 		m.scores[0] = int(sc[0])
 		m.scores[1] = int(sc[1])
+		if not _snapped:
+			m.beats.whole = false   # (joined a match under way: its Results can't draw the start)
 		m.score_changed.emit()
+	_snapped = true
 	m.winner = int(s.get("w", -1))
 	m.next_in = float(s.get("nx", -1.0))
 	var ro: Variant = s.get("ro")

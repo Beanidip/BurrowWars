@@ -21,7 +21,7 @@ const FAST: Array[String] = [
 	"chisel_rules", "pantograph", "stone_and_obsidian", "crystal_glow_blocks",
 	# pathing
 	"bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "help_page_fits", "online_and_free_build_setup", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "new_player_pack", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths", "steam_friends",
-		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "where_next_markers", "ways_to_score", "help_is_short", "shop_texts_are_short",
+		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "where_next_markers", "late_joiner_has_no_story", "ways_to_score", "help_is_short", "shop_texts_are_short",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -117,7 +117,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# one-page
-		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "where_next_markers", "ways_to_score", "help_is_short", "shop_texts_are_short",
+		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "where_next_markers", "late_joiner_has_no_story", "ways_to_score", "help_is_short", "shop_texts_are_short",
 		# overnight
 		"map_export_and_list",
 		"two_things_at_once",
@@ -26936,6 +26936,37 @@ func test_bots_stop_the_winner() -> void:
 	check(b._chase_rat != foe.id or b.mode != "chase", "a Relaxed bot carries on with its own day (mode %s)" % b.mode)
 	check(not b._stop_the_winner(), "and never blocks the door")
 	end(m)
+
+
+func test_late_joiner_has_no_story() -> void:
+	## Joined at 4-5: the Results card "How it went" would open on a leap, so it
+	## stays off. Joined at the start: it's there. The beats' words follow the score.
+	for late: bool in [true, false]:
+		var m := new_match({"team_size": 1, "goal": 8})
+		m.spawn_rat(1, "scout", true)
+		var ns := NetServer.new()
+		ns.m = m
+		add_child(ns)
+		m.time = 200.0 if late else 1.0
+		m.scores[0] = 4 if late else 0
+		m.scores[1] = 5 if late else 0
+		var copy := new_match({"team_size": 1, "goal": 8})
+		copy.replica = true
+		var snap := ns._snapshot(true)
+		var nc := NetClient.new(copy, {"rat": -99, "snap": snap, "world": m.world.snapshot(), "private": {}})
+		add_child(nc)
+		nc.on_snap(snap)
+		m.time += 10.0
+		m.scores[1] = 6
+		nc.on_snap(ns._snapshot())
+		check(copy.beats.whole == not late, "late %s: whole %s" % [late, copy.beats.whole])
+		check(copy.beats.needs_text() == "RED NEEDS 2", "their scoreboard says it (%s)" % copy.beats.needs_text())
+		remove_child(nc)
+		nc.free()
+		end(copy)
+		remove_child(ns)
+		ns.free()
+		end(m)
 
 
 func test_where_next_markers() -> void:
