@@ -21,7 +21,7 @@ const FAST: Array[String] = [
 	"chisel_rules", "pantograph", "stone_and_obsidian", "crystal_glow_blocks",
 	# pathing
 	"bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "help_page_fits", "online_and_free_build_setup", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "new_player_pack", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths", "steam_friends",
-		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "ways_to_score", "help_is_short",
+		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "ways_to_score", "help_is_short", "shop_texts_are_short",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -117,7 +117,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# one-page
-		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "ways_to_score", "help_is_short",
+		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "ways_to_score", "help_is_short", "shop_texts_are_short",
 		# overnight
 		"map_export_and_list",
 		"two_things_at_once",
@@ -26849,6 +26849,16 @@ func test_match_beats() -> void:
 		var q := new_match(s)
 		check(not q.beats.on and q.beats.needs_text() == "", "none of it in %s" % str(s))
 		end(q)
+
+
+func test_shop_texts_are_short() -> void:
+	## A Workshop card says what the thing does first, in one short sentence.
+	for item: Dictionary in ClassDefs.SHOP:
+		var text := ClassDefs.describe(String(item["id"]))
+		check(text.length() <= 250, "%s: %d letters" % [item["name"], text.length()])
+		check(text.get_slice(". ", 0).length() <= 75, "%s opens with one short line (%s)" % [item["name"], text.get_slice(". ", 0)])
+	for c: String in ClassDefs.CLASSES:
+		check(String(ClassDefs.CLASSES[c]["blurb"]).length() <= 110, "%s's card is short" % c)
 
 
 func test_help_is_short() -> void:
