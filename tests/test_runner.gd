@@ -21,7 +21,7 @@ const FAST: Array[String] = [
 	"chisel_rules", "pantograph", "stone_and_obsidian", "crystal_glow_blocks",
 	# pathing
 	"bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "help_page_fits", "online_and_free_build_setup", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "new_player_pack", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths", "steam_friends",
-		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "ways_to_score", "help_is_short", "shop_texts_are_short",
+		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "ways_to_score", "help_is_short", "shop_texts_are_short",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -117,7 +117,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# one-page
-		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "ways_to_score", "help_is_short", "shop_texts_are_short",
+		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "ways_to_score", "help_is_short", "shop_texts_are_short",
 		# overnight
 		"map_export_and_list",
 		"two_things_at_once",
@@ -26936,6 +26936,33 @@ func test_bots_stop_the_winner() -> void:
 	check(b._chase_rat != foe.id or b.mode != "chase", "a Relaxed bot carries on with its own day (mode %s)" % b.mode)
 	check(not b._stop_the_winner(), "and never blocks the door")
 	end(m)
+
+
+func test_bots_never_rest_in_a_fight() -> void:
+	## Two bots and one cheese: they used to stand on it and bonk it out of each
+	## other's paws for minutes, each pausing over every grab.
+	for rest: float in [3.0, Config.BOT_RELAXED_REST]:
+		var m := new_match({"goal": 9, "bot_rest": rest})
+		flat_arena(m, ARENA, 12)
+		var a := m.spawn_rat(0, "scout", true)
+		var z := m.spawn_rat(1, "scout", true)
+		a.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+		z.position = Vector3(ARENA) + Vector3(1.2, 0, 0.5)
+		a.carried = 1
+		var most := 0.0
+		for i in int(12.0 / DT):
+			m.step(DT)
+			most = maxf(most, maxf(a.position.distance_to(Vector3(ARENA)), z.position.distance_to(Vector3(ARENA))))
+		check(most > 10.0, "a carrier runs for it (%.1f blocks, rest %.0f)" % [most, rest])
+		end(m)
+	var m2 := new_match({"goal": 9, "bot_rest": 3.0})
+	flat_arena(m2, ARENA, 12)
+	var lone := m2.spawn_rat(0, "scout", true)
+	lone.position = Vector3(ARENA) + Vector3(0.5, 0, 0.5)
+	lone.carried = 1
+	m2.step(DT)
+	check(brain_of(m2, lone).rest_t > 2.5, "alone, a Normal bot still pauses over its cheese")
+	end(m2)
 
 
 func test_bots_fight_for_the_drop() -> void:

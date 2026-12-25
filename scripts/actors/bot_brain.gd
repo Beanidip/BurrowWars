@@ -132,6 +132,8 @@ func think(dt: float) -> void:
 	if rat.carried != last_carried:
 		last_carried = rat.carried
 		rest_t = float(m.settings.get("bot_rest", 0.0))
+	if rest_t > 0.0 and _foe_within(Config.BOT_REST_ALONE):
+		rest_t = 0.0   # (not in a fight: two bots passed one cheese to and fro for minutes, each resting on every grab)
 	if rest_t > 0.0:
 		rest_t -= dt
 		return
@@ -564,6 +566,13 @@ func delivery() -> Match.Pickup:
 			best_d = d
 			best = p
 	return best
+
+
+func _foe_within(dist: float) -> bool:
+	for o in m.rats:
+		if o.team != rat.team and o.position.distance_squared_to(rat.position) < dist * dist:
+			return true
+	return false
 
 
 func bold() -> bool:
