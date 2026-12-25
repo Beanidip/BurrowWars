@@ -102,6 +102,7 @@ const CHEESE_SECONDS := {
 }
 const SIZE_SHARE: Array[float] = [2.3, 1.0, 0.78, 0.66, 0.56, 0.5, 0.5, 0.5]   # ...x this with 1, 2, 3... rats a team (1, 2, 3 and 5 were timed)
 const SCRAP_SECONDS := 2.4         # a Scrap Race on a generated map: seconds for each scrap of the goal (6 matches)
+const CAPTURE_SECONDS := 260.0     # Capture the Cheese there: seconds for each capture of the goal (4 matches)
 const CHEESE_SECONDS_NEW := 44     # a generated map (24 matches): bigger, so the walks are longer
 const NIGHT := ["blade_rat_city"]   # arenas played at night (GameSession: indigo sky, teal haze, moonlight)
 ## Modifiers an arena always plays with, whatever was ticked in Game Setup

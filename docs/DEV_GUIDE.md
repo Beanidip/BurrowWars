@@ -1298,6 +1298,13 @@ starting-scrap slider. Player rules in `docs/GAME_DESIGN.md` "Rulez".
   `GoalHint.line(m, rat)` for the next useful thing in this mode (Cheese Race, Scrap Race, Capture
   the Cheese, Menagerie day / night, the Setup Phase) and what you carry. Drawn a little faded so
   it reads as a hint. Off with Quick Tips; none in Free Build, the lobby or the tutorial.
+- **Where next:** the HUD marks the middle `MOON_SOON` 20 s before a Moon Cheese (`GoalHint.moon_spot`) and
+  their vault when it's time to raid (`raid_now`: 2 behind, or they need one more trip). HUD only.
+- **Ways to score:** `ScoreWays` lists them for the loading screen's note and How to Play > Goal,
+  under the match's rules. `MainMenu.HELP` is one topic a paragraph, one short fact a line; `HelpView`
+  draws the lines. Tests: `ways_to_score`, `help_is_short`, `shop_texts_are_short`, `where_next_markers`.
+- **How long a match takes:** `Arenas.match_minutes` from `CHEESE_SECONDS` (each map timed with
+  `tests/dev/pace_probe.tscn`; time it again after changing a map or the bots).
 - **Use box:** a soft gold box (`PlayerController._use_box`) round anything the interact key
   works on (`PlayerController.usable`: your team's siege machines); the card's pill already names
   the key.
@@ -1492,6 +1499,11 @@ The Setup wall's fold is `scripts/match/setup_wall_view.gd` (view only; the wall
   toward its goal (step level, stair up, stair down, go vertical), digging, bridging and
   pillaring with the `BOT_STAIR_DIRT` 12 dirt it always carries. A stuck timer detours, then
   respawns as a last resort.
+- **The race is on** (not Relaxed: `bold()`): `_stop_the_winner` runs down whoever has the winning
+  cheese, or waits at their door if it can be there first; on the other team's last trip bots raid from
+  1 behind (else 2); at a Moon Cheese drop they go for an enemy within `BOT_DROP_FOE` 8 blocks.
+- **No pause in a fight:** a bot rests over a pickup (`bot_rest`) only with no enemy within
+  `BOT_REST_ALONE` 5 blocks. Tests: `bots_stop_the_winner`, `bots_fight_for_the_drop`, `bots_never_rest_in_a_fight`.
 - **Waiting for the players:** bots don't think while `Match.bots_held()`: `bots_paused` (admin), or
   any key in `Match.bot_holds`. `"local"` is set by `GameSession` until its `LoadingScreen` has left
   the tree. `"net"` is set by `NetServer` for the players seated before the bots were let go

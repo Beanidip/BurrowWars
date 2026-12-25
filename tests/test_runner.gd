@@ -26987,6 +26987,13 @@ func test_match_length_is_told() -> void:
 	check(menu._goal_text() == "First to 8 cheese: about 3 min", menu._goal_text())
 	menu._map_key = "new"
 	check(menu._goal_text() == "First to 8 cheese: about 6 min", menu._goal_text())
+	menu._mode = CaptureSystem.MODE
+	menu._ctc_goal = 3
+	check(menu._goal_text() == "First to 3 captures: about 13 min", menu._goal_text())
+	menu._mode = "scrap"
+	menu._scrap_goal = 300
+	check(menu._goal_text() == "First to 300 scrap: about 12 min", menu._goal_text())
+	menu._mode = "race"
 	menu._hosting = false
 	menu._team_size = 2
 	check(menu._size_text() == "2 vs 2: you + 1 bot against 2 bots", menu._size_text())

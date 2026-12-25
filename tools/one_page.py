@@ -17,9 +17,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs/ONE_PAGE.html"
-VERSION = "v1"
+VERSION = "v2"
 DATE = "2026-12-25"
-CHANGE = "first draft: the game as it was, and what to aim for"
+CHANGE = "every match tells its story now; bots fight for the middle"
 
 
 # ---------------------------------------------------------------- numbers from the code
@@ -105,19 +105,19 @@ WAYS = [
 # can you tell what just happened? (ear, scoreboard, words): 2 clear, 1 there but unclear, 0 nothing
 MOMENTS = [
     ("You bank one", (2, 2, 2), ""),
-    ("They bank one", (1, 2, 1), "sounds just like yours"),
-    ("Your vault loses one", (1, 0, 2), "the score just drops"),
-    ("The lead changes", (0, 0, 0), "nobody says so"),
-    ("Moon Cheese is on its way", (2, 0, 1), f"{n(const('MOON_WARN'))} s warning; bots leave {n(const('BOT_MOON_LEAD'))} s early"),
-    ("One cheese from winning", (1, 0, 0), "only the music, and too early"),
-    ("The winning cheese is moving", (0, 0, 0), "nobody knows who has it"),
-    ("How the match went", (2, 1, 0), "only the final score"),
+    ("They bank one", (2, 2, 1), "its own low sound"),
+    ("Your vault loses one", (2, 2, 2), "a red -1 on the score"),
+    ("The lead changes", (2, 2, 2), "\"Red takes the lead!\""),
+    ("Moon Cheese is on its way", (2, 2, 2), f"a clock; a marker {n(const('MOON_SOON'))} s before"),
+    ("One trip from winning", (2, 2, 2), "\"RED NEEDS 2\", and the music"),
+    ("The winning cheese is moving", (2, 2, 2), "a marker on whoever has it"),
+    ("How the match went", (2, 2, 2), "both scores, drawn over time"),
 ]
 
 QUESTIONS = [
-    "Is 6 minutes the match you want?",
+    "Matches on small arenas end in 3 minutes. Raise the goal there?",
     "Should the middle always be the fight?",
-    "Is a raid worth the walk?",
+    "Is a raid worth the walk? Half the matches have none.",
 ]
 
 

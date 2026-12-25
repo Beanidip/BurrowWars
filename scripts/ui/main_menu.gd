@@ -718,7 +718,8 @@ func _goal_text() -> String:
 	if _mode == "scrap":
 		return "First to %d scrap" % _scrap_goal if _map_key != "new" else "First to %d scrap: about %d min" % [_scrap_goal, maxi(1, roundi(_scrap_goal * Arenas.SCRAP_SECONDS / 60.0))]
 	if _mode == CaptureSystem.MODE:
-		return "First to %d %s" % [_ctc_goal, "capture" if _ctc_goal == 1 else "captures"]
+		var what := "First to %d %s" % [_ctc_goal, "capture" if _ctc_goal == 1 else "captures"]
+		return what if _map_key != "new" else "%s: about %d min" % [what, roundi(_ctc_goal * Arenas.CAPTURE_SECONDS / 60.0)]
 	if not bool(_rulez["map_cheese"]) or _map_key.begins_with("file:"):
 		return "First to %d cheese" % _goal   # (only Moon Cheese, or your own map: nobody counted)
 	return "First to %d cheese: about %d min" % [_goal, Arenas.match_minutes(_map_key.trim_prefix("arena:") if _map_key.begins_with("arena:") else "", _goal, _team_size)]

@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased - One page (`one-page`, 2026-12-25)
+
+The match on one page: [docs/ONE_PAGE.html](docs/ONE_PAGE.html). What it showed was missing, and
+what was done: [docs/ONE_PAGE_GAPS.md](docs/ONE_PAGE_GAPS.md). No wire change (`Net.PROTOCOL` 41).
+
+**You always know what just happened**
+- A clock under the score counts down to the next Moon Cheese. A marker shows the middle 20 s before.
+- "Red takes the lead!" "LAST TRIP! Red needs just 2 more cheese." The score says `RED NEEDS 2`.
+- The winning cheese is named to everyone and marked for the team that has to stop it.
+- The other team's banks have their own low sound. A stolen cheese stamps a red -1.
+- The "Next:" line knows about all of it. Well behind, a marker shows their vault.
+- Results draw how the match went: both scores over time.
+
+**Shorter, plainer words**
+- The loading screen lists the five ways to score.
+- How to Play: short lines, the goal first (that page had gone missing), Cheese Express and Moon Cheese added.
+- All 49 Workshop texts and the class cards are half as long. What it does comes first.
+- The setup page says how long a match takes, for every map and team size.
+
+**Bots**
+- They run down the winning cheese, fight for the Moon Cheese drop, and raid when you need one more trip.
+  (Relaxed bots don't.)
+- Two bots no longer stand on one cheese bonking it to and fro for minutes.
+- They use a Moon Cheese that floats in a puddle. They used to watch it crumble.
+
+**Balance (each easy to undo)**
+- Angle Spring: 7 -> 6 scrap. You start with 6.
+- The final-stretch music starts 2 cheese from the goal (was 3).
+
 ## Unreleased - Overnight (`overnight`, 2026-12-24)
 
 No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIGHT_REPORT.md`.

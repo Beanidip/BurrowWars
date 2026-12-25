@@ -3,6 +3,15 @@
 Short notes for the next session. The full guide is `docs/DEV_GUIDE.md`; house rules are in
 `CLAUDE.md`; `docs/NEXT_SESSION.md` is older and partly stale.
 
+## 2026-12-25: one-page design on `one-page`
+
+From `overnight` 7920022. Nothing merged. Start with `docs/ONE_PAGE.html`, then `docs/ONE_PAGE_GAPS.md`.
+
+- Redraw the page after changing a number it shows: `python3 tools/one_page.py` (`--check` says if it's stale).
+- Time matches: `tests/dev/pace_probe.tscn`, then `tools/pace_table.py`. Do it after touching bots or prices.
+- Undo the price alone: revert "balance: Angle Spring 7 -> 6 scrap". The music: `Config.HURRY_POINTS`.
+- New: `MatchBeats` (`m.beats`), `ScoreStory`, `ScoreWays`. Tests are listed after `match_beats` in the runner.
+
 ## 2026-12-24: overnight run on `overnight`
 
 From `a3-sauce` f640312. Nothing merged. Start with `docs/OVERNIGHT_REPORT.md`: play route, what to

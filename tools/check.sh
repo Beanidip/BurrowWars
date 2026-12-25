@@ -71,6 +71,7 @@ summary() {
 # `: source_color`. Known old problems are in tools/shader_lint_baseline.txt.
 if command -v python3 >/dev/null 2>&1; then
   run 60 "shader lint" python3 tools/lint_shaders.py
+  run 60 "one page is up to date" python3 tools/one_page.py --check
 else
   echo "skip  shader lint  (python3 not found)"
 fi

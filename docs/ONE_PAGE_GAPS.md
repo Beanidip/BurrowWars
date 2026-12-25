@@ -1,16 +1,33 @@
 # The page against the game
 
-What `docs/ONE_PAGE.html` showed was missing, worst first. Numbers: 24 matches of Normal bots, 2 vs 2, first to 8 (`docs/pace.json`).
+What drawing `docs/ONE_PAGE.html` showed was wrong, worst first, and what was done. Numbers: 24
+matches of Normal bots, 2 vs 2, first to 8 (`docs/pace.json`; `tests/dev/pace_probe.tscn`).
 
-| # | The page says | The game did | Fix | State |
-|---|---|---|---|---|
-| 1 | Moon Cheese is the big prize | 73% crumbled unused. You got 3 s warning; bots set off 25 s early | A countdown on the scoreboard, and a word 15 s before | to do |
-| 2 | The last cheese is the best part | "Final stretch" music for the last 2:30 of 5:54. No words, no mark | Save it for the last trip. Say MATCH POINT, mark the score | to do |
-| 3 | You can hear who scored | Both teams' banks sound the same | A sound of its own for theirs | to do |
-| 4 | A stolen cheese hurts | The score just drops | A -1 stamp and a sound | to do |
-| 5 | You know who is winning | Lead changes pass in silence | Say it, mark the leader | to do |
-| 6 | The winning cheese is a chase | Nobody knows it's moving | Tell everyone who has it | to do |
-| 7 | Teams fight over the middle | No bonk at all in 6 of 24 matches | Bots fight for the drop | to do |
-| 8 | Behind? Raid | No cheese stolen in 15 of 24 matches | "Next:" says so. Bots raid at match point | to do |
-| 9 | First buy, first Moon Cheese | You start with 6 scrap; the spring that throws it costs 7 | Balance: 7 to 6 | to do |
-| 10 | A match tells a story | Results show only the final score | Draw both scores over time | to do |
+| # | The page says | The game did | Now |
+|---|---|---|---|
+| 1 | Moon Cheese is the big prize | 3 s warning. Bots set off 25 s early | A clock under the score, and a marker 20 s before |
+| 2 | The last cheese is the best part | "Final stretch" music for the last 2:30. No words | Saved for the last trip. `RED NEEDS 2` on the score |
+| 3 | You can hear who scored | Both teams' banks sounded the same | Theirs has its own low sound |
+| 4 | A stolen cheese hurts | The score just dropped | A red -1 and a sound |
+| 5 | You know who is winning | Lead changes passed in silence | Said out loud, with a sound |
+| 6 | The winning cheese is a chase | Nobody knew it was moving | Named to all, marked for the other team. Bots chase it |
+| 7 | Teams fight over the middle | No bonk at all in 6 of 24 matches | Bots fight for the drop |
+| 8 | Behind? Raid | No stolen cheese in 15 of 24 | "Next:" and a marker say so. Bots raid on the last trip |
+| 9 | First buy, first Moon Cheese | 6 scrap to start; the spring that throws it cost 7 | It costs 6 |
+| 10 | A match tells a story | Results showed only the final score | Both scores, drawn over time |
+
+Found on the way:
+
+| The page says | The game did | Now |
+|---|---|---|
+| Five ways to score | Nothing in the game lists them. How to Play had lost its Goal page | On the loading screen and How to Play > Goal |
+| Read it in five seconds | How to Play: 8,500 letters. Workshop texts: 210 each | 3,700. 115 each |
+| A match lasts 5 to 7 min | True on generated maps. Small arenas: 2:30 to 4:00 | The setup page says how long, for every map and team size |
+| Bonk, grab, run | Two bots stood on one cheese bonking it to and fro for minutes | No bot pauses with an enemy near |
+| Moon Cheese gets fought over | Bots stood beside one floating in a puddle and watched it crumble | They use it |
+
+Left alone:
+
+- Side Moon Cheese (worth 1) mostly crumbles: with 2 a team, one bot goes, and it picks the middle.
+- Striped cells in "Five ways to score": a class with nothing special there. A choice, not a bug.
+- Arena matches are short to 8. Raising the goal there is Beani's call.
