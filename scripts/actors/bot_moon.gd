@@ -442,7 +442,12 @@ func _cheese() -> Match.Pickup:
 
 
 func _at_rest(p: Match.Pickup) -> bool:
-	return not p.rig and p.zip < 0 and p.vel.length() < 0.3 and m.world.solid_point(p.pos - Vector3(0, 0.3, 0))
+	if p.rig or p.zip >= 0 or p.vel.length() >= 0.3:
+		return false
+	if m.world.solid_point(p.pos - Vector3(0, 0.3, 0)):
+		return true
+	# bobbing in a puddle one block deep: a gizmo put there still takes it (the bots used to stand by and watch it crumble)
+	return m.world.block_at(p.pos) == Blocks.WATER and m.world.solid_point(p.pos - Vector3.UP)
 
 
 func _think_ahead(from: Vector3i) -> void:

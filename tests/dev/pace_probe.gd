@@ -14,6 +14,7 @@ const DT := 1.0 / 60.0
 var _m: Match
 var _src := {}        # how each point came in: dug, stolen back from a vault, express, moon
 var _log: Array = []  # [time, blue, red]
+var _middles := {}    # every middle Moon Cheese there was
 var _n := {}          # fx kind -> how many
 var _first := {}      # fx kind -> when first
 
@@ -54,6 +55,12 @@ func _on_fx(kind: String, _pos: Vector3, _data: Variant) -> void:
 		_first[kind] = snappedf(_m.time, 0.1)
 	if kind in ["deposit", "express_bank", "moon_bank"]:
 		_src[kind] = int(_src.get(kind, 0)) + 1
+	if kind == "moon_bank" and _data is Dictionary and bool((_data as Dictionary).get("big", false)):
+		_src["middle_bank"] = int(_src.get("middle_bank", 0)) + 1
+	if kind.begins_with("moon_"):
+		for p in _m.pickups:
+			if p.kind == MoonCheese.BIG:
+				_middles[p.uid] = true   # (one that fell off the map drops again: still the same one)
 
 
 func _on_score() -> void:
@@ -63,6 +70,7 @@ func _on_score() -> void:
 func _play(label: String, settings: Dictionary) -> void:
 	var t0 := Time.get_ticks_msec()
 	_src = {}
+	_middles = {}
 	_log = []
 	_n = {}
 	_first = {}
@@ -88,7 +96,7 @@ func _play(label: String, settings: Dictionary) -> void:
 				scrap += r.scrap
 			wealth.append([scrap, _m.placed_team.size()])
 	var out := {"map": label, "over": _m.over, "t": snappedf(_m.time, 0.1), "score": _m.scores.duplicate(), "log": _log,
-		"src": _src, "n": _n, "first": _first, "wealth": wealth, "goal": _m.goal, "real": (Time.get_ticks_msec() - t0) / 1000.0}
+		"middles": _middles.size(), "src": _src, "n": _n, "first": _first, "wealth": wealth, "goal": _m.goal, "real": (Time.get_ticks_msec() - t0) / 1000.0}
 	var tallies := {}
 	for r: Rat in _m.rats:
 		for k: String in r.stats:

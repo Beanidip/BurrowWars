@@ -55,6 +55,8 @@ def summary(rows):
         "moon_fell": fell,
         "moon_banked": sum(r["src"].get("moon_bank", 0) for r in done),
         "moon_crumbled": sum(r["n"].get("moon_fade", 0) for r in done),
+        "middle_fell": sum(r.get("middles", 0) for r in done),
+        "middle_banked": sum(r["src"].get("middle_bank", 0) for r in done),
         "bonks_a_minute": round(sum(r["n"].get("bonk", 0) for r in done) / minutes, 2),
         "bonks": round(st.median(r["n"].get("bonk", 0) for r in done), 1),
         "no_bonk": sum(1 for r in done if not r["n"].get("bonk")),
