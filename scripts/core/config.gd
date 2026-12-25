@@ -285,6 +285,7 @@ const EXPRESS_STALL := 8.0          # an Express cheese that has sat still this 
 const BOT_MOON_KIT := 2             # Angle Springs those bots keep in their pack (the first before gear, and belts and a catapult with it)
 const BOT_MOON_POOL_KEEP := 30       # they may pay for them out of the team pool, but never draw it below this
 const BOT_MOON_SHOP := 45.0          # a bot short of belts or a catapult only goes home for them from this close
+const BOT_MOON_ROUTE := 8.0         # a Moon Cheese that landed further off than this: plan the walk to it
 const BOT_MOON_REACT := 0.7         # seconds a bot looks at a Moon Cheese at rest before it builds (plus half the bot skill's rest)
 const BOT_MOON_REACH := 4.6         # it builds from this close (eye to block; a player's own reach is DIG_REACH + 1.5)
 const BOT_MOON_LEAD := 25.0         # seconds before a drop bots set off for the middle and their side spot

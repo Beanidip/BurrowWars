@@ -313,7 +313,7 @@ func _build(hop: MoonPath.Hop, dt: float) -> bool:
 		return false   # (mid-hop: carry on to where it can stand)
 	var off := rat.position - at
 	off.y = 0.0
-	if off.length() < CLEAR and _look_t < 3.0:
+	if off.length() < CLEAR and _look_t < 3.0 and rat.position.y > hop.cell.y - 0.9:   # (from a block below, it's clear already)
 		var back := _step_back(at, off.normalized() if off.length() > 0.1 else Vector3(-hop.dir))
 		if back != Vector3.ZERO:
 			_look_t += dt
@@ -565,8 +565,10 @@ func _go(to: Vector3) -> void:
 	if absi(c.x - _went.x) + absi(c.y - _went.y) + absi(c.z - _went.z) > 3:
 		_went = c
 		b.path.clear()
-		b.want_plan = false
 		b.planner.searching = false
+		# a way round to one that landed far off (straight there is through every hill on the way, a block a second)
+		b.want_plan = _flat(rat.position, to) > Config.BOT_MOON_ROUTE
+		b.plan_cd = 0.0
 	b.target = to
 
 
