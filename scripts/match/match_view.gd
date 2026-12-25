@@ -921,6 +921,26 @@ func _sprite(fx_name: String, at: Vector3, scale_by: float, follow: Node3D = nul
 const SHARDS_SHADE := Vector2(0.65, 1.15)   # break bursts: the block's own colour, a touch lighter and darker for shape
 
 
+func ours(team: int) -> bool:
+	## Is this the listener's own team? (Nobody listening, or a co-op game: yes.)
+	return listener == null or m.menagerie.on or listener.team == team
+
+
+func _bank_sound(team: int, sound: String, gain: float, pitch: float) -> void:
+	## Your team's bank sounds like a win. Theirs is two dull notes down, so you
+	## know who scored without looking up.
+	if ours(team):
+		Sfx.play(sound, gain, pitch, 0.0)
+	else:
+		Sfx.play("rival_bank", -1.0, 1.0, 0.0)
+
+
+func _sound_after(wait: float, sound: String, gain: float, pitch: float) -> void:
+	## Once the bank that caused it has been heard.
+	if is_inside_tree():
+		create_tween().tween_callback(Sfx.play.bind(sound, gain, pitch, 0.0)).set_delay(wait)
+
+
 func _shards(id: int, at: Vector3, scale_by: float) -> void:
 	## The burst of shards when a block breaks (or a cannonball smacks it): in that block's colour.
 	_sprite(break_sheet(id), at, scale_by, null, -1.0, Blocks.COLOR[id], false, false, 1.0, SHARDS_SHADE)
@@ -1350,7 +1370,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			var info: Dictionary = data if data is Dictionary else {}
 			var tier := int(info.get("tier", 0))
 			var team := clampi(int(info.get("team", 0)), 0, 1)
-			Sfx.play("cheese_deposit_fanfare", -2.0, 1.1, 0.0)
+			_bank_sound(team, "cheese_deposit_fanfare", -2.0, 1.1)
 			_sprite("collect", pos, 0.6)
 			_burst(pos + Vector3(0, 0.5, 0), Color(1.0, 0.85, 0.3), 14, 5.0)
 			if tier >= CheeseExpress.Tier.TRICK:
@@ -1359,7 +1379,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 				for col: Color in CONFETTI:
 					_burst(spot, col, 12, 8.0)
 				_sprite("firework", spot + Vector3(0, 1.0, 0), 0.8)
-			if tier == CheeseExpress.Tier.RUBE:
+			if tier == CheeseExpress.Tier.RUBE and ours(team):
 				Sfx.play("win_fanfare", -5.0, 1.35, 0.0)   # (a mini fanfare: short and high)
 			elif tier == CheeseExpress.Tier.HIJACK:
 				Sfx.play("alarm", -8.0, 1.3, 0.0)
@@ -1386,7 +1406,7 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			var info: Dictionary = data if data is Dictionary else {}
 			var team := clampi(int(info.get("team", 0)), 0, 1)
 			var big := bool(info.get("big", false))
-			Sfx.play("win_fanfare", -4.0, 1.25 if big else 1.4, 0.0)
+			_bank_sound(team, "win_fanfare", -4.0, 1.25 if big else 1.4)
 			Sfx.play("discovery_chime", -2.0, 0.8, 0.0)
 			var spot := CheeseExpress.base_spot(team) + Vector3(0, 2.0, 0)
 			for col: Color in CONFETTI:
@@ -1479,10 +1499,18 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_sound("discovery_chime", c, 1.2, -4.0)
 			_burst(c, Color(0.93, 0.5, 0.16), 5, 2.0, 0.5)
 		"deposit":
-			Sfx.play("cheese_deposit_fanfare", -2.0, 1.0, 0.0)
+			_bank_sound(int(data), "cheese_deposit_fanfare", -2.0, 1.0)
 			_sprite("firework", pos + Vector3(0, 2.4, 0), 0.6)
 			_burst(pos + Vector3(0, 1.0, 0), UiKit.TEAM[int(data)], 20, 7.0)
 			_bank_chips(pos, int(data))
+		"vault_loss":   # (a raid lifted one of `data`'s cheeses) a slide down for them, a sneaky one up for the thieves
+			Sfx.play("vault_loss", 0.0 if ours(int(data)) else -8.0, 1.0 if ours(int(data)) else 1.5, 0.0)
+		"lead":
+			_sound_after(0.7, "lead_change", -3.0, 1.15 if ours(int(data)) else 0.7)
+		"last_trip":
+			_sound_after(0.7, "last_trip", -2.0, 1.0 if ours(int(data)) else 0.8)
+		"winner_up":
+			Sfx.play("winner_up", 0.0, 1.1 if ours(int(data)) else 0.9, 0.0)
 		"streak":
 			Sfx.play("win_fanfare", -6.0, 1.3, 0.0)
 			_sprite("firework", pos + Vector3(0, 2.8, 0), 0.8)

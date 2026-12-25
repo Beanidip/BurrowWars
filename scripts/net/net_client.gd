@@ -404,6 +404,8 @@ func on_events(e: Dictionary) -> void:
 		_note_damage(String(f[0]), f[1], f[2])
 		if String(f[0]) == "pinwheel_spin" and f[2] is Array:
 			m.world.wheel_flip[f[2][0]] = int(f[2][1]) < 0   # (its next visitor goes the other way, on our side too)
+		elif String(f[0]) == "moon_inbound":
+			m.moon.heard_inbound()   # (keeps the scoreboard's Moon Cheese clock right)
 		m.fx.emit(String(f[0]), f[1], f[2])
 	for t: Array in e.get("to", []):
 		m.toast.emit(String(t[0]), int(t[1]))

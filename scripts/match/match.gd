@@ -219,7 +219,8 @@ var setup_phase: SetupPhase
 var extras: ExtrasSystem
 var menagerie: MenagerieSystem      # Mechanical Menagerie (co-op PvE mode)
 var capture: CaptureSystem
-var moon: MoonCheese          # Capture the Cheese (the Giant Cheese Wheels)
+var moon: MoonCheese
+var beats: MatchBeats        # lead changes, last trips, the winning cheese: said out loud
 
 var _next_uid := 1
 var _rng := RandomNumberGenerator.new()
@@ -275,6 +276,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 	menagerie = MenagerieSystem.new(self)
 	capture = CaptureSystem.new(self)
 	moon = MoonCheese.new(self)
+	beats = MatchBeats.new(self)
 	lava = LiquidFlow.lava(self)
 	water = LiquidFlow.water(self)
 	if not replica:   # a replica only mirrors the server's terrain changes
@@ -1077,6 +1079,7 @@ func _tick(dt: float) -> void:
 	pt = Prof.lap("m.menagerie", pt)
 	capture.step(dt)
 	moon.step(dt)
+	beats.step(dt)
 	pt = Prof.lap("m.capture_moon", pt)
 	lava.step(dt)
 	water.step(dt)
@@ -1366,6 +1369,7 @@ func _check_raid(r: Rat, dt: float) -> void:
 		tally(r, "stolen")
 		score_changed.emit()
 		fx.emit("pickup", r.position, r.team)
+		fx.emit("vault_loss", MapGenerator.base_center(enemy), enemy)
 		toast.emit("%s stole a cheese from the %s vault!" % [r.display_name, TEAM_NAMES[enemy]], -1)
 
 
@@ -1426,18 +1430,9 @@ func _bank_scrap(r: Rat) -> void:
 
 
 func match_point() -> bool:
-	## Music hurries up: a team is close to the goal in Cheese Race (within
-	## Config.HURRY_POINTS cheese) or Scrap Race (within Config.HURRY_SCRAP_SHARE
-	## of the goal). Not in the Menagerie, the lobby or a free match.
-	if over or menagerie.on or lobby or free_mode or goal <= 0:
-		return false
-	var best := maxi(scores[0], scores[1])
-	if best <= 0:
-		return false
-	var near := ceili(goal * Config.HURRY_SCRAP_SHARE) if scrap_race else Config.HURRY_POINTS
-	if capture.on:
-		near = 1   # (Capture the Cheese: one capture from the win)
-	return goal - best <= near
+	## The last trip: a team is one good haul from winning, so the music hurries
+	## up (MatchBeats.last_trip). Not in the Menagerie, the lobby or a free match.
+	return beats.last_trip(0) or beats.last_trip(1)
 
 
 static func points_to_show(points: int, to_goal: int, mode: String) -> int:

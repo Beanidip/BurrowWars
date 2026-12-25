@@ -24,11 +24,50 @@ static func line(m: Match, rat: Rat) -> String:
 	return PREFIX + _race(m, rat)
 
 
+## Gizmos that throw or carry a Moon Cheese: with one in the pack, the next drop is worth being at.
+const MOON_MOVERS: Array[String] = ["aspring", "catapult", "conveyor", "wallspring", "fan", "longhand"]
+const BEHIND := 2   # this many cheese down, the vault is the quick way back
+
+
+static func _urgent(m: Match, rat: Rat) -> String:
+	## What can't wait in a race: the winning cheese, a raid at home.
+	if m.beats.carries_win(rat):
+		return "that's the winning cheese! Get it home"
+	for r in m.rats:
+		if r.team != rat.team and m.beats.carries_win(r):
+			return "stop %s: they have the winning cheese" % r.display_name
+	if m.cheese_in_vault(rat.team) > 0:
+		for r in m.rats:
+			if r.team != rat.team and m.in_base(r, rat.team):
+				return "bonk the raider in your base" if m.in_base(rat) else "your vault is being raided: get home"
+	return ""
+
+
+static func _moon_soon(m: Match, rat: Rat) -> String:
+	## A Moon Cheese is about to fall and there's something in the pack to send it with.
+	var left := m.moon.falls_in()
+	if left < 0.0 or left > Config.MOON_SOON or rat.carried > 0:
+		return ""
+	for g in MOON_MOVERS:
+		if int(rat.gadgets.get(g, 0)) > 0:
+			return "take your %s to the middle: Moon Cheese in %d s" % [ClassDefs.GADGET_NAME.get(g, "gizmo"), ceili(left)]
+	return ""
+
+
 static func _race(m: Match, rat: Rat) -> String:
+	var now := _urgent(m, rat)
+	if now != "":
+		return now
 	if rat.carried > 0 and rat.carried >= rat.capacity():
 		return "paws full! Take the cheese home to bank it"
 	if rat.carried > 0:
 		return "take your cheese home, or grab one more"
+	now = _moon_soon(m, rat)
+	if now != "":
+		return now
+	var down := m.scores[1 - rat.team] - m.scores[rat.team]
+	if down >= BEHIND:
+		return "you're %d behind: raid their vault, or dig gold cheese" % down
 	if m.cheese_in_vault(1 - rat.team) > 0:
 		return "dig gold cheese, or raid their vault" if m.map_cheese() else "send Moon Cheese home with gizmos, or raid their vault"
 	if not m.map_cheese():

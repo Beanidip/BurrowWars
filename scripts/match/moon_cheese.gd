@@ -70,10 +70,37 @@ func prepare() -> void:
 	if not on:
 		return
 	_find_spots()
+	next_drop = first_drop()
+
+
+func first_drop() -> float:
+	## When the first landing rings show (the cheese falls MOON_WARN later).
 	if m.setup_phase.enabled():
-		next_drop = m.setup_time() + Config.MOON_AFTER_SETUP - Config.MOON_WARN
-	else:
-		next_drop = minf(Config.MOON_FIRST, m.moon_every()) - Config.MOON_WARN
+		return m.setup_time() + Config.MOON_AFTER_SETUP - Config.MOON_WARN
+	return minf(Config.MOON_FIRST, m.moon_every()) - Config.MOON_WARN
+
+
+func falls_in() -> float:
+	## Seconds until the next Moon Cheese falls, for the clock on the
+	## scoreboard (0 while it is on its way down, -1: none to come). A joined
+	## player's game isn't sent the time: it keeps the same beat, set right by
+	## every "moon_inbound" it hears.
+	if not on or m.over:
+		return -1.0
+	if _pending >= m.time:
+		return _pending - m.time
+	if m.replica:
+		if next_drop <= 0.0:
+			next_drop = first_drop()
+		while next_drop <= m.time - 1.0:   # (the drop's own message is a moment behind)
+			next_drop += m.moon_every()
+	return maxf(0.0, next_drop + Config.MOON_WARN - m.time)
+
+
+func heard_inbound() -> void:
+	## (a joined player's game) The rings just showed: the next ones are one interval off.
+	_pending = m.time + Config.MOON_WARN
+	next_drop = m.time + m.moon_every()
 
 
 # ------------------------------------------------------------------ spots

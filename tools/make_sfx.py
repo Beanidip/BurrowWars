@@ -671,6 +671,57 @@ def kaching(rng: random.Random) -> np.ndarray:
     return out
 
 
+def rival_bank(_rng: random.Random) -> np.ndarray:
+    """The OTHER team banks: two low notes stepping down on a muted paper horn. Short,
+    dull and quite unlike your own team's bright deposit jingle."""
+    out = np.zeros(int(0.75 * RATE))
+    place(out, brass(261.6, 0.2, 900.0), 0.0, 0.8)
+    place(out, brass(207.7, 0.42, 750.0), 0.2, 0.9)
+    return out
+
+
+def vault_loss(rng: random.Random) -> np.ndarray:
+    """A cheese leaves a vault: a cork pop, then a slide down like something being pulled away."""
+    n = int(0.7 * RATE)
+    t = np.arange(n) / RATE
+    slide = np.sin(2 * math.pi * np.cumsum(620.0 * np.exp(-t / 0.42)) / RATE) * np.clip(t / 0.02, 0, 1) * np.exp(-t / 0.22)
+    out = 0.7 * slide + 0.2 * tone(310.0 * np.exp(-t / 0.42), 0.7, "saw") * np.exp(-t / 0.15)
+    place(out, pop(rng), 0.0, 0.5)
+    return lowpass(out, 2600.0)
+
+
+def lead_change(_rng: random.Random) -> np.ndarray:
+    """The lead changes hands: two marimba bars, a step up (the game turns it down for the team that lost it)."""
+    out = np.zeros(int(0.8 * RATE))
+    for at, f in ((0.0, 392.0), (0.13, 587.3)):
+        t = np.arange(int(0.6 * RATE)) / RATE
+        bar = np.sin(2 * math.pi * f * t) * np.exp(-t / 0.2) + 0.35 * np.sin(2 * math.pi * f * 4.0 * t) * np.exp(-t / 0.04)
+        place(out, bar * np.clip(t / 0.002, 0, 1), at, 0.8)
+    return out
+
+
+def last_trip(_rng: random.Random) -> np.ndarray:
+    """One trip from winning: three quick brass notes climbing to a held one, over a desk bell."""
+    out = np.zeros(int(1.6 * RATE))
+    for k, f in enumerate((392.0, 392.0, 523.3)):
+        place(out, brass(f, 0.14, 2600.0), k * 0.15, 0.8)
+    place(out, brass(659.3, 0.8, 2800.0), 0.45, 0.8)
+    place(out, brass(392.0, 0.8, 1800.0), 0.45, 0.4)
+    place(out, desk_bell(_rng), 0.45, 0.25)
+    return out
+
+
+def winner_up(rng: random.Random) -> np.ndarray:
+    """The winning cheese is picked up: a low drum tap-tap, then a rising horn: run!"""
+    out = np.zeros(int(1.1 * RATE))
+    for at in (0.0, 0.14):
+        place(out, card_thock(rng), at, 0.9)
+    t = np.arange(int(0.6 * RATE)) / RATE
+    rise = lowpass(tone(293.7 * (1.0 + 0.5 * np.clip(t / 0.4, 0, 1)), 0.6, "saw"), 1700.0) * env_ad(0.6, 0.05, 0.2)
+    place(out, rise, 0.28, 0.8)
+    return out
+
+
 def _pat(t: np.ndarray) -> np.ndarray:
     return np.clip(t / 0.0015, 0, 1)
 
@@ -956,6 +1007,8 @@ SOUNDS = {"ant_patter": (ant_patter, 311),
           "thud_squish": (thud_squish, 179), "splat": (splat, 181), "shell_tink": (shell_tink, 191),
           "marimba": (marimba, 193), "desk_bell": (desk_bell, 197), "card_thock": (card_thock, 199),
           "kaching": (kaching, 211),
+          "rival_bank": (rival_bank, 317), "vault_loss": (vault_loss, 331), "lead_change": (lead_change, 337),
+          "last_trip": (last_trip, 347), "winner_up": (winner_up, 349),
           "pencil_tick": (pencil_tick, 313),
           "ui_click": (ui_click, 251), "stamina_empty": (stamina_empty, 257),
           "cheese_drop": (cheese_drop, 263),

@@ -21,7 +21,7 @@ const FAST: Array[String] = [
 	"chisel_rules", "pantograph", "stone_and_obsidian", "crystal_glow_blocks",
 	# pathing
 	"bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "help_page_fits", "online_and_free_build_setup", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "new_player_pack", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths", "steam_friends",
-		"title_record",
+		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -116,6 +116,8 @@ func _ready() -> void:
 		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_cheese_trails", "replay_determinism", "replay_screens", "papercraft_air_and_flowers",
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
+		# one-page
+		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race",
 		# overnight
 		"map_export_and_list",
 		"two_things_at_once",
@@ -10349,14 +10351,14 @@ func test_spectate_first_person() -> void:
 
 
 func test_music_hurry() -> void:
-	## Match point: the music speeds up once a team is within 3 cheese of the
+	## The last trip: the music speeds up once a team is within 2 cheese of the
 	## goal (Cheese Race) or the last 10% of it (Scrap Race), not before.
 	var m := new_match({"goal": 8})
 	check(not m.match_point(), "no hurry at 0-0")
-	m.scores[0] = 4
-	check(not m.match_point(), "nor at 4 of 8")
-	m.scores[1] = 5
-	check(m.match_point(), "5 of 8 (3 to go): the music hurries")
+	m.scores[0] = 5
+	check(not m.match_point(), "nor at 5 of 8")
+	m.scores[1] = 6
+	check(m.match_point(), "6 of 8 (2 to go, one trip): the music hurries")
 	m.over = true
 	check(not m.match_point(), "not once the match is over")
 	m.free()
@@ -17946,7 +17948,7 @@ func test_online_and_free_build_setup() -> void:
 func test_goal_hint_lines() -> void:
 	## Nothing aimed at: the context card says what to do next, in every mode,
 	## and it changes with what you carry. Nothing in Free Build.
-	var m := new_match()
+	var m := new_match({"goal": 50})   # (a short race: full paws would be the winning cheese)
 	var r := m.spawn_rat(0, "digger", false)
 	var a := GoalHint.line(m, r)
 	check(a.begins_with(GoalHint.PREFIX) and "cheese" in a, "Cheese Race, empty paws: dig cheese (%s)" % a)
@@ -26799,3 +26801,151 @@ func test_map_export_and_list() -> void:
 	f.close()
 	check(not VoxelWorld.file_ok(path), "a web page isn't a map")
 	DirAccess.remove_absolute(path)
+
+
+func test_match_beats() -> void:
+	## The page's "can you tell what just happened?": a new leader, a last trip
+	## and a raid are said once each, by sound and in words; the first cheese of
+	## the match and a draw are not news. The scoreboard says who needs what.
+	var m := new_match({"goal": 8})
+	var said: Array = []
+	var fxs: Array = []
+	m.toast.connect(func(text: String, team: int) -> void: said.append([text, team]))
+	m.fx.connect(func(kind: String, _p: Vector3, data: Variant) -> void: fxs.append([kind, data]))
+	var set_score := func(a: int, b: int) -> void:
+		m.time += 20.0
+		m.scores[0] = a
+		m.scores[1] = b
+		m.score_changed.emit()
+		m.step(DT)
+	set_score.call(1, 0)
+	check(said.is_empty(), "the first cheese is nobody taking the lead")
+	set_score.call(1, 1)
+	set_score.call(2, 1)
+	check(said.is_empty(), "a draw, then the same leader: nothing to say")
+	set_score.call(2, 3)
+	check(said.size() == 1 and String(said[0][0]) == "Red takes the lead!  3-2" and int(said[0][1]) == -1, "Red goes ahead: everyone is told (%s)" % str(said))
+	check(fxs.any(func(f: Array) -> bool: return f[0] == "lead" and int(f[1]) == 1), "with a sound of its own")
+	check(m.beats.needs_text() == "", "nobody is close yet")
+	said.clear()
+	fxs.clear()
+	set_score.call(6, 3)
+	check(said.any(func(s: Array) -> bool: return "LAST TRIP! Blue needs just 2 more cheese." == String(s[0])), "2 to go: LAST TRIP (%s)" % str(said))
+	check(fxs.any(func(f: Array) -> bool: return f[0] == "last_trip") and not fxs.any(func(f: Array) -> bool: return f[0] == "lead"), "one sound for the two, not both at once")
+	check(m.beats.needs_text() == "BLUE NEEDS 2", "the scoreboard says it too (%s)" % m.beats.needs_text())
+	said.clear()
+	set_score.call(7, 3)
+	check(said.is_empty(), "said once, not at every cheese")
+	set_score.call(5, 3)
+	set_score.call(6, 3)
+	check(said.size() == 1, "raided out of reach and back: said again")
+	set_score.call(6, 7)
+	check(m.beats.needs_text() == "BLUE 2, RED 1 TO GO", "both close (%s)" % m.beats.needs_text())
+	set_score.call(7, 7)
+	check(m.beats.needs_text() == "BOTH NEED 1", "level (%s)" % m.beats.needs_text())
+	check(m.beats.story.size() == 10 and int(m.beats.story[-1][1]) == 7, "the whole score is kept for the results (%d steps)" % m.beats.story.size())
+	end(m)
+	for s: Dictionary in [{"tutorial": true}, {"mode": "free"}, {"mode": "menagerie"}]:
+		var q := new_match(s)
+		check(not q.beats.on and q.beats.needs_text() == "", "none of it in %s" % str(s))
+		end(q)
+
+
+func test_winning_cheese() -> void:
+	## Enough cheese in paws to win: both teams are told, each in its own words,
+	## and only the other team gets a marker that follows it.
+	var m := new_match({"goal": 8})
+	var me := m.spawn_rat(0, "scout", false)
+	var foe := m.spawn_rat(1, "scout", false)
+	m.scores[0] = 6
+	var said: Array = []
+	m.toast.connect(func(text: String, team: int) -> void: said.append([text, team]))
+	m.step(DT)
+	said.clear()
+	me.position = m.spawn_point(0) + Vector3(20, 6, 20)
+	me.carried = 1
+	m.step(DT)
+	check(said.is_empty() and not m.beats.carries_win(me), "1 of the 2 it takes: nothing yet")
+	me.carried = 2
+	m.step(DT)
+	check(said.size() == 2, "2 of 2: both teams hear (%s)" % str(said))
+	check(said.any(func(s: Array) -> bool: return int(s[1]) == 0 and "Get it home" in String(s[0])) and said.any(func(s: Array) -> bool: return int(s[1]) == 1 and "Stop them" in String(s[0])), "in their own words")
+	check(GoalHint.line(m, me).contains("winning cheese! Get it home") and GoalHint.line(m, foe).contains("stop You"), "and the Next: line follows (%s / %s)" % [GoalHint.line(m, me), GoalHint.line(m, foe)])
+	run(m, 1.2)
+	var marks := m.markers.filter(func(k: Dictionary) -> bool: return String(k["text"]) == "Winning cheese")
+	check(marks.size() >= 1 and marks.all(func(k: Dictionary) -> bool: return int(k["team"]) == 1), "a marker for the other team alone")
+	check(marks.size() >= 1 and (marks[-1]["pos"] as Vector3).distance_to(me.position) < 8.0, "and it keeps up")
+	said.clear()
+	me.carried = 1
+	m.step(DT)
+	me.carried = 2
+	m.step(DT)
+	check(said.is_empty(), "dropped and grabbed again at once: not said twice")
+	me.carried = 0
+	run(m, 1.3)
+	check(not m.markers.any(func(k: Dictionary) -> bool: return String(k["text"]) == "Winning cheese"), "no cheese, no marker")
+	end(m)
+
+
+func test_moon_clock() -> void:
+	## The scoreboard's Moon Cheese clock: right for the first drop and every
+	## one after, and a joined player's game (told nothing) keeps the same beat.
+	var m := new_match({"goal": 50, "moon_cheese": true})
+	check(absf(m.moon.falls_in() - Config.MOON_FIRST) < 0.05, "0:45 to the first drop (%.1f)" % m.moon.falls_in())
+	var fell := [0.0]
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void:
+		if kind == "moon_fall" and fell[0] == 0.0:
+			fell[0] = m.time)
+	while m.time < 44.0:
+		m.step(DT)
+	var due := m.time + m.moon.falls_in()
+	while fell[0] == 0.0 and m.time < 60.0:
+		m.step(DT)
+	check(absf(fell[0] - due) < 0.05, "it falls when the clock runs out (%.2f, said %.2f)" % [fell[0], due])
+	m.step(DT)
+	check(absf(m.moon.falls_in() - Config.MOON_EVERY) < 0.2, "then a minute to the next (%.1f)" % m.moon.falls_in())
+	var c := Match.new()
+	c.auto_step = false
+	add_child(c)
+	c.setup({"mode": "race", "seed": 4242, "goal": 50, "moon_cheese": true}, false, true)
+	c.time = 30.0
+	check(absf(c.moon.falls_in() - 15.0) < 0.05, "a player who joins at 0:30: 15 s to go (%.1f)" % c.moon.falls_in())
+	c.time = 200.0
+	check(absf(c.moon.falls_in() - 25.0) < 0.05, "...or at 3:20: 25 s (%.1f)" % c.moon.falls_in())
+	c.time = 222.4
+	c.moon.heard_inbound()
+	c.time = 223.4
+	check(absf(c.moon.falls_in() - 2.0) < 0.05, "the rings show: 2 s (%.1f)" % c.moon.falls_in())
+	c.time = 226.0
+	check(absf(c.moon.falls_in() - 59.4) < 0.05, "and it keeps the server's beat (%.1f)" % c.moon.falls_in())
+	end(c)
+	end(m)
+	var off := new_match({"moon_cheese": false})
+	check(off.moon.falls_in() < 0.0, "no Moon Cheese, no clock")
+	end(off)
+	check(Hud.moon_clock(44.2) == "0:45" and Hud.moon_clock(60.0) == "1:00" and Hud.moon_clock(2.5) == "FALLS!", "how it reads")
+
+
+func test_goal_hint_race() -> void:
+	## The Next: line follows the race: behind, raided, a Moon Cheese about to fall.
+	var m := new_match({"goal": 20, "moon_cheese": true})
+	var me := m.spawn_rat(0, "digger", false)
+	var foe := m.spawn_rat(1, "digger", false)
+	me.position = m.spawn_point(0) + Vector3(20, 6, 20)
+	foe.position = m.spawn_point(1)
+	m.scores[1] = 3
+	check("3 behind: raid" in GoalHint.line(m, me), "3 behind: raid (%s)" % GoalHint.line(m, me))
+	check(not "behind" in GoalHint.line(m, foe), "not for the team ahead")
+	me.gadgets["aspring"] = 1
+	m.time = 30.0
+	check("Angle Spring to the middle" in GoalHint.line(m, me) and "15 s" in GoalHint.line(m, me), "a spring in the pack, 15 s to the drop (%s)" % GoalHint.line(m, me))
+	me.gadgets.erase("aspring")
+	check(not "Moon Cheese in" in GoalHint.line(m, me), "nothing to send it with: not told to go")
+	m.scores[0] = 4
+	foe.position = m.spawn_point(0)
+	check("get home" in GoalHint.line(m, me), "a raider at home comes first (%s)" % GoalHint.line(m, me))
+	me.position = m.spawn_point(0) + Vector3(1, 0, 0)
+	check("bonk the raider" in GoalHint.line(m, me), "and once there: bonk them (%s)" % GoalHint.line(m, me))
+	for line: String in [GoalHint.line(m, me), GoalHint.PREFIX + "take your Binder-Clip Catapult to the middle: Moon Cheese in 20 s"]:
+		check(line.length() <= Hud.TARGET_MAX, "it fits the card (%d): %s" % [line.length(), line])
+	end(m)

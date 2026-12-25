@@ -27,6 +27,11 @@ var _spec_text: Label
 
 var _root: Control
 var _score_labels: Array[Label] = []   # the ribbon's two chips: BLUE n, RED n (Menagerie: the vault, the machines)
+var _mid_plate: PanelContainer         # the scoreboard's middle: FIRST TO 8, yellow on a last trip
+var _was_last := false
+var _moon_tab: PanelContainer          # under it: when the next Moon Cheese falls
+var _moon_label: Label
+var _moon_soon := false
 var _you_tags: Array[Control] = []     # a small YOU tab under your own team's chip (team races only)
 var _starter_on := false                # a new player's first matches: the starter goals pinned on the sticky note
 var _starter_seen: Array = []           # which starter goals were done last time the note was drawn (a newly done one chimes)
@@ -117,7 +122,7 @@ var _toasts: VBoxContainer
 var _toast_queue: Array = []      # [text, color, pin] lines waiting for room on the note (_push_toast)
 var _marker_labels: Array[HBoxContainer] = []   # an icon (or text) and the distance, per marker in view
 ## Markers drawn as a little picture (and the distance) rather than words.
-const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese", "RAID!": "raid"}
+const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese", "RAID!": "raid", MatchBeats.MARK: "cheese"}
 var _dialog: Control
 var comms_wheel: CommsWheel
 var results: ResultsScreen      # the end-of-match screen, once it is up
@@ -375,6 +380,9 @@ func _build_top() -> void:
 				_objective = _fixed(UiKit.heading("", 21, C_INK), 236)
 				_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				plate.add_child(_objective)
+				_mid_plate = plate
+				if m.moon.on:
+					_moon_tab = _make_moon_tab(plate)
 				UiKit.deco(plate, "tape.png", Vector2(0.5, 0.0), Vector2(54, 12), -2.0, Vector2(0, -2))   # (on the clear band, off the lettering)
 				if m.menagerie.on:
 					_mm_clock = _objective   # (DAY 1 - 3:20 left)
@@ -1072,21 +1080,22 @@ func _on_hit_fx(kind: String, _pos: Vector3, data: Variant) -> void:
 
 func _on_score_changed() -> void:
 	## A team scored: its chip on the scoreboard pops and a "+N" stamp floats
-	## up off it and fades (calm: one pop, no flashing).
+	## off it and fades (calm: one pop, no flashing). A cheese raided out of its
+	## vault: the chip ducks, and the stamp says "-1".
 	for t in 2:
 		var gain := m.scores[t] - _seen_scores[t]
 		_seen_scores[t] = m.scores[t]
-		if gain <= 0 or t >= _score_labels.size() or not _score_labels[t].is_inside_tree():
+		if gain == 0 or t >= _score_labels.size() or not _score_labels[t].is_inside_tree():
 			continue
 		var l := _score_labels[t]
 		l.pivot_offset = l.size * 0.5
 		var tw := l.create_tween()
-		tw.tween_property(l, "scale", Vector2.ONE * 1.25, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(l, "scale", Vector2.ONE * (1.25 if gain > 0 else 0.8), 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(l, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE)
 		var col: Color = UiKit.INK
 		if not m.menagerie.on:
 			col = UiKit.TEAM[t]
-		var stamp := UiKit.heading("+%d" % gain, 22, col)
+		var stamp := UiKit.heading("%+d" % gain, 22 if gain > 0 else 28, col if gain > 0 else UiKit.STICKER)
 		stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(stamp)
 		var at := l.get_global_rect()
@@ -1872,14 +1881,15 @@ func ribbon_text() -> Array:
 			sub = String(MenagerieSystem.THEMES[mm.theme][0])
 		return ["VAULT %d" % shown_score(0), clock_text(), "%d machines" % mm.autos.size(), sub]
 	var names: Array = [String(Match.TEAM_NAMES[0]).to_upper(), String(Match.TEAM_NAMES[1]).to_upper()]
+	var close := m.beats.needs_text()   # (a last trip: BLUE NEEDS 2)
 	if m.scrap_race:
 		var bank := mini(rat.scrap_held, rat.scrap) if not m.unlimited() else rat.scrap_held
 		var sub2 := ("bank now: +%d" % bank) if bank > 0 else "mine scrap, bring it home"
-		return ["%s  %d" % [names[0], shown_score(0)], "FIRST TO %d SCRAP" % m.goal, "%s  %d" % [names[1], shown_score(1)],
+		return ["%s  %d" % [names[0], shown_score(0)], close if close != "" else "FIRST TO %d SCRAP" % m.goal, "%s  %d" % [names[1], shown_score(1)],
 			"%s  -  value x%.2f" % [sub2, m.multiplier(rat.team)]]
 	if m.capture.on:
-		return ["%s  %d" % [names[0], shown_score(0)], "FIRST TO %d" % m.goal, "%s  %d" % [names[1], shown_score(1)], capture_line()]
-	return ["%s  %d" % [names[0], shown_score(0)], "FIRST TO %d" % m.goal, "%s  %d" % [names[1], shown_score(1)], ""]
+		return ["%s  %d" % [names[0], shown_score(0)], close if close != "" else "FIRST TO %d" % m.goal, "%s  %d" % [names[1], shown_score(1)], capture_line()]
+	return ["%s  %d" % [names[0], shown_score(0)], close if close != "" else "FIRST TO %d" % m.goal, "%s  %d" % [names[1], shown_score(1)], ""]
 
 
 func capture_line() -> String:
@@ -1951,6 +1961,81 @@ func _sync_ribbon() -> void:
 		_objective.text = String(r[1])
 	if _score_labels[1].text != String(r[2]):
 		_score_labels[1].text = String(r[2])
+	_sync_last_trip()
+	_sync_moon_tab()
+
+
+func _sync_last_trip() -> void:
+	## The middle of the scoreboard turns sticky-note yellow, with one pop, when
+	## a team is one trip from winning (and back if they are raided out of it).
+	var close := m.match_point()
+	if close == _was_last or _mid_plate == null or m.menagerie.on:
+		return
+	_was_last = close
+	var sb := UiKit.paper("chip_sticky" if close else "chip_cream", 18, 6).duplicate() as StyleBox
+	sb.content_margin_top = 12
+	_mid_plate.add_theme_stylebox_override("panel", sb)
+	if close and _objective.is_inside_tree():
+		_objective.pivot_offset = _objective.size * 0.5
+		var tw := _objective.create_tween()
+		tw.tween_property(_objective, "scale", Vector2.ONE * 1.2, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_objective, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
+
+
+func _make_moon_tab(plate: PanelContainer) -> PanelContainer:
+	## A paper tab hanging under the scoreboard's middle: a Moon Cheese and the
+	## time until the next one falls, so you can be there with a spring.
+	var holder := Control.new()   # (as _you_tag: it hangs off a holder that fills the plate)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(holder)
+	var tab := PanelContainer.new()
+	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tab.add_theme_stylebox_override("panel", UiKit.paper("chip_cream", 8, 1))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tab.add_child(row)
+	var pic := TextureRect.new()
+	pic.texture = MatchView.moon_icon(true)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = Vector2(18, 18)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(pic)
+	_moon_label = _fixed(UiKit.heading("", 14, UiKit.INK), 50)
+	_moon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(_moon_label)
+	holder.add_child(tab)
+	tab.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	tab.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	tab.grow_vertical = Control.GROW_DIRECTION_END
+	tab.offset_top = 4.0
+	tab.offset_bottom = 4.0
+	tab.visible = false
+	return tab
+
+
+static func moon_clock(left: float) -> String:
+	## "0:25", then "FALLS!" for the last MOON_WARN seconds, while its rings show.
+	return "FALLS!" if left <= Config.MOON_WARN else "%d:%02d" % [ceili(left) / 60, ceili(left) % 60]
+
+
+func _sync_moon_tab() -> void:
+	if _moon_tab == null:
+		return
+	var left := m.moon.falls_in() if not m.setup_phase.active else -1.0
+	var show := left >= 0.0
+	if _moon_tab.visible != show:
+		_moon_tab.visible = show
+	if not show:
+		return
+	var text := moon_clock(left)
+	if _moon_label.text != text:
+		_moon_label.text = text
+	var soon := left <= Config.MOON_SOON
+	if soon != _moon_soon:   # (time to set off: the tab turns yellow)
+		_moon_soon = soon
+		_moon_tab.add_theme_stylebox_override("panel", UiKit.paper("chip_sticky" if soon else "chip_cream", 8, 1))
 
 
 func starter_wanted() -> bool:
@@ -2138,7 +2223,8 @@ func _update_markers() -> void:
 		var ic := box.get_child(0) as TextureRect
 		var label := box.get_child(1) as Label
 		# a Squeak Ping wears its kind's colour; the rest the team's
-		var lc: Color = Pings.COLOR[ping] if ping != "" else UiKit.team_ink(rat.team)
+		var winning := text == MatchBeats.MARK   # (the other team's last cheese: gold, and it breathes)
+		var lc: Color = Pings.COLOR[ping] if ping != "" else (UiKit.STICKY if winning else UiKit.team_ink(rat.team))
 		if label.get_theme_color("font_color") != lc:
 			label.add_theme_color_override("font_color", lc)
 		ic.modulate = (Pings.COLOR[ping] as Color).lightened(0.3) if ping != "" else Color.WHITE
@@ -2146,7 +2232,7 @@ func _update_markers() -> void:
 		ic.visible = icon != ""
 		if icon != "":
 			ic.texture = Icons.tex(icon)
-			label.text = str(dist)     # just the distance, in blocks, beside the icon
+			label.text = "WINNING CHEESE  %d" % dist if winning else str(dist)     # just the distance, in blocks, beside the icon
 		else:
 			label.text = "v %s %dm" % [text, dist]
 		var vp := _root.size
@@ -2160,9 +2246,9 @@ func _update_markers() -> void:
 			label.text = ("< %d" if dir.x < 0.0 else "%d >") % dist
 		else:
 			screen = cam.unproject_position(pos)
-		box.position = Vector2(clampf(screen.x - 13.0, 8.0, vp.x - 130.0), clampf(screen.y - 20.0, 60.0, vp.y - 140.0))
+		box.position = Vector2(clampf(screen.x - 13.0, 8.0, vp.x - 130.0), clampf(screen.y - 20.0, 60.0 if _moon_tab == null else 86.0, vp.y - 140.0))   # (clear of the scoreboard and its Moon Cheese tab)
 		box.modulate = Color.WHITE.lerp(Color(1.0, 0.82, 0.25), pulse) if carrying else Color.WHITE
-		box.scale = Vector2.ONE * (1.0 + 0.12 * pulse) if carrying else Vector2.ONE
+		box.scale = Vector2.ONE * (1.0 + 0.12 * pulse) if carrying or winning else Vector2.ONE
 		shown += 1
 	for i in range(shown, _marker_labels.size()):
 		_marker_labels[i].visible = false

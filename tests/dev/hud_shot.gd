@@ -39,6 +39,24 @@ func _ready() -> void:
 		main.session.hud.recorder.start()
 	if OS.get_environment("STEP") != "":   # STEP=1: the tutorial on that step (0 based; MODE=tutorial)
 		(main.session.get_node("Tutorial") as TutorialGuide)._begin(int(OS.get_environment("STEP")))
+	if OS.get_environment("SCORES") != "":   # SCORES=1,2,...: blue,red each time (SCORES=3,1,3,2: two changes), GOAL=8, TIME=30 (match seconds)
+		var sc := OS.get_environment("SCORES").split(",")
+		main.session.m.goal = int(OS.get_environment("GOAL")) if OS.get_environment("GOAL") != "" else 8
+		if OS.get_environment("TIME") != "":
+			main.session.m.time = float(OS.get_environment("TIME"))
+		for i in range(0, sc.size() - 1, 2):
+			main.session.m.scores[0] = int(sc[i])
+			main.session.m.scores[1] = int(sc[i + 1])
+			main.session.m.score_changed.emit()
+			for k in 80:
+				await get_tree().process_frame
+		if OS.get_environment("CARRY") != "":   # CARRY=2: the first enemy holds that many, in front of you
+			for r2: Rat in main.session.m.rats:
+				if r2.team != main.session.player.team:
+					r2.carried = int(OS.get_environment("CARRY"))
+					r2.position = Vector3(26.5, 33.0, 12.5)   # (in front of the blue base, held there)
+					main.session.m.bots_paused = true
+					break
 	if OS.get_environment("PACK") != "":
 		main.session.hud.open_dialog("inventory")
 	if OS.get_environment("WORKSHOP") != "":   # WORKSHOP=all|gizmos|consumables...: the Workshop on that chip

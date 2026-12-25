@@ -207,9 +207,12 @@ const VERB_HINT_TIME := 1.5          # a special tool's mouse verbs show this lo
 const STAMINA_FADE_S := 0.4          # the crosshair stamina arc fades out this fast once full
 const BASE_SCRAP_PER_BLOCK := 2
 ## Scrap Race: teams race to bank a scrap goal; banked cheese raises their own scrap value.
-const HURRY_POINTS := 3           # Cheese Race: the music speeds up once a team is this close to the goal
+const HURRY_POINTS := 2           # Cheese Race: the last trip (faster music, "LAST TRIP!") once a team is this close to the goal
 const HURRY_SCRAP_SHARE := 0.1    # Scrap Race: ...or within this share of the scrap goal (30 of 300)
 const HURRY_PITCH := 1.1          # how much faster it plays
+const BEAT_GAP := 8.0             # seconds before MatchBeats says the same kind of thing again (a new leader; a winning cheese, per team)
+const WINNER_MARK := true          # show the other team where the winning cheese is (false: they are only told someone has it)
+const BEAT_MARK_EVERY := 1.0      # how often the other team's marker on the winning cheese moves up to it
 
 ## Cheese Express (CheeseExpress): loose cheese a contraption delivers into a base
 ## banks itself with bonus scrap for that team's pool:
@@ -227,6 +230,7 @@ const MOON_FIRST := 45.0           # seconds into a match of the first drop...
 const MOON_AFTER_SETUP := 30.0     # ...or this long after a Setup Phase ends
 const MOON_EVERY := 60.0           # then a drop this often (one moon cheese a spot at most)
 const MOON_WARN := 3.0             # the golden landing ring shows this long before it falls
+const MOON_SOON := 20.0            # the scoreboard's Moon Cheese clock turns yellow this long before: time to set off
 const MOON_SKY := 24.0             # blocks above its spot it falls from (less under a roof)
 const MOON_FALL_SPEED := 14.0      # it comes down this fast (no blast)
 const MOON_BIG_POINTS := 2         # the centre's Main Celestial Cheese: cheese it is worth...
