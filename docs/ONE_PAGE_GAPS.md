@@ -42,3 +42,6 @@ Left alone:
 - Side Moon Cheese (worth 1) mostly crumbles: with 2 a team, one bot goes, and it picks the middle.
 - Striped cells in "Five ways to score": a class with nothing special there. A choice, not a bug.
 - Arena matches are short to 8. Raising the goal there is Beani's call.
+
+Checked: `tools/check.sh`, full pass on `b5b54b9` (511 of 511 tests, bots, controller, online). Only this
+line came after it.
