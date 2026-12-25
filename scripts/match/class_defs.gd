@@ -60,7 +60,7 @@ const SHOP := [
 		"desc": "Climb with {jump}, go down with {descend}. Aim at a ladder and press {place} to make it longer."},
 	{"id": "spring", "name": "Spring", "kind": "gadget", "qty": 1, "cost": 6,
 		"desc": "Launches whatever lands on it. Friend or foe."},
-	{"id": "aspring", "name": "Angle Spring", "kind": "gadget", "qty": 1, "cost": 7,
+	{"id": "aspring", "name": "Angle Spring", "kind": "gadget", "qty": 1, "cost": 6,
 		"desc": "Throws what lands on it 9 blocks toward the bright edge. Rats, cheese and Moon Cheese."},
 	{"id": "fan", "name": "Desk Fan", "kind": "gadget", "qty": 1, "cost": 9,
 		"desc": "Blows cheese, gliders and enemies 7 blocks along. Put it on a wall, or on the floor toward the bright edge. Aim at the middle of a square to blow straight up."},
