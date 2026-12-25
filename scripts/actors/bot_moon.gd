@@ -567,7 +567,8 @@ func _go(to: Vector3) -> void:
 		b.path.clear()
 		b.planner.searching = false
 		# a way round to one that landed far off (straight there is through every hill on the way, a block a second)
-		b.want_plan = _flat(rat.position, to) > Config.BOT_MOON_ROUTE
+		# (not in an arena: its own ladders and stairs lead there, BotBrain._climbing)
+		b.want_plan = m.home_field.is_empty() and _flat(rat.position, to) > Config.BOT_MOON_ROUTE
 		b.plan_cd = 0.0
 	b.target = to
 
