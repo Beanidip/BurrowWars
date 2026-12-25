@@ -273,6 +273,10 @@ func work(dt: float) -> bool:
 	if p == null:
 		_done()   # (banked, crumbled, or gone into the other base)
 		return false
+	var foe := _rival(p.pos, Config.BOT_WORK_FOE) if not p.express or p.express_team != rat.team else null
+	if foe != null:   # (once it's on its way home, keep it going)
+		b.target = foe.position
+		return false
 	if not _at_rest(p):
 		_look_t = 0.0
 		_odd_t = 0.0
@@ -421,7 +425,7 @@ func _stand_by() -> bool:
 			m.try_dig(rat, trap)
 			return _hold_still()
 		return false
-	var foe := _rival()
+	var foe := _rival(m.moon.spots[_wait_spot])
 	if foe != null:
 		b.target = foe.position   # (the middle isn't shared: the brain bonks whoever it reaches)
 		return false
@@ -429,16 +433,17 @@ func _stand_by() -> bool:
 	return _near(_wait_at, 1.5) and _hold_still()
 
 
-func _rival() -> Rat:
-	## An enemy waiting for the same drop, to be bonked off it before it falls.
+func _rival(spot: Vector3, reach := Config.BOT_DROP_FOE) -> Rat:
+	## An enemy by the same drop, or at work on the same cheese, to be bonked off it
+	## (between bonks it gets on with the job).
 	if not b.bold() or rat.bonk_cd > 0.3:
 		return null
 	var best: Rat = null
-	var best_d := Config.BOT_DROP_FOE
+	var best_d := reach
 	for o in m.rats:
 		if o.team == rat.team or o.stun > 0.0 or o.knock > 0.0 or absf(o.position.y - rat.position.y) > 2.5:
 			continue
-		var d := _flat(o.position, m.moon.spots[_wait_spot])
+		var d := maxf(_flat(o.position, spot), _flat(o.position, rat.position) - 2.0)
 		if d < best_d:
 			best_d = d
 			best = o

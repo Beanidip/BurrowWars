@@ -168,6 +168,7 @@ errors. `tools/check.sh` does this first. One case, or a comma list, runs with
 
 ## Where things are
 
+- `docs/ONE_PAGE.html` - the match on one page (open it in a browser or print it)
 - `docs/GAME_DESIGN.md` - rules as implemented: modes, Extras, Modifiers, hats, results screen
 - `docs/BALANCE.md` / `docs/balance.csv` - every tunable number, what it does and where it lives
 - `docs/ARCHITECTURE.md` - systems and why they are shaped this way

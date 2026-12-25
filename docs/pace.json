@@ -44,5 +44,51 @@
   "raided": 9,
   "flips": 2.4,
   "margin": 2.7
+ },
+ "after": {
+  "matches": 24,
+  "unfinished": 0,
+  "goal": 8,
+  "length": 336.9,
+  "shortest": 161.8,
+  "longest": 502.6,
+  "first": 9.8,
+  "lead_at": [
+   9.8,
+   76.4,
+   117.1,
+   145.8,
+   185.1,
+   216.7,
+   282.1,
+   336.9
+  ],
+  "trail_at": [
+   0.0,
+   1.1,
+   1.7,
+   2.4,
+   3.2,
+   3.9,
+   4.9,
+   5.8
+  ],
+  "last3": 134.5,
+  "last2": 94.0,
+  "last1": 49.9,
+  "share3": 0.42,
+  "share2": 0.33,
+  "share1": 0.15,
+  "moon_fell": 323,
+  "moon_banked": 72,
+  "moon_crumbled": 220,
+  "middle_fell": 95,
+  "middle_banked": 33,
+  "bonks_a_minute": 3.05,
+  "bonks": 8.5,
+  "no_bonk": 5,
+  "raided": 10,
+  "flips": 2.1,
+  "margin": 2.3
  }
 }

@@ -89,6 +89,7 @@ TARGETS = [
     ("Bonks a minute", "2 or more", lambda p: f"{p['bonks_a_minute']:.1f}", lambda p: p["bonks_a_minute"] >= 2.0),
     ("Matches with no bonk at all", "none", lambda p: f"{p['no_bonk']} of {p['matches']}", lambda p: p["no_bonk"] <= 1),
     ("Matches with a stolen cheese", "over half", lambda p: f"{p['raided']} of {p['matches']}", lambda p: p["raided"] * 2 > p["matches"]),
+    ("The last cheese takes", "about 1 min", lambda p: clock(p["last1"]), lambda p: 30 <= p["last1"] <= 90),
     ("Final-stretch music plays for", "1 to 2 min", lambda p: clock(p[STRETCH[p is NOW and NOW is not WAS]]), lambda p: p[STRETCH[p is NOW and NOW is not WAS]] <= 120),
 ]
 STRETCH = {False: "last3", True: "last2"}

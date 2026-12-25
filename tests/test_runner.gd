@@ -27139,15 +27139,15 @@ func test_bots_fight_for_the_drop() -> void:
 	b.moon._wait_spot = MoonCheese.CENTER
 	bot.position = m.moon.spots[0] + Vector3(-2.5, 0, 0)
 	foe.position = m.moon.spots[0] + Vector3(5.0, 0, 0)
-	check(b.moon._rival() == foe, "an enemy by the drop is a rival")
+	check(b.moon._rival(m.moon.spots[0]) == foe, "an enemy by the drop is a rival")
 	foe.position = m.moon.spots[0] + Vector3(15.0, 0, 0)
-	check(b.moon._rival() == null, "one further off isn't")
+	check(b.moon._rival(m.moon.spots[0]) == null, "one further off isn't")
 	foe.position = m.moon.spots[0] + Vector3(5.0, 0, 0)
 	foe.stun = 1.0
-	check(b.moon._rival() == null, "nor one already seeing stars")
+	check(b.moon._rival(m.moon.spots[0]) == null, "nor one already seeing stars")
 	foe.stun = 0.0
 	m.settings["bot_rest"] = Config.BOT_RELAXED_REST
-	check(b.moon._rival() == null, "a Relaxed bot shares the middle")
+	check(b.moon._rival(m.moon.spots[0]) == null, "a Relaxed bot shares the middle")
 	end(m)
 
 

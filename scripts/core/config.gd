@@ -291,6 +291,7 @@ const BOT_MOON_REACH := 4.6         # it builds from this close (eye to block; a
 const BOT_MOON_LEAD := 25.0         # seconds before a drop bots set off for the middle and their side spot
 const BOT_REST_ALONE := 5.0          # a bot doesn't pause over a pickup (its bot_rest) with an enemy this close
 const BOT_DROP_FOE := 8.0            # waiting for a drop, a bot goes and bonks an enemy this close to the spot...
+const BOT_WORK_FOE := 5.0            # ...and once it has landed, one this close
 const BOT_RELAXED_REST := 7.0        # ...but not a Relaxed one (its bot_rest), which doesn't run down the winning cheese either
 const BOT_DOOR_WAIT := 15.0          # ...and hold it this long
 const BOT_DOOR_OFF := 30.0           # ...then get on with the match for this long
