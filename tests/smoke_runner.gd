@@ -810,9 +810,15 @@ func _run() -> void:
 	check(s.hud.match_info().contains("Scrap value"), "the scrap value is in the Esc menu (%s)" % s.hud.match_info())
 	check(s.hud._ribbon != null and s.hud._ribbon.is_visible_in_tree() and fits(s.hud._ribbon) and s.hud._ribbon.get_global_rect().position.y < 40.0,
 		"one scoreboard ribbon, top centre")
-	check(s.hud._score_labels[0].text == "BLUE  %d" % s.m.scores[0] and s.hud._objective.text == "FIRST TO %d" % s.m.goal
+	# (the middle: the goal, or on a team's last trip who needs how many; this match goes to 2, so that's from the first cheese)
+	var needs: Array[String] = []
+	for t in 2:
+		if s.m.scores[t] > 0 and s.m.goal - s.m.scores[t] <= Config.HURRY_POINTS:
+			needs.append("%s NEEDS %d" % [["BLUE", "RED"][t], s.m.goal - s.m.scores[t]])
+	var middle: String = "FIRST TO %d" % s.m.goal if needs.is_empty() else (needs[0] if needs.size() == 1 else "BOTH NEED 1")
+	check(s.hud._score_labels[0].text == "BLUE  %d" % s.m.scores[0] and s.hud._objective.text == middle
 		and s.hud._score_labels[1].text == "RED  %d" % s.m.scores[1],
-		"it reads BLUE n | FIRST TO goal | RED n (%s)" % s.hud.objective_text())
+		"it reads BLUE n | FIRST TO goal (or RED NEEDS n) | RED n (%s)" % s.hud.objective_text())
 	var dupes := 0
 	for l: Label in s.hud.find_children("*", "Label", true, false):
 		dupes += 1 if l.is_visible_in_tree() and l != s.hud._objective and l.text.contains("FIRST TO") else 0
