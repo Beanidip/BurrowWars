@@ -167,7 +167,7 @@ func _run() -> void:
 	check(String(Config.get_value("hat")) == "party", "D-pad and A pick a hat (%s)" % String(Config.get_value("hat")))
 	await shot("pad_01b_customize")
 	await pad(JOY_BUTTON_B)
-	check(page_has(menu, "Learn to Play"), "B goes back home")
+	check(page_has(menu, MainMenu.tutorial_label()), "B goes back home")
 	Config.set_value("hat", hat_was)
 	Config.save()
 	check(button(menu._page, "How to Play") == null and button(menu._page, "Credits") == null,
@@ -182,10 +182,10 @@ func _run() -> void:
 	await pad(JOY_BUTTON_B)
 	check(page_has(menu, "Settings & Controls"), "B from the Credits goes back to Settings")
 	await pad(JOY_BUTTON_B)
-	check(page_has(menu, "Learn to Play"), "B goes back to the home page")
+	check(page_has(menu, MainMenu.tutorial_label()), "B goes back to the home page")
 	check(inside(menu._page), "with the focus on a button again (%s)" % focus_text())
 	await pad(JOY_BUTTON_B)
-	check(page_has(menu, "Learn to Play"), "B on the home page stays put (it never quits)")
+	check(page_has(menu, MainMenu.tutorial_label()), "B on the home page stays put (it never quits)")
 	check(small_text(menu).is_empty(), "home page text is at least %d px %s" % [MIN_TEXT, str(small_text(menu))])
 	# --- every other page: lands on a button, fits, and B leaves it ------
 	var pages := {"setup": menu._show_setup, "free build": menu._show_free.bind(false), "credits": menu._show_credits,
@@ -212,7 +212,7 @@ func _run() -> void:
 		if page_name == "online":
 			check(menu._name_edit.text != "", "a ready-made name, so nobody has to type one (%s)" % menu._name_edit.text)
 		await pad(JOY_BUTTON_B)
-		check(page_has(menu, "Settings & Controls" if page_name == "credits" else "Learn to Play"), "B leaves the %s page" % page_name)
+		check(page_has(menu, "Settings & Controls" if page_name == "credits" else MainMenu.tutorial_label()), "B leaves the %s page" % page_name)
 		if page_name == "credits":
 			await pad(JOY_BUTTON_B)   # (Settings, then home)
 	menu._show_online()

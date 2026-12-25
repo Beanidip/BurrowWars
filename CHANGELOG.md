@@ -31,6 +31,9 @@ what was done: [docs/ONE_PAGE_GAPS.md](docs/ONE_PAGE_GAPS.md). No wire change (`
 - Angle Spring: 7 -> 6 scrap. You start with 6.
 - The final-stretch music starts 2 cheese from the goal (was 3).
 
+**Fixed**
+- The first player on a fresh server could take a seat whose bot had already spent the starting scrap.
+
 ## Unreleased - Overnight (`overnight`, 2026-12-24)
 
 No wire change (`Net.PROTOCOL` 41), no balance change. Full story: `docs/OVERNIGHT_REPORT.md`.

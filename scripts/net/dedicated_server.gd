@@ -271,6 +271,7 @@ func _start(s: Dictionary) -> void:
 	m.name = "Match"
 	add_child(m)
 	m.setup(s, false)
+	m.auto_step = false   # (not one tick before the first player: its bots would spend the scrap in that player's seat)
 	m.rulez_changed.connect(func(over: Dictionary) -> void: _owner_rulez = over.duplicate())   # (later rounds keep them)
 	m.won.connect(func(team: int) -> void:
 		_restart_in = clampf(float(options.get("round-break", ROUND_BREAK)), 1.0, 300.0)
