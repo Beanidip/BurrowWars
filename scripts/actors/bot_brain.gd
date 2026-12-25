@@ -246,6 +246,8 @@ func _retarget() -> void:
 				mode = "defend"
 				target = other.position
 				return
+	if not m.free_mode and rat.carried == 0 and _stop_the_winner():
+		return
 	# chase: an enemy hauling cheese close by (or a Wind-up Decoy - bots can't tell)
 	if not m.free_mode and rat.carried == 0:
 		var carrier: Variant = _pick_carrier()
@@ -277,6 +279,8 @@ func _retarget() -> void:
 	# unless someone has been standing guard in it for a while: then it's not worth it
 	var behind := m.scores[enemy] - m.scores[rat.team]
 	var far_behind := 40 if m.scrap_race else 2   # (a Scrap Race raid steals cheese: their scrap value)
+	if not m.scrap_race and bold() and m.beats.last_trip(enemy):
+		far_behind = 1   # (one trip from losing: take one back)
 	var guarded := m.guard_t[enemy] >= Config.BOT_RAID_GUARDED
 	if not m.free_mode and m.cheese_in_vault(enemy) > 0 and rat.carried < rat.capacity() and not guarded \
 			and ((mode == "raid" and behind >= 0) or (behind >= far_behind and rat.id % 2 == 0 and rat.carried == 0)):
@@ -560,6 +564,35 @@ func delivery() -> Match.Pickup:
 			best_d = d
 			best = p
 	return best
+
+
+func bold() -> bool:
+	## Normal and Sharp bots fight for the drop and run down the winning cheese.
+	## Relaxed ones leave that to you.
+	return float(m.settings.get("bot_rest", 0.0)) < Config.BOT_RELAXED_REST
+
+
+func _stop_the_winner() -> bool:
+	## The other team is carrying the winning cheese home: run them down when
+	## they're near, else be at their door first (they haul at half speed).
+	var enemy := 1 - rat.team
+	var w := m.rat_by_id(m.beats.runner[enemy]) if m.beats.runner[enemy] >= 0 else null
+	if w == null or not bold():
+		return false
+	if w.position.distance_to(rat.position) < Config.BOT_STOP_NEAR and absf(w.position.y - rat.position.y) < 4.0:
+		_guarding = true   # (a chase after this one rat)
+		mode = "chase"
+		_chase_rat = w.id
+		target = w.position
+		return true
+	var door := MapGenerator.approach_point(enemy)
+	var mine := Vector2(rat.position.x - door.x, rat.position.z - door.z).length() / maxf(rat.move_speed(), 1.0)
+	var theirs := Vector2(w.position.x - door.x, w.position.z - door.z).length() / maxf(w.move_speed(), 1.0)
+	if mine > theirs:
+		return false   # (too late)
+	mode = "raid"
+	target = door
+	return true
 
 
 func _guard_delivery() -> bool:

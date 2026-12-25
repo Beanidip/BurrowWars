@@ -401,8 +401,28 @@ func _stand_by() -> bool:
 			m.try_dig(rat, trap)
 			return _hold_still()
 		return false
+	var foe := _rival()
+	if foe != null:
+		b.target = foe.position   # (the middle isn't shared: the brain bonks whoever it reaches)
+		return false
 	b.target = _wait_at
 	return _near(_wait_at, 1.5) and _hold_still()
+
+
+func _rival() -> Rat:
+	## An enemy waiting for the same drop, to be bonked off it before it falls.
+	if not b.bold() or rat.bonk_cd > 0.3:
+		return null
+	var best: Rat = null
+	var best_d := Config.BOT_DROP_FOE
+	for o in m.rats:
+		if o.team == rat.team or o.stun > 0.0 or o.knock > 0.0 or absf(o.position.y - rat.position.y) > 2.5:
+			continue
+		var d := _flat(o.position, m.moon.spots[_wait_spot])
+		if d < best_d:
+			best_d = d
+			best = o
+	return best
 
 
 func state() -> String:
