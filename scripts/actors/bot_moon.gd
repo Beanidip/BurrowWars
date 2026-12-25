@@ -314,10 +314,15 @@ func _build(hop: MoonPath.Hop, dt: float) -> bool:
 	var off := rat.position - at
 	off.y = 0.0
 	if off.length() < CLEAR and _look_t < 3.0:
-		_look_t += dt
-		rat.wish = off.normalized() if off.length() > 0.1 else Vector3(-hop.dir)   # (too close: step back)
-		b._face(-off)
-		return true
+		var back := _step_back(at, off.normalized() if off.length() > 0.1 else Vector3(-hop.dir))
+		if back != Vector3.ZERO:
+			_look_t += dt
+			rat.wish = back   # (too close: step back)
+			b._face(-off)
+			return true
+		if off.length() < 0.9:
+			return false   # (standing on it, with a drop all round: get off first)
+		# on top of something small, it builds from right there (it used to step off the edge, climb up and step off again until the cheese crumbled)
 	b._face(at - rat.eye())
 	_look_t += dt
 	_hold_still()
@@ -346,6 +351,21 @@ func _build(hop: MoonPath.Hop, dt: float) -> bool:
 		salvage_floor = hop.seat != hop.cell
 		salvage_t = 0.0
 	return true
+
+
+func _step_back(from: Vector3, want: Vector3) -> Vector3:
+	## The way to step clear of `from` with floor under it: straight back if it
+	## can, else the nearest turn that leads away. ZERO: a drop whichever way.
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]:
+		var dir := want.rotated(Vector3.UP, turn)
+		var to := rat.position + dir * 0.8
+		if _flat(to, from) <= _flat(rat.position, from):
+			continue
+		if m.world.solid_point(to + Vector3(0, 0.4, 0)) or m.world.solid_point(to + Vector3(0, 1.2, 0)):
+			continue
+		if m.world.solid_point(to - Vector3(0, 0.3, 0)) or m.world.solid_point(to - Vector3(0, 1.2, 0)):
+			return dir
+	return Vector3.ZERO
 
 
 func _salvage(dt: float) -> bool:
