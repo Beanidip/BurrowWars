@@ -16,6 +16,15 @@ Two teams on a mirrored 128 x 64 x 128 map. Bases sit in opposite corners.
 A team scores when a rat carrying cheese steps into its own base. First to the goal
 (up to 250, default 8) wins. The map always holds at least 2.5 cheese per point of goal, split evenly.
 
+The whole match on one page: [ONE_PAGE.html](ONE_PAGE.html) (drawn from the code by
+`tools/one_page.py`; how the game measured up: [ONE_PAGE_GAPS.md](ONE_PAGE_GAPS.md)).
+
+**You always know where the match stands.** A clock under the score counts down to the next Moon
+Cheese. A lead that changes hands is said once. From a team's last trip (2 cheese or fewer to go)
+the music speeds up and the scoreboard says `RED NEEDS 2`. Whoever picks up the winning cheese is
+named to everyone and marked for the team that has to stop them. Your own team's sounds are bright,
+the other team's low. The results screen draws both scores over time.
+
 Where the cheese is: a teaser block on a plinth in the open, ruins and a scrap laboratory
 underground, single blocks buried in stone, obsidian vaults (slow to crack), and a
 jackpot in the mushroom chapel at the centre, reached by the sewer that both teams share.

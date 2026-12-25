@@ -566,8 +566,15 @@ hardens into stone. Lava Rise raises the cap to `Config.LAVA_RISE_FLOW_CAP` = 20
 where `cheese_in_vault` is always 0): stand in the enemy base
 `RAID_TIME` = 3.0 s to lift a banked cheese; a defender at home locks the vault.
 
-**Match-point music (newest, committed in `a03b5b8`; verify in play).** `Match.match_point()` is
-true when a team is within `Config.HURRY_POINTS` = 3 cheese of the goal (Cheese Race) or within
+**Beats (`MatchBeats`, `m.beats`).** What everyone should know the moment it happens: the lead
+changing hands (`lead`), a team's last trip (`last_trip`), and the winning cheese on the move
+(`winner_up`, `runner[team]`, a marker for the other team). The server decides and sends the usual
+`fx` and `toast`; `last_trip()` and `needs_text()` read the score, so a client works them out itself.
+`story` keeps the score over time for the Results card (`ScoreStory`). Tests: `match_beats`,
+`winning_cheese`, `score_story`.
+
+**Match-point music (`a03b5b8`).** `Match.match_point()` is `beats.last_trip()` for either team:
+true when a team is within `Config.HURRY_POINTS` = 2 cheese of the goal (Cheese Race) or within
 `HURRY_SCRAP_SHARE` = 0.1 of the scrap goal (Scrap Race) or one capture from the goal (Capture
 the Cheese); never in the Menagerie, lobby or Free Build. `GameSession._process` calls `Sfx.hurry(m.match_point())`, which tweens the music's
 `pitch_scale` to `HURRY_PITCH` = 1.1. Test: `music_hurry`.
@@ -2447,7 +2454,7 @@ in `PackProps.BATCHES`), register it in `Arenas.LIST` after the core arenas, cal
 | Branch `feat/menagerie-chalk-pathing`: nests take 42 hits (x3); day-phase **chalk pathing** (one route a nest, debounced, sliced; gold over traps, red + breach X when sealed, tunnel ghost line, dusk fade) | `ChalkPaths`, `ChalkView`, `chalk*.gdshader`, `MenagerieView`, `Config.MM_SPAWNER_HITS`; tests `menagerie_mode`, `menagerie_chalk_paths`; rig `chalk_shot` | (this commit) |
 | Colony bots repair and upgrade sentries and buy their own tool upgrades; machine hp x 0.9, speed x 0.7 (`MM_AUTO_SPEED`) | `BotBrain` (`tinker`, `_shop`), `Config.BOT_MM_*`, `MM_HP_MULT`; test `menagerie_bots_tinker` | (this commit) |
 | `CLAUDE.md` (rules; points here) | `CLAUDE.md` | `72b600f` |
-| Match-point music (Cheese Race within 3, Scrap Race last 10%) | `Match.match_point`, `Sfx.hurry`, `Config.HURRY_*`; test `music_hurry` | `a03b5b8` |
+| Match-point music (Cheese Race within 2, Scrap Race last 10%) | `Match.match_point`, `Sfx.hurry`, `Config.HURRY_*`; test `music_hurry` | `a03b5b8` |
 | Pop-out warm rim light on rats and loose cheese | `rat_rim.gdshader`, `warm_rim_shell.gdshader`, `RatSprite`, `MatchView.cheese_material` | `a02e6b0` |
 | Every pocket item has its own paw prop; Menagerie lost when the vault hits 0 | `PawProps`, `ViewModel`; `MenagerieSystem._check_end` | `4d849c6`, `d3f8e3f` |
 | First-person paw props with equip dip, swing / recoil, walk bob | `view_model.gd`, `paw_props.gd` | `d3f8e3f` |

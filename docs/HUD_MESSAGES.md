@@ -30,6 +30,8 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | Menagerie | `N cheese being carried off!` | same |
 | Menagerie, day | `Ready N/M (<key>)` | same |
 | Menagerie, themed night | the night's theme name | same |
+| Cheese Race, Scrap Race | a tab under the score: a Moon Cheese and `0:38` until the next one | `hud.gd` `moon_clock` |
+| Any race, near the end | the scoreboard's middle, in yellow: `RED NEEDS 2` / `BOTH NEED 1` | `MatchBeats.needs_text` |
 | Free Build | `colour: X - copy AxBxC / no copy yet - <key>: fly` | same |
 
 ## Match start (one line for the mode, then at most two more)
@@ -63,6 +65,9 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | <name> brought N cheese home to the vault (N). | Everyone (Menagerie) |
 | ALARM! <name> is raiding the <team> vault! | Everyone |
 | <name> stole a cheese from the <team> vault! | Everyone |
+| <Team> takes the lead!  B-R | Everyone: the lead changes hands (at most every 8 s; `MatchBeats`) |
+| LAST TRIP! <Team> needs just N more cheese. | Everyone, once a team: 2 cheese or fewer to go (Scrap Race: the last tenth; Capture the Cheese: one wheel) |
+| <name> picked up the winning cheese! Get it home! / Stop them! | Their team / the other team, which also gets a gold marker that follows it |
 | BULLSEYE! <name> | The shooter's team (lobby cannon target) |
 | TRICK SHOT! (Dm × M) +N SCRAP | Everyone: a Cheese Express with 3-4 gizmos banks (vault confetti) |
 | RUBE GOLDBERG! (Dm × M) +N SCRAP | Everyone: 5+ gizmos (mini fanfare) |

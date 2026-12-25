@@ -122,7 +122,9 @@ var _toasts: VBoxContainer
 var _toast_queue: Array = []      # [text, color, pin] lines waiting for room on the note (_push_toast)
 var _marker_labels: Array[HBoxContainer] = []   # an icon (or text) and the distance, per marker in view
 ## Markers drawn as a little picture (and the distance) rather than words.
-const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese", "RAID!": "raid", MatchBeats.MARK: "cheese"}
+const RAID_MARK := "Raid"
+const MOON_MARK := "Moon Cheese soon"
+const MARKER_ICONS := {"Beacon": "beacon", "Cheese": "cheese", "Home": "home", "Cheese here": "cheese", "Cheese!": "cheese", "RAID!": "raid", MatchBeats.MARK: "cheese", RAID_MARK: "raid", MOON_MARK: "moon"}
 var _dialog: Control
 var comms_wheel: CommsWheel
 var results: ResultsScreen      # the end-of-match screen, once it is up
@@ -2192,6 +2194,13 @@ func _update_markers() -> void:
 	if not m.free_mode:
 		var zone := MapGenerator.base_zone(rat.team)
 		list.append({"pos": zone.position + Vector3(zone.size.x * 0.5, 4.5, zone.size.z * 0.5), "text": "Home", "team": rat.team})
+		if not bool(m.settings.get("tutorial", false)) and not m.setup_phase.active and not m.over:
+			# where the "Next:" line sends you: the middle before a drop, their vault when you're behind
+			if GoalHint.moon_spot(m):
+				list.append({"pos": m.moon.middle() + Vector3(0, 2.5, 0), "text": MOON_MARK, "team": rat.team})
+			if GoalHint.raid_now(m, rat):
+				var theirs := MapGenerator.base_zone(1 - rat.team)
+				list.append({"pos": theirs.position + Vector3(theirs.size.x * 0.5, 4.5, theirs.size.z * 0.5), "text": RAID_MARK, "team": rat.team})
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)   # (~0.6 Hz: slow, never a flash)
 	for mk in list:
 		var pos: Vector3 = mk["pos"]
@@ -2206,10 +2215,9 @@ func _update_markers() -> void:
 			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var ic := Icons.rect("", 26)
 			box.add_child(ic)
-			var l := UiKit.label("", 13, UiKit.team_ink(rat.team))
+			var l := UiKit.heading("", 15, UiKit.team_ink(rat.team))
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			l.add_theme_constant_override("outline_size", 6)
-			l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+			l.add_theme_constant_override("outline_size", 10)
 			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			box.add_child(l)
 			_root.add_child(box)
@@ -2224,15 +2232,21 @@ func _update_markers() -> void:
 		var label := box.get_child(1) as Label
 		# a Squeak Ping wears its kind's colour; the rest the team's
 		var winning := text == MatchBeats.MARK   # (the other team's last cheese: gold, and it breathes)
-		var lc: Color = Pings.COLOR[ping] if ping != "" else (UiKit.STICKY if winning else UiKit.team_ink(rat.team))
-		if label.get_theme_color("font_color") != lc:
+		# (a sticker: dark ink with a paper rim, a gold one for what everybody is after)
+		var gold := winning or text == MOON_MARK
+		var lc: Color = Pings.COLOR[ping] if ping != "" else (UiKit.INK if gold else UiKit.team_ink(1 - rat.team if text == RAID_MARK else rat.team))
+		var rim := UiKit.STICKY if gold else UiKit.CREAM
+		if label.get_theme_color("font_color") != lc or label.get_theme_color("font_outline_color") != rim:
 			label.add_theme_color_override("font_color", lc)
+			label.add_theme_color_override("font_outline_color", rim)
 		ic.modulate = (Pings.COLOR[ping] as Color).lightened(0.3) if ping != "" else Color.WHITE
 		var dist := int(pos.distance_to(rat.position))
 		ic.visible = icon != ""
 		if icon != "":
 			ic.texture = Icons.tex(icon)
-			label.text = "WINNING CHEESE  %d" % dist if winning else str(dist)     # just the distance, in blocks, beside the icon
+			label.text = str(dist)     # just the distance, in blocks, beside the icon
+			if winning or text == RAID_MARK or text == MOON_MARK:
+				label.text = "%s  %d" % [text.to_upper(), dist]
 		else:
 			label.text = "v %s %dm" % [text, dist]
 		var vp := _root.size

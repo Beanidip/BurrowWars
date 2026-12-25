@@ -54,6 +54,21 @@ static func _moon_soon(m: Match, rat: Rat) -> String:
 	return ""
 
 
+static func raid_now(m: Match, rat: Rat) -> bool:
+	## Time to go for their vault: well behind, or they need one more trip (the HUD marks it then).
+	if m.capture.on or m.menagerie.on or m.lobby or m.free_mode or rat.carried > 0 or m.cheese_in_vault(1 - rat.team) <= 0:
+		return false
+	if m.beats.last_trip(1 - rat.team):
+		return true
+	return not m.scrap_race and m.scores[1 - rat.team] - m.scores[rat.team] >= BEHIND
+
+
+static func moon_spot(m: Match) -> bool:
+	## The next Moon Cheese is about to fall: the HUD marks the middle.
+	var left := m.moon.falls_in()
+	return left >= 0.0 and left <= Config.MOON_SOON
+
+
 static func _race(m: Match, rat: Rat) -> String:
 	var now := _urgent(m, rat)
 	if now != "":

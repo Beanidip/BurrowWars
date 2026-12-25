@@ -32,6 +32,7 @@ const CENTER := 0
 
 var m: Match
 var on := false
+var _middle := Vector3.INF
 var spots: Array[Vector3] = []     # landing points: [centre, team 0's side, team 1's side]
 var drop_from: Array[float] = []   # height above each spot it falls from (under a roof: just below it)
 var pads: Array[Vector3i] = []     # a themed arena's side pads in team 0's half (ArenaKit.moon_pads), standing cells
@@ -95,6 +96,16 @@ func falls_in() -> float:
 		while next_drop <= m.time - 1.0:   # (the drop's own message is a moment behind)
 			next_drop += m.moon_every()
 	return maxf(0.0, next_drop + Config.MOON_WARN - m.time)
+
+
+func middle() -> Vector3:
+	## Where the big one lands. (A joined player's game has no spots: it looks at its own map, once.)
+	if not spots.is_empty():
+		return spots[CENTER]
+	if _middle == Vector3.INF:
+		var c := center_xz()
+		_middle = Vector3(c.x, pad_y(m.world, c.x, c.y), c.y)
+	return _middle
 
 
 func heard_inbound() -> void:
