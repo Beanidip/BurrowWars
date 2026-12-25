@@ -94,16 +94,16 @@ const SPOTLIGHT := {
 ## Seconds the winners took for each cheese, 2 vs 2 with Normal bots (tests/dev/pace_probe.tscn, two matches
 ## each): how long a match on it lasts, for the setup page. Not in here: a generated map.
 const CHEESE_SECONDS := {
-	"garden": 20, "house": 23, "dumpster": 26, "ocean": 36, "basement": 22, "kitchen": 23,
-	"sewer": 55, "cabin": 29, "mushroom": 29, "pinball": 22, "cheese_moon": 19, "the_bedroom": 20,
-	"rat_metropolis": 38, "the_office_desk": 18, "blade_rat_city": 23, "checkout_lanes": 32, "laundromat": 26, "mailroom": 24,
-	"science_lab": 21, "garage_workbench": 24, "toy_train_table": 21, "attic_craft_table": 18, "bowling_alley": 34, "starter_island": 23,
-	"giant_kitchen_toaster": 22, "bedroom_underbed": 23, "inside_house_cat_attack": 20, "garden_gnome_cannon": 25, "office_desk_printer": 18,
+	"garden": 23, "house": 30, "dumpster": 26, "ocean": 34, "basement": 17, "kitchen": 20,
+	"sewer": 57, "cabin": 24, "mushroom": 25, "pinball": 21, "cheese_moon": 16, "the_bedroom": 20,
+	"rat_metropolis": 38, "the_office_desk": 23, "blade_rat_city": 26, "checkout_lanes": 30, "laundromat": 27, "mailroom": 26,
+	"science_lab": 25, "garage_workbench": 25, "toy_train_table": 19, "attic_craft_table": 22, "bowling_alley": 28, "starter_island": 23,
+	"giant_kitchen_toaster": 21, "bedroom_underbed": 22, "inside_house_cat_attack": 23, "garden_gnome_cannon": 28, "office_desk_printer": 25,
 }
-const SIZE_SHARE: Array[float] = [2.3, 1.0, 0.78, 0.66, 0.56, 0.5, 0.5, 0.5]   # ...x this with 1, 2, 3... rats a team (1, 2, 3 and 5 were timed)
+const SIZE_SHARE: Array[float] = [1.8, 1.0, 0.65, 0.57, 0.5, 0.45, 0.45, 0.45]   # ...x this with 1, 2, 3... rats a team (1, 2, 3 and 5 were timed)
 const SCRAP_SECONDS := 2.4         # a Scrap Race on a generated map: seconds for each scrap of the goal (6 matches)
 const CAPTURE_SECONDS := 260.0     # Capture the Cheese there: seconds for each capture of the goal (4 matches)
-const CHEESE_SECONDS_NEW := 44     # a generated map (24 matches): bigger, so the walks are longer
+const CHEESE_SECONDS_NEW := 42     # a generated map (24 matches): bigger, so the walks are longer
 const NIGHT := ["blade_rat_city"]   # arenas played at night (GameSession: indigo sky, teal haze, moonlight)
 ## Modifiers an arena always plays with, whatever was ticked in Game Setup
 ## (Match.setup adds them).

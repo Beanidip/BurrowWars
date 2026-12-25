@@ -26987,7 +26987,7 @@ func test_match_length_is_told() -> void:
 			continue   # (to look round in)
 		check(Arenas.CHEESE_SECONDS.has(id), "%s has been timed" % id)
 	check(Arenas.match_minutes("", 8) == 6, "a generated map to 8: about 6 min (%d)" % Arenas.match_minutes("", 8))
-	check(Arenas.match_minutes("", 8, 4) == 4 and Arenas.match_minutes("", 8, 1) == 13, "more rats, a shorter match")
+	check(Arenas.match_minutes("", 8, 4) == 3 and Arenas.match_minutes("", 8, 1) == 10, "more rats, a shorter match")
 	check(Arenas.match_minutes("garden", 8) == 3 and Arenas.match_minutes("garden", 3) == 1, "the Garden is quicker")
 	var menu := MainMenu.new()
 	add_child(menu)

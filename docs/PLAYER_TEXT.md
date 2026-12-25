@@ -2943,14 +2943,14 @@ The same text appears once per place in the code that holds it, so a word used i
 ## Other
 
 <!-- scripts/actors/bot_moon.gd -->
-- [scripts/actors/bot_moon.gd:451] (returned text) → cheese %s%s, %s, %d hops, look %.1f, fails %d%s%s
-- [scripts/actors/bot_moon.gd:452] (text) → gone
-- [scripts/actors/bot_moon.gd:452] (text) →  at rest
-- [scripts/actors/bot_moon.gd:453] (text) → thinking
-- [scripts/actors/bot_moon.gd:453] (text) → way home
-- [scripts/actors/bot_moon.gd:453] (text) → part of the way
-- [scripts/actors/bot_moon.gd:454] (text) → , waiting
-- [scripts/actors/bot_moon.gd:454] (text) → , salvaging
+- [scripts/actors/bot_moon.gd:456] (returned text) → cheese %s%s, %s, %d hops, look %.1f, fails %d%s%s
+- [scripts/actors/bot_moon.gd:457] (text) → gone
+- [scripts/actors/bot_moon.gd:457] (text) →  at rest
+- [scripts/actors/bot_moon.gd:458] (text) → thinking
+- [scripts/actors/bot_moon.gd:458] (text) → way home
+- [scripts/actors/bot_moon.gd:458] (text) → part of the way
+- [scripts/actors/bot_moon.gd:459] (text) → , waiting
+- [scripts/actors/bot_moon.gd:459] (text) → , salvaging
 
 <!-- scripts/core/main.gd -->
 - [scripts/core/main.gd:230] (text, show_menu()) → Joining your friend's game through Steam ...

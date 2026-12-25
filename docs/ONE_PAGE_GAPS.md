@@ -11,7 +11,7 @@ matches of Normal bots, 2 vs 2, first to 8 (`docs/pace.json`; `tests/dev/pace_pr
 | 4 | A stolen cheese hurts | The score just dropped | A red -1 and a sound |
 | 5 | You know who is winning | Lead changes passed in silence | Said out loud, with a sound |
 | 6 | The winning cheese is a chase | Nobody knew it was moving | Named to all, marked for the other team. Bots chase it |
-| 7 | Teams fight over the middle | No bonk at all in 6 of 24 matches | Bots fight for the drop |
+| 7 | Teams fight over the middle | No bonk at all in 6 of 24 matches | Bots fight for the drop. Better, not solved |
 | 8 | Behind? Raid | No stolen cheese in 15 of 24 | "Next:" and a marker say so. Bots raid on the last trip |
 | 9 | First buy, first Moon Cheese | 6 scrap to start; the spring that throws it cost 7 | It costs 6 |
 | 10 | A match tells a story | Results showed only the final score | Both scores, drawn over time |
@@ -24,7 +24,18 @@ Found on the way:
 | Read it in five seconds | How to Play: 8,500 letters. Workshop texts: 210 each | 3,700. 115 each |
 | A match lasts 5 to 7 min | True on generated maps. Small arenas: 2:30 to 4:00 | The setup page says how long, for every map and team size |
 | Bonk, grab, run | Two bots stood on one cheese bonking it to and fro for minutes | No bot pauses with an enemy near |
-| Moon Cheese gets fought over | Bots stood beside one floating in a puddle and watched it crumble | They use it |
+| Moon Cheese gets fought over | Bots tunnelled through hills to it, fell off the block it lay on, or watched it float in a puddle until it crumbled | They walk round, build where they stand, and bonk rivals off it |
+
+What it came to, old game against new:
+
+| 24 bot matches | Was | Now |
+|---|---|---|
+| Bonks in a match (middle value) | 3 | 8 |
+| Middle Moon Cheese that gets home | 26% | 35% |
+| The last cheese takes | 0:12 | 0:50 |
+| A match lasts | 5:54 | 5:37 |
+| No bonk at all | 6 of 24 | 5 of 24 |
+| A cheese stolen | 9 of 24 | 10 of 24 |
 
 Left alone:
 

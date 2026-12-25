@@ -118,7 +118,7 @@ MOMENTS = [
 QUESTIONS = [
     "Matches on small arenas end in 3 minutes. Raise the goal there?",
     "Should the middle always be the fight?",
-    "Is a raid worth the walk? Half the matches have none.",
+    "Is a raid worth the walk? Most matches have none.",
 ]
 
 
@@ -346,6 +346,7 @@ thead th{border:0;color:var(--soft);font-weight:700;font-size:13.5px;padding-top
 .told i,.key i{display:inline-block;width:15px;height:15px;border-radius:50%;border:2.5px solid var(--ink);vertical-align:-2px}
 i.s2{background:var(--ink)}i.s1{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}i.s0{border-color:var(--aim)!important;border-style:dashed!important}
 .key{font-size:13px;color:var(--soft);margin-top:8px}.key i{margin-left:8px}.key i:first-child{margin-left:0}
+.stamp .no{color:var(--red)}
 .goals td{white-space:nowrap}.goals .soft{color:var(--soft)}.yes,.no{font-weight:800}.no{color:var(--red)}
 .notes{border:2px dashed var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column}
 .notes ol{margin:6px 0 0;padding-left:20px;font-size:14.5px}.notes li{margin-bottom:34px}
@@ -372,7 +373,7 @@ def page():
 {css}
 </style></head><body>{ARROWS}<main class="sheet">
 <header><div><h1>How a Cheese Race is won</h1><p>BurrowWars, one match: first to {WAS["goal"]} cheese, 2 against 2, 6 minutes</p></div>
-<div class="stamp"><b>{VERSION} · {DATE}</b><br>Branch one-page · for Beani and coding agents<br><span class="aimt">Purple = aim, not in the game yet</span></div></header>
+<div class="stamp"><b>{VERSION} · {DATE}</b><br>Branch one-page · for Beani and coding agents<br><span class="aimt">Purple = the aim.</span> <span class="no">Red = not there yet</span></div></header>
 <section><div class="wide">{hero()}</div>{tall()}</section>
 <div class="row r2"><section class="loopbox"><h2>The lap you run</h2>{loop()}</section>
 <section><h2>Five ways to score, and what each class brings</h2>{ways()}<p class="key">Striped = this class brings nothing special</p></section>

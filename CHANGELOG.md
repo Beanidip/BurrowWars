@@ -17,13 +17,15 @@ what was done: [docs/ONE_PAGE_GAPS.md](docs/ONE_PAGE_GAPS.md). No wire change (`
 - The loading screen lists the five ways to score.
 - How to Play: short lines, the goal first (that page had gone missing), Cheese Express and Moon Cheese added.
 - All 49 Workshop texts and the class cards are half as long. What it does comes first.
+- Learn to Play and the Rulez too.
 - The setup page says how long a match takes, for every map and team size.
 
 **Bots**
 - They run down the winning cheese, fight for the Moon Cheese drop, and raid when you need one more trip.
   (Relaxed bots don't.)
 - Two bots no longer stand on one cheese bonking it to and fro for minutes.
-- They use a Moon Cheese that floats in a puddle. They used to watch it crumble.
+- Better with Moon Cheese: they walk round hills to it, build on top of small blocks without falling
+  off, and use one that floats in a puddle. They used to stand by and watch it crumble.
 
 **Balance (each easy to undo)**
 - Angle Spring: 7 -> 6 scrap. You start with 6.
