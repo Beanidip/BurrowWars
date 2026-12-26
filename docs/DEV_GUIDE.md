@@ -1504,6 +1504,12 @@ The Setup wall's fold is `scripts/match/setup_wall_view.gd` (view only; the wall
   1 behind (else 2); at a Moon Cheese drop they go for an enemy within `BOT_DROP_FOE` 8 blocks.
 - **No pause in a fight:** a bot rests over a pickup (`bot_rest`) only with no enemy within
   `BOT_REST_ALONE` 5 blocks. Tests: `bots_stop_the_winner`, `bots_fight_for_the_drop`, `bots_never_rest_in_a_fight`.
+  Relaxed bots excepted, a raid or a drop spot over `BOT_WALK_ROUND` (12) blocks off is walked by a
+  planned route (`_walk_round`; they dug through hills before), and the bot off Moon Cheese duty runs down
+  an enemy with cheese in our half from `BOT_THIEF_CHASE` (45) blocks. Any bot bonked `BOT_FIGHT_LOST` (3)
+  times in one fight leaves it (`_count_bonks`): no carrier or loose cheese for `BOT_FIGHT_OFF` (12) s, and,
+  if that was at the middle, the side Moon Cheese for `BOT_DROP_LEAVE` (40) s. Tests: `bots_lose_a_fight`,
+  `bots_chase_thieves`, `bots_walk_to_a_raid`. `tests/dev/meet_probe.tscn` shows fights, raids and drops.
 - **Waiting for the players:** bots don't think while `Match.bots_held()`: `bots_paused` (admin), or
   any key in `Match.bot_holds`. `"local"` is set by `GameSession` until its `LoadingScreen` has left
   the tree. `"net"` is set by `NetServer` for the players seated before the bots were let go
