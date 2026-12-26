@@ -359,7 +359,7 @@ Everything else in the game works on machines too:
   - squeaker pads squeak (and so give them away)
   - wall springs and impulse grenades shove them
 - lava burns them
-- TNT, Mobile TNT and Scrap Cannon blasts hurt and throw them (120 at the centre at most; a boss takes half)
+- TNT, Mobile TNT and Scrap Cannon blasts hurt and throw them (120 at the centre at most; a boss takes three quarters)
 - Team Blocks and Team Gates are walls to them (breakers chew through)
 - **Paperweights** hung under a ceiling block drop on any machine that walks under them (up to 4
   blocks): 40 damage, a 1.5 s stun, and the trapper gets the kill. A hound (40 hp) dies under

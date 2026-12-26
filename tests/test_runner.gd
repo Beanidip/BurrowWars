@@ -13287,7 +13287,7 @@ func test_menagerie_tools_worth_it() -> void:
 	while tom.hp > 0.0 and n < 40:
 		mm.on_blast(tom.center(), Config.TNT_RADIUS, Config.TNT_POWER)
 		n += 1
-	check(n >= 10 and n <= 12, "about 11 TNT for Iron Tom, not 3 (%d)" % n)
+	check(n >= 8 and n <= 10, "about 8 TNT for Iron Tom at best, not 3 (%d)" % n)
 	var rhino := mm.spawn("staplejaw", mm.nests.keys()[0])
 	mm.on_blast(rhino.center(), Config.TNT_RADIUS, Config.TNT_POWER)
 	check(rhino.hp <= 0.0, "one still scraps a Staplejaw Tiger")

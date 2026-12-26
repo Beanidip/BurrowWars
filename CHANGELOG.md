@@ -28,7 +28,7 @@ No wire change (`Net.PROTOCOL` 41).
 
 **Balance (each its own commit, easy to undo)**
 - Raids: +8 machines a night (was +2). Nights grow 15 s (was 30). Last night x1.25.
-- TNT: 120 to a machine (was 300), 60 to a boss.
+- TNT: 120 to a machine (was 300), 90 to a boss.
 - Scrap Sentry damage a second: 8 / 20 / 36 (was 5 / 15 / 18).
 
 ## Unreleased - One page (`one-page`, 2026-12-25)
