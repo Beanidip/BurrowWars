@@ -35,6 +35,7 @@ const LIST := [
 	{"name": "Pencil sketch", "shader": "pico_pencil"},
 	{"name": "Paper squares", "shader": "pico_squares"},
 	{"name": "Woven paper", "shader": "pico_weave"},
+	{"name": "Cardboard backing", "shader": "pico_backing", "under": [{"shader": "pico_rim", "color": Color(0.74, 0.53, 0.33), "width": 0.088, "kind": 3}]},
 ]
 
 static var current := 0
