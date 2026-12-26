@@ -13228,6 +13228,13 @@ func test_menagerie_nest_guards() -> void:
 	m.step(DT)
 	var total := mm.raid_total(mm.nests.size())
 	check(mm.night and not mm.autos.any(func(a: Automaton) -> bool: return a.guard), "dusk: the guards join the raid")
+	var guest := mm_match({"mm_guards": true, "mm_day_len": 200.0, "mm_night_len": 100.0, "mm_days": 5})
+	guest.spawn_rat(0, "digger", false)
+	guest.replica = true
+	guest.menagerie.nests = mm.nests.duplicate()
+	guest.menagerie.apply(mm.snapshot())
+	check(absi(guest.menagerie.news.coming() - mm.news.coming()) <= 12, "a joined player is told about as many still to come (%d, %d)" % [guest.menagerie.news.coming(), mm.news.coming()])
+	end(guest)
 	check(mm.wave_left == total - 1, "...as part of it, not on top (%d of %d still to come)" % [mm.wave_left, total])
 	# all of them wrecked: a quiet night, and the nests are back in the morning
 	for c: Vector3i in mm.nests.keys():

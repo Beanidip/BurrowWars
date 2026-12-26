@@ -1536,6 +1536,8 @@ func _think(a: Automaton, dt: float) -> void:
 
 func guard_count() -> int:
 	## Guards at each nest today.
+	if not bool(m.settings.get("mm_guards", true)):
+		return 0   # (tests)
 	return mini(Config.MM_GUARDS + (day - 1) / Config.MM_GUARD_DAYS + (1 if m.rats.size() >= 4 else 0), Config.MM_GUARDS_MAX)
 
 
@@ -1549,8 +1551,6 @@ func _guards_of(c: Vector3i) -> int:
 
 func _post_guards() -> void:
 	## Every morning: machines round each nest, so wrecking one is a fight.
-	if not bool(m.settings.get("mm_guards", true)):
-		return   # (tests)
 	for c: Vector3i in nests:
 		for i in guard_count() - _guards_of(c):
 			_post_guard(c, i)
@@ -2212,7 +2212,7 @@ func nest_hit(r: Rat, cell: Vector3i) -> void:
 	if not live() or m.replica:
 		return
 	nest_threat[r.id] = [cell, m.time]
-	if on and not night and bool(m.settings.get("mm_guards", true)) and m.time >= float(_call_cd.get(cell, 0.0)):
+	if on and not night and guard_count() > 0 and m.time >= float(_call_cd.get(cell, 0.0)):
 		# by day it calls for help: another guard climbs out every few seconds
 		_call_cd[cell] = m.time + Config.MM_NEST_CALL
 		if _guards_of(cell) < Config.MM_NEST_CALL_MAX:

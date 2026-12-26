@@ -44,7 +44,8 @@ func coming() -> int:
 	var ahead := 0.0
 	for w: Array in MenagerieSystem.WAVES:
 		ahead += float(w[3]) * (1.0 - clampf(inverse_lerp(float(w[1]), float(w[2]), at), 0.0, 1.0))
-	return machines(roundi(mm.raid_total(mm.nests.size()) * ahead))
+	var walking := mm.guard_count() * mm.nests.size()   # (the nests' guards set off at dusk: out already)
+	return machines(roundi(maxi(0, mm.raid_total(mm.nests.size()) - walking) * ahead))
 
 
 func machines(turns: int) -> int:
