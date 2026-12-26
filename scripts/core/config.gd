@@ -294,6 +294,7 @@ const BOT_REST_ALONE := 5.0          # a bot doesn't pause over a pickup (its bo
 const BOT_DROP_FOE := 8.0            # waiting for a drop, a bot goes and bonks an enemy this close to the spot...
 const BOT_WORK_FOE := 5.0            # ...and once it has landed, one this close
 const BOT_RELAXED_REST := 7.0        # ...but not a Relaxed one (its bot_rest), which doesn't run down the winning cheese either
+const BOT_THIEF_CHASE := 45.0        # Normal and Sharp bots run down an enemy with cheese in our half from this far
 const BOT_DOOR_WAIT := 15.0          # ...and hold it this long
 const BOT_DOOR_OFF := 30.0           # ...then get on with the match for this long
 const BOT_STOP_NEAR := 16.0          # the winning cheese this close: chase it; further off, bots head for that team's door

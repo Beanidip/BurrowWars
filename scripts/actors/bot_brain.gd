@@ -549,9 +549,15 @@ func _pick_carrier() -> Variant:
 	var best: Variant = null
 	var best_d := Config.WINDUP_CHASE
 	var spots: Array[Vector3] = []
+	var thief: Variant = null
+	var thief_d := Config.BOT_THIEF_CHASE if bold() and not moon.on_job() and not m.capture.on else 0.0
 	for other in m.rats:
 		if other.team != rat.team and (other.carried > 0 or m.capture.carrying(other)):
 			spots.append(other.position)
+			var away := other.position.distance_to(rat.position)
+			if away < thief_d and _on_our_half(other.position):
+				thief_d = away
+				thief = other.position
 	for w in m.windup.walkers:
 		if w.team != rat.team:
 			spots.append(w.body.position)
@@ -560,7 +566,11 @@ func _pick_carrier() -> Variant:
 		if d < best_d and absf(p.y - rat.position.y) < 3.0:
 			best_d = d
 			best = p
-	return best
+	return best if best != null else thief   # (one leaving our half with cheese: worth a longer run)
+
+
+func _on_our_half(p: Vector3) -> bool:
+	return p.distance_to(MapGenerator.base_center(rat.team)) < p.distance_to(MapGenerator.base_center(1 - rat.team))
 
 
 func delivery() -> Match.Pickup:
