@@ -60,3 +60,18 @@ vec3 fibres(vec3 c, vec2 p) {
 	c *= 0.86 + 0.26 * f;
 	return mix(c, c * 1.18 + 0.05, fleck * 0.45);
 }
+
+float seen(vec2 p, float size) {
+	// 1 while a pattern this big is a few pixels wide, 0 once it would only flicker
+	return smoothstep(1.4, 3.2, size / max(length(fwidth(p)), 0.00001));
+}
+
+float along(float e) {
+	// how far along the nearest edge (e: edge(), in any scale)
+	vec2 g = vec2(dFdx(e), dFdy(e));
+	return dot(at, cross(face, normalize(dFdx(at) * g.x + dFdy(at) * g.y + 1e-6)));
+}
+
+vec2 turned(vec2 p, float a) {
+	return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
+}
