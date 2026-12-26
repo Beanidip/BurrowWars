@@ -188,6 +188,7 @@ var bot_holds := {}                # (authority) who the bots wait for before th
 var winner := -1
 var end_note := ""                  # why it ended, for the results screen ("An admin ended the match.", the Menagerie's last word)
 var unlocked: Array[String] = []    # (this game only) hats / Paper Stocks the player unlocked this match, shown on the results screen
+var night_note := ""                # (this game only, the Menagerie) your best night on this difficulty, on the results screen
 var map_note := ""                  # (this game only) the saved map that was picked couldn't be played, and why: the HUD's first line
 var starter_note := ""              # (this game only) a new player's starter goals so far, a line of its own on the results screen
 var next_in := -1.0             # seconds until the server starts the next round (-1: when the host says)

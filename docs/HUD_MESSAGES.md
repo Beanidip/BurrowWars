@@ -29,7 +29,9 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | Scrap Race | `bank now: +N - value xM` / `mine scrap, bring it home - value xM` | `hud.gd` `ribbon_text` |
 | Menagerie | `N cheese being carried off!` | same |
 | Menagerie, day | `Ready N/M (<key>)` | same |
-| Menagerie, themed night | the night's theme name | same |
+| Menagerie, night | `N more to come` / `No more to come`, after the theme's name on a themed night | same |
+| Menagerie, day | the machines box, top right of the scoreboard: `Tonight: N machines` / `Tonight: no machines` (by night: how many are out) | `hud.gd` `tonight_text` |
+| Menagerie, 3 cheese or fewer | the scoreboard's `VAULT N` turns red | `hud.gd` `_sync_vault_low` |
 | Cheese Race, Scrap Race | a tab under the score: a Moon Cheese and `0:38` until the next one | `hud.gd` `moon_clock` |
 | Any race, near the end | the scoreboard's middle, in yellow: `RED NEEDS 2` / `BOTH NEED 1` | `MatchBeats.needs_text` |
 | Free Build | `colour: X - copy AxBxC / no copy yet - <key>: fly` | same |
@@ -42,7 +44,7 @@ pockets are separate (see **Quick tips** in `CONTROLS.md`).
 | CHEESE RACE: only Moon Cheese this time. Send it home with gizmos. First to N! | Cheese Race with Cheese in Ground off |
 | SCRAP RACE: mine scrap and bank it at home. First to N! | Scrap Race |
 | CAPTURE THE CHEESE: bring their wheel home while yours is safe. First to N! | Capture the Cheese |
-| MECHANICAL MENAGERIE: gather and build by day, guard the vault by night. | Menagerie |
+| MECHANICAL MENAGERIE: build by day, guard the vault by night. | Menagerie |
 | The playground: everything is free. Fly with <key>, man a cannon with <key>. | Hosted lobby |
 | Free Build: <key> flies, <key> saves, <key> loads. | Free Build |
 | RULEZ: Kitchen Chaos - Gravity: 0.4x, ... | The match's rules differ from standard: the preset's name (or "Custom") and what differs, on one line |
@@ -144,20 +146,21 @@ The big centre countdown shows only the last 3 seconds (`3, 2, 1`).
 
 | Text |
 |---|
-| NIGHT N: the machines are coming! (theme!) (Something BIG is stirring...) |
-| NIGHT N: not a single nest left - a peaceful night! |
-| MIDNIGHT SIEGE: the specialists and breakers are coming for the walls! |
-| DAY N: the machines wind down at sunrise. A new nest has appeared. |
-| The vault is empty - nothing left to steal, so the machines are coming for YOU! |
-| A <machine> grabbed N cheese from the vault! Stop it before it reaches a nest! |
-| A <machine> snatched up loose cheese! Stop it before it reaches a nest! |
-| A <machine> got N cheese back to its nest - stolen for good! It's coming back for more. |
-| Cheese knocked loose - get it back to the vault! (bonked, scrapped or thrown: one line, `MenagerieSystem.LOOSE_LINE`) |
+| NIGHT N: (THEME!) about N machines are coming! / about N machines and IRON TOM! |
+| NIGHT N: no nests, no machines. Sleep well! |
+| MIDNIGHT SIEGE! About N more. Guard your walls! / FINAL RUSH! About N more. Hold on until sunrise! (not when nobody is left to come) |
+| DAY N: you made it! A new nest is out there. |
+| VAULT LOW! Only N cheese left. (3 or fewer, once per fall, with a sound) |
+| Nothing left to steal: the machines want YOU! (the first night's protected last cheese) |
+| A <machine> stole a cheese! Stop it! / took loose cheese! Stop it! / got away with N cheese! It's gone. |
+| Cheese knocked loose! Take it home. (bonked, scrapped or thrown: one line, `MenagerieSystem.LOOSE_LINE`) |
+| <BOSS> is here! Pump it, wrench it, blow it up! / It eats walls: keep it away! |
 | <BOSS> is scrap! |
-| An automaton nest is wrecked! (N left) |
-| <boss> has woken up! Pump it, wrench it, blow it up! / It eats what you build - keep it off your walls! |
-| <name> took one knock too many from a <machine> - back to base! |
-| A sentry is wrecked! Fix it with the Tinker Wrench. |
+| Nest wrecked! Tonight: N machines, not N. / N fewer machines tonight. / Last nest wrecked! No machines tonight. |
+| <name> was knocked out by a <machine>! |
+| Your <sentry> is wrecked! Fix it with the wrench. (with a red wrench marker, `GLUE SENTRY WRECKED 9`, until it's mended or for 10 s; at the screen's edge when it's behind you) |
+
+The numbers are `MenagerieNews`' (a trio of Clampers counts as three).
 
 When you're knocked out, the spectator tag at the top reads `KNOCKED OUT - BACK IN N s -
 WATCHING <name>` (`EYES OF <name>` in first person; no centre banner), and while you're protected after coming back a small
@@ -202,8 +205,7 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 
 | Text | When |
 |---|---|
-| The colony survived N nights! The machines wind down for good. | Menagerie win |
-| The machines carried off the last of the cheese. The colony has fallen. | Menagerie loss |
+| New best on Normal: N nights! / Your best on Normal: N nights | Menagerie: the most nights you've survived on that difficulty (`Career.best_night`) |
 | An admin ended the match. | Admin ended it |
 | Unlocked: New hat: <hat>, New Paper Stock: <stock> (Customize Rat) | Career unlocks earned this match |
 

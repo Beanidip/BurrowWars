@@ -121,6 +121,8 @@ static func _menagerie(m: Match, rat: Rat) -> String:
 	if m.menagerie.night:
 		if rat.carried > 0:
 			return "put the cheese back in your vault"
+		if m.menagerie.news.vault_low():
+			return "guard the vault: only %d cheese left" % m.scores[0]
 		return "defend the vault: stop machines stealing cheese"
 	if rat.carried > 0:
 		return "put the cheese in your vault before night"

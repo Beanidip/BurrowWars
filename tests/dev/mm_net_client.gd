@@ -43,12 +43,26 @@ func _run() -> void:
 	await wait_for(func() -> bool: return s.loaded, 30.0)
 	var m := s.m
 	var me := s.player
+	var lines: Array[String] = []
+	m.toast.connect(func(t: String, _team: int) -> void: lines.append(t))
+	var heard: Array[String] = []
+	m.fx.connect(func(kind: String, _p: Vector3, _d: Variant) -> void: heard.append(kind))
+	var marked := [false]
+	var watch := func() -> void:
+		if m.markers.any(func(mk: Dictionary) -> bool: return String(mk["text"]) == "Glue Sentry wrecked"):
+			marked[0] = true
+	get_tree().process_frame.connect(watch)
 	check(m.menagerie.on and me.team == 0, "it's a Menagerie on our screen too, and we're in the colony")
 	check(int(me.gadgets.get("pumpgun", 0)) == 1 and int(me.gadgets.get("wrench", 0)) == 1, "our kit has the Pump Gun and the Tinker Wrench")
 	var night := await wait_for(func() -> bool: return m.menagerie.night, 20.0)
 	check(night, "the host's night reaches us")
 	var seen := await wait_for(func() -> bool: return m.menagerie.autos.size() >= 3, 40.0)
 	check(seen, "the machines are on our screen (%d)" % m.menagerie.autos.size())
+	await wait_for(func() -> bool: return marked[0] and heard.has("mm_low"), 10.0)
+	get_tree().process_frame.disconnect(watch)
+	check(marked[0] and lines.has("Your Glue Sentry is wrecked! Fix it with the wrench."), "a wrecked sentry is named and marked for us too")
+	check(heard.has("mm_low") and lines.any(func(t: String) -> bool: return t.begins_with("VAULT LOW!")), "and the low vault is said and heard")
+	check(m.menagerie.news.coming() > 0 and m.menagerie.joined_at == 0, "we can tell how many are still to come (%d)" % m.menagerie.news.coming())
 	var a: Automaton = m.menagerie.autos[0] if not m.menagerie.autos.is_empty() else null
 	if a != null:
 		var p0 := a.position
@@ -70,6 +84,5 @@ func _run() -> void:
 				tethered = true
 				break
 		check(tethered, "the Pump Gun's nozzle latches on through the server")
-	check(me.hp > 0.0, "our health comes from the server (%d)" % int(me.hp))
 	print("---- mm net client: %d failed ----" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)

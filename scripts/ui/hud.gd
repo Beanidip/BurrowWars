@@ -147,6 +147,7 @@ const ROLL_TIME := 0.45                  # a score change rolls over about this 
 var _style_slot: StyleBox
 var _cheese_tex: Texture2D
 var _focus_pick: Control        # where a controller's focus starts in the open dialog
+var _was_low := false            # (Menagerie) the vault's count is red
 var _ribbon_now: Array = []      # this frame's ribbon_text()
 var shop_page := "all"           # the workshop category showing: "all" or one of ClassDefs.SHOP_CATS
 var pack_page := "all"           # the Pack's category showing: "all", "tools", "blocks" or "gizmos"
@@ -263,7 +264,7 @@ func _ready() -> void:
 	elif m.free_mode:
 		_push_toast("Free Build: %s flies, %s saves, %s loads." % [Inputs.key_name("fly"), Inputs.key_name("save_map"), Inputs.key_name("load_map")], UiKit.AMBER, true)
 	elif m.menagerie.on:
-		_push_toast("MECHANICAL MENAGERIE: gather and build by day, guard the vault by night.", UiKit.AMBER, true)
+		_push_toast("MECHANICAL MENAGERIE: build by day, guard the vault by night.", UiKit.AMBER, true)
 	elif m.capture.on:
 		_push_toast("CAPTURE THE CHEESE: bring their wheel home while yours is safe. First to %d!" % m.goal, UiKit.AMBER, true)
 	elif m.scrap_race:
@@ -406,11 +407,17 @@ func _build_top() -> void:
 					tag.content_margin_right = 30
 				plate.add_theme_stylebox_override("panel", tag)
 				plate.rotation_degrees = -1.2 if side == 0 else 1.2   # (a little askew: pinned paper)
-				_fixed(l, 160)
+				var brad_in := -14 if m.menagerie.on else 10   # (the Menagerie's words need the whole tag: the brad sits out in its margin)
+				_fixed(l, 196 if m.menagerie.on else 160)
+				if m.menagerie.on:
+					l.custom_minimum_size.y = 34   # (both tags the same height)
+					l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+					if side == 2:
+						l.add_theme_font_size_override("font_size", 19)   # ("Tonight: 136 machines")
 				plate.add_child(l)
 				if not m.menagerie.on:
 					_you_tags.append(_you_tag(plate))
-				UiKit.deco(plate, "brad.png", Vector2(0.0 if side == 0 else 1.0, 0.0), Vector2(14, 14), 0.0, Vector2(10 if side == 0 else -10, 8))
+				UiKit.deco(plate, "brad.png", Vector2(0.0 if side == 0 else 1.0, 0.0), Vector2(14, 14), 0.0, Vector2(brad_in if side == 0 else -brad_in, 8))
 				plate.visible = not m.free_mode
 			_ribbon.add_child(plate)
 	if m.lobby:
@@ -1879,9 +1886,12 @@ func ribbon_text() -> Array:
 					if mm.ready_votes.has(r2.id):
 						have += 1
 			sub = "Ready %d/%d (%s)" % [have, need, _ready_key()]
-		elif mm.theme != "":
-			sub = String(MenagerieSystem.THEMES[mm.theme][0])
-		return ["VAULT %d" % shown_score(0), clock_text(), "%d machines" % mm.autos.size(), sub]
+		elif mm.night:
+			var more := mm.news.coming()
+			sub = "%d more to come" % more if more > 0 else "No more to come"
+			if mm.theme != "":
+				sub = "%s: %s" % [MenagerieSystem.THEMES[mm.theme][0], sub]
+		return ["VAULT %d" % shown_score(0), clock_text(), "%d machine%s" % [mm.autos.size(), "" if mm.autos.size() == 1 else "s"] if mm.night else tonight_text(), sub]
 	var names: Array = [String(Match.TEAM_NAMES[0]).to_upper(), String(Match.TEAM_NAMES[1]).to_upper()]
 	var close := m.beats.needs_text()   # (a last trip: BLUE NEEDS 2)
 	if m.scrap_race:
@@ -1892,6 +1902,12 @@ func ribbon_text() -> Array:
 	if m.capture.on:
 		return ["%s  %d" % [names[0], shown_score(0)], close if close != "" else "FIRST TO %d" % m.goal, "%s  %d" % [names[1], shown_score(1)], capture_line()]
 	return ["%s  %d" % [names[0], shown_score(0)], close if close != "" else "FIRST TO %d" % m.goal, "%s  %d" % [names[1], shown_score(1)], ""]
+
+
+func tonight_text() -> String:
+	## By day, the machines box: how big a raid the nests still standing send.
+	var n := m.menagerie.news.tonight()
+	return "Tonight: %d machines" % n if n > 0 else "Tonight: no machines"
 
 
 func capture_line() -> String:
@@ -1964,6 +1980,7 @@ func _sync_ribbon() -> void:
 	if _score_labels[1].text != String(r[2]):
 		_score_labels[1].text = String(r[2])
 	_sync_last_trip()
+	_sync_vault_low()
 	_sync_moon_tab()
 
 
@@ -1982,6 +1999,21 @@ func _sync_last_trip() -> void:
 		var tw := _objective.create_tween()
 		tw.tween_property(_objective, "scale", Vector2.ONE * 1.2, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_objective, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
+
+
+func _sync_vault_low() -> void:
+	## (Menagerie) Nearly empty: the vault's count turns red, with one pop.
+	var low := m.menagerie.news.vault_low()
+	if low == _was_low:
+		return
+	_was_low = low
+	var l := _score_labels[0]
+	l.add_theme_color_override("font_color", UiKit.STICKER.darkened(0.25) if low else UiKit.INK)
+	if low and l.is_inside_tree():
+		l.pivot_offset = l.size * 0.5
+		var tw := l.create_tween()
+		tw.tween_property(l, "scale", Vector2.ONE * 1.2, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(l, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
 
 
 func _make_moon_tab(plate: PanelContainer) -> PanelContainer:
@@ -2207,7 +2239,8 @@ func _update_markers() -> void:
 		var home := String(mk["text"]) == "Home"
 		var carrying := home and rat.carried > 0   # (the way home pulses gold, and stays on screen)
 		var behind := cam.is_position_behind(pos)
-		if behind and not carrying:
+		var wreck := MenagerieNews.is_wreck(String(mk["text"]))   # (a sentry down: also pinned to the edge)
+		if behind and not carrying and not wreck:
 			continue
 		if shown >= _marker_labels.size():
 			var box := HBoxContainer.new()
@@ -2227,14 +2260,14 @@ func _update_markers() -> void:
 		box.visible = _dialog == null
 		var text := String(mk["text"])
 		var ping := String(mk.get("ping", ""))
-		var icon := String(Pings.ICON.get(ping, "")) if ping != "" else String(MARKER_ICONS.get(text, ""))
+		var icon := String(Pings.ICON.get(ping, "")) if ping != "" else ("wrench" if wreck else String(MARKER_ICONS.get(text, "")))
 		var ic := box.get_child(0) as TextureRect
 		var label := box.get_child(1) as Label
 		# a Squeak Ping wears its kind's colour; the rest the team's
 		var winning := text == MatchBeats.MARK   # (the other team's last cheese: gold, and it breathes)
 		# (a sticker: dark ink with a paper rim, a gold one for what everybody is after)
 		var gold := winning or text == MOON_MARK
-		var lc: Color = Pings.COLOR[ping] if ping != "" else (UiKit.INK if gold else UiKit.team_ink(1 - rat.team if text == RAID_MARK else rat.team))
+		var lc: Color = Pings.COLOR[ping] if ping != "" else (UiKit.INK if gold else (UiKit.STICKER.darkened(0.25) if wreck else UiKit.team_ink(1 - rat.team if text == RAID_MARK else rat.team)))
 		var rim := UiKit.STICKY if gold else UiKit.CREAM
 		if label.get_theme_color("font_color") != lc or label.get_theme_color("font_outline_color") != rim:
 			label.add_theme_color_override("font_color", lc)
@@ -2245,7 +2278,7 @@ func _update_markers() -> void:
 		if icon != "":
 			ic.texture = Icons.tex(icon)
 			# just the distance, in blocks, beside the icon (the ones that come and go say what they are)
-			var said := "%s  %d" % [text.to_upper(), dist] if winning or text == RAID_MARK or text == MOON_MARK else str(dist)
+			var said := "%s  %d" % [text.to_upper(), dist] if winning or wreck or text == RAID_MARK or text == MOON_MARK else str(dist)
 			if label.text != said:
 				label.text = said
 		else:
@@ -2257,8 +2290,11 @@ func _update_markers() -> void:
 			var local := cam.global_transform.affine_inverse() * pos
 			var dir := Vector2(local.x, -local.y)
 			dir = Vector2(signf(dir.x) if absf(dir.x) > 0.01 else 1.0, 0.6) if dir.length() < 0.01 else dir.normalized()
-			screen = vp * 0.5 + dir * vp.length()
-			label.text = ("< %d" if dir.x < 0.0 else "%d >") % dist
+			if wreck:
+				dir = Vector2(signf(dir.x) if dir.x != 0.0 else 1.0, 0.1)   # (the side of the screen, clear of the pockets)
+			screen = vp * 0.5 + dir * vp.length() * (0.6 if wreck else 1.0)
+			var edge := "%s  %d" % [text.to_upper(), dist] if wreck else str(dist)
+			label.text = ("< %s" if dir.x < 0.0 else "%s >") % edge
 		else:
 			screen = cam.unproject_position(pos)
 		box.position = Vector2(clampf(screen.x - 13.0, 8.0, vp.x - maxf(130.0, box.get_combined_minimum_size().x * 1.12 + 8.0)), clampf(screen.y - 20.0, 60.0 if _moon_tab == null else 86.0, vp.y - 140.0))   # (clear of the scoreboard and its Moon Cheese tab)

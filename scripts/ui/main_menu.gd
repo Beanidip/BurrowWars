@@ -505,11 +505,10 @@ func _setup_page() -> void:
 	goal_label.text = _goal_text()
 	_setting("scrap" if _mode == "scrap" else "cheese", goal_label, goal_slider)
 	if _mode == "menagerie":
-		var diff_names := ["Easy", "Normal", "Hard"]
-		var diff_label := UiKit.label("Machines: " + diff_names[_mm_diff], 17)
+		var diff_label := UiKit.label(_diff_text(), 17)
 		var diff_slider := UiKit.slider(0, 2, 1, _mm_diff, func(v: float) -> void:
 			_mm_diff = int(v)
-			diff_label.text = "Machines: " + diff_names[_mm_diff]
+			diff_label.text = _diff_text()
 		)
 		_setting("nest", diff_label, diff_slider)
 	var size_label := UiKit.label("", 17)
@@ -730,6 +729,13 @@ func _focus_mode() -> void:
 	for b in _page.find_children("*", "Button", true, false):
 		if b.has_meta("mode") and String(b.get_meta("mode")) == _mode:
 			(b as Button).grab_focus()
+
+
+func _diff_text() -> String:
+	## "Machines: Normal  (your best: 4 nights)"
+	var id: String = ["easy", "normal", "hard"][_mm_diff]
+	var best := Career.best_night(id)
+	return "Machines: " + id.capitalize() + ("  (your best: %d night%s)" % [best, "" if best == 1 else "s"] if best > 0 else "")
 
 
 func _map_row(menagerie := false, with_seed := false, free := false) -> Control:

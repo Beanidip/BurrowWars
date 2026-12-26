@@ -33,7 +33,7 @@ const FAST: Array[String] = [
 	"map_in_parts", "saved_loadouts", "safe_saves_and_exit",
 	# balance tables and rules
 	"workshop_categories", "workshop_rules", "class_permissions", "class_switch_queued", "class_kits_distinct", "class_abilities", "ability_cooldowns", "wrecking_ball_table",
-	"menagerie_raid_curve", "menagerie_new_roster", "menagerie_tool_upgrades",
+	"menagerie_raid_curve", "menagerie_news_numbers", "menagerie_news_vault_and_sentries", "menagerie_news_hud", "menagerie_best_night", "menagerie_new_roster", "menagerie_tool_upgrades",
 	# shared utilities: pockets, props, input, audio, theme
 	"smart_pockets", "favorite_stars", "paw_props", "review_fixes", "jetpack_gear", "grapple_gloves", "gamepad_input",
 	"remap_all", "sound_levels", "audio_buses", "music_pick_loop_shuffle", "paper_office_theme", "highlight_colours", "spectator_cam", "spectate_first_person",
@@ -112,7 +112,7 @@ func _ready() -> void:
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
-		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
+		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_news_numbers", "menagerie_news_vault_and_sentries", "menagerie_news_hud", "menagerie_best_night", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
 		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_cheese_trails", "replay_determinism", "replay_screens", "papercraft_air_and_flowers",
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
@@ -13191,6 +13191,196 @@ func test_menagerie_raid_curve() -> void:
 	mm.day = 2
 	check(mm.raid_total(2) < mm.raid_total(3), "wrecking a nest still shrinks the raid (%d vs %d)" % [mm.raid_total(2), mm.raid_total(3)])
 	end(m)
+
+
+func test_menagerie_news_numbers() -> void:
+	## Tonight's raid: the number told is the number that comes (a Clamper turn
+	## is three machines), it drops with a nest, and a joined player sees it too.
+	for theme: String in ["", "clamp_swarm"]:
+		var told := 0
+		var came := 0
+		for k in 8:
+			var m := mm_match({"seed": 300 + k, "mm_days": 0, "mm_night_len": 60.0})
+			var mm := m.menagerie
+			m.spawn_rat(0, "digger", false)
+			mm.day = 1 + k % 5
+			mm._dusk()
+			mm.theme = theme
+			mm.boss_tonight = false
+			told += mm.news.coming()
+			while mm.phase_t > 0.0:
+				mm.phase_t -= 0.5
+				mm._step_nests(0.5)
+				came += mm.autos.size()
+				for a: Automaton in mm.autos.duplicate():
+					mm._remove(a, false)
+				mm._bury()
+			check(mm.news.coming() == 0, "nobody left to come at sunrise")
+			end(m)
+		check(absf(told - came) <= came * 0.12, "told %d machines, %d came%s" % [told, came, " (%s)" % theme if theme != "" else ""])
+	var host := mm_match({"mm_night_len": 100.0, "mm_days": 5})
+	var h := host.menagerie
+	host.spawn_rat(0, "digger", false)
+	var lines: Array[String] = []
+	host.toast.connect(func(text: String, _team: int) -> void: lines.append(text))
+	var full := h.news.tonight()
+	var nests := h.nests.keys()
+	host.world.set_block(nests[0], Blocks.AIR)
+	check(h.news.tonight() < full and lines[-1] == "Nest wrecked! Tonight: %d machines, not %d." % [h.news.tonight(), full], "a nest down: a smaller raid, said (%s)" % lines[-1])
+	# a joined player's copy: only the nests, the settings and the snapshots
+	var guest := mm_match({"mm_night_len": 100.0, "mm_days": 5})
+	guest.spawn_rat(0, "digger", false)
+	guest.replica = true
+	var g := guest.menagerie
+	g.nests = h.nests.duplicate()
+	g.apply(h.snapshot())
+	check(g.news.tonight() == h.news.tonight(), "a joined player's box says the same by day (%d)" % g.news.tonight())
+	h.day = 3
+	h._dusk()
+	check(lines[-1].begins_with("NIGHT 3: about ") and lines[-1].contains("machines and %s!" % String(MenagerieSystem.ROSTER[h.boss_kind()]["name"]).to_upper()), "dusk: how many, and the boss (%s)" % lines[-1])
+	var off := 0
+	while h.phase_t > 0.0:
+		h.phase_t -= 0.5
+		h._step_nests(0.5)
+		g.apply(h.snapshot())
+		off = maxi(off, absi(g.news.coming() - h.news.coming()))
+	check(g.news.coming() == 0 and off <= 10, "and by night about the same are still to come (at most %d off)" % off)
+	check(lines.any(func(t: String) -> bool: return t.begins_with("MIDNIGHT SIEGE! About ")) and lines.any(func(t: String) -> bool: return t.begins_with("FINAL RUSH! About ")), "both big waves say how many are left")
+	# every nest down: nothing promised, nothing said at the waves
+	h.night = false
+	for c: Vector3i in h.nests.keys():
+		host.world.set_block(c, Blocks.AIR)
+	check(h.news.tonight() == 0 and lines[-1] == "Last nest wrecked! No machines tonight.", "the last nest (%s)" % lines[-1])
+	guest.replica = false
+	end(guest)
+	end(host)
+
+
+func test_menagerie_news_vault_and_sentries() -> void:
+	## A vault nearly empty is said once per fall; a wrecked sentry is named
+	## and marked until it is mended.
+	var m := mm_match({"mm_day_len": 900.0})
+	var mm := m.menagerie
+	flat_arena(m, ARENA, 8)
+	arena_rat(m, 0, "builder")
+	var lines: Array[String] = []
+	m.toast.connect(func(text: String, _team: int) -> void: lines.append(text))
+	var lows := [0]
+	m.fx.connect(func(kind: String, _pos: Vector3, _data: Variant) -> void: lows[0] += 1 if kind == "mm_low" else 0)
+	var said := func() -> int: return lines.count("VAULT LOW! Only %d cheese left." % MenagerieNews.LOW)
+	run(m, 0.1)
+	check(not mm.news.vault_low() and said.call() == 0, "a full vault: nothing")
+	m.scores[0] = MenagerieNews.LOW
+	run(m, 0.5)
+	m.scores[0] = MenagerieNews.LOW - 1
+	run(m, 0.5)
+	check(mm.news.vault_low() and said.call() == 1 and lows[0] == 1, "%d left: said and heard once" % MenagerieNews.LOW)
+	m.scores[0] = MenagerieNews.LOW + 1
+	run(m, Config.BEAT_GAP)
+	check(not mm.news.vault_low(), "brought back: all clear")
+	m.scores[0] = MenagerieNews.LOW
+	run(m, 0.2)
+	check(said.call() == 2 and lows[0] == 2, "fallen again: said again")
+	var cell := ARENA + Vector3i(0, 0, -3)
+	m.world.set_block(cell, Blocks.SENTRY_GLUE)
+	var s: MenagerieSystem.Sentry = mm.sentries[cell]
+	var claw := mm.spawn("staplejaw", ARENA)
+	var wreck := func() -> void:
+		s.hp = 1.0
+		claw.attack_cd = 0.0
+		mm._hit_sentry(claw, s)
+	var marks := func() -> int: return m.markers.filter(func(mk: Dictionary) -> bool: return String(mk["text"]) == "Glue Sentry wrecked").size()
+	wreck.call()
+	check(lines[-1] == "Your Glue Sentry is wrecked! Fix it with the wrench." and marks.call() == 1, "a wreck is named and marked (%s)" % lines[-1])
+	mm.news.step()
+	check(marks.call() == 1, "still marked")
+	s.hp = 25.0
+	mm.news.step()
+	check(marks.call() == 0, "mended: the marker goes")
+	wreck.call()
+	mm._remove(claw, false)
+	run(m, MenagerieNews.WRECK_MARK + 0.2)
+	check(marks.call() == 0, "or after %d s" % int(MenagerieNews.WRECK_MARK))
+	check(MenagerieNews.a("Inkling") == "an Inkling" and MenagerieNews.a("Hound") == "a Hound" and MenagerieNews.a("The Shredder") == "the Shredder", "a Hound, an Inkling, the Shredder")
+	end(m)
+
+
+func test_menagerie_news_hud() -> void:
+	## The boxes on screen: tonight's raid by day, who is out and still to come
+	## by night, and a red vault count when it is nearly empty.
+	var m := mm_match({"mm_day_len": 900.0, "mm_night_len": 900.0})
+	var mm := m.menagerie
+	var hud := Hud.new()
+	hud.m = m
+	hud.rat = m.spawn_rat(0, "digger", false)
+	hud.ctl = PlayerController.new()
+	check(hud.ribbon_text()[2] == "Tonight: %d machines" % mm.news.tonight(), "by day (%s)" % hud.ribbon_text()[2])
+	var kept := mm.nests.duplicate()
+	mm.nests.clear()
+	check(hud.ribbon_text()[2] == "Tonight: no machines", "no nests")
+	mm.nests = kept
+	mm._dusk()
+	check(hud.ribbon_text()[2] == "0 machines" and hud.ribbon_text()[3] == "%d more to come" % mm.news.coming(), "by night (%s)" % hud.ribbon_text()[3])
+	mm.spawn("hound", mm.nests.keys()[0])
+	check(hud.ribbon_text()[2] == "1 machine", "one machine")
+	mm.wave_left = 0
+	check(hud.ribbon_text()[3] == "No more to come", "all of them are out")
+	var l := Label.new()
+	hud._score_labels.append(l)
+	m.scores[0] = MenagerieNews.LOW
+	hud._sync_vault_low()
+	var red := l.get_theme_color("font_color")
+	m.scores[0] = MenagerieNews.LOW + 1
+	hud._sync_vault_low()
+	check(red != UiKit.INK and red.r > red.g * 2.0 and l.get_theme_color("font_color") == UiKit.INK, "nearly empty is red, and clears")
+	check(GoalHint.line(m, hud.rat).contains("defend the vault"), "Next: defend")
+	m.scores[0] = 2
+	check(GoalHint.line(m, hud.rat).contains("only 2 cheese left"), "Next: the last cheese")
+	l.free()
+	hud.ctl.free()
+	hud.free()
+	end(m)
+
+
+func test_menagerie_best_night() -> void:
+	## Your most nights survived, per difficulty: kept, shown on the setup page
+	## and the results; a player who joined late only counts their own.
+	Career.reset_for_tests("user://test_best_night.cfg")
+	check(GameSession.best_night_text("normal") == "", "no best yet, nothing shown")
+	check(not Career.keep_best_night("normal", 0) and Career.keep_best_night("normal", 3) and not Career.keep_best_night("normal", 2), "only more nights replace it")
+	Career._cfg = null
+	check(Career.best_night("normal") == 3 and Career.best_night("hard") == 0, "kept in the save, each difficulty on its own")
+	var play := func(nights: int, joined: int, over: bool) -> String:
+		var m := mm_match({"mm_difficulty": "normal", "mm_days": 0})
+		var s := GameSession.new()
+		s.m = m
+		s.player = m.spawn_rat(0, "digger", false)
+		m.menagerie.nights_done = nights
+		m.menagerie.joined_at = joined
+		m.over = over
+		s._keep_best_night()
+		var note := m.night_note
+		s.player = null
+		s.m = null
+		s.free()
+		end(m)
+		return note
+	check(play.call(4, -1, true) == "New best on Normal: 4 nights!", "a new best on the results")
+	check(play.call(1, -1, true) == "Your best on Normal: 4 nights", "or the one to beat")
+	check(play.call(9, 8, true) == "Your best on Normal: 4 nights", "joined on night 9: one night of yours")
+	play.call(6, -1, false)
+	check(Career.best_night("normal") == 6, "leaving an endless game keeps its nights")
+	var menu := MainMenu.new()
+	add_child(menu)
+	menu._mode = "menagerie"
+	menu._setup_page()
+	var text := ""
+	for l: Label in menu.find_children("*", "Label", true, false):
+		text += l.text + " | "
+	check(text.contains("Machines: Normal  (your best: 6 nights)"), "the setup page shows it")
+	remove_child(menu)
+	menu.free()
+	Career.reset_for_tests("user://test_career.cfg")
 
 
 func test_menagerie_new_roster() -> void:

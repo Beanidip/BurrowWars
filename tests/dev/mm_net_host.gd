@@ -43,6 +43,14 @@ func _run() -> void:
 			check(r.team == 0, "the player is on the colony team")
 	await wait_for(func() -> bool: return s.m.menagerie.autos.size() >= 3, 40.0)
 	check(s.m.menagerie.autos.size() >= 3, "night fell and machines are out (%d)" % s.m.menagerie.autos.size())
-	await get_tree().create_timer(30.0, true, true).timeout   # (the client checks and pumps meanwhile)
+	# the news travels: a low vault and a wrecked sentry
+	var mm := s.m.menagerie
+	var cell := Vector3i(s.player.position.floor()) + Vector3i(3, 0, 0)
+	s.m.world.set_block(cell, Blocks.SENTRY_GLUE)
+	mm.sentries[cell].hp = 1.0
+	s.m.scores[0] = MenagerieNews.LOW
+	mm._hit_sentry(mm.autos[0], mm.sentries[cell])
+	print("still to come, host: ", mm.news.coming())
+	await get_tree().create_timer(50.0, true, true).timeout   # (the client checks and pumps meanwhile)
 	print("---- mm net host: %d failed ----" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
