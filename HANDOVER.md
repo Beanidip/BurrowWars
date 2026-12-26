@@ -3,6 +3,13 @@
 Short notes for the next session. The full guide is `docs/DEV_GUIDE.md`; house rules are in
 `CLAUDE.md`; `docs/NEXT_SESSION.md` is older and partly stale.
 
+## 2026-12-26: design fixes on `design-fixes`
+
+From `one-page` d3f5d64. Nothing merged. The game made to match both design pages:
+`docs/MENAGERIE_GAPS.md`, `docs/ONE_PAGE_GAPS.md`. Three balance changes, each its own commit.
+Measure with `tests/dev/menagerie_probe` + `tools/menagerie_table.py`. Next: Beani plays it, then picks
+Normal's difficulty.
+
 ## 2026-12-25: one-page design on `one-page`
 
 From `overnight` 7920022. Nothing merged. Start with `docs/ONE_PAGE.html`, then `docs/ONE_PAGE_GAPS.md`.

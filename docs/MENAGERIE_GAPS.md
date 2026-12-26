@@ -19,7 +19,21 @@ What `docs/MENAGERIE_ONE_PAGE.html` showed was wrong, strongest first, and what 
 
 What it came to:
 
-@@TABLE@@
+| 8 games, two Normal bots, five nights | Night 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Machines a minute, was | 21 | 16 | 21 | 13 | 17 |
+| Machines a minute, now | 14 | 16 | 28 | 25 | 33 |
+| Cheese lost for good, was | 0.1 | 0.1 | 4 | 0.5 | 1.2 |
+| Cheese lost for good, now | 0 | 1 | 5.8 | 0.4 | 0.6 |
+
+(Counts every Clamper, a boss's Hounds and the guards. Bots wreck a nest most days now, so their raids are
+smaller than the page's.)
+
+| | Was | Now |
+|---|---|---|
+| Two bots win | 8 of 8 | 8 of 8 |
+| One bot wins | 0 of 2 | 2 of 2 |
+| A rat that only wrecks nests: nights with no raid | 14 of 20 | 1 of 20 |
 
 Left for Beani: is Normal too easy for two? Should a wrecked nest stay wrecked?
 

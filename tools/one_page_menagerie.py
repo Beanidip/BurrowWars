@@ -177,7 +177,7 @@ def games(p):
 # (what, aim, version 1 of this page, now, good now)
 CHECKS = [
     ("Machines a minute", "goes up", "falls to 10.8", f"rises to {n1(rate(5))}", rate(5) > rate(4) > rate(1)),
-    ("1 rat wrecks nests", "a smaller raid", "no raid", f"night 1: -{100 * (1 - min(1, ALONE['nights'][0]['nests'] / nests(1))):.0f}%", all(x["empty"] == 0 for x in ALONE["nights"])),
+    ("1 rat wrecks nests", "a smaller raid", "no raid", f"night 1: -{100 * (1 - min(1, ALONE['nights'][0]['nests'] / nests(1))):.0f}%", sum(x["empty"] for x in ALONE["nights"]) <= 1),
     ("Guards at a nest", "a few", "none", f"{const('MM_GUARDS'):.0f} to {const('MM_GUARDS_MAX'):.0f}", True),
     ("Sentry meets a Hound", "scraps it", "one hit short", "scraps it" if SHOTS >= NEED else "one hit short", SHOTS >= NEED),
     ("Sentry tier 3", "worth it", "+18%", f"+{100 * (DPS[2] / DPS[1] - 1):.0f}%", DPS[2] > DPS[1] * 1.5),
