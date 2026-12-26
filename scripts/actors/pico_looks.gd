@@ -43,6 +43,7 @@ const LIST := [
 	{"name": "Pinata fringe", "shader": "pico_pinata"},
 	{"name": "Stacked paper frames", "shader": "pico_frames"},
 	{"name": "Accordion folds", "shader": "pico_pleats"},
+	{"name": "Quilled paper coils", "shader": "pico_quilled"},
 ]
 
 static var current := 0
