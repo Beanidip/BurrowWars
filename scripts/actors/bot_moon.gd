@@ -187,6 +187,8 @@ func _take(id: int) -> void:
 func _ours_to_take(p: Match.Pickup) -> bool:
 	if p.uid != uid and float(_skip.get(p.uid, -1.0)) > m.time:
 		return false
+	if p.kind == MoonCheese.BIG and float(_skip.get(_spot_key(MoonCheese.CENTER), -1.0)) > m.time and _flat(p.pos, m.moon.middle()) < Config.BOT_DROP_FOE:
+		return false   # (just bonked off it)
 	# (well on its way into the other team's base, or their side's drop: let it go)
 	if _flat(p.pos, MapGenerator.base_center(rat.team)) - _flat(p.pos, MapGenerator.base_center(1 - rat.team)) > Config.BOT_MOON_OURS:
 		return false
@@ -214,6 +216,8 @@ func _wait_for_drop() -> bool:
 		home.y = 0.0
 		_wait_at = mm.spots[spot] + home.normalized() * 2.5
 		_aim(_wait_at)
+		if m.home_field.is_empty():
+			b._walk_round()
 		return true
 	return false
 
@@ -431,6 +435,19 @@ func _stand_by() -> bool:
 		return false
 	b.target = _wait_at
 	return _near(_wait_at, 1.5) and _hold_still()
+
+
+func leave_middle() -> void:
+	## It lost the fight there (BotBrain._count_bonks): this one is theirs. Off to the
+	## side one (two bots fought there for a minute and a half, and it crumbled).
+	if b.mode != "moon" or _flat(rat.position, m.moon.middle()) > Config.BOT_DROP_FOE * 2.0:
+		return
+	_skip[_spot_key(MoonCheese.CENTER)] = m.time + Config.BOT_DROP_LEAVE
+	waiting = false
+	if uid >= 0:
+		_skip[uid] = m.time + Config.BOT_DROP_LEAVE
+		_done()
+	b.retarget_t = 0.0
 
 
 func _rival(spot: Vector3, reach := Config.BOT_DROP_FOE) -> Rat:

@@ -21,7 +21,7 @@ const FAST: Array[String] = [
 	"chisel_rules", "pantograph", "stone_and_obsidian", "crystal_glow_blocks",
 	# pathing
 	"bot_crosses_trench", "bot_drops_into_shaft", "bots_find_a_way_home", "bots_spare_teammates", "gizmo_paths_toggle", "ghost_pin", "setup_page_fits", "help_page_fits", "online_and_free_build_setup", "rulez_model", "rulez_presets", "rulez_free_gizmo_cap", "rulez_jam_modes", "rulez_physics_anticheat", "rulez_sync", "rulez_panel", "rulez_wide_rules", "rulez_live_change", "hover_ghost", "starter_island_lines", "base_eviction", "cheese_no_slide", "cam_feel", "juice_pass", "papercraft_air_and_flowers", "gizmo_durability_and_refund", "siege_vs_gizmos", "grape_jam_jar", "gizmo_chain_follows_chalk", "results_stats_named", "snapshot_slow_lists", "gizmos_work_unwatched", "core_hitstop", "server_line_of_sight", "paper_towel_elbow", "pinwheel_splits", "long_sticky_hand", "cheese_belt_magnet", "goal_hint_lines", "got_you_card", "hit_direction_side", "bank_juice_fx", "delivery_streak", "rumble_events", "jump_grace", "mantle_ledges", "starter_goals", "new_player_pack", "underdog_bonus", "cheese_rush", "best_delivery_recorded", "binder_clip_catapult", "vault_bell", "vault_save", "paper_blizzard", "dog_sniff", "pack_props", "same_gizmo_physics", "catapult_juice", "abandoned_lines_work", "reinforcing_tape", "scout_midair_catch", "saboteur_prices_and_free_tnt", "score_roll", "unstick_nearest", "menagerie_nav_and_hound", "menagerie_chalk_paths", "steam_friends",
-		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "where_next_markers", "match_length_is_told", "bots_use_floating_moon_cheese", "bots_walk_to_far_moon_cheese", "late_joiner_has_no_story", "ways_to_score", "help_is_short", "shop_texts_are_short",
+		"title_record", "match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_lose_a_fight", "bots_chase_thieves", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "where_next_markers", "match_length_is_told", "bots_use_floating_moon_cheese", "bots_walk_to_far_moon_cheese", "late_joiner_has_no_story", "ways_to_score", "help_is_short", "shop_texts_are_short",
 	# gizmos, traps and thrown things
 	"ladder_spring_conveyor_gate", "ladder_stack_and_floor_gadgets", "thin_belt_in_low_tunnel", "angle_spring", "mouse_trap", "trap_durability", "tnt_chain_and_gate",
 	"dynamite_blast", "dynamite_traps", "new_traps_vs_rats", "teleporters", "zipline_placing", "zipline_cheese", "zipline_rats", "zipline_rules_hold", "zipline_sync", "printer_teleporter", "gizmo_style", "gizmo_juice_calm", "impulse_grenade", "impulse_springs_belts", "showroom", "desk_fan", "scissor_grabber", "sticky_hand", "rube_rules_hold", "skid_ends_at_the_next_gizmo", "rube_sync",
@@ -117,7 +117,7 @@ func _ready() -> void:
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
 		# one-page
-		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "where_next_markers", "match_length_is_told", "bots_use_floating_moon_cheese", "bots_walk_to_far_moon_cheese", "late_joiner_has_no_story", "ways_to_score", "help_is_short", "shop_texts_are_short",
+		"match_beats", "winning_cheese", "moon_clock", "goal_hint_race", "score_story", "bots_stop_the_winner", "bots_lose_a_fight", "bots_chase_thieves", "bots_walk_to_a_raid", "moon_falls_under_the_sky", "bots_fight_for_the_drop", "bots_never_rest_in_a_fight", "where_next_markers", "match_length_is_told", "bots_use_floating_moon_cheese", "bots_walk_to_far_moon_cheese", "late_joiner_has_no_story", "ways_to_score", "help_is_short", "shop_texts_are_short",
 		# overnight
 		"map_export_and_list",
 		"two_things_at_once",
@@ -2622,7 +2622,7 @@ func test_bot_gear_and_dash() -> void:
 	var starts: Array[float] = []
 	var clock := 0.0
 	runner.stamina = runner.max_stamina()
-	for i in int(25.0 / DT):
+	while clock < 90.0 and starts.size() < 4:   # (it doesn't dash along a planned walk)
 		var was := runner.dash_t
 		m.step(DT)
 		clock += DT
@@ -27339,6 +27339,92 @@ func test_bots_fight_for_the_drop() -> void:
 	m.settings["bot_rest"] = Config.BOT_RELAXED_REST
 	check(b.moon._rival(m.moon.spots[0]) == null, "a Relaxed bot shares the middle")
 	end(m)
+
+
+func test_bots_lose_a_fight() -> void:
+	## Bonked BOT_FIGHT_LOST times in one fight over the middle, a bot leaves it to
+	## them: off to the side drop, and after no carrier for a while.
+	var m := new_match({"moon_cheese": true, "goal": 99})
+	var bot := m.spawn_rat(0, "scout", true)
+	var foe := m.spawn_rat(1, "scout", false)
+	var b := brain_of(m, bot)
+	bot.gadgets = {"aspring": 1, "catapult": 1, "conveyor": 3}
+	bot.position = m.moon.spots[0] + Vector3(-2.5, 0, 0)
+	foe.position = bot.position + Vector3(4.0, 0, 0)
+	foe.carried = 1
+	m.moon.next_drop = m.time + 10.0
+	check(b.moon.pick() and b.moon._wait_spot == MoonCheese.CENTER and b._pick_carrier() != null, "it waits by the middle, and would go for a carrier")
+	for i in Config.BOT_FIGHT_LOST:
+		check(b.moon.waiting and m.time >= b._beaten_t, "still in it after %d bonks" % i)
+		bot.stats["bonked"] = i + 1
+		b._count_bonks()
+	check(not b.moon.waiting and b._pick_carrier() == null, "then it has lost")
+	check(b.moon.pick() and b.moon._wait_spot != MoonCheese.CENTER, "and takes the side one (drop %d)" % b.moon._wait_spot)
+	var big := m.spawn_pickup(MoonCheese.BIG, m.moon.spots[0], Vector3.ZERO)
+	check(not b.moon._ours_to_take(big), "the big one there is theirs")
+	m.time += Config.BOT_DROP_LEAVE + 1.0
+	check(b.moon._ours_to_take(big) and b._pick_carrier() != null, "...for this once")
+	# far apart, they are no fight
+	b._losing = 0
+	for i in Config.BOT_FIGHT_LOST + 1:
+		m.time += Config.BOT_FIGHT_GAP + 1.0
+		bot.stats["bonked"] = 10 + i
+		b._count_bonks()
+	check(m.time >= b._beaten_t, "bonks now and then lose nothing")
+	end(m)
+
+
+func test_bots_chase_thieves() -> void:
+	## An enemy leaving our half with cheese: the bot that fetches cheese runs them
+	## down from far off. Not a Relaxed one, nor the one on Moon Cheese duty.
+	var m := new_match({"moon_cheese": true, "goal": 99})
+	var duty := brain_of(m, m.spawn_rat(0, "scout", true))
+	var bot := brain_of(m, m.spawn_rat(0, "scout", true))
+	var foe := m.spawn_rat(1, "scout", false)
+	var home := MapGenerator.approach_point(0)
+	for b: BotBrain in [duty, bot]:
+		b.rat.position = home
+	foe.position = home + Vector3(25.0, 0, 0)
+	check(bot._pick_carrier() == null, "empty paws: nobody to chase")
+	foe.carried = 1
+	check(bot._pick_carrier() == foe.position, "25 blocks off with cheese: after them")
+	check(duty.moon.on_job() and duty._pick_carrier() == null, "the Moon Cheese bot keeps to its job")
+	m.settings["bot_rest"] = Config.BOT_RELAXED_REST
+	check(bot._pick_carrier() == null, "a Relaxed bot lets them go")
+	m.settings["bot_rest"] = 3.0
+	foe.position = MapGenerator.approach_point(1)
+	bot.rat.position = foe.position + Vector3(-25.0, 0, 0)
+	check(bot._pick_carrier() == null, "by their own door it is their cheese")
+	end(m)
+
+
+func test_bots_walk_to_a_raid() -> void:
+	## Hills in between: a raider walks round them, and is there in under a minute
+	## (it dug straight through them, and was still at it).
+	var m := new_match({"seed": 4, "moon_cheese": false, "goal": 99})
+	m.spawn_rat(0, "scout", true)
+	var bot := m.spawn_rat(0, "scout", true)
+	m.bots.assign([brain_of(m, bot)])
+	var b := brain_of(m, bot)
+	bot.id += bot.id % 2   # (the even ones raid)
+	bot.position = MapGenerator.approach_point(0)
+	m.scores[1] = 5
+	var t0 := m.time
+	while m.time - t0 < 60.0 and int(bot.stats.get("stolen", 0)) == 0:
+		m.step(DT)
+	check(int(bot.stats.get("stolen", 0)) == 1, "a cheese stolen within a minute (%.0f s, %s at %s)" % [m.time - t0, b.mode, bot.position.round()])
+	end(m)
+
+
+func test_moon_falls_under_the_sky() -> void:
+	## Generated maps: no drop inside a hill or under a lake (seeds that had one).
+	for sd: int in [4, 13, 28, 97]:
+		var m := new_match({"seed": sd, "moon_cheese": true})
+		for i in 3:
+			check(m.moon.drop_from[i] == Config.MOON_SKY, "seed %d, drop %d: open sky above it (%.1f)" % [sd, i, m.moon.drop_from[i]])
+		var c := Vector3i(m.moon.spots[0].floor())
+		check(m.world.get_cell(c + Vector3i.DOWN) == m.world.get_cell(MapGenerator.rot_cell(c) + Vector3i.DOWN), "seed %d: the same ground for both teams" % sd)
+		end(m)
 
 
 func test_winning_cheese() -> void:

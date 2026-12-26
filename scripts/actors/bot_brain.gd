@@ -39,6 +39,10 @@ var jitter := 0.0
 var final_run := false
 var rest_t := 0.0
 var last_carried := 0
+var _bonked := 0                  # bonks taken so far (Rat.stats), as of the last look
+var _losing := 0                  # ...in the fight it is in
+var _hit_t := -100.0              # ...and when the last one came
+var _beaten_t := 0.0              # it lost a fight: match time till it goes for a carrier or loose cheese again
 var last_scrap := -1
 var mined := 0                    # scrap dug since the last visit to a stash or base
 var _bank_at := 0.0               # (looking for a stash nearby means searching ~700 cells: a few times a second is plenty)
@@ -127,6 +131,7 @@ func think(dt: float) -> void:
 		return
 	rat.mats["dirt"] = maxi(int(rat.mats["dirt"]), Config.BOT_STAIR_DIRT)  # bots always have stair dirt
 	_try_bonk()
+	_count_bonks()
 	_count_scrap()
 	_bank_scrap()
 	_shop()
@@ -277,7 +282,7 @@ func _retarget() -> void:
 			return
 	# guard: our team's cheese is riding its gizmos home (Cheese Express, or a
 	# Moon Cheese on its way): see it in, and bonk whoever comes for it
-	if not m.free_mode and rat.carried == 0 and _guard_delivery():
+	if not m.free_mode and rat.carried == 0 and mode != "raid" and _guard_delivery():
 		return
 	# raid: when clearly behind, half the team goes for the enemy vault instead of digging -
 	# unless someone has been standing guard in it for a while: then it's not worth it
@@ -291,6 +296,7 @@ func _retarget() -> void:
 		mode = "raid"
 		var ez := MapGenerator.base_zone(enemy)
 		target = ez.position + Vector3(ez.size.x * 0.5, 0.0, ez.size.z * 0.5)
+		_walk_round()
 		return
 	var cheese: Variant = _pick_cheese()
 	var full := rat.carried >= rat.capacity()
@@ -323,6 +329,13 @@ func _retarget() -> void:
 			return
 	# (nothing at all: mill about our own side, never on the Moon Cheese pad in the middle)
 	target = MapGenerator.approach_point(rat.team) + Vector3(rng.randf_range(-5, 5), 0, rng.randf_range(-5, 5))
+
+
+func _walk_round() -> void:
+	## A long way to go: plan the walk (straight there is through every hill
+	## on the way, a block a second). Relaxed bots don't.
+	if bold() and path.is_empty() and Vector2(target.x - rat.position.x, target.z - rat.position.z).length() > Config.BOT_WALK_ROUND:
+		want_plan = true
 
 
 func _head_home() -> void:
@@ -538,12 +551,20 @@ func _pick_carrier() -> Variant:
 	## The nearest enemy carrying cheese within Config.WINDUP_CHASE, at about
 	## our height (no chasing someone across a cliff). The other team's
 	## wind-ups count: to a bot they look just the same.
+	if m.time < _beaten_t:
+		return null
 	var best: Variant = null
 	var best_d := Config.WINDUP_CHASE
 	var spots: Array[Vector3] = []
+	var thief: Variant = null
+	var thief_d := Config.BOT_THIEF_CHASE if bold() and not moon.on_job() and not m.capture.on else 0.0
 	for other in m.rats:
 		if other.team != rat.team and (other.carried > 0 or m.capture.carrying(other)):
 			spots.append(other.position)
+			var away := other.position.distance_to(rat.position)
+			if away < thief_d and _on_our_half(other.position):
+				thief_d = away
+				thief = other.position
 	for w in m.windup.walkers:
 		if w.team != rat.team:
 			spots.append(w.body.position)
@@ -552,7 +573,11 @@ func _pick_carrier() -> Variant:
 		if d < best_d and absf(p.y - rat.position.y) < 3.0:
 			best_d = d
 			best = p
-	return best
+	return best if best != null else thief   # (one leaving our half with cheese: worth a longer run)
+
+
+func _on_our_half(p: Vector3) -> bool:
+	return p.distance_to(MapGenerator.base_center(rat.team)) < p.distance_to(MapGenerator.base_center(1 - rat.team))
 
 
 func delivery() -> Match.Pickup:
@@ -588,7 +613,7 @@ func _stop_the_winner() -> bool:
 	## they're near, else be at their door first (they haul at half speed).
 	var enemy := 1 - rat.team
 	var w := m.rat_by_id(m.beats.runner[enemy]) if m.beats.runner[enemy] >= 0 else null
-	if w == null or not bold():
+	if w == null or not bold() or m.time < _beaten_t:
 		return false
 	if w.position.distance_to(rat.position) < Config.BOT_STOP_NEAR and absf(w.position.y - rat.position.y) < 4.0:
 		_guarding = true   # (a chase after this one rat)
@@ -607,6 +632,7 @@ func _stop_the_winner() -> bool:
 		_door_t = m.time
 		mode = "raid"
 		target = door
+		_walk_round()
 		return true
 	# there first: hold the door, but not all day (they may never come)
 	if m.time - _door_t > Config.BOT_DOOR_WAIT:
@@ -661,6 +687,8 @@ func _pick_cheese() -> Variant:
 	var best: Variant = null
 	var best_cost := INF
 	for p in m.pickups:
+		if m.time < _beaten_t:
+			break
 		if p.kind != "cheese" or (p.lock_id == rat.id and p.lock_t > 0.0):
 			continue
 		if p.express and p.express_team == rat.team and not CheeseExpress.stalled(p):
@@ -907,6 +935,23 @@ func _jet_if_needed(dy: float) -> void:
 	## Fire the jetpack when the way on is well above us.
 	if rat.gear == "jetpack" and rat.gear_cd <= 0.0 and dy > 1.4:
 		rat.gear_pressed = true
+
+
+func _count_bonks() -> void:
+	## Bonked three times in one fight: it lost. It leaves them to it for a while (two
+	## bots bonked one cheese to and fro, or fought over the middle, for a minute and more).
+	var now := int(rat.stats.get("bonked", 0))
+	if now == _bonked:
+		return
+	_bonked = now
+	_losing = _losing + 1 if m.time - _hit_t < Config.BOT_FIGHT_GAP else 1
+	_hit_t = m.time
+	if _losing < Config.BOT_FIGHT_LOST:
+		return
+	_losing = 0
+	_beaten_t = m.time + Config.BOT_FIGHT_OFF
+	retarget_t = 0.0
+	moon.leave_middle()
 
 
 func _try_bonk() -> void:

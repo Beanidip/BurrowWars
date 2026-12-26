@@ -12,6 +12,7 @@ extends Node
 const DT := 1.0 / 60.0
 
 var _m: Match
+var _label := ""
 var _src := {}        # how each point came in: dug, stolen back from a vault, express, moon
 var _log: Array = []  # [time, blue, red]
 var _middles := {}    # every middle Moon Cheese there was
@@ -67,8 +68,17 @@ func _on_score() -> void:
 	_log.append([snappedf(_m.time, 0.1), _m.scores[0], _m.scores[1]])
 
 
+func _each_tick() -> void:
+	pass   # (meet_probe looks closer)
+
+
+func _story() -> void:
+	pass
+
+
 func _play(label: String, settings: Dictionary) -> void:
 	var t0 := Time.get_ticks_msec()
+	_label = label
 	_src = {}
 	_middles = {}
 	_log = []
@@ -89,6 +99,7 @@ func _play(label: String, settings: Dictionary) -> void:
 	var next := 60.0
 	while _m.time < most and not _m.over:
 		_m.step(DT)
+		_each_tick()
 		if _m.time >= next:
 			next += 60.0
 			var scrap := int(_m.team_bank[0]["scrap"]) + int(_m.team_bank[1]["scrap"])
@@ -103,5 +114,6 @@ func _play(label: String, settings: Dictionary) -> void:
 			tallies[k] = int(tallies.get(k, 0)) + int(r.stats[k])
 	out["tally"] = tallies
 	print("PACE %s" % JSON.stringify(out))
+	_story()
 	remove_child(_m)
 	_m.free()

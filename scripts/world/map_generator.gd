@@ -23,6 +23,7 @@ const GROUND := 32                 # base platform level; plains sit around here
 const WATER_LEVEL := GROUND - 5    # only the deepest valley floors hold lakes
 const HALF := VoxelWorld.SX / 2
 const MID_Z := VoxelWorld.SZ / 2
+const ISLAND_R := 4                # an island this wide (each way) in a lake over the middle
 const BASE_MIN := 6                # base platform corner (team 0)
 const BASE_SIZE := 8
 const FLAT_RADIUS := 22.0          # terrain is levelled this far around a base (fully flat for 70% of it)
@@ -136,6 +137,7 @@ static func generate(world: VoxelWorld, map_seed: int, cheese_at_least := 0) -> 
 	_resources(world, rng, heights)
 	_deep_riches(world, map_seed, heights)
 	_surface(world, rng, heights)
+	_island(world)
 	_base(world)
 	_more_cheese(world, rng, heights, (cheese_at_least + 1) / 2)
 	build_stage = 2
@@ -914,6 +916,21 @@ static func _resources(world: VoxelWorld, rng: RandomNumberGenerator, heights: P
 			continue
 		for dy in rng.randi_range(3, 5):
 			_blob(world, oc + Vector3i(0, dy, 0), 2, Blocks.OBSIDIAN)
+
+
+static func _island(world: VoxelWorld) -> void:
+	## A lake over the middle: a little island in it, for the big Moon Cheese to
+	## land on (it fell into the chapel under the lake, where nobody saw it).
+	if world.get_block(HALF - 1, WATER_LEVEL - 1, MID_Z - 1) != Blocks.WATER:
+		return
+	for x in range(HALF - ISLAND_R, HALF):
+		for z in range(MID_Z - ISLAND_R, MID_Z + ISLAND_R):
+			if Vector2(x + 0.5 - HALF, z + 0.5 - MID_Z).length() > ISLAND_R:
+				continue
+			var y := WATER_LEVEL - 1
+			while y > 0 and world.get_block(x, y, z) == Blocks.WATER:
+				world.set_raw(x, y, z, Blocks.GRASS if y == WATER_LEVEL - 1 else Blocks.DIRT)
+				y -= 1
 
 
 static func _surface(world: VoxelWorld, rng: RandomNumberGenerator, heights: PackedInt32Array) -> void:
