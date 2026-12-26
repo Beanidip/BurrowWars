@@ -41,6 +41,9 @@ func _run() -> void:
 	for r in s.m.rats:
 		if r.net_peer != 0:
 			check(r.team == 0, "the player is on the colony team")
+	# (nest guards are out by day, so wait for the night itself, and for the player to have loaded)
+	await wait_for(func() -> bool: return s.m.menagerie.night, 40.0)
+	await get_tree().create_timer(5.0, true, true).timeout
 	await wait_for(func() -> bool: return s.m.menagerie.autos.size() >= 3, 40.0)
 	check(s.m.menagerie.autos.size() >= 3, "night fell and machines are out (%d)" % s.m.menagerie.autos.size())
 	# the news travels: a low vault and a wrecked sentry
