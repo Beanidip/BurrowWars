@@ -3,3 +3,6 @@
 export/
 build/
 __pycache__/
+itch_packs/*
+!itch_packs/.gdignore
+!itch_packs/README.txt

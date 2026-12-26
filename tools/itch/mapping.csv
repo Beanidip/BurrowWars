@@ -1,0 +1,322 @@
+game_path,cell,name,group,status,pack,look_for,recipe,source,args,note
+assets/rats/builder.png,,Builder: side view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/builder_back.png,,Builder: back view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/builder_front.png,,Builder: front view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/digger.png,,Digger: side view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/digger_back.png,,Digger: back view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/digger_front.png,,Digger: front view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/saboteur.png,,Saboteur: side view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/saboteur_back.png,,Saboteur: back view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/saboteur_front.png,,Saboteur: front view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/scout.png,,Scout: side view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/scout_back.png,,Scout: back view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/rats/scout_front.png,,Scout: front view,rats,keep,,,,,,"no free pack has 9 actions, 3 sides, clothes and team colours"
+assets/hats/beanie.png,,Bobble Beanie,hats,swap,hats,bobble hat,hat,,,
+assets/hats/cheese.png,,Cheese Wedge,hats,keep,,,,,,not in any cleared pack
+assets/hats/chef.png,,Chef's Toque,hats,swap,hats,chef hat,hat,,,
+assets/hats/cowboy.png,,Cowboy Hat,hats,swap,hats,brown fedora or cowboy hat,hat,,,
+assets/hats/crown.png,,Crown,hats,swap,hats,gold crown,hat,,,
+assets/hats/flower.png,,Daisy,hats,keep,,,,,,not in any cleared pack
+assets/hats/party.png,,Party Hat,hats,swap,hats,party hat,hat,,,
+assets/hats/pirate.png,,Pirate Hat,hats,swap,hats,tricorne,hat,,,
+assets/hats/propeller.png,,Propeller Cap,hats,swap,hats,propeller cap,hat,,,
+assets/hats/tophat.png,,Top Hat,hats,swap,hats,top hat,hat,,,
+assets/hats/viking.png,,Viking Helmet,hats,swap,hats,viking helmet,hat,,,
+assets/hats/wizard.png,,Wizard Hat,hats,swap,hats,wizard hat,hat,,,
+assets/fx/break_dark.png,,Break: dark,effects,check,ninja,rock or leaf burst,strip,,,
+assets/fx/break_dirt.png,,Break: dirt,effects,check,ninja,rock or leaf burst,strip,,,
+assets/fx/break_ice.png,,Break: ice,effects,check,ninja,rock or leaf burst,strip,,,
+assets/fx/break_scrap.png,,Break: scrap,effects,check,ninja,rock or leaf burst,strip,,,
+assets/fx/break_stone.png,,Break: stone,effects,check,ninja,rock or leaf burst,strip,,,
+assets/fx/break_wood.png,,Break: wood,effects,check,ninja,rock or leaf burst,strip,,,
+assets/fx/collect.png,,Collect sparkle,effects,check,ninja,sparkle,strip,,,
+assets/fx/crumple_sheets.png,,Block damage creases,effects,keep,,,,,,"a data mask made by tools/make_crumple_sheets.py, not a picture"
+assets/fx/dash.png,,Dash streak,effects,check,ninja,slash or streak,strip,,,
+assets/fx/dizzy.png,,Dizzy stars,effects,keep,,,,,,no AI-free match found; pixelfx (MIT) stays
+assets/fx/dust.png,,Dust puff,effects,check,ninja,ground smoke,strip,,,
+assets/fx/explosion.png,,Explosion,effects,swap,explosions,biggest explosion,strip,,,
+assets/fx/firework.png,,Firework,effects,keep,,,,,,no AI-free match found; pixelfx (MIT) stays
+assets/fx/hit.png,,Hit spark,effects,check,ninja,small hit spark,strip,,,
+assets/fx/impulse.png,,Impulse burst,effects,check,ninja,energy burst,strip,,,
+assets/fx/jetpack.png,,Jetpack flame,effects,keep,,,,,,no AI-free match found; pixelfx (MIT) stays
+assets/fx/poof.png,,Poof,effects,check,ninja,smoke puff,strip,,,
+assets/fx/pound.png,,Ground pound ring,effects,check,ninja,round shockwave,strip,,,
+assets/fx/shield_block.png,,Shield block,effects,keep,,,,,,no AI-free match found; pixelfx (MIT) stays
+assets/fx/shield_up.png,,Shield glow,effects,keep,,,,,,no AI-free match found; pixelfx (MIT) stays
+assets/fx/splash.png,,Water splash,effects,check,ninja,water splash,strip,,,
+assets/fx/splash_lava.png,,Lava splash,effects,keep,,,,,,no AI-free match found; pixelfx (MIT) stays
+assets/props/banner_0.png,,Blue team banner,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/banner_1.png,,Red team banner,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/burst.png,,Comic starburst,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/chip_0.png,,Paper chip 1,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/chip_1.png,,Paper chip 2,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/chip_2.png,,Paper chip 3,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/chip_3.png,,Paper chip 4,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/chip_4.png,,Paper chip 5,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/chip_5.png,,Paper chip 6,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/cloud_0.png,,Cloud 1,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/cloud_1.png,,Cloud 2,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/cloud_2.png,,Cloud 3,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/flower_0.png,,Flower 1,scenery,check,foliage,flower or stem with petals,plant,,,
+assets/props/flower_1.png,,Flower 2,scenery,check,foliage,flower or stem with petals,plant,,,
+assets/props/flower_2.png,,Flower 3,scenery,check,foliage,flower or stem with petals,plant,,,
+assets/props/flower_3.png,,Flower 4,scenery,check,foliage,flower or stem with petals,plant,,,
+assets/props/tree_0.png,,Tree 1,scenery,check,foliage,"round leaf ball, trunk kept",plant,,,
+assets/props/tree_1.png,,Tree 2,scenery,check,foliage,"round leaf ball, trunk kept",plant,,,
+assets/props/tree_2.png,,Tree 3,scenery,check,foliage,"round leaf ball, trunk kept",plant,,,
+assets/props/tree_3.png,,Tree 4,scenery,keep,,,,,,made for the game; no cleared pack fits the paper look
+assets/props/tuft_0.png,,Grass tuft 1,scenery,swap,foliage,grass,plant,,,
+assets/props/tuft_1.png,,Grass tuft 2,scenery,swap,foliage,grass,plant,,,
+assets/props/tuft_2.png,,Grass tuft 3,scenery,swap,foliage,grass,plant,,,
+assets/blocks/scrap.png,,Old scrap block,blocks,keep,,,,,,made by tools/; no cleared pack fits
+assets/blocks/scrap_paper.png,,Crumpled foil,blocks,keep,,,,,,made by tools/; no cleared pack fits
+assets/paper/lite_atlas.png,,Papercraft Lite atlas,blocks,keep,,,,,,made by tools/; no cleared pack fits
+assets/icons/bot.png,,Bot,icons,check,icons1bit,bot,icon,,,
+assets/icons/crystal.png,,Glow Crystal,icons,check,gems,glow crystal,icon,,,
+assets/icons/dice.png,,Dice,icons,check,icons1bit,dice,icon,,,
+assets/icons/drop.png,,Drop cheese,icons,check,icons1bit,drop cheese,icon,,,
+assets/icons/glider.png,,Paper Airplane,icons,check,icons1bit,paper airplane,icon,,,
+assets/icons/gloves.png,,Rat Grapple Gloves,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/glue_sentry.png,,Glue Sentry,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/helmet.png,,Helmet,icons,check,icons1bit,helmet,icon,,,
+assets/icons/home.png,,Home,icons,check,icons1bit,home,icon,,,
+assets/icons/icons.png,,Icon sheet,icons,keep,,,,,,rebuilt from its 57 cells
+assets/icons/map.png,,Map,icons,check,icons1bit,map,icon,,,
+assets/icons/nest.png,,Machine Nest,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/pad.png,,Game pad,icons,check,icons1bit,game pad,icon,,,
+assets/icons/pickaxe.png,,Pickaxe,icons,check,icons1bit,pickaxe,icon,,,
+assets/icons/pumpgun.png,,Pump Gun,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/raid.png,,Raid,icons,check,icons1bit,raid,icon,,,
+assets/icons/scrap_sentry.png,,Scrap Sentry,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/shroombag.png,,Mushroom Bag,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/star.png,,Star,icons,check,gems,star,icon,,,
+assets/icons/team.png,,Team,icons,check,icons1bit,team,icon,,,
+assets/icons/wrench.png,,Tinker Wrench,icons,check,icons1bit,tinker wrench,icon,,,
+assets/icons/icons.png,"0,0",Dirt,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"16,0",Stone,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"32,0",Ice,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"48,0",Obsidian,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"64,0",Scrap,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"80,0",Colour Brush,icons,check,icons1bit,colour brush,icon,,,
+assets/icons/icons.png,"96,0",Cheese,icons,check,icons1bit,cheese,icon,,,
+assets/icons/icons.png,"112,0",Ladder,icons,check,icons1bit,ladder,icon,,,
+assets/icons/icons.png,"0,16",Spring,icons,check,icons1bit,spring,icon,,,
+assets/icons/icons.png,"16,16",Highway,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"32,16",Conveyor,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"48,16",Team Gate,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"64,16",Team Block,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"80,16",Team Stash,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"96,16",Mouse Trap,icons,check,icons1bit,mouse trap,icon,,,
+assets/icons/icons.png,"112,16",TNT,icons,check,icons1bit,tnt,icon,,,
+assets/icons/icons.png,"0,32",Mobile TNT,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"16,32",Impulse Grenade,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"32,32",Sticky Trap,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"48,32",Pitfall,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"64,32",Wall Spring,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"80,32",Cheese Decoy,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"96,32",Teleporter,icons,check,icons1bit,teleporter,icon,,,
+assets/icons/icons.png,"112,32",Clothesline,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"0,48",Wind-up Decoy,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"16,48",Squeaker Pad,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"32,48",Scrap Cannon,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"48,48",Wrecking Crane,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"64,48",Bulldozer,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"80,48",Jetpack,icons,check,icons1bit,jetpack,icon,,,
+assets/icons/icons.png,"96,48",Rat Knight Shield,icons,check,icons1bit,rat knight shield,icon,,,
+assets/icons/icons.png,"112,48",Bubble Shoes,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"0,64",Chisel,icons,check,icons1bit,chisel,icon,,,
+assets/icons/icons.png,"16,64",Pantograph,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"32,64",Super Dig,icons,check,icons1bit,super dig,icon,,,
+assets/icons/icons.png,"48,64",Sniff,icons,check,icons1bit,sniff,icon,,,
+assets/icons/icons.png,"64,64",Beacon,icons,check,icons1bit,beacon,icon,,,
+assets/icons/icons.png,"80,64",Patch 3x3,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"96,64",Detonate,icons,check,icons1bit,detonate,icon,,,
+assets/icons/icons.png,"0,80",Paperweight,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"16,80",White-Out,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"32,80",Stapler Sentry,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"48,80",Magnet,icons,check,icons1bit,magnet,icon,,,
+assets/icons/icons.png,"64,80",Globe,icons,check,icons1bit,globe,icon,,,
+assets/icons/icons.png,"80,80",Book,icons,check,icons1bit,book,icon,,,
+assets/icons/icons.png,"96,80",Door,icons,check,icons1bit,door,icon,,,
+assets/icons/icons.png,"112,80",Angle Spring,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"0,96",Desk Fan,icons,check,icons1bit,desk fan,icon,,,
+assets/icons/icons.png,"16,96",Scissor Grabber,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"32,96",Sticky Hand,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"48,96",Binder-Clip Catapult,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"64,96",Reinforcing Tape,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"80,96",Paper-Towel Elbow,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"96,96",Pinwheel,icons,check,icons1bit,pinwheel,icon,,,
+assets/icons/icons.png,"112,96",Long Sticky Hand,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/icons/icons.png,"0,112",Grape Jam Jar,icons,keep,,,,,,a BurrowWars-only item or block; no pack draws it
+assets/ui/office_supply/arrow_ink.png,,Drop-down arrow,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/arrow_right.png,,Right arrow,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/binder_clip.png,,Binder clip,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/brad.png,,Brass fastener,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/btn_card.png,,Button,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/btn_card_hover.png,,Button: pointed at,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/btn_kraft.png,,Kraft button,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/btn_manila.png,,Button: turned off,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/btn_stamp.png,,Green stamp button,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/btn_stamp_hover.png,,Green stamp: pointed at,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/btn_sticky.png,,Button: picked,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/check_off.png,,Check box: off,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/check_on.png,,Check box: on,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/chip_cream.png,,Cream chip,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/chip_sticky.png,,Yellow chip,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/coaster.png,,Coaster,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/dpad_down.png,,D-pad down,menus,swap,prompts,d-pad down,pic,,,
+assets/ui/office_supply/dpad_left.png,,D-pad left,menus,swap,prompts,d-pad left,pic,,,
+assets/ui/office_supply/dpad_right.png,,D-pad right,menus,swap,prompts,d-pad right,pic,,,
+assets/ui/office_supply/dpad_up.png,,D-pad up,menus,swap,prompts,d-pad up,pic,,,
+assets/ui/office_supply/flag_blue.png,,Page flag: blue,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/flag_green.png,,Page flag: green,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/flag_orange.png,,Page flag: orange,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/flag_pink.png,,Page flag: pink,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/flag_red.png,,Page flag: red,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/flag_teal.png,,Page flag: teal,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/flag_yellow.png,,Page flag: yellow,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/ftab_blue.png,,Folder tab: blue,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/ftab_green.png,,Folder tab: green,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/ftab_lilac.png,,Folder tab: lilac,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/ftab_manila.png,,Folder tab: manila,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/ftab_peach.png,,Folder tab: peach,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/ftab_yellow.png,,Folder tab: yellow,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/keycap.png,,Key cap,menus,swap,prompts,blank key,pic,,,
+assets/ui/office_supply/panel_graph_paper.png,,Graph paper,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/panel_kraft_cardboard.png,,Cardboard panel,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/panel_manila_cardstock.png,,Manila folder,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/panel_ruled_index_card.png,,Ruled index card,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/panel_teal_cutting_mat.png,,Teal cutting mat,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/panel_yellow_sticky_note.png,,Yellow sticky note,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/paperclip.png,,Paperclip,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/pushpin.png,,Push pin,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/star_gold.png,,Gold star,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/star_outline.png,,Empty star,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/sticker_red.png,,Red sticker,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/office_supply/sticky_curl.png,,Curled sticky note,menus,swap,paper,any sheet,paper,,,
+assets/ui/office_supply/tape.png,,Masking tape,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/paper_office_theme.tres,,Theme file,menus,keep,,,,,,"settings file, not art"
+assets/ui/app_icon.ico,,Windows icon,menus,keep,,,,,,the game's own name and logo
+assets/ui/app_icon.png,,App icon,menus,keep,,,,,,the game's own name and logo
+assets/ui/burrow_cheese.png,,Spinning cheese,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/burrow_cheese_small.png,,Small cheese,menus,keep,,,,,,no cleared pack fits the desk look
+assets/ui/burrow_gear_small.png,,Gear icon,menus,swap,icons1bit,gear,icon,,,
+assets/ui/burrow_hammer_small.png,,Hammer icon,menus,swap,icons1bit,hammer,icon,,,
+assets/ui/burrow_masthead.png,,Free Build title,menus,keep,,,,,,the game's own name and logo
+assets/ui/burrow_pack_small.png,,Pack icon,menus,swap,icons1bit,backpack,icon,,,
+assets/ui/logo.png,,Game logo,menus,keep,,,,,,the game's own name and logo
+assets/ui/slider_knob.png,,Slider knob,menus,keep,,,,,,no cleared pack fits the desk look
+assets/fonts/Fredoka.ttf,,Fredoka,fonts,keep,,,,,,already free (SIL Open Font License)
+assets/fonts/Nunito.ttf,,Nunito,fonts,keep,,,,,,already free (SIL Open Font License)
+assets/sfx/alarm.wav,,Alarm,sounds,check,sounds400,alarm,sound,,,pick by ear
+assets/sfx/amb_cave.wav,,Cave background,sounds,check,sounds400,cave background,loop,,,pick by ear
+assets/sfx/amb_surface.wav,,Surface background,sounds,check,sounds400,surface background,loop,,,pick by ear
+assets/sfx/ant_patter.wav,,Ant patter,sounds,check,sounds400,ant patter,sound,,,pick by ear
+assets/sfx/belt_roll.wav,,Belt roll,sounds,check,sounds400,belt roll,sound,,,pick by ear
+assets/sfx/belt_snap.wav,,Belt snap,sounds,check,sounds400,belt snap,sound,,,pick by ear
+assets/sfx/block_place.wav,,Block place,sounds,check,sounds400,block place,sound,,,pick by ear
+assets/sfx/boing.wav,,Boing,sounds,check,kronbits,boing,sound,,,pick by ear
+assets/sfx/bonk.wav,,Bonk,sounds,check,kronbits,bonk,sound,,,pick by ear
+assets/sfx/break_dirt.wav,,Break dirt,sounds,check,sounds400,break dirt,sound,,,pick by ear
+assets/sfx/break_obsidian.wav,,Break obsidian,sounds,check,sounds400,break obsidian,sound,,,pick by ear
+assets/sfx/break_scrap.wav,,Break scrap,sounds,check,sounds400,break scrap,sound,,,pick by ear
+assets/sfx/break_stone.wav,,Break stone,sounds,check,sounds400,break stone,sound,,,pick by ear
+assets/sfx/break_wood.wav,,Break wood,sounds,check,sounds400,break wood,sound,,,pick by ear
+assets/sfx/buzzer.wav,,Buzzer,sounds,check,sounds400,buzzer,sound,,,pick by ear
+assets/sfx/cannon_fuse.wav,,Cannon fuse,sounds,check,sounds400,cannon fuse,sound,,,pick by ear
+assets/sfx/cannon_load.wav,,Cannon load,sounds,check,sounds400,cannon load,sound,,,pick by ear
+assets/sfx/card_thock.wav,,Card thock,sounds,check,sounds400,card thock,sound,,,pick by ear
+assets/sfx/cheese_deposit_fanfare.wav,,Cheese deposit fanfare,sounds,check,sounds400,cheese deposit fanfare,sound,,,pick by ear
+assets/sfx/cheese_drop.wav,,Cheese drop,sounds,check,sounds400,cheese drop,sound,,,pick by ear
+assets/sfx/cheese_munch.wav,,Cheese munch,sounds,check,sounds400,cheese munch,sound,,,pick by ear
+assets/sfx/desk_bell.wav,,Desk bell,sounds,check,sounds400,desk bell,sound,,,pick by ear
+assets/sfx/discovery_chime.wav,,Discovery chime,sounds,check,sounds400,discovery chime,sound,,,pick by ear
+assets/sfx/impulse.wav,,Impulse,sounds,check,kronbits,impulse,sound,,,pick by ear
+assets/sfx/jetratpack_flame.wav,,Jetpack flame,sounds,check,sounds400,jetpack flame,sound,,,pick by ear
+assets/sfx/kaching.wav,,Ka-ching,sounds,check,sounds400,ka-ching,sound,,,pick by ear
+assets/sfx/last_trip.wav,,Last trip,sounds,check,sounds400,last trip,sound,,,pick by ear
+assets/sfx/lead_change.wav,,Lead change,sounds,check,sounds400,lead change,sound,,,pick by ear
+assets/sfx/lose_tune.wav,,Lose tune,sounds,check,sounds400,lose tune,sound,,,pick by ear
+assets/sfx/marimba.wav,,Marimba,sounds,check,sounds400,marimba,sound,,,pick by ear
+assets/sfx/mine_dirt.wav,,Mine dirt,sounds,check,sounds400,mine dirt,sound,,,pick by ear
+assets/sfx/mine_obsidian.wav,,Mine obsidian,sounds,check,sounds400,mine obsidian,sound,,,pick by ear
+assets/sfx/mine_scrap.wav,,Mine scrap,sounds,check,sounds400,mine scrap,sound,,,pick by ear
+assets/sfx/mine_stone.wav,,Mine stone,sounds,check,sounds400,mine stone,sound,,,pick by ear
+assets/sfx/mine_wood.wav,,Mine wood,sounds,check,sounds400,mine wood,sound,,,pick by ear
+assets/sfx/mm_bonked.wav,,Menagerie: bonked,sounds,check,kronbits,menagerie: bonked,sound,,,pick by ear
+assets/sfx/mm_dawn.wav,,Menagerie: dawn,sounds,check,kronbits,menagerie: dawn,sound,,,pick by ear
+assets/sfx/mm_decoyed.wav,,Menagerie: decoyed,sounds,check,kronbits,menagerie: decoyed,sound,,,pick by ear
+assets/sfx/mm_down.wav,,Menagerie: down,sounds,check,kronbits,menagerie: down,sound,,,pick by ear
+assets/sfx/mm_dusk.wav,,Menagerie: dusk,sounds,check,kronbits,menagerie: dusk,sound,,,pick by ear
+assets/sfx/mm_hurt.wav,,Menagerie: hurt,sounds,check,kronbits,menagerie: hurt,sound,,,pick by ear
+assets/sfx/mm_nest_down.wav,,Menagerie: nest down,sounds,check,kronbits,menagerie: nest down,sound,,,pick by ear
+assets/sfx/mm_pop.wav,,Menagerie: pop,sounds,check,kronbits,menagerie: pop,sound,,,pick by ear
+assets/sfx/mm_pump.wav,,Menagerie: pump,sounds,check,kronbits,menagerie: pump,sound,,,pick by ear
+assets/sfx/mm_repair.wav,,Menagerie: repair,sounds,check,kronbits,menagerie: repair,sound,,,pick by ear
+assets/sfx/mm_scrapped.wav,,Menagerie: scrapped,sounds,check,kronbits,menagerie: scrapped,sound,,,pick by ear
+assets/sfx/mm_shot.wav,,Menagerie: shot,sounds,check,kronbits,menagerie: shot,sound,,,pick by ear
+assets/sfx/mm_slam.wav,,Menagerie: slam,sounds,check,kronbits,menagerie: slam,sound,,,pick by ear
+assets/sfx/mm_spawn.wav,,Menagerie: spawn,sounds,check,kronbits,menagerie: spawn,sound,,,pick by ear
+assets/sfx/mm_steal.wav,,Menagerie: steal,sounds,check,kronbits,menagerie: steal,sound,,,pick by ear
+assets/sfx/mm_stolen.wav,,Menagerie: stolen,sounds,check,kronbits,menagerie: stolen,sound,,,pick by ear
+assets/sfx/mm_upgrade.wav,,Menagerie: upgrade,sounds,check,kronbits,menagerie: upgrade,sound,,,pick by ear
+assets/sfx/mm_wave.wav,,Menagerie: wave,sounds,check,kronbits,menagerie: wave,sound,,,pick by ear
+assets/sfx/pencil_tick.wav,,Pencil tick,sounds,check,sounds400,pencil tick,sound,,,pick by ear
+assets/sfx/pocket_flick.wav,,Pocket flick,sounds,check,sounds400,pocket flick,sound,,,pick by ear
+assets/sfx/pop.wav,,Pop,sounds,check,sounds400,pop,sound,,,pick by ear
+assets/sfx/printer_jam.wav,,Printer jam,sounds,check,sounds400,printer jam,sound,,,pick by ear
+assets/sfx/printer_out.wav,,Printer out,sounds,check,sounds400,printer out,sound,,,pick by ear
+assets/sfx/printer_scan.wav,,Printer scan,sounds,check,sounds400,printer scan,sound,,,pick by ear
+assets/sfx/rival_bank.wav,,Rival bank,sounds,check,sounds400,rival bank,sound,,,pick by ear
+assets/sfx/scout_alarm.wav,,Scout alarm,sounds,check,sounds400,scout alarm,sound,,,pick by ear
+assets/sfx/shell_tink.wav,,Shell tink,sounds,check,sounds400,shell tink,sound,,,pick by ear
+assets/sfx/siege_cannon.wav,,Siege cannon,sounds,check,sounds400,siege cannon,sound,,,pick by ear
+assets/sfx/siege_grind.wav,,Siege grind,sounds,check,sounds400,siege grind,sound,,,pick by ear
+assets/sfx/siege_impact.wav,,Siege impact,sounds,check,sounds400,siege impact,sound,,,pick by ear
+assets/sfx/sizzle.wav,,Sizzle,sounds,check,sounds400,sizzle,sound,,,pick by ear
+assets/sfx/splash.wav,,Splash,sounds,check,sounds400,splash,sound,,,pick by ear
+assets/sfx/splat.wav,,Splat,sounds,check,kronbits,splat,sound,,,pick by ear
+assets/sfx/squeak.wav,,Squeak,sounds,check,kronbits,squeak,sound,,,pick by ear
+assets/sfx/stamina_empty.wav,,Stamina empty,sounds,check,sounds400,stamina empty,sound,,,pick by ear
+assets/sfx/step_card_1.wav,,Step on card 1,sounds,check,sounds400,step on card 1,sound,,,pick by ear
+assets/sfx/step_card_2.wav,,Step on card 2,sounds,check,sounds400,step on card 2,sound,,,pick by ear
+assets/sfx/step_card_3.wav,,Step on card 3,sounds,check,sounds400,step on card 3,sound,,,pick by ear
+assets/sfx/step_crystal_1.wav,,Step on crystal 1,sounds,check,sounds400,step on crystal 1,sound,,,pick by ear
+assets/sfx/step_crystal_2.wav,,Step on crystal 2,sounds,check,sounds400,step on crystal 2,sound,,,pick by ear
+assets/sfx/step_crystal_3.wav,,Step on crystal 3,sounds,check,sounds400,step on crystal 3,sound,,,pick by ear
+assets/sfx/step_dirt_1.wav,,Step on dirt 1,sounds,check,sounds400,step on dirt 1,sound,,,pick by ear
+assets/sfx/step_dirt_2.wav,,Step on dirt 2,sounds,check,sounds400,step on dirt 2,sound,,,pick by ear
+assets/sfx/step_dirt_3.wav,,Step on dirt 3,sounds,check,sounds400,step on dirt 3,sound,,,pick by ear
+assets/sfx/step_grass_1.wav,,Step on grass 1,sounds,check,sounds400,step on grass 1,sound,,,pick by ear
+assets/sfx/step_grass_2.wav,,Step on grass 2,sounds,check,sounds400,step on grass 2,sound,,,pick by ear
+assets/sfx/step_grass_3.wav,,Step on grass 3,sounds,check,sounds400,step on grass 3,sound,,,pick by ear
+assets/sfx/step_metal_1.wav,,Step on metal 1,sounds,check,sounds400,step on metal 1,sound,,,pick by ear
+assets/sfx/step_metal_2.wav,,Step on metal 2,sounds,check,sounds400,step on metal 2,sound,,,pick by ear
+assets/sfx/step_metal_3.wav,,Step on metal 3,sounds,check,sounds400,step on metal 3,sound,,,pick by ear
+assets/sfx/step_squish_1.wav,,Step on squish 1,sounds,check,sounds400,step on squish 1,sound,,,pick by ear
+assets/sfx/step_squish_2.wav,,Step on squish 2,sounds,check,sounds400,step on squish 2,sound,,,pick by ear
+assets/sfx/step_squish_3.wav,,Step on squish 3,sounds,check,sounds400,step on squish 3,sound,,,pick by ear
+assets/sfx/step_stone_1.wav,,Step on stone 1,sounds,check,sounds400,step on stone 1,sound,,,pick by ear
+assets/sfx/step_stone_2.wav,,Step on stone 2,sounds,check,sounds400,step on stone 2,sound,,,pick by ear
+assets/sfx/step_stone_3.wav,,Step on stone 3,sounds,check,sounds400,step on stone 3,sound,,,pick by ear
+assets/sfx/step_wood_1.wav,,Step on wood 1,sounds,check,sounds400,step on wood 1,sound,,,pick by ear
+assets/sfx/step_wood_2.wav,,Step on wood 2,sounds,check,sounds400,step on wood 2,sound,,,pick by ear
+assets/sfx/step_wood_3.wav,,Step on wood 3,sounds,check,sounds400,step on wood 3,sound,,,pick by ear
+assets/sfx/team_victory_fanfare.wav,,Team victory fanfare,sounds,check,sounds400,team victory fanfare,sound,,,pick by ear
+assets/sfx/thud_squish.wav,,Thud squish,sounds,check,sounds400,thud squish,sound,,,pick by ear
+assets/sfx/tick.wav,,Tick,sounds,check,sounds400,tick,sound,,,pick by ear
+assets/sfx/tnt_pop.wav,,TNT pop,sounds,check,sounds400,tnt pop,sound,,,pick by ear
+assets/sfx/toot.wav,,Toot,sounds,check,kronbits,toot,sound,,,pick by ear
+assets/sfx/trap_clack.wav,,Trap clack,sounds,check,sounds400,trap clack,sound,,,pick by ear
+assets/sfx/ui_click.wav,,Button click,sounds,check,sounds400,button click,sound,,,pick by ear
+assets/sfx/vault_loss.wav,,Vault loss,sounds,check,sounds400,vault loss,sound,,,pick by ear
+assets/sfx/wall_creak.wav,,Wall creak,sounds,check,sounds400,wall creak,sound,,,pick by ear
+assets/sfx/wall_thump.wav,,Wall thump,sounds,check,sounds400,wall thump,sound,,,pick by ear
+assets/sfx/win_fanfare.wav,,Win fanfare,sounds,check,sounds400,win fanfare,sound,,,pick by ear
+assets/sfx/windup.wav,,Windup,sounds,check,kronbits,windup,sound,,,pick by ear
+assets/sfx/winner_up.wav,,Winner up,sounds,check,sounds400,winner up,sound,,,pick by ear
+assets/music/mr_bones.ogg,,Mr Bones,music,check,musicloops,"spooky, fun",music,,,these five are your own tracks
+assets/music/rat_grass_valley.ogg,,Rat Grass Valley,music,check,musicloops,"sunny, calm",music,,,these five are your own tracks
+assets/music/ratcano_run.ogg,,Ratcano Run,music,check,musicloops,"fast, tense",music,,,these five are your own tracks
+assets/music/sneak_rat.ogg,,Sneak Rat,music,check,musicloops,"sneaky, playful",music,,,these five are your own tracks
+assets/music/sprinkle_ring.ogg,,Sprinkle Ring,music,check,musicloops,"bright, bouncy",music,,,these five are your own tracks

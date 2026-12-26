@@ -23,6 +23,7 @@ Other docs, linked rather than copied here:
 | `docs/KNOWN_ISSUES.md` | Honest list of rough edges |
 | `docs/NEXT_SESSION.md`, `docs/PROGRESS.md` | Short status and handoff |
 | `docs/TEST_RESULTS.md` | What was actually run, and when |
+| `docs/ITCH_ASSETS.md` | Free itch.io packs that may replace the art and sound: the checked list, `tools/itch/mapping.csv`, `tools/itch/swap.py` |
 | `docs/RELEASE_PLAN.md`, `docs/ITCH.md` | Release phases (itch alpha, Steam Playtest), browser build |
 | `docs/STYLE_GUIDE.md` | The house style for every gizmo, prop and effect: craft materials, colours, the three-beat juice grammar, photosensitivity rules, the Potato budget, the next-wave gizmo ideas, a new-gizmo checklist |
 | `docs/papercraft/STYLE_GUIDE.md`, `docs/ART_SPEC.md`, `docs/ART_TO_MAKE.md`, `docs/SOUND_LIST.md` | Art direction, asset sizes and layouts, what still needs redrawing |

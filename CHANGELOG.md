@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Free itch.io assets (`itch-assets`, 2026-12-26)
+
+Set up, not swapped yet: the game looks and sounds the same. [docs/ITCH_ASSETS.md](docs/ITCH_ASSETS.md)
+- 11 free public-domain packs checked, and a list of which pack replaces which file.
+- `tools/itch/swap.py` puts them in at the right size, format and loudness.
+
 ## Unreleased - Design fixes (`design-fixes`, 2026-12-26)
 
 The game made to match its two design pages: [docs/ONE_PAGE.html](docs/ONE_PAGE.html) and
