@@ -19,7 +19,7 @@ class_name MenagerieSystem
 # ---------------------------------------------------------------- the roster
 # hp, speed (x rat base speed), damage, reach, attack cooldown, body radius /
 # height, role, extra scrap, first night it can appear, how common, abilities.
-const LOOSE_LINE := "Cheese knocked loose - get it back to the vault!"   # (one line for any cheese a machine lets go of)
+const LOOSE_LINE := "Cheese knocked loose! Take it home."   # (one line for any cheese a machine lets go of)
 const ROSTER := {
 	# followers: most of every raid
 	"hound": {"name": "Hound", "hp": 40, "speed": 1.05, "dmg": 9, "reach": 1.2, "cd": 0.9, "r": 0.3, "h": 0.7, "role": "hunter",
@@ -373,11 +373,14 @@ var gates: Array[Vector3i] = []       # where the approach gates are
 var _gate_turn := 0                   # which approach field builds next
 var _empty_warned := false            # the colony has been told the vault is empty (and the machines are after them)
 var _uid := 1
+var news: MenagerieNews               # what the colony is told: tonight's raid, a low vault, a wrecked sentry
+var joined_at := -1                   # (a joined player) nights already survived when they came in
 var _rng := RandomNumberGenerator.new()
 
 
 func _init(p_match: Match) -> void:
 	m = p_match
+	news = MenagerieNews.new(m)
 	on = String(m.settings.get("mode", "")) == "menagerie"
 	sandbox = String(m.settings.get("mode", "")) == "free" and not bool(m.settings.get("tutorial", false))
 	Rat.carry_ease = Config.MM_CARRY_EASE if on else 1.0   # (host and players alike, so movement agrees)
@@ -545,9 +548,10 @@ func step(dt: float) -> void:
 		if vault_empty():
 			if night and not _empty_warned:
 				_empty_warned = true
-				m.toast.emit("The vault is empty - nothing left to steal, so the machines are coming for YOU!", -1)
+				m.toast.emit("Nothing left to steal: the machines want YOU!", -1)
 		else:
 			_empty_warned = false
+		news.step()
 	var t0 := Time.get_ticks_usec()
 	# the two flow fields never rebuild in the same tick (each is a few ms of work)
 	_nav_turn = not _nav_turn
@@ -626,7 +630,7 @@ func _dusk() -> void:
 		# every nest wrecked: a peaceful night (new ones turn up in the morning)
 		boss_tonight = false
 		theme = ""
-		m.toast.emit("NIGHT %d: not a single nest left - a peaceful night!" % day, -1)
+		m.toast.emit("NIGHT %d: no nests, no machines. Sleep well!" % day, -1)
 		return
 	boss_tonight = day % 3 == 0 or (days_goal > 0 and day == days_goal and day >= 3)
 	theme = ""
@@ -649,8 +653,7 @@ func _dusk() -> void:
 		times.sort()
 		queue[c] = times
 		wave_left += share
-	var what := ("  %s!" % THEMES[theme][0]) if theme != "" else ""
-	m.toast.emit("NIGHT %d: the machines are coming!%s%s" % [day, what, "  Something BIG is stirring..." if boss_tonight else ""], -1)
+	news.dusk()
 
 
 func heat_at(p: Vector3) -> float:
@@ -894,7 +897,7 @@ func vote_ready(rat: Rat) -> String:
 	if m.replica:
 		return m.remote.act("mm_ready", [])
 	if not on or night or m.over or m.setup_phase.active:
-		return "You can only call the night in early during the day"
+		return "You can only be ready for night by day"
 	if ready_votes.has(rat.id):
 		ready_votes.erase(rat.id)
 	else:
@@ -930,7 +933,7 @@ func _dawn() -> void:
 	nights_done += 1
 	m.fx.emit("mm_dawn", Vector3.ZERO, day)
 	if days_goal > 0 and nights_done >= days_goal:
-		_finish(0, "The colony survived %d nights! The machines wind down for good." % days_goal)
+		_finish(0, "")
 		return
 	day += 1
 	phase_t = float(m.settings.get("mm_day_len", Config.MM_DAY))
@@ -949,14 +952,14 @@ func _dawn() -> void:
 	var more := nests.size() < Config.MM_SPAWNERS_MAX
 	if more:
 		_new_nest()
-	m.toast.emit("DAY %d: the machines wind down at sunrise.%s" % [day, " A new nest has appeared." if more else ""], -1)
+	m.toast.emit("DAY %d: you made it!%s" % [day, " A new nest is out there." if more else ""], -1)
 
 
 func _check_end() -> void:
 	## The vault at 0 is the end, even with stolen cheese still on its way to
 	## a nest (the first night's protected last cheese can't be taken).
 	if m.scores[0] <= 0 and nights_done >= Config.MM_GRACE_DAYS:
-		_finish(1, "The machines emptied the vault. The colony has fallen.")
+		_finish(1, "")
 
 
 func _finish(team: int, text: String) -> void:
@@ -1139,11 +1142,14 @@ func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 	if MenagerieSystem.solid_to_autos(old_id) != MenagerieSystem.solid_to_autos(new_id):
 		_routes_changed()
 	if old_id == Blocks.SPAWNER and new_id != Blocks.SPAWNER:
+		var was := news.tonight()
+		var lost := 0
 		nests.erase(cell)
 		wrecked[cell] = 0.0
 		if queue.has(cell):
 			# its share of tonight's raid never comes
-			wave_left -= (queue[cell] as Array).size()
+			lost = (queue[cell] as Array).size()
+			wave_left -= lost
 			queue.erase(cell)
 		# the nest bursts into scrap for the colony (exactly MM_SPAWNER_SCRAP, in five)
 		for i in 5:
@@ -1152,7 +1158,7 @@ func on_block_changed(cell: Vector3i, old_id: int, new_id: int) -> void:
 			p.mats = {"scrap": Config.MM_SPAWNER_SCRAP / 5 + (1 if i < Config.MM_SPAWNER_SCRAP % 5 else 0)}
 			p.earned = true
 		m.fx.emit("mm_nest_down", Vector3(cell), null)
-		m.toast.emit("An automaton nest is wrecked! (%d left)" % nests.size(), -1)
+		news.nest_down(was, lost)
 	elif new_id == Blocks.SPAWNER:
 		nests[cell] = 0.0
 		wrecked.erase(cell)
@@ -1221,10 +1227,9 @@ func _step_nests(_dt: float) -> void:
 			wave = String(w[0])
 	if wave != raid_phase:
 		raid_phase = wave
-		m.fx.emit("mm_phase", Vector3.ZERO, wave)
-		match wave:
-			"siege": m.toast.emit("MIDNIGHT SIEGE: the specialists and breakers are coming for the walls!", -1)
-			"frenzy": pass   # (the wave's sound says it)
+		if wave_left > 0:   # (nobody left to come: nothing to say)
+			m.fx.emit("mm_phase", Vector3.ZERO, wave)
+			news.wave(wave)
 	for c: Vector3i in queue.keys():
 		if not nests.has(c):
 			# wrecked: the rest of its share never comes
@@ -1314,7 +1319,7 @@ func spawn(kind: String, at_nest: Vector3i, force := false) -> Automaton:
 	m.fx.emit("mm_spawn", a.position, kind)
 	if a.is_boss():
 		var boss := String(a.def["name"]).to_upper()
-		m.toast.emit("%s has woken up! %s" % [boss, "Pump it, wrench it, blow it up!" if a.kind == "iron_tom" else "It eats what you build - keep it off your walls!"], -1)
+		m.toast.emit("%s is here! %s" % [boss, "Pump it, wrench it, blow it up!" if a.kind == "iron_tom" else "It eats walls: keep it away!"], -1)
 		m.add_marker(a.position + Vector3(0, 3, 0), boss, 0, 10.0)
 	return a
 
@@ -1394,7 +1399,7 @@ func _think(a: Automaton, dt: float) -> void:
 				a.carrying = true
 				m.fx.emit("mm_steal", a.position, 1)
 				if a.cheese == 1:
-					m.toast.emit("A %s snatched up loose cheese! Stop it before it reaches a nest!" % String(a.def["name"]), -1)
+					m.toast.emit(MenagerieNews.thief(a, "took loose cheese! Stop it!"), -1)
 			elif a.cheese == 0:
 				goal = loose.pos
 				target = null
@@ -1416,7 +1421,7 @@ func _think(a: Automaton, dt: float) -> void:
 			if at_nest:
 				# delivered: the cheese is gone for good - and it heads back for more
 				m.fx.emit("mm_stolen", a.position, a.cheese)
-				m.toast.emit("A %s got %d cheese back to its nest - stolen for good! It's coming back for more." % [String(a.def["name"]), a.cheese], -1)
+				m.toast.emit(MenagerieNews.thief(a, "got away with %d cheese! It's gone." % a.cheese), -1)
 				a.cheese = 0
 				a.vault_cheese = 0
 				a.carrying = false
@@ -1448,7 +1453,7 @@ func _think(a: Automaton, dt: float) -> void:
 				a.vault_cheese = took
 				a.carrying = true
 				m.fx.emit("mm_steal", a.position, took)
-				m.toast.emit("A %s grabbed %d cheese from the vault! Stop it before it reaches a nest!" % [String(a.def["name"]), took], -1)
+				m.toast.emit(MenagerieNews.thief(a, "stole a cheese! Stop it!"), -1)
 				m.add_marker(a.position + Vector3(0, 2, 0), "THIEF!", 0, 6.0)
 		return
 	if target != null and goal == null:
@@ -2046,7 +2051,7 @@ func _send_home(r: Rat, from: Vector3) -> void:
 	tethers.erase(r.id)
 	m.tally(r, "bonked")
 	m.fx.emit("mm_down", r.position, r.id)
-	m.toast.emit("%s took one knock too many from a %s - back to base!" % [r.display_name, a_name_near(from)], -1)
+	m.toast.emit("%s was knocked out by %s!" % [r.display_name, MenagerieNews.a(a_name_near(from))], -1)
 
 
 func nest_hit(r: Rat, cell: Vector3i) -> void:
@@ -2766,7 +2771,7 @@ func _hit_sentry(a: Automaton, s: Sentry, mult := 1.0) -> void:
 	m.fx.emit("mm_claw", Vector3(s.cell) + Vector3(0.5, 0.6, 0.5), s.hp)
 	if s.hp <= 0.0:
 		s.wrecked_at = m.time
-		m.toast.emit("A sentry is wrecked! Fix it with the Tinker Wrench.", -1)
+		news.sentry_down(s)
 
 
 func _step_pools(dt: float) -> void:
@@ -2847,6 +2852,8 @@ func apply(raw: Variant) -> void:
 	phase_t = float(s.get("t", phase_t))
 	days_goal = int(s.get("g", days_goal))
 	nights_done = int(s.get("nd", nights_done))
+	if joined_at < 0:
+		joined_at = nights_done
 	killed = int(s.get("k", killed))
 	ready_votes.clear()
 	for id: Variant in s.get("rv", []):

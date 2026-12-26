@@ -1330,6 +1330,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 			_puff(pos + Vector3(0, 0.3, 0), Color(0.74, 0.62, 0.32), 5, 1.5, 0.06)
 		"mm_phase":
 			Sfx.play("mm_wave", -4.0, 0.85 if String(data) == "siege" else 1.0, 0.0)
+		"mm_low":   # (the vault is nearly empty: heard everywhere)
+			Sfx.play("vault_loss", 0.0, 0.8, 0.0)
 		"mm_build":
 			_puff(pos, Color(0.6, 0.42, 0.26), 8, 2.0, 0.1)
 			_hear("block_place", pos, 0.8, -6.0)
@@ -1397,6 +1399,8 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		"mm_claw":
 			_puff(pos, Color(0.7, 0.7, 0.74), 6, 3.0, 0.06)
 			_hear("mine_scrap", pos, 0.8, -4.0)
+			if float(data) <= 0.0:   # (wrecked: heard everywhere)
+				Sfx.play("mm_scrapped", -2.0, 0.6, 0.0)
 		"mm_nest_down":
 			_puff(pos + Vector3(0.5, 0.5, 0.5), Color(0.46, 0.2, 0.16), 26, 6.0, 0.16)
 			_hear("mm_nest_down", pos, 1.0, 0.0)
