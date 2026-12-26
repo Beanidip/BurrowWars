@@ -175,7 +175,7 @@ def hero():
     out.append(f'<circle cx="{ex:.1f}" cy="{y(8):.1f}" r="7" class="win"/>')
     out.append(text(ex + 14, y(8) + 21, f"won at {clock(p['length'])}", "tag", "start"))
     out.append(text(ex + 14, y(p["trail_at"][-1]) + 5, f"the other team: {p['trail_at'][-1]:g}", "tag soft", "start"))
-    out.append(text(x(96), y(2) - 9, "the leader", "tag", "start"))
+    out.append(text(x(NOW["lead_at"][1]) + 5, y(2) - 9, "the leader", "tag", "start"))
     # time
     out.append(f'<path d="M{left} {floor}H{right}" class="axis"/>')
     for t in range(0, int(last) + 1, 60):

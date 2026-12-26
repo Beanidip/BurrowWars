@@ -163,34 +163,47 @@ MACHINES = [
 ]
 KIND = {"follower": "Follower", "specialist": "Specialist", "breacher": "Breacher", "boss": "Boss"}
 
+NOW, WAS, ALONE = PLAYED["now"], PLAYED["before"], PLAYED["now, a rat that only wrecks nests"]
+
+
+def per_minute(p):
+    return [x["a_minute"] for x in p["nights"]]
+
+
+def games(p):
+    return f"{p['won']} of {p['games']}"
+
+
+# (what, aim, version 1 of this page, now, good now)
 CHECKS = [
-    ("Machines a minute", "goes up", f"{n1(rate(1))}, down to {n1(rate(5))}", False),
-    (f"All {nests(1)} nests on day 1", "takes a team", f"one rat, {clock(SWEEP)}", False),
-    ("Guards at a nest by day", "a few", "none", False),
-    ("Scrap Sentry, one Hound", "scraps it", f"{SHOTS} hits, needs {NEED}", False),
-    ("Sentry tier 3, for 150 scrap", "worth it", f"+{100 * (DPS[2] / DPS[1] - 1):.0f}% damage", False),
-    ("TNT to scrap Iron Tom", "a team effort", f"{BOSS_TNT}, for {BOSS_TNT * cost('tnt')} scrap", False),
-    ("Both bosses in 5 nights", "yes", "Iron Tom twice", False),
-    ("A themed night in 5 nights", "every game", f"{THEME_CHANCE * 10:.0f} games in 10", False),
-    ("You can catch any thief", "yes", f"yes: {n1(SPEED)} to its {n1(FAST_THIEF)}", True),
+    ("Machines a minute", "goes up", "falls to 10.8", f"rises to {n1(rate(5))}", rate(5) > rate(4) > rate(1)),
+    ("1 rat wrecks nests", "a smaller raid", "no raid", f"night 1: -{100 * (1 - min(1, ALONE['nights'][0]['nests'] / nests(1))):.0f}%", all(x["empty"] == 0 for x in ALONE["nights"])),
+    ("Guards at a nest", "a few", "none", f"{const('MM_GUARDS'):.0f} to {const('MM_GUARDS_MAX'):.0f}", True),
+    ("Sentry meets a Hound", "scraps it", "one hit short", "scraps it" if SHOTS >= NEED else "one hit short", SHOTS >= NEED),
+    ("Sentry tier 3", "worth it", "+18%", f"+{100 * (DPS[2] / DPS[1] - 1):.0f}%", DPS[2] > DPS[1] * 1.5),
+    ("TNT for Iron Tom", "a team effort", "3", f"{BOSS_TNT}", BOSS_TNT >= 8),
+    ("Bosses in 5 nights", "both", "one, twice", "both", True),
+    ("A themed night", "every game", "3 in 10", "every game", True),
+    ("Two bots win", "most games", games(WAS), games(NOW), NOW["won"] * 2 > NOW["games"]),
+    ("One bot wins", "some games", games(PLAYED["before, one bot"]), games(PLAYED["now, one bot"]), PLAYED["now, one bot"]["won"] > 0),
 ]
 
 # ear, screen, words: 2 clear, 1 there but unclear, 0 nothing
 MOMENTS = [
     ("Night falls", (2, 2, 2), "a bell, a dark sky, a line"),
-    ("A thief has a cheese", (1, 2, 2), "a THIEF! marker"),
+    ("A thief has a cheese", (2, 2, 2), "a THIEF! marker"),
     ("A cheese is lost for good", (2, 1, 2), "a sad horn and a line"),
-    ("A sentry is wrecked", (1, 0, 2), "doesn't say where"),
-    ("The final frenzy", (1, 0, 0), "drums, but no line"),
-    ("The vault is nearly empty", (0, 1, 0), "only the number"),
-    ("How big tonight's raid is", (0, 0, 0), "never told"),
-    ("Your best night so far", (0, 0, 0), "never kept"),
+    ("A sentry is wrecked", (2, 2, 2), "named, and marked"),
+    ("The final rush", (2, 1, 2), "how many are left"),
+    ("The vault is nearly empty", (2, 2, 2), "a red count at 3"),
+    ("How big tonight's raid is", (0, 2, 2), "all day, top right"),
+    ("Your best night so far", (0, 2, 2), "setup page and results"),
 ]
 
 QUESTIONS = [
-    "Should wrecking every nest skip the night?",
-    "Longer nights, or busier nights?",
-    "Should a sentry scrap machines, or hold them for your wrench?",
+    "Two bots win every game on Normal. Make Normal harder?",
+    "Wrecked nests grow back by morning. Or should one stay wrecked?",
+    "A Scrap Sentry now scraps machines by itself. Too strong with 4 up?",
 ]
 
 
@@ -261,15 +274,14 @@ def plan():
 
 
 def hero():
-    w, left, right, top, floor = 1882, 168, 1874, 4, 202
+    w, left, right, top, floor = 1882, 168, 1874, 4, 182
     days, total = plan()
 
     def x(t):
         return left + (right - left) * t / total
-    px = 3.3                                                # height of one machine a minute
+    px = 1.5                                                # height of one machine a minute
     o = []
-    new = {1: "5 kinds", 2: "Inkling, Tiger", 3: "Rhino, a boss", 4: "a theme, 3 in 10", 5: "nothing"}
-    aims, step = [], 1.2
+    new = {1: "5 kinds", 2: "Inkling, Tiger", 3: "Rhino, a boss", 4: "a themed night", 5: "the Shredder"}
     for n, (t, dl, nl) in enumerate(days, 1):
         o.append(rect(x(t), top, x(t + dl) - x(t), floor - top, BAND))
         o.append(rect(x(t + dl), top, x(t + dl + nl) - x(t + dl), floor - top, NIGHT))
@@ -285,41 +297,30 @@ def hero():
             r = raid(n) * share / ((b - a) * nl / 60)
             o.append(rect(nx + (x(t + dl + nl) - nx) * a, floor - r * px, (x(t + dl + nl) - nx) * (b - a), r * px, STEEL))
         mid = nx + (x(t + dl + nl) - nx) / 2
-        aims.append((mid, floor - rate(1) * step ** (n - 1) * px))
-        o.append(text(mid, floor + 50, new[n], "tag" if n < 5 else "redt"))
-        o.append(text(mid, floor + 78, n1(rate(n)), "tag" if n == 1 else "redt"))
+        o.append(text(mid, floor + 50, new[n], "tag"))
+        o.append(text(mid, floor + 78, n1(rate(n)), "tag"))
         for i in range(nests(n)):
             o.append(nest(x(t) + 14 + i * 20, floor + 102, 0.85))
-        sweep = SWEEP if n == 1 else OUT_AND_DIG
-        o.append(rect(x(t), floor + 122, x(sweep) - x(0), 11, RED, 5))
-        o.append(text(x(t + sweep) + 8, floor + 132, clock(sweep), "redt", "start"))
+        o.append(text(x(t) + 10, floor + 130, f"{min(2 + (n - 1) // int(const('MM_GUARD_DAYS')), 4)} each", "tag", "start"))
+        o.append(text(mid, floor + 152, f"{NOW['nights'][n - 1]['stolen']:g}", "tag"))
         for tt in (t, t + dl):
             o.append(line(f"M{x(tt):.1f} {floor}v7", INK, 1.6))
             o.append(text(x(tt), floor + 23, clock(tt), "num"))
     o.append(line(f"M{x(total):.1f} {floor}v7", INK, 1.6))
     o.append(text(x(total), floor + 23, clock(total), "num", "end"))
     o.append(line(f"M{left} {floor}H{right}", INK, 1.6))
-    # the aim: each night busier than the last
-    o.append(line("M" + "L".join(f"{a:.1f} {b:.1f}" for a, b in aims), "#fffdf6", 7))
-    o.append(line("M" + "L".join(f"{a:.1f} {b:.1f}" for a, b in aims), AIM, 3.5, "3 7"))
-    for a, b in aims:
-        o.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="6" fill="{AIM}" stroke="#fffdf6" stroke-width="2"/>')
-    ax, ay = aims[-1]
-    o.append(text(x(days[4][0]) + 88, aims[3][1] - 34, "aim: busier", "aimt"))
-    o.append(text(x(days[4][0]) + 88, aims[3][1] - 17, "every night", "aimt"))
     # what the rows are
     o.append(text(0, floor - 74, "Machines coming", "tag", "start"))
     o.append(text(0, floor - 57, "taller = faster", "small", "start"))
-    for yy, a in ((50, "New tonight"), (78, "Machines a minute"), (106, "Nests, if left alone"), (132, "One rat wrecks them")):
+    for yy, a in ((50, "New tonight"), (78, "Machines a minute"), (106, "Nests, if left alone"), (130, "Guards by day"), (152, "Cheese lost for good")):
         o.append(text(0, floor + yy, a, "tag", "start"))
-    o.append(text(right, floor + 132, "= an empty night, and no boss", "redt", "end"))
-    return svg(w, floor + 140, "Five days and nights to scale, with the machines each night sends", "".join(o))
+    return svg(w, floor + 160, "Five days and nights to scale, with the machines each night sends", "".join(o))
 
 
 def tall():
     """The hero as a list, for a phone."""
     days, _ = plan()
-    rows = "".join(f'<li><b class="when">{clock(t + dl)}</b><div><h3>Night {n}</h3><p>{raid(n)} machines in {clock(nl)}, {n1(rate(n))} a minute{". Iron Tom comes" if boss(n) else ""}</p></div></li>' for n, (t, dl, nl) in enumerate(days, 1))
+    rows = "".join(f'<li><b class="when">{clock(t + dl)}</b><div><h3>Night {n}</h3><p>{raid(n)} machines in {clock(nl)}, {n1(rate(n))} a minute{". " + ROSTER[boss(n)]["name"] + " comes" if boss(n) else ""}</p></div></li>' for n, (t, dl, nl) in enumerate(days, 1))
     return f'<ol class="tall">{rows}</ol>'
 
 
@@ -358,7 +359,7 @@ def loop():
     o += [text(V[0], V[1] - 4, "Vault", "phase"), text(V[0], V[1] + 16, f"{const('MM_START_CHEESE'):.0f} cheese. 0 = lost", "small")]
     o.append(text(P["walk"][0], P["walk"][1] + 45, "Wrench, pump, trap", "redt"))
     o.append(text(P["haul"][0], P["haul"][1] + 45, "Bonk: drops it", "redt"))
-    o.append(text(P["nest"][0], P["nest"][1] + 45, "Wreck it: its share stops", "redt"))
+    o.append(text(P["nest"][0], P["nest"][1] + 45, "Guarded. Wreck it: a smaller raid", "redt"))
     o += [text(w - 12, h - 32, f"{const('MM_HITS_HOME'):.0f} knocks in {const('MM_HIT_WINDOW'):.0f} s:", "tag", "end"), text(w - 12, h - 14, f"out for {const('MM_RESPAWN'):.0f} s", "tag", "end")]
     return svg(w, h, "The day lap and the night lap, meeting at the vault", "".join(o))
 
@@ -367,11 +368,11 @@ def machines():
     a, b = expected(1), expected(NIGHTS)
     rows = ""
     for k, does, beat in MACHINES:
-        r, first = ROSTER[k], int(max(ROSTER[k]["day"], 6 if k == "shredder" else 1))
+        r, first = ROSTER[k], int(max(ROSTER[k]["day"], 5 if k == "shredder" else 1))
         cat = CAT[k]
         many = f"{a[k]} to {b[k]}" + (" trios" if k == "clamper" else "")
         if cat == "boss":
-            many = "nights 3, 5" if k == "iron_tom" else '<b class="no">never</b>'
+            many = "night 3" if k == "iron_tom" else "night 5"
         pumps = "19, x4" if cat == "boss" else f"{2 + math.ceil(r['hp'] / 25)}"
         hits = math.ceil(hp(k, first) / const("MM_WRENCH_DAMAGE"))
         stone = "yes" if cat in ("breacher", "boss") else "no"
@@ -383,8 +384,8 @@ def machines():
 
 
 def checks():
-    rows = "".join(f'<tr><th>{a}</th><td class="aimt">{b}</td><td class="{"yes" if ok else "no"}">{c}</td></tr>' for a, b, c, ok in CHECKS)
-    return f'<table class="goals"><colgroup><col style="width:46%"><col style="width:22%"><col style="width:32%"></colgroup><thead><tr><th>Check</th><th>Aim</th><th>Game now</th></tr></thead><tbody>{rows}</tbody></table>'
+    rows = "".join(f'<tr><th>{a}</th><td class="aimt">{b}</td><td class="soft">{w}</td><td class="{"yes" if ok else "no"}">{c}</td></tr>' for a, b, w, c, ok in CHECKS)
+    return f'<table class="goals"><colgroup><col style="width:35%"><col style="width:23%"><col style="width:21%"><col style="width:21%"></colgroup><thead><tr><th>Check</th><th>Aim</th><th>Was</th><th>Now</th></tr></thead><tbody>{rows}</tbody></table>'
 
 
 def field():
@@ -436,7 +437,7 @@ def field():
 def power():
     """Damage a second for what each thing costs."""
     rows = [("Wrench", "free", WRENCH, INK, ""), ("Wrench, 3 upgrades", f"{sum(const('MM_UP_COST')):.0f}", WRENCH3, INK, ""),
-            ("Scrap Sentry", f"{cost('scrap_sentry')}", DPS[0], STEEL, ""), ("  tier 2, twin", f"+{const('MM_UPGRADE')[1]:.0f}", DPS[1], STEEL, ""), ("  tier 3, rotary", f"+{const('MM_UPGRADE')[2]:.0f}", DPS[2], RED, f"only +{DPS[2] - DPS[1]:.0f}")]
+            ("Scrap Sentry", f"{cost('scrap_sentry')}", DPS[0], STEEL, ""), ("  tier 2, twin", f"+{const('MM_UPGRADE')[1]:.0f}", DPS[1], STEEL, ""), ("  tier 3, rotary", f"+{const('MM_UPGRADE')[2]:.0f}", DPS[2], STEEL, "")]
     o = [text(0, 14, "Tool", "tag soft", "start"), text(196, 14, "Scrap", "tag soft", "end"), text(212, 14, "Damage a second", "tag soft", "start")]
     for i, (a, c, d, col, why) in enumerate(rows):
         y = 48 + i * 42
@@ -449,7 +450,7 @@ def power():
     y = 48 + 5 * 42 + 4
     o.append(line(f"M0 {y - 28}H440", LINE, 1.5))
     o.append(text(0, y, "TNT", "tag", "start") + text(196, y, cost("tnt"), "", "end"))
-    o.append(text(212, y, f"{30 * const('TNT_POWER'):.0f} at the centre, once", "redt", "start"))
+    o.append(text(212, y, f"{min(30 * const('TNT_POWER'), const('MM_BLAST_MAX')):.0f} at the centre, once. A boss: 90", "tag", "start"))
     total = sum(v * (3 if k == "clamper" else 1) * hp(k, 1) for k, v in expected(1).items())
     o.append(text(0, y + 34, f"Night 1's machines: about {total / 10:.0f}0 hp in all.", "say", "start"))
     o.append(text(0, y + 54, f"That's {total / WRENCH:.0f} s of wrench, if every hit lands.", "say", "start"))
@@ -485,11 +486,11 @@ thead th{border:0;color:#6b5d50;font-weight:700;font-size:13.5px;padding-top:0;v
 .mach td,.mach tbody th{padding-top:5px;padding-bottom:5px}.mach tbody th{font-family:Fredoka;font-weight:600;font-size:16px;line-height:1.25}
 .c,.told td{text-align:center}.beat{font-weight:700}
 .specialist td,.specialist th{background:#fbf6e8}.boss td,.boss th{background:#fbf6e8}
-.told td,.told tbody th{padding-top:4px;padding-bottom:4px;padding-right:4px}.told .why{text-align:left;color:#6b5d50;font-size:13.5px;padding-left:8px}
+.goals td,.goals tbody th{padding-top:6px;padding-bottom:6px;white-space:nowrap}.told td,.told tbody th{padding-top:4px;padding-bottom:4px;padding-right:4px}.told .why{text-align:left;color:#6b5d50;font-size:13.5px;padding-left:8px}
 .told i,.key i{display:inline-block;width:15px;height:15px;border-radius:50%;border:2.5px solid #241c15;vertical-align:-2px}
 i.s2{background:#241c15}i.s1{background:linear-gradient(90deg,#241c15 50%,#fffdf6 50%) border-box no-repeat}.told i.s0,.key i.s0{border:2.5px dashed #c23b33}
 .key{font-size:13px;color:#6b5d50;margin-top:8px}
-.aimt{color:#7a3fb0;font-weight:700}.yes,.no{font-weight:800}.no{color:#c23b33}
+.aimt{color:#7a3fb0;font-weight:700}.soft{color:#6b5d50}.yes,.no{font-weight:800}.no{color:#c23b33}
 .notes{border:2px dashed #d9ccb4;border-radius:8px;padding:12px 14px}
 .notes ol{margin:6px 0 0;padding-left:20px;font-size:14.5px}.notes li{margin-bottom:38px}
 footer{display:flex;justify-content:space-between;gap:24px;color:#6b5d50;font-size:13px;margin-top:12px;border-top:1.5px solid #d9ccb4;padding-top:8px}
@@ -514,7 +515,7 @@ def page():
 {css}
 </style></head><body><main class="sheet">
 <header><div><h1>How a colony lasts five nights</h1><p>BurrowWars, Mechanical Menagerie: you and a bot, Normal machines, {total / 60:.0f} minutes</p></div>
-<div class="stamp"><b>{VERSION} · {DATE} · {STATUS}</b><br>11 x 17 · for Beani and coding agents<br><span class="aimt">Purple = the aim, a proposal.</span> <span class="no">Red = a problem, or what stops them</span></div></header>
+<div class="stamp"><b>{VERSION} · {DATE} · {STATUS}</b><br>Branch design-fixes · for Beani and coding agents<br><span class="aimt">Purple = the aim.</span> <span class="no">Red = a problem, or what stops them</span></div></header>
 <section><div class="wide">{hero()}</div>{tall()}</section>
 <div class="row r2"><section class="box"><h2>Two laps, one vault</h2>{loop()}</section>
 <section><h2>Ten machines, and what beats each</h2><div class="scroll">{machines()}</div></section>
@@ -523,12 +524,21 @@ def page():
 <section class="box"><h2>What your scrap buys</h2>{power()}</section>
 <section><h2>Can you tell what's happening?</h2>{told()}</section>
 <section class="notes"><h2>Notes and open questions</h2><ol>{"".join(f"<li>{q}</li>" for q in QUESTIONS)}</ol></section></div>
-<footer><span>{VERSION}: first draft</span><span>Read from the code on branch one-page, or worked out from it. A Clamper trio counts as one machine. Hits: on the night it first comes. Walks: straight lines. No match was played.</span></footer>
+<footer><span>{VERSION}: guarded nests, busier nights, both bosses, and you are told what is happening</span><span>Read from the code: tools/one_page_menagerie.py. Bot games: {NOW["games"]} with two bots, a few of the others. A Clamper trio counts as one machine. Hits: on the night it first comes. Walks: straight lines.</span></footer>
 </main></body></html>
 """
 
 
+def main():
+    html = page()
+    if "--check" in sys.argv:
+        if not OUT.exists() or OUT.read_text() != html:
+            raise SystemExit("docs/MENAGERIE_ONE_PAGE.html is out of date: run python3 tools/one_page_menagerie.py")
+        print("Menagerie page: up to date")
+        return
+    OUT.write_text(html)
+    print("wrote docs/MENAGERIE_ONE_PAGE.html", "raids", [raid(n) for n in range(1, 6)], "a minute", [round(rate(n), 1) for n in range(1, 6)])
+
+
 if __name__ == "__main__":
-    OUT.write_text(page())
-    print("raids", [raid(n) for n in range(1, 6)], "rate", [round(rate(n), 2) for n in range(1, 6)], "sweep", round(SWEEP, 1), "later", round(OUT_AND_DIG, 1), "dps", DPS,
-          "wrench", round(WRENCH, 1), round(WRENCH3, 1), "tnt", round(TNT_HIT, 1), BOSS_TNT, "pass", round(PASS, 2), SHOTS, NEED, "thief", round(FAST_THIEF, 2), expected(1), expected(5))
+    main()

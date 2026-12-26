@@ -29,8 +29,8 @@ def summary(games):
             "night": n, "games": len(w), "lost_here": sum(1 for g in games if not g["won"] and g["nights"] == n - 1),
             "secs": st.median(r["secs"] for r in w), "raid": mean(w, "raid"), "came": mean(w, "mm_spawn"),
             "a_minute": round(st.mean(r.get("mm_spawn", 0) / max(1, r["secs"]) * 60 for r in w), 1),
-            "peak": mean(w, "peak"), "scrapped": mean(w, "scrapped"), "stolen": mean(w, "lost"), "grabbed": mean(w, "mm_steal"),
-            "sent_home": mean(w, "mm_down"), "vault": mean(w, "vault"), "sentries": mean(w, "sentries"),
+            "peak": mean(w, "peak"), "scrapped": round(st.mean(r.get("scrapped", r.get("killed", 0)) for r in w), 1), "stolen": mean(w, "lost"), "grabbed": mean(w, "mm_steal"),
+            "sent_home": mean(w, "mm_down"), "vault": mean(w, "vault"), "nests": mean(w, "nests"), "sentries": mean(w, "sentries"),
             "nests_wrecked": mean(d, "mm_nest_down"), "empty": sum(1 for r in w if r["raid"] <= 0),
             "themed": sum(1 for r in w if r.get("theme")), "iron_tom": sum("boss_iron_tom" in r for r in w), "shredder": sum("boss_shredder" in r for r in w),
             "boss_down": sum(any(k.startswith("boss_down") for k in r) for r in w)})
