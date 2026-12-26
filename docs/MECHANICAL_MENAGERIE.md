@@ -548,15 +548,9 @@ Machines are capped at `MM_MAX_ALIVE` (110).
   is no first-person gun model.
 - Models are code-built boxes: placeholders for the artists, like the rest
   of base2's art.
-- Bots defend at night, repair and upgrade the colony's sentries and buy their own tool upgrades, but don't buy sentries.
+- Bots defend at night, wreck nests by day (not Relaxed bots), and buy, place, repair and upgrade sentries.
 
-## Test results (latest run)
-- Unit tests: **1490 checks, 0 failed**. This includes the 7 Menagerie tests.
-- Controller test run: **PASS**. The workshop-category check was updated,
-  because Defense only has items in this mode.
-- Smoke play-through: the same 4 known failures as on `main` (Xvfb mouse
-  timing). Nothing new.
+## Test results (2026-12-26)
+- `tools/check.sh`: all passed, 523 of 523 game tests.
 - Network pair (`mm_net_host` / `mm_net_client`): all checks pass.
-- Soak (4 bots, 3 full days): the colony survives (34 machines scrapped),
-  at 1.4 ms per tick.
-- Screenshots: `docs/menagerie_screens/`.
+- Before and after numbers: `docs/MENAGERIE_GAPS.md`.

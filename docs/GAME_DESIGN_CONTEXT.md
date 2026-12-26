@@ -584,8 +584,8 @@ pads get contested, and whether the Cheese Moon's ramp-only crater is too much o
   clotheslines, buy gear and springs, mine and bank scrap, fall for decoys and chase Wind-up
   Decoys, answer Escort and Defend pings, use the Setup Phase kit.
 - **They never use:** class abilities, siege machines, Mobile TNT, White-Out, paperweights, the
-  Magnet, the chisel or the pantograph; they don't buy sentries (Menagerie colony bots do fight
-  with the wrench and Pump Gun, repair and upgrade sentries, and buy their own tool upgrades).
+  Magnet, the chisel or the pantograph. (Menagerie colony bots fight with the wrench and Pump Gun,
+  wreck nests, buy, repair and upgrade sentries, and buy their own tool upgrades.)
 - **The courtesy rule (important): bots spare their own team's builds.** They never dig, chew with
   a wide dig, or build over anything a teammate player built, the block it stands on, the block a
   teammate's gizmo or clothesline pin is fixed to, the team's machines or the colony's sentries.

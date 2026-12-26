@@ -2554,8 +2554,8 @@ Also:
   `docs/CODE_REVIEW.md`; one file per branch, full gate each time.
 - Bots never use class abilities, siege machines, Mobile TNT, White-Out, paperweights, the
   Magnet, the chisel or the pantograph (they do use springs, Paper Airplanes, jetpacks, their
-  team's printers and clotheslines), and don't buy sentries in the Menagerie (they do repair
-  and upgrade them, and buy their own tool upgrades). `BotPath` does not know paperweights hang
+  team's printers and clotheslines). In the Menagerie they buy, repair and upgrade sentries,
+  wreck nests by day, and buy their own tool upgrades. `BotPath` does not know paperweights hang
   overhead, and the chalk routes only tint floor traps gold, so a paperweight shows no gold.
 - Sentries, including the Stapler Sentry, pick targets by distance; a stapler prefers unpinned
   light machines but will staple heavies for the damage alone.
