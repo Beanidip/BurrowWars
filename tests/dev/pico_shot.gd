@@ -52,7 +52,7 @@ func _ready() -> void:
 	var at := Vector3(x0 + 4.0, gy + 0.6, z0 + 1.0)
 	look(Vector3(x0 + 4.0, gy + 0.2, z0 + 7.0), at)
 	await snap("empty", 120)
-	for it: String in ["decoy", "whiteout", "jam"]:
+	for it: String in ["decoy", "whiteout", "jam", "bonk"]:
 		s.ctl.hold(it)
 		await snap("held_" + it)
 	s.ctl.hold("bonk")

@@ -2,7 +2,7 @@
 
 ## Unreleased - Beani's picoCAD models (`pico-models`, 2026-12-26)
 
-- Beani's own models for the cheese, White-Out (Cola Can), Grape Jam (Green Cola Can) and the Rat
+- Beani's own models for the bonk mallet, the cheese, White-Out (Cola Can), Grape Jam (Green Cola Can) and the Rat
   Knight Shield (its border and sides in your team's colour). Same heights as before; only the look changes. How to change one:
   `docs/DEV_GUIDE.md`, "Beani's picoCAD models".
 - For comparing only: papercraft looks for them, flipped with F8 in a test build (`PicoLooks`).

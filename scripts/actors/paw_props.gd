@@ -3,7 +3,7 @@ class_name PawProps
 ## reads at a glance without the HUD: a cardboard mallet for Bonk, a folded
 ## paper cube in the block's colour, a coiled spring, a sizzling TNT stick, a
 ## mini ladder, a mouse trap, a cheese wedge, a chisel, a brush, and a folded
-## gadget box for everything else. The cheese, White-Out, Grape Jam and the
+## gadget box for everything else. The mallet, cheese, White-Out, Grape Jam and the
 ## Rat Knight Shield are Beani's own picoCAD models (PicoModels). The Pump Gun and Tinker Wrench have their
 ## own two-handed models (ToolModels).
 ##
@@ -297,11 +297,7 @@ static func spark(prop: Node3D) -> Node3D:
 
 
 static func _mallet(r: Node3D) -> void:
-	# a rolled cardboard handle, a kraft box head with a paper-tape band
-	ToolModels.cyl(r, 0.018, 0.2, Vector3(0, 0.1, 0), KRAFT)
-	ToolModels.box(r, Vector3(0.13, 0.075, 0.075), Vector3(0, 0.22, 0), KRAFT_DARK)
-	ToolModels.box(r, Vector3(0.03, 0.08, 0.08), Vector3(0, 0.22, 0), TAPE)
-	ToolModels.box(r, Vector3(0.005, 0.077, 0.077), Vector3(0.066, 0.22, 0), INK)   # (a crisp cut end)
+	PicoModels.held(r, PicoModels.MALLET, 0.2575)
 
 
 static func _cube(r: Node3D, c: Color, gate: bool) -> void:

@@ -2034,7 +2034,7 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   the camera. The cannon, crane and dozer work the same way: `MachineModels`
   (`scripts/world/machine_models.gd`) holds their [min, max, colour] box lists, `ContraptionView._build`
   merges each into one mesh in the world, and `PawProps._boxes` shrinks the same lists into the paw.
-- **Beani's picoCAD models** (`PicoModels`, `scripts/actors/pico_models.gd`): the cheese (Cheese Decoy
+- **Beani's picoCAD models** (`PicoModels`, `scripts/actors/pico_models.gd`): the bonk mallet, the cheese (Cheese Decoy
   in the paw, loose cheese, the stack on a rat's or a machine's back, bank chips), White-Out (`Cola
   Can`), Grape Jam (`Green Cola Can`), both also in flight, and the Rat Knight Shield (`Templar
   Shield`). To change one, export it from picoCAD 2 as GLTF over the files in `assets/models/`

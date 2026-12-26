@@ -10422,7 +10422,7 @@ func test_music_pick_loop_shuffle() -> void:
 func test_pico_models() -> void:
 	## Beani's picoCAD models stand in for four items: each keeps the height of
 	## what it replaced, its own proportions and its own picture, unsmoothed.
-	for e: Array in [["decoy", PicoModels.CHEESE, 0.09, 2.0], ["whiteout", PicoModels.WHITEOUT, 0.12, 0.8], ["jam", PicoModels.JAM, 0.1, 0.72],
+	for e: Array in [["decoy", PicoModels.CHEESE, 0.09, 2.0], ["whiteout", PicoModels.WHITEOUT, 0.12, 0.8], ["jam", PicoModels.JAM, 0.1, 0.72], ["bonk", PicoModels.MALLET, 0.2575, 0.52],
 			["shield", PicoModels.SHIELD, PawProps.SHIELD_TALL, 0.73]]:
 		var prop := PawProps.make(String(e[0]), 1, Color.WHITE)
 		var parts := prop.find_children("*", "MeshInstance3D", true, false)

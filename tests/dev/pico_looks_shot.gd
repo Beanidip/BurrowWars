@@ -1,6 +1,6 @@
 extends Node3D
-## Every papercraft look (PicoLooks) on Beani's four models beside the
-## game's own mallet, same camera and light: OUT/look_1.png and on.
+## Every papercraft look (PicoLooks) on Beani's models beside the
+## game's own TNT stick, same camera and light: OUT/look_1.png and on.
 
 func _ready() -> void:
 	var env := WorldEnvironment.new()
@@ -19,7 +19,7 @@ func _ready() -> void:
 	add_child(sun)
 	PaperKit.set_look(Graphics.look())
 	var x := -2.2
-	for it: Array in [["decoy", 8.0, 0.35, 1.25], ["whiteout", 8.4, 0.35, 0.95], ["jam", 9.4, 0.35, 0.95], ["shield", 6.0, 0.4, 1.0], ["bonk", 4.0, 0.5, 0.75]]:
+	for it: Array in [["decoy", 8.0, 0.35, 1.25], ["whiteout", 8.4, 0.35, 0.95], ["jam", 9.4, 0.35, 0.95], ["shield", 6.0, 0.4, 1.0], ["bonk", 4.0, 0.5, 0.75], ["dynamite", 4.0, 0.3, 0.0]]:
 		var p := PawProps.make(String(it[0]), 0, Color.WHITE)
 		p.scale = Vector3.ONE * float(it[1])
 		p.position = Vector3(x, -0.5, 0)
@@ -27,8 +27,8 @@ func _ready() -> void:
 		add_child(p)
 		x += float(it[3]) + 0.05
 	var cam := Camera3D.new()
-	cam.position = Vector3(-0.17, -0.06, 4.6)
-	cam.fov = 23.0
+	cam.position = Vector3(0.12, -0.06, 4.6)
+	cam.fov = 24.0
 	add_child(cam)
 	var picker := LookPicker.new()
 	add_child(picker)
