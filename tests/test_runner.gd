@@ -33,7 +33,7 @@ const FAST: Array[String] = [
 	"map_in_parts", "saved_loadouts", "safe_saves_and_exit",
 	# balance tables and rules
 	"workshop_categories", "workshop_rules", "class_permissions", "class_switch_queued", "class_kits_distinct", "class_abilities", "ability_cooldowns", "wrecking_ball_table",
-	"menagerie_raid_curve", "menagerie_news_numbers", "menagerie_news_vault_and_sentries", "menagerie_news_hud", "menagerie_best_night", "menagerie_new_roster", "menagerie_tool_upgrades",
+	"menagerie_raid_curve", "menagerie_bosses_and_themes", "menagerie_tools_worth_it", "menagerie_news_numbers", "menagerie_news_vault_and_sentries", "menagerie_news_hud", "menagerie_best_night", "menagerie_new_roster", "menagerie_tool_upgrades",
 	# shared utilities: pockets, props, input, audio, theme
 	"smart_pockets", "favorite_stars", "paw_props", "review_fixes", "jetpack_gear", "grapple_gloves", "gamepad_input",
 	"remap_all", "sound_levels", "audio_buses", "music_pick_loop_shuffle", "paper_office_theme", "highlight_colours", "spectator_cam", "spectate_first_person",
@@ -112,7 +112,7 @@ func _ready() -> void:
 		"chisel_persists", "pantograph", "dynamite_physics", "dynamite_traps", "dynamite_blast",
 		"new_traps_vs_rats", "cannon", "crane_and_dozer", "machine_transport", "machine_rules",
 		"bots_complete_a_match", "arenas_fair_and_connected", "arenas_menagerie_both_bases", "arenas_carriers_get_home", "arenas_riches_and_caves", "arenas_rat_secrets", "microvoxel_prop_library", "arena_microvoxel_props", "arena_cave_networks", "arena_moon_pads", "crystal_glow_tracks_crystals",
-		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_news_numbers", "menagerie_news_vault_and_sentries", "menagerie_news_hud", "menagerie_best_night", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
+		"review_fixes_menagerie", "review_fixes_world", "review_fixes_workshop", "menagerie_traps_hit_machines", "menagerie_night_budget", "menagerie_raid_curve", "menagerie_nest_guards", "menagerie_bosses_and_themes", "menagerie_tools_worth_it", "menagerie_bots_help_out", "menagerie_news_numbers", "menagerie_news_vault_and_sentries", "menagerie_news_hud", "menagerie_best_night", "menagerie_new_roster", "menagerie_vault_empty_hunt", "menagerie_spread_and_flanks",
 		"highlight_awards", "highlight_pivotal", "replay_save_load", "replay_recorder_hooks", "replay_cheese_trails", "replay_determinism", "replay_screens", "papercraft_air_and_flowers",
 		"belt_feeds_catapult", "launch_kick_on_replica", "ability_cues", "gizmo_exit_coast", "building_ease",
 		"bots_wait_for_players",
@@ -9935,7 +9935,7 @@ func test_chisel_during_remesh() -> void:
 # ------------------------------------------------------------------ Mechanical Menagerie
 
 func mm_match(extra: Dictionary = {}) -> Match:
-	var s := {"mode": "menagerie", "mm_day_len": 6.0, "mm_night_len": 8.0, "mm_days": 3}
+	var s := {"mode": "menagerie", "mm_day_len": 6.0, "mm_night_len": 8.0, "mm_days": 3, "mm_guards": false}   # (nest guards: only the tests about them)
 	s.merge(extra, true)
 	return new_match(s)
 
@@ -10859,7 +10859,6 @@ func test_menagerie_rules_v2() -> void:
 		if it["id"] == "scrap_sentry":
 			price = int(it["cost"])
 	check(price == 50 and Config.MM_UPGRADE[1] == 75 and Config.MM_UPGRADE[2] == 150, "sentries: 50, then 75 and 150 to upgrade")
-	check(is_equal_approx(float(MenagerieSystem.SCRAP_TIERS[0]["rate"]), 0.55), "and fire at half the old rate")
 	# a rat standing on the vault doesn't stop a theft
 	for a in mm.autos.duplicate():
 		mm._remove(a, false)
@@ -13170,10 +13169,11 @@ func test_menagerie_raid_curve() -> void:
 	## The raid grows night by night, but the nest that turns up every dawn
 	## adds a little to it rather than a whole share of its own: night 4
 	## (seven nests, one rat) is about 36 machines, not about 140.
-	var m := mm_match()
+	var m := mm_match({"mm_night_len": Config.MM_NIGHT})
 	var mm := m.menagerie
 	m.spawn_rat(0, "digger", false)
 	var totals: Array[int] = []
+	mm.days_goal = 0
 	for night in range(1, 6):
 		mm.day = night
 		var nests := Config.MM_SPAWNERS + night - 1
@@ -13183,14 +13183,132 @@ func test_menagerie_raid_curve() -> void:
 		check(sum == mm.raid_total(nests), "night %d: the nests' shares add up to the raid" % night)
 		totals.append(sum)
 	check(totals[0] >= 24 and totals[0] <= 28, "night 1, %d nests: about 26 machines (%d)" % [Config.MM_SPAWNERS, totals[0]])
-	check(totals[3] >= 32 and totals[3] <= 40, "night 4, %d nests: about 36, not 144 (%d)" % [Config.MM_SPAWNERS + 3, totals[3]])
+	check(totals[3] >= 52 and totals[3] <= 60, "night 4, %d nests: about 56, not 200 (%d)" % [Config.MM_SPAWNERS + 3, totals[3]])
 	var rising := true
 	for i in range(1, totals.size()):
 		rising = rising and totals[i] > totals[i - 1]
 	check(rising, "still more every night %s" % [totals])
+	for n in range(1, 5):
+		mm.days_goal = 5
+		mm.day = n
+		var a := mm.raid_total(Config.MM_SPAWNERS + n - 1) / mm.night_length(n)   # (machines a second)
+		mm.day = n + 1
+		check(mm.raid_total(Config.MM_SPAWNERS + n) / mm.night_length(n + 1) > a, "night %d is busier, not only longer" % (n + 1))
+	check(mm.raid_total(8) > totals[4] * 1.2, "the last night is the biggest (%d)" % mm.raid_total(8))
+	mm.days_goal = 3
 	mm.day = 2
 	check(mm.raid_total(2) < mm.raid_total(3), "wrecking a nest still shrinks the raid (%d vs %d)" % [mm.raid_total(2), mm.raid_total(3)])
 	end(m)
+
+
+func test_menagerie_nest_guards() -> void:
+	## By day machines guard the nests: they stay there, go for a rat that comes
+	## near, and more climb out while one is being dug up. At dusk they join the raid.
+	var m := mm_match({"mm_guards": true, "mm_day_len": 200.0, "mm_night_len": 100.0, "mm_days": 5})
+	var mm := m.menagerie
+	for c: Vector3i in mm.nests:
+		check(mm._guards_of(c) == Config.MM_GUARDS, "%d guards at each nest" % Config.MM_GUARDS)
+	run(m, 20.0)
+	var near := mm.autos.all(func(a: Automaton) -> bool: return a.position.distance_to(Vector3(a.nest)) < Config.MM_GUARD_LEASH)
+	check(near and m.scores[0] == Config.MM_START_CHEESE, "nobody about: they stay by their nests, and steal nothing")
+	var nest: Vector3i = mm.nests.keys()[0]
+	var r := m.spawn_rat(0, "digger", false)
+	r.position = Vector3(nest) + Vector3(0.5, 1.0, 0.5)
+	run(m, 5.0)
+	check(int(r.stats.get("bonked", 0)) > 0 or r.mm_hits > 0, "a rat at the nest gets knocked about")
+	for a: Automaton in mm.autos.duplicate():
+		mm._remove(a, false)
+	mm._bury()
+	m.damage_block(r, nest, 1)
+	check(mm._guards_of(nest) == 1, "hit it, and a guard climbs out")
+	m.damage_block(r, nest, 1)
+	check(mm._guards_of(nest) == 1, "...not one a hit")
+	r.position = Vector3(60, 60, 60)
+	mm.phase_t = 0.01
+	m.step(DT)
+	var total := mm.raid_total(mm.nests.size())
+	check(mm.night and not mm.autos.any(func(a: Automaton) -> bool: return a.guard), "dusk: the guards join the raid")
+	check(mm.wave_left == total - 1, "...as part of it, not on top (%d of %d still to come)" % [mm.wave_left, total])
+	# all of them wrecked: a quiet night, and the nests are back in the morning
+	for c: Vector3i in mm.nests.keys():
+		m.world.set_block(c, Blocks.AIR)
+	mm._dawn()
+	check(mm.nests.size() == Config.MM_SPAWNERS, "by morning there are %d nests again (%d)" % [Config.MM_SPAWNERS, mm.nests.size()])
+	end(m)
+
+
+func test_menagerie_bosses_and_themes() -> void:
+	## Five nights hold both bosses and one themed night. A boss needs no nest.
+	var m := mm_match({"mm_days": 5, "mm_night_len": 60.0})
+	var mm := m.menagerie
+	m.spawn_rat(0, "digger", false)
+	var bosses: Array[String] = []
+	for n in range(1, 6):
+		mm.day = n
+		mm._dusk()
+		if mm.boss_tonight:
+			bosses.append("%d %s" % [n, mm.boss_kind()])
+		check((mm.theme != "") == (n == 4), "night %d: %s" % [n, "a themed night" if n == 4 else "no theme"])
+		mm.night = false
+	check(bosses == ["3 iron_tom", "5 shredder"], "Iron Tom on night 3, the Shredder on the last (%s)" % [bosses])
+	mm.days_goal = 0
+	bosses.clear()
+	for n in range(1, 13):
+		mm.day = n
+		if mm.boss_night(n):
+			bosses.append("%d %s" % [n, mm.boss_kind()])
+	check(bosses == ["3 iron_tom", "6 shredder", "9 iron_tom", "12 shredder"], "endless: they take turns (%s)" % [bosses])
+	mm.days_goal = 5
+	mm.day = 3
+	for c: Vector3i in mm.nests.keys():
+		m.world.set_block(c, Blocks.AIR)
+	mm._dusk()
+	m.step(DT)
+	check(mm.autos.size() == 1 and mm.autos[0].kind == "iron_tom", "every nest wrecked on a boss night: only the boss comes")
+	end(m)
+
+
+func test_menagerie_tools_worth_it() -> void:
+	## A Scrap Sentry scraps a lone Hound, every tier is worth its price, and
+	## TNT no longer does a boss in three.
+	var m := mm_match({"mm_day_len": 900.0})
+	var mm := m.menagerie
+	var was := 0.0
+	for t: Dictionary in MenagerieSystem.SCRAP_TIERS:
+		var dps := float(t["dmg"]) * float(t["rate"]) * (2.0 if int(t["barrels"]) == 2 else 1.0)
+		check(dps >= was * 1.7, "tier: %.1f damage a second, from %.1f" % [dps, was])
+		was = dps
+	mm.day = 5
+	var hound := mm.spawn("hound", mm.nests.keys()[0])
+	check(ceili(hound.max_hp / float(MenagerieSystem.SCRAP_TIERS[0]["dmg"])) <= 3, "three shots scrap a Hound, even on night 5 (%.1f hp)" % hound.max_hp)
+	mm.day = 3
+	var tom := mm.spawn("iron_tom", mm.nests.keys()[0])
+	var n := 0
+	while tom.hp > 0.0 and n < 40:
+		mm.on_blast(tom.center(), Config.TNT_RADIUS, Config.TNT_POWER)
+		n += 1
+	check(n >= 10 and n <= 12, "about 11 TNT for Iron Tom, not 3 (%d)" % n)
+	var rhino := mm.spawn("staplejaw", mm.nests.keys()[0])
+	mm.on_blast(rhino.center(), Config.TNT_RADIUS, Config.TNT_POWER)
+	check(rhino.hp <= 0.0, "one still scraps a Staplejaw Tiger")
+	end(m)
+
+
+func test_menagerie_bots_help_out() -> void:
+	## Colony bots put up a sentry and wreck a nest. (Relaxed ones leave both to you.)
+	for rest: float in [3.0, Config.BOT_RELAXED_REST]:
+		var m := mm_match({"mm_day_len": 180.0, "mm_night_len": 120.0, "bot_rest": rest, "seed": 3})
+		var r := m.spawn_rat(0, "digger", true)
+		m.spawn_rat(0, "scout", true)
+		r.scrap = 80
+		run(m, 150.0)
+		var mm := m.menagerie
+		if rest < Config.BOT_RELAXED_REST:
+			check(mm.sentries.size() == 1, "one sentry on day 1 (%d)" % mm.sentries.size())
+			check(mm.nests.size() < Config.MM_SPAWNERS, "a nest wrecked (%d left)" % mm.nests.size())
+		else:
+			check(mm.sentries.is_empty() and mm.nests.size() == Config.MM_SPAWNERS, "relaxed bots: neither")
+		end(m)
 
 
 func test_menagerie_news_numbers() -> void:
