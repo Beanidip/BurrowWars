@@ -8,6 +8,7 @@ class_name PicoModels
 const CHEESE := "Cheese Wedge"
 const SHIELD := "Templar Shield"
 const MALLET := "Mallet"
+const CONVEYOR := "Conveyor"   # (a trial, only in tests/dev/pico_belt_shot: the belts in the game are still ChunkMesher._conveyor_belt)
 ## Which can is which: to swap the two, swap these two names.
 const WHITEOUT := "Cola Can"
 const JAM := "Green Cola Can"
@@ -19,12 +20,13 @@ static var _turns := {
 	WHITEOUT: Basis(Vector3.UP, -PI * 0.5),                       # the start of the label in front
 	JAM: Basis(Vector3.UP, -PI * 0.5 - 0.45),
 	MALLET: Basis(Vector3.UP, PI * 0.5),                          # (its head runs left to right, like the old one)
+	CONVEYOR: Basis.IDENTITY,                                     # (lying flat; its arrows run along -X)
 	SHIELD: Basis(Vector3.DOWN, Vector3.BACK, Vector3.LEFT),      # (made lying flat, its point along +X)
 }
 static var _meshes: Dictionary = {}   # "model|height" -> ArrayMesh
 static var _mats: Dictionary = {}     # "model|lit|team ink" -> ShaderMaterial
 ## How tall each is in the paw, in tenths of a block: the looks draw their grain and edges to this size.
-const UNIT := {CHEESE: 0.9, WHITEOUT: 1.2, JAM: 1.0, SHIELD: 1.78, MALLET: 2.575}
+const UNIT := {CHEESE: 0.9, WHITEOUT: 1.2, JAM: 1.0, SHIELD: 1.78, MALLET: 2.575, CONVEYOR: 0.65}
 
 
 static func mesh(model: String, height: float) -> ArrayMesh:
