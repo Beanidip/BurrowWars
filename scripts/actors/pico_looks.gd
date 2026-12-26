@@ -20,6 +20,7 @@ const LIST := [
 	{"name": "Poster paint", "shader": "pico_paint"},
 	{"name": "Whole screen: printed on paper", "shader": "pico_plain", "screen": "screen_paper"},
 	{"name": "Whole screen: pen lines", "shader": "pico_plain", "screen": "screen_pen"},
+	{"name": "Whole screen: tabletop miniature", "shader": "pico_plain", "screen": "tilt_shift"},
 ]
 
 static var current := 0
