@@ -49,6 +49,7 @@ const LIST := [
 	{"name": "Parcel and string", "shader": "pico_string"},
 	{"name": "Blueprint", "shader": "pico_blueprint"},
 	{"name": "Lino print", "shader": "pico_lino"},
+	{"name": "Scratch art", "shader": "pico_scratch"},
 ]
 
 static var current := 0
