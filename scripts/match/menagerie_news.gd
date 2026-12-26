@@ -63,7 +63,10 @@ func _per_turn() -> float:
 
 func _work_out_turn() -> float:
 	var mm := m.menagerie
-	var mix := mm.category_mix(mm.day)
+	var mix := Vector3.ZERO
+	for w: Array in MenagerieSystem.WAVES:
+		var part := mm.wave_mix(mm.day, String(w[0]))
+		mix += part / (part.x + part.y + part.z) * float(w[3])
 	var share := {"follower": mix.x, "specialist": mix.y, "breacher": mix.z}
 	var n := 0.0
 	for cat: String in share:

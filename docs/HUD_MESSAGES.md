@@ -149,7 +149,7 @@ The big centre countdown shows only the last 3 seconds (`3, 2, 1`).
 | NIGHT N: (THEME!) about N machines are coming! / about N machines and IRON TOM! |
 | NIGHT N: no nests, no machines. Sleep well! |
 | MIDNIGHT SIEGE! About N more. Guard your walls! / FINAL RUSH! About N more. Hold on until sunrise! (not when nobody is left to come) |
-| DAY N: you made it! A new nest is out there. |
+| DAY N: you made it! N nests are out there. |
 | VAULT LOW! Only N cheese left. (3 or fewer, once per fall, with a sound) |
 | Nothing left to steal: the machines want YOU! (the first night's protected last cheese) |
 | A <machine> stole a cheese! Stop it! / took loose cheese! Stop it! / got away with N cheese! It's gone. |

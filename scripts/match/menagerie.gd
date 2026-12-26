@@ -361,6 +361,8 @@ var _heat_any := false
 var _deaths: Array = []              # [position, seconds left in the window] of each recent machine death
 const HEAT_CELL := 4
 var ready_votes: Dictionary = {}     # rat id -> true: voted to start the night early (F)
+var _last_theme := ""
+var _call_cd: Dictionary = {}        # nest cell -> match time it may send out another guard
 var boss_tonight := false
 var killed := 0
 var _nav_turn := false
@@ -446,6 +448,7 @@ func begin() -> void:
 	_begin_fields()
 	for i in maxi(0, Config.MM_SPAWNERS - nests.size()):   # (an imported map's own nests count)
 		_new_nest()
+	_post_guards()
 
 
 func _begin_fields() -> void:
@@ -557,7 +560,7 @@ func step(dt: float) -> void:
 	_nav_turn = not _nav_turn
 	var want_nest := in_transit() > 0 or (night and not nest_nav.ready)
 	if not (want_nest and nest_nav.building and nav.building and _nav_turn):
-		nav.step(dt, night or not autos.is_empty() or phase_t < 20.0 or not nav.ready)
+		nav.step(dt, night or _raiders() or phase_t < 20.0 or not nav.ready)
 	if want_nest and not (nav.building and nest_nav.building and not _nav_turn):
 		if not nest_nav.building:
 			_nest_goals()   # (goals only change between builds)
@@ -600,6 +603,14 @@ func step(dt: float) -> void:
 	perf[0] += Time.get_ticks_usec() - t0
 
 
+func _raiders() -> bool:
+	## Any machine out that walks the routes (a nest's guards don't).
+	for a in autos:
+		if not a.guard:
+			return true
+	return false
+
+
 func _count_packs() -> void:
 	## Hounds hunt in packs: each pack-mate within 6 blocks makes them faster.
 	## Counted for every Hound together a few times a second, not per Hound
@@ -617,6 +628,21 @@ func _count_packs() -> void:
 				hounds[j].pack += 1
 
 
+func boss_night(n: int) -> bool:
+	## Every third night, and the last one.
+	return n >= 3 and (n % 3 == 0 or n == days_goal)
+
+
+func _pick_theme() -> String:
+	## Night 4, 7, 10... is a themed one, the others from night 3 now and then; never a
+	## boss night, and never the same theme twice running.
+	if day < 3 or boss_night(day) or (day % 3 != 1 and _rng.randf() >= 0.3):
+		return ""
+	var pool: Array = THEMES.keys().filter(func(t: String) -> bool: return t != _last_theme)
+	_last_theme = String(pool[_rng.randi() % pool.size()])
+	return _last_theme
+
+
 func _dusk() -> void:
 	night = true
 	phase_t = night_length(day)
@@ -630,17 +656,20 @@ func _dusk() -> void:
 		# every nest wrecked: a peaceful night (new ones turn up in the morning)
 		boss_tonight = false
 		theme = ""
-		m.toast.emit("NIGHT %d: no nests, no machines. Sleep well!" % day, -1)
+		if boss_night(day):   # (a boss needs no nest)
+			boss_tonight = true
+			m.toast.emit("NIGHT %d: no nests, but here comes %s!" % [day, String(ROSTER[boss_kind()]["name"]).to_upper()], -1)
+		else:
+			m.toast.emit("NIGHT %d: no nests, no machines. Sleep well!" % day, -1)
 		return
-	boss_tonight = day % 3 == 0 or (days_goal > 0 and day == days_goal and day >= 3)
-	theme = ""
-	if day >= 3 and not boss_tonight and _rng.randf() < 0.3:
-		theme = String(THEMES.keys()[_rng.randi() % THEMES.size()])
+	boss_tonight = boss_night(day)
+	theme = _pick_theme()
 	# each nest sends its own share, in three waves through the night
 	var ni := 0
 	for c: Vector3i in nests:
 		var share := nest_share(nests.size(), ni)
 		ni += 1
+		share = maxi(0, share - _guards_of(c))   # (its guards are the first of its share)
 		var times: Array = []
 		for i in share:
 			var roll := _rng.randf()
@@ -653,6 +682,8 @@ func _dusk() -> void:
 		times.sort()
 		queue[c] = times
 		wave_left += share
+	for a in autos:
+		a.guard = false   # (off to the vault with the rest)
 	news.dusk()
 
 
@@ -865,10 +896,11 @@ func _spring_decoy(a: Automaton, lure: Array) -> void:
 
 
 func raid_size() -> float:
-	## Machines a night would send from 3 nests: more every night, and more
-	## for a bigger colony and on harder settings.
+	## Machines a night sends from MM_SPAWNERS nests: more every night, more for a
+	## bigger colony and on harder settings, and most of all on the last night.
 	var crowd := 1.0 + Config.MM_PLAYER_SCALE * (maxi(1, m.rats.size()) - 1)
-	return (Config.MM_WAVE_BASE + Config.MM_WAVE_PER_DAY * (day - 1)) * difficulty * crowd
+	var last := Config.MM_LAST_NIGHT if days_goal > 1 and day == days_goal else 1.0
+	return (Config.MM_WAVE_BASE + Config.MM_WAVE_PER_DAY * (day - 1)) * difficulty * crowd * last
 
 
 func raid_total(count: int) -> int:
@@ -949,10 +981,14 @@ func _dawn() -> void:
 	queue.clear()
 	wave_left = 0
 	raid_phase = ""
+	# one new nest, and never fewer than the first morning had (wrecking one is for tonight)
 	var more := nests.size() < Config.MM_SPAWNERS_MAX
 	if more:
 		_new_nest()
-	m.toast.emit("DAY %d: you made it!%s" % [day, " A new nest is out there." if more else ""], -1)
+	for i in Config.MM_SPAWNERS - nests.size():
+		_new_nest()
+	_post_guards()
+	m.toast.emit("DAY %d: you made it! %d nests are out there." % [day, nests.size()], -1)
 
 
 func _check_end() -> void:
@@ -1004,11 +1040,10 @@ func _new_nest() -> void:
 	## arenas) have their nest slots in caves; otherwise open ground well away
 	## from the colony. (Each slot is checked again now: the floor under it may
 	## have been dug out since the map was made, or the way in blocked.)
-	var free: Array[Vector3i] = []
-	for c in cave_slots:
-		if not nests.has(c) and not wrecked.has(c) and m.world.get_cell(c) == Blocks.AIR \
-				and Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] == 1 and Arenas.passable(m.world.get_cell(c + Vector3i.UP)):
-			free.append(c)
+	var free := _free_slots()
+	if free.is_empty() and not wrecked.is_empty():
+		wrecked.clear()   # (every cave used up: back into the wrecked ones)
+		free = _free_slots()
 	if free.is_empty():
 		var home := MapGenerator.base_center(0)
 		for attempt in 160:
@@ -1036,6 +1071,15 @@ func _new_nest() -> void:
 	if best != null:
 		m.world.set_block(best as Vector3i, Blocks.SPAWNER)
 		nests[best] = 0.0
+
+
+func _free_slots() -> Array[Vector3i]:
+	var free: Array[Vector3i] = []
+	for c in cave_slots:
+		if not nests.has(c) and not wrecked.has(c) and m.world.get_cell(c) == Blocks.AIR \
+				and Blocks.SOLID[m.world.get_cell(c + Vector3i.DOWN)] == 1 and Arenas.passable(m.world.get_cell(c + Vector3i.UP)):
+			free.append(c)
+	return free
 
 
 func _nest_gap(c: Vector3i) -> float:
@@ -1107,7 +1151,7 @@ func _step_approach(dt: float, want_nest: bool) -> void:
 		if f != cur and not f.building:
 			f.step(dt, false)   # (just counts down its rest)
 	if not (nav.building or (want_nest and nest_nav.building)):
-		cur.step(dt, night or not autos.is_empty() or phase_t < 20.0)
+		cur.step(dt, night or _raiders() or phase_t < 20.0)
 	if not cur.building:
 		_gate_turn += 1
 
@@ -1215,11 +1259,15 @@ func clear_machines() -> int:
 
 
 func _step_nests(_dt: float) -> void:
-	if not night or nests.is_empty():
+	if not night:
 		return
 	if boss_tonight:
 		boss_tonight = false
-		spawn(boss_kind(), nests.keys()[_rng.randi() % nests.size()], true)
+		var from: Array = nests.keys() if not nests.is_empty() else wrecked.keys()   # (no nest left: out of a wrecked one)
+		if not from.is_empty():
+			spawn(boss_kind(), from[_rng.randi() % from.size()], true)
+	if nests.is_empty():
+		return
 	var elapsed := night_len_now - phase_t
 	var wave := "opening"
 	for w: Array in WAVES:
@@ -1248,7 +1296,8 @@ func _step_nests(_dt: float) -> void:
 
 func boss_kind() -> String:
 	## Tonight's boss: Iron Tom and the Shredder take turns (Iron Tom first).
-	return "iron_tom" if (day / 3) % 2 == 1 or day < 3 else "shredder"
+	var nth := day / 3 + (1 if day == days_goal and day % 3 != 0 else 0)   # (the last night's is one more)
+	return "iron_tom" if nth % 2 == 1 or day < 3 else "shredder"
 
 
 func category_mix(n: int) -> Vector3:
@@ -1265,6 +1314,18 @@ func category_mix(n: int) -> Vector3:
 	return Vector3(lerpf(lo[1], hi[1], t), lerpf(lo[2], hi[2], t), lerpf(lo[3], hi[3], t))
 
 
+func wave_mix(n: int, wave: String) -> Vector3:
+	## category_mix in one wave of the night: the opening leans on followers, the
+	## midnight siege on specialists and breachers. (Shares: they need not add up to 1.)
+	var mix := category_mix(n)
+	if wave == "opening" or wave == "":
+		mix.x += 0.15
+	elif wave == "siege":
+		mix.y *= 1.4
+		mix.z *= 1.6
+	return mix
+
+
 func pick_kind() -> String:
 	## A machine for tonight's raid: its category by the night's mix (the
 	## opening wave leans on followers, the midnight siege on specialists and
@@ -1272,12 +1333,7 @@ func pick_kind() -> String:
 	if theme != "" and _rng.randf() < 0.5:
 		var pool: Array = THEMES[theme][1]
 		return String(pool[_rng.randi() % pool.size()])
-	var mix := category_mix(day)
-	if raid_phase == "opening" or raid_phase == "":
-		mix.x += 0.15
-	elif raid_phase == "siege":
-		mix.y *= 1.4
-		mix.z *= 1.6
+	var mix := wave_mix(day, raid_phase)
 	var roll := _rng.randf() * (mix.x + mix.y + mix.z)
 	var cat := "follower" if roll < mix.x else ("specialist" if roll < mix.x + mix.y else "breacher")
 	var pick := _pick_in(cat)
@@ -1347,6 +1403,9 @@ func _think(a: Automaton, dt: float) -> void:
 		return   # (dazed: a mouse trap, a shake-off; or winding down at sunrise)
 	if a.mites_on >= 0:
 		return   # (clinging to a rat: moves with it)
+	if a.guard:
+		_guard(a, dt)
+		return
 	var role := String(a.def["role"])
 	var goal: Variant = null      # where it is heading
 	var target: Rat = null
@@ -1471,6 +1530,100 @@ func _think(a: Automaton, dt: float) -> void:
 			return
 		goal = target.position
 	_steer(a, goal, dt)
+
+
+# ---------------------------------------------------------------- the nests' guards (by day)
+
+func guard_count() -> int:
+	## Guards at each nest today.
+	return mini(Config.MM_GUARDS + (day - 1) / Config.MM_GUARD_DAYS + (1 if m.rats.size() >= 4 else 0), Config.MM_GUARDS_MAX)
+
+
+func _guards_of(c: Vector3i) -> int:
+	var n := 0
+	for a in autos:
+		if a.guard and a.nest == c and a.hp > 0.0:
+			n += 1
+	return n
+
+
+func _post_guards() -> void:
+	## Every morning: machines round each nest, so wrecking one is a fight.
+	if not bool(m.settings.get("mm_guards", true)):
+		return   # (tests)
+	for c: Vector3i in nests:
+		for i in guard_count() - _guards_of(c):
+			_post_guard(c, i)
+
+
+func _post_guard(c: Vector3i, i: int) -> void:
+	var kind := "pouncer" if i % 2 == 1 else "hound"
+	if i == 2 and day >= int(ROSTER["rhino"]["day"]):
+		kind = "rhino"
+	var a := spawn(kind, c)
+	if a != null:
+		a.guard = true
+
+
+func _guard(a: Automaton, dt: float) -> void:
+	## Stays by its nest and goes for any rat that comes near. No stealing.
+	var home := Vector3(a.nest) + Vector3(0.5, 1.0, 0.5)
+	var off := a.position.distance_to(home)
+	if off > Config.MM_GUARD_LEASH + 6.0:   # (blown or thrown a long way off: it walks out of its nest again)
+		a.position = home + Vector3(0, 0.05, 0)
+		a.unstick()
+		return
+	var foe: Rat = null
+	var bd := Config.MM_GUARD_SIGHT
+	for r in m.rats:
+		var d := r.position.distance_to(a.position)
+		var hit_me := r.id == a.provoked_by and m.time - a.provoked_t < Config.MM_RETALIATE
+		if _targetable(r) and r.position.distance_to(home) < Config.MM_GUARD_LEASH and (d < bd or (hit_me and foe == null)):
+			bd = minf(d, bd)
+			foe = r
+	a.target_rat = foe.id if foe != null else -1
+	_abilities(a, foe, dt)
+	if a.hp <= 0.0 or not autos.has(a):
+		return
+	if foe == null:
+		# a slow turn round the nest, stopping now and then
+		var ang := float(a.uid) * 2.4 + floorf(m.time / 4.0 + float(a.uid) * 0.37) * 1.3
+		var post := home + Vector3(cos(ang), 0, sin(ang)) * 3.0
+		var flat := Vector2(post.x - a.position.x, post.z - a.position.z).length()
+		if flat > 0.8 and a.stuck_t < 1.0:
+			_steer(a, post, dt)
+			a.wish = Vector3.ZERO if _bad_step(a, 1) else a.wish * 0.5
+		return
+	var dist := a.position.distance_to(foe.position)
+	if dist <= float(a.def["reach"]) and a.attack_cd <= 0.0:
+		_attack_rat(a, foe)
+	if dist <= a.body_r + Rat.RADIUS + 0.45:
+		var to := foe.position - a.position
+		a.yaw = atan2(-to.x, -to.z)
+		return
+	_steer(a, foe.position, dt)
+	if _bad_step(a, 2):
+		a.wish = Vector3.ZERO
+
+
+func _bad_step(a: Automaton, drop: int) -> bool:
+	## A guard knows its cave: no walking into the lava pool, or off a ledge more
+	## than `drop` blocks down.
+	if a.wish == Vector3.ZERO:
+		return false
+	for reach: float in [0.6, 1.4]:
+		var c := Vector3i((a.position + a.wish.normalized() * reach + Vector3(0, 0.2, 0)).floor())
+		var floored := false
+		for dy in drop + 2:
+			var id := m.world.get_cell(c + Vector3i(0, -dy, 0))
+			if id == Blocks.LAVA:
+				return true
+			if MenagerieSystem.solid_to_autos(id):
+				floored = true
+				break
+		if not floored:
+			return true
+	return false
 
 
 func _nest_goals() -> void:
@@ -1602,7 +1755,7 @@ func _steer(a: Automaton, goal: Variant, dt: float) -> void:
 	# breachers tear in quickly; everyone else keeps to the routes, and only
 	# gnaws soft dirt after a long while stuck
 	var chew_after := 0.25 if digger else (0.5 if breacher(a) else 2.5)
-	if a.stuck_t > chew_after and a.attack_cd <= 0.0 and a.kind != "staplejaw":
+	if a.stuck_t > chew_after and a.attack_cd <= 0.0 and a.kind != "staplejaw" and not a.guard:   # (guards leave their cave whole)
 		if not _chew(a, dir, climb):
 			a.attack_cd = 0.15 if digger else 0.4   # (clawing a sentry has its own, longer wait)
 
@@ -2056,8 +2209,14 @@ func _send_home(r: Rat, from: Vector3) -> void:
 
 func nest_hit(r: Rat, cell: Vector3i) -> void:
 	## A rat is hitting a nest: the machines near it come to defend it.
-	if live() and not m.replica:
-		nest_threat[r.id] = [cell, m.time]
+	if not live() or m.replica:
+		return
+	nest_threat[r.id] = [cell, m.time]
+	if on and not night and bool(m.settings.get("mm_guards", true)) and m.time >= float(_call_cd.get(cell, 0.0)):
+		# by day it calls for help: another guard climbs out every few seconds
+		_call_cd[cell] = m.time + Config.MM_NEST_CALL
+		if _guards_of(cell) < Config.MM_NEST_CALL_MAX:
+			_post_guard(cell, _uid % 2)
 
 
 func _targetable(r: Rat) -> bool:
@@ -2454,7 +2613,7 @@ func on_blast(origin: Vector3, radius: float, power: float, by := -1) -> void:
 		away = away.normalized() if away.length() > 0.05 else Vector3.UP
 		a.vel = away * 9.0 * k + Vector3(0, 6.0 * k, 0)
 		a.knock = 0.5
-		damage_auto(a, 30.0 * power * k, m.rat_by_id(by))
+		damage_auto(a, minf(30.0 * power, Config.MM_BLAST_MAX) * k * (Config.MM_BLAST_BOSS if a.is_boss() else 1.0), m.rat_by_id(by))
 
 
 func on_slam(at: Vector3, by: Rat) -> void:

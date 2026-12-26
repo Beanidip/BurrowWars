@@ -19,6 +19,7 @@ var max_hp := 40.0
 var body_r := 0.3
 var body_h := 0.9
 var nest := Vector3i(-1, -1, -1)    # the nest it came from (a Cheese Fox runs back there)
+var guard := false                  # by day: it guards its nest (at dusk it joins the raid)
 var attack_cd := 0.0
 var skill_cd := 0.0                 # its special ability (leap, web, slam, jam pulse...)
 var state := ""                     # what it is doing, for the view: "", "charge", "leap", "slam", "carry", "ink", "windup", "bite", "shred", "dig"

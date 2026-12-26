@@ -67,6 +67,10 @@ const ROUTE_UP := 4.0             # a Moon Cheese this far above or below it: ta
 const PATH_MODES := ["home", "raid", "seek", "scrap", "tinker", "moon"]
 ## Menagerie: the order a colony bot buys its tool upgrades in (the lowest tier first)
 const MM_UPGRADE_ORDER := ["wrench_swing", "pump_speed", "pump_blast"]
+const MM_SENTRY_ORDER := ["scrap_sentry", "stapler_sentry", "scrap_sentry", "glue_sentry"]   # (...and its sentries)
+var _nest_cell := Vector3i(-1, -1, -1)     # the nest it is off to wreck today
+var _nest_day := 0                          # the day it last wrecked one (or was knocked out trying)
+var _sentry_spot := Vector3i(-1, -1, -1)   # where the sentry in its paws goes
 var planner: BotPath
 var moon: BotMoon                 # sending the Moon Cheese home with gizmos
 var path: Array[Vector3i] = []
@@ -158,6 +162,7 @@ func think(dt: float) -> void:
 			target = carrier
 	if _tinker():
 		return   # (at the sentry, working: stand still)
+	_set_sentry()
 	moon.foresee()
 	if moon.work(dt):
 		return   # (at the Moon Cheese, building: likewise)
@@ -243,6 +248,15 @@ func _retarget() -> void:
 		if mm.night:
 			mode = "defend"
 			target = home + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+			return
+		if _sentry_in_paws() != "" and _pick_sentry_spot():
+			mode = "defend"
+			target = Vector3(_sentry_spot) + Vector3(0.5, 0.0, 0.5)
+			return
+		if _pick_nest():
+			mode = "seek"
+			target = Vector3(target_cell) + Vector3(0.5, 0.0, 0.5)
+			_walk_round()
 			return
 	if m.capture.on and not m.free_mode:
 		_capture_retarget()
@@ -743,7 +757,9 @@ func _scrap_enough() -> int:
 	## A bot this rich stops detouring for scrap. A colony bot wants enough
 	## for the next tier of its tools (and its reserve) as well.
 	if m.menagerie.on:
-		var want := _next_upgrade()
+		var want := _sentry_to_buy()
+		if want == "":
+			want = _next_upgrade()
 		if want != "":
 			return maxi(SCRAP_ENOUGH, m.price(rat, want) + Config.BOT_MM_RESERVE)
 	return SCRAP_ENOUGH
@@ -841,6 +857,11 @@ func _shop() -> void:
 			and rat.scrap >= m.price(rat, "spring") + Config.BOT_SPRING_RESERVE:
 		m.try_buy(rat, "spring")
 	if m.menagerie.on:
+		var sentry := _sentry_to_buy()
+		if sentry != "":
+			if _purse() >= m.price(rat, sentry) + Config.BOT_MM_RESERVE:
+				m.try_buy(rat, sentry)
+			return   # (a sentry first, then tools)
 		var want := _next_upgrade()
 		if want != "" and rat.scrap >= m.price(rat, want) + Config.BOT_MM_RESERVE:
 			m.try_buy(rat, want)
@@ -856,6 +877,97 @@ func _next_upgrade() -> String:
 			bt = rat.up(id)
 			best = id
 	return best
+
+
+# ---------------------------------------------------------------- Menagerie: nests by day, and sentries of their own
+
+func _pick_nest() -> bool:
+	## By day every other colony bot (not a Relaxed one) goes and wrecks the nearest nest,
+	## one a day. Knocked out over it, it leaves it till tomorrow. Sets target_cell.
+	var mm := m.menagerie
+	if _nest_cell.y >= 0 and (not mm.nests.has(_nest_cell) or mm.downed.has(rat.id) or rat.mm_grace > 0.0):
+		_nest_cell = Vector3i(-1, -1, -1)
+		_nest_day = mm.day
+	if not bold() or _nest_day == mm.day or mm.nests.is_empty() or mm.phase_t < Config.BOT_MM_NEST_TIME:
+		return false
+	var nth := 0
+	for b in m.bots:
+		if b == self:
+			break
+		nth += 1
+	if nth % 2 != 0:
+		return false
+	if _nest_cell.y < 0:
+		var bd := INF
+		for c: Vector3i in mm.nests:
+			var d := Vector3(c).distance_to(rat.position)
+			if d < bd:
+				bd = d
+				_nest_cell = c
+	target_cell = _nest_cell
+	return true
+
+
+func _purse() -> int:
+	## What it may spend: its own scrap, and the pool above what it leaves the players.
+	return rat.scrap + maxi(0, int(m.team_bank[0].get("scrap", 0)) - Config.BOT_MM_POOL_KEEP)
+
+
+func _sentry_in_paws() -> String:
+	for id: String in MM_SENTRY_ORDER:
+		if int(rat.gadgets.get(id, 0)) > 0:
+			return id
+	return ""
+
+
+func _sentry_to_buy() -> String:
+	## The colony should have one sentry on day 1 and one more each day, up to
+	## BOT_MM_SENTRIES (yours count): the kind of the next one, or "".
+	var mm := m.menagerie
+	var have := mm.sentries.size()
+	for b in m.bots:
+		if b._sentry_in_paws() != "":
+			have += 1
+	if not bold() or have >= mini(mm.day, Config.BOT_MM_SENTRIES):
+		return ""
+	return String(MM_SENTRY_ORDER[have % MM_SENTRY_ORDER.size()])
+
+
+func _pick_sentry_spot() -> bool:
+	## Open floor a few blocks out from the vault, on the side the machines come from.
+	if _sentry_spot.y >= 0 and m.world.get_cell(_sentry_spot) == Blocks.AIR:
+		return true
+	var mm := m.menagerie
+	var home := MapGenerator.base_center(0)
+	for attempt in 24:
+		var gate := Vector3(mm.gates[(mm.sentries.size() + attempt) % mm.gates.size()]) if not mm.gates.is_empty() else MapGenerator.approach_point(0)
+		var out := (gate - home) * Vector3(1, 0, 1)
+		var at := home + out.normalized().rotated(Vector3.UP, rng.randf_range(-0.35, 0.35)) * rng.randf_range(6.5, 9.5)
+		var c := Vector3i(floori(at.x), 0, floori(at.z))
+		c.y = m.world.surface_y(c.x, c.z)
+		if absi(c.y - MapGenerator.GROUND) > 3 or _near_sentry(c) or m.world.get_cell(c) != Blocks.AIR or not _solid(c + DOWN):
+			continue
+		_sentry_spot = c
+		return true
+	return false
+
+
+func _near_sentry(c: Vector3i) -> bool:
+	for o: Vector3i in m.menagerie.sentries:
+		if Vector3(o - c).length() < 3.0:
+			return true
+	return false
+
+
+func _set_sentry() -> void:
+	## At the spot: put the sentry down.
+	if _sentry_spot.y < 0 or m.menagerie.night or (Vector3(_sentry_spot) + Vector3(0.5, 0.0, 0.5)).distance_to(rat.position) > 3.0:
+		return
+	var id := _sentry_in_paws()
+	if id != "" and _sentry_spot != rat.feet_cell():
+		m.try_place_gadget(rat, _sentry_spot, id)
+	_sentry_spot = Vector3i(-1, -1, -1)
+	retarget_t = 0.0
 
 
 # ---------------------------------------------------------------- Menagerie: tinkering with sentries
