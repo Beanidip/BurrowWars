@@ -18282,6 +18282,9 @@ func test_goal_hint_lines() -> void:
 	var rm := mm.spawn_rat(0, "digger", false)
 	mm.menagerie.night = false
 	var day := GoalHint.line(mm, rm)
+	mm.menagerie.sentries[Vector3i(9, 32, 9)] = MenagerieSystem.Sentry.new()
+	check(mm.menagerie.phase_t < 45.0 or "wreck a guarded nest" in GoalHint.line(mm, rm), "with a sentry up: go for a nest (%s)" % GoalHint.line(mm, rm))
+	mm.menagerie.sentries.clear()
 	mm.menagerie.night = true
 	var night := GoalHint.line(mm, rm)
 	check("night" in day and "vault" in night and day != night, "Menagerie: build by day, defend by night")

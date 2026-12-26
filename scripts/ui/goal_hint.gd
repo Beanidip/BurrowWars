@@ -126,4 +126,10 @@ static func _menagerie(m: Match, rat: Rat) -> String:
 		return "defend the vault: stop machines stealing cheese"
 	if rat.carried > 0:
 		return "put the cheese in your vault before night"
-	return "build sentries and walls before night falls"
+	if m.menagerie.phase_t < 45.0:
+		return "back to the vault: night is close"
+	if m.menagerie.sentries.is_empty():
+		return "put up a sentry before night (%d scrap)" % m.price(rat, "scrap_sentry")
+	if not m.menagerie.nests.is_empty():
+		return "wreck a guarded nest for a smaller raid, or build"
+	return "build sentries and walls"

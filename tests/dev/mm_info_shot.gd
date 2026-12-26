@@ -35,7 +35,21 @@ func _ready() -> void:
 	m.bots_paused = true
 	main.session.ctl.first_person = false
 	await _shot("day", 150)
-	m.world.set_block(mm.nests.keys()[0], Blocks.AIR)
+	# the guards at a nest
+	var home := me.position
+	var nest: Vector3i = mm.nests.keys()[0]
+	var spot := Vector3(nest) + Vector3(0.5, 0.0, 0.5)
+	for d: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		if m.world.line_of_sight(spot + Vector3(0, 1.3, 0), spot + d * 9.0 + Vector3(0, 1.3, 0)):
+			me.position = spot + d * 9.0 + Vector3(0, 0.6, 0)
+			main.session.ctl.yaw = atan2(d.x, d.z)
+			break
+	me.mm_grace = 60.0
+	main.session.ctl.first_person = true
+	await _shot("guards", 90)
+	main.session.ctl.first_person = false
+	me.position = home
+	m.world.set_block(nest, Blocks.AIR)
 	await _shot("day_nest_wrecked", 6)
 	mm.day = 3
 	mm._dusk()

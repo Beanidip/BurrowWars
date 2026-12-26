@@ -37,6 +37,7 @@ const TIPS := [
 	"The Chisel carves a block into 7 x 7 x 7 tiny pieces. Paint them too!",
 	"Squeak Ping (%s): tap to mark a spot, hold for the ping wheel.",
 	"Menagerie: build by day, guard the vault by night. Lose the cheese, lose the colony.",
+	"Menagerie: a wrecked nest sends nothing tonight. It has guards, so bring a friend.",
 	"Bonk a rat carrying cheese and it drops one.",
 	"The deep caves hold most of the cheese - and the lava.",
 	"Carrying cheese leaves a crumb trail. Follow the crumbs!",
