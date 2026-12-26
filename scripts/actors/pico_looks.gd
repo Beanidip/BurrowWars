@@ -31,6 +31,7 @@ const LIST := [
 	{"name": "Wax crayon", "shader": "pico_crayon"},
 	{"name": "Striped tape edges", "shader": "pico_tape"},
 	{"name": "Stained glass tissue", "shader": "pico_tissue"},
+	{"name": "Pencil sketch", "shader": "pico_pencil"},
 ]
 
 static var current := 0
