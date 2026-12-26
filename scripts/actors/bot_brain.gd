@@ -938,7 +938,7 @@ func _jet_if_needed(dy: float) -> void:
 
 
 func _count_bonks() -> void:
-	## Bonked twice in one fight: it lost. It leaves them to it for a while (two
+	## Bonked three times in one fight: it lost. It leaves them to it for a while (two
 	## bots bonked one cheese to and fro, or fought over the middle, for a minute and more).
 	var now := int(rat.stats.get("bonked", 0))
 	if now == _bonked:
