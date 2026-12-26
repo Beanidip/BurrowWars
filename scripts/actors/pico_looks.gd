@@ -54,6 +54,7 @@ const LIST := [
 	{"name": "Shiny sticker", "shader": "pico_holo", "under": [{"shader": "pico_rim", "color": Color(1.0, 1.0, 1.0), "width": 0.062}, {"shader": "pico_rim", "color": Color(0.16, 0.15, 0.22), "width": 0.078}]},
 	{"name": "Gold foil edges", "shader": "pico_gold"},
 	{"name": "Fuse beads", "shader": "pico_beads"},
+	{"name": "Knitted wool", "shader": "pico_knit"},
 ]
 
 static var current := 0
