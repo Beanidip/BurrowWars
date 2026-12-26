@@ -21,6 +21,7 @@ const LIST := [
 	{"name": "Whole screen: printed on paper", "shader": "pico_plain", "screen": "screen_paper"},
 	{"name": "Whole screen: pen lines", "shader": "pico_plain", "screen": "screen_pen"},
 	{"name": "Whole screen: tabletop miniature", "shader": "pico_plain", "screen": "tilt_shift"},
+	{"name": "Paper cut-out (2 and 5 together)", "shader": "pico_card", "outline": Color(0.97, 0.93, 0.84)},
 ]
 
 static var current := 0
