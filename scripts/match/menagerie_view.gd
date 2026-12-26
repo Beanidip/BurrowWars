@@ -1361,7 +1361,10 @@ func _on_fx_body(kind: String, pos: Vector3, data: Variant) -> void:
 		"mm_summon":
 			_hear("windup", pos, 1.2, -2.0)
 		"mm_steal":
-			_hear("mm_steal", pos, 1.0, -2.0)
+			if MapGenerator.base_zone(0).grow(3.0).has_point(pos):
+				Sfx.play("mm_steal", -4.0, 1.0, 0.0)   # (out of the vault: heard everywhere)
+			else:
+				_hear("mm_steal", pos, 1.0, -2.0)
 		"mm_stolen":
 			Sfx.play("mm_stolen", -4.0, 1.0, 0.0)   # (heard everywhere: cheese lost for good)
 		"mm_ink":

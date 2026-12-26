@@ -18,18 +18,21 @@ joins one **magenta colony** against clockwork automatons.
   kennels with a glowing slit). Each nest takes 42 dig hits (`MM_SPAWNER_HITS`;
   three times what it was, so wrecking one is a job, not a detour) and bursts
   into 14 scrap.
-- **Night** lasts `MM_NIGHT` (120 s) the first time and 30 s longer each
+  - **Guards:** 2 machines at each nest by day (3 from day 3, 4 from day 5, one more with four
+    rats). They go for any rat within 9 blocks and stay near the nest. Hit it, and another climbs out
+    every 4 s. Bring a friend.
+  - At dusk the guards join the raid, as part of it.
+- **Night** lasts `MM_NIGHT` (120 s) the first time and 15 s longer each
   night after, up to 7 minutes. The screen stays dark from dusk until dawn.
-  - **The raid** is `(26 + 2 × (day − 1)) × difficulty × colony size`
+  - **The raid** is `(26 + 8 × (day − 1)) × difficulty × colony size`
     machines from four nests, where colony size is `1 + 0.1 × (rats − 1)`
     (1 rat 1×, 4 rats 1.3×, 8 rats 1.7×). Every nest past four (one turns up
     each dawn) adds 4% to that, and **each nest sends an equal share** of the
-    whole. With one rat and no nests wrecked that is about 26, 29, 32, 36 and
-    39 machines on nights 1 to 5 (34, 38, 42, 47 and 51 with four rats; it
-    used to be 57, 81, 108, 140 and 174 with four rats). Wreck a nest by day and the next raid is
-    smaller; wreck one at night and the rest of its share never comes;
-    **wreck them all and the night is peaceful** (new nests still turn up
-    at sunrise).
+    whole. **The last night sends 1.25 times as many.** With one rat and no nests wrecked that is
+    26, 35, 45, 56 and 84 on nights 1 to 5 (34, 46, 59, 73 and 109 with four rats). Every night is
+    busier than the one before, not only longer. Wreck a nest by day and tonight's raid is
+    smaller; wreck one at night and the rest of its share never comes; **wreck them all and the
+    night is quiet** (a boss still comes on its night). By morning there are at least 4 nests again.
   - **Three waves:** the *opening assault* (45% of the machines, early, mostly
     followers), the *midnight siege* (30%, heavy on specialists and
     breachers, with a siren) and the *final frenzy* (25%, a last rush before
@@ -37,7 +40,7 @@ joins one **magenta colony** against clockwork automatons.
   - **The mix** (followers / specialists / breachers): night 1 73/22/5,
     night 3 67/24/9, night 5 61/26/13, night 10 52/28/20, blended in between.
     Breachers start rare (about 5%) and grow every night.
-  - **Themed nights** (night 3 on, now and then, never a boss night): half
+  - **Themed nights** (always night 4, 7, 10...; others from night 3 now and then; never a boss night): half
     the raid comes from the theme: *The Great Hunt* (Hounds, Pouncers),
     *Clamper Swarm*, *Fox Raid* (Cheese Foxes), *Ink Storm* (Inklings) or
     *The Stampede* (Stampede Rhinos, Staplejaw Tigers).
@@ -45,8 +48,8 @@ joins one **magenta colony** against clockwork automatons.
     (`MM_HP_MULT`, bosses included) plus 4% a night (up to +40%): later
     nights get harder by their mix, not by hp.
   - **A boss** turns up on every third night and on the final one: Iron
-    Tom and The Shredder take turns (Iron Tom on nights 3, 9, 15...; The
-    Shredder on 6, 12, 18...).
+    Tom and The Shredder take turns, Iron Tom first. Five nights: Iron Tom on night 3, The Shredder
+    on night 5.
 - **Stealing.** A machine that reaches the vault grabs **one cheese** (in
   half a second; a rat standing on the vault doesn't stop it, it swipes at
   them as it works) and hauls it back to a nest. **No machine holds more
@@ -66,7 +69,7 @@ joins one **magenta colony** against clockwork automatons.
   off, so guard the last few.
 - **Sunrise.** Machines still out drop their cheese, slump and wind down
   over 2.5 s, their eyes flickering out, then they're gone. A new nest
-  appears, up to `MM_SPAWNERS_MAX` (12).
+  appears, up to `MM_SPAWNERS_MAX` (12), and wrecked ones grow back until there are 4.
 - **The last cheese.** While only the protected last cheese is left (the
   first night), every machine, not just the hunters, goes after the colony's
   rats within `MM_EMPTY_HUNT` (40) blocks; the colony is told once a night
@@ -125,7 +128,7 @@ joins one **magenta colony** against clockwork automatons.
   - Every pump inflates it; pumping does no damage of its own. Pumps are
     deliberate (one every 0.32 s, `MM_PUMP_CD`) and each one swells the
     machine visibly: full, it is 2.6× its size and wobbling. At
-    `2 + roster hp / 25` pumps (Hound 4, Stampede Rhino 6) it **bursts, whatever
+    `2 + roster hp / 25` pumps (Hound 4, Stampede Rhino 7) it **bursts, whatever
     its hp**: it pops into 1.5× scrap and the blast hits every machine within
     3.6 blocks for up to 50 (and throws them), so pump the one in the crowd.
   - Stop pumping and after 1.6 s it deflates and breaks free.
@@ -250,11 +253,14 @@ Colony bots fight at night with the wrench and Pump Gun, and in between:
   pocket**. A sentry in full repair it **upgrades**, paid like a player's
   upgrade (own scrap first, then the shared pool), but a bot never draws
   the pool below `BOT_MM_POOL_KEEP` (100 scrap): that is left for the
-  players to spend. Bots don't buy sentries.
+  players to spend. (They build some too: below.)
 - **They buy their own tool upgrades** at the workshop, one tier at a time
   (Wrench Swing, then Pump Speed, then Burst Blast, the lowest tier first),
   out of their own scrap, keeping `BOT_MM_RESERVE` (10) back for repairs.
   The pool is never touched for these.
+- **They put up sentries:** one on day 1, one more each day, up to 4 (yours count).
+- **They wreck nests:** every other bot goes for the nearest one, once a day.
+- Relaxed bots do neither.
 - **They mine toward the next tier**: a bot usually stops detouring for scrap
   at 40, but a colony bot keeps digging until it can afford its next upgrade.
 
@@ -329,7 +335,7 @@ Team Blocks and Gates are walls you control.
 
 | Sentry | Tier 1 | Tier 2 | Tier 3 |
 |---|---|---|---|
-| **Scrap Sentry** (50 scrap) | single barrel, 9 dmg, range 10, 0.55/s | twin barrel, 2×9 dmg, range 12, 0.85/s | rotary cannon, 6 dmg, range 14, 3/s |
+| **Scrap Sentry** (50 scrap) | single barrel, 14 dmg, range 10, 0.6/s: 3 shots scrap a Hound | twin barrel, 2×12 dmg, range 12, 0.85/s | rotary cannon, 12 dmg, range 14, 3/s |
 | **Glue Sentry** (50 scrap) | single target, slows 2.5 s, 0.35/s | wide spray (2.2 radius), 3 s, 0.4/s | spray plus glue pools that linger 6 s, 0.4/s |
 | **Stapler Sentry** (45 scrap) | one staple, 4 dmg, range 9, 0.7/s, pins a light machine 1.5 s | two staples a volley, 5 dmg, range 10, 0.8/s, pins 1.5 s | three staples, 6 dmg, range 11, 1/s, pins 2 s |
 
@@ -353,7 +359,7 @@ Everything else in the game works on machines too:
   - squeaker pads squeak (and so give them away)
   - wall springs and impulse grenades shove them
 - lava burns them
-- TNT, Mobile TNT and Scrap Cannon blasts hurt and throw them
+- TNT, Mobile TNT and Scrap Cannon blasts hurt and throw them (120 at the centre at most; a boss takes half)
 - Team Blocks and Team Gates are walls to them (breakers chew through)
 - **Paperweights** hung under a ceiling block drop on any machine that walks under them (up to 4
   blocks): 40 damage, a 1.5 s stun, and the trapper gets the kill. A hound (40 hp) dies under
@@ -371,7 +377,7 @@ ones to funnel): Hound, Pouncer Cat, Cheese Fox.
 Clamper, Inkling.
 **Breachers** (about 5% on night 1, more every night; few but high impact):
 Staplejaw Tiger, Stampede Rhino, Clockwork Rat.
-**Bosses** (taking turns, one every third night): Iron Tom, The Shredder.
+**Bosses** (taking turns, one every third night and the last): Iron Tom, The Shredder.
 
 | Machine | Kind | From night | hp | Looks like | What it does |
 |---|---|---|---|---|---|
@@ -383,8 +389,8 @@ Staplejaw Tiger, Stampede Rhino, Clockwork Rat.
 | Staplejaw Tiger | breacher | 2 | 80 | papercraft tiger with a staple remover for jaws | Up against a wall: a visible 0.8 s wind-up, then bites a 2 × 2 chunk out (stone, Team Blocks, gates, sentries at 2.5×). Hit it in the wind-up to stop the bite |
 | Stampede Rhino | breacher | 3 | 105 | papercraft rhino on rubber-stamp legs | Charges a rat (or the nearest one) in a straight line: smashes weak blocks and Team Blocks, bowls rats away, rams sentries |
 | Clockwork Rat | breacher | 1 | 40 | wind-up toy rat with a key in its side | Raids the vault (carries 1). Digs fastest of all (3× power, chews after 0.25 s) and **builds with dirt**: a step to hop up a wall, a pillar under itself when boxed in, a bridge over a gap (never inside a base). Every build is telegraphed: it stops, rattles and winds its key for 0.9 s first; hit it then and the build is off |
-| **Iron Tom** | boss | 3, 9, 15... | 675 | giant crowned clockwork cat | The siege boss: ground slam (4.5 radius, knockback, cracks the ground); calls up two Hounds now and then; enrages below 40% (faster) |
-| **The Shredder** | boss | 6, 12, 18... | 600 | an office shredder come alive: a bin body, cutters for a mouth | The terrain boss: makes for whatever the colony built (sentries, placed blocks within 24), chews a 3 × 3 face in front every 0.7 s (built blocks always; the map's own ground only when it is in the way) and spits debris at up to 3 rats in sight within 12 every 4 s. Below 40% it chews and spits faster |
+| **Iron Tom** | boss | first, then every other boss night | 675 | giant crowned clockwork cat | The siege boss: ground slam (4.5 radius, knockback, cracks the ground); calls up two Hounds now and then; enrages below 40% (faster) |
+| **The Shredder** | boss | second, then every other boss night | 600 | an office shredder come alive: a bin body, cutters for a mouth | The terrain boss: makes for whatever the colony built (sentries, placed blocks within 24), chews a 3 × 3 face in front every 0.7 s (built blocks always; the map's own ground only when it is in the way) and spits debris at up to 3 rats in sight within 12 every 4 s. Below 40% it chews and spits faster |
 
 Bosses grow a little every night (hp). Every machine drops scrap (2 plus
 its own bonus) when destroyed; the bosses drop 32.
@@ -433,7 +439,7 @@ make good chokepoints, and smugglers' runs under the middle, worth guarding once
 - **Machines:** Easy 0.7×, Normal 1×, Hard 1.45×. This scales wave size
   (machine toughness is the same on every difficulty).
 - **Colony rats:** you plus bot helpers. Online, players take their seats.
-- Hidden settings keys for tests and servers: `mm_day_len`, `mm_night_len`.
+- Hidden settings keys for tests and servers: `mm_day_len`, `mm_night_len`, `mm_guards`.
 - All other balance knobs are `MM_*` constants in `scripts/core/config.gd`.
 
 ## Architecture
@@ -536,8 +542,8 @@ Machines are capped at `MM_MAX_ALIVE` (110).
 - Collision sizes: big machines (Iron Tom, The Shredder, Stampede Rhino) look bigger than they
   collide. Bodies are at most about 1.6 tall, and big ones break through
   rather than path around.
-- The Tinker Spider (healer, nest rebuilder) has been removed; a wrecked
-  nest stays wrecked, and no new nest goes on the same spot.
+- The Tinker Spider (healer, nest rebuilder) has been removed; new nests
+  use a wrecked one's spot only when every other cave is taken.
 - The Pump Gun's tether is server-side state drawn as a sagging line. There
   is no first-person gun model.
 - Models are code-built boxes: placeholders for the artists, like the rest

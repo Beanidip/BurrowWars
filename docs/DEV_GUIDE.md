@@ -608,16 +608,25 @@ Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
   crate `Base` casts a shadow); every eye halo and every contact blob is one shared
   `MultiMeshInstance3D` each (`_batch_glows`: halos within 25 blocks, blobs within 40 and not on
   Potato, where `BlobShadows` already draws them). Test `menagerie_night_budget`.
-- Clock: `MM_DAY` 180 s; first night `MM_NIGHT` 120 s, +`MM_NIGHT_GROWTH` 30 a night up to
+- Clock: `MM_DAY` 180 s; first night `MM_NIGHT` 120 s, +`MM_NIGHT_GROWTH` 15 a night up to
   `MM_NIGHT_MAX` 420. The colony votes Ready by day (`vote_ready`, F / X) to bring dusk to
-  `MM_READY_DUSK` 3 s. `_dawn()` adds a nest every dawn (`MM_SPAWNERS` 4 at start, up to
-  `MM_SPAWNERS_MAX` 12).
-- **Raid size.** `raid_size()` = `(MM_WAVE_BASE 26 + MM_WAVE_PER_DAY 2 x (day - 1)) x difficulty x
-  (1 + MM_PLAYER_SCALE 0.1 x (rats - 1))`. `raid_total(count)` scales it by nests: up to
+  `MM_READY_DUSK` 3 s. `_dawn()` adds a nest every dawn (up to `MM_SPAWNERS_MAX` 12) and tops them
+  up to `MM_SPAWNERS` 4, so wrecking one counts for that night only.
+- **Nest guards (day).** `_post_guards()` puts `guard_count()` machines (2 to 4) at each nest every
+  morning; `Automaton.guard` runs `_guard()` instead of `_think`: near its nest, after any rat within
+  `MM_GUARD_SIGHT`, never past `MM_GUARD_LEASH`, no stealing, no chewing, no lava. Digging a nest calls
+  another every `MM_NEST_CALL` s. At dusk they become ordinary raiders and count as part of their
+  nest's share. Settings key `mm_guards: false` turns them off (tests). Test `menagerie_nest_guards`.
+- **Bosses and themes.** `boss_night(n)`: every third night and the last. `boss_kind()`: they take
+  turns, so 5 nights hold Iron Tom (3) and the Shredder (5). A boss comes even with every nest wrecked.
+  Nights 4, 7, 10... are themed, other nights from 3 on 30%. Test `menagerie_bosses_and_themes`.
+- **Measure it:** `tests/dev/menagerie_probe` plays whole games; `tools/menagerie_table.py` adds them up.
+- **Raid size.** `raid_size()` = `(MM_WAVE_BASE 26 + MM_WAVE_PER_DAY 8 x (day - 1)) x difficulty x
+  (1 + MM_PLAYER_SCALE 0.1 x (rats - 1))`, x `MM_LAST_NIGHT` 1.25 on the last night. `raid_total(count)` scales it by nests: up to
   `MM_SPAWNERS` nests each send an equal share, each nest beyond adds only `MM_WAVE_PER_NEST`
   (0.04) of the whole, rounded once, at least one per nest. `nest_share(count, i)` splits the
   total evenly, the first nests taking the remainder. Example: night 3, 4 rats, normal, 6 nests ->
-  30 x 1.3 = 39 x 1.08 = **42 machines**. `DIFFICULTY` = easy 0.7 / normal 1.0 / hard 1.45.
+  42 x 1.3 = 54.6 x 1.08 = **59 machines**. `DIFFICULTY` = easy 0.7 / normal 1.0 / hard 1.45.
   Waves: `WAVES` (opening / siege / frenzy). Mix by night: `MIX`. Themed nights: `THEMES`.
 - **Vault and losing.** The vault is `m.scores[0]`, starting at `MM_START_CHEESE` 12.
   `_check_end()` ends the game (`_finish(1, ...)`) **the moment the vault reaches 0**, once
@@ -1625,8 +1634,10 @@ The Setup wall's fold is `scripts/match/setup_wall_view.gd` (view only; the wall
   true)` in reach. `_needs_tinker(s)`: repairs need 1 of the bot's own scrap; an upgrade may use
   the shared pool only down to `Config.BOT_MM_POOL_KEEP` (100). `_shop()` also buys the bot's own
   tool upgrades (`MM_UPGRADE_ORDER`, lowest tier first) from its own scrap, keeping
-  `BOT_MM_RESERVE` (10); `_scrap_enough()` makes it mine toward the next tier's price. Bots never
-  buy sentries. Test `menagerie_bots_tinker`.
+  `BOT_MM_RESERVE` (10); `_scrap_enough()` makes it mine toward the next tier's price. Test `menagerie_bots_tinker`.
+- **Colony bots help by day** (not Relaxed ones): `_sentry_to_buy()` keeps the colony at one sentry a
+  day, up to `BOT_MM_SENTRIES` 4 (yours count), put up 6 to 10 blocks out toward the approach gates;
+  every other bot goes for the nearest nest once a day (`_pick_nest()`). Test `menagerie_bots_help_out`.
 
 ### 2.13 Multiplayer
 
