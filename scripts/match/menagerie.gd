@@ -49,9 +49,9 @@ const ROSTER := {
 ## The sentries' upgrade tiers (Scrap Sentry: single -> twin -> rotary;
 ## Glue Sentry: single target -> wide spray -> lasting glue pools).
 const SCRAP_TIERS := [
-	{"dmg": 9.0, "range": 10.0, "rate": 0.55, "barrels": 1},
-	{"dmg": 9.0, "range": 12.0, "rate": 0.85, "barrels": 2},
-	{"dmg": 6.0, "range": 14.0, "rate": 3.0, "barrels": 6},
+	{"dmg": 14.0, "range": 10.0, "rate": 0.6, "barrels": 1},
+	{"dmg": 12.0, "range": 12.0, "rate": 0.85, "barrels": 2},
+	{"dmg": 12.0, "range": 14.0, "rate": 3.0, "barrels": 6},
 ]
 const GLUE_TIERS := [
 	{"range": 9.0, "rate": 0.35, "glue": 2.5, "spray": 0.0, "pool": 0.0},
