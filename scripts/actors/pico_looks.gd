@@ -29,6 +29,7 @@ const LIST := [
 	{"name": "Newspaper papier-mache", "shader": "pico_news"},
 	{"name": "Felt and stitches", "shader": "pico_felt"},
 	{"name": "Wax crayon", "shader": "pico_crayon"},
+	{"name": "Striped tape edges", "shader": "pico_tape"},
 ]
 
 static var current := 0
