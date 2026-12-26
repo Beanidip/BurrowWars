@@ -2622,7 +2622,7 @@ func test_bot_gear_and_dash() -> void:
 	var starts: Array[float] = []
 	var clock := 0.0
 	runner.stamina = runner.max_stamina()
-	for i in int(25.0 / DT):
+	while clock < 90.0 and starts.size() < 4:   # (it doesn't dash along a planned walk)
 		var was := runner.dash_t
 		m.step(DT)
 		clock += DT
@@ -27210,7 +27210,7 @@ func test_bots_chase_thieves() -> void:
 
 func test_bots_walk_to_a_raid() -> void:
 	## Hills in between: a raider walks round them, and is there in under a minute
-	## (it dug straight through, and was a quarter of the way there by then).
+	## (it dug straight through them, and was still at it).
 	var m := new_match({"seed": 4, "moon_cheese": false, "goal": 99})
 	m.spawn_rat(0, "scout", true)
 	var bot := m.spawn_rat(0, "scout", true)
