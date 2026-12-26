@@ -41,6 +41,7 @@ const LIST := [
 	{"name": "Taped to a box", "shader": "pico_parcel"},
 	{"name": "Spray paint on cardboard", "shader": "pico_spray", "under": [{"shader": "pico_rim", "color": Color(0.80, 0.61, 0.41), "width": 0.07}, {"shader": "pico_rim", "color": Color(0.30, 0.20, 0.12), "width": 0.088}]},
 	{"name": "Pinata fringe", "shader": "pico_pinata"},
+	{"name": "Stacked paper frames", "shader": "pico_frames"},
 ]
 
 static var current := 0
