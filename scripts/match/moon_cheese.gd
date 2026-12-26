@@ -249,6 +249,7 @@ func _pick_side_spot() -> Vector3:
 	var base := MapGenerator.base_center(0)
 	var mid := center_xz()
 	var fallback := Vector3.ZERO
+	var roofed := Vector3.ZERO
 	for attempt in 400:
 		var x := rng.randi_range(10, MapGenerator.HALF - 8)
 		var z := rng.randi_range(10, VoxelWorld.SZ - 11)
@@ -263,7 +264,12 @@ func _pick_side_spot() -> Vector3:
 		if fallback == Vector3.ZERO:
 			fallback = at
 		if absf(y - MapGenerator.GROUND) <= Config.MOON_SIDE_HEIGHT:   # (rather on the main level than down a pit)
-			return at
+			if _headroom(at) >= Config.MOON_SKY:
+				return at
+			if roofed == Vector3.ZERO:
+				roofed = at   # (a cave inside a hill: only when there is nowhere under the sky)
+	if roofed != Vector3.ZERO:
+		return roofed
 	if fallback != Vector3.ZERO:
 		return fallback
 	var c2 := snap(Vector3(base.x + 20.0, 0.0, base.z + 20.0))
