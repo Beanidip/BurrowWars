@@ -5,7 +5,7 @@ class_name PicoLooks
 ## "pico_looks" feature or started with `-- --looks`; never in a normal game.
 ##
 ## Each look: its name, its shader (assets/shaders/pico), an outline colour
-## (or none) and a screen effect (or none). To drop one, delete its line and
+## (or none), a screen effect (or none) and how much board shows ("trim"). To drop one, delete its line and
 ## its shader file.
 
 const DIR := "res://assets/shaders/pico/%s.gdshader"
@@ -22,6 +22,7 @@ const LIST := [
 	{"name": "Whole screen: pen lines", "shader": "pico_plain", "screen": "screen_pen"},
 	{"name": "Whole screen: tabletop miniature", "shader": "pico_plain", "screen": "tilt_shift"},
 	{"name": "Paper cut-out (2 and 5 together)", "shader": "pico_card", "outline": Color(0.97, 0.93, 0.84)},
+	{"name": "All four: 2, 3, 4 and 5 together", "shader": "pico_mix", "outline": Color(0.97, 0.93, 0.84)},
 ]
 
 static var current := 0

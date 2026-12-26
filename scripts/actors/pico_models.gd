@@ -160,6 +160,7 @@ static func material(model: String, lit := true, team := -1) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.set_shader_parameter("tex", picture(model) if team < 0 else team_shield(UiKit.team_ink(team)))
 		m.set_shader_parameter("unlit", not lit)
+		m.set_shader_parameter("wear", 0.55 if model == SHIELD else 1.0)   # (its team colour is on its edges: tear less of it off)
 		dress(m)
 		_mats[key] = m
 	return _mats[key]
@@ -170,6 +171,7 @@ static func dress(m: ShaderMaterial) -> void:
 	var l := PicoLooks.look()
 	m.shader = load(PicoLooks.DIR % l["shader"])
 	m.set_shader_parameter("detail", 0.0 if PaperKit.look == "smooth" else 1.0)
+	m.set_shader_parameter("trim", l.get("trim", 1.0))
 	m.next_pass = _outline(l["outline"]) if l.has("outline") else null
 
 
