@@ -17,9 +17,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs/ONE_PAGE.html"
-VERSION = "v2"
-DATE = "2026-12-25"
-CHANGE = "every match tells its story now; bots fight for the middle"
+VERSION = "v3"
+DATE = "2026-12-26"
+CHANGE = "the teams meet now: nearly every match has a bonk, most have a raid"
 
 
 # ---------------------------------------------------------------- numbers from the code
@@ -118,7 +118,7 @@ MOMENTS = [
 QUESTIONS = [
     "Matches on small arenas end in 3 minutes. Raise the goal there?",
     "Should the middle always be the fight?",
-    "Is a raid worth the walk? Most matches have none.",
+    "Most side Moon Cheese still crumbles. Fewer of them, or worth 2?",
 ]
 
 
@@ -373,7 +373,7 @@ def page():
 {css}
 </style></head><body>{ARROWS}<main class="sheet">
 <header><div><h1>How a Cheese Race is won</h1><p>BurrowWars, one match: first to {WAS["goal"]} cheese, 2 against 2, 6 minutes</p></div>
-<div class="stamp"><b>{VERSION} · {DATE}</b><br>Branch one-page · for Beani and coding agents<br><span class="aimt">Purple = the aim.</span> <span class="no">Red = not there yet</span></div></header>
+<div class="stamp"><b>{VERSION} · {DATE}</b><br>Branch design-fixes · for Beani and coding agents<br><span class="aimt">Purple = the aim.</span> <span class="no">Red = not there yet</span></div></header>
 <section><div class="wide">{hero()}</div>{tall()}</section>
 <div class="row r2"><section class="loopbox"><h2>The lap you run</h2>{loop()}</section>
 <section><h2>Five ways to score, and what each class brings</h2>{ways()}<p class="key">Striped = this class brings nothing special</p></section>

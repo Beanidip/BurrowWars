@@ -37,11 +37,25 @@ What it came to, old game against new:
 | No bonk at all | 6 of 24 | 5 of 24 |
 | A cheese stolen | 9 of 24 | 10 of 24 |
 
+Second pass (2026-12-26, branch `design-fixes`). Why teams hardly met: raiders dug straight through
+hills, a block a second, and rarely arrived. Tuned on matches 1-24, checked on 25-48:
+
+| | 1-24 was | 1-24 now | 25-48 was | 25-48 now |
+|---|---|---|---|---|
+| No bonk at all | 5 | 0 | 6 | 1 |
+| Matches with a stolen cheese | 10 | 17 | 7 | 15 |
+| Side Moon Cheese that gets home | 17% | 25% | 18% | 22% |
+| Middle Moon Cheese that gets home | 35% | 38% | 45% | 37% |
+| A match lasts | 5:37 | 5:43 | 4:52 | 5:28 |
+
+- Bots walk round hills, chase thieves, and leave a fight they've lost.
+- The big Moon Cheese fell into a cave under a lake on 1 map in 11: now there's an island.
+- Side ones fell inside a hill on 1 map in 6: now always under open sky.
+
 Left alone:
 
-- Side Moon Cheese (worth 1) mostly crumbles: with 2 a team, one bot goes, and it picks the middle.
+- Side Moon Cheese (worth 1) still mostly crumbles: with 2 a team, one bot goes, and it picks the middle.
 - Striped cells in "Five ways to score": a class with nothing special there. A choice, not a bug.
 - Arena matches are short to 8. Raising the goal there is Beani's call.
 
-Checked: `tools/check.sh`, full pass on `b5b54b9` (511 of 511 tests, bots, controller, online). Only this
-line came after it.
+@@CHECK@@

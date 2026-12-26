@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased - Design fixes (`design-fixes`, 2026-12-26)
+
+The game made to match its two design pages: [docs/ONE_PAGE.html](docs/ONE_PAGE.html) and
+[docs/MENAGERIE_ONE_PAGE.html](docs/MENAGERIE_ONE_PAGE.html). What was wrong and what was done:
+[docs/MENAGERIE_GAPS.md](docs/MENAGERIE_GAPS.md), [docs/ONE_PAGE_GAPS.md](docs/ONE_PAGE_GAPS.md).
+No wire change (`Net.PROTOCOL` 41).
+
+**Mechanical Menagerie**
+- Nests have guards by day. Hit one and more climb out. Wrecked nests grow back by morning.
+- Every night is busier than the last. The last one is the biggest.
+- Five nights: Iron Tom on night 3, a themed night on night 4, the Shredder on night 5.
+- You're told: tonight's raid by day, how many are still to come, the final rush.
+- The vault at 3 cheese or fewer: red, a sound, a line. A wrecked sentry is named and marked.
+- A theft from the vault is heard wherever you are.
+- Your best night on each difficulty is kept: setup page and results.
+- "Next:" says what to do by day: a sentry, a nest, then home.
+- Bots put up sentries and wreck nests (not Relaxed ones).
+
+**Cheese Race bots**
+- They walk to raids round the hills. They used to dig straight through and rarely arrived.
+- They chase a thief leaving your half, and give up a lost fight after 3 bonks.
+
+**Fixed**
+- Moon Cheese always lands under open sky. It fell into a cave under a lake on 1 map in 11, and
+  inside a hill on 1 in 6. Maps with a lake over the middle now have a small island there.
+
+**Balance (each its own commit, easy to undo)**
+- Raids: +8 machines a night (was +2). Nights grow 15 s (was 30). Last night x1.25.
+- TNT: 120 to a machine (was 300), 60 to a boss.
+- Scrap Sentry damage a second: 8 / 20 / 36 (was 5 / 15 / 18).
+
 ## Unreleased - One page (`one-page`, 2026-12-25)
 
 The match on one page: [docs/ONE_PAGE.html](docs/ONE_PAGE.html). What it showed was missing, and
