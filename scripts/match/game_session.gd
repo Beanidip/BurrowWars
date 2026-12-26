@@ -784,6 +784,7 @@ func _celebrate(team: int) -> void:
 		if starter and not Career.has_sticker() and not m.capture.on:
 			m.starter_note = Career.starter_line()   # (progress, not an unlock: its own line on the Results screen)
 	_keep_record()
+	_keep_best_night()
 	for r in m.rats:
 		var s := r.sprite as RatSprite
 		if s != null and r.team == team:
@@ -803,8 +804,30 @@ func _keep_record() -> void:
 		m.record_note = "Your best delivery ever: it's pinned to the title screen." if bool(Config.get_value("title_record")) else "Your best delivery ever!"
 
 
+func _keep_best_night() -> void:
+	## The Menagerie: the most nights you've survived on this difficulty (only
+	## the ones you were here for). Leaving counts too: an endless game has no
+	## other happy end.
+	if m == null or player == null or not is_instance_valid(player) or not m.menagerie.on or m.night_note != "":
+		return
+	var diff := String(m.settings.get("mm_difficulty", "normal"))
+	var nights := m.menagerie.nights_done - maxi(0, m.menagerie.joined_at)
+	var fresh := Career.keep_best_night(diff, nights)
+	if m.over and Career.best_night(diff) > 0:
+		m.night_note = best_night_text(diff, fresh)
+
+
+static func best_night_text(diff: String, fresh := false) -> String:
+	## "New best on Normal: 4 nights!" ("" before the first).
+	var n := Career.best_night(diff)
+	if n <= 0:
+		return ""
+	return "%s on %s: %d night%s%s" % ["New best" if fresh else "Your best", diff.capitalize(), n, "" if n == 1 else "s", "!" if fresh else ""]
+
+
 func _exit_tree() -> void:
 	_keep_record()
+	_keep_best_night()
 	get_tree().paused = false
 	_free_warm_left()
 	_let_go()

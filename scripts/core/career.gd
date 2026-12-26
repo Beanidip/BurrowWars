@@ -1,7 +1,7 @@
 class_name Career
 ## Lifetime totals over every finished match on this computer
 ## (user://career.cfg): cheese banked, scrap earned, games, wins, machines
-## scrapped, bonks. The Achievements page shows them, and hats unlock as the
+## scrapped, bonks; and your bests (delivery, Menagerie nights). The Achievements page shows them, and hats unlock as the
 ## cheese and scrap add up (Hats.UNLOCK). Lobby and tutorial games don't count.
 
 const PATH := "user://career.cfg"
@@ -104,6 +104,23 @@ static func best_run() -> Dictionary:
 		if not ((d as Dictionary).get(k) is int):
 			return {}
 	return d
+
+
+static func best_night(difficulty: String) -> int:
+	## The most nights this player has survived in one Menagerie game (0: none yet).
+	return maxi(0, int(_file().get_value("best_night", difficulty, 0)))
+
+
+static func keep_best_night(difficulty: String, nights: int) -> bool:
+	## True when `nights` beats it.
+	if nights <= best_night(difficulty):
+		return false
+	var f := _file()
+	f.set_value("best_night", difficulty, nights)
+	var err := Config.write_atomic(path, func(tmp: String) -> int: return f.save(tmp))
+	if err != OK:
+		Log.warn("could not save the best night (error %d)" % err)
+	return true
 
 
 static func starter_done(key: String) -> bool:

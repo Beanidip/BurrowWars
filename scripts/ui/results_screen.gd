@@ -104,7 +104,7 @@ func _ready() -> void:
 	if mm:
 		mine = m.winner == 0
 		cheer = "The colony held out against the machines. Squeak with pride!"
-	var sub := UiKit.label(cheer if mine else ("The machines emptied the vault." if mm else "Out-burrowed this time. Dig faster, bonk harder!"), 17)
+	var sub := UiKit.label(cheer if mine else ("Bonk thieves before they reach a nest!" if mm else "Out-burrowed this time. Dig faster, bonk harder!"), 17)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top_v.add_child(sub)
 	var line := "Blue %d  -  %d Red        Match time %d:%02d        Final scrap value x%.2f" % [
@@ -285,6 +285,8 @@ func extra_line() -> String:
 		bits.append(TutorialGuide.DONE_LINE)   # (the tutorial's last word: the first match button is first below)
 	if m.end_note != "":
 		bits.append(m.end_note)
+	if m.night_note != "":
+		bits.append(m.night_note)
 	if not m.unlocked.is_empty():
 		bits.append("Unlocked: " + ", ".join(m.unlocked))
 	if m.starter_note != "":
