@@ -17,6 +17,7 @@ const LIST := [
 	{"name": "Cut-out, like the rats", "shader": "pico_cutout", "outline": Color(0.97, 0.93, 0.84)},
 	{"name": "Comic print", "shader": "pico_print"},
 	{"name": "Crumpled paper", "shader": "pico_crumpled"},
+	{"name": "Poster paint", "shader": "pico_paint"},
 ]
 
 static var current := 0
