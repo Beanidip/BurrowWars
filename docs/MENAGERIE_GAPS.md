@@ -37,4 +37,5 @@ smaller than the page's.)
 
 Left for Beani: is Normal too easy for two? Should a wrecked nest stay wrecked?
 
-@@CHECK@@
+Checked: `tools/check.sh`, full pass on `41fd854` (523 of 523 tests, bots, leaks, controller, online). Only
+docs came after it.

@@ -58,4 +58,5 @@ Left alone:
 - Striped cells in "Five ways to score": a class with nothing special there. A choice, not a bug.
 - Arena matches are short to 8. Raising the goal there is Beani's call.
 
-@@CHECK@@
+Checked: `tools/check.sh`, full pass on `41fd854` (523 of 523 tests, bots, leaks, controller, online). Only
+docs came after it.
