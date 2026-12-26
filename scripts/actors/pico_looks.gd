@@ -5,7 +5,8 @@ class_name PicoLooks
 ## "pico_looks" feature or started with `-- --looks`; never in a normal game.
 ##
 ## Each look: its name, its shader (assets/shaders/pico), an outline colour
-## (or none), a screen effect (or none) and how much board shows ("trim"). To drop one, delete its line and
+## (or none), a screen effect (or none) and how much board shows ("trim"). "under":
+## what is drawn behind it, each its own shader and settings. To drop one, delete its line and
 ## its shader file.
 
 const DIR := "res://assets/shaders/pico/%s.gdshader"

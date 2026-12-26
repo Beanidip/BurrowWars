@@ -174,7 +174,7 @@ static func dress(m: ShaderMaterial) -> void:
 	m.shader = load(PicoLooks.DIR % l["shader"])
 	m.set_shader_parameter("detail", 0.0 if PaperKit.look == "smooth" else 1.0)
 	m.set_shader_parameter("trim", l.get("trim", 1.0))
-	m.next_pass = _outline(l["outline"]) if l.has("outline") else null
+	m.next_pass = _outline(l["outline"]) if l.has("outline") else _behind(l.get("under", []))
 
 
 static func dress_all() -> void:
@@ -182,7 +182,24 @@ static func dress_all() -> void:
 		dress(m)
 
 
-static var _outlines: Dictionary = {}   # colour -> the outline's material
+static var _outlines: Dictionary = {}   # colour, or a list of passes -> the material behind
+
+
+static func _behind(under: Array) -> ShaderMaterial:
+	## The passes drawn behind a look, first to last; shared by every model.
+	var next: ShaderMaterial = null
+	for i in range(under.size() - 1, -1, -1):
+		var key := str(under.slice(i))
+		if not _outlines.has(key):
+			var m := ShaderMaterial.new()
+			m.shader = load(PicoLooks.DIR % under[i]["shader"])
+			for k: String in under[i]:
+				if k != "shader":
+					m.set_shader_parameter(k, under[i][k])
+			m.next_pass = next
+			_outlines[key] = m
+		next = _outlines[key]
+	return next
 
 
 static func _outline(c: Color) -> ShaderMaterial:
