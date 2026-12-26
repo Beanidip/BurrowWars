@@ -12,6 +12,7 @@ const DIR := "res://assets/shaders/pico/%s.gdshader"
 const LIST := [
 	{"name": "As they are now", "shader": "pico_plain"},
 	{"name": "Construction paper", "shader": "pico_card"},
+	{"name": "Cardboard box", "shader": "pico_box"},
 ]
 
 static var current := 0
