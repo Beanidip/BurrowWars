@@ -262,6 +262,7 @@ func apply_graphics() -> void:
 		if m.world.terrain_material() != null:
 			Graphics.apply_terrain(m.world.terrain_material())
 	PaperKit.set_look(Graphics.look())
+	PicoModels.dress_all()
 	if _props != null:
 		_props.visible = bool(Graphics.profile()["props"])
 	if _backdrop != null:
@@ -531,6 +532,8 @@ func _ready() -> void:
 	hud.rat = player
 	hud.ctl = ctl
 	add_child(hud)
+	if PicoLooks.enabled():
+		add_child(LookPicker.new())   # (a build for comparing looks: F8)
 	hud.recorder.settings = settings
 	if net is NetClient:
 		(net as NetClient).notice.connect(func(text: String) -> void: ctl.notice.emit(text))

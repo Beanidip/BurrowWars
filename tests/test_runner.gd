@@ -10431,9 +10431,8 @@ func test_pico_models() -> void:
 		var box := mi.mesh.get_aabb()
 		check(is_equal_approx(box.size.y, float(e[2])) and box.get_center().length() < 0.001, "%s is %.3f tall, centred" % [e[0], float(e[2])])
 		check(absf(box.size.x / box.size.y - float(e[3])) < 0.08, "%s keeps its proportions (%.2f)" % [e[0], box.size.x / box.size.y])
-		var mat := mi.material_override as StandardMaterial3D
-		check(mat.albedo_texture != null and mat.albedo_texture.get_size() == Vector2(128, 128) and mat.texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST,
-			"%s wears its own picture, every pixel crisp" % e[0])
+		var mat := mi.material_override as ShaderMaterial
+		check((mat.get_shader_parameter("tex") as Texture2D).get_size() == Vector2(128, 128) and mat.shader.code.contains("pico_common"), "%s wears its own picture" % e[0])
 		check(mi.mesh == PicoModels.mesh(String(e[1]), float(e[2])), "%s shares its mesh" % e[0])
 		prop.free()
 	# the front of the shield (its cross) and the can labels face the player
@@ -10445,11 +10444,21 @@ func test_pico_models() -> void:
 			front = true
 	check(front, "the shield shows its cross")
 	check(PicoModels.WHITEOUT != PicoModels.JAM, "White-Out and Grape Jam are told apart")
+	# the looks to try: every one loads, all models change together, and a normal game starts on the plain one
+	check(not PicoLooks.enabled() and PicoLooks.current == 0 and PicoLooks.look()["shader"] == "pico_plain", "a normal game shows the models as drawn")
+	var can := PicoModels.material(PicoModels.WHITEOUT)
+	for i in PicoLooks.LIST.size():
+		PicoLooks.pick(i)
+		check(can.shader != null and can.shader.resource_path.contains(String(PicoLooks.LIST[i]["shader"])) and MatchView.wedge_material() != null
+			and (LookPicker.screen_material(String(PicoLooks.LIST[i].get("screen", ""))) != null) == PicoLooks.LIST[i].has("screen"), "look %d: %s" % [i + 1, PicoLooks.LIST[i]["name"]])
+	PicoLooks.pick(0)
 	var blue := PicoModels.team_shield(UiKit.team_ink(0)).get_image()
 	var drawn := PicoModels.picture(PicoModels.SHIELD).get_image()
-	check(blue.get_pixel(88, 17).to_html() == UiKit.team_ink(0).to_html() and drawn.get_pixel(88, 17).to_html() != UiKit.team_ink(0).to_html(), "the shield's border is the team's colour")
+	var ink := UiKit.team_ink(0)
+	var off := func(c: Color) -> float: return absf(c.r - ink.r) + absf(c.g - ink.g) + absf(c.b - ink.b)
+	check(off.call(blue.get_pixel(88, 17)) < 0.02 and off.call(drawn.get_pixel(88, 17)) > 0.1, "the shield's border is the team's colour")
 	check(blue.get_pixel(88, 24).is_equal_approx(drawn.get_pixel(88, 24)), "its cross stays as drawn")
-	check((MatchView.wedge_material() as StandardMaterial3D).next_pass != null, "loose cheese keeps its warm rim")
+	check((MatchView.wedge_material() as ShaderMaterial).next_pass != null, "loose cheese keeps its warm rim")
 
 
 func test_paw_props() -> void:

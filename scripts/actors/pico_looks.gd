@@ -1,0 +1,31 @@
+class_name PicoLooks
+## Papercraft looks to try on Beani's picoCAD models, and on the whole
+## screen. Look 0 is the plain one the game uses. The rest are for comparing:
+## F8 flips through them (LookPicker) only in a build made with the
+## "pico_looks" feature or started with `-- --looks`; never in a normal game.
+##
+## Each look: its name, its shader (assets/shaders/pico), an outline colour
+## (or none) and a screen effect (or none). To drop one, delete its line and
+## its shader file.
+
+const DIR := "res://assets/shaders/pico/%s.gdshader"
+const LIST := [
+	{"name": "As they are now", "shader": "pico_plain"},
+]
+
+static var current := 0
+
+
+static func enabled() -> bool:
+	return OS.has_feature("pico_looks") or (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--looks")
+
+
+static func look() -> Dictionary:
+	return LIST[current]
+
+
+static func pick(i: int) -> void:
+	## Every model in the game changes at once, wherever it is.
+	current = posmod(i, LIST.size())
+	PicoModels.dress_all()
+	MatchView.dress_wedges()

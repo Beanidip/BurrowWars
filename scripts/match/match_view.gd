@@ -221,8 +221,7 @@ static func set_rim(on: bool) -> void:
 	rim_on = on
 	for mat: ShaderMaterial in _cheese_mats.values():
 		mat.next_pass = _cheese_shell if on else null
-	for mat: StandardMaterial3D in _wedge_mats.values():
-		mat.next_pass = mat.get_meta("shell") if on else null
+	dress_wedges()
 
 
 static func cheese_material() -> Material:
@@ -239,24 +238,35 @@ static func cheese_material() -> Material:
 
 
 static var _wedge_mats: Dictionary = {}   # express? -> the loose wedge's material
+static var _express_shell: ShaderMaterial
 
 
 static func wedge_material(express := false) -> Material:
 	## Loose cheese: Beani's wedge (PicoModels) plus the same warm rim shell.
 	## Cheese Express: a wide golden glow round it instead.
 	if not _wedge_mats.has(express):
-		cheese_material()   # (makes the shell)
-		var card := PicoModels.material(PicoModels.CHEESE).duplicate() as StandardMaterial3D
-		var shell := _cheese_shell
-		if express:
-			shell = _cheese_shell.duplicate() as ShaderMaterial
-			shell.set_shader_parameter("rim_color", Color(1.0, 0.84, 0.22))
-			shell.set_shader_parameter("grow", 0.4)
-			shell.set_shader_parameter("strength", 1.0)
-		card.set_meta("shell", shell)
-		card.next_pass = shell if rim_on else null
-		_wedge_mats[express] = card
+		_wedge_mats[express] = PicoModels.material(PicoModels.CHEESE).duplicate()
+		dress_wedges()
 	return _wedge_mats[express]
+
+
+static func dress_wedges() -> void:
+	## The look of the day (PicoLooks) with the rim shell over it.
+	cheese_material()   # (makes the shell)
+	for express: bool in _wedge_mats:
+		var card: ShaderMaterial = _wedge_mats[express]
+		PicoModels.dress(card)
+		if not rim_on:
+			continue
+		if express:
+			if _express_shell == null:
+				_express_shell = _cheese_shell.duplicate() as ShaderMaterial
+				_express_shell.set_shader_parameter("rim_color", Color(1.0, 0.84, 0.22))
+				_express_shell.set_shader_parameter("grow", 0.4)
+				_express_shell.set_shader_parameter("strength", 1.0)
+			card.next_pass = _express_shell
+		elif card.next_pass == null:   # (a look with an outline of its own keeps that)
+			card.next_pass = _cheese_shell
 
 
 const Showroom := preload("res://scripts/world/arenas/showroom.gd")
