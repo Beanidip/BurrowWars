@@ -39,6 +39,10 @@ var jitter := 0.0
 var final_run := false
 var rest_t := 0.0
 var last_carried := 0
+var _bonked := 0                  # bonks taken so far (Rat.stats), as of the last look
+var _losing := 0                  # ...in the fight it is in
+var _hit_t := -100.0              # ...and when the last one came
+var _beaten_t := 0.0              # it lost a fight: match time till it goes for a carrier or loose cheese again
 var last_scrap := -1
 var mined := 0                    # scrap dug since the last visit to a stash or base
 var _bank_at := 0.0               # (looking for a stash nearby means searching ~700 cells: a few times a second is plenty)
@@ -127,6 +131,7 @@ func think(dt: float) -> void:
 		return
 	rat.mats["dirt"] = maxi(int(rat.mats["dirt"]), Config.BOT_STAIR_DIRT)  # bots always have stair dirt
 	_try_bonk()
+	_count_bonks()
 	_count_scrap()
 	_bank_scrap()
 	_shop()
@@ -546,6 +551,8 @@ func _pick_carrier() -> Variant:
 	## The nearest enemy carrying cheese within Config.WINDUP_CHASE, at about
 	## our height (no chasing someone across a cliff). The other team's
 	## wind-ups count: to a bot they look just the same.
+	if m.time < _beaten_t:
+		return null
 	var best: Variant = null
 	var best_d := Config.WINDUP_CHASE
 	var spots: Array[Vector3] = []
@@ -606,7 +613,7 @@ func _stop_the_winner() -> bool:
 	## they're near, else be at their door first (they haul at half speed).
 	var enemy := 1 - rat.team
 	var w := m.rat_by_id(m.beats.runner[enemy]) if m.beats.runner[enemy] >= 0 else null
-	if w == null or not bold():
+	if w == null or not bold() or m.time < _beaten_t:
 		return false
 	if w.position.distance_to(rat.position) < Config.BOT_STOP_NEAR and absf(w.position.y - rat.position.y) < 4.0:
 		_guarding = true   # (a chase after this one rat)
@@ -680,6 +687,8 @@ func _pick_cheese() -> Variant:
 	var best: Variant = null
 	var best_cost := INF
 	for p in m.pickups:
+		if m.time < _beaten_t:
+			break
 		if p.kind != "cheese" or (p.lock_id == rat.id and p.lock_t > 0.0):
 			continue
 		if p.express and p.express_team == rat.team and not CheeseExpress.stalled(p):
@@ -926,6 +935,23 @@ func _jet_if_needed(dy: float) -> void:
 	## Fire the jetpack when the way on is well above us.
 	if rat.gear == "jetpack" and rat.gear_cd <= 0.0 and dy > 1.4:
 		rat.gear_pressed = true
+
+
+func _count_bonks() -> void:
+	## Bonked twice in one fight: it lost. It leaves them to it for a while (two
+	## bots bonked one cheese to and fro, or fought over the middle, for a minute and more).
+	var now := int(rat.stats.get("bonked", 0))
+	if now == _bonked:
+		return
+	_bonked = now
+	_losing = _losing + 1 if m.time - _hit_t < Config.BOT_FIGHT_GAP else 1
+	_hit_t = m.time
+	if _losing < Config.BOT_FIGHT_LOST:
+		return
+	_losing = 0
+	_beaten_t = m.time + Config.BOT_FIGHT_OFF
+	retarget_t = 0.0
+	moon.leave_middle()
 
 
 func _try_bonk() -> void:
