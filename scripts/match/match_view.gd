@@ -211,8 +211,8 @@ func warmup_effects(at: Vector3) -> void:
 		get_tree().create_timer(0.3).timeout.connect(crumple.erase.bind(cell))
 
 
-static var _cheese_mats: Dictionary = {}   # PaperKit.look -> the loose-cheese material
-static var _cheese_shell: ShaderMaterial    # its warm rim-light shell (dropped while VisualSwitches "rim" is off)
+static var _cheese_mats: Dictionary = {}   # PaperKit.look -> the cheese-card material
+static var _cheese_shell: ShaderMaterial    # the warm rim-light shell round it and the loose wedge (dropped while VisualSwitches "rim" is off)
 static var rim_on := true
 
 
@@ -221,11 +221,13 @@ static func set_rim(on: bool) -> void:
 	rim_on = on
 	for mat: ShaderMaterial in _cheese_mats.values():
 		mat.next_pass = _cheese_shell if on else null
+	for mat: StandardMaterial3D in _wedge_mats.values():
+		mat.next_pass = mat.get_meta("shell") if on else null
 
 
 static func cheese_material() -> Material:
-	## Loose cheese: yellow card plus a warm rim-light shell (pop-out lighting),
-	## one per paper look (the Graphics level swaps PaperKit's shader).
+	## The Giant Cheese Wheel: yellow card plus a warm rim-light shell (pop-out
+	## lighting), one per paper look (the Graphics level swaps PaperKit's shader).
 	if not _cheese_mats.has(PaperKit.look):
 		var card := (PaperKit.mat(Color(1.0, 0.82, 0.18), PaperKit.CARD, false, 3.0) as ShaderMaterial).duplicate() as ShaderMaterial
 		if _cheese_shell == null:
@@ -236,21 +238,25 @@ static func cheese_material() -> Material:
 	return _cheese_mats[PaperKit.look]
 
 
-static var _express_mats: Dictionary = {}   # PaperKit.look -> the Cheese Express material
+static var _wedge_mats: Dictionary = {}   # express? -> the loose wedge's material
 
 
-static func express_material() -> Material:
-	## Cheese Express: the same yellow card with a wide golden glow round it.
-	if not _express_mats.has(PaperKit.look):
-		var card := (cheese_material() as ShaderMaterial).duplicate() as ShaderMaterial
-		if card.next_pass is ShaderMaterial:   # (none with the rim switched off)
-			var shell := card.next_pass.duplicate() as ShaderMaterial
+static func wedge_material(express := false) -> Material:
+	## Loose cheese: Beani's wedge (PicoModels) plus the same warm rim shell.
+	## Cheese Express: a wide golden glow round it instead.
+	if not _wedge_mats.has(express):
+		cheese_material()   # (makes the shell)
+		var card := PicoModels.material(PicoModels.CHEESE).duplicate() as StandardMaterial3D
+		var shell := _cheese_shell
+		if express:
+			shell = _cheese_shell.duplicate() as ShaderMaterial
 			shell.set_shader_parameter("rim_color", Color(1.0, 0.84, 0.22))
 			shell.set_shader_parameter("grow", 0.4)
 			shell.set_shader_parameter("strength", 1.0)
-			card.next_pass = shell
-		_express_mats[PaperKit.look] = card
-	return _express_mats[PaperKit.look]
+		card.set_meta("shell", shell)
+		card.next_pass = shell if rim_on else null
+		_wedge_mats[express] = card
+	return _wedge_mats[express]
 
 
 const Showroom := preload("res://scripts/world/arenas/showroom.gd")
@@ -266,13 +272,13 @@ func _express_look(node: MeshInstance3D, p: Match.Pickup) -> void:
 		if deco != null:
 			node.remove_child(deco)
 			deco.queue_free()
-			node.material_override = cheese_material()
+			node.material_override = wedge_material()
 			node.scale = Vector3.ONE
 		return
 	if deco == null:
 		deco = _make_express_deco()
 		node.add_child(deco)
-		node.material_override = express_material()
+		node.material_override = wedge_material(true)
 	node.scale = Vector3.ONE * (1.15 + 0.05 * sin(_t * 2.5))   # (a slow breath, never a flash)
 	var tag := deco.get_node("Tag") as Label3D
 	tag.text = CheeseExpress.tag(p.express_dist, p.express_n)
@@ -779,11 +785,8 @@ func _make_pickup(kind: String) -> MeshInstance3D:
 		add_child(node)
 		return node
 	if kind == "cheese":
-		var wedge := PrismMesh.new()
-		wedge.size = Vector3(0.5, 0.34, 0.4)
-		wedge.left_to_right = 0.0
-		node.mesh = wedge
-		mat = cheese_material()   # (a folded yellow card wedge, with a warm rim)
+		node.mesh = PicoModels.mesh(PicoModels.CHEESE, 0.34)
+		mat = wedge_material()   # (Beani's wedge, with a warm rim)
 	elif kind == "scrap":
 		# knocked-loose scrap (Scrap Race): a crumpled twist of brass foil with
 		# a tin gear on top, like the Team Stash heap (STYLE_GUIDE)
@@ -1069,12 +1072,7 @@ func _bank_chips(from: Vector3, team: int) -> void:
 	var to := MapGenerator.base_center(team) + Vector3(0, 0.6, 0)
 	var n := BANK_CHIPS if Graphics.trails() else 2
 	for i in n:
-		var chip := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3.ONE * 0.16
-		chip.mesh = bm
-		chip.material_override = cheese_material()
-		chip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var chip := PicoModels.node(PicoModels.CHEESE, 0.16)
 		add_child(chip)
 		var a := from + Vector3(randf_range(-0.3, 0.3), 1.0, randf_range(-0.3, 0.3))
 		chip.position = a
@@ -1093,12 +1091,7 @@ func _cheese_hop(c: Vector3) -> void:
 		return
 	if ctl != null and (listener.anim_action != "dig" or (not ctl.aim.is_empty() and Vector3i(ctl.aim["cell"]) != Vector3i(c.floor()))):
 		return   # (somebody else's, or a blast's)
-	var w := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.32, 0.22, 0.32)
-	w.mesh = bm
-	w.material_override = cheese_material()
-	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var w := PicoModels.node(PicoModels.CHEESE, 0.22)
 	add_child(w)
 	w.position = c
 	var who := listener

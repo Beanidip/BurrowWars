@@ -87,7 +87,6 @@ var _flat_t := 0.0               # Cat Attack: seconds left squished flat
 var _t := 0.0
 var _anim := "idle"
 var _cheese: Array[MeshInstance3D] = []
-static var _cheese_box: BoxMesh
 var _tag: Label3D
 var _pips: Sprite3D              # Base Defense: the eviction count over an intruder (depth-tested: no reading it through walls)
 var _pips_shown := -1
@@ -153,17 +152,10 @@ func _ready() -> void:
 	_apply_breathe()
 	Config.setting_changed.connect(_on_setting)
 	material_override = _rim
-	if _cheese_box == null:   # (one box and one material for every carried cheese of every rat)
-		_cheese_box = BoxMesh.new()
-		_cheese_box.size = Vector3(0.26, 0.2, 0.26)
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(1.0, 0.82, 0.18)
-		_cheese_box.material = mat
 	for i in 6:
-		var m := MeshInstance3D.new()
-		m.mesh = _cheese_box
+		var m := PicoModels.node(PicoModels.CHEESE, 0.2, false)   # (one mesh and one material for every carried cheese of every rat)
 		m.position = Vector3(0, 1.15 + 0.22 * i, 0)
+		m.rotation.y = 0.5
 		m.visible = false
 		add_child(m)
 		_cheese.append(m)

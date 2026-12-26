@@ -480,7 +480,9 @@ func _build(a: Automaton) -> Node3D:
 					_leg(rig, Vector3(x, 0.2, lz), Vector3(0.12, 0.2, 0.14), Color(0.18, 0.18, 0.2), Vector3(0.16, 0.05, 0.18), metal, legs)
 	root.set_meta("legs", legs)
 	# carried cheese, and a health bar
-	var cheese := _box(root, Vector3(0.24, 0.16, 0.24), Vector3(0, 0.9 * sc, 0), Color(1.0, 0.82, 0.2))
+	var cheese := PicoModels.node(PicoModels.CHEESE, 0.16)
+	cheese.position = Vector3(0, 0.9 * sc, 0)
+	root.add_child(cheese)
 	cheese.name = "Cheese"
 	cheese.visible = false
 	var bar := Node3D.new()

@@ -3,7 +3,8 @@ class_name PawProps
 ## reads at a glance without the HUD: a cardboard mallet for Bonk, a folded
 ## paper cube in the block's colour, a coiled spring, a sizzling TNT stick, a
 ## mini ladder, a mouse trap, a cheese wedge, a chisel, a brush, and a folded
-## gadget box for everything else. The Pump Gun and Tinker Wrench have their
+## gadget box for everything else. The cheese, White-Out, Grape Jam and the
+## Rat Knight Shield are Beani's own picoCAD models (PicoModels). The Pump Gun and Tinker Wrench have their
 ## own two-handed models (ToolModels).
 ##
 ## Every prop is built with its grip at the origin and stands up along +Y,
@@ -16,6 +17,7 @@ const CREAM := Color(0.96, 0.92, 0.82)
 const INK := Color(0.16, 0.12, 0.1)
 const STEEL := Color(0.72, 0.73, 0.78)
 const TAPE := Color(0.93, 0.86, 0.6)
+const SHIELD_TALL := 0.178
 
 ## Which prop each entry shows: every Tools, Blocks and Gizmos entry has one
 ## of its own (anything new and unlisted: a folded gadget box).
@@ -123,7 +125,7 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"shroombag": _shroombag(root)
 		"gloves": _gloves(root, team)
 		"glider": _glider(root, team)
-		"shield": _shield(root, team)
+		"shield": _shield(root)
 		_: _gadget(root, c)
 	return root
 
@@ -259,18 +261,9 @@ static func _glider(r: Node3D, team: int) -> void:
 	ToolModels.box(r, Vector3(0.012, 0.03, 0.032), Vector3(0, 0.04, 0), UiKit.team_ink(team))
 
 
-static func _shield(r: Node3D, team: int) -> void:
-	# a paper plate shield: a popsicle-stick cross braced on with tape, a brass
-	# fastener in the middle, and a team-colour marker stripe across the face
-	r = _face_you(r)
-	ToolModels.cyl(r, 0.072, 0.008, Vector3(0, 0.08, 0), PLATE_WHITE, Vector3(PI / 2, 0, 0))
-	_ring(r, 0.058, 0.074, Vector3(0, 0.08, -0.003), Color(0.9, 0.88, 0.82), Vector3(PI / 2, 0, 0))   # the fluted rim
-	for a in [0.0, PI / 2]:
-		ToolModels.box(r, Vector3(0.014, 0.13, 0.005), Vector3(0, 0.08, 0.007), POPSICLE, Vector3(0, 0, a + 0.1))
-	for p: Vector3 in [Vector3(0.05, 0.12, 0.009), Vector3(-0.05, 0.04, 0.009)]:
-		_strip(r, Vector3(0.024, 0.012, 0.004), p, 0.7)
-	ToolModels.box(r, Vector3(0.12, 0.018, 0.003), Vector3(0, 0.1, -0.006), UiKit.team_ink(team), Vector3(0, 0, -0.12))
-	ToolModels.cyl(r, 0.011, 0.008, Vector3(0, 0.08, -0.008), Color(0.85, 0.68, 0.3), Vector3(PI / 2, 0, 0))   # brass fastener
+static func _shield(r: Node3D) -> void:
+	# (as much face as the paper plate it replaced, middle where the plate's was)
+	PicoModels.held(r, PicoModels.SHIELD, SHIELD_TALL, 0.08 - SHIELD_TALL * 0.5)
 
 
 static func _model(r: Node3D, id: int, size := 0.12) -> void:
@@ -345,17 +338,7 @@ static func _ladder(r: Node3D) -> void:
 
 
 static func _cheese(r: Node3D) -> void:
-	var w := MeshInstance3D.new()
-	var p := PrismMesh.new()
-	p.size = Vector3(0.12, 0.09, 0.09)
-	p.left_to_right = 0.0
-	w.mesh = p
-	w.material_override = PaperKit.mat(Color(1.0, 0.82, 0.25), PaperKit.AUTO, false, 4.0)
-	w.position = Vector3(0, 0.05, 0)
-	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	r.add_child(w)
-	for h in [Vector3(-0.02, 0.04, 0.046), Vector3(0.015, 0.02, 0.046)]:
-		ToolModels.cyl(r, 0.01, 0.004, h, Color(0.85, 0.62, 0.15), Vector3(PI / 2, 0, 0))   # holes
+	PicoModels.held(r, PicoModels.CHEESE, 0.09, 0.012)
 
 
 static func _chisel(r: Node3D) -> void:
@@ -589,24 +572,11 @@ static func _paperweight(r: Node3D) -> void:
 
 
 static func _jam(r: Node3D) -> void:
-	# a little mason jar of grape jam: purple jelly behind glass, a gingham
-	# paper lid tied on with twine, a crooked "JAM" label
-	ToolModels.cyl(r, 0.034, 0.075, Vector3(0, 0.0375, 0), Color(0.55, 0.2, 0.75))
-	ToolModels.cyl(r, 0.036, 0.012, Vector3(0, 0.07, 0), Color(0.78, 0.6, 0.92))      # (the glass shoulder)
-	ToolModels.cyl(r, 0.04, 0.016, Vector3(0, 0.086, 0), Color(0.9, 0.3, 0.32))       # the gingham lid...
-	ToolModels.box(r, Vector3(0.082, 0.004, 0.02), Vector3(0, 0.095, 0), Color(0.97, 0.95, 0.9))
-	ToolModels.box(r, Vector3(0.02, 0.004, 0.082), Vector3(0, 0.0955, 0), Color(0.97, 0.95, 0.9))
-	ToolModels.cyl(r, 0.037, 0.006, Vector3(0, 0.076, 0), Color(0.72, 0.58, 0.36))    # ...tied on with twine
-	ToolModels.box(r, Vector3(0.045, 0.03, 0.004), Vector3(0, 0.04, 0.034), Color(0.97, 0.95, 0.88), Vector3(0, 0, 0.16))   # (stuck on crooked)
-	ToolModels.box(r, Vector3(0.03, 0.006, 0.005), Vector3(0, 0.04, 0.035), INK, Vector3(0, 0, 0.16))
+	PicoModels.held(r, PicoModels.JAM, 0.1)
 
 
 static func _whiteout(r: Node3D) -> void:
-	# a squat white bottle of correction fluid with a black cap and a pale label
-	ToolModels.cyl(r, 0.03, 0.09, Vector3(0, 0.045, 0), Color(0.97, 0.97, 0.95))
-	ToolModels.cyl(r, 0.018, 0.03, Vector3(0, 0.105, 0), INK)
-	ToolModels.box(r, Vector3(0.04, 0.035, 0.062), Vector3(0, 0.045, 0), Color(0.75, 0.86, 0.95))
-	ToolModels.box(r, Vector3(0.03, 0.006, 0.065), Vector3(0, 0.045, 0), Color(0.85, 0.25, 0.2))
+	PicoModels.held(r, PicoModels.WHITEOUT, 0.12)
 
 
 static func _sentry(r: Node3D, glue: bool) -> void:

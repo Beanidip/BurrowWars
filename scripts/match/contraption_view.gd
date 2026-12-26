@@ -313,23 +313,9 @@ func _sync_sticks(delta: float) -> void:
 	for s in m.dynamite.sticks:
 		alive[s.uid] = true
 		var node: Node3D = _sticks.get(s.uid)
-		if node == null and s.jam:
-			# a Grape Jam Jar: purple jelly in glass, a red gingham lid, twine, a crooked label
-			node = _part([
-				[Vector3(-0.09, -0.12, -0.09), Vector3(0.09, 0.07, 0.09), Color(0.55, 0.2, 0.75)],
-				[Vector3(-0.08, 0.07, -0.08), Vector3(0.08, 0.1, 0.08), Color(0.78, 0.6, 0.92)],
-				[Vector3(-0.1, 0.1, -0.1), Vector3(0.1, 0.15, 0.1), Color(0.9, 0.3, 0.32)],
-				[Vector3(-0.105, 0.085, -0.105), Vector3(0.105, 0.1, 0.105), Color(0.72, 0.58, 0.36)],
-				[Vector3(-0.06, -0.07, 0.09), Vector3(0.06, 0.02, 0.1), Color(0.97, 0.95, 0.88)]])
-			add_child(node)
-			_sticks[s.uid] = node
 		if node == null and s.whiteout:
-			# a White-Out bottle: squat and white, a black cap, a pale label with a red stripe
-			node = _part([
-				[Vector3(-0.09, -0.13, -0.09), Vector3(0.09, 0.11, 0.09), Color(0.97, 0.97, 0.95)],
-				[Vector3(-0.055, 0.11, -0.055), Vector3(0.055, 0.2, 0.055), Color(0.14, 0.12, 0.12)],
-				[Vector3(-0.095, -0.07, -0.095), Vector3(0.095, 0.04, 0.095), Color(0.75, 0.86, 0.95)],
-				[Vector3(-0.1, -0.02, -0.1), Vector3(0.1, 0.0, 0.1), Color(0.85, 0.25, 0.2)]])
+			# a bottle in flight (a Grape Jam Jar or a White-Out canister: `whiteout` is set for both)
+			node = PicoModels.node(PicoModels.JAM, 0.27) if s.jam else PicoModels.node(PicoModels.WHITEOUT, 0.33)
 			add_child(node)
 			_sticks[s.uid] = node
 		if node != null and s.whiteout:

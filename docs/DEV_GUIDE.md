@@ -321,6 +321,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `hud_shot` | The HUD in one mode | `MODE` (race, scrap, menagerie, lobby, free, tutorial), `OUT`, `CLASS`, `GEAR`, `PACK`, `DIALOG` (any `open_dialog` kind), `PAUSE` (a page name such as `help` opens the Esc menu on it), `AWAY` (out in the field with that class queued), `REC` (F3 card + frame recorder card), `SIZES`, `STRESS`, `TAG`, `WIDTH` |
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `setup_fit_probe` | Prints each Game Setup / Host page's room and the width and height its rows want (run with xvfb so text lays out); the unit test `setup_page_fits` checks widths only | none |
+| `pico_shot` | The picoCAD models: in the paw, thrown, loose, on a rat's head | `OUT` |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
 | `showroom_shot` | The Showroom arena: 17 shots along the hall (blocks, paint wall, gizmos, machines, launch bay, the Clothesline, tools, gear, props, Menagerie machines, the other team's side) (`GFX`) |
 | `arc_shot` | The gizmo paths: an angle spring, a spring, a wall spring and a belt off a ledge with the paths on, and the Angle Spring in hand | `OUT`, `GFX` |
@@ -2032,13 +2033,21 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   the camera. The cannon, crane and dozer work the same way: `MachineModels`
   (`scripts/world/machine_models.gd`) holds their [min, max, colour] box lists, `ContraptionView._build`
   merges each into one mesh in the world, and `PawProps._boxes` shrinks the same lists into the paw.
+- **Beani's picoCAD models** (`PicoModels`, `scripts/actors/pico_models.gd`): the cheese (Cheese Decoy
+  in the paw, loose cheese, the stack on a rat's or a machine's back, bank chips), White-Out (`Cola
+  Can`), Grape Jam (`Green Cola Can`), both also in flight, and the Rat Knight Shield (`Templar
+  Shield`). To change one, export it from picoCAD 2 as GLTF over the files in `assets/models/`
+  (.gltf, .bin and .png, same names). To swap the two cans, swap `WHITEOUT` and `JAM`. `mesh(model,
+  height)` turns, centres and scales evenly; heights are those of the items they replaced. Not
+  changed: the 2D icons, cheese and decoy blocks, the Cheese Wheel, Moon Cheese, the raised-shield
+  glow. Test `pico_models`, rig `pico_shot`.
 - **Worn gear in the left paw** (`ViewModel._update_gear`): the gear you carry (Tab / X) shows as
   its own `PawProps` model in the left paw, each improvised from office and art supplies
   (`jetpack` glue sticks rubber-banded to a cereal-box scrap with tissue-paper flames, `bubbles`
   eraser soles and a pipe-cleaner wand, `magnet` horseshoe taped to a pencil with paperclips stuck
   on, `shroombag` stapled lunch bag with a crayon doodle, `gloves` dish glove with paperclip hooks
-  and a twine coil, `glider` lined notebook-paper plane, `shield` paper plate with a popsicle-stick
-  brace and brass fastener). `_face_you` turns the decorated side toward the camera, `GEAR_SCALE` 0.5. It is hidden while the
+  and a twine coil, `glider` lined notebook-paper plane; `shield` is a picoCAD model, see above).
+  `_face_you` turns the decorated side toward the camera, `GEAR_SCALE` 0.5. It is hidden while the
   Pump Gun is out or the paws are full, and pops on use (`gear_pop`: dip, snap, settle over
   `GEAR_POP` 0.42 s). Gear is never drawn on the rat body. Rig `tests/dev/gear_shot.tscn`.
 
