@@ -28,6 +28,7 @@ const LIST := [
 	{"name": "Folded origami", "shader": "pico_origami"},
 	{"name": "Newspaper papier-mache", "shader": "pico_news"},
 	{"name": "Felt and stitches", "shader": "pico_felt"},
+	{"name": "Wax crayon", "shader": "pico_crayon"},
 ]
 
 static var current := 0
