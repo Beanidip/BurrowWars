@@ -24,6 +24,7 @@ const LIST := [
 	{"name": "Paper cut-out (2 and 5 together)", "shader": "pico_card", "outline": Color(0.97, 0.93, 0.84)},
 	{"name": "All four: 2, 3, 4 and 5 together", "shader": "pico_mix", "outline": Color(0.97, 0.93, 0.84)},
 	{"name": "All four, less board", "shader": "pico_mix", "outline": Color(0.97, 0.93, 0.84), "trim": 0.6},
+	{"name": "Stacked cardboard", "shader": "pico_slices"},
 ]
 
 static var current := 0
