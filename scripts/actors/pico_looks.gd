@@ -46,6 +46,7 @@ const LIST := [
 	{"name": "Quilled paper coils", "shader": "pico_quilled"},
 	{"name": "Postage stamp", "shader": "pico_stamp", "under": [{"shader": "pico_rim", "color": Color(0.97, 0.93, 0.84), "width": 0.075, "kind": 1}]},
 	{"name": "Paper lantern", "shader": "pico_lantern"},
+	{"name": "Parcel and string", "shader": "pico_string"},
 ]
 
 static var current := 0
