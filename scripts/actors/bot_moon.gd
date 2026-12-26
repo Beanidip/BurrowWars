@@ -214,6 +214,8 @@ func _wait_for_drop() -> bool:
 		home.y = 0.0
 		_wait_at = mm.spots[spot] + home.normalized() * 2.5
 		_aim(_wait_at)
+		if m.home_field.is_empty():
+			b._walk_round()
 		return true
 	return false
 

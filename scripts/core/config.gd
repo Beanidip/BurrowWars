@@ -111,6 +111,7 @@ const ICE_DRAG := 0.1              # share of the ordinary momentum drag a rat g
 const ICE_TURN := 0.5              # how fast a fast rat's slide bends toward where it steers on ice (1.5 elsewhere)
 const MAX_RUN_SPEED := 40.0        # cap on a rat's horizontal speed (blocks/s)
 const MAX_FALL_SPEED := 30.0       # cap on falling speed
+const BOT_WALK_ROUND := 12.0      # a raid or a Moon Cheese spot further off than this: bots plan the walk round the hills
 const BOT_RAID_GUARDED := 20.0    # bots give up raiding a base its team has stood guard in this long
 const JETPACK_TIME := 1.1         # seconds of thrust per use
 const JETPACK_LIFT := 9.0         # upward speed while thrusting

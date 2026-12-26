@@ -277,7 +277,7 @@ func _retarget() -> void:
 			return
 	# guard: our team's cheese is riding its gizmos home (Cheese Express, or a
 	# Moon Cheese on its way): see it in, and bonk whoever comes for it
-	if not m.free_mode and rat.carried == 0 and _guard_delivery():
+	if not m.free_mode and rat.carried == 0 and mode != "raid" and _guard_delivery():
 		return
 	# raid: when clearly behind, half the team goes for the enemy vault instead of digging -
 	# unless someone has been standing guard in it for a while: then it's not worth it
@@ -291,6 +291,7 @@ func _retarget() -> void:
 		mode = "raid"
 		var ez := MapGenerator.base_zone(enemy)
 		target = ez.position + Vector3(ez.size.x * 0.5, 0.0, ez.size.z * 0.5)
+		_walk_round()
 		return
 	var cheese: Variant = _pick_cheese()
 	var full := rat.carried >= rat.capacity()
@@ -323,6 +324,13 @@ func _retarget() -> void:
 			return
 	# (nothing at all: mill about our own side, never on the Moon Cheese pad in the middle)
 	target = MapGenerator.approach_point(rat.team) + Vector3(rng.randf_range(-5, 5), 0, rng.randf_range(-5, 5))
+
+
+func _walk_round() -> void:
+	## A long way to go: plan the walk (straight there is through every hill
+	## on the way, a block a second). Relaxed bots don't.
+	if bold() and path.is_empty() and Vector2(target.x - rat.position.x, target.z - rat.position.z).length() > Config.BOT_WALK_ROUND:
+		want_plan = true
 
 
 func _head_home() -> void:
@@ -607,6 +615,7 @@ func _stop_the_winner() -> bool:
 		_door_t = m.time
 		mode = "raid"
 		target = door
+		_walk_round()
 		return true
 	# there first: hold the door, but not all day (they may never come)
 	if m.time - _door_t > Config.BOT_DOOR_WAIT:
