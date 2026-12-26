@@ -331,7 +331,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `gadget_shot` | Every trap, gadget, Menagerie block and machine in a row | `OUT`, `NIGHT` |
 | `paper_showcase` | Fixed set of papercraft shots | `OUT`, `SEED`, `CLS`, `STOP` |
 | `look_shot` | Graphics levels side by side with frame times | `OUT`, `MODE`, `LEVELS` |
-| `menagerie_showcase`, `moon_shot`, `eye_lights_shot` | Menagerie rig, day/night sky, machine eye lights | `OUT` (`GRAPHICS`, `LIGHTS`) |
+| `mm_info_shot`, `menagerie_showcase`, `moon_shot`, `eye_lights_shot` | What the Menagerie tells you, Menagerie rig, day/night sky, machine eye lights | `OUT` (`GRAPHICS`, `LIGHTS`) |
 | `chalk_shot` | Menagerie chalk pathing: overview, a route, a tunnel, a trap (gold), the colony walled in (red, breach X), dusk fade; prints the frame cost of walling in | `OUT` |
 | `newgizmos_shot` | Paperweights hung under a slab (one armed, one down), the three sentries, a cracked wall wearing the crumple overlay, pinned machines, a White-Out bottle in flight and its splash, the Magnet's pull, and the new paw props | `OUT` |
 | `arena_shot` | An arena overview and its views | `ARENA`, `OUT`, `MODE`, `SEED`, `SHOTS` |
@@ -583,6 +583,10 @@ the Cheese); never in the Menagerie, lobby or Free Build. `GameSession._process`
 
 Full design: `docs/MECHANICAL_MENAGERIE.md`. Code essentials:
 
+- `MenagerieNews` (`m.menagerie.news`) says what's happening: `tonight()` and `coming()` (machines, read
+  from `raid_total()`, the mix and `WAVES`, also in a joined player's game), the dusk and wave lines, a
+  vault at `LOW` or less, wrecked sentries. Best nights: `Career.best_night(difficulty)`. Test:
+  `menagerie_news_*`, `menagerie_best_night`; pictures: `tests/dev/mm_info_shot`.
 - `MenagerieSystem` is held as `Match.menagerie` and is inert unless `mode == "menagerie"`
   (`menagerie.on`) or Free Build (`menagerie.sandbox`, not the tutorial). **Check `live()`
   (`on or sandbox`) for anything about machines, sentries or nests; check `on` only for the
