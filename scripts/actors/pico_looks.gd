@@ -50,6 +50,7 @@ const LIST := [
 	{"name": "Blueprint", "shader": "pico_blueprint"},
 	{"name": "Lino print", "shader": "pico_lino"},
 	{"name": "Scratch art", "shader": "pico_scratch"},
+	{"name": "Misprint", "shader": "pico_misprint", "under": [{"shader": "pico_rim", "color": Color(0.05, 0.72, 0.86), "width": 0.012, "slip": Vector2(-0.085, 0.035)}, {"shader": "pico_rim", "color": Color(0.96, 0.22, 0.36), "width": 0.012, "slip": Vector2(0.085, -0.035)}]},
 ]
 
 static var current := 0
