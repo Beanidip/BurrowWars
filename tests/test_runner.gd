@@ -10445,6 +10445,10 @@ func test_pico_models() -> void:
 			front = true
 	check(front, "the shield shows its cross")
 	check(PicoModels.WHITEOUT != PicoModels.JAM, "White-Out and Grape Jam are told apart")
+	var blue := PicoModels.team_shield(UiKit.team_ink(0)).get_image()
+	var drawn := PicoModels.picture(PicoModels.SHIELD).get_image()
+	check(blue.get_pixel(88, 17).to_html() == UiKit.team_ink(0).to_html() and drawn.get_pixel(88, 17).to_html() != UiKit.team_ink(0).to_html(), "the shield's border is the team's colour")
+	check(blue.get_pixel(88, 24).is_equal_approx(drawn.get_pixel(88, 24)), "its cross stays as drawn")
 	check((MatchView.wedge_material() as StandardMaterial3D).next_pass != null, "loose cheese keeps its warm rim")
 
 

@@ -125,7 +125,7 @@ static func make(it: String, team: int, paint: Color) -> Node3D:
 		"shroombag": _shroombag(root)
 		"gloves": _gloves(root, team)
 		"glider": _glider(root, team)
-		"shield": _shield(root)
+		"shield": _shield(root, team)
 		_: _gadget(root, c)
 	return root
 
@@ -261,9 +261,9 @@ static func _glider(r: Node3D, team: int) -> void:
 	ToolModels.box(r, Vector3(0.012, 0.03, 0.032), Vector3(0, 0.04, 0), UiKit.team_ink(team))
 
 
-static func _shield(r: Node3D) -> void:
+static func _shield(r: Node3D, team: int) -> void:
 	# (as much face as the paper plate it replaced, middle where the plate's was)
-	PicoModels.held(r, PicoModels.SHIELD, SHIELD_TALL, 0.08 - SHIELD_TALL * 0.5)
+	PicoModels.held(r, PicoModels.SHIELD, SHIELD_TALL, 0.08 - SHIELD_TALL * 0.5, team)
 
 
 static func _model(r: Node3D, id: int, size := 0.12) -> void:

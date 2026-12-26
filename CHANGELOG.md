@@ -3,7 +3,7 @@
 ## Unreleased - Beani's picoCAD models (`pico-models`, 2026-12-26)
 
 - Beani's own models for the cheese, White-Out (Cola Can), Grape Jam (Green Cola Can) and the Rat
-  Knight Shield. Same heights as before; only the look changes. How to change one:
+  Knight Shield (its border and sides in your team's colour). Same heights as before; only the look changes. How to change one:
   `docs/DEV_GUIDE.md`, "Beani's picoCAD models".
 
 ## Unreleased - Design fixes (`design-fixes`, 2026-12-26)

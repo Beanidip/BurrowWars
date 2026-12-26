@@ -20,7 +20,7 @@ static var _turns := {
 	SHIELD: Basis(Vector3.DOWN, Vector3.BACK, Vector3.LEFT),      # (made lying flat, its point along +X)
 }
 static var _meshes: Dictionary = {}   # "model|height" -> ArrayMesh
-static var _mats: Dictionary = {}     # "model|lit" -> StandardMaterial3D
+static var _mats: Dictionary = {}     # "model|lit|team ink" -> StandardMaterial3D
 
 
 static func mesh(model: String, height: float) -> ArrayMesh:
@@ -59,13 +59,13 @@ static func mesh(model: String, height: float) -> ArrayMesh:
 	return _meshes[key]
 
 
-static func material(model: String, lit := true) -> StandardMaterial3D:
+static func material(model: String, lit := true, team := -1) -> StandardMaterial3D:
 	## Its own picture, every pixel crisp. lit = false: the same brightness in
-	## the dark (the cheese on a rat's head).
-	var key := "%s|%s" % [model, lit]
+	## the dark (the cheese on a rat's head). team: the shield's coloured edge.
+	var key := "%s|%s|%s" % [model, lit, UiKit.team_ink(team).to_html() if team >= 0 else ""]
 	if not _mats.has(key):
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = load((DIR % model).replace(".gltf", ".png"))
+		m.albedo_texture = picture(model) if team < 0 else team_shield(UiKit.team_ink(team))
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		m.texture_repeat = false
 		m.roughness = 1.0
@@ -76,17 +76,45 @@ static func material(model: String, lit := true) -> StandardMaterial3D:
 	return _mats[key]
 
 
-static func node(model: String, height: float, lit := true) -> MeshInstance3D:
+static func picture(model: String) -> Texture2D:
+	return load((DIR % model).replace(".gltf", ".png"))
+
+
+## The shield's front on its picture (pixels), a border this wide, and the patch its sides are cut from.
+const SHIELD_FACE: Array[Vector2] = [Vector2(80, 24), Vector2(84, 16), Vector2(92, 16), Vector2(96, 24), Vector2(92, 44), Vector2(84, 44)]
+const SHIELD_BORDER := 2.6
+const SHIELD_SIDES := Rect2i(64, 0, 16, 16)
+
+
+static func team_shield(ink: Color) -> ImageTexture:
+	## The shield's picture with its border and sides in the team's colour. The
+	## cross and the studs stay as drawn: only the plain face colour is painted.
+	var img := picture(SHIELD).get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	var plain := img.get_pixel(88, 41)
+	for y in range(16, 44):
+		for x in range(80, 96):
+			var p := Vector2(x + 0.5, y + 0.5)
+			var d := INF
+			for i in SHIELD_FACE.size():
+				d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, SHIELD_FACE[i], SHIELD_FACE[(i + 1) % SHIELD_FACE.size()])))
+			if (d < SHIELD_BORDER or not Geometry2D.is_point_in_polygon(p, SHIELD_FACE)) and img.get_pixel(x, y).is_equal_approx(plain):
+				img.set_pixel(x, y, ink)
+	img.fill_rect(SHIELD_SIDES, ink.darkened(0.25))
+	return ImageTexture.create_from_image(img)
+
+
+static func node(model: String, height: float, lit := true, team := -1) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh(model, height)
-	mi.material_override = material(model, lit)
+	mi.material_override = material(model, lit, team)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
 
-static func held(root: Node3D, model: String, height: float, foot := 0.0) -> MeshInstance3D:
+static func held(root: Node3D, model: String, height: float, foot := 0.0, team := -1) -> MeshInstance3D:
 	## A paw prop: standing on the grip (PawProps), `foot` above it.
-	var mi := node(model, height)
+	var mi := node(model, height, true, team)
 	mi.position.y = foot + height * 0.5
 	root.add_child(mi)
 	return mi
