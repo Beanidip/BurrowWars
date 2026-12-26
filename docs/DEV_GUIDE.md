@@ -322,7 +322,9 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `setup_fit_probe` | Prints each Game Setup / Host page's room and the width and height its rows want (run with xvfb so text lays out); the unit test `setup_page_fits` checks widths only | none |
 | `pico_shot` | The picoCAD models: in the paw, thrown, loose, on a rat's head | `OUT` |
-| `pico_looks_shot` | Every papercraft look on the picoCAD models, same camera and light | `OUT` |
+| `pico_looks_shot` | Every papercraft look on the picoCAD models, same camera and light | `OUT`, `FROM` |
+| `pico_match_shot` | Those looks in a match, in the paws and on a rat's head | `OUT`, `FROM`, `TO` |
+| `pico_belt_shot` | Beani's Conveyor on trial (the game doesn't use it) | `OUT` |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
 | `showroom_shot` | The Showroom arena: 17 shots along the hall (blocks, paint wall, gizmos, machines, launch bay, the Clothesline, tools, gear, props, Menagerie machines, the other team's side) (`GFX`) |
 | `arc_shot` | The gizmo paths: an angle spring, a spring, a wall spring and a belt off a ledge with the paths on, and the Angle Spring in hand | `OUT`, `GFX` |
@@ -2048,7 +2050,8 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   (`LookPicker`) only in an export with the feature tag `pico_looks` or when started with
   `-- --looks`. To drop a look, delete its line and its shader. Colours in these shaders are
   `source_color` uniforms: Windows (Mobile renderer) works in linear colour, the rest don't.
-  Rig `pico_looks_shot`.
+  Rigs `pico_looks_shot` and `pico_match_shot`. `tools/pico_shots.sh` and `tools/pico_sheet.py`
+  make the numbered pictures, `tools/pico_build.sh` a Windows build (`--looks`: with F8).
 - **Worn gear in the left paw** (`ViewModel._update_gear`): the gear you carry (Tab / X) shows as
   its own `PawProps` model in the left paw, each improvised from office and art supplies
   (`jetpack` glue sticks rubber-banded to a cereal-box scrap with tissue-paper flames, `bubbles`
