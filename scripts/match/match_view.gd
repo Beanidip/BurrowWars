@@ -402,7 +402,6 @@ func _showroom() -> void:
 	hall.name = "Showroom"
 	add_child(hall)
 	var machines := MenagerieView.new()   # (never in the tree: only its model builder is used)
-	var icons: Texture2D = load("res://assets/icons/icons.png")
 	for e: Dictionary in Showroom.exhibits():
 		for side in 2:
 			var at: Vector3 = Showroom.label_at(e)
@@ -417,15 +416,12 @@ func _showroom() -> void:
 					model = _showroom_tool(String(e["id"]), side)
 				"gear":
 					var card := Sprite3D.new()
-					card.texture = icons
-					card.region_enabled = true
-					var i := IconSheet.IDS.find(String(e["id"]))
-					card.region_rect = Rect2((i % IconSheet.COLS) * IconSheet.CELL, (i / IconSheet.COLS) * IconSheet.CELL, IconSheet.CELL, IconSheet.CELL)
+					card.texture = Icons.tex(String(e["id"]))
 					card.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 					card.pixel_size = 0.9 / IconSheet.CELL
 					card.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 					card.position = Vector3(0, 0.55, 0)
-					card.visible = i >= 0
+					card.visible = card.texture != null
 					model = Node3D.new()
 					model.add_child(card)
 				"mob":

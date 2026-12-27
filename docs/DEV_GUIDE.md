@@ -2040,9 +2040,11 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   Shield`). To change one, export it from picoCAD 2 as GLTF over the files in `assets/models/`
   (.gltf, .bin and .png, same names). To swap the two cans, swap `WHITEOUT` and `JAM`. `mesh(model,
   height)` turns, centres and scales evenly; heights are those of the items they replaced. Not
-  changed: the 2D icons, cheese and decoy blocks, the Cheese Wheel, Moon Cheese, the raised-shield
+  changed: the mallet other rats hold, cheese and decoy blocks, the Cheese Wheel, Moon Cheese, the raised-shield
   glow. They are drawn plain, as in the picture (`pico_plain.gdshader`; Beani's pick of 44 looks,
   2026-12-27: the rest are on the branch `pico-models`). Test `pico_models`, rig `pico_shot`.
+  Their icons (mallet, cheese, decoy, White-Out, Grape Jam, shield) are single files in `assets/icons/`, drawn by
+  `tools/make_model_icons.py`; delete one (and its `.import`) and the old icon from the sheet is back.
   `tools/pico_build.sh` makes a Windows build.
 - **Worn gear in the left paw** (`ViewModel._update_gear`): the gear you carry (Tab / X) shows as
   its own `PawProps` model in the left paw, each improvised from office and art supplies

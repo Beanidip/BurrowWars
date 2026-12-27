@@ -220,8 +220,7 @@ func _ready() -> void:
 	Config.setting_changed.connect(func(key: String) -> void:
 		if key == "perf_readout" and is_instance_valid(perf):
 			perf.visible = bool(Config.get_value("perf_readout")))
-	if ResourceLoader.exists("res://assets/ui/burrow_cheese_small.png"):
-		_cheese_tex = load("res://assets/ui/burrow_cheese_small.png")
+	_cheese_tex = Icons.tex("cheese")
 	# the pocket cards: kraft while put away, the Favorites pocket a yellow
 	# sticky note, the one in hand a lifted cream ruled card
 	_style_slot = UiKit.paper("btn_kraft", 6, 4)
@@ -2202,6 +2201,7 @@ func _sync_cheese() -> void:
 	while _cheese_row.get_child_count() < want:
 		var icon := TextureRect.new()
 		icon.texture = _cheese_tex
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_cheese_row.add_child(icon)

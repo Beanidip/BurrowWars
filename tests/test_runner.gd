@@ -10444,6 +10444,8 @@ func test_pico_models() -> void:
 			front = true
 	check(front, "the shield shows its cross")
 	check(PicoModels.WHITEOUT != PicoModels.JAM, "White-Out and Grape Jam are told apart")
+	for id: String in ["hammer", "cheese", "decoy", "whiteout", "jam", "shield"]:
+		check(Icons.tex(id).resource_path == Icons.DIR + id + ".png", "%s has the icon drawn from its model" % id)
 	# the loose wedge wears its rim shell only while that is switched on
 	var wedge := MatchView.wedge_material()
 	MatchView.set_rim(false)
