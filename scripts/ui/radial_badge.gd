@@ -43,6 +43,7 @@ func set_state(p_icon: Texture2D, p_key: String, p_frac: float, p_secs: float, p
 		return
 	set_meta("sig", sig)
 	icon = p_icon
+	texture_filter = Icons.filter(icon)
 	key = p_key
 	frac = p_frac
 	secs = p_secs

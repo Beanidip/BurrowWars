@@ -416,9 +416,7 @@ func _showroom() -> void:
 					model = _showroom_tool(String(e["id"]), side)
 				"gear":
 					var card := Sprite3D.new()
-					card.texture = Icons.tex(String(e["id"]))
-					card.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-					card.pixel_size = 0.9 / IconSheet.CELL
+					Icons.sprite(card, Icons.tex(String(e["id"])), 0.9)
 					card.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 					card.position = Vector3(0, 0.55, 0)
 					card.visible = card.texture != null

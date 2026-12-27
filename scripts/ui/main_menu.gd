@@ -901,7 +901,7 @@ func _show_spotlight() -> void:
 	var tags := Arenas.spotlight(id)
 	for k in 2:
 		var r := _spot.get_child(k) as TextureRect
-		r.texture = Icons.tex(String(tags[k][0])) if k < tags.size() else null
+		Icons.put(r, Icons.tex(String(tags[k][0])) if k < tags.size() else null)
 		r.visible = k < tags.size()
 	var l := _spot.get_child(2) as Label
 	l.text = Arenas.spotlight_text(id)

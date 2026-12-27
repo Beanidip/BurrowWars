@@ -96,7 +96,7 @@ static func build(height := 420.0) -> Control:
 	reader.get_child(0).add_child(gap)
 	var buttons: Array[Button] = []
 	var show := func(i: int) -> void:
-		pic.texture = Icons.tex(icon_for(String(list[i][0])))
+		Icons.put(pic, Icons.tex(icon_for(String(list[i][0]))))
 		title.text = String(list[i][0]).capitalize()
 		_fill(lines, String(list[i][1]))
 		ways.visible = String(list[i][0]) == "GOAL"

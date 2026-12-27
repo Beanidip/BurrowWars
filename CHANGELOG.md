@@ -6,7 +6,7 @@
   Knight Shield (its border and sides in your team's colour). Same heights as before; only the look changes. How to change one:
   `docs/DEV_GUIDE.md`, "Beani's picoCAD models".
 - They are drawn plain, as in picoCAD. The other papercraft looks and their F8 switch are gone (still on `pico-models`).
-- New icons to match them: mallet, cheese, Cheese Decoy, White-Out, Grape Jam and the shield (`tools/make_model_icons.py`).
+- Their icons are now pictures of the models themselves: mallet, cheese, Cheese Decoy, White-Out, Grape Jam and the shield (rig `model_icons`).
 
 ## Unreleased - Design fixes (`design-fixes`, 2026-12-26)
 

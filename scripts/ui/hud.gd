@@ -940,8 +940,7 @@ func _sync_pockets() -> void:
 		var ic := card.get_meta("icon") as TextureRect
 		if it == "":
 			var want := Icons.tex(String(POCKET_ICON[pk.role]))
-			if ic.texture != want:
-				ic.texture = want
+			Icons.put(ic, want)
 		var faint := Color(1, 1, 1, 0.3) if it == "" else Color.WHITE
 		if ic.self_modulate != faint:
 			ic.self_modulate = faint
@@ -1122,6 +1121,14 @@ func _ready_key() -> String:
 	return "the menu" if Inputs.using_pad and rat.gear != "" else Inputs.key_name("interact")
 
 
+func _tab_icon(b: Button, page: String) -> void:
+	b.icon = Icons.tex(String(CAT_ICONS[page]))
+	b.expand_icon = false
+	if Icons.filter(b.icon) != CanvasItem.TEXTURE_FILTER_NEAREST:   # (a picture of a model: kept as small as the pixel icons beside it)
+		b.add_theme_constant_override("icon_max_width", 22)
+		b.texture_filter = Icons.filter(b.icon)
+
+
 func _item_icon(it: String) -> Texture2D:
 	if it == "paintbrush":
 		return Icons.tex("paint")
@@ -1180,7 +1187,7 @@ func _fill_slot(slot: PanelContainer, key: String, it: String, on: bool) -> void
 		k.text = key
 	if String(slot.get_meta("item", "~")) != it:
 		slot.set_meta("item", it)
-		(slot.get_meta("icon") as TextureRect).texture = _item_icon(it)
+		Icons.put(slot.get_meta("icon") as TextureRect, _item_icon(it))
 	var cnt := slot.get_meta("count") as Label
 	var role := String(slot.get_meta("role", ""))
 	var c := _item_count(it) if it != "" or role == "" else String(ROLE_SHORT[role])   # (an empty slot keeps its job)
@@ -2201,7 +2208,7 @@ func _sync_cheese() -> void:
 	while _cheese_row.get_child_count() < want:
 		var icon := TextureRect.new()
 		icon.texture = _cheese_tex
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.texture_filter = Icons.filter(_cheese_tex)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_cheese_row.add_child(icon)
@@ -2276,7 +2283,7 @@ func _update_markers() -> void:
 		var dist := int(pos.distance_to(rat.position))
 		ic.visible = icon != ""
 		if icon != "":
-			ic.texture = Icons.tex(icon)
+			Icons.put(ic, Icons.tex(icon))
 			# just the distance, in blocks, beside the icon (the ones that come and go say what they are)
 			var said := "%s  %d" % [text.to_upper(), dist] if winning or wreck or text == RAID_MARK or text == MOON_MARK else str(dist)
 			if label.text != said:
@@ -2951,8 +2958,7 @@ func _fill_shop_list(right: VBoxContainer) -> void:
 		shop_page = "all"
 	for page: String in pages:
 		var b := UiKit.button(String(ClassDefs.CAT_NAMES[page]), _shop_page.bind(page), Vector2(0, 36))
-		b.icon = Icons.tex(String(CAT_ICONS[page]))
-		b.expand_icon = false
+		_tab_icon(b, page)
 		UiKit.tab_button(b, "manila", page == shop_page)
 		b.add_theme_font_size_override("font_size", 17 if pages.size() <= 6 else 15)   # (Free Build's eight chips still fit)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3537,7 +3543,7 @@ func _fill_inventory(v: VBoxContainer) -> void:
 	chips.add_theme_constant_override("separation", 2)
 	for page: String in ["all"] + PACK_CATS:
 		var cb := UiKit.button(String(ClassDefs.CAT_NAMES[page]), _pack_page.bind(page), Vector2(0, 36))
-		cb.icon = Icons.tex(String(CAT_ICONS[page]))
+		_tab_icon(cb, page)
 		UiKit.tab_button(cb, "manila", page == pack_page)
 		cb.add_theme_font_size_override("font_size", 17)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3648,7 +3654,7 @@ func _pack_tile(it: String) -> Button:
 	ic.custom_minimum_size = Vector2(30, 30)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.texture_filter = Icons.filter(ic.texture)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(ic)
 	var nl := UiKit.heading(ctl.short_name(it), 13)

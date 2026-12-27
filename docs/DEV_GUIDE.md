@@ -322,6 +322,7 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `setup_fit_probe` | Prints each Game Setup / Host page's room and the width and height its rows want (run with xvfb so text lays out); the unit test `setup_page_fits` checks widths only | none |
 | `pico_shot` | The picoCAD models: in the paw, thrown, loose, on a rat's head | `OUT` |
+| `model_icons` | Retakes the icons of the picoCAD models (writes `assets/icons/<id>.png`) | none |
 | `pico_belt_shot` | Beani's Conveyor on trial (the game doesn't use it) | `OUT` |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
 | `showroom_shot` | The Showroom arena: 17 shots along the hall (blocks, paint wall, gizmos, machines, launch bay, the Clothesline, tools, gear, props, Menagerie machines, the other team's side) (`GFX`) |
@@ -2043,8 +2044,10 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   changed: the mallet other rats hold, cheese and decoy blocks, the Cheese Wheel, Moon Cheese, the raised-shield
   glow. They are drawn plain, as in the picture (`pico_plain.gdshader`; Beani's pick of 44 looks,
   2026-12-27: the rest are on the branch `pico-models`). Test `pico_models`, rig `pico_shot`.
-  Their icons (mallet, cheese, decoy, White-Out, Grape Jam, shield) are single files in `assets/icons/`, drawn by
-  `tools/make_model_icons.py`; delete one (and its `.import`) and the old icon from the sheet is back.
+  Their icons (mallet, cheese, decoy, White-Out, Grape Jam, shield) are still pictures of the textured models, 128x128
+  files in `assets/icons/` taken by the rig `model_icons` (run it again after changing a model, then `--import`); delete
+  one (and its `.import`) and the old icon from the sheet is back. They are shrunk smoothly and the pixel icons stay
+  crisp: set an icon with `Icons.put` / `Icons.sprite`, or take the filter from `Icons.filter`.
   `tools/pico_build.sh` makes a Windows build.
 - **Worn gear in the left paw** (`ViewModel._update_gear`): the gear you carry (Tab / X) shows as
   its own `PawProps` model in the left paw, each improvised from office and art supplies

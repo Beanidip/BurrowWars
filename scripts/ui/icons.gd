@@ -43,6 +43,28 @@ static func tex(id: String) -> Texture2D:
 	return t
 
 
+static func filter(t: Texture2D) -> CanvasItem.TextureFilter:
+	## Pixel art stays crisp; the pictures of the picoCAD models (bigger than a
+	## cell, tests/dev/model_icons) are shrunk smoothly.
+	if t is CompressedTexture2D and t.get_width() > 32 and t.resource_path.begins_with(DIR):
+		return CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+static func put(r: TextureRect, t: Texture2D) -> void:
+	## Changes the icon a row, slot or marker shows.
+	if r.texture != t:
+		r.texture = t
+		r.texture_filter = filter(t)
+
+
+static func sprite(s: Sprite3D, t: Texture2D, size: float) -> void:
+	## An icon in the world, `size` wide.
+	s.texture = t
+	s.pixel_size = size / float(t.get_width()) if t != null else 0.01
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if filter(t) == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS else BaseMaterial3D.TEXTURE_FILTER_NEAREST
+
+
 static func class_tex(class_id: String) -> Texture2D:
 	## A class's portrait: the first idle frame of its (blue) rat.
 	var key := "class:" + RatSprite.sheet_path(class_id)
@@ -59,13 +81,13 @@ static func class_tex(class_id: String) -> Texture2D:
 
 
 static func rect(id: String, size := 24.0) -> TextureRect:
-	## A crisp (nearest-filtered) icon of a fixed size, ready to put in a row.
+	## An icon of a fixed size, ready to put in a row.
 	var r := TextureRect.new()
 	r.texture = tex(id)
 	r.custom_minimum_size = Vector2(size, size)
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.texture_filter = filter(r.texture)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return r
@@ -84,9 +106,9 @@ static func with_icon(id: String, content: Control, size := 24.0) -> HBoxContain
 
 static func on_button(b: Button, id: String, class_portrait := false, size := 26) -> Button:
 	b.icon = class_tex(id) if class_portrait else tex(id)
-	b.expand_icon = true                       # scale small pixel icons up (crisp: nearest filter)...
+	b.expand_icon = true                       # scale small pixel icons up...
 	b.add_theme_constant_override("icon_max_width", size)   # ...to this width
-	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.texture_filter = filter(b.icon)
 	return b
 
 

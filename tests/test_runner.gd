@@ -10445,7 +10445,9 @@ func test_pico_models() -> void:
 	check(front, "the shield shows its cross")
 	check(PicoModels.WHITEOUT != PicoModels.JAM, "White-Out and Grape Jam are told apart")
 	for id: String in ["hammer", "cheese", "decoy", "whiteout", "jam", "shield"]:
-		check(Icons.tex(id).resource_path == Icons.DIR + id + ".png", "%s has the icon drawn from its model" % id)
+		var pic := Icons.tex(id)
+		check(pic.resource_path == Icons.DIR + id + ".png" and pic.get_image().has_mipmaps() and Icons.filter(pic) == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "%s: its icon is a picture of its model, shrunk smoothly" % id)
+	check(Icons.filter(Icons.tex("ladder")) == CanvasItem.TEXTURE_FILTER_NEAREST, "the pixel icons stay crisp")
 	# the loose wedge wears its rim shell only while that is switched on
 	var wedge := MatchView.wedge_material()
 	MatchView.set_rim(false)

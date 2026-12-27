@@ -25,6 +25,7 @@ var _font: Font
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS   # (pixel icons crisp, the pictures of models shrunk)
 
 
 func sync(comms: CommsInput) -> void:

@@ -97,10 +97,8 @@ static func build_pin(kind: String, text: String) -> Node3D:
 	card.position = Vector3(0, HEIGHT * 0.5, 0)
 	root.add_child(card)
 	var icon := Sprite3D.new()
-	icon.texture = Icons.tex(String(Pings.ICON.get(kind, "")))
-	icon.pixel_size = 0.028
+	Icons.sprite(icon, Icons.tex(String(Pings.ICON.get(kind, ""))), 0.028 * IconSheet.CELL)
 	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	icon.no_depth_test = true
 	icon.render_priority = 3
 	icon.position = Vector3(0, HEIGHT * 0.66, 0)
