@@ -251,12 +251,12 @@ static func wedge_material(express := false) -> Material:
 
 
 static func dress_wedges() -> void:
-	## The look of the day (PicoLooks) with the rim shell over it.
+	## The rim shell over the loose wedges, unless it is switched off.
 	cheese_material()   # (makes the shell)
 	for express: bool in _wedge_mats:
 		var card: ShaderMaterial = _wedge_mats[express]
-		PicoModels.dress(card)
 		if not rim_on:
+			card.next_pass = null
 			continue
 		if express:
 			if _express_shell == null:
@@ -265,7 +265,7 @@ static func dress_wedges() -> void:
 				_express_shell.set_shader_parameter("grow", 0.4)
 				_express_shell.set_shader_parameter("strength", 1.0)
 			card.next_pass = _express_shell
-		elif card.next_pass == null:   # (a look with an outline of its own keeps that)
+		else:
 			card.next_pass = _cheese_shell
 
 

@@ -1,8 +1,6 @@
 extends "res://tests/dev/pico_shot.gd"
-## Beani's Conveyor on trial: big in each look, then a line of it laid over
+## Beani's Conveyor on trial: big, then a line of it laid over
 ## real belts in a match (OUT=dir; Vulkan or not). The game itself doesn't use it.
-
-const LOOKS := [0, 11, 12, 13]
 
 
 func tile(height: float, on: Node) -> MeshInstance3D:
@@ -48,11 +46,8 @@ func _ready() -> void:
 	cam.fov = 17
 	stage.add_child(cam)
 	cam.make_current()
-	for i: int in LOOKS:
-		PicoLooks.pick(i)
-		await snap("big_%d" % (i + 1), 4)
+	await snap("big", 4)
 	stage.queue_free()
-	PicoLooks.pick(0)
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	for i in 5:
@@ -101,10 +96,6 @@ func _ready() -> void:
 		for dx in 7:
 			var t := tile(float(h[1]), line)
 			t.position += Vector3(x0 + dx + 0.5, gy + float(h[2]), z0 + 3.5)
-		for i: int in LOOKS:
-			if h[0] != "flat" and i != 13:
-				continue
-			PicoLooks.pick(i)
-			look(from, at)
-			await snap("line_%s_%d" % [h[0], i + 1], 20)
+		look(from, at)
+		await snap("line_%s" % h[0], 20)
 	get_tree().quit()

@@ -5,7 +5,7 @@
 - Beani's own models for the bonk mallet, the cheese, White-Out (Cola Can), Grape Jam (Green Cola Can) and the Rat
   Knight Shield (its border and sides in your team's colour). Same heights as before; only the look changes. How to change one:
   `docs/DEV_GUIDE.md`, "Beani's picoCAD models".
-- For comparing only: papercraft looks for them, flipped with F8 in a test build (`PicoLooks`).
+- They are drawn plain, as in picoCAD. The other papercraft looks and their F8 switch are gone (still on `pico-models`).
 
 ## Unreleased - Design fixes (`design-fixes`, 2026-12-26)
 

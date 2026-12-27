@@ -322,8 +322,6 @@ or menus change, and refresh `docs/CONTROLS.md`.
 | `menu_shot`, `setup_page_shot`, `remap_shot` | Menu pages, Game Setup per mode, the Remap-all walk | `OUT` (`PAD=1` for remap) |
 | `setup_fit_probe` | Prints each Game Setup / Host page's room and the width and height its rows want (run with xvfb so text lays out); the unit test `setup_page_fits` checks widths only | none |
 | `pico_shot` | The picoCAD models: in the paw, thrown, loose, on a rat's head | `OUT` |
-| `pico_looks_shot` | Every papercraft look on the picoCAD models, same camera and light | `OUT`, `FROM` |
-| `pico_match_shot` | Those looks in a match, in the paws and on a rat's head | `OUT`, `FROM`, `TO` |
 | `pico_belt_shot` | Beani's Conveyor on trial (the game doesn't use it) | `OUT` |
 | `paw_props_shot` | One shot per first-person paw prop, a mallet swing, a cube placed | `OUT` |
 | `showroom_shot` | The Showroom arena: 17 shots along the hall (blocks, paint wall, gizmos, machines, launch bay, the Clothesline, tools, gear, props, Menagerie machines, the other team's side) (`GFX`) |
@@ -2043,15 +2041,9 @@ arguments: **never change one in place** (`.duplicate()` first, as `cheese_mater
   (.gltf, .bin and .png, same names). To swap the two cans, swap `WHITEOUT` and `JAM`. `mesh(model,
   height)` turns, centres and scales evenly; heights are those of the items they replaced. Not
   changed: the 2D icons, cheese and decoy blocks, the Cheese Wheel, Moon Cheese, the raised-shield
-  glow. Test `pico_models`, rig `pico_shot`.
-- **Papercraft looks to try on them** (`PicoLooks`, `scripts/actors/pico_looks.gd`): a list of looks,
-  each a shader in `assets/shaders/pico/` (sharing `pico_common.gdshaderinc`), some with an outline
-  or a screen effect. Look 0, the picture as drawn, is what the game uses. F8 flips through them
-  (`LookPicker`) only in an export with the feature tag `pico_looks` or when started with
-  `-- --looks`. To drop a look, delete its line and its shader. Colours in these shaders are
-  `source_color` uniforms: Windows (Mobile renderer) works in linear colour, the rest don't.
-  Rigs `pico_looks_shot` and `pico_match_shot`. `tools/pico_shots.sh` and `tools/pico_sheet.py`
-  make the numbered pictures, `tools/pico_build.sh` a Windows build (`--looks`: with F8).
+  glow. They are drawn plain, as in the picture (`pico_plain.gdshader`; Beani's pick of 44 looks,
+  2026-12-27: the rest are on the branch `pico-models`). Test `pico_models`, rig `pico_shot`.
+  `tools/pico_build.sh` makes a Windows build.
 - **Worn gear in the left paw** (`ViewModel._update_gear`): the gear you carry (Tab / X) shows as
   its own `PawProps` model in the left paw, each improvised from office and art supplies
   (`jetpack` glue sticks rubber-banded to a cereal-box scrap with tissue-paper flames, `bubbles`

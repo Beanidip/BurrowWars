@@ -25,8 +25,7 @@ static var _turns := {
 }
 static var _meshes: Dictionary = {}   # "model|height" -> ArrayMesh
 static var _mats: Dictionary = {}     # "model|lit|team ink" -> ShaderMaterial
-## How tall each is in the paw, in tenths of a block: the looks draw their grain and edges to this size.
-const UNIT := {CHEESE: 0.9, WHITEOUT: 1.2, JAM: 1.0, SHIELD: 1.78, MALLET: 2.575, CONVEYOR: 0.65}
+const SHADER := preload("res://assets/shaders/pico/pico_plain.gdshader")
 
 
 static func mesh(model: String, height: float) -> ArrayMesh:
@@ -55,160 +54,41 @@ static func mesh(model: String, height: float) -> ArrayMesh:
 	for p in verts:
 		box = box.expand(p)
 	var k := height / box.size.y
-	var ink := float(UNIT[model]) / box.size.y   # (to the shaders' lengths: the same at every height)
-	var faces := _faces(verts)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for ch in 4:
-		st.set_custom_format(ch, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	for f: Dictionary in faces:
-		for t: int in f["tris"]:
-			for i in range(t, t + 3):
-				var v := verts[i] - box.get_center()
-				var d: Array[float] = []
-				for line: Array in f["edges"]:
-					d.append((verts[i] - (line[0] as Vector3)).dot(line[1]) * ink)
-				d.resize(8)
-				for e in range((f["edges"] as Array).size(), 8):
-					d[e] = 9.0
-				st.set_normal(f["normal"])
-				st.set_uv(uvs[i])
-				st.set_custom(0, Color(d[0], d[1], d[2], d[3]))
-				st.set_custom(1, Color(d[4], d[5], d[6], d[7]))
-				st.set_custom(2, Color(v.x * ink, v.y * ink, v.z * ink, 0.0))
-				var out: Vector3 = f["out"][_key(verts[i])]
-				st.set_custom(3, Color(out.x, out.y, out.z, 0.0))
-				st.add_vertex(v * k)
+	for t in range(0, verts.size(), 3):
+		var n := (verts[t + 2] - verts[t]).cross(verts[t + 1] - verts[t])   # (Godot winds its triangles clockwise)
+		if n.length() < 0.0001:
+			continue   # (picoCAD leaves some triangles with no area)
+		for i in range(t, t + 3):
+			st.set_normal(n.normalized())
+			st.set_uv(uvs[i])
+			st.add_vertex((verts[i] - box.get_center()) * k)
 	_meshes[key] = st.commit()
 	return _meshes[key]
 
 
 static func _inside_cheese(a: Vector3, b: Vector3, c: Vector3) -> bool:
 	## The wedge has a hollow that its rind piece closes off: those faces are
-	## never seen, but their edges and outline would show through the seam.
+	## never seen, so they are left out.
 	for p: Vector3 in [a, b, c]:
 		if absf(p.x - 0.75) < 0.01 and absf(p.y) < 0.01:
 			return true
 	return [a, b, c].all(func(p: Vector3) -> bool: return absf(p.x - 1.0 - (0.75 - p.y) * 0.4) < 0.01)
 
 
-static func _key(p: Vector3) -> Vector3i:
-	return Vector3i((p * 256.0).round())
-
-
-static func _faces(verts: PackedVector3Array) -> Array[Dictionary]:
-	## The triangles joined back into the flat faces drawn in picoCAD, each
-	## with its own outer edges ([a point on it, the way in]) and, for every
-	## corner, the way an outline pushes it out ("out", shared by all faces).
-	var faces: Array[Dictionary] = []
-	for t in range(0, verts.size(), 3):
-		var n := (verts[t + 2] - verts[t]).cross(verts[t + 1] - verts[t])   # (Godot winds its triangles clockwise)
-		if n.length() < 0.0001:
-			continue   # (picoCAD leaves some triangles with no area)
-		n = n.normalized()
-		var mine := {"normal": n, "tris": [t], "sides": {}}
-		for i in 3:
-			var a := _key(verts[t + i])
-			var b := _key(verts[t + (i + 1) % 3])
-			mine["sides"][[a, b]] = [verts[t + i], verts[t + (i + 1) % 3]]
-		for f: Dictionary in faces.duplicate():   # (join every face it shares a side with, if flat)
-			if n.dot(f["normal"]) < 0.9995:
-				continue
-			var shared := false
-			for side: Array in (mine["sides"] as Dictionary).keys():
-				if (f["sides"] as Dictionary).has([side[1], side[0]]):
-					shared = true
-					mine["sides"].erase(side)
-					f["sides"].erase([side[1], side[0]])
-			if shared:
-				(mine["sides"] as Dictionary).merge(f["sides"])
-				(mine["tris"] as Array).append_array(f["tris"])
-				faces.erase(f)
-		faces.append(mine)
-	var out := {}
-	for f in faces:
-		var edges: Array = []
-		for side: Array in (f["sides"] as Dictionary).values():
-			var way := (f["normal"] as Vector3).cross((side[1] as Vector3) - (side[0] as Vector3)).normalized()
-			if way.dot((verts[f["tris"][0]] + verts[f["tris"][0] + 1] + verts[f["tris"][0] + 2]) / 3.0 - (side[0] as Vector3)) < 0.0:
-				way = -way
-			var twin := edges.any(func(e: Array) -> bool: return (e[1] as Vector3).dot(way) > 0.999 and absf(((e[0] as Vector3) - (side[0] as Vector3)).dot(way)) < 0.01)
-			if not twin and edges.size() < 8:
-				edges.append([side[0], way])
-			for p: Vector3 in side:
-				var near: Array = out.get_or_add(_key(p), [])
-				if not near.any(func(o: Vector3) -> bool: return o.dot(f["normal"]) > 0.99):
-					near.append(f["normal"])
-		f["edges"] = edges
-		f["out"] = out
-	for p: Vector3i in out:
-		var sum := Vector3.ZERO
-		for n: Vector3 in out[p]:
-			sum += n
-		sum = sum.normalized()
-		var tight := 1.0
-		for n: Vector3 in out[p]:
-			tight = minf(tight, sum.dot(n))
-		out[p] = sum / maxf(tight, 0.5)   # (far enough that every face moves out by the same amount)
-	return faces
-
-
 static func material(model: String, lit := true, team := -1) -> ShaderMaterial:
-	## Its own picture, every pixel crisp, in the look of the day (PicoLooks).
+	## Its own picture, every pixel crisp.
 	## lit = false: the same brightness in the dark (the cheese on a rat's
 	## head). team: the shield's coloured edge.
 	var key := "%s|%s|%s" % [model, lit, UiKit.team_ink(team).to_html() if team >= 0 else ""]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
+		m.shader = SHADER
 		m.set_shader_parameter("tex", picture(model) if team < 0 else team_shield(UiKit.team_ink(team)))
 		m.set_shader_parameter("unlit", not lit)
-		m.set_shader_parameter("wear", 0.55 if model == SHIELD else 1.0)   # (its team colour is on its edges: tear less of it off)
-		dress(m)
 		_mats[key] = m
 	return _mats[key]
-
-
-static func dress(m: ShaderMaterial) -> void:
-	## Puts the look of the day on one material.
-	var l := PicoLooks.look()
-	m.shader = load(PicoLooks.DIR % l["shader"])
-	m.set_shader_parameter("detail", 0.0 if PaperKit.look == "smooth" else 1.0)
-	m.set_shader_parameter("trim", l.get("trim", 1.0))
-	m.next_pass = _outline(l["outline"]) if l.has("outline") else _behind(l.get("under", []))
-
-
-static func dress_all() -> void:
-	for m: ShaderMaterial in _mats.values():
-		dress(m)
-
-
-static var _outlines: Dictionary = {}   # colour, or a list of passes -> the material behind
-
-
-static func _behind(under: Array) -> ShaderMaterial:
-	## The passes drawn behind a look, first to last; shared by every model.
-	var next: ShaderMaterial = null
-	for i in range(under.size() - 1, -1, -1):
-		var key := str(under.slice(i))
-		if not _outlines.has(key):
-			var m := ShaderMaterial.new()
-			m.shader = load(PicoLooks.DIR % under[i]["shader"])
-			for k: String in under[i]:
-				if k != "shader":
-					m.set_shader_parameter(k, under[i][k])
-			m.next_pass = next
-			_outlines[key] = m
-		next = _outlines[key]
-	return next
-
-
-static func _outline(c: Color) -> ShaderMaterial:
-	if not _outlines.has(c):
-		var m := ShaderMaterial.new()
-		m.shader = load(PicoLooks.DIR % "pico_outline")
-		m.set_shader_parameter("color", c)
-		_outlines[c] = m
-	return _outlines[c]
 
 
 static func picture(model: String) -> Texture2D:

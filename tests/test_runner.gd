@@ -10432,7 +10432,7 @@ func test_pico_models() -> void:
 		check(is_equal_approx(box.size.y, float(e[2])) and box.get_center().length() < 0.001, "%s is %.3f tall, centred" % [e[0], float(e[2])])
 		check(absf(box.size.x / box.size.y - float(e[3])) < 0.08, "%s keeps its proportions (%.2f)" % [e[0], box.size.x / box.size.y])
 		var mat := mi.material_override as ShaderMaterial
-		check((mat.get_shader_parameter("tex") as Texture2D).get_size() == Vector2(128, 128) and mat.shader.code.contains("pico_common"), "%s wears its own picture" % e[0])
+		check((mat.get_shader_parameter("tex") as Texture2D).get_size() == Vector2(128, 128) and mat.shader.code.contains("filter_nearest"), "%s wears its own picture" % e[0])
 		check(mi.mesh == PicoModels.mesh(String(e[1]), float(e[2])), "%s shares its mesh" % e[0])
 		prop.free()
 	# the front of the shield (its cross) and the can labels face the player
@@ -10444,14 +10444,12 @@ func test_pico_models() -> void:
 			front = true
 	check(front, "the shield shows its cross")
 	check(PicoModels.WHITEOUT != PicoModels.JAM, "White-Out and Grape Jam are told apart")
-	# the looks to try: every one loads, all models change together, and a normal game starts on the plain one
-	check(not PicoLooks.enabled() and PicoLooks.current == 0 and PicoLooks.look()["shader"] == "pico_plain", "a normal game shows the models as drawn")
-	var can := PicoModels.material(PicoModels.WHITEOUT)
-	for i in PicoLooks.LIST.size():
-		PicoLooks.pick(i)
-		check(can.shader != null and can.shader.resource_path.contains(String(PicoLooks.LIST[i]["shader"])) and MatchView.wedge_material() != null
-			and (LookPicker.screen_material(String(PicoLooks.LIST[i].get("screen", ""))) != null) == PicoLooks.LIST[i].has("screen"), "look %d: %s" % [i + 1, PicoLooks.LIST[i]["name"]])
-	PicoLooks.pick(0)
+	# the loose wedge wears its rim shell only while that is switched on
+	var wedge := MatchView.wedge_material()
+	MatchView.set_rim(false)
+	check(wedge.next_pass == null, "rim light off: the loose wedge has no shell")
+	MatchView.set_rim(true)
+	check(wedge.next_pass != null and MatchView.wedge_material(true).next_pass != wedge.next_pass, "rim light on: the shell is back, and an Express wedge has its own")
 	var blue := PicoModels.team_shield(UiKit.team_ink(0)).get_image()
 	var drawn := PicoModels.picture(PicoModels.SHIELD).get_image()
 	var ink := UiKit.team_ink(0)
