@@ -18397,7 +18397,7 @@ func test_bank_juice_fx() -> void:
 	var r := arena_rat(m, 0, "digger")
 	mv.listener = r
 	var meshes := func() -> int:
-		return mv.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and n.mesh is BoxMesh).size()
+		return mv.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and n.mesh in [PicoModels.mesh(PicoModels.CHEESE, 0.16), PicoModels.mesh(PicoModels.CHEESE, 0.22)]).size()
 	var before: int = meshes.call()
 	m.fx.emit("deposit", r.position, 0)
 	var chips: int = meshes.call() - before
