@@ -457,7 +457,7 @@ func _begin_fields() -> void:
 	var z := MapGenerator.base_zone(0)
 	for x in range(int(z.position.x), int(z.end.x)):
 		for zz in range(int(z.position.z), int(z.end.z)):
-			nav.goals.append(Vector3i(x, MapGenerator.GROUND, zz))
+			nav.goals.append(Vector3i(x, int(z.position.y), zz))
 	nest_nav = NavField.new(m.world)
 	_make_gates()
 	heat.resize((VoxelWorld.SX / HEAT_CELL) * (VoxelWorld.SZ / HEAT_CELL))

@@ -62,7 +62,7 @@ func _init(p_match: Match) -> void:
 	var z := MapGenerator.base_zone(0)
 	for x in range(int(z.position.x), int(z.end.x)):
 		for zz in range(int(z.position.z), int(z.end.z)):
-			field.goals.append(Vector3i(x, MapGenerator.GROUND, zz))
+			field.goals.append(Vector3i(x, int(z.position.y), zz))
 	m.world.block_changed.connect(on_block_changed)
 	_connected = true
 
@@ -200,7 +200,7 @@ func _seal(r: Route, from: Vector3i) -> void:
 	var p := Vector3(from) + Vector3(0.5, 0.5, 0.5)
 	# (they aim at the vault's centre; lower down they climb as they go, so the
 	# line rises to the platform's standing level)
-	var dir := Vector3(home.x, MapGenerator.GROUND + 1.5, home.z) - p
+	var dir := Vector3(home.x, home.y + 1.5, home.z) - p
 	if Vector2(dir.x, dir.z).length() < 0.5:
 		return
 	dir = dir.normalized()

@@ -56,16 +56,12 @@ static func rot_point(p: Vector3) -> Vector3:
 
 
 static func base_center(team: int) -> Vector3:
-	var c := Vector3(BASE_MIN + BASE_SIZE * 0.5, GROUND, BASE_MIN + BASE_SIZE * 0.5)
-	return c if team == 0 else rot_point(c)
+	return Vector3(MapLayout.base[team]) + Vector3(BASE_SIZE * 0.5, 0, BASE_SIZE * 0.5)
 
 
 static func base_zone(team: int) -> AABB:
 	## Deposit / workshop / class-change volume above the base platform.
-	var zone := AABB(Vector3(BASE_MIN, GROUND, BASE_MIN), Vector3(BASE_SIZE, 4, BASE_SIZE))
-	if team == 1:
-		zone.position = Vector3(VoxelWorld.SX - BASE_MIN - BASE_SIZE, GROUND, VoxelWorld.SZ - BASE_MIN - BASE_SIZE)
-	return zone
+	return AABB(Vector3(MapLayout.base[team]), Vector3(BASE_SIZE, 4, BASE_SIZE))
 
 
 static func in_any_base(cell: Vector3i, margin := 0.5) -> bool:
@@ -89,19 +85,18 @@ static func spawn_point(team: int, slot := 0) -> Vector3:
 	const OFF := [0.0, 1.2, -1.2, 2.4]
 	var gx: float = OFF[slot % 2 + 2 * ((slot / 4) % 2)]
 	var gz: float = OFF[(slot / 2) % 2 + 2 * ((slot / 8) % 2)]
-	var p := Vector3(BASE_MIN + 3.5 + gx, GROUND, BASE_MIN + 3.5 + gz)
-	return p if team == 0 else rot_point(p)
+	var p := Vector3(3.5 + gx, 0, 3.5 + gz)
+	return Vector3(MapLayout.base[team]) + (p if team == 0 else Vector3(BASE_SIZE, 0, BASE_SIZE) - p)
 
 
 static func spawn_yaw(team: int) -> float:
 	## Facing out of the base's open side (toward its approach point).
-	return -0.5 * PI if team == 0 else 0.5 * PI
+	return wrapf(MapLayout.turn[team] * PI * 0.5, -PI, PI)
 
 
 static func approach_point(team: int) -> Vector3:
 	## A spot on open ground in front of the base's open side; bots walk here first.
-	var p := Vector3(BASE_MIN + BASE_SIZE + 4.5, GROUND, BASE_MIN + BASE_SIZE * 0.5)
-	return p if team == 0 else rot_point(p)
+	return base_center(team) + MapLayout.way(team) * (BASE_SIZE * 0.5 + 4.5)
 
 
 # ---------------------------------------------------------------- generation
@@ -226,16 +221,15 @@ static func prepare_imported(world: VoxelWorld, map_seed: int, cheese_at_least: 
 	## platforms are stamped back in, and cheese is topped up in matching
 	## pairs (a cell and its turned-around twin) until there is enough.
 	## Returns the cheese now on the map.
-	_base(world)
-	for x in range(BASE_MIN, BASE_MIN + BASE_SIZE):
-		for z in range(BASE_MIN, BASE_MIN + BASE_SIZE):
-			for y in range(GROUND - 4, GROUND + 6):
-				world.set_raw(VoxelWorld.SX - 1 - x, y, VoxelWorld.SZ - 1 - z, Blocks.rotate180(world.get_block(x, y, z)))
-				# the stamped cells are plain blocks now: a carving or a gate
-				# layer the file had there would no longer match them
-				for c: Vector3i in [Vector3i(x, y, z), Vector3i(VoxelWorld.SX - 1 - x, y, VoxelWorld.SZ - 1 - z)]:
-					world.micro.erase(c)
-					world.gates.erase(c)
+	if MapLayout.moved():   # (made in the level editor: each base where it was put)
+		for team in 2:
+			var cells := MapLayout.base_cells(world, team)
+			for c: Vector3i in cells:
+				world.set_raw(c.x, c.y, c.z, cells[c])
+				world.micro.erase(c)
+				world.gates.erase(c)
+	else:
+		_stamp_corner_bases(world)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map_seed
 	world.reindex()
@@ -245,7 +239,7 @@ static func prepare_imported(world: VoxelWorld, map_seed: int, cheese_at_least: 
 		guard += 1
 		var c := Vector3i(rng.randi_range(2, VoxelWorld.SX - 3), rng.randi_range(3, GROUND - 3), rng.randi_range(2, VoxelWorld.SZ - 3))
 		var t := rot_cell(c)
-		if _near_base(c.x, c.z, 16.0) or _near_base(t.x, t.z, 16.0) or c == t:
+		if _near_any_base(c, 16.0) or _near_any_base(t, 16.0) or c == t:
 			continue
 		var a := world.get_cell(c)
 		var b := world.get_cell(t)
@@ -260,7 +254,7 @@ static func prepare_imported(world: VoxelWorld, map_seed: int, cheese_at_least: 
 		guard += 1
 		var c := Vector3i(rng.randi_range(2, VoxelWorld.SX - 3), rng.randi_range(2, VoxelWorld.SY - 4), rng.randi_range(2, VoxelWorld.SZ - 3))
 		var t := rot_cell(c)
-		if _near_base(c.x, c.z, 16.0) or _near_base(t.x, t.z, 16.0) or c == t:
+		if _near_any_base(c, 16.0) or _near_any_base(t, 16.0) or c == t:
 			continue
 		if _floor_spot(world, c) and _floor_spot(world, t):
 			world.set_raw(c.x, c.y, c.z, Blocks.CHEESE)
@@ -268,6 +262,19 @@ static func prepare_imported(world: VoxelWorld, map_seed: int, cheese_at_least: 
 			have += 2
 	world.reindex()
 	return world.cheese_cells.size()
+
+
+static func _stamp_corner_bases(world: VoxelWorld) -> void:
+	_base(world)
+	for x in range(BASE_MIN, BASE_MIN + BASE_SIZE):
+		for z in range(BASE_MIN, BASE_MIN + BASE_SIZE):
+			for y in range(GROUND - 4, GROUND + 6):
+				world.set_raw(VoxelWorld.SX - 1 - x, y, VoxelWorld.SZ - 1 - z, Blocks.rotate180(world.get_block(x, y, z)))
+				# the stamped cells are plain blocks now: a carving or a gate
+				# layer the file had there would no longer match them
+				for c: Vector3i in [Vector3i(x, y, z), Vector3i(VoxelWorld.SX - 1 - x, y, VoxelWorld.SZ - 1 - z)]:
+					world.micro.erase(c)
+					world.gates.erase(c)
 
 
 static func _floor_spot(world: VoxelWorld, c: Vector3i) -> bool:
@@ -774,6 +781,11 @@ static func _sector_spot(rng: RandomNumberGenerator, sx: int, sz: int, margin :=
 static func _near_base(x: int, z: int, r: float) -> bool:
 	var b := base_center(0)
 	return Vector2(x + 0.5 - b.x, z + 0.5 - b.z).length() < r
+
+
+static func _near_any_base(c: Vector3i, r: float) -> bool:
+	var red := base_center(1)
+	return _near_base(c.x, c.z, r) or Vector2(c.x + 0.5 - red.x, c.z + 0.5 - red.z).length() < r
 
 
 static func _landmarks(world: VoxelWorld, rng: RandomNumberGenerator, heights: PackedInt32Array) -> void:

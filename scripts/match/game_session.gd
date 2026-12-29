@@ -6,6 +6,7 @@ extends Node
 signal exit_requested
 signal rematch_requested(to_lobby: bool)
 signal first_match_requested   # Learn to Play's results: a ready-made first match (MainMenu.first_match_settings)
+signal play_requested(settings: Dictionary)   # the level editor: a test match, or back from one
 signal start_requested          # the host ends the lobby: start the match
 signal rulez_changed(rulez: Dictionary)   # the owner changed the Rulez (the lobby, or the admin panel mid-match): what the next match starts with
 
@@ -472,6 +473,12 @@ func _ready() -> void:
 		player = m.spawn_rat(team, String(settings.get("class", "digger")), false)
 		player.hat = Hats.worn()
 		player.stock = PaperStocks.worn()
+		var was: Variant = settings.get("editor")
+		if m.free_mode and was is Dictionary and was.get("at") is Vector3:   # (back from a test match: where you left off)
+			player.position = was["at"]
+			player.yaw = float(was.get("yaw", player.yaw))
+			player.flying = bool(was.get("flying", false))
+			player.unstick()
 		if not m.free_mode:
 			var size := int(settings.get("team_size", 2))
 			var pick := 1
@@ -510,6 +517,11 @@ func _ready() -> void:
 	view.ctl = ctl
 	add_child(view)
 
+	if m.free_mode and not m.lobby:
+		var marks := LayoutView.new()   # the level editor's spawn points
+		marks.m = m
+		add_child(marks)
+
 	var toys := ContraptionView.new()
 	toys.m = m
 	toys.ctl = ctl
@@ -538,6 +550,7 @@ func _ready() -> void:
 	hud.rematch_requested.connect(func(to_lobby: bool) -> void: rematch_requested.emit(to_lobby))
 	hud.first_match_requested.connect(func() -> void: first_match_requested.emit())
 	hud.start_requested.connect(func() -> void: start_requested.emit())
+	hud.play_requested.connect(func(s: Dictionary) -> void: play_requested.emit(s))
 	if not m.replica:
 		m.rulez_changed.connect(func(over: Dictionary) -> void: rulez_changed.emit(Rulez.clean(over)))   # (AdminTools.set_rulez: the lobby, or mid-match)
 	m.won.connect(_celebrate)

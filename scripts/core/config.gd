@@ -927,6 +927,7 @@ const JAM_PING_AREA := 6
 # Clothespin Zip-Line (ZiplineSystem): twine between two pushpin anchors
 const SANDBOX_MAX_MOBS := 40         # Free Build: machines alive at once (the Sandbox Stamp and its nests)
 const SANDBOX_NEST_EVERY := 10.0     # seconds between the machines a Free Build nest sends
+const EDITOR_REACH := 40.0           # the level editor: how far off a base or a spawn point can be stamped
 const SANDBOX_MAX_PICKUPS := 80      # loose things on the ground before the Sandbox Stamp stops dropping more
 const SANDBOX_SCRAP := 5             # scrap in a pile the Sandbox Stamp drops
 const ZIP_MAX_SPAN := 28.0         # blocks of twine at most...

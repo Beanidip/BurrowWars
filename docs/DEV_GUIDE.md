@@ -1499,6 +1499,29 @@ Full description, the log format and the measured costs: `docs/REPLAY.md`.
 - Tests: `saved_clotheslines`, `free_build_saves_lossless`, `saved_map_versions`, `saved_arena_gizmos`,
   `odd_map_files_load`, `old_map_in_an_arena`.
 
+### 2.11j2 The level editor (`scripts/match/level_editor.gd`, `LevelEditor`; 2026-12-29)
+
+Free Build only. The card is `LevelEditorPanel` (`Hud.open_dialog("editor")`, F8); its rules are
+`LevelEditor`'s statics, on the authority.
+
+- **Where the bases are: `MapLayout`** (`scripts/world/map_layout.gd`, static: base corners, quarter
+  turns, spawn points). `MapGenerator.base_zone / base_center / approach_point / spawn_point /
+  spawn_yaw` read it, so ask those, never `BASE_MIN` or `GROUND`, for a base. `Match.spawn_point`
+  uses the map's own spawn points first, but for blocked ones. The generators build for the standard
+  corners: `Main._launch` and `Match.setup` reset it before a map is made.
+- Blue's base stays on x < 64 and Red's on the other half (`MapLayout.base_ok`): the Setup Phase wall
+  and the bots count on it.
+- It travels as `pack()`: in a save's extra (`"layout"`), in `Match.settings["layout"]` (joiners, the
+  replay) and in Free Build snapshots (`"ly"`). `Match.layout_changed` tells the views.
+- The pieces are Sandbox items (`"do": "base"` / `"spawn"`), with a longer reach (`Config.EDITOR_REACH`).
+- `mirror()` copies the west half over the east one, with machines, printers, lines, marks and gates
+  (`mirror_extra`). Anything new that a save keeps beside the grid needs a line there.
+- Undo is a saved map (`user://editor/undo.bwmap`); a second press goes forward again. Whole-map
+  changes go through `Match.world_swapped()` and are offline only: guests are never sent a new grid.
+- A test match is an ordinary match on `user://editor/test.bwmap` with `settings["editor"]` (name and
+  place), the way back.
+- Tests `level_editor_*`; the real flow and pictures: `tests/dev/editor_shot.tscn` (`OUT=`, `--fixed-fps 60`).
+
 ### 2.11k Little touches (Settings > Video)
 
 | Setting | Code | Off on Potato |
@@ -1730,7 +1753,7 @@ Player-facing reference: `docs/CONTROLS.md`.
   `dash` Shift, `camera_toggle` V, `pocket_1`..`pocket_4` 1-4, `pocket_flip_prev` Q,
   `pocket_flip_next` E, `quick_ability_1` T, `quick_ability_2` X, `gear` Tab, `tool_config` C,
   `interact` F, `drop_cheese` G, `comms_ping` Z, `emote_wheel` H, `sprint` Caps Lock, `workshop`
-  B, `gizmo_paths` R, `inventory` I, `respawn` K (with Ctrl), `fly` N, `save_map` F5, `load_map` F9, `start_match`
+  B, `gizmo_paths` R, `inventory` I, `respawn` K (with Ctrl), `fly` N, `save_map` F5, `load_map` F9, `level_editor` F8, `start_match`
   Enter, `pause` Esc.
 - `Inputs.MOUSE`: `dig` left, `place` right, `comms_ping` middle.
 - `Inputs.PAD`: Xbox-named controller layout (`["b", button]` or `["a", axis, dir]`), plus
