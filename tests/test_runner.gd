@@ -27784,6 +27784,12 @@ func test_level_editor_bases() -> void:
 			check(race.scores[0] == 1, "cheese banks there")
 		end(race)
 	# a player who joins gets it in the settings, and a move in a snapshot
+	var host := new_match({"mode": "free", "map_file": path, "seed": 8})
+	var ns := NetServer.new()
+	ns.m = host
+	check(ns._snapshot().get("ly") == want and host.settings["layout"] == want, "a host sends where the bases are")
+	ns.free()
+	end(host)
 	var guest := Match.new()
 	guest.auto_step = false
 	add_child(guest)
