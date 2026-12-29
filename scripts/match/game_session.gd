@@ -7,6 +7,7 @@ signal exit_requested
 signal rematch_requested(to_lobby: bool)
 signal first_match_requested   # Learn to Play's results: a ready-made first match (MainMenu.first_match_settings)
 signal start_requested          # the host ends the lobby: start the match
+signal jump_requested(settings: Dictionary)   # the debug menu: another map or mode, now
 signal rulez_changed(rulez: Dictionary)   # the owner changed the Rulez (the lobby, or the admin panel mid-match): what the next match starts with
 
 var settings: Dictionary = {}
@@ -538,6 +539,7 @@ func _ready() -> void:
 	hud.rematch_requested.connect(func(to_lobby: bool) -> void: rematch_requested.emit(to_lobby))
 	hud.first_match_requested.connect(func() -> void: first_match_requested.emit())
 	hud.start_requested.connect(func() -> void: start_requested.emit())
+	hud.jump_requested.connect(func(to: Dictionary) -> void: jump_requested.emit(to))
 	if not m.replica:
 		m.rulez_changed.connect(func(over: Dictionary) -> void: rulez_changed.emit(Rulez.clean(over)))   # (AdminTools.set_rulez: the lobby, or mid-match)
 	m.won.connect(_celebrate)
@@ -771,7 +773,7 @@ func _celebrate(team: int) -> void:
 	Sfx.duck_music(2.6)
 	Sfx.play("win_fanfare" if won else "lose_tune", 0.0, 1.0, 0.0)
 	# lifetime totals (Achievements) and any hats they unlock
-	if player != null and not _recorded and not m.lobby and not bool(settings.get("tutorial", false)):
+	if player != null and not _recorded and not m.lobby and not m.debug_on and not bool(settings.get("tutorial", false)):   # (a match with the debug menu never counts)
 		_recorded = true
 		var starter := Career.starter_offered()
 		for id in Career.record(player, won):   # (shown on the results screen, not as hidden toasts)
@@ -798,7 +800,7 @@ func _keep_record() -> void:
 	if m == null or player == null or not is_instance_valid(player):
 		return
 	var d: Dictionary = m.best_delivery if m.replica else m.best_by_rat.get(player.id, {})
-	if not m.over or m.lobby or m.free_mode or bool(settings.get("tutorial", false)) or d.is_empty():
+	if not m.over or m.lobby or m.free_mode or m.debug_on or bool(settings.get("tutorial", false)) or d.is_empty():
 		return
 	if String(d["who"]) == player.display_name and int(d["team"]) == player.team and Career.keep_best_run(d):
 		m.record_note = "Your best delivery ever: it's pinned to the title screen." if bool(Config.get_value("title_record")) else "Your best delivery ever!"
@@ -808,7 +810,7 @@ func _keep_best_night() -> void:
 	## The Menagerie: the most nights you've survived on this difficulty (only
 	## the ones you were here for). Leaving counts too: an endless game has no
 	## other happy end.
-	if m == null or player == null or not is_instance_valid(player) or not m.menagerie.on or m.night_note != "":
+	if m == null or player == null or not is_instance_valid(player) or not m.menagerie.on or m.debug_on or m.night_note != "":
 		return
 	var diff := String(m.settings.get("mm_difficulty", "normal"))
 	var nights := m.menagerie.nights_done - maxi(0, m.menagerie.joined_at)

@@ -8,6 +8,7 @@ extends CanvasLayer
 signal exit_requested
 signal rematch_requested(to_lobby: bool)   # the results screen: the next game (or the host: back to the lobby)
 signal first_match_requested               # Learn to Play's results: its "Play your first match"
+signal jump_requested(settings: Dictionary)   # the debug menu: another map or mode, now
 signal start_requested       # the host pressed Start in the lobby
 
 const MAT_SHORT := ["Dirt", "Stone", "Ice", "Obsid."]
@@ -184,7 +185,7 @@ func knock_marks() -> int:
 var _told_wheel := false        # (Capture the Cheese: "You've got the wheel!" once per match)
 var _was_hauling := false       # (Capture the Cheese: carrying a wheel, last frame)
 var _closing_hold := false      # a menu just closed: the game waits for its button to come up
-var _code := CheatCode.new()    # Up Up Down Down Left Right Left Right B A, in the playground
+var _code := CheatCode.new()    # Up Up Down Down Left Right Left Right B A: infinite resources in the playground, the debug menu in a match
 
 ## Workshop, pack and paint pots are tabs of one dialog, so a controller can
 ## reach all three (LB / RB switch between them).
@@ -336,10 +337,29 @@ func _input(event: InputEvent) -> void:
 			if said != "":
 				_push_toast(said, UiKit.INK)
 			return
+	# the same code in a match opens the host's debug menu (DebugTools). Its
+	# first presses are class abilities on a D-pad, so nothing is held back
+	# until it can't be anything else.
+	elif _dialog == null and not m.over and not m.bot_holds.has("local") and DebugTools.allowed_here(m):
+		var got := _code.feed(CheatCode.token(event), Time.get_ticks_msec() / 1000.0)
+		if got >= 5:
+			get_viewport().set_input_as_handled()
+		if got == CheatCode.CODE.size():
+			enter_debug_code()
+			return
 	# (browser) the click that takes the mouse back is not a dig
 	if _click_hint != null and _click_hint.visible and event is InputEventMouseButton and event.is_pressed():
 		get_viewport().set_input_as_handled()
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func enter_debug_code() -> void:
+	## The code, entered in a match: the host's debug menu opens.
+	var said := DebugTools.unlock(m, rat)
+	if said != "":
+		_say_note(said)
+		return
+	open_dialog("debug")
 
 
 # ---------------------------------------------------------------- layout
@@ -2456,6 +2476,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("admin_panel"):
 		_toggle("admin")
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_menu"):
+		get_viewport().set_input_as_handled()
+		var no := DebugTools.why_not(m, rat)
+		if no == "":
+			_toggle("debug")
+		elif _dialog == null:
+			_say_note(no)
 	elif event.is_action_pressed("gizmo_paths"):
 		toggle_gizmo_paths()
 		get_viewport().set_input_as_handled()
@@ -2661,6 +2688,9 @@ func open_dialog(kind: String) -> void:
 		"admin":
 			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
 			AdminPanel.fill(v, self)
+		"debug":
+			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
+			DebugPanel.fill(v, self)
 		"visuals":
 			v = UiKit.center_panel(_root, 640, 600)
 			VisualSwitchPanel.fill(v, self)
@@ -3957,6 +3987,10 @@ func _fill_pause(v: VBoxContainer) -> void:
 		acts.add_child(inv)
 	if AdminTools.is_admin(m, rat) or AdminTools.can_login(m):
 		acts.add_child(UiKit.deeper(UiKit.button("Admin", open_dialog.bind("admin"), Vector2(120, 40))))
+	if DebugTools.can(m, rat):
+		var db := UiKit.deeper(UiKit.button("Debug", open_dialog.bind("debug"), Vector2(120, 40)))
+		db.name = "DebugMenu"
+		acts.add_child(db)
 	if m.free_mode and not m.lobby:
 		if not m.replica:
 			acts.add_child(UiKit.button("Quick save", func() -> void:

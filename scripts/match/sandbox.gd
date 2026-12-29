@@ -12,7 +12,7 @@ class_name Sandbox
 ## "verb" (the word on the trigger card).
 ##
 ## Only in Free Build (MenagerieSystem.sandbox): everywhere else use() and
-## take() refuse. Tunables: Config.SANDBOX_*.
+## take() refuse, but for the host's debug menu (DebugTools.spawn). Tunables: Config.SANDBOX_*.
 
 const PREFIX := "sb_"
 const HAND := "sandbox"            # the Sandbox Stamp: the hand item that puts the picked entry down
@@ -127,9 +127,9 @@ static func take(m: Match, rat: Rat, id: String) -> String:
 	return ""
 
 
-static func use(m: Match, rat: Rat, id: String, aim: Dictionary, look: Vector3) -> String:
+static func use(m: Match, rat: Rat, id: String, aim: Dictionary, look: Vector3, reach := Config.DIG_REACH + 2.5) -> String:
 	## (authority) A click with the Sandbox Stamp: "" when done, else why not.
-	if not m.menagerie.sandbox:
+	if not m.menagerie.sandbox and not DebugTools.can(m, rat):
 		return "The Sandbox is only open in Free Build"
 	var it := item(id)
 	if it.is_empty():
@@ -148,14 +148,14 @@ static func use(m: Match, rat: Rat, id: String, aim: Dictionary, look: Vector3) 
 	var cell := aimed + Vector3i(aim["normal"])
 	if not VoxelWorld.in_bounds(cell) or cell.y < 1:
 		return "Out of bounds"
-	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > Config.DIG_REACH + 2.5:
+	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > reach:
 		return "Too far"
 	match act:
 		"mob":
 			return _mob(m, String(it["arg"]), cell)
 		"block":
 			var block := int(it["arg"])
-			var why := m.can_place_at(rat, cell, block, Config.DIG_REACH + 2.5)
+			var why := m.can_place_at(rat, cell, block, reach)
 			if why != "":
 				return why
 			m.world.set_block(cell, block)
@@ -179,6 +179,8 @@ static func use(m: Match, rat: Rat, id: String, aim: Dictionary, look: Vector3) 
 
 
 static func _mob(m: Match, kind: String, cell: Vector3i) -> String:
+	if not m.menagerie.live():
+		return "Machines only run in the Menagerie and in Free Build"
 	if Blocks.SOLID[m.world.get_cell(cell)] != 0:
 		return "No room there"
 	var n := int(MenagerieSystem.ROSTER[kind].get("group", 1))

@@ -739,7 +739,7 @@ jumps in `GRAB_BREAK_WINDOW` 1.0 s.
 | Teleporters | `Match._place_teleporter`, `tele_*` dictionaries | One set per rat. Drawn as office printers: `PrinterModel` (chunk mesh, 4 facings from the cell), `TeleporterView` (LEDs, scan bar, sheet slide; `tele_go` / `tele_arrive` / `tele_no` fx carry `[team, rat id, cell]`), `RatSprite.fold()` / `unfold()` (a real origami fold: `RatSprite._origami`, an 8x8 copy of the card whose three creases `rat_rim.gdshader` folds when `card_uv` is on; `fold_angles` / `unfold_angles` time them). A trip holds the rat still for `Config.TELE_FOLD + TELE_PRINT` (`Rat.printing`, `Match._tele_trip`; the server ignores its input and sends `pr` in kicks) |
 | Clothespin Zip-Line | `ziplines.gd` (`ZiplineSystem`, `m.zip`), `zipline_view.gd` (`ZiplineView`) | Two clicks with the Clothesline gizmo: each puts a `Blocks.ZIP_ANCHOR` block (not solid, targetable, 1 hit, never meshed) in the cell in front of the face aimed at. `ZiplineSystem.check(world, from, to)` is the one rule for the far end (span `ZIP_MIN_SPAN` 3 to `ZIP_MAX_SPAN` 28, rise at most 0.6 per block, drop at most 1.6, clear line of sight) and is what the dotted preview and the context card ask too. A lone first pin lives in `pending` and is taken back (nothing spent) when the hand changes, it is clicked again, 40 s pass or its owner walks off. Riders are `{rat or pickup, s, v}` on a `Line`: `ZIP_SPOOL_SPEED` 6 on the flat or uphill, gravity adds speed downhill up to `ZIP_MAX_SPEED` 16, `ZIP_SPACING` 2 blocks between pins. Cheese is caught at the Start Anchor or anywhere on the twine (`_catch_cheese`), hangs `ZIP_HANG` under it, and is dropped at the End Anchor with `ZIP_HANDOFF` (1 block/s) forward speed, set just past a floor-level end anchor (`_clear_anchor`); every catch and handoff calls `_touched` (Moon Cheese idle timer reset, then `CheeseExpress.touch` keyed on the Start Anchor's cell: one unique gizmo per line). Rats board with Interact at the Start Anchor or by jumping into the twine; Jump lets go keeping the speed (`dismount`); a stunned or held rider falls off. Enemy rats touching a hanging cheese snatch it (`snatch`); any other change of its velocity over `ZIP_KNOCK` (a blast, a shot, Grapple Gloves) knocks it off. Either anchor, or the block it is pinned to, gone: `_snap` lets everything go with its speed. On the wire: `snap["zp"]` (`snapshot()` / `apply()`), `"zp"` in kicks and private state for the rider's own line, acts `zip_cancel` / `zip_board` / `zip_off`; replicas `glide()` pins between snapshots and `pin()` their own rat. Effects (`m.fx`): `zip_pin`, `zip_twang`, `zip_catch`, `zip_release`, `zip_knock`, `zip_snap`; `ZiplineView._on_fx` plays placeholder sounds for them and `hum_pitch()` is the transit-hum hook. Lines are not saved with a map |
 | Crumb trail | `crumb_trail.gd` | Cheese carriers drop crumbs |
-| Cheat code | `cheat_code.gd` | Typed in the playground: infinite materials for the next match |
+| Cheat code | `cheat_code.gd` | Typed in the playground: infinite materials for the next match. Typed in a match by the host: the debug menu (4.9b) |
 | Cheese Express | `cheese_express.gd` (`CheeseExpress`, static) | Loose cheese sent home by gizmos; see below (off in Capture the Cheese) |
 | Capture the Cheese | `capture.gd` (`CaptureSystem`, `Match.capture`), `capture_view.gd` (`CaptureView`) | The Giant Cheese Wheels; see below |
 
@@ -2123,6 +2123,22 @@ releases machines / grips, drops cheese, flips `team` and respawns. `end_match()
 tie and the Menagerie / lobby / Free Build. Slow motion is `Engine.time_scale` (offline only;
 `GameSession._exit_tree` resets it). UI: `scripts/ui/admin_panel.gd` (`AdminPanel.fill`, dialog
 kind `"admin"`, F7 action `admin_panel`, Pause > Admin). Test `admin_tools`.
+
+### 4.9b Debug menu (`scripts/match/debug_tools.gd`, `DebugTools`; `scripts/ui/debug_panel.gd`, `DebugPanel`)
+
+- F2 (action `debug_menu`), Pause > Debug (`DebugMenu`), hud dialog kind `"debug"`.
+- **`DebugTools.can(m, rat)` is the only gate**, and every action checks it: the host's own rat (offline: you), in Free Build
+  or once `Match.debug_on`. Never a replica, an admin, the lobby or the tutorial. There is no network act for any of it.
+- The code (`CheatCode`) in a match: `Hud._input` > `enter_debug_code()` > `DebugTools.unlock()`. It swallows keys only from the
+  5th press on, since the first ones are class abilities on a D-pad.
+- Match state: `debug_on`, `debug_safe` (rat id; `DebugTools.protect()` each tick, and `try_bonk`), `machines_paused`
+  (`menagerie.step` is skipped), and the admin panel's `bots_paused`.
+- Spawning is `Sandbox.use()` with a longer reach; a new `"pickup"`, `"event"` or `"mob"` Sandbox item shows up by itself.
+- Jumping: `DebugTools.jump()` > `Hud.jump_requested` > `GameSession.jump_requested` > `Main.start_match`. The settings
+  carry `"debug": true`, so the menu stays open; a rematch drops it.
+- `GameSession` skips career, best delivery and best night while `debug_on`.
+- A new tool: a static func in `DebugTools` that checks `can()`, and a button on a `DebugPanel` card.
+- Tests `debug_tools`, `debug_menu`; the real flow with pictures `tests/dev/debug_shot.tscn` (`OUT`, run with `--fixed-fps 60`).
 
 ### 4.8 Sound and music
 

@@ -184,6 +184,9 @@ var over := false
 var _banks := {}                   # (authority) rat id -> match times of its recent banks (the delivery streak)
 var _got_t := {}                   # (authority) rat id -> match time of its last "what got you" note
 var bots_paused := false            # the admin panel froze the bots (AdminTools "bots")
+var debug_on := false               # (authority) the host entered the debug menu's code in this match (DebugTools)
+var debug_safe := -1                # (authority) the debug menu: id of the rat nothing can hurt, -1 for none
+var machines_paused := false        # (authority) the debug menu froze the Menagerie: machines, nests, sentries and its clock
 var bot_holds := {}                # (authority) who the bots wait for before they start: "local" (this game's loading screen, GameSession), "net" (players still loading in, NetServer)
 var winner := -1
 var end_note := ""                  # why it ended, for the results screen ("An admin ended the match.", the Menagerie's last word)
@@ -251,6 +254,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		next_name = Rulez.preset_name(next_rulez)
 	infinite = bool(settings.get("infinite", false)) and not lobby
 	infinite_next = lobby and bool(settings.get("infinite", false))
+	debug_on = bool(settings.get("debug", false)) and not replica   # (jumped here from the debug menu)
 	goal = int(settings.get("goal", 8))
 	var map_seed := int(settings.get("seed", 1))
 	_rng.seed = map_seed * 7919 + 13
@@ -1021,6 +1025,8 @@ func _tick(dt: float) -> void:
 				_magnet(r, dt)
 				r.magnet_fired = false
 			r.net_pre = net_state(r)
+	if debug_safe >= 0:
+		DebugTools.protect(self)
 	var pt := Prof.t()
 	var held := bots_held()
 	if not over and not held:
@@ -1076,7 +1082,8 @@ func _tick(dt: float) -> void:
 	_drop_crumbs()
 	siege.step(dt)
 	pt = Prof.lap("m.misc", pt)
-	menagerie.step(dt)
+	if not machines_paused:
+		menagerie.step(dt)
 	pt = Prof.lap("m.menagerie", pt)
 	capture.step(dt)
 	moon.step(dt)
@@ -3326,7 +3333,7 @@ func try_bonk(rat: Rat, target: Rat) -> bool:
 	if setup_rule == "setup":
 		setup_phase.catch_scout(rat, target)
 		return true
-	if target.shield_t > 0.0:
+	if target.shield_t > 0.0 or target.id == debug_safe:
 		fx.emit("shield_block", target.position, null)   # it bounces off the Rat Knight Shield
 		return true
 	var dir := target.position - rat.position
