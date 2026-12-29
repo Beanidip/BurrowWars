@@ -213,6 +213,8 @@ func on_snap(s: Dictionary) -> void:
 		m.abandoned_apply(s["ab"])
 	if s.has("mg"):
 		m.mapg.apply(s["mg"])   # (the map's own gizmos: levers, anchors, neutral tape)
+	if s.has("ly"):
+		m.layout_apply(s["ly"])
 	if s.has("cq"):
 		m.catapult_teams_apply(s["cq"])
 	m.meteors.apply(s.get("mt", []))

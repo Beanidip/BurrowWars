@@ -36,6 +36,7 @@ const KEYS := {
 	"fly": [KEY_N, "Free Build: toggle flight"],
 	"save_map": [KEY_F5, "Free Build: save map"],
 	"load_map": [KEY_F9, "Free Build: load map"],
+	"level_editor": [KEY_F8, "Free Build: level editor (bases, spawns, your maps, test matches)"],
 	"start_match": [KEY_ENTER, "Lobby: start the match (host)"],
 	"spectate": [KEY_F6, "Spectator camera: follow a rat, then its eyes (first person), then free camera (offline, host, admins)"],
 	"hide_hud": [KEY_F1, "Hide the HUD (screenshots and trailers)"],

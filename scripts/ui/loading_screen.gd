@@ -138,6 +138,9 @@ func setup(settings: Dictionary) -> void:
 		arena = ""
 	elif String(settings.get("map_file", "")) != "":
 		title = String(settings.get("map_file", "")).get_file().get_basename().capitalize()
+		if settings.get("editor") is Dictionary:   # (a level editor test match: the map's own name)
+			var own := String(settings["editor"].get("name", ""))
+			title = own if own != "" else "Your map"
 		arena = ""
 	elif arena != "":
 		title = Arenas.name_of(arena)

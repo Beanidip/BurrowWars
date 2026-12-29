@@ -6,6 +6,7 @@ extends Node3D
 ## This is the seam where a network layer plugs in later: clients would send
 ## these same requests to the host and receive the resulting signals.
 
+signal layout_changed          # a base or a spawn point was moved (the level editor)
 signal world_replaced          # the whole grid was swapped (a quick-load): views re-read it
 signal score_changed
 signal toast(text: String, team: int)          # team -1 = everyone
@@ -291,10 +292,15 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		world.block_changed.connect(menagerie.on_remote_block)
 	var need := cheese_needed(settings)
 	var map_file := String(settings.get("map_file", ""))
+	if not replica and not settings.has("editor"):
+		LevelEditor.undo_what = ""   # (that was another map; back from a test match it's still this one)
+	MapLayout.unpack(settings.get("layout") if replica else null)   # (the standard corners, till the map says otherwise)
 	var arena_gizmos: Array = []   # (a themed arena's own gizmos, made live after index_world())
 	var imported := false
 	if map_file != "" and not replica and not lobby:
 		imported = world.load_from(map_file)
+		if imported:
+			MapLayout.unpack(world.loaded_extra.get("layout"))
 		if not imported:
 			map_note = "%s, so this is a new one." % world.load_error
 			Log.warn("could not load map %s; generating one instead" % map_file)
@@ -305,7 +311,7 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 		for cell: Vector3i in MapGenerator.LOBBY_CANNONS:
 			siege.add_fixed(cell, Blocks.CANNON, MapGenerator.lobby_yaw())
 	elif imported:
-		if not free_mode:
+		if not free_mode:   # (the bases go in where the map's layout has them)
 			var placed := MapGenerator.prepare_imported(world, map_seed, need)
 			if placed < need:
 				Log.warn("imported map: only %d of the %d cheese needed found room" % [placed, need])
@@ -337,6 +343,8 @@ func setup(match_settings: Dictionary, with_visuals := true, as_replica := false
 			zip.add_fixed(e[0], e[1], e[2], e[3], int(e[4]), int(e[5]))
 	if not arena_gizmos.is_empty() and not replica:
 		mapg.setup(arena_gizmos)   # (after index_world() too: it clears the pins and pads a map brings)
+	if not replica:
+		_note_layout()
 	if not replica:
 		moon.prepare()   # (Celestial Moon Cheese: the drop spots, now the map exists)
 	if abandoned_on() and not replica:
@@ -437,12 +445,41 @@ func load_saved(path: String) -> bool:
 	## at all if the file can't be read (live state is left as it was).
 	if not world.load_from(path):
 		return false
+	MapLayout.unpack(world.loaded_extra.get("layout"))
+	world_swapped()
+	return true
+
+
+func world_swapped() -> void:
+	## (authority) The whole grid, `loaded_extra` and MapLayout are new (a map
+	## loaded, or the level editor's big changes): everything beside it follows.
 	world.mark_as_made()   # (or the last map's holes show on this one)
 	water.reset()
 	lava.reset()
 	siege.from_save(world.loaded_extra.get("machines", []))
 	index_world()
-	return true
+	note_layout()
+
+
+func _note_layout() -> void:
+	## The match settings carry the layout: to players who join, and to the replay.
+	var now := MapLayout.pack()
+	if not now.is_empty():
+		settings["layout"] = now
+	elif settings.has("layout"):
+		settings.erase("layout")
+
+
+func note_layout() -> void:
+	_note_layout()
+	layout_changed.emit()
+
+
+func layout_apply(raw: Variant) -> void:
+	## (a player's game) The host moved a base or a spawn point.
+	if raw is Dictionary and raw != MapLayout.pack():
+		MapLayout.unpack(raw)
+		note_layout()
 
 
 func _load_teleporters(list: Variant) -> void:
@@ -543,7 +580,7 @@ func spawn_rat(team: int, class_id: String, is_bot: bool, fixed_id := -1) -> Rat
 		if r.team == team:
 			slot += 1
 	rat.position = spawn_point(team, slot)
-	rat.yaw = MapGenerator.lobby_yaw() if lobby else MapGenerator.spawn_yaw(team)
+	rat.yaw = spawn_yaw(team, slot)
 	rat.display_name = bot_name(rat) if is_bot else "You"
 	if is_bot:
 		rat.hat = bot_hat(rat)
@@ -2025,7 +2062,7 @@ func base_guarded(cell: Vector3i, margin := 0.5) -> bool:
 
 
 func has_bases() -> bool:
-	return world.get_cell(Vector3i(MapGenerator.BASE_MIN, MapGenerator.GROUND - 1, MapGenerator.BASE_MIN)) == Blocks.BASE_BLUE
+	return world.get_cell(MapLayout.base[0] + Vector3i.DOWN) == Blocks.BASE_BLUE
 
 
 func can_place_at(rat: Rat, cell: Vector3i, block: int, reach := -1.0, replace := false) -> String:
@@ -3237,8 +3274,9 @@ static func bell_pos(team: int) -> Vector3:
 	## Where a base's Vault Alarm Bell stands (the floor under its middle):
 	## the base platform's corner nearest the map's side wall, turned round
 	## for the other team.
-	var p := Vector3(MapGenerator.BASE_MIN + 0.6, MapGenerator.GROUND, MapGenerator.BASE_MIN + MapGenerator.BASE_SIZE - 0.6)
-	return p if team == 0 else Vector3(VoxelWorld.SX - p.x, p.y, VoxelWorld.SZ - p.z)
+	const NEAR := 0.6
+	const FAR := MapGenerator.BASE_SIZE - 0.6
+	return Vector3(MapLayout.base[team]) + (Vector3(NEAR, 0, FAR) if team == 0 else Vector3(FAR, 0, NEAR))
 
 
 static func base_centre(team: int) -> Vector3:
@@ -3839,7 +3877,33 @@ func ground_pound(rat: Rat, cell: Vector3i) -> void:
 
 
 func spawn_point(team: int, slot := 0) -> Vector3:
-	return MapGenerator.lobby_spawn(team, slot) if lobby else MapGenerator.spawn_point(team, slot)
+	if lobby:
+		return MapGenerator.lobby_spawn(team, slot)
+	var marks := open_spawns(team)
+	if marks.is_empty():
+		return MapGenerator.spawn_point(team, slot)
+	var c: Vector3i = marks[slot % marks.size()][0]
+	return Vector3(c.x + 0.5, c.y, c.z + 0.5)
+
+
+func spawn_yaw(team: int, slot := 0) -> float:
+	if lobby:
+		return MapGenerator.lobby_yaw()
+	var marks := open_spawns(team)
+	return MapGenerator.spawn_yaw(team) if marks.is_empty() else float(marks[slot % marks.size()][1])
+
+
+func open_spawns(team: int) -> Array:
+	## The map's own spawn points for that team (the level editor), but for
+	## any built over or dug out since. None: rats start in their base.
+	return (MapLayout.spawns[team] as Array).filter(func(e: Array) -> bool: return spawn_open(e[0]))
+
+
+func spawn_open(c: Vector3i) -> bool:
+	var low := world.get_cell(c)
+	var high := world.get_cell(c + Vector3i.UP)
+	return Blocks.SOLID[low] == 0 and Blocks.SOLID[high] == 0 and low != Blocks.LAVA and high != Blocks.LAVA \
+		and Blocks.SOLID[world.get_cell(c + Vector3i.DOWN)] != 0
 
 
 func launch_power() -> float:
