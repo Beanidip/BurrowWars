@@ -175,6 +175,7 @@ shield shows next to your ID card. Ready votes show only in the status line (`Re
 | <name> was kicked by an admin. / <name> was banned by an admin. |
 | <name> moved to the <team> team. |
 | An admin paused the bots. / An admin woke up the bots. |
+| The host turned on the debug menu. |
 | Admin: <message> |
 
 ## Hand notes (only you see these)

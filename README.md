@@ -134,7 +134,7 @@ job; right places, throws or grabs. Hold either to repeat.
 | Z or middle mouse | Squeak Ping (hold: ping wheel) | H | Emotes (hold: emote wheel) |
 | Ctrl+K | Respawn at base | Esc | Pause, settings, key rebinding |
 | F1 / F3 / F4 | Hide HUD / performance / frame log | F6 / F7 | Spectator camera / admin panel |
-| N, F5, F9 | Free Build: fly, save map, load map | Enter | Lobby: start the match (host) |
+| N, F2, F5, F9 | Free Build: fly, debug menu, save map, load map | Enter | Lobby: start the match (host) |
 
 **Controller:** left stick moves, right stick looks; A jump, B dash (held: down), X gear (or a
 machine you are looking at), Y ping (hold: wheel); RT and LT are left and right mouse; LB / RB

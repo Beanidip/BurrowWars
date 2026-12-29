@@ -343,6 +343,24 @@ Who's an admin: you, in your own game; the host, and anyone the host makes admin
 dedicated server, anyone who types the server's admin password into the panel (see
 `docs/MULTIPLAYER.md`). Five wrong passwords and you're disconnected.
 
+## Debug menu
+
+**F2** (or **Pause > Debug**) opens the **debug menu**, for testing. It is the host's alone (offline,
+that's you); guests and admins can't open it.
+
+- **Free Build**: always there.
+- **Any other mode**: during the match, press **Up Up Down Down Left Right Left Right B A** (the arrow
+  keys and the B and A keys, or the D-pad and buttons). Everyone is told, and that match doesn't count for the
+  host's career or records. In the playground the same code gives infinite resources instead.
+
+- **Jump to a map**: any mode, map and seed, at once. Online, everyone comes along.
+- **Your rat**: can't be hurt, fly (N), go where you look, free camera, fill your pack.
+- **Spawn where I look**: cheese, scrap, Moon Cheese, a cat's paw, a meteor; in the Menagerie and Free Build
+  the machines too.
+- **Match**: freeze the bots, freeze the machines (and the Menagerie's clock), end the setup phase, skip to
+  night or morning, change the score.
+- **Speed and frame times**: the F3 card, the frame recorder, the visual switches, and offline 0.1x to 4x.
+
 ### Controller Layout
 
 ![The Controller Layout diagram](img/controls/09_controller_layout.jpg)
@@ -450,6 +468,7 @@ Raid the enemy vault by standing in their base for 3 seconds.
 | Performance readout (fps, frame time, draw calls, lights) | F3 | Settings > Video |
 | Frame recorder: start / stop a frame-time log to send in (`user://frame_logs`) | F4 | Settings > Video > Record every match |
 | Admin panel | F7 | Pause > Admin |
+| Debug menu (Free Build; elsewhere the host enters the code first) | F2 | Pause > Debug |
 | Menagerie by day: vote for night | F (with no machine in sight) | X with no machine or gear, or the pause menu |
 
 ### Free Build

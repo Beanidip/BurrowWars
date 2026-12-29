@@ -117,6 +117,7 @@ func _launch(settings: Dictionary) -> void:
 	session.first_match_requested.connect(func() -> void: start_match(MainMenu.first_match_settings()), CONNECT_DEFERRED)
 	session.start_requested.connect(_start_pending, CONNECT_DEFERRED)
 	session.rulez_changed.connect(_set_pending_rulez)
+	session.jump_requested.connect(start_match, CONNECT_DEFERRED)
 	add_child(session)
 	_cover = null             # the session owns it now and lifts it when the world is ready
 
@@ -262,6 +263,7 @@ func _rematch(to_lobby := false) -> void:
 	## The results screen: the next game on a new map, or (an online host)
 	## everyone back to the playground first. Players stay connected either way.
 	var s := _last_settings.duplicate()
+	s.erase("debug")   # (the debug menu's jump: an ordinary rematch counts again)
 	s["class"] = class_now(s)
 	s["team"] = team_now(s)
 	if not bool(s.get("tutorial", false)):

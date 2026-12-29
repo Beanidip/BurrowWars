@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Debug menu (2026-12-29)
+
+- **Debug menu** for testing: **F2**, or Pause > Debug. Always there in Free Build. In any other mode the host enters
+  the code in the match first: Up Up Down Down Left Right Left Right B A (arrow keys, or the D-pad).
+- Jump to any mode and map, spawn things where you look, fly, teleport, can't be hurt, fill your pack, freeze bots
+  and machines, skip to night, change the score, change the game's speed (offline), frame times.
+- The host only: no guest or admin can open it. Everyone is told when it is switched on.
+- A match it was switched on in doesn't count for the host's career or records.
+- No wire change.
+
 ## Unreleased - Beani's picoCAD models (`pico-models`, 2026-12-26)
 
 - Beani's own models for the bonk mallet, the cheese, White-Out (Cola Can), Grape Jam (Green Cola Can) and the Rat

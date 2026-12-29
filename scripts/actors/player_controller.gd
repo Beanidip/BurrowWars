@@ -410,7 +410,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				m.respawn(rat)
 				_say("Back at base. Your cheese and materials stayed behind.")
 	elif event.is_action_pressed("fly"):
-		if bool(rat.cls["fly"]):
+		if bool(rat.cls["fly"]) or DebugTools.can(m, rat):
 			rat.flying = not rat.flying
 			_say(flight_note())
 
