@@ -215,7 +215,7 @@ static func jump_settings(last: Dictionary, mode: String, map: String, map_seed:
 	## The settings for the match to jump into: what you are playing now (its
 	## rules, its server) with another mode and map, and the menu still open.
 	var s := last.duplicate()
-	for old: String in ["arena", "map_file", "flat", "lobby", "infinite", "tutorial", "next_rulez"]:
+	for old: String in ["arena", "map_file", "flat", "lobby", "infinite", "tutorial", "next_rulez", "editor", "layout"]:   # (the last two: the level editor's, of the map you leave)
 		s.erase(old)
 	s["mode"] = mode
 	s["seed"] = map_seed

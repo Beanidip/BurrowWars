@@ -479,3 +479,4 @@ Raid the enemy vault by standing in their base for 3 seconds.
 | Fly up / down | Space / Ctrl |
 | Save the map | F5 |
 | Load the map | F9 |
+| Level editor (bases, spawns, your maps, test matches) | F8, or Esc > Level editor |

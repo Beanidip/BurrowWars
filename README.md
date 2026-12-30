@@ -104,7 +104,8 @@ Everywhere:
   stash. The rats live there too: dens, nests, carved microvoxel statues and furniture, and a
   dirt patch on the floor always hides something. See [docs/ARENAS.md](docs/ARENAS.md).
 - **Free Build** is a creative sandbox with flight, a chisel for microvoxels, a copy/paste
-  pantograph, painted blocks, map saving and a Sandbox tab for spawning machines and events.
+  pantograph, painted blocks, map saving, a Sandbox tab for spawning machines and events, and a
+  level editor (F8): place bases and spawns, then play the map against bots.
 
 ## Controls
 
@@ -134,7 +135,7 @@ job; right places, throws or grabs. Hold either to repeat.
 | Z or middle mouse | Squeak Ping (hold: ping wheel) | H | Emotes (hold: emote wheel) |
 | Ctrl+K | Respawn at base | Esc | Pause, settings, key rebinding |
 | F1 / F3 / F4 | Hide HUD / performance / frame log | F6 / F7 | Spectator camera / admin panel |
-| N, F2, F5, F9 | Free Build: fly, debug menu, save map, load map | Enter | Lobby: start the match (host) |
+| N, F2, F5, F8, F9 | Free Build: fly, debug menu, save map, level editor, load map | Enter | Lobby: start the match (host) |
 
 **Controller:** left stick moves, right stick looks; A jump, B dash (held: down), X gear (or a
 machine you are looking at), Y ping (hold: wheel); RT and LT are left and right mouse; LB / RB

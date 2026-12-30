@@ -38,6 +38,9 @@ func setup(match_: Match) -> void:
 	m = match_
 	if not m.bells_on():
 		return
+	m.layout_changed.connect(func() -> void:   # (the level editor moved a base)
+		for t in _bells.size():
+			_bells[t].position = Match.bell_pos(t))
 	var wood := _mat(Color(0.55, 0.36, 0.2))
 	var brass := _mat(Color(0.85, 0.66, 0.28), 0.8)
 	for t in 2:

@@ -997,7 +997,7 @@ func _show_free(hosting := false) -> void:
 	var facts := HBoxContainer.new()
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	facts.add_theme_constant_override("separation", 30)
-	for f: Array in [["pickaxe", "Everything is free"], ["jetpack", "%s: fly" % Inputs.key_name("fly")], ["map", "F5 save  /  F9 load"]]:
+	for f: Array in [["pickaxe", "Everything is free"], ["jetpack", "%s: fly" % Inputs.key_name("fly")], ["map", "%s: level editor" % Inputs.key_name("level_editor")]]:
 		facts.add_child(Icons.with_icon(String(f[0]), UiKit.label(String(f[1]), 17), 28))
 	_page.add_child(facts)
 	_page.add_child(UiKit.divider())

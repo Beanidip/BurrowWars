@@ -363,9 +363,9 @@ func _head_home() -> void:
 		clampf(gate.z, zone.position.z + 0.5, zone.end.z - 0.5))
 	var flat := Vector2(rat.position.x - gate.x, rat.position.z - gate.z).length()
 	var to_door := Vector2(rat.position.x - door.x, rat.position.z - door.z).length()
-	if not final_run and flat < 1.5 and rat.position.y > MapGenerator.GROUND - 0.5:
+	if not final_run and flat < 1.5 and rat.position.y > zone.position.y - 0.5:
 		final_run = true
-	elif final_run and to_door > (5.0 if rat.position.y < MapGenerator.GROUND - 1.5 else 12.0):
+	elif final_run and to_door > (5.0 if rat.position.y < zone.position.y - 1.5 else 12.0):
 		final_run = false   # fell into a hole, or set off again since: to the gate first
 	# (fallen in close to the door, e.g. a moat dug around the base: keep
 	# heading for the door and build, jump or jet up out of it)
@@ -1481,7 +1481,7 @@ func _step_level(dir: Vector3i) -> void:
 	var below := ahead + DOWN
 	var chasm := not _solid(below) and not _solid(below + DOWN) and not _solid(below + DOWN * 2)
 	# carrying cheese home, any gap is worth bridging rather than dropping into
-	var gap := mode == "home" and not _solid(below) and rat.feet_cell().y >= MapGenerator.GROUND - 1
+	var gap := mode == "home" and not _solid(below) and rat.feet_cell().y >= MapLayout.base[rat.team].y - 1
 	if (_is_lava(below) or chasm) and rat.on_floor and _glide_off(dir, true):
 		return   # (a long way to go and a drop or lava ahead: fly over it)
 	if _is_lava(below) or ((chasm or gap) and rat.on_floor and _may_fill(below)):

@@ -72,6 +72,7 @@ const FAST: Array[String] = [
 	"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
 	"old_map_in_an_arena",
 	"odd_map_files_load",
+	"level_editor_bases", "level_editor_spawns", "level_editor_mirror", "level_editor_files", "level_editor_panel",
 	"server_shrugs_off_junk",
 	"bell_dings_in_free_build",
 	"body_test_shortcut",
@@ -147,6 +148,7 @@ func _ready() -> void:
 		"online_magnet_pulls", "host_throws_a_player", "others_gliders_show", "online_abilities_dont_tug", "late_joiner_starts_from_zero", "server_rounds_keep_their_size",
 		"old_map_in_an_arena",
 		"odd_map_files_load",
+		"level_editor_bases", "level_editor_spawns", "level_editor_mirror", "level_editor_files", "level_editor_panel",
 		"server_shrugs_off_junk",
 		"bell_dings_in_free_build",
 		"body_test_shortcut",
@@ -10338,6 +10340,8 @@ func test_debug_tools() -> void:
 	to = DebugTools.jump_settings(to, "scrap", "laundromat", 5, 2)
 	check(to["arena"] == "laundromat" and not to.has("flat") and ClassDefs.ORDER.has(to["class"]) and int(to["goal"]) >= 50 and bool(to["debug"]), "and on to a Scrap Race")
 	check(host.has("lobby"), "(the settings it came from are left alone)")
+	to = DebugTools.jump_settings({"mode": "race", "goal": 5, "map_file": LevelEditor.TEST_MAP, "layout": {"a": 1}, "editor": {"name": "Attic"}}, "race", "starter_island", 5, 2)
+	check(not to.has("editor") and not to.has("layout") and not to.has("map_file"), "out of a level editor test match: nothing of that map comes along")
 	for mode: Array in DebugTools.MODES:
 		check(DebugTools.maps(String(mode[0])).size() > Arenas.LIST.size(), "%s: every arena is offered" % String(mode[1]))
 
@@ -27881,4 +27885,207 @@ func test_score_story() -> void:
 	add_child(screen)
 	check(screen.find_child("Story", true, false) != null, "the card is on the results screen")
 	screen.free()
+	end(m)
+
+
+# ---------------------------------------------------------------- the level editor
+
+func flat_build() -> Match:
+	return new_match({"mode": "free", "flat": true, "seed": 5})
+
+
+func press(root: Node, button_name: String) -> void:
+	(root.find_child(button_name, true, false) as Button).pressed.emit()
+
+
+func test_level_editor_bases() -> void:
+	## A base goes where it is stamped, the other opposite; a match on the
+	## saved map has both there, and the next map has the usual corners again.
+	var m := flat_build()
+	var r := m.spawn_rat(0, "maestro", false)
+	var gy := MapGenerator.GROUND
+	r.position = Vector3(40.5, gy, 50.5)
+	check(not m.has_bases() and MapLayout.pack().is_empty(), "a flat plot has no bases")
+	m.set_equipped(r, "sb_base_blue")
+	var aim := {"cell": Vector3i(40, gy - 1, 47), "normal": Vector3i.UP}
+	check(m.try_use_equipped(r, aim, Vector3(0, 0, -1), false) == "", "the Blue base goes down")
+	check(m.has_bases() and MapLayout.base[0] == Vector3i(36, gy, 43) and MapLayout.base[1] == Vector3i(84, gy, 77), "and Red's opposite")
+	check(m.world.get_cell(Vector3i(36, gy - 1, 43)) == Blocks.BASE_BLUE and m.world.get_cell(Vector3i(84, gy + 4, 77)) == Blocks.BASE_RED, "both are built")
+	check(MapGenerator.approach_point(0).is_equal_approx(Vector3(40, gy, 38.5)) and MapGenerator.approach_point(1).is_equal_approx(Vector3(88, gy, 89.5)),
+		"each opens the way it was placed")
+	check(m.can_place_at(r, Vector3i(40, gy, 46), Blocks.DIRT) == "Bases are protected", "protected where it stands")
+	# moved: nothing of the old one is left
+	r.position = Vector3(20.5, gy, 60.5)
+	check(m.try_use_equipped(r, {"cell": Vector3i(20, gy - 1, 62), "normal": Vector3i.UP}, Vector3(1, 0, 0), false) == "", "moved")
+	check(m.world.get_cell(Vector3i(36, gy - 1, 43)) == Blocks.GRASS and m.world.get_cell(Vector3i(36, gy, 43)) == Blocks.AIR, "the old one is gone")
+	check(MapLayout.base[1] == Vector3i(84, gy, 77), "Red's stays: it's placed on its own now")
+	# where it can't go
+	r.position = Vector3(90.5, gy, 60.5)
+	check(m.try_use_equipped(r, {"cell": Vector3i(90, gy - 1, 62), "normal": Vector3i.UP}, Vector3(1, 0, 0), false).contains("Red's half"), "not on Red's half")
+	check(LevelEditor.base_why(0, Vector3i(0, gy, 40)).contains("edge") and LevelEditor.base_why(0, Vector3i(55, gy, 40)).contains("middle"), "nor at the edge or the middle")
+	# saved and played
+	var path := "user://test_maps/bases.bwmap"
+	var want := MapLayout.pack()
+	check(m.world.save_to(path, m.save_extra()), "saved")
+	for mode: String in ["race", "menagerie"]:
+		var race := new_match({"mode": mode, "map_file": path, "seed": 8, "goal": 10})
+		check(MapLayout.pack() == want and race.settings["layout"] == want, "%s: the bases are where they were put" % mode)
+		var a := race.spawn_rat(0, "digger", false)
+		check(race.in_base(a) and a.position.distance_to(MapGenerator.base_center(0)) < 5.0 and not a.blocked(), "%s: Blue starts in its base" % mode)
+		if mode == "race":
+			var b := race.spawn_rat(1, "digger", false)
+			check(race.in_base(b) and b.position.distance_to(MapGenerator.base_center(1)) < 5.0, "Red too")
+			check(race.world.cheese_cells.size() >= MapGenerator.min_cheese(10), "with cheese for the race")
+			a.carried = 1
+			run(race, 0.5)
+			check(race.scores[0] == 1, "cheese banks there")
+		end(race)
+	# a player who joins gets it in the settings, and a move in a snapshot
+	var host := new_match({"mode": "free", "map_file": path, "seed": 8})
+	var ns := NetServer.new()
+	ns.m = host
+	check(ns._snapshot().get("ly") == want and host.settings["layout"] == want, "a host sends where the bases are")
+	ns.free()
+	end(host)
+	var guest := Match.new()
+	guest.auto_step = false
+	add_child(guest)
+	guest.setup({"mode": "free", "seed": 5, "layout": want}, false, true)
+	check(MapLayout.pack() == want, "a guest's game has the same layout")
+	guest.layout_apply({})
+	check(not MapLayout.custom(), "and hears when it changes")
+	guest.layout_apply({"base": [Vector3i(500, 1, 1), Vector3i.ZERO], "turn": [0, 9], "spawns": "?"})
+	check(not MapLayout.custom(), "nonsense gives the usual corners")
+	end(guest)
+	var plain := new_match()
+	check(not MapLayout.custom() and not plain.settings.has("layout") and MapGenerator.base_zone(1).position == Vector3(114, gy, 114), "the next map has the usual corners")
+	end(plain)
+	end(m)
+
+
+func test_level_editor_spawns() -> void:
+	var m := flat_build()
+	var r := m.spawn_rat(0, "maestro", false)
+	var gy := MapGenerator.GROUND
+	r.position = Vector3(40.5, gy, 50.5)
+	m.set_equipped(r, "sb_spawn_red")
+	var at := Vector3i(42, gy, 50)
+	var aim := {"cell": at + Vector3i.DOWN, "normal": Vector3i.UP}
+	check(m.try_use_equipped(r, aim, Vector3(1, 0, 0), false) == "" and MapLayout.spawns[1].size() == 1, "a Red spawn")
+	check(m.spawn_point(1) == Vector3(42.5, gy, 50.5) and is_equal_approx(m.spawn_yaw(1), -PI * 0.5), "Red starts there, facing the way you looked")
+	check(m.spawn_point(0) == MapGenerator.spawn_point(0), "Blue still in its base")
+	check(m.try_use_equipped(r, aim, Vector3(1, 0, 0), false) == "" and MapLayout.spawns[1].is_empty(), "stamped again: gone")
+	m.try_use_equipped(r, aim, Vector3(1, 0, 0), false)
+	var path := "user://test_maps/spawns.bwmap"
+	check(m.world.save_to(path, m.save_extra()), "saved")
+	var race := new_match({"map_file": path, "seed": 8, "goal": 3})
+	var b := race.spawn_rat(1, "digger", false)
+	check(b.position == Vector3(42.5, gy, 50.5), "a race starts Red there")
+	b.position = Vector3(60, gy, 60)
+	race.respawn(b)
+	check(b.position.distance_to(Vector3(42.5, gy, 50.5)) < 0.01, "and brings them back there")
+	race.world.set_block(at, Blocks.STONE)
+	check(race.spawn_point(1) == MapGenerator.spawn_point(1), "built over: back to the base")
+	end(race)
+	end(m)
+
+
+func test_level_editor_mirror() -> void:
+	## Blue's half onto Red's, with the things beside the grid; and undo.
+	var m := flat_build()
+	var r := m.spawn_rat(0, "maestro", false)
+	var gy := MapGenerator.GROUND
+	LevelEditor.place_base(m, 0, Vector3i(20, gy, 30), Vector3(1, 0, 0))
+	LevelEditor.place_spawn(m, 0, Vector3i(40, gy, 40), Vector3(1, 0, 0))
+	m.world.set_block(Vector3i(50, gy, 50), Blocks.TRAP_BLUE)
+	m.world.set_block(Vector3i(51, gy, 50), Blocks.CONV_XP)
+	m.world.set_block(Vector3i(90, gy, 20), Blocks.BRICK)   # (Red's side only: it goes)
+	m.world.set_block(Vector3i(45, gy, 60), Blocks.CANNON)
+	var mc := m.siege.add_fixed(Vector3i(45, gy, 60), Blocks.CANNON, 0.5)
+	mc.team = 0
+	r.position = Vector3(30.5, gy, 50.5)
+	m.set_equipped(r, "teleporter")
+	for x: int in [32, 28]:
+		check(m.try_use_equipped(r, {"cell": Vector3i(x, gy - 1, 50), "normal": Vector3i.UP}, Vector3(0, 0, 1), false) == "", "a printer pad")
+	check(not LevelEditor.halves_match(m.world), "the halves differ")
+	check(LevelEditor.mirror(m) == "", "mirrored")
+	check(LevelEditor.halves_match(m.world) and m.world.get_cell(Vector3i(90, gy, 20)) == Blocks.AIR, "now they match")
+	check(m.world.get_cell(Vector3i(77, gy, 77)) == Blocks.TRAP_RED and m.world.get_cell(Vector3i(76, gy, 77)) == Blocks.CONV_XN, "traps and belts turned round for Red")
+	var twin: SiegeSystem.Machine = m.siege.machines.get(Vector3i(82, gy, 67))
+	check(m.siege.machines.size() == 2 and twin != null and twin.team == 1, "the cannon has a Red twin")
+	check(m.tele_in.size() == 2 and m.tele_out.size() == 2 and m.tele_owner.has(Vector3i(95, gy, 77)), "so have the printers")
+	check(MapLayout.spawns[1].size() == 1 and MapLayout.spawns[1][0][0] == Vector3i(87, gy, 87), "and the spawn point")
+	check(LevelEditor.check(m).all(func(e: Array) -> bool: return e[0]), "the map check has nothing to say against it")
+	check(LevelEditor.undo_what == "mirror" and LevelEditor.undo(m) == "" and m.world.get_cell(Vector3i(90, gy, 20)) == Blocks.BRICK
+		and m.siege.machines.size() == 1 and MapLayout.spawns[1].is_empty(), "undone")
+	check(LevelEditor.undo(m) == "" and m.world.get_cell(Vector3i(77, gy, 77)) == Blocks.TRAP_RED, "and done again")
+	# a wall right across: no way on foot
+	for z in VoxelWorld.SZ:
+		for y in 4:
+			m.world.set_block(Vector3i(60, gy + y, z), Blocks.STONE)
+	check(LevelEditor.check(m).any(func(e: Array) -> bool: return not e[0] and String(e[1]).contains("on foot")), "a wall across the map is noticed")
+	m.networked = true
+	check(LevelEditor.mirror(m) == LevelEditor.OFFLINE_ONLY and LevelEditor.undo(m) == LevelEditor.OFFLINE_ONLY and LevelEditor.new_flat(m) == LevelEditor.OFFLINE_ONLY,
+		"with friends in: no swapping the whole map")
+	m.networked = false
+	# whose gizmos you build
+	LevelEditor.build_as(m, r, 1)
+	r.position = Vector3(30.5, gy, 60.5)
+	m.set_equipped(r, "trap")
+	check(m.try_use_equipped(r, {"cell": Vector3i(32, gy - 1, 60), "normal": Vector3i.UP}, Vector3(0, 0, 1), false) == ""
+		and Blocks.trap_team(m.world.get_cell(Vector3i(32, gy, 60))) == 1, "building for Red: a Red trap")
+	check(LevelEditor.new_flat(m) == "" and not m.has_bases() and not MapLayout.custom() and m.siege.machines.is_empty(), "a new flat map")
+	end(m)
+
+
+func test_level_editor_files() -> void:
+	check(LevelEditor.clean_name("  My: map/1.. ") != "" and not LevelEditor.clean_name("../a/b.c").contains("/") and not LevelEditor.clean_name("../a").contains("."),
+		"names make safe file names (%s)" % LevelEditor.clean_name("../a/b.c"))
+	check(LevelEditor.clean_name("   ") == "", "and nothing stays nothing")
+	var m := flat_build()
+	var r := m.spawn_rat(0, "maestro", false)
+	r.position = Vector3(50.5, MapGenerator.GROUND, 40.5)
+	LevelEditor.place_base(m, 0, Vector3i(20, MapGenerator.GROUND, 30), Vector3(1, 0, 0))
+	for mode: Array in LevelEditorPanel.MODES:
+		var s := LevelEditor.test_settings(m, r, "Attic", mode[0])
+		var t := new_match(s)
+		check(String(mode[0]) == "menagerie" or t.world.get_cell(Vector3i(20, MapGenerator.GROUND - 1, 30)) == Blocks.BASE_BLUE, "%s plays on it" % mode[1])
+		var back := new_match(LevelEditor.back_settings(s))
+		check(back.free_mode and MapLayout.base[0] == Vector3i(20, MapGenerator.GROUND, 30) and back.settings["editor"]["name"] == "Attic", "and back in the editor it's the same map")
+		end(t)
+		end(back)
+	end(m)
+
+
+func test_level_editor_panel() -> void:
+	## The card itself: name and save, F5 to that file, and a piece in hand.
+	var m := flat_build()
+	var r := m.spawn_rat(0, "maestro", false)
+	var ctl := PlayerController.new()
+	ctl.m = m
+	ctl.rat = r
+	add_child(ctl)
+	var hud := Hud.new()
+	hud.m = m
+	hud.rat = r
+	hud.ctl = ctl
+	add_child(hud)
+	hud.open_dialog("editor")
+	var file := LevelEditor.path_of("Test bench map")
+	DirAccess.remove_absolute(file)
+	(hud._dialog.find_child("MapName", true, false) as LineEdit).text = "Test bench map"
+	press(hud._dialog, "SaveMap")
+	check(FileAccess.file_exists(file) and hud.map_name == "Test bench map" and hud.quick_path() == file, "saved under its name, and F5 saves it again")
+	press(hud._dialog, "CheckMap")
+	check(hud._dialog.find_child("CheckLines", true, false).get_child_count() >= 4, "the check says its piece")
+	press(hud._dialog, "sb_base_blue")
+	check(hud._dialog == null and ctl.sandbox_pick == "sb_base_blue", "a piece goes on the Stamp and the card closes")
+	var asked: Array = []
+	hud.play_requested.connect(func(s: Dictionary) -> void: asked.append(s))
+	hud.open_dialog("editor")
+	press(hud._dialog, "PlayTest")
+	check(asked.size() == 1 and asked[0]["map_file"] == LevelEditor.TEST_MAP and asked[0]["editor"]["name"] == "Test bench map", "Play vs bots asks for a match on it")
+	DirAccess.remove_absolute(file)
+	hud.free()
+	ctl.free()
 	end(m)

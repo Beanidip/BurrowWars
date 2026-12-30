@@ -788,6 +788,8 @@ func _snapshot(with_names := false) -> Dictionary:
 	_slow_put(snap, "rf", m.reinforced_packed(), send_names)
 	_slow_put(snap, "jm", m.jam_packed(), send_names)   # (gizmos gummed up with Grape Jam: clients need them to predict movement)
 	_slow_put(snap, "zp", m.zip.snapshot(), send_names)
+	if m.free_mode and not m.lobby:
+		_slow_put(snap, "ly", MapLayout.pack(), send_names)   # (the level editor: where the bases and spawn points are)
 	if m.mapg.active():
 		_slow_put(snap, "mg", m.mapg.snapshot(), send_names)   # (the map's own gizmos: levers, anchors, neutral tape)
 	if send_names and (m.abandoned_on() or m.free_mode):   # (Free Build: a saved race can bring some)

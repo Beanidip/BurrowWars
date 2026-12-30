@@ -10,6 +10,7 @@ extends RefCounted
 ##   jam          Grape Jam: cell, seconds left, Jelly Flip or not
 ##   sentries     each Free Build sentry's tier, damage and owner
 ##   mapg         the arena's own gizmos (MapGizmos): records, anchors, levers
+##   layout       where the level editor put the bases and spawn points (MapLayout); {} for the usual corners
 ##
 ## Everything is checked against the grid on the way in: a mark on a cell that
 ## no longer holds a block is dropped, never trusted. Outside Free Build (a
@@ -55,7 +56,7 @@ static func pack(m: Match) -> Dictionary:
 	_pack_marks(marks, "water_level", m.water.level)
 	_pack_marks(marks, "lava_level", m.lava.level)
 	return {"sentries": sentries, "machines": m.siege.to_save(), "teleporters": pairs, "lines": m.zip.to_save(), "marks": marks, "jam": jam,
-		"mapg": m.mapg.to_save()}
+		"mapg": m.mapg.to_save(), "layout": MapLayout.pack()}
 
 
 static func _pack_marks(out: Dictionary, key: String, from: Dictionary) -> void:

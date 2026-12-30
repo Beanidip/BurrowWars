@@ -18,6 +18,7 @@ extends Control
 
 signal next_game           # a new map, straight in (offline or the host)
 signal to_lobby            # the host: everyone back to the playground
+signal to_editor           # a level editor test match: back to the map
 signal leave               # back to the main menu
 signal first_match         # Learn to Play done: straight into a ready-made first match against easy bots
 
@@ -379,6 +380,8 @@ func _buttons(h: HBoxContainer) -> void:
 		"offline":
 			_first = UiKit.stamp(UiKit.deeper(UiKit.button("Play again" + _new_map(), func() -> void: next_game.emit(), Vector2(290, 56))), 21)
 			h.add_child(_first)
+			if m.settings.has("editor"):
+				h.add_child(_kraft(UiKit.deeper(UiKit.button("Back to the editor", func() -> void: to_editor.emit(), Vector2(220, 48)))))
 			h.add_child(_kraft(UiKit.button("Main menu", func() -> void: leave.emit(), Vector2(180, 48))))
 		"host":
 			_first = UiKit.stamp(UiKit.deeper(UiKit.button("Next game" + _new_map(), func() -> void: next_game.emit(), Vector2(290, 56))), 21)

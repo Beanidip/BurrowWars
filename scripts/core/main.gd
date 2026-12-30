@@ -105,6 +105,7 @@ func _launch(settings: Dictionary) -> void:
 	await get_tree().process_frame
 	if me != _launches:
 		return                # (within these two frames already: our cover is gone)
+	MapLayout.reset()         # (the generators build for the standard corners)
 	await _warm_map(settings, cover)
 	if me != _launches:
 		return                # something newer started (or we went back to the menu) meanwhile
@@ -116,6 +117,7 @@ func _launch(settings: Dictionary) -> void:
 	session.rematch_requested.connect(_rematch, CONNECT_DEFERRED)
 	session.first_match_requested.connect(func() -> void: start_match(MainMenu.first_match_settings()), CONNECT_DEFERRED)
 	session.start_requested.connect(_start_pending, CONNECT_DEFERRED)
+	session.play_requested.connect(start_match, CONNECT_DEFERRED)
 	session.rulez_changed.connect(_set_pending_rulez)
 	session.jump_requested.connect(start_match, CONNECT_DEFERRED)
 	add_child(session)

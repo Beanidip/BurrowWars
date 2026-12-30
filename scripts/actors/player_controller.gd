@@ -2100,7 +2100,7 @@ func _update_aim(eye: Vector3, fwd: Vector3, operating: bool) -> void:
 		point = from + fwd * (float(look["dist"]) + 0.02)
 	var dir := point - eye
 	if dir.length() > 0.05:
-		var hit := m.world.raycast_micro(eye, dir, Config.DIG_REACH)
+		var hit := m.world.raycast_micro(eye, dir, Sandbox.reach(sandbox_pick) if tool == Tool.DIG and cat == "sandbox" else Config.DIG_REACH)
 		if not hit.is_empty():
 			aim = hit
 			aim["point"] = eye + dir.normalized() * float(hit["dist"])
@@ -2192,6 +2192,7 @@ func _update_tool_visuals() -> void:
 	if not pin.is_empty():
 		return   # (the pinned ghost has the card and the chalk)
 	_hover_ghost()
+	_base_ghost()
 	var held := tool == Tool.DIG and cat == "gadgets" and current() == rat.equipped   # (another pocket in hand: the last gizmo keeps quiet)
 	if held and GizmoArcs.has_preview(rat.equipped):
 		_preview_path()
@@ -2254,6 +2255,46 @@ func _preview_path() -> void:
 	var c := _place_candidate()
 	if not c.is_empty():
 		GizmoArcView.preview = {"cell": c["cell"], "block": c["block"]}
+
+
+static var _base_mesh: ArrayMesh
+
+
+func _base_ghost() -> void:
+	## The level editor's bases on the Sandbox Stamp: the whole base,
+	## see-through, where a click would put it, and which way it opens.
+	if tool != Tool.DIG or cat != "sandbox" or String(Sandbox.item(sandbox_pick).get("do", "")) != "base":
+		return
+	var team := int(Sandbox.item(sandbox_pick)["arg"])
+	var at := LevelEditor.base_at(Vector3i(aim["cell"]) + Vector3i(aim["normal"]))
+	var why := LevelEditor.base_why(team, at)
+	if _base_mesh == null:
+		_base_mesh = _make_base_mesh()
+	_ghost_for = null
+	_ghost.mesh = _base_mesh
+	_ghost.visible = true
+	_ghost.position = Vector3(at)
+	_ghost_mat.albedo_color = Color(UiKit.TEAM_TAG[team], 0.4) if why == "" else Color(1.0, 0.3, 0.25, 0.4)
+	tool_text = "It opens the way you look" if why == "" else why
+
+
+static func _make_base_mesh() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var c := PackedColorArray()
+	var n := float(MapGenerator.BASE_SIZE)
+	ChunkMesher._box(v, c, Vector3(0, 0.01, 0), Vector3(n, 0.08, n), Color.WHITE)
+	for x: float in [0.0, n - 1.0]:
+		for z: float in [0.0, n - 1.0]:
+			ChunkMesher._box(v, c, Vector3(x, 0.08, z), Vector3(x + 1.0, 4.0, z + 1.0), Color.WHITE)
+	for z: float in [0.0, n - 1.0]:
+		ChunkMesher._box(v, c, Vector3(0, 4, z), Vector3(n, 5, z + 1.0), Color.WHITE)
+		ChunkMesher._box(v, c, Vector3(z, 4, 1), Vector3(z + 1.0, 5, n - 1.0), Color.WHITE)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 func _hover_ghost() -> void:

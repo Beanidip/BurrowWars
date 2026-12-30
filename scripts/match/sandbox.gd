@@ -8,7 +8,7 @@ class_name Sandbox
 ## Sandbox Stamp in the Tools pocket (PlayerController.sandbox_pick), and
 ## what the server does with a click (use()). An item is a Workshop item
 ## like any other ({"id", "name", "kind": "sandbox", "qty", "cost", "desc"})
-## plus "do" (mob, block, pickup, event, prop, give, clear), "arg" and
+## plus "do" (base, spawn, mob, block, pickup, event, prop, give, clear), "arg" and
 ## "verb" (the word on the trigger card).
 ##
 ## Only in Free Build (MenagerieSystem.sandbox): everywhere else use() and
@@ -74,6 +74,11 @@ static func repeats(id: String) -> bool:
 	return String(item(id).get("do", "")) == "block"
 
 
+static func reach(id: String) -> float:
+	## How far off it can be put down: a base or a spawn point from a good way away.
+	return Config.EDITOR_REACH if String(item(id).get("do", "")) in ["base", "spawn"] else Config.DIG_REACH
+
+
 static func _add(id: String, name: String, act: String, arg: Variant, verb_word: String, desc: String) -> void:
 	var it := {"id": PREFIX + id, "name": name, "kind": "sandbox", "qty": 1, "cost": 0, "desc": desc, "do": act, "arg": arg, "verb": verb_word}
 	_items.append(it)
@@ -83,6 +88,12 @@ static func _add(id: String, name: String, act: String, arg: Variant, verb_word:
 static func _build() -> void:
 	_items = []
 	_by_id = {}
+	for t in 2:   # (the level editor's pieces: LevelEditor)
+		var who: String = Match.TEAM_NAMES[t]
+		_add("base_" + who.to_lower(), who + " Base", "base", t, "Place",
+			"%s's base, on the %s half of the map. {place} moves it here, its way out the way you look. On a map without bases, the other team's appears opposite." % [who, "west" if t == 0 else "east"])
+		_add("spawn_" + who.to_lower(), who + " Spawn", "spawn", t, "Place",
+			"Where %s's rats start and come back to, facing the way you look. {place} on it again takes it away. Without any, they start in their base." % who)
 	for kind: String in MenagerieSystem.ROSTER:
 		var def: Dictionary = MenagerieSystem.ROSTER[kind]
 		var boss := bool(def.get("boss", false))
@@ -127,8 +138,11 @@ static func take(m: Match, rat: Rat, id: String) -> String:
 	return ""
 
 
-static func use(m: Match, rat: Rat, id: String, aim: Dictionary, look: Vector3, reach := Config.DIG_REACH + 2.5) -> String:
+static func use(m: Match, rat: Rat, id: String, aim: Dictionary, look: Vector3, far := -1.0) -> String:
 	## (authority) A click with the Sandbox Stamp: "" when done, else why not.
+	## `far`: how far off it may go down (-1: the item's own reach()).
+	if far < 0.0:
+		far = reach(id) + 2.5
 	if not m.menagerie.sandbox and not DebugTools.can(m, rat):
 		return "The Sandbox is only open in Free Build"
 	var it := item(id)
@@ -148,14 +162,18 @@ static func use(m: Match, rat: Rat, id: String, aim: Dictionary, look: Vector3, 
 	var cell := aimed + Vector3i(aim["normal"])
 	if not VoxelWorld.in_bounds(cell) or cell.y < 1:
 		return "Out of bounds"
-	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > reach:
+	if (Vector3(cell) + Vector3(0.5, 0.5, 0.5)).distance_to(rat.eye()) > far:
 		return "Too far"
 	match act:
+		"base":
+			return LevelEditor.place_base(m, int(it["arg"]), LevelEditor.base_at(cell), look)
+		"spawn":
+			return LevelEditor.place_spawn(m, int(it["arg"]), cell, look)
 		"mob":
 			return _mob(m, String(it["arg"]), cell)
 		"block":
 			var block := int(it["arg"])
-			var why := m.can_place_at(rat, cell, block, reach)
+			var why := m.can_place_at(rat, cell, block, far)
 			if why != "":
 				return why
 			m.world.set_block(cell, block)
@@ -256,6 +274,8 @@ static func icon(id: String) -> Texture2D:
 		match String(it["do"]):
 			"mob": t = _tex(_mob_icon(MOB_COLOR.get(String(it["arg"]), Color(0.5, 0.5, 0.55)), bool(MenagerieSystem.ROSTER[it["arg"]].get("boss", false))))
 			"block": t = _tex(_block_icon(int(it["arg"])))
+			"base": t = _tex(_base_icon(UiKit.TEAM_TAG[int(it["arg"])]))
+			"spawn": t = _tex(_flag_icon(UiKit.TEAM_TAG[int(it["arg"])]))
 			"give": t = Icons.tex(String(it["arg"]))
 			"clear": t = _tex(_clear_icon())
 			"prop": t = Icons.tex("chisel")
@@ -374,6 +394,30 @@ static func _meteor_icon() -> Image:
 	_disc(img, 5.5, 10.5, 4.6, 4.6, Color(0.35, 0.16, 0.08))
 	_disc(img, 5.5, 10.5, 3.7, 3.7, Color(0.95, 0.45, 0.15))
 	_disc(img, 4.8, 9.8, 1.6, 1.6, Color(1.0, 0.8, 0.35))
+	return img
+
+
+static func _base_icon(col: Color) -> Image:
+	## Four posts, a ring on top and the platform.
+	var img := _blank()
+	var ink := col.darkened(0.5)
+	for x: int in [2, 12]:
+		_rect(img, x, 3, x + 1, 13, ink)
+	_rect(img, 1, 2, 14, 4, ink)
+	_rect(img, 2, 3, 13, 3, col)
+	_rect(img, 1, 11, 14, 14, ink)
+	_rect(img, 2, 12, 13, 13, col)
+	return img
+
+
+static func _flag_icon(col: Color) -> Image:
+	var img := _blank()
+	var ink := col.darkened(0.5)
+	_rect(img, 4, 1, 5, 14, Color(0.45, 0.3, 0.18))
+	for i in 5:
+		_rect(img, 6, 1 + i, 14 - 2 * i, 1 + i, col)
+		_rect(img, 6, 9 - i, 14 - 2 * i, 9 - i, col)
+	_rect(img, 2, 14, 8, 15, ink)
 	return img
 
 

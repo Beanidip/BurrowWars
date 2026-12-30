@@ -67,6 +67,7 @@ func _ready() -> void:
 		world.block_changed.connect(_on_block)
 	if m != null:
 		m.world_replaced.connect(rescatter)
+		m.layout_changed.connect(_banners)
 
 
 var _banner_cards: Array[Sprite3D] = []
@@ -95,7 +96,7 @@ func _banners() -> void:
 				b.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 				b.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				var out := -1.0 if cx == x0 else 1.0
-				b.position = Vector3(cx + 0.5 + out * 0.54, MapGenerator.GROUND + 2.95, cz + 0.5)
+				b.position = Vector3(cx + 0.5 + out * 0.54, z.position.y + 2.95, cz + 0.5)
 				b.rotation.y = out * PI * 0.5
 				b.visible = _rigging_on
 				add_child(b)

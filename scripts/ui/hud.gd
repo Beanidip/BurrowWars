@@ -9,6 +9,7 @@ signal exit_requested
 signal rematch_requested(to_lobby: bool)   # the results screen: the next game (or the host: back to the lobby)
 signal first_match_requested               # Learn to Play's results: its "Play your first match"
 signal jump_requested(settings: Dictionary)   # the debug menu: another map or mode, now
+signal play_requested(settings: Dictionary)   # the level editor: a test match, or back from one
 signal start_requested       # the host pressed Start in the lobby
 
 const MAT_SHORT := ["Dirt", "Stone", "Ice", "Obsid."]
@@ -252,6 +253,8 @@ func _ready() -> void:
 	m.notice.connect(func(rat_id: int, text: String) -> void:   # (a personal message for this rat: its hand note)
 		if rat != null and rat_id == rat.id:
 			_say_note(text))
+	if m.free_mode and m.settings.get("editor") is Dictionary:
+		map_name = String(m.settings["editor"].get("name", ""))   # (back from a test match)
 	m.won.connect(_on_won)
 	if m.over:
 		_on_won.call_deferred(m.winner)   # (joined during the results: the ending came before we did)
@@ -262,7 +265,7 @@ func _ready() -> void:
 	if m.lobby:
 		_push_toast("The playground: everything is free. Fly with %s, man a cannon with %s." % [Inputs.key_name("gear"), Inputs.key_name("interact")], UiKit.AMBER, true)
 	elif m.free_mode:
-		_push_toast("Free Build: %s flies, %s saves, %s loads." % [Inputs.key_name("fly"), Inputs.key_name("save_map"), Inputs.key_name("load_map")], UiKit.AMBER, true)
+		_push_toast("Free Build: %s flies, %s opens the level editor, %s saves." % [Inputs.key_name("fly"), Inputs.key_name("level_editor"), Inputs.key_name("save_map")], UiKit.AMBER, true)
 	elif m.menagerie.on:
 		_push_toast("MECHANICAL MENAGERIE: build by day, guard the vault by night.", UiKit.AMBER, true)
 	elif m.capture.on:
@@ -2509,6 +2512,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		quick_save()
 	elif m.free_mode and not m.lobby and event.is_action_pressed("load_map"):
 		quick_load()
+	elif m.free_mode and not m.lobby and event.is_action_pressed("level_editor"):
+		_toggle("editor")
+		get_viewport().set_input_as_handled()
 
 
 func _sync_spectate() -> void:
@@ -2549,23 +2555,34 @@ func _sync_spectate() -> void:
 	_spec_tag.position = Vector2((_root.size.x - sz.x) * 0.5, 78.0)
 
 
+var map_name := ""     # the level editor's map: F5 and F9 save and load it ("" = the quick-save file)
+
+
+func quick_path() -> String:
+	return LevelEditor.path_of(map_name if map_name != "" else "free_build")
+
+
+func back_to_editor() -> void:
+	play_requested.emit(LevelEditor.back_settings(m.settings))
+
+
 func quick_save() -> void:
 	## Free Build: F5, or the pause menu.
 	if m.replica:   # (your game doesn't have all of it, and it would replace your own map)
 		_push_toast("Only the host can save this map", UiKit.INK)
 		return
-	var ok := m.world.save_to(VoxelWorld.MAPS_DIR + "/free_build.bwmap", m.save_extra())
-	_push_toast("Map saved to %s" % ProjectSettings.globalize_path("user://maps/free_build.bwmap") if ok else "Map save failed - see log", UiKit.AMBER)
+	var ok := m.world.save_to(quick_path(), m.save_extra())
+	_push_toast("Map saved to %s" % ProjectSettings.globalize_path(quick_path()) if ok else "Map save failed - see log", UiKit.AMBER)
 
 
 func quick_load() -> void:
 	## Free Build: F9, or the pause menu.
 	if m.networked:
 		_push_toast("Loading a map is only possible offline", UiKit.INK)
-	elif m.load_saved("user://maps/free_build.bwmap"):
+	elif m.load_saved(quick_path()):
 		rat.unstick()
 		_push_toast("Map loaded", UiKit.AMBER)
-	elif FileAccess.file_exists("user://maps/free_build.bwmap"):
+	elif FileAccess.file_exists(quick_path()):
 		_push_toast("%s. Nothing was changed." % m.world.load_error, UiKit.TEAM[1])
 	else:
 		_push_toast("No valid saved map found (%s saves one)" % Inputs.key_name("save_map"), UiKit.TEAM[1])
@@ -2697,6 +2714,9 @@ func open_dialog(kind: String) -> void:
 		"invite":
 			v = UiKit.center_panel(_root, 640, 600)
 			SteamFriendsPanel.fill(v, self)
+		"editor":
+			v = UiKit.center_panel(_root, MENU_SIZE.x, MENU_SIZE.y)
+			LevelEditorPanel.fill(v, self)
 		"spectate":
 			v = UiKit.center_panel(_root, 720, 420)
 			SpectatePanel.fill(v, self)
@@ -3991,7 +4011,14 @@ func _fill_pause(v: VBoxContainer) -> void:
 		var db := UiKit.deeper(UiKit.button("Debug", open_dialog.bind("debug"), Vector2(120, 40)))
 		db.name = "DebugMenu"
 		acts.add_child(db)
+	if m.settings.has("editor") and not m.free_mode:
+		var back := Icons.on_button(UiKit.deeper(UiKit.button("Back to the editor", back_to_editor, Vector2(210, 40))), "hammer")
+		back.name = "BackToEditor"
+		acts.add_child(back)
 	if m.free_mode and not m.lobby:
+		var ed := Icons.on_button(UiKit.deeper(UiKit.button("Level editor", open_dialog.bind("editor"), Vector2(170, 40))), "hammer")
+		ed.name = "LevelEditorButton"
+		acts.add_child(ed)
 		if not m.replica:
 			acts.add_child(UiKit.button("Quick save", func() -> void:
 				close_dialog()
@@ -4115,6 +4142,7 @@ func _show_results() -> void:
 	r.next_game.connect(func() -> void: rematch_requested.emit(false))
 	r.to_lobby.connect(func() -> void: rematch_requested.emit(true))
 	r.leave.connect(_exit)
+	r.to_editor.connect(back_to_editor)
 	r.first_match.connect(func() -> void: first_match_requested.emit())
 	for c in _root.get_children():
 		if c is CanvasItem:

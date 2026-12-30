@@ -10,6 +10,17 @@
 - A match it was switched on in doesn't count for the host's career or records.
 - No wire change.
 
+## Unreleased - Free Build level editor (2026-12-29)
+
+- **F8 in Free Build** (or Esc > Level editor): name, save, open and delete your maps; New flat map.
+- **Place the bases and spawn points** where you like, up to 40 blocks away. Every mode plays with them there, bots included.
+- **Build gizmos for Blue or Red**, so a map can come with both teams' traps, gates and printers.
+- **Copy Blue's half to Red** makes the map fair in one press. **Undo** takes back the last base, copy, opened or new map.
+- **Check map** says what a match would find: blocked spawns, no way between the bases, uneven halves.
+- **Play vs bots** tries the map in any mode; Esc or the results bring you back to where you were building.
+- F5 and F9 save and load the map you named (before you name one: `free_build`, as before).
+- Online, guests can place bases and spawns too; opening, copying and undoing whole maps is offline only. `Net.PROTOCOL` 42.
+
 ## Unreleased - Beani's picoCAD models (`pico-models`, 2026-12-26)
 
 - Beani's own models for the bonk mallet, the cheese, White-Out (Cola Can), Grape Jam (Green Cola Can) and the Rat
